@@ -8,6 +8,7 @@
  * Location: src/app/character/avatar/AvatarSkinLayersPanel.tsx
  */
 import { useEffect, useRef, useState } from 'react';
+import { useLocale } from '../../../lib/i18n';
 import {
   DiceFive,
   Eye,
@@ -48,19 +49,19 @@ const ALLOWED_IMAGE_MIME = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const UPLOAD_CANVAS_SIZE = 256;
 
-async function readFileAsCompactDataUrl(file: File): Promise<{ dataUrl?: string; errorDe?: string }> {
+async function readFileAsCompactDataUrl(file: File): Promise<{ dataUrl?: string; errorKey?: 'uploadMimeError' | 'uploadSizeError' | 'uploadCanvasError' | 'uploadCompactError' | 'uploadFailed' }> {
   if (!ALLOWED_IMAGE_MIME.has(file.type)) {
-    return { errorDe: 'Bitte wähle eine PNG-, JPEG- oder WebP-Datei.' };
+    return { errorKey: 'uploadMimeError' };
   }
   if (file.size > MAX_UPLOAD_BYTES) {
-    return { errorDe: 'Bilddatei ist zu groß (max. 5 MB vor Verkleinerung).' };
+    return { errorKey: 'uploadSizeError' };
   }
   const objectUrl = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const el = new Image();
       el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('Bild konnte nicht gelesen werden.'));
+      el.onerror = () => reject(new Error('load'));
       el.src = objectUrl;
     });
     const maxDim = Math.max(img.naturalWidth || 1, img.naturalHeight || 1);
@@ -71,7 +72,7 @@ async function readFileAsCompactDataUrl(file: File): Promise<{ dataUrl?: string;
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
-    if (!ctx) return { errorDe: 'Canvas-Kontext nicht verfügbar.' };
+    if (!ctx) return { errorKey: 'uploadCanvasError' };
     ctx.drawImage(img, 0, 0, width, height);
 
     let candidate = canvas.toDataURL('image/png');
@@ -83,11 +84,11 @@ async function readFileAsCompactDataUrl(file: File): Promise<{ dataUrl?: string;
     }
     const sanitized = sanitizeCustomDecalDataUrl(candidate);
     if (!sanitized) {
-      return { errorDe: 'Bild konnte nicht kompakt genug kodiert werden (max. 180 KB).' };
+      return { errorKey: 'uploadCompactError' };
     }
     return { dataUrl: sanitized };
   } catch {
-    return { errorDe: 'Bild konnte nicht verarbeitet werden.' };
+    return { errorKey: 'uploadFailed' };
   } finally {
     URL.revokeObjectURL(objectUrl);
   }
@@ -108,6 +109,7 @@ export function AvatarSkinLayersPanel({
   onEyeshadowPreviewChange,
   onChange,
 }: AvatarSkinLayersPanelProps) {
+  const { t } = useLocale();
   const [openRunePadLayerId, setOpenRunePadLayerId] = useState<string | null>(null);
   const [uploadErrors, setUploadErrors] = useState<Record<string, string>>({});
   const [eyesClosedPreview, setEyesClosedPreview] = useState(false);
@@ -176,8 +178,15 @@ export function AvatarSkinLayersPanel({
     });
     const res = await readFileAsCompactDataUrl(file);
     if (!mountedRef.current || !skinLayersRef.current.some((l) => l.id === layerId)) return;
-    if (res.errorDe || !res.dataUrl) {
-      setUploadErrors((prev) => ({ ...prev, [layerId]: res.errorDe ?? 'Upload fehlgeschlagen.' }));
+    if (res.errorKey || !res.dataUrl) {
+      const errorKeyMap = {
+        uploadMimeError: 'editors.character.avatar.uploadMimeError',
+        uploadSizeError: 'editors.character.avatar.uploadSizeError',
+        uploadCanvasError: 'editors.character.avatar.uploadCanvasError',
+        uploadCompactError: 'editors.character.avatar.uploadCompactError',
+        uploadFailed: 'editors.character.avatar.uploadFailed',
+      } as const;
+      setUploadErrors((prev) => ({ ...prev, [layerId]: t(errorKeyMap[res.errorKey ?? 'uploadFailed']) }));
       return;
     }
     onFocusRegion?.('face');
@@ -198,10 +207,10 @@ export function AvatarSkinLayersPanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="creator-layers-heading" className="text-base font-semibold">
-          Narben, Tattoos, Make-up &amp; Cyberware
+          {t('editors.character.avatar.layersTitle')}
         </h3>
         <span className="text-xs text-muted-foreground" aria-live="polite" data-testid="skin-layers-count">
-          {skinLayers.length} / {MAX_SKIN_LAYERS} Ebenen
+          {t('editors.character.avatar.layersCount', { count: skinLayers.length, max: MAX_SKIN_LAYERS })}
         </span>
       </div>
 
@@ -224,8 +233,7 @@ export function AvatarSkinLayersPanel({
 
       {skinLayers.length === 0 ? (
         <p className="text-xs text-muted-foreground">
-          Keine Haut-Ebenen aktiv. Füge oben eine Narbe, ein Runen-Tattoo, Kriegsbemalung,
-          Sommersprossen, Make-up oder Cyberware-Gesichtsfugen hinzu.
+          {t('editors.character.avatar.layersEmpty')}
         </p>
       ) : (
         <div className="space-y-3">
@@ -270,14 +278,14 @@ export function AvatarSkinLayersPanel({
                         ) : (
                           <EyeSlash className="h-4 w-4 shrink-0" aria-hidden />
                         )}
-                        {eyesClosedPreview ? 'Augen öffnen' : 'Augen schließen'}
+                        {eyesClosedPreview ? t('editors.character.avatar.openEyes') : t('editors.character.avatar.closeEyes')}
                       </Button>
                     ) : null}
                     <Button
                       type="button"
                       variant="ghost"
                       className="min-h-11 min-w-11 px-2"
-                      aria-label={`${displayLabel} ${layer.enabled ? 'ausblenden' : 'einblenden'}`}
+                      aria-label={t(layer.enabled ? 'editors.character.avatar.hideLayer' : 'editors.character.avatar.showLayer', { label: displayLabel })}
                       data-testid={`skin-layer-toggle-${layer.id}`}
                       disabled={disabled}
                       onClick={() => {
@@ -299,7 +307,7 @@ export function AvatarSkinLayersPanel({
                       type="button"
                       variant="ghost"
                       className="min-h-11 min-w-11 px-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                      aria-label={`${displayLabel} entfernen`}
+                      aria-label={t('editors.character.avatar.removeLayer', { label: displayLabel })}
                       data-testid={`skin-layer-remove-${layer.id}`}
                       disabled={disabled}
                       onClick={() => removeLayer(layer.id)}
@@ -313,7 +321,7 @@ export function AvatarSkinLayersPanel({
                 {layer.kind === 'cyberware_seams' ? (
                   <div className="min-w-0 space-y-1">
                     <Label htmlFor={`${idPrefix}-pattern`} className="text-xs">
-                      Fugen-Muster (20 Designs)
+                      {t('editors.character.avatar.seamPattern')}
                     </Label>
                     <Select
                       value={layer.patternId ?? CYBERWARE_SEAM_PATTERNS[0].id}
@@ -347,7 +355,7 @@ export function AvatarSkinLayersPanel({
                     <div className="grid grid-cols-1 gap-3 @[460px]/controls:grid-cols-2">
                       <div className="min-w-0 space-y-1">
                         <Label htmlFor={`${idPrefix}-lip-pattern`} className="text-xs">
-                          Lippen-Muster
+                          {t('editors.character.avatar.lipPattern')}
                         </Label>
                         <Select
                           value={layer.patternId ?? LIP_PATTERN_STYLES[0].id}
@@ -375,12 +383,12 @@ export function AvatarSkinLayersPanel({
                       </div>
                       <div className="min-w-0 space-y-1">
                         <Label htmlFor={`${idPrefix}-secondary-color`} className="text-xs">
-                          Zweitfarbe
+                          {t('editors.character.avatar.secondaryColor')}
                         </Label>
                         <HexColorField
                           id={`${idPrefix}-secondary-color`}
-                          colorInputLabel={`${displayLabel} Zweitfarbe auswählen`}
-                          hexInputLabel={`${displayLabel} Zweitfarbe Hexwert`}
+                          colorInputLabel={t('editors.character.avatar.pickSecondaryColor', { label: displayLabel })}
+                          hexInputLabel={t('editors.character.avatar.hexColorLabel', { label: displayLabel })}
                           hexTestId="lip-secondary-hex-input"
                           value={layer.secondaryColor ?? '#3B1826'}
                           disabled={disabled}
@@ -391,7 +399,7 @@ export function AvatarSkinLayersPanel({
                     <div className="grid grid-cols-1 items-end gap-3 @[460px]/controls:grid-cols-[1fr_auto]">
                       <div className="min-w-0 space-y-1">
                         <div className="flex justify-between text-xs">
-                          <Label htmlFor={`${idPrefix}-metallic`}>Metallisch</Label>
+                          <Label htmlFor={`${idPrefix}-metallic`}>{t('editors.character.avatar.metallic')}</Label>
                           <output className="font-mono">
                             {Math.round((layer.metallic ?? 0) * 100)}%
                           </output>
@@ -423,7 +431,7 @@ export function AvatarSkinLayersPanel({
                         }}
                       >
                         <DiceFive className="h-4 w-4 shrink-0" aria-hidden />
-                        Zufallsmuster
+                        {t('editors.character.avatar.randomPattern')}
                       </Button>
                     </div>
                   </div>
@@ -453,7 +461,7 @@ export function AvatarSkinLayersPanel({
                           }}
                         >
                           <PaintBrush className="h-4 w-4 shrink-0" aria-hidden />
-                          {openRunePadLayerId === layer.id ? 'Zeichenpad schließen' : 'Rune zeichnen'}
+                          {openRunePadLayerId === layer.id ? t('editors.character.avatar.closePad') : t('editors.character.avatar.drawRune')}
                         </Button>
                       ) : null}
                       <Button
@@ -465,7 +473,7 @@ export function AvatarSkinLayersPanel({
                         onClick={() => fileInputRefs.current[layer.id]?.click()}
                       >
                         <UploadSimple className="h-4 w-4 shrink-0" aria-hidden />
-                        Bild hochladen
+                        {t('editors.character.avatar.uploadImage')}
                       </Button>
                       <input
                         ref={(el) => {
@@ -485,7 +493,7 @@ export function AvatarSkinLayersPanel({
                         <div className="flex items-center gap-2 rounded-md border border-border bg-background/60 px-2 py-1">
                           <img
                             src={layer.customDataUrl}
-                            alt={`Vorschau ${displayLabel}`}
+                            alt={t('editors.character.avatar.previewPrefix', { label: displayLabel })}
                             data-testid={`skin-layer-custom-thumb-${layer.kind}`}
                             className="h-9 w-9 rounded object-contain"
                           />
@@ -493,7 +501,7 @@ export function AvatarSkinLayersPanel({
                             type="button"
                             variant="ghost"
                             className="min-h-11 min-w-11 px-2"
-                            aria-label={`${displayLabel} Bild entfernen`}
+                            aria-label={t('editors.character.avatar.removeImage', { label: displayLabel })}
                             data-testid={`skin-layer-clear-custom-${layer.kind}`}
                             disabled={disabled}
                             onClick={() => updateLayer(layer.id, { customDataUrl: undefined })}
@@ -518,7 +526,7 @@ export function AvatarSkinLayersPanel({
                           if (!clean) {
                             setUploadErrors((prev) => ({
                               ...prev,
-                              [layer.id]: 'Zeichnung überschreitet das Limit (180 KB).',
+                              [layer.id]: t('editors.character.avatar.drawingLimitError'),
                             }));
                             return;
                           }
@@ -535,12 +543,12 @@ export function AvatarSkinLayersPanel({
                 <div className="grid grid-cols-1 gap-3 @[460px]/controls:grid-cols-2">
                   <div className="min-w-0 space-y-1">
                     <Label htmlFor={`${idPrefix}-color`} className="text-xs">
-                      Farbe
+                      {t('editors.character.avatar.color')}
                     </Label>
                     <HexColorField
                       id={`${idPrefix}-color`}
-                      colorInputLabel={`${displayLabel} Farbe auswählen`}
-                      hexInputLabel={`${displayLabel} Hexwert`}
+                      colorInputLabel={t('editors.character.avatar.pickColor', { label: displayLabel })}
+                      hexInputLabel={t('editors.character.avatar.hexColorLabel', { label: displayLabel })}
                       hexTestId={`skin-layer-hex-${layer.id}`}
                       value={layer.color}
                       disabled={disabled}
@@ -549,7 +557,7 @@ export function AvatarSkinLayersPanel({
                   </div>
                   <div className="min-w-0 space-y-1">
                     <div className="flex justify-between text-xs">
-                      <Label htmlFor={`${idPrefix}-opacity`}>Deckkraft</Label>
+                      <Label htmlFor={`${idPrefix}-opacity`}>{t('editors.character.avatar.opacity')}</Label>
                       <output className="font-mono">{Math.round(layer.opacity * 100)}%</output>
                     </div>
                     <Slider
@@ -569,7 +577,7 @@ export function AvatarSkinLayersPanel({
                     <>
                       <div className="min-w-0 space-y-1">
                         <div className="flex justify-between text-xs">
-                          <Label htmlFor={`${idPrefix}-x`}>Position X</Label>
+                          <Label htmlFor={`${idPrefix}-x`}>{t('editors.character.avatar.posX')}</Label>
                           <output className="font-mono">{layer.offsetX.toFixed(2)}</output>
                         </div>
                         <Slider
@@ -590,7 +598,7 @@ export function AvatarSkinLayersPanel({
                       </div>
                       <div className="min-w-0 space-y-1">
                         <div className="flex justify-between text-xs">
-                          <Label htmlFor={`${idPrefix}-y`}>Position Y</Label>
+                          <Label htmlFor={`${idPrefix}-y`}>{t('editors.character.avatar.posY')}</Label>
                           <output className="font-mono">{layer.offsetY.toFixed(2)}</output>
                         </div>
                         <Slider
@@ -611,7 +619,7 @@ export function AvatarSkinLayersPanel({
                       </div>
                       <div className="min-w-0 space-y-1">
                         <div className="flex justify-between text-xs">
-                          <Label htmlFor={`${idPrefix}-scale`}>Größe</Label>
+                          <Label htmlFor={`${idPrefix}-scale`}>{t('editors.character.avatar.size')}</Label>
                           <output className="font-mono">{layer.scale.toFixed(2)}×</output>
                         </div>
                         <Slider
@@ -632,7 +640,7 @@ export function AvatarSkinLayersPanel({
                       </div>
                       <div className="min-w-0 space-y-1">
                         <div className="flex justify-between text-xs">
-                          <Label htmlFor={`${idPrefix}-rot`}>Drehung</Label>
+                          <Label htmlFor={`${idPrefix}-rot`}>{t('editors.character.avatar.rotation')}</Label>
                           <output className="font-mono">{Math.round(layer.rotationDeg)}°</output>
                         </div>
                         <Slider

@@ -184,7 +184,11 @@ export function SessionLobbyScreen({
 
         {error ? (
           <p className="mb-2 text-sm text-destructive" role="alert" data-session-lobby-error>
-            {error}
+            {error === 'Kein Zugriff auf diese Saga'
+              ? t('editors.lobby.noAccess')
+              : error === 'Saga nicht gefunden'
+                ? t('editors.lobby.notFound')
+                : error}
           </p>
         ) : null}
 

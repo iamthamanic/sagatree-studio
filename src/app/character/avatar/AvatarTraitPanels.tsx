@@ -7,6 +7,7 @@
  */
 
 import { Info } from '@phosphor-icons/react';
+import { useLocale } from '../../../lib/i18n';
 import {
   AVATAR_TRAIT_SECTIONS,
   EYEBROW_TRAIT_IDS,
@@ -114,6 +115,7 @@ export function AvatarTraitPanels({
   runtimeLoadStates,
   onRetryTrait,
 }: AvatarTraitPanelsProps) {
+  const { t } = useLocale();
   const controller = useTraitApplyController(
     (groupId, traitId) => {
       onBaseTraitChange(groupId, traitId);
@@ -127,9 +129,12 @@ export function AvatarTraitPanels({
     allHairOptions.filter((opt) => opt.hint === 'facial-hair').map((opt) => opt.id),
   );
   const beardOptions: readonly AvatarTraitOption[] = [
-    BEARD_NONE_OPTION,
+    { ...BEARD_NONE_OPTION, label: t('editors.character.avatar.noBeard') },
     ...allHairOptions.filter((opt) => opt.hint === 'facial-hair'),
   ];
+  const eyebrowOptions: readonly AvatarTraitOption[] = EYEBROW_OPTIONS.map((opt) =>
+    opt.id === 'none' ? { ...opt, label: t('editors.character.avatar.none') } : opt,
+  );
 
   // Backward compatibility: older characters may have stored a beard id inside `traits.hair`.
   const selectedHairRaw = selection.hair ?? 'bald';
@@ -163,8 +168,7 @@ export function AvatarTraitPanels({
       >
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
         <span className="min-w-0 break-words">
-          3D-Wechsel-Meshes aktiv: Alle angezeigten Frisuren, Bärte, Augenbrauen, Ohren-Morphs,
-          Hörner, Outfits &amp; Cyberware wirken direkt am 3D-Charakter.
+          {t('editors.character.avatar.traits3dActive')}
         </span>
       </div>
       {AVATAR_TRAIT_SECTIONS.map((section) => (
@@ -179,17 +183,17 @@ export function AvatarTraitPanels({
             {section.id === 'features' && onHairColorChange ? (
               <div className="flex items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5">
                 <Label htmlFor="trait-hair-color" className="text-xs font-medium text-muted-foreground">
-                  Haar-, Bart- &amp; Brauenfarbe
+                  {t('editors.character.avatar.hairBeardBrowColor')}
                 </Label>
                 <InDomColorPicker
                   id="trait-hair-color"
-                  label="Haar-, Bart- und Brauenfarbe auswählen"
+                  label={t('editors.character.avatar.hairBeardBrowColorAria')}
                   value={hairColor || '#231D1A'}
                   disabled={disabled}
                   onChange={onHairColorChange}
-                  svLabel="Sättigung und Helligkeit"
-                  hueLabel="Farbton"
-                  presetsLabel="Voreinstellungen"
+                  svLabel={t('editors.character.avatar.saturationValue')}
+                  hueLabel={t('editors.character.avatar.hue')}
+                  presetsLabel={t('editors.character.avatar.presets')}
                   hexLabel="HEX"
                 />
               </div>
@@ -217,7 +221,7 @@ export function AvatarTraitPanels({
                     <div className="space-y-2">
                       <TraitCardPicker
                         groupId="hair"
-                        labelOverride="Frisur"
+                        labelOverride={t('editors.character.avatar.hairstyle')}
                         thumbnailGroup="hair"
                         optionsOverride={headHairOptions}
                         value={activeHeadHair}
@@ -244,7 +248,7 @@ export function AvatarTraitPanels({
                       <TraitCardPicker
                         groupId="hair"
                         groupDataAttrOverride="beard"
-                        labelOverride="Bart"
+                        labelOverride={t('editors.character.avatar.beard')}
                         thumbnailGroup="beard"
                         optionsOverride={beardOptions}
                         allowOptionIds={['none']}
@@ -269,9 +273,9 @@ export function AvatarTraitPanels({
                       <TraitCardPicker
                         groupId="hair"
                         groupDataAttrOverride="eyebrows"
-                        labelOverride="Augenbrauen"
+                        labelOverride={t('editors.character.avatar.eyebrows')}
                         thumbnailGroup="eyebrows"
-                        optionsOverride={EYEBROW_OPTIONS}
+                        optionsOverride={eyebrowOptions}
                         allowOptionIds={['none', ...EYEBROW_TRAIT_IDS]}
                         value={eyebrowTraitId}
                         loadState={eyebrowLoadState}

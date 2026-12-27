@@ -982,7 +982,12 @@ export function checkLegacyFreeze(currentPaths, baselinePaths) {
   return violations;
 }
 
-const SOLAVIS_FORBIDDEN_CTOR_RE = /\bnew\s+(?:THREE\.)?(WebGLRenderer|PMREMGenerator|EffectComposer|AudioListener|PositionalAudio)\b/g;
+const SOLAVIS_FORBIDDEN_CTOR_RE = /\bnew\s+(?:THREE\.)?(WebGLRenderer|PMREMGenerator|EffectComposer|UnrealBloomPass|GTAOPass|AudioListener|PositionalAudio)\b/g;
+const SOLAVIS_FORBIDDEN_AUDIO_CTX_RE = /\bnew\s+(?:(?:window|globalThis|self)\s*\??\.\s*)?(AudioContext|webkitAudioContext|OfflineAudioContext)\b|\b(?:window|globalThis|self)\s*(?:\??\.\s*(AudioContext|webkitAudioContext|OfflineAudioContext)\b|\[\s*['"](AudioContext|webkitAudioContext|OfflineAudioContext)['"]\s*\])/g;
+const SOLAVIS_AUDIO_CTX_ALLOWLIST = new Set([
+  'src/app/session/hooks/useLobbyMediaPreview.ts',
+  'src/app/character/liveact/liveact-calibration-cues.ts',
+]);
 const SOLAVIS_FORBIDDEN_IMPORT_RE = /^(?:react(?:\/|$)|react-dom(?:\/|$))|(?:^|\/)(?:app|server)(?:\/|$)/;
 const SOLAVIS_PRIVATE_SUBIMPORT_RE = /(?:^|\/)solavis-engine\/(?!index(?:\.[a-z]+)?$)(.+)$/;
 
@@ -1007,6 +1012,20 @@ export function checkSolavisEngineBoundaries(rootDir = root, srcRoot = join(root
           rule: `raw \`new ${match[1]}\` outside src/infrastructure/solavis-engine/ (use Solavis Engine barrel)`,
           scope: 'solavis-engine',
         });
+      }
+      if (!SOLAVIS_AUDIO_CTX_ALLOWLIST.has(rel)) {
+        SOLAVIS_FORBIDDEN_AUDIO_CTX_RE.lastIndex = 0;
+        let audioMatch;
+        while ((audioMatch = SOLAVIS_FORBIDDEN_AUDIO_CTX_RE.exec(code)) !== null) {
+          const sym = audioMatch[1] || audioMatch[2];
+          if (seenCtors.has(sym)) continue;
+          seenCtors.add(sym);
+          violations.push({
+            file: rel,
+            rule: `raw \`${sym}\` outside src/infrastructure/solavis-engine/ (use SolavisAudio via barrel)`,
+            scope: 'solavis-engine',
+          });
+        }
       }
       for (const imp of extractImportPaths(raw)) {
         if (SOLAVIS_PRIVATE_SUBIMPORT_RE.test(imp)) {

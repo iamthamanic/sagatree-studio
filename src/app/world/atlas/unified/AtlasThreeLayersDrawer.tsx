@@ -207,8 +207,8 @@ export function AtlasThreeLayersDrawer(props: {
               <button
                 type="button"
                 className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground hover:border-accent hover:text-accent"
-                title="Neuen Kontinent anlegen"
-                aria-label="Neuen Kontinent anlegen"
+                title={t('editors.atlas.addContinent')}
+                aria-label={t('editors.atlas.addContinent')}
                 onClick={() => props.onNavAdd!({ uiKind: 'kontinent', parentId: externalNav.worldId })}
               >
                 <Plus className="size-4" aria-hidden />

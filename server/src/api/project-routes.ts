@@ -13,6 +13,9 @@ import type { ProjectPorts, ProvisionedProject } from '../modules/project/index.
 import type { WorldPorts } from '../modules/world/index.ts';
 import type { LookProfilePorts } from '../modules/look/index.ts';
 import { authDenyStatus } from './errors.ts';
+import { readBoundedRequestText } from '../http/request-security.ts';
+
+const MAX_PROJECT_BODY_BYTES = 512 * 1024;
 
 export type ProjectHttpDeps = {
   readonly identity: IdentityPorts;
@@ -34,6 +37,16 @@ function isLoopbackHost(hostname: string | null): boolean {
   if (!hostname) return false;
   const host = normalizeHostname(hostname);
   return host === 'localhost' || host === '127.0.0.1' || host === '::1';
+}
+
+function collectActorIds(actor: Actor): string[] {
+  const ids = [actor.actorId];
+  if (actor.kind === 'remote-account' && Array.isArray(actor.linkedSoloActorIds)) {
+    for (const id of actor.linkedSoloActorIds) {
+      if (typeof id === 'string' && id.trim().length > 0 && !ids.includes(id)) ids.push(id);
+    }
+  }
+  return ids;
 }
 
 function requestHostName(headers: Headers): string | null {
@@ -79,14 +92,17 @@ async function resolveProjectActor(
 }
 
 async function readJsonSafe(c: {
-  req: { json: () => Promise<unknown>; text: () => Promise<string> };
-}): Promise<{ ok: true; body: unknown } | { ok: false }> {
+  req: { header: (name: string) => string | undefined; raw: Request };
+}): Promise<{ ok: true; body: unknown } | { ok: false; status: 400 | 413 | 422 }> {
+  const read = await readBoundedRequestText(c.req, MAX_PROJECT_BODY_BYTES);
+  if (!read.ok) {
+    return { ok: false, status: read.status === 413 ? 413 : 400 };
+  }
   try {
-    const text = await c.req.text();
-    if (!text || text.trim().length === 0) return { ok: true, body: {} };
-    return { ok: true, body: JSON.parse(text) as unknown };
+    if (!read.text || read.text.trim().length === 0) return { ok: true, body: {} };
+    return { ok: true, body: JSON.parse(read.text) as unknown };
   } catch {
-    return { ok: false };
+    return { ok: false, status: 422 };
   }
 }
 
@@ -212,7 +228,7 @@ export function mountProjectHttpRoutes(app: Hono, deps: ProjectHttpDeps): void {
   if (project) {
     app.post('/api/v1/projects', async (c) => {
       const parsed = await readJsonSafe(c);
-      if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+      if (!parsed.ok) return c.json({ error: parsed.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_PAYLOAD' }, parsed.status);
       const body = asRecord(parsed.body);
       const actorResult = await resolveProjectActor(deps, c.req.raw.headers, false, parsed.body);
       if (!actorResult.ok) {
@@ -274,7 +290,7 @@ export function mountProjectHttpRoutes(app: Hono, deps: ProjectHttpDeps): void {
 
     app.patch('/api/v1/projects/:projectId', async (c) => {
       const parsed = await readJsonSafe(c);
-      if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+      if (!parsed.ok) return c.json({ error: parsed.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_PAYLOAD' }, parsed.status);
       const body = asRecord(parsed.body);
       const actorResult = await resolveProjectActor(deps, c.req.raw.headers, false, parsed.body);
       if (!actorResult.ok) {
@@ -392,7 +408,7 @@ export function mountProjectHttpRoutes(app: Hono, deps: ProjectHttpDeps): void {
       if (!loaded.ok) {
         return c.json({ error: loaded.error }, infraStatus(loaded.error));
       }
-      const actorIds = [actorResult.actor.actorId];
+      const actorIds = collectActorIds(actorResult.actor);
       if (
         !project.isActiveMember(projectId, actorIds) &&
         !project.isProjectGm(projectId, actorIds)
@@ -416,7 +432,7 @@ export function mountProjectHttpRoutes(app: Hono, deps: ProjectHttpDeps): void {
 
   app.post('/api/v1/projects/ensure-starter', async (c) => {
     const parsed = await readJsonSafe(c);
-    if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    if (!parsed.ok) return c.json({ error: parsed.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_PAYLOAD' }, parsed.status);
     const body = asRecord(parsed.body);
     const actorResult = await resolveProjectActor(deps, c.req.raw.headers, false, parsed.body);
     if (!actorResult.ok) {
@@ -433,7 +449,7 @@ export function mountProjectHttpRoutes(app: Hono, deps: ProjectHttpDeps): void {
   /** Terra Cona product default — idempotent owner-scoped provision. */
   app.post('/api/v1/projects/provision-auenwelt', async (c) => {
     const parsed = await readJsonSafe(c);
-    if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    if (!parsed.ok) return c.json({ error: parsed.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_PAYLOAD' }, parsed.status);
     const body = asRecord(parsed.body);
     const actorResult = await resolveProjectActor(deps, c.req.raw.headers, false, parsed.body);
     if (!actorResult.ok) {
@@ -449,7 +465,7 @@ export function mountProjectHttpRoutes(app: Hono, deps: ProjectHttpDeps): void {
 
   app.post('/api/v1/projects/join', async (c) => {
     const parsed = await readJsonSafe(c);
-    if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    if (!parsed.ok) return c.json({ error: parsed.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_PAYLOAD' }, parsed.status);
     const body = asRecord(parsed.body);
     const actorResult = await resolveProjectActor(deps, c.req.raw.headers, false, parsed.body);
     if (!actorResult.ok) {
@@ -488,7 +504,7 @@ export function mountProjectHttpRoutes(app: Hono, deps: ProjectHttpDeps): void {
 
   app.post('/api/v1/projects/:projectId/sessions', async (c) => {
     const parsed = await readJsonSafe(c);
-    if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    if (!parsed.ok) return c.json({ error: parsed.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_PAYLOAD' }, parsed.status);
     const actorResult = await resolveProjectActor(deps, c.req.raw.headers, false, parsed.body);
     if (!actorResult.ok) {
       return c.json({ error: actorResult.error }, actorResult.status);
@@ -524,7 +540,7 @@ export function mountProjectHttpRoutes(app: Hono, deps: ProjectHttpDeps): void {
 
   app.post('/api/v1/projects/:projectId/my-character', async (c) => {
     const parsed = await readJsonSafe(c);
-    if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    if (!parsed.ok) return c.json({ error: parsed.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_PAYLOAD' }, parsed.status);
     const body = asRecord(parsed.body);
     const actorResult = await resolveProjectActor(deps, c.req.raw.headers, false, parsed.body);
     if (!actorResult.ok) {
@@ -613,7 +629,7 @@ export function mountProjectHttpRoutes(app: Hono, deps: ProjectHttpDeps): void {
 
   app.post('/api/v1/projects/:projectId/bindings/:bindingId/reveal', async (c) => {
     const parsed = await readJsonSafe(c);
-    if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    if (!parsed.ok) return c.json({ error: parsed.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_PAYLOAD' }, parsed.status);
     const body = asRecord(parsed.body);
     const actorResult = await resolveProjectActor(deps, c.req.raw.headers, false, parsed.body);
     if (!actorResult.ok) {
@@ -632,7 +648,7 @@ export function mountProjectHttpRoutes(app: Hono, deps: ProjectHttpDeps): void {
 
   app.post('/api/v1/projects/:projectId/members/:memberId/bundle', async (c) => {
     const parsed = await readJsonSafe(c);
-    if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    if (!parsed.ok) return c.json({ error: parsed.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_PAYLOAD' }, parsed.status);
     const body = asRecord(parsed.body);
     const actorResult = await resolveProjectActor(deps, c.req.raw.headers, false, parsed.body);
     if (!actorResult.ok) {

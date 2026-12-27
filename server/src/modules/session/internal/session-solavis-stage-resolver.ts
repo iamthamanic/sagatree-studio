@@ -67,43 +67,69 @@ function rawCapsIncludeDirector(raw: unknown): boolean {
     .some((part) => part.trim().toLowerCase() === 'director');
 }
 
+/** Normalize primary actor id + optional linked solo actor ids (deduped, non-empty). */
+export function normalizeActorIdList(
+  actorUserId: string,
+  actorIdsArg?: readonly string[],
+): readonly string[] {
+  const out: string[] = [];
+  const primary = typeof actorUserId === 'string' ? actorUserId.trim() : '';
+  if (primary) out.push(primary);
+  if (Array.isArray(actorIdsArg)) {
+    for (const raw of actorIdsArg) {
+      const id = typeof raw === 'string' ? raw.trim() : '';
+      if (id && !out.includes(id)) out.push(id);
+    }
+  }
+  return out;
+}
+
 /**
- * Authoritative server check: GM (`writeAccess`) OR DB-backed `director` role/capability.
+ * Authoritative server check: GM (`writeAccess`) OR active DB-backed `director` role/capability.
  */
 export function hasDirectorStageAccess(
   db: HostDatabase,
   sessionId: string,
   actorUserId: string,
   writeAccess: boolean,
+  actorIdsArg?: readonly string[],
 ): boolean {
   if (writeAccess) return true;
+  const ids = normalizeActorIdList(actorUserId, actorIdsArg);
+  if (ids.length === 0) return false;
+  const placeholders = ids.map(() => '?').join(', ');
   try {
     const sessionRow = db
       .prepare('SELECT project_id FROM play_sessions WHERE session_id = ?')
       .get(sessionId) as { project_id?: string | null } | undefined;
+    let hasActiveProjectMember = !sessionRow?.project_id;
     if (sessionRow?.project_id) {
       const pmHasCaps = tableHasColumn(db, 'project_members', 'capabilities');
       const pmSql = pmHasCaps
-        ? 'SELECT role, capabilities FROM project_members WHERE project_id = ? AND user_id = ? LIMIT 1'
-        : 'SELECT role FROM project_members WHERE project_id = ? AND user_id = ? LIMIT 1';
-      const pm = db.prepare(pmSql).get(sessionRow.project_id, actorUserId) as
-        | { role?: string | null; capabilities?: unknown }
-        | undefined;
-      if (pm) {
+        ? `SELECT role, capabilities FROM project_members WHERE project_id = ? AND user_id IN (${placeholders}) AND active = 1`
+        : `SELECT role FROM project_members WHERE project_id = ? AND user_id IN (${placeholders}) AND active = 1`;
+      const pms = db.prepare(pmSql).all(sessionRow.project_id, ...ids) as Array<{
+        role?: string | null;
+        capabilities?: unknown;
+      }>;
+      hasActiveProjectMember = pms.length > 0;
+      for (const pm of pms) {
         const role = typeof pm.role === 'string' ? pm.role.trim().toLowerCase() : '';
         if (role === 'director' || rawCapsIncludeDirector(pm.capabilities)) {
           return true;
         }
       }
     }
-    if (tableHasColumn(db, 'session_players', 'capabilities')) {
-      const sp = db
+    if (hasActiveProjectMember && tableHasColumn(db, 'session_players', 'capabilities')) {
+      const sps = db
         .prepare(
-          'SELECT capabilities FROM session_players WHERE session_id = ? AND user_id = ? AND left_at IS NULL LIMIT 1',
+          `SELECT capabilities FROM session_players WHERE session_id = ? AND user_id IN (${placeholders}) AND left_at IS NULL`,
         )
-        .get(sessionId, actorUserId) as { capabilities?: unknown } | undefined;
-      if (sp && rawCapsIncludeDirector(sp.capabilities)) {
-        return true;
+        .all(sessionId, ...ids) as Array<{ capabilities?: unknown }>;
+      for (const sp of sps) {
+        if (rawCapsIncludeDirector(sp.capabilities)) {
+          return true;
+        }
       }
     }
   } catch {
@@ -225,6 +251,7 @@ export function resolveSolavisStageCueCommand(input: {
   readonly db: HostDatabase;
   readonly sessionId: string;
   readonly actorUserId: string;
+  readonly actorIds?: readonly string[];
   readonly writeAccess: boolean;
   readonly previousShared: Record<string, unknown>;
   readonly payload: Record<string, unknown>;
@@ -236,7 +263,7 @@ export function resolveSolavisStageCueCommand(input: {
       readonly eventPayload: Record<string, unknown>;
     }
   | { readonly ok: false; readonly error: 'FORBIDDEN' | 'INVALID_OPERATION' } {
-  if (!hasDirectorStageAccess(input.db, input.sessionId, input.actorUserId, input.writeAccess)) {
+  if (!hasDirectorStageAccess(input.db, input.sessionId, input.actorUserId, input.writeAccess, input.actorIds)) {
     return { ok: false, error: 'FORBIDDEN' };
   }
   if (!isSolavisStageCuePayload(input.payload)) {

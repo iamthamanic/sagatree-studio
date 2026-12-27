@@ -94,6 +94,7 @@ export type RealtimeSessionRooms = {
 type Occupant = {
   readonly actorId: string;
   readonly role: ProjectionRole;
+  readonly linkedSoloActorIds?: readonly string[];
 };
 
 function roomIdForSession(sessionId: string): string {
@@ -179,8 +180,15 @@ export function createRealtimeSessionRooms(deps: {
     return room;
   }
 
+  function actorIdsForRealtime(actor: Actor): readonly string[] {
+    if (actor.kind === 'remote-account' && Array.isArray(actor.linkedSoloActorIds)) {
+      return [actor.actorId, ...actor.linkedSoloActorIds.filter((id) => typeof id === 'string' && id.length > 0)];
+    }
+    return [actor.actorId];
+  }
+
   function authoritativeRole(actor: Actor, sessionId: string): ProjectionRole | null {
-    const membership = deps.session.store.resolveMembership(actor.actorId, sessionId);
+    const membership = deps.session.store.resolveMembership(actor.actorId, sessionId, actorIdsForRealtime(actor));
     if (!membership.ok) return null;
     if ('role' in membership && membership.role) {
       return membership.role;
@@ -220,7 +228,12 @@ export function createRealtimeSessionRooms(deps: {
         : 0;
 
     // Membership / session existence for catch-up path (same ACL as snapshot).
-    const since = deps.session.store.listEventsSince(actor.actorId, input.sessionId, clientRevision);
+    const since = deps.session.store.listEventsSince(
+      actor.actorId,
+      input.sessionId,
+      clientRevision,
+      actorIdsForRealtime(actor),
+    );
     if (!since.ok) {
       return {
         ok: false,
@@ -237,7 +250,9 @@ export function createRealtimeSessionRooms(deps: {
     // Tip snapshot already includes all committed mutations through `revision`.
     // Never attach those same deltas again — clients replace from snapshot (no double-apply).
     const tipRevision = snap.snapshot.revision;
-    const trailing = since.events
+    const trailing = since.truncated
+      ? []
+      : since.events
       .filter((event) => event.revision > tipRevision)
       .map((event) => ({
         id: `EV-${event.revision}-${event.eventSequence}`,
@@ -250,7 +265,15 @@ export function createRealtimeSessionRooms(deps: {
     const projected = projectRuntimeSnapshot(snap.snapshot, projectionActor, trailing);
 
     const room = ensureRoom(input.sessionId);
-    room.occupants.set(actor.actorId, { actorId: actor.actorId, role });
+    const linkedSoloActorIds =
+      actor.kind === 'remote-account' && Array.isArray(actor.linkedSoloActorIds)
+        ? actor.linkedSoloActorIds.filter((id) => typeof id === 'string' && id.trim().length > 0)
+        : undefined;
+    room.occupants.set(actor.actorId, {
+      actorId: actor.actorId,
+      role,
+      ...(linkedSoloActorIds && linkedSoloActorIds.length > 0 ? { linkedSoloActorIds } : {}),
+    });
 
     return {
       ok: true,
@@ -289,7 +312,11 @@ export function createRealtimeSessionRooms(deps: {
       // Re-resolve membership on every fan-out — cached join role must not outlive revoke/demote.
       for (const occupant of [...room.occupants.values()]) {
         const role = authoritativeRole(
-          { actorId: occupant.actorId, kind: 'remote-account' },
+          {
+            actorId: occupant.actorId,
+            kind: 'remote-account',
+            ...(occupant.linkedSoloActorIds ? { linkedSoloActorIds: occupant.linkedSoloActorIds } : {}),
+          },
           event.sessionId,
         );
         if (!role) {
@@ -298,7 +325,7 @@ export function createRealtimeSessionRooms(deps: {
           continue;
         }
         if (occupant.role !== role) {
-          room.occupants.set(occupant.actorId, { actorId: occupant.actorId, role });
+          room.occupants.set(occupant.actorId, { ...occupant, role });
         }
         try {
           const projectionActor: ProjectionActor = {

@@ -103,7 +103,8 @@ assert.ok(
   'WorldAtlasWorkbench routes interior/virtualBuilding to room LOD band',
 );
 assert.ok(
-  workbenchSrc.includes('Noch keine Karte für Spieler freigegeben.'),
+  workbenchSrc.includes("t('editors.atlas.noSharedMap')") ||
+    workbenchSrc.includes('Noch keine Karte für Spieler freigegeben.'),
   'WorldAtlasWorkbench renders calm playerView empty state',
 );
 assert.ok(

@@ -37,14 +37,18 @@ sources:
 - `character-lod.ts` — `SolavisCharacterLodManager` (`LOD0` / `LOD1` / `LOD2`, hysteresis, speaker/focus boost, quality caps `high: 4`, `balanced: 2`, `lite: 1`, idempotent `Object3D` restore).
 - `vfx-pool.ts` — Fixed-capacity `SolavisVfxPool` (`high: 192`, `balanced: 96`, `lite: 0`; `maxActiveEvents: 24`), `mapSagaTreeCoreOutcomeToVfx`, `#21` fracture hook, disabled in `lite` & `prefersReducedMotion`, idempotent `dispose()`.
 
+## Mandatory Extension Rule
+All future 3D rendering, lighting/IBL, PostFX, audio, stage/director, mood, character-LOD, and VFX capabilities across Atlas, Character, Live Table, Items, and Dungeons **MUST** extend `src/infrastructure/solavis-engine/` and be consumed solely via `src/infrastructure/solavis-engine/index.ts`. Parallel stacks outside Solavis are forbidden and fail `npm run test-gate`.
+
 ## Enforcement
 `scripts/architecture-boundary-check.mjs` (`checkSolavisEngineBoundaries`) runs inside `npm run test-gate` and fails on:
-1. Raw `new WebGLRenderer` / `new PMREMGenerator` / `new EffectComposer` / `new AudioListener` / `new PositionalAudio` outside `src/infrastructure/solavis-engine/`.
-2. Private sub-imports into `solavis-engine/*` instead of the barrel.
-3. React / `src/app/**` / `server/**` imports inside `src/infrastructure/solavis-engine/`.
+1. Raw `new WebGLRenderer` / `new PMREMGenerator` / `new EffectComposer` / `new UnrealBloomPass` / `new GTAOPass` / `new AudioListener` / `new PositionalAudio` outside `src/infrastructure/solavis-engine/`.
+2. `new AudioContext` / `new webkitAudioContext` (or `window`/`globalThis` constructor references) outside `src/infrastructure/solavis-engine/` except the explicit legacy allowlist (`src/app/session/hooks/useLobbyMediaPreview.ts`, `src/app/character/liveact/liveact-calibration-cues.ts`).
+3. Private sub-imports into `solavis-engine/*` instead of the barrel.
+4. React / `src/app/**` / `server/**` imports inside `src/infrastructure/solavis-engine/`.
 
 ## Roadmap Sequence
 - `#1461` (`SOLAVIS-01`): Core 3D engine & governance consolidation (merged in PR `#1468`, `1f1ca7dcd`).
 - `#1462` (`SOLAVIS-02`): `SolavisAudio` (4-layer §13/`IV-16` mixer, HRTF, occlusion, reverb, LiveKit ducking — merged in PR `#1471`, `57caeb6bc`).
 - `#1464` (`SOLAVIS-03`): Stage, live director, moods & Fog of Imagination reveals in GM Screen / Director Control Room / Program output (merged in PR `#1474`, `0c1bdc4b0`).
-- `#1465` (`SOLAVIS-04`): Actors, social gaze, audio lip-sync fallback, 3-tier character LOD & pooled VFX (shipped in this slice).
+- `#1465` (`SOLAVIS-04`): Actors, social gaze, audio lip-sync fallback, 3-tier character LOD & pooled VFX (merged in PR `#1478`, `8376d2d86`).

@@ -18,7 +18,10 @@ import type { SessionRecapGenerateUseCases } from '../application/session-recap/
 import type { SessionMediaTokenUseCases } from '../application/session-media-token/index.ts';
 import type { LobbyReadyHub } from '../realtime/lobby-ready.ts';
 import type { RealtimeSessionRooms, RuntimeStreamHub } from '../realtime/index.ts';
+import { readBoundedRequestText } from '../http/request-security.ts';
 import { authDenyStatus } from './errors.ts';
+
+const MAX_SESSION_BODY_BYTES = 512 * 1024;
 
 export const SESSION_JOIN_RATE_LIMIT_PER_MINUTE = 20;
 export const SESSION_JOIN_RATE_WINDOW_SECONDS = 60;
@@ -111,14 +114,24 @@ export async function resolveSessionActor(
 }
 
 export async function readJsonSafe(c: {
-  req: { json: () => Promise<unknown>; text: () => Promise<string> };
-}): Promise<{ ok: true; body: unknown } | { ok: false }> {
+  req: {
+    readonly header: (name: string) => string | undefined;
+    readonly raw: { readonly body: ReadableStream<Uint8Array> | null };
+  };
+}): Promise<{ ok: true; body: unknown } | { ok: false; status: 400 | 413 | 422 }> {
+  const bounded = await readBoundedRequestText(
+    c.req,
+    MAX_SESSION_BODY_BYTES,
+    'Request-Body überschreitet das Limit (512 KB).',
+  );
+  if (!bounded.ok) {
+    return { ok: false, status: bounded.status };
+  }
   try {
-    const text = await c.req.text();
-    if (!text || text.trim().length === 0) return { ok: true, body: {} };
-    return { ok: true, body: JSON.parse(text) as unknown };
+    if (!bounded.text || bounded.text.trim().length === 0) return { ok: true, body: {} };
+    return { ok: true, body: JSON.parse(bounded.text) as unknown };
   } catch {
-    return { ok: false };
+    return { ok: false, status: 422 };
   }
 }
 

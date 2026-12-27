@@ -510,8 +510,9 @@ export function AibertoHatchModal({
         }}
       >
         <DialogContent
+          overlayClassName="z-[75] bg-background/85 backdrop-blur-sm"
           className={[
-            'z-[80] max-h-[min(92dvh,48rem)] overflow-y-auto',
+            'z-[80] max-h-[min(92dvh,48rem)] overflow-y-auto bg-card',
             wizardVisible && wizardStep === 2 ? 'sm:max-w-3xl' : 'sm:max-w-xl',
             !wizardVisible ? '[&>button:last-child]:hidden' : '',
             curlingToEgg ? 'aiberto-hatch-modal--to-egg overflow-visible' : '',

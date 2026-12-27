@@ -6,13 +6,14 @@
  */
 
 import { isLocalAdminSession, LOCAL_ADMIN_USER_ID } from './localAdmin';
-import { probeHostActor } from './hostAuthBridge';
+import { getCachedHostActor, probeHostActor } from './hostAuthBridge';
 import { isHostLibraryEnabled } from '../infrastructure/host/host-library-http';
 import {
-  AUTH_SESSION_TIMEOUT_MS,
   isTimedOut,
   raceWithTimeoutOrSymbol,
 } from './networkTimeout';
+
+const AUTH_FALLBACK_PROBE_TIMEOUT_MS = 5_000;
 
 /** Shown when host session is missing but world/atlas surfaces expect API auth. */
 export const API_AUTH_REQUIRED_DE =
@@ -23,11 +24,13 @@ export async function getAuthenticatedUserId(): Promise<string> {
     if (isLocalAdminSession()) return LOCAL_ADMIN_USER_ID;
     throw new Error('Host-Anmeldung nicht konfiguriert');
   }
+  const cached = getCachedHostActor();
+  if (cached?.actorId) return cached.actorId;
   const sessionResult = await raceWithTimeoutOrSymbol(
-    probeHostActor(),
-    AUTH_SESSION_TIMEOUT_MS,
+    probeHostActor(fetch, undefined, AUTH_FALLBACK_PROBE_TIMEOUT_MS),
+    AUTH_FALLBACK_PROBE_TIMEOUT_MS,
   );
-  if (!isTimedOut(sessionResult) && sessionResult.actorId) {
+  if (!isTimedOut(sessionResult) && sessionResult?.actorId) {
     return sessionResult.actorId;
   }
   throw new Error('User not authenticated');
@@ -41,11 +44,13 @@ export async function assertSupabaseJwtSession(): Promise<string> {
   if (!isHostLibraryEnabled()) {
     throw new Error(API_AUTH_REQUIRED_DE);
   }
+  const cached = getCachedHostActor();
+  if (cached?.actorId) return cached.actorId;
   const sessionResult = await raceWithTimeoutOrSymbol(
-    probeHostActor(),
-    AUTH_SESSION_TIMEOUT_MS,
+    probeHostActor(fetch, undefined, AUTH_FALLBACK_PROBE_TIMEOUT_MS),
+    AUTH_FALLBACK_PROBE_TIMEOUT_MS,
   );
-  if (!isTimedOut(sessionResult) && sessionResult.actorId) {
+  if (!isTimedOut(sessionResult) && sessionResult?.actorId) {
     return sessionResult.actorId;
   }
   throw new Error(API_AUTH_REQUIRED_DE);

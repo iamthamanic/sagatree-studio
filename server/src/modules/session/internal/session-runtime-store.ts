@@ -29,7 +29,7 @@ import {
 import { resolveCombatCommand } from './session-combat-resolver.ts';
 import { isSheetGameplayAction, resolveSheetCommand } from './session-sheet-resolver.ts';
 import { isBoardSceneAction, resolveBoardCommand } from './session-board-resolver.ts';
-import { hasDirectorStageAccess, isSolavisStageCuePayload, resolveSolavisStageCueCommand } from './session-solavis-stage-resolver.ts';
+import { hasDirectorStageAccess, isSolavisStageCuePayload, normalizeActorIdList, resolveSolavisStageCueCommand } from './session-solavis-stage-resolver.ts';
 
 export type { SessionRuntimeState };
 
@@ -106,14 +106,16 @@ export type SessionRuntimeStore = {
   readonly readSnapshot: (
     actorUserId: string,
     sessionId: string,
+    actorIds?: readonly string[],
   ) =>
     | { ok: true; snapshot: SessionRuntimeState; projectId: string }
     | { ok: false; error: 'UNAUTHENTICATED' | 'FORBIDDEN' | 'SESSION_NOT_FOUND' };
-  /** Durable events with revision > afterRevision (for realtime resync). */
+  /** Durable events with revision > afterRevision (for realtime resync, capped at 200). */
   readonly listEventsSince: (
     actorUserId: string,
     sessionId: string,
     afterRevision: number,
+    actorIds?: readonly string[],
   ) =>
     | {
         ok: true;
@@ -124,6 +126,7 @@ export type SessionRuntimeStore = {
           readonly kind: string;
           readonly payload: Record<string, unknown>;
         }[];
+        readonly truncated?: boolean;
       }
     | { ok: false; error: 'UNAUTHENTICATED' | 'FORBIDDEN' | 'SESSION_NOT_FOUND' };
   /** Membership mutation for tests / revoke paths — never a client-elevated join. */
@@ -138,38 +141,29 @@ export type SessionRuntimeStore = {
   readonly resolveMembership: (
     actorUserId: string,
     sessionId: string,
+    actorIds?: readonly string[],
   ) =>
     | { ok: true; canWrite: boolean; role?: 'gm' | 'player' | 'spectator' }
     | { ok: false; error: 'UNAUTHENTICATED' | 'FORBIDDEN' };
 };
 
+const MAX_LIST_EVENTS_SINCE = 200;
+
 function resolveSessionProjectRole(
   db: HostDatabase,
   sessionId: string,
-  actorUserId: string,
+  actorIds: readonly string[],
   canWrite: boolean,
 ): 'gm' | 'player' | 'spectator' {
   if (canWrite) return 'gm';
-  const playSession = db
-    .prepare('SELECT project_id FROM play_sessions WHERE session_id = ?')
-    .get(sessionId) as { project_id: string | null } | undefined;
-  if (!playSession) {
-    // Isolated seedSession() fixtures have no play_sessions row: readers are players.
-    return 'player';
-  }
-  const row = db
-    .prepare(
-      `SELECT role
-         FROM project_members
-        WHERE project_id = ?
-          AND user_id = ?
-          AND active = 1`,
-    )
-    .get(playSession.project_id ?? '', actorUserId) as { role: string } | undefined;
+  if (actorIds.length === 0) return 'spectator';
+  const playSession = db.prepare('SELECT project_id FROM play_sessions WHERE session_id = ?').get(sessionId) as { project_id: string | null } | undefined;
+  if (!playSession) return 'player';
+  const ph = actorIds.map(() => '?').join(', ');
+  const rows = db.prepare(`SELECT role FROM project_members WHERE project_id = ? AND user_id IN (${ph}) AND active = 1`).all(playSession.project_id ?? '', ...actorIds) as Array<{ role: string }>;
   // Never elevate a demoted writer (can_write=0) back to 'gm' projection role.
-  if (row?.role === 'player' || row?.role === 'gm') return 'player';
-  if (row?.role === 'spectator') return 'spectator';
-  // Fail closed when a real play_sessions row exists but no active project_members row exists.
+  if (rows.some((r) => r.role === 'player' || r.role === 'gm')) return 'player';
+  if (rows.some((r) => r.role === 'spectator')) return 'spectator';
   return 'spectator';
 }
 
@@ -180,19 +174,17 @@ function failure(
   return { ok: false, error, ...extra };
 }
 
-function memberCanWrite(db: HostDatabase, sessionId: string, actorUserId: string): boolean | null {
-  const row = db
-    .prepare('SELECT can_write FROM session_members WHERE session_id = ? AND actor_user_id = ?')
-    .get(sessionId, actorUserId) as { can_write: number } | undefined;
-  if (!row) return null;
-  return row.can_write === 1;
+function memberCanWrite(db: HostDatabase, sessionId: string, actorIds: readonly string[]): boolean | null {
+  if (actorIds.length === 0) return null;
+  const ph = actorIds.map(() => '?').join(', ');
+  const row = db.prepare(`SELECT can_write FROM session_members WHERE session_id = ? AND actor_user_id IN (${ph}) ORDER BY can_write DESC LIMIT 1`).get(sessionId, ...actorIds) as { can_write: number } | undefined;
+  return row ? row.can_write === 1 : null;
 }
 
-function memberExists(db: HostDatabase, sessionId: string, actorUserId: string): boolean {
-  const row = db
-    .prepare('SELECT 1 AS ok FROM session_members WHERE session_id = ? AND actor_user_id = ?')
-    .get(sessionId, actorUserId) as { ok: number } | undefined;
-  return Boolean(row);
+function memberExists(db: HostDatabase, sessionId: string, actorIds: readonly string[]): boolean {
+  if (actorIds.length === 0) return false;
+  const ph = actorIds.map(() => '?').join(', ');
+  return Boolean(db.prepare(`SELECT 1 AS ok FROM session_members WHERE session_id = ? AND actor_user_id IN (${ph}) LIMIT 1`).get(sessionId, ...actorIds));
 }
 
 function emptySnapshot(sessionId: string): SessionRuntimeState {
@@ -461,8 +453,7 @@ export function createSessionRuntimeStore(
 
     applyCommand(actorUserId, command, actorIdsArg): ApplyCommandResult {
       if (!actorUserId) return failure('UNAUTHENTICATED');
-      const actorIdList =
-        Array.isArray(actorIdsArg) && actorIdsArg.length > 0 ? actorIdsArg : [actorUserId];
+      const actorIdList = normalizeActorIdList(actorUserId, actorIdsArg);
       if (!command || typeof command.sessionId !== 'string' || !command.sessionId.trim()) {
         return failure('INVALID_COMMAND');
       }
@@ -498,13 +489,13 @@ export function createSessionRuntimeStore(
         db.exec('BEGIN IMMEDIATE');
         inTransaction = true;
 
-        const writeAccess = memberCanWrite(db, sessionId, actorUserId);
+        const writeAccess = memberCanWrite(db, sessionId, actorIdList);
         // Presence & Roll: session members may update own presence; only GM and players
         // (never spectators) may submit roll commands. GM-only options are enforced inside resolveRollCommand.
         const presenceAllowed = kind === 'presence' && writeAccess !== null;
         const memberRole =
           writeAccess !== null
-            ? resolveSessionProjectRole(db, sessionId, actorUserId, writeAccess)
+            ? resolveSessionProjectRole(db, sessionId, actorIdList, writeAccess)
             : null;
         const rollAllowed = kind === 'roll' && writeAccess !== null && memberRole !== 'spectator';
         const combatSpendAllowed =
@@ -519,7 +510,7 @@ export function createSessionRuntimeStore(
           memberRole === 'player' &&
           isSheetGameplayAction(payload);
         const boardMoveAllowed = kind === 'scene' && writeAccess !== null && memberRole === 'player' && isBoardSceneAction(payload) && payload.boardAction === 'moveToken';
-        const cueStageAllowed = kind === 'cue' && writeAccess !== null && isSolavisStageCuePayload(payload) && hasDirectorStageAccess(db, sessionId, actorUserId, writeAccess);
+        const cueStageAllowed = kind === 'cue' && writeAccess !== null && isSolavisStageCuePayload(payload) && hasDirectorStageAccess(db, sessionId, actorUserId, writeAccess, actorIdList);
         if (writeAccess === null || (!writeAccess && !presenceAllowed && !rollAllowed && !combatSpendAllowed && !sheetAllowed && !boardMoveAllowed && !cueStageAllowed)) {
           db.exec('ROLLBACK');
           inTransaction = false;
@@ -743,7 +734,7 @@ export function createSessionRuntimeStore(
           eventPayload = sheetOutcome.eventPayload;
         } else if (kind === 'cue' && isSolavisStageCuePayload(payload)) {
           if (previous.status === 'completed') { db.exec('ROLLBACK'); inTransaction = false; return failure('INVALID_OPERATION'); }
-          const stageOut = resolveSolavisStageCueCommand({ db, sessionId, actorUserId, writeAccess: writeAccess === true, previousShared: previous.gameplay.shared, payload, updatedAt });
+          const stageOut = resolveSolavisStageCueCommand({ db, sessionId, actorUserId, actorIds: actorIdList, writeAccess: writeAccess === true, previousShared: previous.gameplay.shared, payload, updatedAt });
           if (!stageOut.ok) { db.exec('ROLLBACK'); inTransaction = false; return failure(stageOut.error); }
           next = { ...previous, revision: current.revision + 1, gameplay: { ...previous.gameplay, shared: stageOut.nextShared }, updatedAt };
           eventPayload = stageOut.eventPayload;
@@ -931,9 +922,10 @@ export function createSessionRuntimeStore(
       }
     },
 
-    readSnapshot(actorUserId, sessionId) {
+    readSnapshot(actorUserId, sessionId, actorIdsArg) {
       if (!actorUserId) return { ok: false, error: 'UNAUTHENTICATED' };
-      if (!memberExists(db, sessionId, actorUserId)) {
+      const ids = normalizeActorIdList(actorUserId, actorIdsArg);
+      if (!memberExists(db, sessionId, ids)) {
         return { ok: false, error: 'FORBIDDEN' };
       }
       const row = db
@@ -969,9 +961,10 @@ export function createSessionRuntimeStore(
       };
     },
 
-    listEventsSince(actorUserId, sessionId, afterRevision) {
+    listEventsSince(actorUserId, sessionId, afterRevision, actorIdsArg) {
       if (!actorUserId) return { ok: false, error: 'UNAUTHENTICATED' };
-      if (!memberExists(db, sessionId, actorUserId)) {
+      const ids = normalizeActorIdList(actorUserId, actorIdsArg);
+      if (!memberExists(db, sessionId, ids)) {
         return { ok: false, error: 'FORBIDDEN' };
       }
       const runtime = db
@@ -979,33 +972,27 @@ export function createSessionRuntimeStore(
         .get(sessionId) as { ok: number } | undefined;
       if (!runtime) return { ok: false, error: 'SESSION_NOT_FOUND' };
       const since = Number.isFinite(afterRevision) ? Math.max(0, Math.floor(afterRevision)) : 0;
-      const rows = db
+      const rawRows = db
         .prepare(
           `SELECT revision, event_sequence, actor_user_id, payload_json
              FROM session_events
             WHERE session_id = ? AND revision > ?
-            ORDER BY revision ASC, event_sequence ASC`,
+            ORDER BY revision ASC, event_sequence ASC
+            LIMIT ?`,
         )
-        .all(sessionId, since) as Array<{
+        .all(sessionId, since, MAX_LIST_EVENTS_SINCE + 1) as Array<{
         revision: number;
         event_sequence: number;
         actor_user_id: string;
         payload_json: string;
       }>;
+      const truncated = rawRows.length > MAX_LIST_EVENTS_SINCE;
+      const rows = truncated ? rawRows.slice(0, MAX_LIST_EVENTS_SINCE) : rawRows;
       const events = rows.map((row) => {
-        const parsed = JSON.parse(row.payload_json) as {
-          kind?: string;
-          payload?: Record<string, unknown>;
-        };
-        return {
-          revision: row.revision,
-          eventSequence: row.event_sequence,
-          actorUserId: row.actor_user_id,
-          kind: typeof parsed.kind === 'string' ? parsed.kind : 'unknown',
-          payload: parsed.payload && typeof parsed.payload === 'object' ? parsed.payload : {},
-        };
+        const parsed = JSON.parse(row.payload_json) as { kind?: string; payload?: Record<string, unknown> };
+        return { revision: row.revision, eventSequence: row.event_sequence, actorUserId: row.actor_user_id, kind: typeof parsed.kind === 'string' ? parsed.kind : 'unknown', payload: parsed.payload && typeof parsed.payload === 'object' ? parsed.payload : {} };
       });
-      return { ok: true, events };
+      return { ok: true, events, ...(truncated ? { truncated: true } : {}) };
     },
 
     revokeMembership(sessionId, actorUserId) {
@@ -1021,20 +1008,12 @@ export function createSessionRuntimeStore(
       ).run(canWrite ? 1 : 0, sessionId, actorUserId);
     },
 
-    resolveMembership(actorUserId, sessionId) {
+    resolveMembership(actorUserId, sessionId, actorIdsArg) {
       if (!actorUserId) return { ok: false, error: 'UNAUTHENTICATED' };
-      const row = db
-        .prepare(
-          'SELECT can_write FROM session_members WHERE session_id = ? AND actor_user_id = ?',
-        )
-        .get(sessionId, actorUserId) as { can_write: number } | undefined;
-      if (!row) return { ok: false, error: 'FORBIDDEN' };
-      const canWrite = row.can_write === 1;
-      return {
-        ok: true,
-        canWrite,
-        role: resolveSessionProjectRole(db, sessionId, actorUserId, canWrite),
-      };
+      const ids = normalizeActorIdList(actorUserId, actorIdsArg);
+      const canWrite = memberCanWrite(db, sessionId, ids);
+      if (canWrite === null) return { ok: false, error: 'FORBIDDEN' };
+      return { ok: true, canWrite, role: resolveSessionProjectRole(db, sessionId, ids, canWrite) };
     },
   };
 }

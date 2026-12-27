@@ -6,6 +6,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CaretDown, CaretRight, Info } from '@phosphor-icons/react';
+import { useLocale } from '../../../lib/i18n';
 import {
   AGE_YEARS_DEFAULT,
   AVATAR_MORPH_BODY_META,
@@ -72,6 +73,7 @@ function UnsupportedMorphDisclosure({
   labelDe: string;
   items: readonly AvatarMorphParamMeta[];
 }) {
+  const { t } = useLocale();
   const [open, setOpen] = useState(false);
   if (items.length === 0) return null;
   const panelId = `${testId}-panel`;
@@ -95,7 +97,7 @@ function UnsupportedMorphDisclosure({
         <span className="min-w-0 flex-1 break-words">
           <span className="font-medium">{labelDe}</span>
           <span className="ml-1 text-muted-foreground">
-            ({items.length} Regler) — vom geladenen 3D-Modell nicht unterstützt
+            {t('editors.character.avatar.unsupportedCount', { count: items.length })}
           </span>
         </span>
       </button>
@@ -105,9 +107,7 @@ function UnsupportedMorphDisclosure({
           className="space-y-2 border-t border-border px-3 py-2.5 text-xs text-muted-foreground"
         >
           <p>
-            Das aktuell geladene 3D-Modell enthält keine Blendshapes für diese Parameter. Werte
-            bleiben am Charakterbogen gespeichert, zeigen an diesem Modell aber keine sichtbare
-            Verformung.
+            {t('editors.character.avatar.unsupportedBodyDesc')}
           </p>
           <div className="flex flex-wrap gap-1.5">
             {items.map((item) => (
@@ -138,6 +138,7 @@ export function AvatarMorphEditorPanels({
   hideLegacyColors = false,
   disabled = false,
 }: AvatarMorphEditorPanelsProps) {
+  const { t } = useLocale();
   const [speciesId, setSpeciesId] = useState<BaseBodySpeciesId>('human');
   const [pendingSpecies, setPendingSpecies] = useState<BaseBodySpeciesId | null>(null);
   const [expertFaceOpen, setExpertFaceOpen] = useState(false);
@@ -358,7 +359,7 @@ export function AvatarMorphEditorPanels({
         data-testid="avatar-morph-unsupported"
         role="status"
       >
-        Dieses Modell unterstützt keine Body-/Face-Morphs. Slider bleiben ausgeblendet.
+        {t('editors.character.avatar.unsupportedMorphs')}
       </div>
     );
   }
@@ -368,7 +369,7 @@ export function AvatarMorphEditorPanels({
       <section className="space-y-3 rounded-lg border border-border p-4">
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-0 flex-1 basis-48 space-y-1.5">
-            <Label htmlFor="avatar-morph-species-select">Species-Preset</Label>
+            <Label htmlFor="avatar-morph-species-select">{t('editors.character.avatar.speciesPreset')}</Label>
             <Select
               value={speciesId}
               disabled={disabled}
@@ -398,7 +399,7 @@ export function AvatarMorphEditorPanels({
             onClick={() => setPendingSpecies(speciesId)}
             data-testid="avatar-morph-species-apply"
           >
-            Preset anwenden…
+            {t('editors.character.avatar.applyPresetEllipsis')}
           </Button>
         </div>
         {morphAnalysisReady && supportedMorphCount === 0 ? (
@@ -408,9 +409,7 @@ export function AvatarMorphEditorPanels({
           >
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
             <span className="min-w-0 break-words">
-              Dieses 3D-Modell enthält keine Körper-/Gesichts-Blendshapes. Ein Species-Preset
-              speichert Werte und Farben am Charakterbogen, verändert die 3D-Form dieses Modells
-              jedoch nicht.
+              {t('editors.character.avatar.noBlendshapesNotice')}
             </span>
           </p>
         ) : null}
@@ -418,14 +417,14 @@ export function AvatarMorphEditorPanels({
           <div
             className="flex flex-col gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 sm:flex-row sm:items-center"
             role="alertdialog"
-            aria-label="Species-Preset bestätigen"
+            aria-label={t('editors.character.avatar.confirmSpeciesPreset')}
           >
             <p className="flex-1 text-sm">
-              Preset überschreibt Morph-Werte
-              {morphAnalysisReady
-                ? ` (${supportedMorphCount} von ${totalMorphCount} Morphs auf diesem Modell sichtbar)`
-                : ''}
-              . Eigene Werte behalten?
+              {t('editors.character.avatar.presetOverwrite', {
+                detail: morphAnalysisReady
+                  ? t('editors.character.avatar.presetOverwriteCount', { supported: supportedMorphCount, total: totalMorphCount })
+                  : '',
+              })}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -441,7 +440,7 @@ export function AvatarMorphEditorPanels({
                   setPendingSpecies(null);
                 }}
               >
-                Preset anwenden
+                {t('editors.character.avatar.applyPreset')}
               </Button>
               <Button
                 type="button"
@@ -449,7 +448,7 @@ export function AvatarMorphEditorPanels({
                 className="min-h-11"
                 onClick={() => setPendingSpecies(null)}
               >
-                Eigene Werte behalten
+                {t('editors.character.avatar.keepOwnValues')}
               </Button>
             </div>
           </div>
@@ -465,8 +464,8 @@ export function AvatarMorphEditorPanels({
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
           <span className="min-w-0 break-words">
             {analysisUnavailable
-              ? 'Aktuell ist kein 3D-Modell geladen — Morph-Targets konnten nicht geprüft werden. Werte am Charakterbogen bleiben erhalten.'
-              : 'Modell-Morph-Targets werden geprüft … Aktive Regler erscheinen erst nach abgeschlossener Rig-Analyse.'}
+              ? t('editors.character.avatar.noModelLoaded')
+              : t('editors.character.avatar.analyzingMorphs')}
           </span>
         </div>
       ) : null}
@@ -488,11 +487,11 @@ export function AvatarMorphEditorPanels({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 id="morph-body-heading" className="min-w-0 font-medium">
-                Körper ({bodyNonHeightMeta.length} Regler)
+                {t('editors.character.avatar.bodyHeading', { count: bodyNonHeightMeta.length })}
               </h3>
               {bodyUnit === 'cm' ? (
                 <p className="text-xs text-muted-foreground">
-                  cm-Werte = Richtwerte am Basismodell (1,75 m)
+                  {t('editors.character.avatar.cmHint')}
                 </p>
               ) : null}
             </div>
@@ -500,7 +499,7 @@ export function AvatarMorphEditorPanels({
               <MorphUnitToggle
                 unit={bodyUnit}
                 onChange={setBodyUnit}
-                ariaLabel="Einheit für Körper-Regler"
+                ariaLabel={t('editors.character.avatar.bodyUnitAria')}
                 testIdPrefix="body"
                 disabled={disabled}
               />
@@ -512,7 +511,7 @@ export function AvatarMorphEditorPanels({
                   disabled={disabled}
                   onClick={resetSupportedBody}
                 >
-                  Körper reset
+                  {t('editors.character.avatar.bodyReset')}
                 </Button>
               ) : null}
             </div>
@@ -547,7 +546,7 @@ export function AvatarMorphEditorPanels({
           {morphAnalysisReady ? (
             <UnsupportedMorphDisclosure
               testId="avatar-morph-body-unsupported"
-              labelDe={supportedBodyMeta.length > 0 ? 'Weitere Körper-Morphs' : 'Körper-Morphs'}
+              labelDe={supportedBodyMeta.length > 0 ? t('editors.character.avatar.moreBodyMorphs') : t('editors.character.avatar.bodyMorphs')}
               items={unsupportedBodyMeta}
             />
           ) : null}
@@ -559,11 +558,11 @@ export function AvatarMorphEditorPanels({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 id="morph-face-heading" className="min-w-0 font-medium">
-                Gesicht ({supportedFaceMeta.length} Regler)
+                {t('editors.character.avatar.faceHeading', { count: supportedFaceMeta.length })}
               </h3>
               {faceUnit === 'cm' ? (
                 <p className="text-xs text-muted-foreground">
-                  cm-Werte = Richtwerte am Basismodell (1,75 m)
+                  {t('editors.character.avatar.cmHint')}
                 </p>
               ) : null}
             </div>
@@ -571,7 +570,7 @@ export function AvatarMorphEditorPanels({
               <MorphUnitToggle
                 unit={faceUnit}
                 onChange={setFaceUnit}
-                ariaLabel="Einheit für Gesichts-Regler"
+                ariaLabel={t('editors.character.avatar.faceUnitAria')}
                 testIdPrefix="face"
                 disabled={disabled}
               />
@@ -583,7 +582,7 @@ export function AvatarMorphEditorPanels({
                   disabled={disabled}
                   onClick={resetSupportedFace}
                 >
-                  Gesicht reset
+                  {t('editors.character.avatar.faceReset')}
                 </Button>
               ) : null}
             </div>
@@ -631,7 +630,7 @@ export function AvatarMorphEditorPanels({
                   ) : (
                     <CaretRight className="h-4 w-4 text-muted-foreground" aria-hidden />
                   )}
-                  <span>Experten-Feintuning ({supportedFaceMeta.length} Regler)</span>
+                  <span>{t('editors.character.avatar.expertTuning', { count: supportedFaceMeta.length })}</span>
                 </button>
                 {expertFaceOpen ? (
                   <div id="avatar-face-expert-panel" className="space-y-2.5 border-t border-border p-3">
@@ -692,7 +691,7 @@ export function AvatarMorphEditorPanels({
           {morphAnalysisReady ? (
             <UnsupportedMorphDisclosure
               testId="avatar-morph-face-unsupported"
-              labelDe={supportedFaceMeta.length > 0 ? 'Weitere Gesichts-Morphs' : 'Gesichts-Morphs'}
+              labelDe={supportedFaceMeta.length > 0 ? t('editors.character.avatar.moreFaceMorphs') : t('editors.character.avatar.faceMorphs')}
               items={unsupportedFaceMeta}
             />
           ) : null}
@@ -702,14 +701,14 @@ export function AvatarMorphEditorPanels({
       {!hideLegacyColors ? (
         <section className="space-y-3" aria-labelledby="morph-colors-heading">
           <h3 id="morph-colors-heading" className="font-medium">
-            Farben
+            {t('editors.character.avatar.colors')}
           </h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             {(
               [
-                ['skin', 'Haut'],
-                ['eyes', 'Augen'],
-                ['hair', 'Haare'],
+                ['skin', t('editors.character.avatar.skin')],
+                ['eyes', t('editors.character.avatar.eyes')],
+                ['hair', t('editors.character.avatar.hair')],
               ] as const
             ).map(([key, label]) => (
               <label key={key} className="flex min-h-11 items-center gap-3">
@@ -741,13 +740,13 @@ export function AvatarMorphEditorPanels({
         disabled={disabled}
         data-testid="avatar-morph-reset-all"
         onClick={() => {
-          if (window.confirm('Gesamten Avatar-Morph auf Defaults zurücksetzen?')) {
+          if (window.confirm(t('editors.character.avatar.resetAllConfirm'))) {
             resetFaceTriangleNeutral();
             publish(createDefaultAvatarMorphState());
           }
         }}
       >
-        Avatar-Morph komplett zurücksetzen
+        {t('editors.character.avatar.resetAll')}
       </Button>
     </div>
   );

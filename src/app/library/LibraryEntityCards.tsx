@@ -140,6 +140,38 @@ export function LibraryWorldCard({
   );
 }
 
+type LibraryTranslator = ReturnType<typeof useLocale>['t'];
+type LibraryKey = Parameters<LibraryTranslator>[0];
+
+const SPECIES_I18N_KEY_MAP = new Map<string, LibraryKey>([
+  ['human', 'editors.character.speciesName.human'],
+  ['elf', 'editors.character.speciesName.elf'],
+  ['dwarf', 'editors.character.speciesName.dwarf'],
+  ['halfling', 'editors.character.speciesName.halfling'],
+  ['orc', 'editors.character.speciesName.orc'],
+  ['cyborg', 'editors.character.speciesName.cyborg'],
+  ['alien', 'editors.character.speciesName.alien'],
+]);
+
+const CLASS_I18N_KEY_MAP = new Map<string, LibraryKey>([
+  ['fighter', 'editors.character.archetypeName.fighter'],
+  ['kämpfer', 'editors.character.archetypeName.fighter'],
+  ['kämpferin', 'editors.character.archetypeName.fighter'],
+  ['krieger', 'editors.character.archetypeName.fighter'],
+  ['kriegerin', 'editors.character.archetypeName.fighter'],
+  ['thinker', 'editors.character.archetypeName.thinker'],
+  ['denker', 'editors.character.archetypeName.thinker'],
+  ['denkerin', 'editors.character.archetypeName.thinker'],
+  ['healer', 'editors.character.archetypeName.healer'],
+  ['heiler', 'editors.character.archetypeName.healer'],
+  ['heilerin', 'editors.character.archetypeName.healer'],
+  ['rebel', 'editors.character.archetypeName.rebel'],
+  ['rebell', 'editors.character.archetypeName.rebel'],
+  ['rebellin', 'editors.character.archetypeName.rebel'],
+  ['diplomat', 'editors.character.archetypeName.diplomat'],
+  ['diplomatin', 'editors.character.archetypeName.diplomat'],
+]);
+
 export function LibraryCharacterCard({
   char,
   context,
@@ -184,10 +216,19 @@ export function LibraryCharacterCard({
     event.stopPropagation();
   };
 
+  const speciesKey = normalizeSagaTreeRaceKey(char.race);
+  const speciesLabelKey = SPECIES_I18N_KEY_MAP.get(speciesKey);
+  const localizedSpecies = speciesLabelKey
+    ? t(speciesLabelKey)
+    : getCharacterCreationOptionLabel(sagaTreeRaceOptions, speciesKey);
+  const classRaw = (char.class || '').trim();
+  const classI18nKey = CLASS_I18N_KEY_MAP.get(classRaw.toLowerCase());
+  const localizedClass = classI18nKey ? t(classI18nKey) : (classRaw || '—');
+
   return (
     <EntityBrowserCard
       title={char.name}
-      meta={`Level ${char.level} · ${getCharacterCreationOptionLabel(sagaTreeRaceOptions, normalizeSagaTreeRaceKey(char.race))} · ${char.class || '—'}`}
+      meta={`${t('editors.character.level')} ${char.level} · ${localizedSpecies} · ${localizedClass}`}
       metaChips={isNativeCharacter ? [SAGATREE_NATIVE_CHIP] : undefined}
       badges={
         char.sheetStatus === 'incomplete'

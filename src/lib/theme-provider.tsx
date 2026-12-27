@@ -9,9 +9,31 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | null>(null);
 
+const THEME_STORAGE_KEY = 'sagatree-theme';
+
+function readStoredTheme(): Theme {
+  if (typeof window === 'undefined') return 'dark';
+  try {
+    const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (raw === 'dark' || raw === 'light' || raw === 'system') return raw;
+  } catch {
+    /* ignore storage errors */
+  }
+  return 'dark';
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  // Default always dark — light only via explicit user toggle
-  const [theme, setTheme] = useState<Theme>('dark');
+  // Default always dark — light/system restored from explicit user preference
+  const [theme, setThemeState] = useState<Theme>(readStoredTheme);
+
+  const setTheme = (next: Theme) => {
+    setThemeState(next);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, next);
+    } catch {
+      /* ignore storage errors */
+    }
+  };
 
   useEffect(() => {
     const root = window.document.documentElement;

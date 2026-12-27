@@ -46,6 +46,7 @@ export const SPEC_WEIGHT_SECONDS = Object.freeze({
   'atl2-p01-reference-map-layer.spec.ts': 80,
   'city-blueprint-atlas.spec.ts': 75,
   'hardening-s4-ux-journey.spec.ts': 120,
+  'stabilization-live-blockers-and-i18n.spec.ts': 90,
 });
 
 export function parseShardSpec(raw) {

@@ -51,7 +51,7 @@ import { resolveInventoryArmorOutfitId } from '../../../infrastructure/character
 import { materializeAvatarSaveExport } from '../../../infrastructure/character/avatar/character-avatar-export-service';
 import { resolveAvatarModelUrl } from '../../../infrastructure/character/avatar/avatar-asset-manifests';
 import { loadCharacterItemCatalog } from '../../../infrastructure/inventory/item-catalog-service';
-import { getAuthenticatedUserId } from '../../../lib/authenticatedUser';
+import { getAuthenticatedUserId } from '../../../lib/authenticatedUser'; import { useAuth } from '../../../lib/auth-context';
 import { takeCharacterEditorBootstrap, clearCharacterEditorBootstrap } from '../shared/characterEditorBootstrap';
 import type { NpcPromotionPlan } from '../../../domains/npc-creature';
 import { promoteNpcCreatureCompactToFull } from '../../../infrastructure/npc-creature/npc-creature-service';
@@ -156,6 +156,7 @@ import { CharacterStageStatsSummary, NpcPromotionUnresolvedBanner } from './Char
 
 export function CharacterEditor() {
   const { t } = useLocale();
+  const { user: authUser } = useAuth();
   const [activeTab, setActiveTab] = useState<EditorTab>('info');
   const [activeValuesSubTab, setActiveValuesSubTab] = useState<ValuesSubTab>('archetype');
   const [activeSettingsSubTab, setActiveSettingsSubTab] = useState<SettingsSubTab>('statistics');
@@ -193,7 +194,7 @@ export function CharacterEditor() {
   const [complication, setComplication] = useState('');
   const [communication, setCommunication] = useState('');
   const [selectedSkill, setSelectedSkill] = useState<SagaTreeSkillKey | undefined>();
-  const [editorUserId, setEditorUserId] = useState('');
+  const [editorUserId, setEditorUserId] = useState(() => authUser?.id ?? '');
   const [backgroundStory, setBackgroundStory] = useState('');
   const [personalityTraits, setPersonalityTraits] = useState<string[]>([]);
   const [ideals, setIdeals] = useState<string[]>([]);
@@ -452,10 +453,9 @@ export function CharacterEditor() {
   };
 
   useEffect(() => {
-    void getAuthenticatedUserId()
-      .then((id) => setEditorUserId(id))
-      .catch((error) => console.error('Character editor auth id failed:', error));
-  }, []);
+    if (authUser?.id) { setEditorUserId(authUser.id); return; }
+    let cancelled = false; void getAuthenticatedUserId().then((id) => { if (!cancelled) setEditorUserId(id); }).catch(() => {}); return () => { cancelled = true; };
+  }, [authUser?.id]);
 
   const applyRacePreset = (race: string, resetTraits = false) => {
     const allowed = new Set(getSagaTreeSpeciesTraitKeysForRace(race));
@@ -729,7 +729,7 @@ export function CharacterEditor() {
               <SelectTrigger id="ruleset" size="sm" className="w-[10.5rem] sm:w-52" aria-label={t('editors.character.rulesetAria')}><SelectValue /></SelectTrigger>
               <SelectContent>{characterRulesetOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
             </Select>
-            {!sheetIsComplete ? <Badge variant="destructive" data-character-sheet-status="incomplete">Unvollständig</Badge> : null}
+            {!sheetIsComplete ? <Badge variant="destructive" data-character-sheet-status="incomplete">{t('editors.character.incomplete')}</Badge> : null}
             <CharacterAssistantButton />
             <Button variant="outline" onClick={() => trackActivity('Character Editor: Vorschau fokussiert')}><Eye className="mr-2 h-4 w-4" />{t('editors.character.preview')}</Button>
             <Button onClick={handleSaveCharacter} disabled={saving || uploading} data-avatar-save-export={saving ? 'saving' : 'idle'}><FloppyDisk className="mr-2 h-4 w-4" />{saving ? t('editors.character.saving') : t('editors.character.save')}</Button>
@@ -758,10 +758,10 @@ export function CharacterEditor() {
                 <div className="flex items-center gap-2"><Input id="name" className="min-w-0 flex-1" placeholder={t('editors.character.namePlaceholder')} value={characterName} onChange={(e) => setCharacterName(e.target.value)} /></div>
               </div>
               <div className="flex gap-2">
-                <div className="min-w-0 flex-1 space-y-1.5"><Label htmlFor="gender-reading">Geschlecht</Label><GenderReadingSelect id="gender-reading" value={genderReading} onValueChange={setGenderReading} className="w-full" invalid={validationAttempted && !genderReadingComplete} /></div>
-                <div className="w-[4.5rem] shrink-0 space-y-1.5 sm:w-20"><Label htmlFor="level">Stufe</Label><Select value={String(characterLevel)} onValueChange={(v) => setCharacterLevel(Number.parseInt(v, 10))}><SelectTrigger id="level" className="w-full"><SelectValue /></SelectTrigger><SelectContent>{Array.from({ length: 20 }, (_, i) => i + 1).map((lvl) => <SelectItem key={lvl} value={String(lvl)}>{lvl}</SelectItem>)}</SelectContent></Select></div>
+                <div className="min-w-0 flex-1 space-y-1.5"><Label htmlFor="gender-reading">{t('editors.character.gender')}</Label><GenderReadingSelect id="gender-reading" value={genderReading} onValueChange={setGenderReading} className="w-full" invalid={validationAttempted && !genderReadingComplete} /></div>
+                <div className="w-[4.5rem] shrink-0 space-y-1.5 sm:w-20"><Label htmlFor="level">{t('editors.character.level')}</Label><Select value={String(characterLevel)} onValueChange={(v) => setCharacterLevel(Number.parseInt(v, 10))}><SelectTrigger id="level" className="w-full"><SelectValue /></SelectTrigger><SelectContent>{Array.from({ length: 20 }, (_, i) => i + 1).map((lvl) => <SelectItem key={lvl} value={String(lvl)}>{lvl}</SelectItem>)}</SelectContent></Select></div>
               </div>
-              {validationAttempted && !genderReadingComplete && <p className="text-xs text-destructive">Bitte wähle eine Lesart: männlich, weiblich oder divers.</p>}
+              {validationAttempted && !genderReadingComplete && <p className="text-xs text-destructive">{t('editors.character.genderError')}</p>}
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -818,7 +818,7 @@ export function CharacterEditor() {
                 <div className="flex items-center gap-3 rounded-lg border border-border p-2">
                   <img src={portraitPreviewUrl || portraitUrl} alt={portraitPreviewUrl ? t('editors.character.portraitPreviewAlt') : t('editors.character.portraitFallbackAlt')} className="h-14 w-14 rounded-md object-cover" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium">Portrait</p>
+                    <p className="text-sm font-medium">{t('editors.character.portraitLabel')}</p>
                     <p className="truncate text-xs text-muted-foreground">{portraitIntakeStatus === 'idle' || portraitIntakeStatus === 'complete' ? t('editors.character.portraitFallbackHint') : portraitIntakeStatusLabelDe}</p>
                   </div>
                   {portraitIntakeCanRetry ? <Button size="sm" variant="outline" onClick={() => void retryPortraitOptimize()} disabled={uploading} aria-label={t('editors.character.portraitRetryAria')}>{t('editors.character.portraitRetry')}</Button> : null}
@@ -844,18 +844,18 @@ export function CharacterEditor() {
               </div>
 
               <TabsContent value="info" className="space-y-6">
-                <div className="space-y-2"><Label id="species-label">Spezies</Label><SpeciesCarousel selectedRace={characterRace} onSelect={applyRacePreset} labelledBy="species-label" /></div>
+                <div className="space-y-2"><Label id="species-label">{t('editors.character.speciesLabel')}</Label><SpeciesCarousel selectedRace={characterRace} onSelect={applyRacePreset} labelledBy="species-label" /></div>
                 <SpeciesTraitsPanel species={characterRace} traitInstances={speciesTraitInstances} speciesProfileName={speciesProfileName} speciesBodyDescription={speciesBodyDescription} validationAttempted={validationAttempted} onTraitInstancesChange={setSpeciesTraitInstances} onSpeciesProfileNameChange={setSpeciesProfileName} onSpeciesBodyDescriptionChange={setSpeciesBodyDescription} />
               </TabsContent>
 
               <TabsContent value="values" className="space-y-6">
                 <Tabs value={activeValuesSubTab} onValueChange={handleValuesSubTabChange}>
                   <TabsList className="grid h-auto w-full grid-cols-2 gap-1 @[340px]/controls:grid-cols-3 @[560px]/controls:grid-cols-5">
-                    <TabsTrigger value="archetype" className={cn('px-2 py-2 text-xs md:px-3 md:text-sm', valuesSubGapClass('archetype'))}><span className="inline-flex items-center gap-1.5">Archetype{valuesSubTabComplete.archetype ? <CheckCircle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" /> : <IncompleteTabHint label="Archetype" messages={messagesForValuesSubTab('archetype')} />}</span></TabsTrigger>
-                    <TabsTrigger value="essenz" className={cn('px-2 py-2 text-xs md:px-3 md:text-sm', valuesSubGapClass('essenz'))}><span className="inline-flex items-center gap-1.5">Essenz{valuesSubTabComplete.essenz ? <CheckCircle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" /> : <IncompleteTabHint label="Essenz" messages={messagesForValuesSubTab('essenz')} />}</span></TabsTrigger>
-                    <TabsTrigger value="attributes" className={cn('px-2 py-2 text-xs md:px-3 md:text-sm', valuesSubGapClass('attributes'))}><span className="inline-flex items-center gap-1.5">Attribute{valuesSubTabComplete.attributes ? <CheckCircle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" /> : <IncompleteTabHint label="Attribute" messages={messagesForValuesSubTab('attributes')} />}</span></TabsTrigger>
-                    <TabsTrigger value="background" className={cn('px-2 py-2 text-xs md:px-3 md:text-sm', valuesSubGapClass('background'))}><span className="inline-flex items-center gap-1.5">Hintergrund{valuesSubTabComplete.background ? <CheckCircle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" /> : <IncompleteTabHint label="Hintergrund" messages={messagesForValuesSubTab('background')} />}</span></TabsTrigger>
-                    <TabsTrigger value="details" className={cn('px-2 py-2 text-xs md:px-3 md:text-sm', valuesSubGapClass('details'))}><span className="inline-flex items-center gap-1.5">Details{valuesSubTabComplete.details ? <CheckCircle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" /> : null}</span></TabsTrigger>
+                    <TabsTrigger value="archetype" className={cn('px-2 py-2 text-xs md:px-3 md:text-sm', valuesSubGapClass('archetype'))}><span className="inline-flex items-center gap-1.5">{t('editors.character.subTabs.archetype')}{valuesSubTabComplete.archetype ? <CheckCircle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" /> : <IncompleteTabHint label={t('editors.character.subTabs.archetype')} messages={messagesForValuesSubTab('archetype')} />}</span></TabsTrigger>
+                    <TabsTrigger value="essenz" className={cn('px-2 py-2 text-xs md:px-3 md:text-sm', valuesSubGapClass('essenz'))}><span className="inline-flex items-center gap-1.5">{t('editors.character.subTabs.essence')}{valuesSubTabComplete.essenz ? <CheckCircle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" /> : <IncompleteTabHint label={t('editors.character.subTabs.essence')} messages={messagesForValuesSubTab('essenz')} />}</span></TabsTrigger>
+                    <TabsTrigger value="attributes" className={cn('px-2 py-2 text-xs md:px-3 md:text-sm', valuesSubGapClass('attributes'))}><span className="inline-flex items-center gap-1.5">{t('editors.character.subTabs.attributes')}{valuesSubTabComplete.attributes ? <CheckCircle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" /> : <IncompleteTabHint label={t('editors.character.subTabs.attributes')} messages={messagesForValuesSubTab('attributes')} />}</span></TabsTrigger>
+                    <TabsTrigger value="background" className={cn('px-2 py-2 text-xs md:px-3 md:text-sm', valuesSubGapClass('background'))}><span className="inline-flex items-center gap-1.5">{t('editors.character.subTabs.background')}{valuesSubTabComplete.background ? <CheckCircle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" /> : <IncompleteTabHint label={t('editors.character.subTabs.background')} messages={messagesForValuesSubTab('background')} />}</span></TabsTrigger>
+                    <TabsTrigger value="details" className={cn('px-2 py-2 text-xs md:px-3 md:text-sm', valuesSubGapClass('details'))}><span className="inline-flex items-center gap-1.5">{t('editors.character.subTabs.details')}{valuesSubTabComplete.details ? <CheckCircle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" /> : null}</span></TabsTrigger>
                   </TabsList>
 
                   <CharacterAttributesTab
@@ -891,13 +891,13 @@ export function CharacterEditor() {
                     />
                     <Separator />
                     <section className="space-y-4">
-                      <div><h3 className="font-semibold">Hintergrundgeschichte</h3><p className="text-sm text-muted-foreground">Optionaler Lore-Teil. Er verändert weder Attributwerte noch die mechanischen Hintergrund-Punkte.</p></div>
+                      <div><h3 className="font-semibold">{t('editors.character.backstory')}</h3><p className="text-sm text-muted-foreground">{t('editors.character.backstoryDesc')}</p></div>
                       <CharacterBackgroundComposer value={backgroundStory} context={loreContext} onChange={setBackgroundStory} />
                     </section>
                   </TabsContent>
 
                   <TabsContent value="details" className="mt-4 space-y-7">
-                    <details className="rounded-lg border border-border bg-muted/10 p-4"><summary className="cursor-pointer font-medium">Weitere Charakterdetails · optional</summary><div className="mt-5 space-y-5"><CharacterTraitEditor id="personality" label="Persönlichkeitsmerkmale" category="personality" values={personalityTraits} context={loreContext} onChange={setPersonalityTraits} /><CharacterTraitEditor id="ideals" label="Ideale" category="ideals" values={ideals} context={loreContext} onChange={setIdeals} /><CharacterTraitEditor id="bonds" label="Bindungen" category="bonds" values={bonds} context={loreContext} onChange={setBonds} /><CharacterTraitEditor id="flaws" label="Schwächen" category="flaws" values={flaws} context={loreContext} onChange={setFlaws} /></div></details>
+                    <details className="rounded-lg border border-border bg-muted/10 p-4"><summary className="cursor-pointer font-medium">{t('editors.character.optionalDetails')}</summary><div className="mt-5 space-y-5"><CharacterTraitEditor id="personality" label={t('editors.character.traits.personality')} category="personality" values={personalityTraits} context={loreContext} onChange={setPersonalityTraits} /><CharacterTraitEditor id="ideals" label={t('editors.character.traits.ideals')} category="ideals" values={ideals} context={loreContext} onChange={setIdeals} /><CharacterTraitEditor id="bonds" label={t('editors.character.traits.bonds')} category="bonds" values={bonds} context={loreContext} onChange={setBonds} /><CharacterTraitEditor id="flaws" label={t('editors.character.traits.flaws')} category="flaws" values={flaws} context={loreContext} onChange={setFlaws} /></div></details>
                     <CharacterNotesSection value={notes} onChange={setNotes} />
                   </TabsContent>
 
@@ -909,10 +909,10 @@ export function CharacterEditor() {
               </TabsContent>
 
               <TabsContent value="appearance" className="space-y-6">
-                <div className="rounded-lg border border-primary/30 bg-primary/5 p-4"><div className="flex items-start justify-between gap-3"><div><p className="font-medium">Look ist kosmetisch</p><p className="mt-1 text-sm text-muted-foreground">Körperbau, Gesicht, Haare und Kleidung verändern keine Charakterwerte. Spezies und Speziesmerkmale wählst du im Spezies-Tab.</p></div><Badge variant="outline">Keine Werte</Badge></div></div>
+                <div className="rounded-lg border border-primary/30 bg-primary/5 p-4"><div className="flex items-start justify-between gap-3"><div><p className="font-medium">{t('editors.character.lookCosmeticTitle')}</p><p className="mt-1 text-sm text-muted-foreground">{t('editors.character.lookCosmeticDesc')}</p></div><Badge variant="outline">{t('editors.character.noStatsBadge')}</Badge></div></div>
                 <CharacterLookSelector characterId={savedCharacterId} personalLookProfileId={personalLookProfileId} onPersonalLookProfileIdChange={setPersonalLookProfileId} studioRuntimeRef={studioRuntimeRef} runtimeReady={lookRuntimeReady} disabled={saving} />
-                {editorSurfaces.status === 'pending' ? <p className="text-sm text-muted-foreground" data-avatar-capability-pending role="status">Avatar-Struktur wird geprüft. Morph- und Trait-Controls erscheinen, sobald die Analyse fertig ist.</p> : null}
-                {!appearanceEditable && editorSurfaces.status !== 'pending' ? <p className="text-sm text-muted-foreground" data-avatar-capability-appearance-hint>{editorSurfaces.limitations[0] ?? 'Für diesen Avatar sind Morph- und Trait-Controls nicht freigeschaltet.'}</p> : null}
+                {editorSurfaces.status === 'pending' ? <p className="text-sm text-muted-foreground" data-avatar-capability-pending role="status">{t('editors.character.avatarPending')}</p> : null}
+                {!appearanceEditable && editorSurfaces.status !== 'pending' ? <p className="text-sm text-muted-foreground" data-avatar-capability-appearance-hint>{editorSurfaces.limitations[0] ?? t('editors.character.avatarUnavailable')}</p> : null}
                 {editorSurfaces.status !== 'pending' ? (
                   <AvatarMorphEditorPanels
                     morph={avatarMorph} capabilities={morphCapabilities} presentMorphTargetNames={rigAnalysis?.presentMorphTargetNames}
@@ -951,15 +951,15 @@ export function CharacterEditor() {
                     resources={abstractResources.current} onResourcesChange={handleResourcesChange}
                   />
                 ) : (
-                  <p className="text-sm text-muted-foreground">Inventar wird geladen…</p>
+                  <p className="text-sm text-muted-foreground">{t('editors.character.inventoryLoading')}</p>
                 )}
               </TabsContent>
 
               <TabsContent value="settings" className="space-y-4">
                 <Tabs value={activeSettingsSubTab} onValueChange={handleSettingsSubTabChange}>
                   <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="statistics" className="px-3 py-2 text-xs md:text-sm">Statistik</TabsTrigger>
-                    <TabsTrigger value="preset" className="px-3 py-2 text-xs md:text-sm">Preset</TabsTrigger>
+                    <TabsTrigger value="statistics" className="px-3 py-2 text-xs md:text-sm">{t('editors.character.subTabs.statistics')}</TabsTrigger>
+                    <TabsTrigger value="preset" className="px-3 py-2 text-xs md:text-sm">{t('editors.character.subTabs.preset')}</TabsTrigger>
                   </TabsList>
                   <TabsContent value="statistics" className="mt-4 space-y-4"><CharacterStatisticsPanel characterId={savedCharacterId} /></TabsContent>
                   <TabsContent value="preset" className="mt-4 space-y-4">

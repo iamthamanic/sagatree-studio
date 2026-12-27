@@ -14,6 +14,7 @@ import type { WorldPlaceVm } from '../../../domains/world/places';
 import { API_AUTH_REQUIRED_DE } from '../../../lib/authenticatedUser';
 import { isHostLibraryEnabled } from '../../../infrastructure/host/host-library-http';
 import { Button } from '../../../shared/ui/button';
+import { useLocale } from '../../../lib/i18n';
 import { WorldMapEditorScreen } from '../map';
 import { WorldPlacesPanel } from '../places/WorldPlacesPanel';
 
@@ -38,6 +39,7 @@ export function WorldAtlasStatusBanners({
   readonly lodSession: AtlasMapLoadSession;
   readonly hierarchyNavNotice: string | null;
 }) {
+  const { t } = useLocale();
   return (
     <>
       {error ? (
@@ -107,7 +109,9 @@ export function WorldAtlasStatusBanners({
       ) : null}
       {hierarchyNavNotice ? (
         <p className="text-sm text-muted-foreground" data-world-atlas-hierarchy-notice role="status">
-          {hierarchyNavNotice}
+          {hierarchyNavNotice === 'Keine Elternkarte.'
+            ? t('editors.atlas.noParentMap')
+            : hierarchyNavNotice}
         </p>
       ) : null}
     </>
@@ -121,18 +125,18 @@ export function WorldAtlasLegacyTilesPane({
   readonly worldProfileId: string;
   readonly editingAllowed: boolean;
 }) {
+  const { t } = useLocale();
   return (
     <div className="flex h-full min-h-0 flex-col gap-2" data-world-atlas-legacy-tiles>
       <p className="text-sm text-muted-foreground">
-        Legacy-Kachelkarte — bestehende Pins und Terrain bleiben erhalten. Für den Unified Atlas die
-        Karte „Weltkarte (Unified)“ in der Hierarchie wählen.
+        {t('editors.atlas.legacyTilesHint')}
       </p>
       <div className="min-h-0 flex-1 overflow-auto">
         {editingAllowed ? (
           <WorldMapEditorScreen worldProfileId={worldProfileId} embedded />
         ) : (
           <p className="text-sm text-muted-foreground">
-            Ansicht nur für Bearbeiter mit Kachel-Editor.
+            {t('editors.atlas.legacyTilesEditorOnly')}
           </p>
         )}
       </div>
@@ -155,27 +159,27 @@ export function WorldAtlasEmptyState({
   readonly canEdit: boolean;
   readonly onExitPlayerPreview: () => void;
 }) {
+  const { t } = useLocale();
   return (
     <div className="flex h-full min-h-[24rem] flex-col items-center justify-center gap-3 px-4 text-center text-sm text-muted-foreground">
       {hasMap && !isScopeSynced ? (
-        <p role="status">Ansicht wird aktualisiert…</p>
+        <p role="status">{t('editors.atlas.viewUpdating')}</p>
       ) : effectivePlayerView && !hasMap && !loading ? (
         <>
           <p role="status" className="font-medium text-foreground">
-            Noch keine Karte für Spieler freigegeben.
+            {t('editors.atlas.noSharedMap')}
           </p>
           <p className="max-w-md text-xs text-muted-foreground">
-            Gib in der GM-Ansicht mindestens einen Ort oder eine Karte für die Gruppe frei, um die
-            Spieleransicht in der Vorschau zu sehen.
+            {t('editors.atlas.noSharedMapHint')}
           </p>
           {canEdit ? (
             <Button type="button" className="min-h-11" onClick={onExitPlayerPreview}>
-              Zurück zur GM-Ansicht
+              {t('editors.atlas.backToGm')}
             </Button>
           ) : null}
         </>
       ) : (
-        <p>Keine Karte ausgewählt.</p>
+        <p>{t('editors.atlas.noMapSelected')}</p>
       )}
     </div>
   );

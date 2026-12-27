@@ -355,7 +355,7 @@
     },
     {
       "path": "src/domains/character/avatar/creator-style-catalog.ts",
-      "sha256": "14e3060d03804c42f64ed7d44963a0e2c1513859f219d5130cd00c16b75ab17d"
+      "sha256": "612ddf4f425633dbf6fdd761bab2079e29506f71c9175724703be3147b883f58"
     },
     {
       "path": "src/domains/character/avatar/creator-style-contract.ts",
@@ -1347,7 +1347,7 @@
     },
     {
       "path": "src/lib/authenticatedUser.ts",
-      "sha256": "5d9deef60efd85a3ecd56e9b55f67ecb2d03c2964c4f9217e6de6842d8e0b403"
+      "sha256": "1f43db6ca10752b282e52649876cac78400672cfb998ec41a3ee77c23e93617b"
     },
     {
       "path": "src/lib/entityCache.ts",
@@ -1355,7 +1355,7 @@
     },
     {
       "path": "src/lib/hostAuthBridge.ts",
-      "sha256": "8fed9ec0c77b1bc11e692587005142376990d9e62d57ec094681ae86f2900bd2"
+      "sha256": "9fd75aa9fee670abdec1395525d3c40200af0d1a1e79de9327e5d9883ffce1b9"
     },
     {
       "path": "src/lib/localAdmin.ts",

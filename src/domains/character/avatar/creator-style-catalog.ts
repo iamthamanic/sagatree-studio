@@ -202,6 +202,77 @@ function readU32BE(b: Uint8Array, off: number): number {
   return ((b[off] << 24) | (b[off + 1] << 16) | (b[off + 2] << 8) | b[off + 3]) >>> 0;
 }
 
+function readU16BE(b: Uint8Array, off: number): number {
+  return ((b[off] << 8) | b[off + 1]) >>> 0;
+}
+
+function readU16LE(b: Uint8Array, off: number): number {
+  return (b[off] | (b[off + 1] << 8)) >>> 0;
+}
+
+function readU32LE(b: Uint8Array, off: number): number {
+  return (b[off] | (b[off + 1] << 8) | (b[off + 2] << 16) | (b[off + 3] << 24)) >>> 0;
+}
+
+function isValidDecalDims(w: number, h: number): boolean {
+  return w >= 1 && h >= 1 && w <= MAX_CUSTOM_DECAL_DIMENSION && h <= MAX_CUSTOM_DECAL_DIMENSION;
+}
+
+function decodeBase64All(b64: string): Uint8Array | null {
+  try {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+function readJpegDimensions(bytes: Uint8Array): { w: number; h: number } | null {
+  let i = 2;
+  while (i + 3 < bytes.length) {
+    if (bytes[i] !== 0xff) {
+      i += 1;
+      continue;
+    }
+    while (i < bytes.length && bytes[i] === 0xff) i += 1;
+    if (i >= bytes.length) break;
+    const marker = bytes[i++];
+    if (marker === 0x00) return null;
+    if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+    if (marker === 0xd9 || marker === 0xda) break;
+    if (i + 1 >= bytes.length) break;
+    const segLen = readU16BE(bytes, i);
+    if (segLen < 2 || i + segLen > bytes.length) break;
+    if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
+      if (segLen < 7) return null;
+      return { h: readU16BE(bytes, i + 3), w: readU16BE(bytes, i + 5) };
+    }
+    i += segLen;
+  }
+  return null;
+}
+
+function readWebpDimensions(head: Uint8Array): { w: number; h: number } | null {
+  if (head.length < 21) return null;
+  const tag = String.fromCharCode(head[12], head[13], head[14], head[15]);
+  if (tag === 'VP8X' && head.length >= 30) {
+    if (readU32LE(head, 16) !== 10) return null;
+    const w = (head[24] | (head[25] << 8) | (head[26] << 16)) + 1;
+    const h = (head[27] | (head[28] << 8) | (head[29] << 16)) + 1;
+    return { w, h };
+  }
+  if (tag === 'VP8L' && head.length >= 25 && head[20] === 0x2f) {
+    const bits = readU32LE(head, 21);
+    return { w: (bits & 0x3fff) + 1, h: ((bits >> 14) & 0x3fff) + 1 };
+  }
+  if (tag === 'VP8 ' && head.length >= 30 && head[23] === 0x9d && head[24] === 0x01 && head[25] === 0x2a) {
+    return { w: readU16LE(head, 26) & 0x3fff, h: readU16LE(head, 28) & 0x3fff };
+  }
+  return null;
+}
+
 /** Strict base64 raster data-URL validator (blocks SVG/XSS/remote URLs/spoofed magic bytes/oversized dimensions). */
 export function sanitizeCustomDecalDataUrl(v: unknown): string | undefined {
   if (typeof v !== 'string') return undefined;
@@ -211,21 +282,24 @@ export function sanitizeCustomDecalDataUrl(v: unknown): string | undefined {
   if (!m) return undefined;
   const mime = m[1];
   const b64 = m[2];
-  const head = decodePrefixBytes(b64, 32);
+  const head = decodePrefixBytes(b64, 48);
   if (!head || head.length < 12) return undefined;
   if (mime === 'png') {
     if (
       head.length < 24 ||
       head[0] !== 0x89 || head[1] !== 0x50 || head[2] !== 0x4e || head[3] !== 0x47 ||
-      head[4] !== 0x0d || head[5] !== 0x0a || head[6] !== 0x1a || head[7] !== 0x0a
+      head[4] !== 0x0d || head[5] !== 0x0a || head[6] !== 0x1a || head[7] !== 0x0a ||
+      readU32BE(head, 8) !== 13 ||
+      head[12] !== 0x49 || head[13] !== 0x48 || head[14] !== 0x44 || head[15] !== 0x52
     ) {
       return undefined;
     }
-    const w = readU32BE(head, 16);
-    const h = readU32BE(head, 20);
-    if (w < 1 || h < 1 || w > MAX_CUSTOM_DECAL_DIMENSION || h > MAX_CUSTOM_DECAL_DIMENSION) return undefined;
+    if (!isValidDecalDims(readU32BE(head, 16), readU32BE(head, 20))) return undefined;
   } else if (mime === 'jpeg') {
     if (head[0] !== 0xff || head[1] !== 0xd8 || head[2] !== 0xff) return undefined;
+    const all = decodeBase64All(b64);
+    const dims = all ? readJpegDimensions(all) : null;
+    if (!dims || !isValidDecalDims(dims.w, dims.h)) return undefined;
   } else if (mime === 'webp') {
     if (
       head[0] !== 0x52 || head[1] !== 0x49 || head[2] !== 0x46 || head[3] !== 0x46 ||
@@ -233,6 +307,8 @@ export function sanitizeCustomDecalDataUrl(v: unknown): string | undefined {
     ) {
       return undefined;
     }
+    const dims = readWebpDimensions(head);
+    if (!dims || !isValidDecalDims(dims.w, dims.h)) return undefined;
   }
   return trimmed;
 }

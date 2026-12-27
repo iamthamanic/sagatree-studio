@@ -231,11 +231,20 @@ export function projectRuntimeSnapshotForRole(
   return roleFiltered;
 }
 
+function actorIdsFromActor(actor: Actor): readonly string[] {
+  if (!actor?.actorId) return [];
+  if (actor.kind === 'remote-account' && Array.isArray(actor.linkedSoloActorIds)) {
+    return [actor.actorId, ...actor.linkedSoloActorIds.filter((id) => typeof id === 'string' && id.length > 0)];
+  }
+  return [actor.actorId];
+}
+
 export type SessionPortsForInfra = {
   readonly store?: {
     readonly resolveMembership?: (
       actorUserId: string,
       sessionId: string,
+      actorIds?: readonly string[],
     ) =>
       | { readonly ok: true; readonly canWrite: boolean }
       | { readonly ok: false; readonly error: string };
@@ -243,6 +252,7 @@ export type SessionPortsForInfra = {
       actorUserId: string,
       sessionId: string,
       afterRevision: number,
+      actorIds?: readonly string[],
     ) =>
       | {
           readonly ok: true;
@@ -253,6 +263,7 @@ export type SessionPortsForInfra = {
             readonly kind: string;
             readonly payload: Record<string, unknown>;
           }[];
+          readonly truncated?: boolean;
         }
       | { readonly ok: false; readonly error: string };
   };
@@ -464,7 +475,7 @@ export function createSessionInfraPorts(
         const snap = session.queries.getSnapshot(actor, sessionId);
         return snap.ok ? { ok: true, value: { canWrite: false } } : { ok: false, error: snap.error };
       }
-      const res = session.store.resolveMembership(actor.actorId, sessionId);
+      const res = session.store.resolveMembership(actor.actorId, sessionId, actorIdsFromActor(actor));
       return res.ok ? { ok: true, value: { canWrite: res.canWrite } } : { ok: false, error: res.error };
     },
     listSessionRuntimeEventsSince(
@@ -473,6 +484,7 @@ export function createSessionInfraPorts(
       afterRevision: number,
     ): SessionInfraResult<{
       readonly projectId?: string;
+      readonly truncated?: boolean;
       readonly events: readonly {
         readonly revision: number;
         readonly eventSequence: number;
@@ -485,21 +497,24 @@ export function createSessionInfraPorts(
       if (!session.store?.listEventsSince) {
         return { ok: false, error: 'store-unavailable' };
       }
-      const res = session.store.listEventsSince(actor.actorId, sessionId, afterRevision);
+      const res = session.store.listEventsSince(actor.actorId, sessionId, afterRevision, actorIdsFromActor(actor));
       if (!res.ok) return { ok: false, error: res.error };
       const snap = session.queries.getSnapshot(actor, sessionId);
       const projectId = snap.ok ? snap.projectId : undefined;
-      const projectedEvents = res.events.map((ev) => ({
-        revision: ev.revision,
-        eventSequence: ev.eventSequence,
-        actorUserId: ev.actorUserId,
-        kind: ev.kind,
-        payload: projectSnapshot(actor, projectId, sessionId, ev.payload),
-      }));
+      const projectedEvents = res.truncated
+        ? []
+        : res.events.map((ev) => ({
+            revision: ev.revision,
+            eventSequence: ev.eventSequence,
+            actorUserId: ev.actorUserId,
+            kind: ev.kind,
+            payload: projectSnapshot(actor, projectId, sessionId, ev.payload),
+          }));
       return {
         ok: true,
         value: {
           ...(projectId ? { projectId } : {}),
+          ...(res.truncated ? { truncated: true } : {}),
           events: projectedEvents,
         },
       };

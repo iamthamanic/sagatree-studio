@@ -10,15 +10,16 @@ import {
   type SagaTreeEssenceKey,
 } from '../../../domains/rules/sagatree/character-creation';
 import { Separator } from '../../../shared/ui/separator';
+import { useLocale } from '../../../lib/i18n';
 import { IdentityPreviewPills } from '../shared/IdentityPreviewPills';
 
 export function NpcPromotionUnresolvedBanner({ plan }: { plan: NpcPromotionPlan }) {
+  const { t } = useLocale();
   return (
     <>
-      <p className="font-medium">Offene Entscheidungen ({plan.unresolvedChoices.length})</p>
+      <p className="font-medium">{t('editors.character.unresolvedChoices', { count: plan.unresolvedChoices.length })}</p>
       <p className="mt-1 text-muted-foreground">
-        Übernommene Felder sind vorausgefüllt. Diese Punkte müssen im Editor legal gewählt werden,
-        bevor der Charakter gespeichert wird:
+        {t('editors.character.unresolvedChoicesDesc')}
       </p>
       <ul className="mt-2 list-inside list-disc text-muted-foreground">
         {plan.unresolvedChoices.map((choice) => (
@@ -73,6 +74,7 @@ export function CharacterStageStatsSummary({
     inventoryLoad: string;
   };
 }) {
+  const { t } = useLocale();
   return (
     <>
       {showIdentityPills ? (
@@ -83,7 +85,7 @@ export function CharacterStageStatsSummary({
           archetypeLabel={archetypeLabel}
         />
       ) : (
-        <p className="text-sm text-muted-foreground">Wähle Archetyp und Essenz</p>
+        <p className="text-sm text-muted-foreground">{t('editors.character.chooseArchetypeEssence')}</p>
       )}
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-lg border border-border bg-muted/20 p-3">

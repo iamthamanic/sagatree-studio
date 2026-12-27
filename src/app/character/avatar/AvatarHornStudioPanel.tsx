@@ -5,6 +5,7 @@
  * Location: src/app/character/avatar/AvatarHornStudioPanel.tsx
  */
 import { ArrowCounterClockwise, Check, Crown } from '@phosphor-icons/react';
+import { useLocale } from '../../../lib/i18n';
 import {
   HORN_COLOR_PRESETS,
   HORN_SHAPES,
@@ -26,9 +27,9 @@ import { Slider } from '../../../shared/ui/slider';
 import { HexColorField } from './HexColorField';
 
 const QUICK_HORN_OPTIONS = [
-  { id: 'none', labelDe: 'Keine' },
-  { id: 'horns-curved', labelDe: 'Gebogene Hörner' },
-  { id: 'horns-small', labelDe: 'Kleine Hörner' },
+  { id: 'none', labelKey: 'editors.character.avatar.none' },
+  { id: 'horns-curved', labelKey: 'editors.character.avatar.hornCurved' },
+  { id: 'horns-small', labelKey: 'editors.character.avatar.hornSmall' },
 ] as const;
 
 export function AvatarHornStudioPanel({
@@ -46,6 +47,7 @@ export function AvatarHornStudioPanel({
   onEquipHornTrait?: (traitId: string | null) => void;
   onFocusFace?: () => void;
 }) {
+  const { t } = useLocale();
   const safe = validateHornStyle(horns);
   const update = (patch: Partial<AvatarHornStyleV1>) => {
     onFocusFace?.();
@@ -65,7 +67,7 @@ export function AvatarHornStudioPanel({
         <div className="flex items-center gap-2">
           <Crown className="h-4 w-4 shrink-0 text-primary" aria-hidden />
           <h3 id="creator-horns-heading" className="text-base font-semibold">
-            Hörner-Studio
+            {t('editors.character.avatar.hornStudio')}
           </h3>
         </div>
         <Button
@@ -77,14 +79,14 @@ export function AvatarHornStudioPanel({
           onClick={() => update(createDefaultHornStyle())}
         >
           <ArrowCounterClockwise className="h-4 w-4 shrink-0" aria-hidden />
-          Zurücksetzen
+          {t('editors.character.avatar.reset')}
         </Button>
       </div>
 
       {onEquipHornTrait ? (
         <div className="space-y-1.5">
-          <span className="text-xs font-medium text-muted-foreground">Hörner-Modell</span>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Hörner auswählen">
+          <span className="text-xs font-medium text-muted-foreground">{t('editors.character.avatar.hornModel')}</span>
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t('editors.character.avatar.selectHorns')}>
             {QUICK_HORN_OPTIONS.map((opt) => {
               const active =
                 opt.id === 'none' ? !isHornEquipped : equippedEarsTraitId === opt.id;
@@ -102,7 +104,7 @@ export function AvatarHornStudioPanel({
                     onEquipHornTrait(opt.id === 'none' ? null : opt.id);
                   }}
                 >
-                  {opt.labelDe}
+                  {t(opt.labelKey)}
                 </Button>
               );
             })}
@@ -112,7 +114,7 @@ export function AvatarHornStudioPanel({
 
       <div className="grid grid-cols-1 gap-4 @[460px]/controls:grid-cols-2">
         <div className="min-w-0 space-y-1.5">
-          <Label htmlFor="horn-shape-select">Form</Label>
+          <Label htmlFor="horn-shape-select">{t('editors.character.avatar.shape')}</Label>
           <Select
             value={safe.shape}
             disabled={controlsDisabled}
@@ -132,8 +134,8 @@ export function AvatarHornStudioPanel({
         </div>
 
         <div className="min-w-0 space-y-2">
-          <Label htmlFor="horn-hex-color">Farbe</Label>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Hörner-Farbe">
+          <Label htmlFor="horn-hex-color">{t('editors.character.avatar.color')}</Label>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('editors.character.avatar.hornColor')}>
             {HORN_COLOR_PRESETS.map((p) => {
               const active = safe.color.toUpperCase() === p.hex.toUpperCase();
               const checkClass = p.id === 'bone' ? 'text-slate-900' : 'text-white';
@@ -160,8 +162,8 @@ export function AvatarHornStudioPanel({
           </div>
           <HexColorField
             id="horn-hex-color"
-            colorInputLabel="Hörner-Farbe auswählen"
-            hexInputLabel="Hörner-Farbe Hexwert"
+            colorInputLabel={t('editors.character.avatar.hornColorPick')}
+            hexInputLabel={t('editors.character.avatar.hornColorHex')}
             hexTestId="horn-hex-input"
             value={safe.color}
             disabled={controlsDisabled}
@@ -171,13 +173,13 @@ export function AvatarHornStudioPanel({
 
         <div className="min-w-0 space-y-1">
           <div className="flex justify-between text-xs">
-            <Label htmlFor="horn-scale-slider">Größe</Label>
+            <Label htmlFor="horn-scale-slider">{t('editors.character.avatar.size')}</Label>
             <output htmlFor="horn-scale-slider" className="font-mono">{Math.round(safe.scale * 100)}%</output>
           </div>
           <Slider
             id="horn-scale-slider"
             data-testid="horn-scale-slider"
-            aria-label="Hörner Größe"
+            aria-label={t('editors.character.avatar.hornScale')}
             className="min-h-11"
             disabled={controlsDisabled}
             min={0.5}
@@ -190,13 +192,13 @@ export function AvatarHornStudioPanel({
 
         <div className="min-w-0 space-y-1">
           <div className="flex justify-between text-xs">
-            <Label htmlFor="horn-x-slider">Spreizung X</Label>
+            <Label htmlFor="horn-x-slider">{t('editors.character.avatar.hornSpreadX')}</Label>
             <output htmlFor="horn-x-slider" className="font-mono">{safe.offsetX.toFixed(2)}</output>
           </div>
           <Slider
             id="horn-x-slider"
             data-testid="horn-x-slider"
-            aria-label="Hörner Spreizung X"
+            aria-label={t('editors.character.avatar.hornSpreadX')}
             className="min-h-11"
             disabled={controlsDisabled}
             min={-0.4}
@@ -209,13 +211,13 @@ export function AvatarHornStudioPanel({
 
         <div className="min-w-0 space-y-1">
           <div className="flex justify-between text-xs">
-            <Label htmlFor="horn-y-slider">Höhe Y</Label>
+            <Label htmlFor="horn-y-slider">{t('editors.character.avatar.hornHeightY')}</Label>
             <output htmlFor="horn-y-slider" className="font-mono">{safe.offsetY.toFixed(2)}</output>
           </div>
           <Slider
             id="horn-y-slider"
             data-testid="horn-y-slider"
-            aria-label="Hörner Höhe Y"
+            aria-label={t('editors.character.avatar.hornHeightY')}
             className="min-h-11"
             disabled={controlsDisabled}
             min={-0.4}
@@ -229,7 +231,7 @@ export function AvatarHornStudioPanel({
 
       {!isHornEquipped && onEquipHornTrait ? (
         <p className="text-xs text-muted-foreground">
-          Wähle oben ein Hörner-Modell, um Form, Farbe, Größe und Position live am Schädel zu prüfen.
+          {t('editors.character.avatar.hornHint')}
         </p>
       ) : null}
     </section>

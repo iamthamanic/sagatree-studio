@@ -3024,6 +3024,14 @@ function checkSolavisActorsLodVfx() {
   });
 }
 
+function checkStabilizationHighBlockers() {
+  console.log('Stabilization High-Blockers & Solavis Governance: checking F-01/F-02/F-04/F-06/F-07/F-08 and boundaries...');
+  execFileSync(process.execPath, ['scripts/stabilization-high-blockers.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+}
+
 function checkAvatarTraitLifecycle() {
   console.log('Avatar trait lifecycle (#13): pure core contracts + dispose/stale-load guards...');
   execFileSync(process.execPath, ['scripts/avatar-trait-lifecycle-check.mjs'], {
@@ -4619,6 +4627,7 @@ checkSolavisEngineV1();
 checkSolavisAudioV2();
 checkSolavisStageDirector();
 checkSolavisActorsLodVfx();
+checkStabilizationHighBlockers();
 checkAvatarTraitLifecycle();
 checkAvatarModularTraits();
 checkAvatarCustomImport();

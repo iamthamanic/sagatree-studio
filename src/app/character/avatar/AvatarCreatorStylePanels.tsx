@@ -7,6 +7,7 @@
  */
 
 import { Cpu, Info, Sparkle } from '@phosphor-icons/react';
+import { useLocale } from '../../../lib/i18n';
 import {
   EYE_IRIS_PRESETS,
   EYE_PUPIL_LABELS_DE,
@@ -63,6 +64,7 @@ export function AvatarCreatorStylePanels({
   supportedOnCurrentModel = true,
   disabled,
 }: AvatarCreatorStylePanelsProps) {
+  const { t } = useLocale();
   const naturalSwatches = SKIN_COLOR_PRESETS.filter((p) => p.group === 'natural');
   const fantasySwatches = SKIN_COLOR_PRESETS.filter((p) => p.group === 'fantasy');
   const effectiveDisabled = Boolean(disabled || !supportedOnCurrentModel);
@@ -85,7 +87,7 @@ export function AvatarCreatorStylePanels({
         type="button"
         disabled={effectiveDisabled}
         title={swatch.labelDe}
-        aria-label={`Hautfarbe ${swatch.labelDe}`}
+        aria-label={t('editors.character.avatar.skinColorLabel', { label: swatch.labelDe })}
         aria-pressed={active}
         data-testid={`skin-swatch-${swatch.id}`}
         className={`h-11 w-11 shrink-0 rounded-md border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50 ${
@@ -113,8 +115,7 @@ export function AvatarCreatorStylePanels({
         >
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
           <span className="min-w-0 break-words">
-            Echtzeit-Haut-, Augen-, Ebenen- und Haar-Shader sind nur für die SagaTree-Master-Modelle
-            verfügbar. Auf importierten oder externen Modellen werden diese Regler nicht angewendet.
+            {t('editors.character.avatar.shadersOnlyMaster')}
           </span>
         </div>
       ) : null}
@@ -126,27 +127,27 @@ export function AvatarCreatorStylePanels({
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 id="creator-skin-heading" className="text-base font-semibold">
-            Haut &amp; Oberfläche
+            {t('editors.character.avatar.skinSurface')}
           </h3>
-          <span className="text-xs text-muted-foreground">Natürlich, Fantasy &amp; Cyborg</span>
+          <span className="text-xs text-muted-foreground">{t('editors.character.avatar.skinSurfaceHint')}</span>
         </div>
 
         <div className="min-w-0 space-y-2">
-          <Label className="text-xs text-muted-foreground">Natürliche Hauttöne</Label>
+          <Label className="text-xs text-muted-foreground">{t('editors.character.avatar.naturalSkinTones')}</Label>
           <div className="flex flex-wrap gap-2">{naturalSwatches.map(renderSkinSwatch)}</div>
         </div>
 
         <div className="min-w-0 space-y-2">
-          <Label className="text-xs text-muted-foreground">Fantasy &amp; Cyber</Label>
+          <Label className="text-xs text-muted-foreground">{t('editors.character.avatar.fantasyCyber')}</Label>
           <div className="flex flex-wrap gap-2">{fantasySwatches.map(renderSkinSwatch)}</div>
         </div>
 
         <div className="min-w-0 space-y-2">
-          <Label htmlFor="creator-skin-hex">Eigene Hautfarbe</Label>
+          <Label htmlFor="creator-skin-hex">{t('editors.character.avatar.customSkinColor')}</Label>
           <HexColorField
             id="creator-skin-hex"
-            colorInputLabel="Eigene Hautfarbe auswählen"
-            hexInputLabel="Eigene Hautfarbe Hexwert"
+            colorInputLabel={t('editors.character.avatar.customSkinColorPick')}
+            hexInputLabel={t('editors.character.avatar.customSkinColorHex')}
             hexTestId="skin-hex-input"
             value={skinTone}
             disabled={effectiveDisabled}
@@ -157,13 +158,13 @@ export function AvatarCreatorStylePanels({
         <div className="grid grid-cols-1 gap-4 @[460px]/controls:grid-cols-2">
           <div className="min-w-0 space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <Label htmlFor="skin-metallic" className="inline-flex items-center gap-1.5"><Cpu className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />Metallisch (Cyborg)</Label>
+              <Label htmlFor="skin-metallic" className="inline-flex items-center gap-1.5"><Cpu className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />{t('editors.character.avatar.metallicCyborg')}</Label>
               <output className="font-mono">{Math.round(style.skin.metallic * 100)}%</output>
             </div>
             <Slider
               id="skin-metallic"
               data-testid="skin-metallic-slider"
-              aria-label="Metallisch (Cyborg)"
+              aria-label={t('editors.character.avatar.metallicCyborg')}
               className="min-h-11"
               disabled={effectiveDisabled}
               min={0}
@@ -180,13 +181,13 @@ export function AvatarCreatorStylePanels({
           </div>
           <div className="min-w-0 space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <Label htmlFor="skin-wrinkles" className="inline-flex items-center gap-1.5"><Sparkle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />Falten / Hautalter</Label>
+              <Label htmlFor="skin-wrinkles" className="inline-flex items-center gap-1.5"><Sparkle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />{t('editors.character.avatar.wrinklesAge')}</Label>
               <output className="font-mono">{Math.round(style.skin.wrinkleIntensity * 100)}%</output>
             </div>
             <Slider
               id="skin-wrinkles"
               data-testid="skin-wrinkles-slider"
-              aria-label="Falten / Hautalter"
+              aria-label={t('editors.character.avatar.wrinklesAge')}
               className="min-h-11"
               disabled={effectiveDisabled}
               min={0}
@@ -213,13 +214,13 @@ export function AvatarCreatorStylePanels({
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 id="creator-eyes-heading" className="text-base font-semibold">
-            Augen-Studio
+            {t('editors.character.avatar.eyeStudio')}
           </h3>
           <label
             htmlFor="eye-heterochromia"
             className="flex min-h-11 cursor-pointer items-center gap-2 px-1 text-xs"
           >
-            <span>Heterochromie</span>
+            <span>{t('editors.character.avatar.heterochromia')}</span>
             <Switch
               id="eye-heterochromia"
               data-testid="eye-heterochromia-switch"
@@ -236,12 +237,12 @@ export function AvatarCreatorStylePanels({
         <div className="grid grid-cols-1 gap-4 @[460px]/controls:grid-cols-2">
           <div className="min-w-0 space-y-2">
             <Label htmlFor="eye-left-color">
-              {style.eyes.heterochromia ? 'Iris links' : 'Irisfarbe'}
+              {style.eyes.heterochromia ? t('editors.character.avatar.leftIris') : t('editors.character.avatar.irisColor')}
             </Label>
             <HexColorField
               id="eye-left-color"
-              colorInputLabel="Irisfarbe links auswählen"
-              hexInputLabel="Irisfarbe links Hexwert"
+              colorInputLabel={t('editors.character.avatar.irisLeftPick')}
+              hexInputLabel={t('editors.character.avatar.irisLeftHex')}
               hexTestId="eye-left-hex-input"
               value={style.eyes.leftIrisColor}
               disabled={effectiveDisabled}
@@ -256,7 +257,7 @@ export function AvatarCreatorStylePanels({
                     type="button"
                     disabled={effectiveDisabled}
                     title={p.labelDe}
-                    aria-label={`Iris links ${p.labelDe}`}
+                    aria-label={`${t('editors.character.avatar.leftIris')} ${p.labelDe}`}
                     aria-pressed={active}
                     data-testid={`eye-left-swatch-${p.id}`}
                     className={`h-11 w-11 shrink-0 rounded-full border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50 ${
@@ -277,11 +278,11 @@ export function AvatarCreatorStylePanels({
 
           {style.eyes.heterochromia ? (
             <div className="min-w-0 space-y-2">
-              <Label htmlFor="eye-right-color">Iris rechts</Label>
+              <Label htmlFor="eye-right-color">{t('editors.character.avatar.rightIris')}</Label>
               <HexColorField
                 id="eye-right-color"
-                colorInputLabel="Irisfarbe rechts auswählen"
-                hexInputLabel="Irisfarbe rechts Hexwert"
+                colorInputLabel={t('editors.character.avatar.irisRightPick')}
+                hexInputLabel={t('editors.character.avatar.irisRightHex')}
                 hexTestId="eye-right-hex-input"
                 value={style.eyes.rightIrisColor}
                 disabled={effectiveDisabled}
@@ -296,7 +297,7 @@ export function AvatarCreatorStylePanels({
                       type="button"
                       disabled={effectiveDisabled}
                       title={p.labelDe}
-                      aria-label={`Iris rechts ${p.labelDe}`}
+                      aria-label={`${t('editors.character.avatar.rightIris')} ${p.labelDe}`}
                       aria-pressed={active}
                       data-testid={`eye-right-swatch-${p.id}`}
                       className={`h-11 w-11 shrink-0 rounded-full border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50 ${
@@ -319,7 +320,7 @@ export function AvatarCreatorStylePanels({
 
         <div className="grid grid-cols-1 gap-4 @[460px]/controls:grid-cols-2">
           <div className="min-w-0 space-y-2">
-            <Label htmlFor="eye-pupil-select">Pupillen-Typ</Label>
+            <Label htmlFor="eye-pupil-select">{t('editors.character.avatar.pupilType')}</Label>
             <Select
               value={style.eyes.pupilType}
               disabled={effectiveDisabled}
@@ -341,7 +342,7 @@ export function AvatarCreatorStylePanels({
             </Select>
           </div>
           <div className="min-w-0 space-y-2">
-            <Label htmlFor="eye-sclera-select">Sklera (Augapfel)</Label>
+            <Label htmlFor="eye-sclera-select">{t('editors.character.avatar.sclera')}</Label>
             <Select
               value={style.eyes.scleraColor}
               disabled={effectiveDisabled}
@@ -368,14 +369,14 @@ export function AvatarCreatorStylePanels({
           <div className="flex items-center justify-between text-xs">
             <Label htmlFor="eye-glow" className="flex items-center gap-1.5">
               <Sparkle className="h-4 w-4 text-primary" aria-hidden />
-              Leucht-Intensität
+              {t('editors.character.avatar.glowIntensity')}
             </Label>
             <output className="font-mono">{Math.round(style.eyes.emissiveGlow * 100)}%</output>
           </div>
           <Slider
             id="eye-glow"
             data-testid="eye-glow-slider"
-            aria-label="Augen Leucht-Intensität"
+            aria-label={t('editors.character.avatar.eyeGlowAria')}
             className="min-h-11"
             disabled={effectiveDisabled}
             min={0}
@@ -425,18 +426,18 @@ export function AvatarCreatorStylePanels({
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 id="creator-hair-heading" className="text-base font-semibold">
-            3-Farben-Haar-Shader
+            {t('editors.character.avatar.hairShaderTitle')}
           </h3>
-          <span className="text-xs text-muted-foreground">Grundfarbe + Strähnen + Ergrauen</span>
+          <span className="text-xs text-muted-foreground">{t('editors.character.avatar.hairShaderSubtitle')}</span>
         </div>
 
         <div className="grid grid-cols-1 gap-4 @[460px]/controls:grid-cols-2">
           <div className="min-w-0 space-y-2">
-            <Label htmlFor="hair-base-color">Grundfarbe</Label>
+            <Label htmlFor="hair-base-color">{t('editors.character.avatar.baseColor')}</Label>
             <HexColorField
               id="hair-base-color"
-              colorInputLabel="Haar Grundfarbe auswählen"
-              hexInputLabel="Haar Grundfarbe Hexwert"
+              colorInputLabel={t('editors.character.avatar.baseColorPick')}
+              hexInputLabel={t('editors.character.avatar.baseColorHex')}
               hexTestId="hair-base-hex-input"
               value={hairColor}
               disabled={effectiveDisabled}
@@ -450,11 +451,11 @@ export function AvatarCreatorStylePanels({
             />
           </div>
           <div className="min-w-0 space-y-2">
-            <Label htmlFor="hair-highlight-color">Highlights / Strähnen</Label>
+            <Label htmlFor="hair-highlight-color">{t('editors.character.avatar.highlights')}</Label>
             <HexColorField
               id="hair-highlight-color"
-              colorInputLabel="Haar Highlights auswählen"
-              hexInputLabel="Haar Highlights Hexwert"
+              colorInputLabel={t('editors.character.avatar.highlightsPick')}
+              hexInputLabel={t('editors.character.avatar.highlightsHex')}
               hexTestId="hair-highlight-hex-input"
               value={style.hair.highlightColor}
               disabled={effectiveDisabled}
@@ -468,13 +469,13 @@ export function AvatarCreatorStylePanels({
           </div>
           <div className="min-w-0 space-y-1">
             <div className="flex justify-between text-xs">
-              <Label htmlFor="hair-highlight-strength">Strähnen-Stärke</Label>
+              <Label htmlFor="hair-highlight-strength">{t('editors.character.avatar.highlightStrength')}</Label>
               <output className="font-mono">{Math.round(style.hair.highlightStrength * 100)}%</output>
             </div>
             <Slider
               id="hair-highlight-strength"
               data-testid="hair-highlight-strength-slider"
-              aria-label="Strähnen-Stärke"
+              aria-label={t('editors.character.avatar.highlightStrength')}
               className="min-h-11"
               disabled={effectiveDisabled}
               min={0}
@@ -491,13 +492,13 @@ export function AvatarCreatorStylePanels({
           </div>
           <div className="min-w-0 space-y-1">
             <div className="flex justify-between text-xs">
-              <Label htmlFor="hair-graying">Ergrauen</Label>
+              <Label htmlFor="hair-graying">{t('editors.character.avatar.graying')}</Label>
               <output className="font-mono">{Math.round(style.hair.graying * 100)}%</output>
             </div>
             <Slider
               id="hair-graying"
               data-testid="hair-graying-slider"
-              aria-label="Ergrauen"
+              aria-label={t('editors.character.avatar.graying')}
               className="min-h-11"
               disabled={effectiveDisabled}
               min={0}
