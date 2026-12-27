@@ -288,18 +288,18 @@ export function rotateTerraConaBuildingStep(args: {
   const activeHit = args.selectedTerraConaBuildingRef.current;
   if (drag?.kind === 'move-terra-cona-building') {
     drag.curRotationRad += args.deltaDeg * DEG2RAD;
+    const targetHit =
+      activeHit && activeHit.buildingId === drag.buildingId ? activeHit : drag.hit;
     if (drag.dragActivated) {
-      const targetHit =
-        activeHit && activeHit.buildingId === drag.buildingId ? activeHit : drag.hit;
       args.handleUpdateTerraConaBuildingRef.current(
         targetHit,
         { x: drag.curWorldX, z: drag.curWorldZ, rotationRad: drag.curRotationRad },
         false,
       );
-    } else if (activeHit) {
+    } else {
       args.handleUpdateTerraConaBuildingRef.current(
-        activeHit,
-        { rotationRad: activeHit.rotationRad + args.deltaDeg * DEG2RAD },
+        targetHit,
+        { rotationRad: drag.curRotationRad },
         true,
       );
     }
