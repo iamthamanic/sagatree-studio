@@ -161,6 +161,7 @@ export function ViewerLiveScreen({
                   readModel={program.readModel}
                   isLoading={program.isLoading}
                   error={program.error}
+                  solavisStage={program.solavisStage}
                 />
               }
             />

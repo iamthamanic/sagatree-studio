@@ -340,7 +340,7 @@ export function GamemasterLiveScreen({
             error={sharedScene.error}
             onPublish={sharedScene.publishScene}
           />
-          <ProgramGmControls isSwitching={program.isSwitching} onSwitch={program.switchProgram} />
+          <ProgramGmControls isSwitching={program.isSwitching} onSwitch={program.switchProgram} solavisStage={program.solavisStage} onPublishSolavisStage={program.publishSolavisStage} />
         </TabsContent>
         <TabsContent value="npcs" className="mt-2 min-h-0 flex-1 overflow-y-auto">
           <AdventureNpcCreatureInstancesPanel gmProjects={gmProjects} />
@@ -684,7 +684,7 @@ export function GamemasterLiveScreen({
               <ProgramDisplayShell
                 readModel={program.readModel}
                 isLoading={program.isLoading}
-                error={program.error}
+                error={program.error} solavisStage={program.solavisStage}
               />
             }
             footerSlot={
@@ -881,7 +881,7 @@ export function GamemasterLiveScreen({
                 <ProgramDisplayShell
                   readModel={program.readModel}
                   isLoading={program.isLoading}
-                  error={program.error}
+                  error={program.error} solavisStage={program.solavisStage}
                 />
               }
             />

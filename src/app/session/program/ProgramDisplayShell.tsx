@@ -5,6 +5,7 @@
  * No navigation chrome, no private controls, no debug UI.
  */
 import type { ProgramPresentationReadModel } from '../../../domains/session/presentation/program-presentation';
+import type { SolavisStageSnapshot } from '../../../infrastructure/solavis-engine';
 import { useLocale } from '../../../lib/i18n';
 import { ProgramOutputView } from './ProgramOutputView';
 
@@ -12,12 +13,14 @@ type ProgramDisplayShellProps = {
   readModel: ProgramPresentationReadModel | null;
   isLoading?: boolean;
   error?: string | null;
+  solavisStage?: SolavisStageSnapshot | null;
 };
 
 export function ProgramDisplayShell({
   readModel,
   isLoading = false,
   error = null,
+  solavisStage = null,
 }: ProgramDisplayShellProps) {
   const { t } = useLocale();
   const layout = readModel?.program.layout.kind ?? 'fullscreen-16x9';
@@ -41,6 +44,7 @@ export function ProgramDisplayShell({
           readModel={readModel}
           isLoading={isLoading}
           error={error}
+          solavisStage={solavisStage}
         />
       </div>
     </div>

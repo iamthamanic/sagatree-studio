@@ -12,6 +12,7 @@ import { Label } from '../../shared/ui/label';
 import { useAuth } from '../../lib/auth-context';
 import { projectService } from '../../infrastructure/project/project-service';
 import { ProgramDisplayShell } from './program/ProgramDisplayShell';
+import { SolavisStageControls } from './program/SolavisStageControls';
 import { useDirectorRuntime } from './hooks/useDirectorRuntime';
 import { useProgramPresentation } from './hooks/useProgramPresentation';
 import type { LiveSessionAccess } from '../../domains/session/contracts/live-session-access';
@@ -125,6 +126,7 @@ export function DirectorControlRoomScreen({
           readModel={program.readModel}
           isLoading={program.isLoading}
           error={program.error}
+          solavisStage={program.solavisStage}
         />
       </div>
     </div>
@@ -263,6 +265,21 @@ export function DirectorControlRoomScreen({
           {t('sagaSession.director.manualCueButton')}
         </Button>
       </div>
+
+      <SolavisStageControls
+        programStage={program.solavisStage}
+        previewStaged
+        disabled={director.isBusy || !access}
+        isPublishing={program.isSwitching}
+        error={program.error}
+        onPublishProgramStage={async (stage) => {
+          const ok = await program.publishSolavisStage(stage);
+          if (ok) {
+            await director.run({ op: 'take_preview_to_program' });
+          }
+          return ok;
+        }}
+      />
 
       <div data-director-timeline="v1">
         <h2 className="text-sm font-medium">{t('sagaSession.director.timelineHeading')}</h2>

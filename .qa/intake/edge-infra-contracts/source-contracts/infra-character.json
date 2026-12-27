@@ -1278,6 +1278,10 @@
       "sha256": "75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130"
     },
     {
+      "path": "src/infrastructure/solavis-engine/director.ts",
+      "sha256": "9b98009252b32aca54db7669ab538493d6476df01abd08ebf1c842d0095f1671"
+    },
+    {
       "path": "src/infrastructure/solavis-engine/engine.ts",
       "sha256": "3f6487fba820e2f62dd09ef867bb6ec3c83565495569d99a949f518006a639e9"
     },
@@ -1287,7 +1291,11 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "c310200ab678a15aa4a1bb9416581ea8352be95d887cf99b6ee9d719f5cbb5ca"
+      "sha256": "3496c7cbad0d41ccf09a9161f9ad4d4e7d8b48c23c3fcd765c2c7320385c404d"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/moods.ts",
+      "sha256": "3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621"
     },
     {
       "path": "src/infrastructure/solavis-engine/pbr.ts",
@@ -1300,6 +1308,10 @@
     {
       "path": "src/infrastructure/solavis-engine/quality.ts",
       "sha256": "d119293f5868e87ac38b3192d844bf65e9e906d26af79da63ab4f3c4f9692d0f"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/stage.ts",
+      "sha256": "f37155eded3c88a26c409a66d833cb29754455f2ac189bc1f2294850b3e65470"
     },
     {
       "path": "src/lib/authenticatedUser.ts",
@@ -8556,6 +8568,62 @@
       "text": "interface ActiveLayerHandle {\n  readonly id: string;\n  readonly role: SolavisAudioLayerRole;\n  readonly source: SolavisBufferSourceNodeLike;\n  readonly filter: SolavisFilterNodeLike;\n  readonly panner: SolavisPannerNodeLike | null;\n  readonly gain: SolavisGainNodeLike;\n  readonly startedAt: number;\n  volume: number;\n  occluded: boolean;\n  cleanupTimer: ReturnType<typeof setTimeout> | null;\n  stopped: boolean;\n}"
     },
     {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisCameraPresetId",
+      "path": "src/infrastructure/solavis-engine/director.ts",
+      "line": 12,
+      "endLine": 17,
+      "text": "export type SolavisCameraPresetId =\n  | 'establishing'\n  | 'speaker_closeup'\n  | 'over_the_shoulder'\n  | 'reveal_zoom'\n  | 'overview';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisDirectorDecisionReason",
+      "path": "src/infrastructure/solavis-engine/director.ts",
+      "line": 19,
+      "endLine": 23,
+      "text": "export type SolavisDirectorDecisionReason =\n  | 'ok'\n  | 'auto_throttled'\n  | 'speech_in_progress'\n  | 'auto_mode_off';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisCameraPreset",
+      "path": "src/infrastructure/solavis-engine/director.ts",
+      "line": 25,
+      "endLine": 35,
+      "text": "export interface SolavisCameraPreset {\n  readonly id: SolavisCameraPresetId;\n  readonly labelDe: string;\n  readonly shortLabelDe: string;\n  readonly distanceMeters: number;\n  readonly elevationMeters: number;\n  readonly azimuthDeg: number;\n  readonly fovDeg: number;\n  readonly targetOffsetY: number;\n  readonly transitionMs: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisDirectorPose",
+      "path": "src/infrastructure/solavis-engine/director.ts",
+      "line": 37,
+      "endLine": 41,
+      "text": "export interface SolavisDirectorPose {\n  readonly position: readonly [number, number, number];\n  readonly lookAt: readonly [number, number, number];\n  readonly fovDeg: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisDirectorShot",
+      "path": "src/infrastructure/solavis-engine/director.ts",
+      "line": 43,
+      "endLine": 50,
+      "text": "export interface SolavisDirectorShot {\n  readonly presetId: SolavisCameraPresetId;\n  readonly targetId: string | null;\n  readonly manual: boolean;\n  readonly appliedAtMs: number;\n  readonly transitionDurationMs: number;\n  readonly pose: SolavisDirectorPose;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisDirectorRequest",
+      "path": "src/infrastructure/solavis-engine/director.ts",
+      "line": 52,
+      "endLine": 60,
+      "text": "export interface SolavisDirectorRequest {\n  readonly presetId: SolavisCameraPresetId;\n  readonly targetId?: string | null;\n  readonly manual: boolean;\n  readonly nowMs?: number;\n  readonly activeSpeech?: boolean;\n  readonly prefersReducedMotion?: boolean;\n  readonly transitionMs?: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisDirectorDecision",
+      "path": "src/infrastructure/solavis-engine/director.ts",
+      "line": 62,
+      "endLine": 67,
+      "text": "export interface SolavisDirectorDecision {\n  readonly applied: boolean;\n  readonly reason: SolavisDirectorDecisionReason;\n  readonly shot: SolavisDirectorShot;\n  readonly nextAutoAllowedAtMs: number;\n}"
+    },
+    {
       "kind": "InterfaceDeclaration",
       "name": "SolavisEngineConfig",
       "path": "src/infrastructure/solavis-engine/engine.ts",
@@ -8578,6 +8646,78 @@
       "line": 259,
       "endLine": 263,
       "text": "export type SolavisNeutralStudioIblHandle = {\n  handleContextLost(): void;\n  handleContextRestored(): void;\n  dispose(): void;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisMoodId",
+      "path": "src/infrastructure/solavis-engine/moods.ts",
+      "line": 19,
+      "endLine": 19,
+      "text": "export type SolavisMoodId = 'day' | 'tavern' | 'storm' | 'crypt' | 'combat_alarm';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisMoodLightingTarget",
+      "path": "src/infrastructure/solavis-engine/moods.ts",
+      "line": 21,
+      "endLine": 28,
+      "text": "export interface SolavisMoodLightingTarget {\n  readonly keyColorHex: string;\n  readonly keyIntensity: number;\n  readonly ambientColorHex: string;\n  readonly ambientIntensity: number;\n  readonly hemisphereSkyHex: string;\n  readonly hemisphereGroundHex: string;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisMoodIblTarget",
+      "path": "src/infrastructure/solavis-engine/moods.ts",
+      "line": 30,
+      "endLine": 33,
+      "text": "export interface SolavisMoodIblTarget {\n  readonly iblTintHex: string;\n  readonly iblIntensity: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisMoodFogTarget",
+      "path": "src/infrastructure/solavis-engine/moods.ts",
+      "line": 35,
+      "endLine": 40,
+      "text": "export interface SolavisMoodFogTarget {\n  readonly fogColorHex: string;\n  readonly fogNear: number;\n  readonly fogFar: number;\n  readonly fogDensity: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisMoodPostFxTarget",
+      "path": "src/infrastructure/solavis-engine/moods.ts",
+      "line": 42,
+      "endLine": 47,
+      "text": "export interface SolavisMoodPostFxTarget {\n  readonly bloomStrength: number;\n  readonly bloomThreshold: number;\n  readonly exposure: number;\n  readonly vignetteStrength: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisMoodAudioTarget",
+      "path": "src/infrastructure/solavis-engine/moods.ts",
+      "line": 49,
+      "endLine": 55,
+      "text": "export interface SolavisMoodAudioTarget {\n  readonly acousticPreset: SolavisAcousticPresetId;\n  readonly baseSound: SolavisProceduralSoundId;\n  readonly envSounds: readonly SolavisProceduralSoundId[];\n  readonly baseGain: number;\n  readonly envGain: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisMoodPreset",
+      "path": "src/infrastructure/solavis-engine/moods.ts",
+      "line": 57,
+      "endLine": 68,
+      "text": "export interface SolavisMoodPreset {\n  readonly id: SolavisMoodId;\n  readonly labelDe: string;\n  readonly shortLabelDe: string;\n  readonly lighting: SolavisMoodLightingTarget;\n  readonly ibl: SolavisMoodIblTarget;\n  readonly fog: SolavisMoodFogTarget;\n  readonly postFx: SolavisMoodPostFxTarget;\n  readonly audio: SolavisMoodAudioTarget;\n  readonly accentHex: string;\n  readonly surfaceTintHex: string;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisMoodFrame",
+      "path": "src/infrastructure/solavis-engine/moods.ts",
+      "line": 70,
+      "endLine": 83,
+      "text": "export interface SolavisMoodFrame {\n  readonly activeMoodId: SolavisMoodId;\n  readonly targetMoodId: SolavisMoodId;\n  readonly progress: number;\n  readonly isTransitioning: boolean;\n  readonly durationMs: number;\n  readonly lighting: SolavisMoodLightingTarget;\n  readonly ibl: SolavisMoodIblTarget;\n  readonly fog: SolavisMoodFogTarget;\n  readonly postFx: SolavisMoodPostFxTarget;\n  readonly audio: SolavisMoodAudioTarget;\n  readonly accentHex: string;\n  readonly surfaceTintHex: string;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisMoodThreeTargets",
+      "path": "src/infrastructure/solavis-engine/moods.ts",
+      "line": 372,
+      "endLine": 396,
+      "text": "export interface SolavisMoodThreeTargets {\n  readonly scene?: {\n    fog?: (THREE.Fog | THREE.FogExp2 | null);\n    environmentIntensity?: number;\n  } | null;\n  readonly keyLight?: {\n    color?: { set(hex: string): unknown };\n    intensity?: number;\n  } | null;\n  readonly ambientLight?: {\n    color?: { set(hex: string): unknown };\n    intensity?: number;\n  } | null;\n  readonly hemisphereLight?: {\n    color?: { set(hex: string): unknown };\n    groundColor?: { set(hex: string): unknown };\n    intensity?: number;\n  } | null;\n  readonly postFx?: {\n    setBloomParams?(params: { strength?: number; threshold?: number }): void;\n  } | null;\n  readonly renderer?: {\n    toneMappingExposure?: number;\n  } | null;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
@@ -8618,6 +8758,62 @@
       "line": 10,
       "endLine": 19,
       "text": "export interface SolavisQualityProfile {\n  readonly tier: SolavisQualityTier;\n  readonly labelDe: string;\n  readonly maxPixelRatio: number;\n  readonly antialias: boolean;\n  readonly shadowMapSize: number;\n  readonly enablePostFx: boolean;\n  readonly enableNearGtao: boolean;\n  readonly enableSecondaryMotion: boolean;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisRevealLevel",
+      "path": "src/infrastructure/solavis-engine/stage.ts",
+      "line": 26,
+      "endLine": 26,
+      "text": "export type SolavisRevealLevel = 0 | 1 | 2 | 3 | 4 | 5;"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisStageAudience",
+      "path": "src/infrastructure/solavis-engine/stage.ts",
+      "line": 27,
+      "endLine": 27,
+      "text": "export type SolavisStageAudience = 'preview' | 'program';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisStageVisibility",
+      "path": "src/infrastructure/solavis-engine/stage.ts",
+      "line": 28,
+      "endLine": 28,
+      "text": "export type SolavisStageVisibility = 'public' | 'gm_only' | 'character_specific';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisStageEntity",
+      "path": "src/infrastructure/solavis-engine/stage.ts",
+      "line": 51,
+      "endLine": 59,
+      "text": "export interface SolavisStageEntity {\n  readonly id: string;\n  readonly label: string;\n  readonly visibility: SolavisStageVisibility;\n  readonly revealLevel: SolavisRevealLevel;\n  readonly gmNote?: string;\n  readonly gm_only?: Record<string, unknown>;\n  readonly character_specific?: Record<string, unknown>;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisFocusBudget",
+      "path": "src/infrastructure/solavis-engine/stage.ts",
+      "line": 61,
+      "endLine": 64,
+      "text": "export interface SolavisFocusBudget {\n  readonly primary: string | null;\n  readonly secondary: readonly string[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisStageSnapshot",
+      "path": "src/infrastructure/solavis-engine/stage.ts",
+      "line": 66,
+      "endLine": 79,
+      "text": "export interface SolavisStageSnapshot {\n  readonly schemaVersion: typeof SOLAVIS_STAGE_SCHEMA_VERSION;\n  readonly audience: SolavisStageAudience;\n  readonly moodId: SolavisMoodId;\n  readonly cameraPresetId: SolavisCameraPresetId;\n  readonly revealLevel: SolavisRevealLevel;\n  readonly revealTransitionMs: number;\n  readonly fogOpacity: number;\n  readonly focus: SolavisFocusBudget;\n  readonly entities: readonly SolavisStageEntity[];\n  readonly programRevision: number;\n  readonly autoReframeMinIntervalMs: number;\n  readonly updatedAt: string | null;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisStageInput",
+      "path": "src/infrastructure/solavis-engine/stage.ts",
+      "line": 81,
+      "endLine": 93,
+      "text": "export interface SolavisStageInput {\n  readonly moodId?: unknown;\n  readonly cameraPresetId?: unknown;\n  readonly revealLevel?: unknown;\n  readonly revealTransitionMs?: unknown;\n  readonly focus?: {\n    readonly primary?: unknown;\n    readonly secondary?: unknown;\n  } | null;\n  readonly entities?: unknown;\n  readonly programRevision?: unknown;\n  readonly updatedAt?: unknown;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",

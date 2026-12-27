@@ -3,13 +3,16 @@
  * Location: src/app/session/program/ProgramOutputView.tsx
  */
 import type { ProgramPresentationReadModel } from '../../../domains/session/presentation/program-presentation';
+import type { SolavisStageSnapshot } from '../../../infrastructure/solavis-engine';
 import { useLocale } from '../../../lib/i18n';
 import { SharedScenePresentationView } from '../SharedScenePresentationView';
+import { SolavisProgramStageBanner } from './SolavisProgramStageBanner';
 
 type ProgramOutputViewProps = {
   readModel: ProgramPresentationReadModel | null;
   isLoading?: boolean;
   error?: string | null;
+  solavisStage?: SolavisStageSnapshot | null;
 };
 
 /**
@@ -19,6 +22,7 @@ export function ProgramOutputView({
   readModel,
   isLoading = false,
   error = null,
+  solavisStage = null,
 }: ProgramOutputViewProps) {
   const { t } = useLocale();
 
@@ -68,6 +72,7 @@ export function ProgramOutputView({
       data-program-layout={program.layout.kind}
       data-program-revision={String(program.programRevision)}
     >
+      <SolavisProgramStageBanner stage={solavisStage} />
       {program.overlay?.kind === 'title' ? (
         <p
           className="pointer-events-none absolute left-4 top-4 z-10 max-w-[80%] truncate text-sm font-medium text-foreground/90 drop-shadow"
