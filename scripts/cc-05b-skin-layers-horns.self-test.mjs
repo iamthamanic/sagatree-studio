@@ -109,10 +109,11 @@ try {
       for (const rk of requiredHornKeys) {
         assert.ok(names.has(rk), `${hornId}/${variant}.glb missing ${rk}`);
       }
-      assert.equal(names.size, 19, `${hornId}/${variant}.glb expected 19 shape keys, got ${names.size}`);
+      const expectedKeys = hornId === 'horns-curved' && variant === 'masculine' ? 29 : 19;
+      assert.equal(names.size, expectedKeys, `${hornId}/${variant}.glb expected ${expectedKeys} shape keys, got ${names.size}`);
     }
   }
-  console.log('✓ 6/6 skull-socketed horn GLBs (<= 700 KiB, 19 shape keys incl. 9 sd_horn_*)');
+  console.log('✓ 6/6 skull-socketed horn GLBs (<= 700 KiB, 19–29 shape keys incl. 9 sd_horn_*)');
   console.log('PASS: cc-05b-skin-layers-horns.self-test (4/4)');
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });

@@ -33,10 +33,26 @@ export {
 
 export {
   SolavisPostFxPipeline,
+  resolveSolavisPostFxSamples,
   type SolavisBloomParams,
   type SolavisContactAoParams,
   type SolavisPostFxOptions,
 } from './postfx';
+
+export {
+  createSolavisHairMaterial,
+  disposeSolavisHairMaterial,
+  getSolavisHairMaterialHandle,
+  updateSolavisHairMaterial,
+  upgradeObject3DHairMaterials,
+  type SolavisHairAlphaMode,
+  type SolavisHairMaterialHandle,
+  type SolavisHairMaterialParams,
+  type SolavisHairRootPolarity,
+  type SolavisHairShaderUniforms,
+  type SolavisHairSlot,
+  type SolavisHairSourceMaps,
+} from './hair-material';
 
 export {
   SolavisTextureCache,
@@ -163,13 +179,23 @@ export {
   SOLAVIS_CHARACTER_LOD_CONFIG,
   SOLAVIS_CHARACTER_LOD_POLICIES,
   SolavisCharacterLodManager,
+  computeSolavisActorCameraMetrics,
   resolveSolavisCharacterLod,
+  type SolavisActorCameraMetrics,
+  type SolavisCameraLike,
   type SolavisCharacterLodAssignment,
   type SolavisCharacterLodActorInput,
+  type SolavisCharacterLodCameraActorInput,
   type SolavisCharacterLodPolicy,
   type SolavisCharacterLodTier,
   type SolavisCharacterLodTierConfig,
 } from './character-lod';
+
+export {
+  SolavisFrameTelemetry,
+  type SolavisFrameTelemetrySnapshot,
+  type SolavisRendererInfoLike,
+} from './telemetry';
 
 export {
   SOLAVIS_VFX_CAPACITY_BY_QUALITY,

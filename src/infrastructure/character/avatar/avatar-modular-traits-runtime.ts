@@ -8,8 +8,10 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import type { AvatarHornStyleV1, AvatarTraitGroupId, AvatarViewportOutfitMode, EquipmentHideRegion } from '../../../domains/character/avatar';
+import type { AvatarFaceTriangleStateV1, AvatarHornStyleV1, AvatarTraitGroupId, AvatarViewportOutfitMode, EquipmentHideRegion } from '../../../domains/character/avatar';
+import { resolveFacePresetTargetWeights } from '../../../domains/character/avatar';
 import { applyHornStyleToSlot, disposeHornClonedMaterials } from './avatar-horn-style-runtime';
+import { applyFacePresetWeightsToMesh } from './character-studio-model-helpers';
 import {
   resolveModularTraitAssetSpec,
   resolveModularTraitGlbUrl,
@@ -230,7 +232,7 @@ export class AvatarModularTraitsRuntime {
   private captureDepth = 0;
   private generation = 0;
   private lastMorph: MorphSnapshot = { body: {}, face: {}, age: 0 };
-  private lastSpeciesId: string | null = null; private lastHornStyle?: AvatarHornStyleV1;
+  private lastSpeciesId: string | null = null; private lastHornStyle?: AvatarHornStyleV1; private lastFaceTriangle?: AvatarFaceTriangleStateV1;
   private lastMaskBits = -1;
   private disposed = false;
 
@@ -307,7 +309,7 @@ export class AvatarModularTraitsRuntime {
     this.hostBonesByName.clear();
     this.avatarRoot = null;
     this.lastMorph = { body: {}, face: {}, age: 0 };
-    this.lastSpeciesId = null;
+    this.lastSpeciesId = null; this.lastFaceTriangle = undefined;
     this.lastMaskBits = -1;
     this.captureDepth = 0;
     if (!this.disposed) {
@@ -604,7 +606,7 @@ export class AvatarModularTraitsRuntime {
             root: clone,
           };
           this.mounted.set(item.slotKey, slot);
-          this.applyMorphToRoot(clone, this.lastMorph, this.lastSpeciesId);
+          this.applyMorphToRoot(clone, this.lastMorph, this.lastSpeciesId, this.lastFaceTriangle);
           // Snapshot pristine material state BEFORE hair shader / horn tint / MToon mutates it.
           this.callbacks.onSlotMounted?.(clone, item.spec.layerKind, item.url);
           applyHornStyleToSlot(clone, this.lastHornStyle);
@@ -650,13 +652,11 @@ export class AvatarModularTraitsRuntime {
   }
 
   syncHornStyle(style: AvatarHornStyleV1 | undefined): void { this.lastHornStyle = style; if (!this.disposed) for (const slot of this.mounted.values()) applyHornStyleToSlot(slot.root, style); }
-  syncMorphState(morph: MorphSnapshot, speciesId: string | null): void {
-    this.lastMorph = morph;
-    this.lastSpeciesId = speciesId ? speciesId.trim().toLowerCase() : null;
+  syncMorphState(morph: MorphSnapshot, speciesId: string | null, faceTriangle?: AvatarFaceTriangleStateV1): void {
+    this.lastMorph = morph; this.lastSpeciesId = speciesId ? speciesId.trim().toLowerCase() : null;
+    this.lastFaceTriangle = faceTriangle;
     if (this.disposed) return;
-    for (const slot of this.mounted.values()) {
-      this.applyMorphToRoot(slot.root, morph, this.lastSpeciesId);
-    }
+    for (const slot of this.mounted.values()) this.applyMorphToRoot(slot.root, morph, this.lastSpeciesId, this.lastFaceTriangle);
   }
 
   syncBodyMaskAndVisibility(): void {
@@ -909,11 +909,8 @@ export class AvatarModularTraitsRuntime {
     return true;
   }
 
-  private applyMorphToRoot(
-    root: THREE.Object3D,
-    morph: MorphSnapshot,
-    speciesId: string | null,
-  ): void {
+  private applyMorphToRoot(root: THREE.Object3D, morph: MorphSnapshot, speciesId: string | null, faceTriangle?: AvatarFaceTriangleStateV1): void {
+    const presetWeights = resolveFacePresetTargetWeights(faceTriangle);
     const bipolar = new Map<string, number>(); const noH = typeof morph.heightMeters === 'number' && Number.isFinite(morph.heightMeters);
     for (const [key, value] of Object.entries(morph.body)) {
       if (typeof value === 'number' && Number.isFinite(value)) {
@@ -940,7 +937,7 @@ export class AvatarModularTraitsRuntime {
       if (!dict || !inf) return;
 
       for (const name of Object.keys(dict)) {
-        if ((name.startsWith('sd_body_') || name.startsWith('sd_face_')) && !name.endsWith('_neg')) {
+        if ((name.startsWith('sd_body_') || name.startsWith('sd_face_')) && !name.startsWith('sd_face_preset_') && !name.endsWith('_neg')) {
           const val = bipolar.get(name) ?? 0;
           const negName = `${name}_neg`;
           const posIdx = dict[name];
@@ -967,6 +964,7 @@ export class AvatarModularTraitsRuntime {
           }
         }
       }
+      applyFacePresetWeightsToMesh(obj, presetWeights);
     });
   }
 

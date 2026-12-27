@@ -233,9 +233,13 @@ export interface AvatarHairShaderV1 {
   highlightColor: string;
   highlightStrength: number;
   graying: number;
+  /** Optional independent beard color (hex). Undefined means match head hair. */
+  beardColor?: string;
+  /** Optional independent eyebrow color (hex). Undefined means match head hair. */
+  eyebrowColor?: string;
   /** Optional independent beard trait id so Hair and Beard can be worn simultaneously. */
   beardTraitId?: string;
-  /** Optional independent 3D eyebrow trait id (synced to hair color & graying). */
+  /** Optional independent 3D eyebrow trait id (synced to eyebrow/hair color & graying). */
   eyebrowTraitId?: string;
 }
 
@@ -741,49 +745,29 @@ export function validateAvatarCreatorStyle(input: unknown): AvatarCreatorStyleV1
 
   // hair — beard IDs kept in sync with FACIAL_HAIR in content-pack-v1.ts (bundled via esbuild in Node self-tests).
   const rawHair = isPlainRecord(raw.hair) ? raw.hair : {};
-  const allowedBeardIds = new Set([
-    'beard-short',
-    'beard-full',
-    'beard-braided',
-    'goatee',
-    'stubble-cyber',
-    'mustache-thin',
-  ]);
-  const rawBeardId =
-    typeof rawHair.beardTraitId === 'string' ? rawHair.beardTraitId.trim().toLowerCase() : '';
+  const allowedBeardIds = new Set(['beard-short', 'beard-full', 'beard-braided', 'goatee', 'stubble-cyber', 'mustache-thin']);
+  const optHex = (v: unknown) => (typeof v === 'string' && HEX_RE.test(v.trim()) ? v.trim().toUpperCase() : undefined);
+  const rawBeardId = typeof rawHair.beardTraitId === 'string' ? rawHair.beardTraitId.trim().toLowerCase() : '';
   const beardTraitId = rawBeardId && rawBeardId !== 'none' && allowedBeardIds.has(rawBeardId) ? rawBeardId : undefined;
-  const rawEyebrowId =
-    typeof rawHair.eyebrowTraitId === 'string' ? rawHair.eyebrowTraitId.trim().toLowerCase() : '';
-  const eyebrowTraitId =
-    rawEyebrowId && rawEyebrowId !== 'none' && isEyebrowTraitId(rawEyebrowId) ? rawEyebrowId : undefined;
+  const rawEyebrowId = typeof rawHair.eyebrowTraitId === 'string' ? rawHair.eyebrowTraitId.trim().toLowerCase() : '';
+  const eyebrowTraitId = rawEyebrowId && rawEyebrowId !== 'none' && isEyebrowTraitId(rawEyebrowId) ? rawEyebrowId : undefined;
+  const beardColor = optHex(rawHair.beardColor);
+  const eyebrowColor = optHex(rawHair.eyebrowColor);
   const hair: AvatarHairShaderV1 = {
     baseColor: sanitizeHex(rawHair.baseColor, defaults.hair.baseColor),
     highlightColor: sanitizeHex(rawHair.highlightColor, defaults.hair.highlightColor),
     highlightStrength: clamp(rawHair.highlightStrength, 0, 1, defaults.hair.highlightStrength),
     graying: clamp(rawHair.graying, 0, 1, defaults.hair.graying),
+    ...(beardColor ? { beardColor } : {}),
+    ...(eyebrowColor ? { eyebrowColor } : {}),
     ...(beardTraitId ? { beardTraitId } : {}),
     ...(eyebrowTraitId ? { eyebrowTraitId } : {}),
   };
-
   const horns = isPlainRecord(raw.horns) ? validateHornStyle(raw.horns) : undefined;
-  return {
-    contractVersion: CREATOR_STYLE_CONTRACT_VERSION,
-    faceTriangle,
-    skin,
-    eyes,
-    skinLayers,
-    hair,
-    ...(horns ? { horns } : {}),
-  };
+  return { contractVersion: CREATOR_STYLE_CONTRACT_VERSION, faceTriangle, skin, eyes, skinLayers, hair, ...(horns ? { horns } : {}) };
 }
 
 /** Attach a validated `creator_style` snapshot onto a `CharacterAvatarDto` (matches `withAvatarMorphState`). */
-export function withAvatarCreatorStyle(
-  avatar: CharacterAvatarDto,
-  creatorStyle: unknown,
-): CharacterAvatarDto {
-  return {
-    ...avatar,
-    creator_style: validateAvatarCreatorStyle(creatorStyle),
-  };
+export function withAvatarCreatorStyle(avatar: CharacterAvatarDto, creatorStyle: unknown): CharacterAvatarDto {
+  return { ...avatar, creator_style: validateAvatarCreatorStyle(creatorStyle) };
 }

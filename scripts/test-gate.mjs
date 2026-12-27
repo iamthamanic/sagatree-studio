@@ -3024,6 +3024,14 @@ function checkSolavisActorsLodVfx() {
   });
 }
 
+function checkSolavisHairMsaaLod() {
+  console.log('Solavis MSAA PostFX, Hair Material & Camera LOD (SOLAVIS-05): checking MSAA fallback, shader factory, LOD & telemetry...');
+  execFileSync(process.execPath, ['scripts/solavis-05-hair-shading-msaa-lod.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+}
+
 function checkStabilizationHighBlockers() {
   console.log('Stabilization High-Blockers & Solavis Governance: checking F-01/F-02/F-04/F-06/F-07/F-08 and boundaries...');
   execFileSync(process.execPath, ['scripts/stabilization-high-blockers.self-test.mjs'], {
@@ -4627,6 +4635,7 @@ checkSolavisEngineV1();
 checkSolavisAudioV2();
 checkSolavisStageDirector();
 checkSolavisActorsLodVfx();
+checkSolavisHairMsaaLod();
 checkStabilizationHighBlockers();
 checkAvatarTraitLifecycle();
 checkAvatarModularTraits();
@@ -4967,6 +4976,14 @@ function checkCc04CharacterEffects() {
   execFileSync(
     process.execPath,
     ['scripts/cc-05c-3d-hair-eyebrows-outfits.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+  execFileSync(
+    process.execPath,
+    ['scripts/cc-06-hair-fix-ui-prototype.self-test.mjs'],
     {
       cwd: root,
       stdio: 'inherit',
