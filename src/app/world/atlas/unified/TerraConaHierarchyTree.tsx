@@ -14,18 +14,22 @@ import {
   Buildings,
   CaretDown,
   CaretRight,
+  CastleTurret,
   Compass,
-  DoorOpen,
   EyeSlash,
+  FlagBanner,
   GlobeHemisphereWest,
   House,
-  MapPin,
+  HouseLine,
+  MapTrifold,
   Mountains,
   Skull,
   Waves,
 } from '@phosphor-icons/react';
 import {
   buildTerraConaHierarchyTree,
+  getTerraConaAssetPhysicalMeta,
+  terraConaCapitalBlueprintByCapitalName,
   type TerraConaHierarchyBlueprintSettlementNode,
   type TerraConaHierarchyBuildingNode,
   type TerraConaHierarchyGeoNode,
@@ -33,6 +37,8 @@ import {
   type TerraConaHierarchySiteNode,
 } from '../../../../domains/world/auenwelt';
 import type { TerraConaBuildingEditsState } from '../../../../domains/world/atlas';
+import { useLocale } from '../../../../lib/i18n';
+import { ARCHETYPE_ICON_MAP } from '../building-inspector/building-inspector-meta';
 
 export type TerraConaHierarchyTreeProps = {
   readonly searchQuery: string;
@@ -45,6 +51,7 @@ export type TerraConaHierarchyTreeProps = {
   readonly onFocusBuilding: (building: TerraConaHierarchyBuildingNode) => void;
   readonly onFocusSite: (site: TerraConaHierarchySiteNode) => void;
   readonly onFocusBlueprintSettlement?: (settlement: TerraConaHierarchyBlueprintSettlementNode) => void;
+  readonly onOpenCityBlueprintModal?: (slug: string) => void;
   readonly onFocusGeo: (geo: TerraConaHierarchyGeoNode) => void;
 };
 
@@ -71,8 +78,10 @@ export function TerraConaHierarchyTree({
   onFocusBuilding,
   onFocusSite,
   onFocusBlueprintSettlement,
+  onOpenCityBlueprintModal,
   onFocusGeo,
 }: TerraConaHierarchyTreeProps) {
+  const { t } = useLocale();
   const tree = useMemo(
     () => buildTerraConaHierarchyTree({ buildingEdits, isPlayerView }),
     [buildingEdits, isPlayerView],
@@ -128,7 +137,7 @@ export function TerraConaHierarchyTree({
   }, [q, tree.geography]);
 
   return (
-    <nav className="space-y-1.5" aria-label="Terra Cona Hierarchie" data-terra-cona-hierarchy-tree>
+    <nav className="space-y-1.5" aria-label={t('editors.atlas.hierarchy.ariaLabel')} data-terra-cona-hierarchy-tree>
       <button
         type="button"
         data-atlas-nav-root
@@ -139,7 +148,7 @@ export function TerraConaHierarchyTree({
         <span className="min-w-0 flex-1 truncate">
           <span className="block truncate">Terra Cona</span>
           <span className="block truncate text-[10px] font-normal text-muted-foreground">
-            Weltkarte · 23 Länder · 15 Geografie-Orte
+            {t('editors.atlas.hierarchy.worldSubtitle')}
           </span>
         </span>
       </button>
@@ -159,7 +168,7 @@ export function TerraConaHierarchyTree({
             <CaretRight className="size-3.5 shrink-0" aria-hidden />
           )}
           <Compass className="size-3.5 shrink-0" aria-hidden />
-          <span className="flex-1 truncate">Länder ({filteredRealms.length})</span>
+          <span className="flex-1 truncate">{t('editors.atlas.hierarchy.realms', { count: String(filteredRealms.length) })}</span>
         </button>
 
         {realmsGroupOpen || q ? (
@@ -192,6 +201,7 @@ export function TerraConaHierarchyTree({
               const matchingBpMedium = matchingBpSettlements.filter((s) => s.tier === 'medium');
               const matchingBpSmall = matchingBpSettlements.filter((s) => s.tier === 'small');
 
+              const capitalBlueprintSlug = terraConaCapitalBlueprintByCapitalName(realm.capital.name)?.slug ?? null;
               return (
                 <div key={realm.id} className="space-y-0.5">
                   <div className="flex items-center gap-0.5">
@@ -199,7 +209,7 @@ export function TerraConaHierarchyTree({
                       type="button"
                       data-terra-cona-tree-toggle={realm.id}
                       aria-expanded={realmOpen}
-                      aria-label={`${realm.name} ${realmOpen ? 'einklappen' : 'aufklappen'}`}
+                      aria-label={`${realm.name} ${realmOpen ? t('editors.atlas.hierarchy.collapse') : t('editors.atlas.hierarchy.expand')}`}
                       className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       onClick={() => toggleRealm(realm.id)}
                     >
@@ -221,7 +231,7 @@ export function TerraConaHierarchyTree({
                       }`}
                       onClick={() => onFocusRealm(realm)}
                     >
-                      <MapPin className="size-3.5 shrink-0" aria-hidden />
+                      <FlagBanner className="size-3.5 shrink-0 text-accent" weight="regular" aria-hidden />
                       <span className="min-w-0 flex-1 truncate">
                         <span className="block truncate">{realm.name}</span>
                         <span
@@ -243,7 +253,7 @@ export function TerraConaHierarchyTree({
                           type="button"
                           data-terra-cona-tree-toggle={realm.capital.id}
                           aria-expanded={capOpen}
-                          aria-label={`Hauptstadt ${realm.capital.name} ${capOpen ? 'einklappen' : 'aufklappen'}`}
+                          aria-label={`${t('editors.atlas.hierarchy.capital')} ${realm.capital.name} ${capOpen ? t('editors.atlas.hierarchy.collapse') : t('editors.atlas.hierarchy.expand')}`}
                           className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                           onClick={() => toggleCapital(realm.capital.id)}
                         >
@@ -265,7 +275,7 @@ export function TerraConaHierarchyTree({
                           }`}
                           onClick={() => onFocusCapital(realm)}
                         >
-                          <Buildings className="size-3.5 shrink-0" aria-hidden />
+                          <CastleTurret className="size-3.5 shrink-0 text-primary" weight="regular" aria-hidden />
                           <span className="min-w-0 flex-1 truncate">
                             <span className="block truncate">{realm.capital.name}</span>
                             <span
@@ -273,44 +283,63 @@ export function TerraConaHierarchyTree({
                                 capActive ? 'text-primary-foreground/85' : 'text-muted-foreground'
                               }`}
                             >
-                              Hauptstadt · {realm.capital.buildings.length} Gebäude
+                              {t('editors.atlas.hierarchy.capital')} · {t('editors.atlas.hierarchy.buildingsCount', { count: String(realm.capital.buildings.length) })}
                             </span>
                           </span>
                         </button>
+                        {onOpenCityBlueprintModal && capitalBlueprintSlug ? (
+                          <button
+                            type="button"
+                            data-terra-cona-open-blueprint-modal={capitalBlueprintSlug}
+                            aria-label={t('editors.atlas.open2dCityPlanAria', { name: realm.capital.name })}
+                            title={t('editors.atlas.open2dCityPlan')}
+                            className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md border border-border/60 bg-card/70 text-primary transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            onClick={() => onOpenCityBlueprintModal(capitalBlueprintSlug)}
+                          >
+                            <MapTrifold className="size-4" weight="regular" aria-hidden />
+                          </button>
+                        ) : null}
                       </div>
 
                       {capOpen && matchingBuildings.length > 0 ? (
                         <div className="ml-4 space-y-0.5 border-l border-border/40 pl-2">
-                          {matchingBuildings.map((b) => (
-                            <button
-                              key={b.id}
-                              type="button"
-                              data-terra-cona-tree-building={b.id}
-                              className="flex min-h-11 w-full items-center gap-1.5 rounded-md px-2 text-left text-xs text-foreground transition-colors hover:bg-muted/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                              onClick={() => onFocusBuilding(b)}
-                            >
-                              <DoorOpen className="size-4 shrink-0 text-primary" aria-hidden />
-                              <span className="min-w-0 flex-1 truncate">
-                                <span className="block truncate">{b.label}</span>
-                                <span className="block truncate text-[10px] text-muted-foreground">
-                                  {isPlayerView
-                                    ? b.isCustom
-                                      ? 'Gebäude · Eigenbau'
-                                      : 'Gebäude'
-                                    : `${b.upperFloors} OG${b.hasCellar ? ' · Keller/Dungeon' : ''}${
-                                        b.isCustom ? ' · Eigenbau' : b.isEdited ? ' · Bearbeitet' : ''
-                                      }`}
+                          {matchingBuildings.map((b) => {
+                            const BIcon = ARCHETYPE_ICON_MAP[getTerraConaAssetPhysicalMeta(b.assetId).archetype];
+                            return (
+                              <button
+                                key={b.id}
+                                type="button"
+                                data-terra-cona-tree-building={b.id}
+                                className="flex min-h-11 w-full items-center gap-1.5 rounded-md px-2 text-left text-xs text-foreground transition-colors hover:bg-muted/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                onClick={() => onFocusBuilding(b)}
+                              >
+                                <BIcon className="size-4 shrink-0 text-primary" weight="regular" aria-hidden />
+                                <span className="min-w-0 flex-1 truncate">
+                                  <span className="block truncate">{b.label}</span>
+                                  <span className="block truncate text-[10px] text-muted-foreground">
+                                    {isPlayerView
+                                      ? b.isCustom
+                                        ? `${t('editors.atlas.hierarchy.building')} · ${t('editors.atlas.hierarchy.custom')}`
+                                        : t('editors.atlas.hierarchy.building')
+                                      : `${b.upperFloors} OG${b.hasCellar ? ` · ${t('editors.atlas.hierarchy.cellarDungeon')}` : ''}${
+                                          b.isCustom
+                                            ? ` · ${t('editors.atlas.hierarchy.custom')}`
+                                            : b.isEdited
+                                              ? ` · ${t('editors.atlas.hierarchy.edited')}`
+                                              : ''
+                                        }`}
+                                  </span>
                                 </span>
-                              </span>
-                              {!isPlayerView && b.hasSecretInterior ? (
-                                <EyeSlash
-                                  className="size-4 shrink-0 text-accent"
-                                  role="img"
-                                  aria-label="Geheim für Spieler"
-                                />
-                              ) : null}
-                            </button>
-                          ))}
+                                {!isPlayerView && b.hasSecretInterior ? (
+                                  <EyeSlash
+                                    className="size-4 shrink-0 text-accent"
+                                    role="img"
+                                    aria-label={t('editors.atlas.hierarchy.secretForPlayers')}
+                                  />
+                                ) : null}
+                              </button>
+                            );
+                          })}
                         </div>
                       ) : null}
 
@@ -356,24 +385,37 @@ export function TerraConaHierarchyTree({
                       {onFocusBlueprintSettlement && matchingBpMedium.length > 0 ? (
                         <div className="space-y-0.5 pt-1">
                           <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                            Mittelstädte ({matchingBpMedium.length})
+                            {t('editors.atlas.hierarchy.mediumTowns', { count: String(matchingBpMedium.length) })}
                           </p>
                           {matchingBpMedium.map((st) => (
-                            <button
-                              key={st.id}
-                              type="button"
-                              data-terra-cona-tree-blueprint={st.slug}
-                              className="flex min-h-11 w-full items-center gap-1.5 rounded-md px-2 text-left text-xs text-foreground transition-colors hover:bg-muted/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                              onClick={() => onFocusBlueprintSettlement(st)}
-                            >
-                              <Buildings className="size-3.5 shrink-0 text-primary" aria-hidden />
-                              <span className="min-w-0 flex-1 truncate">
-                                <span className="block truncate">{st.label}</span>
-                                <span className="block truncate text-[10px] text-muted-foreground">
-                                  {st.lotCount} Häuser · {st.roleNote}
+                            <div key={st.id} className="flex items-center gap-0.5">
+                              <button
+                                type="button"
+                                data-terra-cona-tree-blueprint={st.slug}
+                                className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 rounded-md px-2 text-left text-xs text-foreground transition-colors hover:bg-muted/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                onClick={() => onFocusBlueprintSettlement(st)}
+                              >
+                                <Buildings className="size-3.5 shrink-0 text-primary" aria-hidden />
+                                <span className="min-w-0 flex-1 truncate">
+                                  <span className="block truncate">{st.label}</span>
+                                  <span className="block truncate text-[10px] text-muted-foreground">
+                                    {t('editors.atlas.hierarchy.housesCount', { count: String(st.lotCount) })} · {st.roleNote}
+                                  </span>
                                 </span>
-                              </span>
-                            </button>
+                              </button>
+                              {onOpenCityBlueprintModal ? (
+                                <button
+                                  type="button"
+                                  data-terra-cona-open-blueprint-modal={st.slug}
+                                  aria-label={t('editors.atlas.open2dCityPlanAria', { name: st.label })}
+                                  title={t('editors.atlas.open2dCityPlan')}
+                                  className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md border border-border/60 bg-card/70 text-primary transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                  onClick={() => onOpenCityBlueprintModal(st.slug)}
+                                >
+                                  <MapTrifold className="size-4" weight="regular" aria-hidden />
+                                </button>
+                              ) : null}
+                            </div>
                           ))}
                         </div>
                       ) : null}
@@ -381,24 +423,37 @@ export function TerraConaHierarchyTree({
                       {onFocusBlueprintSettlement && matchingBpSmall.length > 0 ? (
                         <div className="space-y-0.5 pt-1">
                           <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                            Kleine Orte ({matchingBpSmall.length})
+                            {t('editors.atlas.hierarchy.smallTowns', { count: String(matchingBpSmall.length) })}
                           </p>
                           {matchingBpSmall.map((st) => (
-                            <button
-                              key={st.id}
-                              type="button"
-                              data-terra-cona-tree-blueprint={st.slug}
-                              className="flex min-h-11 w-full items-center gap-1.5 rounded-md px-2 text-left text-xs text-foreground transition-colors hover:bg-muted/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                              onClick={() => onFocusBlueprintSettlement(st)}
-                            >
-                              <House className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-                              <span className="min-w-0 flex-1 truncate">
-                                <span className="block truncate">{st.label}</span>
-                                <span className="block truncate text-[10px] text-muted-foreground">
-                                  {st.lotCount} Häuser · {st.roleNote}
+                            <div key={st.id} className="flex items-center gap-0.5">
+                              <button
+                                type="button"
+                                data-terra-cona-tree-blueprint={st.slug}
+                                className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 rounded-md px-2 text-left text-xs text-foreground transition-colors hover:bg-muted/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                onClick={() => onFocusBlueprintSettlement(st)}
+                              >
+                                <HouseLine className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                                <span className="min-w-0 flex-1 truncate">
+                                  <span className="block truncate">{st.label}</span>
+                                  <span className="block truncate text-[10px] text-muted-foreground">
+                                    {t('editors.atlas.hierarchy.housesCount', { count: String(st.lotCount) })} · {st.roleNote}
+                                  </span>
                                 </span>
-                              </span>
-                            </button>
+                              </button>
+                              {onOpenCityBlueprintModal ? (
+                                <button
+                                  type="button"
+                                  data-terra-cona-open-blueprint-modal={st.slug}
+                                  aria-label={t('editors.atlas.open2dCityPlanAria', { name: st.label })}
+                                  title={t('editors.atlas.open2dCityPlan')}
+                                  className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md border border-border/60 bg-card/70 text-primary transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                  onClick={() => onOpenCityBlueprintModal(st.slug)}
+                                >
+                                  <MapTrifold className="size-4" weight="regular" aria-hidden />
+                                </button>
+                              ) : null}
+                            </div>
                           ))}
                         </div>
                       ) : null}
@@ -426,7 +481,7 @@ export function TerraConaHierarchyTree({
             <CaretRight className="size-3.5 shrink-0" aria-hidden />
           )}
           <Mountains className="size-3.5 shrink-0" aria-hidden />
-          <span className="flex-1 truncate">Geografie ({filteredGeo.length})</span>
+          <span className="flex-1 truncate">{t('editors.atlas.hierarchy.geography', { count: String(filteredGeo.length) })}</span>
         </button>
 
         {geoGroupOpen || q ? (

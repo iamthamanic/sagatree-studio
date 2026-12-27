@@ -5,9 +5,12 @@
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import {
   ArrowClockwise,
+  ArrowFatDown,
+  ArrowFatUp,
   ArrowsOutCardinal,
   CloudFog,
   Cursor,
+  Equals,
   Eraser,
   Hand,
   MagnifyingGlass,
@@ -16,6 +19,7 @@ import {
   Resize,
   Stamp,
   UserCircle,
+  Waves,
 } from '@phosphor-icons/react';
 import {
   Select,
@@ -299,26 +303,45 @@ export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPane
               {/* Contextual Tool Options: Heightfield Sculpt */}
               {activeTool === 'height' && canEdit && !isPlayerView ? (
                 <div className="space-y-2 rounded-lg border border-border bg-background/60 p-2.5">
-                  <p className="text-xs font-semibold">Gelände formen (Höhenfeld)</p>
+                  <p className="text-xs font-semibold">{t('editors.atlas.sculptTitle')}</p>
                   <div className="grid grid-cols-2 gap-1">
-                    {ATLAS_TERRAIN_SCULPT_MODES.map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        data-atlas-sculpt-mode={m.id}
-                        aria-pressed={sculptMode === m.id}
-                        className={`min-h-11 rounded border px-2 text-xs font-medium ${sculptMode === m.id
-                          ? 'border-primary bg-primary text-primary-foreground'
-                          : 'border-border hover:border-accent'
-                          }`}
-                        onClick={() => setSculptMode(m.id)}
-                      >
-                        {m.labelDe}
-                      </button>
-                    ))}
+                    {ATLAS_TERRAIN_SCULPT_MODES.map((m) => {
+                      const SculptIcon =
+                        m.id === 'raise'
+                          ? ArrowFatUp
+                          : m.id === 'lower'
+                            ? ArrowFatDown
+                            : m.id === 'smooth'
+                              ? Waves
+                              : Equals;
+                      const sculptLabel =
+                        m.id === 'raise'
+                          ? t('editors.atlas.sculptRaise')
+                          : m.id === 'lower'
+                            ? t('editors.atlas.sculptLower')
+                            : m.id === 'smooth'
+                              ? t('editors.atlas.sculptSmooth')
+                              : t('editors.atlas.sculptFlatten');
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          data-atlas-sculpt-mode={m.id}
+                          aria-pressed={sculptMode === m.id}
+                          className={`flex min-h-11 items-center justify-center gap-1.5 rounded border px-2 text-xs font-medium ${sculptMode === m.id
+                            ? 'border-primary bg-primary text-primary-foreground'
+                            : 'border-border hover:border-accent hover:text-accent'
+                            }`}
+                          onClick={() => setSculptMode(m.id)}
+                        >
+                          <SculptIcon className="size-4 shrink-0" weight="regular" aria-hidden />
+                          <span>{sculptLabel}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                   <label className="block text-[11px]">
-                    Radius: <strong>{sculptRadius}</strong>
+                    {t('editors.atlas.sculptRadius')}: <strong>{sculptRadius}</strong>
                     <input
                       type="range"
                       className="mt-1 min-h-11 w-full accent-primary"
@@ -329,7 +352,7 @@ export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPane
                     />
                   </label>
                   <label className="block text-[11px]">
-                    Stärke: <strong>{sculptStrength.toFixed(1)}</strong>
+                    {t('editors.atlas.sculptStrength')}: <strong>{sculptStrength.toFixed(1)}</strong>
                     <input
                       type="range"
                       className="mt-1 min-h-11 w-full accent-primary"
@@ -342,7 +365,7 @@ export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPane
                   </label>
                   {sculptMode === 'flatten' ? (
                     <label className="block text-[11px]">
-                      Plateau-Kern: <strong>{Math.round(flattenPlateauRatio * 100)}%</strong>
+                      {t('editors.atlas.sculptPlateauCore')}: <strong>{Math.round(flattenPlateauRatio * 100)}%</strong>
                       <input
                         type="range"
                         className="mt-1 min-h-11 w-full accent-primary"
@@ -360,7 +383,7 @@ export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPane
                     disabled={!canConformRoadsToHeightfield(doc)}
                     title={
                       !doc.heightfield || doc.heightfield.biomeOnly
-                        ? 'Benötigt zuerst ein bearbeitbares Terrain-Heightfield (z. B. über Terrain-Pinsel erzeugt)'
+                        ? t('editors.atlas.sculptConformRoadsTitle')
                         : undefined
                     }
                     className="min-h-11 w-full rounded border border-border px-2.5 py-1.5 text-xs font-medium transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-45"
@@ -371,7 +394,7 @@ export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPane
                       }
                     }}
                   >
-                    Wege an Hang anpassen
+                    {t('editors.atlas.sculptConformRoads')}
                   </button>
                 </div>
               ) : null}
