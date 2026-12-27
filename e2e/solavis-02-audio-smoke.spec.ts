@@ -39,6 +39,11 @@ test('Solavis Audio controls toggle cleanly with zero console/network errors', a
   await expect(vol).toBeVisible();
   await vol.fill('40');
   await expect(vol).toHaveValue('40');
+  // Close and reopen tools drawer to verify audio state stays synced from runtime (PR #1471 Codex P2).
+  await page.locator('[data-atlas-panel-fold="tools"]').first().click();
+  await page.locator('[data-atlas-panel-fold="tools"]').first().click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(vol).toHaveValue('40');
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   expect(pageErrors).toEqual([]);

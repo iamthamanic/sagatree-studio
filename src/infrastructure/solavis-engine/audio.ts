@@ -8,7 +8,7 @@
  *
  * Zero React, zero `src/app/**`, zero `server/**` imports.
  */
-import * as THREE from 'three';
+import type * as THREE from 'three';
 import {
   SOLAVIS_ACOUSTIC_PRESETS,
   SOLAVIS_AUDIO_LAYER_BUDGET,
@@ -86,7 +86,6 @@ function rampParam(
   if (typeof param.setValueAtTime === 'function' && typeof param.linearRampToValueAtTime === 'function') {
     param.setValueAtTime(param.value, now);
     param.linearRampToValueAtTime(target, now + durationSec);
-    param.value = target;
     return;
   }
   param.value = target;
@@ -113,8 +112,8 @@ export class SolavisAudio {
   private dryGain: SolavisGainNodeLike | null = null;
   private wetGain: SolavisGainNodeLike | null = null;
   private convolver: SolavisConvolverNodeLike | null = null;
-  private listener: THREE.AudioListener | null = null;
   private attachedCamera: THREE.Camera | null = null;
+  private readonly positionalBuses = new Set<{ panner: SolavisPannerNodeLike; dispose(): void }>();
 
   private readonly bufferCache = new Map<SolavisProceduralSoundId, SolavisAudioBufferLike>();
   private readonly irCache = new Map<SolavisAcousticPresetId, SolavisAudioBufferLike>();
@@ -478,6 +477,9 @@ export class SolavisAudio {
     for (const layer of layers) {
       if (layer.panner) layer.panner.panningModel = model;
     }
+    for (const bus of this.positionalBuses) {
+      bus.panner.panningModel = model;
+    }
     this.applyAcousticRouting(0.2);
   }
 
@@ -504,26 +506,12 @@ export class SolavisAudio {
     }
   }
 
-  private attachListenerIfReady(): void {
-    if (this.disposed || this.muted || !this.unlocked || !this.attachedCamera) return;
-    if (!this.listener && typeof window !== 'undefined') {
-      try {
-        this.listener = new THREE.AudioListener();
-      } catch {
-        this.listener = null;
-      }
-    }
-    if (this.listener && this.listener.parent !== this.attachedCamera) {
-      this.attachedCamera.add(this.listener);
-    }
-  }
-
   setMuted(muted: boolean): void {
     this.muted = muted;
     if (!muted) {
       this.ensureContext();
       void this.unlock().then((ok) => {
-        if (ok) this.attachListenerIfReady();
+        if (ok) this.syncListenerFromCamera();
       });
     }
     if (this.ctx && this.masterGain) {
@@ -568,7 +556,7 @@ export class SolavisAudio {
     try {
       await ctx.resume();
       this.unlocked = ctx.state === 'running';
-      if (this.unlocked) this.attachListenerIfReady();
+      if (this.unlocked) this.syncListenerFromCamera();
       return this.unlocked;
     } catch {
       this.unlocked = false;
@@ -595,9 +583,8 @@ export class SolavisAudio {
 
   attachCamera(camera: THREE.Camera): void {
     if (this.disposed || this.attachedCamera === camera) return;
-    this.detachCamera();
     this.attachedCamera = camera;
-    this.attachListenerIfReady();
+    this.syncListenerFromCamera(camera);
   }
 
   syncListenerFromCamera(camera: THREE.Camera | null = this.attachedCamera): void {
@@ -605,17 +592,42 @@ export class SolavisAudio {
     syncSolavisAudioListenerFromCamera(this.ctx, camera);
   }
 
-  createPositionalAnchor(object?: THREE.Object3D): THREE.PositionalAudio | null {
-    if (this.disposed || !this.listener) return null;
-    const anchor = new THREE.PositionalAudio(this.listener);
-    if (object) object.add(anchor);
-    return anchor;
+  /**
+   * Creates a 3D spatial panner bus routed through this instance's owned `AudioContext`
+   * and `duckGain` mixer so mute, master volume, ducking, and `dispose()` always apply.
+   */
+  createPositionalBus(
+    position: readonly [number, number, number] = [0, 0, 0],
+  ): { readonly panner: SolavisPannerNodeLike; readonly dispose: () => void } | null {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.duckGain || typeof ctx.createPanner !== 'function') return null;
+    const panner = ctx.createPanner();
+    panner.panningModel = this.resolvePannerModel();
+    panner.distanceModel = 'inverse';
+    panner.refDistance = 4;
+    panner.maxDistance = 240;
+    panner.rolloffFactor = 1.1;
+    this.applyPannerPosition(panner, position);
+    panner.connect(this.duckGain);
+    let cleaned = false;
+    const handle = {
+      panner,
+      dispose: () => {
+        if (cleaned) return;
+        cleaned = true;
+        this.positionalBuses.delete(handle);
+        try {
+          panner.disconnect();
+        } catch {
+          // Safe idempotent disconnect.
+        }
+      },
+    };
+    this.positionalBuses.add(handle);
+    return handle;
   }
 
   detachCamera(): void {
-    if (this.listener && this.attachedCamera) {
-      this.attachedCamera.remove(this.listener);
-    }
     this.attachedCamera = null;
   }
 
@@ -684,8 +696,11 @@ export class SolavisAudio {
       this.releaseHandle(fading);
     }
     this.fadingOut.clear();
+    for (const bus of [...this.positionalBuses]) {
+      bus.dispose();
+    }
+    this.positionalBuses.clear();
     this.detachCamera();
-    this.listener = null;
     try {
       this.convolver?.disconnect();
       this.dryGain?.disconnect();

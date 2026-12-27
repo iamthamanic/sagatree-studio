@@ -3,7 +3,7 @@
  * switcher, spatial edit prefs, feature search, Terra Cona asset library, and slots
  * extracted from AtlasThreeWorkstation.tsx.
  */
-import { useState, type Dispatch, type MutableRefObject, type ReactNode, type SetStateAction } from 'react';
+import { useEffect, useState, type Dispatch, type MutableRefObject, type ReactNode, type SetStateAction } from 'react';
 import {
   Cloud,
   CloudFog,
@@ -81,8 +81,16 @@ export function AtlasThreeAtmosphereAndSearch(props: {
   readonly referenceImageSlot?: ReactNode;
 }) {
   const { canEdit, isPlayerView, effectiveAtmosphere, updateAtmosphere, runtimeRef } = props;
-  const [audioMuted, setAudioMuted] = useState(true);
-  const [audioVolume, setAudioVolume] = useState(65);
+  const [audioMuted, setAudioMuted] = useState(() => runtimeRef.current?.getAudioState().muted ?? true);
+  const [audioVolume, setAudioVolume] = useState(() =>
+    Math.round((runtimeRef.current?.getAudioState().masterVolume ?? 0.65) * 100),
+  );
+  useEffect(() => {
+    const state = runtimeRef.current?.getAudioState();
+    if (!state) return;
+    setAudioMuted(state.muted);
+    setAudioVolume(Math.round(state.masterVolume * 100));
+  }, [runtimeRef]);
   return (
     <>
       <div className="space-y-2.5 border-t border-border/80 pt-3" data-atlas-atmosphere-panel>

@@ -30741,7 +30741,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/audio.ts",
-            "sha256": "b9a26ff8b53605cc1f4a19ae2d490711b58b47e9d851232974b0c4842cccc868"
+            "sha256": "7933506224ede17221b13f39db4926a99b5492287350733045f0776415c00aaa"
           },
           {
             "path": "src/infrastructure/solavis-engine/engine.ts",
@@ -30793,7 +30793,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "977692613be1d0fe2b44065fa8488f31b60feca6ddeef883a05bf4874d6db705",
+      "sourceContractSha256": "f01d85bec50aa823925e4e721d7eecf1f129d3096c2e49afbdd9e342cb33b402",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -40372,7 +40372,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/audio.ts",
-            "sha256": "b9a26ff8b53605cc1f4a19ae2d490711b58b47e9d851232974b0c4842cccc868"
+            "sha256": "7933506224ede17221b13f39db4926a99b5492287350733045f0776415c00aaa"
           },
           {
             "path": "src/infrastructure/solavis-engine/engine.ts",
@@ -40548,7 +40548,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-            "sha256": "e6104974fbdfd4b2d624ef8d5688feac24fcfa31a11fcee796c756c831b1d0ec"
+            "sha256": "1d2aad2547814265a9c9d9f558c4dd479999d5f6101af935a4c0415cd3fe3bd8"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-scene-props.ts",
@@ -40680,7 +40680,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "03dd5262e28eb84d3c3ee4303d9740d0719902bc27c870b2cfb8bcb56d195dc0",
+      "sourceContractSha256": "0e23215d65c70741c5c84747040c1abc02e395b4bfe6cd6dd78bbc2b20862cd5",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -42973,6 +42973,12 @@
           "line": 904,
           "endLine": 904,
           "name": "setAudioMasterVolume"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
+          "line": 904,
+          "endLine": 904,
+          "name": "getAudioState"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",

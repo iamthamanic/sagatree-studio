@@ -1271,7 +1271,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/audio.ts",
-      "sha256": "b9a26ff8b53605cc1f4a19ae2d490711b58b47e9d851232974b0c4842cccc868"
+      "sha256": "7933506224ede17221b13f39db4926a99b5492287350733045f0776415c00aaa"
     },
     {
       "path": "src/infrastructure/solavis-engine/engine.ts",

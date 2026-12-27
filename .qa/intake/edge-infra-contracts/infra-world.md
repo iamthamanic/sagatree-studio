@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `03dd5262e28eb84d3c3ee4303d9740d0719902bc27c870b2cfb8bcb56d195dc0`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `0e23215d65c70741c5c84747040c1abc02e395b4bfe6cd6dd78bbc2b20862cd5`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -12775,7 +12775,7 @@ export class AtlasThreeRuntime {
   }
 
   setAudioMuted(muted: boolean): void { this.fx.setAudioMuted(muted); }
-  setAudioMasterVolume(volume: number): void { this.fx.setAudioMasterVolume(volume); }
+  setAudioMasterVolume(volume: number): void { this.fx.setAudioMasterVolume(volume); } getAudioState() { return this.fx.getAudioState(); }
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
@@ -20793,7 +20793,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/media/optimizer/media-optimizer.ts` | `7d58424f12b7855ccb3c0153270628850e03afc15c285b1fc2b47218918255d9` |
 | `src/infrastructure/solavis-engine/audio-presets.ts` | `144cfbb811fd6e97c12ab2bb7d7e54080037afadcc0519c3c9e1627cad81cb4f` |
 | `src/infrastructure/solavis-engine/audio-types.ts` | `c55347db55103169f9143f4bef75356f86cae113c02cc69c789ae75315fbbb14` |
-| `src/infrastructure/solavis-engine/audio.ts` | `b9a26ff8b53605cc1f4a19ae2d490711b58b47e9d851232974b0c4842cccc868` |
+| `src/infrastructure/solavis-engine/audio.ts` | `7933506224ede17221b13f39db4926a99b5492287350733045f0776415c00aaa` |
 | `src/infrastructure/solavis-engine/engine.ts` | `3f6487fba820e2f62dd09ef867bb6ec3c83565495569d99a949f518006a639e9` |
 | `src/infrastructure/solavis-engine/ibl.ts` | `d8e1cf0e017effd8702d3e6574cd4c436354764b36e26298e76ee320d9aec6cb` |
 | `src/infrastructure/solavis-engine/index.ts` | `c310200ab678a15aa4a1bb9416581ea8352be95d887cf99b6ee9d719f5cbb5ca` |
@@ -20837,7 +20837,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-stats.ts` | `60239709d70ec53d1cd5b6155d768d105c8dd002b44bed46b2008f63c3a66d3b` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts` | `a0efa6caa3f6f0f7fbeb91341c0ce6ec39df7b47aef5bce2222bcb38123a5d88` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts` | `40b5df615118a69a05741695202e0dc7d9e8ca4607b7f5a78ad15e52ef591e70` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `e6104974fbdfd4b2d624ef8d5688feac24fcfa31a11fcee796c756c831b1d0ec` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `1d2aad2547814265a9c9d9f558c4dd479999d5f6101af935a4c0415cd3fe3bd8` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-props.ts` | `ccef12ec8861bce8d9e040420598db55fa9f79bfa9bff9089add129676dd9254` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-scatter.ts` | `835a0ddd8b1f058bb1ce644b98c5e3439a8db447edda10c746cbf71245d4a1d8` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-surfaces.ts` | `f8bfa42e968984627fd5150845d9483a240779222c05e8d296ee5e30064b2837` |

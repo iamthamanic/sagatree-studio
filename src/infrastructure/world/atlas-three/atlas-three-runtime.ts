@@ -901,7 +901,7 @@ export class AtlasThreeRuntime {
   }
 
   setAudioMuted(muted: boolean): void { this.fx.setAudioMuted(muted); }
-  setAudioMasterVolume(volume: number): void { this.fx.setAudioMasterVolume(volume); }
+  setAudioMasterVolume(volume: number): void { this.fx.setAudioMasterVolume(volume); } getAudioState() { return this.fx.getAudioState(); }
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;

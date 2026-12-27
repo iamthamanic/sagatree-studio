@@ -29,11 +29,9 @@ function createMockParam(initial = 0) {
     events: [],
     setValueAtTime(value, startTime) {
       this.events.push({ kind: 'set', value, t: startTime });
-      this.value = value;
     },
     linearRampToValueAtTime(value, endTime) {
       this.events.push({ kind: 'ramp', value, t: endTime });
-      this.value = value;
     },
     cancelScheduledValues(t) {
       this.events.push({ kind: 'cancel', t });
@@ -240,10 +238,19 @@ try {
   assert.equal(audio.setLayerOccluded('focal-2', true), true);
   assert.equal(audio.getState().occlusionByLayerId['focal-2'], true);
   const filterNodes = mockCtx.nodes.filter((n) => n.kind === 'filter');
-  assert.ok(filterNodes.some((f) => f.frequency.value === 550), 'filter cutoff lowered to 550 Hz');
+  assert.ok(
+    filterNodes.some((f) => f.frequency.events.some((e) => e.kind === 'ramp' && e.value === 550)),
+    'filter cutoff schedules ramp to 550 Hz without immediate value jump',
+  );
+  assert.ok(
+    filterNodes.every((f) => f.frequency.value !== 550),
+    'real Web Audio ramp must not overwrite param.value immediately',
+  );
   assert.equal(audio.setLayerOccluded('focal-2', false), true);
   assert.equal(audio.getState().occlusionByLayerId['focal-2'], false);
-  console.log('✓ lowpass occlusion toggle drops/restores cutoff frequency');
+  const posBus = audio.createPositionalBus([2, 1, -3]);
+  assert.ok(posBus && posBus.panner, 'createPositionalBus uses owned context');
+  console.log('✓ lowpass occlusion ramp & owned positional bus verified');
 
   // 4. Acoustic presets & lite / reduced-motion bypass
   for (const presetId of ['open_sky', 'wood_tavern', 'stone_crypt', 'cyber_hall']) {
@@ -309,7 +316,13 @@ try {
     mockCtx.nodes.filter((n) => n.kind === 'source').every((s) => s.stopped && s.disconnected),
     'all source nodes stopped and disconnected',
   );
-  console.log('✓ idempotent dispose() stops/disconnects nodes and closes AudioContext');
+  assert.equal(posBus.panner.disconnected, true, 'positional bus disconnected on dispose');
+  const uiSrc = fs.readFileSync(
+    path.join(root, 'src/app/world/atlas/unified/AtlasThreeAtmosphereAndSearch.tsx'),
+    'utf8',
+  );
+  assert.match(uiSrc, /runtimeRef\.current\?\.getAudioState\(\)/, 'UI hydrates audio state on drawer reopen');
+  console.log('✓ idempotent dispose() stops/disconnects nodes, positional buses, and closes AudioContext');
 
   // 8. Boundary gate passes real repo and rejects raw AudioListener / PositionalAudio
   const realViolations = checkSolavisEngineBoundaries(root, path.join(root, 'src'));
