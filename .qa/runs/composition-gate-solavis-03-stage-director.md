@@ -1,6 +1,6 @@
 # Composition Gate — solavis-03-stage-director
 
-- HEAD_SHA: f73877cdc601ff37f1bf6ebdb01cbf7e8ea7d932
+- HEAD_SHA: b551929893c264e759fba4434965fd85c0413817
 - BASE_SHA: 57caeb6bcd7fb68ebfeca6fdeb4b9bcc95e1d056
 - Date: 2026-12-27
 - Verdict: CLEAR
@@ -31,6 +31,7 @@ A GM or Director selects a 1-click Mood (`day`, `tavern`, `storm`, `crypt`, `com
 | runtime: Codex P1 live runtime wiring | flag | `useSolavisLiveStage.ts`, `ProgramOutputView.tsx`, `atlas-three-runtime-fx.ts`, `atlas-three-runtime.ts` | Initial slice rendered badges/tints without instantiating `SolavisStage`/`SolavisAudio` in live runtimes. | done (`f73877cdc`): added `useSolavisLiveStage` (live `SolavisStage` + lazy `SolavisAudio`, RAF crossfade + FOV framing + `>=44px` audio toggle) and `AtlasThreeRuntimeFx.applySolavisStage` (`applyToThreeScene` + camera FOV). |
 | auth: Codex P2 director capability command | flag | `session-solavis-stage-resolver.ts`, `session-runtime-store.ts`, `useProgramPresentation.ts` | Generic `kind: 'scene'` command rejected read-only `director`-capability viewers with `FORBIDDEN`. | done (`f73877cdc`): added capability-scoped `kind: 'cue'` / `op: 'publish_solavis_stage'` allowing GM or DB-verified `director`, enforcing `IV-07` server-side, atomically bumping `director.program.revision` (`session-runtime-store.ts` shrunk `1051` → `1040` LOC). |
 | a11y: Codex P2 light-mode badge contrast | flag | `SolavisProgramStageBanner.tsx` | `text-foreground` (`#141618` in light mode) on dark `surfaceTintHex` yielded ~1.14:1 contrast. | done (`f73877cdc`): switched banner to explicit `#F4F1EA` ink and `#0A0E17/90` chips (>12:1 in both dark & light themes). |
+| audio/motion/touch: Codex P2 re-review fixes | flag | `useSolavisLiveStage.ts`, `ProgramOutputView.tsx`, `SolavisStageControls.tsx` | (1) Clearing `incomingStage` left prior looping audio active without a toggle; (2) 300 ms CSS framing transition lacked reduced-motion override; (3) 6-col reveal buttons shrank to ~27px in 224px tablet rail. | done (`b55192989`): disposed/detached audio and reset `audioMuted` on stage clear; added `motion-reduce:transition-none`; reflowed reveal grid to `grid-cols-3 gap-1.5` with `min-h-11 min-w-11` (`width >= 44px` & `height >= 44px` verified in E2E). |
 | info: pre-existing `PlayerLiveScreen` stat spacing | info | `PlayerLiveScreen.tsx` | Pre-existing UI spacing (`Körperwiderstand13` / `Manöverwiderstand16`). | noted: out of scope for `#1464`; reported in summary. |
 | info: pre-existing GM webcam tile inset overlap | info | `GamemasterLiveScreen.tsx` | Pre-existing avatar inset chip slightly overlaps `Kamera aus` on 3-up tiles. | noted: out of scope for `#1464`; reported in summary. |
 | info: pre-existing `kind: 'cue'` no-op in `applyOp` | info | `server/src/modules/session/internal/session-runtime-store.ts` | `kind: 'cue'` appends audit event without mutating `shared.director`, so `DirectorControlRoomScreen` header shows `Program · Rev 0` while `SolavisStageControls` persists `Rev. 4` cleanly via `kind: 'scene'`. | noted: out of scope for `#1464`; reported in summary. |
