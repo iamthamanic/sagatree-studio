@@ -13,9 +13,11 @@ import type {
 import {
   TERRA_CONA_REALMS,
   terraConaCityWorldRadius,
+  type TerraConaBuildingArchetype,
   type TerraConaBuildingKind,
   type TerraConaCityApronStyle,
   type TerraConaRealm,
+  type TerraConaRoofStyle,
   TerraConaCityWallStyle,
   TerraConaLodBand,
   TerraConaMapStyle,
@@ -58,6 +60,12 @@ export type TerraConaBuildingPickHit = {
   readonly worldY: number;
   readonly worldZ: number;
   readonly radiusWu: number;
+  readonly widthM?: number;
+  readonly depthM?: number;
+  readonly heightM?: number;
+  readonly archetype?: TerraConaBuildingArchetype;
+  readonly roofStyle?: TerraConaRoofStyle;
+  readonly defaultBasement?: boolean;
 } & TerraConaInteriorOptionsFields;
 
 type ResolvedRenderItem = {
@@ -79,6 +87,12 @@ type ResolvedRenderItem = {
   readonly hasOverride: boolean;
   readonly capital: string;
   readonly realm: string;
+  readonly widthM?: number;
+  readonly depthM?: number;
+  readonly heightM?: number;
+  readonly archetype?: TerraConaBuildingArchetype;
+  readonly roofStyle?: TerraConaRoofStyle;
+  readonly defaultBasement?: boolean;
 } & TerraConaInteriorOptionsFields;
 
 export type AtlasThreeTerraConaStats = {
@@ -331,6 +345,22 @@ export function findNearestTerraConaCityHub(
     return hubScratch;
   }
 
+export function dequantizeGeometryToFloat32(geometry: THREE.BufferGeometry): void {
+  for (const key of Object.keys(geometry.attributes)) {
+    const attr = geometry.getAttribute(key);
+    if (!attr || !('array' in attr) || (attr.array instanceof Float32Array && !attr.normalized)) continue;
+    const { count, itemSize } = attr;
+    const out = new Float32Array(count * itemSize);
+    for (let i = 0; i < count; i += 1) {
+      if (itemSize >= 1) out[i * itemSize] = attr.getX(i);
+      if (itemSize >= 2) out[i * itemSize + 1] = attr.getY(i);
+      if (itemSize >= 3) out[i * itemSize + 2] = attr.getZ(i);
+      if (itemSize >= 4) out[i * itemSize + 3] = attr.getW(i);
+    }
+    geometry.setAttribute(key, new THREE.BufferAttribute(out, itemSize, false));
+  }
+}
+
 export function disposeRawGltfScene(scene: THREE.Object3D): void {
   const rawGeosToDispose: THREE.BufferGeometry[] = [];
   const rawMatsToDispose: THREE.Material[] = [];
@@ -389,6 +419,7 @@ export function evictUnusedTerraConaAssets(
   siteGroups: ReadonlyMap<string, THREE.Group>,
   customGroup: THREE.Group | null,
   maxCachedAssets: number,
+  extraGroup?: THREE.Group | null,
 ): void {
     if (cache.size <= maxCachedAssets) return;
     const inUse = new Set<string>();
@@ -402,6 +433,7 @@ export function evictUnusedTerraConaAssets(
     for (const city of cityGroups.values()) collect(city);
     for (const site of siteGroups.values()) collect(site);
     if (customGroup) collect(customGroup);
+    if (extraGroup) collect(extraGroup);
 
     const keys = [...cache.keys()];
     for (const cacheKey of keys) {

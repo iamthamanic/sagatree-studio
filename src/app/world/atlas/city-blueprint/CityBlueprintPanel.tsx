@@ -6,28 +6,16 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  ArrowLeft,
-  ArrowRight,
-  Compass,
-  DownloadSimple,
-  Eye,
-  EyeSlash,
-  GridFour,
-  HouseLine,
-  MapPin,
-  SlidersHorizontal,
+  ArrowLeft, ArrowRight, Compass, DownloadSimple, Eye, EyeSlash,
+  GridFour, HouseLine, MapPin, SlidersHorizontal,
 } from '@phosphor-icons/react';
 import {
-  addManualLandmark,
-  addManualLot,
-  projectCityBlueprintForViewer,
-  snapBuildingToNearestStreet,
-  type CityBlueprintCapitalIndexEntry,
-  type CityBlueprintV1,
+  addManualLandmark, addManualLot, projectCityBlueprintForViewer, snapBuildingToNearestStreet,
+  type CityBlueprintCapitalIndexEntry, type CityBlueprintV1,
 } from '../../../../domains/world/city-blueprint';
 import {
-  makeCityBlueprintBuildingId,
-  terraConaBlueprintPlaceBySlug,
+  TERRA_CONA_REALMS, getTerraConaAssetPhysicalMeta, makeCityBlueprintBuildingId,
+  resolveBlueprintLandmarkAssetId, resolveBlueprintLotAssetId, terraConaBlueprintPlaceBySlug,
 } from '../../../../domains/world/auenwelt';
 import type { TerraConaBuildingPickHit } from '../../../../infrastructure/world/atlas-three';
 import { cityBlueprintLoader } from '../../../../infrastructure/world/city-blueprint';
@@ -253,14 +241,21 @@ export function CityBlueprintPanel(props: {
     if (effectivePlayerView && item.gmOnly) return;
     const parentPlace = terraConaBlueprintPlaceBySlug(visibleBp.slug);
     const parentCapital = parentPlace?.capitalName ?? activeRealmCap?.name ?? visibleBp.name;
+    const realm = TERRA_CONA_REALMS.find((r) => r.id === parentPlace?.realmId) ?? TERRA_CONA_REALMS.find((r) => r.capital === parentCapital) ?? TERRA_CONA_REALMS[0]!;
+    const resolvedAssetId = selection.kind === 'landmark'
+      ? resolveBlueprintLandmarkAssetId(realm, selection.item, Math.max(0, visibleBp.landmarks.findIndex((l) => l.id === item.id)))
+      : resolveBlueprintLotAssetId(realm, selection.item, Math.max(0, visibleBp.lots.findIndex((l) => l.id === item.id)));
+    const physMeta = getTerraConaAssetPhysicalMeta(resolvedAssetId);
     const hit: TerraConaBuildingPickHit = {
       capital: parentCapital, realm: parentPlace?.realmName ?? visibleBp.realm ?? originWorld,
-      buildingId: makeCityBlueprintBuildingId(visibleBp.slug, item.id), assetId: item.glb ?? 'euro-brick-townhouse',
+      buildingId: makeCityBlueprintBuildingId(visibleBp.slug, item.id), assetId: resolvedAssetId,
       landmark: selection.kind === 'landmark', kind: parentPlace?.tier === 'capital' || visibleBp.isCapital ? 'capital_building' : 'secondary_town',
       ...(parentPlace && parentPlace.tier !== 'capital' ? { siteName: parentPlace.name } : {}),
       customName: selection.kind === 'landmark' ? item.name : item.name ?? `Parzelle ${item.id}`,
       rotationRad: (item.rot * Math.PI) / 180, scale: 1, isCustom: Boolean(item.manual), hasOverride: false,
       worldX: item.x, worldY: 0, worldZ: item.y, radiusWu: Math.max(2, Math.max(item.w, item.d) * 0.5),
+      widthM: physMeta.widthM, depthM: physMeta.depthM, heightM: physMeta.heightM,
+      archetype: physMeta.archetype, roofStyle: physMeta.roofStyle, defaultBasement: physMeta.defaultBasement,
       ...(item.gmOnly ? { interiorSecretForPlayers: true } : {}),
     };
     onEnterTerraConaBuilding(hit);
