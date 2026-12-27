@@ -2,9 +2,10 @@
  * CityBlueprintModal — Large Radix Dialog wrapping `CityBlueprintPanel` so every city
  * and settlement in the hierarchy tree (all 207 Terra Cona places) can open its 2D
  * CityBlueprintV1 floor plan directly in a modal with zoom, legend, GM/Player filter,
- * SVG export, and "Center in 3D Atlas".
+ * SVG export, persistent edits across close/reopen, and "Center in 3D Atlas".
  * Location: src/app/world/atlas/city-blueprint/CityBlueprintModal.tsx
  */
+import { useEffect, useState } from 'react';
 import { Compass } from '@phosphor-icons/react';
 import {
   Dialog,
@@ -14,6 +15,7 @@ import {
   DialogTitle,
 } from '../../../../shared/ui/dialog';
 import { Button } from '../../../../shared/ui/button';
+import type { CityBlueprintV1 } from '../../../../domains/world/city-blueprint';
 import { terraConaBlueprintPlaceBySlug } from '../../../../domains/world/auenwelt';
 import type { TerraConaBuildingPickHit } from '../../../../infrastructure/world/atlas-three';
 import { useLocale } from '../../../../lib/i18n';
@@ -37,7 +39,16 @@ export function CityBlueprintModal({
   onEnterTerraConaBuilding,
 }: CityBlueprintModalProps) {
   const { t } = useLocale();
-  const place = slug ? terraConaBlueprintPlaceBySlug(slug) : null;
+  // Hoist edits outside the conditionally mounted panel so closing the modal preserves GM work.
+  const [editedBySlug, setEditedBySlug] = useState<Record<string, CityBlueprintV1>>({});
+  const [activeSlug, setActiveSlug] = useState<string | null>(slug);
+
+  useEffect(() => {
+    setActiveSlug(slug);
+  }, [slug]);
+
+  const effectiveSlug = activeSlug ?? slug;
+  const place = effectiveSlug ? terraConaBlueprintPlaceBySlug(effectiveSlug) : null;
   const title = place ? `${place.name} — ${place.realmName}` : t('editors.atlas.cityPlan2d');
 
   return (
@@ -59,6 +70,9 @@ export function CityBlueprintModal({
               initialSlug={slug}
               canEdit={canEdit}
               forcedPlayerView={forcedPlayerView}
+              editedBySlug={editedBySlug}
+              onEditedBySlugChange={setEditedBySlug}
+              onActiveSlugChange={setActiveSlug}
               onEnterTerraConaBuilding={
                 onEnterTerraConaBuilding
                   ? (hit) => {
@@ -74,8 +88,9 @@ export function CityBlueprintModal({
                   data-city-blueprint-center-3d
                   className="min-h-11 gap-1.5 whitespace-nowrap px-3 text-xs font-semibold"
                   onClick={() => {
+                    const targetSlug = effectiveSlug;
                     onClose();
-                    onCenterIn3d(slug);
+                    if (targetSlug) onCenterIn3d(targetSlug);
                   }}
                 >
                   <Compass className="size-4 shrink-0" weight="regular" aria-hidden />

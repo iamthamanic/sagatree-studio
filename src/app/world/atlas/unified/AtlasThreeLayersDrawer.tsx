@@ -92,6 +92,7 @@ export function AtlasThreeLayersDrawer(props: {
   readonly worldSceneGraphSources: readonly AtlasThreeWorldMapSource[] | null;
   readonly focusIntent: AtlasWorldFocusIntent | null;
   readonly toggleLayer: (id: UnifiedCanvasLayerId, on: boolean) => void;
+  readonly onEnterTerraConaBuilding?: (hit: TerraConaBuildingPickHit) => void;
 }) {
   const { t, layersOpen, zoomLayerState, terraConaEnabled, mapScale, externalNav } = props;
   const [blueprintModalSlug, setBlueprintModalSlug] = useState<string | null>(null);
@@ -402,6 +403,7 @@ export function AtlasThreeLayersDrawer(props: {
           canEdit={props.canEdit}
           forcedPlayerView={props.isPlayerView || !props.canEdit}
           onClose={() => setBlueprintModalSlug(null)}
+          onEnterTerraConaBuilding={props.onEnterTerraConaBuilding}
           onCenterIn3d={(slug) => {
             const place = terraConaBlueprintPlaceBySlug(slug);
             if (!place) return;

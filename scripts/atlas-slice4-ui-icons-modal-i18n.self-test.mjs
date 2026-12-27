@@ -56,6 +56,20 @@ assert.ok(
   (treeSrc.match(/data-terra-cona-open-blueprint-modal=/g) ?? []).length === 3,
   'TerraConaHierarchyTree must expose Blueprint modal trigger for capitals, medium towns, and small settlements',
 );
+const modalSrc = readFileSync(join(root, 'src/app/world/atlas/city-blueprint/CityBlueprintModal.tsx'), 'utf8');
+assert.ok(
+  modalSrc.includes('editedBySlug={editedBySlug}') && modalSrc.includes('onEditedBySlugChange={setEditedBySlug}'),
+  'CityBlueprintModal must hoist editedBySlug so edits survive closing the modal',
+);
+assert.ok(
+  modalSrc.includes('onActiveSlugChange={setActiveSlug}') && modalSrc.includes('const effectiveSlug = activeSlug ?? slug'),
+  'CityBlueprintModal must track activeSlug for title and Center in 3D Atlas',
+);
+const layersSrc = readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeLayersDrawer.tsx'), 'utf8');
+assert.ok(
+  layersSrc.includes('onEnterTerraConaBuilding={props.onEnterTerraConaBuilding}'),
+  'AtlasThreeLayersDrawer must forward onEnterTerraConaBuilding into CityBlueprintModal',
+);
 
 // 3) Verify ALL 207 Terra Cona places resolve to valid CityBlueprintV1 slugs
 const auenwelt = await jiti.import(join(root, 'src/domains/world/auenwelt/index.ts'));
