@@ -119,8 +119,12 @@ try {
     for (const m of gltf.materials ?? []) {
       assert.notEqual(m.alphaMode, 'MASK', `${path.relative(root, f)} ${m.name} must be opaque`);
     }
+    const targetNames = new Set(gltf.meshes?.[0]?.extras?.targetNames ?? []);
+    for (const req of ['sd_face_browHeight', 'sd_face_browAngle', 'sd_face_foreheadSlope']) {
+      assert.ok(targetNames.has(req), `${path.relative(root, f)} missing facial morph ${req}`);
+    }
   }
-  console.log('✓ 81/81 hair/beard/eyebrow GLBs carry normal+ORM+AO (18/18 eyebrows opaque)');
+  console.log('✓ 81/81 hair/beard/eyebrow GLBs carry normal+ORM+AO (18/18 eyebrows opaque + sd_face_* morphs)');
 
   // 5. manifest.json parity with disk GLBs & guardian armor provenance
   const manifest = JSON.parse(fs.readFileSync(path.join(avatarsRoot, 'traits/manifest.json'), 'utf8'));

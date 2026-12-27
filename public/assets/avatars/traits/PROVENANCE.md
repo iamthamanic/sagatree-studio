@@ -3,7 +3,7 @@
 - **License:** `CC0-1.0` (100% public domain / CC0 community assets + procedural Blender 5.0.1 geometry)
 - **Meshy credits used:** `0`
 - **Generator script:** `scripts/blender/prepare-cc03-textures.py` + `scripts/blender/build-avatar-content-pack.py` + `scripts/blender/compact-cc03-glbs.mjs`
-- **Total assets:** `159` GLBs (`48.26 MiB` / `50602444 B` total after `EXT_meshopt_compression`)
+- **Total assets:** `159` GLBs (`48.68 MiB` / `51043416 B` total after `EXT_meshopt_compression`)
 - **CC-05C Hybrid Hair/Beards, Sculpted 3D Eyebrows & 53–60 Morph Outfits:** All `45` hair GLBs pair MakeHuman CC0-1.0 artist-sculpted meshes (`36` `alphaMode="MASK"`, `9` opaque) with a decimated `body_vg` scalp under-cap (`max_verts=280`) and OpenGL `+Y` anisotropic strand normal + root-to-tip ORM maps; `18` beard GLBs use `alphaMode="MASK"` + strand PBR; `18` eyebrow GLBs are opaque sculpted 3D brow ribbons (zero `alphaMode="MASK"`). All `39` outfits carry `53–60` sparse body/species shape keys (incl. `guardian` brushed-steel `armor`) plus KDTree-snapped collars, buckles, pouches, pauldrons, and HDR emissive seams.
 - **#1429 #26 HDR Emissive Seams:** `void-cloak` (`Void_Seam_HDR`, `4.20`) and all 5 cyberware props (`optic-implant` `4.80`, `jaw-plate` `3.65`, `cranial-ports` `4.12`, `hud-lens` `3.14`, `neural-lace` `3.80`) ship `KHR_materials_emissive_strength >= 3.0` for selective HDR bloom.
 
@@ -30,12 +30,12 @@
 | `cyberware` | `jaw-plate` | Kieferplatte | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~39 KiB |
 | `cyberware` | `neural-lace` | Neural Lace | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~53 KiB |
 | `cyberware` | `optic-implant` | Optik-Implantat | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~50 KiB |
-| `eyebrows` | `eyebrow-arched` | Geschwungen | blender-5.0-sculpted-eyebrows | SagaTree 0-Credit Pipeline | CC0-1.0 | ~122 KiB |
-| `eyebrows` | `eyebrow-natural` | Natürlich | blender-5.0-sculpted-eyebrows | SagaTree 0-Credit Pipeline | CC0-1.0 | ~122 KiB |
-| `eyebrows` | `eyebrow-noble` | Edel | blender-5.0-sculpted-eyebrows | SagaTree 0-Credit Pipeline | CC0-1.0 | ~122 KiB |
-| `eyebrows` | `eyebrow-scarred` | Vernarbt | blender-5.0-sculpted-eyebrows | SagaTree 0-Credit Pipeline | CC0-1.0 | ~123 KiB |
-| `eyebrows` | `eyebrow-sharp` | Markant | blender-5.0-sculpted-eyebrows | SagaTree 0-Credit Pipeline | CC0-1.0 | ~122 KiB |
-| `eyebrows` | `eyebrow-thick` | Dicht | blender-5.0-sculpted-eyebrows | SagaTree 0-Credit Pipeline | CC0-1.0 | ~123 KiB |
+| `eyebrows` | `eyebrow-arched` | Geschwungen | blender-5.0-sculpted-eyebrows | SagaTree 0-Credit Pipeline | CC0-1.0 | ~145 KiB |
+| `eyebrows` | `eyebrow-natural` | Natürlich | blender-5.0-sculpted-eyebrows | SagaTree 0-Credit Pipeline | CC0-1.0 | ~146 KiB |
+| `eyebrows` | `eyebrow-noble` | Edel | blender-5.0-sculpted-eyebrows | SagaTree 0-Credit Pipeline | CC0-1.0 | ~145 KiB |
+| `eyebrows` | `eyebrow-scarred` | Vernarbt | blender-5.0-sculpted-eyebrows | SagaTree 0-Credit Pipeline | CC0-1.0 | ~149 KiB |
+| `eyebrows` | `eyebrow-sharp` | Markant | blender-5.0-sculpted-eyebrows | SagaTree 0-Credit Pipeline | CC0-1.0 | ~146 KiB |
+| `eyebrows` | `eyebrow-thick` | Dicht | blender-5.0-sculpted-eyebrows | SagaTree 0-Credit Pipeline | CC0-1.0 | ~147 KiB |
 | `hair` | `braided` | Geflochten | blender-5.0-body-vg-scalp-cap, hair/braid01/braid01.mhclo | MakeHuman Community | CC0-1.0 | ~331 KiB |
 | `hair` | `buzz-undercut` | Undercut | blender-5.0-body-vg-scalp-cap, hair/cortu_short_messy_hair/cortu_short_messy_hair.mhclo | MakeHuman Community | CC0-1.0 | ~446 KiB |
 | `hair` | `crew-cut` | Crew Cut | blender-5.0-body-vg-scalp-cap, hair/short02/short02.mhclo | MakeHuman Community | CC0-1.0 | ~495 KiB |

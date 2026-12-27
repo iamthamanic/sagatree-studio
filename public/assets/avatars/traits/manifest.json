@@ -3,7 +3,7 @@
   "license": "CC0-1.0",
   "meshyCreditsUsed": 0,
   "count": 159,
-  "totalBytes": 50602444,
+  "totalBytes": 51043416,
   "assets": [
     {
       "id": "robe",
@@ -33,7 +33,7 @@
       "variant": "masculine",
       "label": "Plattenrüstung",
       "path": "/assets/avatars/wearables/outfits/armor/masculine.glb",
-      "bytes": 543360,
+      "bytes": 543364,
       "verts": 1525,
       "shapeKeys": 58,
       "hideRegions": [
@@ -249,7 +249,7 @@
       "variant": "masculine",
       "label": "Marine-Panzer",
       "path": "/assets/avatars/wearables/outfits/marine-armor/masculine.glb",
-      "bytes": 572152,
+      "bytes": 572160,
       "verts": 1581,
       "shapeKeys": 58,
       "hideRegions": [
@@ -519,7 +519,7 @@
       "variant": "masculine",
       "label": "Datenkabel",
       "path": "/assets/avatars/traits/hair/data-cables/masculine.glb",
-      "bytes": 533288,
+      "bytes": 533228,
       "verts": 1688,
       "shapeKeys": 10,
       "sources": [
@@ -693,9 +693,9 @@
       "variant": "masculine",
       "label": "Natürlich",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-natural/masculine.glb",
-      "bytes": 125368,
+      "bytes": 149164,
       "verts": 108,
-      "shapeKeys": 10,
+      "shapeKeys": 37,
       "sources": [
         "blender-5.0-sculpted-eyebrows"
       ],
@@ -710,9 +710,9 @@
       "variant": "masculine",
       "label": "Dicht",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-thick/masculine.glb",
-      "bytes": 125432,
+      "bytes": 149724,
       "verts": 108,
-      "shapeKeys": 10,
+      "shapeKeys": 37,
       "sources": [
         "blender-5.0-sculpted-eyebrows"
       ],
@@ -727,9 +727,9 @@
       "variant": "masculine",
       "label": "Geschwungen",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-arched/masculine.glb",
-      "bytes": 125176,
+      "bytes": 148728,
       "verts": 108,
-      "shapeKeys": 10,
+      "shapeKeys": 37,
       "sources": [
         "blender-5.0-sculpted-eyebrows"
       ],
@@ -744,9 +744,9 @@
       "variant": "masculine",
       "label": "Markant",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-sharp/masculine.glb",
-      "bytes": 125384,
+      "bytes": 148224,
       "verts": 108,
-      "shapeKeys": 10,
+      "shapeKeys": 37,
       "sources": [
         "blender-5.0-sculpted-eyebrows"
       ],
@@ -761,9 +761,9 @@
       "variant": "masculine",
       "label": "Vernarbt",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-scarred/masculine.glb",
-      "bytes": 126176,
+      "bytes": 152368,
       "verts": 114,
-      "shapeKeys": 10,
+      "shapeKeys": 37,
       "sources": [
         "blender-5.0-sculpted-eyebrows"
       ],
@@ -778,9 +778,9 @@
       "variant": "masculine",
       "label": "Edel",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-noble/masculine.glb",
-      "bytes": 125128,
+      "bytes": 149036,
       "verts": 108,
-      "shapeKeys": 10,
+      "shapeKeys": 40,
       "sources": [
         "blender-5.0-sculpted-eyebrows"
       ],
@@ -829,7 +829,7 @@
       "variant": "masculine",
       "label": "Antennen",
       "path": "/assets/avatars/traits/head-props/antennae/masculine.glb",
-      "bytes": 49300,
+      "bytes": 49324,
       "verts": 208,
       "shapeKeys": 10,
       "sources": [
@@ -965,7 +965,7 @@
       "variant": "masculine",
       "label": "Schädelports",
       "path": "/assets/avatars/traits/cyberware/cranial-ports/masculine.glb",
-      "bytes": 73852,
+      "bytes": 73876,
       "verts": 600,
       "shapeKeys": 10,
       "sources": [
@@ -1252,7 +1252,7 @@
       "variant": "feminine",
       "label": "Marine-Panzer",
       "path": "/assets/avatars/wearables/outfits/marine-armor/feminine.glb",
-      "bytes": 568960,
+      "bytes": 568956,
       "verts": 1581,
       "shapeKeys": 58,
       "hideRegions": [
@@ -1696,9 +1696,9 @@
       "variant": "feminine",
       "label": "Natürlich",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-natural/feminine.glb",
-      "bytes": 125460,
+      "bytes": 150816,
       "verts": 108,
-      "shapeKeys": 10,
+      "shapeKeys": 41,
       "sources": [
         "blender-5.0-sculpted-eyebrows"
       ],
@@ -1713,9 +1713,9 @@
       "variant": "feminine",
       "label": "Dicht",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-thick/feminine.glb",
-      "bytes": 126416,
+      "bytes": 152764,
       "verts": 108,
-      "shapeKeys": 10,
+      "shapeKeys": 44,
       "sources": [
         "blender-5.0-sculpted-eyebrows"
       ],
@@ -1730,9 +1730,9 @@
       "variant": "feminine",
       "label": "Geschwungen",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-arched/feminine.glb",
-      "bytes": 125408,
+      "bytes": 149284,
       "verts": 108,
-      "shapeKeys": 10,
+      "shapeKeys": 40,
       "sources": [
         "blender-5.0-sculpted-eyebrows"
       ],
@@ -1747,9 +1747,9 @@
       "variant": "feminine",
       "label": "Markant",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-sharp/feminine.glb",
-      "bytes": 125440,
+      "bytes": 150040,
       "verts": 108,
-      "shapeKeys": 10,
+      "shapeKeys": 41,
       "sources": [
         "blender-5.0-sculpted-eyebrows"
       ],
@@ -1764,9 +1764,9 @@
       "variant": "feminine",
       "label": "Vernarbt",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-scarred/feminine.glb",
-      "bytes": 126332,
+      "bytes": 154008,
       "verts": 114,
-      "shapeKeys": 10,
+      "shapeKeys": 41,
       "sources": [
         "blender-5.0-sculpted-eyebrows"
       ],
@@ -1781,9 +1781,9 @@
       "variant": "feminine",
       "label": "Edel",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-noble/feminine.glb",
-      "bytes": 125500,
+      "bytes": 148968,
       "verts": 108,
-      "shapeKeys": 10,
+      "shapeKeys": 40,
       "sources": [
         "blender-5.0-sculpted-eyebrows"
       ],
@@ -1832,7 +1832,7 @@
       "variant": "feminine",
       "label": "Antennen",
       "path": "/assets/avatars/traits/head-props/antennae/feminine.glb",
-      "bytes": 49684,
+      "bytes": 49660,
       "verts": 208,
       "shapeKeys": 10,
       "sources": [
@@ -1917,7 +1917,7 @@
       "variant": "feminine",
       "label": "Amulett",
       "path": "/assets/avatars/traits/head-props/amulet/feminine.glb",
-      "bytes": 120344,
+      "bytes": 120340,
       "verts": 318,
       "shapeKeys": 41,
       "sources": [
@@ -1968,7 +1968,7 @@
       "variant": "feminine",
       "label": "Schädelports",
       "path": "/assets/avatars/traits/cyberware/cranial-ports/feminine.glb",
-      "bytes": 74976,
+      "bytes": 74940,
       "verts": 600,
       "shapeKeys": 10,
       "sources": [
@@ -2041,7 +2041,7 @@
       "variant": "neutral",
       "label": "Plattenrüstung",
       "path": "/assets/avatars/wearables/outfits/armor/neutral.glb",
-      "bytes": 557652,
+      "bytes": 557656,
       "verts": 1525,
       "shapeKeys": 58,
       "hideRegions": [
@@ -2525,7 +2525,7 @@
       "variant": "neutral",
       "label": "Datenkabel",
       "path": "/assets/avatars/traits/hair/data-cables/neutral.glb",
-      "bytes": 566144,
+      "bytes": 566068,
       "verts": 1983,
       "shapeKeys": 10,
       "sources": [
@@ -2699,9 +2699,9 @@
       "variant": "neutral",
       "label": "Natürlich",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-natural/neutral.glb",
-      "bytes": 124964,
+      "bytes": 148464,
       "verts": 108,
-      "shapeKeys": 10,
+      "shapeKeys": 37,
       "sources": [
         "blender-5.0-sculpted-eyebrows"
       ],
@@ -2716,9 +2716,9 @@
       "variant": "neutral",
       "label": "Dicht",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-thick/neutral.glb",
-      "bytes": 125100,
+      "bytes": 150420,
       "verts": 108,
-      "shapeKeys": 10,
+      "shapeKeys": 41,
       "sources": [
         "blender-5.0-sculpted-eyebrows"
       ],
@@ -2733,9 +2733,9 @@
       "variant": "neutral",
       "label": "Geschwungen",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-arched/neutral.glb",
-      "bytes": 124828,
+      "bytes": 147744,
       "verts": 108,
-      "shapeKeys": 10,
+      "shapeKeys": 37,
       "sources": [
         "blender-5.0-sculpted-eyebrows"
       ],
@@ -2750,9 +2750,9 @@
       "variant": "neutral",
       "label": "Markant",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-sharp/neutral.glb",
-      "bytes": 124952,
+      "bytes": 149272,
       "verts": 108,
-      "shapeKeys": 10,
+      "shapeKeys": 40,
       "sources": [
         "blender-5.0-sculpted-eyebrows"
       ],
@@ -2767,9 +2767,9 @@
       "variant": "neutral",
       "label": "Vernarbt",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-scarred/neutral.glb",
-      "bytes": 125800,
+      "bytes": 151500,
       "verts": 114,
-      "shapeKeys": 10,
+      "shapeKeys": 37,
       "sources": [
         "blender-5.0-sculpted-eyebrows"
       ],
@@ -2784,9 +2784,9 @@
       "variant": "neutral",
       "label": "Edel",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-noble/neutral.glb",
-      "bytes": 124880,
+      "bytes": 148368,
       "verts": 108,
-      "shapeKeys": 10,
+      "shapeKeys": 40,
       "sources": [
         "blender-5.0-sculpted-eyebrows"
       ],
@@ -2835,7 +2835,7 @@
       "variant": "neutral",
       "label": "Antennen",
       "path": "/assets/avatars/traits/head-props/antennae/neutral.glb",
-      "bytes": 49320,
+      "bytes": 49316,
       "verts": 208,
       "shapeKeys": 10,
       "sources": [
@@ -2869,7 +2869,7 @@
       "variant": "neutral",
       "label": "Augenklappe",
       "path": "/assets/avatars/traits/head-props/eyepatch/neutral.glb",
-      "bytes": 50692,
+      "bytes": 50696,
       "verts": 336,
       "shapeKeys": 10,
       "sources": [
@@ -2920,7 +2920,7 @@
       "variant": "neutral",
       "label": "Amulett",
       "path": "/assets/avatars/traits/head-props/amulet/neutral.glb",
-      "bytes": 119360,
+      "bytes": 119348,
       "verts": 318,
       "shapeKeys": 41,
       "sources": [
@@ -2971,7 +2971,7 @@
       "variant": "neutral",
       "label": "Schädelports",
       "path": "/assets/avatars/traits/cyberware/cranial-ports/neutral.glb",
-      "bytes": 74368,
+      "bytes": 74344,
       "verts": 600,
       "shapeKeys": 10,
       "sources": [

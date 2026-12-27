@@ -2182,8 +2182,13 @@ def build_for_variant(
             if only_ids is not None and ebid not in only_ids:
                 continue
             eb_obj = _hsb.build_sculpted_eyebrows(ebid, human, rig, lm, strand_tex)
+            eyebrow_keys = list(HEAD_MORPH_KEYS) + [
+                kb.name
+                for kb in (human.data.shape_keys.key_blocks if human.data.shape_keys else ())
+                if kb.name.startswith("sd_face_") and kb.name not in HEAD_MORPH_KEYS
+            ]
             n_sk = transfer_shape_keys_knn(
-                eb_obj, human, kd, HEAD_MORPH_KEYS, rigid_head_group=True, head_ctx=head_ctx
+                eb_obj, human, head_ctx[0], eyebrow_keys, k=6, prune_noise=0.0002
             )
             out_path = out_root / "traits" / "eyebrows" / ebid / f"{variant}.glb"
             meta = {
