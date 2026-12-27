@@ -192,7 +192,7 @@ const MODULAR_TRAIT_GROUP_IDS: readonly AvatarTraitGroupId[] = [
 
 function slotKeyToTraitGroupId(slotKey: string): AvatarTraitGroupId | null {
   if (slotKey === 'inv-armor') return 'clothing';
-  if (slotKey === 'beard') return 'hair';
+  if (slotKey === 'beard' || slotKey === 'eyebrows') return 'hair';
   return slotKey === 'hair' || slotKey === 'ears' || slotKey === 'clothing' || slotKey === 'accessory' ? slotKey : null;
 }
 
@@ -317,7 +317,7 @@ export class AvatarModularTraitsRuntime {
 
   /** Clear cached desired/failed URLs for a trait group so the next sync re-attempts loading. */
   clearSlotDesiredUrl(groupId: AvatarTraitGroupId): void {
-    const keys = groupId === 'clothing' ? [groupId, 'inv-armor'] : groupId === 'hair' ? [groupId, 'beard'] : [groupId];
+    const keys = groupId === 'clothing' ? [groupId, 'inv-armor'] : groupId === 'hair' ? [groupId, 'beard', 'eyebrows'] : [groupId];
     for (const key of keys) {
       this.slotAbortControllers.get(key)?.abort();
       this.slotAbortControllers.delete(key);
@@ -337,7 +337,7 @@ export class AvatarModularTraitsRuntime {
 
   private emitGroupStatus(groupId: AvatarTraitGroupId): void {
     if (this.disposed) return;
-    const keys = groupId === 'clothing' ? ['inv-armor', 'clothing'] : groupId === 'hair' ? ['hair', 'beard'] : [groupId];
+    const keys = groupId === 'clothing' ? ['inv-armor', 'clothing'] : groupId === 'hair' ? ['hair', 'beard', 'eyebrows'] : [groupId];
     let errorEntry: { status: 'error'; traitId: string; message: string } | null = null;
     let loadingEntry: { status: 'loading'; traitId: string } | null = null;
     for (const key of keys) {
@@ -413,7 +413,7 @@ export class AvatarModularTraitsRuntime {
 
   async syncDesiredTraits(input: {
     traits: Partial<Record<AvatarTraitGroupId, string | undefined>>;
-    beardTraitId?: string | null;
+    beardTraitId?: string | null; eyebrowTraitId?: string | null;
     equippedArmorOutfitId?: string | null;
     enabled: boolean;
   }): Promise<void> {
@@ -456,10 +456,8 @@ export class AvatarModularTraitsRuntime {
     };
 
     addSlot('hair', 'hair', input.traits.hair);
-    if (input.beardTraitId && input.beardTraitId !== 'none' && input.beardTraitId !== input.traits.hair) {
-      const bSpec = resolveModularTraitAssetSpec('hair', input.beardTraitId);
-      if (bSpec?.layerKind === 'beard') desired.push({ slotKey: 'beard', spec: bSpec, url: resolveModularTraitGlbUrl(bSpec, this.bodyVariant) });
-    }
+    if (input.beardTraitId && input.beardTraitId !== 'none' && input.beardTraitId !== input.traits.hair) { const bSpec = resolveModularTraitAssetSpec('hair', input.beardTraitId); if (bSpec?.layerKind === 'beard') desired.push({ slotKey: 'beard', spec: bSpec, url: resolveModularTraitGlbUrl(bSpec, this.bodyVariant) }); }
+    if (input.eyebrowTraitId && input.eyebrowTraitId !== 'none') { const eSpec = resolveModularTraitAssetSpec('hair', input.eyebrowTraitId); if (eSpec?.layerKind === 'eyebrows') desired.push({ slotKey: 'eyebrows', spec: eSpec, url: resolveModularTraitGlbUrl(eSpec, this.bodyVariant) }); }
     addSlot('ears', 'ears', input.traits.ears);
     addSlot('accessory', 'accessory', input.traits.accessory);
 
@@ -610,7 +608,7 @@ export class AvatarModularTraitsRuntime {
           // Snapshot pristine material state BEFORE hair shader / horn tint / MToon mutates it.
           this.callbacks.onSlotMounted?.(clone, item.spec.layerKind, item.url);
           applyHornStyleToSlot(clone, this.lastHornStyle);
-          if (item.spec.layerKind === 'hair' || item.spec.layerKind === 'beard') {
+          if (item.spec.layerKind === 'hair' || item.spec.layerKind === 'beard' || item.spec.layerKind === 'eyebrows') {
             this.callbacks.onHairRootMounted?.(clone);
           }
           if (this.disposed || gen !== this.generation || ac.signal.aborted) return;
@@ -980,7 +978,7 @@ export class AvatarModularTraitsRuntime {
   }
 
   private removeMountedSlot(slot: MountedSlot): void {
-    if (slot.layerKind === 'hair' || slot.layerKind === 'beard') {
+    if (slot.layerKind === 'hair' || slot.layerKind === 'beard' || slot.layerKind === 'eyebrows') {
       this.callbacks.onHairRootUnmounted?.(slot.root);
     }
     this.callbacks.onSlotUnmounted?.(slot.root, slot.layerKind);

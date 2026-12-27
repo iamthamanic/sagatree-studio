@@ -935,9 +935,9 @@ export function CharacterEditor() {
                 ) : null}
                 {editorSurfaces.surfaces.traits ? (
                   <AvatarTraitPanels
-                    selection={{ head: headStyle, ears, hair: hairStyle, clothing, accessory }} beardTraitId={creatorStyle.hair.beardTraitId ?? 'none'} hairColor={hairColor} onHairColorChange={setHairColorDirty} disabled={saving} morph={avatarMorph} runtimeLoadStates={modularTraitLoadStates} onBaseTraitChange={handleBaseTraitChange}
-                    onBeardTraitChange={(nb) => handleCreatorStyleChange((prev) => ({ ...prev, hair: { ...prev.hair, beardTraitId: nb === 'none' ? undefined : nb } }))}
-                    onRetryTrait={(g, id) => { if (g !== 'hair' || id !== creatorStyle.hair.beardTraitId) handleBaseTraitChange(g, id); studioRuntimeRef.current?.retryModularTraitLoad(g, g === 'hair' && id === creatorStyle.hair.beardTraitId ? undefined : id); }}
+                    selection={{ head: headStyle, ears, hair: hairStyle, clothing, accessory }} beardTraitId={creatorStyle.hair.beardTraitId ?? 'none'} eyebrowTraitId={creatorStyle.hair.eyebrowTraitId ?? 'none'} hairColor={hairColor} onHairColorChange={setHairColorDirty} disabled={saving} morph={avatarMorph} runtimeLoadStates={modularTraitLoadStates} onBaseTraitChange={handleBaseTraitChange}
+                    onBeardTraitChange={(nb) => handleCreatorStyleChange((prev) => ({ ...prev, hair: { ...prev.hair, beardTraitId: nb === 'none' ? undefined : nb } }))} onEyebrowTraitChange={(ne) => handleCreatorStyleChange((prev) => ({ ...prev, hair: { ...prev.hair, eyebrowTraitId: ne === 'none' ? undefined : ne } }))}
+                    onRetryTrait={(g, id) => { const isFaceHair = g === 'hair' && /^(eyebrow-|beard-|goatee$|stubble-cyber$|mustache-thin$)/.test(id); if (!isFaceHair) handleBaseTraitChange(g, id); studioRuntimeRef.current?.retryModularTraitLoad(g, isFaceHair ? undefined : id); }}
                   />
                 ) : null}
               </TabsContent>

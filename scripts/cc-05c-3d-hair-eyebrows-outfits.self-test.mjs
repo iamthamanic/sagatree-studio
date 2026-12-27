@@ -1,0 +1,208 @@
+#!/usr/bin/env node
+/**
+ * cc-05c-3d-hair-eyebrows-outfits.self-test — Deterministic verification for Paket C:
+ * - 159 modular GLBs exist and are <= 700 KiB post-Meshopt
+ * - 39 outfits carry 53–60 body/species morph targets + full normal/ORM/AO PBR maps
+ * - 81 hair/beard/eyebrow GLBs carry normalTexture + metallicRoughnessTexture + occlusionTexture
+ * - 18 eyebrow GLBs are opaque sculpted 3D ribbons (zero alphaMode="MASK")
+ * - manifest.json matches disk GLBs (count=159, bytes, shapeKeys, armor -> guardian)
+ * - 62 CC-05C studio WebP thumbnails exist (incl. ears/none.webp, > 400 B, valid RIFF/WEBP)
+ * - STARTER_OUTFIT_GEAR_STATS covers 'none' + all 13 outfits & rejects prototype keys
+ * - removeMountedSlot cleans up eyebrows on unmount
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import esbuild from 'esbuild';
+
+const root = process.cwd();
+const cacheBase = path.join(root, 'node_modules/.cache');
+fs.mkdirSync(cacheBase, { recursive: true });
+const tmpDir = fs.mkdtempSync(path.join(cacheBase, 'cc05c-test-'));
+
+function walkFiles(dir, ext) {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const p = path.join(dir, entry.name);
+    if (entry.isDirectory()) return walkFiles(p, ext);
+    return entry.name.endsWith(ext) ? [p] : [];
+  });
+}
+
+function readGltfJson(glbPath) {
+  const buf = fs.readFileSync(glbPath);
+  const jsonLen = buf.readUInt32LE(12);
+  return { bytes: buf.byteLength, gltf: JSON.parse(buf.subarray(20, 20 + jsonLen).toString('utf8')) };
+}
+
+try {
+  // 1. Bundle domain avatar index
+  const out = path.join(tmpDir, 'avatar-domain.mjs');
+  await esbuild.build({
+    entryPoints: [path.join(root, 'src/domains/character/avatar/index.ts')],
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    packages: 'external',
+    outfile: out,
+    logLevel: 'silent',
+  });
+  const mod = await import(pathToFileURL(out).href);
+
+  // 2. All 159 modular GLBs <= 700 KiB
+  const avatarsRoot = path.join(root, 'public/assets/avatars');
+  const modGlbs = [
+    ...walkFiles(path.join(avatarsRoot, 'traits'), '.glb'),
+    ...walkFiles(path.join(avatarsRoot, 'wearables'), '.glb'),
+  ];
+  assert.equal(modGlbs.length, 159, `expected 159 modular GLBs, got ${modGlbs.length}`);
+  for (const f of modGlbs) {
+    const sz = fs.statSync(f).size;
+    assert.ok(sz <= 700 * 1024, `${path.relative(root, f)} exceeds 700 KiB (${sz} B)`);
+  }
+  console.log('✓ 159/159 modular GLBs exist and are <= 700 KiB');
+
+  // 3. All 39 outfits carry 53–60 body/species morph targets + full PBR maps
+  const outfitGlbs = walkFiles(path.join(avatarsRoot, 'wearables/outfits'), '.glb');
+  assert.equal(outfitGlbs.length, 39, `expected 39 outfit GLBs, got ${outfitGlbs.length}`);
+  let checkedOutfitMats = 0;
+  for (const f of outfitGlbs) {
+    const { gltf } = readGltfJson(f);
+    for (const m of gltf.meshes ?? []) {
+      for (const pr of m.primitives ?? []) {
+        const tCount = pr.targets?.length ?? 0;
+        assert.ok(
+          tCount >= 53 && tCount <= 60,
+          `${path.relative(root, f)} (${m.name}) expected 53..60 shape keys, got ${tCount}`,
+        );
+      }
+    }
+    for (const mat of gltf.materials ?? []) {
+      if (!/^Outfit_/i.test(mat.name ?? '')) continue;
+      checkedOutfitMats += 1;
+      assert.ok(mat.normalTexture, `${path.relative(root, f)} ${mat.name} missing normalTexture`);
+      assert.ok(
+        mat.pbrMetallicRoughness?.metallicRoughnessTexture,
+        `${path.relative(root, f)} ${mat.name} missing metallicRoughnessTexture`,
+      );
+      assert.ok(mat.occlusionTexture, `${path.relative(root, f)} ${mat.name} missing occlusionTexture`);
+    }
+  }
+  assert.ok(checkedOutfitMats >= 70, `expected >= 70 Outfit_* PBR materials, checked ${checkedOutfitMats}`);
+  console.log(`✓ 39/39 outfit GLBs carry 53–60 shape keys & ${checkedOutfitMats} Outfit_* materials have normal+ORM+AO`);
+
+  // 4. All 81 hair/beard/eyebrow GLBs carry normal+ORM+AO; 18 eyebrows opaque
+  const hairGlbs = walkFiles(path.join(avatarsRoot, 'traits/hair'), '.glb');
+  const beardGlbs = walkFiles(path.join(avatarsRoot, 'traits/beard'), '.glb');
+  const eyebrowGlbs = walkFiles(path.join(avatarsRoot, 'traits/eyebrows'), '.glb');
+  assert.equal(hairGlbs.length, 45, `expected 45 hair GLBs, got ${hairGlbs.length}`);
+  assert.equal(beardGlbs.length, 18, `expected 18 beard GLBs, got ${beardGlbs.length}`);
+  assert.equal(eyebrowGlbs.length, 18, `expected 18 eyebrow GLBs, got ${eyebrowGlbs.length}`);
+  for (const f of [...hairGlbs, ...beardGlbs, ...eyebrowGlbs]) {
+    const { gltf } = readGltfJson(f);
+    const tintMats = (gltf.materials ?? []).filter(
+      (m) => /(hair|beard|eyebrow)/i.test(m.name ?? '') && !/(accent|led|cuff|ring|cable)/i.test(m.name ?? ''),
+    );
+    assert.ok(tintMats.length >= 1, `${path.relative(root, f)} missing hair/beard/eyebrow material`);
+    for (const mat of tintMats) {
+      assert.ok(mat.normalTexture, `${path.relative(root, f)} (${mat.name}) missing normalTexture`);
+      assert.ok(
+        mat.pbrMetallicRoughness?.metallicRoughnessTexture,
+        `${path.relative(root, f)} (${mat.name}) missing metallicRoughnessTexture`,
+      );
+      assert.ok(mat.occlusionTexture, `${path.relative(root, f)} (${mat.name}) missing occlusionTexture`);
+    }
+  }
+  for (const f of eyebrowGlbs) {
+    const { gltf } = readGltfJson(f);
+    for (const m of gltf.materials ?? []) {
+      assert.notEqual(m.alphaMode, 'MASK', `${path.relative(root, f)} ${m.name} must be opaque`);
+    }
+  }
+  console.log('✓ 81/81 hair/beard/eyebrow GLBs carry normal+ORM+AO (18/18 eyebrows opaque)');
+
+  // 5. manifest.json parity with disk GLBs & guardian armor provenance
+  const manifest = JSON.parse(fs.readFileSync(path.join(avatarsRoot, 'traits/manifest.json'), 'utf8'));
+  assert.equal(manifest.count, 159, `manifest.count expected 159, got ${manifest.count}`);
+  assert.equal(manifest.assets.length, 159, `manifest.assets length expected 159, got ${manifest.assets.length}`);
+  for (const entry of manifest.assets) {
+    const disk = path.join(root, 'public', entry.path.replace(/^\/+/, ''));
+    assert.ok(fs.existsSync(disk), `manifest path missing on disk: ${entry.path}`);
+    assert.equal(entry.bytes, fs.statSync(disk).size, `manifest bytes stale for ${entry.path}`);
+    if (entry.category === 'outfit' && entry.id === 'armor') {
+      assert.ok(
+        entry.sources.some((s) => s.includes('guardian')),
+        `armor manifest must reference guardian, got ${entry.sources.join(', ')}`,
+      );
+    }
+    if (entry.category === 'hair' || entry.category === 'beard') {
+      assert.ok(
+        entry.sources.some((s) => s.endsWith('.mhclo')),
+        `${entry.path} manifest must retain .mhclo source attribution`,
+      );
+    }
+  }
+  console.log('✓ manifest.json matches 159/159 disk GLBs (bytes, guardian armor, MakeHuman .mhclo sources)');
+
+  // 6. All 62 CC-05C studio WebP thumbnails exist (> 400 B, valid RIFF/WEBP, covers every UI option)
+  const thumbGroups = {
+    hair: 16,
+    beard: 7,
+    eyebrows: 7,
+    ears: 7,
+    clothing: 14,
+    accessory: 11,
+  };
+  let thumbTotal = 0;
+  for (const [grp, expected] of Object.entries(thumbGroups)) {
+    const files = walkFiles(path.join(avatarsRoot, 'thumbs', grp), '.webp');
+    assert.equal(files.length, expected, `thumbs/${grp}: expected ${expected}, got ${files.length}`);
+    for (const f of files) {
+      const buf = fs.readFileSync(f);
+      assert.ok(buf.byteLength > 400, `${path.relative(root, f)} too small (${buf.byteLength} B)`);
+      assert.equal(buf.subarray(0, 4).toString('ascii'), 'RIFF', `${path.relative(root, f)} not RIFF`);
+      assert.equal(buf.subarray(8, 12).toString('ascii'), 'WEBP', `${path.relative(root, f)} not WEBP`);
+    }
+    thumbTotal += files.length;
+  }
+  assert.equal(thumbTotal, 62, `expected 62 CC-05C studio thumbnails, got ${thumbTotal}`);
+  assert.ok(fs.existsSync(path.join(avatarsRoot, 'thumbs/ears/none.webp')), 'ears/none.webp must exist');
+  console.log('✓ 62/62 CC-05C studio WebP thumbnails valid (incl. ears/none.webp)');
+
+  // 7. STARTER_OUTFIT_GEAR_STATS + prototype guard + eyebrow validation + unmount cleanup
+  const expectedOutfits = [
+    'none', 'robe', 'armor', 'leather', 'noble', 'ranger-cloak', 'monk-wraps',
+    'casual', 'flight-suit', 'corpo-suit', 'street-synth', 'marine-armor', 'lab-coat', 'void-cloak',
+  ];
+  for (const oid of expectedOutfits) {
+    const stat = mod.getStarterOutfitGearStat(oid);
+    assert.equal(stat.outfitId, oid, `missing STARTER_OUTFIT_GEAR_STATS entry for ${oid}`);
+    assert.ok(stat.armorClassLabel.startsWith('RK '), `invalid RK label for ${oid}: ${stat.armorClassLabel}`);
+  }
+  for (const bad of [null, undefined, 'unknown', '__proto__', 'toString', 'constructor', 42]) {
+    assert.equal(mod.getStarterOutfitGearStat(bad).outfitId, 'none', `bad outfitId ${String(bad)} must return none`);
+  }
+  assert.equal(mod.EYEBROW_TRAIT_IDS.length, 6, 'expected 6 EYEBROW_TRAIT_IDS');
+  assert.equal(
+    mod.validateAvatarCreatorStyle({ hair: { eyebrowTraitId: '  EYEBROW-SCARRED  ' } }).hair.eyebrowTraitId,
+    'eyebrow-scarred',
+  );
+  assert.equal(
+    mod.validateAvatarCreatorStyle({ hair: { eyebrowTraitId: 'not-a-real-brow' } }).hair.eyebrowTraitId,
+    undefined,
+  );
+  const runtimeSrc = fs.readFileSync(
+    path.join(root, 'src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts'),
+    'utf8',
+  );
+  assert.match(
+    runtimeSrc,
+    /removeMountedSlot[\s\S]{0,180}slot\.layerKind === 'eyebrows'/,
+    'removeMountedSlot must unmount eyebrows from creatorShaderRuntime',
+  );
+  console.log('✓ STARTER_OUTFIT_GEAR_STATS (14/14 + prototype guards), eyebrow validation & unmount cleanup');
+  console.log('PASS: cc-05c-3d-hair-eyebrows-outfits.self-test (7/7)');
+} finally {
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+}
