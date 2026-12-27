@@ -1,0 +1,45 @@
+# Composition Gate — solavis-03-stage-director
+
+- HEAD_SHA: 1c0750e3c435b0ab3f3b8e65522389b973746fde
+- BASE_SHA: 57caeb6bcd7fb68ebfeca6fdeb4b9bcc95e1d056
+- Date: 2026-12-27
+- Verdict: CLEAR
+- Acceptance tier: REAL_HOST_AND_PLAYWRIGHT_E2E
+- Deferred integration: None — `SolavisMoodController`, `SolavisDirector`, and `SolavisStage` are exported via `src/infrastructure/solavis-engine/index.ts`, wired into `useProgramPresentation.ts`, `SolavisStageControls.tsx`, `SolavisProgramStageBanner.tsx`, `ProgramGmControls.tsx`, `ProgramDisplayShell.tsx`, `ProgramOutputView.tsx`, `GamemasterLiveScreen.tsx`, `DirectorControlRoomScreen.tsx`, `PlayerLiveScreen.tsx`, and `ViewerLiveScreen.tsx`, and enforced fail-closed by `scripts/architecture-boundary-check.mjs` + `scripts/solavis-03-stage-director.self-test.mjs` in `npm run test-gate`.
+
+## Event
+A GM or Director selects a 1-click Mood (`day`, `tavern`, `storm`, `crypt`, `combat_alarm`), switches a camera framing preset (`establishing`, `speaker_closeup`, `over_the_shoulder`, `reveal_zoom`, `overview`), adjusts the Fog of Imagination reveal level (`L0`–`L5`), or clicks `Auf Sendung (Program)` (`Take to Program`) in `DirectorControlRoomScreen`. Player and Viewer live screens receive the synchronized, sanitized `audience: 'program'` stage output.
+
+## Hop chain
+`src/infrastructure/solavis-engine/{moods,director,stage}.ts` (zero React/`src/app`/`server` imports; `<= 900 ms` mood/reveal clamping, `<= 1` auto-reframe / `4000 ms`, `1` primary + `2` secondary focus budget, deep fail-closed `IV-07` secret stripping) → barrel `src/infrastructure/solavis-engine/index.ts` → `useProgramPresentation.ts` (`readSolavisProgramState` / `serializeSolavisProgramState` via `kind: 'scene'` `payload.shared.solavisStage`) → `SolavisStageControls.tsx` (`GamemasterLiveScreen.tsx` / `ProgramGmControls.tsx` + `DirectorControlRoomScreen.tsx` `previewStaged`) → `ProgramDisplayShell.tsx` / `ProgramOutputView.tsx` / `SolavisProgramStageBanner.tsx` (`PlayerLiveScreen.tsx`, `ViewerLiveScreen.tsx`, `GamemasterLiveScreen.tsx`, `DirectorControlRoomScreen.tsx`) → enforcement (`scripts/architecture-boundary-check.mjs`, `scripts/solavis-03-stage-director.self-test.mjs`, `scripts/i18n-parity-and-audit-check.mjs`, `scripts/test-gate.mjs`).
+
+## Simulations
+| Case | Intended | Composed | Result |
+|------|----------|----------|--------|
+| N-actors | Multiple independent session roles (GM, Director, Player, Viewer) see role-appropriate state; GM/Director publish updates via authorized `kind: 'scene'` writes while Players/Viewers stay read-only. | Verified across real-host GM, Player, Viewer, and Director browser contexts in `e2e/solavis-03-stage-director.spec.ts` (`1 passed`, `0 consoleErrors`, `0 badResponses`). | pass |
+| Invalid/missing | Tampered/nested `gm_only`, `gm_only.*`, `character_specific`, `character_specific.*`, `gmNote`, `secret`, `hidden`, `undiscovered` keys must never enter `program` output or `focus`; auto-cuts must respect `4000 ms` throttle and speech lock; reveals must clamp to `<= 900 ms`; excessive focus IDs must drop deterministically. | Deep-stripping runs on both `serializeSolavisProgramState` (write) and `readSolavisProgramState` (read) plus inside `SolavisProgramStageBanner`. Auto-cut throttle (`4000 ms`), speech lock, manual override (`IV-08`), `prefersReducedMotion` (`0 ms`), `L0` label obscuring, and `1 + 2` focus cap all asserted in `solavis-03-stage-director.self-test.mjs`. | pass |
+| Two consumers / crash | Preview edits in `DirectorControlRoomScreen` must not be overwritten when `programStage` hydrates asynchronously after mount, and must not publish until `Auf Sendung (Program)` is clicked. | Added `isDirty` guard in `SolavisStageControls.tsx` (`useEffect` hydrates when `!previewStaged || !isDirty`, resets on successful publish). Verified reload persistence on `ViewerLiveScreen` (`crypt` + `reveal_zoom` + `L4`). | pass |
+
+## Flags
+| Tag | Severity | Hops | Why local review missed it | Fix |
+|-----|----------|------|----------------------------|-----|
+| i18n: hardcoded German strings | flag | `SolavisStageControls.tsx` | Initial draft used inline German labels instead of `useLocale()` keys. | done: moved all labels/hints/statuses into `src/lib/i18n/locales/{de,en}/sagaSession.ts` (`program.solavis.*`, `3444` DE/EN keys, `0` hardcoded strings). |
+| ui: narrow-rail button truncation | flag | `SolavisStageControls.tsx` | `sm:grid-cols-3` truncated `Taverne`/`Gewitter` in `DirectorControlRoomScreen`'s right rail. | done: switched Mood/Camera grids to `grid-cols-2`; visually verified zero truncation in `director-control-room-crypt-l4.png`. |
+| state: preview hydration race | flag | `SolavisStageControls.tsx` | When `previewStaged={true}`, skipping all hydration left initial defaults stale when `programStage` loaded asynchronously. | done: added `isDirty` flag guarding hydration only after local edits. |
+| security: dotted `character_specific.*` | flag | `stage.ts` | `isForbiddenProgramKey` checked `gm_only.` prefix but not `character_specific.`. | done: added `key.startsWith('character_specific.')` + self-test coverage. |
+| ui: fallback `ProgramDisplayShell` missing prop | flag | `GamemasterLiveScreen.tsx` | Read-only fallback `ProgramDisplayShell` on line 884 lacked `solavisStage`. | done: wired inline (0 added lines; file stays at `973` LOC). |
+| info: pre-existing `PlayerLiveScreen` stat spacing | info | `PlayerLiveScreen.tsx` | Pre-existing UI spacing (`Körperwiderstand13` / `Manöverwiderstand16`). | noted: out of scope for `#1464`; reported in summary. |
+| info: pre-existing GM webcam tile inset overlap | info | `GamemasterLiveScreen.tsx` | Pre-existing avatar inset chip slightly overlaps `Kamera aus` on 3-up tiles. | noted: out of scope for `#1464`; reported in summary. |
+| info: pre-existing `kind: 'cue'` no-op in `applyOp` | info | `server/src/modules/session/internal/session-runtime-store.ts` | `kind: 'cue'` appends audit event without mutating `shared.director`, so `DirectorControlRoomScreen` header shows `Program · Rev 0` while `SolavisStageControls` persists `Rev. 4` cleanly via `kind: 'scene'`. | noted: out of scope for `#1464`; reported in summary. |
+
+## Skip reason
+n/a
+
+## Notes
+- Verified locally on `1c0750e3c435b0ab3f3b8e65522389b973746fde`:
+  - `node scripts/solavis-03-stage-director.self-test.mjs` — PASS (8/8 groups)
+  - `node scripts/architecture-boundary-check.mjs` — PASS (`loc-ratchet pinned=60` unchanged, `GamemasterLiveScreen.tsx` `973` LOC)
+  - `node scripts/i18n-parity-and-audit-check.mjs` — PASS (`3444` DE/EN keys, `0` hardcoded German UI strings)
+  - `node scripts/browser-e2e-with-host.mjs --project=chromium e2e/solavis-03-stage-director.spec.ts` — PASS (`1 passed (10.6s)`, `0 consoleErrors`, `0 pageErrors`, `0 badResponses`)
+  - `npm run test-gate` — PASS (`810` assets `uncleared=0`, `critical=0`, `high=0`)
+- Zero external runtime CDNs; zero Meshy credits consumed.
