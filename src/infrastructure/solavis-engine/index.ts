@@ -51,8 +51,35 @@ export {
   type SolavisHairRootPolarity,
   type SolavisHairShaderUniforms,
   type SolavisHairSlot,
+  type SolavisHairSoftToonOptions,
   type SolavisHairSourceMaps,
 } from './hair-material';
+
+export {
+  SOLAVIS_SOFT_TOON_CACHE_KEY,
+  SOLAVIS_SOFT_TOON_MOOD_PRESETS,
+  SOLAVIS_SOFT_TOON_SURFACE_DEFAULTS,
+  applySolavisSoftToonShading,
+  disposeSolavisSoftToonShading,
+  getSolavisSoftToonHandle,
+  updateSolavisSoftToonShading,
+  type SolavisSoftToonHandle,
+  type SolavisSoftToonLightingMood,
+  type SolavisSoftToonMode,
+  type SolavisSoftToonMoodPreset,
+  type SolavisSoftToonOptions,
+  type SolavisSoftToonSurfaceDefaults,
+  type SolavisSoftToonSurfaceKind,
+  type SolavisSoftToonUniforms,
+  type SolavisSoftToonUpdatePatch,
+} from './soft-toon';
+
+export {
+  SolavisSilhouetteOutlineController,
+  isSolavisOutlineExcludedMesh,
+  type SolavisOutlineOptions,
+  type SolavisOutlineStats,
+} from './outline';
 
 export {
   SolavisTextureCache,

@@ -44,12 +44,19 @@ export class SolavisTextureCache {
   }
 }
 
+/**
+ * Dispose geometries, materials, non-borrowed textures, and skeletons under `root`.
+ * Call `outline.detach(root)` or `outline.dispose()` BEFORE invoking this helper so
+ * `SolavisSilhouetteOutlineController` does not keep references to disposed buffers.
+ */
 export function disposeSolavisObject3DGpuResources(root: THREE.Object3D): void {
   const geometries = new Set<THREE.BufferGeometry>();
   const materials = new Set<THREE.Material>();
   const textures = new Set<THREE.Texture>();
   const skeletons = new Set<THREE.Skeleton>();
   root.traverse((obj) => {
+    const ud = obj.userData as { solavisOutline?: boolean } | undefined;
+    if (ud?.solavisOutline === true) return;
     if (obj instanceof THREE.SkinnedMesh && obj.skeleton) {
       skeletons.add(obj.skeleton);
     }
