@@ -225,7 +225,8 @@ export function buildWorldBlueprintNodesGroup(
   const pickMeta: ResolvedRenderItem[] = [];
   settlements.forEach((place, idx) => {
     const realm = realmForPlace(place);
-    const assetId = resolveBlueprintLandmarkAssetId(realm, { role: 'landmark', name: place.name, glb: undefined }, idx);
+    const centerId = makeCityBlueprintBuildingId(place.slug, 'center');
+    const assetId = resolveBlueprintLandmarkAssetId(realm, { id: centerId, role: 'landmark', name: place.name, glb: undefined }, idx);
     const meta = getTerraConaAssetPhysicalMeta(assetId);
     const s = place.tier === 'medium' ? 2.1 : 1.4;
     dummy.position.set(place.x, sampleY(place.x, place.z) + s * 0.5, place.z);

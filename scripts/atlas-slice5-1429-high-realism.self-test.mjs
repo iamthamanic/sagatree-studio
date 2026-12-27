@@ -43,7 +43,7 @@ assert.ok(!terrainShaderSrc.includes('uPbrSnow'), 'Removed uPbrSnow must not app
 assert.ok(!terrainShaderSrc.includes('uPbrCobbleNor'), 'Removed uPbrCobbleNor must not appear in shader');
 assert.ok(!terrainShaderSrc.includes('uPbrRockRough'), 'Removed uPbrRockRough must not appear in shader');
 assert.ok(!terrainShaderSrc.includes('uPbrCobbleRough'), 'Removed uPbrCobbleRough must not appear in shader');
-assert.ok(terrainShaderSrc.includes('-v12'), 'Program cache key must be bumped to -v12');
+assert.ok(/customProgramCacheKey\s*=\s*\(\)\s*=>[\s\S]*?-v1[2-9]\b|-v[2-9]\d\b/.test(terrainShaderSrc), 'customProgramCacheKey must be >= -v12');
 
 // 2. SolavisPostFxPipeline software-WebGL guard & explicit GTAO material disposal
 const solavisPostFxSrc = fs.readFileSync(

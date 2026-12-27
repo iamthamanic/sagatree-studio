@@ -19,6 +19,7 @@ import {
 } from '../atlas/atlas-world-terrain-chunks';
 
 import { TERRA_CONA_WORLD_SCALE, applyTerraConaHydrologyElevation } from './terra-cona-hydrology';
+import { applyTerraConaVolcanoRelief } from './terra-cona-volcano-relief';
 import { migrateLegacyTerraConaHeightfield } from './terra-cona-heightfield-migration';
 export { TERRA_CONA_WORLD_SCALE };
 
@@ -27,7 +28,7 @@ export const TERRA_CONA_RELIEF_WORLD_EXTENT = 1550 as const;
 export const TERRA_CONA_RELIEF_CELL_SIZE = TERRA_CONA_RELIEF_WORLD_EXTENT / (TERRA_CONA_RELIEF_GRID_SIZE - 1);
 export const TERRA_CONA_RELIEF_WATER_LEVEL = 0 as const;
 export const TERRA_CONA_RELIEF_WATER_BYTE = 25 as const;
-export const TERRA_CONA_RELIEF_REVISION_KEY = 'terra-cona-v8-relief-4' as const;
+export const TERRA_CONA_RELIEF_REVISION_KEY = 'terra-cona-v8-relief-5' as const;
 
 /** Expandable 4450x4450 world bounds giving scaled Terra Cona (1550x1550) wide open 3D ocean. */
 export const TERRA_CONA_WORLD_BOUNDS: AtlasWorldTerrainBounds = {
@@ -646,8 +647,8 @@ export function sampleTerraConaReliefElevation(x: number, z: number): number {
   elev += mountainRidgeBoost(elev, x, z);
 
   // Carve canonical lakes (with sanctuary islands) & rivers directly into the 3D terrain;
-  // clamp minor Catmull-Rom negative overshoot cleanly to ocean floor floor (-12).
-  return Math.max(-12.0, applyTerraConaHydrologyElevation(elev, x, z));
+  // raise Der Fusai Vulkan stratovolcano cone on Marosan; clamp ocean floor (-12).
+  return Math.max(-12.0, applyTerraConaVolcanoRelief(applyTerraConaHydrologyElevation(elev, x, z), x, z));
 }
 
 /** Base elevation across the entire expandable `3400x3400` ocean/continent world (`-10` outside `[0..1000]`). */

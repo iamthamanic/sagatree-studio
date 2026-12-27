@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `2e30356a1d8c907548a7614d885e616352d9ba37215b441e2833dd7cac26954e`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `63be121e069ad467ab5c6d9ee31852fa7d41a5f10f6fe022f31a333d0fba844e`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -2664,7 +2664,8 @@ export function buildWorldBlueprintNodesGroup(
   const pickMeta: ResolvedRenderItem[] = [];
   settlements.forEach((place, idx) => {
     const realm = realmForPlace(place);
-    const assetId = resolveBlueprintLandmarkAssetId(realm, { role: 'landmark', name: place.name, glb: undefined }, idx);
+    const centerId = makeCityBlueprintBuildingId(place.slug, 'center');
+    const assetId = resolveBlueprintLandmarkAssetId(realm, { id: centerId, role: 'landmark', name: place.name, glb: undefined }, idx);
     const meta = getTerraConaAssetPhysicalMeta(assetId);
     const s = place.tier === 'medium' ? 2.1 : 1.4;
     dummy.position.set(place.x, sampleY(place.x, place.z) + s * 0.5, place.z);
@@ -2707,7 +2708,7 @@ export function buildWorldBlueprintNodesGroup(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts:270
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts:271
 
 ```ts
 export type BuiltCityBlueprintDetail = {
@@ -2722,7 +2723,7 @@ export type BuiltCityBlueprintDetail = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts:281
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts:282
 
 ```ts
 export function buildCityBlueprintDetailGroup(args: {
@@ -2918,7 +2919,7 @@ export function buildCityBlueprintDetailGroup(args: {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts:473
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts:474
 
 ```ts
 export function disposeBlueprintObjectGroup(group: THREE.Group): void {
@@ -3029,14 +3030,14 @@ export function planCityBlueprintMeshyAssets(args: {
     preloadPairs.push({ assetId, lod });
   };
 
-  // Landmarks (Zero-Spoiler double guard)
-  const visibleLandmarks = bp.landmarks.filter(
-    (lm) => !(isPlayerView && (lm.gmOnly === true || lm.role === 'secret')),
-  );
+  // Landmarks (Zero-Spoiler double guard; legacyId uses raw unfiltered index so Player View never shifts)
+  let visibleLandmarkCount = 0;
   const occupied: Array<{ x: number; z: number; r: number }> = [];
-  visibleLandmarks.forEach((lm, idx) => {
+  bp.landmarks.forEach((lm, rawIdx) => {
+    if (isPlayerView && (lm.gmOnly === true || lm.role === 'secret')) return;
+    visibleLandmarkCount += 1;
     const bpId = makeCityBlueprintBuildingId(place.slug, lm.id);
-    const legacyId = place.tier === 'capital' ? `${place.capitalName}:${idx}` : null;
+    const legacyId = place.tier === 'capital' ? `${place.capitalName}:${rawIdx}` : null;
     const hasLegacyOv = Boolean(legacyId && overrides && Object.hasOwn(overrides, legacyId));
     const hasBpOv = Boolean(overrides && Object.hasOwn(overrides, bpId));
     const id = hasLegacyOv && !hasBpOv ? legacyId! : bpId;
@@ -3044,7 +3045,7 @@ export function planCityBlueprintMeshyAssets(args: {
     if (ov?.deleted === true) return;
     const p = toWorld(lm.x, lm.y, bp, anchorX, anchorZ, worldDiameter);
     const { wx, wz, cx, cz } = resolveOverrideCoords(p, ov, settlementTransform);
-    const assetId = ov?.assetId ?? resolveBlueprintLandmarkAssetId(realm, lm, idx);
+    const assetId = ov?.assetId ?? resolveBlueprintLandmarkAssetId(realm, lm, rawIdx);
     const lw = Math.max(0.45, lm.w * unitPerCu);
     const ld = Math.max(0.45, lm.d * unitPerCu);
     const rotRad = ov?.rotationRad !== undefined ? ov.rotationRad : -lm.rot * DEG2RAD;
@@ -3081,7 +3082,7 @@ export function planCityBlueprintMeshyAssets(args: {
     mountedLandmarks.push({
       item,
       lod: 'game',
-      tintHex: resolveBlueprintInstanceTintHex(realm, lm.role, undefined, true, idx),
+      tintHex: resolveBlueprintInstanceTintHex(realm, lm.role, undefined, true, id),
       castShadow: true,
       targetScale,
       baseCustomName: lm.name,
@@ -3205,7 +3206,7 @@ export function planCityBlueprintMeshyAssets(args: {
     mountedLots.push({
       item: c.item,
       lod,
-      tintHex: resolveBlueprintInstanceTintHex(realm, c.role, c.styleZone, false, c.idx),
+      tintHex: resolveBlueprintInstanceTintHex(realm, c.role, c.styleZone, false, c.item.id),
       castShadow: false,
       targetScale: c.targetScale,
       baseCustomName: c.baseCustomName,
@@ -3265,7 +3266,7 @@ export function planCityBlueprintMeshyAssets(args: {
     realm,
     allItems,
     visibleLotCount,
-    visibleLandmarkCount: visibleLandmarks.length,
+    visibleLandmarkCount,
     mountedLandmarks,
     mountedLots,
     bridges,
@@ -3560,7 +3561,7 @@ export async function buildWorldMeshySettlementsGroup(args: {
         ...(ov?.interiorSecretForPlayers !== undefined ? { interiorSecretForPlayers: ov.interiorSecretForPlayers } : {}),
       });
       const list = byAsset.get(assetId) ?? [];
-      list.push({ item, scale, tintHex: resolveBlueprintInstanceTintHex(realm, 'residential', undefined, i === 0, i), baseCustomName });
+      list.push({ item, scale, tintHex: resolveBlueprintInstanceTintHex(realm, 'residential', undefined, i === 0, item.id), baseCustomName });
       byAsset.set(assetId, list);
     }
   }
@@ -4662,8 +4663,11 @@ export function syncAtlasThreeLightingAndSurfaces(params: SyncLightingParams): {
   sun.shadow.camera.bottom = -shadowHalf;
   sun.shadow.camera.near = shadowNear;
   sun.shadow.camera.far = shadowFar;
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = shadowNormalBias;
+  // Scale shadow bias & normalBias with shadow texel world size to prevent diagonal shadow acne on wide plains
+  const shadowRes = Math.max(512, sun.shadow.mapSize.x || 1024);
+  const texelWu = (2 * shadowHalf) / shadowRes;
+  sun.shadow.bias = -Math.min(0.0018, Math.max(0.00045, texelWu * 0.0012));
+  sun.shadow.normalBias = Math.min(0.45, Math.max(shadowNormalBias, texelWu * 0.65));
   sun.shadow.camera.updateProjectionMatrix();
 
   fill.color.set(spec.fillColor);
@@ -4746,14 +4750,14 @@ export function syncAtlasThreeLightingAndSurfaces(params: SyncLightingParams): {
     : lightingMode === 'night'
       ? 0.34
       : lightingMode === 'evening'
-        ? 0.85
-        : 1.05;
+        ? 0.74
+        : 0.76;
 
   return { rainDirty };
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-lighting-sync.ts:416
+### src/infrastructure/world/atlas-three/atlas-three-lighting-sync.ts:419
 
 ```ts
 export function applyAtlasThreeStyleToMaterialKit(params: {
@@ -4791,7 +4795,7 @@ export function applyAtlasThreeStyleToMaterialKit(params: {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-lighting-sync.ts:450
+### src/infrastructure/world/atlas-three/atlas-three-lighting-sync.ts:453
 
 ```ts
 export function stepAtlasThreeTerraConaSync(params: {
@@ -5791,7 +5795,7 @@ export class AtlasThreeMaterialKit {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-mist-layer.ts:82
+### src/infrastructure/world/atlas-three/atlas-three-mist-layer.ts:101
 
 ```ts
 export class AtlasThreeMistLayer {
@@ -5822,7 +5826,7 @@ export class AtlasThreeMistLayer {
     this.mesh.renderOrder = 6;
     const col = new THREE.Color();
     this.anchors.forEach((a, i) => {
-      col.setHex(a.isAsh ? 0x625a55 : 0xdce8f0);
+      col.setHex(a.isAsh ? 0x5c544f : 0xb8ccd8);
       this.mesh.setColorAt(i, col);
     });
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
@@ -5836,6 +5840,7 @@ export class AtlasThreeMistLayer {
     readonly presetId: AtlasGraphicsPresetId;
     readonly lightingMode: AtlasThreeLightingMode;
     readonly elapsedSec: number;
+    readonly reducedMotion?: boolean;
   }): void {
     if (this.disposed) return;
     const visible =
@@ -5847,18 +5852,19 @@ export class AtlasThreeMistLayer {
     if (!visible) return;
     this.mat.opacity =
       params.lightingMode === 'night'
-        ? 0.20
+        ? 0.12
         : params.lightingMode === 'evening'
-          ? 0.32
+          ? 0.19
           : params.presetId === 'high'
-            ? 0.32
-            : 0.22;
-    const t = params.elapsedSec;
+            ? 0.19
+            : 0.13;
+    const reduced = params.reducedMotion ?? detectPrefersReducedMotion();
+    const t = reduced ? 0 : params.elapsedSec;
     for (let i = 0; i < this.anchors.length; i += 1) {
       const a = this.anchors[i]!;
       const driftX = Math.sin(t * a.speed + a.phase) * 14;
       const driftZ = Math.cos(t * a.speed * 0.8 + a.phase) * 10;
-      const liftY = a.isAsh ? ((t * 1.4 + a.phase * 4) % 10) : Math.sin(t * 0.3 + a.phase) * 0.9;
+      const liftY = a.isAsh ? Math.sin(t * 0.35 + a.phase) * 2.2 : Math.sin(t * 0.3 + a.phase) * 0.9;
       this.dummy.position.set(a.baseX + driftX, a.baseY + liftY, a.baseZ + driftZ);
       this.dummy.rotation.set(0, a.phase + t * 0.02, 0);
       this.dummy.scale.set(a.scale * 1.25, 1, a.scale * 0.95);
@@ -5871,6 +5877,7 @@ export class AtlasThreeMistLayer {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.group.remove(this.mesh);
     this.mesh.dispose();
     this.geo.dispose();
     this.mat.dispose();
@@ -9907,7 +9914,7 @@ export class AtlasThreeReferenceImageLayer {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts:29
+### src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts:30
 
 ```ts
 export type AtlasThreeRuntimeFxSyncParams = {
@@ -9929,7 +9936,7 @@ export type AtlasThreeRuntimeFxSyncParams = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts:53
+### src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts:54
 
 ```ts
 export class AtlasThreeRuntimeFx {
@@ -9939,6 +9946,7 @@ export class AtlasThreeRuntimeFx {
   private readonly nightLights: AtlasThreeNightLightsLayer;
   private readonly nahzoomFx: AtlasThreeNahzoomFx;
   private readonly landmarkFx: AtlasThreeLandmarkFx;
+  private readonly fusaiVolcano: AtlasThreeVolcanoLandmark;
   readonly audio = new SolavisAudio({ muted: true, muteOnHidden: true });
   readonly stage = new SolavisStage({ audio: this.audio });
   private lastAudioIndoor = false;
@@ -9954,7 +9962,7 @@ export class AtlasThreeRuntimeFx {
   ) {
     const fallback = createProceduralWarmEnvMap(renderer);
     scene.environment = fallback;
-    scene.environmentIntensity = 1.05;
+    scene.environmentIntensity = 0.76;
     this.ibl = createAtlasThreeIblController(fallback);
     this.ibl.loadHdri(renderer, scene, onReady);
 
@@ -9963,15 +9971,18 @@ export class AtlasThreeRuntimeFx {
     this.nightLights = new AtlasThreeNightLightsLayer();
     this.nahzoomFx = new AtlasThreeNahzoomFx();
     this.landmarkFx = new AtlasThreeLandmarkFx();
+    this.fusaiVolcano = new AtlasThreeVolcanoLandmark();
     this.mistLayer.group.visible = false;
     this.nightLights.group.visible = false;
     this.nahzoomFx.group.visible = false;
     this.landmarkFx.group.visible = false;
+    this.fusaiVolcano.group.visible = false;
     scene.add(
       this.mistLayer.group,
       this.nightLights.group,
       this.nahzoomFx.group,
       this.landmarkFx.group,
+      this.fusaiVolcano.group,
     );
   }
 
@@ -10041,6 +10052,15 @@ export class AtlasThreeRuntimeFx {
       weather,
       viewSpan,
       elapsedSec: params.elapsedSec,
+    });
+    this.fusaiVolcano.sync({
+      enabled: isWorldTc && !params.indoor,
+      political: params.political,
+      indoor: params.indoor,
+      presetId: params.presetId,
+      lightingMode: params.lightingMode,
+      elapsedSec: params.elapsedSec,
+      reducedMotion: detectPrefersReducedMotion(),
     });
     this.postFx.sync({
       presetId: params.presetId,
@@ -10159,11 +10179,13 @@ export class AtlasThreeRuntimeFx {
       this.nightLights.group,
       this.nahzoomFx.group,
       this.landmarkFx.group,
+      this.fusaiVolcano.group,
     );
     this.mistLayer.dispose();
     this.nightLights.dispose();
     this.nahzoomFx.dispose();
     this.landmarkFx.dispose();
+    this.fusaiVolcano.dispose();
     this.ibl.dispose(this.scene);
   }
 }
@@ -10857,12 +10879,12 @@ export const OUTDOOR_LIGHTING: Readonly<Record<AtlasThreeLightingMode, LightingS
     sunGlow: '#ffefd0',
     hemiSky: '#dfece2',
     hemiGround: '#4a5f42',
-    hemiIntensity: 1.62,
+    hemiIntensity: 1.16,
     sunColor: '#ffe4bc',
     sunIntensity: 3.15,
     fillColor: '#91bcd4',
-    fillIntensity: 0.68,
-    exposure: 1.06,
+    fillIntensity: 0.46,
+    exposure: 1.02,
     waterDeep: '#12465d',
     waterShallow: '#318696',
     waterSky: '#a4cbd0',
@@ -11047,7 +11069,7 @@ float waterFbm(vec2 p) {
 }
 
 // 4-wave directional Gerstner normal + analytical Jacobian determinant (#1429 #13 & #15)
-vec4 gerstnerNormalJacobian(vec2 xz, float atten) {
+vec4 gerstnerNormalJacobian(vec2 xz, float atten, float hiFreqFade) {
   vec2 d[4];
   d[0] = normalize(vec2(0.84, 0.54));
   d[1] = normalize(vec2(-0.62, 0.78));
@@ -11056,7 +11078,7 @@ vec4 gerstnerNormalJacobian(vec2 xz, float atten) {
   float freq[4];
   freq[0] = 0.16; freq[1] = 0.29; freq[2] = 0.47; freq[3] = 0.73;
   float steep[4];
-  steep[0] = 0.14; steep[1] = 0.11; steep[2] = 0.08; steep[3] = 0.06;
+  steep[0] = 0.085; steep[1] = 0.07; steep[2] = 0.06 * hiFreqFade; steep[3] = 0.045 * hiFreqFade;
   float speed[4];
   speed[0] = 0.82; speed[1] = 1.08; speed[2] = 1.34; speed[3] = 1.62;
 
@@ -11082,17 +11104,57 @@ vec4 gerstnerNormalJacobian(vec2 xz, float atten) {
 
 void main() {
   float overview = smoothstep(380.0, 760.0, uSpan) * (1.0 - clamp(uTopDown, 0.0, 1.0));
-  float rippleAtten = 1.0 - smoothstep(180.0, 680.0, uSpan) * 0.80;
-  vec2 p = vWorld.xz / uTile;
+  if (uPolitical > 0.5) {
+    float pCoastal = 0.0;
+    if (uHasWorldHeight > 0.5) {
+      vec2 ext = max(uWorldExtent, vec2(1e-3));
+      vec2 pHuv = (vWorld.xz - uWorldMin) / ext;
+      vec2 pCl = clamp(pHuv, 0.0, 1.0);
+      float pOut = 1.0 - smoothstep(0.0, 0.05, max(max(max(-pHuv.x, pHuv.x - 1.0), max(-pHuv.y, pHuv.y - 1.0)), 0.0));
+      float pEdge = smoothstep(0.0, 0.05, min(min(pCl.x, 1.0 - pCl.x), min(pCl.y, 1.0 - pCl.y)));
+      float pBed = mix(uHeightMin, mix(uHeightMin, uHeightMax, texture2D(uWorldHeightTex, pCl).r), pEdge * pOut);
+      pCoastal = (1.0 - smoothstep(0.0, mix(9.5, 1.8, overview), max(0.0, uWaterLevel - pBed))) * pOut * pEdge;
+    } else {
+      pCoastal = 1.0 - smoothstep(uSpan * 0.55, uSpan * 2.2, length(vWorld.xz - uFocus));
+    }
+    vec3 polCol = mix(vec3(0.13, 0.30, 0.44), vec3(0.28, 0.50, 0.64), clamp(pCoastal * 0.78, 0.0, 1.0));
+    gl_FragColor = vec4(polCol, clamp(uOpacity, 0.0, 1.0));
+    if (uPostFxActive < 0.5) {
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }
+    return;
+  }
+
+  float rippleAtten = 1.0 - smoothstep(45.0, 185.0, uSpan) * 0.88;
+  float hiFreqFade = 1.0 - smoothstep(55.0, 190.0, uSpan);
+  // Domain-warp ocean coordinates so swells never align into diagonal stripes at overview zoom
+  float warpStrength = uWaterQuality > 0.5 ? mix(18.0, 56.0, smoothstep(60.0, 260.0, uSpan)) : 0.0;
+  vec2 warpedXZ = vWorld.xz;
+  if (warpStrength > 0.0) {
+    vec2 warp = vec2(
+      waterFbm(vWorld.xz * 0.011 + vec2(1.7, -3.2)),
+      waterFbm(vWorld.xz * 0.011 + vec2(-4.1, 2.6))
+    ) - 0.5;
+    warpedXZ = vWorld.xz + warp * warpStrength;
+  }
+  vec2 p = warpedXZ / uTile;
   float h1 = wave(p * 1.15);
   float h2 = wave(p * 2.45 + vec2(3.7, -2.3));
-  vec4 gerstner = gerstnerNormalJacobian(vWorld.xz, rippleAtten);
+  vec4 gerstner = gerstnerNormalJacobian(warpedXZ, rippleAtten, hiFreqFade);
   float eps = 0.08;
   float gx = ((wave((p + vec2(eps, 0.0)) * 1.15) - h1) * 0.35
-           + (wave((p + vec2(eps * 0.7, 0.0)) * 2.45 + vec2(3.7, -2.3)) - h2) * 0.16) * rippleAtten;
+           + (wave((p + vec2(eps * 0.7, 0.0)) * 2.45 + vec2(3.7, -2.3)) - h2) * 0.16 * hiFreqFade) * rippleAtten;
   float gz = ((wave((p + vec2(0.0, eps)) * 1.15) - h1) * 0.35
-           + (wave((p + vec2(0.0, eps * 0.7)) * 2.45 + vec2(3.7, -2.3)) - h2) * 0.16) * rippleAtten;
-  vec3 n = normalize(gerstner.xyz + vec3(gx, 0.0, gz));
+           + (wave((p + vec2(0.0, eps * 0.7)) * 2.45 + vec2(3.7, -2.3)) - h2) * 0.16 * hiFreqFade) * rippleAtten;
+  float fbmNx = 0.0;
+  float fbmNz = 0.0;
+  if (uWaterQuality > 0.5 && rippleAtten > 0.05) {
+    float fbmN = waterFbm(vWorld.xz * 0.032 + vec2(uTime * 0.015, -uTime * 0.012));
+    fbmNx = (waterFbm((vWorld.xz + vec2(2.4, 0.0)) * 0.032 + vec2(uTime * 0.015, -uTime * 0.012)) - fbmN) * rippleAtten * 0.42;
+    fbmNz = (waterFbm((vWorld.xz + vec2(0.0, 2.4)) * 0.032 + vec2(uTime * 0.015, -uTime * 0.012)) - fbmN) * rippleAtten * 0.42;
+  }
+  vec3 n = normalize(gerstner.xyz + vec3(-gx - fbmNx, 0.0, -gz - fbmNz));
   float foamNoise = waterFbm(vWorld.xz * 0.055 + vec2(uTime * 0.03, -uTime * 0.02));
   float crestFoam = (1.0 - smoothstep(0.62, 0.88, gerstner.w))
     * smoothstep(0.56, 0.82, foamNoise)
@@ -11140,7 +11202,7 @@ void main() {
 
     float shoreBand = step(-0.04, depth) * (1.0 - smoothstep(0.0, 0.72, abs(depth - 0.10))) * outsideFade * edgeDeep;
     float surfWave = 0.5 + 0.5 * sin(depth * 4.2 - uTime * 1.45 + h1 * 5.2);
-    float surfBreakup = 0.55 + 0.45 * sin(vWorld.x * 0.62 - vWorld.z * 0.48 + h2 * 3.1);
+    float surfBreakup = 0.45 + 0.55 * foamNoise;
     foam = max(
       shoreBand * smoothstep(0.36, 0.88, surfWave * surfBreakup) * mix(0.62, 0.16, overview),
       crestFoam * smoothstep(0.3, 1.8, waterDepth)
@@ -11192,11 +11254,11 @@ void main() {
   col += vec3(1.0, 0.95, 0.84) * (specTight + specBroad);
 
   float horizDist = length(vWorld.xz - uFocus);
-  float fogStart = mix(uSpan * 2.1, uSpan * 0.90, overview);
-  float fogEnd = mix(uSpan * 6.8, uSpan * 3.0, overview);
+  float fogStart = mix(uSpan * 2.5, uSpan * 1.35, overview);
+  float fogEnd = mix(uSpan * 7.2, uSpan * 3.8, overview);
   float fogF = smoothstep(fogStart, fogEnd, horizDist);
   float topDownFogScale = mix(1.0, 0.12, clamp(uTopDown, 0.0, 1.0));
-  col = mix(col, uFogColor, clamp(fogF * mix(0.9, 0.98, overview) * topDownFogScale, 0.0, 1.0));
+  col = mix(col, uFogColor, clamp(fogF * mix(0.76, 0.94, overview) * topDownFogScale, 0.0, 0.94));
   gl_FragColor = vec4(col, outAlpha);
   if (uPostFxActive < 0.5) {
     #include <tonemapping_fragment>
@@ -11205,7 +11267,7 @@ void main() {
 }`;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:415
+### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:455
 
 ```ts
 export const MEADOW_VERTEX = /* glsl */ `
@@ -11217,7 +11279,7 @@ void main() {
 }`;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:423
+### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:463
 
 ```ts
 export const MEADOW_FRAGMENT = /* glsl */ `
@@ -11272,7 +11334,7 @@ void main() {
 }`;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:474
+### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:514
 
 ```ts
 export const GRID_VERTEX = /* glsl */ `
@@ -11284,7 +11346,7 @@ void main() {
 }`;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:482
+### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:522
 
 ```ts
 export const GRID_FRAGMENT = /* glsl */ `
@@ -11316,7 +11378,7 @@ void main() {
 }`;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:510
+### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:550
 
 ```ts
 export function createRadialSoftTexture(
@@ -11342,7 +11404,7 @@ export function createRadialSoftTexture(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:532
+### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:572
 
 ```ts
 export function createProceduralWarmEnvMap(renderer: THREE.WebGLRenderer): THREE.Texture {
@@ -15585,7 +15647,7 @@ export function disposeTerraConaMaterials(ctx: TerraConaMaterialsContext): void 
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts:40
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts:39
 
 ```ts
 export type TerraConaMountContext = {
@@ -15647,7 +15709,7 @@ export type TerraConaMountContext = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts:98
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts:97
 
 ```ts
 export function mountTerraConaResolvedInstances(
@@ -15716,7 +15778,7 @@ export function mountTerraConaResolvedInstances(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts:163
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts:162
 
 ```ts
 export function mountTerraConaTrees(
@@ -15821,7 +15883,7 @@ export function mountTerraConaTrees(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts:264
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts:263
 
 ```ts
 export async function ensureTerraConaWorldSite(
@@ -15954,7 +16016,7 @@ export async function ensureTerraConaWorldSite(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts:393
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts:392
 
 ```ts
 export async function ensureTerraConaCustomBuildings(
@@ -16062,7 +16124,7 @@ export async function ensureTerraConaCustomBuildings(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts:497
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts:503
 
 ```ts
 export function syncTerraConaRegionalForests(
@@ -16076,15 +16138,15 @@ export function syncTerraConaRegionalForests(
       return 0;
     }
     const maxTrees =
-      input.presetId === 'high' ? 1100 : input.presetId === 'balanced' ? 620 : 220;
-    const reach = Math.min(260, Math.max(95, input.span * 0.92));
-    const cellSize = 18;
+      input.presetId === 'high' ? 1850 : input.presetId === 'balanced' ? 1050 : 280;
+    const reach = Math.min(280, Math.max(105, input.span * 0.96));
+    const cellSize = 15;
     const cxCell = Math.round(input.cameraX / cellSize);
     const czCell = Math.round(input.cameraZ / cellSize);
     const forestKey = `${input.presetId}:${terrainRev}:${Math.round(reach / 45)}:${cxCell}:${czCell}`;
-    if (forestKey === ctx.lastForestKey && ctx.forestGroup) {
+    if (forestKey === ctx.lastForestKey) {
       let existing = 0;
-      ctx.forestGroup.traverse((o) => {
+      ctx.forestGroup?.traverse((o) => {
         if (o instanceof THREE.InstancedMesh && o.name.includes('-crowns:')) existing += o.count;
       });
       return existing;
@@ -16109,11 +16171,7 @@ export function syncTerraConaRegionalForests(
       });
     }
     const cityExclusions = ctx.cachedCityExclusions;
-    const siteExclusions = listTerraConaWorldSites().map((s) => ({
-      x: s.x,
-      z: s.z,
-      rSq: Math.pow(s.radiusWu + 3.0, 2),
-    }));
+    const siteExclusions = CACHED_SITE_EXCLUSIONS;
 
     const hash2 = (ix: number, iz: number, salt: number): number => {
       let h = (Math.imul(ix, 374761393) + Math.imul(iz, 668265263) + Math.imul(salt, 1442695041)) | 0;
@@ -16142,18 +16200,21 @@ export function syncTerraConaRegionalForests(
       const biome = sampleTerraConaCanonicalBiomeCode(baseX, baseZ);
       const clusterCount =
         biome === 2
-          ? 3 + Math.floor(hash2(gx, gz, 1) * 4)
-          : biome === 1 && hash2(gx, gz, 2) > 0.58
-            ? 2
+          ? 5 + Math.floor(hash2(gx, gz, 1) * 4)
+          : biome === 1 && hash2(gx, gz, 2) > 0.52
+            ? 2 + Math.floor(hash2(gx, gz, 3) * 3)
             : 0;
       if (clusterCount === 0) continue;
 
+      const groveX = (hash2(gx, gz, 4) - 0.5) * cellSize * 0.35;
+      const groveZ = (hash2(gx, gz, 5) - 0.5) * cellSize * 0.35;
       for (let k = 0; k < clusterCount && trees.length < maxTrees; k += 1) {
-        const ox = (hash2(gx, gz, 10 + k * 3) - 0.5) * cellSize * 0.92;
-        const oz = (hash2(gx, gz, 11 + k * 3) - 0.5) * cellSize * 0.92;
+        const subX = k % 2 === 0 ? groveX : -groveX * 0.65;
+        const subZ = k % 2 === 0 ? groveZ : -groveZ * 0.65;
+        const ox = subX + (hash2(gx, gz, 10 + k * 3) - 0.5) * cellSize * 0.62;
+        const oz = subZ + (hash2(gx, gz, 11 + k * 3) - 0.5) * cellSize * 0.62;
         const wx = baseX + ox;
         const wz = baseZ + oz;
-        if (!isTerraConaLand(wx, wz, 0.55)) continue;
         const wy = sampleY(wx, wz);
         if (wy < 0.65 || wy > 18.5) continue;
         // Skip vertical cliffs via local finite-difference slope check
@@ -18200,7 +18261,7 @@ export class AtlasThreeTerrainBrushOverlay {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts:37
+### src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts:44
 
 ```ts
 export function enhanceWorldTerrainMaterial(
@@ -18356,10 +18417,12 @@ vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
       float coastBandL = 1.0 - smoothstep(0.0, 1.35, wy);
       float cliffMaskL = smoothstep(0.20, 0.46, slopeAmt);
       float isTomarakL = 1.0 - smoothstep(${TOMARAK_R0}, ${TOMARAK_R1}, length(wp - vec2(${TOMARAK_X}, ${TOMARAK_Z})));
-      float snowMaskL = smoothstep(26.0, 38.0, wy) * (1.0 - smoothstep(0.26, 0.44, slopeAmt)) * (1.0 - isTomarakL);
+      float isFusaiL = 1.0 - smoothstep(${FUSAI_R0}, ${FUSAI_R1}, length(wp - vec2(${FUSAI_X}, ${FUSAI_Z})));
+      float isVolcL = clamp(max(isTomarakL, isFusaiL), 0.0, 1.0);
+      float snowMaskL = smoothstep(26.0, 38.0, wy) * (1.0 - smoothstep(0.26, 0.44, slopeAmt)) * (1.0 - isVolcL);
       vec3 colL = vAtlasVertColor;
       colL = mix(colL, vec3(0.32, 0.34, 0.34), cliffMaskL * 0.72);
-      colL = mix(colL, vec3(0.11, 0.10, 0.095), isTomarakL * smoothstep(10.0, 26.0, wy) * 0.96);
+      colL = mix(colL, vec3(0.11, 0.10, 0.095), isVolcL * smoothstep(3.0, 22.0, wy) * 0.96);
       colL = mix(colL, vec3(0.84, 0.89, 0.94), snowMaskL * 0.88);
       colL = mix(colL, vec3(0.68, 0.58, 0.38), coastBandL * 0.55 * step(-0.05, wy));
       diffuseColor.rgb = colL;
@@ -18403,47 +18466,50 @@ vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
 
       float isDarkVolc = isSoil * (1.0 - smoothstep(0.14, 0.26, vLum));
       float isTomarak = 1.0 - smoothstep(${TOMARAK_R0}, ${TOMARAK_R1}, length(wp - vec2(${TOMARAK_X}, ${TOMARAK_Z})));
-      float isVolcZone = clamp(max(isDarkVolc, isTomarak), 0.0, 1.0);
+      float isFusai = 1.0 - smoothstep(${FUSAI_R0}, ${FUSAI_R1}, length(wp - vec2(${FUSAI_X}, ${FUSAI_Z})));
+      float isVolcZone = clamp(max(max(isDarkVolc, isTomarak), isFusai), 0.0, 1.0);
 
       float snowNoise = macro * 0.58 + mid * 0.42;
       float altSnow = smoothstep(28.0, 39.0, wy + (snowNoise - 0.5) * 9.0) * (1.0 - smoothstep(0.24, 0.44, slopeAmt)) * (1.0 - isVolcZone);
       float isPaintedSnow = smoothstep(0.58, 0.76, vLum) * (1.0 - smoothstep(0.08, 0.18, vChroma));
       float isSnow = clamp(max(altSnow, isPaintedSnow * (1.0 - isVolcZone)), 0.0, 1.0) * (1.0 - isVolcZone);
 
-      vec3 meadowDark = vec3(0.072, 0.195, 0.042);
-      vec3 meadowSun = vec3(0.215, 0.378, 0.086);
-      vec3 grassPbr = mix(meadowDark, meadowSun, smoothstep(0.20, 0.80, mid * 0.56 + macro * 0.44));
-      grassPbr = mix(grassPbr, vec3(0.27, 0.42, 0.10), smoothstep(0.54, 0.88, micro) * 0.32);
+      // Richer diorama ground palette (lifts pale pastel washout -> readable relief)
+      vec3 meadowDark = vec3(0.048, 0.145, 0.030);
+      vec3 meadowSun = vec3(0.165, 0.305, 0.068);
+      vec3 grassPbr = mix(meadowDark, meadowSun, smoothstep(0.18, 0.82, mid * 0.56 + macro * 0.44));
+      grassPbr = mix(grassPbr, vec3(0.215, 0.34, 0.078), smoothstep(0.54, 0.88, micro) * 0.30);
 
-      vec3 forestPbr = mix(vec3(0.028, 0.095, 0.024), vec3(0.076, 0.18, 0.042), mid * 0.60 + fine * 0.40);
-      vec3 soilPbr = mix(vec3(0.17, 0.105, 0.052), vec3(0.31, 0.20, 0.105), mid * 0.55 + micro * 0.45);
-      vec3 swampPbr = mix(vec3(0.055, 0.082, 0.042), vec3(0.115, 0.14, 0.068), mid * 0.6 + micro * 0.4);
-      float duneWave = 0.5 + 0.5 * sin(wp.x * 0.26 + wp.y * 0.12 + macro * 5.8);
-      vec3 sandPbr = mix(vec3(0.50, 0.37, 0.17), vec3(0.72, 0.57, 0.30), duneWave * 0.48 + micro * 0.52);
-      vec3 beachSand = vec3(0.62, 0.53, 0.34) * (0.88 + 0.20 * micro);
+      vec3 forestPbr = mix(vec3(0.018, 0.070, 0.016), vec3(0.056, 0.145, 0.032), mid * 0.60 + fine * 0.40);
+      vec3 soilPbr = mix(vec3(0.14, 0.082, 0.038), vec3(0.26, 0.162, 0.080), mid * 0.55 + micro * 0.45);
+      vec3 swampPbr = mix(vec3(0.038, 0.062, 0.030), vec3(0.088, 0.115, 0.052), mid * 0.6 + micro * 0.4);
+      float duneWave = (0.5 + 0.5 * sin(wpW.x * 0.14 + wpW.y * 0.07 + macro * 6.5))
+        * (1.0 - smoothstep(140.0, 420.0, uTerraConaSpan)) * 0.25;
+      vec3 sandPbr = mix(vec3(0.42, 0.30, 0.13), vec3(0.62, 0.48, 0.24), clamp(duneWave + micro * 0.78, 0.0, 1.0));
+      vec3 beachSand = vec3(0.54, 0.44, 0.27) * (0.86 + 0.22 * micro);
 
       float cliffFbm = atlasVNoise(vec2((wp.x + wp.y) * 0.12, wy * 0.40));
-      float strata = 0.82 + 0.20 * sin(wy * 0.92 + cliffFbm * 4.8);
-      vec3 alpineRock = vec3(0.25, 0.265, 0.275) * strata * (0.80 + 0.38 * micro);
-      vec3 darkBasalt = vec3(0.085, 0.078, 0.075) * strata * (0.78 + 0.40 * micro);
-      vec3 rockPbr = mix(alpineRock, darkBasalt, clamp(isVolcZone * 0.92, 0.0, 0.95));
-      vec3 snowPbr = vec3(0.80, 0.86, 0.92) * (0.90 + 0.16 * micro);
+      float strata = 0.78 + 0.24 * sin(wy * 0.92 + cliffFbm * 4.8);
+      vec3 alpineRock = vec3(0.20, 0.215, 0.23) * strata * (0.78 + 0.40 * micro);
+      vec3 darkBasalt = vec3(0.068, 0.062, 0.060) * strata * (0.76 + 0.42 * micro);
+      vec3 rockPbr = mix(alpineRock, darkBasalt, clamp(isVolcZone * 0.94, 0.0, 0.96));
+      vec3 snowPbr = vec3(0.76, 0.83, 0.90) * (0.90 + 0.16 * micro);
 
-      float sandBand = (1.0 - smoothstep(0.0, 1.45, wy)) * (1.0 - smoothstep(0.26, 0.48, slopeAmt));
+      float sandBand = (1.0 - smoothstep(0.0, 1.45, wy)) * (1.0 - smoothstep(0.26, 0.48, slopeAmt)) * (1.0 - isFusai * 0.85);
       if (uPbrReady > 0.5 && wy > -0.35) {
-        float dualMix = smoothstep(0.20, 0.80, macro);
+        float dualMix = mix(0.28, 0.72, smoothstep(0.20, 0.80, macro));
         if (isRock < 0.96 && isSnow < 0.96) {
-          vec3 grassTex = sampleDualScale(uPbrGrass, wp, 0.075, dualMix);
-          grassPbr = mix(grassPbr, grassTex * vec3(0.84, 1.02, 0.72), 0.74);
+          vec3 grassTex = sampleDualScale(uPbrGrass, wpW, 0.075, dualMix);
+          grassPbr = mix(grassPbr, grassTex * vec3(0.64, 0.84, 0.52), 0.74);
         }
         if (isForest > 0.01) {
-          vec3 forestTex = sampleDualScale(uPbrForest, wp, 0.095, dualMix);
-          forestPbr = mix(forestPbr, forestTex * vec3(0.56, 0.74, 0.48), 0.74);
+          vec3 forestTex = sampleDualScale(uPbrForest, wpW, 0.095, dualMix);
+          forestPbr = mix(forestPbr, forestTex * vec3(0.42, 0.60, 0.36), 0.76);
         }
         if (isSand > 0.01 || sandBand > 0.01) {
-          vec3 sandTex = sampleDualScale(uPbrSand, wp, 0.068, dualMix);
-          sandPbr = mix(sandPbr, sandTex * vec3(1.06, 0.96, 0.78), 0.76);
-          beachSand = mix(beachSand, sandTex * vec3(1.02, 0.96, 0.84), 0.68);
+          vec3 sandTex = sampleDualScale(uPbrSand, wpW, 0.068, dualMix);
+          sandPbr = mix(sandPbr, sandTex * vec3(0.88, 0.78, 0.60), 0.76);
+          beachSand = mix(beachSand, sandTex * vec3(0.84, 0.76, 0.62), 0.68);
         }
         if (isRock > 0.01) {
           vec3 rockTri = sampleTriplanar(uPbrRock, vAtlasWorldPos, vAtlasWorldNormal, 0.115);
@@ -18485,16 +18551,18 @@ vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
         pbrGround = mix(pbrGround, mix(earthCol, cobbleCol, cityMask * 0.74), cityMask * 0.56 * (1.0 - isRock));
       }
 
-      // Subtle biome-tinted atmospheric haze (#1429 #10 light)
+      // Subtle biome-tinted atmospheric haze (#1429 #10 light, softened so it never washes out plains)
       float hazeDist = length(vAtlasWorldPos.xz - cameraPosition.xz);
-      float hazeAmt = smoothstep(uTerraConaSpan * 1.15, uTerraConaSpan * 3.6, hazeDist)
-        * (1.0 - smoothstep(420.0, 960.0, uTerraConaSpan)) * 0.28;
-      vec3 coolMist = vec3(0.58, 0.69, 0.77);
-      vec3 warmDust = vec3(0.76, 0.67, 0.52);
+      float hazeAmt = smoothstep(uTerraConaSpan * 1.75, uTerraConaSpan * 4.2, hazeDist)
+        * (1.0 - smoothstep(420.0, 960.0, uTerraConaSpan)) * 0.13;
+      vec3 coolMist = vec3(0.54, 0.65, 0.74);
+      vec3 warmDust = vec3(0.70, 0.62, 0.48);
       vec3 hazeCol = mix(coolMist, warmDust, clamp(isSand + isSoil * 0.6, 0.0, 1.0));
       pbrGround = mix(pbrGround, hazeCol, hazeAmt);
 
-      diffuseColor.rgb = pbrGround * (0.95 + 0.10 * (fine - 0.5) + 0.08 * (mid - 0.5));
+      // Subtle macro relief shade contrast for readable hills & valleys at overview zoom
+      float reliefContrast = clamp(0.88 + smoothstep(0.0, 22.0, wy) * 0.12 - slopeAmt * 0.14 * smoothstep(140.0, 520.0, uTerraConaSpan), 0.74, 1.0);
+      diffuseColor.rgb = pbrGround * reliefContrast * (0.94 + 0.12 * (fine - 0.5) + 0.10 * (mid - 0.5));
     }
   } else` : ''}
   {
@@ -18522,8 +18590,10 @@ vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
 ${enableDetailShader && terraCona ? `{
   if (uTerraConaActive > 0.5 && uTerraConaPolitical < 0.5 && vAtlasWorldPos.y > -0.05) {
     vec2 nWp = vAtlasWorldPos.xz;
+    vec2 nWarp = vec2(atlasVNoise(nWp * 0.015 + vec2(1.3, 4.7)), atlasVNoise(nWp * 0.015 + vec2(6.2, -3.1))) - 0.5;
+    vec2 nWpW = nWp + nWarp * 22.0;
     float slopeN = 1.0 - clamp(vAtlasWorldNormal.y, 0.0, 1.0);
-    float distFadeN = mix(1.0, 0.28, smoothstep(160.0, 720.0, uTerraConaSpan));
+    float distFadeN = mix(1.0, 0.36, smoothstep(160.0, 720.0, uTerraConaSpan));
     vec3 worldPerturb;
     if (uPbrReady > 0.5) {
       float rockMaskN = smoothstep(0.12, 0.34, slopeN);
@@ -18531,7 +18601,7 @@ ${enableDetailShader && terraCona ? `{
       if (uTerraConaCityHub.w > 0.5) {
         cityMaskN = (1.0 - smoothstep(uTerraConaCityHub.z * 0.30, uTerraConaCityHub.z * 0.92, length(nWp - uTerraConaCityHub.xy))) * (1.0 - rockMaskN);
       }
-      vec3 gNor = rockMaskN < 0.98 ? sampleDualScale(uPbrGroundNor, nWp, 0.075, 0.5) * 2.0 - 1.0 : vec3(0.0, 0.0, 1.0);
+      vec3 gNor = rockMaskN < 0.98 ? sampleDualScale(uPbrGroundNor, nWpW, 0.075, 0.5) * 2.0 - 1.0 : vec3(0.0, 0.0, 1.0);
       if (cityMaskN > 0.02) {
         vec3 cNor = sampleDualScale(uPbrGroundNor, nWp, 0.18, 0.5) * 2.0 - 1.0;
         gNor = mix(gNor, cNor, cityMaskN * 0.85);
@@ -18566,10 +18636,14 @@ ${enableDetailShader && terraCona ? `{
   float wetShore = 1.0 - smoothstep(-0.2, 0.95, wyR);
   float rockR = smoothstep(0.12, 0.36, slopeR + max(0.0, wyR - 18.0) * 0.014);
   float isTomarakR = 1.0 - smoothstep(${TOMARAK_R0}, ${TOMARAK_R1}, length(vAtlasWorldPos.xz - vec2(${TOMARAK_X}, ${TOMARAK_Z})));
-  float snowR = smoothstep(28.0, 39.0, wyR) * (1.0 - smoothstep(0.26, 0.46, slopeR)) * (1.0 - isTomarakR);
+  float isFusaiR = 1.0 - smoothstep(${FUSAI_R0}, ${FUSAI_R1}, length(vAtlasWorldPos.xz - vec2(${FUSAI_X}, ${FUSAI_Z})));
+  float snowR = smoothstep(28.0, 39.0, wyR) * (1.0 - smoothstep(0.26, 0.46, slopeR)) * (1.0 - clamp(max(isTomarakR, isFusaiR), 0.0, 1.0));
   float sampledRough = mix(0.92, 0.74, rockR);
   ${enableDetailShader && terraCona ? `if (uPbrReady > 0.5 && wyR > -0.35) {
-    float gR = texture2D(uPbrGroundRough, vAtlasWorldPos.xz * 0.075).g;
+    vec2 rWp = vAtlasWorldPos.xz;
+    vec2 rWarp = vec2(atlasVNoise(rWp * 0.015 + vec2(1.3, 4.7)), atlasVNoise(rWp * 0.015 + vec2(6.2, -3.1))) - 0.5;
+    vec2 rWpW = rWp + rWarp * 22.0;
+    float gR = texture2D(uPbrGroundRough, rWpW * 0.075).g;
     float rR = clamp(sampleTriplanar(uPbrGroundRough, vAtlasWorldPos, vAtlasWorldNormal, 0.115).g * 0.85, 0.56, 0.86);
     sampledRough = mix(gR, rR, rockR);
     if (uTerraConaCityHub.w > 0.5) {
@@ -18662,7 +18736,7 @@ if (atlasFallbackCount > 0 &&
     }
   };
   mat.customProgramCacheKey = () =>
-    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v12`;
+    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v15`;
   mat.needsUpdate = true;
   return mat;
 }
@@ -18919,6 +18993,184 @@ export class AtlasThreeTerrainTileCache {
     this.entries.clear();
     this.estimatedBytes = 0;
     return count;
+  }
+}
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts:38
+
+```ts
+export function buildFusaiVolcanoGeometry(): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const colors: number[] = [];
+  const indices: number[] = [];
+  const stride = RADIAL_SEGMENTS + 1;
+
+  for (let r = 0; r <= RING_SEGMENTS; r += 1) {
+    const rt = r / RING_SEGMENTS;
+    const rad = rt * CONE_RADIUS;
+    for (let s = 0; s <= RADIAL_SEGMENTS; s += 1) {
+      const st = s / RADIAL_SEGMENTS;
+      const ang = st * Math.PI * 2;
+      const dx = Math.cos(ang) * rad;
+      const dz = Math.sin(ang) * rad;
+
+      const baseElev = sampleTerraConaReliefElevation(
+        FUSAI_VOLCANO_CENTER_X + dx,
+        FUSAI_VOLCANO_CENTER_Z + dz,
+      );
+      const skirtFade = 1 - smooth01((rt - 0.78) / 0.22);
+      const rimCrest =
+        Math.exp(-Math.pow((rad - RIM_RADIUS) / (1.8 * TERRA_CONA_WORLD_SCALE), 2)) *
+        (1.6 + Math.sin(ang * 7 + 0.6) * 0.55);
+      const flankLift = 0.65 * skirtFade + rimCrest - (1 - skirtFade) * 0.55;
+      const y = baseElev + flankLift;
+
+      positions.push(dx, y, dz);
+      uvs.push(st * 4.0, rt * 3.0);
+
+      const craterT = rad < RIM_RADIUS ? 1 - smooth01(rad / RIM_RADIUS) : 0;
+      const highFactor = smooth01((y - 10) / 18);
+      const rimGlow =
+        Math.exp(-Math.pow((rad - RIM_RADIUS * 0.65) / (1.6 * TERRA_CONA_WORLD_SCALE), 2)) * craterT;
+      colors.push(
+        0.16 + 0.06 * (1 - highFactor) + rimGlow * 0.35,
+        0.14 + 0.05 * (1 - highFactor) + rimGlow * 0.11,
+        0.13 + 0.05 * (1 - highFactor),
+      );
+    }
+  }
+
+  // CCW outward winding when viewed from +Y (dx=cos, dz=sin increases clockwise from above)
+  for (let r = 0; r < RING_SEGMENTS; r += 1) {
+    for (let s = 0; s < RADIAL_SEGMENTS; s += 1) {
+      const a = r * stride + s;
+      const b = a + 1;
+      const c = a + stride;
+      const d = c + 1;
+      indices.push(a, b, c, b, d, c);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+
+  // Fix pole center normals (+Y) and weld normals along s=0 / s=RADIAL_SEGMENTS seam
+  const norm = geo.getAttribute('normal') as THREE.BufferAttribute;
+  for (let s = 0; s <= RADIAL_SEGMENTS; s += 1) {
+    norm.setXYZ(s, 0, 1, 0);
+  }
+  for (let r = 1; r <= RING_SEGMENTS; r += 1) {
+    const i0 = r * stride;
+    const i1 = i0 + RADIAL_SEGMENTS;
+    const nx = norm.getX(i0) + norm.getX(i1);
+    const ny = norm.getY(i0) + norm.getY(i1);
+    const nz = norm.getZ(i0) + norm.getZ(i1);
+    const len = Math.hypot(nx, ny, nz) || 1;
+    norm.setXYZ(i0, nx / len, ny / len, nz / len);
+    norm.setXYZ(i1, nx / len, ny / len, nz / len);
+  }
+  norm.needsUpdate = true;
+  return geo;
+}
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts:117
+
+```ts
+export class AtlasThreeVolcanoLandmark {
+  readonly group = new THREE.Group();
+  readonly coneMesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+  readonly calderaMesh: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>;
+  private readonly pbrMapCache: AtlasThreePbrMapCache | null;
+  private disposed = false;
+
+  constructor(options?: { readonly loadTextures?: boolean }) {
+    this.group.name = 'atlas3:terra-cona-fusai-volcano';
+    this.group.position.set(FUSAI_VOLCANO_CENTER_X, 0, FUSAI_VOLCANO_CENTER_Z);
+
+    const loadTex = options?.loadTextures ?? typeof window !== 'undefined';
+    this.pbrMapCache = loadTex ? new AtlasThreePbrMapCache(2) : null;
+    const rock = this.pbrMapCache?.loadSet('rock');
+
+    const coneGeo = buildFusaiVolcanoGeometry();
+    const coneMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      vertexColors: true,
+      ...(rock
+        ? {
+            map: rock.diff,
+            normalMap: rock.nor,
+            roughnessMap: rock.rough,
+            normalScale: new THREE.Vector2(1.25, 1.25),
+          }
+        : {}),
+      roughness: 0.9,
+      metalness: 0.05,
+    });
+    this.coneMesh = new THREE.Mesh(coneGeo, coneMat);
+    this.coneMesh.name = 'atlas3:fusai-volcano-cone';
+    this.coneMesh.castShadow = true;
+    this.coneMesh.receiveShadow = true;
+
+    const craterGeo = new THREE.CircleGeometry(RIM_RADIUS * 0.56, 20);
+    craterGeo.rotateX(-Math.PI / 2);
+    const craterMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(1.9, 0.46, 0.11),
+      transparent: true,
+      opacity: 0.88,
+      toneMapped: false,
+    });
+    this.calderaMesh = new THREE.Mesh(craterGeo, craterMat);
+    this.calderaMesh.name = 'atlas3:fusai-volcano-caldera-glow';
+    const centerElev = sampleTerraConaReliefElevation(FUSAI_VOLCANO_CENTER_X, FUSAI_VOLCANO_CENTER_Z) + 1.05;
+    this.calderaMesh.position.set(0, centerElev, 0);
+
+    this.group.add(this.coneMesh, this.calderaMesh);
+  }
+
+  sync(params: {
+    readonly enabled: boolean;
+    readonly political: boolean;
+    readonly indoor: boolean;
+    readonly presetId: AtlasGraphicsPresetId;
+    readonly lightingMode: AtlasThreeLightingMode;
+    readonly elapsedSec: number;
+    readonly reducedMotion?: boolean;
+  }): boolean {
+    if (this.disposed) return false;
+    const visible = params.enabled && !params.political && !params.indoor;
+    this.group.visible = visible;
+    if (!visible) return false;
+
+    this.coneMesh.castShadow = params.presetId !== 'lite';
+    const reduced = params.reducedMotion ?? detectPrefersReducedMotion();
+    const pulse = reduced ? 1.0 : 0.88 + 0.12 * Math.sin(params.elapsedSec * 1.9);
+    const baseGlow =
+      params.lightingMode === 'night' ? 1.0 : params.lightingMode === 'evening' ? 0.92 : 0.72;
+    this.calderaMesh.material.opacity = baseGlow * pulse;
+    if (params.presetId === 'lite') {
+      this.calderaMesh.material.color.setRGB(0.95 * pulse, 0.34 * pulse, 0.10 * pulse);
+    } else {
+      this.calderaMesh.material.color.setRGB(1.95 * pulse, 0.46 * pulse, 0.12 * pulse);
+    }
+    return true;
+  }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.group.remove(this.coneMesh, this.calderaMesh);
+    this.coneMesh.geometry.dispose();
+    this.coneMesh.material.dispose();
+    this.calderaMesh.geometry.dispose();
+    this.calderaMesh.material.dispose();
+    this.pbrMapCache?.dispose();
   }
 }
 ```
@@ -21656,10 +21908,10 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/world-atlas.types.ts` | `094fa1a6f46a54063fe396c7d641c6c34d5b8907c3f6e0127a2ae9e6443dcee7` |
 | `src/domains/world/auenwelt/constants.ts` | `d26255b4bbc71a587562cb7401f2b6b3e1c08d108b605a9f8c97eebdfc56eb07` |
 | `src/domains/world/auenwelt/hierarchy-plan.ts` | `0a5e69f24c06c2ff8a450b9e186a9a139282f1a9a0afd05dba59d5cffb9c88d8` |
-| `src/domains/world/auenwelt/index.ts` | `010188f0b19a452c1071c3cbfa95d9df6a3d139f8255a42096f62b8125bc0f57` |
+| `src/domains/world/auenwelt/index.ts` | `6cbf3bf95e2a7974ed96b5479a9ce52cf07941bc56115d813fa8a9e81ae19bae` |
 | `src/domains/world/auenwelt/role-placement.ts` | `4f4500a7c5d80115bab9fdfea2e7dae1774660ddbeb14f66419380a001349c24` |
 | `src/domains/world/auenwelt/terra-cona-asset-metadata.ts` | `8e64f511978f4d6f1b738dcc395e8e3576bf52a9f80d3a89b8647caddd01e015` |
-| `src/domains/world/auenwelt/terra-cona-blueprint-asset-mapper.ts` | `206fa9538dd7c9a40c31fa6a0f0f6f7f2d7d87009e38eb1cf6dfcd52e78180dd` |
+| `src/domains/world/auenwelt/terra-cona-blueprint-asset-mapper.ts` | `93ae03a7d1eeb9c4b0cca1b84fcea242a6324e3b0179235be01fe139b82d44e4` |
 | `src/domains/world/auenwelt/terra-cona-building-interior.ts` | `be3b5a166b5f204561579899ab17be9f9fc5087137ec150b9be33823ca2ff83e` |
 | `src/domains/world/auenwelt/terra-cona-canonical-world.ts` | `42187eda090c579a57e565fd10d39525207724bf22bda13a8d13a506a981d109` |
 | `src/domains/world/auenwelt/terra-cona-cartography-lod.ts` | `6134d6a9b79baf4e4cfded621ae845af696235c8d15de4b938ad36b91ab38585` |
@@ -21667,7 +21919,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/auenwelt/terra-cona-city-blueprint-places.ts` | `34c1e99495b1f76a554809b3c3b468b6b5c05964abc1db15c498cc66ec7597be` |
 | `src/domains/world/auenwelt/terra-cona-heightfield-migration.ts` | `dd19db2822db0542c49c3568dd1f9a018b87a73aae58400078c852ae16ef8ef3` |
 | `src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts` | `6c252543678f07e004aed5911755a435a0d83720d36b86fa10a82ae11f72b95f` |
-| `src/domains/world/auenwelt/terra-cona-hydrology.ts` | `e18fbf2d9bc3fd4a7405c2d522d0900a224cf2cadc84bbbeb49eeaa26159468e` |
+| `src/domains/world/auenwelt/terra-cona-hydrology.ts` | `1c3fcf6f1233758c4969e2ccb216fb5f9ed31098d6f68edb9c797fc6cfc210f9` |
 | `src/domains/world/auenwelt/terra-cona-interior-archetypes.ts` | `c429510ab960833de780e3e02aba50157334b81da12d22f3cc9a6f76081014c1` |
 | `src/domains/world/auenwelt/terra-cona-interior-rooms.ts` | `b00b6bf0b4402573b5b1ee412b78d5a13342905467899c27d2cfbb1fdb976365` |
 | `src/domains/world/auenwelt/terra-cona-metropolis-profiles.ts` | `4c6c2a88b08e13218241a6c132cb2bda3f3a777b77559d7e5d1f557172ad68cc` |
@@ -21675,7 +21927,8 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/auenwelt/terra-cona-metropolis.ts` | `b2ded518672a499dec68e65a9a4ec2e28055f239f5ff309d1b15807ec56d9abc` |
 | `src/domains/world/auenwelt/terra-cona-political-map.ts` | `9bd4aafec1b5f07f9c3d468a2435e06a4bbbcff79a08287a57fce086bae06bf8` |
 | `src/domains/world/auenwelt/terra-cona-tiles.ts` | `e3b0b1e4d4e7aa73c8174bb73eb407f6c909518cb0d084d62d0ba1d44263615d` |
-| `src/domains/world/auenwelt/terra-cona-v8-relief.ts` | `134f9e0c28e9b5fa8b54e81e4c9c5682b92866e43e69c9ca68464cd7876edb72` |
+| `src/domains/world/auenwelt/terra-cona-v8-relief.ts` | `e4fc167fe9ea88a2c3d5177b5f22eccbd83d360be0e42177ee13e63c0e14ebad` |
+| `src/domains/world/auenwelt/terra-cona-volcano-relief.ts` | `d9661dc05ff545386294cab1392f6678609da40702f7da0adf16ccb594544f6d` |
 | `src/domains/world/auenwelt/terra-cona-world-pois.ts` | `18b389b1e4930846bcd568725b7e4b0078142d9dcfabb64a30bcd548514ef582` |
 | `src/domains/world/auenwelt/types.ts` | `e3b3af981d4ac8e25671eeeb2f083c58231ff6ceedb6732a046c02532818f18f` |
 | `src/domains/world/city-blueprint/auto-layout.ts` | `9a9f41ab38cd303d477b3f8125e0ab29c898429c8112b9a49dadb0796bda0c72` |
@@ -21750,15 +22003,15 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `eaae542ff69e3f3c298badd04bb1a0765f6f5d647386e8863e889211f63954b7` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts` | `799c68b602347659b78301d396fec3d0166feeda328f30cec7d7b3935a3ea755` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts` | `2969e933bdb1229849fc259ba34a75414dc3968613a27a77e8174cd022b5ad62` |
-| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts` | `35a6fc61c438ce2820e74a34d4171b0d791636f877cb809f6091656163c162e9` |
-| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts` | `4a1e49edbc5cf1587bbed95b7931981a750073c9befcc530ac427e8553e23d56` |
+| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts` | `2e2f3f46431b22eb4c2279f4c959d1bc8224f3f4283ffcf3ffea6889456239b5` |
+| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts` | `2c7dd9cfb0eaf67e50ffaa7405153befe7a3c3090b3d8c31f0986bebc7beb382` |
 | `src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts` | `38e4ada3dab4c875f59d87c008c23204c90777f69b0c366be2151b7d65c0d66c` |
 | `src/infrastructure/world/atlas-three/atlas-three-gizmo.ts` | `20967e6c7c3d8a17dd5410a9e6ac8186c4e3b48d56aa6e1475103f09a97428c2` |
 | `src/infrastructure/world/atlas-three/atlas-three-ibl.ts` | `dd91437a685c42564d142d4a2185d6b371948bfd4c1853be02f38ed6d5f4bde5` |
 | `src/infrastructure/world/atlas-three/atlas-three-landmark-fx.ts` | `4675b599e9d39ad2eced05ed2a03447128561e2fde9eb347f8881db59a363b25` |
-| `src/infrastructure/world/atlas-three/atlas-three-lighting-sync.ts` | `5eb2971c6803f669a0a1b5da7a0cc02717e121229220449ca9fad95cbfa39640` |
+| `src/infrastructure/world/atlas-three/atlas-three-lighting-sync.ts` | `988afc62695e2fe138a9cf48adbe56b7f4f3da8fe00d205bad3e43006213b7a2` |
 | `src/infrastructure/world/atlas-three/atlas-three-material-kit.ts` | `a20c30fbbe85723a8dbec43f430c0781f566583f3aad4a409e401abaad8c8d50` |
-| `src/infrastructure/world/atlas-three/atlas-three-mist-layer.ts` | `e24983e7ccfc0b2bbe684ef73eeecf35bd7c516973988b1912c419c8535f8072` |
+| `src/infrastructure/world/atlas-three/atlas-three-mist-layer.ts` | `865d271440b74ad9370c920be2efe2accc9cd43c7f2b20b063e64fa07024a63c` |
 | `src/infrastructure/world/atlas-three/atlas-three-multimap-helpers.ts` | `206cc4fcea33e1ab96f3e7898d3b97c3c7db76189444a86f5e5432d55e4f7543` |
 | `src/infrastructure/world/atlas-three/atlas-three-multimap-sync.ts` | `da41b0ed37ead2e099eee784c0de85bd1c9ac673965127a3e1106fba4d0b210b` |
 | `src/infrastructure/world/atlas-three/atlas-three-multimap-terrain-source.ts` | `db31933efb93c7d4837660a5aa2292cd848eaef63a5173962fb30bd172674d4c` |
@@ -21772,10 +22025,10 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-postfx.ts` | `c4726c54e13e5e06c6a4c5086e1bfa683e00c81912ca8414bd6026d517ea3982` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
 | `src/infrastructure/world/atlas-three/atlas-three-reference-image.ts` | `1dd7572092f31656faa561c2c391a03b35350a8a3f44acee317c2044ed7dcc15` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts` | `19265bbce2507a7b7f79b03e832f8365ed46358562630b3fe7b28bb6e3210d44` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts` | `82b897b0d040610a5d3b9aa1e1c20072f2dbcf2e9e33b9b9cc6eb66bb51ade9d` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts` | `437659db70144a2c134ecd79d588e4c7de6ac44733d1997734fc44afdae5c5b0` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts` | `93a4ab83fbf1eab0f15d71a106a3054ef15f5276e7012d7c92fcea20cb9088fd` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts` | `29200d016ae5da0e4460e9283979ea47b87b07f1b32e9eb91bed20018baae3e1` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts` | `9a3ae22882b6328573a598d28f657ac435077625b39b1bf97a48021b29cb7587` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts` | `733b9d352a9784bb808bc9af3ade219e1b2fc422f449f293fb6c7c07d2e2ef6e` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-stats.ts` | `60239709d70ec53d1cd5b6155d768d105c8dd002b44bed46b2008f63c3a66d3b` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts` | `a0efa6caa3f6f0f7fbeb91341c0ce6ec39df7b47aef5bce2222bcb38123a5d88` |
@@ -21789,13 +22042,14 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-single-scene-builder.ts` | `1835883834ef1f721a7ce473902a023d344fc0ecd353ec281aa38b1b9c291a44` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts` | `a48ade0313329c30bacc7731e8f628542bb2748eb420e4f12ce59346a430d069` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-meshes.ts` | `9a11a79625ce23fa8499938f1c5b408a0e04dc332c33a5c8d72baba4ac44c55e` |
-| `src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts` | `5741db15849acaf4af6a1ed53a39dfe2c37e5580f21ca6d4a929d8ce4b9626ba` |
+| `src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts` | `0525646fb6f838e6847875ba67fe73da41eb442ae140420d7bbf41267a4f5739` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts` | `4cb1e1e4b0ef27c55d11b748788b0dcf236c818343bb61bdcb64b3478ea27c92` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts` | `9a4a68f6e92c3e2b50b478d4e96243773029e86c9c0bf579022e5efe02270f65` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `84acffa9725bf923ee5aa592c629392be9474399a853bc2def37ae6d7f25879d` |
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-brush.ts` | `1b17275ef6030ec65c1dc5a12e2c570405c4ce2a8a6eb71d1056d0c3c1a060cb` |
-| `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `2c54e62b13d8713d2b3015dbe609b8adfc64da7762d5a05467139bd8110f3c8a` |
+| `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `b1dda015c8b757856d9a502037a3ba6e525d4091c237b61e91463d62721b8cd4` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
+| `src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts` | `37855e061eb698a1bb179ae492a4e9192d1d215863236c71f059ac9a34496fd5` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts` | `b8efe4b4117ce49639e35cba08f02459f0c926e56e225604a9b114513cdec039` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts` | `6ec5f81b36f9473de25ed5fbd657ed61f6e6f07b523969ae4f3acbacf48a1d34` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts` | `2d33018132734f31aa9556e577121c86f33f360fed3afc22c28cae92b0b0b532` |

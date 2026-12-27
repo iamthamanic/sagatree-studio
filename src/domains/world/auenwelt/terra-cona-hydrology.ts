@@ -94,19 +94,60 @@ export const TERRA_CONA_CANONICAL_LAKES: readonly TerraConaCanonicalLake[] =
       : null,
   }));
 
-/** 6 canonical rivers routed with safe clearance around all 23 capital centers. */
+/** Subdivides sparse river waypoints into an organic Catmull-Rom spline polyline. */
+function subdivideRiverCatmullRom(
+  rawPts: readonly (readonly [number, number])[],
+  stepsPerSpan = 5,
+): readonly (readonly [number, number])[] {
+  if (rawPts.length < 3 || stepsPerSpan <= 1) return rawPts;
+  const out: Array<readonly [number, number]> = [];
+  const last = rawPts.length - 1;
+  for (let i = 0; i < last; i += 1) {
+    const p0 = rawPts[Math.max(0, i - 1)]!;
+    const p1 = rawPts[i]!;
+    const p2 = rawPts[i + 1]!;
+    const p3 = rawPts[Math.min(last, i + 2)]!;
+    for (let s = 0; s < stepsPerSpan; s += 1) {
+      const t = s / stepsPerSpan;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      const x =
+        0.5 *
+        (2 * p1[0] +
+          (-p0[0] + p2[0]) * t +
+          (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 +
+          (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
+      const z =
+        0.5 *
+        (2 * p1[1] +
+          (-p0[1] + p2[1]) * t +
+          (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 +
+          (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+      out.push([x, z]);
+    }
+  }
+  out.push(rawPts[last]!);
+  return out;
+}
+
+/** 6 canonical rivers with natural S-meanders routed cleanly around all 23 capitals. */
 const RAW_TERRA_CONA_CANONICAL_RIVERS: readonly TerraConaCanonicalRiver[] = [
   {
     id: 'geo-astrom',
     name: 'Der Astrom',
     halfWidthWu: 3.1,
-    bankWidthWu: 6.8,
-    maxDepth: 2.7,
+    bankWidthWu: 9.6,
+    maxDepth: 2.5,
+    // Gentle valley bends through Warnock / Osmokan north of Das Kulria Gebirge & Al-Dakar.
     points: [
       [718, 686],
-      [756, 610],
-      [790, 540],
-      [818, 468],
+      [734, 650],
+      [764, 616],
+      [774, 578],
+      [802, 540],
+      [800, 502],
+      [826, 466],
+      [838, 434],
       [852, 408],
     ],
   },
@@ -114,13 +155,15 @@ const RAW_TERRA_CONA_CANONICAL_RIVERS: readonly TerraConaCanonicalRiver[] = [
     id: 'geo-glastar',
     name: 'Der Glastar',
     halfWidthWu: 2.9,
-    bankWidthWu: 6.4,
-    maxDepth: 2.5,
+    bankWidthWu: 9.2,
+    maxDepth: 2.3,
     points: [
       [416, 174],
-      [468, 162],
-      [530, 150],
-      [594, 126],
+      [448, 171],
+      [482, 152],
+      [524, 156],
+      [562, 134],
+      [602, 120],
       [626, 76],
     ],
   },
@@ -128,15 +171,17 @@ const RAW_TERRA_CONA_CANONICAL_RIVERS: readonly TerraConaCanonicalRiver[] = [
     id: 'geo-silvesse',
     name: 'Die Silvesse',
     halfWidthWu: 3.2,
-    bankWidthWu: 6.8,
-    maxDepth: 2.8,
-    // Curves gracefully east of Durgai so the capital stays solidly dry.
+    bankWidthWu: 9.8,
+    maxDepth: 2.5,
+    // Natural meandering curve east of Durgai so both capitals stay solidly dry.
     points: [
       [400, 186],
-      [400, 250],
-      [402, 326],
-      [388, 396],
-      [380, 444],
+      [412, 224],
+      [392, 266],
+      [414, 314],
+      [398, 358],
+      [382, 396],
+      [390, 440],
       [356, 486],
     ],
   },
@@ -144,13 +189,16 @@ const RAW_TERRA_CONA_CANONICAL_RIVERS: readonly TerraConaCanonicalRiver[] = [
     id: 'geo-elvenach',
     name: 'Die Elvenach',
     halfWidthWu: 2.9,
-    bankWidthWu: 6.5,
-    maxDepth: 2.6,
+    bankWidthWu: 9.4,
+    maxDepth: 2.4,
     points: [
       [320, 404],
-      [268, 452],
-      [216, 518],
-      [194, 588],
+      [290, 428],
+      [262, 462],
+      [226, 502],
+      [208, 548],
+      [188, 594],
+      [194, 628],
       [184, 654],
     ],
   },
@@ -158,12 +206,14 @@ const RAW_TERRA_CONA_CANONICAL_RIVERS: readonly TerraConaCanonicalRiver[] = [
     id: 'geo-zinn',
     name: 'Der Zinn',
     halfWidthWu: 2.8,
-    bankWidthWu: 6.2,
-    maxDepth: 2.4,
+    bankWidthWu: 9.0,
+    maxDepth: 2.2,
     points: [
       [662, 558],
-      [622, 516],
-      [578, 496],
+      [636, 536],
+      [614, 510],
+      [576, 502],
+      [552, 482],
       [524, 470],
     ],
   },
@@ -171,12 +221,13 @@ const RAW_TERRA_CONA_CANONICAL_RIVERS: readonly TerraConaCanonicalRiver[] = [
     id: 'geo-katamas',
     name: 'Der Katamas',
     halfWidthWu: 3.0,
-    bankWidthWu: 6.6,
-    maxDepth: 2.6,
+    bankWidthWu: 9.4,
+    maxDepth: 2.4,
     points: [
       [726, 738],
-      [744, 770],
-      [762, 814],
+      [748, 760],
+      [738, 792],
+      [766, 822],
       [776, 862],
     ],
   },
@@ -187,7 +238,9 @@ export const TERRA_CONA_CANONICAL_RIVERS: readonly TerraConaCanonicalRiver[] =
     ...rv,
     halfWidthWu: scRiverW(rv.halfWidthWu),
     bankWidthWu: scRiverW(rv.bankWidthWu),
-    points: rv.points.map(([px, pz]) => [scCoord(px), scCoord(pz)] as const),
+    points: subdivideRiverCatmullRom(rv.points, 5).map(
+      ([px, pz]) => [scCoord(px), scCoord(pz)] as const,
+    ),
   }));
 
 // Generous AABBs (factor 1.50 covers max shoreWobble ±0.14 with nd < 1.32).
@@ -326,12 +379,12 @@ export function applyTerraConaHydrologyElevation(
     }
   }
 
-  // 2) Rivers (carve gently across wide banks so diagonal terrain triangles stay smooth)
+  // 2) Rivers (two-stage valley + channel profile with subtle organic width wobble)
   if (out > -3.0) {
     for (let i = 0; i < TERRA_CONA_CANONICAL_RIVERS.length; i += 1) {
       const river = TERRA_CONA_CANONICAL_RIVERS[i]!;
       const box = RIVER_BASE_AABBS[i]!;
-      const pad = river.bankWidthWu + 1.0;
+      const pad = river.bankWidthWu * 1.18 + 1.0;
       if (x < box.minX - pad || x > box.maxX + pad || z < box.minZ - pad || z > box.maxZ + pad) {
         continue;
       }
@@ -343,13 +396,16 @@ export function applyTerraConaHydrologyElevation(
         const dSq = pointToSegmentDistanceSq(x, z, a[0], a[1], b[0], b[1]);
         if (dSq < bestSq) bestSq = dSq;
       }
-      const bank = river.bankWidthWu;
+      const widthMod = 1 + shoreWobble(x * 1.1, z * 1.1) * 0.9;
+      const bank = river.bankWidthWu * widthMod;
       if (bestSq < bank * bank) {
         const d = Math.sqrt(bestSq);
-        const half = river.halfWidthWu;
-        const channelT = 1 - smooth01((d - half * 0.45) / (bank - half * 0.45));
+        const half = river.halfWidthWu * widthMod;
+        const valleyT = 1 - smooth01((d - half * 0.6) / Math.max(0.5, bank - half * 0.6));
+        const bedT = 1 - smooth01((d - half * 0.32) / Math.max(0.5, half * 0.95));
         const bedTarget = -river.maxDepth;
-        const carved = out * (1 - channelT) + Math.min(out, bedTarget) * channelT;
+        const bankGentle = out > 0 ? out * (1 - valleyT * 0.58) : out;
+        const carved = bankGentle * (1 - bedT) + Math.min(bankGentle, bedTarget) * bedT;
         if (carved < out) out = carved;
       }
     }
@@ -424,9 +480,9 @@ export function sampleTerraConaHydrologyMask(
     }
     if (bestSq < maxR * maxR) {
       const d = Math.sqrt(bestSq);
-      const hw = river.halfWidthWu * 0.92;
+      const hw = river.halfWidthWu * (0.92 + shoreWobble(x * 1.1, z * 1.1) * 0.55);
       const w = 1 - smooth01((d - (hw - safeAa * 0.6)) / (safeAa * 1.6));
-      const b = (1 - smooth01(Math.abs(d - hw) / (safeAa * 1.5))) * 0.62;
+      const b = (1 - smooth01(Math.abs(d - hw) / (safeAa * 1.8))) * 0.58;
       if (w > waterBlend) waterBlend = w;
       if (b > bankBlend) bankBlend = b;
     }

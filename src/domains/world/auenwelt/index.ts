@@ -253,7 +253,21 @@ export {
 } from './terra-cona-asset-metadata';
 
 export {
+  FUSAI_VOLCANO_CALDERA_DEPTH,
+  FUSAI_VOLCANO_CENTER_X,
+  FUSAI_VOLCANO_CENTER_Z,
+  FUSAI_VOLCANO_OUTER_RADIUS,
+  FUSAI_VOLCANO_RIM_HEIGHT,
+  FUSAI_VOLCANO_RIM_RADIUS,
+  applyTerraConaVolcanoRelief,
+  sampleFusaiFluteOffset,
+  sampleFusaiVolcanoTargetHeight,
+} from './terra-cona-volcano-relief';
+
+export {
+  CITY_BLUEPRINT_ASSET_MAPPING_VERSION,
   getRealmAllowedMeshyAssetIds,
+  hashBlueprintLotKey,
   resolveBlueprintInfraAssets,
   resolveBlueprintInstanceTintHex,
   resolveBlueprintLandmarkAssetId,
