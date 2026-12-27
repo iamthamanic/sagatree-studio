@@ -13,8 +13,8 @@ export function AvatarFitRangeNotice({ result }: AvatarFitRangeNoticeProps) {
 
   const tone =
     result.status === 'needs-review'
-      ? 'border-amber-500/40 bg-amber-500/10 text-amber-100'
-      : 'border-red-500/40 bg-red-500/10 text-red-100';
+      ? 'border-amber-600/50 bg-amber-500/15 text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100'
+      : 'border-red-600/50 bg-red-500/15 text-red-950 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-100';
 
   return (
     <p

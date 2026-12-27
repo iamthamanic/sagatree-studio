@@ -479,7 +479,7 @@ export class CharacterStudioRuntime {
   setMtoonStyleEnabled(enabled: boolean): void {
     if (this.disposed) return;
     this.mtoonStyleEnabled = enabled;
-    if (this.currentAvatar && this.currentManifest) this.applyAppearance(this.currentAvatar, this.currentManifest);
+    if (this.currentAvatar && this.currentManifest) { this.creatorShaderRuntime.invalidateDirtyKeys(); this.applyAppearance(this.currentAvatar, this.currentManifest); }
   }
 
   retryModularTraitLoad(groupId: AvatarTraitGroupId, traitIdOverride?: string): void {
@@ -523,7 +523,7 @@ export class CharacterStudioRuntime {
     this.lastLookApply = result;
     this.mtoonStyleEnabled = isLookApplySupported(result);
     this.applyLightingRig(this.lightingMode);
-    if (this.loadedModelIsFirstPartyMaster) this.applyCreatorStyle(this.currentAvatar);
+    if (this.loadedModelIsFirstPartyMaster) this.applyCreatorStyle(this.currentAvatar, true);
     this.renderNow();
     return result;
   }
@@ -541,7 +541,7 @@ export class CharacterStudioRuntime {
     });
     this.lastLookApply = result;
     this.mtoonStyleEnabled = false;
-    if (this.currentAvatar && this.currentManifest) this.applyAppearance(this.currentAvatar, this.currentManifest);
+    if (this.currentAvatar && this.currentManifest) { this.creatorShaderRuntime.invalidateDirtyKeys(); this.applyAppearance(this.currentAvatar, this.currentManifest); }
     else this.renderNow();
     return result;
   }
@@ -787,8 +787,8 @@ export class CharacterStudioRuntime {
     });
   }
 
-  private applyCreatorStyle(avatar: CharacterAvatarDto): void {
-    this.creatorShaderRuntime.invalidateDirtyKeys();
+  private applyCreatorStyle(avatar: CharacterAvatarDto, forceInvalidate = false): void {
+    if (forceInvalidate) this.creatorShaderRuntime.invalidateDirtyKeys();
     this.creatorShaderRuntime.applyStyle({
       style: validateAvatarCreatorStyle(avatar.creator_style),
       skinColorHex: avatar.colors.skin || '#F5E6D3',
@@ -840,9 +840,7 @@ export class CharacterStudioRuntime {
     else this.creatorShaderRuntime.unbind();
     this.modularTraitsRuntime.syncHornStyle(avatar.creator_style?.horns);
     void this.modularTraitsRuntime.syncDesiredTraits({ traits: effective.traits, beardTraitId: avatar.creator_style?.hair.beardTraitId ?? null, eyebrowTraitId: avatar.creator_style?.hair.eyebrowTraitId ?? null, equippedArmorOutfitId: this.equippedArmorOutfitId, enabled: isFirstPartyMaster });
-    if (isFirstPartyMaster) {
-      applyMorphStateToRoot({ root, morph: this.pendingMorph ?? avatar.morph ?? { body: {}, face: {}, age: 0 }, speciesId: this.currentSpeciesId, earsTraitId: effective.traits.ears ?? avatar.traits.ears ?? null, faceTriangle: avatar.creator_style?.faceTriangle, suppressBodyHeight: true });
-    }
+    if (isFirstPartyMaster) { applyMorphStateToRoot({ root, morph: this.pendingMorph ?? avatar.morph ?? { body: {}, face: {}, age: 0 }, speciesId: this.currentSpeciesId, earsTraitId: effective.traits.ears ?? avatar.traits.ears ?? null, faceTriangle: avatar.creator_style?.faceTriangle, suppressBodyHeight: true }); this.modularTraitsRuntime.syncMorphState(this.pendingMorph ?? avatar.morph ?? { body: {}, face: {}, age: 0 }, this.currentSpeciesId, avatar.creator_style?.faceTriangle); }
     this.applyViewportOutfitVisibility();
   }
 
@@ -863,7 +861,7 @@ export class CharacterStudioRuntime {
     const speciesChanged = prevSpecies !== this.currentSpeciesId || this.lastFramedSpeciesId !== this.currentSpeciesId;
     const earsTraitId = this.currentAvatar ? (resolveEffectiveTraits(this.currentAvatar.traits, this.runtimeOverlays).traits.ears ?? this.currentAvatar.traits.ears ?? null) : null;
     applyMorphStateToRoot({ root: this.currentRoot, morph, speciesId: this.currentSpeciesId, earsTraitId, faceTriangle: this.currentAvatar?.creator_style?.faceTriangle, suppressBodyHeight: this.loadedModelIsFirstPartyMaster });
-    this.modularTraitsRuntime.syncMorphState(morph, this.currentSpeciesId);
+    this.modularTraitsRuntime.syncMorphState(morph, this.currentSpeciesId, this.currentAvatar?.creator_style?.faceTriangle);
     this.syncModelContainerScale();
     if (speciesChanged && !this.inspectMode && !this.faceMappingAuthoringActive) {
       this.lastFramedSpeciesId = this.currentSpeciesId; this.lastCameraFrame = 'full';

@@ -52,7 +52,7 @@ export function drawSoftRealFaceShading(
   ctx.save();
 
   // Zone 1 — Forehead golden warmth & gentle crown lift (wide, soft, zero blotches)
-  const fhWarmAlpha = 0.06 + 0.07 * lumFactor * (0.4 + 0.6 * warmGate);
+  const fhWarmAlpha = 0.08 + 0.08 * lumFactor * (0.4 + 0.6 * warmGate);
   const fhGrad = ctx.createRadialGradient(
     FACE_SIZE * 0.5,
     FACE_SIZE * 0.25,
@@ -62,7 +62,7 @@ export function drawSoftRealFaceShading(
     FACE_SIZE * 0.30,
   );
   fhGrad.addColorStop(0, rgbCss(foreheadWarm, fhWarmAlpha));
-  fhGrad.addColorStop(0.7, rgbCss(highlight, 0.03 + 0.03 * lumFactor));
+  fhGrad.addColorStop(0.7, rgbCss(highlight, 0.035 + 0.035 * lumFactor));
   fhGrad.addColorStop(1, rgbCss(foreheadWarm, 0));
   ctx.fillStyle = fhGrad;
   ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
@@ -72,7 +72,7 @@ export function drawSoftRealFaceShading(
     const sx = FACE_SIZE * (0.5 + side * 0.132);
     const sy = FACE_SIZE * 0.432;
     const g = ctx.createRadialGradient(sx, sy, FACE_SIZE * 0.015, sx, sy, FACE_SIZE * 0.115);
-    g.addColorStop(0, rgbCss(coolShadow, 0.13));
+    g.addColorStop(0, rgbCss(coolShadow, 0.14));
     g.addColorStop(0.6, rgbCss(coolShadow, 0.05));
     g.addColorStop(1, rgbCss(coolShadow, 0));
     ctx.fillStyle = g;
@@ -102,7 +102,7 @@ export function drawSoftRealFaceShading(
   ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
 
   // Zone 2 — Mid-face vascular cheeks, nose tip & alae (scaled down smoothly for cool fantasy skins)
-  const vascularAlpha = (0.14 + 0.08 * lumFactor) * (0.25 + 0.75 * warmGate);
+  const vascularAlpha = (0.18 + 0.09 * lumFactor) * (0.25 + 0.75 * warmGate);
   const noseTipGrad = ctx.createRadialGradient(
     FACE_SIZE * 0.5,
     FACE_SIZE * 0.562,

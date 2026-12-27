@@ -141,10 +141,21 @@ try {
       );
     }
     if (entry.category === 'hair' || entry.category === 'beard') {
-      assert.ok(
-        entry.sources.some((s) => s.endsWith('.mhclo')),
-        `${entry.path} manifest must retain .mhclo source attribution`,
-      );
+      const isSculptProto =
+        entry.variant === 'masculine' &&
+        ((entry.category === 'hair' && entry.id === 'short') ||
+          (entry.category === 'beard' && entry.id === 'beard-full'));
+      if (isSculptProto) {
+        assert.ok(
+          entry.sources.some((s) => /blender-5\.0-sculpted-(hair|beard)-prototype/.test(s)),
+          `${entry.path} prototype manifest must record sculpted prototype source, got ${entry.sources.join(', ')}`,
+        );
+      } else {
+        assert.ok(
+          entry.sources.some((s) => s.endsWith('.mhclo')),
+          `${entry.path} manifest must retain .mhclo source attribution`,
+        );
+      }
     }
   }
   console.log('✓ manifest.json matches 159/159 disk GLBs (bytes, guardian armor, MakeHuman .mhclo sources)');

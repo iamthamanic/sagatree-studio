@@ -104,14 +104,10 @@ def main() -> None:
     else:
         head_center = Vector((0.0, 0.0, 1.58))
 
-    target = head_center + Vector((0.0, -0.02, -0.055))
     cam_data = bpy.data.cameras.new("ThumbCam")
-    cam_data.lens = 72
+    cam_data.lens = 78
     cam = bpy.data.objects.new("ThumbCam", cam_data)
     scene.collection.objects.link(cam)
-    cam.location = target + Vector((0.14, -0.68, 0.01))
-    direction = target - cam.location
-    cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
     scene.camera = cam
 
     # Hide orc tusks on neutral preset portraits
@@ -120,13 +116,34 @@ def main() -> None:
         tusks.hide_render = True
 
     kbs = body.data.shape_keys.key_blocks
+    depsgraph = bpy.context.evaluated_depsgraph_get()
     for sk_name, slug in PRESETS:
         for kb in kbs:
             if kb.name.startswith("sd_face_preset_"):
                 kb.value = 1.0 if kb.name == sk_name else 0.0
-        # Amplify preset subtly so distinct silhouettes read cleanly at 160px
-        if sk_name in kbs:
-            kbs[sk_name].value = 1.0
+        bpy.context.view_layer.update()
+        # Center camera straight on evaluated face midpoint (prevents crooked/off-center noble crop).
+        eval_body = body.evaluated_get(depsgraph)
+        eval_me = eval_body.to_mesh()
+        face_pts = [
+            eval_body.matrix_world @ v.co
+            for v in eval_me.vertices
+            if (eval_body.matrix_world @ v.co).z >= head_center.z - 0.14
+            and (eval_body.matrix_world @ v.co).z <= head_center.z + 0.14
+            and (eval_body.matrix_world @ v.co).y < head_center.y - 0.01
+            and abs((eval_body.matrix_world @ v.co).x) <= 0.095
+        ]
+        eval_body.to_mesh_clear()
+        if face_pts:
+            cx = sum(p.x for p in face_pts) / len(face_pts)
+            cy = sum(p.y for p in face_pts) / len(face_pts)
+            cz = (min(p.z for p in face_pts) + max(p.z for p in face_pts)) * 0.5
+            target = Vector((cx, cy + 0.04, cz + 0.01))
+        else:
+            target = head_center + Vector((0.0, -0.02, -0.045))
+        cam.location = target + Vector((0.04, -0.68, 0.008))
+        direction = target - cam.location
+        cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
         out_path = out_dir / f"{slug}.webp"
         scene.render.filepath = str(out_path)
         bpy.ops.render.render(write_still=True)

@@ -111,6 +111,54 @@ def ensure_strand_textures(tex_cache_dir: Path) -> Dict[str, Path]:
     return {"albedo": albedo_p, "normal": normal_p, "orm": orm_p}
 
 
+def ensure_horn_keratin_textures(tex_cache_dir: Path) -> Dict[str, Path]:
+    """Generate CC0-1.0 512x512 keratin growth-ring albedo, OpenGL +Y normal & ORM maps."""
+    out_dir = tex_cache_dir / "cc06_horn_keratin_pbr"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    albedo_p = out_dir / "horn_keratin_albedo.jpg"
+    normal_p = out_dir / "horn_keratin_normal.jpg"
+    orm_p = out_dir / "horn_keratin_orm.jpg"
+    if albedo_p.exists() and normal_p.exists() and orm_p.exists():
+        return {"albedo": albedo_p, "normal": normal_p, "orm": orm_p}
+
+    s = STRAND_TEX_SIZE
+    alb: List[float] = [1.0] * (s * s * 4)
+    nrm: List[float] = [1.0] * (s * s * 4)
+    orm: List[float] = [1.0] * (s * s * 4)
+    for y in range(s):
+        v = y / max(1, s - 1)  # 0 = brow root, 1 = tip
+        ring_wave = math.sin(v * math.tau * 18.0) + 0.35 * math.sin(v * math.tau * 37.0 + 0.7)
+        ring_dy = math.cos(v * math.tau * 18.0) * 0.72 + math.cos(v * math.tau * 37.0 + 0.7) * 0.28
+        # Richer ring relief near root/mid, smoother dark-tipped horn end
+        atten = 1.0 - 0.65 * v
+        grad_base = 0.72 + 0.28 * (1.0 - abs(v - 0.35) * 0.9)
+        tip_dark = 1.0 - 0.38 * max(0.0, (v - 0.55) / 0.45)
+        row_off = y * s * 4
+        for x in range(s):
+            u = x / max(1, s - 1)
+            flute = math.sin(u * math.tau * 12.0)
+            flute_dx = math.cos(u * math.tau * 12.0) * 0.28
+            nx, ny, nz = -flute_dx * atten, -ring_dy * 0.58 * atten, 1.0
+            nlen = math.sqrt(nx * nx + ny * ny + nz * nz)
+            nx, ny, nz = nx / nlen, ny / nlen, nz / nlen
+            ao = _clamp01(0.76 + 0.24 * (0.5 + 0.5 * ring_wave * atten) * (0.92 + 0.08 * flute))
+            lum = _clamp01(grad_base * tip_dark * (0.86 + 0.14 * ring_wave * atten))
+            idx = row_off + x * 4
+            alb[idx] = _clamp01(lum * 1.02)
+            alb[idx + 1] = _clamp01(lum * 0.98)
+            alb[idx + 2] = _clamp01(lum * 0.94)
+            nrm[idx] = _clamp01(nx * 0.5 + 0.5)
+            nrm[idx + 1] = _clamp01(ny * 0.5 + 0.5)
+            nrm[idx + 2] = _clamp01(nz * 0.5 + 0.5)
+            orm[idx] = ao
+            orm[idx + 1] = _clamp01(0.46 - 0.16 * v + 0.08 * (1.0 - ao))  # smoother polished tip
+            orm[idx + 2] = 0.06
+    _write_jpeg_pixels(albedo_p, s, s, alb, "sRGB")
+    _write_jpeg_pixels(normal_p, s, s, nrm, "Non-Color")
+    _write_jpeg_pixels(orm_p, s, s, orm, "Non-Color")
+    return {"albedo": albedo_p, "normal": normal_p, "orm": orm_p}
+
+
 def _load_img(path: Path, colorspace: str) -> bpy.types.Image:
     key = str(path.resolve())
     for img in bpy.data.images:
@@ -195,15 +243,30 @@ def _build_body_kdtree(body: bpy.types.Object) -> Tuple[KDTree, List[Vector], Li
     mw = body.matrix_world
     nmat = mw.to_3x3().inverted_safe().transposed()
     verts = body.data.vertices
+    basis = body.data.shape_keys.key_blocks["Basis"] if body.data.shape_keys else None
     allowed = _body_skin_vertex_indices(body)
     valid_ids = [i for i in range(len(verts)) if allowed is None or i in allowed]
+    # Compute Basis-evaluated head center for guaranteed outward normal direction.
+    top_pts = [mw @ (basis.data[i].co if basis is not None else verts[i].co) for i in valid_ids]
+    top_z = max((p.z for p in top_pts), default=1.75)
+    head_pts = [p for p in top_pts if p.z >= top_z - 0.22]
+    head_center = (
+        sum(head_pts, Vector((0.0, 0.0, 0.0))) / len(head_pts)
+        if head_pts
+        else Vector((0.0, 0.0, top_z - 0.11))
+    )
     kd = KDTree(len(valid_ids))
     cos: List[Vector] = []
     nrms: List[Vector] = []
     for k, i in enumerate(valid_ids):
         v = verts[i]
-        co = mw @ v.co
+        raw_co = basis.data[i].co if basis is not None else v.co
+        co = mw @ raw_co
         no = (nmat @ v.normal).normalized()
+        if no.length < 1e-5:
+            no = (co - head_center).normalized()
+        elif co.z >= top_z - 0.25 and no.dot(co - head_center) < 0.0:
+            no = -no
         cos.append(co)
         nrms.append(no)
         kd.insert(co, k)
@@ -399,7 +462,7 @@ def _add_scalp_cap(
     side_width_frac: float = 0.98,
     nape_drop: float = 0.0,
 ) -> None:
-    """Extract clean scalp cap strictly from body_vg polygons (zero helper cages, outward normals)."""
+    """Extract clean high-hairline scalp cap strictly from Basis body_vg polygons (0 px forehead/eye overlap)."""
     uv_layer = bm.loops.layers.uv.verify()
     mw = body.matrix_world
     nmat = mw.to_3x3().inverted_safe().transposed()
@@ -407,6 +470,10 @@ def _add_scalp_cap(
     if allowed is None:
         raise ValueError("build_scalp_under_cap requires 'body' vertex group to exclude helper cages")
     basis = body.data.shape_keys.key_blocks["Basis"] if body.data.shape_keys else None
+
+    def v_world(vi: int) -> Vector:
+        return mw @ (basis.data[vi].co if basis is not None else body.data.vertices[vi].co)
+
     hc = lm["head_center"]
     eye_z = lm["eye_l"].z
     crown_z = lm["crown_z"]
@@ -414,32 +481,57 @@ def _add_scalp_cap(
     hb = lm["head_back_y"]
     hr = lm["head_rx"]
     h_mid_y = (hy + hb) * 0.5
-    h_span_y = max(0.08, hb - hy)
+
+    # Anchor frontal hairline to actual forehead skin Y (NOT nose-tip head_front_y!).
+    forehead_pts = [
+        v_world(vi)
+        for vi in allowed
+        if eye_z + 0.045 <= v_world(vi).z <= eye_z + 0.088 and abs(v_world(vi).x) <= 0.045
+    ]
+    forehead_y = min((p.y for p in forehead_pts), default=hy + 0.032)
+    h_span_y = max(0.08, hb - forehead_y)
+
+    # Hard safety ceiling prevents ANY triangle spanning into ±55 mm, [-10..+30 mm] around eye_l.z
+    # (even under 33% Heroic / 67% Noble face-triangle morphs).
+    safe_front_min_z = eye_z + 0.064
+    safe_temple_min_z = eye_z + 0.044
+    effective_drop = min(0.0, -forehead_drop) if forehead_drop > 0.0 else 0.0
+
+    def vert_in_cap(co: Vector) -> bool:
+        if co.z < eye_z - 0.048 - nape_drop:
+            return False
+        if abs(co.x) > hr * 1.18:
+            return False
+        # Hard frontal exclusion band across forehead & eyes
+        if abs(co.x) <= 0.068 and co.y < h_mid_y + 0.015:
+            if co.z < safe_front_min_z:
+                return False
+        elif co.y < h_mid_y + 0.005:
+            if co.z < safe_temple_min_z:
+                return False
+        # Smooth high hairline: high across forehead, sweeps down behind ears to nape
+        t_back = _clamp01((co.y - (forehead_y + 0.022)) / h_span_y)
+        min_z = (safe_front_min_z + 0.008 + effective_drop) * (1.0 - t_back) + (eye_z - 0.036 - nape_drop) * t_back
+        if co.z < min_z:
+            return False
+        if side_width_frac < 0.99 and co.y < h_mid_y + 0.075 and co.z < crown_z - 0.015:
+            if abs(co.x) > hr * side_width_frac:
+                return False
+        return True
 
     vmap: Dict[int, bmesh.types.BMVert] = {}
     for poly in body.data.polygons:
         if not all(vi in allowed for vi in poly.vertices):
             continue
-        pc = mw @ poly.center
-        if pc.z < eye_z - 0.055 - nape_drop:
+        # Require EVERY vertex of the polygon to pass (never admit triangles straddling into brow/eyes!).
+        if not all(vert_in_cap(v_world(vi)) for vi in poly.vertices):
             continue
-        # Smooth hairline boundary: high at front forehead, curves down at temples & nape
-        t_back = _clamp01((pc.y - hy) / h_span_y)
-        min_z = (eye_z + 0.050 - forehead_drop) * (1.0 - t_back) + (eye_z - 0.042 - nape_drop) * t_back
-        if pc.z < min_z:
-            continue
-        if abs(pc.x) > hr * 1.18:
-            continue
-        if side_width_frac < 0.99 and pc.y < h_mid_y + 0.075 and pc.z < crown_z - 0.015:
-            if abs(pc.x) > hr * side_width_frac:
-                continue
         verts = []
         for vi in poly.vertices:
             bv = vmap.get(vi)
             if bv is None:
                 v = body.data.vertices[vi]
-                raw_co = basis.data[vi].co if basis is not None else v.co
-                co = mw @ raw_co
+                co = v_world(vi)
                 no = (nmat @ v.normal).normalized()
                 if no.dot(co - hc) < 0.0:
                     no = -no
@@ -542,6 +634,7 @@ def _add_crown_lock(
     steps: int = 8,
     min_off: float = 0.006,
     twist: float = 0.0,
+    segs: int = 6,
 ) -> None:
     r_co, r_idx, _ = kd.find(root_guess)
     root = r_co + nrms[r_idx] * 0.0015
@@ -550,7 +643,431 @@ def _add_crown_lock(
     for i in range(1, len(pts)):
         pts[i] = _snap_outside(pts[i], kd, nrms, min_off)
     ws, ts = _make_clump_profile(steps, width, thick)
-    _add_strand_clump(bm, pts, ws, ts, head_c, segs=6, twist_total=twist)
+    _add_strand_clump(bm, pts, ws, ts, head_c, segs=segs, twist_total=twist)
+
+
+def _add_stylized_short_prototype(
+    bm: bmesh.types.BMesh,
+    body: bpy.types.Object,
+    kd: KDTree,
+    nrms: List[Vector],
+    lm: Dict[str, Vector],
+) -> None:
+    """
+    CC-06 Block B stylized RPG sculpted short hair prototype (BG3 / Overwatch 2 / Veilguard look):
+    - Anchored strictly to actual Basis forehead/ear/crown skin coordinates (NEVER nose-tip head_front_y!)
+    - Continuous sculpted hair base volume extracted from body_vg skull polygons (zero bald gaps at 50°/90°/180°,
+      strictly preserving hard frontal exclusion so 0 frontal/eye vertices exist)
+    - Smooth, cohesive, closely overlapping tapered hair ribbons hugging the volume with embedded roots
+      and inward-tapered nape tips (zero spiky shards, zero protruding root caps, zero alphaMode MASK)
+    """
+    uv_layer = bm.loops.layers.uv.verify()
+    mw = body.matrix_world
+    nmat = mw.to_3x3().inverted_safe().transposed()
+    allowed = _body_skin_vertex_indices(body)
+    if allowed is None:
+        raise ValueError("_add_stylized_short_prototype requires 'body' vertex group")
+    basis = body.data.shape_keys.key_blocks["Basis"] if body.data.shape_keys else None
+
+    def v_world(vi: int) -> Vector:
+        return mw @ (basis.data[vi].co if basis is not None else body.data.vertices[vi].co)
+
+    hc = lm["head_center"]
+    eye_z = lm["eye_l"].z
+    crown_z = lm["crown_z"]
+    hb = lm["head_back_y"]
+    hr = lm["head_rx"]
+
+    # Measure TRUE Basis forehead, ear-top, and rear skull extents
+    forehead_pts = [
+        v_world(vi) for vi in allowed
+        if eye_z + 0.045 <= v_world(vi).z <= eye_z + 0.090 and abs(v_world(vi).x) <= 0.048
+    ]
+    forehead_y = min((p.y for p in forehead_pts), default=lm["head_front_y"] + 0.032)
+    h_mid_y = (forehead_y + hb) * 0.5
+    h_span_y = max(0.10, hb - forehead_y)
+
+    safe_front_min_z = eye_z + 0.064
+
+    # 1) Tight root-backing shell (2.2-3.8 mm) covering crown, temples behind face, and nape
+    def vert_in_shell(co: Vector) -> bool:
+        if co.z < eye_z - 0.048 or abs(co.x) > hr * 1.18:
+            return False
+        # Hard frontal exclusion matching Block A / self-test clearance contract (0 frontal/eye verts!)
+        if abs(co.x) <= 0.064 and co.y < forehead_y + 0.068 and co.z < safe_front_min_z:
+            return False
+        # Smooth temple -> ear-top -> tailored nape curve (no huge bald side notch!)
+        t_back = _clamp01((co.y - (forehead_y + 0.014)) / h_span_y)
+        if t_back < 0.25:
+            min_z = (safe_front_min_z + 0.002) * (1.0 - t_back / 0.25) + (eye_z + 0.032) * (t_back / 0.25)
+        elif t_back < 0.55:
+            tb = (t_back - 0.25) / 0.30
+            min_z = (eye_z + 0.032) * (1.0 - tb) + (eye_z + 0.006) * tb
+        else:
+            tb2 = (t_back - 0.55) / 0.45
+            min_z = (eye_z + 0.006) * (1.0 - tb2) + (eye_z - 0.040) * tb2
+        # Never clip into the ear hole itself
+        if abs(co.x) > hr * 0.80 and forehead_y + 0.055 < co.y < forehead_y + 0.115 and co.z < eye_z + 0.014:
+            return False
+        return co.z >= min_z
+
+    vmap: Dict[int, bmesh.types.BMVert] = {}
+    for poly in body.data.polygons:
+        if not all(vi in allowed for vi in poly.vertices):
+            continue
+        if not all(vert_in_shell(v_world(vi)) for vi in poly.vertices):
+            continue
+        f_verts = []
+        for vi in poly.vertices:
+            bv = vmap.get(vi)
+            if bv is None:
+                v = body.data.vertices[vi]
+                co = v_world(vi)
+                no = (nmat @ v.normal).normalized()
+                if no.dot(co - hc) < 0.0:
+                    no = -no
+                # Tight 2.2-3.8 mm backing shell so ribbons always rise cleanly ABOVE it!
+                h_fac = _clamp01((co.z - eye_z) / max(0.06, crown_z - eye_z))
+                off = 0.0022 + 0.0018 * h_fac
+                bv = bm.verts.new(co + no * off)
+                vmap[vi] = bv
+            f_verts.append(bv)
+        try:
+            f = bm.faces.new(f_verts)
+            f.smooth = True
+            f.normal_update()
+            if f.normal.dot(f.calc_center_median() - hc) < 0.0:
+                f.normal_flip()
+            for lp in f.loops:
+                lv = lp.vert.co
+                u = (lv.x / max(0.05, hr)) * 0.45 + 0.5
+                v_c = _clamp01((crown_z - lv.z) / max(0.09, crown_z - eye_z + 0.06))
+                lp[uv_layer].uv = (u, v_c)
+        except ValueError:
+            pass
+
+    def drape_ribbon(
+        ctrl_pts: Sequence[Vector],
+        off_curve: Sequence[float],
+        base_w: float,
+        base_t: float,
+        *,
+        steps: int = 6,
+        tip_frac: float = 0.16,
+        segs: int = 5,
+        root_taper: float = 0.62,
+    ) -> None:
+        pts_s = _sample_spline(ctrl_pts, steps)
+        n_p = len(pts_s)
+        snapped: List[Vector] = []
+        ws: List[float] = []
+        ts: List[float] = []
+        for k, pg in enumerate(pts_s):
+            f = k / max(1, n_p - 1)
+            oc_pos = f * (len(off_curve) - 1)
+            oi = min(len(off_curve) - 2, int(oc_pos))
+            ot = oc_pos - oi
+            off = off_curve[oi] * (1.0 - ot) + off_curve[oi + 1] * ot
+            co, idx, _ = kd.find(pg)
+            snapped.append(co + nrms[idx] * off)
+            env_r = root_taper + (1.0 - root_taper) * _clamp01(f / 0.18)
+            env_t = 1.0 - (f ** 1.65) * (1.0 - tip_frac)
+            env = env_r * env_t
+            ws.append(base_w * max(0.10, env))
+            ts.append(base_t * max(0.10, env))
+        _add_strand_clump(bm, snapped, ws, ts, hc, segs=segs)
+
+    def skull_pt(x_norm: float, deg: float, r_scale: float = 1.0) -> Vector:
+        ang = math.radians(deg)
+        r_y = h_span_y * 0.54 * r_scale
+        r_z = (crown_z - eye_z + 0.010) * r_scale
+        return Vector((
+            x_norm * hr * r_scale,
+            h_mid_y - math.cos(ang) * r_y,
+            eye_z + 0.008 + math.sin(ang) * r_z,
+        ))
+
+    # 2) Lush overlapping crown ribbons sweeping back from hairline part over crown to upper nape
+    for i in range(11):
+        u = (i / 10.0) * 2.0 - 1.0
+        part_dir = 1.0 if u >= -0.22 else -1.0
+        sweep = part_dir * 0.14 * (1.0 - 0.55 * abs(u))
+        start_deg = 48.0 + abs(u) * 8.0
+        ctrl = [
+            skull_pt(u * 0.80, start_deg),
+            skull_pt(u * 0.88 + sweep * 0.5, start_deg + 36.0),
+            skull_pt(u * 0.90 + sweep, start_deg + 78.0),
+            skull_pt(u * 0.82 + sweep * 0.7, 168.0),
+        ]
+        drape_ribbon(ctrl, [0.0055, 0.0140, 0.0135, 0.0050], 0.025, 0.0088, steps=6, tip_frac=0.18)
+
+    # 3) Sculpted top hero ridge waves (stylized BG3/Overwatch contour between horns)
+    for i in range(7):
+        u = (i / 6.0) * 2.0 - 1.0
+        part_dir = 1.0 if u >= -0.20 else -1.0
+        sweep = part_dir * 0.16 * (1.0 - 0.5 * abs(u))
+        start_deg = 52.0 + (i % 2) * 5.0
+        ctrl = [
+            skull_pt(u * 0.56, start_deg),
+            skull_pt(u * 0.62 + sweep * 0.7, start_deg + 32.0),
+            skull_pt(u * 0.60 + sweep, start_deg + 68.0),
+            skull_pt(u * 0.52 + sweep * 0.6, 150.0),
+        ]
+        drape_ribbon(ctrl, [0.0075, 0.0195, 0.0170, 0.0065], 0.020, 0.0092, steps=5, tip_frac=0.10, root_taper=0.50)
+
+    # 4) Temple / sideburn sweep locks filling the sides seamlessly from hairline back above/behind ears
+    for side in (-1.0, 1.0):
+        for j in range(4):
+            fj = j / 3.0
+            y_start = forehead_y + 0.036 + fj * 0.024
+            z_start = eye_z + 0.068 - fj * 0.014
+            ctrl = [
+                Vector((side * (hr * 0.88), y_start, z_start)),
+                Vector((side * (hr * 0.99), y_start + 0.026, z_start - 0.016 - fj * 0.010)),
+                Vector((side * (hr * 1.00), y_start + 0.056, eye_z + 0.034 - fj * 0.016)),
+                Vector((side * (hr * 0.92), y_start + 0.078, eye_z + 0.014 - fj * 0.018)),
+            ]
+            drape_ribbon(ctrl, [0.0040, 0.0105, 0.0100, 0.0038], 0.023, 0.0080, steps=5, tip_frac=0.16, root_taper=0.58)
+
+    # 4b) Upper-temple bridge ribbons (3 per side) closing the parietal curve behind the horns
+    for side in (-1.0, 1.0):
+        for j in range(3):
+            fj = j / 2.0
+            deg0 = 62.0 + j * 14.0
+            p0 = skull_pt(side * 0.90, deg0)
+            y_end = hb - 0.025
+            y_span = max(0.06, y_end - (forehead_y + 0.055))
+            ctrl = [
+                p0,
+                Vector((side * (hr * 1.02), forehead_y + 0.055 + y_span * 0.30, eye_z + 0.088 - fj * 0.014)),
+                Vector((side * (hr * 1.02), forehead_y + 0.055 + y_span * 0.68, eye_z + 0.062 - fj * 0.014)),
+                Vector((side * (hr * 0.96), y_end, eye_z + 0.036 - fj * 0.010)),
+            ]
+            drape_ribbon(ctrl, [0.0060, 0.0140, 0.0130, 0.0050], 0.025, 0.0090, steps=5, tip_frac=0.18, root_taper=0.62)
+
+    # 5) Tailored overlapping rear/nape locks (tucked inward at bottom -> zero saw-teeth at 180°!)
+    n_back = 13
+    for i in range(n_back):
+        frac = i / (n_back - 1)
+        ang = (-0.50 + frac * 1.00) * math.pi
+        is_side = abs(ang) > 0.36 * math.pi
+        sx = math.sin(ang) * hr * 0.98
+        sy = h_mid_y + math.cos(ang) * h_span_y * 0.54
+        z_top = eye_z + 0.054
+        z_bot = eye_z + (0.008 if is_side else -0.048)
+        ctrl = [
+            Vector((sx, sy, z_top)),
+            Vector((sx * 1.02, sy + 0.004 * math.cos(ang), (z_top * 2 + z_bot) / 3)),
+            Vector((sx * 0.98, sy + 0.006 * math.cos(ang), (z_top + z_bot * 2) / 3)),
+            Vector((sx * 0.88, sy + 0.002 * math.cos(ang), z_bot)),
+        ]
+        drape_ribbon(ctrl, [0.0055, 0.0110, 0.0085, 0.0028], 0.025, 0.0082, steps=5, tip_frac=0.22, root_taper=0.68)
+
+
+def _add_stylized_full_beard_prototype(
+    bm: bmesh.types.BMesh,
+    body: bpy.types.Object,
+    kd: KDTree,
+    nrms: List[Vector],
+    lm: Dict[str, Vector],
+) -> None:
+    """
+    CC-06 Block B stylized RPG sculpted full beard prototype:
+    - Continuous fitted jaw/cheek/chin beard shell from Basis body_vg (ZERO picket-fence skin gaps!)
+    - Clean oval mouth opening kept clear of lips & teeth during ARKit jawOpen
+    - Tailored warrior chin beard (~7.2 cm below chin, rounded taper) with smooth overlapping locks
+    - Skin-hugging arched mustache blending seamlessly down around mouth corners into cheek beard
+    """
+    uv_layer = bm.loops.layers.uv.verify()
+    mw = body.matrix_world
+    nmat = mw.to_3x3().inverted_safe().transposed()
+    allowed = _body_skin_vertex_indices(body)
+    if allowed is None:
+        raise ValueError("_add_stylized_full_beard_prototype requires 'body' vertex group")
+    basis = body.data.shape_keys.key_blocks["Basis"] if body.data.shape_keys else None
+
+    def v_world(vi: int) -> Vector:
+        return mw @ (basis.data[vi].co if basis is not None else body.data.vertices[vi].co)
+
+    hc = lm["head_center"]
+    eye_z = lm["eye_l"].z
+    jz = lm["jaw_z"]
+    jy = lm["jaw_front_y"]
+    hr = lm["head_rx"]
+
+    # Measure TRUE Basis mouth & chin center from body_vg skin
+    chin_pts = [
+        v_world(vi) for vi in allowed
+        if jz - 0.010 <= v_world(vi).z <= jz + 0.024 and abs(v_world(vi).x) <= 0.030
+    ]
+    chin_y = min((p.y for p in chin_pts), default=jy)
+    mouth_z = jz + (eye_z - jz) * 0.42
+    upper_lip_pts = [
+        v_world(vi) for vi in allowed
+        if mouth_z - 0.002 <= v_world(vi).z <= mouth_z + 0.016 and abs(v_world(vi).x) <= 0.018
+    ]
+    lip_y = min((p.y for p in upper_lip_pts), default=chin_y - 0.006)
+    ear_y = chin_y + 0.095  # Sideburn back limit in front of ear
+
+    # 1) Continuous sculpted cheek/jaw/chin base beard volume (feathered from cheek edge -> lush chin)
+    def vert_in_beard_shell(co: Vector) -> bool:
+        if co.y > ear_y or co.z < jz - 0.018 or abs(co.x) > hr * 0.96:
+            return False
+        # Upper cheek line: stays well below eyes & sweeps up toward sideburns near ear
+        ax = abs(co.x)
+        t_side = _clamp01((co.y - chin_y) / max(0.05, ear_y - chin_y))
+        cheek_max_z = (mouth_z - 0.008) * (1.0 - t_side) + (eye_z - 0.020) * t_side
+        if ax < 0.036:
+            cheek_max_z = min(cheek_max_z, mouth_z - 0.012)
+        if co.z > cheek_max_z:
+            return False
+        # Clean mouth opening ellipse so lips & teeth stay 100% unoccluded during ARKit speech!
+        if co.y < chin_y + 0.042:
+            mx = ax / 0.031
+            mz = (co.z - (mouth_z + 0.001)) / 0.0155
+            if mx * mx + mz * mz < 1.0:
+                return False
+        return True
+
+    vmap: Dict[int, bmesh.types.BMVert] = {}
+    for poly in body.data.polygons:
+        if not all(vi in allowed for vi in poly.vertices):
+            continue
+        if not all(vert_in_beard_shell(v_world(vi)) for vi in poly.vertices):
+            continue
+        f_verts = []
+        for vi in poly.vertices:
+            bv = vmap.get(vi)
+            if bv is None:
+                v = body.data.vertices[vi]
+                co = v_world(vi)
+                no = (nmat @ v.normal).normalized()
+                if no.dot(co - hc) < 0.0:
+                    no = -no
+                # Tight backing shell (2.0-5.2 mm) inset under sculpted locks so zero jagged edges show
+                t_side = _clamp01((co.y - chin_y) / max(0.05, ear_y - chin_y))
+                cheek_max_z = (mouth_z - 0.010) * (1.0 - t_side) + (eye_z - 0.028) * t_side
+                edge_d = _clamp01((cheek_max_z - co.z) / 0.028)
+                off = 0.0020 + 0.0034 * (edge_d ** 0.75)
+                bv = bm.verts.new(co + no * off)
+                vmap[vi] = bv
+            f_verts.append(bv)
+        try:
+            f = bm.faces.new(f_verts)
+            f.smooth = True
+            f.normal_update()
+            if f.normal.dot(f.calc_center_median() - hc) < 0.0:
+                f.normal_flip()
+            for lp in f.loops:
+                lv = lp.vert.co
+                u = (lv.x / max(0.04, hr)) * 0.5 + 0.5
+                v_c = _clamp01((eye_z - lv.z) / 0.14)
+                lp[uv_layer].uv = (u, v_c)
+        except ValueError:
+            pass
+
+    def drape_beard_lock(
+        ctrl_pts: Sequence[Vector],
+        off_curve: Sequence[float],
+        base_w: float,
+        base_t: float,
+        *,
+        steps: int = 6,
+        snap_frac_end: float = 1.0,
+        tip_frac: float = 0.18,
+        segs: int = 5,
+    ) -> None:
+        pts_s = _sample_spline(ctrl_pts, steps)
+        pts: List[Vector] = []
+        ws: List[float] = []
+        ts: List[float] = []
+        n_p = len(pts_s)
+        for k, pg in enumerate(pts_s):
+            f = k / max(1, n_p - 1)
+            oc_pos = f * (len(off_curve) - 1)
+            oi = min(len(off_curve) - 2, int(oc_pos))
+            ot = oc_pos - oi
+            off = off_curve[oi] * (1.0 - ot) + off_curve[oi + 1] * ot
+            if f <= snap_frac_end:
+                co, idx, _ = kd.find(pg)
+                pts.append(co + nrms[idx] * off)
+            else:
+                pts.append(pg)
+            env_r = 0.56 + 0.44 * _clamp01(f / 0.22)
+            env_t = 1.0 - (f ** 1.7) * (1.0 - tip_frac)
+            env = env_r * env_t
+            ws.append(base_w * max(0.10, env))
+            ts.append(base_t * max(0.10, env))
+        _add_strand_clump(bm, pts, ws, ts, hc, segs=segs)
+
+    # 2) Tight upper-lip mustache curving organically down into cheek beard at mouth corners
+    for side in (-1.0, 1.0):
+        m_ctrl = [
+            Vector((side * 0.004, lip_y - 0.001, mouth_z + 0.011)),
+            Vector((side * 0.017, lip_y + 0.003, mouth_z + 0.008)),
+            Vector((side * 0.030, lip_y + 0.012, mouth_z + 0.000)),
+            Vector((side * 0.039, lip_y + 0.025, mouth_z - 0.016)),
+            Vector((side * 0.042, lip_y + 0.034, mouth_z - 0.034)),
+        ]
+        drape_beard_lock(m_ctrl, [0.0028, 0.0048, 0.0052, 0.0044], 0.0092, 0.0055, steps=6, snap_frac_end=1.0, tip_frac=0.22)
+
+    # 3) Cheek-hugging sideburn-to-jaw transition curtain (ALL points snapped along cheek -> zero L-bends!)
+    for side in (-1.0, 1.0):
+        for j in range(6):
+            fj = j / 5.0
+            rx_top = side * (hr * (0.64 + fj * 0.26))
+            ry_top = chin_y + 0.030 + fj * 0.056
+            rz_top = mouth_z - 0.010 + fj * 0.036
+            drop_j = 0.068 * (1.0 - 0.42 * fj)
+            ctrl = [
+                Vector((rx_top, ry_top, rz_top)),
+                Vector((rx_top * 0.96, ry_top - 0.008, (rz_top + jz) * 0.5)),
+                Vector((rx_top * 0.88, ry_top - 0.014, jz - drop_j * 0.16)),
+                Vector((rx_top * 0.76, ry_top - 0.012, jz - drop_j * 0.55)),
+            ]
+            drape_beard_lock(ctrl, [0.0028, 0.0072, 0.0085, 0.0065], 0.0185, 0.0092, steps=6, snap_frac_end=0.72, tip_frac=0.24)
+
+    # 4) Tailored rounded-taper warrior chin curtain (11 cohesive overlapping locks, ~6.8 cm drop!)
+    n_chin = 11
+    for i in range(n_chin):
+        u = (i / (n_chin - 1)) * 2.0 - 1.0
+        au = abs(u)
+        rx = u * 0.052
+        ry = chin_y + (au * au) * 0.026
+        rz = jz + 0.026 - au * 0.004
+        drop = 0.072 * (1.0 - 0.36 * (au ** 1.4))
+        ctrl = [
+            Vector((rx, ry, rz)),
+            Vector((rx * 0.94, ry - 0.008, jz - drop * 0.18)),
+            Vector((rx * 0.78, ry - 0.011, jz - drop * 0.58)),
+            Vector((rx * 0.52, ry - 0.006, jz - drop)),
+        ]
+        drape_beard_lock(ctrl, [0.0038, 0.0095, 0.0085, 0.0048], 0.0185, 0.0108, steps=6, snap_frac_end=0.36, tip_frac=0.26)
+
+    # 5) Subtle hero chin front locks (gives lush sculpted volume without broom look)
+    for i in range(5):
+        u = (i / 4.0) * 2.0 - 1.0
+        au = abs(u)
+        rx = u * 0.028
+        ry = chin_y + au * 0.008
+        drop = 0.078 - au * 0.018
+        ctrl = [
+            Vector((rx, ry, jz + 0.022)),
+            Vector((rx * 0.92, ry - 0.012, jz - drop * 0.24)),
+            Vector((rx * 0.70, ry - 0.013, jz - drop * 0.65)),
+            Vector((rx * 0.44, ry - 0.006, jz - drop)),
+        ]
+        drape_beard_lock(ctrl, [0.0055, 0.0125, 0.0105, 0.0055], 0.0165, 0.0115, steps=5, snap_frac_end=0.25, tip_frac=0.24)
+
+    # 6) Under-chin solid tapered core (prevents any see-through gap in profile/low angles)
+    for u in (-0.55, 0.0, 0.55):
+        rx = u * 0.022
+        ctrl = [
+            Vector((rx, chin_y + 0.024, jz + 0.004)),
+            Vector((rx * 0.80, chin_y + 0.010, jz - 0.028)),
+            Vector((rx * 0.48, chin_y + 0.002, jz - 0.064)),
+        ]
+        drape_beard_lock(ctrl, [0.0035, 0.0, 0.0], 0.021, 0.014, steps=4, snap_frac_end=0.35, tip_frac=0.26)
 
 
 def build_sculpted_hair(
@@ -576,15 +1093,16 @@ def build_sculpted_hair(
     h_span_y = hb - hy
 
     is_shaved_sides = hair_id in ("warrior-mohawk", "buzz-undercut")
-    _add_scalp_cap(
-        bm,
-        body,
-        lm,
-        offset_m=0.0028,
-        forehead_drop=0.006 if hair_id in ("short", "crew-cut") else 0.0,
-        side_width_frac=0.98,
-        nape_drop=0.008 if hair_id in ("long", "silver-cascade", "dwarf-braids") else 0.0,
-    )
+    if hair_id != "short":
+        _add_scalp_cap(
+            bm,
+            body,
+            lm,
+            offset_m=0.0028,
+            forehead_drop=0.006 if hair_id == "crew-cut" else 0.0,
+            side_width_frac=0.98,
+            nape_drop=0.008 if hair_id in ("long", "silver-cascade", "dwarf-braids") else 0.0,
+        )
 
     if hair_id == "warrior-mohawk":
         for i in range(11):
@@ -598,7 +1116,10 @@ def build_sculpted_hair(
                 0.018, 0.016, steps=5,
             )
 
-    elif hair_id in ("short", "crew-cut"):
+    elif hair_id == "short":
+        _add_stylized_short_prototype(bm, body, kd, nrms, lm)
+
+    elif hair_id == "crew-cut":
         n_locks = 12 if hair_id == "crew-cut" else 14
         lock_len = 0.032 if hair_id == "crew-cut" else 0.056
         for i in range(n_locks):
@@ -810,6 +1331,10 @@ def build_sculpted_beard(
     hr = lm["head_rx"]
     eye_z = lm["eye_l"].z
     mouth_z = jz + (eye_z - jz) * 0.36
+
+    if beard_id == "beard-full":
+        _add_stylized_full_beard_prototype(bm, body, kd, nrms, lm)
+        return _finalize_bmesh_obj(f"Beard_{beard_id}", bm, mat_b, rig), extras
 
     # Mustache locks (all beard styles except pure goatee still benefit; mustache-thin is solo)
     if beard_id in ("mustache-thin", "beard-short", "beard-full", "beard-braided", "goatee"):

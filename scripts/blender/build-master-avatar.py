@@ -1243,11 +1243,13 @@ def create_eye_iris_image(name: str, iris_rgb=(65, 130, 175)) -> bpy.types.Image
 def bake_smooth_underwear_rgba(
     obj: bpy.types.Object,
     variant: str,
-    size: int = 1024,
+    size: int = 2048,
 ) -> bpy.types.Image:
     """
     Rasterize a smooth, matte gray athletic underwear garment RGBA texture in UV space
     matching the Golden Reference sheets (human-male-style-ref.png / human-female-style-ref.png).
+    Uses signed-distance smoothstep AA alpha over ±2.2 mm at 2048x2048 so alphaMode:MASK
+    renders crisp, non-pixelated curved straps and hems via GPU bilinear interpolation.
     """
     img = bpy.data.images.new(name=f"SagaTree_Underwear_{variant}", width=size, height=size, alpha=True)
     pixels = [0.0] * (size * size * 4)
@@ -1270,15 +1272,15 @@ def bake_smooth_underwear_rgba(
     if include_top:
         shorts_lo = z0 + 0.435 * h
         shorts_hi = z0 + 0.540 * h
-        shorts_base = (0.255, 0.280, 0.325, 1.0)  # Matte cool medium-gray briefs (#8B919C)
-        shorts_trim = (0.190, 0.210, 0.250, 1.0)  # Subtle darker waistband/seam
-        bra_base = (0.360, 0.390, 0.440, 1.0)     # Matte light cool-gray sports bra (#A2A8B2)
-        bra_trim = (0.270, 0.295, 0.340, 1.0)     # Subtle underband/hem
+        shorts_base = (0.255, 0.280, 0.325)
+        shorts_trim = (0.190, 0.210, 0.250)
+        bra_base = (0.360, 0.390, 0.440)
+        bra_trim = (0.270, 0.295, 0.340)
     else:
         shorts_lo = z0 + 0.415 * h
         shorts_hi = z0 + 0.540 * h
-        shorts_base = (0.340, 0.360, 0.400, 1.0)  # Matte medium-gray boxer briefs (ACES/MToon calibrated)
-        shorts_trim = (0.220, 0.240, 0.280, 1.0)  # Subtle darker elastic waistband
+        shorts_base = (0.340, 0.360, 0.400)
+        shorts_trim = (0.220, 0.240, 0.280)
         bra_base = shorts_base
         bra_trim = shorts_trim
     shorts_max_x = 0.22
@@ -1286,44 +1288,60 @@ def bake_smooth_underwear_rgba(
     top_hi = z0 + 0.778 * h
     top_max_x = 0.152
     strap_hi = z0 + 0.848 * h
+    aa_w = 0.0022
+
+    def smooth01(t: float) -> float:
+        if t <= 0.0:
+            return 0.0
+        if t >= 1.0:
+            return 1.0
+        return t * t * (3.0 - 2.0 * t)
+
+    def sdf_to_alpha(signed_dist_inside_pos: float) -> float:
+        return smooth01((signed_dist_inside_pos + aa_w) / (2.0 * aa_w))
 
     def garment_sample(px: float, py: float, pz: float) -> Tuple[float, float, float, float]:
         ax = abs(px)
-        # Boxer briefs / briefs with subtle darker waistband and hem
-        if shorts_lo <= pz <= shorts_hi and ax <= shorts_max_x:
-            if pz >= shorts_hi - 0.020 or pz <= shorts_lo + 0.008:
-                return shorts_trim
-            return shorts_base
+        best_a = 0.0
+        best_rgb = shorts_base
+
+        # Shorts SDF (inside > 0)
+        d_shorts = min(pz - shorts_lo, shorts_hi - pz, shorts_max_x - ax)
+        a_shorts = sdf_to_alpha(d_shorts)
+        if a_shorts > best_a:
+            best_a = a_shorts
+            best_rgb = shorts_trim if (pz >= shorts_hi - 0.020 or pz <= shorts_lo + 0.008) else shorts_base
+
         if include_top:
-            # Smooth athletic scoop sports bra whose curved armholes flow directly into the straps
             strap_base_center = 0.072
             strap_base_half_w = 0.017
             strap_base_outer = strap_base_center + strap_base_half_w
-            if top_lo <= pz <= strap_hi and ax <= top_max_x:
-                if pz <= top_hi:
-                    t_y = (pz - top_lo) / max(top_hi - top_lo, 1e-4)
-                    # Smooth curve directly from outer chest (top_max_x) into strap outer edge (0.089)
-                    max_ax = top_max_x + (strap_base_outer - top_max_x) * (t_y ** 1.35)
-                    if ax > max_ax:
-                        return (0.0, 0.0, 0.0, 0.0)
-                    # Curved scoop neckline aligned flush with inner strap edge (no horizontal step!)
-                    neck_w = strap_base_center - strap_base_half_w if py < -0.01 else 0.055
-                    neck_d = 0.056 if py < -0.01 else 0.032
-                    if ax < neck_w:
-                        scoop_z = top_hi - neck_d * (1.0 - (ax / neck_w) ** 2)
-                        if pz > scoop_z:
-                            return (0.0, 0.0, 0.0, 0.0)
-                    if pz <= top_lo + 0.014:
-                        return bra_trim
-                    return bra_base
-                else:
-                    # Seamless tapered shoulder straps matching top_hi outer edge (no step!)
-                    t_s = (pz - top_hi) / max(strap_hi - top_hi, 1e-4)
-                    center_ax = strap_base_center + 0.005 * t_s
-                    half_w = strap_base_half_w - 0.002 * t_s
-                    if abs(ax - center_ax) <= half_w:
-                        return bra_base
-        return (0.0, 0.0, 0.0, 0.0)
+            # Continuous top body + strap SDF (no horizontal step seam!)
+            d_top = -1.0
+            if pz <= top_hi:
+                t_y = max(0.0, min(1.0, (pz - top_lo) / max(top_hi - top_lo, 1e-4)))
+                max_ax = top_max_x + (strap_base_outer - top_max_x) * (t_y ** 1.35)
+                d_body = min(pz - top_lo, max_ax - ax)
+                neck_w = strap_base_center - strap_base_half_w if py < -0.01 else 0.055
+                neck_d = 0.056 if py < -0.01 else 0.032
+                if ax < neck_w:
+                    scoop_z = top_hi - neck_d * (1.0 - (ax / neck_w) ** 2)
+                    d_body = min(d_body, scoop_z - pz)
+                d_top = d_body
+            if pz >= top_hi - 0.010:
+                t_s = max(0.0, min(1.0, (pz - top_hi) / max(strap_hi - top_hi, 1e-4)))
+                center_ax = strap_base_center + 0.005 * t_s
+                half_w = strap_base_half_w - 0.002 * t_s
+                d_strap = min(half_w - abs(ax - center_ax), strap_hi - pz)
+                d_top = max(d_top, d_strap)
+            a_top = sdf_to_alpha(d_top)
+            if a_top > best_a:
+                best_a = a_top
+                best_rgb = bra_trim if pz <= top_lo + 0.014 else bra_base
+
+        if best_a <= 0.0:
+            return (0.0, 0.0, 0.0, 0.0)
+        return (best_rgb[0], best_rgb[1], best_rgb[2], best_a)
 
     def fill_tri_uv(uv0, uv1, uv2, c0, c1, c2):
         # Convert UV [0..1] to pixel coords
@@ -1371,23 +1389,27 @@ def bake_smooth_underwear_rgba(
         for k in range(1, len(vs) - 1):
             fill_tri_uv(uvs[0], uvs[k], uvs[k + 1], cos[0], cos[k], cos[k + 1])
 
-    # Smooth alpha edge margin in UV triangle rasterization avoids sawtooth fringes on alphaMode:MASK
-    for py_i in range(size):
-        row = py_i * size
-        for px_i in range(size):
-            if pixels[(row + px_i) * 4 + 3] > 0.0:
-                continue
-            # Check immediate 4-neighbors to bleed garment RGB into transparent gutter pixels
-            # (prevents dark/jagged bilinear fringes on underwear hems).
-            for nx, ny in ((px_i - 1, py_i), (px_i + 1, py_i), (px_i, py_i - 1), (px_i, py_i + 1)):
-                if 0 <= nx < size and 0 <= ny < size:
-                    nidx = (ny * size + nx) * 4
-                    if pixels[nidx + 3] > 0.5:
-                        idx = (row + px_i) * 4
-                        pixels[idx] = pixels[nidx]
-                        pixels[idx + 1] = pixels[nidx + 1]
-                        pixels[idx + 2] = pixels[nidx + 2]
-                        break
+    # 4-pass RGB gutter bleed avoids dark/jagged bilinear fringes on curved straps & hems
+    for _pass in range(4):
+        updates = []
+        for py_i in range(size):
+            row = py_i * size
+            for px_i in range(size):
+                idx = (row + px_i) * 4
+                if pixels[idx + 3] > 0.01 or (pixels[idx] + pixels[idx + 1] + pixels[idx + 2]) > 0.0:
+                    continue
+                for nx, ny in ((px_i - 1, py_i), (px_i + 1, py_i), (px_i, py_i - 1), (px_i, py_i + 1)):
+                    if 0 <= nx < size and 0 <= ny < size:
+                        nidx = (ny * size + nx) * 4
+                        if pixels[nidx + 3] > 0.25 or (pixels[nidx] + pixels[nidx + 1] + pixels[nidx + 2]) > 0.0:
+                            updates.append((idx, pixels[nidx], pixels[nidx + 1], pixels[nidx + 2]))
+                            break
+        if not updates:
+            break
+        for idx, r, g, b in updates:
+            pixels[idx] = r
+            pixels[idx + 1] = g
+            pixels[idx + 2] = b
 
     img.pixels.foreach_set(pixels)
     img.pack()
@@ -1434,8 +1456,8 @@ def build_underwear_shell(
 
     keep_indices = {i for i in range(len(uw.data.vertices)) if keep_vert(i)}
 
-    # Bake smooth RGBA mask BEFORE deleting verts so UV matches 1:1
-    uw_img = bake_smooth_underwear_rgba(uw, variant, size=1024)
+    # Bake smooth 2048px AA-SDF RGBA mask BEFORE deleting verts so UV matches 1:1
+    uw_img = bake_smooth_underwear_rgba(uw, variant, size=2048)
 
     bpy.ops.object.mode_set(mode="OBJECT")
     bpy.ops.object.select_all(action="DESELECT")

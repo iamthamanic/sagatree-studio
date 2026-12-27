@@ -3,7 +3,7 @@
   "license": "CC0-1.0",
   "meshyCreditsUsed": 0,
   "count": 159,
-  "totalBytes": 51043416,
+  "totalBytes": 52654880,
   "assets": [
     {
       "id": "robe",
@@ -321,15 +321,14 @@
       "variant": "masculine",
       "label": "Kurz",
       "path": "/assets/avatars/traits/hair/short/masculine.glb",
-      "bytes": 619248,
-      "verts": 1680,
-      "shapeKeys": 10,
+      "bytes": 514732,
+      "verts": 2758,
+      "shapeKeys": 24,
       "sources": [
-        "hair/short01/short01.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
+        "blender-5.0-sculpted-hair-prototype"
       ],
       "authors": [
-        "MakeHuman Community"
+        "SagaTree 0-Credit Pipeline"
       ],
       "license": "CC0-1.0"
     },
@@ -339,7 +338,7 @@
       "variant": "masculine",
       "label": "Lang",
       "path": "/assets/avatars/traits/hair/long/masculine.glb",
-      "bytes": 458608,
+      "bytes": 499204,
       "verts": 1453,
       "shapeKeys": 10,
       "sources": [
@@ -357,7 +356,7 @@
       "variant": "masculine",
       "label": "Geflochten",
       "path": "/assets/avatars/traits/hair/braided/masculine.glb",
-      "bytes": 315012,
+      "bytes": 355604,
       "verts": 1793,
       "shapeKeys": 10,
       "sources": [
@@ -375,7 +374,7 @@
       "variant": "masculine",
       "label": "Wild",
       "path": "/assets/avatars/traits/hair/wild/masculine.glb",
-      "bytes": 372628,
+      "bytes": 413220,
       "verts": 636,
       "shapeKeys": 10,
       "sources": [
@@ -393,7 +392,7 @@
       "variant": "masculine",
       "label": "Topknot",
       "path": "/assets/avatars/traits/hair/topknot/masculine.glb",
-      "bytes": 538832,
+      "bytes": 579424,
       "verts": 1567,
       "shapeKeys": 10,
       "sources": [
@@ -411,7 +410,7 @@
       "variant": "masculine",
       "label": "Silberkaskade",
       "path": "/assets/avatars/traits/hair/silver-cascade/masculine.glb",
-      "bytes": 192136,
+      "bytes": 232728,
       "verts": 569,
       "shapeKeys": 10,
       "sources": [
@@ -429,7 +428,7 @@
       "variant": "masculine",
       "label": "Kriegs-Iro",
       "path": "/assets/avatars/traits/hair/warrior-mohawk/masculine.glb",
-      "bytes": 467264,
+      "bytes": 495512,
       "verts": 698,
       "shapeKeys": 10,
       "sources": [
@@ -447,7 +446,7 @@
       "variant": "masculine",
       "label": "Zwergenzöpfe",
       "path": "/assets/avatars/traits/hair/dwarf-braids/masculine.glb",
-      "bytes": 415168,
+      "bytes": 455764,
       "verts": 1248,
       "shapeKeys": 10,
       "sources": [
@@ -465,7 +464,7 @@
       "variant": "masculine",
       "label": "Magierfrisur",
       "path": "/assets/avatars/traits/hair/mage-hood-hair/masculine.glb",
-      "bytes": 524900,
+      "bytes": 565492,
       "verts": 1288,
       "shapeKeys": 10,
       "sources": [
@@ -483,7 +482,7 @@
       "variant": "masculine",
       "label": "Undercut",
       "path": "/assets/avatars/traits/hair/buzz-undercut/masculine.glb",
-      "bytes": 433888,
+      "bytes": 462136,
       "verts": 590,
       "shapeKeys": 10,
       "sources": [
@@ -501,7 +500,7 @@
       "variant": "masculine",
       "label": "Neon-Spikes",
       "path": "/assets/avatars/traits/hair/neon-spikes/masculine.glb",
-      "bytes": 355588,
+      "bytes": 396180,
       "verts": 761,
       "shapeKeys": 10,
       "sources": [
@@ -519,7 +518,7 @@
       "variant": "masculine",
       "label": "Datenkabel",
       "path": "/assets/avatars/traits/hair/data-cables/masculine.glb",
-      "bytes": 533228,
+      "bytes": 573828,
       "verts": 1688,
       "shapeKeys": 10,
       "sources": [
@@ -537,7 +536,7 @@
       "variant": "masculine",
       "label": "Zero-G",
       "path": "/assets/avatars/traits/hair/zero-g-float/masculine.glb",
-      "bytes": 523624,
+      "bytes": 564216,
       "verts": 501,
       "shapeKeys": 10,
       "sources": [
@@ -555,7 +554,7 @@
       "variant": "masculine",
       "label": "Crew Cut",
       "path": "/assets/avatars/traits/hair/crew-cut/masculine.glb",
-      "bytes": 483148,
+      "bytes": 523744,
       "verts": 1246,
       "shapeKeys": 10,
       "sources": [
@@ -573,7 +572,7 @@
       "variant": "masculine",
       "label": "Tech-Pferdeschwanz",
       "path": "/assets/avatars/traits/hair/ponytail-tech/masculine.glb",
-      "bytes": 265656,
+      "bytes": 306248,
       "verts": 1291,
       "shapeKeys": 10,
       "sources": [
@@ -608,14 +607,14 @@
       "variant": "masculine",
       "label": "Vollbart",
       "path": "/assets/avatars/traits/beard/beard-full/masculine.glb",
-      "bytes": 423400,
-      "verts": 2263,
-      "shapeKeys": 10,
+      "bytes": 374948,
+      "verts": 1872,
+      "shapeKeys": 18,
       "sources": [
-        "clothes/rehmanpolanski_beard_viking/rehmanpolanski_beard_viking.mhclo"
+        "blender-5.0-sculpted-beard-prototype"
       ],
       "authors": [
-        "Rehman Polanski"
+        "SagaTree 0-Credit Pipeline"
       ],
       "license": "CC0-1.0"
     },
@@ -694,7 +693,7 @@
       "label": "Natürlich",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-natural/masculine.glb",
       "bytes": 149164,
-      "verts": 108,
+      "verts": 146,
       "shapeKeys": 37,
       "sources": [
         "blender-5.0-sculpted-eyebrows"
@@ -795,9 +794,9 @@
       "variant": "masculine",
       "label": "Gebogene Hörner",
       "path": "/assets/avatars/traits/head-props/horns-curved/masculine.glb",
-      "bytes": 106088,
-      "verts": 608,
-      "shapeKeys": 19,
+      "bytes": 213056,
+      "verts": 708,
+      "shapeKeys": 29,
       "sources": [
         "blender-5.0-procedural"
       ],
@@ -1324,7 +1323,7 @@
       "variant": "feminine",
       "label": "Kurz",
       "path": "/assets/avatars/traits/hair/short/feminine.glb",
-      "bytes": 655940,
+      "bytes": 693824,
       "verts": 1979,
       "shapeKeys": 10,
       "sources": [
@@ -1342,7 +1341,7 @@
       "variant": "feminine",
       "label": "Lang",
       "path": "/assets/avatars/traits/hair/long/feminine.glb",
-      "bytes": 499944,
+      "bytes": 537888,
       "verts": 1753,
       "shapeKeys": 10,
       "sources": [
@@ -1360,7 +1359,7 @@
       "variant": "feminine",
       "label": "Geflochten",
       "path": "/assets/avatars/traits/hair/braided/feminine.glb",
-      "bytes": 356824,
+      "bytes": 394748,
       "verts": 2085,
       "shapeKeys": 10,
       "sources": [
@@ -1378,7 +1377,7 @@
       "variant": "feminine",
       "label": "Wild",
       "path": "/assets/avatars/traits/hair/wild/feminine.glb",
-      "bytes": 408616,
+      "bytes": 446544,
       "verts": 944,
       "shapeKeys": 10,
       "sources": [
@@ -1396,7 +1395,7 @@
       "variant": "feminine",
       "label": "Topknot",
       "path": "/assets/avatars/traits/hair/topknot/feminine.glb",
-      "bytes": 569696,
+      "bytes": 607620,
       "verts": 1864,
       "shapeKeys": 10,
       "sources": [
@@ -1414,7 +1413,7 @@
       "variant": "feminine",
       "label": "Silberkaskade",
       "path": "/assets/avatars/traits/hair/silver-cascade/feminine.glb",
-      "bytes": 226024,
+      "bytes": 263964,
       "verts": 870,
       "shapeKeys": 10,
       "sources": [
@@ -1432,7 +1431,7 @@
       "variant": "feminine",
       "label": "Kriegs-Iro",
       "path": "/assets/avatars/traits/hair/warrior-mohawk/feminine.glb",
-      "bytes": 503152,
+      "bytes": 529296,
       "verts": 1023,
       "shapeKeys": 10,
       "sources": [
@@ -1450,7 +1449,7 @@
       "variant": "feminine",
       "label": "Zwergenzöpfe",
       "path": "/assets/avatars/traits/hair/dwarf-braids/feminine.glb",
-      "bytes": 449476,
+      "bytes": 487416,
       "verts": 1545,
       "shapeKeys": 10,
       "sources": [
@@ -1468,7 +1467,7 @@
       "variant": "feminine",
       "label": "Magierfrisur",
       "path": "/assets/avatars/traits/hair/mage-hood-hair/feminine.glb",
-      "bytes": 559996,
+      "bytes": 597924,
       "verts": 1596,
       "shapeKeys": 10,
       "sources": [
@@ -1486,7 +1485,7 @@
       "variant": "feminine",
       "label": "Undercut",
       "path": "/assets/avatars/traits/hair/buzz-undercut/feminine.glb",
-      "bytes": 469164,
+      "bytes": 495308,
       "verts": 906,
       "shapeKeys": 10,
       "sources": [
@@ -1504,7 +1503,7 @@
       "variant": "feminine",
       "label": "Neon-Spikes",
       "path": "/assets/avatars/traits/hair/neon-spikes/feminine.glb",
-      "bytes": 391512,
+      "bytes": 429436,
       "verts": 1069,
       "shapeKeys": 10,
       "sources": [
@@ -1522,7 +1521,7 @@
       "variant": "feminine",
       "label": "Datenkabel",
       "path": "/assets/avatars/traits/hair/data-cables/feminine.glb",
-      "bytes": 570928,
+      "bytes": 608864,
       "verts": 1995,
       "shapeKeys": 10,
       "sources": [
@@ -1540,7 +1539,7 @@
       "variant": "feminine",
       "label": "Zero-G",
       "path": "/assets/avatars/traits/hair/zero-g-float/feminine.glb",
-      "bytes": 559716,
+      "bytes": 597644,
       "verts": 809,
       "shapeKeys": 10,
       "sources": [
@@ -1558,7 +1557,7 @@
       "variant": "feminine",
       "label": "Crew Cut",
       "path": "/assets/avatars/traits/hair/crew-cut/feminine.glb",
-      "bytes": 519252,
+      "bytes": 557136,
       "verts": 1548,
       "shapeKeys": 10,
       "sources": [
@@ -1576,7 +1575,7 @@
       "variant": "feminine",
       "label": "Tech-Pferdeschwanz",
       "path": "/assets/avatars/traits/hair/ponytail-tech/feminine.glb",
-      "bytes": 301804,
+      "bytes": 339732,
       "verts": 1599,
       "shapeKeys": 10,
       "sources": [
@@ -2327,7 +2326,7 @@
       "variant": "neutral",
       "label": "Kurz",
       "path": "/assets/avatars/traits/hair/short/neutral.glb",
-      "bytes": 654996,
+      "bytes": 694160,
       "verts": 2003,
       "shapeKeys": 10,
       "sources": [
@@ -2345,7 +2344,7 @@
       "variant": "neutral",
       "label": "Lang",
       "path": "/assets/avatars/traits/hair/long/neutral.glb",
-      "bytes": 493196,
+      "bytes": 532356,
       "verts": 1763,
       "shapeKeys": 10,
       "sources": [
@@ -2363,7 +2362,7 @@
       "variant": "neutral",
       "label": "Geflochten",
       "path": "/assets/avatars/traits/hair/braided/neutral.glb",
-      "bytes": 345268,
+      "bytes": 384364,
       "verts": 2094,
       "shapeKeys": 10,
       "sources": [
@@ -2381,7 +2380,7 @@
       "variant": "neutral",
       "label": "Wild",
       "path": "/assets/avatars/traits/hair/wild/neutral.glb",
-      "bytes": 404508,
+      "bytes": 443604,
       "verts": 932,
       "shapeKeys": 10,
       "sources": [
@@ -2399,7 +2398,7 @@
       "variant": "neutral",
       "label": "Topknot",
       "path": "/assets/avatars/traits/hair/topknot/neutral.glb",
-      "bytes": 568308,
+      "bytes": 607404,
       "verts": 1854,
       "shapeKeys": 10,
       "sources": [
@@ -2417,7 +2416,7 @@
       "variant": "neutral",
       "label": "Silberkaskade",
       "path": "/assets/avatars/traits/hair/silver-cascade/neutral.glb",
-      "bytes": 225824,
+      "bytes": 264984,
       "verts": 886,
       "shapeKeys": 10,
       "sources": [
@@ -2435,7 +2434,7 @@
       "variant": "neutral",
       "label": "Kriegs-Iro",
       "path": "/assets/avatars/traits/hair/warrior-mohawk/neutral.glb",
-      "bytes": 499440,
+      "bytes": 529420,
       "verts": 1044,
       "shapeKeys": 10,
       "sources": [
@@ -2453,7 +2452,7 @@
       "variant": "neutral",
       "label": "Zwergenzöpfe",
       "path": "/assets/avatars/traits/hair/dwarf-braids/neutral.glb",
-      "bytes": 448968,
+      "bytes": 488128,
       "verts": 1559,
       "shapeKeys": 10,
       "sources": [
@@ -2471,7 +2470,7 @@
       "variant": "neutral",
       "label": "Magierfrisur",
       "path": "/assets/avatars/traits/hair/mage-hood-hair/neutral.glb",
-      "bytes": 556460,
+      "bytes": 595556,
       "verts": 1586,
       "shapeKeys": 10,
       "sources": [
@@ -2489,7 +2488,7 @@
       "variant": "neutral",
       "label": "Undercut",
       "path": "/assets/avatars/traits/hair/buzz-undercut/neutral.glb",
-      "bytes": 465668,
+      "bytes": 495648,
       "verts": 928,
       "shapeKeys": 10,
       "sources": [
@@ -2507,7 +2506,7 @@
       "variant": "neutral",
       "label": "Neon-Spikes",
       "path": "/assets/avatars/traits/hair/neon-spikes/neutral.glb",
-      "bytes": 387732,
+      "bytes": 426828,
       "verts": 1057,
       "shapeKeys": 10,
       "sources": [
@@ -2525,7 +2524,7 @@
       "variant": "neutral",
       "label": "Datenkabel",
       "path": "/assets/avatars/traits/hair/data-cables/neutral.glb",
-      "bytes": 566068,
+      "bytes": 605172,
       "verts": 1983,
       "shapeKeys": 10,
       "sources": [
@@ -2543,7 +2542,7 @@
       "variant": "neutral",
       "label": "Zero-G",
       "path": "/assets/avatars/traits/hair/zero-g-float/neutral.glb",
-      "bytes": 555800,
+      "bytes": 594896,
       "verts": 798,
       "shapeKeys": 10,
       "sources": [
@@ -2561,7 +2560,7 @@
       "variant": "neutral",
       "label": "Crew Cut",
       "path": "/assets/avatars/traits/hair/crew-cut/neutral.glb",
-      "bytes": 518224,
+      "bytes": 557388,
       "verts": 1566,
       "shapeKeys": 10,
       "sources": [
@@ -2579,7 +2578,7 @@
       "variant": "neutral",
       "label": "Tech-Pferdeschwanz",
       "path": "/assets/avatars/traits/hair/ponytail-tech/neutral.glb",
-      "bytes": 297744,
+      "bytes": 336840,
       "verts": 1588,
       "shapeKeys": 10,
       "sources": [

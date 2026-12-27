@@ -925,20 +925,17 @@ export function CharacterEditor() {
                   />
                 ) : null}
                 {editorSurfaces.surfaces.colors ? (
-                  <AvatarCreatorStylePanels
-                    style={creatorStyle} skinTone={skinTone} hairColor={hairColor}
-                    onSkinToneChange={setSkinToneDirty} onHairColorChange={setHairColorDirty} onStyleChange={handleCreatorStyleChange}
+                  <AvatarCreatorStylePanels style={creatorStyle} skinTone={skinTone} hairColor={hairColor} onSkinToneChange={setSkinToneDirty} onHairColorChange={setHairColorDirty} onStyleChange={handleCreatorStyleChange}
                     onFocusRegion={(region) => studioRuntimeRef.current?.animateCameraToFrame(region)} onEyeshadowPreviewChange={(closed) => studioRuntimeRef.current?.setEyesClosedPreview(closed)} equippedEarsTraitId={ears} onEquipHornTrait={(traitId) => handleBaseTraitChange('ears', traitId ?? 'none')}
-                    supportedOnCurrentModel={Boolean(resolvedAvatarModelUrl?.startsWith('/assets/avatars/species/sagatree-master-'))}
-                    disabled={saving}
-                  />
+                    hairTraitId={hairStyle} beardTraitId={creatorStyle.hair.beardTraitId ?? 'none'} eyebrowTraitId={creatorStyle.hair.eyebrowTraitId ?? 'none'} morph={avatarMorph} runtimeLoadStates={modularTraitLoadStates}
+                    onHairTraitChange={editorSurfaces.surfaces.traits ? (nh) => handleBaseTraitChange('hair', nh) : undefined} onBeardTraitChange={(nb) => handleCreatorStyleChange((prev) => ({ ...prev, hair: { ...prev.hair, beardTraitId: nb === 'none' ? undefined : nb } }))} onEyebrowTraitChange={(ne) => handleCreatorStyleChange((prev) => ({ ...prev, hair: { ...prev.hair, eyebrowTraitId: ne === 'none' ? undefined : ne } }))}
+                    onRetryTrait={(g, id) => { const isFaceHair = g === 'hair' && /^(eyebrow-|beard-|goatee$|stubble-cyber$|mustache-thin$)/.test(id); if (!isFaceHair) handleBaseTraitChange(g, id); studioRuntimeRef.current?.retryModularTraitLoad(g, isFaceHair ? undefined : id); }}
+                    supportedOnCurrentModel={Boolean(resolvedAvatarModelUrl?.startsWith('/assets/avatars/species/sagatree-master-'))} disabled={saving} />
                 ) : null}
                 {editorSurfaces.surfaces.traits ? (
-                  <AvatarTraitPanels
-                    selection={{ head: headStyle, ears, hair: hairStyle, clothing, accessory }} beardTraitId={creatorStyle.hair.beardTraitId ?? 'none'} eyebrowTraitId={creatorStyle.hair.eyebrowTraitId ?? 'none'} hairColor={hairColor} onHairColorChange={setHairColorDirty} disabled={saving} morph={avatarMorph} runtimeLoadStates={modularTraitLoadStates} onBaseTraitChange={handleBaseTraitChange}
+                  <AvatarTraitPanels selection={{ head: headStyle, ears, hair: hairStyle, clothing, accessory }} beardTraitId={creatorStyle.hair.beardTraitId ?? 'none'} eyebrowTraitId={creatorStyle.hair.eyebrowTraitId ?? 'none'} hairColor={hairColor} onHairColorChange={setHairColorDirty} disabled={saving} morph={avatarMorph} runtimeLoadStates={modularTraitLoadStates} onBaseTraitChange={handleBaseTraitChange} omitHairSection={editorSurfaces.surfaces.colors && editorSurfaces.surfaces.traits}
                     onBeardTraitChange={(nb) => handleCreatorStyleChange((prev) => ({ ...prev, hair: { ...prev.hair, beardTraitId: nb === 'none' ? undefined : nb } }))} onEyebrowTraitChange={(ne) => handleCreatorStyleChange((prev) => ({ ...prev, hair: { ...prev.hair, eyebrowTraitId: ne === 'none' ? undefined : ne } }))}
-                    onRetryTrait={(g, id) => { const isFaceHair = g === 'hair' && /^(eyebrow-|beard-|goatee$|stubble-cyber$|mustache-thin$)/.test(id); if (!isFaceHair) handleBaseTraitChange(g, id); studioRuntimeRef.current?.retryModularTraitLoad(g, isFaceHair ? undefined : id); }}
-                  />
+                    onRetryTrait={(g, id) => { const isFaceHair = g === 'hair' && /^(eyebrow-|beard-|goatee$|stubble-cyber$|mustache-thin$)/.test(id); if (!isFaceHair) handleBaseTraitChange(g, id); studioRuntimeRef.current?.retryModularTraitLoad(g, isFaceHair ? undefined : id); }} />
                 ) : null}
               </TabsContent>
 

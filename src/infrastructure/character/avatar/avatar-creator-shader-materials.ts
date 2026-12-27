@@ -233,8 +233,23 @@ export function restoreBaseline(b: MaterialBaseline): void {
 }
 
 const EXACT_HAIR_MAT_RE = /^hair(\.\d+)?$/i;
-const EXACT_FACIAL_HAIR_MAT_RE = /^(eyebrow|beard)(\.\d+)?$/i;
+const EXACT_BEARD_MAT_RE = /^beard(\.\d+)?$/i;
+const EXACT_EYEBROW_MAT_RE = /^eyebrow(\.\d+)?$/i;
 const HAIR_ACCESSORY_EXCL_RE = /(?:accent|led|ring|cable|band|cuff)/i;
+
+export function isBeardMaterialName(name: string): boolean {
+  const trimmed = name.trim();
+  if (!trimmed) return false;
+  if (EXACT_BEARD_MAT_RE.test(trimmed)) return true;
+  return trimmed.toLowerCase().includes('beard') && !HAIR_ACCESSORY_EXCL_RE.test(trimmed);
+}
+
+export function isEyebrowMaterialName(name: string): boolean {
+  const trimmed = name.trim();
+  if (!trimmed) return false;
+  if (EXACT_EYEBROW_MAT_RE.test(trimmed)) return true;
+  return trimmed.toLowerCase().includes('eyebrow') && !HAIR_ACCESSORY_EXCL_RE.test(trimmed);
+}
 
 export function isHairMaterialName(name: string): boolean {
   const trimmed = name.trim();
@@ -245,11 +260,7 @@ export function isHairMaterialName(name: string): boolean {
 }
 
 export function isFacialHairMaterialName(name: string): boolean {
-  const trimmed = name.trim();
-  if (!trimmed) return false;
-  if (EXACT_FACIAL_HAIR_MAT_RE.test(trimmed)) return true;
-  const lower = trimmed.toLowerCase();
-  return (lower.includes('eyebrow') || lower.includes('beard')) && !HAIR_ACCESSORY_EXCL_RE.test(lower);
+  return isBeardMaterialName(name) || isEyebrowMaterialName(name);
 }
 
 export function applyAlphaCutoutFlags(
