@@ -30732,6 +30732,18 @@
             "sha256": "ce8d3ec690f83745646400443d7870cd96383e341628a2d8f017e2d391fbb225"
           },
           {
+            "path": "src/infrastructure/solavis-engine/audio-presets.ts",
+            "sha256": "144cfbb811fd6e97c12ab2bb7d7e54080037afadcc0519c3c9e1627cad81cb4f"
+          },
+          {
+            "path": "src/infrastructure/solavis-engine/audio-types.ts",
+            "sha256": "c55347db55103169f9143f4bef75356f86cae113c02cc69c789ae75315fbbb14"
+          },
+          {
+            "path": "src/infrastructure/solavis-engine/audio.ts",
+            "sha256": "b9a26ff8b53605cc1f4a19ae2d490711b58b47e9d851232974b0c4842cccc868"
+          },
+          {
             "path": "src/infrastructure/solavis-engine/engine.ts",
             "sha256": "3f6487fba820e2f62dd09ef867bb6ec3c83565495569d99a949f518006a639e9"
           },
@@ -30741,7 +30753,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "14122353df7fe1129d48248c93a44efbc9dbec61e06ed5c5f072211bbff1ff45"
+            "sha256": "c310200ab678a15aa4a1bb9416581ea8352be95d887cf99b6ee9d719f5cbb5ca"
           },
           {
             "path": "src/infrastructure/solavis-engine/pbr.ts",
@@ -30781,7 +30793,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "06f5854b218698ac3680687ed80436760b22c4e159aa2bb0c9921b599c387278",
+      "sourceContractSha256": "977692613be1d0fe2b44065fa8488f31b60feca6ddeef883a05bf4874d6db705",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -40351,6 +40363,18 @@
             "sha256": "7d58424f12b7855ccb3c0153270628850e03afc15c285b1fc2b47218918255d9"
           },
           {
+            "path": "src/infrastructure/solavis-engine/audio-presets.ts",
+            "sha256": "144cfbb811fd6e97c12ab2bb7d7e54080037afadcc0519c3c9e1627cad81cb4f"
+          },
+          {
+            "path": "src/infrastructure/solavis-engine/audio-types.ts",
+            "sha256": "c55347db55103169f9143f4bef75356f86cae113c02cc69c789ae75315fbbb14"
+          },
+          {
+            "path": "src/infrastructure/solavis-engine/audio.ts",
+            "sha256": "b9a26ff8b53605cc1f4a19ae2d490711b58b47e9d851232974b0c4842cccc868"
+          },
+          {
             "path": "src/infrastructure/solavis-engine/engine.ts",
             "sha256": "3f6487fba820e2f62dd09ef867bb6ec3c83565495569d99a949f518006a639e9"
           },
@@ -40360,7 +40384,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "14122353df7fe1129d48248c93a44efbc9dbec61e06ed5c5f072211bbff1ff45"
+            "sha256": "c310200ab678a15aa4a1bb9416581ea8352be95d887cf99b6ee9d719f5cbb5ca"
           },
           {
             "path": "src/infrastructure/solavis-engine/pbr.ts",
@@ -40492,11 +40516,11 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-            "sha256": "4838bb3b7704c0edf075a1c5e886da927ebc3e2d2c11a15a87e69bea70d5f407"
+            "sha256": "9f638b3f804e24132eee9be17ca56ebb912b617672d5b32843a445a9ba87fdc7"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts",
-            "sha256": "e2d673d89f44e333974eaecbaaeefd87891cef76814524cd49b2547bf0af2987"
+            "sha256": "23b40b64b0bddef1e869c9e40f650bc7841b1a141be3ef6816b35b664c5d4d4b"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
@@ -40524,7 +40548,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-            "sha256": "b92047f6356521208943b53233267ead5b15403c7105240f25b142adccd14827"
+            "sha256": "e6104974fbdfd4b2d624ef8d5688feac24fcfa31a11fcee796c756c831b1d0ec"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-scene-props.ts",
@@ -40656,7 +40680,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "545ed3589b98d6545f236af677ec556c8232cfa810d2d9634abf11bbad3f2ebd",
+      "sourceContractSha256": "03dd5262e28eb84d3c3ee4303d9740d0719902bc27c870b2cfb8bcb56d195dc0",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -42328,32 +42352,56 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 71,
-          "endLine": 106,
+          "line": 38,
+          "endLine": 42,
+          "name": "mapAtlasPresetToSolavisTier"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
+          "line": 88,
+          "endLine": 131,
           "name": "syncAndRender"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 108,
-          "endLine": 110,
+          "line": 157,
+          "endLine": 164,
+          "name": "setAudioMuted"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
+          "line": 166,
+          "endLine": 169,
+          "name": "setAudioMasterVolume"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
+          "line": 171,
+          "endLine": 173,
+          "name": "getAudioState"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
+          "line": 175,
+          "endLine": 177,
           "name": "handleContextLost"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 112,
-          "endLine": 120,
+          "line": 179,
+          "endLine": 187,
           "name": "handleContextRestored"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 122,
-          "endLine": 130,
+          "line": 189,
+          "endLine": 198,
           "name": "dispose"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts",
-          "line": 65,
-          "endLine": 201,
+          "line": 66,
+          "endLine": 203,
           "name": "stepRuntimeFrame"
         },
         {
@@ -42917,7 +42965,19 @@
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
           "line": 903,
-          "endLine": 938,
+          "endLine": 903,
+          "name": "setAudioMuted"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
+          "line": 904,
+          "endLine": 904,
+          "name": "setAudioMasterVolume"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
+          "line": 905,
+          "endLine": 940,
           "name": "dispose"
         },
         {

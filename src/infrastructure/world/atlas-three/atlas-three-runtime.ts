@@ -900,6 +900,8 @@ export class AtlasThreeRuntime {
     this.rafId = window.requestAnimationFrame(tick);
   }
 
+  setAudioMuted(muted: boolean): void { this.fx.setAudioMuted(muted); }
+  setAudioMasterVolume(volume: number): void { this.fx.setAudioMasterVolume(volume); }
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;

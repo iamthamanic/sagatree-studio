@@ -982,7 +982,7 @@ export function checkLegacyFreeze(currentPaths, baselinePaths) {
   return violations;
 }
 
-const SOLAVIS_FORBIDDEN_CTOR_RE = /\bnew\s+(?:THREE\.)?(WebGLRenderer|PMREMGenerator|EffectComposer)\b/g;
+const SOLAVIS_FORBIDDEN_CTOR_RE = /\bnew\s+(?:THREE\.)?(WebGLRenderer|PMREMGenerator|EffectComposer|AudioListener|PositionalAudio)\b/g;
 const SOLAVIS_FORBIDDEN_IMPORT_RE = /^(?:react(?:\/|$)|react-dom(?:\/|$))|(?:^|\/)(?:app|server)(?:\/|$)/;
 const SOLAVIS_PRIVATE_SUBIMPORT_RE = /(?:^|\/)solavis-engine\/(?!index(?:\.[a-z]+)?$)(.+)$/;
 
