@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `99e9a324fea7af1b1b9ef583ff55a8fa37024914d596ffcb1c7c644590d3d5d5`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `d40579f2f03bb88e4c6b2127b2fc242a1b942001b5b7702e0dfa867f22dcdb72`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -9316,7 +9316,7 @@ export class AtlasThreeReferenceImageLayer {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts:17
+### src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts:23
 
 ```ts
 export type AtlasThreeRuntimeFxSyncParams = {
@@ -9331,10 +9331,11 @@ export type AtlasThreeRuntimeFxSyncParams = {
   readonly width: number;
   readonly height: number;
   readonly elapsedSec: number;
+  readonly weather?: 'clear' | 'rain' | 'storm';
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts:31
+### src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts:44
 
 ```ts
 export class AtlasThreeRuntimeFx {
@@ -9342,6 +9343,10 @@ export class AtlasThreeRuntimeFx {
   private readonly postFx: AtlasThreePostFx;
   private readonly mistLayer: AtlasThreeMistLayer;
   private readonly nightLights: AtlasThreeNightLightsLayer;
+  readonly audio = new SolavisAudio({ muted: true, muteOnHidden: true });
+  private lastAudioIndoor = false;
+  private lastAudioWeather: 'clear' | 'rain' | 'storm' = 'clear';
+  private lastAudioSignature = '';
   private disposed = false;
 
   constructor(
@@ -9380,6 +9385,14 @@ export class AtlasThreeRuntimeFx {
   syncAndRender(params: AtlasThreeRuntimeFxSyncParams): void {
     if (this.disposed) return;
     const isWorldTc = params.terraConaEnabled && params.mapScale === 'world';
+    this.lastAudioIndoor = params.indoor;
+    this.lastAudioWeather = params.weather ?? 'clear';
+    this.audio.setQualityTier(mapAtlasPresetToSolavisTier(params.presetId));
+    this.audio.attachCamera(params.camera);
+    this.audio.syncListenerFromCamera(params.camera);
+    if (!this.audio.getState().muted) {
+      this.syncAudioLayers();
+    }
     this.ibl.syncLightingMode(this.scene, params.lightingMode, params.indoor);
     this.mistLayer.sync({
       enabled: isWorldTc && !params.indoor,
@@ -9414,6 +9427,48 @@ export class AtlasThreeRuntimeFx {
     this.renderer.render(this.scene, params.camera);
   }
 
+  private syncAudioLayers(): void {
+    if (this.disposed) return;
+    const sig = `${this.lastAudioIndoor ? 'in' : 'out'}:${this.lastAudioWeather}`;
+    if (sig === this.lastAudioSignature) return;
+    this.lastAudioSignature = sig;
+    const preset: SolavisAcousticPresetId = this.lastAudioIndoor ? 'wood_tavern' : 'open_sky';
+    this.audio.setAcousticPreset(preset);
+    this.audio.setBaseAmbience(
+      this.lastAudioIndoor
+        ? { id: 'atlas-base-hearth', sound: 'tavern_hearth', volume: 0.35 }
+        : { id: 'atlas-base-wind', sound: 'wind', volume: 0.28 },
+    );
+    if (this.lastAudioWeather === 'rain') {
+      this.audio.setEnvironmentalLayer({ id: 'atlas-rain', sound: 'rain', volume: 0.42 });
+      this.audio.removeEnvironmentalLayer('atlas-storm-wind');
+    } else if (this.lastAudioWeather === 'storm') {
+      this.audio.setEnvironmentalLayer({ id: 'atlas-rain', sound: 'rain', volume: 0.65 });
+      this.audio.setEnvironmentalLayer({ id: 'atlas-storm-wind', sound: 'wind', volume: 0.52 });
+    } else {
+      this.audio.removeEnvironmentalLayer('atlas-rain');
+      this.audio.removeEnvironmentalLayer('atlas-storm-wind');
+    }
+  }
+
+  setAudioMuted(muted: boolean): void {
+    if (this.disposed) return;
+    this.audio.setMuted(muted);
+    if (!muted) {
+      this.lastAudioSignature = '';
+      this.syncAudioLayers();
+    }
+  }
+
+  setAudioMasterVolume(volume: number): void {
+    if (this.disposed) return;
+    this.audio.setMasterVolume(volume);
+  }
+
+  getAudioState(): SolavisAudioSnapshot {
+    return this.audio.getState();
+  }
+
   handleContextLost(): void {
     this.postFx.handleContextLost();
   }
@@ -9431,6 +9486,7 @@ export class AtlasThreeRuntimeFx {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.audio.dispose();
     this.postFx.dispose();
     this.scene.remove(this.mistLayer.group, this.nightLights.group);
     this.mistLayer.dispose();
@@ -9451,6 +9507,7 @@ export type RuntimeTickContext = {
   readonly multiMap: AtlasThreeMultiMapGraph;
   readonly fx: AtlasThreeRuntimeFx;
   readonly lightingMode: AtlasThreeLightingMode;
+  readonly atmosphereState: { readonly weather?: 'clear' | 'rain' | 'storm' } | null;
   readonly look: 'outdoor' | 'indoor';
   readonly deepIndoorFocus?: boolean;
   readonly worldMaps: readonly AtlasWorldSceneMapInput[];
@@ -9488,7 +9545,7 @@ export type RuntimeTickContext = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts:65
+### src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts:66
 
 ```ts
 export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
@@ -9614,6 +9671,7 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
         width: w,
         height: h,
         elapsedSec: (now - ctx.startTime) * 0.001,
+        weather: ctx.atmosphereState?.weather ?? 'clear',
       });
       if (ctx.lastRenderAtMs > 0) {
         const dt = now - ctx.lastRenderAtMs;
@@ -12783,6 +12841,8 @@ export class AtlasThreeRuntime {
     this.rafId = window.requestAnimationFrame(tick);
   }
 
+  setAudioMuted(muted: boolean): void { this.fx.setAudioMuted(muted); }
+  setAudioMasterVolume(volume: number): void { this.fx.setAudioMasterVolume(volume); } getAudioState() { return this.fx.getAudioState(); }
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
@@ -21008,9 +21068,12 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/media/optimizer/engines/video/index.ts` | `d8c6aaaabb2ad762d4c15f9ef4aa9bc016f5968b2512cfe52f71cb09655dd842` |
 | `src/infrastructure/media/optimizer/index.ts` | `c1b162af47239195707de742a8991bea14d85f2238108968613c3bad3d91cf02` |
 | `src/infrastructure/media/optimizer/media-optimizer.ts` | `7d58424f12b7855ccb3c0153270628850e03afc15c285b1fc2b47218918255d9` |
+| `src/infrastructure/solavis-engine/audio-presets.ts` | `144cfbb811fd6e97c12ab2bb7d7e54080037afadcc0519c3c9e1627cad81cb4f` |
+| `src/infrastructure/solavis-engine/audio-types.ts` | `c55347db55103169f9143f4bef75356f86cae113c02cc69c789ae75315fbbb14` |
+| `src/infrastructure/solavis-engine/audio.ts` | `75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130` |
 | `src/infrastructure/solavis-engine/engine.ts` | `3f6487fba820e2f62dd09ef867bb6ec3c83565495569d99a949f518006a639e9` |
 | `src/infrastructure/solavis-engine/ibl.ts` | `d8e1cf0e017effd8702d3e6574cd4c436354764b36e26298e76ee320d9aec6cb` |
-| `src/infrastructure/solavis-engine/index.ts` | `14122353df7fe1129d48248c93a44efbc9dbec61e06ed5c5f072211bbff1ff45` |
+| `src/infrastructure/solavis-engine/index.ts` | `c310200ab678a15aa4a1bb9416581ea8352be95d887cf99b6ee9d719f5cbb5ca` |
 | `src/infrastructure/solavis-engine/pbr.ts` | `4c70c056dd466a23eda64bcf7c524b7e32c844d7001560d87d3bd6e4a80a5d9d` |
 | `src/infrastructure/solavis-engine/postfx.ts` | `e74e3962a064180994c6cfd189ccfe5c40cc1d60cf586cb2a3e8d8a099a5bb7e` |
 | `src/infrastructure/solavis-engine/quality.ts` | `d119293f5868e87ac38b3192d844bf65e9e906d26af79da63ab4f3c4f9692d0f` |
@@ -21043,15 +21106,15 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-postfx.ts` | `73da6e50a10d8e0747bfe3fe6f9eb59857af8633537d137ff0f4aab62d218dfa` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
 | `src/infrastructure/world/atlas-three/atlas-three-reference-image.ts` | `1dd7572092f31656faa561c2c391a03b35350a8a3f44acee317c2044ed7dcc15` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts` | `4838bb3b7704c0edf075a1c5e886da927ebc3e2d2c11a15a87e69bea70d5f407` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts` | `e2d673d89f44e333974eaecbaaeefd87891cef76814524cd49b2547bf0af2987` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts` | `9f638b3f804e24132eee9be17ca56ebb912b617672d5b32843a445a9ba87fdc7` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts` | `23b40b64b0bddef1e869c9e40f650bc7841b1a141be3ef6816b35b664c5d4d4b` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts` | `93a4ab83fbf1eab0f15d71a106a3054ef15f5276e7012d7c92fcea20cb9088fd` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts` | `29200d016ae5da0e4460e9283979ea47b87b07f1b32e9eb91bed20018baae3e1` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts` | `733b9d352a9784bb808bc9af3ade219e1b2fc422f449f293fb6c7c07d2e2ef6e` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-stats.ts` | `60239709d70ec53d1cd5b6155d768d105c8dd002b44bed46b2008f63c3a66d3b` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts` | `a0efa6caa3f6f0f7fbeb91341c0ce6ec39df7b47aef5bce2222bcb38123a5d88` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts` | `ee6cee8ca7f6a64f83ae665a5c5fbc57b0c06f2c979adbb9f1fa166e00cbabf3` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `efc55c0fccebd921fb35548c3ebb18d24899461c8b920c7e433d8e8df49c4b34` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `be55f3d116ad9166028fd6c61946aa88b7cad93f09a430bfe1a80aca3289afd1` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-props.ts` | `ccef12ec8861bce8d9e040420598db55fa9f79bfa9bff9089add129676dd9254` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-scatter.ts` | `835a0ddd8b1f058bb1ce644b98c5e3439a8db447edda10c746cbf71245d4a1d8` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-surfaces.ts` | `f8bfa42e968984627fd5150845d9483a240779222c05e8d296ee5e30064b2837` |

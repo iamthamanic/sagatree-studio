@@ -45,3 +45,34 @@ export {
   restoreSolavisMaterialSnapshots,
   type SolavisMaterialSnapshot,
 } from './pbr';
+
+export {
+  SOLAVIS_ACOUSTIC_PRESETS,
+  SOLAVIS_AUDIO_LAYER_BUDGET,
+  dbToLinearGain,
+  generateSolavisImpulseResponse,
+  generateSolavisProceduralBuffer,
+  resolveSolavisDuckingGain,
+  resolveSolavisOcclusionCutoffHz,
+  type SolavisAcousticPreset,
+  type SolavisAcousticPresetId,
+  type SolavisAudioBufferFactory,
+  type SolavisAudioBufferLike,
+  type SolavisProceduralSoundId,
+} from './audio-presets';
+
+export {
+  SolavisAudio,
+  type SolavisAudioConfig,
+  type SolavisAudioContextLike,
+  type SolavisAudioLayerRole,
+  type SolavisAudioLayerSpec,
+  type SolavisAudioNodeLike,
+  type SolavisAudioParamLike,
+  type SolavisAudioSnapshot,
+  type SolavisBufferSourceNodeLike,
+  type SolavisConvolverNodeLike,
+  type SolavisFilterNodeLike,
+  type SolavisGainNodeLike,
+  type SolavisPannerNodeLike,
+} from './audio';

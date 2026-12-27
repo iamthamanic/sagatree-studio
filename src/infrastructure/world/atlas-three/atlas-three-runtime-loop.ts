@@ -26,6 +26,7 @@ export type RuntimeTickContext = {
   readonly multiMap: AtlasThreeMultiMapGraph;
   readonly fx: AtlasThreeRuntimeFx;
   readonly lightingMode: AtlasThreeLightingMode;
+  readonly atmosphereState: { readonly weather?: 'clear' | 'rain' | 'storm' } | null;
   readonly look: 'outdoor' | 'indoor';
   readonly deepIndoorFocus?: boolean;
   readonly worldMaps: readonly AtlasWorldSceneMapInput[];
@@ -185,6 +186,7 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
         width: w,
         height: h,
         elapsedSec: (now - ctx.startTime) * 0.001,
+        weather: ctx.atmosphereState?.weather ?? 'clear',
       });
       if (ctx.lastRenderAtMs > 0) {
         const dt = now - ctx.lastRenderAtMs;

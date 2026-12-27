@@ -3000,6 +3000,14 @@ function checkSolavisEngineV1() {
   });
 }
 
+function checkSolavisAudioV2() {
+  console.log('Solavis Audio (#1462): checking 4-layer budget, HRTF/occlusion, presets, ducking, and dispose...');
+  execFileSync(process.execPath, ['scripts/solavis-02-audio.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+}
+
 function checkAvatarTraitLifecycle() {
   console.log('Avatar trait lifecycle (#13): pure core contracts + dispose/stale-load guards...');
   execFileSync(process.execPath, ['scripts/avatar-trait-lifecycle-check.mjs'], {
@@ -4592,6 +4600,7 @@ checkInventoryE2eIntegration();
 checkBackgroundFrameworkRegressions();
 checkAvatarRuntimeRegressions();
 checkSolavisEngineV1();
+checkSolavisAudioV2();
 checkAvatarTraitLifecycle();
 checkAvatarModularTraits();
 checkAvatarCustomImport();
