@@ -3,7 +3,7 @@
 - **License:** `CC0-1.0` (100% public domain / CC0 community assets + procedural Blender 5.0.1 geometry)
 - **Meshy credits used:** `0`
 - **Generator script:** `scripts/blender/prepare-cc03-textures.py` + `scripts/blender/build-avatar-content-pack.py` + `scripts/blender/compact-cc03-glbs.mjs`
-- **Total assets:** `141` GLBs (`41.00 MiB` / `42995996 B` total after `EXT_meshopt_compression`)
+- **Total assets:** `141` GLBs (`41.32 MiB` / `43329188 B` total after `EXT_meshopt_compression`)
 - **CC-04 PBR Map Coverage:** All `39` outfit GLBs, `45` hair GLBs, and `18` beard GLBs include OpenGL `+Y` `normalTexture` + packed ORM `metallicRoughnessTexture` / `occlusionTexture` (`subsampling=0`, tileable anisotropic procedural noise for cloth/leather/metal/hair, `0` white `[1,1,1]` `KHR_materials_sheen` washouts). The 6 non-PBR slots in `hair/data-cables` (`Cable_Black`, `Cable_Cyan_Tip` × 3 variants) and 3 in `beard/stubble-cyber` (`Beard_Cyber_LED` × 3) are emissive/accent materials. Nine hair GLBs (`braided`, `ponytail-tech`, `silver-cascade` × 3) use opaque JPEG diffuse without `alphaMode="MASK"`.
 - **#1429 #26 HDR Emissive Seams:** `void-cloak` (`Void_Seam_HDR`, `4.20`) and all 5 cyberware props (`optic-implant` `4.80`, `jaw-plate` `3.65`, `cranial-ports` `4.12`, `hud-lens` `3.14`, `neural-lace` `3.80`) ship `KHR_materials_emissive_strength >= 3.0` for selective HDR bloom.
 
@@ -50,8 +50,8 @@
 | `head-props` | `earring` | Ohrring | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~40 KiB |
 | `head-props` | `eyepatch` | Augenklappe | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~50 KiB |
 | `head-props` | `goggles` | Schutzbrille | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~58 KiB |
-| `head-props` | `horns-curved` | Gebogene Hörner | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~37 KiB |
-| `head-props` | `horns-small` | Kleine Hörner | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~34 KiB |
+| `head-props` | `horns-curved` | Gebogene Hörner | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~97 KiB |
+| `head-props` | `horns-small` | Kleine Hörner | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~82 KiB |
 | `head-props` | `tiara` | Diadem | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~57 KiB |
 | `outfit` | `armor` | Plattenrüstung | clothes/culturalibre_hero_suit_1/culturalibre_hero_suit_1.mhclo, clothes/matcreator_mc-scifi-armor_helios/matcreator_mc-scifi-armor_helios.mhclo | MakeHuman Community, culturalibre | CC0-1.0 | ~692 KiB |
 | `outfit` | `casual` | Alltag | clothes/female_casualsuit01/female_casualsuit01.mhclo, clothes/male_casualsuit01/male_casualsuit01.mhclo, clothes/shoes02/shoes02.mhclo | MakeHuman Community | CC0-1.0 | ~366 KiB |

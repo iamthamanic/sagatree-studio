@@ -1,24 +1,12 @@
 /**
- * avatar-creator-shader-runtime — Real-time PBR/Canvas2D compositor for CC-02/CC-04 (no React / no custom GLSL).
+ * avatar-creator-shader-runtime — Real-time PBR/Canvas2D compositor for CC-02/CC-04/CC-05B (no React / no custom GLSL).
  * Location: src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts
- *
- * Uses a precomputed 1024×1024 UV-to-Face-Space LUT (`Int32Array` + edge-feather `Uint8Array` +
- * sparse `coveredTexels` list) so MakeHuman's 3 rotated head UV islands join into one seamless,
- * upright 768×768 2D face canvas across `masculine`, `feminine`, `neutral`, and all 7 species —
- * with zero custom shader injection.
- *
- * CC-04 AAA Real-Time upgrades:
- * - Upgrades non-MToon `Skin`, `Lips`, `Nails`, `Eye_Left`, `Eye_Right` to `THREE.MeshPhysicalMaterial`
- *   with strict original-material restore + GPU disposal on `unbind()`.
- * - Preserves baked 2K VRM PBR maps (`normalMap`, `roughnessMap`, `aoMap`) when present; falls back
- *   to deterministic procedural zone roughness, cavity AO, and micro-pore + age-wrinkle normal maps.
- * - Luminance-adaptive 3-zone subsurface facial tinting & peach-fuzz skin sheen.
- * - 512×512 Eye Studio v2 with radial stroma fibers, collarette, upper-lid AO shadow & clearcoat cornea.
  */
 
 import * as THREE from 'three';
 import type { VRM } from '@pixiv/three-vrm';
-import { EYE_SCLERA_HEX, type AvatarCreatorStyleV1 } from '../../../domains/character/avatar';
+import { EYE_SCLERA_HEX, sanitizeCustomDecalDataUrl, type AvatarCreatorStyleV1 } from '../../../domains/character/avatar';
+import { drawLipAlbedoTexture, LIP_ALBEDO_SIZE } from './avatar-creator-shader-decals';
 import {
   applyAlphaCutoutFlags,
   captureBaseline,
@@ -91,6 +79,7 @@ export class AvatarCreatorShaderRuntime {
   private skinAoCanvas: HTMLCanvasElement | null = null;
   private skinNormalCanvas: HTMLCanvasElement | null = null;
   private lipNormalCanvas: HTMLCanvasElement | null = null;
+  private lipAlbedoCanvas: HTMLCanvasElement | null = null;
   private faceAlbedoCanvas: HTMLCanvasElement | null = null;
   private faceEmissiveCanvas: HTMLCanvasElement | null = null;
   private eyeLeftCanvas: HTMLCanvasElement | null = null;
@@ -103,9 +92,24 @@ export class AvatarCreatorShaderRuntime {
   private skinAoTex: THREE.CanvasTexture | null = null;
   private skinNormalTex: THREE.CanvasTexture | null = null;
   private lipNormalTex: THREE.CanvasTexture | null = null;
+  private lipAlbedoTex: THREE.CanvasTexture | null = null;
   private eyeLeftTex: THREE.CanvasTexture | null = null;
   private eyeRightTex: THREE.CanvasTexture | null = null;
   private hairTex: THREE.CanvasTexture | null = null;
+  private readonly customImages = new Map<string, HTMLImageElement>();
+  private onAsyncTextureReady?: () => void;
+  setOnAsyncTextureReady(cb?: () => void): void { this.onAsyncTextureReady = cb; }
+  private resolveCustomImage(dataUrl: string | undefined): HTMLImageElement | null {
+    const safe = sanitizeCustomDecalDataUrl(dataUrl); if (!safe || typeof Image === 'undefined') return null;
+    const hit = this.customImages.get(safe);
+    if (hit) { this.customImages.delete(safe); this.customImages.set(safe, hit); return hit.complete && hit.naturalWidth > 0 ? hit : null; }
+    if (this.customImages.size >= 16) { const oldest = this.customImages.keys().next().value; if (oldest) { const oi = this.customImages.get(oldest); if (oi) { oi.onload = null; oi.onerror = null; } this.customImages.delete(oldest); } }
+    const img = new Image();
+    img.onload = () => { if (!this.disposed && this.customImages.get(safe) === img) { this.invalidateDirtyKeys(); this.onAsyncTextureReady?.(); } };
+    img.onerror = () => { img.onload = null; img.onerror = null; if (this.customImages.get(safe) === img) this.customImages.delete(safe); };
+    img.src = safe; this.customImages.set(safe, img);
+    return img.complete && img.naturalWidth > 0 ? img : null;
+  }
 
   private lastSkinKey = '';
   private lastSkinWrinkleNormalKey = '';
@@ -502,7 +506,8 @@ export class AvatarCreatorShaderRuntime {
 
           let hasEmissive = false;
           for (const layer of faceLayers) {
-            if (drawSkinLayerOnFace(fCtx, feCtx, layer)) {
+            const customImg = this.resolveCustomImage(layer.customDataUrl);
+            if (drawSkinLayerOnFace(fCtx, feCtx, layer, customImg)) {
               hasEmissive = true;
             }
           }
@@ -584,13 +589,19 @@ export class AvatarCreatorShaderRuntime {
       });
     }
 
-    // 2. Natural skin-derived lips + vertical micro-crease normal + subtle moisture clearcoat
+    // 2. Natural skin-derived lips + vertical micro-crease normal + pattern albedo + metallic
     const lipLayers = style.skinLayers.filter((l) => l.enabled && l.kind === 'makeup_lips');
     const lipsKey = `${safeSkinHex}|${input.renderMode ?? 'mtoon'}|${JSON.stringify(lipLayers)}`;
     if (this.lipMaterials.length > 0 && lipsKey !== this.lastLipsKey) {
-      this.lastLipsKey = lipsKey;
-      this.ensureLipNormalMap();
-      applyLipPbrToMaterials(this.lipMaterials, baseRgb, lipLayers, this.lipNormalTex, isPbrMode);
+      this.lastLipsKey = lipsKey; this.ensureLipNormalMap();
+      for (const l of lipLayers) this.resolveCustomImage(l.customDataUrl);
+      const needsLipTex = lipLayers.some((l) => l.opacity > 0.01 && ((l.patternId && l.patternId !== 'solid') || Boolean(l.customDataUrl)));
+      if (needsLipTex) {
+        const lipCanvas = this.ensureCanvas('lipAlbedo', LIP_ALBEDO_SIZE);
+        const lCtx = lipCanvas?.getContext('2d');
+        if (lipCanvas && lCtx) { drawLipAlbedoTexture(lCtx, baseRgb, lipLayers, this.customImages); this.lipAlbedoTex = this.ensureTexture('lipAlbedo', lipCanvas, THREE.SRGBColorSpace); this.lipAlbedoTex.needsUpdate = true; }
+      }
+      applyLipPbrToMaterials(this.lipMaterials, baseRgb, lipLayers, this.lipNormalTex, isPbrMode, this.lipAlbedoTex);
     }
 
     // 2b. Natural translucent fingernails / toenails
@@ -676,7 +687,7 @@ export class AvatarCreatorShaderRuntime {
       | 'skinRoughness'
       | 'skinAo'
       | 'skinNormal'
-      | 'lipNormal'
+      | 'lipNormal' | 'lipAlbedo'
       | 'faceAlbedo'
       | 'faceEmissive'
       | 'eyeLeft'
@@ -696,7 +707,7 @@ export class AvatarCreatorShaderRuntime {
       | 'skinRoughness'
       | 'skinAo'
       | 'skinNormal'
-      | 'lipNormal'
+      | 'lipNormal' | 'lipAlbedo'
       | 'eyeLeft'
       | 'eyeRight'
       | 'hair',
@@ -750,6 +761,9 @@ export class AvatarCreatorShaderRuntime {
     this.skinPbrStaticReady = false;
     this.lipNormalReady = false;
     this.lastSkinWrinkleNormalKey = '';
+    for (const img of this.customImages.values()) { img.onload = null; img.onerror = null; }
+    this.customImages.clear();
+    this.onAsyncTextureReady = undefined;
     this.lastStyleInput = null;
     this.invalidateDirtyKeys();
     this.disposeTextures();
@@ -762,7 +776,7 @@ export class AvatarCreatorShaderRuntime {
       'skinRoughnessTex',
       'skinAoTex',
       'skinNormalTex',
-      'lipNormalTex',
+      'lipNormalTex', 'lipAlbedoTex',
       'eyeLeftTex',
       'eyeRightTex',
       'hairTex',
@@ -775,16 +789,9 @@ export class AvatarCreatorShaderRuntime {
   dispose(): void {
     this.disposed = true;
     this.unbind();
-    this.skinAlbedoCanvas = null;
-    this.skinEmissiveCanvas = null;
-    this.skinRoughnessCanvas = null;
-    this.skinAoCanvas = null;
-    this.skinNormalCanvas = null;
-    this.lipNormalCanvas = null;
-    this.faceAlbedoCanvas = null;
-    this.faceEmissiveCanvas = null;
-    this.eyeLeftCanvas = null;
-    this.eyeRightCanvas = null;
-    this.hairCanvas = null;
+    this.skinAlbedoCanvas = null; this.skinEmissiveCanvas = null; this.skinRoughnessCanvas = null;
+    this.skinAoCanvas = null; this.skinNormalCanvas = null; this.lipNormalCanvas = null; this.lipAlbedoCanvas = null;
+    this.faceAlbedoCanvas = null; this.faceEmissiveCanvas = null; this.eyeLeftCanvas = null; this.eyeRightCanvas = null; this.hairCanvas = null;
+    this.customImages.clear();
   }
 }

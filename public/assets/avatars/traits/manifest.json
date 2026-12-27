@@ -3,7 +3,7 @@
   "license": "CC0-1.0",
   "meshyCreditsUsed": 0,
   "count": 141,
-  "totalBytes": 42995996,
+  "totalBytes": 43329188,
   "assets": [
     {
       "id": "robe",
@@ -678,9 +678,9 @@
       "variant": "masculine",
       "label": "Gebogene Hörner",
       "path": "/assets/avatars/traits/head-props/horns-curved/masculine.glb",
-      "bytes": 37708,
-      "verts": 168,
-      "shapeKeys": 10,
+      "bytes": 98772,
+      "verts": 640,
+      "shapeKeys": 19,
       "sources": [
         "blender-5.0-procedural"
       ],
@@ -695,9 +695,9 @@
       "variant": "masculine",
       "label": "Kleine Hörner",
       "path": "/assets/avatars/traits/head-props/horns-small/masculine.glb",
-      "bytes": 34660,
-      "verts": 80,
-      "shapeKeys": 10,
+      "bytes": 83792,
+      "verts": 444,
+      "shapeKeys": 19,
       "sources": [
         "blender-5.0-procedural"
       ],
@@ -1564,9 +1564,9 @@
       "variant": "feminine",
       "label": "Gebogene Hörner",
       "path": "/assets/avatars/traits/head-props/horns-curved/feminine.glb",
-      "bytes": 37736,
-      "verts": 168,
-      "shapeKeys": 10,
+      "bytes": 99932,
+      "verts": 640,
+      "shapeKeys": 19,
       "sources": [
         "blender-5.0-procedural"
       ],
@@ -1581,9 +1581,9 @@
       "variant": "feminine",
       "label": "Kleine Hörner",
       "path": "/assets/avatars/traits/head-props/horns-small/feminine.glb",
-      "bytes": 34608,
-      "verts": 80,
-      "shapeKeys": 10,
+      "bytes": 83912,
+      "verts": 444,
+      "shapeKeys": 19,
       "sources": [
         "blender-5.0-procedural"
       ],
@@ -2450,9 +2450,9 @@
       "variant": "neutral",
       "label": "Gebogene Hörner",
       "path": "/assets/avatars/traits/head-props/horns-curved/neutral.glb",
-      "bytes": 37300,
-      "verts": 168,
-      "shapeKeys": 10,
+      "bytes": 99340,
+      "verts": 640,
+      "shapeKeys": 19,
       "sources": [
         "blender-5.0-procedural"
       ],
@@ -2467,9 +2467,9 @@
       "variant": "neutral",
       "label": "Kleine Hörner",
       "path": "/assets/avatars/traits/head-props/horns-small/neutral.glb",
-      "bytes": 34232,
-      "verts": 80,
-      "shapeKeys": 10,
+      "bytes": 83688,
+      "verts": 444,
+      "shapeKeys": 19,
       "sources": [
         "blender-5.0-procedural"
       ],

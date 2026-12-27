@@ -1,18 +1,21 @@
 ---
-title: Character Creator (CC-01..05A) & LiveAct Pipeline
-updated: 2026-12-26
+title: Character Creator (CC-01..05B) & LiveAct Pipeline
+updated: 2026-12-27
 status: active
 sources:
   - public/assets/avatars/species/PROVENANCE.md
   - public/assets/avatars/traits/PROVENANCE.md
   - src/app/character/avatar/AvatarFaceTrianglePicker.tsx
+  - src/app/character/avatar/AvatarSkinLayersPanel.tsx
+  - src/app/character/avatar/AvatarHornStudioPanel.tsx
+  - src/app/character/avatar/RuneTattooDrawingPad.tsx
   - src/app/character/liveact/index.ts
   - src/app/session/liveact/useLiveActSessionTransport.ts
-  - PR #1417, #1420, #1427, #1432, #1466
-  - branch feat/cc-05a-full-sculptor-and-ui-metrics
+  - PR #1417, #1420, #1427, #1432, #1466, #1469
+  - branch feat/cc-05b-skin-layers-and-horn-studio
 ---
 
-# Character Creator (CC-01..05A) & LiveAct Pipeline
+# Character Creator (CC-01..05B) & LiveAct Pipeline
 
 All CC-01/CC-03/CC-04/CC-05A avatar assets are generated **100% locally with 0 Meshy credits** under **CC0-1.0** using Blender `5.0.1` + MPFB2 (`bl_ext.blender_org.mpfb` `2.0.14`, build `20260225`).
 
@@ -29,6 +32,12 @@ Source: `public/assets/avatars/species/PROVENANCE.md`.
 Sidecars per variant: `*.pack.json` and `*-face-anchors.json` (`SagaTreeFaceAnchorsV1`, targeting `Body_Base` primitive `0`).
 Scripts: `scripts/blender/build-master-avatar.py`, `scripts/blender/prepare-master-textures.py`, `scripts/blender/pack-master-avatars.mjs`, `scripts/blender/render-face-preset-thumbnails.py`.
 Supports 7 species, 66 bipolar anatomical morphs (27 body + 39 face), real-world age (`0–1000` Jahre) and height (`0.45–5.00 m` with 5 D&D size bands), plus 8 studio-lit `160×160` WebP face-preset thumbnails (`public/assets/avatars/thumbs/face-presets/*.webp`).
+
+### CC-05B Skin Layers, Decal Uploads, Lip/Eyeshadow Studio & Skull-Socketed Horns (`feat/cc-05b-skin-layers-and-horn-studio`)
+- **Domain Catalog & Security (`creator-style-catalog.ts`, `creator-style-contract.ts`):** Added `20` curated cyberware face-seam patterns (`CYBERWARE_SEAM_PATTERNS`), `6` lip makeup patterns (`LIP_PATTERN_STYLES`) + `randomizeLipLayer()`, `5` horn shapes (`HORN_SHAPES`) + `6` presets + `AvatarHornStyleV1` clamping, and strict base64 raster upload sanitization (`sanitizeCustomDecalDataUrl`, `<= 180,000` chars `PNG/JPEG/WebP`, rejects SVG/XSS/remote URLs).
+- **Decal & Lip Runtimes (`avatar-creator-shader-decals.ts`, `avatar-creator-shader-canvas.ts`, `avatar-creator-shader-pbr-maps.ts`, `avatar-creator-shader-runtime.ts`, `avatar-idle-pose-runtime.ts`):** Added 20 emissive+diffuse cyberware seam patterns (`tear-tracks`/`eye-ring-dual` aligned to exact 4×4 matrix eye projection `fx = 0.5 ± 0.173`, `fy = 0.514`), curved upper-eyelid eyeshadow with auto-close eyes preview (`setEyesClosedPreview()` / `forceEyesClosed`), `256×256` lip pattern albedo + `metalness` scaling, bounded custom-image cache (`<= 16`, cleared on `dispose()`), and zero changes to Solavis Engine v1 or frozen Renderer/IBL/PostFX files.
+- **Skull-Socketed Horns (`build-avatar-content-pack.py`, `avatar-horn-style-runtime.ts`):** Rebuilt all 6 horn GLBs (`horns-curved` `~97 KiB`, `horns-small` `~82 KiB`, `<= 700 KiB` budget, `0.00 mm` eye error) with brow-socket embed (`-6.5/-7 mm`), flared keratin collars, smooth `sd_horn_ram` curl, and **9 skinning-safe `sd_horn_*` shape keys** (`swept`, `ram`, `crown`, `spread_pos/neg`, `scale_pos/neg`, `y_pos/neg` → `19` total shape keys per GLB; horn materials cloned per mounted slot, zero floor-origin root scaling).
+- **Split UI Panels (`HexColorField.tsx`, `RuneTattooDrawingPad.tsx`, `AvatarSkinLayersPanel.tsx`, `AvatarHornStudioPanel.tsx`, `AvatarCreatorStylePanels.tsx`):** Split `AvatarCreatorStylePanels.tsx` cleanly below `800` LOC, kept `CharacterEditor.tsx` at `981 / 981` LOC, added interactive `256×256` mirrored freestyle rune pad, custom decal uploads, metallic lip controls + randomizer, eyeshadow eyes-closed toggle with ref-based unmount release, and quick horn equip + live tuning.
 
 ### CC-05A Full Anatomical Sculptor & UI Metrics (`feat/cc-05a-full-sculptor-and-ui-metrics`)
 - **66-Morph Catalog (`src/domains/character/avatar/morph-sculptor-catalog.ts`, `morph-contract.ts`, `creator-style-contract.ts`):** Expanded from 23 to **66** MPFB2-backed bipolar morphs (`27` body across 6 regions + `39` face across 6 regions incl. nose hump/bridge/wings/tip, upper/lower lip thickness, eye depth/tilt/spacing, ear point/size/angle, bust/back/stomach/buttocks/pelvis/neck/upper arm/forearm/hand/fingers/thighs/calves/feet). Enforces strict target resolution (`accumulate_targets(..., strict=True)`) yielding `199` shape keys on `Body_Base` (55 bones, `0.00 mm` eye error).

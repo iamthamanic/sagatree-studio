@@ -30,8 +30,12 @@
   ],
   "supportingSourceFiles": [
     {
+      "path": "src/domains/character/avatar/creator-style-catalog.ts",
+      "sha256": "13de933d425687762a3c49d7ca361ff8a60c0bdf7f1671426eae230fc1752a72"
+    },
+    {
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "sha256": "55e8aa609e98f7b00a9c9d97c049ec9c2e29b9cde86d4e5913034339c0ce30e1"
+      "sha256": "0b33edd1f078b6f1f31ccb0129c8e4d77a07996825cfa0443de130f7ee2c5798"
     },
     {
       "path": "src/domains/character/avatar/face-anchor-contract.ts",
@@ -221,131 +225,163 @@
   "importedTypeDeclarations": [
     {
       "kind": "TypeAliasDeclaration",
+      "name": "CyberwareSeamPatternId",
+      "path": "src/domains/character/avatar/creator-style-catalog.ts",
+      "line": 35,
+      "endLine": 35,
+      "text": "export type CyberwareSeamPatternId = (typeof CYBERWARE_SEAM_PATTERNS)[number]['id'];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "LipPatternStyleId",
+      "path": "src/domains/character/avatar/creator-style-catalog.ts",
+      "line": 50,
+      "endLine": 50,
+      "text": "export type LipPatternStyleId = (typeof LIP_PATTERN_STYLES)[number]['id'];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "HornShapeId",
+      "path": "src/domains/character/avatar/creator-style-catalog.ts",
+      "line": 94,
+      "endLine": 94,
+      "text": "export type HornShapeId = (typeof HORN_SHAPES)[number]['id'];"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarHornStyleV1",
+      "path": "src/domains/character/avatar/creator-style-catalog.ts",
+      "line": 100,
+      "endLine": 106,
+      "text": "export interface AvatarHornStyleV1 {\n  color: string;\n  scale: number;\n  offsetX: number;\n  offsetY: number;\n  shape: HornShapeId;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
       "name": "FacePresetId",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 73,
-      "endLine": 73,
+      "line": 80,
+      "endLine": 80,
       "text": "export type FacePresetId = (typeof FACE_PRESET_IDS)[number];"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "FacePresetMeta",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 75,
-      "endLine": 81,
+      "line": 82,
+      "endLine": 88,
       "text": "export interface FacePresetMeta {\n  id: FacePresetId;\n  targetName: `sd_face_preset_${number}`;\n  labelDe: string;\n  effectDe: string;\n  thumbnailPath: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarFaceTriangleStateV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 94,
-      "endLine": 100,
+      "line": 101,
+      "endLine": 107,
       "text": "export interface AvatarFaceTriangleStateV1 {\n  /** When false, no `sd_face_preset_*` blend is forced (neutral rest face). */\n  enabled: boolean;\n  corners: readonly [FacePresetId, FacePresetId, FacePresetId];\n  /** Normalized barycentric weights summing to 1. */\n  weights: readonly [number, number, number];\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SkinColorPreset",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 102,
-      "endLine": 108,
+      "line": 109,
+      "endLine": 115,
       "text": "export interface SkinColorPreset {\n  id: string;\n  labelDe: string;\n  hex: string;\n  group: 'natural' | 'fantasy';\n  defaultMetallic?: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarSkinStyleV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 126,
-      "endLine": 129,
+      "line": 133,
+      "endLine": 136,
       "text": "export interface AvatarSkinStyleV1 {\n  metallic: number;\n  wrinkleIntensity: number;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "EyePupilType",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 132,
-      "endLine": 132,
+      "line": 139,
+      "endLine": 139,
       "text": "export type EyePupilType = (typeof EYE_PUPIL_TYPES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "EyeScleraColor",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 143,
-      "endLine": 143,
+      "line": 150,
+      "endLine": 150,
       "text": "export type EyeScleraColor = (typeof EYE_SCLERA_COLORS)[number];"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "EyeIrisPreset",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 157,
-      "endLine": 161,
+      "line": 164,
+      "endLine": 168,
       "text": "export interface EyeIrisPreset {\n  id: string;\n  labelDe: string;\n  hex: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarEyeStyleV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 174,
-      "endLine": 181,
+      "line": 181,
+      "endLine": 188,
       "text": "export interface AvatarEyeStyleV1 {\n  heterochromia: boolean;\n  leftIrisColor: string;\n  rightIrisColor: string;\n  pupilType: EyePupilType;\n  scleraColor: EyeScleraColor;\n  emissiveGlow: number;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SkinLayerKind",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 193,
-      "endLine": 193,
+      "line": 200,
+      "endLine": 200,
       "text": "export type SkinLayerKind = (typeof SKIN_LAYER_KINDS)[number];"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarSkinLayerV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 207,
-      "endLine": 217,
-      "text": "export interface AvatarSkinLayerV1 {\n  id: string;\n  kind: SkinLayerKind;\n  enabled: boolean;\n  color: string;\n  opacity: number;\n  offsetX: number;\n  offsetY: number;\n  scale: number;\n  rotationDeg: number;\n}"
+      "line": 214,
+      "endLine": 228,
+      "text": "export interface AvatarSkinLayerV1 {\n  id: string;\n  kind: SkinLayerKind;\n  enabled: boolean;\n  color: string;\n  opacity: number;\n  offsetX: number;\n  offsetY: number;\n  scale: number;\n  rotationDeg: number;\n  patternId?: string;\n  metallic?: number;\n  secondaryColor?: string;\n  customDataUrl?: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarHairShaderV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 219,
-      "endLine": 226,
+      "line": 230,
+      "endLine": 237,
       "text": "export interface AvatarHairShaderV1 {\n  baseColor: string;\n  highlightColor: string;\n  highlightStrength: number;\n  graying: number;\n  /** Optional independent beard trait id so Hair and Beard can be worn simultaneously. */\n  beardTraitId?: string;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarLightingModeId",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 229,
-      "endLine": 229,
+      "line": 240,
+      "endLine": 240,
       "text": "export type AvatarLightingModeId = (typeof AVATAR_LIGHTING_MODES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarIdlePoseId",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 238,
-      "endLine": 238,
+      "line": 249,
+      "endLine": 249,
       "text": "export type AvatarIdlePoseId = (typeof AVATAR_IDLE_POSES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarViewportOutfitMode",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 249,
-      "endLine": 249,
+      "line": 260,
+      "endLine": 260,
       "text": "export type AvatarViewportOutfitMode = (typeof AVATAR_VIEWPORT_OUTFIT_MODES)[number];"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarCreatorStyleV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 257,
-      "endLine": 264,
-      "text": "export interface AvatarCreatorStyleV1 {\n  contractVersion: typeof CREATOR_STYLE_CONTRACT_VERSION;\n  faceTriangle: AvatarFaceTriangleStateV1;\n  skin: AvatarSkinStyleV1;\n  eyes: AvatarEyeStyleV1;\n  skinLayers: readonly AvatarSkinLayerV1[];\n  hair: AvatarHairShaderV1;\n}"
+      "line": 268,
+      "endLine": 276,
+      "text": "export interface AvatarCreatorStyleV1 {\n  contractVersion: typeof CREATOR_STYLE_CONTRACT_VERSION;\n  faceTriangle: AvatarFaceTriangleStateV1;\n  skin: AvatarSkinStyleV1;\n  eyes: AvatarEyeStyleV1;\n  skinLayers: readonly AvatarSkinLayerV1[];\n  hair: AvatarHairShaderV1;\n  horns?: AvatarHornStyleV1;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
