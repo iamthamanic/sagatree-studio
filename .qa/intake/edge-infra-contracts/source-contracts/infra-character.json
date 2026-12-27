@@ -1299,7 +1299,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "c310200ab678a15aa4a1bb9416581ea8352be95d887cf99b6ee9d719f5cbb5ca"
+      "sha256": "f9b622812fea1ad3319a37dd82e0bd761921905faf3bcaf93a15ef7a0b9b0a4e"
     },
     {
       "path": "src/infrastructure/solavis-engine/pbr.ts",
@@ -1307,7 +1307,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/postfx.ts",
-      "sha256": "e74e3962a064180994c6cfd189ccfe5c40cc1d60cf586cb2a3e8d8a099a5bb7e"
+      "sha256": "f66a07b497168343827c2718d4351f2e053529ebafd59b6d0f2151848e1b8dcf"
     },
     {
       "path": "src/infrastructure/solavis-engine/quality.ts",
@@ -8635,16 +8635,24 @@
       "kind": "InterfaceDeclaration",
       "name": "SolavisBloomParams",
       "path": "src/infrastructure/solavis-engine/postfx.ts",
-      "line": 17,
-      "endLine": 21,
+      "line": 19,
+      "endLine": 23,
       "text": "export interface SolavisBloomParams {\n  readonly strength: number;\n  readonly radius: number;\n  readonly threshold: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisContactAoParams",
+      "path": "src/infrastructure/solavis-engine/postfx.ts",
+      "line": 25,
+      "endLine": 29,
+      "text": "export interface SolavisContactAoParams {\n  readonly enabled: boolean;\n  readonly blendIntensity: number;\n  readonly radius: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisPostFxOptions",
       "path": "src/infrastructure/solavis-engine/postfx.ts",
-      "line": 23,
-      "endLine": 26,
+      "line": 31,
+      "endLine": 34,
       "text": "export interface SolavisPostFxOptions {\n  readonly preserveRendererInfo?: boolean;\n  readonly defaultBloom?: SolavisBloomParams;\n}"
     },
     {

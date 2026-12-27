@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `d935adce16c96ef5379dece9d55ba5c2eb912c7a73cf8659b51d0c08a5b3b906`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `8c340779048a45c3646a493be9c8e2cb799abedd05cc6a46e6ddcba4dec0955e`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -15787,9 +15787,9 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/solavis-engine/audio.ts` | `75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130` |
 | `src/infrastructure/solavis-engine/engine.ts` | `3f6487fba820e2f62dd09ef867bb6ec3c83565495569d99a949f518006a639e9` |
 | `src/infrastructure/solavis-engine/ibl.ts` | `d8e1cf0e017effd8702d3e6574cd4c436354764b36e26298e76ee320d9aec6cb` |
-| `src/infrastructure/solavis-engine/index.ts` | `c310200ab678a15aa4a1bb9416581ea8352be95d887cf99b6ee9d719f5cbb5ca` |
+| `src/infrastructure/solavis-engine/index.ts` | `f9b622812fea1ad3319a37dd82e0bd761921905faf3bcaf93a15ef7a0b9b0a4e` |
 | `src/infrastructure/solavis-engine/pbr.ts` | `4c70c056dd466a23eda64bcf7c524b7e32c844d7001560d87d3bd6e4a80a5d9d` |
-| `src/infrastructure/solavis-engine/postfx.ts` | `e74e3962a064180994c6cfd189ccfe5c40cc1d60cf586cb2a3e8d8a099a5bb7e` |
+| `src/infrastructure/solavis-engine/postfx.ts` | `f66a07b497168343827c2718d4351f2e053529ebafd59b6d0f2151848e1b8dcf` |
 | `src/infrastructure/solavis-engine/quality.ts` | `d119293f5868e87ac38b3192d844bf65e9e906d26af79da63ab4f3c4f9692d0f` |
 | `src/lib/authenticatedUser.ts` | `5d9deef60efd85a3ecd56e9b55f67ecb2d03c2964c4f9217e6de6842d8e0b403` |
 | `src/lib/entityCache.ts` | `02b7a3d41ae651c6562d4523a1c94a395608aa13785f0849cfc9acd834aecd61` |
