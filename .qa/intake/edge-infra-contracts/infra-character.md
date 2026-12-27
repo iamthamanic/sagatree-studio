@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `1ab7929e976c4f7880ff015d2e69351601f9334007bb4ae9ba16a42535a2cedb`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `7963db9f04881d1d37b634f636f3efa259ea6128ac4f1632ac6c9c785f4c4487`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -8185,6 +8185,7 @@ export class CharacterStudioRuntime {
     );
   }
 
+  getImplicitHeightMeters(speciesId?: string | null): number | undefined { return this.loadedModelIsFirstPartyMaster ? Math.round(this.loadedModelBaseHeight * getSpeciesStatureScale(speciesId ?? this.currentSpeciesId) * 100) / 100 : undefined; }
   private syncModelContainerScale(): void {
     const avatar = this.currentAvatar; const manifest = this.currentManifest;
     if (!avatar || !manifest) return;
@@ -15547,7 +15548,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/character-studio-manifest.ts` | `af5409910fb6f8a18ea2f5928dca2366b7574c19b7087aa2230add5989dfe77f` |
 | `src/infrastructure/character/avatar/character-studio-model-helpers.ts` | `af38f27098b32375882076891238445374afdfa2388ccb90530ac65b3a497e91` |
 | `src/infrastructure/character/avatar/character-studio-postfx.ts` | `5de974b5138b9d9bf0777fb4d784d2089d8ecfbb785ade2b866c0d55458960ee` |
-| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `04af95186f451f8666d415ee1c07d33dbb253496ad782d1716102407e8d16041` |
+| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `96f26816803681eacd6600fff7da76a915bff0b5c5ea1b2ea368aa7813af322a` |
 | `src/infrastructure/character/avatar/character-studio-scene-ops.ts` | `c9874adea5be7bec64403bb22baaf9331df39a631d5b85fe1a1f0b8650065c4a` |
 | `src/infrastructure/character/avatar/face-anchor-runtime.ts` | `1cf63b090e45babe137a93244a2d3653afb7c723940487235e77b728c72575b0` |
 | `src/infrastructure/character/avatar/face-mapping-auto-pipeline.ts` | `a122b68f6bdd7430a27645a648ad0c964c6978a3f291983d21327d2f23ae3002` |

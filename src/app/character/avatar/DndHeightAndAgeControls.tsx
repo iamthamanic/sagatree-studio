@@ -26,17 +26,23 @@ import { Slider } from '../../../shared/ui/slider';
 export function DndHeightAndAgeControls({
   ageYears,
   heightMeters,
+  defaultHeightMeters = HEIGHT_METERS_DEFAULT,
+  hasExplicitHeight = true,
   supportedAge,
   disabled,
   onAgeYearsChange,
   onHeightMetersChange,
+  onResetHeight,
 }: {
   ageYears: number;
   heightMeters: number;
+  defaultHeightMeters?: number;
+  hasExplicitHeight?: boolean;
   supportedAge: boolean;
   disabled?: boolean;
   onAgeYearsChange: (years: number) => void;
   onHeightMetersChange: (meters: number) => void;
+  onResetHeight?: () => void;
 }) {
   const [heightUnit, setHeightUnit] = useState<'m' | 'cm'>('m');
   const safeAge = clampAgeYears(ageYears);
@@ -247,8 +253,8 @@ export function DndHeightAndAgeControls({
               variant="ghost"
               className="min-h-11 px-3 text-xs"
               aria-label="Körpergröße zurücksetzen"
-              disabled={disabled || Math.abs(safeHeight - HEIGHT_METERS_DEFAULT) < 0.005}
-              onClick={() => onHeightMetersChange(HEIGHT_METERS_DEFAULT)}
+              disabled={disabled || (!hasExplicitHeight && Math.abs(safeHeight - clampHeightMeters(defaultHeightMeters)) < 0.005)}
+              onClick={() => (onResetHeight ? onResetHeight() : onHeightMetersChange(clampHeightMeters(defaultHeightMeters)))}
             >
               Zurücksetzen
             </Button>

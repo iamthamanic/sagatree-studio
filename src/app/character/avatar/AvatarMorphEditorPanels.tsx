@@ -15,6 +15,7 @@ import {
   AVATAR_MORPH_MEASUREMENT_SPECS,
   BASE_BODY_SPECIES_PRESETS,
   FACE_PRESET_CATALOG,
+  HEIGHT_METERS_DEFAULT,
   ageYearsToMorphWeight,
   bodyHeightMorphToHeightMeters,
   clampAgeYears,
@@ -54,6 +55,7 @@ interface AvatarMorphEditorPanelsProps {
   capabilities: readonly AvatarMorphCapabilityFlag[];
   presentMorphTargetNames?: readonly string[];
   analysisUnavailable?: boolean;
+  implicitHeightMeters?: number;
   faceTriangle?: AvatarFaceTriangleStateV1;
   onFaceTriangleChange?: (next: AvatarFaceTriangleStateV1) => void;
   onFocusRegion?: (region: 'face' | 'full') => void;
@@ -129,6 +131,7 @@ export function AvatarMorphEditorPanels({
   capabilities,
   presentMorphTargetNames,
   analysisUnavailable = false,
+  implicitHeightMeters,
   faceTriangle,
   onFaceTriangleChange,
   onFocusRegion,
@@ -231,10 +234,19 @@ export function AvatarMorphEditorPanels({
       : typeof draft.age === 'number' && draft.age > 0
         ? morphWeightToAgeYears(draft.age)
         : AGE_YEARS_DEFAULT;
-  const heightMeters =
-    typeof draft.heightMeters === 'number' && Number.isFinite(draft.heightMeters)
-      ? clampHeightMeters(draft.heightMeters)
+  const hasExplicitHeight =
+    typeof draft.heightMeters === 'number' && Number.isFinite(draft.heightMeters);
+  const baseImplicitMeters =
+    typeof implicitHeightMeters === 'number' && Number.isFinite(implicitHeightMeters)
+      ? clampHeightMeters(implicitHeightMeters)
+      : undefined;
+  const baselineHeightMeters =
+    baseImplicitMeters !== undefined
+      ? clampHeightMeters(baseImplicitMeters + (draft.body.height ?? 0) * 0.3)
       : bodyHeightMorphToHeightMeters(draft.body.height ?? 0);
+  const heightMeters = hasExplicitHeight
+    ? clampHeightMeters(draft.heightMeters as number)
+    : baselineHeightMeters;
 
   const setAgeYears = (years: number) => {
     const safeYears = clampAgeYears(years);
@@ -250,6 +262,13 @@ export function AvatarMorphEditorPanels({
       heightMeters: safeMeters,
       body: { ...current.body, height: heightMetersToBodyHeightMorph(safeMeters) },
     });
+  };
+
+  const resetHeightMeters = () => {
+    const current = draftRef.current;
+    const next: SagaTreeAvatarMorphStateV1 = { ...current, body: { ...current.body, height: 0 } };
+    delete next.heightMeters;
+    publish(next);
   };
 
   const setBody = (key: AvatarMorphBodyKey, value: number) => {
@@ -455,18 +474,28 @@ export function AvatarMorphEditorPanels({
       <DndHeightAndAgeControls
         ageYears={ageYears}
         heightMeters={heightMeters}
+        defaultHeightMeters={baseImplicitMeters ?? HEIGHT_METERS_DEFAULT}
+        hasExplicitHeight={hasExplicitHeight || Math.abs(draft.body.height ?? 0) >= 0.005}
         supportedAge={supportedAge}
         disabled={disabled}
         onAgeYearsChange={setAgeYears}
         onHeightMetersChange={setHeightMeters}
+        onResetHeight={resetHeightMeters}
       />
 
       {bodyEnabled ? (
         <section className="space-y-3" aria-labelledby="morph-body-heading">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 id="morph-body-heading" className="min-w-0 font-medium">
-              Körper ({bodyNonHeightMeta.length} Regler)
-            </h3>
+            <div>
+              <h3 id="morph-body-heading" className="min-w-0 font-medium">
+                Körper ({bodyNonHeightMeta.length} Regler)
+              </h3>
+              {bodyUnit === 'cm' ? (
+                <p className="text-xs text-muted-foreground">
+                  cm-Werte = Richtwerte am Basismodell (1,75 m)
+                </p>
+              ) : null}
+            </div>
             <div className="flex flex-wrap items-center gap-2">
               <MorphUnitToggle
                 unit={bodyUnit}
@@ -528,9 +557,16 @@ export function AvatarMorphEditorPanels({
       {faceEnabled ? (
         <section className="space-y-3" aria-labelledby="morph-face-heading">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 id="morph-face-heading" className="min-w-0 font-medium">
-              Gesicht ({supportedFaceMeta.length} Regler)
-            </h3>
+            <div>
+              <h3 id="morph-face-heading" className="min-w-0 font-medium">
+                Gesicht ({supportedFaceMeta.length} Regler)
+              </h3>
+              {faceUnit === 'cm' ? (
+                <p className="text-xs text-muted-foreground">
+                  cm-Werte = Richtwerte am Basismodell (1,75 m)
+                </p>
+              ) : null}
+            </div>
             <div className="flex flex-wrap items-center gap-2">
               <MorphUnitToggle
                 unit={faceUnit}

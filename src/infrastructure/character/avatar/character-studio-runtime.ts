@@ -77,7 +77,7 @@ import {
   assertAvatarModelResponseIsNotHtml,
   AvatarModelPrecheckError,
   clothingTint,
-  computeAvatarStatureScale,
+  computeAvatarStatureScale, getSpeciesStatureScale,
   fetchAndPrepareAvatarModel,
   includesHint,
   isAbortError,
@@ -314,6 +314,7 @@ export class CharacterStudioRuntime {
     );
   }
 
+  getImplicitHeightMeters(speciesId?: string | null): number | undefined { return this.loadedModelIsFirstPartyMaster ? Math.round(this.loadedModelBaseHeight * getSpeciesStatureScale(speciesId ?? this.currentSpeciesId) * 100) / 100 : undefined; }
   private syncModelContainerScale(): void {
     const avatar = this.currentAvatar; const manifest = this.currentManifest;
     if (!avatar || !manifest) return;
