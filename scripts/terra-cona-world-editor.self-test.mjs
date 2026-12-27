@@ -564,7 +564,7 @@ test('6) interior options (floors, cellar, secret dungeon, theme, seed, secretFo
   assert.equal(redactedHidden.rooms.length, 0);
 
   // (d) Source check: TerraConaBuildingCard is embedded inside #atlas-tools-drawer (no floating popup)
-  const inspSrc = readFileSync(join(root, 'src/app/world/atlas/TerraConaBuildingInspector.tsx'), 'utf8');
+  const inspSrc = readFileSync(join(root, 'src/app/world/atlas/building-inspector/TerraConaBuildingCard.tsx'), 'utf8');
   const cardFnStart = inspSrc.indexOf('export function TerraConaBuildingCard');
   const cardFnEnd = inspSrc.indexOf('export const TerraConaBuildingInspectorSection');
   assert.ok(cardFnStart > -1 && cardFnEnd > cardFnStart);

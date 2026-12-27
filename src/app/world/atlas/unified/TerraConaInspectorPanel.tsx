@@ -11,12 +11,14 @@ import {
   terraConaGeographyByName,
   terraConaRealmByPlaceLabel,
 } from '../../../../domains/world/auenwelt';
+import { useLocale } from '../../../../lib/i18n';
 
 export type TerraConaInspectorPanelProps = {
   readonly activeLabel: string | null;
 };
 
 export function TerraConaInspectorPanel({ activeLabel }: TerraConaInspectorPanelProps) {
+  const { t } = useLocale();
   const realm = activeLabel ? terraConaRealmByPlaceLabel(activeLabel) : null;
   const geography = activeLabel ? terraConaGeographyByName(activeLabel) : null;
 
@@ -37,31 +39,31 @@ export function TerraConaInspectorPanel({ activeLabel }: TerraConaInspectorPanel
             {realm.size} · {realm.geoType} · {realm.styleNote}
           </p>
           <p>
-            <span className="font-semibold">Biom: </span>
+            <span className="font-semibold">{t('editors.atlas.realm.biome')}: </span>
             {realm.biome}
           </p>
           <p>
-            <span className="font-semibold">Völker: </span>
+            <span className="font-semibold">{t('editors.atlas.realm.peoples')}: </span>
             {realm.peoples}
           </p>
           <p>
-            <span className="font-semibold">Architektur: </span>
+            <span className="font-semibold">{t('editors.atlas.realm.architecture')}: </span>
             {realm.architecture}
           </p>
           <p>
-            <span className="font-semibold">Nebenstädte: </span>
+            <span className="font-semibold">{t('editors.atlas.realm.secondaryTowns')}: </span>
             {realm.secondaryTowns}
           </p>
           <p>
-            <span className="font-semibold">Dungeons / POIs: </span>
+            <span className="font-semibold">{t('editors.atlas.realm.dungeonsPois')}: </span>
             {realm.dungeonsPois}
           </p>
           <p>
-            <span className="font-semibold">Natur: </span>
+            <span className="font-semibold">{t('editors.atlas.realm.nature')}: </span>
             {realm.nature}
           </p>
           <p>
-            <span className="font-semibold">Hook: </span>
+            <span className="font-semibold">{t('editors.atlas.realm.hook')}: </span>
             {realm.hooks}
           </p>
         </div>
@@ -76,10 +78,13 @@ export function TerraConaInspectorPanel({ activeLabel }: TerraConaInspectorPanel
       ) : (
         <div className="space-y-1 text-xs text-muted-foreground">
           <p>
-            {TERRA_CONA_REALMS.length} Reiche · {TERRA_CONA_REALMS.length} Hauptstädte ·{' '}
-            {TERRA_CONA_GEOGRAPHY.length} kanonische Naturorte
+            {t('editors.atlas.realm.summary', {
+              realms: String(TERRA_CONA_REALMS.length),
+              capitals: String(TERRA_CONA_REALMS.length),
+              geo: String(TERRA_CONA_GEOGRAPHY.length),
+            })}
           </p>
-          <p>Hauptstadt oder Reich in der Hierarchie wählen, um die Übersicht zu öffnen.</p>
+          <p>{t('editors.atlas.realm.hint')}</p>
         </div>
       )}
     </div>

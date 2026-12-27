@@ -4,6 +4,7 @@
  */
 export { AtlasCityBlueprintStage } from './AtlasCityBlueprintStage';
 export { CityBlueprintCanvas2d, type CityBlueprintSelectionHit } from './CityBlueprintCanvas2d';
+export { CityBlueprintModal, type CityBlueprintModalProps } from './CityBlueprintModal';
 export { CityBlueprintPanel } from './CityBlueprintPanel';
 export { CityBlueprintPresetPicker } from './CityBlueprintPresetPicker';
 export { CityBlueprintLeftSidebar, CityBlueprintRightSidebar } from './CityBlueprintSidebars';

@@ -3,9 +3,10 @@
  * camera mode switcher) extracted from AtlasThreeWorkstation.tsx.
  */
 import type { ReactNode } from 'react';
-import { ArrowLeft, ArrowUUpLeft, PencilSimple } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowUUpLeft, Compass, Cube, Eye, PencilSimple } from '@phosphor-icons/react';
 import type { AtlasMapScale, AtlasZoomLayerState } from '../../../../domains/world/atlas';
 import type { AtlasThreeCameraMode } from '../../../../infrastructure/world/atlas-three';
+import { useLocale } from '../../../../lib/i18n';
 
 export function AtlasThreeTopHud(props: {
   readonly layersOpen: boolean;
@@ -27,6 +28,9 @@ export function AtlasThreeTopHud(props: {
   readonly cameraMode: AtlasThreeCameraMode;
   readonly onSwitchCameraMode: (mode: AtlasThreeCameraMode) => void;
 }) {
+  const { t } = useLocale();
+  const isTopDownLabel =
+    props.mapScale === 'interior' || (props.terraConaEnabled && props.mapScale === 'world');
   return (
     <div
       className={`pointer-events-none order-3 ${
@@ -34,38 +38,38 @@ export function AtlasThreeTopHud(props: {
       } w-full min-w-0 items-center justify-center @[68rem]/atlas-stage:order-2 @[68rem]/atlas-stage:w-auto @[68rem]/atlas-stage:flex-1`}
       data-atlas-workstation-topbar
     >
-      <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-border/90 bg-card/90 p-1 shadow-lg backdrop-blur-md @[68rem]/atlas-stage:flex-nowrap">
+      <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-0.5 rounded-xl border border-border/90 bg-card/90 p-0.5 shadow-lg backdrop-blur-md @[68rem]/atlas-stage:flex-nowrap">
         {props.onBackToTerraConaCity ? (
           <button
             type="button"
             data-terra-cona-back-to-city
             className="flex min-h-11 items-center gap-1 whitespace-nowrap rounded-lg border border-primary/70 bg-primary/15 px-2.5 text-xs font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            title="Zurück zur vorherigen Stadt- und Kameraposition"
+            title={t('editors.atlas.backToCityTitle')}
             onClick={props.onBackToTerraConaCity}
           >
             <ArrowLeft className="size-4 shrink-0" weight="regular" aria-hidden />
-            <span>Zurück zur Stadt</span>
+            <span>{t('editors.atlas.backToCity')}</span>
           </button>
         ) : props.isChildDocumentEditMode && props.onReturnToWorld ? (
           <button
             type="button"
             data-atlas-return-world
             className="flex min-h-11 items-center gap-1 whitespace-nowrap rounded-lg border border-primary/70 bg-primary/15 px-2.5 text-xs font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent hover:text-accent-foreground"
-            title="Ohne Speichern zur Weltkarte zurückkehren und vorherige Kamera wiederherstellen"
+            title={t('editors.atlas.backToWorldTitle')}
             onClick={props.onReturnToWorld}
           >
             <ArrowUUpLeft className="size-3.5 shrink-0" aria-hidden />
-            <span>Zurück zur Welt</span>
+            <span>{t('editors.atlas.backToWorld')}</span>
           </button>
         ) : props.hasParentMap && props.onHierarchyBack ? (
           <button
             type="button"
             className="flex min-h-11 items-center gap-1 whitespace-nowrap rounded-lg border border-border/70 px-2 text-xs font-semibold text-foreground hover:border-accent hover:text-accent"
-            title="Eine Ebene höher (oder einfach rauszoomen)"
+            title={t('editors.atlas.upLevelTitle')}
             onClick={props.onTriggerSmoothOut}
           >
             <ArrowUUpLeft className="size-3.5 shrink-0" aria-hidden />
-            <span>Hoch</span>
+            <span>{t('editors.atlas.upLevel')}</span>
           </button>
         ) : null}
 
@@ -78,7 +82,7 @@ export function AtlasThreeTopHud(props: {
             type="button"
             data-atlas-open-edit-focused
             className="flex min-h-11 items-center gap-1 whitespace-nowrap rounded-lg border border-primary/70 bg-primary/15 px-2.5 text-xs font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent hover:text-accent-foreground"
-            title={`„${props.zoomLayerState.activeLabelDe}“ als Einzelkarte zum Bearbeiten öffnen`}
+            title={t('editors.atlas.openEditFocusedTitle', { label: props.zoomLayerState.activeLabelDe })}
             onClick={() =>
               props.onOpenMapForEditing(
                 props.zoomLayerState.activeMapId!,
@@ -87,7 +91,7 @@ export function AtlasThreeTopHud(props: {
             }
           >
             <PencilSimple className="size-3.5 shrink-0" aria-hidden />
-            <span>Bearbeiten</span>
+            <span>{t('editors.atlas.edit')}</span>
           </button>
         ) : null}
 
@@ -100,35 +104,35 @@ export function AtlasThreeTopHud(props: {
             <div
               className="flex items-center rounded-lg bg-background/60 p-0.5"
               role="group"
-              aria-label="Kameramodus"
+              aria-label={t('editors.atlas.cameraModeAria')}
             >
               {(
                 [
-                  { id: 'diorama-oblique', label: 'Diorama' },
+                  { id: 'diorama-oblique', label: t('editors.atlas.cameraDiorama'), Icon: Cube },
                   {
                     id: 'ortho-topdown',
-                    label:
-                      props.mapScale === 'interior' ||
-                      (props.terraConaEnabled && props.mapScale === 'world')
-                        ? 'Draufsicht'
-                        : 'Satellit',
+                    label: isTopDownLabel
+                      ? t('editors.atlas.cameraTopDown')
+                      : t('editors.atlas.cameraSatellite'),
+                    Icon: Compass,
                   },
-                  { id: 'perspective', label: 'Perspektive' },
+                  { id: 'perspective', label: t('editors.atlas.cameraPerspective'), Icon: Eye },
                 ] as const
-              ).map((m) => (
+              ).map(({ id, label, Icon }) => (
                 <button
-                  key={m.id}
+                  key={id}
                   type="button"
-                  data-atlas-camera-mode={m.id}
-                  aria-pressed={props.cameraMode === m.id}
-                  className={`min-h-11 min-w-11 whitespace-nowrap rounded-md px-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary @[72rem]/atlas-stage:px-2 ${
-                    props.cameraMode === m.id
+                  data-atlas-camera-mode={id}
+                  aria-pressed={props.cameraMode === id}
+                  className={`flex min-h-11 min-w-11 items-center justify-center gap-1 whitespace-nowrap rounded-md px-1.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary @[84rem]/atlas-stage:px-2 @[84rem]/atlas-stage:text-xs ${
+                    props.cameraMode === id
                       ? 'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground'
                       : 'text-muted-foreground hover:text-accent'
                   }`}
-                  onClick={() => props.onSwitchCameraMode(m.id)}
+                  onClick={() => props.onSwitchCameraMode(id)}
                 >
-                  {m.label}
+                  <Icon className="size-3.5 shrink-0" weight="regular" aria-hidden />
+                  <span>{label}</span>
                 </button>
               ))}
             </div>

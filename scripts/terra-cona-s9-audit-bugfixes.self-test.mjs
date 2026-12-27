@@ -136,7 +136,7 @@ assert.ok(
   '#atlas-layers-drawer header uses shrink-0',
 );
 assert.ok(
-  /(?:props\.)?mapScale === 'interior' \|\|\s*\((?:props\.)?terraConaEnabled && (?:props\.)?mapScale === 'world'\)\s*\?\s*'Draufsicht'\s*:\s*'Satellit'/.test(wsSrc),
+  /isTopDownLabel\s*\?\s*t\('editors\.atlas\.cameraTopDown'\)\s*:\s*t\('editors\.atlas\.cameraSatellite'\)/.test(wsSrc),
   'interior camera toggle never shows Satellit',
 );
 assert.ok(
@@ -148,10 +148,15 @@ assert.ok(
   'emptySettlementNotice suppressed for Terra Cona 3D metropolises',
 );
 
-const inspectorSrc = readFileSync(
-  join(root, 'src/app/world/atlas/TerraConaBuildingInspector.tsx'),
-  'utf8',
-);
+const inspectorSrc = [
+  'src/app/world/atlas/TerraConaBuildingInspector.tsx',
+  'src/app/world/atlas/building-inspector/building-inspector-meta.ts',
+  'src/app/world/atlas/building-inspector/TerraConaBuildingCard.tsx',
+  'src/app/world/atlas/building-inspector/TerraConaFloorStack.tsx',
+  'src/app/world/atlas/building-inspector/TerraConaBuildingAppearanceSection.tsx',
+  'src/app/world/atlas/building-inspector/TerraConaAssetLibraryPanel.tsx',
+  'src/app/world/atlas/building-inspector/TerraConaInteriorContextBar.tsx',
+].map((p) => readFileSync(join(root, p), 'utf8')).join('\n');
 assert.ok(
   !/<select[\s>]/.test(inspectorSrc),
   'TerraConaBuildingInspector contains zero native <select> elements',

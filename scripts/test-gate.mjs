@@ -4999,6 +4999,7 @@ function checkAtlasSlice3() {
   execFileSync(
     process.execPath,
     ['scripts/atlas-slice3-drag-brush-interiors.self-test.mjs'],
+    ['scripts/atlas-slice4-ui-icons-modal-i18n.self-test.mjs'],
     {
       cwd: root,
       stdio: 'inherit',

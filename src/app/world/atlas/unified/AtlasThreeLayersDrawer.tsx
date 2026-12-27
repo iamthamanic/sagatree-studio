@@ -3,7 +3,7 @@
  * switch, hierarchy tree, search, and visible-layer checkboxes extracted from
  * AtlasThreeWorkstation.tsx.
  */
-import type { Dispatch, MutableRefObject, ReactNode, SetStateAction } from 'react';
+import { useState, type Dispatch, type MutableRefObject, type ReactNode, type SetStateAction } from 'react';
 import {
   CaretDown,
   GlobeHemisphereWest,
@@ -24,12 +24,14 @@ import {
 } from '../../../../domains/world/atlas';
 import {
   sampleTerraConaBaseElevation,
+  terraConaBlueprintPlaceBySlug,
   type TerraConaHierarchyBuildingNode,
   type TerraConaHierarchyGeoNode,
   type TerraConaHierarchyRealmNode,
   type TerraConaHierarchySiteNode,
   type TerraConaMapStyle,
 } from '../../../../domains/world/auenwelt';
+import { CityBlueprintModal } from '../city-blueprint';
 import type { AtlasWebglNavTree } from '../../../../domains/world/places';
 import type {
   AtlasThreeRuntime,
@@ -92,6 +94,7 @@ export function AtlasThreeLayersDrawer(props: {
   readonly toggleLayer: (id: UnifiedCanvasLayerId, on: boolean) => void;
 }) {
   const { t, layersOpen, zoomLayerState, terraConaEnabled, mapScale, externalNav } = props;
+  const [blueprintModalSlug, setBlueprintModalSlug] = useState<string | null>(null);
   return (
     <div
       className="pointer-events-none order-1 flex min-w-0 max-w-[calc(100%-9.5rem)] flex-col items-start @[68rem]/atlas-stage:max-w-none @[68rem]/atlas-stage:shrink-0"
@@ -229,7 +232,7 @@ export function AtlasThreeLayersDrawer(props: {
                       onClick={() => props.openMapForEditing(props.unlocatedFocusNotice!.mapId, props.unlocatedFocusNotice!.placeId)}
                     >
                       <PencilSimple className="size-3.5" aria-hidden />
-                      <span>Karte bearbeiten</span>
+                      <span>{t('editors.atlas.editMap')}</span>
                     </button>
                   ) : null}
                   <button
@@ -237,7 +240,7 @@ export function AtlasThreeLayersDrawer(props: {
                     className="inline-flex min-h-11 items-center rounded-md border border-border px-2.5 text-xs font-medium text-muted-foreground hover:border-accent hover:text-foreground"
                     onClick={() => props.setUnlocatedFocusNotice(null)}
                   >
-                    Schließen
+                    {t('editors.atlas.close')}
                   </button>
                 </div>
               </div>
@@ -299,6 +302,7 @@ export function AtlasThreeLayersDrawer(props: {
                     if (props.terraConaMapStyleRef.current === 'political') props.setTerraConaMapStyle('satellite');
                     props.runtimeRef.current?.setView({ x: st.x, z: st.z, span: 42 }, true);
                   }}
+                  onOpenCityBlueprintModal={(slug) => setBlueprintModalSlug(slug)}
                   onFocusGeo={(geo: TerraConaHierarchyGeoNode) => props.runtimeRef.current?.setView({ x: geo.x, z: geo.z, span: 220 }, true)}
                 />
               </div>
@@ -345,19 +349,19 @@ export function AtlasThreeLayersDrawer(props: {
                           : 'text-muted-foreground'
                       }`}
                     >
-                      Weltkarte
+                      {t('editors.atlas.worldMap')}
                     </span>
                   </span>
                 </button>
                 {props.renderNavBranch(externalNav.worldId, 1)}
               </div>
             ) : (
-              <p className="px-2 py-4 text-xs text-muted-foreground">Weltstruktur wird geladen…</p>
+              <p className="px-2 py-4 text-xs text-muted-foreground">{t('editors.atlas.loadingWorldStructure')}</p>
             )}
 
             <div className="border-t border-border/80 pt-2">
               <p className="mb-1.5 px-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                Sichtbare Ebenen
+                {t('editors.atlas.visibleLayers')}
               </p>
               <div className="space-y-1">
                 {LAYER_ROWS.map((layer) => {
@@ -391,6 +395,21 @@ export function AtlasThreeLayersDrawer(props: {
             </div>
           </div>
         </aside>
+      ) : null}
+      {terraConaEnabled ? (
+        <CityBlueprintModal
+          slug={blueprintModalSlug}
+          canEdit={props.canEdit}
+          forcedPlayerView={props.isPlayerView || !props.canEdit}
+          onClose={() => setBlueprintModalSlug(null)}
+          onCenterIn3d={(slug) => {
+            const place = terraConaBlueprintPlaceBySlug(slug);
+            if (!place) return;
+            if (props.terraConaMapStyleRef.current === 'political') props.setTerraConaMapStyle('satellite');
+            const span = place.tier === 'capital' ? 85 : place.tier === 'medium' ? 52 : 36;
+            props.runtimeRef.current?.setView({ x: place.x, z: place.z, span }, true);
+          }}
+        />
       ) : null}
     </div>
   );
