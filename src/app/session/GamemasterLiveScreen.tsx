@@ -340,7 +340,7 @@ export function GamemasterLiveScreen({
             error={sharedScene.error}
             onPublish={sharedScene.publishScene}
           />
-          <ProgramGmControls isSwitching={program.isSwitching} onSwitch={program.switchProgram} solavisStage={program.solavisStage} onPublishSolavisStage={program.publishSolavisStage} />
+          <ProgramGmControls sessionKey={`${sagaPublicId}/${sessionPublicId}`} isSwitching={program.isSwitching} onSwitch={program.switchProgram} solavisStage={program.solavisStage} onPublishSolavisStage={program.publishSolavisStage} />
         </TabsContent>
         <TabsContent value="npcs" className="mt-2 min-h-0 flex-1 overflow-y-auto">
           <AdventureNpcCreatureInstancesPanel gmProjects={gmProjects} />

@@ -267,6 +267,7 @@ export function DirectorControlRoomScreen({
       </div>
 
       <SolavisStageControls
+        sessionKey={`${sagaPublicId}/${sessionPublicId}`}
         programStage={program.solavisStage}
         previewStaged
         disabled={director.isBusy || !access}

@@ -14,6 +14,7 @@ import type { SolavisStageSnapshot } from '../../../infrastructure/solavis-engin
 import { SolavisStageControls } from './SolavisStageControls';
 
 type ProgramGmControlsProps = {
+  sessionKey?: string | null;
   isSwitching: boolean;
   onSwitch: (input: ProgramPresentationCommandInput) => Promise<boolean>;
   solavisStage?: SolavisStageSnapshot | null;
@@ -21,6 +22,7 @@ type ProgramGmControlsProps = {
 };
 
 export function ProgramGmControls({
+  sessionKey = null,
   isSwitching,
   onSwitch,
   solavisStage = null,
@@ -103,6 +105,7 @@ export function ProgramGmControls({
       </Button>
       {onPublishSolavisStage ? (
         <SolavisStageControls
+          sessionKey={sessionKey}
           programStage={solavisStage}
           isPublishing={isSwitching}
           onPublishProgramStage={onPublishSolavisStage}

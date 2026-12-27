@@ -5,7 +5,7 @@
  * Classification: PERFORMANCE / Live (`CE-*` + `AU-*`: >=44px touch targets, WCAG AA,
  * Tief-Obsidian matte surfaces, Petrol selected state, Gold hover accent, Phosphor icons).
  */
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Broadcast,
   CloudLightning,
@@ -31,6 +31,8 @@ import { useLocale } from '../../../lib/i18n';
 import { Button } from '../../../shared/ui/button';
 
 export type SolavisStageControlsProps = {
+  /** Session identity used to scope staged drafts across direct session navigation. */
+  sessionKey?: string | null;
   /** Current authoritative program snapshot read from `world_state.shared.solavisStage`. */
   programStage: SolavisStageSnapshot | null;
   /** Preview-only GM/director mode: edits stage locally until user clicks "Auf Sendung". */
@@ -93,7 +95,22 @@ function MoodIcon({ moodId }: { moodId: SolavisMoodId }) {
   }
 }
 
+type StageDraft = {
+  sessionKey: string | null;
+  dirty: boolean;
+  baseProgramKey: string;
+  moodId: SolavisMoodId;
+  cameraPresetId: SolavisCameraPresetId;
+  revealLevel: SolavisRevealLevel;
+};
+
+type ScopedStatus = {
+  sessionKey: string | null;
+  text: string;
+};
+
 export function SolavisStageControls({
+  sessionKey = null,
   programStage,
   previewStaged = false,
   disabled = false,
@@ -102,29 +119,31 @@ export function SolavisStageControls({
   onPublishProgramStage,
 }: SolavisStageControlsProps) {
   const { t } = useLocale();
-  const [moodId, setMoodId] = useState<SolavisMoodId>(programStage?.moodId ?? 'day');
-  const [cameraPresetId, setCameraPresetId] = useState<SolavisCameraPresetId>(
-    programStage?.cameraPresetId ?? 'establishing',
-  );
-  const [revealLevel, setRevealLevel] = useState<SolavisRevealLevel>(
-    programStage?.revealLevel ?? 5,
-  );
-  const [isDirty, setIsDirty] = useState(false);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const activeSessionKey = sessionKey ?? null;
+  const activeSessionKeyRef = useRef<string | null>(activeSessionKey);
+  activeSessionKeyRef.current = activeSessionKey;
+  const programStageKey = programStage
+    ? `${programStage.programRevision}:${programStage.moodId}:${programStage.cameraPresetId}:${programStage.revealLevel}`
+    : 'none';
 
-  useEffect(() => {
-    if (!programStage || (previewStaged && isDirty)) return;
-    setMoodId(programStage.moodId);
-    setCameraPresetId(programStage.cameraPresetId);
-    setRevealLevel(programStage.revealLevel);
-  }, [
-    programStage?.moodId,
-    programStage?.cameraPresetId,
-    programStage?.revealLevel,
-    previewStaged,
-    isDirty,
-    programStage,
-  ]);
+  const [draft, setDraft] = useState<StageDraft | null>(null);
+  const [status, setStatus] = useState<ScopedStatus | null>(null);
+
+  const activeDraft =
+    draft &&
+    draft.sessionKey === activeSessionKey &&
+    ((previewStaged && draft.dirty) || draft.baseProgramKey === programStageKey)
+      ? draft
+      : null;
+
+  const moodId: SolavisMoodId = activeDraft ? activeDraft.moodId : (programStage?.moodId ?? 'day');
+  const cameraPresetId: SolavisCameraPresetId = activeDraft
+    ? activeDraft.cameraPresetId
+    : (programStage?.cameraPresetId ?? 'establishing');
+  const revealLevel: SolavisRevealLevel = activeDraft
+    ? activeDraft.revealLevel
+    : (programStage?.revealLevel ?? 5);
+  const statusMessage = status && status.sessionKey === activeSessionKey ? status.text : null;
 
   const busy = disabled || isPublishing;
 
@@ -133,7 +152,8 @@ export function SolavisStageControls({
     nextCamera: SolavisCameraPresetId,
     nextReveal: SolavisRevealLevel,
   ) => {
-    setStatusMessage(null);
+    const requestSessionKey = activeSessionKey;
+    setStatus(null);
     const nextRevision = (programStage?.programRevision ?? 0) + 1;
     const sanitized = serializeSolavisProgramState({
       moodId: nextMood,
@@ -146,35 +166,59 @@ export function SolavisStageControls({
       updatedAt: new Date().toISOString(),
     });
     const ok = await onPublishProgramStage(sanitized);
+    if (activeSessionKeyRef.current !== requestSessionKey) return;
     if (ok) {
-      setIsDirty(false);
+      setDraft((prev) =>
+        prev && prev.sessionKey === requestSessionKey
+          ? { ...prev, dirty: false }
+          : prev,
+      );
     }
-    setStatusMessage(
-      ok
+    setStatus({
+      sessionKey: requestSessionKey,
+      text: ok
         ? t('sagaSession.program.solavis.publishSuccess', { rev: nextRevision })
         : t('sagaSession.program.solavis.publishFailed'),
-    );
+    });
   };
 
   const selectMood = (next: SolavisMoodId) => {
-    setMoodId(next);
-    setIsDirty(true);
+    setDraft({
+      sessionKey: activeSessionKey,
+      dirty: true,
+      baseProgramKey: programStageKey,
+      moodId: next,
+      cameraPresetId,
+      revealLevel,
+    });
     if (!previewStaged) {
       void commitStage(next, cameraPresetId, revealLevel);
     }
   };
 
   const selectCamera = (next: SolavisCameraPresetId) => {
-    setCameraPresetId(next);
-    setIsDirty(true);
+    setDraft({
+      sessionKey: activeSessionKey,
+      dirty: true,
+      baseProgramKey: programStageKey,
+      moodId,
+      cameraPresetId: next,
+      revealLevel,
+    });
     if (!previewStaged) {
       void commitStage(moodId, next, revealLevel);
     }
   };
 
   const selectReveal = (next: SolavisRevealLevel) => {
-    setRevealLevel(next);
-    setIsDirty(true);
+    setDraft({
+      sessionKey: activeSessionKey,
+      dirty: true,
+      baseProgramKey: programStageKey,
+      moodId,
+      cameraPresetId,
+      revealLevel: next,
+    });
     if (!previewStaged) {
       void commitStage(moodId, cameraPresetId, next);
     }
