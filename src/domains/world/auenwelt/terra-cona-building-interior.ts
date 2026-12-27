@@ -47,6 +47,7 @@ import {
   type TerraConaStylePackId,
 } from './terra-cona-canonical-world';
 import { buildTypedBuildingFloors } from './terra-cona-interior-archetypes';
+import { carveCellarWallsAndDoors } from './terra-cona-interior-rooms';
 
 export const TERRA_CONA_BUILDING_KEY_PREFIX = 'tc-bldg:' as const;
 export const TERRA_CONA_BUILDING_KEY_MAX_LENGTH = 120 as const;
@@ -584,6 +585,7 @@ export function buildTerraConaBuildingInteriorDoc(
       (r) => stairX >= r.x + 12 && stairX <= r.x + r.w - 12 && stairY >= r.y + 12 && stairY <= r.y + r.h - 12,
     );
     let carvedWalls = shiftedWalls;
+    let carvedDoors = rawCellar.doors;
     if (!stairInsideCellar) {
       const lx = Math.max(60, Math.min(872, Math.round(stairX - 34)));
       const ly = Math.max(60, Math.min(872, Math.round(stairY - 34)));
@@ -604,43 +606,19 @@ export function buildTerraConaBuildingInteriorDoc(
         shiftedRooms.push({ id: r.id, x: r.x, y: r.y, w: r.w, h: r.h, material: profile.cellarMaterial, floorLevel: -1 });
       }
       // Include landing walls before carving so west/north corridors cleanly open through them.
-      carvedWalls = [
+      const withLanding = [
         ...carvedWalls,
         { id: 'ug1-wall-land-n', x1: lx, y1: ly, x2: lx + 68, y2: ly, width: 6, floorLevel: -1 },
         { id: 'ug1-wall-land-w', x1: lx, y1: ly, x2: lx, y2: ly + 68, width: 6, floorLevel: -1 },
       ];
-      // Carve cellar & landing wall segments crossed by the landing or connector corridors.
-      for (const r of connRects) {
-        const next: UnifiedCanvasWall[] = [];
-        for (const w of carvedWalls) {
-          const isH = Math.abs(w.y1 - w.y2) < 1;
-          const isV = Math.abs(w.x1 - w.x2) < 1;
-          if (isV && w.x1 > r.x + 1 && w.x1 < r.x + r.w - 1) {
-            const wy1 = Math.min(w.y1, w.y2);
-            const wy2 = Math.max(w.y1, w.y2);
-            if (wy1 < r.y + r.h && wy2 > r.y) {
-              if (r.y - wy1 >= 4) next.push({ ...w, id: `${w.id}-a`, y1: wy1, y2: r.y });
-              if (wy2 - (r.y + r.h) >= 4) next.push({ ...w, id: `${w.id}-b`, y1: r.y + r.h, y2: wy2 });
-              continue;
-            }
-          } else if (isH && w.y1 > r.y + 1 && w.y1 < r.y + r.h - 1) {
-            const wx1 = Math.min(w.x1, w.x2);
-            const wx2 = Math.max(w.x1, w.x2);
-            if (wx1 < r.x + r.w && wx2 > r.x) {
-              if (r.x - wx1 >= 4) next.push({ ...w, id: `${w.id}-a`, x1: wx1, x2: r.x });
-              if (wx2 - (r.x + r.w) >= 4) next.push({ ...w, id: `${w.id}-b`, x1: r.x + r.w, x2: wx2 });
-              continue;
-            }
-          }
-          next.push(w);
-        }
-        carvedWalls = next;
-      }
+      const carved = carveCellarWallsAndDoors(withLanding, rawCellar.doors, connRects);
+      carvedWalls = carved.walls;
+      carvedDoors = carved.doors;
     }
     cellar = {
       rooms: shiftedRooms,
       walls: carvedWalls,
-      doors: rawCellar.doors,
+      doors: carvedDoors,
       objects: shiftedObjects,
       entryX: cellarStairX,
       entryY: cellarStairY,

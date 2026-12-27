@@ -759,7 +759,7 @@
     },
     {
       "path": "src/domains/world/auenwelt/terra-cona-building-interior.ts",
-      "sha256": "97917c278b73aba6eab81d883c505889c753aaf604d108ef7ab969f3f457c020"
+      "sha256": "be3b5a166b5f204561579899ab17be9f9fc5087137ec150b9be33823ca2ff83e"
     },
     {
       "path": "src/domains/world/auenwelt/terra-cona-canonical-world.ts",
@@ -795,7 +795,7 @@
     },
     {
       "path": "src/domains/world/auenwelt/terra-cona-interior-rooms.ts",
-      "sha256": "c6d86b9f511541f5439de93e30162daf87b1e07f1483c5d9d3664f8cfca940a7"
+      "sha256": "b00b6bf0b4402573b5b1ee412b78d5a13342905467899c27d2cfbb1fdb976365"
     },
     {
       "path": "src/domains/world/auenwelt/terra-cona-metropolis-profiles.ts",
@@ -4671,48 +4671,48 @@
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaBuildingKind",
       "path": "src/domains/world/auenwelt/terra-cona-building-interior.ts",
-      "line": 55,
-      "endLine": 59,
+      "line": 56,
+      "endLine": 60,
       "text": "export type TerraConaBuildingKind =\n  | 'capital_building'\n  | 'secondary_town'\n  | 'dungeon_poi'\n  | 'custom_building';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaBuildingInteriorOptions",
       "path": "src/domains/world/auenwelt/terra-cona-building-interior.ts",
-      "line": 61,
-      "endLine": 68,
+      "line": 62,
+      "endLine": 69,
       "text": "export type TerraConaBuildingInteriorOptions = {\n  readonly interiorUpperFloors?: number;\n  readonly interiorHasCellar?: boolean;\n  readonly interiorHasSecretDungeon?: boolean;\n  readonly interiorDungeonTheme?: DungeonThemeKey;\n  readonly interiorSeedOffset?: number;\n  readonly interiorSecretForPlayers?: boolean;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaBuildingRef",
       "path": "src/domains/world/auenwelt/terra-cona-building-interior.ts",
-      "line": 70,
-      "endLine": 79,
+      "line": 71,
+      "endLine": 80,
       "text": "export type TerraConaBuildingRef = {\n  readonly capital: string;\n  readonly buildingId: string;\n  readonly assetId: string;\n  readonly landmark: boolean;\n  readonly customName?: string;\n  readonly kind?: TerraConaBuildingKind;\n  readonly siteName?: string;\n  readonly scale?: number;\n} & TerraConaBuildingInteriorOptions;"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaBuildingInteriorPreviewMeta",
       "path": "src/domains/world/auenwelt/terra-cona-building-interior.ts",
-      "line": 81,
-      "endLine": 100,
+      "line": 82,
+      "endLine": 101,
       "text": "export type TerraConaBuildingInteriorPreviewMeta = {\n  readonly key: string;\n  readonly title: string;\n  readonly realmName: string;\n  readonly stylePack: TerraConaStylePackId;\n  readonly dungeonTheme: DungeonThemeKey;\n  readonly seed: number;\n  readonly upperFloors: number;\n  readonly hasCellar: boolean;\n  readonly hasSecretDungeon: boolean;\n  readonly secretForPlayers: boolean;\n  readonly publicFloorCount: number;\n  readonly totalFloorCount: number;\n  readonly widthM: number;\n  readonly depthM: number;\n  readonly heightM: number;\n  readonly archetype: TerraConaBuildingArchetype;\n  readonly roofStyle: TerraConaRoofStyle;\n  readonly defaultBasement: boolean;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaBuildingInteriorSpec",
       "path": "src/domains/world/auenwelt/terra-cona-building-interior.ts",
-      "line": 102,
-      "endLine": 123,
+      "line": 103,
+      "endLine": 124,
       "text": "export type TerraConaBuildingInteriorSpec = {\n  readonly key: string;\n  readonly ref: TerraConaBuildingRef;\n  readonly title: string;\n  readonly realmName: string;\n  readonly stylePack: TerraConaStylePackId;\n  readonly dungeonTheme: DungeonThemeKey;\n  readonly seed: number;\n  readonly upperFloors: number;\n  readonly hasCellar: boolean;\n  readonly publicFloorCount: number;\n  readonly totalFloorCount: number;\n  readonly hasSecretDungeon: boolean;\n  readonly secretForPlayers: boolean;\n  readonly widthM: number;\n  readonly depthM: number;\n  readonly heightM: number;\n  readonly archetype: TerraConaBuildingArchetype;\n  readonly roofStyle: TerraConaRoofStyle;\n  readonly defaultBasement: boolean;\n  readonly doc: UnifiedCanvasDoc;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "StyleInteriorProfile",
       "path": "src/domains/world/auenwelt/terra-cona-building-interior.ts",
-      "line": 125,
-      "endLine": 133,
+      "line": 126,
+      "endLine": 134,
       "text": "type StyleInteriorProfile = {\n  readonly egMaterial: UnifiedCanvasMaterial;\n  readonly upperMaterial: UnifiedCanvasMaterial;\n  readonly cellarMaterial: UnifiedCanvasMaterial;\n  readonly dungeonTheme: DungeonThemeKey;\n  readonly fabricNouns: readonly string[];\n  readonly landmarkNouns: readonly string[];\n  readonly egProps: readonly UnifiedCanvasStampType[];\n};"
     },
     {

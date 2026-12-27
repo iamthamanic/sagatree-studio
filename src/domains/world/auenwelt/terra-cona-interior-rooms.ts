@@ -250,3 +250,94 @@ export function toBuiltFloor(b: FloorBuilder, label: string, height = 34): Built
     objects: b.objects,
   };
 }
+
+function subtractIntervals(start: number, end: number, cuts: readonly (readonly [number, number])[]): Array<[number, number]> {
+  const sorted = [...cuts].sort((a, b) => a[0] - b[0]);
+  const merged: Array<[number, number]> = [];
+  for (const [c1, c2] of sorted) {
+    const prev = merged[merged.length - 1];
+    if (prev && c1 <= prev[1]) prev[1] = Math.max(prev[1], c2);
+    else merged.push([c1, c2]);
+  }
+  const out: Array<[number, number]> = [];
+  let cursor = start;
+  for (const [c1, c2] of merged) {
+    if (c1 > cursor && Math.min(c1, end) - cursor >= 4) out.push([cursor, Math.min(c1, end)]);
+    if (c2 > cursor) cursor = c2;
+    if (cursor >= end) break;
+  }
+  if (end - cursor >= 4) out.push([cursor, end]);
+  return out;
+}
+
+/**
+ * Carves cellar & landing wall segments intersected by connector rects while
+ * preserving existing door openings (subtracting overlapping doorways and
+ * reparameterizing surviving doors onto split wall segments).
+ */
+export function carveCellarWallsAndDoors(
+  walls: readonly UnifiedCanvasWall[],
+  doors: readonly UnifiedCanvasDoor[],
+  connRects: readonly { readonly x: number; readonly y: number; readonly w: number; readonly h: number }[],
+): { readonly walls: UnifiedCanvasWall[]; readonly doors: UnifiedCanvasDoor[] } {
+  let curWalls = [...walls];
+  let curDoors = [...doors];
+  for (const r of connRects) {
+    const doorsByWall = new Map<string, UnifiedCanvasDoor[]>();
+    for (const d of curDoors) {
+      const list = doorsByWall.get(d.wallId);
+      if (list) list.push(d);
+      else doorsByWall.set(d.wallId, [d]);
+    }
+    const nextWalls: UnifiedCanvasWall[] = [];
+    const nextDoors: UnifiedCanvasDoor[] = [];
+    for (const w of curWalls) {
+      const isV = Math.abs(w.x1 - w.x2) < 1;
+      const isH = Math.abs(w.y1 - w.y2) < 1;
+      const wDoors = doorsByWall.get(w.id) ?? [];
+      const hitV = isV && w.x1 > r.x + 1 && w.x1 < r.x + r.w - 1 && Math.min(w.y1, w.y2) < r.y + r.h && Math.max(w.y1, w.y2) > r.y;
+      const hitH = isH && w.y1 > r.y + 1 && w.y1 < r.y + r.h - 1 && Math.min(w.x1, w.x2) < r.x + r.w && Math.max(w.x1, w.x2) > r.x;
+      if (!hitV && !hitH) {
+        nextWalls.push(w);
+        nextDoors.push(...wDoors);
+        continue;
+      }
+      const p1 = hitV ? w.y1 : w.x1;
+      const p2 = hitV ? w.y2 : w.x2;
+      const s1 = Math.min(p1, p2);
+      const s2 = Math.max(p1, p2);
+      const c1 = hitV ? r.y : r.x;
+      const c2 = hitV ? r.y + r.h : r.x + r.w;
+      const cuts: Array<[number, number]> = [[c1, c2]];
+      const pendingDoors: Array<{ door: UnifiedCanvasDoor; center: number }> = [];
+      for (const d of wDoors) {
+        const center = p1 + (p2 - p1) * d.t;
+        const dStart = center - d.width / 2;
+        const dEnd = center + d.width / 2;
+        if (dStart < c2 && dEnd > c1) cuts.push([dStart, dEnd]);
+        else pendingDoors.push({ door: d, center });
+      }
+      const spans = subtractIntervals(s1, s2, cuts);
+      const segs = spans.map(([a, b], idx) => {
+        const seg: UnifiedCanvasWall = hitV
+          ? { ...w, id: `${w.id}-c${idx}`, y1: a, y2: b }
+          : { ...w, id: `${w.id}-c${idx}`, x1: a, x2: b };
+        nextWalls.push(seg);
+        return { seg, a, b };
+      });
+      for (const { door, center } of pendingDoors) {
+        const match = segs.find(({ a, b }) => center > a && center < b);
+        if (match) {
+          nextDoors.push({
+            ...door,
+            wallId: match.seg.id,
+            t: Math.max(0.01, Math.min(0.99, (center - match.a) / (match.b - match.a))),
+          });
+        }
+      }
+    }
+    curWalls = nextWalls;
+    curDoors = nextDoors;
+  }
+  return { walls: curWalls, doors: curDoors };
+}

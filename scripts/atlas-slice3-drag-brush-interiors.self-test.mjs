@@ -126,8 +126,11 @@ for (const [archetype, { assetId, meta }] of byArchetype.entries()) {
 }
 assert.ok(egSignatures.size >= 10, `Expected >= 10 distinct EG room layouts, got ${egSignatures.size}`);
 
-// 3) Per-building seed variation + Codex repros (bounds-clamped cellar stair + open corridors incl. west/north landing walls)
-for (const buildingId of ['test-4', 'test-35']) {
+const roomsMod = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-interior-rooms.ts'));
+const { carveCellarWallsAndDoors } = roomsMod;
+
+// 3) Per-building seed variation + Codex repros (bounds-clamped cellar stair + open corridors + preserved doorways)
+for (const buildingId of ['test-4', 'test-22', 'test-35']) {
   const repro = buildTerraConaBuildingInteriorDoc({
     capital: 'Dornell', buildingId, assetId: 'desert-windtower-house-v1', landmark: false, interiorHasCellar: true,
   });
@@ -149,6 +152,37 @@ for (const buildingId of ['test-4', 'test-35']) {
     }
   }
 }
+// Codex test-22 specific: doorway at (648,468) must remain open (not filled by a solid stub)
+const repro22 = buildTerraConaBuildingInteriorDoc({
+  capital: 'Dornell', buildingId: 'test-22', assetId: 'desert-windtower-house-v1', landmark: false, interiorHasCellar: true,
+});
+const blockedAt648 = repro22.doc.walls.some(
+  (w) => (w.floorLevel ?? 0) === -1 && Math.abs(w.y1 - 468) < 1 && Math.abs(w.y2 - 468) < 1 &&
+    Math.min(w.x1, w.x2) < 648 && Math.max(w.x1, w.x2) > 648 &&
+    !(repro22.doc.doors ?? []).some((d) => d.wallId === w.id),
+);
+assert.equal(blockedAt648, false, 'Codex test-22: doorway at (648,468) must remain open');
+
+// Unit test carveCellarWallsAndDoors: (a) overlapping door carved open, (b) non-overlapping door remapped
+const carvedOverlap = carveCellarWallsAndDoors(
+  [{ id: 'w1', x1: 100, y1: 100, x2: 200, y2: 100, width: 8, floorLevel: -1 }],
+  [{ id: 'd1', wallId: 'w1', t: 0.4, width: 24, floorLevel: -1 }],
+  [{ x: 148, y: 80, w: 40, h: 40 }],
+);
+assert.ok(
+  !carvedOverlap.walls.some((w) => Math.min(w.x1, w.x2) < 140 && Math.max(w.x1, w.x2) > 140),
+  'carveCellarWallsAndDoors: overlapping door opening [128..152] must remain open',
+);
+const carvedRemap = carveCellarWallsAndDoors(
+  [{ id: 'w2', x1: 100, y1: 100, x2: 300, y2: 100, width: 8, floorLevel: -1 }],
+  [{ id: 'd2', wallId: 'w2', t: 0.25, width: 20, floorLevel: -1 }],
+  [{ x: 220, y: 80, w: 40, h: 40 }],
+);
+assert.equal(carvedRemap.doors.length, 1, 'carveCellarWallsAndDoors: non-overlapping door must survive split');
+const remappedSeg = carvedRemap.walls.find((w) => w.id === carvedRemap.doors[0].wallId);
+assert.ok(remappedSeg, 'carveCellarWallsAndDoors: remapped door must point to surviving segment');
+const remappedCenter = remappedSeg.x1 + (remappedSeg.x2 - remappedSeg.x1) * carvedRemap.doors[0].t;
+assert.ok(Math.abs(remappedCenter - 150) < 0.5, `carveCellarWallsAndDoors: remapped center expected 150, got ${remappedCenter}`);
 const bpLayerSrc = readFileSync(join(root, 'src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts'), 'utf8');
 assert.ok(bpLayerSrc.includes('snap.distance <= 65'), 'street snap must reject hits beyond snapMaxDistance');
 const toolsSrc = readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeInteractiveTools.ts'), 'utf8');
