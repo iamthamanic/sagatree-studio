@@ -351,6 +351,11 @@ const {
   assert.ok(outputViewSrc.includes('motion-reduce:transition-none'), 'framing scale wrapper must disable CSS transition on reduced motion');
   assert.ok(outputViewSrc.includes('projectSceneForRevealLevel('), 'ProgramOutputView must project scene content by revealLevel (IV-10)');
   assert.ok(outputViewSrc.includes('data-solavis-scene-obscured="0"'), 'ProgramOutputView must obscure L0 scene content');
+  const displayRouteSrc = fs.readFileSync(
+    path.join(root, 'src/app/session/SessionResourceScreen.tsx'),
+    'utf8',
+  );
+  assert.ok(displayRouteSrc.includes('solavisStage={solavisStage}'), 'SessionDisplayView (/live/display) must forward solavisStage into ProgramDisplayShell');
   const controlsSrc = fs.readFileSync(
     path.join(root, 'src/app/session/program/SolavisStageControls.tsx'),
     'utf8',
