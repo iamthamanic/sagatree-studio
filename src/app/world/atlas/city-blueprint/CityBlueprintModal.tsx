@@ -55,6 +55,9 @@ export function CityBlueprintModal({
     <Dialog open={Boolean(slug)} onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent
         data-city-blueprint-modal
+        onKeyDown={(ev) => {
+          if (ev.key !== 'Escape') ev.stopPropagation();
+        }}
         className="flex h-[90vh] max-h-[90vh] w-[96vw] max-w-[96vw] flex-col gap-0 overflow-hidden p-0 sm:max-w-[96vw]"
       >
         <DialogHeader className="shrink-0 border-b border-border/80 px-4 py-3 pr-14">
