@@ -30775,7 +30775,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "c310200ab678a15aa4a1bb9416581ea8352be95d887cf99b6ee9d719f5cbb5ca"
+            "sha256": "f9b622812fea1ad3319a37dd82e0bd761921905faf3bcaf93a15ef7a0b9b0a4e"
           },
           {
             "path": "src/infrastructure/solavis-engine/pbr.ts",
@@ -30783,7 +30783,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/postfx.ts",
-            "sha256": "e74e3962a064180994c6cfd189ccfe5c40cc1d60cf586cb2a3e8d8a099a5bb7e"
+            "sha256": "f66a07b497168343827c2718d4351f2e053529ebafd59b6d0f2151848e1b8dcf"
           },
           {
             "path": "src/infrastructure/solavis-engine/quality.ts",
@@ -30815,7 +30815,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "db404a796f069a72d3f43926e896e1fd1e2d4c6d1ae6943667cfcbd661b9d64a",
+      "sourceContractSha256": "29ec078e5a5c7d5de897d04de0885ff83ee7cbb22ef0c627cb473ea516375ffc",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -39735,6 +39735,7 @@
         "src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts",
         "src/infrastructure/world/atlas-three/atlas-three-gizmo.ts",
         "src/infrastructure/world/atlas-three/atlas-three-ibl.ts",
+        "src/infrastructure/world/atlas-three/atlas-three-landmark-fx.ts",
         "src/infrastructure/world/atlas-three/atlas-three-lighting-sync.ts",
         "src/infrastructure/world/atlas-three/atlas-three-material-kit.ts",
         "src/infrastructure/world/atlas-three/atlas-three-mist-layer.ts",
@@ -39742,6 +39743,7 @@
         "src/infrastructure/world/atlas-three/atlas-three-multimap-sync.ts",
         "src/infrastructure/world/atlas-three/atlas-three-multimap-terrain-source.ts",
         "src/infrastructure/world/atlas-three/atlas-three-multimap.ts",
+        "src/infrastructure/world/atlas-three/atlas-three-nahzoom-fx.ts",
         "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
         "src/infrastructure/world/atlas-three/atlas-three-night-lights.ts",
         "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
@@ -40557,7 +40559,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "c310200ab678a15aa4a1bb9416581ea8352be95d887cf99b6ee9d719f5cbb5ca"
+            "sha256": "f9b622812fea1ad3319a37dd82e0bd761921905faf3bcaf93a15ef7a0b9b0a4e"
           },
           {
             "path": "src/infrastructure/solavis-engine/pbr.ts",
@@ -40565,7 +40567,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/postfx.ts",
-            "sha256": "e74e3962a064180994c6cfd189ccfe5c40cc1d60cf586cb2a3e8d8a099a5bb7e"
+            "sha256": "f66a07b497168343827c2718d4351f2e053529ebafd59b6d0f2151848e1b8dcf"
           },
           {
             "path": "src/infrastructure/solavis-engine/quality.ts",
@@ -40628,6 +40630,10 @@
             "sha256": "dd91437a685c42564d142d4a2185d6b371948bfd4c1853be02f38ed6d5f4bde5"
           },
           {
+            "path": "src/infrastructure/world/atlas-three/atlas-three-landmark-fx.ts",
+            "sha256": "4675b599e9d39ad2eced05ed2a03447128561e2fde9eb347f8881db59a363b25"
+          },
+          {
             "path": "src/infrastructure/world/atlas-three/atlas-three-lighting-sync.ts",
             "sha256": "5eb2971c6803f669a0a1b5da7a0cc02717e121229220449ca9fad95cbfa39640"
           },
@@ -40656,6 +40662,10 @@
             "sha256": "6c142351bcb334250f17bd390aea5344fb217d2d4ff9bb6f7bb32901fdbe49c9"
           },
           {
+            "path": "src/infrastructure/world/atlas-three/atlas-three-nahzoom-fx.ts",
+            "sha256": "fc00dceaaca7288cfffda351e350db7af77acd1a53251b92aa3c34e70313af72"
+          },
+          {
             "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
             "sha256": "20ed62b70cc5e419f975c86c2c8ba65e8e94265c390ad4d8f221846111540136"
           },
@@ -40677,7 +40687,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
-            "sha256": "73da6e50a10d8e0747bfe3fe6f9eb59857af8633537d137ff0f4aab62d218dfa"
+            "sha256": "c4726c54e13e5e06c6a4c5086e1bfa683e00c81912ca8414bd6026d517ea3982"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-prefabs.ts",
@@ -40689,11 +40699,11 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-            "sha256": "9f638b3f804e24132eee9be17ca56ebb912b617672d5b32843a445a9ba87fdc7"
+            "sha256": "c1f8a58cdd5e2fa1c98f83f9dd8b54d8189a26fa8ec7460914ad42b845030156"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts",
-            "sha256": "23b40b64b0bddef1e869c9e40f650bc7841b1a141be3ef6816b35b664c5d4d4b"
+            "sha256": "437659db70144a2c134ecd79d588e4c7de6ac44733d1997734fc44afdae5c5b0"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
@@ -40777,7 +40787,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts",
-            "sha256": "6a8dddf4970890df7cbba681b67e1e41ebaa89c76348c89fec77ccd1be4f905d"
+            "sha256": "2c54e62b13d8713d2b3015dbe609b8adfc64da7762d5a05467139bd8110f3c8a"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts",
@@ -40785,7 +40795,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts",
-            "sha256": "01aeeaa34cf4ddbe316c93817797f7b5bb8ca7ba274768626a23957917531b62"
+            "sha256": "b8efe4b4117ce49639e35cba08f02459f0c926e56e225604a9b114513cdec039"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts",
@@ -40797,7 +40807,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-            "sha256": "b27677e4b213c9d208e421680801812b5fa287636e0561c346987146516fffef"
+            "sha256": "60a0ea0209bf3f53398d7c152af7f894fc34fefb92056fa02bd14f3cc7a1cb97"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-unified-input.ts",
@@ -40805,7 +40815,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/index.ts",
-            "sha256": "56a6a05b55b4204400421b0a6f4a6414e628c0051fb5a16477e03ef42c32baea"
+            "sha256": "7dc551a4772c5bba1ad0f2e0634e992e35071aff965ebcd2b08af643c051a475"
           },
           {
             "path": "src/infrastructure/world/atlas-three/pbr-textures.ts",
@@ -40857,7 +40867,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "d40579f2f03bb88e4c6b2127b2fc242a1b942001b5b7702e0dfa867f22dcdb72",
+      "sourceContractSha256": "11d7025d2fd4988047948aca0a609f160af5a432562f568fb9234fe2178bec6d",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -41736,6 +41746,48 @@
           "name": "syncLightingMode"
         },
         {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-landmark-fx.ts",
+          "line": 38,
+          "endLine": 58,
+          "name": "resolveLandmarkFxState"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-landmark-fx.ts",
+          "line": 60,
+          "endLine": 76,
+          "name": "bannerHexForStyle"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-landmark-fx.ts",
+          "line": 91,
+          "endLine": 143,
+          "name": "buildSeamSpecs"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-landmark-fx.ts",
+          "line": 94,
+          "endLine": 123,
+          "name": "pushCluster"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-landmark-fx.ts",
+          "line": 279,
+          "endLine": 281,
+          "name": "getWindStrength"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-landmark-fx.ts",
+          "line": 283,
+          "endLine": 298,
+          "name": "sync"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-landmark-fx.ts",
+          "line": 300,
+          "endLine": 313,
+          "name": "dispose"
+        },
+        {
           "path": "src/infrastructure/world/atlas-three/atlas-three-lighting-sync.ts",
           "line": 102,
           "endLine": 414,
@@ -42168,6 +42220,36 @@
           "name": "dispose"
         },
         {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-nahzoom-fx.ts",
+          "line": 42,
+          "endLine": 58,
+          "name": "resolveStormCloudVisibility"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-nahzoom-fx.ts",
+          "line": 60,
+          "endLine": 96,
+          "name": "resolveNahzoomParticleBudget"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-nahzoom-fx.ts",
+          "line": 369,
+          "endLine": 375,
+          "name": "sync"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-nahzoom-fx.ts",
+          "line": 377,
+          "endLine": 380,
+          "name": "handleContextLost"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-nahzoom-fx.ts",
+          "line": 382,
+          "endLine": 390,
+          "name": "dispose"
+        },
+        {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
           "line": 38,
           "endLine": 48,
@@ -42379,50 +42461,62 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
-          "line": 13,
-          "endLine": 15,
+          "line": 20,
+          "endLine": 22,
           "name": "isPostFxEnabledForPreset"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
-          "line": 17,
-          "endLine": 36,
+          "line": 24,
+          "endLine": 47,
+          "name": "resolveAtlasContactAoParams"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
+          "line": 49,
+          "endLine": 68,
           "name": "resolveAtlasBloomParams"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
-          "line": 48,
-          "endLine": 50,
+          "line": 80,
+          "endLine": 82,
           "name": "isEnabled"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
-          "line": 52,
-          "endLine": 69,
+          "line": 84,
+          "endLine": 86,
+          "name": "isContactAoEnabled"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
+          "line": 88,
+          "endLine": 115,
           "name": "sync"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
-          "line": 71,
-          "endLine": 73,
+          "line": 117,
+          "endLine": 119,
           "name": "render"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
-          "line": 75,
-          "endLine": 77,
+          "line": 121,
+          "endLine": 123,
           "name": "handleContextLost"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
-          "line": 79,
-          "endLine": 81,
+          "line": 125,
+          "endLine": 127,
           "name": "handleContextRestored"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-postfx.ts",
-          "line": 83,
-          "endLine": 85,
+          "line": 129,
+          "endLine": 131,
           "name": "dispose"
         },
         {
@@ -42535,56 +42629,56 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 38,
-          "endLine": 42,
+          "line": 44,
+          "endLine": 48,
           "name": "mapAtlasPresetToSolavisTier"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 88,
-          "endLine": 131,
+          "line": 105,
+          "endLine": 177,
           "name": "syncAndRender"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 157,
-          "endLine": 164,
+          "line": 203,
+          "endLine": 210,
           "name": "setAudioMuted"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 166,
-          "endLine": 169,
+          "line": 212,
+          "endLine": 215,
           "name": "setAudioMasterVolume"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 171,
-          "endLine": 173,
+          "line": 217,
+          "endLine": 219,
           "name": "getAudioState"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 175,
-          "endLine": 177,
+          "line": 221,
+          "endLine": 224,
           "name": "handleContextLost"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 179,
-          "endLine": 187,
+          "line": 226,
+          "endLine": 234,
           "name": "handleContextRestored"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 189,
-          "endLine": 198,
+          "line": 236,
+          "endLine": 252,
           "name": "dispose"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts",
           "line": 66,
-          "endLine": 203,
+          "endLine": 206,
           "name": "stepRuntimeFrame"
         },
         {
@@ -43970,7 +44064,7 @@
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts",
           "line": 37,
-          "endLine": 505,
+          "endLine": 499,
           "name": "enhanceWorldTerrainMaterial"
         },
         {
@@ -44047,44 +44141,44 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts",
-          "line": 66,
-          "endLine": 74,
+          "line": 62,
+          "endLine": 70,
           "name": "createPlaceholder1x1Texture"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts",
-          "line": 112,
-          "endLine": 290,
+          "line": 108,
+          "endLine": 286,
           "name": "buildTerrainChunkGeometry"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts",
-          "line": 134,
-          "endLine": 139,
+          "line": 130,
+          "endLine": 135,
           "name": "hAt"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts",
-          "line": 180,
-          "endLine": 194,
+          "line": 176,
+          "endLine": 190,
           "name": "blendPair"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts",
-          "line": 225,
-          "endLine": 245,
+          "line": 221,
+          "endLine": 241,
           "name": "appendSkirtEdge"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts",
-          "line": 292,
-          "endLine": 313,
+          "line": 288,
+          "endLine": 309,
           "name": "sampleFallbackHeight"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts",
-          "line": 304,
-          "endLine": 308,
+          "line": 300,
+          "endLine": 304,
           "name": "read"
         },
         {
@@ -44155,152 +44249,152 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 152,
-          "endLine": 162,
+          "line": 148,
+          "endLine": 158,
           "name": "invalidateMaterial"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 164,
-          "endLine": 176,
+          "line": 160,
+          "endLine": 172,
           "name": "setPresetId"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 178,
-          "endLine": 196,
+          "line": 174,
+          "endLine": 192,
           "name": "setAuthScope"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 198,
-          "endLine": 202,
+          "line": 194,
+          "endLine": 198,
           "name": "handleContextRestored"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 204,
-          "endLine": 206,
+          "line": 200,
+          "endLine": 202,
           "name": "hasTerraConaTexture"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 227,
-          "endLine": 231,
+          "line": 223,
+          "endLine": 227,
           "name": "setTerraConaMapStyle"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 233,
-          "endLine": 236,
+          "line": 229,
+          "endLine": 232,
           "name": "setTerraConaLighting"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 245,
-          "endLine": 252,
+          "line": 241,
+          "endLine": 248,
           "name": "markReady"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 274,
-          "endLine": 287,
+          "line": 265,
+          "endLine": 278,
           "name": "setTerraConaEnabled"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 289,
-          "endLine": 303,
+          "line": 280,
+          "endLine": 294,
           "name": "updateTerraConaFrame"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 305,
-          "endLine": 322,
+          "line": 296,
+          "endLine": 313,
           "name": "applyStreamingBudget"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 356,
-          "endLine": 362,
+          "line": 347,
+          "endLine": 353,
           "name": "setSource"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 364,
-          "endLine": 370,
+          "line": 355,
+          "endLine": 361,
           "name": "setCatalog"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 372,
-          "endLine": 372,
+          "line": 363,
+          "endLine": 363,
           "name": "getSource"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 373,
-          "endLine": 373,
+          "line": 364,
+          "endLine": 364,
           "name": "getRevisionKey"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 374,
-          "endLine": 374,
+          "line": 365,
+          "endLine": 365,
           "name": "getLastDirtyBounds"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 375,
-          "endLine": 375,
+          "line": 366,
+          "endLine": 366,
           "name": "getCatalog"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 376,
-          "endLine": 378,
+          "line": 367,
+          "endLine": 369,
           "name": "getHeightFieldTexture"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 420,
-          "endLine": 424,
+          "line": 411,
+          "endLine": 415,
           "name": "getChunkMeshes"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 426,
-          "endLine": 428,
+          "line": 417,
+          "endLine": 419,
           "name": "isTerrainHitVisible"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 430,
-          "endLine": 436,
+          "line": 421,
+          "endLine": 427,
           "name": "sampleElevation"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 438,
-          "endLine": 468,
+          "line": 429,
+          "endLine": 459,
           "name": "sync"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 470,
-          "endLine": 475,
+          "line": 461,
+          "endLine": 466,
           "name": "getStats"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 477,
-          "endLine": 477,
+          "line": 468,
+          "endLine": 468,
           "name": "releaseSceneResources"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-          "line": 478,
-          "endLine": 478,
+          "line": 469,
+          "endLine": 469,
           "name": "dispose"
         },
         {

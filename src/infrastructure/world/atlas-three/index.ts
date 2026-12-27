@@ -92,6 +92,30 @@ export {
 } from './atlas-three-atmosphere';
 
 export {
+  ATLAS_CONTACT_AO_MAX_SPAN,
+  AtlasThreePostFx,
+  isPostFxEnabledForPreset,
+  resolveAtlasContactAoParams,
+} from './atlas-three-postfx';
+
+export {
+  ATLAS_NAHZ_PARTICLE_MAX_SPAN,
+  AtlasThreeNahzoomFx,
+  resolveNahzoomParticleBudget,
+  resolveStormCloudVisibility,
+  type AtlasThreeNahzoomFxSyncParams,
+  type AtlasThreeNahzoomParticleKind,
+} from './atlas-three-nahzoom-fx';
+
+export {
+  ATLAS_FLAG_MAX_SPAN,
+  ATLAS_SEAM_MAX_SPAN,
+  AtlasThreeLandmarkFx,
+  resolveLandmarkFxState,
+  type AtlasThreeLandmarkFxSyncParams,
+} from './atlas-three-landmark-fx';
+
+export {
   AtlasThreeTerrainBrushOverlay,
   type AtlasThreeTerrainBrushSpec,
 } from './atlas-three-terrain-brush';
