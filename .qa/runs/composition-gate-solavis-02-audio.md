@@ -1,6 +1,6 @@
 # Composition Gate — solavis-02-audio
 
-- HEAD_SHA: 9082d65b58f87415b982a1a50a45eb4cf0b30807
+- HEAD_SHA: 8991d7f4b96f7b3bdb13fcffd36ba6a46036533e
 - BASE_SHA: 1f1ca7dcdf5939d9c53e9ba43082b968fc3d4b56
 - Date: 2026-12-27
 - Verdict: CLEAR
@@ -26,13 +26,14 @@ A GM or player opens the 3D Atlas, toggles scene audio (`Ton aus` / `Ton an`), a
 | loc-ratchet: `audio.ts` 835 > 800 LOC | flag | `src/infrastructure/solavis-engine/audio.ts` | Initial single file exceeded the 800 LOC cap for new files. | done: extracted structural Web Audio interfaces and `syncSolavisAudioListenerFromCamera` into `audio-types.ts`. |
 | types: `AtlasGraphicsPresetId` literal | flag | `atlas-three-runtime-fx.ts` | Initial mapper compared against `'low'` instead of `'lite'`. | done: updated `mapAtlasPresetToSolavisTier` to check `presetId === 'lite'`, refreshed contracts & `mig-002.json` SHA-256. |
 | web-audio: `rampParam` / positional bus / drawer state | flag | `audio.ts` & `AtlasThreeAtmosphereAndSearch.tsx` | PR #1471 Codex P2 review caught (1) immediate `param.value = target` after `linearRampToValueAtTime`, (2) `THREE.AudioListener` bypassing owned mixer context, and (3) tools-drawer remount resetting mute/volume state. | done (`9082d65b5`): removed immediate `.value` write after ramp, replaced `createPositionalAnchor()` with owned-context `createPositionalBus()` routed into `duckGain` and tracked for `dispose()`, added `getAudioState()` hydration on drawer remount, verified in self-test + Playwright `solavis-02-audio-smoke.spec.ts`. |
+| web-audio: ended slots & 44px volume touch target | flag | `audio.ts` & `AtlasThreeAtmosphereAndSearch.tsx` | PR #1471 Codex P2/P3 re-review caught (1) non-looping `base`/`env` slots staying occupied after `onended`, and (2) range input itself being `h-2` instead of `>=44px` tall. | done (`8991d7f4b`): cleared `baseLayer` and `envLayers`/`envOrder` inside `source.onended`; expanded range input interactive box to `h-11 min-h-11` with styled track/thumb; verified in self-test + Playwright `boundingBox.height >= 44`. |
 | info: pre-existing Metal shader notice | info | Atlas terrain `MeshStandardMaterial` | Unrelated to `SolavisAudio` (0 GPU textures added): Apple Metal reports `MAX_TEXTURE_IMAGE_UNITS(16)` on Atlas terrain. | noted: tracked as pre-existing Low/Info; `audioErrors()` and `badResponses` post-login are empty (`[]`). |
 
 ## Skip reason
 n/a
 
 ## Notes
-- Verified locally on `9082d65b58f87415b982a1a50a45eb4cf0b30807`:
+- Verified locally on `8991d7f4b96f7b3bdb13fcffd36ba6a46036533e`:
   - `node scripts/solavis-02-audio.self-test.mjs` — PASS
   - `node scripts/solavis-01-engine.self-test.mjs` — PASS
   - `node scripts/architecture-boundary-check.mjs` — PASS
