@@ -1,7 +1,7 @@
 # Composition Gate — solavis-02-audio
 
-- HEAD_SHA: 8991d7f4b96f7b3bdb13fcffd36ba6a46036533e
-- BASE_SHA: 1f1ca7dcdf5939d9c53e9ba43082b968fc3d4b56
+- HEAD_SHA: 5d3c07d7ec49e095f17ad437835f157ff8b2671c
+- BASE_SHA: 2527756f08128562725516c068ce8861a958b0fd
 - Date: 2026-12-27
 - Verdict: CLEAR
 - Acceptance tier: REAL_HOST_AND_PLAYWRIGHT_E2E
@@ -11,7 +11,7 @@
 A GM or player opens the 3D Atlas, toggles scene audio (`Ton aus` / `Ton an`), adjusts master volume, switches indoor/outdoor or weather presets (`clear` / `rain` / `storm`), triggers quality tier changes (`high` / `balanced` / `lite`), sends a voice-activity ducking signal, or unmounts the 3D canvas while a LiveKit call remains active.
 
 ## Hop chain
-`src/infrastructure/solavis-engine/{audio-presets,audio-types,audio}.ts` (sole owner of `THREE.AudioListener` / `THREE.PositionalAudio`, hard 4-layer budget, offline IR & procedural generators) → barrel `src/infrastructure/solavis-engine/index.ts` → `atlas-three-runtime-fx.ts` / `atlas-three-runtime-loop.ts` / `atlas-three-runtime.ts` → `AtlasThreeAtmosphereAndSearch.tsx` (`data-solavis-audio-toggle`, `data-solavis-audio-volume`) → enforcement (`scripts/architecture-boundary-check.mjs`, `scripts/solavis-02-audio.self-test.mjs`, `scripts/test-gate.mjs`).
+`src/infrastructure/solavis-engine/{audio-presets,audio-types,audio}.ts` (sole owner of Web Audio `AudioContext` + `createPositionalBus()`, hard 4-layer budget, offline IR & procedural generators) → barrel `src/infrastructure/solavis-engine/index.ts` → `atlas-three-runtime-fx.ts` / `atlas-three-runtime-loop.ts` / `atlas-three-runtime.ts` → `AtlasThreeAtmosphereAndSearch.tsx` (`data-solavis-audio-toggle`, `data-solavis-audio-volume`) → enforcement (`scripts/architecture-boundary-check.mjs`, `scripts/solavis-02-audio.self-test.mjs`, `scripts/test-gate.mjs`).
 
 ## Simulations
 | Case | Intended | Composed | Result |
@@ -33,7 +33,10 @@ A GM or player opens the 3D Atlas, toggles scene audio (`Ton aus` / `Ton an`), a
 n/a
 
 ## Notes
-- Verified locally on `8991d7f4b96f7b3bdb13fcffd36ba6a46036533e`:
+- Verified locally on `5d3c07d7ec49e095f17ad437835f157ff8b2671c` (after merging `origin/main` `2527756f0`):
+  - `node scripts/stack-migration-prep-check.mjs` — PASS (42/42 + 6/6)
+  - `npm run test-gate` — PASS (`Test Gate passed.`, `810` assets `uncleared=0`, `critical=0`, `high=0`)
+- Previously verified on `8991d7f4b96f7b3bdb13fcffd36ba6a46036533e` (same Solavis Audio source):
   - `node scripts/solavis-02-audio.self-test.mjs` — PASS
   - `node scripts/solavis-01-engine.self-test.mjs` — PASS
   - `node scripts/architecture-boundary-check.mjs` — PASS
