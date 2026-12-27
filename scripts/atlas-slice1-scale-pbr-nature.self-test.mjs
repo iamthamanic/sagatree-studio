@@ -121,12 +121,12 @@ assert.equal(mod.isPostFxEnabledForPreset('balanced'), true);
 assert.equal(mod.isPostFxEnabledForPreset('high'), true);
 
 const postFxSrc = readFileSync(
-  path.join(root, 'src/infrastructure/world/atlas-three/atlas-three-postfx.ts'),
+  path.join(root, 'src/infrastructure/solavis-engine/postfx.ts'),
   'utf8',
 );
-assert.ok(postFxSrc.includes('setPixelRatio('), 'PostFX synchronizes composer pixel ratio with renderer DPR');
-assert.ok(postFxSrc.includes('this.pixelRatio !== dpr'), 'PostFX reacts to DPR changes without CSS resize');
-assert.ok(postFxSrc.includes('autoReset = false') && postFxSrc.includes('info.reset()') && postFxSrc.includes('finally'), 'PostFX preserves whole-frame renderer.info stats');
+assert.ok(postFxSrc.includes('setPixelRatio('), 'Solavis PostFX synchronizes composer pixel ratio with renderer DPR');
+assert.ok(postFxSrc.includes('this.pixelRatio !== dpr'), 'Solavis PostFX reacts to DPR changes without CSS resize');
+assert.ok(postFxSrc.includes('autoReset = false') && postFxSrc.includes('info.reset()') && postFxSrc.includes('finally'), 'Solavis PostFX preserves whole-frame renderer.info stats');
 
 // 4) Legacy Terra Cona heightfield migration (1.55x affine resample, idempotent)
 const legacyCell = 3400 / 127;

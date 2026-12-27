@@ -23,11 +23,12 @@ const read = (rel) => readFileSync(join(root, rel), 'utf8');
 
 // 1. AtlasThreeRuntime
 const atlasRuntime = (read('src/infrastructure/world/atlas-three/atlas-three-runtime.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-ibl.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts'));
+const solavisEngineSrc = (read('src/infrastructure/solavis-engine/engine.ts') + '\n' + read('src/infrastructure/solavis-engine/ibl.ts') + '\n' + read('src/infrastructure/solavis-engine/pbr.ts'));
 assert.match(atlasRuntime, /dispose\(\):\s*void\s*\{\s*if\s*\(this\.disposed\)\s*return;/, 'AtlasThreeRuntime.dispose() is idempotent');
 assert.ok(atlasRuntime.includes('this.worldSources.clear();'), 'AtlasThreeRuntime clears worldSources');
-assert.ok(atlasRuntime.includes('scene.environment = null;'), 'AtlasThreeRuntime clears scene.environment');
+assert.ok(solavisEngineSrc.includes('scene.environment = null;'), 'SolavisEngine IBL clears scene.environment');
 assert.ok(atlasRuntime.includes('this.sun.shadow.map.dispose();'), 'AtlasThreeRuntime disposes sun shadow map');
-assert.ok(atlasRuntime.includes('this.renderer.forceContextLoss();'), 'AtlasThreeRuntime calls forceContextLoss()');
+assert.ok(atlasRuntime.includes('this.solavisEngine.dispose({ forceContextLoss: true });') && solavisEngineSrc.includes('this.renderer.forceContextLoss();'), 'AtlasThreeRuntime calls forceContextLoss() via SolavisEngine');
 assert.ok(atlasRuntime.includes('this.multiMap.releaseSceneResources();'), 'AtlasThreeRuntime uses releaseSceneResources() on mode switch');
 
 // 2. AtlasThreeWorldTerrain + MultiMap
@@ -61,12 +62,12 @@ assert.ok(trait.includes('skel.dispose()') && trait.includes('tex.dispose()'), '
 
 // 5. ItemModelPreviewRuntime
 const itemPreview = read('src/app/items/workbench/ItemModelPreviewRuntime.ts');
-assert.ok(itemPreview.includes('value instanceof THREE.Texture') && itemPreview.includes('disposeObject3DGpuResources(this.currentRoot)'), 'ItemModelPreviewRuntime disposes GLB textures');
+assert.ok(solavisEngineSrc.includes('value instanceof THREE.Texture') && itemPreview.includes('disposeSolavisObject3DGpuResources(this.currentRoot)'), 'ItemModelPreviewRuntime disposes GLB textures via SolavisEngine');
 
 // 6. AtlasSpatialViewport
 const viewport = read('src/app/world/atlas/unified/AtlasSpatialViewport.tsx');
 assert.ok(viewport.includes('lastRebuildSig'), 'AtlasSpatialViewport dirty-checks rebuild()');
-assert.ok(viewport.includes('renderer.forceContextLoss();'), 'AtlasSpatialViewport calls forceContextLoss()');
+assert.ok(viewport.includes('solavisEngine.dispose({ forceContextLoss: true });'), 'AtlasSpatialViewport calls forceContextLoss() via SolavisEngine');
 
 // 7. useLobbyMediaPreview
 const lobbyMedia = read('src/app/session/hooks/useLobbyMediaPreview.ts');

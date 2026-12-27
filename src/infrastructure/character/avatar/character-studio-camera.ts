@@ -160,11 +160,12 @@ export function fitRegionCamera(
 export function resizeStudioRenderer(
   renderer: THREE.WebGLRenderer,
   camera: THREE.PerspectiveCamera,
+  maxPixelRatio = 2,
 ): void {
   const canvas = renderer.domElement;
   const width = Math.max(1, Math.round(canvas.clientWidth));
   const height = Math.max(1, Math.round(canvas.clientHeight));
-  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, Math.max(0.5, maxPixelRatio));
   const targetWidth = Math.round(width * pixelRatio);
   const targetHeight = Math.round(height * pixelRatio);
   if (canvas.width !== targetWidth || canvas.height !== targetHeight) {

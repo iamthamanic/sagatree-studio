@@ -3,6 +3,7 @@
  * Location: src/infrastructure/character/avatar/character-studio-runtime.ts
  */
 import * as THREE from 'three';
+import { createSolavisRenderer, stepSolavisClampedDelta, type SolavisEngine } from '../../solavis-engine';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRM, VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
@@ -125,6 +126,7 @@ type OuterBindings = {
 };
 
 export class CharacterStudioRuntime {
+  private readonly solavisEngine: SolavisEngine;
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
@@ -246,13 +248,10 @@ export class CharacterStudioRuntime {
       this.animationRuntime.setPrefersReducedMotion(reduced);
       this.idlePoseRuntime.setPrefersReducedMotion(reduced);
     }
-    this.renderer = new THREE.WebGLRenderer({
-      canvas,
-      antialias: true,
-      alpha: false,
-      preserveDrawingBuffer: true,
-      powerPreference: 'high-performance',
+    this.solavisEngine = createSolavisRenderer({
+      canvas, antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance',
     });
+    this.renderer = this.solavisEngine.renderer;
     applyMtoonProfileToRenderer(this.renderer, this.styleProfile);
     this.iblManager = new StudioEnvironmentIblManager(this.renderer);
     this.postFx = new CharacterStudioPostFx(this.renderer, this.scene);
@@ -271,6 +270,7 @@ export class CharacterStudioRuntime {
     this.styleLights = createMtoonStyleLights(this.styleProfile);
     this.scene.add(this.styleLights.hemisphere, this.styleLights.key, this.styleLights.fill, this.styleLights.rim);
     applyMtoonProfileToScene(this.scene, this.styleLights, this.styleProfile);
+    this.solavisEngine.applySoftwareShadowGuard(this.styleLights.key);
     this.iblManager.apply(this.scene, this.lightingMode);
     const floor = createStudioFloorAndRing(this.scene);
     this.floorMaterial = floor.floorMaterial;
@@ -288,16 +288,17 @@ export class CharacterStudioRuntime {
     this.renderer.setAnimationLoop(this.tickFrame);
   }
 
-  private resize(): void { resizeStudioRenderer(this.renderer, this.camera); }
+  private resize(): void { resizeStudioRenderer(this.renderer, this.camera, this.solavisEngine.getQualityProfile().maxPixelRatio); }
 
   private readonly tickFrame = (): void => {
-    if (this.disposed) return;
-    const delta = Math.min(0.1, Math.max(0, this.clock.getDelta()));
-    this.idlePoseRuntime.update(delta, this.shouldYieldIdlePose());
-    this.animationRuntime.update(delta);
-    this.secondaryMotion.update(delta, this.prefersReducedMotion, this.controls.getAzimuthalAngle());
-    this.currentVrm?.update(delta);
-    this.cameraTween = stepCameraTween({ tween: this.cameraTween, camera: this.camera, controls: this.controls, delta, prefersReducedMotion: this.prefersReducedMotion });
+    if (this.disposed || (!this.cameraTween && !this.solavisEngine.shouldRenderContinuousFrame())) return;
+    stepSolavisClampedDelta(this.clock.getDelta(), (delta) => {
+      this.idlePoseRuntime.update(delta, this.shouldYieldIdlePose());
+      this.animationRuntime.update(delta);
+      this.secondaryMotion.update(delta, this.prefersReducedMotion, this.controls.getAzimuthalAngle());
+      this.currentVrm?.update(delta);
+      this.cameraTween = stepCameraTween({ tween: this.cameraTween, camera: this.camera, controls: this.controls, delta, prefersReducedMotion: this.prefersReducedMotion });
+    });
     this.controls.update();
     this.resize();
     renderStudioFrame({ renderer: this.renderer, scene: this.scene, camera: this.camera, postFx: this.postFx, mode: this.lightingMode, prefersReducedMotion: this.prefersReducedMotion });
@@ -819,6 +820,7 @@ export class CharacterStudioRuntime {
     const isImportModel = Boolean(avatar.model_url) && !isFirstPartyMaster;
     if (this.mtoonStyleEnabled) {
       applyMtoonProfileToScene(this.scene, this.styleLights, this.styleProfile);
+    this.solavisEngine.applySoftwareShadowGuard(this.styleLights.key);
       const compat = applyMtoonProfileToModel({
         root,
         profile: this.styleProfile,
@@ -845,9 +847,10 @@ export class CharacterStudioRuntime {
 
   renderNow(): void {
     if (this.disposed) return;
-    resizeStudioRenderer(this.renderer, this.camera);
+    this.resize();
     this.controls.update();
     renderStudioFrame({ renderer: this.renderer, scene: this.scene, camera: this.camera, postFx: this.postFx, mode: this.lightingMode, prefersReducedMotion: this.prefersReducedMotion });
+    this.solavisEngine.noteRenderedFrame();
   }
 
   applyMorphState(morph: MorphInput, speciesId?: string | null): void {
@@ -865,6 +868,7 @@ export class CharacterStudioRuntime {
       this.lastFramedSpeciesId = this.currentSpeciesId;
       this.fitCamera();
     }
+    this.solavisEngine.requestImmediateFrame();
   }
 
   private fitCamera(): void {
@@ -981,7 +985,6 @@ export class CharacterStudioRuntime {
     this.postFx.dispose();
     this.iblManager.dispose(this.scene);
     disposeStudioSceneResources(this.scene, this.styleLights);
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
+    this.solavisEngine.dispose({ forceContextLoss: true });
   }
 }

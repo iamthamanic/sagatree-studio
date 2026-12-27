@@ -37,6 +37,7 @@ Machine enforcement: `scripts/ecc-merge-gate-check.mjs`, `scripts/kodus-merge-ga
 ### Layered Frontend (#94)
 - `src/domains/` — pure business rules & types (no React, HTTP, ORM, or Host SDKs).
 - `src/infrastructure/` — Host HTTP (`src/infrastructure/host/host-library-http.ts`, `credentials: 'include'`), storage, Three.js adapters (no UI).
+  - **Solavis Engine (`src/infrastructure/solavis-engine/`):** Sole owner of `THREE.WebGLRenderer`, `THREE.PMREMGenerator`, `EffectComposer`, quality tiers (`Hoch`/`Ausgewogen`/`Sparsam`), PBR cache, and future 3D audio (`#1461`–`#1465`). Zero React/`src/app/**`/`server/**` imports. Consumers (`atlas-three`, `character/avatar`, `items`, `dungeons`) must import only via `src/infrastructure/solavis-engine` (`index.ts`). Contract: [`docs/architecture/solavis-engine.md`](docs/architecture/solavis-engine.md).
 - `src/app/<domain>/<slice>/` — vertical user-journey slices. Consume other app areas **only** via `src/app/<area>/index.ts` (Composition Root `src/App.tsx` may use `app/<area>/root`).
   - **Character-Slice rule:** `edit/` is the composition root and consumes `creation/` + `progression/` only via their `index.ts`; slices do not privately cross-import.
 - `src/shared/ui/` — shared Radix UI primitives and `SagaTreeIcons`.

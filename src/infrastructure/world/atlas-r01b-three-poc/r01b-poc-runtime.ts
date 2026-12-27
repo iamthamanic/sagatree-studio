@@ -9,6 +9,7 @@
  * Not product-mounted (ADR-ST-11); exercised only by e2e/atl3-r01b-three-poc.spec.ts.
  */
 import * as THREE from 'three';
+import { createSolavisRenderer, type SolavisEngine } from '../../solavis-engine';
 import type { UnifiedCanvasDoc } from '../../../domains/world/atlas/unified-canvas-doc';
 import { r01bCameraRig, r01bFogBand, type R01bCameraRig, type R01bView } from './r01b-poc-camera';
 import {
@@ -131,6 +132,7 @@ async function loadTexture(loader: THREE.TextureLoader, url: string, srgb: boole
 }
 
 export class R01bThreePoc {
+  private readonly solavisEngine: SolavisEngine;
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   private readonly root = new THREE.Group();
@@ -154,18 +156,18 @@ export class R01bThreePoc {
   };
 
   constructor(readonly canvas: HTMLCanvasElement, readonly quality: R01bQuality) {
-    this.renderer = new THREE.WebGLRenderer({
+    this.solavisEngine = createSolavisRenderer({
       canvas,
+      qualityTier: quality === 'high' ? 'high' : 'balanced',
       antialias: quality === 'high',
       alpha: false,
       powerPreference: 'high-performance',
       preserveDrawingBuffer: true,
+      maxPixelRatio: quality === 'high' ? 1.65 : 1,
+      shadowMapEnabled: true,
+      shadowMapType: THREE.PCFShadowMap,
     });
-    this.renderer.setPixelRatio(quality === 'high' ? Math.min(window.devicePixelRatio || 1, 1.65) : 1);
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer = this.solavisEngine.renderer;
     this.sun.castShadow = true;
     const size = quality === 'high' ? 2048 : 1024;
     this.sun.shadow.mapSize.set(size, size);
@@ -515,7 +517,7 @@ export class R01bThreePoc {
     this.water.dispose();
     this.halo.map?.dispose();
     this.halo.dispose();
-    this.renderer.dispose();
+    this.solavisEngine.dispose({ forceContextLoss: false });
   }
 
   get currentRig(): R01bCameraRig | null {
