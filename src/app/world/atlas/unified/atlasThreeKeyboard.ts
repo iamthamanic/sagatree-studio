@@ -47,6 +47,12 @@ export function dispatchAtlasThreeKeydown(
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || targetEl?.isContentEditable) {
     return;
   }
+  if (
+    targetEl?.closest?.('[role="dialog"], [data-city-blueprint-modal]') ||
+    (typeof document !== 'undefined' && document.querySelector('[data-city-blueprint-modal]'))
+  ) {
+    return;
+  }
   const meta = ev.metaKey || ev.ctrlKey;
   const k = ev.key.toLowerCase();
   if (meta && k === 'z') {

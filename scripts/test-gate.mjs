@@ -5031,6 +5031,18 @@ function checkAtlasSlice3() {
   );
 }
 
+function checkAtlasSlice4() {
+  console.log('Atlas Slice 4: modular Building Inspector, Phosphor icons, 207 Blueprint modals & DE/EN i18n...');
+  execFileSync(
+    process.execPath,
+    ['scripts/atlas-slice4-ui-icons-modal-i18n.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 checkMpU01PlaytableShell();
 checkMpU02DiceUi();
 checkMpU03CombatUi();
@@ -5045,6 +5057,7 @@ checkCityBlueprintV1();
 checkCityBlueprintAtlas3d();
 checkAtlasSlice2ZeroBoxes();
 checkAtlasSlice3();
+checkAtlasSlice4();
 checkCityBlueprintUi();
 checkLore01LorekeeperUpgrade();
 checkLorekeeperUxOverhaul();

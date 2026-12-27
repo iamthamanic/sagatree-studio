@@ -28,7 +28,6 @@
     "src/app/library/Library.tsx": 887,
     "src/app/session/GamemasterLiveScreen.tsx": 973,
     "src/app/shell/routing/routes.ts": 835,
-    "src/app/world/atlas/TerraConaBuildingInspector.tsx": 1165,
     "src/app/world/atlas/unified/AtlasNative3dEditor.tsx": 1003,
     "src/app/world/atlas/unified/AtlasThreePlayAndInspectors.tsx": 930,
     "src/app/world/atlas/unified/atlasThreePointerMoveUp.ts": 850,
