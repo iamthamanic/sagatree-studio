@@ -16,8 +16,10 @@ import {
   EYE_SCLERA_LABELS_DE,
   SKIN_COLOR_PRESETS,
   type AvatarCreatorStyleV1,
+  type AvatarTraitGroupId,
   type EyePupilType,
   type EyeScleraColor,
+  type SagaTreeAvatarMorphStateV1,
 } from '../../../domains/character/avatar';
 import { Label } from '../../../shared/ui/label';
 import {
@@ -29,9 +31,11 @@ import {
 } from '../../../shared/ui/select';
 import { Slider } from '../../../shared/ui/slider';
 import { Switch } from '../../../shared/ui/switch';
+import { AvatarHairStudioSection } from './AvatarHairStudioSection';
 import { AvatarHornStudioPanel } from './AvatarHornStudioPanel';
 import { AvatarSkinLayersPanel } from './AvatarSkinLayersPanel';
 import { HexColorField } from './HexColorField';
+import type { TraitGroupLoadState } from './TraitCardPicker';
 
 interface AvatarCreatorStylePanelsProps {
   style: AvatarCreatorStyleV1;
@@ -46,6 +50,15 @@ interface AvatarCreatorStylePanelsProps {
   onEyeshadowPreviewChange?: (closed: boolean) => void;
   equippedEarsTraitId?: string | null;
   onEquipHornTrait?: (traitId: string | null) => void;
+  hairTraitId?: string;
+  beardTraitId?: string;
+  eyebrowTraitId?: string;
+  onHairTraitChange?: (traitId: string) => void;
+  onBeardTraitChange?: (traitId: string) => void;
+  onEyebrowTraitChange?: (traitId: string) => void;
+  morph?: SagaTreeAvatarMorphStateV1;
+  runtimeLoadStates?: Partial<Record<AvatarTraitGroupId, TraitGroupLoadState>>;
+  onRetryTrait?: (groupId: AvatarTraitGroupId, traitId: string) => void;
   supportedOnCurrentModel?: boolean;
   disabled?: boolean;
 }
@@ -61,6 +74,15 @@ export function AvatarCreatorStylePanels({
   onEyeshadowPreviewChange,
   equippedEarsTraitId,
   onEquipHornTrait,
+  hairTraitId,
+  beardTraitId,
+  eyebrowTraitId,
+  onHairTraitChange,
+  onBeardTraitChange,
+  onEyebrowTraitChange,
+  morph,
+  runtimeLoadStates,
+  onRetryTrait,
   supportedOnCurrentModel = true,
   disabled,
 }: AvatarCreatorStylePanelsProps) {
@@ -418,103 +440,24 @@ export function AvatarCreatorStylePanels({
         }
       />
 
-      {/* 5. 3-Farben-Haar-Shader */}
-      <section
-        className="w-full min-w-0 space-y-4 rounded-lg border border-border bg-card p-4"
-        aria-labelledby="creator-hair-heading"
-        data-testid="avatar-hair-shader-panel"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 id="creator-hair-heading" className="text-base font-semibold">
-            {t('editors.character.avatar.hairShaderTitle')}
-          </h3>
-          <span className="text-xs text-muted-foreground">{t('editors.character.avatar.hairShaderSubtitle')}</span>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 @[460px]/controls:grid-cols-2">
-          <div className="min-w-0 space-y-2">
-            <Label htmlFor="hair-base-color">{t('editors.character.avatar.baseColor')}</Label>
-            <HexColorField
-              id="hair-base-color"
-              colorInputLabel={t('editors.character.avatar.baseColorPick')}
-              hexInputLabel={t('editors.character.avatar.baseColorHex')}
-              hexTestId="hair-base-hex-input"
-              value={hairColor}
-              disabled={effectiveDisabled}
-              onCommit={(hex) => {
-                onHairColorChange(hex);
-                onStyleChange((prev) => ({
-                  ...prev,
-                  hair: { ...prev.hair, baseColor: hex },
-                }));
-              }}
-            />
-          </div>
-          <div className="min-w-0 space-y-2">
-            <Label htmlFor="hair-highlight-color">{t('editors.character.avatar.highlights')}</Label>
-            <HexColorField
-              id="hair-highlight-color"
-              colorInputLabel={t('editors.character.avatar.highlightsPick')}
-              hexInputLabel={t('editors.character.avatar.highlightsHex')}
-              hexTestId="hair-highlight-hex-input"
-              value={style.hair.highlightColor}
-              disabled={effectiveDisabled}
-              onCommit={(hex) =>
-                onStyleChange((prev) => ({
-                  ...prev,
-                  hair: { ...prev.hair, highlightColor: hex },
-                }))
-              }
-            />
-          </div>
-          <div className="min-w-0 space-y-1">
-            <div className="flex justify-between text-xs">
-              <Label htmlFor="hair-highlight-strength">{t('editors.character.avatar.highlightStrength')}</Label>
-              <output className="font-mono">{Math.round(style.hair.highlightStrength * 100)}%</output>
-            </div>
-            <Slider
-              id="hair-highlight-strength"
-              data-testid="hair-highlight-strength-slider"
-              aria-label={t('editors.character.avatar.highlightStrength')}
-              className="min-h-11"
-              disabled={effectiveDisabled}
-              min={0}
-              max={1}
-              step={0.05}
-              value={[style.hair.highlightStrength]}
-              onValueChange={(v) =>
-                onStyleChange((prev) => ({
-                  ...prev,
-                  hair: { ...prev.hair, highlightStrength: v[0] ?? 0 },
-                }))
-              }
-            />
-          </div>
-          <div className="min-w-0 space-y-1">
-            <div className="flex justify-between text-xs">
-              <Label htmlFor="hair-graying">{t('editors.character.avatar.graying')}</Label>
-              <output className="font-mono">{Math.round(style.hair.graying * 100)}%</output>
-            </div>
-            <Slider
-              id="hair-graying"
-              data-testid="hair-graying-slider"
-              aria-label={t('editors.character.avatar.graying')}
-              className="min-h-11"
-              disabled={effectiveDisabled}
-              min={0}
-              max={1}
-              step={0.05}
-              value={[style.hair.graying]}
-              onValueChange={(v) =>
-                onStyleChange((prev) => ({
-                  ...prev,
-                  hair: { ...prev.hair, graying: v[0] ?? 0 },
-                }))
-              }
-            />
-          </div>
-        </div>
-      </section>
+      {/* 5. Haare, Bart & Augenbrauen (unified styles + independent colors) */}
+      <AvatarHairStudioSection
+        style={style}
+        hairColor={hairColor}
+        onHairColorChange={onHairColorChange}
+        onStyleChange={onStyleChange}
+        hairTraitId={hairTraitId}
+        beardTraitId={beardTraitId}
+        eyebrowTraitId={eyebrowTraitId}
+        onHairTraitChange={onHairTraitChange}
+        onBeardTraitChange={onBeardTraitChange}
+        onEyebrowTraitChange={onEyebrowTraitChange}
+        morph={morph}
+        runtimeLoadStates={runtimeLoadStates}
+        onRetryTrait={onRetryTrait}
+        traitsDisabled={disabled}
+        shaderDisabled={effectiveDisabled}
+      />
     </div>
   );
 }

@@ -35,7 +35,7 @@
     },
     {
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "sha256": "6e9ef240f4def3186ebf7c73c898ff9bd555704139d0a71311d63f6cf0bc6558"
+      "sha256": "e4b2398fda46d51138bcf1ce940675df52a3beaf1000ccce7ae7c8d60084d9c9"
     },
     {
       "path": "src/domains/character/avatar/face-anchor-contract.ts",
@@ -356,39 +356,39 @@
       "name": "AvatarHairShaderV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
       "line": 231,
-      "endLine": 240,
-      "text": "export interface AvatarHairShaderV1 {\n  baseColor: string;\n  highlightColor: string;\n  highlightStrength: number;\n  graying: number;\n  /** Optional independent beard trait id so Hair and Beard can be worn simultaneously. */\n  beardTraitId?: string;\n  /** Optional independent 3D eyebrow trait id (synced to hair color & graying). */\n  eyebrowTraitId?: string;\n}"
+      "endLine": 244,
+      "text": "export interface AvatarHairShaderV1 {\n  baseColor: string;\n  highlightColor: string;\n  highlightStrength: number;\n  graying: number;\n  /** Optional independent beard color (hex). Undefined means match head hair. */\n  beardColor?: string;\n  /** Optional independent eyebrow color (hex). Undefined means match head hair. */\n  eyebrowColor?: string;\n  /** Optional independent beard trait id so Hair and Beard can be worn simultaneously. */\n  beardTraitId?: string;\n  /** Optional independent 3D eyebrow trait id (synced to eyebrow/hair color & graying). */\n  eyebrowTraitId?: string;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarLightingModeId",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 243,
-      "endLine": 243,
+      "line": 247,
+      "endLine": 247,
       "text": "export type AvatarLightingModeId = (typeof AVATAR_LIGHTING_MODES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarIdlePoseId",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 252,
-      "endLine": 252,
+      "line": 256,
+      "endLine": 256,
       "text": "export type AvatarIdlePoseId = (typeof AVATAR_IDLE_POSES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarViewportOutfitMode",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 263,
-      "endLine": 263,
+      "line": 267,
+      "endLine": 267,
       "text": "export type AvatarViewportOutfitMode = (typeof AVATAR_VIEWPORT_OUTFIT_MODES)[number];"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarCreatorStyleV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 271,
-      "endLine": 279,
+      "line": 275,
+      "endLine": 283,
       "text": "export interface AvatarCreatorStyleV1 {\n  contractVersion: typeof CREATOR_STYLE_CONTRACT_VERSION;\n  faceTriangle: AvatarFaceTriangleStateV1;\n  skin: AvatarSkinStyleV1;\n  eyes: AvatarEyeStyleV1;\n  skinLayers: readonly AvatarSkinLayerV1[];\n  hair: AvatarHairShaderV1;\n  horns?: AvatarHornStyleV1;\n}"
     },
     {

@@ -25,7 +25,6 @@ import {
   MAX_CUSTOM_DECAL_DATA_URL_LENGTH,
   MAX_SKIN_LAYERS,
   SKIN_LAYER_KINDS,
-  SKIN_LAYER_LABELS_DE,
   createDefaultSkinLayer,
   randomizeLipLayer,
   sanitizeCustomDecalDataUrl,
@@ -47,13 +46,62 @@ import { RuneTattooDrawingPad } from './RuneTattooDrawingPad';
 
 const ALLOWED_IMAGE_MIME = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const MAX_PREDECODE_DIM = 4096;
 const UPLOAD_CANVAS_SIZE = 256;
+const UPLOAD_ERROR_KEY_MAP = {
+  uploadMimeError: 'editors.character.avatar.uploadMimeError',
+  uploadSizeError: 'editors.character.avatar.uploadSizeError',
+  uploadCanvasError: 'editors.character.avatar.uploadCanvasError',
+  uploadCompactError: 'editors.character.avatar.uploadCompactError',
+  uploadFailed: 'editors.character.avatar.uploadFailed',
+} as const;
 
-async function readFileAsCompactDataUrl(file: File): Promise<{ dataUrl?: string; errorKey?: 'uploadMimeError' | 'uploadSizeError' | 'uploadCanvasError' | 'uploadCompactError' | 'uploadFailed' }> {
+function readPreDecodeDims(bytes: Uint8Array): { width: number; height: number } | null {
+  // PNG: signature + IHDR width/height (big-endian uint32 at 16..23)
+  if (bytes.length >= 24 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    return { width: view.getUint32(16, false), height: view.getUint32(20, false) };
+  }
+  // WebP: RIFF....WEBP (VP8X / VP8L / VP8)
+  if (bytes.length >= 30 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) {
+    if (bytes[15] === 0x58) {
+      const w = 1 + (bytes[24] | (bytes[25] << 8) | (bytes[26] << 16));
+      const h = 1 + (bytes[27] | (bytes[28] << 8) | (bytes[29] << 16));
+      return { width: w, height: h };
+    }
+    if (bytes[15] === 0x4c && bytes[20] === 0x2f) {
+      const b0 = bytes[21], b1 = bytes[22], b2 = bytes[23], b3 = bytes[24];
+      return { width: 1 + (((b1 & 0x3f) << 8) | b0), height: 1 + (((b3 & 0x0f) << 10) | (b2 << 2) | ((b1 & 0xc0) >> 6)) };
+    }
+  }
+  // JPEG: scan SOF0..SOF2 markers within header slice
+  if (bytes.length >= 12 && bytes[0] === 0xff && bytes[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < bytes.length) {
+      if (bytes[i] !== 0xff) { i += 1; continue; }
+      const m = bytes[i + 1];
+      if (m === 0xc0 || m === 0xc1 || m === 0xc2) {
+        return { width: (bytes[i + 7] << 8) | bytes[i + 8], height: (bytes[i + 5] << 8) | bytes[i + 6] };
+      }
+      if (m === 0xd8 || m === 0xd9 || (m >= 0xd0 && m <= 0xd7)) { i += 2; continue; }
+      const segLen = (bytes[i + 2] << 8) | bytes[i + 3];
+      if (segLen < 2) break;
+      i += 2 + segLen;
+    }
+  }
+  return null;
+}
+
+async function readFileAsCompactDataUrl(file: File): Promise<{ dataUrl?: string; errorKey?: keyof typeof UPLOAD_ERROR_KEY_MAP }> {
   if (!ALLOWED_IMAGE_MIME.has(file.type)) {
     return { errorKey: 'uploadMimeError' };
   }
-  if (file.size > MAX_UPLOAD_BYTES) {
+  if (file.size <= 0 || file.size > MAX_UPLOAD_BYTES) {
+    return { errorKey: 'uploadSizeError' };
+  }
+  const headBytes = new Uint8Array(await file.slice(0, 65536).arrayBuffer());
+  const dims = readPreDecodeDims(headBytes);
+  if (dims && (dims.width <= 0 || dims.height <= 0 || dims.width > MAX_PREDECODE_DIM || dims.height > MAX_PREDECODE_DIM)) {
     return { errorKey: 'uploadSizeError' };
   }
   const objectUrl = URL.createObjectURL(file);
@@ -112,11 +160,15 @@ export function AvatarSkinLayersPanel({
   const { t } = useLocale();
   const [openRunePadLayerId, setOpenRunePadLayerId] = useState<string | null>(null);
   const [uploadErrors, setUploadErrors] = useState<Record<string, string>>({});
+  const [quickUploadError, setQuickUploadError] = useState<string | null>(null);
   const [eyesClosedPreview, setEyesClosedPreview] = useState(false);
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const quickUploadInputRef = useRef<HTMLInputElement | null>(null);
   const onEyeshadowPreviewChangeRef = useRef(onEyeshadowPreviewChange);
   onEyeshadowPreviewChangeRef.current = onEyeshadowPreviewChange;
   const mountedRef = useRef(true);
+  const disabledRef = useRef(disabled);
+  disabledRef.current = disabled;
   const skinLayersRef = useRef(skinLayers);
   skinLayersRef.current = skinLayers;
 
@@ -170,27 +222,61 @@ export function AvatarSkinLayersPanel({
   };
 
   const handleCustomUpload = async (layerId: string, file: File | undefined) => {
-    if (!file) return;
+    if (!file || disabled) return;
     setUploadErrors((prev) => {
       const next = { ...prev };
       delete next[layerId];
       return next;
     });
     const res = await readFileAsCompactDataUrl(file);
-    if (!mountedRef.current || !skinLayersRef.current.some((l) => l.id === layerId)) return;
+    if (!mountedRef.current || disabledRef.current || !skinLayersRef.current.some((l) => l.id === layerId)) return;
     if (res.errorKey || !res.dataUrl) {
-      const errorKeyMap = {
-        uploadMimeError: 'editors.character.avatar.uploadMimeError',
-        uploadSizeError: 'editors.character.avatar.uploadSizeError',
-        uploadCanvasError: 'editors.character.avatar.uploadCanvasError',
-        uploadCompactError: 'editors.character.avatar.uploadCompactError',
-        uploadFailed: 'editors.character.avatar.uploadFailed',
-      } as const;
-      setUploadErrors((prev) => ({ ...prev, [layerId]: t(errorKeyMap[res.errorKey ?? 'uploadFailed']) }));
+      setUploadErrors((prev) => ({ ...prev, [layerId]: t(UPLOAD_ERROR_KEY_MAP[res.errorKey ?? 'uploadFailed']) }));
       return;
     }
     onFocusRegion?.('face');
     updateLayer(layerId, { customDataUrl: res.dataUrl, enabled: true });
+  };
+
+  const handleQuickCustomUpload = async (file: File | undefined) => {
+    if (!file || disabled) return;
+    if (skinLayersRef.current.length >= MAX_SKIN_LAYERS) {
+      setQuickUploadError(t('editors.character.avatar.layersCount', { count: skinLayersRef.current.length, max: MAX_SKIN_LAYERS }));
+      return;
+    }
+    setQuickUploadError(null);
+    const res = await readFileAsCompactDataUrl(file);
+    if (!mountedRef.current || disabledRef.current) return;
+    if (res.errorKey || !res.dataUrl) {
+      setQuickUploadError(t(UPLOAD_ERROR_KEY_MAP[res.errorKey ?? 'uploadFailed']));
+      return;
+    }
+    if (skinLayersRef.current.length >= MAX_SKIN_LAYERS) {
+      setQuickUploadError(t('editors.character.avatar.layersCount', { count: skinLayersRef.current.length, max: MAX_SKIN_LAYERS }));
+      return;
+    }
+    onFocusRegion?.('face');
+    onChange((prev) => {
+      if (prev.length >= MAX_SKIN_LAYERS) return prev;
+      const existingIds = new Set(prev.map((l) => l.id));
+      return [
+        ...prev,
+        { ...createDefaultSkinLayer('rune_tattoo', undefined, existingIds), customDataUrl: res.dataUrl, enabled: true },
+      ];
+    });
+  };
+
+  const kindLabel = (kind: SkinLayerKind): string => {
+    switch (kind) {
+      case 'scar': return t('editors.character.avatar.skinLayerKind.scar');
+      case 'rune_tattoo': return t('editors.character.avatar.skinLayerKind.rune_tattoo');
+      case 'warpaint': return t('editors.character.avatar.skinLayerKind.warpaint');
+      case 'freckles': return t('editors.character.avatar.skinLayerKind.freckles');
+      case 'makeup_lips': return t('editors.character.avatar.skinLayerKind.makeup_lips');
+      case 'makeup_eyeshadow': return t('editors.character.avatar.skinLayerKind.makeup_eyeshadow');
+      case 'cyberware_seams': return t('editors.character.avatar.skinLayerKind.cyberware_seams');
+      default: return kind;
+    }
   };
 
   const kindCounts = new Map<SkinLayerKind, number>();
@@ -226,10 +312,40 @@ export function AvatarSkinLayersPanel({
             onClick={() => addLayer(kind)}
           >
             <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            {SKIN_LAYER_LABELS_DE[kind]}
+            {kindLabel(kind)}
           </Button>
         ))}
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11 gap-1.5 border-primary/60 text-xs text-foreground hover:border-accent"
+          data-testid="add-skin-layer-custom-upload"
+          aria-label={t('editors.character.avatar.addCustomUploadAria')}
+          disabled={disabled || skinLayers.length >= MAX_SKIN_LAYERS}
+          onClick={() => quickUploadInputRef.current?.click()}
+        >
+          <Plus className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+          {t('editors.character.avatar.addCustomUpload')}
+        </Button>
+        <input
+          ref={quickUploadInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          data-testid="skin-layer-quick-custom-input"
+          disabled={disabled || skinLayers.length >= MAX_SKIN_LAYERS}
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            void handleQuickCustomUpload(file);
+            e.currentTarget.value = '';
+          }}
+        />
       </div>
+      {quickUploadError ? (
+        <p className="text-xs text-destructive" role="alert" data-testid="skin-layer-quick-upload-error">
+          {quickUploadError}
+        </p>
+      ) : null}
 
       {skinLayers.length === 0 ? (
         <p className="text-xs text-muted-foreground">
@@ -241,7 +357,7 @@ export function AvatarSkinLayersPanel({
             const seen = (kindSeen.get(layer.kind) ?? 0) + 1;
             kindSeen.set(layer.kind, seen);
             const totalOfKind = kindCounts.get(layer.kind) ?? 1;
-            const baseLabel = SKIN_LAYER_LABELS_DE[layer.kind];
+            const baseLabel = kindLabel(layer.kind);
             const displayLabel = totalOfKind > 1 ? `${baseLabel} #${seen}` : baseLabel;
             const idPrefix = `layer-${layer.id}`;
             const canUploadCustom =
@@ -407,7 +523,7 @@ export function AvatarSkinLayersPanel({
                         <Slider
                           id={`${idPrefix}-metallic`}
                           data-testid="lip-metallic-slider"
-                          aria-label={`${displayLabel} Metallisch`}
+                          aria-label={`${displayLabel} ${t('editors.character.avatar.metallic')}`}
                           className="min-h-11"
                           disabled={disabled}
                           min={0}

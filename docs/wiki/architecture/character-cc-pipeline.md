@@ -1,11 +1,12 @@
 ---
-title: Character Creator (CC-01..05C) & LiveAct Pipeline
+title: Character Creator (CC-01..06) & LiveAct Pipeline
 updated: 2026-12-27
 status: active
 sources:
   - public/assets/avatars/species/PROVENANCE.md
   - public/assets/avatars/traits/PROVENANCE.md
   - src/app/character/avatar/AvatarFaceTrianglePicker.tsx
+  - src/app/character/avatar/AvatarHairStudioSection.tsx
   - src/app/character/avatar/AvatarSkinLayersPanel.tsx
   - src/app/character/avatar/AvatarHornStudioPanel.tsx
   - src/app/character/avatar/RuneTattooDrawingPad.tsx
@@ -14,29 +15,41 @@ sources:
   - src/domains/character/avatar/starter-outfit-stats.ts
   - src/app/character/liveact/index.ts
   - src/app/session/liveact/useLiveActSessionTransport.ts
-  - PR #1417, #1420, #1427, #1432, #1466, #1469, #1472
-  - branch feat/cc-05c-3d-hair-eyebrows-outfits-thumbs
+  - PR #1417, #1420, #1427, #1432, #1466, #1469, #1472, #1475
+  - branch feat/cc-06-hair-fix-ui-and-1-figure-style-prototype
 ---
 
-# Character Creator (CC-01..05C) & LiveAct Pipeline
+# Character Creator (CC-01..06) & LiveAct Pipeline
 
 > **Solavis-Only Rule:** All new 3D/IBL/PostFX/Audio/Stage/Mood/LOD/VFX work MUST extend [`solavis-engine.md`](./solavis-engine.md) via `src/infrastructure/solavis-engine/index.ts`.
 
-All CC-01/CC-03/CC-04/CC-05A/CC-05B/CC-05C avatar assets are generated **100% locally with 0 Meshy credits** under **CC0-1.0** using Blender `5.0.1` + MPFB2 (`bl_ext.blender_org.mpfb` `2.0.14`, build `20260225`).
+All CC-01/CC-03/CC-04/CC-05A/CC-05B/CC-05C/CC-06 avatar assets are generated **100% locally with 0 Meshy credits** under **CC0-1.0** using Blender `5.0.1` + MPFB2 (`bl_ext.blender_org.mpfb` `2.0.14`, build `20260225`).
 
-## Master VRMs (CC-01 / CC-04 / CC-05A, PR `#1417`, `#1466`)
+## Master VRMs (CC-01 / CC-04 / CC-05A / CC-06, PR `#1417`, `#1466`)
 
 Source: `public/assets/avatars/species/PROVENANCE.md`.
 
 | Variant | File | Size | Rig | Shape Keys on `Body_Base` |
 | --- | --- | ---: | --- | --- |
 | Masculine | `public/assets/avatars/species/sagatree-master-masculine-v1.vrm` | 7.35 MiB (`7,703,188` B) | 55 bones (21 VRM 1.0 humanoid mapped; 0.00 mm eye-bone error) | 199 (27 body bipolar + 39 face bipolar + `sd_age` + 6 species + 8 face presets + 52 ARKit) |
-| Feminine | `public/assets/avatars/species/sagatree-master-feminine-v1.vrm` | 7.87 MiB (`8,257,032` B) | same | same |
-| Neutral | `public/assets/avatars/species/sagatree-master-neutral-v1.vrm` | 7.86 MiB (`8,245,916` B) | same | same |
+| Feminine | `public/assets/avatars/species/sagatree-master-feminine-v1.vrm` | 8.00 MiB (`8,386,980` B) | same | same |
+| Neutral | `public/assets/avatars/species/sagatree-master-neutral-v1.vrm` | 7.99 MiB (`8,375,132` B) | same | same |
 
 Sidecars per variant: `*.pack.json` and `*-face-anchors.json` (`SagaTreeFaceAnchorsV1`, targeting `Body_Base` primitive `0`).
 Scripts: `scripts/blender/build-master-avatar.py`, `scripts/blender/prepare-master-textures.py`, `scripts/blender/pack-master-avatars.mjs`, `scripts/blender/render-face-preset-thumbnails.py`.
 Supports 7 species, 66 bipolar anatomical morphs (27 body + 39 face), real-world age (`0–1000` Jahre) and height (`0.45–5.00 m` with 5 D&D size bands), plus 8 studio-lit `160×160` WebP face-preset thumbnails (`public/assets/avatars/thumbs/face-presets/*.webp`).
+
+### CC-06 Scalp-Cap Repair, UI Unification & 1-Figure Stylized RPG Prototype (`feat/cc-06-hair-fix-ui-and-1-figure-style-prototype`)
+- **Block A.1 — Scalp-Cap Clearance (`hair_strand_builder.py`, `patch-hair-scalp-caps.mjs`):** Root cause: `_add_scalp_cap()` anchored the hairline to `lm["head_front_y"]` (nose tip) rather than `Basis` `forehead_y`, only checked `poly.center`, and omitted `sd_face_preset_*` morphs. Rebuilt caps anchored strictly to `Basis` `forehead_y` with per-vertex hard frontal exclusion (`|x|<=0.068`, `z >= eye_z + 0.064`) and transferred `head_preset_keys`, patching all `44` non-prototype hair GLBs (`0` frontal/eye vertices in both rest and `33% Heroic / 67% Noble` across `neutral`, `feminine`, and `masculine`).
+- **Block A.2 — Modular Face-Preset Forwarding:** Extracted `applyFacePresetWeightsToMesh()` (`character-studio-model-helpers.ts`) and forwarded active `faceTriangle` (`sd_face_preset_0..7`) weights across all modular trait slots in `avatar-modular-traits-runtime.ts` (`986 <= 993` LOC) and `character-studio-runtime.ts` (`989 <= 991` LOC).
+- **Block A.3 — Cache Separation & Independent Hair Colors:** Split `beardMaterials`/`eyebrowMaterials` and `lastHairKey`/`lastBeardKey`/`lastEyebrowKey` inside `AvatarCreatorShaderRuntime` (`invalidateHairDirtyKeys()` + `getDebugRedrawCounts()`); added optional `beardColor` & `eyebrowColor` fields to `AvatarHairShaderV1`. Hair/beard/eyebrow color updates trigger `0` redundant skin/eye/lip/nail Canvas2D redraws.
+- **Block A.4 — Unified UI, Tattoo Upload, `noble.webp` & 2048px AA Underwear:** Added `src/app/character/avatar/AvatarHairStudioSection.tsx` merging hair/beard/eyebrow pickers and 3-color + independent beard/eyebrow color toggles (removed duplicate `#trait-hair-color` picker and silent `incompatible` click block in `AvatarTraitPanels.tsx`); exposed `+ Custom` upload button (`add-skin-layer-custom-upload`) in `AvatarSkinLayersPanel.tsx`; re-rendered centered `noble.webp` via evaluated face midpoint (`render-face-preset-thumbnails.py`); upgraded `bake_smooth_underwear_rgba` (`build-master-avatar.py`) to `2048px` SDF AA alpha + 4-pass RGB gutter bleed and repacked `feminine` (`8,386,980` B) & `neutral` (`8,375,132` B) master VRMs. Enriched luminance-adaptive warm facial skin-zone shading in `avatar-creator-shader-canvas.ts`.
+- **Block B — Dead-Code Diagnosis & 1-Figure Stylized RPG Prototype (Stop-Rule Honored!):**
+  - Diagnosis: `build_sculpted_hair()` and `build_sculpted_beard()` were dead code — `build-avatar-content-pack.py` always routed through `fit_mhclo(...)`. Furthermore, `_build_body_kdtree()` read raw `v.co` instead of `Basis` shape-key coordinates (`10.7 cm` below `crown_z=1.7746`). Fixed `_build_body_kdtree()` to read `Basis.data[i].co` with outward normal checks.
+  - Exported **exclusively 1 reference masculine prototype** via `--stylized-prototype-masculine` (`short/masculine.glb` `514,732` B / `2,758` v / `24` sk, `beard-full/masculine.glb` `374,948` B / `1,872` v / `18` sk, `eyebrow-natural/masculine.glb` `149,164` B / `146` v / `37` sk, `horns-curved/masculine.glb` `213,056` B / `708` v / `29` sk; all opaque PBR normal+ORM+AO, zero `alphaMode="MASK"`).
+  - **Browser Telemetry (`e2e/cc-06-hair-fix-ui-prototype.spec.ts`):** `29` draw calls, `73,268` visible triangles, `18.89 ms` avg frame time (`~52.9 FPS`), ARKit speech pose verified (`jawOpen: 0.75`, `browInnerUp: 0.65`), `0` console/page errors.
+  - **Stop-Rule:** The remaining **`44` hairstyles and `17` beards remain `.mhclo` and were NOT bulk-exported**, pending Owner visual sign-off on the 1-figure prototype.
+  - **Asset & Solavis Check:** `159` modular GLBs (`50.22 MiB` / `52,654,880` B compacted, max `698.66 KiB <= 700 KiB`), `0` Meshy credits, `CC0-1.0` (`uncleared=0`). Solavis Engine v1 & frozen Renderer/IBL/PostFX files untouched.
 
 ### CC-05C Hybrid Hair/Beards, Sculpted 3D Eyebrows, 60-Morph Outfits, Studio Thumbnails & Starter Gear Stats (`feat/cc-05c-3d-hair-eyebrows-outfits-thumbs`)
 - **Hybrid CC0 Hair & Beards (`scripts/blender/hair_strand_builder.py`, `scripts/blender/build-avatar-content-pack.py`):** Filtered scalp-cap and KDTree extraction strictly to `body_vg` skin vertices (eliminating MakeHuman helper cages) with outward normal orientation (`no.dot(p - head_center) >= 0`). Paired all `15` CC0-1.0 artist-sculpted hairstyles (`45` GLBs) with a decimated fitted `Hair_3D_Scalp_Tintable` under-cap (`max_verts=280`, zero bald gaps, `0.45` narrow width for shaved-side cuts) and attached OpenGL `+Y` anisotropic strand normal + root-AO/sheen ORM maps to all hair & `6` beard styles (`18` GLBs).
@@ -101,4 +114,4 @@ Each asset is built for `masculine`, `feminine`, and `neutral`. Follow-ups (`#14
 - **Gaze contract:** `gazeMode: "bones"` — canonical `leftEye` / `rightEye` LookAt bones handle 8 `eyeLook*` channels; remaining 44 unique ARKit channels bind across 46 VRM 1.0 expressions (2 preset `blinkLeft`/`blinkRight` mirroring `eyeBlinkLeft`/`eyeBlinkRight` + 44 custom).
 - **UI & transport:** `src/app/character/liveact/*` (camera preview, calibration, overlay, diagnostics), `src/app/session/liveact/useLiveActSessionTransport.ts`.
 - **Pure domain:** `src/domains/character/liveact/*` and `src/domains/character/avatar/face-anchor-contract.ts`, `face-tracking-contract.ts`.
-- **Asset totals & legacy files:** Legacy reference files were removed in Slice 1 (PR `#1446`, `chore/deep-clean-s1-legacy-avatars`). Current totals after CC-05A + CC-04 + CityBlueprintV1: `public/` = `147.21 MiB` (`757` files), `public/assets/avatars/` = `64.20 MiB` (`166` files), `docs/licensing/asset-inventory.json` covers `810` files (`uncleared=0`). All LiveAct checks plus `e2e/liveact-face-setup-e2e.spec.ts` validate the three CC-01/CC-04/CC-05A master VRMs (`sagatree-master-*-v1.vrm`).
+- **Asset totals & legacy files:** Legacy reference files were removed in Slice 1 (PR `#1446`, `chore/deep-clean-s1-legacy-avatars`). Current inventory after CC-06 (`docs/licensing/status.json`): `docs/licensing/asset-inventory.json` covers `890` files (`cleared=471`, `uncleared=0`). All LiveAct checks plus `e2e/liveact-face-setup-e2e.spec.ts` validate the three CC-01/CC-04/CC-05A/CC-06 master VRMs (`sagatree-master-*-v1.vrm`).

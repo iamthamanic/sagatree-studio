@@ -414,14 +414,24 @@ export function applyMorphStateToRoot(args: {
       }
     }
 
-    for (const [targetName, weight] of Object.entries(presetWeights)) {
-      if (!Object.prototype.hasOwnProperty.call(dictionary, targetName)) continue;
-      const pIdx = dictionary[targetName];
-      if (typeof pIdx === 'number' && pIdx >= 0 && pIdx < influences.length) {
-        influences[pIdx] = Math.max(0, Math.min(1, weight));
-      }
-    }
+    applyFacePresetWeightsToMesh(object, presetWeights);
   });
+}
+
+export function applyFacePresetWeightsToMesh(
+  mesh: THREE.Mesh,
+  presetWeights: Readonly<Record<string, number>>,
+): void {
+  const dictionary = mesh.morphTargetDictionary;
+  const influences = mesh.morphTargetInfluences;
+  if (!dictionary || !influences) return;
+  for (const [targetName, weight] of Object.entries(presetWeights)) {
+    if (!Object.prototype.hasOwnProperty.call(dictionary, targetName)) continue;
+    const pIdx = dictionary[targetName];
+    if (typeof pIdx === 'number' && pIdx >= 0 && pIdx < influences.length) {
+      influences[pIdx] = Math.max(0, Math.min(1, weight));
+    }
+  }
 }
 
 export function applyViewportOutfitVisibilityToRoot(

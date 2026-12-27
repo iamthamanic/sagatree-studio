@@ -227,6 +227,8 @@ def parse_args() -> dict:
     variants = ["masculine", "feminine", "neutral"]
     only_cat: Optional[str] = None
     only_ids: Optional[set] = None
+    export_scalp_caps_dir: Optional[Path] = None
+    stylized_prototype_masculine = False
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -241,6 +243,12 @@ def parse_args() -> dict:
             i += 2
         elif a == "--allow-untextured":
             allow_untextured = True
+            i += 1
+        elif a == "--export-scalp-caps-only" and i + 1 < len(argv):
+            export_scalp_caps_dir = Path(argv[i + 1]).resolve()
+            i += 2
+        elif a == "--stylized-prototype-masculine":
+            stylized_prototype_masculine = True
             i += 1
         elif a == "--variants" and i + 1 < len(argv):
             variants = [v.strip() for v in argv[i + 1].split(",") if v.strip()]
@@ -264,6 +272,8 @@ def parse_args() -> dict:
         "out_root": out_root,
         "tex_cache": tex_cache,
         "allow_untextured": allow_untextured,
+        "export_scalp_caps_dir": export_scalp_caps_dir,
+        "stylized_prototype_masculine": stylized_prototype_masculine,
         "variants": variants,
         "only_cat": only_cat,
         "only_ids": only_ids,
@@ -1599,11 +1609,32 @@ def _sample_catmull_chain(ctrl: Sequence[Vector], r_ctrl: Sequence[float], steps
     return out_p, out_r
 
 
+def collect_head_preset_morph_keys(body: bpy.types.Object) -> List[str]:
+    """Return HEAD_MORPH_KEYS + face-triangle presets + forehead/brow/eye-height morphs."""
+    keys = list(HEAD_MORPH_KEYS)
+    if not body.data.shape_keys:
+        return keys
+    for kb in body.data.shape_keys.key_blocks:
+        nm = kb.name
+        if nm in keys:
+            continue
+        if (
+            nm.startswith("sd_face_preset_")
+            or nm.startswith("sd_face_forehead")
+            or nm.startswith("sd_face_brow")
+            or nm.startswith("sd_face_eyeHeight")
+            or nm.startswith("sd_face_temple")
+        ):
+            keys.append(nm)
+    return keys
+
+
 def build_procedural_prop(
     prop_id: str,
     rig: bpy.types.Object,
     lm: Dict[str, Vector],
     human: Optional[bpy.types.Object] = None,
+    horn_tex: Optional[Dict[str, Path]] = None,
 ) -> Tuple[bpy.types.Object, str, str]:
     """Returns (joined_mesh, category, display_label)."""
     hc = lm["head_center"]
@@ -1639,8 +1670,21 @@ def build_procedural_prop(
             ]
             r_ctrl = [0.021, 0.016, 0.0115, 0.0078, 0.0044, 0.0016]
             pts, radii = _sample_catmull_chain(ctrl, r_ctrl, steps=18)
-            _make_ridged_horn_tube(bm, pts, radii, segs=16, ridge_amp=0.085, ridge_freq=4.5)
-        mat = make_mat("Horn_Keratin_Tintable", (0.78, 0.76, 0.74), roughness=0.46, metallic=0.06, double_sided=True)
+            _make_ridged_horn_tube(bm, pts, radii, segs=16, ridge_amp=0.115 if horn_tex else 0.085, ridge_freq=6.5 if horn_tex else 4.5)
+        if horn_tex is not None:
+            mat = make_garment_pbr_material(
+                "Horn_Keratin_Tintable",
+                diffuse_path=horn_tex["albedo"],
+                normal_path=horn_tex["normal"],
+                orm_path=horn_tex["orm"],
+                fallback_color=(0.78, 0.76, 0.74),
+                roughness=0.44,
+                metallic=0.06,
+                normal_strength=0.85,
+                double_sided=True,
+            )
+        else:
+            mat = make_mat("Horn_Keratin_Tintable", (0.78, 0.76, 0.74), roughness=0.46, metallic=0.06, double_sided=True)
         parts.append(make_bmesh_object("horns_curved", bm, mat, bone, rig))
 
     elif prop_id == "horns-small":
@@ -1937,6 +1981,9 @@ def build_for_variant(
     tex_index: Optional[dict],
     manifest_entries: List[dict],
     strand_tex: Optional[Dict[str, Path]] = None,
+    horn_tex: Optional[Dict[str, Path]] = None,
+    export_scalp_caps_dir: Optional[Path] = None,
+    stylized_prototype_masculine: bool = False,
 ) -> None:
     t0 = time.time()
     print(f"\n=== CC-03 Building variant: {variant} ===")
@@ -1963,6 +2010,33 @@ def build_for_variant(
     kd, _ = build_body_kdtree(human)
     lm = measure_landmarks(human, rig)
     head_ctx = build_head_kdtree(human, lm)
+    head_preset_keys = collect_head_preset_morph_keys(human)
+
+    # CC-06 Block A.1: export ONLY repaired high-hairline scalp caps for surgical GLB patching.
+    if export_scalp_caps_dir is not None:
+        if strand_tex is None:
+            raise SystemExit("--export-scalp-caps-only requires --tex-cache for strand PBR maps")
+        export_scalp_caps_dir.mkdir(parents=True, exist_ok=True)
+        for cap_kind, sw in (("full", 0.98), ("shaved", 0.45)):
+            cap = _hsb.build_scalp_under_cap(
+                human,
+                rig,
+                lm,
+                strand_tex,
+                side_width_frac=sw,
+                forehead_drop=0.0,
+                nape_drop=0.008 if cap_kind == "full" else 0.0,
+                offset_m=0.0022,
+            )
+            n_sk = transfer_shape_keys_knn(
+                cap, human, head_ctx[0], head_preset_keys, k=6, prune_noise=0.0002
+            )
+            cap_path = export_scalp_caps_dir / f"{variant}-{cap_kind}.glb"
+            cap_sz = export_glb(rig, cap, cap_path, {"role": "scalp-cap", "variant": variant, "kind": cap_kind})
+            print(f"  [cap]    {variant}/{cap_kind}: {cap_sz // 1024} KB, {len(cap.data.vertices)}v, {n_sk}sk -> {cap_path.name}")
+            bpy.data.objects.remove(cap, do_unlink=True)
+        print(f"=== Scalp caps for {variant} done in {time.time() - t0:.1f}s ===")
+        return
 
     def fit_mhclo(rel_path: str, asset_type: str) -> Tuple[bpy.types.Object, Dict[str, str]]:
         p = assets_dir / rel_path
@@ -2045,49 +2119,75 @@ def build_for_variant(
             print(f"  [outfit] {oid}/{variant}: {size // 1024} KB, {len(joined.data.vertices)}v, {n_sk}sk")
             bpy.data.objects.remove(joined, do_unlink=True)
 
-    # 2) HYBRID HAIR (audited CC0-1.0 artist-sculpted meshes + fitted body_vg scalp cap + strand PBR)
+    # 2) HYBRID HAIR (or opt-in CC-06 Block B sculpted prototype ONLY for short/masculine)
     if only_cat in (None, "hair"):
         for spec in HAIR_SPECS:
             hid = spec["id"]
             if only_ids is not None and hid not in only_ids:
                 continue
-            mrel = spec["mhclo"]
-            h_obj, lic = fit_mhclo(mrel, "Hair")
-            apply_decimate_without_losing_shape_keys(h_obj, min(0.75, spec.get("decimate", 0.62)), max_verts=1200)
-            push_along_normals(h_obj, 0.003)
-            h_tex = (tex_index or {}).get("hair", {}).get(mrel)
-            mat_h = make_hair_material("Hair", (1.0, 1.0, 1.0), tex_entry=h_tex, strand_tex=strand_tex)
-            h_obj.data.materials.clear()
-            h_obj.data.materials.append(mat_h)
-            for poly in h_obj.data.polygons:
-                poly.material_index = 0
-                poly.use_smooth = True
-            join_list = [h_obj]
-            if strand_tex is not None:
-                is_shaved = hid in ("warrior-mohawk", "buzz-undercut")
-                cap = _hsb.build_scalp_under_cap(
+            # CC-06 Block B diagnosis: build_sculpted_hair() was previously dead code while the
+            # loop always imported MakeHuman alpha planes. Opt-in ONLY for 1-figure prototype!
+            use_sculpt_proto = (
+                stylized_prototype_masculine
+                and variant == "masculine"
+                and hid == "short"
+                and strand_tex is not None
+            )
+            if use_sculpt_proto:
+                h_obj, extras = _hsb.build_sculpted_hair(
+                    hid,
                     human,
                     rig,
                     lm,
                     strand_tex,
-                    side_width_frac=0.45 if is_shaved else 0.98,
-                    forehead_drop=0.006 if hid in ("short", "crew-cut") else 0.0,
-                    nape_drop=0.008 if hid in ("long", "silver-cascade", "dwarf-braids") else 0.0,
-                    offset_m=0.0024,
+                    lambda name, color, **kw: make_mat(name, color, **kw),
                 )
-                apply_decimate_without_losing_shape_keys(cap, 0.25, max_verts=280)
-                join_list.append(cap)
-            if len(join_list) > 1:
-                h_obj = join_meshes(join_list, f"Hair_{hid}")
-            n_sk = transfer_shape_keys_knn(
-                h_obj, human, kd, HEAD_MORPH_KEYS, rigid_head_group=True, head_ctx=head_ctx
-            )
-            if spec.get("data_cables"):
-                cables = add_data_cables_to_hair(rig, lm)
-                transfer_shape_keys_knn(
-                    cables, human, kd, HEAD_MORPH_KEYS, head_affine_only=True, head_ctx=head_ctx
+                if extras:
+                    h_obj = join_meshes([h_obj, *extras], f"Hair_{hid}")
+                n_sk = transfer_shape_keys_knn(
+                    h_obj, human, kd, head_preset_keys, rigid_head_group=True, head_ctx=head_ctx, prune_noise=0.0002
                 )
-                h_obj = join_meshes([h_obj, cables], f"Hair_{hid}")
+                h_sources = ["blender-5.0-sculpted-hair-prototype"]
+                h_authors = ["SagaTree 0-Credit Pipeline"]
+            else:
+                mrel = spec["mhclo"]
+                h_obj, lic = fit_mhclo(mrel, "Hair")
+                apply_decimate_without_losing_shape_keys(h_obj, min(0.75, spec.get("decimate", 0.62)), max_verts=1200)
+                push_along_normals(h_obj, 0.003)
+                h_tex = (tex_index or {}).get("hair", {}).get(mrel)
+                mat_h = make_hair_material("Hair", (1.0, 1.0, 1.0), tex_entry=h_tex, strand_tex=strand_tex)
+                h_obj.data.materials.clear()
+                h_obj.data.materials.append(mat_h)
+                for poly in h_obj.data.polygons:
+                    poly.material_index = 0
+                    poly.use_smooth = True
+                join_list = [h_obj]
+                if strand_tex is not None:
+                    is_shaved = hid in ("warrior-mohawk", "buzz-undercut")
+                    cap = _hsb.build_scalp_under_cap(
+                        human,
+                        rig,
+                        lm,
+                        strand_tex,
+                        side_width_frac=0.45 if is_shaved else 0.98,
+                        forehead_drop=0.0,
+                        nape_drop=0.008 if hid in ("long", "silver-cascade", "dwarf-braids") else 0.0,
+                        offset_m=0.0022,
+                    )
+                    join_list.append(cap)
+                if len(join_list) > 1:
+                    h_obj = join_meshes(join_list, f"Hair_{hid}")
+                n_sk = transfer_shape_keys_knn(
+                    h_obj, human, kd, head_preset_keys, rigid_head_group=True, head_ctx=head_ctx, prune_noise=0.0002
+                )
+                if spec.get("data_cables"):
+                    cables = add_data_cables_to_hair(rig, lm)
+                    transfer_shape_keys_knn(
+                        cables, human, kd, HEAD_MORPH_KEYS, head_affine_only=True, head_ctx=head_ctx
+                    )
+                    h_obj = join_meshes([h_obj, cables], f"Hair_{hid}")
+                h_sources = [mrel, "blender-5.0-body-vg-scalp-cap"]
+                h_authors = [lic["author"]]
             out_path = out_root / "traits" / "hair" / hid / f"{variant}.glb"
             meta = {
                 "contractVersion": "SagaTreeModularAvatarGlbV1",
@@ -2106,50 +2206,75 @@ def build_for_variant(
                 "bytes": size,
                 "verts": len(h_obj.data.vertices),
                 "shapeKeys": n_sk,
-                "sources": [mrel, "blender-5.0-body-vg-scalp-cap"],
-                "authors": [lic["author"]],
+                "sources": h_sources,
+                "authors": h_authors,
                 "license": "CC0-1.0",
             })
-            print(f"  [hair]   {hid}/{variant}: {size // 1024} KB, {len(h_obj.data.vertices)}v, {n_sk}sk")
+            print(f"  [hair]   {hid}/{variant}: {size // 1024} KB, {len(h_obj.data.vertices)}v, {n_sk}sk ({h_sources[0]})")
             bpy.data.objects.remove(h_obj, do_unlink=True)
 
-    # 3) HYBRID BEARDS (audited CC0-1.0 MakeHuman meshes + anisotropic strand PBR)
+    # 3) HYBRID BEARDS (or opt-in CC-06 Block B sculpted prototype ONLY for beard-full/masculine)
     if only_cat in (None, "beard"):
         for spec in BEARD_SPECS:
             bid = spec["id"]
             if only_ids is not None and bid not in only_ids:
                 continue
-            mrel = spec["mhclo"]
-            b_obj, lic = fit_mhclo(mrel, "Clothes")
-            apply_decimate_without_losing_shape_keys(b_obj, min(0.80, spec.get("decimate", 0.72)), max_verts=950)
-            push_along_normals(b_obj, 0.0028)
-            b_tex = (tex_index or {}).get("hair", {}).get(mrel)
-            mat_b = make_hair_material("Beard", (1.0, 1.0, 1.0), tex_entry=b_tex, strand_tex=strand_tex)
-            b_obj.data.materials.clear()
-            b_obj.data.materials.append(mat_b)
-            for poly in b_obj.data.polygons:
-                poly.material_index = 0
-                poly.use_smooth = True
-            n_sk = transfer_shape_keys_knn(
-                b_obj, human, kd, HEAD_MORPH_KEYS, rigid_head_group=True, head_ctx=head_ctx
+            use_sculpt_proto = (
+                stylized_prototype_masculine
+                and variant == "masculine"
+                and bid == "beard-full"
+                and strand_tex is not None
             )
-            if spec.get("cyber_chin"):
-                bm_led = bmesh.new()
-                bmesh.ops.create_cube(
-                    bm_led,
-                    size=1.0,
-                    matrix=Matrix.Translation(Vector((0.0, lm["jaw_front_y"] - 0.006, lm["jaw_z"] + 0.015)))
-                    @ Matrix.Diagonal((0.036, 0.007, 0.006, 1.0)),
-                )
-                led_obj = make_bmesh_object(
-                    "beard_cyber_led",
-                    bm_led,
-                    make_mat("Beard_Cyber_LED", (0.12, 0.88, 0.98), roughness=0.15, emission=(0.12, 0.88, 0.98), emission_strength=3.2),
-                    "head",
+            if use_sculpt_proto:
+                b_obj, extras = _hsb.build_sculpted_beard(
+                    bid,
+                    human,
                     rig,
+                    lm,
+                    strand_tex,
+                    lambda name, color, **kw: make_mat(name, color, **kw),
                 )
-                transfer_shape_keys_knn(led_obj, human, kd, HEAD_MORPH_KEYS, head_affine_only=True, head_ctx=head_ctx)
-                b_obj = join_meshes([b_obj, led_obj], f"Beard_{bid}")
+                if extras:
+                    b_obj = join_meshes([b_obj, *extras], f"Beard_{bid}")
+                n_sk = transfer_shape_keys_knn(
+                    b_obj, human, head_ctx[0], head_preset_keys, k=6, prune_noise=0.0002
+                )
+                b_sources = ["blender-5.0-sculpted-beard-prototype"]
+                b_authors = ["SagaTree 0-Credit Pipeline"]
+            else:
+                mrel = spec["mhclo"]
+                b_obj, lic = fit_mhclo(mrel, "Clothes")
+                apply_decimate_without_losing_shape_keys(b_obj, min(0.80, spec.get("decimate", 0.72)), max_verts=950)
+                push_along_normals(b_obj, 0.0028)
+                b_tex = (tex_index or {}).get("hair", {}).get(mrel)
+                mat_b = make_hair_material("Beard", (1.0, 1.0, 1.0), tex_entry=b_tex, strand_tex=strand_tex)
+                b_obj.data.materials.clear()
+                b_obj.data.materials.append(mat_b)
+                for poly in b_obj.data.polygons:
+                    poly.material_index = 0
+                    poly.use_smooth = True
+                n_sk = transfer_shape_keys_knn(
+                    b_obj, human, kd, HEAD_MORPH_KEYS, rigid_head_group=True, head_ctx=head_ctx
+                )
+                if spec.get("cyber_chin"):
+                    bm_led = bmesh.new()
+                    bmesh.ops.create_cube(
+                        bm_led,
+                        size=1.0,
+                        matrix=Matrix.Translation(Vector((0.0, lm["jaw_front_y"] - 0.006, lm["jaw_z"] + 0.015)))
+                        @ Matrix.Diagonal((0.036, 0.007, 0.006, 1.0)),
+                    )
+                    led_obj = make_bmesh_object(
+                        "beard_cyber_led",
+                        bm_led,
+                        make_mat("Beard_Cyber_LED", (0.12, 0.88, 0.98), roughness=0.15, emission=(0.12, 0.88, 0.98), emission_strength=3.2),
+                        "head",
+                        rig,
+                    )
+                    transfer_shape_keys_knn(led_obj, human, kd, HEAD_MORPH_KEYS, head_affine_only=True, head_ctx=head_ctx)
+                    b_obj = join_meshes([b_obj, led_obj], f"Beard_{bid}")
+                b_sources = [mrel]
+                b_authors = [lic["author"]]
             out_path = out_root / "traits" / "beard" / bid / f"{variant}.glb"
             meta = {
                 "contractVersion": "SagaTreeModularAvatarGlbV1",
@@ -2168,11 +2293,11 @@ def build_for_variant(
                 "bytes": size,
                 "verts": len(b_obj.data.vertices),
                 "shapeKeys": n_sk,
-                "sources": [mrel],
-                "authors": [lic["author"]],
+                "sources": b_sources,
+                "authors": b_authors,
                 "license": "CC0-1.0",
             })
-            print(f"  [beard]  {bid}/{variant}: {size // 1024} KB, {len(b_obj.data.vertices)}v, {n_sk}sk")
+            print(f"  [beard]  {bid}/{variant}: {size // 1024} KB, {len(b_obj.data.vertices)}v, {n_sk}sk ({b_sources[0]})")
             bpy.data.objects.remove(b_obj, do_unlink=True)
 
     # 3b) SCULPTED 3D EYEBROWS (CC0-1.0 brow-conforming strand clumps synced to hair color)
@@ -2220,12 +2345,19 @@ def build_for_variant(
         for pid in PROC_PROP_IDS:
             if only_ids is not None and pid not in only_ids:
                 continue
-            p_obj, cat, label = build_procedural_prop(pid, rig, lm, human)
+            p_obj, cat, label = build_procedural_prop(
+                pid,
+                rig,
+                lm,
+                human,
+                horn_tex=(horn_tex if (stylized_prototype_masculine and variant == "masculine" and pid == "horns-curved") else None),
+            )
             if pid == "amulet":
                 n_sk = transfer_shape_keys_knn(p_obj, human, kd, OUTFIT_MORPH_KEYS, k=4)
             else:
+                prop_keys = head_preset_keys if (stylized_prototype_masculine and variant == "masculine" and pid == "horns-curved") else HEAD_MORPH_KEYS
                 n_sk = transfer_shape_keys_knn(
-                    p_obj, human, kd, HEAD_MORPH_KEYS, head_affine_only=True, head_ctx=head_ctx
+                    p_obj, human, kd, prop_keys, head_affine_only=True, head_ctx=head_ctx
                 )
             if pid in ("horns-curved", "horns-small"):
                 if pid == "horns-curved":
@@ -2314,6 +2446,7 @@ def main() -> None:
     elif args.get("allow_untextured"):
         print("[INFO] --allow-untextured set: building without PBR texture cache.")
     strand_tex = _hsb.ensure_strand_textures(tex_cache) if tex_cache else None
+    horn_tex = _hsb.ensure_horn_keratin_textures(tex_cache) if (tex_cache and args.get("stylized_prototype_masculine")) else None
     manifest_entries: List[dict] = []
     for variant in args["variants"]:
         if variant not in VARIANT_MACRO_MAP:
@@ -2330,7 +2463,13 @@ def main() -> None:
             tex_index,
             manifest_entries,
             strand_tex=strand_tex,
+            horn_tex=horn_tex,
+            export_scalp_caps_dir=args.get("export_scalp_caps_dir"),
+            stylized_prototype_masculine=bool(args.get("stylized_prototype_masculine")),
         )
+    if args.get("export_scalp_caps_dir") is not None:
+        print(f"\nCC-06 scalp caps exported -> {args['export_scalp_caps_dir']}")
+        return
     manifest_path = args["out_root"] / "traits" / "manifest.json"
     if args["only_cat"] or args["only_ids"] or set(args["variants"]) != {"masculine", "feminine", "neutral"}:
         print(f"\nCC-03 filtered run complete ({len(manifest_entries)} GLBs) — skipping full manifest.json overwrite.")

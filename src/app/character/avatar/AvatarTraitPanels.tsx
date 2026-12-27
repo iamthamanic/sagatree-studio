@@ -23,7 +23,7 @@ import {
   type SagaTreeAvatarMorphStateV1,
 } from '../../../domains/character/avatar';
 import type { TraitThumbnailGroup } from '../../../infrastructure/character/avatar/trait-asset-allowlist';
-import { InDomColorPicker, Label } from '../../../shared/ui';
+import { InDomColorPicker } from '../../../shared/ui';
 import {
   TraitCardPicker,
   useTraitApplyController,
@@ -44,6 +44,8 @@ interface AvatarTraitPanelsProps {
   morph?: SagaTreeAvatarMorphStateV1;
   runtimeLoadStates?: Partial<Record<AvatarTraitGroupId, TraitGroupLoadState>>;
   onRetryTrait?: (groupId: AvatarTraitGroupId, traitId: string) => void;
+  /** When true, hair/beard/eyebrow pickers are rendered by the unified AvatarHairStudioSection. */
+  omitHairSection?: boolean;
 }
 
 const BEARD_NONE_OPTION: AvatarTraitOption = {
@@ -114,6 +116,7 @@ export function AvatarTraitPanels({
   morph,
   runtimeLoadStates,
   onRetryTrait,
+  omitHairSection = false,
 }: AvatarTraitPanelsProps) {
   const { t } = useLocale();
   const controller = useTraitApplyController(
@@ -171,20 +174,37 @@ export function AvatarTraitPanels({
           {t('editors.character.avatar.traits3dActive')}
         </span>
       </div>
-      {AVATAR_TRAIT_SECTIONS.map((section) => (
+      {AVATAR_TRAIT_SECTIONS.map((section) => {
+        const visibleGroups = omitHairSection
+          ? section.groups.filter((g) => g !== 'hair')
+          : section.groups;
+        if (visibleGroups.length === 0) return null;
+        const sectionTitle =
+          section.id === 'features'
+            ? t('editors.character.avatar.traitSectionFeaturesTitle')
+            : section.id === 'wardrobe'
+              ? t('editors.character.avatar.traitSectionWardrobeTitle')
+              : section.title;
+        const sectionDesc =
+          section.id === 'features'
+            ? t('editors.character.avatar.traitSectionFeaturesDesc')
+            : section.id === 'wardrobe'
+              ? t('editors.character.avatar.traitSectionWardrobeDesc')
+              : section.description;
+        return (
         <section key={section.id} aria-labelledby={`avatar-trait-section-${section.id}`} className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 id={`avatar-trait-section-${section.id}`} className="text-base font-semibold">
-                {section.title}
+                {sectionTitle}
               </h3>
-              <p className="mt-1 text-sm text-muted-foreground">{section.description}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{sectionDesc}</p>
             </div>
-            {section.id === 'features' && onHairColorChange ? (
+            {!omitHairSection && section.id === 'features' && onHairColorChange ? (
               <div className="flex items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5">
-                <Label htmlFor="trait-hair-color" className="text-xs font-medium text-muted-foreground">
+                <span className="text-xs font-medium text-muted-foreground">
                   {t('editors.character.avatar.hairBeardBrowColor')}
-                </Label>
+                </span>
                 <InDomColorPicker
                   id="trait-hair-color"
                   label={t('editors.character.avatar.hairBeardBrowColorAria')}
@@ -200,7 +220,7 @@ export function AvatarTraitPanels({
             ) : null}
           </div>
           <div className="grid grid-cols-1 gap-5 @[620px]/controls:grid-cols-2">
-            {section.groups.map((groupId) => {
+            {visibleGroups.map((groupId) => {
               const traitId = selection[groupId] ?? 'none';
               const fit = createDefaultTraitFitRange({
                 assetId: `trait:${groupId}:${traitId}`,
@@ -227,7 +247,7 @@ export function AvatarTraitPanels({
                         value={activeHeadHair}
                         loadState={hairLoadState}
                         onChange={(nextId) => {
-                          if (disabled || compatibility.status === 'incompatible') return;
+                          if (disabled) return;
                           // Preserve legacy beard by migrating it before setting head hair.
                           if (legacyBeardInHair && onBeardTraitChange && beardTraitId === 'none') {
                             onBeardTraitChange(selectedHairRaw);
@@ -235,7 +255,7 @@ export function AvatarTraitPanels({
                           controller.requestApply('hair', nextId);
                         }}
                         onRetry={(retryId) => {
-                          if (disabled || compatibility.status === 'incompatible') return;
+                          if (disabled) return;
                           if (!isAllowedTraitId('hair', retryId)) return;
                           controller.clearLocalError('hair');
                           if (onRetryTrait) onRetryTrait('hair', retryId);
@@ -304,11 +324,11 @@ export function AvatarTraitPanels({
                     value={traitId}
                     loadState={controller.getState(groupId)}
                     onChange={(nextId) => {
-                      if (disabled || compatibility.status === 'incompatible') return;
+                      if (disabled) return;
                       controller.requestApply(groupId, nextId);
                     }}
                     onRetry={(retryId) => {
-                      if (disabled || compatibility.status === 'incompatible') return;
+                      if (disabled) return;
                       if (!isAllowedTraitId(groupId, retryId)) return;
                       controller.clearLocalError(groupId);
                       if (onRetryTrait) onRetryTrait(groupId, retryId);
@@ -321,7 +341,8 @@ export function AvatarTraitPanels({
             })}
           </div>
         </section>
-      ))}
+        );
+      })}
     </div>
   );
 }
