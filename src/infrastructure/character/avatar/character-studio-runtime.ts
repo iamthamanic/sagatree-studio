@@ -491,7 +491,7 @@ export class CharacterStudioRuntime {
     );
     void this.modularTraitsRuntime.syncDesiredTraits({
       traits: effective.traits,
-      beardTraitId: this.currentAvatar?.creator_style?.hair.beardTraitId ?? null,
+      beardTraitId: this.currentAvatar?.creator_style?.hair.beardTraitId ?? null, eyebrowTraitId: this.currentAvatar?.creator_style?.hair.eyebrowTraitId ?? null,
       equippedArmorOutfitId: this.equippedArmorOutfitId,
       enabled: this.loadedModelIsFirstPartyMaster,
     });
@@ -581,7 +581,7 @@ export class CharacterStudioRuntime {
     const effective = resolveEffectiveTraits(this.currentAvatar.traits, this.runtimeOverlays);
     void this.modularTraitsRuntime.syncDesiredTraits({
       traits: effective.traits,
-      beardTraitId: this.currentAvatar?.creator_style?.hair.beardTraitId ?? null,
+      beardTraitId: this.currentAvatar?.creator_style?.hair.beardTraitId ?? null, eyebrowTraitId: this.currentAvatar?.creator_style?.hair.eyebrowTraitId ?? null,
       equippedArmorOutfitId: this.equippedArmorOutfitId,
       enabled: this.loadedModelIsFirstPartyMaster,
     });
@@ -839,7 +839,7 @@ export class CharacterStudioRuntime {
     if (isFirstPartyMaster) this.applyCreatorStyle(avatar);
     else this.creatorShaderRuntime.unbind();
     this.modularTraitsRuntime.syncHornStyle(avatar.creator_style?.horns);
-    void this.modularTraitsRuntime.syncDesiredTraits({ traits: effective.traits, beardTraitId: avatar.creator_style?.hair.beardTraitId ?? null, equippedArmorOutfitId: this.equippedArmorOutfitId, enabled: isFirstPartyMaster });
+    void this.modularTraitsRuntime.syncDesiredTraits({ traits: effective.traits, beardTraitId: avatar.creator_style?.hair.beardTraitId ?? null, eyebrowTraitId: avatar.creator_style?.hair.eyebrowTraitId ?? null, equippedArmorOutfitId: this.equippedArmorOutfitId, enabled: isFirstPartyMaster });
     if (isFirstPartyMaster) {
       applyMorphStateToRoot({ root, morph: this.pendingMorph ?? avatar.morph ?? { body: {}, face: {}, age: 0 }, speciesId: this.currentSpeciesId, earsTraitId: effective.traits.ears ?? avatar.traits.ears ?? null, faceTriangle: avatar.creator_style?.faceTriangle, suppressBodyHeight: true });
     }

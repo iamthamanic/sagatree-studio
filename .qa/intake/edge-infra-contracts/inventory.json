@@ -29539,11 +29539,11 @@
           },
           {
             "path": "src/domains/character/avatar/creator-style-catalog.ts",
-            "sha256": "13de933d425687762a3c49d7ca361ff8a60c0bdf7f1671426eae230fc1752a72"
+            "sha256": "14e3060d03804c42f64ed7d44963a0e2c1513859f219d5130cd00c16b75ab17d"
           },
           {
             "path": "src/domains/character/avatar/creator-style-contract.ts",
-            "sha256": "0b33edd1f078b6f1f31ccb0129c8e4d77a07996825cfa0443de130f7ee2c5798"
+            "sha256": "6e9ef240f4def3186ebf7c73c898ff9bd555704139d0a71311d63f6cf0bc6558"
           },
           {
             "path": "src/domains/character/avatar/custom-creature-flow-v1.ts",
@@ -29639,7 +29639,7 @@
           },
           {
             "path": "src/domains/character/avatar/index.ts",
-            "sha256": "792fd4e90f0813f9775ba442a5ba5079d52a91c8a2652a86a6dd9d70f068209b"
+            "sha256": "96e498aac09171ef77dc65409671c448af5427abb7d81150ee5036ca172d5c54"
           },
           {
             "path": "src/domains/character/avatar/item-avatar-fit-defaults.ts",
@@ -29716,6 +29716,10 @@
           {
             "path": "src/domains/character/avatar/species-template-pack-v1.ts",
             "sha256": "e67e69b747215bc11b3a36239224f899e6033ae93cb09b8e098c5d3b6b18d2fb"
+          },
+          {
+            "path": "src/domains/character/avatar/starter-outfit-stats.ts",
+            "sha256": "e10dd4a751eef283d5fa8f8c04baa996240b78be9b9c820048a79750fe79116f"
           },
           {
             "path": "src/domains/character/avatar/starter-wardrobe-manifest-v1.ts",
@@ -30315,7 +30319,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-materials.ts",
-            "sha256": "4e8607f8da22b91c76f4ec92aabc13d5fcf9869fafb2481ba49205f9cef2505d"
+            "sha256": "30b3eac992804a3af34e8b1c0bbbd14f5b74b2f9347649855e4b6107e2be1fb4"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts",
@@ -30347,7 +30351,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-            "sha256": "90cf4cbb0a37b7af27dd9c6c9c1ce2d65092b16440539583ae8e97d0562832f9"
+            "sha256": "f292e10acc70dd22c9c1d52267991f7de0cd664df5a112dbeb9434e80614ab7a"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts",
@@ -30415,7 +30419,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-            "sha256": "d1a44a0466a4825094efb13db2a322dcc8e234b07eec668160a6de6fc0be4c5a"
+            "sha256": "5102f15dfa47466cf4b6352c2d8dd2ce2eeb9b50959a253574fb7f2c760d3885"
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-scene-ops.ts",
@@ -30455,7 +30459,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-            "sha256": "1f2b32c63a6a8ba67f3b5f32d183c87461d17e8e392a7eecb0728c1d5559dfbe"
+            "sha256": "687de6157c05a8ba5063a4e4242db7a0d1cd0f13d08c6f0b167db69c12b4df5c"
           },
           {
             "path": "src/infrastructure/character/avatar/trait-lifecycle-three-adapter.ts",
@@ -30823,7 +30827,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "0555d3e0d19dc6f603bc638726f59bb7d6a1c3feb3336750ef1505b686c54760",
+      "sourceContractSha256": "ac63dc4cd19ff475df9ea7bc5c2f7eb18c9873177e564809dba9843c0bfeef55",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -31982,7 +31986,7 @@
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
           "line": 414,
-          "endLine": 652,
+          "endLine": 650,
           "name": "syncDesiredTraits"
         },
         {
@@ -31993,20 +31997,20 @@
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 654,
-          "endLine": 654,
+          "line": 652,
+          "endLine": 652,
           "name": "syncHornStyle"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 655,
-          "endLine": 662,
+          "line": 653,
+          "endLine": 660,
           "name": "syncMorphState"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 664,
-          "endLine": 712,
+          "line": 662,
+          "endLine": 710,
           "name": "syncBodyMaskAndVisibility"
         },
         {
@@ -33643,56 +33647,62 @@
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 144,
-          "endLine": 155,
+          "line": 155,
+          "endLine": 166,
           "name": "resolveModularBodyVariantFromModelUrl"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 157,
-          "endLine": 162,
+          "line": 168,
+          "endLine": 173,
           "name": "hasModular3dAsset"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 164,
-          "endLine": 239,
+          "line": 175,
+          "endLine": 259,
           "name": "resolveModularTraitAssetSpec"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 241,
-          "endLine": 251,
+          "line": 261,
+          "endLine": 271,
           "name": "resolveModularTraitGlbUrl"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 257,
-          "endLine": 297,
+          "line": 277,
+          "endLine": 317,
           "name": "resolveInventoryArmorOutfitId"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 299,
-          "endLine": 322,
+          "line": 319,
+          "endLine": 346,
           "name": "listAllShippedModularAssetSpecs"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 324,
-          "endLine": 331,
+          "line": 348,
+          "endLine": 355,
           "name": "toTraitAssetKey"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 333,
-          "endLine": 342,
+          "line": 357,
+          "endLine": 366,
           "name": "parseTraitAssetKey"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 344,
-          "endLine": 349,
+          "line": 370,
+          "endLine": 374,
+          "name": "resolveTraitThumbnailUrl"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
+          "line": 376,
+          "endLine": 381,
           "name": "resolveTraitDisplayName"
         },
         {
@@ -34944,11 +34954,11 @@
         "sourceFiles": [
           {
             "path": "src/domains/character/avatar/creator-style-catalog.ts",
-            "sha256": "13de933d425687762a3c49d7ca361ff8a60c0bdf7f1671426eae230fc1752a72"
+            "sha256": "14e3060d03804c42f64ed7d44963a0e2c1513859f219d5130cd00c16b75ab17d"
           },
           {
             "path": "src/domains/character/avatar/creator-style-contract.ts",
-            "sha256": "0b33edd1f078b6f1f31ccb0129c8e4d77a07996825cfa0443de130f7ee2c5798"
+            "sha256": "6e9ef240f4def3186ebf7c73c898ff9bd555704139d0a71311d63f6cf0bc6558"
           },
           {
             "path": "src/domains/character/avatar/face-anchor-contract.ts",
@@ -35304,7 +35314,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-inventory.json",
-      "sourceContractSha256": "17070da861892aea64107bdd827951bba28321f27cdd3ff3e76e325c47cc9ed1",
+      "sourceContractSha256": "fbd00f5f696ae1ab600d3829aaab74ddbd8c9341b1ce9520e75a44017f20bfc9",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -36912,11 +36922,11 @@
         "sourceFiles": [
           {
             "path": "src/domains/character/avatar/creator-style-catalog.ts",
-            "sha256": "13de933d425687762a3c49d7ca361ff8a60c0bdf7f1671426eae230fc1752a72"
+            "sha256": "14e3060d03804c42f64ed7d44963a0e2c1513859f219d5130cd00c16b75ab17d"
           },
           {
             "path": "src/domains/character/avatar/creator-style-contract.ts",
-            "sha256": "0b33edd1f078b6f1f31ccb0129c8e4d77a07996825cfa0443de130f7ee2c5798"
+            "sha256": "6e9ef240f4def3186ebf7c73c898ff9bd555704139d0a71311d63f6cf0bc6558"
           },
           {
             "path": "src/domains/character/avatar/face-anchor-contract.ts",
@@ -37132,7 +37142,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-npc-creature.json",
-      "sourceContractSha256": "8b5bbc2b0cb8642ddd54d5ba59e77d466b648dbd1526871781ba085930146352",
+      "sourceContractSha256": "120465285aeab93908e45817988d8b76a8116397b99c908e43ead7b6ba2be79e",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

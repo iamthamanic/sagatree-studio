@@ -1,5 +1,5 @@
 ---
-title: Character Creator (CC-01..05B) & LiveAct Pipeline
+title: Character Creator (CC-01..05C) & LiveAct Pipeline
 updated: 2026-12-27
 status: active
 sources:
@@ -9,15 +9,18 @@ sources:
   - src/app/character/avatar/AvatarSkinLayersPanel.tsx
   - src/app/character/avatar/AvatarHornStudioPanel.tsx
   - src/app/character/avatar/RuneTattooDrawingPad.tsx
+  - src/app/character/avatar/TraitCardPicker.tsx
+  - src/app/character/avatar/AvatarTraitPanels.tsx
+  - src/domains/character/avatar/starter-outfit-stats.ts
   - src/app/character/liveact/index.ts
   - src/app/session/liveact/useLiveActSessionTransport.ts
-  - PR #1417, #1420, #1427, #1432, #1466, #1469
-  - branch feat/cc-05b-skin-layers-and-horn-studio
+  - PR #1417, #1420, #1427, #1432, #1466, #1469, #1472
+  - branch feat/cc-05c-3d-hair-eyebrows-outfits-thumbs
 ---
 
-# Character Creator (CC-01..05B) & LiveAct Pipeline
+# Character Creator (CC-01..05C) & LiveAct Pipeline
 
-All CC-01/CC-03/CC-04/CC-05A avatar assets are generated **100% locally with 0 Meshy credits** under **CC0-1.0** using Blender `5.0.1` + MPFB2 (`bl_ext.blender_org.mpfb` `2.0.14`, build `20260225`).
+All CC-01/CC-03/CC-04/CC-05A/CC-05B/CC-05C avatar assets are generated **100% locally with 0 Meshy credits** under **CC0-1.0** using Blender `5.0.1` + MPFB2 (`bl_ext.blender_org.mpfb` `2.0.14`, build `20260225`).
 
 ## Master VRMs (CC-01 / CC-04 / CC-05A, PR `#1417`, `#1466`)
 
@@ -32,6 +35,13 @@ Source: `public/assets/avatars/species/PROVENANCE.md`.
 Sidecars per variant: `*.pack.json` and `*-face-anchors.json` (`SagaTreeFaceAnchorsV1`, targeting `Body_Base` primitive `0`).
 Scripts: `scripts/blender/build-master-avatar.py`, `scripts/blender/prepare-master-textures.py`, `scripts/blender/pack-master-avatars.mjs`, `scripts/blender/render-face-preset-thumbnails.py`.
 Supports 7 species, 66 bipolar anatomical morphs (27 body + 39 face), real-world age (`0–1000` Jahre) and height (`0.45–5.00 m` with 5 D&D size bands), plus 8 studio-lit `160×160` WebP face-preset thumbnails (`public/assets/avatars/thumbs/face-presets/*.webp`).
+
+### CC-05C Hybrid Hair/Beards, Sculpted 3D Eyebrows, 60-Morph Outfits, Studio Thumbnails & Starter Gear Stats (`feat/cc-05c-3d-hair-eyebrows-outfits-thumbs`)
+- **Hybrid CC0 Hair & Beards (`scripts/blender/hair_strand_builder.py`, `scripts/blender/build-avatar-content-pack.py`):** Filtered scalp-cap and KDTree extraction strictly to `body_vg` skin vertices (eliminating MakeHuman helper cages) with outward normal orientation (`no.dot(p - head_center) >= 0`). Paired all `15` CC0-1.0 artist-sculpted hairstyles (`45` GLBs) with a decimated fitted `Hair_3D_Scalp_Tintable` under-cap (`max_verts=280`, zero bald gaps, `0.45` narrow width for shaved-side cuts) and attached OpenGL `+Y` anisotropic strand normal + root-AO/sheen ORM maps to all hair & `6` beard styles (`18` GLBs).
+- **6 Sculpted 3D Eyebrows (`18` GLBs):** Built flat tapered brow ribbons (`eyebrow-{natural,thick,arched,sharp,scarred,noble}`) sampled strictly on the `Basis`-shape-key outermost (`-Y`) supraorbital forehead ridge (`Hair_Eyebrow_Tintable`, opaque, zero `alphaMode="MASK"`), carrying `HEAD_MORPH_KEYS` plus `sd_face_*` facial morphs (incl. `sd_face_browHeight`, `sd_face_browAngle`, `sd_face_foreheadSlope`) transferred via `head_ctx[0]` KDTree so eyebrows track facial sliders cleanly. Wired into `AvatarHairShaderV1.eyebrowTraitId`, `avatar-modular-traits-runtime.ts` (`slotKey: 'eyebrows'`), `character-studio-runtime.ts`, `AvatarTraitPanels.tsx` (**Augenbrauen** picker), and `CharacterEditor.tsx` (`981 / 981` LOC). Live-tinted via `hairColor` + `graying`.
+- **60-Morph Outfits & `guardian` Plate Armor (`39` GLBs):** Expanded `OUTFIT_MORPH_KEYS` to cover all `27` bipolar body morphs + `6` species keys (`53–60` sparse shape keys per outfit), switched `armor` from seam-split `helios` to clean CC0 `matcreator_mc-scifi-armor_guardian` with brushed-steel material + KDTree-snapped front buckle & side pouch (`<= 700 KiB` post-Meshopt). Fixed `horns-curved` parallel-transport normals and wide sweeping tip arc (`socket_pts` passed into `add_horn_shape_keys()`).
+- **62 Studio WebP Thumbnails & D&D Beyond Starter Gear Stats (`scripts/blender/render-trait-thumbnails.py`, `src/domains/character/avatar/starter-outfit-stats.ts`, `TraitCardPicker.tsx`):** Rendered `62` `160×160` EEVEE studio WebPs under `public/assets/avatars/thumbs/{hair,beard,eyebrows,ears,clothing,accessory}/` (incl. `ears/none.webp`, cleared under `avatar-thumbs-mpfb2-cc0`, graceful swatch fallback on error, `object-contain` full-body outfit framing). Added cosmetic-only starter gear stat chips (`RK`, category, weight) + active outfit summary bar (`role="status"`, `Kein Einfluss auf Kampfwerte`).
+- **Asset totals:** **`159` modular GLBs** (`48.68 MiB` compacted, max single **`699 KiB <= 700 KiB`**; all `75/75` `Outfit_*` and `81/81` hair/beard/eyebrow materials carry normal + packed ORM/AO maps) + `62` new studio thumbnails (`70` total incl. `8` face presets), `0` Meshy credits, `CC0-1.0` (`uncleared=0`). Solavis Engine v1 & frozen Renderer/IBL/PostFX files untouched.
 
 ### CC-05B Skin Layers, Decal Uploads, Lip/Eyeshadow Studio & Skull-Socketed Horns (`feat/cc-05b-skin-layers-and-horn-studio`)
 - **Domain Catalog & Security (`creator-style-catalog.ts`, `creator-style-contract.ts`):** Added `20` curated cyberware face-seam patterns (`CYBERWARE_SEAM_PATTERNS`), `6` lip makeup patterns (`LIP_PATTERN_STYLES`) + `randomizeLipLayer()`, `5` horn shapes (`HORN_SHAPES`) + `6` presets + `AvatarHornStyleV1` clamping, and strict base64 raster upload sanitization (`sanitizeCustomDecalDataUrl`, `<= 180,000` chars `PNG/JPEG/WebP`, rejects SVG/XSS/remote URLs).
