@@ -17,16 +17,18 @@ Voice/video transport (`LiveKit`) remains strictly outside Solavis Engine (`src/
 
 - **Zero React / Zero `src/app/**` / Zero `server/**` imports.**
 - **Public barrel only:** External callers must import from `src/infrastructure/solavis-engine` (`index.ts`).
-- **Machine enforcement:** `scripts/architecture-boundary-check.mjs` blocks raw `new THREE.WebGLRenderer`, `new THREE.PMREMGenerator`, or `new EffectComposer` outside `src/infrastructure/solavis-engine/`, private sub-imports into `solavis-engine/*`, and forbidden React/app/server imports inside it.
+- **Machine enforcement:** `scripts/architecture-boundary-check.mjs` blocks raw `new THREE.WebGLRenderer`, `new THREE.PMREMGenerator`, `new EffectComposer`, `new THREE.AudioListener`, or `new THREE.PositionalAudio` outside `src/infrastructure/solavis-engine/`, private sub-imports into `solavis-engine/*`, and forbidden React/app/server imports inside it.
 
 | Module | Public API | Responsibility |
 | --- | --- | --- |
 | `index.ts` | Barrel re-export | Single public entrypoint for future standalone package extraction |
-| `engine.ts` | `SolavisEngine`, `createSolavisRenderer`, `SolavisEngineConfig` | Single `THREE.WebGLRenderer` factory (`SRGBColorSpace`, `ACESFilmicToneMapping`, shadows, DPR cap, context-loss lifecycle, idempotent `dispose()`) |
+| `engine.ts` | `SolavisEngine`, `createSolavisRenderer`, `stepSolavisClampedDelta`, `SolavisEngineConfig` | Single `THREE.WebGLRenderer` factory (`SRGBColorSpace`, `ACESFilmicToneMapping`, shadows, DPR cap, software-WebGL shadow/DPR guard & idle frame pacer, delta substepper, context-loss lifecycle, idempotent `dispose()`) |
 | `quality.ts` | `SolavisQualityTier`, `SOLAVIS_QUALITY_PROFILES`, `detectSoftwareWebGlRenderer`, `detectPrefersReducedMotion`, `resolveSolavisQualityTier`, `getSolavisQualityProfile` | Unified `high` / `balanced` / `lite` (`Hoch` / `Ausgewogen` / `Sparsam`) profiles & software WebGL / reduced-motion guards |
-| `ibl.ts` | `createSolavisEquirectangularEnvMap`, `createSolavisHdriIblController`, `SolavisSceneIblCache`, `createSolavisNeutralStudioIbl` | Single `THREE.PMREMGenerator` owner, offline CC0 HDRI upgrade with fallback disposal, cached studio softbox PMREM targets |
+| `ibl.ts` | `createSolavisEquirectangularEnvMap`, `createSolavisHdriIblController`, `SolavisSceneIblCache`, `createSolavisNeutralStudioIbl` | Single `THREE.PMREMGenerator` owner, offline CC0 HDRI upgrade with fallback disposal, cached studio softbox PMREM targets, neutral studio handle with context restore |
 | `postfx.ts` | `SolavisPostFxPipeline`, `SolavisBloomParams`, `SolavisPostFxOptions` | Single `EffectComposer` + `RenderPass` + `UnrealBloomPass` + `OutputPass` pipeline (single-DPR, no double-gamma, `preserveRendererInfo` option, clean bypass/dispose) |
 | `pbr.ts` | `SolavisTextureCache`, `disposeSolavisObject3DGpuResources`, `normalizeSolavisImportedMaterials`, `captureSolavisMaterialSnapshots`, `restoreSolavisMaterialSnapshots` | Keyed GPU texture cache, traversal disposal, imported GLB/VRM material normalization, PBR ↔ MToon snapshot/restore helpers |
+| `audio-presets.ts` | `SOLAVIS_AUDIO_LAYER_BUDGET`, `SOLAVIS_ACOUSTIC_PRESETS`, `dbToLinearGain`, `resolveSolavisDuckingGain`, `resolveSolavisOcclusionCutoffHz`, `generateSolavisImpulseResponse`, `generateSolavisProceduralBuffer` | 4-layer budget constants (`1` base + `0–2` env + `0–1` focal), 4 room acoustics presets (`open_sky`, `wood_tavern`, `stone_crypt`, `cyber_hall`), deterministic offline IR & 10 procedural generators (`0 KB` CDN) |
+| `audio.ts` | `SolavisAudio`, `SolavisAudioConfig`, `SolavisAudioLayerSpec`, `SolavisAudioSnapshot` | Sole `THREE.AudioListener` / `THREE.PositionalAudio` owner (lazy creation after user unlock), hard 4-layer mixer with oldest-slot eviction, HRTF/`equalpower` spatial panning, lowpass `BiquadFilterNode` occlusion (`20 kHz` ↔ `550 Hz`), LiveKit voice-activity ducking (`4–6 dB`), autoplay unlock, visibility mute, idempotent `dispose()` |
 
 ## 3. Quality Tier Matrix (`Hoch` / `Ausgewogen` / `Sparsam`)
 

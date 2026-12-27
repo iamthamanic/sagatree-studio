@@ -1278,6 +1278,18 @@
       "sha256": "ce8d3ec690f83745646400443d7870cd96383e341628a2d8f017e2d391fbb225"
     },
     {
+      "path": "src/infrastructure/solavis-engine/audio-presets.ts",
+      "sha256": "144cfbb811fd6e97c12ab2bb7d7e54080037afadcc0519c3c9e1627cad81cb4f"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/audio-types.ts",
+      "sha256": "c55347db55103169f9143f4bef75356f86cae113c02cc69c789ae75315fbbb14"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/audio.ts",
+      "sha256": "75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130"
+    },
+    {
       "path": "src/infrastructure/solavis-engine/engine.ts",
       "sha256": "3f6487fba820e2f62dd09ef867bb6ec3c83565495569d99a949f518006a639e9"
     },
@@ -1287,7 +1299,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "14122353df7fe1129d48248c93a44efbc9dbec61e06ed5c5f072211bbff1ff45"
+      "sha256": "c310200ab678a15aa4a1bb9416581ea8352be95d887cf99b6ee9d719f5cbb5ca"
     },
     {
       "path": "src/infrastructure/solavis-engine/pbr.ts",
@@ -8434,6 +8446,158 @@
       "line": 25,
       "endLine": 30,
       "text": "export type SessionMediaPlaneOptions = {\n  /** Prefer memory adapter (tests). Default: LiveKit with degrade. */\n  readonly preferMemory?: boolean;\n  readonly adapter?: MediaPlaneAdapter;\n  readonly tokenFetcher?: typeof fetchSessionMediaToken;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisAcousticPresetId",
+      "path": "src/infrastructure/solavis-engine/audio-presets.ts",
+      "line": 17,
+      "endLine": 21,
+      "text": "export type SolavisAcousticPresetId =\n  | 'open_sky'\n  | 'wood_tavern'\n  | 'stone_crypt'\n  | 'cyber_hall';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisProceduralSoundId",
+      "path": "src/infrastructure/solavis-engine/audio-presets.ts",
+      "line": 23,
+      "endLine": 33,
+      "text": "export type SolavisProceduralSoundId =\n  | 'wind'\n  | 'rain'\n  | 'fire'\n  | 'ocean'\n  | 'crypt_drone'\n  | 'tavern_hearth'\n  | 'cyber_hum'\n  | 'thunder_rumble'\n  | 'chains_distant'\n  | 'door_creak';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisAcousticPreset",
+      "path": "src/infrastructure/solavis-engine/audio-presets.ts",
+      "line": 35,
+      "endLine": 43,
+      "text": "export interface SolavisAcousticPreset {\n  readonly id: SolavisAcousticPresetId;\n  readonly labelDe: string;\n  readonly decaySec: number;\n  readonly preDelaySec: number;\n  readonly wetMix: number;\n  readonly highCutHz: number;\n  readonly earlyReflectionGain: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisAudioBufferLike",
+      "path": "src/infrastructure/solavis-engine/audio-presets.ts",
+      "line": 86,
+      "endLine": 91,
+      "text": "export interface SolavisAudioBufferLike {\n  readonly sampleRate: number;\n  readonly length: number;\n  readonly numberOfChannels: number;\n  getChannelData(channel: number): Float32Array;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisAudioBufferFactory",
+      "path": "src/infrastructure/solavis-engine/audio-presets.ts",
+      "line": 93,
+      "endLine": 100,
+      "text": "export interface SolavisAudioBufferFactory {\n  readonly sampleRate: number;\n  createBuffer(\n    numberOfChannels: number,\n    length: number,\n    sampleRate: number,\n  ): SolavisAudioBufferLike;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisAudioLayerRole",
+      "path": "src/infrastructure/solavis-engine/audio-types.ts",
+      "line": 16,
+      "endLine": 16,
+      "text": "export type SolavisAudioLayerRole = 'base' | 'env' | 'focal';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisAudioParamLike",
+      "path": "src/infrastructure/solavis-engine/audio-types.ts",
+      "line": 18,
+      "endLine": 24,
+      "text": "export interface SolavisAudioParamLike {\n  value: number;\n  setValueAtTime?(value: number, startTime: number): void;\n  linearRampToValueAtTime?(value: number, endTime: number): void;\n  setTargetAtTime?(target: number, startTime: number, timeConstant: number): void;\n  cancelScheduledValues?(cancelTime: number): void;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisAudioNodeLike",
+      "path": "src/infrastructure/solavis-engine/audio-types.ts",
+      "line": 26,
+      "endLine": 29,
+      "text": "export interface SolavisAudioNodeLike {\n  connect(destination: unknown): unknown;\n  disconnect(): void;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisGainNodeLike",
+      "path": "src/infrastructure/solavis-engine/audio-types.ts",
+      "line": 31,
+      "endLine": 33,
+      "text": "export interface SolavisGainNodeLike extends SolavisAudioNodeLike {\n  readonly gain: SolavisAudioParamLike;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisFilterNodeLike",
+      "path": "src/infrastructure/solavis-engine/audio-types.ts",
+      "line": 35,
+      "endLine": 39,
+      "text": "export interface SolavisFilterNodeLike extends SolavisAudioNodeLike {\n  type: string;\n  readonly frequency: SolavisAudioParamLike;\n  readonly Q: SolavisAudioParamLike;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisPannerNodeLike",
+      "path": "src/infrastructure/solavis-engine/audio-types.ts",
+      "line": 41,
+      "endLine": 51,
+      "text": "export interface SolavisPannerNodeLike extends SolavisAudioNodeLike {\n  panningModel: string;\n  distanceModel: string;\n  refDistance: number;\n  maxDistance: number;\n  rolloffFactor: number;\n  readonly positionX?: SolavisAudioParamLike;\n  readonly positionY?: SolavisAudioParamLike;\n  readonly positionZ?: SolavisAudioParamLike;\n  setPosition?(x: number, y: number, z: number): void;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisConvolverNodeLike",
+      "path": "src/infrastructure/solavis-engine/audio-types.ts",
+      "line": 53,
+      "endLine": 55,
+      "text": "export interface SolavisConvolverNodeLike extends SolavisAudioNodeLike {\n  buffer: unknown;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisBufferSourceNodeLike",
+      "path": "src/infrastructure/solavis-engine/audio-types.ts",
+      "line": 57,
+      "endLine": 63,
+      "text": "export interface SolavisBufferSourceNodeLike extends SolavisAudioNodeLike {\n  buffer: unknown;\n  loop: boolean;\n  onended: (() => void) | null;\n  start(when?: number): void;\n  stop(when?: number): void;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisAudioContextLike",
+      "path": "src/infrastructure/solavis-engine/audio-types.ts",
+      "line": 65,
+      "endLine": 76,
+      "text": "export interface SolavisAudioContextLike extends SolavisAudioBufferFactory {\n  readonly state: 'suspended' | 'running' | 'closed' | string;\n  readonly currentTime: number;\n  readonly destination: SolavisAudioNodeLike;\n  createGain(): SolavisGainNodeLike;\n  createBiquadFilter(): SolavisFilterNodeLike;\n  createPanner?(): SolavisPannerNodeLike;\n  createConvolver?(): SolavisConvolverNodeLike;\n  createBufferSource(): SolavisBufferSourceNodeLike;\n  resume(): Promise<void>;\n  close(): Promise<void>;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisAudioLayerSpec",
+      "path": "src/infrastructure/solavis-engine/audio-types.ts",
+      "line": 78,
+      "endLine": 86,
+      "text": "export interface SolavisAudioLayerSpec {\n  readonly id: string;\n  readonly sound: SolavisProceduralSoundId;\n  readonly volume?: number;\n  readonly loop?: boolean;\n  readonly fadeSec?: number;\n  readonly occluded?: boolean;\n  readonly position?: readonly [number, number, number];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisAudioConfig",
+      "path": "src/infrastructure/solavis-engine/audio-types.ts",
+      "line": 88,
+      "endLine": 97,
+      "text": "export interface SolavisAudioConfig {\n  readonly qualityTier?: SolavisQualityTier;\n  readonly acousticPreset?: SolavisAcousticPresetId;\n  readonly masterVolume?: number;\n  readonly muted?: boolean;\n  readonly muteOnHidden?: boolean;\n  readonly duckDb?: number;\n  readonly prefersReducedMotion?: boolean;\n  readonly createAudioContext?: () => SolavisAudioContextLike | null;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisAudioSnapshot",
+      "path": "src/infrastructure/solavis-engine/audio-types.ts",
+      "line": 99,
+      "endLine": 121,
+      "text": "export interface SolavisAudioSnapshot {\n  readonly activeBaseId: string | null;\n  readonly activeEnvIds: readonly string[];\n  readonly activeFocalId: string | null;\n  readonly layerCounts: {\n    readonly base: number;\n    readonly env: number;\n    readonly focal: number;\n    readonly total: number;\n  };\n  readonly acousticPreset: SolavisAcousticPresetId;\n  readonly reverbActive: boolean;\n  readonly pannerModel: 'HRTF' | 'equalpower';\n  readonly duckingActive: boolean;\n  readonly duckingGain: number;\n  readonly masterVolume: number;\n  readonly muted: boolean;\n  readonly tabHidden: boolean;\n  readonly unlocked: boolean;\n  readonly qualityTier: SolavisQualityTier;\n  readonly occlusionByLayerId: Readonly<Record<string, boolean>>;\n  readonly disposed: boolean;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AudioListenerLike",
+      "path": "src/infrastructure/solavis-engine/audio-types.ts",
+      "line": 123,
+      "endLine": 135,
+      "text": "type AudioListenerLike = {\n  positionX?: SolavisAudioParamLike;\n  positionY?: SolavisAudioParamLike;\n  positionZ?: SolavisAudioParamLike;\n  forwardX?: SolavisAudioParamLike;\n  forwardY?: SolavisAudioParamLike;\n  forwardZ?: SolavisAudioParamLike;\n  upX?: SolavisAudioParamLike;\n  upY?: SolavisAudioParamLike;\n  upZ?: SolavisAudioParamLike;\n  setPosition?: (x: number, y: number, z: number) => void;\n  setOrientation?: (fx: number, fy: number, fz: number, ux: number, uy: number, uz: number) => void;\n};"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ActiveLayerHandle",
+      "path": "src/infrastructure/solavis-engine/audio.ts",
+      "line": 54,
+      "endLine": 66,
+      "text": "interface ActiveLayerHandle {\n  readonly id: string;\n  readonly role: SolavisAudioLayerRole;\n  readonly source: SolavisBufferSourceNodeLike;\n  readonly filter: SolavisFilterNodeLike;\n  readonly panner: SolavisPannerNodeLike | null;\n  readonly gain: SolavisGainNodeLike;\n  readonly startedAt: number;\n  volume: number;\n  occluded: boolean;\n  cleanupTimer: ReturnType<typeof setTimeout> | null;\n  stopped: boolean;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
