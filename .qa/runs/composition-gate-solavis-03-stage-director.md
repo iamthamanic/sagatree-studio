@@ -1,6 +1,6 @@
 # Composition Gate — solavis-03-stage-director
 
-- HEAD_SHA: 1c0750e3c435b0ab3f3b8e65522389b973746fde
+- HEAD_SHA: f73877cdc601ff37f1bf6ebdb01cbf7e8ea7d932
 - BASE_SHA: 57caeb6bcd7fb68ebfeca6fdeb4b9bcc95e1d056
 - Date: 2026-12-27
 - Verdict: CLEAR
@@ -28,6 +28,9 @@ A GM or Director selects a 1-click Mood (`day`, `tavern`, `storm`, `crypt`, `com
 | state: preview hydration race | flag | `SolavisStageControls.tsx` | When `previewStaged={true}`, skipping all hydration left initial defaults stale when `programStage` loaded asynchronously. | done: added `isDirty` flag guarding hydration only after local edits. |
 | security: dotted `character_specific.*` | flag | `stage.ts` | `isForbiddenProgramKey` checked `gm_only.` prefix but not `character_specific.`. | done: added `key.startsWith('character_specific.')` + self-test coverage. |
 | ui: fallback `ProgramDisplayShell` missing prop | flag | `GamemasterLiveScreen.tsx` | Read-only fallback `ProgramDisplayShell` on line 884 lacked `solavisStage`. | done: wired inline (0 added lines; file stays at `973` LOC). |
+| runtime: Codex P1 live runtime wiring | flag | `useSolavisLiveStage.ts`, `ProgramOutputView.tsx`, `atlas-three-runtime-fx.ts`, `atlas-three-runtime.ts` | Initial slice rendered badges/tints without instantiating `SolavisStage`/`SolavisAudio` in live runtimes. | done (`f73877cdc`): added `useSolavisLiveStage` (live `SolavisStage` + lazy `SolavisAudio`, RAF crossfade + FOV framing + `>=44px` audio toggle) and `AtlasThreeRuntimeFx.applySolavisStage` (`applyToThreeScene` + camera FOV). |
+| auth: Codex P2 director capability command | flag | `session-solavis-stage-resolver.ts`, `session-runtime-store.ts`, `useProgramPresentation.ts` | Generic `kind: 'scene'` command rejected read-only `director`-capability viewers with `FORBIDDEN`. | done (`f73877cdc`): added capability-scoped `kind: 'cue'` / `op: 'publish_solavis_stage'` allowing GM or DB-verified `director`, enforcing `IV-07` server-side, atomically bumping `director.program.revision` (`session-runtime-store.ts` shrunk `1051` → `1040` LOC). |
+| a11y: Codex P2 light-mode badge contrast | flag | `SolavisProgramStageBanner.tsx` | `text-foreground` (`#141618` in light mode) on dark `surfaceTintHex` yielded ~1.14:1 contrast. | done (`f73877cdc`): switched banner to explicit `#F4F1EA` ink and `#0A0E17/90` chips (>12:1 in both dark & light themes). |
 | info: pre-existing `PlayerLiveScreen` stat spacing | info | `PlayerLiveScreen.tsx` | Pre-existing UI spacing (`Körperwiderstand13` / `Manöverwiderstand16`). | noted: out of scope for `#1464`; reported in summary. |
 | info: pre-existing GM webcam tile inset overlap | info | `GamemasterLiveScreen.tsx` | Pre-existing avatar inset chip slightly overlaps `Kamera aus` on 3-up tiles. | noted: out of scope for `#1464`; reported in summary. |
 | info: pre-existing `kind: 'cue'` no-op in `applyOp` | info | `server/src/modules/session/internal/session-runtime-store.ts` | `kind: 'cue'` appends audit event without mutating `shared.director`, so `DirectorControlRoomScreen` header shows `Program · Rev 0` while `SolavisStageControls` persists `Rev. 4` cleanly via `kind: 'scene'`. | noted: out of scope for `#1464`; reported in summary. |
