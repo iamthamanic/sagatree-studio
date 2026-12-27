@@ -3,7 +3,7 @@
  * switcher, spatial edit prefs, feature search, Terra Cona asset library, and slots
  * extracted from AtlasThreeWorkstation.tsx.
  */
-import type { Dispatch, MutableRefObject, ReactNode, SetStateAction } from 'react';
+import { useEffect, useState, type Dispatch, type MutableRefObject, type ReactNode, type SetStateAction } from 'react';
 import {
   Cloud,
   CloudFog,
@@ -15,6 +15,8 @@ import {
   MagnifyingGlass,
   Moon,
   Plus,
+  SpeakerHigh,
+  SpeakerSlash,
   Stack,
   Sun,
   SunHorizon,
@@ -79,6 +81,16 @@ export function AtlasThreeAtmosphereAndSearch(props: {
   readonly referenceImageSlot?: ReactNode;
 }) {
   const { canEdit, isPlayerView, effectiveAtmosphere, updateAtmosphere, runtimeRef } = props;
+  const [audioMuted, setAudioMuted] = useState(() => runtimeRef.current?.getAudioState().muted ?? true);
+  const [audioVolume, setAudioVolume] = useState(() =>
+    Math.round((runtimeRef.current?.getAudioState().masterVolume ?? 0.65) * 100),
+  );
+  useEffect(() => {
+    const state = runtimeRef.current?.getAudioState();
+    if (!state) return;
+    setAudioMuted(state.muted);
+    setAudioVolume(Math.round(state.masterVolume * 100));
+  }, [runtimeRef]);
   return (
     <>
       <div className="space-y-2.5 border-t border-border/80 pt-3" data-atlas-atmosphere-panel>
@@ -221,6 +233,50 @@ export function AtlasThreeAtmosphereAndSearch(props: {
           {props.hideRoofs ? <EyeSlash className="size-4" weight="regular" aria-hidden /> : <Eye className="size-4" weight="regular" aria-hidden />}
           <span>{props.hideRoofs ? 'Innenräume sichtbar (Dächer aus)' : 'Dächer ausblenden / Innenräume'}</span>
         </button>
+        <div className="flex items-center gap-2 border-t border-border/60 pt-2" data-solavis-audio-controls>
+          <button
+            type="button"
+            data-solavis-audio-toggle
+            aria-pressed={!audioMuted}
+            aria-label={audioMuted ? 'Szenen-Audio einschalten' : 'Szenen-Audio stummschalten'}
+            className={`flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-md border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+              !audioMuted
+                ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
+                : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
+            }`}
+            onClick={() => {
+              const nextMuted = !audioMuted;
+              setAudioMuted(nextMuted);
+              runtimeRef.current?.setAudioMuted(nextMuted);
+            }}
+          >
+            {audioMuted ? (
+              <SpeakerSlash className="size-4 shrink-0" weight="regular" aria-hidden />
+            ) : (
+              <SpeakerHigh className="size-4 shrink-0" weight="regular" aria-hidden />
+            )}
+            <span>{audioMuted ? 'Ton aus' : 'Ton an'}</span>
+          </button>
+          <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-[10px] font-semibold text-muted-foreground">
+            <span className="sr-only">Master-Lautstärke</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={audioVolume}
+              data-solavis-audio-volume
+              aria-label="Master-Lautstärke"
+              className="h-11 min-h-11 min-w-0 flex-1 cursor-pointer appearance-none bg-transparent accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-slider-runnable-track]:h-2 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-border [&::-webkit-slider-thumb]:-mt-1.5 [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary [&::-moz-range-track]:h-2 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-border [&::-moz-range-thumb]:size-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-primary"
+              onChange={(e) => {
+                const next = Number(e.target.value);
+                setAudioVolume(next);
+                runtimeRef.current?.setAudioMasterVolume(next / 100);
+              }}
+            />
+            <span className="w-8 shrink-0 text-right font-mono tabular-nums">{audioVolume}%</span>
+          </label>
+        </div>
       </div>
 
       {(props.mapScale === 'interior' || props.floors.length > 1) && props.onChangeActiveFloorLevel ? (

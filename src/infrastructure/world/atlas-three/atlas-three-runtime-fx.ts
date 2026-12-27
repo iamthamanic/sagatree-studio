@@ -4,6 +4,12 @@
  */
 import * as THREE from 'three';
 import type { AtlasGraphicsPresetId } from '../../../domains/world/atlas';
+import {
+  SolavisAudio,
+  type SolavisAcousticPresetId,
+  type SolavisAudioSnapshot,
+  type SolavisQualityTier,
+} from '../../solavis-engine';
 import type { AtlasThreeEnvironmentRig } from './atlas-three-environment-rig';
 import { createAtlasThreeIblController, type AtlasThreeIblController } from './atlas-three-ibl';
 import { AtlasThreeMistLayer } from './atlas-three-mist-layer';
@@ -26,13 +32,24 @@ export type AtlasThreeRuntimeFxSyncParams = {
   readonly width: number;
   readonly height: number;
   readonly elapsedSec: number;
+  readonly weather?: 'clear' | 'rain' | 'storm';
 };
+
+function mapAtlasPresetToSolavisTier(presetId: AtlasGraphicsPresetId): SolavisQualityTier {
+  if (presetId === 'lite') return 'lite';
+  if (presetId === 'balanced') return 'balanced';
+  return 'high';
+}
 
 export class AtlasThreeRuntimeFx {
   private ibl: AtlasThreeIblController;
   private readonly postFx: AtlasThreePostFx;
   private readonly mistLayer: AtlasThreeMistLayer;
   private readonly nightLights: AtlasThreeNightLightsLayer;
+  readonly audio = new SolavisAudio({ muted: true, muteOnHidden: true });
+  private lastAudioIndoor = false;
+  private lastAudioWeather: 'clear' | 'rain' | 'storm' = 'clear';
+  private lastAudioSignature = '';
   private disposed = false;
 
   constructor(
@@ -71,6 +88,14 @@ export class AtlasThreeRuntimeFx {
   syncAndRender(params: AtlasThreeRuntimeFxSyncParams): void {
     if (this.disposed) return;
     const isWorldTc = params.terraConaEnabled && params.mapScale === 'world';
+    this.lastAudioIndoor = params.indoor;
+    this.lastAudioWeather = params.weather ?? 'clear';
+    this.audio.setQualityTier(mapAtlasPresetToSolavisTier(params.presetId));
+    this.audio.attachCamera(params.camera);
+    this.audio.syncListenerFromCamera(params.camera);
+    if (!this.audio.getState().muted) {
+      this.syncAudioLayers();
+    }
     this.ibl.syncLightingMode(this.scene, params.lightingMode, params.indoor);
     this.mistLayer.sync({
       enabled: isWorldTc && !params.indoor,
@@ -105,6 +130,48 @@ export class AtlasThreeRuntimeFx {
     this.renderer.render(this.scene, params.camera);
   }
 
+  private syncAudioLayers(): void {
+    if (this.disposed) return;
+    const sig = `${this.lastAudioIndoor ? 'in' : 'out'}:${this.lastAudioWeather}`;
+    if (sig === this.lastAudioSignature) return;
+    this.lastAudioSignature = sig;
+    const preset: SolavisAcousticPresetId = this.lastAudioIndoor ? 'wood_tavern' : 'open_sky';
+    this.audio.setAcousticPreset(preset);
+    this.audio.setBaseAmbience(
+      this.lastAudioIndoor
+        ? { id: 'atlas-base-hearth', sound: 'tavern_hearth', volume: 0.35 }
+        : { id: 'atlas-base-wind', sound: 'wind', volume: 0.28 },
+    );
+    if (this.lastAudioWeather === 'rain') {
+      this.audio.setEnvironmentalLayer({ id: 'atlas-rain', sound: 'rain', volume: 0.42 });
+      this.audio.removeEnvironmentalLayer('atlas-storm-wind');
+    } else if (this.lastAudioWeather === 'storm') {
+      this.audio.setEnvironmentalLayer({ id: 'atlas-rain', sound: 'rain', volume: 0.65 });
+      this.audio.setEnvironmentalLayer({ id: 'atlas-storm-wind', sound: 'wind', volume: 0.52 });
+    } else {
+      this.audio.removeEnvironmentalLayer('atlas-rain');
+      this.audio.removeEnvironmentalLayer('atlas-storm-wind');
+    }
+  }
+
+  setAudioMuted(muted: boolean): void {
+    if (this.disposed) return;
+    this.audio.setMuted(muted);
+    if (!muted) {
+      this.lastAudioSignature = '';
+      this.syncAudioLayers();
+    }
+  }
+
+  setAudioMasterVolume(volume: number): void {
+    if (this.disposed) return;
+    this.audio.setMasterVolume(volume);
+  }
+
+  getAudioState(): SolavisAudioSnapshot {
+    return this.audio.getState();
+  }
+
   handleContextLost(): void {
     this.postFx.handleContextLost();
   }
@@ -122,6 +189,7 @@ export class AtlasThreeRuntimeFx {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.audio.dispose();
     this.postFx.dispose();
     this.scene.remove(this.mistLayer.group, this.nightLights.group);
     this.mistLayer.dispose();
