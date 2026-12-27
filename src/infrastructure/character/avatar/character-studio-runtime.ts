@@ -397,7 +397,7 @@ export class CharacterStudioRuntime {
     const isMasterVrm = isFirstPartyMasterModelUrl(safeUrl);
     this.loadedModelIsFirstPartyMaster = isMasterVrm;
     if (isMasterVrm) {
-      this.creatorShaderRuntime.bind(root, vrm); // Bind before snapshot so snapshots track MeshPhysicalMaterials.
+      this.creatorShaderRuntime.setOnAsyncTextureReady(() => { if (!this.disposed && this.loadedModelIsFirstPartyMaster && this.currentAvatar) { this.applyCreatorStyle(this.currentAvatar); this.solavisEngine.requestImmediateFrame(); } }); this.creatorShaderRuntime.bind(root, vrm); // Bind before snapshot so snapshots track MeshPhysicalMaterials.
       this.modularTraitsRuntime.bindAvatar(root, resolveModularBodyVariantFromModelUrl(safeUrl));
     } else {
       this.creatorShaderRuntime.unbind();
@@ -734,6 +734,7 @@ export class CharacterStudioRuntime {
     this.facialRuntime.resetToNeutral();
   }
 
+  setEyesClosedPreview(closed: boolean): void { if (this.disposed) return; this.idlePoseRuntime.setForceEyesClosed(closed); this.solavisEngine.requestImmediateFrame(); }
   setInspectMode(enabled: boolean): void {
     if (this.disposed) return;
     this.inspectMode = enabled;
@@ -836,6 +837,7 @@ export class CharacterStudioRuntime {
     }
     if (isFirstPartyMaster) this.applyCreatorStyle(avatar);
     else this.creatorShaderRuntime.unbind();
+    this.modularTraitsRuntime.syncHornStyle(avatar.creator_style?.horns);
     void this.modularTraitsRuntime.syncDesiredTraits({ traits: effective.traits, beardTraitId: avatar.creator_style?.hair.beardTraitId ?? null, equippedArmorOutfitId: this.equippedArmorOutfitId, enabled: isFirstPartyMaster });
     if (isFirstPartyMaster) {
       applyMorphStateToRoot({ root, morph: this.pendingMorph ?? avatar.morph ?? { body: {}, face: {}, age: 0 }, speciesId: this.currentSpeciesId, earsTraitId: effective.traits.ears ?? avatar.traits.ears ?? null, faceTriangle: avatar.creator_style?.faceTriangle, suppressBodyHeight: true });

@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-npc-creature.json](source-contracts/infra-npc-creature.json) (SHA-256 `b080d3928aa4ece05cb7ae718272f5b5927f7eee9d13d722233f242c8cdc46ad`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-npc-creature.json](source-contracts/infra-npc-creature.json) (SHA-256 `8b5bbc2b0cb8642ddd54d5ba59e77d466b648dbd1526871781ba085930146352`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -885,7 +885,8 @@ All backend operations are included in the public declarations above.
 
 | Path | SHA-256 |
 |---|---|
-| `src/domains/character/avatar/creator-style-contract.ts` | `55e8aa609e98f7b00a9c9d97c049ec9c2e29b9cde86d4e5913034339c0ce30e1` |
+| `src/domains/character/avatar/creator-style-catalog.ts` | `13de933d425687762a3c49d7ca361ff8a60c0bdf7f1671426eae230fc1752a72` |
+| `src/domains/character/avatar/creator-style-contract.ts` | `0b33edd1f078b6f1f31ccb0129c8e4d77a07996825cfa0443de130f7ee2c5798` |
 | `src/domains/character/avatar/face-anchor-contract.ts` | `e302f0b6ab5827217a8bd30aa0a77fa8b0147c429b32a48b15c312f4cd778b5a` |
 | `src/domains/character/avatar/morph-contract.ts` | `5b630c4d4cd2017b12102827785bcec22a909957d448c613008dffc1a6e0668b` |
 | `src/domains/character/avatar/morph-sculptor-catalog.ts` | `75c910ecfd6a8af6b6a384a791f3bdab7e399ed6ed970243a6396c7517b89cbb` |

@@ -1,0 +1,664 @@
+/**
+ * AvatarSkinLayersPanel — Paket B (CC-05B) Skin Layers UI:
+ * - Rune Tattoo freestyle drawing pad + custom PNG/JPEG/WebP upload
+ * - Warpaint & Scar custom decal upload
+ * - Lip makeup dedicated patterns, metallic slider, secondary color, randomizer & upload
+ * - Eyeshadow upper-eyelid auto-close eyes preview toggle with safe release
+ * - 20 curated cyberware face-seam patterns
+ * Location: src/app/character/avatar/AvatarSkinLayersPanel.tsx
+ */
+import { useEffect, useRef, useState } from 'react';
+import {
+  DiceFive,
+  Eye,
+  EyeSlash,
+  PaintBrush,
+  Plus,
+  Trash,
+  UploadSimple,
+  X,
+} from '@phosphor-icons/react';
+import {
+  CYBERWARE_SEAM_PATTERNS,
+  LIP_PATTERN_STYLES,
+  MAX_CUSTOM_DECAL_DATA_URL_LENGTH,
+  MAX_SKIN_LAYERS,
+  SKIN_LAYER_KINDS,
+  SKIN_LAYER_LABELS_DE,
+  createDefaultSkinLayer,
+  randomizeLipLayer,
+  sanitizeCustomDecalDataUrl,
+  type AvatarSkinLayerV1,
+  type SkinLayerKind,
+} from '../../../domains/character/avatar';
+import { Button } from '../../../shared/ui/button';
+import { Label } from '../../../shared/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../../shared/ui/select';
+import { Slider } from '../../../shared/ui/slider';
+import { HexColorField } from './HexColorField';
+import { RuneTattooDrawingPad } from './RuneTattooDrawingPad';
+
+const ALLOWED_IMAGE_MIME = new Set(['image/png', 'image/jpeg', 'image/webp']);
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const UPLOAD_CANVAS_SIZE = 256;
+
+async function readFileAsCompactDataUrl(file: File): Promise<{ dataUrl?: string; errorDe?: string }> {
+  if (!ALLOWED_IMAGE_MIME.has(file.type)) {
+    return { errorDe: 'Bitte wähle eine PNG-, JPEG- oder WebP-Datei.' };
+  }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    return { errorDe: 'Bilddatei ist zu groß (max. 5 MB vor Verkleinerung).' };
+  }
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Bild konnte nicht gelesen werden.'));
+      el.src = objectUrl;
+    });
+    const maxDim = Math.max(img.naturalWidth || 1, img.naturalHeight || 1);
+    const scale = Math.min(1, UPLOAD_CANVAS_SIZE / maxDim);
+    const width = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+    const height = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return { errorDe: 'Canvas-Kontext nicht verfügbar.' };
+    ctx.drawImage(img, 0, 0, width, height);
+
+    let candidate = canvas.toDataURL('image/png');
+    if (candidate.length > MAX_CUSTOM_DECAL_DATA_URL_LENGTH) {
+      candidate = canvas.toDataURL('image/webp', 0.85);
+    }
+    if (candidate.length > MAX_CUSTOM_DECAL_DATA_URL_LENGTH) {
+      candidate = canvas.toDataURL('image/webp', 0.65);
+    }
+    const sanitized = sanitizeCustomDecalDataUrl(candidate);
+    if (!sanitized) {
+      return { errorDe: 'Bild konnte nicht kompakt genug kodiert werden (max. 180 KB).' };
+    }
+    return { dataUrl: sanitized };
+  } catch {
+    return { errorDe: 'Bild konnte nicht verarbeitet werden.' };
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+interface AvatarSkinLayersPanelProps {
+  skinLayers: readonly AvatarSkinLayerV1[];
+  disabled?: boolean;
+  onFocusRegion?: (region: 'face' | 'full') => void;
+  onEyeshadowPreviewChange?: (closed: boolean) => void;
+  onChange: (updater: (prev: readonly AvatarSkinLayerV1[]) => readonly AvatarSkinLayerV1[]) => void;
+}
+
+export function AvatarSkinLayersPanel({
+  skinLayers,
+  disabled,
+  onFocusRegion,
+  onEyeshadowPreviewChange,
+  onChange,
+}: AvatarSkinLayersPanelProps) {
+  const [openRunePadLayerId, setOpenRunePadLayerId] = useState<string | null>(null);
+  const [uploadErrors, setUploadErrors] = useState<Record<string, string>>({});
+  const [eyesClosedPreview, setEyesClosedPreview] = useState(false);
+  const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const onEyeshadowPreviewChangeRef = useRef(onEyeshadowPreviewChange);
+  onEyeshadowPreviewChangeRef.current = onEyeshadowPreviewChange;
+  const mountedRef = useRef(true);
+  const skinLayersRef = useRef(skinLayers);
+  skinLayersRef.current = skinLayers;
+
+  const hasEnabledEyeshadow = skinLayers.some((l) => l.kind === 'makeup_eyeshadow' && l.enabled);
+
+  const setEyesPreview = (closed: boolean) => {
+    setEyesClosedPreview(closed);
+    onEyeshadowPreviewChangeRef.current?.(closed);
+  };
+
+  useEffect(() => {
+    if ((!hasEnabledEyeshadow || disabled) && eyesClosedPreview) {
+      setEyesClosedPreview(false);
+      onEyeshadowPreviewChangeRef.current?.(false);
+    }
+  }, [hasEnabledEyeshadow, disabled, eyesClosedPreview]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      onEyeshadowPreviewChangeRef.current?.(false);
+    };
+  }, []);
+
+  const addLayer = (kind: SkinLayerKind) => {
+    onFocusRegion?.('face');
+    if (kind === 'makeup_eyeshadow') {
+      setEyesPreview(true);
+    }
+    onChange((prev) => {
+      if (prev.length >= MAX_SKIN_LAYERS) return prev;
+      const existingIds = new Set(prev.map((l) => l.id));
+      return [...prev, createDefaultSkinLayer(kind, undefined, existingIds)];
+    });
+  };
+
+  const updateLayer = (id: string, patch: Partial<AvatarSkinLayerV1>) => {
+    onChange((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l)));
+  };
+
+  const removeLayer = (id: string) => {
+    if (openRunePadLayerId === id) setOpenRunePadLayerId(null);
+    setUploadErrors((prev) => {
+      if (!(id in prev)) return prev;
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    onChange((prev) => prev.filter((l) => l.id !== id));
+  };
+
+  const handleCustomUpload = async (layerId: string, file: File | undefined) => {
+    if (!file) return;
+    setUploadErrors((prev) => {
+      const next = { ...prev };
+      delete next[layerId];
+      return next;
+    });
+    const res = await readFileAsCompactDataUrl(file);
+    if (!mountedRef.current || !skinLayersRef.current.some((l) => l.id === layerId)) return;
+    if (res.errorDe || !res.dataUrl) {
+      setUploadErrors((prev) => ({ ...prev, [layerId]: res.errorDe ?? 'Upload fehlgeschlagen.' }));
+      return;
+    }
+    onFocusRegion?.('face');
+    updateLayer(layerId, { customDataUrl: res.dataUrl, enabled: true });
+  };
+
+  const kindCounts = new Map<SkinLayerKind, number>();
+  const kindSeen = new Map<SkinLayerKind, number>();
+  for (const l of skinLayers) {
+    kindCounts.set(l.kind, (kindCounts.get(l.kind) ?? 0) + 1);
+  }
+
+  return (
+    <section
+      className="w-full min-w-0 space-y-4 rounded-lg border border-border bg-card p-4"
+      aria-labelledby="creator-layers-heading"
+      data-testid="avatar-skin-layers-panel"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id="creator-layers-heading" className="text-base font-semibold">
+          Narben, Tattoos, Make-up &amp; Cyberware
+        </h3>
+        <span className="text-xs text-muted-foreground" aria-live="polite" data-testid="skin-layers-count">
+          {skinLayers.length} / {MAX_SKIN_LAYERS} Ebenen
+        </span>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {SKIN_LAYER_KINDS.map((kind) => (
+          <Button
+            key={kind}
+            type="button"
+            variant="outline"
+            className="min-h-11 gap-1.5 text-xs"
+            data-testid={`add-skin-layer-${kind}`}
+            disabled={disabled || skinLayers.length >= MAX_SKIN_LAYERS}
+            onClick={() => addLayer(kind)}
+          >
+            <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            {SKIN_LAYER_LABELS_DE[kind]}
+          </Button>
+        ))}
+      </div>
+
+      {skinLayers.length === 0 ? (
+        <p className="text-xs text-muted-foreground">
+          Keine Haut-Ebenen aktiv. Füge oben eine Narbe, ein Runen-Tattoo, Kriegsbemalung,
+          Sommersprossen, Make-up oder Cyberware-Gesichtsfugen hinzu.
+        </p>
+      ) : (
+        <div className="space-y-3">
+          {skinLayers.map((layer) => {
+            const seen = (kindSeen.get(layer.kind) ?? 0) + 1;
+            kindSeen.set(layer.kind, seen);
+            const totalOfKind = kindCounts.get(layer.kind) ?? 1;
+            const baseLabel = SKIN_LAYER_LABELS_DE[layer.kind];
+            const displayLabel = totalOfKind > 1 ? `${baseLabel} #${seen}` : baseLabel;
+            const idPrefix = `layer-${layer.id}`;
+            const canUploadCustom =
+              layer.kind === 'rune_tattoo' ||
+              layer.kind === 'warpaint' ||
+              layer.kind === 'scar' ||
+              layer.kind === 'makeup_lips';
+            const uploadError = uploadErrors[layer.id];
+
+            return (
+              <div
+                key={layer.id}
+                className="min-w-0 space-y-3 rounded-md border border-border bg-muted/20 p-3"
+                data-testid={`skin-layer-item-${layer.kind}`}
+                data-layer-id={layer.id}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm font-medium">{displayLabel}</span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {layer.kind === 'makeup_eyeshadow' ? (
+                      <Button
+                        type="button"
+                        variant={eyesClosedPreview ? 'default' : 'outline'}
+                        className="min-h-11 gap-1.5 px-2.5 text-xs"
+                        data-testid="eyeshadow-eyes-toggle"
+                        disabled={disabled || !layer.enabled}
+                        onClick={() => {
+                          onFocusRegion?.('face');
+                          setEyesPreview(!eyesClosedPreview);
+                        }}
+                      >
+                        {eyesClosedPreview ? (
+                          <Eye className="h-4 w-4 shrink-0" aria-hidden />
+                        ) : (
+                          <EyeSlash className="h-4 w-4 shrink-0" aria-hidden />
+                        )}
+                        {eyesClosedPreview ? 'Augen öffnen' : 'Augen schließen'}
+                      </Button>
+                    ) : null}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="min-h-11 min-w-11 px-2"
+                      aria-label={`${displayLabel} ${layer.enabled ? 'ausblenden' : 'einblenden'}`}
+                      data-testid={`skin-layer-toggle-${layer.id}`}
+                      disabled={disabled}
+                      onClick={() => {
+                        const nextEnabled = !layer.enabled;
+                        if (layer.kind === 'makeup_eyeshadow' && nextEnabled) {
+                          onFocusRegion?.('face');
+                          setEyesPreview(true);
+                        }
+                        updateLayer(layer.id, { enabled: nextEnabled });
+                      }}
+                    >
+                      {layer.enabled ? (
+                        <Eye className="h-4 w-4 text-primary" aria-hidden />
+                      ) : (
+                        <EyeSlash className="h-4 w-4 text-muted-foreground" aria-hidden />
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="min-h-11 min-w-11 px-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      aria-label={`${displayLabel} entfernen`}
+                      data-testid={`skin-layer-remove-${layer.id}`}
+                      disabled={disabled}
+                      onClick={() => removeLayer(layer.id)}
+                    >
+                      <Trash className="h-4 w-4" aria-hidden />
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Cyberware 20 curated patterns */}
+                {layer.kind === 'cyberware_seams' ? (
+                  <div className="min-w-0 space-y-1">
+                    <Label htmlFor={`${idPrefix}-pattern`} className="text-xs">
+                      Fugen-Muster (20 Designs)
+                    </Label>
+                    <Select
+                      value={layer.patternId ?? CYBERWARE_SEAM_PATTERNS[0].id}
+                      disabled={disabled}
+                      onValueChange={(v) => {
+                        onFocusRegion?.('face');
+                        updateLayer(layer.id, { patternId: v });
+                      }}
+                    >
+                      <SelectTrigger
+                        id={`${idPrefix}-pattern`}
+                        className="min-h-11 w-full"
+                        data-testid="cyberware-seam-pattern-select"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CYBERWARE_SEAM_PATTERNS.map((pat) => (
+                          <SelectItem key={pat.id} value={pat.id}>
+                            {pat.labelDe}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ) : null}
+
+                {/* Lip makeup controls */}
+                {layer.kind === 'makeup_lips' ? (
+                  <div className="space-y-3 rounded-md border border-border/70 bg-background/40 p-2.5">
+                    <div className="grid grid-cols-1 gap-3 @[460px]/controls:grid-cols-2">
+                      <div className="min-w-0 space-y-1">
+                        <Label htmlFor={`${idPrefix}-lip-pattern`} className="text-xs">
+                          Lippen-Muster
+                        </Label>
+                        <Select
+                          value={layer.patternId ?? LIP_PATTERN_STYLES[0].id}
+                          disabled={disabled}
+                          onValueChange={(v) => {
+                            onFocusRegion?.('face');
+                            updateLayer(layer.id, { patternId: v });
+                          }}
+                        >
+                          <SelectTrigger
+                            id={`${idPrefix}-lip-pattern`}
+                            className="min-h-11 w-full"
+                            data-testid="lip-pattern-select"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {LIP_PATTERN_STYLES.map((p) => (
+                              <SelectItem key={p.id} value={p.id}>
+                                {p.labelDe}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="min-w-0 space-y-1">
+                        <Label htmlFor={`${idPrefix}-secondary-color`} className="text-xs">
+                          Zweitfarbe
+                        </Label>
+                        <HexColorField
+                          id={`${idPrefix}-secondary-color`}
+                          colorInputLabel={`${displayLabel} Zweitfarbe auswählen`}
+                          hexInputLabel={`${displayLabel} Zweitfarbe Hexwert`}
+                          hexTestId="lip-secondary-hex-input"
+                          value={layer.secondaryColor ?? '#3B1826'}
+                          disabled={disabled}
+                          onCommit={(hex) => updateLayer(layer.id, { secondaryColor: hex })}
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 items-end gap-3 @[460px]/controls:grid-cols-[1fr_auto]">
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex justify-between text-xs">
+                          <Label htmlFor={`${idPrefix}-metallic`}>Metallisch</Label>
+                          <output className="font-mono">
+                            {Math.round((layer.metallic ?? 0) * 100)}%
+                          </output>
+                        </div>
+                        <Slider
+                          id={`${idPrefix}-metallic`}
+                          data-testid="lip-metallic-slider"
+                          aria-label={`${displayLabel} Metallisch`}
+                          className="min-h-11"
+                          disabled={disabled}
+                          min={0}
+                          max={1}
+                          step={0.05}
+                          value={[layer.metallic ?? 0]}
+                          onPointerDown={() => onFocusRegion?.('face')}
+                          onValueChange={(v) => updateLayer(layer.id, { metallic: v[0] ?? 0 })}
+                        />
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="min-h-11 gap-1.5 text-xs"
+                        data-testid="lip-randomizer-btn"
+                        disabled={disabled}
+                        onClick={() => {
+                          onFocusRegion?.('face');
+                          const next = randomizeLipLayer();
+                          updateLayer(layer.id, next);
+                        }}
+                      >
+                        <DiceFive className="h-4 w-4 shrink-0" aria-hidden />
+                        Zufallsmuster
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+
+                {/* Rune pad & custom decal upload */}
+                {canUploadCustom ? (
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {layer.kind === 'rune_tattoo' ? (
+                        <Button
+                          type="button"
+                          variant={openRunePadLayerId === layer.id ? 'default' : 'outline'}
+                          className="min-h-11 gap-1.5 text-xs"
+                          aria-expanded={openRunePadLayerId === layer.id}
+                          data-testid="open-rune-pad-btn"
+                          disabled={disabled}
+                          onClick={() => {
+                            onFocusRegion?.('face');
+                            setUploadErrors((prev) => {
+                              if (!(layer.id in prev)) return prev;
+                              const next = { ...prev };
+                              delete next[layer.id];
+                              return next;
+                            });
+                            setOpenRunePadLayerId((cur) => (cur === layer.id ? null : layer.id));
+                          }}
+                        >
+                          <PaintBrush className="h-4 w-4 shrink-0" aria-hidden />
+                          {openRunePadLayerId === layer.id ? 'Zeichenpad schließen' : 'Rune zeichnen'}
+                        </Button>
+                      ) : null}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="min-h-11 gap-1.5 text-xs"
+                        data-testid={`skin-layer-upload-btn-${layer.kind}`}
+                        disabled={disabled}
+                        onClick={() => fileInputRefs.current[layer.id]?.click()}
+                      >
+                        <UploadSimple className="h-4 w-4 shrink-0" aria-hidden />
+                        Bild hochladen
+                      </Button>
+                      <input
+                        ref={(el) => {
+                          fileInputRefs.current[layer.id] = el;
+                        }}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        data-testid={`skin-layer-upload-input-${layer.kind}`}
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          void handleCustomUpload(layer.id, file);
+                          e.currentTarget.value = '';
+                        }}
+                      />
+                      {layer.customDataUrl ? (
+                        <div className="flex items-center gap-2 rounded-md border border-border bg-background/60 px-2 py-1">
+                          <img
+                            src={layer.customDataUrl}
+                            alt={`Vorschau ${displayLabel}`}
+                            data-testid={`skin-layer-custom-thumb-${layer.kind}`}
+                            className="h-9 w-9 rounded object-contain"
+                          />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            className="min-h-11 min-w-11 px-2"
+                            aria-label={`${displayLabel} Bild entfernen`}
+                            data-testid={`skin-layer-clear-custom-${layer.kind}`}
+                            disabled={disabled}
+                            onClick={() => updateLayer(layer.id, { customDataUrl: undefined })}
+                          >
+                            <X className="h-4 w-4" aria-hidden />
+                          </Button>
+                        </div>
+                      ) : null}
+                    </div>
+                    {uploadError ? (
+                      <p className="text-xs text-destructive" role="alert">
+                        {uploadError}
+                      </p>
+                    ) : null}
+                    {layer.kind === 'rune_tattoo' && openRunePadLayerId === layer.id ? (
+                      <RuneTattooDrawingPad
+                        strokeColor={layer.color}
+                        disabled={disabled}
+                        onCancel={() => setOpenRunePadLayerId(null)}
+                        onApply={(dataUrl) => {
+                          const clean = sanitizeCustomDecalDataUrl(dataUrl);
+                          if (!clean) {
+                            setUploadErrors((prev) => ({
+                              ...prev,
+                              [layer.id]: 'Zeichnung überschreitet das Limit (180 KB).',
+                            }));
+                            return;
+                          }
+                          onFocusRegion?.('face');
+                          updateLayer(layer.id, { customDataUrl: clean, enabled: true });
+                          setOpenRunePadLayerId(null);
+                        }}
+                      />
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {/* Base color, opacity & spatial transform */}
+                <div className="grid grid-cols-1 gap-3 @[460px]/controls:grid-cols-2">
+                  <div className="min-w-0 space-y-1">
+                    <Label htmlFor={`${idPrefix}-color`} className="text-xs">
+                      Farbe
+                    </Label>
+                    <HexColorField
+                      id={`${idPrefix}-color`}
+                      colorInputLabel={`${displayLabel} Farbe auswählen`}
+                      hexInputLabel={`${displayLabel} Hexwert`}
+                      hexTestId={`skin-layer-hex-${layer.id}`}
+                      value={layer.color}
+                      disabled={disabled}
+                      onCommit={(hex) => updateLayer(layer.id, { color: hex })}
+                    />
+                  </div>
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex justify-between text-xs">
+                      <Label htmlFor={`${idPrefix}-opacity`}>Deckkraft</Label>
+                      <output className="font-mono">{Math.round(layer.opacity * 100)}%</output>
+                    </div>
+                    <Slider
+                      id={`${idPrefix}-opacity`}
+                      aria-label={`${displayLabel} Deckkraft`}
+                      className="min-h-11"
+                      disabled={disabled}
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={[layer.opacity]}
+                      onPointerDown={() => onFocusRegion?.('face')}
+                      onValueChange={(v) => updateLayer(layer.id, { opacity: v[0] ?? 0.8 })}
+                    />
+                  </div>
+                  {layer.kind !== 'makeup_lips' ? (
+                    <>
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex justify-between text-xs">
+                          <Label htmlFor={`${idPrefix}-x`}>Position X</Label>
+                          <output className="font-mono">{layer.offsetX.toFixed(2)}</output>
+                        </div>
+                        <Slider
+                          id={`${idPrefix}-x`}
+                          aria-label={`${displayLabel} Position X`}
+                          className="min-h-11"
+                          disabled={disabled}
+                          min={-1}
+                          max={1}
+                          step={0.05}
+                          value={[layer.offsetX]}
+                          onPointerDown={() => {
+                            onFocusRegion?.('face');
+                            if (layer.kind === 'makeup_eyeshadow') setEyesPreview(true);
+                          }}
+                          onValueChange={(v) => updateLayer(layer.id, { offsetX: v[0] ?? 0 })}
+                        />
+                      </div>
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex justify-between text-xs">
+                          <Label htmlFor={`${idPrefix}-y`}>Position Y</Label>
+                          <output className="font-mono">{layer.offsetY.toFixed(2)}</output>
+                        </div>
+                        <Slider
+                          id={`${idPrefix}-y`}
+                          aria-label={`${displayLabel} Position Y`}
+                          className="min-h-11"
+                          disabled={disabled}
+                          min={-1}
+                          max={1}
+                          step={0.05}
+                          value={[layer.offsetY]}
+                          onPointerDown={() => {
+                            onFocusRegion?.('face');
+                            if (layer.kind === 'makeup_eyeshadow') setEyesPreview(true);
+                          }}
+                          onValueChange={(v) => updateLayer(layer.id, { offsetY: v[0] ?? 0 })}
+                        />
+                      </div>
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex justify-between text-xs">
+                          <Label htmlFor={`${idPrefix}-scale`}>Größe</Label>
+                          <output className="font-mono">{layer.scale.toFixed(2)}×</output>
+                        </div>
+                        <Slider
+                          id={`${idPrefix}-scale`}
+                          aria-label={`${displayLabel} Größe`}
+                          className="min-h-11"
+                          disabled={disabled}
+                          min={0.25}
+                          max={2.5}
+                          step={0.05}
+                          value={[layer.scale]}
+                          onPointerDown={() => {
+                            onFocusRegion?.('face');
+                            if (layer.kind === 'makeup_eyeshadow') setEyesPreview(true);
+                          }}
+                          onValueChange={(v) => updateLayer(layer.id, { scale: v[0] ?? 1 })}
+                        />
+                      </div>
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex justify-between text-xs">
+                          <Label htmlFor={`${idPrefix}-rot`}>Drehung</Label>
+                          <output className="font-mono">{Math.round(layer.rotationDeg)}°</output>
+                        </div>
+                        <Slider
+                          id={`${idPrefix}-rot`}
+                          aria-label={`${displayLabel} Drehung`}
+                          className="min-h-11"
+                          disabled={disabled}
+                          min={-180}
+                          max={180}
+                          step={5}
+                          value={[layer.rotationDeg]}
+                          onPointerDown={() => {
+                            onFocusRegion?.('face');
+                            if (layer.kind === 'makeup_eyeshadow') setEyesPreview(true);
+                          }}
+                          onValueChange={(v) => updateLayer(layer.id, { rotationDeg: v[0] ?? 0 })}
+                        />
+                      </div>
+                    </>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}

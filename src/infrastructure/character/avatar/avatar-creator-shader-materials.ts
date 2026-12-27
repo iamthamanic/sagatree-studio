@@ -356,7 +356,7 @@ export function mixRgb(
   ];
 }
 
-export function rgbCss(rgb: [number, number, number], alpha = 1): string {
+export function rgbCss(rgb: readonly [number, number, number], alpha = 1): string {
   return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${Math.max(0, Math.min(1, alpha))})`;
 }
 
