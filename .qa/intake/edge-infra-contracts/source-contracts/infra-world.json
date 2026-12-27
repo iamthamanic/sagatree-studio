@@ -1030,6 +1030,10 @@
       "sha256": "7d58424f12b7855ccb3c0153270628850e03afc15c285b1fc2b47218918255d9"
     },
     {
+      "path": "src/infrastructure/solavis-engine/actors.ts",
+      "sha256": "991d008302e1db82a3c76d953493a60d2e60f22cc3d41dd42f0854b9064afeb0"
+    },
+    {
       "path": "src/infrastructure/solavis-engine/audio-presets.ts",
       "sha256": "144cfbb811fd6e97c12ab2bb7d7e54080037afadcc0519c3c9e1627cad81cb4f"
     },
@@ -1040,6 +1044,10 @@
     {
       "path": "src/infrastructure/solavis-engine/audio.ts",
       "sha256": "75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/character-lod.ts",
+      "sha256": "4500a01bc61ae1f50ae12acce1ee9720932b4ff957316342d43e9c92f4e5bbee"
     },
     {
       "path": "src/infrastructure/solavis-engine/director.ts",
@@ -1055,7 +1063,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "3af70ac608daa54a327c395b52052a2c68a33a989bd4195ae9b1b0329e649b22"
+      "sha256": "876efb4e9910bdd36abc215ebcde37cdf4de9e76207eeeb883eea29e30d6d7ba"
     },
     {
       "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -1076,6 +1084,10 @@
     {
       "path": "src/infrastructure/solavis-engine/stage.ts",
       "sha256": "f37155eded3c88a26c409a66d833cb29754455f2ac189bc1f2294850b3e65470"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/vfx-pool.ts",
+      "sha256": "d8ee9d5380a941544c5e6899384aa0dfba346fda68ccd3040014a57f744e6d3d"
     },
     {
       "path": "src/lib/hostAuthBridge.ts",
@@ -6461,6 +6473,86 @@
     },
     {
       "kind": "TypeAliasDeclaration",
+      "name": "SolavisActorKind",
+      "path": "src/infrastructure/solavis-engine/actors.ts",
+      "line": 17,
+      "endLine": 17,
+      "text": "export type SolavisActorKind = 'pc' | 'npc' | 'creature';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisVec3",
+      "path": "src/infrastructure/solavis-engine/actors.ts",
+      "line": 19,
+      "endLine": 23,
+      "text": "export interface SolavisVec3 {\n  x: number;\n  y: number;\n  z: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisEulerAngles",
+      "path": "src/infrastructure/solavis-engine/actors.ts",
+      "line": 25,
+      "endLine": 28,
+      "text": "export interface SolavisEulerAngles {\n  yawRad: number;\n  pitchRad: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisGazeTarget",
+      "path": "src/infrastructure/solavis-engine/actors.ts",
+      "line": 30,
+      "endLine": 33,
+      "text": "export interface SolavisGazeTarget {\n  readonly targetWorldPos: SolavisVec3;\n  readonly speakerId?: string | null;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisGazeOutput",
+      "path": "src/infrastructure/solavis-engine/actors.ts",
+      "line": 35,
+      "endLine": 40,
+      "text": "export interface SolavisGazeOutput {\n  readonly head: SolavisEulerAngles;\n  readonly leftEye: SolavisEulerAngles;\n  readonly rightEye: SolavisEulerAngles;\n  readonly active: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisTwoBoneIkInput",
+      "path": "src/infrastructure/solavis-engine/actors.ts",
+      "line": 42,
+      "endLine": 48,
+      "text": "export interface SolavisTwoBoneIkInput {\n  readonly root: SolavisVec3;\n  readonly target: SolavisVec3;\n  readonly pole: SolavisVec3;\n  readonly upperLength: number;\n  readonly lowerLength: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisTwoBoneIkOutput",
+      "path": "src/infrastructure/solavis-engine/actors.ts",
+      "line": 50,
+      "endLine": 56,
+      "text": "export interface SolavisTwoBoneIkOutput {\n  readonly root: SolavisVec3;\n  readonly joint: SolavisVec3;\n  readonly effector: SolavisVec3;\n  readonly reached: boolean;\n  readonly distance: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisActorTickInput",
+      "path": "src/infrastructure/solavis-engine/actors.ts",
+      "line": 58,
+      "endLine": 67,
+      "text": "export interface SolavisActorTickInput {\n  readonly dtSec: number;\n  readonly selfWorldPos: SolavisVec3;\n  readonly forwardYawRad?: number;\n  readonly gazeTarget?: SolavisGazeTarget | null;\n  readonly audioLevel?: number;\n  readonly liveActWebcamActive?: boolean;\n  readonly quality: SolavisQualityTier;\n  readonly prefersReducedMotion: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisActorFrame",
+      "path": "src/infrastructure/solavis-engine/actors.ts",
+      "line": 69,
+      "endLine": 76,
+      "text": "export interface SolavisActorFrame {\n  readonly actorId: string;\n  readonly kind: SolavisActorKind;\n  readonly gaze: SolavisGazeOutput;\n  readonly jawOpen: number;\n  readonly lipSyncSource: 'webcam' | 'audio' | 'none';\n  readonly secondaryMotionEnabled: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisVrmLike",
+      "path": "src/infrastructure/solavis-engine/actors.ts",
+      "line": 78,
+      "endLine": 87,
+      "text": "export interface SolavisVrmLike {\n  readonly humanoid?: {\n    getNormalizedBoneNode?: (name: string) => {\n      rotation: { x: number; y: number; z: number };\n    } | null;\n  } | null;\n  readonly expressionManager?: {\n    setValue?: (name: string, value: number) => void;\n  } | null;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
       "name": "SolavisAcousticPresetId",
       "path": "src/infrastructure/solavis-engine/audio-presets.ts",
       "line": 17,
@@ -6610,6 +6702,54 @@
       "line": 54,
       "endLine": 66,
       "text": "interface ActiveLayerHandle {\n  readonly id: string;\n  readonly role: SolavisAudioLayerRole;\n  readonly source: SolavisBufferSourceNodeLike;\n  readonly filter: SolavisFilterNodeLike;\n  readonly panner: SolavisPannerNodeLike | null;\n  readonly gain: SolavisGainNodeLike;\n  readonly startedAt: number;\n  volume: number;\n  occluded: boolean;\n  cleanupTimer: ReturnType<typeof setTimeout> | null;\n  stopped: boolean;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisCharacterLodTier",
+      "path": "src/infrastructure/solavis-engine/character-lod.ts",
+      "line": 17,
+      "endLine": 17,
+      "text": "export type SolavisCharacterLodTier = 'LOD0' | 'LOD1' | 'LOD2';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisCharacterLodTierConfig",
+      "path": "src/infrastructure/solavis-engine/character-lod.ts",
+      "line": 19,
+      "endLine": 25,
+      "text": "export interface SolavisCharacterLodTierConfig {\n  readonly lod0DistanceM: number;\n  readonly lod1DistanceM: number;\n  readonly hysteresisM: number;\n  readonly maxLod0Actors: number;\n  readonly maxLod1Actors: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisCharacterLodPolicy",
+      "path": "src/infrastructure/solavis-engine/character-lod.ts",
+      "line": 27,
+      "endLine": 33,
+      "text": "export interface SolavisCharacterLodPolicy {\n  readonly tier: SolavisCharacterLodTier;\n  readonly updateArkitPerFrame: boolean;\n  readonly fullMaterialQuality: boolean;\n  readonly castShadow: boolean;\n  readonly miniatureScaleBoost: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisCharacterLodActorInput",
+      "path": "src/infrastructure/solavis-engine/character-lod.ts",
+      "line": 35,
+      "endLine": 41,
+      "text": "export interface SolavisCharacterLodActorInput {\n  readonly actorId: string;\n  readonly kind: SolavisActorKind;\n  readonly distanceM: number;\n  readonly isSpeaker?: boolean;\n  readonly isFocused?: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisCharacterLodAssignment",
+      "path": "src/infrastructure/solavis-engine/character-lod.ts",
+      "line": 43,
+      "endLine": 47,
+      "text": "export interface SolavisCharacterLodAssignment extends SolavisCharacterLodPolicy {\n  readonly actorId: string;\n  readonly kind: SolavisActorKind;\n  readonly distanceM: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SavedMeshLodState",
+      "path": "src/infrastructure/solavis-engine/character-lod.ts",
+      "line": 101,
+      "endLine": 108,
+      "text": "interface SavedMeshLodState {\n  readonly castShadow: boolean;\n  readonly receiveShadow: boolean;\n  readonly envMapIntensity?: number;\n  readonly roughness?: number;\n  readonly hasEnvMapIntensity: boolean;\n  readonly hasRoughness: boolean;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -6866,6 +7006,70 @@
       "line": 81,
       "endLine": 93,
       "text": "export interface SolavisStageInput {\n  readonly moodId?: unknown;\n  readonly cameraPresetId?: unknown;\n  readonly revealLevel?: unknown;\n  readonly revealTransitionMs?: unknown;\n  readonly focus?: {\n    readonly primary?: unknown;\n    readonly secondary?: unknown;\n  } | null;\n  readonly entities?: unknown;\n  readonly programRevision?: unknown;\n  readonly updatedAt?: unknown;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisVfxKind",
+      "path": "src/infrastructure/solavis-engine/vfx-pool.ts",
+      "line": 18,
+      "endLine": 23,
+      "text": "export type SolavisVfxKind =\n  | 'spell_sparks'\n  | 'torch_flicker'\n  | 'hit_dice_accent'\n  | 'hdr_seam_pulse'\n  | 'fracture_debris';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisCoreOutcomeEvent",
+      "path": "src/infrastructure/solavis-engine/vfx-pool.ts",
+      "line": 25,
+      "endLine": 51,
+      "text": "export type SolavisCoreOutcomeEvent =\n  | {\n      readonly type: 'spell_cast';\n      readonly position: SolavisVec3;\n      readonly schoolColorHex?: string;\n    }\n  | {\n      readonly type: 'dice_roll';\n      readonly position: SolavisVec3;\n      readonly outcome: 'crit_success' | 'success' | 'failure' | 'crit_failure';\n    }\n  | {\n      readonly type: 'torch_pulse';\n      readonly position: SolavisVec3;\n      readonly intensity?: number;\n    }\n  | {\n      readonly type: 'seam_glow';\n      readonly position: SolavisVec3;\n      readonly colorHex?: string;\n    }\n  | {\n      readonly type: 'structure_fracture';\n      readonly position: SolavisVec3;\n      readonly targetEntityId: string;\n      readonly severity: number;\n    };"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisVfxSpawnSpec",
+      "path": "src/infrastructure/solavis-engine/vfx-pool.ts",
+      "line": 53,
+      "endLine": 63,
+      "text": "export interface SolavisVfxSpawnSpec {\n  readonly kind: SolavisVfxKind;\n  readonly position: SolavisVec3;\n  readonly count: number;\n  readonly colorHex: string;\n  readonly lifetimeSec: number;\n  readonly speed: number;\n  readonly scale: number;\n  readonly targetEntityId?: string;\n  readonly severity?: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisFractureHookEvent",
+      "path": "src/infrastructure/solavis-engine/vfx-pool.ts",
+      "line": 65,
+      "endLine": 69,
+      "text": "export interface SolavisFractureHookEvent {\n  readonly targetEntityId: string;\n  readonly position: SolavisVec3;\n  readonly severity: number;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisFractureHook",
+      "path": "src/infrastructure/solavis-engine/vfx-pool.ts",
+      "line": 71,
+      "endLine": 71,
+      "text": "export type SolavisFractureHook = (event: SolavisFractureHookEvent) => void;"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisVfxPoolSnapshot",
+      "path": "src/infrastructure/solavis-engine/vfx-pool.ts",
+      "line": 73,
+      "endLine": 83,
+      "text": "export interface SolavisVfxPoolSnapshot {\n  readonly capacity: number;\n  readonly activeParticles: number;\n  readonly activeEvents: number;\n  readonly maxActiveEvents: number;\n  readonly totalSpawns: number;\n  readonly totalRecycled: number;\n  readonly droppedDisabled: number;\n  readonly enabled: boolean;\n  readonly disposed: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ParticleSlot",
+      "path": "src/infrastructure/solavis-engine/vfx-pool.ts",
+      "line": 93,
+      "endLine": 106,
+      "text": "interface ParticleSlot {\n  active: boolean;\n  age: number;\n  lifetime: number;\n  px: number;\n  py: number;\n  pz: number;\n  vx: number;\n  vy: number;\n  vz: number;\n  scale: number;\n  color: number;\n  gravity: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "EventSlot",
+      "path": "src/infrastructure/solavis-engine/vfx-pool.ts",
+      "line": 108,
+      "endLine": 113,
+      "text": "interface EventSlot {\n  active: boolean;\n  kind: SolavisVfxKind;\n  age: number;\n  lifetime: number;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",

@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `ac63dc4cd19ff475df9ea7bc5c2f7eb18c9873177e564809dba9843c0bfeef55`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `6d40c46aee41760db78e66643ce1e3a80d32ab3c1df474f8f6475bf582908156`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -8167,7 +8167,7 @@ export class CharacterStudioRuntime {
   private readonly styleLights: MtoonStyleLights;
   private readonly iblManager: StudioEnvironmentIblManager;
   private readonly postFx: CharacterStudioPostFx;
-  private readonly secondaryMotion = new AvatarSecondaryMotionRuntime();
+  private readonly secondaryMotion = new CharacterStudioSolavisActorsBridge();
   private readonly detachContextLoss: () => void;
   private styleCompatibility: MtoonStyleCompatibility = { path: 'pbr-fallback', noticeDe: null };
   private mtoonStyleEnabled = false;
@@ -8267,7 +8267,7 @@ export class CharacterStudioRuntime {
     this.renderer = this.solavisEngine.renderer;
     applyMtoonProfileToRenderer(this.renderer, this.styleProfile);
     this.iblManager = new StudioEnvironmentIblManager(this.renderer);
-    this.postFx = new CharacterStudioPostFx(this.renderer, this.scene);
+    this.postFx = new CharacterStudioPostFx(this.renderer, this.scene); this.secondaryMotion.attachVfxToScene(this.scene);
     this.detachContextLoss = attachStudioContextLossHandlers({ canvas, scene: this.scene, iblManager: this.iblManager, postFx: this.postFx, getLightingMode: () => this.lightingMode, onRestored: () => this.renderNow() });
     this.modelContainer.add(this.overlaysGroup);
     this.scene.add(this.modelContainer);
@@ -8308,7 +8308,7 @@ export class CharacterStudioRuntime {
     stepSolavisClampedDelta(this.clock.getDelta(), (delta) => {
       this.idlePoseRuntime.update(delta, this.shouldYieldIdlePose());
       this.animationRuntime.update(delta);
-      this.secondaryMotion.update(delta, this.prefersReducedMotion, this.controls.getAzimuthalAngle());
+      this.secondaryMotion.update(delta, this.solavisEngine.getQualityTier(), this.prefersReducedMotion, this.controls.getAzimuthalAngle(), this.currentVrm, this.shouldYieldIdlePose(false));
       this.currentVrm?.update(delta);
       this.cameraTween = stepCameraTween({ tween: this.cameraTween, camera: this.camera, controls: this.controls, delta, prefersReducedMotion: this.prefersReducedMotion });
     });
@@ -9262,6 +9262,183 @@ export function attachStudioContextLossHandlers(args: {
     args.canvas.removeEventListener('webglcontextlost', onLost, false);
     args.canvas.removeEventListener('webglcontextrestored', onRestored, false);
   };
+}
+```
+
+### src/infrastructure/character/avatar/character-studio-solavis-actors.ts:26
+
+```ts
+export interface CharacterStudioSolavisActorsSnapshot {
+  readonly quality: SolavisQualityTier;
+  readonly lodTier: SolavisCharacterLodTier;
+  readonly secondaryMotionEnabled: boolean;
+  readonly jawOpen: number;
+  readonly lipSyncSource: 'webcam' | 'audio' | 'none';
+  readonly gazeActive: boolean;
+  readonly vfx: SolavisVfxPoolSnapshot;
+}
+```
+
+### src/infrastructure/character/avatar/character-studio-solavis-actors.ts:36
+
+```ts
+export class CharacterStudioSolavisActorsBridge {
+  private readonly secondaryMotion = new AvatarSecondaryMotionRuntime();
+  private readonly actorRig: SolavisActorRigController;
+  private readonly lodManager = new SolavisCharacterLodManager();
+  private readonly vfxPool = new SolavisVfxPool({ quality: 'high', prefersReducedMotion: false });
+  private readonly boundRoots = new Set<THREE.Object3D>();
+  private lastQuality: SolavisQualityTier = 'high';
+  private lastLodTier: SolavisCharacterLodTier = 'LOD0';
+  private lastAppliedLodTier: SolavisCharacterLodTier | null = null;
+  private lastDistanceM = 2;
+  private lastGazeTarget: SolavisGazeTarget | null = null;
+  private lastAudioLevel = 0;
+  private lastSecondaryEnabled = true;
+  private lastJawOpen = 0;
+  private lastLipSyncSource: 'webcam' | 'audio' | 'none' = 'none';
+  private lastGazeActive = false;
+  private disposed = false;
+
+  constructor(actorId = 'studio-avatar', kind: SolavisActorKind = 'pc') {
+    this.actorRig = new SolavisActorRigController(actorId, kind);
+  }
+
+  attachVfxToScene(scene: THREE.Scene): void {
+    if (this.disposed) return;
+    this.vfxPool.attachToScene(scene);
+  }
+
+  registerSlot(root: THREE.Object3D, assetUrlOrName: string): void {
+    if (this.disposed) return;
+    this.boundRoots.add(root);
+    this.secondaryMotion.registerSlot(root, assetUrlOrName);
+    if (this.lastLodTier !== 'LOD0') {
+      this.lodManager.applyLodToObject3D(root, this.lastLodTier);
+    }
+  }
+
+  unregisterSlot(root: THREE.Object3D): void {
+    if (this.disposed) return;
+    this.secondaryMotion.unregisterSlot(root);
+    this.lodManager.restoreObject3D(root);
+    this.boundRoots.delete(root);
+  }
+
+  setSocialGazeTarget(target: SolavisGazeTarget | null): void {
+    this.lastGazeTarget = target;
+  }
+
+  setAudioLipSyncLevel(level: number): void {
+    this.lastAudioLevel = Number.isFinite(level) ? level : 0;
+  }
+
+  setLodDistance(distanceM: number): void {
+    if (Number.isFinite(distanceM)) this.lastDistanceM = Math.max(0, distanceM);
+  }
+
+  triggerCoreOutcomeVfx(outcome: SolavisCoreOutcomeEvent): number {
+    if (this.disposed) return 0;
+    return this.vfxPool.spawnFromCoreOutcome(outcome);
+  }
+
+  update(
+    delta: number,
+    quality: SolavisQualityTier,
+    prefersReducedMotion: boolean,
+    orbitAzimuthRad: number,
+    vrm?: VRM,
+    liveActWebcamActive = false,
+  ): void {
+    if (this.disposed) return;
+    this.lastQuality = quality;
+    const secondaryEnabled = resolveSolavisSecondaryMotionEnabled(quality, prefersReducedMotion);
+    this.lastSecondaryEnabled = secondaryEnabled;
+    this.secondaryMotion.update(delta, !secondaryEnabled, orbitAzimuthRad);
+
+    const assignment = this.lodManager.evaluateAll(
+      [
+        {
+          actorId: this.actorRig.actorId,
+          kind: this.actorRig.kind,
+          distanceM: this.lastDistanceM,
+          isSpeaker: this.lastAudioLevel > 0.08,
+          isFocused: true,
+        },
+      ],
+      quality,
+    )[0];
+    if (assignment) {
+      this.lastLodTier = assignment.tier;
+      if (this.lastAppliedLodTier !== assignment.tier) {
+        this.lastAppliedLodTier = assignment.tier;
+        for (const root of this.boundRoots) {
+          if (assignment.tier !== 'LOD0') {
+            this.lodManager.applyLodToObject3D(root, assignment.tier);
+          } else {
+            this.lodManager.restoreObject3D(root);
+          }
+        }
+      }
+    }
+
+    const prevJawOpen = this.lastJawOpen;
+    const frame = this.actorRig.step({
+      dtSec: delta,
+      selfWorldPos: { x: 0, y: 1.5, z: 0 },
+      gazeTarget: this.lastGazeTarget,
+      audioLevel: this.lastAudioLevel,
+      liveActWebcamActive,
+      quality,
+      prefersReducedMotion,
+    });
+    this.lastJawOpen = frame.jawOpen;
+    this.lastLipSyncSource = frame.lipSyncSource;
+    this.lastGazeActive = frame.gaze.active;
+
+    if (
+      assignment?.updateArkitPerFrame &&
+      (this.lastGazeTarget !== null || this.lastAudioLevel > 0 || frame.jawOpen > 0 || prevJawOpen > 0)
+    ) {
+      this.actorRig.applyToVrm(vrm, frame);
+    }
+
+    this.vfxPool.setMode(quality, prefersReducedMotion);
+    this.vfxPool.step(delta);
+  }
+
+  getSnapshot(): CharacterStudioSolavisActorsSnapshot {
+    return {
+      quality: this.lastQuality,
+      lodTier: this.lastLodTier,
+      secondaryMotionEnabled: this.lastSecondaryEnabled,
+      jawOpen: this.lastJawOpen,
+      lipSyncSource: this.lastLipSyncSource,
+      gazeActive: this.lastGazeActive,
+      vfx: this.vfxPool.snapshot(),
+    };
+  }
+
+  unbind(): void {
+    for (const root of this.boundRoots) {
+      this.lodManager.restoreObject3D(root);
+    }
+    this.boundRoots.clear();
+    this.lastAppliedLodTier = null;
+    this.secondaryMotion.unbind();
+    this.actorRig.reset();
+    this.vfxPool.clear();
+  }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.boundRoots.clear();
+    this.lastAppliedLodTier = null;
+    this.secondaryMotion.dispose();
+    this.lodManager.dispose();
+    this.vfxPool.dispose();
+  }
 }
 ```
 
@@ -15727,8 +15904,9 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/character-studio-manifest.ts` | `af5409910fb6f8a18ea2f5928dca2366b7574c19b7087aa2230add5989dfe77f` |
 | `src/infrastructure/character/avatar/character-studio-model-helpers.ts` | `af38f27098b32375882076891238445374afdfa2388ccb90530ac65b3a497e91` |
 | `src/infrastructure/character/avatar/character-studio-postfx.ts` | `4a9779574a4fc06dc8604a63d879c08d642594d45bb1df81fc272356f50bb4b9` |
-| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `5102f15dfa47466cf4b6352c2d8dd2ce2eeb9b50959a253574fb7f2c760d3885` |
+| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `6c1caa2c6cba2756e81ed912e21f3e016540ad576e2605db5ace66670d71e807` |
 | `src/infrastructure/character/avatar/character-studio-scene-ops.ts` | `c9874adea5be7bec64403bb22baaf9331df39a631d5b85fe1a1f0b8650065c4a` |
+| `src/infrastructure/character/avatar/character-studio-solavis-actors.ts` | `251557505c834e2bf1ab607070d9d0b03718f312af0af82af9474dff7904766d` |
 | `src/infrastructure/character/avatar/face-anchor-runtime.ts` | `1cf63b090e45babe137a93244a2d3653afb7c723940487235e77b728c72575b0` |
 | `src/infrastructure/character/avatar/face-mapping-auto-pipeline.ts` | `a122b68f6bdd7430a27645a648ad0c964c6978a3f291983d21327d2f23ae3002` |
 | `src/infrastructure/character/avatar/face-mapping-base-face-capture-visibility.ts` | `1c0db64fe1cf71890d86428b7c8d1102402ee7c117df09a53bfee0e2e887c516` |
@@ -15811,18 +15989,21 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/session/media/memory-media-plane-adapter.ts` | `31fc7cee75c49c1e3af09b784e4a8dad3446bbe5ae5ddd6f7b2c9aee142dc5be` |
 | `src/infrastructure/session/media/memory-media-plane-bus.ts` | `1616d229067f513a12c67319aec28649e3a0afdf77779f9071b595dc024ff193` |
 | `src/infrastructure/session/media/session-media-plane.ts` | `ce8d3ec690f83745646400443d7870cd96383e341628a2d8f017e2d391fbb225` |
+| `src/infrastructure/solavis-engine/actors.ts` | `991d008302e1db82a3c76d953493a60d2e60f22cc3d41dd42f0854b9064afeb0` |
 | `src/infrastructure/solavis-engine/audio-presets.ts` | `144cfbb811fd6e97c12ab2bb7d7e54080037afadcc0519c3c9e1627cad81cb4f` |
 | `src/infrastructure/solavis-engine/audio-types.ts` | `c55347db55103169f9143f4bef75356f86cae113c02cc69c789ae75315fbbb14` |
 | `src/infrastructure/solavis-engine/audio.ts` | `75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130` |
+| `src/infrastructure/solavis-engine/character-lod.ts` | `4500a01bc61ae1f50ae12acce1ee9720932b4ff957316342d43e9c92f4e5bbee` |
 | `src/infrastructure/solavis-engine/director.ts` | `9b98009252b32aca54db7669ab538493d6476df01abd08ebf1c842d0095f1671` |
 | `src/infrastructure/solavis-engine/engine.ts` | `3f6487fba820e2f62dd09ef867bb6ec3c83565495569d99a949f518006a639e9` |
 | `src/infrastructure/solavis-engine/ibl.ts` | `d8e1cf0e017effd8702d3e6574cd4c436354764b36e26298e76ee320d9aec6cb` |
-| `src/infrastructure/solavis-engine/index.ts` | `3af70ac608daa54a327c395b52052a2c68a33a989bd4195ae9b1b0329e649b22` |
+| `src/infrastructure/solavis-engine/index.ts` | `876efb4e9910bdd36abc215ebcde37cdf4de9e76207eeeb883eea29e30d6d7ba` |
 | `src/infrastructure/solavis-engine/moods.ts` | `3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621` |
 | `src/infrastructure/solavis-engine/pbr.ts` | `4c70c056dd466a23eda64bcf7c524b7e32c844d7001560d87d3bd6e4a80a5d9d` |
 | `src/infrastructure/solavis-engine/postfx.ts` | `f66a07b497168343827c2718d4351f2e053529ebafd59b6d0f2151848e1b8dcf` |
 | `src/infrastructure/solavis-engine/quality.ts` | `d119293f5868e87ac38b3192d844bf65e9e906d26af79da63ab4f3c4f9692d0f` |
 | `src/infrastructure/solavis-engine/stage.ts` | `f37155eded3c88a26c409a66d833cb29754455f2ac189bc1f2294850b3e65470` |
+| `src/infrastructure/solavis-engine/vfx-pool.ts` | `d8ee9d5380a941544c5e6899384aa0dfba346fda68ccd3040014a57f744e6d3d` |
 | `src/lib/authenticatedUser.ts` | `5d9deef60efd85a3ecd56e9b55f67ecb2d03c2964c4f9217e6de6842d8e0b403` |
 | `src/lib/entityCache.ts` | `02b7a3d41ae651c6562d4523a1c94a395608aa13785f0849cfc9acd834aecd61` |
 | `src/lib/hostAuthBridge.ts` | `8fed9ec0c77b1bc11e692587005142376990d9e62d57ec094681ae86f2900bd2` |
