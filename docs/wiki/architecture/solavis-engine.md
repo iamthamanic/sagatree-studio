@@ -9,9 +9,11 @@ sources:
   - scripts/solavis-01-engine.self-test.mjs
   - scripts/solavis-02-audio.self-test.mjs
   - scripts/solavis-03-stage-director.self-test.mjs
+  - scripts/solavis-04-actors-lod-vfx.self-test.mjs
   - Issue #1461
   - Issue #1462
   - Issue #1464
+  - Issue #1465
 ---
 
 # Solavis Engine (`src/infrastructure/solavis-engine/`)
@@ -31,6 +33,9 @@ sources:
 - `moods.ts` — `SolavisMoodController` & 5 synchronized presets (`day`, `tavern`, `storm`, `crypt`, `combat_alarm`) crossfading lighting/IBL/fog/PostFX + `SolavisAudio` within `<= 900 ms`.
 - `director.ts` — `SolavisDirector` & 5 camera presets (`establishing`, `speaker_closeup`, `over_the_shoulder`, `reveal_zoom`, `overview`), hard auto-reframe throttle (`<= 1 / 4000 ms`), speech lock, manual override (`IV-08`), `prefersReducedMotion` instant cut.
 - `stage.ts` — `SolavisStage` Dual-Output (`preview` vs `program`), Fog of Imagination & Progressive Reveals `L0`–`L5` (`<= 900 ms`, `IV-12`), focus budget `1` primary + `2` secondary (`IV-06`), fail-closed `IV-07` secret stripping across GM Screen, `DirectorControlRoomScreen`, `PlayerLiveScreen`, and `ViewerLiveScreen`.
+- `actors.ts` — `SolavisSocialGazeController`, `SolavisAudioLipSyncController` (yields to LiveAct webcam), `resolveSolavisSecondaryMotionEnabled`, `solveSolavisTwoBoneIk`, and unified `SolavisActorRigController` (`pc` / `npc` / `creature`).
+- `character-lod.ts` — `SolavisCharacterLodManager` (`LOD0` / `LOD1` / `LOD2`, hysteresis, speaker/focus boost, quality caps `high: 4`, `balanced: 2`, `lite: 1`, idempotent `Object3D` restore).
+- `vfx-pool.ts` — Fixed-capacity `SolavisVfxPool` (`high: 192`, `balanced: 96`, `lite: 0`; `maxActiveEvents: 24`), `mapSagaTreeCoreOutcomeToVfx`, `#21` fracture hook, disabled in `lite` & `prefersReducedMotion`, idempotent `dispose()`.
 
 ## Enforcement
 `scripts/architecture-boundary-check.mjs` (`checkSolavisEngineBoundaries`) runs inside `npm run test-gate` and fails on:
@@ -41,5 +46,5 @@ sources:
 ## Roadmap Sequence
 - `#1461` (`SOLAVIS-01`): Core 3D engine & governance consolidation (merged in PR `#1468`, `1f1ca7dcd`).
 - `#1462` (`SOLAVIS-02`): `SolavisAudio` (4-layer §13/`IV-16` mixer, HRTF, occlusion, reverb, LiveKit ducking — merged in PR `#1471`, `57caeb6bc`).
-- `#1464` (`SOLAVIS-03`): Stage, live director, moods & Fog of Imagination reveals in GM Screen / Director Control Room / Program output (shipped in this slice).
-- `#1465` (`SOLAVIS-04`): Actors, social gaze, audio lip-sync fallback, 3-tier character LOD & pooled VFX.
+- `#1464` (`SOLAVIS-03`): Stage, live director, moods & Fog of Imagination reveals in GM Screen / Director Control Room / Program output (merged in PR `#1474`, `0c1bdc4b0`).
+- `#1465` (`SOLAVIS-04`): Actors, social gaze, audio lip-sync fallback, 3-tier character LOD & pooled VFX (shipped in this slice).

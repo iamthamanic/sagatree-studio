@@ -140,3 +140,46 @@ export {
   type SolavisStageSnapshot,
   type SolavisStageVisibility,
 } from './stage';
+
+export {
+  SolavisActorRigController,
+  SolavisAudioLipSyncController,
+  SolavisSocialGazeController,
+  resolveSolavisSecondaryMotionEnabled,
+  solveSolavisTwoBoneIk,
+  type SolavisActorFrame,
+  type SolavisActorKind,
+  type SolavisActorTickInput,
+  type SolavisEulerAngles,
+  type SolavisGazeOutput,
+  type SolavisGazeTarget,
+  type SolavisTwoBoneIkInput,
+  type SolavisTwoBoneIkOutput,
+  type SolavisVec3,
+  type SolavisVrmLike,
+} from './actors';
+
+export {
+  SOLAVIS_CHARACTER_LOD_CONFIG,
+  SOLAVIS_CHARACTER_LOD_POLICIES,
+  SolavisCharacterLodManager,
+  resolveSolavisCharacterLod,
+  type SolavisCharacterLodAssignment,
+  type SolavisCharacterLodActorInput,
+  type SolavisCharacterLodPolicy,
+  type SolavisCharacterLodTier,
+  type SolavisCharacterLodTierConfig,
+} from './character-lod';
+
+export {
+  SOLAVIS_VFX_CAPACITY_BY_QUALITY,
+  SOLAVIS_VFX_MAX_ACTIVE_EVENTS,
+  SolavisVfxPool,
+  mapSagaTreeCoreOutcomeToVfx,
+  type SolavisCoreOutcomeEvent,
+  type SolavisFractureHook,
+  type SolavisFractureHookEvent,
+  type SolavisVfxKind,
+  type SolavisVfxPoolSnapshot,
+  type SolavisVfxSpawnSpec,
+} from './vfx-pool';

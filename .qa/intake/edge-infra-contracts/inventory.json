@@ -29432,6 +29432,7 @@
         "src/infrastructure/character/avatar/character-studio-postfx.ts",
         "src/infrastructure/character/avatar/character-studio-runtime.ts",
         "src/infrastructure/character/avatar/character-studio-scene-ops.ts",
+        "src/infrastructure/character/avatar/character-studio-solavis-actors.ts",
         "src/infrastructure/character/avatar/face-anchor-runtime.ts",
         "src/infrastructure/character/avatar/face-mapping-auto-pipeline.ts",
         "src/infrastructure/character/avatar/face-mapping-base-face-capture-visibility.ts",
@@ -30419,11 +30420,15 @@
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-            "sha256": "5102f15dfa47466cf4b6352c2d8dd2ce2eeb9b50959a253574fb7f2c760d3885"
+            "sha256": "6c1caa2c6cba2756e81ed912e21f3e016540ad576e2605db5ace66670d71e807"
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-scene-ops.ts",
             "sha256": "c9874adea5be7bec64403bb22baaf9331df39a631d5b85fe1a1f0b8650065c4a"
+          },
+          {
+            "path": "src/infrastructure/character/avatar/character-studio-solavis-actors.ts",
+            "sha256": "251557505c834e2bf1ab607070d9d0b03718f312af0af82af9474dff7904766d"
           },
           {
             "path": "src/infrastructure/character/avatar/face-anchor-runtime.ts",
@@ -30754,6 +30759,10 @@
             "sha256": "ce8d3ec690f83745646400443d7870cd96383e341628a2d8f017e2d391fbb225"
           },
           {
+            "path": "src/infrastructure/solavis-engine/actors.ts",
+            "sha256": "991d008302e1db82a3c76d953493a60d2e60f22cc3d41dd42f0854b9064afeb0"
+          },
+          {
             "path": "src/infrastructure/solavis-engine/audio-presets.ts",
             "sha256": "144cfbb811fd6e97c12ab2bb7d7e54080037afadcc0519c3c9e1627cad81cb4f"
           },
@@ -30764,6 +30773,10 @@
           {
             "path": "src/infrastructure/solavis-engine/audio.ts",
             "sha256": "75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130"
+          },
+          {
+            "path": "src/infrastructure/solavis-engine/character-lod.ts",
+            "sha256": "4500a01bc61ae1f50ae12acce1ee9720932b4ff957316342d43e9c92f4e5bbee"
           },
           {
             "path": "src/infrastructure/solavis-engine/director.ts",
@@ -30779,7 +30792,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "3af70ac608daa54a327c395b52052a2c68a33a989bd4195ae9b1b0329e649b22"
+            "sha256": "876efb4e9910bdd36abc215ebcde37cdf4de9e76207eeeb883eea29e30d6d7ba"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -30800,6 +30813,10 @@
           {
             "path": "src/infrastructure/solavis-engine/stage.ts",
             "sha256": "f37155eded3c88a26c409a66d833cb29754455f2ac189bc1f2294850b3e65470"
+          },
+          {
+            "path": "src/infrastructure/solavis-engine/vfx-pool.ts",
+            "sha256": "d8ee9d5380a941544c5e6899384aa0dfba346fda68ccd3040014a57f744e6d3d"
           },
           {
             "path": "src/lib/authenticatedUser.ts",
@@ -30827,7 +30844,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "ac63dc4cd19ff475df9ea7bc5c2f7eb18c9873177e564809dba9843c0bfeef55",
+      "sourceContractSha256": "6d40c46aee41760db78e66643ce1e3a80d32ab3c1df474f8f6475bf582908156",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -33338,6 +33355,72 @@
           "line": 226,
           "endLine": 231,
           "name": "onRestored"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-solavis-actors.ts",
+          "line": 58,
+          "endLine": 61,
+          "name": "attachVfxToScene"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-solavis-actors.ts",
+          "line": 63,
+          "endLine": 70,
+          "name": "registerSlot"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-solavis-actors.ts",
+          "line": 72,
+          "endLine": 77,
+          "name": "unregisterSlot"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-solavis-actors.ts",
+          "line": 79,
+          "endLine": 81,
+          "name": "setSocialGazeTarget"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-solavis-actors.ts",
+          "line": 83,
+          "endLine": 85,
+          "name": "setAudioLipSyncLevel"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-solavis-actors.ts",
+          "line": 87,
+          "endLine": 89,
+          "name": "setLodDistance"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-solavis-actors.ts",
+          "line": 91,
+          "endLine": 94,
+          "name": "triggerCoreOutcomeVfx"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-solavis-actors.ts",
+          "line": 96,
+          "endLine": 159,
+          "name": "update"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-solavis-actors.ts",
+          "line": 161,
+          "endLine": 171,
+          "name": "getSnapshot"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-solavis-actors.ts",
+          "line": 173,
+          "endLine": 182,
+          "name": "unbind"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-solavis-actors.ts",
+          "line": 184,
+          "endLine": 192,
+          "name": "dispose"
         },
         {
           "path": "src/infrastructure/character/avatar/face-anchor-runtime.ts",
@@ -40550,6 +40633,10 @@
             "sha256": "7d58424f12b7855ccb3c0153270628850e03afc15c285b1fc2b47218918255d9"
           },
           {
+            "path": "src/infrastructure/solavis-engine/actors.ts",
+            "sha256": "991d008302e1db82a3c76d953493a60d2e60f22cc3d41dd42f0854b9064afeb0"
+          },
+          {
             "path": "src/infrastructure/solavis-engine/audio-presets.ts",
             "sha256": "144cfbb811fd6e97c12ab2bb7d7e54080037afadcc0519c3c9e1627cad81cb4f"
           },
@@ -40560,6 +40647,10 @@
           {
             "path": "src/infrastructure/solavis-engine/audio.ts",
             "sha256": "75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130"
+          },
+          {
+            "path": "src/infrastructure/solavis-engine/character-lod.ts",
+            "sha256": "4500a01bc61ae1f50ae12acce1ee9720932b4ff957316342d43e9c92f4e5bbee"
           },
           {
             "path": "src/infrastructure/solavis-engine/director.ts",
@@ -40575,7 +40666,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "3af70ac608daa54a327c395b52052a2c68a33a989bd4195ae9b1b0329e649b22"
+            "sha256": "876efb4e9910bdd36abc215ebcde37cdf4de9e76207eeeb883eea29e30d6d7ba"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -40596,6 +40687,10 @@
           {
             "path": "src/infrastructure/solavis-engine/stage.ts",
             "sha256": "f37155eded3c88a26c409a66d833cb29754455f2ac189bc1f2294850b3e65470"
+          },
+          {
+            "path": "src/infrastructure/solavis-engine/vfx-pool.ts",
+            "sha256": "d8ee9d5380a941544c5e6899384aa0dfba346fda68ccd3040014a57f744e6d3d"
           },
           {
             "path": "src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-camera.ts",
@@ -40891,7 +40986,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "76a1a4b4ea86946597a8e5501f550a43203e45def88f8dc95c8c66ec9481e3d7",
+      "sourceContractSha256": "da1fe6972aa84d688bbc7834baa40b48c50359992e629b7aaa9483831b0a0b23",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

@@ -20,7 +20,7 @@ import {
 } from '../../../domains/character/avatar';
 import { AvatarCreatorShaderRuntime } from './avatar-creator-shader-runtime';
 import { AvatarIdlePoseRuntime } from './avatar-idle-pose-runtime';
-import { AvatarSecondaryMotionRuntime } from './avatar-secondary-motion-runtime';
+import { CharacterStudioSolavisActorsBridge } from './character-studio-solavis-actors';
 import { CharacterStudioPostFx } from './character-studio-postfx';
 import { AvatarModularTraitsRuntime, type ModularTraitLoadStateEvent } from './avatar-modular-traits-runtime';
 import { resolveModularBodyVariantFromModelUrl } from './trait-asset-allowlist';
@@ -151,7 +151,7 @@ export class CharacterStudioRuntime {
   private readonly styleLights: MtoonStyleLights;
   private readonly iblManager: StudioEnvironmentIblManager;
   private readonly postFx: CharacterStudioPostFx;
-  private readonly secondaryMotion = new AvatarSecondaryMotionRuntime();
+  private readonly secondaryMotion = new CharacterStudioSolavisActorsBridge();
   private readonly detachContextLoss: () => void;
   private styleCompatibility: MtoonStyleCompatibility = { path: 'pbr-fallback', noticeDe: null };
   private mtoonStyleEnabled = false;
@@ -251,7 +251,7 @@ export class CharacterStudioRuntime {
     this.renderer = this.solavisEngine.renderer;
     applyMtoonProfileToRenderer(this.renderer, this.styleProfile);
     this.iblManager = new StudioEnvironmentIblManager(this.renderer);
-    this.postFx = new CharacterStudioPostFx(this.renderer, this.scene);
+    this.postFx = new CharacterStudioPostFx(this.renderer, this.scene); this.secondaryMotion.attachVfxToScene(this.scene);
     this.detachContextLoss = attachStudioContextLossHandlers({ canvas, scene: this.scene, iblManager: this.iblManager, postFx: this.postFx, getLightingMode: () => this.lightingMode, onRestored: () => this.renderNow() });
     this.modelContainer.add(this.overlaysGroup);
     this.scene.add(this.modelContainer);
@@ -292,7 +292,7 @@ export class CharacterStudioRuntime {
     stepSolavisClampedDelta(this.clock.getDelta(), (delta) => {
       this.idlePoseRuntime.update(delta, this.shouldYieldIdlePose());
       this.animationRuntime.update(delta);
-      this.secondaryMotion.update(delta, this.prefersReducedMotion, this.controls.getAzimuthalAngle());
+      this.secondaryMotion.update(delta, this.solavisEngine.getQualityTier(), this.prefersReducedMotion, this.controls.getAzimuthalAngle(), this.currentVrm, this.shouldYieldIdlePose(false));
       this.currentVrm?.update(delta);
       this.cameraTween = stepCameraTween({ tween: this.cameraTween, camera: this.camera, controls: this.controls, delta, prefersReducedMotion: this.prefersReducedMotion });
     });
