@@ -34,6 +34,7 @@ export {
 export {
   SolavisPostFxPipeline,
   type SolavisBloomParams,
+  type SolavisContactAoParams,
   type SolavisPostFxOptions,
 } from './postfx';
 

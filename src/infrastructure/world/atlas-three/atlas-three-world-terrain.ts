@@ -111,14 +111,10 @@ export class AtlasThreeWorldTerrain {
     pbrForest: { value: this.placeholderWhiteTex },
     pbrSand: { value: this.placeholderWhiteTex },
     pbrRock: { value: this.placeholderWhiteTex },
-    pbrSnow: { value: this.placeholderWhiteTex },
     pbrCobble: { value: this.placeholderWhiteTex },
     pbrGroundNor: { value: this.placeholderNormalTex },
     pbrRockNor: { value: this.placeholderNormalTex },
-    pbrCobbleNor: { value: this.placeholderNormalTex },
     pbrGroundRough: { value: this.placeholderWhiteTex },
-    pbrRockRough: { value: this.placeholderWhiteTex },
-    pbrCobbleRough: { value: this.placeholderWhiteTex },
     sunDir: { value: new THREE.Vector3(-12, 16, 10).normalize() },
     rimColor: { value: new THREE.Color('#dbe8f2') },
     pbrReady: { value: 0 },
@@ -239,7 +235,7 @@ export class AtlasThreeWorldTerrain {
     if (this.pbrMapsRequested) return;
     if (!resolveAtlasMaterialQualityTier(this.presetId).enableTerrainDetailShader) return;
     this.pbrMapsRequested = true;
-    const kinds = ['grass', 'forest', 'sand', 'rock', 'snow', 'cobble'] as const;
+    const kinds = ['grass', 'forest', 'sand', 'rock', 'cobble'] as const;
     let remaining = kinds.length;
     const token = this.terraConaLoadToken;
     const markReady = (): void => {
@@ -254,21 +250,16 @@ export class AtlasThreeWorldTerrain {
     const forest = this.pbrMapCache.loadSet('forest', markReady);
     const sand = this.pbrMapCache.loadSet('sand', markReady);
     const rock = this.pbrMapCache.loadSet('rock', markReady);
-    const snow = this.pbrMapCache.loadSet('snow', markReady);
     const cobble = this.pbrMapCache.loadSet('cobble', markReady);
-    if (!grass || !forest || !sand || !rock || !snow || !cobble) return;
+    if (!grass || !forest || !sand || !rock || !cobble) return;
     this.terraConaUniforms.pbrGrass.value = grass.diff;
     this.terraConaUniforms.pbrForest.value = forest.diff;
     this.terraConaUniforms.pbrSand.value = sand.diff;
     this.terraConaUniforms.pbrRock.value = rock.diff;
-    this.terraConaUniforms.pbrSnow.value = snow.diff;
     this.terraConaUniforms.pbrCobble.value = cobble.diff;
     this.terraConaUniforms.pbrGroundNor.value = grass.nor;
     this.terraConaUniforms.pbrRockNor.value = rock.nor;
-    this.terraConaUniforms.pbrCobbleNor.value = cobble.nor;
     this.terraConaUniforms.pbrGroundRough.value = grass.rough;
-    this.terraConaUniforms.pbrRockRough.value = rock.rough;
-    this.terraConaUniforms.pbrCobbleRough.value = cobble.rough;
   }
 
   setTerraConaEnabled(enabled: boolean, onTextureReady?: () => void): void {
