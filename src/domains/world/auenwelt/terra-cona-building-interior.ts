@@ -40,6 +40,12 @@ import {
   TERRA_CONA_INTERIOR_MIN_UPPER_FLOORS,
 } from '../atlas/terra-cona-building-edits';
 import {
+  deriveUpperFloorsFromPhysicalMeta,
+  getTerraConaAssetPhysicalMeta,
+  type TerraConaBuildingArchetype,
+  type TerraConaRoofStyle,
+} from './terra-cona-asset-metadata';
+import {
   terraConaRealmByCapital,
   type TerraConaStylePackId,
 } from './terra-cona-canonical-world';
@@ -71,6 +77,7 @@ export type TerraConaBuildingRef = {
   readonly customName?: string;
   readonly kind?: TerraConaBuildingKind;
   readonly siteName?: string;
+  readonly scale?: number;
 } & TerraConaBuildingInteriorOptions;
 
 export type TerraConaBuildingInteriorPreviewMeta = {
@@ -86,6 +93,12 @@ export type TerraConaBuildingInteriorPreviewMeta = {
   readonly secretForPlayers: boolean;
   readonly publicFloorCount: number;
   readonly totalFloorCount: number;
+  readonly widthM: number;
+  readonly depthM: number;
+  readonly heightM: number;
+  readonly archetype: TerraConaBuildingArchetype;
+  readonly roofStyle: TerraConaRoofStyle;
+  readonly defaultBasement: boolean;
 };
 
 export type TerraConaBuildingInteriorSpec = {
@@ -102,6 +115,12 @@ export type TerraConaBuildingInteriorSpec = {
   readonly totalFloorCount: number;
   readonly hasSecretDungeon: boolean;
   readonly secretForPlayers: boolean;
+  readonly widthM: number;
+  readonly depthM: number;
+  readonly heightM: number;
+  readonly archetype: TerraConaBuildingArchetype;
+  readonly roofStyle: TerraConaRoofStyle;
+  readonly defaultBasement: boolean;
   readonly doc: UnifiedCanvasDoc;
 };
 
@@ -226,7 +245,7 @@ const STYLE_INTERIOR_PROFILES: Readonly<Record<TerraConaStylePackId, StyleInteri
   },
 };
 
-const TALL_ASSET_RE = /(keep|pagoda|cathedral|citadel|castle|tower|rathaus|two-story|manor|palace|gate|dome)/i;
+// Physical height & archetype replace legacy regex heuristic (Slice 2).
 
 function fnv1a32(input: string): number {
   let h = 2166136261;
@@ -423,26 +442,12 @@ function buildDungeonLevelEntities(input: {
 }
 
 const UPPER_FLOOR_LABELS: readonly string[] = [
-  '1. Obergeschoss',
-  '2. Obergeschoss',
-  '3. Obergeschoss',
+  '1. Obergeschoss', '2. Obergeschoss', '3. Obergeschoss', '4. Obergeschoss',
 ];
 
 const INTERIOR_THEME_SET: ReadonlySet<string> = new Set(TERRA_CONA_INTERIOR_DUNGEON_THEMES);
 
-function resolveInteriorConfig(ref: TerraConaBuildingRef): {
-  readonly realmName: string;
-  readonly stylePack: TerraConaStylePackId;
-  readonly profile: StyleInteriorProfile;
-  readonly key: string;
-  readonly title: string;
-  readonly seed: number;
-  readonly dungeonTheme: DungeonThemeKey;
-  readonly upperFloors: number;
-  readonly hasCellar: boolean;
-  readonly hasSecretDungeon: boolean;
-  readonly secretForPlayers: boolean;
-} {
+function resolveInteriorConfig(ref: TerraConaBuildingRef) {
   const realm = terraConaRealmByCapital(ref.capital);
   const stylePack: TerraConaStylePackId = realm?.stylePack ?? 'euro-civic';
   const profile = STYLE_INTERIOR_PROFILES[stylePack];
@@ -456,8 +461,8 @@ function resolveInteriorConfig(ref: TerraConaBuildingRef): {
       ? `tc-bldg-v1:${ref.capital}:${ref.buildingId}:${ref.assetId}:${ref.landmark ? 'L' : 'F'}:r${seedOffset}`
       : `tc-bldg-v1:${ref.capital}:${ref.buildingId}:${ref.assetId}:${ref.landmark ? 'L' : 'F'}`;
   const seed = fnv1a32(seedInput);
-  const isTall = ref.landmark || TALL_ASSET_RE.test(ref.assetId);
-  const defaultUpperFloors = isTall ? 2 : 1;
+  const meta = getTerraConaAssetPhysicalMeta(ref.assetId);
+  const defaultUpperFloors = deriveUpperFloorsFromPhysicalMeta(meta, ref.scale);
   const upperFloors =
     typeof ref.interiorUpperFloors === 'number' && Number.isFinite(ref.interiorUpperFloors)
       ? Math.max(
@@ -465,7 +470,7 @@ function resolveInteriorConfig(ref: TerraConaBuildingRef): {
           Math.min(TERRA_CONA_INTERIOR_MAX_UPPER_FLOORS, Math.round(ref.interiorUpperFloors)),
         )
       : defaultUpperFloors;
-  const hasCellar = ref.interiorHasCellar !== false;
+  const hasCellar = ref.interiorHasCellar !== undefined ? ref.interiorHasCellar : meta.defaultBasement;
   const hasSecretDungeon = ref.interiorHasSecretDungeon !== false;
   const secretForPlayers = ref.interiorSecretForPlayers === true;
   const dungeonTheme: DungeonThemeKey =
@@ -481,16 +486,9 @@ function resolveInteriorConfig(ref: TerraConaBuildingRef): {
         : `${ref.capital} — ${shortLabel}`;
   return {
     realmName: realm?.name ?? ref.capital,
-    stylePack,
-    profile,
-    key,
-    title,
-    seed,
-    dungeonTheme,
-    upperFloors,
-    hasCellar,
-    hasSecretDungeon,
-    secretForPlayers,
+    stylePack, profile, key, title, seed, dungeonTheme, upperFloors, hasCellar, hasSecretDungeon, secretForPlayers,
+    widthM: meta.widthM, depthM: meta.depthM, heightM: meta.heightM,
+    archetype: meta.archetype, roofStyle: meta.roofStyle, defaultBasement: meta.defaultBasement,
   };
 }
 
@@ -501,22 +499,14 @@ export function previewTerraConaBuildingInteriorMeta(
   const cfg = resolveInteriorConfig(ref);
   const totalFloorCount =
     1 + cfg.upperFloors + (cfg.hasCellar ? 1 : 0) + (cfg.hasSecretDungeon ? 1 : 0);
-  const publicFloorCount = cfg.secretForPlayers
-    ? 0
-    : 1 + cfg.upperFloors + (cfg.hasCellar ? 1 : 0);
+  const publicFloorCount = cfg.secretForPlayers ? 0 : 1 + cfg.upperFloors + (cfg.hasCellar ? 1 : 0);
   return {
-    key: cfg.key,
-    title: cfg.title,
-    realmName: cfg.realmName,
-    stylePack: cfg.stylePack,
-    dungeonTheme: cfg.dungeonTheme,
-    seed: cfg.seed,
-    upperFloors: cfg.upperFloors,
-    hasCellar: cfg.hasCellar,
-    hasSecretDungeon: cfg.hasSecretDungeon,
-    secretForPlayers: cfg.secretForPlayers,
-    publicFloorCount,
-    totalFloorCount,
+    key: cfg.key, title: cfg.title, realmName: cfg.realmName, stylePack: cfg.stylePack,
+    dungeonTheme: cfg.dungeonTheme, seed: cfg.seed, upperFloors: cfg.upperFloors,
+    hasCellar: cfg.hasCellar, hasSecretDungeon: cfg.hasSecretDungeon, secretForPlayers: cfg.secretForPlayers,
+    publicFloorCount, totalFloorCount,
+    widthM: cfg.widthM, depthM: cfg.depthM, heightM: cfg.heightM,
+    archetype: cfg.archetype, roofStyle: cfg.roofStyle, defaultBasement: cfg.defaultBasement,
   };
 }
 
@@ -748,19 +738,11 @@ export function buildTerraConaBuildingInteriorDoc(
   const publicFloorCount = floors.filter((f) => f.secret !== true).length;
 
   return {
-    key,
-    ref,
-    title,
-    realmName: cfg.realmName,
-    stylePack: cfg.stylePack,
-    dungeonTheme,
-    seed,
-    upperFloors,
-    hasCellar,
-    publicFloorCount,
-    totalFloorCount: floors.length,
-    hasSecretDungeon,
-    secretForPlayers,
+    key, ref, title, realmName: cfg.realmName, stylePack: cfg.stylePack, dungeonTheme, seed,
+    upperFloors, hasCellar, publicFloorCount, totalFloorCount: floors.length,
+    hasSecretDungeon, secretForPlayers,
+    widthM: cfg.widthM, depthM: cfg.depthM, heightM: cfg.heightM,
+    archetype: cfg.archetype, roofStyle: cfg.roofStyle, defaultBasement: cfg.defaultBasement,
     doc,
   };
 }

@@ -242,6 +242,23 @@ try {
   );
   console.log('✓ software WebGL shadow/DPR guard & frame pacer wired in CharacterStudioRuntime');
 
+  // 10. stepSolavisClampedDelta preserves elapsed simulation time across paced frames
+  const steps = [];
+  solavis.stepSolavisClampedDelta(0.133, (dt) => steps.push(dt));
+  assert.equal(steps.length, 2, '0.133s splits into 2 bounded substeps');
+  assert.ok(Math.abs(steps[0] - 0.1) < 1e-6, `first substep=${steps[0]}`);
+  assert.ok(Math.abs(steps[1] - 0.033) < 1e-6, `second substep=${steps[1]}`);
+  assert.ok(Math.abs(steps.reduce((a, b) => a + b, 0) - 0.133) < 1e-6, 'total elapsed preserved');
+  const clampedSteps = [];
+  solavis.stepSolavisClampedDelta(2.5, (dt) => clampedSteps.push(dt));
+  assert.ok(Math.abs(clampedSteps.reduce((a, b) => a + b, 0) - 0.5) < 1e-6, '2.5s clamped to 0.5s');
+  const zeroSteps = [];
+  solavis.stepSolavisClampedDelta(0, (dt) => zeroSteps.push(dt));
+  solavis.stepSolavisClampedDelta(Number.NaN, (dt) => zeroSteps.push(dt));
+  assert.deepEqual(zeroSteps, [0, 0], 'zero/NaN invoke single 0s step');
+  assert.match(charRuntimeSrc, /stepSolavisClampedDelta\(/, 'CharacterStudioRuntime uses stepSolavisClampedDelta');
+  console.log('✓ stepSolavisClampedDelta preserves real-time delta with bounded substeps');
+
   console.log('PASS: solavis-01-engine.self-test');
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });

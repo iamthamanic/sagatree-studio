@@ -199,3 +199,29 @@ export class SolavisEngine {
 export function createSolavisRenderer(config: SolavisEngineConfig = {}): SolavisEngine {
   return new SolavisEngine(config);
 }
+
+/**
+ * Advances simulation callbacks in bounded substeps while preserving total elapsed
+ * real time (e.g. when software WebGL paces rendering at ~120 ms intervals).
+ */
+export function stepSolavisClampedDelta(
+  rawDeltaSec: number,
+  onStep: (dtSec: number) => void,
+  maxSubstepSec = 0.1,
+  maxTotalSec = 0.5,
+): void {
+  const total = Number.isFinite(rawDeltaSec)
+    ? Math.min(maxTotalSec, Math.max(0, rawDeltaSec))
+    : 0;
+  if (total <= 0) {
+    onStep(0);
+    return;
+  }
+  const stepCap = Math.max(0.001, maxSubstepSec);
+  let remaining = total;
+  while (remaining > 1e-6) {
+    const dt = Math.min(stepCap, remaining);
+    remaining -= dt;
+    onStep(dt);
+  }
+}

@@ -18,6 +18,7 @@ export {
 export {
   SolavisEngine,
   createSolavisRenderer,
+  stepSolavisClampedDelta,
   type SolavisEngineConfig,
 } from './engine';
 

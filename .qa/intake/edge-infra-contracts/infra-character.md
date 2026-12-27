@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `86d789016c53d31ce369cee75974aeec21ec0b264527fa07057107700ed8d7c7`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `06f5854b218698ac3680687ed80436760b22c4e159aa2bb0c9921b599c387278`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -7942,14 +7942,14 @@ export class CharacterStudioRuntime {
   private resize(): void { resizeStudioRenderer(this.renderer, this.camera, this.solavisEngine.getQualityProfile().maxPixelRatio); }
 
   private readonly tickFrame = (): void => {
-    if (this.disposed) return;
-    if (!this.cameraTween && !this.solavisEngine.shouldRenderContinuousFrame()) return;
-    const delta = Math.min(0.1, Math.max(0, this.clock.getDelta()));
-    this.idlePoseRuntime.update(delta, this.shouldYieldIdlePose());
-    this.animationRuntime.update(delta);
-    this.secondaryMotion.update(delta, this.prefersReducedMotion, this.controls.getAzimuthalAngle());
-    this.currentVrm?.update(delta);
-    this.cameraTween = stepCameraTween({ tween: this.cameraTween, camera: this.camera, controls: this.controls, delta, prefersReducedMotion: this.prefersReducedMotion });
+    if (this.disposed || (!this.cameraTween && !this.solavisEngine.shouldRenderContinuousFrame())) return;
+    stepSolavisClampedDelta(this.clock.getDelta(), (delta) => {
+      this.idlePoseRuntime.update(delta, this.shouldYieldIdlePose());
+      this.animationRuntime.update(delta);
+      this.secondaryMotion.update(delta, this.prefersReducedMotion, this.controls.getAzimuthalAngle());
+      this.currentVrm?.update(delta);
+      this.cameraTween = stepCameraTween({ tween: this.cameraTween, camera: this.camera, controls: this.controls, delta, prefersReducedMotion: this.prefersReducedMotion });
+    });
     this.controls.update();
     this.resize();
     renderStudioFrame({ renderer: this.renderer, scene: this.scene, camera: this.camera, postFx: this.postFx, mode: this.lightingMode, prefersReducedMotion: this.prefersReducedMotion });
@@ -15326,7 +15326,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/character-studio-manifest.ts` | `af5409910fb6f8a18ea2f5928dca2366b7574c19b7087aa2230add5989dfe77f` |
 | `src/infrastructure/character/avatar/character-studio-model-helpers.ts` | `7abb41551573e6585b2a4f5908640db12fd4a01c200381f5f7f9aa13cb1ba242` |
 | `src/infrastructure/character/avatar/character-studio-postfx.ts` | `4a9779574a4fc06dc8604a63d879c08d642594d45bb1df81fc272356f50bb4b9` |
-| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `6d2bdaedb9d21a11627c0ca4f4d6f0ab438b73af345be862cd0f437ed361f476` |
+| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `3a321dae993250daf195334598f78b78e7ed261f33921f648529ca5a263daac7` |
 | `src/infrastructure/character/avatar/character-studio-scene-ops.ts` | `c9874adea5be7bec64403bb22baaf9331df39a631d5b85fe1a1f0b8650065c4a` |
 | `src/infrastructure/character/avatar/face-anchor-runtime.ts` | `1cf63b090e45babe137a93244a2d3653afb7c723940487235e77b728c72575b0` |
 | `src/infrastructure/character/avatar/face-mapping-auto-pipeline.ts` | `a122b68f6bdd7430a27645a648ad0c964c6978a3f291983d21327d2f23ae3002` |
@@ -15410,9 +15410,9 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/session/media/memory-media-plane-adapter.ts` | `31fc7cee75c49c1e3af09b784e4a8dad3446bbe5ae5ddd6f7b2c9aee142dc5be` |
 | `src/infrastructure/session/media/memory-media-plane-bus.ts` | `1616d229067f513a12c67319aec28649e3a0afdf77779f9071b595dc024ff193` |
 | `src/infrastructure/session/media/session-media-plane.ts` | `ce8d3ec690f83745646400443d7870cd96383e341628a2d8f017e2d391fbb225` |
-| `src/infrastructure/solavis-engine/engine.ts` | `82a6b33cc938cadd4c581fcee74a54997b8e36bba87cfba5bfe82e1a0210c60c` |
+| `src/infrastructure/solavis-engine/engine.ts` | `3f6487fba820e2f62dd09ef867bb6ec3c83565495569d99a949f518006a639e9` |
 | `src/infrastructure/solavis-engine/ibl.ts` | `d8e1cf0e017effd8702d3e6574cd4c436354764b36e26298e76ee320d9aec6cb` |
-| `src/infrastructure/solavis-engine/index.ts` | `e8624024150bc3a086e14c0a1f2bcf48e124f1bb41c6e50ab4bce361ac51e5ac` |
+| `src/infrastructure/solavis-engine/index.ts` | `14122353df7fe1129d48248c93a44efbc9dbec61e06ed5c5f072211bbff1ff45` |
 | `src/infrastructure/solavis-engine/pbr.ts` | `4c70c056dd466a23eda64bcf7c524b7e32c844d7001560d87d3bd6e4a80a5d9d` |
 | `src/infrastructure/solavis-engine/postfx.ts` | `e74e3962a064180994c6cfd189ccfe5c40cc1d60cf586cb2a3e8d8a099a5bb7e` |
 | `src/infrastructure/solavis-engine/quality.ts` | `d119293f5868e87ac38b3192d844bf65e9e906d26af79da63ab4f3c4f9692d0f` |
