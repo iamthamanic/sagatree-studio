@@ -10,7 +10,12 @@
 import type { AvatarSkinLayerV1 } from '../../../domains/character/avatar';
 import { hexToRgb, mixRgb, rgbCss } from './avatar-creator-shader-materials';
 
-export const LIP_ALBEDO_SIZE = 256;
+export const LIP_ALBEDO_SIZE = 1024;
+const LIP_PATTERN_SIZE = 256;
+// Measured across all 3 master VRMs (`Body_Base` `Lips` primitive, flipY=false):
+// Outer visible lip UV island has rotated axes: U maps top->bottom (upper->lower lip),
+// V maps horizontally across the mouth (corr(u,Y) < 0, corr(v,X) < 0).
+const LIP_OUTER_UV = { uMin: 0.8869, uMax: 0.9322, vMin: 0.4879, vMax: 0.5458 } as const;
 
 const DARK_SEAM = 'rgba(12, 18, 26, 0.92)';
 
@@ -330,9 +335,23 @@ export function drawLipAlbedoTexture(
   imageCache: ReadonlyMap<string, HTMLImageElement>,
 ): void {
   const s = LIP_ALBEDO_SIZE;
+  const p = LIP_PATTERN_SIZE;
+  const patCanvas =
+    typeof document !== 'undefined' ? document.createElement('canvas') : null;
+  if (patCanvas) {
+    patCanvas.width = p;
+    patCanvas.height = p;
+  }
+  const pCtx = patCanvas?.getContext('2d') ?? null;
+
   ctx.clearRect(0, 0, s, s);
   ctx.fillStyle = rgbCss(baseRgb, 1);
   ctx.fillRect(0, 0, s, s);
+
+  if (pCtx) {
+    pCtx.fillStyle = rgbCss(baseRgb, 1);
+    pCtx.fillRect(0, 0, p, p);
+  }
 
   for (const layer of activeLipLayers) {
     const op = Math.max(0, Math.min(1, layer.opacity));
@@ -341,65 +360,90 @@ export function drawLipAlbedoTexture(
     const c2 = hexToRgb(layer.secondaryColor ?? '#3B1826');
     const customImg = layer.customDataUrl ? imageCache.get(layer.customDataUrl.trim()) : undefined;
 
+    // Tint the rest of the atlas (including the inner-mouth UV island) with the primary lip color.
     ctx.save();
     ctx.globalAlpha = op;
+    ctx.fillStyle = rgbCss(c1, 1);
+    ctx.fillRect(0, 0, s, s);
+    ctx.restore();
+
+    const target = pCtx ?? ctx;
+    const ts = pCtx ? p : s;
+    target.save();
+    target.globalAlpha = op;
     if (customImg && customImg.complete && customImg.naturalWidth > 0) {
-      ctx.drawImage(customImg, 0, 0, s, s);
+      target.drawImage(customImg, 0, 0, ts, ts);
     } else {
       switch (layer.patternId) {
         case 'ombre': {
-          const g = ctx.createRadialGradient(s * 0.5, s * 0.5, s * 0.06, s * 0.5, s * 0.5, s * 0.52);
+          const g = target.createRadialGradient(ts * 0.5, ts * 0.5, ts * 0.06, ts * 0.5, ts * 0.5, ts * 0.52);
           g.addColorStop(0, rgbCss(c1, 1));
           g.addColorStop(0.55, rgbCss(mixRgb(c1, c2, 0.55), 1));
           g.addColorStop(1, rgbCss(c2, 1));
-          ctx.fillStyle = g;
-          ctx.fillRect(0, 0, s, s);
+          target.fillStyle = g;
+          target.fillRect(0, 0, ts, ts);
           break;
         }
         case 'split': {
-          ctx.fillStyle = rgbCss(c1, 1);
-          ctx.fillRect(0, 0, s, s * 0.5);
-          ctx.fillStyle = rgbCss(c2, 1);
-          ctx.fillRect(0, s * 0.5, s, s * 0.5);
+          target.fillStyle = rgbCss(c1, 1);
+          target.fillRect(0, 0, ts, ts * 0.5);
+          target.fillStyle = rgbCss(c2, 1);
+          target.fillRect(0, ts * 0.5, ts, ts * 0.5);
           break;
         }
         case 'metallic-edge': {
-          ctx.fillStyle = rgbCss(c1, 1);
-          ctx.fillRect(0, 0, s, s);
-          ctx.strokeStyle = rgbCss(c2, 0.95);
-          ctx.lineWidth = s * 0.14;
-          ctx.strokeRect(s * 0.07, s * 0.07, s * 0.86, s * 0.86);
+          target.fillStyle = rgbCss(c1, 1);
+          target.fillRect(0, 0, ts, ts);
+          target.strokeStyle = rgbCss(c2, 0.95);
+          target.lineWidth = ts * 0.14;
+          target.strokeRect(ts * 0.07, ts * 0.07, ts * 0.86, ts * 0.86);
           break;
         }
         case 'cyber-line': {
-          ctx.fillStyle = rgbCss(c1, 1);
-          ctx.fillRect(0, 0, s, s);
-          ctx.strokeStyle = rgbCss(c2, 1);
-          ctx.lineWidth = Math.max(4, s * 0.045);
-          ctx.beginPath();
-          ctx.moveTo(s * 0.5, 0);
-          ctx.lineTo(s * 0.5, s);
-          ctx.moveTo(0, s * 0.5);
-          ctx.lineTo(s, s * 0.5);
-          ctx.stroke();
+          target.fillStyle = rgbCss(c1, 1);
+          target.fillRect(0, 0, ts, ts);
+          target.strokeStyle = rgbCss(c2, 1);
+          target.lineWidth = Math.max(4, ts * 0.055);
+          target.beginPath();
+          target.moveTo(ts * 0.5, 0);
+          target.lineTo(ts * 0.5, ts);
+          target.moveTo(0, ts * 0.5);
+          target.lineTo(ts, ts * 0.5);
+          target.stroke();
           break;
         }
         case 'gloss-tint': {
-          const g = ctx.createLinearGradient(0, 0, 0, s);
+          const g = target.createLinearGradient(0, 0, 0, ts);
           g.addColorStop(0, rgbCss(mixRgb(c1, [255, 255, 255], 0.25), 0.72));
           g.addColorStop(0.5, rgbCss(c1, 0.92));
           g.addColorStop(1, rgbCss(mixRgb(c1, [255, 240, 245], 0.2), 0.78));
-          ctx.fillStyle = g;
-          ctx.fillRect(0, 0, s, s);
+          target.fillStyle = g;
+          target.fillRect(0, 0, ts, ts);
           break;
         }
         case 'solid':
         default:
-          ctx.fillStyle = rgbCss(c1, 1);
-          ctx.fillRect(0, 0, s, s);
+          target.fillStyle = rgbCss(c1, 1);
+          target.fillRect(0, 0, ts, ts);
           break;
       }
     }
+    target.restore();
+  }
+
+  // Stamp the normalized pattern directly into the rotated outer Lips UV island.
+  if (patCanvas && pCtx) {
+    const { uMin, uMax, vMin, vMax } = LIP_OUTER_UV;
+    ctx.save();
+    ctx.transform(
+      0,
+      (-(vMax - vMin) * s) / p,
+      ((uMax - uMin) * s) / p,
+      0,
+      uMin * s,
+      vMax * s,
+    );
+    ctx.drawImage(patCanvas, 0, 0, p, p);
     ctx.restore();
   }
 }
