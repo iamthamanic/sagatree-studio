@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `044cd7cc40d15ad009c75446a5e37de3a1b2a394d2343b06ece71a50f1c044f9`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `eca9b927129fc4aa7e88e2b1f5599343ba179a78d47319ceed9dfa83c6eb9dc8`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -16105,16 +16105,18 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/solavis-engine/audio-presets.ts` | `144cfbb811fd6e97c12ab2bb7d7e54080037afadcc0519c3c9e1627cad81cb4f` |
 | `src/infrastructure/solavis-engine/audio-types.ts` | `c55347db55103169f9143f4bef75356f86cae113c02cc69c789ae75315fbbb14` |
 | `src/infrastructure/solavis-engine/audio.ts` | `75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130` |
-| `src/infrastructure/solavis-engine/character-lod.ts` | `4500a01bc61ae1f50ae12acce1ee9720932b4ff957316342d43e9c92f4e5bbee` |
+| `src/infrastructure/solavis-engine/character-lod.ts` | `fd8040ae8b1645934ea9789c796bd0e8d471b7a918c42133f58d87e4c47a473f` |
 | `src/infrastructure/solavis-engine/director.ts` | `9b98009252b32aca54db7669ab538493d6476df01abd08ebf1c842d0095f1671` |
 | `src/infrastructure/solavis-engine/engine.ts` | `3f6487fba820e2f62dd09ef867bb6ec3c83565495569d99a949f518006a639e9` |
+| `src/infrastructure/solavis-engine/hair-material.ts` | `a4f2845cecd73f118e0d2956bb78abaa7e160d9b52c8ff1730a143b931e25109` |
 | `src/infrastructure/solavis-engine/ibl.ts` | `d8e1cf0e017effd8702d3e6574cd4c436354764b36e26298e76ee320d9aec6cb` |
-| `src/infrastructure/solavis-engine/index.ts` | `876efb4e9910bdd36abc215ebcde37cdf4de9e76207eeeb883eea29e30d6d7ba` |
+| `src/infrastructure/solavis-engine/index.ts` | `ce029095ff3cc57c4bb9c27ab63a01cca7fbe0f5afc9cca991428b566e2760bf` |
 | `src/infrastructure/solavis-engine/moods.ts` | `3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621` |
-| `src/infrastructure/solavis-engine/pbr.ts` | `4c70c056dd466a23eda64bcf7c524b7e32c844d7001560d87d3bd6e4a80a5d9d` |
-| `src/infrastructure/solavis-engine/postfx.ts` | `f66a07b497168343827c2718d4351f2e053529ebafd59b6d0f2151848e1b8dcf` |
+| `src/infrastructure/solavis-engine/pbr.ts` | `682df1c1cf2f3b1de032236263573400aa8cc344ef33681e4b83711df6c6bfd0` |
+| `src/infrastructure/solavis-engine/postfx.ts` | `4177ebc0d6e24a3931f075f58679606d2f0c61d1f87fc5801a63127508037da5` |
 | `src/infrastructure/solavis-engine/quality.ts` | `d119293f5868e87ac38b3192d844bf65e9e906d26af79da63ab4f3c4f9692d0f` |
 | `src/infrastructure/solavis-engine/stage.ts` | `f37155eded3c88a26c409a66d833cb29754455f2ac189bc1f2294850b3e65470` |
+| `src/infrastructure/solavis-engine/telemetry.ts` | `2c3124831598ad28c56e179226d4af57fb129ff3280d394cb471570fa027d662` |
 | `src/infrastructure/solavis-engine/vfx-pool.ts` | `d8ee9d5380a941544c5e6899384aa0dfba346fda68ccd3040014a57f744e6d3d` |
 | `src/lib/authenticatedUser.ts` | `1f43db6ca10752b282e52649876cac78400672cfb998ec41a3ee77c23e93617b` |
 | `src/lib/entityCache.ts` | `02b7a3d41ae651c6562d4523a1c94a395608aa13785f0849cfc9acd834aecd61` |

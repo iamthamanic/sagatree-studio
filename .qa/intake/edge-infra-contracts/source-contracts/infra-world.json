@@ -1047,7 +1047,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/character-lod.ts",
-      "sha256": "4500a01bc61ae1f50ae12acce1ee9720932b4ff957316342d43e9c92f4e5bbee"
+      "sha256": "fd8040ae8b1645934ea9789c796bd0e8d471b7a918c42133f58d87e4c47a473f"
     },
     {
       "path": "src/infrastructure/solavis-engine/director.ts",
@@ -1058,12 +1058,16 @@
       "sha256": "3f6487fba820e2f62dd09ef867bb6ec3c83565495569d99a949f518006a639e9"
     },
     {
+      "path": "src/infrastructure/solavis-engine/hair-material.ts",
+      "sha256": "a4f2845cecd73f118e0d2956bb78abaa7e160d9b52c8ff1730a143b931e25109"
+    },
+    {
       "path": "src/infrastructure/solavis-engine/ibl.ts",
       "sha256": "d8e1cf0e017effd8702d3e6574cd4c436354764b36e26298e76ee320d9aec6cb"
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "876efb4e9910bdd36abc215ebcde37cdf4de9e76207eeeb883eea29e30d6d7ba"
+      "sha256": "ce029095ff3cc57c4bb9c27ab63a01cca7fbe0f5afc9cca991428b566e2760bf"
     },
     {
       "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -1071,11 +1075,11 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/pbr.ts",
-      "sha256": "4c70c056dd466a23eda64bcf7c524b7e32c844d7001560d87d3bd6e4a80a5d9d"
+      "sha256": "682df1c1cf2f3b1de032236263573400aa8cc344ef33681e4b83711df6c6bfd0"
     },
     {
       "path": "src/infrastructure/solavis-engine/postfx.ts",
-      "sha256": "f66a07b497168343827c2718d4351f2e053529ebafd59b6d0f2151848e1b8dcf"
+      "sha256": "4177ebc0d6e24a3931f075f58679606d2f0c61d1f87fc5801a63127508037da5"
     },
     {
       "path": "src/infrastructure/solavis-engine/quality.ts",
@@ -1084,6 +1088,10 @@
     {
       "path": "src/infrastructure/solavis-engine/stage.ts",
       "sha256": "f37155eded3c88a26c409a66d833cb29754455f2ac189bc1f2294850b3e65470"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/telemetry.ts",
+      "sha256": "2c3124831598ad28c56e179226d4af57fb129ff3280d394cb471570fa027d662"
     },
     {
       "path": "src/infrastructure/solavis-engine/vfx-pool.ts",
@@ -6707,49 +6715,89 @@
       "kind": "TypeAliasDeclaration",
       "name": "SolavisCharacterLodTier",
       "path": "src/infrastructure/solavis-engine/character-lod.ts",
-      "line": 17,
-      "endLine": 17,
+      "line": 18,
+      "endLine": 18,
       "text": "export type SolavisCharacterLodTier = 'LOD0' | 'LOD1' | 'LOD2';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisCameraLike",
+      "path": "src/infrastructure/solavis-engine/character-lod.ts",
+      "line": 20,
+      "endLine": 28,
+      "text": "export interface SolavisCameraLike {\n  readonly position: SolavisVec3;\n  readonly fov?: number;\n  readonly isOrthographicCamera?: boolean;\n  readonly top?: number;\n  readonly bottom?: number;\n  readonly zoom?: number;\n  getWorldPosition?: (target: THREE.Vector3) => THREE.Vector3;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisActorCameraMetrics",
+      "path": "src/infrastructure/solavis-engine/character-lod.ts",
+      "line": 30,
+      "endLine": 35,
+      "text": "export interface SolavisActorCameraMetrics {\n  readonly distanceM: number;\n  readonly effectiveDistanceM: number;\n  readonly screenHeightFraction: number;\n  readonly screenHeightPx: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisCharacterLodCameraActorInput",
+      "path": "src/infrastructure/solavis-engine/character-lod.ts",
+      "line": 37,
+      "endLine": 45,
+      "text": "export interface SolavisCharacterLodCameraActorInput {\n  readonly actorId: string;\n  readonly kind: SolavisActorKind;\n  readonly root?: THREE.Object3D | null;\n  readonly worldPos?: SolavisVec3;\n  readonly actorHeightM?: number;\n  readonly isSpeaker?: boolean;\n  readonly isFocused?: boolean;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisCharacterLodTierConfig",
       "path": "src/infrastructure/solavis-engine/character-lod.ts",
-      "line": 19,
-      "endLine": 25,
+      "line": 47,
+      "endLine": 53,
       "text": "export interface SolavisCharacterLodTierConfig {\n  readonly lod0DistanceM: number;\n  readonly lod1DistanceM: number;\n  readonly hysteresisM: number;\n  readonly maxLod0Actors: number;\n  readonly maxLod1Actors: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisCharacterLodPolicy",
       "path": "src/infrastructure/solavis-engine/character-lod.ts",
-      "line": 27,
-      "endLine": 33,
+      "line": 55,
+      "endLine": 61,
       "text": "export interface SolavisCharacterLodPolicy {\n  readonly tier: SolavisCharacterLodTier;\n  readonly updateArkitPerFrame: boolean;\n  readonly fullMaterialQuality: boolean;\n  readonly castShadow: boolean;\n  readonly miniatureScaleBoost: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisCharacterLodActorInput",
       "path": "src/infrastructure/solavis-engine/character-lod.ts",
-      "line": 35,
-      "endLine": 41,
+      "line": 63,
+      "endLine": 69,
       "text": "export interface SolavisCharacterLodActorInput {\n  readonly actorId: string;\n  readonly kind: SolavisActorKind;\n  readonly distanceM: number;\n  readonly isSpeaker?: boolean;\n  readonly isFocused?: boolean;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisCharacterLodAssignment",
       "path": "src/infrastructure/solavis-engine/character-lod.ts",
-      "line": 43,
-      "endLine": 47,
-      "text": "export interface SolavisCharacterLodAssignment extends SolavisCharacterLodPolicy {\n  readonly actorId: string;\n  readonly kind: SolavisActorKind;\n  readonly distanceM: number;\n}"
+      "line": 71,
+      "endLine": 76,
+      "text": "export interface SolavisCharacterLodAssignment extends SolavisCharacterLodPolicy {\n  readonly actorId: string;\n  readonly kind: SolavisActorKind;\n  readonly distanceM: number;\n  readonly screenHeightFraction?: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
-      "name": "SavedMeshLodState",
+      "name": "SavedMeshShadowState",
       "path": "src/infrastructure/solavis-engine/character-lod.ts",
-      "line": 101,
-      "endLine": 108,
-      "text": "interface SavedMeshLodState {\n  readonly castShadow: boolean;\n  readonly receiveShadow: boolean;\n  readonly envMapIntensity?: number;\n  readonly roughness?: number;\n  readonly hasEnvMapIntensity: boolean;\n  readonly hasRoughness: boolean;\n}"
+      "line": 130,
+      "endLine": 133,
+      "text": "interface SavedMeshShadowState {\n  readonly castShadow: boolean;\n  readonly receiveShadow: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SavedMaterialState",
+      "path": "src/infrastructure/solavis-engine/character-lod.ts",
+      "line": 135,
+      "endLine": 140,
+      "text": "interface SavedMaterialState {\n  readonly envMapIntensity?: number;\n  readonly roughness?: number;\n  readonly hasEnvMapIntensity: boolean;\n  readonly hasRoughness: boolean;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "MaterialWithLodScalars",
+      "path": "src/infrastructure/solavis-engine/character-lod.ts",
+      "line": 142,
+      "endLine": 145,
+      "text": "type MaterialWithLodScalars = THREE.Material & {\n  envMapIntensity?: number;\n  roughness?: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -6814,6 +6862,62 @@
       "line": 20,
       "endLine": 33,
       "text": "export interface SolavisEngineConfig {\n  readonly canvas?: HTMLCanvasElement;\n  readonly qualityTier?: SolavisQualityTier;\n  readonly antialias?: boolean;\n  readonly alpha?: boolean;\n  readonly preserveDrawingBuffer?: boolean;\n  readonly powerPreference?: WebGLPowerPreference;\n  readonly shadowMapEnabled?: boolean;\n  readonly shadowMapType?: THREE.ShadowMapType;\n  readonly toneMappingExposure?: number;\n  readonly maxPixelRatio?: number;\n  readonly onContextLost?: (event: Event) => void;\n  readonly onContextRestored?: (event: Event) => void;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisHairSlot",
+      "path": "src/infrastructure/solavis-engine/hair-material.ts",
+      "line": 18,
+      "endLine": 18,
+      "text": "export type SolavisHairSlot = 'hair' | 'beard' | 'eyebrows';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisHairAlphaMode",
+      "path": "src/infrastructure/solavis-engine/hair-material.ts",
+      "line": 20,
+      "endLine": 20,
+      "text": "export type SolavisHairAlphaMode = 'opaque' | 'alpha-hash';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisHairRootPolarity",
+      "path": "src/infrastructure/solavis-engine/hair-material.ts",
+      "line": 22,
+      "endLine": 22,
+      "text": "export type SolavisHairRootPolarity = 'top' | 'bottom';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisHairSourceMaps",
+      "path": "src/infrastructure/solavis-engine/hair-material.ts",
+      "line": 24,
+      "endLine": 31,
+      "text": "export interface SolavisHairSourceMaps {\n  readonly map?: THREE.Texture | null;\n  readonly normalMap?: THREE.Texture | null;\n  readonly roughnessMap?: THREE.Texture | null;\n  readonly metalnessMap?: THREE.Texture | null;\n  readonly aoMap?: THREE.Texture | null;\n  readonly alphaMap?: THREE.Texture | null;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisHairMaterialParams",
+      "path": "src/infrastructure/solavis-engine/hair-material.ts",
+      "line": 33,
+      "endLine": 51,
+      "text": "export interface SolavisHairMaterialParams {\n  readonly slot?: SolavisHairSlot;\n  readonly alphaMode?: SolavisHairAlphaMode;\n  readonly side?: THREE.Side;\n  readonly baseColor?: THREE.ColorRepresentation;\n  readonly highlightColor?: THREE.ColorRepresentation;\n  readonly highlightStrength?: number;\n  readonly graying?: number;\n  readonly roughness?: number;\n  readonly metalness?: number;\n  readonly rootAoStrength?: number;\n  readonly rootPolarity?: SolavisHairRootPolarity;\n  readonly rootMinY?: number;\n  readonly rootSpanY?: number;\n  readonly specularShift?: number;\n  readonly strandAxis?: readonly [number, number, number];\n  readonly lightDirection?: readonly [number, number, number];\n  readonly sourceMaps?: SolavisHairSourceMaps;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisHairShaderUniforms",
+      "path": "src/infrastructure/solavis-engine/hair-material.ts",
+      "line": 53,
+      "endLine": 64,
+      "text": "export interface SolavisHairShaderUniforms {\n  readonly uHairHighlightColor: { value: THREE.Color };\n  readonly uHairHighlightStrength: { value: number };\n  readonly uHairGraying: { value: number };\n  readonly uHairRootAoStrength: { value: number };\n  readonly uHairRootPolarity: { value: number };\n  readonly uHairRootMinY: { value: number };\n  readonly uHairRootSpanY: { value: number };\n  readonly uHairSpecShift: { value: number };\n  readonly uHairStrandAxis: { value: THREE.Vector3 };\n  readonly uHairLightDir: { value: THREE.Vector3 };\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisHairMaterialHandle",
+      "path": "src/infrastructure/solavis-engine/hair-material.ts",
+      "line": 66,
+      "endLine": 73,
+      "text": "export interface SolavisHairMaterialHandle {\n  readonly kind: 'solavis-hair-v1';\n  readonly slot: SolavisHairSlot;\n  readonly ownsTextures: false;\n  alphaMode: SolavisHairAlphaMode;\n  customSide: THREE.Side | undefined;\n  readonly uniforms: SolavisHairShaderUniforms;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
@@ -6907,33 +7011,41 @@
       "kind": "InterfaceDeclaration",
       "name": "SolavisMaterialSnapshot",
       "path": "src/infrastructure/solavis-engine/pbr.ts",
-      "line": 100,
-      "endLine": 106,
+      "line": 103,
+      "endLine": 109,
       "text": "export interface SolavisMaterialSnapshot {\n  readonly material: THREE.Material;\n  readonly color: THREE.Color | null;\n  readonly roughness: number | null;\n  readonly metalness: number | null;\n  readonly envMapIntensity: number | null;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "WebGL2SamplesContext",
+      "path": "src/infrastructure/solavis-engine/postfx.ts",
+      "line": 23,
+      "endLine": 33,
+      "text": "interface WebGL2SamplesContext {\n  readonly MAX_SAMPLES?: number;\n  readonly RENDERBUFFER?: number;\n  readonly RGBA16F?: number;\n  readonly SAMPLES?: number;\n  readonly NO_ERROR?: number;\n  getParameter?: (pname: number) => unknown;\n  getExtension?: (name: string) => unknown;\n  getInternalformatParameter?: (target: number, internalformat: number, pname: number) => unknown;\n  getError?: () => number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisBloomParams",
       "path": "src/infrastructure/solavis-engine/postfx.ts",
-      "line": 19,
-      "endLine": 23,
+      "line": 35,
+      "endLine": 39,
       "text": "export interface SolavisBloomParams {\n  readonly strength: number;\n  readonly radius: number;\n  readonly threshold: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisContactAoParams",
       "path": "src/infrastructure/solavis-engine/postfx.ts",
-      "line": 25,
-      "endLine": 29,
+      "line": 41,
+      "endLine": 45,
       "text": "export interface SolavisContactAoParams {\n  readonly enabled: boolean;\n  readonly blendIntensity: number;\n  readonly radius: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisPostFxOptions",
       "path": "src/infrastructure/solavis-engine/postfx.ts",
-      "line": 31,
-      "endLine": 34,
-      "text": "export interface SolavisPostFxOptions {\n  readonly preserveRendererInfo?: boolean;\n  readonly defaultBloom?: SolavisBloomParams;\n}"
+      "line": 47,
+      "endLine": 51,
+      "text": "export interface SolavisPostFxOptions {\n  readonly preserveRendererInfo?: boolean;\n  readonly defaultBloom?: SolavisBloomParams;\n  readonly qualityTier?: SolavisQualityTier;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -7006,6 +7118,22 @@
       "line": 81,
       "endLine": 93,
       "text": "export interface SolavisStageInput {\n  readonly moodId?: unknown;\n  readonly cameraPresetId?: unknown;\n  readonly revealLevel?: unknown;\n  readonly revealTransitionMs?: unknown;\n  readonly focus?: {\n    readonly primary?: unknown;\n    readonly secondary?: unknown;\n  } | null;\n  readonly entities?: unknown;\n  readonly programRevision?: unknown;\n  readonly updatedAt?: unknown;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisRendererInfoLike",
+      "path": "src/infrastructure/solavis-engine/telemetry.ts",
+      "line": 16,
+      "endLine": 25,
+      "text": "export interface SolavisRendererInfoLike {\n  readonly render?: {\n    readonly triangles?: number;\n    readonly calls?: number;\n  };\n  readonly memory?: {\n    readonly textures?: number;\n    readonly geometries?: number;\n  };\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisFrameTelemetrySnapshot",
+      "path": "src/infrastructure/solavis-engine/telemetry.ts",
+      "line": 27,
+      "endLine": 39,
+      "text": "export interface SolavisFrameTelemetrySnapshot {\n  readonly sampleCount: number;\n  readonly windowSize: number;\n  readonly frameTimeMs: number;\n  readonly avgFrameTimeMs: number;\n  readonly maxFrameTimeMs: number;\n  readonly fps: number;\n  readonly triangles: number;\n  readonly drawCalls: number;\n  readonly textures: number;\n  readonly geometries: number;\n  readonly activeSamples: number;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",

@@ -59,6 +59,9 @@ export function disposeSolavisObject3DGpuResources(root: THREE.Object3D): void {
       for (const mat of mats) {
         if (!mat) continue;
         materials.add(mat);
+        const hairMeta = (mat.userData as { solavisHair?: { ownsTextures?: boolean } } | undefined)
+          ?.solavisHair;
+        if (hairMeta?.ownsTextures === false) continue;
         for (const value of Object.values(mat)) {
           if (value instanceof THREE.Texture) textures.add(value);
         }
