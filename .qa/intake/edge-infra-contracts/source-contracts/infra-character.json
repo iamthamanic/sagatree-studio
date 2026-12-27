@@ -1319,7 +1319,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/hair-material.ts",
-      "sha256": "a4f2845cecd73f118e0d2956bb78abaa7e160d9b52c8ff1730a143b931e25109"
+      "sha256": "8e9c2767718783574275b571867509cd50eb7933268c52ac3f1206395fb1582b"
     },
     {
       "path": "src/infrastructure/solavis-engine/ibl.ts",
@@ -1327,15 +1327,19 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "ce029095ff3cc57c4bb9c27ab63a01cca7fbe0f5afc9cca991428b566e2760bf"
+      "sha256": "8acc5906dc2bf28b42cf2ee85ecc29a3ffa57937f51a35d46844218edc44f9c7"
     },
     {
       "path": "src/infrastructure/solavis-engine/moods.ts",
       "sha256": "3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621"
     },
     {
+      "path": "src/infrastructure/solavis-engine/outline.ts",
+      "sha256": "2e2b671d43bef02b1877e52bf3a947448dd43629f6537251b031fd4739f1a47b"
+    },
+    {
       "path": "src/infrastructure/solavis-engine/pbr.ts",
-      "sha256": "682df1c1cf2f3b1de032236263573400aa8cc344ef33681e4b83711df6c6bfd0"
+      "sha256": "36b01235edd46b04aaf2bb4fa332c5d9b6c152db5a935ca1cceadf7895fa0fbf"
     },
     {
       "path": "src/infrastructure/solavis-engine/postfx.ts",
@@ -1344,6 +1348,10 @@
     {
       "path": "src/infrastructure/solavis-engine/quality.ts",
       "sha256": "d119293f5868e87ac38b3192d844bf65e9e906d26af79da63ab4f3c4f9692d0f"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/soft-toon.ts",
+      "sha256": "d2bc1b67060727ab16f9b8adc682fcfa269172fe6c0365223f518a863f3d6e9d"
     },
     {
       "path": "src/infrastructure/solavis-engine/stage.ts",
@@ -8903,57 +8911,65 @@
       "kind": "TypeAliasDeclaration",
       "name": "SolavisHairSlot",
       "path": "src/infrastructure/solavis-engine/hair-material.ts",
-      "line": 18,
-      "endLine": 18,
+      "line": 23,
+      "endLine": 23,
       "text": "export type SolavisHairSlot = 'hair' | 'beard' | 'eyebrows';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SolavisHairAlphaMode",
       "path": "src/infrastructure/solavis-engine/hair-material.ts",
-      "line": 20,
-      "endLine": 20,
+      "line": 25,
+      "endLine": 25,
       "text": "export type SolavisHairAlphaMode = 'opaque' | 'alpha-hash';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SolavisHairRootPolarity",
       "path": "src/infrastructure/solavis-engine/hair-material.ts",
-      "line": 22,
-      "endLine": 22,
+      "line": 27,
+      "endLine": 27,
       "text": "export type SolavisHairRootPolarity = 'top' | 'bottom';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisHairSoftToonOptions",
+      "path": "src/infrastructure/solavis-engine/hair-material.ts",
+      "line": 29,
+      "endLine": 35,
+      "text": "export interface SolavisHairSoftToonOptions {\n  readonly lightingMood?: SolavisSoftToonLightingMood;\n  readonly strength?: number;\n  readonly shadowTint?: THREE.ColorRepresentation;\n  readonly rimColor?: THREE.ColorRepresentation;\n  readonly rimStrength?: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisHairSourceMaps",
       "path": "src/infrastructure/solavis-engine/hair-material.ts",
-      "line": 24,
-      "endLine": 31,
+      "line": 37,
+      "endLine": 44,
       "text": "export interface SolavisHairSourceMaps {\n  readonly map?: THREE.Texture | null;\n  readonly normalMap?: THREE.Texture | null;\n  readonly roughnessMap?: THREE.Texture | null;\n  readonly metalnessMap?: THREE.Texture | null;\n  readonly aoMap?: THREE.Texture | null;\n  readonly alphaMap?: THREE.Texture | null;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisHairMaterialParams",
       "path": "src/infrastructure/solavis-engine/hair-material.ts",
-      "line": 33,
-      "endLine": 51,
-      "text": "export interface SolavisHairMaterialParams {\n  readonly slot?: SolavisHairSlot;\n  readonly alphaMode?: SolavisHairAlphaMode;\n  readonly side?: THREE.Side;\n  readonly baseColor?: THREE.ColorRepresentation;\n  readonly highlightColor?: THREE.ColorRepresentation;\n  readonly highlightStrength?: number;\n  readonly graying?: number;\n  readonly roughness?: number;\n  readonly metalness?: number;\n  readonly rootAoStrength?: number;\n  readonly rootPolarity?: SolavisHairRootPolarity;\n  readonly rootMinY?: number;\n  readonly rootSpanY?: number;\n  readonly specularShift?: number;\n  readonly strandAxis?: readonly [number, number, number];\n  readonly lightDirection?: readonly [number, number, number];\n  readonly sourceMaps?: SolavisHairSourceMaps;\n}"
+      "line": 46,
+      "endLine": 69,
+      "text": "export interface SolavisHairMaterialParams {\n  readonly slot?: SolavisHairSlot;\n  readonly alphaMode?: SolavisHairAlphaMode;\n  readonly side?: THREE.Side;\n  readonly baseColor?: THREE.ColorRepresentation;\n  readonly highlightColor?: THREE.ColorRepresentation;\n  readonly highlightStrength?: number;\n  readonly graying?: number;\n  readonly roughness?: number;\n  readonly metalness?: number;\n  readonly rootAoStrength?: number;\n  readonly rootPolarity?: SolavisHairRootPolarity;\n  readonly rootMinY?: number;\n  readonly rootSpanY?: number;\n  readonly specularShift?: number;\n  readonly strandAxis?: readonly [number, number, number];\n  /** View-space light direction vector. */\n  readonly lightDirection?: readonly [number, number, number];\n  /** Optional Soft-Toon lighting curve aligned with skin/garment mood presets. */\n  readonly softToon?: boolean | SolavisHairSoftToonOptions;\n  /** Note: `alphaMode: 'alpha-hash'` always excludes outline (fail-closed). */\n  readonly outlineExcluded?: boolean;\n  readonly sourceMaps?: SolavisHairSourceMaps;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisHairShaderUniforms",
       "path": "src/infrastructure/solavis-engine/hair-material.ts",
-      "line": 53,
-      "endLine": 64,
-      "text": "export interface SolavisHairShaderUniforms {\n  readonly uHairHighlightColor: { value: THREE.Color };\n  readonly uHairHighlightStrength: { value: number };\n  readonly uHairGraying: { value: number };\n  readonly uHairRootAoStrength: { value: number };\n  readonly uHairRootPolarity: { value: number };\n  readonly uHairRootMinY: { value: number };\n  readonly uHairRootSpanY: { value: number };\n  readonly uHairSpecShift: { value: number };\n  readonly uHairStrandAxis: { value: THREE.Vector3 };\n  readonly uHairLightDir: { value: THREE.Vector3 };\n}"
+      "line": 71,
+      "endLine": 86,
+      "text": "export interface SolavisHairShaderUniforms {\n  readonly uHairHighlightColor: { value: THREE.Color };\n  readonly uHairHighlightStrength: { value: number };\n  readonly uHairGraying: { value: number };\n  readonly uHairRootAoStrength: { value: number };\n  readonly uHairRootPolarity: { value: number };\n  readonly uHairRootMinY: { value: number };\n  readonly uHairRootSpanY: { value: number };\n  readonly uHairSpecShift: { value: number };\n  readonly uHairStrandAxis: { value: THREE.Vector3 };\n  readonly uHairLightDir: { value: THREE.Vector3 };\n  readonly uHairSoftToonStrength: { value: number };\n  readonly uHairShadowTint: { value: THREE.Color };\n  readonly uHairRimColor: { value: THREE.Color };\n  readonly uHairRimStrength: { value: number };\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisHairMaterialHandle",
       "path": "src/infrastructure/solavis-engine/hair-material.ts",
-      "line": 66,
-      "endLine": 73,
-      "text": "export interface SolavisHairMaterialHandle {\n  readonly kind: 'solavis-hair-v1';\n  readonly slot: SolavisHairSlot;\n  readonly ownsTextures: false;\n  alphaMode: SolavisHairAlphaMode;\n  customSide: THREE.Side | undefined;\n  readonly uniforms: SolavisHairShaderUniforms;\n}"
+      "line": 88,
+      "endLine": 97,
+      "text": "export interface SolavisHairMaterialHandle {\n  readonly kind: 'solavis-hair-v1';\n  readonly slot: SolavisHairSlot;\n  readonly ownsTextures: false;\n  alphaMode: SolavisHairAlphaMode;\n  customSide: THREE.Side | undefined;\n  outlineExcluded: boolean | undefined;\n  softToonMood: SolavisSoftToonLightingMood;\n  readonly uniforms: SolavisHairShaderUniforms;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
@@ -9045,10 +9061,34 @@
     },
     {
       "kind": "InterfaceDeclaration",
+      "name": "SolavisOutlineOptions",
+      "path": "src/infrastructure/solavis-engine/outline.ts",
+      "line": 23,
+      "endLine": 31,
+      "text": "export interface SolavisOutlineOptions {\n  readonly widthFactor?: number;\n  readonly minWorldWidth?: number;\n  readonly maxWorldWidth?: number;\n  readonly color?: THREE.ColorRepresentation;\n  readonly qualityTier?: SolavisQualityTier;\n  readonly enabled?: boolean;\n  readonly extraExcludePattern?: RegExp;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisOutlineStats",
+      "path": "src/infrastructure/solavis-engine/outline.ts",
+      "line": 33,
+      "endLine": 39,
+      "text": "export interface SolavisOutlineStats {\n  readonly attachedCount: number;\n  readonly activeDrawCalls: number;\n  readonly enabled: boolean;\n  readonly qualityTier: SolavisQualityTier;\n  readonly disposed: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "OutlineEntry",
+      "path": "src/infrastructure/solavis-engine/outline.ts",
+      "line": 41,
+      "endLine": 45,
+      "text": "interface OutlineEntry {\n  readonly source: THREE.Mesh;\n  readonly outlineMesh: THREE.Mesh;\n  readonly isSkinned: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
       "name": "SolavisMaterialSnapshot",
       "path": "src/infrastructure/solavis-engine/pbr.ts",
-      "line": 103,
-      "endLine": 109,
+      "line": 110,
+      "endLine": 116,
       "text": "export interface SolavisMaterialSnapshot {\n  readonly material: THREE.Material;\n  readonly color: THREE.Color | null;\n  readonly roughness: number | null;\n  readonly metalness: number | null;\n  readonly envMapIntensity: number | null;\n}"
     },
     {
@@ -9098,6 +9138,78 @@
       "line": 10,
       "endLine": 19,
       "text": "export interface SolavisQualityProfile {\n  readonly tier: SolavisQualityTier;\n  readonly labelDe: string;\n  readonly maxPixelRatio: number;\n  readonly antialias: boolean;\n  readonly shadowMapSize: number;\n  readonly enablePostFx: boolean;\n  readonly enableNearGtao: boolean;\n  readonly enableSecondaryMotion: boolean;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisSoftToonMode",
+      "path": "src/infrastructure/solavis-engine/soft-toon.ts",
+      "line": 21,
+      "endLine": 21,
+      "text": "export type SolavisSoftToonMode = 'soft-toon' | 'pbr';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisSoftToonLightingMood",
+      "path": "src/infrastructure/solavis-engine/soft-toon.ts",
+      "line": 23,
+      "endLine": 23,
+      "text": "export type SolavisSoftToonLightingMood = 'daylight' | 'tavern' | 'cyberpunk_neon';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisSoftToonSurfaceKind",
+      "path": "src/infrastructure/solavis-engine/soft-toon.ts",
+      "line": 25,
+      "endLine": 25,
+      "text": "export type SolavisSoftToonSurfaceKind = 'skin' | 'garment' | 'hair' | 'metal';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisSoftToonMoodPreset",
+      "path": "src/infrastructure/solavis-engine/soft-toon.ts",
+      "line": 27,
+      "endLine": 36,
+      "text": "export interface SolavisSoftToonMoodPreset {\n  /** sRGB hex color (converted to linear by Three.js ColorManagement). */\n  readonly shadowTint: string;\n  readonly shadowStrength: number;\n  /** View-space light direction vector. */\n  readonly lightDirection: readonly [number, number, number];\n  readonly rimColor: string;\n  readonly rimStrength: number;\n  readonly rimPower: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisSoftToonSurfaceDefaults",
+      "path": "src/infrastructure/solavis-engine/soft-toon.ts",
+      "line": 38,
+      "endLine": 46,
+      "text": "export interface SolavisSoftToonSurfaceDefaults {\n  readonly terminatorShift: number;\n  readonly terminatorSoftness: number;\n  readonly shadowStrengthScale: number;\n  readonly specColor: string;\n  readonly specStrength: number;\n  readonly specPower: number;\n  readonly rimStrengthScale: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisSoftToonOptions",
+      "path": "src/infrastructure/solavis-engine/soft-toon.ts",
+      "line": 48,
+      "endLine": 65,
+      "text": "export interface SolavisSoftToonOptions {\n  readonly mode?: SolavisSoftToonMode;\n  readonly lightingMood?: SolavisSoftToonLightingMood;\n  readonly surfaceKind?: SolavisSoftToonSurfaceKind;\n  readonly shadowTint?: THREE.ColorRepresentation;\n  readonly shadowStrength?: number;\n  readonly terminatorShift?: number;\n  readonly terminatorSoftness?: number;\n  readonly specColor?: THREE.ColorRepresentation;\n  readonly specStrength?: number;\n  readonly specPower?: number;\n  readonly rimColor?: THREE.ColorRepresentation;\n  readonly rimStrength?: number;\n  readonly rimPower?: number;\n  /** View-space light direction vector. */\n  readonly lightDirection?: readonly [number, number, number];\n  readonly excludePattern?: RegExp;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisSoftToonUpdatePatch",
+      "path": "src/infrastructure/solavis-engine/soft-toon.ts",
+      "line": 67,
+      "endLine": 67,
+      "text": "export type SolavisSoftToonUpdatePatch = Omit<SolavisSoftToonOptions, 'surfaceKind'>;"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisSoftToonUniforms",
+      "path": "src/infrastructure/solavis-engine/soft-toon.ts",
+      "line": 69,
+      "endLine": 82,
+      "text": "export interface SolavisSoftToonUniforms {\n  readonly uSoftToonWeight: { value: number };\n  readonly uSoftToonShadowTint: { value: THREE.Color };\n  readonly uSoftToonShadowStrength: { value: number };\n  readonly uSoftToonTerminatorShift: { value: number };\n  readonly uSoftToonTerminatorSoftness: { value: number };\n  readonly uSoftToonSpecColor: { value: THREE.Color };\n  readonly uSoftToonSpecStrength: { value: number };\n  readonly uSoftToonSpecPower: { value: number };\n  readonly uSoftToonRimColor: { value: THREE.Color };\n  readonly uSoftToonRimStrength: { value: number };\n  readonly uSoftToonRimPower: { value: number };\n  readonly uSoftToonLightDir: { value: THREE.Vector3 };\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisSoftToonHandle",
+      "path": "src/infrastructure/solavis-engine/soft-toon.ts",
+      "line": 84,
+      "endLine": 97,
+      "text": "export interface SolavisSoftToonHandle {\n  readonly kind: 'solavis-soft-toon-v1';\n  readonly ownsTextures: false;\n  readonly surfaceKind: SolavisSoftToonSurfaceKind;\n  mode: SolavisSoftToonMode;\n  lightingMood: SolavisSoftToonLightingMood;\n  readonly uniforms: SolavisSoftToonUniforms;\n  readonly wrappedOnBeforeCompile: THREE.Material['onBeforeCompile'];\n  readonly wrappedCacheKey: THREE.Material['customProgramCacheKey'];\n  readonly prevOnBeforeCompile: THREE.Material['onBeforeCompile'];\n  readonly prevCacheKey: THREE.Material['customProgramCacheKey'];\n  readonly prevClone: THREE.Material['clone'];\n  readonly hadOwnUserDataMarker: boolean;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
