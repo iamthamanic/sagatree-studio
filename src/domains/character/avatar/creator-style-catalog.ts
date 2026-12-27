@@ -148,6 +148,30 @@ export function validateHornStyle(input: unknown): AvatarHornStyleV1 {
   };
 }
 
+export const EYEBROW_TRAIT_IDS = [
+  'eyebrow-natural',
+  'eyebrow-thick',
+  'eyebrow-arched',
+  'eyebrow-sharp',
+  'eyebrow-scarred',
+  'eyebrow-noble',
+] as const;
+
+export type EyebrowTraitId = (typeof EYEBROW_TRAIT_IDS)[number];
+
+export const EYEBROW_TRAIT_LABELS_DE: Readonly<Record<EyebrowTraitId, string>> = {
+  'eyebrow-natural': 'Natürlich',
+  'eyebrow-thick': 'Dicht',
+  'eyebrow-arched': 'Geschwungen',
+  'eyebrow-sharp': 'Markant',
+  'eyebrow-scarred': 'Vernarbt',
+  'eyebrow-noble': 'Edel',
+};
+
+export function isEyebrowTraitId(v: unknown): v is EyebrowTraitId {
+  return typeof v === 'string' && (EYEBROW_TRAIT_IDS as readonly string[]).includes(v);
+}
+
 export const MAX_CUSTOM_DECAL_DATA_URL_LENGTH = 180_000;
 export const MAX_CUSTOM_DECAL_DIMENSION = 1024;
 const CUSTOM_DECAL_RE = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/;

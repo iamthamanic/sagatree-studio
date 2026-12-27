@@ -8,6 +8,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import {
+  getStarterOutfitGearStat,
   isAllowedTraitId,
   listTraitOptionsForGroup,
   traitGroupLabel,
@@ -15,7 +16,11 @@ import {
   type AvatarTraitOption,
   type ContentPackSetting,
 } from '../../../domains/character/avatar';
-import { hasModular3dAsset } from '../../../infrastructure/character/avatar/trait-asset-allowlist';
+import {
+  hasModular3dAsset,
+  resolveTraitThumbnailUrl,
+  type TraitThumbnailGroup,
+} from '../../../infrastructure/character/avatar/trait-asset-allowlist';
 import { Button } from '../../../shared/ui/button';
 
 export type TraitGroupLoadState =
@@ -42,6 +47,7 @@ interface TraitCardPickerProps {
   optionsOverride?: readonly AvatarTraitOption[];
   groupDataAttrOverride?: string;
   allowOptionIds?: readonly string[];
+  thumbnailGroup?: TraitThumbnailGroup;
 }
 
 function traitSwatchClass(groupId: AvatarTraitGroupId, traitId: string): string {
@@ -70,8 +76,14 @@ export function TraitCardPicker({
   optionsOverride,
   groupDataAttrOverride,
   allowOptionIds,
+  thumbnailGroup,
 }: TraitCardPickerProps) {
   const [localSetting, setLocalSetting] = useState<ContentPackSetting | 'all'>(settingFilter);
+  const [failedThumbUrls, setFailedThumbUrls] = useState<Record<string, true>>({});
+  const allOptions = (optionsOverride ?? listTraitOptionsForGroup(groupId, { setting: 'all' })).filter(
+    (opt) => hasReal3dEffect(groupId, opt.id),
+  );
+  const hasFilterableSettings = allOptions.some((opt) => opt.setting === 'fantasy' || opt.setting === 'sci-fi');
   const rawOptions = optionsOverride
     ? optionsOverride.filter(
         (opt) => localSetting === 'all' || opt.setting === localSetting || opt.setting === 'neutral',
@@ -79,6 +91,8 @@ export function TraitCardPicker({
     : listTraitOptionsForGroup(groupId, { setting: localSetting });
   const options = rawOptions.filter((opt) => hasReal3dEffect(groupId, opt.id));
   const label = labelOverride ?? traitGroupLabel(groupId);
+  const activeGearStat = groupId === 'clothing' ? getStarterOutfitGearStat(value) : null;
+  const activeGearLabel = groupId === 'clothing' ? allOptions.find((opt) => opt.id === value)?.label ?? value : null;
   const listRef = useRef<HTMLDivElement>(null);
   const prevStatusRef = useRef(loadState.status);
   const retryInitiatedRef = useRef(false);
@@ -110,34 +124,53 @@ export function TraitCardPicker({
     <div className="space-y-2" data-trait-group={groupDataAttrOverride ?? groupId}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-medium">{label}</p>
-        <div
-          className="flex flex-wrap gap-1"
-          role="group"
-          aria-label={`Setting-Filter für ${label}`}
-        >
-          {(['all', 'fantasy', 'sci-fi'] as const).map((setting) => (
-            <button
-              key={setting}
-              type="button"
-              className={`min-h-11 rounded border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
-                localSetting === setting
-                  ? 'border-primary bg-primary text-primary-foreground hover:border-accent'
-                  : 'border-border bg-background hover:border-accent hover:text-foreground'
-              }`}
-              data-content-pack-setting={setting}
-              aria-pressed={localSetting === setting}
-              onClick={() => setLocalSetting(setting)}
-            >
-              {setting === 'all' ? 'Alle' : setting === 'fantasy' ? 'Fantasy' : 'Sci-Fi'}
-            </button>
-          ))}
-        </div>
+        {hasFilterableSettings ? (
+          <div
+            className="flex flex-wrap gap-1"
+            role="group"
+            aria-label={`Setting-Filter für ${label}`}
+          >
+            {(['all', 'fantasy', 'sci-fi'] as const).map((setting) => (
+              <button
+                key={setting}
+                type="button"
+                className={`min-h-11 min-w-11 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+                  localSetting === setting
+                    ? 'border-primary bg-primary text-primary-foreground hover:border-accent'
+                    : 'border-border bg-background hover:border-accent hover:text-foreground'
+                }`}
+                data-content-pack-setting={setting}
+                aria-pressed={localSetting === setting}
+                onClick={() => setLocalSetting(setting)}
+              >
+                {setting === 'all' ? 'Alle' : setting === 'fantasy' ? 'Fantasy' : 'Sci-Fi'}
+              </button>
+            ))}
+          </div>
+        ) : null}
         {loadState.status === 'loading' && (
           <span className="text-xs text-muted-foreground" role="status">
             Lade …
           </span>
         )}
       </div>
+
+      {activeGearStat ? (
+        <div
+          className="flex flex-wrap items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs"
+          data-testid="starter-gear-stat-summary"
+          role="status"
+          aria-live="polite"
+        >
+          {activeGearLabel ? <span className="font-semibold text-foreground">{activeGearLabel}:</span> : null}
+          <span className="font-semibold text-foreground">{activeGearStat.armorClassLabel}</span>
+          <span className="rounded-md bg-muted px-1.5 py-0.5 text-muted-foreground">{activeGearStat.categoryDe}</span>
+          <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-muted-foreground">
+            {activeGearStat.weightKg.toFixed(1).replace('.', ',')} kg
+          </span>
+          <span className="text-muted-foreground">· Nur Vorschau (kein Einfluss auf Kampfwerte)</span>
+        </div>
+      ) : null}
 
       {options.length === 0 ? (
         <p
@@ -166,6 +199,9 @@ export function TraitCardPicker({
           const isBaseNone = option.id === 'none' || option.id === 'bald';
           const badgeLabel = is3d ? '3D' : isEarMorph ? 'Morph' : null;
           const badgeKind = is3d ? '3d' : isEarMorph ? 'morph' : 'base';
+          const thumbUrl = thumbnailGroup ? resolveTraitThumbnailUrl(thumbnailGroup, option.id) : null;
+          const showThumb = Boolean(thumbUrl && !failedThumbUrls[thumbUrl]);
+          const gearStat = groupId === 'clothing' ? getStarterOutfitGearStat(option.id) : null;
           return (
             <button
               key={option.id}
@@ -181,34 +217,52 @@ export function TraitCardPicker({
                 if (!explicitlyAllowed && !isAllowedTraitId(groupId, option.id)) return;
                 onChange(option.id);
               }}
-              className={`flex min-h-14 touch-manipulation flex-col items-stretch gap-1 rounded-lg border px-2.5 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-disabled:opacity-60 ${
+              className={`flex min-h-14 min-w-0 touch-manipulation flex-col items-stretch gap-1 rounded-lg border px-2.5 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-disabled:cursor-not-allowed aria-disabled:opacity-60 ${
                 selected
                   ? 'border-primary ring-2 ring-primary/70 bg-primary/10'
                   : 'border-border bg-card hover:border-accent'
               }`}
             >
               <span
-                className="relative h-8 w-full rounded-md"
-                style={{ background: traitSwatchClass(groupId, option.id) }}
+                className={`relative w-full overflow-hidden rounded-md ${groupId === 'clothing' ? 'h-24 bg-[#181B21]' : 'h-16 bg-muted/40'}`}
+                style={showThumb ? undefined : { background: traitSwatchClass(groupId, option.id) }}
                 aria-hidden
               >
+                {showThumb && thumbUrl ? (
+                  <img
+                    src={thumbUrl}
+                    alt=""
+                    loading="lazy"
+                    className={`h-full w-full ${groupId === 'clothing' ? 'object-contain' : 'object-cover'}`}
+                    onError={() =>
+                      setFailedThumbUrls((prev) => (prev[thumbUrl] ? prev : { ...prev, [thumbUrl]: true }))
+                    }
+                  />
+                ) : null}
                 {badgeLabel ? (
                   <span
-                    className={`absolute right-1.5 top-1.5 rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide ${
+                    className={`absolute right-1.5 top-1.5 rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
                       is3d || isEarMorph
                         ? 'bg-primary text-primary-foreground'
-                        : 'bg-background/85 text-foreground/80'
+                        : 'bg-background text-foreground'
                     }`}
                   >
                     {badgeLabel}
                   </span>
                 ) : isBaseNone ? (
-                  <span className="absolute right-1.5 top-1.5 rounded bg-background/85 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-foreground/80">
+                  <span className="absolute right-1.5 top-1.5 rounded-md bg-background px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-foreground">
                     Basis
                   </span>
                 ) : null}
               </span>
-              <span className="text-sm font-medium leading-tight">{option.label}</span>
+              <span className="min-w-0 break-words text-sm font-medium leading-tight">{option.label}</span>
+              {gearStat ? (
+                <span className="flex min-w-0 flex-wrap gap-1 text-[10px] leading-tight text-muted-foreground" data-gear-stat-chips={option.id}>
+                  <span className="rounded-md bg-muted px-1 py-0.5 font-semibold text-foreground">{gearStat.armorClassLabel}</span>
+                  <span className="rounded-md bg-muted px-1 py-0.5">{gearStat.categoryDe}</span>
+                  <span className="rounded-md bg-muted px-1 py-0.5 font-mono">{gearStat.weightKg.toFixed(1).replace('.', ',')} kg</span>
+                </span>
+              ) : null}
               {option.setting ? (
                 <span className="text-[10px] text-muted-foreground">
                   {formatSettingLabel(option.setting)}

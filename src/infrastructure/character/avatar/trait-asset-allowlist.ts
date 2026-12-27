@@ -22,6 +22,7 @@ export type ModularBodyVariant = 'masculine' | 'feminine' | 'neutral';
 export type ModularAssetLayerKind =
   | 'hair'
   | 'beard'
+  | 'eyebrows'
   | 'outfit'
   | 'armor'
   | 'head-prop'
@@ -62,6 +63,15 @@ const BEARD_IDS = [
   'goatee',
   'stubble-cyber',
   'mustache-thin',
+] as const;
+
+const EYEBROW_IDS = [
+  'eyebrow-natural',
+  'eyebrow-thick',
+  'eyebrow-arched',
+  'eyebrow-sharp',
+  'eyebrow-scarred',
+  'eyebrow-noble',
 ] as const;
 
 const OUTFIT_SPECS: Readonly<
@@ -110,6 +120,7 @@ const CYBERWARE_IDS = [
 
 const HAIR_SET = new Set<string>(HAIR_IDS);
 const BEARD_SET = new Set<string>(BEARD_IDS);
+const EYEBROW_SET = new Set<string>(EYEBROW_IDS);
 const HEAD_PROP_SET = new Set<string>(HEAD_PROP_IDS);
 const ACCESSORY_PROP_SET = new Set<string>(ACCESSORY_PROP_IDS);
 const CYBERWARE_SET = new Set<string>(CYBERWARE_IDS);
@@ -123,7 +134,7 @@ export const MODULAR_TRAIT_3D_GROUPS: readonly AvatarTraitGroupId[] = [
 
 const VALID_VARIANTS = new Set<ModularBodyVariant>(['masculine', 'feminine', 'neutral']);
 const ALLOWED_GLB_URL_RE =
-  /^\/assets\/avatars\/(traits\/(hair|beard|head-props|cyberware)|wearables\/outfits)\/[a-z0-9-]+\/(masculine|feminine|neutral)\.glb$/;
+  /^\/assets\/avatars\/(traits\/(hair|beard|eyebrows|head-props|cyberware)|wearables\/outfits)\/[a-z0-9-]+\/(masculine|feminine|neutral)\.glb$/;
 
 const NON_ARMOR_CATEGORIES = new Set([
   'weapon',
@@ -184,6 +195,15 @@ export function resolveModularTraitAssetSpec(
         groupId,
         layerKind: 'beard',
         pathTemplate: `/assets/avatars/traits/beard/${id}/{variant}.glb`,
+        hideRegions: [],
+      };
+    }
+    if (EYEBROW_SET.has(id)) {
+      return {
+        id,
+        groupId,
+        layerKind: 'eyebrows',
+        pathTemplate: `/assets/avatars/traits/eyebrows/${id}/{variant}.glb`,
         hideRegions: [],
       };
     }
@@ -306,6 +326,10 @@ export function listAllShippedModularAssetSpecs(): readonly ModularTraitAssetSpe
     const s = resolveModularTraitAssetSpec('hair', id);
     if (s) out.push(s);
   }
+  for (const id of EYEBROW_IDS) {
+    const s = resolveModularTraitAssetSpec('hair', id);
+    if (s) out.push(s);
+  }
   for (const id of Object.keys(OUTFIT_SPECS)) {
     const s = resolveModularTraitAssetSpec('clothing', id);
     if (s) out.push(s);
@@ -339,6 +363,14 @@ export function parseTraitAssetKey(
   const traitId = match[2];
   if (!isAllowedTraitId(groupId, traitId)) return undefined;
   return { groupId, traitId };
+}
+
+export type TraitThumbnailGroup = 'hair' | 'beard' | 'eyebrows' | 'ears' | 'clothing' | 'accessory';
+
+export function resolveTraitThumbnailUrl(group: TraitThumbnailGroup, traitId: string): string | null {
+  const clean = traitId.trim().toLowerCase();
+  if (!/^[a-z0-9-]+$/.test(clean)) return null;
+  return `/assets/avatars/thumbs/${group}/${clean}.webp`;
 }
 
 export function resolveTraitDisplayName(

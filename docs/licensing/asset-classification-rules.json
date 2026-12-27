@@ -133,7 +133,7 @@
     },
     {
       "id": "avatar-modular-traits-and-wearables-cc0",
-      "match": "^public/assets/avatars/(traits/(hair|beard|head-props|cyberware)|wearables/outfits)/[a-z0-9-]+/(masculine|feminine|neutral)\\.glb$",
+      "match": "^public/assets/avatars/(traits/(hair|beard|eyebrows|head-props|cyberware)|wearables/outfits)/[a-z0-9-]+/(masculine|feminine|neutral)\\.glb$",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -149,7 +149,7 @@
       "source": "Rendered locally in Blender 5.0.1 from SagaTree CC0-1.0 MPFB2 master avatars & modular traits (0 Meshy credits)",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
-      "evidence": "public/assets/avatars/species/PROVENANCE.md",
+      "evidence": "public/assets/avatars/species/PROVENANCE.md; public/assets/avatars/traits/PROVENANCE.md",
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": true,

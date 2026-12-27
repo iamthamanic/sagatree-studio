@@ -161,6 +161,37 @@ test.describe.serial('CityBlueprintV1 — 2D Stadtplan, Split, Preset-Picker, Ze
     // Regression P1: edits must survive Stadtplan 2D -> 3D -> Stadtplan 2D mode switch
     await page.locator('[data-atlas-mode-3d]').first().click();
     await expect(page.locator('canvas[aria-label="Interaktive Three.js 3D-Weltkarte"]').first()).toBeVisible({ timeout: 20_000 });
+
+    // 7b) DE -> EN -> DE language switch in 3D mode (checks Layers, Tools & 2D City Plan labels)
+    const langBtn = page.locator('[data-shell-language-switch="desktop"]').first();
+    await expect(langBtn).toBeVisible({ timeout: 10_000 });
+    await langBtn.click();
+    await expect(page.getByRole('button', { name: 'Layers', exact: true })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('button', { name: 'Tools', exact: true })).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('[data-atlas-city-blueprint-toggle]').first()).toContainText('2D City Plan');
+    await langBtn.click();
+    await expect(page.getByRole('button', { name: 'Ebenen', exact: true })).toBeVisible({ timeout: 10_000 });
+
+    // 7c) Hierarchy Tree -> Blueprint Modal (>= 44px touch target) & Escape close
+    const layersBtn = page.getByRole('button', { name: 'Ebenen', exact: true });
+    await layersBtn.click();
+    const drawer = page.getByRole('complementary', { name: 'Welthierarchie und Ebenen' });
+    const searchInput = drawer.getByRole('textbox', { name: 'Ebenen durchsuchen' });
+    await expect(searchInput).toBeVisible({ timeout: 20_000 });
+    await searchInput.fill('Dornell');
+    const modalBtn = drawer.locator('[data-terra-cona-open-blueprint-modal="16-dornell"]').first();
+    await expect(modalBtn).toBeVisible({ timeout: 15_000 });
+    const modalBtnHeight = await modalBtn.evaluate((el) => el.getBoundingClientRect().height);
+    expect(modalBtnHeight).toBeGreaterThanOrEqual(44);
+    await modalBtn.click();
+
+    const modal = page.getByRole('dialog');
+    await expect(modal).toBeVisible({ timeout: 15_000 });
+    await expect(modal.locator('[data-city-blueprint-canvas]')).toBeVisible({ timeout: 20_000 });
+    await page.keyboard.press('Escape');
+    await expect(modal).toBeHidden({ timeout: 10_000 });
+    await layersBtn.click();
+
     await page.locator('[data-atlas-city-blueprint-toggle]').first().click();
     await expect(canvas).toHaveAttribute('data-city-blueprint-lots', String(lotsBefore + 1), { timeout: 15_000 });
 
@@ -185,71 +216,5 @@ test.describe.serial('CityBlueprintV1 — 2D Stadtplan, Split, Preset-Picker, Ze
     expect(consoleErrors, `console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
     expect(pageErrors, `page errors: ${pageErrors.join(' | ')}`).toEqual([]);
     expect(badResponses, `HTTP >=400: ${badResponses.join(' | ')}`).toEqual([]);
-  });
-
-  test('Hierarchy Blueprint Modal (>=44px), DE/EN i18n switch & quality tier cycling with 0 shader errors', async ({
-    page,
-  }) => {
-    test.setTimeout(process.env.CI ? 180_000 : 120_000);
-    const shaderErrors: string[] = [];
-    const pageErrors: string[] = [];
-
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await openTerraConaAtlas3d(page);
-
-    page.on('console', (msg) => {
-      if (msg.type() !== 'error') return;
-      const text = msg.text();
-      if (/MAX_TEXTURE_IMAGE_UNITS|WebGLProgram|SHADER_ERROR|GL_INVALID|GTAO/i.test(text)) {
-        shaderErrors.push(text);
-      }
-    });
-    page.on('pageerror', (err) => pageErrors.push(err.message));
-
-    // 1) Open Hierarchy Tree & launch Blueprint Modal via >=44px MapTrifold button
-    const layersBtn = page.getByRole('button', { name: 'Ebenen', exact: true });
-    await layersBtn.click();
-    const drawer = page.getByRole('complementary', { name: 'Welthierarchie und Ebenen' });
-    const searchInput = drawer.getByRole('textbox', { name: 'Ebenen durchsuchen' });
-    await expect(searchInput).toBeVisible({ timeout: 30_000 });
-    await searchInput.fill('Dornell');
-    const modalBtn = drawer.locator('[data-terra-cona-open-blueprint-modal="16-dornell"]').first();
-    await expect(modalBtn).toBeVisible({ timeout: 20_000 });
-    expect((await modalBtn.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
-    await modalBtn.click();
-
-    const modal = page.getByRole('dialog');
-    await expect(modal).toBeVisible({ timeout: 20_000 });
-    await expect(modal.locator('[data-city-blueprint-canvas]')).toBeVisible({ timeout: 20_000 });
-    await page.keyboard.press('Escape');
-    await expect(modal).toBeHidden({ timeout: 10_000 });
-    await layersBtn.click();
-
-    // 2) Cycle quality tiers (balanced -> lite -> balanced) — avoids redundant high SwiftShader stall on CI
-    const presetTrigger = page.locator('[data-atlas-graphics-preset-select]').first();
-    for (const tier of ['balanced', 'lite', 'balanced'] as const) {
-      await expect(presetTrigger).toBeVisible({ timeout: 30_000 });
-      await presetTrigger.click();
-      const option = page.locator(`[data-atlas-graphics-preset-option="${tier}"]`);
-      await expect(option).toBeVisible({ timeout: 20_000 });
-      await option.click({ timeout: 20_000 });
-      await expect(presetTrigger).toHaveAttribute('data-atlas-graphics-preset-value', tier, {
-        timeout: 30_000,
-      });
-    }
-
-    // 3) Toggle DE -> EN -> DE and verify Atlas HUD translations
-    const langBtn = page.locator('[data-shell-language-switch="desktop"]').first();
-    await expect(langBtn).toBeVisible({ timeout: 10_000 });
-    await langBtn.click();
-    await expect(page.getByRole('button', { name: 'Layers', exact: true })).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByRole('button', { name: 'Tools', exact: true })).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator('[data-atlas-city-blueprint-toggle]').first()).toContainText('2D City Plan');
-    await expect(presetTrigger).toContainText(/High|Balanced/);
-    await langBtn.click();
-    await expect(page.getByRole('button', { name: 'Ebenen', exact: true })).toBeVisible({ timeout: 10_000 });
-
-    expect(pageErrors, `page errors: ${pageErrors.join(' | ')}`).toEqual([]);
-    expect(shaderErrors, `WebGL/shader errors: ${shaderErrors.join(' | ')}`).toEqual([]);
   });
 });

@@ -15,6 +15,7 @@ import type { AvatarMorphFaceKey } from './morph-contract';
 import type { CharacterAvatarDto } from '../domain/character.entity';
 import {
   isCyberwareSeamPatternId,
+  isEyebrowTraitId,
   isLipPatternStyleId,
   sanitizeCustomDecalDataUrl,
   validateHornStyle,
@@ -234,6 +235,8 @@ export interface AvatarHairShaderV1 {
   graying: number;
   /** Optional independent beard trait id so Hair and Beard can be worn simultaneously. */
   beardTraitId?: string;
+  /** Optional independent 3D eyebrow trait id (synced to hair color & graying). */
+  eyebrowTraitId?: string;
 }
 
 export const AVATAR_LIGHTING_MODES = ['daylight', 'tavern', 'cyberpunk_neon'] as const;
@@ -749,12 +752,17 @@ export function validateAvatarCreatorStyle(input: unknown): AvatarCreatorStyleV1
   const rawBeardId =
     typeof rawHair.beardTraitId === 'string' ? rawHair.beardTraitId.trim().toLowerCase() : '';
   const beardTraitId = rawBeardId && rawBeardId !== 'none' && allowedBeardIds.has(rawBeardId) ? rawBeardId : undefined;
+  const rawEyebrowId =
+    typeof rawHair.eyebrowTraitId === 'string' ? rawHair.eyebrowTraitId.trim().toLowerCase() : '';
+  const eyebrowTraitId =
+    rawEyebrowId && rawEyebrowId !== 'none' && isEyebrowTraitId(rawEyebrowId) ? rawEyebrowId : undefined;
   const hair: AvatarHairShaderV1 = {
     baseColor: sanitizeHex(rawHair.baseColor, defaults.hair.baseColor),
     highlightColor: sanitizeHex(rawHair.highlightColor, defaults.hair.highlightColor),
     highlightStrength: clamp(rawHair.highlightStrength, 0, 1, defaults.hair.highlightStrength),
     graying: clamp(rawHair.graying, 0, 1, defaults.hair.graying),
     ...(beardTraitId ? { beardTraitId } : {}),
+    ...(eyebrowTraitId ? { eyebrowTraitId } : {}),
   };
 
   const horns = isPlainRecord(raw.horns) ? validateHornStyle(raw.horns) : undefined;

@@ -1026,4 +1026,5 @@ export {
   type SkinColorPreset,
   type SkinLayerKind,
 } from './creator-style-contract';
-export { CYBERWARE_SEAM_PATTERNS, HORN_COLOR_PRESETS, HORN_SHAPES, LIP_PATTERN_STYLES, MAX_CUSTOM_DECAL_DATA_URL_LENGTH, createDefaultHornStyle, isCyberwareSeamPatternId, isHornShapeId, isLipPatternStyleId, randomizeLipLayer, sanitizeCustomDecalDataUrl, validateHornStyle, type AvatarHornStyleV1, type CyberwareSeamPatternId, type HornShapeId, type LipPatternStyleId } from './creator-style-catalog';
+export { CYBERWARE_SEAM_PATTERNS, EYEBROW_TRAIT_IDS, EYEBROW_TRAIT_LABELS_DE, HORN_COLOR_PRESETS, HORN_SHAPES, LIP_PATTERN_STYLES, MAX_CUSTOM_DECAL_DATA_URL_LENGTH, createDefaultHornStyle, isCyberwareSeamPatternId, isEyebrowTraitId, isHornShapeId, isLipPatternStyleId, randomizeLipLayer, sanitizeCustomDecalDataUrl, validateHornStyle, type AvatarHornStyleV1, type CyberwareSeamPatternId, type EyebrowTraitId, type HornShapeId, type LipPatternStyleId } from './creator-style-catalog';
+export { STARTER_OUTFIT_GEAR_STATS, getStarterOutfitGearStat, type StarterGearCategoryDe, type StarterOutfitGearStatV1 } from './starter-outfit-stats';
