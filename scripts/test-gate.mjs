@@ -4912,6 +4912,14 @@ function checkCc04CharacterEffects() {
       stdio: 'inherit',
     },
   );
+  execFileSync(
+    process.execPath,
+    ['scripts/cc-05a-sculptor-metrics.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
 }
 
 function checkHardeningS3WebglDispose() {

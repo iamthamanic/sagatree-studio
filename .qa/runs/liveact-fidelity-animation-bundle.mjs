@@ -327,6 +327,7 @@ var AvatarAnimationRuntime = class {
       new THREE.MeshStandardMaterial({ color: "#F59E0B", roughness: 0.45, metalness: 0.2 })
     );
     mesh.name = "SagaTreeAnimationAttachmentFixture";
+    mesh.visible = false;
     this.attachment = mesh;
     const defaultAnchor = getAnimationCatalogEntry(this.support.defaultAction ?? "idle")?.attachmentAnchor ?? "hips";
     this.rebindAttachment(defaultAnchor, analysis);

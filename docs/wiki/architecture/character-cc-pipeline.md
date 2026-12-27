@@ -1,5 +1,5 @@
 ---
-title: Character Creator (CC-01..04) & LiveAct Pipeline
+title: Character Creator (CC-01..05A) & LiveAct Pipeline
 updated: 2026-12-26
 status: active
 sources:
@@ -8,27 +8,33 @@ sources:
   - src/app/character/avatar/AvatarFaceTrianglePicker.tsx
   - src/app/character/liveact/index.ts
   - src/app/session/liveact/useLiveActSessionTransport.ts
-  - PR #1417, #1420, #1427, #1432
-  - branch feat/cc-04-aaa-character-fidelity
+  - PR #1417, #1420, #1427, #1432, #1466
+  - branch feat/cc-05a-full-sculptor-and-ui-metrics
 ---
 
-# Character Creator (CC-01..04) & LiveAct Pipeline
+# Character Creator (CC-01..05A) & LiveAct Pipeline
 
-All CC-01/CC-03/CC-04 avatar assets are generated **100% locally with 0 Meshy credits** under **CC0-1.0** using Blender `5.0.1` + MPFB2 (`bl_ext.blender_org.mpfb` `2.0.14`, build `20260225`).
+All CC-01/CC-03/CC-04/CC-05A avatar assets are generated **100% locally with 0 Meshy credits** under **CC0-1.0** using Blender `5.0.1` + MPFB2 (`bl_ext.blender_org.mpfb` `2.0.14`, build `20260225`).
 
-## Master VRMs (CC-01 / CC-04, PR `#1417`)
+## Master VRMs (CC-01 / CC-04 / CC-05A, PR `#1417`, `#1466`)
 
 Source: `public/assets/avatars/species/PROVENANCE.md`.
 
 | Variant | File | Size | Rig | Shape Keys on `Body_Base` |
 | --- | --- | ---: | --- | --- |
-| Masculine | `public/assets/avatars/species/sagatree-master-masculine-v1.vrm` | 5.21 MiB (`5,464,056` B) | 55 bones (21 VRM 1.0 humanoid mapped; 0.00 mm eye-bone error) | 113 (20 body bipolar + 26 face bipolar + `sd_age` + 6 species + 8 face presets + 52 ARKit; `13,872` skin / `15,629` `Body_Base` / `16,440` all-mesh verts) |
-| Feminine | `public/assets/avatars/species/sagatree-master-feminine-v1.vrm` | 5.55 MiB (`5,822,236` B) | same | same (`17,773` all-mesh verts) |
-| Neutral | `public/assets/avatars/species/sagatree-master-neutral-v1.vrm` | 5.54 MiB (`5,814,120` B) | same | same (`17,751` all-mesh verts) |
+| Masculine | `public/assets/avatars/species/sagatree-master-masculine-v1.vrm` | 7.35 MiB (`7,703,188` B) | 55 bones (21 VRM 1.0 humanoid mapped; 0.00 mm eye-bone error) | 199 (27 body bipolar + 39 face bipolar + `sd_age` + 6 species + 8 face presets + 52 ARKit) |
+| Feminine | `public/assets/avatars/species/sagatree-master-feminine-v1.vrm` | 7.87 MiB (`8,257,032` B) | same | same |
+| Neutral | `public/assets/avatars/species/sagatree-master-neutral-v1.vrm` | 7.86 MiB (`8,245,916` B) | same | same |
 
 Sidecars per variant: `*.pack.json` and `*-face-anchors.json` (`SagaTreeFaceAnchorsV1`, targeting `Body_Base` primitive `0`).
-Scripts: `scripts/blender/build-master-avatar.py`, `scripts/blender/prepare-master-textures.py`, `scripts/blender/pack-master-avatars.mjs`.
-Supports 7 species and 23+1 bipolar morphs.
+Scripts: `scripts/blender/build-master-avatar.py`, `scripts/blender/prepare-master-textures.py`, `scripts/blender/pack-master-avatars.mjs`, `scripts/blender/render-face-preset-thumbnails.py`.
+Supports 7 species, 66 bipolar anatomical morphs (27 body + 39 face), real-world age (`0–1000` Jahre) and height (`0.45–5.00 m` with 5 D&D size bands), plus 8 studio-lit `160×160` WebP face-preset thumbnails (`public/assets/avatars/thumbs/face-presets/*.webp`).
+
+### CC-05A Full Anatomical Sculptor & UI Metrics (`feat/cc-05a-full-sculptor-and-ui-metrics`)
+- **66-Morph Catalog (`src/domains/character/avatar/morph-sculptor-catalog.ts`, `morph-contract.ts`, `creator-style-contract.ts`):** Expanded from 23 to **66** MPFB2-backed bipolar morphs (`27` body across 6 regions + `39` face across 6 regions incl. nose hump/bridge/wings/tip, upper/lower lip thickness, eye depth/tilt/spacing, ear point/size/angle, bust/back/stomach/buttocks/pelvis/neck/upper arm/forearm/hand/fingers/thighs/calves/feet). Enforces strict target resolution (`accumulate_targets(..., strict=True)`) yielding `199` shape keys on `Body_Base` (55 bones, `0.00 mm` eye error).
+- **Real Metrics & D&D Scale (`DndHeightAndAgeControls.tsx`, `MorphSliderField.tsx`, `character-studio-model-helpers.ts`):** Age in years (`0–1000` Jahre + life-stage badge + direct numeric input; preserves `data-testid="avatar-morph-age"`), Height in `m`/`cm` (`0.45–5.00 m` + 5 color-coded D&D size bands `Winzig..Riesig` + `computeAvatarStatureScale()`), `cm`/`%` toggle + direct numeric inputs + named `@phosphor-icons/react` icons per morph, and 6+6 collapsible region accordions.
+- **Face Preset Thumbnails & Tooltips (`AvatarFaceTrianglePicker.tsx`):** Rendered 8 framed studio-lit `160×160` WebP portraits (`~1.4 KB` each) under `public/assets/avatars/thumbs/face-presets/` (`cleared` under `avatar-thumbs-mpfb2-cc0` in `docs/licensing/asset-classification-rules.json`) with accessible corner tooltips (`effectDe`).
+- **Renderer Freeze Honored:** Left `character-studio-lighting.ts`, `character-studio-postfx.ts`, `character-studio-scene-ops.ts`, and `mtoon-style-applier.ts` untouched after CC-04 (`#1466`).
 
 ### CC-04 Real-Time PBR, Asset Fidelity & Issue `#1429` Effects (`feat/cc-04-aaa-character-fidelity`)
 - **Studio-IBL & Shadows (`character-studio-lighting.ts`, `mtoon-style-applier.ts`, `mtoon-profile.ts`):** Offline `StudioEnvironmentIblManager` (`THREE.PMREMGenerator` softbox lightformers centered at `(0, 1.3, 0)` + dual cornea catchlight panels + lower bounce strip cached per preset `daylight`/`tavern`/`cyberpunk_neon`, zero CDN HDRIs, `disposed` guard, `resetForContextRestore()`, GPU `dispose()`). Directional shadow frustum (`±1.35`, `top 2.3`, `bottom -0.2`, `near 0.5`, `far 10`, `normalBias=0.015`, `bias=-0.0004`, `radius=3.0`, desktop `2048×2048` / mobile `1024×1024`) + `256×256` ground contact shadow (`studio-contact-shadow`, texture disposed on teardown).
@@ -74,4 +80,4 @@ Each asset is built for `masculine`, `feminine`, and `neutral`. Follow-ups (`#14
 - **Gaze contract:** `gazeMode: "bones"` — canonical `leftEye` / `rightEye` LookAt bones handle 8 `eyeLook*` channels; remaining 44 unique ARKit channels bind across 46 VRM 1.0 expressions (2 preset `blinkLeft`/`blinkRight` mirroring `eyeBlinkLeft`/`eyeBlinkRight` + 44 custom).
 - **UI & transport:** `src/app/character/liveact/*` (camera preview, calibration, overlay, diagnostics), `src/app/session/liveact/useLiveActSessionTransport.ts`.
 - **Pure domain:** `src/domains/character/liveact/*` and `src/domains/character/avatar/face-anchor-contract.ts`, `face-tracking-contract.ts`.
-- **Asset totals & legacy files:** Legacy reference files were removed in Slice 1 (PR `#1446`, `chore/deep-clean-s1-legacy-avatars`). Current totals after CC-04 + CityBlueprintV1: `public/` = `138.77 MiB` (`145.52 MB`, `738` files), `public/assets/avatars/` = `57.22 MiB` (`60.00 MB`, `158` files), `docs/licensing/asset-inventory.json` covers `793` files (`uncleared=0`). All LiveAct checks plus `e2e/liveact-face-setup-e2e.spec.ts` validate the three CC-01/CC-04 master VRMs (`sagatree-master-*-v1.vrm`).
+- **Asset totals & legacy files:** Legacy reference files were removed in Slice 1 (PR `#1446`, `chore/deep-clean-s1-legacy-avatars`). Current totals after CC-05A + CC-04 + CityBlueprintV1: `public/` = `147.21 MiB` (`757` files), `public/assets/avatars/` = `64.20 MiB` (`166` files), `docs/licensing/asset-inventory.json` covers `810` files (`uncleared=0`). All LiveAct checks plus `e2e/liveact-face-setup-e2e.spec.ts` validate the three CC-01/CC-04/CC-05A master VRMs (`sagatree-master-*-v1.vrm`).

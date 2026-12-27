@@ -25,7 +25,10 @@ const editor = [
   read('src/app/character/edit/useCharacterAvatarEditor.ts'),
 ].join('\n');
 const index = read('src/domains/character/avatar/index.ts');
-const morph = read('src/domains/character/avatar/morph-contract.ts');
+const morph =
+  read('src/domains/character/avatar/morph-contract.ts') +
+  '\n' +
+  read('src/domains/character/avatar/morph-sculptor-catalog.ts');
 
 check(/BASE_BODY_CONTRACT_VERSION/.test(contract), 'base body contract version');
 check(/createSagaTreeBaseBodyManifestV1/.test(contract), 'manifest factory');
