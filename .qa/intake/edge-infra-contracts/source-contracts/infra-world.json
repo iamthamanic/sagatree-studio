@@ -1019,7 +1019,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/audio.ts",
-      "sha256": "7933506224ede17221b13f39db4926a99b5492287350733045f0776415c00aaa"
+      "sha256": "75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130"
     },
     {
       "path": "src/infrastructure/solavis-engine/engine.ts",

@@ -214,6 +214,23 @@ try {
   assert.deepEqual(state.activeEnvIds, ['env-2', 'env-3']);
   assert.equal(state.activeFocalId, 'focal-2');
   assert.equal(state.layerCounts.total, 4);
+  // Natural completion of non-looping base & env layers must clear their slots for replay.
+  const endedCtx = createMockAudioContext({ initialState: 'running' });
+  const endedAudio = new solavis.SolavisAudio({
+    muted: false,
+    muteOnHidden: false,
+    createAudioContext: () => endedCtx,
+  });
+  endedAudio.setBaseAmbience({ id: 'oneshot-base', sound: 'thunder_rumble', loop: false });
+  endedAudio.setEnvironmentalLayer({ id: 'oneshot-env', sound: 'door_creak', loop: false });
+  const endedSources = endedCtx.nodes.filter((n) => n.kind === 'source');
+  for (const s of endedSources) s.onended?.();
+  assert.equal(endedAudio.getState().activeBaseId, null, 'ended base slot cleared');
+  assert.deepEqual(endedAudio.getState().activeEnvIds, [], 'ended env slot cleared');
+  assert.equal(endedAudio.setBaseAmbience({ id: 'oneshot-base', sound: 'thunder_rumble', loop: false }), true);
+  assert.equal(endedAudio.setEnvironmentalLayer({ id: 'oneshot-env', sound: 'door_creak', loop: false }), true);
+  assert.equal(endedCtx.nodes.filter((n) => n.kind === 'source').length, 4, 'ended layers replay with fresh sources');
+  endedAudio.dispose();
   console.log('✓ hard 4-layer sound budget enforced deterministically');
 
   // 2. LiveKit voice-activity ducking (4-6 dB drop, release recovery, LiveKit untouched)

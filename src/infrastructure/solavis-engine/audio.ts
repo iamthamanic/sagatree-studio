@@ -286,7 +286,13 @@ export class SolavisAudio {
     };
 
     source.onended = () => {
-      if (handle.role === 'focal' && this.focalLayer === handle) {
+      if (handle.role === 'base' && this.baseLayer === handle) {
+        this.baseLayer = null;
+      } else if (handle.role === 'env' && this.envLayers.get(handle.id) === handle) {
+        this.envLayers.delete(handle.id);
+        const idx = this.envOrder.indexOf(handle.id);
+        if (idx >= 0) this.envOrder.splice(idx, 1);
+      } else if (handle.role === 'focal' && this.focalLayer === handle) {
         this.focalLayer = null;
       }
       this.releaseHandle(handle);
