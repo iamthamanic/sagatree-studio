@@ -274,9 +274,17 @@ export type DragSession =
       readonly planeY: number;
       readonly startCanvasX: number;
       readonly startCanvasZ: number;
+      readonly startPx: number;
+      readonly startPy: number;
+      dragActivated: boolean;
       readonly origWorldX: number;
       readonly origWorldZ: number;
-      readonly axisLock: 'x' | 'z';
+      readonly origRotationRad: number;
+      curWorldX: number;
+      curWorldZ: number;
+      curRotationRad: number;
+      readonly axisLock: 'x' | 'z' | null;
+      streetSnapped?: boolean;
     }
   | {
       readonly kind: 'rotate-object';
@@ -318,6 +326,13 @@ export type DragSession =
   | {
       readonly kind: 'height';
       readonly targetHeight?: number;
+      lastPx: number;
+      lastPy: number;
+      shiftKey: boolean;
+      lastGroundX: number;
+      lastGroundZ: number;
+      lastDabAt: number;
+      rafId: number | null;
     }
   | {
       readonly kind: 'biome';

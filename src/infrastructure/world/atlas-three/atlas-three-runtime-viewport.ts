@@ -20,6 +20,7 @@ import type { AtlasThreeEnvironmentRig } from './atlas-three-environment-rig';
 import type { AtlasThreeMultiMapGraph } from './atlas-three-multimap';
 import type { AtlasThreeScenePlan } from './atlas-three-scene';
 import type { AtlasThreeRuntimeConfig } from './atlas-three-runtime-shaders';
+import type { AtlasThreeTerrainBrushSpec } from './atlas-three-terrain-brush';
 
 export type RuntimeFlight = {
   readonly from: AtlasThreeCameraView;
@@ -444,3 +445,26 @@ export function projectRuntimeWorldPointToScreen(
       visible: v.z >= -1 && v.z <= 1 && px >= 0 && px <= w && py >= 0 && py <= h,
     };
   }
+
+export function setRuntimeTerrainBrushPreview(
+  ctx: RuntimeViewportContext,
+  spec: AtlasThreeTerrainBrushSpec | null,
+): void {
+  if (ctx.disposed) return;
+  if (!spec) {
+    if (ctx.envRig.terrainBrush.group.visible) {
+      ctx.envRig.terrainBrush.hide();
+      ctx.renderDirty = true;
+    }
+    return;
+  }
+  const sampleY =
+    spec.sampleY ??
+    ((wx: number, wz: number): number => {
+      if (ctx.worldMaps.length > 0) return ctx.multiMap.getActiveEditorElevationY(wx, wz);
+      if (ctx.terraConaEnabled && ctx.mapScale === 'world') return sampleTerraConaReliefElevation(wx, wz);
+      return 0;
+    });
+  ctx.envRig.terrainBrush.update(spec, sampleY);
+  ctx.renderDirty = true;
+}

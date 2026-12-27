@@ -5,6 +5,8 @@
  */
 import {
   useCallback,
+  useEffect,
+  useRef,
   type MutableRefObject,
   type PointerEvent as ReactPointerEvent,
   type RefObject,
@@ -33,6 +35,10 @@ import {
   runAtlasThreePointerMove,
   runAtlasThreePointerUp,
 } from './atlasThreePointerMoveUp';
+import {
+  showLiveTerrainBrush,
+  stopContinuousHeightSculpt,
+} from './atlasThreeInteractiveTools';
 import type { AtlasSpatialContainmentAdapter } from './useSpatialEditPreferences';
 
 export type AtlasThreeToolStateSnapshot = {
@@ -134,6 +140,38 @@ export function useAtlasThreePointerHandlers(deps: {
   readonly ts: AtlasThreeToolStateSnapshot;
 }) {
   const { ts } = deps;
+  const lastSculptHoverRef = useRef<{ x: number; z: number; px: number; py: number } | null>(null);
+
+  useEffect(() => {
+    const rt = deps.runtimeRef.current;
+    if (!rt) return;
+    if (deps.activeTool !== 'height' || !deps.canEdit || deps.isPlayerViewRef.current) {
+      stopContinuousHeightSculpt(deps.dragRef.current);
+      rt.setTerrainBrushPreview(null);
+      return;
+    }
+    const hover = lastSculptHoverRef.current;
+    if (hover) {
+      showLiveTerrainBrush({
+        rt,
+        isTerraConaWorld: deps.terraConaEnabledRef.current && deps.mapScaleRef.current === 'world',
+        docRef: deps.docRef,
+        x: hover.x,
+        z: hover.z,
+        radius: ts.sculptRadius,
+        strength: ts.sculptStrength,
+        mode: ts.sculptMode,
+        active: deps.dragRef.current?.kind === 'height',
+      });
+    }
+  }, [deps.activeTool, deps.canEdit, ts.sculptMode, ts.sculptRadius, ts.sculptStrength]);
+
+  useEffect(() => {
+    return () => {
+      stopContinuousHeightSculpt(deps.dragRef.current);
+      deps.runtimeRef.current?.setTerrainBrushPreview(null);
+    };
+  }, []);
 
   const handlePointerDown = useCallback(
     (ev: ReactPointerEvent<HTMLCanvasElement>) =>
@@ -143,6 +181,7 @@ export function useAtlasThreePointerHandlers(deps: {
         dragRef: deps.dragRef,
         docRef: deps.docRef,
         canEdit: deps.canEdit,
+        canEditRef: deps.canEditRef,
         activeTool: deps.activeTool,
         isPlayerViewRef: deps.isPlayerViewRef,
         terraConaEnabledRef: deps.terraConaEnabledRef,
@@ -150,7 +189,10 @@ export function useAtlasThreePointerHandlers(deps: {
         activeFloorLevelRef: deps.activeFloorLevelRef,
         snapEnabledRef: ts.snapEnabledRef,
         selectedTerraConaBuildingRef: deps.selectedTerraConaBuildingRef,
+        placingAssetIdRef: deps.placingAssetIdRef,
+        movingBuildingIdRef: deps.movingBuildingIdRef,
         terraConaClickDownRef: deps.terraConaClickDownRef,
+        lastSculptHoverRef,
         onBeginEditBatchRef: deps.onBeginEditBatchRef,
         onCommitDocRef: deps.onCommitDocRef,
         findSpatialEntityForFeature: deps.findSpatialEntityForFeature,
@@ -212,6 +254,10 @@ export function useAtlasThreePointerHandlers(deps: {
         focusSeqRef: deps.focusSeqRef,
         focusIntentRef: deps.focusIntentRef,
         onCommitDocRef: deps.onCommitDocRef,
+        onBeginEditBatchRef: deps.onBeginEditBatchRef,
+        lastSculptHoverRef,
+        setSelectedId: deps.setSelectedId,
+        setSelectedTerraConaBuilding: deps.setSelectedTerraConaBuilding,
         handleUpdateTerraConaBuildingRef: deps.handleUpdateTerraConaBuildingRef,
         updateDragBreachIndicator: deps.updateDragBreachIndicator,
         setHudCoords: deps.setHudCoords,

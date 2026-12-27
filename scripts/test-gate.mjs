@@ -5002,6 +5002,18 @@ function checkCityBlueprintUi() {
   );
 }
 
+function checkAtlasSlice3() {
+  console.log('Atlas Slice 3: 14 typed multi-floor interiors, 3D terrain brush & drag-and-drop...');
+  execFileSync(
+    process.execPath,
+    ['scripts/atlas-slice3-drag-brush-interiors.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 checkMpU01PlaytableShell();
 checkMpU02DiceUi();
 checkMpU03CombatUi();
@@ -5015,6 +5027,7 @@ checkHardeningS4UxAnd404();
 checkCityBlueprintV1();
 checkCityBlueprintAtlas3d();
 checkAtlasSlice2ZeroBoxes();
+checkAtlasSlice3();
 checkCityBlueprintUi();
 checkLore01LorekeeperUpgrade();
 checkLorekeeperUxOverhaul();

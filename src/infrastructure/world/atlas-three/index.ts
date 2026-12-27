@@ -92,6 +92,11 @@ export {
 } from './atlas-three-atmosphere';
 
 export {
+  AtlasThreeTerrainBrushOverlay,
+  type AtlasThreeTerrainBrushSpec,
+} from './atlas-three-terrain-brush';
+
+export {
   AtlasThreeRuntime,
   type AtlasThreeLightingMode,
   type AtlasThreeProjectedPin,
