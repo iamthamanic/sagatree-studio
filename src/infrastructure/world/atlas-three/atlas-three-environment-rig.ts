@@ -15,6 +15,8 @@ import {
   createRadialSoftTexture,
 } from './atlas-three-runtime-shaders';
 
+import { AtlasThreeTerrainBrushOverlay } from './atlas-three-terrain-brush';
+
 export type AtlasThreeEnvironmentRig = {
   readonly skyDome: THREE.Mesh;
   readonly skyMat: THREE.ShaderMaterial;
@@ -32,6 +34,7 @@ export type AtlasThreeEnvironmentRig = {
   readonly placementGhostRing: THREE.Mesh;
   readonly placementGhostFootprint: THREE.Mesh;
   readonly placementGhostArrow: THREE.Mesh;
+  readonly terrainBrush: AtlasThreeTerrainBrushOverlay;
   readonly haloTex: THREE.CanvasTexture;
   readonly haloMat: THREE.SpriteMaterial;
   readonly aoTex: THREE.CanvasTexture;
@@ -278,6 +281,7 @@ export function createAtlasThreeEnvironmentRig(): AtlasThreeEnvironmentRig {
     placementGhostRing,
     placementGhostFootprint,
     placementGhostArrow,
+    terrainBrush: new AtlasThreeTerrainBrushOverlay(),
     haloTex,
     haloMat,
     aoTex,
@@ -314,4 +318,5 @@ export function disposeAtlasThreeEnvironmentRig(rig: AtlasThreeEnvironmentRig): 
   (rig.placementGhostFootprint.material as THREE.Material).dispose();
   rig.placementGhostArrow.geometry.dispose();
   (rig.placementGhostArrow.material as THREE.Material).dispose();
+  rig.terrainBrush.dispose();
 }

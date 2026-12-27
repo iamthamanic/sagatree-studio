@@ -35,6 +35,11 @@ import {
   type AtlasThreeToolId,
   type DragSession,
 } from './atlasThreeWorkstationTypes';
+import {
+  showLiveTerrainBrush,
+  startContinuousHeightSculpt,
+  stopContinuousHeightSculpt,
+} from './atlasThreeInteractiveTools';
 
 export interface AtlasThreePointerDownCtx {
   readonly runtimeRef: MutableRefObject<AtlasThreeRuntime | null>;
@@ -42,6 +47,7 @@ export interface AtlasThreePointerDownCtx {
   readonly dragRef: MutableRefObject<DragSession | null>;
   readonly docRef: MutableRefObject<UnifiedCanvasDoc>;
   readonly canEdit: boolean;
+  readonly canEditRef: MutableRefObject<boolean>;
   readonly activeTool: AtlasThreeToolId;
   readonly isPlayerViewRef: MutableRefObject<boolean>;
   readonly terraConaEnabledRef: MutableRefObject<boolean>;
@@ -49,7 +55,10 @@ export interface AtlasThreePointerDownCtx {
   readonly activeFloorLevelRef: MutableRefObject<number | null>;
   readonly snapEnabledRef: MutableRefObject<boolean>;
   readonly selectedTerraConaBuildingRef: MutableRefObject<TerraConaBuildingPickHit | null>;
+  readonly placingAssetIdRef: MutableRefObject<string | null>;
+  readonly movingBuildingIdRef: MutableRefObject<string | null>;
   readonly terraConaClickDownRef: MutableRefObject<{ px: number; py: number; pointerId: number } | null>;
+  readonly lastSculptHoverRef: MutableRefObject<{ x: number; z: number; px: number; py: number } | null>;
   readonly onBeginEditBatchRef: MutableRefObject<(() => void) | undefined>;
   readonly onCommitDocRef: MutableRefObject<(next: UnifiedCanvasDoc, recordHistory?: boolean) => void>;
   readonly findSpatialEntityForFeature: (featureId: string) => SpatialEntityNode | null;
@@ -89,6 +98,7 @@ export function runAtlasThreePointerDown(
     dragRef,
     docRef,
     canEdit,
+    canEditRef,
     activeTool,
     isPlayerViewRef,
     terraConaEnabledRef,
@@ -96,7 +106,10 @@ export function runAtlasThreePointerDown(
     activeFloorLevelRef,
     snapEnabledRef,
     selectedTerraConaBuildingRef,
+    placingAssetIdRef,
+    movingBuildingIdRef,
     terraConaClickDownRef,
+    lastSculptHoverRef,
     onBeginEditBatchRef,
     onCommitDocRef,
     findSpatialEntityForFeature,
@@ -157,6 +170,41 @@ export function runAtlasThreePointerDown(
               (tcStats.cityBlueprint?.worldSettlementNodes ?? 0) > 0),
         );
         if (ev.button === 0 && canPickTc) {
+          if (
+            canEdit &&
+            !isPlayerViewRef.current &&
+            !placingAssetIdRef.current &&
+            !movingBuildingIdRef.current
+          ) {
+            const directHit = rt.pickTerraConaBuildingAtScreen(px, py);
+            if (directHit) {
+              const bt = rt.getTerraConaBuildingCanvasTransform(directHit.buildingId);
+              const planeY = bt ? bt.canvasY + 0.6 : directHit.worldY;
+              const startPt = rt.pickWorldPointAtScreen(px, py) ?? rt.screenToGround(px, py, planeY);
+              if (startPt) {
+                dragRef.current = {
+                  kind: 'move-terra-cona-building',
+                  buildingId: directHit.buildingId,
+                  hit: directHit,
+                  planeY,
+                  startCanvasX: startPt.x,
+                  startCanvasZ: startPt.z,
+                  startPx: px,
+                  startPy: py,
+                  dragActivated: false,
+                  origWorldX: directHit.worldX,
+                  origWorldZ: directHit.worldZ,
+                  origRotationRad: directHit.rotationRad,
+                  curWorldX: directHit.worldX,
+                  curWorldZ: directHit.worldZ,
+                  curRotationRad: directHit.rotationRad,
+                  axisLock: null,
+                };
+                canvas.setPointerCapture(ev.pointerId);
+                return;
+              }
+            }
+          }
           terraConaClickDownRef.current = { px, py, pointerId: ev.pointerId };
         }
         dragRef.current = {
@@ -293,7 +341,28 @@ export function runAtlasThreePointerDown(
         });
         docRef.current = next;
         onCommitDocRef.current(next, !onBeginEditBatchRef.current);
-        dragRef.current = { kind: 'height', targetHeight: lockedTarget };
+        lastSculptHoverRef.current = { x: ground.x, z: ground.z, px, py };
+        stopContinuousHeightSculpt(dragRef.current);
+        const hDrag: Extract<DragSession, { kind: 'height' }> = {
+          kind: 'height',
+          targetHeight: lockedTarget,
+          lastPx: px,
+          lastPy: py,
+          shiftKey: ev.shiftKey,
+          lastGroundX: ground.x,
+          lastGroundZ: ground.z,
+          lastDabAt: performance.now(),
+          rafId: null,
+        };
+        dragRef.current = hDrag;
+        showLiveTerrainBrush({
+          rt, isTerraConaWorld, docRef, x: ground.x, z: ground.z,
+          radius: sculptRadius, strength: sculptStrength, mode: op, active: true,
+        });
+        startContinuousHeightSculpt(hDrag, {
+          rt, dragRef, docRef, canEditRef, isPlayerViewRef, isTerraConaWorld,
+          onCommitDocRef, sculptMode, sculptRadius, sculptStrength, flattenPlateauRatio,
+        });
         canvas.setPointerCapture(ev.pointerId);
         return;
       }
@@ -380,8 +449,15 @@ export function runAtlasThreePointerDown(
             planeY,
             startCanvasX: startPt.x,
             startCanvasZ: startPt.z,
+            startPx: px,
+            startPy: py,
+            dragActivated: true,
             origWorldX: curTc.worldX,
             origWorldZ: curTc.worldZ,
+            origRotationRad: curTc.rotationRad,
+            curWorldX: curTc.worldX,
+            curWorldZ: curTc.worldZ,
+            curRotationRad: curTc.rotationRad,
             axisLock: pickedGizmoAxis,
           };
           canvas.setPointerCapture(ev.pointerId);
@@ -459,6 +535,45 @@ export function runAtlasThreePointerDown(
         return;
       }
 
+      if (
+        !picked &&
+        ev.button === 0 &&
+        canEdit &&
+        !isPlayerViewRef.current &&
+        terraConaEnabledRef.current &&
+        (activeTool === 'select' || activeTool === 'move') &&
+        !placingAssetIdRef.current &&
+        !movingBuildingIdRef.current
+      ) {
+        const directHit = rt.pickTerraConaBuildingAtScreen(px, py);
+        if (directHit) {
+          const bt = rt.getTerraConaBuildingCanvasTransform(directHit.buildingId);
+          const planeY = bt ? bt.canvasY + 0.6 : directHit.worldY;
+          const startPt = rt.pickWorldPointAtScreen(px, py) ?? rt.screenToGround(px, py, planeY);
+          if (startPt) {
+            dragRef.current = {
+              kind: 'move-terra-cona-building',
+              buildingId: directHit.buildingId,
+              hit: directHit,
+              planeY,
+              startCanvasX: startPt.x,
+              startCanvasZ: startPt.z,
+              startPx: px,
+              startPy: py,
+              dragActivated: false,
+              origWorldX: directHit.worldX,
+              origWorldZ: directHit.worldZ,
+              origRotationRad: directHit.rotationRad,
+              curWorldX: directHit.worldX,
+              curWorldZ: directHit.worldZ,
+              curRotationRad: directHit.rotationRad,
+              axisLock: null,
+            };
+            canvas.setPointerCapture(ev.pointerId);
+            return;
+          }
+        }
+      }
       if (picked) {
         const tokenHit = (docRef.current.tokens ?? []).find((tk) => tk.id === picked);
         if (tokenHit) {

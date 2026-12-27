@@ -263,3 +263,15 @@ export {
   type BlueprintInfraAssets,
   type BlueprintWallStyle,
 } from './terra-cona-blueprint-asset-mapper';
+
+export {
+  buildTypedBuildingFloors,
+  type ArchetypeFloorInput,
+  type ArchetypeFloorPlanResult,
+} from './terra-cona-interior-archetypes';
+
+export {
+  footprintFromPhysicalMeta,
+  type BuiltFloorGeometry,
+  type InteriorFootprint,
+} from './terra-cona-interior-rooms';

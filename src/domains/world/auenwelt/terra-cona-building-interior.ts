@@ -9,9 +9,6 @@
  */
 
 import {
-  addFloorToDoc,
-} from '../atlas/atlas-building-interior';
-import {
   dungeonCommitPayloadFromResults,
 } from '../atlas/dungeon-forge-workflow';
 import {
@@ -49,6 +46,7 @@ import {
   terraConaRealmByCapital,
   type TerraConaStylePackId,
 } from './terra-cona-canonical-world';
+import { buildTypedBuildingFloors } from './terra-cona-interior-archetypes';
 
 export const TERRA_CONA_BUILDING_KEY_PREFIX = 'tc-bldg:' as const;
 export const TERRA_CONA_BUILDING_KEY_MAX_LENGTH = 120 as const;
@@ -256,16 +254,6 @@ function fnv1a32(input: string): number {
   return h >>> 0;
 }
 
-function mulberry32(seed: number): () => number {
-  let t = seed >>> 0;
-  return () => {
-    t += 0x6d2b79f5;
-    let r = Math.imul(t ^ (t >>> 15), 1 | t);
-    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
-    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 function slugPart(raw: string): string {
   const lowered = raw
     .trim()
@@ -441,10 +429,6 @@ function buildDungeonLevelEntities(input: {
   };
 }
 
-const UPPER_FLOOR_LABELS: readonly string[] = [
-  '1. Obergeschoss', '2. Obergeschoss', '3. Obergeschoss', '4. Obergeschoss',
-];
-
 const INTERIOR_THEME_SET: ReadonlySet<string> = new Set(TERRA_CONA_INTERIOR_DUNGEON_THEMES);
 
 function resolveInteriorConfig(ref: TerraConaBuildingRef) {
@@ -511,7 +495,7 @@ export function previewTerraConaBuildingInteriorMeta(
 }
 
 /**
- * Build a complete deterministic multi-floor + cellar + secret-dungeon UnifiedCanvasDoc
+ * Build a complete deterministic typed multi-floor + cellar + secret-dungeon UnifiedCanvasDoc
  * for a single Terra Cona building instance. Pure & side-effect free (zero DB writes).
  */
 export function buildTerraConaBuildingInteriorDoc(
@@ -519,117 +503,33 @@ export function buildTerraConaBuildingInteriorDoc(
 ): TerraConaBuildingInteriorSpec {
   const cfg = resolveInteriorConfig(ref);
   const { profile, key, title, seed, dungeonTheme, upperFloors, hasCellar, hasSecretDungeon, secretForPlayers } = cfg;
-  const rng = mulberry32(seed);
 
-  const baseW = ref.landmark ? 360 + Math.round(rng() * 80) : 250 + Math.round(rng() * 70);
-  const baseH = ref.landmark ? 280 + Math.round(rng() * 60) : 200 + Math.round(rng() * 60);
-  const minX = Math.round(500 - baseW * 0.5);
-  const minY = Math.round(500 - baseH * 0.5);
-  const maxX = minX + baseW;
-  const maxY = minY + baseH;
+  const built = buildTypedBuildingFloors({
+    archetype: cfg.archetype,
+    widthM: cfg.widthM,
+    depthM: cfg.depthM,
+    scale: ref.scale,
+    upperFloors,
+    hasCellar,
+    seed,
+    egMaterial: profile.egMaterial,
+    upperMaterial: profile.upperMaterial,
+    cellarMaterial: profile.cellarMaterial,
+  });
+  const { stairX, stairY } = built;
 
-  const egRooms: UnifiedCanvasRoom[] = [
-    {
-      id: 'eg-room-main',
-      x: minX,
-      y: minY,
-      w: baseW,
-      h: baseH,
-      material: profile.egMaterial,
-      floorLevel: 0,
-    },
-  ];
-  const egWalls: UnifiedCanvasWall[] = [
-    { id: 'eg-wall-n', x1: minX, y1: minY, x2: maxX, y2: minY, width: 7, floorLevel: 0 },
-    { id: 'eg-wall-e', x1: maxX, y1: minY, x2: maxX, y2: maxY, width: 7, floorLevel: 0 },
-    { id: 'eg-wall-s', x1: maxX, y1: maxY, x2: minX, y2: maxY, width: 7, floorLevel: 0 },
-    { id: 'eg-wall-w', x1: minX, y1: maxY, x2: minX, y2: minY, width: 7, floorLevel: 0 },
-  ];
-  const egDoors: UnifiedCanvasDoor[] = [
-    { id: 'eg-door-entry', wallId: 'eg-wall-s', t: 0.5, width: 38, floorLevel: 0, openingKind: 'door' },
-    { id: 'eg-win-n', wallId: 'eg-wall-n', t: 0.35, width: 32, floorLevel: 0, openingKind: 'window' },
-    { id: 'eg-win-e', wallId: 'eg-wall-e', t: 0.5, width: 32, floorLevel: 0, openingKind: 'window' },
-  ];
+  const aboveFloors: UnifiedCanvasFloorDef[] = built.floors.map((f) => ({
+    level: f.level,
+    label: f.label,
+    height: f.height,
+  }));
+  const aboveRooms = built.floors.flatMap((f) => f.rooms);
+  const aboveWalls = built.floors.flatMap((f) => f.walls);
+  const aboveDoors = built.floors.flatMap((f) => f.doors);
+  const aboveObjects = built.floors.flatMap((f) => f.objects);
 
-  // Optional interior partition on larger / landmark ground floors
-  if (ref.landmark || rng() > 0.4) {
-    const splitX = Math.round(minX + baseW * (0.44 + rng() * 0.14));
-    egWalls.push({ id: 'eg-wall-part', x1: splitX, y1: minY, x2: splitX, y2: maxY, width: 5, floorLevel: 0 });
-    egDoors.push({
-      id: 'eg-door-part',
-      wallId: 'eg-wall-part',
-      t: 0.52,
-      width: 34,
-      floorLevel: 0,
-      openingKind: ref.landmark ? 'arch' : 'door',
-    });
-  }
-
-  const egObjects: UnifiedCanvasObject[] = [];
-  const propCount = ref.landmark ? 5 : 4;
-  for (let i = 0; i < propCount; i += 1) {
-    const propType = profile.egProps[i % profile.egProps.length]!;
-    const px = Math.round(minX + 42 + ((i + 0.5) / propCount) * Math.max(60, baseW - 110));
-    const py = Math.round(minY + 46 + (i % 2 === 0 ? 0.25 : 0.68) * Math.max(60, baseH - 92));
-    egObjects.push({
-      id: `eg-obj-${i}`,
-      type: propType,
-      x: px,
-      y: py,
-      size: propType === 'teppich' ? 1.45 : 0.95,
-      angle: propType === 'stuhl' ? Math.round(rng() * 3) * 90 : 0,
-      floorLevel: 0,
-    });
-  }
-
-  const stairX = Math.round(maxX - 42);
-  const stairY = Math.round(minY + 44);
-
-  let doc: UnifiedCanvasDoc = {
-    ...emptyUnifiedCanvasDoc(false),
-    demoSeed: false,
-    floors: [{ level: 0, label: 'Erdgeschoss (EG)', height: 34 }],
-    rooms: egRooms,
-    walls: egWalls,
-    doors: egDoors,
-    objects: egObjects,
-  };
-
-  for (let lvl = 1; lvl <= upperFloors; lvl += 1) {
-    const baseLabel = UPPER_FLOOR_LABELS[lvl - 1] ?? `${lvl}. Obergeschoss`;
-    const roomHint =
-      lvl === 1
-        ? ref.landmark
-          ? 'Saal'
-          : 'Kammern'
-        : lvl === 2
-          ? ref.landmark
-            ? 'Galerie'
-            : 'Dachkammer'
-          : 'Turmzimmer';
-    doc = addFloorToDoc(doc, {
-      level: lvl,
-      label: `${baseLabel} (${roomHint})`,
-      clonePerimeterFromLevel: lvl - 1,
-      addStairFromLevel: lvl - 1,
-      stairAt: { x: stairX, y: stairY },
-    });
-    const extras: UnifiedCanvasObject[] =
-      lvl === 1
-        ? [
-            { id: 'og1-bed-1', type: 'bett', x: minX + 48, y: minY + 54, size: 0.95, angle: 0, floorLevel: 1 },
-            { id: 'og1-table-1', type: 'tisch', x: Math.round(minX + baseW * 0.48), y: Math.round(minY + baseH * 0.65), size: 0.95, angle: 0, floorLevel: 1 },
-            { id: 'og1-lamp-1', type: 'lampe', x: Math.round(minX + baseW * 0.5), y: Math.round(minY + baseH * 0.35), size: 0.9, angle: 0, floorLevel: 1 },
-          ]
-        : [
-            { id: `og${lvl}-chest-1`, type: 'kiste', x: minX + 52, y: minY + 54, size: 0.95, angle: 0, floorLevel: lvl },
-            { id: `og${lvl}-lamp-1`, type: 'lampe', x: Math.round(minX + baseW * 0.5), y: Math.round(minY + baseH * 0.5), size: 0.95, angle: 0, floorLevel: lvl },
-          ];
-    doc = { ...doc, objects: [...doc.objects, ...extras] };
-  }
-
-  // Optional Public Cellar (UG, level -1) powered by Dungeon Forge
-  const cellar = hasCellar
+  // Optional Public Cellar (UG, level -1) powered by Dungeon Forge, shifted to align stair core.
+  const rawCellar = hasCellar
     ? buildDungeonLevelEntities({
         prefix: 'ug1',
         floorLevel: -1,
@@ -639,10 +539,52 @@ export function buildTerraConaBuildingInteriorDoc(
         loopChance: 0.25,
         themeKey: dungeonTheme,
         fallbackMaterial: profile.cellarMaterial,
-        originX: 500,
-        originY: 500,
+        originX: stairX,
+        originY: stairY,
       })
     : null;
+  let cellar: typeof rawCellar = rawCellar;
+  let cellarStairX = stairX;
+  let cellarStairY = stairY;
+  if (rawCellar) {
+    // Compute uniform shift so cellar rooms, walls, doors & objects move together and stay in [60..940].
+    let minCx = Infinity;
+    let maxCx = -Infinity;
+    let minCy = Infinity;
+    let maxCy = -Infinity;
+    for (const r of rawCellar.rooms) {
+      if (r.x < minCx) minCx = r.x;
+      if (r.x + r.w > maxCx) maxCx = r.x + r.w;
+      if (r.y < minCy) minCy = r.y;
+      if (r.y + r.h > maxCy) maxCy = r.y + r.h;
+    }
+    const desiredDx = stairX - rawCellar.entryX;
+    const desiredDy = stairY - rawCellar.entryY;
+    const dx = Number.isFinite(minCx)
+      ? Math.max(60 - minCx, Math.min(940 - maxCx, desiredDx))
+      : 0;
+    const dy = Number.isFinite(minCy)
+      ? Math.max(60 - minCy, Math.min(940 - maxCy, desiredDy))
+      : 0;
+    const shiftX = Math.round(dx);
+    const shiftY = Math.round(dy);
+    cellarStairX = clampCanvasCoord(rawCellar.entryX + shiftX);
+    cellarStairY = clampCanvasCoord(rawCellar.entryY + shiftY);
+    cellar = {
+      rooms: rawCellar.rooms.map((r) => ({ ...r, x: r.x + shiftX, y: r.y + shiftY })),
+      walls: rawCellar.walls.map((w) => ({
+        ...w,
+        x1: w.x1 + shiftX,
+        y1: w.y1 + shiftY,
+        x2: w.x2 + shiftX,
+        y2: w.y2 + shiftY,
+      })),
+      doors: rawCellar.doors,
+      objects: rawCellar.objects.map((o) => ({ ...o, x: o.x + shiftX, y: o.y + shiftY })),
+      entryX: cellarStairX,
+      entryY: cellarStairY,
+    };
+  }
 
   // Optional Secret Dungeon (2. UG, level -2) strictly redacted from playerView
   const secretDungeon = hasSecretDungeon
@@ -662,19 +604,19 @@ export function buildTerraConaBuildingInteriorDoc(
 
   const cellarStairObjects: UnifiedCanvasObject[] = [];
   if (cellar) {
+    // Keep ug1-stair-top aligned with the exact building stair core coordinates.
     cellarStairObjects.push(
-      { id: 'ug1-stair-from-eg', type: 'treppe', x: minX + 42, y: maxY - 42, size: 1.0, angle: 0, floorLevel: 0 },
-      { id: 'ug1-stair-top', type: 'treppe', x: cellar.entryX, y: cellar.entryY, size: 1.0, angle: 0, floorLevel: -1 },
+      { id: 'ug1-stair-top', type: 'treppe', x: stairX, y: stairY, size: 1.0, angle: 0, floorLevel: -1 },
     );
   }
   if (secretDungeon) {
     if (cellar) {
       cellarStairObjects.push(
-        { id: 'ug2-stair-base', type: 'treppe', x: clampCanvasCoord(cellar.entryX + 28), y: clampCanvasCoord(cellar.entryY + 18), size: 0.9, angle: 0, floorLevel: -1, secret: true },
+        { id: 'ug2-stair-base', type: 'treppe', x: clampCanvasCoord(cellarStairX + 28), y: clampCanvasCoord(cellarStairY + 18), size: 0.9, angle: 0, floorLevel: -1, secret: true },
       );
     } else {
       cellarStairObjects.push(
-        { id: 'ug2-stair-base', type: 'treppe', x: clampCanvasCoord(minX + 42), y: clampCanvasCoord(maxY - 42), size: 0.9, angle: 0, floorLevel: 0, secret: true },
+        { id: 'ug2-stair-base', type: 'treppe', x: clampCanvasCoord(stairX), y: clampCanvasCoord(stairY), size: 0.9, angle: 0, floorLevel: 0, secret: true },
       );
     }
     cellarStairObjects.push(
@@ -694,12 +636,22 @@ export function buildTerraConaBuildingInteriorDoc(
   if (cellar) {
     extraFloors.push({
       level: -1,
-      label: ref.kind === 'dungeon_poi' ? 'Dungeon-Ebene (UG)' : 'Keller (UG)',
+      label: ref.kind === 'dungeon_poi'
+        ? 'Dungeon-Ebene (UG)'
+        : cfg.archetype === 'temple_cathedral'
+          ? 'Krypta (UG)'
+          : cfg.archetype === 'fortress_gate'
+            ? 'Verlies (UG)'
+            : cfg.archetype === 'tavern'
+              ? 'Wein- & Fasskeller (UG)'
+              : cfg.archetype === 'smithy'
+                ? 'Kohle- & Erzkeller (UG)'
+                : 'Keller (UG)',
       height: 34,
     });
   }
 
-  const rawFloors: UnifiedCanvasFloorDef[] = [...extraFloors, ...(doc.floors ?? [])].sort(
+  const rawFloors: UnifiedCanvasFloorDef[] = [...extraFloors, ...aboveFloors].sort(
     (a, b) => a.level - b.level,
   );
   const floors = secretForPlayers
@@ -708,26 +660,26 @@ export function buildTerraConaBuildingInteriorDoc(
   const markSecret = <T extends { readonly secret?: boolean }>(item: T): T =>
     secretForPlayers ? { ...item, secret: true } : item;
 
-  doc = pruneOrphanDoors({
-    ...doc,
+  const doc = pruneOrphanDoors({
+    ...emptyUnifiedCanvasDoc(false),
     floors,
     rooms: [
-      ...doc.rooms.map(markSecret),
+      ...aboveRooms.map(markSecret),
       ...(cellar ? cellar.rooms.map(markSecret) : []),
       ...(secretDungeon ? secretDungeon.rooms : []),
     ],
     walls: [
-      ...doc.walls.map(markSecret),
+      ...aboveWalls.map(markSecret),
       ...(cellar ? cellar.walls.map(markSecret) : []),
       ...(secretDungeon ? secretDungeon.walls : []),
     ],
     doors: [
-      ...(doc.doors ?? []).map(markSecret),
+      ...aboveDoors.map(markSecret),
       ...(cellar ? cellar.doors.map(markSecret) : []),
       ...(secretDungeon ? secretDungeon.doors : []),
     ],
     objects: [
-      ...doc.objects.map(markSecret),
+      ...aboveObjects.map(markSecret),
       ...(cellar ? cellar.objects.map(markSecret) : []),
       ...(secretDungeon ? secretDungeon.objects : []),
       ...cellarStairObjects.map(markSecret),

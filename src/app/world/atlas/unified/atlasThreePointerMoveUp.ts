@@ -2,7 +2,6 @@ import type { Dispatch, MutableRefObject, PointerEvent as ReactPointerEvent, Set
 import {
   DEFAULT_ATLAS_3D_ANGLE_STEP_DEG,
   DEFAULT_ATLAS_3D_GRID_STEP,
-  applyAtlasTerrainSculptDab,
   applyMapEdit,
   checkContainment,
   floorElevationY,
@@ -23,10 +22,7 @@ import {
   type SpatialEditIntent,
   type UnifiedCanvasDoc,
 } from '../../../../domains/world/atlas';
-import {
-  emptyTerraConaDeltaHeightfield,
-  sampleTerraConaBaseElevation,
-} from '../../../../domains/world/auenwelt';
+import { emptyTerraConaDeltaHeightfield } from '../../../../domains/world/auenwelt';
 import type {
   AtlasThreeCameraMode,
   AtlasThreeRuntime,
@@ -34,11 +30,13 @@ import type {
 } from '../../../../infrastructure/world/atlas-three';
 import type { TerraConaBuildingEditPatch } from '../TerraConaBuildingInspector';
 import type { AtlasSpatialContainmentAdapter } from './useSpatialEditPreferences';
+import { clamp, type AtlasThreeToolId, type DragSession } from './atlasThreeWorkstationTypes';
 import {
-  clamp,
-  type AtlasThreeToolId,
-  type DragSession,
-} from './atlasThreeWorkstationTypes';
+  showLiveTerrainBrush,
+  stepHeightSculptMove,
+  stepTerraConaBuildingDrag,
+  stopContinuousHeightSculpt,
+} from './atlasThreeInteractiveTools';
 
 export interface AtlasThreePointerMoveCtx {
   readonly runtimeRef: MutableRefObject<AtlasThreeRuntime | null>;
@@ -61,6 +59,10 @@ export interface AtlasThreePointerMoveCtx {
   readonly focusSeqRef: MutableRefObject<number>;
   readonly focusIntentRef: MutableRefObject<AtlasWorldFocusIntent | null>;
   readonly onCommitDocRef: MutableRefObject<(next: UnifiedCanvasDoc, recordHistory?: boolean) => void>;
+  readonly onBeginEditBatchRef: MutableRefObject<(() => void) | undefined>;
+  readonly lastSculptHoverRef: MutableRefObject<{ x: number; z: number; px: number; py: number } | null>;
+  readonly setSelectedId: Dispatch<SetStateAction<string | null>>;
+  readonly setSelectedTerraConaBuilding: Dispatch<SetStateAction<TerraConaBuildingPickHit | null>>;
   readonly handleUpdateTerraConaBuildingRef: MutableRefObject<
     (hit: TerraConaBuildingPickHit, patch: TerraConaBuildingEditPatch, recordHistory?: boolean) => void
   >;
@@ -114,6 +116,10 @@ export function runAtlasThreePointerMove(
     focusSeqRef,
     focusIntentRef,
     onCommitDocRef,
+    onBeginEditBatchRef,
+    lastSculptHoverRef,
+    setSelectedId,
+    setSelectedTerraConaBuilding,
     handleUpdateTerraConaBuildingRef,
     updateDragBreachIndicator,
     setHudCoords,
@@ -220,6 +226,18 @@ export function runAtlasThreePointerMove(
           });
         } else {
           rt.setPlacementPreview(null);
+        }
+        const isTcWorld = terraConaEnabledRef.current && mapScaleRef.current === 'world';
+        const brushGround = activeTool === 'height' ? (ground ?? (isTcWorld ? rt.screenToGround(px, py, 0) : null)) : null;
+        if (activeTool === 'height' && canEdit && !isPlayerViewRef.current && brushGround) {
+          lastSculptHoverRef.current = { x: brushGround.x, z: brushGround.z, px, py };
+          showLiveTerrainBrush({
+            rt, isTerraConaWorld: isTcWorld, docRef, x: brushGround.x, z: brushGround.z,
+            radius: sculptRadius, strength: sculptStrength,
+            mode: ev.shiftKey ? 'lower' : sculptMode, active: false,
+          });
+        } else {
+          rt.setTerrainBrushPreview(null);
         }
         const pickToolOk = activeToolRef.current === 'hand' || activeToolRef.current === 'select';
         const tcStats = rt.getTerraConaStats();
@@ -392,24 +410,11 @@ export function runAtlasThreePointerMove(
       }
 
       if (drag.kind === 'move-terra-cona-building') {
-        const curPt = rt.screenToGround(px, py, drag.planeY);
-        if (curPt) {
-          const startW = rt.terraConaCanvasPointToWorld(drag.startCanvasX, drag.startCanvasZ);
-          const curW = rt.terraConaCanvasPointToWorld(curPt.x, curPt.z);
-          const dx = drag.axisLock === 'z' ? 0 : curW.x - startW.x;
-          const dz = drag.axisLock === 'x' ? 0 : curW.z - startW.z;
-          const curHit = selectedTerraConaBuildingRef.current;
-          if (curHit && curHit.buildingId === drag.buildingId) {
-            handleUpdateTerraConaBuildingRef.current(
-              curHit,
-              {
-                x: drag.origWorldX + dx,
-                z: drag.origWorldZ + dz,
-              },
-              false,
-            );
-          }
-        }
+        stepTerraConaBuildingDrag({
+          rt, drag, px, py, shiftKey: ev.shiftKey,
+          selectedTerraConaBuildingRef, setSelectedId, setSelectedTerraConaBuilding,
+          onBeginEditBatchRef, handleUpdateTerraConaBuildingRef,
+        });
         return;
       }
 
@@ -494,31 +499,10 @@ export function runAtlasThreePointerMove(
 
       if (drag.kind === 'height') {
         const isTerraConaWorld = terraConaEnabledRef.current && mapScaleRef.current === 'world';
-        const sculptGround = ground ?? (isTerraConaWorld ? rt.screenToGround(px, py, 0) : null);
-        if (!sculptGround) return;
-        const effectiveRadius = isTerraConaWorld ? sculptRadius : Math.min(180, sculptRadius);
-        const op: AtlasTerrainSculptMode = ev.shiftKey ? 'lower' : sculptMode;
-        const next = applyAtlasTerrainSculptDab(docRef.current, {
-          x: sculptGround.x,
-          y: sculptGround.z,
-          radius: effectiveRadius,
-          strength: op === 'flatten' ? sculptStrength : sculptStrength * 0.45,
-          op,
-          ...(isTerraConaWorld
-            ? {
-              defaultHeightfield: emptyTerraConaDeltaHeightfield(),
-              baseElevationSampler: sampleTerraConaBaseElevation,
-            }
-            : {}),
-          ...(op === 'flatten'
-            ? {
-              targetHeight: drag.targetHeight,
-              plateauRatio: flattenPlateauRatio,
-            }
-            : {}),
+        stepHeightSculptMove(drag, px, py, ev.shiftKey, ground, {
+          rt, dragRef, docRef, canEditRef, isPlayerViewRef, isTerraConaWorld,
+          onCommitDocRef, sculptMode, sculptRadius, sculptStrength, flattenPlateauRatio,
         });
-        docRef.current = next;
-        onCommitDocRef.current(next, false);
         return;
       }
 
@@ -651,6 +635,7 @@ export function runAtlasThreePointerUp(
   const inner = (ev: ReactPointerEvent<HTMLCanvasElement>) => {
     const drag = dragRef.current;
     if (!drag) return;
+    stopContinuousHeightSculpt(drag);
     setDragBoundaryBreach(null);
     runtimeRef.current?.setActiveGizmoAxis(null);
 
@@ -702,10 +687,22 @@ export function runAtlasThreePointerUp(
       }
     }
 
+    if (drag.kind === 'move-terra-cona-building' && !drag.dragActivated) {
+      const hit = sanitizeTerraConaHitForView(drag.hit, canEditRef.current && !isPlayerViewRef.current);
+      userSelectionSeqRef.current += 1;
+      if (hit) setSelectedId(null);
+      setSelectedTerraConaBuilding(hit);
+      setMovingBuildingId(null);
+      runtimeRef.current?.setTerraConaBuildingHighlight('selected', hit);
+      if (hit) openToolsForBuildingInspectorRef.current();
+      dragRef.current = null;
+      try { canvasRef.current?.releasePointerCapture(ev.pointerId); } catch { /* ignore */ }
+      return;
+    }
     const isEditDrag =
       drag.kind === 'move-object' ||
       drag.kind === 'move-token' ||
-      drag.kind === 'move-terra-cona-building' ||
+      (drag.kind === 'move-terra-cona-building' && drag.dragActivated) ||
       drag.kind === 'rotate-object' ||
       drag.kind === 'scale-object' ||
       drag.kind === 'height' ||
@@ -824,6 +821,8 @@ export function runAtlasThreePointerCancel(
   const inner = (ev: ReactPointerEvent<HTMLCanvasElement>) => {
     const drag = dragRef.current;
     if (!drag) return;
+    stopContinuousHeightSculpt(drag);
+    runtimeRef.current?.setTerrainBrushPreview(null);
     setDragBoundaryBreach(null);
     runtimeRef.current?.setActiveGizmoAxis(null);
     if (

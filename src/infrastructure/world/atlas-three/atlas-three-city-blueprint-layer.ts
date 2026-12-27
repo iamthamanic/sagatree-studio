@@ -18,6 +18,10 @@ import {
   type TerraConaBlueprintPlace,
   type TerraConaBlueprintPlaceTier,
 } from '../../../domains/world/auenwelt';
+import {
+  snapBuildingToNearestStreet,
+  type CityBlueprintV1,
+} from '../../../domains/world/city-blueprint';
 import { cityBlueprintLoader, type CityBlueprintLoader } from '../city-blueprint';
 import { AtlasThreeCityBlueprintMaterialKit } from './atlas-three-city-blueprint-materials';
 import {
@@ -99,6 +103,8 @@ export class AtlasThreeCityBlueprintLayer {
   private activeSlug: string | null = null;
   private activePlace: TerraConaBlueprintPlace | null = null;
   private activeAnchor: { x: number; z: number; radius: number } | null = null;
+  private activeBlueprint: CityBlueprintV1 | null = null;
+  private activeCanonicalDiameter = 0;
   private activeSettlementTransform: {
     readonly capital: string;
     readonly worldAnchorX: number;
@@ -175,6 +181,8 @@ export class AtlasThreeCityBlueprintLayer {
     this.activeSlug = null;
     this.activePlace = null;
     this.activeAnchor = null;
+    this.activeBlueprint = null;
+    this.activeCanonicalDiameter = 0;
     this.activeSettlementTransform = null;
     this.activeLoadKey = null;
     this.loadedLots = 0;
@@ -384,6 +392,8 @@ export class AtlasThreeCityBlueprintLayer {
       this.activeSlug = target.slug;
       this.activePlace = target;
       this.activeAnchor = { x: anchorX, z: anchorZ, radius: worldDiameter * 0.5 };
+      this.activeBlueprint = bp;
+      this.activeCanonicalDiameter = canonicalDiameter;
       this.activeSettlementTransform = settlementTransform
         ? { capital: target.capitalName, ...settlementTransform }
         : null;
@@ -500,6 +510,34 @@ export class AtlasThreeCityBlueprintLayer {
 
   getActiveSettlementTransform() {
     return this.activeSettlementTransform;
+  }
+
+  snapWorldPointToActiveStreet(worldX: number, worldZ: number): {
+    readonly x: number;
+    readonly z: number;
+    readonly rotationRad: number;
+    readonly snapped: boolean;
+    readonly streetName: string;
+  } | null {
+    const bp = this.activeBlueprint;
+    const place = this.activePlace;
+    const diam = this.activeCanonicalDiameter;
+    if (!bp || !place || diam <= 0) return null;
+    const bw = Math.max(1, bp.bounds.width);
+    const bh = Math.max(1, bp.bounds.height);
+    const bx = ((worldX - place.x) / diam + 0.5) * bw;
+    const by = ((worldZ - place.z) / diam + 0.5) * bh;
+    const snap = snapBuildingToNearestStreet(bp, bx, by, { snapMaxDistance: 65 });
+    const snapped = snap.streetId !== null;
+    const sx = place.x + (snap.snappedX / bw - 0.5) * diam;
+    const sz = place.z + (snap.snappedY / bh - 0.5) * diam;
+    return {
+      x: snapped ? sx : worldX,
+      z: snapped ? sz : worldZ,
+      rotationRad: (-snap.angleDeg * Math.PI) / 180,
+      snapped,
+      streetName: snap.streetName,
+    };
   }
 
   getMountedInstanceCount(): number {

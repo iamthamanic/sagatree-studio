@@ -9,8 +9,10 @@ import {
   snapAtlasAngleDeg,
   type UnifiedCanvasDoc,
 } from '../../../../domains/world/atlas';
-import type { AtlasThreeRuntime } from '../../../../infrastructure/world/atlas-three';
+import type { AtlasThreeRuntime, TerraConaBuildingPickHit } from '../../../../infrastructure/world/atlas-three';
+import type { TerraConaBuildingEditPatch } from '../TerraConaBuildingInspector';
 import type { AtlasThreeToolId, DragSession } from './atlasThreeWorkstationTypes';
+import { rotateTerraConaBuildingStep, stopContinuousHeightSculpt } from './atlasThreeInteractiveTools';
 
 export function dispatchAtlasThreeKeydown(
   ev: KeyboardEvent,
@@ -22,6 +24,10 @@ export function dispatchAtlasThreeKeydown(
     readonly runtimeRef: MutableRefObject<AtlasThreeRuntime | null>;
     readonly docRef: MutableRefObject<UnifiedCanvasDoc>;
     readonly activeFloorLevelRef: MutableRefObject<number | null>;
+    readonly selectedTerraConaBuildingRef: MutableRefObject<TerraConaBuildingPickHit | null>;
+    readonly handleUpdateTerraConaBuildingRef: MutableRefObject<
+      (hit: TerraConaBuildingPickHit, patch: TerraConaBuildingEditPatch, recordHistory?: boolean) => void
+    >;
     readonly userSelectionSeqRef: MutableRefObject<number>;
     readonly onCommitDocRef: MutableRefObject<(next: UnifiedCanvasDoc, recordHistory: boolean) => void>;
     readonly onCancelEditBatchRef: MutableRefObject<(() => void) | undefined>;
@@ -58,6 +64,8 @@ export function dispatchAtlasThreeKeydown(
   }
   if (ev.key === 'Escape') {
     const activeDrag = ctx.dragRef.current;
+    stopContinuousHeightSculpt(activeDrag);
+    ctx.runtimeRef.current?.setTerrainBrushPreview(null);
     if (
       activeDrag &&
       (activeDrag.kind === 'move-terra-cona-building' ||
@@ -91,6 +99,23 @@ export function dispatchAtlasThreeKeydown(
     return;
   }
   if (!ctx.canEdit || ctx.isPlayerViewRef.current) return;
+  const tcRotating =
+    !ctx.selectedId &&
+    (ctx.dragRef.current?.kind === 'move-terra-cona-building' || Boolean(ctx.selectedTerraConaBuildingRef.current));
+  if (tcRotating && (k === 'r' || k === 'q' || k === 'e')) {
+    const deltaDeg = k === 'q' ? -15 : k === 'e' ? 15 : ev.shiftKey ? 15 : 45;
+    if (
+      rotateTerraConaBuildingStep({
+        deltaDeg,
+        dragRef: ctx.dragRef,
+        selectedTerraConaBuildingRef: ctx.selectedTerraConaBuildingRef,
+        handleUpdateTerraConaBuildingRef: ctx.handleUpdateTerraConaBuildingRef,
+      })
+    ) {
+      ev.preventDefault();
+      return;
+    }
+  }
   if (k === 'q') ctx.setTool('hand');
   else if (k === 'w') ctx.setTool('move');
   else if (k === 'e') ctx.setTool('rotate');
