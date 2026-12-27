@@ -1,7 +1,7 @@
 # validate-gear-resources-load report (#32)
 
 - Findings: 0
-- Rows: 48
+- Rows: 49
 
 ## Results
 
@@ -51,7 +51,8 @@
 - OK `ui:affordability dialog` — found data-inventory-affordability-dialog
 - OK `ui:V2 panel resources props` — found onResourcesChange
 - OK `ui:editor persists abstractResources` — found abstractResources
-- OK `ui:repo serializes resources JSONB` — found serializeCharacterAbstractResources
+- OK `ui:domain serializes abstract resources` — found serializeCharacterAbstractResources
+- OK `ui:character facade carries abstractResources` — found abstractResources
 - OK `ui:playwright spec present` — found validate-gear-resources-load
 
 ## Findings

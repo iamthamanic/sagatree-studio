@@ -1,10 +1,10 @@
 // src/infrastructure/character/avatar/avatar-skinned-wearable-runtime.ts
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 
-// src/domains/character/avatar/morph-contract.ts
-var MORPH_CONTRACT_VERSION = "SagaTreeAvatarMorphV1";
+// src/domains/character/avatar/morph-sculptor-catalog.ts
 var AVATAR_MORPH_BODY_KEYS = [
   "height",
   "headSize",
@@ -15,7 +15,24 @@ var AVATAR_MORPH_BODY_KEYS = [
   "armLength",
   "legLength",
   "build",
-  "muscularity"
+  "muscularity",
+  "neckWidth",
+  "neckLength",
+  "shoulderSlope",
+  "bustSize",
+  "bustHeight",
+  "backWidth",
+  "torsoDepth",
+  "stomach",
+  "buttocks",
+  "pelvisWidth",
+  "upperArmSize",
+  "forearmSize",
+  "handSize",
+  "fingerLength",
+  "thighSize",
+  "calfSize",
+  "footSize"
 ];
 var AVATAR_MORPH_FACE_KEYS = [
   "faceWidth",
@@ -30,35 +47,123 @@ var AVATAR_MORPH_FACE_KEYS = [
   "eyeAngle",
   "mouthWidth",
   "lipFullness",
-  "earSize"
+  "earSize",
+  "headDepth",
+  "foreheadHeight",
+  "foreheadSlope",
+  "browHeight",
+  "browAngle",
+  "eyeDepth",
+  "eyeHeight",
+  "upperEyelid",
+  "eyeShape",
+  "noseBridge",
+  "noseHump",
+  "noseTipAngle",
+  "noseTipDepth",
+  "nostrilWidth",
+  "upperLipSize",
+  "lowerLipSize",
+  "mouthHeight",
+  "mouthCorners",
+  "mouthDepth",
+  "cheekFullness",
+  "jawHeight",
+  "chinPrognathism",
+  "earPoint",
+  "earFlare",
+  "earHeight",
+  "earLobe"
 ];
-var BODY_LABELS_DE = {
-  height: "K\xF6rpergr\xF6\xDFe",
-  headSize: "Kopfgr\xF6\xDFe",
-  shoulderWidth: "Schulterbreite",
-  chest: "Brust",
-  waist: "Taille",
-  hips: "H\xFCfte",
-  armLength: "Arml\xE4nge",
-  legLength: "Beinl\xE4nge",
-  build: "Statur",
-  muscularity: "Muskulatur"
+var AVATAR_MORPH_MEASUREMENT_SPECS = {
+  // Body — overall
+  height: { region: "overall", iconKey: "ruler", baseCm: 175, deltaCm: 30, labelDe: "K\xF6rpergr\xF6\xDFe" },
+  build: { region: "overall", iconKey: "scale", baseCm: 76, deltaCm: 22, labelDe: "Statur / K\xF6rperbau" },
+  muscularity: { region: "overall", iconKey: "barbell", baseCm: 34, deltaCm: 12, labelDe: "Muskulatur" },
+  headSize: { region: "overall", iconKey: "user-circle", baseCm: 56, deltaCm: 8, labelDe: "Kopfgr\xF6\xDFe" },
+  // Body — neck & shoulders
+  neckWidth: { region: "neck_shoulders", iconKey: "arrows-out-line-horizontal", baseCm: 38, deltaCm: 8, labelDe: "Halsbreite" },
+  neckLength: { region: "neck_shoulders", iconKey: "arrows-vertical", baseCm: 11, deltaCm: 3.5, labelDe: "Halsl\xE4nge" },
+  shoulderWidth: { region: "neck_shoulders", iconKey: "arrows-horizontal", baseCm: 44, deltaCm: 9, labelDe: "Schulterbreite" },
+  shoulderSlope: { region: "neck_shoulders", iconKey: "angle", baseCm: 18, deltaCm: 6, labelDe: "Schultergef\xE4lle" },
+  // Body — chest, back & stomach
+  chest: { region: "chest_back_stomach", iconKey: "shield", baseCm: 96, deltaCm: 18, labelDe: "Brustumfang" },
+  bustSize: { region: "chest_back_stomach", iconKey: "heart", baseCm: 92, deltaCm: 18, labelDe: "Oberweite" },
+  bustHeight: { region: "chest_back_stomach", iconKey: "arrow-up-down", baseCm: 24, deltaCm: 5, labelDe: "Brusth\xF6he" },
+  backWidth: { region: "chest_back_stomach", iconKey: "align-justify", baseCm: 40, deltaCm: 10, labelDe: "R\xFCckenbreite" },
+  torsoDepth: { region: "chest_back_stomach", iconKey: "cube", baseCm: 24, deltaCm: 6, labelDe: "Rumpftiefe" },
+  stomach: { region: "chest_back_stomach", iconKey: "circle", baseCm: 84, deltaCm: 22, labelDe: "Bauch" },
+  waist: { region: "chest_back_stomach", iconKey: "arrows-in-line-horizontal", baseCm: 78, deltaCm: 18, labelDe: "Taille" },
+  // Body — hips & glutes
+  hips: { region: "hips_glutes", iconKey: "arrows-horizontal", baseCm: 96, deltaCm: 18, labelDe: "H\xFCftumfang" },
+  buttocks: { region: "hips_glutes", iconKey: "circle-half", baseCm: 98, deltaCm: 16, labelDe: "Po / Ges\xE4\xDF" },
+  pelvisWidth: { region: "hips_glutes", iconKey: "arrows-out-line-horizontal", baseCm: 34, deltaCm: 7, labelDe: "Beckenbreite" },
+  // Body — arms & hands
+  armLength: { region: "arms_hands", iconKey: "arrows-vertical", baseCm: 60, deltaCm: 10, labelDe: "Arml\xE4nge" },
+  upperArmSize: { region: "arms_hands", iconKey: "barbell", baseCm: 31, deltaCm: 9, labelDe: "Oberarm" },
+  forearmSize: { region: "arms_hands", iconKey: "wrench", baseCm: 26, deltaCm: 6, labelDe: "Unterarm" },
+  handSize: { region: "arms_hands", iconKey: "hand", baseCm: 19, deltaCm: 4, labelDe: "Handgr\xF6\xDFe" },
+  fingerLength: { region: "arms_hands", iconKey: "hand-pointing", baseCm: 8.5, deltaCm: 2.2, labelDe: "Fingerl\xE4nge" },
+  // Body — legs & feet
+  legLength: { region: "legs_feet", iconKey: "arrows-vertical", baseCm: 86, deltaCm: 14, labelDe: "Beinl\xE4nge" },
+  thighSize: { region: "legs_feet", iconKey: "barbell", baseCm: 56, deltaCm: 12, labelDe: "Oberschenkel" },
+  calfSize: { region: "legs_feet", iconKey: "sneaker", baseCm: 37, deltaCm: 8, labelDe: "Wade" },
+  footSize: { region: "legs_feet", iconKey: "footprints", baseCm: 26, deltaCm: 5, labelDe: "Fu\xDFgr\xF6\xDFe" },
+  // Face — head & brow
+  faceWidth: { region: "head_brow", iconKey: "arrows-horizontal", baseCm: 14.5, deltaCm: 2.5, labelDe: "Gesichtsbreite" },
+  faceLength: { region: "head_brow", iconKey: "arrows-vertical", baseCm: 19.5, deltaCm: 3, labelDe: "Gesichtsl\xE4nge" },
+  headDepth: { region: "head_brow", iconKey: "cube", baseCm: 19, deltaCm: 3.2, labelDe: "Kopftiefe" },
+  foreheadHeight: { region: "head_brow", iconKey: "arrows-vertical", baseCm: 6.5, deltaCm: 1.8, labelDe: "Stirnh\xF6he" },
+  foreheadSlope: { region: "head_brow", iconKey: "angle", baseCm: 10, deltaCm: 4, labelDe: "Stirnneigung" },
+  browHeight: { region: "head_brow", iconKey: "arrow-up-down", baseCm: 2.4, deltaCm: 1, labelDe: "Brauenh\xF6he" },
+  browAngle: { region: "head_brow", iconKey: "angle", baseCm: 12, deltaCm: 6, labelDe: "Brauenwinkel" },
+  // Face — eyes
+  eyeSize: { region: "eyes", iconKey: "eye", baseCm: 3.1, deltaCm: 0.9, labelDe: "Augengr\xF6\xDFe" },
+  eyeSpacing: { region: "eyes", iconKey: "arrows-horizontal", baseCm: 3.2, deltaCm: 1, labelDe: "Augenabstand" },
+  eyeAngle: { region: "eyes", iconKey: "angle", baseCm: 6, deltaCm: 6, labelDe: "Augenwinkel" },
+  eyeDepth: { region: "eyes", iconKey: "cube", baseCm: 2.2, deltaCm: 0.9, labelDe: "Augentiefe" },
+  eyeHeight: { region: "eyes", iconKey: "arrow-up-down", baseCm: 11.5, deltaCm: 1.2, labelDe: "Augenh\xF6he" },
+  upperEyelid: { region: "eyes", iconKey: "eye-slash", baseCm: 1, deltaCm: 0.5, labelDe: "Oberlid" },
+  eyeShape: { region: "eyes", iconKey: "sparkle", baseCm: 1.2, deltaCm: 0.5, labelDe: "Augenform / Mandel" },
+  // Face — nose
+  noseWidth: { region: "nose", iconKey: "arrows-horizontal", baseCm: 3.5, deltaCm: 1.2, labelDe: "Nasenbreite" },
+  noseLength: { region: "nose", iconKey: "arrows-vertical", baseCm: 5.4, deltaCm: 1.4, labelDe: "Nasenl\xE4nge" },
+  noseBridge: { region: "nose", iconKey: "ruler", baseCm: 1.8, deltaCm: 0.8, labelDe: "Nasenr\xFCcken" },
+  noseHump: { region: "nose", iconKey: "wave-sine", baseCm: 0.4, deltaCm: 0.8, labelDe: "Nasenh\xF6cker" },
+  noseTipAngle: { region: "nose", iconKey: "angle", baseCm: 10, deltaCm: 6, labelDe: "Nasenspitze (Winkel)" },
+  noseTipDepth: { region: "nose", iconKey: "cube", baseCm: 2.6, deltaCm: 1, labelDe: "Nasenspitze (Tiefe)" },
+  nostrilWidth: { region: "nose", iconKey: "arrows-out-line-horizontal", baseCm: 3.3, deltaCm: 1, labelDe: "Nasenfl\xFCgel" },
+  // Face — mouth & lips
+  mouthWidth: { region: "mouth_lips", iconKey: "arrows-horizontal", baseCm: 5.1, deltaCm: 1.6, labelDe: "Mundbreite" },
+  lipFullness: { region: "mouth_lips", iconKey: "smiley", baseCm: 1.8, deltaCm: 0.8, labelDe: "Lippenf\xFClle" },
+  upperLipSize: { region: "mouth_lips", iconKey: "caret-up", baseCm: 0.8, deltaCm: 0.5, labelDe: "Oberlippe" },
+  lowerLipSize: { region: "mouth_lips", iconKey: "caret-down", baseCm: 1, deltaCm: 0.5, labelDe: "Unterlippe" },
+  mouthHeight: { region: "mouth_lips", iconKey: "arrow-up-down", baseCm: 4, deltaCm: 1, labelDe: "Mundh\xF6he" },
+  mouthCorners: { region: "mouth_lips", iconKey: "smiley", baseCm: 0, deltaCm: 1, labelDe: "Mundwinkel" },
+  mouthDepth: { region: "mouth_lips", iconKey: "cube", baseCm: 1.6, deltaCm: 0.8, labelDe: "Mundtiefe" },
+  // Face — cheeks, jaw & chin
+  cheekbones: { region: "cheeks_jaw_chin", iconKey: "diamond", baseCm: 13.8, deltaCm: 2.2, labelDe: "Wangenknochen" },
+  cheekFullness: { region: "cheeks_jaw_chin", iconKey: "circle", baseCm: 12.2, deltaCm: 2.4, labelDe: "Wangenf\xFClle" },
+  jawWidth: { region: "cheeks_jaw_chin", iconKey: "arrows-horizontal", baseCm: 11.2, deltaCm: 2.6, labelDe: "Kieferbreite" },
+  jawHeight: { region: "cheeks_jaw_chin", iconKey: "arrows-vertical", baseCm: 4.2, deltaCm: 1.4, labelDe: "Kieferh\xF6he" },
+  chin: { region: "cheeks_jaw_chin", iconKey: "shield", baseCm: 3.4, deltaCm: 1.4, labelDe: "Kinn" },
+  chinPrognathism: { region: "cheeks_jaw_chin", iconKey: "cube", baseCm: 1.8, deltaCm: 1.4, labelDe: "Kinnvorsprung" },
+  // Face — ears
+  earSize: { region: "ears", iconKey: "ear", baseCm: 6.2, deltaCm: 2.2, labelDe: "Ohrgr\xF6\xDFe" },
+  earPoint: { region: "ears", iconKey: "sparkle", baseCm: 1, deltaCm: 3, labelDe: "Ohrspitze (Elf/Ork)" },
+  earFlare: { region: "ears", iconKey: "arrows-out-line-horizontal", baseCm: 1.8, deltaCm: 1.6, labelDe: "Ohren abstehen" },
+  earHeight: { region: "ears", iconKey: "arrow-up-down", baseCm: 11, deltaCm: 1.8, labelDe: "Ohrh\xF6he" },
+  earLobe: { region: "ears", iconKey: "circle", baseCm: 1.4, deltaCm: 0.8, labelDe: "Ohrl\xE4ppchen" }
 };
-var FACE_LABELS_DE = {
-  faceWidth: "Gesichtsbreite",
-  faceLength: "Gesichtsl\xE4nge",
-  jawWidth: "Kieferbreite",
-  chin: "Kinn",
-  cheekbones: "Wangenknochen",
-  noseWidth: "Nasenbreite",
-  noseLength: "Nasenl\xE4nge",
-  eyeSize: "Augengr\xF6\xDFe",
-  eyeSpacing: "Augenabstand",
-  eyeAngle: "Augenwinkel",
-  mouthWidth: "Mundbreite",
-  lipFullness: "Lippenf\xFClle",
-  earSize: "Ohrgr\xF6\xDFe"
-};
+var BODY_LABELS_DE = Object.fromEntries(
+  AVATAR_MORPH_BODY_KEYS.map((k) => [k, AVATAR_MORPH_MEASUREMENT_SPECS[k].labelDe])
+);
+var FACE_LABELS_DE = Object.fromEntries(
+  AVATAR_MORPH_FACE_KEYS.map((k) => [k, AVATAR_MORPH_MEASUREMENT_SPECS[k].labelDe])
+);
+
+// src/domains/character/avatar/morph-contract.ts
+var MORPH_CONTRACT_VERSION = "SagaTreeAvatarMorphV1";
 function buildParamMeta(keys, group, labels) {
   return keys.map((key) => ({
     key,
@@ -252,6 +357,7 @@ var EYES = [
   asset({ id: "eyes-alien-multi", groupId: "accessory", category: "eyes", label: "Alien-Iris", tags: ["alien"], setting: "sci-fi" })
 ];
 var OUTFITS = [
+  asset({ id: "none", groupId: "clothing", category: "outfit", label: "Basis (neutral)", tags: ["neutral", "base"], setting: "neutral" }),
   asset({ id: "robe", groupId: "clothing", category: "outfit", label: "Magierrobe", tags: ["fantasy"], setting: "fantasy" }),
   asset({ id: "armor", groupId: "clothing", category: "outfit", label: "Plattenr\xFCstung", tags: ["fantasy"], setting: "fantasy" }),
   asset({ id: "leather", groupId: "clothing", category: "outfit", label: "Lederwams", tags: ["fantasy"], setting: "fantasy" }),
@@ -3455,6 +3561,14 @@ var TRANSFORM_CLAMP = {
   scaleMax: 5
 };
 
+// src/domains/character/avatar/species-template-models-v1.ts
+var SPECIES_TEMPLATE_MODEL_PUBLIC_BASE = "/assets/avatars/species";
+var MASTER_GENDER_MESH_PATHS = {
+  "masculine-read": `${SPECIES_TEMPLATE_MODEL_PUBLIC_BASE}/sagatree-master-masculine-v1.vrm?v=cc01-master1`,
+  "feminine-read": `${SPECIES_TEMPLATE_MODEL_PUBLIC_BASE}/sagatree-master-feminine-v1.vrm?v=cc01-master1`,
+  neutral: `${SPECIES_TEMPLATE_MODEL_PUBLIC_BASE}/sagatree-master-neutral-v1.vrm?v=cc01-master1`
+};
+
 // src/domains/character/avatar/canonical-body-families-v1.ts
 var CANONICAL_BODY_FAMILY_IDS = ["standard", "compact", "heavy"];
 function isCanonicalBodyFamilyId(value) {
@@ -4631,20 +4745,49 @@ var BodyRegionMaskRegistry = class {
   }
 };
 
-// src/domains/character/avatar/species-template-models-v1.ts
-var SPECIES_TEMPLATE_MODEL_PUBLIC_BASE = "/assets/avatars/species";
-var SPECIES_GENDER_MESH_FIDELITY = {
-  human: {
-    "masculine-read": `${SPECIES_TEMPLATE_MODEL_PUBLIC_BASE}/human-male-quality-20260921-m5-face3.vrm?v=quality5-face3-repro1`,
-    "feminine-read": `${SPECIES_TEMPLATE_MODEL_PUBLIC_BASE}/human-female-quality-20260921-f5-face3.vrm?v=quality5-face3-repro1`
-  }
+// src/domains/character/avatar/creator-style-contract.ts
+var ALLOWED_FACE_MORPH_KEY_MAP = {
+  faceWidth: true,
+  faceLength: true,
+  jawWidth: true,
+  chin: true,
+  cheekbones: true,
+  noseWidth: true,
+  noseLength: true,
+  eyeSize: true,
+  eyeSpacing: true,
+  eyeAngle: true,
+  mouthWidth: true,
+  lipFullness: true,
+  earSize: true,
+  headDepth: true,
+  foreheadHeight: true,
+  foreheadSlope: true,
+  browHeight: true,
+  browAngle: true,
+  eyeDepth: true,
+  eyeHeight: true,
+  upperEyelid: true,
+  eyeShape: true,
+  noseBridge: true,
+  noseHump: true,
+  noseTipAngle: true,
+  noseTipDepth: true,
+  nostrilWidth: true,
+  upperLipSize: true,
+  lowerLipSize: true,
+  mouthHeight: true,
+  mouthCorners: true,
+  mouthDepth: true,
+  cheekFullness: true,
+  jawHeight: true,
+  chinPrognathism: true,
+  earPoint: true,
+  earFlare: true,
+  earHeight: true,
+  earLobe: true
 };
-var SPECIES_GENDER_MESH_PREVIEW = {
-  human: {
-    "masculine-read": `${SPECIES_TEMPLATE_MODEL_PUBLIC_BASE}/human-preview-lod-v1.vrm?v=preview-lod1`,
-    "feminine-read": `${SPECIES_TEMPLATE_MODEL_PUBLIC_BASE}/human-preview-lod-v1.vrm?v=preview-lod1`
-  }
-};
+var ALLOWED_FACE_MORPH_KEYS = Object.keys(ALLOWED_FACE_MORPH_KEY_MAP);
 
 // src/domains/character/use-cases/avatar-presets.ts
 var DEFAULT_HAIR_COLOR = "#000000";
@@ -4655,7 +4798,7 @@ var neutralPreset = {
   head: "neutral-soft",
   ears: "round",
   hair: "short",
-  clothing: "casual",
+  clothing: "none",
   skinTone: DEFAULT_SKIN_TONE,
   hairColor: DEFAULT_HAIR_COLOR,
   bodySize: 50,
@@ -4789,6 +4932,39 @@ function beginFaceMappingBaseFaceCaptureVisibility(params) {
 
 // src/infrastructure/character/avatar/avatar-skinned-wearable-runtime.ts
 var MAX_CACHED = 6;
+function disposeObject3DGpuResources(root) {
+  const geometries = /* @__PURE__ */ new Set();
+  const materials = /* @__PURE__ */ new Set();
+  const textures = /* @__PURE__ */ new Set();
+  const skeletons = /* @__PURE__ */ new Set();
+  root.traverse((obj) => {
+    if (obj instanceof THREE.SkinnedMesh && obj.skeleton) {
+      skeletons.add(obj.skeleton);
+    }
+    if (obj instanceof THREE.Mesh) {
+      if (obj.geometry) geometries.add(obj.geometry);
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const mat of mats) {
+        if (!mat) continue;
+        materials.add(mat);
+        for (const value of Object.values(mat)) {
+          if (value instanceof THREE.Texture) textures.add(value);
+        }
+      }
+    }
+  });
+  for (const skel of skeletons) skel.dispose();
+  for (const tex of textures) tex.dispose();
+  for (const mat of materials) mat.dispose();
+  for (const geo of geometries) geo.dispose();
+}
+function disposeCloneSkeletonsOnly(root) {
+  const skeletons = /* @__PURE__ */ new Set();
+  root.traverse((obj) => {
+    if (obj instanceof THREE.SkinnedMesh && obj.skeleton) skeletons.add(obj.skeleton);
+  });
+  for (const skel of skeletons) skel.dispose();
+}
 var AvatarSkinnedWearableRuntime = class {
   group = new THREE.Group();
   loader = new GLTFLoader();
@@ -4805,6 +4981,7 @@ var AvatarSkinnedWearableRuntime = class {
   constructor(resolveUrl = () => null) {
     this.group.name = "saga-skinned-wearables";
     this.resolveUrl = resolveUrl;
+    this.loader.setMeshoptDecoder(MeshoptDecoder);
   }
   getGroup() {
     return this.group;
@@ -4830,6 +5007,7 @@ var AvatarSkinnedWearableRuntime = class {
     this.applyMask(params.maskRegions);
     this.attached.set(params.instanceId, {
       instanceId: params.instanceId,
+      cacheKey: "__synthetic__",
       root: params.root,
       maskRegions: params.maskRegions,
       generation: this.generation
@@ -4845,6 +5023,8 @@ var AvatarSkinnedWearableRuntime = class {
     return this.regionMask.snapshot();
   }
   bindAvatar(root, analysis) {
+    this.generation += 1;
+    this.loadTokens.clear();
     this.clearAll();
     this.avatarRoot = root;
     this.analysis = analysis;
@@ -4868,7 +5048,9 @@ var AvatarSkinnedWearableRuntime = class {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.loadTokens.clear();
     this.clearAll();
+    for (const template of this.cache.values()) disposeObject3DGpuResources(template);
     this.cache.clear();
     this.group.removeFromParent();
   }
@@ -4881,28 +5063,43 @@ var AvatarSkinnedWearableRuntime = class {
     this.loadTokens.set(op.instanceId, token);
     const cacheKey = op.familyAssetPath ? `family:${op.familyAssetPath}` : op.assetKey;
     let template = this.cache.get(cacheKey);
-    if (!template) {
+    if (template) {
+      this.cache.delete(cacheKey);
+      this.cache.set(cacheKey, template);
+    } else {
       const url = await this.resolveUrl(
         op.familyAssetPath ? `wearable-path:${op.familyAssetPath}` : op.assetKey
       );
+      if (this.disposed || generation !== this.generation || this.loadTokens.get(op.instanceId) !== token) {
+        return;
+      }
       const safe = url ? normalizeSafeUrl(url) : void 0;
       if (!safe) return;
       try {
         const gltf = await this.loader.loadAsync(safe);
         if (this.disposed || generation !== this.generation || this.loadTokens.get(op.instanceId) !== token) {
+          disposeObject3DGpuResources(gltf.scene);
           return;
         }
         let hasSkin = false;
         gltf.scene.traverse((obj) => {
           if (obj instanceof THREE.SkinnedMesh) hasSkin = true;
         });
-        if (!hasSkin) return;
+        if (!hasSkin) {
+          disposeObject3DGpuResources(gltf.scene);
+          return;
+        }
         template = gltf.scene;
         this.cache.set(cacheKey, template);
-        while (this.cache.size > MAX_CACHED) {
-          const first = this.cache.keys().next().value;
-          if (!first) break;
-          this.cache.delete(first);
+        if (this.cache.size > MAX_CACHED) {
+          const liveKeys = /* @__PURE__ */ new Set();
+          for (const entry of this.attached.values()) liveKeys.add(entry.cacheKey);
+          for (const [key, val] of [...this.cache.entries()]) {
+            if (this.cache.size <= MAX_CACHED) break;
+            if (key === cacheKey || liveKeys.has(key)) continue;
+            this.cache.delete(key);
+            disposeObject3DGpuResources(val);
+          }
         }
       } catch {
         return;
@@ -4916,12 +5113,14 @@ var AvatarSkinnedWearableRuntime = class {
     clone2.name = `skinned-${op.instanceId}`;
     const rebound = this.rebindToAvatarSkeleton(clone2);
     if (!rebound) {
+      disposeCloneSkeletonsOnly(clone2);
       return;
     }
     this.avatarRoot.add(clone2);
     this.applyMask(op.bodyMaskRegions.length > 0 ? op.bodyMaskRegions : op.hideRegions);
     this.attached.set(op.instanceId, {
       instanceId: op.instanceId,
+      cacheKey,
       root: clone2,
       maskRegions: op.bodyMaskRegions.length > 0 ? op.bodyMaskRegions : op.hideRegions,
       generation
@@ -4991,6 +5190,7 @@ var AvatarSkinnedWearableRuntime = class {
       if (obj === this.group || obj.parent === this.group) return;
       if (obj.name.startsWith("skinned-") || obj.name === "saga-skinned-wearables") return;
       if (obj.name.startsWith("rigid-") || obj.name === "saga-rigid-equipment") return;
+      if (obj.name.startsWith("cc03-") || obj.parent?.name?.startsWith("cc03-")) return;
       const tagged = typeof obj.userData.sdBodyRegion === "string" ? String(obj.userData.sdBodyRegion).toLowerCase() : null;
       const name = obj.name.toLowerCase();
       const match = tagged && wanted.has(tagged) || [...wanted].some((h) => h !== "none" && name.includes(h));
@@ -5029,13 +5229,7 @@ var AvatarSkinnedWearableRuntime = class {
     if (!entry) return;
     this.releaseMask(entry.maskRegions);
     entry.root.removeFromParent();
-    entry.root.traverse((obj) => {
-      if (obj instanceof THREE.Mesh) {
-        obj.geometry.dispose();
-        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-        for (const m of mats) m.dispose();
-      }
-    });
+    disposeCloneSkeletonsOnly(entry.root);
     this.attached.delete(instanceId);
   }
   clearAll() {

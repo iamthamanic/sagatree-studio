@@ -35,7 +35,7 @@
   "supportingSourceFiles": [
     {
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "sha256": "8e1833705187f81e06c3b821aafee833906e0e152aadcbf1639738ea6fa8eca2"
+      "sha256": "55e8aa609e98f7b00a9c9d97c049ec9c2e29b9cde86d4e5913034339c0ce30e1"
     },
     {
       "path": "src/domains/character/avatar/face-anchor-contract.ts",
@@ -43,7 +43,11 @@
     },
     {
       "path": "src/domains/character/avatar/morph-contract.ts",
-      "sha256": "36ae4c72a41dd166b15f5c08dd29f1dce7da9bab563283058c993698105d06ed"
+      "sha256": "5b630c4d4cd2017b12102827785bcec22a909957d448c613008dffc1a6e0668b"
+    },
+    {
+      "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
+      "sha256": "75c910ecfd6a8af6b6a384a791f3bdab7e399ed6ed970243a6396c7517b89cbb"
     },
     {
       "path": "src/domains/character/domain/character.entity.ts",
@@ -359,128 +363,128 @@
       "kind": "TypeAliasDeclaration",
       "name": "FacePresetId",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 47,
-      "endLine": 47,
+      "line": 73,
+      "endLine": 73,
       "text": "export type FacePresetId = (typeof FACE_PRESET_IDS)[number];"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "FacePresetMeta",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 49,
-      "endLine": 53,
-      "text": "export interface FacePresetMeta {\n  id: FacePresetId;\n  targetName: `sd_face_preset_${number}`;\n  labelDe: string;\n}"
+      "line": 75,
+      "endLine": 81,
+      "text": "export interface FacePresetMeta {\n  id: FacePresetId;\n  targetName: `sd_face_preset_${number}`;\n  labelDe: string;\n  effectDe: string;\n  thumbnailPath: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarFaceTriangleStateV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 66,
-      "endLine": 72,
+      "line": 94,
+      "endLine": 100,
       "text": "export interface AvatarFaceTriangleStateV1 {\n  /** When false, no `sd_face_preset_*` blend is forced (neutral rest face). */\n  enabled: boolean;\n  corners: readonly [FacePresetId, FacePresetId, FacePresetId];\n  /** Normalized barycentric weights summing to 1. */\n  weights: readonly [number, number, number];\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SkinColorPreset",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 74,
-      "endLine": 80,
+      "line": 102,
+      "endLine": 108,
       "text": "export interface SkinColorPreset {\n  id: string;\n  labelDe: string;\n  hex: string;\n  group: 'natural' | 'fantasy';\n  defaultMetallic?: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarSkinStyleV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 98,
-      "endLine": 101,
+      "line": 126,
+      "endLine": 129,
       "text": "export interface AvatarSkinStyleV1 {\n  metallic: number;\n  wrinkleIntensity: number;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "EyePupilType",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 104,
-      "endLine": 104,
+      "line": 132,
+      "endLine": 132,
       "text": "export type EyePupilType = (typeof EYE_PUPIL_TYPES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "EyeScleraColor",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 115,
-      "endLine": 115,
+      "line": 143,
+      "endLine": 143,
       "text": "export type EyeScleraColor = (typeof EYE_SCLERA_COLORS)[number];"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "EyeIrisPreset",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 129,
-      "endLine": 133,
+      "line": 157,
+      "endLine": 161,
       "text": "export interface EyeIrisPreset {\n  id: string;\n  labelDe: string;\n  hex: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarEyeStyleV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 146,
-      "endLine": 153,
+      "line": 174,
+      "endLine": 181,
       "text": "export interface AvatarEyeStyleV1 {\n  heterochromia: boolean;\n  leftIrisColor: string;\n  rightIrisColor: string;\n  pupilType: EyePupilType;\n  scleraColor: EyeScleraColor;\n  emissiveGlow: number;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SkinLayerKind",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 165,
-      "endLine": 165,
+      "line": 193,
+      "endLine": 193,
       "text": "export type SkinLayerKind = (typeof SKIN_LAYER_KINDS)[number];"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarSkinLayerV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 179,
-      "endLine": 189,
+      "line": 207,
+      "endLine": 217,
       "text": "export interface AvatarSkinLayerV1 {\n  id: string;\n  kind: SkinLayerKind;\n  enabled: boolean;\n  color: string;\n  opacity: number;\n  offsetX: number;\n  offsetY: number;\n  scale: number;\n  rotationDeg: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarHairShaderV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 191,
-      "endLine": 198,
+      "line": 219,
+      "endLine": 226,
       "text": "export interface AvatarHairShaderV1 {\n  baseColor: string;\n  highlightColor: string;\n  highlightStrength: number;\n  graying: number;\n  /** Optional independent beard trait id so Hair and Beard can be worn simultaneously. */\n  beardTraitId?: string;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarLightingModeId",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 201,
-      "endLine": 201,
+      "line": 229,
+      "endLine": 229,
       "text": "export type AvatarLightingModeId = (typeof AVATAR_LIGHTING_MODES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarIdlePoseId",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 210,
-      "endLine": 210,
+      "line": 238,
+      "endLine": 238,
       "text": "export type AvatarIdlePoseId = (typeof AVATAR_IDLE_POSES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarViewportOutfitMode",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 221,
-      "endLine": 221,
+      "line": 249,
+      "endLine": 249,
       "text": "export type AvatarViewportOutfitMode = (typeof AVATAR_VIEWPORT_OUTFIT_MODES)[number];"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarCreatorStyleV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 229,
-      "endLine": 236,
+      "line": 257,
+      "endLine": 264,
       "text": "export interface AvatarCreatorStyleV1 {\n  contractVersion: typeof CREATOR_STYLE_CONTRACT_VERSION;\n  faceTriangle: AvatarFaceTriangleStateV1;\n  skin: AvatarSkinStyleV1;\n  eyes: AvatarEyeStyleV1;\n  skinLayers: readonly AvatarSkinLayerV1[];\n  hair: AvatarHairShaderV1;\n}"
     },
     {
@@ -533,107 +537,155 @@
     },
     {
       "kind": "TypeAliasDeclaration",
-      "name": "AvatarMorphBodyKey",
-      "path": "src/domains/character/avatar/morph-contract.ts",
-      "line": 43,
-      "endLine": 43,
-      "text": "export type AvatarMorphBodyKey = (typeof AVATAR_MORPH_BODY_KEYS)[number];"
-    },
-    {
-      "kind": "TypeAliasDeclaration",
-      "name": "AvatarMorphFaceKey",
-      "path": "src/domains/character/avatar/morph-contract.ts",
-      "line": 44,
-      "endLine": 44,
-      "text": "export type AvatarMorphFaceKey = (typeof AVATAR_MORPH_FACE_KEYS)[number];"
-    },
-    {
-      "kind": "TypeAliasDeclaration",
-      "name": "AvatarMorphParamKey",
-      "path": "src/domains/character/avatar/morph-contract.ts",
-      "line": 45,
-      "endLine": 45,
-      "text": "export type AvatarMorphParamKey = AvatarMorphBodyKey | AvatarMorphFaceKey;"
-    },
-    {
-      "kind": "TypeAliasDeclaration",
       "name": "AvatarMorphCapabilityFlag",
       "path": "src/domains/character/avatar/morph-contract.ts",
-      "line": 47,
-      "endLine": 47,
+      "line": 34,
+      "endLine": 34,
       "text": "export type AvatarMorphCapabilityFlag = 'morph-body-v1' | 'morph-face-v1';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarMorphParamGroup",
       "path": "src/domains/character/avatar/morph-contract.ts",
-      "line": 49,
-      "endLine": 49,
+      "line": 36,
+      "endLine": 36,
       "text": "export type AvatarMorphParamGroup = 'body' | 'face';"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarMorphParamMeta",
       "path": "src/domains/character/avatar/morph-contract.ts",
-      "line": 52,
-      "endLine": 60,
+      "line": 39,
+      "endLine": 47,
       "text": "export interface AvatarMorphParamMeta {\n  key: AvatarMorphParamKey;\n  group: AvatarMorphParamGroup;\n  labelDe: string;\n  min: -1;\n  max: 1;\n  default: 0;\n  step: number;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarMorphBodyValues",
       "path": "src/domains/character/avatar/morph-contract.ts",
-      "line": 62,
-      "endLine": 62,
+      "line": 49,
+      "endLine": 49,
       "text": "export type AvatarMorphBodyValues = Readonly<Record<AvatarMorphBodyKey, number>>;"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarMorphFaceValues",
       "path": "src/domains/character/avatar/morph-contract.ts",
-      "line": 63,
-      "endLine": 63,
+      "line": 50,
+      "endLine": 50,
       "text": "export type AvatarMorphFaceValues = Readonly<Record<AvatarMorphFaceKey, number>>;"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarMorphColorsV1",
       "path": "src/domains/character/avatar/morph-contract.ts",
-      "line": 65,
-      "endLine": 69,
+      "line": 52,
+      "endLine": 56,
       "text": "export interface AvatarMorphColorsV1 {\n  skin: string;\n  eyes: string;\n  hair: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarMorphTraitSlotsV1",
       "path": "src/domains/character/avatar/morph-contract.ts",
-      "line": 72,
-      "endLine": 76,
+      "line": 59,
+      "endLine": 63,
       "text": "export interface AvatarMorphTraitSlotsV1 {\n  markings: readonly string[];\n  scars: readonly string[];\n  cybernetics: readonly string[];\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SagaTreeAvatarMorphStateV1",
       "path": "src/domains/character/avatar/morph-contract.ts",
-      "line": 78,
-      "endLine": 86,
-      "text": "export interface SagaTreeAvatarMorphStateV1 {\n  contractVersion: typeof MORPH_CONTRACT_VERSION;\n  body: AvatarMorphBodyValues;\n  face: AvatarMorphFaceValues;\n  colors: AvatarMorphColorsV1;\n  traits: AvatarMorphTraitSlotsV1;\n  /** Optional CC-01 age morph (`0..1`, default `0`). Drives `sd_age` when present. */\n  age?: number;\n}"
+      "line": 65,
+      "endLine": 77,
+      "text": "export interface SagaTreeAvatarMorphStateV1 {\n  contractVersion: typeof MORPH_CONTRACT_VERSION;\n  body: AvatarMorphBodyValues;\n  face: AvatarMorphFaceValues;\n  colors: AvatarMorphColorsV1;\n  traits: AvatarMorphTraitSlotsV1;\n  /** Optional CC-01 age morph (`0..1`, default `0`). Drives `sd_age` when present. */\n  age?: number;\n  /** Real-world age in years (`0..1000`, default `28`). Synced with `age` (`0..1`). */\n  ageYears?: number;\n  /** Real-world stature in meters (`0.45..5.00`, default `1.75`). Synced with `body.height` & D&D size bands. */\n  heightMeters?: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarMorphCapabilities",
       "path": "src/domains/character/avatar/morph-contract.ts",
-      "line": 88,
-      "endLine": 90,
+      "line": 79,
+      "endLine": 81,
       "text": "export interface AvatarMorphCapabilities {\n  flags: readonly AvatarMorphCapabilityFlag[];\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarMorphValidationResult",
       "path": "src/domains/character/avatar/morph-contract.ts",
-      "line": 92,
-      "endLine": 99,
+      "line": 83,
+      "endLine": 90,
       "text": "export interface AvatarMorphValidationResult {\n  ok: boolean;\n  state: SagaTreeAvatarMorphStateV1;\n  /** Unknown keys that were ignored (fail-safe). */\n  ignoredKeys: readonly string[];\n  /** Human-readable DE reasons when values were clamped/rejected. */\n  warnings: readonly string[];\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AvatarMorphBodyRegionId",
+      "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
+      "line": 21,
+      "endLine": 21,
+      "text": "export type AvatarMorphBodyRegionId = (typeof AVATAR_MORPH_BODY_REGION_IDS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AvatarMorphFaceRegionId",
+      "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
+      "line": 32,
+      "endLine": 32,
+      "text": "export type AvatarMorphFaceRegionId = (typeof AVATAR_MORPH_FACE_REGION_IDS)[number];"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarMorphRegionMeta",
+      "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
+      "line": 34,
+      "endLine": 39,
+      "text": "export interface AvatarMorphRegionMeta<Id extends string = string> {\n  id: Id;\n  labelDe: string;\n  descriptionDe: string;\n  iconKey: string;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AvatarMorphBodyKey",
+      "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
+      "line": 131,
+      "endLine": 131,
+      "text": "export type AvatarMorphBodyKey = (typeof AVATAR_MORPH_BODY_KEYS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AvatarMorphFaceKey",
+      "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
+      "line": 132,
+      "endLine": 132,
+      "text": "export type AvatarMorphFaceKey = (typeof AVATAR_MORPH_FACE_KEYS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AvatarMorphParamKey",
+      "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
+      "line": 133,
+      "endLine": 133,
+      "text": "export type AvatarMorphParamKey = AvatarMorphBodyKey | AvatarMorphFaceKey;"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarMorphMeasurementSpec",
+      "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
+      "line": 135,
+      "endLine": 141,
+      "text": "export interface AvatarMorphMeasurementSpec {\n  region: AvatarMorphBodyRegionId | AvatarMorphFaceRegionId;\n  iconKey: string;\n  baseCm: number;\n  deltaCm: number;\n  labelDe: string;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "DndSizeBandId",
+      "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
+      "line": 305,
+      "endLine": 305,
+      "text": "export type DndSizeBandId = 'tiny' | 'small' | 'medium' | 'large' | 'huge';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "DndSizeBand",
+      "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
+      "line": 307,
+      "endLine": 314,
+      "text": "export interface DndSizeBand {\n  id: DndSizeBandId;\n  labelDe: string;\n  shortDe: string;\n  minMeters: number;\n  maxMeters: number;\n  colorHex: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
