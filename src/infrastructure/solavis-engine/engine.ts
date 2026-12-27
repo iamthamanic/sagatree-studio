@@ -39,6 +39,8 @@ export class SolavisEngine {
   private readonly softwareWebGl: boolean;
   private contextLost = false;
   private disposed = false;
+  private lastContinuousFrameMs = -Infinity;
+  private immediateFrameRequested = true;
   private readonly onContextLostListener: (event: Event) => void;
   private readonly onContextRestoredListener: (event: Event) => void;
 
@@ -124,6 +126,53 @@ export class SolavisEngine {
     this.applyPixelRatioCap(
       typeof maxPixelRatioOverride === 'number' ? maxPixelRatioOverride : profile.maxPixelRatio,
     );
+  }
+
+  /**
+   * Lowers shadow filter cost and pixel ratio on CPU software WebGL (SwiftShader/llvmpipe)
+   * without changing visual output on real hardware GPUs.
+   */
+  applySoftwareShadowGuard(keyLight?: THREE.DirectionalLight): boolean {
+    if (!this.softwareWebGl || this.disposed) return false;
+    this.renderer.shadowMap.type = THREE.BasicShadowMap;
+    this.renderer.setPixelRatio(1);
+    if (keyLight && keyLight.shadow) {
+      if (keyLight.shadow.mapSize.width > 512 || keyLight.shadow.mapSize.height > 512) {
+        keyLight.shadow.mapSize.set(512, 512);
+        keyLight.shadow.map?.dispose();
+        keyLight.shadow.map = null;
+      }
+    }
+    return true;
+  }
+
+  requestImmediateFrame(): void {
+    this.immediateFrameRequested = true;
+  }
+
+  noteRenderedFrame(nowMs = performance.now()): void {
+    this.lastContinuousFrameMs = nowMs;
+    this.immediateFrameRequested = false;
+  }
+
+  /**
+   * Uncapped on hardware GPUs. On CPU software WebGL (SwiftShader/llvmpipe), paces
+   * idle continuous loop frames (~8 FPS) so UI clicks and screenshots stay responsive.
+   */
+  shouldRenderContinuousFrame(
+    nowMs = performance.now(),
+    minSoftwareIntervalMs = 120,
+  ): boolean {
+    if (!this.softwareWebGl) return true;
+    if (
+      this.immediateFrameRequested ||
+      nowMs - this.lastContinuousFrameMs >= minSoftwareIntervalMs
+    ) {
+      this.lastContinuousFrameMs = nowMs;
+      this.immediateFrameRequested = false;
+      return true;
+    }
+    return false;
   }
 
   forceContextLoss(): void {

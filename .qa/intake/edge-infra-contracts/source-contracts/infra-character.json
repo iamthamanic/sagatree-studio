@@ -89,7 +89,7 @@
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-camera.ts",
-      "sha256": "e7edae8a47f0b3e294ba8f3a114b0b2c747820cc5179efa894ee2df7b8c1384e"
+      "sha256": "6e57bad52fd8afd530574cdb40e1503b1684417a2d4a4ac58389feb24f157e36"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-face-mapping.ts",
@@ -113,7 +113,7 @@
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "sha256": "cfe91a4c86e91dffb76e0df7b44360ceb3c1269bf5579e1885dae6a3831a2ad7"
+      "sha256": "6d2bdaedb9d21a11627c0ca4f4d6f0ab438b73af345be862cd0f437ed361f476"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-scene-ops.ts",
@@ -1263,7 +1263,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/engine.ts",
-      "sha256": "0423688b80b4b47ff5609c168af22d6d01020fc6d994ddba9b7e5f5395c6ca64"
+      "sha256": "82a6b33cc938cadd4c581fcee74a54997b8e36bba87cfba5bfe82e1a0210c60c"
     },
     {
       "path": "src/infrastructure/solavis-engine/ibl.ts",
@@ -11581,8 +11581,8 @@
     {
       "path": "src/infrastructure/character/avatar/character-studio-camera.ts",
       "line": 160,
-      "endLine": 176,
-      "text": "export function resizeStudioRenderer(\n  renderer: THREE.WebGLRenderer,\n  camera: THREE.PerspectiveCamera,\n): void {\n  const canvas = renderer.domElement;\n  const width = Math.max(1, Math.round(canvas.clientWidth));\n  const height = Math.max(1, Math.round(canvas.clientHeight));\n  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);\n  const targetWidth = Math.round(width * pixelRatio);\n  const targetHeight = Math.round(height * pixelRatio);\n  if (canvas.width !== targetWidth || canvas.height !== targetHeight) {\n    renderer.setPixelRatio(pixelRatio);\n    renderer.setSize(width, height, false);\n    camera.aspect = width / height;\n    camera.updateProjectionMatrix();\n  }\n}"
+      "endLine": 177,
+      "text": "export function resizeStudioRenderer(\n  renderer: THREE.WebGLRenderer,\n  camera: THREE.PerspectiveCamera,\n  maxPixelRatio = 2,\n): void {\n  const canvas = renderer.domElement;\n  const width = Math.max(1, Math.round(canvas.clientWidth));\n  const height = Math.max(1, Math.round(canvas.clientHeight));\n  const pixelRatio = Math.min(window.devicePixelRatio || 1, Math.max(0.5, maxPixelRatio));\n  const targetWidth = Math.round(width * pixelRatio);\n  const targetHeight = Math.round(height * pixelRatio);\n  if (canvas.width !== targetWidth || canvas.height !== targetHeight) {\n    renderer.setPixelRatio(pixelRatio);\n    renderer.setSize(width, height, false);\n    camera.aspect = width / height;\n    camera.updateProjectionMatrix();\n  }\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-face-mapping.ts",
@@ -11804,7 +11804,7 @@
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
       "line": 128,
       "endLine": 990,
-      "text": "export class CharacterStudioRuntime {\n  private readonly solavisEngine: SolavisEngine;\n  private readonly renderer: THREE.WebGLRenderer;\n  private readonly scene = new THREE.Scene();\n  private readonly camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);\n  private readonly controls: OrbitControls;\n  private readonly loader = new GLTFLoader();\n  private readonly modelContainer = new THREE.Group();\n  private readonly overlaysGroup = new THREE.Group();\n  private readonly clock = new THREE.Clock();\n  private readonly traitLifecycle: TraitLifecycleThreeAdapter;\n  private currentRoot?: THREE.Object3D;\n  private currentVrm?: VRM;\n  private currentAvatar?: CharacterAvatarDto;\n  private currentManifest?: AvatarAssetManifest;\n  private currentSpeciesId: string | null = null;\n  private pendingMorph: MorphInput | null = null;\n  private loadedModelIsFirstPartyMaster = false;\n  private lastFramedSpeciesId: string | null = null;\n  private hasNativeHeightMorph = false;\n  private hasNativeBuildMorph = false;\n  private runtimeOverlays: RuntimeTraitOverlay[] = [];\n  private lastRigAnalysis?: AvatarRigAnalysisResult;\n  private loadVersion = 0;\n  private disposed = false;\n  private readonly styleProfile: SagaTreeMToonProfileV1 = createSagaTreeMToonProfileV1();\n  private readonly styleLights: MtoonStyleLights;\n  private readonly iblManager: StudioEnvironmentIblManager;\n  private readonly postFx: CharacterStudioPostFx;\n  private readonly secondaryMotion = new AvatarSecondaryMotionRuntime();\n  private readonly detachContextLoss: () => void;\n  private styleCompatibility: MtoonStyleCompatibility = { path: 'pbr-fallback', noticeDe: null };\n  private mtoonStyleEnabled = false;\n  private materialStyleSnapshots: MaterialStyleSnapshot[] = [];\n  private readonly cc03MaterialSnapshots = new Map<THREE.Object3D, MaterialStyleSnapshot[]>();\n  private readonly lookRuntime: LookRuntime = createLookRuntime();\n  private lastLookApply: LookRuntimeApplyResult | null = null;\n  private readonly animationRuntime: AvatarAnimationRuntime;\n  private readonly facialRuntime: AvatarFacialRuntime;\n  private readonly creatorShaderRuntime = new AvatarCreatorShaderRuntime();\n  private readonly idlePoseRuntime = new AvatarIdlePoseRuntime();\n  private readonly modularTraitsRuntime: AvatarModularTraitsRuntime;\n  private readonly rigidEquipmentRuntime = new AvatarRigidEquipmentRuntime();\n  private readonly skinnedWearableRuntime = new AvatarSkinnedWearableRuntime();\n  private equippedArmorOutfitId: string | null = null;\n  private readonly onToggleableOutfitsChange?: (hasOutfits: boolean) => void;\n  private lightingMode: AvatarLightingModeId = 'daylight';\n  private outfitMode: AvatarViewportOutfitMode = 'armor';\n  private hasToggleableOutfits = false;\n  private prefersReducedMotion = false;\n  private floorMaterial?: THREE.MeshStandardMaterial;\n  private floorRingMaterial?: THREE.MeshBasicMaterial;\n  private readonly bgColorScratch = new THREE.Color('#0B1424');\n  private readonly fogScratch = new THREE.Fog('#0B1424', 8, 24);\n  private isModelLoading = false;\n  private lastFaceTrackingDriveAt = -Infinity;\n  private cameraTween: { targetPos: THREE.Vector3; targetLook: THREE.Vector3 } | null = null;\n  private readonly onCameraFrameChange?: (frame: AvatarCameraFrameId, inspectMode: boolean) => void;\n  private readonly handleControlsStart = () => { this.cameraTween = null; };\n  private headBone: THREE.Object3D | null = null;\n  private leftFootBone: THREE.Object3D | null = null;\n  private rightFootBone: THREE.Object3D | null = null;\n  private inspectMode = false;\n  private readonly headRestQuaternion = new THREE.Quaternion();\n  private readonly headScratchEuler = new THREE.Euler(0, 0, 0, 'YXZ');\n  private readonly headScratchQuaternion = new THREE.Quaternion();\n  private readonly eyeLookTarget = new THREE.Vector3();\n  private liveActAvatarOutput: LiveActAvatarOutput | null = null;\n  private readonly liveActRigDebug: LiveActRigDebugController;\n  private readonly liveActCharacterFaceDebug: LiveActCharacterFaceDebugController;\n  private faceAnchorManifestLoadToken = 0;\n  private loadAbortController: AbortController | null = null;\n  private faceAnchorsModelUrl: string | null = null;\n  private faceAnchorsOverrideSource: SagaTreeFaceAnchorsManifestV1 | null = null;\n  private faceMappingAuthoringActive = false;\n  private faceMappingBaseFaceCaptureDepth = 0;\n  private faceMappingBaseFaceCaptureRestore: (() => void) | null = null;\n  private liveActDriveSuspendReason = false;\n  private faceMappingSuspendReason = false;\n  private readonly faceMappingProjectScratch = new THREE.Vector3();\n\n  constructor(\n    canvas: HTMLCanvasElement,\n    private readonly onStateChange: RuntimeStateListener,\n    private readonly onRigAnalysis?: RigAnalysisListener,\n    private readonly onAnimationState?: AnimationStateListener,\n    private readonly onFacialState?: FacialStateListener,\n    onCameraFrameChange?: (frame: AvatarCameraFrameId, inspectMode: boolean) => void,\n    onToggleableOutfitsChange?: (hasOutfits: boolean) => void,\n    private readonly onModularTraitLoadState?: (event: ModularTraitLoadStateEvent) => void,\n  ) {\n    this.onCameraFrameChange = onCameraFrameChange;\n    this.onToggleableOutfitsChange = onToggleableOutfitsChange;\n    this.modularTraitsRuntime = new AvatarModularTraitsRuntime({\n      onSlotMounted: (slotRoot, _layerKind, assetUrl) => {\n        this.cc03MaterialSnapshots.set(slotRoot, captureMaterialStyleSnapshots(slotRoot));\n        if (this.mtoonStyleEnabled && this.currentAvatar) applyMtoonProfileToModel({ root: slotRoot, profile: this.styleProfile, isImportModel: false, colors: {} });\n        if (assetUrl) this.secondaryMotion.registerSlot(slotRoot, assetUrl);\n        this.renderNow();\n      },\n      onSlotUnmounted: (slotRoot) => {\n        this.secondaryMotion.unregisterSlot(slotRoot);\n        const snaps = this.cc03MaterialSnapshots.get(slotRoot);\n        if (snaps) { restoreMaterialStyleSnapshots(snaps); this.cc03MaterialSnapshots.delete(slotRoot); }\n      },\n      onSlotLoadStateChange: (event) => this.onModularTraitLoadState?.(event),\n      onHairRootMounted: (hairRoot) => { this.creatorShaderRuntime.registerAdditionalMaterials(hairRoot); this.renderNow(); },\n      onHairRootUnmounted: (hairRoot) => this.creatorShaderRuntime.unregisterAdditionalRoot(hairRoot),\n      onToggleableOutfitsChanged: (hasModular) => {\n        const next = hasModular || this.overlaysGroup.children.length > 0;\n        this.hasToggleableOutfits = next;\n        this.onToggleableOutfitsChange?.(next);\n        this.renderNow();\n      },\n    });\n    this.animationRuntime = new AvatarAnimationRuntime(this.onAnimationState);\n    this.facialRuntime = new AvatarFacialRuntime(this.onFacialState);\n    if (typeof window !== 'undefined' && window.matchMedia) {\n      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n      this.prefersReducedMotion = reduced;\n      this.animationRuntime.setPrefersReducedMotion(reduced);\n      this.idlePoseRuntime.setPrefersReducedMotion(reduced);\n    }\n    this.solavisEngine = createSolavisRenderer({\n      canvas,\n      qualityTier: 'high',\n      antialias: true,\n      alpha: false,\n      preserveDrawingBuffer: true,\n      powerPreference: 'high-performance',\n    });\n    this.renderer = this.solavisEngine.renderer;\n    applyMtoonProfileToRenderer(this.renderer, this.styleProfile);\n    this.iblManager = new StudioEnvironmentIblManager(this.renderer);\n    this.postFx = new CharacterStudioPostFx(this.renderer, this.scene);\n    this.detachContextLoss = attachStudioContextLossHandlers({ canvas, scene: this.scene, iblManager: this.iblManager, postFx: this.postFx, getLightingMode: () => this.lightingMode, onRestored: () => this.renderNow() });\n    this.modelContainer.add(this.overlaysGroup);\n    this.scene.add(this.modelContainer);\n    this.liveActRigDebug = createLiveActRigDebugController(this.scene);\n    this.liveActCharacterFaceDebug = createLiveActCharacterFaceDebugController({\n      camera: this.camera,\n      getCanvasSize: () => ({\n        width: Math.max(1, Math.round(this.renderer.domElement.clientWidth)),\n        height: Math.max(1, Math.round(this.renderer.domElement.clientHeight)),\n      }),\n    });\n    this.traitLifecycle = createTraitLifecycleThreeAdapter(this.overlaysGroup);\n    this.styleLights = createMtoonStyleLights(this.styleProfile);\n    this.scene.add(this.styleLights.hemisphere, this.styleLights.key, this.styleLights.fill, this.styleLights.rim);\n    applyMtoonProfileToScene(this.scene, this.styleLights, this.styleProfile);\n    this.iblManager.apply(this.scene, this.lightingMode);\n    const floor = createStudioFloorAndRing(this.scene);\n    this.floorMaterial = floor.floorMaterial;\n    this.floorRingMaterial = floor.floorRingMaterial;\n    this.camera.position.set(0, 1.2, 4.2);\n    this.controls = new OrbitControls(this.camera, canvas);\n    this.controls.enableDamping = true;\n    this.controls.dampingFactor = 0.08;\n    this.controls.addEventListener('start', this.handleControlsStart);\n    applyStudioOrbitLimits(this.controls, 'default');\n    this.controls.target.set(0, 1, 0);\n    this.controls.update();\n    this.loader.crossOrigin = 'anonymous';\n    this.loader.register((parser) => new VRMLoaderPlugin(parser));\n    this.renderer.setAnimationLoop(this.tickFrame);\n  }\n\n  private resize(): void { resizeStudioRenderer(this.renderer, this.camera); }\n\n  private readonly tickFrame = (): void => {\n    if (this.disposed) return;\n    const delta = Math.min(0.1, Math.max(0, this.clock.getDelta()));\n    this.idlePoseRuntime.update(delta, this.shouldYieldIdlePose());\n    this.animationRuntime.update(delta);\n    this.secondaryMotion.update(delta, this.prefersReducedMotion, this.controls.getAzimuthalAngle());\n    this.currentVrm?.update(delta);\n    this.cameraTween = stepCameraTween({ tween: this.cameraTween, camera: this.camera, controls: this.controls, delta, prefersReducedMotion: this.prefersReducedMotion });\n    this.controls.update();\n    this.resize();\n    renderStudioFrame({ renderer: this.renderer, scene: this.scene, camera: this.camera, postFx: this.postFx, mode: this.lightingMode, prefersReducedMotion: this.prefersReducedMotion });\n  };\n\n  private shouldYieldIdlePose(includeActiveAction = true): boolean {\n    const faceDriveActive = typeof performance !== 'undefined' && performance.now() - this.lastFaceTrackingDriveAt < 1500;\n    return (\n      (includeActiveAction && this.animationRuntime.getActiveAction() !== null) ||\n      this.liveActDriveSuspendReason ||\n      this.faceMappingSuspendReason ||\n      this.faceMappingAuthoringActive ||\n      faceDriveActive\n    );\n  }\n\n  private syncModelContainerScale(): void {\n    const avatar = this.currentAvatar;\n    const manifest = this.currentManifest;\n    if (!avatar || !manifest) return;\n    const hasMorphState = Boolean(avatar.morph);\n    const widthScale = this.hasNativeBuildMorph && hasMorphState ? 1 : 0.88 + avatar.body.size * 0.0024;\n    const heightScale = this.hasNativeHeightMorph && hasMorphState ? 1 : 0.88 + avatar.body.height * 0.0024;\n    const baseScale = this.loadedModelIsFirstPartyMaster\n      ? getSpeciesStatureScale(this.currentSpeciesId)\n      : manifest.modelScale;\n    this.modelContainer.scale.set(baseScale * widthScale, baseScale * heightScale, baseScale * widthScale);\n  }\n\n  async loadModel(url: string, avatar: CharacterAvatarDto, manifest: AvatarAssetManifest): Promise<void> {\n    if (this.disposed) return;\n    const version = ++this.loadVersion;\n    this.loadAbortController?.abort();\n    const abortController = new AbortController();\n    this.loadAbortController = abortController;\n    this.isModelLoading = true;\n    this.currentAvatar = avatar;\n    this.currentManifest = manifest;\n    this.faceAnchorsModelUrl = null;\n    const safeUrl = normalizeAvatarModelUrl(url);\n    if (!safeUrl) {\n      this.isModelLoading = false;\n      this.removeCurrentModel();\n      this.onStateChange({\n        status: 'error',\n        message: 'Die 3D-Modell-URL ist nicht zulässig. Erlaubt sind lokale oder HTTPS-VRM/GLB-Dateien.',\n      });\n      return;\n    }\n    this.lastRigAnalysis = undefined;\n    this.onRigAnalysis?.(null);\n    this.onStateChange({ status: 'loading', message: `Lade ${manifest.displayName} …` });\n    try {\n      const loaded = await fetchAndPrepareAvatarModel({\n        loader: this.loader,\n        safeUrl,\n        needsCredentials: /\\/api\\/v1\\/assets\\//.test(safeUrl),\n        signal: abortController.signal,\n        isStale: () => this.disposed || version !== this.loadVersion,\n        precheck: assertAvatarModelResponseIsNotHtml,\n        rotateVrm0: (vrm) => VRMUtils.rotateVRM0(vrm),\n      });\n      if (!loaded) return;\n      this.mountLoadedModel(loaded.root, loaded.vrm, safeUrl, avatar, manifest);\n    } catch (error) {\n      if (this.disposed || version !== this.loadVersion || isAbortError(error)) return;\n      this.isModelLoading = false;\n      this.lastRigAnalysis = undefined;\n      this.onRigAnalysis?.(null);\n      const message = error instanceof AvatarModelPrecheckError\n        ? error.message\n        : `3D-Modell konnte nicht geladen werden: ${error instanceof Error ? error.message : 'Unbekannter Ladefehler'}`;\n      this.onStateChange({ status: 'error', message });\n    }\n  }\n\n  private mountLoadedModel(\n    root: THREE.Object3D,\n    vrm: VRM | undefined,\n    safeUrl: string,\n    avatar: CharacterAvatarDto,\n    manifest: AvatarAssetManifest,\n  ): void {\n    const queuedPendingMorph = this.pendingMorph;\n    const queuedSpeciesId = this.currentSpeciesId;\n    this.removeCurrentModel();\n    this.pendingMorph = queuedPendingMorph;\n    this.currentSpeciesId = queuedSpeciesId;\n    this.isModelLoading = false;\n    this.currentRoot = root;\n    this.currentVrm = vrm;\n    hideOrcTusksIfNonOrc(root, this.currentSpeciesId);\n    this.modelContainer.add(root);\n    this.mtoonStyleEnabled = Boolean(vrm);\n    this.lastRigAnalysis = analyzeAvatarRigFromObject3D(root, { vrm });\n    const morphSet = new Set(this.lastRigAnalysis.presentMorphTargetNames ?? []);\n    this.hasNativeHeightMorph = morphSet.has('sd_body_height');\n    this.hasNativeBuildMorph = morphSet.has('sd_body_build');\n    const isMasterVrm = isFirstPartyMasterModelUrl(safeUrl);\n    this.loadedModelIsFirstPartyMaster = isMasterVrm;\n    if (isMasterVrm) {\n      this.creatorShaderRuntime.bind(root, vrm); // Bind before snapshot so snapshots track MeshPhysicalMaterials.\n      this.modularTraitsRuntime.bindAvatar(root, resolveModularBodyVariantFromModelUrl(safeUrl));\n    } else {\n      this.creatorShaderRuntime.unbind();\n      this.modularTraitsRuntime.unbind();\n    }\n    this.materialStyleSnapshots = captureMaterialStyleSnapshots(root);\n    this.bindHumanoidBones(vrm, this.lastRigAnalysis);\n    this.rebuildLiveActAvatarOutput();\n    this.idlePoseRuntime.bind(root, vrm, this.lastRigAnalysis);\n    if (!this.shouldYieldIdlePose(false)) {\n      this.idlePoseRuntime.applyImmediate();\n      this.currentVrm?.update(0);\n    }\n    const morphToApply = this.pendingMorph ?? this.currentAvatar?.morph ?? { body: {}, face: {}, age: 0 };\n    const avatarWithAge = this.currentAvatar ?? avatar;\n    this.currentAvatar =\n      morphToApply.age !== undefined && avatarWithAge.morph\n        ? { ...avatarWithAge, morph: { ...avatarWithAge.morph, age: morphToApply.age } }\n        : avatarWithAge;\n    this.applyAppearance(this.currentAvatar ?? avatar, this.currentManifest ?? manifest);\n    this.applyMorphState(morphToApply, this.currentSpeciesId);\n    this.setInspectMode(false);\n    this.fitCamera();\n    this.onRigAnalysis?.(this.lastRigAnalysis);\n    this.animationRuntime.bind(root, this.lastRigAnalysis);\n    this.facialRuntime.bind(vrm);\n    this.liveActRigDebug.bindModelRoot(root);\n    this.liveActCharacterFaceDebug.bindModelRoot(root);\n    this.faceAnchorsModelUrl = safeUrl;\n    this.syncCharacterFaceAnchors(this.currentAvatar ?? avatar, true);\n    this.rigidEquipmentRuntime.bindAvatar(root, this.lastRigAnalysis);\n    this.skinnedWearableRuntime.bindAvatar(root, this.lastRigAnalysis);\n    this.onStateChange({ status: 'ready', message: vrm ? `${manifest.displayName} · VRM` : `${manifest.displayName} · glTF` });\n  }\n\n  setRuntimeOverlays(overlays: readonly RuntimeTraitOverlay[]): void {\n    this.runtimeOverlays = [...overlays];\n    if (this.currentAvatar && this.currentManifest) this.applyAppearance(this.currentAvatar, this.currentManifest);\n  }\n  setRigidEquipmentUrlResolver(resolveUrl: ResolveRigidEquipmentUrl): void { this.rigidEquipmentRuntime.setUrlResolver(resolveUrl); }\n  async applyRigidEquipmentVisuals(visuals: readonly AvatarEquipmentVisual[]): Promise<void> { await this.rigidEquipmentRuntime.applyVisuals(visuals); }\n  setSkinnedWearableUrlResolver(resolveUrl: ResolveSkinnedWearableUrl): void { this.skinnedWearableRuntime.setUrlResolver(resolveUrl); }\n  async applySkinnedWearableVisuals(visuals: readonly AvatarEquipmentVisual[]): Promise<void> { await this.skinnedWearableRuntime.applyVisuals(visuals); }\n  getRigidEquipmentRuntime(): AvatarRigidEquipmentRuntime { return this.rigidEquipmentRuntime; }\n  getSkinnedWearableRuntime(): AvatarSkinnedWearableRuntime { return this.skinnedWearableRuntime; }\n  getLastRigAnalysis(): AvatarRigAnalysisResult | undefined { return this.lastRigAnalysis; }\n  getTraitLifecycle(): TraitLifecycleThreeAdapter { return this.traitLifecycle; }\n  getStyleCompatibility(): MtoonStyleCompatibility { return this.styleCompatibility; }\n  getStyleProfile(): SagaTreeMToonProfileV1 { return this.styleProfile; }\n  isMtoonStyleEnabled(): boolean { return this.mtoonStyleEnabled; }\n  getLookRuntime(): LookRuntime { return this.lookRuntime; }\n  getLastLookApplyResult(): LookRuntimeApplyResult | null { return this.lastLookApply; }\n  getAnimationRuntime(): AvatarAnimationRuntime { return this.animationRuntime; }\n  getLightingMode(): AvatarLightingModeId { return this.lightingMode; }\n  getIdlePose(): AvatarIdlePoseId { return this.idlePoseRuntime.getPose(); }\n  hasToggleableOutfitMeshes(): boolean { return this.hasToggleableOutfits; }\n  getFacialRuntime(): AvatarFacialRuntime { return this.facialRuntime; }\n  playAnimation(actionId: AvatarAnimationActionId): boolean { return this.animationRuntime.play(actionId); }\n  setFacialWeight(key: FacialCanonicalKey, weight: number): boolean { return this.facialRuntime.setWeight(key, weight); }\n  resetFacialToNeutral(): void { this.facialRuntime.resetToNeutral(); }\n  getLiveActAvatarCapabilities(): LiveActAvatarCapabilities | null { return this.liveActAvatarOutput?.getAvatarCapabilities() ?? null; }\n  hasLiveActSkeleton(): boolean { return this.liveActRigDebug.hasSkeleton(); }\n  hasLiveActCharacterFaceMapping(): boolean { return this.liveActCharacterFaceDebug.isMappingAvailable(); }\n  getLiveActCharacterFaceDebugHandle(): LiveActCharacterFaceDebugHandle { return this.liveActCharacterFaceDebug.getHandle(); }\n  getFaceAnchorsManifest(): SagaTreeFaceAnchorsManifestV1 | null { return this.liveActCharacterFaceDebug.getManifest(); }\n  isFaceMappingAuthoringActive(): boolean { return this.faceMappingAuthoringActive; }\n  getFaceMappingCanvasElement(): HTMLCanvasElement { return this.renderer.domElement; }\n  isPortraitReady(): boolean { return !this.disposed && Boolean(this.currentRoot); }\n  isInspectMode(): boolean { return this.inspectMode; }\n  resetLiveActPose(): void { this.liveActAvatarOutput?.resetLiveActPose(); }\n  setLiveActRigDebugEnabled(enabled: boolean): void { if (!this.disposed) this.liveActRigDebug.setEnabled(enabled); }\n  setLiveActCharacterFaceDebugEnabled(enabled: boolean): void { if (!this.disposed) this.liveActCharacterFaceDebug.setEnabled(enabled); }\n  bindFaceAnchorsManifestSession(manifest: SagaTreeFaceAnchorsManifestV1 | null): void { if (!this.disposed) this.liveActCharacterFaceDebug.bindManifest(manifest); }\n  getLiveActAvatarOutput(): LiveActAvatarOutput | null { return this.faceMappingAuthoringActive ? null : this.liveActAvatarOutput; }\n  setLiveActDriveActive(active: boolean): void { this.liveActDriveSuspendReason = active; this.syncAnimationSuspendReasons(); }\n  private syncAnimationSuspendReasons(): void { this.animationRuntime.setSuspended(this.liveActDriveSuspendReason || this.faceMappingSuspendReason); }\n\n  setMtoonStyleEnabled(enabled: boolean): void {\n    if (this.disposed) return;\n    this.mtoonStyleEnabled = enabled;\n    if (this.currentAvatar && this.currentManifest) this.applyAppearance(this.currentAvatar, this.currentManifest);\n  }\n\n  retryModularTraitLoad(groupId: AvatarTraitGroupId, traitIdOverride?: string): void {\n    if (this.disposed || this.isModelLoading || !this.currentRoot || !this.currentAvatar) return;\n    this.modularTraitsRuntime.clearSlotDesiredUrl(groupId);\n    const effective = resolveEffectiveTraits(\n      { ...this.currentAvatar.traits, ...(traitIdOverride ? { [groupId]: traitIdOverride } : {}) },\n      this.runtimeOverlays,\n    );\n    void this.modularTraitsRuntime.syncDesiredTraits({\n      traits: effective.traits,\n      beardTraitId: this.currentAvatar?.creator_style?.hair.beardTraitId ?? null,\n      equippedArmorOutfitId: this.equippedArmorOutfitId,\n      enabled: this.loadedModelIsFirstPartyMaster,\n    });\n  }\n\n  private getAllMaterialStyleSnapshots(): MaterialStyleSnapshot[] {\n    if (this.cc03MaterialSnapshots.size === 0) return this.materialStyleSnapshots;\n    const out = [...this.materialStyleSnapshots];\n    for (const snaps of this.cc03MaterialSnapshots.values()) out.push(...snaps);\n    return out;\n  }\n\n  applyLookProfile(version: LookProfileVersion, executionMode: LookExecutionMode = 'realtime'): LookRuntimeApplyResult {\n    if (this.disposed || !this.currentRoot || !this.currentAvatar) {\n      return (this.lastLookApply = emptyLookApplyResult(version.profileId, version.version, executionMode));\n    }\n    const result = applyStudioLookProfileHelper({\n      lookRuntime: this.lookRuntime,\n      version,\n      executionMode,\n      root: this.currentRoot,\n      scene: this.scene,\n      styleLights: this.styleLights,\n      materialSnapshots: this.getAllMaterialStyleSnapshots(),\n      postFx: this.postFx,\n      avatar: this.currentAvatar,\n      isFirstPartyMaster: this.loadedModelIsFirstPartyMaster,\n    });\n    this.lastLookApply = result;\n    this.mtoonStyleEnabled = isLookApplySupported(result);\n    this.applyLightingRig(this.lightingMode);\n    if (this.loadedModelIsFirstPartyMaster) this.applyCreatorStyle(this.currentAvatar);\n    this.renderNow();\n    return result;\n  }\n\n  restorePbrNeutralLook(): LookRuntimeApplyResult {\n    if (this.disposed || !this.currentRoot) return (this.lastLookApply = emptyLookApplyResult(null, null, null));\n    const result = restorePbrNeutralLookHelper({\n      lookRuntime: this.lookRuntime,\n      root: this.currentRoot,\n      scene: this.scene,\n      styleLights: this.styleLights,\n      materialSnapshots: this.getAllMaterialStyleSnapshots(),\n      postFx: this.postFx,\n      isImportModel: Boolean(this.currentAvatar?.model_url),\n    });\n    this.lastLookApply = result;\n    this.mtoonStyleEnabled = false;\n    if (this.currentAvatar && this.currentManifest) this.applyAppearance(this.currentAvatar, this.currentManifest);\n    else this.renderNow();\n    return result;\n  }\n\n  setPrefersReducedMotion(value: boolean): void {\n    this.prefersReducedMotion = value;\n    this.animationRuntime.setPrefersReducedMotion(value);\n    this.idlePoseRuntime.setPrefersReducedMotion(value);\n  }\n\n  setLightingMode(mode: AvatarLightingModeId): void {\n    if (this.disposed) return;\n    this.lightingMode = mode;\n    this.applyLightingRig(mode);\n    this.renderNow();\n  }\n\n  private applyLightingRig(mode: AvatarLightingModeId): void {\n    applyStudioLightingRig({ mode, scene: this.scene, renderer: this.renderer, styleLights: this.styleLights, iblManager: this.iblManager, floorMaterial: this.floorMaterial, floorRingMaterial: this.floorRingMaterial, bgColorScratch: this.bgColorScratch, fogScratch: this.fogScratch });\n  }\n\n  setIdlePose(poseId: AvatarIdlePoseId): void {\n    if (this.disposed) return;\n    if (this.animationRuntime.getActiveAction() !== null) this.animationRuntime.stopAll();\n    this.idlePoseRuntime.setPose(poseId);\n    if (!this.shouldYieldIdlePose()) {\n      this.idlePoseRuntime.applyImmediate();\n      this.currentVrm?.update(0);\n      this.renderNow();\n    }\n  }\n\n  setEquippedArmorOutfitId(outfitId: string | null): void {\n    if (this.disposed || this.equippedArmorOutfitId === outfitId) return;\n    this.equippedArmorOutfitId = outfitId;\n    if (this.isModelLoading || !this.currentAvatar || !this.currentRoot) return;\n    const effective = resolveEffectiveTraits(this.currentAvatar.traits, this.runtimeOverlays);\n    void this.modularTraitsRuntime.syncDesiredTraits({\n      traits: effective.traits,\n      beardTraitId: this.currentAvatar?.creator_style?.hair.beardTraitId ?? null,\n      equippedArmorOutfitId: this.equippedArmorOutfitId,\n      enabled: this.loadedModelIsFirstPartyMaster,\n    });\n  }\n\n  setViewportOutfitMode(mode: AvatarViewportOutfitMode): void {\n    if (this.disposed) return;\n    this.outfitMode = mode;\n    this.applyViewportOutfitVisibility();\n    this.renderNow();\n  }\n\n  private applyViewportOutfitVisibility(): void {\n    if (this.faceMappingBaseFaceCaptureDepth > 0) return;\n    this.overlaysGroup.visible = this.outfitMode !== 'base_underwear';\n    const initial = this.overlaysGroup.children.length > 0 || this.modularTraitsRuntime.hasToggleableOutfitMeshes();\n    this.modularTraitsRuntime.setViewportOutfitMode(this.outfitMode);\n    this.hasToggleableOutfits = applyViewportOutfitVisibilityToRoot(this.currentRoot, this.outfitMode, initial);\n  }\n\n  animateCameraToFrame(frame: AvatarCameraFrameId): void {\n    if (this.disposed || !this.currentRoot) return;\n    const prevPos = this.camera.position.clone();\n    const prevTarget = this.controls.target.clone();\n    this.applyCameraFrame(frame);\n    const goalPos = this.camera.position.clone();\n    const goalTarget = this.controls.target.clone();\n    if (this.prefersReducedMotion) { this.cameraTween = null; return; }\n    this.camera.position.copy(prevPos);\n    this.controls.target.copy(prevTarget);\n    this.controls.update();\n    this.cameraTween = { targetPos: goalPos, targetLook: goalTarget };\n  }\n\n  private applyFaceMappingOrbitMode(draggingMarker: boolean): void {\n    this.controls.enableRotate = false;\n    applyFaceMappingOrbitLimits(this.controls, draggingMarker);\n  }\n\n  setFaceMappingAuthoringActive(active: boolean): void {\n    if (this.disposed) return;\n    this.faceMappingAuthoringActive = active;\n    this.faceMappingSuspendReason = active;\n    this.syncAnimationSuspendReasons();\n    if (active) {\n      this.cameraTween = null;\n      this.resetLiveActPose();\n      this.resetFaceTrackingPose();\n      this.setLiveActCharacterFaceDebugEnabled(false);\n      this.setLiveActRigDebugEnabled(false);\n      this.applyCameraFrame('face');\n      this.applyFaceMappingOrbitMode(false);\n    } else {\n      this.controls.enableRotate = true;\n      this.controls.enabled = true;\n      applyStudioOrbitLimits(this.controls, this.inspectMode ? 'inspect' : 'default');\n    }\n  }\n\n  setOrbitControlsEnabled(enabled: boolean): void {\n    if (this.disposed) return;\n    if (this.faceMappingAuthoringActive) { this.applyFaceMappingOrbitMode(!enabled); return; }\n    this.controls.enabled = enabled;\n  }\n\n  dollyFaceMappingCamera(deltaY: number): void {\n    if (!this.disposed && this.faceMappingAuthoringActive) dollyCameraForFaceMapping(this.camera, this.controls, deltaY);\n  }\n  panFaceMappingCamera(deltaXPx: number, deltaYPx: number): void {\n    if (!this.disposed && this.faceMappingAuthoringActive) panCameraForFaceMapping(this.camera, this.controls, this.renderer.domElement, deltaXPx, deltaYPx);\n  }\n  resolveFaceMappingFaceWidthWorld(\n    input?: OuterBindings & { readonly leftOuterCanvas?: { readonly x: number; readonly y: number } | null; readonly rightOuterCanvas?: { readonly x: number; readonly y: number } | null },\n  ): number | null {\n    return this.disposed || !this.currentRoot ? null : resolveFaceWidthWorldHelper({ camera: this.camera, root: this.currentRoot, canvas: this.renderer.domElement, ...input });\n  }\n  raycastFaceMappingAtCanvas(\n    canvasX: number,\n    canvasY: number,\n    options?: OuterBindings & { readonly anchorId?: SagaTreeFaceAnchorId; readonly faceWidthWorld?: number | null },\n  ): FaceMappingRaycastHitV1 | null {\n    return this.disposed || !this.currentRoot ? null : raycastFaceMappingAtCanvasHelper({ camera: this.camera, root: this.currentRoot, canvas: this.renderer.domElement, canvasX, canvasY, ...options });\n  }\n  listFaceMappingRaycastCandidatesAtCanvas(canvasX: number, canvasY: number): FaceMappingRaycastCandidateV1[] {\n    return this.disposed || !this.currentRoot ? [] : listRaycastCandidatesAtCanvas({ camera: this.camera, root: this.currentRoot, canvas: this.renderer.domElement, canvasX, canvasY });\n  }\n  projectWorldToFaceMappingCanvas(x: number, y: number, z: number): { x: number; y: number } | null {\n    return this.disposed ? null : projectWorldPointToCanvas(this.faceMappingProjectScratch, this.camera, this.renderer.domElement, x, y, z);\n  }\n  evaluateFaceMappingBindingWorld(binding: SagaTreeFaceAnchorTriangleBinding, anchorId: SagaTreeFaceAnchorId = 'noseTip'): { x: number; y: number; z: number } | null {\n    return this.disposed || !this.currentRoot ? null : evaluateBindingWorld(this.currentRoot, binding, anchorId);\n  }\n  applyFaceMappingAutoCameraState(): void {\n    if (this.disposed) return;\n    this.resetLiveActPose();\n    this.resetFaceTrackingPose();\n    this.applyCameraFrame('face');\n    this.controls.update();\n  }\n\n  private endFaceMappingBaseFaceCaptureScope(): void {\n    this.faceMappingBaseFaceCaptureDepth = Math.max(0, this.faceMappingBaseFaceCaptureDepth - 1);\n    if (this.faceMappingBaseFaceCaptureDepth === 0 && this.faceMappingBaseFaceCaptureRestore) {\n      const restore = this.faceMappingBaseFaceCaptureRestore;\n      this.faceMappingBaseFaceCaptureRestore = null;\n      restore();\n    }\n  }\n\n  withFaceMappingBaseFaceCapture<T>(fn: () => T): T {\n    if (this.faceMappingBaseFaceCaptureDepth === 0) {\n      if (!this.currentRoot || this.disposed) {\n        this.faceMappingBaseFaceCaptureRestore = () => undefined;\n      } else {\n        const restoreRigid = this.rigidEquipmentRuntime.beginFaceMappingBaseFaceCapture();\n        const restoreSkinned = this.skinnedWearableRuntime.beginFaceMappingBaseFaceCapture();\n        const restoreModular = this.modularTraitsRuntime.beginFaceMappingBaseFaceCapture();\n        const restoreExcluded = beginExcludedMarkerCapture(this.currentRoot);\n        this.faceMappingBaseFaceCaptureRestore = () => { restoreExcluded(); restoreModular(); restoreSkinned(); restoreRigid(); };\n      }\n    }\n    this.faceMappingBaseFaceCaptureDepth += 1;\n    try { return fn(); } finally { this.endFaceMappingBaseFaceCaptureScope(); }\n  }\n\n  captureFaceMappingAutoFrame(): { image: HTMLCanvasElement; canvasWidth: number; canvasHeight: number } | null {\n    if (this.disposed || !this.currentRoot) return null;\n    return this.withFaceMappingBaseFaceCapture(() => {\n      this.applyFaceMappingAutoCameraState();\n      return captureCanvasFrameFromRenderer(this.renderer, this.scene, this.camera);\n    });\n  }\n\n  applyFaceTrackingDrive(drive: FaceTrackingDrive): void {\n    if (this.disposed || this.faceMappingAuthoringActive) return;\n    if (typeof performance !== 'undefined') this.lastFaceTrackingDriveAt = performance.now();\n    applyFaceTrackingDriveHelper({\n      drive,\n      headBone: this.headBone,\n      headRestQuaternion: this.headRestQuaternion,\n      headScratchEuler: this.headScratchEuler,\n      headScratchQuaternion: this.headScratchQuaternion,\n      vrm: this.currentVrm,\n      eyeLookTarget: this.eyeLookTarget,\n      facialRuntime: this.facialRuntime,\n    });\n  }\n\n  resetFaceTrackingPose(): void {\n    if (this.headBone) this.headBone.quaternion.copy(this.headRestQuaternion);\n    this.facialRuntime.resetToNeutral();\n  }\n\n  setInspectMode(enabled: boolean): void {\n    if (this.disposed) return;\n    this.inspectMode = enabled;\n    applyStudioOrbitLimits(this.controls, enabled ? 'inspect' : 'default');\n    this.controls.update();\n  }\n\n  applyCameraFrame(frame: AvatarCameraFrameId): void {\n    if (this.disposed || !this.currentRoot) return;\n    this.cameraTween = null;\n    if (frame === 'face' || frame === 'feet' || frame === 'portrait') this.setInspectMode(true);\n    this.onCameraFrameChange?.(frame, this.inspectMode);\n    applyStudioCameraFrameHelper({\n      frame,\n      modelContainer: this.modelContainer,\n      camera: this.camera,\n      controls: this.controls,\n      headBone: this.headBone,\n      leftFootBone: this.leftFootBone,\n      rightFootBone: this.rightFootBone,\n      fitFull: () => this.fitCamera(),\n      fitPortrait: () => this.fitPortraitCamera(),\n    });\n  }\n\n  resetCamera(): void {\n    if (this.disposed) return;\n    this.cameraTween = null;\n    this.setInspectMode(false);\n    this.onCameraFrameChange?.('full', false);\n    this.fitCamera();\n  }\n\n  capturePortraitDataUrl(): string {\n    this.cameraTween = null;\n    return withPreservedPortraitCamera({\n      camera: this.camera,\n      controls: this.controls,\n      fitPortrait: () => this.fitPortraitCamera(),\n      render: () => this.renderNow(),\n      capture: () =>\n        this.liveActCharacterFaceDebug.runWithoutSampling(() =>\n          this.liveActRigDebug.runWithoutHelper(() => {\n            this.renderNow();\n            return capturePortraitFromRenderer(this.renderer);\n          }),\n        ),\n    });\n  }\n\n  private applyCreatorStyle(avatar: CharacterAvatarDto): void {\n    this.creatorShaderRuntime.invalidateDirtyKeys();\n    this.creatorShaderRuntime.applyStyle({\n      style: validateAvatarCreatorStyle(avatar.creator_style),\n      skinColorHex: avatar.colors.skin || '#F5E6D3',\n      hairColorHex: avatar.colors.hair || '#231D1A',\n      age: this.pendingMorph?.age ?? avatar.morph?.age ?? 0,\n      renderMode: this.mtoonStyleEnabled ? 'mtoon' : 'pbr',\n    });\n  }\n\n  applyAppearance(avatar: CharacterAvatarDto, manifest: AvatarAssetManifest): void {\n    if (this.disposed) return;\n    this.currentAvatar = avatar;\n    this.currentManifest = manifest;\n    if (this.isModelLoading) return;\n    this.syncCharacterFaceAnchors(avatar);\n    const root = this.currentRoot;\n    if (!root) return;\n    const effective = resolveEffectiveTraits(avatar.traits, this.runtimeOverlays);\n    const hairHidden = effective.hiddenGroups.includes('hair') || effective.traits.hair === 'bald';\n    this.syncModelContainerScale();\n    root.traverse((object) => {\n      if (object instanceof THREE.Mesh && includesHint(`${object.name}`.toLowerCase(), manifest.materialHints.hair)) {\n        object.visible = !hairHidden;\n      }\n    });\n    const allSnapshots = this.getAllMaterialStyleSnapshots();\n    if (allSnapshots.length > 0) restoreMaterialStyleSnapshots(allSnapshots);\n    const isFirstPartyMaster = this.loadedModelIsFirstPartyMaster;\n    const isImportModel = Boolean(avatar.model_url) && !isFirstPartyMaster;\n    if (this.mtoonStyleEnabled) {\n      applyMtoonProfileToScene(this.scene, this.styleLights, this.styleProfile);\n      const compat = applyMtoonProfileToModel({\n        root,\n        profile: this.styleProfile,\n        isImportModel,\n        colors: { skin: avatar.colors.skin, hair: avatar.colors.hair, clothing: clothingTint(effective.traits.clothing ?? avatar.traits.clothing), eyes: avatar.colors.eyes },\n      });\n      this.styleCompatibility = isFirstPartyMaster ? { ...compat, noticeDe: null } : compat;\n      this.applyLightingRig(this.lightingMode);\n    } else {\n      applyNeutralPreviewLights(this.scene, this.styleLights);\n      this.renderer.toneMappingExposure = 0.98;\n      if (this.lightingMode !== 'daylight') this.applyLightingRig(this.lightingMode);\n      else this.iblManager.apply(this.scene, 'daylight', 0.75);\n      this.styleCompatibility = { path: 'pbr-fallback', noticeDe: null };\n    }\n    if (isFirstPartyMaster) this.applyCreatorStyle(avatar);\n    else this.creatorShaderRuntime.unbind();\n    void this.modularTraitsRuntime.syncDesiredTraits({ traits: effective.traits, beardTraitId: avatar.creator_style?.hair.beardTraitId ?? null, equippedArmorOutfitId: this.equippedArmorOutfitId, enabled: isFirstPartyMaster });\n    if (isFirstPartyMaster) {\n      applyMorphStateToRoot({ root, morph: this.pendingMorph ?? avatar.morph ?? { body: {}, face: {}, age: 0 }, speciesId: this.currentSpeciesId, earsTraitId: effective.traits.ears ?? avatar.traits.ears ?? null, faceTriangle: avatar.creator_style?.faceTriangle });\n    }\n    this.applyViewportOutfitVisibility();\n  }\n\n  renderNow(): void {\n    if (this.disposed) return;\n    resizeStudioRenderer(this.renderer, this.camera);\n    this.controls.update();\n    renderStudioFrame({ renderer: this.renderer, scene: this.scene, camera: this.camera, postFx: this.postFx, mode: this.lightingMode, prefersReducedMotion: this.prefersReducedMotion });\n  }\n\n  applyMorphState(morph: MorphInput, speciesId?: string | null): void {\n    if (this.disposed) return;\n    this.pendingMorph = morph;\n    const prevSpecies = this.currentSpeciesId;\n    if (speciesId !== undefined) this.currentSpeciesId = speciesId ? speciesId.trim().toLowerCase() : null;\n    if (this.isModelLoading || !this.currentRoot) return;\n    const speciesChanged = prevSpecies !== this.currentSpeciesId || this.lastFramedSpeciesId !== this.currentSpeciesId;\n    const earsTraitId = this.currentAvatar ? (resolveEffectiveTraits(this.currentAvatar.traits, this.runtimeOverlays).traits.ears ?? this.currentAvatar.traits.ears ?? null) : null;\n    applyMorphStateToRoot({ root: this.currentRoot, morph, speciesId: this.currentSpeciesId, earsTraitId, faceTriangle: this.currentAvatar?.creator_style?.faceTriangle });\n    this.modularTraitsRuntime.syncMorphState(morph, this.currentSpeciesId);\n    this.syncModelContainerScale();\n    if (speciesChanged && !this.inspectMode && !this.faceMappingAuthoringActive) {\n      this.lastFramedSpeciesId = this.currentSpeciesId;\n      this.fitCamera();\n    }\n  }\n\n  private fitCamera(): void {\n    if (!this.currentRoot) return;\n    this.cameraTween = null;\n    fitFullBodyCamera(this.modelContainer, this.camera, this.controls);\n  }\n\n  private fitPortraitCamera(): void {\n    if (!this.currentRoot) return;\n    fitRegionCamera(this.modelContainer, this.camera, this.controls, {\n      bandMin: 0.45, bandMax: 1, heightScale: 0.72, preferBone: this.headBone, boneYBias: -0.18, minDistance: 0.85,\n    });\n  }\n\n  private syncCharacterFaceAnchors(avatar: CharacterAvatarDto, force = false): void {\n    const modelUrl = this.faceAnchorsModelUrl;\n    if (!modelUrl) return;\n    const override = avatar.face_anchors ?? null;\n    if (!force && override === this.faceAnchorsOverrideSource) return;\n    this.faceAnchorsOverrideSource = override;\n    const token = ++this.faceAnchorManifestLoadToken;\n    void fetchFaceAnchorsManifestForModel({\n      modelUrl,\n      characterOverride: override,\n      isCurrent: () => token === this.faceAnchorManifestLoadToken,\n      onBind: (manifest) => this.liveActCharacterFaceDebug.bindManifest(manifest),\n    });\n  }\n\n  private bindHumanoidBones(vrm: VRM | undefined, rigAnalysis: AvatarRigAnalysisResult | undefined): void {\n    const bones = resolveHumanoidBones(this.currentRoot, vrm, rigAnalysis);\n    const head = bones.headBone;\n    this.headBone = head;\n    this.leftFootBone = bones.leftFootBone;\n    this.rightFootBone = bones.rightFootBone;\n    if (head) this.headRestQuaternion.copy(head.quaternion);\n  }\n\n  private rebuildLiveActAvatarOutput(): void {\n    this.liveActAvatarOutput?.dispose();\n    this.liveActAvatarOutput = this.currentRoot\n      ? createLiveActAvatarOutput({\n          root: this.currentRoot,\n          vrm: this.currentVrm,\n          headBone: this.headBone,\n          headRestQuaternion: this.headRestQuaternion,\n          headScratchEuler: this.headScratchEuler,\n          headScratchQuaternion: this.headScratchQuaternion,\n        })\n      : null;\n  }\n\n  private removeCurrentModel(): void {\n    this.animationRuntime.stopAll();\n    this.idlePoseRuntime.unbind();\n    this.modularTraitsRuntime.unbind();\n    this.secondaryMotion.unbind();\n    this.creatorShaderRuntime.unbind();\n    this.cameraTween = null;\n    this.facialRuntime.resetToNeutral();\n    this.liveActRigDebug.bindModelRoot(null);\n    this.faceAnchorManifestLoadToken += 1;\n    this.faceAnchorsModelUrl = null;\n    this.faceAnchorsOverrideSource = null;\n    this.liveActCharacterFaceDebug.bindModelRoot(null);\n    this.liveActCharacterFaceDebug.bindManifest(null);\n    this.liveActAvatarOutput?.dispose();\n    this.liveActAvatarOutput = null;\n    this.headBone = this.leftFootBone = this.rightFootBone = null;\n    this.materialStyleSnapshots = [];\n    this.cc03MaterialSnapshots.clear();\n    this.hasNativeHeightMorph = this.hasNativeBuildMorph = this.loadedModelIsFirstPartyMaster = false;\n    this.pendingMorph = null;\n    this.currentSpeciesId = this.lastFramedSpeciesId = null;\n    this.lastRigAnalysis = undefined;\n    this.onRigAnalysis?.(null);\n    this.rigidEquipmentRuntime.bindAvatar(null, null);\n    this.skinnedWearableRuntime.bindAvatar(null, null);\n    if (!this.currentRoot) return;\n    this.modelContainer.remove(this.currentRoot);\n    VRMUtils.deepDispose(this.currentRoot);\n    this.currentRoot = undefined;\n    this.currentVrm = undefined;\n    this.modelContainer.scale.set(1, 1, 1);\n  }\n\n  dispose(): void {\n    if (this.disposed) return;\n    this.disposed = true;\n    this.loadVersion += 1;\n    this.loadAbortController?.abort();\n    this.loadAbortController = null;\n    this.renderer.setAnimationLoop(null);\n    this.controls.removeEventListener('start', this.handleControlsStart);\n    this.controls.dispose();\n    this.animationRuntime.dispose();\n    this.idlePoseRuntime.dispose();\n    this.modularTraitsRuntime.dispose();\n    this.creatorShaderRuntime.dispose();\n    this.facialRuntime.dispose();\n    this.rigidEquipmentRuntime.dispose();\n    this.skinnedWearableRuntime.dispose();\n    this.liveActAvatarOutput?.dispose();\n    this.liveActAvatarOutput = null;\n    this.liveActRigDebug.dispose();\n    this.liveActCharacterFaceDebug.dispose();\n    this.traitLifecycle.dispose();\n    this.runtimeOverlays = [];\n    this.headBone = null;\n    this.removeCurrentModel();\n    this.detachContextLoss();\n    this.secondaryMotion.dispose();\n    this.postFx.dispose();\n    this.iblManager.dispose(this.scene);\n    disposeStudioSceneResources(this.scene, this.styleLights);\n    this.solavisEngine.dispose({ forceContextLoss: true });\n  }\n}"
+      "text": "export class CharacterStudioRuntime {\n  private readonly solavisEngine: SolavisEngine;\n  private readonly renderer: THREE.WebGLRenderer;\n  private readonly scene = new THREE.Scene();\n  private readonly camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);\n  private readonly controls: OrbitControls;\n  private readonly loader = new GLTFLoader();\n  private readonly modelContainer = new THREE.Group();\n  private readonly overlaysGroup = new THREE.Group();\n  private readonly clock = new THREE.Clock();\n  private readonly traitLifecycle: TraitLifecycleThreeAdapter;\n  private currentRoot?: THREE.Object3D;\n  private currentVrm?: VRM;\n  private currentAvatar?: CharacterAvatarDto;\n  private currentManifest?: AvatarAssetManifest;\n  private currentSpeciesId: string | null = null;\n  private pendingMorph: MorphInput | null = null;\n  private loadedModelIsFirstPartyMaster = false;\n  private lastFramedSpeciesId: string | null = null;\n  private hasNativeHeightMorph = false;\n  private hasNativeBuildMorph = false;\n  private runtimeOverlays: RuntimeTraitOverlay[] = [];\n  private lastRigAnalysis?: AvatarRigAnalysisResult;\n  private loadVersion = 0;\n  private disposed = false;\n  private readonly styleProfile: SagaTreeMToonProfileV1 = createSagaTreeMToonProfileV1();\n  private readonly styleLights: MtoonStyleLights;\n  private readonly iblManager: StudioEnvironmentIblManager;\n  private readonly postFx: CharacterStudioPostFx;\n  private readonly secondaryMotion = new AvatarSecondaryMotionRuntime();\n  private readonly detachContextLoss: () => void;\n  private styleCompatibility: MtoonStyleCompatibility = { path: 'pbr-fallback', noticeDe: null };\n  private mtoonStyleEnabled = false;\n  private materialStyleSnapshots: MaterialStyleSnapshot[] = [];\n  private readonly cc03MaterialSnapshots = new Map<THREE.Object3D, MaterialStyleSnapshot[]>();\n  private readonly lookRuntime: LookRuntime = createLookRuntime();\n  private lastLookApply: LookRuntimeApplyResult | null = null;\n  private readonly animationRuntime: AvatarAnimationRuntime;\n  private readonly facialRuntime: AvatarFacialRuntime;\n  private readonly creatorShaderRuntime = new AvatarCreatorShaderRuntime();\n  private readonly idlePoseRuntime = new AvatarIdlePoseRuntime();\n  private readonly modularTraitsRuntime: AvatarModularTraitsRuntime;\n  private readonly rigidEquipmentRuntime = new AvatarRigidEquipmentRuntime();\n  private readonly skinnedWearableRuntime = new AvatarSkinnedWearableRuntime();\n  private equippedArmorOutfitId: string | null = null;\n  private readonly onToggleableOutfitsChange?: (hasOutfits: boolean) => void;\n  private lightingMode: AvatarLightingModeId = 'daylight';\n  private outfitMode: AvatarViewportOutfitMode = 'armor';\n  private hasToggleableOutfits = false;\n  private prefersReducedMotion = false;\n  private floorMaterial?: THREE.MeshStandardMaterial;\n  private floorRingMaterial?: THREE.MeshBasicMaterial;\n  private readonly bgColorScratch = new THREE.Color('#0B1424');\n  private readonly fogScratch = new THREE.Fog('#0B1424', 8, 24);\n  private isModelLoading = false;\n  private lastFaceTrackingDriveAt = -Infinity;\n  private cameraTween: { targetPos: THREE.Vector3; targetLook: THREE.Vector3 } | null = null;\n  private readonly onCameraFrameChange?: (frame: AvatarCameraFrameId, inspectMode: boolean) => void;\n  private readonly handleControlsStart = () => { this.cameraTween = null; };\n  private headBone: THREE.Object3D | null = null;\n  private leftFootBone: THREE.Object3D | null = null;\n  private rightFootBone: THREE.Object3D | null = null;\n  private inspectMode = false;\n  private readonly headRestQuaternion = new THREE.Quaternion();\n  private readonly headScratchEuler = new THREE.Euler(0, 0, 0, 'YXZ');\n  private readonly headScratchQuaternion = new THREE.Quaternion();\n  private readonly eyeLookTarget = new THREE.Vector3();\n  private liveActAvatarOutput: LiveActAvatarOutput | null = null;\n  private readonly liveActRigDebug: LiveActRigDebugController;\n  private readonly liveActCharacterFaceDebug: LiveActCharacterFaceDebugController;\n  private faceAnchorManifestLoadToken = 0;\n  private loadAbortController: AbortController | null = null;\n  private faceAnchorsModelUrl: string | null = null;\n  private faceAnchorsOverrideSource: SagaTreeFaceAnchorsManifestV1 | null = null;\n  private faceMappingAuthoringActive = false;\n  private faceMappingBaseFaceCaptureDepth = 0;\n  private faceMappingBaseFaceCaptureRestore: (() => void) | null = null;\n  private liveActDriveSuspendReason = false;\n  private faceMappingSuspendReason = false;\n  private readonly faceMappingProjectScratch = new THREE.Vector3();\n\n  constructor(\n    canvas: HTMLCanvasElement,\n    private readonly onStateChange: RuntimeStateListener,\n    private readonly onRigAnalysis?: RigAnalysisListener,\n    private readonly onAnimationState?: AnimationStateListener,\n    private readonly onFacialState?: FacialStateListener,\n    onCameraFrameChange?: (frame: AvatarCameraFrameId, inspectMode: boolean) => void,\n    onToggleableOutfitsChange?: (hasOutfits: boolean) => void,\n    private readonly onModularTraitLoadState?: (event: ModularTraitLoadStateEvent) => void,\n  ) {\n    this.onCameraFrameChange = onCameraFrameChange;\n    this.onToggleableOutfitsChange = onToggleableOutfitsChange;\n    this.modularTraitsRuntime = new AvatarModularTraitsRuntime({\n      onSlotMounted: (slotRoot, _layerKind, assetUrl) => {\n        this.cc03MaterialSnapshots.set(slotRoot, captureMaterialStyleSnapshots(slotRoot));\n        if (this.mtoonStyleEnabled && this.currentAvatar) applyMtoonProfileToModel({ root: slotRoot, profile: this.styleProfile, isImportModel: false, colors: {} });\n        if (assetUrl) this.secondaryMotion.registerSlot(slotRoot, assetUrl);\n        this.renderNow();\n      },\n      onSlotUnmounted: (slotRoot) => {\n        this.secondaryMotion.unregisterSlot(slotRoot);\n        const snaps = this.cc03MaterialSnapshots.get(slotRoot);\n        if (snaps) { restoreMaterialStyleSnapshots(snaps); this.cc03MaterialSnapshots.delete(slotRoot); }\n      },\n      onSlotLoadStateChange: (event) => this.onModularTraitLoadState?.(event),\n      onHairRootMounted: (hairRoot) => { this.creatorShaderRuntime.registerAdditionalMaterials(hairRoot); this.renderNow(); },\n      onHairRootUnmounted: (hairRoot) => this.creatorShaderRuntime.unregisterAdditionalRoot(hairRoot),\n      onToggleableOutfitsChanged: (hasModular) => {\n        const next = hasModular || this.overlaysGroup.children.length > 0;\n        this.hasToggleableOutfits = next;\n        this.onToggleableOutfitsChange?.(next);\n        this.renderNow();\n      },\n    });\n    this.animationRuntime = new AvatarAnimationRuntime(this.onAnimationState);\n    this.facialRuntime = new AvatarFacialRuntime(this.onFacialState);\n    if (typeof window !== 'undefined' && window.matchMedia) {\n      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n      this.prefersReducedMotion = reduced;\n      this.animationRuntime.setPrefersReducedMotion(reduced);\n      this.idlePoseRuntime.setPrefersReducedMotion(reduced);\n    }\n    this.solavisEngine = createSolavisRenderer({\n      canvas, antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance',\n    });\n    this.renderer = this.solavisEngine.renderer;\n    applyMtoonProfileToRenderer(this.renderer, this.styleProfile);\n    this.iblManager = new StudioEnvironmentIblManager(this.renderer);\n    this.postFx = new CharacterStudioPostFx(this.renderer, this.scene);\n    this.detachContextLoss = attachStudioContextLossHandlers({ canvas, scene: this.scene, iblManager: this.iblManager, postFx: this.postFx, getLightingMode: () => this.lightingMode, onRestored: () => this.renderNow() });\n    this.modelContainer.add(this.overlaysGroup);\n    this.scene.add(this.modelContainer);\n    this.liveActRigDebug = createLiveActRigDebugController(this.scene);\n    this.liveActCharacterFaceDebug = createLiveActCharacterFaceDebugController({\n      camera: this.camera,\n      getCanvasSize: () => ({\n        width: Math.max(1, Math.round(this.renderer.domElement.clientWidth)),\n        height: Math.max(1, Math.round(this.renderer.domElement.clientHeight)),\n      }),\n    });\n    this.traitLifecycle = createTraitLifecycleThreeAdapter(this.overlaysGroup);\n    this.styleLights = createMtoonStyleLights(this.styleProfile);\n    this.scene.add(this.styleLights.hemisphere, this.styleLights.key, this.styleLights.fill, this.styleLights.rim);\n    applyMtoonProfileToScene(this.scene, this.styleLights, this.styleProfile);\n    this.solavisEngine.applySoftwareShadowGuard(this.styleLights.key);\n    this.iblManager.apply(this.scene, this.lightingMode);\n    const floor = createStudioFloorAndRing(this.scene);\n    this.floorMaterial = floor.floorMaterial;\n    this.floorRingMaterial = floor.floorRingMaterial;\n    this.camera.position.set(0, 1.2, 4.2);\n    this.controls = new OrbitControls(this.camera, canvas);\n    this.controls.enableDamping = true;\n    this.controls.dampingFactor = 0.08;\n    this.controls.addEventListener('start', this.handleControlsStart);\n    applyStudioOrbitLimits(this.controls, 'default');\n    this.controls.target.set(0, 1, 0);\n    this.controls.update();\n    this.loader.crossOrigin = 'anonymous';\n    this.loader.register((parser) => new VRMLoaderPlugin(parser));\n    this.renderer.setAnimationLoop(this.tickFrame);\n  }\n\n  private resize(): void { resizeStudioRenderer(this.renderer, this.camera, this.solavisEngine.getQualityProfile().maxPixelRatio); }\n\n  private readonly tickFrame = (): void => {\n    if (this.disposed) return;\n    if (!this.cameraTween && !this.solavisEngine.shouldRenderContinuousFrame()) return;\n    const delta = Math.min(0.1, Math.max(0, this.clock.getDelta()));\n    this.idlePoseRuntime.update(delta, this.shouldYieldIdlePose());\n    this.animationRuntime.update(delta);\n    this.secondaryMotion.update(delta, this.prefersReducedMotion, this.controls.getAzimuthalAngle());\n    this.currentVrm?.update(delta);\n    this.cameraTween = stepCameraTween({ tween: this.cameraTween, camera: this.camera, controls: this.controls, delta, prefersReducedMotion: this.prefersReducedMotion });\n    this.controls.update();\n    this.resize();\n    renderStudioFrame({ renderer: this.renderer, scene: this.scene, camera: this.camera, postFx: this.postFx, mode: this.lightingMode, prefersReducedMotion: this.prefersReducedMotion });\n  };\n\n  private shouldYieldIdlePose(includeActiveAction = true): boolean {\n    const faceDriveActive = typeof performance !== 'undefined' && performance.now() - this.lastFaceTrackingDriveAt < 1500;\n    return (\n      (includeActiveAction && this.animationRuntime.getActiveAction() !== null) ||\n      this.liveActDriveSuspendReason ||\n      this.faceMappingSuspendReason ||\n      this.faceMappingAuthoringActive ||\n      faceDriveActive\n    );\n  }\n\n  private syncModelContainerScale(): void {\n    const avatar = this.currentAvatar;\n    const manifest = this.currentManifest;\n    if (!avatar || !manifest) return;\n    const hasMorphState = Boolean(avatar.morph);\n    const widthScale = this.hasNativeBuildMorph && hasMorphState ? 1 : 0.88 + avatar.body.size * 0.0024;\n    const heightScale = this.hasNativeHeightMorph && hasMorphState ? 1 : 0.88 + avatar.body.height * 0.0024;\n    const baseScale = this.loadedModelIsFirstPartyMaster\n      ? getSpeciesStatureScale(this.currentSpeciesId)\n      : manifest.modelScale;\n    this.modelContainer.scale.set(baseScale * widthScale, baseScale * heightScale, baseScale * widthScale);\n  }\n\n  async loadModel(url: string, avatar: CharacterAvatarDto, manifest: AvatarAssetManifest): Promise<void> {\n    if (this.disposed) return;\n    const version = ++this.loadVersion;\n    this.loadAbortController?.abort();\n    const abortController = new AbortController();\n    this.loadAbortController = abortController;\n    this.isModelLoading = true;\n    this.currentAvatar = avatar;\n    this.currentManifest = manifest;\n    this.faceAnchorsModelUrl = null;\n    const safeUrl = normalizeAvatarModelUrl(url);\n    if (!safeUrl) {\n      this.isModelLoading = false;\n      this.removeCurrentModel();\n      this.onStateChange({\n        status: 'error',\n        message: 'Die 3D-Modell-URL ist nicht zulässig. Erlaubt sind lokale oder HTTPS-VRM/GLB-Dateien.',\n      });\n      return;\n    }\n    this.lastRigAnalysis = undefined;\n    this.onRigAnalysis?.(null);\n    this.onStateChange({ status: 'loading', message: `Lade ${manifest.displayName} …` });\n    try {\n      const loaded = await fetchAndPrepareAvatarModel({\n        loader: this.loader,\n        safeUrl,\n        needsCredentials: /\\/api\\/v1\\/assets\\//.test(safeUrl),\n        signal: abortController.signal,\n        isStale: () => this.disposed || version !== this.loadVersion,\n        precheck: assertAvatarModelResponseIsNotHtml,\n        rotateVrm0: (vrm) => VRMUtils.rotateVRM0(vrm),\n      });\n      if (!loaded) return;\n      this.mountLoadedModel(loaded.root, loaded.vrm, safeUrl, avatar, manifest);\n    } catch (error) {\n      if (this.disposed || version !== this.loadVersion || isAbortError(error)) return;\n      this.isModelLoading = false;\n      this.lastRigAnalysis = undefined;\n      this.onRigAnalysis?.(null);\n      const message = error instanceof AvatarModelPrecheckError\n        ? error.message\n        : `3D-Modell konnte nicht geladen werden: ${error instanceof Error ? error.message : 'Unbekannter Ladefehler'}`;\n      this.onStateChange({ status: 'error', message });\n    }\n  }\n\n  private mountLoadedModel(\n    root: THREE.Object3D,\n    vrm: VRM | undefined,\n    safeUrl: string,\n    avatar: CharacterAvatarDto,\n    manifest: AvatarAssetManifest,\n  ): void {\n    const queuedPendingMorph = this.pendingMorph;\n    const queuedSpeciesId = this.currentSpeciesId;\n    this.removeCurrentModel();\n    this.pendingMorph = queuedPendingMorph;\n    this.currentSpeciesId = queuedSpeciesId;\n    this.isModelLoading = false;\n    this.currentRoot = root;\n    this.currentVrm = vrm;\n    hideOrcTusksIfNonOrc(root, this.currentSpeciesId);\n    this.modelContainer.add(root);\n    this.mtoonStyleEnabled = Boolean(vrm);\n    this.lastRigAnalysis = analyzeAvatarRigFromObject3D(root, { vrm });\n    const morphSet = new Set(this.lastRigAnalysis.presentMorphTargetNames ?? []);\n    this.hasNativeHeightMorph = morphSet.has('sd_body_height');\n    this.hasNativeBuildMorph = morphSet.has('sd_body_build');\n    const isMasterVrm = isFirstPartyMasterModelUrl(safeUrl);\n    this.loadedModelIsFirstPartyMaster = isMasterVrm;\n    if (isMasterVrm) {\n      this.creatorShaderRuntime.bind(root, vrm); // Bind before snapshot so snapshots track MeshPhysicalMaterials.\n      this.modularTraitsRuntime.bindAvatar(root, resolveModularBodyVariantFromModelUrl(safeUrl));\n    } else {\n      this.creatorShaderRuntime.unbind();\n      this.modularTraitsRuntime.unbind();\n    }\n    this.materialStyleSnapshots = captureMaterialStyleSnapshots(root);\n    this.bindHumanoidBones(vrm, this.lastRigAnalysis);\n    this.rebuildLiveActAvatarOutput();\n    this.idlePoseRuntime.bind(root, vrm, this.lastRigAnalysis);\n    if (!this.shouldYieldIdlePose(false)) {\n      this.idlePoseRuntime.applyImmediate();\n      this.currentVrm?.update(0);\n    }\n    const morphToApply = this.pendingMorph ?? this.currentAvatar?.morph ?? { body: {}, face: {}, age: 0 };\n    const avatarWithAge = this.currentAvatar ?? avatar;\n    this.currentAvatar =\n      morphToApply.age !== undefined && avatarWithAge.morph\n        ? { ...avatarWithAge, morph: { ...avatarWithAge.morph, age: morphToApply.age } }\n        : avatarWithAge;\n    this.applyAppearance(this.currentAvatar ?? avatar, this.currentManifest ?? manifest);\n    this.applyMorphState(morphToApply, this.currentSpeciesId);\n    this.setInspectMode(false);\n    this.fitCamera();\n    this.onRigAnalysis?.(this.lastRigAnalysis);\n    this.animationRuntime.bind(root, this.lastRigAnalysis);\n    this.facialRuntime.bind(vrm);\n    this.liveActRigDebug.bindModelRoot(root);\n    this.liveActCharacterFaceDebug.bindModelRoot(root);\n    this.faceAnchorsModelUrl = safeUrl;\n    this.syncCharacterFaceAnchors(this.currentAvatar ?? avatar, true);\n    this.rigidEquipmentRuntime.bindAvatar(root, this.lastRigAnalysis);\n    this.skinnedWearableRuntime.bindAvatar(root, this.lastRigAnalysis);\n    this.onStateChange({ status: 'ready', message: vrm ? `${manifest.displayName} · VRM` : `${manifest.displayName} · glTF` });\n  }\n\n  setRuntimeOverlays(overlays: readonly RuntimeTraitOverlay[]): void {\n    this.runtimeOverlays = [...overlays];\n    if (this.currentAvatar && this.currentManifest) this.applyAppearance(this.currentAvatar, this.currentManifest);\n  }\n  setRigidEquipmentUrlResolver(resolveUrl: ResolveRigidEquipmentUrl): void { this.rigidEquipmentRuntime.setUrlResolver(resolveUrl); }\n  async applyRigidEquipmentVisuals(visuals: readonly AvatarEquipmentVisual[]): Promise<void> { await this.rigidEquipmentRuntime.applyVisuals(visuals); }\n  setSkinnedWearableUrlResolver(resolveUrl: ResolveSkinnedWearableUrl): void { this.skinnedWearableRuntime.setUrlResolver(resolveUrl); }\n  async applySkinnedWearableVisuals(visuals: readonly AvatarEquipmentVisual[]): Promise<void> { await this.skinnedWearableRuntime.applyVisuals(visuals); }\n  getRigidEquipmentRuntime(): AvatarRigidEquipmentRuntime { return this.rigidEquipmentRuntime; }\n  getSkinnedWearableRuntime(): AvatarSkinnedWearableRuntime { return this.skinnedWearableRuntime; }\n  getLastRigAnalysis(): AvatarRigAnalysisResult | undefined { return this.lastRigAnalysis; }\n  getTraitLifecycle(): TraitLifecycleThreeAdapter { return this.traitLifecycle; }\n  getStyleCompatibility(): MtoonStyleCompatibility { return this.styleCompatibility; }\n  getStyleProfile(): SagaTreeMToonProfileV1 { return this.styleProfile; }\n  isMtoonStyleEnabled(): boolean { return this.mtoonStyleEnabled; }\n  getLookRuntime(): LookRuntime { return this.lookRuntime; }\n  getLastLookApplyResult(): LookRuntimeApplyResult | null { return this.lastLookApply; }\n  getAnimationRuntime(): AvatarAnimationRuntime { return this.animationRuntime; }\n  getLightingMode(): AvatarLightingModeId { return this.lightingMode; }\n  getIdlePose(): AvatarIdlePoseId { return this.idlePoseRuntime.getPose(); }\n  hasToggleableOutfitMeshes(): boolean { return this.hasToggleableOutfits; }\n  getFacialRuntime(): AvatarFacialRuntime { return this.facialRuntime; }\n  playAnimation(actionId: AvatarAnimationActionId): boolean { return this.animationRuntime.play(actionId); }\n  setFacialWeight(key: FacialCanonicalKey, weight: number): boolean { return this.facialRuntime.setWeight(key, weight); }\n  resetFacialToNeutral(): void { this.facialRuntime.resetToNeutral(); }\n  getLiveActAvatarCapabilities(): LiveActAvatarCapabilities | null { return this.liveActAvatarOutput?.getAvatarCapabilities() ?? null; }\n  hasLiveActSkeleton(): boolean { return this.liveActRigDebug.hasSkeleton(); }\n  hasLiveActCharacterFaceMapping(): boolean { return this.liveActCharacterFaceDebug.isMappingAvailable(); }\n  getLiveActCharacterFaceDebugHandle(): LiveActCharacterFaceDebugHandle { return this.liveActCharacterFaceDebug.getHandle(); }\n  getFaceAnchorsManifest(): SagaTreeFaceAnchorsManifestV1 | null { return this.liveActCharacterFaceDebug.getManifest(); }\n  isFaceMappingAuthoringActive(): boolean { return this.faceMappingAuthoringActive; }\n  getFaceMappingCanvasElement(): HTMLCanvasElement { return this.renderer.domElement; }\n  isPortraitReady(): boolean { return !this.disposed && Boolean(this.currentRoot); }\n  isInspectMode(): boolean { return this.inspectMode; }\n  resetLiveActPose(): void { this.liveActAvatarOutput?.resetLiveActPose(); }\n  setLiveActRigDebugEnabled(enabled: boolean): void { if (!this.disposed) this.liveActRigDebug.setEnabled(enabled); }\n  setLiveActCharacterFaceDebugEnabled(enabled: boolean): void { if (!this.disposed) this.liveActCharacterFaceDebug.setEnabled(enabled); }\n  bindFaceAnchorsManifestSession(manifest: SagaTreeFaceAnchorsManifestV1 | null): void { if (!this.disposed) this.liveActCharacterFaceDebug.bindManifest(manifest); }\n  getLiveActAvatarOutput(): LiveActAvatarOutput | null { return this.faceMappingAuthoringActive ? null : this.liveActAvatarOutput; }\n  setLiveActDriveActive(active: boolean): void { this.liveActDriveSuspendReason = active; this.syncAnimationSuspendReasons(); }\n  private syncAnimationSuspendReasons(): void { this.animationRuntime.setSuspended(this.liveActDriveSuspendReason || this.faceMappingSuspendReason); }\n\n  setMtoonStyleEnabled(enabled: boolean): void {\n    if (this.disposed) return;\n    this.mtoonStyleEnabled = enabled;\n    if (this.currentAvatar && this.currentManifest) this.applyAppearance(this.currentAvatar, this.currentManifest);\n  }\n\n  retryModularTraitLoad(groupId: AvatarTraitGroupId, traitIdOverride?: string): void {\n    if (this.disposed || this.isModelLoading || !this.currentRoot || !this.currentAvatar) return;\n    this.modularTraitsRuntime.clearSlotDesiredUrl(groupId);\n    const effective = resolveEffectiveTraits(\n      { ...this.currentAvatar.traits, ...(traitIdOverride ? { [groupId]: traitIdOverride } : {}) },\n      this.runtimeOverlays,\n    );\n    void this.modularTraitsRuntime.syncDesiredTraits({\n      traits: effective.traits,\n      beardTraitId: this.currentAvatar?.creator_style?.hair.beardTraitId ?? null,\n      equippedArmorOutfitId: this.equippedArmorOutfitId,\n      enabled: this.loadedModelIsFirstPartyMaster,\n    });\n  }\n\n  private getAllMaterialStyleSnapshots(): MaterialStyleSnapshot[] {\n    if (this.cc03MaterialSnapshots.size === 0) return this.materialStyleSnapshots;\n    const out = [...this.materialStyleSnapshots];\n    for (const snaps of this.cc03MaterialSnapshots.values()) out.push(...snaps);\n    return out;\n  }\n\n  applyLookProfile(version: LookProfileVersion, executionMode: LookExecutionMode = 'realtime'): LookRuntimeApplyResult {\n    if (this.disposed || !this.currentRoot || !this.currentAvatar) {\n      return (this.lastLookApply = emptyLookApplyResult(version.profileId, version.version, executionMode));\n    }\n    const result = applyStudioLookProfileHelper({\n      lookRuntime: this.lookRuntime,\n      version,\n      executionMode,\n      root: this.currentRoot,\n      scene: this.scene,\n      styleLights: this.styleLights,\n      materialSnapshots: this.getAllMaterialStyleSnapshots(),\n      postFx: this.postFx,\n      avatar: this.currentAvatar,\n      isFirstPartyMaster: this.loadedModelIsFirstPartyMaster,\n    });\n    this.lastLookApply = result;\n    this.mtoonStyleEnabled = isLookApplySupported(result);\n    this.applyLightingRig(this.lightingMode);\n    if (this.loadedModelIsFirstPartyMaster) this.applyCreatorStyle(this.currentAvatar);\n    this.renderNow();\n    return result;\n  }\n\n  restorePbrNeutralLook(): LookRuntimeApplyResult {\n    if (this.disposed || !this.currentRoot) return (this.lastLookApply = emptyLookApplyResult(null, null, null));\n    const result = restorePbrNeutralLookHelper({\n      lookRuntime: this.lookRuntime,\n      root: this.currentRoot,\n      scene: this.scene,\n      styleLights: this.styleLights,\n      materialSnapshots: this.getAllMaterialStyleSnapshots(),\n      postFx: this.postFx,\n      isImportModel: Boolean(this.currentAvatar?.model_url),\n    });\n    this.lastLookApply = result;\n    this.mtoonStyleEnabled = false;\n    if (this.currentAvatar && this.currentManifest) this.applyAppearance(this.currentAvatar, this.currentManifest);\n    else this.renderNow();\n    return result;\n  }\n\n  setPrefersReducedMotion(value: boolean): void {\n    this.prefersReducedMotion = value;\n    this.animationRuntime.setPrefersReducedMotion(value);\n    this.idlePoseRuntime.setPrefersReducedMotion(value);\n  }\n\n  setLightingMode(mode: AvatarLightingModeId): void {\n    if (this.disposed) return;\n    this.lightingMode = mode;\n    this.applyLightingRig(mode);\n    this.renderNow();\n  }\n\n  private applyLightingRig(mode: AvatarLightingModeId): void {\n    applyStudioLightingRig({ mode, scene: this.scene, renderer: this.renderer, styleLights: this.styleLights, iblManager: this.iblManager, floorMaterial: this.floorMaterial, floorRingMaterial: this.floorRingMaterial, bgColorScratch: this.bgColorScratch, fogScratch: this.fogScratch });\n  }\n\n  setIdlePose(poseId: AvatarIdlePoseId): void {\n    if (this.disposed) return;\n    if (this.animationRuntime.getActiveAction() !== null) this.animationRuntime.stopAll();\n    this.idlePoseRuntime.setPose(poseId);\n    if (!this.shouldYieldIdlePose()) {\n      this.idlePoseRuntime.applyImmediate();\n      this.currentVrm?.update(0);\n      this.renderNow();\n    }\n  }\n\n  setEquippedArmorOutfitId(outfitId: string | null): void {\n    if (this.disposed || this.equippedArmorOutfitId === outfitId) return;\n    this.equippedArmorOutfitId = outfitId;\n    if (this.isModelLoading || !this.currentAvatar || !this.currentRoot) return;\n    const effective = resolveEffectiveTraits(this.currentAvatar.traits, this.runtimeOverlays);\n    void this.modularTraitsRuntime.syncDesiredTraits({\n      traits: effective.traits,\n      beardTraitId: this.currentAvatar?.creator_style?.hair.beardTraitId ?? null,\n      equippedArmorOutfitId: this.equippedArmorOutfitId,\n      enabled: this.loadedModelIsFirstPartyMaster,\n    });\n  }\n\n  setViewportOutfitMode(mode: AvatarViewportOutfitMode): void {\n    if (this.disposed) return;\n    this.outfitMode = mode;\n    this.applyViewportOutfitVisibility();\n    this.renderNow();\n  }\n\n  private applyViewportOutfitVisibility(): void {\n    if (this.faceMappingBaseFaceCaptureDepth > 0) return;\n    this.overlaysGroup.visible = this.outfitMode !== 'base_underwear';\n    const initial = this.overlaysGroup.children.length > 0 || this.modularTraitsRuntime.hasToggleableOutfitMeshes();\n    this.modularTraitsRuntime.setViewportOutfitMode(this.outfitMode);\n    this.hasToggleableOutfits = applyViewportOutfitVisibilityToRoot(this.currentRoot, this.outfitMode, initial);\n  }\n\n  animateCameraToFrame(frame: AvatarCameraFrameId): void {\n    if (this.disposed || !this.currentRoot) return;\n    const prevPos = this.camera.position.clone();\n    const prevTarget = this.controls.target.clone();\n    this.applyCameraFrame(frame);\n    const goalPos = this.camera.position.clone();\n    const goalTarget = this.controls.target.clone();\n    if (this.prefersReducedMotion) { this.cameraTween = null; return; }\n    this.camera.position.copy(prevPos);\n    this.controls.target.copy(prevTarget);\n    this.controls.update();\n    this.cameraTween = { targetPos: goalPos, targetLook: goalTarget };\n  }\n\n  private applyFaceMappingOrbitMode(draggingMarker: boolean): void {\n    this.controls.enableRotate = false;\n    applyFaceMappingOrbitLimits(this.controls, draggingMarker);\n  }\n\n  setFaceMappingAuthoringActive(active: boolean): void {\n    if (this.disposed) return;\n    this.faceMappingAuthoringActive = active;\n    this.faceMappingSuspendReason = active;\n    this.syncAnimationSuspendReasons();\n    if (active) {\n      this.cameraTween = null;\n      this.resetLiveActPose();\n      this.resetFaceTrackingPose();\n      this.setLiveActCharacterFaceDebugEnabled(false);\n      this.setLiveActRigDebugEnabled(false);\n      this.applyCameraFrame('face');\n      this.applyFaceMappingOrbitMode(false);\n    } else {\n      this.controls.enableRotate = true;\n      this.controls.enabled = true;\n      applyStudioOrbitLimits(this.controls, this.inspectMode ? 'inspect' : 'default');\n    }\n  }\n\n  setOrbitControlsEnabled(enabled: boolean): void {\n    if (this.disposed) return;\n    if (this.faceMappingAuthoringActive) { this.applyFaceMappingOrbitMode(!enabled); return; }\n    this.controls.enabled = enabled;\n  }\n\n  dollyFaceMappingCamera(deltaY: number): void {\n    if (!this.disposed && this.faceMappingAuthoringActive) dollyCameraForFaceMapping(this.camera, this.controls, deltaY);\n  }\n  panFaceMappingCamera(deltaXPx: number, deltaYPx: number): void {\n    if (!this.disposed && this.faceMappingAuthoringActive) panCameraForFaceMapping(this.camera, this.controls, this.renderer.domElement, deltaXPx, deltaYPx);\n  }\n  resolveFaceMappingFaceWidthWorld(\n    input?: OuterBindings & { readonly leftOuterCanvas?: { readonly x: number; readonly y: number } | null; readonly rightOuterCanvas?: { readonly x: number; readonly y: number } | null },\n  ): number | null {\n    return this.disposed || !this.currentRoot ? null : resolveFaceWidthWorldHelper({ camera: this.camera, root: this.currentRoot, canvas: this.renderer.domElement, ...input });\n  }\n  raycastFaceMappingAtCanvas(\n    canvasX: number,\n    canvasY: number,\n    options?: OuterBindings & { readonly anchorId?: SagaTreeFaceAnchorId; readonly faceWidthWorld?: number | null },\n  ): FaceMappingRaycastHitV1 | null {\n    return this.disposed || !this.currentRoot ? null : raycastFaceMappingAtCanvasHelper({ camera: this.camera, root: this.currentRoot, canvas: this.renderer.domElement, canvasX, canvasY, ...options });\n  }\n  listFaceMappingRaycastCandidatesAtCanvas(canvasX: number, canvasY: number): FaceMappingRaycastCandidateV1[] {\n    return this.disposed || !this.currentRoot ? [] : listRaycastCandidatesAtCanvas({ camera: this.camera, root: this.currentRoot, canvas: this.renderer.domElement, canvasX, canvasY });\n  }\n  projectWorldToFaceMappingCanvas(x: number, y: number, z: number): { x: number; y: number } | null {\n    return this.disposed ? null : projectWorldPointToCanvas(this.faceMappingProjectScratch, this.camera, this.renderer.domElement, x, y, z);\n  }\n  evaluateFaceMappingBindingWorld(binding: SagaTreeFaceAnchorTriangleBinding, anchorId: SagaTreeFaceAnchorId = 'noseTip'): { x: number; y: number; z: number } | null {\n    return this.disposed || !this.currentRoot ? null : evaluateBindingWorld(this.currentRoot, binding, anchorId);\n  }\n  applyFaceMappingAutoCameraState(): void {\n    if (this.disposed) return;\n    this.resetLiveActPose();\n    this.resetFaceTrackingPose();\n    this.applyCameraFrame('face');\n    this.controls.update();\n  }\n\n  private endFaceMappingBaseFaceCaptureScope(): void {\n    this.faceMappingBaseFaceCaptureDepth = Math.max(0, this.faceMappingBaseFaceCaptureDepth - 1);\n    if (this.faceMappingBaseFaceCaptureDepth === 0 && this.faceMappingBaseFaceCaptureRestore) {\n      const restore = this.faceMappingBaseFaceCaptureRestore;\n      this.faceMappingBaseFaceCaptureRestore = null;\n      restore();\n    }\n  }\n\n  withFaceMappingBaseFaceCapture<T>(fn: () => T): T {\n    if (this.faceMappingBaseFaceCaptureDepth === 0) {\n      if (!this.currentRoot || this.disposed) {\n        this.faceMappingBaseFaceCaptureRestore = () => undefined;\n      } else {\n        const restoreRigid = this.rigidEquipmentRuntime.beginFaceMappingBaseFaceCapture();\n        const restoreSkinned = this.skinnedWearableRuntime.beginFaceMappingBaseFaceCapture();\n        const restoreModular = this.modularTraitsRuntime.beginFaceMappingBaseFaceCapture();\n        const restoreExcluded = beginExcludedMarkerCapture(this.currentRoot);\n        this.faceMappingBaseFaceCaptureRestore = () => { restoreExcluded(); restoreModular(); restoreSkinned(); restoreRigid(); };\n      }\n    }\n    this.faceMappingBaseFaceCaptureDepth += 1;\n    try { return fn(); } finally { this.endFaceMappingBaseFaceCaptureScope(); }\n  }\n\n  captureFaceMappingAutoFrame(): { image: HTMLCanvasElement; canvasWidth: number; canvasHeight: number } | null {\n    if (this.disposed || !this.currentRoot) return null;\n    return this.withFaceMappingBaseFaceCapture(() => {\n      this.applyFaceMappingAutoCameraState();\n      return captureCanvasFrameFromRenderer(this.renderer, this.scene, this.camera);\n    });\n  }\n\n  applyFaceTrackingDrive(drive: FaceTrackingDrive): void {\n    if (this.disposed || this.faceMappingAuthoringActive) return;\n    if (typeof performance !== 'undefined') this.lastFaceTrackingDriveAt = performance.now();\n    applyFaceTrackingDriveHelper({\n      drive,\n      headBone: this.headBone,\n      headRestQuaternion: this.headRestQuaternion,\n      headScratchEuler: this.headScratchEuler,\n      headScratchQuaternion: this.headScratchQuaternion,\n      vrm: this.currentVrm,\n      eyeLookTarget: this.eyeLookTarget,\n      facialRuntime: this.facialRuntime,\n    });\n  }\n\n  resetFaceTrackingPose(): void {\n    if (this.headBone) this.headBone.quaternion.copy(this.headRestQuaternion);\n    this.facialRuntime.resetToNeutral();\n  }\n\n  setInspectMode(enabled: boolean): void {\n    if (this.disposed) return;\n    this.inspectMode = enabled;\n    applyStudioOrbitLimits(this.controls, enabled ? 'inspect' : 'default');\n    this.controls.update();\n  }\n\n  applyCameraFrame(frame: AvatarCameraFrameId): void {\n    if (this.disposed || !this.currentRoot) return;\n    this.cameraTween = null;\n    if (frame === 'face' || frame === 'feet' || frame === 'portrait') this.setInspectMode(true);\n    this.onCameraFrameChange?.(frame, this.inspectMode);\n    applyStudioCameraFrameHelper({\n      frame,\n      modelContainer: this.modelContainer,\n      camera: this.camera,\n      controls: this.controls,\n      headBone: this.headBone,\n      leftFootBone: this.leftFootBone,\n      rightFootBone: this.rightFootBone,\n      fitFull: () => this.fitCamera(),\n      fitPortrait: () => this.fitPortraitCamera(),\n    });\n  }\n\n  resetCamera(): void {\n    if (this.disposed) return;\n    this.cameraTween = null;\n    this.setInspectMode(false);\n    this.onCameraFrameChange?.('full', false);\n    this.fitCamera();\n  }\n\n  capturePortraitDataUrl(): string {\n    this.cameraTween = null;\n    return withPreservedPortraitCamera({\n      camera: this.camera,\n      controls: this.controls,\n      fitPortrait: () => this.fitPortraitCamera(),\n      render: () => this.renderNow(),\n      capture: () =>\n        this.liveActCharacterFaceDebug.runWithoutSampling(() =>\n          this.liveActRigDebug.runWithoutHelper(() => {\n            this.renderNow();\n            return capturePortraitFromRenderer(this.renderer);\n          }),\n        ),\n    });\n  }\n\n  private applyCreatorStyle(avatar: CharacterAvatarDto): void {\n    this.creatorShaderRuntime.invalidateDirtyKeys();\n    this.creatorShaderRuntime.applyStyle({\n      style: validateAvatarCreatorStyle(avatar.creator_style),\n      skinColorHex: avatar.colors.skin || '#F5E6D3',\n      hairColorHex: avatar.colors.hair || '#231D1A',\n      age: this.pendingMorph?.age ?? avatar.morph?.age ?? 0,\n      renderMode: this.mtoonStyleEnabled ? 'mtoon' : 'pbr',\n    });\n  }\n\n  applyAppearance(avatar: CharacterAvatarDto, manifest: AvatarAssetManifest): void {\n    if (this.disposed) return;\n    this.currentAvatar = avatar;\n    this.currentManifest = manifest;\n    if (this.isModelLoading) return;\n    this.syncCharacterFaceAnchors(avatar);\n    const root = this.currentRoot;\n    if (!root) return;\n    const effective = resolveEffectiveTraits(avatar.traits, this.runtimeOverlays);\n    const hairHidden = effective.hiddenGroups.includes('hair') || effective.traits.hair === 'bald';\n    this.syncModelContainerScale();\n    root.traverse((object) => {\n      if (object instanceof THREE.Mesh && includesHint(`${object.name}`.toLowerCase(), manifest.materialHints.hair)) {\n        object.visible = !hairHidden;\n      }\n    });\n    const allSnapshots = this.getAllMaterialStyleSnapshots();\n    if (allSnapshots.length > 0) restoreMaterialStyleSnapshots(allSnapshots);\n    const isFirstPartyMaster = this.loadedModelIsFirstPartyMaster;\n    const isImportModel = Boolean(avatar.model_url) && !isFirstPartyMaster;\n    if (this.mtoonStyleEnabled) {\n      applyMtoonProfileToScene(this.scene, this.styleLights, this.styleProfile);\n    this.solavisEngine.applySoftwareShadowGuard(this.styleLights.key);\n      const compat = applyMtoonProfileToModel({\n        root,\n        profile: this.styleProfile,\n        isImportModel,\n        colors: { skin: avatar.colors.skin, hair: avatar.colors.hair, clothing: clothingTint(effective.traits.clothing ?? avatar.traits.clothing), eyes: avatar.colors.eyes },\n      });\n      this.styleCompatibility = isFirstPartyMaster ? { ...compat, noticeDe: null } : compat;\n      this.applyLightingRig(this.lightingMode);\n    } else {\n      applyNeutralPreviewLights(this.scene, this.styleLights);\n      this.renderer.toneMappingExposure = 0.98;\n      if (this.lightingMode !== 'daylight') this.applyLightingRig(this.lightingMode);\n      else this.iblManager.apply(this.scene, 'daylight', 0.75);\n      this.styleCompatibility = { path: 'pbr-fallback', noticeDe: null };\n    }\n    if (isFirstPartyMaster) this.applyCreatorStyle(avatar);\n    else this.creatorShaderRuntime.unbind();\n    void this.modularTraitsRuntime.syncDesiredTraits({ traits: effective.traits, beardTraitId: avatar.creator_style?.hair.beardTraitId ?? null, equippedArmorOutfitId: this.equippedArmorOutfitId, enabled: isFirstPartyMaster });\n    if (isFirstPartyMaster) {\n      applyMorphStateToRoot({ root, morph: this.pendingMorph ?? avatar.morph ?? { body: {}, face: {}, age: 0 }, speciesId: this.currentSpeciesId, earsTraitId: effective.traits.ears ?? avatar.traits.ears ?? null, faceTriangle: avatar.creator_style?.faceTriangle });\n    }\n    this.applyViewportOutfitVisibility();\n  }\n\n  renderNow(): void {\n    if (this.disposed) return;\n    this.resize();\n    this.controls.update();\n    renderStudioFrame({ renderer: this.renderer, scene: this.scene, camera: this.camera, postFx: this.postFx, mode: this.lightingMode, prefersReducedMotion: this.prefersReducedMotion });\n    this.solavisEngine.noteRenderedFrame();\n  }\n\n  applyMorphState(morph: MorphInput, speciesId?: string | null): void {\n    if (this.disposed) return;\n    this.pendingMorph = morph;\n    const prevSpecies = this.currentSpeciesId;\n    if (speciesId !== undefined) this.currentSpeciesId = speciesId ? speciesId.trim().toLowerCase() : null;\n    if (this.isModelLoading || !this.currentRoot) return;\n    const speciesChanged = prevSpecies !== this.currentSpeciesId || this.lastFramedSpeciesId !== this.currentSpeciesId;\n    const earsTraitId = this.currentAvatar ? (resolveEffectiveTraits(this.currentAvatar.traits, this.runtimeOverlays).traits.ears ?? this.currentAvatar.traits.ears ?? null) : null;\n    applyMorphStateToRoot({ root: this.currentRoot, morph, speciesId: this.currentSpeciesId, earsTraitId, faceTriangle: this.currentAvatar?.creator_style?.faceTriangle });\n    this.modularTraitsRuntime.syncMorphState(morph, this.currentSpeciesId);\n    this.syncModelContainerScale();\n    if (speciesChanged && !this.inspectMode && !this.faceMappingAuthoringActive) {\n      this.lastFramedSpeciesId = this.currentSpeciesId;\n      this.fitCamera();\n    }\n    this.solavisEngine.requestImmediateFrame();\n  }\n\n  private fitCamera(): void {\n    if (!this.currentRoot) return;\n    this.cameraTween = null;\n    fitFullBodyCamera(this.modelContainer, this.camera, this.controls);\n  }\n\n  private fitPortraitCamera(): void {\n    if (!this.currentRoot) return;\n    fitRegionCamera(this.modelContainer, this.camera, this.controls, {\n      bandMin: 0.45, bandMax: 1, heightScale: 0.72, preferBone: this.headBone, boneYBias: -0.18, minDistance: 0.85,\n    });\n  }\n\n  private syncCharacterFaceAnchors(avatar: CharacterAvatarDto, force = false): void {\n    const modelUrl = this.faceAnchorsModelUrl;\n    if (!modelUrl) return;\n    const override = avatar.face_anchors ?? null;\n    if (!force && override === this.faceAnchorsOverrideSource) return;\n    this.faceAnchorsOverrideSource = override;\n    const token = ++this.faceAnchorManifestLoadToken;\n    void fetchFaceAnchorsManifestForModel({\n      modelUrl,\n      characterOverride: override,\n      isCurrent: () => token === this.faceAnchorManifestLoadToken,\n      onBind: (manifest) => this.liveActCharacterFaceDebug.bindManifest(manifest),\n    });\n  }\n\n  private bindHumanoidBones(vrm: VRM | undefined, rigAnalysis: AvatarRigAnalysisResult | undefined): void {\n    const bones = resolveHumanoidBones(this.currentRoot, vrm, rigAnalysis);\n    const head = bones.headBone;\n    this.headBone = head;\n    this.leftFootBone = bones.leftFootBone;\n    this.rightFootBone = bones.rightFootBone;\n    if (head) this.headRestQuaternion.copy(head.quaternion);\n  }\n\n  private rebuildLiveActAvatarOutput(): void {\n    this.liveActAvatarOutput?.dispose();\n    this.liveActAvatarOutput = this.currentRoot\n      ? createLiveActAvatarOutput({\n          root: this.currentRoot,\n          vrm: this.currentVrm,\n          headBone: this.headBone,\n          headRestQuaternion: this.headRestQuaternion,\n          headScratchEuler: this.headScratchEuler,\n          headScratchQuaternion: this.headScratchQuaternion,\n        })\n      : null;\n  }\n\n  private removeCurrentModel(): void {\n    this.animationRuntime.stopAll();\n    this.idlePoseRuntime.unbind();\n    this.modularTraitsRuntime.unbind();\n    this.secondaryMotion.unbind();\n    this.creatorShaderRuntime.unbind();\n    this.cameraTween = null;\n    this.facialRuntime.resetToNeutral();\n    this.liveActRigDebug.bindModelRoot(null);\n    this.faceAnchorManifestLoadToken += 1;\n    this.faceAnchorsModelUrl = null;\n    this.faceAnchorsOverrideSource = null;\n    this.liveActCharacterFaceDebug.bindModelRoot(null);\n    this.liveActCharacterFaceDebug.bindManifest(null);\n    this.liveActAvatarOutput?.dispose();\n    this.liveActAvatarOutput = null;\n    this.headBone = this.leftFootBone = this.rightFootBone = null;\n    this.materialStyleSnapshots = [];\n    this.cc03MaterialSnapshots.clear();\n    this.hasNativeHeightMorph = this.hasNativeBuildMorph = this.loadedModelIsFirstPartyMaster = false;\n    this.pendingMorph = null;\n    this.currentSpeciesId = this.lastFramedSpeciesId = null;\n    this.lastRigAnalysis = undefined;\n    this.onRigAnalysis?.(null);\n    this.rigidEquipmentRuntime.bindAvatar(null, null);\n    this.skinnedWearableRuntime.bindAvatar(null, null);\n    if (!this.currentRoot) return;\n    this.modelContainer.remove(this.currentRoot);\n    VRMUtils.deepDispose(this.currentRoot);\n    this.currentRoot = undefined;\n    this.currentVrm = undefined;\n    this.modelContainer.scale.set(1, 1, 1);\n  }\n\n  dispose(): void {\n    if (this.disposed) return;\n    this.disposed = true;\n    this.loadVersion += 1;\n    this.loadAbortController?.abort();\n    this.loadAbortController = null;\n    this.renderer.setAnimationLoop(null);\n    this.controls.removeEventListener('start', this.handleControlsStart);\n    this.controls.dispose();\n    this.animationRuntime.dispose();\n    this.idlePoseRuntime.dispose();\n    this.modularTraitsRuntime.dispose();\n    this.creatorShaderRuntime.dispose();\n    this.facialRuntime.dispose();\n    this.rigidEquipmentRuntime.dispose();\n    this.skinnedWearableRuntime.dispose();\n    this.liveActAvatarOutput?.dispose();\n    this.liveActAvatarOutput = null;\n    this.liveActRigDebug.dispose();\n    this.liveActCharacterFaceDebug.dispose();\n    this.traitLifecycle.dispose();\n    this.runtimeOverlays = [];\n    this.headBone = null;\n    this.removeCurrentModel();\n    this.detachContextLoss();\n    this.secondaryMotion.dispose();\n    this.postFx.dispose();\n    this.iblManager.dispose(this.scene);\n    disposeStudioSceneResources(this.scene, this.styleLights);\n    this.solavisEngine.dispose({ forceContextLoss: true });\n  }\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-scene-ops.ts",
@@ -14869,9 +14869,9 @@
     {
       "path": "src/infrastructure/character/avatar/character-studio-camera.ts",
       "line": 160,
-      "endLine": 176,
+      "endLine": 177,
       "name": "resizeStudioRenderer",
-      "text": "export function resizeStudioRenderer(\n  renderer: THREE.WebGLRenderer,\n  camera: THREE.PerspectiveCamera,\n): void {\n  const canvas = renderer.domElement;\n  const width = Math.max(1, Math.round(canvas.clientWidth));\n  const height = Math.max(1, Math.round(canvas.clientHeight));\n  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);\n  const targetWidth = Math.round(width * pixelRatio);\n  const targetHeight = Math.round(height * pixelRatio);\n  if (canvas.width !== targetWidth || canvas.height !== targetHeight) {\n    renderer.setPixelRatio(pixelRatio);\n    renderer.setSize(width, height, false);\n    camera.aspect = width / height;\n    camera.updateProjectionMatrix();\n  }\n}"
+      "text": "export function resizeStudioRenderer(\n  renderer: THREE.WebGLRenderer,\n  camera: THREE.PerspectiveCamera,\n  maxPixelRatio = 2,\n): void {\n  const canvas = renderer.domElement;\n  const width = Math.max(1, Math.round(canvas.clientWidth));\n  const height = Math.max(1, Math.round(canvas.clientHeight));\n  const pixelRatio = Math.min(window.devicePixelRatio || 1, Math.max(0.5, maxPixelRatio));\n  const targetWidth = Math.round(width * pixelRatio);\n  const targetHeight = Math.round(height * pixelRatio);\n  if (canvas.width !== targetWidth || canvas.height !== targetHeight) {\n    renderer.setPixelRatio(pixelRatio);\n    renderer.setSize(width, height, false);\n    camera.aspect = width / height;\n    camera.updateProjectionMatrix();\n  }\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-face-mapping.ts",
@@ -15400,612 +15400,612 @@
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 263,
-      "endLine": 263,
+      "line": 258,
+      "endLine": 258,
       "name": "callback",
       "text": "() => this.lightingMode"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 263,
-      "endLine": 263,
+      "line": 258,
+      "endLine": 258,
       "name": "callback",
       "text": "() => this.renderNow()"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 269,
-      "endLine": 272,
+      "line": 264,
+      "endLine": 267,
       "name": "callback",
       "text": "() => ({\n        width: Math.max(1, Math.round(this.renderer.domElement.clientWidth)),\n        height: Math.max(1, Math.round(this.renderer.domElement.clientHeight)),\n      })"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 291,
-      "endLine": 291,
+      "line": 287,
+      "endLine": 287,
       "name": "callback",
       "text": "(parser) => new VRMLoaderPlugin(parser)"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 297,
-      "endLine": 308,
+      "line": 293,
+      "endLine": 305,
       "name": "callback",
-      "text": "(): void => {\n    if (this.disposed) return;\n    const delta = Math.min(0.1, Math.max(0, this.clock.getDelta()));\n    this.idlePoseRuntime.update(delta, this.shouldYieldIdlePose());\n    this.animationRuntime.update(delta);\n    this.secondaryMotion.update(delta, this.prefersReducedMotion, this.controls.getAzimuthalAngle());\n    this.currentVrm?.update(delta);\n    this.cameraTween = stepCameraTween({ tween: this.cameraTween, camera: this.camera, controls: this.controls, delta, prefersReducedMotion: this.prefersReducedMotion });\n    this.controls.update();\n    this.resize();\n    renderStudioFrame({ renderer: this.renderer, scene: this.scene, camera: this.camera, postFx: this.postFx, mode: this.lightingMode, prefersReducedMotion: this.prefersReducedMotion });\n  }"
+      "text": "(): void => {\n    if (this.disposed) return;\n    if (!this.cameraTween && !this.solavisEngine.shouldRenderContinuousFrame()) return;\n    const delta = Math.min(0.1, Math.max(0, this.clock.getDelta()));\n    this.idlePoseRuntime.update(delta, this.shouldYieldIdlePose());\n    this.animationRuntime.update(delta);\n    this.secondaryMotion.update(delta, this.prefersReducedMotion, this.controls.getAzimuthalAngle());\n    this.currentVrm?.update(delta);\n    this.cameraTween = stepCameraTween({ tween: this.cameraTween, camera: this.camera, controls: this.controls, delta, prefersReducedMotion: this.prefersReducedMotion });\n    this.controls.update();\n    this.resize();\n    renderStudioFrame({ renderer: this.renderer, scene: this.scene, camera: this.camera, postFx: this.postFx, mode: this.lightingMode, prefersReducedMotion: this.prefersReducedMotion });\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 334,
-      "endLine": 379,
+      "line": 331,
+      "endLine": 376,
       "name": "loadModel",
       "text": "async loadModel(url: string, avatar: CharacterAvatarDto, manifest: AvatarAssetManifest): Promise<void> {\n    if (this.disposed) return;\n    const version = ++this.loadVersion;\n    this.loadAbortController?.abort();\n    const abortController = new AbortController();\n    this.loadAbortController = abortController;\n    this.isModelLoading = true;\n    this.currentAvatar = avatar;\n    this.currentManifest = manifest;\n    this.faceAnchorsModelUrl = null;\n    const safeUrl = normalizeAvatarModelUrl(url);\n    if (!safeUrl) {\n      this.isModelLoading = false;\n      this.removeCurrentModel();\n      this.onStateChange({\n        status: 'error',\n        message: 'Die 3D-Modell-URL ist nicht zulässig. Erlaubt sind lokale oder HTTPS-VRM/GLB-Dateien.',\n      });\n      return;\n    }\n    this.lastRigAnalysis = undefined;\n    this.onRigAnalysis?.(null);\n    this.onStateChange({ status: 'loading', message: `Lade ${manifest.displayName} …` });\n    try {\n      const loaded = await fetchAndPrepareAvatarModel({\n        loader: this.loader,\n        safeUrl,\n        needsCredentials: /\\/api\\/v1\\/assets\\//.test(safeUrl),\n        signal: abortController.signal,\n        isStale: () => this.disposed || version !== this.loadVersion,\n        precheck: assertAvatarModelResponseIsNotHtml,\n        rotateVrm0: (vrm) => VRMUtils.rotateVRM0(vrm),\n      });\n      if (!loaded) return;\n      this.mountLoadedModel(loaded.root, loaded.vrm, safeUrl, avatar, manifest);\n    } catch (error) {\n      if (this.disposed || version !== this.loadVersion || isAbortError(error)) return;\n      this.isModelLoading = false;\n      this.lastRigAnalysis = undefined;\n      this.onRigAnalysis?.(null);\n      const message = error instanceof AvatarModelPrecheckError\n        ? error.message\n        : `3D-Modell konnte nicht geladen werden: ${error instanceof Error ? error.message : 'Unbekannter Ladefehler'}`;\n      this.onStateChange({ status: 'error', message });\n    }\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 363,
-      "endLine": 363,
+      "line": 360,
+      "endLine": 360,
       "name": "callback",
       "text": "() => this.disposed || version !== this.loadVersion"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 365,
-      "endLine": 365,
+      "line": 362,
+      "endLine": 362,
       "name": "callback",
       "text": "(vrm) => VRMUtils.rotateVRM0(vrm)"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 442,
-      "endLine": 445,
+      "line": 439,
+      "endLine": 442,
       "name": "setRuntimeOverlays",
       "text": "setRuntimeOverlays(overlays: readonly RuntimeTraitOverlay[]): void {\n    this.runtimeOverlays = [...overlays];\n    if (this.currentAvatar && this.currentManifest) this.applyAppearance(this.currentAvatar, this.currentManifest);\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 446,
-      "endLine": 446,
+      "line": 443,
+      "endLine": 443,
       "name": "setRigidEquipmentUrlResolver",
       "text": "setRigidEquipmentUrlResolver(resolveUrl: ResolveRigidEquipmentUrl): void { this.rigidEquipmentRuntime.setUrlResolver(resolveUrl); }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 447,
-      "endLine": 447,
+      "line": 444,
+      "endLine": 444,
       "name": "applyRigidEquipmentVisuals",
       "text": "async applyRigidEquipmentVisuals(visuals: readonly AvatarEquipmentVisual[]): Promise<void> { await this.rigidEquipmentRuntime.applyVisuals(visuals); }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 448,
-      "endLine": 448,
+      "line": 445,
+      "endLine": 445,
       "name": "setSkinnedWearableUrlResolver",
       "text": "setSkinnedWearableUrlResolver(resolveUrl: ResolveSkinnedWearableUrl): void { this.skinnedWearableRuntime.setUrlResolver(resolveUrl); }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 449,
-      "endLine": 449,
+      "line": 446,
+      "endLine": 446,
       "name": "applySkinnedWearableVisuals",
       "text": "async applySkinnedWearableVisuals(visuals: readonly AvatarEquipmentVisual[]): Promise<void> { await this.skinnedWearableRuntime.applyVisuals(visuals); }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 450,
-      "endLine": 450,
+      "line": 447,
+      "endLine": 447,
       "name": "getRigidEquipmentRuntime",
       "text": "getRigidEquipmentRuntime(): AvatarRigidEquipmentRuntime { return this.rigidEquipmentRuntime; }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 451,
-      "endLine": 451,
+      "line": 448,
+      "endLine": 448,
       "name": "getSkinnedWearableRuntime",
       "text": "getSkinnedWearableRuntime(): AvatarSkinnedWearableRuntime { return this.skinnedWearableRuntime; }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 452,
-      "endLine": 452,
+      "line": 449,
+      "endLine": 449,
       "name": "getLastRigAnalysis",
       "text": "getLastRigAnalysis(): AvatarRigAnalysisResult | undefined { return this.lastRigAnalysis; }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 453,
-      "endLine": 453,
+      "line": 450,
+      "endLine": 450,
       "name": "getTraitLifecycle",
       "text": "getTraitLifecycle(): TraitLifecycleThreeAdapter { return this.traitLifecycle; }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 454,
-      "endLine": 454,
+      "line": 451,
+      "endLine": 451,
       "name": "getStyleCompatibility",
       "text": "getStyleCompatibility(): MtoonStyleCompatibility { return this.styleCompatibility; }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 455,
-      "endLine": 455,
+      "line": 452,
+      "endLine": 452,
       "name": "getStyleProfile",
       "text": "getStyleProfile(): SagaTreeMToonProfileV1 { return this.styleProfile; }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 456,
-      "endLine": 456,
+      "line": 453,
+      "endLine": 453,
       "name": "isMtoonStyleEnabled",
       "text": "isMtoonStyleEnabled(): boolean { return this.mtoonStyleEnabled; }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 457,
-      "endLine": 457,
+      "line": 454,
+      "endLine": 454,
       "name": "getLookRuntime",
       "text": "getLookRuntime(): LookRuntime { return this.lookRuntime; }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 458,
-      "endLine": 458,
+      "line": 455,
+      "endLine": 455,
       "name": "getLastLookApplyResult",
       "text": "getLastLookApplyResult(): LookRuntimeApplyResult | null { return this.lastLookApply; }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 459,
-      "endLine": 459,
+      "line": 456,
+      "endLine": 456,
       "name": "getAnimationRuntime",
       "text": "getAnimationRuntime(): AvatarAnimationRuntime { return this.animationRuntime; }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 460,
-      "endLine": 460,
+      "line": 457,
+      "endLine": 457,
       "name": "getLightingMode",
       "text": "getLightingMode(): AvatarLightingModeId { return this.lightingMode; }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 461,
-      "endLine": 461,
+      "line": 458,
+      "endLine": 458,
       "name": "getIdlePose",
       "text": "getIdlePose(): AvatarIdlePoseId { return this.idlePoseRuntime.getPose(); }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 462,
-      "endLine": 462,
+      "line": 459,
+      "endLine": 459,
       "name": "hasToggleableOutfitMeshes",
       "text": "hasToggleableOutfitMeshes(): boolean { return this.hasToggleableOutfits; }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 463,
-      "endLine": 463,
+      "line": 460,
+      "endLine": 460,
       "name": "getFacialRuntime",
       "text": "getFacialRuntime(): AvatarFacialRuntime { return this.facialRuntime; }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 464,
-      "endLine": 464,
+      "line": 461,
+      "endLine": 461,
       "name": "playAnimation",
       "text": "playAnimation(actionId: AvatarAnimationActionId): boolean { return this.animationRuntime.play(actionId); }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 465,
-      "endLine": 465,
+      "line": 462,
+      "endLine": 462,
       "name": "setFacialWeight",
       "text": "setFacialWeight(key: FacialCanonicalKey, weight: number): boolean { return this.facialRuntime.setWeight(key, weight); }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 466,
-      "endLine": 466,
+      "line": 463,
+      "endLine": 463,
       "name": "resetFacialToNeutral",
       "text": "resetFacialToNeutral(): void { this.facialRuntime.resetToNeutral(); }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 467,
-      "endLine": 467,
+      "line": 464,
+      "endLine": 464,
       "name": "getLiveActAvatarCapabilities",
       "text": "getLiveActAvatarCapabilities(): LiveActAvatarCapabilities | null { return this.liveActAvatarOutput?.getAvatarCapabilities() ?? null; }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 468,
-      "endLine": 468,
+      "line": 465,
+      "endLine": 465,
       "name": "hasLiveActSkeleton",
       "text": "hasLiveActSkeleton(): boolean { return this.liveActRigDebug.hasSkeleton(); }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 469,
-      "endLine": 469,
+      "line": 466,
+      "endLine": 466,
       "name": "hasLiveActCharacterFaceMapping",
       "text": "hasLiveActCharacterFaceMapping(): boolean { return this.liveActCharacterFaceDebug.isMappingAvailable(); }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 470,
-      "endLine": 470,
+      "line": 467,
+      "endLine": 467,
       "name": "getLiveActCharacterFaceDebugHandle",
       "text": "getLiveActCharacterFaceDebugHandle(): LiveActCharacterFaceDebugHandle { return this.liveActCharacterFaceDebug.getHandle(); }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 471,
-      "endLine": 471,
+      "line": 468,
+      "endLine": 468,
       "name": "getFaceAnchorsManifest",
       "text": "getFaceAnchorsManifest(): SagaTreeFaceAnchorsManifestV1 | null { return this.liveActCharacterFaceDebug.getManifest(); }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 472,
-      "endLine": 472,
+      "line": 469,
+      "endLine": 469,
       "name": "isFaceMappingAuthoringActive",
       "text": "isFaceMappingAuthoringActive(): boolean { return this.faceMappingAuthoringActive; }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 473,
-      "endLine": 473,
+      "line": 470,
+      "endLine": 470,
       "name": "getFaceMappingCanvasElement",
       "text": "getFaceMappingCanvasElement(): HTMLCanvasElement { return this.renderer.domElement; }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 474,
-      "endLine": 474,
+      "line": 471,
+      "endLine": 471,
       "name": "isPortraitReady",
       "text": "isPortraitReady(): boolean { return !this.disposed && Boolean(this.currentRoot); }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 475,
-      "endLine": 475,
+      "line": 472,
+      "endLine": 472,
       "name": "isInspectMode",
       "text": "isInspectMode(): boolean { return this.inspectMode; }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 476,
-      "endLine": 476,
+      "line": 473,
+      "endLine": 473,
       "name": "resetLiveActPose",
       "text": "resetLiveActPose(): void { this.liveActAvatarOutput?.resetLiveActPose(); }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 477,
-      "endLine": 477,
+      "line": 474,
+      "endLine": 474,
       "name": "setLiveActRigDebugEnabled",
       "text": "setLiveActRigDebugEnabled(enabled: boolean): void { if (!this.disposed) this.liveActRigDebug.setEnabled(enabled); }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 478,
-      "endLine": 478,
+      "line": 475,
+      "endLine": 475,
       "name": "setLiveActCharacterFaceDebugEnabled",
       "text": "setLiveActCharacterFaceDebugEnabled(enabled: boolean): void { if (!this.disposed) this.liveActCharacterFaceDebug.setEnabled(enabled); }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 479,
-      "endLine": 479,
+      "line": 476,
+      "endLine": 476,
       "name": "bindFaceAnchorsManifestSession",
       "text": "bindFaceAnchorsManifestSession(manifest: SagaTreeFaceAnchorsManifestV1 | null): void { if (!this.disposed) this.liveActCharacterFaceDebug.bindManifest(manifest); }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 480,
-      "endLine": 480,
+      "line": 477,
+      "endLine": 477,
       "name": "getLiveActAvatarOutput",
       "text": "getLiveActAvatarOutput(): LiveActAvatarOutput | null { return this.faceMappingAuthoringActive ? null : this.liveActAvatarOutput; }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 481,
-      "endLine": 481,
+      "line": 478,
+      "endLine": 478,
       "name": "setLiveActDriveActive",
       "text": "setLiveActDriveActive(active: boolean): void { this.liveActDriveSuspendReason = active; this.syncAnimationSuspendReasons(); }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 484,
-      "endLine": 488,
+      "line": 481,
+      "endLine": 485,
       "name": "setMtoonStyleEnabled",
       "text": "setMtoonStyleEnabled(enabled: boolean): void {\n    if (this.disposed) return;\n    this.mtoonStyleEnabled = enabled;\n    if (this.currentAvatar && this.currentManifest) this.applyAppearance(this.currentAvatar, this.currentManifest);\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 490,
-      "endLine": 503,
+      "line": 487,
+      "endLine": 500,
       "name": "retryModularTraitLoad",
       "text": "retryModularTraitLoad(groupId: AvatarTraitGroupId, traitIdOverride?: string): void {\n    if (this.disposed || this.isModelLoading || !this.currentRoot || !this.currentAvatar) return;\n    this.modularTraitsRuntime.clearSlotDesiredUrl(groupId);\n    const effective = resolveEffectiveTraits(\n      { ...this.currentAvatar.traits, ...(traitIdOverride ? { [groupId]: traitIdOverride } : {}) },\n      this.runtimeOverlays,\n    );\n    void this.modularTraitsRuntime.syncDesiredTraits({\n      traits: effective.traits,\n      beardTraitId: this.currentAvatar?.creator_style?.hair.beardTraitId ?? null,\n      equippedArmorOutfitId: this.equippedArmorOutfitId,\n      enabled: this.loadedModelIsFirstPartyMaster,\n    });\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 512,
-      "endLine": 534,
+      "line": 509,
+      "endLine": 531,
       "name": "applyLookProfile",
       "text": "applyLookProfile(version: LookProfileVersion, executionMode: LookExecutionMode = 'realtime'): LookRuntimeApplyResult {\n    if (this.disposed || !this.currentRoot || !this.currentAvatar) {\n      return (this.lastLookApply = emptyLookApplyResult(version.profileId, version.version, executionMode));\n    }\n    const result = applyStudioLookProfileHelper({\n      lookRuntime: this.lookRuntime,\n      version,\n      executionMode,\n      root: this.currentRoot,\n      scene: this.scene,\n      styleLights: this.styleLights,\n      materialSnapshots: this.getAllMaterialStyleSnapshots(),\n      postFx: this.postFx,\n      avatar: this.currentAvatar,\n      isFirstPartyMaster: this.loadedModelIsFirstPartyMaster,\n    });\n    this.lastLookApply = result;\n    this.mtoonStyleEnabled = isLookApplySupported(result);\n    this.applyLightingRig(this.lightingMode);\n    if (this.loadedModelIsFirstPartyMaster) this.applyCreatorStyle(this.currentAvatar);\n    this.renderNow();\n    return result;\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 536,
-      "endLine": 552,
+      "line": 533,
+      "endLine": 549,
       "name": "restorePbrNeutralLook",
       "text": "restorePbrNeutralLook(): LookRuntimeApplyResult {\n    if (this.disposed || !this.currentRoot) return (this.lastLookApply = emptyLookApplyResult(null, null, null));\n    const result = restorePbrNeutralLookHelper({\n      lookRuntime: this.lookRuntime,\n      root: this.currentRoot,\n      scene: this.scene,\n      styleLights: this.styleLights,\n      materialSnapshots: this.getAllMaterialStyleSnapshots(),\n      postFx: this.postFx,\n      isImportModel: Boolean(this.currentAvatar?.model_url),\n    });\n    this.lastLookApply = result;\n    this.mtoonStyleEnabled = false;\n    if (this.currentAvatar && this.currentManifest) this.applyAppearance(this.currentAvatar, this.currentManifest);\n    else this.renderNow();\n    return result;\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 554,
-      "endLine": 558,
+      "line": 551,
+      "endLine": 555,
       "name": "setPrefersReducedMotion",
       "text": "setPrefersReducedMotion(value: boolean): void {\n    this.prefersReducedMotion = value;\n    this.animationRuntime.setPrefersReducedMotion(value);\n    this.idlePoseRuntime.setPrefersReducedMotion(value);\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 560,
-      "endLine": 565,
+      "line": 557,
+      "endLine": 562,
       "name": "setLightingMode",
       "text": "setLightingMode(mode: AvatarLightingModeId): void {\n    if (this.disposed) return;\n    this.lightingMode = mode;\n    this.applyLightingRig(mode);\n    this.renderNow();\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 571,
-      "endLine": 580,
+      "line": 568,
+      "endLine": 577,
       "name": "setIdlePose",
       "text": "setIdlePose(poseId: AvatarIdlePoseId): void {\n    if (this.disposed) return;\n    if (this.animationRuntime.getActiveAction() !== null) this.animationRuntime.stopAll();\n    this.idlePoseRuntime.setPose(poseId);\n    if (!this.shouldYieldIdlePose()) {\n      this.idlePoseRuntime.applyImmediate();\n      this.currentVrm?.update(0);\n      this.renderNow();\n    }\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 582,
-      "endLine": 593,
+      "line": 579,
+      "endLine": 590,
       "name": "setEquippedArmorOutfitId",
       "text": "setEquippedArmorOutfitId(outfitId: string | null): void {\n    if (this.disposed || this.equippedArmorOutfitId === outfitId) return;\n    this.equippedArmorOutfitId = outfitId;\n    if (this.isModelLoading || !this.currentAvatar || !this.currentRoot) return;\n    const effective = resolveEffectiveTraits(this.currentAvatar.traits, this.runtimeOverlays);\n    void this.modularTraitsRuntime.syncDesiredTraits({\n      traits: effective.traits,\n      beardTraitId: this.currentAvatar?.creator_style?.hair.beardTraitId ?? null,\n      equippedArmorOutfitId: this.equippedArmorOutfitId,\n      enabled: this.loadedModelIsFirstPartyMaster,\n    });\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 595,
-      "endLine": 600,
+      "line": 592,
+      "endLine": 597,
       "name": "setViewportOutfitMode",
       "text": "setViewportOutfitMode(mode: AvatarViewportOutfitMode): void {\n    if (this.disposed) return;\n    this.outfitMode = mode;\n    this.applyViewportOutfitVisibility();\n    this.renderNow();\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 610,
-      "endLine": 622,
+      "line": 607,
+      "endLine": 619,
       "name": "animateCameraToFrame",
       "text": "animateCameraToFrame(frame: AvatarCameraFrameId): void {\n    if (this.disposed || !this.currentRoot) return;\n    const prevPos = this.camera.position.clone();\n    const prevTarget = this.controls.target.clone();\n    this.applyCameraFrame(frame);\n    const goalPos = this.camera.position.clone();\n    const goalTarget = this.controls.target.clone();\n    if (this.prefersReducedMotion) { this.cameraTween = null; return; }\n    this.camera.position.copy(prevPos);\n    this.controls.target.copy(prevTarget);\n    this.controls.update();\n    this.cameraTween = { targetPos: goalPos, targetLook: goalTarget };\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 629,
-      "endLine": 647,
+      "line": 626,
+      "endLine": 644,
       "name": "setFaceMappingAuthoringActive",
       "text": "setFaceMappingAuthoringActive(active: boolean): void {\n    if (this.disposed) return;\n    this.faceMappingAuthoringActive = active;\n    this.faceMappingSuspendReason = active;\n    this.syncAnimationSuspendReasons();\n    if (active) {\n      this.cameraTween = null;\n      this.resetLiveActPose();\n      this.resetFaceTrackingPose();\n      this.setLiveActCharacterFaceDebugEnabled(false);\n      this.setLiveActRigDebugEnabled(false);\n      this.applyCameraFrame('face');\n      this.applyFaceMappingOrbitMode(false);\n    } else {\n      this.controls.enableRotate = true;\n      this.controls.enabled = true;\n      applyStudioOrbitLimits(this.controls, this.inspectMode ? 'inspect' : 'default');\n    }\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 649,
-      "endLine": 653,
+      "line": 646,
+      "endLine": 650,
       "name": "setOrbitControlsEnabled",
       "text": "setOrbitControlsEnabled(enabled: boolean): void {\n    if (this.disposed) return;\n    if (this.faceMappingAuthoringActive) { this.applyFaceMappingOrbitMode(!enabled); return; }\n    this.controls.enabled = enabled;\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 655,
-      "endLine": 657,
+      "line": 652,
+      "endLine": 654,
       "name": "dollyFaceMappingCamera",
       "text": "dollyFaceMappingCamera(deltaY: number): void {\n    if (!this.disposed && this.faceMappingAuthoringActive) dollyCameraForFaceMapping(this.camera, this.controls, deltaY);\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 658,
-      "endLine": 660,
+      "line": 655,
+      "endLine": 657,
       "name": "panFaceMappingCamera",
       "text": "panFaceMappingCamera(deltaXPx: number, deltaYPx: number): void {\n    if (!this.disposed && this.faceMappingAuthoringActive) panCameraForFaceMapping(this.camera, this.controls, this.renderer.domElement, deltaXPx, deltaYPx);\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 661,
-      "endLine": 665,
+      "line": 658,
+      "endLine": 662,
       "name": "resolveFaceMappingFaceWidthWorld",
       "text": "resolveFaceMappingFaceWidthWorld(\n    input?: OuterBindings & { readonly leftOuterCanvas?: { readonly x: number; readonly y: number } | null; readonly rightOuterCanvas?: { readonly x: number; readonly y: number } | null },\n  ): number | null {\n    return this.disposed || !this.currentRoot ? null : resolveFaceWidthWorldHelper({ camera: this.camera, root: this.currentRoot, canvas: this.renderer.domElement, ...input });\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 666,
-      "endLine": 672,
+      "line": 663,
+      "endLine": 669,
       "name": "raycastFaceMappingAtCanvas",
       "text": "raycastFaceMappingAtCanvas(\n    canvasX: number,\n    canvasY: number,\n    options?: OuterBindings & { readonly anchorId?: SagaTreeFaceAnchorId; readonly faceWidthWorld?: number | null },\n  ): FaceMappingRaycastHitV1 | null {\n    return this.disposed || !this.currentRoot ? null : raycastFaceMappingAtCanvasHelper({ camera: this.camera, root: this.currentRoot, canvas: this.renderer.domElement, canvasX, canvasY, ...options });\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 673,
-      "endLine": 675,
+      "line": 670,
+      "endLine": 672,
       "name": "listFaceMappingRaycastCandidatesAtCanvas",
       "text": "listFaceMappingRaycastCandidatesAtCanvas(canvasX: number, canvasY: number): FaceMappingRaycastCandidateV1[] {\n    return this.disposed || !this.currentRoot ? [] : listRaycastCandidatesAtCanvas({ camera: this.camera, root: this.currentRoot, canvas: this.renderer.domElement, canvasX, canvasY });\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 676,
-      "endLine": 678,
+      "line": 673,
+      "endLine": 675,
       "name": "projectWorldToFaceMappingCanvas",
       "text": "projectWorldToFaceMappingCanvas(x: number, y: number, z: number): { x: number; y: number } | null {\n    return this.disposed ? null : projectWorldPointToCanvas(this.faceMappingProjectScratch, this.camera, this.renderer.domElement, x, y, z);\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 679,
-      "endLine": 681,
+      "line": 676,
+      "endLine": 678,
       "name": "evaluateFaceMappingBindingWorld",
       "text": "evaluateFaceMappingBindingWorld(binding: SagaTreeFaceAnchorTriangleBinding, anchorId: SagaTreeFaceAnchorId = 'noseTip'): { x: number; y: number; z: number } | null {\n    return this.disposed || !this.currentRoot ? null : evaluateBindingWorld(this.currentRoot, binding, anchorId);\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 682,
-      "endLine": 688,
+      "line": 679,
+      "endLine": 685,
       "name": "applyFaceMappingAutoCameraState",
       "text": "applyFaceMappingAutoCameraState(): void {\n    if (this.disposed) return;\n    this.resetLiveActPose();\n    this.resetFaceTrackingPose();\n    this.applyCameraFrame('face');\n    this.controls.update();\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 699,
-      "endLine": 713,
+      "line": 696,
+      "endLine": 710,
       "name": "withFaceMappingBaseFaceCapture",
       "text": "withFaceMappingBaseFaceCapture<T>(fn: () => T): T {\n    if (this.faceMappingBaseFaceCaptureDepth === 0) {\n      if (!this.currentRoot || this.disposed) {\n        this.faceMappingBaseFaceCaptureRestore = () => undefined;\n      } else {\n        const restoreRigid = this.rigidEquipmentRuntime.beginFaceMappingBaseFaceCapture();\n        const restoreSkinned = this.skinnedWearableRuntime.beginFaceMappingBaseFaceCapture();\n        const restoreModular = this.modularTraitsRuntime.beginFaceMappingBaseFaceCapture();\n        const restoreExcluded = beginExcludedMarkerCapture(this.currentRoot);\n        this.faceMappingBaseFaceCaptureRestore = () => { restoreExcluded(); restoreModular(); restoreSkinned(); restoreRigid(); };\n      }\n    }\n    this.faceMappingBaseFaceCaptureDepth += 1;\n    try { return fn(); } finally { this.endFaceMappingBaseFaceCaptureScope(); }\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 702,
-      "endLine": 702,
+      "line": 699,
+      "endLine": 699,
       "name": "callback",
       "text": "() => undefined"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 708,
-      "endLine": 708,
+      "line": 705,
+      "endLine": 705,
       "name": "callback",
       "text": "() => { restoreExcluded(); restoreModular(); restoreSkinned(); restoreRigid(); }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 715,
-      "endLine": 721,
+      "line": 712,
+      "endLine": 718,
       "name": "captureFaceMappingAutoFrame",
       "text": "captureFaceMappingAutoFrame(): { image: HTMLCanvasElement; canvasWidth: number; canvasHeight: number } | null {\n    if (this.disposed || !this.currentRoot) return null;\n    return this.withFaceMappingBaseFaceCapture(() => {\n      this.applyFaceMappingAutoCameraState();\n      return captureCanvasFrameFromRenderer(this.renderer, this.scene, this.camera);\n    });\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 717,
-      "endLine": 720,
+      "line": 714,
+      "endLine": 717,
       "name": "callback",
       "text": "() => {\n      this.applyFaceMappingAutoCameraState();\n      return captureCanvasFrameFromRenderer(this.renderer, this.scene, this.camera);\n    }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 723,
-      "endLine": 736,
+      "line": 720,
+      "endLine": 733,
       "name": "applyFaceTrackingDrive",
       "text": "applyFaceTrackingDrive(drive: FaceTrackingDrive): void {\n    if (this.disposed || this.faceMappingAuthoringActive) return;\n    if (typeof performance !== 'undefined') this.lastFaceTrackingDriveAt = performance.now();\n    applyFaceTrackingDriveHelper({\n      drive,\n      headBone: this.headBone,\n      headRestQuaternion: this.headRestQuaternion,\n      headScratchEuler: this.headScratchEuler,\n      headScratchQuaternion: this.headScratchQuaternion,\n      vrm: this.currentVrm,\n      eyeLookTarget: this.eyeLookTarget,\n      facialRuntime: this.facialRuntime,\n    });\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 738,
-      "endLine": 741,
+      "line": 735,
+      "endLine": 738,
       "name": "resetFaceTrackingPose",
       "text": "resetFaceTrackingPose(): void {\n    if (this.headBone) this.headBone.quaternion.copy(this.headRestQuaternion);\n    this.facialRuntime.resetToNeutral();\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 743,
-      "endLine": 748,
+      "line": 740,
+      "endLine": 745,
       "name": "setInspectMode",
       "text": "setInspectMode(enabled: boolean): void {\n    if (this.disposed) return;\n    this.inspectMode = enabled;\n    applyStudioOrbitLimits(this.controls, enabled ? 'inspect' : 'default');\n    this.controls.update();\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 750,
-      "endLine": 766,
+      "line": 747,
+      "endLine": 763,
       "name": "applyCameraFrame",
       "text": "applyCameraFrame(frame: AvatarCameraFrameId): void {\n    if (this.disposed || !this.currentRoot) return;\n    this.cameraTween = null;\n    if (frame === 'face' || frame === 'feet' || frame === 'portrait') this.setInspectMode(true);\n    this.onCameraFrameChange?.(frame, this.inspectMode);\n    applyStudioCameraFrameHelper({\n      frame,\n      modelContainer: this.modelContainer,\n      camera: this.camera,\n      controls: this.controls,\n      headBone: this.headBone,\n      leftFootBone: this.leftFootBone,\n      rightFootBone: this.rightFootBone,\n      fitFull: () => this.fitCamera(),\n      fitPortrait: () => this.fitPortraitCamera(),\n    });\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 763,
-      "endLine": 763,
+      "line": 760,
+      "endLine": 760,
       "name": "callback",
       "text": "() => this.fitCamera()"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 764,
-      "endLine": 764,
+      "line": 761,
+      "endLine": 761,
       "name": "callback",
       "text": "() => this.fitPortraitCamera()"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 768,
-      "endLine": 774,
+      "line": 765,
+      "endLine": 771,
       "name": "resetCamera",
       "text": "resetCamera(): void {\n    if (this.disposed) return;\n    this.cameraTween = null;\n    this.setInspectMode(false);\n    this.onCameraFrameChange?.('full', false);\n    this.fitCamera();\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 776,
-      "endLine": 791,
+      "line": 773,
+      "endLine": 788,
       "name": "capturePortraitDataUrl",
       "text": "capturePortraitDataUrl(): string {\n    this.cameraTween = null;\n    return withPreservedPortraitCamera({\n      camera: this.camera,\n      controls: this.controls,\n      fitPortrait: () => this.fitPortraitCamera(),\n      render: () => this.renderNow(),\n      capture: () =>\n        this.liveActCharacterFaceDebug.runWithoutSampling(() =>\n          this.liveActRigDebug.runWithoutHelper(() => {\n            this.renderNow();\n            return capturePortraitFromRenderer(this.renderer);\n          }),\n        ),\n    });\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 781,
-      "endLine": 781,
+      "line": 778,
+      "endLine": 778,
       "name": "callback",
       "text": "() => this.fitPortraitCamera()"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 782,
-      "endLine": 782,
+      "line": 779,
+      "endLine": 779,
       "name": "callback",
       "text": "() => this.renderNow()"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 783,
-      "endLine": 789,
+      "line": 780,
+      "endLine": 786,
       "name": "callback",
       "text": "() =>\n        this.liveActCharacterFaceDebug.runWithoutSampling(() =>\n          this.liveActRigDebug.runWithoutHelper(() => {\n            this.renderNow();\n            return capturePortraitFromRenderer(this.renderer);\n          }),\n        )"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 784,
-      "endLine": 788,
+      "line": 781,
+      "endLine": 785,
       "name": "callback",
       "text": "() =>\n          this.liveActRigDebug.runWithoutHelper(() => {\n            this.renderNow();\n            return capturePortraitFromRenderer(this.renderer);\n          })"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 785,
-      "endLine": 788,
+      "line": 782,
+      "endLine": 785,
       "name": "callback",
       "text": "() => {\n            this.renderNow();\n            return capturePortraitFromRenderer(this.renderer);\n          }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 804,
-      "endLine": 848,
+      "line": 801,
+      "endLine": 846,
       "name": "applyAppearance",
-      "text": "applyAppearance(avatar: CharacterAvatarDto, manifest: AvatarAssetManifest): void {\n    if (this.disposed) return;\n    this.currentAvatar = avatar;\n    this.currentManifest = manifest;\n    if (this.isModelLoading) return;\n    this.syncCharacterFaceAnchors(avatar);\n    const root = this.currentRoot;\n    if (!root) return;\n    const effective = resolveEffectiveTraits(avatar.traits, this.runtimeOverlays);\n    const hairHidden = effective.hiddenGroups.includes('hair') || effective.traits.hair === 'bald';\n    this.syncModelContainerScale();\n    root.traverse((object) => {\n      if (object instanceof THREE.Mesh && includesHint(`${object.name}`.toLowerCase(), manifest.materialHints.hair)) {\n        object.visible = !hairHidden;\n      }\n    });\n    const allSnapshots = this.getAllMaterialStyleSnapshots();\n    if (allSnapshots.length > 0) restoreMaterialStyleSnapshots(allSnapshots);\n    const isFirstPartyMaster = this.loadedModelIsFirstPartyMaster;\n    const isImportModel = Boolean(avatar.model_url) && !isFirstPartyMaster;\n    if (this.mtoonStyleEnabled) {\n      applyMtoonProfileToScene(this.scene, this.styleLights, this.styleProfile);\n      const compat = applyMtoonProfileToModel({\n        root,\n        profile: this.styleProfile,\n        isImportModel,\n        colors: { skin: avatar.colors.skin, hair: avatar.colors.hair, clothing: clothingTint(effective.traits.clothing ?? avatar.traits.clothing), eyes: avatar.colors.eyes },\n      });\n      this.styleCompatibility = isFirstPartyMaster ? { ...compat, noticeDe: null } : compat;\n      this.applyLightingRig(this.lightingMode);\n    } else {\n      applyNeutralPreviewLights(this.scene, this.styleLights);\n      this.renderer.toneMappingExposure = 0.98;\n      if (this.lightingMode !== 'daylight') this.applyLightingRig(this.lightingMode);\n      else this.iblManager.apply(this.scene, 'daylight', 0.75);\n      this.styleCompatibility = { path: 'pbr-fallback', noticeDe: null };\n    }\n    if (isFirstPartyMaster) this.applyCreatorStyle(avatar);\n    else this.creatorShaderRuntime.unbind();\n    void this.modularTraitsRuntime.syncDesiredTraits({ traits: effective.traits, beardTraitId: avatar.creator_style?.hair.beardTraitId ?? null, equippedArmorOutfitId: this.equippedArmorOutfitId, enabled: isFirstPartyMaster });\n    if (isFirstPartyMaster) {\n      applyMorphStateToRoot({ root, morph: this.pendingMorph ?? avatar.morph ?? { body: {}, face: {}, age: 0 }, speciesId: this.currentSpeciesId, earsTraitId: effective.traits.ears ?? avatar.traits.ears ?? null, faceTriangle: avatar.creator_style?.faceTriangle });\n    }\n    this.applyViewportOutfitVisibility();\n  }"
+      "text": "applyAppearance(avatar: CharacterAvatarDto, manifest: AvatarAssetManifest): void {\n    if (this.disposed) return;\n    this.currentAvatar = avatar;\n    this.currentManifest = manifest;\n    if (this.isModelLoading) return;\n    this.syncCharacterFaceAnchors(avatar);\n    const root = this.currentRoot;\n    if (!root) return;\n    const effective = resolveEffectiveTraits(avatar.traits, this.runtimeOverlays);\n    const hairHidden = effective.hiddenGroups.includes('hair') || effective.traits.hair === 'bald';\n    this.syncModelContainerScale();\n    root.traverse((object) => {\n      if (object instanceof THREE.Mesh && includesHint(`${object.name}`.toLowerCase(), manifest.materialHints.hair)) {\n        object.visible = !hairHidden;\n      }\n    });\n    const allSnapshots = this.getAllMaterialStyleSnapshots();\n    if (allSnapshots.length > 0) restoreMaterialStyleSnapshots(allSnapshots);\n    const isFirstPartyMaster = this.loadedModelIsFirstPartyMaster;\n    const isImportModel = Boolean(avatar.model_url) && !isFirstPartyMaster;\n    if (this.mtoonStyleEnabled) {\n      applyMtoonProfileToScene(this.scene, this.styleLights, this.styleProfile);\n    this.solavisEngine.applySoftwareShadowGuard(this.styleLights.key);\n      const compat = applyMtoonProfileToModel({\n        root,\n        profile: this.styleProfile,\n        isImportModel,\n        colors: { skin: avatar.colors.skin, hair: avatar.colors.hair, clothing: clothingTint(effective.traits.clothing ?? avatar.traits.clothing), eyes: avatar.colors.eyes },\n      });\n      this.styleCompatibility = isFirstPartyMaster ? { ...compat, noticeDe: null } : compat;\n      this.applyLightingRig(this.lightingMode);\n    } else {\n      applyNeutralPreviewLights(this.scene, this.styleLights);\n      this.renderer.toneMappingExposure = 0.98;\n      if (this.lightingMode !== 'daylight') this.applyLightingRig(this.lightingMode);\n      else this.iblManager.apply(this.scene, 'daylight', 0.75);\n      this.styleCompatibility = { path: 'pbr-fallback', noticeDe: null };\n    }\n    if (isFirstPartyMaster) this.applyCreatorStyle(avatar);\n    else this.creatorShaderRuntime.unbind();\n    void this.modularTraitsRuntime.syncDesiredTraits({ traits: effective.traits, beardTraitId: avatar.creator_style?.hair.beardTraitId ?? null, equippedArmorOutfitId: this.equippedArmorOutfitId, enabled: isFirstPartyMaster });\n    if (isFirstPartyMaster) {\n      applyMorphStateToRoot({ root, morph: this.pendingMorph ?? avatar.morph ?? { body: {}, face: {}, age: 0 }, speciesId: this.currentSpeciesId, earsTraitId: effective.traits.ears ?? avatar.traits.ears ?? null, faceTriangle: avatar.creator_style?.faceTriangle });\n    }\n    this.applyViewportOutfitVisibility();\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 815,
-      "endLine": 819,
+      "line": 812,
+      "endLine": 816,
       "name": "callback",
       "text": "(object) => {\n      if (object instanceof THREE.Mesh && includesHint(`${object.name}`.toLowerCase(), manifest.materialHints.hair)) {\n        object.visible = !hairHidden;\n      }\n    }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 850,
-      "endLine": 855,
+      "line": 848,
+      "endLine": 854,
       "name": "renderNow",
-      "text": "renderNow(): void {\n    if (this.disposed) return;\n    resizeStudioRenderer(this.renderer, this.camera);\n    this.controls.update();\n    renderStudioFrame({ renderer: this.renderer, scene: this.scene, camera: this.camera, postFx: this.postFx, mode: this.lightingMode, prefersReducedMotion: this.prefersReducedMotion });\n  }"
+      "text": "renderNow(): void {\n    if (this.disposed) return;\n    this.resize();\n    this.controls.update();\n    renderStudioFrame({ renderer: this.renderer, scene: this.scene, camera: this.camera, postFx: this.postFx, mode: this.lightingMode, prefersReducedMotion: this.prefersReducedMotion });\n    this.solavisEngine.noteRenderedFrame();\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-      "line": 857,
+      "line": 856,
       "endLine": 872,
       "name": "applyMorphState",
-      "text": "applyMorphState(morph: MorphInput, speciesId?: string | null): void {\n    if (this.disposed) return;\n    this.pendingMorph = morph;\n    const prevSpecies = this.currentSpeciesId;\n    if (speciesId !== undefined) this.currentSpeciesId = speciesId ? speciesId.trim().toLowerCase() : null;\n    if (this.isModelLoading || !this.currentRoot) return;\n    const speciesChanged = prevSpecies !== this.currentSpeciesId || this.lastFramedSpeciesId !== this.currentSpeciesId;\n    const earsTraitId = this.currentAvatar ? (resolveEffectiveTraits(this.currentAvatar.traits, this.runtimeOverlays).traits.ears ?? this.currentAvatar.traits.ears ?? null) : null;\n    applyMorphStateToRoot({ root: this.currentRoot, morph, speciesId: this.currentSpeciesId, earsTraitId, faceTriangle: this.currentAvatar?.creator_style?.faceTriangle });\n    this.modularTraitsRuntime.syncMorphState(morph, this.currentSpeciesId);\n    this.syncModelContainerScale();\n    if (speciesChanged && !this.inspectMode && !this.faceMappingAuthoringActive) {\n      this.lastFramedSpeciesId = this.currentSpeciesId;\n      this.fitCamera();\n    }\n  }"
+      "text": "applyMorphState(morph: MorphInput, speciesId?: string | null): void {\n    if (this.disposed) return;\n    this.pendingMorph = morph;\n    const prevSpecies = this.currentSpeciesId;\n    if (speciesId !== undefined) this.currentSpeciesId = speciesId ? speciesId.trim().toLowerCase() : null;\n    if (this.isModelLoading || !this.currentRoot) return;\n    const speciesChanged = prevSpecies !== this.currentSpeciesId || this.lastFramedSpeciesId !== this.currentSpeciesId;\n    const earsTraitId = this.currentAvatar ? (resolveEffectiveTraits(this.currentAvatar.traits, this.runtimeOverlays).traits.ears ?? this.currentAvatar.traits.ears ?? null) : null;\n    applyMorphStateToRoot({ root: this.currentRoot, morph, speciesId: this.currentSpeciesId, earsTraitId, faceTriangle: this.currentAvatar?.creator_style?.faceTriangle });\n    this.modularTraitsRuntime.syncMorphState(morph, this.currentSpeciesId);\n    this.syncModelContainerScale();\n    if (speciesChanged && !this.inspectMode && !this.faceMappingAuthoringActive) {\n      this.lastFramedSpeciesId = this.currentSpeciesId;\n      this.fitCamera();\n    }\n    this.solavisEngine.requestImmediateFrame();\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",

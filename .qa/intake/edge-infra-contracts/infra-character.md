@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `8a10df736d3d5ec55e1eaa0c6d9cc09faccb80c9342a5a266015a323d4de4667`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `86d789016c53d31ce369cee75974aeec21ec0b264527fa07057107700ed8d7c7`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -6637,11 +6637,12 @@ export function fitRegionCamera(
 export function resizeStudioRenderer(
   renderer: THREE.WebGLRenderer,
   camera: THREE.PerspectiveCamera,
+  maxPixelRatio = 2,
 ): void {
   const canvas = renderer.domElement;
   const width = Math.max(1, Math.round(canvas.clientWidth));
   const height = Math.max(1, Math.round(canvas.clientHeight));
-  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, Math.max(0.5, maxPixelRatio));
   const targetWidth = Math.round(width * pixelRatio);
   const targetHeight = Math.round(height * pixelRatio);
   if (canvas.width !== targetWidth || canvas.height !== targetHeight) {
@@ -7899,12 +7900,7 @@ export class CharacterStudioRuntime {
       this.idlePoseRuntime.setPrefersReducedMotion(reduced);
     }
     this.solavisEngine = createSolavisRenderer({
-      canvas,
-      qualityTier: 'high',
-      antialias: true,
-      alpha: false,
-      preserveDrawingBuffer: true,
-      powerPreference: 'high-performance',
+      canvas, antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance',
     });
     this.renderer = this.solavisEngine.renderer;
     applyMtoonProfileToRenderer(this.renderer, this.styleProfile);
@@ -7925,6 +7921,7 @@ export class CharacterStudioRuntime {
     this.styleLights = createMtoonStyleLights(this.styleProfile);
     this.scene.add(this.styleLights.hemisphere, this.styleLights.key, this.styleLights.fill, this.styleLights.rim);
     applyMtoonProfileToScene(this.scene, this.styleLights, this.styleProfile);
+    this.solavisEngine.applySoftwareShadowGuard(this.styleLights.key);
     this.iblManager.apply(this.scene, this.lightingMode);
     const floor = createStudioFloorAndRing(this.scene);
     this.floorMaterial = floor.floorMaterial;
@@ -7942,10 +7939,11 @@ export class CharacterStudioRuntime {
     this.renderer.setAnimationLoop(this.tickFrame);
   }
 
-  private resize(): void { resizeStudioRenderer(this.renderer, this.camera); }
+  private resize(): void { resizeStudioRenderer(this.renderer, this.camera, this.solavisEngine.getQualityProfile().maxPixelRatio); }
 
   private readonly tickFrame = (): void => {
     if (this.disposed) return;
+    if (!this.cameraTween && !this.solavisEngine.shouldRenderContinuousFrame()) return;
     const delta = Math.min(0.1, Math.max(0, this.clock.getDelta()));
     this.idlePoseRuntime.update(delta, this.shouldYieldIdlePose());
     this.animationRuntime.update(delta);
@@ -8473,6 +8471,7 @@ export class CharacterStudioRuntime {
     const isImportModel = Boolean(avatar.model_url) && !isFirstPartyMaster;
     if (this.mtoonStyleEnabled) {
       applyMtoonProfileToScene(this.scene, this.styleLights, this.styleProfile);
+    this.solavisEngine.applySoftwareShadowGuard(this.styleLights.key);
       const compat = applyMtoonProfileToModel({
         root,
         profile: this.styleProfile,
@@ -8499,9 +8498,10 @@ export class CharacterStudioRuntime {
 
   renderNow(): void {
     if (this.disposed) return;
-    resizeStudioRenderer(this.renderer, this.camera);
+    this.resize();
     this.controls.update();
     renderStudioFrame({ renderer: this.renderer, scene: this.scene, camera: this.camera, postFx: this.postFx, mode: this.lightingMode, prefersReducedMotion: this.prefersReducedMotion });
+    this.solavisEngine.noteRenderedFrame();
   }
 
   applyMorphState(morph: MorphInput, speciesId?: string | null): void {
@@ -8519,6 +8519,7 @@ export class CharacterStudioRuntime {
       this.lastFramedSpeciesId = this.currentSpeciesId;
       this.fitCamera();
     }
+    this.solavisEngine.requestImmediateFrame();
   }
 
   private fitCamera(): void {
@@ -15319,13 +15320,13 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/character-avatar-export-service.ts` | `d62fbbc1856d319a3d21ac786652634a081610bc207533f3da8b90f7df1ed591` |
 | `src/infrastructure/character/avatar/character-avatar-import-service.ts` | `4710e74cf60e361730d8e5da3f8b9a3345603303ba06fffb2c43397b9c4ebaed` |
 | `src/infrastructure/character/avatar/character-avatar-meshy-service.ts` | `512bc38f16d2815218a36901738a02bea9c38c9746c603ebffc418d0d1900064` |
-| `src/infrastructure/character/avatar/character-studio-camera.ts` | `e7edae8a47f0b3e294ba8f3a114b0b2c747820cc5179efa894ee2df7b8c1384e` |
+| `src/infrastructure/character/avatar/character-studio-camera.ts` | `6e57bad52fd8afd530574cdb40e1503b1684417a2d4a4ac58389feb24f157e36` |
 | `src/infrastructure/character/avatar/character-studio-face-mapping.ts` | `a9cc0c6175c9e89504178e895e599dea711417db28fefcc25c676ecaa3a7703e` |
 | `src/infrastructure/character/avatar/character-studio-lighting.ts` | `0a82e7a310624c05e8521d4996619d0d501e02ffec26a4d8e66ac0a4a702bd15` |
 | `src/infrastructure/character/avatar/character-studio-manifest.ts` | `af5409910fb6f8a18ea2f5928dca2366b7574c19b7087aa2230add5989dfe77f` |
 | `src/infrastructure/character/avatar/character-studio-model-helpers.ts` | `7abb41551573e6585b2a4f5908640db12fd4a01c200381f5f7f9aa13cb1ba242` |
 | `src/infrastructure/character/avatar/character-studio-postfx.ts` | `4a9779574a4fc06dc8604a63d879c08d642594d45bb1df81fc272356f50bb4b9` |
-| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `cfe91a4c86e91dffb76e0df7b44360ceb3c1269bf5579e1885dae6a3831a2ad7` |
+| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `6d2bdaedb9d21a11627c0ca4f4d6f0ab438b73af345be862cd0f437ed361f476` |
 | `src/infrastructure/character/avatar/character-studio-scene-ops.ts` | `c9874adea5be7bec64403bb22baaf9331df39a631d5b85fe1a1f0b8650065c4a` |
 | `src/infrastructure/character/avatar/face-anchor-runtime.ts` | `1cf63b090e45babe137a93244a2d3653afb7c723940487235e77b728c72575b0` |
 | `src/infrastructure/character/avatar/face-mapping-auto-pipeline.ts` | `a122b68f6bdd7430a27645a648ad0c964c6978a3f291983d21327d2f23ae3002` |
@@ -15409,7 +15410,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/session/media/memory-media-plane-adapter.ts` | `31fc7cee75c49c1e3af09b784e4a8dad3446bbe5ae5ddd6f7b2c9aee142dc5be` |
 | `src/infrastructure/session/media/memory-media-plane-bus.ts` | `1616d229067f513a12c67319aec28649e3a0afdf77779f9071b595dc024ff193` |
 | `src/infrastructure/session/media/session-media-plane.ts` | `ce8d3ec690f83745646400443d7870cd96383e341628a2d8f017e2d391fbb225` |
-| `src/infrastructure/solavis-engine/engine.ts` | `0423688b80b4b47ff5609c168af22d6d01020fc6d994ddba9b7e5f5395c6ca64` |
+| `src/infrastructure/solavis-engine/engine.ts` | `82a6b33cc938cadd4c581fcee74a54997b8e36bba87cfba5bfe82e1a0210c60c` |
 | `src/infrastructure/solavis-engine/ibl.ts` | `d8e1cf0e017effd8702d3e6574cd4c436354764b36e26298e76ee320d9aec6cb` |
 | `src/infrastructure/solavis-engine/index.ts` | `e8624024150bc3a086e14c0a1f2bcf48e124f1bb41c6e50ab4bce361ac51e5ac` |
 | `src/infrastructure/solavis-engine/pbr.ts` | `4c70c056dd466a23eda64bcf7c524b7e32c844d7001560d87d3bd6e4a80a5d9d` |

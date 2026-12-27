@@ -202,6 +202,46 @@ try {
   );
   console.log('✓ context-restoration forwarded to Atlas PostFX and Item Preview IBL');
 
+  // 9. Software WebGL shadow/DPR guard in SolavisEngine + Character Studio
+  const engineSrc = fs.readFileSync(
+    path.join(root, 'src/infrastructure/solavis-engine/engine.ts'),
+    'utf8',
+  );
+  const charRuntimeSrc = fs.readFileSync(
+    path.join(root, 'src/infrastructure/character/avatar/character-studio-runtime.ts'),
+    'utf8',
+  );
+  assert.match(engineSrc, /applySoftwareShadowGuard\(/, 'SolavisEngine defines applySoftwareShadowGuard');
+  assert.match(
+    charRuntimeSrc,
+    /this\.solavisEngine\.applySoftwareShadowGuard\(this\.styleLights\.key\)/,
+    'CharacterStudioRuntime invokes applySoftwareShadowGuard',
+  );
+  assert.doesNotMatch(
+    charRuntimeSrc,
+    /createSolavisRenderer\(\{[\s\S]*?qualityTier:\s*'high'/,
+    'CharacterStudioRuntime lets SolavisEngine auto-resolve quality tier on software WebGL',
+  );
+  assert.match(engineSrc, /shouldRenderContinuousFrame\(/, 'SolavisEngine defines frame pacer');
+  assert.match(engineSrc, /requestImmediateFrame\(/, 'SolavisEngine defines requestImmediateFrame');
+  assert.match(engineSrc, /noteRenderedFrame\(/, 'SolavisEngine defines noteRenderedFrame');
+  assert.match(
+    charRuntimeSrc,
+    /this\.solavisEngine\.shouldRenderContinuousFrame\(\)/,
+    'CharacterStudioRuntime paces continuous software-WebGL frames',
+  );
+  assert.match(
+    charRuntimeSrc,
+    /this\.solavisEngine\.requestImmediateFrame\(\)/,
+    'CharacterStudioRuntime requests immediate frame after morph updates',
+  );
+  assert.match(
+    charRuntimeSrc,
+    /this\.solavisEngine\.noteRenderedFrame\(\)/,
+    'CharacterStudioRuntime notes rendered frames in renderNow()',
+  );
+  console.log('✓ software WebGL shadow/DPR guard & frame pacer wired in CharacterStudioRuntime');
+
   console.log('PASS: solavis-01-engine.self-test');
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });

@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `fab59022ef13a34f01e7303f6d087e84dd98c37abb84a0b69fc672c51c493efd`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `d2f1e69cecf34d503638f79ed3a02f69005ad4a3a535bc51857966d4f4f58a80`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -20015,7 +20015,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/media/optimizer/engines/video/index.ts` | `d8c6aaaabb2ad762d4c15f9ef4aa9bc016f5968b2512cfe52f71cb09655dd842` |
 | `src/infrastructure/media/optimizer/index.ts` | `c1b162af47239195707de742a8991bea14d85f2238108968613c3bad3d91cf02` |
 | `src/infrastructure/media/optimizer/media-optimizer.ts` | `7d58424f12b7855ccb3c0153270628850e03afc15c285b1fc2b47218918255d9` |
-| `src/infrastructure/solavis-engine/engine.ts` | `0423688b80b4b47ff5609c168af22d6d01020fc6d994ddba9b7e5f5395c6ca64` |
+| `src/infrastructure/solavis-engine/engine.ts` | `82a6b33cc938cadd4c581fcee74a54997b8e36bba87cfba5bfe82e1a0210c60c` |
 | `src/infrastructure/solavis-engine/ibl.ts` | `d8e1cf0e017effd8702d3e6574cd4c436354764b36e26298e76ee320d9aec6cb` |
 | `src/infrastructure/solavis-engine/index.ts` | `e8624024150bc3a086e14c0a1f2bcf48e124f1bb41c6e50ab4bce361ac51e5ac` |
 | `src/infrastructure/solavis-engine/pbr.ts` | `4c70c056dd466a23eda64bcf7c524b7e32c844d7001560d87d3bd6e4a80a5d9d` |
