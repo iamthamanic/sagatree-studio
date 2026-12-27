@@ -1,6 +1,6 @@
 # Composition Gate — solavis-03-stage-director
 
-- HEAD_SHA: d4c9fa9131d5763620c0d0d86a9e18fbcefba180
+- HEAD_SHA: 6f4f0f7d32988d0267f8b8c72accd4b79e2962e9
 - BASE_SHA: 3b4e7d8f47733994ea164f0aa445211fdbcedf17
 - Date: 2026-12-27
 - Verdict: CLEAR
@@ -35,6 +35,7 @@ A GM or Director selects a 1-click Mood (`day`, `tavern`, `storm`, `crypt`, `com
 | iv-10: scene reveal content & PR #1472 merge | flag | `ProgramOutputView.tsx`, `sagaSession.ts` | Banner fog strip covered only top 64px while `SharedScenePresentationView` still exposed full backdrop/description/actors at `L0`/`L1`; `origin/main` also advanced with PR `#1472` (CC-05B). | done (`6a68579c8`): merged `origin/main` (`3b4e7d8f4`, 0 source conflicts, refreshed contracts + `mig-002.json`); added `projectSceneForRevealLevel` + full-stage fog overlay in `ProgramOutputView.tsx` (`L0` obscures scene completely, `L1`/`L2` silhouette/blur, `L3` omits description, `L5` full). |
 | display: Codex P1 `/live/display` missing `solavisStage` | flag | `SessionResourceScreen.tsx` | Dedicated `SessionDisplayView` (`/live/display`) was the sole remaining `ProgramDisplayShell` caller not forwarding `solavisStage`, defaulting to reveal level `5`. | done (`088673b7f`): forwarded `solavisStage={solavisStage}` from `useProgramPresentation` into `ProgramDisplayShell` + verified all 6 callers (`self-test` group 9). |
 | paint/perf/a11y: Codex edge-case fixes | flag | `ProgramOutputView.tsx`, `useSolavisLiveStage.ts` | (1) Effect-delayed `safeStage` could briefly render L5 before hiding L0; (2) unstable object dep restarted transitions on unrelated roll/presence updates; (3) L0 text on bright `day` fog `#CBDCE8` had low contrast. | done (`d4c9fa913`): derived `effectiveStage` synchronously from incoming prop; keyed effect by deterministic `stageSignature`; wrapped L0 message in `bg-[#0A0E17]/95` card (>14:1 contrast). |
+| camera: Codex P2 distinct preset framing | flag | `ProgramOutputView.tsx` | Previous `stageScale` clamp saturated 34°/36°/40° at `1.08` and 46°/50° at `1.0`. | done (`6f4f0f7d3`): mapped `1 + (46 - fovDeg) * 0.01` (`0.94..1.12`) plus lateral `originX` from `cameraPose.position[0]`, yielding 5 distinct scales (`1.12`, `1.10`, `1.06`, `1.00`, `0.96`) verified in `self-test` group 9. |
 | info: pre-existing `PlayerLiveScreen` stat spacing | info | `PlayerLiveScreen.tsx` | Pre-existing UI spacing (`Körperwiderstand13` / `Manöverwiderstand16`). | noted: out of scope for `#1464`; reported in summary. |
 | info: pre-existing GM webcam tile inset overlap | info | `GamemasterLiveScreen.tsx` | Pre-existing avatar inset chip slightly overlaps `Kamera aus` on 3-up tiles. | noted: out of scope for `#1464`; reported in summary. |
 | info: pre-existing `kind: 'cue'` no-op in `applyOp` | info | `server/src/modules/session/internal/session-runtime-store.ts` | `kind: 'cue'` appends audit event without mutating `shared.director`, so `DirectorControlRoomScreen` header shows `Program · Rev 0` while `SolavisStageControls` persists `Rev. 4` cleanly via `kind: 'scene'`. | noted: out of scope for `#1464`; reported in summary. |
