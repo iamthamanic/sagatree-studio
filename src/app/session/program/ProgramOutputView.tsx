@@ -2,12 +2,49 @@
  * ProgramOutputView — control-free Program Output composition (#365).
  * Location: src/app/session/program/ProgramOutputView.tsx
  */
+import type { SharedScenePresentation } from '../../../domains/session/contracts/shared-scene-presentation';
 import type { ProgramPresentationReadModel } from '../../../domains/session/presentation/program-presentation';
-import type { SolavisStageSnapshot } from '../../../infrastructure/solavis-engine';
+import type { SolavisRevealLevel, SolavisStageSnapshot } from '../../../infrastructure/solavis-engine';
 import { useLocale } from '../../../lib/i18n';
 import { SharedScenePresentationView } from '../SharedScenePresentationView';
 import { SolavisProgramStageBanner } from './SolavisProgramStageBanner';
 import { useSolavisLiveStage } from './useSolavisLiveStage';
+
+function projectSceneForRevealLevel(
+  scene: SharedScenePresentation | null,
+  revealLevel: SolavisRevealLevel,
+  silhouetteLabel: string,
+): SharedScenePresentation | null {
+  if (!scene || revealLevel >= 5) return scene;
+  if (revealLevel <= 1) {
+    return {
+      ...scene,
+      title: silhouetteLabel,
+      locationLabel: null,
+      description: null,
+      backdropUrl: revealLevel === 1 ? scene.backdropUrl : null,
+      visibleActors: [],
+    };
+  }
+  if (revealLevel === 2) {
+    return {
+      ...scene,
+      description: null,
+      visibleActors: scene.visibleActors.map((a) => ({
+        ...a,
+        displayName: silhouetteLabel,
+        portraitUrl: null,
+      })),
+    };
+  }
+  if (revealLevel === 3) {
+    return {
+      ...scene,
+      description: null,
+    };
+  }
+  return scene;
+}
 
 type ProgramOutputViewProps = {
   readModel: ProgramPresentationReadModel | null;
@@ -64,6 +101,24 @@ export function ProgramOutputView({
   }
 
   const { program, scene, status } = readModel;
+  const activeRevealLevel: SolavisRevealLevel = liveStage.safeStage?.revealLevel ?? 5;
+  const fogActive = liveStage.safeStage !== null && activeRevealLevel < 5;
+  const fogColorHex = liveStage.moodFrame?.fog.fogColorHex ?? '#0A0E17';
+  const fogOpacity = liveStage.safeStage?.fogOpacity ?? 0;
+  const revealDurationMs = liveStage.safeStage?.revealTransitionMs ?? 0;
+  const revealedScene = projectSceneForRevealLevel(
+    scene,
+    activeRevealLevel,
+    t('sagaSession.program.solavis.silhouetteLabel'),
+  );
+  const sceneFilterStyle =
+    activeRevealLevel === 1
+      ? { filter: 'brightness(0.18) blur(10px)' }
+      : activeRevealLevel === 2
+        ? { filter: 'blur(6px)' }
+        : activeRevealLevel === 3
+          ? { filter: 'blur(2px)' }
+          : undefined;
   const vignetteStrength = liveStage.moodFrame?.postFx.vignetteStrength ?? 0;
   // Map live interpolated camera FOV (34–50 deg) to subtle framing zoom inside 2D Program stage.
   const fovDeg = liveStage.cameraPose?.fovDeg ?? 46;
@@ -124,9 +179,36 @@ export function ProgramOutputView({
       ) : null}
 
       {program.source.kind === 'shared-scene' ? (
-        <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-8">
-          <SharedScenePresentationView presentation={scene} />
-        </div>
+        activeRevealLevel === 0 ? (
+          <div
+            className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-6 text-center text-[#F4F1EA]"
+            style={{ backgroundColor: fogColorHex }}
+            data-solavis-scene-obscured="0"
+          >
+            <p className="text-base font-semibold">{t('sagaSession.program.solavis.obscuredTitle')}</p>
+            <p className="max-w-sm text-xs text-[#DCE2E8]">{t('sagaSession.program.solavis.obscuredHint')}</p>
+          </div>
+        ) : (
+          <div
+            className="relative min-h-0 flex-1 overflow-y-auto p-4 md:p-8"
+            style={sceneFilterStyle}
+            data-solavis-scene-obscured={activeRevealLevel < 5 ? String(activeRevealLevel) : undefined}
+          >
+            <SharedScenePresentationView presentation={revealedScene} />
+          </div>
+        )
+      ) : null}
+      {fogActive && activeRevealLevel > 0 ? (
+        <div
+          className="pointer-events-none absolute inset-0 z-10 transition-opacity motion-reduce:transition-none"
+          style={{
+            background: `linear-gradient(to bottom, ${fogColorHex}, transparent 85%)`,
+            opacity: fogOpacity,
+            transitionDuration: `${revealDurationMs}ms`,
+          }}
+          data-solavis-scene-fog-overlay
+          aria-hidden="true"
+        />
       ) : null}
       </div>
     </div>

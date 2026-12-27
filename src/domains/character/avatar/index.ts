@@ -1026,3 +1026,4 @@ export {
   type SkinColorPreset,
   type SkinLayerKind,
 } from './creator-style-contract';
+export { CYBERWARE_SEAM_PATTERNS, HORN_COLOR_PRESETS, HORN_SHAPES, LIP_PATTERN_STYLES, MAX_CUSTOM_DECAL_DATA_URL_LENGTH, createDefaultHornStyle, isCyberwareSeamPatternId, isHornShapeId, isLipPatternStyleId, randomizeLipLayer, sanitizeCustomDecalDataUrl, validateHornStyle, type AvatarHornStyleV1, type CyberwareSeamPatternId, type HornShapeId, type LipPatternStyleId } from './creator-style-catalog';

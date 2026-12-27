@@ -8,11 +8,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import type {
-  AvatarTraitGroupId,
-  AvatarViewportOutfitMode,
-  EquipmentHideRegion,
-} from '../../../domains/character/avatar';
+import type { AvatarHornStyleV1, AvatarTraitGroupId, AvatarViewportOutfitMode, EquipmentHideRegion } from '../../../domains/character/avatar';
+import { applyHornStyleToSlot, disposeHornClonedMaterials } from './avatar-horn-style-runtime';
 import {
   resolveModularTraitAssetSpec,
   resolveModularTraitGlbUrl,
@@ -233,7 +230,7 @@ export class AvatarModularTraitsRuntime {
   private captureDepth = 0;
   private generation = 0;
   private lastMorph: MorphSnapshot = { body: {}, face: {}, age: 0 };
-  private lastSpeciesId: string | null = null;
+  private lastSpeciesId: string | null = null; private lastHornStyle?: AvatarHornStyleV1;
   private lastMaskBits = -1;
   private disposed = false;
 
@@ -610,8 +607,9 @@ export class AvatarModularTraitsRuntime {
           };
           this.mounted.set(item.slotKey, slot);
           this.applyMorphToRoot(clone, this.lastMorph, this.lastSpeciesId);
-          // Snapshot pristine material state BEFORE hair shader / MToon mutates it.
+          // Snapshot pristine material state BEFORE hair shader / horn tint / MToon mutates it.
           this.callbacks.onSlotMounted?.(clone, item.spec.layerKind, item.url);
+          applyHornStyleToSlot(clone, this.lastHornStyle);
           if (item.spec.layerKind === 'hair' || item.spec.layerKind === 'beard') {
             this.callbacks.onHairRootMounted?.(clone);
           }
@@ -653,6 +651,7 @@ export class AvatarModularTraitsRuntime {
     this.callbacks.onToggleableOutfitsChanged?.(this.hasToggleableOutfitMeshes());
   }
 
+  syncHornStyle(style: AvatarHornStyleV1 | undefined): void { this.lastHornStyle = style; if (!this.disposed) for (const slot of this.mounted.values()) applyHornStyleToSlot(slot.root, style); }
   syncMorphState(morph: MorphSnapshot, speciesId: string | null): void {
     this.lastMorph = morph;
     this.lastSpeciesId = speciesId ? speciesId.trim().toLowerCase() : null;
@@ -985,7 +984,7 @@ export class AvatarModularTraitsRuntime {
       this.callbacks.onHairRootUnmounted?.(slot.root);
     }
     this.callbacks.onSlotUnmounted?.(slot.root, slot.layerKind);
-    disposeCloneSkeletons(slot.root);
+    disposeHornClonedMaterials(slot.root); disposeCloneSkeletons(slot.root);
     slot.root.removeFromParent();
   }
 }

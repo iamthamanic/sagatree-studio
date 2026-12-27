@@ -928,7 +928,7 @@ export function CharacterEditor() {
                   <AvatarCreatorStylePanels
                     style={creatorStyle} skinTone={skinTone} hairColor={hairColor}
                     onSkinToneChange={setSkinToneDirty} onHairColorChange={setHairColorDirty} onStyleChange={handleCreatorStyleChange}
-                    onFocusRegion={(region) => studioRuntimeRef.current?.animateCameraToFrame(region)}
+                    onFocusRegion={(region) => studioRuntimeRef.current?.animateCameraToFrame(region)} onEyeshadowPreviewChange={(closed) => studioRuntimeRef.current?.setEyesClosedPreview(closed)} equippedEarsTraitId={ears} onEquipHornTrait={(traitId) => handleBaseTraitChange('ears', traitId ?? 'none')}
                     supportedOnCurrentModel={Boolean(resolvedAvatarModelUrl?.startsWith('/assets/avatars/species/sagatree-master-'))}
                     disabled={saving}
                   />

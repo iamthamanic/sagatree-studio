@@ -382,6 +382,7 @@ export function applyLipPbrToMaterials(
   lipLayers: readonly AvatarSkinLayerV1[],
   lipNormalTex: THREE.Texture | null,
   isPbrMode: boolean,
+  lipAlbedoTex: THREE.Texture | null = null,
 ): void {
   const naturalRgb = computeNaturalLipRgb(baseRgb);
   const naturalColor = new THREE.Color().setRGB(
@@ -391,32 +392,52 @@ export function applyLipPbrToMaterials(
     THREE.SRGBColorSpace,
   );
   const activeLipLayers = lipLayers.filter((layer) => layer.enabled);
+  const usePatternTex = Boolean(
+    lipAlbedoTex &&
+      activeLipLayers.some(
+        (l) => (l.patternId && l.patternId !== 'solid') || Boolean(l.customDataUrl),
+      ),
+  );
   for (const mat of lipMaterials) {
     const m = mat as MutableMat;
     if (!m.color) continue;
-    const defineChanged = setMatTextures(m, { normalMap: lipNormalTex });
+    const defineChanged = setMatTextures(m, {
+      normalMap: lipNormalTex,
+      map: usePatternTex ? lipAlbedoTex : null,
+      shadeMultiplyTexture: usePatternTex ? lipAlbedoTex : null,
+    });
     if (m.normalScale) m.normalScale.set(0.32, 0.32);
     if (activeLipLayers.length > 0) {
       const composite = naturalColor.clone();
       let maxOpacity = 0;
+      let maxMetallic = 0;
       for (const layer of activeLipLayers) {
         const op = Math.max(0, Math.min(1, layer.opacity));
         composite.lerp(new THREE.Color(sanitizeColorHex(layer.color, '#8F2D45')), op);
         if (op > maxOpacity) maxOpacity = op;
+        const met = typeof layer.metallic === 'number' && Number.isFinite(layer.metallic) ? Math.max(0, Math.min(1, layer.metallic)) : 0;
+        if (met > maxMetallic) maxMetallic = met;
       }
-      m.color.copy(composite);
-      if (m.shadeColorFactor) m.shadeColorFactor.copy(composite).multiplyScalar(0.78);
-      if ('roughness' in m) m.roughness = Math.max(0.22, 0.34 - maxOpacity * 0.10);
-      if ('clearcoat' in m) m.clearcoat = 0.18 + maxOpacity * 0.35;
-      if ('clearcoatRoughness' in m) m.clearcoatRoughness = Math.max(0.14, 0.28 - maxOpacity * 0.10);
+      if (usePatternTex) {
+        m.color.set('#ffffff');
+        if (m.shadeColorFactor) m.shadeColorFactor.set('#d8d2d5');
+      } else {
+        m.color.copy(composite);
+        if (m.shadeColorFactor) m.shadeColorFactor.copy(composite).multiplyScalar(0.78);
+      }
+      if ('metalness' in m) m.metalness = maxMetallic * 0.85;
+      if ('roughness' in m) m.roughness = Math.max(0.18, 0.34 - maxOpacity * 0.10 - maxMetallic * 0.10);
+      if ('clearcoat' in m) m.clearcoat = Math.min(1, 0.18 + maxOpacity * 0.35 + maxMetallic * 0.25);
+      if ('clearcoatRoughness' in m) m.clearcoatRoughness = Math.max(0.10, 0.28 - maxOpacity * 0.10);
     } else {
       m.color.copy(naturalColor);
       if (m.shadeColorFactor) m.shadeColorFactor.copy(naturalColor).multiplyScalar(0.80);
+      if ('metalness' in m) m.metalness = 0;
       if ('roughness' in m) m.roughness = 0.44;
       if ('clearcoat' in m) m.clearcoat = isPbrMode ? 0.08 : 0.05;
       if ('clearcoatRoughness' in m) m.clearcoatRoughness = 0.36;
     }
-    if ('envMapIntensity' in m) m.envMapIntensity = activeLipLayers.length > 0 ? 0.92 : 0.72;
+    if ('envMapIntensity' in m) m.envMapIntensity = activeLipLayers.length > 0 ? 1.05 : 0.72;
     if (defineChanged) mat.needsUpdate = true;
   }
 }

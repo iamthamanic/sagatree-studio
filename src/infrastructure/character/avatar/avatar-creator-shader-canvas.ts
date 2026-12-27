@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import type { AvatarCreatorStyleV1, AvatarSkinLayerV1 } from '../../../domains/character/avatar';
 import { hexToRgb, mixRgb, rgbCss, smoothstep01 } from './avatar-creator-shader-materials';
+import { drawCustomDecalOnFace, drawCyberwareSeamPattern, drawEyeshadowOnFace } from './avatar-creator-shader-decals';
 
 export const SKIN_SIZE = 1024;
 export const FACE_SIZE = 768;
@@ -350,6 +351,7 @@ export function drawSkinLayerOnFace(
   ctx: CanvasRenderingContext2D,
   emissiveCtx: CanvasRenderingContext2D,
   layer: AvatarSkinLayerV1,
+  customImage?: HTMLImageElement | null,
 ): boolean {
   if (!layer.enabled || layer.opacity <= 0.01) return false;
   if (layer.kind === 'makeup_lips') return false;
@@ -379,6 +381,18 @@ export function drawSkinLayerOnFace(
     emissiveCtx.globalAlpha = layer.opacity;
     emissiveCtx.lineCap = 'round';
     emissiveCtx.lineJoin = 'round';
+  }
+
+  if (
+    customImage &&
+    customImage.complete &&
+    customImage.naturalWidth > 0 &&
+    (layer.kind === 'rune_tattoo' || layer.kind === 'warpaint' || layer.kind === 'scar')
+  ) {
+    wroteEmissive = drawCustomDecalOnFace(ctx, emissiveCtx, customImage, layer.kind === 'rune_tattoo');
+    ctx.restore();
+    if (isEmissiveKind) emissiveCtx.restore();
+    return wroteEmissive;
   }
 
   switch (layer.kind) {
@@ -466,66 +480,11 @@ export function drawSkinLayerOnFace(
       break;
     }
     case 'makeup_eyeshadow': {
-      for (const side of [-1, 1]) {
-        const ex = side * 66;
-        const ey = -18;
-        const grad = ctx.createRadialGradient(ex, ey, 6, ex, ey, 46);
-        grad.addColorStop(0, rgbCss(rgb, 0.92));
-        grad.addColorStop(0.65, rgbCss(rgb, 0.45));
-        grad.addColorStop(1, rgbCss(rgb, 0));
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.ellipse(ex, ey - 4, 48, 28, side * -0.1, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      drawEyeshadowOnFace(ctx, rgb);
       break;
     }
     case 'cyberware_seams': {
-      const darkSeam = 'rgba(12, 18, 26, 0.92)';
-      const drawSeams = (c: CanvasRenderingContext2D, mainColor: string, accentColor: string, w: number) => {
-        c.strokeStyle = mainColor;
-        c.lineWidth = w;
-        for (const side of [-1, 1]) {
-          c.beginPath();
-          c.moveTo(side * 122, -74);
-          c.lineTo(side * 86, -12);
-          c.lineTo(side * 98, 54);
-          c.lineTo(side * 62, 118);
-          c.lineTo(side * 18, 128);
-          c.stroke();
-
-          c.beginPath();
-          c.moveTo(side * 86, -12);
-          c.lineTo(side * 38, 12);
-          c.lineTo(side * 16, 4);
-          c.stroke();
-
-          c.fillStyle = accentColor;
-          c.beginPath();
-          c.arc(side * 86, -12, 6, 0, Math.PI * 2);
-          c.arc(side * 16, 4, 4.5, 0, Math.PI * 2);
-          c.fill();
-        }
-        c.beginPath();
-        c.moveTo(-42, -96);
-        c.lineTo(42, -96);
-        c.stroke();
-        c.fillStyle = accentColor;
-        c.beginPath();
-        c.arc(0, -96, 5.5, 0, Math.PI * 2);
-        c.fill();
-      };
-      drawSeams(ctx, darkSeam, rgbCss(rgb, 1), 6);
-      ctx.strokeStyle = rgbCss(rgb, 0.72);
-      ctx.lineWidth = 2.2;
-      for (const side of [-1, 1]) {
-        ctx.beginPath();
-        ctx.moveTo(side * 86, -12);
-        ctx.lineTo(side * 38, 12);
-        ctx.lineTo(side * 16, 4);
-        ctx.stroke();
-      }
-      drawSeams(emissiveCtx, rgbCss(rgb, 0.45), rgbCss(rgb, 1), 3);
+      drawCyberwareSeamPattern(ctx, emissiveCtx, layer.patternId, rgb);
       wroteEmissive = true;
       break;
     }

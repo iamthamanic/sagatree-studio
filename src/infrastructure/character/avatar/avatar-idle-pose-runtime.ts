@@ -150,6 +150,7 @@ export class AvatarIdlePoseRuntime {
   private hasVrmSplitBlink = false;
   private hasVrmMergedBlink = false;
   private wasYielded = false;
+  private forceEyesClosed = false;
   private readonly tmpEuler = new THREE.Euler(0, 0, 0, 'YXZ');
   private readonly tmpQuat = new THREE.Quaternion();
   private readonly identity = new THREE.Quaternion();
@@ -225,6 +226,13 @@ export class AvatarIdlePoseRuntime {
     this.setBlinkWeight(0);
   }
 
+  setForceEyesClosed(closed: boolean): void {
+    if (this.forceEyesClosed === closed) return;
+    this.forceEyesClosed = closed;
+    this.idleBlinkActive = closed;
+    this.setBlinkWeight(closed ? 1 : 0);
+  }
+
   update(delta: number, shouldYield: boolean): void {
     if (this.bones.size === 0) return;
 
@@ -277,6 +285,12 @@ export class AvatarIdlePoseRuntime {
       }
       this.tmpQuat.copy(entry.restQuat).multiply(entry.currentOffset);
       entry.node.quaternion.copy(this.tmpQuat);
+    }
+
+    if (this.forceEyesClosed) {
+      this.setBlinkWeight(1);
+      this.idleBlinkActive = true;
+      return;
     }
 
     if (this.prefersReducedMotion) {
@@ -344,6 +358,7 @@ export class AvatarIdlePoseRuntime {
     this.blinkTargets.length = 0;
     this.vrm = undefined;
     this.wasYielded = false;
+    this.forceEyesClosed = false;
   }
 
   dispose(): void {

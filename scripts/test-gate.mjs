@@ -4852,7 +4852,7 @@ function checkCc02CreatorStyle() {
   console.log('CC-02: creator style contract, barycentric math, shader hygiene...');
   execFileSync(
     process.execPath,
-    ['--experimental-strip-types', 'scripts/cc-02-creator-style-check.mjs'],
+    ['scripts/cc-02-creator-style-check.mjs'],
     {
       cwd: root,
       stdio: 'inherit',
@@ -4933,6 +4933,14 @@ function checkCc04CharacterEffects() {
   execFileSync(
     process.execPath,
     ['scripts/cc-05a-sculptor-metrics.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+  execFileSync(
+    process.execPath,
+    ['scripts/cc-05b-skin-layers-horns.self-test.mjs'],
     {
       cwd: root,
       stdio: 'inherit',
