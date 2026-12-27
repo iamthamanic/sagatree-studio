@@ -349,7 +349,48 @@ const {
     'utf8',
   );
   assert.ok(outputViewSrc.includes('motion-reduce:transition-none'), 'framing scale wrapper must disable CSS transition on reduced motion');
-  assert.ok(outputViewSrc.includes('projectSceneForRevealLevel('), 'ProgramOutputView must project scene content by revealLevel (IV-10)');
+  assert.ok(outputViewSrc.includes('projectSharedSceneForRevealLevel('), 'ProgramOutputView must project scene content by revealLevel (IV-10)');
+  const hookSrc = fs.readFileSync(
+    path.join(root, 'src/app/session/hooks/useProgramPresentation.ts'),
+    'utf8',
+  );
+  assert.ok(hookSrc.includes('projectSharedSceneForRevealLevel('), 'useProgramPresentation must redact readModel.scene before audience shell consumers receive it (IV-10)');
+  const revealOut = path.join(outDir, 'solavis-scene-reveal.mjs');
+  await esbuild.build({
+    entryPoints: [path.join(root, 'src/app/session/program/solavis-scene-reveal.ts')],
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    outfile: revealOut,
+    logLevel: 'silent',
+  });
+  const { projectSharedSceneForRevealLevel } = await import(revealOut);
+  const fullScene = {
+    title: 'Geheime Gruft',
+    locationLabel: 'Unter den Katakomben',
+    description: 'Ein verfluchter Altar brennt.',
+    backdropUrl: 'https://example.invalid/crypt.png',
+    visibleActors: [{ kind: 'npc', id: 'n1', publicId: null, displayName: 'Lich', portraitUrl: 'https://example.invalid/lich.png', role: 'npc' }],
+  };
+  const l0 = projectSharedSceneForRevealLevel(fullScene, 0, 'Unbekannte Präsenz');
+  assert.equal(l0.title, 'Unbekannte Präsenz');
+  assert.equal(l0.locationLabel, null);
+  assert.equal(l0.description, null);
+  assert.equal(l0.backdropUrl, null);
+  assert.equal(l0.visibleActors.length, 0);
+  const l1 = projectSharedSceneForRevealLevel(fullScene, 1, 'Unbekannte Präsenz');
+  assert.equal(l1.title, 'Unbekannte Präsenz');
+  assert.equal(l1.backdropUrl, fullScene.backdropUrl);
+  assert.equal(l1.visibleActors.length, 0);
+  const l2 = projectSharedSceneForRevealLevel(fullScene, 2, 'Unbekannte Präsenz');
+  assert.equal(l2.description, null);
+  assert.equal(l2.visibleActors[0].displayName, 'Unbekannte Präsenz');
+  assert.equal(l2.visibleActors[0].portraitUrl, null);
+  const l3 = projectSharedSceneForRevealLevel(fullScene, 3, 'Unbekannte Präsenz');
+  assert.equal(l3.description, null);
+  assert.equal(l3.title, 'Geheime Gruft');
+  const l5 = projectSharedSceneForRevealLevel(fullScene, 5, 'Unbekannte Präsenz');
+  assert.deepEqual(l5, fullScene);
   assert.ok(outputViewSrc.includes('data-solavis-scene-obscured="0"'), 'ProgramOutputView must obscure L0 scene content');
   assert.ok(outputViewSrc.includes('const effectiveStage = solavisStage'), 'ProgramOutputView must derive reveal level synchronously from incoming prop');
   assert.ok(outputViewSrc.includes('bg-[#0A0E17]/95'), 'L0 message must sit on high-contrast surface independent of light/dark fog color');

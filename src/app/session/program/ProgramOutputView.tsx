@@ -2,7 +2,6 @@
  * ProgramOutputView — control-free Program Output composition (#365).
  * Location: src/app/session/program/ProgramOutputView.tsx
  */
-import type { SharedScenePresentation } from '../../../domains/session/contracts/shared-scene-presentation';
 import type { ProgramPresentationReadModel } from '../../../domains/session/presentation/program-presentation';
 import {
   projectSolavisStageForAudience,
@@ -12,43 +11,8 @@ import {
 import { useLocale } from '../../../lib/i18n';
 import { SharedScenePresentationView } from '../SharedScenePresentationView';
 import { SolavisProgramStageBanner } from './SolavisProgramStageBanner';
+import { projectSharedSceneForRevealLevel } from './solavis-scene-reveal';
 import { useSolavisLiveStage } from './useSolavisLiveStage';
-
-function projectSceneForRevealLevel(
-  scene: SharedScenePresentation | null,
-  revealLevel: SolavisRevealLevel,
-  silhouetteLabel: string,
-): SharedScenePresentation | null {
-  if (!scene || revealLevel >= 5) return scene;
-  if (revealLevel <= 1) {
-    return {
-      ...scene,
-      title: silhouetteLabel,
-      locationLabel: null,
-      description: null,
-      backdropUrl: revealLevel === 1 ? scene.backdropUrl : null,
-      visibleActors: [],
-    };
-  }
-  if (revealLevel === 2) {
-    return {
-      ...scene,
-      description: null,
-      visibleActors: scene.visibleActors.map((a) => ({
-        ...a,
-        displayName: silhouetteLabel,
-        portraitUrl: null,
-      })),
-    };
-  }
-  if (revealLevel === 3) {
-    return {
-      ...scene,
-      description: null,
-    };
-  }
-  return scene;
-}
 
 type ProgramOutputViewProps = {
   readModel: ProgramPresentationReadModel | null;
@@ -114,7 +78,7 @@ export function ProgramOutputView({
   const fogColorHex = liveStage.moodFrame?.fog.fogColorHex ?? '#0A0E17';
   const fogOpacity = effectiveStage?.fogOpacity ?? 0;
   const revealDurationMs = effectiveStage?.revealTransitionMs ?? 0;
-  const revealedScene = projectSceneForRevealLevel(
+  const revealedScene = projectSharedSceneForRevealLevel(
     scene,
     activeRevealLevel,
     t('sagaSession.program.solavis.silhouetteLabel'),

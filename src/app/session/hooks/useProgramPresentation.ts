@@ -16,6 +16,7 @@ import {
   serializeSolavisProgramState,
   type SolavisStageSnapshot,
 } from '../../../infrastructure/solavis-engine';
+import { projectSharedSceneForRevealLevel } from '../program/solavis-scene-reveal';
 import { useSessionRuntime } from './useSessionRuntime';
 
 const EMPTY_SHARED: Record<string, unknown> = Object.freeze({});
@@ -87,10 +88,23 @@ export function useProgramPresentation(input: {
     shared && typeof shared.solavisStage === 'object' && shared.solavisStage !== null
       ? readSolavisProgramState(shared)
       : null;
-  const readModel =
+  const rawReadModel =
     runtime.state || !isBootstrapping
       ? buildProgramPresentationReadModel(shared)
       : null;
+  // Project scene content by revealLevel BEFORE PlaytableStageSlot, PlayerLiveScreen, ViewerLiveScreen,
+  // or /live/display read `readModel.scene` (IV-10).
+  const readModel =
+    rawReadModel && solavisStage && solavisStage.revealLevel < 5 && rawReadModel.scene
+      ? {
+          ...rawReadModel,
+          scene: projectSharedSceneForRevealLevel(
+            rawReadModel.scene,
+            solavisStage.revealLevel,
+            t('sagaSession.program.solavis.silhouetteLabel'),
+          ),
+        }
+      : rawReadModel;
 
   const publishSolavisStage = async (stage: SolavisStageSnapshot): Promise<boolean> => {
     try {
