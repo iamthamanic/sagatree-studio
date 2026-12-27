@@ -1,6 +1,6 @@
 ---
 title: Atlas 3D Stack & Terra Cona Slices
-updated: 2026-12-26
+updated: 2026-12-27
 status: active
 sources:
   - docs/architecture/atlas-v2-architecture.md
@@ -11,7 +11,7 @@ sources:
   - src/infrastructure/world/atlas-three/atlas-three-runtime.ts
   - src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts
   - .qa/loc-ratchet.json
-  - PR #1402..#1448
+  - PR #1402..#1476
 ---
 
 # Atlas 3D Stack & Terra Cona Slices
@@ -39,7 +39,7 @@ All 32 handwritten product files `> 1,200` LOC were decomposed strictly `< 1,000
 
 ## Three.js Infrastructure (`src/infrastructure/world/atlas-three/`)
 
-44 modules (`18,729` lines total, all `< 1,000` LOC post Slice 3 `#1448`):
+58 TypeScript modules (`23,581` lines total post Slice 5 `#1476`, all `< 1,000` LOC; `atlas-three-runtime.ts` pinned `<= 941`, `atlas-three-terra-cona.ts` pinned `<= 976`). Core legacy modules listed below, followed by the Slices 1–5 overhaul table:
 
 | Module | Lines | Responsibility |
 | --- | ---: | --- |
@@ -113,6 +113,16 @@ World-agnostic city/settlement blueprint system covering all **207 Terra Cona pl
 - **2D Stadtplan UI (`src/app/world/atlas/city-blueprint/`):** All files `< 500` LOC — Retina Canvas2D viewport (800% zoom, `Pergament / Nacht`), `Orte im Reich` (`1 + 3 + 5`) switcher, `Preset-Picker` (all 207 templates + custom generator), `GM / Spieler` Zero-Spoiler toggle, `+ Haus` street-snap, `+ Pin`, inspector linked to 3D interior/dungeon generator, and ODbL-attributed SVG handout export. Seamless toolbar switch `3D | Split | Stadtplan 2D | Draufsicht` inside `UnifiedAtlas3dSurfaceControls.tsx` (`UnifiedAtlasEditor.tsx` reduced to `925 <= 939` LOC).
 - **Verification:** `scripts/city-blueprint-v1.self-test.mjs`, `scripts/city-blueprint-atlas-3d.self-test.mjs`, `scripts/city-blueprint-ui.self-test.mjs` (all wired into `npm run test-gate`), plus Playwright E2E `e2e/city-blueprint-atlas.spec.ts`.
 
+## Atlas Overhaul Slices 1–5 (`#1457`–`#1476`)
+
+| Slice | PR | Key Outcome |
+| --- | --- | --- |
+| Slice 1 | `#1457` (`f9a6e54a8`) | `1.55×` world scale, multi-layer CC0 PBR terrain + triplanar rock + cobblestone hubs, Poly Haven HDRI IBL, 6-biome instanced foliage (SSS, zero lollipop trees), upgraded water (depth absorption, caustics, Gerstner waves, crest foam), mist/night lights & `UnrealBloomPass` |
+| Slice 2 | `#1467` (`04054611e`) | Single unified 3D city pipeline for all 207 Terra Cona places using real instanced Meshy GLBs (**0 `BoxGeometry` houses/landmarks/villages**), 54 physical asset specs (`widthM`/`depthM`/`heightM`/`archetype`), and reference-capital alignment |
+| Slice 3 | `#1470` (`e8ae3a8a2`) | Direct 3D building drag-&-drop (terrain-snapped + `R`/`Q`/`E` rotate + Undo/Redo), live terrain sculpt brush ring + continuous hold sculpting, and 14 typed multi-floor interior generators with coherent stairs & `carveCellarWallsAndDoors` |
+| Slice 4 | `#1473` (`b6c1ad557`) | Decomposed `TerraConaBuildingInspector.tsx` (`1,159 → 22` LOC barrel; pruned from `.qa/loc-ratchet.json`), distinct Phosphor icons on terrain/camera/hierarchy controls, 207 `>= 44px` `CityBlueprintModal` triggers from `TerraConaHierarchyTree.tsx`, and symmetric DE/EN i18n (`editors.ts`) |
+| Slice 5 | `#1476` (`feffb6030`) | Fixed Apple Metal WebGL `MAX_TEXTURE_IMAGE_UNITS(16)` (`13 → 9` custom terrain samplers, cache key `-v12`), added High-tier Nahzoom `GTAOPass` (`solavis-engine/postfx.ts`, software-GL guard & full material dispose), sky-dome storm clouds (`STORM_DOME_RADIUS = 18500`, `renderOrder = -9`), pooled zero-alloc local particles (embers/snow/spray), wind-animated banners (`prefers-reduced-motion` zeroed), and selective HDR magma/frost/arcane landmark seams |
+
 ## Related Tests & Pitfalls
 - Product isolated WebGL journey: `scripts/stack-migration-db/atlas-product.spec.ts` (see [`../pitfalls/ci-and-testing.md`](../pitfalls/ci-and-testing.md)).
-- Self-tests: `scripts/atlas-three-workstation.self-test.mjs`, `scripts/atlas-three-authoring-lod.self-test.mjs`.
+- Self-tests: `scripts/atlas-slice1-scale-pbr-nature.self-test.mjs` .. `scripts/atlas-slice5-1429-high-realism.self-test.mjs`, `scripts/atlas-three-workstation.self-test.mjs`, `scripts/atlas-three-authoring-lod.self-test.mjs`.

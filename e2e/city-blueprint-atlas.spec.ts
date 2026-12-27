@@ -186,4 +186,61 @@ test.describe.serial('CityBlueprintV1 — 2D Stadtplan, Split, Preset-Picker, Ze
     expect(pageErrors, `page errors: ${pageErrors.join(' | ')}`).toEqual([]);
     expect(badResponses, `HTTP >=400: ${badResponses.join(' | ')}`).toEqual([]);
   });
+
+  test('Hierarchy Blueprint Modal (>=44px), DE/EN i18n switch & quality tier cycling with 0 shader errors', async ({
+    page,
+  }) => {
+    test.setTimeout(process.env.CI ? 180_000 : 120_000);
+    const shaderErrors: string[] = [];
+    const pageErrors: string[] = [];
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openTerraConaAtlas3d(page);
+
+    page.on('console', (msg) => {
+      if (msg.type() !== 'error') return;
+      const text = msg.text();
+      if (/MAX_TEXTURE_IMAGE_UNITS|WebGLProgram|SHADER_ERROR|GL_INVALID|GTAO/i.test(text)) {
+        shaderErrors.push(text);
+      }
+    });
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    // 1) Open Hierarchy Tree & launch Blueprint Modal via >=44px MapTrifold button
+    await page.getByRole('button', { name: 'Ebenen', exact: true }).click();
+    const drawer = page.getByRole('complementary', { name: 'Welthierarchie und Ebenen' });
+    await drawer.getByRole('textbox', { name: 'Ebenen durchsuchen' }).fill('Dornell');
+    const modalBtn = drawer.locator('[data-terra-cona-open-blueprint-modal="16-dornell"]').first();
+    await expect(modalBtn).toBeVisible({ timeout: 15_000 });
+    expect((await modalBtn.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await modalBtn.click();
+
+    const modal = page.getByRole('dialog');
+    await expect(modal).toBeVisible({ timeout: 15_000 });
+    await expect(modal.locator('[data-city-blueprint-canvas]')).toBeVisible({ timeout: 20_000 });
+    await page.keyboard.press('Escape');
+    await expect(modal).toBeHidden({ timeout: 10_000 });
+
+    // 2) Cycle quality tiers (high -> balanced -> lite -> high)
+    const presetTrigger = page.locator('[data-atlas-graphics-preset-select]').first();
+    for (const tier of ['high', 'balanced', 'lite', 'high'] as const) {
+      await presetTrigger.click();
+      await page.locator(`[data-atlas-graphics-preset-option="${tier}"]`).click();
+      await page.waitForTimeout(450);
+    }
+
+    // 3) Toggle DE -> EN -> DE and verify Atlas HUD translations
+    const langBtn = page.locator('[data-shell-language-switch="desktop"]').first();
+    await expect(langBtn).toBeVisible({ timeout: 10_000 });
+    await langBtn.click();
+    await expect(page.getByRole('button', { name: 'Layers', exact: true })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('button', { name: 'Tools', exact: true })).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('[data-atlas-city-blueprint-toggle]').first()).toContainText('2D City Plan');
+    await expect(presetTrigger).toContainText(/High|Balanced/);
+    await langBtn.click();
+    await expect(page.getByRole('button', { name: 'Ebenen', exact: true })).toBeVisible({ timeout: 10_000 });
+
+    expect(pageErrors, `page errors: ${pageErrors.join(' | ')}`).toEqual([]);
+    expect(shaderErrors, `WebGL/shader errors: ${shaderErrors.join(' | ')}`).toEqual([]);
+  });
 });
