@@ -1,7 +1,7 @@
 # Composition Gate — solavis-02-audio
 
-- HEAD_SHA: 5d3c07d7ec49e095f17ad437835f157ff8b2671c
-- BASE_SHA: 2527756f08128562725516c068ce8861a958b0fd
+- HEAD_SHA: f560b6df7d850775d1d646e94c7b253f0a798600
+- BASE_SHA: e8ae3a8a2cdb6b9e7d1b1e9e66de8d600428c6dc
 - Date: 2026-12-27
 - Verdict: CLEAR
 - Acceptance tier: REAL_HOST_AND_PLAYWRIGHT_E2E
@@ -33,7 +33,10 @@ A GM or player opens the 3D Atlas, toggles scene audio (`Ton aus` / `Ton an`), a
 n/a
 
 ## Notes
-- Verified locally on `5d3c07d7ec49e095f17ad437835f157ff8b2671c` (after merging `origin/main` `2527756f0`):
+- Verified locally on `f560b6df7d850775d1d646e94c7b253f0a798600` (after merging `origin/main` `e8ae3a8a2`):
+  - `node scripts/stack-migration-prep-check.mjs` — PASS (42/42 + 6/6)
+  - `npm run test-gate` — PASS (`Test Gate passed.`, `810` assets `uncleared=0`, `critical=0`, `high=0`)
+- Previously verified on `5d3c07d7ec49e095f17ad437835f157ff8b2671c` (after merging `origin/main` `2527756f0`):
   - `node scripts/stack-migration-prep-check.mjs` — PASS (42/42 + 6/6)
   - `npm run test-gate` — PASS (`Test Gate passed.`, `810` assets `uncleared=0`, `critical=0`, `high=0`)
 - Previously verified on `8991d7f4b96f7b3bdb13fcffd36ba6a46036533e` (same Solavis Audio source):
