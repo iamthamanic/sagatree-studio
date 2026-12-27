@@ -893,6 +893,7 @@ export class AtlasThreeRuntime {
 
   setAudioMuted(muted: boolean): void { this.fx.setAudioMuted(muted); }
   setAudioMasterVolume(volume: number): void { this.fx.setAudioMasterVolume(volume); } getAudioState() { return this.fx.getAudioState(); }
+  applySolavisStage(stage: import('../../solavis-engine').SolavisStageSnapshot): void { this.fx.applySolavisStage(stage, this.camera); }
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;

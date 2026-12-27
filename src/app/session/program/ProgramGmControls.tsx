@@ -10,13 +10,24 @@ import type {
   ProgramPresentationCommandInput,
   ProgramSourceKind,
 } from '../../../domains/session/presentation/program-presentation';
+import type { SolavisStageSnapshot } from '../../../infrastructure/solavis-engine';
+import { SolavisStageControls } from './SolavisStageControls';
 
 type ProgramGmControlsProps = {
+  sessionKey?: string | null;
   isSwitching: boolean;
   onSwitch: (input: ProgramPresentationCommandInput) => Promise<boolean>;
+  solavisStage?: SolavisStageSnapshot | null;
+  onPublishSolavisStage?: (stage: SolavisStageSnapshot) => Promise<boolean>;
 };
 
-export function ProgramGmControls({ isSwitching, onSwitch }: ProgramGmControlsProps) {
+export function ProgramGmControls({
+  sessionKey = null,
+  isSwitching,
+  onSwitch,
+  solavisStage = null,
+  onPublishSolavisStage,
+}: ProgramGmControlsProps) {
   const { t } = useLocale();
   const [sourceKind, setSourceKind] = useState<ProgramSourceKind>('shared-scene');
   const [layoutKind, setLayoutKind] = useState<ProgramLayoutKind>('fullscreen-16x9');
@@ -92,6 +103,14 @@ export function ProgramGmControls({ isSwitching, onSwitch }: ProgramGmControlsPr
           ? t('sagaSession.program.gm.switching')
           : t('sagaSession.program.gm.publishButton')}
       </Button>
+      {onPublishSolavisStage ? (
+        <SolavisStageControls
+          sessionKey={sessionKey}
+          programStage={solavisStage}
+          isPublishing={isSwitching}
+          onPublishProgramStage={onPublishSolavisStage}
+        />
+      ) : null}
     </section>
   );
 }

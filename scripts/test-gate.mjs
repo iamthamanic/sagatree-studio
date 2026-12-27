@@ -3008,6 +3008,14 @@ function checkSolavisAudioV2() {
   });
 }
 
+function checkSolavisStageDirector() {
+  console.log('Solavis Stage & Live-Director (#1464): checking moods, auto-cut throttle, reveals, focus budget, and IV-07...');
+  execFileSync(process.execPath, ['scripts/solavis-03-stage-director.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+}
+
 function checkAvatarTraitLifecycle() {
   console.log('Avatar trait lifecycle (#13): pure core contracts + dispose/stale-load guards...');
   execFileSync(process.execPath, ['scripts/avatar-trait-lifecycle-check.mjs'], {
@@ -4601,6 +4609,7 @@ checkBackgroundFrameworkRegressions();
 checkAvatarRuntimeRegressions();
 checkSolavisEngineV1();
 checkSolavisAudioV2();
+checkSolavisStageDirector();
 checkAvatarTraitLifecycle();
 checkAvatarModularTraits();
 checkAvatarCustomImport();
