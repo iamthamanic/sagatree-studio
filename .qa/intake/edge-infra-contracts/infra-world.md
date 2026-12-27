@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `11d7025d2fd4988047948aca0a609f160af5a432562f568fb9234fe2178bec6d`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `76a1a4b4ea86946597a8e5501f550a43203e45def88f8dc95c8c66ec9481e3d7`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -9907,7 +9907,7 @@ export class AtlasThreeReferenceImageLayer {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts:26
+### src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts:29
 
 ```ts
 export type AtlasThreeRuntimeFxSyncParams = {
@@ -9929,7 +9929,7 @@ export type AtlasThreeRuntimeFxSyncParams = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts:50
+### src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts:53
 
 ```ts
 export class AtlasThreeRuntimeFx {
@@ -9940,6 +9940,7 @@ export class AtlasThreeRuntimeFx {
   private readonly nahzoomFx: AtlasThreeNahzoomFx;
   private readonly landmarkFx: AtlasThreeLandmarkFx;
   readonly audio = new SolavisAudio({ muted: true, muteOnHidden: true });
+  readonly stage = new SolavisStage({ audio: this.audio });
   private lastAudioIndoor = false;
   private lastAudioWeather: 'clear' | 'rain' | 'storm' = 'clear';
   private lastAudioSignature = '';
@@ -10101,6 +10102,36 @@ export class AtlasThreeRuntimeFx {
 
   getAudioState(): SolavisAudioSnapshot {
     return this.audio.getState();
+  }
+
+  applySolavisStage(stage: SolavisStageSnapshot, camera?: THREE.Camera | null): void {
+    if (this.disposed) return;
+    const prefersReducedMotion = detectPrefersReducedMotion();
+    this.stage.setEntities(stage.entities);
+    this.stage.setFocusSubjects(stage.focus);
+    this.stage.setRevealLevel(stage.revealLevel, {
+      durationMs: stage.revealTransitionMs,
+      prefersReducedMotion,
+    });
+    this.stage.setMood(stage.moodId, {
+      durationMs: 0,
+      prefersReducedMotion: true,
+      syncAudio: !this.audio.getState().muted,
+    });
+    const decision = this.stage.director.requestShot({
+      presetId: stage.cameraPresetId,
+      manual: true,
+      prefersReducedMotion: true,
+    });
+    this.stage.takePreviewToProgram();
+    this.stage.moods.applyToThreeScene({
+      scene: this.scene,
+      renderer: this.renderer,
+    });
+    if (camera instanceof THREE.PerspectiveCamera) {
+      camera.fov = decision.shot.pose.fovDeg;
+      camera.updateProjectionMatrix();
+    }
   }
 
   handleContextLost(): void {
@@ -13488,6 +13519,7 @@ export class AtlasThreeRuntime {
 
   setAudioMuted(muted: boolean): void { this.fx.setAudioMuted(muted); }
   setAudioMasterVolume(volume: number): void { this.fx.setAudioMasterVolume(volume); } getAudioState() { return this.fx.getAudioState(); }
+  applySolavisStage(stage: import('../../solavis-engine').SolavisStageSnapshot): void { this.fx.applySolavisStage(stage, this.camera); }
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
@@ -21697,12 +21729,15 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/solavis-engine/audio-presets.ts` | `144cfbb811fd6e97c12ab2bb7d7e54080037afadcc0519c3c9e1627cad81cb4f` |
 | `src/infrastructure/solavis-engine/audio-types.ts` | `c55347db55103169f9143f4bef75356f86cae113c02cc69c789ae75315fbbb14` |
 | `src/infrastructure/solavis-engine/audio.ts` | `75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130` |
+| `src/infrastructure/solavis-engine/director.ts` | `9b98009252b32aca54db7669ab538493d6476df01abd08ebf1c842d0095f1671` |
 | `src/infrastructure/solavis-engine/engine.ts` | `3f6487fba820e2f62dd09ef867bb6ec3c83565495569d99a949f518006a639e9` |
 | `src/infrastructure/solavis-engine/ibl.ts` | `d8e1cf0e017effd8702d3e6574cd4c436354764b36e26298e76ee320d9aec6cb` |
-| `src/infrastructure/solavis-engine/index.ts` | `f9b622812fea1ad3319a37dd82e0bd761921905faf3bcaf93a15ef7a0b9b0a4e` |
+| `src/infrastructure/solavis-engine/index.ts` | `3af70ac608daa54a327c395b52052a2c68a33a989bd4195ae9b1b0329e649b22` |
+| `src/infrastructure/solavis-engine/moods.ts` | `3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621` |
 | `src/infrastructure/solavis-engine/pbr.ts` | `4c70c056dd466a23eda64bcf7c524b7e32c844d7001560d87d3bd6e4a80a5d9d` |
 | `src/infrastructure/solavis-engine/postfx.ts` | `f66a07b497168343827c2718d4351f2e053529ebafd59b6d0f2151848e1b8dcf` |
 | `src/infrastructure/solavis-engine/quality.ts` | `d119293f5868e87ac38b3192d844bf65e9e906d26af79da63ab4f3c4f9692d0f` |
+| `src/infrastructure/solavis-engine/stage.ts` | `f37155eded3c88a26c409a66d833cb29754455f2ac189bc1f2294850b3e65470` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-camera.ts` | `dd6241e785bdbde6276b261fef7c56eaef13500075f413169a8fadd767ae7cc3` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-harness.ts` | `7cb604c899852fcf48364b031180e8c2c4acae92f779e68cc2416e58686e536a` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-runtime.ts` | `1a0f7654ff0bda71cb1cf9e76d67e2bc9df790dbb3e970a339e08132d788b05e` |
@@ -21734,7 +21769,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-postfx.ts` | `c4726c54e13e5e06c6a4c5086e1bfa683e00c81912ca8414bd6026d517ea3982` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
 | `src/infrastructure/world/atlas-three/atlas-three-reference-image.ts` | `1dd7572092f31656faa561c2c391a03b35350a8a3f44acee317c2044ed7dcc15` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts` | `c1f8a58cdd5e2fa1c98f83f9dd8b54d8189a26fa8ec7460914ad42b845030156` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts` | `19265bbce2507a7b7f79b03e832f8365ed46358562630b3fe7b28bb6e3210d44` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts` | `437659db70144a2c134ecd79d588e4c7de6ac44733d1997734fc44afdae5c5b0` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts` | `93a4ab83fbf1eab0f15d71a106a3054ef15f5276e7012d7c92fcea20cb9088fd` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts` | `29200d016ae5da0e4460e9283979ea47b87b07f1b32e9eb91bed20018baae3e1` |
@@ -21742,7 +21777,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-stats.ts` | `60239709d70ec53d1cd5b6155d768d105c8dd002b44bed46b2008f63c3a66d3b` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts` | `a0efa6caa3f6f0f7fbeb91341c0ce6ec39df7b47aef5bce2222bcb38123a5d88` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts` | `ee6cee8ca7f6a64f83ae665a5c5fbc57b0c06f2c979adbb9f1fa166e00cbabf3` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `be55f3d116ad9166028fd6c61946aa88b7cad93f09a430bfe1a80aca3289afd1` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `e6db979677f0ac4fe57ca9ac900f97579312455b9464b1b24d4c523d8f018c66` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-props.ts` | `ccef12ec8861bce8d9e040420598db55fa9f79bfa9bff9089add129676dd9254` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-scatter.ts` | `835a0ddd8b1f058bb1ce644b98c5e3439a8db447edda10c746cbf71245d4a1d8` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-surfaces.ts` | `f8bfa42e968984627fd5150845d9483a240779222c05e8d296ee5e30064b2837` |

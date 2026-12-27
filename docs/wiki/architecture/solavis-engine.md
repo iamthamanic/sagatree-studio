@@ -1,13 +1,17 @@
 ---
 title: Solavis Engine (Web 3D Core)
-updated: 2026-12-26
+updated: 2026-12-27
 status: active
 sources:
   - docs/architecture/solavis-engine.md
   - src/infrastructure/solavis-engine/index.ts
   - scripts/architecture-boundary-check.mjs
   - scripts/solavis-01-engine.self-test.mjs
+  - scripts/solavis-02-audio.self-test.mjs
+  - scripts/solavis-03-stage-director.self-test.mjs
   - Issue #1461
+  - Issue #1462
+  - Issue #1464
 ---
 
 # Solavis Engine (`src/infrastructure/solavis-engine/`)
@@ -23,7 +27,10 @@ sources:
 - `postfx.ts` — Sole `EffectComposer` owner (`SolavisPostFxPipeline`: `RenderPass` + `UnrealBloomPass` + `OutputPass`, single-DPR, no double-gamma, `preserveRendererInfo` option).
 - `pbr.ts` — `SolavisTextureCache`, `disposeSolavisObject3DGpuResources`, `normalizeSolavisImportedMaterials`, PBR ↔ MToon snapshot/restore helpers.
 - `audio-presets.ts` — 4-layer budget (`1` base + `0–2` env + `0–1` focal), 4 room acoustics presets (`open_sky`, `wood_tavern`, `stone_crypt`, `cyber_hall`), deterministic offline IR & 10 procedural generators (`0 KB` CDN).
-- `audio.ts` — `SolavisAudio`: sole `THREE.AudioListener` / `THREE.PositionalAudio` owner (lazy unlock), HRTF/`equalpower` panning, lowpass occlusion, LiveKit voice-activity ducking (`4–6 dB`), autoplay unlock, visibility mute, idempotent `dispose()`.
+- `audio.ts` — `SolavisAudio`: sole owned Web Audio `AudioContext` / `createPositionalBus()` owner (lazy unlock), HRTF/`equalpower` panning, lowpass occlusion via real Web Audio ramps, LiveKit voice-activity ducking (`4–6 dB`), autoplay unlock, visibility mute, idempotent `dispose()`.
+- `moods.ts` — `SolavisMoodController` & 5 synchronized presets (`day`, `tavern`, `storm`, `crypt`, `combat_alarm`) crossfading lighting/IBL/fog/PostFX + `SolavisAudio` within `<= 900 ms`.
+- `director.ts` — `SolavisDirector` & 5 camera presets (`establishing`, `speaker_closeup`, `over_the_shoulder`, `reveal_zoom`, `overview`), hard auto-reframe throttle (`<= 1 / 4000 ms`), speech lock, manual override (`IV-08`), `prefersReducedMotion` instant cut.
+- `stage.ts` — `SolavisStage` Dual-Output (`preview` vs `program`), Fog of Imagination & Progressive Reveals `L0`–`L5` (`<= 900 ms`, `IV-12`), focus budget `1` primary + `2` secondary (`IV-06`), fail-closed `IV-07` secret stripping across GM Screen, `DirectorControlRoomScreen`, `PlayerLiveScreen`, and `ViewerLiveScreen`.
 
 ## Enforcement
 `scripts/architecture-boundary-check.mjs` (`checkSolavisEngineBoundaries`) runs inside `npm run test-gate` and fails on:
@@ -33,6 +40,6 @@ sources:
 
 ## Roadmap Sequence
 - `#1461` (`SOLAVIS-01`): Core 3D engine & governance consolidation (merged in PR `#1468`, `1f1ca7dcd`).
-- `#1462` (`SOLAVIS-02`): `SolavisAudio` (4-layer §13/`IV-16` mixer, HRTF, occlusion, reverb, LiveKit ducking — shipped in this slice).
-- `#1464` (`SOLAVIS-03`): Stage, live director, moods & Fog of Imagination reveals in GM Screen / Director Control Room.
+- `#1462` (`SOLAVIS-02`): `SolavisAudio` (4-layer §13/`IV-16` mixer, HRTF, occlusion, reverb, LiveKit ducking — merged in PR `#1471`, `57caeb6bc`).
+- `#1464` (`SOLAVIS-03`): Stage, live director, moods & Fog of Imagination reveals in GM Screen / Director Control Room / Program output (shipped in this slice).
 - `#1465` (`SOLAVIS-04`): Actors, social gaze, audio lip-sync fallback, 3-tier character LOD & pooled VFX.

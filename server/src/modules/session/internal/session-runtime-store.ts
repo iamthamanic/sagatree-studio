@@ -27,14 +27,9 @@ import {
   validatePresenceCharacterBinding,
 } from './session-roll-resolver.ts';
 import { resolveCombatCommand } from './session-combat-resolver.ts';
-import {
-  isSheetGameplayAction,
-  resolveSheetCommand,
-} from './session-sheet-resolver.ts';
-import {
-  isBoardSceneAction,
-  resolveBoardCommand,
-} from './session-board-resolver.ts';
+import { isSheetGameplayAction, resolveSheetCommand } from './session-sheet-resolver.ts';
+import { isBoardSceneAction, resolveBoardCommand } from './session-board-resolver.ts';
+import { hasDirectorStageAccess, isSolavisStageCuePayload, resolveSolavisStageCueCommand } from './session-solavis-stage-resolver.ts';
 
 export type { SessionRuntimeState };
 
@@ -523,21 +518,9 @@ export function createSessionRuntimeStore(
           writeAccess !== null &&
           memberRole === 'player' &&
           isSheetGameplayAction(payload);
-        const boardMoveAllowed =
-          kind === 'scene' &&
-          writeAccess !== null &&
-          memberRole === 'player' &&
-          isBoardSceneAction(payload) &&
-          payload.boardAction === 'moveToken';
-        if (
-          writeAccess === null ||
-          (!writeAccess &&
-            !presenceAllowed &&
-            !rollAllowed &&
-            !combatSpendAllowed &&
-            !sheetAllowed &&
-            !boardMoveAllowed)
-        ) {
+        const boardMoveAllowed = kind === 'scene' && writeAccess !== null && memberRole === 'player' && isBoardSceneAction(payload) && payload.boardAction === 'moveToken';
+        const cueStageAllowed = kind === 'cue' && writeAccess !== null && isSolavisStageCuePayload(payload) && hasDirectorStageAccess(db, sessionId, actorUserId, writeAccess);
+        if (writeAccess === null || (!writeAccess && !presenceAllowed && !rollAllowed && !combatSpendAllowed && !sheetAllowed && !boardMoveAllowed && !cueStageAllowed)) {
           db.exec('ROLLBACK');
           inTransaction = false;
           return failure('FORBIDDEN');
@@ -758,6 +741,12 @@ export function createSessionRuntimeStore(
             updatedAt,
           };
           eventPayload = sheetOutcome.eventPayload;
+        } else if (kind === 'cue' && isSolavisStageCuePayload(payload)) {
+          if (previous.status === 'completed') { db.exec('ROLLBACK'); inTransaction = false; return failure('INVALID_OPERATION'); }
+          const stageOut = resolveSolavisStageCueCommand({ db, sessionId, actorUserId, writeAccess: writeAccess === true, previousShared: previous.gameplay.shared, payload, updatedAt });
+          if (!stageOut.ok) { db.exec('ROLLBACK'); inTransaction = false; return failure(stageOut.error); }
+          next = { ...previous, revision: current.revision + 1, gameplay: { ...previous.gameplay, shared: stageOut.nextShared }, updatedAt };
+          eventPayload = stageOut.eventPayload;
         } else if (kind === 'scene' && isBoardSceneAction(payload)) {
           if (previous.status === 'completed') {
             db.exec('ROLLBACK');
