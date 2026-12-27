@@ -747,6 +747,7 @@ export function AtlasThreeWorkstation({
           worldSceneGraphSources={worldSceneGraph?.sources ?? null}
           focusIntent={focusIntent}
           toggleLayer={toggleLayer}
+          onEnterTerraConaBuilding={onEnterTerraConaBuilding}
         />
 
         <AtlasThreeTopHud

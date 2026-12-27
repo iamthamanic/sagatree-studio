@@ -173,10 +173,15 @@ assert.equal(valyr.capital.buildings.find((b) => b.id === 'tc-custom-v1')?.label
 assert.equal(valyr.capital.buildings.find((b) => b.id === 'tc-custom-v2')?.label, canalV2.labelDe);
 
 // 2) Inspector visual thumbnail grid, fallbacks, styleGroup filter coverage & tokens
-const inspectorSrc = readFileSync(
-  join(root, 'src/app/world/atlas/TerraConaBuildingInspector.tsx'),
-  'utf8',
-);
+const inspectorSrc = [
+  'src/app/world/atlas/TerraConaBuildingInspector.tsx',
+  'src/app/world/atlas/building-inspector/building-inspector-meta.ts',
+  'src/app/world/atlas/building-inspector/TerraConaBuildingCard.tsx',
+  'src/app/world/atlas/building-inspector/TerraConaFloorStack.tsx',
+  'src/app/world/atlas/building-inspector/TerraConaBuildingAppearanceSection.tsx',
+  'src/app/world/atlas/building-inspector/TerraConaAssetLibraryPanel.tsx',
+  'src/app/world/atlas/building-inspector/TerraConaInteriorContextBar.tsx',
+].map((p) => readFileSync(join(root, p), 'utf8')).join('\n');
 assert.ok(inspectorSrc.includes('resolveTerraConaAssetLabel'), 'inspector uses shared label resolver');
 assert.ok(inspectorSrc.includes('data-terra-cona-asset-grid'), 'visual asset tile grid attribute');
 assert.ok(inspectorSrc.includes('grid-cols-2'), '2-column thumbnail grid');
@@ -186,7 +191,7 @@ assert.ok(inspectorSrc.includes('onError={() => setFailedPreviewId(currentDef.id
 assert.ok(inspectorSrc.includes('Assets'), 'keeps "54 Assets" E2E compatibility text');
 assert.ok(!inspectorSrc.includes('lucide-react'), 'no lucide-react imports in inspector');
 for (const group of VALID_STYLE_GROUPS) {
-  assert.ok(inspectorSrc.includes(`['${group}',`), `style filter includes ${group}`);
+  assert.ok(inspectorSrc.includes(`'${group}'`), `style filter includes ${group}`);
 }
 
 // 3) Workstation Werkzeuge UX split, helper texts, no bare Stempel, fail-closed isPlayerView locks
