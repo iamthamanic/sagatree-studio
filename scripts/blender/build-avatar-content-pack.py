@@ -2322,7 +2322,7 @@ def build_for_variant(
             ebid = spec["id"]
             if only_ids is not None and ebid not in only_ids:
                 continue
-            eb_obj = _hsb.build_sculpted_eyebrows(ebid, human, rig, lm, strand_tex)
+            eb_obj = _hsb.build_sculpted_eyebrows(ebid, human, rig, lm, strand_tex, variant=variant)
             eyebrow_keys = list(HEAD_MORPH_KEYS) + [
                 kb.name
                 for kb in (human.data.shape_keys.key_blocks if human.data.shape_keys else ())

@@ -51,7 +51,7 @@
   "supportingSourceFiles": [
     {
       "path": "src/domains/character/avatar/mtoon-profile.ts",
-      "sha256": "f39585d196ec4e90329f310bd41309f6f2a614b27ca29171803ac2376108d7d5"
+      "sha256": "cfefa9d2592ff8a3152b3cf096413423f64a2dfe27916dbd72eb5d44f06385be"
     },
     {
       "path": "src/domains/look/advanced-adaption.ts",
@@ -115,7 +115,7 @@
     },
     {
       "path": "src/infrastructure/character/avatar/mtoon-style-applier.ts",
-      "sha256": "29d14068492ccec2badcd6126ba12f6079cc3e43adfafaa8b9047c10451f7b91"
+      "sha256": "289491e17370501c2885e4f2bb334ac2f3e6cc69a9118f45b8b4e25c4cc51e42"
     },
     {
       "path": "src/infrastructure/character/avatar/toonlab-compatibility-spike.ts",

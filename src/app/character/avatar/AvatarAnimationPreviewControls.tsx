@@ -13,6 +13,7 @@ import {
   type AvatarAnimationActionId,
   type AvatarAnimationSupportResult,
 } from '../../../domains/character/avatar';
+import { useLocale } from '../../../lib/i18n';
 
 interface AvatarAnimationPreviewControlsProps {
   support: AvatarAnimationSupportResult | null;
@@ -29,6 +30,7 @@ export function AvatarAnimationPreviewControls({
   onSelect,
   disabled,
 }: AvatarAnimationPreviewControlsProps) {
+  const { t } = useLocale();
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
@@ -79,7 +81,7 @@ export function AvatarAnimationPreviewControls({
         data-avatar-animation-status="waiting"
         role="status"
       >
-        Animation wartet auf Rig-Analyse …
+        {t('editors.character.avatar.anim.waiting')}
       </div>
     );
   }
@@ -90,7 +92,7 @@ export function AvatarAnimationPreviewControls({
       data-avatar-animation-status="ready"
       data-avatar-animation-reduced-motion={reducedMotion ? 'true' : 'false'}
       role="group"
-      aria-label="Avatar-Animationsvorschau"
+      aria-label={t('editors.character.avatar.anim.groupAria')}
     >
       <p className="font-medium">Animation</p>
       <div className="flex flex-wrap gap-1.5">
@@ -127,16 +129,26 @@ export function AvatarAnimationPreviewControls({
       </div>
       {message ? (
         <p className="text-muted-foreground" data-avatar-animation-message>
-          {message}
+          {(() => {
+            const msgMap: Readonly<Record<string, string>> = {
+              'AnimationRuntime bereit.': t('editors.character.avatar.anim.ready'),
+              'Animation pausiert — LiveAct steuert den Charakter.': t('editors.character.avatar.anim.pausedLiveAct'),
+              'Animation pausiert, solange LiveAct läuft.': t('editors.character.avatar.anim.pausedRunning'),
+              'Aktion nicht unterstützt.': t('editors.character.avatar.anim.unsupported'),
+              'Clip fehlt im Katalog.': t('editors.character.avatar.anim.clipMissing'),
+              'Animation gestoppt.': t('editors.character.avatar.anim.stopped'),
+            };
+            return Object.prototype.hasOwnProperty.call(msgMap, message) ? msgMap[message] : message;
+          })()}
         </p>
       ) : null}
       {reducedMotion ? (
         <p className="text-[10px] text-muted-foreground">
-          Reduzierte Bewegung aktiv — kein Autoplay, Crossfade aus.
+          {t('editors.character.avatar.anim.reducedMotion')}
         </p>
       ) : null}
       <p className="text-[10px] text-muted-foreground">
-        Tasten 1–4 · Vertrag {support.contractVersion}
+        {t('editors.character.avatar.anim.keysHint', { version: support.contractVersion })}
       </p>
     </div>
   );

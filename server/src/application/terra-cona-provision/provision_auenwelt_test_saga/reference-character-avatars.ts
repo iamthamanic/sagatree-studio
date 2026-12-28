@@ -1,5 +1,5 @@
 /**
- * reference-character-avatars — CC-07 Golden-Ref starter appearance profiles for Mira Kell & Oren Vask.
+ * reference-character-avatars — CC-07 / CC-07C Golden-Ref starter appearance profiles for Mira Kell & Oren Vask.
  * Location: server/src/application/terra-cona-provision/provision_auenwelt_test_saga/reference-character-avatars.ts
  *
  * Matches:
@@ -7,7 +7,7 @@
  * - Oren Vask (`tc-ch-oren-vask`) <-> `assets/species-3d/human/golden/human-male-style-ref.png`
  *
  * Zero edits to existing user-customized avatars: provisioner only seeds on create or backfills
- * when `sheet.appearance.avatar` is missing.
+ * when `sheet.appearance.avatar` is missing OR matches the exact unmodified CC-07 starter defaults.
  */
 
 export interface ReferenceCharacterAppearance {
@@ -137,14 +137,23 @@ const MIRA_KELL_APPEARANCE: ReferenceCharacterAppearance = {
     morph_contract_version: 'SagaTreeAvatarMorphV1',
     morph: {
       contractVersion: 'SagaTreeAvatarMorphV1',
-      body: { build: -0.06, muscularity: 0.14 },
+      body: {
+        build: -0.06,
+        muscularity: 0.18,
+        muscleDefinition: 0.28,
+        absDefinition: 0.38,
+        upperArmMuscle: 0.20,
+        thighMuscle: 0.22,
+      },
       face: {
-        browHeight: -0.18,
-        lipFullness: -0.20,
-        mouthWidth: -0.10,
-        eyeSize: 0.12,
-        jawWidth: -0.10,
-        cheekbones: 0.10,
+        browHeight: -0.14,
+        lipFullness: -0.22,
+        mouthWidth: -0.12,
+        eyeSize: 0.16,
+        eyeShape: 0.18,
+        jawWidth: -0.14,
+        cheekbones: 0.16,
+        noseWidth: -0.16,
       },
       colors: { skin: '#E0AF92', eyes: '#5B3A24', hair: '#2B201B' },
       traits: { markings: [], scars: [], cybernetics: [] },
@@ -222,13 +231,24 @@ const OREN_VASK_APPEARANCE: ReferenceCharacterAppearance = {
     morph_contract_version: 'SagaTreeAvatarMorphV1',
     morph: {
       contractVersion: 'SagaTreeAvatarMorphV1',
-      body: { build: 0.05, muscularity: 0.28 },
+      body: {
+        build: 0.06,
+        muscularity: 0.36,
+        muscleDefinition: 0.62,
+        chestMuscle: 0.72,
+        absDefinition: 0.78,
+        shoulderMuscle: 0.52,
+        upperArmMuscle: 0.48,
+        thighMuscle: 0.42,
+      },
       face: {
-        browHeight: -0.18,
-        lipFullness: -0.22,
-        mouthWidth: -0.10,
+        browHeight: -0.16,
+        lipFullness: -0.28,
+        mouthWidth: -0.12,
         eyeSize: 0.10,
-        jawWidth: 0.14,
+        jawWidth: 0.18,
+        cheekbones: 0.14,
+        noseWidth: -0.14,
       },
       colors: { skin: '#DEA98B', eyes: '#5A3B26', hair: '#28201C' },
       traits: { markings: [], scars: [], cybernetics: [] },
@@ -276,4 +296,152 @@ export function buildReferenceCharacterAppearance(
     return structuredClone(OREN_VASK_APPEARANCE);
   }
   return undefined;
+}
+
+function isPlainRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function deepEqualJson(actual: unknown, expected: unknown): boolean {
+  if (Object.is(actual, expected)) return true;
+  if (typeof actual !== typeof expected || actual === null || expected === null) return false;
+  if (Array.isArray(expected)) {
+    if (!Array.isArray(actual) || actual.length !== expected.length) return false;
+    for (let i = 0; i < expected.length; i += 1) {
+      if (!deepEqualJson(actual[i], expected[i])) return false;
+    }
+    return true;
+  }
+  if (!isPlainRecord(actual) || !isPlainRecord(expected)) return false;
+  const actKeys = Object.keys(actual);
+  const expKeys = Object.keys(expected);
+  if (actKeys.length !== expKeys.length) return false;
+  for (const k of expKeys) {
+    if (!Object.prototype.hasOwnProperty.call(actual, k)) return false;
+    if (!deepEqualJson(actual[k], expected[k])) return false;
+  }
+  return true;
+}
+
+const LEGACY_MIRA_KELL_CC07_AVATAR = {
+  schema_version: 1,
+  provider: 'm3-character-studio',
+  source: 'sagatree',
+  preset: 'human-feminine',
+  model_format: 'vrm',
+  model_url: '/assets/avatars/species/sagatree-master-feminine-v1.vrm?v=cc01-master1',
+  template_id: 'species-template:human',
+  body_family: 'standard',
+  anatomy: 'humanoid',
+  body_compatibility: 'standard',
+  modularity: 'modular-parts',
+  traits: { head: 'default', ears: 'none', hair: 'short', clothing: 'none', accessory: 'none' },
+  colors: { hair: '#2B201B', skin: '#E0AF92', eyes: '#5B3A24' },
+  body: { height: 50, size: 48 },
+  morph_contract_version: 'SagaTreeAvatarMorphV1',
+  morph: {
+    contractVersion: 'SagaTreeAvatarMorphV1',
+    body: { build: -0.06, muscularity: 0.14 },
+    face: {
+      browHeight: -0.18,
+      lipFullness: -0.20,
+      mouthWidth: -0.10,
+      eyeSize: 0.12,
+      jawWidth: -0.10,
+      cheekbones: 0.10,
+    },
+    colors: { skin: '#E0AF92', eyes: '#5B3A24', hair: '#2B201B' },
+    traits: { markings: [], scars: [], cybernetics: [] },
+    age: 0.08,
+  },
+  creator_style: {
+    contractVersion: 'SagaTreeAvatarCreatorStyleV1',
+    faceTriangle: { enabled: false, corners: ['heroic', 'noble', 'soft'], weights: [0.34, 0.33, 0.33] },
+    skin: { metallic: 0, wrinkleIntensity: 0 },
+    eyes: {
+      heterochromia: false,
+      leftIrisColor: '#5B3A24',
+      rightIrisColor: '#5B3A24',
+      pupilType: 'normal',
+      scleraColor: 'white',
+      emissiveGlow: 0,
+    },
+    hair: {
+      baseColor: '#2B201B',
+      highlightColor: '#4A362C',
+      highlightStrength: 0.16,
+      graying: 0,
+      eyebrowTraitId: 'eyebrow-arched',
+      eyebrowColor: '#33251E',
+    },
+    skinLayers: [],
+  },
+} as const;
+
+const LEGACY_OREN_VASK_CC07_AVATAR = {
+  schema_version: 1,
+  provider: 'm3-character-studio',
+  source: 'sagatree',
+  preset: 'human-masculine',
+  model_format: 'vrm',
+  model_url: '/assets/avatars/species/sagatree-master-masculine-v1.vrm?v=cc01-master1',
+  template_id: 'species-template:human',
+  body_family: 'standard',
+  anatomy: 'humanoid',
+  body_compatibility: 'standard',
+  modularity: 'modular-parts',
+  traits: { head: 'default', ears: 'none', hair: 'short', clothing: 'none', accessory: 'none' },
+  colors: { hair: '#28201C', skin: '#DEA98B', eyes: '#5A3B26' },
+  body: { height: 56, size: 54 },
+  morph_contract_version: 'SagaTreeAvatarMorphV1',
+  morph: {
+    contractVersion: 'SagaTreeAvatarMorphV1',
+    body: { build: 0.05, muscularity: 0.28 },
+    face: {
+      browHeight: -0.18,
+      lipFullness: -0.22,
+      mouthWidth: -0.10,
+      eyeSize: 0.10,
+      jawWidth: 0.14,
+    },
+    colors: { skin: '#DEA98B', eyes: '#5A3B26', hair: '#28201C' },
+    traits: { markings: [], scars: [], cybernetics: [] },
+    age: 0.1,
+  },
+  creator_style: {
+    contractVersion: 'SagaTreeAvatarCreatorStyleV1',
+    faceTriangle: { enabled: false, corners: ['heroic', 'noble', 'soft'], weights: [0.34, 0.33, 0.33] },
+    skin: { metallic: 0, wrinkleIntensity: 0 },
+    eyes: {
+      heterochromia: false,
+      leftIrisColor: '#5A3B26',
+      rightIrisColor: '#5A3B26',
+      pupilType: 'normal',
+      scleraColor: 'white',
+      emissiveGlow: 0,
+    },
+    hair: {
+      baseColor: '#28201C',
+      highlightColor: '#48352B',
+      highlightStrength: 0.14,
+      graying: 0,
+      eyebrowTraitId: 'eyebrow-thick',
+      eyebrowColor: '#33251E',
+    },
+    skinLayers: [],
+  },
+} as const;
+
+/**
+ * True only when an existing Mira Kell or Oren Vask `appearance.avatar` strictly deep-equals
+ * the exact unmodified CC-07 starter snapshot (safe non-destructive backfill to CC-07C values).
+ */
+export function isUnmodifiedLegacyReferenceAvatar(sourceId: string, existingAvatar: unknown): boolean {
+  if (sourceId === 'tc-ch-mira-kell') {
+    return deepEqualJson(existingAvatar, LEGACY_MIRA_KELL_CC07_AVATAR);
+  }
+  if (sourceId === 'tc-ch-oren-vask') {
+    return deepEqualJson(existingAvatar, LEGACY_OREN_VASK_CC07_AVATAR);
+  }
+  return false;
 }

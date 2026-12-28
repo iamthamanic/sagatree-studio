@@ -872,44 +872,179 @@ SPECIES_SPECS: Dict[str, List[Tuple[str, float]]] = {
     ],
 }
 
-# Subtle CC-04 anatomical base calibration (vertex-order & eye-bone pivot safe!).
+# CC-04 + CC-07C Golden-Ref anatomical face calibration (vertex-order & eye-bone pivot safe!).
 ANATOMICAL_CALIBRATION_BASE: List[Tuple[str, float]] = [
-    ("eyes/l-eye-eyefold-concave", 0.22),
-    ("eyes/r-eye-eyefold-concave", 0.22),
+    ("eyes/l-eye-eyefold-concave", 0.28),
+    ("eyes/r-eye-eyefold-concave", 0.28),
     ("eyes/l-eye-push1-in", 0.14),
     ("eyes/r-eye-push1-in", 0.14),
-    ("nose/nose-compression-compress", 0.18),
-    ("nose/nose-flaring-incr", 0.10),
-    ("mouth/mouth-philtrum-volume-incr", 0.26),
-    ("mouth/mouth-dimples-in", 0.16),
-    ("mouth/mouth-angles-up", 0.08),
-    ("ears/l-ear-wing-decr", 0.15),
-    ("ears/r-ear-wing-decr", 0.15),
+    ("eyes/l-eye-bag-decr", 0.24),
+    ("eyes/r-eye-bag-decr", 0.24),
+    ("nose/nose-compression-compress", 0.24),
+    ("mouth/mouth-philtrum-volume-incr", 0.24),
+    ("mouth/mouth-dimples-in", 0.14),
+    ("mouth/mouth-angles-up", 0.06),
+    ("ears/l-ear-wing-decr", 0.18),
+    ("ears/r-ear-wing-decr", 0.18),
 ]
 
 ANATOMICAL_CALIBRATION_VARIANT: Dict[str, List[Tuple[str, float]]] = {
+    # Oren Vask Golden Ref: heroic angular jaw/chin, slim straight nose, calm alert eyes, closed slim lips.
     "masculine": [
-        ("cheek/l-cheek-bones-incr", 0.28),
-        ("cheek/r-cheek-bones-incr", 0.28),
-        ("chin/chin-bones-incr", 0.30),
-        ("chin/chin-prominent-incr", 0.14),
-        ("mouth/mouth-cupidsbow-incr", 0.18),
+        ("head/head-square", 0.30),
+        ("cheek/l-cheek-bones-incr", 0.36),
+        ("cheek/r-cheek-bones-incr", 0.36),
+        ("chin/chin-bones-incr", 0.42),
+        ("chin/chin-width-incr", 0.28),
+        ("chin/chin-prominent-incr", 0.24),
+        ("eyebrows/eyebrows-trans-down", 0.16),
+        ("eyes/l-eye-height1-incr", 0.10),
+        ("eyes/r-eye-height1-incr", 0.10),
+        ("expression/units/caucasian/eye-left-opened-up", 0.06),
+        ("expression/units/caucasian/eye-right-opened-up", 0.06),
+        ("nose/nose-width1-decr", 0.24),
+        ("nose/nose-width2-decr", 0.22),
+        ("nose/nose-point-width-decr", 0.28),
+        ("nose/nose-nostrils-width-decr", 0.20),
+        ("nose/nose-greek-incr", 0.26),
+        ("mouth/mouth-upperlip-volume-decr", 0.30),
+        ("mouth/mouth-lowerlip-volume-decr", 0.32),
+        ("mouth/mouth-upperlip-height-decr", 0.18),
+        ("mouth/mouth-lowerlip-height-decr", 0.20),
+        ("mouth/mouth-upperlip-ext-down", 0.36),
+        ("mouth/mouth-lowerlip-ext-up", 0.36),
+        ("mouth/mouth-upperlip-middle-down", 0.40),
+        ("mouth/mouth-lowerlip-middle-up", 0.40),
+        ("mouth/mouth-scale-vert-decr", 0.22),
+        ("mouth/mouth-scale-horiz-decr", 0.08),
+        ("mouth/mouth-cupidsbow-incr", 0.16),
+        ("expression/units/caucasian/mouth-compression", 0.20),
     ],
+    # Mira Kell Golden Ref: refined heart-shaped face, slim straight nose, calm almond eyes, closed slim lips.
     "feminine": [
-        ("cheek/l-cheek-bones-incr", 0.24),
-        ("cheek/r-cheek-bones-incr", 0.24),
-        ("chin/chin-bones-incr", 0.18),
-        ("chin/chin-prominent-incr", 0.08),
-        ("mouth/mouth-cupidsbow-incr", 0.28),
+        ("head/head-oval", 0.20),
+        ("head/head-invertedtriangular", 0.18),
+        ("cheek/l-cheek-bones-incr", 0.32),
+        ("cheek/r-cheek-bones-incr", 0.32),
+        ("chin/chin-bones-incr", 0.26),
+        ("chin/chin-width-decr", 0.22),
+        ("chin/chin-prominent-incr", 0.10),
+        ("eyes/l-eye-scale-incr", 0.06),
+        ("eyes/r-eye-scale-incr", 0.06),
+        ("eyes/l-eye-height1-incr", 0.08),
+        ("eyes/r-eye-height1-incr", 0.08),
+        ("eyes/l-eye-corner2-up", 0.20),
+        ("eyes/r-eye-corner2-up", 0.20),
+        ("expression/units/caucasian/eye-left-opened-up", 0.02),
+        ("expression/units/caucasian/eye-right-opened-up", 0.02),
+        ("nose/nose-scale-horiz-decr", 0.24),
+        ("nose/nose-width1-decr", 0.28),
+        ("nose/nose-width2-decr", 0.24),
+        ("nose/nose-point-width-decr", 0.34),
+        ("nose/nose-nostrils-width-decr", 0.24),
+        ("nose/nose-greek-incr", 0.18),
+        ("mouth/mouth-upperlip-volume-decr", 0.18),
+        ("mouth/mouth-lowerlip-volume-decr", 0.18),
+        ("mouth/mouth-upperlip-ext-down", 0.34),
+        ("mouth/mouth-lowerlip-ext-up", 0.34),
+        ("mouth/mouth-upperlip-middle-down", 0.38),
+        ("mouth/mouth-lowerlip-middle-up", 0.38),
+        ("mouth/mouth-scale-vert-decr", 0.20),
+        ("mouth/mouth-scale-horiz-decr", 0.10),
+        ("mouth/mouth-cupidsbow-incr", 0.34),
+        ("expression/units/caucasian/mouth-compression", 0.18),
     ],
     "neutral": [
-        ("cheek/l-cheek-bones-incr", 0.26),
-        ("cheek/r-cheek-bones-incr", 0.26),
-        ("chin/chin-bones-incr", 0.24),
-        ("chin/chin-prominent-incr", 0.11),
-        ("mouth/mouth-cupidsbow-incr", 0.22),
+        ("head/head-oval", 0.14),
+        ("cheek/l-cheek-bones-incr", 0.32),
+        ("cheek/r-cheek-bones-incr", 0.32),
+        ("chin/chin-bones-incr", 0.30),
+        ("chin/chin-prominent-incr", 0.14),
+        ("eyes/l-eye-height1-incr", 0.09),
+        ("eyes/r-eye-height1-incr", 0.09),
+        ("expression/units/caucasian/eye-left-opened-up", 0.04),
+        ("expression/units/caucasian/eye-right-opened-up", 0.04),
+        ("nose/nose-width1-decr", 0.24),
+        ("nose/nose-point-width-decr", 0.28),
+        ("nose/nose-greek-incr", 0.20),
+        ("mouth/mouth-upperlip-volume-decr", 0.22),
+        ("mouth/mouth-lowerlip-volume-decr", 0.24),
+        ("mouth/mouth-upperlip-ext-down", 0.34),
+        ("mouth/mouth-lowerlip-ext-up", 0.34),
+        ("mouth/mouth-upperlip-middle-down", 0.38),
+        ("mouth/mouth-lowerlip-middle-up", 0.38),
+        ("mouth/mouth-scale-vert-decr", 0.20),
+        ("mouth/mouth-cupidsbow-incr", 0.24),
+        ("expression/units/caucasian/mouth-compression", 0.18),
     ],
 }
+
+
+def _seal_resting_lip_cleft(obj: bpy.types.Object, variant: str) -> None:
+    """Seal the visible resting lip slit and gently slim vermilion height without reordering verts."""
+    lip_idxs = get_vertex_group_indices(obj, "lips")
+    if not lip_idxs:
+        return
+    basis = obj.data.shape_keys.key_blocks["Basis"] if obj.data.shape_keys else None
+
+    def get_co(vi: int) -> Vector:
+        return basis.data[vi].co if basis is not None else obj.data.vertices[vi].co
+
+    # Identify mouth corners to estimate horizontal span and cleft Z centerline
+    corner_pts = [get_co(vi) for vi in lip_idxs if 0.018 <= abs(get_co(vi).x) <= 0.032]
+    if not corner_pts:
+        return
+    z_mid = sum(p.z for p in corner_pts) / len(corner_pts)
+    front_y = min(get_co(vi).y for vi in lip_idxs if abs(get_co(vi).x) <= 0.010)
+
+    def measure_visible_gap() -> float:
+        front_upper = [
+            get_co(vi).z for vi in lip_idxs
+            if abs(get_co(vi).x) <= 0.006 and get_co(vi).y <= front_y + 0.0055 and (get_co(vi).z - z_mid) > 0.0004
+        ]
+        front_lower = [
+            get_co(vi).z for vi in lip_idxs
+            if abs(get_co(vi).x) <= 0.006 and get_co(vi).y <= front_y + 0.0055 and (z_mid - get_co(vi).z) > 0.0004
+        ]
+        if not front_upper or not front_lower:
+            return 0.0
+        return min(front_upper) - max(front_lower)
+
+    visible_gap_before = measure_visible_gap()
+    shifted = 0
+    for vi in lip_idxs:
+        co = get_co(vi)
+        ax = abs(co.x)
+        if ax >= 0.028:
+            continue
+        dz = co.z - z_mid
+        adz = abs(dz)
+        if adz > 0.013:
+            continue
+        wx = math.cos((ax / 0.028) * math.pi * 0.5)
+        if adz <= 0.0055:
+            shift = min(adz, 0.0028) * wx
+        else:
+            shift = 0.0024 * math.cos(((adz - 0.0055) / 0.0075) * math.pi * 0.5) * wx
+        sign = -1.0 if dz > 0.0 else (1.0 if dz < 0.0 else 0.0)
+        dy = 0.0
+        if dz > 0.0 and co.y <= front_y + 0.0045:
+            wz = math.cos((adz / 0.013) * math.pi * 0.5)
+            dy = 0.0012 * wx * wz
+        dv = Vector((0.0, dy, sign * shift))
+        if dv.length_squared <= 1e-12:
+            continue
+        if basis is not None:
+            basis.data[vi].co += dv
+        obj.data.vertices[vi].co += dv
+        shifted += 1
+
+    visible_gap_after = measure_visible_gap()
+    print(
+        f"[LIP-SEAL] {variant}: z_mid={z_mid:.5f}m, front_y={front_y:.5f}m, "
+        f"shifted={shifted} verts, visible_gap_before={visible_gap_before * 1000.0:.2f}mm, "
+        f"visible_gap_after={visible_gap_after * 1000.0:.2f}mm"
+    )
 
 
 def apply_anatomical_base_calibration(
@@ -919,7 +1054,7 @@ def apply_anatomical_base_calibration(
 ) -> None:
     """Apply subtle, symmetrical MPFB2 micro-target refinements directly into Basis (zero vert reorder)."""
     specs = list(ANATOMICAL_CALIBRATION_BASE) + list(ANATOMICAL_CALIBRATION_VARIANT.get(variant, []))
-    deltas = accumulate_targets(targets_root, specs)
+    deltas = accumulate_targets(targets_root, specs, strict=True)
     if not deltas:
         return
     basis = obj.data.shape_keys.key_blocks["Basis"] if obj.data.shape_keys else None
@@ -929,6 +1064,7 @@ def apply_anatomical_base_calibration(
             if basis is not None:
                 basis.data[vi].co += dvec
             obj.data.vertices[vi].co += dvec
+    _seal_resting_lip_cleft(obj, variant)
     obj.data.update()
 
 

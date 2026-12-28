@@ -64,7 +64,7 @@
     "eyeLeftUpper": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 13890,
+      "triangleIndex": 12614,
       "barycentric": {
         "u": 1,
         "v": 0,
@@ -104,7 +104,7 @@
     "eyeRightUpper": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 1384,
+      "triangleIndex": 106,
       "barycentric": {
         "u": 1,
         "v": 0,

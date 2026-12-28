@@ -68,8 +68,8 @@ export function detectHasMtoonMaterials(root: THREE.Object3D): boolean {
 function configureCharacterShadowFrustum(key: THREE.DirectionalLight, mapSize: number, bias: number): void {
   key.shadow.mapSize.set(mapSize, mapSize);
   key.shadow.bias = bias;
-  key.shadow.normalBias = 0.015;
-  key.shadow.radius = 3.0;
+  key.shadow.normalBias = 0.038;
+  key.shadow.radius = 5.5;
   key.shadow.camera.left = -1.35;
   key.shadow.camera.right = 1.35;
   key.shadow.camera.top = 2.3;
@@ -112,7 +112,7 @@ export function applyMtoonProfileToRenderer(
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = profile.light.exposure;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, perf.maxPixelRatio));
 }
 

@@ -513,7 +513,10 @@ check(/aria-labelledby="morph-body-heading"/.test(morphUi), 'morph body labelled
 check(/aria-labelledby="morph-face-heading"/.test(morphUi), 'morph face labelled');
 check(/sr-only/.test(surfaceUi), 'surface fallback sr-only');
 check(/data-avatar-save-export/.test(editor), 'primary save reachable marker');
-check(/aria-label="Avatar-Animationsvorschau"/.test(animUi), 'animation aria');
+check(
+  /aria-label="Avatar-Animationsvorschau"|aria-label=\{t\('editors\.character\.avatar\.anim\.groupAria'\)\}/.test(animUi),
+  'animation aria',
+);
 check(/Fantasy/.test(picker) && /Sci-Fi/.test(picker), 'setting filter labels');
 check(/data-content-pack-setting/.test(picker), 'setting filter data attr');
 

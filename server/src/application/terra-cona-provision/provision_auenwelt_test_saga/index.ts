@@ -31,7 +31,10 @@ import {
 } from './crosswalk.ts';
 import { syncPlacesAndMaps } from './provision-canvas-sync.ts';
 import { syncLoreAndContent } from './provision-content-sync.ts';
-import { buildReferenceCharacterAppearance } from './reference-character-avatars.ts';
+import {
+  buildReferenceCharacterAppearance,
+  isUnmodifiedLegacyReferenceAvatar,
+} from './reference-character-avatars.ts';
 import {
   allocateJoinCode,
   allocateProjectPublicId,
@@ -268,7 +271,11 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
               const parsed: unknown = JSON.parse(storedRaw.sheet_json);
               if (isRecord(parsed)) {
                 const existingApp = isRecord(parsed.appearance) ? parsed.appearance : undefined;
-                if (!existingApp || !isRecord(existingApp.avatar)) {
+                if (
+                  !existingApp ||
+                  !isRecord(existingApp.avatar) ||
+                  isUnmodifiedLegacyReferenceAvatar(ch.id, existingApp.avatar)
+                ) {
                   const nextSheet = {
                     ...parsed,
                     ...(typeof parsed.race === 'string' && parsed.race.trim() ? {} : { race: 'human' }),

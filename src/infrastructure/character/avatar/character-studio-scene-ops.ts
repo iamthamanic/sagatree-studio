@@ -99,9 +99,9 @@ export function applyStudioCameraFrameHelper(args: {
     fitRegionCamera(args.modelContainer, args.camera, args.controls, {
       bandMin: 0.78,
       bandMax: 1,
-      heightScale: 0.55,
+      heightScale: 0.70,
       preferBone: args.headBone,
-      boneYBias: -0.04,
+      boneYBias: 0.01,
     });
     return;
   }
