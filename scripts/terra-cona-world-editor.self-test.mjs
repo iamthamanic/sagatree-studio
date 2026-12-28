@@ -79,7 +79,7 @@ test('1) all 54 Meshopt assets valid for overrides & custom placement with clamp
   });
   const parsed = parseTerraConaBuildingEdits(ov);
   assert.ok(parsed);
-  assert.equal(parsed.coordScaleVersion, 2);
+  assert.equal(parsed.coordScaleVersion, 3);
   assert.equal(parsed.overrides['Dornell:0']?.x, 1550);
   assert.equal(parsed.overrides['Dornell:0']?.z, 0);
   assert.equal(parsed.overrides['Dornell:0']?.scale, 3.5);
@@ -103,23 +103,41 @@ test('1) all 54 Meshopt assets valid for overrides & custom placement with clamp
   assert.equal(eastParsed?.overrides['Dornell:5']?.x, 1200);
   assert.equal(eastParsed?.overrides['Dornell:5']?.z, 1300);
 
-  // Legacy unversioned v1 edits migrate once by 1.55x and stamp coordScaleVersion: 2 (idempotent!)
+  // Legacy unversioned v1 edits migrate once to v3 (x*1.55, 170 + z*1.21) and stamp coordScaleVersion: 3 (idempotent!)
   const migrated = parseTerraConaBuildingEdits({
     overrides: { 'Dornell:0': { id: 'Dornell:0', x: 422, z: 152 } },
     customBuildings: [
       { id: 'cust:legacy_1', assetId: 'p7-ork-foundry-forge', x: 500, z: 500, rotationRad: 0, scale: 1, capital: 'Dornell', realm: 'Valyr', landmark: false },
     ],
   });
-  assert.equal(migrated?.coordScaleVersion, 2);
+  assert.equal(migrated?.coordScaleVersion, 3);
   assert.equal(migrated?.overrides['Dornell:0']?.x, 654.1);
-  assert.equal(migrated?.overrides['Dornell:0']?.z, 235.6);
+  assert.equal(migrated?.overrides['Dornell:0']?.z, 353.92);
   assert.equal(migrated?.customBuildings[0]?.x, 775);
   assert.equal(migrated?.customBuildings[0]?.z, 775);
   const reparsed = parseTerraConaBuildingEdits(migrated);
   assert.equal(reparsed?.overrides['Dornell:0']?.x, 654.1);
-  assert.equal(reparsed?.overrides['Dornell:0']?.z, 235.6);
+  assert.equal(reparsed?.overrides['Dornell:0']?.z, 353.92);
   assert.equal(reparsed?.customBuildings[0]?.x, 775);
   assert.equal(reparsed?.customBuildings[0]?.z, 775);
+
+  // Legacy v2 square-1.55x edits migrate once to v3 (x, 170 + (z/1.55)*1.21) — Misani stays on dry land!
+  const migratedV2 = parseTerraConaBuildingEdits({
+    coordScaleVersion: 2,
+    overrides: { 'Dornell:0': { id: 'Dornell:0', x: 654.1, z: 235.6 } },
+    customBuildings: [
+      { id: 'cust:v2_misani', assetId: 'p7-ork-foundry-forge', x: 870, z: 167.1, rotationRad: 0, scale: 1, capital: 'Misani', realm: 'Misani', landmark: false },
+    ],
+  });
+  assert.equal(migratedV2?.coordScaleVersion, 3);
+  assert.equal(migratedV2?.overrides['Dornell:0']?.x, 654.1);
+  assert.equal(migratedV2?.overrides['Dornell:0']?.z, 353.92);
+  const misaniV3 = migratedV2?.customBuildings[0];
+  assert.equal(misaniV3?.x, 870);
+  assert.ok(Math.abs((misaniV3?.z ?? 0) - 300.446) < 0.01, `expected Misani v3 z≈300.446, got ${misaniV3?.z}`);
+  assert.ok(reliefMod.sampleTerraConaBaseElevation(misaniV3.x, misaniV3.z) > 0, 'migrated Misani custom building must sit on dry land');
+  const reparsedV2 = parseTerraConaBuildingEdits(migratedV2);
+  assert.equal(reparsedV2?.customBuildings[0]?.z, misaniV3?.z, 'v2→v3 migration must be idempotent');
 
   // Tombstone delete & restore
   const deleted = markTerraConaBuildingDeleted(parsed, 'Dornell:1');
@@ -226,7 +244,7 @@ test('3) FE & Host party-map-projection strip gmNote & extra keys identically', 
     unifiedCanvas: {
       ...emptyUnifiedCanvasDoc(false),
       terraConaEdits: {
-        coordScaleVersion: 2,
+        coordScaleVersion: 3,
         overrides: {
           'Dornell:0': { ...edits.overrides['Dornell:0'], secretExtra: 'leak' },
         },
@@ -247,7 +265,7 @@ test('3) FE & Host party-map-projection strip gmNote & extra keys identically', 
     const redacted = proj.redactPartyGeneratorMeta(gmMeta);
     const tc = redacted.unifiedCanvas.terraConaEdits;
     assert.equal(tc.overrides['Dornell:0'].customName, 'Gildenhaus', `${label}: public customName kept`);
-    assert.equal(tc.coordScaleVersion, 2, `${label}: coordScaleVersion kept`);
+    assert.equal(tc.coordScaleVersion, 3, `${label}: coordScaleVersion 3 kept`);
     assert.equal(tc.overrides['Dornell:0'].gmNote, undefined, `${label}: gmNote stripped`);
     assert.equal(tc.overrides['Dornell:0'].secretExtra, undefined, `${label}: extra stripped`);
     assert.equal(tc.customBuildings[0].customName, 'Waffenschmiede', `${label}: public custom name kept`);
@@ -256,6 +274,20 @@ test('3) FE & Host party-map-projection strip gmNote & extra keys identically', 
       proj.partyPayloadLeaksSecrets({ layers: { type: 'FeatureCollection', features: [] }, generatorMeta: redacted }),
       false,
       `${label}: sanitized payload passes leak check`,
+    );
+    const v2Meta = {
+      engine: 'unified_canvas',
+      unifiedCanvas: {
+        ...emptyUnifiedCanvasDoc(false),
+        terraConaEdits: { coordScaleVersion: 2, overrides: { 'Dornell:0': { id: 'Dornell:0', customName: 'Alt' } }, customBuildings: [] },
+      },
+    };
+    const v2Redacted = proj.redactPartyGeneratorMeta(v2Meta);
+    assert.equal(v2Redacted.unifiedCanvas.terraConaEdits.coordScaleVersion, 2, `${label}: coordScaleVersion 2 kept`);
+    assert.equal(
+      proj.partyPayloadLeaksSecrets({ layers: { type: 'FeatureCollection', features: [] }, generatorMeta: v2Redacted }),
+      false,
+      `${label}: sanitized v2 payload passes leak check`,
     );
     assert.equal(
       proj.partyPayloadLeaksSecrets({

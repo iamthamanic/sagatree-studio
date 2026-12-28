@@ -155,24 +155,26 @@ const legacyWithPeak = { ...legacyHf, heights: legHeights, biomeMask: legMask, b
 assert.equal(mod.isLegacyTerraConaHeightfield(legacyWithPeak), true);
 const migratedSource = mod.buildTerraConaWorldHeightfieldSource(legacyWithPeak);
 const migrated = migratedSource.rootHeightfield;
-assert.equal(migrated.originX, -1200 * 1.55);
-assert.ok(Math.abs(migrated.cellSize - legacyCell * 1.55) < 1e-6);
-assert.ok(migratedSource.worldBounds.maxX >= 2066 * 1.55, 'worldBounds unions outer legacy island extent');
-const peakNew = mod.sampleHeightfield(migrated, 795, 795);
+const v1PeakX = ( -1200 + legC * legacyCell) * 1.55;
+const v1PeakZ = 170 + (-1200 + legR * legacyCell) * 1.21;
+const v1EdgeX = (-1200 + legEdgeC * legacyCell) * 1.55;
+assert.equal(migrated.projectionVersion, 3, 'migrated v1 delta heightfield stamps projectionVersion 3');
+assert.ok(migratedSource.worldBounds.maxX >= v1EdgeX, 'worldBounds unions outer legacy island extent');
+const peakNew = mod.sampleHeightfield(migrated, v1PeakX, v1PeakZ);
 const peakOld = mod.sampleHeightfield(migrated, 513, 513);
-const edgeIsland = mod.sampleHeightfield(migrated, 2066 * 1.55, 513 * 1.55);
-assert.ok(peakNew > 9, `migrated peak should move near (795,795), got ${peakNew}`);
-assert.ok(edgeIsland > 20, `outer edge island at legacy X=2066 must survive at 3202.3, got ${edgeIsland}`);
+const edgeIsland = mod.sampleHeightfield(migrated, v1EdgeX, v1PeakZ);
+assert.ok(peakNew > 9, `migrated peak should move near (${v1PeakX.toFixed(1)},${v1PeakZ.toFixed(1)}), got ${peakNew}`);
+assert.ok(edgeIsland > 20, `outer edge island at legacy X=2066 must survive at ${v1EdgeX.toFixed(1)}, got ${edgeIsland}`);
 assert.ok(peakOld < 1, `old location (513,513) should no longer hold peak, got ${peakOld}`);
-const newC = Math.round((795 - migrated.originX) / migrated.cellSize);
-const newR = Math.round((795 - migrated.originZ) / migrated.cellSize);
+const newC = Math.round((v1PeakX - migrated.originX) / migrated.cellSize);
+const newR = Math.round((v1PeakZ - migrated.originZ) / migrated.cellSize);
 assert.equal(migrated.biomeMask?.[mod.heightfieldIndex(128, newC, newR)], 4, 'biome mask migrates with peak');
-const combinedAtNew = mod.sampleTerraConaCombinedElevation(legacyWithPeak, 795, 795);
-assert.ok(combinedAtNew > mod.sampleTerraConaBaseElevation(795, 795) + 9);
+const combinedAtNew = mod.sampleTerraConaCombinedElevation(legacyWithPeak, v1PeakX, v1PeakZ);
+assert.ok(combinedAtNew > mod.sampleTerraConaBaseElevation(v1PeakX, v1PeakZ) + 9);
 assert.equal(mod.isLegacyTerraConaHeightfield(migrated), false);
 assert.equal(mod.migrateLegacyTerraConaHeightfield(migrated, mod.emptyTerraConaDeltaHeightfield()), migrated);
 
-// Small stroke on legacy seeded [0..1000] biome grid must survive forward-splatting at the cell-centered location
+// Small stroke on legacy seeded [0..1000] biome grid must survive forward-splatting at v3 projected location
 const seededCell = 1000 / 127;
 const seededMask = new Array(128 * 128).fill(0);
 const seededWeights = new Array(128 * 128).fill(0);
@@ -187,14 +189,54 @@ const legacySeeded = {
 };
 assert.equal(mod.isLegacyTerraConaHeightfield(legacySeeded), true);
 const targetTmpl = mod.emptyTerraConaDeltaHeightfield();
+assert.equal(targetTmpl.projectionVersion, 3);
 const migratedSeeded = mod.migrateLegacyTerraConaHeightfield(legacySeeded, targetTmpl);
+assert.equal(migratedSeeded?.projectionVersion, 3);
 const nonZeroSeeded = (migratedSeeded?.biomeMask ?? []).filter((v) => v === 5).length;
 assert.ok(nonZeroSeeded >= 1, `small legacy biome stroke must survive forward-splat, got ${nonZeroSeeded}`);
 const expX = (sC + 0.5) * seededCell * 1.55;
-const expZ = (sR + 0.5) * seededCell * 1.55;
+const expZ = 170 + (sR + 0.5) * seededCell * 1.21;
 const expTC = Math.floor((expX - targetTmpl.originX) / targetTmpl.cellSize);
 const expTR = Math.floor((expZ - targetTmpl.originZ) / targetTmpl.cellSize);
 assert.equal(migratedSeeded?.biomeMask?.[mod.heightfieldIndex(128, expTC, expTR)], 5, `biome splat lands at exact cell-centered index (${expTC},${expTR})`);
+
+// 5) Legacy v2 square-1.55x delta heightfield (no projectionVersion: 3) migrates Misani peak to v3
+const v2Cell = 4450 / 127;
+const v2HfBase = mod.emptyAtlasHeightfield({
+  originX: -1450,
+  originZ: -1450,
+  cols: 128,
+  rows: 128,
+  cellSize: v2Cell,
+  waterLevel: 0,
+  deltaMode: true,
+});
+const v2C = Math.round((870 - (-1450)) / v2Cell);
+const v2R = Math.round((167.1 - (-1450)) / v2Cell);
+const v2Heights = [...v2HfBase.heights];
+const v2Mask = new Array(128 * 128).fill(0);
+const v2Weights = new Array(128 * 128).fill(0);
+const v2Idx = mod.heightfieldIndex(128, v2C, v2R);
+v2Heights[v2Idx] = 14;
+v2Mask[v2Idx] = 6;
+v2Weights[v2Idx] = 85;
+const v2Hf = { ...v2HfBase, heights: v2Heights, biomeMask: v2Mask, biomeWeights: v2Weights };
+assert.equal(mod.isLegacyTerraConaHeightfield(v2Hf), true, 'v2 delta grid without projectionVersion must migrate');
+const v2OldX = -1450 + v2C * v2Cell;
+const v2OldZ = -1450 + v2R * v2Cell;
+const v2TargetZ = 170 + (v2OldZ / 1.55) * 1.21;
+const v2MigratedSrc = mod.buildTerraConaWorldHeightfieldSource(v2Hf);
+const v2Migrated = v2MigratedSrc.rootHeightfield;
+assert.equal(v2Migrated.projectionVersion, 3);
+const v2PeakAtNew = mod.sampleHeightfield(v2Migrated, v2OldX, v2TargetZ);
+const v2PeakAtOld = mod.sampleHeightfield(v2Migrated, v2OldX, v2OldZ);
+assert.ok(v2PeakAtNew > 9, `v2 Misani delta peak must move near (${v2OldX.toFixed(1)},${v2TargetZ.toFixed(1)}), got ${v2PeakAtNew}`);
+assert.ok(v2PeakAtOld < 1, `old v2 Misani location (${v2OldX.toFixed(1)},${v2OldZ.toFixed(1)}) must be cleared, got ${v2PeakAtOld}`);
+const v2NewC = Math.round((v2OldX - v2Migrated.originX) / v2Migrated.cellSize);
+const v2NewR = Math.round((v2TargetZ - v2Migrated.originZ) / v2Migrated.cellSize);
+assert.equal(v2Migrated.biomeMask?.[mod.heightfieldIndex(128, v2NewC, v2NewR)], 6, 'v2 biome mask migrates with Misani peak');
+assert.equal(mod.isLegacyTerraConaHeightfield(v2Migrated), false);
+assert.equal(mod.migrateLegacyTerraConaHeightfield(v2Migrated, targetTmpl), v2Migrated, 'v2→v3 heightfield migration is idempotent');
 
 rmSync(cacheDir, { recursive: true, force: true });
 console.log('atlas-slice1-scale-pbr-nature.self-test: PASS');

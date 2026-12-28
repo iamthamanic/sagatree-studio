@@ -39,10 +39,7 @@ export function makeTerrainBrushElevationSampler(
   if (isTerraConaWorld) {
     if (!userHf || userHf.biomeOnly) return (wx, wz) => sampleTerraConaBaseElevation(wx, wz);
     const eff = isLegacyTerraConaHeightfield(userHf)
-      ? (migrateLegacyTerraConaHeightfield(
-          userHf,
-          userHf.deltaMode ? userHf : emptyTerraConaDeltaHeightfield(),
-        ) ?? userHf)
+      ? (migrateLegacyTerraConaHeightfield(userHf, emptyTerraConaDeltaHeightfield()) ?? userHf)
       : userHf;
     return eff.deltaMode
       ? (wx, wz) => sampleTerraConaBaseElevation(wx, wz) + sampleHeightfield(eff, wx, wz)

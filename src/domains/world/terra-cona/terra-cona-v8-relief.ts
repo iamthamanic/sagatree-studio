@@ -19,10 +19,13 @@ import {
 } from '../atlas/atlas-world-terrain-chunks';
 import { TERRA_CONA_WORLD_SCALE, applyTerraConaHydrologyElevation } from './terra-cona-hydrology';
 import { applyTerraConaVolcanoRelief } from './terra-cona-volcano-relief';
-import { migrateLegacyTerraConaHeightfield } from './terra-cona-heightfield-migration';
+import {
+  TERRA_CONA_HEIGHTFIELD_PROJECTION_VERSION,
+  migrateLegacyTerraConaHeightfield,
+} from './terra-cona-heightfield-migration';
 import { TERRA_CONA_BIOME_BYTES_BASE64, TERRA_CONA_RELIEF_BYTES_BASE64 } from './terra-cona-v8-relief-data';
 
-export { TERRA_CONA_WORLD_SCALE };
+export { TERRA_CONA_HEIGHTFIELD_PROJECTION_VERSION, TERRA_CONA_WORLD_SCALE };
 
 export const TERRA_CONA_RELIEF_GRID_SIZE = 256 as const;
 export const TERRA_CONA_DELTA_GRID_SIZE = 128 as const;
@@ -198,6 +201,7 @@ export function emptyTerraConaDeltaHeightfield(): AtlasHeightfield {
     cellSize: TERRA_CONA_WORLD_SPAN_EXTENT / (TERRA_CONA_DELTA_GRID_SIZE - 1),
     waterLevel: TERRA_CONA_RELIEF_WATER_LEVEL,
     deltaMode: true,
+    projectionVersion: TERRA_CONA_HEIGHTFIELD_PROJECTION_VERSION,
   });
 }
 

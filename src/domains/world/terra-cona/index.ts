@@ -211,6 +211,7 @@ export {
 } from './terra-cona-v8-relief';
 
 export {
+  TERRA_CONA_HEIGHTFIELD_PROJECTION_VERSION,
   isLegacyTerraConaHeightfield,
   migrateLegacyTerraConaHeightfield,
 } from './terra-cona-heightfield-migration';

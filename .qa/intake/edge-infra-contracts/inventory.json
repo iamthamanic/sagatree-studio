@@ -40323,7 +40323,7 @@
           },
           {
             "path": "src/domains/world/atlas/atlas-heightfield.ts",
-            "sha256": "b5d9f8744ff9a1c6b1a9517361034b50b1eda8f085b90a3413ce091b8b84e146"
+            "sha256": "34a35d51c3f98544d1af7b8b6a55914a54c1e1beffdf50188b5a08242ebf030a"
           },
           {
             "path": "src/domains/world/atlas/atlas-hierarchy-lod.ts",
@@ -40527,7 +40527,7 @@
           },
           {
             "path": "src/domains/world/atlas/party-map-projection.ts",
-            "sha256": "10242aa0f83f19b6e86223b84ccc3cb6610b6e46b5e4f15ff2b661ebe011987b"
+            "sha256": "6410ab39c73158cbffeb9ae048dff9f960a2f9051cfd9b46e498213a9d1da9a5"
           },
           {
             "path": "src/domains/world/atlas/settlement-forge-workflow.ts",
@@ -40539,7 +40539,7 @@
           },
           {
             "path": "src/domains/world/atlas/terra-cona-building-edits.ts",
-            "sha256": "59aed4b74fd87b9262ded66e541a14ec6706d0c48322df96c9956c7063903899"
+            "sha256": "60f82709879fbc94903500fe30d5dabf318a2a2574a3eebb07898999d64b47e8"
           },
           {
             "path": "src/domains/world/atlas/unified-canvas-doc.ts",
@@ -40679,7 +40679,7 @@
           },
           {
             "path": "src/domains/world/terra-cona/index.ts",
-            "sha256": "c7d44ba09a1542f3730dcfce784497ec8a3e5c85742fc5165cb7089b89123e2c"
+            "sha256": "7d68ad90062c881d2c0d939d4db4a32da70430f17c3d9a212aa69434a6c48b7c"
           },
           {
             "path": "src/domains/world/terra-cona/role-placement.ts",
@@ -40715,7 +40715,7 @@
           },
           {
             "path": "src/domains/world/terra-cona/terra-cona-heightfield-migration.ts",
-            "sha256": "db24a3e3985808398e3c5110efb54e33f094fcb7418c94b53f89d4de83ed6b87"
+            "sha256": "ee0bfcb135c8a3b606d0d9efa3e35c8861798e5fc9bec28e8d940e5c434a0ddf"
           },
           {
             "path": "src/domains/world/terra-cona/terra-cona-hierarchy-tree.ts",
@@ -40763,7 +40763,7 @@
           },
           {
             "path": "src/domains/world/terra-cona/terra-cona-v8-relief.ts",
-            "sha256": "7b80431a6b3b8878f59692af45bf73dd91556a9e6f831dcb9c198b13ec2fb595"
+            "sha256": "1ed96f4146eef83bb4c3584365ca2ea0272c327a2d34813674b82d57c1ef942c"
           },
           {
             "path": "src/domains/world/terra-cona/terra-cona-volcano-relief.ts",
@@ -41231,7 +41231,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "647908d36315087ce9e7c9c5afade97ee33f9f725c789374d81d644a4e40a915",
+      "sourceContractSha256": "97b7c1d8b20cfc88a89bd03437c9ff8b8e22c4fdec9204550705aeb6107b56db",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

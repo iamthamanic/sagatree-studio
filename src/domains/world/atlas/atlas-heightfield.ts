@@ -60,6 +60,8 @@ export type AtlasHeightfield = {
    * (e.g. Terra Cona `3400×3400` expandable ocean/continent world), rather than absolute Y.
    */
   readonly deltaMode?: boolean;
+  /** Optional world-projection version stamp (e.g. `3` for Terra Cona `1.281:1` aspect). */
+  readonly projectionVersion?: number;
 };
 
 export type AtlasHeightBrushStroke = {
@@ -122,6 +124,9 @@ export function emptyAtlasHeightfield(seed?: Partial<AtlasHeightfield>): AtlasHe
     ...(biomeWeights ? { biomeWeights } : {}),
     ...(biomeSeed !== undefined ? { biomeSeed } : {}),
     ...(seed?.deltaMode ? { deltaMode: true } : {}),
+    ...(finite(seed?.projectionVersion) && Number.isInteger(seed.projectionVersion) && seed.projectionVersion >= 1
+      ? { projectionVersion: seed.projectionVersion }
+      : {}),
   };
 }
 
@@ -184,6 +189,13 @@ export function parseAtlasHeightfield(raw: unknown): AtlasHeightfield | null {
     if (!finite(o.biomeSeed) || !Number.isInteger(o.biomeSeed)) return null;
     biomeSeed = o.biomeSeed;
   }
+  let projectionVersion: number | undefined;
+  if (o.projectionVersion !== undefined) {
+    if (!finite(o.projectionVersion) || !Number.isInteger(o.projectionVersion) || o.projectionVersion < 1) {
+      return null;
+    }
+    projectionVersion = o.projectionVersion;
+  }
   return {
     format: ATLAS_HEIGHTFIELD_FORMAT,
     version: ATLAS_HEIGHTFIELD_VERSION,
@@ -200,6 +212,7 @@ export function parseAtlasHeightfield(raw: unknown): AtlasHeightfield | null {
     ...(biomeSeed !== undefined ? { biomeSeed } : {}),
     ...(o.biomeOnly === true && o.deltaMode !== true ? { biomeOnly: true } : {}),
     ...(o.deltaMode === true ? { deltaMode: true } : {}),
+    ...(projectionVersion !== undefined ? { projectionVersion } : {}),
   };
 }
 
@@ -220,6 +233,7 @@ export function serializeAtlasHeightfield(hf: AtlasHeightfield): AtlasHeightfiel
     ...(hf.biomeSeed !== undefined ? { biomeSeed: hf.biomeSeed } : {}),
     ...(hf.biomeOnly ? { biomeOnly: true } : {}),
     ...(hf.deltaMode ? { deltaMode: true } : {}),
+    ...(hf.projectionVersion !== undefined ? { projectionVersion: hf.projectionVersion } : {}),
   };
 }
 
@@ -475,6 +489,6 @@ export function heightfieldContentFingerprint(hf: AtlasHeightfield | null | unde
     }
     biomeSuffix = `:bm${maskSum}:${weightSum}:${hf.biomeSeed ?? 0}`;
   }
-  const modeSuffix = `${hf.biomeOnly ? ':biomeOnly' : ''}${hf.deltaMode ? ':delta' : ''}`;
+  const modeSuffix = `${hf.biomeOnly ? ':biomeOnly' : ''}${hf.deltaMode ? ':delta' : ''}${hf.projectionVersion ? `:pv${hf.projectionVersion}` : ''}`;
   return `hf:${hf.cols}x${hf.rows}:${hf.cellSize}:${hf.waterLevel}:${hf.assetRef.version}:${sum.toFixed(3)}${modeSuffix}${biomeSuffix}`;
 }

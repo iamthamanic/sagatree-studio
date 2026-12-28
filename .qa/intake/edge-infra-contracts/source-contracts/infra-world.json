@@ -511,7 +511,7 @@
     },
     {
       "path": "src/domains/world/atlas/atlas-heightfield.ts",
-      "sha256": "b5d9f8744ff9a1c6b1a9517361034b50b1eda8f085b90a3413ce091b8b84e146"
+      "sha256": "34a35d51c3f98544d1af7b8b6a55914a54c1e1beffdf50188b5a08242ebf030a"
     },
     {
       "path": "src/domains/world/atlas/atlas-hierarchy-lod.ts",
@@ -715,7 +715,7 @@
     },
     {
       "path": "src/domains/world/atlas/party-map-projection.ts",
-      "sha256": "10242aa0f83f19b6e86223b84ccc3cb6610b6e46b5e4f15ff2b661ebe011987b"
+      "sha256": "6410ab39c73158cbffeb9ae048dff9f960a2f9051cfd9b46e498213a9d1da9a5"
     },
     {
       "path": "src/domains/world/atlas/settlement-forge-workflow.ts",
@@ -727,7 +727,7 @@
     },
     {
       "path": "src/domains/world/atlas/terra-cona-building-edits.ts",
-      "sha256": "59aed4b74fd87b9262ded66e541a14ec6706d0c48322df96c9956c7063903899"
+      "sha256": "60f82709879fbc94903500fe30d5dabf318a2a2574a3eebb07898999d64b47e8"
     },
     {
       "path": "src/domains/world/atlas/unified-canvas-doc.ts",
@@ -867,7 +867,7 @@
     },
     {
       "path": "src/domains/world/terra-cona/index.ts",
-      "sha256": "c7d44ba09a1542f3730dcfce784497ec8a3e5c85742fc5165cb7089b89123e2c"
+      "sha256": "7d68ad90062c881d2c0d939d4db4a32da70430f17c3d9a212aa69434a6c48b7c"
     },
     {
       "path": "src/domains/world/terra-cona/role-placement.ts",
@@ -903,7 +903,7 @@
     },
     {
       "path": "src/domains/world/terra-cona/terra-cona-heightfield-migration.ts",
-      "sha256": "db24a3e3985808398e3c5110efb54e33f094fcb7418c94b53f89d4de83ed6b87"
+      "sha256": "ee0bfcb135c8a3b606d0d9efa3e35c8861798e5fc9bec28e8d940e5c434a0ddf"
     },
     {
       "path": "src/domains/world/terra-cona/terra-cona-hierarchy-tree.ts",
@@ -951,7 +951,7 @@
     },
     {
       "path": "src/domains/world/terra-cona/terra-cona-v8-relief.ts",
-      "sha256": "7b80431a6b3b8878f59692af45bf73dd91556a9e6f831dcb9c198b13ec2fb595"
+      "sha256": "1ed96f4146eef83bb4c3584365ca2ea0272c327a2d34813674b82d57c1ef942c"
     },
     {
       "path": "src/domains/world/terra-cona/terra-cona-volcano-relief.ts",
@@ -2468,23 +2468,23 @@
       "name": "AtlasHeightfield",
       "path": "src/domains/world/atlas/atlas-heightfield.ts",
       "line": 32,
-      "endLine": 63,
-      "text": "export type AtlasHeightfield = {\n  readonly format: typeof ATLAS_HEIGHTFIELD_FORMAT;\n  readonly version: typeof ATLAS_HEIGHTFIELD_VERSION;\n  readonly assetRef: AtlasHeightfieldAssetRef;\n  /** World X of cell (0,0) corner. */\n  readonly originX: number;\n  /** World Z of cell (0,0) corner. */\n  readonly originZ: number;\n  readonly cellSize: number;\n  readonly cols: number;\n  readonly rows: number;\n  /** Row-major heights, length === cols * rows. */\n  readonly heights: readonly number[];\n  /** Shore / water plane; cells below are water-classified. */\n  readonly waterLevel: number;\n  /** Optional persisted per-cell biome codes (0=auto, 1..7 explicit biome, length === cols * rows). */\n  readonly biomeMask?: readonly number[];\n  /** Optional persisted per-cell biome blend weights (0..100, length === cols * rows). */\n  readonly biomeWeights?: readonly number[];\n  /** Optional deterministic seed for feathered biome transition noise (#1310). */\n  readonly biomeSeed?: number;\n  /**\n   * True when lazily created exclusively to hold `biomeMask`/`biomeWeights` without authored\n   * elevation — renderers keep procedural or parent relief while sampling biome masks (#1310).\n   */\n  readonly biomeOnly?: boolean;\n  /**\n   * True when `heights` store additive elevation deltas relative to a canonical base relief\n   * (e.g. Terra Cona `3400×3400` expandable ocean/continent world), rather than absolute Y.\n   */\n  readonly deltaMode?: boolean;\n};"
+      "endLine": 65,
+      "text": "export type AtlasHeightfield = {\n  readonly format: typeof ATLAS_HEIGHTFIELD_FORMAT;\n  readonly version: typeof ATLAS_HEIGHTFIELD_VERSION;\n  readonly assetRef: AtlasHeightfieldAssetRef;\n  /** World X of cell (0,0) corner. */\n  readonly originX: number;\n  /** World Z of cell (0,0) corner. */\n  readonly originZ: number;\n  readonly cellSize: number;\n  readonly cols: number;\n  readonly rows: number;\n  /** Row-major heights, length === cols * rows. */\n  readonly heights: readonly number[];\n  /** Shore / water plane; cells below are water-classified. */\n  readonly waterLevel: number;\n  /** Optional persisted per-cell biome codes (0=auto, 1..7 explicit biome, length === cols * rows). */\n  readonly biomeMask?: readonly number[];\n  /** Optional persisted per-cell biome blend weights (0..100, length === cols * rows). */\n  readonly biomeWeights?: readonly number[];\n  /** Optional deterministic seed for feathered biome transition noise (#1310). */\n  readonly biomeSeed?: number;\n  /**\n   * True when lazily created exclusively to hold `biomeMask`/`biomeWeights` without authored\n   * elevation — renderers keep procedural or parent relief while sampling biome masks (#1310).\n   */\n  readonly biomeOnly?: boolean;\n  /**\n   * True when `heights` store additive elevation deltas relative to a canonical base relief\n   * (e.g. Terra Cona `3400×3400` expandable ocean/continent world), rather than absolute Y.\n   */\n  readonly deltaMode?: boolean;\n  /** Optional world-projection version stamp (e.g. `3` for Terra Cona `1.281:1` aspect). */\n  readonly projectionVersion?: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AtlasHeightBrushStroke",
       "path": "src/domains/world/atlas/atlas-heightfield.ts",
-      "line": 65,
-      "endLine": 77,
+      "line": 67,
+      "endLine": 79,
       "text": "export type AtlasHeightBrushStroke = {\n  readonly mode: AtlasHeightBrushMode;\n  readonly x: number;\n  readonly z: number;\n  readonly radius: number;\n  readonly strength: number;\n  /** Flatten target height when mode=flatten. */\n  readonly targetHeight?: number;\n  /** Flat inner plateau fraction (0..0.85, default 0.45) for mode=flatten (#1311). */\n  readonly plateauRatio?: number;\n  /** Optional base relief sampler when sculpting a `deltaMode` heightfield. */\n  readonly baseElevationSampler?: (x: number, z: number) => number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AtlasHeightfieldChunkWindow",
       "path": "src/domains/world/atlas/atlas-heightfield.ts",
-      "line": 413,
-      "endLine": 419,
+      "line": 427,
+      "endLine": 433,
       "text": "export type AtlasHeightfieldChunkWindow = {\n  readonly minCol: number;\n  readonly maxCol: number;\n  readonly minRow: number;\n  readonly maxRow: number;\n  readonly stride?: number;\n};"
     },
     {
@@ -4481,43 +4481,51 @@
     },
     {
       "kind": "TypeAliasDeclaration",
+      "name": "CoordTransform",
+      "path": "src/domains/world/atlas/terra-cona-building-edits.ts",
+      "line": 21,
+      "endLine": 25,
+      "text": "type CoordTransform = {\n  readonly scaleX: number;\n  readonly scaleZ: number;\n  readonly offsetZ: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
       "name": "TerraConaInteriorDungeonTheme",
       "path": "src/domains/world/atlas/terra-cona-building-edits.ts",
-      "line": 42,
-      "endLine": 42,
+      "line": 66,
+      "endLine": 66,
       "text": "export type TerraConaInteriorDungeonTheme = (typeof TERRA_CONA_INTERIOR_DUNGEON_THEMES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaInteriorOptionsFields",
       "path": "src/domains/world/atlas/terra-cona-building-edits.ts",
-      "line": 50,
-      "endLine": 57,
+      "line": 74,
+      "endLine": 81,
       "text": "export type TerraConaInteriorOptionsFields = {\n  readonly interiorUpperFloors?: number;\n  readonly interiorHasCellar?: boolean;\n  readonly interiorHasSecretDungeon?: boolean;\n  readonly interiorDungeonTheme?: TerraConaInteriorDungeonTheme;\n  readonly interiorSeedOffset?: number;\n  readonly interiorSecretForPlayers?: boolean;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaBuildingOverride",
       "path": "src/domains/world/atlas/terra-cona-building-edits.ts",
-      "line": 59,
-      "endLine": 69,
+      "line": 83,
+      "endLine": 93,
       "text": "export type TerraConaBuildingOverride = {\n  readonly id: string;\n  readonly deleted?: boolean;\n  readonly x?: number;\n  readonly z?: number;\n  readonly rotationRad?: number;\n  readonly scale?: number;\n  readonly assetId?: string;\n  readonly customName?: string;\n  readonly gmNote?: string;\n} & TerraConaInteriorOptionsFields;"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaCustomBuilding",
       "path": "src/domains/world/atlas/terra-cona-building-edits.ts",
-      "line": 71,
-      "endLine": 83,
+      "line": 95,
+      "endLine": 107,
       "text": "export type TerraConaCustomBuilding = {\n  readonly id: string;\n  readonly assetId: string;\n  readonly x: number;\n  readonly z: number;\n  readonly rotationRad: number;\n  readonly scale: number;\n  readonly capital: string;\n  readonly realm: string;\n  readonly landmark: boolean;\n  readonly customName?: string;\n  readonly gmNote?: string;\n} & TerraConaInteriorOptionsFields;"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaBuildingEditsState",
       "path": "src/domains/world/atlas/terra-cona-building-edits.ts",
-      "line": 85,
-      "endLine": 89,
-      "text": "export type TerraConaBuildingEditsState = {\n  readonly coordScaleVersion?: 2;\n  readonly overrides: Readonly<Record<string, TerraConaBuildingOverride>>;\n  readonly customBuildings: readonly TerraConaCustomBuilding[];\n};"
+      "line": 109,
+      "endLine": 113,
+      "text": "export type TerraConaBuildingEditsState = {\n  readonly coordScaleVersion?: 2 | 3;\n  readonly overrides: Readonly<Record<string, TerraConaBuildingOverride>>;\n  readonly customBuildings: readonly TerraConaCustomBuilding[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -5854,6 +5862,14 @@
       "line": 35,
       "endLine": 50,
       "text": "export type TerraConaBlueprintPlace = {\n  readonly slug: string;\n  readonly realmId: number;\n  readonly realmName: string;\n  readonly realmSlug: string;\n  readonly capitalName: string;\n  readonly name: string;\n  readonly tier: TerraConaBlueprintPlaceTier;\n  readonly blueprintFile: string;\n  readonly x: number;\n  readonly z: number;\n  readonly worldRadiusWu: number;\n  readonly lotCount: number;\n  readonly roleNote: string;\n  readonly inspirationShort: string;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "LegacyGridKind",
+      "path": "src/domains/world/terra-cona/terra-cona-heightfield-migration.ts",
+      "line": 35,
+      "endLine": 35,
+      "text": "type LegacyGridKind = 'v1-delta' | 'v1-seeded-biome' | 'v2-delta';"
     },
     {
       "kind": "TypeAliasDeclaration",

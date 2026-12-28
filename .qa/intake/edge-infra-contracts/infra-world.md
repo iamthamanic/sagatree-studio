@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `647908d36315087ce9e7c9c5afade97ee33f9f725c789374d81d644a4e40a915`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `97b7c1d8b20cfc88a89bd03437c9ff8b8e22c4fdec9204550705aeb6107b56db`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -21862,7 +21862,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-edit-history.ts` | `13a91efde301ec766d3b0f183affcd794abba9f4c4872c00549e9f631947e294` |
 | `src/domains/world/atlas/atlas-geometry-ownership.ts` | `fc0edfa99d2215bdc33255fbb842855f98a4a85030388ce5baba066789055a14` |
 | `src/domains/world/atlas/atlas-golden-visual.ts` | `8c753deedc9c1631cc26050630cc5f228ce0d4db33ad0d5163592e5ee5252fbd` |
-| `src/domains/world/atlas/atlas-heightfield.ts` | `b5d9f8744ff9a1c6b1a9517361034b50b1eda8f085b90a3413ce091b8b84e146` |
+| `src/domains/world/atlas/atlas-heightfield.ts` | `34a35d51c3f98544d1af7b8b6a55914a54c1e1beffdf50188b5a08242ebf030a` |
 | `src/domains/world/atlas/atlas-hierarchy-lod.ts` | `d8f476a6aab1a6f8c63ee4d465401869e5b4191154b89b238f60fdba6c8b9bff` |
 | `src/domains/world/atlas/atlas-hierarchy-nav.ts` | `d9df6c10f147e7f325dfc735306fe481e4aa1fc601e215a1f79df0f53b190be7` |
 | `src/domains/world/atlas/atlas-label-hierarchy.ts` | `7c20ee1cc38106d37906b1f4a0d9ae694b017a8445aab505ab0201a20549db02` |
@@ -21913,10 +21913,10 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/index.ts` | `433071fb77411409025e1d2a0c38594f67ab04e862a69eee543112a993980134` |
 | `src/domains/world/atlas/map-edit-ops.ts` | `7cfdf9305034e7d3bb35de28fe67394de18fc026e9c666680cc78e37a0acb66f` |
 | `src/domains/world/atlas/map-frame.ts` | `f40cdfd6d6a7f399e04a9c816a55624bee43d82e9b128804469fa49c3dc74e0c` |
-| `src/domains/world/atlas/party-map-projection.ts` | `10242aa0f83f19b6e86223b84ccc3cb6610b6e46b5e4f15ff2b661ebe011987b` |
+| `src/domains/world/atlas/party-map-projection.ts` | `6410ab39c73158cbffeb9ae048dff9f960a2f9051cfd9b46e498213a9d1da9a5` |
 | `src/domains/world/atlas/settlement-forge-workflow.ts` | `3523d3571edf87490e9c8816a7882b2c5363ec735c0c965d466a04516ac750b7` |
 | `src/domains/world/atlas/settlement-generator.ts` | `8c27352f270ca13d770fc1317d28b08c4dfc6c996bce2fbf351f1daf58a245ee` |
-| `src/domains/world/atlas/terra-cona-building-edits.ts` | `59aed4b74fd87b9262ded66e541a14ec6706d0c48322df96c9956c7063903899` |
+| `src/domains/world/atlas/terra-cona-building-edits.ts` | `60f82709879fbc94903500fe30d5dabf318a2a2574a3eebb07898999d64b47e8` |
 | `src/domains/world/atlas/unified-canvas-doc.ts` | `f0b2d142ce159cfb4661cdb46c02f828cd1e407b89a767eccc2afbe7b985a063` |
 | `src/domains/world/atlas/validate-world-atlas.ts` | `3042c993e644808c908331970dd87367649889dbf9421c5507f88b7b415b009e` |
 | `src/domains/world/atlas/webgl-runtime-bridge.ts` | `ea45132faa53b532da4f4f7542932d6dbde5d317fe0d2465c479c2fa4d86e81d` |
@@ -21951,7 +21951,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/setting-presets.ts` | `af31857974932a356b42100f213f8775caa3fc0fae0b322bef034564b3c67612` |
 | `src/domains/world/terra-cona/constants.ts` | `fe753234cf29a6f5c388bca5be17d376335f60d93e6dcaf99a8c2ec3d550bc0d` |
 | `src/domains/world/terra-cona/hierarchy-plan.ts` | `d7775ff9d2870348ce8e610de7f62ccd3f8e15a76050aa5da9d6e2c0ead9ba72` |
-| `src/domains/world/terra-cona/index.ts` | `c7d44ba09a1542f3730dcfce784497ec8a3e5c85742fc5165cb7089b89123e2c` |
+| `src/domains/world/terra-cona/index.ts` | `7d68ad90062c881d2c0d939d4db4a32da70430f17c3d9a212aa69434a6c48b7c` |
 | `src/domains/world/terra-cona/role-placement.ts` | `5d22c5eddfd0d428a7bfc956bc8c706b686424228cb032cb3175ff9f4d33e243` |
 | `src/domains/world/terra-cona/terra-cona-asset-metadata.ts` | `c8cd97742ddbb047a6884c905404fd06473082c6b1d369ef126dd21afbf773f4` |
 | `src/domains/world/terra-cona/terra-cona-blueprint-asset-mapper.ts` | `1f329288b9c45588b4efca8de2a1409b9e1f9fef87417f314f845cffc44a0853` |
@@ -21960,7 +21960,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/terra-cona/terra-cona-cartography-lod.ts` | `6afa30bfc94bdb27a2c6d85ab65c569407925aea9fac93d9ec6c8a785f6c9f23` |
 | `src/domains/world/terra-cona/terra-cona-city-blueprint-places-data.ts` | `290abb55b7bf422064a02c70f4ca25e87feb6e78e5c3a98833a5f56c5e48c234` |
 | `src/domains/world/terra-cona/terra-cona-city-blueprint-places.ts` | `07ce0557a99ffb88a41ceaf6c5c58aee8080ec734697e45d1d9238a4e532727b` |
-| `src/domains/world/terra-cona/terra-cona-heightfield-migration.ts` | `db24a3e3985808398e3c5110efb54e33f094fcb7418c94b53f89d4de83ed6b87` |
+| `src/domains/world/terra-cona/terra-cona-heightfield-migration.ts` | `ee0bfcb135c8a3b606d0d9efa3e35c8861798e5fc9bec28e8d940e5c434a0ddf` |
 | `src/domains/world/terra-cona/terra-cona-hierarchy-tree.ts` | `fe4919c8932b39007be0044e0c654c3755c8a8f771d42914b440663f00f33042` |
 | `src/domains/world/terra-cona/terra-cona-hydrology-data.ts` | `f54be78ae05e63d8e8c2b4662f2687a452c6c655479dafe6fbcec7b47ded3f47` |
 | `src/domains/world/terra-cona/terra-cona-hydrology.ts` | `80586d2d9b39457ff945de59c3c1ee5c47e4f4ede909d0f5d9e6598ed625cc90` |
@@ -21972,7 +21972,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/terra-cona/terra-cona-political-map.ts` | `9e886fbb6448c48092558b8f5a4977da9790d732902fa0f452fd6f7e557c8a8d` |
 | `src/domains/world/terra-cona/terra-cona-tiles.ts` | `a38ee5ce20672937d149f2ccf235f6cc8e75d8488852a10330cefb261d566bed` |
 | `src/domains/world/terra-cona/terra-cona-v8-relief-data.ts` | `e54cf8d8ff4bd43270478786b6e0b57ea727e8e77398292575de9a5ea7757f6b` |
-| `src/domains/world/terra-cona/terra-cona-v8-relief.ts` | `7b80431a6b3b8878f59692af45bf73dd91556a9e6f831dcb9c198b13ec2fb595` |
+| `src/domains/world/terra-cona/terra-cona-v8-relief.ts` | `1ed96f4146eef83bb4c3584365ca2ea0272c327a2d34813674b82d57c1ef942c` |
 | `src/domains/world/terra-cona/terra-cona-volcano-relief.ts` | `a1a6f589c2e2337adbe8f7ecc3342c216601057fe34431afbed9d99babdd797b` |
 | `src/domains/world/terra-cona/terra-cona-world-pois.ts` | `9daba47e41955359d7487d5777ce6f4f4a9397d43bfa20308c2d1692363a6186` |
 | `src/domains/world/terra-cona/types.ts` | `9dac13e90491d8207ac249d5a073238912b1b3a0f8d67ebb05dab76fc4b8a86a` |
