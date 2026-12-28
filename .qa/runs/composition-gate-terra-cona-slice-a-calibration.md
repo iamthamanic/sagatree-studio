@@ -1,6 +1,6 @@
 # Composition Gate — terra-cona-slice-a-calibration
 
-- HEAD_SHA: 1280cc59ea2a6fd9a86b3950fdcae00ee4690e00
+- HEAD_SHA: 4c370c904bea97b82f3cb4a65158c2f0aa4d5fa8
 - BASE_SHA: 94deb284ced935ba4228f22949d2c666c6de0a32
 - HOP_DIGEST: a9e260c43c205fb92cd93ce6e574f776fd33ecfcbca6556a9940974921226ae2
 - Date: 2026-12-28
