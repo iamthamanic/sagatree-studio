@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28T01:05:34.327Z",
+  "generated_at": "2026-12-28T01:26:19.633Z",
   "rules_version": 1,
   "count": 892,
   "assets": [
@@ -3307,7 +3307,7 @@
     },
     {
       "path": "public/assets/avatars/species/sagatree-master-feminine-v1.vrm",
-      "sha256": "a00573c6cde323be58fd82c736d296ccdb26bcb42c0355814446a43b28e60ce7",
+      "sha256": "42d1a1dd0f8277cfea231088570ba130e296022a0c9c3ac607c380ba28f73d32",
       "source": "MPFB2 (MakeHuman Community) base mesh & targets, built locally with Blender 5.0.1",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3320,7 +3320,7 @@
     },
     {
       "path": "public/assets/avatars/species/sagatree-master-masculine-v1.vrm",
-      "sha256": "cfd22e15b6450e2661496f5a4c4d786aa47c8d7544db7575127dbc06c42c5b88",
+      "sha256": "316a0359cf6c32f8bc018fc2bdaebd2446ef96eb054604897bfb8fff480f9dc2",
       "source": "MPFB2 (MakeHuman Community) base mesh & targets, built locally with Blender 5.0.1",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3333,7 +3333,7 @@
     },
     {
       "path": "public/assets/avatars/species/sagatree-master-neutral-v1.vrm",
-      "sha256": "33ea630274c7adfea2467b6c5751191bfc3a1b848d03ec98c054f9f2c62ca5f5",
+      "sha256": "52aec92b294754722a3e03338fb0212902229810e11a3cce61b6681124854bb4",
       "source": "MPFB2 (MakeHuman Community) base mesh & targets, built locally with Blender 5.0.1",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",

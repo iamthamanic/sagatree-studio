@@ -56,6 +56,17 @@ function resolveHairSlotForName(name: string): SolavisHairSlot | null {
   return null;
 }
 
+function computeMeshLocalYBounds(mesh: THREE.Mesh): { minY: number; spanY: number } {
+  const geom = mesh.geometry;
+  if (!geom) return { minY: 0, spanY: 0.45 };
+  if (!geom.boundingBox) geom.computeBoundingBox();
+  const bb = geom.boundingBox;
+  if (!bb || !Number.isFinite(bb.min.y) || !Number.isFinite(bb.max.y) || bb.max.y - bb.min.y < 0.02) {
+    return { minY: 0, spanY: 0.45 };
+  }
+  return { minY: bb.min.y, spanY: bb.max.y - bb.min.y };
+}
+
 /**
  * Upgrade opaque sculpted 3D hair/beard/eyebrow materials under `root` to `SOLAVIS-05`
  * `createSolavisHairMaterial` (Kajiya-Kay anisotropic highlight + root AO + Soft-Toon sync).
@@ -79,6 +90,7 @@ export function upgradeSculptedHairRoot(
     if (!(obj instanceof THREE.Mesh)) return;
     const isArray = Array.isArray(obj.material);
     const mats = isArray ? (obj.material as THREE.Material[]) : [obj.material];
+    const bounds = computeMeshLocalYBounds(obj);
     for (let i = 0; i < mats.length; i += 1) {
       const orig = mats[i];
       if (!orig || getSolavisHairMaterialHandle(orig) || !isSculptedOpaqueHairMaterial(orig)) continue;
@@ -93,6 +105,8 @@ export function upgradeSculptedHairRoot(
           roughness: slot === 'eyebrows' ? 0.80 : 0.68,
           rootAoStrength: slot === 'eyebrows' ? 0 : 0.28,
           rootPolarity: 'top',
+          rootMinY: bounds.minY,
+          rootSpanY: bounds.spanY,
           softToon: { lightingMood: mood, strength },
           outlineExcluded: false,
           sourceMaps: {
