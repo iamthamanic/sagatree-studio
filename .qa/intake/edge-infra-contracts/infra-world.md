@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `c0366fb171dce09db046ffcb6fd6b9e133fb44ea73ce2271d1a1129a17b7b2f1`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `3b8a0b04937af2fc3ab57bac9246d43df7fce4667a2a52fe3239bb2632e83f8f`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -18317,7 +18317,21 @@ export function enhanceWorldTerrainMaterial(
           `#include <common>
 varying vec3 vAtlasWorldPos;
 varying vec3 vAtlasWorldNormal;
-varying vec3 vAtlasVertColor;`,
+varying vec3 vAtlasVertColor;
+varying vec2 vAtlasWpW;
+float atlasVHash2(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+}
+float atlasVVNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(atlasVHash2(i), atlasVHash2(i + vec2(1.0, 0.0)), u.x),
+    mix(atlasVHash2(i + vec2(0.0, 1.0)), atlasVHash2(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  );
+}`,
         )
         .replace(
           '#include <worldpos_vertex>',
@@ -18325,6 +18339,8 @@ varying vec3 vAtlasVertColor;`,
 vec4 atlasWp = modelMatrix * vec4(transformed, 1.0);
 vAtlasWorldPos = atlasWp.xyz;
 vAtlasWorldNormal = normalize(mat3(modelMatrix) * objectNormal);
+vec2 atlasVwarp = vec2(atlasVVNoise(atlasWp.xz * 0.015 + vec2(1.3, 4.7)), atlasVVNoise(atlasWp.xz * 0.015 + vec2(6.2, -3.1))) - 0.5;
+vAtlasWpW = atlasWp.xz + atlasVwarp * 22.0;
 #ifdef USE_COLOR
 vAtlasVertColor = color.rgb;
 #else
@@ -18339,6 +18355,7 @@ vAtlasVertColor = vec3(1.0);
 varying vec3 vAtlasWorldPos;
 varying vec3 vAtlasWorldNormal;
 varying vec3 vAtlasVertColor;
+varying vec2 vAtlasWpW;
 ${terraCona ? `uniform float uTerraConaActive;
 uniform float uTerraConaSpan;
 uniform vec4 uTerraConaCityHub;
@@ -18441,8 +18458,8 @@ vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
     }
   } else` : ''}
   {
-  vec2 warp = vec2(atlasVNoise(wp * 0.015 + vec2(1.3, 4.7)), atlasVNoise(wp * 0.015 + vec2(6.2, -3.1))) - 0.5;
-  vec2 wpW = wp + warp * 22.0;
+  vec2 wpW = vAtlasWpW;
+  vec2 warp = (wpW - wp) * (1.0 / 22.0);
   float macro = atlasRotFbm(wpW * 0.009 + vec2(3.7, -2.1));
   float mid = atlasRotFbm(ATLAS_ROT * wpW * 0.068 + vec2(-5.2, 8.4));
   float micro = atlasRotFbm(ATLAS_ROT * wp * 0.72 + warp * 2.2);
@@ -18590,8 +18607,6 @@ vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
 ${enableDetailShader && terraCona ? `{
   if (uTerraConaActive > 0.5 && uTerraConaPolitical < 0.5 && vAtlasWorldPos.y > -0.05) {
     vec2 nWp = vAtlasWorldPos.xz;
-    vec2 nWarp = vec2(atlasVNoise(nWp * 0.015 + vec2(1.3, 4.7)), atlasVNoise(nWp * 0.015 + vec2(6.2, -3.1))) - 0.5;
-    vec2 nWpW = nWp + nWarp * 22.0;
     float slopeN = 1.0 - clamp(vAtlasWorldNormal.y, 0.0, 1.0);
     float distFadeN = mix(1.0, 0.36, smoothstep(160.0, 720.0, uTerraConaSpan));
     vec3 worldPerturb;
@@ -18601,7 +18616,7 @@ ${enableDetailShader && terraCona ? `{
       if (uTerraConaCityHub.w > 0.5) {
         cityMaskN = (1.0 - smoothstep(uTerraConaCityHub.z * 0.30, uTerraConaCityHub.z * 0.92, length(nWp - uTerraConaCityHub.xy))) * (1.0 - rockMaskN);
       }
-      vec3 gNor = rockMaskN < 0.98 ? sampleDualScale(uPbrGroundNor, nWpW, 0.075, 0.5) * 2.0 - 1.0 : vec3(0.0, 0.0, 1.0);
+      vec3 gNor = rockMaskN < 0.98 ? sampleDualScale(uPbrGroundNor, vAtlasWpW, 0.075, 0.5) * 2.0 - 1.0 : vec3(0.0, 0.0, 1.0);
       if (cityMaskN > 0.02) {
         vec3 cNor = sampleDualScale(uPbrGroundNor, nWp, 0.18, 0.5) * 2.0 - 1.0;
         gNor = mix(gNor, cNor, cityMaskN * 0.85);
@@ -18640,10 +18655,7 @@ ${enableDetailShader && terraCona ? `{
   float snowR = smoothstep(28.0, 39.0, wyR) * (1.0 - smoothstep(0.26, 0.46, slopeR)) * (1.0 - clamp(max(isTomarakR, isFusaiR), 0.0, 1.0));
   float sampledRough = mix(0.92, 0.74, rockR);
   ${enableDetailShader && terraCona ? `if (uPbrReady > 0.5 && wyR > -0.35) {
-    vec2 rWp = vAtlasWorldPos.xz;
-    vec2 rWarp = vec2(atlasVNoise(rWp * 0.015 + vec2(1.3, 4.7)), atlasVNoise(rWp * 0.015 + vec2(6.2, -3.1))) - 0.5;
-    vec2 rWpW = rWp + rWarp * 22.0;
-    float gR = texture2D(uPbrGroundRough, rWpW * 0.075).g;
+    float gR = texture2D(uPbrGroundRough, vAtlasWpW * 0.075).g;
     float rR = clamp(sampleTriplanar(uPbrGroundRough, vAtlasWorldPos, vAtlasWorldNormal, 0.115).g * 0.85, 0.56, 0.86);
     sampledRough = mix(gR, rR, rockR);
     if (uTerraConaCityHub.w > 0.5) {
@@ -18736,7 +18748,7 @@ if (atlasFallbackCount > 0 &&
     }
   };
   mat.customProgramCacheKey = () =>
-    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v15`;
+    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v16`;
   mat.needsUpdate = true;
   return mat;
 }
@@ -21919,7 +21931,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/auenwelt/terra-cona-city-blueprint-places.ts` | `34c1e99495b1f76a554809b3c3b468b6b5c05964abc1db15c498cc66ec7597be` |
 | `src/domains/world/auenwelt/terra-cona-heightfield-migration.ts` | `dd19db2822db0542c49c3568dd1f9a018b87a73aae58400078c852ae16ef8ef3` |
 | `src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts` | `6c252543678f07e004aed5911755a435a0d83720d36b86fa10a82ae11f72b95f` |
-| `src/domains/world/auenwelt/terra-cona-hydrology.ts` | `1c3fcf6f1233758c4969e2ccb216fb5f9ed31098d6f68edb9c797fc6cfc210f9` |
+| `src/domains/world/auenwelt/terra-cona-hydrology.ts` | `7e2d8c4cbf2c4d3dacd72a0e10e85b6179c6bdf637b1029e02b05a321d6a5e83` |
 | `src/domains/world/auenwelt/terra-cona-interior-archetypes.ts` | `c429510ab960833de780e3e02aba50157334b81da12d22f3cc9a6f76081014c1` |
 | `src/domains/world/auenwelt/terra-cona-interior-rooms.ts` | `b00b6bf0b4402573b5b1ee412b78d5a13342905467899c27d2cfbb1fdb976365` |
 | `src/domains/world/auenwelt/terra-cona-metropolis-profiles.ts` | `4c6c2a88b08e13218241a6c132cb2bda3f3a777b77559d7e5d1f557172ad68cc` |
@@ -21986,13 +21998,15 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/solavis-engine/character-lod.ts` | `fd8040ae8b1645934ea9789c796bd0e8d471b7a918c42133f58d87e4c47a473f` |
 | `src/infrastructure/solavis-engine/director.ts` | `9b98009252b32aca54db7669ab538493d6476df01abd08ebf1c842d0095f1671` |
 | `src/infrastructure/solavis-engine/engine.ts` | `3f6487fba820e2f62dd09ef867bb6ec3c83565495569d99a949f518006a639e9` |
-| `src/infrastructure/solavis-engine/hair-material.ts` | `a4f2845cecd73f118e0d2956bb78abaa7e160d9b52c8ff1730a143b931e25109` |
+| `src/infrastructure/solavis-engine/hair-material.ts` | `8e9c2767718783574275b571867509cd50eb7933268c52ac3f1206395fb1582b` |
 | `src/infrastructure/solavis-engine/ibl.ts` | `d8e1cf0e017effd8702d3e6574cd4c436354764b36e26298e76ee320d9aec6cb` |
-| `src/infrastructure/solavis-engine/index.ts` | `ce029095ff3cc57c4bb9c27ab63a01cca7fbe0f5afc9cca991428b566e2760bf` |
+| `src/infrastructure/solavis-engine/index.ts` | `8acc5906dc2bf28b42cf2ee85ecc29a3ffa57937f51a35d46844218edc44f9c7` |
 | `src/infrastructure/solavis-engine/moods.ts` | `3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621` |
-| `src/infrastructure/solavis-engine/pbr.ts` | `682df1c1cf2f3b1de032236263573400aa8cc344ef33681e4b83711df6c6bfd0` |
+| `src/infrastructure/solavis-engine/outline.ts` | `2e2b671d43bef02b1877e52bf3a947448dd43629f6537251b031fd4739f1a47b` |
+| `src/infrastructure/solavis-engine/pbr.ts` | `36b01235edd46b04aaf2bb4fa332c5d9b6c152db5a935ca1cceadf7895fa0fbf` |
 | `src/infrastructure/solavis-engine/postfx.ts` | `4177ebc0d6e24a3931f075f58679606d2f0c61d1f87fc5801a63127508037da5` |
 | `src/infrastructure/solavis-engine/quality.ts` | `d119293f5868e87ac38b3192d844bf65e9e906d26af79da63ab4f3c4f9692d0f` |
+| `src/infrastructure/solavis-engine/soft-toon.ts` | `d2bc1b67060727ab16f9b8adc682fcfa269172fe6c0365223f518a863f3d6e9d` |
 | `src/infrastructure/solavis-engine/stage.ts` | `f37155eded3c88a26c409a66d833cb29754455f2ac189bc1f2294850b3e65470` |
 | `src/infrastructure/solavis-engine/telemetry.ts` | `2c3124831598ad28c56e179226d4af57fb129ff3280d394cb471570fa027d662` |
 | `src/infrastructure/solavis-engine/vfx-pool.ts` | `d8ee9d5380a941544c5e6899384aa0dfba346fda68ccd3040014a57f744e6d3d` |
@@ -22049,7 +22063,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts` | `9a4a68f6e92c3e2b50b478d4e96243773029e86c9c0bf579022e5efe02270f65` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `84acffa9725bf923ee5aa592c629392be9474399a853bc2def37ae6d7f25879d` |
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-brush.ts` | `1b17275ef6030ec65c1dc5a12e2c570405c4ce2a8a6eb71d1056d0c3c1a060cb` |
-| `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `b1dda015c8b757856d9a502037a3ba6e525d4091c237b61e91463d62721b8cd4` |
+| `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `aa96143eb18ae724a88a86281bf2fcc8df99fe9c310b5e863f51d996eb3dd5a9` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
 | `src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts` | `37855e061eb698a1bb179ae492a4e9192d1d215863236c71f059ac9a34496fd5` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts` | `b8efe4b4117ce49639e35cba08f02459f0c926e56e225604a9b114513cdec039` |

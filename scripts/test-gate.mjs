@@ -3032,6 +3032,14 @@ function checkSolavisHairMsaaLod() {
   });
 }
 
+function checkSolavisSoftToonOutline() {
+  console.log('Solavis Soft-Toon & Silhouette Outline (SOLAVIS-06): checking skin/garment toon, skinned/morph outline & hair sync...');
+  execFileSync(process.execPath, ['scripts/solavis-06-soft-toon-outline.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+}
+
 function checkStabilizationHighBlockers() {
   console.log('Stabilization High-Blockers & Solavis Governance: checking F-01/F-02/F-04/F-06/F-07/F-08 and boundaries...');
   execFileSync(process.execPath, ['scripts/stabilization-high-blockers.self-test.mjs'], {
@@ -4636,6 +4644,7 @@ checkSolavisAudioV2();
 checkSolavisStageDirector();
 checkSolavisActorsLodVfx();
 checkSolavisHairMsaaLod();
+checkSolavisSoftToonOutline();
 checkStabilizationHighBlockers();
 checkAvatarTraitLifecycle();
 checkAvatarModularTraits();

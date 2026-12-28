@@ -265,6 +265,39 @@ const RIVER_BASE_AABBS = TERRA_CONA_CANONICAL_RIVERS.map((rv) => {
   return { minX, maxX, minZ, maxZ };
 });
 
+type RiverSegmentChunk = {
+  readonly start: number;
+  readonly end: number;
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+};
+
+const RIVER_CHUNK_SIZE = 5;
+const RIVER_CHUNK_AABBS: readonly (readonly RiverSegmentChunk[])[] =
+  TERRA_CONA_CANONICAL_RIVERS.map((rv) => {
+    const pts = rv.points;
+    const segCount = Math.max(0, pts.length - 1);
+    const chunks: RiverSegmentChunk[] = [];
+    for (let start = 0; start < segCount; start += RIVER_CHUNK_SIZE) {
+      const end = Math.min(segCount, start + RIVER_CHUNK_SIZE);
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minZ = Infinity;
+      let maxZ = -Infinity;
+      for (let k = start; k <= end; k += 1) {
+        const [px, pz] = pts[k]!;
+        if (px < minX) minX = px;
+        if (px > maxX) maxX = px;
+        if (pz < minZ) minZ = pz;
+        if (pz > maxZ) maxZ = pz;
+      }
+      chunks.push({ start, end, minX, maxX, minZ, maxZ });
+    }
+    return chunks;
+  });
+
 function smooth01(t: number): number {
   const c = t <= 0 ? 0 : t >= 1 ? 1 : t;
   return c * c * (3 - 2 * c);
@@ -389,12 +422,19 @@ export function applyTerraConaHydrologyElevation(
         continue;
       }
       const pts = river.points;
+      const chunks = RIVER_CHUNK_AABBS[i]!;
       let bestSq = Infinity;
-      for (let s = 0; s + 1 < pts.length; s += 1) {
-        const a = pts[s]!;
-        const b = pts[s + 1]!;
-        const dSq = pointToSegmentDistanceSq(x, z, a[0], a[1], b[0], b[1]);
-        if (dSq < bestSq) bestSq = dSq;
+      for (let c = 0; c < chunks.length; c += 1) {
+        const ch = chunks[c]!;
+        if (x < ch.minX - pad || x > ch.maxX + pad || z < ch.minZ - pad || z > ch.maxZ + pad) {
+          continue;
+        }
+        for (let s = ch.start; s < ch.end; s += 1) {
+          const a = pts[s]!;
+          const b = pts[s + 1]!;
+          const dSq = pointToSegmentDistanceSq(x, z, a[0], a[1], b[0], b[1]);
+          if (dSq < bestSq) bestSq = dSq;
+        }
       }
       const widthMod = 1 + shoreWobble(x * 1.1, z * 1.1) * 0.9;
       const bank = river.bankWidthWu * widthMod;
@@ -471,12 +511,19 @@ export function sampleTerraConaHydrologyMask(
       continue;
     }
     const pts = river.points;
+    const chunks = RIVER_CHUNK_AABBS[i]!;
     let bestSq = Infinity;
-    for (let s = 0; s + 1 < pts.length; s += 1) {
-      const a = pts[s]!;
-      const b = pts[s + 1]!;
-      const dSq = pointToSegmentDistanceSq(x, z, a[0], a[1], b[0], b[1]);
-      if (dSq < bestSq) bestSq = dSq;
+    for (let c = 0; c < chunks.length; c += 1) {
+      const ch = chunks[c]!;
+      if (x < ch.minX - maxR || x > ch.maxX + maxR || z < ch.minZ - maxR || z > ch.maxZ + maxR) {
+        continue;
+      }
+      for (let s = ch.start; s < ch.end; s += 1) {
+        const a = pts[s]!;
+        const b = pts[s + 1]!;
+        const dSq = pointToSegmentDistanceSq(x, z, a[0], a[1], b[0], b[1]);
+        if (dSq < bestSq) bestSq = dSq;
+      }
     }
     if (bestSq < maxR * maxR) {
       const d = Math.sqrt(bestSq);

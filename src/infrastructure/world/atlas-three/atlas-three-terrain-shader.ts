@@ -94,7 +94,21 @@ export function enhanceWorldTerrainMaterial(
           `#include <common>
 varying vec3 vAtlasWorldPos;
 varying vec3 vAtlasWorldNormal;
-varying vec3 vAtlasVertColor;`,
+varying vec3 vAtlasVertColor;
+varying vec2 vAtlasWpW;
+float atlasVHash2(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+}
+float atlasVVNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(atlasVHash2(i), atlasVHash2(i + vec2(1.0, 0.0)), u.x),
+    mix(atlasVHash2(i + vec2(0.0, 1.0)), atlasVHash2(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  );
+}`,
         )
         .replace(
           '#include <worldpos_vertex>',
@@ -102,6 +116,8 @@ varying vec3 vAtlasVertColor;`,
 vec4 atlasWp = modelMatrix * vec4(transformed, 1.0);
 vAtlasWorldPos = atlasWp.xyz;
 vAtlasWorldNormal = normalize(mat3(modelMatrix) * objectNormal);
+vec2 atlasVwarp = vec2(atlasVVNoise(atlasWp.xz * 0.015 + vec2(1.3, 4.7)), atlasVVNoise(atlasWp.xz * 0.015 + vec2(6.2, -3.1))) - 0.5;
+vAtlasWpW = atlasWp.xz + atlasVwarp * 22.0;
 #ifdef USE_COLOR
 vAtlasVertColor = color.rgb;
 #else
@@ -116,6 +132,7 @@ vAtlasVertColor = vec3(1.0);
 varying vec3 vAtlasWorldPos;
 varying vec3 vAtlasWorldNormal;
 varying vec3 vAtlasVertColor;
+varying vec2 vAtlasWpW;
 ${terraCona ? `uniform float uTerraConaActive;
 uniform float uTerraConaSpan;
 uniform vec4 uTerraConaCityHub;
@@ -218,8 +235,8 @@ vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
     }
   } else` : ''}
   {
-  vec2 warp = vec2(atlasVNoise(wp * 0.015 + vec2(1.3, 4.7)), atlasVNoise(wp * 0.015 + vec2(6.2, -3.1))) - 0.5;
-  vec2 wpW = wp + warp * 22.0;
+  vec2 wpW = vAtlasWpW;
+  vec2 warp = (wpW - wp) * (1.0 / 22.0);
   float macro = atlasRotFbm(wpW * 0.009 + vec2(3.7, -2.1));
   float mid = atlasRotFbm(ATLAS_ROT * wpW * 0.068 + vec2(-5.2, 8.4));
   float micro = atlasRotFbm(ATLAS_ROT * wp * 0.72 + warp * 2.2);
@@ -367,8 +384,6 @@ vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
 ${enableDetailShader && terraCona ? `{
   if (uTerraConaActive > 0.5 && uTerraConaPolitical < 0.5 && vAtlasWorldPos.y > -0.05) {
     vec2 nWp = vAtlasWorldPos.xz;
-    vec2 nWarp = vec2(atlasVNoise(nWp * 0.015 + vec2(1.3, 4.7)), atlasVNoise(nWp * 0.015 + vec2(6.2, -3.1))) - 0.5;
-    vec2 nWpW = nWp + nWarp * 22.0;
     float slopeN = 1.0 - clamp(vAtlasWorldNormal.y, 0.0, 1.0);
     float distFadeN = mix(1.0, 0.36, smoothstep(160.0, 720.0, uTerraConaSpan));
     vec3 worldPerturb;
@@ -378,7 +393,7 @@ ${enableDetailShader && terraCona ? `{
       if (uTerraConaCityHub.w > 0.5) {
         cityMaskN = (1.0 - smoothstep(uTerraConaCityHub.z * 0.30, uTerraConaCityHub.z * 0.92, length(nWp - uTerraConaCityHub.xy))) * (1.0 - rockMaskN);
       }
-      vec3 gNor = rockMaskN < 0.98 ? sampleDualScale(uPbrGroundNor, nWpW, 0.075, 0.5) * 2.0 - 1.0 : vec3(0.0, 0.0, 1.0);
+      vec3 gNor = rockMaskN < 0.98 ? sampleDualScale(uPbrGroundNor, vAtlasWpW, 0.075, 0.5) * 2.0 - 1.0 : vec3(0.0, 0.0, 1.0);
       if (cityMaskN > 0.02) {
         vec3 cNor = sampleDualScale(uPbrGroundNor, nWp, 0.18, 0.5) * 2.0 - 1.0;
         gNor = mix(gNor, cNor, cityMaskN * 0.85);
@@ -417,10 +432,7 @@ ${enableDetailShader && terraCona ? `{
   float snowR = smoothstep(28.0, 39.0, wyR) * (1.0 - smoothstep(0.26, 0.46, slopeR)) * (1.0 - clamp(max(isTomarakR, isFusaiR), 0.0, 1.0));
   float sampledRough = mix(0.92, 0.74, rockR);
   ${enableDetailShader && terraCona ? `if (uPbrReady > 0.5 && wyR > -0.35) {
-    vec2 rWp = vAtlasWorldPos.xz;
-    vec2 rWarp = vec2(atlasVNoise(rWp * 0.015 + vec2(1.3, 4.7)), atlasVNoise(rWp * 0.015 + vec2(6.2, -3.1))) - 0.5;
-    vec2 rWpW = rWp + rWarp * 22.0;
-    float gR = texture2D(uPbrGroundRough, rWpW * 0.075).g;
+    float gR = texture2D(uPbrGroundRough, vAtlasWpW * 0.075).g;
     float rR = clamp(sampleTriplanar(uPbrGroundRough, vAtlasWorldPos, vAtlasWorldNormal, 0.115).g * 0.85, 0.56, 0.86);
     sampledRough = mix(gR, rR, rockR);
     if (uTerraConaCityHub.w > 0.5) {
@@ -513,7 +525,7 @@ if (atlasFallbackCount > 0 &&
     }
   };
   mat.customProgramCacheKey = () =>
-    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v15`;
+    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v16`;
   mat.needsUpdate = true;
   return mat;
 }

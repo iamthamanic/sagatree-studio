@@ -14,12 +14,25 @@
  * Zero React, zero `src/app/**`, zero `server/**` imports.
  */
 import * as THREE from 'three';
+import {
+  SOLAVIS_SOFT_TOON_MOOD_PRESETS,
+  SOLAVIS_SOFT_TOON_SURFACE_DEFAULTS,
+  type SolavisSoftToonLightingMood,
+} from './soft-toon';
 
 export type SolavisHairSlot = 'hair' | 'beard' | 'eyebrows';
 
 export type SolavisHairAlphaMode = 'opaque' | 'alpha-hash';
 
 export type SolavisHairRootPolarity = 'top' | 'bottom';
+
+export interface SolavisHairSoftToonOptions {
+  readonly lightingMood?: SolavisSoftToonLightingMood;
+  readonly strength?: number;
+  readonly shadowTint?: THREE.ColorRepresentation;
+  readonly rimColor?: THREE.ColorRepresentation;
+  readonly rimStrength?: number;
+}
 
 export interface SolavisHairSourceMaps {
   readonly map?: THREE.Texture | null;
@@ -46,7 +59,12 @@ export interface SolavisHairMaterialParams {
   readonly rootSpanY?: number;
   readonly specularShift?: number;
   readonly strandAxis?: readonly [number, number, number];
+  /** View-space light direction vector. */
   readonly lightDirection?: readonly [number, number, number];
+  /** Optional Soft-Toon lighting curve aligned with skin/garment mood presets. */
+  readonly softToon?: boolean | SolavisHairSoftToonOptions;
+  /** Note: `alphaMode: 'alpha-hash'` always excludes outline (fail-closed). */
+  readonly outlineExcluded?: boolean;
   readonly sourceMaps?: SolavisHairSourceMaps;
 }
 
@@ -61,6 +79,10 @@ export interface SolavisHairShaderUniforms {
   readonly uHairSpecShift: { value: number };
   readonly uHairStrandAxis: { value: THREE.Vector3 };
   readonly uHairLightDir: { value: THREE.Vector3 };
+  readonly uHairSoftToonStrength: { value: number };
+  readonly uHairShadowTint: { value: THREE.Color };
+  readonly uHairRimColor: { value: THREE.Color };
+  readonly uHairRimStrength: { value: number };
 }
 
 export interface SolavisHairMaterialHandle {
@@ -69,10 +91,17 @@ export interface SolavisHairMaterialHandle {
   readonly ownsTextures: false;
   alphaMode: SolavisHairAlphaMode;
   customSide: THREE.Side | undefined;
+  outlineExcluded: boolean | undefined;
+  softToonMood: SolavisSoftToonLightingMood;
   readonly uniforms: SolavisHairShaderUniforms;
 }
 
 const SOLAVIS_HAIR_CACHE_KEY = 'solavis-hair-v1';
+const HAIR_SOFT_TOON = SOLAVIS_SOFT_TOON_SURFACE_DEFAULTS.hair;
+const HAIR_ST_EDGE_LOW = (HAIR_SOFT_TOON.terminatorShift - HAIR_SOFT_TOON.terminatorSoftness).toFixed(3);
+const HAIR_ST_EDGE_HIGH = (HAIR_SOFT_TOON.terminatorShift + HAIR_SOFT_TOON.terminatorSoftness).toFixed(3);
+const HAIR_ST_BLEND = (0.58 * HAIR_SOFT_TOON.shadowStrengthScale).toFixed(3);
+const HAIR_ST_RIM_SCALE = HAIR_SOFT_TOON.rimStrengthScale;
 
 const DEFAULT_BASE_COLOR: Readonly<Record<SolavisHairSlot, string>> = {
   hair: '#3A281E',
@@ -158,6 +187,10 @@ function injectHairShader(
     shader.uniforms.uHairSpecShift = uniforms.uHairSpecShift;
     shader.uniforms.uHairStrandAxis = uniforms.uHairStrandAxis;
     shader.uniforms.uHairLightDir = uniforms.uHairLightDir;
+    shader.uniforms.uHairSoftToonStrength = uniforms.uHairSoftToonStrength;
+    shader.uniforms.uHairShadowTint = uniforms.uHairShadowTint;
+    shader.uniforms.uHairRimColor = uniforms.uHairRimColor;
+    shader.uniforms.uHairRimStrength = uniforms.uHairRimStrength;
 
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -180,10 +213,13 @@ vSolavisHairLocalY = transformed.y;`,
   #ifdef USE_SKINNING
     hAxis = ( skinMatrix * vec4( hAxis, 0.0 ) ).xyz;
   #endif
+  #ifdef USE_BATCHING
+    hAxis = mat3( batchingMatrix ) * hAxis;
+  #endif
   #ifdef USE_INSTANCING
     hAxis = mat3( instanceMatrix ) * hAxis;
   #endif
-  vec3 hAxisView = normalMatrix * hAxis;
+  vec3 hAxisView = mat3( modelViewMatrix ) * hAxis;
   float hAxisLen = length( hAxisView );
   vSolavisHairStrandAxis = hAxisLen > 0.0001 ? hAxisView / hAxisLen : vec3( 0.0, 1.0, 0.0 );
 }`,
@@ -202,6 +238,10 @@ uniform float uHairRootMinY;
 uniform float uHairRootSpanY;
 uniform float uHairSpecShift;
 uniform vec3 uHairLightDir;
+uniform float uHairSoftToonStrength;
+uniform vec3 uHairShadowTint;
+uniform vec3 uHairRimColor;
+uniform float uHairRimStrength;
 varying float vSolavisHairLocalY;
 varying vec3 vSolavisHairStrandAxis;`,
       )
@@ -248,6 +288,16 @@ varying vec3 vSolavisHairStrandAxis;`,
   float rawY = clamp((vSolavisHairLocalY - uHairRootMinY) / max(0.02, uHairRootSpanY), 0.0, 1.0);
   float rootToTip = mix(rawY, 1.0 - rawY, clamp(uHairRootPolarity, 0.0, 1.0));
   float tipMask = smoothstep(0.08, 0.55, rootToTip);
+  if (uHairSoftToonStrength > 0.001) {
+    float stNdotL = dot(hN, hL);
+    float stBand = smoothstep(${HAIR_ST_EDGE_LOW}, ${HAIR_ST_EDGE_HIGH}, stNdotL);
+    vec3 stShade = diffuseColor.rgb * uHairShadowTint;
+    vec3 stBase = mix(stShade, diffuseColor.rgb, stBand);
+    outgoingLight = mix(outgoingLight, mix(outgoingLight, stBase, ${HAIR_ST_BLEND}), clamp(uHairSoftToonStrength, 0.0, 1.0) * (1.0 - stBand * 0.55));
+    float stNdotV = clamp(dot(hN, hV), 0.0, 1.0);
+    float stRim = pow(max(1.0 - stNdotV, 0.0001), 2.9) * smoothstep(-0.2, 0.55, stNdotL + 0.35);
+    outgoingLight += uHairRimColor * stRim * max(0.0, uHairRimStrength) * clamp(uHairSoftToonStrength, 0.0, 1.0);
+  }
   outgoingLight += uHairHighlightColor * kkBand * max(0.0, uHairHighlightStrength) * tipMask;
 }
 #include <opaque_fragment>`,
@@ -259,12 +309,9 @@ export function getSolavisHairMaterialHandle(
   material: THREE.Material | null | undefined,
 ): SolavisHairMaterialHandle | null {
   if (!material) return null;
-  const fromMap = HAIR_HANDLES.get(material);
-  if (fromMap) return fromMap;
-  const ud = material.userData as { solavisHair?: SolavisHairMaterialHandle } | undefined;
-  const candidate = ud?.solavisHair;
-  if (!candidate || candidate.kind !== SOLAVIS_HAIR_CACHE_KEY) return null;
-  return candidate;
+  const ud = material.userData as { solavisHairDisposed?: boolean } | undefined;
+  if (ud?.solavisHairDisposed) return null;
+  return HAIR_HANDLES.get(material) ?? null;
 }
 
 /**
@@ -303,6 +350,16 @@ export function createSolavisHairMaterial(
   const safeRootMinY =
     typeof params.rootMinY === 'number' && Number.isFinite(params.rootMinY) ? params.rootMinY : 0;
 
+  const softToonCfg = typeof params.softToon === 'object' ? params.softToon : undefined;
+  const softToonMood: SolavisSoftToonLightingMood = softToonCfg?.lightingMood ?? 'daylight';
+  const moodPreset = SOLAVIS_SOFT_TOON_MOOD_PRESETS[softToonMood];
+  const initialSoftToonStrength =
+    params.softToon === true
+      ? 1
+      : softToonCfg
+        ? clampUnit(softToonCfg.strength ?? 1, 1)
+        : 0;
+
   const uniforms: SolavisHairShaderUniforms = {
     uHairHighlightColor: {
       value: new THREE.Color(params.highlightColor ?? DEFAULT_HIGHLIGHT_COLOR[slot]),
@@ -318,6 +375,17 @@ export function createSolavisHairMaterial(
     uHairSpecShift: { value: clampRange(params.specularShift ?? 0.14, -0.8, 0.8, 0.14) },
     uHairStrandAxis: { value: strandVec },
     uHairLightDir: { value: lightVec },
+    uHairSoftToonStrength: { value: initialSoftToonStrength },
+    uHairShadowTint: { value: new THREE.Color(softToonCfg?.shadowTint ?? moodPreset.shadowTint) },
+    uHairRimColor: { value: new THREE.Color(softToonCfg?.rimColor ?? moodPreset.rimColor) },
+    uHairRimStrength: {
+      value: clampRange(
+        softToonCfg?.rimStrength ?? moodPreset.rimStrength * HAIR_ST_RIM_SCALE,
+        0,
+        1.5,
+        moodPreset.rimStrength * HAIR_ST_RIM_SCALE,
+      ),
+    },
   };
 
   const handle: SolavisHairMaterialHandle = {
@@ -326,21 +394,30 @@ export function createSolavisHairMaterial(
     ownsTextures: false,
     alphaMode,
     customSide: params.side,
+    outlineExcluded: params.outlineExcluded,
+    softToonMood,
     uniforms,
   };
   HAIR_HANDLES.set(material, handle);
-  (material.userData as { solavisHair?: { kind: string; slot: SolavisHairSlot; ownsTextures: false } }).solavisHair = {
+  const ud = material.userData as {
+    solavisHair?: { kind: string; slot: SolavisHairSlot; ownsTextures: false; alphaMode: SolavisHairAlphaMode };
+    solavisOutlineExclude?: boolean;
+  };
+  ud.solavisHair = {
     kind: SOLAVIS_HAIR_CACHE_KEY,
     slot,
     ownsTextures: false,
+    alphaMode,
   };
+  ud.solavisOutlineExclude = params.outlineExcluded ?? (alphaMode === 'alpha-hash' || Boolean(maps?.alphaMap));
   injectHairShader(material, uniforms);
 
-  material.clone = (): THREE.MeshStandardMaterial =>
-    createSolavisHairMaterial({
+  material.clone = (): THREE.MeshStandardMaterial => {
+    const cloned = createSolavisHairMaterial({
       slot: handle.slot,
       alphaMode: handle.alphaMode,
       side: handle.customSide,
+      outlineExcluded: handle.outlineExcluded,
       baseColor: material.color.clone(),
       highlightColor: uniforms.uHairHighlightColor.value.clone(),
       highlightStrength: uniforms.uHairHighlightStrength.value,
@@ -362,6 +439,13 @@ export function createSolavisHairMaterial(
         uniforms.uHairLightDir.value.y,
         uniforms.uHairLightDir.value.z,
       ],
+      softToon: {
+        lightingMood: handle.softToonMood,
+        strength: uniforms.uHairSoftToonStrength.value,
+        shadowTint: uniforms.uHairShadowTint.value.clone(),
+        rimColor: uniforms.uHairRimColor.value.clone(),
+        rimStrength: uniforms.uHairRimStrength.value,
+      },
       sourceMaps: {
         map: material.map,
         normalMap: material.normalMap,
@@ -371,6 +455,20 @@ export function createSolavisHairMaterial(
         alphaMap: material.alphaMap,
       },
     });
+    if (material.name) cloned.name = material.name;
+    cloned.emissive.copy(material.emissive);
+    cloned.emissiveMap = material.emissiveMap;
+    cloned.emissiveIntensity = material.emissiveIntensity;
+    cloned.aoMapIntensity = material.aoMapIntensity;
+    cloned.envMapIntensity = material.envMapIntensity;
+    cloned.normalScale.copy(material.normalScale);
+    cloned.bumpMap = material.bumpMap;
+    cloned.bumpScale = material.bumpScale;
+    cloned.vertexColors = material.vertexColors;
+    cloned.fog = material.fog;
+    cloned.toneMapped = material.toneMapped;
+    return cloned;
+  };
 
   return material;
 }
@@ -447,15 +545,60 @@ export function updateSolavisHairMaterial(
   if (patch.lightDirection !== undefined) {
     setNormalizedVec3(handle.uniforms.uHairLightDir.value, patch.lightDirection, DEFAULT_LIGHT_DIR);
   }
+  if (patch.softToon !== undefined) {
+    if (patch.softToon === false) {
+      handle.uniforms.uHairSoftToonStrength.value = 0;
+    } else if (patch.softToon === true) {
+      handle.uniforms.uHairSoftToonStrength.value = 1;
+    } else {
+      const mood = patch.softToon.lightingMood ?? handle.softToonMood;
+      const preset = SOLAVIS_SOFT_TOON_MOOD_PRESETS[mood];
+      handle.softToonMood = mood;
+      handle.uniforms.uHairSoftToonStrength.value = clampUnit(
+        patch.softToon.strength ?? handle.uniforms.uHairSoftToonStrength.value,
+        handle.uniforms.uHairSoftToonStrength.value,
+      );
+      if (patch.softToon.shadowTint !== undefined) {
+        handle.uniforms.uHairShadowTint.value.set(patch.softToon.shadowTint);
+      } else if (patch.softToon.lightingMood !== undefined) {
+        handle.uniforms.uHairShadowTint.value.set(preset.shadowTint);
+      }
+      if (patch.softToon.rimColor !== undefined) {
+        handle.uniforms.uHairRimColor.value.set(patch.softToon.rimColor);
+      } else if (patch.softToon.lightingMood !== undefined) {
+        handle.uniforms.uHairRimColor.value.set(preset.rimColor);
+      }
+      if (patch.softToon.rimStrength !== undefined) {
+        handle.uniforms.uHairRimStrength.value = clampRange(
+          patch.softToon.rimStrength,
+          0,
+          1.5,
+          handle.uniforms.uHairRimStrength.value,
+        );
+      } else if (patch.softToon.lightingMood !== undefined) {
+        handle.uniforms.uHairRimStrength.value = preset.rimStrength * HAIR_ST_RIM_SCALE;
+      }
+    }
+  }
+  if (patch.outlineExcluded !== undefined) {
+    handle.outlineExcluded = patch.outlineExcluded;
+  }
 
+  const ud = material.userData as {
+    solavisHair?: { alphaMode?: SolavisHairAlphaMode };
+    solavisOutlineExclude?: boolean;
+  };
   if (patch.alphaMode !== undefined || patch.side !== undefined) {
     const nextMode = patch.alphaMode ?? handle.alphaMode;
     const nextSide = patch.side !== undefined ? patch.side : handle.customSide;
     const recompile = applyAlphaMode(material, nextMode, nextSide);
     handle.alphaMode = nextMode;
+    if (ud.solavisHair) ud.solavisHair.alphaMode = nextMode;
     if (patch.side !== undefined) handle.customSide = patch.side;
     if (recompile) material.needsUpdate = true;
   }
+  ud.solavisOutlineExclude =
+    handle.outlineExcluded ?? (handle.alphaMode === 'alpha-hash' || Boolean(material.alphaMap));
   return true;
 }
 
@@ -502,11 +645,7 @@ export function upgradeObject3DHairMaterials(
     let replacedAny = false;
     const nextMaterials = materials.map((mat) => {
       if (mat instanceof THREE.MeshStandardMaterial && getSolavisHairMaterialHandle(mat)) {
-        updateSolavisHairMaterial(mat, {
-          ...params,
-          ...(params.rootMinY !== undefined ? { rootMinY: params.rootMinY } : {}),
-          ...(params.rootSpanY !== undefined ? { rootSpanY: params.rootSpanY } : {}),
-        });
+        updateSolavisHairMaterial(mat, params);
         return mat;
       }
       if (!(mat instanceof THREE.MeshStandardMaterial) && !(mat instanceof THREE.MeshPhysicalMaterial)) {
@@ -533,6 +672,7 @@ export function upgradeObject3DHairMaterials(
           alphaMap: mat.alphaMap,
         },
       });
+      if (mat.name) hairMat.name = mat.name;
       hairMat.emissive.copy(mat.emissive);
       hairMat.emissiveMap = mat.emissiveMap;
       hairMat.emissiveIntensity = mat.emissiveIntensity;
@@ -544,6 +684,9 @@ export function upgradeObject3DHairMaterials(
       hairMat.vertexColors = mat.vertexColors;
       hairMat.fog = mat.fog;
       hairMat.toneMapped = mat.toneMapped;
+      const hairUd = hairMat.userData as { solavisOutlineExclude?: boolean };
+      hairUd.solavisOutlineExclude =
+        params.outlineExcluded ?? (hairMat.alphaHash || Boolean(mat.alphaMap));
       upgradedMap.set(mat, hairMat);
       created.push(hairMat);
       replacedAny = true;

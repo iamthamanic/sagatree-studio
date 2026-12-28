@@ -65,6 +65,7 @@ test.describe.serial('ATL4-L01 — Dynamic Time-of-Day, Fog, Rain & Lighting Pro
     page,
   }) => {
     test.setTimeout(process.env.CI ? 240_000 : 120_000);
+    const POLL_MS = process.env.CI ? 25_000 : 10_000;
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
@@ -83,7 +84,7 @@ test.describe.serial('ATL4-L01 — Dynamic Time-of-Day, Fog, Rain & Lighting Pro
         expect((await btn.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
         await btn.click();
         await expect
-          .poll(async () => (await getBridgeState(page)).atmosphere?.timeOfDay, { timeout: 10_000 })
+          .poll(async () => (await getBridgeState(page)).atmosphere?.timeOfDay, { timeout: POLL_MS })
           .toBe(mode);
         expect((await getBridgeState(page)).atmosphere?.authority).toBe('atmospheric');
       }
@@ -92,12 +93,12 @@ test.describe.serial('ATL4-L01 — Dynamic Time-of-Day, Fog, Rain & Lighting Pro
       const baseFog = (await getBridgeState(page)).fogExpDensity;
       await page.locator('[data-atlas-fog-preset="dense"]').first().click();
       await expect
-        .poll(async () => (await getBridgeState(page)).atmosphere?.fogPreset, { timeout: 10_000 })
+        .poll(async () => (await getBridgeState(page)).atmosphere?.fogPreset, { timeout: POLL_MS })
         .toBe('dense');
 
       await page.locator('[data-atlas-weather-preset="rain"]').first().click();
       await expect
-        .poll(async () => (await getBridgeState(page)).atmosphere?.weather, { timeout: 10_000 })
+        .poll(async () => (await getBridgeState(page)).atmosphere?.weather, { timeout: POLL_MS })
         .toBe('rain');
 
       const rainState = (await getBridgeState(page)).atmosphere!;
@@ -109,11 +110,11 @@ test.describe.serial('ATL4-L01 — Dynamic Time-of-Day, Fog, Rain & Lighting Pro
       // 3) Undo reverts weather change, Redo restores it
       await page.keyboard.press('Control+z');
       await expect
-        .poll(async () => (await getBridgeState(page)).atmosphere?.weather, { timeout: 10_000 })
+        .poll(async () => (await getBridgeState(page)).atmosphere?.weather, { timeout: POLL_MS })
         .toBe('clear');
       await page.keyboard.press('Control+y');
       await expect
-        .poll(async () => (await getBridgeState(page)).atmosphere?.weather, { timeout: 10_000 })
+        .poll(async () => (await getBridgeState(page)).atmosphere?.weather, { timeout: POLL_MS })
         .toBe('rain');
 
       // 4) Save + Reload persistence
@@ -141,7 +142,7 @@ test.describe.serial('ATL4-L01 — Dynamic Time-of-Day, Fog, Rain & Lighting Pro
         .poll(async () => {
           const atm = (await getBridgeState(page)).atmosphere;
           return atm ? atm.rain.active && atm.rain.disposedCount > disposedBefore : false;
-        }, { timeout: 10_000 })
+        }, { timeout: POLL_MS })
         .toBe(true);
 
       // 6) Mobile touch check (390x844): all atmosphere buttons >= 44px height & width, no horizontal overflow

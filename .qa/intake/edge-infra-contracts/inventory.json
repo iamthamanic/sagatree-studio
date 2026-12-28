@@ -30793,7 +30793,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/hair-material.ts",
-            "sha256": "a4f2845cecd73f118e0d2956bb78abaa7e160d9b52c8ff1730a143b931e25109"
+            "sha256": "8e9c2767718783574275b571867509cd50eb7933268c52ac3f1206395fb1582b"
           },
           {
             "path": "src/infrastructure/solavis-engine/ibl.ts",
@@ -30801,15 +30801,19 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "ce029095ff3cc57c4bb9c27ab63a01cca7fbe0f5afc9cca991428b566e2760bf"
+            "sha256": "8acc5906dc2bf28b42cf2ee85ecc29a3ffa57937f51a35d46844218edc44f9c7"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
             "sha256": "3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621"
           },
           {
+            "path": "src/infrastructure/solavis-engine/outline.ts",
+            "sha256": "2e2b671d43bef02b1877e52bf3a947448dd43629f6537251b031fd4739f1a47b"
+          },
+          {
             "path": "src/infrastructure/solavis-engine/pbr.ts",
-            "sha256": "682df1c1cf2f3b1de032236263573400aa8cc344ef33681e4b83711df6c6bfd0"
+            "sha256": "36b01235edd46b04aaf2bb4fa332c5d9b6c152db5a935ca1cceadf7895fa0fbf"
           },
           {
             "path": "src/infrastructure/solavis-engine/postfx.ts",
@@ -30818,6 +30822,10 @@
           {
             "path": "src/infrastructure/solavis-engine/quality.ts",
             "sha256": "d119293f5868e87ac38b3192d844bf65e9e906d26af79da63ab4f3c4f9692d0f"
+          },
+          {
+            "path": "src/infrastructure/solavis-engine/soft-toon.ts",
+            "sha256": "d2bc1b67060727ab16f9b8adc682fcfa269172fe6c0365223f518a863f3d6e9d"
           },
           {
             "path": "src/infrastructure/solavis-engine/stage.ts",
@@ -30857,7 +30865,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "eca9b927129fc4aa7e88e2b1f5599343ba179a78d47319ceed9dfa83c6eb9dc8",
+      "sourceContractSha256": "fe2b57e3c26bb5daa049c63466c96df39a0e6567b44229e832fc66bd890a2f9f",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -40454,7 +40462,7 @@
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-hydrology.ts",
-            "sha256": "1c3fcf6f1233758c4969e2ccb216fb5f9ed31098d6f68edb9c797fc6cfc210f9"
+            "sha256": "7e2d8c4cbf2c4d3dacd72a0e10e85b6179c6bdf637b1029e02b05a321d6a5e83"
           },
           {
             "path": "src/domains/world/auenwelt/terra-cona-interior-archetypes.ts",
@@ -40722,7 +40730,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/hair-material.ts",
-            "sha256": "a4f2845cecd73f118e0d2956bb78abaa7e160d9b52c8ff1730a143b931e25109"
+            "sha256": "8e9c2767718783574275b571867509cd50eb7933268c52ac3f1206395fb1582b"
           },
           {
             "path": "src/infrastructure/solavis-engine/ibl.ts",
@@ -40730,15 +40738,19 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "ce029095ff3cc57c4bb9c27ab63a01cca7fbe0f5afc9cca991428b566e2760bf"
+            "sha256": "8acc5906dc2bf28b42cf2ee85ecc29a3ffa57937f51a35d46844218edc44f9c7"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
             "sha256": "3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621"
           },
           {
+            "path": "src/infrastructure/solavis-engine/outline.ts",
+            "sha256": "2e2b671d43bef02b1877e52bf3a947448dd43629f6537251b031fd4739f1a47b"
+          },
+          {
             "path": "src/infrastructure/solavis-engine/pbr.ts",
-            "sha256": "682df1c1cf2f3b1de032236263573400aa8cc344ef33681e4b83711df6c6bfd0"
+            "sha256": "36b01235edd46b04aaf2bb4fa332c5d9b6c152db5a935ca1cceadf7895fa0fbf"
           },
           {
             "path": "src/infrastructure/solavis-engine/postfx.ts",
@@ -40747,6 +40759,10 @@
           {
             "path": "src/infrastructure/solavis-engine/quality.ts",
             "sha256": "d119293f5868e87ac38b3192d844bf65e9e906d26af79da63ab4f3c4f9692d0f"
+          },
+          {
+            "path": "src/infrastructure/solavis-engine/soft-toon.ts",
+            "sha256": "d2bc1b67060727ab16f9b8adc682fcfa269172fe6c0365223f518a863f3d6e9d"
           },
           {
             "path": "src/infrastructure/solavis-engine/stage.ts",
@@ -40974,7 +40990,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts",
-            "sha256": "b1dda015c8b757856d9a502037a3ba6e525d4091c237b61e91463d62721b8cd4"
+            "sha256": "aa96143eb18ae724a88a86281bf2fcc8df99fe9c310b5e863f51d996eb3dd5a9"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts",
@@ -41058,7 +41074,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "c0366fb171dce09db046ffcb6fd6b9e133fb44ea73ce2271d1a1129a17b7b2f1",
+      "sourceContractSha256": "3b8a0b04937af2fc3ab57bac9246d43df7fce4667a2a52fe3239bb2632e83f8f",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -44267,7 +44283,7 @@
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts",
           "line": 44,
-          "endLine": 519,
+          "endLine": 531,
           "name": "enhanceWorldTerrainMaterial"
         },
         {
