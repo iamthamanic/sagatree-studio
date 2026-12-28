@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-inventory.json](source-contracts/infra-inventory.json) (SHA-256 `1911672f3194e2cc7f3d5ba69028d1ebf73599c9e1d8d7efef30aa5701590a6d`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-inventory.json](source-contracts/infra-inventory.json) (SHA-256 `9b18b931c24840124031703a7f3843c696d91c2317f444fdf20323979d18c4a3`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -1021,7 +1021,7 @@ async function invokeHost(body: Record<string, unknown>): Promise<FunctionRespon
 | `src/domains/character/avatar/creator-style-contract.ts` | `e4b2398fda46d51138bcf1ce940675df52a3beaf1000ccce7ae7c8d60084d9c9` |
 | `src/domains/character/avatar/face-anchor-contract.ts` | `e302f0b6ab5827217a8bd30aa0a77fa8b0147c429b32a48b15c312f4cd778b5a` |
 | `src/domains/character/avatar/morph-contract.ts` | `5b630c4d4cd2017b12102827785bcec22a909957d448c613008dffc1a6e0668b` |
-| `src/domains/character/avatar/morph-sculptor-catalog.ts` | `75c910ecfd6a8af6b6a384a791f3bdab7e399ed6ed970243a6396c7517b89cbb` |
+| `src/domains/character/avatar/morph-sculptor-catalog.ts` | `cb3f74632dc2844a205f2713df40ef4aa7604d87bb5cdd53cff83d135902dee0` |
 | `src/domains/character/domain/character.entity.ts` | `296426ce5455d820d0ae0e249a9fb7c1d832489a603445cb5e38361ca6f1cb84` |
 | `src/domains/character/domain/sagatree-profile.entity.ts` | `05e8ef0db1b750a537db5ef30456e6e7ec18ce49583d64f3e6c4d296cfde7f2f` |
 | `src/domains/character/inventory-v2/catalog.ts` | `f909f58dcb7c831a3626c74e51fa16ce9d4c8c118ac8b8b9ec3b7385cb1df31d` |

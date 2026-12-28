@@ -8,6 +8,7 @@
  */
 
 import { useLocale } from '../../../lib/i18n';
+import { LookSliderIcon } from './icons/LookSliderIcon';
 import {
   EYEBROW_TRAIT_IDS,
   EYEBROW_TRAIT_LABELS_DE,
@@ -201,7 +202,7 @@ export function AvatarHairStudioSection({
         </div>
         <div className="min-w-0 space-y-1">
           <div className="flex justify-between text-xs">
-            <Label htmlFor="hair-highlight-strength">{t('editors.character.avatar.highlightStrength')}</Label>
+            <Label htmlFor="hair-highlight-strength" className="inline-flex items-center gap-1.5"><LookSliderIcon iconKey="hairHighlights" className="h-[18px] w-[18px] shrink-0 text-primary" />{t('editors.character.avatar.highlightStrength')}</Label>
             <output className="font-mono">{Math.round(style.hair.highlightStrength * 100)}%</output>
           </div>
           <Slider
@@ -224,7 +225,7 @@ export function AvatarHairStudioSection({
         </div>
         <div className="min-w-0 space-y-1">
           <div className="flex justify-between text-xs">
-            <Label htmlFor="hair-graying">{t('editors.character.avatar.graying')}</Label>
+            <Label htmlFor="hair-graying" className="inline-flex items-center gap-1.5"><LookSliderIcon iconKey="hairGraying" className="h-[18px] w-[18px] shrink-0 text-primary" />{t('editors.character.avatar.graying')}</Label>
             <output className="font-mono">{Math.round(style.hair.graying * 100)}%</output>
           </div>
           <Slider

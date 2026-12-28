@@ -495,7 +495,7 @@
     },
     {
       "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
-      "sha256": "75c910ecfd6a8af6b6a384a791f3bdab7e399ed6ed970243a6396c7517b89cbb"
+      "sha256": "cb3f74632dc2844a205f2713df40ef4aa7604d87bb5cdd53cff83d135902dee0"
     },
     {
       "path": "src/domains/character/avatar/mtoon-profile.ts",

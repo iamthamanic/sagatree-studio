@@ -117,6 +117,11 @@ Each asset is built for `masculine`, `feminine`, and `neutral`. Follow-ups (`#14
 - **Starter Profiles & Rendered Portraits:** Seeded Golden-Ref `appearance.avatar` profiles for `tc-ch-mira-kell` & `tc-ch-oren-vask` (`server/src/application/terra-cona-provision/provision_auenwelt_test_saga/reference-character-avatars.ts`) with non-destructive backfill when `appearance.avatar` is absent, and registered `public/assets/avatars/thumbs/portraits/{mira-kell,oren-vask}.webp` (`512×512` `CC0-1.0`) in `src/domains/character/use-cases/sagatree-native-pregen-portraits.ts`.
 - **Self-test & E2E:** `scripts/cc-07-golden-ref-mira-oren.self-test.mjs` (registered in `scripts/test-gate.mjs`), `e2e/cc-07-golden-ref-mira-oren.spec.ts`.
 
+## Custom Look Slider SVG Icons
+- **94 bespoke `24×24` dual-opacity SVGs (`src/app/character/avatar/icons/`):** Replaced mismatched generic Phosphor placeholders (`Wrench`, `Shield`, `WaveSine`, `Cube`, `Sneaker`, `Heart`, `Diamond`, `CircleHalf`, `Brain`, `Compass`) and added matching icons across all un-iconed Style/Hair/Horn/Skin-Layer/Brush sliders (`12` anatomical region icons, `66` unique body/face morph icons in `morph-sculptor-catalog.ts`, `16` style/studio slider icons).
+- **Theme & A11y:** Uses `stroke="currentColor"`, `strokeWidth="1.6"`, round caps/joins, `base` `0.62` / `accent` `1.0` opacity (`Tief-Obsidian` Petrol `#097D92` / Gold `#DBA038` and `Warmes Papier` `#0A7385` / `#C48828`), `aria-hidden="true"`, `focusable="false"`, and prototype-safe `Object.prototype.hasOwnProperty.call` lookup in `LookSliderIcon.tsx`.
+- **Self-test:** `scripts/character-look-slider-icons.self-test.mjs` (registered in `scripts/test-gate.mjs`).
+
 ## LiveAct Face Tracking
 - **Gaze contract:** `gazeMode: "bones"` — canonical `leftEye` / `rightEye` LookAt bones handle 8 `eyeLook*` channels; remaining 44 unique ARKit channels bind across 46 VRM 1.0 expressions (2 preset `blinkLeft`/`blinkRight` mirroring `eyeBlinkLeft`/`eyeBlinkRight` + 44 custom).
 - **UI & transport:** `src/app/character/liveact/*` (camera preview, calibration, overlay, diagnostics), `src/app/session/liveact/useLiveActSessionTransport.ts`.

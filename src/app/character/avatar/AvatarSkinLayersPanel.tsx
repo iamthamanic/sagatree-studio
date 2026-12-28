@@ -9,6 +9,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../../lib/i18n';
+import { LookSliderIcon } from './icons/LookSliderIcon';
 import {
   DiceFive,
   Eye,
@@ -515,7 +516,7 @@ export function AvatarSkinLayersPanel({
                     <div className="grid grid-cols-1 items-end gap-3 @[460px]/controls:grid-cols-[1fr_auto]">
                       <div className="min-w-0 space-y-1">
                         <div className="flex justify-between text-xs">
-                          <Label htmlFor={`${idPrefix}-metallic`}>{t('editors.character.avatar.metallic')}</Label>
+                          <Label htmlFor={`${idPrefix}-metallic`} className="inline-flex items-center gap-1.5"><LookSliderIcon iconKey="lipMetallic" className="h-[18px] w-[18px] shrink-0 text-primary" />{t('editors.character.avatar.metallic')}</Label>
                           <output className="font-mono">
                             {Math.round((layer.metallic ?? 0) * 100)}%
                           </output>
@@ -673,7 +674,7 @@ export function AvatarSkinLayersPanel({
                   </div>
                   <div className="min-w-0 space-y-1">
                     <div className="flex justify-between text-xs">
-                      <Label htmlFor={`${idPrefix}-opacity`}>{t('editors.character.avatar.opacity')}</Label>
+                      <Label htmlFor={`${idPrefix}-opacity`} className="inline-flex items-center gap-1.5"><LookSliderIcon iconKey="layerOpacity" className="h-[18px] w-[18px] shrink-0 text-primary" />{t('editors.character.avatar.opacity')}</Label>
                       <output className="font-mono">{Math.round(layer.opacity * 100)}%</output>
                     </div>
                     <Slider
@@ -693,7 +694,7 @@ export function AvatarSkinLayersPanel({
                     <>
                       <div className="min-w-0 space-y-1">
                         <div className="flex justify-between text-xs">
-                          <Label htmlFor={`${idPrefix}-x`}>{t('editors.character.avatar.posX')}</Label>
+                          <Label htmlFor={`${idPrefix}-x`} className="inline-flex items-center gap-1.5"><LookSliderIcon iconKey="layerOffsetX" className="h-[18px] w-[18px] shrink-0 text-primary" />{t('editors.character.avatar.posX')}</Label>
                           <output className="font-mono">{layer.offsetX.toFixed(2)}</output>
                         </div>
                         <Slider
@@ -714,7 +715,7 @@ export function AvatarSkinLayersPanel({
                       </div>
                       <div className="min-w-0 space-y-1">
                         <div className="flex justify-between text-xs">
-                          <Label htmlFor={`${idPrefix}-y`}>{t('editors.character.avatar.posY')}</Label>
+                          <Label htmlFor={`${idPrefix}-y`} className="inline-flex items-center gap-1.5"><LookSliderIcon iconKey="layerOffsetY" className="h-[18px] w-[18px] shrink-0 text-primary" />{t('editors.character.avatar.posY')}</Label>
                           <output className="font-mono">{layer.offsetY.toFixed(2)}</output>
                         </div>
                         <Slider
@@ -735,7 +736,7 @@ export function AvatarSkinLayersPanel({
                       </div>
                       <div className="min-w-0 space-y-1">
                         <div className="flex justify-between text-xs">
-                          <Label htmlFor={`${idPrefix}-scale`}>{t('editors.character.avatar.size')}</Label>
+                          <Label htmlFor={`${idPrefix}-scale`} className="inline-flex items-center gap-1.5"><LookSliderIcon iconKey="layerScale" className="h-[18px] w-[18px] shrink-0 text-primary" />{t('editors.character.avatar.size')}</Label>
                           <output className="font-mono">{layer.scale.toFixed(2)}×</output>
                         </div>
                         <Slider
@@ -756,7 +757,7 @@ export function AvatarSkinLayersPanel({
                       </div>
                       <div className="min-w-0 space-y-1">
                         <div className="flex justify-between text-xs">
-                          <Label htmlFor={`${idPrefix}-rot`}>{t('editors.character.avatar.rotation')}</Label>
+                          <Label htmlFor={`${idPrefix}-rot`} className="inline-flex items-center gap-1.5"><LookSliderIcon iconKey="layerRotation" className="h-[18px] w-[18px] shrink-0 text-primary" />{t('editors.character.avatar.rotation')}</Label>
                           <output className="font-mono">{Math.round(layer.rotationDeg)}°</output>
                         </div>
                         <Slider

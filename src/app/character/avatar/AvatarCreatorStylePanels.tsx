@@ -6,8 +6,9 @@
  * local-draft HexColorField so hex values can be freely typed, and unique accessible IDs/labels per layer.
  */
 
-import { Cpu, Info, Sparkle } from '@phosphor-icons/react';
+import { Info } from '@phosphor-icons/react';
 import { useLocale } from '../../../lib/i18n';
+import { LookSliderIcon } from './icons/LookSliderIcon';
 import {
   EYE_IRIS_PRESETS,
   EYE_PUPIL_LABELS_DE,
@@ -180,7 +181,7 @@ export function AvatarCreatorStylePanels({
         <div className="grid grid-cols-1 gap-4 @[460px]/controls:grid-cols-2">
           <div className="min-w-0 space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <Label htmlFor="skin-metallic" className="inline-flex items-center gap-1.5"><Cpu className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />{t('editors.character.avatar.metallicCyborg')}</Label>
+              <Label htmlFor="skin-metallic" className="inline-flex items-center gap-1.5"><LookSliderIcon iconKey="skinMetallic" className="h-[18px] w-[18px] shrink-0 text-primary" />{t('editors.character.avatar.metallicCyborg')}</Label>
               <output className="font-mono">{Math.round(style.skin.metallic * 100)}%</output>
             </div>
             <Slider
@@ -203,7 +204,7 @@ export function AvatarCreatorStylePanels({
           </div>
           <div className="min-w-0 space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <Label htmlFor="skin-wrinkles" className="inline-flex items-center gap-1.5"><Sparkle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />{t('editors.character.avatar.wrinklesAge')}</Label>
+              <Label htmlFor="skin-wrinkles" className="inline-flex items-center gap-1.5"><LookSliderIcon iconKey="skinWrinkles" className="h-[18px] w-[18px] shrink-0 text-primary" />{t('editors.character.avatar.wrinklesAge')}</Label>
               <output className="font-mono">{Math.round(style.skin.wrinkleIntensity * 100)}%</output>
             </div>
             <Slider
@@ -389,8 +390,8 @@ export function AvatarCreatorStylePanels({
 
         <div className="min-w-0 space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <Label htmlFor="eye-glow" className="flex items-center gap-1.5">
-              <Sparkle className="h-4 w-4 text-primary" aria-hidden />
+            <Label htmlFor="eye-glow" className="inline-flex items-center gap-1.5">
+              <LookSliderIcon iconKey="eyeGlow" className="h-[18px] w-[18px] shrink-0 text-primary" />
               {t('editors.character.avatar.glowIntensity')}
             </Label>
             <output className="font-mono">{Math.round(style.eyes.emissiveGlow * 100)}%</output>
