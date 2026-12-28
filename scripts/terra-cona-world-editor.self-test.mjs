@@ -20,11 +20,11 @@ const feProj = await jiti.import(join(root, 'src/domains/world/atlas/party-map-p
 const hostProj = await import(
   pathToFileURL(join(root, 'server/src/modules/world/internal/party-map-projection.ts')).href
 );
-const worldMod = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-canonical-world.ts'));
-const poiMod = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-world-pois.ts'));
-const reliefMod = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-v8-relief.ts'));
+const worldMod = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-canonical-world.ts'));
+const poiMod = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-world-pois.ts'));
+const reliefMod = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-v8-relief.ts'));
 const interiorMod = await jiti.import(
-  join(root, 'src/domains/world/auenwelt/terra-cona-building-interior.ts'),
+  join(root, 'src/domains/world/terra-cona/terra-cona-building-interior.ts'),
 );
 
 const {
@@ -360,7 +360,7 @@ test('4) all 23 realms secondaryTowns & dungeonsPois place deterministically on 
 test('5) domain purity & zero escape hatches in touched world editor files', () => {
   for (const rel of [
     'src/domains/world/atlas/terra-cona-building-edits.ts',
-    'src/domains/world/auenwelt/terra-cona-world-pois.ts',
+    'src/domains/world/terra-cona/terra-cona-world-pois.ts',
   ]) {
     const rawSrc = readFileSync(join(root, rel), 'utf8');
     const src = rawSrc.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');

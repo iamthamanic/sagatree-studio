@@ -23,7 +23,7 @@ import {
   type AtlasWorldTerrainChunkPlan,
   type AtlasWorldTerrainChunkPlanConfig,
 } from '../../../domains/world/atlas';
-import { TERRA_CONA_RELIEF_WORLD_EXTENT } from '../../../domains/world/auenwelt';
+import { TERRA_CONA_RELIEF_WORLD_EXTENT } from '../../../domains/world/terra-cona';
 import type { AtlasThreeMaterialCloneRegistry } from './atlas-three-material-kit';
 import type { AtlasThreeTerrainTileCache } from './atlas-three-tile-cache';
 import {

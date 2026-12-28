@@ -5,7 +5,7 @@
  * First-run already seeds Terra Cona. This panel re-runs the idempotent provision.
  */
 import { useState } from 'react';
-import { AUENWELT_JOURNEY, AUENWELT_PACKAGE_ID } from '../../domains/world/auenwelt';
+import { AUENWELT_JOURNEY, AUENWELT_PACKAGE_ID } from '../../domains/world/terra-cona';
 import { projectService } from '../../infrastructure/project/project-service';
 import { useLocale } from '../../lib/i18n';
 import { Button } from '../../shared/ui/button';

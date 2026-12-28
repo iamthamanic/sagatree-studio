@@ -1,7 +1,7 @@
 /**
  * terra-cona-heightfield-migration — Lossless, idempotent migration of legacy pre-1.55x
  * Terra Cona heightfields onto the scaled world coordinate frame.
- * Location: src/domains/world/auenwelt/terra-cona-heightfield-migration.ts
+ * Location: src/domains/world/terra-cona/terra-cona-heightfield-migration.ts
  *
  * Pure domain — NO React, NO Three.js, NO HTTP SDKs.
  * - Legacy `deltaMode` grids (`-1200..+2200`, span `3400`): exact affine transform

@@ -1,6 +1,6 @@
 /**
  * auenwelt — Public domain barrel for Auenwelt test-saga contracts (Phase B).
- * Location: src/domains/world/auenwelt/index.ts
+ * Location: src/domains/world/terra-cona/index.ts
  */
 
 export {
@@ -166,16 +166,26 @@ export {
 export {
   TERRA_CONA_CANONICAL_LAKES,
   TERRA_CONA_CANONICAL_RIVERS,
+  TERRA_CONA_MAP_Z_OFFSET_WU,
+  TERRA_CONA_MAP_Z_SPAN_WU,
   applyTerraConaHydrologyElevation,
+  distanceToNearestTerraConaRiver,
   distanceToTerraConaRiver,
   findTerraConaLakeById,
   findTerraConaLakeIslandOwner,
   findTerraConaRiverById,
+  isInTerraConaWaterOrBuffer,
   pointToSegmentDistanceSq,
+  queryNearestTerraConaRiver,
+  sampleLakeNormalizedDistance,
   sampleTerraConaHydrologyMask,
+  terraConaMapX,
+  terraConaMapZ,
   type TerraConaCanonicalLake,
   type TerraConaCanonicalRiver,
   type TerraConaLakeIsland,
+  type TerraConaLakeLobe,
+  type TerraConaMarshIsland,
 } from './terra-cona-hydrology';
 
 export {

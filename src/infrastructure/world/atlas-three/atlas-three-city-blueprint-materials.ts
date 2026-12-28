@@ -5,7 +5,7 @@
  */
 
 import * as THREE from 'three';
-import type { BlueprintWallStyle } from '../../../domains/world/auenwelt';
+import type { BlueprintWallStyle } from '../../../domains/world/terra-cona';
 import { buildFoliageCardCrown, createFoliageMaterial } from './atlas-three-nature-kit';
 import type { AtlasThreePbrMapCache } from './atlas-three-pbr-maps';
 import { createCobblestoneTexture } from './atlas-three-terra-cona-types';

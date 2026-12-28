@@ -12,7 +12,7 @@ import {
   TERRA_CONA_ASSET_CATALOG,
   type TerraConaAssetDef,
   type TerraConaAssetStyleGroup,
-} from '../../../../domains/world/auenwelt';
+} from '../../../../domains/world/terra-cona';
 import { useLocale } from '../../../../lib/i18n';
 import {
   TERRA_CONA_STYLE_GROUPS,

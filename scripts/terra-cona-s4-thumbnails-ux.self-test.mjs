@@ -22,8 +22,8 @@ import { createJiti } from 'jiti';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const jiti = createJiti(import.meta.url, { esmResolve: true });
 
-const world = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-canonical-world.ts'));
-const tree = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts'));
+const world = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-canonical-world.ts'));
+const tree = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-hierarchy-tree.ts'));
 
 const {
   TERRA_CONA_ASSET_CATALOG,

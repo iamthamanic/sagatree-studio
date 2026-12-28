@@ -23,7 +23,7 @@ import {
   TerraConaMapStyle,
   TerraConaStylePackId,
   TerraConaTreeKind,
-} from '../../../domains/world/auenwelt';
+} from '../../../domains/world/terra-cona';
 
 type LoadedAssetPart = {
   readonly geometry: THREE.BufferGeometry;

@@ -30,7 +30,7 @@ import {
   type TerraConaHierarchyRealmNode,
   type TerraConaHierarchySiteNode,
   type TerraConaMapStyle,
-} from '../../../../domains/world/auenwelt';
+} from '../../../../domains/world/terra-cona';
 import { CityBlueprintModal } from '../city-blueprint';
 import type { AtlasWebglNavTree } from '../../../../domains/world/places';
 import type {

@@ -52,7 +52,7 @@ export {
   findNearestTerraConaDryLand,
   isTerraConaLand,
   buildTerraConaCityBlueprint,
-} from ${JSON.stringify(path.join(ROOT, 'src/domains/world/auenwelt/index.ts'))};
+} from ${JSON.stringify(path.join(ROOT, 'src/domains/world/terra-cona/index.ts'))};
 `,
 );
 
@@ -284,8 +284,8 @@ const checkedFiles = [
   'src/domains/world/atlas/atlas-heightfield.ts',
   'src/domains/world/atlas/atlas-biome-brush.ts',
   'src/domains/world/atlas/atlas-world-terrain-chunks.ts',
-  'src/domains/world/auenwelt/terra-cona-metropolis.ts',
-  'src/domains/world/auenwelt/terra-cona-world-pois.ts',
+  'src/domains/world/terra-cona/terra-cona-metropolis.ts',
+  'src/domains/world/terra-cona/terra-cona-world-pois.ts',
   'src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts',
   'src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts',
   'src/infrastructure/world/atlas-three/atlas-three-multimap.ts',

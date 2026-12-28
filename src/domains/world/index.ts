@@ -6,7 +6,7 @@ export * from './contracts';
 export * from './worldModuleRegistry';
 export * from './places';
 export * from './hierarchy';
-export * from './auenwelt';
+export * from './terra-cona';
 export * from './setting-presets';
 export * from './live-tools';
 export * from './city-blueprint';

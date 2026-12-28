@@ -1,7 +1,7 @@
 /**
  * terra-cona-interior-rooms — Pure floor-plan geometry helpers & FloorBuilder for
  * typed multi-floor Terra Cona interiors.
- * Location: src/domains/world/auenwelt/terra-cona-interior-rooms.ts
+ * Location: src/domains/world/terra-cona/terra-cona-interior-rooms.ts
  *
  * Pure domain — no React / Three.js / Host SDKs / Math.random / Date.now.
  */

@@ -1,7 +1,7 @@
 /**
  * terra-cona-building-interior — On-demand deterministic multi-floor + cellar/dungeon generator
  * for every building instance in all 23 Terra Cona capitals.
- * Location: src/domains/world/auenwelt/terra-cona-building-interior.ts
+ * Location: src/domains/world/terra-cona/terra-cona-building-interior.ts
  *
  * Pure domain — no React / Three.js / Host SDKs / Math.random / Date.now.
  * Reuses the canonical Atlas building floor helpers and Dungeon Forge generator/rasterizer

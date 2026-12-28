@@ -61,9 +61,9 @@ for (const id of polyHavenIds) {
 assert.ok(provenance.includes('CC0-1.0'), 'PROVENANCE.md states CC0-1.0 license');
 
 // 2) Connected dry-land ring walls across all 23 capitals
-const world = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-canonical-world.ts'));
-const relief = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-v8-relief.ts'));
-const metro = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-metropolis.ts'));
+const world = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-canonical-world.ts'));
+const relief = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-v8-relief.ts'));
+const metro = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-metropolis.ts'));
 
 const { TERRA_CONA_REALMS } = world;
 const { isTerraConaLand } = relief;

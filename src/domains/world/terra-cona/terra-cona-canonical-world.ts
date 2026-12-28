@@ -1,6 +1,6 @@
 /**
  * terra-cona-canonical-world — Final Terra Cona realms, capitals, geography, and style packs.
- * Location: src/domains/world/auenwelt/terra-cona-canonical-world.ts
+ * Location: src/domains/world/terra-cona/terra-cona-canonical-world.ts
  *
  * Pure domain — no React / Three.js / Host SDKs.
  * Canvas coordinates are 0…1000 on the product world rect, calibrated to the ★ pins
@@ -12,11 +12,14 @@ import {
   type TerraConaBuildingArchetype,
   type TerraConaRoofStyle,
 } from './terra-cona-asset-metadata';
-import { TERRA_CONA_WORLD_SCALE } from './terra-cona-hydrology';
+import {
+  TERRA_CONA_WORLD_SCALE,
+  terraConaMapX,
+  terraConaMapZ,
+} from './terra-cona-hydrology';
 
 export const TERRA_CONA_BASEMAP_URL = '/terra-cona/terra-cona-world-map-v8-unlabeled.jpg' as const;
 export const TERRA_CONA_WORLD_CENTER = Math.round(500 * TERRA_CONA_WORLD_SCALE);
-const scW = (v: number): number => Math.round(v * TERRA_CONA_WORLD_SCALE * 10) / 10;
 const scCityR = (v: number): number => Math.round(v * 1.18 * 10) / 10;
 export const TERRA_CONA_BASEMAP_FALLBACK_URL = '/terra-cona/terra-cona-basemap.png' as const;
 export const TERRA_CONA_LABELED_MAP_URL = '/terra-cona/terra-cona-world-map-final-labeled.jpg' as const;
@@ -268,7 +271,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     hooks: 'Senatsintrige – ein Gift-Kult in den Katakomben.',
     nature: 'Küstengebiet & Buchten, sanfte Hügel',
     stylePack: 'mediterranean', styleNote: 'Uson = sonniges Italien/Rom',
-    capitalX: 503.8, capitalY: 743.4, realmX: 500, realmY: 760, cityRadiusWu: 40,
+    capitalX: 517.4, capitalY: 728.8, realmX: 515, realmY: 745, cityRadiusWu: 40,
     landmarkIds: ['medit-amphitheater-v1', 'euro-cathedral-dome-v1', 'p7-lm-marble-duomo', 'medit-aqueduct-segment'],
     fabricIds: ['euro-karree-straight-v2', 'euro-karree-haussmann-v1', 'euro-karree-straight-v1', 'euro-karree-corner-chamfer'],
   },
@@ -313,7 +316,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     hooks: 'Wer die Astrom-Quelle kontrolliert, beherrscht den Norden.',
     nature: 'Das Kulria Gebirge; Der Astrom; Der Katamas',
     stylePack: 'desert-gulf', styleNote: 'Wüstenküsten-Festung',
-    capitalX: 683.3, capitalY: 737.1, realmX: 700, realmY: 720, cityRadiusWu: 34,
+    capitalX: 683.4, capitalY: 580.8, realmX: 690, realmY: 585, cityRadiusWu: 34,
     landmarkIds: ['p5-af-adobe-palace'],
     fabricIds: ['desert-windtower-house-v1', 'p5-af-compound-wide', 'p5-af-tower-house-a', 'p5-af-tower-house-b'],
   },
@@ -343,7 +346,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     hooks: 'Piraten blockieren die Hafenbucht.',
     nature: 'Das Alpalan Gebirge',
     stylePack: 'port-harbor', styleNote: 'Portabell = große Hafenstadt',
-    capitalX: 222.5, capitalY: 291.3, realmX: 200, realmY: 280, cityRadiusWu: 38,
+    capitalX: 219.6, capitalY: 288.0, realmX: 200, realmY: 280, cityRadiusWu: 38,
     landmarkIds: ['p7-lm-portabell-harbor-crane', 'euro-cathedral-dome-v1', 'infra-quay-wall-stone', 'infra-city-bridge-arch'],
     fabricIds: ['euro-karree-straight-v1', 'euro-karree-straight-v2', 'euro-canal-brick-v2', 'euro-karree-corner-90'],
   },
@@ -373,7 +376,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     hooks: 'Seegeist fordert Opfer.',
     nature: 'Die Sinobellen Seenplatte; Die Elvenach',
     stylePack: 'nordic-lakes', styleNote: 'Trapolis = Nordic lakes',
-    capitalX: 385.6, capitalY: 320.6, realmX: 360, realmY: 340, cityRadiusWu: 34,
+    capitalX: 363.1, capitalY: 437.2, realmX: 360, realmY: 452, cityRadiusWu: 34,
     landmarkIds: ['euro-rathaus-bavaria-v1', 'infra-quay-wall-stone', 'infra-city-bridge-arch'],
     fabricIds: ['euro-canal-brick-v1', 'euro-canal-brick-v2', 'euro-karree-straight-v1', 'euro-karree-straight-v2'],
   },
@@ -388,7 +391,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     hooks: 'Zölle an der Landenge.',
     nature: 'Die Silvesse',
     stylePack: 'euro-civic', styleNote: 'Kluft- & Fluss-Metropole',
-    capitalX: 363.1, capitalY: 437.1, realmX: 400, realmY: 400, cityRadiusWu: 32,
+    capitalX: 385.5, capitalY: 320.7, realmX: 392, realmY: 315, cityRadiusWu: 32,
     landmarkIds: ['euro-cathedral-dome-v1', 'infra-city-bridge-arch', 'euro-rathaus-bavaria-v1'],
     fabricIds: ['euro-karree-straight-v2', 'euro-karree-corner-90', 'euro-karree-straight-v1', 'euro-karree-haussmann-v1'],
   },
@@ -433,7 +436,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     hooks: 'Wasserstreit mit Turia.',
     nature: 'Der Katamas; Das Kulria Gebirge',
     stylePack: 'west-africa', styleNote: 'Delta- & Savannenstadt',
-    capitalX: 711.6, capitalY: 829.8, realmX: 700, realmY: 840, cityRadiusWu: 32,
+    capitalX: 683.4, capitalY: 737.0, realmX: 676, realmY: 752, cityRadiusWu: 32,
     landmarkIds: ['p5-af-adobe-palace', 'p5-af-tropical-pier'],
     fabricIds: ['p5-af-compound-wide', 'p5-af-market-terrace', 'p5-af-tower-house-a', 'p5-af-tower-house-b'],
   },
@@ -493,7 +496,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     hooks: 'Clans wollen über Astrom/Zinn expandieren.',
     nature: 'Tomarak Vulkangebirge; Der Astrom; Der Zinn',
     stylePack: 'orkland', styleNote: 'Biton Axa = Orkland fortress',
-    capitalX: 683.4, capitalY: 581.1, realmX: 720, realmY: 540, cityRadiusWu: 34,
+    capitalX: 605.6, capitalY: 402.6, realmX: 645, realmY: 388, cityRadiusWu: 34,
     landmarkIds: ['p7-ork-basalt-citadel', 'p7-ork-warhall-grand', 'p7-ork-spiked-gate', 'p7-ork-foundry-forge'],
     fabricIds: ['p3-st-izba-small', 'p3-st-caravan-pavilion', 'p3-st-steppe-yurt-grand'],
   },
@@ -508,7 +511,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     hooks: 'Meervolk-Konflikt.',
     nature: 'Küstengebiet, Mangroven',
     stylePack: 'west-africa', styleNote: 'Fis = West Africa',
-    capitalX: 842.2, capitalY: 913.6, realmX: 860, realmY: 920, cityRadiusWu: 28,
+    capitalX: 903.1, capitalY: 816.0, realmX: 900, realmY: 845, cityRadiusWu: 28,
     landmarkIds: ['p5-af-adobe-palace', 'p5-af-tropical-pier'],
     fabricIds: ['p5-af-compound-wide', 'p5-af-market-terrace', 'p5-af-tower-house-a', 'p5-af-tower-house-b'],
   },
@@ -553,7 +556,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     hooks: 'Kurie verfolgt Häretiker.',
     nature: 'Küstengebiet & Buchten, Felsklippen',
     stylePack: 'mediterranean', styleNote: 'Verspielte Basilika-Metropole',
-    capitalX: 476.5, capitalY: 860.3, realmX: 470, realmY: 900, cityRadiusWu: 32,
+    capitalX: 458.7, capitalY: 875.7, realmX: 465, realmY: 882, cityRadiusWu: 32,
     landmarkIds: ['p7-lm-gaudi-cathedral', 'euro-cathedral-dome-v1', 'infra-quay-wall-stone'],
     fabricIds: ['euro-karree-corner-chamfer', 'euro-karree-straight-v2', 'euro-karree-haussmann-v1', 'euro-karree-corner-90'],
   },
@@ -561,36 +564,36 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
 
 export const TERRA_CONA_REALMS: readonly TerraConaRealm[] = RAW_TERRA_CONA_REALMS.map((r) => ({
   ...r,
-  capitalX: scW(r.capitalX),
-  capitalY: scW(r.capitalY),
-  realmX: scW(r.realmX),
-  realmY: scW(r.realmY),
+  capitalX: terraConaMapX(r.capitalX),
+  capitalY: terraConaMapZ(r.capitalY),
+  realmX: terraConaMapX(r.realmX),
+  realmY: terraConaMapZ(r.realmY),
   cityRadiusWu: scCityR(r.cityRadiusWu),
 }));
 
 const RAW_TERRA_CONA_GEOGRAPHY: readonly TerraConaGeographyFeature[] = [
-  { id: 'geo-edal-see', name: 'Der Edal See', kind: 'See', region: 'Valyr', description: 'Großer nördlicher Binnensee bei Dornell; speist Glastar und Silvesse.', x: 400, y: 175 },
-  { id: 'geo-sinobellen', name: 'Die Sinobellen Seenplatte', kind: 'See', region: 'Sinor', description: 'Nordische Seenplatte im Nadelwald direkt bei Trapolis.', x: 340, y: 400 },
-  { id: 'geo-mora-see', name: 'Der Mora See', kind: 'See', region: 'Fontana', description: 'Zentrales Sumpf- und Marschbecken rund um Kapontano.', x: 400, y: 640 },
-  { id: 'geo-astrom', name: 'Der Astrom', kind: 'Fluss', region: 'Damakul / Warnock / Osmokan', description: 'Langer Grenzfluss: entspringt im Norden Damakuls, trennt Warnock und Osmokan und mündet im Nordosten vor Marosan ins Meer.', x: 800, y: 500 },
-  { id: 'geo-glastar', name: 'Der Glastar', kind: 'Fluss', region: 'Valyr / Glastard', description: 'Fluss vom Edal See durch das bewaldete Glastard bis zur Nordküste.', x: 530, y: 155 },
-  { id: 'geo-silvesse', name: 'Die Silvesse', kind: 'Fluss', region: 'Raudanor / Valyr / Porasiam', description: 'Fluss vom Edal See nach Süden durch die Landenge bei Porasiam (Durgai) in die zentrale Meerenge.', x: 400, y: 250 },
-  { id: 'geo-elvenach', name: 'Die Elvenach', kind: 'Fluss', region: 'Sinor / Elvion', description: 'Nord-Süd-Fluss durch die grünen Hügel und Fjord-Täler von Elvion.', x: 200, y: 520 },
-  { id: 'geo-zinn', name: 'Der Zinn', kind: 'Fluss', region: 'Warnock / Ledir', description: 'Küstenfluss entlang des grünen Ledir westlich von Warnock in die zentrale Meerenge.', x: 620, y: 500 },
-  { id: 'geo-katamas', name: 'Der Katamas', kind: 'Fluss', region: 'Damakul / Rhim / Turia', description: 'Südlicher Fluss zwischen Damakul, Rhim und Turia bis zur Südküste.', x: 760, y: 800 },
-  { id: 'geo-alpalan', name: 'Das Alpalan Gebirge', kind: 'Gebirge', region: 'Raudanor / Beonis', description: 'Hohe graue Alpin- und Felsgebirgskette entlang der Nordwestküste von Raudanor bis zur Hafenbucht von Beonis (Portabell).', x: 195, y: 230 },
-  { id: 'geo-kulria', name: 'Das Kulria Gebirge', kind: 'Gebirge', region: 'Damakul / Rhim / Turia', description: 'Geschwungene graue Felsgebirgskette zwischen Damakul im Norden und Rhim/Turia im Süden.', x: 760, y: 680 },
-  { id: 'geo-tomarak', name: 'Tomarak Vulkangebirge', kind: 'Vulkan / Gebirge', region: 'Warnock', description: 'Dunkles, rauchendes Vulkangebirge im Herzen des Orklands bei Biton Axa.', x: 730, y: 370 },
-  { id: 'geo-dunkelkamm', name: 'Der Dunkelkamm', kind: 'Gebirge', region: 'Shadia', description: 'Markanter, zerklüfteter Bergkamm längs über die große Insel Shadia.', x: 90, y: 700 },
-  { id: 'geo-fusai', name: 'Der Fusai Vulkan', kind: 'Vulkan', region: 'Marosan', description: 'Vulkanischer Gipfel im Norden der langgezogenen Insel Marosan.', x: 900, y: 370 },
-  { id: 'geo-nordgrat', name: 'Der Nordgrat', kind: 'Gebirge', region: 'Valyr / Glastard', description: 'Nördliches Küsten- und Hochlandgebirge entlang des Nordrands von Valyr und Glastard.', x: 470, y: 42 },
+  { id: 'geo-edal-see', name: 'Der Edal See', kind: 'See', region: 'Valyr', description: 'Großer nördlicher Binnensee bei Dornell; speist Glastar und Silvesse.', x: 380, y: 152 },
+  { id: 'geo-sinobellen', name: 'Die Sinobellen Seenplatte', kind: 'See', region: 'Sinor', description: 'Nordische Seenplatte im Nadelwald direkt südlich von Trapolis.', x: 352, y: 462 },
+  { id: 'geo-mora-see', name: 'Der Mora See', kind: 'See', region: 'Fontana', description: 'Weitläufige smaragdgrüne Sumpf- und Insellandschaft südwestlich von Kapontano.', x: 370, y: 668 },
+  { id: 'geo-astrom', name: 'Der Astrom', kind: 'Fluss', region: 'Damakul / Warnock / Osmokan', description: 'Langer Grenzfluss: entspringt im Tal nördlich von Damakul, trennt Warnock und Osmokan und mündet im Nordosten vor Marosan ins Meer.', x: 778, y: 456 },
+  { id: 'geo-glastar', name: 'Der Glastar', kind: 'Fluss', region: 'Valyr / Glastard', description: 'Fluss vom Edal See nach Nordosten durch das bewaldete Glastard bis zur Nordküste.', x: 468, y: 134 },
+  { id: 'geo-silvesse', name: 'Die Silvesse', kind: 'Fluss', region: 'Valyr / Porasiam', description: 'Fluss vom Edal See nach Süden durch die Landenge an Durgai vorbei in die zentrale Meerenge.', x: 378, y: 286 },
+  { id: 'geo-elvenach', name: 'Die Elvenach', kind: 'Fluss', region: 'Sinor / Elvion', description: 'Nord-Süd-Fluss zwischen Elvion (Palier) und den Wäldern von Sinor und Fontana.', x: 262, y: 610 },
+  { id: 'geo-zinn', name: 'Der Zinn', kind: 'Fluss', region: 'Warnock / Ledir', description: 'Küstenfluss vom Fuß des Tomarak an Deburis vorbei in die zentrale Meerenge.', x: 562, y: 510 },
+  { id: 'geo-katamas', name: 'Der Katamas', kind: 'Fluss', region: 'Damakul / Rhim / Turia', description: 'Fluss südlich des Kulria Gebirges zwischen Rhim, Rossa und Turia bis zur Südbucht.', x: 714, y: 718 },
+  { id: 'geo-alpalan', name: 'Das Alpalan Gebirge', kind: 'Gebirge', region: 'Raudanor / Beonis', description: 'Hohe graue Alpin- und Felsgebirgskette entlang der Nordwestküste von Raudanor bis zur Hafenbucht von Beonis (Portabell).', x: 195, y: 225 },
+  { id: 'geo-kulria', name: 'Das Kulria Gebirge', kind: 'Gebirge', region: 'Damakul / Rhim / Turia', description: 'Geschwungene graue Felsgebirgskette zwischen Damakul im Norden und Rhim/Turia im Süden.', x: 692, y: 665 },
+  { id: 'geo-tomarak', name: 'Tomarak Vulkangebirge', kind: 'Vulkan / Gebirge', region: 'Warnock', description: 'Dunkles, rauchendes Vulkangebirge im Herzen des Orklands bei Biton Axa.', x: 670, y: 362 },
+  { id: 'geo-dunkelkamm', name: 'Der Dunkelkamm', kind: 'Gebirge', region: 'Shadia', description: 'Markanter, zerklüfteter Bergkamm längs über die große Insel Shadia.', x: 105, y: 735 },
+  { id: 'geo-fusai', name: 'Der Fusai Vulkan', kind: 'Vulkan', region: 'Marosan', description: 'Vulkanischer Gipfel im Norden der langgezogenen Insel Marosan.', x: 914.5, y: 352.7 },
+  { id: 'geo-nordgrat', name: 'Der Nordgrat', kind: 'Gebirge', region: 'Valyr / Glastard', description: 'Nördliches Küsten- und Hochlandgebirge entlang des Nordrands von Valyr und Glastard.', x: 420, y: 48 },
 ];
 
 export const TERRA_CONA_GEOGRAPHY: readonly TerraConaGeographyFeature[] =
   RAW_TERRA_CONA_GEOGRAPHY.map((g) => ({
     ...g,
-    x: scW(g.x),
-    y: scW(g.y),
+    x: terraConaMapX(g.x),
+    y: terraConaMapZ(g.y),
   }));
 
 export const TERRA_CONA_CAPITAL_NAMES: ReadonlySet<string> = new Set(

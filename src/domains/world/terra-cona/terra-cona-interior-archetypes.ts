@@ -2,7 +2,7 @@
  * terra-cona-interior-archetypes — Researched multi-room architectural floor plans
  * for all 14 TerraConaBuildingArchetype values (vertically aligned stair core,
  * deterministic per-building seed variation, zero orphan doors, zero sealed rooms).
- * Location: src/domains/world/auenwelt/terra-cona-interior-archetypes.ts
+ * Location: src/domains/world/terra-cona/terra-cona-interior-archetypes.ts
  *
  * Pure domain — no React / Three.js / Host SDKs / Math.random / Date.now.
  */

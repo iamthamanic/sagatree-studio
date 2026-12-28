@@ -47,7 +47,7 @@ import {
   terraConaTileDrawOpacity,
   terraConaTileScreenPx,
   type TerraConaTileLayerSpec,
-} from '../../../../domains/world/auenwelt';
+} from '../../../../domains/world/terra-cona';
 import {
   drawAtlasCanvasDoor2d,
   drawAtlasCanvasFog2d,

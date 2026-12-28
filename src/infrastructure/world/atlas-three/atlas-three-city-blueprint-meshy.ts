@@ -21,7 +21,7 @@ import {
   type TerraConaBlueprintPlace,
   type TerraConaRealm,
   type TerraConaTreeKind,
-} from '../../../domains/world/auenwelt';
+} from '../../../domains/world/terra-cona';
 import type {
   CityBlueprintPoint2D,
   CityBlueprintV1,

@@ -7,7 +7,7 @@ import type {
   TerraConaCityApronStyle,
   TerraConaCityWallStyle,
   TerraConaTreeKind,
-} from '../../../domains/world/auenwelt';
+} from '../../../domains/world/terra-cona';
 import type { AtlasThreePbrMapCache } from './atlas-three-pbr-maps';
 import { createCobblestoneTexture, type ResolvedRenderItem } from './atlas-three-terra-cona-types';
 import {

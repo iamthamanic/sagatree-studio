@@ -10,11 +10,13 @@ import type { AtlasGraphicsPresetId } from '../../../domains/world/atlas';
 import {
   FUSAI_VOLCANO_CENTER_X,
   FUSAI_VOLCANO_CENTER_Z,
-  FUSAI_VOLCANO_RIM_HEIGHT,
+  FUSAI_VOLCANO_RIM_RADIUS,
   TERRA_CONA_CANONICAL_LAKES,
   TERRA_CONA_WORLD_SCALE,
   sampleTerraConaReliefElevation,
-} from '../../../domains/world/auenwelt';
+  terraConaMapX,
+  terraConaMapZ,
+} from '../../../domains/world/terra-cona';
 import { detectPrefersReducedMotion } from '../../solavis-engine';
 import type { AtlasThreeLightingMode } from './atlas-three-runtime-shaders';
 
@@ -75,19 +77,23 @@ function buildMistAnchors(): MistAnchor[] {
     pushCluster(lake.cx, lake.cz, count, lake.rx * 0.85, 2.6, scale);
   }
   // Fontana wetland wisps (de-duplicated against Mora See to avoid stacked opaque cards)
-  pushCluster(390 * s, 610 * s, 3, 46 * s, 2.4, 24 * s * 0.65);
+  pushCluster(terraConaMapX(390), terraConaMapZ(610), 3, 46 * s, 2.4, 24 * s * 0.65);
   // Alpalan & Kulria alpine mist
-  pushCluster(195 * s, 230 * s, 4, 48 * s, 8.5, 34 * s * 0.68);
-  pushCluster(760 * s, 680 * s, 3, 42 * s, 7.5, 30 * s * 0.68);
+  pushCluster(terraConaMapX(195), terraConaMapZ(225), 4, 48 * s, 8.5, 34 * s * 0.68);
+  pushCluster(terraConaMapX(692), terraConaMapZ(665), 3, 42 * s, 7.5, 30 * s * 0.68);
   // Tomarak volcanic ash plume
-  pushCluster(670 * s, 362 * s, 6, 52 * s, 11.5, 42 * s * 0.72, true);
-  // Fusai volcano caldera smoke rising cleanly above the 3D volcanic rim
+  pushCluster(terraConaMapX(670), terraConaMapZ(362), 6, 52 * s, 11.5, 42 * s * 0.72, true);
+  // Fusai volcano caldera smoke rising cleanly above the actual carved rim height
+  const fusaiRimY = sampleTerraConaReliefElevation(
+    FUSAI_VOLCANO_CENTER_X + FUSAI_VOLCANO_RIM_RADIUS,
+    FUSAI_VOLCANO_CENTER_Z,
+  );
   for (let i = 0; i < 4; i += 1) {
     const a = (i / 4) * Math.PI * 2 + 0.4;
     const r = 3.2 + (i % 2) * 3.0;
     out.push({
       baseX: FUSAI_VOLCANO_CENTER_X + Math.cos(a) * r,
-      baseY: FUSAI_VOLCANO_RIM_HEIGHT + 2.8 + (i % 3) * 1.4,
+      baseY: fusaiRimY + 2.2 + (i % 3) * 1.4,
       baseZ: FUSAI_VOLCANO_CENTER_Z + Math.sin(a) * r,
       scale: (20 + (i % 2) * 5) * s * 0.65,
       speed: 0.14 + (i % 3) * 0.04,

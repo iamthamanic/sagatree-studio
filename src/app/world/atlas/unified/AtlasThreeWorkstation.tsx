@@ -25,7 +25,7 @@ import {
   listTerraConaCanonicalMapLabels,
   terraConaBuildingKey,
   type TerraConaMapStyle,
-} from '../../../../domains/world/auenwelt';
+} from '../../../../domains/world/terra-cona';
 import {
   TerraConaBuildingCard,
   TerraConaInteriorContextBar,

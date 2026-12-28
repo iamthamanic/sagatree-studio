@@ -17,7 +17,7 @@ import { chromium } from 'playwright';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = path.join(root, 'public', 'terra-cona', 'terra-cona-thumbs');
 const jiti = createJiti(import.meta.url, { esmResolve: true });
-const world = await jiti.import(path.join(root, 'src/domains/world/auenwelt/terra-cona-canonical-world.ts'));
+const world = await jiti.import(path.join(root, 'src/domains/world/terra-cona/terra-cona-canonical-world.ts'));
 const assets = world.TERRA_CONA_ASSET_CATALOG;
 
 const sheetFlagIdx = process.argv.indexOf('--contact-sheet');

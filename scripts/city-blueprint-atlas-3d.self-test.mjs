@@ -21,8 +21,8 @@ const root = process.cwd();
 for (const rel of [
   'src/infrastructure/world/city-blueprint/city-blueprint-loader.ts',
   'src/infrastructure/world/city-blueprint/index.ts',
-  'src/domains/world/auenwelt/terra-cona-city-blueprint-places.ts',
-  'src/domains/world/auenwelt/terra-cona-city-blueprint-places-data.ts',
+  'src/domains/world/terra-cona/terra-cona-city-blueprint-places.ts',
+  'src/domains/world/terra-cona/terra-cona-city-blueprint-places-data.ts',
   'src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts',
   'src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts',
   'src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts',
@@ -39,7 +39,7 @@ const bundlePath = path.join(cacheDir, 'bundle.mjs');
 await esbuild.build({
   stdin: {
     contents: `
-      export * from './src/domains/world/auenwelt/index.ts';
+      export * from './src/domains/world/terra-cona/index.ts';
       export { TERRA_CONA_BUILDING_ID_RE } from './src/domains/world/atlas/terra-cona-building-edits.ts';
       export { CityBlueprintLoader } from './src/infrastructure/world/city-blueprint/index.ts';
       export { AtlasThreeCityBlueprintLayer } from './src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts';
@@ -95,9 +95,11 @@ for (const s of settlements) {
     `Settlement ${s.slug} collided with a lake sanctuary island`,
   );
   for (const lake of mod.TERRA_CONA_CANONICAL_LAKES) {
-    const dx = (s.x - lake.cx) / lake.rx;
-    const dz = (s.z - lake.cz) / lake.rz;
-    assert.ok(dx * dx + dz * dz >= 1, `Settlement ${s.slug} collided with lake ${lake.name}`);
+    for (const lb of lake.lobes) {
+      const dx = (s.x - lb.cx) / lb.rx;
+      const dz = (s.z - lb.cz) / lb.rz;
+      assert.ok(dx * dx + dz * dz >= 1, `Settlement ${s.slug} collided with lake ${lake.name}`);
+    }
   }
   for (const cap of capitals) {
     const d = Math.hypot(s.x - cap.x, s.z - cap.z);

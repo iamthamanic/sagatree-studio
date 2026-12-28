@@ -30,20 +30,20 @@ const terrainShaderSrc = fs.readFileSync(
 const samplerDecls = terrainShaderSrc.match(/uniform\s+sampler2D\s+\w+\s*;/g) ?? [];
 const tcSamplers = samplerDecls.filter((d) => !d.includes('atlasFallbackHeight'));
 assert.equal(tcSamplers.length, 9, `Expected 9 custom Terra Cona samplers, got ${tcSamplers.length}`);
-assert.ok(terrainShaderSrc.includes('-v16'), 'Terrain shader cache key must be bumped to -v16');
+assert.ok(terrainShaderSrc.includes('-v17'), 'Terrain shader cache key must be bumped to -v17');
 assert.ok(terrainShaderSrc.includes('FUSAI_VOLCANO_OUTER_RADIUS'), 'Terrain shader must reuse FUSAI_VOLCANO_OUTER_RADIUS');
 
 assert.ok(countLines('src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts') <= 800, 'atlas-three-city-blueprint-meshy.ts <= 800 LOC');
-assert.ok(countLines('src/domains/world/auenwelt/terra-cona-v8-relief.ts') <= 800, 'terra-cona-v8-relief.ts <= 800 LOC');
-assert.ok(countLines('src/domains/world/auenwelt/terra-cona-volcano-relief.ts') < 500, 'terra-cona-volcano-relief.ts < 500 LOC');
+assert.ok(countLines('src/domains/world/terra-cona/terra-cona-v8-relief.ts') <= 800, 'terra-cona-v8-relief.ts <= 800 LOC');
+assert.ok(countLines('src/domains/world/terra-cona/terra-cona-volcano-relief.ts') < 500, 'terra-cona-volcano-relief.ts < 500 LOC');
 assert.ok(countLines('src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts') < 500, 'atlas-three-volcano-landmark.ts < 500 LOC');
 
 const solavisForbidden = /\bnew\s+(?:THREE\.)?(WebGLRenderer|PMREMGenerator|EffectComposer|UnrealBloomPass|GTAOPass|AudioListener|PositionalAudio|AudioContext|webkitAudioContext)\b/;
 const touchedSrcFiles = [
-  'src/domains/world/auenwelt/terra-cona-blueprint-asset-mapper.ts',
-  'src/domains/world/auenwelt/terra-cona-hydrology.ts',
-  'src/domains/world/auenwelt/terra-cona-volcano-relief.ts',
-  'src/domains/world/auenwelt/terra-cona-v8-relief.ts',
+  'src/domains/world/terra-cona/terra-cona-blueprint-asset-mapper.ts',
+  'src/domains/world/terra-cona/terra-cona-hydrology.ts',
+  'src/domains/world/terra-cona/terra-cona-volcano-relief.ts',
+  'src/domains/world/terra-cona/terra-cona-v8-relief.ts',
   'src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts',
   'src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts',
   'src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts',
@@ -72,7 +72,7 @@ const bundlePath = path.join(cacheDir, 'bundle.mjs');
 await esbuild.build({
   stdin: {
     contents: `
-      export * from './src/domains/world/auenwelt/index.ts';
+      export * from './src/domains/world/terra-cona/index.ts';
       export { decodeCityBlueprintCompact, projectCityBlueprintForViewer } from './src/domains/world/city-blueprint/index.ts';
       export { planCityBlueprintMeshyAssets } from './src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts';
       export { AtlasThreeVolcanoLandmark, buildFusaiVolcanoGeometry } from './src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts';
@@ -90,7 +90,7 @@ await esbuild.build({
 try {
   const mod = await import(`${pathToFileURL(bundlePath).href}?t=${Date.now()}`);
   assert.equal(mod.CITY_BLUEPRINT_ASSET_MAPPING_VERSION, 2);
-  assert.equal(mod.TERRA_CONA_RELIEF_REVISION_KEY, 'terra-cona-v8-relief-5');
+  assert.equal(mod.TERRA_CONA_RELIEF_REVISION_KEY, 'terra-cona-v8-relief-6');
 
   const glbSizeCache = new Map();
   const glbBytes = (assetId, lod) => {

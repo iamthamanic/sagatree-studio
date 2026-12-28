@@ -1,7 +1,7 @@
 /**
  * terra-cona-asset-metadata — Physical building dimensions, archetypes, roof styles &
  * deterministic floor-count derivation for all 54 Terra Cona Meshopt GLB assets.
- * Location: src/domains/world/auenwelt/terra-cona-asset-metadata.ts
+ * Location: src/domains/world/terra-cona/terra-cona-asset-metadata.ts
  *
  * Pure domain — no React / Three.js / Host SDKs / Math.random / Date.now.
  */

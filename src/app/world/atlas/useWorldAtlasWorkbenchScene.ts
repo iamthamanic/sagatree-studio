@@ -8,7 +8,7 @@ import {
   TERRA_CONA_CAPITAL_NAMES,
   TERRA_CONA_REALM_NAMES,
   isTerraConaBasemapUrl,
-} from '../../../domains/world/auenwelt';
+} from '../../../domains/world/terra-cona';
 import {
   buildAtlasMapPins,
   buildAtlasWorldPins,

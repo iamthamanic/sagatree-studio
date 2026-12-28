@@ -1,6 +1,6 @@
 /**
  * terra-cona-metropolis-spatial — Deterministic PRNG, spatial hash grid & distance helpers.
- * Location: src/domains/world/auenwelt/terra-cona-metropolis-spatial.ts
+ * Location: src/domains/world/terra-cona/terra-cona-metropolis-spatial.ts
  *
  * Pure domain — no React / Three.js / Host SDKs.
  */

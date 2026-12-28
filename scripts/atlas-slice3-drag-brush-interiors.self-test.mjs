@@ -19,8 +19,8 @@ import { createJiti } from 'jiti';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const jiti = createJiti(import.meta.url, { esmResolve: true });
 
-const interior = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-building-interior.ts'));
-const metaMod = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-asset-metadata.ts'));
+const interior = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-building-interior.ts'));
+const metaMod = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-asset-metadata.ts'));
 const canvasDoc = await jiti.import(join(root, 'src/domains/world/atlas/unified-canvas-doc.ts'));
 const feProj = await jiti.import(join(root, 'src/domains/world/atlas/party-map-projection.ts'));
 const hostProj = await import(pathToFileURL(join(root, 'server/src/modules/world/internal/party-map-projection.ts')).href);
@@ -126,7 +126,7 @@ for (const [archetype, { assetId, meta }] of byArchetype.entries()) {
 }
 assert.ok(egSignatures.size >= 10, `Expected >= 10 distinct EG room layouts, got ${egSignatures.size}`);
 
-const roomsMod = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-interior-rooms.ts'));
+const roomsMod = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-interior-rooms.ts'));
 const { carveCellarWallsAndDoors } = roomsMod;
 
 // 3) Per-building seed variation + Codex repros (bounds-clamped cellar stair + open corridors + preserved doorways)
@@ -218,9 +218,9 @@ assert.equal(brush.group.children.length, 0, 'brush children cleared after dispo
 
 // 5) Static LOC & hygiene checks on all new/modified Slice 3 files
 for (const rel of [
-  'src/domains/world/auenwelt/terra-cona-interior-rooms.ts',
-  'src/domains/world/auenwelt/terra-cona-interior-archetypes.ts',
-  'src/domains/world/auenwelt/terra-cona-building-interior.ts',
+  'src/domains/world/terra-cona/terra-cona-interior-rooms.ts',
+  'src/domains/world/terra-cona/terra-cona-interior-archetypes.ts',
+  'src/domains/world/terra-cona/terra-cona-building-interior.ts',
   'src/infrastructure/world/atlas-three/atlas-three-terrain-brush.ts',
   'src/app/world/atlas/unified/atlasThreeInteractiveTools.ts',
   'src/app/world/atlas/unified/atlasThreeKeyboard.ts',

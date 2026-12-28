@@ -8,11 +8,15 @@
 import * as THREE from 'three';
 import type { AtlasGraphicsPresetId } from '../../../domains/world/atlas';
 import {
+  FUSAI_VOLCANO_CENTER_X,
+  FUSAI_VOLCANO_CENTER_Z,
   TERRA_CONA_REALMS,
   TERRA_CONA_WORLD_SCALE,
   findNearestTerraConaDryLand,
   sampleTerraConaReliefElevation,
-} from '../../../domains/world/auenwelt';
+  terraConaMapX,
+  terraConaMapZ,
+} from '../../../domains/world/terra-cona';
 import type { AtlasThreeLightingMode } from './atlas-three-runtime-shaders';
 
 type GlowNode = {
@@ -69,8 +73,8 @@ function buildGlowNodes(): GlowNode[] {
   // Tomarak & Fusai volcanic caldera embers
   const s = TERRA_CONA_WORLD_SCALE;
   const volcs: readonly (readonly [number, number, number])[] = [
-    [670 * s, 362 * s, 10],
-    [900 * s, 370 * s, 5],
+    [terraConaMapX(670), terraConaMapZ(362), 10],
+    [FUSAI_VOLCANO_CENTER_X, FUSAI_VOLCANO_CENTER_Z, 5],
   ];
   for (const [vx, vz, count] of volcs) {
     for (let i = 0; i < count; i += 1) {

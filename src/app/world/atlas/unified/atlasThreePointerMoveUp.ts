@@ -22,7 +22,7 @@ import {
   type SpatialEditIntent,
   type UnifiedCanvasDoc,
 } from '../../../../domains/world/atlas';
-import { emptyTerraConaDeltaHeightfield } from '../../../../domains/world/auenwelt';
+import { emptyTerraConaDeltaHeightfield } from '../../../../domains/world/terra-cona';
 import type {
   AtlasThreeCameraMode,
   AtlasThreeRuntime,

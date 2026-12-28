@@ -16,7 +16,7 @@ import {
 } from '../../../../shared/ui/dialog';
 import { Button } from '../../../../shared/ui/button';
 import type { CityBlueprintV1 } from '../../../../domains/world/city-blueprint';
-import { terraConaBlueprintPlaceBySlug } from '../../../../domains/world/auenwelt';
+import { terraConaBlueprintPlaceBySlug } from '../../../../domains/world/terra-cona';
 import type { TerraConaBuildingPickHit } from '../../../../infrastructure/world/atlas-three';
 import { useLocale } from '../../../../lib/i18n';
 import { CityBlueprintPanel } from './CityBlueprintPanel';

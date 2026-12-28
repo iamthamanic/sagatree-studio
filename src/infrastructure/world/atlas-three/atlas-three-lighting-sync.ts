@@ -16,7 +16,7 @@ import {
   type AtlasReferenceImageLayer,
   type UnifiedCanvasDoc,
 } from '../../../domains/world/atlas';
-import type { TerraConaMapStyle } from '../../../domains/world/auenwelt';
+import type { TerraConaMapStyle } from '../../../domains/world/terra-cona';
 import {
   computeVisibleGroundSpanWu,
   type AtlasThreeCameraView,

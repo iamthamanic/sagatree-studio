@@ -1,6 +1,6 @@
 /**
  * auenwelt/hierarchy-plan — Terra Cona WorldNode + map plan (Azgaar 1:1 names).
- * Location: src/domains/world/auenwelt/hierarchy-plan.ts
+ * Location: src/domains/world/terra-cona/hierarchy-plan.ts
  *
  * Full hierarchy is provisioned from `.qa/fixtures/auenwelt-v1/terra-cona-hierarchy.json`.
  * This module keeps a compact FE journey tip (continent → demo capital → indoor)

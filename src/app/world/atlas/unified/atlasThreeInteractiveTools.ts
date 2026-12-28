@@ -16,7 +16,7 @@ import {
   isLegacyTerraConaHeightfield,
   migrateLegacyTerraConaHeightfield,
   sampleTerraConaBaseElevation,
-} from '../../../../domains/world/auenwelt';
+} from '../../../../domains/world/terra-cona';
 import type {
   AtlasThreeRuntime,
   TerraConaBuildingPickHit,

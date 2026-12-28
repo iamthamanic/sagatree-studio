@@ -40558,106 +40558,6 @@
             "sha256": "094fa1a6f46a54063fe396c7d641c6c34d5b8907c3f6e0127a2ae9e6443dcee7"
           },
           {
-            "path": "src/domains/world/auenwelt/constants.ts",
-            "sha256": "d26255b4bbc71a587562cb7401f2b6b3e1c08d108b605a9f8c97eebdfc56eb07"
-          },
-          {
-            "path": "src/domains/world/auenwelt/hierarchy-plan.ts",
-            "sha256": "0a5e69f24c06c2ff8a450b9e186a9a139282f1a9a0afd05dba59d5cffb9c88d8"
-          },
-          {
-            "path": "src/domains/world/auenwelt/index.ts",
-            "sha256": "6cbf3bf95e2a7974ed96b5479a9ce52cf07941bc56115d813fa8a9e81ae19bae"
-          },
-          {
-            "path": "src/domains/world/auenwelt/role-placement.ts",
-            "sha256": "4f4500a7c5d80115bab9fdfea2e7dae1774660ddbeb14f66419380a001349c24"
-          },
-          {
-            "path": "src/domains/world/auenwelt/terra-cona-asset-metadata.ts",
-            "sha256": "8e64f511978f4d6f1b738dcc395e8e3576bf52a9f80d3a89b8647caddd01e015"
-          },
-          {
-            "path": "src/domains/world/auenwelt/terra-cona-blueprint-asset-mapper.ts",
-            "sha256": "93ae03a7d1eeb9c4b0cca1b84fcea242a6324e3b0179235be01fe139b82d44e4"
-          },
-          {
-            "path": "src/domains/world/auenwelt/terra-cona-building-interior.ts",
-            "sha256": "be3b5a166b5f204561579899ab17be9f9fc5087137ec150b9be33823ca2ff83e"
-          },
-          {
-            "path": "src/domains/world/auenwelt/terra-cona-canonical-world.ts",
-            "sha256": "42187eda090c579a57e565fd10d39525207724bf22bda13a8d13a506a981d109"
-          },
-          {
-            "path": "src/domains/world/auenwelt/terra-cona-cartography-lod.ts",
-            "sha256": "6134d6a9b79baf4e4cfded621ae845af696235c8d15de4b938ad36b91ab38585"
-          },
-          {
-            "path": "src/domains/world/auenwelt/terra-cona-city-blueprint-places-data.ts",
-            "sha256": "8af75283525521613d968fae99c85be17529fac7ef0c96f8784ec54b489e2a22"
-          },
-          {
-            "path": "src/domains/world/auenwelt/terra-cona-city-blueprint-places.ts",
-            "sha256": "34c1e99495b1f76a554809b3c3b468b6b5c05964abc1db15c498cc66ec7597be"
-          },
-          {
-            "path": "src/domains/world/auenwelt/terra-cona-heightfield-migration.ts",
-            "sha256": "dd19db2822db0542c49c3568dd1f9a018b87a73aae58400078c852ae16ef8ef3"
-          },
-          {
-            "path": "src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts",
-            "sha256": "6c252543678f07e004aed5911755a435a0d83720d36b86fa10a82ae11f72b95f"
-          },
-          {
-            "path": "src/domains/world/auenwelt/terra-cona-hydrology.ts",
-            "sha256": "7e2d8c4cbf2c4d3dacd72a0e10e85b6179c6bdf637b1029e02b05a321d6a5e83"
-          },
-          {
-            "path": "src/domains/world/auenwelt/terra-cona-interior-archetypes.ts",
-            "sha256": "c429510ab960833de780e3e02aba50157334b81da12d22f3cc9a6f76081014c1"
-          },
-          {
-            "path": "src/domains/world/auenwelt/terra-cona-interior-rooms.ts",
-            "sha256": "b00b6bf0b4402573b5b1ee412b78d5a13342905467899c27d2cfbb1fdb976365"
-          },
-          {
-            "path": "src/domains/world/auenwelt/terra-cona-metropolis-profiles.ts",
-            "sha256": "4c6c2a88b08e13218241a6c132cb2bda3f3a777b77559d7e5d1f557172ad68cc"
-          },
-          {
-            "path": "src/domains/world/auenwelt/terra-cona-metropolis-spatial.ts",
-            "sha256": "839e8d2f6b80ad27ef78ccf35726fd5e34a467993eaa7dfc2b912303295d5a84"
-          },
-          {
-            "path": "src/domains/world/auenwelt/terra-cona-metropolis.ts",
-            "sha256": "b2ded518672a499dec68e65a9a4ec2e28055f239f5ff309d1b15807ec56d9abc"
-          },
-          {
-            "path": "src/domains/world/auenwelt/terra-cona-political-map.ts",
-            "sha256": "9bd4aafec1b5f07f9c3d468a2435e06a4bbbcff79a08287a57fce086bae06bf8"
-          },
-          {
-            "path": "src/domains/world/auenwelt/terra-cona-tiles.ts",
-            "sha256": "e3b0b1e4d4e7aa73c8174bb73eb407f6c909518cb0d084d62d0ba1d44263615d"
-          },
-          {
-            "path": "src/domains/world/auenwelt/terra-cona-v8-relief.ts",
-            "sha256": "e4fc167fe9ea88a2c3d5177b5f22eccbd83d360be0e42177ee13e63c0e14ebad"
-          },
-          {
-            "path": "src/domains/world/auenwelt/terra-cona-volcano-relief.ts",
-            "sha256": "d9661dc05ff545386294cab1392f6678609da40702f7da0adf16ccb594544f6d"
-          },
-          {
-            "path": "src/domains/world/auenwelt/terra-cona-world-pois.ts",
-            "sha256": "18b389b1e4930846bcd568725b7e4b0078142d9dcfabb64a30bcd548514ef582"
-          },
-          {
-            "path": "src/domains/world/auenwelt/types.ts",
-            "sha256": "e3b3af981d4ac8e25671eeeb2f083c58231ff6ceedb6732a046c02532818f18f"
-          },
-          {
             "path": "src/domains/world/city-blueprint/auto-layout.ts",
             "sha256": "9a9f41ab38cd303d477b3f8125e0ab29c898429c8112b9a49dadb0796bda0c72"
           },
@@ -40768,6 +40668,114 @@
           {
             "path": "src/domains/world/setting-presets.ts",
             "sha256": "af31857974932a356b42100f213f8775caa3fc0fae0b322bef034564b3c67612"
+          },
+          {
+            "path": "src/domains/world/terra-cona/constants.ts",
+            "sha256": "fe753234cf29a6f5c388bca5be17d376335f60d93e6dcaf99a8c2ec3d550bc0d"
+          },
+          {
+            "path": "src/domains/world/terra-cona/hierarchy-plan.ts",
+            "sha256": "d7775ff9d2870348ce8e610de7f62ccd3f8e15a76050aa5da9d6e2c0ead9ba72"
+          },
+          {
+            "path": "src/domains/world/terra-cona/index.ts",
+            "sha256": "c7d44ba09a1542f3730dcfce784497ec8a3e5c85742fc5165cb7089b89123e2c"
+          },
+          {
+            "path": "src/domains/world/terra-cona/role-placement.ts",
+            "sha256": "5d22c5eddfd0d428a7bfc956bc8c706b686424228cb032cb3175ff9f4d33e243"
+          },
+          {
+            "path": "src/domains/world/terra-cona/terra-cona-asset-metadata.ts",
+            "sha256": "c8cd97742ddbb047a6884c905404fd06473082c6b1d369ef126dd21afbf773f4"
+          },
+          {
+            "path": "src/domains/world/terra-cona/terra-cona-blueprint-asset-mapper.ts",
+            "sha256": "1f329288b9c45588b4efca8de2a1409b9e1f9fef87417f314f845cffc44a0853"
+          },
+          {
+            "path": "src/domains/world/terra-cona/terra-cona-building-interior.ts",
+            "sha256": "3af6dd8715ba5acf82c1ab421039751ed394d70120ec4c1f586c9489502ff33a"
+          },
+          {
+            "path": "src/domains/world/terra-cona/terra-cona-canonical-world.ts",
+            "sha256": "ee80f495a20c609d8bb4feda940f378b3159bbdd20a19e91e897f5a59c3c36ef"
+          },
+          {
+            "path": "src/domains/world/terra-cona/terra-cona-cartography-lod.ts",
+            "sha256": "6afa30bfc94bdb27a2c6d85ab65c569407925aea9fac93d9ec6c8a785f6c9f23"
+          },
+          {
+            "path": "src/domains/world/terra-cona/terra-cona-city-blueprint-places-data.ts",
+            "sha256": "290abb55b7bf422064a02c70f4ca25e87feb6e78e5c3a98833a5f56c5e48c234"
+          },
+          {
+            "path": "src/domains/world/terra-cona/terra-cona-city-blueprint-places.ts",
+            "sha256": "07ce0557a99ffb88a41ceaf6c5c58aee8080ec734697e45d1d9238a4e532727b"
+          },
+          {
+            "path": "src/domains/world/terra-cona/terra-cona-heightfield-migration.ts",
+            "sha256": "db24a3e3985808398e3c5110efb54e33f094fcb7418c94b53f89d4de83ed6b87"
+          },
+          {
+            "path": "src/domains/world/terra-cona/terra-cona-hierarchy-tree.ts",
+            "sha256": "fe4919c8932b39007be0044e0c654c3755c8a8f771d42914b440663f00f33042"
+          },
+          {
+            "path": "src/domains/world/terra-cona/terra-cona-hydrology-data.ts",
+            "sha256": "f54be78ae05e63d8e8c2b4662f2687a452c6c655479dafe6fbcec7b47ded3f47"
+          },
+          {
+            "path": "src/domains/world/terra-cona/terra-cona-hydrology.ts",
+            "sha256": "80586d2d9b39457ff945de59c3c1ee5c47e4f4ede909d0f5d9e6598ed625cc90"
+          },
+          {
+            "path": "src/domains/world/terra-cona/terra-cona-interior-archetypes.ts",
+            "sha256": "f77a6c1370029c4c310e43feeb56cab89ec63e7399c3c42a48888b93253ef60b"
+          },
+          {
+            "path": "src/domains/world/terra-cona/terra-cona-interior-rooms.ts",
+            "sha256": "363e691c16d0061ea685d69e2d7095941de68c49c113734af0b69baeb9ed71f0"
+          },
+          {
+            "path": "src/domains/world/terra-cona/terra-cona-metropolis-profiles.ts",
+            "sha256": "9ffc5f08c40f0046220812ee55bdd75fc1a9226954f70c1b30ef2ac2e2863013"
+          },
+          {
+            "path": "src/domains/world/terra-cona/terra-cona-metropolis-spatial.ts",
+            "sha256": "5b22845dd5af525e5423a02ac844e324aad17b67c112dc711d10f3ed896cac84"
+          },
+          {
+            "path": "src/domains/world/terra-cona/terra-cona-metropolis.ts",
+            "sha256": "54761cfae884ae424071499751cb2ef59ce296981c9f3d0fa9388e3eb884976c"
+          },
+          {
+            "path": "src/domains/world/terra-cona/terra-cona-political-map.ts",
+            "sha256": "9e886fbb6448c48092558b8f5a4977da9790d732902fa0f452fd6f7e557c8a8d"
+          },
+          {
+            "path": "src/domains/world/terra-cona/terra-cona-tiles.ts",
+            "sha256": "a38ee5ce20672937d149f2ccf235f6cc8e75d8488852a10330cefb261d566bed"
+          },
+          {
+            "path": "src/domains/world/terra-cona/terra-cona-v8-relief-data.ts",
+            "sha256": "e54cf8d8ff4bd43270478786b6e0b57ea727e8e77398292575de9a5ea7757f6b"
+          },
+          {
+            "path": "src/domains/world/terra-cona/terra-cona-v8-relief.ts",
+            "sha256": "7b80431a6b3b8878f59692af45bf73dd91556a9e6f831dcb9c198b13ec2fb595"
+          },
+          {
+            "path": "src/domains/world/terra-cona/terra-cona-volcano-relief.ts",
+            "sha256": "a1a6f589c2e2337adbe8f7ecc3342c216601057fe34431afbed9d99babdd797b"
+          },
+          {
+            "path": "src/domains/world/terra-cona/terra-cona-world-pois.ts",
+            "sha256": "9daba47e41955359d7487d5777ce6f4f4a9397d43bfa20308c2d1692363a6186"
+          },
+          {
+            "path": "src/domains/world/terra-cona/types.ts",
+            "sha256": "9dac13e90491d8207ac249d5a073238912b1b3a0f8d67ebb05dab76fc4b8a86a"
           },
           {
             "path": "src/domains/world/worldModuleRegistry.ts",
@@ -40955,19 +40963,19 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-            "sha256": "799c68b602347659b78301d396fec3d0166feeda328f30cec7d7b3935a3ea755"
+            "sha256": "34702ff7e4f42feec414849e0de145d4e67321c86614ed7737a692e25cbebaf2"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts",
-            "sha256": "2969e933bdb1229849fc259ba34a75414dc3968613a27a77e8174cd022b5ad62"
+            "sha256": "4024efb1e73a476e1578789fc32f372df84237576eb11a9e98e07d8cf744bba6"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts",
-            "sha256": "2e2f3f46431b22eb4c2279f4c959d1bc8224f3f4283ffcf3ffea6889456239b5"
+            "sha256": "e5ed3dd7556a7bc57830e8e33ae380feee976a6ac72c5b57ac47b053b1d84826"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-            "sha256": "2c7dd9cfb0eaf67e50ffaa7405153befe7a3c3090b3d8c31f0986bebc7beb382"
+            "sha256": "096dab2ed8a94f4d66d73601874161a407dfba5c2922f45377e2426f69227f68"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts",
@@ -40983,11 +40991,11 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-landmark-fx.ts",
-            "sha256": "4675b599e9d39ad2eced05ed2a03447128561e2fde9eb347f8881db59a363b25"
+            "sha256": "5749dcfb9c22e4e3915ea186b2af6b7d418e9ad1d8920360c47f48e60c3b84aa"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-lighting-sync.ts",
-            "sha256": "988afc62695e2fe138a9cf48adbe56b7f4f3da8fe00d205bad3e43006213b7a2"
+            "sha256": "088056529c8109a663841deaed6139ab94f15f1b110fadee09ee17e1582efd08"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-material-kit.ts",
@@ -40995,7 +41003,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-mist-layer.ts",
-            "sha256": "865d271440b74ad9370c920be2efe2accc9cd43c7f2b20b063e64fa07024a63c"
+            "sha256": "f2afa02744d67d68dce275880cdfc89eaa50d846c0d687555ffc68565fc344fd"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-multimap-helpers.ts",
@@ -41015,15 +41023,15 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-nahzoom-fx.ts",
-            "sha256": "fc00dceaaca7288cfffda351e350db7af77acd1a53251b92aa3c34e70313af72"
+            "sha256": "819c75ba2d6b0b3eb87ae968c88c8625f9ece08db8089af80274e44ed0b5eddf"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
-            "sha256": "20ed62b70cc5e419f975c86c2c8ba65e8e94265c390ad4d8f221846111540136"
+            "sha256": "19ca37508a923544a58a13750593be2373078ea2b3b9f785f82bfcb174a3df8d"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-night-lights.ts",
-            "sha256": "d1fd9dcb2e71f36b88fba991e4a72110cbf7a7f0d1b4bbd2405523e93d9025d2"
+            "sha256": "28b38d3e176f1be8481cad9af67c99e6dc80dd4060475d2b2d56fe35c4315c57"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
@@ -41055,11 +41063,11 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts",
-            "sha256": "437659db70144a2c134ecd79d588e4c7de6ac44733d1997734fc44afdae5c5b0"
+            "sha256": "072018753dd43860ffea8e21690fa4098f0f6112948c8b7f409ec5f25d608d4c"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
-            "sha256": "93a4ab83fbf1eab0f15d71a106a3054ef15f5276e7012d7c92fcea20cb9088fd"
+            "sha256": "b9fef7371f39e796abafbb3b6923fdd8bfbb0e5a86c3c5ee68848cd75e485345"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts",
@@ -41067,7 +41075,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts",
-            "sha256": "733b9d352a9784bb808bc9af3ade219e1b2fc422f449f293fb6c7c07d2e2ef6e"
+            "sha256": "02b5aa3d486b742acb79eca9f4b1a5b5f5979ea54d6956194d30904e6abf7797"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-stats.ts",
@@ -41075,15 +41083,15 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts",
-            "sha256": "a0efa6caa3f6f0f7fbeb91341c0ce6ec39df7b47aef5bce2222bcb38123a5d88"
+            "sha256": "9186ffe7861969cb4a0c70abc265c5a705af598c52477b82271a385c3e2c9c4d"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts",
-            "sha256": "ee6cee8ca7f6a64f83ae665a5c5fbc57b0c06f2c979adbb9f1fa166e00cbabf3"
+            "sha256": "d38372b8b4c22a0cdf0ed345d3f715607c389dfa156414baec29297d15081d99"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-            "sha256": "e6db979677f0ac4fe57ca9ac900f97579312455b9464b1b24d4c523d8f018c66"
+            "sha256": "d470afcd72d7f66dbba8d01a6e50226ad1f9883d95853a5cc3b893e2fba2b036"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-scene-props.ts",
@@ -41111,27 +41119,27 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts",
-            "sha256": "a48ade0313329c30bacc7731e8f628542bb2748eb420e4f12ce59346a430d069"
+            "sha256": "d282872f318791fbf1b9db3c8494283606471169280581cf671223999d9f9ef9"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-meshes.ts",
-            "sha256": "9a11a79625ce23fa8499938f1c5b408a0e04dc332c33a5c8d72baba4ac44c55e"
+            "sha256": "be2ae30e710679f6269f113b1550300761d9941d2314e1f2fcd62e2e446ea599"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts",
-            "sha256": "0525646fb6f838e6847875ba67fe73da41eb442ae140420d7bbf41267a4f5739"
+            "sha256": "36d7183c731472a3db3a8e4c562194c7128cfda717c28e69d7a5b656243399f8"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts",
-            "sha256": "4cb1e1e4b0ef27c55d11b748788b0dcf236c818343bb61bdcb64b3478ea27c92"
+            "sha256": "6e4bebb3936b89caf0294c28de5e2e99103012671c2404c0a7f9f019b58f3fe6"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts",
-            "sha256": "9a4a68f6e92c3e2b50b478d4e96243773029e86c9c0bf579022e5efe02270f65"
+            "sha256": "4cf02f9ecdc4dd31f0e45a46928e467b6a28b9242932ff9e2c6b034e481014a2"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-            "sha256": "84acffa9725bf923ee5aa592c629392be9474399a853bc2def37ae6d7f25879d"
+            "sha256": "3f3672702eadfbdd3485def6607758f05acbfb49190ff5a41b1e44334eff2e1d"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terrain-brush.ts",
@@ -41139,7 +41147,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts",
-            "sha256": "aa96143eb18ae724a88a86281bf2fcc8df99fe9c310b5e863f51d996eb3dd5a9"
+            "sha256": "f556d59277d350aa267496c97db57bcce6edc6b7c4be393d6fed6288096c2941"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts",
@@ -41147,23 +41155,23 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts",
-            "sha256": "37855e061eb698a1bb179ae492a4e9192d1d215863236c71f059ac9a34496fd5"
+            "sha256": "369d54eb241b34aa32ababd3e6efa3193795b74b8134a352c8ce26f7e0dd3f41"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts",
-            "sha256": "b8efe4b4117ce49639e35cba08f02459f0c926e56e225604a9b114513cdec039"
+            "sha256": "e5b23a40b8ff4f1250f9e3387609622f0b581f8fed698e2ff27cfe286d1ac536"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts",
-            "sha256": "6ec5f81b36f9473de25ed5fbd657ed61f6e6f07b523969ae4f3acbacf48a1d34"
+            "sha256": "b5b05e4e7da77f29673bccee776f69a94a14898a7183d65bf22bb6a4845f844b"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts",
-            "sha256": "2d33018132734f31aa9556e577121c86f33f360fed3afc22c28cae92b0b0b532"
+            "sha256": "25b4bd5dc3e965b84c62fedd75771f34eb0f08bfcd0fac63311577b07937446a"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts",
-            "sha256": "60a0ea0209bf3f53398d7c152af7f894fc34fefb92056fa02bd14f3cc7a1cb97"
+            "sha256": "c237ed8babc12048d5ee260ed0c1ad2945f1d3578a0749fed30ebe9e8af20837"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-unified-input.ts",
@@ -41223,7 +41231,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "3b8a0b04937af2fc3ab57bac9246d43df7fce4667a2a52fe3239bb2632e83f8f",
+      "sourceContractSha256": "647908d36315087ce9e7c9c5afade97ee33f9f725c789374d81d644a4e40a915",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -42103,44 +42111,44 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-landmark-fx.ts",
-          "line": 38,
-          "endLine": 58,
+          "line": 42,
+          "endLine": 62,
           "name": "resolveLandmarkFxState"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-landmark-fx.ts",
-          "line": 60,
-          "endLine": 76,
+          "line": 64,
+          "endLine": 80,
           "name": "bannerHexForStyle"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-landmark-fx.ts",
-          "line": 91,
-          "endLine": 143,
+          "line": 95,
+          "endLine": 147,
           "name": "buildSeamSpecs"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-landmark-fx.ts",
-          "line": 94,
-          "endLine": 123,
+          "line": 98,
+          "endLine": 127,
           "name": "pushCluster"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-landmark-fx.ts",
-          "line": 279,
-          "endLine": 281,
+          "line": 283,
+          "endLine": 285,
           "name": "getWindStrength"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-landmark-fx.ts",
-          "line": 283,
-          "endLine": 298,
+          "line": 287,
+          "endLine": 302,
           "name": "sync"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-landmark-fx.ts",
-          "line": 300,
-          "endLine": 313,
+          "line": 304,
+          "endLine": 317,
           "name": "dispose"
         },
         {
@@ -42325,32 +42333,32 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-mist-layer.ts",
-          "line": 31,
-          "endLine": 47,
+          "line": 33,
+          "endLine": 49,
           "name": "createSoftMistTexture"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-mist-layer.ts",
-          "line": 49,
-          "endLine": 99,
+          "line": 51,
+          "endLine": 105,
           "name": "buildMistAnchors"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-mist-layer.ts",
-          "line": 52,
-          "endLine": 69,
+          "line": 54,
+          "endLine": 71,
           "name": "pushCluster"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-mist-layer.ts",
-          "line": 136,
-          "endLine": 175,
+          "line": 142,
+          "endLine": 181,
           "name": "sync"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-mist-layer.ts",
-          "line": 177,
-          "endLine": 185,
+          "line": 183,
+          "endLine": 191,
           "name": "dispose"
         },
         {
@@ -42577,164 +42585,170 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nahzoom-fx.ts",
-          "line": 42,
-          "endLine": 58,
+          "line": 46,
+          "endLine": 62,
           "name": "resolveStormCloudVisibility"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nahzoom-fx.ts",
-          "line": 60,
-          "endLine": 96,
+          "line": 64,
+          "endLine": 100,
           "name": "resolveNahzoomParticleBudget"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nahzoom-fx.ts",
-          "line": 369,
-          "endLine": 375,
+          "line": 373,
+          "endLine": 379,
           "name": "sync"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nahzoom-fx.ts",
-          "line": 377,
-          "endLine": 380,
+          "line": 381,
+          "endLine": 384,
           "name": "handleContextLost"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nahzoom-fx.ts",
-          "line": 382,
-          "endLine": 390,
+          "line": 386,
+          "endLine": 394,
           "name": "dispose"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
-          "line": 38,
-          "endLine": 48,
+          "line": 43,
+          "endLine": 53,
           "name": "syncNatureShaderUniforms"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
-          "line": 54,
-          "endLine": 64,
+          "line": 59,
+          "endLine": 69,
           "name": "disposeSharedNatureTextures"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
-          "line": 66,
-          "endLine": 81,
+          "line": 71,
+          "endLine": 86,
           "name": "loadFoliageTexture"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
-          "line": 83,
-          "endLine": 91,
+          "line": 88,
+          "endLine": 96,
           "name": "normalizeForMerge"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
-          "line": 93,
-          "endLine": 107,
+          "line": 98,
+          "endLine": 112,
           "name": "addCanopyAoColors"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
-          "line": 109,
-          "endLine": 127,
+          "line": 114,
+          "endLine": 132,
           "name": "addCurvedCard"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
-          "line": 130,
-          "endLine": 200,
+          "line": 135,
+          "endLine": 205,
           "name": "buildBranchedTreeTrunk"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
-          "line": 132,
-          "endLine": 152,
+          "line": 137,
+          "endLine": 157,
           "name": "pushLimb"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
-          "line": 203,
-          "endLine": 307,
+          "line": 208,
+          "endLine": 312,
           "name": "buildFoliageCardCrown"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
-          "line": 205,
-          "endLine": 224,
+          "line": 210,
+          "endLine": 229,
           "name": "pushCard"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
-          "line": 309,
-          "endLine": 384,
+          "line": 314,
+          "endLine": 389,
           "name": "createFoliageMaterial"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
-          "line": 386,
-          "endLine": 398,
+          "line": 391,
+          "endLine": 403,
           "name": "createBarkMaterial"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
-          "line": 400,
-          "endLine": 406,
+          "line": 405,
+          "endLine": 411,
           "name": "rockNoise3"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
-          "line": 408,
-          "endLine": 432,
+          "line": 413,
+          "endLine": 437,
           "name": "applyBoxUvs"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
-          "line": 435,
-          "endLine": 464,
+          "line": 440,
+          "endLine": 469,
           "name": "buildSculptedRockGeometry"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
-          "line": 466,
-          "endLine": 478,
+          "line": 471,
+          "endLine": 483,
           "name": "createRockMaterial"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
-          "line": 494,
-          "endLine": 641,
+          "line": 499,
+          "endLine": 649,
           "name": "buildRegionalRocksGroup"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
-          "line": 504,
-          "endLine": 508,
+          "line": 509,
+          "endLine": 513,
           "name": "hash2"
         },
         {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
+          "line": 534,
+          "endLine": 536,
+          "name": "isVolcRock"
+        },
+        {
           "path": "src/infrastructure/world/atlas-three/atlas-three-night-lights.ts",
-          "line": 27,
-          "endLine": 43,
+          "line": 31,
+          "endLine": 47,
           "name": "createGlowTexture"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-night-lights.ts",
-          "line": 45,
-          "endLine": 93,
+          "line": 49,
+          "endLine": 97,
           "name": "buildGlowNodes"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-night-lights.ts",
-          "line": 157,
-          "endLine": 179,
+          "line": 161,
+          "endLine": 183,
           "name": "sync"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-night-lights.ts",
-          "line": 181,
-          "endLine": 190,
+          "line": 185,
+          "endLine": 194,
           "name": "dispose"
         },
         {
@@ -44047,50 +44061,50 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts",
-          "line": 97,
-          "endLine": 160,
+          "line": 99,
+          "endLine": 162,
           "name": "mountTerraConaResolvedInstances"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts",
-          "line": 162,
-          "endLine": 261,
+          "line": 164,
+          "endLine": 263,
           "name": "mountTerraConaTrees"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts",
-          "line": 209,
-          "endLine": 216,
+          "line": 211,
+          "endLine": 218,
           "name": "hashTreeId"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts",
-          "line": 263,
-          "endLine": 390,
+          "line": 265,
+          "endLine": 392,
           "name": "ensureTerraConaWorldSite"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts",
-          "line": 392,
-          "endLine": 494,
+          "line": 394,
+          "endLine": 496,
           "name": "ensureTerraConaCustomBuildings"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts",
-          "line": 405,
-          "endLine": 412,
+          "line": 407,
+          "endLine": 414,
           "name": "disposeCustomGroup"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts",
-          "line": 503,
-          "endLine": 674,
+          "line": 505,
+          "endLine": 676,
           "name": "syncTerraConaRegionalForests"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts",
-          "line": 549,
-          "endLine": 553,
+          "line": 551,
+          "endLine": 555,
           "name": "hash2"
         },
         {
@@ -44431,8 +44445,8 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts",
-          "line": 44,
-          "endLine": 531,
+          "line": 46,
+          "endLine": 533,
           "name": "enhanceWorldTerrainMaterial"
         },
         {

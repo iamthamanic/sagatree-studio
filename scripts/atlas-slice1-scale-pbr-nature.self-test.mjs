@@ -73,7 +73,7 @@ const bundlePath = path.join(cacheDir, 'bundle.mjs');
 await esbuild.build({
   stdin: {
     contents: `
-      export * from './src/domains/world/auenwelt/index.ts';
+      export * from './src/domains/world/terra-cona/index.ts';
       export { emptyAtlasHeightfield, heightfieldIndex, sampleHeightfield } from './src/domains/world/atlas/atlas-heightfield.ts';
       export { buildBranchedTreeTrunk, buildFoliageCardCrown, buildSculptedRockGeometry } from './src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts';
       export { isPostFxEnabledForPreset } from './src/infrastructure/world/atlas-three/atlas-three-postfx.ts';

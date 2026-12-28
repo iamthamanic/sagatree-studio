@@ -16,7 +16,7 @@ import {
 import {
   TERRA_CONA_REALMS, getTerraConaAssetPhysicalMeta, makeCityBlueprintBuildingId,
   resolveBlueprintLandmarkAssetId, resolveBlueprintLotAssetId, terraConaBlueprintPlaceBySlug,
-} from '../../../../domains/world/auenwelt';
+} from '../../../../domains/world/terra-cona';
 import type { TerraConaBuildingPickHit } from '../../../../infrastructure/world/atlas-three';
 import { cityBlueprintLoader } from '../../../../infrastructure/world/city-blueprint';
 import { useLocale } from '../../../../lib/i18n';

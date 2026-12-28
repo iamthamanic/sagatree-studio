@@ -11,9 +11,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 
 const lodUrl = pathToFileURL(
-  join(root, 'src/domains/world/auenwelt/terra-cona-cartography-lod.ts'),
+  join(root, 'src/domains/world/terra-cona/terra-cona-cartography-lod.ts'),
 ).href;
-const tilesUrl = pathToFileURL(join(root, 'src/domains/world/auenwelt/terra-cona-tiles.ts')).href;
+const tilesUrl = pathToFileURL(join(root, 'src/domains/world/terra-cona/terra-cona-tiles.ts')).href;
 
 const lod = await import(lodUrl);
 const tiles = await import(tilesUrl);

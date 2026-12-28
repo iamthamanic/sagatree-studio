@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 import type { AtlasReferenceImageLayer } from '../../../domains/world/atlas';
-import type { TerraConaMapStyle } from '../../../domains/world/auenwelt';
+import type { TerraConaMapStyle } from '../../../domains/world/terra-cona';
 import type { AtlasThreeMultiMapGraph } from './atlas-three-multimap';
 import type { AtlasThreeReferenceImageLayer } from './atlas-three-reference-image';
 import type { AtlasThreeRuntimeConfig } from './atlas-three-runtime-shaders';

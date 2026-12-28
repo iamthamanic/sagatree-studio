@@ -17,7 +17,7 @@ import {
   terraConaCapitalBlueprintByCapitalName,
   type TerraConaBlueprintPlace,
   type TerraConaBlueprintPlaceTier,
-} from '../../../domains/world/auenwelt';
+} from '../../../domains/world/terra-cona';
 import {
   snapBuildingToNearestStreet,
   type CityBlueprintV1,

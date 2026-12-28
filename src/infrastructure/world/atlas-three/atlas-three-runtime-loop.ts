@@ -4,7 +4,7 @@
  */
 import type * as THREE from 'three';
 import type { AtlasGraphicsPresetId, AtlasMapScale, AtlasWorldSceneMapInput, TerraConaBuildingEditsState } from '../../../domains/world/atlas';
-import { sampleTerraConaReliefElevation, type TerraConaMapStyle } from '../../../domains/world/auenwelt';
+import { sampleTerraConaReliefElevation, type TerraConaMapStyle } from '../../../domains/world/terra-cona';
 import {
   dampAtlasThreeView,
   interpolateAtlasThreeView,

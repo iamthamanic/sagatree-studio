@@ -11,7 +11,7 @@ import type {
   TerraConaCityWall,
   TerraConaRoadSegment,
   TerraConaTreeKind,
-} from '../../../domains/world/auenwelt';
+} from '../../../domains/world/terra-cona';
 import { buildFoliageCardCrown } from './atlas-three-nature-kit';
 
 function buildTerrainConformingPlaza(

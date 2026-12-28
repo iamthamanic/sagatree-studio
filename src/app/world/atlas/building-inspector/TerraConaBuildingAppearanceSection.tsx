@@ -23,7 +23,7 @@ import {
   TERRA_CONA_ASSET_CATALOG,
   type TerraConaAssetDef,
   type TerraConaAssetStyleGroup,
-} from '../../../../domains/world/auenwelt';
+} from '../../../../domains/world/terra-cona';
 import type { TerraConaBuildingPickHit } from '../../../../infrastructure/world/atlas-three';
 import { useLocale } from '../../../../lib/i18n';
 import {

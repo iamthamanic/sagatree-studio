@@ -25,13 +25,13 @@ import { createJiti } from 'jiti';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const jiti = createJiti(import.meta.url, { esmResolve: true });
 
-const pois = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-world-pois.ts'));
-const world = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-canonical-world.ts'));
-const hydro = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-hydrology.ts'));
-const relief = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-v8-relief.ts'));
-const metropolis = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-metropolis.ts'));
+const pois = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-world-pois.ts'));
+const world = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-canonical-world.ts'));
+const hydro = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-hydrology.ts'));
+const relief = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-v8-relief.ts'));
+const metropolis = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-metropolis.ts'));
 const edits = await jiti.import(join(root, 'src/domains/world/atlas/terra-cona-building-edits.ts'));
-const interior = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-building-interior.ts'));
+const interior = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-building-interior.ts'));
 
 const sites = pois.listTerraConaWorldSites();
 const dungeonPois = sites.filter((s) => s.kind === 'dungeon_poi');
