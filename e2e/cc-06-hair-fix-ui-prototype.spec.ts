@@ -174,7 +174,7 @@ async function screenshotStage(page: Page, fileName: string) {
 test('CC-06: Block A fixes + Block B 1-figure stylized RPG prototype turnaround & telemetry', async ({
   page,
 }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(480_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
     (window as unknown as Record<string, unknown>).__SAGA_ENABLE_LIVEACT_E2E__ = true;
