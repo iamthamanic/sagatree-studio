@@ -85,12 +85,12 @@ export const OUTDOOR_LIGHTING: Readonly<Record<AtlasThreeLightingMode, LightingS
     sunGlow: '#ffefd0',
     hemiSky: '#dfece2',
     hemiGround: '#4a5f42',
-    hemiIntensity: 1.62,
+    hemiIntensity: 1.16,
     sunColor: '#ffe4bc',
     sunIntensity: 3.15,
     fillColor: '#91bcd4',
-    fillIntensity: 0.68,
-    exposure: 1.06,
+    fillIntensity: 0.46,
+    exposure: 1.02,
     waterDeep: '#12465d',
     waterShallow: '#318696',
     waterSky: '#a4cbd0',
@@ -255,7 +255,7 @@ float waterFbm(vec2 p) {
 }
 
 // 4-wave directional Gerstner normal + analytical Jacobian determinant (#1429 #13 & #15)
-vec4 gerstnerNormalJacobian(vec2 xz, float atten) {
+vec4 gerstnerNormalJacobian(vec2 xz, float atten, float hiFreqFade) {
   vec2 d[4];
   d[0] = normalize(vec2(0.84, 0.54));
   d[1] = normalize(vec2(-0.62, 0.78));
@@ -264,7 +264,7 @@ vec4 gerstnerNormalJacobian(vec2 xz, float atten) {
   float freq[4];
   freq[0] = 0.16; freq[1] = 0.29; freq[2] = 0.47; freq[3] = 0.73;
   float steep[4];
-  steep[0] = 0.14; steep[1] = 0.11; steep[2] = 0.08; steep[3] = 0.06;
+  steep[0] = 0.085; steep[1] = 0.07; steep[2] = 0.06 * hiFreqFade; steep[3] = 0.045 * hiFreqFade;
   float speed[4];
   speed[0] = 0.82; speed[1] = 1.08; speed[2] = 1.34; speed[3] = 1.62;
 
@@ -290,17 +290,57 @@ vec4 gerstnerNormalJacobian(vec2 xz, float atten) {
 
 void main() {
   float overview = smoothstep(380.0, 760.0, uSpan) * (1.0 - clamp(uTopDown, 0.0, 1.0));
-  float rippleAtten = 1.0 - smoothstep(180.0, 680.0, uSpan) * 0.80;
-  vec2 p = vWorld.xz / uTile;
+  if (uPolitical > 0.5) {
+    float pCoastal = 0.0;
+    if (uHasWorldHeight > 0.5) {
+      vec2 ext = max(uWorldExtent, vec2(1e-3));
+      vec2 pHuv = (vWorld.xz - uWorldMin) / ext;
+      vec2 pCl = clamp(pHuv, 0.0, 1.0);
+      float pOut = 1.0 - smoothstep(0.0, 0.05, max(max(max(-pHuv.x, pHuv.x - 1.0), max(-pHuv.y, pHuv.y - 1.0)), 0.0));
+      float pEdge = smoothstep(0.0, 0.05, min(min(pCl.x, 1.0 - pCl.x), min(pCl.y, 1.0 - pCl.y)));
+      float pBed = mix(uHeightMin, mix(uHeightMin, uHeightMax, texture2D(uWorldHeightTex, pCl).r), pEdge * pOut);
+      pCoastal = (1.0 - smoothstep(0.0, mix(9.5, 1.8, overview), max(0.0, uWaterLevel - pBed))) * pOut * pEdge;
+    } else {
+      pCoastal = 1.0 - smoothstep(uSpan * 0.55, uSpan * 2.2, length(vWorld.xz - uFocus));
+    }
+    vec3 polCol = mix(vec3(0.13, 0.30, 0.44), vec3(0.28, 0.50, 0.64), clamp(pCoastal * 0.78, 0.0, 1.0));
+    gl_FragColor = vec4(polCol, clamp(uOpacity, 0.0, 1.0));
+    if (uPostFxActive < 0.5) {
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }
+    return;
+  }
+
+  float rippleAtten = 1.0 - smoothstep(45.0, 185.0, uSpan) * 0.88;
+  float hiFreqFade = 1.0 - smoothstep(55.0, 190.0, uSpan);
+  // Domain-warp ocean coordinates so swells never align into diagonal stripes at overview zoom
+  float warpStrength = uWaterQuality > 0.5 ? mix(18.0, 56.0, smoothstep(60.0, 260.0, uSpan)) : 0.0;
+  vec2 warpedXZ = vWorld.xz;
+  if (warpStrength > 0.0) {
+    vec2 warp = vec2(
+      waterFbm(vWorld.xz * 0.011 + vec2(1.7, -3.2)),
+      waterFbm(vWorld.xz * 0.011 + vec2(-4.1, 2.6))
+    ) - 0.5;
+    warpedXZ = vWorld.xz + warp * warpStrength;
+  }
+  vec2 p = warpedXZ / uTile;
   float h1 = wave(p * 1.15);
   float h2 = wave(p * 2.45 + vec2(3.7, -2.3));
-  vec4 gerstner = gerstnerNormalJacobian(vWorld.xz, rippleAtten);
+  vec4 gerstner = gerstnerNormalJacobian(warpedXZ, rippleAtten, hiFreqFade);
   float eps = 0.08;
   float gx = ((wave((p + vec2(eps, 0.0)) * 1.15) - h1) * 0.35
-           + (wave((p + vec2(eps * 0.7, 0.0)) * 2.45 + vec2(3.7, -2.3)) - h2) * 0.16) * rippleAtten;
+           + (wave((p + vec2(eps * 0.7, 0.0)) * 2.45 + vec2(3.7, -2.3)) - h2) * 0.16 * hiFreqFade) * rippleAtten;
   float gz = ((wave((p + vec2(0.0, eps)) * 1.15) - h1) * 0.35
-           + (wave((p + vec2(0.0, eps * 0.7)) * 2.45 + vec2(3.7, -2.3)) - h2) * 0.16) * rippleAtten;
-  vec3 n = normalize(gerstner.xyz + vec3(gx, 0.0, gz));
+           + (wave((p + vec2(0.0, eps * 0.7)) * 2.45 + vec2(3.7, -2.3)) - h2) * 0.16 * hiFreqFade) * rippleAtten;
+  float fbmNx = 0.0;
+  float fbmNz = 0.0;
+  if (uWaterQuality > 0.5 && rippleAtten > 0.05) {
+    float fbmN = waterFbm(vWorld.xz * 0.032 + vec2(uTime * 0.015, -uTime * 0.012));
+    fbmNx = (waterFbm((vWorld.xz + vec2(2.4, 0.0)) * 0.032 + vec2(uTime * 0.015, -uTime * 0.012)) - fbmN) * rippleAtten * 0.42;
+    fbmNz = (waterFbm((vWorld.xz + vec2(0.0, 2.4)) * 0.032 + vec2(uTime * 0.015, -uTime * 0.012)) - fbmN) * rippleAtten * 0.42;
+  }
+  vec3 n = normalize(gerstner.xyz + vec3(-gx - fbmNx, 0.0, -gz - fbmNz));
   float foamNoise = waterFbm(vWorld.xz * 0.055 + vec2(uTime * 0.03, -uTime * 0.02));
   float crestFoam = (1.0 - smoothstep(0.62, 0.88, gerstner.w))
     * smoothstep(0.56, 0.82, foamNoise)
@@ -348,7 +388,7 @@ void main() {
 
     float shoreBand = step(-0.04, depth) * (1.0 - smoothstep(0.0, 0.72, abs(depth - 0.10))) * outsideFade * edgeDeep;
     float surfWave = 0.5 + 0.5 * sin(depth * 4.2 - uTime * 1.45 + h1 * 5.2);
-    float surfBreakup = 0.55 + 0.45 * sin(vWorld.x * 0.62 - vWorld.z * 0.48 + h2 * 3.1);
+    float surfBreakup = 0.45 + 0.55 * foamNoise;
     foam = max(
       shoreBand * smoothstep(0.36, 0.88, surfWave * surfBreakup) * mix(0.62, 0.16, overview),
       crestFoam * smoothstep(0.3, 1.8, waterDepth)
@@ -400,11 +440,11 @@ void main() {
   col += vec3(1.0, 0.95, 0.84) * (specTight + specBroad);
 
   float horizDist = length(vWorld.xz - uFocus);
-  float fogStart = mix(uSpan * 2.1, uSpan * 0.90, overview);
-  float fogEnd = mix(uSpan * 6.8, uSpan * 3.0, overview);
+  float fogStart = mix(uSpan * 2.5, uSpan * 1.35, overview);
+  float fogEnd = mix(uSpan * 7.2, uSpan * 3.8, overview);
   float fogF = smoothstep(fogStart, fogEnd, horizDist);
   float topDownFogScale = mix(1.0, 0.12, clamp(uTopDown, 0.0, 1.0));
-  col = mix(col, uFogColor, clamp(fogF * mix(0.9, 0.98, overview) * topDownFogScale, 0.0, 1.0));
+  col = mix(col, uFogColor, clamp(fogF * mix(0.76, 0.94, overview) * topDownFogScale, 0.0, 0.94));
   gl_FragColor = vec4(col, outAlpha);
   if (uPostFxActive < 0.5) {
     #include <tonemapping_fragment>

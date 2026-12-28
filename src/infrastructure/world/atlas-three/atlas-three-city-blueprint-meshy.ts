@@ -182,14 +182,14 @@ export function planCityBlueprintMeshyAssets(args: {
     preloadPairs.push({ assetId, lod });
   };
 
-  // Landmarks (Zero-Spoiler double guard)
-  const visibleLandmarks = bp.landmarks.filter(
-    (lm) => !(isPlayerView && (lm.gmOnly === true || lm.role === 'secret')),
-  );
+  // Landmarks (Zero-Spoiler double guard; legacyId uses raw unfiltered index so Player View never shifts)
+  let visibleLandmarkCount = 0;
   const occupied: Array<{ x: number; z: number; r: number }> = [];
-  visibleLandmarks.forEach((lm, idx) => {
+  bp.landmarks.forEach((lm, rawIdx) => {
+    if (isPlayerView && (lm.gmOnly === true || lm.role === 'secret')) return;
+    visibleLandmarkCount += 1;
     const bpId = makeCityBlueprintBuildingId(place.slug, lm.id);
-    const legacyId = place.tier === 'capital' ? `${place.capitalName}:${idx}` : null;
+    const legacyId = place.tier === 'capital' ? `${place.capitalName}:${rawIdx}` : null;
     const hasLegacyOv = Boolean(legacyId && overrides && Object.hasOwn(overrides, legacyId));
     const hasBpOv = Boolean(overrides && Object.hasOwn(overrides, bpId));
     const id = hasLegacyOv && !hasBpOv ? legacyId! : bpId;
@@ -197,7 +197,7 @@ export function planCityBlueprintMeshyAssets(args: {
     if (ov?.deleted === true) return;
     const p = toWorld(lm.x, lm.y, bp, anchorX, anchorZ, worldDiameter);
     const { wx, wz, cx, cz } = resolveOverrideCoords(p, ov, settlementTransform);
-    const assetId = ov?.assetId ?? resolveBlueprintLandmarkAssetId(realm, lm, idx);
+    const assetId = ov?.assetId ?? resolveBlueprintLandmarkAssetId(realm, lm, rawIdx);
     const lw = Math.max(0.45, lm.w * unitPerCu);
     const ld = Math.max(0.45, lm.d * unitPerCu);
     const rotRad = ov?.rotationRad !== undefined ? ov.rotationRad : -lm.rot * DEG2RAD;
@@ -234,7 +234,7 @@ export function planCityBlueprintMeshyAssets(args: {
     mountedLandmarks.push({
       item,
       lod: 'game',
-      tintHex: resolveBlueprintInstanceTintHex(realm, lm.role, undefined, true, idx),
+      tintHex: resolveBlueprintInstanceTintHex(realm, lm.role, undefined, true, id),
       castShadow: true,
       targetScale,
       baseCustomName: lm.name,
@@ -358,7 +358,7 @@ export function planCityBlueprintMeshyAssets(args: {
     mountedLots.push({
       item: c.item,
       lod,
-      tintHex: resolveBlueprintInstanceTintHex(realm, c.role, c.styleZone, false, c.idx),
+      tintHex: resolveBlueprintInstanceTintHex(realm, c.role, c.styleZone, false, c.item.id),
       castShadow: false,
       targetScale: c.targetScale,
       baseCustomName: c.baseCustomName,
@@ -418,7 +418,7 @@ export function planCityBlueprintMeshyAssets(args: {
     realm,
     allItems,
     visibleLotCount,
-    visibleLandmarkCount: visibleLandmarks.length,
+    visibleLandmarkCount,
     mountedLandmarks,
     mountedLots,
     bridges,
@@ -727,7 +727,7 @@ export async function buildWorldMeshySettlementsGroup(args: {
         ...(ov?.interiorSecretForPlayers !== undefined ? { interiorSecretForPlayers: ov.interiorSecretForPlayers } : {}),
       });
       const list = byAsset.get(assetId) ?? [];
-      list.push({ item, scale, tintHex: resolveBlueprintInstanceTintHex(realm, 'residential', undefined, i === 0, i), baseCustomName });
+      list.push({ item, scale, tintHex: resolveBlueprintInstanceTintHex(realm, 'residential', undefined, i === 0, item.id), baseCustomName });
       byAsset.set(assetId, list);
     }
   }

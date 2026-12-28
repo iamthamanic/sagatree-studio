@@ -323,8 +323,11 @@ export function syncAtlasThreeLightingAndSurfaces(params: SyncLightingParams): {
   sun.shadow.camera.bottom = -shadowHalf;
   sun.shadow.camera.near = shadowNear;
   sun.shadow.camera.far = shadowFar;
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = shadowNormalBias;
+  // Scale shadow bias & normalBias with shadow texel world size to prevent diagonal shadow acne on wide plains
+  const shadowRes = Math.max(512, sun.shadow.mapSize.x || 1024);
+  const texelWu = (2 * shadowHalf) / shadowRes;
+  sun.shadow.bias = -Math.min(0.0018, Math.max(0.00045, texelWu * 0.0012));
+  sun.shadow.normalBias = Math.min(0.45, Math.max(shadowNormalBias, texelWu * 0.65));
   sun.shadow.camera.updateProjectionMatrix();
 
   fill.color.set(spec.fillColor);
@@ -407,8 +410,8 @@ export function syncAtlasThreeLightingAndSurfaces(params: SyncLightingParams): {
     : lightingMode === 'night'
       ? 0.34
       : lightingMode === 'evening'
-        ? 0.85
-        : 1.05;
+        ? 0.74
+        : 0.76;
 
   return { rainDirty };
 }

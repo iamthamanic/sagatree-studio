@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28T00:42:04.600Z",
+  "generated_at": "2026-12-28T01:05:34.327Z",
   "rules_version": 1,
   "count": 892,
   "assets": [
@@ -3307,7 +3307,7 @@
     },
     {
       "path": "public/assets/avatars/species/sagatree-master-feminine-v1.vrm",
-      "sha256": "d8f57a0b871e1eccc75c5263576dd47163a4c9ef42ad84abc61406f7925aa6f6",
+      "sha256": "a00573c6cde323be58fd82c736d296ccdb26bcb42c0355814446a43b28e60ce7",
       "source": "MPFB2 (MakeHuman Community) base mesh & targets, built locally with Blender 5.0.1",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3320,7 +3320,7 @@
     },
     {
       "path": "public/assets/avatars/species/sagatree-master-masculine-v1.vrm",
-      "sha256": "8ece9ca3343e66c1f26c134c8717a364abc690e2e02109716fdb410a095b53e8",
+      "sha256": "cfd22e15b6450e2661496f5a4c4d786aa47c8d7544db7575127dbc06c42c5b88",
       "source": "MPFB2 (MakeHuman Community) base mesh & targets, built locally with Blender 5.0.1",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3333,7 +3333,7 @@
     },
     {
       "path": "public/assets/avatars/species/sagatree-master-neutral-v1.vrm",
-      "sha256": "36f0bb9b71b992a6dd87fd0ac652f002431940a0bb9cd8f486e2d437d842b968",
+      "sha256": "33ea630274c7adfea2467b6c5751191bfc3a1b848d03ec98c054f9f2c62ca5f5",
       "source": "MPFB2 (MakeHuman Community) base mesh & targets, built locally with Blender 5.0.1",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4256,7 +4256,7 @@
     },
     {
       "path": "public/assets/avatars/thumbs/portraits/mira-kell.webp",
-      "sha256": "f59c374acf3e03f8200e22356c76ff57ba1a15783dce6069eff0d1c28170f46e",
+      "sha256": "2584266820e1c4ab0c968bf5bcf4827d42017cb1264a73362a3bc7682cd18dcf",
       "source": "Rendered locally in Blender 5.0.1 from SagaTree CC0-1.0 MPFB2 master avatars & modular traits (0 Meshy credits)",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
