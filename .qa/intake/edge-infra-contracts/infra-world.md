@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `9a97bd9ef9f87fa5773f005e4fc1413f7240351541f8e83bc664b5d6da510826`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `f495b331f209a6bd088b09edd446fc8ed2d356e2e354bc4554e4a7cc65fa42f4`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -19117,7 +19117,7 @@ export class AtlasThreeVolcanoLandmark {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-roads.ts:237
+### src/infrastructure/world/atlas-three/atlas-three-world-roads.ts:16
 
 ```ts
 export function buildTerraConaWorldRoadsGroup(input: {
@@ -19146,154 +19146,38 @@ export function buildTerraConaWorldRoadsGroup(input: {
       ? []
       : network.farmlands.filter((f) => Math.hypot(f.x - cx, f.z - cz) <= r);
 
-  if (visibleRoads.length === 0 && visibleBridges.length === 0 && visibleFarmlands.length === 0) {
-    return null;
-  }
-
-  const group = new THREE.Group();
-  group.name = 'atlas3:terra-cona-world-roads';
-
-  // 1) Terrain-conforming sunlit sandy/cobble road ribbons grouped by tier (at most 3 draw calls).
   const needsCobble =
     visibleRoads.some((rd) => rd.tier === 'imperial_trade') || visibleBridges.length > 0;
   const cobbleSet = needsCobble ? input.pbrMapCache?.loadSet('cobble') : undefined;
-  for (const tier of ['imperial_trade', 'realm_road', 'village_track'] as const) {
-    const list = visibleRoads.filter((rd) => rd.tier === tier);
-    if (list.length === 0) continue;
-    const geo = buildRoadRibbonGeometry(list, input.sampleY);
-    if (!geo) continue;
-    const mat = new THREE.MeshStandardMaterial({
-      color: ROAD_COLORS[tier],
-      map: tier === 'imperial_trade' ? (cobbleSet?.diff ?? null) : null,
-      roughness: 0.96,
-      metalness: 0.0,
-      transparent: tier !== 'imperial_trade',
-      opacity: tier === 'imperial_trade' ? 1.0 : tier === 'realm_road' ? 0.65 : 0.55,
-      depthWrite: tier === 'imperial_trade',
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
-    });
-    const mesh = markOwned(new THREE.Mesh(geo, mat), true, true);
-    mesh.name = `atlas3:terra-cona-roads:${tier}`;
-    mesh.receiveShadow = true;
-    mesh.castShadow = false;
-    mesh.renderOrder = 2;
-    group.add(mesh);
-  }
 
-  // 2) Instanced 3D stone arch bridges anchored cleanly to flanking riverbanks.
-  const bridgeEntries: Array<{ b: WorldBridgePlacement; deckY: number }> = [];
-  for (let i = 0; i < visibleBridges.length; i += 1) {
-    const b = visibleBridges[i]!;
-    const ux = Math.cos(b.angleRad);
-    const uz = Math.sin(b.angleRad);
-    const bankA = input.sampleY(b.x - ux * b.spanWu * 0.5, b.z - uz * b.spanWu * 0.5);
-    const bankB = input.sampleY(b.x + ux * b.spanWu * 0.5, b.z + uz * b.spanWu * 0.5);
-    const maxBank = Math.max(bankA, bankB);
-    if (maxBank < 0.05) continue;
-    const minBank = Math.max(0.25, Math.min(bankA, bankB));
-    const deckY = Math.max(1.15, Math.min(maxBank, minBank + 2.2) + 0.15);
-    bridgeEntries.push({ b, deckY });
-  }
-  if (bridgeEntries.length > 0) {
-    const bridgeGeo = buildStoneBridgeUnitGeometry();
-    const bridgeMat = new THREE.MeshStandardMaterial({
-      color: 0xa79f91,
-      map: cobbleSet?.diff ?? null,
-      roughness: 0.88,
-      metalness: 0.02,
-    });
-    const inst = markOwned(new THREE.InstancedMesh(bridgeGeo, bridgeMat, bridgeEntries.length), true, true);
-    inst.name = 'atlas3:terra-cona-river-bridges';
-    inst.castShadow = input.presetId === 'high';
-    inst.receiveShadow = true;
-    inst.renderOrder = 3;
-    const dummy = new THREE.Object3D();
-    for (let i = 0; i < bridgeEntries.length; i += 1) {
-      const { b, deckY } = bridgeEntries[i]!;
-      dummy.position.set(b.x, deckY, b.z);
-      dummy.rotation.set(0, -b.angleRad, 0);
-      dummy.scale.set(b.spanWu, 1.15, b.widthWu);
-      dummy.updateMatrix();
-      inst.setMatrixAt(i, dummy.matrix);
-    }
-    inst.instanceMatrix.needsUpdate = true;
-    inst.computeBoundingSphere();
-    group.add(inst);
-  }
-
-  // 3) Subtle terrain-tilted farmland aprons around capitals & medium towns.
-  const farmGrp = buildFarmlandPatchMesh(visibleFarmlands, input.sampleY);
-  if (farmGrp) group.add(farmGrp);
-
-  return group.children.length > 0 ? group : null;
+  return buildSolavisWorldRoadsGroup({
+    roads: visibleRoads,
+    bridges: visibleBridges,
+    farmlands: visibleFarmlands,
+    castBridgeShadows: input.presetId === 'high',
+    sampleY: input.sampleY,
+    cobbleTexture: cobbleSet?.diff ?? null,
+    groupName: 'atlas3:terra-cona-world-roads',
+  });
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-roads.ts:347
+### src/infrastructure/world/atlas-three/atlas-three-world-roads.ts:57
 
 ```ts
 export function buildTerraConaShrubsMesh(
   shrubs: readonly WorldShrubScatterItem[],
   sampleY: (wx: number, wz: number) => number,
 ): THREE.InstancedMesh | null {
-  if (shrubs.length === 0) return null;
-  const geo = buildShrubUnitGeometry();
-  const mat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    roughness: 0.92,
-    metalness: 0.0,
-    side: THREE.DoubleSide,
-  });
-  const inst = markOwned(new THREE.InstancedMesh(geo, mat, shrubs.length), true, true);
-  inst.name = 'atlas3:terra-cona-edge-shrubs';
-  inst.castShadow = false;
-  inst.receiveShadow = true;
-  inst.frustumCulled = true;
-  const dummy = new THREE.Object3D();
-  const col = new THREE.Color();
-  for (let i = 0; i < shrubs.length; i += 1) {
-    const s = shrubs[i]!;
-    const gy = sampleY(s.x, s.z);
-    dummy.position.set(s.x, gy - 0.03, s.z);
-    dummy.rotation.set(0, (((i * 2654435761) >>> 0) % 360) * (Math.PI / 180), 0);
-    dummy.scale.set(s.scale, s.variant === 'reed' ? s.scale * 1.45 : s.scale, s.scale);
-    dummy.updateMatrix();
-    inst.setMatrixAt(i, dummy.matrix);
-    col.setHex(SHRUB_COLORS[s.variant]);
-    inst.setColorAt(i, col);
-  }
-  inst.instanceMatrix.needsUpdate = true;
-  if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-  inst.computeBoundingSphere();
-  return inst;
+  return buildSolavisShrubsMesh(shrubs, sampleY, 'atlas3:terra-cona-edge-shrubs');
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-roads.ts:384
+### src/infrastructure/world/atlas-three/atlas-three-world-roads.ts:64
 
 ```ts
 export function disposeTerraConaForestGroup(group: THREE.Group | null): void {
-  if (!group) return;
-  group.traverse((obj) => {
-    if (obj instanceof THREE.InstancedMesh) {
-      if (obj.userData.ownsGeometry) obj.geometry.dispose();
-      if (obj.userData.ownsMaterial) {
-        const mat = obj.material;
-        if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
-        else mat.dispose();
-      }
-      obj.dispose();
-    } else if (obj instanceof THREE.Mesh) {
-      if (obj.userData.ownsGeometry) obj.geometry.dispose();
-      if (obj.userData.ownsMaterial) {
-        const mat = obj.material;
-        if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
-        else mat.dispose();
-      }
-    }
-  });
+  disposeSolavisWorldRoadsGroup(group);
 }
 ```
 
@@ -22030,7 +21914,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/world-atlas.types.ts` | `094fa1a6f46a54063fe396c7d641c6c34d5b8907c3f6e0127a2ae9e6443dcee7` |
 | `src/domains/world/atlas/world-rules/ecology-scatter.ts` | `43478a51951574910361d1830b422bb932fa04abb0862d1622ba80fc2cedcff0` |
 | `src/domains/world/atlas/world-rules/index.ts` | `350fbb6011fdde34938892849053e7f88390711545b0f4b3dc1a84c78942c879` |
-| `src/domains/world/atlas/world-rules/road-network.ts` | `7e979e0a6e507db6a83b90e1d6a6efd509e989127225cfe1e857c28ef7ec9ba5` |
+| `src/domains/world/atlas/world-rules/road-network.ts` | `583e916e0f5bf473f172664035479867d0e6f7d327849ee75ec37692e05bb229` |
 | `src/domains/world/atlas/world-rules/types.ts` | `83739007b72ea5d113b836782b7f5266802183b19704ca3f6562e80e708f74a2` |
 | `src/domains/world/city-blueprint/auto-layout.ts` | `9a9f41ab38cd303d477b3f8125e0ab29c898429c8112b9a49dadb0796bda0c72` |
 | `src/domains/world/city-blueprint/codec.ts` | `11118343d96358f7b0546de54ca5bf5e85cacad993646646ee6838711a0b73ef` |
@@ -22117,7 +22001,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/solavis-engine/engine.ts` | `3f6487fba820e2f62dd09ef867bb6ec3c83565495569d99a949f518006a639e9` |
 | `src/infrastructure/solavis-engine/hair-material.ts` | `8e9c2767718783574275b571867509cd50eb7933268c52ac3f1206395fb1582b` |
 | `src/infrastructure/solavis-engine/ibl.ts` | `d8e1cf0e017effd8702d3e6574cd4c436354764b36e26298e76ee320d9aec6cb` |
-| `src/infrastructure/solavis-engine/index.ts` | `8acc5906dc2bf28b42cf2ee85ecc29a3ffa57937f51a35d46844218edc44f9c7` |
+| `src/infrastructure/solavis-engine/index.ts` | `64db622b6fcd53917f728f573a92e6f2720f93feb9199d01966fced9e77ab92d` |
 | `src/infrastructure/solavis-engine/moods.ts` | `3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621` |
 | `src/infrastructure/solavis-engine/outline.ts` | `2e2b671d43bef02b1877e52bf3a947448dd43629f6537251b031fd4739f1a47b` |
 | `src/infrastructure/solavis-engine/pbr.ts` | `36b01235edd46b04aaf2bb4fa332c5d9b6c152db5a935ca1cceadf7895fa0fbf` |
@@ -22127,6 +22011,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/solavis-engine/stage.ts` | `f37155eded3c88a26c409a66d833cb29754455f2ac189bc1f2294850b3e65470` |
 | `src/infrastructure/solavis-engine/telemetry.ts` | `2c3124831598ad28c56e179226d4af57fb129ff3280d394cb471570fa027d662` |
 | `src/infrastructure/solavis-engine/vfx-pool.ts` | `d8ee9d5380a941544c5e6899384aa0dfba346fda68ccd3040014a57f744e6d3d` |
+| `src/infrastructure/solavis-engine/world-roads.ts` | `3e4d788893f4fe605215764a3baa1d145d018a101938b634657f081f7de261e8` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-camera.ts` | `dd6241e785bdbde6276b261fef7c56eaef13500075f413169a8fadd767ae7cc3` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-harness.ts` | `7cb604c899852fcf48364b031180e8c2c4acae92f779e68cc2416e58686e536a` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-runtime.ts` | `1a0f7654ff0bda71cb1cf9e76d67e2bc9df790dbb3e970a339e08132d788b05e` |
@@ -22183,7 +22068,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `f556d59277d350aa267496c97db57bcce6edc6b7c4be393d6fed6288096c2941` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
 | `src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts` | `369d54eb241b34aa32ababd3e6efa3193795b74b8134a352c8ce26f7e0dd3f41` |
-| `src/infrastructure/world/atlas-three/atlas-three-world-roads.ts` | `e666665dfb5fef2f2ca4a2e5d4005fa11dd91f21a2ca439ff52ee461b712b794` |
+| `src/infrastructure/world/atlas-three/atlas-three-world-roads.ts` | `50a90bcaeefe1fa309b88d3037fcb47723b481e12f8ff960f21158d9f29da41a` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts` | `e5b23a40b8ff4f1250f9e3387609622f0b581f8fed698e2ff27cfe286d1ac536` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts` | `b5b05e4e7da77f29673bccee776f69a94a14898a7183d65bf22bb6a4845f844b` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts` | `25b4bd5dc3e965b84c62fedd75771f34eb0f08bfcd0fac63311577b07937446a` |

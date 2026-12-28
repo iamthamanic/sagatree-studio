@@ -30811,7 +30811,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "8acc5906dc2bf28b42cf2ee85ecc29a3ffa57937f51a35d46844218edc44f9c7"
+            "sha256": "64db622b6fcd53917f728f573a92e6f2720f93feb9199d01966fced9e77ab92d"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -30850,6 +30850,10 @@
             "sha256": "d8ee9d5380a941544c5e6899384aa0dfba346fda68ccd3040014a57f744e6d3d"
           },
           {
+            "path": "src/infrastructure/solavis-engine/world-roads.ts",
+            "sha256": "3e4d788893f4fe605215764a3baa1d145d018a101938b634657f081f7de261e8"
+          },
+          {
             "path": "src/lib/authenticatedUser.ts",
             "sha256": "1f43db6ca10752b282e52649876cac78400672cfb998ec41a3ee77c23e93617b"
           },
@@ -30875,7 +30879,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "b8722343979f12eac8b705dbdef557fc9fd8216f9fd0cc02025cb4ce1b52af6f",
+      "sourceContractSha256": "b4bb5f1728070bb1b12a02d9a45a9883128e8de2db2552cf43eaa827048fdb1d",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -40669,7 +40673,7 @@
           },
           {
             "path": "src/domains/world/atlas/world-rules/road-network.ts",
-            "sha256": "7e979e0a6e507db6a83b90e1d6a6efd509e989127225cfe1e857c28ef7ec9ba5"
+            "sha256": "583e916e0f5bf473f172664035479867d0e6f7d327849ee75ec37692e05bb229"
           },
           {
             "path": "src/domains/world/atlas/world-rules/types.ts",
@@ -41017,7 +41021,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "8acc5906dc2bf28b42cf2ee85ecc29a3ffa57937f51a35d46844218edc44f9c7"
+            "sha256": "64db622b6fcd53917f728f573a92e6f2720f93feb9199d01966fced9e77ab92d"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -41054,6 +41058,10 @@
           {
             "path": "src/infrastructure/solavis-engine/vfx-pool.ts",
             "sha256": "d8ee9d5380a941544c5e6899384aa0dfba346fda68ccd3040014a57f744e6d3d"
+          },
+          {
+            "path": "src/infrastructure/solavis-engine/world-roads.ts",
+            "sha256": "3e4d788893f4fe605215764a3baa1d145d018a101938b634657f081f7de261e8"
           },
           {
             "path": "src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-camera.ts",
@@ -41281,7 +41289,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-            "sha256": "e666665dfb5fef2f2ca4a2e5d4005fa11dd91f21a2ca439ff52ee461b712b794"
+            "sha256": "50a90bcaeefe1fa309b88d3037fcb47723b481e12f8ff960f21158d9f29da41a"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts",
@@ -41357,7 +41365,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "9a97bd9ef9f87fa5773f005e4fc1413f7240351541f8e83bc664b5d6da510826",
+      "sourceContractSha256": "f495b331f209a6bd088b09edd446fc8ed2d356e2e354bc4554e4a7cc65fa42f4",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -44667,50 +44675,20 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-          "line": 41,
-          "endLine": 45,
-          "name": "markOwned"
-        },
-        {
-          "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-          "line": 47,
-          "endLine": 123,
-          "name": "buildRoadRibbonGeometry"
-        },
-        {
-          "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-          "line": 125,
-          "endLine": 159,
-          "name": "buildStoneBridgeUnitGeometry"
-        },
-        {
-          "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-          "line": 161,
-          "endLine": 176,
-          "name": "buildShrubUnitGeometry"
-        },
-        {
-          "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-          "line": 178,
-          "endLine": 235,
-          "name": "buildFarmlandPatchMesh"
-        },
-        {
-          "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-          "line": 237,
-          "endLine": 345,
+          "line": 16,
+          "endLine": 55,
           "name": "buildTerraConaWorldRoadsGroup"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-          "line": 347,
-          "endLine": 381,
+          "line": 57,
+          "endLine": 62,
           "name": "buildTerraConaShrubsMesh"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-          "line": 384,
-          "endLine": 404,
+          "line": 64,
+          "endLine": 66,
           "name": "disposeTerraConaForestGroup"
         },
         {

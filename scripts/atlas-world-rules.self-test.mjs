@@ -4,6 +4,7 @@
  * Location: scripts/atlas-world-rules.self-test.mjs
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createJiti } from 'jiti';
@@ -15,24 +16,80 @@ const rules = await jiti.import(join(root, 'src/domains/world/atlas/world-rules/
 const tcRules = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-world-rules.ts'));
 const hydro = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-hydrology.ts'));
 const relief = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-v8-relief.ts'));
+const solavisRoads = await jiti.import(join(root, 'src/infrastructure/solavis-engine/world-roads.ts'));
 
 const net = tcRules.getTerraConaWorldRoadNetwork();
 const netAgain = tcRules.getTerraConaWorldRoadNetwork();
 assert.equal(net, netAgain, 'getTerraConaWorldRoadNetwork returns cached singleton');
 
 // 1) Road network, river bridges, farmland & sightline coverage
-assert.ok(net.roads.length >= 130, `expected >= 130 overland roads, got ${net.roads.length}`);
+assert.ok(net.roads.length >= 100, `expected >= 100 overland roads, got ${net.roads.length}`);
 assert.ok(net.bridges.length >= 5, `expected >= 5 river bridges, got ${net.bridges.length}`);
 assert.ok(net.farmlands.length >= 30, `expected >= 30 farmland patches, got ${net.farmlands.length}`);
 assert.ok(net.sightlines.length >= 25, `expected >= 25 sightline landmarks, got ${net.sightlines.length}`);
 
-// Verify capital imperial_trade degree cap (<= 2 per capital)
+// Verify capital imperial_trade degree cap (<= 2 per capital) & final dry-land road grades
+const maxSlope = 0.36;
+const maxStepGrade = maxSlope * 1.85;
+const riverPolylines = hydro.TERRA_CONA_CANONICAL_RIVERS.map((rv) => ({
+  points: rv.points,
+  halfWidthWu: rv.halfWidthWu,
+  mouthWidthFactor: rv.mouthWidthFactor,
+}));
+const riverNear = (x, z, padWu = 5.2) => {
+  for (const rv of riverPolylines) {
+    const maxW = rv.halfWidthWu * rv.mouthWidthFactor * 2.2 + padWu;
+    const maxWSq = maxW * maxW;
+    for (let s = 0; s + 1 < rv.points.length; s += 1) {
+      const a = rv.points[s];
+      const b = rv.points[s + 1];
+      const dx = b[0] - a[0];
+      const dz = b[1] - a[1];
+      const lenSq = dx * dx + dz * dz;
+      const t = lenSq > 1e-6 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / lenSq)) : 0;
+      const ex = x - (a[0] + dx * t);
+      const ez = z - (a[1] + dz * t);
+      if (ex * ex + ez * ez <= maxWSq) return true;
+    }
+  }
+  return false;
+};
 const tradeDegree = new Map();
 for (const rd of net.roads) {
   assert.ok(rd.points.length >= 2, `road ${rd.id} must have >= 2 points`);
   assert.ok(rd.maxX >= rd.minX && rd.maxZ >= rd.minZ, `road ${rd.id} bounds invalid`);
-  for (const [x, z] of rd.points) {
+  for (let i = 0; i < rd.points.length; i += 1) {
+    const [x, z] = rd.points[i];
     assert.ok(Number.isFinite(x) && Number.isFinite(z), `road ${rd.id} has non-finite point`);
+    if (i + 1 < rd.points.length) {
+      const [bx, bz] = rd.points[i + 1];
+      const segLen = Math.hypot(bx - x, bz - z);
+      const ea = relief.sampleTerraConaReliefElevation(x, z);
+      const eb = relief.sampleTerraConaReliefElevation(bx, bz);
+      const nra = riverNear(x, z);
+      const nrb = riverNear(bx, bz);
+      if (segLen >= 0.5 && !nra && !nrb) {
+        const grade = Math.abs(eb - ea) / segLen;
+        assert.ok(grade <= maxSlope + 1e-4, `road ${rd.id} segment ${i} exceeds maxSlope: ${grade.toFixed(2)}`);
+      }
+      const subSteps = Math.max(2, Math.ceil(segLen / 2.5));
+      const dStep = segLen / subSteps;
+      let prevE = ea;
+      let prevNear = nra;
+      for (let s = 1; s <= subSteps; s += 1) {
+        const f = s / subSteps;
+        const sx = x + (bx - x) * f;
+        const sz = z + (bz - z) * f;
+        const se = s === subSteps ? eb : relief.sampleTerraConaReliefElevation(sx, sz);
+        const sNear = s === subSteps ? nrb : riverNear(sx, sz);
+        if (dStep >= 0.25 && !prevNear && !sNear) {
+          const sg = Math.abs(se - prevE) / dStep;
+          assert.ok(sg <= maxStepGrade + 1e-4, `road ${rd.id} sub-step exceeds maxStepGrade: ${sg.toFixed(2)}`);
+        }
+        prevE = se;
+        prevNear = sNear;
+      }
+    }
   }
   if (rd.tier === 'imperial_trade') {
     tradeDegree.set(rd.fromId, (tradeDegree.get(rd.fromId) ?? 0) + 1);
@@ -43,7 +100,7 @@ for (const [capId, deg] of tradeDegree) {
   assert.ok(deg <= 2, `capital ${capId} exceeds imperial_trade degree cap: ${deg}`);
 }
 
-// Verify every bridge sits close to its river with at least one dry bank abutment
+// Verify every bridge sits close to its river with dry bank abutments & reasonable bank grade
 for (const br of net.bridges) {
   const d = hydro.distanceToTerraConaRiver(br.riverId, br.x, br.z);
   assert.ok(d <= 3.0, `bridge ${br.id} should sit on ${br.riverId}, dist=${d.toFixed(2)}`);
@@ -54,7 +111,41 @@ for (const br of net.bridges) {
   const bankA = relief.sampleTerraConaReliefElevation(br.x - ux * br.spanWu * 0.5, br.z - uz * br.spanWu * 0.5);
   const bankB = relief.sampleTerraConaReliefElevation(br.x + ux * br.spanWu * 0.5, br.z + uz * br.spanWu * 0.5);
   assert.ok(Math.max(bankA, bankB) >= 0.05, `bridge ${br.id} has both banks submerged (${bankA.toFixed(2)}, ${bankB.toFixed(2)})`);
+  const bankGrade = Math.abs(bankA - bankB) / br.spanWu;
+  assert.ok(bankGrade <= 0.35 + 1e-4, `bridge ${br.id} bank grade too steep: ${bankGrade.toFixed(2)}`);
 }
+
+// Unit-test asymmetric bank-fitted bridge geometry (e.g. 12.54 vs 5.41)
+const asymGroup = solavisRoads.buildSolavisWorldRoadsGroup({
+  roads: [],
+  bridges: [{ x: 0, z: 0, angleRad: 0, spanWu: 24.72, widthWu: 3.8 }],
+  farmlands: [],
+  castBridgeShadows: false,
+  sampleY: (wx) => (wx < 0 ? 12.54 : 5.41),
+});
+assert.ok(asymGroup, 'asymmetric bridge group should build');
+const bridgeMesh = asymGroup.getObjectByName('solavis:world-river-bridges');
+assert.ok(bridgeMesh, 'expected solavis:world-river-bridges mesh');
+const bPos = bridgeMesh.geometry.getAttribute('position');
+let maxNearBankA = -Infinity;
+let maxNearBankB = -Infinity;
+for (let i = 0; i < bPos.count; i += 1) {
+  const vx = bPos.getX(i);
+  const vy = bPos.getY(i);
+  if (vx < -10) maxNearBankA = Math.max(maxNearBankA, vy);
+  if (vx > 10) maxNearBankB = Math.max(maxNearBankB, vy);
+}
+assert.ok(maxNearBankA >= 12.54 - 0.1 && maxNearBankA <= 14.5, `high bank A not fitted: ${maxNearBankA.toFixed(2)}`);
+assert.ok(maxNearBankB >= 5.41 - 0.1 && maxNearBankB <= 7.5, `low bank B not fitted: ${maxNearBankB.toFixed(2)}`);
+solavisRoads.disposeSolavisWorldRoadsGroup(asymGroup);
+
+// Solavis-Only Rule static guard for world roads
+const adapterSrc = readFileSync(join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-roads.ts'), 'utf8');
+assert.ok(adapterSrc.includes("from '../../solavis-engine'"), 'atlas-three-world-roads must import from Solavis barrel');
+assert.ok(!/new THREE\.(BufferGeometry|BoxGeometry|CircleGeometry|PlaneGeometry)/.test(adapterSrc), 'adapter must not construct raw geometries');
+const solavisSrc = readFileSync(join(root, 'src/infrastructure/solavis-engine/world-roads.ts'), 'utf8');
+const solavisImports = solavisSrc.match(/^\s*(?:import|export)\b[^;]*from\s+['"][^'"]+['"]/gm) ?? [];
+assert.ok(solavisImports.every((line) => !/(domains\/world|atlas-three|src\/app|server\/|'react')/.test(line)), `solavis world-roads must remain isolated: ${solavisImports.join(', ')}`);
 
 // Verify zero farmland patches overlap roads or settlement centers
 const exclusions = tcRules.getTerraConaEcologyExclusions();

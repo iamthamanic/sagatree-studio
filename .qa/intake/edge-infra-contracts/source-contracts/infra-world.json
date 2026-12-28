@@ -229,7 +229,7 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "sha256": "e666665dfb5fef2f2ca4a2e5d4005fa11dd91f21a2ca439ff52ee461b712b794"
+      "sha256": "50a90bcaeefe1fa309b88d3037fcb47723b481e12f8ff960f21158d9f29da41a"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts",
@@ -759,7 +759,7 @@
     },
     {
       "path": "src/domains/world/atlas/world-rules/road-network.ts",
-      "sha256": "7e979e0a6e507db6a83b90e1d6a6efd509e989127225cfe1e857c28ef7ec9ba5"
+      "sha256": "583e916e0f5bf473f172664035479867d0e6f7d327849ee75ec37692e05bb229"
     },
     {
       "path": "src/domains/world/atlas/world-rules/types.ts",
@@ -1107,7 +1107,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "8acc5906dc2bf28b42cf2ee85ecc29a3ffa57937f51a35d46844218edc44f9c7"
+      "sha256": "64db622b6fcd53917f728f573a92e6f2720f93feb9199d01966fced9e77ab92d"
     },
     {
       "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -1144,6 +1144,10 @@
     {
       "path": "src/infrastructure/solavis-engine/vfx-pool.ts",
       "sha256": "d8ee9d5380a941544c5e6899384aa0dfba346fda68ccd3040014a57f744e6d3d"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/world-roads.ts",
+      "sha256": "3e4d788893f4fe605215764a3baa1d145d018a101938b634657f081f7de261e8"
     },
     {
       "path": "src/lib/hostAuthBridge.ts",
@@ -7569,6 +7573,70 @@
     },
     {
       "kind": "TypeAliasDeclaration",
+      "name": "SolavisRoadTier",
+      "path": "src/infrastructure/solavis-engine/world-roads.ts",
+      "line": 12,
+      "endLine": 12,
+      "text": "export type SolavisRoadTier = 'imperial_trade' | 'realm_road' | 'village_track';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisFarmlandStyle",
+      "path": "src/infrastructure/solavis-engine/world-roads.ts",
+      "line": 13,
+      "endLine": 13,
+      "text": "export type SolavisFarmlandStyle = 'wheat' | 'pasture' | 'orchard' | 'terraced';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisShrubVariant",
+      "path": "src/infrastructure/solavis-engine/world-roads.ts",
+      "line": 14,
+      "endLine": 14,
+      "text": "export type SolavisShrubVariant = 'fern' | 'bush' | 'heather' | 'reed';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisRoadSegmentInput",
+      "path": "src/infrastructure/solavis-engine/world-roads.ts",
+      "line": 16,
+      "endLine": 20,
+      "text": "export type SolavisRoadSegmentInput = {\n  readonly tier: SolavisRoadTier;\n  readonly widthWu: number;\n  readonly points: readonly (readonly [number, number])[];\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisBridgePlacementInput",
+      "path": "src/infrastructure/solavis-engine/world-roads.ts",
+      "line": 22,
+      "endLine": 28,
+      "text": "export type SolavisBridgePlacementInput = {\n  readonly x: number;\n  readonly z: number;\n  readonly angleRad: number;\n  readonly spanWu: number;\n  readonly widthWu: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisFarmlandPatchInput",
+      "path": "src/infrastructure/solavis-engine/world-roads.ts",
+      "line": 30,
+      "endLine": 37,
+      "text": "export type SolavisFarmlandPatchInput = {\n  readonly x: number;\n  readonly z: number;\n  readonly rx: number;\n  readonly rz: number;\n  readonly angleRad: number;\n  readonly style: SolavisFarmlandStyle;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisShrubScatterInput",
+      "path": "src/infrastructure/solavis-engine/world-roads.ts",
+      "line": 39,
+      "endLine": 44,
+      "text": "export type SolavisShrubScatterInput = {\n  readonly x: number;\n  readonly z: number;\n  readonly scale: number;\n  readonly variant: SolavisShrubVariant;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisWorldRoadsGroupInput",
+      "path": "src/infrastructure/solavis-engine/world-roads.ts",
+      "line": 46,
+      "endLine": 54,
+      "text": "export type SolavisWorldRoadsGroupInput = {\n  readonly roads: readonly SolavisRoadSegmentInput[];\n  readonly bridges: readonly SolavisBridgePlacementInput[];\n  readonly farmlands: readonly SolavisFarmlandPatchInput[];\n  readonly castBridgeShadows: boolean;\n  readonly sampleY: (wx: number, wz: number) => number;\n  readonly cobbleTexture?: THREE.Texture | null;\n  readonly groupName?: string;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
       "name": "HostWhoamiDto",
       "path": "src/lib/hostAuthBridge.ts",
       "line": 24,
@@ -10212,40 +10280,40 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 7,
-      "endLine": 7,
+      "line": 6,
+      "endLine": 6,
       "module": "three",
       "resolvedPath": null,
-      "expression": "import * as THREE from 'three';"
+      "expression": "import type * as THREE from 'three';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
+      "line": 7,
+      "endLine": 7,
+      "module": "../../../domains/world/atlas",
+      "resolvedPath": "src/domains/world/atlas/index.ts",
+      "expression": "import type { WorldBridgePlacement, WorldShrubScatterItem } from '../../../domains/world/atlas';"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
       "line": 8,
       "endLine": 8,
-      "module": "three/addons/utils/BufferGeometryUtils.js",
-      "resolvedPath": null,
-      "expression": "import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 9,
-      "endLine": 16,
-      "module": "../../../domains/world/atlas",
-      "resolvedPath": "src/domains/world/atlas/index.ts",
-      "expression": "import type {\n  WorldBridgePlacement,\n  WorldFarmlandPatch,\n  WorldFarmlandStyle,\n  WorldRoadSegment,\n  WorldRoadTier,\n  WorldShrubScatterItem,\n} from '../../../domains/world/atlas';"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 17,
-      "endLine": 17,
       "module": "../../../domains/world/terra-cona",
       "resolvedPath": "src/domains/world/terra-cona/index.ts",
       "expression": "import { getTerraConaWorldRoadNetwork } from '../../../domains/world/terra-cona';"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 18,
-      "endLine": 18,
+      "line": 9,
+      "endLine": 13,
+      "module": "../../solavis-engine",
+      "resolvedPath": "src/infrastructure/solavis-engine/index.ts",
+      "expression": "import {\n  buildSolavisShrubsMesh,\n  buildSolavisWorldRoadsGroup,\n  disposeSolavisWorldRoadsGroup,\n} from '../../solavis-engine';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
+      "line": 14,
+      "endLine": 14,
       "module": "./atlas-three-pbr-maps",
       "resolvedPath": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
       "expression": "import type { AtlasThreePbrMapCache } from './atlas-three-pbr-maps';"
@@ -12399,21 +12467,21 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 237,
-      "endLine": 345,
-      "text": "export function buildTerraConaWorldRoadsGroup(input: {\n  readonly cameraX: number;\n  readonly cameraZ: number;\n  readonly reachWu: number;\n  readonly presetId: 'high' | 'balanced' | 'lite';\n  readonly sampleY: (wx: number, wz: number) => number;\n  readonly pbrMapCache?: AtlasThreePbrMapCache;\n}): THREE.Group | null {\n  const network = getTerraConaWorldRoadNetwork();\n  const r = input.reachWu * 1.15;\n  const cx = input.cameraX;\n  const cz = input.cameraZ;\n\n  const visibleRoads = network.roads.filter(\n    (rd) =>\n      !(cx < rd.minX - r || cx > rd.maxX + r || cz < rd.minZ - r || cz > rd.maxZ + r) &&\n      (input.presetId !== 'lite' || rd.tier !== 'village_track'),\n  );\n  const visibleBridges: WorldBridgePlacement[] = network.bridges.filter(\n    (b) => Math.hypot(b.x - cx, b.z - cz) <= r,\n  );\n  const visibleFarmlands =\n    input.presetId === 'lite'\n      ? []\n      : network.farmlands.filter((f) => Math.hypot(f.x - cx, f.z - cz) <= r);\n\n  if (visibleRoads.length === 0 && visibleBridges.length === 0 && visibleFarmlands.length === 0) {\n    return null;\n  }\n\n  const group = new THREE.Group();\n  group.name = 'atlas3:terra-cona-world-roads';\n\n  // 1) Terrain-conforming sunlit sandy/cobble road ribbons grouped by tier (at most 3 draw calls).\n  const needsCobble =\n    visibleRoads.some((rd) => rd.tier === 'imperial_trade') || visibleBridges.length > 0;\n  const cobbleSet = needsCobble ? input.pbrMapCache?.loadSet('cobble') : undefined;\n  for (const tier of ['imperial_trade', 'realm_road', 'village_track'] as const) {\n    const list = visibleRoads.filter((rd) => rd.tier === tier);\n    if (list.length === 0) continue;\n    const geo = buildRoadRibbonGeometry(list, input.sampleY);\n    if (!geo) continue;\n    const mat = new THREE.MeshStandardMaterial({\n      color: ROAD_COLORS[tier],\n      map: tier === 'imperial_trade' ? (cobbleSet?.diff ?? null) : null,\n      roughness: 0.96,\n      metalness: 0.0,\n      transparent: tier !== 'imperial_trade',\n      opacity: tier === 'imperial_trade' ? 1.0 : tier === 'realm_road' ? 0.65 : 0.55,\n      depthWrite: tier === 'imperial_trade',\n      polygonOffset: true,\n      polygonOffsetFactor: -2,\n      polygonOffsetUnits: -2,\n    });\n    const mesh = markOwned(new THREE.Mesh(geo, mat), true, true);\n    mesh.name = `atlas3:terra-cona-roads:${tier}`;\n    mesh.receiveShadow = true;\n    mesh.castShadow = false;\n    mesh.renderOrder = 2;\n    group.add(mesh);\n  }\n\n  // 2) Instanced 3D stone arch bridges anchored cleanly to flanking riverbanks.\n  const bridgeEntries: Array<{ b: WorldBridgePlacement; deckY: number }> = [];\n  for (let i = 0; i < visibleBridges.length; i += 1) {\n    const b = visibleBridges[i]!;\n    const ux = Math.cos(b.angleRad);\n    const uz = Math.sin(b.angleRad);\n    const bankA = input.sampleY(b.x - ux * b.spanWu * 0.5, b.z - uz * b.spanWu * 0.5);\n    const bankB = input.sampleY(b.x + ux * b.spanWu * 0.5, b.z + uz * b.spanWu * 0.5);\n    const maxBank = Math.max(bankA, bankB);\n    if (maxBank < 0.05) continue;\n    const minBank = Math.max(0.25, Math.min(bankA, bankB));\n    const deckY = Math.max(1.15, Math.min(maxBank, minBank + 2.2) + 0.15);\n    bridgeEntries.push({ b, deckY });\n  }\n  if (bridgeEntries.length > 0) {\n    const bridgeGeo = buildStoneBridgeUnitGeometry();\n    const bridgeMat = new THREE.MeshStandardMaterial({\n      color: 0xa79f91,\n      map: cobbleSet?.diff ?? null,\n      roughness: 0.88,\n      metalness: 0.02,\n    });\n    const inst = markOwned(new THREE.InstancedMesh(bridgeGeo, bridgeMat, bridgeEntries.length), true, true);\n    inst.name = 'atlas3:terra-cona-river-bridges';\n    inst.castShadow = input.presetId === 'high';\n    inst.receiveShadow = true;\n    inst.renderOrder = 3;\n    const dummy = new THREE.Object3D();\n    for (let i = 0; i < bridgeEntries.length; i += 1) {\n      const { b, deckY } = bridgeEntries[i]!;\n      dummy.position.set(b.x, deckY, b.z);\n      dummy.rotation.set(0, -b.angleRad, 0);\n      dummy.scale.set(b.spanWu, 1.15, b.widthWu);\n      dummy.updateMatrix();\n      inst.setMatrixAt(i, dummy.matrix);\n    }\n    inst.instanceMatrix.needsUpdate = true;\n    inst.computeBoundingSphere();\n    group.add(inst);\n  }\n\n  // 3) Subtle terrain-tilted farmland aprons around capitals & medium towns.\n  const farmGrp = buildFarmlandPatchMesh(visibleFarmlands, input.sampleY);\n  if (farmGrp) group.add(farmGrp);\n\n  return group.children.length > 0 ? group : null;\n}"
+      "line": 16,
+      "endLine": 55,
+      "text": "export function buildTerraConaWorldRoadsGroup(input: {\n  readonly cameraX: number;\n  readonly cameraZ: number;\n  readonly reachWu: number;\n  readonly presetId: 'high' | 'balanced' | 'lite';\n  readonly sampleY: (wx: number, wz: number) => number;\n  readonly pbrMapCache?: AtlasThreePbrMapCache;\n}): THREE.Group | null {\n  const network = getTerraConaWorldRoadNetwork();\n  const r = input.reachWu * 1.15;\n  const cx = input.cameraX;\n  const cz = input.cameraZ;\n\n  const visibleRoads = network.roads.filter(\n    (rd) =>\n      !(cx < rd.minX - r || cx > rd.maxX + r || cz < rd.minZ - r || cz > rd.maxZ + r) &&\n      (input.presetId !== 'lite' || rd.tier !== 'village_track'),\n  );\n  const visibleBridges: WorldBridgePlacement[] = network.bridges.filter(\n    (b) => Math.hypot(b.x - cx, b.z - cz) <= r,\n  );\n  const visibleFarmlands =\n    input.presetId === 'lite'\n      ? []\n      : network.farmlands.filter((f) => Math.hypot(f.x - cx, f.z - cz) <= r);\n\n  const needsCobble =\n    visibleRoads.some((rd) => rd.tier === 'imperial_trade') || visibleBridges.length > 0;\n  const cobbleSet = needsCobble ? input.pbrMapCache?.loadSet('cobble') : undefined;\n\n  return buildSolavisWorldRoadsGroup({\n    roads: visibleRoads,\n    bridges: visibleBridges,\n    farmlands: visibleFarmlands,\n    castBridgeShadows: input.presetId === 'high',\n    sampleY: input.sampleY,\n    cobbleTexture: cobbleSet?.diff ?? null,\n    groupName: 'atlas3:terra-cona-world-roads',\n  });\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 347,
-      "endLine": 381,
-      "text": "export function buildTerraConaShrubsMesh(\n  shrubs: readonly WorldShrubScatterItem[],\n  sampleY: (wx: number, wz: number) => number,\n): THREE.InstancedMesh | null {\n  if (shrubs.length === 0) return null;\n  const geo = buildShrubUnitGeometry();\n  const mat = new THREE.MeshStandardMaterial({\n    color: 0xffffff,\n    roughness: 0.92,\n    metalness: 0.0,\n    side: THREE.DoubleSide,\n  });\n  const inst = markOwned(new THREE.InstancedMesh(geo, mat, shrubs.length), true, true);\n  inst.name = 'atlas3:terra-cona-edge-shrubs';\n  inst.castShadow = false;\n  inst.receiveShadow = true;\n  inst.frustumCulled = true;\n  const dummy = new THREE.Object3D();\n  const col = new THREE.Color();\n  for (let i = 0; i < shrubs.length; i += 1) {\n    const s = shrubs[i]!;\n    const gy = sampleY(s.x, s.z);\n    dummy.position.set(s.x, gy - 0.03, s.z);\n    dummy.rotation.set(0, (((i * 2654435761) >>> 0) % 360) * (Math.PI / 180), 0);\n    dummy.scale.set(s.scale, s.variant === 'reed' ? s.scale * 1.45 : s.scale, s.scale);\n    dummy.updateMatrix();\n    inst.setMatrixAt(i, dummy.matrix);\n    col.setHex(SHRUB_COLORS[s.variant]);\n    inst.setColorAt(i, col);\n  }\n  inst.instanceMatrix.needsUpdate = true;\n  if (inst.instanceColor) inst.instanceColor.needsUpdate = true;\n  inst.computeBoundingSphere();\n  return inst;\n}"
+      "line": 57,
+      "endLine": 62,
+      "text": "export function buildTerraConaShrubsMesh(\n  shrubs: readonly WorldShrubScatterItem[],\n  sampleY: (wx: number, wz: number) => number,\n): THREE.InstancedMesh | null {\n  return buildSolavisShrubsMesh(shrubs, sampleY, 'atlas3:terra-cona-edge-shrubs');\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 384,
-      "endLine": 404,
-      "text": "export function disposeTerraConaForestGroup(group: THREE.Group | null): void {\n  if (!group) return;\n  group.traverse((obj) => {\n    if (obj instanceof THREE.InstancedMesh) {\n      if (obj.userData.ownsGeometry) obj.geometry.dispose();\n      if (obj.userData.ownsMaterial) {\n        const mat = obj.material;\n        if (Array.isArray(mat)) mat.forEach((m) => m.dispose());\n        else mat.dispose();\n      }\n      obj.dispose();\n    } else if (obj instanceof THREE.Mesh) {\n      if (obj.userData.ownsGeometry) obj.geometry.dispose();\n      if (obj.userData.ownsMaterial) {\n        const mat = obj.material;\n        if (Array.isArray(mat)) mat.forEach((m) => m.dispose());\n        else mat.dispose();\n      }\n    }\n  });\n}"
+      "line": 64,
+      "endLine": 66,
+      "text": "export function disposeTerraConaForestGroup(group: THREE.Group | null): void {\n  disposeSolavisWorldRoadsGroup(group);\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts",
@@ -18684,115 +18752,52 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 41,
-      "endLine": 45,
-      "name": "markOwned",
-      "text": "function markOwned<T extends THREE.Object3D>(obj: T, ownsGeo: boolean, ownsMat: boolean): T {\n  obj.userData.ownsGeometry = ownsGeo;\n  obj.userData.ownsMaterial = ownsMat;\n  return obj;\n}"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 47,
-      "endLine": 123,
-      "name": "buildRoadRibbonGeometry",
-      "text": "function buildRoadRibbonGeometry(\n  roads: readonly WorldRoadSegment[],\n  sampleY: (wx: number, wz: number) => number,\n): THREE.BufferGeometry | null {\n  const parts: THREE.BufferGeometry[] = [];\n  for (let r = 0; r < roads.length; r += 1) {\n    const road = roads[r]!;\n    const pts = road.points;\n    if (pts.length < 2) continue;\n\n    // Dense subdivision (<= 3.5 wu) so road ribbons hug ridges & valleys with zero clipping.\n    const dense: Array<[number, number]> = [];\n    for (let i = 0; i < pts.length; i += 1) {\n      const cur = pts[i]!;\n      dense.push([cur[0], cur[1]]);\n      if (i + 1 < pts.length) {\n        const nxt = pts[i + 1]!;\n        const segLen = Math.hypot(nxt[0] - cur[0], nxt[1] - cur[1]);\n        const sub = Math.max(1, Math.ceil(segLen / 3.5));\n        for (let k = 1; k < sub; k += 1) {\n          const f = k / sub;\n          dense.push([cur[0] + (nxt[0] - cur[0]) * f, cur[1] + (nxt[1] - cur[1]) * f]);\n        }\n      }\n    }\n\n    const halfW = road.widthWu * 0.5;\n    const positions: number[] = [];\n    const uvs: number[] = [];\n    const indices: number[] = [];\n    let accLen = 0;\n\n    for (let i = 0; i < dense.length; i += 1) {\n      const cur = dense[i]!;\n      const prev = dense[Math.max(0, i - 1)]!;\n      const next = dense[Math.min(dense.length - 1, i + 1)]!;\n      if (i > 0) accLen += Math.hypot(cur[0] - prev[0], cur[1] - prev[1]);\n      const tx = next[0] - prev[0];\n      const tz = next[1] - prev[1];\n      const tLen = Math.hypot(tx, tz) || 1;\n      const nx = -tz / tLen;\n      const nz = tx / tLen;\n\n      const lx = cur[0] + nx * halfW;\n      const lz = cur[1] + nz * halfW;\n      const rx = cur[0] - nx * halfW;\n      const rz = cur[1] - nz * halfW;\n      const lift = road.tier === 'imperial_trade' ? 0.24 : road.tier === 'realm_road' ? 0.20 : 0.16;\n      const yC = Math.max(0.28, sampleY(cur[0], cur[1])) + lift;\n      const yL = Math.max(0.22, sampleY(lx, lz)) + lift * 0.85;\n      const yR = Math.max(0.22, sampleY(rx, rz)) + lift * 0.85;\n\n      positions.push(lx, yL, lz, cur[0], yC, cur[1], rx, yR, rz);\n      const v = accLen / Math.max(3, road.widthWu * 2.0);\n      uvs.push(0, v, 0.5, v, 1, v);\n    }\n\n    for (let i = 0; i + 1 < dense.length; i += 1) {\n      const b0 = i * 3;\n      const b1 = (i + 1) * 3;\n      indices.push(b0, b1, b1 + 1, b0, b1 + 1, b0 + 1);\n      indices.push(b0 + 1, b1 + 1, b1 + 2, b0 + 1, b1 + 2, b0 + 2);\n    }\n\n    const geo = new THREE.BufferGeometry();\n    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));\n    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));\n    geo.setIndex(indices);\n    geo.computeVertexNormals();\n    parts.push(geo);\n  }\n  if (parts.length === 0) return null;\n  if (parts.length === 1) return parts[0]!;\n  const merged = mergeGeometries(parts, false);\n  for (const p of parts) p.dispose();\n  return merged;\n}"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 125,
-      "endLine": 159,
-      "name": "buildStoneBridgeUnitGeometry",
-      "text": "function buildStoneBridgeUnitGeometry(): THREE.BufferGeometry {\n  const parts: THREE.BufferGeometry[] = [];\n  // Arched stone deck segments (gentle camber across the river channel).\n  const deckL = new THREE.BoxGeometry(0.36, 0.16, 1.0);\n  deckL.translate(-0.33, 0.10, 0);\n  parts.push(deckL);\n  const deckC = new THREE.BoxGeometry(0.38, 0.18, 1.0);\n  deckC.translate(0, 0.20, 0);\n  parts.push(deckC);\n  const deckR = new THREE.BoxGeometry(0.36, 0.16, 1.0);\n  deckR.translate(0.33, 0.10, 0);\n  parts.push(deckR);\n\n  // Twin stone parapets along the deck sides.\n  const parapetN = new THREE.BoxGeometry(1.02, 0.24, 0.14);\n  parapetN.translate(0, 0.34, 0.44);\n  parts.push(parapetN);\n  const parapetS = new THREE.BoxGeometry(1.02, 0.24, 0.14);\n  parapetS.translate(0, 0.34, -0.44);\n  parts.push(parapetS);\n\n  // Deep riverbank abutment piers extending well below deck into riverbed (never float).\n  const pierW = new THREE.BoxGeometry(0.20, 5.2, 1.08);\n  pierW.translate(-0.44, -2.55, 0);\n  parts.push(pierW);\n  const pierE = new THREE.BoxGeometry(0.20, 5.2, 1.08);\n  pierE.translate(0.44, -2.55, 0);\n  parts.push(pierE);\n\n  const merged = mergeGeometries(parts, false);\n  for (const p of parts) p.dispose();\n  if (!merged) return new THREE.BoxGeometry(1.0, 0.3, 1.0);\n  merged.computeVertexNormals();\n  return merged;\n}"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 161,
-      "endLine": 176,
-      "name": "buildShrubUnitGeometry",
-      "text": "function buildShrubUnitGeometry(): THREE.BufferGeometry {\n  // Crossed angled leaf-card tufts (zero sphere/dodecahedron lollipop blobs).\n  const parts: THREE.BufferGeometry[] = [];\n  const angles = [0, Math.PI / 3, (2 * Math.PI) / 3];\n  for (const ang of angles) {\n    const plane = new THREE.PlaneGeometry(0.95, 0.62);\n    plane.translate(0, 0.28, 0);\n    plane.rotateY(ang);\n    parts.push(plane);\n  }\n  const merged = mergeGeometries(parts, false);\n  for (const p of parts) p.dispose();\n  if (!merged) return new THREE.PlaneGeometry(0.8, 0.6);\n  merged.computeVertexNormals();\n  return merged;\n}"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 178,
-      "endLine": 235,
-      "name": "buildFarmlandPatchMesh",
-      "text": "function buildFarmlandPatchMesh(\n  patches: readonly WorldFarmlandPatch[],\n  sampleY: (wx: number, wz: number) => number,\n): THREE.Group | null {\n  if (patches.length === 0) return null;\n  const grp = new THREE.Group();\n  grp.name = 'atlas3:terra-cona-farmlands';\n  const unitGeo = new THREE.CircleGeometry(1, 16);\n  unitGeo.rotateX(-Math.PI / 2);\n\n  const mat = new THREE.MeshStandardMaterial({\n    color: 0xffffff,\n    roughness: 0.96,\n    metalness: 0.0,\n    polygonOffset: true,\n    polygonOffsetFactor: -1,\n    polygonOffsetUnits: -1,\n    transparent: true,\n    opacity: 0.38,\n    depthWrite: false,\n  });\n\n  const inst = new THREE.InstancedMesh(unitGeo, mat, patches.length);\n  inst.name = 'atlas3:terra-cona-farmland-patches';\n  inst.receiveShadow = true;\n  inst.castShadow = false;\n  inst.renderOrder = 0;\n  markOwned(inst, true, true);\n\n  const dummy = new THREE.Object3D();\n  const color = new THREE.Color();\n  const up = new THREE.Vector3(0, 1, 0);\n  const normal = new THREE.Vector3();\n  const yawQ = new THREE.Quaternion();\n  const tiltQ = new THREE.Quaternion();\n  const eps = 2.5;\n  for (let i = 0; i < patches.length; i += 1) {\n    const p = patches[i]!;\n    const gy = Math.max(0.28, sampleY(p.x, p.z)) + 0.12;\n    const dx = (sampleY(p.x + eps, p.z) - sampleY(p.x - eps, p.z)) / (2 * eps);\n    const dz = (sampleY(p.x, p.z + eps) - sampleY(p.x, p.z - eps)) / (2 * eps);\n    normal.set(-dx, 1, -dz).normalize();\n    tiltQ.setFromUnitVectors(up, normal);\n    yawQ.setFromAxisAngle(up, -p.angleRad);\n    dummy.position.set(p.x, gy, p.z);\n    dummy.quaternion.copy(tiltQ).multiply(yawQ);\n    dummy.scale.set(p.rx, 1, p.rz);\n    dummy.updateMatrix();\n    inst.setMatrixAt(i, dummy.matrix);\n    color.setHex(FARMLAND_COLORS[p.style]);\n    inst.setColorAt(i, color);\n  }\n  inst.instanceMatrix.needsUpdate = true;\n  if (inst.instanceColor) inst.instanceColor.needsUpdate = true;\n  inst.computeBoundingSphere();\n  grp.add(inst);\n  return grp;\n}"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 237,
-      "endLine": 345,
+      "line": 16,
+      "endLine": 55,
       "name": "buildTerraConaWorldRoadsGroup",
-      "text": "export function buildTerraConaWorldRoadsGroup(input: {\n  readonly cameraX: number;\n  readonly cameraZ: number;\n  readonly reachWu: number;\n  readonly presetId: 'high' | 'balanced' | 'lite';\n  readonly sampleY: (wx: number, wz: number) => number;\n  readonly pbrMapCache?: AtlasThreePbrMapCache;\n}): THREE.Group | null {\n  const network = getTerraConaWorldRoadNetwork();\n  const r = input.reachWu * 1.15;\n  const cx = input.cameraX;\n  const cz = input.cameraZ;\n\n  const visibleRoads = network.roads.filter(\n    (rd) =>\n      !(cx < rd.minX - r || cx > rd.maxX + r || cz < rd.minZ - r || cz > rd.maxZ + r) &&\n      (input.presetId !== 'lite' || rd.tier !== 'village_track'),\n  );\n  const visibleBridges: WorldBridgePlacement[] = network.bridges.filter(\n    (b) => Math.hypot(b.x - cx, b.z - cz) <= r,\n  );\n  const visibleFarmlands =\n    input.presetId === 'lite'\n      ? []\n      : network.farmlands.filter((f) => Math.hypot(f.x - cx, f.z - cz) <= r);\n\n  if (visibleRoads.length === 0 && visibleBridges.length === 0 && visibleFarmlands.length === 0) {\n    return null;\n  }\n\n  const group = new THREE.Group();\n  group.name = 'atlas3:terra-cona-world-roads';\n\n  // 1) Terrain-conforming sunlit sandy/cobble road ribbons grouped by tier (at most 3 draw calls).\n  const needsCobble =\n    visibleRoads.some((rd) => rd.tier === 'imperial_trade') || visibleBridges.length > 0;\n  const cobbleSet = needsCobble ? input.pbrMapCache?.loadSet('cobble') : undefined;\n  for (const tier of ['imperial_trade', 'realm_road', 'village_track'] as const) {\n    const list = visibleRoads.filter((rd) => rd.tier === tier);\n    if (list.length === 0) continue;\n    const geo = buildRoadRibbonGeometry(list, input.sampleY);\n    if (!geo) continue;\n    const mat = new THREE.MeshStandardMaterial({\n      color: ROAD_COLORS[tier],\n      map: tier === 'imperial_trade' ? (cobbleSet?.diff ?? null) : null,\n      roughness: 0.96,\n      metalness: 0.0,\n      transparent: tier !== 'imperial_trade',\n      opacity: tier === 'imperial_trade' ? 1.0 : tier === 'realm_road' ? 0.65 : 0.55,\n      depthWrite: tier === 'imperial_trade',\n      polygonOffset: true,\n      polygonOffsetFactor: -2,\n      polygonOffsetUnits: -2,\n    });\n    const mesh = markOwned(new THREE.Mesh(geo, mat), true, true);\n    mesh.name = `atlas3:terra-cona-roads:${tier}`;\n    mesh.receiveShadow = true;\n    mesh.castShadow = false;\n    mesh.renderOrder = 2;\n    group.add(mesh);\n  }\n\n  // 2) Instanced 3D stone arch bridges anchored cleanly to flanking riverbanks.\n  const bridgeEntries: Array<{ b: WorldBridgePlacement; deckY: number }> = [];\n  for (let i = 0; i < visibleBridges.length; i += 1) {\n    const b = visibleBridges[i]!;\n    const ux = Math.cos(b.angleRad);\n    const uz = Math.sin(b.angleRad);\n    const bankA = input.sampleY(b.x - ux * b.spanWu * 0.5, b.z - uz * b.spanWu * 0.5);\n    const bankB = input.sampleY(b.x + ux * b.spanWu * 0.5, b.z + uz * b.spanWu * 0.5);\n    const maxBank = Math.max(bankA, bankB);\n    if (maxBank < 0.05) continue;\n    const minBank = Math.max(0.25, Math.min(bankA, bankB));\n    const deckY = Math.max(1.15, Math.min(maxBank, minBank + 2.2) + 0.15);\n    bridgeEntries.push({ b, deckY });\n  }\n  if (bridgeEntries.length > 0) {\n    const bridgeGeo = buildStoneBridgeUnitGeometry();\n    const bridgeMat = new THREE.MeshStandardMaterial({\n      color: 0xa79f91,\n      map: cobbleSet?.diff ?? null,\n      roughness: 0.88,\n      metalness: 0.02,\n    });\n    const inst = markOwned(new THREE.InstancedMesh(bridgeGeo, bridgeMat, bridgeEntries.length), true, true);\n    inst.name = 'atlas3:terra-cona-river-bridges';\n    inst.castShadow = input.presetId === 'high';\n    inst.receiveShadow = true;\n    inst.renderOrder = 3;\n    const dummy = new THREE.Object3D();\n    for (let i = 0; i < bridgeEntries.length; i += 1) {\n      const { b, deckY } = bridgeEntries[i]!;\n      dummy.position.set(b.x, deckY, b.z);\n      dummy.rotation.set(0, -b.angleRad, 0);\n      dummy.scale.set(b.spanWu, 1.15, b.widthWu);\n      dummy.updateMatrix();\n      inst.setMatrixAt(i, dummy.matrix);\n    }\n    inst.instanceMatrix.needsUpdate = true;\n    inst.computeBoundingSphere();\n    group.add(inst);\n  }\n\n  // 3) Subtle terrain-tilted farmland aprons around capitals & medium towns.\n  const farmGrp = buildFarmlandPatchMesh(visibleFarmlands, input.sampleY);\n  if (farmGrp) group.add(farmGrp);\n\n  return group.children.length > 0 ? group : null;\n}"
+      "text": "export function buildTerraConaWorldRoadsGroup(input: {\n  readonly cameraX: number;\n  readonly cameraZ: number;\n  readonly reachWu: number;\n  readonly presetId: 'high' | 'balanced' | 'lite';\n  readonly sampleY: (wx: number, wz: number) => number;\n  readonly pbrMapCache?: AtlasThreePbrMapCache;\n}): THREE.Group | null {\n  const network = getTerraConaWorldRoadNetwork();\n  const r = input.reachWu * 1.15;\n  const cx = input.cameraX;\n  const cz = input.cameraZ;\n\n  const visibleRoads = network.roads.filter(\n    (rd) =>\n      !(cx < rd.minX - r || cx > rd.maxX + r || cz < rd.minZ - r || cz > rd.maxZ + r) &&\n      (input.presetId !== 'lite' || rd.tier !== 'village_track'),\n  );\n  const visibleBridges: WorldBridgePlacement[] = network.bridges.filter(\n    (b) => Math.hypot(b.x - cx, b.z - cz) <= r,\n  );\n  const visibleFarmlands =\n    input.presetId === 'lite'\n      ? []\n      : network.farmlands.filter((f) => Math.hypot(f.x - cx, f.z - cz) <= r);\n\n  const needsCobble =\n    visibleRoads.some((rd) => rd.tier === 'imperial_trade') || visibleBridges.length > 0;\n  const cobbleSet = needsCobble ? input.pbrMapCache?.loadSet('cobble') : undefined;\n\n  return buildSolavisWorldRoadsGroup({\n    roads: visibleRoads,\n    bridges: visibleBridges,\n    farmlands: visibleFarmlands,\n    castBridgeShadows: input.presetId === 'high',\n    sampleY: input.sampleY,\n    cobbleTexture: cobbleSet?.diff ?? null,\n    groupName: 'atlas3:terra-cona-world-roads',\n  });\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 251,
-      "endLine": 253,
+      "line": 30,
+      "endLine": 32,
       "name": "callback",
       "text": "(rd) =>\n      !(cx < rd.minX - r || cx > rd.maxX + r || cz < rd.minZ - r || cz > rd.maxZ + r) &&\n      (input.presetId !== 'lite' || rd.tier !== 'village_track')"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 256,
-      "endLine": 256,
+      "line": 35,
+      "endLine": 35,
       "name": "callback",
       "text": "(b) => Math.hypot(b.x - cx, b.z - cz) <= r"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 261,
-      "endLine": 261,
+      "line": 40,
+      "endLine": 40,
       "name": "callback",
       "text": "(f) => Math.hypot(f.x - cx, f.z - cz) <= r"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 272,
-      "endLine": 272,
+      "line": 43,
+      "endLine": 43,
       "name": "callback",
       "text": "(rd) => rd.tier === 'imperial_trade'"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 275,
-      "endLine": 275,
-      "name": "callback",
-      "text": "(rd) => rd.tier === tier"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 347,
-      "endLine": 381,
+      "line": 57,
+      "endLine": 62,
       "name": "buildTerraConaShrubsMesh",
-      "text": "export function buildTerraConaShrubsMesh(\n  shrubs: readonly WorldShrubScatterItem[],\n  sampleY: (wx: number, wz: number) => number,\n): THREE.InstancedMesh | null {\n  if (shrubs.length === 0) return null;\n  const geo = buildShrubUnitGeometry();\n  const mat = new THREE.MeshStandardMaterial({\n    color: 0xffffff,\n    roughness: 0.92,\n    metalness: 0.0,\n    side: THREE.DoubleSide,\n  });\n  const inst = markOwned(new THREE.InstancedMesh(geo, mat, shrubs.length), true, true);\n  inst.name = 'atlas3:terra-cona-edge-shrubs';\n  inst.castShadow = false;\n  inst.receiveShadow = true;\n  inst.frustumCulled = true;\n  const dummy = new THREE.Object3D();\n  const col = new THREE.Color();\n  for (let i = 0; i < shrubs.length; i += 1) {\n    const s = shrubs[i]!;\n    const gy = sampleY(s.x, s.z);\n    dummy.position.set(s.x, gy - 0.03, s.z);\n    dummy.rotation.set(0, (((i * 2654435761) >>> 0) % 360) * (Math.PI / 180), 0);\n    dummy.scale.set(s.scale, s.variant === 'reed' ? s.scale * 1.45 : s.scale, s.scale);\n    dummy.updateMatrix();\n    inst.setMatrixAt(i, dummy.matrix);\n    col.setHex(SHRUB_COLORS[s.variant]);\n    inst.setColorAt(i, col);\n  }\n  inst.instanceMatrix.needsUpdate = true;\n  if (inst.instanceColor) inst.instanceColor.needsUpdate = true;\n  inst.computeBoundingSphere();\n  return inst;\n}"
+      "text": "export function buildTerraConaShrubsMesh(\n  shrubs: readonly WorldShrubScatterItem[],\n  sampleY: (wx: number, wz: number) => number,\n): THREE.InstancedMesh | null {\n  return buildSolavisShrubsMesh(shrubs, sampleY, 'atlas3:terra-cona-edge-shrubs');\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 384,
-      "endLine": 404,
+      "line": 64,
+      "endLine": 66,
       "name": "disposeTerraConaForestGroup",
-      "text": "export function disposeTerraConaForestGroup(group: THREE.Group | null): void {\n  if (!group) return;\n  group.traverse((obj) => {\n    if (obj instanceof THREE.InstancedMesh) {\n      if (obj.userData.ownsGeometry) obj.geometry.dispose();\n      if (obj.userData.ownsMaterial) {\n        const mat = obj.material;\n        if (Array.isArray(mat)) mat.forEach((m) => m.dispose());\n        else mat.dispose();\n      }\n      obj.dispose();\n    } else if (obj instanceof THREE.Mesh) {\n      if (obj.userData.ownsGeometry) obj.geometry.dispose();\n      if (obj.userData.ownsMaterial) {\n        const mat = obj.material;\n        if (Array.isArray(mat)) mat.forEach((m) => m.dispose());\n        else mat.dispose();\n      }\n    }\n  });\n}"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 386,
-      "endLine": 403,
-      "name": "callback",
-      "text": "(obj) => {\n    if (obj instanceof THREE.InstancedMesh) {\n      if (obj.userData.ownsGeometry) obj.geometry.dispose();\n      if (obj.userData.ownsMaterial) {\n        const mat = obj.material;\n        if (Array.isArray(mat)) mat.forEach((m) => m.dispose());\n        else mat.dispose();\n      }\n      obj.dispose();\n    } else if (obj instanceof THREE.Mesh) {\n      if (obj.userData.ownsGeometry) obj.geometry.dispose();\n      if (obj.userData.ownsMaterial) {\n        const mat = obj.material;\n        if (Array.isArray(mat)) mat.forEach((m) => m.dispose());\n        else mat.dispose();\n      }\n    }\n  }"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 391,
-      "endLine": 391,
-      "name": "callback",
-      "text": "(m) => m.dispose()"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 399,
-      "endLine": 399,
-      "name": "callback",
-      "text": "(m) => m.dispose()"
+      "text": "export function disposeTerraConaForestGroup(group: THREE.Group | null): void {\n  disposeSolavisWorldRoadsGroup(group);\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts",

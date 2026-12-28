@@ -236,3 +236,17 @@ export {
   type SolavisVfxPoolSnapshot,
   type SolavisVfxSpawnSpec,
 } from './vfx-pool';
+
+export {
+  buildSolavisShrubsMesh,
+  buildSolavisWorldRoadsGroup,
+  disposeSolavisWorldRoadsGroup,
+  type SolavisBridgePlacementInput,
+  type SolavisFarmlandPatchInput,
+  type SolavisFarmlandStyle,
+  type SolavisRoadSegmentInput,
+  type SolavisRoadTier,
+  type SolavisShrubScatterInput,
+  type SolavisShrubVariant,
+  type SolavisWorldRoadsGroupInput,
+} from './world-roads';

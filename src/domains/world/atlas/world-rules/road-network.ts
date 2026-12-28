@@ -155,8 +155,11 @@ function routeOverlandRoad(
   const bendAmp = Math.min(18, effDist * 0.085) * (hashUnit(seed, 1) > 0.5 ? 1 : -1);
   const bendFreq = 1 + Math.floor(hashUnit(seed, 2) * 2);
 
-  const offsets = [0, 6, -6, 12, -12, 18, -18, 26, -26];
+  const offsets = [0, 6, -6, 12, -12, 18, -18, 26, -26, 36, -36];
   const rawPts: Array<[number, number]> = [[startX, startZ]];
+  let prevX = startX;
+  let prevZ = startZ;
+  let prevElev = input.sampleElevation(startX, startZ);
 
   for (let i = 1; i < segCount; i += 1) {
     const t = i / segCount;
@@ -167,6 +170,7 @@ function routeOverlandRoad(
 
     let bestX = baseX;
     let bestZ = baseZ;
+    let bestElev = prevElev;
     let bestCost = Infinity;
 
     for (let o = 0; o < offsets.length; o += 1) {
@@ -175,10 +179,15 @@ function routeOverlandRoad(
       const cz = baseZ + nz * off;
       const elev = input.sampleElevation(cx, cz);
       const slope = sampleSlope(input.sampleElevation, cx, cz);
+      const stepDist = Math.max(0.5, Math.hypot(cx - prevX, cz - prevZ));
+      const segGrade = Math.abs(elev - prevElev) / stepDist;
       const inLake = input.isLakeWater ? input.isLakeWater(cx, cz, 2.5) : false;
       const nearRiv = isNearAnyRiver(input.rivers, cx, cz, 5.5);
 
-      let cost = Math.abs(off) * 0.08 + Math.max(0, slope - maxSlope * 0.65) * 65;
+      let cost =
+        Math.abs(off) * 0.08 +
+        Math.max(0, slope - maxSlope * 0.65) * 65 +
+        Math.max(0, segGrade - maxSlope * 0.7) * 140;
       if (inLake) cost += 260;
       if (elev <= 0.12) {
         cost += nearRiv ? 10 : 240 + Math.abs(elev) * 25;
@@ -189,10 +198,14 @@ function routeOverlandRoad(
         bestCost = cost;
         bestX = cx;
         bestZ = cz;
+        bestElev = elev;
       }
       if (cost < 0.8) break;
     }
     rawPts.push([bestX, bestZ]);
+    prevX = bestX;
+    prevZ = bestZ;
+    prevElev = bestElev;
   }
   rawPts.push([endX, endZ]);
 
@@ -221,12 +234,23 @@ function routeOverlandRoad(
   let wetRunWu = 0;
   let maxWetRunWu = 0;
   let totalLakeWetWu = 0;
+  const maxStepGrade = maxSlope * 1.85;
   for (let i = 0; i + 1 < pts.length; i += 1) {
     const a = pts[i]!;
     const b = pts[i + 1]!;
     const segLen = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const elevA = input.sampleElevation(a[0], a[1]);
+    const elevB = input.sampleElevation(b[0], b[1]);
+    const nearRivA = isNearAnyRiver(input.rivers, a[0], a[1], 5.2);
+    const nearRivB = isNearAnyRiver(input.rivers, b[0], b[1], 5.2);
+    if (segLen >= 0.5 && !nearRivA && !nearRivB && Math.abs(elevB - elevA) / segLen > maxSlope) {
+      return null;
+    }
+
     const subSteps = Math.max(2, Math.ceil(segLen / 2.5));
     const dStep = segLen / subSteps;
+    let subPrevElev = elevA;
+    let subPrevNearRiv = nearRivA;
     for (let s = 0; s < subSteps; s += 1) {
       const f = (s + 0.5) / subSteps;
       const mx = a[0] + (b[0] - a[0]) * f;
@@ -243,6 +267,17 @@ function routeOverlandRoad(
         wetRunWu = 0;
       }
       if (wetRunWu > maxWetRunWu) maxWetRunWu = wetRunWu;
+
+      const fx = (s + 1) / subSteps;
+      const endXSub = a[0] + (b[0] - a[0]) * fx;
+      const endZSub = a[1] + (b[1] - a[1]) * fx;
+      const subEndElev = s + 1 === subSteps ? elevB : input.sampleElevation(endXSub, endZSub);
+      const subEndNearRiv = s + 1 === subSteps ? nearRivB : isNearAnyRiver(input.rivers, endXSub, endZSub, 5.2);
+      if (dStep >= 0.25 && !subPrevNearRiv && !subEndNearRiv && Math.abs(subEndElev - subPrevElev) / dStep > maxStepGrade) {
+        return null;
+      }
+      subPrevElev = subEndElev;
+      subPrevNearRiv = subEndNearRiv;
     }
   }
   if (maxWetRunWu > maxOceanGapWu || totalLakeWetWu > 0.5) {
@@ -295,8 +330,9 @@ function detectRiverBridges(
           const uz = Math.sin(angleRad);
           const bankA = sampleElevation(hit.x - ux * spanWu * 0.5, hit.z - uz * spanWu * 0.5);
           const bankB = sampleElevation(hit.x + ux * spanWu * 0.5, hit.z + uz * spanWu * 0.5);
-          // Skip submerged estuary crossings where neither bank rises onto dry land.
+          // Skip submerged estuary crossings or cliff-wall gorges with excessive bank height delta.
           if (Math.max(bankA, bankB) < 0.05) continue;
+          if (Math.abs(bankA - bankB) / spanWu > 0.35) continue;
           bridges.push({
             id: `bridge:${road.id}:${river.id}:${Math.round(hit.x)}_${Math.round(hit.z)}`,
             roadId: road.id,
