@@ -152,7 +152,7 @@ test('Terra Cona S1: expanded 3D ocean relief, live height raise island, biome p
     await page.evaluate(() => {
       const b = (window as TerraAtlasWindow).__sagatreeAtlas;
       b?.setView(
-        { x: 653.6, z: 236.1, span: 61, mode: 'diorama-oblique', yawRad: 0.45, pitchRad: 0.68 },
+        { x: 653.64, z: 354.28, span: 61, mode: 'diorama-oblique', yawRad: 0.45, pitchRad: 0.68 },
         false,
       );
     });
