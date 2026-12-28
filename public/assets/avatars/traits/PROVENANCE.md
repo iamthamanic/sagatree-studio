@@ -3,8 +3,8 @@
 - **License:** `CC0-1.0` (100% public domain / CC0 community assets + procedural Blender 5.0.1 geometry)
 - **Meshy credits used:** `0`
 - **Generator script:** `scripts/blender/prepare-cc03-textures.py` + `scripts/blender/build-avatar-content-pack.py` + `scripts/blender/compact-cc03-glbs.mjs`
-- **Total assets:** `159` GLBs (`50.22 MiB` / `52654880 B` total after `EXT_meshopt_compression`)
-- **CC-05C / CC-06 Hybrid Hair/Beards, Sculpted 3D Eyebrows & 53–60 Morph Outfits:** `44` hair GLBs pair MakeHuman CC0-1.0 artist-sculpted meshes (`35` `alphaMode="MASK"`, `9` opaque) with repaired `Basis`-anchored `body_vg` scalp under-caps (`0` frontal/eye vertices in rest & `33/67` mix) plus `1` CC-06 opaque sculpted 3D hair prototype (`short/masculine.glb`, making `10` opaque hair GLBs total); `17` beard GLBs use `alphaMode="MASK"` + strand PBR plus `1` CC-06 opaque sculpted 3D beard prototype (`beard-full/masculine.glb`); `18` eyebrow GLBs are opaque sculpted 3D brow ribbons (zero `alphaMode="MASK"`). All `39` outfits carry `53–60` sparse body/species shape keys (incl. `guardian` brushed-steel `armor`) plus KDTree-snapped collars, buckles, pouches, pauldrons, and HDR emissive seams.
+- **Total assets:** `159` GLBs (`50.36 MiB` / `52810584 B` total after `EXT_meshopt_compression`)
+- **CC-05C / CC-07 Hybrid Hair/Beards, Sculpted 3D Eyebrows & 53–60 Morph Outfits:** `43` MakeHuman CC0-1.0 `.mhclo` hair GLBs (`34` `alphaMode="MASK"`, `9` opaque) with repaired forehead/eye-cleared `Hair_Scalp_Cap` + `2` sculpted 3D strand reference hairstyles (`short/masculine.glb` Oren Vask + `short/feminine.glb` Mira Kell, opaque PBR + `sd_face_preset_*`, stop-rule honored); `17` `alphaMode="MASK"` beards + `1` sculpted 3D strand beard (`beard-full/masculine.glb`, opaque PBR); `18` opaque sculpted 3D eyebrow ribbons (zero `alphaMode="MASK"`). All `39` outfits carry `53–60` sparse body/species shape keys (incl. `guardian` brushed-steel `armor`) plus KDTree-snapped collars, buckles, pouches, pauldrons, and HDR emissive seams.
 - **#1429 #26 HDR Emissive Seams:** `void-cloak` (`Void_Seam_HDR`, `4.20`) and all 5 cyberware props (`optic-implant` `4.80`, `jaw-plate` `3.65`, `cranial-ports` `4.12`, `hud-lens` `3.14`, `neural-lace` `3.80`) ship `KHR_materials_emissive_strength >= 3.0` for selective HDR bloom.
 
 ## Source Packs (CC0-1.0 verified per `.mhclo` header)
@@ -45,7 +45,7 @@
 | `hair` | `mage-hood-hair` | Magierfrisur | blender-5.0-body-vg-scalp-cap, hair/toigo_curled_under_bob_with_bangs/toigo_curled_under_bob_with_bangs.mhclo | MRT | CC0-1.0 | ~573 KiB |
 | `hair` | `neon-spikes` | Neon-Spikes | blender-5.0-body-vg-scalp-cap, hair/short03/short03.mhclo | MakeHuman Community | CC0-1.0 | ~408 KiB |
 | `hair` | `ponytail-tech` | Tech-Pferdeschwanz | blender-5.0-body-vg-scalp-cap, hair/culturalibre_hair_05/culturalibre_hair_05.mhclo | culturalibre | CC0-1.0 | ~320 KiB |
-| `hair` | `short` | Kurz | blender-5.0-body-vg-scalp-cap, blender-5.0-sculpted-hair-prototype, hair/short01/short01.mhclo | MakeHuman Community, SagaTree 0-Credit Pipeline | CC0-1.0 | ~619 KiB |
+| `hair` | `short` | Kurz | blender-5.0-body-vg-scalp-cap, blender-5.0-sculpted-hair-mira-kell, blender-5.0-sculpted-hair-oren-vask, hair/short01/short01.mhclo | MakeHuman Community, SagaTree 0-Credit Pipeline | CC0-1.0 | ~670 KiB |
 | `hair` | `silver-cascade` | Silberkaskade | blender-5.0-body-vg-scalp-cap, hair/faydaen_hair_1/faydaen_hair_1.mhclo | MakeHuman Community | CC0-1.0 | ~248 KiB |
 | `hair` | `topknot` | Topknot | blender-5.0-body-vg-scalp-cap, hair/ponytail01/ponytail01.mhclo | MakeHuman Community | CC0-1.0 | ~584 KiB |
 | `hair` | `warrior-mohawk` | Kriegs-Iro | blender-5.0-body-vg-scalp-cap, hair/short04/short04.mhclo | MakeHuman Community | CC0-1.0 | ~506 KiB |

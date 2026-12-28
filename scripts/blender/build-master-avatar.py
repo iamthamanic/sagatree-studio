@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import addon_utils
 import importlib
+import importlib.util
 import json
 import math
 import os
@@ -1240,282 +1241,23 @@ def create_eye_iris_image(name: str, iris_rgb=(65, 130, 175)) -> bpy.types.Image
     return img
 
 
-def bake_smooth_underwear_rgba(
-    obj: bpy.types.Object,
-    variant: str,
-    size: int = 2048,
-) -> bpy.types.Image:
-    """
-    Rasterize a smooth, matte gray athletic underwear garment RGBA texture in UV space
-    matching the Golden Reference sheets (human-male-style-ref.png / human-female-style-ref.png).
-    Uses signed-distance smoothstep AA alpha over ±2.2 mm at 2048x2048 so alphaMode:MASK
-    renders crisp, non-pixelated curved straps and hems via GPU bilinear interpolation.
-    """
-    img = bpy.data.images.new(name=f"SagaTree_Underwear_{variant}", width=size, height=size, alpha=True)
-    pixels = [0.0] * (size * size * 4)
-    uv_layer = obj.data.uv_layers.active
-    body_v = get_vertex_group_indices(obj, "body")
-    if not uv_layer:
-        img.pack()
-        return img
-
-    basis = obj.data.shape_keys.key_blocks["Basis"] if obj.data.shape_keys else None
-    def vco(vi: int) -> Vector:
-        return basis.data[vi].co if basis else obj.data.vertices[vi].co
-
-    body_zs = [vco(i).z for i in body_v]
-    h = max(body_zs) - min(body_zs) if body_zs else 1.7
-    z0 = min(body_zs) if body_zs else 0.0
-
-    # Normalized body height fractions (0 = floor, 1 = crown)
-    include_top = variant in ("feminine", "neutral")
-    if include_top:
-        shorts_lo = z0 + 0.435 * h
-        shorts_hi = z0 + 0.540 * h
-        shorts_base = (0.255, 0.280, 0.325)
-        shorts_trim = (0.190, 0.210, 0.250)
-        bra_base = (0.360, 0.390, 0.440)
-        bra_trim = (0.270, 0.295, 0.340)
-    else:
-        shorts_lo = z0 + 0.415 * h
-        shorts_hi = z0 + 0.540 * h
-        shorts_base = (0.340, 0.360, 0.400)
-        shorts_trim = (0.220, 0.240, 0.280)
-        bra_base = shorts_base
-        bra_trim = shorts_trim
-    shorts_max_x = 0.22
-    top_lo = z0 + 0.678 * h
-    top_hi = z0 + 0.778 * h
-    top_max_x = 0.152
-    strap_hi = z0 + 0.848 * h
-    aa_w = 0.0022
-
-    def smooth01(t: float) -> float:
-        if t <= 0.0:
-            return 0.0
-        if t >= 1.0:
-            return 1.0
-        return t * t * (3.0 - 2.0 * t)
-
-    def sdf_to_alpha(signed_dist_inside_pos: float) -> float:
-        return smooth01((signed_dist_inside_pos + aa_w) / (2.0 * aa_w))
-
-    def garment_sample(px: float, py: float, pz: float) -> Tuple[float, float, float, float]:
-        ax = abs(px)
-        best_a = 0.0
-        best_rgb = shorts_base
-
-        # Shorts SDF (inside > 0)
-        d_shorts = min(pz - shorts_lo, shorts_hi - pz, shorts_max_x - ax)
-        a_shorts = sdf_to_alpha(d_shorts)
-        if a_shorts > best_a:
-            best_a = a_shorts
-            best_rgb = shorts_trim if (pz >= shorts_hi - 0.020 or pz <= shorts_lo + 0.008) else shorts_base
-
-        if include_top:
-            strap_base_center = 0.072
-            strap_base_half_w = 0.017
-            strap_base_outer = strap_base_center + strap_base_half_w
-            # Continuous top body + strap SDF (no horizontal step seam!)
-            d_top = -1.0
-            if pz <= top_hi:
-                t_y = max(0.0, min(1.0, (pz - top_lo) / max(top_hi - top_lo, 1e-4)))
-                max_ax = top_max_x + (strap_base_outer - top_max_x) * (t_y ** 1.35)
-                d_body = min(pz - top_lo, max_ax - ax)
-                neck_w = strap_base_center - strap_base_half_w if py < -0.01 else 0.055
-                neck_d = 0.056 if py < -0.01 else 0.032
-                if ax < neck_w:
-                    scoop_z = top_hi - neck_d * (1.0 - (ax / neck_w) ** 2)
-                    d_body = min(d_body, scoop_z - pz)
-                d_top = d_body
-            if pz >= top_hi - 0.010:
-                t_s = max(0.0, min(1.0, (pz - top_hi) / max(strap_hi - top_hi, 1e-4)))
-                center_ax = strap_base_center + 0.005 * t_s
-                half_w = strap_base_half_w - 0.002 * t_s
-                d_strap = min(half_w - abs(ax - center_ax), strap_hi - pz)
-                d_top = max(d_top, d_strap)
-            a_top = sdf_to_alpha(d_top)
-            if a_top > best_a:
-                best_a = a_top
-                best_rgb = bra_trim if pz <= top_lo + 0.014 else bra_base
-
-        if best_a <= 0.0:
-            return (0.0, 0.0, 0.0, 0.0)
-        return (best_rgb[0], best_rgb[1], best_rgb[2], best_a)
-
-    def fill_tri_uv(uv0, uv1, uv2, c0, c1, c2):
-        # Convert UV [0..1] to pixel coords
-        x0, y0 = uv0[0] * (size - 1), uv0[1] * (size - 1)
-        x1, y1 = uv1[0] * (size - 1), uv1[1] * (size - 1)
-        x2, y2 = uv2[0] * (size - 1), uv2[1] * (size - 1)
-        min_x = max(0, int(math.floor(min(x0, x1, x2))))
-        max_x = min(size - 1, int(math.ceil(max(x0, x1, x2))))
-        min_y = max(0, int(math.floor(min(y0, y1, y2))))
-        max_y = min(size - 1, int(math.ceil(max(y0, y1, y2))))
-        denom = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
-        if abs(denom) < 1e-8:
-            return
-        inv = 1.0 / denom
-        for py_i in range(min_y, max_y + 1):
-            for px_i in range(min_x, max_x + 1):
-                w0 = ((y1 - y2) * (px_i - x2) + (x2 - x1) * (py_i - y2)) * inv
-                w1 = ((y2 - y0) * (px_i - x2) + (x0 - x2) * (py_i - y2)) * inv
-                w2 = 1.0 - w0 - w1
-                if w0 >= -0.002 and w1 >= -0.002 and w2 >= -0.002:
-                    px = w0 * c0.x + w1 * c1.x + w2 * c2.x
-                    py = w0 * c0.y + w1 * c1.y + w2 * c2.y
-                    pz = w0 * c0.z + w1 * c1.z + w2 * c2.z
-                    r, g, b, a = garment_sample(px, py, pz)
-                    if a > 0.0:
-                        idx = (py_i * size + px_i) * 4
-                        pixels[idx] = r
-                        pixels[idx + 1] = g
-                        pixels[idx + 2] = b
-                        pixels[idx + 3] = a
-
-    for poly in obj.data.polygons:
-        vs = list(poly.vertices)
-        if not all(vi in body_v for vi in vs):
-            continue
-        # Quick reject polygons completely outside garment bands
-        pzs = [vco(vi).z for vi in vs]
-        in_shorts = max(pzs) >= shorts_lo - 0.02 and min(pzs) <= shorts_hi + 0.02
-        in_top = include_top and max(pzs) >= top_lo - 0.02 and min(pzs) <= strap_hi + 0.02
-        if not in_shorts and not in_top:
-            continue
-        lis = list(poly.loop_indices)
-        uvs = [uv_layer.data[li].uv for li in lis]
-        cos = [vco(vi) for vi in vs]
-        for k in range(1, len(vs) - 1):
-            fill_tri_uv(uvs[0], uvs[k], uvs[k + 1], cos[0], cos[k], cos[k + 1])
-
-    # 4-pass RGB gutter bleed avoids dark/jagged bilinear fringes on curved straps & hems
-    for _pass in range(4):
-        updates = []
-        for py_i in range(size):
-            row = py_i * size
-            for px_i in range(size):
-                idx = (row + px_i) * 4
-                if pixels[idx + 3] > 0.01 or (pixels[idx] + pixels[idx + 1] + pixels[idx + 2]) > 0.0:
-                    continue
-                for nx, ny in ((px_i - 1, py_i), (px_i + 1, py_i), (px_i, py_i - 1), (px_i, py_i + 1)):
-                    if 0 <= nx < size and 0 <= ny < size:
-                        nidx = (ny * size + nx) * 4
-                        if pixels[nidx + 3] > 0.25 or (pixels[nidx] + pixels[nidx + 1] + pixels[nidx + 2]) > 0.0:
-                            updates.append((idx, pixels[nidx], pixels[nidx + 1], pixels[nidx + 2]))
-                            break
-        if not updates:
-            break
-        for idx, r, g, b in updates:
-            pixels[idx] = r
-            pixels[idx + 1] = g
-            pixels[idx + 2] = b
-
-    img.pixels.foreach_set(pixels)
-    img.pack()
-    return img
-
-
 def build_underwear_shell(
     rig: bpy.types.Object,
     human: bpy.types.Object,
     variant: str,
 ) -> Optional[bpy.types.Object]:
     """
-    Create a separate razor-smooth `Underwear_Base` mesh duplicated from the torso/hip faces
-    with matching body/species/age shape keys, skin weights, normal offset (0.0028m) & RGBA mask.
-    Drops the 52 zero-delta ARKit expression keys to eliminate bloat and unused expression binds.
+    CC-07: build a true opaque 3D athletic `Underwear_Base` garment (boxer briefs for
+    `masculine`; briefs + scoop-neck sports bra with solid 3D straps for `feminine`/`neutral`)
+    via `underwear_3d_builder.py`, replacing the former 2D UV alpha-cutout bake.
     """
-    # Duplicate body mesh object (shares armature modifier + ALL 113 shape keys!)
-    dup_data = human.data.copy()
-    dup_data.name = "Underwear_Base"
-    uw = bpy.data.objects.new("Underwear_Base", dup_data)
-    bpy.context.scene.collection.objects.link(uw)
-    uw.parent = rig
-    uw.parent_type = "OBJECT"
-    mod = uw.modifiers.new(name="Armature", type="ARMATURE")
-    mod.object = rig
+    spec = importlib.util.spec_from_file_location(
+        "underwear_3d_builder", Path(__file__).parent / "underwear_3d_builder.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.build_3d_underwear_shell(rig, human, variant, get_vertex_group_indices)
 
-    # Keep ONLY polygons touching torso/hip bands (tiny mesh, ultra fast, zero extra bloat!)
-    body_v = get_vertex_group_indices(uw, "body")
-    basis = uw.data.shape_keys.key_blocks["Basis"] if uw.data.shape_keys else None
-    body_zs = [basis.data[i].co.z for i in body_v] if basis else [v.co.z for v in uw.data.vertices]
-    h = max(body_zs) - min(body_zs) if body_zs else 1.7
-    z0 = min(body_zs) if body_zs else 0.0
-    include_top = variant in ("feminine", "neutral")
-
-    def keep_vert(vi: int) -> bool:
-        if vi not in body_v:
-            return False
-        p = basis.data[vi].co if basis else uw.data.vertices[vi].co
-        if z0 + 0.38 * h <= p.z <= z0 + 0.58 * h and abs(p.x) <= 0.25:
-            return True
-        if include_top and z0 + 0.64 * h <= p.z <= z0 + 0.87 * h and abs(p.x) <= 0.175:
-            return True
-        return False
-
-    keep_indices = {i for i in range(len(uw.data.vertices)) if keep_vert(i)}
-
-    # Bake smooth 2048px AA-SDF RGBA mask BEFORE deleting verts so UV matches 1:1
-    uw_img = bake_smooth_underwear_rgba(uw, variant, size=2048)
-
-    bpy.ops.object.mode_set(mode="OBJECT")
-    bpy.ops.object.select_all(action="DESELECT")
-    uw.select_set(True)
-    bpy.context.view_layer.objects.active = uw
-    bpy.ops.object.mode_set(mode="EDIT")
-    bm = bmesh.from_edit_mesh(uw.data)
-    bm.verts.ensure_lookup_table()
-    to_del = [v for v in bm.verts if v.index not in keep_indices]
-    bmesh.ops.delete(bm, geom=to_del, context="VERTS")
-    bmesh.update_edit_mesh(uw.data)
-    bpy.ops.object.mode_set(mode="OBJECT")
-
-    # Push Basis + all shape keys slightly outward along vertex normals to eliminate Z-fighting
-    uw.data.update()
-    normals = [v.normal.copy() for v in uw.data.vertices]
-    offset = 0.0038
-    if uw.data.shape_keys:
-        for kb in uw.data.shape_keys.key_blocks:
-            for i, n in enumerate(normals):
-                kb.data[i].co += n * offset
-    else:
-        for i, n in enumerate(normals):
-            uw.data.vertices[i].co += n * offset
-
-    mat_uw = bpy.data.materials.new(name="Underwear_Garment")
-    mat_uw.use_nodes = True
-    mat_uw.diffuse_color = (0.32, 0.35, 0.40, 1.0) if include_top else (0.34, 0.36, 0.40, 1.0)
-    nt = mat_uw.node_tree
-    bsdf = nt.nodes.get("Principled BSDF")
-    tex = nt.nodes.new("ShaderNodeTexImage")
-    tex.image = uw_img
-    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
-    nt.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
-    bsdf.inputs["Roughness"].default_value = 0.86
-    mat_uw.blend_method = "CLIP" if hasattr(mat_uw, "blend_method") else "OPAQUE"
-    if hasattr(mat_uw, "alpha_threshold"):
-        mat_uw.alpha_threshold = 0.5
-    uw.data.materials.clear()
-    uw.data.materials.append(mat_uw)
-    for p in uw.data.polygons:
-        p.material_index = 0
-        p.use_smooth = True
-
-    # Remove non-body ARKit/face-preset shape keys from Underwear_Base (zero-delta bloat)
-    if uw.data.shape_keys:
-        for kb in list(uw.data.shape_keys.key_blocks)[1:]:
-            if not (kb.name.startswith("sd_body_") or kb.name.startswith("sd_species_") or kb.name == "sd_age"):
-                uw.shape_key_remove(kb)
-
-    uw["sagatree"] = {
-        "contractVersion": "SagaTreeModularAvatarGlbV1",
-        "role": "wearable",
-        "slot": "body_base",
-        "bodyFamily": "standard",
-        "displayName": "Basis-Unterwäsche",
-    }
-    return uw
 
 
 def build_orc_tusks(

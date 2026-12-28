@@ -3,7 +3,7 @@
   "license": "CC0-1.0",
   "meshyCreditsUsed": 0,
   "count": 159,
-  "totalBytes": 52654880,
+  "totalBytes": 52810584,
   "assets": [
     {
       "id": "robe",
@@ -321,11 +321,11 @@
       "variant": "masculine",
       "label": "Kurz",
       "path": "/assets/avatars/traits/hair/short/masculine.glb",
-      "bytes": 514732,
-      "verts": 2758,
-      "shapeKeys": 24,
+      "bytes": 669908,
+      "verts": 1630,
+      "shapeKeys": 26,
       "sources": [
-        "blender-5.0-sculpted-hair-prototype"
+        "blender-5.0-sculpted-hair-oren-vask"
       ],
       "authors": [
         "SagaTree 0-Credit Pipeline"
@@ -607,8 +607,8 @@
       "variant": "masculine",
       "label": "Vollbart",
       "path": "/assets/avatars/traits/beard/beard-full/masculine.glb",
-      "bytes": 374948,
-      "verts": 1872,
+      "bytes": 374796,
+      "verts": 1501,
       "shapeKeys": 18,
       "sources": [
         "blender-5.0-sculpted-beard-prototype"
@@ -1323,15 +1323,14 @@
       "variant": "feminine",
       "label": "Kurz",
       "path": "/assets/avatars/traits/hair/short/feminine.glb",
-      "bytes": 693824,
-      "verts": 1979,
-      "shapeKeys": 10,
+      "bytes": 694504,
+      "verts": 1872,
+      "shapeKeys": 27,
       "sources": [
-        "hair/short01/short01.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
+        "blender-5.0-sculpted-hair-mira-kell"
       ],
       "authors": [
-        "MakeHuman Community"
+        "SagaTree 0-Credit Pipeline"
       ],
       "license": "CC0-1.0"
     },

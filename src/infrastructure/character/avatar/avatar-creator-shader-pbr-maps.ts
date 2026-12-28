@@ -348,9 +348,11 @@ export function applySkinPbrToMaterials(args: {
         : Math.max(0.24, 0.68 - metallic * 0.44);
     }
     if (m.normalScale && args.activeNormal) {
+      // Soft-Toon (`mtoon`) keeps skin smooth like Golden Refs (no photoreal pore noise);
+      // PBR mode retains full macro + micro-pore relief.
       const nStrength = baseline?.originalNormalMap
-        ? (args.isPbrMode ? 0.65 : 0.52)
-        : (args.isPbrMode ? 0.30 : 0.24);
+        ? (args.isPbrMode ? 0.65 : 0.14)
+        : (args.isPbrMode ? 0.30 : 0.10);
       m.normalScale.set(nStrength, nStrength);
     }
     if ('aoMapIntensity' in m && aoTex) {
@@ -431,11 +433,11 @@ export function applyLipPbrToMaterials(
       if ('clearcoatRoughness' in m) m.clearcoatRoughness = Math.max(0.10, 0.28 - maxOpacity * 0.10);
     } else {
       m.color.copy(naturalColor);
-      if (m.shadeColorFactor) m.shadeColorFactor.copy(naturalColor).multiplyScalar(0.80);
+      if (m.shadeColorFactor) m.shadeColorFactor.copy(naturalColor).multiplyScalar(0.84);
       if ('metalness' in m) m.metalness = 0;
-      if ('roughness' in m) m.roughness = 0.44;
-      if ('clearcoat' in m) m.clearcoat = isPbrMode ? 0.08 : 0.05;
-      if ('clearcoatRoughness' in m) m.clearcoatRoughness = 0.36;
+      if ('roughness' in m) m.roughness = isPbrMode ? 0.44 : 0.60;
+      if ('clearcoat' in m) m.clearcoat = isPbrMode ? 0.08 : 0.0;
+      if ('clearcoatRoughness' in m) m.clearcoatRoughness = 0.42;
     }
     if ('envMapIntensity' in m) m.envMapIntensity = activeLipLayers.length > 0 ? 1.05 : 0.72;
     if (defineChanged) mat.needsUpdate = true;

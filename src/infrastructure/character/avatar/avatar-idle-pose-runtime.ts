@@ -27,10 +27,10 @@ const POSE_DEFINITIONS: Readonly<Record<AvatarIdlePoseId, PoseOffsets>> = {
     head: [0.012, -0.025, 0.0],
     // MPFB2 VRM rest pose sits in ~42° A-pose. -0.58/+0.58 rad lowers arms naturally along
     // the torso with smooth deltoids and zero inward shoulder pinch or thigh clipping.
-    leftUpperArm: [0.04, 0.03, -0.58],
-    leftLowerArm: [-0.14, 0.03, -0.05],
-    rightUpperArm: [0.04, -0.03, 0.58],
-    rightLowerArm: [-0.14, -0.03, 0.05],
+    leftUpperArm: [0.02, 0.04, -0.62],
+    leftLowerArm: [-0.06, 0.14, -0.04],
+    rightUpperArm: [0.02, -0.04, 0.62],
+    rightLowerArm: [-0.06, -0.14, 0.04],
     leftUpperLeg: [-0.02, 0.02, 0.025],
     rightUpperLeg: [0.02, -0.02, -0.02],
   },

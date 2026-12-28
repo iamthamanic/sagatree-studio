@@ -184,9 +184,9 @@ async function main() {
     }
     let patchedMaterials = false;
     for (const mat of preDoc.json.materials || []) {
-      if (mat?.name === 'Underwear_Garment' && mat.alphaMode !== 'MASK') {
-        mat.alphaMode = 'MASK';
-        mat.alphaCutoff = 0.5;
+      if (mat?.name === 'Underwear_Garment' && (mat.alphaMode && mat.alphaMode !== 'OPAQUE' || mat.alphaCutoff !== undefined)) {
+        mat.alphaMode = 'OPAQUE';
+        delete mat.alphaCutoff;
         patchedMaterials = true;
       }
       if (mat?.name === 'Eyelashes' && mat.pbrMetallicRoughness?.baseColorTexture) {

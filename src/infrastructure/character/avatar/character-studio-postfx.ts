@@ -41,7 +41,12 @@ export class CharacterStudioPostFx implements LookPostFxController {
         : detectSoftwareWebGlRenderer(renderer);
     this.pipeline = new SolavisPostFxPipeline(renderer, scene, {
       defaultBloom: BLOOM_TUNING.daylight,
+      preserveRendererInfo: true,
     });
+  }
+
+  getActiveSamples(): number {
+    return this.pipeline.getActiveSamples();
   }
 
   isSoftwareBypassed(): boolean {

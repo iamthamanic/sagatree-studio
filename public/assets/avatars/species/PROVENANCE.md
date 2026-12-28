@@ -1,11 +1,11 @@
-# SagaTree Master Avatar Assets — Provenance (CC-01 / CC-04)
+# SagaTree Master Avatar Assets — Provenance (CC-01 / CC-04 / CC-07)
 
 All `sagatree-master-*-v1.{vrm,pack.json}` and `sagatree-master-*-v1-face-anchors.json` files in this directory are generated **100% locally with 0 Meshy credits** from **CC0-1.0** MPFB2 (MakeHuman Community) base mesh & morph targets via Blender `5.0.1` + host Python 3 Pillow.
 
 ## License
 - **License:** `CC0-1.0` (Public Domain Dedication)
 - **Origin mesh & morph targets:** MakeHuman / MPFB2 (`bl_ext.blender_org.mpfb` `2.0.14`, build `20260225`, `base.obj` + `data/targets/`)
-- **Additional geometry:** `Underwear_Base` athletic base shell + `Orc_Tusks` sculpted lower canines authored directly in `scripts/blender/build-master-avatar.py` (CC0-1.0)
+- **Additional geometry:** Opaque 3D `Underwear_Garment` athletic underwear shell (`scripts/blender/underwear_3d_builder.py`, replacing legacy 2D painted pixels; `512×512` cotton-jersey weave albedo + OpenGL `+Y` normal, zero alpha cutout, body/species shape-key parity) + `Orc_Tusks` sculpted lower canines authored directly in `scripts/blender/build-master-avatar.py` (CC0-1.0)
 - **CC-04 PBR & Alpha Maps (100% local CC0-1.0):**
   - Baked 2K Cycles Ambient Occlusion (`CYCLES` CPU, `2048×2048`, `20` samples, `margin=8`) + exact triangle-rasterized zone roughness mask (`eyelids 0.34`, `T-zone 0.43`, `lips 0.42`, `cheeks/jaw 0.60`, `body/neck 0.64`; `eyelids_px=12,645` on masculine) packed into shared `metallicRoughnessTexture` / `occlusionTexture` ORM JPEG (`R=AO`, `G=Roughness`, `B=0`, `subsampling=0`).
   - Synthesized 2K macro (AO curvature) + micro-pore tangent-space OpenGL `+Y` normal map (`normalTexture`, validated `mean_b >= 200`, `|mean_r-128| <= 12`, `|mean_g-128| <= 12`, `corr_x=-4,953,447.0`, `corr_y=+4,232,072.0`).
@@ -31,9 +31,9 @@ node scripts/blender/pack-master-avatars.mjs \
 ## Published Artifacts
 | File | Size | SHA-256 | Skeleton | Morph Targets | PBR Maps |
 |------|------|---------|----------|---------------|----------|
-| `sagatree-master-masculine-v1.vrm` | `7,703,188` B (7.35 MiB) | `01eb0d8625076f2dc8ba79095f1c3ec84e8d33d16be0c5befdebaef80b09720c` | 55 bones (21 VRM 1.0 humanoid mapped; eye-bone error `0.00 mm`) | 199 shape keys on `Body_Base` (`13,872` skin / `15,629` `Body_Base` / `16,440` all-mesh verts) | 2K ORM (`AO`+`Roughness`, `subsampling=0`) + 2K OpenGL `+Y` Normal + `512×256` Alpha Eyelashes |
-| `sagatree-master-feminine-v1.vrm` | `8,386,980` B (8.00 MiB) | `f6986ab6325c8a24cd329863a6cadb553d2297f83a4bd1fe1f8822c8641d9e13` | 55 bones (21 VRM 1.0 humanoid mapped; eye-bone error `0.00 mm`) | 199 shape keys on `Body_Base` (`13,872` skin / `15,629` `Body_Base` / `17,773` all-mesh verts) | 2K ORM (`AO`+`Roughness`, `subsampling=0`) + 2K OpenGL `+Y` Normal + `512×256` Alpha Eyelashes + 2K AA-SDF Underwear |
-| `sagatree-master-neutral-v1.vrm` | `8,375,132` B (7.99 MiB) | `bf62e0341168600e34183cfc5cbadd0d0748f02b0527693159506cf0ae302627` | 55 bones (21 VRM 1.0 humanoid mapped; eye-bone error `0.00 mm`) | 199 shape keys on `Body_Base` (`13,872` skin / `15,629` `Body_Base` / `17,751` all-mesh verts) | 2K ORM (`AO`+`Roughness`, `subsampling=0`) + 2K OpenGL `+Y` Normal + `512×256` Alpha Eyelashes + 2K AA-SDF Underwear |
+| `sagatree-master-masculine-v1.vrm` | `7,944,224` B (7.58 MiB) | `cfd22e15b6450e2661496f5a4c4d786aa47c8d7544db7575127dbc06c42c5b88` | 55 bones (21 VRM 1.0 humanoid mapped; eye-bone error `0.00 mm`) | 199 shape keys on `Body_Base` (`13,872` skin / `15,629` `Body_Base` / `685` opaque 3D underwear verts) | 2K ORM (`AO`+`Roughness`, `subsampling=0`) + 2K OpenGL `+Y` Normal + `512×256` Alpha Eyelashes + Opaque 3D Cotton-Jersey Underwear |
+| `sagatree-master-feminine-v1.vrm` | `8,488,444` B (8.10 MiB) | `a00573c6cde323be58fd82c736d296ccdb26bcb42c0355814446a43b28e60ce7` | 55 bones (21 VRM 1.0 humanoid mapped; eye-bone error `0.00 mm`) | 199 shape keys on `Body_Base` (`13,872` skin / `15,629` `Body_Base` / `1,723` opaque 3D underwear verts) | 2K ORM (`AO`+`Roughness`, `subsampling=0`) + 2K OpenGL `+Y` Normal + `512×256` Alpha Eyelashes + Opaque 3D Cotton-Jersey Underwear |
+| `sagatree-master-neutral-v1.vrm` | `8,487,644` B (8.09 MiB) | `33ea630274c7adfea2467b6c5751191bfc3a1b848d03ec98c054f9f2c62ca5f5` | 55 bones (21 VRM 1.0 humanoid mapped; eye-bone error `0.00 mm`) | 199 shape keys on `Body_Base` (`13,872` skin / `15,629` `Body_Base` / `1,730` opaque 3D underwear verts) | 2K ORM (`AO`+`Roughness`, `subsampling=0`) + 2K OpenGL `+Y` Normal + `512×256` Alpha Eyelashes + Opaque 3D Cotton-Jersey Underwear |
 
 ## LiveAct & Gaze Contract
 - `gazeMode: "bones"` (canonical `leftEye` / `rightEye` LookAt bones; 8 `eyeLook*` channels handled via bones, 44 unique non-`eyeLook*` ARKit channels bound across 46 VRM 1.0 expression entries: 2 preset `blinkLeft`/`blinkRight` mirroring `eyeBlinkLeft`/`eyeBlinkRight` + 44 custom).

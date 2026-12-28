@@ -31,6 +31,7 @@ import {
 } from './crosswalk.ts';
 import { syncPlacesAndMaps } from './provision-canvas-sync.ts';
 import { syncLoreAndContent } from './provision-content-sync.ts';
+import { buildReferenceCharacterAppearance } from './reference-character-avatars.ts';
 import {
   allocateJoinCode,
   allocateProjectPublicId,
@@ -215,6 +216,7 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
         pregenRefs.push({ id: res.id, displayName: ch.displayName });
         if (!dryRun && res.created) {
           const pub = `CH-${publicIdBody(`${ownerUserId}:${ch.id}`)}`;
+          const refAppearance = buildReferenceCharacterAppearance(ch.id);
           db.prepare(
             `INSERT OR IGNORE INTO characters
              (id, owner_user_id, character_type, sheet_status, name, created_at, public_id,
@@ -235,12 +237,13 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
               nativeSourceId: ch.id,
               homePlaceSourceId: ch.homePlaceSourceId,
               packageId: AUENWELT_PACKAGE_ID,
+              ...(refAppearance ? { race: 'human', appearance: refAppearance } : {}),
             }),
           );
         } else if (!dryRun) {
           const storedRaw: unknown = db
             .prepare(
-              `SELECT description FROM characters
+              `SELECT description, sheet_json FROM characters
                WHERE id = ? AND owner_user_id = ? AND deleted_at IS NULL`,
             )
             .get(res.id, ownerUserId);
@@ -258,6 +261,30 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
               `UPDATE characters SET description = ?, updated_at = ?
                WHERE id = ? AND owner_user_id = ? AND deleted_at IS NULL`,
             ).run(ch.description, now, res.id, ownerUserId);
+          }
+          const refAppearance = buildReferenceCharacterAppearance(ch.id);
+          if (refAppearance && isRecord(storedRaw) && typeof storedRaw.sheet_json === 'string') {
+            try {
+              const parsed: unknown = JSON.parse(storedRaw.sheet_json);
+              if (isRecord(parsed)) {
+                const existingApp = isRecord(parsed.appearance) ? parsed.appearance : undefined;
+                if (!existingApp || !isRecord(existingApp.avatar)) {
+                  const nextSheet = {
+                    ...parsed,
+                    ...(typeof parsed.race === 'string' && parsed.race.trim() ? {} : { race: 'human' }),
+                    appearance: existingApp
+                      ? { ...refAppearance, ...existingApp, avatar: refAppearance.avatar }
+                      : refAppearance,
+                  };
+                  db.prepare(
+                    `UPDATE characters SET sheet_json = ?, updated_at = ?
+                     WHERE id = ? AND owner_user_id = ? AND deleted_at IS NULL`,
+                  ).run(JSON.stringify(nextSheet), now, res.id, ownerUserId);
+                }
+              }
+            } catch {
+              /* preserve malformed user sheet_json untouched */
+            }
           }
         }
       }

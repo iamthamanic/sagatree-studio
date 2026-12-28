@@ -219,6 +219,15 @@ export function AvatarCanvas({
     runtime.setEquippedArmorOutfitId(equippedArmorOutfitId);
     if (studioRuntimeRef) studioRuntimeRef.current = runtime;
 
+    const win = typeof window !== 'undefined' ? (window as unknown as Record<string, unknown>) : null;
+    const telemetryFn = () => ({
+      telemetry: runtime.getTelemetrySnapshot(),
+      look: runtime.getSolavisLookState(),
+    });
+    if (win) {
+      win.__SAGA_STUDIO_TELEMETRY__ = telemetryFn;
+    }
+
     if (captureApiRef) {
       captureApiRef.current = {
         isReady: () => Boolean(runtimeRef.current?.isPortraitReady()),
@@ -236,6 +245,9 @@ export function AvatarCanvas({
     }
 
     return () => {
+      if (win && win.__SAGA_STUDIO_TELEMETRY__ === telemetryFn) {
+        delete win.__SAGA_STUDIO_TELEMETRY__;
+      }
       if (captureApiRef) captureApiRef.current = null;
       runtime.dispose();
       runtimeRef.current = undefined;

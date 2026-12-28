@@ -689,24 +689,24 @@ def _add_stylized_short_prototype(
 
     safe_front_min_z = eye_z + 0.064
 
-    # 1) Tight root-backing shell (2.2-3.8 mm) covering crown, temples behind face, and nape
+    # 1) Tight inner root-backing shell set cleanly behind forehead hairline (no zig-zag cap on brow!)
     def vert_in_shell(co: Vector) -> bool:
         if co.z < eye_z - 0.048 or abs(co.x) > hr * 1.18:
             return False
-        # Hard frontal exclusion matching Block A / self-test clearance contract (0 frontal/eye verts!)
-        if abs(co.x) <= 0.064 and co.y < forehead_y + 0.068 and co.z < safe_front_min_z:
+        # Pull shell edge safely behind the smooth overlapping hairline ribbons so zero polygon stairs show.
+        if abs(co.x) <= 0.068 and co.y < forehead_y + 0.072 and co.z < safe_front_min_z + 0.014:
             return False
-        # Smooth temple -> ear-top -> tailored nape curve (no huge bald side notch!)
-        t_back = _clamp01((co.y - (forehead_y + 0.014)) / h_span_y)
+        if co.y < forehead_y + 0.028 and co.z < eye_z + 0.088:
+            return False
+        t_back = _clamp01((co.y - (forehead_y + 0.018)) / h_span_y)
         if t_back < 0.25:
-            min_z = (safe_front_min_z + 0.002) * (1.0 - t_back / 0.25) + (eye_z + 0.032) * (t_back / 0.25)
+            min_z = (safe_front_min_z + 0.012) * (1.0 - t_back / 0.25) + (eye_z + 0.036) * (t_back / 0.25)
         elif t_back < 0.55:
             tb = (t_back - 0.25) / 0.30
-            min_z = (eye_z + 0.032) * (1.0 - tb) + (eye_z + 0.006) * tb
+            min_z = (eye_z + 0.036) * (1.0 - tb) + (eye_z + 0.010) * tb
         else:
             tb2 = (t_back - 0.55) / 0.45
-            min_z = (eye_z + 0.006) * (1.0 - tb2) + (eye_z - 0.040) * tb2
-        # Never clip into the ear hole itself
+            min_z = (eye_z + 0.010) * (1.0 - tb2) + (eye_z - 0.040) * tb2
         if abs(co.x) > hr * 0.80 and forehead_y + 0.055 < co.y < forehead_y + 0.115 and co.z < eye_z + 0.014:
             return False
         return co.z >= min_z
@@ -787,33 +787,45 @@ def _add_stylized_short_prototype(
             eye_z + 0.008 + math.sin(ang) * r_z,
         ))
 
-    # 2) Lush overlapping crown ribbons sweeping back from hairline part over crown to upper nape
-    for i in range(11):
-        u = (i / 10.0) * 2.0 - 1.0
-        part_dir = 1.0 if u >= -0.22 else -1.0
-        sweep = part_dir * 0.14 * (1.0 - 0.55 * abs(u))
-        start_deg = 48.0 + abs(u) * 8.0
+    # 2) Sleek dense close-cropped crown ribbons sweeping back from smooth rounded hairline
+    #    matching `human-male-style-ref.png` (flat 4.5-8.5mm silhouette, zero lumpy worms!)
+    for i in range(15):
+        u = (i / 14.0) * 2.0 - 1.0
+        sweep = 0.06 * u
+        # Rounded masculine hairline dipping gently at center forehead (stays well above eye box)
+        start_deg = 34.0 + (u * u) * 14.0
         ctrl = [
-            skull_pt(u * 0.80, start_deg),
-            skull_pt(u * 0.88 + sweep * 0.5, start_deg + 36.0),
-            skull_pt(u * 0.90 + sweep, start_deg + 78.0),
-            skull_pt(u * 0.82 + sweep * 0.7, 168.0),
+            skull_pt(u * 0.84, start_deg),
+            skull_pt(u * 0.90 + sweep * 0.4, start_deg + 36.0),
+            skull_pt(u * 0.92 + sweep, start_deg + 80.0),
+            skull_pt(u * 0.84 + sweep * 0.7, 168.0),
         ]
-        drape_ribbon(ctrl, [0.0055, 0.0140, 0.0135, 0.0050], 0.025, 0.0088, steps=6, tip_frac=0.18)
+        drape_ribbon(ctrl, [0.0040, 0.0080, 0.0076, 0.0038], 0.025, 0.0054, steps=7, tip_frac=0.22, segs=6, root_taper=0.78)
 
-    # 3) Sculpted top hero ridge waves (stylized BG3/Overwatch contour between horns)
+    # 2b) Smooth frontal hairline band closing any forehead gap cleanly above brows
+    for i in range(9):
+        u = (i / 8.0) * 2.0 - 1.0
+        start_deg = 31.0 + (u * u) * 13.0
+        ctrl = [
+            skull_pt(u * 0.76, start_deg),
+            skull_pt(u * 0.78, start_deg + 16.0),
+            skull_pt(u * 0.78, start_deg + 34.0),
+            skull_pt(u * 0.74, start_deg + 52.0),
+        ]
+        drape_ribbon(ctrl, [0.0036, 0.0074, 0.0082, 0.0068], 0.026, 0.0050, steps=6, tip_frac=0.45, segs=6, root_taper=0.82)
+
+    # 3) Subtle textured top contour layers (tight 5-9mm crop, never boxy ridges)
     for i in range(7):
         u = (i / 6.0) * 2.0 - 1.0
-        part_dir = 1.0 if u >= -0.20 else -1.0
-        sweep = part_dir * 0.16 * (1.0 - 0.5 * abs(u))
-        start_deg = 52.0 + (i % 2) * 5.0
+        sweep = 0.08 * u
+        start_deg = 40.0 + (i % 2) * 3.0
         ctrl = [
             skull_pt(u * 0.56, start_deg),
-            skull_pt(u * 0.62 + sweep * 0.7, start_deg + 32.0),
-            skull_pt(u * 0.60 + sweep, start_deg + 68.0),
-            skull_pt(u * 0.52 + sweep * 0.6, 150.0),
+            skull_pt(u * 0.60 + sweep * 0.5, start_deg + 30.0),
+            skull_pt(u * 0.58 + sweep, start_deg + 66.0),
+            skull_pt(u * 0.50 + sweep * 0.6, 146.0),
         ]
-        drape_ribbon(ctrl, [0.0075, 0.0195, 0.0170, 0.0065], 0.020, 0.0092, steps=5, tip_frac=0.10, root_taper=0.50)
+        drape_ribbon(ctrl, [0.0052, 0.0094, 0.0086, 0.0046], 0.022, 0.0058, steps=6, tip_frac=0.18, segs=6, root_taper=0.68)
 
     # 4) Temple / sideburn sweep locks filling the sides seamlessly from hairline back above/behind ears
     for side in (-1.0, 1.0):
@@ -862,6 +874,230 @@ def _add_stylized_short_prototype(
             Vector((sx * 0.88, sy + 0.002 * math.cos(ang), z_bot)),
         ]
         drape_ribbon(ctrl, [0.0055, 0.0110, 0.0085, 0.0028], 0.025, 0.0082, steps=5, tip_frac=0.22, root_taper=0.68)
+
+
+def _add_stylized_mira_pixie_prototype(
+    bm: bmesh.types.BMesh,
+    body: bpy.types.Object,
+    kd: KDTree,
+    nrms: List[Vector],
+    lm: Dict[str, Vector],
+) -> None:
+    """
+    CC-07 Mira Kell sculpted pixie (matches `human-female-style-ref.png`):
+    - Tight 1.8-3.0 mm root shell behind Basis `forehead_y` (0 verts in the frontal eye box
+      |x|<=55mm, z in [eye_z-10mm, eye_z+30mm] at rest and under face-preset morphs).
+    - Layered crown volume sweeping from a soft left part, chunky side-swept fringe that stays
+      >= eye_z+46mm across the forehead and only dips beside the temple (|x| > 62mm).
+    - Pointed wispy locks in front of the ears and a tapered, slightly longer pixie nape.
+    """
+    uv_layer = bm.loops.layers.uv.verify()
+    mw = body.matrix_world
+    nmat = mw.to_3x3().inverted_safe().transposed()
+    allowed = _body_skin_vertex_indices(body)
+    if allowed is None:
+        raise ValueError("_add_stylized_mira_pixie_prototype requires 'body' vertex group")
+    basis = body.data.shape_keys.key_blocks["Basis"] if body.data.shape_keys else None
+
+    def v_world(vi: int) -> Vector:
+        return mw @ (basis.data[vi].co if basis is not None else body.data.vertices[vi].co)
+
+    hc = lm["head_center"]
+    eye_z = lm["eye_l"].z
+    crown_z = lm["crown_z"]
+    hb = lm["head_back_y"]
+    hr = lm["head_rx"]
+
+    forehead_pts = [
+        v_world(vi) for vi in allowed
+        if eye_z + 0.045 <= v_world(vi).z <= eye_z + 0.090 and abs(v_world(vi).x) <= 0.048
+    ]
+    forehead_y = min((p.y for p in forehead_pts), default=lm["head_front_y"] + 0.032)
+    h_mid_y = (forehead_y + hb) * 0.5
+    h_span_y = max(0.10, hb - forehead_y)
+    safe_front_min_z = eye_z + 0.066
+
+    def vert_in_shell(co: Vector) -> bool:
+        if co.z < eye_z - 0.060 or abs(co.x) > hr * 1.18:
+            return False
+        if abs(co.x) <= 0.068 and co.y < forehead_y + 0.072 and co.z < safe_front_min_z + 0.012:
+            return False
+        if co.y < forehead_y + 0.026 and co.z < eye_z + 0.086:
+            return False
+        t_back = _clamp01((co.y - (forehead_y + 0.014)) / h_span_y)
+        if t_back < 0.25:
+            min_z = (safe_front_min_z + 0.002) * (1.0 - t_back / 0.25) + (eye_z + 0.026) * (t_back / 0.25)
+        elif t_back < 0.55:
+            tb = (t_back - 0.25) / 0.30
+            min_z = (eye_z + 0.026) * (1.0 - tb) + (eye_z + 0.002) * tb
+        else:
+            tb2 = (t_back - 0.55) / 0.45
+            min_z = (eye_z + 0.002) * (1.0 - tb2) + (eye_z - 0.052) * tb2
+        if abs(co.x) > hr * 0.80 and forehead_y + 0.055 < co.y < forehead_y + 0.115 and co.z < eye_z + 0.010:
+            return False
+        return co.z >= min_z
+
+    vmap: Dict[int, bmesh.types.BMVert] = {}
+    for poly in body.data.polygons:
+        if not all(vi in allowed for vi in poly.vertices):
+            continue
+        if not all(vert_in_shell(v_world(vi)) for vi in poly.vertices):
+            continue
+        f_verts = []
+        for vi in poly.vertices:
+            bv = vmap.get(vi)
+            if bv is None:
+                v = body.data.vertices[vi]
+                co = v_world(vi)
+                no = (nmat @ v.normal).normalized()
+                if no.dot(co - hc) < 0.0:
+                    no = -no
+                h_fac = _clamp01((co.z - eye_z) / max(0.06, crown_z - eye_z))
+                bv = bm.verts.new(co + no * (0.0018 + 0.0012 * h_fac))
+                vmap[vi] = bv
+            f_verts.append(bv)
+        try:
+            f = bm.faces.new(f_verts)
+            f.smooth = True
+            f.normal_update()
+            if f.normal.dot(f.calc_center_median() - hc) < 0.0:
+                f.normal_flip()
+            for lp in f.loops:
+                lv = lp.vert.co
+                lp[uv_layer].uv = ((lv.x / max(0.05, hr)) * 0.45 + 0.5, _clamp01((crown_z - lv.z) / max(0.09, crown_z - eye_z + 0.06)))
+        except ValueError:
+            pass
+
+    def drape(ctrl_pts, off_curve, base_w, base_t, *, steps=6, tip_frac=0.10, segs=5, root_taper=0.60):
+        pts_s = _sample_spline(ctrl_pts, steps)
+        n_p = len(pts_s)
+        snapped: List[Vector] = []
+        ws: List[float] = []
+        ts: List[float] = []
+        for k, pg in enumerate(pts_s):
+            f = k / max(1, n_p - 1)
+            oc_pos = f * (len(off_curve) - 1)
+            oi = min(len(off_curve) - 2, int(oc_pos))
+            ot = oc_pos - oi
+            off = off_curve[oi] * (1.0 - ot) + off_curve[oi + 1] * ot
+            co, idx, _ = kd.find(pg)
+            snapped.append(co + nrms[idx] * off)
+            env_r = root_taper + (1.0 - root_taper) * _clamp01(f / 0.18)
+            env_t = 1.0 - (f ** 1.45) * (1.0 - tip_frac)
+            env = env_r * env_t
+            ws.append(base_w * max(0.08, env))
+            ts.append(base_t * max(0.08, env))
+        _add_strand_clump(bm, snapped, ws, ts, hc, segs=segs)
+
+    def skull_pt(x_norm: float, deg: float, r_scale: float = 1.0) -> Vector:
+        ang = math.radians(deg)
+        r_y = h_span_y * 0.54 * r_scale
+        r_z = (crown_z - eye_z + 0.010) * r_scale
+        return Vector((x_norm * hr * r_scale, h_mid_y - math.cos(ang) * r_y, eye_z + 0.008 + math.sin(ang) * r_z))
+
+    part_x = 0.30  # soft part on the character's left (+X), fringe sweeps toward -X
+
+    # 1) Layered crown: sleek overlapping locks from the part sweeping back over crown to the nape
+    for i in range(15):
+        u = (i / 14.0) * 2.0 - 1.0
+        sweep = -0.10 if u > part_x else 0.08
+        start_deg = 40.0 + abs(u - part_x) * 8.0
+        ctrl = [
+            skull_pt(u * 0.84, start_deg),
+            skull_pt(u * 0.90 + sweep * 0.5, start_deg + 38.0),
+            skull_pt(u * 0.93 + sweep, start_deg + 82.0),
+            skull_pt(u * 0.86 + sweep * 0.6, 172.0),
+        ]
+        drape(ctrl, [0.0044, 0.0095, 0.0092, 0.0042], 0.026, 0.0062, steps=7, tip_frac=0.14, segs=6, root_taper=0.72)
+
+    # 1b) Frontal-temple transition locks bridging the side-swept fringe into both sides & crown
+    #     (completely eliminates the bald triangle gap above Mira's right temple!)
+    for side in (-1.0, 1.0):
+        for j in range(4):
+            fj = j / 3.0
+            ctrl = [
+                skull_pt(side * (0.42 + fj * 0.36), 44.0 + fj * 10.0),
+                Vector((side * (hr * (0.72 + fj * 0.22)), forehead_y + 0.022 + fj * 0.024, eye_z + 0.086 - fj * 0.010)),
+                Vector((side * (hr * (0.86 + fj * 0.14)), forehead_y + 0.044 + fj * 0.026, eye_z + 0.068 - fj * 0.012)),
+                Vector((side * (hr * (0.94 + fj * 0.06)), forehead_y + 0.072 + fj * 0.024, eye_z + 0.048 - fj * 0.014)),
+            ]
+            drape(ctrl, [0.0048, 0.0088, 0.0090, 0.0052], 0.026, 0.0060, steps=6, tip_frac=0.22, segs=6, root_taper=0.78)
+
+    # 2) Chunky side-swept fringe: roots near the part, crossing the upper forehead (stays above
+    #    the eye box) and dipping only beside the right temple (-X) with pointed tips
+    fringe_specs = [
+        (0.034, 0.068, 0.072, 0.024),
+        (0.022, 0.060, 0.064, 0.022),
+        (0.010, 0.054, 0.058, 0.021),
+        (-0.002, 0.050, 0.052, 0.020),
+        (-0.014, 0.048, 0.046, 0.019),
+    ]
+    for k, (x0, z_mid, z_tip_rel, w) in enumerate(fringe_specs):
+        root = Vector((part_x * hr + x0 * 0.4, forehead_y + 0.040, eye_z + 0.096))
+        mid = Vector((x0 - 0.010, forehead_y + 0.006, eye_z + z_mid + 0.008))
+        lead = Vector((-0.050 - k * 0.006, forehead_y + 0.010, eye_z + z_mid))
+        tip_x = -(0.066 + k * 0.006)
+        tip = Vector((tip_x, forehead_y + 0.024, eye_z + z_tip_rel - 0.040 - k * 0.004))
+        drape([root, mid, lead, tip], [0.0060, 0.0085, 0.0080, 0.0045], w, 0.0072, steps=7, tip_frac=0.06, root_taper=0.70)
+
+    # 3) Short fringe accents on the left side of the part (tucked, above the eye box)
+    for k in range(3):
+        x0 = part_x * hr + 0.010 + k * 0.012
+        ctrl = [
+            Vector((x0 - 0.008, forehead_y + 0.040, eye_z + 0.096)),
+            Vector((x0 + 0.010, forehead_y + 0.010, eye_z + 0.076)),
+            Vector((x0 + 0.026, forehead_y + 0.014, eye_z + 0.058)),
+            Vector((x0 + 0.038, forehead_y + 0.026, eye_z + 0.046)),
+        ]
+        drape(ctrl, [0.0055, 0.0080, 0.0070, 0.0040], 0.018, 0.0066, steps=6, tip_frac=0.06)
+
+    # 4) Wispy pointed side locks in front of / over the ears
+    for side in (-1.0, 1.0):
+        for j in range(4):
+            fj = j / 3.0
+            y0 = forehead_y + 0.040 + fj * 0.030
+            z0 = eye_z + 0.072 - fj * 0.010
+            drop = 0.064 + 0.018 * (1.0 - abs(fj - 0.4))
+            ctrl = [
+                Vector((side * hr * 0.86, y0, z0)),
+                Vector((side * hr * 0.98, y0 + 0.010, z0 - 0.030)),
+                Vector((side * hr * 1.00, y0 + 0.014, z0 - drop * 0.70)),
+                Vector((side * hr * 0.94, y0 + 0.010, z0 - drop)),
+            ]
+            drape(ctrl, [0.0040, 0.0090, 0.0085, 0.0035], 0.021, 0.0070, steps=6, tip_frac=0.05, root_taper=0.55)
+
+    # 5) Parietal bridge locks closing the side volume behind the temples
+    for side in (-1.0, 1.0):
+        for j in range(3):
+            fj = j / 2.0
+            p0 = skull_pt(side * 0.90, 64.0 + j * 14.0)
+            y_end = hb - 0.022
+            y_span = max(0.06, y_end - (forehead_y + 0.055))
+            ctrl = [
+                p0,
+                Vector((side * hr * 1.03, forehead_y + 0.055 + y_span * 0.30, eye_z + 0.086 - fj * 0.014)),
+                Vector((side * hr * 1.03, forehead_y + 0.055 + y_span * 0.68, eye_z + 0.058 - fj * 0.014)),
+                Vector((side * hr * 0.96, y_end, eye_z + 0.030 - fj * 0.012)),
+            ]
+            drape(ctrl, [0.0058, 0.0135, 0.0125, 0.0045], 0.025, 0.0085, steps=5, tip_frac=0.14)
+
+    # 6) Tapered pixie nape: overlapping locks ending in soft points
+    n_back = 15
+    for i in range(n_back):
+        frac = i / (n_back - 1)
+        ang = (-0.52 + frac * 1.04) * math.pi
+        is_side = abs(ang) > 0.36 * math.pi
+        sx = math.sin(ang) * hr * 0.98
+        sy = h_mid_y + math.cos(ang) * h_span_y * 0.54
+        z_top = eye_z + 0.052
+        z_bot = eye_z + (-0.004 if is_side else -0.066)
+        ctrl = [
+            Vector((sx, sy, z_top)),
+            Vector((sx * 1.02, sy + 0.004 * math.cos(ang), (z_top * 2 + z_bot) / 3)),
+            Vector((sx * 0.97, sy + 0.006 * math.cos(ang), (z_top + z_bot * 2) / 3)),
+            Vector((sx * 0.86, sy + 0.001 * math.cos(ang), z_bot)),
+        ]
+        drape(ctrl, [0.0052, 0.0105, 0.0080, 0.0026], 0.024, 0.0078, steps=5, tip_frac=0.06, root_taper=0.66)
 
 
 def _add_stylized_full_beard_prototype(
@@ -988,11 +1224,13 @@ def _add_stylized_full_beard_prototype(
             oi = min(len(off_curve) - 2, int(oc_pos))
             ot = oc_pos - oi
             off = off_curve[oi] * (1.0 - ot) + off_curve[oi + 1] * ot
-            if f <= snap_frac_end:
-                co, idx, _ = kd.find(pg)
-                pts.append(co + nrms[idx] * off)
-            else:
-                pts.append(pg)
+            # CC-07: smooth snapped->free blend (no hard kink where locks leave the skin)
+            co, idx, _ = kd.find(pg)
+            snapped_pt = co + nrms[idx] * off
+            blend = 1.0 - _clamp01((f - snap_frac_end) / 0.22) if snap_frac_end < 1.0 else 1.0
+            blend = blend * blend * (3.0 - 2.0 * blend)
+            free_pt = pg if (pg - co).dot(nrms[idx]) >= off else snapped_pt
+            pts.append(snapped_pt.lerp(free_pt, 1.0 - blend))
             env_r = 0.56 + 0.44 * _clamp01(f / 0.22)
             env_t = 1.0 - (f ** 1.7) * (1.0 - tip_frac)
             env = env_r * env_t
@@ -1077,6 +1315,7 @@ def build_sculpted_hair(
     lm: Dict[str, Vector],
     strand_tex: Dict[str, Path],
     make_accent_mat,
+    variant: str = "masculine",
 ) -> Tuple[bpy.types.Object, List[bpy.types.Object]]:
     """Build sculpted 3D hair locks + fitted scalp cap. Returns (main_hair_obj, extra_accent_objs)."""
     kd, _cos, nrms = _build_body_kdtree(body)
@@ -1117,7 +1356,10 @@ def build_sculpted_hair(
             )
 
     elif hair_id == "short":
-        _add_stylized_short_prototype(bm, body, kd, nrms, lm)
+        if variant == "feminine":
+            _add_stylized_mira_pixie_prototype(bm, body, kd, nrms, lm)
+        else:
+            _add_stylized_short_prototype(bm, body, kd, nrms, lm)
 
     elif hair_id == "crew-cut":
         n_locks = 12 if hair_id == "crew-cut" else 14

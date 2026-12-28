@@ -142,12 +142,11 @@ try {
     }
     if (entry.category === 'hair' || entry.category === 'beard') {
       const isSculptProto =
-        entry.variant === 'masculine' &&
-        ((entry.category === 'hair' && entry.id === 'short') ||
-          (entry.category === 'beard' && entry.id === 'beard-full'));
+        (entry.category === 'hair' && entry.id === 'short' && (entry.variant === 'masculine' || entry.variant === 'feminine')) ||
+        (entry.category === 'beard' && entry.id === 'beard-full' && entry.variant === 'masculine');
       if (isSculptProto) {
         assert.ok(
-          entry.sources.some((s) => /blender-5\.0-sculpted-(hair|beard)-prototype/.test(s)),
+          entry.sources.some((s) => /blender-5\.0-sculpted-(hair|beard)-(prototype|mira-kell|oren-vask)/.test(s)),
           `${entry.path} prototype manifest must record sculpted prototype source, got ${entry.sources.join(', ')}`,
         );
       } else {
