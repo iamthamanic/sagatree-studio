@@ -1,6 +1,6 @@
 # Composition Gate — cc-07-golden-ref-mira-oren
 
-- HEAD_SHA: 2e0cf2f314814d5b53f7fd0f14a073f3f5d7d50f
+- HEAD_SHA: b8cfe8e03a0f847a63161471f5e3b2bdd32f69a2
 - BASE_SHA: 896e32cd67829df3b1aae9d7512aed9e3c596892
 - HOP_DIGEST: 9903c92ace88e9d26bba695416faf75ed95cdebbbe9790ac244a41514eda3897
 - Date: 2026-12-28
