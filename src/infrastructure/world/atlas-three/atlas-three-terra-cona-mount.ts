@@ -8,14 +8,12 @@ import {
   TERRA_CONA_ASSET_BY_ID,
   TERRA_CONA_REALMS,
   TERRA_CONA_WORLD_SCALE,
+  buildTerraConaEcologyScatter,
   findNearestTerraConaDryLand,
   getTerraConaCityMorphology,
   listTerraConaWorldSites,
-  sampleTerraConaCanonicalBiomeCode,
   sampleTerraConaReliefElevation,
   terraConaCityWorldRadius,
-  terraConaMapX,
-  terraConaMapZ,
   type TerraConaBuildingInstance,
   type TerraConaBuildingKind,
   type TerraConaCityBlueprint,
@@ -27,6 +25,10 @@ import {
   type TerraConaWorldSite,
 } from '../../../domains/world/terra-cona';
 import { buildRegionalRocksGroup } from './atlas-three-nature-kit';
+import {
+  buildTerraConaShrubsMesh,
+  buildTerraConaWorldRoadsGroup,
+} from './atlas-three-world-roads';
 import {
   buildTerrainConformingPlaza,
   buildTerrainConformingRoadMesh,
@@ -528,11 +530,6 @@ export function syncTerraConaRegionalForests(
     }
 
     ctx.disposeForests();
-    const minCellX = Math.floor((input.cameraX - reach) / cellSize);
-    const maxCellX = Math.ceil((input.cameraX + reach) / cellSize);
-    const minCellZ = Math.floor((input.cameraZ - reach) / cellSize);
-    const maxCellZ = Math.ceil((input.cameraZ + reach) / cellSize);
-
     if (!ctx.cachedCityExclusions) {
       ctx.cachedCityExclusions = TERRA_CONA_REALMS.map((r) => {
         const dry = findNearestTerraConaDryLand(r.capitalX, r.capitalY);
@@ -548,105 +545,43 @@ export function syncTerraConaRegionalForests(
     const cityExclusions = ctx.cachedCityExclusions;
     const siteExclusions = CACHED_SITE_EXCLUSIONS;
 
-    const hash2 = (ix: number, iz: number, salt: number): number => {
-      let h = (Math.imul(ix, 374761393) + Math.imul(iz, 668265263) + Math.imul(salt, 1442695041)) | 0;
-      h = Math.imul(h ^ (h >>> 13), 1274126177);
-      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-    };
-
-    // Sort candidate cells radially around camera so maxTrees never biases to NW corner
-    const candidateCells: { gx: number; gz: number; baseX: number; baseZ: number; dSq: number }[] = [];
-    const reachSq = reach * reach;
-    for (let gz = minCellZ; gz <= maxCellZ; gz += 1) {
-      for (let gx = minCellX; gx <= maxCellX; gx += 1) {
-        const baseX = (gx + 0.5) * cellSize;
-        const baseZ = (gz + 0.5) * cellSize;
-        const dSq = (baseX - input.cameraX) ** 2 + (baseZ - input.cameraZ) ** 2;
-        if (dSq <= reachSq) candidateCells.push({ gx, gz, baseX, baseZ, dSq });
-      }
-    }
-    candidateCells.sort((a, b) => a.dSq - b.dSq);
-
     const sampleY = input.sampleGroundY ?? sampleTerraConaReliefElevation;
-    const trees: TerraConaTreeInstance[] = [];
-    const slopeEps = 2.0;
-    for (let c = 0; c < candidateCells.length && trees.length < maxTrees; c += 1) {
-      const { gx, gz, baseX, baseZ } = candidateCells[c]!;
-      const biome = sampleTerraConaCanonicalBiomeCode(baseX, baseZ);
-      const clusterCount =
-        biome === 2
-          ? 5 + Math.floor(hash2(gx, gz, 1) * 4)
-          : biome === 1 && hash2(gx, gz, 2) > 0.52
-            ? 2 + Math.floor(hash2(gx, gz, 3) * 3)
-            : 0;
-      if (clusterCount === 0) continue;
-
-      const groveX = (hash2(gx, gz, 4) - 0.5) * cellSize * 0.35;
-      const groveZ = (hash2(gx, gz, 5) - 0.5) * cellSize * 0.35;
-      for (let k = 0; k < clusterCount && trees.length < maxTrees; k += 1) {
-        const subX = k % 2 === 0 ? groveX : -groveX * 0.65;
-        const subZ = k % 2 === 0 ? groveZ : -groveZ * 0.65;
-        const ox = subX + (hash2(gx, gz, 10 + k * 3) - 0.5) * cellSize * 0.62;
-        const oz = subZ + (hash2(gx, gz, 11 + k * 3) - 0.5) * cellSize * 0.62;
-        const wx = baseX + ox;
-        const wz = baseZ + oz;
-        const wy = sampleY(wx, wz);
-        if (wy < 0.65 || wy > 18.5) continue;
-        // Skip vertical cliffs via local finite-difference slope check
-        const dx = (sampleY(wx + slopeEps, wz) - sampleY(wx - slopeEps, wz)) / (2 * slopeEps);
-        const dz = (sampleY(wx, wz + slopeEps) - sampleY(wx, wz - slopeEps)) / (2 * slopeEps);
-        if (Math.hypot(dx, dz) > 0.34) continue;
-
-        let blocked = false;
-        for (let i = 0; i < cityExclusions.length; i += 1) {
-          const ex = cityExclusions[i]!;
-          if ((wx - ex.x) ** 2 + (wz - ex.z) ** 2 < ex.rSq) {
-            blocked = true;
-            break;
-          }
-        }
-        if (blocked) continue;
-        for (let i = 0; i < siteExclusions.length; i += 1) {
-          const ex = siteExclusions[i]!;
-          if ((wx - ex.x) ** 2 + (wz - ex.z) ** 2 < ex.rSq) {
-            blocked = true;
-            break;
-          }
-        }
-        if (blocked) continue;
-
-        const pick = hash2(gx, gz, 12 + k * 3);
-        const s = TERRA_CONA_WORLD_SCALE;
-        const distTomarak = Math.hypot(wx - terraConaMapX(670), wz - terraConaMapZ(362));
-        const distMarosan = Math.hypot(wx - terraConaMapX(920), wz - terraConaMapZ(420));
-        let kind: TerraConaTreeKind;
-        if (distTomarak < 120 * s) {
-          kind = pick > 0.3 ? 'volcanic' : 'pine';
-        } else if (distMarosan < 95 * s) {
-          kind = pick > 0.42 ? 'cherry' : pick > 0.16 ? 'pine' : 'broadleaf';
-        } else if (wz > terraConaMapZ(660) && wx > terraConaMapX(610)) {
-          kind = pick > 0.35 ? 'palm' : 'cypress';
-        } else if (wz > terraConaMapZ(680) && wx > terraConaMapX(340)) {
-          kind = pick > 0.36 ? 'cypress' : 'broadleaf';
-        } else if (wz < terraConaMapZ(260)) {
-          kind = pick > 0.25 ? 'pine' : 'broadleaf';
-        } else {
-          kind = pick > 0.56 ? 'pine' : pick > 0.16 ? 'broadleaf' : 'autumn';
-        }
-        trees.push({
-          id: `reg:${gx}:${gz}:${k}`,
-          x: wx,
-          z: wz,
-          kind,
-          scale: 0.95 + hash2(gx, gz, 40 + k) * 0.85,
-        });
-      }
-    }
+    const ecology = buildTerraConaEcologyScatter({
+      cameraX: input.cameraX,
+      cameraZ: input.cameraZ,
+      reachWu: reach,
+      maxTrees,
+      maxShrubs: input.presetId === 'high' ? 680 : input.presetId === 'balanced' ? 380 : 0,
+      maxBoulders: 0,
+      sampleElevation: sampleY,
+    });
+    const trees: TerraConaTreeInstance[] = ecology.trees.map((t) => ({
+      id: t.id,
+      x: t.x,
+      z: t.z,
+      kind: t.kind,
+      scale: t.scale,
+    }));
 
     const group = new THREE.Group();
     group.name = 'atlas3:terra-cona-regional-forests';
     if (trees.length > 0) {
       mountTerraConaTrees(ctx, group, trees, 'regional', 0, 0, 1.0, sampleY);
+    }
+    const shrubsMesh = buildTerraConaShrubsMesh(ecology.shrubs, sampleY);
+    if (shrubsMesh) {
+      group.add(shrubsMesh);
+    }
+    const roadsGroup = buildTerraConaWorldRoadsGroup({
+      cameraX: input.cameraX,
+      cameraZ: input.cameraZ,
+      reachWu: reach,
+      presetId: input.presetId,
+      sampleY,
+      pbrMapCache: ctx.pbrMapCache,
+    });
+    if (roadsGroup) {
+      group.add(roadsGroup);
     }
     const rockShadowRes = ctx.ensureTreeResources('broadleaf');
     const maxRocks = input.presetId === 'high' ? 340 : input.presetId === 'balanced' ? 190 : 80;

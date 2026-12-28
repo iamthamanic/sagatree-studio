@@ -701,6 +701,14 @@ function checkTerraConaCanonicalWorld() {
   );
   execFileSync(
     process.execPath,
+    ['scripts/atlas-world-rules.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+  execFileSync(
+    process.execPath,
     ['scripts/terra-cona-s6-zero-boxes.self-test.mjs'],
     {
       cwd: root,
