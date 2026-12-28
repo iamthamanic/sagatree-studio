@@ -1,42 +1,10 @@
 /**
- * MorphSliderField — single anatomical morph control with Phosphor icon,
+ * MorphSliderField — single anatomical morph control with custom 2-layer SVG icon,
  * direct numeric input (`cm` or `%`), slider, and Reset button (`>=44px` targets).
  * Location: src/app/character/avatar/MorphSliderField.tsx
  */
 import { useEffect, useState } from 'react';
-import {
-  ArrowsHorizontal,
-  ArrowsInLineHorizontal,
-  ArrowsOutLineHorizontal,
-  ArrowsVertical,
-  Barbell,
-  Brain,
-  CaretDown,
-  CaretRight,
-  CaretUp,
-  Circle,
-  CircleHalf,
-  Compass,
-  Cube,
-  Diamond,
-  Ear,
-  Eye,
-  EyeSlash,
-  Footprints,
-  Hand,
-  HandPointing,
-  Heart,
-  Ruler,
-  Scales,
-  Shield,
-  SlidersHorizontal,
-  Smiley,
-  Sneaker,
-  Sparkle,
-  UserCircle,
-  WaveSine,
-  Wrench,
-} from '@phosphor-icons/react';
+import { CaretDown, CaretRight } from '@phosphor-icons/react';
 import {
   AVATAR_MORPH_MEASUREMENT_SPECS,
   cmToMorph,
@@ -51,52 +19,18 @@ import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
 import { Slider } from '../../../shared/ui/slider';
+import { LookSliderIcon } from './icons/LookSliderIcon';
 
 export type MorphUnitMode = 'cm' | 'pct';
 
-export function MorphRegionIcon({ iconKey, className = 'h-4 w-4 shrink-0 text-primary' }: { iconKey: string; className?: string }) {
-  switch (iconKey) {
-    case 'ruler': return <Ruler className={className} aria-hidden />;
-    case 'scale': return <Scales className={className} aria-hidden />;
-    case 'barbell': return <Barbell className={className} aria-hidden />;
-    case 'user-circle': return <UserCircle className={className} aria-hidden />;
-    case 'person': return <UserCircle className={className} aria-hidden />;
-    case 'shoulders':
-    case 'arrows-horizontal': return <ArrowsHorizontal className={className} aria-hidden />;
-    case 'arrows-vertical':
-    case 'arrow-up-down': return <ArrowsVertical className={className} aria-hidden />;
-    case 'arrows-out-line-horizontal': return <ArrowsOutLineHorizontal className={className} aria-hidden />;
-    case 'arrows-in-line-horizontal': return <ArrowsInLineHorizontal className={className} aria-hidden />;
-    case 'angle': return <Compass className={className} aria-hidden />;
-    case 'shield':
-    case 'torso': return <Shield className={className} aria-hidden />;
-    case 'heart': return <Heart className={className} aria-hidden />;
-    case 'align-justify': return <SlidersHorizontal className={className} aria-hidden />;
-    case 'cube': return <Cube className={className} aria-hidden />;
-    case 'circle': return <Circle className={className} aria-hidden />;
-    case 'circle-half':
-    case 'hips': return <CircleHalf className={className} aria-hidden />;
-    case 'hand': return <Hand className={className} aria-hidden />;
-    case 'hand-pointing': return <HandPointing className={className} aria-hidden />;
-    case 'wrench': return <Wrench className={className} aria-hidden />;
-    case 'sneaker': return <Sneaker className={className} aria-hidden />;
-    case 'footprints':
-    case 'foot': return <Footprints className={className} aria-hidden />;
-    case 'brain': return <Brain className={className} aria-hidden />;
-    case 'eye': return <Eye className={className} aria-hidden />;
-    case 'eye-slash': return <EyeSlash className={className} aria-hidden />;
-    case 'sparkle': return <Sparkle className={className} aria-hidden />;
-    case 'wave-sine':
-    case 'nose': return <WaveSine className={className} aria-hidden />;
-    case 'smiley':
-    case 'mouth': return <Smiley className={className} aria-hidden />;
-    case 'caret-up': return <CaretUp className={className} aria-hidden />;
-    case 'caret-down': return <CaretDown className={className} aria-hidden />;
-    case 'diamond':
-    case 'jaw': return <Diamond className={className} aria-hidden />;
-    case 'ear': return <Ear className={className} aria-hidden />;
-    default: return <SlidersHorizontal className={className} aria-hidden />;
-  }
+export function MorphRegionIcon({
+  iconKey,
+  className = 'h-[18px] w-[18px] shrink-0 text-primary',
+}: {
+  iconKey: string;
+  className?: string;
+}) {
+  return <LookSliderIcon iconKey={iconKey} className={className} />;
 }
 
 export function MorphSliderField({
@@ -143,7 +77,7 @@ export function MorphSliderField({
     <div className="space-y-1.5" data-morph-field={meta.key}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Label htmlFor={`morph-${meta.key}`} className="inline-flex min-w-0 items-center gap-1.5 text-sm">
-          <MorphRegionIcon iconKey={spec.iconKey} className="h-4 w-4 shrink-0 text-primary" />
+          <MorphRegionIcon iconKey={spec.iconKey} className="h-[18px] w-[18px] shrink-0 text-primary" />
           <span className="truncate">{meta.labelDe}</span>
         </Label>
         <div className="flex items-center gap-1.5">
@@ -286,7 +220,7 @@ export function MorphRegionAccordion({
         ) : (
           <CaretRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
         )}
-        <MorphRegionIcon iconKey={region.iconKey} className="h-4 w-4 shrink-0 text-primary" />
+        <MorphRegionIcon iconKey={region.iconKey} className="h-[18px] w-[18px] shrink-0 text-primary" />
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold">{region.labelDe}</span>
           <span className="block text-xs text-muted-foreground">{region.descriptionDe}</span>

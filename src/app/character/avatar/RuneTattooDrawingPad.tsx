@@ -9,6 +9,7 @@ import { ArrowCounterClockwise, Check, FlipHorizontal, Trash } from '@phosphor-i
 import { Button } from '../../../shared/ui/button';
 import { Label } from '../../../shared/ui/label';
 import { Slider } from '../../../shared/ui/slider';
+import { LookSliderIcon } from './icons/LookSliderIcon';
 
 const PAD_SIZE = 256;
 
@@ -201,7 +202,7 @@ export function RuneTattooDrawingPad({
 
       <div className="space-y-1">
         <div className="flex justify-between text-xs">
-          <Label htmlFor="rune-pad-brush">Pinselgröße</Label>
+          <Label htmlFor="rune-pad-brush" className="inline-flex items-center gap-1.5"><LookSliderIcon iconKey="brushSize" className="h-[18px] w-[18px] shrink-0 text-primary" />Pinselgröße</Label>
           <output className="font-mono">{brushSize} px</output>
         </div>
         <Slider

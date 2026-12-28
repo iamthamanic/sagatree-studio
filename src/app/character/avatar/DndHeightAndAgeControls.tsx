@@ -4,7 +4,6 @@
  * Location: src/app/character/avatar/DndHeightAndAgeControls.tsx
  */
 import { useEffect, useState } from 'react';
-import { Hourglass, Ruler } from '@phosphor-icons/react';
 import {
   AGE_YEARS_DEFAULT,
   AGE_YEARS_MAX,
@@ -22,6 +21,7 @@ import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
 import { Slider } from '../../../shared/ui/slider';
+import { LookSliderIcon } from './icons/LookSliderIcon';
 
 export function DndHeightAndAgeControls({
   ageYears,
@@ -97,7 +97,7 @@ export function DndHeightAndAgeControls({
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Hourglass className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+            <LookSliderIcon iconKey="age" className="h-[18px] w-[18px] shrink-0 text-primary" />
             <h3 id="avatar-age-heading" className="text-sm font-semibold">
               Alter
             </h3>
@@ -181,7 +181,7 @@ export function DndHeightAndAgeControls({
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Ruler className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+            <LookSliderIcon iconKey="height" className="h-[18px] w-[18px] shrink-0 text-primary" />
             <h3 id="avatar-height-heading" className="text-sm font-semibold">
               Körpergröße
             </h3>

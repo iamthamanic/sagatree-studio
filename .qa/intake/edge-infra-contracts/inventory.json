@@ -29674,7 +29674,7 @@
           },
           {
             "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
-            "sha256": "75c910ecfd6a8af6b6a384a791f3bdab7e399ed6ed970243a6396c7517b89cbb"
+            "sha256": "cb3f74632dc2844a205f2713df40ef4aa7604d87bb5cdd53cff83d135902dee0"
           },
           {
             "path": "src/domains/character/avatar/mtoon-profile.ts",
@@ -30870,7 +30870,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "7824a75319677b82a6f1473d4a4057eb75cd55bb669224717c42c0c2ac2bb09c",
+      "sourceContractSha256": "8ee67c059aaf57c184c62e73795743353a394c267c29bdc7301174ee5da1bc89",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -35265,7 +35265,7 @@
           },
           {
             "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
-            "sha256": "75c910ecfd6a8af6b6a384a791f3bdab7e399ed6ed970243a6396c7517b89cbb"
+            "sha256": "cb3f74632dc2844a205f2713df40ef4aa7604d87bb5cdd53cff83d135902dee0"
           },
           {
             "path": "src/domains/character/domain/character.entity.ts",
@@ -35609,7 +35609,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-inventory.json",
-      "sourceContractSha256": "1911672f3194e2cc7f3d5ba69028d1ebf73599c9e1d8d7efef30aa5701590a6d",
+      "sourceContractSha256": "9b18b931c24840124031703a7f3843c696d91c2317f444fdf20323979d18c4a3",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -37233,7 +37233,7 @@
           },
           {
             "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
-            "sha256": "75c910ecfd6a8af6b6a384a791f3bdab7e399ed6ed970243a6396c7517b89cbb"
+            "sha256": "cb3f74632dc2844a205f2713df40ef4aa7604d87bb5cdd53cff83d135902dee0"
           },
           {
             "path": "src/domains/character/domain/character.entity.ts",
@@ -37437,7 +37437,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-npc-creature.json",
-      "sourceContractSha256": "35a9bf193af5807fbabbb81bb21f43e02be632d1f65c200e941e13bd6fd3d0f6",
+      "sourceContractSha256": "7094de8893f564ad3ef9659fb07172434253f1709cf586bf3a32e88739812be5",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

@@ -6,6 +6,7 @@
  */
 import { ArrowCounterClockwise, Check, Crown } from '@phosphor-icons/react';
 import { useLocale } from '../../../lib/i18n';
+import { LookSliderIcon } from './icons/LookSliderIcon';
 import {
   HORN_COLOR_PRESETS,
   HORN_SHAPES,
@@ -173,7 +174,7 @@ export function AvatarHornStudioPanel({
 
         <div className="min-w-0 space-y-1">
           <div className="flex justify-between text-xs">
-            <Label htmlFor="horn-scale-slider">{t('editors.character.avatar.size')}</Label>
+            <Label htmlFor="horn-scale-slider" className="inline-flex items-center gap-1.5"><LookSliderIcon iconKey="hornScale" className="h-[18px] w-[18px] shrink-0 text-primary" />{t('editors.character.avatar.size')}</Label>
             <output htmlFor="horn-scale-slider" className="font-mono">{Math.round(safe.scale * 100)}%</output>
           </div>
           <Slider
@@ -192,7 +193,7 @@ export function AvatarHornStudioPanel({
 
         <div className="min-w-0 space-y-1">
           <div className="flex justify-between text-xs">
-            <Label htmlFor="horn-x-slider">{t('editors.character.avatar.hornSpreadX')}</Label>
+            <Label htmlFor="horn-x-slider" className="inline-flex items-center gap-1.5"><LookSliderIcon iconKey="hornSpreadX" className="h-[18px] w-[18px] shrink-0 text-primary" />{t('editors.character.avatar.hornSpreadX')}</Label>
             <output htmlFor="horn-x-slider" className="font-mono">{safe.offsetX.toFixed(2)}</output>
           </div>
           <Slider
@@ -211,7 +212,7 @@ export function AvatarHornStudioPanel({
 
         <div className="min-w-0 space-y-1">
           <div className="flex justify-between text-xs">
-            <Label htmlFor="horn-y-slider">{t('editors.character.avatar.hornHeightY')}</Label>
+            <Label htmlFor="horn-y-slider" className="inline-flex items-center gap-1.5"><LookSliderIcon iconKey="hornHeightY" className="h-[18px] w-[18px] shrink-0 text-primary" />{t('editors.character.avatar.hornHeightY')}</Label>
             <output htmlFor="horn-y-slider" className="font-mono">{safe.offsetY.toFixed(2)}</output>
           </div>
           <Slider
