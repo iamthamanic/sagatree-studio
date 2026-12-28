@@ -47,7 +47,7 @@
     },
     {
       "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
-      "sha256": "cb3f74632dc2844a205f2713df40ef4aa7604d87bb5cdd53cff83d135902dee0"
+      "sha256": "d2b14ffaff9c449d8347dd32fd2a758e633d885f74926e383c5d5cead2491749"
     },
     {
       "path": "src/domains/character/domain/character.entity.ts",
@@ -523,72 +523,72 @@
       "kind": "TypeAliasDeclaration",
       "name": "AvatarMorphBodyRegionId",
       "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
-      "line": 21,
-      "endLine": 21,
+      "line": 22,
+      "endLine": 22,
       "text": "export type AvatarMorphBodyRegionId = (typeof AVATAR_MORPH_BODY_REGION_IDS)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarMorphFaceRegionId",
       "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
-      "line": 32,
-      "endLine": 32,
+      "line": 33,
+      "endLine": 33,
       "text": "export type AvatarMorphFaceRegionId = (typeof AVATAR_MORPH_FACE_REGION_IDS)[number];"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarMorphRegionMeta",
       "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
-      "line": 34,
-      "endLine": 39,
+      "line": 35,
+      "endLine": 40,
       "text": "export interface AvatarMorphRegionMeta<Id extends string = string> {\n  id: Id;\n  labelDe: string;\n  descriptionDe: string;\n  iconKey: string;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarMorphBodyKey",
       "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
-      "line": 131,
-      "endLine": 131,
+      "line": 142,
+      "endLine": 142,
       "text": "export type AvatarMorphBodyKey = (typeof AVATAR_MORPH_BODY_KEYS)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarMorphFaceKey",
       "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
-      "line": 132,
-      "endLine": 132,
+      "line": 143,
+      "endLine": 143,
       "text": "export type AvatarMorphFaceKey = (typeof AVATAR_MORPH_FACE_KEYS)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarMorphParamKey",
       "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
-      "line": 133,
-      "endLine": 133,
+      "line": 144,
+      "endLine": 144,
       "text": "export type AvatarMorphParamKey = AvatarMorphBodyKey | AvatarMorphFaceKey;"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarMorphMeasurementSpec",
       "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
-      "line": 135,
-      "endLine": 141,
-      "text": "export interface AvatarMorphMeasurementSpec {\n  region: AvatarMorphBodyRegionId | AvatarMorphFaceRegionId;\n  iconKey: string;\n  baseCm: number;\n  deltaCm: number;\n  labelDe: string;\n}"
+      "line": 146,
+      "endLine": 153,
+      "text": "export interface AvatarMorphMeasurementSpec {\n  region: AvatarMorphBodyRegionId | AvatarMorphFaceRegionId;\n  iconKey: string;\n  baseCm: number;\n  deltaCm: number;\n  labelDe: string;\n  unitlessPercent?: boolean;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "DndSizeBandId",
       "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
-      "line": 305,
-      "endLine": 305,
+      "line": 327,
+      "endLine": 327,
       "text": "export type DndSizeBandId = 'tiny' | 'small' | 'medium' | 'large' | 'huge';"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "DndSizeBand",
       "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
-      "line": 307,
-      "endLine": 314,
+      "line": 329,
+      "endLine": 336,
       "text": "export interface DndSizeBand {\n  id: DndSizeBandId;\n  labelDe: string;\n  shortDe: string;\n  minMeters: number;\n  maxMeters: number;\n  colorHex: string;\n}"
     },
     {

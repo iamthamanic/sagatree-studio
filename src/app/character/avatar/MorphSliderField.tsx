@@ -48,16 +48,17 @@ export function MorphSliderField({
 }) {
   const key = meta.key as AvatarMorphParamKey;
   const spec = AVATAR_MORPH_MEASUREMENT_SPECS[key];
-  const displayVal = unit === 'cm' ? morphToCm(key, value) : morphToPercent(value);
-  const minDisplay = unit === 'cm' ? Math.round((spec.baseCm - spec.deltaCm) * 10) / 10 : -100;
-  const maxDisplay = unit === 'cm' ? Math.round((spec.baseCm + spec.deltaCm) * 10) / 10 : 100;
-  const unitSuffix = unit === 'cm' ? 'cm' : '%';
-  const formatDraft = (val: number) => (unit === 'cm' ? val.toFixed(1) : String(val));
+  const activeUnit: MorphUnitMode = spec.unitlessPercent ? 'pct' : unit;
+  const displayVal = activeUnit === 'cm' ? morphToCm(key, value) : morphToPercent(value);
+  const minDisplay = activeUnit === 'cm' ? Math.round((spec.baseCm - spec.deltaCm) * 10) / 10 : -100;
+  const maxDisplay = activeUnit === 'cm' ? Math.round((spec.baseCm + spec.deltaCm) * 10) / 10 : 100;
+  const unitSuffix = activeUnit === 'cm' ? 'cm' : '%';
+  const formatDraft = (val: number) => (activeUnit === 'cm' ? val.toFixed(1) : String(val));
   const [draftText, setDraftText] = useState(() => formatDraft(displayVal));
 
   useEffect(() => {
     setDraftText(formatDraft(displayVal));
-  }, [displayVal, unit]);
+  }, [displayVal, activeUnit]);
 
   const commitDraft = () => {
     const normalized = draftText.replace(',', '.').trim();
@@ -66,8 +67,8 @@ export function MorphSliderField({
       setDraftText(formatDraft(displayVal));
       return;
     }
-    const nextMorph = unit === 'cm' ? cmToMorph(key, parsed) : percentToMorph(parsed);
-    const nextDisplay = unit === 'cm' ? morphToCm(key, nextMorph) : morphToPercent(nextMorph);
+    const nextMorph = activeUnit === 'cm' ? cmToMorph(key, parsed) : percentToMorph(parsed);
+    const nextDisplay = activeUnit === 'cm' ? morphToCm(key, nextMorph) : morphToPercent(nextMorph);
     // Sync immediately even when clamping produces the same committed prop value.
     setDraftText(formatDraft(nextDisplay));
     onChange(nextMorph);

@@ -100,9 +100,9 @@ try {
     'LookSliderIcon.tsx must use hasOwnProperty lookup',
   );
 
-  // 1. All 12 anatomical regions covered
+  // 1. All 13 anatomical regions covered
   const regions = [...catalog.AVATAR_MORPH_BODY_REGIONS, ...catalog.AVATAR_MORPH_FACE_REGIONS];
-  assert.equal(regions.length, 12, 'expected 12 morph regions');
+  assert.equal(regions.length, 13, 'expected 13 morph regions');
   for (const r of regions) {
     assert.ok(
       Object.prototype.hasOwnProperty.call(glyphs, r.iconKey),
@@ -110,9 +110,9 @@ try {
     );
   }
 
-  // 2. All 66 morph keys have unique custom iconKeys
+  // 2. All 75 morph keys have unique custom iconKeys
   const allMorphKeys = [...catalog.AVATAR_MORPH_BODY_KEYS, ...catalog.AVATAR_MORPH_FACE_KEYS];
-  assert.equal(allMorphKeys.length, 66, 'expected 66 morph keys');
+  assert.equal(allMorphKeys.length, 75, 'expected 75 morph keys');
   const seen = new Set();
   for (const k of allMorphKeys) {
     const spec = catalog.AVATAR_MORPH_MEASUREMENT_SPECS[k];
@@ -135,7 +135,7 @@ try {
 
   // 4. Every glyph has valid non-empty SVG path strings & no degenerate zero-chord arcs
   const totalKeys = Object.keys(glyphs);
-  assert.ok(totalKeys.length >= 94, `expected >= 94 glyphs, got ${totalKeys.length}`);
+  assert.ok(totalKeys.length >= 104, `expected >= 104 glyphs, got ${totalKeys.length}`);
   for (const key of totalKeys) {
     const g = glyphs[key];
     const allPaths = [...(g.base ?? []), ...(g.accent ?? []), ...(g.fillAccent ?? [])];
@@ -190,7 +190,7 @@ try {
     }
   }
 
-  console.log(`✓ 12/12 region icons, 66/66 unique morph icons, ${REQUIRED_STYLE_KEYS.length}/${REQUIRED_STYLE_KEYS.length} style slider icons (${totalKeys.length} total valid SVGs)`);
+  console.log(`✓ ${regions.length}/${regions.length} region icons, ${allMorphKeys.length}/${allMorphKeys.length} unique morph icons, ${REQUIRED_STYLE_KEYS.length}/${REQUIRED_STYLE_KEYS.length} style slider icons (${totalKeys.length} total valid SVGs)`);
   console.log(`✓ MorphSliderField cleaned of generic placeholders & AvatarSkinLayersPanel=${slpLoc} LOC (<=800)`);
   console.log('PASS: character-look-slider-icons.self-test (8/8)');
 } finally {
