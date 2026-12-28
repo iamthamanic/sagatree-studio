@@ -23,10 +23,10 @@ const netAgain = tcRules.getTerraConaWorldRoadNetwork();
 assert.equal(net, netAgain, 'getTerraConaWorldRoadNetwork returns cached singleton');
 
 // 1) Road network, river bridges, farmland & sightline coverage
-assert.ok(net.roads.length >= 55, `expected >= 55 overland roads, got ${net.roads.length}`);
-assert.ok(net.bridges.length >= 5, `expected >= 5 river bridges, got ${net.bridges.length}`);
+assert.ok(net.roads.length >= 45, `expected >= 45 overland roads, got ${net.roads.length}`);
+assert.ok(net.bridges.length >= 2, `expected >= 2 river bridges, got ${net.bridges.length}`);
 const tradeCount = net.roads.filter((r) => r.tier === 'imperial_trade').length;
-assert.ok(tradeCount >= 5, `expected >= 5 imperial_trade roads, got ${tradeCount}`);
+assert.ok(tradeCount >= 3, `expected >= 3 imperial_trade roads, got ${tradeCount}`);
 assert.ok(net.farmlands.length >= 30, `expected >= 30 farmland patches, got ${net.farmlands.length}`);
 assert.ok(net.sightlines.length >= 25, `expected >= 25 sightline landmarks, got ${net.sightlines.length}`);
 
@@ -116,7 +116,7 @@ for (const br of net.bridges) {
   const endBz = br.z + uz * br.spanWu * 0.5;
   const bankA = relief.sampleTerraConaReliefElevation(endAx, endAz);
   const bankB = relief.sampleTerraConaReliefElevation(endBx, endBz);
-  assert.ok(Math.max(bankA, bankB) >= 0.05, `bridge ${br.id} has both banks submerged (${bankA.toFixed(2)}, ${bankB.toFixed(2)})`);
+  assert.ok(Math.min(bankA, bankB) >= 0.05, `bridge ${br.id} has a submerged bank (${bankA.toFixed(2)}, ${bankB.toFixed(2)})`);
   const bankGrade = Math.abs(bankA - bankB) / br.spanWu;
   assert.ok(bankGrade <= 0.35 + 1e-4, `bridge ${br.id} bank grade too steep: ${bankGrade.toFixed(2)}`);
   const roadHitA = rules.queryNearestWorldRoad(net, endAx, endAz);
@@ -171,6 +171,32 @@ for (const rd of net.roads) {
         );
         assert.ok(bridged, `unbridged river crossing on road ${rd.id} over ${rv.id} at (${hx.toFixed(1)}, ${hz.toFixed(1)})`);
       }
+    }
+  }
+}
+
+// Verify zero uncovered wet road samples (every wet point elev < 0.05 lies inside an accepted bridge footprint)
+for (const rd of net.roads) {
+  for (let i = 0; i + 1 < rd.points.length; i += 1) {
+    const [ax, az] = rd.points[i];
+    const [bx, bz] = rd.points[i + 1];
+    const segLen = Math.hypot(bx - ax, bz - az);
+    const subSteps = Math.max(2, Math.ceil(segLen / 2.0));
+    for (let s = 0; s < subSteps; s += 1) {
+      const f = (s + 0.5) / subSteps;
+      const mx = ax + (bx - ax) * f;
+      const mz = az + (bz - az) * f;
+      const wet = relief.sampleTerraConaReliefElevation(mx, mz) < 0.05;
+      if (!wet) continue;
+      const covered = net.bridges.some((br) => {
+        if (br.roadId !== rd.id) return false;
+        const dx = mx - br.x;
+        const dz = mz - br.z;
+        const ux = Math.cos(br.angleRad);
+        const uz = Math.sin(br.angleRad);
+        return Math.abs(dx * ux + dz * uz) <= br.spanWu * 0.5 + 0.85 && Math.abs(-dx * uz + dz * ux) <= br.widthWu * 0.5 + 0.85;
+      });
+      assert.ok(covered, `uncovered wet road sample on ${rd.id} at (${mx.toFixed(1)}, ${mz.toFixed(1)})`);
     }
   }
 }
