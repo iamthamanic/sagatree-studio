@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `b3dff9b21711e84a7f4d82b8d6c74d344edac687fa19b1000f04575ba65db311`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `b8722343979f12eac8b705dbdef557fc9fd8216f9fd0cc02025cb4ce1b52af6f`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -645,7 +645,7 @@ export function drawSoftRealFaceShading(
   ctx.fillStyle = fhGrad;
   ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
 
-  // Soft eye-socket orbital depth (wide & organic, no harsh dark smudges above brows)
+  // Soft eye-socket orbital depth + subtle dark upper lash-line/lid-crease contrast (CC-07C)
   for (const side of [-1, 1]) {
     const sx = FACE_SIZE * (0.5 + side * 0.132);
     const sy = FACE_SIZE * 0.432;
@@ -655,6 +655,24 @@ export function drawSoftRealFaceShading(
     g.addColorStop(1, rgbCss(coolShadow, 0));
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
+
+    const lashColor = mixRgb(baseRgb, [18, 14, 14], 0.80);
+    ctx.save();
+    ctx.strokeStyle = rgbCss(lashColor, 0.34);
+    ctx.lineWidth = 4.2 * (FACE_SIZE / 768);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(sx - side * FACE_SIZE * 0.044, FACE_SIZE * 0.427);
+    ctx.quadraticCurveTo(sx, FACE_SIZE * 0.409, sx + side * FACE_SIZE * 0.052, FACE_SIZE * 0.424);
+    ctx.stroke();
+
+    ctx.strokeStyle = rgbCss(coolShadow, 0.22);
+    ctx.lineWidth = 2.0 * (FACE_SIZE / 768);
+    ctx.beginPath();
+    ctx.moveTo(sx - side * FACE_SIZE * 0.038, FACE_SIZE * 0.401);
+    ctx.quadraticCurveTo(sx, FACE_SIZE * 0.386, sx + side * FACE_SIZE * 0.048, FACE_SIZE * 0.400);
+    ctx.stroke();
+    ctx.restore();
   }
 
   // Nose-bridge side contours, nostril wing occlusion & tip vascular blush
@@ -741,7 +759,7 @@ export function drawSoftRealFaceShading(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:170
+### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:188
 
 ```ts
 export function buildFaceUvLut(
@@ -877,7 +895,7 @@ export function buildFaceUvLut(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:302
+### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:320
 
 ```ts
 export function drawWrinkles(
@@ -929,7 +947,7 @@ export function drawWrinkles(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:350
+### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:368
 
 ```ts
 export function drawSkinLayerOnFace(
@@ -1085,7 +1103,7 @@ export function drawSkinLayerOnFace(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:502
+### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:520
 
 ```ts
 export function drawEyeTexture(
@@ -1099,7 +1117,7 @@ export function drawEyeTexture(
 ): void {
   const cx = centerU * EYE_SIZE;
   const cy = centerV * EYE_SIZE;
-  const irisR = EYE_SIZE * 0.14;
+  const irisR = EYE_SIZE * 0.171;
   const irisRgb = hexToRgb(irisHex);
   const scleraRgb = hexToRgb(scleraHex);
   const scleraLum = (0.2126 * scleraRgb[0] + 0.7152 * scleraRgb[1] + 0.0722 * scleraRgb[2]) / 255;
@@ -1295,16 +1313,30 @@ export function drawEyeTexture(
   }
   ctx.restore();
 
-  // Soft upper-eyelid ambient occlusion shadow across top ~34% of the eyeball
+  // Soft upper-eyelid ambient occlusion shadow across top ~38% of the eyeball
   // (flipY = false -> Blender +Z top maps to smaller canvas y).
   const lidTop = Math.max(0, cy - irisR * 1.65);
-  const lidGrad = ctx.createLinearGradient(0, lidTop, 0, cy + irisR * 0.05);
+  const lidGrad = ctx.createLinearGradient(0, lidTop, 0, cy + irisR * 0.12);
   lidGrad.addColorStop(0, 'rgba(8, 6, 10, 0)');
-  lidGrad.addColorStop(0.28, 'rgba(8, 6, 10, 0.54)');
-  lidGrad.addColorStop(0.58, 'rgba(10, 8, 12, 0.26)');
+  lidGrad.addColorStop(0.28, 'rgba(8, 6, 10, 0.62)');
+  lidGrad.addColorStop(0.60, 'rgba(10, 8, 12, 0.28)');
   lidGrad.addColorStop(1, 'rgba(10, 8, 12, 0)');
   ctx.fillStyle = lidGrad;
-  ctx.fillRect(0, lidTop, EYE_SIZE, cy + irisR * 0.05 - lidTop);
+  ctx.fillRect(0, lidTop, EYE_SIZE, cy + irisR * 0.12 - lidTop);
+
+  // Crisp Golden-Ref dual specular catchlight (kept subtle & optical over physical clearcoat).
+  if (pupilType !== 'blind') {
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 252, 246, 0.90)';
+    ctx.beginPath();
+    ctx.arc(cx + irisR * 0.28, cy - irisR * 0.26, irisR * 0.13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 250, 242, 0.62)';
+    ctx.beginPath();
+    ctx.arc(cx - irisR * 0.22, cy + irisR * 0.24, irisR * 0.06, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 }
 ```
 
@@ -1564,8 +1596,8 @@ export function upgradeSculptedHairRoot(
           slot,
           alphaMode: 'opaque',
           baseColor: std.color ? std.color.clone() : '#2B201B',
-          roughness: slot === 'eyebrows' ? 0.80 : 0.68,
-          rootAoStrength: slot === 'eyebrows' ? 0 : 0.28,
+          roughness: slot === 'eyebrows' ? 0.82 : 0.76,
+          rootAoStrength: slot === 'eyebrows' ? 0 : 0.18,
           rootPolarity: 'top',
           rootMinY: bounds.minY,
           rootSpanY: bounds.spanY,
@@ -1573,8 +1605,8 @@ export function upgradeSculptedHairRoot(
           outlineExcluded: false,
           sourceMaps: {
             map: std.map,
-            normalMap: std.normalMap,
-            roughnessMap: std.roughnessMap,
+            normalMap: null,
+            roughnessMap: null,
             metalnessMap: std.metalnessMap,
             aoMap: std.aoMap,
           },
@@ -1681,7 +1713,7 @@ export function applyHairBuckets(
       updateSolavisHairMaterial(mat, {
         baseColor: solavisBase,
         highlightColor: solavisHi,
-        highlightStrength: Math.min(0.24, Math.max(0.10, hiStrength)),
+        highlightStrength: hiStrength <= 0 ? 0 : Math.min(0.24, hiStrength * 0.16),
         graying,
         softToon: { lightingMood, strength: softToonStrength },
       });
@@ -2194,10 +2226,10 @@ export function computeNaturalLipRgb(skinRgb: [number, number, number]): [number
   const warmTarget: [number, number, number] = [
     Math.round(r * 0.90),
     Math.round(g * 0.72),
-    Math.round(b * 0.70),
+    Math.round(b * 0.73),
   ];
   const target = mixRgb(coolTarget, warmTarget, w);
-  return mixRgb(skinRgb, target, 0.72);
+  return mixRgb(skinRgb, target, 0.42);
 }
 ```
 
@@ -7933,13 +7965,13 @@ export function applyStudioLightingRig(args: {
   applyBgAndFog('#0B1322', 8, 24);
   args.styleLights.hemisphere.color.set('#E8F0FA');
   args.styleLights.hemisphere.groundColor.set('#222A38');
-  args.styleLights.hemisphere.intensity = 0.55;
+  args.styleLights.hemisphere.intensity = 0.78;
   args.styleLights.key.color.set('#FFF5E8');
-  args.styleLights.key.intensity = 1.75;
-  args.styleLights.key.position.set(2.1, 3.3, 3.1);
+  args.styleLights.key.intensity = 1.62;
+  args.styleLights.key.position.set(1.9, 2.7, 4.2);
   args.styleLights.fill.color.set('#C2D6EE');
-  args.styleLights.fill.intensity = 0.62;
-  args.styleLights.fill.position.set(-2.4, 2.1, 2.2);
+  args.styleLights.fill.intensity = 0.86;
+  args.styleLights.fill.position.set(-2.3, 2.0, 2.8);
   args.styleLights.rim.color.set('#C8E4FF');
   args.styleLights.rim.intensity = 0.95;
   args.styleLights.rim.position.set(-1.9, 2.7, -3.2);
@@ -9720,9 +9752,9 @@ export function applyStudioCameraFrameHelper(args: {
     fitRegionCamera(args.modelContainer, args.camera, args.controls, {
       bandMin: 0.78,
       bandMax: 1,
-      heightScale: 0.55,
+      heightScale: 0.70,
       preferBone: args.headBone,
-      boneYBias: -0.04,
+      boneYBias: 0.01,
     });
     return;
   }
@@ -11062,7 +11094,7 @@ export function applyMtoonProfileToRenderer(
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = profile.light.exposure;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, perf.maxPixelRatio));
 }
 ```
@@ -16597,7 +16629,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/modular-glb-contract-v1.ts` | `03f700ffb59f1b00f4d5cef92083845a6795269b9af757c3c17589e3f09b1731` |
 | `src/domains/character/avatar/morph-contract.ts` | `5b630c4d4cd2017b12102827785bcec22a909957d448c613008dffc1a6e0668b` |
 | `src/domains/character/avatar/morph-sculptor-catalog.ts` | `d2b14ffaff9c449d8347dd32fd2a758e633d885f74926e383c5d5cead2491749` |
-| `src/domains/character/avatar/mtoon-profile.ts` | `f39585d196ec4e90329f310bd41309f6f2a614b27ca29171803ac2376108d7d5` |
+| `src/domains/character/avatar/mtoon-profile.ts` | `cfefa9d2592ff8a3152b3cf096413423f64a2dfe27916dbd72eb5d44f06385be` |
 | `src/domains/character/avatar/rig-capability-contract-v2.ts` | `930f6a1f526ace01315b6fd0ec168adcb5ed85efd97c60f1dfccfcd1f381dab7` |
 | `src/domains/character/avatar/rig-contract.ts` | `5777464209e337882db5cac1905467d4d5bc4c4bba27457f9f967236f74ecd08` |
 | `src/domains/character/avatar/rigging-provider-contract.ts` | `c66dc56cf750e02b1844f26bed1b54944b9a82a93523116c1681b411dd0a32c3` |
@@ -16756,10 +16788,10 @@ async function invokeHostCharacterLore(
 | `src/domains/session/media/media-plane-contract.ts` | `7cba204291a86a1159b961048280899541f95c102abad8e2c8f61e7662ba8c1b` |
 | `src/infrastructure/character/avatar/avatar-animation-runtime.ts` | `89675e644b5905e6b63f2fe0c13ae24c4733d9312d3853ce97f11d0b675bfc70` |
 | `src/infrastructure/character/avatar/avatar-asset-manifests.ts` | `c0e4474978e3a23da83aaac0fd67ce67662f853dd41f90fb64f27032379258b9` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts` | `c099b02b628ff345ca5e71c8438325c6e5272cf085d3291a293d8c37abe565f7` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts` | `4b6b5d82270982ef0d9ba34fc7ef6bb0adacc64b54fe4f8bb94025c98c2e16ce` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-decals.ts` | `bb370bcc5b409b9dd4d579e4e68f806c0a75c7a2783bec384d59691ca21c46af` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-hair.ts` | `d6d7a67e5ac84240372af318df2cf2763bd2c4c85391d2221d7f87c2658fd75f` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-materials.ts` | `74f00dd5bdaaec66cbc0a23a341639e8c5d69cf213e33b2eaf5c6c835b2afa6b` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-hair.ts` | `8b5208545acf9acbadbccdaa6bda0e1d8a3abcfcff00ce1ae35d85df7600b7ed` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-materials.ts` | `5d986368f20f70b035a2cfee91dd894a5ec0a6935abe4e26a96b9a2b0336b2f4` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts` | `7b77f160d5162f87a3fd5a14c2445aca1b49beb0bd5168560e865e654f64be75` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts` | `88b7c4b32a1bba4a670d5ca5134b6db1852c425f2170b1cbf0ef57c689d23521` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts` | `d38a8b751be801f3dfba1b8fb86685597d0d1a05f0b87fb84ed6abeb046085ea` |
@@ -16781,19 +16813,19 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/character-avatar-meshy-service.ts` | `512bc38f16d2815218a36901738a02bea9c38c9746c603ebffc418d0d1900064` |
 | `src/infrastructure/character/avatar/character-studio-camera.ts` | `e18479ca96e083ba7c2611a4f1430ac02f70c5d8564e5161e4d2fbfe6514ca30` |
 | `src/infrastructure/character/avatar/character-studio-face-mapping.ts` | `a9cc0c6175c9e89504178e895e599dea711417db28fefcc25c676ecaa3a7703e` |
-| `src/infrastructure/character/avatar/character-studio-lighting.ts` | `0a82e7a310624c05e8521d4996619d0d501e02ffec26a4d8e66ac0a4a702bd15` |
+| `src/infrastructure/character/avatar/character-studio-lighting.ts` | `05c4e3114936a65e0657cef6d322fe61195ce80a080ba33f20e5ec5927fe1e4d` |
 | `src/infrastructure/character/avatar/character-studio-manifest.ts` | `af5409910fb6f8a18ea2f5928dca2366b7574c19b7087aa2230add5989dfe77f` |
 | `src/infrastructure/character/avatar/character-studio-model-helpers.ts` | `ac6e6e6d6b6f64cedaa1adb8e332e398b988ebe74d2a2846f8b326f448389ef2` |
 | `src/infrastructure/character/avatar/character-studio-postfx.ts` | `39e07c08e374cebab4c9563767888af3935c760c76a5b41895e008e77dac461f` |
 | `src/infrastructure/character/avatar/character-studio-runtime.ts` | `f04da9b07ec891d531f5137eb485e33173fc7224a37d73d9b03a5af09553a765` |
-| `src/infrastructure/character/avatar/character-studio-scene-ops.ts` | `37e3dbaf1bbd8d2006256a511eb3e3092665b9d9ce4ced8d7daae00ccb9dc0b6` |
+| `src/infrastructure/character/avatar/character-studio-scene-ops.ts` | `d2fd23f0a66e9761df4f4923f195255f94d870554a4755bdeb69839ad0619a53` |
 | `src/infrastructure/character/avatar/character-studio-solavis-actors.ts` | `251557505c834e2bf1ab607070d9d0b03718f312af0af82af9474dff7904766d` |
 | `src/infrastructure/character/avatar/character-studio-solavis-look.ts` | `6b8c108910a69d4ab2e204ce5bdf9c8a92736ce8722cb2478f000ca426a3f46c` |
 | `src/infrastructure/character/avatar/face-anchor-runtime.ts` | `1cf63b090e45babe137a93244a2d3653afb7c723940487235e77b728c72575b0` |
 | `src/infrastructure/character/avatar/face-mapping-auto-pipeline.ts` | `a122b68f6bdd7430a27645a648ad0c964c6978a3f291983d21327d2f23ae3002` |
 | `src/infrastructure/character/avatar/face-mapping-base-face-capture-visibility.ts` | `1c0db64fe1cf71890d86428b7c8d1102402ee7c117df09a53bfee0e2e887c516` |
 | `src/infrastructure/character/avatar/face-mapping-raycast.ts` | `b5539da8ede65e334c68db68ed526c788253725773e06c4b992246b5ed322bc6` |
-| `src/infrastructure/character/avatar/mtoon-style-applier.ts` | `29d14068492ccec2badcd6126ba12f6079cc3e43adfafaa8b9047c10451f7b91` |
+| `src/infrastructure/character/avatar/mtoon-style-applier.ts` | `289491e17370501c2885e4f2bb334ac2f3e6cc69a9118f45b8b4e25c4cc51e42` |
 | `src/infrastructure/character/avatar/rig-analyzer.ts` | `80a055c0e9330321e6c0b7c0c77f0098cf04ef726773867abaf8550aed876e1b` |
 | `src/infrastructure/character/avatar/rig-bone-aliases.ts` | `350285728959b192ee514de5379df638c28db9e665cfa88cff43915c4871c508` |
 | `src/infrastructure/character/avatar/toonlab-compatibility-spike.ts` | `e896927b2a2fa4c4ad74550b0909a681596d41bdc356980a31afd42b493f5d30` |

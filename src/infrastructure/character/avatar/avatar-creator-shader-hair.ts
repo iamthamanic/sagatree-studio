@@ -102,8 +102,8 @@ export function upgradeSculptedHairRoot(
           slot,
           alphaMode: 'opaque',
           baseColor: std.color ? std.color.clone() : '#2B201B',
-          roughness: slot === 'eyebrows' ? 0.80 : 0.68,
-          rootAoStrength: slot === 'eyebrows' ? 0 : 0.28,
+          roughness: slot === 'eyebrows' ? 0.82 : 0.76,
+          rootAoStrength: slot === 'eyebrows' ? 0 : 0.18,
           rootPolarity: 'top',
           rootMinY: bounds.minY,
           rootSpanY: bounds.spanY,
@@ -111,8 +111,8 @@ export function upgradeSculptedHairRoot(
           outlineExcluded: false,
           sourceMaps: {
             map: std.map,
-            normalMap: std.normalMap,
-            roughnessMap: std.roughnessMap,
+            normalMap: null,
+            roughnessMap: null,
             metalnessMap: std.metalnessMap,
             aoMap: std.aoMap,
           },
@@ -188,7 +188,7 @@ function applyBucketTint(
       updateSolavisHairMaterial(mat, {
         baseColor: ungrayed,
         highlightColor: hiColor,
-        highlightStrength: 0.14,
+        highlightStrength: 0.08,
         graying,
         softToon: { lightingMood, strength: softToonStrength },
       });
@@ -248,7 +248,7 @@ export function applyHairBuckets(
       updateSolavisHairMaterial(mat, {
         baseColor: solavisBase,
         highlightColor: solavisHi,
-        highlightStrength: Math.min(0.24, Math.max(0.10, hiStrength)),
+        highlightStrength: hiStrength <= 0 ? 0 : Math.min(0.24, hiStrength * 0.16),
         graying,
         softToon: { lightingMood, strength: softToonStrength },
       });

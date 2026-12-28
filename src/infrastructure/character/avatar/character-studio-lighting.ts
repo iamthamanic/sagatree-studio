@@ -293,13 +293,13 @@ export function applyStudioLightingRig(args: {
   applyBgAndFog('#0B1322', 8, 24);
   args.styleLights.hemisphere.color.set('#E8F0FA');
   args.styleLights.hemisphere.groundColor.set('#222A38');
-  args.styleLights.hemisphere.intensity = 0.55;
+  args.styleLights.hemisphere.intensity = 0.78;
   args.styleLights.key.color.set('#FFF5E8');
-  args.styleLights.key.intensity = 1.75;
-  args.styleLights.key.position.set(2.1, 3.3, 3.1);
+  args.styleLights.key.intensity = 1.62;
+  args.styleLights.key.position.set(1.9, 2.7, 4.2);
   args.styleLights.fill.color.set('#C2D6EE');
-  args.styleLights.fill.intensity = 0.62;
-  args.styleLights.fill.position.set(-2.4, 2.1, 2.2);
+  args.styleLights.fill.intensity = 0.86;
+  args.styleLights.fill.position.set(-2.3, 2.0, 2.8);
   args.styleLights.rim.color.set('#C8E4FF');
   args.styleLights.rim.intensity = 0.95;
   args.styleLights.rim.position.set(-1.9, 2.7, -3.2);

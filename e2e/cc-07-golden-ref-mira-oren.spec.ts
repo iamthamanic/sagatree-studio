@@ -281,8 +281,14 @@ test('CC-07 Golden-Ref calibration captures Mira Kell, Oren Vask, telemetry, and
   test.setTimeout(360_000);
   const consoleErrors: string[] = [];
   const pageErrors: string[] = [];
+  const httpErrors: string[] = [];
   page.on('console', (msg) => {
     if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+  page.on('response', (res) => {
+    if (res.status() >= 400) {
+      httpErrors.push(`${res.status()} ${res.url()}`);
+    }
   });
   page.on('pageerror', (err) => pageErrors.push(err.message));
 
@@ -421,6 +427,7 @@ test('CC-07 Golden-Ref calibration captures Mira Kell, Oren Vask, telemetry, and
         mira: miraTelemetry,
         oren: orenTelemetry,
         consoleErrors,
+        httpErrors,
         pageErrors,
       },
       null,
@@ -433,6 +440,11 @@ test('CC-07 Golden-Ref calibration captures Mira Kell, Oren Vask, telemetry, and
       !/status of 401 \(Unauthorized\)/.test(msg) &&
       !/^INFO:\s*Created TensorFlow Lite XNNPACK delegate/i.test(msg),
   );
-  expect(relevantConsoleErrors, `console errors: ${relevantConsoleErrors.join(' | ')}`).toHaveLength(0);
+  const relevantHttpErrors = httpErrors.filter((msg) => !/^401\s+\S*\/api\/whoami(?:\?|$)/.test(msg));
+  expect(
+    relevantConsoleErrors,
+    `console errors: ${relevantConsoleErrors.join(' | ')} | http errors: ${relevantHttpErrors.join(' | ')}`,
+  ).toHaveLength(0);
+  expect(relevantHttpErrors, `http errors: ${relevantHttpErrors.join(' | ')}`).toHaveLength(0);
   expect(pageErrors, `page errors: ${pageErrors.join(' | ')}`).toHaveLength(0);
 });

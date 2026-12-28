@@ -393,10 +393,10 @@ export function computeNaturalLipRgb(skinRgb: [number, number, number]): [number
   const warmTarget: [number, number, number] = [
     Math.round(r * 0.90),
     Math.round(g * 0.72),
-    Math.round(b * 0.70),
+    Math.round(b * 0.73),
   ];
   const target = mixRgb(coolTarget, warmTarget, w);
-  return mixRgb(skinRgb, target, 0.72);
+  return mixRgb(skinRgb, target, 0.42);
 }
 
 /** Derive natural translucent fingernail/toenail tint harmonious with any skin tone. */

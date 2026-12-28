@@ -67,7 +67,7 @@ export function drawSoftRealFaceShading(
   ctx.fillStyle = fhGrad;
   ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
 
-  // Soft eye-socket orbital depth (wide & organic, no harsh dark smudges above brows)
+  // Soft eye-socket orbital depth + subtle dark upper lash-line/lid-crease contrast (CC-07C)
   for (const side of [-1, 1]) {
     const sx = FACE_SIZE * (0.5 + side * 0.132);
     const sy = FACE_SIZE * 0.432;
@@ -77,6 +77,24 @@ export function drawSoftRealFaceShading(
     g.addColorStop(1, rgbCss(coolShadow, 0));
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
+
+    const lashColor = mixRgb(baseRgb, [18, 14, 14], 0.80);
+    ctx.save();
+    ctx.strokeStyle = rgbCss(lashColor, 0.34);
+    ctx.lineWidth = 4.2 * (FACE_SIZE / 768);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(sx - side * FACE_SIZE * 0.044, FACE_SIZE * 0.427);
+    ctx.quadraticCurveTo(sx, FACE_SIZE * 0.409, sx + side * FACE_SIZE * 0.052, FACE_SIZE * 0.424);
+    ctx.stroke();
+
+    ctx.strokeStyle = rgbCss(coolShadow, 0.22);
+    ctx.lineWidth = 2.0 * (FACE_SIZE / 768);
+    ctx.beginPath();
+    ctx.moveTo(sx - side * FACE_SIZE * 0.038, FACE_SIZE * 0.401);
+    ctx.quadraticCurveTo(sx, FACE_SIZE * 0.386, sx + side * FACE_SIZE * 0.048, FACE_SIZE * 0.400);
+    ctx.stroke();
+    ctx.restore();
   }
 
   // Nose-bridge side contours, nostril wing occlusion & tip vascular blush
@@ -510,7 +528,7 @@ export function drawEyeTexture(
 ): void {
   const cx = centerU * EYE_SIZE;
   const cy = centerV * EYE_SIZE;
-  const irisR = EYE_SIZE * 0.14;
+  const irisR = EYE_SIZE * 0.171;
   const irisRgb = hexToRgb(irisHex);
   const scleraRgb = hexToRgb(scleraHex);
   const scleraLum = (0.2126 * scleraRgb[0] + 0.7152 * scleraRgb[1] + 0.0722 * scleraRgb[2]) / 255;
@@ -706,14 +724,28 @@ export function drawEyeTexture(
   }
   ctx.restore();
 
-  // Soft upper-eyelid ambient occlusion shadow across top ~34% of the eyeball
+  // Soft upper-eyelid ambient occlusion shadow across top ~38% of the eyeball
   // (flipY = false -> Blender +Z top maps to smaller canvas y).
   const lidTop = Math.max(0, cy - irisR * 1.65);
-  const lidGrad = ctx.createLinearGradient(0, lidTop, 0, cy + irisR * 0.05);
+  const lidGrad = ctx.createLinearGradient(0, lidTop, 0, cy + irisR * 0.12);
   lidGrad.addColorStop(0, 'rgba(8, 6, 10, 0)');
-  lidGrad.addColorStop(0.28, 'rgba(8, 6, 10, 0.54)');
-  lidGrad.addColorStop(0.58, 'rgba(10, 8, 12, 0.26)');
+  lidGrad.addColorStop(0.28, 'rgba(8, 6, 10, 0.62)');
+  lidGrad.addColorStop(0.60, 'rgba(10, 8, 12, 0.28)');
   lidGrad.addColorStop(1, 'rgba(10, 8, 12, 0)');
   ctx.fillStyle = lidGrad;
-  ctx.fillRect(0, lidTop, EYE_SIZE, cy + irisR * 0.05 - lidTop);
+  ctx.fillRect(0, lidTop, EYE_SIZE, cy + irisR * 0.12 - lidTop);
+
+  // Crisp Golden-Ref dual specular catchlight (kept subtle & optical over physical clearcoat).
+  if (pupilType !== 'blind') {
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 252, 246, 0.90)';
+    ctx.beginPath();
+    ctx.arc(cx + irisR * 0.28, cy - irisR * 0.26, irisR * 0.13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 250, 242, 0.62)';
+    ctx.beginPath();
+    ctx.arc(cx - irisR * 0.22, cy + irisR * 0.24, irisR * 0.06, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 }

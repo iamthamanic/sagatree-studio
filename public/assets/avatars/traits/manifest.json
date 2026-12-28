@@ -3,7 +3,7 @@
   "license": "CC0-1.0",
   "meshyCreditsUsed": 0,
   "count": 159,
-  "totalBytes": 52810584,
+  "totalBytes": 52985212,
   "assets": [
     {
       "id": "robe",
@@ -321,7 +321,7 @@
       "variant": "masculine",
       "label": "Kurz",
       "path": "/assets/avatars/traits/hair/short/masculine.glb",
-      "bytes": 669908,
+      "bytes": 698588,
       "verts": 1630,
       "shapeKeys": 26,
       "sources": [
@@ -607,7 +607,7 @@
       "variant": "masculine",
       "label": "Vollbart",
       "path": "/assets/avatars/traits/beard/beard-full/masculine.glb",
-      "bytes": 374796,
+      "bytes": 374756,
       "verts": 1501,
       "shapeKeys": 18,
       "sources": [
@@ -692,7 +692,7 @@
       "variant": "masculine",
       "label": "Natürlich",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-natural/masculine.glb",
-      "bytes": 149164,
+      "bytes": 164868,
       "verts": 146,
       "shapeKeys": 37,
       "sources": [
@@ -709,7 +709,7 @@
       "variant": "masculine",
       "label": "Dicht",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-thick/masculine.glb",
-      "bytes": 149724,
+      "bytes": 165788,
       "verts": 108,
       "shapeKeys": 37,
       "sources": [
@@ -726,7 +726,7 @@
       "variant": "masculine",
       "label": "Geschwungen",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-arched/masculine.glb",
-      "bytes": 148728,
+      "bytes": 165672,
       "verts": 108,
       "shapeKeys": 37,
       "sources": [
@@ -1323,7 +1323,7 @@
       "variant": "feminine",
       "label": "Kurz",
       "path": "/assets/avatars/traits/hair/short/feminine.glb",
-      "bytes": 694504,
+      "bytes": 702560,
       "verts": 1872,
       "shapeKeys": 27,
       "sources": [
@@ -1694,7 +1694,7 @@
       "variant": "feminine",
       "label": "Natürlich",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-natural/feminine.glb",
-      "bytes": 150816,
+      "bytes": 163716,
       "verts": 108,
       "shapeKeys": 41,
       "sources": [
@@ -1711,7 +1711,7 @@
       "variant": "feminine",
       "label": "Dicht",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-thick/feminine.glb",
-      "bytes": 152764,
+      "bytes": 164288,
       "verts": 108,
       "shapeKeys": 44,
       "sources": [
@@ -1728,7 +1728,7 @@
       "variant": "feminine",
       "label": "Geschwungen",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-arched/feminine.glb",
-      "bytes": 149284,
+      "bytes": 165660,
       "verts": 108,
       "shapeKeys": 40,
       "sources": [
@@ -2697,7 +2697,7 @@
       "variant": "neutral",
       "label": "Natürlich",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-natural/neutral.glb",
-      "bytes": 148464,
+      "bytes": 164896,
       "verts": 108,
       "shapeKeys": 37,
       "sources": [
@@ -2714,7 +2714,7 @@
       "variant": "neutral",
       "label": "Dicht",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-thick/neutral.glb",
-      "bytes": 150420,
+      "bytes": 165888,
       "verts": 108,
       "shapeKeys": 41,
       "sources": [
@@ -2731,7 +2731,7 @@
       "variant": "neutral",
       "label": "Geschwungen",
       "path": "/assets/avatars/traits/eyebrows/eyebrow-arched/neutral.glb",
-      "bytes": 147744,
+      "bytes": 164264,
       "verts": 108,
       "shapeKeys": 37,
       "sources": [
