@@ -3,7 +3,7 @@
   "license": "CC0-1.0",
   "meshyCreditsUsed": 0,
   "count": 159,
-  "totalBytes": 52985212,
+  "totalBytes": 53829208,
   "assets": [
     {
       "id": "robe",
@@ -321,11 +321,11 @@
       "variant": "masculine",
       "label": "Kurz",
       "path": "/assets/avatars/traits/hair/short/masculine.glb",
-      "bytes": 698588,
-      "verts": 1630,
-      "shapeKeys": 26,
+      "bytes": 572824,
+      "verts": 1092,
+      "shapeKeys": 28,
       "sources": [
-        "blender-5.0-sculpted-hair-oren-vask"
+        "blender-5.0-hair-cards-cc08a-short-masculine"
       ],
       "authors": [
         "SagaTree 0-Credit Pipeline"
@@ -338,15 +338,14 @@
       "variant": "masculine",
       "label": "Lang",
       "path": "/assets/avatars/traits/hair/long/masculine.glb",
-      "bytes": 499204,
-      "verts": 1453,
-      "shapeKeys": 10,
+      "bytes": 568936,
+      "verts": 991,
+      "shapeKeys": 28,
       "sources": [
-        "hair/long01/long01.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
+        "blender-5.0-hair-cards-cc08a-long-masculine"
       ],
       "authors": [
-        "MakeHuman Community"
+        "SagaTree 0-Credit Pipeline"
       ],
       "license": "CC0-1.0"
     },
@@ -572,15 +571,14 @@
       "variant": "masculine",
       "label": "Tech-Pferdeschwanz",
       "path": "/assets/avatars/traits/hair/ponytail-tech/masculine.glb",
-      "bytes": 306248,
-      "verts": 1291,
-      "shapeKeys": 10,
+      "bytes": 546968,
+      "verts": 1040,
+      "shapeKeys": 28,
       "sources": [
-        "hair/culturalibre_hair_05/culturalibre_hair_05.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
+        "blender-5.0-hair-cards-cc08a-ponytail-tech-masculine"
       ],
       "authors": [
-        "culturalibre"
+        "SagaTree 0-Credit Pipeline"
       ],
       "license": "CC0-1.0"
     },
@@ -607,11 +605,11 @@
       "variant": "masculine",
       "label": "Vollbart",
       "path": "/assets/avatars/traits/beard/beard-full/masculine.glb",
-      "bytes": 374756,
-      "verts": 1501,
+      "bytes": 499380,
+      "verts": 931,
       "shapeKeys": 18,
       "sources": [
-        "blender-5.0-sculpted-beard-prototype"
+        "blender-5.0-beard-cards-cc08a-beard-full-masculine"
       ],
       "authors": [
         "SagaTree 0-Credit Pipeline"
@@ -1323,11 +1321,11 @@
       "variant": "feminine",
       "label": "Kurz",
       "path": "/assets/avatars/traits/hair/short/feminine.glb",
-      "bytes": 702560,
-      "verts": 1872,
-      "shapeKeys": 27,
+      "bytes": 604416,
+      "verts": 1249,
+      "shapeKeys": 28,
       "sources": [
-        "blender-5.0-sculpted-hair-mira-kell"
+        "blender-5.0-hair-cards-cc08a-short-feminine"
       ],
       "authors": [
         "SagaTree 0-Credit Pipeline"
@@ -1340,15 +1338,14 @@
       "variant": "feminine",
       "label": "Lang",
       "path": "/assets/avatars/traits/hair/long/feminine.glb",
-      "bytes": 537888,
-      "verts": 1753,
-      "shapeKeys": 10,
+      "bytes": 565072,
+      "verts": 966,
+      "shapeKeys": 28,
       "sources": [
-        "hair/long01/long01.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
+        "blender-5.0-hair-cards-cc08a-long-feminine"
       ],
       "authors": [
-        "MakeHuman Community"
+        "SagaTree 0-Credit Pipeline"
       ],
       "license": "CC0-1.0"
     },
@@ -1574,15 +1571,14 @@
       "variant": "feminine",
       "label": "Tech-Pferdeschwanz",
       "path": "/assets/avatars/traits/hair/ponytail-tech/feminine.glb",
-      "bytes": 339732,
-      "verts": 1599,
-      "shapeKeys": 10,
+      "bytes": 540352,
+      "verts": 1027,
+      "shapeKeys": 26,
       "sources": [
-        "hair/culturalibre_hair_05/culturalibre_hair_05.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
+        "blender-5.0-hair-cards-cc08a-ponytail-tech-feminine"
       ],
       "authors": [
-        "culturalibre"
+        "SagaTree 0-Credit Pipeline"
       ],
       "license": "CC0-1.0"
     },
@@ -1609,14 +1605,14 @@
       "variant": "feminine",
       "label": "Vollbart",
       "path": "/assets/avatars/traits/beard/beard-full/feminine.glb",
-      "bytes": 434328,
-      "verts": 2400,
-      "shapeKeys": 10,
+      "bytes": 518136,
+      "verts": 1027,
+      "shapeKeys": 18,
       "sources": [
-        "clothes/rehmanpolanski_beard_viking/rehmanpolanski_beard_viking.mhclo"
+        "blender-5.0-beard-cards-cc08a-beard-full-feminine"
       ],
       "authors": [
-        "Rehman Polanski"
+        "SagaTree 0-Credit Pipeline"
       ],
       "license": "CC0-1.0"
     },
@@ -2343,15 +2339,14 @@
       "variant": "neutral",
       "label": "Lang",
       "path": "/assets/avatars/traits/hair/long/neutral.glb",
-      "bytes": 532356,
-      "verts": 1763,
-      "shapeKeys": 10,
+      "bytes": 567828,
+      "verts": 972,
+      "shapeKeys": 28,
       "sources": [
-        "hair/long01/long01.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
+        "blender-5.0-hair-cards-cc08a-long-neutral"
       ],
       "authors": [
-        "MakeHuman Community"
+        "SagaTree 0-Credit Pipeline"
       ],
       "license": "CC0-1.0"
     },
@@ -2577,15 +2572,14 @@
       "variant": "neutral",
       "label": "Tech-Pferdeschwanz",
       "path": "/assets/avatars/traits/hair/ponytail-tech/neutral.glb",
-      "bytes": 336840,
-      "verts": 1588,
-      "shapeKeys": 10,
+      "bytes": 537980,
+      "verts": 1027,
+      "shapeKeys": 26,
       "sources": [
-        "hair/culturalibre_hair_05/culturalibre_hair_05.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
+        "blender-5.0-hair-cards-cc08a-ponytail-tech-neutral"
       ],
       "authors": [
-        "culturalibre"
+        "SagaTree 0-Credit Pipeline"
       ],
       "license": "CC0-1.0"
     },
@@ -2612,14 +2606,14 @@
       "variant": "neutral",
       "label": "Vollbart",
       "path": "/assets/avatars/traits/beard/beard-full/neutral.glb",
-      "bytes": 431844,
-      "verts": 2344,
-      "shapeKeys": 10,
+      "bytes": 516448,
+      "verts": 1002,
+      "shapeKeys": 18,
       "sources": [
-        "clothes/rehmanpolanski_beard_viking/rehmanpolanski_beard_viking.mhclo"
+        "blender-5.0-beard-cards-cc08a-beard-full-neutral"
       ],
       "authors": [
-        "Rehman Polanski"
+        "SagaTree 0-Credit Pipeline"
       ],
       "license": "CC0-1.0"
     },

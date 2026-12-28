@@ -557,7 +557,16 @@ def _load_anatomy_muscle_module():
     spec.loader.exec_module(mod)
     return mod
 
+def _load_stylized_base_module():
+    spec = importlib.util.spec_from_file_location(
+        "stylized_base_transfer", Path(__file__).resolve().parent / "stylized_base_transfer.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
 _ANATOMY_MUSCLE_MOD = _load_anatomy_muscle_module()
+_STYLIZED_BASE_MOD = _load_stylized_base_module()
 BODY_MORPH_SPECS.update(_ANATOMY_MUSCLE_MOD.MUSCLE_MORPH_SPECS)
 
 FACE_MORPH_SPECS: Dict[str, Tuple[List[Tuple[str, float]], List[Tuple[str, float]]]] = {
@@ -1025,12 +1034,13 @@ def _seal_resting_lip_cleft(obj: bpy.types.Object, variant: str) -> None:
         if adz <= 0.0055:
             shift = min(adz, 0.0028) * wx
         else:
-            shift = 0.0024 * math.cos(((adz - 0.0055) / 0.0075) * math.pi * 0.5) * wx
+            shift = 0.0028 * math.cos(((adz - 0.0055) / 0.0075) * math.pi * 0.5) * wx
         sign = -1.0 if dz > 0.0 else (1.0 if dz < 0.0 else 0.0)
         dy = 0.0
-        if dz > 0.0 and co.y <= front_y + 0.0045:
+        if dz > 0.0 and co.y <= front_y + 0.0065:
             wz = math.cos((adz / 0.013) * math.pi * 0.5)
-            dy = 0.0012 * wx * wz
+            wy = max(0.0, min(1.0, 1.0 - max(0.0, (co.y - (front_y + 0.0030)) / 0.0035)))
+            dy = 0.0011 * wx * wz * wy * min(1.0, adz / 0.0020)
         dv = Vector((0.0, dy, sign * shift))
         if dv.length_squared <= 1e-12:
             continue
@@ -1064,6 +1074,7 @@ def apply_anatomical_base_calibration(
             if basis is not None:
                 basis.data[vi].co += dvec
             obj.data.vertices[vi].co += dvec
+    _STYLIZED_BASE_MOD.apply_blender_cc0_stylized_projection(obj, variant)
     _seal_resting_lip_cleft(obj, variant)
     obj.data.update()
 

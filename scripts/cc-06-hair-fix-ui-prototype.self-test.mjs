@@ -167,23 +167,60 @@ try {
     }
   }
   assert.equal(checkedHairGlbs, 45, `expected 45 hair GLBs, checked ${checkedHairGlbs}`);
-  assert.equal(checkedCapGlbs, 43, `expected 43 patched scalp caps (CC-07 sculpted short/masculine + short/feminine omit legacy cap), checked ${checkedCapGlbs}`);
-  console.log('✓ 45/45 hair GLBs <= 700 KiB & 43/43 repaired scalp caps have 0 frontal/eye verts (rest + 33/67 mix)');
+  assert.equal(checkedCapGlbs, 45, `expected 45 repaired scalp caps (CC-08A hair-card sets carry opaque scalp shells too), checked ${checkedCapGlbs}`);
+  console.log('✓ 45/45 hair GLBs <= 700 KiB & 45/45 scalp caps have 0 frontal/eye verts (rest + 33/67 mix)');
 
-  // 2. Block B / CC-07 sculpted reference prototypes + stop-rule check
-  const protoFiles = [
+  // 2. CC-08A Hair-Card reference prototypes (11 GLBs) + stop-rule check
+  const cardFiles = [
     'public/assets/avatars/traits/hair/short/masculine.glb',
     'public/assets/avatars/traits/hair/short/feminine.glb',
+    'public/assets/avatars/traits/hair/long/masculine.glb',
+    'public/assets/avatars/traits/hair/long/feminine.glb',
+    'public/assets/avatars/traits/hair/long/neutral.glb',
+    'public/assets/avatars/traits/hair/ponytail-tech/masculine.glb',
+    'public/assets/avatars/traits/hair/ponytail-tech/feminine.glb',
+    'public/assets/avatars/traits/hair/ponytail-tech/neutral.glb',
     'public/assets/avatars/traits/beard/beard-full/masculine.glb',
+    'public/assets/avatars/traits/beard/beard-full/feminine.glb',
+    'public/assets/avatars/traits/beard/beard-full/neutral.glb',
+  ];
+  for (const rel of cardFiles) {
+    const raw = readGlb(path.join(root, rel));
+    assert.ok(raw.bytes <= 700 * 1024, `${rel} exceeds 700 KiB`);
+    const { gltf } = raw;
+    let sawStrandCard = false;
+    for (const mat of gltf.materials ?? []) {
+      const mname = mat.name ?? '';
+      if (/^(Hair_Card_|Beard_Card_)/i.test(mname)) {
+        sawStrandCard = true;
+        assert.equal(mat.alphaMode, 'MASK', `${rel} ${mname} must export alphaMode=MASK`);
+        assert.equal(mat.alphaCutoff, 0.42, `${rel} ${mname} expected alphaCutoff=0.42`);
+        assert.equal(mat.doubleSided, true, `${rel} ${mname} must be doubleSided`);
+      } else if (/Scalp/i.test(mname)) {
+        assert.equal(mat.alphaMode ?? 'OPAQUE', 'OPAQUE', `${rel} ${mname} scalp shell must be OPAQUE`);
+      }
+      if (/(hair|beard)/i.test(mname) && !/(accent|led|cuff|ring|cable)/i.test(mname)) {
+        assert.ok(mat.normalTexture, `${rel} ${mname} missing normalTexture`);
+        assert.ok(mat.pbrMetallicRoughness?.metallicRoughnessTexture, `${rel} ${mname} missing ORM`);
+        assert.ok(mat.occlusionTexture, `${rel} ${mname} missing AO`);
+      }
+    }
+    assert.ok(sawStrandCard, `${rel} missing Hair_Card_*/Beard_Card_* material`);
+    assert.ok(
+      (gltf.meshes ?? []).some((m) => (m.extras?.targetNames ?? []).some((n) => n.startsWith('sd_face_preset_'))),
+      `${rel} missing sd_face_preset_* morphs`,
+    );
+  }
+  const otherRefFiles = [
     'public/assets/avatars/traits/eyebrows/eyebrow-natural/masculine.glb',
     'public/assets/avatars/traits/head-props/horns-curved/masculine.glb',
   ];
-  for (const rel of protoFiles) {
+  for (const rel of otherRefFiles) {
     const raw = readGlb(path.join(root, rel));
     assert.ok(raw.bytes <= 700 * 1024, `${rel} exceeds 700 KiB`);
     const { gltf } = raw;
     for (const mat of gltf.materials ?? []) {
-      assert.equal(mat.alphaMode ?? 'OPAQUE', 'OPAQUE', `${rel} ${mat.name} must be OPAQUE (no MASK/BLEND)`);
+      assert.equal(mat.alphaMode ?? 'OPAQUE', 'OPAQUE', `${rel} ${mat.name} must be OPAQUE`);
       assert.ok(mat.normalTexture, `${rel} ${mat.name} missing normalTexture`);
       assert.ok(mat.pbrMetallicRoughness?.metallicRoughnessTexture, `${rel} ${mat.name} missing ORM`);
       assert.ok(mat.occlusionTexture, `${rel} ${mat.name} missing AO`);
@@ -194,11 +231,11 @@ try {
     );
   }
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'public/assets/avatars/traits/manifest.json'), 'utf8'));
-  const sculptedHair = manifest.assets.filter((e) => e.category === 'hair' && e.sources.some((s) => /sculpted-hair-(prototype|mira-kell|oren-vask)/.test(s)));
-  const sculptedBeard = manifest.assets.filter((e) => e.category === 'beard' && e.sources.some((s) => /sculpted-beard-prototype/.test(s)));
-  assert.equal(sculptedHair.length, 2, 'stop-rule: only 2 sculpted hair reference styles (Mira + Oren) allowed');
-  assert.equal(sculptedBeard.length, 1, 'stop-rule: only 1 sculpted beard prototype allowed');
-  console.log('✓ CC-07 reference prototypes opaque+PBR+face-presets; stop-rule honored (2 hair + 1 beard sculpted)');
+  const cardHair = manifest.assets.filter((e) => e.category === 'hair' && e.sources.some((s) => /blender-5\.0-hair-cards-cc08a-/.test(s)));
+  const cardBeard = manifest.assets.filter((e) => e.category === 'beard' && e.sources.some((s) => /blender-5\.0-beard-cards-cc08a-/.test(s)));
+  assert.equal(cardHair.length, 8, 'stop-rule: only 8 CC-08A hair-card GLBs allowed');
+  assert.equal(cardBeard.length, 3, 'stop-rule: only 3 CC-08A beard-card GLBs allowed');
+  console.log('✓ CC-08A hair-card prototypes (8 hair + 3 beard) MASK+doubleSided+PBR+face-presets; stop-rule honored');
 
   // 3. Domain + Runtime checks: beardColor/eyebrowColor validation & cache separation
   const domainOut = path.join(tmpDir, 'domain.mjs');

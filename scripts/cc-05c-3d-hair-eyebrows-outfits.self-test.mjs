@@ -141,13 +141,16 @@ try {
       );
     }
     if (entry.category === 'hair' || entry.category === 'beard') {
-      const isSculptProto =
-        (entry.category === 'hair' && entry.id === 'short' && (entry.variant === 'masculine' || entry.variant === 'feminine')) ||
-        (entry.category === 'beard' && entry.id === 'beard-full' && entry.variant === 'masculine');
-      if (isSculptProto) {
+      const isHairCardRef =
+        (entry.category === 'hair' &&
+          ((entry.id === 'short' && (entry.variant === 'masculine' || entry.variant === 'feminine')) ||
+            entry.id === 'long' ||
+            entry.id === 'ponytail-tech')) ||
+        (entry.category === 'beard' && entry.id === 'beard-full');
+      if (isHairCardRef) {
         assert.ok(
-          entry.sources.some((s) => /blender-5\.0-sculpted-(hair|beard)-(prototype|mira-kell|oren-vask)/.test(s)),
-          `${entry.path} prototype manifest must record sculpted prototype source, got ${entry.sources.join(', ')}`,
+          entry.sources.some((s) => /blender-5\.0-(hair|beard)-cards-cc08a-/.test(s)),
+          `${entry.path} CC-08A hair-card manifest must record cc08a source, got ${entry.sources.join(', ')}`,
         );
       } else {
         assert.ok(

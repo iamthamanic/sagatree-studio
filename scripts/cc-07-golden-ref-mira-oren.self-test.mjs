@@ -65,25 +65,34 @@ try {
   }
   console.log('✓ 3/3 master VRMs carry opaque 3D Underwear_Base (>=500 verts + morphs) & PROVENANCE SHA-256 match');
 
-  // 2. Stop-Rule: ONLY short/masculine, short/feminine, beard-full/masculine sculpted
+  // 2. Stop-Rule (CC-08A): ONLY short/{masc,fem}, long/{3}, ponytail-tech/{3} + beard-full/{3} are hair-card GLBs
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'public/assets/avatars/traits/manifest.json'), 'utf8'));
-  const sculptedHair = manifest.assets.filter(
-    (e) => e.category === 'hair' && e.sources.some((s) => /blender-5\.0-sculpted-hair/.test(s)),
+  const cardHair = manifest.assets.filter(
+    (e) => e.category === 'hair' && e.sources.some((s) => /blender-5\.0-hair-cards-cc08a-/.test(s)),
   );
-  const sculptedBeard = manifest.assets.filter(
-    (e) => e.category === 'beard' && e.sources.some((s) => /blender-5\.0-sculpted-beard/.test(s)),
+  const cardBeard = manifest.assets.filter(
+    (e) => e.category === 'beard' && e.sources.some((s) => /blender-5\.0-beard-cards-cc08a-/.test(s)),
   );
   assert.deepEqual(
-    sculptedHair.map((e) => `${e.id}/${e.variant}`).sort(),
-    ['short/feminine', 'short/masculine'],
+    cardHair.map((e) => `${e.id}/${e.variant}`).sort(),
+    [
+      'long/feminine',
+      'long/masculine',
+      'long/neutral',
+      'ponytail-tech/feminine',
+      'ponytail-tech/masculine',
+      'ponytail-tech/neutral',
+      'short/feminine',
+      'short/masculine',
+    ],
     'stop-rule violated for hair GLBs',
   );
   assert.deepEqual(
-    sculptedBeard.map((e) => `${e.id}/${e.variant}`).sort(),
-    ['beard-full/masculine'],
+    cardBeard.map((e) => `${e.id}/${e.variant}`).sort(),
+    ['beard-full/feminine', 'beard-full/masculine', 'beard-full/neutral'],
     'stop-rule violated for beard GLBs',
   );
-  console.log('✓ Stop-rule verified: only short/{masculine,feminine} + beard-full/masculine sculpted');
+  console.log('✓ Stop-rule verified: 8 CC-08A hair-card + 3 beard-card GLBs (37 hair + 15 beard .mhclo untouched)');
 
   // 3. Solavis-Only wiring in CharacterStudioRuntime & hair shader wrapper
   const lookSrc = fs.readFileSync(

@@ -78,21 +78,39 @@ export function drawSoftRealFaceShading(
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
 
-    const lashColor = mixRgb(baseRgb, [18, 14, 14], 0.80);
+    const lashColor = mixRgb(baseRgb, [14, 10, 12], 0.86);
     ctx.save();
-    ctx.strokeStyle = rgbCss(lashColor, 0.34);
-    ctx.lineWidth = 4.2 * (FACE_SIZE / 768);
+    // Soft hand-painted stylized upper lash-line with subtle outer tapered wing
+    ctx.strokeStyle = rgbCss(lashColor, 0.54);
+    ctx.lineWidth = 5.4 * (FACE_SIZE / 768);
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(sx - side * FACE_SIZE * 0.044, FACE_SIZE * 0.427);
-    ctx.quadraticCurveTo(sx, FACE_SIZE * 0.409, sx + side * FACE_SIZE * 0.052, FACE_SIZE * 0.424);
+    ctx.moveTo(sx - side * FACE_SIZE * 0.046, FACE_SIZE * 0.429);
+    ctx.quadraticCurveTo(sx, FACE_SIZE * 0.406, sx + side * FACE_SIZE * 0.056, FACE_SIZE * 0.420);
     ctx.stroke();
 
-    ctx.strokeStyle = rgbCss(coolShadow, 0.22);
-    ctx.lineWidth = 2.0 * (FACE_SIZE / 768);
+    // Subtle delicate lower outer-corner lash shadow for adult Overwatch/Palworld eye framing
+    ctx.strokeStyle = rgbCss(coolShadow, 0.24);
+    ctx.lineWidth = 2.1 * (FACE_SIZE / 768);
     ctx.beginPath();
-    ctx.moveTo(sx - side * FACE_SIZE * 0.038, FACE_SIZE * 0.401);
-    ctx.quadraticCurveTo(sx, FACE_SIZE * 0.386, sx + side * FACE_SIZE * 0.048, FACE_SIZE * 0.400);
+    ctx.moveTo(sx + side * FACE_SIZE * 0.012, FACE_SIZE * 0.453);
+    ctx.quadraticCurveTo(sx + side * FACE_SIZE * 0.036, FACE_SIZE * 0.449, sx + side * FACE_SIZE * 0.053, FACE_SIZE * 0.436);
+    ctx.stroke();
+
+    // Refined upper eyelid fold crease
+    ctx.strokeStyle = rgbCss(coolShadow, 0.30);
+    ctx.lineWidth = 2.4 * (FACE_SIZE / 768);
+    ctx.beginPath();
+    ctx.moveTo(sx - side * FACE_SIZE * 0.040, FACE_SIZE * 0.400);
+    ctx.quadraticCurveTo(sx, FACE_SIZE * 0.382, sx + side * FACE_SIZE * 0.050, FACE_SIZE * 0.398);
+    ctx.stroke();
+
+    // Brow-bone subtle highlight ridge right beneath eyebrow arc
+    ctx.strokeStyle = rgbCss(highlight, 0.14 * Math.max(0.25, lumFactor));
+    ctx.lineWidth = 4.0 * (FACE_SIZE / 768);
+    ctx.beginPath();
+    ctx.moveTo(sx - side * FACE_SIZE * 0.028, FACE_SIZE * 0.376);
+    ctx.quadraticCurveTo(sx + side * FACE_SIZE * 0.010, FACE_SIZE * 0.368, sx + side * FACE_SIZE * 0.048, FACE_SIZE * 0.378);
     ctx.stroke();
     ctx.restore();
   }
@@ -156,6 +174,34 @@ export function drawSoftRealFaceShading(
   phGrad.addColorStop(0, rgbCss(coolShadow, 0.16));
   phGrad.addColorStop(1, rgbCss(coolShadow, 0));
   ctx.fillStyle = phGrad;
+  ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
+
+  // Hand-painted soft stylized lip-border ambient gradient & lower-lip bounce shadow (no hard painted edge)
+  const lipHaloGrad = ctx.createRadialGradient(
+    FACE_SIZE * 0.5,
+    FACE_SIZE * 0.684,
+    FACE_SIZE * 0.008,
+    FACE_SIZE * 0.5,
+    FACE_SIZE * 0.684,
+    FACE_SIZE * 0.078,
+  );
+  lipHaloGrad.addColorStop(0, rgbCss(midWarm, (0.14 + 0.06 * lumFactor) * (0.3 + 0.7 * warmGate)));
+  lipHaloGrad.addColorStop(0.65, rgbCss(midWarm, 0.04 * (0.3 + 0.7 * warmGate)));
+  lipHaloGrad.addColorStop(1, rgbCss(midWarm, 0));
+  ctx.fillStyle = lipHaloGrad;
+  ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
+
+  const underLipGrad = ctx.createRadialGradient(
+    FACE_SIZE * 0.5,
+    FACE_SIZE * 0.728,
+    FACE_SIZE * 0.004,
+    FACE_SIZE * 0.5,
+    FACE_SIZE * 0.728,
+    FACE_SIZE * 0.056,
+  );
+  underLipGrad.addColorStop(0, rgbCss(coolShadow, 0.20));
+  underLipGrad.addColorStop(1, rgbCss(coolShadow, 0));
+  ctx.fillStyle = underLipGrad;
   ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
 
   // Zone 3 — Cooler jawline & under-chin grounding shadow
