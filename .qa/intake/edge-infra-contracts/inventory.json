@@ -40673,7 +40673,7 @@
           },
           {
             "path": "src/domains/world/atlas/world-rules/road-network.ts",
-            "sha256": "583e916e0f5bf473f172664035479867d0e6f7d327849ee75ec37692e05bb229"
+            "sha256": "c23b7371a533219e56a57b135666b153928417d19bddc20d1e90c8e964db9ddc"
           },
           {
             "path": "src/domains/world/atlas/world-rules/types.ts",
@@ -41157,7 +41157,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
-            "sha256": "19ca37508a923544a58a13750593be2373078ea2b3b9f785f82bfcb174a3df8d"
+            "sha256": "bfb7eeaee09a10c74884bb6a9f040b1b04b8b1490b108ce97c671f591279f9f6"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-night-lights.ts",
@@ -41257,7 +41257,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts",
-            "sha256": "7dd4ed2512271699a0d9f83521a844e32193c16bb9da1a0efcf81c319d3e1751"
+            "sha256": "7ea27b973814b9540e8fed267be440370411395be18210d3b6d3cc25c0c29a93"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts",
@@ -41365,7 +41365,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "f495b331f209a6bd088b09edd446fc8ed2d356e2e354bc4554e4a7cc65fa42f4",
+      "sourceContractSha256": "d8ba0220963b147d3f8734859f8b03fb0ad1408ae85354a5b56bed9f156617f6",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -42845,20 +42845,20 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
-          "line": 499,
-          "endLine": 649,
+          "line": 500,
+          "endLine": 651,
           "name": "buildRegionalRocksGroup"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
-          "line": 509,
-          "endLine": 513,
+          "line": 510,
+          "endLine": 514,
           "name": "hash2"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
-          "line": 534,
-          "endLine": 536,
+          "line": 535,
+          "endLine": 537,
           "name": "isVolcRock"
         },
         {
@@ -44195,44 +44195,44 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts",
-          "line": 101,
-          "endLine": 164,
+          "line": 102,
+          "endLine": 165,
           "name": "mountTerraConaResolvedInstances"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts",
-          "line": 166,
-          "endLine": 265,
+          "line": 167,
+          "endLine": 266,
           "name": "mountTerraConaTrees"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts",
-          "line": 213,
-          "endLine": 220,
+          "line": 214,
+          "endLine": 221,
           "name": "hashTreeId"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts",
-          "line": 267,
-          "endLine": 394,
+          "line": 268,
+          "endLine": 395,
           "name": "ensureTerraConaWorldSite"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts",
-          "line": 396,
-          "endLine": 498,
+          "line": 397,
+          "endLine": 499,
           "name": "ensureTerraConaCustomBuildings"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts",
-          "line": 409,
-          "endLine": 416,
+          "line": 410,
+          "endLine": 417,
           "name": "disposeCustomGroup"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts",
-          "line": 507,
-          "endLine": 611,
+          "line": 508,
+          "endLine": 625,
           "name": "syncTerraConaRegionalForests"
         },
         {

@@ -139,6 +139,38 @@ assert.ok(maxNearBankA >= 12.54 - 0.1 && maxNearBankA <= 14.5, `high bank A not 
 assert.ok(maxNearBankB >= 5.41 - 0.1 && maxNearBankB <= 7.5, `low bank B not fitted: ${maxNearBankB.toFixed(2)}`);
 solavisRoads.disposeSolavisWorldRoadsGroup(asymGroup);
 
+// Verify every road-river intersection has an accepted bridge (no unbridged river crossings)
+for (const rd of net.roads) {
+  for (let a = 0; a + 1 < rd.points.length; a += 1) {
+    const [ax, az] = rd.points[a];
+    const [bx, bz] = rd.points[a + 1];
+    for (const rv of hydro.TERRA_CONA_CANONICAL_RIVERS) {
+      for (let b = 0; b + 1 < rv.points.length; b += 1) {
+        const [cx, cz] = rv.points[b];
+        const [dx, dz] = rv.points[b + 1];
+        const rX = bx - ax, rZ = bz - az, sX = dx - cx, sZ = dz - cz;
+        const denom = rX * sZ - rZ * sX;
+        if (Math.abs(denom) < 1e-8) continue;
+        const t = ((cx - ax) * sZ - (cz - az) * sX) / denom;
+        const u = ((cx - ax) * rZ - (cz - az) * rX) / denom;
+        if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+        const hx = ax + t * rX;
+        const hz = az + t * rZ;
+        const bridged = net.bridges.some(
+          (br) => br.roadId === rd.id && br.riverId === rv.id && Math.hypot(br.x - hx, br.z - hz) < 11.5,
+        );
+        assert.ok(bridged, `unbridged river crossing on road ${rd.id} over ${rv.id} at (${hx.toFixed(1)}, ${hz.toFixed(1)})`);
+      }
+    }
+  }
+}
+
+// Verify zero rocks leak past road exclusions in buildRegionalRocksGroup contract
+const natureKitSrc = readFileSync(join(root, 'src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts'), 'utf8');
+assert.ok(natureKitSrc.includes('input.isBlocked?.(rx, rz)'), 'buildRegionalRocksGroup must honor isBlocked predicate');
+const mountSrc = readFileSync(join(root, 'src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts'), 'utf8');
+assert.ok(mountSrc.includes('queryNearestWorldRoad(roadNetwork, rx, rz)'), 'mount must exclude roads from regional rock scatter');
+
 // Solavis-Only Rule static guard for world roads
 const adapterSrc = readFileSync(join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-roads.ts'), 'utf8');
 assert.ok(adapterSrc.includes("from '../../solavis-engine'"), 'atlas-three-world-roads must import from Solavis barrel');

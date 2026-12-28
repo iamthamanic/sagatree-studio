@@ -293,16 +293,18 @@ function detectRiverBridges(
   roads: readonly WorldRoadSegment[],
   rivers: readonly WorldRiverPolyline[],
   sampleElevation: (x: number, z: number) => number,
-): WorldBridgePlacement[] {
+): { readonly bridges: WorldBridgePlacement[]; readonly rejectedRoadIds: Set<string> } {
   const bridges: WorldBridgePlacement[] = [];
+  const rejectedRoadIds = new Set<string>();
   for (let ri = 0; ri < roads.length; ri += 1) {
     const road = roads[ri]!;
     const rPts = road.points;
-    for (let vi = 0; vi < rivers.length; vi += 1) {
+    let roadRejected = false;
+    for (let vi = 0; vi < rivers.length && !roadRejected; vi += 1) {
       const river = rivers[vi]!;
       const vPts = river.points;
       const vSegCount = Math.max(1, vPts.length - 1);
-      for (let a = 0; a + 1 < rPts.length; a += 1) {
+      for (let a = 0; a + 1 < rPts.length && !roadRejected; a += 1) {
         const ra = rPts[a]!;
         const rb = rPts[a + 1]!;
         for (let b = 0; b + 1 < vPts.length; b += 1) {
@@ -330,9 +332,12 @@ function detectRiverBridges(
           const uz = Math.sin(angleRad);
           const bankA = sampleElevation(hit.x - ux * spanWu * 0.5, hit.z - uz * spanWu * 0.5);
           const bankB = sampleElevation(hit.x + ux * spanWu * 0.5, hit.z + uz * spanWu * 0.5);
-          // Skip submerged estuary crossings or cliff-wall gorges with excessive bank height delta.
-          if (Math.max(bankA, bankB) < 0.05) continue;
-          if (Math.abs(bankA - bankB) / spanWu > 0.35) continue;
+          // Reject the entire road if any river crossing lacks dry banks or exceeds max bank grade.
+          if (Math.max(bankA, bankB) < 0.05 || Math.abs(bankA - bankB) / spanWu > 0.35) {
+            rejectedRoadIds.add(road.id);
+            roadRejected = true;
+            break;
+          }
           bridges.push({
             id: `bridge:${road.id}:${river.id}:${Math.round(hit.x)}_${Math.round(hit.z)}`,
             roadId: road.id,
@@ -348,7 +353,8 @@ function detectRiverBridges(
       }
     }
   }
-  return bridges;
+  const acceptedBridges = bridges.filter((br) => !rejectedRoadIds.has(br.roadId));
+  return { bridges: acceptedBridges, rejectedRoadIds };
 }
 
 function generateFarmlandPatches(
@@ -538,10 +544,14 @@ export function buildWorldRoadNetwork(input: WorldRoadNetworkInput): WorldRoadNe
     }
   }
 
-  const bridges = detectRiverBridges(roads, input.rivers, input.sampleElevation);
-  const farmlands = generateFarmlandPatches(input.settlements, roads, input);
+  const bridgeResult = detectRiverBridges(roads, input.rivers, input.sampleElevation);
+  const acceptedRoads =
+    bridgeResult.rejectedRoadIds.size > 0
+      ? roads.filter((r) => !bridgeResult.rejectedRoadIds.has(r.id))
+      : roads;
+  const farmlands = generateFarmlandPatches(input.settlements, acceptedRoads, input);
   const sightlines = extractSightlineLandmarks(input.settlements, input);
-  return { roads, bridges, farmlands, sightlines };
+  return { roads: acceptedRoads, bridges: bridgeResult.bridges, farmlands, sightlines };
 }
 
 /** Fast AABB-pruned shortest distance from `(x, z)` to any overland road segment. */

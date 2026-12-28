@@ -3,7 +3,7 @@
  * Location: src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts
  */
 import * as THREE from 'three';
-import type { TerraConaBuildingOverride } from '../../../domains/world/atlas';
+import { queryNearestWorldRoad, type TerraConaBuildingOverride } from '../../../domains/world/atlas';
 import {
   TERRA_CONA_ASSET_BY_ID,
   TERRA_CONA_REALMS,
@@ -11,6 +11,7 @@ import {
   buildTerraConaEcologyScatter,
   findNearestTerraConaDryLand,
   getTerraConaCityMorphology,
+  getTerraConaWorldRoadNetwork,
   listTerraConaWorldSites,
   sampleTerraConaReliefElevation,
   terraConaCityWorldRadius,
@@ -585,6 +586,7 @@ export function syncTerraConaRegionalForests(
     }
     const rockShadowRes = ctx.ensureTreeResources('broadleaf');
     const maxRocks = input.presetId === 'high' ? 340 : input.presetId === 'balanced' ? 190 : 80;
+    const roadNetwork = getTerraConaWorldRoadNetwork();
     const rocks = buildRegionalRocksGroup({
       cameraX: input.cameraX,
       cameraZ: input.cameraZ,
@@ -593,6 +595,18 @@ export function syncTerraConaRegionalForests(
       sampleY,
       cityExclusions,
       siteExclusions,
+      isBlocked: (rx, rz) => {
+        const hit = queryNearestWorldRoad(roadNetwork, rx, rz);
+        if (hit.distance < hit.halfWidth + 2.4) return true;
+        for (let i = 0; i < roadNetwork.farmlands.length; i += 1) {
+          const f = roadNetwork.farmlands[i]!;
+          const exR = Math.max(f.rx, f.rz) + 1.5;
+          const dx = rx - f.x;
+          const dz = rz - f.z;
+          if (dx * dx + dz * dz < exR * exR) return true;
+        }
+        return false;
+      },
       shadowGeo: rockShadowRes.shadowGeo,
       shadowMat: rockShadowRes.shadowMat,
       pbrMapCache: ctx.pbrMapCache,
