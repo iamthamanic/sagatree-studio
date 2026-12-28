@@ -9,6 +9,8 @@ export const SAGATREE_NATIVE_PREGEN_PORTRAIT_URLS = {
   'pregen.scout': '/assets/marketplace/dornhain/pregen-scout.png',
   'pregen.mystic': '/assets/marketplace/dornhain/pregen-mystic.png',
   'pregen.diplomat': '/assets/marketplace/dornhain/pregen-diplomat.png',
+  'tc-ch-mira-kell': '/assets/avatars/thumbs/portraits/mira-kell.webp',
+  'tc-ch-oren-vask': '/assets/avatars/thumbs/portraits/oren-vask.webp',
 } as const;
 
 export type SagatreeNativePregenId = keyof typeof SAGATREE_NATIVE_PREGEN_PORTRAIT_URLS;
@@ -18,6 +20,8 @@ const PREGEN_ID_BY_DISPLAY_NAME: Record<string, SagatreeNativePregenId> = {
   'kael schattenpfad': 'pregen.scout',
   'liora mondschein': 'pregen.mystic',
   'oskar federkiel': 'pregen.diplomat',
+  'mira kell': 'tc-ch-mira-kell',
+  'oren vask': 'tc-ch-oren-vask',
 };
 
 export function isSagatreeNativePregenId(value: string): value is SagatreeNativePregenId {
@@ -33,14 +37,15 @@ export function sagatreeNativePregenPortraitUrl(pregenId: string): string | null
 
 /** Resolve native pregen id from character display name (e.g. Liora Mondschein → pregen.mystic). */
 export function sagatreeNativePregenIdByName(displayName: string): SagatreeNativePregenId | null {
-  const id = PREGEN_ID_BY_DISPLAY_NAME[displayName.trim().toLowerCase()];
-  return id ?? null;
+  const key = displayName.trim().toLowerCase();
+  if (!Object.prototype.hasOwnProperty.call(PREGEN_ID_BY_DISPLAY_NAME, key)) return null;
+  return PREGEN_ID_BY_DISPLAY_NAME[key];
 }
 
 /** Resolve portrait path from character display name (library/session fallback). */
 export function sagatreeNativePregenPortraitUrlByName(displayName: string): string | null {
   const id = sagatreeNativePregenIdByName(displayName);
-  return id ? SAGATREE_NATIVE_PREGEN_PORTRAIT_URLS[id] : null;
+  return id ? (SAGATREE_NATIVE_PREGEN_PORTRAIT_URLS[id] ?? null) : null;
 }
 
 /** True when the display name matches a seeded Dornhain pregen. */

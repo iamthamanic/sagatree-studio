@@ -23,7 +23,8 @@ import {
   type MaterialBaseline,
   type MutableMat,
 } from './avatar-creator-shader-materials';
-import { applyHairBuckets } from './avatar-creator-shader-hair';
+import { applyHairBuckets, restoreSculptedHairRoot, upgradeSculptedHairRoot, type SolavisHairSwapEntry } from './avatar-creator-shader-hair';
+import type { AvatarLightingModeId } from '../../../domains/character/avatar';
 import {
   buildFaceUvLut,
   drawEyeTexture,
@@ -142,8 +143,22 @@ export class AvatarCreatorShaderRuntime {
    * Register materials from a dynamically mounted modular hair/beard mesh (CC-03)
    * so CC-02's 3-color hair shader tints it live without rebuilding skin/eye/lip maps.
    */
+  private readonly hairSwaps = new WeakMap<THREE.Object3D, SolavisHairSwapEntry[]>();
+  private readonly upgradedHairRoots = new Set<THREE.Object3D>();
+  private hairSoftToon = true;
+  private hairMood: 'daylight' | 'tavern' | 'cyberpunk_neon' = 'daylight';
+  /** Sync SOLAVIS-05 hair Soft-Toon strength/mood (never touches skin/eye/lip/nail caches). */
+  setHairLook(softToon: boolean, mode: AvatarLightingModeId): void {
+    if (this.hairSoftToon === softToon && this.hairMood === mode) return;
+    this.hairSoftToon = softToon; this.hairMood = mode; this.invalidateHairDirtyKeys();
+    if (this.lastStyleInput) this.applyHairOnly(this.lastStyleInput.style, this.lastStyleInput.hairColorHex);
+  }
+
   registerAdditionalMaterials(root: THREE.Object3D): void {
     if (this.disposed) return;
+    const before = this.hairSwaps.has(root);
+    upgradeSculptedHairRoot(root, this.hairSwaps, { mood: this.hairMood, softToonEnabled: this.hairSoftToon });
+    if (this.hairSwaps.has(root) || before) this.upgradedHairRoots.add(root);
     let addedHairTex = false;
     let addedBeard = false;
     let addedEyebrow = false;
@@ -188,10 +203,6 @@ export class AvatarCreatorShaderRuntime {
       if (!(obj instanceof THREE.Mesh)) return;
       for (const m of materialsOf(obj)) mats.add(m);
     });
-    if (mats.size === 0) return;
-    this.hairMaterials = this.hairMaterials.filter((m) => !mats.has(m));
-    this.beardMaterials = this.beardMaterials.filter((m) => !mats.has(m));
-    this.eyebrowMaterials = this.eyebrowMaterials.filter((m) => !mats.has(m));
     for (const m of mats) {
       const b = this.baselineMap.get(m);
       if (b) {
@@ -199,6 +210,12 @@ export class AvatarCreatorShaderRuntime {
         this.baselineMap.delete(m);
       }
     }
+    restoreSculptedHairRoot(root, this.hairSwaps);
+    this.upgradedHairRoots.delete(root);
+    if (mats.size === 0) return;
+    this.hairMaterials = this.hairMaterials.filter((m) => !mats.has(m));
+    this.beardMaterials = this.beardMaterials.filter((m) => !mats.has(m));
+    this.eyebrowMaterials = this.eyebrowMaterials.filter((m) => !mats.has(m));
   }
 
   private applyHairOnly(style: AvatarCreatorStyleV1, hairColorHex: string): void {
@@ -212,6 +229,8 @@ export class AvatarCreatorShaderRuntime {
       lastEyebrowKey: this.lastEyebrowKey,
       hairRedrawCount: this.hairRedrawCount,
       hairTex: this.hairTex,
+      softToonEnabled: this.hairSoftToon,
+      lightingMood: this.hairMood,
       ensureHairCanvas: () => this.ensureCanvas('hair', HAIR_SIZE),
       ensureHairTexture: (canvas: HTMLCanvasElement) =>
         this.ensureTexture('hair', canvas, THREE.SRGBColorSpace),
@@ -703,6 +722,8 @@ export class AvatarCreatorShaderRuntime {
   }
 
   unbind(): void {
+    for (const r of this.upgradedHairRoots) restoreSculptedHairRoot(r, this.hairSwaps);
+    this.upgradedHairRoots.clear();
     for (const b of this.baselineMap.values()) {
       restoreBaseline(b);
     }

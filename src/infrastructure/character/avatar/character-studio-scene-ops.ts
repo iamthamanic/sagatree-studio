@@ -14,6 +14,7 @@ import type { LookRuntime } from '../../look/look-runtime';
 import type { LookRuntimeApplyResult, LookPostFxController } from '../../look/look-runtime-types';
 import type { AvatarLightingModeId } from '../../../domains/character/avatar';
 import type { CharacterStudioPostFx } from './character-studio-postfx';
+import type { CharacterStudioSolavisLookController } from './character-studio-solavis-look';
 import type { StudioEnvironmentIblManager } from './character-studio-lighting';
 import type { MaterialStyleSnapshot, MtoonStyleLights } from './mtoon-style-applier';
 import type { AvatarFacialRuntime } from './avatar-facial-runtime';
@@ -196,6 +197,7 @@ export function renderStudioFrame(args: {
   postFx: CharacterStudioPostFx;
   mode: AvatarLightingModeId;
   prefersReducedMotion: boolean;
+  look?: CharacterStudioSolavisLookController;
 }): void {
   const el = args.renderer.domElement;
   const dpr = Math.max(1, args.renderer.getPixelRatio());
@@ -209,6 +211,7 @@ export function renderStudioFrame(args: {
   if (!args.postFx.render()) {
     args.renderer.render(args.scene, args.camera);
   }
+  args.look?.recordFrame(args.renderer.info, args.postFx.getActiveSamples());
 }
 
 export function attachStudioContextLossHandlers(args: {

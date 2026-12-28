@@ -229,6 +229,7 @@ def parse_args() -> dict:
     only_ids: Optional[set] = None
     export_scalp_caps_dir: Optional[Path] = None
     stylized_prototype_masculine = False
+    stylized_prototype_mira_oren = False
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -249,6 +250,11 @@ def parse_args() -> dict:
             i += 2
         elif a == "--stylized-prototype-masculine":
             stylized_prototype_masculine = True
+            i += 1
+        elif a == "--stylized-prototype-mira-oren":
+            # CC-07: Mira Kell (short/feminine) + Oren Vask (short/masculine, beard-full/masculine) ONLY
+            stylized_prototype_masculine = True
+            stylized_prototype_mira_oren = True
             i += 1
         elif a == "--variants" and i + 1 < len(argv):
             variants = [v.strip() for v in argv[i + 1].split(",") if v.strip()]
@@ -274,6 +280,7 @@ def parse_args() -> dict:
         "allow_untextured": allow_untextured,
         "export_scalp_caps_dir": export_scalp_caps_dir,
         "stylized_prototype_masculine": stylized_prototype_masculine,
+        "stylized_prototype_mira_oren": stylized_prototype_mira_oren,
         "variants": variants,
         "only_cat": only_cat,
         "only_ids": only_ids,
@@ -1984,6 +1991,7 @@ def build_for_variant(
     horn_tex: Optional[Dict[str, Path]] = None,
     export_scalp_caps_dir: Optional[Path] = None,
     stylized_prototype_masculine: bool = False,
+    stylized_prototype_mira_oren: bool = False,
 ) -> None:
     t0 = time.time()
     print(f"\n=== CC-03 Building variant: {variant} ===")
@@ -2129,7 +2137,7 @@ def build_for_variant(
             # loop always imported MakeHuman alpha planes. Opt-in ONLY for 1-figure prototype!
             use_sculpt_proto = (
                 stylized_prototype_masculine
-                and variant == "masculine"
+                and (variant == "masculine" or (stylized_prototype_mira_oren and variant == "feminine"))
                 and hid == "short"
                 and strand_tex is not None
             )
@@ -2141,13 +2149,21 @@ def build_for_variant(
                     lm,
                     strand_tex,
                     lambda name, color, **kw: make_mat(name, color, **kw),
+                    variant=variant,
                 )
                 if extras:
                     h_obj = join_meshes([h_obj, *extras], f"Hair_{hid}")
                 n_sk = transfer_shape_keys_knn(
                     h_obj, human, kd, head_preset_keys, rigid_head_group=True, head_ctx=head_ctx, prune_noise=0.0002
                 )
-                h_sources = ["blender-5.0-sculpted-hair-prototype"]
+                if stylized_prototype_mira_oren:
+                    h_sources = [
+                        "blender-5.0-sculpted-hair-mira-kell"
+                        if variant == "feminine"
+                        else "blender-5.0-sculpted-hair-oren-vask"
+                    ]
+                else:
+                    h_sources = ["blender-5.0-sculpted-hair-prototype"]
                 h_authors = ["SagaTree 0-Credit Pipeline"]
             else:
                 mrel = spec["mhclo"]
@@ -2466,6 +2482,7 @@ def main() -> None:
             horn_tex=horn_tex,
             export_scalp_caps_dir=args.get("export_scalp_caps_dir"),
             stylized_prototype_masculine=bool(args.get("stylized_prototype_masculine")),
+            stylized_prototype_mira_oren=bool(args.get("stylized_prototype_mira_oren")),
         )
     if args.get("export_scalp_caps_dir") is not None:
         print(f"\nCC-06 scalp caps exported -> {args['export_scalp_caps_dir']}")

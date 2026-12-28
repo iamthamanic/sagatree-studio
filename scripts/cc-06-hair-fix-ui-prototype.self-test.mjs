@@ -167,12 +167,13 @@ try {
     }
   }
   assert.equal(checkedHairGlbs, 45, `expected 45 hair GLBs, checked ${checkedHairGlbs}`);
-  assert.equal(checkedCapGlbs, 44, `expected 44 patched scalp caps, checked ${checkedCapGlbs}`);
-  console.log('✓ 45/45 hair GLBs <= 700 KiB & 44/44 repaired scalp caps have 0 frontal/eye verts (rest + 33/67 mix)');
+  assert.equal(checkedCapGlbs, 43, `expected 43 patched scalp caps (CC-07 sculpted short/masculine + short/feminine omit legacy cap), checked ${checkedCapGlbs}`);
+  console.log('✓ 45/45 hair GLBs <= 700 KiB & 43/43 repaired scalp caps have 0 frontal/eye verts (rest + 33/67 mix)');
 
-  // 2. Block B 1-figure stylized RPG prototype + stop-rule check
+  // 2. Block B / CC-07 sculpted reference prototypes + stop-rule check
   const protoFiles = [
     'public/assets/avatars/traits/hair/short/masculine.glb',
+    'public/assets/avatars/traits/hair/short/feminine.glb',
     'public/assets/avatars/traits/beard/beard-full/masculine.glb',
     'public/assets/avatars/traits/eyebrows/eyebrow-natural/masculine.glb',
     'public/assets/avatars/traits/head-props/horns-curved/masculine.glb',
@@ -193,11 +194,11 @@ try {
     );
   }
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'public/assets/avatars/traits/manifest.json'), 'utf8'));
-  const sculptedHair = manifest.assets.filter((e) => e.category === 'hair' && e.sources.some((s) => s.includes('sculpted-hair-prototype')));
-  const sculptedBeard = manifest.assets.filter((e) => e.category === 'beard' && e.sources.some((s) => s.includes('sculpted-beard-prototype')));
-  assert.equal(sculptedHair.length, 1, 'stop-rule: only 1 sculpted hair prototype allowed');
+  const sculptedHair = manifest.assets.filter((e) => e.category === 'hair' && e.sources.some((s) => /sculpted-hair-(prototype|mira-kell|oren-vask)/.test(s)));
+  const sculptedBeard = manifest.assets.filter((e) => e.category === 'beard' && e.sources.some((s) => /sculpted-beard-prototype/.test(s)));
+  assert.equal(sculptedHair.length, 2, 'stop-rule: only 2 sculpted hair reference styles (Mira + Oren) allowed');
   assert.equal(sculptedBeard.length, 1, 'stop-rule: only 1 sculpted beard prototype allowed');
-  console.log('✓ Block B 1-figure prototype opaque+PBR+face-presets; stop-rule honored (1 hair + 1 beard sculpted)');
+  console.log('✓ CC-07 reference prototypes opaque+PBR+face-presets; stop-rule honored (2 hair + 1 beard sculpted)');
 
   // 3. Domain + Runtime checks: beardColor/eyebrowColor validation & cache separation
   const domainOut = path.join(tmpDir, 'domain.mjs');

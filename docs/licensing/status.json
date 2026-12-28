@@ -1,10 +1,10 @@
 {
-  "updated_at": "2026-12-27T19:29:41.675Z",
+  "updated_at": "2026-12-28T01:26:19.636Z",
   "open_source_release_ready": false,
   "contributor_rights": "pending_owner_attestation",
   "asset_inventory": {
-    "total": 890,
-    "cleared": 471,
+    "total": 892,
+    "cleared": 473,
     "reserved": 9,
     "excluded": 214,
     "owner_pending": 196,

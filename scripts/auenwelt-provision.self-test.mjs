@@ -198,8 +198,62 @@ try {
       assert(typeof sheet.nativeSourceId === 'string' && sheet.nativeSourceId.startsWith('tc-ch-'), 'tc-ch native id');
       assert(!sheet.copiedFrom, 'native character sheet has no copiedFrom');
     }
+    if (row.name === 'Mira Kell') {
+      assert(sheet.race === 'human', 'Mira Kell race human');
+      assert(sheet.appearance?.gender_reading === 'feminine-read', 'Mira Kell feminine-read');
+      assert(
+        sheet.appearance?.avatar?.model_url === '/assets/avatars/species/sagatree-master-feminine-v1.vrm?v=cc01-master1',
+        'Mira Kell feminine master vrm',
+      );
+      assert(sheet.appearance?.avatar?.traits?.hair === 'short', 'Mira Kell short hair');
+      assert(sheet.appearance?.avatar?.creator_style?.contractVersion === 'SagaTreeAvatarCreatorStyleV1', 'Mira Kell contractVersion');
+      assert(sheet.appearance?.avatar?.morph?.contractVersion === 'SagaTreeAvatarMorphV1', 'Mira Kell morph contractVersion');
+      assert(sheet.appearance?.avatar?.creator_style?.hair?.eyebrowTraitId === 'eyebrow-arched', 'Mira Kell eyebrow-arched');
+    }
+    if (row.name === 'Oren Vask') {
+      assert(sheet.race === 'human', 'Oren Vask race human');
+      assert(sheet.appearance?.gender_reading === 'masculine-read', 'Oren Vask masculine-read');
+      assert(
+        sheet.appearance?.avatar?.model_url === '/assets/avatars/species/sagatree-master-masculine-v1.vrm?v=cc01-master1',
+        'Oren Vask masculine master vrm',
+      );
+      assert(sheet.appearance?.avatar?.traits?.hair === 'short', 'Oren Vask short hair');
+      assert(sheet.appearance?.avatar?.creator_style?.contractVersion === 'SagaTreeAvatarCreatorStyleV1', 'Oren Vask contractVersion');
+      assert(sheet.appearance?.avatar?.morph?.contractVersion === 'SagaTreeAvatarMorphV1', 'Oren Vask morph contractVersion');
+      assert(sheet.appearance?.avatar?.creator_style?.hair?.beardTraitId === undefined, 'Oren Vask clean-shaven (omitted)');
+      assert(sheet.appearance?.avatar?.creator_style?.hair?.eyebrowTraitId === 'eyebrow-thick', 'Oren Vask eyebrow-thick');
+    }
     assert(!['Wirtin Mara', 'Stadtwache Torm', 'Bandit Rusk', 'Banditin Vexa'].includes(row.name), `NPC must not be a playable copy: ${row.name}`);
   }
+
+  // Verify backfill when appearance.avatar is absent, AND preservation of user avatar edits on re-provision.
+  const miraRow = db
+    .prepare(`SELECT id, sheet_json FROM characters WHERE owner_user_id = ? AND name = 'Mira Kell' LIMIT 1`)
+    .get(O.actorId);
+  const orenRow = db
+    .prepare(`SELECT id, sheet_json FROM characters WHERE owner_user_id = ? AND name = 'Oren Vask' LIMIT 1`)
+    .get(O.actorId);
+  const miraNoAvatar = JSON.parse(miraRow.sheet_json);
+  delete miraNoAvatar.appearance;
+  db.prepare(`UPDATE characters SET sheet_json = ? WHERE id = ?`).run(JSON.stringify(miraNoAvatar), miraRow.id);
+  const orenCustom = JSON.parse(orenRow.sheet_json);
+  orenCustom.appearance.hair_color = '#AA2211';
+  orenCustom.appearance.avatar.colors.hair = '#AA2211';
+  orenCustom.appearance.avatar.creator_style.hair.baseColor = '#AA2211';
+  db.prepare(`UPDATE characters SET sheet_json = ? WHERE id = ?`).run(JSON.stringify(orenCustom), orenRow.id);
+  const reprov = provision(O, { dryRun: false, fixtureDir });
+  assert(reprov.ok, `reprovision avatar backfill: ${reprov.ok ? '' : reprov.error}`);
+  const miraBackfillAfter = JSON.parse(db.prepare(`SELECT sheet_json FROM characters WHERE id = ?`).get(miraRow.id).sheet_json);
+  const orenBackfillAfter = JSON.parse(db.prepare(`SELECT sheet_json FROM characters WHERE id = ?`).get(orenRow.id).sheet_json);
+  assert(
+    miraBackfillAfter.appearance?.avatar?.preset === 'human-feminine',
+    'Mira Kell missing appearance.avatar is backfilled on re-provision',
+  );
+  assert(
+    orenBackfillAfter.appearance?.avatar?.colors?.hair === '#AA2211' && orenBackfillAfter.appearance?.hair_color === '#AA2211',
+    'Oren Vask user-customized appearance.avatar is preserved on re-provision',
+  );
+  db.prepare(`UPDATE characters SET sheet_json = ? WHERE id = ?`).run(orenRow.sheet_json, orenRow.id);
 
   const loreCount = db
     .prepare(`SELECT COUNT(*) AS n FROM lore_articles WHERE owner_user_id = ? AND project_id = ?`)

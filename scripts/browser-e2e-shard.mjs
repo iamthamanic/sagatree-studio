@@ -27,6 +27,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const SPEC_WEIGHT_SECONDS = Object.freeze({
   'character-editor.spec.ts': 240,
   'validate-character-editor-rules-ux.spec.ts': 160,
+  'cc-07-golden-ref-mira-oren.spec.ts': 120,
+  'cc-06-hair-fix-ui-prototype.spec.ts': 90,
   'terra-cona-city-interiors.spec.ts': 120,
   'terra-cona-world-editor.spec.ts': 150,
   'terra-cona-thumbnails-ux.spec.ts': 90,
