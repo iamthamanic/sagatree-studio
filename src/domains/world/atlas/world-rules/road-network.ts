@@ -120,6 +120,101 @@ function computeRoadBounds(points: readonly (readonly [number, number])[]): {
   return { minX, maxX, minZ, maxZ };
 }
 
+function hitsOtherSettlement(
+  settlements: readonly WorldSettlementNode[],
+  fromId: string,
+  toId: string,
+  x: number,
+  z: number,
+  padWu: number,
+): boolean {
+  for (let i = 0; i < settlements.length; i += 1) {
+    const s = settlements[i]!;
+    if (s.id === fromId || s.id === toId) continue;
+    const minDist = s.radiusWu + padWu;
+    const dx = x - s.x;
+    const dz = z - s.z;
+    if (dx * dx + dz * dz < minDist * minDist) return true;
+  }
+  return false;
+}
+
+function deflectAroundOtherSettlements(
+  inputPts: Array<[number, number]>,
+  settlements: readonly WorldSettlementNode[],
+  fromId: string,
+  toId: string,
+  padWu: number,
+  fallbackNx: number,
+  fallbackNz: number,
+): Array<[number, number]> {
+  let pts = inputPts.map(([x, z]): [number, number] => [x, z]);
+  for (let pass = 0; pass < 2; pass += 1) {
+    // Pass 1: push interior waypoints radially outside any intervening settlement footprint.
+    for (let i = 1; i < pts.length - 1; i += 1) {
+      let [px, pz] = pts[i]!;
+      for (let j = 0; j < settlements.length; j += 1) {
+        const s = settlements[j]!;
+        if (s.id === fromId || s.id === toId) continue;
+        const minR = s.radiusWu + padWu;
+        const dx = px - s.x;
+        const dz = pz - s.z;
+        const d = Math.hypot(dx, dz);
+        if (d < minR) {
+          const outR = minR + 1.2;
+          if (d > 1e-4) {
+            px = s.x + (dx / d) * outR;
+            pz = s.z + (dz / d) * outR;
+          } else {
+            px = s.x + fallbackNx * outR;
+            pz = s.z + fallbackNz * outR;
+          }
+        }
+      }
+      pts[i] = [px, pz];
+    }
+
+    // Pass 2: subdivide segments whose chord cuts through an intervening settlement.
+    const next: Array<[number, number]> = [pts[0]!];
+    for (let i = 0; i + 1 < pts.length; i += 1) {
+      const a = pts[i]!;
+      const b = pts[i + 1]!;
+      const abX = b[0] - a[0];
+      const abZ = b[1] - a[1];
+      const lenSq = abX * abX + abZ * abZ;
+      let hitDetour: [number, number] | null = null;
+      if (lenSq > 1e-4) {
+        for (let j = 0; j < settlements.length; j += 1) {
+          const s = settlements[j]!;
+          if (s.id === fromId || s.id === toId) continue;
+          const minR = s.radiusWu + padWu;
+          const t = Math.max(0, Math.min(1, ((s.x - a[0]) * abX + (s.z - a[1]) * abZ) / lenSq));
+          if (t <= 0.02 || t >= 0.98) continue;
+          const cx = a[0] + abX * t;
+          const cz = a[1] + abZ * t;
+          const dx = cx - s.x;
+          const dz = cz - s.z;
+          const d = Math.hypot(dx, dz);
+          if (d < minR) {
+            const outR = minR + 1.6;
+            if (d > 1e-4) {
+              hitDetour = [s.x + (dx / d) * outR, s.z + (dz / d) * outR];
+            } else {
+              const sLen = Math.sqrt(lenSq);
+              hitDetour = [s.x + (-abZ / sLen) * outR, s.z + (abX / sLen) * outR];
+            }
+            break;
+          }
+        }
+      }
+      if (hitDetour) next.push(hitDetour);
+      next.push(b);
+    }
+    pts = next;
+  }
+  return pts;
+}
+
 function routeOverlandRoad(
   id: string,
   tier: WorldRoadTier,
@@ -135,8 +230,8 @@ function routeOverlandRoad(
   const totalDist = Math.hypot(dx, dz);
   if (totalDist < 6) return null;
 
-  const trimStart = Math.min(from.radiusWu * 0.88, totalDist * 0.25);
-  const trimEnd = Math.min(to.radiusWu * 0.88, totalDist * 0.25);
+  const trimStart = Math.min(from.radiusWu * 0.96, totalDist * 0.35);
+  const trimEnd = Math.min(to.radiusWu * 0.96, totalDist * 0.35);
   const ux = dx / totalDist;
   const uz = dz / totalDist;
   const nx = -uz;
@@ -155,7 +250,7 @@ function routeOverlandRoad(
   const bendAmp = Math.min(18, effDist * 0.085) * (hashUnit(seed, 1) > 0.5 ? 1 : -1);
   const bendFreq = 1 + Math.floor(hashUnit(seed, 2) * 2);
 
-  const offsets = [0, 6, -6, 12, -12, 18, -18, 26, -26, 36, -36];
+  const offsets = [0, 8, -8, 16, -16, 26, -26, 38, -38, 52, -52, 68, -68];
   const rawPts: Array<[number, number]> = [[startX, startZ]];
   let prevX = startX;
   let prevZ = startZ;
@@ -164,6 +259,7 @@ function routeOverlandRoad(
   for (let i = 1; i < segCount; i += 1) {
     const t = i / segCount;
     const envelope = Math.sin(t * Math.PI);
+    const detourScale = Math.max(0.45, envelope);
     const organicOff = Math.sin(t * Math.PI * bendFreq + hashUnit(seed, 3) * 1.4) * bendAmp * envelope;
     const baseX = startX + (endX - startX) * t + nx * organicOff;
     const baseZ = startZ + (endZ - startZ) * t + nz * organicOff;
@@ -174,7 +270,7 @@ function routeOverlandRoad(
     let bestCost = Infinity;
 
     for (let o = 0; o < offsets.length; o += 1) {
-      const off = offsets[o]! * envelope;
+      const off = offsets[o]! * detourScale;
       const cx = baseX + nx * off;
       const cz = baseZ + nz * off;
       const elev = input.sampleElevation(cx, cz);
@@ -183,12 +279,14 @@ function routeOverlandRoad(
       const segGrade = Math.abs(elev - prevElev) / stepDist;
       const inLake = input.isLakeWater ? input.isLakeWater(cx, cz, 2.5) : false;
       const nearRiv = isNearAnyRiver(input.rivers, cx, cz, 5.5);
+      const inOtherSettlement = hitsOtherSettlement(input.settlements, from.id, to.id, cx, cz, widthWu * 0.5 + 2.5);
 
       let cost =
         Math.abs(off) * 0.08 +
         Math.max(0, slope - maxSlope * 0.65) * 65 +
         Math.max(0, segGrade - maxSlope * 0.7) * 140;
       if (inLake) cost += 260;
+      if (inOtherSettlement) cost += 320;
       if (elev <= 0.12) {
         cost += nearRiv ? 10 : 240 + Math.abs(elev) * 25;
       } else if (elev > 16) {
@@ -209,7 +307,8 @@ function routeOverlandRoad(
   }
   rawPts.push([endX, endZ]);
 
-  let pts = rawPts;
+  const avoidPad = widthWu * 0.5 + 1.5;
+  let pts = deflectAroundOtherSettlements(rawPts, input.settlements, from.id, to.id, avoidPad, nx, nz);
   for (let pass = 0; pass < 2; pass += 1) {
     const next: Array<[number, number]> = [pts[0]!];
     for (let i = 1; i < pts.length - 1; i += 1) {
@@ -221,7 +320,8 @@ function routeOverlandRoad(
       const smElev = input.sampleElevation(sx, sz);
       const smLake = input.isLakeWater ? input.isLakeWater(sx, sz, 2.0) : false;
       const smSlope = sampleSlope(input.sampleElevation, sx, sz);
-      if (!smLake && smElev > 0.18 && smSlope <= maxSlope * 1.15) {
+      const smOther = hitsOtherSettlement(input.settlements, from.id, to.id, sx, sz, widthWu * 0.5 + 2.0);
+      if (!smLake && !smOther && smElev > 0.18 && smSlope <= maxSlope * 1.15) {
         next.push([sx, sz]);
       } else {
         next.push(cur);
@@ -230,6 +330,7 @@ function routeOverlandRoad(
     next.push(pts[pts.length - 1]!);
     pts = next;
   }
+  pts = deflectAroundOtherSettlements(pts, input.settlements, from.id, to.id, avoidPad, nx, nz);
 
   let wetRunWu = 0;
   let maxWetRunWu = 0;
@@ -257,6 +358,9 @@ function routeOverlandRoad(
       const mz = a[1] + (b[1] - a[1]) * f;
       const elev = input.sampleElevation(mx, mz);
       const inLake = input.isLakeWater ? input.isLakeWater(mx, mz, 0.25) : false;
+      if (hitsOtherSettlement(input.settlements, from.id, to.id, mx, mz, widthWu * 0.5 + 1.5)) {
+        return null;
+      }
       const nearRiv = isNearAnyRiver(input.rivers, mx, mz, 5.2);
       if (inLake) {
         totalLakeWetWu += dStep;

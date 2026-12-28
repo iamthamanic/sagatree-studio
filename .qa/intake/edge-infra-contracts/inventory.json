@@ -40673,7 +40673,7 @@
           },
           {
             "path": "src/domains/world/atlas/world-rules/road-network.ts",
-            "sha256": "c23b7371a533219e56a57b135666b153928417d19bddc20d1e90c8e964db9ddc"
+            "sha256": "02125b3f6c2aac062e32a8050fdbab4d6c598828b8dc86820577106d13e6d98f"
           },
           {
             "path": "src/domains/world/atlas/world-rules/types.ts",
@@ -41365,7 +41365,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "d8ba0220963b147d3f8734859f8b03fb0ad1408ae85354a5b56bed9f156617f6",
+      "sourceContractSha256": "bf4bea83b2dfc9ce7cb51253d6bfb2fbd35372cc73d51c7a899c55b782b1140f",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

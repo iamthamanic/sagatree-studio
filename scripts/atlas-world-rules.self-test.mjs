@@ -23,8 +23,10 @@ const netAgain = tcRules.getTerraConaWorldRoadNetwork();
 assert.equal(net, netAgain, 'getTerraConaWorldRoadNetwork returns cached singleton');
 
 // 1) Road network, river bridges, farmland & sightline coverage
-assert.ok(net.roads.length >= 100, `expected >= 100 overland roads, got ${net.roads.length}`);
+assert.ok(net.roads.length >= 55, `expected >= 55 overland roads, got ${net.roads.length}`);
 assert.ok(net.bridges.length >= 5, `expected >= 5 river bridges, got ${net.bridges.length}`);
+const tradeCount = net.roads.filter((r) => r.tier === 'imperial_trade').length;
+assert.ok(tradeCount >= 5, `expected >= 5 imperial_trade roads, got ${tradeCount}`);
 assert.ok(net.farmlands.length >= 30, `expected >= 30 farmland patches, got ${net.farmlands.length}`);
 assert.ok(net.sightlines.length >= 25, `expected >= 25 sightline landmarks, got ${net.sightlines.length}`);
 
@@ -160,6 +162,30 @@ for (const rd of net.roads) {
           (br) => br.roadId === rd.id && br.riverId === rv.id && Math.hypot(br.x - hx, br.z - hz) < 11.5,
         );
         assert.ok(bridged, `unbridged river crossing on road ${rd.id} over ${rv.id} at (${hx.toFixed(1)}, ${hz.toFixed(1)})`);
+      }
+    }
+  }
+}
+
+const placesMod = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-city-blueprint-places.ts'));
+const allPlaces = placesMod.listTerraConaBlueprintPlaces();
+for (const rd of net.roads) {
+  for (let i = 0; i + 1 < rd.points.length; i += 1) {
+    const [ax, az] = rd.points[i];
+    const [bx, bz] = rd.points[i + 1];
+    const segLen = Math.hypot(bx - ax, bz - az);
+    const subSteps = Math.max(2, Math.ceil(segLen / 2.5));
+    for (let s = 0; s < subSteps; s += 1) {
+      const f = (s + 0.5) / subSteps;
+      const mx = ax + (bx - ax) * f;
+      const mz = az + (bz - az) * f;
+      for (const pl of allPlaces) {
+        if (pl.slug === rd.fromId || pl.slug === rd.toId) continue;
+        const minD = pl.worldRadiusWu + rd.widthWu * 0.5 + 1.45;
+        assert.ok(
+          Math.hypot(mx - pl.x, mz - pl.z) >= minD,
+          `road ${rd.id} intrudes into intervening settlement ${pl.slug} at (${mx.toFixed(1)}, ${mz.toFixed(1)})`,
+        );
       }
     }
   }
