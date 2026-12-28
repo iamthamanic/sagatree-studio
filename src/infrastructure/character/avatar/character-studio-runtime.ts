@@ -19,8 +19,8 @@ import {
   type RuntimeTraitOverlay,
 } from '../../../domains/character/avatar';
 import { AvatarCreatorShaderRuntime } from './avatar-creator-shader-runtime';
-import { AvatarIdlePoseRuntime } from './avatar-idle-pose-runtime';
-import { CharacterStudioSolavisActorsBridge } from './character-studio-solavis-actors';
+import { extractMuscleWeightsFromBody, inferMasterVariantFromUrl } from './avatar-creator-shader-muscle';
+import { AvatarIdlePoseRuntime } from './avatar-idle-pose-runtime'; import { CharacterStudioSolavisActorsBridge } from './character-studio-solavis-actors';
 import { CharacterStudioPostFx } from './character-studio-postfx'; import { CharacterStudioSolavisLookController } from './character-studio-solavis-look';
 import { AvatarModularTraitsRuntime, type ModularTraitLoadStateEvent } from './avatar-modular-traits-runtime';
 import { resolveModularBodyVariantFromModelUrl } from './trait-asset-allowlist';
@@ -792,10 +792,10 @@ export class CharacterStudioRuntime {
     if (forceInvalidate) this.creatorShaderRuntime.invalidateDirtyKeys(); this.creatorShaderRuntime.setHairLook(this.mtoonStyleEnabled, this.lightingMode);
     this.creatorShaderRuntime.applyStyle({
       style: validateAvatarCreatorStyle(avatar.creator_style),
-      skinColorHex: avatar.colors.skin || '#F5E6D3',
-      hairColorHex: avatar.colors.hair || '#231D1A',
-      age: this.pendingMorph?.age ?? avatar.morph?.age ?? 0,
-      renderMode: this.mtoonStyleEnabled ? 'mtoon' : 'pbr',
+      skinColorHex: avatar.colors.skin || '#F5E6D3', hairColorHex: avatar.colors.hair || '#231D1A',
+      age: this.pendingMorph?.age ?? avatar.morph?.age ?? 0, renderMode: this.mtoonStyleEnabled ? 'mtoon' : 'pbr',
+      muscleWeights: extractMuscleWeightsFromBody(this.pendingMorph?.body ?? avatar.morph?.body),
+      masterVariant: inferMasterVariantFromUrl(this.faceAnchorsModelUrl ?? avatar.model_url),
     });
   }
 
@@ -863,7 +863,7 @@ export class CharacterStudioRuntime {
     const earsTraitId = this.currentAvatar ? (resolveEffectiveTraits(this.currentAvatar.traits, this.runtimeOverlays).traits.ears ?? this.currentAvatar.traits.ears ?? null) : null;
     applyMorphStateToRoot({ root: this.currentRoot, morph, speciesId: this.currentSpeciesId, earsTraitId, faceTriangle: this.currentAvatar?.creator_style?.faceTriangle, suppressBodyHeight: this.loadedModelIsFirstPartyMaster }); this.solavisLook.syncVisibility();
     this.modularTraitsRuntime.syncMorphState(morph, this.currentSpeciesId, this.currentAvatar?.creator_style?.faceTriangle);
-    this.syncModelContainerScale();
+    if (this.loadedModelIsFirstPartyMaster && this.currentAvatar) this.applyCreatorStyle(this.currentAvatar); this.syncModelContainerScale();
     if (speciesChanged && !this.inspectMode && !this.faceMappingAuthoringActive) {
       this.lastFramedSpeciesId = this.currentSpeciesId; this.lastCameraFrame = 'full';
       this.fitCamera();

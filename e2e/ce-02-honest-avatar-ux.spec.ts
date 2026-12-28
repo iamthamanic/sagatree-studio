@@ -56,7 +56,7 @@ test('CE-02: honest trait notice, collapsed unsupported morph groups, editable c
   expect(await speciesSelect.evaluate((el) => el.tagName.toLowerCase())).not.toBe('select');
   expect(await speciesSelect.getAttribute('role')).toBe('combobox');
 
-  // On the CC-05A master VRM, all 66 body/face morph targets + Alter (sd_age) are live (67 sliders incl. Age + Height).
+  // On the CC-07B master VRM, all 75 body/face morph targets + Alter (sd_age) are live (76 sliders incl. Age + Height).
   await expect(page.getByTestId('avatar-morph-age')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId('avatar-morph-body-unsupported')).toHaveCount(0);
   await expect(page.getByTestId('avatar-morph-face-unsupported')).toHaveCount(0);
@@ -77,15 +77,15 @@ test('CE-02: honest trait notice, collapsed unsupported morph groups, editable c
       }
     }
   }
-  await expect(morphEditor.locator('[role="slider"]')).toHaveCount(67);
+  await expect(morphEditor.locator('[role="slider"]')).toHaveCount(76);
 
-  // Verify themed Radix Select opens, picks Elf, and preset confirm dialog shows honest 66-of-66 count.
+  // Verify themed Radix Select opens, picks Elf, and preset confirm dialog shows honest 75-of-75 count.
   await speciesSelect.click();
   await page.getByRole('option', { name: 'Elf' }).click();
   await page.getByTestId('avatar-morph-species-apply').click();
   const confirmDialog = page.getByRole('alertdialog', { name: 'Species-Preset bestätigen' });
   await expect(confirmDialog).toBeVisible();
-  await expect(confirmDialog).toContainText('66 von 66 Morphs auf diesem Modell sichtbar');
+  await expect(confirmDialog).toContainText('75 von 75 Morphs auf diesem Modell sichtbar');
   await confirmDialog.getByRole('button', { name: 'Eigene Werte behalten' }).click();
   await expect(confirmDialog).toHaveCount(0);
 

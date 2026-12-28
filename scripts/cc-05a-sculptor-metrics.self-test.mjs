@@ -30,7 +30,7 @@ try {
   const mod = await import(pathToFileURL(out).href);
 
   // 1. Key counts & measurement spec parity
-  assert.equal(mod.AVATAR_MORPH_BODY_KEYS.length, 27, 'expected 27 body morph keys');
+  assert.equal(mod.AVATAR_MORPH_BODY_KEYS.length, 36, 'expected 36 body morph keys');
   assert.equal(mod.AVATAR_MORPH_FACE_KEYS.length, 39, 'expected 39 face morph keys');
   for (const k of [...mod.AVATAR_MORPH_BODY_KEYS, ...mod.AVATAR_MORPH_FACE_KEYS]) {
     assert.ok(mod.AVATAR_MORPH_MEASUREMENT_SPECS[k], `missing measurement spec for ${k}`);
@@ -41,7 +41,7 @@ try {
   }
   assert.equal(mod.morphToPercent(-0.5), -50);
   assert.equal(mod.percentToMorph(75), 0.75);
-  console.log('✓ 66 morph keys (27 body + 39 face) & cm/% round-trips');
+  console.log('✓ 75 morph keys (36 body + 39 face) & cm/% round-trips');
 
   // 2. Age (0..1000 years) <-> sd_age (0..1)
   assert.equal(mod.ageYearsToMorphWeight(0), 0);
@@ -95,9 +95,9 @@ try {
       assert.ok(targetNames.has(`sd_face_${k}_neg`), `${variant} missing sd_face_${k}_neg`);
     }
     assert.ok(targetNames.has('sd_age'), `${variant} missing sd_age`);
-    assert.equal(targetNames.size, 199, `${variant} expected 199 morph targetNames (66*2+1+6+8+52), got ${targetNames.size}`);
+    assert.equal(targetNames.size, 217, `${variant} expected 217 morph targetNames (75*2+1+6+8+52), got ${targetNames.size}`);
   }
-  console.log('✓ 3/3 Master VRMs carry all 66 bipolar morphs (199 shape keys, <= 10 MiB)');
+  console.log('✓ 3/3 Master VRMs carry all 75 bipolar morphs (217 shape keys, <= 10 MiB)');
 
   // 5. All 8 face-preset WebP thumbnails & tooltip descriptions
   assert.equal(mod.FACE_PRESET_CATALOG.length, 8);

@@ -519,16 +519,38 @@ export function AvatarMorphEditorPanels({
           {bodyNonHeightMeta.length > 0 ? (
             <div className="space-y-2.5">
               {AVATAR_MORPH_BODY_REGIONS.map((region) => {
-                const items = bodyNonHeightMeta.filter(
-                  (m) => AVATAR_MORPH_MEASUREMENT_SPECS[m.key].region === region.id,
-                );
+                const muscleLabels: Readonly<Record<string, string>> =
+                  region.id === 'muscles'
+                    ? {
+                        muscleDefinition: t('editors.character.avatar.muscles.muscleDefinition'),
+                        chestMuscle: t('editors.character.avatar.muscles.chestMuscle'),
+                        absDefinition: t('editors.character.avatar.muscles.absDefinition'),
+                        shoulderMuscle: t('editors.character.avatar.muscles.shoulderMuscle'),
+                        backMuscle: t('editors.character.avatar.muscles.backMuscle'),
+                        upperArmMuscle: t('editors.character.avatar.muscles.upperArmMuscle'),
+                        forearmMuscle: t('editors.character.avatar.muscles.forearmMuscle'),
+                        thighMuscle: t('editors.character.avatar.muscles.thighMuscle'),
+                        calfMuscle: t('editors.character.avatar.muscles.calfMuscle'),
+                      }
+                    : {};
+                const items = bodyNonHeightMeta
+                  .filter((m) => AVATAR_MORPH_MEASUREMENT_SPECS[m.key].region === region.id)
+                  .map((m) => (muscleLabels[m.key] ? { ...m, labelDe: muscleLabels[m.key] } : m));
+                const localizedRegion =
+                  region.id === 'muscles'
+                    ? {
+                        ...region,
+                        labelDe: t('editors.character.avatar.muscles.regionLabel'),
+                        descriptionDe: t('editors.character.avatar.muscles.regionDesc'),
+                      }
+                    : region;
                 const modifiedCount = items.filter(
                   (m) => Math.abs(draft.body[m.key as AvatarMorphBodyKey] ?? 0) > 0.01,
                 ).length;
                 return (
                   <MorphRegionAccordion
                     key={region.id}
-                    region={region}
+                    region={localizedRegion}
                     items={items}
                     isOpen={openBodyRegions.has(region.id)}
                     onToggle={() => toggleBodyRegion(region.id)}

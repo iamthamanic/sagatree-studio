@@ -210,16 +210,125 @@ def build_master_2k_maps(variant: str, ao_png: Path, zone_png: Path, out_dir: Pa
     )
 
 
+def build_muscle_maps(
+    variant: str,
+    height_png: Path,
+    mask_a_png: Path,
+    mask_b_png: Path,
+    out_dir: Path,
+) -> None:
+    """
+    CC-07B: Compile Blender-rasterized 3D-to-UV muscle heightfield & masks into compact
+    runtime CC0-1.0 maps:
+      - sagatree-master-<variant>-muscle-normal.jpg  (1024x1024 OpenGL +Y tangent normal)
+      - sagatree-master-<variant>-muscle-ao.jpg      (1024x1024 anatomical crease/cavity AO)
+      - sagatree-master-<variant>-muscle-mask-a.png  (512x512 RGBA: R=chest,G=abs,B=sh/uarm,A=back)
+      - sagatree-master-<variant>-muscle-mask-b.png  (512x512 RGB: R=forearm,G=thigh,B=calf)
+    """
+    out_dir.mkdir(parents=True, exist_ok=True)
+    h_size = 1024
+    m_size = 512
+
+    h_img = Image.open(height_png).convert("L").resize((h_size, h_size), Image.Resampling.BILINEAR)
+    # Softly smooth heightfield so anatomical muscle planes & grooves flow organically (zero stairstep!)
+    h_smooth = h_img.filter(ImageFilter.GaussianBlur(radius=3.2))
+    h_bytes = h_smooth.tobytes()
+
+    norm_buf = bytearray(h_size * h_size * 3)
+    ao_buf = bytearray(h_size * h_size)
+    slope_gain = 10.5 if variant == "masculine" else (8.5 if variant == "feminine" else 9.5)
+
+    for y in range(h_size):
+        ym = (y - 1 if y > 0 else 0) * h_size
+        yp = (y + 1 if y < h_size - 1 else h_size - 1) * h_size
+        row = y * h_size
+        for x in range(h_size):
+            xm = x - 1 if x > 0 else 0
+            xp = x + 1 if x < h_size - 1 else h_size - 1
+            idx = row + x
+
+            # OpenGL / glTF +Y up (Pillow y increases down)
+            dx = (h_bytes[row + xm] - h_bytes[row + xp]) / 255.0
+            dy = (h_bytes[yp + x] - h_bytes[ym + x]) / 255.0
+            nx = max(-0.82, min(0.82, dx * slope_gain))
+            ny = max(-0.82, min(0.82, dy * slope_gain))
+            nz = math.sqrt(max(0.18, 1.0 - nx * nx - ny * ny))
+
+            p = idx * 3
+            norm_buf[p] = int(round((nx * 0.5 + 0.5) * 255.0))
+            norm_buf[p + 1] = int(round((ny * 0.5 + 0.5) * 255.0))
+            norm_buf[p + 2] = int(round((nz * 0.5 + 0.5) * 255.0))
+
+            # Anatomical crease AO: depressions (h < 128) darken softly; peaks remain bright (255)
+            hv = (h_bytes[idx] - 128.0) / 128.0  # [-1..+1]
+            if hv < 0.0:
+                ao_v = max(0.32, 1.0 + hv * 0.85)
+            else:
+                ao_v = 1.0
+            ao_buf[idx] = int(round(ao_v * 255.0))
+
+    norm_path = out_dir / f"sagatree-master-{variant}-muscle-normal.jpg"
+    ao_path = out_dir / f"sagatree-master-{variant}-muscle-ao.jpg"
+    ma_path = out_dir / f"sagatree-master-{variant}-muscle-mask-a.png"
+    mb_path = out_dir / f"sagatree-master-{variant}-muscle-mask-b.png"
+
+    Image.frombytes("RGB", (h_size, h_size), bytes(norm_buf)).save(
+        norm_path, format="JPEG", quality=92, subsampling=0, optimize=True
+    )
+    Image.frombytes("L", (h_size, h_size), bytes(ao_buf)).filter(
+        ImageFilter.GaussianBlur(radius=1.0)
+    ).save(ao_path, format="JPEG", quality=90, optimize=True)
+
+    # Keep mask PNGs strictly opaque RGB (Canvas2D premultiplied alpha destroys RGB where A=0!).
+    # mask-a.png (RGB): R=chest/clavicle, G=abs/obliques/serratus, B=shoulders/upper-arms
+    # mask-b.png (RGB): R=forearms/hands, G=thighs/knees, B=calves
+    # mask-back.png (L): back/latissimus mask stored as separate opaque grayscale PNG.
+    ma_rgba = Image.open(mask_a_png).convert("RGBA").resize((m_size, m_size), Image.Resampling.BILINEAR)
+    r_ch, g_ch, b_ch, a_ch = ma_rgba.split()
+    Image.merge("RGB", (r_ch, g_ch, b_ch)).save(ma_path, format="PNG", optimize=True)
+    mb_img = Image.open(mask_b_png).convert("RGB").resize((m_size, m_size), Image.Resampling.BILINEAR)
+    mb_img.save(mb_path, format="PNG", optimize=True)
+    mback_path = out_dir / f"sagatree-master-{variant}-muscle-mask-back.png"
+    a_ch.resize((256, 256), Image.Resampling.BILINEAR).save(mback_path, format="PNG", optimize=True)
+
+    mr, mg, mb = validate_tangent_normal(norm_path)
+    print(
+        f"[prepare-master-textures] muscle {variant}: "
+        f"normal={norm_path.stat().st_size // 1024}KB mean=({mr:.1f},{mg:.1f},{mb:.1f}) "
+        f"ao={ao_path.stat().st_size // 1024}KB "
+        f"maskA={ma_path.stat().st_size // 1024}KB maskB={mb_path.stat().st_size // 1024}KB "
+        f"maskBack={mback_path.stat().st_size // 1024}KB"
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--variant", required=True, choices=["masculine", "feminine", "neutral"])
-    parser.add_argument("--ao-png", required=True)
-    parser.add_argument("--zone-png", required=True)
+    parser.add_argument("--muscle-mode", action="store_true")
+    parser.add_argument("--ao-png")
+    parser.add_argument("--zone-png")
+    parser.add_argument("--height-png")
+    parser.add_argument("--mask-a-png")
+    parser.add_argument("--mask-b-png")
     parser.add_argument("--out-dir", required=True)
     args = parser.parse_args()
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    if args.muscle_mode:
+        if not args.height_png or not args.mask_a_png or not args.mask_b_png:
+            raise SystemExit("--muscle-mode requires --height-png, --mask-a-png, --mask-b-png")
+        build_muscle_maps(
+            args.variant,
+            Path(args.height_png),
+            Path(args.mask_a_png),
+            Path(args.mask_b_png),
+            out_dir,
+        )
+        return
+
+    if not args.ao_png or not args.zone_png:
+        raise SystemExit("Standard mode requires --ao-png and --zone-png")
     lash_path = out_dir / "sagatree-master-eyelashes.png"
     build_eyelashes_rgba(lash_path)
     print(f"[prepare-master-textures] eyelashes={lash_path.stat().st_size // 1024}KB")

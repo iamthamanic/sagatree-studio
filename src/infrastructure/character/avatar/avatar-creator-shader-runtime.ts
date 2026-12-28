@@ -24,6 +24,7 @@ import {
   type MutableMat,
 } from './avatar-creator-shader-materials';
 import { applyHairBuckets, restoreSculptedHairRoot, upgradeSculptedHairRoot, type SolavisHairSwapEntry } from './avatar-creator-shader-hair';
+import { AvatarMuscleReliefCache, resolveMuscleRegionIntensities, type MasterVariantId, type MuscleRegionIntensities, type MuscleSliderWeights } from './avatar-creator-shader-muscle';
 import type { AvatarLightingModeId } from '../../../domains/character/avatar';
 import {
   buildFaceUvLut,
@@ -131,13 +132,8 @@ export class AvatarCreatorShaderRuntime {
   private eyeRedrawCount = 0;
   private hairRedrawCount = 0;
   private disposed = false;
-  private lastStyleInput: {
-    style: AvatarCreatorStyleV1;
-    skinColorHex: string;
-    hairColorHex: string;
-    age: number;
-    renderMode?: 'mtoon' | 'pbr';
-  } | null = null;
+  private readonly muscleRelief = new AvatarMuscleReliefCache();
+  private lastStyleInput: { style: AvatarCreatorStyleV1; skinColorHex: string; hairColorHex: string; age: number; renderMode?: 'mtoon' | 'pbr'; muscleWeights?: Partial<MuscleSliderWeights>; masterVariant?: MasterVariantId | null; } | null = null;
 
   /**
    * Register materials from a dynamically mounted modular hair/beard mesh (CC-03)
@@ -390,16 +386,17 @@ export class AvatarCreatorShaderRuntime {
     }
   }
 
-  private resolveSkinNormalMap(effectiveWrinkles: number): THREE.Texture | null {
+  private resolveSkinNormalMap(
+    effectiveWrinkles: number,
+    muscle: MuscleRegionIntensities,
+    muscleReady: boolean,
+  ): THREE.Texture | null {
     const firstSkin = this.skinMaterials[0];
     const bakedNormal = firstSkin ? this.baselineMap.get(firstSkin)?.originalNormalMap ?? null : null;
     const wBucket = Math.round(effectiveWrinkles * 20);
-    // Preserve baked 2K VRM normal map directly when wrinkle slider is effectively zero.
-    if (bakedNormal && wBucket === 0) {
-      return bakedNormal;
-    }
-
-    const key = `${Boolean(bakedNormal)}|${wBucket}`;
+    const hasMuscle = muscleReady && muscle.maxActive >= 0.01;
+    if (bakedNormal && wBucket === 0 && !hasMuscle) return bakedNormal;
+    const key = `${Boolean(bakedNormal)}|${wBucket}|${hasMuscle ? muscle.cacheKey : 'nom'}`;
     if (key !== this.lastSkinWrinkleNormalKey || !this.skinNormalTex) {
       let bakedSrc: CanvasImageSource | null = null;
       if (bakedNormal) {
@@ -411,15 +408,8 @@ export class AvatarCreatorShaderRuntime {
       const ctx = c?.getContext('2d');
       if (c && ctx) {
         try {
-          drawSkinNormalMap(
-            ctx,
-            SKIN_SIZE,
-            bakedSrc,
-            this.uvLut,
-            this.uvFeather,
-            this.coveredTexels,
-            effectiveWrinkles,
-          );
+          drawSkinNormalMap(ctx, SKIN_SIZE, bakedSrc, this.uvLut, this.uvFeather, this.coveredTexels, effectiveWrinkles);
+          if (hasMuscle) this.muscleRelief.compositeOntoSkinNormal(ctx, SKIN_SIZE, muscle);
           this.skinNormalTex = this.ensureTexture('skinNormal', c, THREE.NoColorSpace);
           this.skinNormalTex.needsUpdate = true;
         } catch {
@@ -436,6 +426,8 @@ export class AvatarCreatorShaderRuntime {
     hairColorHex: string;
     age: number;
     renderMode?: 'mtoon' | 'pbr';
+    muscleWeights?: Partial<MuscleSliderWeights>;
+    masterVariant?: MasterVariantId | null;
   }): void {
     if (this.disposed) return;
     this.lastStyleInput = input;
@@ -445,11 +437,15 @@ export class AvatarCreatorShaderRuntime {
     const safeHairHex = sanitizeColorHex(input.hairColorHex, '#231D1A');
     const safeAge = Number.isFinite(input.age) ? Math.max(0, Math.min(1, input.age)) : 0;
     const baseRgb = hexToRgb(safeSkinHex);
+    const variant = input.masterVariant ?? null;
+    if (variant) this.muscleRelief.ensureLoaded(variant, () => { if (!this.disposed) { this.lastSkinKey = ''; this.lastSkinWrinkleNormalKey = ''; this.onAsyncTextureReady?.(); } });
+    const muscle = resolveMuscleRegionIntensities(input.muscleWeights, variant);
+    const muscleReady = this.muscleRelief.hasReadyBundle(variant);
 
-    // 1. Skin Albedo + Emissive + PBR Maps (AO, Zone Roughness, Micro-pore/Wrinkle Normal) + Peach-Fuzz Sheen
+    // 1. Skin Albedo + Emissive + PBR Maps (AO, Zone Roughness, Micro-pore/Wrinkle/Muscle Normal) + Peach-Fuzz Sheen
     const effectiveWrinkles = Math.max(style.skin.wrinkleIntensity, safeAge * 0.85);
     const faceLayers = style.skinLayers.filter((l) => l.kind !== 'makeup_lips');
-    const skinKey = JSON.stringify([safeSkinHex, style.skin.metallic, effectiveWrinkles, faceLayers]);
+    const skinKey = JSON.stringify([safeSkinHex, style.skin.metallic, effectiveWrinkles, faceLayers, isPbrMode, muscleReady ? muscle.cacheKey : 'nom']);
     if (this.skinMaterials.length > 0 && skinKey !== this.lastSkinKey) {
       this.lastSkinKey = skinKey;
       this.skinRedrawCount += 1;
@@ -529,6 +525,7 @@ export class AvatarCreatorShaderRuntime {
             seCtx.clearRect(0, 0, SKIN_SIZE, SKIN_SIZE);
           }
 
+          if (muscleReady && muscle.maxActive >= 0.01) this.muscleRelief.compositeOntoSkinAlbedo(sCtx, SKIN_SIZE, baseRgb, muscle, isPbrMode);
           this.skinAlbedoTex = this.ensureTexture('skinAlbedo', skinCanvas, THREE.SRGBColorSpace);
           this.skinAlbedoTex.needsUpdate = true;
           if (hasEmissive) {
@@ -547,13 +544,14 @@ export class AvatarCreatorShaderRuntime {
         skinAlbedoTex: this.skinAlbedoTex,
         skinEmissiveTex: this.skinEmissiveTex,
         hasEmissive: this.lastSkinHasEmissive,
-        activeNormal: this.resolveSkinNormalMap(effectiveWrinkles),
+        activeNormal: this.resolveSkinNormalMap(effectiveWrinkles, muscle, muscleReady),
         fallbackRoughTex: this.skinRoughnessTex,
         fallbackAoTex: this.skinAoTex,
         safeSkinHex,
         baseRgb,
         metallic: style.skin.metallic,
         isPbrMode,
+        muscleIntensity: muscleReady ? muscle.maxActive : 0,
       });
     }
 
@@ -763,6 +761,7 @@ export class AvatarCreatorShaderRuntime {
     this.customImages.clear();
     this.onAsyncTextureReady = undefined;
     this.lastStyleInput = null;
+    this.muscleRelief.reset();
     this.invalidateDirtyKeys();
     this.disposeTextures();
   }
@@ -786,6 +785,7 @@ export class AvatarCreatorShaderRuntime {
 
   dispose(): void {
     this.disposed = true;
+    this.muscleRelief.dispose();
     this.unbind();
     this.skinAlbedoCanvas = null; this.skinEmissiveCanvas = null; this.skinRoughnessCanvas = null;
     this.skinAoCanvas = null; this.skinNormalCanvas = null; this.lipNormalCanvas = null; this.lipAlbedoCanvas = null;

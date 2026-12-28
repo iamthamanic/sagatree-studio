@@ -1,4 +1,4 @@
-# SagaTree Master Avatar Assets — Provenance (CC-01 / CC-04 / CC-07)
+# SagaTree Master Avatar Assets — Provenance (CC-01 / CC-04 / CC-07 / CC-07B)
 
 All `sagatree-master-*-v1.{vrm,pack.json}` and `sagatree-master-*-v1-face-anchors.json` files in this directory are generated **100% locally with 0 Meshy credits** from **CC0-1.0** MPFB2 (MakeHuman Community) base mesh & morph targets via Blender `5.0.1` + host Python 3 Pillow.
 
@@ -31,9 +31,12 @@ node scripts/blender/pack-master-avatars.mjs \
 ## Published Artifacts
 | File | Size | SHA-256 | Skeleton | Morph Targets | PBR Maps |
 |------|------|---------|----------|---------------|----------|
-| `sagatree-master-masculine-v1.vrm` | `7,944,236` B (7.58 MiB) | `316a0359cf6c32f8bc018fc2bdaebd2446ef96eb054604897bfb8fff480f9dc2` | 55 bones (21 VRM 1.0 humanoid mapped; eye-bone error `0.00 mm`) | 199 shape keys on `Body_Base` (`13,872` skin / `15,629` `Body_Base` / `685` opaque 3D underwear verts) | 2K ORM (`AO`+`Roughness`, `subsampling=0`) + 2K OpenGL `+Y` Normal + `512×256` Alpha Eyelashes + Opaque 3D Cotton-Jersey Underwear |
-| `sagatree-master-feminine-v1.vrm` | `8,504,388` B (8.11 MiB) | `42d1a1dd0f8277cfea231088570ba130e296022a0c9c3ac607c380ba28f73d32` | 55 bones (21 VRM 1.0 humanoid mapped; eye-bone error `0.00 mm`) | 199 shape keys on `Body_Base` (`13,872` skin / `15,629` `Body_Base` / `1,723` opaque 3D underwear verts) | 2K ORM (`AO`+`Roughness`, `subsampling=0`) + 2K OpenGL `+Y` Normal + `512×256` Alpha Eyelashes + Opaque 3D Cotton-Jersey Underwear |
-| `sagatree-master-neutral-v1.vrm` | `8,500,476` B (8.11 MiB) | `52aec92b294754722a3e03338fb0212902229810e11a3cce61b6681124854bb4` | 55 bones (21 VRM 1.0 humanoid mapped; eye-bone error `0.00 mm`) | 199 shape keys on `Body_Base` (`13,872` skin / `15,629` `Body_Base` / `1,730` opaque 3D underwear verts) | 2K ORM (`AO`+`Roughness`, `subsampling=0`) + 2K OpenGL `+Y` Normal + `512×256` Alpha Eyelashes + Opaque 3D Cotton-Jersey Underwear |
+| `sagatree-master-masculine-v1.vrm` | `8,573,484` B (8.18 MiB) | `b09bf23dba19f02c1646d3224b7734f544610ca0a070a3bd6536331ae5636f73` | 55 bones (21 VRM 1.0 humanoid mapped; eye-bone error `0.00 mm`) | 217 shape keys on `Body_Base` (`75×2` bipolar incl. 9 CC-07B muscles + `sd_age` + 6 species + 8 presets + 52 ARKit; `683` opaque 3D underwear verts) | 2K ORM + 2K OpenGL `+Y` Normal + `512×256` Alpha Eyelashes + Opaque 3D Cotton-Jersey Underwear + 5 CC-07B muscle maps |
+| `sagatree-master-feminine-v1.vrm` | `9,249,112` B (8.82 MiB) | `3fb113498ffb0efe6ae6612c19783be46574022109deeb51e77077972494778e` | 55 bones (21 VRM 1.0 humanoid mapped; eye-bone error `0.00 mm`) | 217 shape keys on `Body_Base` (`75×2` bipolar incl. 9 CC-07B muscles + `sd_age` + 6 species + 8 presets + 52 ARKit) | 2K ORM + 2K OpenGL `+Y` Normal + `512×256` Alpha Eyelashes + Opaque 3D Cotton-Jersey Underwear + 5 CC-07B muscle maps |
+| `sagatree-master-neutral-v1.vrm` | `9,250,208` B (8.82 MiB) | `e630f99ce9f994b36ec3d28a025415909c07fc7e074956d4032e72a747f64605` | 55 bones (21 VRM 1.0 humanoid mapped; eye-bone error `0.00 mm`) | 217 shape keys on `Body_Base` (`75×2` bipolar incl. 9 CC-07B muscles + `sd_age` + 6 species + 8 presets + 52 ARKit) | 2K ORM + 2K OpenGL `+Y` Normal + `512×256` Alpha Eyelashes + Opaque 3D Cotton-Jersey Underwear + 5 CC-07B muscle maps |
+
+### CC-07B Per-Part Muscle Relief Maps (`muscle-maps/`, `CC0-1.0`, `0` Meshy credits)
+15 rig-anchored 3D-to-UV rasterized maps compiled via `scripts/blender/anatomy_muscle_sculpt.py` + `scripts/blender/prepare-master-textures.py --muscle-mode` (`sagatree-master-{masculine,feminine,neutral}-muscle-{normal.jpg,ao.jpg,mask-a.png,mask-b.png,mask-back.png}`): per-pixel interpolated heightfield -> `1024×1024` OpenGL `+Y` tangent normal (`mean_b >= 253`), `1024×1024` anatomical crease AO, opaque `512×512` RGB mask A (chest/abs/shoulders+upper-arms), opaque `512×512` RGB mask B (forearms/thighs/calves), and `256×256` grayscale mask-back (prevents Canvas2D premultiplied-alpha RGB loss).
 
 ## LiveAct & Gaze Contract
 - `gazeMode: "bones"` (canonical `leftEye` / `rightEye` LookAt bones; 8 `eyeLook*` channels handled via bones, 44 unique non-`eyeLook*` ARKit channels bound across 46 VRM 1.0 expression entries: 2 preset `blinkLeft`/`blinkRight` mirroring `eyeBlinkLeft`/`eyeBlinkRight` + 44 custom).

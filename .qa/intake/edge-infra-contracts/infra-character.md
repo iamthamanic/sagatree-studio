@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `8ee67c059aaf57c184c62e73795743353a394c267c29bdc7301174ee5da1bc89`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `b3dff9b21711e84a7f4d82b8d6c74d344edac687fa19b1000f04575ba65db311`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -2214,6 +2214,357 @@ export function computeNaturalNailRgb(skinRgb: [number, number, number]): [numbe
 }
 ```
 
+### src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts:10
+
+```ts
+export type MasterVariantId = 'masculine' | 'feminine' | 'neutral';
+```
+
+### src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts:12
+
+```ts
+export interface MuscleSliderWeights {
+  muscleDefinition: number;
+  chestMuscle: number;
+  absDefinition: number;
+  shoulderMuscle: number;
+  backMuscle: number;
+  upperArmMuscle: number;
+  forearmMuscle: number;
+  thighMuscle: number;
+  calfMuscle: number;
+}
+```
+
+### src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts:24
+
+```ts
+export interface MuscleRegionIntensities {
+  chest: number;
+  abs: number;
+  shoulderUpperArm: number;
+  back: number;
+  forearm: number;
+  thigh: number;
+  calf: number;
+  maxActive: number;
+  cacheKey: string;
+}
+```
+
+### src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts:56
+
+```ts
+export function inferMasterVariantFromUrl(url: string | null | undefined): MasterVariantId | null {
+  if (!url) return null;
+  if (url.includes('sagatree-master-masculine-v1')) return 'masculine';
+  if (url.includes('sagatree-master-feminine-v1')) return 'feminine';
+  if (url.includes('sagatree-master-neutral-v1')) return 'neutral';
+  return null;
+}
+```
+
+### src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts:64
+
+```ts
+export function extractMuscleWeightsFromBody(
+  body: Readonly<Record<string, number | undefined>> | undefined,
+): Partial<MuscleSliderWeights> {
+  if (!body) return {};
+  return {
+    muscleDefinition: body.muscleDefinition,
+    chestMuscle: body.chestMuscle,
+    absDefinition: body.absDefinition,
+    shoulderMuscle: body.shoulderMuscle,
+    backMuscle: body.backMuscle,
+    upperArmMuscle: body.upperArmMuscle,
+    forearmMuscle: body.forearmMuscle,
+    thighMuscle: body.thighMuscle,
+    calfMuscle: body.calfMuscle,
+  };
+}
+```
+
+### src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts:81
+
+```ts
+export function resolveMuscleRegionIntensities(
+  weights: Partial<MuscleSliderWeights> | undefined,
+  variant: MasterVariantId | null,
+): MuscleRegionIntensities {
+  const base = variant === 'masculine' ? 0.36 : variant === 'feminine' ? 0.24 : 0.29;
+  const global = morphToRelief(weights?.muscleDefinition, base);
+
+  // Per-part slider overrides blend with global muscleDefinition smoothly so either works alone.
+  const combine = (partRaw: number | undefined): number => {
+    if (typeof partRaw !== 'number' || !Number.isFinite(partRaw) || Math.abs(partRaw) < 0.005) {
+      return global;
+    }
+    const part = morphToRelief(partRaw, base);
+    if (partRaw > 0) return Math.max(global, part);
+    return Math.min(global, part);
+  };
+
+  const chest = combine(weights?.chestMuscle);
+  const abs = combine(weights?.absDefinition);
+  const shoulder = combine(weights?.shoulderMuscle);
+  const upperArm = combine(weights?.upperArmMuscle);
+  const shoulderUpperArm = Math.max(shoulder, upperArm);
+  const back = combine(weights?.backMuscle);
+  const forearm = combine(weights?.forearmMuscle);
+  const thigh = combine(weights?.thighMuscle);
+  const calf = combine(weights?.calfMuscle);
+  const maxActive = Math.max(chest, abs, shoulderUpperArm, back, forearm, thigh, calf);
+
+  const q = (v: number) => Math.round(v * 40);
+  const cacheKey = `${variant ?? 'none'}|${q(chest)},${q(abs)},${q(shoulderUpperArm)},${q(back)},${q(forearm)},${q(thigh)},${q(calf)}`;
+  return { chest, abs, shoulderUpperArm, back, forearm, thigh, calf, maxActive, cacheKey };
+}
+```
+
+### src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts:155
+
+```ts
+export class AvatarMuscleReliefCache {
+  private variant: MasterVariantId | null = null;
+  private bundle: LoadedMuscleBundle | null = null;
+  private loadingVariant: MasterVariantId | null = null;
+  private failedVariant: MasterVariantId | null = null;
+  private loadToken = 0;
+  private disposed = false;
+
+  getVariant(): MasterVariantId | null {
+    return this.variant;
+  }
+
+  hasReadyBundle(variant: MasterVariantId | null): boolean {
+    return Boolean(variant && this.bundle && this.bundle.variant === variant);
+  }
+
+  ensureLoaded(variant: MasterVariantId | null, onReady: () => void): void {
+    if (this.disposed || !variant) return;
+    if (this.variant !== variant) {
+      this.failedVariant = null;
+    }
+    this.variant = variant;
+    // Cancel any stale in-flight request when reverting to an already-loaded variant (A->B->A race).
+    if (this.loadingVariant && this.loadingVariant !== variant) {
+      this.loadToken += 1;
+      this.loadingVariant = null;
+    }
+    if (this.bundle?.variant === variant || this.loadingVariant === variant || this.failedVariant === variant) {
+      return;
+    }
+    if (typeof Image === 'undefined' || typeof document === 'undefined') return;
+
+    this.loadingVariant = variant;
+    const token = ++this.loadToken;
+    const prefix = `${MUSCLE_MAP_BASE}/sagatree-master-${variant}-muscle`;
+
+    void Promise.all([
+      loadImg(`${prefix}-normal.jpg`),
+      loadImg(`${prefix}-ao.jpg`),
+      loadImg(`${prefix}-mask-a.png`),
+      loadImg(`${prefix}-mask-b.png`),
+      loadImg(`${prefix}-mask-back.png`),
+    ]).then(([normImg, aoImg, maskAImg, maskBImg, maskBackImg]) => {
+      if (this.disposed || token !== this.loadToken) return;
+      this.loadingVariant = null;
+      if (!normImg || !aoImg || !maskAImg || !maskBImg || !maskBackImg) {
+        this.failedVariant = variant;
+        return;
+      }
+      const normalData = readImagePixels(normImg, 1024);
+      const aoData = readImagePixels(aoImg, 1024);
+      const maskAData = readImagePixels(maskAImg, 512);
+      const maskBData = readImagePixels(maskBImg, 512);
+      const maskBackData = readImagePixels(maskBackImg, 256);
+      if (!normalData || !aoData || !maskAData || !maskBData || !maskBackData) {
+        this.failedVariant = variant;
+        return;
+      }
+      this.failedVariant = null;
+      this.bundle = {
+        variant,
+        normalW: 1024,
+        normalH: 1024,
+        normalData,
+        aoData,
+        maskW: 512,
+        maskH: 512,
+        maskAData,
+        maskBData,
+        maskBackData,
+        maskBackW: 256,
+      };
+      onReady();
+    });
+  }
+
+  /**
+   * Composite warm anatomical crease shading directly onto `skinAlbedoCtx` (works in BOTH
+   * Soft-Toon default mode & PBR mode — matches the warm peach-sienna shadows in Golden Refs).
+   */
+  compositeOntoSkinAlbedo(
+    ctx: CanvasRenderingContext2D,
+    size: number,
+    baseRgb: [number, number, number],
+    intensities: MuscleRegionIntensities,
+    isPbrMode: boolean,
+  ): void {
+    const b = this.bundle;
+    if (!b || intensities.maxActive < 0.01) return;
+
+    const img = ctx.getImageData(0, 0, size, size);
+    const px = img.data;
+    const strength = isPbrMode ? 0.42 : 0.52;
+    const lum = (0.2126 * baseRgb[0] + 0.7152 * baseRgb[1] + 0.0722 * baseRgb[2]) / 255;
+    // Scale warmth smoothly for pale, medium, deep & fantasy skin tones without gray mud.
+    const shadR = baseRgb[0] * (0.62 - 0.04 * lum);
+    const shadG = baseRgb[1] * (0.44 - 0.04 * lum);
+    const shadB = baseRgb[2] * (0.37 - 0.02 * lum);
+
+    const wChest = intensities.chest;
+    const wAbs = intensities.abs;
+    const wSh = intensities.shoulderUpperArm;
+    const wBack = intensities.back;
+    const wFa = intensities.forearm;
+    const wThigh = intensities.thigh;
+    const wCalf = intensities.calf;
+
+    const aoData = b.aoData;
+    const ma = b.maskAData;
+    const mb = b.maskBData;
+    const mbk = b.maskBackData;
+    const nStride = b.normalW;
+    const mStride = b.maskW;
+    const bkStride = b.maskBackW;
+
+    for (let y = 0; y < size; y += 1) {
+      const sy = size === nStride ? y : Math.min(nStride - 1, Math.floor((y * nStride) / size));
+      const my = Math.min(mStride - 1, Math.floor((y * mStride) / size));
+      const bky = Math.min(bkStride - 1, Math.floor((y * bkStride) / size));
+      const rowP = y * size;
+      const rowN = sy * nStride;
+      const rowM = my * mStride;
+      const rowBk = bky * bkStride;
+      for (let x = 0; x < size; x += 1) {
+        const sx = size === nStride ? x : Math.min(nStride - 1, Math.floor((x * nStride) / size));
+        const aoV = aoData[(rowN + sx) * 4];
+        if (aoV >= 250) continue; // fast skip: peak / flat skin!
+
+        const mx = Math.min(mStride - 1, Math.floor((x * mStride) / size));
+        const bkx = Math.min(bkStride - 1, Math.floor((x * bkStride) / size));
+        const mIdx = (rowM + mx) * 4;
+        const localW =
+          (ma[mIdx] / 255) * wChest +
+          (ma[mIdx + 1] / 255) * wAbs +
+          (ma[mIdx + 2] / 255) * wSh +
+          (mbk[(rowBk + bkx) * 4] / 255) * wBack +
+          (mb[mIdx] / 255) * wFa +
+          (mb[mIdx + 1] / 255) * wThigh +
+          (mb[mIdx + 2] / 255) * wCalf;
+        if (localW < 0.01) continue;
+
+        const crease = 1 - aoV / 255;
+        const t = Math.min(0.72, crease * Math.min(1.0, localW) * strength);
+        const pIdx = (rowP + x) * 4;
+        px[pIdx] = Math.round(px[pIdx] * (1 - t) + shadR * t);
+        px[pIdx + 1] = Math.round(px[pIdx + 1] * (1 - t) + shadG * t);
+        px[pIdx + 2] = Math.round(px[pIdx + 2] * (1 - t) + shadB * t);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  /**
+   * Blend per-region muscle tangent normal onto `normalCtx` (using RNM-lite additive tangent delta).
+   */
+  compositeOntoSkinNormal(
+    ctx: CanvasRenderingContext2D,
+    size: number,
+    intensities: MuscleRegionIntensities,
+  ): void {
+    const b = this.bundle;
+    if (!b || intensities.maxActive < 0.01) return;
+
+    const img = ctx.getImageData(0, 0, size, size);
+    const px = img.data;
+    const nd = b.normalData;
+    const ma = b.maskAData;
+    const mb = b.maskBData;
+    const mbk = b.maskBackData;
+    const nStride = b.normalW;
+    const mStride = b.maskW;
+    const bkStride = b.maskBackW;
+
+    const wChest = intensities.chest;
+    const wAbs = intensities.abs;
+    const wSh = intensities.shoulderUpperArm;
+    const wBack = intensities.back;
+    const wFa = intensities.forearm;
+    const wThigh = intensities.thigh;
+    const wCalf = intensities.calf;
+
+    for (let y = 0; y < size; y += 1) {
+      const sy = size === nStride ? y : Math.min(nStride - 1, Math.floor((y * nStride) / size));
+      const my = Math.min(mStride - 1, Math.floor((y * mStride) / size));
+      const bky = Math.min(bkStride - 1, Math.floor((y * bkStride) / size));
+      const rowP = y * size;
+      const rowN = sy * nStride;
+      const rowM = my * mStride;
+      const rowBk = bky * bkStride;
+      for (let x = 0; x < size; x += 1) {
+        const sx = size === nStride ? x : Math.min(nStride - 1, Math.floor((x * nStride) / size));
+        const nIdx = (rowN + sx) * 4;
+        const dx = nd[nIdx] / 127.5 - 1;
+        const dy = nd[nIdx + 1] / 127.5 - 1;
+        if (Math.abs(dx) < 0.012 && Math.abs(dy) < 0.012) continue;
+
+        const mx = Math.min(mStride - 1, Math.floor((x * mStride) / size));
+        const bkx = Math.min(bkStride - 1, Math.floor((x * bkStride) / size));
+        const mIdx = (rowM + mx) * 4;
+        const localW = Math.min(
+          1,
+          (ma[mIdx] / 255) * wChest +
+            (ma[mIdx + 1] / 255) * wAbs +
+            (ma[mIdx + 2] / 255) * wSh +
+            (mbk[(rowBk + bkx) * 4] / 255) * wBack +
+            (mb[mIdx] / 255) * wFa +
+            (mb[mIdx + 1] / 255) * wThigh +
+            (mb[mIdx + 2] / 255) * wCalf,
+        );
+        if (localW < 0.01) continue;
+
+        const pIdx = (rowP + x) * 4;
+        const bx = px[pIdx] / 127.5 - 1 + dx * localW * 0.82;
+        const by = px[pIdx + 1] / 127.5 - 1 + dy * localW * 0.82;
+        const cx = Math.max(-0.92, Math.min(0.92, bx));
+        const cy = Math.max(-0.92, Math.min(0.92, by));
+        const cz = Math.sqrt(Math.max(0.16, 1 - cx * cx - cy * cy));
+        px[pIdx] = Math.round((cx * 0.5 + 0.5) * 255);
+        px[pIdx + 1] = Math.round((cy * 0.5 + 0.5) * 255);
+        px[pIdx + 2] = Math.round((cz * 0.5 + 0.5) * 255);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  reset(): void {
+    this.loadToken += 1;
+    this.bundle = null;
+    this.loadingVariant = null;
+    this.failedVariant = null;
+    this.variant = null;
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.reset();
+  }
+}
+```
+
 ### src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts:23
 
 ```ts
@@ -2520,6 +2871,7 @@ export function applySkinPbrToMaterials(args: {
   baseRgb: [number, number, number];
   metallic: number;
   isPbrMode: boolean;
+  muscleIntensity?: number;
 }): void {
   const shadeTint = new THREE.Color(args.safeSkinHex).multiplyScalar(0.80);
   const sheenRgb = mixRgb(args.baseRgb, [255, 232, 212], 0.45);
@@ -2557,11 +2909,10 @@ export function applySkinPbrToMaterials(args: {
         : Math.max(0.24, 0.68 - metallic * 0.44);
     }
     if (m.normalScale && args.activeNormal) {
-      // Soft-Toon (`mtoon`) keeps skin smooth like Golden Refs (no photoreal pore noise);
-      // PBR mode retains full macro + micro-pore relief.
+      const mAmp = Math.max(0, Math.min(1, args.muscleIntensity ?? 0));
       const nStrength = baseline?.originalNormalMap
-        ? (args.isPbrMode ? 0.65 : 0.14)
-        : (args.isPbrMode ? 0.30 : 0.10);
+        ? (args.isPbrMode ? 0.65 + mAmp * 0.25 : 0.14 + mAmp * 0.42)
+        : (args.isPbrMode ? 0.30 + mAmp * 0.30 : 0.10 + mAmp * 0.32);
       m.normalScale.set(nStrength, nStrength);
     }
     if ('aoMapIntensity' in m && aoTex) {
@@ -2734,7 +3085,7 @@ export function applyNailPbrToMaterials(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts:61
+### src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts:62
 
 ```ts
 export class AvatarCreatorShaderRuntime {
@@ -2810,13 +3161,8 @@ export class AvatarCreatorShaderRuntime {
   private eyeRedrawCount = 0;
   private hairRedrawCount = 0;
   private disposed = false;
-  private lastStyleInput: {
-    style: AvatarCreatorStyleV1;
-    skinColorHex: string;
-    hairColorHex: string;
-    age: number;
-    renderMode?: 'mtoon' | 'pbr';
-  } | null = null;
+  private readonly muscleRelief = new AvatarMuscleReliefCache();
+  private lastStyleInput: { style: AvatarCreatorStyleV1; skinColorHex: string; hairColorHex: string; age: number; renderMode?: 'mtoon' | 'pbr'; muscleWeights?: Partial<MuscleSliderWeights>; masterVariant?: MasterVariantId | null; } | null = null;
 
   /**
    * Register materials from a dynamically mounted modular hair/beard mesh (CC-03)
@@ -3069,16 +3415,17 @@ export class AvatarCreatorShaderRuntime {
     }
   }
 
-  private resolveSkinNormalMap(effectiveWrinkles: number): THREE.Texture | null {
+  private resolveSkinNormalMap(
+    effectiveWrinkles: number,
+    muscle: MuscleRegionIntensities,
+    muscleReady: boolean,
+  ): THREE.Texture | null {
     const firstSkin = this.skinMaterials[0];
     const bakedNormal = firstSkin ? this.baselineMap.get(firstSkin)?.originalNormalMap ?? null : null;
     const wBucket = Math.round(effectiveWrinkles * 20);
-    // Preserve baked 2K VRM normal map directly when wrinkle slider is effectively zero.
-    if (bakedNormal && wBucket === 0) {
-      return bakedNormal;
-    }
-
-    const key = `${Boolean(bakedNormal)}|${wBucket}`;
+    const hasMuscle = muscleReady && muscle.maxActive >= 0.01;
+    if (bakedNormal && wBucket === 0 && !hasMuscle) return bakedNormal;
+    const key = `${Boolean(bakedNormal)}|${wBucket}|${hasMuscle ? muscle.cacheKey : 'nom'}`;
     if (key !== this.lastSkinWrinkleNormalKey || !this.skinNormalTex) {
       let bakedSrc: CanvasImageSource | null = null;
       if (bakedNormal) {
@@ -3090,15 +3437,8 @@ export class AvatarCreatorShaderRuntime {
       const ctx = c?.getContext('2d');
       if (c && ctx) {
         try {
-          drawSkinNormalMap(
-            ctx,
-            SKIN_SIZE,
-            bakedSrc,
-            this.uvLut,
-            this.uvFeather,
-            this.coveredTexels,
-            effectiveWrinkles,
-          );
+          drawSkinNormalMap(ctx, SKIN_SIZE, bakedSrc, this.uvLut, this.uvFeather, this.coveredTexels, effectiveWrinkles);
+          if (hasMuscle) this.muscleRelief.compositeOntoSkinNormal(ctx, SKIN_SIZE, muscle);
           this.skinNormalTex = this.ensureTexture('skinNormal', c, THREE.NoColorSpace);
           this.skinNormalTex.needsUpdate = true;
         } catch {
@@ -3115,6 +3455,8 @@ export class AvatarCreatorShaderRuntime {
     hairColorHex: string;
     age: number;
     renderMode?: 'mtoon' | 'pbr';
+    muscleWeights?: Partial<MuscleSliderWeights>;
+    masterVariant?: MasterVariantId | null;
   }): void {
     if (this.disposed) return;
     this.lastStyleInput = input;
@@ -3124,11 +3466,15 @@ export class AvatarCreatorShaderRuntime {
     const safeHairHex = sanitizeColorHex(input.hairColorHex, '#231D1A');
     const safeAge = Number.isFinite(input.age) ? Math.max(0, Math.min(1, input.age)) : 0;
     const baseRgb = hexToRgb(safeSkinHex);
+    const variant = input.masterVariant ?? null;
+    if (variant) this.muscleRelief.ensureLoaded(variant, () => { if (!this.disposed) { this.lastSkinKey = ''; this.lastSkinWrinkleNormalKey = ''; this.onAsyncTextureReady?.(); } });
+    const muscle = resolveMuscleRegionIntensities(input.muscleWeights, variant);
+    const muscleReady = this.muscleRelief.hasReadyBundle(variant);
 
-    // 1. Skin Albedo + Emissive + PBR Maps (AO, Zone Roughness, Micro-pore/Wrinkle Normal) + Peach-Fuzz Sheen
+    // 1. Skin Albedo + Emissive + PBR Maps (AO, Zone Roughness, Micro-pore/Wrinkle/Muscle Normal) + Peach-Fuzz Sheen
     const effectiveWrinkles = Math.max(style.skin.wrinkleIntensity, safeAge * 0.85);
     const faceLayers = style.skinLayers.filter((l) => l.kind !== 'makeup_lips');
-    const skinKey = JSON.stringify([safeSkinHex, style.skin.metallic, effectiveWrinkles, faceLayers]);
+    const skinKey = JSON.stringify([safeSkinHex, style.skin.metallic, effectiveWrinkles, faceLayers, isPbrMode, muscleReady ? muscle.cacheKey : 'nom']);
     if (this.skinMaterials.length > 0 && skinKey !== this.lastSkinKey) {
       this.lastSkinKey = skinKey;
       this.skinRedrawCount += 1;
@@ -3208,6 +3554,7 @@ export class AvatarCreatorShaderRuntime {
             seCtx.clearRect(0, 0, SKIN_SIZE, SKIN_SIZE);
           }
 
+          if (muscleReady && muscle.maxActive >= 0.01) this.muscleRelief.compositeOntoSkinAlbedo(sCtx, SKIN_SIZE, baseRgb, muscle, isPbrMode);
           this.skinAlbedoTex = this.ensureTexture('skinAlbedo', skinCanvas, THREE.SRGBColorSpace);
           this.skinAlbedoTex.needsUpdate = true;
           if (hasEmissive) {
@@ -3226,13 +3573,14 @@ export class AvatarCreatorShaderRuntime {
         skinAlbedoTex: this.skinAlbedoTex,
         skinEmissiveTex: this.skinEmissiveTex,
         hasEmissive: this.lastSkinHasEmissive,
-        activeNormal: this.resolveSkinNormalMap(effectiveWrinkles),
+        activeNormal: this.resolveSkinNormalMap(effectiveWrinkles, muscle, muscleReady),
         fallbackRoughTex: this.skinRoughnessTex,
         fallbackAoTex: this.skinAoTex,
         safeSkinHex,
         baseRgb,
         metallic: style.skin.metallic,
         isPbrMode,
+        muscleIntensity: muscleReady ? muscle.maxActive : 0,
       });
     }
 
@@ -3442,6 +3790,7 @@ export class AvatarCreatorShaderRuntime {
     this.customImages.clear();
     this.onAsyncTextureReady = undefined;
     this.lastStyleInput = null;
+    this.muscleRelief.reset();
     this.invalidateDirtyKeys();
     this.disposeTextures();
   }
@@ -3465,6 +3814,7 @@ export class AvatarCreatorShaderRuntime {
 
   dispose(): void {
     this.disposed = true;
+    this.muscleRelief.dispose();
     this.unbind();
     this.skinAlbedoCanvas = null; this.skinEmissiveCanvas = null; this.skinRoughnessCanvas = null;
     this.skinAoCanvas = null; this.skinNormalCanvas = null; this.lipNormalCanvas = null; this.lipAlbedoCanvas = null;
@@ -9077,10 +9427,10 @@ export class CharacterStudioRuntime {
     if (forceInvalidate) this.creatorShaderRuntime.invalidateDirtyKeys(); this.creatorShaderRuntime.setHairLook(this.mtoonStyleEnabled, this.lightingMode);
     this.creatorShaderRuntime.applyStyle({
       style: validateAvatarCreatorStyle(avatar.creator_style),
-      skinColorHex: avatar.colors.skin || '#F5E6D3',
-      hairColorHex: avatar.colors.hair || '#231D1A',
-      age: this.pendingMorph?.age ?? avatar.morph?.age ?? 0,
-      renderMode: this.mtoonStyleEnabled ? 'mtoon' : 'pbr',
+      skinColorHex: avatar.colors.skin || '#F5E6D3', hairColorHex: avatar.colors.hair || '#231D1A',
+      age: this.pendingMorph?.age ?? avatar.morph?.age ?? 0, renderMode: this.mtoonStyleEnabled ? 'mtoon' : 'pbr',
+      muscleWeights: extractMuscleWeightsFromBody(this.pendingMorph?.body ?? avatar.morph?.body),
+      masterVariant: inferMasterVariantFromUrl(this.faceAnchorsModelUrl ?? avatar.model_url),
     });
   }
 
@@ -9148,7 +9498,7 @@ export class CharacterStudioRuntime {
     const earsTraitId = this.currentAvatar ? (resolveEffectiveTraits(this.currentAvatar.traits, this.runtimeOverlays).traits.ears ?? this.currentAvatar.traits.ears ?? null) : null;
     applyMorphStateToRoot({ root: this.currentRoot, morph, speciesId: this.currentSpeciesId, earsTraitId, faceTriangle: this.currentAvatar?.creator_style?.faceTriangle, suppressBodyHeight: this.loadedModelIsFirstPartyMaster }); this.solavisLook.syncVisibility();
     this.modularTraitsRuntime.syncMorphState(morph, this.currentSpeciesId, this.currentAvatar?.creator_style?.faceTriangle);
-    this.syncModelContainerScale();
+    if (this.loadedModelIsFirstPartyMaster && this.currentAvatar) this.applyCreatorStyle(this.currentAvatar); this.syncModelContainerScale();
     if (speciesChanged && !this.inspectMode && !this.faceMappingAuthoringActive) {
       this.lastFramedSpeciesId = this.currentSpeciesId; this.lastCameraFrame = 'full';
       this.fitCamera();
@@ -16246,7 +16596,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/modular-generate-flow-v1.ts` | `26ff65f437d4563b11e335fe07ef611261fd68a79c7cdd1c8df7fc00999bed26` |
 | `src/domains/character/avatar/modular-glb-contract-v1.ts` | `03f700ffb59f1b00f4d5cef92083845a6795269b9af757c3c17589e3f09b1731` |
 | `src/domains/character/avatar/morph-contract.ts` | `5b630c4d4cd2017b12102827785bcec22a909957d448c613008dffc1a6e0668b` |
-| `src/domains/character/avatar/morph-sculptor-catalog.ts` | `cb3f74632dc2844a205f2713df40ef4aa7604d87bb5cdd53cff83d135902dee0` |
+| `src/domains/character/avatar/morph-sculptor-catalog.ts` | `d2b14ffaff9c449d8347dd32fd2a758e633d885f74926e383c5d5cead2491749` |
 | `src/domains/character/avatar/mtoon-profile.ts` | `f39585d196ec4e90329f310bd41309f6f2a614b27ca29171803ac2376108d7d5` |
 | `src/domains/character/avatar/rig-capability-contract-v2.ts` | `930f6a1f526ace01315b6fd0ec168adcb5ed85efd97c60f1dfccfcd1f381dab7` |
 | `src/domains/character/avatar/rig-contract.ts` | `5777464209e337882db5cac1905467d4d5bc4c4bba27457f9f967236f74ecd08` |
@@ -16410,8 +16760,9 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/avatar-creator-shader-decals.ts` | `bb370bcc5b409b9dd4d579e4e68f806c0a75c7a2783bec384d59691ca21c46af` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-hair.ts` | `d6d7a67e5ac84240372af318df2cf2763bd2c4c85391d2221d7f87c2658fd75f` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-materials.ts` | `74f00dd5bdaaec66cbc0a23a341639e8c5d69cf213e33b2eaf5c6c835b2afa6b` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts` | `41cbfe3b7299e4cb0a6101ab8c7f8e7932c73a9fdadb3f5523162175d6b53bc4` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts` | `7c0db3226b841967e150b2102493edd0379dec298462e4dc6a7baa2faea21aa4` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts` | `7b77f160d5162f87a3fd5a14c2445aca1b49beb0bd5168560e865e654f64be75` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts` | `88b7c4b32a1bba4a670d5ca5134b6db1852c425f2170b1cbf0ef57c689d23521` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts` | `d38a8b751be801f3dfba1b8fb86685597d0d1a05f0b87fb84ed6abeb046085ea` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-sss.ts` | `d91bf97b6c5336af013327908741f9c5c45b7af39a7264924d66e5bd74b9c257` |
 | `src/infrastructure/character/avatar/avatar-face-tracking-runtime.ts` | `2ae2bbe97985692d1339549ca5730e4fc11c7ff66446dded468ee91abe276e91` |
 | `src/infrastructure/character/avatar/avatar-facial-runtime.ts` | `ba34da83b2659525ffa523f9302b475682141d9908e4e962ba11395eebce2eec` |
@@ -16434,7 +16785,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/character-studio-manifest.ts` | `af5409910fb6f8a18ea2f5928dca2366b7574c19b7087aa2230add5989dfe77f` |
 | `src/infrastructure/character/avatar/character-studio-model-helpers.ts` | `ac6e6e6d6b6f64cedaa1adb8e332e398b988ebe74d2a2846f8b326f448389ef2` |
 | `src/infrastructure/character/avatar/character-studio-postfx.ts` | `39e07c08e374cebab4c9563767888af3935c760c76a5b41895e008e77dac461f` |
-| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `49be205ba5a9461b9b8fedf287c1b18295f55273b4e9ae474f3622e81bec55cf` |
+| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `f04da9b07ec891d531f5137eb485e33173fc7224a37d73d9b03a5af09553a765` |
 | `src/infrastructure/character/avatar/character-studio-scene-ops.ts` | `37e3dbaf1bbd8d2006256a511eb3e3092665b9d9ce4ced8d7daae00ccb9dc0b6` |
 | `src/infrastructure/character/avatar/character-studio-solavis-actors.ts` | `251557505c834e2bf1ab607070d9d0b03718f312af0af82af9474dff7904766d` |
 | `src/infrastructure/character/avatar/character-studio-solavis-look.ts` | `6b8c108910a69d4ab2e204ce5bdf9c8a92736ce8722cb2478f000ca426a3f46c` |
