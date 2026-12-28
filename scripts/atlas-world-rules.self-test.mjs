@@ -102,19 +102,27 @@ for (const [capId, deg] of tradeDegree) {
   assert.ok(deg <= 2, `capital ${capId} exceeds imperial_trade degree cap: ${deg}`);
 }
 
-// Verify every bridge sits close to its river with dry bank abutments & reasonable bank grade
+// Verify every bridge sits close to its river with dry bank abutments, aligned endpoints & reasonable bank grade
 for (const br of net.bridges) {
   const d = hydro.distanceToTerraConaRiver(br.riverId, br.x, br.z);
-  assert.ok(d <= 3.0, `bridge ${br.id} should sit on ${br.riverId}, dist=${d.toFixed(2)}`);
-  assert.ok(br.spanWu >= 8.5, `bridge ${br.id} span too small: ${br.spanWu}`);
+  assert.ok(d <= 4.5, `bridge ${br.id} should sit near ${br.riverId}, dist=${d.toFixed(2)}`);
+  assert.ok(br.spanWu >= 6.0, `bridge ${br.id} span too small: ${br.spanWu}`);
   assert.ok(br.widthWu >= 2.0, `bridge ${br.id} width too small: ${br.widthWu}`);
   const ux = Math.cos(br.angleRad);
   const uz = Math.sin(br.angleRad);
-  const bankA = relief.sampleTerraConaReliefElevation(br.x - ux * br.spanWu * 0.5, br.z - uz * br.spanWu * 0.5);
-  const bankB = relief.sampleTerraConaReliefElevation(br.x + ux * br.spanWu * 0.5, br.z + uz * br.spanWu * 0.5);
+  const endAx = br.x - ux * br.spanWu * 0.5;
+  const endAz = br.z - uz * br.spanWu * 0.5;
+  const endBx = br.x + ux * br.spanWu * 0.5;
+  const endBz = br.z + uz * br.spanWu * 0.5;
+  const bankA = relief.sampleTerraConaReliefElevation(endAx, endAz);
+  const bankB = relief.sampleTerraConaReliefElevation(endBx, endBz);
   assert.ok(Math.max(bankA, bankB) >= 0.05, `bridge ${br.id} has both banks submerged (${bankA.toFixed(2)}, ${bankB.toFixed(2)})`);
   const bankGrade = Math.abs(bankA - bankB) / br.spanWu;
   assert.ok(bankGrade <= 0.35 + 1e-4, `bridge ${br.id} bank grade too steep: ${bankGrade.toFixed(2)}`);
+  const roadHitA = rules.queryNearestWorldRoad(net, endAx, endAz);
+  const roadHitB = rules.queryNearestWorldRoad(net, endBx, endBz);
+  assert.ok(roadHitA.distance <= roadHitA.halfWidth + 0.5, `bridge ${br.id} endpoint A misaligned from road: dist=${roadHitA.distance.toFixed(2)}`);
+  assert.ok(roadHitB.distance <= roadHitB.halfWidth + 0.5, `bridge ${br.id} endpoint B misaligned from road: dist=${roadHitB.distance.toFixed(2)}`);
 }
 
 // Unit-test asymmetric bank-fitted bridge geometry (e.g. 12.54 vs 5.41)

@@ -397,6 +397,48 @@ function routeOverlandRoad(
   return { id, tier, fromId: from.id, toId: to.id, widthWu, points: rounded, ...bounds };
 }
 
+function pointAtArcOffset(
+  pts: readonly (readonly [number, number])[],
+  segIdx: number,
+  segT: number,
+  offsetWu: number,
+): readonly [number, number] {
+  const ra = pts[segIdx]!;
+  const rb = pts[segIdx + 1]!;
+  let cx = ra[0] + (rb[0] - ra[0]) * segT;
+  let cz = ra[1] + (rb[1] - ra[1]) * segT;
+  if (offsetWu === 0) return [cx, cz];
+  let rem = Math.abs(offsetWu);
+  if (offsetWu < 0) {
+    let i = segIdx;
+    while (i >= 0) {
+      const p = pts[i]!;
+      const dx = p[0] - cx;
+      const dz = p[1] - cz;
+      const d = Math.hypot(dx, dz);
+      if (d >= rem && d > 1e-6) return [cx + (dx / d) * rem, cz + (dz / d) * rem];
+      rem -= d;
+      cx = p[0];
+      cz = p[1];
+      i -= 1;
+    }
+    return [cx, cz];
+  }
+  let i = segIdx + 1;
+  while (i < pts.length) {
+    const p = pts[i]!;
+    const dx = p[0] - cx;
+    const dz = p[1] - cz;
+    const d = Math.hypot(dx, dz);
+    if (d >= rem && d > 1e-6) return [cx + (dx / d) * rem, cz + (dz / d) * rem];
+    rem -= d;
+    cx = p[0];
+    cz = p[1];
+    i += 1;
+  }
+  return [cx, cz];
+}
+
 function detectRiverBridges(
   roads: readonly WorldRoadSegment[],
   rivers: readonly WorldRiverPolyline[],
@@ -432,14 +474,28 @@ function detectRiverBridges(
           const halfW =
             river.halfWidthWu *
             (river.sourceWidthFactor + (river.mouthWidthFactor - river.sourceWidthFactor) * prog);
-          const angleRad = Math.atan2(rb[1] - ra[1], rb[0] - ra[0]);
+          const localAngle = Math.atan2(rb[1] - ra[1], rb[0] - ra[0]);
           const riverAngle = Math.atan2(vb[1] - va[1], vb[0] - va[0]);
-          const sinCross = Math.max(0.45, Math.abs(Math.sin(angleRad - riverAngle)));
-          const spanWu = round2(Math.max(8.5, (halfW * 2.55 + 4.4) / sinCross));
-          const ux = Math.cos(angleRad);
-          const uz = Math.sin(angleRad);
-          const bankA = sampleElevation(hit.x - ux * spanWu * 0.5, hit.z - uz * spanWu * 0.5);
-          const bankB = sampleElevation(hit.x + ux * spanWu * 0.5, hit.z + uz * spanWu * 0.5);
+          const sinCross = Math.max(0.45, Math.abs(Math.sin(localAngle - riverAngle)));
+          const baseSpanWu = Math.max(8.5, (halfW * 2.55 + 4.4) / sinCross);
+          // Anchor bridge endpoints directly onto the road polyline at +/- baseSpan/2 arc-length
+          // so approaches stay aligned with the road even when the crossing sits near a bend.
+          const ptA = pointAtArcOffset(rPts, a, hit.t, -baseSpanWu * 0.5);
+          const ptB = pointAtArcOffset(rPts, a, hit.t, baseSpanWu * 0.5);
+          const chordX = ptB[0] - ptA[0];
+          const chordZ = ptB[1] - ptA[1];
+          const chordLen = Math.hypot(chordX, chordZ);
+          if (chordLen < 6.0) {
+            rejectedRoadIds.add(road.id);
+            roadRejected = true;
+            break;
+          }
+          const spanWu = round2(chordLen);
+          const angleRad = Math.atan2(chordZ, chordX);
+          const midX = (ptA[0] + ptB[0]) * 0.5;
+          const midZ = (ptA[1] + ptB[1]) * 0.5;
+          const bankA = sampleElevation(ptA[0], ptA[1]);
+          const bankB = sampleElevation(ptB[0], ptB[1]);
           // Reject the entire road if any river crossing lacks dry banks or exceeds max bank grade.
           if (Math.max(bankA, bankB) < 0.05 || Math.abs(bankA - bankB) / spanWu > 0.35) {
             rejectedRoadIds.add(road.id);
@@ -451,8 +507,8 @@ function detectRiverBridges(
             roadId: road.id,
             riverId: river.id,
             riverName: river.name,
-            x: round2(hit.x),
-            z: round2(hit.z),
+            x: round2(midX),
+            z: round2(midZ),
             angleRad: Math.round(angleRad * 1000) / 1000,
             spanWu,
             widthWu: round2(Math.max(2.0, road.widthWu * 1.18)),

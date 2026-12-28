@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `01b5649ebdb0b0812e16d6cfcb577f62b194431d11fe964fbd305da24dca8fa6`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `98b0518385cbade9d546208b2b2f2770393749dc3bed0bc6408e2f20ecf301a9`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -21929,7 +21929,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/world-atlas.types.ts` | `094fa1a6f46a54063fe396c7d641c6c34d5b8907c3f6e0127a2ae9e6443dcee7` |
 | `src/domains/world/atlas/world-rules/ecology-scatter.ts` | `43478a51951574910361d1830b422bb932fa04abb0862d1622ba80fc2cedcff0` |
 | `src/domains/world/atlas/world-rules/index.ts` | `350fbb6011fdde34938892849053e7f88390711545b0f4b3dc1a84c78942c879` |
-| `src/domains/world/atlas/world-rules/road-network.ts` | `5514433560de67ce3fc26d125a756bd9d4a41da50d18ac206430c4a34966f1e4` |
+| `src/domains/world/atlas/world-rules/road-network.ts` | `a0028beb327acd62564b12b634a07b186581d74754962c1f5b2b03e6909f357a` |
 | `src/domains/world/atlas/world-rules/types.ts` | `776d1b1f4ea4844f4340ae7e855d7b3a294c08187959d3df98de73c1995bad99` |
 | `src/domains/world/city-blueprint/auto-layout.ts` | `9a9f41ab38cd303d477b3f8125e0ab29c898429c8112b9a49dadb0796bda0c72` |
 | `src/domains/world/city-blueprint/codec.ts` | `11118343d96358f7b0546de54ca5bf5e85cacad993646646ee6838711a0b73ef` |

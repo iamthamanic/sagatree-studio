@@ -759,7 +759,7 @@
     },
     {
       "path": "src/domains/world/atlas/world-rules/road-network.ts",
-      "sha256": "5514433560de67ce3fc26d125a756bd9d4a41da50d18ac206430c4a34966f1e4"
+      "sha256": "a0028beb327acd62564b12b634a07b186581d74754962c1f5b2b03e6909f357a"
     },
     {
       "path": "src/domains/world/atlas/world-rules/types.ts",
