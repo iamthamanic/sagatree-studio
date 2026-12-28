@@ -1,6 +1,6 @@
 # Composition Gate — cc-07c
 
-- HEAD_SHA: d8e22c9a4b3dd4111af8b9bc8427972e261bcb88
+- HEAD_SHA: ead25a12e68b82d53223cd71d4245619b43b76d4
 - BASE_SHA: 94deb284ced935ba4228f22949d2c666c6de0a32
 - Date: 2026-12-28
 - Verdict: CLEAR
@@ -33,4 +33,4 @@ n/a
 ## Notes
 - Alle 3 Master-VRMs (`8.18 / 8.82 / 8.82 MiB <= 10 MiB`, `217` Shape Keys, `55` Bones, `0.00 mm` Eye-Bone-Error) und STOP-RULE-Referenz-GLBs (`short/feminine.glb` `686.1 KiB` max `<= 700 KiB`, `0` `.mhclo`-Dateien geändert) sind 100 % `CC0-1.0` / `0` Meshy-Credits.
 - Keine Änderungen unter `src/infrastructure/solavis-engine/**`, `src/app/world/atlas/**`, `src/infrastructure/world/**`, `src-tauri/**` oder `.github/workflows/**`.
-- Verifiziert: `npm run test-gate` PASS, `auenwelt-provision.self-test.mjs` OK, `cc-01`, `ce-02`, `cc-06`, `cc-07`, `cc-07b` E2E PASS, EN-Locale + `1440×900` Sticky-Preview PASS.
+- Verifiziert: `npm run test-gate` PASS, `auenwelt-provision.self-test.mjs` OK, `cc-01`, `ce-02`, `cc-06`, `cc-07`, `cc-07b`, `liveact-face-setup-e2e` (3/3 nach Sync von `AvatarSurfaceViewer.tsx` `max-h-[min(52vh,480px)]` mit `AvatarCanvas.tsx`) E2E PASS, EN-Locale + `1440×900` Sticky-Preview PASS.
