@@ -1,6 +1,6 @@
 ---
 title: Solavis Engine (Web 3D Core)
-updated: 2026-12-27
+updated: 2026-12-29
 status: active
 sources:
   - docs/architecture/solavis-engine.md
@@ -12,10 +12,12 @@ sources:
   - scripts/solavis-04-actors-lod-vfx.self-test.mjs
   - scripts/solavis-05-hair-shading-msaa-lod.self-test.mjs
   - scripts/solavis-06-soft-toon-outline.self-test.mjs
+  - scripts/solavis-07-graphics-building-blocks.self-test.mjs
   - Issue #1461
   - Issue #1462
   - Issue #1464
   - Issue #1465
+  - Issue #1498
 ---
 
 # Solavis Engine (`src/infrastructure/solavis-engine/`)
@@ -28,7 +30,12 @@ sources:
 - `engine.ts` — Sole `THREE.WebGLRenderer` owner (`SolavisEngine`, `createSolavisRenderer`, ACES Filmic, sRGB, DPR cap, context-loss hooks, idempotent `dispose()`).
 - `quality.ts` — Unified `high` / `balanced` / `lite` (`Hoch` / `Ausgewogen` / `Sparsam`) profiles, software WebGL (`SwiftShader`/`llvmpipe`) detection, and reduced-motion guard.
 - `ibl.ts` — Sole `THREE.PMREMGenerator` owner (equirectangular conversion, CC0 HDRI async loader with offline fallback disposal, `SolavisSceneIblCache`, neutral studio IBL helper).
-- `postfx.ts` — Sole `EffectComposer` owner (`SolavisPostFxPipeline`, `resolveSolavisPostFxSamples`: `RenderPass` + `UnrealBloomPass` + `OutputPass`, integer physical sizing, `WebGL2` `EXT_color_buffer_float` MSAA `min(4, MAX_SAMPLES, RGBA16F)` on `high`/`balanced`, `0` on `lite`/WebGL1/software WebGL/`OculusBrowser`, post-render `gl.getError()` & MSAA-before-GTAO fallback, `preserveRendererInfo` option).
+- `postfx.ts` — Sole `EffectComposer` owner (`SolavisPostFxPipeline`, `resolveSolavisPostFxSamples`: `RenderPass` + optional `GTAOPass` (`halfRes?: boolean`, single-resize) + `UnrealBloomPass` + optional pre-`OutputPass` grading + `OutputPass` + auto post-`OutputPass` `FXAA` fallback when `high`/`balanced` & `samples === 0`, integer physical sizing, `WebGL2` `EXT_color_buffer_float` MSAA `min(4, MAX_SAMPLES, RGBA16F)` on `high`/`balanced`, `0` on `lite`/WebGL1/software WebGL/`OculusBrowser`, queue-drained post-render `gl.getError()` & MSAA-before-GTAO fallback, `preserveRendererInfo` option).
+- `postfx-grading.ts` — Linear-HDR `ShaderPass` (`contrast`, `saturation`, `warmth`, `exposureBias`, `shadowLift`, optional edge-only `tiltShiftStrength`, GLSL-ES-1/3-safe sanitize, default `enabled: false` → `0` extra pass) + `FXAAShader` fallback helper.
+- `dynamic-resolution.ts` — `SolavisDynamicResolutionController`: true consecutive-frame & cooldown-gated DPR scaler (`max(0.5, maxPixelRatio * minScale)` .. profile `maxPixelRatio`, inactive on software WebGL; callers invoke `postfx.sync()` after DPR changes).
+- `shadows.ts` — `SolavisCsmController` over native `three/addons/csm/CSM.js` (`3` cascades `high`, `2` `balanced`, `fade = true`, surgical `NUM_DIR_LIGHTS` splice preserving `dfg`/`multiScatteringCompensation`/`iridescenceF0Dielectric`, zenith-tilt & `margin` NaN guards, texel-snapped `1`-light follow-shadow fallback on `lite`/software/ortho, ref-counted `ShaderChunk` restore, collision-safe chaining: `soft-toon` → `cloud-shadows` → `CSM`).
+- `cloud-shadows.ts` — Deterministic periodic, tileable fBm `DataTexture` (`0` bytes in repo, `Math.imul` hash) + `SolavisCloudShadowController` (default `intensity = 0`, wrapped advection, guarded `pow`, `InstancedMesh`/`BatchedMesh` support).
+- `impostor.ts` + `impostor-shaders.ts` — `SolavisOctahedralImpostorBuilder` (upper-hemisphere incl. zenith `(0, 1, 0)`, `LinearSRGBColorSpace` albedo & linear normal clear, DPR-safe `target.viewport`/`scissor`, full state & child-index restore) + `createSolavisImpostorMaterial` / `createSolavisImpostorInstancedMesh` (`1` draw call per tree type, 3-tap barycentric blend with per-cell normal bases, `uCellHalfTexel` clamp, `sunDirection = -lightDirection`, tonemapping/colorspace includes, `mesh.dispose()`).
 - `hair-material.ts` — Reusable stylized hair/beard/eyebrow factory (`createSolavisHairMaterial`, `updateSolavisHairMaterial`, `upgradeObject3DHairMaterials`, `disposeSolavisHairMaterial`, `getSolavisHairMaterialHandle`): `opaque` or `alphaHash` (`alphaTest = 0`), skinned Kajiya-Kay-like anisotropic highlight band with `NaN` guards, top-rooted polarity AO, optional Soft-Toon & rim sync, automatic `alphaHash` outline exclusion, `.clone()` safety, borrowed PBR maps untouched via `ownsTextures: false` (honored by `pbr.ts`).
 - `soft-toon.ts` — `palworld-overwatch-soft-real` Soft-Toon shading (`applySolavisSoftToonShading`, `updateSolavisSoftToonShading`, `disposeSolavisSoftToonShading`, `getSolavisSoftToonHandle`, `SOLAVIS_SOFT_TOON_CACHE_KEY`, `SolavisSoftToonUpdatePatch`): `skin`/`garment`/`hair`/`metal` presets, linear-space calibrated warm shadow tint & soft terminator, non-metal/lit-gated specular sheen, view-space mood rim light (`daylight`, `tavern`, `cyberpunk_neon`), collision-safe chained `onBeforeCompile`/`customProgramCacheKey`, skips `solavisHair`, `.clone()` safe, LIFO-safe dispose, live `soft-toon` ↔ `pbr` toggle with zero texture loss.
 - `outline.ts` — `SolavisSilhouetteOutlineController` & `isSolavisOutlineExcludedMesh`: fine `BackSide` inverted-hull outline (`#241A18`, distance-clamped width) sharing exact `SkinnedMesh` skeleton, `bindMode`/`bindMatrix`, `layers.mask` & `morphTargetInfluences`, excluding eyes/lashes/alpha/`alphaMap`/`floor`/`ring`/`shadow`/`vfx`/gizmos/`InstancedMesh`/`BatchedMesh`/missing-`normal` geometries, re-checking exclusions in `update()`, `0` extra draw calls on `lite`, `detach(root)` + idempotent `dispose()` (call before `disposeSolavisObject3DGpuResources`; `GTAOPass` override ignores custom extrusion/`alphaHash`).
@@ -59,4 +66,5 @@ All future 3D rendering, lighting/IBL, PostFX, audio, stage/director, mood, char
 - `#1464` (`SOLAVIS-03`): Stage, live director, moods & Fog of Imagination reveals in GM Screen / Director Control Room / Program output (merged in PR `#1474`, `0c1bdc4b0`).
 - `#1465` (`SOLAVIS-04`): Actors, social gaze, audio lip-sync fallback, 3-tier character LOD & pooled VFX (merged in PR `#1478`, `8376d2d86`).
 - `SOLAVIS-05`: MSAA PostFX (`WebGL2` `min(4, MAX_SAMPLES)` / fallback `0`), stylized hair/beard/eyebrow material factory, live camera-distance/screen-size LOD, and frame/GPU telemetry (merged in PR `#1481`, `f4a042793`).
-- `SOLAVIS-06`: `palworld-overwatch-soft-real` Soft-Toon shading (`soft-toon.ts`), `SkinnedMesh` + morph-target silhouette outline (`outline.ts`), and `hair-material.ts` soft-toon/outline alignment (branch `feat/solavis-06-soft-toon-and-silhouette-outline`).
+- `SOLAVIS-06`: `palworld-overwatch-soft-real` Soft-Toon shading (`soft-toon.ts`), `SkinnedMesh` + morph-target silhouette outline (`outline.ts`), and `hair-material.ts` soft-toon/outline alignment (merged in PR `#1484`, `62b2c7fd1`).
+- `SOLAVIS-07`: Linear-HDR color-grading + diorama tilt-shift, automatic `FXAA` fallback, half-res `GTAOPass`, dynamic resolution scaler, native `CSM` + texel-snapped follow-shadow, procedural cloud shadows & hemispherical octahedral tree impostors for `#1498` (branch `feat/solavis-07-csm-grading-cloudshadows-impostors`).

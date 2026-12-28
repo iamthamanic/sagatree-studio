@@ -1,0 +1,232 @@
+/**
+ * impostor-shaders — GLSL vertex/fragment shaders for hemispherical octahedral impostors (`SOLAVIS-07`).
+ * Location: src/infrastructure/solavis-engine/impostor-shaders.ts
+ *
+ * Uses 3-tap barycentric triangle blending across the octahedral grid with per-cell
+ * world-space normal bases to avoid diagonal pop seams and frame mismatches.
+ * Zero React, zero `src/app/**`, zero `server/**` imports.
+ */
+export const SOLAVIS_IMPOSTOR_VERTEX_SHADER = /* glsl */ `
+uniform float uGridSize;
+uniform float uCellHalfTexel;
+uniform float uRadius;
+uniform vec3 uCenterOffset;
+uniform float uTime;
+uniform float uWindStrength;
+uniform float uWindSpeed;
+uniform float uBlendFrames;
+
+varying vec2 vCellUv0;
+varying vec2 vCellUv1;
+varying vec2 vCellUv2;
+varying vec3 vBlendWeights;
+varying vec3 vWorldPos;
+varying vec3 vRight0;
+varying vec3 vUp0;
+varying vec3 vFwd0;
+varying vec3 vRight1;
+varying vec3 vUp1;
+varying vec3 vFwd1;
+varying vec3 vRight2;
+varying vec3 vUp2;
+varying vec3 vFwd2;
+varying vec3 vInstanceColor;
+
+vec2 encodeHemiOct(vec3 d) {
+  vec3 h = vec3(d.x, max(0.0, d.y), d.z);
+  float l1 = max(1e-5, abs(h.x) + h.y + abs(h.z));
+  vec2 p = h.xz / l1;
+  return vec2(p.x + p.y, p.x - p.y);
+}
+
+vec3 decodeHemiOct(vec2 oct) {
+  float px = 0.5 * (oct.x + oct.y);
+  float pz = 0.5 * (oct.x - oct.y);
+  float py = max(0.0, 1.0 - abs(px) - abs(pz));
+  vec3 v = vec3(px, py, pz);
+  float len = length(v);
+  return len > 1e-5 ? v / len : vec3(0.0, 1.0, 0.0);
+}
+
+void buildCellBasis(vec2 cellIdx, float maxCell, out vec3 right, out vec3 up, out vec3 fwd) {
+  vec2 oct = (cellIdx / maxCell) * 2.0 - 1.0;
+  fwd = decodeHemiOct(oct);
+  vec3 refUp = abs(fwd.y) > 0.999 ? vec3(0.0, 0.0, -1.0) : vec3(0.0, 1.0, 0.0);
+  right = normalize(cross(refUp, fwd));
+  up = cross(fwd, right);
+}
+
+vec2 cellCoordToAtlasUv(vec2 cellIdx, vec2 localUv, float gs, float halfTexel) {
+  vec2 safeUv = clamp(localUv, vec2(halfTexel), vec2(1.0 - halfTexel));
+  return (cellIdx + safeUv) / gs;
+}
+
+void main() {
+  mat4 instMat = mat4(1.0);
+  #ifdef USE_INSTANCING
+    instMat = instanceMatrix;
+  #endif
+
+  #ifdef USE_INSTANCING_COLOR
+    vInstanceColor = instanceColor;
+  #else
+    vInstanceColor = vec3(1.0);
+  #endif
+
+  vec3 originWorld = (modelMatrix * instMat * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+  float scaleX = length((modelMatrix * instMat * vec4(1.0, 0.0, 0.0, 0.0)).xyz);
+  float scaleY = length((modelMatrix * instMat * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+  float instScale = max(0.01, 0.5 * (scaleX + scaleY));
+
+  vec3 centerWorld = originWorld + uCenterOffset * instScale;
+  vec3 toCam = cameraPosition - centerWorld;
+  float camLen = length(toCam);
+  vec3 viewDir = camLen > 1e-5 ? toCam / camLen : vec3(0.0, 1.0, 0.0);
+
+  vec3 upRef = abs(viewDir.y) > 0.999 ? vec3(0.0, 0.0, -1.0) : vec3(0.0, 1.0, 0.0);
+  vec3 right = normalize(cross(upRef, viewDir));
+  vec3 up = cross(viewDir, right);
+
+  // Subtle world-seeded wind sway on crown only.
+  float swayMask = smoothstep(0.12, 0.9, uv.y);
+  float seedPhase = originWorld.x * 0.17 + originWorld.z * 0.23;
+  float sway = sin(uTime * uWindSpeed + seedPhase) * uWindStrength * swayMask * instScale;
+
+  vec3 localBillboard = right * (position.x * instScale + sway) + up * (position.y * instScale);
+  vec3 worldPos = centerWorld + localBillboard;
+  vWorldPos = worldPos;
+
+  vec2 oct = encodeHemiOct(viewDir);
+  float maxCell = max(1.0, uGridSize - 1.0);
+  vec2 gridF = clamp((oct * 0.5 + 0.5) * maxCell, vec2(0.0), vec2(maxCell));
+  vec2 cell0 = floor(gridF + 0.5);
+  vec2 cell1 = cell0;
+  vec2 cell2 = cell0;
+  vec3 weights = vec3(1.0, 0.0, 0.0);
+
+  if (uBlendFrames > 0.5) {
+    vec2 base = clamp(floor(gridF), vec2(0.0), vec2(max(0.0, maxCell - 1.0)));
+    vec2 frac = clamp(gridF - base, vec2(0.0), vec2(1.0));
+    cell0 = base;
+    cell2 = clamp(base + vec2(1.0, 1.0), vec2(0.0), vec2(maxCell));
+    if (frac.x >= frac.y) {
+      cell1 = clamp(base + vec2(1.0, 0.0), vec2(0.0), vec2(maxCell));
+      weights = vec3(1.0 - frac.x, frac.x - frac.y, frac.y);
+    } else {
+      cell1 = clamp(base + vec2(0.0, 1.0), vec2(0.0), vec2(maxCell));
+      weights = vec3(1.0 - frac.y, frac.y - frac.x, frac.x);
+    }
+  }
+
+  vCellUv0 = cellCoordToAtlasUv(cell0, uv, uGridSize, uCellHalfTexel);
+  vCellUv1 = cellCoordToAtlasUv(cell1, uv, uGridSize, uCellHalfTexel);
+  vCellUv2 = cellCoordToAtlasUv(cell2, uv, uGridSize, uCellHalfTexel);
+  vBlendWeights = weights;
+
+  buildCellBasis(cell0, maxCell, vRight0, vUp0, vFwd0);
+  buildCellBasis(cell1, maxCell, vRight1, vUp1, vFwd1);
+  buildCellBasis(cell2, maxCell, vRight2, vUp2, vFwd2);
+
+  gl_Position = projectionMatrix * viewMatrix * vec4(worldPos, 1.0);
+}`;
+
+export const SOLAVIS_IMPOSTOR_FRAGMENT_SHADER = /* glsl */ `
+uniform sampler2D uAlbedoAtlas;
+uniform sampler2D uNormalAtlas;
+uniform float uAlphaTest;
+uniform vec3 uSunDirection;
+uniform vec3 uSunColor;
+uniform float uSunIntensity;
+uniform vec3 uSkyColor;
+uniform vec3 uGroundColor;
+uniform float uAmbientIntensity;
+uniform vec3 uFogColor;
+uniform float uFogDensity;
+uniform float uUseCloudShadows;
+uniform sampler2D uCloudShadowMap;
+uniform vec2 uCloudShadowOffset;
+uniform float uCloudShadowScale;
+uniform float uCloudShadowIntensity;
+uniform float uCloudShadowZoomFade;
+uniform float uCloudShadowSoftness;
+uniform vec3 uCloudShadowTint;
+
+varying vec2 vCellUv0;
+varying vec2 vCellUv1;
+varying vec2 vCellUv2;
+varying vec3 vBlendWeights;
+varying vec3 vWorldPos;
+varying vec3 vRight0;
+varying vec3 vUp0;
+varying vec3 vFwd0;
+varying vec3 vRight1;
+varying vec3 vUp1;
+varying vec3 vFwd1;
+varying vec3 vRight2;
+varying vec3 vUp2;
+varying vec3 vFwd2;
+varying vec3 vInstanceColor;
+
+vec3 toWorldNormal(vec3 encoded, vec3 r, vec3 u, vec3 f) {
+  vec3 vn = encoded * 2.0 - 1.0;
+  return r * vn.x + u * vn.y + f * vn.z;
+}
+
+void main() {
+  vec4 alb = texture2D(uAlbedoAtlas, vCellUv0) * vBlendWeights.x;
+  vec3 rawW = toWorldNormal(texture2D(uNormalAtlas, vCellUv0).rgb, vRight0, vUp0, vFwd0) * vBlendWeights.x;
+  if (vBlendWeights.y > 0.001) {
+    alb += texture2D(uAlbedoAtlas, vCellUv1) * vBlendWeights.y;
+    rawW += toWorldNormal(texture2D(uNormalAtlas, vCellUv1).rgb, vRight1, vUp1, vFwd1) * vBlendWeights.y;
+  }
+  if (vBlendWeights.z > 0.001) {
+    alb += texture2D(uAlbedoAtlas, vCellUv2) * vBlendWeights.z;
+    rawW += toWorldNormal(texture2D(uNormalAtlas, vCellUv2).rgb, vRight2, vUp2, vFwd2) * vBlendWeights.z;
+  }
+  if (alb.a < uAlphaTest) discard;
+
+  float wLen = length(rawW);
+  vec3 worldN = wLen > 1e-5 ? rawW / wLen : vec3(0.0, 1.0, 0.0);
+
+  float sLen = length(uSunDirection);
+  vec3 sunDir = sLen > 1e-5 ? uSunDirection / sLen : normalize(vec3(0.5, 0.8, 0.3));
+  float ndotl = max(0.0, dot(worldN, sunDir));
+  vec3 hemiCol = mix(uGroundColor, uSkyColor, worldN.y * 0.5 + 0.5);
+
+  vec3 baseCol = alb.rgb * vInstanceColor;
+  vec3 lit = baseCol * (hemiCol * uAmbientIntensity + uSunColor * uSunIntensity * ndotl);
+
+  // Foliage backlight translucency (guarded pow base).
+  vec3 viewVec = cameraPosition - vWorldPos;
+  float vLen = length(viewVec);
+  vec3 vDir = vLen > 1e-5 ? viewVec / vLen : vec3(0.0, 1.0, 0.0);
+  float backDot = max(0.0, dot(-vDir, sunDir));
+  if (backDot > 0.0001) {
+    float backLit = pow(max(0.0001, backDot), 3.0) * 0.25;
+    lit += baseCol * uSunColor * backLit * uSunIntensity * 0.4;
+  }
+
+  // Optional drifting cloud shadows shared with terrain/water.
+  if (uUseCloudShadows > 0.5) {
+    float cStr = clamp(uCloudShadowIntensity * uCloudShadowZoomFade, 0.0, 0.85);
+    if (cStr > 0.001) {
+      vec2 cUv = vWorldPos.xz * uCloudShadowScale + uCloudShadowOffset;
+      float cSample = clamp(texture2D(uCloudShadowMap, cUv).r, 0.0, 1.0);
+      if (cSample > 0.0001) {
+        float cMask = pow(max(0.0001, cSample), max(0.25, uCloudShadowSoftness));
+        lit = mix(lit, lit * uCloudShadowTint, cMask * cStr);
+      }
+    }
+  }
+
+  // Optional exponential distance fog.
+  if (uFogDensity > 0.00001) {
+    float dist = length(cameraPosition - vWorldPos);
+    float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);
+    lit = mix(lit, uFogColor, clamp(fogFactor, 0.0, 1.0));
+  }
+
+  gl_FragColor = vec4(max(lit, vec3(0.0)), 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;

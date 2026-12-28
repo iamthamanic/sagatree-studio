@@ -17,7 +17,16 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import type { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {
+  createSolavisColorGradingPass,
+  createSolavisFxaaPass,
+  disposeSolavisShaderPass,
+  updateSolavisColorGradingPass,
+  updateSolavisFxaaResolution,
+  type SolavisColorGradingParams,
+} from './postfx-grading';
 import { detectSoftwareWebGlRenderer, type SolavisQualityTier } from './quality';
 
 interface WebGL2SamplesContext {
@@ -42,6 +51,7 @@ export interface SolavisContactAoParams {
   readonly enabled: boolean;
   readonly blendIntensity: number;
   readonly radius: number;
+  readonly halfRes?: boolean;
 }
 
 export interface SolavisPostFxOptions {
@@ -138,7 +148,9 @@ export class SolavisPostFxPipeline {
   private renderPass: RenderPass | null = null;
   private gtaoPass: GTAOPass | null = null;
   private bloomPass: UnrealBloomPass | null = null;
+  private gradingPass: ShaderPass | null = null;
   private outputPass: OutputPass | null = null;
+  private fxaaPass: ShaderPass | null = null;
   private physWidth = 0;
   private physHeight = 0;
   private pixelRatio = 0;
@@ -147,6 +159,8 @@ export class SolavisPostFxPipeline {
   private msaaFailed = false;
   private qualityTier: SolavisQualityTier;
   private lastContactAo: SolavisContactAoParams | undefined;
+  private lastColorGrading: SolavisColorGradingParams | undefined;
+  private gtaoHalfRes = false;
   private active = false;
   private contextLost = false;
   private disposed = false;
@@ -175,6 +189,18 @@ export class SolavisPostFxPipeline {
     return this.isActive() && this.gtaoPass !== null && this.gtaoPass.enabled && !this.gtaoFailed;
   }
 
+  isContactAoHalfRes(): boolean {
+    return this.isContactAoActive() && this.gtaoHalfRes;
+  }
+
+  isColorGradingActive(): boolean {
+    return this.isActive() && this.gradingPass !== null && this.gradingPass.enabled;
+  }
+
+  isFxaaFallbackActive(): boolean {
+    return this.isActive() && this.fxaaPass !== null && this.fxaaPass.enabled;
+  }
+
   getActiveSamples(): number {
     return this.isActive() ? this.activeSamples : 0;
   }
@@ -182,6 +208,13 @@ export class SolavisPostFxPipeline {
   disable(): void {
     this.active = false;
     if (this.gtaoPass) this.gtaoPass.enabled = false;
+    if (this.gradingPass) this.gradingPass.enabled = false;
+    if (this.fxaaPass) this.fxaaPass.enabled = false;
+  }
+
+  private resolveGtaoDimensions(physW: number, physH: number, halfRes: boolean): [number, number] {
+    if (!halfRes) return [physW, physH];
+    return [Math.max(8, Math.round(physW * 0.5)), Math.max(8, Math.round(physH * 0.5))];
   }
 
   private ensureGtaoPass(camera: THREE.Camera, physW: number, physH: number, ao: SolavisContactAoParams): void {
@@ -197,10 +230,13 @@ export class SolavisPostFxPipeline {
       return;
     }
 
+    const halfRes = Boolean(ao.halfRes);
+    const [gtaoW, gtaoH] = this.resolveGtaoDimensions(physW, physH, halfRes);
+
     if (!this.gtaoPass && this.composer) {
       let pass: GTAOPass | null = null;
       try {
-        pass = new GTAOPass(this.scene, camera, physW, physH);
+        pass = new GTAOPass(this.scene, camera, gtaoW, gtaoH);
         pass.output = GTAOPass.OUTPUT.Default;
         pass.blendIntensity = ao.blendIntensity;
         pass.updateGtaoMaterial({
@@ -220,8 +256,9 @@ export class SolavisPostFxPipeline {
           rings: 2,
           samples: 12,
         });
-        this.composer.insertPass(pass, 1);
+        this.composer.passes.splice(1, 0, pass);
         this.gtaoPass = pass;
+        this.gtaoHalfRes = halfRes;
         this.lastGtaoRadius = ao.radius;
       } catch {
         this.gtaoFailed = true;
@@ -234,10 +271,56 @@ export class SolavisPostFxPipeline {
       this.gtaoPass.camera = camera;
       this.gtaoPass.blendIntensity = ao.blendIntensity;
       this.gtaoPass.enabled = true;
+      if (this.gtaoHalfRes !== halfRes || this.gtaoPass.width !== gtaoW || this.gtaoPass.height !== gtaoH) {
+        this.gtaoHalfRes = halfRes;
+        this.gtaoPass.setSize(gtaoW, gtaoH);
+      }
       if (Math.abs(ao.radius - this.lastGtaoRadius) > 0.05) {
         this.gtaoPass.updateGtaoMaterial({ radius: ao.radius });
         this.lastGtaoRadius = ao.radius;
       }
+    }
+  }
+
+  private ensureGradingPass(physW: number, physH: number, grading?: SolavisColorGradingParams): void {
+    if (!grading?.enabled) {
+      if (this.gradingPass) this.gradingPass.enabled = false;
+      return;
+    }
+    if (!this.composer) return;
+    if (!this.gradingPass) {
+      const pass = createSolavisColorGradingPass(grading, physW, physH);
+      // Place strictly BEFORE OutputPass so grading runs in linear HDR (zero double-gamma).
+      const outputIdx = this.outputPass ? this.composer.passes.indexOf(this.outputPass) : -1;
+      if (outputIdx >= 0) {
+        this.composer.insertPass(pass, outputIdx);
+      } else {
+        this.composer.addPass(pass);
+      }
+      this.gradingPass = pass;
+    } else {
+      updateSolavisColorGradingPass(this.gradingPass, grading, physW, physH);
+    }
+  }
+
+  private ensureFxaaFallbackPass(physW: number, physH: number): void {
+    const needFxaa =
+      this.qualityTier !== 'lite' &&
+      !this.isSoftwareWebGl &&
+      this.activeSamples === 0 &&
+      this.composer !== null;
+    if (!needFxaa) {
+      if (this.fxaaPass) this.fxaaPass.enabled = false;
+      return;
+    }
+    if (!this.fxaaPass && this.composer) {
+      const pass = createSolavisFxaaPass(physW, physH);
+      // Place strictly AFTER OutputPass so FXAA evaluates tone-mapped sRGB luma.
+      this.composer.addPass(pass);
+      this.fxaaPass = pass;
+    } else if (this.fxaaPass) {
+      updateSolavisFxaaResolution(this.fxaaPass, physW, physH);
+      this.fxaaPass.enabled = true;
     }
   }
 
@@ -283,7 +366,7 @@ export class SolavisPostFxPipeline {
           this.composer = composer;
           this.renderPass = new RenderPass(this.scene, camera);
           this.bloomPass = new UnrealBloomPass(
-            new THREE.Vector2(Math.max(8, Math.round(physW * 0.5)), Math.max(8, Math.round(physH * 0.5))),
+            new THREE.Vector2(physW, physH),
             this.defaultBloom.strength,
             this.defaultBloom.radius,
             this.defaultBloom.threshold,
@@ -297,6 +380,7 @@ export class SolavisPostFxPipeline {
           this.pixelRatio = dpr;
           this.activeSamples = samples;
           this.msaaNeedsCheck = samples > 0;
+          if (samples > 0) this.drainGlErrors();
           return true;
         } catch (err) {
           rt?.dispose();
@@ -326,7 +410,23 @@ export class SolavisPostFxPipeline {
       this.physWidth = physW;
       this.physHeight = physH;
       this.pixelRatio = dpr;
-      this.composer.setSize(physW, physH);
+      // Resize render targets and passes once; keep GTAO at half-res without full-res reallocation.
+      this.composer.renderTarget1.setSize(physW, physH);
+      this.composer.renderTarget2.setSize(physW, physH);
+      for (const pass of this.composer.passes) {
+        if (pass === this.gtaoPass) {
+          const [gtaoW, gtaoH] = this.resolveGtaoDimensions(physW, physH, this.gtaoHalfRes);
+          pass.setSize(gtaoW, gtaoH);
+        } else {
+          pass.setSize(physW, physH);
+        }
+      }
+      if (this.gradingPass && this.lastColorGrading) {
+        updateSolavisColorGradingPass(this.gradingPass, this.lastColorGrading, physW, physH);
+      }
+      if (this.fxaaPass) {
+        updateSolavisFxaaResolution(this.fxaaPass, physW, physH);
+      }
     }
     return true;
   }
@@ -340,8 +440,9 @@ export class SolavisPostFxPipeline {
         }
       : null;
     const prevAo = this.lastContactAo;
-    const logicalW = physW / Math.max(0.5, this.pixelRatio || 1);
-    const logicalH = physH / Math.max(0.5, this.pixelRatio || 1);
+    const prevGrading = this.lastColorGrading;
+    const logicalW = Math.round(physW / Math.max(0.5, this.pixelRatio || 1));
+    const logicalH = Math.round(physH / Math.max(0.5, this.pixelRatio || 1));
     this.msaaFailed = true;
     this.disposeComposer();
     if (!this.ensureComposer(camera, logicalW, logicalH)) return false;
@@ -353,7 +454,22 @@ export class SolavisPostFxPipeline {
     if (prevAo) {
       this.ensureGtaoPass(camera, this.physWidth, this.physHeight, prevAo);
     }
+    this.ensureGradingPass(this.physWidth, this.physHeight, prevGrading);
+    this.ensureFxaaFallbackPass(this.physWidth, this.physHeight);
     return true;
+  }
+
+  private drainGlErrors(): void {
+    try {
+      const gl = this.renderer.getContext() as WebGL2SamplesContext | null | undefined;
+      if (!gl || typeof gl.getError !== 'function') return;
+      const noError = typeof gl.NO_ERROR === 'number' ? gl.NO_ERROR : 0;
+      for (let i = 0; i < 8; i += 1) {
+        if (gl.getError() === noError) return;
+      }
+    } catch {
+      // Ignore context errors while draining stale queue.
+    }
   }
 
   private hasPostRenderGlError(): boolean {
@@ -375,19 +491,20 @@ export class SolavisPostFxPipeline {
     readonly height: number;
     readonly bloom: SolavisBloomParams;
     readonly contactAo?: SolavisContactAoParams;
+    readonly colorGrading?: SolavisColorGradingParams;
     readonly qualityTier?: SolavisQualityTier;
   }): boolean {
     if (params.qualityTier !== undefined) {
       this.qualityTier = params.qualityTier;
     }
     this.lastContactAo = params.contactAo;
+    this.lastColorGrading = params.colorGrading;
     if (!params.enabled || this.disposed || this.contextLost) {
-      this.active = false;
-      if (this.gtaoPass) this.gtaoPass.enabled = false;
+      this.disable();
       return false;
     }
     if (!this.ensureComposer(params.camera, params.width, params.height) || !this.bloomPass) {
-      this.active = false;
+      this.disable();
       return false;
     }
     this.bloomPass.strength = params.bloom.strength;
@@ -398,6 +515,8 @@ export class SolavisPostFxPipeline {
     } else if (this.gtaoPass) {
       this.gtaoPass.enabled = false;
     }
+    this.ensureGradingPass(this.physWidth, this.physHeight, params.colorGrading);
+    this.ensureFxaaFallbackPass(this.physWidth, this.physHeight);
     this.active = true;
     return true;
   }
@@ -465,7 +584,16 @@ export class SolavisPostFxPipeline {
     if (this.gtaoPass) {
       this.disposeGtaoPassInstance(this.gtaoPass);
       this.gtaoPass = null;
+      this.gtaoHalfRes = false;
       this.lastGtaoRadius = -1;
+    }
+    if (this.gradingPass) {
+      disposeSolavisShaderPass(this.gradingPass);
+      this.gradingPass = null;
+    }
+    if (this.fxaaPass) {
+      disposeSolavisShaderPass(this.fxaaPass);
+      this.fxaaPass = null;
     }
     if (this.bloomPass) {
       (this.bloomPass as UnrealBloomPass & { materialHighPassFilter?: THREE.Material })
