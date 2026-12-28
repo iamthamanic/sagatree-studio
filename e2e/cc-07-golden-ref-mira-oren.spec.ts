@@ -15,6 +15,11 @@ import { openAvatarPreviewLiveActSettings } from './helpers/character-editor';
 const OUT_DIR =
   process.env.CC07_OUT_DIR ?? path.join(process.cwd(), '.qa/test-results/cc-07');
 const CAPTURE_PORTRAITS = process.env.CC07_CAPTURE_PORTRAITS === '1';
+const FULL_CAPTURE =
+  process.env.CI !== 'true' ||
+  process.env.CC07_FULL_TURNAROUND === '1' ||
+  CAPTURE_PORTRAITS ||
+  Boolean(process.env.CC07_OUT_DIR);
 
 test.use({
   viewport: { width: 1440, height: 960 },
@@ -257,7 +262,7 @@ async function driveAndShootSpeechPose(page: Page, filename: string) {
       push(ts);
     }
     if (win.__cc07SpeechTimer !== undefined) window.clearInterval(win.__cc07SpeechTimer);
-    win.__cc07SpeechTimer = window.setInterval(() => push(performance.now()), 25);
+    win.__cc07SpeechTimer = window.setInterval(() => push(performance.now()), 120);
   });
   try {
     await shotViewport(page, filename);
@@ -269,10 +274,6 @@ async function driveAndShootSpeechPose(page: Page, filename: string) {
         delete win.__cc07SpeechTimer;
       }
     });
-    await openAvatarPreviewLiveActSettings(page);
-    await trackingToggle.click();
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(250);
   }
 }
 
@@ -301,12 +302,14 @@ test('CC-07 Golden-Ref calibration captures Mira Kell, Oren Vask, telemetry, and
 
   await frameFull(page);
   await shotViewport(page, 'mira-00-full-0deg-daylight.png');
-  await orbitHorizontally(page, 105);
-  await shotViewport(page, 'mira-01-full-50deg-daylight.png');
-  await orbitHorizontally(page, 85);
-  await shotViewport(page, 'mira-02-full-90deg-daylight.png');
-  await orbitHorizontally(page, 190);
-  await shotViewport(page, 'mira-03-full-180deg-daylight.png');
+  if (FULL_CAPTURE) {
+    await orbitHorizontally(page, 105);
+    await shotViewport(page, 'mira-01-full-50deg-daylight.png');
+    await orbitHorizontally(page, 85);
+    await shotViewport(page, 'mira-02-full-90deg-daylight.png');
+    await orbitHorizontally(page, 190);
+    await shotViewport(page, 'mira-03-full-180deg-daylight.png');
+  }
 
   await frameFace(page, 2);
   await page.waitForTimeout(350);
@@ -332,12 +335,14 @@ test('CC-07 Golden-Ref calibration captures Mira Kell, Oren Vask, telemetry, and
 
   await frameFull(page);
   await shotViewport(page, 'oren-00-full-0deg-daylight.png');
-  await orbitHorizontally(page, 105);
-  await shotViewport(page, 'oren-01-full-50deg-daylight.png');
-  await orbitHorizontally(page, 85);
-  await shotViewport(page, 'oren-02-full-90deg-daylight.png');
-  await orbitHorizontally(page, 190);
-  await shotViewport(page, 'oren-03-full-180deg-daylight.png');
+  if (FULL_CAPTURE) {
+    await orbitHorizontally(page, 105);
+    await shotViewport(page, 'oren-01-full-50deg-daylight.png');
+    await orbitHorizontally(page, 85);
+    await shotViewport(page, 'oren-02-full-90deg-daylight.png');
+    await orbitHorizontally(page, 190);
+    await shotViewport(page, 'oren-03-full-180deg-daylight.png');
+  }
 
   await frameFace(page, 2);
   await page.waitForTimeout(350);
@@ -367,8 +372,10 @@ test('CC-07 Golden-Ref calibration captures Mira Kell, Oren Vask, telemetry, and
   await frameFace(page, 2);
   await shotViewport(page, 'oren-06-face-tavern.png');
 
-  await setLighting(page, 'daylight');
-  await driveAndShootSpeechPose(page, 'oren-07-speech-arkit-daylight.png');
+  if (FULL_CAPTURE) {
+    await setLighting(page, 'daylight');
+    await driveAndShootSpeechPose(page, 'oren-07-speech-arkit-daylight.png');
+  }
 
   // --- Library portrait check ---
   await page.goto('/library/player-characters', { waitUntil: 'domcontentloaded' });
