@@ -29,6 +29,7 @@ import {
   SelectValue,
 } from '../../../shared/ui/select';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../../../shared/ui/tooltip';
+import { useLocale } from '../../../lib/i18n';
 
 interface AvatarFaceTrianglePickerProps {
   triangle: AvatarFaceTriangleStateV1;
@@ -208,18 +209,32 @@ export function AvatarFaceTrianglePicker({
     });
   };
 
+  const { t } = useLocale();
+  const presetLabel = (id: FacePresetId): string => {
+    const map: Readonly<Record<FacePresetId, string>> = {
+      heroic: t('editors.character.avatar.triangle.preset.heroic'),
+      noble: t('editors.character.avatar.triangle.preset.noble'),
+      rugged: t('editors.character.avatar.triangle.preset.rugged'),
+      elven: t('editors.character.avatar.triangle.preset.elven'),
+      soft: t('editors.character.avatar.triangle.preset.soft'),
+      stern: t('editors.character.avatar.triangle.preset.stern'),
+      mystic: t('editors.character.avatar.triangle.preset.mystic'),
+      cyber: t('editors.character.avatar.triangle.preset.cyber'),
+    };
+    return map[id];
+  };
   const metaA = getFacePresetMeta(triangle.corners[0]);
   const metaB = getFacePresetMeta(triangle.corners[1]);
   const metaC = getFacePresetMeta(triangle.corners[2]);
-  const labelA = metaA.labelDe;
-  const labelB = metaB.labelDe;
-  const labelC = metaC.labelDe;
+  const labelA = presetLabel(triangle.corners[0]);
+  const labelB = presetLabel(triangle.corners[1]);
+  const labelC = presetLabel(triangle.corners[2]);
   const pctA = triangle.enabled ? Math.round(weights[0] * 100) : 0;
   const pctB = triangle.enabled ? Math.round(weights[1] * 100) : 0;
   const pctC = triangle.enabled ? Math.round(weights[2] * 100) : 0;
   const valueText = triangle.enabled
-    ? `Oben ${labelA} ${pctA} Prozent, Links ${labelB} ${pctB} Prozent, Rechts ${labelC} ${pctC} Prozent`
-    : 'Neutral (kein Preset-Blend aktiv)';
+    ? t('editors.character.avatar.triangle.valueText', { a: labelA, pctA, b: labelB, pctB, c: labelC, pctC })
+    : t('editors.character.avatar.triangle.valueNeutral');
   const duplicateCorners =
     triangle.corners[0] === triangle.corners[1] && triangle.corners[1] === triangle.corners[2];
 
@@ -227,6 +242,10 @@ export function AvatarFaceTrianglePicker({
   const hx = point.x * 240;
   const hy = point.y * 200;
 
+  const stateLabel = triangle.enabled
+    ? t('editors.character.avatar.triangle.active')
+    : t('editors.character.avatar.triangle.neutral');
+  const neutralLabel = t('editors.character.avatar.triangle.neutral');
   return (
     <TooltipProvider delayDuration={150}>
     <div
@@ -235,9 +254,9 @@ export function AvatarFaceTrianglePicker({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <h4 className="text-sm font-semibold">Gesichts-Dreieck</h4>
+          <h4 className="text-sm font-semibold">{t('editors.character.avatar.triangle.heading')}</h4>
           <p className="text-xs text-muted-foreground" id="face-triangle-help">
-            Mische drei Basis-Gesichter stufenlos per Ziehen, Pfeiltasten (Shift für große Schritte) oder 1/2/3 ({triangle.enabled ? 'aktiv' : 'neutral'}).
+            {t('editors.character.avatar.triangle.help', { state: stateLabel })}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -253,7 +272,7 @@ export function AvatarFaceTrianglePicker({
             }}
           >
             <Shuffle className="h-4 w-4 shrink-0" aria-hidden />
-            Ähnliche Variation
+            {t('editors.character.avatar.triangle.variation')}
           </Button>
           <Button
             type="button"
@@ -264,7 +283,7 @@ export function AvatarFaceTrianglePicker({
             onClick={resetTriangle}
           >
             <ArrowCounterClockwise className="h-4 w-4 shrink-0" aria-hidden />
-            Zurücksetzen
+            {t('editors.character.avatar.triangle.reset')}
           </Button>
         </div>
       </div>
@@ -273,13 +292,13 @@ export function AvatarFaceTrianglePicker({
       <div className="mx-auto w-full max-w-[260px] space-y-1">
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="inline-flex min-w-0 items-center gap-1">
-            <Label htmlFor="face-corner-a">Oben: {labelA}</Label>
+            <Label htmlFor="face-corner-a">{t('editors.character.avatar.triangle.top', { label: labelA })}</Label>
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
                   type="button"
                   data-testid="face-corner-tooltip-0"
-                  aria-label={`Erklärung zu ${labelA}`}
+                  aria-label={t('editors.character.avatar.triangle.tooltipAria', { label: labelA })}
                   className="inline-flex min-h-11 min-w-11 items-center justify-center rounded text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <Info className="h-4 w-4" aria-hidden />
@@ -292,7 +311,7 @@ export function AvatarFaceTrianglePicker({
             </Tooltip>
           </span>
           <output className="font-mono font-semibold text-foreground" data-testid="avatar-face-weight-a">
-            {triangle.enabled ? `${pctA}%` : 'neutral'}
+            {triangle.enabled ? `${pctA}%` : neutralLabel}
           </output>
         </div>
         <Select
@@ -318,7 +337,7 @@ export function AvatarFaceTrianglePicker({
                   alt=""
                   className="h-7 w-7 shrink-0 rounded border border-border object-cover"
                 />
-                <SelectItemText>{p.labelDe}</SelectItemText>
+                <SelectItemText>{presetLabel(p.id)}</SelectItemText>
               </SelectItem>
             ))}
           </SelectContent>
@@ -403,13 +422,13 @@ export function AvatarFaceTrianglePicker({
         <div className="min-w-0 space-y-1">
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="inline-flex min-w-0 items-center gap-1">
-              <Label htmlFor="face-corner-b">Links: {labelB}</Label>
+              <Label htmlFor="face-corner-b">{t('editors.character.avatar.triangle.left', { label: labelB })}</Label>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <button
                     type="button"
                     data-testid="face-corner-tooltip-1"
-                    aria-label={`Erklärung zu ${labelB}`}
+                    aria-label={t('editors.character.avatar.triangle.tooltipAria', { label: labelB })}
                     className="inline-flex min-h-11 min-w-11 items-center justify-center rounded text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <Info className="h-4 w-4" aria-hidden />
@@ -422,7 +441,7 @@ export function AvatarFaceTrianglePicker({
               </Tooltip>
             </span>
             <output className="font-mono font-semibold text-foreground" data-testid="avatar-face-weight-b">
-              {triangle.enabled ? `${pctB}%` : 'neutral'}
+              {triangle.enabled ? `${pctB}%` : neutralLabel}
             </output>
           </div>
           <Select
@@ -448,7 +467,7 @@ export function AvatarFaceTrianglePicker({
                     alt=""
                     className="h-7 w-7 shrink-0 rounded border border-border object-cover"
                   />
-                  <SelectItemText>{p.labelDe}</SelectItemText>
+                  <SelectItemText>{presetLabel(p.id)}</SelectItemText>
                 </SelectItem>
               ))}
             </SelectContent>
@@ -457,13 +476,13 @@ export function AvatarFaceTrianglePicker({
         <div className="min-w-0 space-y-1">
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="inline-flex min-w-0 items-center gap-1">
-              <Label htmlFor="face-corner-c">Rechts: {labelC}</Label>
+              <Label htmlFor="face-corner-c">{t('editors.character.avatar.triangle.right', { label: labelC })}</Label>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <button
                     type="button"
                     data-testid="face-corner-tooltip-2"
-                    aria-label={`Erklärung zu ${labelC}`}
+                    aria-label={t('editors.character.avatar.triangle.tooltipAria', { label: labelC })}
                     className="inline-flex min-h-11 min-w-11 items-center justify-center rounded text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <Info className="h-4 w-4" aria-hidden />
@@ -476,7 +495,7 @@ export function AvatarFaceTrianglePicker({
               </Tooltip>
             </span>
             <output className="font-mono font-semibold text-foreground" data-testid="avatar-face-weight-c">
-              {triangle.enabled ? `${pctC}%` : 'neutral'}
+              {triangle.enabled ? `${pctC}%` : neutralLabel}
             </output>
           </div>
           <Select
@@ -502,7 +521,7 @@ export function AvatarFaceTrianglePicker({
                     alt=""
                     className="h-7 w-7 shrink-0 rounded border border-border object-cover"
                   />
-                  <SelectItemText>{p.labelDe}</SelectItemText>
+                  <SelectItemText>{presetLabel(p.id)}</SelectItemText>
                 </SelectItem>
               ))}
             </SelectContent>

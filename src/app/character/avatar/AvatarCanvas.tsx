@@ -324,7 +324,7 @@ export function AvatarCanvas({
   return (
     <div className={className ?? 'relative flex w-full flex-col gap-2'}>
       <div
-        className="relative aspect-[4/5] max-h-[min(60vh,560px)] w-full overflow-hidden rounded-lg border border-border bg-[#09111F] shadow-inner"
+        className="relative aspect-[4/5] max-h-[min(60vh,560px)] w-full overflow-hidden rounded-lg border border-border bg-[#09111F] shadow-inner @[768px]/editor:sticky @[768px]/editor:top-0 @[768px]/editor:z-10 @[768px]/editor:max-h-[min(52vh,480px)]"
         data-avatar-canvas-viewport="true"
       >
         <canvas

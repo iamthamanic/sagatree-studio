@@ -29679,7 +29679,7 @@
           },
           {
             "path": "src/domains/character/avatar/mtoon-profile.ts",
-            "sha256": "f39585d196ec4e90329f310bd41309f6f2a614b27ca29171803ac2376108d7d5"
+            "sha256": "cfefa9d2592ff8a3152b3cf096413423f64a2dfe27916dbd72eb5d44f06385be"
           },
           {
             "path": "src/domains/character/avatar/rig-capability-contract-v2.ts",
@@ -30315,7 +30315,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
-            "sha256": "c099b02b628ff345ca5e71c8438325c6e5272cf085d3291a293d8c37abe565f7"
+            "sha256": "4b6b5d82270982ef0d9ba34fc7ef6bb0adacc64b54fe4f8bb94025c98c2e16ce"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-decals.ts",
@@ -30323,11 +30323,11 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-hair.ts",
-            "sha256": "d6d7a67e5ac84240372af318df2cf2763bd2c4c85391d2221d7f87c2658fd75f"
+            "sha256": "8b5208545acf9acbadbccdaa6bda0e1d8a3abcfcff00ce1ae35d85df7600b7ed"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-materials.ts",
-            "sha256": "74f00dd5bdaaec66cbc0a23a341639e8c5d69cf213e33b2eaf5c6c835b2afa6b"
+            "sha256": "5d986368f20f70b035a2cfee91dd894a5ec0a6935abe4e26a96b9a2b0336b2f4"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
@@ -30415,7 +30415,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-lighting.ts",
-            "sha256": "0a82e7a310624c05e8521d4996619d0d501e02ffec26a4d8e66ac0a4a702bd15"
+            "sha256": "05c4e3114936a65e0657cef6d322fe61195ce80a080ba33f20e5ec5927fe1e4d"
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-manifest.ts",
@@ -30435,7 +30435,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-scene-ops.ts",
-            "sha256": "37e3dbaf1bbd8d2006256a511eb3e3092665b9d9ce4ced8d7daae00ccb9dc0b6"
+            "sha256": "d2fd23f0a66e9761df4f4923f195255f94d870554a4755bdeb69839ad0619a53"
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-solavis-actors.ts",
@@ -30463,7 +30463,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/mtoon-style-applier.ts",
-            "sha256": "29d14068492ccec2badcd6126ba12f6079cc3e43adfafaa8b9047c10451f7b91"
+            "sha256": "289491e17370501c2885e4f2bb334ac2f3e6cc69a9118f45b8b4e25c4cc51e42"
           },
           {
             "path": "src/infrastructure/character/avatar/rig-analyzer.ts",
@@ -30875,7 +30875,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "b3dff9b21711e84a7f4d82b8d6c74d344edac687fa19b1000f04575ba65db311",
+      "sourceContractSha256": "b8722343979f12eac8b705dbdef557fc9fd8216f9fd0cc02025cb4ce1b52af6f",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -31368,43 +31368,43 @@
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
           "line": 25,
-          "endLine": 163,
+          "endLine": 181,
           "name": "drawSoftRealFaceShading"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
-          "line": 170,
-          "endLine": 300,
+          "line": 188,
+          "endLine": 318,
           "name": "buildFaceUvLut"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
-          "line": 302,
-          "endLine": 348,
+          "line": 320,
+          "endLine": 366,
           "name": "drawWrinkles"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
-          "line": 350,
-          "endLine": 500,
+          "line": 368,
+          "endLine": 518,
           "name": "drawSkinLayerOnFace"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
-          "line": 366,
-          "endLine": 370,
+          "line": 384,
+          "endLine": 388,
           "name": "applyTransform"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
-          "line": 422,
-          "endLine": 440,
+          "line": 440,
+          "endLine": 458,
           "name": "drawRune"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
-          "line": 502,
-          "endLine": 719,
+          "line": 520,
+          "endLine": 751,
           "name": "drawEyeTexture"
         },
         {
@@ -36316,7 +36316,7 @@
         "sourceFiles": [
           {
             "path": "src/domains/character/avatar/mtoon-profile.ts",
-            "sha256": "f39585d196ec4e90329f310bd41309f6f2a614b27ca29171803ac2376108d7d5"
+            "sha256": "cfefa9d2592ff8a3152b3cf096413423f64a2dfe27916dbd72eb5d44f06385be"
           },
           {
             "path": "src/domains/look/advanced-adaption.ts",
@@ -36380,7 +36380,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/mtoon-style-applier.ts",
-            "sha256": "29d14068492ccec2badcd6126ba12f6079cc3e43adfafaa8b9047c10451f7b91"
+            "sha256": "289491e17370501c2885e4f2bb334ac2f3e6cc69a9118f45b8b4e25c4cc51e42"
           },
           {
             "path": "src/infrastructure/character/avatar/toonlab-compatibility-spike.ts",
@@ -36460,7 +36460,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-look.json",
-      "sourceContractSha256": "886ac14003cca75785ab24db6a2e7a07abdf38894d34f5bc8a66a5a6a83071a6",
+      "sourceContractSha256": "e6466b1ebccaf3331874d7a8ff37b37dfdaf7bdd2b0b5666bf527e4e2ebf8727",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

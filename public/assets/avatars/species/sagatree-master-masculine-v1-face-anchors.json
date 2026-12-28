@@ -14,17 +14,17 @@
     "mouthLower": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 1200,
+      "triangleIndex": 8704,
       "barycentric": {
         "u": 0,
-        "v": 0,
-        "w": 1
+        "v": 1,
+        "w": 0
       }
     },
     "mouthCornerLeft": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 13213,
+      "triangleIndex": 13212,
       "barycentric": {
         "u": 0,
         "v": 0,
@@ -37,8 +37,8 @@
       "triangleIndex": 706,
       "barycentric": {
         "u": 0,
-        "v": 1,
-        "w": 0
+        "v": 0,
+        "w": 1
       }
     },
     "eyeLeftInner": {
@@ -124,10 +124,10 @@
     "browLeftInner": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 12754,
+      "triangleIndex": 12786,
       "barycentric": {
-        "u": 0,
-        "v": 1,
+        "u": 1,
+        "v": 0,
         "w": 0
       }
     },
@@ -154,11 +154,11 @@
     "browRightInner": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 247,
+      "triangleIndex": 280,
       "barycentric": {
-        "u": 0,
+        "u": 1,
         "v": 0,
-        "w": 1
+        "w": 0
       }
     },
     "browRightOuter": {

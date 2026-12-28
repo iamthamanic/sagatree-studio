@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-look.json](source-contracts/infra-look.json) (SHA-256 `886ac14003cca75785ab24db6a2e7a07abdf38894d34f5bc8a66a5a6a83071a6`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-look.json](source-contracts/infra-look.json) (SHA-256 `e6466b1ebccaf3331874d7a8ff37b37dfdaf7bdd2b0b5666bf527e4e2ebf8727`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -969,7 +969,7 @@ async function invokeHostLookReferenceAnalysis(
 
 | Path | SHA-256 |
 |---|---|
-| `src/domains/character/avatar/mtoon-profile.ts` | `f39585d196ec4e90329f310bd41309f6f2a614b27ca29171803ac2376108d7d5` |
+| `src/domains/character/avatar/mtoon-profile.ts` | `cfefa9d2592ff8a3152b3cf096413423f64a2dfe27916dbd72eb5d44f06385be` |
 | `src/domains/look/advanced-adaption.ts` | `c90df8e1dea1b4f641677cab0beec580b0904c3bdb272e7f6fa4cf42730770d5` |
 | `src/domains/look/advanced-look-capability-status.ts` | `8812db0fc1121ffec2e1985650d4968e0c82e201d2db20363e6e248c1ea1c9dd` |
 | `src/domains/look/advanced-look-provider-registry.ts` | `915dc569d7dac9a4fa0e79a8b5a5e4738e6a7ac90db9d41f4c9d6bd344277529` |
@@ -985,7 +985,7 @@ async function invokeHostLookReferenceAnalysis(
 | `src/domains/look/system-default.ts` | `eca9aacce5aa2f3e879ededa648b8c41eea133be4da9f37d0fbf8399c201fc19` |
 | `src/domains/look/types.ts` | `50f245351c3f2168038a45831a0cb0c35ed5c15488aeacb3aff7f9ccc3d87262` |
 | `src/domains/look/write-draft.ts` | `7c8b04b229269b73a26b64d68f0656dc5ada2048e75cd29d5a53887fc6f29e58` |
-| `src/infrastructure/character/avatar/mtoon-style-applier.ts` | `29d14068492ccec2badcd6126ba12f6079cc3e43adfafaa8b9047c10451f7b91` |
+| `src/infrastructure/character/avatar/mtoon-style-applier.ts` | `289491e17370501c2885e4f2bb334ac2f3e6cc69a9118f45b8b4e25c4cc51e42` |
 | `src/infrastructure/character/avatar/toonlab-compatibility-spike.ts` | `e896927b2a2fa4c4ad74550b0909a681596d41bdc356980a31afd42b493f5d30` |
 | `src/infrastructure/host/host-library-assets-http.ts` | `a0e00943d53279f4679d1257f72bc0f407d6e98e2c9a14edb6fd6d90fa9f954b` |
 | `src/infrastructure/host/host-library-http-core.ts` | `f458452461d6472158ea16b2c397196cfd5928eab8566153301e0d137dfce037` |

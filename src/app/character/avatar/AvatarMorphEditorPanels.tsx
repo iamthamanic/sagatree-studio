@@ -383,11 +383,22 @@ export function AvatarMorphEditorPanels({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {BASE_BODY_SPECIES_PRESETS.map((preset) => (
-                  <SelectItem key={preset.id} value={preset.id}>
-                    {preset.labelDe}
-                  </SelectItem>
-                ))}
+                {(() => {
+                  const speciesLabelMap: Readonly<Record<BaseBodySpeciesId, string>> = {
+                    human: t('editors.character.avatar.species.human'),
+                    elf: t('editors.character.avatar.species.elf'),
+                    dwarf: t('editors.character.avatar.species.dwarf'),
+                    halfling: t('editors.character.avatar.species.halfling'),
+                    orc: t('editors.character.avatar.species.orc'),
+                    cyborg: t('editors.character.avatar.species.cyborg'),
+                    alien: t('editors.character.avatar.species.alien'),
+                  };
+                  return BASE_BODY_SPECIES_PRESETS.map((preset) => (
+                    <SelectItem key={preset.id} value={preset.id}>
+                      {speciesLabelMap[preset.id]}
+                    </SelectItem>
+                  ));
+                })()}
               </SelectContent>
             </Select>
           </div>

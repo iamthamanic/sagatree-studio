@@ -14,9 +14,10 @@ import {
   HEIGHT_METERS_MIN,
   clampAgeYears,
   clampHeightMeters,
-  getAgeStageLabelDe,
   resolveDndSizeBand,
+  type DndSizeBandId,
 } from '../../../domains/character/avatar';
+import { useLocale } from '../../../lib/i18n';
 import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
@@ -84,8 +85,30 @@ export function DndHeightAndAgeControls({
     onHeightMetersChange(clamped);
   };
 
+  const { t, locale } = useLocale();
+  const bandLabels: Readonly<Record<DndSizeBandId, string>> = {
+    tiny: t('editors.character.avatar.height.band.tiny'),
+    small: t('editors.character.avatar.height.band.small'),
+    medium: t('editors.character.avatar.height.band.medium'),
+    large: t('editors.character.avatar.height.band.large'),
+    huge: t('editors.character.avatar.height.band.huge'),
+  };
+  const ageStageLabel =
+    safeAge < 14
+      ? t('editors.character.avatar.age.stage.child')
+      : safeAge < 22
+        ? t('editors.character.avatar.age.stage.young')
+        : safeAge < 46
+          ? t('editors.character.avatar.age.stage.adult')
+          : safeAge < 68
+            ? t('editors.character.avatar.age.stage.mature')
+            : safeAge < 120
+              ? t('editors.character.avatar.age.stage.old')
+              : t('editors.character.avatar.age.stage.ancient');
   const totalRange = HEIGHT_METERS_MAX - HEIGHT_METERS_MIN;
   const markerPct = Math.max(0, Math.min(100, ((safeHeight - HEIGHT_METERS_MIN) / totalRange) * 100));
+  const decSep = locale === 'de' ? ',' : '.';
+  const maxAgeFormatted = locale === 'de' ? '1.000' : '1,000';
 
   return (
     <div className="space-y-4">
@@ -99,19 +122,19 @@ export function DndHeightAndAgeControls({
           <div className="flex items-center gap-2">
             <LookSliderIcon iconKey="age" className="h-[18px] w-[18px] shrink-0 text-primary" />
             <h3 id="avatar-age-heading" className="text-sm font-semibold">
-              Alter
+              {t('editors.character.avatar.age.heading')}
             </h3>
             <span
               className="rounded border border-primary/40 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-foreground"
               data-testid="avatar-age-stage-badge"
             >
-              {getAgeStageLabelDe(safeAge)}
+              {ageStageLabel}
             </span>
           </div>
           <div className="flex items-center gap-2">
             <div className="flex shrink-0 items-center overflow-hidden rounded-md border border-border bg-input-background focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30">
               <Label htmlFor="avatar-age-years-input" className="sr-only">
-                Alter in Jahren
+                {t('editors.character.avatar.age.inYearsAria')}
               </Label>
               <Input
                 id="avatar-age-years-input"
@@ -134,24 +157,24 @@ export function DndHeightAndAgeControls({
                 className="h-11 w-16 shrink-0 border-0 bg-transparent px-2 text-right font-mono text-xs tabular-nums focus-visible:border-transparent focus-visible:ring-0"
               />
               <span className="shrink-0 pr-2.5 pl-0.5 font-mono text-xs text-muted-foreground" aria-hidden>
-                Jahre
+                {t('editors.character.avatar.age.yearsUnit')}
               </span>
             </div>
             <Button
               type="button"
               variant="ghost"
               className="min-h-11 px-3 text-xs"
-              aria-label="Alter zurücksetzen"
+              aria-label={t('editors.character.avatar.age.resetAria')}
               disabled={disabled || safeAge === AGE_YEARS_DEFAULT}
               onClick={() => onAgeYearsChange(AGE_YEARS_DEFAULT)}
             >
-              Zurücksetzen
+              {t('editors.character.avatar.age.reset')}
             </Button>
           </div>
         </div>
         <Slider
           id="avatar-age-years-slider"
-          aria-label="Alter in Jahren"
+          aria-label={t('editors.character.avatar.age.inYearsAria')}
           data-testid="avatar-morph-age"
           className="min-h-11"
           disabled={disabled}
@@ -162,13 +185,13 @@ export function DndHeightAndAgeControls({
           onValueChange={(values) => onAgeYearsChange(values[0] ?? AGE_YEARS_DEFAULT)}
         />
         <div className="flex justify-between font-mono text-xs tabular-nums text-muted-foreground">
-          <span>0 Jahre</span>
-          <span>{safeAge} Jahre</span>
-          <span>1.000 Jahre</span>
+          <span>{t('editors.character.avatar.age.yearsValue', { value: '0' })}</span>
+          <span>{t('editors.character.avatar.age.yearsValue', { value: String(safeAge) })}</span>
+          <span>{t('editors.character.avatar.age.yearsValue', { value: maxAgeFormatted })}</span>
         </div>
         {!supportedAge ? (
           <p className="text-xs text-muted-foreground">
-            Hinweis: Dieses 3D-Modell enthält kein sd_age-Ziel — das Alter bleibt am Charakterbogen gespeichert.
+            {t('editors.character.avatar.age.unsupported')}
           </p>
         ) : null}
       </section>
@@ -183,7 +206,7 @@ export function DndHeightAndAgeControls({
           <div className="flex items-center gap-2">
             <LookSliderIcon iconKey="height" className="h-[18px] w-[18px] shrink-0 text-primary" />
             <h3 id="avatar-height-heading" className="text-sm font-semibold">
-              Körpergröße
+              {t('editors.character.avatar.height.heading')}
             </h3>
             <span
               className="rounded border px-2 py-0.5 text-[11px] font-semibold text-foreground"
@@ -193,14 +216,14 @@ export function DndHeightAndAgeControls({
               }}
               data-testid="avatar-dnd-size-badge"
             >
-              {activeBand.labelDe} · {safeHeight.toFixed(2).replace('.', ',')} m
+              {bandLabels[activeBand.id]} · {safeHeight.toFixed(2).replace('.', decSep)} m
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div
               className="inline-flex rounded-md border border-border bg-background/60 p-0.5"
               role="group"
-              aria-label="Einheit für Körpergröße"
+              aria-label={t('editors.character.avatar.height.unitAria')}
             >
               {(['m', 'cm'] as const).map((u) => (
                 <button
@@ -222,7 +245,9 @@ export function DndHeightAndAgeControls({
             </div>
             <div className="flex shrink-0 items-center overflow-hidden rounded-md border border-border bg-input-background focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30">
               <Label htmlFor="avatar-height-input" className="sr-only">
-                Körpergröße in {heightUnit === 'm' ? 'Metern' : 'Zentimetern'}
+                {heightUnit === 'm'
+                  ? t('editors.character.avatar.height.inputAriaM')
+                  : t('editors.character.avatar.height.inputAriaCm')}
               </Label>
               <Input
                 id="avatar-height-input"
@@ -252,17 +277,17 @@ export function DndHeightAndAgeControls({
               type="button"
               variant="ghost"
               className="min-h-11 px-3 text-xs"
-              aria-label="Körpergröße zurücksetzen"
+              aria-label={t('editors.character.avatar.height.resetAria')}
               disabled={disabled || (!hasExplicitHeight && Math.abs(safeHeight - clampHeightMeters(defaultHeightMeters)) < 0.005)}
               onClick={() => (onResetHeight ? onResetHeight() : onHeightMetersChange(clampHeightMeters(defaultHeightMeters)))}
             >
-              Zurücksetzen
+              {t('editors.character.avatar.age.reset')}
             </Button>
           </div>
         </div>
         <Slider
           id="avatar-height-slider"
-          aria-label="Körpergröße in Metern"
+          aria-label={t('editors.character.avatar.height.inputAriaM')}
           data-testid="avatar-height-slider"
           className="min-h-11"
           disabled={disabled}
@@ -273,7 +298,7 @@ export function DndHeightAndAgeControls({
           onValueChange={(values) => onHeightMetersChange(values[0] ?? HEIGHT_METERS_DEFAULT)}
         />
         {/* Color-coded D&D size bands */}
-        <div className="space-y-1.5" role="group" aria-label="D&D-Größenkategorien">
+        <div className="space-y-1.5" role="group" aria-label={t('editors.character.avatar.height.bandsAria')}>
           <div className="relative flex h-3 w-full overflow-hidden rounded-full border border-border" aria-hidden>
             {DND_SIZE_BANDS.map((band) => {
               const widthPct = ((band.maxMeters - band.minMeters) / totalRange) * 100;
