@@ -16,7 +16,7 @@ import {
 import {
   TERRA_CONA_RELIEF_REVISION_KEY,
   TERRA_CONA_RELIEF_WORLD_EXTENT,
-} from '../../../domains/world/auenwelt';
+} from '../../../domains/world/terra-cona';
 import { blendTerrainVertexColor, terrainColorAt } from './atlas-three-scene';
 import type { AtlasThreeTileCacheStats } from './atlas-three-tile-cache';
 

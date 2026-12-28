@@ -11,10 +11,34 @@
 
 export const TERRA_CONA_EDITS_MAX_OVERRIDES = 2000 as const;
 export const TERRA_CONA_EDITS_MAX_CUSTOM_BUILDINGS = 500 as const;
-export const TERRA_CONA_EDITS_COORD_SCALE_VERSION = 2 as const;
+export const TERRA_CONA_EDITS_COORD_SCALE_VERSION = 3 as const;
 export const TERRA_CONA_EDITS_LEGACY_COORD_SCALE = 1.55 as const;
+export const TERRA_CONA_EDITS_MAP_Z_OFFSET = 170 as const;
+export const TERRA_CONA_EDITS_MAP_Z_SCALE = 1.21 as const;
 export const TERRA_CONA_EDITS_MAX_COORD = 1550 as const;
 export const TERRA_CONA_EDITS_DEFAULT_CENTER = 775 as const;
+
+type CoordTransform = {
+  readonly scaleX: number;
+  readonly scaleZ: number;
+  readonly offsetZ: number;
+};
+
+const IDENTITY_COORD_TRANSFORM: CoordTransform = { scaleX: 1, scaleZ: 1, offsetZ: 0 };
+const V1_TO_V3_COORD_TRANSFORM: CoordTransform = {
+  scaleX: TERRA_CONA_EDITS_LEGACY_COORD_SCALE,
+  scaleZ: TERRA_CONA_EDITS_MAP_Z_SCALE,
+  offsetZ: TERRA_CONA_EDITS_MAP_Z_OFFSET,
+};
+const V2_TO_V3_COORD_TRANSFORM: CoordTransform = {
+  scaleX: 1,
+  scaleZ: TERRA_CONA_EDITS_MAP_Z_SCALE / TERRA_CONA_EDITS_LEGACY_COORD_SCALE,
+  offsetZ: TERRA_CONA_EDITS_MAP_Z_OFFSET,
+};
+
+function resolveCoordTransform(raw: number | CoordTransform): CoordTransform {
+  return typeof raw === 'number' ? { scaleX: raw, scaleZ: raw, offsetZ: 0 } : raw;
+}
 export const TERRA_CONA_BUILDING_ID_RE = /^(?=.{1,96}$)[a-zA-Z0-9:_-]+(?: [a-zA-Z0-9:_-]+)*$/;
 export const TERRA_CONA_ASSET_ID_RE = /^[a-z0-9-]+$/;
 
@@ -83,7 +107,7 @@ export type TerraConaCustomBuilding = {
 } & TerraConaInteriorOptionsFields;
 
 export type TerraConaBuildingEditsState = {
-  readonly coordScaleVersion?: 2;
+  readonly coordScaleVersion?: 2 | 3;
   readonly overrides: Readonly<Record<string, TerraConaBuildingOverride>>;
   readonly customBuildings: readonly TerraConaCustomBuilding[];
 };
@@ -200,13 +224,14 @@ function parseInteriorOptions(r: Record<string, unknown>): {
 export function parseTerraConaBuildingOverride(
   rawId: string,
   raw: unknown,
-  legacyCoordScale = 1,
+  legacyCoordScale: number | CoordTransform = 1,
 ): TerraConaBuildingOverride | null {
   if (!isValidTerraConaBuildingId(rawId)) return null;
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
   const id = typeof r.id === 'string' && isValidTerraConaBuildingId(r.id) ? r.id : rawId;
   if (id !== rawId) return null;
+  const tx = resolveCoordTransform(legacyCoordScale);
 
   const out: {
     id: string;
@@ -227,8 +252,8 @@ export function parseTerraConaBuildingOverride(
   } = { id, ...parseInteriorOptions(r) };
 
   if (r.deleted === true) out.deleted = true;
-  if (isFiniteNum(r.x)) out.x = round3(clamp(r.x * legacyCoordScale, 0, TERRA_CONA_EDITS_MAX_COORD));
-  if (isFiniteNum(r.z)) out.z = round3(clamp(r.z * legacyCoordScale, 0, TERRA_CONA_EDITS_MAX_COORD));
+  if (isFiniteNum(r.x)) out.x = round3(clamp(r.x * tx.scaleX, 0, TERRA_CONA_EDITS_MAX_COORD));
+  if (isFiniteNum(r.z)) out.z = round3(clamp(r.z * tx.scaleZ + tx.offsetZ, 0, TERRA_CONA_EDITS_MAX_COORD));
   if (isFiniteNum(r.rotationRad)) out.rotationRad = normalizeAngleRad(r.rotationRad);
   if (isFiniteNum(r.scale)) out.scale = round3(clamp(r.scale, 0.35, 3.5));
   if (isValidTerraConaAssetId(r.assetId)) out.assetId = r.assetId;
@@ -261,13 +286,14 @@ export function parseTerraConaBuildingOverride(
 
 export function parseTerraConaCustomBuilding(
   raw: unknown,
-  legacyCoordScale = 1,
+  legacyCoordScale: number | CoordTransform = 1,
 ): TerraConaCustomBuilding | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
   if (!isValidTerraConaBuildingId(r.id)) return null;
   if (!isValidTerraConaAssetId(r.assetId)) return null;
   if (!isFiniteNum(r.x) || !isFiniteNum(r.z)) return null;
+  const tx = resolveCoordTransform(legacyCoordScale);
 
   const capital = cleanText(r.capital, REALM_OR_CAPITAL_MAX_LEN) || 'Terra Cona';
   const realm = cleanText(r.realm, REALM_OR_CAPITAL_MAX_LEN) || capital;
@@ -278,8 +304,8 @@ export function parseTerraConaCustomBuilding(
   return {
     id: r.id,
     assetId: r.assetId,
-    x: round3(clamp(r.x * legacyCoordScale, 0, TERRA_CONA_EDITS_MAX_COORD)),
-    z: round3(clamp(r.z * legacyCoordScale, 0, TERRA_CONA_EDITS_MAX_COORD)),
+    x: round3(clamp(r.x * tx.scaleX, 0, TERRA_CONA_EDITS_MAX_COORD)),
+    z: round3(clamp(r.z * tx.scaleZ + tx.offsetZ, 0, TERRA_CONA_EDITS_MAX_COORD)),
     rotationRad: isFiniteNum(r.rotationRad) ? normalizeAngleRad(r.rotationRad) : 0,
     scale: isFiniteNum(r.scale) ? round3(clamp(r.scale, 0.35, 3.5)) : 1,
     capital,
@@ -294,8 +320,12 @@ export function parseTerraConaCustomBuilding(
 export function parseTerraConaBuildingEdits(raw: unknown): TerraConaBuildingEditsState | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
-  const isV2 = r.coordScaleVersion === TERRA_CONA_EDITS_COORD_SCALE_VERSION;
-  const coordScale = isV2 ? 1 : TERRA_CONA_EDITS_LEGACY_COORD_SCALE;
+  const coordTransform: CoordTransform =
+    r.coordScaleVersion === TERRA_CONA_EDITS_COORD_SCALE_VERSION
+      ? IDENTITY_COORD_TRANSFORM
+      : r.coordScaleVersion === 2
+        ? V2_TO_V3_COORD_TRANSFORM
+        : V1_TO_V3_COORD_TRANSFORM;
   const overrides: Record<string, TerraConaBuildingOverride> = {};
   if (r.overrides && typeof r.overrides === 'object' && !Array.isArray(r.overrides)) {
     const entries = Object.entries(r.overrides as Record<string, unknown>);
@@ -303,7 +333,7 @@ export function parseTerraConaBuildingEdits(raw: unknown): TerraConaBuildingEdit
     for (const [key, val] of entries) {
       if (count >= TERRA_CONA_EDITS_MAX_OVERRIDES) break;
       if (RESERVED_KEYS.has(key)) continue;
-      const parsed = parseTerraConaBuildingOverride(key, val, coordScale);
+      const parsed = parseTerraConaBuildingOverride(key, val, coordTransform);
       if (parsed && !Object.hasOwn(overrides, parsed.id)) {
         overrides[parsed.id] = parsed;
         count += 1;
@@ -315,7 +345,7 @@ export function parseTerraConaBuildingEdits(raw: unknown): TerraConaBuildingEdit
   if (Array.isArray(r.customBuildings)) {
     for (const entry of r.customBuildings) {
       if (customBuildings.length >= TERRA_CONA_EDITS_MAX_CUSTOM_BUILDINGS) break;
-      const parsed = parseTerraConaCustomBuilding(entry, coordScale);
+      const parsed = parseTerraConaCustomBuilding(entry, coordTransform);
       if (parsed && !seenIds.has(parsed.id)) {
         seenIds.add(parsed.id);
         customBuildings.push(parsed);

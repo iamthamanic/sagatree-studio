@@ -1,21 +1,19 @@
 /**
  * terra-cona-volcano-relief — Pure deterministic stratovolcano relief for Der Fusai Vulkan (Marosan).
- * Location: src/domains/world/auenwelt/terra-cona-volcano-relief.ts
+ * Location: src/domains/world/terra-cona/terra-cona-volcano-relief.ts
  *
  * Pure domain — NO React, NO Three.js, NO HTTP.
- * Outer radius `28 * S` (`43.4 wu`) stays cleanly clear of Shima Bay (`111.4 wu`)
- * and every Marosan settlement (`>= 50.3 wu`).
+ * Positioned directly on the northern volcanic peak of Marosan (`914.5, 352.7` on the
+ * Original Terra Cona map). Outer radius (`34 wu`) stays cleanly clear of Shima Bay (`932.4, 434.0`).
  */
-import { TERRA_CONA_WORLD_SCALE } from './terra-cona-hydrology';
+import { terraConaMapX, terraConaMapZ } from './terra-cona-hydrology';
 
-const S = TERRA_CONA_WORLD_SCALE;
-
-export const FUSAI_VOLCANO_CENTER_X = 900 * S;
-export const FUSAI_VOLCANO_CENTER_Z = 370 * S;
-export const FUSAI_VOLCANO_OUTER_RADIUS = 28 * S;
-export const FUSAI_VOLCANO_RIM_RADIUS = 4.5 * S;
-export const FUSAI_VOLCANO_RIM_HEIGHT = 26.5;
-export const FUSAI_VOLCANO_CALDERA_DEPTH = 9.8;
+export const FUSAI_VOLCANO_CENTER_X = terraConaMapX(914.5);
+export const FUSAI_VOLCANO_CENTER_Z = terraConaMapZ(352.7);
+export const FUSAI_VOLCANO_OUTER_RADIUS = 34;
+export const FUSAI_VOLCANO_RIM_RADIUS = 6.2;
+export const FUSAI_VOLCANO_RIM_HEIGHT = 27.5;
+export const FUSAI_VOLCANO_CALDERA_DEPTH = 10.2;
 
 function smooth01(t: number): number {
   const c = t <= 0 ? 0 : t >= 1 ? 1 : t;
@@ -50,7 +48,7 @@ export function sampleFusaiVolcanoTargetHeight(dx: number, dz: number): number {
 }
 
 /**
- * Raises the submerged/flat terrain around `geo-fusai` into a fluted stratovolcano cone
+ * Raises the northern tip of Marosan (`geo-fusai`) into a fluted stratovolcano cone
  * with a recessed summit caldera bowl. Leaves all points outside `FUSAI_VOLCANO_OUTER_RADIUS`
  * untouched.
  */

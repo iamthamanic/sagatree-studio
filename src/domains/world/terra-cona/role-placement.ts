@@ -1,6 +1,6 @@
 /**
  * auenwelt/role-placement — Terra Cona native NPC/creature placement (Phase C).
- * Location: src/domains/world/auenwelt/role-placement.ts
+ * Location: src/domains/world/terra-cona/role-placement.ts
  *
  * Does not copy Dornhain roles. Unmatched locations stay honestly unlocated.
  */

@@ -28,7 +28,7 @@ const built = await esbuild.build({
         listTerraConaWorldSites,
         resolveTerraConaLabelVisibility,
         terraConaRealmByName,
-      } from './src/domains/world/auenwelt/index.ts';
+      } from './src/domains/world/terra-cona/index.ts';
 
       export {
         TERRA_CONA_GEOGRAPHY,

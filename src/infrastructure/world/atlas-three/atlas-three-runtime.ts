@@ -15,7 +15,7 @@ import { ATLAS_THREE_SURFACES, type AtlasThreeLook, type AtlasThreeScenePlan, ty
 import type { AtlasThreeFogOverlayHandle } from './atlas-three-play-objects';
 import { AtlasThreeRainSystem } from './atlas-three-atmosphere';
 import { AtlasThreeMaterialKit, type AtlasThreeMaterialKitStats } from './atlas-three-material-kit';
-import { sampleTerraConaReliefElevation, type TerraConaMapStyle } from '../../../domains/world/auenwelt';
+import { sampleTerraConaReliefElevation, type TerraConaMapStyle } from '../../../domains/world/terra-cona';
 import type {
   AtlasThreeTerraConaLayer,
   AtlasThreeTerraConaStats,

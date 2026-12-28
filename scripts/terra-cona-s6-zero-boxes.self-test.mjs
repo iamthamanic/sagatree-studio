@@ -18,7 +18,7 @@ import { createJiti } from 'jiti';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const jiti = createJiti(import.meta.url, { esmResolve: true });
 
-const world = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-canonical-world.ts'));
+const world = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-canonical-world.ts'));
 
 // 1) Strict 23-realm biome/culture & role matching
 const ALLOWED_GROUPS_BY_STYLE = {
@@ -81,10 +81,10 @@ for (const realm of world.TERRA_CONA_REALMS) {
 }
 
 const hierarchyTreeMod = await jiti.import(
-  join(root, 'src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts'),
+  join(root, 'src/domains/world/terra-cona/terra-cona-hierarchy-tree.ts'),
 );
 const metroMod = await jiti.import(
-  join(root, 'src/domains/world/auenwelt/terra-cona-metropolis.ts'),
+  join(root, 'src/domains/world/terra-cona/terra-cona-metropolis.ts'),
 );
 const gmTree = hierarchyTreeMod.buildTerraConaHierarchyTree({ isPlayerView: false });
 for (const realmNode of gmTree.realms) {

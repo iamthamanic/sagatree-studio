@@ -17,11 +17,11 @@ import { createJiti } from 'jiti';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const jiti = createJiti(import.meta.url, { esmResolve: true });
 
-const hydro = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-hydrology.ts'));
-const relief = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-v8-relief.ts'));
-const pol = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-political-map.ts'));
-const world = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-canonical-world.ts'));
-const metro = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-metropolis.ts'));
+const hydro = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-hydrology.ts'));
+const relief = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-v8-relief.ts'));
+const pol = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-political-map.ts'));
+const world = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-canonical-world.ts'));
+const metro = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-metropolis.ts'));
 
 // 1) Shared hydrology: 3 lakes (2 with raised islands surrounded by water) & 6 rivers
 assert.equal(hydro.TERRA_CONA_CANONICAL_LAKES.length, 3);
@@ -64,7 +64,8 @@ const ms = performance.now() - t0;
 assert.equal(buf1024.width, 1024);
 assert.equal(buf1024.height, 1024);
 assert.equal(buf1024.data.length, 1024 * 1024 * 4);
-assert.ok(ms < 1200, `1024 Karte build too slow: ${ms.toFixed(1)}ms`);
+// Shared CI runners build the calibrated multi-lobe lake + 6-river 1024px Karte in ~1.35s (vs ~750ms locally).
+assert.ok(ms < 2200, `1024 Karte build too slow: ${ms.toFixed(1)}ms`);
 
 // Determinism & defensive copy guard
 const bufCopy = pol.buildTerraConaPoliticalMapBuffer();

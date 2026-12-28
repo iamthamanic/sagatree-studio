@@ -12,9 +12,13 @@
 import * as THREE from 'three';
 import type { AtlasGraphicsPresetId } from '../../../domains/world/atlas';
 import {
+  FUSAI_VOLCANO_CENTER_X,
+  FUSAI_VOLCANO_CENTER_Z,
   TERRA_CONA_WORLD_SCALE,
   sampleTerraConaReliefElevation,
-} from '../../../domains/world/auenwelt';
+  terraConaMapX,
+  terraConaMapZ,
+} from '../../../domains/world/terra-cona';
 import { detectPrefersReducedMotion } from '../../solavis-engine';
 import type { AtlasThreeLightingMode } from './atlas-three-runtime-shaders';
 
@@ -79,14 +83,14 @@ export function resolveNahzoomParticleBudget(params: {
     return { count: 0, kind: 'none' };
   }
   const s = TERRA_CONA_WORLD_SCALE;
-  const dTomarak = Math.hypot(params.focusX - 670 * s, params.focusZ - 362 * s);
-  const dFusai = Math.hypot(params.focusX - 900 * s, params.focusZ - 370 * s);
+  const dTomarak = Math.hypot(params.focusX - terraConaMapX(670), params.focusZ - terraConaMapZ(362));
+  const dFusai = Math.hypot(params.focusX - FUSAI_VOLCANO_CENTER_X, params.focusZ - FUSAI_VOLCANO_CENTER_Z);
   const fade = Math.max(0.25, Math.min(1, (ATLAS_NAHZ_PARTICLE_MAX_SPAN - params.viewSpan) / 140));
   if (dTomarak <= 155 * s || dFusai <= 70 * s) {
     return { count: Math.round(MAX_PARTICLES * fade), kind: 'ember' };
   }
   const focusY = sampleTerraConaReliefElevation(params.focusX, params.focusZ);
-  if (focusY > 15 || params.focusZ < 440 * s) {
+  if (focusY > 15 || params.focusZ < terraConaMapZ(440)) {
     return { count: Math.round(MAX_PARTICLES * 0.9 * fade), kind: 'snow' };
   }
   if (focusY >= -1.0 && focusY <= 4.2) {

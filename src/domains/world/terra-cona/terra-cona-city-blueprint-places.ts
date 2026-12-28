@@ -1,7 +1,7 @@
 /**
  * terra-cona-city-blueprint-places — Deterministic dry-land world placement and lookup helpers
  * for all 207 Terra Cona CityBlueprintV1 places (23 capitals + 69 medium + 115 small).
- * Location: src/domains/world/auenwelt/terra-cona-city-blueprint-places.ts
+ * Location: src/domains/world/terra-cona/terra-cona-city-blueprint-places.ts
  *
  * Pure domain — NO React, NO Three.js, NO HTTP, NO Math.random().
  */
@@ -68,9 +68,11 @@ function round2(n: number): number {
 function isClearOfLakes(x: number, z: number, margin: number): boolean {
   if (findTerraConaLakeIslandOwner(x, z) !== null) return false;
   for (const lake of TERRA_CONA_CANONICAL_LAKES) {
-    const dx = (x - lake.cx) / (lake.rx + margin);
-    const dz = (z - lake.cz) / (lake.rz + margin);
-    if (dx * dx + dz * dz < 1) return false;
+    for (const lb of lake.lobes) {
+      const dx = (x - lb.cx) / (lb.rx + margin);
+      const dz = (z - lb.cz) / (lb.rz + margin);
+      if (dx * dx + dz * dz < 1) return false;
+    }
     if (lake.island) {
       const distIsl = Math.hypot(x - lake.island.cx, z - lake.island.cz);
       if (distIsl < lake.island.radius + margin + 2) return false;

@@ -16,7 +16,7 @@ import {
   type TerraConaBuildingKind,
   type TerraConaCityBlueprint,
   type TerraConaRealm,
-} from '../../../domains/world/auenwelt';
+} from '../../../domains/world/terra-cona';
 import { buildTerrainConformingRingGeometry } from './atlas-three-terra-cona-meshes';
 import type {
   ResolvedRenderItem,

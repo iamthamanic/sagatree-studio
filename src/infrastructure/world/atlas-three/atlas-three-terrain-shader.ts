@@ -22,7 +22,9 @@ import {
   TERRA_CONA_POLITICAL_MAP_SIZE,
   TERRA_CONA_RELIEF_WORLD_EXTENT,
   TERRA_CONA_WORLD_SCALE,
-} from '../../../domains/world/auenwelt';
+  terraConaMapX,
+  terraConaMapZ,
+} from '../../../domains/world/terra-cona';
 import {
   FALLBACK_HEIGHT_TOLERANCE,
   HEIGHT_TEX_MAX,
@@ -32,8 +34,8 @@ import {
   type TerrainFallbackMask,
 } from './atlas-three-world-terrain-geometry';
 
-const TOMARAK_X = (670 * TERRA_CONA_WORLD_SCALE).toFixed(1);
-const TOMARAK_Z = (362 * TERRA_CONA_WORLD_SCALE).toFixed(1);
+const TOMARAK_X = terraConaMapX(670).toFixed(1);
+const TOMARAK_Z = terraConaMapZ(362).toFixed(1);
 const TOMARAK_R0 = (80 * TERRA_CONA_WORLD_SCALE).toFixed(1);
 const TOMARAK_R1 = (125 * TERRA_CONA_WORLD_SCALE).toFixed(1);
 const FUSAI_X = FUSAI_VOLCANO_CENTER_X.toFixed(1);
@@ -525,7 +527,7 @@ if (atlasFallbackCount > 0 &&
     }
   };
   mat.customProgramCacheKey = () =>
-    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v16`;
+    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v17`;
   mat.needsUpdate = true;
   return mat;
 }

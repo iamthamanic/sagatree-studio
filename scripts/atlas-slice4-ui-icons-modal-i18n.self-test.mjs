@@ -72,7 +72,7 @@ assert.ok(
 );
 
 // 3) Verify ALL 207 Terra Cona places resolve to valid CityBlueprintV1 slugs
-const auenwelt = await jiti.import(join(root, 'src/domains/world/auenwelt/index.ts'));
+const auenwelt = await jiti.import(join(root, 'src/domains/world/terra-cona/index.ts'));
 const tree = auenwelt.buildTerraConaHierarchyTree({ buildingEdits: null, isPlayerView: false });
 const slugs = new Set();
 assert.equal(tree.realms.length, 23, 'Expected 23 Terra Cona realms');

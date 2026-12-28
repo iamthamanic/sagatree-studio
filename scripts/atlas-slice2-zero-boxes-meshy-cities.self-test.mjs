@@ -50,7 +50,7 @@ const bundlePath = path.join(cacheDir, 'bundle.mjs');
 await esbuild.build({
   stdin: {
     contents: `
-      export * from './src/domains/world/auenwelt/index.ts';
+      export * from './src/domains/world/terra-cona/index.ts';
       export { decodeCityBlueprintCompact } from './src/domains/world/city-blueprint/index.ts';
       export { AtlasThreeTerraConaLayer } from './src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts';
       export { planCityBlueprintMeshyAssets } from './src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts';

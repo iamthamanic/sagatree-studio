@@ -17,7 +17,7 @@ import {
   isValidTerraConaBuildingKey,
   terraConaBuildingKey,
   type TerraConaBuildingRef,
-} from '../../../domains/world/auenwelt';
+} from '../../../domains/world/terra-cona';
 import {
   nextTerraConaInteriorSeedOffset,
   redactUnifiedCanvasForParty,

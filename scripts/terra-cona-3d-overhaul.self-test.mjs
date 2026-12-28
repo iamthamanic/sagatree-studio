@@ -16,9 +16,9 @@ import { createJiti } from 'jiti';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const jiti = createJiti(import.meta.url, { esmResolve: true });
 
-const world = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-canonical-world.ts'));
-const relief = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-v8-relief.ts'));
-const metro = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-metropolis.ts'));
+const world = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-canonical-world.ts'));
+const relief = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-v8-relief.ts'));
+const metro = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-metropolis.ts'));
 const chunksMod = await jiti.import(join(root, 'src/domains/world/atlas/atlas-world-terrain-chunks.ts'));
 
 const { TERRA_CONA_REALMS } = world;
@@ -33,7 +33,7 @@ const { sampleWorldHeight } = chunksMod;
 
 // 1) Authoritative Terra Cona heightfield source is browser-safe and structurally valid
 const hf = buildTerraConaWorldHeightfieldSource();
-assert.equal(hf.revisionKey, 'terra-cona-v8-relief-5:base', 'stable relief revisionKey');
+assert.equal(hf.revisionKey, 'terra-cona-v8-relief-6:base', 'stable relief revisionKey');
 assert.equal(hf.rootHeightfield.deltaMode, true, 'Terra Cona uses additive delta heightfield over baseRelief');
 let minH = Infinity;
 let maxH = -Infinity;
@@ -179,13 +179,13 @@ for (const rel of [
   'src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts',
   'src/infrastructure/world/atlas-three/atlas-three-multimap.ts',
   'src/infrastructure/world/atlas-three/atlas-three-runtime.ts',
-  'src/domains/world/auenwelt/terra-cona-metropolis.ts',
+  'src/domains/world/terra-cona/terra-cona-metropolis.ts',
 ]) {
   const src = readFileSync(join(root, rel), 'utf8');
   assert.ok(!/\bas any\b|@ts-ignore|@ts-expect-error/.test(src), `no escape hatch in ${rel}`);
 }
 
-const reliefSrc = readFileSync(join(root, 'src/domains/world/auenwelt/terra-cona-v8-relief.ts'), 'utf8');
+const reliefSrc = readFileSync(join(root, 'src/domains/world/terra-cona/terra-cona-v8-relief.ts'), 'utf8');
 assert.ok(!/\bBuffer\b/.test(reliefSrc), 'terra-cona-v8-relief.ts must use browser-safe atob, never Node Buffer');
 
 const wtSrc = readFileSync(join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts'), 'utf8');

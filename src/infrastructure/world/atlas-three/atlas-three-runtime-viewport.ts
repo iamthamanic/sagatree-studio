@@ -3,7 +3,7 @@
  * Location: src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts
  */
 import * as THREE from 'three';
-import { TERRA_CONA_WORLD_CENTER, sampleTerraConaReliefElevation } from '../../../domains/world/auenwelt';
+import { TERRA_CONA_WORLD_CENTER, sampleTerraConaReliefElevation } from '../../../domains/world/terra-cona';
 import type { AtlasMapScale, AtlasWorldSceneMapInput } from '../../../domains/world/atlas';
 import {
   autoAtlasThreePitchForSpan,

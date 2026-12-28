@@ -1,6 +1,6 @@
 /**
  * terra-cona-metropolis — Dense, organic, per-capital 3D metropolis blueprints + zoom LOD.
- * Location: src/domains/world/auenwelt/terra-cona-metropolis.ts
+ * Location: src/domains/world/terra-cona/terra-cona-metropolis.ts
  *
  * Pure domain — no React / Three.js / Host SDKs.
  * Grounded in `terra-cona-staedte-details-pm.md` & `capitals-manifest.json`:

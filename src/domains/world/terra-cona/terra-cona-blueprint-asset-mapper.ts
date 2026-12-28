@@ -1,7 +1,7 @@
 /**
  * terra-cona-blueprint-asset-mapper — Culture-strict mapping from CityBlueprintV1 prototype GLB/role/zone
  * entries to the 54 real Meshy GLBs in `TERRA_CONA_ASSET_CATALOG` (zero cross-culture leaks).
- * Location: src/domains/world/auenwelt/terra-cona-blueprint-asset-mapper.ts
+ * Location: src/domains/world/terra-cona/terra-cona-blueprint-asset-mapper.ts
  *
  * Pure domain — no React / Three.js / Host SDKs / Math.random / Date.now.
  */

@@ -1,6 +1,6 @@
 /**
  * terra-cona-metropolis-profiles — Types, LOD config & bespoke morphology profiles for 23 capitals.
- * Location: src/domains/world/auenwelt/terra-cona-metropolis-profiles.ts
+ * Location: src/domains/world/terra-cona/terra-cona-metropolis-profiles.ts
  *
  * Pure domain — no React / Three.js / Host SDKs.
  */

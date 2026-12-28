@@ -11,12 +11,16 @@
 import * as THREE from 'three';
 import type { AtlasGraphicsPresetId } from '../../../domains/world/atlas';
 import {
+  FUSAI_VOLCANO_CENTER_X,
+  FUSAI_VOLCANO_CENTER_Z,
   TERRA_CONA_REALMS,
   TERRA_CONA_WORLD_SCALE,
   findNearestTerraConaDryLand,
   sampleTerraConaReliefElevation,
+  terraConaMapX,
+  terraConaMapZ,
   type TerraConaStylePackId,
-} from '../../../domains/world/auenwelt';
+} from '../../../domains/world/terra-cona';
 import { detectPrefersReducedMotion } from '../../solavis-engine';
 import type { AtlasThreeLightingMode } from './atlas-three-runtime-shaders';
 
@@ -123,18 +127,18 @@ function buildSeamSpecs(): SeamSpec[] {
   };
 
   // Volcanic caldera magma fissure seams (Tomarak & Fusai)
-  pushCluster(670 * s, 362 * s, 12, 42 * s, 2.4, 0.62, 0.18, false);
-  pushCluster(900 * s, 370 * s, 6, 20 * s, 2.3, 0.56, 0.16, false);
+  pushCluster(terraConaMapX(670), terraConaMapZ(362), 12, 42 * s, 2.4, 0.62, 0.18, false);
+  pushCluster(FUSAI_VOLCANO_CENTER_X, FUSAI_VOLCANO_CENTER_Z, 6, 18 * s, 2.3, 0.56, 0.16, false);
 
   // Frost citadel glacial crystal veins (Raudanor / Alpalan peaks)
-  pushCluster(243.9 * s, 173.5 * s, 6, 18 * s, 0.65, 1.45, 2.35, true);
-  pushCluster(195 * s, 230 * s, 6, 24 * s, 0.62, 1.38, 2.25, true);
+  pushCluster(terraConaMapX(243.9), terraConaMapZ(173.5), 6, 18 * s, 0.65, 1.45, 2.35, true);
+  pushCluster(terraConaMapX(195), terraConaMapZ(225), 6, 24 * s, 0.62, 1.38, 2.25, true);
 
   // Sanctuary / arcane crystal seam accents (Palier, Al-Dakar, Lanthir)
   const arcaneCaps = [
-    [214.7 * s, 659.3 * s],
-    [781.0 * s, 728.6 * s],
-    [688.2 * s, 173.4 * s],
+    [terraConaMapX(214.7), terraConaMapZ(659.3)],
+    [terraConaMapX(781.0), terraConaMapZ(728.6)],
+    [terraConaMapX(688.2), terraConaMapZ(173.4)],
   ] as const;
   for (const [ax, az] of arcaneCaps) {
     pushCluster(ax, az, 4, 15 * s, 1.95, 1.45, 0.55, true);

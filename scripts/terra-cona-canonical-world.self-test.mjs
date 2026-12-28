@@ -11,8 +11,8 @@ import { createJiti } from 'jiti';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const jiti = createJiti(import.meta.url);
-const world = jiti(join(root, 'src/domains/world/auenwelt/terra-cona-canonical-world.ts'));
-const metro = jiti(join(root, 'src/domains/world/auenwelt/terra-cona-metropolis.ts'));
+const world = jiti(join(root, 'src/domains/world/terra-cona/terra-cona-canonical-world.ts'));
+const metro = jiti(join(root, 'src/domains/world/terra-cona/terra-cona-metropolis.ts'));
 
 const {
   TERRA_CONA_ASSET_CATALOG,

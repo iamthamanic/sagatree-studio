@@ -14,7 +14,7 @@ import {
   type AtlasWorldTerrainChunkPlan,
   type AtlasMultiRegionTerrainChunkPlan,
 } from '../../../domains/world/atlas';
-import { TERRA_CONA_RELIEF_WORLD_EXTENT } from '../../../domains/world/auenwelt';
+import { TERRA_CONA_RELIEF_WORLD_EXTENT } from '../../../domains/world/terra-cona';
 import type { AtlasThreePbrMapCache } from './atlas-three-pbr-maps';
 import type { AtlasThreeTerrainTileCache } from './atlas-three-tile-cache';
 import type { AtlasStreamingPresetBudget } from '../../../domains/world/atlas';

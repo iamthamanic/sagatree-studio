@@ -13,7 +13,7 @@ import {
 import {
   TERRA_CONA_ASSET_BY_ID,
   TERRA_CONA_REALMS,
-} from '../../../../domains/world/auenwelt';
+} from '../../../../domains/world/terra-cona';
 import type { TerraConaBuildingEditPatch } from '../TerraConaBuildingInspector';
 import type {
   AtlasThreeRuntime,

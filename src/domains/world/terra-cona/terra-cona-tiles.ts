@@ -1,6 +1,6 @@
 /**
  * terra-cona-tiles — Azgaar Terra Cona hi-res PNG tile grid math (Draufsicht).
- * Location: src/domains/world/auenwelt/terra-cona-tiles.ts
+ * Location: src/domains/world/terra-cona/terra-cona-tiles.ts
  *
  * Pack layout: rows A–M (13) × cols 1–21 (273 tiles). World bounds map to
  * DEFAULT_ATLAS_BOUNDS (0…1000); overview PNG stays the far-zoom fallback.

@@ -15,7 +15,7 @@ import {
   FUSAI_VOLCANO_RIM_RADIUS,
   TERRA_CONA_WORLD_SCALE,
   sampleTerraConaReliefElevation,
-} from '../../../domains/world/auenwelt';
+} from '../../../domains/world/terra-cona';
 import { detectPrefersReducedMotion } from '../../solavis-engine';
 import { AtlasThreePbrMapCache } from './atlas-three-pbr-maps';
 import type { AtlasThreeLightingMode } from './atlas-three-runtime-shaders';

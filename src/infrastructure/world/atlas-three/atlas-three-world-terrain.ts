@@ -27,7 +27,7 @@ import {
 import {
   buildTerraConaPoliticalMapBuffer,
   type TerraConaMapStyle,
-} from '../../../domains/world/auenwelt';
+} from '../../../domains/world/terra-cona';
 import { type AtlasThreeMaterialCloneRegistry } from './atlas-three-material-kit';
 import { AtlasThreePbrMapCache } from './atlas-three-pbr-maps';
 import { enhanceWorldTerrainMaterial } from './atlas-three-terrain-shader';

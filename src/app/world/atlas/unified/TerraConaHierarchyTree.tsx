@@ -35,7 +35,7 @@ import {
   type TerraConaHierarchyGeoNode,
   type TerraConaHierarchyRealmNode,
   type TerraConaHierarchySiteNode,
-} from '../../../../domains/world/auenwelt';
+} from '../../../../domains/world/terra-cona';
 import type { TerraConaBuildingEditsState } from '../../../../domains/world/atlas';
 import { useLocale } from '../../../../lib/i18n';
 import { ARCHETYPE_ICON_MAP } from '../building-inspector/building-inspector-meta';

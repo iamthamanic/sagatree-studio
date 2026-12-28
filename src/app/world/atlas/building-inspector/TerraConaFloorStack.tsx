@@ -31,7 +31,7 @@ import {
 import {
   buildTerraConaBuildingInteriorDoc,
   type previewTerraConaBuildingInteriorMeta,
-} from '../../../../domains/world/auenwelt';
+} from '../../../../domains/world/terra-cona';
 
 type TerraConaBuildingInteriorMeta = ReturnType<typeof previewTerraConaBuildingInteriorMeta>;
 import type { TerraConaBuildingPickHit } from '../../../../infrastructure/world/atlas-three';

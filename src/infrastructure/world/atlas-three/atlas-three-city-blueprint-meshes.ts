@@ -16,7 +16,7 @@ import {
   resolveBlueprintLandmarkAssetId,
   type TerraConaBlueprintPlace,
   type TerraConaRealm,
-} from '../../../domains/world/auenwelt';
+} from '../../../domains/world/terra-cona';
 import type {
   CityBlueprintPoint2D,
   CityBlueprintV1,

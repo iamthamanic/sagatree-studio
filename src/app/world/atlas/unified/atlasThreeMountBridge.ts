@@ -18,7 +18,7 @@ import {
 import {
   terraConaBlueprintPlaceBySlug,
   type TerraConaMapStyle,
-} from '../../../../domains/world/auenwelt';
+} from '../../../../domains/world/terra-cona';
 import {
   defaultAtlasThreePitch,
   AtlasThreeRuntime,

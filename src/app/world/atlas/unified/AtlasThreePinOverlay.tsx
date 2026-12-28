@@ -16,7 +16,7 @@ import {
   resolveTerraConaLabelVisibility,
   type TerraConaCanonicalMapLabel,
   type TerraConaMapStyle,
-} from '../../../../domains/world/auenwelt';
+} from '../../../../domains/world/terra-cona';
 import type { AtlasWebglNavNode } from '../../../../domains/world/places';
 import type {
   AtlasThreeProjectedPin,

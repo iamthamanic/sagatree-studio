@@ -1,7 +1,7 @@
 /**
  * terra-cona-city-blueprint-places-data — Compact readonly catalog of all 207
  * Terra Cona CityBlueprintV1 places (23 capitals + 69 medium + 115 small).
- * Location: src/domains/world/auenwelt/terra-cona-city-blueprint-places-data.ts
+ * Location: src/domains/world/terra-cona/terra-cona-city-blueprint-places-data.ts
  * Generated from public/assets/city-blueprints/{index,settlements-index}.json.
  */
 

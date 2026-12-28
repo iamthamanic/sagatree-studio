@@ -1,6 +1,6 @@
 /**
  * terra-cona-cartography-lod — Google-Maps-style zoom tiers for Terra Cona Draufsicht.
- * Location: src/domains/world/auenwelt/terra-cona-cartography-lod.ts
+ * Location: src/domains/world/terra-cona/terra-cona-cartography-lod.ts
  *
  * Pure domain (no React / DOM / Three). Span is half-visible height in world units (WE),
  * matching `atlasSpanFromScale` / the on-canvas `~N WE` readout (~1149 WE ≈ full overview).

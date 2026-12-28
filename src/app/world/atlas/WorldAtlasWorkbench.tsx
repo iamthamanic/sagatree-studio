@@ -19,7 +19,7 @@ import {
 import {
   TERRA_CONA_CAPITAL_NAMES,
   parseAtlasGeneratorLabels,
-} from '../../../domains/world/auenwelt';
+} from '../../../domains/world/terra-cona';
 import {
   UNLOCATED_DRILL_BLOCKED_DE,
   UNLOCATED_MAP_HINT_DE,

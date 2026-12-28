@@ -1,7 +1,7 @@
 /**
  * terra-cona-world-pois — Deterministic, topologically placed 3D blueprints for every realm's
  * `secondaryTowns` and `dungeonsPois` defined in `terra-cona-canonical-world.ts`.
- * Location: src/domains/world/auenwelt/terra-cona-world-pois.ts
+ * Location: src/domains/world/terra-cona/terra-cona-world-pois.ts
  *
  * Pure domain — NO React, NO Three.js, NO Host SDKs, NO Math.random / Date.now.
  * Every town and dungeon/POI is anchored according to its topology (lake sanctuary islands
@@ -462,11 +462,11 @@ function buildAllSites(): {
           const isSource = /quell/i.test(poiName);
           const isDelta = /delta/i.test(poiName);
           const basePts = isSource
-            ? [river.points[0]!]
+            ? river.points.slice(0, 4)
             : isDelta
-              ? [river.points[river.points.length - 1]!]
+              ? river.points.slice(-4)
               : river.points;
-          for (const checkR of [2.0, 1.6]) {
+          for (const checkR of [2.0, 1.6, 1.2]) {
             for (const [bx, bz] of basePts) {
               for (const rad of [5.0, 7.0, 9.0, 11.0]) {
                 for (let a = 0; a < 24; a += 1) {

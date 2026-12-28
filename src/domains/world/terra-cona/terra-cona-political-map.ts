@@ -1,7 +1,7 @@
 /**
  * terra-cona-political-map — High-resolution anti-aliased `Karte` (Google-Maps-style political atlas)
  * texture rasterizer for Terra Cona.
- * Location: src/domains/world/auenwelt/terra-cona-political-map.ts
+ * Location: src/domains/world/terra-cona/terra-cona-political-map.ts
  *
  * Pure domain — NO React, NO Three.js, NO Host SDKs.
  * Generates a deterministic 1024×1024 RGBA buffer with:

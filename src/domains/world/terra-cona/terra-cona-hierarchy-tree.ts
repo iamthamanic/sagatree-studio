@@ -2,7 +2,7 @@
  * terra-cona-hierarchy-tree — Pure zoom-tier label visibility + expandable `Ebenen`
  * hierarchy tree builder for Terra Cona (`Terra Cona -> 23 Länder -> Hauptstadt -> Gebäude/Innenräume
  * + Nebenorte & Dungeon-POIs` + `Geografie (15)`).
- * Location: src/domains/world/auenwelt/terra-cona-hierarchy-tree.ts
+ * Location: src/domains/world/terra-cona/terra-cona-hierarchy-tree.ts
  *
  * Pure domain — NO React, NO Three.js, NO Host SDKs.
  * Player-view redaction strictly hides `interiorSecretForPlayers` buildings and `gmNote` fields.

@@ -1,6 +1,6 @@
 /**
  * auenwelt/constants — Stable package + journey IDs for the Terra Cona product saga.
- * Location: src/domains/world/auenwelt/constants.ts
+ * Location: src/domains/world/terra-cona/constants.ts
  */
 
 export const AUENWELT_PACKAGE_ID = 'auenwelt.v1' as const;

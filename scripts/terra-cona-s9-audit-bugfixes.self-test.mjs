@@ -22,7 +22,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const jiti = createJiti(import.meta.url, { esmResolve: true });
 
 const interior = await jiti.import(
-  join(root, 'src/domains/world/auenwelt/terra-cona-building-interior.ts'),
+  join(root, 'src/domains/world/terra-cona/terra-cona-building-interior.ts'),
 );
 const sceneMod = await jiti.import(
   join(root, 'src/infrastructure/world/atlas-three/atlas-three-scene.ts'),

@@ -18,13 +18,13 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const jiti = createJiti(import.meta.url, { esmResolve: true });
 
 const world = await jiti.import(
-  join(root, 'src/domains/world/auenwelt/terra-cona-canonical-world.ts'),
+  join(root, 'src/domains/world/terra-cona/terra-cona-canonical-world.ts'),
 );
 const metro = await jiti.import(
-  join(root, 'src/domains/world/auenwelt/terra-cona-metropolis.ts'),
+  join(root, 'src/domains/world/terra-cona/terra-cona-metropolis.ts'),
 );
 const interior = await jiti.import(
-  join(root, 'src/domains/world/auenwelt/terra-cona-building-interior.ts'),
+  join(root, 'src/domains/world/terra-cona/terra-cona-building-interior.ts'),
 );
 const canvasDoc = await jiti.import(
   join(root, 'src/domains/world/atlas/unified-canvas-doc.ts'),
@@ -572,12 +572,12 @@ test('4) AtlasThreeTerraConaLayer highlight rings allocate lazily and dispose cl
 
 test('5) domain purity & zero escape hatches in touched Terra Cona city interior files', () => {
   const domainSrc = readFileSync(
-    join(root, 'src/domains/world/auenwelt/terra-cona-building-interior.ts'),
+    join(root, 'src/domains/world/terra-cona/terra-cona-building-interior.ts'),
     'utf8',
   );
   assert.doesNotMatch(domainSrc, /from ['"]react['"]|from ['"]three['"]|Math\.random\(|Date\.now\(/);
   for (const rel of [
-    'src/domains/world/auenwelt/terra-cona-building-interior.ts',
+    'src/domains/world/terra-cona/terra-cona-building-interior.ts',
     'src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts',
     'server/src/modules/world/internal/world-atlas-store.ts',
   ]) {

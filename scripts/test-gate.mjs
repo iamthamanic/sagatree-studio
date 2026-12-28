@@ -5142,6 +5142,14 @@ function checkAtlasSlice7() {
       stdio: 'inherit',
     },
   );
+  execFileSync(
+    process.execPath,
+    ['scripts/terra-cona-map-calibration.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
 }
 
 checkMpU01PlaytableShell();

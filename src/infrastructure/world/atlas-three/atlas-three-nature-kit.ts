@@ -8,10 +8,15 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
+  FUSAI_VOLCANO_CENTER_X,
+  FUSAI_VOLCANO_CENTER_Z,
+  FUSAI_VOLCANO_OUTER_RADIUS,
   TERRA_CONA_WORLD_SCALE,
   isTerraConaLand,
+  terraConaMapX,
+  terraConaMapZ,
   type TerraConaTreeKind,
-} from '../../../domains/world/auenwelt';
+} from '../../../domains/world/terra-cona';
 import type { AtlasThreePbrMapCache } from './atlas-three-pbr-maps';
 
 const FOLIAGE_TEX_URLS: Readonly<Record<TerraConaTreeKind, string>> = {
@@ -523,9 +528,12 @@ export function buildRegionalRocksGroup(
     slab: [],
   };
 
-  const tomX = 670 * TERRA_CONA_WORLD_SCALE;
-  const tomZ = 362 * TERRA_CONA_WORLD_SCALE;
+  const tomX = terraConaMapX(670);
+  const tomZ = terraConaMapZ(362);
   const tomR = 128 * TERRA_CONA_WORLD_SCALE;
+  const isVolcRock = (rx: number, rz: number): boolean =>
+    Math.hypot(rx - tomX, rz - tomZ) < tomR ||
+    Math.hypot(rx - FUSAI_VOLCANO_CENTER_X, rz - FUSAI_VOLCANO_CENTER_Z) < FUSAI_VOLCANO_OUTER_RADIUS;
   const slopeEps = 2.4;
   let total = 0;
 
@@ -566,7 +574,7 @@ export function buildRegionalRocksGroup(
         sy: sBase * (0.75 + hash2(gx, gz, 7) * 0.55),
         sz: sBase * (0.85 + hash2(gx, gz, 8) * 0.45),
         ry: hash2(gx, gz, 9) * Math.PI * 2,
-        volcanic: Math.hypot(rx - tomX, rz - tomZ) < tomR,
+        volcanic: isVolcRock(rx, rz),
       });
       total += 1;
     }

@@ -14,7 +14,7 @@ import {
   terraConaRealmByCapital, type TerraConaCityApronStyle, type TerraConaCityBlueprint, type TerraConaMapStyle, type TerraConaCityWallStyle,
   type TerraConaLodBand, type TerraConaRealm, type TerraConaTreeInstance,
   type TerraConaTreeKind, type TerraConaWorldSite,
-} from '../../../domains/world/auenwelt';
+} from '../../../domains/world/terra-cona';
 import {
   HEAVY_FABRIC_ASSET_IDS, boundsOverlapCircle, collectTextures, dequantizeGeometryToFloat32, disposeMaterialList, evictUnusedTerraConaAssets, disposeRawGltfScene, findNearestTerraConaCityHub,
   mergeRawParts, normalizeMergedAssetParts, resolveVisibleTerraConaRealms, tuneStandardMaterial,
@@ -161,7 +161,7 @@ export class AtlasThreeTerraConaLayer {
       disposeForests: () => s.disposeForests(),
       canvasPointToWorld: (cx: number, cz: number) => s.canvasPointToWorld(cx, cz),
       get customGroup() { return s.customGroup; }, set customGroup(v) { s.customGroup = v; }, get forestGroup() { return s.forestGroup; }, set forestGroup(v) { s.forestGroup = v; }, get lastForestKey() { return s.lastForestKey; }, set lastForestKey(v) { s.lastForestKey = v; },
-      resolveOverrideItems: (bi: readonly import('../../../domains/world/auenwelt').TerraConaBuildingInstance[], meta: { readonly capital: string; readonly realm: string; readonly kind: import('../../../domains/world/auenwelt').TerraConaBuildingKind; readonly siteName?: string }, cx: number, cz: number, wx: number, wz: number, sc: number, ov: Readonly<Record<string, TerraConaBuildingOverride>>) => s.resolveOverrideItems(bi, meta, cx, cz, wx, wz, sc, ov),
+      resolveOverrideItems: (bi: readonly import('../../../domains/world/terra-cona').TerraConaBuildingInstance[], meta: { readonly capital: string; readonly realm: string; readonly kind: import('../../../domains/world/terra-cona').TerraConaBuildingKind; readonly siteName?: string }, cx: number, cz: number, wx: number, wz: number, sc: number, ov: Readonly<Record<string, TerraConaBuildingOverride>>) => s.resolveOverrideItems(bi, meta, cx, cz, wx, wz, sc, ov),
       get lastCustomBuildingCount() { return s.lastCustomBuildingCount; }, set lastCustomBuildingCount(v) { s.lastCustomBuildingCount = v; }, get cachedCityExclusions() { return s.cachedCityExclusions; }, set cachedCityExclusions(v) { s.cachedCityExclusions = v; },
     };
   }
@@ -194,7 +194,7 @@ export class AtlasThreeTerraConaLayer {
   getBuildingCanvasTransform(buildingId: string) { return getTerraConaBuildingCanvasTransform(this.pickingCtx(), buildingId); }
   private syncPickMetadata(edits: TerraConaBuildingEditsState | null | undefined): void { syncTerraConaPickMetadata(this.pickingCtx(), edits); }
   private rebuildPickableMeshes(): void { rebuildTerraConaPickableMeshes(this.pickingCtx()); }
-  private resolveOverrideItems(baseItems: readonly import('../../../domains/world/auenwelt').TerraConaBuildingInstance[], meta: { readonly capital: string; readonly realm: string; readonly kind: import('../../../domains/world/auenwelt').TerraConaBuildingKind; readonly siteName?: string }, canvasAnchorX: number, canvasAnchorZ: number, worldAnchorX: number, worldAnchorZ: number, cityScale: number, overrides: Readonly<Record<string, TerraConaBuildingOverride>>): ResolvedRenderItem[] {
+  private resolveOverrideItems(baseItems: readonly import('../../../domains/world/terra-cona').TerraConaBuildingInstance[], meta: { readonly capital: string; readonly realm: string; readonly kind: import('../../../domains/world/terra-cona').TerraConaBuildingKind; readonly siteName?: string }, canvasAnchorX: number, canvasAnchorZ: number, worldAnchorX: number, worldAnchorZ: number, cityScale: number, overrides: Readonly<Record<string, TerraConaBuildingOverride>>): ResolvedRenderItem[] {
     return resolveTerraConaOverrideItems(this.pickingCtx(), baseItems, meta, canvasAnchorX, canvasAnchorZ, worldAnchorX, worldAnchorZ, cityScale, overrides);
   }
   private refreshSelectedRing(): void { refreshTerraConaSelectedRing(this.pickingCtx()); }
@@ -810,7 +810,7 @@ export class AtlasThreeTerraConaLayer {
   private mountTrees(target: THREE.Group, trees: readonly TerraConaTreeInstance[], tag: string, anchorX: number, anchorZ: number, scale: number, sampleY: (wx: number, wz: number) => number): void {
     mountTerraConaTrees(this.mountCtx(), target, trees, tag, anchorX, anchorZ, scale, sampleY);
   }
-  private ensureWorldSite(site: TerraConaWorldSite, blueprint: import('../../../domains/world/auenwelt').TerraConaSiteBlueprint, lod: TerraConaLodBand, input: AtlasThreeTerraConaSyncInput, overrides: Readonly<Record<string, TerraConaBuildingOverride>>, editsFp: string): Promise<number | null> {
+  private ensureWorldSite(site: TerraConaWorldSite, blueprint: import('../../../domains/world/terra-cona').TerraConaSiteBlueprint, lod: TerraConaLodBand, input: AtlasThreeTerraConaSyncInput, overrides: Readonly<Record<string, TerraConaBuildingOverride>>, editsFp: string): Promise<number | null> {
     return ensureTerraConaWorldSite(this.mountCtx(), site, blueprint, lod, input, overrides, editsFp);
   }
   private ensureCustomBuildings(customList: readonly NonNullable<AtlasThreeTerraConaSyncInput['buildingEdits']>['customBuildings'][number][], lod: TerraConaLodBand, input: AtlasThreeTerraConaSyncInput, editsFp: string): Promise<number | null> {

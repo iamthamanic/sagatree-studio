@@ -19,7 +19,7 @@ import {
   previewTerraConaBuildingInteriorMeta,
   terraConaBuildingKey,
   terraConaBuildingShortLabel,
-} from '../../../../domains/world/auenwelt';
+} from '../../../../domains/world/terra-cona';
 import { useLocale } from '../../../../lib/i18n';
 import {
   ARCHETYPE_ICON_MAP,

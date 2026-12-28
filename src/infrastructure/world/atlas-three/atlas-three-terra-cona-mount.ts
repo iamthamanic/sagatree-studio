@@ -14,6 +14,8 @@ import {
   sampleTerraConaCanonicalBiomeCode,
   sampleTerraConaReliefElevation,
   terraConaCityWorldRadius,
+  terraConaMapX,
+  terraConaMapZ,
   type TerraConaBuildingInstance,
   type TerraConaBuildingKind,
   type TerraConaCityBlueprint,
@@ -23,7 +25,7 @@ import {
   type TerraConaTreeInstance,
   type TerraConaTreeKind,
   type TerraConaWorldSite,
-} from '../../../domains/world/auenwelt';
+} from '../../../domains/world/terra-cona';
 import { buildRegionalRocksGroup } from './atlas-three-nature-kit';
 import {
   buildTerrainConformingPlaza,
@@ -615,18 +617,18 @@ export function syncTerraConaRegionalForests(
 
         const pick = hash2(gx, gz, 12 + k * 3);
         const s = TERRA_CONA_WORLD_SCALE;
-        const distTomarak = Math.hypot(wx - 670 * s, wz - 362 * s);
-        const distMarosan = Math.hypot(wx - 920 * s, wz - 420 * s);
+        const distTomarak = Math.hypot(wx - terraConaMapX(670), wz - terraConaMapZ(362));
+        const distMarosan = Math.hypot(wx - terraConaMapX(920), wz - terraConaMapZ(420));
         let kind: TerraConaTreeKind;
         if (distTomarak < 120 * s) {
           kind = pick > 0.3 ? 'volcanic' : 'pine';
         } else if (distMarosan < 95 * s) {
           kind = pick > 0.42 ? 'cherry' : pick > 0.16 ? 'pine' : 'broadleaf';
-        } else if (wz > 660 * s && wx > 610 * s) {
+        } else if (wz > terraConaMapZ(660) && wx > terraConaMapX(610)) {
           kind = pick > 0.35 ? 'palm' : 'cypress';
-        } else if (wz > 680 * s && wx > 340 * s) {
+        } else if (wz > terraConaMapZ(680) && wx > terraConaMapX(340)) {
           kind = pick > 0.36 ? 'cypress' : 'broadleaf';
-        } else if (wz < 260 * s) {
+        } else if (wz < terraConaMapZ(260)) {
           kind = pick > 0.25 ? 'pine' : 'broadleaf';
         } else {
           kind = pick > 0.56 ? 'pine' : pick > 0.16 ? 'broadleaf' : 'autumn';

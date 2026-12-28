@@ -9,7 +9,7 @@ import { createJiti } from 'jiti';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const jiti = createJiti(import.meta.url);
-const world = jiti(join(root, 'src/domains/world/auenwelt/terra-cona-canonical-world.ts'));
+const world = jiti(join(root, 'src/domains/world/terra-cona/terra-cona-canonical-world.ts'));
 
 const hierarchyPath = join(root, '.qa/fixtures/auenwelt-v1/terra-cona-hierarchy.json');
 const metaPath = join(root, '.qa/fixtures/auenwelt-v1/terra-cona-meta.json');

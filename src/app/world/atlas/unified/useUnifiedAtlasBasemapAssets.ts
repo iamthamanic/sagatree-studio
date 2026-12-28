@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { shouldRenderReferenceImageLayer, type UnifiedCanvasDoc } from '../../../../domains/world/atlas';
-import { parseTerraConaTileLayer } from '../../../../domains/world/auenwelt';
+import { parseTerraConaTileLayer } from '../../../../domains/world/terra-cona';
 
 export function useUnifiedAtlasBasemapAssets({
   basemapUrl,

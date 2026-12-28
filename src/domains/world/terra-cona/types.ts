@@ -1,6 +1,6 @@
 /**
  * auenwelt/types — Crosswalk + provision report contracts (Phase B).
- * Location: src/domains/world/auenwelt/types.ts
+ * Location: src/domains/world/terra-cona/types.ts
  */
 
 export type AuenweltEntityKind =

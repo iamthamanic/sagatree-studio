@@ -31,7 +31,7 @@ import {
   type TerraConaAssetDef,
   type TerraConaAssetStyleGroup,
   type TerraConaBuildingArchetype,
-} from '../../../../domains/world/auenwelt';
+} from '../../../../domains/world/terra-cona';
 import type { TerraConaBuildingPickHit } from '../../../../infrastructure/world/atlas-three';
 import type { Locale } from '../../../../lib/i18n';
 

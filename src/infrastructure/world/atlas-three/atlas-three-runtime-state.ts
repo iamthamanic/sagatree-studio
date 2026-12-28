@@ -17,7 +17,7 @@ import {
   type TerraConaBuildingEditsState,
   type UnifiedCanvasDoc,
 } from '../../../domains/world/atlas';
-import { buildTerraConaWorldHeightfieldSource } from '../../../domains/world/auenwelt';
+import { buildTerraConaWorldHeightfieldSource } from '../../../domains/world/terra-cona';
 import type { AtlasThreeRainSystem } from './atlas-three-atmosphere';
 import type { AtlasThreeCameraView } from './atlas-three-camera';
 import type { AtlasThreeEnvironmentRig } from './atlas-three-environment-rig';
@@ -80,7 +80,7 @@ export type RuntimeStateContext = {
   readonly view: AtlasThreeCameraView;
   mapScale: AtlasMapScale;
   readonly terraCona: AtlasThreeTerraConaLayer | null;
-  terraConaMapStyle: import('../../../domains/world/auenwelt').TerraConaMapStyle;
+  terraConaMapStyle: import('../../../domains/world/terra-cona').TerraConaMapStyle;
   readonly updateStreamingAuthScopeKey: () => void;
   readonly applyScaleQualityHints: (forceIndoor?: boolean) => void;
   readonly applyStyleToMaterials: (applyToMultiMap?: boolean) => void;

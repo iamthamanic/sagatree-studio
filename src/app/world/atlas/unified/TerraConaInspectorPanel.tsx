@@ -10,7 +10,7 @@ import {
   TERRA_CONA_REALMS,
   terraConaGeographyByName,
   terraConaRealmByPlaceLabel,
-} from '../../../../domains/world/auenwelt';
+} from '../../../../domains/world/terra-cona';
 import { useLocale } from '../../../../lib/i18n';
 
 export type TerraConaInspectorPanelProps = {

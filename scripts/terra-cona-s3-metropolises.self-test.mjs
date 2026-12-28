@@ -16,9 +16,9 @@ import { createJiti } from 'jiti';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const jiti = createJiti(import.meta.url, { esmResolve: true });
 
-const world = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-canonical-world.ts'));
-const relief = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-v8-relief.ts'));
-const metro = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-metropolis.ts'));
+const world = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-canonical-world.ts'));
+const relief = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-v8-relief.ts'));
+const metro = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-metropolis.ts'));
 
 const { TERRA_CONA_REALMS } = world;
 const { isTerraConaLand } = relief;
@@ -178,7 +178,7 @@ assert.ok(tcSrc.includes('dirty.prevRevisionKey === existing.userData.terraRevKe
 assert.ok(tcSrc.includes("'-wall:'") && tcSrc.includes("'-canal:'") && tcSrc.includes("'-apron:'"), 'all urban layers disposed');
 
 // Verify secondary town / POI clearance stays outside expanded metropolis radius across ALL 23 realms
-const pois = await jiti.import(join(root, 'src/domains/world/auenwelt/terra-cona-world-pois.ts'));
+const pois = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-world-pois.ts'));
 for (const site of pois.listTerraConaWorldSites()) {
   if (site.kind !== 'secondary_town') continue;
   const r = TERRA_CONA_REALMS.find((x) => x.capital === site.capital);
