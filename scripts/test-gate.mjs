@@ -5108,6 +5108,18 @@ function checkAtlasSlice5() {
   );
 }
 
+function checkAtlasSlice7() {
+  console.log('Atlas Slice 7: Hash-based blueprint variety, organic spline rivers, 3D Fusai volcano & anti-banding...');
+  execFileSync(
+    process.execPath,
+    ['scripts/atlas-slice7-variety-rivers-volcano.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 checkMpU01PlaytableShell();
 checkMpU02DiceUi();
 checkMpU03CombatUi();
@@ -5124,6 +5136,7 @@ checkAtlasSlice2ZeroBoxes();
 checkAtlasSlice3();
 checkAtlasSlice4();
 checkAtlasSlice5();
+checkAtlasSlice7();
 checkCityBlueprintUi();
 checkLore01LorekeeperUpgrade();
 checkLorekeeperUxOverhaul();

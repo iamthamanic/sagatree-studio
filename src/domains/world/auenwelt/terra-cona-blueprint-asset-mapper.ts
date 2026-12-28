@@ -132,10 +132,10 @@ const PROTO_GLB_CANDIDATES: Readonly<Record<string, readonly string[]>> = {
   'steppe-yurt-hall-v1': ['p3-st-steppe-yurt-grand'],
 };
 
-const allowedCache = new Map<string, ReadonlySet<string>>();
+const allowedCache = new Map<number, ReadonlySet<string>>();
 
 export function getRealmAllowedMeshyAssetIds(realm: TerraConaRealm): ReadonlySet<string> {
-  const cached = allowedCache.get(realm.capital);
+  const cached = allowedCache.get(realm.id);
   if (cached) return cached;
   const infra = STYLE_PACK_INFRA[realm.stylePack];
   const extras = REALM_EXTRA_ALLOWED[realm.capital] ?? [];
@@ -149,7 +149,7 @@ export function getRealmAllowedMeshyAssetIds(realm: TerraConaRealm): ReadonlySet
   addIfReal(infra.bridgeAssetId);
   addIfReal(infra.quayAssetId);
   addIfReal(infra.gateAssetId);
-  allowedCache.set(realm.capital, out);
+  allowedCache.set(realm.id, out);
   return out;
 }
 
@@ -157,10 +157,33 @@ export function resolveBlueprintInfraAssets(realm: TerraConaRealm): BlueprintInf
   return STYLE_PACK_INFRA[realm.stylePack];
 }
 
+/**
+ * Versioned deterministic mapping contract shared by 3D Atlas, 2D Stadtplan,
+ * Building Inspector, Player View (Zero-Spoiler), and Interior generation.
+ */
+export const CITY_BLUEPRINT_ASSET_MAPPING_VERSION = 2 as const;
+
+/**
+ * Pure FNV-1a 32-bit hash with Murmur3 avalanche finalizer so sequential lot IDs
+ * (`lot-1`, `lot-2`, ...) have zero correlation with preset stride or pool length.
+ */
+export function hashBlueprintLotKey(key: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i += 1) {
+    h ^= key.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
 export function resolveBlueprintLandmarkAssetId(
   realm: TerraConaRealm,
-  landmark: Pick<CityBlueprintLandmark, 'glb' | 'role' | 'name'>,
-  index: number,
+  landmark: Pick<CityBlueprintLandmark, 'glb' | 'role' | 'name'> & { readonly id?: string },
+  index = 0,
 ): string {
   const allowed = getRealmAllowedMeshyAssetIds(realm);
   const raw = landmark.glb?.trim() ?? '';
@@ -191,40 +214,51 @@ export function resolveBlueprintLandmarkAssetId(
     }
   }
   if (realm.landmarkIds.length > 0) {
-    return realm.landmarkIds[Math.abs(index) % realm.landmarkIds.length]!;
+    const h = hashBlueprintLotKey(
+      landmark.id
+        ? `v${CITY_BLUEPRINT_ASSET_MAPPING_VERSION}:${realm.id}:lm:${landmark.id}`
+        : `v${CITY_BLUEPRINT_ASSET_MAPPING_VERSION}:${realm.id}:lm-idx:${Math.abs(index)}`,
+    );
+    return realm.landmarkIds[h % realm.landmarkIds.length]!;
   }
   return realm.fabricIds[0]!;
 }
 
 export function resolveBlueprintLotAssetId(
   realm: TerraConaRealm,
-  lot: Pick<CityBlueprintLot, 'glb' | 'role' | 'styleZone'>,
-  index: number,
+  lot: Pick<CityBlueprintLot, 'glb' | 'role' | 'styleZone'> & { readonly id?: string },
+  index = 0,
 ): string {
   const allowed = getRealmAllowedMeshyAssetIds(realm);
   if (lot.glb && allowed.has(lot.glb)) return lot.glb;
 
+  const h = hashBlueprintLotKey(
+    lot.id
+      ? `v${CITY_BLUEPRINT_ASSET_MAPPING_VERSION}:${realm.id}:${lot.id}`
+      : `v${CITY_BLUEPRINT_ASSET_MAPPING_VERSION}:${realm.id}:idx:${Math.abs(index)}`,
+  );
+
   const zone = (lot.styleZone ?? '').toLowerCase();
   if (realm.capital === 'Dornell') {
     if (zone.includes('amsterdam') || zone.includes('canal')) {
-      return index % 2 === 0 ? 'euro-canal-brick-v1' : 'euro-canal-brick-v2';
+      return h % 2 === 0 ? 'euro-canal-brick-v1' : 'euro-canal-brick-v2';
     }
     const berlinPool = ['euro-karree-haussmann-v1', 'euro-karree-straight-v1', 'euro-karree-straight-v2', 'euro-karree-corner-chamfer'];
-    return berlinPool[Math.abs(index) % berlinPool.length]!;
+    return berlinPool[h % berlinPool.length]!;
   }
   if (realm.capital === 'Palier') {
     const palierPool = ['euro-karree-haussmann-v1', 'euro-karree-straight-v2', 'euro-karree-corner-chamfer', 'euro-karree-straight-v1'];
-    return palierPool[Math.abs(index) % palierPool.length]!;
+    return palierPool[h % palierPool.length]!;
   }
   if (realm.capital === 'Margheritano') {
     const marghPool = ['euro-karree-corner-chamfer', 'euro-karree-haussmann-v1', 'euro-karree-straight-v2', 'euro-karree-corner-90'];
-    return marghPool[Math.abs(index) % marghPool.length]!;
+    return marghPool[h % marghPool.length]!;
   }
   if (realm.capital === 'Biton Axa') {
     if (lot.role === 'civic') return 'p7-ork-warhall-grand';
     if (lot.role === 'market') return 'p7-ork-foundry-forge';
     const orkPool = ['p3-st-izba-small', 'p3-st-steppe-yurt-grand', 'p3-st-caravan-pavilion'];
-    return orkPool[Math.abs(index) % orkPool.length]!;
+    return orkPool[h % orkPool.length]!;
   }
   if (lot.role === 'market') {
     if (allowed.has('p5-af-market-terrace')) return 'p5-af-market-terrace';
@@ -233,10 +267,13 @@ export function resolveBlueprintLotAssetId(
   }
   if (lot.role === 'civic' && realm.landmarkIds.length > 0) {
     const nonInfra = realm.landmarkIds.filter((id) => !id.startsWith('infra-') && !id.includes('pier') && !id.includes('causeway'));
-    if (nonInfra.length > 0 && index % 5 === 0) return nonInfra[0]!;
+    if (nonInfra.length > 0) {
+      const h2 = hashBlueprintLotKey(`${h}:sub`);
+      if (h2 % 5 === 0) return nonInfra[h2 % nonInfra.length]!;
+    }
   }
   const pool = realm.fabricIds.length > 0 ? realm.fabricIds : realm.landmarkIds;
-  return pool[Math.abs(index) % pool.length]!;
+  return pool[h % pool.length]!;
 }
 
 export function resolveBlueprintParkTreeKind(realm: TerraConaRealm, index: number): TerraConaTreeKind {
@@ -256,21 +293,25 @@ export function resolveBlueprintInstanceTintHex(
   role: string,
   styleZone: string | undefined,
   isLandmark: boolean,
-  index: number,
+  indexOrKey: number | string,
 ): number {
+  const h =
+    typeof indexOrKey === 'string'
+      ? hashBlueprintLotKey(`v${CITY_BLUEPRINT_ASSET_MAPPING_VERSION}:${realm.id}:tint:${indexOrKey}`)
+      : hashBlueprintLotKey(`v${CITY_BLUEPRINT_ASSET_MAPPING_VERSION}:${realm.id}:tint-idx:${Math.abs(indexOrKey)}`);
   const zone = (styleZone ?? '').toLowerCase();
   if (realm.capital === 'Biton Axa') {
     if (isLandmark) return 0xcfc8c2;
-    return index % 2 === 0 ? 0x5c534c : 0x6e6258;
+    return h % 2 === 0 ? 0x5c534c : 0x6e6258;
   }
   if (realm.capital === 'Palier') return isLandmark ? 0xffffff : 0xf6f1e6;
-  if (realm.capital === 'Margheritano') return isLandmark ? 0xffffff : index % 2 === 0 ? 0xf5e2c4 : 0xedcfb2;
+  if (realm.capital === 'Margheritano') return isLandmark ? 0xffffff : h % 2 === 0 ? 0xf5e2c4 : 0xedcfb2;
   if (realm.capital === 'Al-Dakar' || realm.stylePack === 'desert-gulf') return isLandmark ? 0xfff3d6 : 0xf4d8a8;
   if (realm.capital === 'Dornell') {
-    if (zone.includes('amsterdam')) return index % 2 === 0 ? 0xe7cfc2 : 0xdcc4b7;
+    if (zone.includes('amsterdam')) return h % 2 === 0 ? 0xe7cfc2 : 0xdcc4b7;
     return isLandmark ? 0xffffff : 0xf2ece0;
   }
-  if (realm.capital === 'Deburis') return index % 3 === 0 ? 0xe8d2be : 0xf2e4d4;
+  if (realm.capital === 'Deburis') return h % 3 === 0 ? 0xe8d2be : 0xf2e4d4;
   if (role === 'market') return 0xfff0d8;
   return 0xffffff;
 }

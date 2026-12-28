@@ -10,7 +10,6 @@ import {
   TERRA_CONA_WORLD_SCALE,
   findNearestTerraConaDryLand,
   getTerraConaCityMorphology,
-  isTerraConaLand,
   listTerraConaWorldSites,
   sampleTerraConaCanonicalBiomeCode,
   sampleTerraConaReliefElevation,
@@ -494,6 +493,13 @@ export async function ensureTerraConaCustomBuildings(
     return items.length;
   }
 
+const CACHED_SITE_EXCLUSIONS: readonly { x: number; z: number; rSq: number }[] =
+  listTerraConaWorldSites().map((s) => ({
+    x: s.x,
+    z: s.z,
+    rSq: Math.pow(s.radiusWu + 3.0, 2),
+  }));
+
 export function syncTerraConaRegionalForests(
   ctx: TerraConaMountContext,
     input: AtlasThreeTerraConaSyncInput,
@@ -505,15 +511,15 @@ export function syncTerraConaRegionalForests(
       return 0;
     }
     const maxTrees =
-      input.presetId === 'high' ? 1100 : input.presetId === 'balanced' ? 620 : 220;
-    const reach = Math.min(260, Math.max(95, input.span * 0.92));
-    const cellSize = 18;
+      input.presetId === 'high' ? 1850 : input.presetId === 'balanced' ? 1050 : 280;
+    const reach = Math.min(280, Math.max(105, input.span * 0.96));
+    const cellSize = 15;
     const cxCell = Math.round(input.cameraX / cellSize);
     const czCell = Math.round(input.cameraZ / cellSize);
     const forestKey = `${input.presetId}:${terrainRev}:${Math.round(reach / 45)}:${cxCell}:${czCell}`;
-    if (forestKey === ctx.lastForestKey && ctx.forestGroup) {
+    if (forestKey === ctx.lastForestKey) {
       let existing = 0;
-      ctx.forestGroup.traverse((o) => {
+      ctx.forestGroup?.traverse((o) => {
         if (o instanceof THREE.InstancedMesh && o.name.includes('-crowns:')) existing += o.count;
       });
       return existing;
@@ -538,11 +544,7 @@ export function syncTerraConaRegionalForests(
       });
     }
     const cityExclusions = ctx.cachedCityExclusions;
-    const siteExclusions = listTerraConaWorldSites().map((s) => ({
-      x: s.x,
-      z: s.z,
-      rSq: Math.pow(s.radiusWu + 3.0, 2),
-    }));
+    const siteExclusions = CACHED_SITE_EXCLUSIONS;
 
     const hash2 = (ix: number, iz: number, salt: number): number => {
       let h = (Math.imul(ix, 374761393) + Math.imul(iz, 668265263) + Math.imul(salt, 1442695041)) | 0;
@@ -571,18 +573,21 @@ export function syncTerraConaRegionalForests(
       const biome = sampleTerraConaCanonicalBiomeCode(baseX, baseZ);
       const clusterCount =
         biome === 2
-          ? 3 + Math.floor(hash2(gx, gz, 1) * 4)
-          : biome === 1 && hash2(gx, gz, 2) > 0.58
-            ? 2
+          ? 5 + Math.floor(hash2(gx, gz, 1) * 4)
+          : biome === 1 && hash2(gx, gz, 2) > 0.52
+            ? 2 + Math.floor(hash2(gx, gz, 3) * 3)
             : 0;
       if (clusterCount === 0) continue;
 
+      const groveX = (hash2(gx, gz, 4) - 0.5) * cellSize * 0.35;
+      const groveZ = (hash2(gx, gz, 5) - 0.5) * cellSize * 0.35;
       for (let k = 0; k < clusterCount && trees.length < maxTrees; k += 1) {
-        const ox = (hash2(gx, gz, 10 + k * 3) - 0.5) * cellSize * 0.92;
-        const oz = (hash2(gx, gz, 11 + k * 3) - 0.5) * cellSize * 0.92;
+        const subX = k % 2 === 0 ? groveX : -groveX * 0.65;
+        const subZ = k % 2 === 0 ? groveZ : -groveZ * 0.65;
+        const ox = subX + (hash2(gx, gz, 10 + k * 3) - 0.5) * cellSize * 0.62;
+        const oz = subZ + (hash2(gx, gz, 11 + k * 3) - 0.5) * cellSize * 0.62;
         const wx = baseX + ox;
         const wz = baseZ + oz;
-        if (!isTerraConaLand(wx, wz, 0.55)) continue;
         const wy = sampleY(wx, wz);
         if (wy < 0.65 || wy > 18.5) continue;
         // Skip vertical cliffs via local finite-difference slope check

@@ -25,6 +25,7 @@ import {
   createProceduralWarmEnvMap,
   type AtlasThreeLightingMode,
 } from './atlas-three-runtime-shaders';
+import { AtlasThreeVolcanoLandmark } from './atlas-three-volcano-landmark';
 
 export type AtlasThreeRuntimeFxSyncParams = {
   readonly presetId: AtlasGraphicsPresetId;
@@ -57,6 +58,7 @@ export class AtlasThreeRuntimeFx {
   private readonly nightLights: AtlasThreeNightLightsLayer;
   private readonly nahzoomFx: AtlasThreeNahzoomFx;
   private readonly landmarkFx: AtlasThreeLandmarkFx;
+  private readonly fusaiVolcano: AtlasThreeVolcanoLandmark;
   readonly audio = new SolavisAudio({ muted: true, muteOnHidden: true });
   readonly stage = new SolavisStage({ audio: this.audio });
   private lastAudioIndoor = false;
@@ -72,7 +74,7 @@ export class AtlasThreeRuntimeFx {
   ) {
     const fallback = createProceduralWarmEnvMap(renderer);
     scene.environment = fallback;
-    scene.environmentIntensity = 1.05;
+    scene.environmentIntensity = 0.76;
     this.ibl = createAtlasThreeIblController(fallback);
     this.ibl.loadHdri(renderer, scene, onReady);
 
@@ -81,15 +83,18 @@ export class AtlasThreeRuntimeFx {
     this.nightLights = new AtlasThreeNightLightsLayer();
     this.nahzoomFx = new AtlasThreeNahzoomFx();
     this.landmarkFx = new AtlasThreeLandmarkFx();
+    this.fusaiVolcano = new AtlasThreeVolcanoLandmark();
     this.mistLayer.group.visible = false;
     this.nightLights.group.visible = false;
     this.nahzoomFx.group.visible = false;
     this.landmarkFx.group.visible = false;
+    this.fusaiVolcano.group.visible = false;
     scene.add(
       this.mistLayer.group,
       this.nightLights.group,
       this.nahzoomFx.group,
       this.landmarkFx.group,
+      this.fusaiVolcano.group,
     );
   }
 
@@ -159,6 +164,15 @@ export class AtlasThreeRuntimeFx {
       weather,
       viewSpan,
       elapsedSec: params.elapsedSec,
+    });
+    this.fusaiVolcano.sync({
+      enabled: isWorldTc && !params.indoor,
+      political: params.political,
+      indoor: params.indoor,
+      presetId: params.presetId,
+      lightingMode: params.lightingMode,
+      elapsedSec: params.elapsedSec,
+      reducedMotion: detectPrefersReducedMotion(),
     });
     this.postFx.sync({
       presetId: params.presetId,
@@ -277,11 +291,13 @@ export class AtlasThreeRuntimeFx {
       this.nightLights.group,
       this.nahzoomFx.group,
       this.landmarkFx.group,
+      this.fusaiVolcano.group,
     );
     this.mistLayer.dispose();
     this.nightLights.dispose();
     this.nahzoomFx.dispose();
     this.landmarkFx.dispose();
+    this.fusaiVolcano.dispose();
     this.ibl.dispose(this.scene);
   }
 }
