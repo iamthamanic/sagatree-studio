@@ -61,6 +61,12 @@ _bma_spec_hsb = importlib.util.spec_from_file_location(
 _hsb = importlib.util.module_from_spec(_bma_spec_hsb)
 _bma_spec_hsb.loader.exec_module(_hsb)
 
+_bma_spec_hcb = importlib.util.spec_from_file_location(
+    "hair_card_builder", Path(__file__).parent / "hair_card_builder.py"
+)
+_hcb = importlib.util.module_from_spec(_bma_spec_hcb)
+_bma_spec_hcb.loader.exec_module(_hcb)
+
 # Shape keys transferred onto skinned outfits so ALL 27 body morphs + 6 species deform live (60 keys)
 OUTFIT_MORPH_KEYS: Tuple[str, ...] = (
     "sd_body_height",
@@ -230,6 +236,7 @@ def parse_args() -> dict:
     export_scalp_caps_dir: Optional[Path] = None
     stylized_prototype_masculine = False
     stylized_prototype_mira_oren = False
+    cc08a_hair_cards = False
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -256,6 +263,10 @@ def parse_args() -> dict:
             stylized_prototype_masculine = True
             stylized_prototype_mira_oren = True
             i += 1
+        elif a == "--cc08a-hair-cards":
+            # CC-08A STOP-RULE: short/{fem,masc}, long/{all 3}, ponytail-tech/{all 3}, beard-full/{all 3}
+            cc08a_hair_cards = True
+            i += 1
         elif a == "--variants" and i + 1 < len(argv):
             variants = [v.strip() for v in argv[i + 1].split(",") if v.strip()]
             i += 2
@@ -281,6 +292,7 @@ def parse_args() -> dict:
         "export_scalp_caps_dir": export_scalp_caps_dir,
         "stylized_prototype_masculine": stylized_prototype_masculine,
         "stylized_prototype_mira_oren": stylized_prototype_mira_oren,
+        "cc08a_hair_cards": cc08a_hair_cards,
         "variants": variants,
         "only_cat": only_cat,
         "only_ids": only_ids,
@@ -1992,6 +2004,8 @@ def build_for_variant(
     export_scalp_caps_dir: Optional[Path] = None,
     stylized_prototype_masculine: bool = False,
     stylized_prototype_mira_oren: bool = False,
+    cc08a_hair_cards: bool = False,
+    hair_card_atlas_dir: Optional[Path] = None,
 ) -> None:
     t0 = time.time()
     print(f"\n=== CC-03 Building variant: {variant} ===")
@@ -2135,13 +2149,39 @@ def build_for_variant(
                 continue
             # CC-06 Block B diagnosis: build_sculpted_hair() was previously dead code while the
             # loop always imported MakeHuman alpha planes. Opt-in ONLY for 1-figure prototype!
+            use_hair_cards = (
+                cc08a_hair_cards
+                and (
+                    (hid == "short" and variant in ("feminine", "masculine"))
+                    or hid in ("long", "ponytail-tech")
+                )
+            )
             use_sculpt_proto = (
-                stylized_prototype_masculine
+                not use_hair_cards
+                and stylized_prototype_masculine
                 and (variant == "masculine" or (stylized_prototype_mira_oren and variant == "feminine"))
                 and hid == "short"
                 and strand_tex is not None
             )
-            if use_sculpt_proto:
+            if use_hair_cards:
+                atlas_dir = hair_card_atlas_dir or _hcb.ATLAS_DIR
+                h_obj, extras = _hcb.build_hair_card_asset(
+                    hid,
+                    human,
+                    rig,
+                    lm,
+                    lambda name, color, **kw: make_mat(name, color, **kw),
+                    variant=variant,
+                    atlas_dir=atlas_dir,
+                )
+                if extras:
+                    h_obj = join_meshes([h_obj, *extras], f"Hair_{hid}")
+                n_sk = transfer_shape_keys_knn(
+                    h_obj, human, kd, head_preset_keys, rigid_head_group=True, head_ctx=head_ctx, prune_noise=0.0002
+                )
+                h_sources = [f"blender-5.0-hair-cards-cc08a-{hid}-{variant}"]
+                h_authors = ["SagaTree 0-Credit Pipeline"]
+            elif use_sculpt_proto:
                 h_obj, extras = _hsb.build_sculpted_hair(
                     hid,
                     human,
@@ -2235,13 +2275,31 @@ def build_for_variant(
             bid = spec["id"]
             if only_ids is not None and bid not in only_ids:
                 continue
+            use_beard_cards = cc08a_hair_cards and bid == "beard-full"
             use_sculpt_proto = (
-                stylized_prototype_masculine
+                not use_beard_cards
+                and stylized_prototype_masculine
                 and variant == "masculine"
                 and bid == "beard-full"
                 and strand_tex is not None
             )
-            if use_sculpt_proto:
+            if use_beard_cards:
+                atlas_dir = hair_card_atlas_dir or _hcb.ATLAS_DIR
+                b_obj, extras = _hcb.build_beard_card_asset(
+                    bid,
+                    human,
+                    rig,
+                    lm,
+                    atlas_dir=atlas_dir,
+                )
+                if extras:
+                    b_obj = join_meshes([b_obj, *extras], f"Beard_{bid}")
+                n_sk = transfer_shape_keys_knn(
+                    b_obj, human, head_ctx[0], head_preset_keys, k=6, prune_noise=0.0002
+                )
+                b_sources = [f"blender-5.0-beard-cards-cc08a-{bid}-{variant}"]
+                b_authors = ["SagaTree 0-Credit Pipeline"]
+            elif use_sculpt_proto:
                 b_obj, extras = _hsb.build_sculpted_beard(
                     bid,
                     human,
@@ -2483,6 +2541,8 @@ def main() -> None:
             export_scalp_caps_dir=args.get("export_scalp_caps_dir"),
             stylized_prototype_masculine=bool(args.get("stylized_prototype_masculine")),
             stylized_prototype_mira_oren=bool(args.get("stylized_prototype_mira_oren")),
+            cc08a_hair_cards=bool(args.get("cc08a_hair_cards")),
+            hair_card_atlas_dir=(tex_cache / "hair_cards") if tex_cache else None,
         )
     if args.get("export_scalp_caps_dir") is not None:
         print(f"\nCC-06 scalp caps exported -> {args['export_scalp_caps_dir']}")

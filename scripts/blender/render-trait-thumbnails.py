@@ -104,11 +104,12 @@ GROUPS: List[Tuple[str, List[Tuple[str, Optional[str], str]]]] = [
 ]
 
 
-def parse_args() -> Tuple[Path, Path]:
+def parse_args() -> Tuple[Path, Path, Optional[set]]:
     argv = sys.argv
     argv = argv[argv.index("--") + 1 :] if "--" in argv else []
     avatars_root = None
     glb_root = None
+    only_keys: Optional[set] = None
     i = 0
     while i < len(argv):
         if argv[i] == "--avatars-root" and i + 1 < len(argv):
@@ -117,11 +118,16 @@ def parse_args() -> Tuple[Path, Path]:
         elif argv[i] == "--glb-root" and i + 1 < len(argv):
             glb_root = Path(argv[i + 1]).resolve()
             i += 2
+        elif argv[i] == "--only" and i + 1 < len(argv):
+            only_keys = {s.strip() for s in argv[i + 1].split(",") if s.strip()}
+            if not only_keys:
+                raise SystemExit("--only requires at least one <group>/<id> entry")
+            i += 2
         else:
             i += 1
     if not avatars_root:
-        raise SystemExit("Usage: --avatars-root <public/assets/avatars> [--glb-root <unpacked_dir>]")
-    return avatars_root, (glb_root or avatars_root)
+        raise SystemExit("Usage: --avatars-root <public/assets/avatars> [--glb-root <unpacked_dir>] [--only hair/short,beard/beard-full]")
+    return avatars_root, (glb_root or avatars_root), only_keys
 
 
 def setup_scene_lighting(scene: bpy.types.Scene) -> None:
@@ -191,7 +197,7 @@ def tint_hair_materials(objs: List[bpy.types.Object]) -> None:
 
 
 def main() -> None:
-    avatars_root, glb_root = parse_args()
+    avatars_root, glb_root, only_keys = parse_args()
     vrm_path = avatars_root / "species" / "sagatree-master-masculine-v1.vrm"
     if not vrm_path.exists():
         raise FileNotFoundError(f"Missing master VRM: {vrm_path}")
@@ -234,9 +240,13 @@ def main() -> None:
 
     rendered = 0
     for group_name, items in GROUPS:
+        if only_keys is not None and not any(f"{group_name}/{iid}" in only_keys for iid, _, _ in items):
+            continue
         out_dir = avatars_root / "thumbs" / group_name
         out_dir.mkdir(parents=True, exist_ok=True)
         for item_id, src, mode in items:
+            if only_keys is not None and f"{group_name}/{item_id}" not in only_keys:
+                continue
             # Reset morphs on Body_Base
             if body and body.data.shape_keys:
                 for kb in body.data.shape_keys.key_blocks:

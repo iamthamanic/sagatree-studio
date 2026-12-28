@@ -44,7 +44,7 @@
     "eyeLeftInner": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 12710,
+      "triangleIndex": 12718,
       "barycentric": {
         "u": 0,
         "v": 1,
@@ -64,10 +64,10 @@
     "eyeLeftUpper": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 12614,
+      "triangleIndex": 13918,
       "barycentric": {
-        "u": 1,
-        "v": 0,
+        "u": 0,
+        "v": 1,
         "w": 0
       }
     },
@@ -84,7 +84,7 @@
     "eyeRightInner": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 203,
+      "triangleIndex": 211,
       "barycentric": {
         "u": 0,
         "v": 0,
@@ -104,11 +104,11 @@
     "eyeRightUpper": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 106,
+      "triangleIndex": 1413,
       "barycentric": {
-        "u": 1,
+        "u": 0,
         "v": 0,
-        "w": 0
+        "w": 1
       }
     },
     "eyeRightLower": {
@@ -124,7 +124,7 @@
     "browLeftInner": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 12798,
+      "triangleIndex": 12786,
       "barycentric": {
         "u": 1,
         "v": 0,
@@ -134,7 +134,7 @@
     "browLeftOuter": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 18818,
+      "triangleIndex": 12814,
       "barycentric": {
         "u": 0,
         "v": 1,
@@ -144,17 +144,17 @@
     "browLeftCenter": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 18821,
+      "triangleIndex": 12782,
       "barycentric": {
         "u": 0,
-        "v": 0,
-        "w": 1
+        "v": 1,
+        "w": 0
       }
     },
     "browRightInner": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 292,
+      "triangleIndex": 280,
       "barycentric": {
         "u": 1,
         "v": 0,
@@ -164,7 +164,7 @@
     "browRightOuter": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 6317,
+      "triangleIndex": 309,
       "barycentric": {
         "u": 0,
         "v": 0,
@@ -174,11 +174,11 @@
     "browRightCenter": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 6318,
+      "triangleIndex": 275,
       "barycentric": {
         "u": 0,
-        "v": 1,
-        "w": 0
+        "v": 0,
+        "w": 1
       }
     },
     "noseTip": {

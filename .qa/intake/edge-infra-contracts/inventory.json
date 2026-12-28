@@ -30315,7 +30315,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
-            "sha256": "4b6b5d82270982ef0d9ba34fc7ef6bb0adacc64b54fe4f8bb94025c98c2e16ce"
+            "sha256": "ab2f23f5c1c8c36cb128a062a289e8976670c7fc8f250a4798c1d1a7959fdad9"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-decals.ts",
@@ -30323,7 +30323,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-hair.ts",
-            "sha256": "8b5208545acf9acbadbccdaa6bda0e1d8a3abcfcff00ce1ae35d85df7600b7ed"
+            "sha256": "6bf2f2bae43696e03f2fa820e3b556480e9cc4492b838fa99f97a815d3c82240"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-materials.ts",
@@ -30879,7 +30879,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "b4bb5f1728070bb1b12a02d9a45a9883128e8de2db2552cf43eaa827048fdb1d",
+      "sourceContractSha256": "5ec36e6413f63b699a473bff7b9e35aea99da7c9ef63b6858258d52f2bb82125",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -31372,43 +31372,43 @@
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
           "line": 25,
-          "endLine": 181,
+          "endLine": 227,
           "name": "drawSoftRealFaceShading"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
-          "line": 188,
-          "endLine": 318,
+          "line": 234,
+          "endLine": 364,
           "name": "buildFaceUvLut"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
-          "line": 320,
-          "endLine": 366,
+          "line": 366,
+          "endLine": 412,
           "name": "drawWrinkles"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
-          "line": 368,
-          "endLine": 518,
+          "line": 414,
+          "endLine": 564,
           "name": "drawSkinLayerOnFace"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
-          "line": 384,
-          "endLine": 388,
+          "line": 430,
+          "endLine": 434,
           "name": "applyTransform"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
-          "line": 440,
-          "endLine": 458,
+          "line": 486,
+          "endLine": 504,
           "name": "drawRune"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
-          "line": 520,
-          "endLine": 751,
+          "line": 566,
+          "endLine": 797,
           "name": "drawEyeTexture"
         },
         {
@@ -31461,44 +31461,50 @@
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-hair.ts",
-          "line": 44,
-          "endLine": 50,
+          "line": 45,
+          "endLine": 49,
+          "name": "isHairCardMaterial"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-hair.ts",
+          "line": 51,
+          "endLine": 57,
           "name": "isSculptedOpaqueHairMaterial"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-hair.ts",
-          "line": 52,
-          "endLine": 57,
+          "line": 59,
+          "endLine": 64,
           "name": "resolveHairSlotForName"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-hair.ts",
-          "line": 59,
-          "endLine": 68,
+          "line": 66,
+          "endLine": 75,
           "name": "computeMeshLocalYBounds"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-hair.ts",
-          "line": 75,
-          "endLine": 135,
+          "line": 82,
+          "endLine": 147,
           "name": "upgradeSculptedHairRoot"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-hair.ts",
-          "line": 138,
-          "endLine": 155,
+          "line": 150,
+          "endLine": 167,
           "name": "restoreSculptedHairRoot"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-hair.ts",
-          "line": 173,
-          "endLine": 211,
+          "line": 185,
+          "endLine": 223,
           "name": "applyBucketTint"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-hair.ts",
-          "line": 213,
-          "endLine": 311,
+          "line": 225,
+          "endLine": 323,
           "name": "applyHairBuckets"
         },
         {
@@ -40672,8 +40678,12 @@
             "sha256": "350fbb6011fdde34938892849053e7f88390711545b0f4b3dc1a84c78942c879"
           },
           {
+            "path": "src/domains/world/atlas/world-rules/road-features.ts",
+            "sha256": "f9f342aaa1224b1d2dbdffb3895c24e46bc3f0a1d720f717c6c55e5783d33120"
+          },
+          {
             "path": "src/domains/world/atlas/world-rules/road-network.ts",
-            "sha256": "a0028beb327acd62564b12b634a07b186581d74754962c1f5b2b03e6909f357a"
+            "sha256": "bcad747ce521bec8b9284493b55ede2353a2f993b19d590dad4c04f1fc19affc"
           },
           {
             "path": "src/domains/world/atlas/world-rules/types.ts",
@@ -41365,7 +41375,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "98b0518385cbade9d546208b2b2f2770393749dc3bed0bc6408e2f20ecf301a9",
+      "sourceContractSha256": "464049018ffe778826f101f0da9c7867090828d223b8fbb48d22d7524e48d5c3",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
