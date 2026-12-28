@@ -3,7 +3,7 @@
  * Location: src/domains/character/avatar/morph-sculptor-catalog.ts
  *
  * Single source of truth for:
- * - All 27 anatomical body morph keys (6 regions) & 39 face morph keys (6 regions)
+ * - All 36 anatomical body morph keys (7 regions incl. 9 per-part muscles) & 39 face morph keys (6 regions)
  * - Measurement specs (`cm` / `%`) with bidirectional converters
  * - Real-world Age (`0..1000` years) <-> `sd_age` (`0..1`) perceptual mapping
  * - Real-world Height (`0.45..5.00 m`) <-> D&D size bands (`Tiny`..`Huge`)
@@ -11,6 +11,7 @@
 
 export const AVATAR_MORPH_BODY_REGION_IDS = [
   'overall',
+  'muscles',
   'neck_shoulders',
   'chest_back_stomach',
   'hips_glutes',
@@ -40,6 +41,7 @@ export interface AvatarMorphRegionMeta<Id extends string = string> {
 
 export const AVATAR_MORPH_BODY_REGIONS: readonly AvatarMorphRegionMeta<AvatarMorphBodyRegionId>[] = [
   { id: 'overall', labelDe: 'Gesamt & Proportionen', descriptionDe: 'Grundstatur, Muskulatur & Kopfgröße', iconKey: 'region_overall' },
+  { id: 'muscles', labelDe: 'Muskulatur & Definition', descriptionDe: 'Brust, Sixpack, Schultern, Rücken, Arme & Beine', iconKey: 'region_muscles' },
   { id: 'neck_shoulders', labelDe: 'Hals & Schultern', descriptionDe: 'Halsbreite, -länge, Schultern & Gefälle', iconKey: 'region_neck_shoulders' },
   { id: 'chest_back_stomach', labelDe: 'Brust, Rücken & Bauch', descriptionDe: 'Brustkorb, Oberweite, Rücken, Bauch & Taille', iconKey: 'region_chest_back_stomach' },
   { id: 'hips_glutes', labelDe: 'Hüfte & Po', descriptionDe: 'Hüftbreite, Gesäßvolumen & Becken', iconKey: 'region_hips_glutes' },
@@ -84,6 +86,15 @@ export const AVATAR_MORPH_BODY_KEYS = [
   'thighSize',
   'calfSize',
   'footSize',
+  'muscleDefinition',
+  'chestMuscle',
+  'absDefinition',
+  'shoulderMuscle',
+  'backMuscle',
+  'upperArmMuscle',
+  'forearmMuscle',
+  'thighMuscle',
+  'calfMuscle',
 ] as const;
 
 export const AVATAR_MORPH_FACE_KEYS = [
@@ -138,6 +149,7 @@ export interface AvatarMorphMeasurementSpec {
   baseCm: number;
   deltaCm: number;
   labelDe: string;
+  unitlessPercent?: boolean;
 }
 
 export const AVATAR_MORPH_MEASUREMENT_SPECS: Readonly<
@@ -176,6 +188,16 @@ export const AVATAR_MORPH_MEASUREMENT_SPECS: Readonly<
   thighSize: { region: 'legs_feet', iconKey: 'thighSize', baseCm: 56, deltaCm: 12, labelDe: 'Oberschenkel' },
   calfSize: { region: 'legs_feet', iconKey: 'calfSize', baseCm: 37, deltaCm: 8, labelDe: 'Wade' },
   footSize: { region: 'legs_feet', iconKey: 'footSize', baseCm: 26, deltaCm: 5, labelDe: 'Fußgröße' },
+  // Body — per-part muscles & definition (CC-07B)
+  muscleDefinition: { region: 'muscles', iconKey: 'muscleDefinition', baseCm: 50, deltaCm: 50, labelDe: 'Gesamt-Muskeldefinition', unitlessPercent: true },
+  chestMuscle: { region: 'muscles', iconKey: 'chestMuscle', baseCm: 98, deltaCm: 14, labelDe: 'Brustmuskulatur (Pectoralis)' },
+  absDefinition: { region: 'muscles', iconKey: 'absDefinition', baseCm: 50, deltaCm: 50, labelDe: 'Bauch & Sixpack', unitlessPercent: true },
+  shoulderMuscle: { region: 'muscles', iconKey: 'shoulderMuscle', baseCm: 45, deltaCm: 8, labelDe: 'Schultern & Nacken' },
+  backMuscle: { region: 'muscles', iconKey: 'backMuscle', baseCm: 42, deltaCm: 9, labelDe: 'Rücken & V-Form' },
+  upperArmMuscle: { region: 'muscles', iconKey: 'upperArmMuscle', baseCm: 33, deltaCm: 8, labelDe: 'Oberarme (Bizeps & Trizeps)' },
+  forearmMuscle: { region: 'muscles', iconKey: 'forearmMuscle', baseCm: 27, deltaCm: 5, labelDe: 'Unterarme & Hände' },
+  thighMuscle: { region: 'muscles', iconKey: 'thighMuscle', baseCm: 57, deltaCm: 10, labelDe: 'Oberschenkel (Quadriceps)' },
+  calfMuscle: { region: 'muscles', iconKey: 'calfMuscle', baseCm: 38, deltaCm: 6, labelDe: 'Waden' },
   // Face — head & brow
   faceWidth: { region: 'head_brow', iconKey: 'faceWidth', baseCm: 14.5, deltaCm: 2.5, labelDe: 'Gesichtsbreite' },
   faceLength: { region: 'head_brow', iconKey: 'faceLength', baseCm: 19.5, deltaCm: 3.0, labelDe: 'Gesichtslänge' },

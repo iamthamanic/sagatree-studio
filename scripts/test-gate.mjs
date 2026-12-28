@@ -5014,6 +5014,14 @@ function checkCc04CharacterEffects() {
       stdio: 'inherit',
     },
   );
+  execFileSync(
+    process.execPath,
+    ['scripts/cc-07b-anatomy-muscle-sculptor.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
 }
 
 function checkHardeningS3WebglDispose() {

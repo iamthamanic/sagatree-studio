@@ -38,6 +38,11 @@ EXTREME_CHECK_KEYS = (
     "sd_body_buttocks",
     "sd_body_build",
     "sd_body_muscularity",
+    "sd_body_muscleDefinition",
+    "sd_body_chestMuscle",
+    "sd_body_absDefinition",
+    "sd_body_backMuscle",
+    "sd_body_thighMuscle",
     "sd_species_dwarf",
     "sd_species_orc",
     "sd_species_halfling",
@@ -688,34 +693,34 @@ def _flatten_bra_front_cups(
     h_cos = [h_basis.data[i].co if h_basis else human.data.vertices[i].co for i in range(len(human.data.vertices))]
     mesh = bra.data
     b_basis = mesh.shape_keys.key_blocks["Basis"] if mesh.shape_keys else None
-    # Step 1: smooth inner cup/nipple zone only so lateral bra sides never shrink through the skin
+    # Step 1: smooth wide athletic cup zone (eliminates MPFB2 nipple dents & pinched cup creases)
     _smooth_garment_region(
         bra,
-        lambda co: co.y < -0.055 and abs(co.x) < 0.115 and (z_bra_lo + 0.018) <= co.z <= (z_bra_hi - 0.025),
-        iters=6,
-        factor=0.55,
+        lambda co: co.y < -0.042 and abs(co.x) < 0.132 and (z_bra_lo + 0.012) <= co.z <= (z_bra_hi - 0.018),
+        iters=10,
+        factor=0.62,
     )
-    # Step 2: lift each cup softly forward (-Y in Blender) so the smoothed surface clears the nipple peak by >= 5.5mm
+    # Step 2: lift each cup smoothly forward (-Y in Blender) so the athletic dome clears breast peaks cleanly
     for side in (-1.0, 1.0):
         breast_pts = [
             c for c in h_cos
-            if c.y < -0.04 and side * c.x > 0.03 and abs(c.x) < 0.13 and (z_bra_lo + 0.02) <= c.z <= (z_bra_hi - 0.025)
+            if c.y < -0.04 and side * c.x > 0.028 and abs(c.x) < 0.132 and (z_bra_lo + 0.018) <= c.z <= (z_bra_hi - 0.022)
         ]
         if not breast_pts:
             continue
         peak = min(breast_pts, key=lambda c: c.y)
-        target_y = peak.y - 0.0062
+        target_y = peak.y - 0.0068
         n = len(mesh.vertices)
         deltas = [Vector((0.0, 0.0, 0.0)) for _ in range(n)]
         for i in range(n):
             co = b_basis.data[i].co if b_basis else mesh.vertices[i].co
-            if co.y >= -0.04 or side * co.x <= 0.015:
+            if co.y >= -0.04 or side * co.x <= 0.010:
                 continue
-            dx = (co.x - peak.x) / 0.055
-            dz = (co.z - peak.z) / 0.052
+            dx = (co.x - peak.x) / 0.068
+            dz = (co.z - peak.z) / 0.060
             r2 = dx * dx + dz * dz
             if r2 < 1.0:
-                w = (1.0 - r2) ** 1.35
+                w = (1.0 - r2) ** 1.15
                 desired = co.y + (target_y - co.y) * w
                 if desired < co.y:
                     deltas[i] = Vector((0.0, desired - co.y, 0.0))
@@ -1057,7 +1062,7 @@ def build_3d_underwear_shell(
         def boxer_offset(co: Vector) -> float:
             wb = _smoothstep(z_waist_band - 0.004, z_waist_band + 0.002, co.z)
             hb = 1.0 - _smoothstep(z_thigh_hem - 0.002, z_thigh_hem + 0.004, co.z)
-            return 0.0062 + 0.0016 * wb + 0.0010 * hb
+            return 0.0072 + 0.0018 * wb + 0.0010 * hb
 
         def boxer_uv(co: Vector) -> Tuple[float, float]:
             u = (math.atan2(co.x, -co.y) / math.tau + 0.5) * 2.0

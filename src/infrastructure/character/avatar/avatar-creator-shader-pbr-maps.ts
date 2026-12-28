@@ -311,6 +311,7 @@ export function applySkinPbrToMaterials(args: {
   baseRgb: [number, number, number];
   metallic: number;
   isPbrMode: boolean;
+  muscleIntensity?: number;
 }): void {
   const shadeTint = new THREE.Color(args.safeSkinHex).multiplyScalar(0.80);
   const sheenRgb = mixRgb(args.baseRgb, [255, 232, 212], 0.45);
@@ -348,11 +349,10 @@ export function applySkinPbrToMaterials(args: {
         : Math.max(0.24, 0.68 - metallic * 0.44);
     }
     if (m.normalScale && args.activeNormal) {
-      // Soft-Toon (`mtoon`) keeps skin smooth like Golden Refs (no photoreal pore noise);
-      // PBR mode retains full macro + micro-pore relief.
+      const mAmp = Math.max(0, Math.min(1, args.muscleIntensity ?? 0));
       const nStrength = baseline?.originalNormalMap
-        ? (args.isPbrMode ? 0.65 : 0.14)
-        : (args.isPbrMode ? 0.30 : 0.10);
+        ? (args.isPbrMode ? 0.65 + mAmp * 0.25 : 0.14 + mAmp * 0.42)
+        : (args.isPbrMode ? 0.30 + mAmp * 0.30 : 0.10 + mAmp * 0.32);
       m.normalScale.set(nStrength, nStrength);
     }
     if ('aoMapIntensity' in m && aoTex) {

@@ -549,6 +549,17 @@ BODY_MORPH_SPECS: Dict[str, Tuple[List[Tuple[str, float]], List[Tuple[str, float
     ),
 }
 
+def _load_anatomy_muscle_module():
+    spec = importlib.util.spec_from_file_location(
+        "anatomy_muscle_sculpt", Path(__file__).resolve().parent / "anatomy_muscle_sculpt.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+_ANATOMY_MUSCLE_MOD = _load_anatomy_muscle_module()
+BODY_MORPH_SPECS.update(_ANATOMY_MUSCLE_MOD.MUSCLE_MORPH_SPECS)
+
 FACE_MORPH_SPECS: Dict[str, Tuple[List[Tuple[str, float]], List[Tuple[str, float]]]] = {
     "faceWidth": (
         [("head/head-scale-horiz-incr", 0.8)],
@@ -1859,12 +1870,21 @@ def bake_master_shape_keys_before_strip(obj: bpy.types.Object, targets_root: Pat
     # Apply subtle CC-04 anatomical base calibration into Basis (vertex-order & eye-bone safe!)
     apply_anatomical_base_calibration(obj, variant, targets_root)
 
+    # CC-07B: sculpt heroic male chest plate (eliminates nipple dents), feminine athletic torso,
+    # and sharpened hands/knees/calves directly into Basis (strictly vertex-order & pivot safe).
+    _ANATOMY_MUSCLE_MOD.sculpt_anatomical_body_basis(
+        obj, variant, targets_root, get_vertex_group_indices, accumulate_targets
+    )
+
     created_body = []
     for key, (pos_specs, neg_specs) in BODY_MORPH_SPECS.items():
         pos_name = f"sd_body_{key}"
         neg_name = f"sd_body_{key}_neg"
         add_shapekey_from_deltas(obj, pos_name, accumulate_targets(targets_root, pos_specs, strict=True))
         add_shapekey_from_deltas(obj, neg_name, accumulate_targets(targets_root, neg_specs, strict=True))
+        if key in _ANATOMY_MUSCLE_MOD.MUSCLE_MORPH_SPECS:
+            _ANATOMY_MUSCLE_MOD.enhance_muscle_shape_key(obj, pos_name, variant, get_vertex_group_indices)
+            _ANATOMY_MUSCLE_MOD.enhance_muscle_shape_key(obj, neg_name, variant, get_vertex_group_indices)
         created_body.append(pos_name)
 
     created_face = []
@@ -2016,6 +2036,23 @@ def build_variant(variant: str, hs, ts, targets_root: Path, work_dir: Path, rend
 
     # Bake 2K Cycles AO + generate 2K ORM/Normal + 512x256 alpha eyelashes (requires helper vgs before clear!)
     bake_and_attach_master_2k_pbr_maps(human, underwear, tusks, variant, work_dir)
+
+    # CC-07B: rasterize exact rig-anchored 3D-to-UV muscle relief heightfield & masks
+    muscle_raw = _ANATOMY_MUSCLE_MOD.rasterize_muscle_maps(human, rig, variant, work_dir / "muscle-raw")
+    muscle_out_dir = Path(__file__).resolve().parents[2] / "public/assets/avatars/species/muscle-maps"
+    subprocess.run(
+        [
+            "python3",
+            str(Path(__file__).resolve().parent / "prepare-master-textures.py"),
+            "--variant", variant,
+            "--muscle-mode",
+            "--height-png", str(muscle_raw["height"]),
+            "--mask-a-png", str(muscle_raw["mask_a"]),
+            "--mask-b-png", str(muscle_raw["mask_b"]),
+            "--out-dir", str(muscle_out_dir),
+        ],
+        check=True,
+    )
 
     # Clear helper vertex groups so glTF export stays super tidy
     keep_vgs = set(GAME_ENGINE_TO_VRM_BONE.values()) | {"leftEye", "rightEye"}
