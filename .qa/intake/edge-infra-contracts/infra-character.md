@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `145fd5a7cdf801ca879762e5f8cbab1ee9de07093eacff0f9598299b0eb54ef0`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `7824a75319677b82a6f1473d4a4057eb75cd55bb669224717c42c0c2ac2bb09c`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -1531,7 +1531,7 @@ export function isSculptedOpaqueHairMaterial(mat: THREE.Material): boolean {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-hair.ts:64
+### src/infrastructure/character/avatar/avatar-creator-shader-hair.ts:75
 
 ```ts
 export function upgradeSculptedHairRoot(
@@ -1552,6 +1552,7 @@ export function upgradeSculptedHairRoot(
     if (!(obj instanceof THREE.Mesh)) return;
     const isArray = Array.isArray(obj.material);
     const mats = isArray ? (obj.material as THREE.Material[]) : [obj.material];
+    const bounds = computeMeshLocalYBounds(obj);
     for (let i = 0; i < mats.length; i += 1) {
       const orig = mats[i];
       if (!orig || getSolavisHairMaterialHandle(orig) || !isSculptedOpaqueHairMaterial(orig)) continue;
@@ -1566,6 +1567,8 @@ export function upgradeSculptedHairRoot(
           roughness: slot === 'eyebrows' ? 0.80 : 0.68,
           rootAoStrength: slot === 'eyebrows' ? 0 : 0.28,
           rootPolarity: 'top',
+          rootMinY: bounds.minY,
+          rootSpanY: bounds.spanY,
           softToon: { lightingMood: mood, strength },
           outlineExcluded: false,
           sourceMaps: {
@@ -1594,7 +1597,7 @@ export function upgradeSculptedHairRoot(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-hair.ts:124
+### src/infrastructure/character/avatar/avatar-creator-shader-hair.ts:138
 
 ```ts
 export function restoreSculptedHairRoot(
@@ -1617,7 +1620,7 @@ export function restoreSculptedHairRoot(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-hair.ts:143
+### src/infrastructure/character/avatar/avatar-creator-shader-hair.ts:157
 
 ```ts
 export interface HairBucketState {
@@ -1637,7 +1640,7 @@ export interface HairBucketState {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-hair.ts:199
+### src/infrastructure/character/avatar/avatar-creator-shader-hair.ts:213
 
 ```ts
 export function applyHairBuckets(
@@ -16405,7 +16408,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/avatar-asset-manifests.ts` | `c0e4474978e3a23da83aaac0fd67ce67662f853dd41f90fb64f27032379258b9` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts` | `c099b02b628ff345ca5e71c8438325c6e5272cf085d3291a293d8c37abe565f7` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-decals.ts` | `bb370bcc5b409b9dd4d579e4e68f806c0a75c7a2783bec384d59691ca21c46af` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-hair.ts` | `a4c5857bf923393bc09221d88b1dc5e52239b5d9d634729a97cbdc18c0fd0a96` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-hair.ts` | `d6d7a67e5ac84240372af318df2cf2763bd2c4c85391d2221d7f87c2658fd75f` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-materials.ts` | `74f00dd5bdaaec66cbc0a23a341639e8c5d69cf213e33b2eaf5c6c835b2afa6b` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts` | `41cbfe3b7299e4cb0a6101ab8c7f8e7932c73a9fdadb3f5523162175d6b53bc4` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts` | `7c0db3226b841967e150b2102493edd0379dec298462e4dc6a7baa2faea21aa4` |

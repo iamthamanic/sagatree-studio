@@ -30322,7 +30322,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-hair.ts",
-            "sha256": "a4c5857bf923393bc09221d88b1dc5e52239b5d9d634729a97cbdc18c0fd0a96"
+            "sha256": "d6d7a67e5ac84240372af318df2cf2763bd2c4c85391d2221d7f87c2658fd75f"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-materials.ts",
@@ -30870,7 +30870,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "145fd5a7cdf801ca879762e5f8cbab1ee9de07093eacff0f9598299b0eb54ef0",
+      "sourceContractSha256": "7824a75319677b82a6f1473d4a4057eb75cd55bb669224717c42c0c2ac2bb09c",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -31464,26 +31464,32 @@
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-hair.ts",
-          "line": 64,
-          "endLine": 121,
+          "line": 59,
+          "endLine": 68,
+          "name": "computeMeshLocalYBounds"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-hair.ts",
+          "line": 75,
+          "endLine": 135,
           "name": "upgradeSculptedHairRoot"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-hair.ts",
-          "line": 124,
-          "endLine": 141,
+          "line": 138,
+          "endLine": 155,
           "name": "restoreSculptedHairRoot"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-hair.ts",
-          "line": 159,
-          "endLine": 197,
+          "line": 173,
+          "endLine": 211,
           "name": "applyBucketTint"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-hair.ts",
-          "line": 199,
-          "endLine": 297,
+          "line": 213,
+          "endLine": 311,
           "name": "applyHairBuckets"
         },
         {
