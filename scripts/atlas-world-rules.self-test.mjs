@@ -168,7 +168,9 @@ for (const rd of net.roads) {
 }
 
 const placesMod = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-city-blueprint-places.ts'));
+const poisMod = await jiti.import(join(root, 'src/domains/world/terra-cona/terra-cona-world-pois.ts'));
 const allPlaces = placesMod.listTerraConaBlueprintPlaces();
+const allSites = poisMod.listTerraConaWorldSites();
 for (const rd of net.roads) {
   for (let i = 0; i + 1 < rd.points.length; i += 1) {
     const [ax, az] = rd.points[i];
@@ -185,6 +187,13 @@ for (const rd of net.roads) {
         assert.ok(
           Math.hypot(mx - pl.x, mz - pl.z) >= minD,
           `road ${rd.id} intrudes into intervening settlement ${pl.slug} at (${mx.toFixed(1)}, ${mz.toFixed(1)})`,
+        );
+      }
+      for (const site of allSites) {
+        const minD = site.radiusWu + 2.0 + rd.widthWu * 0.5 + 1.45;
+        assert.ok(
+          Math.hypot(mx - site.x, mz - site.z) >= minD,
+          `road ${rd.id} intrudes into world site ${site.id} at (${mx.toFixed(1)}, ${mz.toFixed(1)})`,
         );
       }
     }
@@ -205,11 +214,14 @@ const solavisSrc = readFileSync(join(root, 'src/infrastructure/solavis-engine/wo
 const solavisImports = solavisSrc.match(/^\s*(?:import|export)\b[^;]*from\s+['"][^'"]+['"]/gm) ?? [];
 assert.ok(solavisImports.every((line) => !/(domains\/world|atlas-three|src\/app|server\/|'react')/.test(line)), `solavis world-roads must remain isolated: ${solavisImports.join(', ')}`);
 
-// Verify zero farmland patches overlap roads or settlement centers
+// Verify zero farmland patches overlap roads or world site exclusions
 const exclusions = tcRules.getTerraConaEcologyExclusions();
 for (const f of net.farmlands) {
   const hit = rules.queryNearestWorldRoad(net, f.x, f.z);
   assert.ok(hit.distance >= hit.halfWidth + Math.max(f.rx, f.rz) + 1.5, `farmland ${f.id} overlaps road`);
+  for (const ex of exclusions) {
+    assert.ok(Math.hypot(f.x - ex.x, f.z - ex.z) >= ex.radiusWu - 0.05, `farmland ${f.id} overlaps exclusion`);
+  }
 }
 
 // 2) Strict ecology scatter invariants across 6 diverse regions

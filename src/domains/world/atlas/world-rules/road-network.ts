@@ -121,7 +121,7 @@ function computeRoadBounds(points: readonly (readonly [number, number])[]): {
 }
 
 function hitsOtherSettlement(
-  settlements: readonly WorldSettlementNode[],
+  settlements: readonly { readonly id?: string; readonly x: number; readonly z: number; readonly radiusWu: number }[],
   fromId: string,
   toId: string,
   x: number,
@@ -141,7 +141,7 @@ function hitsOtherSettlement(
 
 function deflectAroundOtherSettlements(
   inputPts: Array<[number, number]>,
-  settlements: readonly WorldSettlementNode[],
+  settlements: readonly { readonly id?: string; readonly x: number; readonly z: number; readonly radiusWu: number }[],
   fromId: string,
   toId: string,
   padWu: number,
@@ -249,6 +249,10 @@ function routeOverlandRoad(
   const seed = hashString(id);
   const bendAmp = Math.min(18, effDist * 0.085) * (hashUnit(seed, 1) > 0.5 ? 1 : -1);
   const bendFreq = 1 + Math.floor(hashUnit(seed, 2) * 2);
+  const obstacles: readonly { readonly id?: string; readonly x: number; readonly z: number; readonly radiusWu: number }[] =
+    input.extraExclusions && input.extraExclusions.length > 0
+      ? [...input.settlements, ...input.extraExclusions]
+      : input.settlements;
 
   const offsets = [0, 8, -8, 16, -16, 26, -26, 38, -38, 52, -52, 68, -68];
   const rawPts: Array<[number, number]> = [[startX, startZ]];
@@ -279,7 +283,7 @@ function routeOverlandRoad(
       const segGrade = Math.abs(elev - prevElev) / stepDist;
       const inLake = input.isLakeWater ? input.isLakeWater(cx, cz, 2.5) : false;
       const nearRiv = isNearAnyRiver(input.rivers, cx, cz, 5.5);
-      const inOtherSettlement = hitsOtherSettlement(input.settlements, from.id, to.id, cx, cz, widthWu * 0.5 + 2.5);
+      const inOtherSettlement = hitsOtherSettlement(obstacles, from.id, to.id, cx, cz, widthWu * 0.5 + 2.5);
 
       let cost =
         Math.abs(off) * 0.08 +
@@ -308,7 +312,7 @@ function routeOverlandRoad(
   rawPts.push([endX, endZ]);
 
   const avoidPad = widthWu * 0.5 + 1.5;
-  let pts = deflectAroundOtherSettlements(rawPts, input.settlements, from.id, to.id, avoidPad, nx, nz);
+  let pts = deflectAroundOtherSettlements(rawPts, obstacles, from.id, to.id, avoidPad, nx, nz);
   for (let pass = 0; pass < 2; pass += 1) {
     const next: Array<[number, number]> = [pts[0]!];
     for (let i = 1; i < pts.length - 1; i += 1) {
@@ -320,7 +324,7 @@ function routeOverlandRoad(
       const smElev = input.sampleElevation(sx, sz);
       const smLake = input.isLakeWater ? input.isLakeWater(sx, sz, 2.0) : false;
       const smSlope = sampleSlope(input.sampleElevation, sx, sz);
-      const smOther = hitsOtherSettlement(input.settlements, from.id, to.id, sx, sz, widthWu * 0.5 + 2.0);
+      const smOther = hitsOtherSettlement(obstacles, from.id, to.id, sx, sz, widthWu * 0.5 + 2.0);
       if (!smLake && !smOther && smElev > 0.18 && smSlope <= maxSlope * 1.15) {
         next.push([sx, sz]);
       } else {
@@ -330,7 +334,7 @@ function routeOverlandRoad(
     next.push(pts[pts.length - 1]!);
     pts = next;
   }
-  pts = deflectAroundOtherSettlements(pts, input.settlements, from.id, to.id, avoidPad, nx, nz);
+  pts = deflectAroundOtherSettlements(pts, obstacles, from.id, to.id, avoidPad, nx, nz);
 
   let wetRunWu = 0;
   let maxWetRunWu = 0;
@@ -358,7 +362,7 @@ function routeOverlandRoad(
       const mz = a[1] + (b[1] - a[1]) * f;
       const elev = input.sampleElevation(mx, mz);
       const inLake = input.isLakeWater ? input.isLakeWater(mx, mz, 0.25) : false;
-      if (hitsOtherSettlement(input.settlements, from.id, to.id, mx, mz, widthWu * 0.5 + 1.5)) {
+      if (hitsOtherSettlement(obstacles, from.id, to.id, mx, mz, widthWu * 0.5 + 1.5)) {
         return null;
       }
       const nearRiv = isNearAnyRiver(input.rivers, mx, mz, 5.2);
@@ -505,6 +509,16 @@ function generateFarmlandPatches(
         if (Math.hypot(fx - other.x, fz - other.z) < other.radiusWu + maxR + 2.2) {
           overlaps = true;
           break;
+        }
+      }
+      if (overlaps) continue;
+      if (input.extraExclusions) {
+        for (let j = 0; j < input.extraExclusions.length; j += 1) {
+          const ex = input.extraExclusions[j]!;
+          if (Math.hypot(fx - ex.x, fz - ex.z) < ex.radiusWu + maxR + 2.2) {
+            overlaps = true;
+            break;
+          }
         }
       }
       if (overlaps) continue;

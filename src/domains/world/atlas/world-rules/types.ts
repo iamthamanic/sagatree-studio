@@ -89,6 +89,8 @@ export type WorldRoadNetwork = {
 export type WorldRoadNetworkInput = {
   readonly settlements: readonly WorldSettlementNode[];
   readonly rivers: readonly WorldRiverPolyline[];
+  /** Additional independently mounted world sites/POIs excluded from road routing & farmland. */
+  readonly extraExclusions?: readonly WorldExclusionCircle[];
   readonly worldExtentWu: number;
   readonly sampleElevation: (x: number, z: number) => number;
   /** True when `(x, z)` lies inside a river/lake or its bank safety buffer. */

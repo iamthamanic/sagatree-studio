@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `bf4bea83b2dfc9ce7cb51253d6bfb2fbd35372cc73d51c7a899c55b782b1140f`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `01b5649ebdb0b0812e16d6cfcb577f62b194431d11fe964fbd305da24dca8fa6`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -21929,8 +21929,8 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/world-atlas.types.ts` | `094fa1a6f46a54063fe396c7d641c6c34d5b8907c3f6e0127a2ae9e6443dcee7` |
 | `src/domains/world/atlas/world-rules/ecology-scatter.ts` | `43478a51951574910361d1830b422bb932fa04abb0862d1622ba80fc2cedcff0` |
 | `src/domains/world/atlas/world-rules/index.ts` | `350fbb6011fdde34938892849053e7f88390711545b0f4b3dc1a84c78942c879` |
-| `src/domains/world/atlas/world-rules/road-network.ts` | `02125b3f6c2aac062e32a8050fdbab4d6c598828b8dc86820577106d13e6d98f` |
-| `src/domains/world/atlas/world-rules/types.ts` | `83739007b72ea5d113b836782b7f5266802183b19704ca3f6562e80e708f74a2` |
+| `src/domains/world/atlas/world-rules/road-network.ts` | `5514433560de67ce3fc26d125a756bd9d4a41da50d18ac206430c4a34966f1e4` |
+| `src/domains/world/atlas/world-rules/types.ts` | `776d1b1f4ea4844f4340ae7e855d7b3a294c08187959d3df98de73c1995bad99` |
 | `src/domains/world/city-blueprint/auto-layout.ts` | `9a9f41ab38cd303d477b3f8125e0ab29c898429c8112b9a49dadb0796bda0c72` |
 | `src/domains/world/city-blueprint/codec.ts` | `11118343d96358f7b0546de54ca5bf5e85cacad993646646ee6838711a0b73ef` |
 | `src/domains/world/city-blueprint/index.ts` | `4083d9774cc4306e7471d22f3ce73bb537e13a63a3c8bd3cade0429f85564a67` |
@@ -21985,7 +21985,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/terra-cona/terra-cona-v8-relief.ts` | `1ed96f4146eef83bb4c3584365ca2ea0272c327a2d34813674b82d57c1ef942c` |
 | `src/domains/world/terra-cona/terra-cona-volcano-relief.ts` | `a1a6f589c2e2337adbe8f7ecc3342c216601057fe34431afbed9d99babdd797b` |
 | `src/domains/world/terra-cona/terra-cona-world-pois.ts` | `9daba47e41955359d7487d5777ce6f4f4a9397d43bfa20308c2d1692363a6186` |
-| `src/domains/world/terra-cona/terra-cona-world-rules.ts` | `03d3e9ca97738f889e5cf4908a8352ec28ab6dbfb28bdb385ac413ff0511e241` |
+| `src/domains/world/terra-cona/terra-cona-world-rules.ts` | `cc7d9675d68bcb8482d234f3c9dc929fb8be9f26de2a0a7279468c65a9368406` |
 | `src/domains/world/terra-cona/types.ts` | `9dac13e90491d8207ac249d5a073238912b1b3a0f8d67ebb05dab76fc4b8a86a` |
 | `src/domains/world/worldModuleRegistry.ts` | `9683d27ea65c7a22456245c0e2e706168285f61e229f6ea181e0fb6a65064cc0` |
 | `src/infrastructure/host/host-library-assets-http.ts` | `a0e00943d53279f4679d1257f72bc0f407d6e98e2c9a14edb6fd6d90fa9f954b` |

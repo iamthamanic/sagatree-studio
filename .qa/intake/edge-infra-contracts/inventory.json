@@ -40673,11 +40673,11 @@
           },
           {
             "path": "src/domains/world/atlas/world-rules/road-network.ts",
-            "sha256": "02125b3f6c2aac062e32a8050fdbab4d6c598828b8dc86820577106d13e6d98f"
+            "sha256": "5514433560de67ce3fc26d125a756bd9d4a41da50d18ac206430c4a34966f1e4"
           },
           {
             "path": "src/domains/world/atlas/world-rules/types.ts",
-            "sha256": "83739007b72ea5d113b836782b7f5266802183b19704ca3f6562e80e708f74a2"
+            "sha256": "776d1b1f4ea4844f4340ae7e855d7b3a294c08187959d3df98de73c1995bad99"
           },
           {
             "path": "src/domains/world/city-blueprint/auto-layout.ts",
@@ -40897,7 +40897,7 @@
           },
           {
             "path": "src/domains/world/terra-cona/terra-cona-world-rules.ts",
-            "sha256": "03d3e9ca97738f889e5cf4908a8352ec28ab6dbfb28bdb385ac413ff0511e241"
+            "sha256": "cc7d9675d68bcb8482d234f3c9dc929fb8be9f26de2a0a7279468c65a9368406"
           },
           {
             "path": "src/domains/world/terra-cona/types.ts",
@@ -41365,7 +41365,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "bf4bea83b2dfc9ce7cb51253d6bfb2fbd35372cc73d51c7a899c55b782b1140f",
+      "sourceContractSha256": "01b5649ebdb0b0812e16d6cfcb577f62b194431d11fe964fbd305da24dca8fa6",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

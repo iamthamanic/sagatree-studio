@@ -759,11 +759,11 @@
     },
     {
       "path": "src/domains/world/atlas/world-rules/road-network.ts",
-      "sha256": "02125b3f6c2aac062e32a8050fdbab4d6c598828b8dc86820577106d13e6d98f"
+      "sha256": "5514433560de67ce3fc26d125a756bd9d4a41da50d18ac206430c4a34966f1e4"
     },
     {
       "path": "src/domains/world/atlas/world-rules/types.ts",
-      "sha256": "83739007b72ea5d113b836782b7f5266802183b19704ca3f6562e80e708f74a2"
+      "sha256": "776d1b1f4ea4844f4340ae7e855d7b3a294c08187959d3df98de73c1995bad99"
     },
     {
       "path": "src/domains/world/city-blueprint/auto-layout.ts",
@@ -983,7 +983,7 @@
     },
     {
       "path": "src/domains/world/terra-cona/terra-cona-world-rules.ts",
-      "sha256": "03d3e9ca97738f889e5cf4908a8352ec28ab6dbfb28bdb385ac413ff0511e241"
+      "sha256": "cc7d9675d68bcb8482d234f3c9dc929fb8be9f26de2a0a7279468c65a9368406"
     },
     {
       "path": "src/domains/world/terra-cona/types.ts",
@@ -4808,87 +4808,87 @@
       "name": "WorldRoadNetworkInput",
       "path": "src/domains/world/atlas/world-rules/types.ts",
       "line": 89,
-      "endLine": 101,
-      "text": "export type WorldRoadNetworkInput = {\n  readonly settlements: readonly WorldSettlementNode[];\n  readonly rivers: readonly WorldRiverPolyline[];\n  readonly worldExtentWu: number;\n  readonly sampleElevation: (x: number, z: number) => number;\n  /** True when `(x, z)` lies inside a river/lake or its bank safety buffer. */\n  readonly isWaterOrBuffer: (x: number, z: number, bufferWu?: number) => boolean;\n  /** Optional lake-only predicate (so roads avoid lakes while still bridging rivers). */\n  readonly isLakeWater?: (x: number, z: number, bufferWu?: number) => boolean;\n  readonly maxSlope?: number;\n  readonly maxOceanGapWu?: number;\n  readonly maxInterRealmDistWu?: number;\n};"
+      "endLine": 103,
+      "text": "export type WorldRoadNetworkInput = {\n  readonly settlements: readonly WorldSettlementNode[];\n  readonly rivers: readonly WorldRiverPolyline[];\n  /** Additional independently mounted world sites/POIs excluded from road routing & farmland. */\n  readonly extraExclusions?: readonly WorldExclusionCircle[];\n  readonly worldExtentWu: number;\n  readonly sampleElevation: (x: number, z: number) => number;\n  /** True when `(x, z)` lies inside a river/lake or its bank safety buffer. */\n  readonly isWaterOrBuffer: (x: number, z: number, bufferWu?: number) => boolean;\n  /** Optional lake-only predicate (so roads avoid lakes while still bridging rivers). */\n  readonly isLakeWater?: (x: number, z: number, bufferWu?: number) => boolean;\n  readonly maxSlope?: number;\n  readonly maxOceanGapWu?: number;\n  readonly maxInterRealmDistWu?: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "WorldRoadQueryHit",
       "path": "src/domains/world/atlas/world-rules/types.ts",
-      "line": 103,
-      "endLine": 109,
+      "line": 105,
+      "endLine": 111,
       "text": "export type WorldRoadQueryHit = {\n  readonly road: WorldRoadSegment | null;\n  readonly distance: number;\n  readonly halfWidth: number;\n  readonly tangentX: number;\n  readonly tangentZ: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "WorldEcologyZone",
       "path": "src/domains/world/atlas/world-rules/types.ts",
-      "line": 111,
-      "endLine": 111,
+      "line": 113,
+      "endLine": 113,
       "text": "export type WorldEcologyZone = 'core' | 'edge' | 'roadside';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "WorldTreeScatterItem",
       "path": "src/domains/world/atlas/world-rules/types.ts",
-      "line": 113,
-      "endLine": 120,
+      "line": 115,
+      "endLine": 122,
       "text": "export type WorldTreeScatterItem<TKind extends string = string> = {\n  readonly id: string;\n  readonly x: number;\n  readonly z: number;\n  readonly kind: TKind;\n  readonly scale: number;\n  readonly zone: WorldEcologyZone;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "WorldShrubVariant",
       "path": "src/domains/world/atlas/world-rules/types.ts",
-      "line": 122,
-      "endLine": 122,
+      "line": 124,
+      "endLine": 124,
       "text": "export type WorldShrubVariant = 'fern' | 'bush' | 'heather' | 'reed';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "WorldShrubScatterItem",
       "path": "src/domains/world/atlas/world-rules/types.ts",
-      "line": 124,
-      "endLine": 130,
+      "line": 126,
+      "endLine": 132,
       "text": "export type WorldShrubScatterItem = {\n  readonly id: string;\n  readonly x: number;\n  readonly z: number;\n  readonly scale: number;\n  readonly variant: WorldShrubVariant;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "WorldBoulderVariant",
       "path": "src/domains/world/atlas/world-rules/types.ts",
-      "line": 132,
-      "endLine": 132,
+      "line": 134,
+      "endLine": 134,
       "text": "export type WorldBoulderVariant = 'mossy' | 'scree' | 'roadside';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "WorldBoulderScatterItem",
       "path": "src/domains/world/atlas/world-rules/types.ts",
-      "line": 134,
-      "endLine": 140,
+      "line": 136,
+      "endLine": 142,
       "text": "export type WorldBoulderScatterItem = {\n  readonly id: string;\n  readonly x: number;\n  readonly z: number;\n  readonly scale: number;\n  readonly variant: WorldBoulderVariant;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "WorldExclusionCircle",
       "path": "src/domains/world/atlas/world-rules/types.ts",
-      "line": 142,
-      "endLine": 146,
+      "line": 144,
+      "endLine": 148,
       "text": "export type WorldExclusionCircle = {\n  readonly x: number;\n  readonly z: number;\n  readonly radiusWu: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "WorldEcologyScatterInput",
       "path": "src/domains/world/atlas/world-rules/types.ts",
-      "line": 148,
-      "endLine": 168,
+      "line": 150,
+      "endLine": 170,
       "text": "export type WorldEcologyScatterInput<TKind extends string = string> = {\n  readonly cameraX: number;\n  readonly cameraZ: number;\n  readonly reachWu: number;\n  readonly cellSizeWu?: number;\n  readonly maxTrees: number;\n  readonly maxShrubs?: number;\n  readonly maxBoulders?: number;\n  readonly roadNetwork: WorldRoadNetwork;\n  readonly exclusions: readonly WorldExclusionCircle[];\n  readonly sampleElevation: (x: number, z: number) => number;\n  readonly sampleBiomeCode: (x: number, z: number) => number;\n  readonly isWaterOrBuffer: (x: number, z: number, bufferWu?: number) => boolean;\n  readonly resolveTreeKind: (x: number, z: number, pick: number, biomeCode: number) => TKind;\n  readonly resolveCanopyDensity?: (x: number, z: number, biomeCode: number) => number;\n  readonly minElevationWu?: number;\n  readonly maxElevationWu?: number;\n  readonly maxSlope?: number;\n  readonly waterBufferWu?: number;\n  readonly roadBufferWu?: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "WorldEcologyScatterResult",
       "path": "src/domains/world/atlas/world-rules/types.ts",
-      "line": 170,
-      "endLine": 174,
+      "line": 172,
+      "endLine": 176,
       "text": "export type WorldEcologyScatterResult<TKind extends string = string> = {\n  readonly trees: readonly WorldTreeScatterItem<TKind>[];\n  readonly shrubs: readonly WorldShrubScatterItem[];\n  readonly boulders: readonly WorldBoulderScatterItem[];\n};"
     },
     {

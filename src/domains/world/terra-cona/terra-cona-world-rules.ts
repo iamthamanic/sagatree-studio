@@ -93,9 +93,16 @@ export function getTerraConaWorldRoadNetwork(): WorldRoadNetwork {
     points: r.points,
   }));
 
+  const extraExclusions = listTerraConaWorldSites().map((s) => ({
+    x: s.x,
+    z: s.z,
+    radiusWu: s.radiusWu + 2.0,
+  }));
+
   cachedRoadNetwork = buildWorldRoadNetwork({
     settlements,
     rivers,
+    extraExclusions,
     worldExtentWu: TERRA_CONA_RELIEF_WORLD_EXTENT,
     sampleElevation: sampleTerraConaReliefElevation,
     isWaterOrBuffer: isInTerraConaWaterOrBuffer,
