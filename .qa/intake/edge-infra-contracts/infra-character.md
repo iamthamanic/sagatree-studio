@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `b8722343979f12eac8b705dbdef557fc9fd8216f9fd0cc02025cb4ce1b52af6f`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `d185c53a7cf87e4c13f82598e90739b80758f67b630810b818cb0c8681749cb0`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -656,21 +656,39 @@ export function drawSoftRealFaceShading(
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
 
-    const lashColor = mixRgb(baseRgb, [18, 14, 14], 0.80);
+    const lashColor = mixRgb(baseRgb, [14, 10, 12], 0.86);
     ctx.save();
-    ctx.strokeStyle = rgbCss(lashColor, 0.34);
-    ctx.lineWidth = 4.2 * (FACE_SIZE / 768);
+    // Soft hand-painted stylized upper lash-line with subtle outer tapered wing
+    ctx.strokeStyle = rgbCss(lashColor, 0.54);
+    ctx.lineWidth = 5.4 * (FACE_SIZE / 768);
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(sx - side * FACE_SIZE * 0.044, FACE_SIZE * 0.427);
-    ctx.quadraticCurveTo(sx, FACE_SIZE * 0.409, sx + side * FACE_SIZE * 0.052, FACE_SIZE * 0.424);
+    ctx.moveTo(sx - side * FACE_SIZE * 0.046, FACE_SIZE * 0.429);
+    ctx.quadraticCurveTo(sx, FACE_SIZE * 0.406, sx + side * FACE_SIZE * 0.056, FACE_SIZE * 0.420);
     ctx.stroke();
 
-    ctx.strokeStyle = rgbCss(coolShadow, 0.22);
-    ctx.lineWidth = 2.0 * (FACE_SIZE / 768);
+    // Subtle delicate lower outer-corner lash shadow for adult Overwatch/Palworld eye framing
+    ctx.strokeStyle = rgbCss(coolShadow, 0.24);
+    ctx.lineWidth = 2.1 * (FACE_SIZE / 768);
     ctx.beginPath();
-    ctx.moveTo(sx - side * FACE_SIZE * 0.038, FACE_SIZE * 0.401);
-    ctx.quadraticCurveTo(sx, FACE_SIZE * 0.386, sx + side * FACE_SIZE * 0.048, FACE_SIZE * 0.400);
+    ctx.moveTo(sx + side * FACE_SIZE * 0.012, FACE_SIZE * 0.453);
+    ctx.quadraticCurveTo(sx + side * FACE_SIZE * 0.036, FACE_SIZE * 0.449, sx + side * FACE_SIZE * 0.053, FACE_SIZE * 0.436);
+    ctx.stroke();
+
+    // Refined upper eyelid fold crease
+    ctx.strokeStyle = rgbCss(coolShadow, 0.30);
+    ctx.lineWidth = 2.4 * (FACE_SIZE / 768);
+    ctx.beginPath();
+    ctx.moveTo(sx - side * FACE_SIZE * 0.040, FACE_SIZE * 0.400);
+    ctx.quadraticCurveTo(sx, FACE_SIZE * 0.382, sx + side * FACE_SIZE * 0.050, FACE_SIZE * 0.398);
+    ctx.stroke();
+
+    // Brow-bone subtle highlight ridge right beneath eyebrow arc
+    ctx.strokeStyle = rgbCss(highlight, 0.14 * Math.max(0.25, lumFactor));
+    ctx.lineWidth = 4.0 * (FACE_SIZE / 768);
+    ctx.beginPath();
+    ctx.moveTo(sx - side * FACE_SIZE * 0.028, FACE_SIZE * 0.376);
+    ctx.quadraticCurveTo(sx + side * FACE_SIZE * 0.010, FACE_SIZE * 0.368, sx + side * FACE_SIZE * 0.048, FACE_SIZE * 0.378);
     ctx.stroke();
     ctx.restore();
   }
@@ -736,6 +754,34 @@ export function drawSoftRealFaceShading(
   ctx.fillStyle = phGrad;
   ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
 
+  // Hand-painted soft stylized lip-border ambient gradient & lower-lip bounce shadow (no hard painted edge)
+  const lipHaloGrad = ctx.createRadialGradient(
+    FACE_SIZE * 0.5,
+    FACE_SIZE * 0.684,
+    FACE_SIZE * 0.008,
+    FACE_SIZE * 0.5,
+    FACE_SIZE * 0.684,
+    FACE_SIZE * 0.078,
+  );
+  lipHaloGrad.addColorStop(0, rgbCss(midWarm, (0.14 + 0.06 * lumFactor) * (0.3 + 0.7 * warmGate)));
+  lipHaloGrad.addColorStop(0.65, rgbCss(midWarm, 0.04 * (0.3 + 0.7 * warmGate)));
+  lipHaloGrad.addColorStop(1, rgbCss(midWarm, 0));
+  ctx.fillStyle = lipHaloGrad;
+  ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
+
+  const underLipGrad = ctx.createRadialGradient(
+    FACE_SIZE * 0.5,
+    FACE_SIZE * 0.728,
+    FACE_SIZE * 0.004,
+    FACE_SIZE * 0.5,
+    FACE_SIZE * 0.728,
+    FACE_SIZE * 0.056,
+  );
+  underLipGrad.addColorStop(0, rgbCss(coolShadow, 0.20));
+  underLipGrad.addColorStop(1, rgbCss(coolShadow, 0));
+  ctx.fillStyle = underLipGrad;
+  ctx.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
+
   // Zone 3 — Cooler jawline & under-chin grounding shadow
   const chinGrad = ctx.createLinearGradient(0, FACE_SIZE * 0.66, 0, FACE_SIZE);
   chinGrad.addColorStop(0, rgbCss(coolShadow, 0));
@@ -759,7 +805,7 @@ export function drawSoftRealFaceShading(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:188
+### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:234
 
 ```ts
 export function buildFaceUvLut(
@@ -895,7 +941,7 @@ export function buildFaceUvLut(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:320
+### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:366
 
 ```ts
 export function drawWrinkles(
@@ -947,7 +993,7 @@ export function drawWrinkles(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:368
+### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:414
 
 ```ts
 export function drawSkinLayerOnFace(
@@ -1103,7 +1149,7 @@ export function drawSkinLayerOnFace(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:520
+### src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts:566
 
 ```ts
 export function drawEyeTexture(
@@ -1539,7 +1585,7 @@ export function drawLipAlbedoTexture(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-hair.ts:36
+### src/infrastructure/character/avatar/avatar-creator-shader-hair.ts:37
 
 ```ts
 export interface SolavisHairSwapEntry {
@@ -1551,7 +1597,17 @@ export interface SolavisHairSwapEntry {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-hair.ts:44
+### src/infrastructure/character/avatar/avatar-creator-shader-hair.ts:45
+
+```ts
+export function isHairCardMaterial(mat: THREE.Material): boolean {
+  const name = mat.name ?? '';
+  if (!HAIR_CARD_MATERIAL_RE.test(name)) return false;
+  return mat instanceof THREE.MeshStandardMaterial || mat instanceof THREE.MeshPhysicalMaterial;
+}
+```
+
+### src/infrastructure/character/avatar/avatar-creator-shader-hair.ts:51
 
 ```ts
 export function isSculptedOpaqueHairMaterial(mat: THREE.Material): boolean {
@@ -1563,7 +1619,7 @@ export function isSculptedOpaqueHairMaterial(mat: THREE.Material): boolean {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-hair.ts:75
+### src/infrastructure/character/avatar/avatar-creator-shader-hair.ts:82
 
 ```ts
 export function upgradeSculptedHairRoot(
@@ -1587,26 +1643,31 @@ export function upgradeSculptedHairRoot(
     const bounds = computeMeshLocalYBounds(obj);
     for (let i = 0; i < mats.length; i += 1) {
       const orig = mats[i];
-      if (!orig || getSolavisHairMaterialHandle(orig) || !isSculptedOpaqueHairMaterial(orig)) continue;
+      if (!orig || getSolavisHairMaterialHandle(orig)) continue;
+      const isCard = isHairCardMaterial(orig);
+      const isOpaqueSculpt = !isCard && isSculptedOpaqueHairMaterial(orig);
+      if (!isCard && !isOpaqueSculpt) continue;
       const slot: SolavisHairSlot = resolveHairSlotForName(orig.name ?? '') ?? 'hair';
       let next = matCache.get(orig);
       if (!next) {
         const std = orig as THREE.MeshStandardMaterial;
+        const isScalp = /scalp/i.test(orig.name ?? '');
         next = createSolavisHairMaterial({
           slot,
-          alphaMode: 'opaque',
+          alphaMode: isCard ? 'alpha-hash' : 'opaque',
+          side: isCard ? THREE.DoubleSide : THREE.FrontSide,
           baseColor: std.color ? std.color.clone() : '#2B201B',
-          roughness: slot === 'eyebrows' ? 0.82 : 0.76,
-          rootAoStrength: slot === 'eyebrows' ? 0 : 0.18,
+          roughness: slot === 'eyebrows' ? 0.84 : (isScalp ? 0.90 : (isCard ? 0.82 : 0.78)),
+          rootAoStrength: slot === 'eyebrows' ? 0 : (isScalp ? 0.08 : (isCard ? 0.14 : 0.16)),
           rootPolarity: 'top',
           rootMinY: bounds.minY,
           rootSpanY: bounds.spanY,
           softToon: { lightingMood: mood, strength },
-          outlineExcluded: false,
+          outlineExcluded: isCard,
           sourceMaps: {
             map: std.map,
-            normalMap: null,
-            roughnessMap: null,
+            normalMap: isCard ? std.normalMap : null,
+            roughnessMap: isCard ? std.roughnessMap : null,
             metalnessMap: std.metalnessMap,
             aoMap: std.aoMap,
           },
@@ -1629,7 +1690,7 @@ export function upgradeSculptedHairRoot(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-hair.ts:138
+### src/infrastructure/character/avatar/avatar-creator-shader-hair.ts:150
 
 ```ts
 export function restoreSculptedHairRoot(
@@ -1652,7 +1713,7 @@ export function restoreSculptedHairRoot(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-hair.ts:157
+### src/infrastructure/character/avatar/avatar-creator-shader-hair.ts:169
 
 ```ts
 export interface HairBucketState {
@@ -1672,7 +1733,7 @@ export interface HairBucketState {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-hair.ts:213
+### src/infrastructure/character/avatar/avatar-creator-shader-hair.ts:225
 
 ```ts
 export function applyHairBuckets(
@@ -16788,9 +16849,9 @@ async function invokeHostCharacterLore(
 | `src/domains/session/media/media-plane-contract.ts` | `7cba204291a86a1159b961048280899541f95c102abad8e2c8f61e7662ba8c1b` |
 | `src/infrastructure/character/avatar/avatar-animation-runtime.ts` | `89675e644b5905e6b63f2fe0c13ae24c4733d9312d3853ce97f11d0b675bfc70` |
 | `src/infrastructure/character/avatar/avatar-asset-manifests.ts` | `c0e4474978e3a23da83aaac0fd67ce67662f853dd41f90fb64f27032379258b9` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts` | `4b6b5d82270982ef0d9ba34fc7ef6bb0adacc64b54fe4f8bb94025c98c2e16ce` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts` | `ab2f23f5c1c8c36cb128a062a289e8976670c7fc8f250a4798c1d1a7959fdad9` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-decals.ts` | `bb370bcc5b409b9dd4d579e4e68f806c0a75c7a2783bec384d59691ca21c46af` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-hair.ts` | `8b5208545acf9acbadbccdaa6bda0e1d8a3abcfcff00ce1ae35d85df7600b7ed` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-hair.ts` | `6bf2f2bae43696e03f2fa820e3b556480e9cc4492b838fa99f97a815d3c82240` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-materials.ts` | `5d986368f20f70b035a2cfee91dd894a5ec0a6935abe4e26a96b9a2b0336b2f4` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts` | `7b77f160d5162f87a3fd5a14c2445aca1b49beb0bd5168560e865e654f64be75` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts` | `88b7c4b32a1bba4a670d5ca5134b6db1852c425f2170b1cbf0ef57c689d23521` |

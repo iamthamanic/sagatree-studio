@@ -32,6 +32,7 @@ import { HAIR_SIZE } from './avatar-creator-shader-canvas';
 import { drawHairGradient } from './avatar-creator-shader-pbr-maps';
 
 const SCULPTED_OPAQUE_HAIR_RE = /^(?:hair_3d_|beard_3d_|hair_eyebrow_)/i;
+const HAIR_CARD_MATERIAL_RE = /^(?:hair_card_|beard_card_)/i;
 
 export interface SolavisHairSwapEntry {
   mesh: THREE.Mesh;
@@ -39,6 +40,12 @@ export interface SolavisHairSwapEntry {
   original: THREE.Material;
   solavisMat: THREE.MeshStandardMaterial;
   slot: SolavisHairSlot;
+}
+
+export function isHairCardMaterial(mat: THREE.Material): boolean {
+  const name = mat.name ?? '';
+  if (!HAIR_CARD_MATERIAL_RE.test(name)) return false;
+  return mat instanceof THREE.MeshStandardMaterial || mat instanceof THREE.MeshPhysicalMaterial;
 }
 
 export function isSculptedOpaqueHairMaterial(mat: THREE.Material): boolean {
@@ -93,26 +100,31 @@ export function upgradeSculptedHairRoot(
     const bounds = computeMeshLocalYBounds(obj);
     for (let i = 0; i < mats.length; i += 1) {
       const orig = mats[i];
-      if (!orig || getSolavisHairMaterialHandle(orig) || !isSculptedOpaqueHairMaterial(orig)) continue;
+      if (!orig || getSolavisHairMaterialHandle(orig)) continue;
+      const isCard = isHairCardMaterial(orig);
+      const isOpaqueSculpt = !isCard && isSculptedOpaqueHairMaterial(orig);
+      if (!isCard && !isOpaqueSculpt) continue;
       const slot: SolavisHairSlot = resolveHairSlotForName(orig.name ?? '') ?? 'hair';
       let next = matCache.get(orig);
       if (!next) {
         const std = orig as THREE.MeshStandardMaterial;
+        const isScalp = /scalp/i.test(orig.name ?? '');
         next = createSolavisHairMaterial({
           slot,
-          alphaMode: 'opaque',
+          alphaMode: isCard ? 'alpha-hash' : 'opaque',
+          side: isCard ? THREE.DoubleSide : THREE.FrontSide,
           baseColor: std.color ? std.color.clone() : '#2B201B',
-          roughness: slot === 'eyebrows' ? 0.82 : 0.76,
-          rootAoStrength: slot === 'eyebrows' ? 0 : 0.18,
+          roughness: slot === 'eyebrows' ? 0.84 : (isScalp ? 0.90 : (isCard ? 0.82 : 0.78)),
+          rootAoStrength: slot === 'eyebrows' ? 0 : (isScalp ? 0.08 : (isCard ? 0.14 : 0.16)),
           rootPolarity: 'top',
           rootMinY: bounds.minY,
           rootSpanY: bounds.spanY,
           softToon: { lightingMood: mood, strength },
-          outlineExcluded: false,
+          outlineExcluded: isCard,
           sourceMaps: {
             map: std.map,
-            normalMap: null,
-            roughnessMap: null,
+            normalMap: isCard ? std.normalMap : null,
+            roughnessMap: isCard ? std.roughnessMap : null,
             metalnessMap: std.metalnessMap,
             aoMap: std.aoMap,
           },
