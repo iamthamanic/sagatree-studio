@@ -439,7 +439,7 @@ export class AvatarCreatorShaderRuntime {
     const baseRgb = hexToRgb(safeSkinHex);
     const variant = input.masterVariant ?? null;
     if (variant) this.muscleRelief.ensureLoaded(variant, () => { if (!this.disposed) { this.lastSkinKey = ''; this.lastSkinWrinkleNormalKey = ''; this.onAsyncTextureReady?.(); } });
-    const muscle = resolveMuscleRegionIntensities(input.muscleWeights, variant);
+    const muscle = resolveMuscleRegionIntensities(input.muscleWeights, variant, style.skin.muscleVisibility);
     const muscleReady = this.muscleRelief.hasReadyBundle(variant);
 
     // 1. Skin Albedo + Emissive + PBR Maps (AO, Zone Roughness, Micro-pore/Wrinkle/Muscle Normal) + Peach-Fuzz Sheen

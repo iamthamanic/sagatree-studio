@@ -215,15 +215,17 @@ def build_muscle_maps(
     height_png: Path,
     mask_a_png: Path,
     mask_b_png: Path,
+    mask_c_png: Path,
     out_dir: Path,
 ) -> None:
     """
-    CC-07B: Compile Blender-rasterized 3D-to-UV muscle heightfield & masks into compact
-    runtime CC0-1.0 maps:
+    CC-07B / CC-08B: Compile Blender-rasterized 3D-to-UV muscle heightfield & 9 separate masks:
       - sagatree-master-<variant>-muscle-normal.jpg  (1024x1024 OpenGL +Y tangent normal)
       - sagatree-master-<variant>-muscle-ao.jpg      (1024x1024 anatomical crease/cavity AO)
-      - sagatree-master-<variant>-muscle-mask-a.png  (512x512 RGBA: R=chest,G=abs,B=sh/uarm,A=back)
-      - sagatree-master-<variant>-muscle-mask-b.png  (512x512 RGB: R=forearm,G=thigh,B=calf)
+      - sagatree-master-<variant>-muscle-mask-a.png  (512x512 RGB: R=chest, G=abs, B=shoulder)
+      - sagatree-master-<variant>-muscle-mask-b.png  (512x512 RGB: R=forearm, G=thigh, B=calf)
+      - sagatree-master-<variant>-muscle-mask-c.png  (512x512 RGB: R=back, G=upperArm, B=glute)
+      - sagatree-master-<variant>-muscle-mask-back.png (256x256 L: back mirror for CC-07B compat)
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     h_size = 1024
@@ -280,16 +282,20 @@ def build_muscle_maps(
     ).save(ao_path, format="JPEG", quality=90, optimize=True)
 
     # Keep mask PNGs strictly opaque RGB (Canvas2D premultiplied alpha destroys RGB where A=0!).
-    # mask-a.png (RGB): R=chest/clavicle, G=abs/obliques/serratus, B=shoulders/upper-arms
+    # mask-a.png (RGB): R=chest/clavicle, G=abs/obliques/serratus, B=shoulder (deltoid)
     # mask-b.png (RGB): R=forearms/hands, G=thighs/knees, B=calves
-    # mask-back.png (L): back/latissimus mask stored as separate opaque grayscale PNG.
-    ma_rgba = Image.open(mask_a_png).convert("RGBA").resize((m_size, m_size), Image.Resampling.BILINEAR)
-    r_ch, g_ch, b_ch, a_ch = ma_rgba.split()
-    Image.merge("RGB", (r_ch, g_ch, b_ch)).save(ma_path, format="PNG", optimize=True)
+    # mask-c.png (RGB): R=back/latissimus, G=upperArm (biceps/triceps), B=glutes
+    # mask-back.png (L): back mirror for backward compatibility
+    ma_img = Image.open(mask_a_png).convert("RGB").resize((m_size, m_size), Image.Resampling.BILINEAR)
+    ma_img.save(ma_path, format="PNG", optimize=True)
     mb_img = Image.open(mask_b_png).convert("RGB").resize((m_size, m_size), Image.Resampling.BILINEAR)
     mb_img.save(mb_path, format="PNG", optimize=True)
+    mc_path = out_dir / f"sagatree-master-{variant}-muscle-mask-c.png"
+    mc_img = Image.open(mask_c_png).convert("RGB").resize((m_size, m_size), Image.Resampling.BILINEAR)
+    mc_img.save(mc_path, format="PNG", optimize=True)
+    back_ch, _, _ = mc_img.split()
     mback_path = out_dir / f"sagatree-master-{variant}-muscle-mask-back.png"
-    a_ch.resize((256, 256), Image.Resampling.BILINEAR).save(mback_path, format="PNG", optimize=True)
+    back_ch.resize((256, 256), Image.Resampling.BILINEAR).save(mback_path, format="PNG", optimize=True)
 
     mr, mg, mb = validate_tangent_normal(norm_path)
     print(
@@ -297,7 +303,7 @@ def build_muscle_maps(
         f"normal={norm_path.stat().st_size // 1024}KB mean=({mr:.1f},{mg:.1f},{mb:.1f}) "
         f"ao={ao_path.stat().st_size // 1024}KB "
         f"maskA={ma_path.stat().st_size // 1024}KB maskB={mb_path.stat().st_size // 1024}KB "
-        f"maskBack={mback_path.stat().st_size // 1024}KB"
+        f"maskC={mc_path.stat().st_size // 1024}KB maskBack={mback_path.stat().st_size // 1024}KB"
     )
 
 
@@ -310,19 +316,21 @@ def main() -> None:
     parser.add_argument("--height-png")
     parser.add_argument("--mask-a-png")
     parser.add_argument("--mask-b-png")
+    parser.add_argument("--mask-c-png")
     parser.add_argument("--out-dir", required=True)
     args = parser.parse_args()
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     if args.muscle_mode:
-        if not args.height_png or not args.mask_a_png or not args.mask_b_png:
-            raise SystemExit("--muscle-mode requires --height-png, --mask-a-png, --mask-b-png")
+        if not args.height_png or not args.mask_a_png or not args.mask_b_png or not args.mask_c_png:
+            raise SystemExit("--muscle-mode requires --height-png, --mask-a-png, --mask-b-png, --mask-c-png")
         build_muscle_maps(
             args.variant,
             Path(args.height_png),
             Path(args.mask_a_png),
             Path(args.mask_b_png),
+            Path(args.mask_c_png),
             out_dir,
         )
         return

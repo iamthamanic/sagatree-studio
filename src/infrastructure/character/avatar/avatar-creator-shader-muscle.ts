@@ -1,11 +1,17 @@
 /**
- * avatar-creator-shader-muscle — CC-07B live per-region muscle relief compositing.
+ * avatar-creator-shader-muscle — CC-07B / CC-08B live per-region muscle relief compositing.
  * Location: src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts
  *
  * Loads local offline CC0-1.0 muscle maps (`public/assets/avatars/species/muscle-maps/`)
- * and blends per-region anatomical normal relief + warm Soft-Toon/PBR shadow shading
- * directly onto the avatar skin albedo & normal canvases based on the 9 muscle sliders.
+ * and blends 9 independent per-region anatomical normal relief + warm Soft-Toon/PBR shadow shading
+ * directly onto the avatar skin albedo & normal canvases.
  */
+
+import {
+  resolveDefaultMuscleRegionVisibility,
+  type AvatarMuscleVisibilityMapV1,
+  type MuscleVisibilityKey,
+} from '../../../domains/character/avatar';
 
 export type MasterVariantId = 'masculine' | 'feminine' | 'neutral';
 
@@ -24,9 +30,11 @@ export interface MuscleSliderWeights {
 export interface MuscleRegionIntensities {
   chest: number;
   abs: number;
-  shoulderUpperArm: number;
-  back: number;
+  shoulder: number;
+  upperArm: number;
   forearm: number;
+  back: number;
+  glute: number;
   thigh: number;
   calf: number;
   maxActive: number;
@@ -38,19 +46,6 @@ const MUSCLE_MAP_BASE = '/assets/avatars/species/muscle-maps';
 function clamp01(v: number): number {
   if (!Number.isFinite(v)) return 0;
   return v <= 0 ? 0 : v >= 1 ? 1 : v;
-}
-
-/**
- * Convert bipolar morph `-1..+1` into smooth relief weight `0..1`:
- * `-1` (0%) -> `0.00` completely smooth
- * `0`  (neutral) -> `0.34` baseline (masculine) / `0.24` (feminine) / `0.29` (neutral)
- * `+1` (100%) -> `1.00` sharp sculpted definition
- */
-function morphToRelief(raw: number | undefined, baseline: number): number {
-  if (typeof raw !== 'number' || !Number.isFinite(raw)) return baseline;
-  const clamped = Math.max(-1, Math.min(1, raw));
-  if (clamped >= 0) return clamp01(baseline + (1 - baseline) * clamped);
-  return clamp01(baseline * (1 + clamped));
 }
 
 export function inferMasterVariantFromUrl(url: string | null | undefined): MasterVariantId | null {
@@ -81,34 +76,36 @@ export function extractMuscleWeightsFromBody(
 export function resolveMuscleRegionIntensities(
   weights: Partial<MuscleSliderWeights> | undefined,
   variant: MasterVariantId | null,
+  visibilityOverrides?: AvatarMuscleVisibilityMapV1,
 ): MuscleRegionIntensities {
-  const base = variant === 'masculine' ? 0.36 : variant === 'feminine' ? 0.24 : 0.29;
-  const global = morphToRelief(weights?.muscleDefinition, base);
+  const inherited = resolveDefaultMuscleRegionVisibility(
+    weights as Readonly<Record<string, number | undefined>> | undefined,
+    variant,
+  );
 
-  // Per-part slider overrides blend with global muscleDefinition smoothly so either works alone.
-  const combine = (partRaw: number | undefined): number => {
-    if (typeof partRaw !== 'number' || !Number.isFinite(partRaw) || Math.abs(partRaw) < 0.005) {
-      return global;
+  // Explicit per-region visibility (0..1) overrides inherited morph relief directly with NO Math.max/min lock.
+  const resolveRegion = (visKey: MuscleVisibilityKey): number => {
+    if (visibilityOverrides && Object.prototype.hasOwnProperty.call(visibilityOverrides, visKey)) {
+      const ov = visibilityOverrides[visKey];
+      if (typeof ov === 'number' && Number.isFinite(ov)) return clamp01(ov);
     }
-    const part = morphToRelief(partRaw, base);
-    if (partRaw > 0) return Math.max(global, part);
-    return Math.min(global, part);
+    return inherited[visKey];
   };
 
-  const chest = combine(weights?.chestMuscle);
-  const abs = combine(weights?.absDefinition);
-  const shoulder = combine(weights?.shoulderMuscle);
-  const upperArm = combine(weights?.upperArmMuscle);
-  const shoulderUpperArm = Math.max(shoulder, upperArm);
-  const back = combine(weights?.backMuscle);
-  const forearm = combine(weights?.forearmMuscle);
-  const thigh = combine(weights?.thighMuscle);
-  const calf = combine(weights?.calfMuscle);
-  const maxActive = Math.max(chest, abs, shoulderUpperArm, back, forearm, thigh, calf);
+  const chest = resolveRegion('chestDefinition');
+  const abs = resolveRegion('absDefinition');
+  const shoulder = resolveRegion('shoulderDefinition');
+  const upperArm = resolveRegion('upperArmDefinition');
+  const forearm = resolveRegion('forearmDefinition');
+  const back = resolveRegion('backDefinition');
+  const glute = resolveRegion('gluteDefinition');
+  const thigh = resolveRegion('thighDefinition');
+  const calf = resolveRegion('calfDefinition');
+  const maxActive = Math.max(chest, abs, shoulder, upperArm, forearm, back, glute, thigh, calf);
 
-  const q = (v: number) => Math.round(v * 40);
-  const cacheKey = `${variant ?? 'none'}|${q(chest)},${q(abs)},${q(shoulderUpperArm)},${q(back)},${q(forearm)},${q(thigh)},${q(calf)}`;
-  return { chest, abs, shoulderUpperArm, back, forearm, thigh, calf, maxActive, cacheKey };
+  const q = (v: number) => Math.round(v * 100);
+  const cacheKey = `${variant ?? 'none'}|${q(chest)},${q(abs)},${q(shoulder)},${q(upperArm)},${q(forearm)},${q(back)},${q(glute)},${q(thigh)},${q(calf)}`;
+  return { chest, abs, shoulder, upperArm, forearm, back, glute, thigh, calf, maxActive, cacheKey };
 }
 
 interface LoadedMuscleBundle {
@@ -121,8 +118,7 @@ interface LoadedMuscleBundle {
   maskH: number;
   maskAData: Uint8ClampedArray;
   maskBData: Uint8ClampedArray;
-  maskBackData: Uint8ClampedArray;
-  maskBackW: number;
+  maskCData: Uint8ClampedArray;
 }
 
 function readImagePixels(img: HTMLImageElement, targetSize: number): Uint8ClampedArray | null {
@@ -193,11 +189,11 @@ export class AvatarMuscleReliefCache {
       loadImg(`${prefix}-ao.jpg`),
       loadImg(`${prefix}-mask-a.png`),
       loadImg(`${prefix}-mask-b.png`),
-      loadImg(`${prefix}-mask-back.png`),
-    ]).then(([normImg, aoImg, maskAImg, maskBImg, maskBackImg]) => {
+      loadImg(`${prefix}-mask-c.png`),
+    ]).then(([normImg, aoImg, maskAImg, maskBImg, maskCImg]) => {
       if (this.disposed || token !== this.loadToken) return;
       this.loadingVariant = null;
-      if (!normImg || !aoImg || !maskAImg || !maskBImg || !maskBackImg) {
+      if (!normImg || !aoImg || !maskAImg || !maskBImg || !maskCImg) {
         this.failedVariant = variant;
         return;
       }
@@ -205,8 +201,8 @@ export class AvatarMuscleReliefCache {
       const aoData = readImagePixels(aoImg, 1024);
       const maskAData = readImagePixels(maskAImg, 512);
       const maskBData = readImagePixels(maskBImg, 512);
-      const maskBackData = readImagePixels(maskBackImg, 256);
-      if (!normalData || !aoData || !maskAData || !maskBData || !maskBackData) {
+      const maskCData = readImagePixels(maskCImg, 512);
+      if (!normalData || !aoData || !maskAData || !maskBData || !maskCData) {
         this.failedVariant = variant;
         return;
       }
@@ -221,8 +217,7 @@ export class AvatarMuscleReliefCache {
         maskH: 512,
         maskAData,
         maskBData,
-        maskBackData,
-        maskBackW: 256,
+        maskCData,
       };
       onReady();
     });
@@ -253,44 +248,44 @@ export class AvatarMuscleReliefCache {
 
     const wChest = intensities.chest;
     const wAbs = intensities.abs;
-    const wSh = intensities.shoulderUpperArm;
+    const wShoulder = intensities.shoulder;
+    const wUpperArm = intensities.upperArm;
+    const wForearm = intensities.forearm;
     const wBack = intensities.back;
-    const wFa = intensities.forearm;
+    const wGlute = intensities.glute;
     const wThigh = intensities.thigh;
     const wCalf = intensities.calf;
 
     const aoData = b.aoData;
     const ma = b.maskAData;
     const mb = b.maskBData;
-    const mbk = b.maskBackData;
+    const mc = b.maskCData;
     const nStride = b.normalW;
     const mStride = b.maskW;
-    const bkStride = b.maskBackW;
 
     for (let y = 0; y < size; y += 1) {
       const sy = size === nStride ? y : Math.min(nStride - 1, Math.floor((y * nStride) / size));
       const my = Math.min(mStride - 1, Math.floor((y * mStride) / size));
-      const bky = Math.min(bkStride - 1, Math.floor((y * bkStride) / size));
       const rowP = y * size;
       const rowN = sy * nStride;
       const rowM = my * mStride;
-      const rowBk = bky * bkStride;
       for (let x = 0; x < size; x += 1) {
         const sx = size === nStride ? x : Math.min(nStride - 1, Math.floor((x * nStride) / size));
         const aoV = aoData[(rowN + sx) * 4];
         if (aoV >= 250) continue; // fast skip: peak / flat skin!
 
         const mx = Math.min(mStride - 1, Math.floor((x * mStride) / size));
-        const bkx = Math.min(bkStride - 1, Math.floor((x * bkStride) / size));
         const mIdx = (rowM + mx) * 4;
         const localW =
           (ma[mIdx] / 255) * wChest +
           (ma[mIdx + 1] / 255) * wAbs +
-          (ma[mIdx + 2] / 255) * wSh +
-          (mbk[(rowBk + bkx) * 4] / 255) * wBack +
-          (mb[mIdx] / 255) * wFa +
+          (ma[mIdx + 2] / 255) * wShoulder +
+          (mb[mIdx] / 255) * wForearm +
           (mb[mIdx + 1] / 255) * wThigh +
-          (mb[mIdx + 2] / 255) * wCalf;
+          (mb[mIdx + 2] / 255) * wCalf +
+          (mc[mIdx] / 255) * wBack +
+          (mc[mIdx + 1] / 255) * wUpperArm +
+          (mc[mIdx + 2] / 255) * wGlute;
         if (localW < 0.01) continue;
 
         const crease = 1 - aoV / 255;
@@ -320,27 +315,26 @@ export class AvatarMuscleReliefCache {
     const nd = b.normalData;
     const ma = b.maskAData;
     const mb = b.maskBData;
-    const mbk = b.maskBackData;
+    const mc = b.maskCData;
     const nStride = b.normalW;
     const mStride = b.maskW;
-    const bkStride = b.maskBackW;
 
     const wChest = intensities.chest;
     const wAbs = intensities.abs;
-    const wSh = intensities.shoulderUpperArm;
+    const wShoulder = intensities.shoulder;
+    const wUpperArm = intensities.upperArm;
+    const wForearm = intensities.forearm;
     const wBack = intensities.back;
-    const wFa = intensities.forearm;
+    const wGlute = intensities.glute;
     const wThigh = intensities.thigh;
     const wCalf = intensities.calf;
 
     for (let y = 0; y < size; y += 1) {
       const sy = size === nStride ? y : Math.min(nStride - 1, Math.floor((y * nStride) / size));
       const my = Math.min(mStride - 1, Math.floor((y * mStride) / size));
-      const bky = Math.min(bkStride - 1, Math.floor((y * bkStride) / size));
       const rowP = y * size;
       const rowN = sy * nStride;
       const rowM = my * mStride;
-      const rowBk = bky * bkStride;
       for (let x = 0; x < size; x += 1) {
         const sx = size === nStride ? x : Math.min(nStride - 1, Math.floor((x * nStride) / size));
         const nIdx = (rowN + sx) * 4;
@@ -349,17 +343,18 @@ export class AvatarMuscleReliefCache {
         if (Math.abs(dx) < 0.012 && Math.abs(dy) < 0.012) continue;
 
         const mx = Math.min(mStride - 1, Math.floor((x * mStride) / size));
-        const bkx = Math.min(bkStride - 1, Math.floor((x * bkStride) / size));
         const mIdx = (rowM + mx) * 4;
         const localW = Math.min(
           1,
           (ma[mIdx] / 255) * wChest +
             (ma[mIdx + 1] / 255) * wAbs +
-            (ma[mIdx + 2] / 255) * wSh +
-            (mbk[(rowBk + bkx) * 4] / 255) * wBack +
-            (mb[mIdx] / 255) * wFa +
+            (ma[mIdx + 2] / 255) * wShoulder +
+            (mb[mIdx] / 255) * wForearm +
             (mb[mIdx + 1] / 255) * wThigh +
-            (mb[mIdx + 2] / 255) * wCalf,
+            (mb[mIdx + 2] / 255) * wCalf +
+            (mc[mIdx] / 255) * wBack +
+            (mc[mIdx + 1] / 255) * wUpperArm +
+            (mc[mIdx + 2] / 255) * wGlute,
         );
         if (localW < 0.01) continue;
 

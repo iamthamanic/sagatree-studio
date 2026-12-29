@@ -2196,6 +2196,7 @@ def build_variant(variant: str, hs, ts, targets_root: Path, work_dir: Path, rend
             "--height-png", str(muscle_raw["height"]),
             "--mask-a-png", str(muscle_raw["mask_a"]),
             "--mask-b-png", str(muscle_raw["mask_b"]),
+            "--mask-c-png", str(muscle_raw["mask_c"]),
             "--out-dir", str(muscle_out_dir),
         ],
         check=True,
