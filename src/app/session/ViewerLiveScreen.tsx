@@ -13,6 +13,7 @@ import {
   readRollFeed,
 } from '../../domains/session/contracts/shared-rolls';
 import { readBoard2DState } from '../../domains/session/contracts/board-2d';
+import { readSessionTurnTimerState } from '../../domains/session/contracts/turn-timer';
 import { AdaptiveLiveStage, useAdaptiveBand } from '../../shared/ui/adaptive';
 import { Badge } from '../../shared/ui/badge';
 import { Button } from '../../shared/ui/button';
@@ -21,7 +22,7 @@ import { KnowledgeFeed } from './knowledge/KnowledgeFeed';
 import { ProgramDisplayShell } from './program/ProgramDisplayShell';
 import { useProgramPresentation } from './hooks/useProgramPresentation';
 import { useSessionKnowledge } from './hooks/useSessionKnowledge';
-import { InitiativeBar, PlaytableBoard2D, PlaytableStageSlot, RollFeed } from './playtable';
+import { InitiativeBar, PlaytableBoard2D, PlaytableStageSlot, RollFeed, SessionTurnTimerPill } from './playtable';
 
 type ViewerLiveScreenProps = {
   sagaPublicId: string;
@@ -67,6 +68,10 @@ export function ViewerLiveScreen({
   );
   const board = useMemo(
     () => readBoard2DState(program.shared, { allowGmOnly: false }),
+    [program.shared],
+  );
+  const turnTimer = useMemo(
+    () => readSessionTurnTimerState(program.shared),
     [program.shared],
   );
 
@@ -134,9 +139,15 @@ export function ViewerLiveScreen({
             })}
           </span>
         </span>
-        <Badge variant="outline" className="shrink-0 text-[10px]">
-          {t('sagaSession.session.viewer.badge')}
-        </Badge>
+        <div className="flex shrink-0 items-center gap-2">
+          <SessionTurnTimerPill
+            timer={turnTimer}
+            serverClockOffsetMs={program.serverClockOffsetMs}
+          />
+          <Badge variant="outline" className="shrink-0 text-[10px]">
+            {t('sagaSession.session.viewer.badge')}
+          </Badge>
+        </div>
       </div>
       <AdaptiveLiveStage
         className="min-h-0 flex-1"

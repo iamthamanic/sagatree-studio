@@ -15,6 +15,8 @@ export type GmImproTimerTabProps = {
   readonly timerDanger: boolean;
   readonly timerDone: boolean;
   readonly timerNotice: string | null;
+  readonly timerBusy?: boolean;
+  readonly timerError?: string | null;
   readonly onSelectPreset: (preset: number) => void;
   readonly onToggle: () => void;
   readonly onReset: () => void;
@@ -28,6 +30,8 @@ export function GmImproTimerTab({
   timerDanger,
   timerDone,
   timerNotice,
+  timerBusy = false,
+  timerError = null,
   onSelectPreset,
   onToggle,
   onReset,
@@ -64,6 +68,7 @@ export function GmImproTimerTab({
             aria-pressed={timerPreset === preset}
             variant={timerPreset === preset ? 'default' : 'outline'}
             className="min-h-11 min-w-11 flex-1 font-mono text-xs"
+            disabled={timerBusy}
             onClick={() => onSelectPreset(preset)}
           >
             {preset}s
@@ -75,6 +80,7 @@ export function GmImproTimerTab({
           type="button"
           className="min-h-11 min-w-0 flex-1 gap-1.5 text-xs"
           data-impro-timer-toggle
+          disabled={timerBusy}
           onClick={onToggle}
         >
           {timerRunning ? (
@@ -94,12 +100,18 @@ export function GmImproTimerTab({
           variant="outline"
           className="min-h-11 min-w-0 flex-1 gap-1.5 text-xs"
           data-impro-timer-reset
+          disabled={timerBusy}
           onClick={onReset}
         >
           <ArrowCounterClockwise className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
           <span>{t('common.liveTools.gm.timer.reset')}</span>
         </Button>
       </div>
+      {timerError ? (
+        <p role="alert" data-impro-timer-error className="text-center text-xs font-medium text-destructive">
+          {timerError}
+        </p>
+      ) : null}
       {timerNotice ? (
         <p role="status" aria-live="polite" className="text-center text-xs font-semibold text-destructive">
           {timerNotice}
