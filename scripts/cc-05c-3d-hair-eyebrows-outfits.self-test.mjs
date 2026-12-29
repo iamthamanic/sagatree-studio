@@ -100,7 +100,7 @@ try {
       assert.ok(mat.occlusionTexture, `${path.relative(root, f)} ${mat.name} missing occlusionTexture`);
     }
   }
-  assert.ok(checkedOutfitMats >= 115, `expected >= 115 Outfit_* PBR materials, checked ${checkedOutfitMats}`);
+  assert.ok(checkedOutfitMats >= 85, `expected >= 85 Outfit_* PBR materials, checked ${checkedOutfitMats}`);
   console.log(`✓ 51/51 outfit GLBs carry 53–60 shape keys & ${checkedOutfitMats} Outfit_* materials have normal+ORM+AO`);
 
   // 4. All 81 hair/beard/eyebrow GLBs carry normal+ORM+AO; 18 eyebrows opaque

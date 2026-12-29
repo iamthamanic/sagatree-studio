@@ -82,7 +82,7 @@ export interface ReferenceCharacterAppearance {
     };
     readonly creator_style: {
       readonly contractVersion: 'SagaTreeAvatarCreatorStyleV1';
-      readonly heroFacePresetId?: 'mira-kelisan' | 'oren-vandark';
+      readonly heroFacePresetId?: 'mira-kelisan' | 'oren-vandark' | 'brenna-steelsong' | 'selino-drae';
       readonly faceTriangle: {
         readonly enabled: boolean;
         readonly corners: readonly ['heroic', 'noble', 'soft'];
@@ -344,6 +344,7 @@ const BRENNA_STEELSONG_APPEARANCE: ReferenceCharacterAppearance = {
     },
     creator_style: {
       contractVersion: 'SagaTreeAvatarCreatorStyleV1',
+      heroFacePresetId: 'brenna-steelsong',
       faceTriangle: {
         enabled: false,
         corners: ['heroic', 'noble', 'soft'],
@@ -452,6 +453,7 @@ const SELINO_DRAE_APPEARANCE: ReferenceCharacterAppearance = {
     },
     creator_style: {
       contractVersion: 'SagaTreeAvatarCreatorStyleV1',
+      heroFacePresetId: 'selino-drae',
       faceTriangle: {
         enabled: false,
         corners: ['heroic', 'noble', 'soft'],
@@ -531,10 +533,12 @@ const LEGACY_SLICE_SHA256: Readonly<Record<string, readonly string[]>> = Object.
   'tc-ch-brenna-steelsong': Object.freeze([
     '500d3cf62423a1a30b58f64d06254ba330fcfdd96d5286a3a4ea9b0b781b57ca', // Slice 2
     '67c11f1e2fe08eed598002d5a615e6c5691c3e7c52da61e5b9f13bae2997939f', // Slice 3
+    '37b619a81586ebb961c06a21bf3ba93fbcbc819d98bd94a9a4e4b5f97467309b', // Slice 4 (CC-09B)
   ]),
   'tc-ch-selino-drae': Object.freeze([
     '729ba099178a5fcea30cfd19c268c68735f80d360f2c8bb8c2ff4d3c4f1bcdef', // Slice 2
     '16da6c6eff36ca7fd0ea2f069f4d94625bf2c7578eb27f1c04b3b220405ed6ed', // Slice 3
+    'e535d35e2095edc630310717bcfd8e5324f78352dc908e957f394307ba60be2c', // Slice 4 (CC-09B)
   ]),
 });
 

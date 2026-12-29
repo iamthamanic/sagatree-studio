@@ -281,8 +281,8 @@ export class SolavisBodyHideMaskController {
 
     const state = this.bound;
     if (!state) {
-      const hideNailsNoBound = Boolean(maskBits & SOLAVIS_BODY_MASK_REGION_BITS.arms);
-      for (const nm of this.nailMeshes) nm.visible = !hideNailsNoBound;
+      // Coarse region masks preserve hands (e.g. robe/ranger-cloak), so keep Nails visible.
+      for (const nm of this.nailMeshes) nm.visible = true;
       return coverUnderwear;
     }
 
@@ -317,7 +317,7 @@ export class SolavisBodyHideMaskController {
           if (!cached) {
             cached = {
               index: this.buildRegionIndexArray(state, maskBits),
-              handsHidden: (maskBits & SOLAVIS_BODY_MASK_REGION_BITS.arms) !== 0,
+              handsHidden: false,
             };
             this.cacheMask(state, nextKey, cached);
           }
@@ -351,7 +351,7 @@ export class SolavisBodyHideMaskController {
       } else {
         cached = {
           index: this.buildRegionIndexArray(state, maskBits),
-          handsHidden: (maskBits & SOLAVIS_BODY_MASK_REGION_BITS.arms) !== 0,
+          handsHidden: false,
         };
         this.cacheMask(state, nextKey, cached);
       }

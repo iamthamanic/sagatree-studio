@@ -67,6 +67,8 @@ export function isRuneTattooPatternId(v: unknown): v is RuneTattooPatternId {
 export const HERO_FACE_PRESET_IDS = [
   'mira-kelisan',
   'oren-vandark',
+  'brenna-steelsong',
+  'selino-drae',
 ] as const;
 
 export type HeroFacePresetId = (typeof HERO_FACE_PRESET_IDS)[number];

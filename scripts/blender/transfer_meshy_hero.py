@@ -125,12 +125,12 @@ HERO_CONFIGS: Dict[str, Dict] = {
         "expose_forearms": True,
         "expose_open_v_chest": False,
         "has_hanging_braids": True,
-        "is_hair_rgb": lambda r, g, b: (0.299 * r + 0.587 * g + 0.114 * b < 0.32) or (b > g + 0.06 and r > g + 0.02),
+        "is_hair_rgb": lambda r, g, b: (0.299 * r + 0.587 * g + 0.114 * b < 0.32) or (b > g + 0.06 and r > g + 0.02) or (r > 0.45 and g > 0.35 and b < g * 0.72 and (r - b) > 0.14),
         "is_metal_rgb": lambda r, g, b, m: (m > 0.38) or (r > 0.52 and g > 0.40 and b < g * 0.72 and (r - b) > 0.18),
         "is_leather_rgb": lambda r, g, b: (0.15 < r < 0.55 and g < r * 0.86 and b < g * 0.86 and (r - b) > 0.05),
         "collar_frac": 0.790,
-        "sleeve_end_x_frac": 0.48,  # Rolled short sleeves expose arm rune tattoos
-        "outfit_max_tris": 12000,
+        "sleeve_end_x_frac": 0.44,  # Rolled short sleeves expose arm rune tattoos
+        "outfit_max_tris": 14500,
         "hair_max_tris": 7000,
     },
     "selino": {
@@ -149,11 +149,11 @@ HERO_CONFIGS: Dict[str, Dict] = {
         "expose_forearms": False,
         "expose_open_v_chest": True,
         "has_hanging_braids": False,
-        "is_hair_rgb": lambda r, g, b: (0.299 * r + 0.587 * g + 0.114 * b < 0.30) or (r > 0.55 and g > 0.42 and b < g * 0.72),
+        "is_hair_rgb": lambda r, g, b: ((0.299 * r + 0.587 * g + 0.114 * b) < 0.38 and g <= r + 0.03) or (r > 0.50 and g > 0.38 and b < g * 0.72),
         "is_metal_rgb": lambda r, g, b, m: (m > 0.40) or (r > 0.54 and g > 0.42 and b < g * 0.72 and (r - b) > 0.16),
         "is_leather_rgb": lambda r, g, b: (0.14 < r < 0.50 and g < r * 0.86 and b < g * 0.86 and (r - b) > 0.04),
         "collar_frac": 0.848,
-        "sleeve_end_x_frac": 0.83,  # Keep sleeves to wrist cuff, expose orc hands
+        "sleeve_end_x_frac": 0.85,  # Keep sleeves to wrist cuff, drop Meshy hands cleanly
         "outfit_max_tris": 12000,
         "hair_max_tris": 5500,
     },
@@ -560,7 +560,12 @@ def align_meshy_to_master(
         k_dot = np.sum(rel * k[None, :], axis=1, keepdims=True) * k[None, :]
         return pivot[None, :] + rel * ca + k_cross * sa + k_dot * (1.0 - ca)
 
-    # Estimate Meshy arm angle ONLY from far-outside sleeve/hand cluster (completely ignores skirts!)
+    def smoothstep_np(x: np.ndarray, e0: float, e1: float) -> np.ndarray:
+        u = np.clip((x - e0) / max(1e-6, e1 - e0), 0.0, 1.0)
+        return u * u * (3.0 - 2.0 * u)
+
+    # Single-stage full-3D shoulder-pivot Rodrigues rotation with pure C1 smoothstep weights
+    # (zero Stage B elbow tearing, lands wrists cleanly on Master VRM's forward -Y hands!)
     for side, sgn in (("left", 1.0), ("right", -1.0)):
         sh = bone_head(f"{side}UpperArm")
         ha = bone_head(f"{side}Hand")
@@ -568,16 +573,12 @@ def align_meshy_to_master(
             continue
         sh_np = np.array([sh.x, sh.y, sh.z], dtype=np.float32)
         ha_np = np.array([ha.x, ha.y, ha.z], dtype=np.float32)
-        target_dir = ha_np - sh_np
         hip_bone = bone_head("hips")
         hip_z = hip_bone.z if hip_bone else (master_min_z + 0.52 * master_h)
-        # Allow full arm/gauntlet/glove reach down below hip height, strictly outside skirt width!
-        arm_z_floor = hip_z - 0.24
+        arm_z_floor = hip_z - 0.30
         sh_x = abs(sh.x)
-        # Estimate skirt outer half-width at hip height (within 0.24 m of center)
-        skirt_zone = (np.abs(vw[:, 2] - (hip_z - 0.08)) < 0.08) & (np.abs(vw[:, 0]) < sh_x + 0.04)
         arm_cand = (
-            (vw[:, 0] * sgn > sh_x + 0.04)
+            (vw[:, 0] * sgn > sh_x + 0.08)
             & (vw[:, 2] > arm_z_floor)
             & (vw[:, 2] < sh.z + 0.04)
         )
@@ -588,30 +589,19 @@ def align_meshy_to_master(
         if np.count_nonzero(wrist_mask) < 8:
             continue
         m_wrist = np.median(vw[wrist_mask], axis=0)
-        src_dir = np.array([m_wrist[0] - sh_np[0], m_wrist[1] - sh_np[1], m_wrist[2] - sh_np[2]], dtype=np.float32)
-        target_dir_xz = np.array([target_dir[0], 0.0, target_dir[2]], dtype=np.float32)
-        src_dir_xz = np.array([src_dir[0], 0.0, src_dir[2]], dtype=np.float32)
+        src_dir = m_wrist - sh_np
+        dst_dir = ha_np - sh_np
 
-        # Clean lateral arm mask: 0 inside torso/coat skirt (|x| <= sh_x + 0.015), 1 on sleeve/gauntlet/hand!
-        # Also detect gap between inner coat hem and hanging wrist via Z slope from shoulder to wrist.
-        del skirt_zone
-        dist_from_sh_x = vw[:, 0] * sgn - (sh_x - 0.005)
-        wx = np.clip(dist_from_sh_x / 0.065, 0.0, 1.0)
-        wz_top = np.clip((sh_np[2] + 0.07 - vw[:, 2]) / 0.055, 0.0, 1.0)
-        wz_bot = np.clip((vw[:, 2] - (arm_z_floor - 0.03)) / 0.05, 0.0, 1.0)
-        # Exclude lower coat flare / A-line skirts strictly (Mira coat flares wide below hip_z!)
-        is_below_waist = vw[:, 2] < hip_z + 0.08
-        is_skirt_width = vw[:, 0] * sgn < sh_x + 0.14
-        is_skirt_hem = is_below_waist & is_skirt_width
-        arm_line_z = m_wrist[2] + (sh_np[2] - m_wrist[2]) * np.clip(
-            1.0 - (vw[:, 0] * sgn - sh_x) / max(1e-4, abs(m_wrist[0]) - sh_x), 0.0, 1.0
-        )
-        below_arm = arm_line_z - vw[:, 2]
-        w_line = np.clip((0.09 - below_arm) / 0.045, 0.0, 1.0)
-        w = wx * wx * (3.0 - 2.0 * wx) * wz_top * wz_bot * np.where(is_skirt_hem, 0.0, w_line)
+        wx = smoothstep_np(vw[:, 0] * sgn, sh_x - 0.01, sh_x + 0.065)
+        wz_top = smoothstep_np(sh_np[2] + 0.07 - vw[:, 2], 0.0, 0.055)
+        wz_bot = smoothstep_np(vw[:, 2] - (arm_z_floor - 0.04), 0.0, 0.06)
+        w_skirt_x = smoothstep_np(vw[:, 0] * sgn, sh_x + 0.14, sh_x + 0.20)
+        w_skirt_z = smoothstep_np(vw[:, 2], hip_z + 0.04, hip_z + 0.14)
+        w_clear = np.maximum(w_skirt_x, w_skirt_z)
+        w = wx * wz_top * wz_bot * w_clear
         active = w > 0.001
         if active.any():
-            vw[active] = rodrigues_batch(vw[active], sh_np, src_dir_xz, target_dir_xz, w[active])
+            vw[active] = rodrigues_batch(vw[active], sh_np, src_dir, dst_dir, w[active])
 
     # Slight radial scale-match for chest/waist/hips? Keep Meshy's crisp proportions pure!
     # Tiny forward offset ONLY on feet toes so boots cleanly engulf Master toes
@@ -761,11 +751,41 @@ def segment_meshy_hero(
         y = float(ys[i])
         z = float(zs[i])
 
-        in_braid = cfg["has_hanging_braids"] and (0.66 <= fz <= 0.86) and (ax < 0.135) and (y < -0.025) and (r < 0.45 and (b > g or r < 0.24))
+        in_braid = (
+            cfg["has_hanging_braids"]
+            and (0.66 <= fz <= 0.86)
+            and (ax < 0.135)
+            and (y < -0.025)
+            and ((b > g + 0.04 and r > g) or (r < 0.12 and g < 0.12 and b < 0.14))
+        )
         if in_braid:
             braid_polys.add(i)
-        in_face_protect = (z < eye_z + 0.014) and (y < eye_y + 0.025) and (ax < 0.055)
-        if (not is_skin_color[i]) and (z > head_z - 0.035) and (ax < head_half_x) and (not in_face_protect):
+        lum_i = 0.299 * r + 0.587 * g + 0.114 * b
+        in_face_protect = (
+            (z < eye_z + 0.055)
+            and (y < eye_y + 0.035)
+            and (ax < 0.068)
+            and (lum_i > 0.38)
+        )
+        if cfg["has_hanging_braids"] and y > 0.01:
+            hair_floor_z = head_z - 0.085
+        else:
+            hair_floor_z = head_z - (0.055 if cfg["has_hanging_braids"] else 0.045)
+        is_topknot_ring = (
+            cfg["slug"] == "selino-drae"
+            and z > eye_z - 0.015
+            and y > 0.025
+            and ax < 0.075
+            and r > g - 0.02
+            and (not is_skin_color[i])
+        )
+        if (
+            (not is_skin_color[i])
+            and (cfg["is_hair_rgb"](r, g, b) or is_topknot_ring)
+            and (z > hair_floor_z)
+            and (ax < head_half_x)
+            and (not in_face_protect)
+        ):
             non_skin_head[i] = True
             if fz > 0.935 or z > eye_z + 0.055:
                 crown_seeds.append(i)
@@ -787,14 +807,25 @@ def segment_meshy_hero(
                     stack.append(ni)
     bm_seg.free()
 
-    # Determine shoulder/hand bones for exact along-arm sleeve masking (zero jagged bicep chops!)
+    # Determine shoulder/elbow/hand bones for exact 2-segment along-arm sleeve masking
+    def seg_dist_np(p: np.ndarray, a: np.ndarray, b: np.ndarray, clamp_end: bool = True) -> Tuple[float, float]:
+        ab = b - a
+        ll = float(np.dot(ab, ab))
+        if ll < 1e-8:
+            return float(np.linalg.norm(p - a)), 0.0
+        t = float(np.dot(p - a, ab)) / ll
+        t_c = max(0.0, min(1.0, t)) if clamp_end else max(0.0, t)
+        return float(np.linalg.norm(p - (a + ab * t_c))), t
+
     sh_l_b = master_rig.data.bones.get("leftUpperArm")
+    el_l_b = master_rig.data.bones.get("leftLowerArm")
     ha_l_b = master_rig.data.bones.get("leftHand")
     sh_l_pos = np.array((master_rig.matrix_world @ sh_l_b.head_local)[:], dtype=np.float32) if sh_l_b else np.array([0.16, 0.0, master_min_z + 0.80 * master_h], dtype=np.float32)
+    el_l_pos = np.array((master_rig.matrix_world @ el_l_b.head_local)[:], dtype=np.float32) if el_l_b else np.array([0.32, 0.0, master_min_z + 0.68 * master_h], dtype=np.float32)
     ha_l_pos = np.array((master_rig.matrix_world @ ha_l_b.head_local)[:], dtype=np.float32) if ha_l_b else np.array([0.48, 0.0, master_min_z + 0.56 * master_h], dtype=np.float32)
-    arm_vec_l = ha_l_pos - sh_l_pos
-    arm_len = max(0.25, float(np.linalg.norm(arm_vec_l)))
-    arm_dir_l = arm_vec_l / arm_len
+    u_len = max(0.10, float(np.linalg.norm(el_l_pos - sh_l_pos)))
+    f_len = max(0.10, float(np.linalg.norm(ha_l_pos - el_l_pos)))
+    arm_len = u_len + f_len
     sh_x_abs = abs(float(sh_l_pos[0]))
 
     # 2) OUTFIT zone (below collar; strictly exclude hair & exposed skin zones)
@@ -818,21 +849,30 @@ def segment_meshy_hero(
         # Mira bare midriff window (stop above belt so belt buckle stays solid)
         if cfg["expose_midriff"] and (0.572 <= fz <= 0.655) and (ax < 0.085) and (y < -0.01) and is_skin_color[i]:
             continue
-        # Selino open V-chest skin
-        if cfg["expose_open_v_chest"] and (0.72 <= fz <= collar_frac + 0.01) and (ax < 0.065) and (y < -0.02) and is_skin_color[i]:
+        # Selino open V-chest: keep Meshy's crisp white inner tunic intact, only drop skin right at collar top
+        if cfg["expose_open_v_chest"] and (fz > collar_frac - 0.005) and (ax < 0.055) and (y < -0.01) and is_skin_color[i]:
             continue
-        # Along-arm sleeve check (symmetric mirror to +X side so left & right match cleanly!)
+        # Exact 2-segment along-arm sleeve check (symmetric mirror to +X side!)
         p_sym = np.array([ax, y, float(zs[i])], dtype=np.float32)
-        rel_arm = p_sym - np.array([sh_x_abs, sh_l_pos[1], sh_l_pos[2]], dtype=np.float32)
-        t_arm = float(np.dot(rel_arm, arm_dir_l)) / arm_len
-        d_perp = float(np.linalg.norm(rel_arm - arm_dir_l * (t_arm * arm_len)))
-        on_arm = (ax > sh_x_abs + 0.01) and (d_perp < 0.115) and (t_arm > 0.0)
+        d_u, t_u = seg_dist_np(p_sym, sh_l_pos, el_l_pos, clamp_end=True)
+        d_f, t_f = seg_dist_np(p_sym, el_l_pos, ha_l_pos, clamp_end=False)
+        if d_u <= d_f:
+            d_perp = d_u
+            t_arm = (t_u * u_len) / arm_len
+        else:
+            d_perp = d_f
+            t_arm = (u_len + t_f * f_len) / arm_len
+        on_arm = (ax > sh_x_abs + 0.015) and (d_perp < 0.145) and (t_arm > 0.0)
         if on_arm:
             if t_arm > sleeve_x_frac:
                 continue
-            if cfg["expose_forearms"] and is_skin_color[i] and t_arm > 0.30:
+            # Brenna: drop ALL forearm/hand polygons (incl. dark tattooed skin!) past rolled maroon sleeves
+            if cfg["expose_forearms"] and (not cfg["expose_midriff"]) and t_arm > 0.36:
                 continue
-            if cfg["expose_open_v_chest"] and is_skin_color[i] and t_arm > 0.72:
+            if cfg["expose_forearms"] and cfg["expose_midriff"] and is_skin_color[i] and t_arm > 0.28:
+                continue
+            # Selino: drop bare orc hands past gold wrist cuffs
+            if cfg["expose_open_v_chest"] and (t_arm > 0.85 or (t_arm > 0.78 and is_skin_color[i])):
                 continue
 
         outfit_polys.add(i)
@@ -847,14 +887,16 @@ def segment_meshy_hero(
 
 def fit_hair_to_master_head(
     hair_obj: bpy.types.Object,
+    body_obj: bpy.types.Object,
     master_rig: bpy.types.Object,
     eval_verts: np.ndarray,
+    cfg: Dict,
     master_min_z: float,
     master_h: float,
 ) -> None:
     """
-    Seat extracted Meshy hair cleanly onto Body_Base's exact skull bounding box (eliminates
-    Meshy's forward-head Y offset so the back/sides/crown never show bald scalp poking through!).
+    Seat extracted Meshy hair cleanly onto Body_Base's exact skull bounding box and clear it
+    outward against a BVHTree of Body_Base's evaluated head triangles (eliminates bald back/nape!).
     """
     if len(hair_obj.data.vertices) == 0:
         return
@@ -863,8 +905,12 @@ def fit_hair_to_master_head(
     eye_bone = master_rig.data.bones.get("leftEye")
     eye_z = (master_rig.matrix_world @ eye_bone.head_local).z if eye_bone else (head_z + 0.068)
 
-    # Skull vertices ONLY (exclude protruding elf ears via |x| < 0.095)
-    skull_mask = (eval_verts[:, 2] >= head_z + 0.015) & (np.abs(eval_verts[:, 0]) < 0.095)
+    # Wide skull mask (keeps full Orc/Dwarf occiput, excludes protruding ears)
+    skull_mask = (
+        (eval_verts[:, 2] >= head_z + 0.010)
+        & (np.abs(eval_verts[:, 0]) < 0.115)
+        & ~((np.abs(eval_verts[:, 0]) > 0.082) & (eval_verts[:, 2] < eye_z + 0.015))
+    )
     if not skull_mask.any():
         return
     sv = eval_verts[skull_mask]
@@ -881,42 +927,79 @@ def fit_hair_to_master_head(
     h_z_max = float(hu[:, 2].max())
     h_x_half = max(0.05, float(np.percentile(np.abs(hu[:, 0]), 98)))
 
-    # Anchor hair back to skull back (+12 mm clearance) and scale Y gently so forehead bangs stay right on the brow!
-    target_y_max = b_y_max + 0.012
+    # Anchor hair back to skull back (+24 mm for Brenna braids, +18 mm otherwise)
+    back_pad = 0.024 if cfg["has_hanging_braids"] else 0.018
+    target_y_max = b_y_max + back_pad
     target_y_min = min(b_y_min + 0.008, target_y_max - 0.18)
-    sy = max(0.95, min(1.32, (target_y_max - target_y_min) / max(0.08, h_y_max - h_y_min)))
-    sx = max(0.98, min(1.22, (b_x_half + 0.012) / h_x_half))
+    sy = max(0.95, min(1.36, (target_y_max - target_y_min) / max(0.08, h_y_max - h_y_min)))
+    sx = max(0.98, min(1.24, (b_x_half + 0.014) / h_x_half))
     h_cy = 0.5 * (h_y_min + h_y_max)
     t_cy = 0.5 * (target_y_min + target_y_max)
-    # Anchor hair crown cleanly (only pull down gently for tall topknots/fauxhawks)
-    h_crown_ref = float(np.percentile(hu[:, 2], 96)) if len(hu) > 20 else h_z_max
-    dz = max(-0.020, min(0.028, (b_z_max + 0.012) - h_crown_ref))
+    # Use 78th percentile for Selino so the tall topknot bun doesn't pull the hairline downward into his skull
+    crown_pct = 78 if cfg["slug"] == "selino-drae" else 96
+    h_crown_ref = float(np.percentile(hu[:, 2], crown_pct)) if len(hu) > 20 else h_z_max
+    dz_raw = (b_z_max + 0.012) - h_crown_ref
+    if cfg["has_hanging_braids"]:
+        dz = max(-0.022, min(0.004, dz_raw))  # Never lift nape hair up off Brenna's back skull
+    elif cfg["slug"] == "selino-drae":
+        dz = max(-0.015, min(0.008, dz_raw))  # Keep Selino's cap seated firmly on occiput
+    else:
+        dz = max(-0.022, min(0.022, dz_raw))
 
     hv[:, 0] *= sx
     hv[:, 1] = (hv[:, 1] - h_cy) * sy + t_cy
     hv[:, 2] += dz
 
-    # Final outward skull clearance push for any hair vertex still inside/close to Body_Base upper skull
-    kd_skull = KDTree(len(sv))
-    for i, p in enumerate(sv):
-        kd_skull.insert(Vector((float(p[0]), float(p[1]), float(p[2]))), i)
-    kd_skull.balance()
+    # Smoothly drape Brenna's back nape hair downward before BVH clearance so her occiput is fully covered
+    if cfg["has_hanging_braids"]:
+        nape_mask = (hv[:, 1] > 0.015) & (hv[:, 2] >= head_z - 0.06) & (hv[:, 2] < eye_z + 0.025)
+        u_n = np.clip((hv[nape_mask, 1] - 0.015) / 0.050, 0.0, 1.0)
+        hv[nape_mask, 2] -= 0.030 * (u_n * u_n * (3.0 - 2.0 * u_n))
+
+    # Build BVHTree from Body_Base's evaluated head triangles (excluding protruding ears)
+    bm_skull = bmesh.new()
+    deps = bpy.context.evaluated_depsgraph_get()
+    eval_b = body_obj.evaluated_get(deps)
+    tmp_mesh = bpy.data.meshes.new_from_object(eval_b)
+    bm_skull.from_mesh(tmp_mesh)
+    bm_skull.transform(body_obj.matrix_world)
+    bm_skull.faces.ensure_lookup_table()
+    drop_faces = []
+    for f in bm_skull.faces:
+        c = f.calc_center_median()
+        if c.z < head_z - 0.02 or (abs(c.x) > 0.082 and c.z < eye_z + 0.015):
+            drop_faces.append(f)
+    if drop_faces:
+        bmesh.ops.delete(bm_skull, geom=drop_faces, context="FACES")
+    bvh_skull = BVHTree.FromBMesh(bm_skull)
+    bm_skull.free()
+    bpy.data.meshes.remove(tmp_mesh)
+
     head_center = Vector((0.0, 0.5 * (b_y_min + b_y_max), 0.5 * (eye_z + b_z_max)))
     pushed = 0
+    clearance = 0.020 if (cfg["slug"] == "selino-drae" or cfg["has_hanging_braids"]) else 0.016
     for i in range(len(hv)):
         p = Vector((float(hv[i, 0]), float(hv[i, 1]), float(hv[i, 2])))
-        if p.z < head_z + 0.015:
+        # Gently clear lower front braids ahead of chest/sports bra
+        if p.z < head_z - 0.02 and p.y < -0.02:
+            t_br = min(1.0, (head_z - 0.02 - p.z) / 0.12)
+            hv[i, 1] -= 0.026 * t_br
             continue
-        nearest, _, dist = kd_skull.find(p)
+        if p.z < head_z - 0.055:
+            continue
+        hit, _, _, dist = bvh_skull.find_nearest(p)
+        if hit is None:
+            continue
         to_p = p - head_center
-        to_n = nearest - head_center
-        if to_p.length < to_n.length + 0.012:
+        to_hit = hit - head_center
+        if dist < clearance or to_p.length < to_hit.length + clearance:
             dir_v = to_p.normalized() if to_p.length > 1e-4 else Vector((0.0, 1.0, 0.0))
-            need = (to_n.length + 0.012) - to_p.length
-            hv[i, 0] += dir_v.x * need
-            hv[i, 1] += dir_v.y * need
-            hv[i, 2] += dir_v.z * need
-            pushed += 1
+            need = max(0.0, (to_hit.length + clearance) - to_p.length)
+            if need > 0.0:
+                hv[i, 0] += dir_v.x * need
+                hv[i, 1] += dir_v.y * need
+                hv[i, 2] += dir_v.z * need
+                pushed += 1
 
     hair_obj.data.vertices.foreach_set("co", hv.ravel())
     hair_obj.data.update()
@@ -1012,6 +1095,9 @@ def transfer_weights_and_shape_keys(
         sh_x_t = abs((master_rig.matrix_world @ sh_l_b.head_local).x) if sh_l_b else 0.16
         hip_b_t = master_rig.data.bones.get("hips")
         hip_z_t = (master_rig.matrix_world @ hip_b_t.head_local).z if hip_b_t else 0.90
+        uc_b_t = master_rig.data.bones.get("upperChest")
+        hip_p_t = (master_rig.matrix_world @ hip_b_t.head_local) if hip_b_t else Vector((0.0, 0.0, hip_z_t))
+        uc_p_t = (master_rig.matrix_world @ uc_b_t.head_local) if uc_b_t else Vector((0.0, 0.0, hip_z_t + 0.30))
 
         def seg_dist(p: Vector, a: Vector, b: Vector) -> Tuple[float, float]:
             ab = b - a
@@ -1024,7 +1110,7 @@ def transfer_weights_and_shape_keys(
         vg_name_by_idx = {vg.index: vg.name for vg in target_obj.vertex_groups}
         for v in target_obj.data.vertices:
             wp = target_obj.matrix_world @ v.co
-            # Detect clear sleeve/gauntlet/hand vertices strictly ABOVE hips & outside torso/skirt!
+            # Reassign sleeve/gauntlet/cuff vertices whenever closer to arm bones than torso centerline
             reassigned_arm = False
             if sh_l_b and el_l_b and ha_l_b and sh_r_b and el_r_b and ha_r_b:
                 side_sgn = 1.0 if wp.x >= 0 else -1.0
@@ -1033,7 +1119,15 @@ def transfer_weights_and_shape_keys(
                 ha_p = master_rig.matrix_world @ (ha_l_b if side_sgn > 0 else ha_r_b).head_local
                 d_u, t_u = seg_dist(wp, sh_p, el_p)
                 d_f, t_f = seg_dist(wp, el_p, ha_p)
-                if wp.z > hip_z_t + 0.06 and wp.z < sh_p.z - 0.055 and abs(wp.x) > sh_x_t + 0.065 and min(d_u, d_f) < 0.088:
+                d_arm = min(d_u, d_f)
+                d_spine, _ = seg_dist(wp, hip_p_t, uc_p_t)
+                if (
+                    wp.z > hip_z_t - 0.08
+                    and wp.z < sh_p.z - 0.015
+                    and abs(wp.x) > sh_x_t + 0.050
+                    and d_arm < 0.145
+                    and d_arm < d_spine - 0.04
+                ):
                     allowed = arm_bone_names_l if side_sgn > 0 else arm_bone_names_r
                     ws_raw = [(g.group, g.weight) for g in v.groups if g.weight > 1e-4]
                     bad_weight = sum(w for gi, w in ws_raw if vg_name_by_idx.get(gi, "") in torso_leg_names)
@@ -1157,6 +1251,7 @@ def compute_vrm_body_hide_mask(
     vrm_skin_pos: np.ndarray,
     vrm_species_delta: Optional[np.ndarray],
     outfit_obj: bpy.types.Object,
+    master_rig: bpy.types.Object,
     cfg: Dict,
     master_min_z: float,
     master_h: float,
@@ -1181,6 +1276,39 @@ def compute_vrm_body_hide_mask(
     collar_frac = float(cfg["collar_frac"])
     sleeve_x_frac = float(cfg["sleeve_end_x_frac"])
 
+    # Exact 2-segment arm coordinates for Selino/Brenna sleeve boundaries
+    def _seg_dist_np(p: np.ndarray, a: np.ndarray, b: np.ndarray, clamp_end: bool = True) -> Tuple[float, float]:
+        ab = b - a
+        ll = float(np.dot(ab, ab))
+        if ll < 1e-8:
+            return float(np.linalg.norm(p - a)), 0.0
+        t = float(np.dot(p - a, ab)) / ll
+        t_c = max(0.0, min(1.0, t)) if clamp_end else max(0.0, t)
+        return float(np.linalg.norm(p - (a + ab * t_c))), t
+
+    sh_l_b = master_rig.data.bones.get("leftUpperArm")
+    el_l_b = master_rig.data.bones.get("leftLowerArm")
+    ha_l_b = master_rig.data.bones.get("leftHand")
+    sh_l_p = np.array((master_rig.matrix_world @ sh_l_b.head_local)[:], dtype=np.float32) if sh_l_b else np.array([0.16, 0.0, master_min_z + 0.80 * master_h], dtype=np.float32)
+    el_l_p = np.array((master_rig.matrix_world @ el_l_b.head_local)[:], dtype=np.float32) if el_l_b else np.array([0.32, 0.0, master_min_z + 0.68 * master_h], dtype=np.float32)
+    ha_l_p = np.array((master_rig.matrix_world @ ha_l_b.head_local)[:], dtype=np.float32) if ha_l_b else np.array([0.48, 0.0, master_min_z + 0.56 * master_h], dtype=np.float32)
+    u_len = max(0.10, float(np.linalg.norm(el_l_p - sh_l_p)))
+    f_len = max(0.10, float(np.linalg.norm(ha_l_p - el_l_p)))
+    arm_len = u_len + f_len
+    sh_x_abs = abs(float(sh_l_p[0]))
+
+    def _arm_t(ax_v: float, y_v: float, z_v: float) -> Tuple[bool, float]:
+        p_s = np.array([ax_v, y_v, z_v], dtype=np.float32)
+        d_u, t_u = _seg_dist_np(p_s, sh_l_p, el_l_p, clamp_end=True)
+        d_f, t_f = _seg_dist_np(p_s, el_l_p, ha_l_p, clamp_end=False)
+        if d_u <= d_f:
+            d_perp = d_u
+            t_a = (t_u * u_len) / arm_len
+        else:
+            d_perp = d_f
+            t_a = (u_len + t_f * f_len) / arm_len
+        return (ax_v > sh_x_abs + 0.015 and d_perp < 0.145 and t_a > 0.0), t_a
+
     nbytes = (n + 7) // 8
     bits = bytearray(nbytes)
     hidden = 0
@@ -1190,9 +1318,34 @@ def compute_vrm_body_hide_mask(
         fz = float(frac_z[i])
         ax = abs(float(xs[i]))
         y = float(ys[i])
+        z = float(zs[i])
         # Never hide head/face/ears/upper neck center; hide outer shoulders up to collar top on full-coverage outfits
         if full_coverage:
             if fz >= collar_frac + 0.025 or (fz >= collar_frac - 0.008 and ax < 0.072):
+                continue
+            bits[i >> 3] |= 1 << (i & 7)
+            hidden += 1
+            continue
+        # Selino (long plum diplomat coat w/ standing collar & bare orc hands — hide 100% of Master chest!)
+        if cfg["expose_open_v_chest"]:
+            if fz >= 0.885:
+                continue
+            if fz >= collar_frac - 0.004 and ax < 0.062:
+                continue
+            on_a, t_a = _arm_t(ax, y, z)
+            if on_a and t_a > 0.84:
+                continue
+            bits[i >> 3] |= 1 << (i & 7)
+            hidden += 1
+            continue
+        # Brenna (forged cuirass w/ rolled short sleeves exposing arm & neck rune tattoos)
+        if cfg["expose_forearms"] and not cfg["expose_midriff"]:
+            if fz >= 0.855:
+                continue
+            if fz >= 0.822 and ax < 0.072:
+                continue
+            on_a, t_a = _arm_t(ax, y, z)
+            if on_a and t_a > 0.35:
                 continue
             bits[i >> 3] |= 1 << (i & 7)
             hidden += 1
@@ -1206,10 +1359,7 @@ def compute_vrm_body_hide_mask(
         # Keep Mira midriff window visible (above waist belt so belt buckle stays clean)
         if cfg["expose_midriff"] and (0.574 <= fz <= 0.648) and (ax < 0.082) and (y < 0.00):
             continue
-        # Keep Selino open-V neckline visible
-        if cfg["expose_open_v_chest"] and (0.725 <= fz <= collar_frac) and (ax < 0.056) and (y < -0.02):
-            continue
-        # Keep exposed arms/forearms/hands visible (Brenna tattoos, Mira forearms/hands, Selino hands)
+        # Keep exposed arms/forearms/hands visible (Mira forearms/hands)
         if ax / max_ax > sleeve_x_frac - 0.02 and fz > 0.40:
             continue
         # Hide covered legs/feet/hips completely for partial outfits too (0 thigh/boot clipping!)
@@ -1646,7 +1796,7 @@ def main() -> None:
 
             # 1) OUTFIT
             decimate_object(outfit_obj, cfg["outfit_max_tris"])
-            body_mask = compute_vrm_body_hide_mask(vrm_skin_pos, vrm_sp_delta, outfit_obj, cfg, m_min_z, m_h)
+            body_mask = compute_vrm_body_hide_mask(vrm_skin_pos, vrm_sp_delta, outfit_obj, rig_obj, cfg, m_min_z, m_h)
             outfit_mat = make_meshy_gltf_material(f"Outfit_{cfg['outfit_id']}_meshy", tex_bundle["outfit"], double_sided=True)
             outfit_obj.data.materials.clear()
             outfit_obj.data.materials.append(outfit_mat)
@@ -1687,7 +1837,7 @@ def main() -> None:
 
             # 2) HAIR (only for designated variants)
             if not args.skip_hair and variant in cfg["hair_variants"]:
-                fit_hair_to_master_head(hair_obj, rig_obj, eval_verts, m_min_z, m_h)
+                fit_hair_to_master_head(hair_obj, body_obj, rig_obj, eval_verts, cfg, m_min_z, m_h)
                 decimate_object(hair_obj, cfg["hair_max_tris"])
                 hair_mat = make_meshy_gltf_material(f"Hair_Meshy_{cfg['hair_id']}", tex_bundle["hair"], double_sided=True)
                 hair_obj.data.materials.clear()
