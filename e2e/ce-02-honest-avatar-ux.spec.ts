@@ -56,7 +56,7 @@ test('CE-02: honest trait notice, collapsed unsupported morph groups, editable c
   expect(await speciesSelect.evaluate((el) => el.tagName.toLowerCase())).not.toBe('select');
   expect(await speciesSelect.getAttribute('role')).toBe('combobox');
 
-  // On the CC-07B master VRM, all 75 body/face morph targets + Alter (sd_age) are live (76 sliders incl. Age + Height).
+  // On the CC-08B master VRM, all 75 body/face morph targets + Alter (sd_age) + 10 muscle-visibility sliders are live (86 sliders incl. Age + Height).
   await expect(page.getByTestId('avatar-morph-age')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId('avatar-morph-body-unsupported')).toHaveCount(0);
   await expect(page.getByTestId('avatar-morph-face-unsupported')).toHaveCount(0);
@@ -77,7 +77,7 @@ test('CE-02: honest trait notice, collapsed unsupported morph groups, editable c
       }
     }
   }
-  await expect(morphEditor.locator('[role="slider"]')).toHaveCount(76);
+  await expect(morphEditor.locator('[role="slider"]')).toHaveCount(86);
 
   // Verify themed Radix Select opens, picks Elf, and preset confirm dialog shows honest 75-of-75 count.
   await speciesSelect.click();

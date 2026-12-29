@@ -146,7 +146,7 @@ test('CC-01: all 7 species, 3 genders, 23+1 live bipolar morphs, age, and LiveAc
   await expect(page.getByTestId('avatar-morph-age')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('avatar-morph-body-unsupported')).toHaveCount(0);
   await expect(page.getByTestId('avatar-morph-face-unsupported')).toHaveCount(0);
-  // CC-02/CC-05A/CC-07B: Expand Experten-Feintuning and all body/face region accordions before asserting all 76 sliders (75 morphs + Age).
+  // CC-02/CC-05A/CC-07B/CC-08B: Expand Experten-Feintuning and all body/face region accordions before asserting all 86 sliders (75 morphs + Age + 10 muscle-visibility sliders).
   const expertToggle = page.getByTestId('avatar-face-expert-toggle');
   await expect(expertToggle).toBeVisible({ timeout: 30_000 });
   if ((await expertToggle.getAttribute('aria-expanded')) !== 'true') {
@@ -162,7 +162,7 @@ test('CC-01: all 7 species, 3 genders, 23+1 live bipolar morphs, age, and LiveAc
       }
     }
   }
-  await expect(morphEditor.locator('[role="slider"]')).toHaveCount(76);
+  await expect(morphEditor.locator('[role="slider"]')).toHaveCount(86);
 
   // Switch camera to face close-up and test isolated Alter (sd_age).
   await page.getByTestId('avatar-camera-frame-face').click();
