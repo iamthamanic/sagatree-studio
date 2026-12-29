@@ -12,6 +12,7 @@ import type {
 } from '../../../domains/world/atlas';
 import {
   TERRA_CONA_REALMS,
+  listTerraConaBlueprintPlaces,
   terraConaCityWorldRadius,
   type TerraConaBuildingArchetype,
   type TerraConaBuildingKind,
@@ -24,6 +25,7 @@ import {
   TerraConaStylePackId,
   TerraConaTreeKind,
 } from '../../../domains/world/terra-cona';
+import { resolveCityGroundTintHex } from './atlas-three-city-ground-palettes';
 
 type LoadedAssetPart = {
   readonly geometry: THREE.BufferGeometry;
@@ -40,6 +42,7 @@ export type TerraConaCityHubInfo = {
   readonly z: number;
   readonly radius: number;
   readonly active: boolean;
+  readonly tintHex: number;
 };
 
 export type TerraConaBuildingPickHit = {
@@ -313,37 +316,107 @@ export {
   HEAVY_FABRIC_ASSET_IDS,
 };
 
+const REALM_BY_CAPITAL = new Map(TERRA_CONA_REALMS.map((r) => [r.capital, r]));
+const REALM_BY_ID = new Map(TERRA_CONA_REALMS.map((r) => [r.id, r]));
+
+type PrecomputedSettlementHub = {
+  readonly x: number;
+  readonly z: number;
+  readonly radius: number;
+  readonly activateRSq: number;
+  readonly tintHex: number;
+};
+
+let cachedSettlementHubs: readonly PrecomputedSettlementHub[] | null = null;
+function getSettlementHubs(): readonly PrecomputedSettlementHub[] {
+  if (cachedSettlementHubs) return cachedSettlementHubs;
+  const out: PrecomputedSettlementHub[] = [];
+  for (const place of listTerraConaBlueprintPlaces()) {
+    if (place.tier === 'capital') continue;
+    const activateR = Math.max(24, place.worldRadiusWu * 3.2);
+    const realm = REALM_BY_ID.get(place.realmId);
+    out.push({
+      x: place.x,
+      z: place.z,
+      radius: Math.max(10, place.worldRadiusWu * 1.15),
+      activateRSq: activateR * activateR,
+      tintHex: resolveCityGroundTintHex(realm?.stylePack ?? 'euro-civic', realm?.capital),
+    });
+  }
+  cachedSettlementHubs = out;
+  return out;
+}
+
 export function findNearestTerraConaCityHub(
   cameraX: number,
   cameraZ: number,
-  hubScratch: { x: number; z: number; radius: number; active: boolean },
+  hubScratch: { x: number; z: number; radius: number; active: boolean; tintHex: number },
   enabled: boolean,
   cityAnchors: ReadonlyMap<string, { x: number; z: number; radius: number }>,
 ): TerraConaCityHubInfo {
-      let bestDistSq = Infinity;
-    let best: { x: number; z: number; radius: number } | null = null;
-    for (const anchor of cityAnchors.values()) {
-      const dx = anchor.x - cameraX;
-      const dz = anchor.z - cameraZ;
-      const dSq = dx * dx + dz * dz;
-      if (dSq < bestDistSq) {
-        bestDistSq = dSq;
-        best = anchor;
-      }
-    }
-    if (!best) {
-      hubScratch.x = 0;
-      hubScratch.z = 0;
-      hubScratch.radius = 0;
-      hubScratch.active = false;
-      return hubScratch;
-    }
-    hubScratch.x = best.x;
-    hubScratch.z = best.z;
-    hubScratch.radius = best.radius;
-    hubScratch.active = true;
+  if (!enabled) {
+    hubScratch.x = 0;
+    hubScratch.z = 0;
+    hubScratch.radius = 0;
+    hubScratch.active = false;
+    hubScratch.tintHex = 0x9c9484;
     return hubScratch;
   }
+  let bestDistSq = Infinity;
+  let bestX = 0;
+  let bestZ = 0;
+  let bestR = 0;
+  let bestTint = 0x9c9484;
+  let found = false;
+
+  for (const [capital, anchor] of cityAnchors) {
+    const activateCapR = Math.max(95, anchor.radius * 3.4);
+    const dx = anchor.x - cameraX;
+    const dz = anchor.z - cameraZ;
+    const dSq = dx * dx + dz * dz;
+    if (dSq <= activateCapR * activateCapR && dSq < bestDistSq) {
+      bestDistSq = dSq;
+      bestX = anchor.x;
+      bestZ = anchor.z;
+      bestR = anchor.radius;
+      const realm = REALM_BY_CAPITAL.get(capital);
+      bestTint = resolveCityGroundTintHex(realm?.stylePack ?? 'euro-civic', capital);
+      found = true;
+    }
+  }
+
+  // Also cover all 184 visited/nearby secondary settlements (precomputed, zero per-frame Map lookups).
+  const settlements = getSettlementHubs();
+  for (let i = 0; i < settlements.length; i += 1) {
+    const s = settlements[i]!;
+    const dx = s.x - cameraX;
+    const dz = s.z - cameraZ;
+    const dSq = dx * dx + dz * dz;
+    if (dSq <= s.activateRSq && dSq < bestDistSq) {
+      bestDistSq = dSq;
+      bestX = s.x;
+      bestZ = s.z;
+      bestR = s.radius;
+      bestTint = s.tintHex;
+      found = true;
+    }
+  }
+
+  if (!found) {
+    hubScratch.x = 0;
+    hubScratch.z = 0;
+    hubScratch.radius = 0;
+    hubScratch.active = false;
+    hubScratch.tintHex = 0x9c9484;
+    return hubScratch;
+  }
+  hubScratch.x = bestX;
+  hubScratch.z = bestZ;
+  hubScratch.radius = bestR;
+  hubScratch.active = true;
+  hubScratch.tintHex = bestTint;
+  return hubScratch;
+}
 
 export function dequantizeGeometryToFloat32(geometry: THREE.BufferGeometry): void {
   for (const key of Object.keys(geometry.attributes)) {

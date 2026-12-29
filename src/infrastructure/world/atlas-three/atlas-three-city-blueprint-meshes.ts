@@ -23,6 +23,12 @@ import type {
 } from '../../../domains/world/city-blueprint';
 import type { AtlasThreeCityBlueprintMaterialKit } from './atlas-three-city-blueprint-materials';
 import {
+  buildGateToOverlandConnectors,
+  buildMergedTerrainConformingRibbons,
+  buildTerrainConformingPlazaGeometry,
+  convertBlueprintPolylineRibbons,
+} from './atlas-three-city-ground-streets';
+import {
   mountCityBlueprintMeshyDetail,
   planCityBlueprintMeshyAssets,
   type CityBlueprintGlbProvider,
@@ -30,7 +36,6 @@ import {
 } from './atlas-three-city-blueprint-meshy';
 import type { ResolvedRenderItem } from './atlas-three-terra-cona-types';
 
-const DEG2RAD = Math.PI / 180;
 const UV_TILE_RATE = 0.28;
 
 export function blueprintToWorld(
@@ -315,43 +320,57 @@ export function buildCityBlueprintDetailGroup(args: {
     }
   }
 
-  // 2) Canals ONLY (flat lake polygons omitted so ocean/shoreline shader shines cleanly)
-  for (const canal of bp.water.canals) {
-    const geo = buildRibbonGeometry(canal.points, Math.max(0.35, canal.width * unitPerCu * 0.68), bp, anchorX, anchorZ, worldDiameter, sampleY, 0.05);
-    if (geo) {
-      const m = new THREE.Mesh(geo, materials.waterMat);
-      m.name = `atlas3:city-bp-canal:${place.slug}:${canal.id}`;
+  // 2) Merged terrain-conforming canals (culture-tuned water, 1 draw call per city)
+  if (bp.water.canals.length > 0) {
+    const canalGeo = buildMergedTerrainConformingRibbons({
+      ribbons: convertBlueprintPolylineRibbons(bp.water.canals, bp, anchorX, anchorZ, worldDiameter, 0.68, 0.35),
+      anchorX,
+      anchorZ,
+      sampleY,
+      centerYOffset: 0.045,
+      curbYOffset: 0.03,
+      skirtDrop: 0.16,
+    });
+    if (canalGeo) {
+      const m = new THREE.Mesh(canalGeo, materials.getCanalWaterMaterial(realm.stylePack));
+      m.name = `atlas3:city-bp-canal:${place.slug}:merged`;
       group.add(m);
     }
   }
 
-  // 3) PBR Cobblestone Plazas & Streets (world-space UVs)
+  // 3) Tessellated terrain-conforming plazas, merged streets & overland gate connectors
+  const plazaMat = materials.getPlazaMaterial(realm.stylePack, place.capitalName);
+  const streetMat = materials.getStreetMaterial(realm.stylePack, place.capitalName);
   for (const plaza of bp.plazas) {
-    const p = blueprintToWorld(plaza.cx, plaza.cy, bp, anchorX, anchorZ, worldDiameter);
-    const rx = Math.max(0.4, plaza.rx * unitPerCu);
-    const ry = Math.max(0.4, plaza.ry * unitPerCu);
-    const geo = new THREE.CircleGeometry(1, 24);
-    geo.rotateX(-Math.PI * 0.5);
-    const uvAttr = geo.getAttribute('uv');
-    for (let i = 0; i < uvAttr.count; i += 1) {
-      uvAttr.setXY(i, uvAttr.getX(i) * rx * UV_TILE_RATE * 2, uvAttr.getY(i) * ry * UV_TILE_RATE * 2);
-    }
-    const m = new THREE.Mesh(geo, materials.plazaMat);
-    m.position.set(p.wx - anchorX, sampleY(p.wx, p.wz) + 0.06, p.wz - anchorZ);
-    m.scale.set(rx, 1, ry);
-    m.rotation.y = -plaza.rot * DEG2RAD;
+    const geo = buildTerrainConformingPlazaGeometry({ plaza, bp, anchorX, anchorZ, worldDiameter, sampleY });
+    const m = new THREE.Mesh(geo, plazaMat);
     m.receiveShadow = true;
     m.name = `atlas3:city-bp-plaza:${place.slug}:${plaza.id}`;
     group.add(m);
   }
-  for (const street of bp.streets) {
-    const geo = buildRibbonGeometry(street.points, Math.max(0.24, street.width * unitPerCu), bp, anchorX, anchorZ, worldDiameter, sampleY, 0.055);
-    if (geo) {
-      const m = new THREE.Mesh(geo, materials.streetMat);
+  if (bp.streets.length > 0) {
+    const streetGeo = buildMergedTerrainConformingRibbons({
+      ribbons: convertBlueprintPolylineRibbons(bp.streets, bp, anchorX, anchorZ, worldDiameter, 1.0, 0.24),
+      anchorX,
+      anchorZ,
+      sampleY,
+      centerYOffset: 0.082,
+      curbYOffset: 0.068,
+      skirtDrop: 0.2,
+    });
+    if (streetGeo) {
+      const m = new THREE.Mesh(streetGeo, streetMat);
       m.receiveShadow = true;
-      m.name = `atlas3:city-bp-street:${place.slug}:${street.id}`;
+      m.name = `atlas3:city-bp-street:${place.slug}:merged`;
       group.add(m);
     }
+  }
+  const connectorGeo = buildGateToOverlandConnectors({ bp, anchorX, anchorZ, worldDiameter, sampleY });
+  if (connectorGeo) {
+    const m = new THREE.Mesh(connectorGeo, streetMat);
+    m.receiveShadow = true;
+    m.name = `atlas3:city-bp-street:${place.slug}:connectors`;
+    group.add(m);
   }
 
   // 4) Extruded 3D PBR City Walls (+Y battlement cap + masonry flanks + round stone bastion towers)

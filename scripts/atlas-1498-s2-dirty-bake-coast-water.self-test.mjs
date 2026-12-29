@@ -236,14 +236,14 @@ try {
   }
   assert.equal(mismatches, 0, `incremental dirty-rect bake must have bit-exact parity with full bake, got ${mismatches} diffs`);
 
-  // 6) Shader contracts: sampler budgets, cache key -v22, unbound fallback, Nyquist & depth gates
+  // 6) Shader contracts: sampler budgets, cache key -v23, unbound fallback, Nyquist & depth gates
   const terrainShader = fs.readFileSync(
     path.join(root, 'src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts'),
     'utf8',
   );
   const customTerrainSamplers = terrainShader.match(/uniform\s+sampler2D\s+\w+/g) ?? [];
   assert.equal(customTerrainSamplers.length, 10, `expected 9 PBR/political + 1 fallback sampler2D, got ${customTerrainSamplers.length}`);
-  assert.ok(terrainShader.includes("'-v22'") || terrainShader.includes('-v22'), 'terrain shader cache key must be bumped to -v22');
+  assert.ok(terrainShader.includes("'-v23'") || terrainShader.includes('-v23'), 'terrain shader cache key must be bumped to -v23');
   assert.ok(terrainShader.includes('dot(vAtlasBake, vAtlasBake)'), 'missing unbound aTerrainBake fallback guard');
   assert.ok(terrainShader.includes('shoreElevGate'), 'sdfBeach must be elevation-gated');
   assert.ok(terrainShader.includes('isTomarak'), 'sandBand/sdfBeach must exclude Tomarak');

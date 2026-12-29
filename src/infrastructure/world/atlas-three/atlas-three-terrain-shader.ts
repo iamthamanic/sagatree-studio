@@ -75,6 +75,7 @@ export function enhanceWorldTerrainMaterial(
       shader.uniforms.uTerraConaActive = terraCona.active;
       shader.uniforms.uTerraConaSpan = terraCona.span;
       shader.uniforms.uTerraConaCityHub = terraCona.cityHub;
+      shader.uniforms.uTerraConaCityGroundTint = terraCona.cityGroundTint;
       shader.uniforms.uTerraConaPolitical = terraCona.political;
       shader.uniforms.uTerraConaPoliticalMap = terraCona.politicalMap;
       shader.uniforms.uTerraConaPoliticalReady = terraCona.politicalReady;
@@ -143,6 +144,7 @@ varying vec3 vAtlasBake;
 ${terraCona ? `uniform float uTerraConaActive;
 uniform float uTerraConaSpan;
 uniform vec4 uTerraConaCityHub;
+uniform vec3 uTerraConaCityGroundTint;
 uniform float uTerraConaPolitical;
 uniform sampler2D uTerraConaPoliticalMap;
 uniform float uTerraConaPoliticalReady;
@@ -353,17 +355,22 @@ ${buildSolavisTerrainScreeGlsl()}`,
       float sdfWetRim = (1.0 - smoothstep(-0.03, 0.14, bakeSafe.y + (micro - 0.5) * 0.02)) * smoothstep(-0.08, 0.04, bakeSafe.y) * wetRimElev * (1.0 - isRock * 0.55);
       pbrGround *= mix(1.0, 0.62, clamp(max(wetLip * 0.72, sdfWetRim * 0.88), 0.0, 0.92));
 
-      // Real CC0 cobblestone PBR splatting inside the nearest visible capital hub
+      // Unified culture-calibrated cobblestone/earth city-ground zone (zero new sampler2D units)
       if (uTerraConaCityHub.w > 0.5) {
         float cityDist = length(wp - uTerraConaCityHub.xy);
         float hubR = max(uTerraConaCityHub.z, 0.001);
-        float cityMask = 1.0 - smoothstep(hubR * 0.30, hubR * 0.92, cityDist);
-        vec3 cobbleCol = mix(vec3(0.22, 0.19, 0.14), vec3(0.32, 0.28, 0.22), micro);
+        float edgeNoise = (macro - 0.5) * hubR * 0.18 + (mid - 0.5) * hubR * 0.10;
+        float cityMask = (1.0 - smoothstep(hubR * 0.56, hubR * 0.88, cityDist + edgeNoise))
+          * smoothstep(0.18, 0.75, wy) * (1.0 - isCliff * 0.85);
+        vec3 baseTint = uTerraConaCityGroundTint;
+        vec3 cobbleCol = baseTint * (0.80 + 0.32 * micro);
         if (uPbrReady > 0.5) {
-          cobbleCol = sampleDualScale(uPbrCobble, wp, 0.18, smoothstep(0.25, 0.75, macro)) * vec3(0.95, 0.90, 0.82);
+          vec3 rawCobble = sampleDualScale(uPbrCobble, wp, 0.19, smoothstep(0.25, 0.75, macro));
+          float cLum = dot(rawCobble, vec3(0.2126, 0.7152, 0.0722));
+          cobbleCol = mix(baseTint * (0.78 + 0.44 * cLum), rawCobble * baseTint * 1.65, 0.40);
         }
-        vec3 earthCol = mix(vec3(0.20, 0.16, 0.09), vec3(0.11, 0.18, 0.06), smoothstep(0.25, 0.78, mid));
-        pbrGround = mix(pbrGround, mix(earthCol, cobbleCol, cityMask * 0.74), cityMask * 0.56 * (1.0 - isRock));
+        float districtVar = 0.92 + 0.14 * mid + 0.06 * (fine - 0.5);
+        pbrGround = mix(pbrGround, cobbleCol * districtVar, cityMask * 0.92);
       }
 
       // Subtle biome-tinted atmospheric haze (#1429 #10 light, softened so it never washes out plains)
@@ -418,7 +425,13 @@ ${enableDetailShader && terraCona ? `{
       float rockMaskN = smoothstep(0.09, 0.34, slopeN);
       float cityMaskN = 0.0;
       if (uTerraConaCityHub.w > 0.5) {
-        cityMaskN = (1.0 - smoothstep(uTerraConaCityHub.z * 0.30, uTerraConaCityHub.z * 0.92, length(nWp - uTerraConaCityHub.xy))) * (1.0 - rockMaskN);
+        float macroN = atlasRotFbm(vAtlasWpW * 0.009 + vec2(3.7, -2.1));
+        float midN = atlasRotFbm(ATLAS_ROT * vAtlasWpW * 0.068 + vec2(-5.2, 8.4));
+        float hubRN = max(uTerraConaCityHub.z, 0.001);
+        float edgeNoiseN = (macroN - 0.5) * hubRN * 0.18 + (midN - 0.5) * hubRN * 0.10;
+        float cliffN = smoothstep(0.12, 0.34, slopeN);
+        cityMaskN = (1.0 - smoothstep(hubRN * 0.56, hubRN * 0.88, length(nWp - uTerraConaCityHub.xy) + edgeNoiseN))
+          * smoothstep(0.18, 0.75, vAtlasWorldPos.y) * (1.0 - cliffN * 0.85);
       }
       vec3 gNor = rockMaskN < 0.98 ? sampleDualScale(uPbrGroundNor, vAtlasWpW, 0.075, 0.5) * 2.0 - 1.0 : vec3(0.0, 0.0, 1.0);
       if (cityMaskN > 0.02) {
@@ -465,11 +478,17 @@ ${enableDetailShader && terraCona ? `{
     float rR = clamp(sampleTriplanar(uPbrGroundRough, vAtlasWorldPos, vAtlasWorldNormal, 0.115).g * 0.85, 0.56, 0.86);
     sampledRough = mix(gR, rR, rockR);
     if (uTerraConaCityHub.w > 0.5) {
-      float cMaskR = (1.0 - smoothstep(uTerraConaCityHub.z * 0.30, uTerraConaCityHub.z * 0.92, length(vAtlasWorldPos.xz - uTerraConaCityHub.xy))) * (1.0 - rockR);
+      float macroR = atlasRotFbm(vAtlasWpW * 0.009 + vec2(3.7, -2.1));
+      float midR = atlasRotFbm(ATLAS_ROT * vAtlasWpW * 0.068 + vec2(-5.2, 8.4));
+      float hubRR = max(uTerraConaCityHub.z, 0.001);
+      float edgeNoiseR = (macroR - 0.5) * hubRR * 0.18 + (midR - 0.5) * hubRR * 0.10;
+      float cliffR = smoothstep(0.12, 0.34, slopeR);
+      float cMaskR = (1.0 - smoothstep(hubRR * 0.56, hubRR * 0.88, length(vAtlasWorldPos.xz - uTerraConaCityHub.xy) + edgeNoiseR))
+        * smoothstep(0.18, 0.75, wyR) * (1.0 - cliffR * 0.85);
       if (cMaskR > 0.02) {
-        float cBase = texture2D(uPbrGroundRough, vAtlasWorldPos.xz * 0.18).g;
-        float cR = clamp(cBase * 0.82, 0.48, 0.82);
-        sampledRough = mix(sampledRough, cR, cMaskR * 0.78);
+        float cBase = texture2D(uPbrGroundRough, vAtlasWorldPos.xz * 0.19).g;
+        float cR = clamp(cBase * 0.86, 0.58, 0.90);
+        sampledRough = mix(sampledRough, cR, cMaskR * 0.85);
       }
     }
   }` : ''}
@@ -567,7 +586,7 @@ if (all(greaterThan(atlasFallbackHeightBounds.zw, vec2(0.0)))) {
     }
   };
   mat.customProgramCacheKey = () =>
-    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v22`;
+    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v23`;
   mat.needsUpdate = true;
   return mat;
 }

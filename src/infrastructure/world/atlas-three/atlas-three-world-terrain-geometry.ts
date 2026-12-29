@@ -18,6 +18,7 @@ import {
   TERRA_CONA_RELIEF_WORLD_EXTENT,
 } from '../../../domains/world/terra-cona';
 import { blendTerrainVertexColor, terrainColorAt } from './atlas-three-scene';
+import { applyUrbanCoreTerracing } from './atlas-three-city-ground-palettes';
 import { bakeTerrainChunkSurfaceChannels } from './atlas-three-terrain-bake';
 import type { AtlasThreeTileCacheStats } from './atlas-three-tile-cache';
 
@@ -44,6 +45,7 @@ export type TerraConaTerrainUniforms = {
   readonly mapReady: { value: number };
   readonly span: { value: number };
   readonly cityHub: { value: THREE.Vector4 };
+  readonly cityGroundTint: { value: THREE.Color };
   readonly political: { value: number };
   readonly politicalMap: { value: THREE.DataTexture | null };
   readonly politicalReady: { value: number };
@@ -112,13 +114,22 @@ export function buildTerrainChunkGeometry(
   stitch?: AtlasTerrainChunkEdgeStitch,
 ): { readonly geometry: THREE.BufferGeometry; readonly triangleCount: number } {
   const { resolution: res, heights } = sampleWorldChunkHeightGrid(source, descriptor);
-  if (stitch) {
-    stitchChunkGridBoundaryHeights(heights, res, stitch);
-  }
   const stride = res + 1;
   const { minX, minZ, maxX, maxZ } = descriptor.boundsWorld;
   const stepX = (maxX - minX) / res;
   const stepZ = (maxZ - minZ) / res;
+  if (source.baseRelief) {
+    for (let r = 0; r <= res; r += 1) {
+      const wz = minZ + r * stepZ;
+      for (let c = 0; c <= res; c += 1) {
+        const idx = r * stride + c;
+        heights[idx] = applyUrbanCoreTerracing(source, minX + c * stepX, wz, heights[idx] ?? 0);
+      }
+    }
+  }
+  if (stitch) {
+    stitchChunkGridBoundaryHeights(heights, res, stitch);
+  }
   // Subtle monotonic lift by LOD level so finer chunks always win depth over L0 coarse base
   // without burying fine settlement architecture (~0.18 wu tall at Dornhain scale).
   const lodLift = descriptor.lodLevel * TERRAIN_LOD_LIFT_STEP;
@@ -133,7 +144,9 @@ export function buildTerrainChunkGeometry(
     if (c >= 0 && c <= res && r >= 0 && r <= res) {
       return heights[r * stride + c] ?? 0;
     }
-    return sampleWorldHeight(source, minX + c * stepX, minZ + r * stepZ);
+    const wx = minX + c * stepX;
+    const wz = minZ + r * stepZ;
+    return applyUrbanCoreTerracing(source, wx, wz, sampleWorldHeight(source, wx, wz));
   };
 
   // Pre-bake hillshade/horizon AO (.x), signed coastline distance (.y), and cavity (.z)

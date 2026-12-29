@@ -31,6 +31,7 @@ import {
   type TerraConaTerrainUniforms,
   TerrainChunkNode,
 } from './atlas-three-world-terrain-geometry';
+import { applyUrbanCoreTerracing } from './atlas-three-city-ground-palettes';
 
 export type WorldTerrainLifecycleContext = {
   readonly rootGroup: THREE.Group;
@@ -170,7 +171,7 @@ export function setTerrainSource(
       ctx.rebuildHeightTextureFromBounds(
         source.worldBounds,
         source.revisionKey,
-        (wx, wz) => sampleWorldHeight(source, wx, wz),
+        (wx, wz) => applyUrbanCoreTerracing(source, wx, wz, sampleWorldHeight(source, wx, wz)),
         { waterLevel: source.waterLevel, dirtyWorldBounds: ctx.lastDirtyBounds },
       );
     }
@@ -234,7 +235,17 @@ export function setTerrainCatalog(
     ctx.rebuildHeightTextureFromBounds(
       { minX, minZ, maxX, maxZ },
       catalog.revisionKey,
-      (wx, wz) => sampleCatalogWorldHeight(catalog, wx, wz),
+      (wx, wz) => {
+        let src = primarySource;
+        for (const candidate of ctx.regionSources.values()) {
+          const b = candidate.worldBounds;
+          if (wx >= b.minX && wx <= b.maxX && wz >= b.minZ && wz <= b.maxZ) {
+            src = candidate;
+            break;
+          }
+        }
+        return applyUrbanCoreTerracing(src, wx, wz, sampleCatalogWorldHeight(catalog, wx, wz));
+      },
       {
         waterLevel: catalog.waterLevel ?? primarySource.waterLevel,
         dirtyWorldBounds: ctx.lastDirtyBounds,
