@@ -1,8 +1,8 @@
 # Composition Gate — homebrew-editor-hb01-hb03
 
 - Feature slug: `homebrew-editor-hb01-hb03`
-- HEAD_SHA: db6c62c2b3faab9952c4919beb131025cccb2578
-- BASE_SHA: 964657776ca3943fecfd83cb572423e0a0486c3e
+- HEAD_SHA: 97171a8c2912f6c6cd79590c677123ca2711d420
+- BASE_SHA: 335abc23ad10291f3716bc38e5fe82353a441690
 - Date: 2026-12-29
 - Verdict: CLEAR
 - Acceptance tier: `scripts/import-core-ability-catalog.mjs --check` (PASS: 150/150 mechanics, 450/450 variants, 75/75 valid paths, 5 fixed core, 0 duplicates), `scripts/hb-01-03-homebrew-editor.self-test.mjs` (PASS: domain, Geisterjäger, real SQLite + Hono HTTP security/IDOR/V1-immutability/409/429/upgrade/rollback), `scripts/mig-309-rulesets.self-test.mjs` (PASS), `scripts/mp-r01-ruleset-kernel.self-test.mjs` (PASS), `scripts/mp-r02-sagatree-core-ruleset.self-test.mjs` (PASS), `scripts/architecture-boundary-check.mjs` (PASS, loc-ratchet pinned=59), `scripts/stack-migration-edge-source-contracts.mjs` (PASS, 0 stale), `scripts/stack-migration-edge-contracts.mjs` (PASS, 0 stale), `npm run lint` (PASS, 37 files), `npm run typecheck` (PASS, 37 files), `npm run build` (PASS, 8.24s), `e2e/homebrew-editor-hb03.spec.ts` via `scripts/browser-e2e-with-host.mjs` (PASS, 7.9s; screenshots `hb03-desktop-dark.png`, `hb03-desktop-light.png`, `hb03-mobile-test.png` visually inspected via `read_file`).
