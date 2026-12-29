@@ -1,7 +1,7 @@
 # Composition Gate — atlas-zone-planner-s2
 
-- HEAD_SHA: 448dd5d9656e03879e9847be0dd754ebb6c4d3f0
-- BASE_SHA: 6559086fb863faca7b01493a2f44609913815f6c
+- HEAD_SHA: 6645a998534d6877ffa513f203624ea4620e0951
+- BASE_SHA: 8fa78deb563c5f790ab0373726bebfee270e4e82
 - Date: 2026-12-30
 - HOP_DIGEST: d6bdf88d19c3cf8edd797d2cee839d9cfe014804950c3bb81eb3adc3eebca63f
 - Acceptance tier: product-e2e
