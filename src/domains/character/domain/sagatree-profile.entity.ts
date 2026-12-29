@@ -15,6 +15,11 @@ import type {
   SagaTreeSpecializationRecordDto,
   SagaTreeSpecializationSource,
 } from '../../rules/sagatree/skill-progression';
+import type {
+  SagaTreeAbilityChoicesByLevel,
+  SagaTreeAbilitySettingKey,
+  SAGATREE_ABILITY_CATALOG_VERSION,
+} from '../../rules/sagatree/abilities';
 import type { SagaTreeSpeciesTraitOptionKey } from '../../rules/sagatree/species-trait-options';
 import type { CharacterAttributesDto } from './character.entity';
 
@@ -75,6 +80,10 @@ export interface SagaTreeProfileDto {
   baseAttributes?: CharacterAttributesDto;
   attributeAdvances?: SagaTreeAttributeAdvancesDto;
   presetReleaseMode?: SagaTreePresetReleaseMode;
+  abilityCatalogVersion?: typeof SAGATREE_ABILITY_CATALOG_VERSION;
+  abilitySetting?: SagaTreeAbilitySettingKey;
+  level1EssenceAbilityId?: string;
+  abilityChoicesByLevel?: SagaTreeAbilityChoicesByLevel;
   drive: number;
   momentum: number;
 }

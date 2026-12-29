@@ -3,6 +3,9 @@
  * Location: src/domains/character/use-cases/assert-character-persistence.ts
  */
 import {
+  validateSagaTreeAbilityBuild,
+} from '../../rules/sagatree/abilities';
+import {
   applySagaTreeAttributeAdvances,
   isValidSagaTreeAttributeBuild,
   type SagaTreeAttributeAdvances,
@@ -64,6 +67,30 @@ export function assertValidSagaTreeSkillPersistence(
   );
 }
 
+export function assertValidSagaTreeAbilityPersistence(
+  profile: SagaTreeProfileDto,
+  level: number,
+): void {
+  const hasAny =
+    profile.abilityCatalogVersion !== undefined ||
+    profile.abilitySetting !== undefined ||
+    profile.level1EssenceAbilityId !== undefined ||
+    profile.abilityChoicesByLevel !== undefined;
+  if (!hasAny) return;
+  const validation = validateSagaTreeAbilityBuild({
+    archetype: profile.archetype,
+    essence: profile.essence,
+    level,
+    abilityCatalogVersion: profile.abilityCatalogVersion,
+    abilitySetting: profile.abilitySetting,
+    level1EssenceAbilityId: profile.level1EssenceAbilityId,
+    abilityChoicesByLevel: profile.abilityChoicesByLevel,
+  });
+  if (!validation.valid) {
+    throw new Error(`Invalid SagaTree ability build: ${validation.errors.join('; ')}`);
+  }
+}
+
 export function assertValidSagaTreeCharacterPersistence(
   attributes: CharacterAttributesDto,
   skills: SagaTreeSkillRankMap,
@@ -72,4 +99,5 @@ export function assertValidSagaTreeCharacterPersistence(
 ): void {
   assertValidSagaTreeAttributePersistence(attributes, profile, level);
   assertValidSagaTreeSkillPersistence(skills, profile, level);
+  assertValidSagaTreeAbilityPersistence(profile, level);
 }

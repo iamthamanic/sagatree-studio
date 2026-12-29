@@ -14,3 +14,4 @@ export * from './items';
 export * from './npc-creature-power';
 export * from './probe';
 export * from './combat-create-opportunity';
+export * from './abilities';
