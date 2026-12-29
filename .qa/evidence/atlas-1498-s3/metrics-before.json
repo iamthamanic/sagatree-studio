@@ -1,0 +1,20 @@
+{
+  "phase": "before",
+  "metrics": {
+    "mid-dornell-high": {
+      "triangles": 1496449
+    },
+    "near-dornell-high": {
+      "triangles": 1113957
+    },
+    "topdown-forests-high": {
+      "triangles": 1561849
+    },
+    "near-dornell-balanced": {
+      "triangles": 780751
+    },
+    "political-grid-high": {
+      "triangles": 100484
+    }
+  }
+}

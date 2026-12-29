@@ -101,6 +101,8 @@ export class AtlasThreePostFx {
     readonly political: boolean;
     readonly topDown?: boolean;
     readonly viewSpan?: number;
+    readonly pitchRad?: number;
+    readonly reducedMotion?: boolean;
     readonly weather?: 'clear' | 'rain' | 'storm';
     readonly fog?: 'clear' | 'mist' | 'dense';
     readonly camera: THREE.Camera;
@@ -120,6 +122,10 @@ export class AtlasThreePostFx {
       lightingMode: params.lightingMode,
       indoor: params.indoor,
       political: params.political,
+      topDown: params.topDown ?? false,
+      viewSpan: params.viewSpan,
+      pitchRad: params.pitchRad,
+      reducedMotion: params.reducedMotion,
       weather: params.weather,
       fog: params.fog,
     });

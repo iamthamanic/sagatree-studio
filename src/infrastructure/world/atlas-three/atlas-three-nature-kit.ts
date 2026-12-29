@@ -68,7 +68,7 @@ export function disposeSharedNatureTextures(): void {
   }
 }
 
-function loadFoliageTexture(kind: TerraConaTreeKind): THREE.Texture | null {
+export function loadFoliageTexture(kind: TerraConaTreeKind): THREE.Texture | null {
   if (!foliageTexLoader) return null;
   const url = FOLIAGE_TEX_URLS[kind];
   const cached = foliageTexCache.get(url);

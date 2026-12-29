@@ -147,14 +147,22 @@ export class AtlasThreeMistLayer {
     readonly lightingMode: AtlasThreeLightingMode;
     readonly elapsedSec: number;
     readonly fogPreset?: 'none' | 'mist' | 'dense';
+    readonly hazeFade?: number;
     readonly reducedMotion?: boolean;
   }): void {
     if (this.disposed) return;
+    const hazeFade =
+      params.hazeFade === undefined
+        ? 1
+        : Number.isFinite(params.hazeFade)
+          ? Math.max(0, Math.min(1, params.hazeFade))
+          : 0;
     const visible =
       params.enabled &&
       !params.political &&
       !params.topDown &&
-      params.presetId !== 'lite';
+      params.presetId !== 'lite' &&
+      hazeFade > 0.005;
     this.group.visible = visible;
     if (!visible) return;
     const valleyMistBoost =
@@ -167,7 +175,7 @@ export class AtlasThreeMistLayer {
           : params.presetId === 'high'
             ? 0.19
             : 0.13;
-    this.mat.opacity = baseOpacity * valleyMistBoost;
+    this.mat.opacity = baseOpacity * valleyMistBoost * hazeFade;
     const reduced = params.reducedMotion ?? detectPrefersReducedMotion();
     const t = reduced ? 0 : params.elapsedSec;
     for (let i = 0; i < this.anchors.length; i += 1) {

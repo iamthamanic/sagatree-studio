@@ -161,6 +161,7 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
           weather: ctx.atmosphereState?.weather ?? 'clear',
         });
       if (!needsFullRate && now - ctx.lastIdleRenderMs < IDLE_RENDER_INTERVAL_MS) {
+        ctx.fx.noteNonFullRateFrame();
         return;
       }
       ctx.renderDirty = false;
@@ -211,6 +212,7 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
         weather: ctx.atmosphereState?.weather ?? 'clear',
         fogPreset: ctx.atmosphereState?.fogPreset ?? 'none',
         viewSpan: ctx.view.span,
+        pitchRad: ctx.view.pitchRad,
         shadowHalf: ctx.lightingCache.lastShadowHalf,
         sun: ctx.sun,
         focusX: ctx.view.x,
@@ -228,11 +230,14 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
       if (ctx.lastRenderAtMs > 0) {
         const dt = now - ctx.lastRenderAtMs;
         if (dt > 0 && dt < 250) {
+          ctx.fx.recordFrameTime(dt, now, needsFullRate && !resized);
           ctx.fpsSamples.push(1000 / dt);
           if (ctx.fpsSamples.length > 45) ctx.fpsSamples.shift();
           let sum = 0;
           for (const s of ctx.fpsSamples) sum += s;
           ctx.lastFps = Math.round((sum / ctx.fpsSamples.length) * 10) / 10;
+        } else {
+          ctx.fx.noteNonFullRateFrame();
         }
       }
       ctx.lastRenderAtMs = now;

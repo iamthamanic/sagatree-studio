@@ -205,7 +205,23 @@ export class AtlasThreeTerraConaWorldFoliage {
   private lastImpostorRevKey: string | null = null;
   private lastReducedMotion = false;
   private cachedImpostorSamples: readonly SolavisImpostorTreeSample[] | null = null;
+  private externalImpostorOverride = false;
+  private externalGrassOverride = false;
   private disposed = false;
+
+  getCachedImpostorSamples(): readonly SolavisImpostorTreeSample[] {
+    return this.cachedImpostorSamples ?? [];
+  }
+
+  setExternalImpostorOverride(active: boolean): void {
+    this.externalImpostorOverride = active;
+    if (active) this.impostors.setVisible(false);
+  }
+
+  setExternalGrassOverride(active: boolean): void {
+    this.externalGrassOverride = active;
+    if (active) this.focusRug.setVisible(false);
+  }
 
   attachToScene(scene: THREE.Scene): void {
     scene.add(this.impostors.group, this.focusRug.group);
@@ -217,25 +233,30 @@ export class AtlasThreeTerraConaWorldFoliage {
 
   sync(input: TerraConaWorldFoliageSyncInput): void {
     if (this.disposed) return;
-    // Hide vertical crossed impostors in political, indoor, or straight top-down views
+    const sampleY = input.sampleGroundY ?? sampleTerraConaReliefElevation;
+    const revKey = input.terrainRevKey ?? '';
+    const useDefaultCache = revKey === '' && input.sampleGroundY === undefined;
+    // Keep continental sample cache warm even in top-down when external octahedral impostors consume it
+    if (
+      input.enabled &&
+      !input.political &&
+      !input.indoor &&
+      (this.lastImpostorRevKey !== revKey || !this.cachedImpostorSamples)
+    ) {
+      this.cachedImpostorSamples = buildContinentalImpostorSamples(sampleY, useDefaultCache);
+      this.lastImpostorRevKey = revKey;
+      this.lastImpostorTier = null;
+    }
+    // Hide legacy vertical crossed impostors in political, indoor, straight top-down, or when octahedral takes over
     const showImpostors = input.enabled && !input.political && !input.indoor && !input.topDown;
     if (!showImpostors) {
       this.impostors.setVisible(false);
       this.focusRug.setVisible(false);
       return;
     }
-
-    const sampleY = input.sampleGroundY ?? sampleTerraConaReliefElevation;
-    const revKey = input.terrainRevKey ?? '';
-    const useDefaultCache = revKey === '' && input.sampleGroundY === undefined;
-    if (this.lastImpostorRevKey !== revKey || !this.cachedImpostorSamples) {
-      this.cachedImpostorSamples = buildContinentalImpostorSamples(sampleY, useDefaultCache);
-      this.lastImpostorRevKey = revKey;
-      this.lastImpostorTier = null;
-    }
     if (this.lastImpostorTier !== input.qualityTier) {
       const cap = SOLAVIS_WORLD_IMPOSTOR_CAPS[input.qualityTier];
-      this.impostors.setInstances(this.cachedImpostorSamples, cap);
+      this.impostors.setInstances(this.cachedImpostorSamples ?? [], cap);
       this.lastImpostorTier = input.qualityTier;
     }
 
@@ -249,11 +270,15 @@ export class AtlasThreeTerraConaWorldFoliage {
     } else {
       this.impostors.updateBubble(0, 0, 0, 0, 1.0);
     }
-    this.impostors.setVisible(true);
+    this.impostors.setVisible(!this.externalImpostorOverride);
 
     const reducedMotion = detectPrefersReducedMotion();
     this.lastReducedMotion = reducedMotion;
     this.focusRug.updateTime(input.elapsedSec, reducedMotion);
+    if (this.externalGrassOverride) {
+      this.focusRug.setVisible(false);
+      return;
+    }
     this.focusRug.sync({
       cameraX: input.focusX,
       cameraZ: input.focusZ,

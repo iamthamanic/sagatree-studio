@@ -7,22 +7,26 @@ import * as THREE from 'three';
 import type { AtlasGraphicsPresetId } from '../../../domains/world/atlas';
 import {
   SolavisAudio,
+  SolavisDynamicResolutionController,
   SolavisStage,
   createSolavisGroundBounceEnvTarget,
   detectPrefersReducedMotion,
   detectSoftwareWebGlRenderer,
   type SolavisAcousticPresetId,
   type SolavisAudioSnapshot,
+  type SolavisDynamicResolutionSnapshot,
   type SolavisQualityTier,
   type SolavisStageSnapshot,
 } from '../../solavis-engine';
 import type { AtlasThreeEnvironmentRig } from './atlas-three-environment-rig';
 import { AtlasThreeCsmAndCloudController } from './atlas-three-csm-clouds';
+import { AtlasThreeGrassTufts } from './atlas-three-grass-tufts';
 import { createAtlasThreeIblController, type AtlasThreeIblController } from './atlas-three-ibl';
 import { AtlasThreeLandmarkFx } from './atlas-three-landmark-fx';
 import { AtlasThreeMistLayer } from './atlas-three-mist-layer';
 import { AtlasThreeNahzoomFx } from './atlas-three-nahzoom-fx';
 import { AtlasThreeNightLightsLayer } from './atlas-three-night-lights';
+import { AtlasThreeOctahedralForest } from './atlas-three-octahedral-forest';
 import { AtlasThreePostFx } from './atlas-three-postfx';
 import {
   INDOOR_LIGHTING,
@@ -34,6 +38,7 @@ import {
   resolveTerraConaGroundBounceTint,
   type MountedForestBubbleState,
 } from './atlas-three-terra-cona-world-foliage';
+import { evaluateAtlasViewCurves } from './atlas-three-view-curves';
 import { AtlasThreeVolcanoLandmark } from './atlas-three-volcano-landmark';
 
 export type AtlasThreeRuntimeFxSyncParams = {
@@ -52,6 +57,7 @@ export type AtlasThreeRuntimeFxSyncParams = {
   readonly weather?: 'clear' | 'rain' | 'storm';
   readonly fogPreset?: 'none' | 'mist' | 'dense';
   readonly viewSpan?: number;
+  readonly pitchRad?: number;
   readonly shadowHalf?: number;
   readonly sun?: THREE.DirectionalLight;
   readonly focusX?: number;
@@ -76,7 +82,11 @@ export class AtlasThreeRuntimeFx {
   private readonly landmarkFx: AtlasThreeLandmarkFx;
   private readonly fusaiVolcano: AtlasThreeVolcanoLandmark;
   private readonly worldFoliage: AtlasThreeTerraConaWorldFoliage;
+  private readonly octahedralForest: AtlasThreeOctahedralForest;
+  private readonly grassTufts: AtlasThreeGrassTufts;
+  private readonly dynRes: SolavisDynamicResolutionController;
   private readonly csmClouds: AtlasThreeCsmAndCloudController;
+  private readonly onReady: () => void;
   private readonly sunDirScratch = new THREE.Vector3();
   private readonly sunColorScratch = new THREE.Color();
   readonly audio = new SolavisAudio({ muted: true, muteOnHidden: true });
@@ -87,7 +97,10 @@ export class AtlasThreeRuntimeFx {
   private lastLightingMode: AtlasThreeLightingMode = 'day';
   private lastFocusX = 820;
   private lastFocusZ = 620;
-  private readonly softwareWebGl: boolean;
+  private readonly softwareWebGlInitial: boolean;
+  private softwareWebGl: boolean;
+  private dynResWasEnabled = false;
+  private prevFrameEligibleForDynRes = false;
   private disposed = false;
 
   constructor(
@@ -97,6 +110,7 @@ export class AtlasThreeRuntimeFx {
     onReady: () => void,
   ) {
     this.softwareWebGl = detectSoftwareWebGlRenderer(renderer);
+    this.softwareWebGlInitial = this.softwareWebGl;
     const daySpec = OUTDOOR_LIGHTING.day;
     const fallbackRT = createSolavisGroundBounceEnvTarget(renderer, {
       skyZenith: daySpec.skyZenith,
@@ -116,7 +130,16 @@ export class AtlasThreeRuntimeFx {
     this.nahzoomFx = new AtlasThreeNahzoomFx();
     this.landmarkFx = new AtlasThreeLandmarkFx();
     this.fusaiVolcano = new AtlasThreeVolcanoLandmark();
+    this.onReady = onReady;
     this.worldFoliage = new AtlasThreeTerraConaWorldFoliage();
+    this.octahedralForest = new AtlasThreeOctahedralForest();
+    this.grassTufts = new AtlasThreeGrassTufts();
+    // Start disabled so constructor never overrides an initial `lite` or `indoor` DPR cap.
+    this.dynRes = new SolavisDynamicResolutionController(renderer, {
+      qualityTier: 'high',
+      enabled: false,
+      isSoftwareWebGl: this.softwareWebGlInitial,
+    });
     this.csmClouds = new AtlasThreeCsmAndCloudController();
     this.mistLayer.group.visible = false;
     this.nightLights.group.visible = false;
@@ -129,6 +152,8 @@ export class AtlasThreeRuntimeFx {
       this.nahzoomFx.group,
       this.landmarkFx.group,
       this.fusaiVolcano.group,
+      this.octahedralForest.group,
+      this.grassTufts.group,
     );
     this.worldFoliage.attachToScene(scene);
   }
@@ -144,6 +169,10 @@ export class AtlasThreeRuntimeFx {
     if (this.envRig.meadowMat.uniforms.uPostFxActive) {
       this.envRig.meadowMat.uniforms.uPostFxActive.value = val;
     }
+    if (this.envRig.gridMat.uniforms.uPostFxActive) {
+      this.envRig.gridMat.uniforms.uPostFxActive.value = val;
+    }
+    this.octahedralForest.setPostFxActive(active);
   }
 
   syncAndRender(params: AtlasThreeRuntimeFxSyncParams): void {
@@ -157,6 +186,29 @@ export class AtlasThreeRuntimeFx {
     if (!this.audio.getState().muted) {
       this.syncAudioLayers();
     }
+    const viewSpan = params.viewSpan ?? 1200;
+    const focusX = params.focusX ?? 0;
+    const focusZ = params.focusZ ?? 0;
+    const weather = params.weather ?? 'clear';
+    const reducedMotion = detectPrefersReducedMotion();
+    const tier = mapAtlasPresetToSolavisTier(params.presetId);
+    const curves = evaluateAtlasViewCurves({
+      presetId: params.presetId,
+      viewSpan,
+      pitchRad: params.pitchRad,
+      political: params.political,
+      topDown: params.topDown,
+      indoor: params.indoor,
+      reducedMotion,
+    });
+    // Keep indoor DPR cap under `applyRuntimeScaleQualityHints` authority (disable dynRes indoors/lite/SW).
+    const enableDynRes = params.presetId !== 'lite' && !params.indoor && !this.softwareWebGl;
+    this.dynRes.setQualityTier(tier);
+    this.dynRes.setEnabled(enableDynRes);
+    if (enableDynRes && !this.dynResWasEnabled) {
+      this.dynRes.reset();
+    }
+    this.dynResWasEnabled = enableDynRes;
     this.ibl.syncLightingMode(this.scene, params.lightingMode, params.indoor);
     this.mistLayer.sync({
       enabled: isWorldTc && !params.indoor,
@@ -166,6 +218,8 @@ export class AtlasThreeRuntimeFx {
       lightingMode: params.lightingMode,
       elapsedSec: params.elapsedSec,
       fogPreset: params.fogPreset,
+      hazeFade: curves.hazeFade,
+      reducedMotion,
     });
     this.nightLights.sync({
       enabled: isWorldTc && !params.indoor,
@@ -174,10 +228,6 @@ export class AtlasThreeRuntimeFx {
       lightingMode: params.lightingMode,
       elapsedSec: params.elapsedSec,
     });
-    const viewSpan = params.viewSpan ?? 1200;
-    const focusX = params.focusX ?? 0;
-    const focusZ = params.focusZ ?? 0;
-    const weather = params.weather ?? 'clear';
     this.nahzoomFx.sync({
       enabled: isWorldTc && !params.indoor,
       presetId: params.presetId,
@@ -208,17 +258,33 @@ export class AtlasThreeRuntimeFx {
       presetId: params.presetId,
       lightingMode: params.lightingMode,
       elapsedSec: params.elapsedSec,
-      reducedMotion: detectPrefersReducedMotion(),
+      reducedMotion,
     });
     this.lastLightingMode = params.lightingMode;
     this.lastFocusX = focusX;
     this.lastFocusZ = focusZ;
+    // Sync grass tufts before worldFoliage so legacy Focus Rug never builds on the same frame.
+    const grassTier: SolavisQualityTier = this.softwareWebGl && tier === 'high' ? 'balanced' : tier;
+    const grassCount = this.grassTufts.sync({
+      enabled: isWorldTc && !params.indoor && params.presetId !== 'lite',
+      political: params.political,
+      indoor: params.indoor,
+      topDown: params.topDown,
+      qualityTier: grassTier,
+      viewSpan,
+      focusX,
+      focusZ,
+      elapsedSec: params.elapsedSec,
+      terrainRevKey: params.terrainRevKey,
+      sampleGroundY: params.sampleGroundY,
+    });
+    this.worldFoliage.setExternalGrassOverride(grassCount > 0);
     this.worldFoliage.sync({
       enabled: isWorldTc && !params.indoor,
       political: params.political,
       indoor: params.indoor,
       topDown: params.topDown,
-      qualityTier: mapAtlasPresetToSolavisTier(params.presetId),
+      qualityTier: tier,
       viewSpan,
       focusX,
       focusZ,
@@ -227,7 +293,6 @@ export class AtlasThreeRuntimeFx {
       sampleGroundY: params.sampleGroundY,
       mountedForestBubble: params.mountedForestBubble,
     });
-    const reducedMotion = detectPrefersReducedMotion();
     const spec = params.indoor
       ? INDOOR_LIGHTING
       : (OUTDOOR_LIGHTING[params.lightingMode] ?? OUTDOOR_LIGHTING.day);
@@ -245,6 +310,7 @@ export class AtlasThreeRuntimeFx {
       political: params.political,
       topDown: params.topDown,
       viewSpan,
+      pitchRad: params.pitchRad,
       shadowHalf: params.shadowHalf ?? Math.max(80, viewSpan * 0.8),
       focusX,
       focusZ,
@@ -268,6 +334,8 @@ export class AtlasThreeRuntimeFx {
       political: params.political,
       topDown: params.topDown,
       viewSpan,
+      pitchRad: params.pitchRad,
+      reducedMotion,
       weather,
       fog: params.fogPreset === 'mist' || params.fogPreset === 'dense' ? params.fogPreset : 'clear',
       camera: params.camera,
@@ -276,11 +344,127 @@ export class AtlasThreeRuntimeFx {
     });
     const usePostFx = this.postFx.isEnabled();
     this.setPostFxShaderFlag(usePostFx);
-    if (usePostFx && this.postFx.render()) {
+    const octActive = this.octahedralForest.sync({
+      renderer: this.renderer,
+      enabled: isWorldTc && !params.indoor && params.presetId !== 'lite',
+      political: params.political,
+      indoor: params.indoor,
+      qualityTier: tier,
+      samples: this.worldFoliage.getCachedImpostorSamples(),
+      terrainRevKey: params.terrainRevKey ?? '',
+      elapsedSec: params.elapsedSec,
+      sunDirection: [this.sunDirScratch.x, this.sunDirScratch.y, this.sunDirScratch.z],
+      sunColor: this.sunColorScratch,
+      sunIntensity: Math.min(2.4, sunIntensity * 0.65),
+      fogColor: spec.skyHorizon,
+      fogDensity: curves.hazeFade * 0.00055,
+      opacity: curves.impostorOpacity,
+      postFxActive: usePostFx,
+      bubble: params.mountedForestBubble ?? null,
+      onReady: this.onReady,
+    });
+    this.worldFoliage.setExternalImpostorOverride(octActive);
+    if (usePostFx) {
+      this.renderPostFxWithSharpOverlays(params.camera, params.topDown);
       return;
     }
     this.setPostFxShaderFlag(false);
     this.renderer.render(this.scene, params.camera);
+  }
+
+  /**
+   * Dedicated Post-PostFX overlay pass: keeps unoccluded gizmos/brushes and top-down tactical
+   * grid unblurred & untinted while preserving depth occlusion in oblique 3D views.
+   */
+  private renderPostFxWithSharpOverlays(camera: THREE.Camera, topDown: boolean): void {
+    const overlayNodes: THREE.Object3D[] = [];
+    const addDepthFreeLeaves = (root: THREE.Object3D): void => {
+      if (!root.visible) return;
+      root.traverse((node) => {
+        if (!node.visible) return;
+        const mat = (node as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+        if (!mat) return;
+        const isDepthFree = Array.isArray(mat)
+          ? mat.every((m) => m.depthTest === false)
+          : mat.depthTest === false;
+        if (isDepthFree) overlayNodes.push(node);
+      });
+    };
+    const gridInOverlayPass = topDown && this.envRig.gridMesh.visible;
+    if (gridInOverlayPass) overlayNodes.push(this.envRig.gridMesh);
+    addDepthFreeLeaves(this.envRig.terrainBrush.group);
+    addDepthFreeLeaves(this.envRig.gizmoGroup);
+    for (const child of this.scene.children) {
+      if (child.visible && child.userData?.atlasPostFxOverlay === true) {
+        child.traverse((node) => overlayNodes.push(node));
+      }
+    }
+    if (overlayNodes.length === 0) {
+      if (!this.postFx.render()) {
+        this.setPostFxShaderFlag(false);
+        this.renderer.render(this.scene, camera);
+      }
+      return;
+    }
+    const savedMasks: Array<{ readonly obj: THREE.Object3D; readonly mask: number }> = [];
+    const savedCamMask = camera.layers.mask;
+    const savedAutoClear = this.renderer.autoClear;
+    const savedInfoAutoReset = this.renderer.info.autoReset;
+    const savedBackground = this.scene.background;
+    const prevGridPostFx = this.envRig.gridMat.uniforms.uPostFxActive?.value ?? 0;
+    try {
+      for (const node of overlayNodes) {
+        savedMasks.push({ obj: node, mask: node.layers.mask });
+        node.layers.set(1);
+      }
+      camera.layers.set(0);
+      const rendered = this.postFx.render();
+      if (!rendered) {
+        this.setPostFxShaderFlag(false);
+        camera.layers.mask = savedCamMask;
+        for (const e of savedMasks) e.obj.layers.mask = e.mask;
+        this.renderer.render(this.scene, camera);
+        return;
+      }
+      if (gridInOverlayPass && this.envRig.gridMat.uniforms.uPostFxActive) {
+        this.envRig.gridMat.uniforms.uPostFxActive.value = 0.0;
+      }
+      this.renderer.autoClear = false;
+      this.renderer.info.autoReset = false;
+      // Suppress color-background clearing during layer-1 overlay render so PostFX output stays intact.
+      this.scene.background = null;
+      this.renderer.clearDepth();
+      camera.layers.set(1);
+      this.renderer.render(this.scene, camera);
+    } finally {
+      this.scene.background = savedBackground;
+      if (this.envRig.gridMat.uniforms.uPostFxActive) {
+        this.envRig.gridMat.uniforms.uPostFxActive.value = prevGridPostFx;
+      }
+      for (const e of savedMasks) e.obj.layers.mask = e.mask;
+      camera.layers.mask = savedCamMask;
+      this.renderer.autoClear = savedAutoClear;
+      this.renderer.info.autoReset = savedInfoAutoReset;
+    }
+  }
+
+  noteNonFullRateFrame(): void {
+    this.prevFrameEligibleForDynRes = false;
+  }
+
+  recordFrameTime(frameTimeMs: number, nowMs: number, eligible = true): boolean {
+    if (this.disposed) return false;
+    if (!eligible) {
+      this.prevFrameEligibleForDynRes = false;
+      return false;
+    }
+    const canSample = this.prevFrameEligibleForDynRes;
+    this.prevFrameEligibleForDynRes = true;
+    return canSample ? this.dynRes.recordFrame(frameTimeMs, nowMs) : false;
+  }
+
+  getDynamicResolutionSnapshot(): SolavisDynamicResolutionSnapshot {
+    return this.dynRes.getSnapshot();
   }
 
   private syncAudioLayers(): void {
@@ -356,7 +540,13 @@ export class AtlasThreeRuntimeFx {
   }
 
   hasActiveAnimatedFoliage(): boolean {
-    return !this.disposed && !this.softwareWebGl && this.worldFoliage.hasActiveWindAnimation();
+    return (
+      !this.disposed &&
+      !this.softwareWebGl &&
+      (this.worldFoliage.hasActiveWindAnimation() ||
+        this.octahedralForest.hasActiveWindAnimation() ||
+        this.grassTufts.hasActiveWindAnimation())
+    );
   }
 
   hasActiveAmbientAnimation(params: {
@@ -375,6 +565,8 @@ export class AtlasThreeRuntimeFx {
       hasWater ||
       hasParticles ||
       this.worldFoliage.hasActiveWindAnimation() ||
+      this.octahedralForest.hasActiveWindAnimation() ||
+      this.grassTufts.hasActiveWindAnimation() ||
       this.csmClouds.hasActiveCloudShadows()
     );
   }
@@ -383,13 +575,19 @@ export class AtlasThreeRuntimeFx {
     this.postFx.handleContextLost();
     this.nahzoomFx.handleContextLost();
     this.worldFoliage.handleContextLost();
+    this.octahedralForest.handleContextLost();
+    this.grassTufts.handleContextLost();
     this.csmClouds.handleContextLost();
+    this.prevFrameEligibleForDynRes = false;
   }
 
   handleContextRestored(onReady: () => void): void {
     if (this.disposed) return;
+    this.softwareWebGl = detectSoftwareWebGlRenderer(this.renderer);
     this.postFx.handleContextRestored();
     this.worldFoliage.handleContextRestored();
+    this.octahedralForest.handleContextRestored();
+    this.grassTufts.handleContextRestored();
     this.csmClouds.handleContextRestored();
     this.ibl.dispose(this.scene);
     try {
@@ -414,6 +612,7 @@ export class AtlasThreeRuntimeFx {
     if (this.disposed) return;
     this.disposed = true;
     this.audio.dispose();
+    this.dynRes.dispose();
     this.csmClouds.dispose();
     this.postFx.dispose();
     this.scene.remove(
@@ -422,7 +621,11 @@ export class AtlasThreeRuntimeFx {
       this.nahzoomFx.group,
       this.landmarkFx.group,
       this.fusaiVolcano.group,
+      this.octahedralForest.group,
+      this.grassTufts.group,
     );
+    this.octahedralForest.dispose();
+    this.grassTufts.dispose();
     this.worldFoliage.detachFromScene(this.scene);
     this.worldFoliage.dispose();
     this.mistLayer.dispose();
