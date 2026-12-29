@@ -334,3 +334,8 @@ export {
   buildSolavisTerrainScreeGlsl,
   type SolavisTerrainScreeConfig,
 } from './world-terrain-scree';
+
+export {
+  SolavisCanvasMaskCache,
+  type SolavisMaskCompositeLayer,
+} from './canvas-mask-compositor';

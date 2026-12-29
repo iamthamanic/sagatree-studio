@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `88dfcf1ec19ddd56cfbb500a5053a0feaa49055ed98a92d310d1dd782835c19e`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `34e6c888dac352ac84dedff213829c14484b9f87db932437f1ba150b31977ba5`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -576,58 +576,18 @@ export function isBodyTattooLayer(layer: AvatarSkinLayerV1): boolean {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts:42
+### src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts:20
 
 ```ts
 export class AvatarBodyTattooCache {
-  private maskData: Uint8Array | null = null;
-  private maskW = 0;
-  private maskH = 0;
-  private loading = false;
-  private failed = false;
-  private loadToken = 0;
-  private activeImg: HTMLImageElement | null = null;
-  private disposed = false;
+  private readonly cache = new SolavisCanvasMaskCache(DWARVEN_ARMS_NECK_MASK_URL);
 
   hasReadyMask(): boolean {
-    return this.maskData !== null && this.maskW > 0 && this.maskH > 0;
+    return this.cache.hasReadyMask();
   }
 
   ensureLoaded(onReady: () => void): void {
-    if (this.disposed || this.maskData || this.loading || this.failed) return;
-    if (typeof Image === 'undefined' || typeof document === 'undefined') return;
-    this.loading = true;
-    const token = ++this.loadToken;
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    this.activeImg = img;
-    img.onload = () => {
-      img.onload = null;
-      img.onerror = null;
-      if (this.disposed || token !== this.loadToken || this.activeImg !== img) return;
-      this.activeImg = null;
-      this.loading = false;
-      const w = Math.max(64, Math.min(1024, img.naturalWidth || 1024));
-      const h = Math.max(64, Math.min(1024, img.naturalHeight || w));
-      const buf = readMaskBuffer(img, w, h);
-      if (buf) {
-        this.maskData = buf;
-        this.maskW = w;
-        this.maskH = h;
-        onReady();
-      } else {
-        this.failed = true;
-      }
-    };
-    img.onerror = () => {
-      img.onload = null;
-      img.onerror = null;
-      if (token !== this.loadToken || this.activeImg !== img) return;
-      this.activeImg = null;
-      this.loading = false;
-      this.failed = true;
-    };
-    img.src = DWARVEN_ARMS_NECK_MASK_URL;
+    this.cache.ensureLoaded(onReady);
   }
 
   /**
@@ -640,56 +600,24 @@ export class AvatarBodyTattooCache {
     baseRgb: [number, number, number],
     layers: readonly AvatarSkinLayerV1[],
   ): void {
-    const mask = this.maskData;
-    const mw = this.maskW;
-    const mh = this.maskH;
-    if (!mask || mw <= 0 || mh <= 0 || layers.length === 0) return;
-    const active = layers.filter((l) => l.enabled && isBodyTattooLayer(l) && l.opacity > 0.01);
-    if (active.length === 0) return;
-
-    const img = ctx.getImageData(0, 0, size, size);
-    const px = img.data;
-    const sameSize = mw === size && mh === size;
-
-    for (const layer of active) {
-      const inkRgb = mixRgb(hexToRgb(layer.color), baseRgb, 0.14);
-      const opacity = Math.max(0, Math.min(1, layer.opacity));
-      for (let y = 0; y < size; y += 1) {
-        const my = sameSize ? y : Math.min(mh - 1, Math.floor((y * mh) / size));
-        const rowOff = my * mw;
-        const dstRow = y * size;
-        for (let x = 0; x < size; x += 1) {
-          const mx = sameSize ? x : Math.min(mw - 1, Math.floor((x * mw) / size));
-          const mv = mask[rowOff + mx];
-          if (mv < 12) continue;
-          const a = (mv / 255) * opacity;
-          const p = (dstRow + x) * 4;
-          px[p] = Math.round(px[p] * (1 - a) + inkRgb[0] * a);
-          px[p + 1] = Math.round(px[p + 1] * (1 - a) + inkRgb[1] * a);
-          px[p + 2] = Math.round(px[p + 2] * (1 - a) + inkRgb[2] * a);
-        }
-      }
+    const active: SolavisMaskCompositeLayer[] = [];
+    for (const layer of layers) {
+      if (!layer.enabled || !isBodyTattooLayer(layer) || layer.opacity <= 0.01) continue;
+      active.push({
+        colorRgb: mixRgb(hexToRgb(layer.color), baseRgb, 0.14),
+        opacity: layer.opacity,
+      });
     }
-    ctx.putImageData(img, 0, 0);
+    if (active.length === 0) return;
+    this.cache.compositeOntoCanvas(ctx, size, active);
   }
 
   reset(): void {
-    this.loadToken += 1;
-    if (this.activeImg) {
-      this.activeImg.onload = null;
-      this.activeImg.onerror = null;
-      this.activeImg = null;
-    }
-    this.loading = false;
-    this.failed = false;
+    this.cache.reset();
   }
 
   dispose(): void {
-    this.disposed = true;
-    this.reset();
-    this.maskData = null;
-    this.maskW = 0;
-    this.maskH = 0;
+    this.cache.dispose();
   }
 }
 ```
@@ -17560,7 +17488,7 @@ async function invokeHostCharacterLore(
 | `src/domains/session/media/media-plane-contract.ts` | `7cba204291a86a1159b961048280899541f95c102abad8e2c8f61e7662ba8c1b` |
 | `src/infrastructure/character/avatar/avatar-animation-runtime.ts` | `89675e644b5905e6b63f2fe0c13ae24c4733d9312d3853ce97f11d0b675bfc70` |
 | `src/infrastructure/character/avatar/avatar-asset-manifests.ts` | `c0e4474978e3a23da83aaac0fd67ce67662f853dd41f90fb64f27032379258b9` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts` | `794b2533596f0f234e65774bcc06c3537504844d85d2fea62ad853d9c6dc5bed` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts` | `afbde90ccf42e3e597a6d5faa332166f472a4fe2adc3fa785d724ea715f79f63` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts` | `ab2f23f5c1c8c36cb128a062a289e8976670c7fc8f250a4798c1d1a7959fdad9` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-decals.ts` | `bb370bcc5b409b9dd4d579e4e68f806c0a75c7a2783bec384d59691ca21c46af` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-hair.ts` | `c851819d4c76b1fafcbc0e828903a06d8e02cd2f2a4260816a9b6ec87d335c75` |
@@ -17681,6 +17609,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/solavis-engine/audio-presets.ts` | `144cfbb811fd6e97c12ab2bb7d7e54080037afadcc0519c3c9e1627cad81cb4f` |
 | `src/infrastructure/solavis-engine/audio-types.ts` | `c55347db55103169f9143f4bef75356f86cae113c02cc69c789ae75315fbbb14` |
 | `src/infrastructure/solavis-engine/audio.ts` | `75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130` |
+| `src/infrastructure/solavis-engine/canvas-mask-compositor.ts` | `5a6460b61ae4f94b41a101f45077a9f9fa0d33a2ef01f0a641ce2178def26bb1` |
 | `src/infrastructure/solavis-engine/character-lod.ts` | `fd8040ae8b1645934ea9789c796bd0e8d471b7a918c42133f58d87e4c47a473f` |
 | `src/infrastructure/solavis-engine/cloud-shadows.ts` | `919a10bd4ef32560068791689bfa97794451dc837d96d8132e6f6fbbaa9cf152` |
 | `src/infrastructure/solavis-engine/director.ts` | `9b98009252b32aca54db7669ab538493d6476df01abd08ebf1c842d0095f1671` |
@@ -17690,7 +17619,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/solavis-engine/ibl.ts` | `46eea1dace144237097514f14aef5c75159e4cbbb35d10b6cc8ad11c63a9b9d7` |
 | `src/infrastructure/solavis-engine/impostor-shaders.ts` | `0a8cab134f281c7f45a2e78baf3cfa1a7f105d07ca0d23a10ea100e2a663d7cd` |
 | `src/infrastructure/solavis-engine/impostor.ts` | `8c55cb1671c142c68231f21a52f165bc2cd8d314441c59ae1faf8e940c19cde6` |
-| `src/infrastructure/solavis-engine/index.ts` | `545fcd425fafc4275df475b48cbcf4a0a67d48616acb58455626e0588a05215c` |
+| `src/infrastructure/solavis-engine/index.ts` | `136a64e849e0bb2c0893b0c00bb56bd0da5a84c5b988d5380bbd01468a024fa3` |
 | `src/infrastructure/solavis-engine/moods.ts` | `3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621` |
 | `src/infrastructure/solavis-engine/outline.ts` | `2e2b671d43bef02b1877e52bf3a947448dd43629f6537251b031fd4739f1a47b` |
 | `src/infrastructure/solavis-engine/pbr.ts` | `36b01235edd46b04aaf2bb4fa332c5d9b6c152db5a935ca1cceadf7895fa0fbf` |

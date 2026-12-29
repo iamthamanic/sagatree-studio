@@ -13,7 +13,7 @@
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
-      "sha256": "794b2533596f0f234e65774bcc06c3537504844d85d2fea62ad853d9c6dc5bed"
+      "sha256": "afbde90ccf42e3e597a6d5faa332166f472a4fe2adc3fa785d724ea715f79f63"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
@@ -1326,6 +1326,10 @@
       "sha256": "75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130"
     },
     {
+      "path": "src/infrastructure/solavis-engine/canvas-mask-compositor.ts",
+      "sha256": "5a6460b61ae4f94b41a101f45077a9f9fa0d33a2ef01f0a641ce2178def26bb1"
+    },
+    {
       "path": "src/infrastructure/solavis-engine/character-lod.ts",
       "sha256": "fd8040ae8b1645934ea9789c796bd0e8d471b7a918c42133f58d87e4c47a473f"
     },
@@ -1363,7 +1367,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "545fcd425fafc4275df475b48cbcf4a0a67d48616acb58455626e0588a05215c"
+      "sha256": "136a64e849e0bb2c0893b0c00bb56bd0da5a84c5b988d5380bbd01468a024fa3"
     },
     {
       "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -9056,6 +9060,14 @@
       "text": "interface ActiveLayerHandle {\n  readonly id: string;\n  readonly role: SolavisAudioLayerRole;\n  readonly source: SolavisBufferSourceNodeLike;\n  readonly filter: SolavisFilterNodeLike;\n  readonly panner: SolavisPannerNodeLike | null;\n  readonly gain: SolavisGainNodeLike;\n  readonly startedAt: number;\n  volume: number;\n  occluded: boolean;\n  cleanupTimer: ReturnType<typeof setTimeout> | null;\n  stopped: boolean;\n}"
     },
     {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisMaskCompositeLayer",
+      "path": "src/infrastructure/solavis-engine/canvas-mask-compositor.ts",
+      "line": 9,
+      "endLine": 12,
+      "text": "export interface SolavisMaskCompositeLayer {\n  readonly colorRgb: readonly [number, number, number];\n  readonly opacity: number;\n}"
+    },
+    {
       "kind": "TypeAliasDeclaration",
       "name": "SolavisCharacterLodTier",
       "path": "src/infrastructure/solavis-engine/character-lod.ts",
@@ -10188,11 +10200,19 @@
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
-      "line": 10,
-      "endLine": 10,
+      "line": 9,
+      "endLine": 9,
       "module": "../../../domains/character/avatar",
       "resolvedPath": "src/domains/character/avatar/index.ts",
       "expression": "import type { AvatarSkinLayerV1 } from '../../../domains/character/avatar';"
+    },
+    {
+      "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
+      "line": 10,
+      "endLine": 10,
+      "module": "../../solavis-engine",
+      "resolvedPath": "src/infrastructure/solavis-engine/index.ts",
+      "expression": "import { SolavisCanvasMaskCache, type SolavisMaskCompositeLayer } from '../../solavis-engine';"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
@@ -12726,9 +12746,9 @@
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
-      "line": 42,
-      "endLine": 154,
-      "text": "export class AvatarBodyTattooCache {\n  private maskData: Uint8Array | null = null;\n  private maskW = 0;\n  private maskH = 0;\n  private loading = false;\n  private failed = false;\n  private loadToken = 0;\n  private activeImg: HTMLImageElement | null = null;\n  private disposed = false;\n\n  hasReadyMask(): boolean {\n    return this.maskData !== null && this.maskW > 0 && this.maskH > 0;\n  }\n\n  ensureLoaded(onReady: () => void): void {\n    if (this.disposed || this.maskData || this.loading || this.failed) return;\n    if (typeof Image === 'undefined' || typeof document === 'undefined') return;\n    this.loading = true;\n    const token = ++this.loadToken;\n    const img = new Image();\n    img.crossOrigin = 'anonymous';\n    this.activeImg = img;\n    img.onload = () => {\n      img.onload = null;\n      img.onerror = null;\n      if (this.disposed || token !== this.loadToken || this.activeImg !== img) return;\n      this.activeImg = null;\n      this.loading = false;\n      const w = Math.max(64, Math.min(1024, img.naturalWidth || 1024));\n      const h = Math.max(64, Math.min(1024, img.naturalHeight || w));\n      const buf = readMaskBuffer(img, w, h);\n      if (buf) {\n        this.maskData = buf;\n        this.maskW = w;\n        this.maskH = h;\n        onReady();\n      } else {\n        this.failed = true;\n      }\n    };\n    img.onerror = () => {\n      img.onload = null;\n      img.onerror = null;\n      if (token !== this.loadToken || this.activeImg !== img) return;\n      this.activeImg = null;\n      this.loading = false;\n      this.failed = true;\n    };\n    img.src = DWARVEN_ARMS_NECK_MASK_URL;\n  }\n\n  /**\n   * Composite enabled dwarven arm & neck rune layers onto `skinAlbedoCtx`.\n   * Subtly mixes chosen ink color toward base skin so tattoos sit naturally inside the dermis.\n   */\n  compositeOntoSkinAlbedo(\n    ctx: CanvasRenderingContext2D,\n    size: number,\n    baseRgb: [number, number, number],\n    layers: readonly AvatarSkinLayerV1[],\n  ): void {\n    const mask = this.maskData;\n    const mw = this.maskW;\n    const mh = this.maskH;\n    if (!mask || mw <= 0 || mh <= 0 || layers.length === 0) return;\n    const active = layers.filter((l) => l.enabled && isBodyTattooLayer(l) && l.opacity > 0.01);\n    if (active.length === 0) return;\n\n    const img = ctx.getImageData(0, 0, size, size);\n    const px = img.data;\n    const sameSize = mw === size && mh === size;\n\n    for (const layer of active) {\n      const inkRgb = mixRgb(hexToRgb(layer.color), baseRgb, 0.14);\n      const opacity = Math.max(0, Math.min(1, layer.opacity));\n      for (let y = 0; y < size; y += 1) {\n        const my = sameSize ? y : Math.min(mh - 1, Math.floor((y * mh) / size));\n        const rowOff = my * mw;\n        const dstRow = y * size;\n        for (let x = 0; x < size; x += 1) {\n          const mx = sameSize ? x : Math.min(mw - 1, Math.floor((x * mw) / size));\n          const mv = mask[rowOff + mx];\n          if (mv < 12) continue;\n          const a = (mv / 255) * opacity;\n          const p = (dstRow + x) * 4;\n          px[p] = Math.round(px[p] * (1 - a) + inkRgb[0] * a);\n          px[p + 1] = Math.round(px[p + 1] * (1 - a) + inkRgb[1] * a);\n          px[p + 2] = Math.round(px[p + 2] * (1 - a) + inkRgb[2] * a);\n        }\n      }\n    }\n    ctx.putImageData(img, 0, 0);\n  }\n\n  reset(): void {\n    this.loadToken += 1;\n    if (this.activeImg) {\n      this.activeImg.onload = null;\n      this.activeImg.onerror = null;\n      this.activeImg = null;\n    }\n    this.loading = false;\n    this.failed = false;\n  }\n\n  dispose(): void {\n    this.disposed = true;\n    this.reset();\n    this.maskData = null;\n    this.maskW = 0;\n    this.maskH = 0;\n  }\n}"
+      "line": 20,
+      "endLine": 60,
+      "text": "export class AvatarBodyTattooCache {\n  private readonly cache = new SolavisCanvasMaskCache(DWARVEN_ARMS_NECK_MASK_URL);\n\n  hasReadyMask(): boolean {\n    return this.cache.hasReadyMask();\n  }\n\n  ensureLoaded(onReady: () => void): void {\n    this.cache.ensureLoaded(onReady);\n  }\n\n  /**\n   * Composite enabled dwarven arm & neck rune layers onto `skinAlbedoCtx`.\n   * Subtly mixes chosen ink color toward base skin so tattoos sit naturally inside the dermis.\n   */\n  compositeOntoSkinAlbedo(\n    ctx: CanvasRenderingContext2D,\n    size: number,\n    baseRgb: [number, number, number],\n    layers: readonly AvatarSkinLayerV1[],\n  ): void {\n    const active: SolavisMaskCompositeLayer[] = [];\n    for (const layer of layers) {\n      if (!layer.enabled || !isBodyTattooLayer(layer) || layer.opacity <= 0.01) continue;\n      active.push({\n        colorRgb: mixRgb(hexToRgb(layer.color), baseRgb, 0.14),\n        opacity: layer.opacity,\n      });\n    }\n    if (active.length === 0) return;\n    this.cache.compositeOntoCanvas(ctx, size, active);\n  }\n\n  reset(): void {\n    this.cache.reset();\n  }\n\n  dispose(): void {\n    this.cache.dispose();\n  }\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
@@ -15170,66 +15190,38 @@
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
-      "line": 20,
-      "endLine": 40,
-      "name": "readMaskBuffer",
-      "text": "function readMaskBuffer(img: HTMLImageElement, targetW: number, targetH: number): Uint8Array | null {\n  const c = document.createElement('canvas');\n  try {\n    c.width = targetW;\n    c.height = targetH;\n    const ctx = c.getContext('2d', { willReadFrequently: true });\n    if (!ctx) return null;\n    ctx.drawImage(img, 0, 0, targetW, targetH);\n    const data = ctx.getImageData(0, 0, targetW, targetH).data;\n    const out = new Uint8Array(targetW * targetH);\n    for (let i = 0; i < out.length; i += 1) {\n      out[i] = data[i * 4];\n    }\n    return out;\n  } catch {\n    return null;\n  } finally {\n    c.width = 0;\n    c.height = 0;\n  }\n}"
-    },
-    {
-      "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
-      "line": 52,
-      "endLine": 54,
+      "line": 23,
+      "endLine": 25,
       "name": "hasReadyMask",
-      "text": "hasReadyMask(): boolean {\n    return this.maskData !== null && this.maskW > 0 && this.maskH > 0;\n  }"
+      "text": "hasReadyMask(): boolean {\n    return this.cache.hasReadyMask();\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
-      "line": 56,
-      "endLine": 91,
+      "line": 27,
+      "endLine": 29,
       "name": "ensureLoaded",
-      "text": "ensureLoaded(onReady: () => void): void {\n    if (this.disposed || this.maskData || this.loading || this.failed) return;\n    if (typeof Image === 'undefined' || typeof document === 'undefined') return;\n    this.loading = true;\n    const token = ++this.loadToken;\n    const img = new Image();\n    img.crossOrigin = 'anonymous';\n    this.activeImg = img;\n    img.onload = () => {\n      img.onload = null;\n      img.onerror = null;\n      if (this.disposed || token !== this.loadToken || this.activeImg !== img) return;\n      this.activeImg = null;\n      this.loading = false;\n      const w = Math.max(64, Math.min(1024, img.naturalWidth || 1024));\n      const h = Math.max(64, Math.min(1024, img.naturalHeight || w));\n      const buf = readMaskBuffer(img, w, h);\n      if (buf) {\n        this.maskData = buf;\n        this.maskW = w;\n        this.maskH = h;\n        onReady();\n      } else {\n        this.failed = true;\n      }\n    };\n    img.onerror = () => {\n      img.onload = null;\n      img.onerror = null;\n      if (token !== this.loadToken || this.activeImg !== img) return;\n      this.activeImg = null;\n      this.loading = false;\n      this.failed = true;\n    };\n    img.src = DWARVEN_ARMS_NECK_MASK_URL;\n  }"
+      "text": "ensureLoaded(onReady: () => void): void {\n    this.cache.ensureLoaded(onReady);\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
-      "line": 64,
-      "endLine": 81,
-      "name": "callback",
-      "text": "() => {\n      img.onload = null;\n      img.onerror = null;\n      if (this.disposed || token !== this.loadToken || this.activeImg !== img) return;\n      this.activeImg = null;\n      this.loading = false;\n      const w = Math.max(64, Math.min(1024, img.naturalWidth || 1024));\n      const h = Math.max(64, Math.min(1024, img.naturalHeight || w));\n      const buf = readMaskBuffer(img, w, h);\n      if (buf) {\n        this.maskData = buf;\n        this.maskW = w;\n        this.maskH = h;\n        onReady();\n      } else {\n        this.failed = true;\n      }\n    }"
-    },
-    {
-      "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
-      "line": 82,
-      "endLine": 89,
-      "name": "callback",
-      "text": "() => {\n      img.onload = null;\n      img.onerror = null;\n      if (token !== this.loadToken || this.activeImg !== img) return;\n      this.activeImg = null;\n      this.loading = false;\n      this.failed = true;\n    }"
-    },
-    {
-      "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
-      "line": 97,
-      "endLine": 134,
+      "line": 35,
+      "endLine": 51,
       "name": "compositeOntoSkinAlbedo",
-      "text": "compositeOntoSkinAlbedo(\n    ctx: CanvasRenderingContext2D,\n    size: number,\n    baseRgb: [number, number, number],\n    layers: readonly AvatarSkinLayerV1[],\n  ): void {\n    const mask = this.maskData;\n    const mw = this.maskW;\n    const mh = this.maskH;\n    if (!mask || mw <= 0 || mh <= 0 || layers.length === 0) return;\n    const active = layers.filter((l) => l.enabled && isBodyTattooLayer(l) && l.opacity > 0.01);\n    if (active.length === 0) return;\n\n    const img = ctx.getImageData(0, 0, size, size);\n    const px = img.data;\n    const sameSize = mw === size && mh === size;\n\n    for (const layer of active) {\n      const inkRgb = mixRgb(hexToRgb(layer.color), baseRgb, 0.14);\n      const opacity = Math.max(0, Math.min(1, layer.opacity));\n      for (let y = 0; y < size; y += 1) {\n        const my = sameSize ? y : Math.min(mh - 1, Math.floor((y * mh) / size));\n        const rowOff = my * mw;\n        const dstRow = y * size;\n        for (let x = 0; x < size; x += 1) {\n          const mx = sameSize ? x : Math.min(mw - 1, Math.floor((x * mw) / size));\n          const mv = mask[rowOff + mx];\n          if (mv < 12) continue;\n          const a = (mv / 255) * opacity;\n          const p = (dstRow + x) * 4;\n          px[p] = Math.round(px[p] * (1 - a) + inkRgb[0] * a);\n          px[p + 1] = Math.round(px[p + 1] * (1 - a) + inkRgb[1] * a);\n          px[p + 2] = Math.round(px[p + 2] * (1 - a) + inkRgb[2] * a);\n        }\n      }\n    }\n    ctx.putImageData(img, 0, 0);\n  }"
+      "text": "compositeOntoSkinAlbedo(\n    ctx: CanvasRenderingContext2D,\n    size: number,\n    baseRgb: [number, number, number],\n    layers: readonly AvatarSkinLayerV1[],\n  ): void {\n    const active: SolavisMaskCompositeLayer[] = [];\n    for (const layer of layers) {\n      if (!layer.enabled || !isBodyTattooLayer(layer) || layer.opacity <= 0.01) continue;\n      active.push({\n        colorRgb: mixRgb(hexToRgb(layer.color), baseRgb, 0.14),\n        opacity: layer.opacity,\n      });\n    }\n    if (active.length === 0) return;\n    this.cache.compositeOntoCanvas(ctx, size, active);\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
-      "line": 107,
-      "endLine": 107,
-      "name": "callback",
-      "text": "(l) => l.enabled && isBodyTattooLayer(l) && l.opacity > 0.01"
-    },
-    {
-      "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
-      "line": 136,
-      "endLine": 145,
+      "line": 53,
+      "endLine": 55,
       "name": "reset",
-      "text": "reset(): void {\n    this.loadToken += 1;\n    if (this.activeImg) {\n      this.activeImg.onload = null;\n      this.activeImg.onerror = null;\n      this.activeImg = null;\n    }\n    this.loading = false;\n    this.failed = false;\n  }"
+      "text": "reset(): void {\n    this.cache.reset();\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
-      "line": 147,
-      "endLine": 153,
+      "line": 57,
+      "endLine": 59,
       "name": "dispose",
-      "text": "dispose(): void {\n    this.disposed = true;\n    this.reset();\n    this.maskData = null;\n    this.maskW = 0;\n    this.maskH = 0;\n  }"
+      "text": "dispose(): void {\n    this.cache.dispose();\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",

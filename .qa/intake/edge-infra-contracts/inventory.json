@@ -30321,7 +30321,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
-            "sha256": "794b2533596f0f234e65774bcc06c3537504844d85d2fea62ad853d9c6dc5bed"
+            "sha256": "afbde90ccf42e3e597a6d5faa332166f472a4fe2adc3fa785d724ea715f79f63"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
@@ -30804,6 +30804,10 @@
             "sha256": "75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130"
           },
           {
+            "path": "src/infrastructure/solavis-engine/canvas-mask-compositor.ts",
+            "sha256": "5a6460b61ae4f94b41a101f45077a9f9fa0d33a2ef01f0a641ce2178def26bb1"
+          },
+          {
             "path": "src/infrastructure/solavis-engine/character-lod.ts",
             "sha256": "fd8040ae8b1645934ea9789c796bd0e8d471b7a918c42133f58d87e4c47a473f"
           },
@@ -30841,7 +30845,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "545fcd425fafc4275df475b48cbcf4a0a67d48616acb58455626e0588a05215c"
+            "sha256": "136a64e849e0bb2c0893b0c00bb56bd0da5a84c5b988d5380bbd01468a024fa3"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -30937,7 +30941,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "88dfcf1ec19ddd56cfbb500a5053a0feaa49055ed98a92d310d1dd782835c19e",
+      "sourceContractSha256": "34e6c888dac352ac84dedff213829c14484b9f87db932437f1ba150b31977ba5",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -31435,38 +31439,32 @@
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
-          "line": 20,
-          "endLine": 40,
-          "name": "readMaskBuffer"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
-          "line": 52,
-          "endLine": 54,
+          "line": 23,
+          "endLine": 25,
           "name": "hasReadyMask"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
-          "line": 56,
-          "endLine": 91,
+          "line": 27,
+          "endLine": 29,
           "name": "ensureLoaded"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
-          "line": 97,
-          "endLine": 134,
+          "line": 35,
+          "endLine": 51,
           "name": "compositeOntoSkinAlbedo"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
-          "line": 136,
-          "endLine": 145,
+          "line": 53,
+          "endLine": 55,
           "name": "reset"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
-          "line": 147,
-          "endLine": 153,
+          "line": 57,
+          "endLine": 59,
           "name": "dispose"
         },
         {
@@ -41281,6 +41279,10 @@
             "sha256": "75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130"
           },
           {
+            "path": "src/infrastructure/solavis-engine/canvas-mask-compositor.ts",
+            "sha256": "5a6460b61ae4f94b41a101f45077a9f9fa0d33a2ef01f0a641ce2178def26bb1"
+          },
+          {
             "path": "src/infrastructure/solavis-engine/character-lod.ts",
             "sha256": "fd8040ae8b1645934ea9789c796bd0e8d471b7a918c42133f58d87e4c47a473f"
           },
@@ -41318,7 +41320,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "545fcd425fafc4275df475b48cbcf4a0a67d48616acb58455626e0588a05215c"
+            "sha256": "136a64e849e0bb2c0893b0c00bb56bd0da5a84c5b988d5380bbd01468a024fa3"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -41702,7 +41704,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "dfd8e5357cd74d3f9eb24b8cf94598c2f86985210f49e7016c34e5ee38abb081",
+      "sourceContractSha256": "ba5f1594278b4902b81011593f3aad490c067df290564cad6ed535ea706ff4ea",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
