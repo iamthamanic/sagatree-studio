@@ -39,10 +39,10 @@ export function dornhainFixtureCatalog(): DornhainCatalog {
     sagaSlug: DORHAIN_SLUG,
     sagaTitle: DORHAIN_SAGA_TITLE,
     characters: [
-      { id: 'dh-ch-warrior', publicId: 'CH-DHW01', displayName: 'Brenna Steelsong', archetype: 'warrior' },
-      { id: 'dh-ch-scout', publicId: 'CH-DHS01', displayName: 'Kael Softstep', archetype: 'scout' },
-      { id: 'dh-ch-diplomat', publicId: 'CH-DHD01', displayName: 'Seris Vale', archetype: 'diplomat' },
-      { id: 'dh-ch-mystic', publicId: 'CH-DHM01', displayName: 'Orrin Ashveil', archetype: 'mystic' },
+      { id: 'dh-ch-warrior', publicId: 'CH-DHW01', displayName: 'Brenna Steelsong', archetype: 'fighter' },
+      { id: 'dh-ch-scout', publicId: 'CH-DHS01', displayName: 'Oren Vandark', archetype: 'rebel' },
+      { id: 'dh-ch-diplomat', publicId: 'CH-DHD01', displayName: 'Selino Drae', archetype: 'diplomat' },
+      { id: 'dh-ch-mystic', publicId: 'CH-DHM01', displayName: 'Mira Kelisan', archetype: 'thinker' },
     ],
     monsters: [
       { id: 'dh-mon-wolf', publicId: 'MN-DHW01', displayName: 'Dornhain Timber Wolf' },

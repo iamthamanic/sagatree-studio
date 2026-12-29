@@ -1,54 +1,70 @@
 /**
- * sagatree-native-pregen-portraits — Stable public portrait URLs for Dornhain native pregens.
- * Art lives under public/assets/marketplace/dornhain/ (sourced from npc-creature-icon-sources).
+ * sagatree-native-pregen-portraits — Stable public portrait URLs for the 4 canonical Terra Cona heroes.
  * Location: src/domains/character/use-cases/sagatree-native-pregen-portraits.ts
  */
 
 export const SAGATREE_NATIVE_PREGEN_PORTRAIT_URLS = {
+  'pregen.mystic': '/assets/avatars/thumbs/portraits/mira-kell.webp',
+  'pregen.scout': '/assets/avatars/thumbs/portraits/oren-vask.webp',
   'pregen.warrior': '/assets/marketplace/dornhain/pregen-warrior.png',
-  'pregen.scout': '/assets/marketplace/dornhain/pregen-scout.png',
-  'pregen.mystic': '/assets/marketplace/dornhain/pregen-mystic.png',
   'pregen.diplomat': '/assets/marketplace/dornhain/pregen-diplomat.png',
-  'tc-ch-mira-kell': '/assets/avatars/thumbs/portraits/mira-kell.webp',
-  'tc-ch-oren-vask': '/assets/avatars/thumbs/portraits/oren-vask.webp',
+  'tc-ch-mira-kelisan': '/assets/avatars/thumbs/portraits/mira-kell.webp',
+  'tc-ch-oren-vandark': '/assets/avatars/thumbs/portraits/oren-vask.webp',
+  'tc-ch-brenna-steelsong': '/assets/marketplace/dornhain/pregen-warrior.png',
+  'tc-ch-selino-drae': '/assets/marketplace/dornhain/pregen-diplomat.png',
 } as const;
 
 export type SagatreeNativePregenId = keyof typeof SAGATREE_NATIVE_PREGEN_PORTRAIT_URLS;
 
-const PREGEN_ID_BY_DISPLAY_NAME: Record<string, SagatreeNativePregenId> = {
-  'brenna sturmfaust': 'pregen.warrior',
-  'kael schattenpfad': 'pregen.scout',
-  'liora mondschein': 'pregen.mystic',
-  'oskar federkiel': 'pregen.diplomat',
-  'mira kell': 'tc-ch-mira-kell',
-  'oren vask': 'tc-ch-oren-vask',
-};
+const PREGEN_ID_BY_DISPLAY_NAME: Readonly<Record<string, SagatreeNativePregenId>> = Object.freeze({
+  'mira kelisan': 'tc-ch-mira-kelisan',
+  'oren vandark': 'tc-ch-oren-vandark',
+  'brenna steelsong': 'tc-ch-brenna-steelsong',
+  'selino drae': 'tc-ch-selino-drae',
+});
+
+const PREGEN_ALIAS_IDS_BY_DISPLAY_NAME: Readonly<Record<string, readonly SagatreeNativePregenId[]>> =
+  Object.freeze({
+    'mira kelisan': ['tc-ch-mira-kelisan', 'pregen.mystic'],
+    'oren vandark': ['tc-ch-oren-vandark', 'pregen.scout'],
+    'brenna steelsong': ['tc-ch-brenna-steelsong', 'pregen.warrior'],
+    'selino drae': ['tc-ch-selino-drae', 'pregen.diplomat'],
+  });
 
 export function isSagatreeNativePregenId(value: string): value is SagatreeNativePregenId {
   return Object.prototype.hasOwnProperty.call(SAGATREE_NATIVE_PREGEN_PORTRAIT_URLS, value);
 }
 
-/** Resolve portrait path from attributes.nativeAssetId (e.g. pregen.scout). */
+/** Resolve portrait path from attributes.nativeAssetId or nativeSourceId. */
 export function sagatreeNativePregenPortraitUrl(pregenId: string): string | null {
   const key = pregenId.trim();
   if (!isSagatreeNativePregenId(key)) return null;
   return SAGATREE_NATIVE_PREGEN_PORTRAIT_URLS[key];
 }
 
-/** Resolve native pregen id from character display name (e.g. Liora Mondschein → pregen.mystic). */
+/** Resolve native pregen id from canonical hero display name. */
 export function sagatreeNativePregenIdByName(displayName: string): SagatreeNativePregenId | null {
   const key = displayName.trim().toLowerCase();
   if (!Object.prototype.hasOwnProperty.call(PREGEN_ID_BY_DISPLAY_NAME, key)) return null;
   return PREGEN_ID_BY_DISPLAY_NAME[key];
 }
 
+/** Resolve all native alias ids (`tc-ch-*` and legacy `pregen.*`) for a canonical hero name. */
+export function sagatreeNativePregenAliasIdsByName(
+  displayName: string,
+): readonly SagatreeNativePregenId[] {
+  const key = displayName.trim().toLowerCase();
+  if (!Object.prototype.hasOwnProperty.call(PREGEN_ALIAS_IDS_BY_DISPLAY_NAME, key)) return [];
+  return PREGEN_ALIAS_IDS_BY_DISPLAY_NAME[key];
+}
+
 /** Resolve portrait path from character display name (library/session fallback). */
 export function sagatreeNativePregenPortraitUrlByName(displayName: string): string | null {
   const id = sagatreeNativePregenIdByName(displayName);
-  return id ? (SAGATREE_NATIVE_PREGEN_PORTRAIT_URLS[id] ?? null) : null;
+  return id ? SAGATREE_NATIVE_PREGEN_PORTRAIT_URLS[id] : null;
 }
 
-/** True when the display name matches a seeded Dornhain pregen. */
+/** True when the display name matches one of the 4 canonical Terra Cona heroes. */
 export function isSagatreeNativePregenName(displayName: string): boolean {
   return sagatreeNativePregenIdByName(displayName) != null;
 }

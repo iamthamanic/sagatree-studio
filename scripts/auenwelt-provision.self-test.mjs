@@ -49,7 +49,6 @@ Vlonvhel gilt als größte Hauptstadt, nicht als Welthauptstadt. Wer hier Macht 
 Die Staatenliste folgt der Azgaar-Hierarchie: unter anderem Emirate of Turiyya, Raudnoran Theocracy, Ologdurbuz Empire, Glastardh Empire und Principality of Rhauzelyrr.`;
 
 const DORHAIN_COPY_NAMES = [
-  'Brenna Steelsong',
   'Kael Softstep',
   'Seris Vale',
   'Orrin Ashveil',
@@ -181,57 +180,62 @@ try {
   const chars = db
     .prepare(`SELECT COUNT(*) AS n FROM characters WHERE owner_user_id = ? AND deleted_at IS NULL`)
     .get(O.actorId).n;
-  assert(chars === 8, `terra cona + dornhain playable PCs=8 got ${chars}`);
+  assert(chars === 4, `canonical terra cona playable PCs=4 got ${chars}`);
   const charNames = db
-    .prepare(`SELECT name, sheet_json FROM characters WHERE owner_user_id = ? AND deleted_at IS NULL`)
+    .prepare(`SELECT name, level, sheet_json, inventory_json, inventory_schema_version FROM characters WHERE owner_user_id = ? AND deleted_at IS NULL`)
     .all(O.actorId);
-  assert(charNames.some((c) => c.name === 'Mira Kell'), 'Mira Kell native PC');
-  assert(charNames.some((c) => c.name === 'Oren Vask'), 'Oren Vask native PC');
-  assert(charNames.some((c) => c.name === 'Selin Drae'), 'Selin Drae native PC');
-  assert(charNames.some((c) => c.name === 'Nima Holt'), 'Nima Holt native PC');
-  for (const name of ['Brenna Steelsong', 'Kael Softstep', 'Seris Vale', 'Orrin Ashveil']) {
-    assert(charNames.some((c) => c.name === name), `${name} playable in Terra Cona`);
+  for (const name of ['Mira Kelisan', 'Oren Vandark', 'Brenna Steelsong', 'Selino Drae']) {
+    assert(charNames.some((c) => c.name === name), `${name} canonical PC`);
+  }
+  for (const obsolete of [
+    'Mira Kell', 'Oren Vask', 'Selin Drae', 'Nima Holt',
+    'Kael Softstep', 'Seris Vale', 'Orrin Ashveil',
+    'Brenna Sturmfaust', 'Kael Schattenpfad', 'Liora Mondschein', 'Oskar Federkiel',
+  ]) {
+    assert(!charNames.some((c) => c.name === obsolete), `obsolete PC must be absent: ${obsolete}`);
   }
   for (const row of charNames) {
     const sheet = JSON.parse(row.sheet_json);
-    if (['Mira Kell', 'Oren Vask', 'Selin Drae', 'Nima Holt'].includes(row.name)) {
-      assert(typeof sheet.nativeSourceId === 'string' && sheet.nativeSourceId.startsWith('tc-ch-'), 'tc-ch native id');
-      assert(!sheet.copiedFrom, 'native character sheet has no copiedFrom');
+    assert(typeof sheet.nativeSourceId === 'string' && sheet.nativeSourceId.startsWith('tc-ch-'), 'tc-ch native id');
+    assert(!sheet.copiedFrom, 'native character sheet has no copiedFrom');
+    assert(row.level === 1, `${row.name} starts at level 1`);
+    assert(row.inventory_schema_version === 2, `${row.name} inventory_schema_version=2`);
+    assert(sheet.sagatreeProfile?.abilityCatalogVersion === 'v0.1-playtest', `${row.name} ability catalog v0.1`);
+    assert(sheet.appearance?.avatar?.traits?.clothing === 'none', `${row.name} base underwear body`);
+    assert(sheet.appearance?.avatar?.traits?.accessory === 'none', `${row.name} zero baked accessories`);
+    const inv = JSON.parse(row.inventory_json);
+    assert(inv.schemaVersion === 1 && Object.keys(inv.instances).length >= 3, `${row.name} separate starter items`);
+    if (row.name === 'Mira Kelisan') {
+      assert(sheet.race === 'elf', 'Mira Kelisan race elf');
+      assert(sheet.appearance?.gender_reading === 'feminine-read', 'Mira Kelisan feminine-read');
+      assert(sheet.appearance?.avatar?.traits?.ears === 'elf-long', 'Mira Kelisan elf ears');
+      assert(sheet.sagatreeProfile?.level1EssenceAbilityId === 'm-pulse', 'Mira Kelisan m-pulse');
     }
-    if (row.name === 'Mira Kell') {
-      assert(sheet.race === 'human', 'Mira Kell race human');
-      assert(sheet.appearance?.gender_reading === 'feminine-read', 'Mira Kell feminine-read');
-      assert(
-        sheet.appearance?.avatar?.model_url === '/assets/avatars/species/sagatree-master-feminine-v1.vrm?v=cc01-master1',
-        'Mira Kell feminine master vrm',
-      );
-      assert(sheet.appearance?.avatar?.traits?.hair === 'short', 'Mira Kell short hair');
-      assert(sheet.appearance?.avatar?.creator_style?.contractVersion === 'SagaTreeAvatarCreatorStyleV1', 'Mira Kell contractVersion');
-      assert(sheet.appearance?.avatar?.morph?.contractVersion === 'SagaTreeAvatarMorphV1', 'Mira Kell morph contractVersion');
-      assert(sheet.appearance?.avatar?.creator_style?.hair?.eyebrowTraitId === 'eyebrow-arched', 'Mira Kell eyebrow-arched');
+    if (row.name === 'Oren Vandark') {
+      assert(sheet.race === 'human', 'Oren Vandark race human');
+      assert(sheet.appearance?.gender_reading === 'masculine-read', 'Oren Vandark masculine-read');
+      assert(sheet.appearance?.avatar?.creator_style?.hair?.beardTraitId === undefined, 'Oren Vandark clean-shaven');
+      assert(sheet.sagatreeProfile?.level1EssenceAbilityId === 'p-burstmove', 'Oren Vandark p-burstmove');
     }
-    if (row.name === 'Oren Vask') {
-      assert(sheet.race === 'human', 'Oren Vask race human');
-      assert(sheet.appearance?.gender_reading === 'masculine-read', 'Oren Vask masculine-read');
-      assert(
-        sheet.appearance?.avatar?.model_url === '/assets/avatars/species/sagatree-master-masculine-v1.vrm?v=cc01-master1',
-        'Oren Vask masculine master vrm',
-      );
-      assert(sheet.appearance?.avatar?.traits?.hair === 'short', 'Oren Vask short hair');
-      assert(sheet.appearance?.avatar?.creator_style?.contractVersion === 'SagaTreeAvatarCreatorStyleV1', 'Oren Vask contractVersion');
-      assert(sheet.appearance?.avatar?.morph?.contractVersion === 'SagaTreeAvatarMorphV1', 'Oren Vask morph contractVersion');
-      assert(sheet.appearance?.avatar?.creator_style?.hair?.beardTraitId === undefined, 'Oren Vask clean-shaven (omitted)');
-      assert(sheet.appearance?.avatar?.creator_style?.hair?.eyebrowTraitId === 'eyebrow-thick', 'Oren Vask eyebrow-thick');
+    if (row.name === 'Brenna Steelsong') {
+      assert(sheet.race === 'dwarf', 'Brenna Steelsong race dwarf');
+      assert(sheet.appearance?.avatar?.creator_style?.hair?.highlightColor === '#7E4FB0', 'Brenna purple streaks');
+      assert(sheet.sagatreeProfile?.level1EssenceAbilityId === 'x-scan', 'Brenna Steelsong x-scan');
+    }
+    if (row.name === 'Selino Drae') {
+      assert(sheet.race === 'orc', 'Selino Drae race orc');
+      assert(sheet.appearance?.avatar?.colors?.skin === '#92915B', 'Selino olive skin');
+      assert(sheet.sagatreeProfile?.level1EssenceAbilityId === 'b-guard', 'Selino Drae b-guard');
     }
     assert(!['Wirtin Mara', 'Stadtwache Torm', 'Bandit Rusk', 'Banditin Vexa'].includes(row.name), `NPC must not be a playable copy: ${row.name}`);
   }
 
   // Verify backfill when appearance.avatar is absent, AND preservation of user avatar edits on re-provision.
   const miraRow = db
-    .prepare(`SELECT id, sheet_json FROM characters WHERE owner_user_id = ? AND name = 'Mira Kell' LIMIT 1`)
+    .prepare(`SELECT id, sheet_json FROM characters WHERE owner_user_id = ? AND name = 'Mira Kelisan' LIMIT 1`)
     .get(O.actorId);
   const orenRow = db
-    .prepare(`SELECT id, sheet_json FROM characters WHERE owner_user_id = ? AND name = 'Oren Vask' LIMIT 1`)
+    .prepare(`SELECT id, sheet_json FROM characters WHERE owner_user_id = ? AND name = 'Oren Vandark' LIMIT 1`)
     .get(O.actorId);
   const miraNoAvatar = JSON.parse(miraRow.sheet_json);
   delete miraNoAvatar.appearance;
@@ -246,14 +250,69 @@ try {
   const miraBackfillAfter = JSON.parse(db.prepare(`SELECT sheet_json FROM characters WHERE id = ?`).get(miraRow.id).sheet_json);
   const orenBackfillAfter = JSON.parse(db.prepare(`SELECT sheet_json FROM characters WHERE id = ?`).get(orenRow.id).sheet_json);
   assert(
-    miraBackfillAfter.appearance?.avatar?.preset === 'human-feminine',
-    'Mira Kell missing appearance.avatar is backfilled on re-provision',
+    miraBackfillAfter.appearance?.avatar?.preset === 'elf-feminine',
+    'Mira Kelisan missing appearance.avatar is backfilled on re-provision',
   );
   assert(
     orenBackfillAfter.appearance?.avatar?.colors?.hair === '#AA2211' && orenBackfillAfter.appearance?.hair_color === '#AA2211',
-    'Oren Vask user-customized appearance.avatar is preserved on re-provision',
+    'Oren Vandark user-customized appearance.avatar is preserved on re-provision',
   );
   db.prepare(`UPDATE characters SET sheet_json = ? WHERE id = ?`).run(orenRow.sheet_json, orenRow.id);
+
+  // Verify safe obsolete-default cleanup NEVER removes user-created or user-edited legacy characters.
+  db.prepare(
+    `INSERT INTO characters (id, owner_user_id, character_type, sheet_status, name, created_at, public_id, updated_at, description, level, sheet_json)
+     VALUES (?, ?, 'pc', 'complete', 'Mira Kell', ?, 'CH-OBSL1', ?, ?, 1, ?)`,
+  ).run(
+    'obsolete-mira-id',
+    O.actorId,
+    new Date().toISOString(),
+    new Date().toISOString(),
+    'Kartografin aus Dornell. Zeichnet Salzwege und Terrassen, nicht fremde Startwelten.',
+    JSON.stringify({ nativeSourceId: 'tc-ch-mira-kell' }),
+  );
+  db.prepare(
+    `INSERT INTO characters (id, owner_user_id, character_type, sheet_status, name, created_at, public_id, updated_at, description, level, sheet_json)
+     VALUES (?, ?, 'pc', 'complete', 'Mira Kell', ?, 'CH-EDIT1', ?, 'Eigene Kampagnen-Mira', 1, ?)`,
+  ).run(
+    'edited-legacy-mira-id',
+    O.actorId,
+    new Date().toISOString(),
+    new Date().toISOString(),
+    JSON.stringify({ nativeSourceId: 'tc-ch-mira-kell' }),
+  );
+  const cwNow = new Date().toISOString();
+  db.prepare(
+    `INSERT OR REPLACE INTO auenwelt_import_crosswalk (owner_user_id, package_id, data_version, entity_kind, source_id, runtime_id, created_at, updated_at)
+     VALUES (?, 'auenwelt.v1', '1.2.0', 'character', 'tc-ch-mira-kell', 'edited-legacy-mira-id', ?, ?)`,
+  ).run(O.actorId, cwNow, cwNow);
+  db.prepare(
+    `INSERT INTO characters (id, owner_user_id, character_type, sheet_status, name, created_at, public_id, updated_at, description, level, sheet_json)
+     VALUES (?, ?, 'pc', 'complete', 'Mein Eigener Held', ?, 'CH-USER1', ?, 'user', 1, '{}')`,
+  ).run('user-owned-hero', O.actorId, new Date().toISOString(), new Date().toISOString());
+  const cleanupRun = provision(O, { dryRun: false, fixtureDir });
+  assert(cleanupRun.ok, 'cleanup reprovision ok');
+  assert(
+    db.prepare(`SELECT deleted_at FROM characters WHERE id = 'obsolete-mira-id'`).get().deleted_at !== null,
+    'unmodified obsolete fixture Mira Kell is soft-deleted',
+  );
+  assert(
+    db.prepare(`SELECT deleted_at FROM characters WHERE id = 'edited-legacy-mira-id'`).get().deleted_at === null,
+    'user-edited legacy Mira Kell is NEVER deleted',
+  );
+  assert(
+    db.prepare(
+      `SELECT COUNT(*) AS n FROM auenwelt_import_crosswalk
+       WHERE owner_user_id = ? AND source_id = 'tc-ch-mira-kell' AND runtime_id = 'edited-legacy-mira-id'`,
+    ).get(O.actorId).n === 1,
+    'crosswalk row for preserved edited legacy character is NEVER wiped',
+  );
+  assert(
+    db.prepare(`SELECT deleted_at FROM characters WHERE id = 'user-owned-hero'`).get().deleted_at === null,
+    'user-created character is NEVER deleted',
+  );
+  db.prepare(`DELETE FROM auenwelt_import_crosswalk WHERE runtime_id = 'edited-legacy-mira-id'`).run();
+  db.prepare(`DELETE FROM characters WHERE id IN ('obsolete-mira-id', 'edited-legacy-mira-id', 'user-owned-hero')`).run();
 
   const loreCount = db
     .prepare(`SELECT COUNT(*) AS n FROM lore_articles WHERE owner_user_id = ? AND project_id = ?`)
@@ -271,8 +330,8 @@ try {
     db.prepare(`SELECT payload FROM saga_definition_versions WHERE id = ?`).get(first.value.sagaVersionId)
       .payload,
   );
-  assert(Array.isArray(sagaPayload.pregens) && sagaPayload.pregens.length === 8, 'saga pregens=8');
-  for (const name of ['Mira Kell', 'Brenna Steelsong', 'Kael Softstep', 'Seris Vale', 'Orrin Ashveil']) {
+  assert(Array.isArray(sagaPayload.pregens) && sagaPayload.pregens.length === 4, 'saga pregens=4');
+  for (const name of ['Mira Kelisan', 'Oren Vandark', 'Brenna Steelsong', 'Selino Drae']) {
     assert(sagaPayload.pregens.some((p) => p.displayName === name), `saga pregen ${name}`);
   }
   assert(loreTitles.includes('Herberge zum Glockensteg'), 'wiki Herberge');
@@ -355,10 +414,10 @@ try {
     herbergeLore.id,
   );
   const mira = db
-    .prepare(`SELECT id FROM characters WHERE owner_user_id = ? AND name = 'Mira Kell' LIMIT 1`)
+    .prepare(`SELECT id FROM characters WHERE owner_user_id = ? AND name = 'Mira Kelisan' LIMIT 1`)
     .get(O.actorId);
   db.prepare(`UPDATE characters SET name = ?, description = ?, updated_at = ? WHERE id = ?`).run(
-    'Mira Kell (bearbeitet)',
+    'Mira Kelisan (bearbeitet)',
     'Eigene Kampagnenbeschreibung für Mira.',
     new Date().toISOString(),
     mira.id,
@@ -406,7 +465,7 @@ try {
   const chars2 = db
     .prepare(`SELECT COUNT(*) AS n FROM characters WHERE owner_user_id = ? AND deleted_at IS NULL`)
     .get(O.actorId).n;
-  assert(chars2 === 8, `idempotent chars=8 got ${chars2}`);
+  assert(chars2 === 4, `idempotent chars=4 got ${chars2}`);
   const lore2 = db
     .prepare(`SELECT COUNT(*) AS n FROM lore_articles WHERE owner_user_id = ? AND project_id = ?`)
     .get(O.actorId, first.value.projectId).n;
@@ -426,7 +485,7 @@ try {
     'second provision preserved title-only wiki edit',
   );
   const editedChar = db.prepare(`SELECT name, description FROM characters WHERE id = ?`).get(mira.id);
-  assert(editedChar.name === 'Mira Kell (bearbeitet)', 'second provision preserved character edit');
+  assert(editedChar.name === 'Mira Kelisan (bearbeitet)', 'second provision preserved character edit');
   assert(
     editedChar.description === 'Eigene Kampagnenbeschreibung für Mira.',
     'second provision preserved character description edit',
@@ -511,13 +570,13 @@ try {
     crownsLore.id,
   );
   const miraL = db
-    .prepare(`SELECT id FROM characters WHERE owner_user_id = ? AND name = 'Mira Kell' LIMIT 1`)
+    .prepare(`SELECT id FROM characters WHERE owner_user_id = ? AND name = 'Mira Kelisan' LIMIT 1`)
     .get(L.actorId);
   const orenL = db
-    .prepare(`SELECT id FROM characters WHERE owner_user_id = ? AND name = 'Oren Vask' LIMIT 1`)
+    .prepare(`SELECT id FROM characters WHERE owner_user_id = ? AND name = 'Oren Vandark' LIMIT 1`)
     .get(L.actorId);
   db.prepare(`UPDATE characters SET description = ?, updated_at = ? WHERE id = ?`).run(
-    AUENWELT_PREVIOUS_CHARACTER_DESCRIPTIONS['tc-ch-mira-kell'],
+    AUENWELT_PREVIOUS_CHARACTER_DESCRIPTIONS['tc-ch-mira-kelisan'],
     new Date().toISOString(),
     miraL.id,
   );
@@ -654,13 +713,13 @@ try {
   const strangerCharsOnOwner = db
     .prepare(`SELECT COUNT(*) AS n FROM characters WHERE owner_user_id = ? AND id = ?`)
     .get(X.actorId, mira.id).n;
-  assert(strangerCharsOnOwner === 0, 'stranger does not own Mira Kell');
+  assert(strangerCharsOnOwner === 0, 'stranger does not own Mira Kelisan');
   const strangerBrenna = db
     .prepare(
       `SELECT COUNT(*) AS n FROM characters WHERE owner_user_id = ? AND name = 'Brenna Steelsong' AND deleted_at IS NULL`,
     )
     .get(X.actorId).n;
-  assert(strangerBrenna === 1, 'stranger gets own Dornhain PC copy');
+  assert(strangerBrenna === 1, 'stranger gets own canonical Brenna Steelsong copy');
   const ownerBrennaId = db
     .prepare(
       `SELECT id FROM characters WHERE owner_user_id = ? AND name = 'Brenna Steelsong' AND deleted_at IS NULL`,

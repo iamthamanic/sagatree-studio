@@ -16,7 +16,6 @@ import {
   type SagaTreeArchetypeKey,
   type SagaTreeEssenceKey,
 } from '../../rules/sagatree/character-creation';
-import { getSagaTreeStartingTemplate } from '../../rules/sagatree/starting-templates';
 import type { CharacterRosterMetaVm } from '../contracts/character.views';
 import { DORNHAIN_PREGEN_SHEETS } from './dornhain-pregen-sheets';
 
@@ -47,13 +46,8 @@ function identityFromPregenName(characterName: string): EnsembleCharacterIdentit
     (row) => row.displayName.trim().toLowerCase() === needle,
   );
   if (!sheet) return null;
-  const template = getSagaTreeStartingTemplate(sheet.startingTemplateKey);
-  const essenceKey =
-    template?.essence && isSagaTreeEssenceKey(template.essence) ? template.essence : null;
-  const archetypeKey =
-    template?.archetype && isSagaTreeArchetypeKey(template.archetype)
-      ? template.archetype
-      : null;
+  const essenceKey = isSagaTreeEssenceKey(sheet.essence) ? sheet.essence : null;
+  const archetypeKey = isSagaTreeArchetypeKey(sheet.archetype) ? sheet.archetype : null;
   return {
     level: sheet.level,
     speciesLabel: sheet.raceLabelDe,

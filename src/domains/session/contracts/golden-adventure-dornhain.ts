@@ -222,10 +222,10 @@ export function assertGoldenAdventureDornhainIntegrity(
   }
   const names = pkg.pregens.map((p) => p.displayName);
   for (const expected of [
-    'Brenna Sturmfaust',
-    'Kael Schattenpfad',
-    'Liora Mondschein',
-    'Oskar Federkiel',
+    'Brenna Steelsong',
+    'Oren Vandark',
+    'Mira Kelisan',
+    'Selino Drae',
   ]) {
     if (!names.includes(expected)) {
       throw new Error(`Missing pregen ${expected}`);

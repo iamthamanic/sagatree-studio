@@ -76,46 +76,46 @@ const SCENE_PRESET_IDS = new Set(SCENE_PRESENTATION_PRESETS.map((preset) => pres
 const FIXTURE_PREGENS: readonly PreparedAdventurePregenDescriptor[] = [
   {
     id: 'pregen.warrior',
-    displayName: 'Brenna Sturmfaust',
+    displayName: 'Brenna Steelsong',
     classLabel: 'Kämpferin',
-    level: 2,
+    level: 1,
     starterItemDefinitionIds: [
       PREPARED_ADVENTURE_HEALING_POTION_ID,
-      'builtin.fantasy.longsword',
-      'builtin.fantasy.rope',
+      'builtin.fantasy.warhammer',
+      'builtin.fantasy.craftsman-tools',
     ],
   },
   {
     id: 'pregen.scout',
-    displayName: 'Kael Schattenpfad',
-    classLabel: 'Späher',
-    level: 2,
+    displayName: 'Oren Vandark',
+    classLabel: 'Rebell',
+    level: 1,
     starterItemDefinitionIds: [
       PREPARED_ADVENTURE_HEALING_POTION_ID,
-      'builtin.fantasy.shortbow',
-      'builtin.fantasy.lockpicks',
-    ],
-  },
-  {
-    id: 'pregen.mystic',
-    displayName: 'Liora Mondschein',
-    classLabel: 'Mystikerin',
-    level: 2,
-    starterItemDefinitionIds: [
-      PREPARED_ADVENTURE_HEALING_POTION_ID,
-      'builtin.fantasy.quarterstaff',
+      'builtin.fantasy.shortsword',
       'builtin.fantasy.healer-kit',
     ],
   },
   {
-    id: 'pregen.diplomat',
-    displayName: 'Oskar Federkiel',
-    classLabel: 'Diplomat',
-    level: 2,
+    id: 'pregen.mystic',
+    displayName: 'Mira Kelisan',
+    classLabel: 'Denkerin',
+    level: 1,
     starterItemDefinitionIds: [
       PREPARED_ADVENTURE_HEALING_POTION_ID,
       'builtin.fantasy.dagger',
+      'builtin.fantasy.compass',
+    ],
+  },
+  {
+    id: 'pregen.diplomat',
+    displayName: 'Selino Drae',
+    classLabel: 'Zollgesandter',
+    level: 1,
+    starterItemDefinitionIds: [
+      PREPARED_ADVENTURE_HEALING_POTION_ID,
       'builtin.fantasy.writing-kit',
+      'builtin.fantasy.healer-kit',
     ],
   },
 ];
@@ -203,7 +203,7 @@ export const PREPARED_ADVENTURE_FIXTURE: PreparedAdventureFixture = {
   adventureName: 'Das Flüstern unter Dornhain (Foundation)',
   adventureDescription:
     'Foundation-Fixture (#302) für das Golden Adventure Package package:dornhain.whisper.v1 — Taverne/Wald/Banditen mit Heiltrank; volle Sandbox-State in #377.',
-  level: 2,
+  level: 1,
   beats: FIXTURE_BEATS,
   pregens: FIXTURE_PREGENS,
   npcSpawnPlan: FIXTURE_NPC_PLAN,

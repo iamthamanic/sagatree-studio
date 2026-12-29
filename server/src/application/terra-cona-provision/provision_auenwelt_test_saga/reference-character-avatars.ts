@@ -1,14 +1,29 @@
 /**
- * reference-character-avatars — CC-07 / CC-07C Golden-Ref starter appearance profiles for Mira Kell & Oren Vask.
+ * reference-character-avatars — Base-underwear starter appearance profiles for the 4 canonical Terra Cona heroes.
  * Location: server/src/application/terra-cona-provision/provision_auenwelt_test_saga/reference-character-avatars.ts
  *
- * Matches:
- * - Mira Kell (`tc-ch-mira-kell`) <-> `assets/species-3d/human/golden/human-female-style-ref.png`
- * - Oren Vask (`tc-ch-oren-vask`) <-> `assets/species-3d/human/golden/human-male-style-ref.png`
+ * All 4 heroes start on base underwear bodies (`traits.clothing: 'none'`, `traits.accessory: 'none'`),
+ * with zero baked weapons or items. Exact palette matches the `v4 clean` turnaround references:
+ * - Mira Kelisan (`tc-ch-mira-kelisan`): Elf, F, 168 cm, hair #C88A52, eyes #5B3A24, skin #E0AF92, elf ears
+ * - Oren Vandark (`tc-ch-oren-vandark`): Human, M, 180 cm, hair #2A1F1A, eyes #5A3B26, skin #DEA98B
+ * - Brenna Steelsong (`tc-ch-brenna-steelsong`): Dwarf, F, 137 cm, hair #261C18 + #7E4FB0, eyes #536C47, skin #E8AB8B, freckles
+ * - Selino Drae (`tc-ch-selino-drae`): Orc, M, 198 cm, hair #261E20, eyes #BB802E, skin #92915B, orc ears
  *
  * Zero edits to existing user-customized avatars: provisioner only seeds on create or backfills
- * when `sheet.appearance.avatar` is missing OR matches the exact unmodified CC-07 starter defaults.
+ * when `sheet.appearance.avatar` is missing.
  */
+
+export interface ReferenceSkinLayer {
+  readonly id: string;
+  readonly kind: 'freckles' | 'rune_tattoo' | 'scar' | 'warpaint' | 'makeup_lips' | 'makeup_eyeshadow' | 'cyberware_seams';
+  readonly enabled: boolean;
+  readonly color: string;
+  readonly opacity: number;
+  readonly offsetX: number;
+  readonly offsetY: number;
+  readonly scale: number;
+  readonly rotationDeg: number;
+}
 
 export interface ReferenceCharacterAppearance {
   readonly body_size: number;
@@ -26,8 +41,8 @@ export interface ReferenceCharacterAppearance {
     readonly preset: string;
     readonly model_format: 'vrm';
     readonly model_url: string;
-    readonly template_id: 'species-template:human';
-    readonly body_family: 'standard';
+    readonly template_id: 'species-template:human' | 'species-template:elf' | 'species-template:dwarf' | 'species-template:orc';
+    readonly body_family: 'standard' | 'compact' | 'large';
     readonly anatomy: 'humanoid';
     readonly body_compatibility: 'standard';
     readonly modularity: 'modular-parts';
@@ -92,17 +107,17 @@ export interface ReferenceCharacterAppearance {
         readonly eyebrowTraitId: string;
         readonly eyebrowColor: string;
       };
-      readonly skinLayers: readonly [];
+      readonly skinLayers: readonly ReferenceSkinLayer[];
     };
   };
 }
 
-const MIRA_KELL_APPEARANCE: ReferenceCharacterAppearance = {
-  body_size: 50,
+const MIRA_KELISAN_APPEARANCE: ReferenceCharacterAppearance = {
+  body_size: 48,
   height: 168,
-  face_features: 'Schlanker dunkler Kurzhaarschnitt, dunkle geschwungene Brauen, warme braune Augen',
+  face_features: 'Elfe mit kupferblondem seitlich gescheiteltem Kurzhaar, schlanken spitzen Ohren und braunen Augen',
   hair_style: 'short',
-  hair_color: '#2B201B',
+  hair_color: '#C88A52',
   skin_tone: '#E0AF92',
   clothing: 'none',
   gender_reading: 'feminine-read',
@@ -110,30 +125,23 @@ const MIRA_KELL_APPEARANCE: ReferenceCharacterAppearance = {
     schema_version: 1,
     provider: 'm3-character-studio',
     source: 'sagatree',
-    preset: 'human-feminine',
+    preset: 'elf-feminine',
     model_format: 'vrm',
     model_url: '/assets/avatars/species/sagatree-master-feminine-v1.vrm?v=cc01-master1',
-    template_id: 'species-template:human',
+    template_id: 'species-template:elf',
     body_family: 'standard',
     anatomy: 'humanoid',
     body_compatibility: 'standard',
     modularity: 'modular-parts',
     traits: {
       head: 'default',
-      ears: 'none',
+      ears: 'elf-long',
       hair: 'short',
       clothing: 'none',
       accessory: 'none',
     },
-    colors: {
-      hair: '#2B201B',
-      skin: '#E0AF92',
-      eyes: '#5B3A24',
-    },
-    body: {
-      height: 50,
-      size: 48,
-    },
+    colors: { hair: '#C88A52', skin: '#E0AF92', eyes: '#5B3A24' },
+    body: { height: 50, size: 48 },
     morph_contract_version: 'SagaTreeAvatarMorphV1',
     morph: {
       contractVersion: 'SagaTreeAvatarMorphV1',
@@ -141,8 +149,8 @@ const MIRA_KELL_APPEARANCE: ReferenceCharacterAppearance = {
         build: -0.06,
         muscularity: 0.18,
         muscleDefinition: 0.28,
-        absDefinition: 0.38,
-        upperArmMuscle: 0.20,
+        absDefinition: 0.36,
+        upperArmMuscle: 0.2,
         thighMuscle: 0.22,
       },
       face: {
@@ -154,8 +162,10 @@ const MIRA_KELL_APPEARANCE: ReferenceCharacterAppearance = {
         jawWidth: -0.14,
         cheekbones: 0.16,
         noseWidth: -0.16,
+        earPoint: 0.85,
+        earSize: 0.18,
       },
-      colors: { skin: '#E0AF92', eyes: '#5B3A24', hair: '#2B201B' },
+      colors: { skin: '#E0AF92', eyes: '#5B3A24', hair: '#C88A52' },
       traits: { markings: [], scars: [], cybernetics: [] },
       age: 0.08,
     },
@@ -166,10 +176,7 @@ const MIRA_KELL_APPEARANCE: ReferenceCharacterAppearance = {
         corners: ['heroic', 'noble', 'soft'],
         weights: [0.34, 0.33, 0.33],
       },
-      skin: {
-        metallic: 0,
-        wrinkleIntensity: 0,
-      },
+      skin: { metallic: 0, wrinkleIntensity: 0 },
       eyes: {
         heterochromia: false,
         leftIrisColor: '#5B3A24',
@@ -179,24 +186,24 @@ const MIRA_KELL_APPEARANCE: ReferenceCharacterAppearance = {
         emissiveGlow: 0,
       },
       hair: {
-        baseColor: '#2B201B',
-        highlightColor: '#4A362C',
-        highlightStrength: 0.16,
+        baseColor: '#C88A52',
+        highlightColor: '#E3B078',
+        highlightStrength: 0.22,
         graying: 0,
         eyebrowTraitId: 'eyebrow-arched',
-        eyebrowColor: '#33251E',
+        eyebrowColor: '#8B5A32',
       },
       skinLayers: [],
     },
   },
 };
 
-const OREN_VASK_APPEARANCE: ReferenceCharacterAppearance = {
+const OREN_VANDARK_APPEARANCE: ReferenceCharacterAppearance = {
   body_size: 54,
   height: 180,
-  face_features: 'Dichter dunkler Kurzhaarschnitt, markante dunkle Brauen, warme braune Augen, glatt rasiert',
+  face_features: 'Mensch mit dunkelbraunem Fauxhawk, markanten Brauen, warmen braunen Augen, glatt rasiert',
   hair_style: 'short',
-  hair_color: '#28201C',
+  hair_color: '#2A1F1A',
   skin_tone: '#DEA98B',
   clothing: 'none',
   gender_reading: 'masculine-read',
@@ -219,15 +226,8 @@ const OREN_VASK_APPEARANCE: ReferenceCharacterAppearance = {
       clothing: 'none',
       accessory: 'none',
     },
-    colors: {
-      hair: '#28201C',
-      skin: '#DEA98B',
-      eyes: '#5A3B26',
-    },
-    body: {
-      height: 56,
-      size: 54,
-    },
+    colors: { hair: '#2A1F1A', skin: '#DEA98B', eyes: '#5A3B26' },
+    body: { height: 56, size: 54 },
     morph_contract_version: 'SagaTreeAvatarMorphV1',
     morph: {
       contractVersion: 'SagaTreeAvatarMorphV1',
@@ -245,12 +245,12 @@ const OREN_VASK_APPEARANCE: ReferenceCharacterAppearance = {
         browHeight: -0.16,
         lipFullness: -0.28,
         mouthWidth: -0.12,
-        eyeSize: 0.10,
+        eyeSize: 0.1,
         jawWidth: 0.18,
         cheekbones: 0.14,
         noseWidth: -0.14,
       },
-      colors: { skin: '#DEA98B', eyes: '#5A3B26', hair: '#28201C' },
+      colors: { skin: '#DEA98B', eyes: '#5A3B26', hair: '#2A1F1A' },
       traits: { markings: [], scars: [], cybernetics: [] },
       age: 0.1,
     },
@@ -261,10 +261,7 @@ const OREN_VASK_APPEARANCE: ReferenceCharacterAppearance = {
         corners: ['heroic', 'noble', 'soft'],
         weights: [0.34, 0.33, 0.33],
       },
-      skin: {
-        metallic: 0,
-        wrinkleIntensity: 0,
-      },
+      skin: { metallic: 0, wrinkleIntensity: 0 },
       eyes: {
         heterochromia: false,
         leftIrisColor: '#5A3B26',
@@ -274,12 +271,191 @@ const OREN_VASK_APPEARANCE: ReferenceCharacterAppearance = {
         emissiveGlow: 0,
       },
       hair: {
-        baseColor: '#28201C',
+        baseColor: '#2A1F1A',
         highlightColor: '#48352B',
+        highlightStrength: 0.16,
+        graying: 0,
+        eyebrowTraitId: 'eyebrow-thick',
+        eyebrowColor: '#2A1F1A',
+      },
+      skinLayers: [],
+    },
+  },
+};
+
+const BRENNA_STEELSONG_APPEARANCE: ReferenceCharacterAppearance = {
+  body_size: 62,
+  height: 137,
+  face_features: 'Zwergin (137 cm) mit dunkelbraunem Haar, lila Strähnen, grünen Augen und Sommersprossen',
+  hair_style: 'short',
+  hair_color: '#261C18',
+  skin_tone: '#E8AB8B',
+  clothing: 'none',
+  gender_reading: 'feminine-read',
+  avatar: {
+    schema_version: 1,
+    provider: 'm3-character-studio',
+    source: 'sagatree',
+    preset: 'dwarf-feminine',
+    model_format: 'vrm',
+    model_url: '/assets/avatars/species/sagatree-master-feminine-v1.vrm?v=cc01-master1',
+    template_id: 'species-template:dwarf',
+    body_family: 'compact',
+    anatomy: 'humanoid',
+    body_compatibility: 'standard',
+    modularity: 'modular-parts',
+    traits: {
+      head: 'default',
+      ears: 'none',
+      hair: 'short',
+      clothing: 'none',
+      accessory: 'none',
+    },
+    colors: { hair: '#261C18', skin: '#E8AB8B', eyes: '#536C47' },
+    body: { height: 22, size: 62 },
+    morph_contract_version: 'SagaTreeAvatarMorphV1',
+    morph: {
+      contractVersion: 'SagaTreeAvatarMorphV1',
+      body: {
+        build: 0.34,
+        muscularity: 0.44,
+        muscleDefinition: 0.52,
+        shoulderWidth: 0.28,
+        chestMuscle: 0.32,
+        absDefinition: 0.34,
+        upperArmMuscle: 0.42,
+        forearmMuscle: 0.48,
+      },
+      face: {
+        browHeight: -0.1,
+        jawWidth: 0.16,
+        cheekbones: 0.2,
+        noseWidth: 0.1,
+        lipFullness: -0.12,
+      },
+      colors: { skin: '#E8AB8B', eyes: '#536C47', hair: '#261C18' },
+      traits: { markings: [], scars: [], cybernetics: [] },
+      age: 0.16,
+    },
+    creator_style: {
+      contractVersion: 'SagaTreeAvatarCreatorStyleV1',
+      faceTriangle: {
+        enabled: false,
+        corners: ['heroic', 'noble', 'soft'],
+        weights: [0.34, 0.33, 0.33],
+      },
+      skin: { metallic: 0, wrinkleIntensity: 0 },
+      eyes: {
+        heterochromia: false,
+        leftIrisColor: '#536C47',
+        rightIrisColor: '#536C47',
+        pupilType: 'normal',
+        scleraColor: 'white',
+        emissiveGlow: 0,
+      },
+      hair: {
+        baseColor: '#261C18',
+        highlightColor: '#7E4FB0',
+        highlightStrength: 0.48,
+        graying: 0,
+        eyebrowTraitId: 'eyebrow-natural',
+        eyebrowColor: '#261C18',
+      },
+      skinLayers: [
+        {
+          id: 'brenna-freckles',
+          kind: 'freckles',
+          enabled: true,
+          color: '#A56A4E',
+          opacity: 0.55,
+          offsetX: 0,
+          offsetY: 0,
+          scale: 1,
+          rotationDeg: 0,
+        },
+      ],
+    },
+  },
+};
+
+const SELINO_DRAE_APPEARANCE: ReferenceCharacterAppearance = {
+  body_size: 68,
+  height: 198,
+  face_features: 'Ork (198 cm) mit olivgrüner Haut, bernsteinfarbenen Augen, kurzen Hauern und schwarzem Topknot',
+  hair_style: 'short',
+  hair_color: '#261E20',
+  skin_tone: '#92915B',
+  clothing: 'none',
+  gender_reading: 'masculine-read',
+  avatar: {
+    schema_version: 1,
+    provider: 'm3-character-studio',
+    source: 'sagatree',
+    preset: 'orc-masculine',
+    model_format: 'vrm',
+    model_url: '/assets/avatars/species/sagatree-master-masculine-v1.vrm?v=cc01-master1',
+    template_id: 'species-template:orc',
+    body_family: 'large',
+    anatomy: 'humanoid',
+    body_compatibility: 'standard',
+    modularity: 'modular-parts',
+    traits: {
+      head: 'default',
+      ears: 'orc-pointed',
+      hair: 'short',
+      clothing: 'none',
+      accessory: 'none',
+    },
+    colors: { hair: '#261E20', skin: '#92915B', eyes: '#BB802E' },
+    body: { height: 82, size: 68 },
+    morph_contract_version: 'SagaTreeAvatarMorphV1',
+    morph: {
+      contractVersion: 'SagaTreeAvatarMorphV1',
+      body: {
+        build: 0.28,
+        muscularity: 0.48,
+        muscleDefinition: 0.5,
+        shoulderWidth: 0.34,
+        chestMuscle: 0.48,
+        absDefinition: 0.38,
+        upperArmMuscle: 0.44,
+        backMuscle: 0.4,
+      },
+      face: {
+        browHeight: -0.22,
+        jawWidth: 0.32,
+        chinPrognathism: 0.24,
+        cheekbones: 0.2,
+        lipFullness: -0.18,
+        earPoint: 0.65,
+      },
+      colors: { skin: '#92915B', eyes: '#BB802E', hair: '#261E20' },
+      traits: { markings: [], scars: [], cybernetics: [] },
+      age: 0.18,
+    },
+    creator_style: {
+      contractVersion: 'SagaTreeAvatarCreatorStyleV1',
+      faceTriangle: {
+        enabled: false,
+        corners: ['heroic', 'noble', 'soft'],
+        weights: [0.34, 0.33, 0.33],
+      },
+      skin: { metallic: 0, wrinkleIntensity: 0 },
+      eyes: {
+        heterochromia: false,
+        leftIrisColor: '#BB802E',
+        rightIrisColor: '#BB802E',
+        pupilType: 'normal',
+        scleraColor: 'white',
+        emissiveGlow: 0,
+      },
+      hair: {
+        baseColor: '#261E20',
+        highlightColor: '#3C3235',
         highlightStrength: 0.14,
         graying: 0,
         eyebrowTraitId: 'eyebrow-thick',
-        eyebrowColor: '#33251E',
+        eyebrowColor: '#261E20',
       },
       skinLayers: [],
     },
@@ -289,159 +465,23 @@ const OREN_VASK_APPEARANCE: ReferenceCharacterAppearance = {
 export function buildReferenceCharacterAppearance(
   sourceId: string,
 ): ReferenceCharacterAppearance | undefined {
-  if (sourceId === 'tc-ch-mira-kell') {
-    return structuredClone(MIRA_KELL_APPEARANCE);
+  switch (sourceId) {
+    case 'tc-ch-mira-kelisan':
+      return structuredClone(MIRA_KELISAN_APPEARANCE);
+    case 'tc-ch-oren-vandark':
+      return structuredClone(OREN_VANDARK_APPEARANCE);
+    case 'tc-ch-brenna-steelsong':
+      return structuredClone(BRENNA_STEELSONG_APPEARANCE);
+    case 'tc-ch-selino-drae':
+      return structuredClone(SELINO_DRAE_APPEARANCE);
+    default:
+      return undefined;
   }
-  if (sourceId === 'tc-ch-oren-vask') {
-    return structuredClone(OREN_VASK_APPEARANCE);
-  }
-  return undefined;
 }
 
-function isPlainRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v);
-}
-
-function deepEqualJson(actual: unknown, expected: unknown): boolean {
-  if (Object.is(actual, expected)) return true;
-  if (typeof actual !== typeof expected || actual === null || expected === null) return false;
-  if (Array.isArray(expected)) {
-    if (!Array.isArray(actual) || actual.length !== expected.length) return false;
-    for (let i = 0; i < expected.length; i += 1) {
-      if (!deepEqualJson(actual[i], expected[i])) return false;
-    }
-    return true;
-  }
-  if (!isPlainRecord(actual) || !isPlainRecord(expected)) return false;
-  const actKeys = Object.keys(actual);
-  const expKeys = Object.keys(expected);
-  if (actKeys.length !== expKeys.length) return false;
-  for (const k of expKeys) {
-    if (!Object.prototype.hasOwnProperty.call(actual, k)) return false;
-    if (!deepEqualJson(actual[k], expected[k])) return false;
-  }
-  return true;
-}
-
-const LEGACY_MIRA_KELL_CC07_AVATAR = {
-  schema_version: 1,
-  provider: 'm3-character-studio',
-  source: 'sagatree',
-  preset: 'human-feminine',
-  model_format: 'vrm',
-  model_url: '/assets/avatars/species/sagatree-master-feminine-v1.vrm?v=cc01-master1',
-  template_id: 'species-template:human',
-  body_family: 'standard',
-  anatomy: 'humanoid',
-  body_compatibility: 'standard',
-  modularity: 'modular-parts',
-  traits: { head: 'default', ears: 'none', hair: 'short', clothing: 'none', accessory: 'none' },
-  colors: { hair: '#2B201B', skin: '#E0AF92', eyes: '#5B3A24' },
-  body: { height: 50, size: 48 },
-  morph_contract_version: 'SagaTreeAvatarMorphV1',
-  morph: {
-    contractVersion: 'SagaTreeAvatarMorphV1',
-    body: { build: -0.06, muscularity: 0.14 },
-    face: {
-      browHeight: -0.18,
-      lipFullness: -0.20,
-      mouthWidth: -0.10,
-      eyeSize: 0.12,
-      jawWidth: -0.10,
-      cheekbones: 0.10,
-    },
-    colors: { skin: '#E0AF92', eyes: '#5B3A24', hair: '#2B201B' },
-    traits: { markings: [], scars: [], cybernetics: [] },
-    age: 0.08,
-  },
-  creator_style: {
-    contractVersion: 'SagaTreeAvatarCreatorStyleV1',
-    faceTriangle: { enabled: false, corners: ['heroic', 'noble', 'soft'], weights: [0.34, 0.33, 0.33] },
-    skin: { metallic: 0, wrinkleIntensity: 0 },
-    eyes: {
-      heterochromia: false,
-      leftIrisColor: '#5B3A24',
-      rightIrisColor: '#5B3A24',
-      pupilType: 'normal',
-      scleraColor: 'white',
-      emissiveGlow: 0,
-    },
-    hair: {
-      baseColor: '#2B201B',
-      highlightColor: '#4A362C',
-      highlightStrength: 0.16,
-      graying: 0,
-      eyebrowTraitId: 'eyebrow-arched',
-      eyebrowColor: '#33251E',
-    },
-    skinLayers: [],
-  },
-} as const;
-
-const LEGACY_OREN_VASK_CC07_AVATAR = {
-  schema_version: 1,
-  provider: 'm3-character-studio',
-  source: 'sagatree',
-  preset: 'human-masculine',
-  model_format: 'vrm',
-  model_url: '/assets/avatars/species/sagatree-master-masculine-v1.vrm?v=cc01-master1',
-  template_id: 'species-template:human',
-  body_family: 'standard',
-  anatomy: 'humanoid',
-  body_compatibility: 'standard',
-  modularity: 'modular-parts',
-  traits: { head: 'default', ears: 'none', hair: 'short', clothing: 'none', accessory: 'none' },
-  colors: { hair: '#28201C', skin: '#DEA98B', eyes: '#5A3B26' },
-  body: { height: 56, size: 54 },
-  morph_contract_version: 'SagaTreeAvatarMorphV1',
-  morph: {
-    contractVersion: 'SagaTreeAvatarMorphV1',
-    body: { build: 0.05, muscularity: 0.28 },
-    face: {
-      browHeight: -0.18,
-      lipFullness: -0.22,
-      mouthWidth: -0.10,
-      eyeSize: 0.10,
-      jawWidth: 0.14,
-    },
-    colors: { skin: '#DEA98B', eyes: '#5A3B26', hair: '#28201C' },
-    traits: { markings: [], scars: [], cybernetics: [] },
-    age: 0.1,
-  },
-  creator_style: {
-    contractVersion: 'SagaTreeAvatarCreatorStyleV1',
-    faceTriangle: { enabled: false, corners: ['heroic', 'noble', 'soft'], weights: [0.34, 0.33, 0.33] },
-    skin: { metallic: 0, wrinkleIntensity: 0 },
-    eyes: {
-      heterochromia: false,
-      leftIrisColor: '#5A3B26',
-      rightIrisColor: '#5A3B26',
-      pupilType: 'normal',
-      scleraColor: 'white',
-      emissiveGlow: 0,
-    },
-    hair: {
-      baseColor: '#28201C',
-      highlightColor: '#48352B',
-      highlightStrength: 0.14,
-      graying: 0,
-      eyebrowTraitId: 'eyebrow-thick',
-      eyebrowColor: '#33251E',
-    },
-    skinLayers: [],
-  },
-} as const;
-
-/**
- * True only when an existing Mira Kell or Oren Vask `appearance.avatar` strictly deep-equals
- * the exact unmodified CC-07 starter snapshot (safe non-destructive backfill to CC-07C values).
- */
-export function isUnmodifiedLegacyReferenceAvatar(sourceId: string, existingAvatar: unknown): boolean {
-  if (sourceId === 'tc-ch-mira-kell') {
-    return deepEqualJson(existingAvatar, LEGACY_MIRA_KELL_CC07_AVATAR);
-  }
-  if (sourceId === 'tc-ch-oren-vask') {
-    return deepEqualJson(existingAvatar, LEGACY_OREN_VASK_CC07_AVATAR);
-  }
+export function isUnmodifiedLegacyReferenceAvatar(
+  _sourceId: string,
+  _existingAvatar: unknown,
+): boolean {
   return false;
 }

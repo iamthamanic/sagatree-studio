@@ -80,19 +80,19 @@
   ],
   "pregens": [
     {
-      "sourceId": "tc-ch-mira-kell",
+      "sourceId": "tc-ch-mira-kelisan",
       "native": true
     },
     {
-      "sourceId": "tc-ch-oren-vask",
+      "sourceId": "tc-ch-oren-vandark",
       "native": true
     },
     {
-      "sourceId": "tc-ch-selin-drae",
+      "sourceId": "tc-ch-brenna-steelsong",
       "native": true
     },
     {
-      "sourceId": "tc-ch-nima-holt",
+      "sourceId": "tc-ch-selino-drae",
       "native": true
     }
   ]

@@ -879,7 +879,7 @@
     },
     {
       "path": "src/domains/character/use-cases/dornhain-pregen-sheets.ts",
-      "sha256": "c0c59df30e35a4eaaba21387dc0dc8e9cfeba2ab7d6e90ea8fcea9d73457e59b"
+      "sha256": "9b709aa879dab1630e11256e3cfab3607acb577117f439378049845d85ec491a"
     },
     {
       "path": "src/domains/character/use-cases/genderReading.ts",
@@ -1124,22 +1124,6 @@
     {
       "path": "src/domains/rules/sagatree/species-trait-options/index.ts",
       "sha256": "b21687494d66c5e5b3e1b791eadf3aa1ecabb9094695768a7961bba8b36730c4"
-    },
-    {
-      "path": "src/domains/rules/sagatree/starting-templates/catalog.ts",
-      "sha256": "7eb34eaed1ff7e6ccabea5cd8a4631ef135ef83c5a694caecaa8ae23f9907c0f"
-    },
-    {
-      "path": "src/domains/rules/sagatree/starting-templates/index.ts",
-      "sha256": "6caa69e3a84101614ad55604473dc7838407d98c513c7bccd20dc9f8346d21cf"
-    },
-    {
-      "path": "src/domains/rules/sagatree/starting-templates/types.ts",
-      "sha256": "c9c79a2284ea49966c4756ca3a2954a9861222fc0a49c59b6e8a371ce192bc6a"
-    },
-    {
-      "path": "src/domains/rules/sagatree/starting-templates/validate.ts",
-      "sha256": "bb03a23dffac39b6228690dc721caec61e4b0a881e261ca43e4e943e2dac9f4b"
     },
     {
       "path": "src/domains/session/contracts/live-session-access.ts",
@@ -6437,27 +6421,51 @@
     },
     {
       "kind": "TypeAliasDeclaration",
+      "name": "BackgroundSpecializationRecord",
+      "path": "src/domains/character/use-cases/dornhain-pregen-sheets.ts",
+      "line": 38,
+      "endLine": 38,
+      "text": "type BackgroundSpecializationRecord = NonNullable<SagaTreeProfileDto['specializations']>[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
       "name": "DornhainPregenAssetId",
       "path": "src/domains/character/use-cases/dornhain-pregen-sheets.ts",
-      "line": 35,
-      "endLine": 39,
+      "line": 41,
+      "endLine": 45,
       "text": "export type DornhainPregenAssetId =\n  | 'pregen.warrior'\n  | 'pregen.scout'\n  | 'pregen.mystic'\n  | 'pregen.diplomat';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "TerraConaHeroSourceId",
+      "path": "src/domains/character/use-cases/dornhain-pregen-sheets.ts",
+      "line": 47,
+      "endLine": 51,
+      "text": "export type TerraConaHeroSourceId =\n  | 'tc-ch-mira-kelisan'\n  | 'tc-ch-oren-vandark'\n  | 'tc-ch-brenna-steelsong'\n  | 'tc-ch-selino-drae';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "CanonicalStarterItemSpec",
+      "path": "src/domains/character/use-cases/dornhain-pregen-sheets.ts",
+      "line": 53,
+      "endLine": 58,
+      "text": "export interface CanonicalStarterItemSpec {\n  readonly definitionId: string;\n  readonly customName: string;\n  readonly quantity: number;\n  readonly notes?: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "DornhainPregenSheetDefinition",
       "path": "src/domains/character/use-cases/dornhain-pregen-sheets.ts",
-      "line": 41,
-      "endLine": 56,
-      "text": "export interface DornhainPregenSheetDefinition {\n  readonly assetId: DornhainPregenAssetId;\n  readonly displayName: string;\n  readonly classLabel: string;\n  readonly level: number;\n  readonly race: SagaTreeRaceKey;\n  /** Feminine / display race label for library cards when distinct from catalog label. */\n  readonly raceLabelDe: string;\n  readonly startingTemplateKey: SagaTreeStartingTemplateKey;\n  readonly speciesTraitInstances: readonly SagaTreeSpeciesTraitInstanceDto[];\n  readonly starterItemDefinitionIds: readonly string[];\n  readonly milieuAccess: string;\n  readonly contact: string;\n  readonly complication: string;\n  readonly communication: string;\n}"
+      "line": 60,
+      "endLine": 89,
+      "text": "export interface DornhainPregenSheetDefinition {\n  readonly assetId: DornhainPregenAssetId;\n  readonly tcSourceId: TerraConaHeroSourceId;\n  readonly displayName: string;\n  readonly description: string;\n  readonly classLabel: string;\n  readonly level: number;\n  readonly race: SagaTreeRaceKey;\n  /** Feminine / display race label for library cards when distinct from catalog label. */\n  readonly raceLabelDe: string;\n  readonly archetype: SagaTreeArchetypeKey;\n  readonly essence: SagaTreeEssenceKey;\n  readonly attributes: CharacterAttributesDto;\n  readonly backgroundTemplateId: string;\n  readonly backgroundSkillPoints: Partial<Record<SagaTreeSkillKey, 1 | 2>>;\n  readonly archetypeTrainingSkill: SagaTreeSkillKey;\n  readonly freeSkillRanks: Partial<Record<SagaTreeSkillKey, number>>;\n  readonly backgroundSpecialization: BackgroundSpecializationRecord;\n  readonly speciesTraitInstances: readonly SagaTreeSpeciesTraitInstanceDto[];\n  readonly abilityCatalogVersion: typeof SAGATREE_ABILITY_CATALOG_VERSION;\n  readonly abilitySetting: SagaTreeAbilitySettingKey;\n  readonly level1EssenceAbilityId: string;\n  readonly abilityPathSuggestion: string;\n  readonly starterItemDefinitionIds: readonly string[];\n  readonly starterItems: readonly CanonicalStarterItemSpec[];\n  readonly milieuAccess: string;\n  readonly contact: string;\n  readonly complication: string;\n  readonly communication: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "DornhainPregenPersistencePayload",
       "path": "src/domains/character/use-cases/dornhain-pregen-sheets.ts",
-      "line": 58,
-      "endLine": 77,
-      "text": "export interface DornhainPregenPersistencePayload {\n  readonly assetId: DornhainPregenAssetId;\n  readonly name: string;\n  readonly description: string;\n  readonly class: string;\n  readonly race: SagaTreeRaceKey;\n  readonly raceLabelDe: string;\n  readonly level: number;\n  readonly rulesetKey: 'sagatree-core';\n  readonly sheetStatus: 'complete';\n  readonly attributes: CharacterAttributesDto & { nativeAssetId: DornhainPregenAssetId };\n  readonly skills: Record<SagaTreeSkillKey, number>;\n  readonly sagatreeProfile: SagaTreeProfileDto;\n  readonly inventory: readonly string[];\n  readonly starterMeta: {\n    readonly origin: 'native';\n    readonly nativeAssetId: DornhainPregenAssetId;\n    readonly starter: true;\n  };\n}"
+      "line": 91,
+      "endLine": 113,
+      "text": "export interface DornhainPregenPersistencePayload {\n  readonly assetId: DornhainPregenAssetId;\n  readonly tcSourceId: TerraConaHeroSourceId;\n  readonly name: string;\n  readonly description: string;\n  readonly class: string;\n  readonly race: SagaTreeRaceKey;\n  readonly raceLabelDe: string;\n  readonly level: number;\n  readonly rulesetKey: 'sagatree-core';\n  readonly sheetStatus: 'complete';\n  readonly attributes: CharacterAttributesDto & { nativeAssetId: DornhainPregenAssetId };\n  readonly skills: Record<SagaTreeSkillKey, number>;\n  readonly sagatreeProfile: SagaTreeProfileDto;\n  readonly inventory: readonly string[];\n  readonly starterItems: readonly CanonicalStarterItemSpec[];\n  readonly starterMeta: {\n    readonly origin: 'native';\n    readonly nativeAssetId: DornhainPregenAssetId;\n    readonly nativeSourceId: TerraConaHeroSourceId;\n    readonly starter: true;\n  };\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -8042,38 +8050,6 @@
       "line": 40,
       "endLine": 45,
       "text": "export interface SagaTreeSpeciesTraitOptionCatalog {\n  label: string;\n  placeholder: string;\n  helpIntro: string;\n  options: readonly SagaTreeSpeciesTraitOption[];\n}"
-    },
-    {
-      "kind": "TypeAliasDeclaration",
-      "name": "SagaTreeStartingTemplateKey",
-      "path": "src/domains/rules/sagatree/starting-templates/types.ts",
-      "line": 33,
-      "endLine": 34,
-      "text": "export type SagaTreeStartingTemplateKey =\n  (typeof SAGA_TREE_STARTING_TEMPLATE_KEYS)[number];"
-    },
-    {
-      "kind": "TypeAliasDeclaration",
-      "name": "SagaTreeStartingTemplate",
-      "path": "src/domains/rules/sagatree/starting-templates/types.ts",
-      "line": 36,
-      "endLine": 51,
-      "text": "export type SagaTreeStartingTemplate = {\n  readonly key: SagaTreeStartingTemplateKey;\n  readonly labelDe: string;\n  /** Short DE playstyle blurb for picker tooltips (what / how / when to pick). */\n  readonly summaryDe: string;\n  readonly archetype: SagaTreeArchetypeKey;\n  readonly essence: SagaTreeEssenceKey;\n  /** Base attributes — permutation of [4,3,3,2,2,1]. */\n  readonly attributes: CharacterAttributesDto;\n  readonly backgroundTemplateId: string;\n  readonly freeSkillRanks: SagaTreeSkillRankMap;\n  readonly backgroundSkillPoints: SagaTreeBackgroundSkillPoints;\n  readonly archetypeTrainingSkill: SagaTreeSkillKey;\n  /** Exactly one Level-1 background specialization. */\n  readonly backgroundSpecialization: SagaTreeSpecializationRecordDto;\n};"
-    },
-    {
-      "kind": "TypeAliasDeclaration",
-      "name": "SagaTreeStartingTemplateSkillBuild",
-      "path": "src/domains/rules/sagatree/starting-templates/types.ts",
-      "line": 53,
-      "endLine": 55,
-      "text": "export type SagaTreeStartingTemplateSkillBuild = SagaTreeStartSkillBuild & {\n  readonly archetypeTrainingSkill: SagaTreeSkillKey;\n};"
-    },
-    {
-      "kind": "TypeAliasDeclaration",
-      "name": "SagaTreeStartingTemplateValidation",
-      "path": "src/domains/rules/sagatree/starting-templates/validate.ts",
-      "line": 22,
-      "endLine": 24,
-      "text": "export type SagaTreeStartingTemplateValidation =\n  | { readonly ok: true; readonly template: SagaTreeStartingTemplate }\n  | { readonly ok: false; readonly code: string; readonly message: string };"
     },
     {
       "kind": "TypeAliasDeclaration",

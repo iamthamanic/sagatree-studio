@@ -29,6 +29,7 @@ export const AUENWELT_PREVIOUS_CHARACTER_DESCRIPTIONS: Readonly<Record<string, s
   'tc-ch-oren-vask': "Speerwächter aus Rhauzelyrr. Kennt die Laternensteuer und die Hafenordnung.",
   'tc-ch-selin-drae': "Gesandte zwischen Glastardh und Vlonvhel. Verhandelt Zölle, keine Throne.",
   'tc-ch-nima-holt': "Herbergsgelehrte im Glockensteg. Liest Wachsbücher der Zwillinglaternen.",
+  'tc-ch-mira-kelisan': "Kartografin aus Dornell. Zeichnet Salzwege und Terrassen, nicht fremde Startwelten.",
 };
 
 export type AuenweltPreviousNpcPayload = {

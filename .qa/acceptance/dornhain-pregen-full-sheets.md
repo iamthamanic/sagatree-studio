@@ -14,8 +14,8 @@ N/A — data/provisioning; no new layout recomposition
 - [ ] Account has Dornhain starter characters
 
 ## Happy Path
-- [ ] Opening Brenna Sturmfaust selects Spezies `dwarf`, Archetyp `fighter`, Essenz `physical`, Traits Budget = 3
-- [ ] Opening Kael / Liora / Oskar selects their race + archetype + essence + complete skill provenance
+- [ ] Opening Brenna Steelsong selects Spezies `dwarf`, Archetyp `fighter`, Essenz `technological`, Traits Budget = 3
+- [ ] Opening Oren Vandark / Mira Kelisan / Selino Drae selects their race + archetype + essence + complete skill provenance + v0.1 abilities
 - [ ] `sheet_status = complete` remains; Session join still allowed
 - [ ] Re-save from Character Editor does not fail Core persistence asserts
 - [ ] Library meta shows German race labels (Zwerg / Elf / Ork / Mensch), not raw EN keys

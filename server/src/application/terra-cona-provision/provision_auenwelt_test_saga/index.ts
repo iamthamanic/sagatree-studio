@@ -31,6 +31,8 @@ import {
 } from './crosswalk.ts';
 import { syncPlacesAndMaps } from './provision-canvas-sync.ts';
 import { syncLoreAndContent } from './provision-content-sync.ts';
+import { buildCanonicalHeroSeedBundle } from './canonical-hero-sheets.ts';
+import { softDeleteUnmodifiedObsoleteFixtureCharacters } from './obsolete-pregen-cleanup.ts';
 import {
   buildReferenceCharacterAppearance,
   isUnmodifiedLegacyReferenceAvatar,
@@ -42,8 +44,6 @@ import {
   bumpCount,
   characterDescriptionFixtureOwned,
   defaultFixtureDir,
-  dornhainScopedCatalogId,
-  dornhainScopedPublicId,
   isRecord,
   loadTerraConaHierarchy,
   ownedSlug,
@@ -211,20 +211,40 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
         worldPublicId = worldRes.created ? 'WO-DRY01' : 'WO-EXIST';
       }
 
-      // Seed Terra-Cona-native playable characters before saga payload so refs use runtime IDs.
+      // Clean up unmodified obsolete default characters (strictly owner-scoped; never touches user-created/edited PCs).
+      if (!dryRun) {
+        const cleaned = softDeleteUnmodifiedObsoleteFixtureCharacters(db, ownerUserId, now);
+        if (cleaned > 0) byKind._obsoleteCharactersCleaned = cleaned;
+      }
+
+      // Seed the 4 canonical Terra Cona Level-1 heroes (base underwear + separate Inventory v2).
       const catalog = dornhainFixtureCatalog();
       const pregenRefs: { id: string; displayName: string }[] = [];
       for (const ch of contentPack.characters) {
         const res = resolveOrCreate('character', ch.id, () => scopedId(ownerUserId, ch.id));
         pregenRefs.push({ id: res.id, displayName: ch.displayName });
+        const heroBundle = buildCanonicalHeroSeedBundle(ch.id, ch.homePlaceSourceId);
         if (!dryRun && res.created) {
           const pub = `CH-${publicIdBody(`${ownerUserId}:${ch.id}`)}`;
           const refAppearance = buildReferenceCharacterAppearance(ch.id);
+          const sheetObj = heroBundle
+            ? heroBundle.sheet
+            : {
+                archetype: ch.archetype,
+                sagaSlug: AUENWELT_SAGA_SLUG,
+                nativeSourceId: ch.id,
+                homePlaceSourceId: ch.homePlaceSourceId,
+                packageId: AUENWELT_PACKAGE_ID,
+                ...(refAppearance ? { appearance: refAppearance } : {}),
+              };
+          const invJson = heroBundle ? heroBundle.inventoryJson : '{}';
+          const invSchemaVer = heroBundle ? 2 : 0;
           db.prepare(
             `INSERT OR IGNORE INTO characters
              (id, owner_user_id, character_type, sheet_status, name, created_at, public_id,
-              updated_at, description, level, sheet_json, portrait_storage_path, deleted_at)
-             VALUES (?, ?, 'pc', 'complete', ?, ?, ?, ?, ?, ?, ?, NULL, NULL)`,
+              updated_at, description, level, sheet_json, inventory_json, inventory_schema_version,
+              portrait_storage_path, deleted_at)
+             VALUES (?, ?, 'pc', 'complete', ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL)`,
           ).run(
             res.id,
             ownerUserId,
@@ -234,19 +254,14 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
             now,
             ch.description,
             ch.level,
-            JSON.stringify({
-              archetype: ch.archetype,
-              sagaSlug: AUENWELT_SAGA_SLUG,
-              nativeSourceId: ch.id,
-              homePlaceSourceId: ch.homePlaceSourceId,
-              packageId: AUENWELT_PACKAGE_ID,
-              ...(refAppearance ? { race: 'human', appearance: refAppearance } : {}),
-            }),
+            JSON.stringify(sheetObj),
+            invJson,
+            invSchemaVer,
           );
         } else if (!dryRun) {
           const storedRaw: unknown = db
             .prepare(
-              `SELECT description, sheet_json FROM characters
+              `SELECT description, level, sheet_json, inventory_json, inventory_schema_version FROM characters
                WHERE id = ? AND owner_user_id = ? AND deleted_at IS NULL`,
             )
             .get(res.id, ownerUserId);
@@ -266,95 +281,77 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
             ).run(ch.description, now, res.id, ownerUserId);
           }
           const refAppearance = buildReferenceCharacterAppearance(ch.id);
-          if (refAppearance && isRecord(storedRaw) && typeof storedRaw.sheet_json === 'string') {
+          if (isRecord(storedRaw) && typeof storedRaw.sheet_json === 'string') {
             try {
               const parsed: unknown = JSON.parse(storedRaw.sheet_json);
               if (isRecord(parsed)) {
                 const existingApp = isRecord(parsed.appearance) ? parsed.appearance : undefined;
-                if (
-                  !existingApp ||
-                  !isRecord(existingApp.avatar) ||
-                  isUnmodifiedLegacyReferenceAvatar(ch.id, existingApp.avatar)
-                ) {
-                  const nextSheet = {
+                const needsAvatarBackfill =
+                  refAppearance &&
+                  (!existingApp ||
+                    !isRecord(existingApp.avatar) ||
+                    isUnmodifiedLegacyReferenceAvatar(ch.id, existingApp.avatar));
+                const existingProfile =
+                  isRecord(parsed.sagatreeProfile) ||
+                  isRecord(parsed.sagaTreeProfile) ||
+                  isRecord(parsed.sagatree_profile);
+                const storedLevel = typeof storedRaw.level === 'number' ? storedRaw.level : 1;
+                const needsSheetBackfill =
+                  Boolean(heroBundle) && !existingProfile && storedLevel <= 1;
+                const rawInv =
+                  typeof storedRaw.inventory_json === 'string' ? storedRaw.inventory_json.trim() : '';
+                const invColumnEmpty = rawInv === '' || rawInv === '{}' || rawInv === '[]' || rawInv === 'null';
+                const invSchema = Number(storedRaw.inventory_schema_version ?? 0);
+                const sheetHasInvV2 =
+                  isRecord(parsed.inventory_v2) && isRecord(parsed.inventory_v2.instances);
+                const shouldSeedInv =
+                  Boolean(heroBundle) && invSchema < 2 && invColumnEmpty && !sheetHasInvV2;
+
+                if (needsAvatarBackfill || needsSheetBackfill || shouldSeedInv) {
+                  const nextSheet: Record<string, unknown> = {
+                    ...(heroBundle && needsSheetBackfill ? heroBundle.sheet : {}),
                     ...parsed,
-                    ...(typeof parsed.race === 'string' && parsed.race.trim() ? {} : { race: 'human' }),
-                    appearance: existingApp
-                      ? { ...refAppearance, ...existingApp, avatar: refAppearance.avatar }
-                      : refAppearance,
+                    ...(heroBundle && needsSheetBackfill
+                      ? {
+                          race: typeof parsed.race === 'string' && parsed.race.trim() ? parsed.race : heroBundle.race,
+                          class: typeof parsed.class === 'string' && parsed.class.trim() ? parsed.class : heroBundle.classLabel,
+                          attributes: isRecord(parsed.attributes) ? parsed.attributes : heroBundle.sheet.attributes,
+                          skills: isRecord(parsed.skills) ? parsed.skills : heroBundle.sheet.skills,
+                          sagatreeProfile: heroBundle.sheet.sagatreeProfile,
+                        }
+                      : {}),
+                    ...(shouldSeedInv && heroBundle
+                      ? {
+                          inventory_schema_version: 2,
+                          inventory_v2: heroBundle.inventoryV2,
+                        }
+                      : {}),
+                    ...(needsAvatarBackfill && refAppearance
+                      ? {
+                          appearance: existingApp
+                            ? { ...refAppearance, ...existingApp, avatar: refAppearance.avatar }
+                            : refAppearance,
+                        }
+                      : {}),
                   };
-                  db.prepare(
-                    `UPDATE characters SET sheet_json = ?, updated_at = ?
-                     WHERE id = ? AND owner_user_id = ? AND deleted_at IS NULL`,
-                  ).run(JSON.stringify(nextSheet), now, res.id, ownerUserId);
+                  if (shouldSeedInv && heroBundle) {
+                    db.prepare(
+                      `UPDATE characters
+                       SET sheet_json = ?, inventory_json = ?, inventory_schema_version = 2, updated_at = ?
+                       WHERE id = ? AND owner_user_id = ? AND deleted_at IS NULL`,
+                    ).run(JSON.stringify(nextSheet), heroBundle.inventoryJson, now, res.id, ownerUserId);
+                  } else {
+                    db.prepare(
+                      `UPDATE characters SET sheet_json = ?, updated_at = ?
+                       WHERE id = ? AND owner_user_id = ? AND deleted_at IS NULL`,
+                    ).run(JSON.stringify(nextSheet), now, res.id, ownerUserId);
+                  }
                 }
               }
             } catch {
               /* preserve malformed user sheet_json untouched */
             }
           }
-        }
-      }
-
-      // Keep the starter player characters playable in the Terra Cona saga.
-      const dornhainPcSheets: Record<string, { classLabel: string; raceLabel: string }> = {
-        warrior: { classLabel: 'Kriegerin', raceLabel: 'Mensch' },
-        scout: { classLabel: 'Kundschafter', raceLabel: 'Mensch' },
-        diplomat: { classLabel: 'Diplomatin', raceLabel: 'Mensch' },
-        mystic: { classLabel: 'Mystiker', raceLabel: 'Mensch' },
-      };
-      for (const ch of catalog.characters) {
-        const runtimeId = dornhainScopedCatalogId(ownerUserId, ch.id);
-        const existingById = dryRun
-          ? undefined
-          : (db
-              .prepare(
-                `SELECT id FROM characters
-                 WHERE id = ? AND owner_user_id = ? AND deleted_at IS NULL`,
-              )
-              .get(runtimeId, ownerUserId) as { id: string } | undefined);
-        const existingByName =
-          dryRun || existingById
-            ? undefined
-            : (db
-                .prepare(
-                  `SELECT id FROM characters
-                   WHERE owner_user_id = ? AND name = ? AND deleted_at IS NULL
-                   LIMIT 1`,
-                )
-                .get(ownerUserId, ch.displayName) as { id: string } | undefined);
-        const keptId = existingById?.id ?? existingByName?.id ?? runtimeId;
-        pregenRefs.push({ id: keptId, displayName: ch.displayName });
-        if (!dryRun && !existingById && !existingByName) {
-          const labels = dornhainPcSheets[ch.archetype] ?? {
-            classLabel: ch.archetype,
-            raceLabel: 'Mensch',
-          };
-          db.prepare(
-            `INSERT OR IGNORE INTO characters
-             (id, owner_user_id, character_type, sheet_status, name, created_at, public_id,
-              updated_at, description, level, sheet_json, portrait_storage_path, deleted_at)
-             VALUES (?, ?, 'pc', 'complete', ?, ?, ?, ?, ?, 1, ?, NULL, NULL)`,
-          ).run(
-            runtimeId,
-            ownerUserId,
-            ch.displayName,
-            now,
-            dornhainScopedPublicId(ownerUserId, ch.publicId),
-            now,
-            ch.archetype,
-            JSON.stringify({
-              archetype: ch.archetype,
-              class: labels.classLabel,
-              race: labels.raceLabel,
-              classLabel: labels.classLabel,
-              raceLabel: labels.raceLabel,
-              nativeTag: 'SagaTree Native',
-              sagaSlug: AUENWELT_SAGA_SLUG,
-              takenOverFrom: 'dornhain.whisper',
-              nativeSourceId: ch.id,
-            }),
-          );
         }
       }
 
