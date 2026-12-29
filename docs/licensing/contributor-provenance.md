@@ -47,7 +47,7 @@ These paths remain in the redistributable tree. An exclusion note in `LICENSES.m
 
 `FEATURE_COMPARISON.md` compares GameMasterAI, AI-Game-Master-Autonomous, Lorekeeper-MCP, and AI-Dungeon-Master. The Raccoovaclaw commits describe a **new** Deno/Supabase/Ollama stack rather than a verbatim import of those repos. No LICENSE files from those upstreams were added with the commits. This does **not** prove originality of every line; it only shows no upstream LICENSE was recorded.
 
-`supabase/functions/rulesets/index.ts` embeds D&D 5e / Pathfinder-shaped catalog data and calls the Open5e HTTP API at runtime. Open5e responses are not vendored as files; embedded SRD-shaped structures still need separate compliance review (OGL / ORC / third-party game content) before claiming clean redistribution.
+**Closed (MP-D01 / #1366):** `archive/supabase-legacy/supabase/functions/rulesets/index.ts` is archived and unmounted (CUT-21; no Deno Edge runtime). Server quarantine modules (`edge-rulesets-quarantine.ts` and `spellbook-edge-quarantine.ts`) remain strictly unmounted (`*_PUBLIC_ACTIVATION_AUTHORIZED === false`), zero spell texts are reused from quarantine, and zero Open5e runtime HTTP fetches exist in active code. Active D&D 5e support uses exclusively SRD 5.2.1 under CC-BY-4.0 — see [srd-5.2-attribution.md](srd-5.2-attribution.md) and `src/domains/rules/dnd5e/provenance.ts`.
 
 ## Other non-owner authors
 
@@ -77,7 +77,7 @@ These paths remain in the redistributable tree. An exclusion note in `LICENSES.m
 ## Minimal remedies (human)
 
 1. **Done (2026-10-14):** Owner executed [OWNER_ATTESTATIONS.md](OWNER_ATTESTATIONS.md) § A and § B under `docs/licensing/attestations/`.
-2. **Still open:** § C first-party media; SRD/OGL/Open5e review (see `status.json`).
+2. **Closed (MP-D01 / #1366):** SRD/OGL/Open5e review closed via archival + quarantine + CC-BY-4.0 SRD 5.2.1 attribution ([srd-5.2-attribution.md](srd-5.2-attribution.md)). **Still open:** § C first-party media (`owner_pending`; see `status.json`).
 3. **Alternative (not taken):** Replace or rewrite every surviving Raccoovaclaw-attributed and uncleared Make-attributed expression.
 4. **Not sufficient:** Documentation-only exclusion while the code remains published.
 
