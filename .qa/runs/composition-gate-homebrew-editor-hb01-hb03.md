@@ -1,8 +1,8 @@
 # Composition Gate — homebrew-editor-hb01-hb03
 
 - Feature slug: `homebrew-editor-hb01-hb03`
-- HEAD_SHA: b5c74b358d9d33016f59dcfd141400292917601b
-- BASE_SHA: 2eab508c17115cdfa34ecfaa3f0a2cf8caeb7feb
+- HEAD_SHA: 6897b2cf375e37c1b2f7d77954949fe171b5bdc6
+- BASE_SHA: a199c8b1f8e885abd5ccf6da444a3faccbc465b2
 - Date: 2026-12-29
 - Verdict: CLEAR
 - Acceptance tier: `scripts/security-guardrails-check.mjs` (PASS), `server/src/__tests__/security-guardrails.test.ts` (PASS: 8/8 incl. 1:1 `HOST_ROUTE_SECURITY_POLICIES` coverage for all 12 Homebrew routes), `scripts/cutover-parity-inventory-check.mjs` (PASS: rows=129, HOST_VERIFIED=126, PARITY_MISSING=0), `scripts/cut-23-final-parity.self-test.mjs` (PASS), `scripts/import-core-ability-catalog.mjs --check` (PASS: 150/150 mechanics, 450/450 variants, 75/75 valid paths, 5 fixed core, 0 duplicates), `scripts/hb-01-03-homebrew-editor.self-test.mjs` (PASS: domain, Geisterjäger, `2d6kh1`/`4d6kh2` keep selectors, malformed entry shape `400`, foreign saga propose `403`, non-GM overwrite approved `409`, real SQLite + Hono HTTP security/IDOR/V1-immutability/409/429/upgrade/rollback), `scripts/mig-309-rulesets.self-test.mjs` (PASS), `scripts/mp-r01-ruleset-kernel.self-test.mjs` (PASS), `scripts/mp-r02-sagatree-core-ruleset.self-test.mjs` (PASS), `scripts/architecture-boundary-check.mjs` (PASS, loc-ratchet pinned=59), `scripts/stack-migration-edge-source-contracts.mjs` (PASS, 0 stale), `scripts/stack-migration-edge-contracts.mjs` (PASS, 0 stale), `npm run lint` (PASS, 39 files), `npm run typecheck` (PASS, 39 files), `npm run build` (PASS, 12.51s), `e2e/homebrew-editor-hb03.spec.ts` via `scripts/browser-e2e-with-host.mjs` (PASS, 10.2s; screenshots `hb03-desktop-dark.png`, `hb03-desktop-light.png`, `hb03-mobile-test.png` visually inspected via `read_file`).
