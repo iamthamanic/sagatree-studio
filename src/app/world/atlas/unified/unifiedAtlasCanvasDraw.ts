@@ -17,9 +17,11 @@ import {
   shouldRenderReferenceImageLayer,
   type AtlasMapPin,
   type AtlasMapScale,
+  type AtlasRoadPreviewResult,
   type UnifiedCanvasDoc,
   type WorldAtlasBounds,
 } from '../../../../domains/world/atlas';
+import { drawRoadPreviewOverlay2d } from './unifiedAtlasRoadSplineOps';
 import { atlasOpacity, type AtlasCamera } from '../../../../domains/world/map';
 import {
   resolveAtlasLodFromPlaces,
@@ -82,6 +84,8 @@ export type DrawUnifiedAtlasCanvasParams = {
   readonly playerView: boolean;
   readonly selectedId: string | null;
   readonly areaDraft: readonly (readonly [number, number])[];
+  readonly roadPreviewRef?: MutableRefObject<AtlasRoadPreviewResult | null>;
+  readonly roadPreviewWidthRef?: MutableRefObject<number>;
   readonly marqueeLive: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
   readonly placePin: { readonly x: number; readonly y: number } | null;
   readonly dungeonPreviewActive: boolean;
@@ -125,6 +129,8 @@ export function drawUnifiedAtlasCanvas2d(params: DrawUnifiedAtlasCanvasParams): 
     playerView,
     selectedId,
     areaDraft,
+    roadPreviewRef,
+    roadPreviewWidthRef,
     marqueeLive,
     placePin,
     dungeonPreviewActive,
@@ -480,6 +486,9 @@ export function drawUnifiedAtlasCanvas2d(params: DrawUnifiedAtlasCanvasParams): 
       for (let i = 1; i < s.points.length; i += 1) ctx.lineTo(s.points[i][0], s.points[i][1]);
       ctx.stroke();
       ctx.restore();
+    }
+    if (roadPreviewRef?.current) {
+      drawRoadPreviewOverlay2d(ctx, roadPreviewRef.current, roadPreviewWidthRef?.current ?? 8, scale);
     }
     for (const w of renderDoc.walls) {
       if (protoLod && !protoLod.mapDungeon && !protoLod.mapCity) continue;

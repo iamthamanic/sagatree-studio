@@ -2,48 +2,18 @@
  * AtlasThreeWorkstation — Full-Bleed Map-First SagaTree Three.js 3D Workstation.
  * Location: src/app/world/atlas/unified/AtlasThreeWorkstation.tsx
  */
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
-import {
-  ArrowClockwise,
-  ArrowCounterClockwise,
-  CaretDown,
-  Wrench,
-} from '@phosphor-icons/react';
-import {
-  switchWorldCameraProjection,
-  type AtlasWorldFocusIntent,
-  type AtlasZoomLayerState,
-} from '../../../../domains/world/atlas';
-import {
-  listTerraConaCanonicalMapLabels,
-  terraConaBuildingKey,
-  type TerraConaMapStyle,
-} from '../../../../domains/world/terra-cona';
-import {
-  TerraConaBuildingCard,
-  TerraConaInteriorContextBar,
-} from '../TerraConaBuildingInspector';
-import {
-  autoAtlasThreePitchForSpan,
-  bindAtlasUnifiedInput,
-  type AtlasThreeCameraMode,
-  type AtlasThreeProjectedPin,
-  type AtlasThreeRuntime,
-  type AtlasThreeStyleMode,
-  type TerraConaBuildingPickHit,
-} from '../../../../infrastructure/world/atlas-three';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ArrowClockwise, ArrowCounterClockwise, CaretDown, Wrench } from '@phosphor-icons/react';
+import { switchWorldCameraProjection, type AtlasWorldFocusIntent, type AtlasZoomLayerState } from '../../../../domains/world/atlas';
+import { listTerraConaCanonicalMapLabels, terraConaBuildingKey, type TerraConaMapStyle } from '../../../../domains/world/terra-cona';
+import { TerraConaBuildingCard, TerraConaInteriorContextBar } from '../TerraConaBuildingInspector';
+import { autoAtlasThreePitchForSpan, bindAtlasUnifiedInput, type AtlasThreeCameraMode, type AtlasThreeProjectedPin, type AtlasThreeRuntime, type AtlasThreeStyleMode, type TerraConaBuildingPickHit } from '../../../../infrastructure/world/atlas-three';
 import { useAuth } from '../../../../lib/auth-context';
 import { useLocale } from '../../../../lib/i18n';
 import type { AtlasPortalTransitionState } from './AtlasPortalTransitionOverlay';
 import { AtlasThreeOverlays } from './AtlasThreeOverlays';
 import { useAtlasThreePointerHandlers } from './useAtlasThreePointerHandlers';
+import { useAtlasThreeRoadSpline } from './useAtlasThreeRoadSpline';
 import {
   defaultSpanForScale,
   type AtlasThreeToolId,
@@ -552,6 +522,7 @@ export function AtlasThreeWorkstation({
     });
   }, [cameraMode, handleUnifiedZoomAtScreen]);
 
+  const road = useAtlasThreeRoadSpline({ runtimeRef, canvasRef, doc, docRef, activeTool, activeFloorLevel, terraConaEnabled, mapScale, canEdit, isPlayerView, onCommitDocRef });
   const { handlePointerDown, handlePointerMove, handlePointerUp, handlePointerCancel } =
     useAtlasThreePointerHandlers({
       runtimeRef, canvasRef, dragRef, docRef, canEdit, canEditRef, activeTool, activeToolRef,
@@ -638,10 +609,22 @@ export function AtlasThreeWorkstation({
           }`}
           aria-label="Interaktive Three.js 3D-Weltkarte"
           onContextMenu={(e) => e.preventDefault()}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
+          onPointerDown={(ev) => {
+            if (activeToolRef.current === 'road' && road.handleCanvasPointerDown(ev)) return;
+            if (activeToolRef.current === 'eraser' && canvasRef.current && runtimeRef.current) {
+              const r = canvasRef.current.getBoundingClientRect();
+              const px = ev.clientX - r.left; const py = ev.clientY - r.top;
+              if (!runtimeRef.current.pickCanonicalId(px, py) && road.tryEraseRoadAtScreen(px, py)) return;
+            }
+            handlePointerDown(ev);
+          }}
+          onPointerMove={(ev) => {
+            if (activeToolRef.current === 'road' && road.handleCanvasPointerMove(ev)) return;
+            handlePointerMove(ev);
+          }}
           onPointerUp={handlePointerUp}
           onDoubleClick={(ev) => {
+            if (activeToolRef.current === 'road' && road.handleCanvasDoubleClick()) return;
             const rt = runtimeRef.current;
             const canvas = canvasRef.current;
             const pickToolOk = activeToolRef.current === 'hand' || activeToolRef.current === 'select';
@@ -904,7 +887,7 @@ export function AtlasThreeWorkstation({
                     prefabVariantId: ts.prefabVariantId, setPrefabVariantId: ts.setPrefabVariantId,
                     prefabSeed: ts.prefabSeed, setPrefabSeed: ts.setPrefabSeed,
                     stampSize: ts.stampSize, setStampSize: ts.setStampSize,
-                    prefabAngleDeg: ts.prefabAngleDeg, setPrefabAngleDeg: ts.setPrefabAngleDeg,
+                    prefabAngleDeg: ts.prefabAngleDeg, setPrefabAngleDeg: ts.setPrefabAngleDeg, road,
                   }}
                   playAndInspectors={{
                     activeTool, activeFloorLevel, terraConaEnabled, activePlaceId, mapPins,

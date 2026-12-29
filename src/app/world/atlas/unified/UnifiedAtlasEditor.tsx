@@ -2,14 +2,8 @@
  * UnifiedAtlasEditor — multi-scale Canvas atlas (HTML prototype parity).
  * Location: src/app/world/atlas/unified/UnifiedAtlasEditor.tsx
  */
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentType,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import { commit2dSplineRoad, use2dRoadSplineState } from './unifiedAtlasRoadSplineOps';
 import {
   Cursor,
   Door,
@@ -260,9 +254,10 @@ export function UnifiedAtlasEditor({
   );
   const [material, setMaterial] = useState<UnifiedCanvasMaterial>('gras');
   const [areaDraft, setAreaDraft] = useState<readonly (readonly [number, number])[]>([]);
-  const areaDraftRef = useRef(areaDraft);
-  areaDraftRef.current = areaDraft;
+  const areaDraftRef = useRef(areaDraft); areaDraftRef.current = areaDraft;
   const [areaHint, setAreaHint] = useState<string | null>(null);
+  const roadPreviewRef = useRef<ReturnType<typeof use2dRoadSplineState>['preview']>(null);
+  const roadPreviewWidthRef = useRef(8);
   const [stamp, setStamp] = useState<UnifiedCanvasStampType>('baum');
   const [brushSize, setBrushSize] = useState(() => clampAtlasBrushUi(45));
   const [objectSize, setObjectSize] = useState(1);
@@ -381,10 +376,7 @@ export function UnifiedAtlasEditor({
       mapScale,
       mapBounds,
       playerView,
-      selectedId,
-      areaDraft,
-      marqueeLive,
-      placePin,
+      selectedId, areaDraft, roadPreviewRef, roadPreviewWidthRef, marqueeLive, placePin,
       dungeonPreviewActive: forges.dungeonPreview != null,
       basemapReady: assets.basemapReady,
       basemapImage: assets.basemapImageRef.current,
@@ -449,6 +441,13 @@ export function UnifiedAtlasEditor({
     });
   };
 
+  const road2d = use2dRoadSplineState(tool, workingDoc, brushWidth(), (id, cps) => {
+    if (!canEditFeatureKind(workingDoc, 'stroke')) return;
+    history.commit(commit2dSplineRoad(workingDoc, id, cps, brushWidth(), forges.activeFloorLevel), true);
+  });
+  roadPreviewRef.current = road2d.preview;
+  roadPreviewWidthRef.current = brushWidth();
+
   const pointerCtx: UnifiedAtlasPointerCtx = {
     stageRef, animRef, dragRef, camRef, pinArmedRef, marqueeArmedRef, areaDraftRef,
     workingDoc, activeFloorWorkingDoc: forges.activeFloorWorkingDoc,
@@ -458,7 +457,7 @@ export function UnifiedAtlasEditor({
     startEditBatch: history.startEditBatch, endEditBatch: history.endEditBatch,
     selectFeature, setSelectedIds, setCoords, setMarqueeLive,
     setPlacePin, setPinArmed, setMarqueeArmed, setPlaceError, setAreaDraft, setAreaHint,
-    onLocateCommit, refresh,
+    roadDraftRef: road2d.draftRef, setRoadDraft: road2d.setDraft, setRoadCursor: road2d.setCursor, onLocateCommit, refresh,
   };
   const onPointerDown = (e: React.PointerEvent) => handleUnifiedAtlasPointerDown(e, pointerCtx);
   const onPointerMove = (e: React.PointerEvent) => handleUnifiedAtlasPointerMove(e, pointerCtx);

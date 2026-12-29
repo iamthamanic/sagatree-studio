@@ -6,46 +6,14 @@
  * Pure domain — no React / Supabase.
  */
 
-import {
-  parseAtlasAtmosphere,
-  serializeAtlasAtmosphere,
-  type AtlasAtmosphereState,
-} from './atlas-atmosphere';
-import {
-  parseTerraConaBuildingEdits,
-  serializeTerraConaBuildingEdits,
-  type TerraConaBuildingEditsState,
-} from './terra-cona-building-edits';
-import {
-  parseAtlasReferenceImage,
-  serializeAtlasReferenceImage,
-  type AtlasReferenceImageLayer,
-} from './atlas-reference-image';
-import {
-  parseAtlasHeightfield,
-  serializeAtlasHeightfield,
-  type AtlasHeightfield,
-} from './atlas-heightfield';
-import {
-  parseAtlasDoorState,
-  parseAtlasFogOfWarState,
-  parseUnifiedCanvasToken,
-  serializeAtlasFogOfWarState,
-  serializeUnifiedCanvasToken,
-  type AtlasDoorState,
-  type AtlasFogOfWarState,
-  type UnifiedCanvasToken,
-} from './atlas-play-objects';
-import {
-  parseAtlasPrefabInstanceRef,
-  serializeAtlasPrefabInstanceRef,
-  type AtlasPrefabInstanceRef,
-} from './atlas-prefab-core';
-import {
-  bboxFromPoints,
-  sanitizePolygonPoints,
-  validateClosedPolygon,
-} from './canvas-polygon';
+import { parseAtlasAtmosphere, serializeAtlasAtmosphere, type AtlasAtmosphereState } from './atlas-atmosphere';
+import { parseTerraConaBuildingEdits, serializeTerraConaBuildingEdits, type TerraConaBuildingEditsState } from './terra-cona-building-edits';
+import { parseAtlasReferenceImage, serializeAtlasReferenceImage, type AtlasReferenceImageLayer } from './atlas-reference-image';
+import { parseAtlasHeightfield, serializeAtlasHeightfield, type AtlasHeightfield } from './atlas-heightfield';
+import { parseAtlasRoadSplineMeta, serializeAtlasRoadSplineMeta, type AtlasRoadSplineMeta } from './atlas-road-splines';
+import { parseAtlasDoorState, parseAtlasFogOfWarState, parseUnifiedCanvasToken, serializeAtlasFogOfWarState, serializeUnifiedCanvasToken, type AtlasDoorState, type AtlasFogOfWarState, type UnifiedCanvasToken } from './atlas-play-objects';
+import { parseAtlasPrefabInstanceRef, serializeAtlasPrefabInstanceRef, type AtlasPrefabInstanceRef } from './atlas-prefab-core';
+import { bboxFromPoints, sanitizePolygonPoints, validateClosedPolygon } from './canvas-polygon';
 
 export const UNIFIED_CANVAS_FORMAT = 'sagatree-unified-atlas-v1' as const;
 export const UNIFIED_CANVAS_META_KEY = 'unifiedCanvas' as const;
@@ -115,6 +83,8 @@ export type UnifiedCanvasStroke = {
   readonly points: readonly (readonly [number, number])[];
   /** Floor index (#1315): undefined / 0 = ground floor, >0 = upper, <0 = basement. */
   readonly floorLevel?: number;
+  /** Optional spline road metadata (#1500 / #1485): presets, curves, verges, bridges, terrain backup. */
+  readonly roadMeta?: AtlasRoadSplineMeta;
   readonly secret?: boolean;
 };
 
@@ -377,12 +347,20 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
     const points = parsePoints(row.points);
     if (!points) return null;
     const floorLevel = parseFloorLevel(row.floorLevel);
+    let roadMeta: AtlasRoadSplineMeta | undefined;
+    if (row.roadMeta !== undefined && row.roadMeta !== null) {
+      if (row.material !== 'pflaster') return null;
+      const parsedRoad = parseAtlasRoadSplineMeta(row.roadMeta);
+      if (!parsedRoad) return null;
+      roadMeta = parsedRoad;
+    }
     strokes.push({
       id: row.id,
       material: row.material as UnifiedCanvasMaterial,
       width: row.width,
       points,
       ...(floorLevel !== undefined && floorLevel !== 0 ? { floorLevel } : {}),
+      ...(roadMeta ? { roadMeta } : {}),
       ...(row.secret === true ? { secret: true } : {}),
     });
   }
@@ -600,6 +578,7 @@ export function serializeUnifiedCanvasDoc(doc: UnifiedCanvasDoc): UnifiedCanvasD
       ...(typeof s.floorLevel === 'number' && Number.isFinite(s.floorLevel) && s.floorLevel !== 0
         ? { floorLevel: Math.round(s.floorLevel) }
         : {}),
+      ...(s.roadMeta ? { roadMeta: serializeAtlasRoadSplineMeta(s.roadMeta) } : {}),
       ...(s.secret === true ? { secret: true } : {}),
     })),
     objects: doc.objects.map((o) => ({
