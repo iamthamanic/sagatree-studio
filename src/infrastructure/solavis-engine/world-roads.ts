@@ -295,11 +295,71 @@ function buildFarmlandPatchMesh(
   if (patches.length === 0) return null;
   const grp = new THREE.Group();
   grp.name = 'solavis:world-farmlands';
-  const unitGeo = new THREE.CircleGeometry(1, 16);
-  unitGeo.rotateX(-Math.PI / 2);
+
+  // Build subdivided terrain-conforming elliptical discs (single merged draw call per group)
+  // so patches hug curved slopes with zero buried or floating rims.
+  const parts: THREE.BufferGeometry[] = [];
+  const radSteps = 2;
+  const angSteps = 12;
+
+  for (let i = 0; i < patches.length; i += 1) {
+    const p = patches[i]!;
+    const cosA = Math.cos(-p.angleRad);
+    const sinA = Math.sin(-p.angleRad);
+    const col = new THREE.Color(FARMLAND_COLORS[p.style]);
+    const positions: number[] = [];
+    const colors: number[] = [];
+    const indices: number[] = [];
+
+    const pushVert = (wx: number, wz: number): void => {
+      const wy = Math.max(0.28, sampleY(wx, wz)) + 0.14;
+      positions.push(wx, wy, wz);
+      colors.push(col.r, col.g, col.b);
+    };
+
+    pushVert(p.x, p.z);
+    for (let r = 1; r <= radSteps; r += 1) {
+      const frac = r / radSteps;
+      for (let a = 0; a < angSteps; a += 1) {
+        const theta = (a / angSteps) * Math.PI * 2;
+        const lx = Math.cos(theta) * p.rx * frac;
+        const lz = Math.sin(theta) * p.rz * frac;
+        const wx = p.x + lx * cosA - lz * sinA;
+        const wz = p.z + lx * sinA + lz * cosA;
+        pushVert(wx, wz);
+      }
+    }
+
+    for (let a = 0; a < angSteps; a += 1) {
+      const nxt = (a + 1) % angSteps;
+      indices.push(0, 1 + nxt, 1 + a);
+    }
+    for (let r = 1; r < radSteps; r += 1) {
+      const base0 = 1 + (r - 1) * angSteps;
+      const base1 = 1 + r * angSteps;
+      for (let a = 0; a < angSteps; a += 1) {
+        const nxt = (a + 1) % angSteps;
+        indices.push(base0 + a, base0 + nxt, base1 + nxt, base0 + a, base1 + nxt, base1 + a);
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    parts.push(geo);
+  }
+
+  const merged = parts.length === 1 ? parts[0]! : mergeGeometries(parts, false);
+  if (parts.length > 1) {
+    for (const part of parts) part.dispose();
+  }
+  if (!merged) return null;
 
   const mat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
+    vertexColors: true,
     roughness: 0.96,
     metalness: 0.0,
     polygonOffset: true,
@@ -310,40 +370,12 @@ function buildFarmlandPatchMesh(
     depthWrite: false,
   });
 
-  const inst = new THREE.InstancedMesh(unitGeo, mat, patches.length);
-  inst.name = 'solavis:world-farmland-patches';
-  inst.receiveShadow = true;
-  inst.castShadow = false;
-  inst.renderOrder = 0;
-  markOwned(inst, true, true);
-
-  const dummy = new THREE.Object3D();
-  const color = new THREE.Color();
-  const up = new THREE.Vector3(0, 1, 0);
-  const normal = new THREE.Vector3();
-  const yawQ = new THREE.Quaternion();
-  const tiltQ = new THREE.Quaternion();
-  const eps = 2.5;
-  for (let i = 0; i < patches.length; i += 1) {
-    const p = patches[i]!;
-    const gy = Math.max(0.28, sampleY(p.x, p.z)) + 0.12;
-    const dx = (sampleY(p.x + eps, p.z) - sampleY(p.x - eps, p.z)) / (2 * eps);
-    const dz = (sampleY(p.x, p.z + eps) - sampleY(p.x, p.z - eps)) / (2 * eps);
-    normal.set(-dx, 1, -dz).normalize();
-    tiltQ.setFromUnitVectors(up, normal);
-    yawQ.setFromAxisAngle(up, -p.angleRad);
-    dummy.position.set(p.x, gy, p.z);
-    dummy.quaternion.copy(tiltQ).multiply(yawQ);
-    dummy.scale.set(p.rx, 1, p.rz);
-    dummy.updateMatrix();
-    inst.setMatrixAt(i, dummy.matrix);
-    color.setHex(FARMLAND_COLORS[p.style]);
-    inst.setColorAt(i, color);
-  }
-  inst.instanceMatrix.needsUpdate = true;
-  if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-  inst.computeBoundingSphere();
-  grp.add(inst);
+  const mesh = markOwned(new THREE.Mesh(merged, mat), true, true);
+  mesh.name = 'solavis:world-farmland-patches';
+  mesh.receiveShadow = true;
+  mesh.castShadow = false;
+  mesh.renderOrder = 0;
+  grp.add(mesh);
   return grp;
 }
 

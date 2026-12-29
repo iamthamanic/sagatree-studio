@@ -149,6 +149,29 @@ assert.ok(maxNearBankA >= 12.54 - 0.1 && maxNearBankA <= 14.5, `high bank A not 
 assert.ok(maxNearBankB >= 5.41 - 0.1 && maxNearBankB <= 7.5, `low bank B not fitted: ${maxNearBankB.toFixed(2)}`);
 solavisRoads.disposeSolavisWorldRoadsGroup(asymGroup);
 
+// Unit-test terrain-conforming farmland patch vertices on curved non-planar terrain
+const curvedSample = (wx, wz) => 3.0 + Math.sin(wx * 0.25) * 0.8 + Math.cos(wz * 0.25) * 0.6;
+const farmGroup = solavisRoads.buildSolavisWorldRoadsGroup({
+  roads: [],
+  bridges: [],
+  farmlands: [{ x: 10, z: 20, rx: 8, rz: 5, angleRad: 0.4, style: 'wheat' }],
+  castBridgeShadows: false,
+  sampleY: curvedSample,
+});
+assert.ok(farmGroup, 'curved farmland group should build');
+const farmMesh = farmGroup.getObjectByName('solavis:world-farmland-patches');
+assert.ok(farmMesh, 'expected solavis:world-farmland-patches mesh');
+const fPos = farmMesh.geometry.getAttribute('position');
+assert.ok(fPos.count >= 25, `expected subdivided farmland vertices, got ${fPos.count}`);
+for (let i = 0; i < fPos.count; i += 1) {
+  const vx = fPos.getX(i);
+  const vy = fPos.getY(i);
+  const vz = fPos.getZ(i);
+  const expectedY = Math.max(0.28, curvedSample(vx, vz)) + 0.14;
+  assert.ok(Math.abs(vy - expectedY) < 0.01, `farmland vertex ${i} deviated from terrain: ${vy} vs ${expectedY}`);
+}
+solavisRoads.disposeSolavisWorldRoadsGroup(farmGroup);
+
 // Verify every road-river intersection has an accepted bridge (no unbridged river crossings)
 for (const rd of net.roads) {
   for (let a = 0; a + 1 < rd.points.length; a += 1) {

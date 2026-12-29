@@ -1151,7 +1151,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/world-roads.ts",
-      "sha256": "3e4d788893f4fe605215764a3baa1d145d018a101938b634657f081f7de261e8"
+      "sha256": "0d82dcd54a29f066e15f1a81683f05d3f498dbfe57015c4e12ada887590ba58b"
     },
     {
       "path": "src/lib/hostAuthBridge.ts",
