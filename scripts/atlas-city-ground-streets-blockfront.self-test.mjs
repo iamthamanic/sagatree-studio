@@ -58,7 +58,7 @@ const terrainShader = fs.readFileSync(
 const customSamplers = terrainShader.match(/uniform\s+sampler2D\s+\w+\s*;/g) ?? [];
 assert.equal(customSamplers.length, 10, `expected 9 Terra Cona + 1 fallback sampler2D, got ${customSamplers.length}`);
 assert.ok(terrainShader.includes('uTerraConaCityGroundTint'), 'terrain shader must bind uTerraConaCityGroundTint');
-assert.ok(terrainShader.includes('-v23'), 'terrain shader cache key must be -v23');
+assert.ok(terrainShader.includes('-v24'), 'terrain shader cache key must be -v24');
 
 // 2) Bundle modules
 const cacheDir = path.join(root, 'node_modules/.cache/atlas-city-ground-s1-test');
@@ -256,7 +256,13 @@ try {
   assert.equal(kit.getPlinthMaterial('steppe-slavic', 'Shulkrag').color.getHex(), mod.resolveCityPlinthColorHex('steppe-slavic', 'Shulkrag'));
   kit.dispose();
 
-  // 11) Tighter streetfronts produce denser high preset lots
+  // 11) Tighter streetfronts produce dense clean dry terraced high preset lots (0 water/slope/street violations)
+  const reliefSrc = {
+    baseRelief: { sampleElevation: mod.sampleTerraConaReliefElevation },
+    waterLevel: mod.TERRA_CONA_RELIEF_WATER_LEVEL,
+  };
+  const sampleTerraced = (x, z) =>
+    mod.applyUrbanCoreTerracing(reliefSrc, x, z, mod.sampleTerraConaReliefElevation(x, z));
   const highPlan = mod.planCityBlueprintMeshyAssets({
     bp: dornellBp,
     place: dornell,
@@ -265,8 +271,9 @@ try {
     worldDiameter: 68,
     presetId: 'high',
     isPlayerView: false,
+    sampleY: sampleTerraced,
   });
-  assert.ok(highPlan.mountedLots.length > 350, `expected > 350 mounted lots on high, got ${highPlan.mountedLots.length}`);
+  assert.ok(highPlan.mountedLots.length >= 220, `expected >= 220 clean dry mounted lots on high, got ${highPlan.mountedLots.length}`);
   assert.ok(highPlan.mountedLots.filter((l) => l.lod === 'game').length > 60, 'expected > 60 game-LOD lots on high');
 
   console.log(

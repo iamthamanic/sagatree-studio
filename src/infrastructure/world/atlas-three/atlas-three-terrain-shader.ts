@@ -41,8 +41,8 @@ const TOMARAK_R0 = (80 * TERRA_CONA_WORLD_SCALE).toFixed(1);
 const TOMARAK_R1 = (125 * TERRA_CONA_WORLD_SCALE).toFixed(1);
 const FUSAI_X = FUSAI_VOLCANO_CENTER_X.toFixed(1);
 const FUSAI_Z = FUSAI_VOLCANO_CENTER_Z.toFixed(1);
-const FUSAI_R0 = (FUSAI_VOLCANO_OUTER_RADIUS * 0.72).toFixed(1);
-const FUSAI_R1 = FUSAI_VOLCANO_OUTER_RADIUS.toFixed(1);
+const FUSAI_R0 = (FUSAI_VOLCANO_OUTER_RADIUS * 0.38).toFixed(1);
+const FUSAI_R1 = (FUSAI_VOLCANO_OUTER_RADIUS * 1.24).toFixed(1);
 
 export function enhanceWorldTerrainMaterial(
   base: THREE.MeshStandardMaterial,
@@ -221,7 +221,9 @@ ${buildSolavisTerrainScreeGlsl()}`,
       float coastBandL = 1.0 - smoothstep(0.0, 1.35, wy);
       float cliffMaskL = smoothstep(0.20, 0.46, slopeAmt);
       float isTomarakL = 1.0 - smoothstep(${TOMARAK_R0}, ${TOMARAK_R1}, length(wp - vec2(${TOMARAK_X}, ${TOMARAK_Z})));
-      float isFusaiL = 1.0 - smoothstep(${FUSAI_R0}, ${FUSAI_R1}, length(wp - vec2(${FUSAI_X}, ${FUSAI_Z})));
+      float fusaiNoiseL = atlasVNoise(wp * 0.09 + vec2(4.2, -3.1)) * 0.65 + atlasVNoise(wp * 0.24) * 0.35;
+      float fusaiDistL = length(wp - vec2(${FUSAI_X}, ${FUSAI_Z})) + (fusaiNoiseL - 0.5) * 18.0;
+      float isFusaiL = (1.0 - smoothstep(${FUSAI_R0}, ${FUSAI_R1}, fusaiDistL)) * smoothstep(1.2, 7.5, wy);
       float isVolcL = clamp(max(isTomarakL, isFusaiL), 0.0, 1.0);
       float snowMaskL = smoothstep(26.0, 38.0, wy) * (1.0 - smoothstep(0.26, 0.44, slopeAmt)) * (1.0 - isVolcL);
       vec3 colL = vAtlasVertColor;
@@ -270,7 +272,9 @@ ${buildSolavisTerrainScreeGlsl()}`,
 
       float isDarkVolc = isSoil * (1.0 - smoothstep(0.14, 0.26, vLum));
       float isTomarak = 1.0 - smoothstep(${TOMARAK_R0}, ${TOMARAK_R1}, length(wp - vec2(${TOMARAK_X}, ${TOMARAK_Z})));
-      float isFusai = 1.0 - smoothstep(${FUSAI_R0}, ${FUSAI_R1}, length(wp - vec2(${FUSAI_X}, ${FUSAI_Z})));
+      float fusaiNoise = macro * 0.52 + mid * 0.33 + micro * 0.15;
+      float fusaiDist = length(wp - vec2(${FUSAI_X}, ${FUSAI_Z})) + (fusaiNoise - 0.5) * 20.0;
+      float isFusai = (1.0 - smoothstep(${FUSAI_R0}, ${FUSAI_R1}, fusaiDist)) * clamp(smoothstep(1.0, 8.0, wy) * 0.85 + smoothstep(0.14, 0.36, slopeAmt) * 0.35, 0.0, 1.0);
       float isVolcZone = clamp(max(max(isDarkVolc, isTomarak), isFusai), 0.0, 1.0);
 
       float snowNoise = macro * 0.58 + mid * 0.42;
@@ -467,7 +471,8 @@ ${enableDetailShader && terraCona ? `{
   float slopeR = 1.0 - clamp(vAtlasWorldNormal.y, 0.0, 1.0);
   vec3 bakeSafeR = dot(vAtlasBake, vAtlasBake) < 0.0001 ? vec3(1.0, 1.0, 0.5) : vAtlasBake;
   float isTomarakR = 1.0 - smoothstep(${TOMARAK_R0}, ${TOMARAK_R1}, length(vAtlasWorldPos.xz - vec2(${TOMARAK_X}, ${TOMARAK_Z})));
-  float isFusaiR = 1.0 - smoothstep(${FUSAI_R0}, ${FUSAI_R1}, length(vAtlasWorldPos.xz - vec2(${FUSAI_X}, ${FUSAI_Z})));
+  float fusaiNoiseR = atlasVNoise(vAtlasWorldPos.xz * 0.09 + vec2(4.2, -3.1));
+  float isFusaiR = (1.0 - smoothstep(${FUSAI_R0}, ${FUSAI_R1}, length(vAtlasWorldPos.xz - vec2(${FUSAI_X}, ${FUSAI_Z})) + (fusaiNoiseR - 0.5) * 18.0)) * smoothstep(1.2, 7.5, wyR);
   float rockR = smoothstep(0.09, 0.36, slopeR + max(0.0, wyR - 18.0) * 0.014);
   float sdfWetR = (1.0 - smoothstep(-0.02, 0.12, bakeSafeR.y)) * smoothstep(-0.08, 0.04, bakeSafeR.y) * (1.0 - smoothstep(0.9, 2.2, wyR));
   float wetShore = max(1.0 - smoothstep(-0.2, 0.95, wyR), sdfWetR) * (1.0 - rockR * 0.65) * (1.0 - isFusaiR * 0.7) * (1.0 - isTomarakR * 0.6);
@@ -586,7 +591,7 @@ if (all(greaterThan(atlasFallbackHeightBounds.zw, vec2(0.0)))) {
     }
   };
   mat.customProgramCacheKey = () =>
-    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v23`;
+    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v24`;
   mat.needsUpdate = true;
   return mat;
 }

@@ -359,6 +359,7 @@ export class AtlasThreeCityBlueprintLayer {
         overrides,
         isPlayerView,
         settlementTransform,
+        sampleY,
       });
 
       let hadMissingAsset = false;

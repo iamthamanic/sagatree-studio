@@ -5289,6 +5289,18 @@ function checkAtlasRegionalArchitectureKit() {
   );
 }
 
+function checkAtlasCityPlacementAndVolcano() {
+  console.log('Atlas Slice 2 placement & volcano: 0 wet/slope lots, 0 street overlaps, 0 dry bridges, noise-modulated Fusai (-v24)...');
+  execFileSync(
+    process.execPath,
+    ['scripts/atlas-city-placement-and-volcano.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 checkMpU01PlaytableShell();
 checkMpU02DiceUi();
 checkMpU03CombatUi();
@@ -5308,6 +5320,7 @@ checkAtlasSlice5();
 checkAtlasSlice7();
 checkAtlasCityGroundStreetsBlockfront();
 checkAtlasRegionalArchitectureKit();
+checkAtlasCityPlacementAndVolcano();
 checkCityBlueprintUi();
 checkLore01LorekeeperUpgrade();
 checkLorekeeperUxOverhaul();
