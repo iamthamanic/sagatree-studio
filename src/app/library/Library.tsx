@@ -6,12 +6,11 @@ import {
   SagaInventoryIcon,
   SagaLooksIcon,
   SagaNpcCreatureIcon,
-  type SagaIconProps,
 } from '../../shared/ui';
 import { Button } from '../../shared/ui/button';
 import { Tabs, TabsContent } from '../../shared/ui/tabs';
 import { Input } from '../../shared/ui/input';
-import { Plus, MagnifyingGlass, CircleNotch, Copy } from '@phosphor-icons/react';
+import { Plus, MagnifyingGlass, CircleNotch, Copy, Flask } from '@phosphor-icons/react';
 import {
   useCharacterSummaries,
   CreateCharacterEntryDialog,
@@ -32,6 +31,7 @@ import { useAuth } from '../../lib/auth-context';
 import { useLocale } from '../../lib/i18n';
 import {
   parseLibraryTabFromPathname,
+  pathForHomebrewEdit,
   pathForLibraryTab,
   pathForSagaNew,
   pathForSagaSection,
@@ -55,6 +55,7 @@ import {
   type LibraryTab,
 } from './library-helpers';
 import { LibraryCharacterCard, LibraryWorldCard } from './LibraryEntityCards';
+import { LibraryEmptyState, LibraryTabSpinner } from './LibraryEmptyState';
 import { LibraryEntityModals } from './LibraryEntityModals';
 
 const WorldProfileEditorDialog = lazy(() =>
@@ -81,6 +82,12 @@ const NpcCreatureLibraryBrowser = lazy(() =>
   })),
 );
 
+const HomebrewLibraryBrowser = lazy(() =>
+  import('./homebrew').then((module) => ({
+    default: module.HomebrewLibraryBrowser,
+  })),
+);
+
 interface LibraryProps {
   /** Shell pathname — keeps tab in sync without remounting on every /library/:tab. */
   pathname?: string;
@@ -97,7 +104,7 @@ interface LibraryProps {
 
 const LIBRARY_TAB_BUTTONS: readonly {
   id: LibraryTab;
-  icon: ComponentType<SagaIconProps>;
+  icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
 }[] = [
   { id: 'characters', icon: SagaCharacterIcon },
   { id: 'npcs', icon: SagaNpcCreatureIcon },
@@ -105,6 +112,7 @@ const LIBRARY_TAB_BUTTONS: readonly {
   { id: 'worlds', icon: SagaAtlasIcon },
   { id: 'items', icon: SagaInventoryIcon },
   { id: 'looks', icon: SagaLooksIcon },
+  { id: 'homebrew', icon: Flask },
 ];
 
 export function Library({
@@ -166,6 +174,7 @@ export function Library({
   const itemsTabVisited = visitedTabs.has('items');
   const looksTabVisited = visitedTabs.has('looks');
   const npcsTabVisited = visitedTabs.has('npcs');
+  const homebrewTabVisited = visitedTabs.has('homebrew');
 
   const gmProjects = projects.filter(
     (project) =>
@@ -558,48 +567,32 @@ export function Library({
   );
 
   const worldsEmptyState = (
-    <div className="text-center py-12">
-      <SagaAtlasIcon className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-      <p className="text-muted-foreground mb-4">
-        {searchQuery ? t('library.empty.worldsSearch') : t('library.empty.worldsNone')}
-      </p>
-      {!searchQuery && (
-        <Button onClick={openCreateWorld}>
-          <Plus className="w-4 h-4 mr-2" />
-          {t('library.empty.worldsCta')}
-        </Button>
-      )}
-    </div>
+    <LibraryEmptyState
+      icon={SagaAtlasIcon}
+      message={searchQuery ? t('library.empty.worldsSearch') : t('library.empty.worldsNone')}
+      ctaLabel={!searchQuery ? t('library.empty.worldsCta') : undefined}
+      onCta={!searchQuery ? openCreateWorld : undefined}
+    />
   );
 
   const charactersEmptyState = (
-    <div className="text-center py-12">
-      <SagaCharacterIcon className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-      <p className="text-muted-foreground mb-4">
-        {searchQuery ? t('library.empty.charactersSearch') : t('library.empty.charactersNone')}
-      </p>
-      {!searchQuery && (
-        <Button onClick={() => setCreateCharacterOpen(true)}>
-          <Plus className="w-4 h-4 mr-2" />
-          {t('library.empty.charactersCta')}
-        </Button>
-      )}
-    </div>
+    <LibraryEmptyState
+      icon={SagaCharacterIcon}
+      message={searchQuery ? t('library.empty.charactersSearch') : t('library.empty.charactersNone')}
+      ctaLabel={!searchQuery ? t('library.empty.charactersCta') : undefined}
+      onCta={!searchQuery ? () => setCreateCharacterOpen(true) : undefined}
+    />
   );
 
   const adventuresEmptyState = (
-    <div className="text-center py-12">
-      <SagaChronicleIcon className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-      <p className="text-muted-foreground mb-4">
-        {searchQuery ? t('library.empty.sagasSearch') : t('library.empty.sagasNone')}
-      </p>
-      {!searchQuery && (
-        <Button className="min-h-11" onClick={() => onNavigate(pathForSagaNew())} data-library-saga-create>
-          <Plus className="w-4 h-4 mr-2" />
-          {t('library.actions.newSaga')}
-        </Button>
-      )}
-    </div>
+    <LibraryEmptyState
+      icon={SagaChronicleIcon}
+      message={searchQuery ? t('library.empty.sagasSearch') : t('library.empty.sagasNone')}
+      ctaLabel={!searchQuery ? t('library.actions.newSaga') : undefined}
+      onCta={!searchQuery ? () => onNavigate(pathForSagaNew()) : undefined}
+      ctaButtonClassName="min-h-11"
+      ctaDataAttr
+    />
   );
 
   return (
@@ -610,7 +603,7 @@ export function Library({
           <p className="text-muted-foreground text-sm md:text-base">{t('library.subtitle')}</p>
         </div>
 
-        {activeTab !== 'items' && activeTab !== 'npcs' && activeTab !== 'looks' ? (
+        {activeTab !== 'items' && activeTab !== 'npcs' && activeTab !== 'looks' && activeTab !== 'homebrew' ? (
           <div className="relative min-w-0">
             <MagnifyingGlass className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
@@ -631,7 +624,7 @@ export function Library({
           <div
             role="tablist"
             aria-label={t('library.title')}
-            className="bg-muted/60 text-muted-foreground relative z-20 grid h-auto w-full max-w-full min-w-0 grid-cols-2 gap-1 rounded-lg border border-foreground/10 p-1 shadow-sm @[36rem]:grid-cols-3 @[60rem]:grid-cols-6"
+            className="bg-muted/60 text-muted-foreground relative z-20 grid h-auto w-full max-w-full min-w-0 grid-cols-2 gap-1 rounded-lg border border-foreground/10 p-1 shadow-sm @[36rem]:grid-cols-4 @[60rem]:grid-cols-7"
           >
             {LIBRARY_TAB_BUTTONS.map((tab) => {
               const Icon = tab.icon;
@@ -803,13 +796,7 @@ export function Library({
 
           <TabsContent value="items" className="min-w-0 space-y-4">
             {itemsTabVisited ? (
-              <Suspense
-                fallback={
-                  <div className="flex items-center justify-center py-12">
-                    <CircleNotch className="w-8 h-8 animate-spin text-muted-foreground" />
-                  </div>
-                }
-              >
+              <Suspense fallback={<LibraryTabSpinner />}>
                 <ItemLibraryBrowser
                   enabled={itemsTabVisited}
                   onCreateItem={() => onNavigate('item-create')}
@@ -821,18 +808,23 @@ export function Library({
 
           <TabsContent value="looks" className="min-w-0 space-y-4">
             {looksTabVisited ? (
-              <Suspense
-                fallback={
-                  <div className="flex items-center justify-center py-12">
-                    <CircleNotch className="w-8 h-8 animate-spin text-muted-foreground" />
-                  </div>
-                }
-              >
+              <Suspense fallback={<LibraryTabSpinner />}>
                 <LookLibraryBrowser
                   enabled={looksTabVisited}
                   canMutate={canMutateLooks}
                   onCreateLook={handleLookCreate}
                   onEditLook={handleLookEdit}
+                />
+              </Suspense>
+            ) : null}
+          </TabsContent>
+
+          <TabsContent value="homebrew" className="min-w-0 space-y-4">
+            {homebrewTabVisited ? (
+              <Suspense fallback={<LibraryTabSpinner />}>
+                <HomebrewLibraryBrowser
+                  enabled={homebrewTabVisited}
+                  onOpenPack={(packPublicId) => onNavigate(pathForHomebrewEdit(packPublicId))}
                 />
               </Suspense>
             ) : null}

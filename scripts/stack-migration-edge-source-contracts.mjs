@@ -241,7 +241,8 @@ const names = readdirSync(join(root, 'archive/supabase-legacy/supabase/functions
 // desktop-release is a public GitHub Releases client, not a legacy Supabase MIG area.
 // lorekeeper = host-native successor (not MIG-301..313 Supabase infra port).
 // solavis-engine = pure Three.js Web 3D engine core (not a legacy Supabase MIG area).
-const LEGACY_INFRA_AREA_EXCLUDE = new Set(['host', 'desktop-release', 'lorekeeper', 'solavis-engine']);
+// homebrew = host-native successor for #1502 (not a legacy Supabase MIG area).
+const LEGACY_INFRA_AREA_EXCLUDE = new Set(['host', 'desktop-release', 'lorekeeper', 'solavis-engine', 'homebrew']);
 const areas = readdirSync(join(root, 'src/infrastructure'), { withFileTypes: true })
   .filter((e) => e.isDirectory() && !LEGACY_INFRA_AREA_EXCLUDE.has(e.name))
   .map((e) => e.name).sort();
