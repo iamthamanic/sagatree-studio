@@ -18,6 +18,7 @@ import {
   TERRA_CONA_RELIEF_WORLD_EXTENT,
 } from '../../../domains/world/terra-cona';
 import { blendTerrainVertexColor, terrainColorAt } from './atlas-three-scene';
+import { bakeTerrainChunkSurfaceChannels } from './atlas-three-terrain-bake';
 import type { AtlasThreeTileCacheStats } from './atlas-three-tile-cache';
 
 export const HEIGHT_TEX_RES = 512;
@@ -126,6 +127,7 @@ export function buildTerrainChunkGeometry(
   const normals: number[] = [];
   const uvs: number[] = [];
   const colors: number[] = [];
+  const bakes: number[] = [];
 
   const hAt = (c: number, r: number): number => {
     if (c >= 0 && c <= res && r >= 0 && r <= res) {
@@ -133,6 +135,16 @@ export function buildTerrainChunkGeometry(
     }
     return sampleWorldHeight(source, minX + c * stepX, minZ + r * stepZ);
   };
+
+  // Pre-bake hillshade/horizon AO (.x), signed coastline distance (.y), and cavity (.z)
+  const chunkBake = bakeTerrainChunkSurfaceChannels({
+    heights,
+    resolution: res,
+    stepX,
+    stepZ,
+    waterLevel: source.waterLevel,
+    sampleOutside: hAt,
+  });
 
   for (let r = 0; r <= res; r += 1) {
     const wz = minZ + r * stepZ;
@@ -167,6 +179,8 @@ export function buildTerrainChunkGeometry(
       normals.push(nx / nLen, ny / nLen, nz / nLen);
       uvs.push(wx / 74, wz / 74);
       colors.push(col.r, col.g, col.b);
+      const bIdx = (r * stride + c) * 3;
+      bakes.push(chunkBake[bIdx]!, chunkBake[bIdx + 1]!, chunkBake[bIdx + 2]!);
     }
   }
 
@@ -187,6 +201,9 @@ export function buildTerrainChunkGeometry(
       colors[p] = 0.5 * ((colors[pa] ?? 0) + (colors[pb] ?? 0));
       colors[p + 1] = 0.5 * ((colors[pa + 1] ?? 0) + (colors[pb + 1] ?? 0));
       colors[p + 2] = 0.5 * ((colors[pa + 2] ?? 0) + (colors[pb + 2] ?? 0));
+      bakes[p] = 0.5 * ((bakes[pa] ?? 1) + (bakes[pb] ?? 1));
+      bakes[p + 1] = 0.5 * ((bakes[pa + 1] ?? 0) + (bakes[pb + 1] ?? 0));
+      bakes[p + 2] = 0.5 * ((bakes[pa + 2] ?? 0.5) + (bakes[pb + 2] ?? 0.5));
     };
     if (stitch.north) {
       for (let c = 1; c < res; c += 2) blendPair(c, c - 1, c + 1);
@@ -230,6 +247,7 @@ export function buildTerrainChunkGeometry(
       // Deep ocean-edge skirts match bathymetry tint so the HF AABB never reads as a plate.
       const edgeTint = drop > SKIRT_DROP_INTERNAL + 0.01 ? 0.35 : 0.94;
       colors.push(colors[p3]! * edgeTint, colors[p3 + 1]! * edgeTint, colors[p3 + 2]! * edgeTint);
+      bakes.push(bakes[p3]!, bakes[p3 + 1]!, bakes[p3 + 2]!);
     }
     for (let k = 0; k + 1 < edgeIndices.length; k += 1) {
       const top0 = edgeIndices[k]!;
@@ -280,6 +298,7 @@ export function buildTerrainChunkGeometry(
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setAttribute('aTerrainBake', new THREE.Float32BufferAttribute(bakes, 3));
   geometry.setIndex(index);
   geometry.computeBoundingSphere();
   return { geometry, triangleCount: index.length / 3 };

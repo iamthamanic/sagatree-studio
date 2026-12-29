@@ -323,7 +323,7 @@ export class AtlasThreeWorldTerrain {
       disposeEnhancedMaterial: () => s.disposeEnhancedMaterial(),
       disposeChunkNode: (n) => s.disposeChunkNode(n),
       dispose: () => s.dispose(),
-      rebuildHeightTextureFromBounds: (b, r, fn) => s.rebuildHeightTextureFromBounds(b, r, fn),
+      rebuildHeightTextureFromBounds: (b, r, fn, opts) => s.rebuildHeightTextureFromBounds(b, r, fn, opts),
       get source() { return s.source; }, set source(v) { s.source = v; },
       get catalog() { return s.catalog; }, set catalog(v) { s.catalog = v; },
       get lastPlan() { return s.lastPlan; }, set lastPlan(v) { s.lastPlan = v; },
@@ -368,22 +368,29 @@ export class AtlasThreeWorldTerrain {
     return readTerrainHeightFieldTexture(this.heightTex, this.heightTexBounds, this.source, this.catalog);
   }
 
+  private heightTexWaterLevel: number | null = null;
   private rebuildHeightTextureFromBounds(
     bounds: AtlasWorldTerrainBounds,
     revisionKey: string,
     sampleFn: (wx: number, wz: number) => number,
+    options?: {
+      readonly waterLevel?: number;
+      readonly dirtyWorldBounds?: AtlasWorldTerrainBounds | null;
+    },
   ): void {
     const state = {
       heightTex: this.heightTex,
       heightTexBounds: this.heightTexBounds,
       heightTexRevision: this.heightTexRevision,
+      heightTexWaterLevel: this.heightTexWaterLevel,
       fallbackHeightTexture: this.fallbackHeightTexture,
       fallbackHeightBounds: this.fallbackHeightBounds,
     };
-    rebuildWorldTerrainHeightTexture(state, bounds, revisionKey, sampleFn);
+    rebuildWorldTerrainHeightTexture(state, bounds, revisionKey, sampleFn, options);
     this.heightTex = state.heightTex;
     this.heightTexBounds = state.heightTexBounds;
     this.heightTexRevision = state.heightTexRevision;
+    this.heightTexWaterLevel = state.heightTexWaterLevel;
   }
 
   private resolveSourceForChunk(desc: AtlasTerrainChunkDescriptor): AtlasWorldHeightfieldSource | null {

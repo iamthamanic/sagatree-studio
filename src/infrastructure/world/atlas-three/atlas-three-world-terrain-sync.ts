@@ -27,6 +27,11 @@ import { TERRA_CONA_RELIEF_WORLD_EXTENT } from '../../../domains/world/terra-con
 import type { AtlasThreeMaterialCloneRegistry } from './atlas-three-material-kit';
 import type { AtlasThreeTerrainTileCache } from './atlas-three-tile-cache';
 import {
+  bakeWorldHeightTexDerivedChannels,
+  worldBoundsToDirtyPixelRect,
+  type TerrainHeightTexBakeStats,
+} from './atlas-three-terrain-bake';
+import {
   HEIGHT_TEX_MAX,
   HEIGHT_TEX_MIN,
   HEIGHT_TEX_RES,
@@ -87,62 +92,110 @@ export type WorldTerrainHeightTexContext = {
   heightTex: THREE.DataTexture | null;
   heightTexBounds: AtlasWorldTerrainBounds | null;
   heightTexRevision: string;
+  heightTexWaterLevel?: number | null;
   readonly fallbackHeightTexture: { value: THREE.DataTexture | null };
   readonly fallbackHeightBounds: { value: THREE.Vector4 };
+  lastBakeStats?: TerrainHeightTexBakeStats | null;
 };
 
 export function rebuildWorldTerrainHeightTexture(
   ctx: WorldTerrainHeightTexContext,
-    bounds: AtlasWorldTerrainBounds,
-    revisionKey: string,
-    sample: (wx: number, wz: number) => number,
-  ): void {
-    if (ctx.heightTex && ctx.heightTexRevision === revisionKey) return;
-    const spanX = Math.max(1e-3, bounds.maxX - bounds.minX);
-    const spanZ = Math.max(1e-3, bounds.maxZ - bounds.minZ);
-    const texExists =
-      ctx.heightTex &&
-      ctx.heightTex.image.data instanceof Uint8Array &&
-      ctx.heightTex.image.data.length === HEIGHT_TEX_RES * HEIGHT_TEX_RES * 4;
-    const data = texExists
-      ? (ctx.heightTex!.image.data as Uint8Array)
-      : new Uint8Array(HEIGHT_TEX_RES * HEIGHT_TEX_RES * 4);
-    const invRange = 1 / (HEIGHT_TEX_MAX - HEIGHT_TEX_MIN);
-    for (let r = 0; r < HEIGHT_TEX_RES; r += 1) {
-      const wz = bounds.minZ + ((r + 0.5) / HEIGHT_TEX_RES) * spanZ;
-      for (let c = 0; c < HEIGHT_TEX_RES; c += 1) {
-        const wx = bounds.minX + ((c + 0.5) / HEIGHT_TEX_RES) * spanX;
-        const h = sample(wx, wz);
-        const norm = Math.max(0, Math.min(1, (h - HEIGHT_TEX_MIN) * invRange));
-        const byte = Math.round(norm * 255);
-        const off = (r * HEIGHT_TEX_RES + c) * 4;
-        data[off] = byte;
-        data[off + 1] = byte;
-        data[off + 2] = byte;
-        data[off + 3] = 255;
-      }
+  bounds: AtlasWorldTerrainBounds,
+  revisionKey: string,
+  sample: (wx: number, wz: number) => number,
+  options?: {
+    readonly waterLevel?: number;
+    readonly dirtyWorldBounds?: AtlasWorldTerrainBounds | null;
+  },
+): void {
+  const waterLevel = options?.waterLevel ?? 0;
+  const sameWaterLevel =
+    ctx.heightTexWaterLevel != null && Math.abs(ctx.heightTexWaterLevel - waterLevel) <= 1e-4;
+  if (ctx.heightTex && ctx.heightTexRevision === revisionKey && sameWaterLevel) return;
+  const spanX = Math.max(1e-3, bounds.maxX - bounds.minX);
+  const spanZ = Math.max(1e-3, bounds.maxZ - bounds.minZ);
+  const stepX = spanX / HEIGHT_TEX_RES;
+  const stepZ = spanZ / HEIGHT_TEX_RES;
+  const prevBounds = ctx.heightTexBounds;
+  const sameBounds =
+    prevBounds != null &&
+    Math.abs(prevBounds.minX - bounds.minX) <= 1e-3 &&
+    Math.abs(prevBounds.minZ - bounds.minZ) <= 1e-3 &&
+    Math.abs(prevBounds.maxX - bounds.maxX) <= 1e-3 &&
+    Math.abs(prevBounds.maxZ - bounds.maxZ) <= 1e-3;
+  const texExists =
+    ctx.heightTex &&
+    ctx.heightTex.image.data instanceof Uint8Array &&
+    ctx.heightTex.image.data.length === HEIGHT_TEX_RES * HEIGHT_TEX_RES * 4;
+  const data = texExists
+    ? (ctx.heightTex!.image.data as Uint8Array)
+    : new Uint8Array(HEIGHT_TEX_RES * HEIGHT_TEX_RES * 4);
+  const invRange = 1 / (HEIGHT_TEX_MAX - HEIGHT_TEX_MIN);
+  const wantsIncremental = Boolean(texExists && sameBounds && sameWaterLevel && options?.dirtyWorldBounds);
+  const dirtyRect = wantsIncremental
+    ? worldBoundsToDirtyPixelRect({
+        dirtyWorldBounds: options!.dirtyWorldBounds!,
+        textureBounds: bounds,
+        width: HEIGHT_TEX_RES,
+        height: HEIGHT_TEX_RES,
+        haloTexels: 2,
+      })
+    : null;
+  // If dirtyWorldBounds fell completely outside textureBounds on an existing texture, nothing to rebake.
+  if (wantsIncremental && !dirtyRect) {
+    ctx.heightTexRevision = revisionKey;
+    return;
+  }
+  const minR = dirtyRect?.minRow ?? 0;
+  const maxR = dirtyRect?.maxRow ?? HEIGHT_TEX_RES - 1;
+  const minC = dirtyRect?.minCol ?? 0;
+  const maxC = dirtyRect?.maxCol ?? HEIGHT_TEX_RES - 1;
+  for (let r = minR; r <= maxR; r += 1) {
+    const wz = bounds.minZ + ((r + 0.5) / HEIGHT_TEX_RES) * spanZ;
+    for (let c = minC; c <= maxC; c += 1) {
+      const wx = bounds.minX + ((c + 0.5) / HEIGHT_TEX_RES) * spanX;
+      const h = sample(wx, wz);
+      const norm = Math.max(0, Math.min(1, (h - HEIGHT_TEX_MIN) * invRange));
+      const byte = Math.round(norm * 255);
+      const off = (r * HEIGHT_TEX_RES + c) * 4;
+      data[off] = byte;
+      data[off + 3] = 255;
     }
-    if (texExists) {
-      ctx.heightTex!.needsUpdate = true;
-      ctx.fallbackHeightTexture.value = ctx.heightTex;
-      ctx.heightTexRevision = revisionKey;
-      ctx.heightTexBounds = bounds;
-      ctx.fallbackHeightBounds.value.set(bounds.minX, bounds.minZ, spanX, spanZ);
-      return;
-    }
-    const tex = new THREE.DataTexture(data, HEIGHT_TEX_RES, HEIGHT_TEX_RES, THREE.RGBAFormat);
-    tex.magFilter = THREE.LinearFilter;
-    tex.minFilter = THREE.LinearFilter;
-    tex.wrapS = THREE.ClampToEdgeWrapping;
-    tex.wrapT = THREE.ClampToEdgeWrapping;
-    tex.flipY = false;
-    tex.needsUpdate = true;
-    ctx.heightTex = tex;
-    ctx.fallbackHeightTexture.value = tex;
-    ctx.fallbackHeightBounds.value.set(bounds.minX, bounds.minZ, spanX, spanZ);
+  }
+  ctx.lastBakeStats = bakeWorldHeightTexDerivedChannels({
+    rgba: data,
+    width: HEIGHT_TEX_RES,
+    height: HEIGHT_TEX_RES,
+    heightMin: HEIGHT_TEX_MIN,
+    heightMax: HEIGHT_TEX_MAX,
+    waterLevel,
+    stepX,
+    stepZ,
+    dirtyRect,
+  });
+  if (texExists) {
+    ctx.heightTex!.needsUpdate = true;
+    ctx.fallbackHeightTexture.value = ctx.heightTex;
     ctx.heightTexRevision = revisionKey;
     ctx.heightTexBounds = bounds;
+    ctx.heightTexWaterLevel = waterLevel;
+    ctx.fallbackHeightBounds.value.set(bounds.minX, bounds.minZ, spanX, spanZ);
+    return;
   }
+  const tex = new THREE.DataTexture(data, HEIGHT_TEX_RES, HEIGHT_TEX_RES, THREE.RGBAFormat);
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearFilter;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.flipY = false;
+  tex.needsUpdate = true;
+  ctx.heightTex = tex;
+  ctx.fallbackHeightTexture.value = tex;
+  ctx.fallbackHeightBounds.value.set(bounds.minX, bounds.minZ, spanX, spanZ);
+  ctx.heightTexRevision = revisionKey;
+  ctx.heightTexBounds = bounds;
+  ctx.heightTexWaterLevel = waterLevel;
+}
 
 
 export function syncWorldTerrainFallbackMasks(ctx: {

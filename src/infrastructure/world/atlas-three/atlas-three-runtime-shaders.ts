@@ -352,12 +352,12 @@ void main() {
   }
   vec3 n = normalize(gerstner.xyz + vec3(-gx - fbmNx, 0.0, -gz - fbmNz));
   float foamNoise = waterFbm(vWorld.xz * 0.055 + vec2(uTime * 0.03, -uTime * 0.02));
-  float crestFoam = (1.0 - smoothstep(0.62, 0.88, gerstner.w))
-    * smoothstep(0.56, 0.82, foamNoise)
-    * (1.0 - smoothstep(90.0, 240.0, uSpan)) * 0.24;
+  float crestFoam = (1.0 - smoothstep(0.58, 0.86, gerstner.w))
+    * smoothstep(0.50, 0.78, foamNoise)
+    * (1.0 - smoothstep(90.0, 290.0, uSpan)) * 0.34;
   vec3 v = normalize(cameraPosition - vWorld);
   float ndv = clamp(dot(n, v), 0.0, 1.0);
-  float fres = pow(1.0 - ndv, 3.8);
+  float fres = pow(max(1.0 - ndv, 0.0001), 3.3);
 
   float coastal = 0.0;
   float foam = 0.0;
@@ -371,60 +371,52 @@ void main() {
     vec2 huvClamped = clamp(huv, 0.0, 1.0);
     float outside = max(max(max(-huv.x, huv.x - 1.0), max(-huv.y, huv.y - 1.0)), 0.0);
     float outsideFade = 1.0 - smoothstep(0.0, 0.05, outside);
-    float hNorm = texture2D(uWorldHeightTex, huvClamped).r;
+    vec3 htSample = texture2D(uWorldHeightTex, huvClamped).rgb;
+    float hNorm = htSample.r;
+    // Signed coastline distance packed into G channel (#1498 S2): < 0 = sea, 0 = shore, ±24 wu
+    float coastDistWu = (htSample.g - 0.5) * 48.0;
+    float seaDistWu = max(0.0, -coastDistWu);
     float bedH = mix(uHeightMin, uHeightMax, hNorm);
     float edgeProx = min(min(huvClamped.x, 1.0 - huvClamped.x), min(huvClamped.y, 1.0 - huvClamped.y));
     float edgeDeep = smoothstep(0.0, 0.05, edgeProx);
     bedH = mix(uHeightMin, bedH, edgeDeep * outsideFade);
     float depth = uWaterLevel - bedH;
     waterDepth = max(0.0, depth);
-    float shoreGate = 1.0 - smoothstep(0.0, mix(9.5, 1.8, overview), waterDepth);
-    coastal = shoreGate * outsideFade * edgeDeep;
-    if (uPolitical > 0.5) {
-      vec3 atlasOceanDeep = vec3(0.13, 0.30, 0.44);
-      vec3 atlasOceanShallow = vec3(0.28, 0.50, 0.64);
-      vec3 polCol = mix(atlasOceanDeep, atlasOceanShallow, clamp(coastal * 0.78, 0.0, 1.0));
-      gl_FragColor = vec4(polCol, clamp(uOpacity, 0.0, 1.0));
-      if (uPostFxActive < 0.5) {
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }
-      return;
-    }
-    // Physical Beer-Lambert depth absorption (#1429 #16): crystal-clear shallow turquoise
-    beerTransmittance = exp(-waterDepth * vec3(0.46, 0.16, 0.075));
+    float inWaterGate = smoothstep(-0.04, 0.12, depth);
+    float shallowDepthGate = (1.0 - smoothstep(1.2, 5.8, waterDepth)) * inWaterGate;
+    float shoreByDepth = 1.0 - smoothstep(0.0, mix(9.5, 1.8, overview), waterDepth);
+    float shoreBySdf = (1.0 - smoothstep(0.0, mix(11.5, 4.0, overview), seaDistWu)) * shallowDepthGate;
+    coastal = max(shoreByDepth, shoreBySdf * 0.85) * outsideFade * edgeDeep;
+    // Richer Beer-Lambert turquoise-to-deep-blue absorption (#1429 #16 + #1498 S2 SDF bays)
+    // Depth- and overview-gated so deep trenches stay deep blue and inland never bleeds turquoise.
+    beerTransmittance = exp(-waterDepth * vec3(0.56, 0.14, 0.065));
+    float sdfTurq = (1.0 - smoothstep(0.0, 7.5, seaDistWu)) * shallowDepthGate * (1.0 - overview * 0.65) * outsideFade * edgeDeep;
+    beerTransmittance.gb = max(beerTransmittance.gb, vec2(sdfTurq * 0.66, sdfTurq * 0.82));
     float shallowFade = smoothstep(0.0, 0.55, depth);
     outAlpha *= mix(1.0, clamp(0.18 + 0.82 * shallowFade, 0.0, 1.0), outsideFade * edgeDeep);
 
-    float shoreBand = step(-0.04, depth) * (1.0 - smoothstep(0.0, 0.72, abs(depth - 0.10))) * outsideFade * edgeDeep;
-    float surfWave = 0.5 + 0.5 * sin(depth * 4.2 - uTime * 1.45 + h1 * 5.2);
-    float surfBreakup = 0.45 + 0.55 * foamNoise;
-    foam = max(
-      shoreBand * smoothstep(0.36, 0.88, surfWave * surfBreakup) * mix(0.62, 0.16, overview),
-      crestFoam * smoothstep(0.3, 1.8, waterDepth)
-    );
+    float shoreBand = smoothstep(-0.04, 0.08, depth) * (1.0 - smoothstep(0.0, 0.82, abs(depth - 0.14))) * outsideFade * edgeDeep;
+    // Nyquist-safe surf wave frequency (~0.62 rad/wu < PI/3.027 texel step on 512x512 Terra Cona)
+    float surfDepthGate = smoothstep(-0.04, 0.08, depth) * (1.0 - smoothstep(0.6, 3.4, waterDepth));
+    float surfSdfMask = (1.0 - smoothstep(0.0, 8.5, seaDistWu)) * surfDepthGate * outsideFade * edgeDeep;
+    float surfWave = 0.5 + 0.5 * sin(seaDistWu * 0.62 - uTime * 1.35 + h1 * 3.8 + foamNoise * 3.4);
+    float surfBreakup = 0.42 + 0.58 * foamNoise;
+    float shoreFoam = max(
+      shoreBand * smoothstep(0.32, 0.86, surfWave * surfBreakup),
+      surfSdfMask * smoothstep(0.60, 0.94, surfWave * surfBreakup) * 0.72
+    ) * mix(0.76, 0.22, overview);
+    foam = max(shoreFoam, crestFoam * smoothstep(0.3, 1.8, waterDepth));
     // Animated organic domain-warped shallow-water caustics (#1429 #8) — zero grid lattice!
     float causticNear = 1.0 - smoothstep(85.0, 240.0, uSpan);
     float causticDepth = smoothstep(0.04, 0.32, depth) * (1.0 - smoothstep(1.3, 3.8, depth));
     vec2 cUv = vWorld.xz * 0.18 + vec2(waterNoise(vWorld.xz * 0.09 + uTime * 0.08), waterNoise(vWorld.xz * 0.11 - uTime * 0.07)) * 1.65;
     float cA = abs(waterFbm(cUv + vec2(uTime * 0.09, -uTime * 0.06)) - 0.5);
     float cB = abs(waterFbm(cUv * 1.37 + vec2(-uTime * 0.07, uTime * 0.10)) - 0.5);
-    float caustic = pow(clamp(1.0 - min(cA, cB) * 5.8, 0.0, 1.0), 3.0) * 0.58;
+    float caustic = pow(max(clamp(1.0 - min(cA, cB) * 5.8, 0.0, 1.0), 0.0001), 3.0) * 0.58;
     col_caustics = caustic * causticDepth * causticNear * outsideFade * edgeDeep;
   } else {
     float centerDist = length(vWorld.xz - uFocus);
     coastal = 1.0 - smoothstep(uSpan * 0.55, uSpan * 2.2, centerDist);
-    if (uPolitical > 0.5) {
-      vec3 atlasOceanDeep = vec3(0.13, 0.30, 0.44);
-      vec3 atlasOceanShallow = vec3(0.28, 0.50, 0.64);
-      vec3 polCol = mix(atlasOceanDeep, atlasOceanShallow, clamp(coastal * 0.78, 0.0, 1.0));
-      gl_FragColor = vec4(polCol, clamp(uOpacity, 0.0, 1.0));
-      if (uPostFxActive < 0.5) {
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }
-      return;
-    }
   }
 
   float swell = 0.5 + 0.5 * sin(vWorld.x * 0.015 + uTime * 0.32) * cos(vWorld.z * 0.017 - uTime * 0.25);
@@ -432,21 +424,20 @@ void main() {
   vec3 waterBody = mix(uDeep, uShallow, clamp(beerTransmittance.g * 0.75 + coastal * 0.28 + 0.03 * swell * waveAmt, 0.0, 1.0));
   vec3 col = mix(uDeep, waterBody, clamp(mix(0.35, 1.0, 1.0 - overview * 0.55), 0.0, 1.0));
 
-  // Sky-gradient Fresnel reflection (#1429 #7 enhanced on High tier)
+  // Analytical HDRI-style sky-gradient Fresnel reflection (zero WebGL SSR pass — #1498 S2)
   vec3 reflDir = reflect(-v, n);
-  vec3 skyRefl = uSky;
+  float rH = clamp(reflDir.y, 0.0, 1.0);
+  vec3 skyRefl = mix(uHorizonColor, uZenithColor, pow(max(rH, 0.0001), 0.52));
   if (uWaterQuality > 1.5) {
-    float rH = clamp(reflDir.y, 0.0, 1.0);
-    skyRefl = mix(uHorizonColor, uZenithColor, pow(rH, 0.52));
-    skyRefl = mix(skyRefl, vec3(0.98, 0.91, 0.78), pow(max(dot(reflDir, normalize(uSunDir)), 0.0), 10.0) * 0.28);
+    skyRefl = mix(skyRefl, vec3(1.0, 0.92, 0.76), pow(max(dot(reflDir, normalize(uSunDir)), 0.0001), 10.0) * 0.34);
   }
-  col = mix(col, skyRefl, clamp(fres * mix(uWaterQuality > 1.5 ? 0.56 : 0.36, 0.24, overview), 0.0, 0.68));
+  col = mix(col, skyRefl, clamp(fres * mix(uWaterQuality > 1.5 ? 0.62 : 0.44, 0.26, overview), 0.0, 0.72));
   col += vec3(0.18, 0.32, 0.30) * col_caustics;
-  col = mix(col, vec3(0.89, 0.95, 0.94), clamp(foam, 0.0, 0.62));
+  col = mix(col, vec3(0.91, 0.96, 0.96), clamp(foam, 0.0, 0.70));
   vec3 sunN = normalize(uSunDir);
   vec3 reflSun = reflect(-sunN, n);
-  float specTight = pow(max(dot(reflSun, v), 0.0), 110.0) * mix(0.68, 0.16, overview);
-  float specBroad = pow(max(dot(reflSun, v), 0.0), 26.0) * mix(0.14, 0.05, overview);
+  float specTight = pow(max(dot(reflSun, v), 0.0001), 110.0) * mix(0.68, 0.16, overview);
+  float specBroad = pow(max(dot(reflSun, v), 0.0001), 26.0) * mix(0.14, 0.05, overview);
   col += vec3(1.0, 0.95, 0.84) * (specTight + specBroad);
 
   float cloudStrength = clamp(uCloudShadowIntensity * uCloudShadowZoomFade, 0.0, 0.85);

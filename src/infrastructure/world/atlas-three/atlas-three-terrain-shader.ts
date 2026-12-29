@@ -56,7 +56,7 @@ export function enhanceWorldTerrainMaterial(
   if (terraCona) {
     // Clear inherited base grass maps so Terra Cona binds its own multi-layer PBR albedo,
     // normal & roughness uniforms cleanly within the 16-unit WebGL2 fragment sampler budget
-    // (9 custom samplers + envMap + shadowMap + optional fallback mask <= 12 <= 16).
+    // (worst-case high LOD0: 9 custom + 1 fallbackHeight + 1 cloudShadow + 1 PMREM + 3 CSM = 15/16).
     mat.map = null;
     mat.normalMap = null;
     mat.roughnessMap = null;
@@ -99,6 +99,8 @@ varying vec3 vAtlasWorldPos;
 varying vec3 vAtlasWorldNormal;
 varying vec3 vAtlasVertColor;
 varying vec2 vAtlasWpW;
+attribute vec3 aTerrainBake;
+varying vec3 vAtlasBake;
 float atlasVHash2(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
 }
@@ -121,6 +123,7 @@ vAtlasWorldPos = atlasWp.xyz;
 vAtlasWorldNormal = normalize(mat3(modelMatrix) * objectNormal);
 vec2 atlasVwarp = vec2(atlasVVNoise(atlasWp.xz * 0.015 + vec2(1.3, 4.7)), atlasVVNoise(atlasWp.xz * 0.015 + vec2(6.2, -3.1))) - 0.5;
 vAtlasWpW = atlasWp.xz + atlasVwarp * 22.0;
+vAtlasBake = aTerrainBake;
 #ifdef USE_COLOR
 vAtlasVertColor = color.rgb;
 #else
@@ -136,6 +139,7 @@ varying vec3 vAtlasWorldPos;
 varying vec3 vAtlasWorldNormal;
 varying vec3 vAtlasVertColor;
 varying vec2 vAtlasWpW;
+varying vec3 vAtlasBake;
 ${terraCona ? `uniform float uTerraConaActive;
 uniform float uTerraConaSpan;
 uniform vec4 uTerraConaCityHub;
@@ -184,7 +188,7 @@ vec3 sampleDualScale(sampler2D tex, vec2 wp, float freq, float mixFactor) {
   return mix(a, b, clamp(mixFactor, 0.0, 1.0));
 }
 vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
-  vec3 w = pow(abs(wnorm), vec3(4.0));
+  vec3 w = pow(max(abs(wnorm), vec3(0.0001)), vec3(4.0));
   w /= max(w.x + w.y + w.z, 1e-4);
   vec3 sx = texture2D(tex, wpos.zy * freq).rgb;
   vec3 sy = texture2D(tex, wpos.xz * freq).rgb;
@@ -293,7 +297,15 @@ ${buildSolavisTerrainScreeGlsl()}`,
       vec3 rockPbr = mix(alpineRock, darkBasalt, clamp(isVolcZone * 0.94, 0.0, 0.96));
       vec3 snowPbr = vec3(0.76, 0.83, 0.90) * (0.90 + 0.16 * micro);
 
-      float sandBand = (1.0 - smoothstep(0.0, 1.45, wy)) * (1.0 - smoothstep(0.26, 0.48, slopeAmt)) * (1.0 - isFusai * 0.85);
+      // Safe fallback if a non-chunk geometry omits aTerrainBake (unbound attr reads 0,0,0)
+      vec3 bakeSafe = dot(vAtlasBake, vAtlasBake) < 0.0001 ? vec3(1.0, 1.0, 0.5) : vAtlasBake;
+      float sandBand = (1.0 - smoothstep(0.0, 1.45, wy)) * (1.0 - smoothstep(0.26, 0.48, slopeAmt)) * (1.0 - isFusai * 0.85) * (1.0 - isTomarak * 0.85);
+      // SDF-driven organic coastline transition (#1498 S2): works on any live-sculpted shore,
+      // gated by elevation + cliff/volcano masks so sheer peaks never collect sand.
+      float coastNoise = (mid - 0.5) * 0.08 + (micro - 0.5) * 0.04;
+      float shoreElevGate = 1.0 - smoothstep(1.0, 3.0, wy);
+      float sdfBeach = (1.0 - smoothstep(0.02, 0.30, bakeSafe.y + coastNoise)) * smoothstep(-0.08, 0.04, bakeSafe.y) * shoreElevGate * (1.0 - smoothstep(0.26, 0.48, slopeAmt)) * (1.0 - isFusai * 0.85) * (1.0 - isTomarak * 0.85);
+      sandBand = max(sandBand, sdfBeach * 0.88);
       // Mid-slope bare-earth / scree transition via Solavis helper (zero extra sampler2D units)
       float screeBand = solavisComputeScreeBand(slopeAmt, mid, isSnow, isSand);
       if (uPbrReady > 0.5 && wy > -0.35) {
@@ -335,9 +347,11 @@ ${buildSolavisTerrainScreeGlsl()}`,
       pbrGround = mix(pbrGround, beachSand, sandBand * 0.78);
       pbrGround = mix(pbrGround, vCol * (0.92 + 0.16 * (micro - 0.5)), 0.16 * (1.0 - isVolcZone));
 
-      // Wet shoreline darkening right above sea level (#1429 shoreline realism)
-      float wetLip = (1.0 - smoothstep(-0.05, 0.65, wy)) * (1.0 - isRock * 0.4);
-      pbrGround *= mix(1.0, 0.68, wetLip * 0.72);
+      // Wet shoreline darkening right above sea level (#1429 + SDF shoreline rim #1498 S2)
+      float wetLip = (1.0 - smoothstep(-0.05, 0.65, wy)) * (1.0 - isRock * 0.55);
+      float wetRimElev = 1.0 - smoothstep(0.8, 2.4, wy);
+      float sdfWetRim = (1.0 - smoothstep(-0.03, 0.14, bakeSafe.y + (micro - 0.5) * 0.02)) * smoothstep(-0.08, 0.04, bakeSafe.y) * wetRimElev * (1.0 - isRock * 0.55);
+      pbrGround *= mix(1.0, 0.62, clamp(max(wetLip * 0.72, sdfWetRim * 0.88), 0.0, 0.92));
 
       // Real CC0 cobblestone PBR splatting inside the nearest visible capital hub
       if (uTerraConaCityHub.w > 0.5) {
@@ -361,9 +375,15 @@ ${buildSolavisTerrainScreeGlsl()}`,
       vec3 hazeCol = mix(coolMist, warmDust, clamp(isSand + isSoil * 0.6, 0.0, 1.0));
       pbrGround = mix(pbrGround, hazeCol, hazeAmt);
 
-      // Subtle macro relief shade contrast for readable hills & valleys at overview zoom
+      // Subtle macro relief shade contrast + time-independent horizon AO & cavity (#1498 S2)
+      float nearDetailFade = 1.0 - smoothstep(70.0, 240.0, uTerraConaSpan);
+      float detailGrainA = atlasVNoise(ATLAS_ROT * wp * 2.7 + vec2(4.3, -2.7));
+      float detailGrainB = atlasVNoise(ATLAS_ROT * wp * 5.8 + vec2(-6.1, 1.9));
+      float nearMicro = 1.0 + ((detailGrainA * 0.62 + detailGrainB * 0.38) - 0.5) * 0.16 * nearDetailFade;
+      float bakedHorizonAo = mix(0.72, 1.0, clamp(bakeSafe.x, 0.0, 1.0));
+      float bakedCavity = mix(0.84, 1.04, clamp(bakeSafe.z, 0.0, 1.0));
       float reliefContrast = clamp(0.88 + smoothstep(0.0, 22.0, wy) * 0.12 - slopeAmt * 0.14 * smoothstep(140.0, 520.0, uTerraConaSpan), 0.74, 1.0);
-      diffuseColor.rgb = pbrGround * reliefContrast * (0.94 + 0.12 * (fine - 0.5) + 0.10 * (mid - 0.5));
+      diffuseColor.rgb = pbrGround * reliefContrast * bakedHorizonAo * bakedCavity * nearMicro * (0.94 + 0.12 * (fine - 0.5) + 0.10 * (mid - 0.5));
     }
   } else` : ''}
   {
@@ -432,10 +452,12 @@ ${enableDetailShader && terraCona ? `{
   ${terraCona ? 'if (uTerraConaActive > 0.5 && uTerraConaPolitical < 0.5) {' : ''}
   float wyR = vAtlasWorldPos.y;
   float slopeR = 1.0 - clamp(vAtlasWorldNormal.y, 0.0, 1.0);
-  float wetShore = 1.0 - smoothstep(-0.2, 0.95, wyR);
-  float rockR = smoothstep(0.09, 0.36, slopeR + max(0.0, wyR - 18.0) * 0.014);
+  vec3 bakeSafeR = dot(vAtlasBake, vAtlasBake) < 0.0001 ? vec3(1.0, 1.0, 0.5) : vAtlasBake;
   float isTomarakR = 1.0 - smoothstep(${TOMARAK_R0}, ${TOMARAK_R1}, length(vAtlasWorldPos.xz - vec2(${TOMARAK_X}, ${TOMARAK_Z})));
   float isFusaiR = 1.0 - smoothstep(${FUSAI_R0}, ${FUSAI_R1}, length(vAtlasWorldPos.xz - vec2(${FUSAI_X}, ${FUSAI_Z})));
+  float rockR = smoothstep(0.09, 0.36, slopeR + max(0.0, wyR - 18.0) * 0.014);
+  float sdfWetR = (1.0 - smoothstep(-0.02, 0.12, bakeSafeR.y)) * smoothstep(-0.08, 0.04, bakeSafeR.y) * (1.0 - smoothstep(0.9, 2.2, wyR));
+  float wetShore = max(1.0 - smoothstep(-0.2, 0.95, wyR), sdfWetR) * (1.0 - rockR * 0.65) * (1.0 - isFusaiR * 0.7) * (1.0 - isTomarakR * 0.6);
   float snowR = smoothstep(28.0, 39.0, wyR) * (1.0 - smoothstep(0.26, 0.46, slopeR)) * (1.0 - clamp(max(isTomarakR, isFusaiR), 0.0, 1.0));
   float sampledRough = mix(0.92, 0.74, rockR);
   ${enableDetailShader && terraCona ? `if (uPbrReady > 0.5 && wyR > -0.35) {
@@ -466,7 +488,7 @@ ${enableDetailShader && terraCona ? `{
     float slopeRim = 1.0 - clamp(vAtlasWorldNormal.y, 0.0, 1.0);
     float ridgeMask = smoothstep(0.14, 0.40, slopeRim) * smoothstep(4.0, 16.0, vAtlasWorldPos.y);
     float crestMask = smoothstep(20.0, 34.0, vAtlasWorldPos.y) * 0.65;
-    float fresRim = pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 3.2);
+    float fresRim = pow(max(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 0.0001), 3.2);
     float sunWrap = 0.45 + 0.55 * max(dot(normalize(vAtlasWorldNormal), normalize(uTerrainSunDir)), 0.0);
     totalEmissiveRadiance += uTerrainRimColor * fresRim * clamp(ridgeMask + crestMask, 0.0, 1.0) * sunWrap * 0.22;
   }
@@ -545,7 +567,7 @@ if (all(greaterThan(atlasFallbackHeightBounds.zw, vec2(0.0)))) {
     }
   };
   mat.customProgramCacheKey = () =>
-    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v20`;
+    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v22`;
   mat.needsUpdate = true;
   return mat;
 }
