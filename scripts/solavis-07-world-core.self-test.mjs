@@ -59,7 +59,12 @@ const allCustomSamplers = terrainShaderSrc.match(/uniform sampler2D \w+;/g) ?? [
 assert.ok(allCustomSamplers.length <= 10, `expected <= 10 total custom sampler2D uniforms, got ${allCustomSamplers.length}: ${allCustomSamplers.join(', ')}`);
 assert.ok(terrainShaderSrc.includes('screeBand'), 'expected mid-slope bare-earth/scree transition in terrain shader');
 assert.ok(terrainShaderSrc.includes('if (isRock > 0.01 || screeBand > 0.01)'), 'expected rockPbr branch aligned to screeBand');
-assert.ok(terrainShaderSrc.includes('-v18'), 'expected terrain shader cache key bumped to -v18');
+const cacheKeyVerMatch = terrainShaderSrc.match(/customProgramCacheKey\s*=\s*\(\)\s*=>[\s\S]*?-v(\d+)/);
+assert.ok(cacheKeyVerMatch && Number(cacheKeyVerMatch[1]) >= 20, 'expected terrain shader customProgramCacheKey >= -v20');
+assert.ok(terrainShaderSrc.includes('bool matchedFallbackBounds = false;'), 'expected matchedFallbackBounds branch avoiding duplicate height fetch');
+assert.ok(terrainShaderSrc.includes('all(greaterThan(atlasFallbackHeightBounds.zw, vec2(0.0)))'), 'expected zero-bounds NaN guard on atlasFallbackHeightBounds.zw');
+assert.ok(terrainShaderSrc.includes('seaHeightY <= -0.5'), 'expected conservative deep-ocean threshold seaHeightY <= -0.5');
+assert.ok(terrainShaderSrc.includes('vAtlasWorldPos.y > -0.04'), 'expected below-waterline clip threshold preventing pale shoreline lip');
 
 // Verify review fixes in ibl.ts & world-impostor-forest.ts
 const iblSrc = readFileSync(join(root, 'src/infrastructure/solavis-engine/ibl.ts'), 'utf8');
