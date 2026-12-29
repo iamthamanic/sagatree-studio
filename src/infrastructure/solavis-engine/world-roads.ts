@@ -304,8 +304,9 @@ function buildFarmlandPatchMesh(
 
   for (let i = 0; i < patches.length; i += 1) {
     const p = patches[i]!;
-    const cosA = Math.cos(-p.angleRad);
-    const sinA = Math.sin(-p.angleRad);
+    // Forward transform uses +angleRad so rendered ellipse matches isInsideFarmland inverse (-angleRad).
+    const cosA = Math.cos(p.angleRad);
+    const sinA = Math.sin(p.angleRad);
     const col = new THREE.Color(FARMLAND_COLORS[p.style]);
     const positions: number[] = [];
     const colors: number[] = [];

@@ -169,6 +169,14 @@ for (let i = 0; i < fPos.count; i += 1) {
   const vz = fPos.getZ(i);
   const expectedY = Math.max(0.28, curvedSample(vx, vz)) + 0.14;
   assert.ok(Math.abs(vy - expectedY) < 0.01, `farmland vertex ${i} deviated from terrain: ${vy} vs ${expectedY}`);
+  // Verify every rendered farmland vertex lies inside isInsideFarmland's forward (+angleRad) ellipse
+  const dx = vx - 10;
+  const dz = vz - 20;
+  const cos = Math.cos(-0.4);
+  const sin = Math.sin(-0.4);
+  const lx = (dx * cos - dz * sin) / 8.01;
+  const lz = (dx * sin + dz * cos) / 5.01;
+  assert.ok(lx * lx + lz * lz <= 1.0, `farmland vertex ${i} rotated outside inverse exclusion ellipse`);
 }
 solavisRoads.disposeSolavisWorldRoadsGroup(farmGroup);
 

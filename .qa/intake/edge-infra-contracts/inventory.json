@@ -30851,7 +30851,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/world-roads.ts",
-            "sha256": "0d82dcd54a29f066e15f1a81683f05d3f498dbfe57015c4e12ada887590ba58b"
+            "sha256": "1c64ab8ef13d29f272fb89ba0ccbb2ba513fcb3977836e670d472b9cc1317354"
           },
           {
             "path": "src/lib/authenticatedUser.ts",
@@ -30879,7 +30879,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "4bd16e496926f8386d509a49e0dae4787c397c32ed6919b867c4331bbf021ea2",
+      "sourceContractSha256": "faf2237672492b7b2bd5cfb646e81d154497f8917c0662aad6671ac49e45acac",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -41071,7 +41071,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/world-roads.ts",
-            "sha256": "0d82dcd54a29f066e15f1a81683f05d3f498dbfe57015c4e12ada887590ba58b"
+            "sha256": "1c64ab8ef13d29f272fb89ba0ccbb2ba513fcb3977836e670d472b9cc1317354"
           },
           {
             "path": "src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-camera.ts",
@@ -41375,7 +41375,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "2cf2e506815a35e08064c2803faf8a666b4d79facbed631c8684153aa6ec1a06",
+      "sourceContractSha256": "e9b2f73cf76554bd5687fd35096d4c858344080d99dd0070656c07014028ec20",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
