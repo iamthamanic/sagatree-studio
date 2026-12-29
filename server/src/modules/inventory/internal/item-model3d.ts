@@ -14,8 +14,8 @@ export const ITEM_MODEL3D_RATE_LIMIT = 2 as const;
 export const ITEM_MODEL3D_RATE_WINDOW_SECONDS = 60 as const;
 export const ITEM_MODEL3D_SIGNED_URL_TTL_SECONDS = 604_800 as const;
 export const ITEM_MODEL3D_THUMBNAIL_PREFIX = 'thumbnail2d:' as const;
-/** Minimal glTF-binary magic for Meshy mock materialize (CUT-17). */
-export const ITEM_MODEL3D_FIXTURE_GLB = new Uint8Array([0x67, 0x6c, 0x54, 0x46, 0, 0, 0, 0]);
+/** Minimal glTF-binary v2 header for Meshy mock materialize (CUT-17). */
+export const ITEM_MODEL3D_FIXTURE_GLB = new Uint8Array([0x67, 0x6c, 0x54, 0x46, 2, 0, 0, 0, 12, 0, 0, 0]);
 
 const MESHY_HOST_ALLOWLIST = new Set([
   'assets.meshy.ai',
