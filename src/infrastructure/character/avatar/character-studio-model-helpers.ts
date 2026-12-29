@@ -345,15 +345,18 @@ export function applyMorphStateToRoot(args: {
       bipolar.set(`sd_face_${key}`, Math.max(-1, Math.min(1, value)));
     }
   }
-  // Ensure species-ear traits visibly morph ear size & point on non-matching base species without double-stacking.
+  // Apply ear-preset baseline only when user hasn't customized ear morph sliders yet.
   const speciesLower = args.speciesId?.trim().toLowerCase() ?? '';
   const earsId = args.earsTraitId?.trim().toLowerCase() ?? '';
-  if (earsId === 'elf-long' && speciesLower !== 'elf') {
-    bipolar.set('sd_face_earSize', Math.max(bipolar.get('sd_face_earSize') ?? 0, 0.72));
-    bipolar.set('sd_face_earPoint', Math.max(bipolar.get('sd_face_earPoint') ?? 0, 0.85));
-  } else if (earsId === 'orc-pointed' && speciesLower !== 'orc') {
-    bipolar.set('sd_face_earSize', Math.max(bipolar.get('sd_face_earSize') ?? 0, 0.58));
-    bipolar.set('sd_face_earPoint', Math.max(bipolar.get('sd_face_earPoint') ?? 0, 0.55));
+  const hasUserEarMorph = (args.morph.face.earSize ?? 0) !== 0 || (args.morph.face.earPoint ?? 0) !== 0;
+  if (!hasUserEarMorph) {
+    if (earsId === 'elf-long' && speciesLower !== 'elf') {
+      bipolar.set('sd_face_earSize', 0.72);
+      bipolar.set('sd_face_earPoint', 0.85);
+    } else if (earsId === 'orc-pointed' && speciesLower !== 'orc') {
+      bipolar.set('sd_face_earSize', 0.58);
+      bipolar.set('sd_face_earPoint', 0.55);
+    }
   }
   const hasAgeYears = typeof args.morph.ageYears === 'number' && Number.isFinite(args.morph.ageYears);
   const ageWeight = hasAgeYears

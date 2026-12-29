@@ -7,6 +7,7 @@ import {
   createDefaultAvatarCreatorStyle,
   isBaseBodySpeciesId,
   isCanonicalBodyFamilyId,
+  isLegacyHornEarsTraitId,
   isLegacySpeciesModelUrl,
   LIVEACT_GOLDEN_REFERENCE_AVATAR_ID,
   migrateCharacterAvatarDtoToMorph,
@@ -382,4 +383,22 @@ export function deriveHydratedAvatarState(
     importComposition,
     importMorphEvidence,
   };
+}
+
+/** Preserve legacy horn trait stored in `traits.ears` when user switches to a true ear preset. */
+export function migrateLegacyHornStyleFromEars(
+  prev: AvatarCreatorStyleV1,
+  previousEars: string,
+  nextEars: string,
+): AvatarCreatorStyleV1 {
+  if (!isLegacyHornEarsTraitId(previousEars) || isLegacyHornEarsTraitId(nextEars) || prev.horns?.traitId) {
+    return prev;
+  }
+  return validateAvatarCreatorStyle({
+    ...prev,
+    horns: {
+      ...(prev.horns ?? { color: '#28201E', scale: 1, offsetX: 0, offsetY: 0, tilt: 0, shape: 'curved' }),
+      traitId: previousEars,
+    },
+  });
 }

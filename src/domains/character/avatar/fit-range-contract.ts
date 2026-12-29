@@ -65,10 +65,12 @@ function morphValue(
   morph: SagaTreeAvatarMorphStateV1,
   key: AvatarMorphParamKey,
 ): number {
-  if (key in morph.body) {
+  if (Object.prototype.hasOwnProperty.call(morph.body, key)) {
     return morph.body[key as AvatarMorphBodyKey];
   }
-  return morph.face[key as keyof typeof morph.face] ?? 0;
+  return Object.prototype.hasOwnProperty.call(morph.face, key)
+    ? morph.face[key as keyof typeof morph.face] ?? 0
+    : 0;
 }
 
 export function createDefaultTraitFitRange(input: {
@@ -86,7 +88,7 @@ export function createDefaultTraitFitRange(input: {
     morphContractVersion: MORPH_CONTRACT_VERSION,
     bounds:
       input.bounds ??
-      PRIMARY_FIT_KEYS.map((key) => ({ key, min: -0.85, max: 0.85 })),
+      PRIMARY_FIT_KEYS.map((key) => ({ key, min: -1.0, max: 1.0 })),
     allowClamp: input.allowClamp === true,
   };
 }
@@ -127,7 +129,9 @@ export function resolveAvatarFitCompatibility(input: {
   const violated: AvatarFitMorphBound[] = [];
   for (const bound of input.fit.bounds) {
     const value = morphValue(input.morph, bound.key);
-    if (value < bound.min || value > bound.max) violated.push(bound);
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < bound.min || value > bound.max) {
+      violated.push(bound);
+    }
   }
 
   if (violated.length === 0) {
@@ -169,9 +173,9 @@ export function clampMorphToFitRange(
   for (const bound of fit.bounds) {
     const value = morphValue(morph, bound.key);
     const clamped = Math.max(bound.min, Math.min(bound.max, value));
-    if (bound.key in body) {
+    if (Object.prototype.hasOwnProperty.call(body, bound.key)) {
       body[bound.key as AvatarMorphBodyKey] = clamped;
-    } else if (bound.key in face) {
+    } else if (Object.prototype.hasOwnProperty.call(face, bound.key)) {
       (face as Record<string, number>)[bound.key] = clamped;
     }
   }

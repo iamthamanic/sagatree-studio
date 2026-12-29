@@ -8,8 +8,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRM, VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import {
-  resolveEffectiveTraits,
-  validateAvatarCreatorStyle,
+  resolveEffectiveAvatarPiercings, resolveEffectiveTraits, validateAvatarCreatorStyle,
   type AvatarEquipmentVisual,
   type AvatarIdlePoseId,
   type AvatarLightingModeId,
@@ -20,7 +19,7 @@ import {
 } from '../../../domains/character/avatar';
 import { AvatarCreatorShaderRuntime } from './avatar-creator-shader-runtime';
 import { extractMuscleWeightsFromBody, inferMasterVariantFromUrl } from './avatar-creator-shader-muscle';
-import { AvatarIdlePoseRuntime } from './avatar-idle-pose-runtime'; import { CharacterStudioSolavisActorsBridge } from './character-studio-solavis-actors';
+import { AvatarIdlePoseRuntime } from './avatar-idle-pose-runtime'; import { CharacterStudioSolavisActorsBridge } from './character-studio-solavis-actors'; import { AvatarPiercingRuntime } from './avatar-piercing-runtime';
 import { CharacterStudioPostFx } from './character-studio-postfx'; import { CharacterStudioSolavisLookController } from './character-studio-solavis-look';
 import { AvatarModularTraitsRuntime, type ModularTraitLoadStateEvent } from './avatar-modular-traits-runtime';
 import { resolveModularBodyVariantFromModelUrl } from './trait-asset-allowlist';
@@ -164,7 +163,7 @@ export class CharacterStudioRuntime {
   private readonly creatorShaderRuntime = new AvatarCreatorShaderRuntime();
   private readonly idlePoseRuntime = new AvatarIdlePoseRuntime();
   private readonly modularTraitsRuntime: AvatarModularTraitsRuntime;
-  private readonly rigidEquipmentRuntime = new AvatarRigidEquipmentRuntime();
+  private readonly rigidEquipmentRuntime = new AvatarRigidEquipmentRuntime(); private readonly piercingRuntime = new AvatarPiercingRuntime();
   private readonly skinnedWearableRuntime = new AvatarSkinnedWearableRuntime();
   private equippedArmorOutfitId: string | null = null;
   private readonly onToggleableOutfitsChange?: (hasOutfits: boolean) => void;
@@ -293,7 +292,7 @@ export class CharacterStudioRuntime {
       this.idlePoseRuntime.update(delta, this.shouldYieldIdlePose());
       this.animationRuntime.update(delta);
       this.secondaryMotion.update(delta, this.solavisEngine.getQualityTier(), this.prefersReducedMotion, this.controls.getAzimuthalAngle(), this.currentVrm, this.shouldYieldIdlePose(false));
-      this.currentVrm?.update(delta);
+      this.currentVrm?.update(delta); this.piercingRuntime.update();
       this.cameraTween = stepCameraTween({ tween: this.cameraTween, camera: this.camera, controls: this.controls, delta, prefersReducedMotion: this.prefersReducedMotion });
     });
     this.controls.update();
@@ -399,10 +398,9 @@ export class CharacterStudioRuntime {
     if (isMasterVrm) {
       this.creatorShaderRuntime.bind(root, vrm); // Bind before snapshot so snapshots track MeshPhysicalMaterials.
       this.creatorShaderRuntime.setOnAsyncTextureReady(() => { if (!this.disposed && this.loadedModelIsFirstPartyMaster && this.currentAvatar) { this.applyCreatorStyle(this.currentAvatar); this.solavisEngine.requestImmediateFrame(); } });
-      this.modularTraitsRuntime.bindAvatar(root, resolveModularBodyVariantFromModelUrl(safeUrl));
+      this.modularTraitsRuntime.bindAvatar(root, resolveModularBodyVariantFromModelUrl(safeUrl)); this.piercingRuntime.bindAvatar(root);
     } else {
-      this.creatorShaderRuntime.unbind();
-      this.modularTraitsRuntime.unbind();
+      this.creatorShaderRuntime.unbind(); this.modularTraitsRuntime.unbind(); this.piercingRuntime.unbind();
     }
     this.materialStyleSnapshots = captureMaterialStyleSnapshots(root);
     this.bindHumanoidBones(vrm, this.lastRigAnalysis);
@@ -492,7 +490,7 @@ export class CharacterStudioRuntime {
     );
     void this.modularTraitsRuntime.syncDesiredTraits({
       traits: effective.traits,
-      beardTraitId: this.currentAvatar?.creator_style?.hair.beardTraitId ?? null, eyebrowTraitId: this.currentAvatar?.creator_style?.hair.eyebrowTraitId ?? null,
+      beardTraitId: this.currentAvatar?.creator_style?.hair.beardTraitId ?? null, eyebrowTraitId: this.currentAvatar?.creator_style?.hair.eyebrowTraitId ?? null, hornTraitId: this.currentAvatar?.creator_style?.horns?.traitId ?? null,
       equippedArmorOutfitId: this.equippedArmorOutfitId,
       enabled: this.loadedModelIsFirstPartyMaster,
     });
@@ -582,7 +580,7 @@ export class CharacterStudioRuntime {
     const effective = resolveEffectiveTraits(this.currentAvatar.traits, this.runtimeOverlays);
     void this.modularTraitsRuntime.syncDesiredTraits({
       traits: effective.traits,
-      beardTraitId: this.currentAvatar?.creator_style?.hair.beardTraitId ?? null, eyebrowTraitId: this.currentAvatar?.creator_style?.hair.eyebrowTraitId ?? null,
+      beardTraitId: this.currentAvatar?.creator_style?.hair.beardTraitId ?? null, eyebrowTraitId: this.currentAvatar?.creator_style?.hair.eyebrowTraitId ?? null, hornTraitId: this.currentAvatar?.creator_style?.horns?.traitId ?? null,
       equippedArmorOutfitId: this.equippedArmorOutfitId,
       enabled: this.loadedModelIsFirstPartyMaster,
     });
@@ -699,9 +697,9 @@ export class CharacterStudioRuntime {
       } else {
         const restoreRigid = this.rigidEquipmentRuntime.beginFaceMappingBaseFaceCapture();
         const restoreSkinned = this.skinnedWearableRuntime.beginFaceMappingBaseFaceCapture();
-        const restoreModular = this.modularTraitsRuntime.beginFaceMappingBaseFaceCapture();
+        const restoreModular = this.modularTraitsRuntime.beginFaceMappingBaseFaceCapture(); const restorePiercing = this.piercingRuntime.beginFaceMappingBaseFaceCapture();
         const restoreExcluded = beginExcludedMarkerCapture(this.currentRoot); this.solavisLook.setCaptureSuspended(true);
-        this.faceMappingBaseFaceCaptureRestore = () => { restoreExcluded(); restoreModular(); restoreSkinned(); restoreRigid(); this.solavisLook.setCaptureSuspended(false); };
+        this.faceMappingBaseFaceCaptureRestore = () => { restoreExcluded(); restorePiercing(); restoreModular(); restoreSkinned(); restoreRigid(); this.solavisLook.setCaptureSuspended(false); };
       }
     }
     this.faceMappingBaseFaceCaptureDepth += 1;
@@ -840,9 +838,10 @@ export class CharacterStudioRuntime {
     if (isFirstPartyMaster) this.applyCreatorStyle(avatar);
     else this.creatorShaderRuntime.unbind();
     this.modularTraitsRuntime.syncHornStyle(avatar.creator_style?.horns);
-    void this.modularTraitsRuntime.syncDesiredTraits({ traits: effective.traits, beardTraitId: avatar.creator_style?.hair.beardTraitId ?? null, eyebrowTraitId: avatar.creator_style?.hair.eyebrowTraitId ?? null, equippedArmorOutfitId: this.equippedArmorOutfitId, enabled: isFirstPartyMaster });
-    if (isFirstPartyMaster) { applyMorphStateToRoot({ root, morph: this.pendingMorph ?? avatar.morph ?? { body: {}, face: {}, age: 0 }, speciesId: this.currentSpeciesId, earsTraitId: effective.traits.ears ?? avatar.traits.ears ?? null, faceTriangle: avatar.creator_style?.faceTriangle, suppressBodyHeight: true }); this.modularTraitsRuntime.syncMorphState(this.pendingMorph ?? avatar.morph ?? { body: {}, face: {}, age: 0 }, this.currentSpeciesId, avatar.creator_style?.faceTriangle); }
-    this.applyViewportOutfitVisibility(); this.solavisLook.syncModeAndLighting(this.lookOpts()); this.solavisLook.syncModeAndLighting(this.lookOpts());
+    this.piercingRuntime.syncPiercings(isFirstPartyMaster ? resolveEffectiveAvatarPiercings(avatar.creator_style?.piercings, effective.traits.accessory ?? avatar.traits.accessory) : []);
+    void this.modularTraitsRuntime.syncDesiredTraits({ traits: effective.traits, beardTraitId: avatar.creator_style?.hair.beardTraitId ?? null, eyebrowTraitId: avatar.creator_style?.hair.eyebrowTraitId ?? null, hornTraitId: avatar.creator_style?.horns?.traitId ?? null, equippedArmorOutfitId: this.equippedArmorOutfitId, enabled: isFirstPartyMaster });
+    if (isFirstPartyMaster) { applyMorphStateToRoot({ root, morph: this.pendingMorph ?? avatar.morph ?? { body: {}, face: {}, age: 0 }, speciesId: this.currentSpeciesId, earsTraitId: effective.traits.ears ?? avatar.traits.ears ?? null, faceTriangle: avatar.creator_style?.faceTriangle, suppressBodyHeight: true }); this.modularTraitsRuntime.syncMorphState(this.pendingMorph ?? avatar.morph ?? { body: {}, face: {}, age: 0 }, this.currentSpeciesId, avatar.creator_style?.faceTriangle); this.piercingRuntime.update(); }
+    this.applyViewportOutfitVisibility(); this.solavisLook.syncModeAndLighting(this.lookOpts());
   }
 
   renderNow(): void {
@@ -862,7 +861,7 @@ export class CharacterStudioRuntime {
     const speciesChanged = prevSpecies !== this.currentSpeciesId || this.lastFramedSpeciesId !== this.currentSpeciesId;
     const earsTraitId = this.currentAvatar ? (resolveEffectiveTraits(this.currentAvatar.traits, this.runtimeOverlays).traits.ears ?? this.currentAvatar.traits.ears ?? null) : null;
     applyMorphStateToRoot({ root: this.currentRoot, morph, speciesId: this.currentSpeciesId, earsTraitId, faceTriangle: this.currentAvatar?.creator_style?.faceTriangle, suppressBodyHeight: this.loadedModelIsFirstPartyMaster }); this.solavisLook.syncVisibility();
-    this.modularTraitsRuntime.syncMorphState(morph, this.currentSpeciesId, this.currentAvatar?.creator_style?.faceTriangle);
+    this.modularTraitsRuntime.syncMorphState(morph, this.currentSpeciesId, this.currentAvatar?.creator_style?.faceTriangle); this.piercingRuntime.update();
     if (this.loadedModelIsFirstPartyMaster && this.currentAvatar) this.applyCreatorStyle(this.currentAvatar); this.syncModelContainerScale();
     if (speciesChanged && !this.inspectMode && !this.faceMappingAuthoringActive) {
       this.lastFramedSpeciesId = this.currentSpeciesId; this.lastCameraFrame = 'full';
@@ -895,7 +894,7 @@ export class CharacterStudioRuntime {
       modelUrl,
       characterOverride: override,
       isCurrent: () => token === this.faceAnchorManifestLoadToken,
-      onBind: (manifest) => this.liveActCharacterFaceDebug.bindManifest(manifest),
+      onBind: (manifest) => { this.liveActCharacterFaceDebug.bindManifest(manifest); this.piercingRuntime.setFaceAnchorsManifest(manifest); },
     });
   }
 
@@ -925,7 +924,7 @@ export class CharacterStudioRuntime {
   private removeCurrentModel(): void {
     this.animationRuntime.stopAll();
     this.idlePoseRuntime.unbind();
-    this.modularTraitsRuntime.unbind();
+    this.modularTraitsRuntime.unbind(); this.piercingRuntime.unbind();
     this.secondaryMotion.unbind();
     if (this.currentRoot) this.solavisLook.detachModel(this.currentRoot);
     this.creatorShaderRuntime.unbind();
@@ -968,7 +967,7 @@ export class CharacterStudioRuntime {
     this.controls.dispose();
     this.animationRuntime.dispose();
     this.idlePoseRuntime.dispose();
-    this.modularTraitsRuntime.dispose();
+    this.modularTraitsRuntime.dispose(); this.piercingRuntime.dispose();
     this.creatorShaderRuntime.dispose();
     this.facialRuntime.dispose();
     this.rigidEquipmentRuntime.dispose();

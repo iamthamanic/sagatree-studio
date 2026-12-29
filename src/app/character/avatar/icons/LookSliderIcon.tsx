@@ -1,5 +1,5 @@
 /**
- * LookSliderIcon — Unified registry for all 94 bespoke Character Editor Look slider & region icons.
+ * LookSliderIcon — Unified registry for all 112 bespoke Character Editor Look slider & region icons.
  * Location: src/app/character/avatar/icons/LookSliderIcon.tsx
  */
 import { BODY_MORPH_ICONS } from './body-morph-icons';
