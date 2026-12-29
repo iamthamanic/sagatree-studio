@@ -18,6 +18,7 @@ import type { SolavisCloudShadowUniforms } from './cloud-shadows';
 import {
   SOLAVIS_IMPOSTOR_FRAGMENT_SHADER,
   SOLAVIS_IMPOSTOR_VERTEX_SHADER,
+  createAlphaAwareNormalBakeMaterial,
 } from './impostor-shaders';
 
 export interface SolavisOctahedralImpostorBakeOptions {
@@ -175,7 +176,10 @@ export class SolavisOctahedralImpostorBuilder {
     const bakePivot = new THREE.Group();
     const bakeHemi = new THREE.HemisphereLight('#FFFFFF', '#9CA3AF', 1.4);
     const bakeAmbient = new THREE.AmbientLight('#FFFFFF', 0.85);
-    const normalMat = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide });
+    const bakeWhiteTex = createWhitePixelTexture();
+    const savedMaterials: Array<{ readonly mesh: THREE.Mesh; readonly material: THREE.Material | THREE.Material[] }> = [];
+    const tempNormalMats: THREE.Material[] = [];
+    const normalMatCache = new Map<THREE.Material, THREE.ShaderMaterial>();
     bakeScene.add(bakeHemi, bakeAmbient, bakePivot);
 
     const orthoCam = new THREE.OrthographicCamera(-radius, radius, radius, -radius, 0.01, radius * 6);
@@ -222,6 +226,32 @@ export class SolavisOctahedralImpostorBuilder {
       renderer.info.autoReset = false;
       if (xr) xr.enabled = false;
 
+      const getNormalMat = (src: THREE.Material): THREE.ShaderMaterial => {
+        const cached = normalMatCache.get(src);
+        if (cached) return cached;
+        const created = createAlphaAwareNormalBakeMaterial(src, bakeWhiteTex);
+        normalMatCache.set(src, created);
+        tempNormalMats.push(created);
+        return created;
+      };
+
+      const swapToNormalMaterials = (): void => {
+        bakePivot.traverse((obj) => {
+          if (!(obj instanceof THREE.Mesh)) return;
+          savedMaterials.push({ mesh: obj, material: obj.material });
+          obj.material = Array.isArray(obj.material)
+            ? obj.material.map((m) => getNormalMat(m))
+            : getNormalMat(obj.material);
+        });
+      };
+
+      const restoreSourceMaterials = (): void => {
+        for (const entry of savedMaterials) {
+          entry.mesh.material = entry.material;
+        }
+        savedMaterials.length = 0;
+      };
+
       const renderAtlas = (target: THREE.WebGLRenderTarget, useNormals: boolean): void => {
         target.viewport.set(0, 0, effectiveAtlasSize, effectiveAtlasSize);
         target.scissor.set(0, 0, effectiveAtlasSize, effectiveAtlasSize);
@@ -230,30 +260,33 @@ export class SolavisOctahedralImpostorBuilder {
         renderer.setClearColor(useNormals ? NORMAL_CLEAR_COLOR : 0x000000, 0);
         renderer.clear(true, true, false);
 
-        bakeScene.overrideMaterial = useNormals ? normalMat : null;
+        if (useNormals) swapToNormalMaterials();
         bakeHemi.visible = !useNormals;
         bakeAmbient.visible = !useNormals;
 
-        for (let iy = 0; iy < gridSize; iy += 1) {
-          for (let ix = 0; ix < gridSize; ix += 1) {
-            const dir = dirs[iy * gridSize + ix];
-            const dist = radius * 3;
-            orthoCam.position.set(dir.x * dist, dir.y * dist, dir.z * dist);
-            orthoCam.up.set(0, Math.abs(dir.y) > 0.999 ? 0 : 1, Math.abs(dir.y) > 0.999 ? -1 : 0);
-            orthoCam.lookAt(0, 0, 0);
-            orthoCam.updateMatrixWorld(true);
+        try {
+          for (let iy = 0; iy < gridSize; iy += 1) {
+            for (let ix = 0; ix < gridSize; ix += 1) {
+              const dir = dirs[iy * gridSize + ix];
+              const dist = radius * 3;
+              orthoCam.position.set(dir.x * dist, dir.y * dist, dir.z * dist);
+              orthoCam.up.set(0, Math.abs(dir.y) > 0.999 ? 0 : 1, Math.abs(dir.y) > 0.999 ? -1 : 0);
+              orthoCam.lookAt(0, 0, 0);
+              orthoCam.updateMatrixWorld(true);
 
-            // Use renderTarget viewport/scissor directly to bypass renderer `_pixelRatio` scaling.
-            const vx = ix * cellSize;
-            const vy = iy * cellSize;
-            target.viewport.set(vx, vy, cellSize, cellSize);
-            target.scissor.set(vx, vy, cellSize, cellSize);
-            renderer.setRenderTarget(target);
-            renderer.clear(false, true, false);
-            renderer.render(bakeScene, orthoCam);
+              // Use renderTarget viewport/scissor directly to bypass renderer `_pixelRatio` scaling.
+              const vx = ix * cellSize;
+              const vy = iy * cellSize;
+              target.viewport.set(vx, vy, cellSize, cellSize);
+              target.scissor.set(vx, vy, cellSize, cellSize);
+              renderer.setRenderTarget(target);
+              renderer.clear(false, true, false);
+              renderer.render(bakeScene, orthoCam);
+            }
           }
+        } finally {
+          if (useNormals) restoreSourceMaterials();
         }
-        bakeScene.overrideMaterial = null;
       };
 
       renderAtlas(albedoTarget, false);
@@ -282,7 +315,8 @@ export class SolavisOctahedralImpostorBuilder {
       sourceObject.matrixAutoUpdate = savedAutoUpdate;
       sourceObject.updateMatrixWorld(true);
 
-      normalMat.dispose();
+      for (const m of tempNormalMats) m.dispose();
+      bakeWhiteTex.dispose();
       bakeHemi.dispose();
       bakeAmbient.dispose();
 

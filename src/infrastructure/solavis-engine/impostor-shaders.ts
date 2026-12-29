@@ -6,6 +6,8 @@
  * world-space normal bases to avoid diagonal pop seams and frame mismatches.
  * Zero React, zero `src/app/**`, zero `server/**` imports.
  */
+import * as THREE from 'three';
+
 export const SOLAVIS_IMPOSTOR_VERTEX_SHADER = /* glsl */ `
 uniform float uGridSize;
 uniform float uCellHalfTexel;
@@ -130,17 +132,29 @@ void main() {
     }
   }
 
-  vCellUv0 = cellCoordToAtlasUv(cell0, uv, uGridSize, uCellHalfTexel);
-  vCellUv1 = cellCoordToAtlasUv(cell1, uv, uGridSize, uCellHalfTexel);
-  vCellUv2 = cellCoordToAtlasUv(cell2, uv, uGridSize, uCellHalfTexel);
+  vec3 r0L, u0L, f0L, r1L, u1L, f1L, r2L, u2L, f2L;
+  buildCellBasis(cell0, maxCell, r0L, u0L, f0L);
+  buildCellBasis(cell1, maxCell, r1L, u1L, f1L);
+  buildCellBasis(cell2, maxCell, r2L, u2L, f2L);
+
+  // Project billboard vertex offset into each bake camera's basis so zenith-straddling
+  // frames align in world orientation before blending (prevents doubled top-down silhouettes).
+  vec3 bRightLocal = vec3(dot(instRot[0], right), dot(instRot[1], right), dot(instRot[2], right));
+  vec3 bUpLocal = vec3(dot(instRot[0], up), dot(instRot[1], up), dot(instRot[2], up));
+  vec3 localBillboardOffset = bRightLocal * position.x + bUpLocal * position.y;
+  float invDiam = 1.0 / max(1e-5, uRadius * 2.0);
+  vec2 localUv0 = vec2(dot(localBillboardOffset, r0L), dot(localBillboardOffset, u0L)) * invDiam + 0.5;
+  vec2 localUv1 = vec2(dot(localBillboardOffset, r1L), dot(localBillboardOffset, u1L)) * invDiam + 0.5;
+  vec2 localUv2 = vec2(dot(localBillboardOffset, r2L), dot(localBillboardOffset, u2L)) * invDiam + 0.5;
+
+  vCellUv0 = cellCoordToAtlasUv(cell0, localUv0, uGridSize, uCellHalfTexel);
+  vCellUv1 = cellCoordToAtlasUv(cell1, localUv1, uGridSize, uCellHalfTexel);
+  vCellUv2 = cellCoordToAtlasUv(cell2, localUv2, uGridSize, uCellHalfTexel);
   vBlendWeights = weights;
 
-  buildCellBasis(cell0, maxCell, vRight0, vUp0, vFwd0);
-  buildCellBasis(cell1, maxCell, vRight1, vUp1, vFwd1);
-  buildCellBasis(cell2, maxCell, vRight2, vUp2, vFwd2);
-  vRight0 = instRot * vRight0; vUp0 = instRot * vUp0; vFwd0 = instRot * vFwd0;
-  vRight1 = instRot * vRight1; vUp1 = instRot * vUp1; vFwd1 = instRot * vFwd1;
-  vRight2 = instRot * vRight2; vUp2 = instRot * vUp2; vFwd2 = instRot * vFwd2;
+  vRight0 = instRot * r0L; vUp0 = instRot * u0L; vFwd0 = instRot * f0L;
+  vRight1 = instRot * r1L; vUp1 = instRot * u1L; vFwd1 = instRot * f1L;
+  vRight2 = instRot * r2L; vUp2 = instRot * u2L; vFwd2 = instRot * f2L;
 
   gl_Position = projectionMatrix * viewMatrix * vec4(worldPos, 1.0);
 }`;
@@ -247,3 +261,55 @@ void main() {
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
+
+export const SOLAVIS_IMPOSTOR_NORMAL_BAKE_VERTEX = /* glsl */ `
+varying vec3 vBakeNormal;
+varying vec2 vBakeUv;
+void main() {
+  vBakeUv = uv;
+  vec3 objN = normal;
+  vBakeNormal = normalize(normalMatrix * objN);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+
+export const SOLAVIS_IMPOSTOR_NORMAL_BAKE_FRAGMENT = /* glsl */ `
+uniform float uAlphaTest;
+uniform float uOpacity;
+uniform float uHasMap;
+uniform sampler2D uMap;
+uniform float uHasAlphaMap;
+uniform sampler2D uAlphaMap;
+varying vec3 vBakeNormal;
+varying vec2 vBakeUv;
+void main() {
+  float alpha = uOpacity;
+  if (uHasMap > 0.5) alpha *= texture2D(uMap, vBakeUv).a;
+  if (uHasAlphaMap > 0.5) alpha *= texture2D(uAlphaMap, vBakeUv).g;
+  if (uAlphaTest > 0.0 && alpha < uAlphaTest) discard;
+  vec3 n = gl_FrontFacing ? vBakeNormal : -vBakeNormal;
+  float len = length(n);
+  n = len > 1e-5 ? n / len : vec3(0.0, 0.0, 1.0);
+  gl_FragColor = vec4(n * 0.5 + 0.5, 1.0);
+}`;
+
+export function createAlphaAwareNormalBakeMaterial(
+  src: THREE.Material | undefined,
+  fallbackTex: THREE.Texture,
+): THREE.ShaderMaterial {
+  const mat = src as (THREE.Material & { map?: THREE.Texture | null; alphaMap?: THREE.Texture | null }) | undefined;
+  const map = mat?.map ?? null;
+  const alphaMap = mat?.alphaMap ?? null;
+  return new THREE.ShaderMaterial({
+    vertexShader: SOLAVIS_IMPOSTOR_NORMAL_BAKE_VERTEX,
+    fragmentShader: SOLAVIS_IMPOSTOR_NORMAL_BAKE_FRAGMENT,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uAlphaTest: { value: src && src.alphaTest > 0 ? src.alphaTest : 0 },
+      uOpacity: { value: src && Number.isFinite(src.opacity) ? src.opacity : 1 },
+      uHasMap: { value: map ? 1 : 0 },
+      uMap: { value: map ?? fallbackTex },
+      uHasAlphaMap: { value: alphaMap ? 1 : 0 },
+      uAlphaMap: { value: alphaMap ?? fallbackTex },
+    },
+  });
+}

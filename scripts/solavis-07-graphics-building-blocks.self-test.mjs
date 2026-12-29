@@ -670,6 +670,26 @@ function makeMockRenderer({
   assert.ok(tree.position.distanceTo(new THREE.Vector3(12, 3, -7)) < 1e-6);
 
   const cloud = new SolavisCloudShadowController({ intensity: 0.25 });
+  // Alpha-cutout foliage card preserves alphaTest in normal bake and restores original material
+  const cutoutMat = new THREE.MeshStandardMaterial({ alphaTest: 0.45, map: createSolavisCloudShadowTexture({ size: 16 }) });
+  const cutoutCard = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), cutoutMat);
+  let sawAlphaAwareNormal = false;
+  const checkRenderer = makeMockRenderer();
+  const origCheckRender = checkRenderer.render;
+  checkRenderer.render = () => {
+    if (cutoutCard.material !== cutoutMat && cutoutCard.material.uniforms?.uAlphaTest?.value === 0.45) {
+      sawAlphaAwareNormal = true;
+    }
+    origCheckRender();
+  };
+  const cutoutAtlas = builder.bake(checkRenderer, cutoutCard, { gridSize: 4, atlasSize: 256 });
+  assert.equal(sawAlphaAwareNormal, true, 'normal bake must preserve foliage alphaTest cutoff');
+  assert.equal(cutoutCard.material, cutoutMat, 'source material must be restored after bake');
+  cutoutAtlas.dispose();
+  cutoutCard.geometry.dispose();
+  cutoutMat.map.dispose();
+  cutoutMat.dispose();
+
   const inst = createSolavisImpostorInstancedMesh(atlas, 1000, {
     cloudShadows: cloud.uniforms,
     fogDensity: 0.001,
@@ -677,6 +697,7 @@ function makeMockRenderer({
   assert.equal(inst.mesh.count, 1000);
   assert.equal(inst.material.uniforms.uUseCloudShadows.value, 1);
   assert.ok(inst.material.vertexShader.includes('instRot') && inst.material.vertexShader.includes('viewDirLocal'));
+  assert.ok(inst.material.vertexShader.includes('localBillboardOffset'), 'atlas UVs must align in each cell basis');
   assert.ok(inst.material.vertexShader.includes('isOrthographic') && inst.material.fragmentShader.includes('isOrthographic'));
   assert.ok(inst.material.vertexShader.includes('vec4(uCenterOffset, 1.0)'));
   updateSolavisImpostorMaterial(inst.material, { timeSec: 2.5, blendFrames: false });

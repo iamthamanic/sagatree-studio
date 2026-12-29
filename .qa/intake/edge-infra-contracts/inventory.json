@@ -30819,11 +30819,11 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/impostor-shaders.ts",
-            "sha256": "33df937bb9fd32f6288acb3a8a0a5887d66458879c1b9875a6bb33eb2d7f16af"
+            "sha256": "c8c455e26a946c8d7912998bfd1afcb3ac1d71d653fd4d9925173c395d8274bf"
           },
           {
             "path": "src/infrastructure/solavis-engine/impostor.ts",
-            "sha256": "2b232cb17823a5bfa5d3f7f4a41a91751b2e994cba7282f37669592a43f1da19"
+            "sha256": "8c55cb1671c142c68231f21a52f165bc2cd8d314441c59ae1faf8e940c19cde6"
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
@@ -30903,7 +30903,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "25063244c97d1030d7007f1f82ce841c6244631053368c1dc077462fd280dbf4",
+      "sourceContractSha256": "8fa9781d7cdcc4b7dd3771b71f84f7b7e9e82974e34877d7dfb396bada1e0862",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -41038,11 +41038,11 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/impostor-shaders.ts",
-            "sha256": "33df937bb9fd32f6288acb3a8a0a5887d66458879c1b9875a6bb33eb2d7f16af"
+            "sha256": "c8c455e26a946c8d7912998bfd1afcb3ac1d71d653fd4d9925173c395d8274bf"
           },
           {
             "path": "src/infrastructure/solavis-engine/impostor.ts",
-            "sha256": "2b232cb17823a5bfa5d3f7f4a41a91751b2e994cba7282f37669592a43f1da19"
+            "sha256": "8c55cb1671c142c68231f21a52f165bc2cd8d314441c59ae1faf8e940c19cde6"
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
@@ -41394,7 +41394,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "208b715aebd6a7dee35b0889158578dd6244b716cd2689b9c8fec7a64da7a03b",
+      "sourceContractSha256": "706134f4917f20424bef2746ed0971d137d7a3eb851e59fa5501750de5dcf757",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

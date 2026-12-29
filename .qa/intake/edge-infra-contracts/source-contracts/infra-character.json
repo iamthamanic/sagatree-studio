@@ -1343,11 +1343,11 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/impostor-shaders.ts",
-      "sha256": "33df937bb9fd32f6288acb3a8a0a5887d66458879c1b9875a6bb33eb2d7f16af"
+      "sha256": "c8c455e26a946c8d7912998bfd1afcb3ac1d71d653fd4d9925173c395d8274bf"
     },
     {
       "path": "src/infrastructure/solavis-engine/impostor.ts",
-      "sha256": "2b232cb17823a5bfa5d3f7f4a41a91751b2e994cba7282f37669592a43f1da19"
+      "sha256": "8c55cb1671c142c68231f21a52f165bc2cd8d314441c59ae1faf8e940c19cde6"
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
@@ -9075,32 +9075,32 @@
       "kind": "InterfaceDeclaration",
       "name": "SolavisOctahedralImpostorBakeOptions",
       "path": "src/infrastructure/solavis-engine/impostor.ts",
-      "line": 23,
-      "endLine": 27,
+      "line": 24,
+      "endLine": 28,
       "text": "export interface SolavisOctahedralImpostorBakeOptions {\n  readonly gridSize?: number;\n  readonly atlasSize?: number;\n  readonly padding?: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisOctahedralImpostorAtlas",
       "path": "src/infrastructure/solavis-engine/impostor.ts",
-      "line": 29,
-      "endLine": 40,
+      "line": 30,
+      "endLine": 41,
       "text": "export interface SolavisOctahedralImpostorAtlas {\n  readonly albedoTexture: THREE.Texture;\n  readonly normalTexture: THREE.Texture;\n  readonly gridSize: number;\n  readonly atlasSize: number;\n  readonly cellSize: number;\n  readonly boundingRadius: number;\n  readonly boundingCenterOffset: THREE.Vector3;\n  readonly boundingHeight: number;\n  isDisposed(): boolean;\n  dispose(): void;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisImpostorMaterialOptions",
       "path": "src/infrastructure/solavis-engine/impostor.ts",
-      "line": 42,
-      "endLine": 57,
+      "line": 43,
+      "endLine": 58,
       "text": "export interface SolavisImpostorMaterialOptions {\n  /** Vector pointing TOWARD the sun (opposite sign of `shadows.ts` `lightDirection`). */\n  readonly sunDirection?: readonly [number, number, number];\n  readonly sunColor?: THREE.ColorRepresentation;\n  readonly sunIntensity?: number;\n  readonly skyColor?: THREE.ColorRepresentation;\n  readonly groundColor?: THREE.ColorRepresentation;\n  readonly ambientIntensity?: number;\n  readonly alphaTest?: number;\n  readonly windStrength?: number;\n  readonly windSpeed?: number;\n  readonly blendFrames?: boolean;\n  readonly fogColor?: THREE.ColorRepresentation;\n  readonly fogDensity?: number;\n  readonly cloudShadows?: SolavisCloudShadowUniforms;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisImpostorInstancedResult",
       "path": "src/infrastructure/solavis-engine/impostor.ts",
-      "line": 59,
-      "endLine": 64,
+      "line": 60,
+      "endLine": 65,
       "text": "export interface SolavisImpostorInstancedResult {\n  readonly mesh: THREE.InstancedMesh;\n  readonly geometry: THREE.PlaneGeometry;\n  readonly material: THREE.ShaderMaterial;\n  dispose(): void;\n}"
     },
     {
