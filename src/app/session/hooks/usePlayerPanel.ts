@@ -89,7 +89,7 @@ export interface UsePlayerPanelResult {
   answerGroupCheck: (input: AnswerGroupCheckInput) => Promise<boolean>;
   spendAction: (participantId: string, slot: EncounterActionSlot) => Promise<boolean>;
   runSheetAction: (action: PlayerSheetActionKind, extra?: Record<string, unknown>) => Promise<boolean>;
-  moveBoardToken: (tokenId: string, x: number, y: number) => Promise<boolean>;
+  moveBoardToken: (tokenId: string, x: number, y: number) => Promise<import('../playtable').BoardMoveResult>;
 }
 
 function makeRollIdempotencyKey(prefix: string): string {
@@ -332,25 +332,35 @@ export function usePlayerPanel(input: {
     [shared],
   );
 
-  const moveBoardToken = async (tokenId: string, x: number, y: number): Promise<boolean> => {
-    if (!model.canAttemptCheck || mutationInFlightRef.current) return false;
-    if (!tokenId.trim()) return false;
-    mutationInFlightRef.current = true;
-    try {
-      const next = await runtime.applyCommand({
-        kind: 'scene',
-        payload: {
-          boardAction: 'moveToken',
-          tokenId: tokenId.trim(),
-          x,
-          y,
-        },
-        idempotencyKey: makeRollIdempotencyKey('player-board:move'),
-      });
-      return next !== null;
-    } finally {
-      mutationInFlightRef.current = false;
-    }
+  const moveBoardToken = async (
+    tokenId: string,
+    x: number,
+    y: number,
+  ): Promise<import('../playtable').BoardMoveResult> => {
+    if (!model.canAttemptCheck) return { ok: false, reason: 'forbidden' };
+    if (!tokenId.trim()) return { ok: false, reason: 'rejected' };
+    let rejectReason: import('../playtable').BoardMoveRejectReason = 'rejected';
+    let rejectMessage: string | undefined;
+    const next = await runtime.applyCommand({
+      kind: 'scene',
+      payload: {
+        boardAction: 'moveToken',
+        tokenId: tokenId.trim(),
+        x,
+        y,
+      },
+      idempotencyKey: makeRollIdempotencyKey('player-board:move'),
+      onError: (kind, message) => {
+        rejectReason =
+          kind === 'stale_revision' || kind === 'forbidden' || kind === 'network'
+            ? kind
+            : 'rejected';
+        rejectMessage = message;
+      },
+    });
+    return next !== null
+      ? { ok: true }
+      : { ok: false, reason: rejectReason, message: rejectMessage };
   };
 
   const runSheetAction = async (

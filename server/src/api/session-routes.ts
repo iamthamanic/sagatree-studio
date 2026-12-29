@@ -368,7 +368,10 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
       return c.json({ error: snap.error }, infraStatus(snap.error));
     }
     return c.json(
-      projection.projectRouteRuntimeSnapshot(actorResult.actor, sessionId, snap.value),
+      {
+        ...projection.projectRouteRuntimeSnapshot(actorResult.actor, sessionId, snap.value),
+        serverNowMs: Date.now(),
+      },
       200,
     );
   });
@@ -418,12 +421,15 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
         typeof applied.value.projectId === 'string' ? applied.value.projectId : undefined;
       const out =
         rawSnapshot && typeof rawSnapshot === 'object' && !Array.isArray(rawSnapshot)
-          ? projection.projectRouteRuntimeSnapshot(
-              actorResult.actor,
-              sessionId,
-              rawSnapshot as Record<string, unknown>,
-              projectIdHint,
-            )
+          ? {
+              ...projection.projectRouteRuntimeSnapshot(
+                actorResult.actor,
+                sessionId,
+                rawSnapshot as Record<string, unknown>,
+                projectIdHint,
+              ),
+              serverNowMs: Date.now(),
+            }
           : applied.value;
       return c.json(out, 200);
     } catch (err) {
@@ -462,12 +468,15 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
       typeof applied.value.projectId === 'string' ? applied.value.projectId : undefined;
     const out =
       rawSnapshot && typeof rawSnapshot === 'object' && !Array.isArray(rawSnapshot)
-        ? projection.projectRouteRuntimeSnapshot(
-            actorResult.actor,
-            sessionId,
-            rawSnapshot as Record<string, unknown>,
-            projectIdHint,
-          )
+        ? {
+            ...projection.projectRouteRuntimeSnapshot(
+              actorResult.actor,
+              sessionId,
+              rawSnapshot as Record<string, unknown>,
+              projectIdHint,
+            ),
+            serverNowMs: Date.now(),
+          }
         : applied.value;
     return c.json(out, 200);
   });

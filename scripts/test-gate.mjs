@@ -4933,6 +4933,18 @@ function checkMpU05Board2d() {
   );
 }
 
+function checkMp1479TimerOptimisticBoard() {
+  console.log('MP-1479 (#1479): synced turn timer, clock offset, optimistic board moves & glide...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', '--test', 'scripts/mp-1479-timer-optimistic-board.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 function checkCc02CreatorStyle() {
   console.log('CC-02: creator style contract, barycentric math, shader hygiene...');
   execFileSync(
@@ -5318,6 +5330,7 @@ checkMpU02DiceUi();
 checkMpU03CombatUi();
 checkMpU04CharacterSheet();
 checkMpU05Board2d();
+checkMp1479TimerOptimisticBoard();
 checkCc02CreatorStyle();
 checkCc03ModularAssets();
 checkCc04CharacterEffects();
