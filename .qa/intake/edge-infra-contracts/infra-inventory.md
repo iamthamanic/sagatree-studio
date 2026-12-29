@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-inventory.json](source-contracts/infra-inventory.json) (SHA-256 `3def26ec9770541de2000abf6575b59eb8d030f9d302649d4b36602cba51cf00`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-inventory.json](source-contracts/infra-inventory.json) (SHA-256 `fce6ac64dfc3c45aad60183f37a0c8e4c2ac6776a095605431e8e60d4328606d`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -1017,8 +1017,8 @@ async function invokeHost(body: Record<string, unknown>): Promise<FunctionRespon
 
 | Path | SHA-256 |
 |---|---|
-| `src/domains/character/avatar/creator-style-catalog.ts` | `612ddf4f425633dbf6fdd761bab2079e29506f71c9175724703be3147b883f58` |
-| `src/domains/character/avatar/creator-style-contract.ts` | `e4b2398fda46d51138bcf1ce940675df52a3beaf1000ccce7ae7c8d60084d9c9` |
+| `src/domains/character/avatar/creator-style-catalog.ts` | `ac9fc58aa5f6127b1d911771ff603f4a187f8976527f09945e270ec5e2272020` |
+| `src/domains/character/avatar/creator-style-contract.ts` | `1ccc7be6050c02729ef9ee750609880f5699f14b4e0429621164ab9f8a9a6c7f` |
 | `src/domains/character/avatar/face-anchor-contract.ts` | `e302f0b6ab5827217a8bd30aa0a77fa8b0147c429b32a48b15c312f4cd778b5a` |
 | `src/domains/character/avatar/morph-contract.ts` | `5b630c4d4cd2017b12102827785bcec22a909957d448c613008dffc1a6e0668b` |
 | `src/domains/character/avatar/morph-sculptor-catalog.ts` | `d2b14ffaff9c449d8347dd32fd2a758e633d885f74926e383c5d5cead2491749` |

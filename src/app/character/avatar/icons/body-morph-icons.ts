@@ -328,4 +328,13 @@ export const BODY_MORPH_ICONS: Readonly<Record<string, LookSliderIconGlyph>> = {
       'M12 6.4c-1.2 2.4-1.2 5.2-.4 7.2M12 6.4c1.2 2.4 1.2 5.2.4 7.2',
     ],
   },
+  // CC-08B: Dedicated glute/hip muscle visibility glyph
+  gluteDefinition: {
+    base: ['M6.5 4.2h11M7.2 4.2l-.7 3.6M16.8 4.2l.7 3.6'],
+    accent: [
+      'M6.5 7.8C4.6 10.6 4.4 14 6.2 16.4c1.6 2 4.2 2 5.8.2 1.6 1.8 4.2 1.8 5.8-.2 1.8-2.4 1.6-5.8-.3-8.6',
+      'M12 7.6v9',
+      'M8.2 19.8c1-.9 2.2-1.4 3.4-1.6M15.8 19.8c-1-.9-2.2-1.4-3.4-1.6',
+    ],
+  },
 };

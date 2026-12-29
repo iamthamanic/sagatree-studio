@@ -917,7 +917,8 @@ export function CharacterEditor() {
                   <AvatarMorphEditorPanels
                     morph={avatarMorph} capabilities={morphCapabilities} presentMorphTargetNames={rigAnalysis?.presentMorphTargetNames}
                     analysisUnavailable={avatarLoadFailed || !resolvedAvatarModelUrl} implicitHeightMeters={studioRuntimeRef.current?.getImplicitHeightMeters(effectiveTemplateSpeciesId)} faceTriangle={creatorStyle.faceTriangle}
-                    onFaceTriangleChange={(nextTriangle) => handleCreatorStyleChange((prev) => ({ ...prev, faceTriangle: nextTriangle }))}
+                    muscleVisibility={creatorStyle.skin.muscleVisibility} onMuscleVisibilityChange={(mv) => handleCreatorStyleChange((prev) => { const { muscleVisibility: _, ...rest } = prev.skin; return { ...prev, skin: mv ? { ...rest, muscleVisibility: mv } : rest }; })}
+                    masterVariant={(/sagatree-master-(masculine|feminine|neutral)-v\d+/.exec(resolvedAvatarModelUrl ?? '')?.[1] as 'masculine' | 'feminine' | 'neutral' | undefined) ?? null} onFaceTriangleChange={(nextTriangle) => handleCreatorStyleChange((prev) => ({ ...prev, faceTriangle: nextTriangle }))}
                     onFocusRegion={(region) => studioRuntimeRef.current?.animateCameraToFrame(region)}
                     hideLegacyColors={editorSurfaces.surfaces.colors}
                     disabled={saving || (!editorSurfaces.surfaces.morphBody && !editorSurfaces.surfaces.morphFace)}

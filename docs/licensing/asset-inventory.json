@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28T22:51:00.894Z",
+  "generated_at": "2026-12-29T00:11:53.834Z",
   "rules_version": 1,
   "count": 907,
   "assets": [
@@ -3307,7 +3307,7 @@
     },
     {
       "path": "public/assets/avatars/species/muscle-maps/sagatree-master-feminine-muscle-ao.jpg",
-      "sha256": "4ce9dac93e0b1f0eb1a0217b44083506d9fb870a9666ac27d22aa330b1eec01e",
+      "sha256": "bcb1ce3827a3f8971a21f0d23c55c32e0e3bab8633cb8129a01514f045237812",
       "source": "Procedurally rasterized locally in Blender 5.0.1 + host Python Pillow from SagaTree CC0-1.0 MPFB2 master avatars (0 Meshy credits)",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3320,7 +3320,7 @@
     },
     {
       "path": "public/assets/avatars/species/muscle-maps/sagatree-master-feminine-muscle-mask-a.png",
-      "sha256": "13ed5d3172ba2089d07780b6f84cf220d27956dde3c36ed9be44f439ca760b99",
+      "sha256": "87c91d613bceee2802007d4d6d7547083805200456209b1530c957967670447a",
       "source": "Procedurally rasterized locally in Blender 5.0.1 + host Python Pillow from SagaTree CC0-1.0 MPFB2 master avatars (0 Meshy credits)",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3359,7 +3359,7 @@
     },
     {
       "path": "public/assets/avatars/species/muscle-maps/sagatree-master-feminine-muscle-normal.jpg",
-      "sha256": "54313ebedcd774928512e1f626a9bf676bc39f069c7e0819d5ee285ab8130463",
+      "sha256": "f9687f13742791c277075555674ab1f5b1a189069b41c9840f1aa4c161a6725a",
       "source": "Procedurally rasterized locally in Blender 5.0.1 + host Python Pillow from SagaTree CC0-1.0 MPFB2 master avatars (0 Meshy credits)",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3372,7 +3372,7 @@
     },
     {
       "path": "public/assets/avatars/species/muscle-maps/sagatree-master-masculine-muscle-ao.jpg",
-      "sha256": "dcb8f4f005d98beae295efc761319bc6105d4bfcc9d41d070b32687dcdefc14c",
+      "sha256": "5f67d5d7bd894382c8364eb47b3381c26fcf6652620121d8639796476c3dc194",
       "source": "Procedurally rasterized locally in Blender 5.0.1 + host Python Pillow from SagaTree CC0-1.0 MPFB2 master avatars (0 Meshy credits)",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3385,7 +3385,7 @@
     },
     {
       "path": "public/assets/avatars/species/muscle-maps/sagatree-master-masculine-muscle-mask-a.png",
-      "sha256": "f1046e435a5da69a28ad282ff590ed4ff000a27c72a665ba4d08faa0d8a19387",
+      "sha256": "06ba835cee90b093d6c115acfd335040dc3b2adaf4608f5788f636a783200a9d",
       "source": "Procedurally rasterized locally in Blender 5.0.1 + host Python Pillow from SagaTree CC0-1.0 MPFB2 master avatars (0 Meshy credits)",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3424,7 +3424,7 @@
     },
     {
       "path": "public/assets/avatars/species/muscle-maps/sagatree-master-masculine-muscle-normal.jpg",
-      "sha256": "4060347a9a7ec8b70f87c077cb32a496907ca1a984d26de02b3edf7001a54bc4",
+      "sha256": "93a92c281dd48277e3e1323ca7cf342ae0849e31a28eabf252100b0e5883c679",
       "source": "Procedurally rasterized locally in Blender 5.0.1 + host Python Pillow from SagaTree CC0-1.0 MPFB2 master avatars (0 Meshy credits)",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3437,7 +3437,7 @@
     },
     {
       "path": "public/assets/avatars/species/muscle-maps/sagatree-master-neutral-muscle-ao.jpg",
-      "sha256": "8f9fc78da55938bcc2ebceff5a3cdba99cb57bec71fdf0562842e3c4e3716a75",
+      "sha256": "cbdbc3382e2823e48818e35bc7b5a2a96d8f3210d7bf971780263c86e767549a",
       "source": "Procedurally rasterized locally in Blender 5.0.1 + host Python Pillow from SagaTree CC0-1.0 MPFB2 master avatars (0 Meshy credits)",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3450,7 +3450,7 @@
     },
     {
       "path": "public/assets/avatars/species/muscle-maps/sagatree-master-neutral-muscle-mask-a.png",
-      "sha256": "1d3fe0b20202ccefc3c30bdbddf76bc1efc1fbedc0c4d1fe1c33a06aeef4980d",
+      "sha256": "38ec87fd34aef30b2cb40d69a8d6ddc9a4a8cf03948aeeb9cc5ac82278f3ce46",
       "source": "Procedurally rasterized locally in Blender 5.0.1 + host Python Pillow from SagaTree CC0-1.0 MPFB2 master avatars (0 Meshy credits)",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3476,7 +3476,7 @@
     },
     {
       "path": "public/assets/avatars/species/muscle-maps/sagatree-master-neutral-muscle-mask-back.png",
-      "sha256": "14c5d42257e6602810dccf2e6fe855f34e9929bf727185a53198a2de997c7079",
+      "sha256": "8d950aa909684efd66505b2224a0679e5cec051a2caf0db77c7ea39fa56702f2",
       "source": "Procedurally rasterized locally in Blender 5.0.1 + host Python Pillow from SagaTree CC0-1.0 MPFB2 master avatars (0 Meshy credits)",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3489,7 +3489,7 @@
     },
     {
       "path": "public/assets/avatars/species/muscle-maps/sagatree-master-neutral-muscle-normal.jpg",
-      "sha256": "ed50e60c643d46977356388d81b8e49c1321e8e1077a8a2268a27da6c30448e2",
+      "sha256": "e301d04b09fb0394abd8c69cdb3028d9f6860e7208862f5882ca245d51bc94c2",
       "source": "Procedurally rasterized locally in Blender 5.0.1 + host Python Pillow from SagaTree CC0-1.0 MPFB2 master avatars (0 Meshy credits)",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3502,7 +3502,7 @@
     },
     {
       "path": "public/assets/avatars/species/sagatree-master-feminine-v1.vrm",
-      "sha256": "3dff188dbb0fa0359a93fca9a2b1a86dd1c31c450af41730aa0c1cbdcaceb218",
+      "sha256": "a8591e708036015e2cb81fd7fe0f129f74e53aa1e653d7e413f3a0758abd3434",
       "source": "MPFB2 (MakeHuman Community) base mesh & targets, built locally with Blender 5.0.1",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3515,7 +3515,7 @@
     },
     {
       "path": "public/assets/avatars/species/sagatree-master-masculine-v1.vrm",
-      "sha256": "c7ff2698a67efffbaecb8bb6f72d4730f27c5a00f4102c8393d3b774c813016c",
+      "sha256": "7ecfa54edf04456702bdf16077b173e5b7e751a421486d7e780a8fb1b5de092d",
       "source": "MPFB2 (MakeHuman Community) base mesh & targets, built locally with Blender 5.0.1",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -3528,7 +3528,7 @@
     },
     {
       "path": "public/assets/avatars/species/sagatree-master-neutral-v1.vrm",
-      "sha256": "cdc43a8c4dbf0fb8dc807302c41797ed98c9b610a88c928a9093687cc6317deb",
+      "sha256": "e53a7fdc2a40d72e4d1be92734324887382d710247c3b68e25e3536d1dd10abc",
       "source": "MPFB2 (MakeHuman Community) base mesh & targets, built locally with Blender 5.0.1",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -4360,7 +4360,7 @@
     },
     {
       "path": "public/assets/avatars/thumbs/hair/ponytail-tech.webp",
-      "sha256": "6f9045903bf6739ed5ce4fd9bd941c1c0eff947b0927c43a5a0041315c156f06",
+      "sha256": "82a2ef983c41237b949fb4c550fb6378714c4f8cfd58d541b42589d0f1fce08b",
       "source": "Rendered locally in Blender 5.0.1 from SagaTree CC0-1.0 MPFB2 master avatars & modular traits (0 Meshy credits)",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -5452,7 +5452,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/ponytail-tech/feminine.glb",
-      "sha256": "cd1af146f6c537ac417aa1a4d48cf44c075de0c7d003ea8e3afdb9be9f500ae9",
+      "sha256": "fbe919fd679a3e5eb4c7cd28c2f4efbcf4065cc6310e7ff0e5caf78775d17c55",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -5465,7 +5465,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/ponytail-tech/masculine.glb",
-      "sha256": "3b69e0c71276f270b37f6aadc3c838bc4a4b0cddd693ff57b9b5eef34ceaea2b",
+      "sha256": "9f7570de69fbd6f4a2d79a95b8e93d1f384ecc1c7e23f1d7a133a8ce2cd3146c",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -5478,7 +5478,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/ponytail-tech/neutral.glb",
-      "sha256": "fbcac43ecdd173dbe50950063f54c9ec129372e5d85ed097d36441af8762b1d7",
+      "sha256": "38a8879e10a6c50c71e8e579cb8612533b89fa0d21594b0558c31e8445107323",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",

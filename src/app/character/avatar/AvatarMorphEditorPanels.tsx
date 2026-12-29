@@ -33,11 +33,15 @@ import {
   type AvatarMorphCapabilityFlag,
   type AvatarMorphFaceKey,
   type AvatarMorphFaceRegionId,
+  type AvatarMorphParamKey,
   type AvatarMorphParamMeta,
+  type AvatarMuscleVisibilityMapV1,
   type BaseBodySpeciesId,
   type SagaTreeAvatarMorphStateV1,
 } from '../../../domains/character/avatar';
+import { MORPH_LABEL_I18N_KEYS, MORPH_REGION_I18N_KEYS } from './morph-i18n-keys';
 import { AvatarFaceTrianglePicker } from './AvatarFaceTrianglePicker';
+import { AvatarMuscleVisibilityControls } from './AvatarMuscleVisibilityControls';
 import { DndHeightAndAgeControls } from './DndHeightAndAgeControls';
 import { MorphRegionAccordion, MorphUnitToggle, type MorphUnitMode } from './MorphSliderField';
 import { Button } from '../../../shared/ui/button';
@@ -59,6 +63,9 @@ interface AvatarMorphEditorPanelsProps {
   implicitHeightMeters?: number;
   faceTriangle?: AvatarFaceTriangleStateV1;
   onFaceTriangleChange?: (next: AvatarFaceTriangleStateV1) => void;
+  muscleVisibility?: AvatarMuscleVisibilityMapV1;
+  onMuscleVisibilityChange?: (next: AvatarMuscleVisibilityMapV1 | undefined) => void;
+  masterVariant?: 'masculine' | 'feminine' | 'neutral' | null;
   onFocusRegion?: (region: 'face' | 'full') => void;
   hideLegacyColors?: boolean;
   disabled?: boolean;
@@ -134,6 +141,9 @@ export function AvatarMorphEditorPanels({
   implicitHeightMeters,
   faceTriangle,
   onFaceTriangleChange,
+  muscleVisibility,
+  onMuscleVisibilityChange,
+  masterVariant = null,
   onFocusRegion,
   hideLegacyColors = false,
   disabled = false,
@@ -308,6 +318,45 @@ export function AvatarMorphEditorPanels({
     (faceEnabled ? AVATAR_MORPH_FACE_META.length : 0);
   const supportedMorphCount = supportedBodyMeta.length + supportedFaceMeta.length;
 
+  const publishNow = (next: SagaTreeAvatarMorphStateV1) => {
+    if (debounceRef.current != null) {
+      window.clearTimeout(debounceRef.current);
+      debounceRef.current = null;
+    }
+    draftRef.current = next;
+    pendingCommitRef.current = null;
+    setDraft(next);
+    onMorphChangeRef.current(validateAvatarMorphInput(next).state);
+  };
+
+  const localizeItem = (m: AvatarMorphParamMeta): AvatarMorphParamMeta => ({
+    ...m,
+    labelDe: t(MORPH_LABEL_I18N_KEYS[m.key as AvatarMorphParamKey]),
+  });
+  const localizeRegion = (region: { id: AvatarMorphBodyRegionId | AvatarMorphFaceRegionId; labelDe: string; descriptionDe: string; iconKey: string }) => ({
+    ...region,
+    labelDe: t(MORPH_REGION_I18N_KEYS[region.id].label),
+    descriptionDe: t(MORPH_REGION_I18N_KEYS[region.id].desc),
+  });
+  const muscleBaselinePct = masterVariant === 'masculine' ? 36 : masterVariant === 'feminine' ? 24 : 29;
+  const muscleOverrideCount =
+    onMuscleVisibilityChange && muscleVisibility
+      ? Object.entries(muscleVisibility).filter(
+          ([k, v]) =>
+            (k === 'chestDefinition' ||
+              k === 'absDefinition' ||
+              k === 'shoulderDefinition' ||
+              k === 'upperArmDefinition' ||
+              k === 'forearmDefinition' ||
+              k === 'backDefinition' ||
+              k === 'gluteDefinition' ||
+              k === 'thighDefinition' ||
+              k === 'calfDefinition') &&
+            typeof v === 'number' &&
+            Number.isFinite(v),
+        ).length
+      : 0;
+
   const resetSupportedBody = () => {
     const defaults = createDefaultAvatarMorphState().body;
     const current = draftRef.current;
@@ -318,7 +367,8 @@ export function AvatarMorphEditorPanels({
     }
     const next: SagaTreeAvatarMorphStateV1 = { ...current, body: nextBody };
     delete next.heightMeters;
-    publish(next);
+    onMuscleVisibilityChange?.(undefined);
+    publishNow(next);
   };
 
   const resetFaceTriangleNeutral = () => {
@@ -530,38 +580,25 @@ export function AvatarMorphEditorPanels({
           {bodyNonHeightMeta.length > 0 ? (
             <div className="space-y-2.5">
               {AVATAR_MORPH_BODY_REGIONS.map((region) => {
-                const muscleLabels: Readonly<Record<string, string>> =
-                  region.id === 'muscles'
-                    ? {
-                        muscleDefinition: t('editors.character.avatar.muscles.muscleDefinition'),
-                        chestMuscle: t('editors.character.avatar.muscles.chestMuscle'),
-                        absDefinition: t('editors.character.avatar.muscles.absDefinition'),
-                        shoulderMuscle: t('editors.character.avatar.muscles.shoulderMuscle'),
-                        backMuscle: t('editors.character.avatar.muscles.backMuscle'),
-                        upperArmMuscle: t('editors.character.avatar.muscles.upperArmMuscle'),
-                        forearmMuscle: t('editors.character.avatar.muscles.forearmMuscle'),
-                        thighMuscle: t('editors.character.avatar.muscles.thighMuscle'),
-                        calfMuscle: t('editors.character.avatar.muscles.calfMuscle'),
-                      }
-                    : {};
                 const items = bodyNonHeightMeta
                   .filter((m) => AVATAR_MORPH_MEASUREMENT_SPECS[m.key].region === region.id)
-                  .map((m) => (muscleLabels[m.key] ? { ...m, labelDe: muscleLabels[m.key] } : m));
-                const localizedRegion =
-                  region.id === 'muscles'
-                    ? {
-                        ...region,
-                        labelDe: t('editors.character.avatar.muscles.regionLabel'),
-                        descriptionDe: t('editors.character.avatar.muscles.regionDesc'),
-                      }
-                    : region;
-                const modifiedCount = items.filter(
-                  (m) => Math.abs(draft.body[m.key as AvatarMorphBodyKey] ?? 0) > 0.01,
-                ).length;
+                  .map(localizeItem);
+                const isMuscles = region.id === 'muscles';
+                const modifiedCount =
+                  items.filter((m) => Math.abs(draft.body[m.key as AvatarMorphBodyKey] ?? 0) > 0.01).length +
+                  (isMuscles ? muscleOverrideCount : 0);
+                const muscleHeader = isMuscles && onMuscleVisibilityChange ? (
+                  <AvatarMuscleVisibilityControls
+                    visibility={muscleVisibility}
+                    onChange={onMuscleVisibilityChange}
+                    defaultBaselinePct={muscleBaselinePct}
+                    disabled={disabled}
+                  />
+                ) : undefined;
                 return (
                   <MorphRegionAccordion
                     key={region.id}
-                    region={localizedRegion}
+                    region={localizeRegion(region)}
                     items={items}
                     isOpen={openBodyRegions.has(region.id)}
                     onToggle={() => toggleBodyRegion(region.id)}
@@ -571,6 +608,9 @@ export function AvatarMorphEditorPanels({
                     onChange={(k, v) => setBody(k as AvatarMorphBodyKey, v)}
                     disabled={disabled}
                     testIdPrefix="body"
+                    headerContent={muscleHeader}
+                    slidersHeading={muscleHeader ? t('editors.character.avatar.muscleVis.volumeHeading') : undefined}
+                    totalCount={muscleHeader ? items.length + 9 : undefined}
                   />
                 );
               })}
@@ -580,7 +620,7 @@ export function AvatarMorphEditorPanels({
             <UnsupportedMorphDisclosure
               testId="avatar-morph-body-unsupported"
               labelDe={supportedBodyMeta.length > 0 ? t('editors.character.avatar.moreBodyMorphs') : t('editors.character.avatar.bodyMorphs')}
-              items={unsupportedBodyMeta}
+              items={unsupportedBodyMeta.map(localizeItem)}
             />
           ) : null}
         </section>
@@ -644,88 +684,29 @@ export function AvatarMorphEditorPanels({
               }}
             />
           ) : null}
-          {supportedFaceMeta.length > 0 ? (
-            faceTriangle && onFaceTriangleChange && allFacePresetsAvailable ? (
+          {supportedFaceMeta.length > 0 ? (() => {
+            const renderFaceRegions = () => AVATAR_MORPH_FACE_REGIONS.map((region) => {
+              const items = supportedFaceMeta.filter((m) => AVATAR_MORPH_MEASUREMENT_SPECS[m.key].region === region.id).map(localizeItem);
+              const modifiedCount = items.filter((m) => Math.abs(draft.face[m.key as AvatarMorphFaceKey] ?? 0) > 0.01).length;
+              return <MorphRegionAccordion key={region.id} region={localizeRegion(region)} items={items} isOpen={openFaceRegions.has(region.id)} onToggle={() => toggleFaceRegion(region.id)} modifiedCount={modifiedCount} unit={faceUnit} getValue={(k) => draft.face[k as AvatarMorphFaceKey] ?? 0} onChange={(k, v) => setFace(k as AvatarMorphFaceKey, v)} disabled={disabled} testIdPrefix="face" />;
+            });
+            return faceTriangle && onFaceTriangleChange && allFacePresetsAvailable ? (
               <div className="rounded-lg border border-border bg-muted/15">
-                <button
-                  type="button"
-                  className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  data-testid="avatar-face-expert-toggle"
-                  aria-expanded={expertFaceOpen}
-                  aria-controls="avatar-face-expert-panel"
-                  onClick={() => {
-                    onFocusRegion?.('face');
-                    setExpertFaceOpen((prev) => !prev);
-                  }}
-                >
-                  {expertFaceOpen ? (
-                    <CaretDown className="h-4 w-4 text-primary" aria-hidden />
-                  ) : (
-                    <CaretRight className="h-4 w-4 text-muted-foreground" aria-hidden />
-                  )}
+                <button type="button" className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" data-testid="avatar-face-expert-toggle" aria-expanded={expertFaceOpen} aria-controls="avatar-face-expert-panel" onClick={() => { onFocusRegion?.('face'); setExpertFaceOpen((prev) => !prev); }}>
+                  {expertFaceOpen ? <CaretDown className="h-4 w-4 text-primary" aria-hidden /> : <CaretRight className="h-4 w-4 text-muted-foreground" aria-hidden />}
                   <span>{t('editors.character.avatar.expertTuning', { count: supportedFaceMeta.length })}</span>
                 </button>
-                {expertFaceOpen ? (
-                  <div id="avatar-face-expert-panel" className="space-y-2.5 border-t border-border p-3">
-                    {AVATAR_MORPH_FACE_REGIONS.map((region) => {
-                      const items = supportedFaceMeta.filter(
-                        (m) => AVATAR_MORPH_MEASUREMENT_SPECS[m.key].region === region.id,
-                      );
-                      const modifiedCount = items.filter(
-                        (m) => Math.abs(draft.face[m.key as AvatarMorphFaceKey] ?? 0) > 0.01,
-                      ).length;
-                      return (
-                        <MorphRegionAccordion
-                          key={region.id}
-                          region={region}
-                          items={items}
-                          isOpen={openFaceRegions.has(region.id)}
-                          onToggle={() => toggleFaceRegion(region.id)}
-                          modifiedCount={modifiedCount}
-                          unit={faceUnit}
-                          getValue={(k) => draft.face[k as AvatarMorphFaceKey] ?? 0}
-                          onChange={(k, v) => setFace(k as AvatarMorphFaceKey, v)}
-                          disabled={disabled}
-                          testIdPrefix="face"
-                        />
-                      );
-                    })}
-                  </div>
-                ) : null}
+                {expertFaceOpen ? <div id="avatar-face-expert-panel" className="space-y-2.5 border-t border-border p-3">{renderFaceRegions()}</div> : null}
               </div>
             ) : (
-              <div className="space-y-2.5">
-                {AVATAR_MORPH_FACE_REGIONS.map((region) => {
-                  const items = supportedFaceMeta.filter(
-                    (m) => AVATAR_MORPH_MEASUREMENT_SPECS[m.key].region === region.id,
-                  );
-                  const modifiedCount = items.filter(
-                    (m) => Math.abs(draft.face[m.key as AvatarMorphFaceKey] ?? 0) > 0.01,
-                  ).length;
-                  return (
-                    <MorphRegionAccordion
-                      key={region.id}
-                      region={region}
-                      items={items}
-                      isOpen={openFaceRegions.has(region.id)}
-                      onToggle={() => toggleFaceRegion(region.id)}
-                      modifiedCount={modifiedCount}
-                      unit={faceUnit}
-                      getValue={(k) => draft.face[k as AvatarMorphFaceKey] ?? 0}
-                      onChange={(k, v) => setFace(k as AvatarMorphFaceKey, v)}
-                      disabled={disabled}
-                      testIdPrefix="face"
-                    />
-                  );
-                })}
-              </div>
-            )
-          ) : null}
+              <div className="space-y-2.5">{renderFaceRegions()}</div>
+            );
+          })() : null}
           {morphAnalysisReady ? (
             <UnsupportedMorphDisclosure
               testId="avatar-morph-face-unsupported"
               labelDe={supportedFaceMeta.length > 0 ? t('editors.character.avatar.moreFaceMorphs') : t('editors.character.avatar.faceMorphs')}
-              items={unsupportedFaceMeta}
+              items={unsupportedFaceMeta.map(localizeItem)}
             />
           ) : null}
         </section>
@@ -775,7 +756,8 @@ export function AvatarMorphEditorPanels({
         onClick={() => {
           if (window.confirm(t('editors.character.avatar.resetAllConfirm'))) {
             resetFaceTriangleNeutral();
-            publish(createDefaultAvatarMorphState());
+            onMuscleVisibilityChange?.(undefined);
+            publishNow(createDefaultAvatarMorphState());
           }
         }}
       >

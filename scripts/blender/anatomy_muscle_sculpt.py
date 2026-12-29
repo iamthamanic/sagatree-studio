@@ -611,10 +611,10 @@ def _eval_muscle_height_and_masks(
     f: Dict[str, float],
     bones: Dict[str, Tuple[Vector, Vector]],
     is_male: bool,
-) -> Tuple[float, float, float, float, float, float, float, float]:
+) -> Tuple[float, float, float, float, float, float, float, float, float, float]:
     """
-    Evaluate exact anatomical muscle relief height `h in [-1..+1]` and 7 region masks:
-      (height, m_chest, m_abs, m_shoulder_uarm, m_back, m_forearm_hand, m_thigh, m_calf)
+    Evaluate exact anatomical muscle relief height `h in [-1..+1]` and 9 independent region masks:
+      (height, m_chest, m_abs, m_shoulder, m_forearm, m_thigh, m_calf, m_back, m_upper_arm, m_glute)
     """
     h = f["h"]
     z0 = f["z0"]
@@ -626,8 +626,10 @@ def _eval_muscle_height_and_masks(
 
     m_chest = 0.0
     m_abs = 0.0
-    m_sh_ua = 0.0
+    m_shoulder = 0.0
     m_back = 0.0
+    m_upper_arm = 0.0
+    m_glute = 0.0
     m_fa = 0.0
     m_thigh = 0.0
     m_calf = 0.0
@@ -661,17 +663,29 @@ def _eval_muscle_height_and_masks(
         m_back = w
         relief += (scap - spine_g - lat_edge) * w
 
-    # Shoulders & Upper Arms (distance to bone segment)
+    # Shoulders (deltoid/trapezius dome) and Upper Arms (biceps/triceps) — FULLY SEPARATE masks!
     ua_a, ua_b = bones["leftUpperArm"]
     t_ua, _q_ua, d_ua = _seg_param(Vector((abs(co.x), co.y, co.z)), ua_a, ua_b)
     if d_ua < 0.078 * s and 0.0 <= t_ua <= 1.0:
         w = 1.0 - _smoothstep(0.055 * s, 0.078 * s, d_ua)
-        m_sh_ua = max(m_sh_ua, w)
+        sh_env = 1.0 - _smoothstep(0.31, 0.45, t_ua)
+        ua_env = _smoothstep(0.31, 0.45, t_ua)
+        m_shoulder = max(m_shoulder, w * sh_env)
+        m_upper_arm = max(m_upper_arm, w * ua_env)
         delt_split = _gauss(t_ua, 0.36, 0.095) * _smoothstep(-0.045, 0.010, -(co.y - ua_a.y) / max(0.01, s)) * 0.46
         bi_tri = _gauss((co.y - ua_a.y) / max(0.01, s), 0.008, 0.014) * _smoothstep(0.28, 0.45, t_ua) * (
             1.0 - _smoothstep(0.82, 0.98, t_ua)
         ) * 0.38
         relief += (-delt_split - bi_tri) * w
+
+    # Glutes / Hips (separate posterior pelvis contour & infragluteal fold)
+    if is_back and 0.420 <= zn <= 0.575 and ax <= 0.168:
+        gw = _smoothstep(0.420, 0.445, zn) * (1.0 - _smoothstep(0.550, 0.575, zn)) * (1.0 - _smoothstep(0.142, 0.168, ax))
+        m_glute = max(m_glute, gw)
+        cleft = _gauss(ax, 0.0, 0.014) * _smoothstep(0.44, 0.48, zn) * (1.0 - _smoothstep(0.55, 0.575, zn)) * 0.62
+        infraglute = _gauss(zn, 0.452, 0.010) * _smoothstep(0.015, 0.040, ax) * (1.0 - _smoothstep(0.125, 0.155, ax)) * 0.48
+        glute_dome = _gauss(zn, 0.502, 0.028) * _gauss(ax, 0.072, 0.032) * 0.42
+        relief += (glute_dome - cleft - infraglute) * gw
 
     # Forearms & dorsal hand tendons
     la_a, la_b = bones["leftLowerArm"]
@@ -720,11 +734,13 @@ def _eval_muscle_height_and_masks(
         relief,
         _clamp01(m_chest),
         _clamp01(m_abs),
-        _clamp01(m_sh_ua),
-        _clamp01(m_back),
+        _clamp01(m_shoulder),
         _clamp01(m_fa),
         _clamp01(m_thigh),
         _clamp01(m_calf),
+        _clamp01(m_back),
+        _clamp01(m_upper_arm),
+        _clamp01(m_glute),
     )
 
 
@@ -761,9 +777,9 @@ def rasterize_muscle_maps(
             raise RuntimeError(f"Missing canonical bone {bn} for muscle map rasterization")
         bones[bn] = (b.head_local.copy(), b.tail_local.copy())
 
-    # Evaluate per-vertex height + 7 masks once (super fast ~15k verts!)
+    # Evaluate per-vertex height + 9 masks once (super fast ~15k verts!)
     n_verts = len(all_pts)
-    v_vals = np.zeros((n_verts, 8), dtype=np.float32)
+    v_vals = np.zeros((n_verts, 10), dtype=np.float32)
     for i in range(n_verts):
         v_vals[i] = _eval_muscle_height_and_masks(all_pts[i], f, bones, is_male=is_male)
 
@@ -772,7 +788,10 @@ def rasterize_muscle_maps(
     cov_buf = np.zeros((height_size, height_size), dtype=bool)
     ma_buf = np.zeros((mask_size, mask_size, 4), dtype=np.float32)
     mb_buf = np.zeros((mask_size, mask_size, 4), dtype=np.float32)
+    mc_buf = np.zeros((mask_size, mask_size, 4), dtype=np.float32)
+    ma_buf[:, :, 3] = 1.0
     mb_buf[:, :, 3] = 1.0
+    mc_buf[:, :, 3] = 1.0
 
     # Pre-filter active skin polygons using coarse vertex bbox
     v_cos = np.array([(p.x, p.y, p.z) for p in all_pts], dtype=np.float32)
@@ -854,10 +873,15 @@ def rasterize_muscle_maps(
         if np.max(np.abs(vals[:, 1:])) > 1e-4:
             xs_m = np.array([max(0.0, min(1.0, uv.x)) * (mask_size - 1) for uv in uvs], dtype=np.float32)
             ys_m = np.array([max(0.0, min(1.0, uv.y)) * (mask_size - 1) for uv in uvs], dtype=np.float32)
-            raster_poly_fan_mask(ma_buf, xs_m, ys_m, vals[:, 1:5])
+            ma_vals = np.ones((len(vis), 4), dtype=np.float32)
+            ma_vals[:, :3] = vals[:, 1:4]  # chest, abs, shoulder
+            raster_poly_fan_mask(ma_buf, xs_m, ys_m, ma_vals)
             mb_vals = np.ones((len(vis), 4), dtype=np.float32)
-            mb_vals[:, :3] = vals[:, 5:8]
+            mb_vals[:, :3] = vals[:, 4:7]  # forearm, thigh, calf
             raster_poly_fan_mask(mb_buf, xs_m, ys_m, mb_vals)
+            mc_vals = np.ones((len(vis), 4), dtype=np.float32)
+            mc_vals[:, :3] = vals[:, 7:10]  # back, upperArm, glute
+            raster_poly_fan_mask(mc_buf, xs_m, ys_m, mc_vals)
 
     # Evaluate silky-smooth per-pixel height directly from interpolated 3D position!
     h_buf = np.full((height_size, height_size), 0.5, dtype=np.float32)
@@ -885,7 +909,9 @@ def rasterize_muscle_maps(
     raw_height = out_dir / f"muscle-height-{variant}.png"
     raw_mask_a = out_dir / f"muscle-mask-a-{variant}.png"
     raw_mask_b = out_dir / f"muscle-mask-b-{variant}.png"
+    raw_mask_c = out_dir / f"muscle-mask-c-{variant}.png"
     save_rgba(height_rgba, raw_height, alpha=False)
-    save_rgba(ma_buf, raw_mask_a, alpha=True)
+    save_rgba(ma_buf, raw_mask_a, alpha=False)
     save_rgba(mb_buf, raw_mask_b, alpha=False)
-    return {"height": raw_height, "mask_a": raw_mask_a, "mask_b": raw_mask_b}
+    save_rgba(mc_buf, raw_mask_c, alpha=False)
+    return {"height": raw_height, "mask_a": raw_mask_a, "mask_b": raw_mask_b, "mask_c": raw_mask_c}

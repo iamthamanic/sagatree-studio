@@ -30,6 +30,8 @@ EXTREME_CHECK_KEYS = (
     "sd_body_chest_neg",
     "sd_body_bustSize",
     "sd_body_bustSize_neg",
+    "sd_body_bustHeight",
+    "sd_body_bustHeight_neg",
     "sd_body_waist",
     "sd_body_waist_neg",
     "sd_body_hips",
@@ -919,6 +921,33 @@ def _build_sports_bra_straps(
     return obj
 
 
+_ARM_HAND_BONE_NAMES = frozenset({
+    "leftUpperArm", "rightUpperArm",
+    "leftLowerArm", "rightLowerArm",
+    "leftHand", "rightHand",
+    "upperarm_l", "upperarm_r",
+    "lowerarm_l", "lowerarm_r",
+    "hand_l", "hand_r",
+})
+
+
+def _build_torso_polys(human: bpy.types.Object, body_v: Set[int]) -> List[Tuple[int, ...]]:
+    """Return body polygons excluding pure arm/hand faces while retaining the lateral rib/axilla 1-ring."""
+    arm_vg_idxs = {vg.index for vg in human.vertex_groups if vg.name in _ARM_HAND_BONE_NAMES}
+    arm_v: Set[int] = set()
+    if arm_vg_idxs:
+        for v in human.data.vertices:
+            arm_w = sum(g.weight for g in v.groups if g.group in arm_vg_idxs)
+            if arm_w > 0.5:
+                arm_v.add(v.index)
+    torso_v = body_v - arm_v
+    return [
+        tuple(p.vertices)
+        for p in human.data.polygons
+        if all(vi in body_v for vi in p.vertices) and any(vi in torso_v for vi in p.vertices)
+    ]
+
+
 def _enforce_clearance_floor(
     uw: bpy.types.Object,
     human: bpy.types.Object,
@@ -936,7 +965,7 @@ def _enforce_clearance_floor(
         return 0
     h_sk = human.data.shape_keys
     u_sk = uw.data.shape_keys
-    polys = [tuple(p.vertices) for p in human.data.polygons if all(vi in body_v for vi in p.vertices)]
+    polys = _build_torso_polys(human, body_v)
     n_uv = len(uw.data.vertices)
     adj: List[List[int]] = [[] for _ in range(n_uv)]
     for e in uw.data.edges:
@@ -983,6 +1012,131 @@ def _enforce_clearance_floor(
                     uk.data[vi].co = uk.data[vi].co + deltas[vi]
     uw.data.update()
     return pushed_total
+
+
+def _enforce_stacked_extreme_clearance(
+    uw: bpy.types.Object,
+    human: bpy.types.Object,
+    body_v: Set[int],
+    tucked_indices: Set[int],
+    combos: Sequence[Tuple[str, ...]],
+    *,
+    min_clearance: float = 0.0044,
+    assert_floor: float = 0.0025,
+    z_band: Optional[Tuple[float, float]] = None,
+) -> Dict[str, object]:
+    """
+    CC-08B: Guarantee 0 skin penetration when multiple bust/chest morphs are stacked simultaneously
+    (e.g. chest=+1 + bustSize=+1 + bustHeight=+1 + chestMuscle=+1).
+    Distributes outward clearance strictly into the active shape-key deltas (NOT Basis), keeping
+    neutral (0%) pose 100% snug with zero ballooning. Fails the Blender build if clearance remains
+    below `assert_floor`.
+    """
+    if not uw.data.shape_keys or not human.data.shape_keys:
+        return {"pushed": 0, "minSignedMm": 0.0}
+    h_sk = human.data.shape_keys
+    u_sk = uw.data.shape_keys
+    polys = _build_torso_polys(human, body_v)
+    n_uv = len(uw.data.vertices)
+    adj: List[List[int]] = [[] for _ in range(n_uv)]
+    for e in uw.data.edges:
+        a0, a1 = e.vertices[0], e.vertices[1]
+        adj[a0].append(a1)
+        adj[a1].append(a0)
+    h_basis = h_sk.key_blocks["Basis"]
+    u_basis = u_sk.key_blocks["Basis"]
+    total_pushed = 0
+    min_signed_global = 999.0
+
+    for combo in combos:
+        active = [k for k in combo if k in h_sk.key_blocks and k in u_sk.key_blocks]
+        if len(active) < 2:
+            continue
+        # Evaluate stacked deformed body surface & garment positions
+        h_coords = []
+        for vi in range(len(human.data.vertices)):
+            p = h_basis.data[vi].co.copy()
+            for k in active:
+                p += h_sk.key_blocks[k].data[vi].co - h_basis.data[vi].co
+            h_coords.append(p)
+        bvh = BVHTree.FromPolygons(h_coords, polys)
+
+        u_coords = []
+        for vi in range(n_uv):
+            p = u_basis.data[vi].co.copy()
+            for k in active:
+                p += u_sk.key_blocks[k].data[vi].co - u_basis.data[vi].co
+            u_coords.append(p)
+
+        # Up to 6 outward passes: first 3 smoothed for seamless cups, last 3 direct projection to eliminate deep crease dips.
+        for pass_idx in range(6):
+            deltas = [Vector((0.0, 0.0, 0.0)) for _ in range(n_uv)]
+            max_mag = 0.0
+            for vi in range(n_uv):
+                if vi in tucked_indices:
+                    continue
+                gco = u_coords[vi]
+                if z_band is not None and not (z_band[0] <= u_basis.data[vi].co.z <= z_band[1]):
+                    continue
+                loc, nrm, _idx, _dist = bvh.find_nearest(gco, 0.055)
+                if loc is None or nrm is None:
+                    continue
+                signed = (gco - loc).dot(nrm)
+                if -0.045 < signed < min_clearance:
+                    d = nrm * (min_clearance - signed)
+                    deltas[vi] = d
+                    if d.length > max_mag:
+                        max_mag = d.length
+            if max_mag < 1e-5:
+                break
+            if pass_idx < 3:
+                for _ in range(2):
+                    nxt = []
+                    for vi in range(n_uv):
+                        acc = deltas[vi] * 2.0
+                        cnt = 2.0
+                        for nb in adj[vi]:
+                            acc += deltas[nb]
+                            cnt += 1.0
+                        avg = acc / cnt
+                        nxt.append(avg if avg.length > deltas[vi].length else deltas[vi])
+                    deltas = nxt
+            share = 1.0 / float(len(active))
+            for vi in range(n_uv):
+                if deltas[vi].length > 1e-7 and vi not in tucked_indices:
+                    step = deltas[vi] * share
+                    for k in active:
+                        u_sk.key_blocks[k].data[vi].co += step
+                    u_coords[vi] += deltas[vi]
+                    total_pushed += 1
+
+        # Fail-closed final verification on stacked extreme (NO lower negative blind spot!)
+        combo_min = 999.0
+        worst_info = ""
+        for vi in range(n_uv):
+            if vi in tucked_indices:
+                continue
+            if z_band is not None and not (z_band[0] <= u_coords[vi].z <= z_band[1]):
+                continue
+            loc, nrm, _idx, _dist = bvh.find_nearest(u_coords[vi], 0.055)
+            if loc is None or nrm is None:
+                continue
+            signed = (u_coords[vi] - loc).dot(nrm)
+            if signed < combo_min:
+                combo_min = signed
+                worst_info = f"vi={vi} base={tuple(round(x, 4) for x in u_basis.data[vi].co)} def={tuple(round(x, 4) for x in u_coords[vi])} loc={tuple(round(x, 4) for x in loc)} nrm={tuple(round(x, 3) for x in nrm)}"
+        if combo_min < min_signed_global:
+            min_signed_global = combo_min
+        if combo_min < assert_floor:
+            raise RuntimeError(
+                f"[underwear-3d] FAIL-CLOSED stacked clearance check failed for {active}: "
+                f"min_signed={combo_min * 1000.0:.2f} mm < {assert_floor * 1000.0:.2f} mm ({worst_info})"
+            )
+    uw.data.update()
+    return {
+        "pushed": total_pushed,
+        "minSignedMm": round(min_signed_global * 1000.0, 2) if min_signed_global < 900.0 else 0.0,
+    }
 
 
 def _join_garment_objects(objs: List[bpy.types.Object], final_name: str, mat: bpy.types.Material) -> bpy.types.Object:
@@ -1212,7 +1366,24 @@ def build_3d_underwear_shell(
     if include_top:
         _flatten_bra_front_cups(uw, human, z0 + 0.678 * h, z0 + 0.785 * h)
     pushed = _enforce_clearance_floor(uw, human, body_v, tucked_joined, min_clearance=0.0042)
-    print(f"  [underwear-3d] {variant}: {len(uw.data.vertices)}v, {len(uw.data.polygons)}f, cleared={pushed}")
+    stacked_msg = ""
+    if include_top:
+        stacked = _enforce_stacked_extreme_clearance(
+            uw,
+            human,
+            body_v,
+            tucked_joined,
+            combos=(
+                ("sd_body_chest", "sd_body_bustSize", "sd_body_bustHeight", "sd_body_chestMuscle"),
+                ("sd_body_chest", "sd_body_bustSize", "sd_body_bustHeight_neg", "sd_body_chestMuscle"),
+                ("sd_body_chest", "sd_body_bustSize", "sd_body_bustHeight"),
+            ),
+            min_clearance=0.0085,
+            assert_floor=0.0025,
+            z_band=(z0 + 0.64 * h, z0 + 0.84 * h),
+        )
+        stacked_msg = f", stacked_pushed={stacked['pushed']}, stacked_min={stacked['minSignedMm']}mm"
+    print(f"  [underwear-3d] {variant}: {len(uw.data.vertices)}v, {len(uw.data.polygons)}f, cleared={pushed}{stacked_msg}")
 
     uw["sagatree"] = {
         "contractVersion": "SagaTreeModularAvatarGlbV1",

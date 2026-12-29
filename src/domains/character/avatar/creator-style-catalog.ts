@@ -148,6 +148,40 @@ export function validateHornStyle(input: unknown): AvatarHornStyleV1 {
   };
 }
 
+export const MUSCLE_VISIBILITY_KEYS = [
+  'chestDefinition',
+  'absDefinition',
+  'shoulderDefinition',
+  'upperArmDefinition',
+  'forearmDefinition',
+  'backDefinition',
+  'gluteDefinition',
+  'thighDefinition',
+  'calfDefinition',
+] as const;
+
+export type MuscleVisibilityKey = (typeof MUSCLE_VISIBILITY_KEYS)[number];
+export type AvatarMuscleVisibilityMapV1 = Partial<Record<MuscleVisibilityKey, number>>;
+
+export function validateMuscleVisibility(input: unknown): AvatarMuscleVisibilityMapV1 | undefined {
+  if (input === null || typeof input !== 'object' || Array.isArray(input)) return undefined;
+  const proto = Object.getPrototypeOf(input);
+  if (proto !== Object.prototype && proto !== null) return undefined;
+  const raw = input as Record<string, unknown>;
+  const out: AvatarMuscleVisibilityMapV1 = {};
+  let count = 0;
+  for (const key of MUSCLE_VISIBILITY_KEYS) {
+    if (!Object.prototype.hasOwnProperty.call(raw, key)) continue;
+    const val = raw[key];
+    if (typeof val !== 'number' || !Number.isFinite(val)) continue;
+    const clamped = Math.max(0, Math.min(1, val));
+    const rounded = Math.round(clamped * 100) / 100;
+    out[key] = Object.is(rounded, -0) ? 0 : rounded;
+    count += 1;
+  }
+  return count > 0 ? out : undefined;
+}
+
 export const EYEBROW_TRAIT_IDS = [
   'eyebrow-natural',
   'eyebrow-thick',

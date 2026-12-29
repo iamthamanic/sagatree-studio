@@ -29543,11 +29543,11 @@
           },
           {
             "path": "src/domains/character/avatar/creator-style-catalog.ts",
-            "sha256": "612ddf4f425633dbf6fdd761bab2079e29506f71c9175724703be3147b883f58"
+            "sha256": "ac9fc58aa5f6127b1d911771ff603f4a187f8976527f09945e270ec5e2272020"
           },
           {
             "path": "src/domains/character/avatar/creator-style-contract.ts",
-            "sha256": "e4b2398fda46d51138bcf1ce940675df52a3beaf1000ccce7ae7c8d60084d9c9"
+            "sha256": "1ccc7be6050c02729ef9ee750609880f5699f14b4e0429621164ab9f8a9a6c7f"
           },
           {
             "path": "src/domains/character/avatar/custom-creature-flow-v1.ts",
@@ -29643,7 +29643,7 @@
           },
           {
             "path": "src/domains/character/avatar/index.ts",
-            "sha256": "96e498aac09171ef77dc65409671c448af5427abb7d81150ee5036ca172d5c54"
+            "sha256": "49269ca3497d98af511414359e1f4bf80dbd1045cc045355f9ea393f6e7e927d"
           },
           {
             "path": "src/domains/character/avatar/item-avatar-fit-defaults.ts",
@@ -30331,7 +30331,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-            "sha256": "7b77f160d5162f87a3fd5a14c2445aca1b49beb0bd5168560e865e654f64be75"
+            "sha256": "ef3c1d496576bc703cf99156a9a22c62e9377c7f7df0539a06474a6b4194e870"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts",
@@ -30339,7 +30339,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-            "sha256": "d38a8b751be801f3dfba1b8fb86685597d0d1a05f0b87fb84ed6abeb046085ea"
+            "sha256": "629e80e6018a935b0d7c281a78f337c7cd9be0a6579a5da27633d758a5940401"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-sss.ts",
@@ -30875,7 +30875,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "d185c53a7cf87e4c13f82598e90739b80758f67b630810b818cb0c8681749cb0",
+      "sourceContractSha256": "e8ad584e24f27df3831807fc1c2f2138dd3d2d6014fe3222a606702407c02fe7",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -31619,98 +31619,98 @@
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-          "line": 38,
-          "endLine": 41,
+          "line": 42,
+          "endLine": 45,
           "name": "clamp01"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-          "line": 49,
-          "endLine": 54,
+          "line": 53,
+          "endLine": 58,
           "name": "morphToRelief"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-          "line": 56,
-          "endLine": 62,
+          "line": 60,
+          "endLine": 66,
           "name": "inferMasterVariantFromUrl"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-          "line": 64,
-          "endLine": 79,
+          "line": 68,
+          "endLine": 83,
           "name": "extractMuscleWeightsFromBody"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-          "line": 81,
-          "endLine": 112,
+          "line": 85,
+          "endLine": 120,
           "name": "resolveMuscleRegionIntensities"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-          "line": 89,
-          "endLine": 96,
-          "name": "combine"
+          "line": 95,
+          "endLine": 104,
+          "name": "resolveRegion"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-          "line": 109,
-          "endLine": 109,
+          "line": 117,
+          "endLine": 117,
           "name": "q"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-          "line": 128,
-          "endLine": 143,
+          "line": 135,
+          "endLine": 150,
           "name": "readImagePixels"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-          "line": 145,
-          "endLine": 153,
+          "line": 152,
+          "endLine": 160,
           "name": "loadImg"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-          "line": 163,
-          "endLine": 165,
+          "line": 170,
+          "endLine": 172,
           "name": "getVariant"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-          "line": 167,
-          "endLine": 169,
+          "line": 174,
+          "endLine": 176,
           "name": "hasReadyBundle"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-          "line": 171,
-          "endLine": 229,
+          "line": 178,
+          "endLine": 235,
           "name": "ensureLoaded"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-          "line": 235,
-          "endLine": 305,
+          "line": 241,
+          "endLine": 311,
           "name": "compositeOntoSkinAlbedo"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-          "line": 310,
-          "endLine": 378,
+          "line": 316,
+          "endLine": 384,
           "name": "compositeOntoSkinNormal"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-          "line": 380,
-          "endLine": 386,
+          "line": 386,
+          "endLine": 392,
           "name": "reset"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-          "line": 388,
-          "endLine": 391,
+          "line": 394,
+          "endLine": 397,
           "name": "dispose"
         },
         {
@@ -35356,11 +35356,11 @@
         "sourceFiles": [
           {
             "path": "src/domains/character/avatar/creator-style-catalog.ts",
-            "sha256": "612ddf4f425633dbf6fdd761bab2079e29506f71c9175724703be3147b883f58"
+            "sha256": "ac9fc58aa5f6127b1d911771ff603f4a187f8976527f09945e270ec5e2272020"
           },
           {
             "path": "src/domains/character/avatar/creator-style-contract.ts",
-            "sha256": "e4b2398fda46d51138bcf1ce940675df52a3beaf1000ccce7ae7c8d60084d9c9"
+            "sha256": "1ccc7be6050c02729ef9ee750609880f5699f14b4e0429621164ab9f8a9a6c7f"
           },
           {
             "path": "src/domains/character/avatar/face-anchor-contract.ts",
@@ -35716,7 +35716,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-inventory.json",
-      "sourceContractSha256": "3def26ec9770541de2000abf6575b59eb8d030f9d302649d4b36602cba51cf00",
+      "sourceContractSha256": "fce6ac64dfc3c45aad60183f37a0c8e4c2ac6776a095605431e8e60d4328606d",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -37324,11 +37324,11 @@
         "sourceFiles": [
           {
             "path": "src/domains/character/avatar/creator-style-catalog.ts",
-            "sha256": "612ddf4f425633dbf6fdd761bab2079e29506f71c9175724703be3147b883f58"
+            "sha256": "ac9fc58aa5f6127b1d911771ff603f4a187f8976527f09945e270ec5e2272020"
           },
           {
             "path": "src/domains/character/avatar/creator-style-contract.ts",
-            "sha256": "e4b2398fda46d51138bcf1ce940675df52a3beaf1000ccce7ae7c8d60084d9c9"
+            "sha256": "1ccc7be6050c02729ef9ee750609880f5699f14b4e0429621164ab9f8a9a6c7f"
           },
           {
             "path": "src/domains/character/avatar/face-anchor-contract.ts",
@@ -37544,7 +37544,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-npc-creature.json",
-      "sourceContractSha256": "a03df7d30840733751f56ec8f68124eb4543901349282e007cc9383e37e3568b",
+      "sourceContractSha256": "9b2e372ef48f0d643abefe1d122cfb525d2b2e0cf5ab8c6d478ebedb13d9ce4e",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
