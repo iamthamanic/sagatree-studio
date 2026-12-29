@@ -129,6 +129,7 @@ export function mountTerraConaResolvedInstances(
         inst.receiveShadow = true;
         inst.frustumCulled = true;
         inst.name = `atlas3:terra-cona-inst:${tag}:${assetLod}:${assetId}`;
+        if (!castShadows && assetLod === 'game') inst.userData.atlasShadowRole = 'city-fabric';
         inst.userData.terraConaAssetId = assetId;
         inst.userData.terraConaCacheKey = `${assetId}:${assetLod}`;
         inst.userData.terraConaAssetRadius = loaded.maxHorizRadius;
@@ -200,6 +201,9 @@ export function mountTerraConaTrees(
       trunks.name = `atlas3:terra-cona-trunks:${tag}:${kind}`;
       crowns.name = `atlas3:terra-cona-crowns:${tag}:${kind}`;
       shadows.name = `atlas3:terra-cona-tree-shadows:${tag}:${kind}`;
+      trunks.userData.atlasShadowRole = 'tree';
+      crowns.userData.atlasShadowRole = 'tree';
+      shadows.userData.atlasShadowRole = 'tree-shadow-blob';
       const autumnTints = [0xffffff, 0xf2b574, 0xd9734e, 0xf7d882];
       const cherryTints = [0xffffff, 0xfbc7d9, 0xffe8f0];
       const pineTints = [0xffffff, 0xe8f2e5, 0xf2f7ef, 0xdbe8d8];

@@ -485,7 +485,7 @@ export function mountCityBlueprintMeshyDetail(args: {
         inst.castShadow = first.castShadow;
         inst.receiveShadow = true;
         inst.frustumCulled = true;
-        inst.name = `atlas3:city-bp-meshy:${place.slug}:${tag}:${first.lod}:${first.item.assetId}`;
+        inst.name = `atlas3:city-bp-meshy:${place.slug}:${tag}:${first.lod}:${first.item.assetId}`; if (tag === 'lot' && first.lod === 'game' && !first.castShadow) inst.userData.atlasShadowRole = 'city-fabric';
         inst.userData.terraConaAssetId = first.item.assetId;
         inst.userData.terraConaCacheKey = `${first.item.assetId}:${first.lod}`;
         inst.userData.terraConaAssetRadius = loaded.maxHorizRadius;
@@ -573,7 +573,7 @@ export function mountCityBlueprintMeshyDetail(args: {
     const shadows = new THREE.InstancedMesh(materials.contactShadowGeo, materials.contactShadowMat, shadowMatrices.length);
     shadows.userData.isBlueprintSharedGeo = true;
     shadows.renderOrder = 1;
-    shadows.name = `atlas3:city-bp-contact-shadows:${place.slug}`;
+    shadows.name = `atlas3:city-bp-contact-shadows:${place.slug}`; shadows.userData.atlasShadowRole = 'building-shadow-blob';
     shadowMatrices.forEach((mat, i) => shadows.setMatrixAt(i, mat));
     shadows.instanceMatrix.needsUpdate = true;
     shadows.computeBoundingSphere();
@@ -609,25 +609,21 @@ export function mountCityBlueprintMeshyDetail(args: {
     const res = glbProvider.ensureTreeResources(kind);
     const trunks = new THREE.InstancedMesh(res.trunkGeo, res.trunkMat, list.length);
     const crowns = new THREE.InstancedMesh(res.crownGeo, res.crownMat, list.length);
-    trunks.userData.isBlueprintSharedGeo = true;
-    crowns.userData.isBlueprintSharedGeo = true;
-    trunks.receiveShadow = true;
-    crowns.receiveShadow = true;
-    trunks.name = `atlas3:city-bp-trunks:${place.slug}:${kind}`;
-    crowns.name = `atlas3:city-bp-crowns:${place.slug}:${kind}`;
+    const blobs = new THREE.InstancedMesh(res.shadowGeo, res.shadowMat, list.length);
+    trunks.userData.isBlueprintSharedGeo = crowns.userData.isBlueprintSharedGeo = blobs.userData.isBlueprintSharedGeo = true;
+    trunks.receiveShadow = crowns.receiveShadow = true; blobs.renderOrder = 1;
+    trunks.name = `atlas3:city-bp-trunks:${place.slug}:${kind}`; trunks.userData.atlasShadowRole = 'tree';
+    crowns.name = `atlas3:city-bp-crowns:${place.slug}:${kind}`; crowns.userData.atlasShadowRole = 'tree';
+    blobs.name = `atlas3:city-bp-tree-shadows:${place.slug}:${kind}`; blobs.userData.atlasShadowRole = 'tree-shadow-blob';
     list.forEach((tr, i) => {
-      dummy.position.set(tr.x, tr.y - 0.06, tr.z);
-      dummy.rotation.set(0, tr.rot, 0);
-      dummy.scale.setScalar(tr.s);
-      dummy.updateMatrix();
-      trunks.setMatrixAt(i, dummy.matrix);
-      crowns.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(tr.x, tr.y - 0.06, tr.z); dummy.rotation.set(0, tr.rot, 0); dummy.scale.setScalar(tr.s); dummy.updateMatrix();
+      trunks.setMatrixAt(i, dummy.matrix); crowns.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(tr.x, Math.max(0.08, tr.y + 0.06), tr.z); dummy.scale.setScalar(tr.s * 0.85); dummy.updateMatrix();
+      blobs.setMatrixAt(i, dummy.matrix);
     });
-    trunks.instanceMatrix.needsUpdate = true;
-    crowns.instanceMatrix.needsUpdate = true;
-    trunks.computeBoundingSphere();
-    crowns.computeBoundingSphere();
-    group.add(trunks, crowns);
+    trunks.instanceMatrix.needsUpdate = crowns.instanceMatrix.needsUpdate = blobs.instanceMatrix.needsUpdate = true;
+    trunks.computeBoundingSphere(); crowns.computeBoundingSphere(); blobs.computeBoundingSphere();
+    group.add(trunks, crowns, blobs);
   }
 
   return { pickableMeshes, mountedInstances, treeCount };

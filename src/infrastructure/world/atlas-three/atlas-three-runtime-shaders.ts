@@ -79,62 +79,64 @@ export type LightingSpec = {
 
 export const OUTDOOR_LIGHTING: Readonly<Record<AtlasThreeLightingMode, LightingSpec>> = {
   day: {
-    // Balanced sunlit V8 Dornhain golden-afternoon atmosphere (crisp relief & shadows, no washout)
-    skyZenith: '#386d86',
-    skyHorizon: '#98bec3',
-    sunGlow: '#ffefd0',
-    hemiSky: '#dfece2',
-    hemiGround: '#4a5f42',
-    hemiIntensity: 1.16,
-    sunColor: '#ffe4bc',
-    sunIntensity: 3.15,
-    fillColor: '#91bcd4',
-    fillIntensity: 0.46,
-    exposure: 1.02,
-    waterDeep: '#12465d',
-    waterShallow: '#318696',
-    waterSky: '#a4cbd0',
+    // Sculptural warm Fantasy-Diorama sun (#1498 Slice 1 — longer, warmer shadows)
+    skyZenith: '#336a8a',
+    skyHorizon: '#9fc2c8',
+    sunGlow: '#ffe9be',
+    hemiSky: '#cfe4f0',
+    hemiGround: '#4a5a3a',
+    hemiIntensity: 1.12,
+    sunColor: '#ffe0a8',
+    sunIntensity: 3.35,
+    fillColor: '#7eaed4',
+    fillIntensity: 0.44,
+    exposure: 1.04,
+    waterDeep: '#0d3f58',
+    waterShallow: '#2894a1',
+    waterSky: '#a8d1d8',
     meadowLight: '#83a85d',
     meadowDark: '#567c44',
-    sunDir: [-12, 16, 10],
+    sunDir: [-16, 11.5, 11.5],
   },
   evening: {
-    skyZenith: '#2c3d59',
-    skyHorizon: '#b9836a',
-    sunGlow: '#ffba73',
+    // Golden Hour diorama mood (#1498 Slice 1)
+    skyZenith: '#2a3b59',
+    skyHorizon: '#c98862',
+    sunGlow: '#ffb266',
     hemiSky: '#f2c199',
     hemiGround: '#433b42',
-    hemiIntensity: 1.4,
-    sunColor: '#ffaa5c',
-    sunIntensity: 3.55,
+    hemiIntensity: 1.32,
+    sunColor: '#ff9c48',
+    sunIntensity: 3.65,
     fillColor: '#8ba2c7',
-    fillIntensity: 0.62,
-    exposure: 1.12,
+    fillIntensity: 0.56,
+    exposure: 1.10,
     waterDeep: '#1d394f',
     waterShallow: '#4e6f82',
     waterSky: '#dfa580',
     meadowLight: '#869653',
     meadowDark: '#52633c',
-    sunDir: [-18, 8.5, 11],
+    sunDir: [-20, 6.8, 11],
   },
   night: {
-    skyZenith: '#0a1421',
-    skyHorizon: '#1c3145',
+    // Moonlight with warm city torches (#1498 Slice 1)
+    skyZenith: '#081220',
+    skyHorizon: '#192e44',
     sunGlow: '#9ec2f0',
-    hemiSky: '#6d8cb8',
-    hemiGround: '#1e2733',
-    hemiIntensity: 0.92,
-    sunColor: '#b7d0f5',
-    sunIntensity: 1.42,
+    hemiSky: '#6384b6',
+    hemiGround: '#1b2430',
+    hemiIntensity: 0.90,
+    sunColor: '#a8c8f8',
+    sunIntensity: 1.50,
     fillColor: '#4c6588',
-    fillIntensity: 0.48,
-    exposure: 1.02,
+    fillIntensity: 0.46,
+    exposure: 1.03,
     waterDeep: '#0a1c2b',
     waterShallow: '#1b3e52',
     waterSky: '#4a688c',
     meadowLight: '#3b5748',
     meadowDark: '#263a33',
-    sunDir: [8, 15, -10],
+    sunDir: [10, 12.5, -11],
   },
 };
 
@@ -219,6 +221,14 @@ uniform vec2 uWorldExtent;
 uniform float uHeightMin;
 uniform float uHeightMax;
 uniform float uWaterLevel;
+uniform sampler2D uCloudShadowMap;
+uniform float uHasCloudShadowMap;
+uniform vec2 uCloudShadowOffset;
+uniform float uCloudShadowScale;
+uniform float uCloudShadowIntensity;
+uniform float uCloudShadowZoomFade;
+uniform float uCloudShadowSoftness;
+uniform vec3 uCloudShadowTint;
 varying vec3 vWorld;
 
 float wave(vec2 p) {
@@ -438,6 +448,16 @@ void main() {
   float specTight = pow(max(dot(reflSun, v), 0.0), 110.0) * mix(0.68, 0.16, overview);
   float specBroad = pow(max(dot(reflSun, v), 0.0), 26.0) * mix(0.14, 0.05, overview);
   col += vec3(1.0, 0.95, 0.84) * (specTight + specBroad);
+
+  float cloudStrength = clamp(uCloudShadowIntensity * uCloudShadowZoomFade, 0.0, 0.85);
+  if (cloudStrength > 0.001 && uHasCloudShadowMap > 0.5) {
+    vec2 cloudUv = vWorld.xz * uCloudShadowScale + uCloudShadowOffset;
+    float cloudSample = clamp(texture2D(uCloudShadowMap, cloudUv).r, 0.0, 1.0);
+    if (cloudSample > 0.0001) {
+      float cloudMask = pow(max(0.0001, cloudSample), max(0.25, uCloudShadowSoftness));
+      col = mix(col, col * uCloudShadowTint, cloudMask * cloudStrength);
+    }
+  }
 
   float horizDist = length(vWorld.xz - uFocus);
   float fogStart = mix(uSpan * 2.5, uSpan * 1.35, overview);

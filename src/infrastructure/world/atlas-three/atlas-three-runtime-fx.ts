@@ -17,6 +17,7 @@ import {
   type SolavisStageSnapshot,
 } from '../../solavis-engine';
 import type { AtlasThreeEnvironmentRig } from './atlas-three-environment-rig';
+import { AtlasThreeCsmAndCloudController } from './atlas-three-csm-clouds';
 import { createAtlasThreeIblController, type AtlasThreeIblController } from './atlas-three-ibl';
 import { AtlasThreeLandmarkFx } from './atlas-three-landmark-fx';
 import { AtlasThreeMistLayer } from './atlas-three-mist-layer';
@@ -24,6 +25,7 @@ import { AtlasThreeNahzoomFx } from './atlas-three-nahzoom-fx';
 import { AtlasThreeNightLightsLayer } from './atlas-three-night-lights';
 import { AtlasThreePostFx } from './atlas-three-postfx';
 import {
+  INDOOR_LIGHTING,
   OUTDOOR_LIGHTING,
   type AtlasThreeLightingMode,
 } from './atlas-three-runtime-shaders';
@@ -46,8 +48,12 @@ export type AtlasThreeRuntimeFxSyncParams = {
   readonly width: number;
   readonly height: number;
   readonly elapsedSec: number;
+  readonly dtSec?: number;
   readonly weather?: 'clear' | 'rain' | 'storm';
+  readonly fogPreset?: 'none' | 'mist' | 'dense';
   readonly viewSpan?: number;
+  readonly shadowHalf?: number;
+  readonly sun?: THREE.DirectionalLight;
   readonly focusX?: number;
   readonly focusZ?: number;
   readonly terrainRevKey?: string;
@@ -70,6 +76,9 @@ export class AtlasThreeRuntimeFx {
   private readonly landmarkFx: AtlasThreeLandmarkFx;
   private readonly fusaiVolcano: AtlasThreeVolcanoLandmark;
   private readonly worldFoliage: AtlasThreeTerraConaWorldFoliage;
+  private readonly csmClouds: AtlasThreeCsmAndCloudController;
+  private readonly sunDirScratch = new THREE.Vector3();
+  private readonly sunColorScratch = new THREE.Color();
   readonly audio = new SolavisAudio({ muted: true, muteOnHidden: true });
   readonly stage = new SolavisStage({ audio: this.audio });
   private lastAudioIndoor = false;
@@ -108,6 +117,7 @@ export class AtlasThreeRuntimeFx {
     this.landmarkFx = new AtlasThreeLandmarkFx();
     this.fusaiVolcano = new AtlasThreeVolcanoLandmark();
     this.worldFoliage = new AtlasThreeTerraConaWorldFoliage();
+    this.csmClouds = new AtlasThreeCsmAndCloudController();
     this.mistLayer.group.visible = false;
     this.nightLights.group.visible = false;
     this.nahzoomFx.group.visible = false;
@@ -155,6 +165,7 @@ export class AtlasThreeRuntimeFx {
       presetId: params.presetId,
       lightingMode: params.lightingMode,
       elapsedSec: params.elapsedSec,
+      fogPreset: params.fogPreset,
     });
     this.nightLights.sync({
       enabled: isWorldTc && !params.indoor,
@@ -216,6 +227,40 @@ export class AtlasThreeRuntimeFx {
       sampleGroundY: params.sampleGroundY,
       mountedForestBubble: params.mountedForestBubble,
     });
+    const reducedMotion = detectPrefersReducedMotion();
+    const spec = params.indoor
+      ? INDOOR_LIGHTING
+      : (OUTDOOR_LIGHTING[params.lightingMode] ?? OUTDOOR_LIGHTING.day);
+    this.sunDirScratch.set(spec.sunDir[0], spec.sunDir[1], spec.sunDir[2]).normalize();
+    if (params.sun) this.sunColorScratch.copy(params.sun.color);
+    else this.sunColorScratch.set(spec.sunColor);
+    const sunIntensity = params.sun && params.sun.intensity > 0 ? params.sun.intensity : spec.sunIntensity;
+    const csmRes = this.csmClouds.sync({
+      scene: this.scene,
+      camera: params.camera,
+      presetId: params.presetId,
+      lightingMode: params.lightingMode,
+      weather,
+      indoor: params.indoor,
+      political: params.political,
+      topDown: params.topDown,
+      viewSpan,
+      shadowHalf: params.shadowHalf ?? Math.max(80, viewSpan * 0.8),
+      focusX,
+      focusZ,
+      sunDir: this.sunDirScratch,
+      sunColor: this.sunColorScratch,
+      sunIntensity,
+      dtSec: params.dtSec ?? 0.016,
+      reducedMotion,
+      softwareWebGl: this.softwareWebGl,
+      waterMat: this.envRig.waterMat,
+    });
+    if (params.sun) {
+      // `visible = false` excludes legacy sun from WebGLLights without clobbering `sun.intensity`.
+      params.sun.visible = !csmRes.ownsSunLight;
+      params.sun.castShadow = !csmRes.ownsSunLight;
+    }
     this.postFx.sync({
       presetId: params.presetId,
       lightingMode: params.lightingMode,
@@ -223,6 +268,8 @@ export class AtlasThreeRuntimeFx {
       political: params.political,
       topDown: params.topDown,
       viewSpan,
+      weather,
+      fog: params.fogPreset === 'mist' || params.fogPreset === 'dense' ? params.fogPreset : 'clear',
       camera: params.camera,
       width: params.width,
       height: params.height,
@@ -312,16 +359,38 @@ export class AtlasThreeRuntimeFx {
     return !this.disposed && !this.softwareWebGl && this.worldFoliage.hasActiveWindAnimation();
   }
 
+  hasActiveAmbientAnimation(params: {
+    readonly presetId: AtlasGraphicsPresetId;
+    readonly political: boolean;
+    readonly indoor: boolean;
+    readonly topDown?: boolean;
+    readonly weather?: 'clear' | 'rain' | 'storm';
+  }): boolean {
+    if (this.disposed || this.softwareWebGl || params.presetId === 'lite') return false;
+    if (params.political || detectPrefersReducedMotion()) return false;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return false;
+    const hasWater = !params.indoor && !params.topDown && this.envRig.infiniteOcean.visible;
+    const hasParticles = !params.indoor && (params.weather === 'rain' || params.weather === 'storm');
+    return (
+      hasWater ||
+      hasParticles ||
+      this.worldFoliage.hasActiveWindAnimation() ||
+      this.csmClouds.hasActiveCloudShadows()
+    );
+  }
+
   handleContextLost(): void {
     this.postFx.handleContextLost();
     this.nahzoomFx.handleContextLost();
     this.worldFoliage.handleContextLost();
+    this.csmClouds.handleContextLost();
   }
 
   handleContextRestored(onReady: () => void): void {
     if (this.disposed) return;
     this.postFx.handleContextRestored();
     this.worldFoliage.handleContextRestored();
+    this.csmClouds.handleContextRestored();
     this.ibl.dispose(this.scene);
     try {
       const modeSpec = OUTDOOR_LIGHTING[this.lastLightingMode] ?? OUTDOOR_LIGHTING.day;
@@ -345,6 +414,7 @@ export class AtlasThreeRuntimeFx {
     if (this.disposed) return;
     this.disposed = true;
     this.audio.dispose();
+    this.csmClouds.dispose();
     this.postFx.dispose();
     this.scene.remove(
       this.mistLayer.group,
