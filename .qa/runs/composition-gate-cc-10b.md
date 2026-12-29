@@ -1,7 +1,7 @@
 # Composition Gate — cc-10b
 
-- HEAD_SHA: 7af4c0c758f1323dea636ec38a6cdacb2414ae84
-- BASE_SHA: a199c8b1f8e885abd5ccf6da444a3faccbc465b2
+- HEAD_SHA: 80cbc4324b4cc7725227b88f516db434423dcfb7
+- BASE_SHA: ccf17a9cbe254fdb58f4a181a19b6aff3f7f2ed7
 - Date: 2026-12-29
 - Verdict: CLEAR
 - Acceptance tier: real-product-e2e
