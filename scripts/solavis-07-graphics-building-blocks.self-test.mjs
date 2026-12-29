@@ -697,9 +697,34 @@ function makeMockRenderer({
   assert.equal(inst.mesh.count, 1000);
   assert.equal(inst.material.uniforms.uUseCloudShadows.value, 1);
   assert.ok(inst.material.vertexShader.includes('instRot') && inst.material.vertexShader.includes('viewDirLocal'));
-  assert.ok(inst.material.vertexShader.includes('localBillboardOffset'), 'atlas UVs must align in each cell basis');
+  assert.ok(inst.material.vertexShader.includes('vLocalUv0') && inst.material.fragmentShader.includes('inUnitCell'), 'unclamped UVs must be interpolated and clamped in fragment shader');
   assert.ok(inst.material.vertexShader.includes('isOrthographic') && inst.material.fragmentShader.includes('isOrthographic'));
   assert.ok(inst.material.vertexShader.includes('vec4(uCenterOffset, 1.0)'));
+  // Normal-bake shader preserves instancing/batching and per-texture UV transforms
+  let sawInstancingNormal = false;
+  let sawMapTransform = false;
+  const xformTex = createSolavisCloudShadowTexture({ size: 16 });
+  xformTex.repeat.set(2, 3);
+  xformTex.channel = 1;
+  const xformMat = new THREE.MeshStandardMaterial({ alphaTest: 0.4, map: xformTex });
+  const instSource = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), xformMat, 2);
+  const instCheckRenderer = makeMockRenderer();
+  const origInstRender = instCheckRenderer.render;
+  instCheckRenderer.render = () => {
+    const m = instSource.material;
+    if (m !== xformMat && m.vertexShader?.includes('#include <defaultnormal_vertex>') && 'USE_MAP_UV1' in (m.defines ?? {})) {
+      sawInstancingNormal = true;
+      sawMapTransform = m.uniforms?.uMapTransform?.value instanceof THREE.Matrix3;
+    }
+    origInstRender();
+  };
+  const instSrcAtlas = builder.bake(instCheckRenderer, instSource, { gridSize: 4, atlasSize: 256 });
+  assert.equal(sawInstancingNormal, true);
+  assert.equal(sawMapTransform, true);
+  instSrcAtlas.dispose();
+  instSource.geometry.dispose();
+  xformTex.dispose();
+  xformMat.dispose();
   updateSolavisImpostorMaterial(inst.material, { timeSec: 2.5, blendFrames: false });
   assert.equal(inst.material.uniforms.uTime.value, 2.5);
   assert.equal(inst.material.uniforms.uBlendFrames.value, 0);

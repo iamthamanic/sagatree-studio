@@ -3,14 +3,13 @@
  * Location: src/infrastructure/solavis-engine/impostor-shaders.ts
  *
  * Uses 3-tap barycentric triangle blending across the octahedral grid with per-cell
- * world-space normal bases to avoid diagonal pop seams and frame mismatches.
+ * world-space normal bases and fragment-space clamped reprojected UVs.
  * Zero React, zero `src/app/**`, zero `server/**` imports.
  */
 import * as THREE from 'three';
 
 export const SOLAVIS_IMPOSTOR_VERTEX_SHADER = /* glsl */ `
 uniform float uGridSize;
-uniform float uCellHalfTexel;
 uniform float uRadius;
 uniform vec3 uCenterOffset;
 uniform float uTime;
@@ -18,9 +17,12 @@ uniform float uWindStrength;
 uniform float uWindSpeed;
 uniform float uBlendFrames;
 
-varying vec2 vCellUv0;
-varying vec2 vCellUv1;
-varying vec2 vCellUv2;
+varying vec2 vLocalUv0;
+varying vec2 vLocalUv1;
+varying vec2 vLocalUv2;
+varying vec2 vCell0;
+varying vec2 vCell1;
+varying vec2 vCell2;
 varying vec3 vBlendWeights;
 varying vec3 vWorldPos;
 varying vec3 vRight0;
@@ -56,11 +58,6 @@ void buildCellBasis(vec2 cellIdx, float maxCell, out vec3 right, out vec3 up, ou
   vec3 refUp = abs(fwd.y) > 0.999 ? vec3(0.0, 0.0, -1.0) : vec3(0.0, 1.0, 0.0);
   right = normalize(cross(refUp, fwd));
   up = cross(fwd, right);
-}
-
-vec2 cellCoordToAtlasUv(vec2 cellIdx, vec2 localUv, float gs, float halfTexel) {
-  vec2 safeUv = clamp(localUv, vec2(halfTexel), vec2(1.0 - halfTexel));
-  return (cellIdx + safeUv) / gs;
 }
 
 void main() {
@@ -137,19 +134,18 @@ void main() {
   buildCellBasis(cell1, maxCell, r1L, u1L, f1L);
   buildCellBasis(cell2, maxCell, r2L, u2L, f2L);
 
-  // Project billboard vertex offset into each bake camera's basis so zenith-straddling
-  // frames align in world orientation before blending (prevents doubled top-down silhouettes).
+  // Interpolate unclamped projected UVs and clamp per-cell in the fragment shader
+  // to avoid triangle-dependent UV distortion on rotated instances.
   vec3 bRightLocal = vec3(dot(instRot[0], right), dot(instRot[1], right), dot(instRot[2], right));
   vec3 bUpLocal = vec3(dot(instRot[0], up), dot(instRot[1], up), dot(instRot[2], up));
   vec3 localBillboardOffset = bRightLocal * position.x + bUpLocal * position.y;
   float invDiam = 1.0 / max(1e-5, uRadius * 2.0);
-  vec2 localUv0 = vec2(dot(localBillboardOffset, r0L), dot(localBillboardOffset, u0L)) * invDiam + 0.5;
-  vec2 localUv1 = vec2(dot(localBillboardOffset, r1L), dot(localBillboardOffset, u1L)) * invDiam + 0.5;
-  vec2 localUv2 = vec2(dot(localBillboardOffset, r2L), dot(localBillboardOffset, u2L)) * invDiam + 0.5;
-
-  vCellUv0 = cellCoordToAtlasUv(cell0, localUv0, uGridSize, uCellHalfTexel);
-  vCellUv1 = cellCoordToAtlasUv(cell1, localUv1, uGridSize, uCellHalfTexel);
-  vCellUv2 = cellCoordToAtlasUv(cell2, localUv2, uGridSize, uCellHalfTexel);
+  vLocalUv0 = vec2(dot(localBillboardOffset, r0L), dot(localBillboardOffset, u0L)) * invDiam + 0.5;
+  vLocalUv1 = vec2(dot(localBillboardOffset, r1L), dot(localBillboardOffset, u1L)) * invDiam + 0.5;
+  vLocalUv2 = vec2(dot(localBillboardOffset, r2L), dot(localBillboardOffset, u2L)) * invDiam + 0.5;
+  vCell0 = cell0;
+  vCell1 = cell1;
+  vCell2 = cell2;
   vBlendWeights = weights;
 
   vRight0 = instRot * r0L; vUp0 = instRot * u0L; vFwd0 = instRot * f0L;
@@ -162,6 +158,8 @@ void main() {
 export const SOLAVIS_IMPOSTOR_FRAGMENT_SHADER = /* glsl */ `
 uniform sampler2D uAlbedoAtlas;
 uniform sampler2D uNormalAtlas;
+uniform float uGridSize;
+uniform float uCellHalfTexel;
 uniform float uAlphaTest;
 uniform vec3 uSunDirection;
 uniform vec3 uSunColor;
@@ -180,9 +178,12 @@ uniform float uCloudShadowZoomFade;
 uniform float uCloudShadowSoftness;
 uniform vec3 uCloudShadowTint;
 
-varying vec2 vCellUv0;
-varying vec2 vCellUv1;
-varying vec2 vCellUv2;
+varying vec2 vLocalUv0;
+varying vec2 vLocalUv1;
+varying vec2 vLocalUv2;
+varying vec2 vCell0;
+varying vec2 vCell1;
+varying vec2 vCell2;
 varying vec3 vBlendWeights;
 varying vec3 vWorldPos;
 varying vec3 vRight0;
@@ -196,21 +197,37 @@ varying vec3 vUp2;
 varying vec3 vFwd2;
 varying vec3 vInstanceColor;
 
+vec2 cellCoordToAtlasUv(vec2 cellIdx, vec2 localUv, float gs, float halfTexel) {
+  vec2 safeUv = clamp(localUv, vec2(halfTexel), vec2(1.0 - halfTexel));
+  return (cellIdx + safeUv) / gs;
+}
+
+bool inUnitCell(vec2 localUv) {
+  return localUv.x >= 0.0 && localUv.x <= 1.0 && localUv.y >= 0.0 && localUv.y <= 1.0;
+}
+
 vec3 toWorldNormal(vec3 encoded, vec3 r, vec3 u, vec3 f) {
   vec3 vn = encoded * 2.0 - 1.0;
   return r * vn.x + u * vn.y + f * vn.z;
 }
 
 void main() {
-  vec4 alb = texture2D(uAlbedoAtlas, vCellUv0) * vBlendWeights.x;
-  vec3 rawW = toWorldNormal(texture2D(uNormalAtlas, vCellUv0).rgb, vRight0, vUp0, vFwd0) * vBlendWeights.x;
-  if (vBlendWeights.y > 0.001) {
-    alb += texture2D(uAlbedoAtlas, vCellUv1) * vBlendWeights.y;
-    rawW += toWorldNormal(texture2D(uNormalAtlas, vCellUv1).rgb, vRight1, vUp1, vFwd1) * vBlendWeights.y;
+  vec4 alb = vec4(0.0);
+  vec3 rawW = vec3(0.0);
+  if (inUnitCell(vLocalUv0)) {
+    vec2 uv0 = cellCoordToAtlasUv(vCell0, vLocalUv0, uGridSize, uCellHalfTexel);
+    alb += texture2D(uAlbedoAtlas, uv0) * vBlendWeights.x;
+    rawW += toWorldNormal(texture2D(uNormalAtlas, uv0).rgb, vRight0, vUp0, vFwd0) * vBlendWeights.x;
   }
-  if (vBlendWeights.z > 0.001) {
-    alb += texture2D(uAlbedoAtlas, vCellUv2) * vBlendWeights.z;
-    rawW += toWorldNormal(texture2D(uNormalAtlas, vCellUv2).rgb, vRight2, vUp2, vFwd2) * vBlendWeights.z;
+  if (vBlendWeights.y > 0.001 && inUnitCell(vLocalUv1)) {
+    vec2 uv1 = cellCoordToAtlasUv(vCell1, vLocalUv1, uGridSize, uCellHalfTexel);
+    alb += texture2D(uAlbedoAtlas, uv1) * vBlendWeights.y;
+    rawW += toWorldNormal(texture2D(uNormalAtlas, uv1).rgb, vRight1, vUp1, vFwd1) * vBlendWeights.y;
+  }
+  if (vBlendWeights.z > 0.001 && inUnitCell(vLocalUv2)) {
+    vec2 uv2 = cellCoordToAtlasUv(vCell2, vLocalUv2, uGridSize, uCellHalfTexel);
+    alb += texture2D(uAlbedoAtlas, uv2) * vBlendWeights.z;
+    rawW += toWorldNormal(texture2D(uNormalAtlas, uv2).rgb, vRight2, vUp2, vFwd2) * vBlendWeights.z;
   }
   if (alb.a < uAlphaTest) discard;
 
@@ -263,13 +280,42 @@ void main() {
 }`;
 
 export const SOLAVIS_IMPOSTOR_NORMAL_BAKE_VERTEX = /* glsl */ `
+#include <common>
+#include <batching_pars_vertex>
+#ifdef USE_NEED_UV1
+  attribute vec2 uv1;
+#endif
+#ifdef USE_NEED_UV2
+  attribute vec2 uv2;
+#endif
+uniform mat3 uMapTransform;
+uniform mat3 uAlphaMapTransform;
 varying vec3 vBakeNormal;
-varying vec2 vBakeUv;
+varying vec2 vBakeMapUv;
+varying vec2 vBakeAlphaUv;
 void main() {
-  vBakeUv = uv;
-  vec3 objN = normal;
-  vBakeNormal = normalize(normalMatrix * objN);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vec2 rawMapUv = uv;
+  #ifdef USE_MAP_UV1
+    rawMapUv = uv1;
+  #elif defined( USE_MAP_UV2 )
+    rawMapUv = uv2;
+  #endif
+  vec2 rawAlphaUv = uv;
+  #ifdef USE_ALPHA_UV1
+    rawAlphaUv = uv1;
+  #elif defined( USE_ALPHA_UV2 )
+    rawAlphaUv = uv2;
+  #endif
+  vBakeMapUv = (uMapTransform * vec3(rawMapUv, 1.0)).xy;
+  vBakeAlphaUv = (uAlphaMapTransform * vec3(rawAlphaUv, 1.0)).xy;
+
+  #include <beginnormal_vertex>
+  #include <batching_vertex>
+  #include <defaultnormal_vertex>
+  vBakeNormal = transformedNormal;
+
+  #include <begin_vertex>
+  #include <project_vertex>
 }`;
 
 export const SOLAVIS_IMPOSTOR_NORMAL_BAKE_FRAGMENT = /* glsl */ `
@@ -280,17 +326,24 @@ uniform sampler2D uMap;
 uniform float uHasAlphaMap;
 uniform sampler2D uAlphaMap;
 varying vec3 vBakeNormal;
-varying vec2 vBakeUv;
+varying vec2 vBakeMapUv;
+varying vec2 vBakeAlphaUv;
 void main() {
   float alpha = uOpacity;
-  if (uHasMap > 0.5) alpha *= texture2D(uMap, vBakeUv).a;
-  if (uHasAlphaMap > 0.5) alpha *= texture2D(uAlphaMap, vBakeUv).g;
+  if (uHasMap > 0.5) alpha *= texture2D(uMap, vBakeMapUv).a;
+  if (uHasAlphaMap > 0.5) alpha *= texture2D(uAlphaMap, vBakeAlphaUv).g;
   if (uAlphaTest > 0.0 && alpha < uAlphaTest) discard;
   vec3 n = gl_FrontFacing ? vBakeNormal : -vBakeNormal;
   float len = length(n);
   n = len > 1e-5 ? n / len : vec3(0.0, 0.0, 1.0);
   gl_FragColor = vec4(n * 0.5 + 0.5, 1.0);
 }`;
+
+function getTextureUvMatrix(tex: THREE.Texture | null): THREE.Matrix3 {
+  if (!tex) return new THREE.Matrix3();
+  if (tex.matrixAutoUpdate) tex.updateMatrix();
+  return tex.matrix.clone();
+}
 
 export function createAlphaAwareNormalBakeMaterial(
   src: THREE.Material | undefined,
@@ -299,7 +352,7 @@ export function createAlphaAwareNormalBakeMaterial(
   const mat = src as (THREE.Material & { map?: THREE.Texture | null; alphaMap?: THREE.Texture | null }) | undefined;
   const map = mat?.map ?? null;
   const alphaMap = mat?.alphaMap ?? null;
-  return new THREE.ShaderMaterial({
+  const mapMat = new THREE.ShaderMaterial({
     vertexShader: SOLAVIS_IMPOSTOR_NORMAL_BAKE_VERTEX,
     fragmentShader: SOLAVIS_IMPOSTOR_NORMAL_BAKE_FRAGMENT,
     side: THREE.DoubleSide,
@@ -310,6 +363,23 @@ export function createAlphaAwareNormalBakeMaterial(
       uMap: { value: map ?? fallbackTex },
       uHasAlphaMap: { value: alphaMap ? 1 : 0 },
       uAlphaMap: { value: alphaMap ?? fallbackTex },
+      uMapTransform: { value: getTextureUvMatrix(map) },
+      uAlphaMapTransform: { value: getTextureUvMatrix(alphaMap) },
     },
   });
+  if (map?.channel === 1) {
+    mapMat.defines.USE_MAP_UV1 = '';
+    mapMat.defines.USE_NEED_UV1 = '';
+  } else if (map?.channel === 2) {
+    mapMat.defines.USE_MAP_UV2 = '';
+    mapMat.defines.USE_NEED_UV2 = '';
+  }
+  if (alphaMap?.channel === 1) {
+    mapMat.defines.USE_ALPHA_UV1 = '';
+    mapMat.defines.USE_NEED_UV1 = '';
+  } else if (alphaMap?.channel === 2) {
+    mapMat.defines.USE_ALPHA_UV2 = '';
+    mapMat.defines.USE_NEED_UV2 = '';
+  }
+  return mapMat;
 }
