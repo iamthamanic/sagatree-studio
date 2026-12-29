@@ -2113,27 +2113,84 @@ def build_for_variant(
 
     # 1) OUTFITS (multi-zone CC0 PBR per garment piece)
     if only_cat in (None, "outfits"):
+        import tempfile
         tc_tex_sets: Optional[Dict[str, Dict[str, str]]] = None
-        for spec in OUTFIT_SPECS:
-            oid = spec["id"]
-            if only_ids is not None and oid not in only_ids:
-                continue
-            if spec.get("terra_cona_procedural"):
-                if tc_tex_sets is None:
-                    import tempfile
-                    if hair_card_atlas_dir:
-                        tc_cache_dir = hair_card_atlas_dir.parent
+        tc_temp_dir: Optional[tempfile.TemporaryDirectory] = None
+        try:
+            for spec in OUTFIT_SPECS:
+                oid = spec["id"]
+                if only_ids is not None and oid not in only_ids:
+                    continue
+                if spec.get("terra_cona_procedural"):
+                    if tc_tex_sets is None:
+                        if hair_card_atlas_dir:
+                            tc_cache_dir = hair_card_atlas_dir.parent
+                        else:
+                            tc_temp_dir = tempfile.TemporaryDirectory(prefix="sagatree-cc09b-tex-")
+                            tc_cache_dir = Path(tc_temp_dir.name)
                         tc_tex_sets = _tcob.ensure_cc09b_textures(tc_cache_dir)
-                    else:
-                        with tempfile.TemporaryDirectory(prefix="sagatree-cc09b-tex-") as td:
-                            tc_tex_sets = _tcob.ensure_cc09b_textures(Path(td))
-                joined = _tcob.build_terra_cona_outfit(
-                    oid, rig, human, tc_tex_sets, make_garment_pbr_material, join_meshes
-                )
-                sources = [f"blender-5.0-terra-cona-outfit-cc09b-{oid}"]
-                authors = ["SagaTree 0-Credit Pipeline"]
+                    joined = _tcob.build_terra_cona_outfit(
+                        oid, rig, human, tc_tex_sets, make_garment_pbr_material, join_meshes
+                    )
+                    sources = [f"blender-5.0-terra-cona-outfit-cc09b-{oid}"]
+                    authors = ["SagaTree 0-Credit Pipeline"]
+                    n_sk = transfer_shape_keys_knn(
+                        joined, human, kd, OUTFIT_MORPH_KEYS, k=4, prune_noise=0.0012
+                    )
+                    hide_regions = spec.get(f"hideRegions_{variant}", spec["hideRegions"])
+                    out_path = out_root / "wearables" / "outfits" / oid / f"{variant}.glb"
+                    meta = {
+                        "contractVersion": "SagaTreeModularAvatarGlbV1",
+                        "role": "wearable",
+                        "slot": "torso",
+                        "bodyFamily": "standard",
+                        "hideRegions": hide_regions,
+                        "displayName": spec["label"],
+                    }
+                    size = export_glb(rig, joined, out_path, meta)
+                    manifest_entries.append({
+                        "id": oid,
+                        "category": "outfit",
+                        "variant": variant,
+                        "label": spec["label"],
+                        "path": f"/assets/avatars/wearables/outfits/{oid}/{variant}.glb",
+                        "bytes": size,
+                        "verts": len(joined.data.vertices),
+                        "shapeKeys": n_sk,
+                        "hideRegions": hide_regions,
+                        "sources": sources,
+                        "authors": authors,
+                        "license": "CC0-1.0",
+                    })
+                    print(f"  [outfit] {oid}/{variant}: {size // 1024} KB, {len(joined.data.vertices)}v, {n_sk}sk")
+                    bpy.data.objects.remove(joined, do_unlink=True)
+                    continue
+                mhclos = spec.get(f"mhclo_{variant}", spec["mhclo"])
+                parts: List[bpy.types.Object] = []
+                sources = []
+                authors = []
+                # Keep vertex count compact so 60 morph targets fit cleanly <= 700 KiB after Meshopt.
+                per_piece_budget = spec.get("per_piece_max_verts", max(420, 1280 // max(1, len(mhclos))))
+                for mrel in mhclos:
+                    part, lic = fit_mhclo(mrel, "Clothes")
+                    apply_decimate_without_losing_shape_keys(part, min(0.65, spec.get("decimate", 0.45)), max_verts=per_piece_budget)
+                    push_along_normals(part, spec.get("push", 0.008))
+                    mat_piece = resolve_piece_material_params(oid, spec, mrel, tex_index)
+                    part.data.materials.clear()
+                    part.data.materials.append(mat_piece)
+                    for poly in part.data.polygons:
+                        poly.material_index = 0
+                        poly.use_smooth = True
+                    parts.append(part)
+                    sources.append(mrel)
+                    authors.append(lic["author"])
+                joined = join_meshes(parts, f"Outfit_{oid}")
+                # Attach custom Blender-authored collar/belt/buckle/pauldron/LED details snapped via KDTree
+                detail_objs = add_outfit_detail_parts(rig, oid, spec, lm, garment_obj=joined)
+                if detail_objs:
+                    joined = join_meshes([joined] + detail_objs, f"Outfit_{oid}")
                 n_sk = transfer_shape_keys_knn(
-                    joined, human, kd, OUTFIT_MORPH_KEYS, k=4, prune_noise=0.0012
+                    joined, human, kd, OUTFIT_MORPH_KEYS, k=4, prune_noise=max(0.0005, spec.get("prune_noise", 0.0005))
                 )
                 hide_regions = spec.get(f"hideRegions_{variant}", spec["hideRegions"])
                 out_path = out_root / "wearables" / "outfits" / oid / f"{variant}.glb"
@@ -2157,66 +2214,14 @@ def build_for_variant(
                     "shapeKeys": n_sk,
                     "hideRegions": hide_regions,
                     "sources": sources,
-                    "authors": authors,
+                    "authors": sorted(set(authors)),
                     "license": "CC0-1.0",
                 })
                 print(f"  [outfit] {oid}/{variant}: {size // 1024} KB, {len(joined.data.vertices)}v, {n_sk}sk")
                 bpy.data.objects.remove(joined, do_unlink=True)
-                continue
-            mhclos = spec.get(f"mhclo_{variant}", spec["mhclo"])
-            parts: List[bpy.types.Object] = []
-            sources = []
-            authors = []
-            # Keep vertex count compact so 60 morph targets fit cleanly <= 700 KiB after Meshopt.
-            per_piece_budget = spec.get("per_piece_max_verts", max(420, 1280 // max(1, len(mhclos))))
-            for mrel in mhclos:
-                part, lic = fit_mhclo(mrel, "Clothes")
-                apply_decimate_without_losing_shape_keys(part, min(0.65, spec.get("decimate", 0.45)), max_verts=per_piece_budget)
-                push_along_normals(part, spec.get("push", 0.008))
-                mat_piece = resolve_piece_material_params(oid, spec, mrel, tex_index)
-                part.data.materials.clear()
-                part.data.materials.append(mat_piece)
-                for poly in part.data.polygons:
-                    poly.material_index = 0
-                    poly.use_smooth = True
-                parts.append(part)
-                sources.append(mrel)
-                authors.append(lic["author"])
-            joined = join_meshes(parts, f"Outfit_{oid}")
-            # Attach custom Blender-authored collar/belt/buckle/pauldron/LED details snapped via KDTree
-            detail_objs = add_outfit_detail_parts(rig, oid, spec, lm, garment_obj=joined)
-            if detail_objs:
-                joined = join_meshes([joined] + detail_objs, f"Outfit_{oid}")
-            n_sk = transfer_shape_keys_knn(
-                joined, human, kd, OUTFIT_MORPH_KEYS, k=4, prune_noise=max(0.0005, spec.get("prune_noise", 0.0005))
-            )
-            hide_regions = spec.get(f"hideRegions_{variant}", spec["hideRegions"])
-            out_path = out_root / "wearables" / "outfits" / oid / f"{variant}.glb"
-            meta = {
-                "contractVersion": "SagaTreeModularAvatarGlbV1",
-                "role": "wearable",
-                "slot": "torso",
-                "bodyFamily": "standard",
-                "hideRegions": hide_regions,
-                "displayName": spec["label"],
-            }
-            size = export_glb(rig, joined, out_path, meta)
-            manifest_entries.append({
-                "id": oid,
-                "category": "outfit",
-                "variant": variant,
-                "label": spec["label"],
-                "path": f"/assets/avatars/wearables/outfits/{oid}/{variant}.glb",
-                "bytes": size,
-                "verts": len(joined.data.vertices),
-                "shapeKeys": n_sk,
-                "hideRegions": hide_regions,
-                "sources": sources,
-                "authors": sorted(set(authors)),
-                "license": "CC0-1.0",
-            })
-            print(f"  [outfit] {oid}/{variant}: {size // 1024} KB, {len(joined.data.vertices)}v, {n_sk}sk")
-            bpy.data.objects.remove(joined, do_unlink=True)
+        finally:
+            if tc_temp_dir is not None:
+                tc_temp_dir.cleanup()
 
     # 2) HYBRID HAIR (or opt-in CC-06 Block B sculpted prototype ONLY for short/masculine)
     if only_cat in (None, "hair"):
