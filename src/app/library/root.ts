@@ -6,3 +6,4 @@
  * public barrel without pulling the Library screen (cycle risk).
  */
 export { Library } from './Library';
+export { HomebrewPackEditorScreen } from './homebrew';

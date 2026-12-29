@@ -18,6 +18,7 @@ export {
   pathForLookEdit,
   pathForNpcCreatureCreate,
   pathForNpcCreatureEdit,
+  pathForHomebrewEdit,
   pathForLibraryTab,
   pathForSagaList,
   parseLibraryTabFromPathname,

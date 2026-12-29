@@ -13,6 +13,7 @@ export const libraryEn = {
   'tabs.items': 'Items',
   'tabs.looks': 'Looks',
   'tabs.npcs': 'NPCs & Creatures',
+  'tabs.homebrew': 'Homebrew',
   'search.placeholder': 'Search your library...',
   'actions.edit': 'Edit',
   'actions.newShort': 'New',

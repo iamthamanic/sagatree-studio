@@ -9,6 +9,23 @@ import {
   isValidPublicResourceId,
   parsePublicResourceId,
 } from '../../../domains/resource-id';
+import {
+  LIBRARY_TAB_PATH_SEGMENTS,
+  parseLibraryTabFromPathname,
+  parseLibraryTabParam,
+  pathForHomebrewEdit,
+  pathForLibraryTab,
+  type LibraryTabId,
+} from './library-routes';
+
+export {
+  LIBRARY_TAB_PATH_SEGMENTS,
+  parseLibraryTabFromPathname,
+  parseLibraryTabParam,
+  pathForHomebrewEdit,
+  pathForLibraryTab,
+  type LibraryTabId,
+};
 
 export type ShellViewId =
   | 'dashboard'
@@ -30,6 +47,7 @@ export type ShellViewId =
   | 'npc-creature-create'
   | 'npc-creature-edit'
   | 'world-atlas'
+  | 'homebrew-edit'
   | 'saga-list'
   | 'saga-new'
   | 'saga-section'
@@ -77,6 +95,7 @@ export type ResolvedRoute =
         | 'npc-creature-create'
         | 'npc-creature-edit'
         | 'world-atlas'
+        | 'homebrew-edit'
         | 'saga-list'
         | 'saga-new'
         | 'saga-section'
@@ -95,6 +114,7 @@ export type ResolvedRoute =
   | { kind: 'npc-creature-create' }
   | { kind: 'npc-creature-edit'; definitionId: string }
   | { kind: 'world-atlas'; worldPublicId: string }
+  | { kind: 'homebrew-edit'; packPublicId: string }
   | { kind: 'saga-list' }
   | { kind: 'saga-new' }
   | {
@@ -135,6 +155,7 @@ const VIEW_PATHS: Record<
     | 'npc-creature-create'
     | 'npc-creature-edit'
     | 'world-atlas'
+    | 'homebrew-edit'
     | 'saga-list'
     | 'saga-new'
     | 'saga-section'
@@ -268,68 +289,6 @@ export function pathForNpcCreatureCreate(): string {
 export function pathForNpcCreatureEdit(definitionId: string): string {
   const safe = encodeURIComponent(definitionId.trim());
   return `/npc-creatures/${safe}`;
-}
-
-/** Library entity tabs — `adventures` is the Sagas tab in the UI. */
-export type LibraryTabId =
-  | 'characters'
-  | 'npcs'
-  | 'adventures'
-  | 'worlds'
-  | 'items'
-  | 'looks';
-
-/** Canonical slash segments under `/library/…` (History API router). */
-export const LIBRARY_TAB_PATH_SEGMENTS: Record<LibraryTabId, string> = {
-  characters: 'player-characters',
-  npcs: 'npc-creatures',
-  adventures: 'sagas',
-  worlds: 'worlds',
-  items: 'items',
-  looks: 'looks',
-};
-
-/** Path segment + legacy query aliases (`?tab=` / old names). */
-const LIBRARY_TAB_ALIASES: Record<string, LibraryTabId> = {
-  characters: 'characters',
-  charaktere: 'characters',
-  'player-characters': 'characters',
-  'player-character': 'characters',
-  npcs: 'npcs',
-  'npc-creatures': 'npcs',
-  adventures: 'adventures',
-  sagas: 'adventures',
-  worlds: 'worlds',
-  welten: 'worlds',
-  items: 'items',
-  looks: 'looks',
-};
-
-export function parseLibraryTabParam(raw: string | null | undefined): LibraryTabId | null {
-  if (!raw) return null;
-  const key = raw.trim().toLowerCase();
-  // Own-property only — avoid Object.prototype keys like `constructor`.
-  if (!Object.prototype.hasOwnProperty.call(LIBRARY_TAB_ALIASES, key)) {
-    return null;
-  }
-  return LIBRARY_TAB_ALIASES[key] ?? null;
-}
-
-/**
- * Resolve library tab from pathname (`/library`, `/library/sagas`, …).
- * Returns null when the path is not a library route.
- */
-export function parseLibraryTabFromPathname(pathname: string): LibraryTabId | null {
-  const path = normalizePathname(pathname);
-  if (path === '/library') return 'characters';
-  const match = path.match(/^\/library\/([^/]+)$/);
-  if (!match) return null;
-  return parseLibraryTabParam(match[1] ?? '');
-}
-
-/** Deep-link into Bibliothek tab via slash path (e.g. `/library/player-characters`). */
-export function pathForLibraryTab(tab: LibraryTabId = 'characters'): string {
-  return `/library/${LIBRARY_TAB_PATH_SEGMENTS[tab]}`;
 }
 
 /** Account settings tabs under `/settings/…` (shell profile view). */
@@ -742,6 +701,20 @@ export function resolvePathname(pathname: string): ResolvedRoute {
     return { kind: 'world-atlas', worldPublicId: parsed.value };
   }
 
+  // Resolve `/library/homebrew/:packPublicId/edit` BEFORE the `/library/:tab` fallback.
+  const libraryHomebrewEdit = path.match(/^\/library\/homebrew\/([^/]+)\/edit$/);
+  if (libraryHomebrewEdit) {
+    const packPublicId = decodeSegment(libraryHomebrewEdit[1] ?? '').trim();
+    if (!packPublicId) {
+      return { kind: 'not-found', attemptedPath: path };
+    }
+    return { kind: 'homebrew-edit', packPublicId };
+  }
+
+  if (path.startsWith('/library/homebrew/')) {
+    return { kind: 'not-found', attemptedPath: path };
+  }
+
   const libraryTabMatch = path.match(/^\/library\/([^/]+)$/);
   if (libraryTabMatch) {
     if (parseLibraryTabParam(libraryTabMatch[1] ?? '')) {
@@ -792,6 +765,8 @@ export function routeToShellView(route: ResolvedRoute): ShellViewId {
       return 'npc-creature-edit';
     case 'world-atlas':
       return 'world-atlas';
+    case 'homebrew-edit':
+      return 'homebrew-edit';
     case 'saga-list':
       return 'saga-list';
     case 'saga-new':
@@ -823,6 +798,7 @@ export function knownViewIds(): string[] {
     'npc-creature-create',
     'npc-creature-edit',
     'world-atlas',
+    'homebrew-edit',
     'saga-list',
     'saga-new',
     'saga-section',
