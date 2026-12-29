@@ -33,7 +33,7 @@ const ALLOWED_GROUPS_BY_STYLE = {
   'steppe-slavic': { landmark: ['steppe'], fabric: ['steppe'] },
   'japan-harbor': { landmark: ['japan'], fabric: ['japan'] },
   'latam-colonial': { landmark: ['latam'], fabric: ['latam'] },
-  'orkland': { landmark: ['orkland'], fabric: ['steppe'] },
+  'orkland': { landmark: ['orkland'], fabric: ['orkland'] },
 };
 
 assert.equal(world.TERRA_CONA_REALMS.length, 23);

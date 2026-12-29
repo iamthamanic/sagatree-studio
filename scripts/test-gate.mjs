@@ -629,7 +629,7 @@ function checkAuenweltProvision() {
 }
 
 function checkTerraConaCanonicalWorld() {
-  console.log('Terra Cona canonical world: 23 realms, 15 geography features, 54 GLB assets...');
+  console.log('Terra Cona canonical world: 23 realms, 15 geography features, 74 assets...');
   execFileSync(
     process.execPath,
     ['--experimental-strip-types', 'scripts/terra-cona-canonical-world.self-test.mjs'],
@@ -5170,7 +5170,7 @@ function checkCityBlueprintAtlas3d() {
 }
 
 function checkAtlasSlice2ZeroBoxes() {
-  console.log('Atlas Slice 2: zero-box Meshy cities, 54 physical metas & 0 cross-culture leaks...');
+  console.log('Atlas Slice 2: zero-box Meshy cities, 74 physical metas & 0 cross-culture leaks...');
   execFileSync(
     process.execPath,
     ['scripts/atlas-slice2-zero-boxes-meshy-cities.self-test.mjs'],
@@ -5261,6 +5261,18 @@ function checkAtlasCityGroundStreetsBlockfront() {
   );
 }
 
+function checkAtlasRegionalArchitectureKit() {
+  console.log('Atlas Regional Kit S2: 20 CC0-1.0 Blender modules, 65 proto mappings & 0 culture leaks...');
+  execFileSync(
+    process.execPath,
+    ['scripts/atlas-regional-architecture-kit.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 checkMpU01PlaytableShell();
 checkMpU02DiceUi();
 checkMpU03CombatUi();
@@ -5279,6 +5291,7 @@ checkAtlasSlice4();
 checkAtlasSlice5();
 checkAtlasSlice7();
 checkAtlasCityGroundStreetsBlockfront();
+checkAtlasRegionalArchitectureKit();
 checkCityBlueprintUi();
 checkLore01LorekeeperUpgrade();
 checkLorekeeperUxOverhaul();

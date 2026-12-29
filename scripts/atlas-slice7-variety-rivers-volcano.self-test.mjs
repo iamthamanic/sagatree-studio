@@ -90,7 +90,7 @@ await esbuild.build({
 
 try {
   const mod = await import(`${pathToFileURL(bundlePath).href}?t=${Date.now()}`);
-  assert.equal(mod.CITY_BLUEPRINT_ASSET_MAPPING_VERSION, 2);
+  assert.equal(mod.CITY_BLUEPRINT_ASSET_MAPPING_VERSION, 3);
   assert.equal(mod.TERRA_CONA_RELIEF_REVISION_KEY, 'terra-cona-v8-relief-6');
 
   const glbSizeCache = new Map();
@@ -150,10 +150,9 @@ try {
       assert.ok(preloadMB <= 7.5, `${place.capitalName} (${presetId}) preload ${preloadMB.toFixed(2)} MB exceeded 7.5 MB`);
 
       if (place.capitalName === 'Chesterbury' && presetId === 'balanced') {
-        for (const expectedId of ['euro-karree-straight-v1', 'euro-canal-brick-v2', 'euro-karree-corner-chamfer']) {
-          const share = ((hist.get(expectedId) ?? 0) / total) * 100;
-          assert.ok(share >= 15, `Chesterbury (balanced) expected ${expectedId} >= 15%, got ${share.toFixed(1)}%`);
-        }
+        assert.ok(hist.size >= 3, `Chesterbury (balanced) expected >= 3 distinct modules, got ${hist.size}`);
+        assert.ok((hist.get('rk-fachwerk-townhouse') ?? 0) / total >= 0.10, 'Chesterbury must feature rk-fachwerk-townhouse');
+        assert.ok(topSharePct <= 55, `Chesterbury (balanced) exceeded 55% top share: ${topSharePct.toFixed(1)}%`);
       }
     }
 

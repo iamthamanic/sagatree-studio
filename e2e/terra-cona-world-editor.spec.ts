@@ -147,7 +147,7 @@ test('Terra Cona building editor (54 assets, rename/swap/rotate/scale/move/delet
 
     const lib = page.locator('[data-terra-cona-asset-library]');
     await expect(lib).toBeVisible({ timeout: 15_000 });
-    await expect(lib).toContainText('54 Assets');
+    await expect(lib).toContainText('74 Assets');
     const assetButtons = await lib.locator('[data-terra-cona-place-asset]').count();
     expect(assetButtons).toBe(54);
 
