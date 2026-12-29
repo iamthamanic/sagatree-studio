@@ -78,7 +78,8 @@ test('Atlas spline roads (#1500/#1485 Slice 1): 3D road tool, live ghost preview
   const hud = panel.locator('[data-atlas-road-preview-hud]');
   await expect(hud).toBeVisible({ timeout: 10_000 });
   await expect(hud).toContainText('m');
-  await page.screenshot({ path: path.join(OUT_DIR, 'desktop-preview.png'), fullPage: false });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.screenshot({ path: path.join(OUT_DIR, 'desktop-preview.png'), fullPage: false, animations: 'disabled', timeout: 60_000 });
 
   // Click third point and commit spline road
   await page.mouse.click(box!.x + box!.width * 0.282, box!.y + box!.height * 0.34);
@@ -87,7 +88,8 @@ test('Atlas spline roads (#1500/#1485 Slice 1): 3D road tool, live ghost preview
   await commitBtn.click();
   await expect(commitBtn).toBeHidden({ timeout: 5_000 });
   await page.waitForTimeout(600);
-  await page.screenshot({ path: path.join(OUT_DIR, 'desktop-committed.png'), fullPage: false });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.screenshot({ path: path.join(OUT_DIR, 'desktop-committed.png'), fullPage: false, animations: 'disabled', timeout: 60_000 });
 
   // Mobile 390×844 touch-target & overflow check
   await page.setViewportSize({ width: 390, height: 844 });
@@ -101,7 +103,7 @@ test('Atlas spline roads (#1500/#1485 Slice 1): 3D road tool, live ghost preview
   }
   const hasOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   expect(hasOverflow, 'mobile must have zero horizontal overflow').toBe(false);
-  await page.screenshot({ path: path.join(OUT_DIR, 'mobile-panel.png'), fullPage: false });
+  await page.screenshot({ path: path.join(OUT_DIR, 'mobile-panel.png'), fullPage: false, animations: 'disabled', timeout: 60_000 });
 
   expect(errors, errors.join('\n')).toEqual([]);
 });
