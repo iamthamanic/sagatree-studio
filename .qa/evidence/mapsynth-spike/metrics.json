@@ -1,0 +1,1119 @@
+{
+  "generatedAt": "2026-12-29T17:53:00.786Z",
+  "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+  "mapsynthBin": "<scratch>/mapsynth-src/target/release/mapsynth",
+  "materials": [
+    {
+      "key": "cobble",
+      "label": "Kopfsteinpflaster",
+      "todayPrefix": "cobble",
+      "polyhavenId": "cobblestone_floor_04",
+      "mapsynthPreset": "cobblestone_square",
+      "isCustomFile": false,
+      "tileMeters": 1.4,
+      "dispScale": 0.045,
+      "bake": {
+        "512": {
+          "size": 512,
+          "wallMs": 213
+        },
+        "1k": {
+          "size": 1024,
+          "wallMs": 804
+        },
+        "2k": {
+          "size": 2048,
+          "wallMs": 3680
+        }
+      },
+      "sizes": {
+        "today": {
+          "diff": 59460,
+          "nor": 76652,
+          "rough": 53572,
+          "disp": 0,
+          "total": 189684
+        },
+        "polyhaven": {
+          "1k": {
+            "raw": {
+              "diff": 575440,
+              "nor": 781854,
+              "rough": 416114,
+              "disp": 179624,
+              "total": 1953032
+            },
+            "webp": {
+              "diff": 195710,
+              "nor": 266842,
+              "rough": 176440,
+              "disp": 52032,
+              "total": 691024
+            }
+          },
+          "2k": {
+            "raw": {
+              "diff": 2261344,
+              "nor": 2937425,
+              "rough": 1697046,
+              "disp": 523398,
+              "total": 7419213
+            },
+            "webp": {
+              "diff": 792708,
+              "nor": 1005438,
+              "rough": 726454,
+              "disp": 121436,
+              "total": 2646036
+            }
+          }
+        },
+        "mapsynth": {
+          "512": {
+            "pngRaw": {
+              "diff": 396765,
+              "nor": 389398,
+              "rough": 152238,
+              "disp": 491761,
+              "total": 1430162
+            },
+            "webp": {
+              "diff": 31686,
+              "nor": 54508,
+              "rough": 49350,
+              "disp": 28310,
+              "total": 163854
+            }
+          },
+          "1k": {
+            "pngRaw": {
+              "diff": 1343251,
+              "nor": 1585999,
+              "rough": 456831,
+              "disp": 1869222,
+              "total": 5255303
+            },
+            "webp": {
+              "diff": 86196,
+              "nor": 225676,
+              "rough": 109928,
+              "disp": 73570,
+              "total": 495370
+            }
+          },
+          "2k": {
+            "pngRaw": {
+              "diff": 4403669,
+              "nor": 5261087,
+              "rough": 1346313,
+              "disp": 6931951,
+              "total": 17943020
+            },
+            "webp": {
+              "diff": 206082,
+              "nor": 637192,
+              "rough": 226878,
+              "disp": 168070,
+              "total": 1238222
+            }
+          }
+        }
+      },
+      "oracle": {
+        "synth": {
+          "heightNormal": 1,
+          "cavityIsHeight": 0.447,
+          "bakedLight": 0.443,
+          "seamAlbedoXY": "1.51/0.73",
+          "seamHeightXY": "1.09/0.41",
+          "heightLevels": 58305
+        }
+      },
+      "solavis": {
+        "today": {
+          "seams": {
+            "diff": {
+              "width": 512,
+              "height": 512,
+              "rmseX": 15.66,
+              "rmseY": 14.57,
+              "maeX": 10.33,
+              "maeY": 9.4
+            },
+            "nor": {
+              "width": 512,
+              "height": 512,
+              "rmseX": 14.7,
+              "rmseY": 14.33,
+              "maeX": 9.08,
+              "maeY": 9.36
+            },
+            "rough": {
+              "width": 512,
+              "height": 512,
+              "rmseX": 13.13,
+              "rmseY": 13.75,
+              "maeX": 8.77,
+              "maeY": 9
+            },
+            "disp": null
+          },
+          "decodeMs": 1076.4,
+          "uploadMs": 400.7,
+          "avgFrameMs": 67.36,
+          "medianFrameMs": 64.9,
+          "p95FrameMs": 107.7,
+          "fps": 14.8,
+          "triangles": 8192,
+          "drawCalls": 1,
+          "vramMiB": 4,
+          "res": "512x512",
+          "mapCount": 3
+        },
+        "polyhaven1k": {
+          "seams": {
+            "diff": {
+              "width": 1024,
+              "height": 1024,
+              "rmseX": 14.21,
+              "rmseY": 13.84,
+              "maeX": 9.05,
+              "maeY": 8.74
+            },
+            "nor": {
+              "width": 1024,
+              "height": 1024,
+              "rmseX": 16.77,
+              "rmseY": 14.27,
+              "maeX": 9.93,
+              "maeY": 8.66
+            },
+            "rough": {
+              "width": 1024,
+              "height": 1024,
+              "rmseX": 12.03,
+              "rmseY": 13.88,
+              "maeX": 7.98,
+              "maeY": 8.83
+            },
+            "disp": {
+              "width": 1024,
+              "height": 1024,
+              "rmseX": 4.89,
+              "rmseY": 3.35,
+              "maeX": 3.08,
+              "maeY": 2.3
+            }
+          },
+          "decodeMs": 5.7,
+          "uploadMs": 504.6,
+          "avgFrameMs": 145.38,
+          "medianFrameMs": 141,
+          "p95FrameMs": 234.9,
+          "fps": 6.9,
+          "triangles": 51200,
+          "drawCalls": 1,
+          "vramMiB": 21.33,
+          "res": "1024x1024",
+          "mapCount": 4
+        },
+        "polyhaven2k": {
+          "seams": null,
+          "decodeMs": 6,
+          "uploadMs": 767.5,
+          "avgFrameMs": 143.7,
+          "medianFrameMs": 142.8,
+          "p95FrameMs": 177.4,
+          "fps": 7,
+          "triangles": 51200,
+          "drawCalls": 1,
+          "vramMiB": 85.33,
+          "res": "2048x2048",
+          "mapCount": 4
+        },
+        "mapsynth512": {
+          "seams": null,
+          "decodeMs": 4.2,
+          "uploadMs": 443.9,
+          "avgFrameMs": 157.28,
+          "medianFrameMs": 160.7,
+          "p95FrameMs": 186.7,
+          "fps": 6.4,
+          "triangles": 51200,
+          "drawCalls": 1,
+          "vramMiB": 5.33,
+          "res": "512x512",
+          "mapCount": 4
+        },
+        "mapsynth1k": {
+          "seams": {
+            "diff": {
+              "width": 1024,
+              "height": 1024,
+              "rmseX": 9.83,
+              "rmseY": 6.99,
+              "maeX": 6.16,
+              "maeY": 5.27
+            },
+            "nor": {
+              "width": 1024,
+              "height": 1024,
+              "rmseX": 11.27,
+              "rmseY": 8.69,
+              "maeX": 7.21,
+              "maeY": 6.09
+            },
+            "rough": {
+              "width": 1024,
+              "height": 1024,
+              "rmseX": 15.98,
+              "rmseY": 1.81,
+              "maeX": 8.34,
+              "maeY": 1.17
+            },
+            "disp": {
+              "width": 1024,
+              "height": 1024,
+              "rmseX": 8.3,
+              "rmseY": 3.15,
+              "maeX": 4.38,
+              "maeY": 2.46
+            }
+          },
+          "decodeMs": 4.6,
+          "uploadMs": 434,
+          "avgFrameMs": 141.61,
+          "medianFrameMs": 145.3,
+          "p95FrameMs": 162.9,
+          "fps": 7.1,
+          "triangles": 51200,
+          "drawCalls": 1,
+          "vramMiB": 21.33,
+          "res": "1024x1024",
+          "mapCount": 4
+        },
+        "mapsynth2k": {
+          "seams": null,
+          "decodeMs": 4.9,
+          "uploadMs": 597.5,
+          "avgFrameMs": 149.16,
+          "medianFrameMs": 150.3,
+          "p95FrameMs": 165.4,
+          "fps": 6.7,
+          "triangles": 51200,
+          "drawCalls": 1,
+          "vramMiB": 85.33,
+          "res": "2048x2048",
+          "mapCount": 4
+        }
+      }
+    },
+    {
+      "key": "rock",
+      "label": "Dunkler Fels / Schwarzer Stein",
+      "todayPrefix": "rock",
+      "polyhavenId": "rock_face",
+      "mapsynthPreset": "dark_rock",
+      "isCustomFile": false,
+      "tileMeters": 2.2,
+      "dispScale": 0.075,
+      "bake": {
+        "512": {
+          "size": 512,
+          "wallMs": 189
+        },
+        "1k": {
+          "size": 1024,
+          "wallMs": 602
+        },
+        "2k": {
+          "size": 2048,
+          "wallMs": 2495
+        }
+      },
+      "sizes": {
+        "today": {
+          "diff": 24412,
+          "nor": 103876,
+          "rough": 994,
+          "disp": 0,
+          "total": 129282
+        },
+        "polyhaven": {
+          "1k": {
+            "raw": {
+              "diff": 732721,
+              "nor": 1139857,
+              "rough": 224371,
+              "disp": 304037,
+              "total": 2400986
+            },
+            "webp": {
+              "diff": 105868,
+              "nor": 390550,
+              "rough": 4068,
+              "disp": 38512,
+              "total": 538998
+            }
+          },
+          "2k": {
+            "raw": {
+              "diff": 2971109,
+              "nor": 4158538,
+              "rough": 980027,
+              "disp": 879369,
+              "total": 8989043
+            },
+            "webp": {
+              "diff": 442082,
+              "nor": 1276124,
+              "rough": 17500,
+              "disp": 91634,
+              "total": 1827340
+            }
+          }
+        },
+        "mapsynth": {
+          "512": {
+            "pngRaw": {
+              "diff": 272709,
+              "nor": 442480,
+              "rough": 89488,
+              "disp": 471700,
+              "total": 1276377
+            },
+            "webp": {
+              "diff": 13556,
+              "nor": 59536,
+              "rough": 18500,
+              "disp": 16860,
+              "total": 108452
+            }
+          },
+          "1k": {
+            "pngRaw": {
+              "diff": 867370,
+              "nor": 1609501,
+              "rough": 288210,
+              "disp": 1770552,
+              "total": 4535633
+            },
+            "webp": {
+              "diff": 33966,
+              "nor": 204194,
+              "rough": 40210,
+              "disp": 35588,
+              "total": 313958
+            }
+          },
+          "2k": {
+            "pngRaw": {
+              "diff": 2500432,
+              "nor": 5429306,
+              "rough": 877407,
+              "disp": 5554275,
+              "total": 14361420
+            },
+            "webp": {
+              "diff": 78648,
+              "nor": 667394,
+              "rough": 83464,
+              "disp": 49282,
+              "total": 878788
+            }
+          }
+        }
+      },
+      "oracle": {
+        "synth": {
+          "heightNormal": 1,
+          "cavityIsHeight": 0.49,
+          "bakedLight": 0.012,
+          "seamAlbedoXY": "1.15/1.38",
+          "seamHeightXY": "1.10/1.45",
+          "heightLevels": 36420
+        }
+      },
+      "solavis": {
+        "today": {
+          "seams": {
+            "diff": {
+              "width": 512,
+              "height": 512,
+              "rmseX": 5.6,
+              "rmseY": 5.53,
+              "maeX": 4.26,
+              "maeY": 4.12
+            },
+            "nor": {
+              "width": 512,
+              "height": 512,
+              "rmseX": 12.84,
+              "rmseY": 14.21,
+              "maeX": 9.53,
+              "maeY": 10.78
+            },
+            "rough": {
+              "width": 512,
+              "height": 512,
+              "rmseX": 0.77,
+              "rmseY": 0.59,
+              "maeX": 0.58,
+              "maeY": 0.31
+            },
+            "disp": null
+          },
+          "decodeMs": 4.2,
+          "uploadMs": 306.1,
+          "avgFrameMs": 88.7,
+          "medianFrameMs": 71.7,
+          "p95FrameMs": 173.5,
+          "fps": 11.3,
+          "triangles": 8192,
+          "drawCalls": 1,
+          "vramMiB": 4,
+          "res": "512x512",
+          "mapCount": 3
+        },
+        "polyhaven1k": {
+          "seams": {
+            "diff": {
+              "width": 1024,
+              "height": 1024,
+              "rmseX": 6.17,
+              "rmseY": 5.89,
+              "maeX": 4.64,
+              "maeY": 4.33
+            },
+            "nor": {
+              "width": 1024,
+              "height": 1024,
+              "rmseX": 13.2,
+              "rmseY": 14.5,
+              "maeX": 9.75,
+              "maeY": 10.95
+            },
+            "rough": {
+              "width": 1024,
+              "height": 1024,
+              "rmseX": 0.67,
+              "rmseY": 0.65,
+              "maeX": 0.43,
+              "maeY": 0.38
+            },
+            "disp": {
+              "width": 1024,
+              "height": 1024,
+              "rmseX": 2.56,
+              "rmseY": 2.68,
+              "maeX": 1.98,
+              "maeY": 1.98
+            }
+          },
+          "decodeMs": 6.5,
+          "uploadMs": 418.9,
+          "avgFrameMs": 138.29,
+          "medianFrameMs": 116.2,
+          "p95FrameMs": 241.4,
+          "fps": 7.2,
+          "triangles": 51200,
+          "drawCalls": 1,
+          "vramMiB": 21.33,
+          "res": "1024x1024",
+          "mapCount": 4
+        },
+        "polyhaven2k": {
+          "seams": null,
+          "decodeMs": 4.4,
+          "uploadMs": 529.8,
+          "avgFrameMs": 103.47,
+          "medianFrameMs": 101.1,
+          "p95FrameMs": 136.2,
+          "fps": 9.7,
+          "triangles": 51200,
+          "drawCalls": 1,
+          "vramMiB": 85.33,
+          "res": "2048x2048",
+          "mapCount": 4
+        },
+        "mapsynth512": {
+          "seams": null,
+          "decodeMs": 3.5,
+          "uploadMs": 428.6,
+          "avgFrameMs": 130.08,
+          "medianFrameMs": 135.8,
+          "p95FrameMs": 164.7,
+          "fps": 7.7,
+          "triangles": 51200,
+          "drawCalls": 1,
+          "vramMiB": 5.33,
+          "res": "512x512",
+          "mapCount": 4
+        },
+        "mapsynth1k": {
+          "seams": {
+            "diff": {
+              "width": 1024,
+              "height": 1024,
+              "rmseX": 5.51,
+              "rmseY": 5.94,
+              "maeX": 2.32,
+              "maeY": 2.71
+            },
+            "nor": {
+              "width": 1024,
+              "height": 1024,
+              "rmseX": 12.16,
+              "rmseY": 12.46,
+              "maeX": 7.46,
+              "maeY": 8.55
+            },
+            "rough": {
+              "width": 1024,
+              "height": 1024,
+              "rmseX": 6.94,
+              "rmseY": 6.51,
+              "maeX": 2.66,
+              "maeY": 3.11
+            },
+            "disp": {
+              "width": 1024,
+              "height": 1024,
+              "rmseX": 3.49,
+              "rmseY": 4.29,
+              "maeX": 2.47,
+              "maeY": 3.15
+            }
+          },
+          "decodeMs": 3.8,
+          "uploadMs": 400.2,
+          "avgFrameMs": 114.59,
+          "medianFrameMs": 110.5,
+          "p95FrameMs": 146.4,
+          "fps": 8.7,
+          "triangles": 51200,
+          "drawCalls": 1,
+          "vramMiB": 21.33,
+          "res": "1024x1024",
+          "mapCount": 4
+        },
+        "mapsynth2k": {
+          "seams": null,
+          "decodeMs": 4.4,
+          "uploadMs": 528.1,
+          "avgFrameMs": 140.02,
+          "medianFrameMs": 139,
+          "p95FrameMs": 176.5,
+          "fps": 7.1,
+          "triangles": 51200,
+          "drawCalls": 1,
+          "vramMiB": 85.33,
+          "res": "2048x2048",
+          "mapCount": 4
+        }
+      }
+    },
+    {
+      "key": "forest",
+      "label": "Waldboden",
+      "todayPrefix": "forest",
+      "polyhavenId": "forest_leaves_02",
+      "mapsynthPreset": "leaves_forest_ground",
+      "isCustomFile": false,
+      "tileMeters": 1.6,
+      "dispScale": 0.055,
+      "bake": {
+        "512": {
+          "size": 512,
+          "wallMs": 116
+        },
+        "1k": {
+          "size": 1024,
+          "wallMs": 390
+        },
+        "2k": {
+          "size": 2048,
+          "wallMs": 1286
+        }
+      },
+      "sizes": {
+        "today": {
+          "diff": 99246,
+          "nor": 142034,
+          "rough": 37866,
+          "disp": 0,
+          "total": 279146
+        },
+        "polyhaven": {
+          "1k": {
+            "raw": {
+              "diff": 437891,
+              "nor": 577163,
+              "rough": 192523,
+              "disp": 113938,
+              "total": 1321515
+            },
+            "webp": {
+              "diff": 389122,
+              "nor": 592326,
+              "rough": 129328,
+              "disp": 62304,
+              "total": 1173080
+            }
+          },
+          "2k": {
+            "raw": {
+              "diff": 1668009,
+              "nor": 2323898,
+              "rough": 723748,
+              "disp": 332158,
+              "total": 5047813
+            },
+            "webp": {
+              "diff": 1463752,
+              "nor": 2373574,
+              "rough": 462874,
+              "disp": 159530,
+              "total": 4459730
+            }
+          }
+        },
+        "mapsynth": {
+          "512": {
+            "pngRaw": {
+              "diff": 563546,
+              "nor": 591425,
+              "rough": 95419,
+              "disp": 492469,
+              "total": 1742859
+            },
+            "webp": {
+              "diff": 92548,
+              "nor": 107342,
+              "rough": 19606,
+              "disp": 30062,
+              "total": 249558
+            }
+          },
+          "1k": {
+            "pngRaw": {
+              "diff": 1814636,
+              "nor": 2293976,
+              "rough": 266807,
+              "disp": 1856815,
+              "total": 6232234
+            },
+            "webp": {
+              "diff": 273770,
+              "nor": 424336,
+              "rough": 50172,
+              "disp": 81678,
+              "total": 829956
+            }
+          },
+          "2k": {
+            "pngRaw": {
+              "diff": 5720677,
+              "nor": 7930942,
+              "rough": 689293,
+              "disp": 7019693,
+              "total": 21360605
+            },
+            "webp": {
+              "diff": 715280,
+              "nor": 1432318,
+              "rough": 121894,
+              "disp": 206034,
+              "total": 2475526
+            }
+          }
+        }
+      },
+      "oracle": {
+        "synth": {
+          "heightNormal": 1,
+          "cavityIsHeight": 0.322,
+          "bakedLight": 0.355,
+          "seamAlbedoXY": "1.80/1.02",
+          "seamHeightXY": "1.01/1.21",
+          "heightLevels": 46489
+        }
+      },
+      "solavis": {
+        "today": {
+          "seams": {
+            "diff": {
+              "width": 512,
+              "height": 512,
+              "rmseX": 25.68,
+              "rmseY": 26.09,
+              "maeX": 18.87,
+              "maeY": 19.77
+            },
+            "nor": {
+              "width": 512,
+              "height": 512,
+              "rmseX": 25.82,
+              "rmseY": 29,
+              "maeX": 19.87,
+              "maeY": 22.78
+            },
+            "rough": {
+              "width": 512,
+              "height": 512,
+              "rmseX": 8.23,
+              "rmseY": 9.48,
+              "maeX": 5.89,
+              "maeY": 7.36
+            },
+            "disp": null
+          },
+          "decodeMs": 4.2,
+          "uploadMs": 333,
+          "avgFrameMs": 72.5,
+          "medianFrameMs": 69.3,
+          "p95FrameMs": 92.1,
+          "fps": 13.8,
+          "triangles": 8192,
+          "drawCalls": 1,
+          "vramMiB": 4,
+          "res": "512x512",
+          "mapCount": 3
+        },
+        "polyhaven1k": {
+          "seams": {
+            "diff": {
+              "width": 1024,
+              "height": 1024,
+              "rmseX": 26.51,
+              "rmseY": 26.17,
+              "maeX": 19.8,
+              "maeY": 19.76
+            },
+            "nor": {
+              "width": 1024,
+              "height": 1024,
+              "rmseX": 29.49,
+              "rmseY": 34.12,
+              "maeX": 22.64,
+              "maeY": 26.34
+            },
+            "rough": {
+              "width": 1024,
+              "height": 1024,
+              "rmseX": 7.8,
+              "rmseY": 9.34,
+              "maeX": 5.71,
+              "maeY": 7.24
+            },
+            "disp": {
+              "width": 1024,
+              "height": 1024,
+              "rmseX": 3.79,
+              "rmseY": 3.92,
+              "maeX": 2.95,
+              "maeY": 3.07
+            }
+          },
+          "decodeMs": 5.4,
+          "uploadMs": 435.6,
+          "avgFrameMs": 140.46,
+          "medianFrameMs": 139,
+          "p95FrameMs": 203.6,
+          "fps": 7.1,
+          "triangles": 51200,
+          "drawCalls": 1,
+          "vramMiB": 21.33,
+          "res": "1024x1024",
+          "mapCount": 4
+        },
+        "polyhaven2k": {
+          "seams": null,
+          "decodeMs": 9.5,
+          "uploadMs": 821,
+          "avgFrameMs": 118.88,
+          "medianFrameMs": 118.2,
+          "p95FrameMs": 141.5,
+          "fps": 8.4,
+          "triangles": 51200,
+          "drawCalls": 1,
+          "vramMiB": 85.33,
+          "res": "2048x2048",
+          "mapCount": 4
+        },
+        "mapsynth512": {
+          "seams": null,
+          "decodeMs": 3.7,
+          "uploadMs": 403.9,
+          "avgFrameMs": 137.53,
+          "medianFrameMs": 134.3,
+          "p95FrameMs": 182.8,
+          "fps": 7.3,
+          "triangles": 51200,
+          "drawCalls": 1,
+          "vramMiB": 5.33,
+          "res": "512x512",
+          "mapCount": 4
+        },
+        "mapsynth1k": {
+          "seams": {
+            "diff": {
+              "width": 1024,
+              "height": 1024,
+              "rmseX": 27.1,
+              "rmseY": 19.94,
+              "maeX": 15.17,
+              "maeY": 11.04
+            },
+            "nor": {
+              "width": 1024,
+              "height": 1024,
+              "rmseX": 26.1,
+              "rmseY": 26.15,
+              "maeX": 17.24,
+              "maeY": 17.7
+            },
+            "rough": {
+              "width": 1024,
+              "height": 1024,
+              "rmseX": 5.87,
+              "rmseY": 3.91,
+              "maeX": 3.28,
+              "maeY": 2.43
+            },
+            "disp": {
+              "width": 1024,
+              "height": 1024,
+              "rmseX": 5.58,
+              "rmseY": 6.69,
+              "maeX": 4.08,
+              "maeY": 4.65
+            }
+          },
+          "decodeMs": 4,
+          "uploadMs": 442.3,
+          "avgFrameMs": 213.65,
+          "medianFrameMs": 201.8,
+          "p95FrameMs": 344.4,
+          "fps": 4.7,
+          "triangles": 51200,
+          "drawCalls": 1,
+          "vramMiB": 21.33,
+          "res": "1024x1024",
+          "mapCount": 4
+        },
+        "mapsynth2k": {
+          "seams": null,
+          "decodeMs": 8.7,
+          "uploadMs": 790.4,
+          "avgFrameMs": 184.68,
+          "medianFrameMs": 188.6,
+          "p95FrameMs": 222,
+          "fps": 5.4,
+          "triangles": 51200,
+          "drawCalls": 1,
+          "vramMiB": 85.33,
+          "res": "2048x2048",
+          "mapCount": 4
+        }
+      }
+    }
+  ],
+  "variants": [
+    {
+      "key": "dark_rock_wet",
+      "baseKey": "rock",
+      "label": "Schwarzer nasser Stein (Parameter-Variante)",
+      "presetFile": ".qa/evidence/mapsynth-spike/presets/dark_rock_wet.preset",
+      "tileMeters": 2.2,
+      "dispScale": 0.075,
+      "bake": {
+        "512": {
+          "size": 512,
+          "wallMs": 262
+        },
+        "1k": {
+          "size": 1024,
+          "wallMs": 902
+        }
+      },
+      "sizes": {
+        "512": {
+          "webp": {
+            "diff": 8580,
+            "nor": 62836,
+            "rough": 26584,
+            "disp": 9132,
+            "total": 107132
+          }
+        },
+        "1k": {
+          "webp": {
+            "diff": 19996,
+            "nor": 210376,
+            "rough": 57714,
+            "disp": 45680,
+            "total": 333766
+          }
+        }
+      },
+      "solavis": {
+        "seams": {
+          "diff": {
+            "width": 1024,
+            "height": 1024,
+            "rmseX": 3.24,
+            "rmseY": 2.28,
+            "maeX": 1.01,
+            "maeY": 0.63
+          },
+          "nor": {
+            "width": 1024,
+            "height": 1024,
+            "rmseX": 11.29,
+            "rmseY": 9.58,
+            "maeX": 7.08,
+            "maeY": 6.05
+          },
+          "rough": {
+            "width": 1024,
+            "height": 1024,
+            "rmseX": 10.21,
+            "rmseY": 7.29,
+            "maeX": 3.74,
+            "maeY": 3.14
+          },
+          "disp": {
+            "width": 1024,
+            "height": 1024,
+            "rmseX": 3.99,
+            "rmseY": 3.39,
+            "maeX": 2.76,
+            "maeY": 2.41
+          }
+        },
+        "decodeMs": 9.1,
+        "uploadMs": 483.8,
+        "avgFrameMs": 178.27,
+        "medianFrameMs": 176.5,
+        "p95FrameMs": 256,
+        "fps": 5.6,
+        "triangles": 51200,
+        "drawCalls": 1,
+        "vramMiB": 21.33,
+        "res": "1024x1024",
+        "mapCount": 4
+      }
+    },
+    {
+      "key": "forest_floor_wet_worn",
+      "baseKey": "forest",
+      "label": "Waldboden nass & abgenutzt (Parameter-Variante)",
+      "presetFile": ".qa/evidence/mapsynth-spike/presets/forest_floor_wet_worn.preset",
+      "tileMeters": 1.6,
+      "dispScale": 0.055,
+      "bake": {
+        "512": {
+          "size": 512,
+          "wallMs": 159
+        },
+        "1k": {
+          "size": 1024,
+          "wallMs": 461
+        }
+      },
+      "sizes": {
+        "512": {
+          "webp": {
+            "diff": 67516,
+            "nor": 109368,
+            "rough": 92128,
+            "disp": 35242,
+            "total": 304254
+          }
+        },
+        "1k": {
+          "webp": {
+            "diff": 190088,
+            "nor": 452762,
+            "rough": 267084,
+            "disp": 98840,
+            "total": 1008774
+          }
+        }
+      },
+      "solavis": {
+        "seams": {
+          "diff": {
+            "width": 1024,
+            "height": 1024,
+            "rmseX": 12.42,
+            "rmseY": 12.69,
+            "maeX": 7.42,
+            "maeY": 7.52
+          },
+          "nor": {
+            "width": 1024,
+            "height": 1024,
+            "rmseX": 26.87,
+            "rmseY": 23.88,
+            "maeX": 18.51,
+            "maeY": 16.57
+          },
+          "rough": {
+            "width": 1024,
+            "height": 1024,
+            "rmseX": 26.45,
+            "rmseY": 26.61,
+            "maeX": 12.27,
+            "maeY": 12.63
+          },
+          "disp": {
+            "width": 1024,
+            "height": 1024,
+            "rmseX": 7.21,
+            "rmseY": 5.91,
+            "maeX": 5.24,
+            "maeY": 4.41
+          }
+        },
+        "decodeMs": 11.3,
+        "uploadMs": 548.8,
+        "avgFrameMs": 193.97,
+        "medianFrameMs": 172.1,
+        "p95FrameMs": 336.8,
+        "fps": 5.2,
+        "triangles": 51200,
+        "drawCalls": 1,
+        "vramMiB": 21.33,
+        "res": "1024x1024",
+        "mapCount": 4
+      }
+    }
+  ],
+  "environment": {
+    "baseMainSha": "2eab508c17115cdfa34ecfaa3f0a2cf8caeb7feb",
+    "mapsynthSha": "8b407c5f54c63415d3c180255ff3d35b8b10f9b9",
+    "mapsynthLicense": "MPL-2.0",
+    "exhibitBMatchCount": 0,
+    "rustcVersion": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+    "releaseBuildSec": 18.54,
+    "presetCount": 120,
+    "normalScale": 1.15,
+    "benchFrames": {
+      "today": 16,
+      "polyhaven1k": 16,
+      "mapsynth1k": 16,
+      "polyhaven2k": 12,
+      "mapsynth512": 12,
+      "mapsynth2k": 12,
+      "variants": 12
+    },
+    "webpQuality": {
+      "diff": 82,
+      "nor": 88,
+      "rough": 82,
+      "disp": 85
+    }
+  }
+}
