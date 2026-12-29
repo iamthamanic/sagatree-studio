@@ -40,6 +40,55 @@ export {
 } from './postfx';
 
 export {
+  DEFAULT_SOLAVIS_COLOR_GRADING,
+  SOLAVIS_COLOR_GRADING_SHADER,
+  createSolavisColorGradingPass,
+  createSolavisFxaaPass,
+  disposeSolavisShaderPass,
+  updateSolavisColorGradingPass,
+  updateSolavisFxaaResolution,
+  type SolavisColorGradingParams,
+} from './postfx-grading';
+
+export {
+  SolavisDynamicResolutionController,
+  type SolavisDynamicResolutionOptions,
+  type SolavisDynamicResolutionSnapshot,
+} from './dynamic-resolution';
+
+export {
+  SOLAVIS_SHADOW_PRESETS,
+  SolavisCsmController,
+  applySolavisSoftShadowPreset,
+  updateSolavisFollowShadowFrustum,
+  type SolavisCsmMode,
+  type SolavisCsmOptions,
+  type SolavisSoftShadowPreset,
+} from './shadows';
+
+export {
+  SolavisCloudShadowController,
+  createSolavisCloudShadowTexture,
+  type SolavisCloudShadowParams,
+  type SolavisCloudShadowTextureOptions,
+  type SolavisCloudShadowUniforms,
+} from './cloud-shadows';
+
+export {
+  SolavisOctahedralImpostorBuilder,
+  computeSolavisOctahedralGridDirections,
+  createSolavisImpostorInstancedMesh,
+  createSolavisImpostorMaterial,
+  decodeSolavisHemiOctahedron,
+  encodeSolavisHemiOctahedron,
+  updateSolavisImpostorMaterial,
+  type SolavisImpostorInstancedResult,
+  type SolavisImpostorMaterialOptions,
+  type SolavisOctahedralImpostorAtlas,
+  type SolavisOctahedralImpostorBakeOptions,
+} from './impostor';
+
+export {
   createSolavisHairMaterial,
   disposeSolavisHairMaterial,
   getSolavisHairMaterialHandle,

@@ -1094,8 +1094,16 @@
       "sha256": "fd8040ae8b1645934ea9789c796bd0e8d471b7a918c42133f58d87e4c47a473f"
     },
     {
+      "path": "src/infrastructure/solavis-engine/cloud-shadows.ts",
+      "sha256": "919a10bd4ef32560068791689bfa97794451dc837d96d8132e6f6fbbaa9cf152"
+    },
+    {
       "path": "src/infrastructure/solavis-engine/director.ts",
       "sha256": "9b98009252b32aca54db7669ab538493d6476df01abd08ebf1c842d0095f1671"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/dynamic-resolution.ts",
+      "sha256": "a73782e93ecfcab9d4ebdc0f4c50de136124dc2e8a0d65eb6f5274634a33c721"
     },
     {
       "path": "src/infrastructure/solavis-engine/engine.ts",
@@ -1110,8 +1118,16 @@
       "sha256": "d8e1cf0e017effd8702d3e6574cd4c436354764b36e26298e76ee320d9aec6cb"
     },
     {
+      "path": "src/infrastructure/solavis-engine/impostor-shaders.ts",
+      "sha256": "0a8cab134f281c7f45a2e78baf3cfa1a7f105d07ca0d23a10ea100e2a663d7cd"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/impostor.ts",
+      "sha256": "8c55cb1671c142c68231f21a52f165bc2cd8d314441c59ae1faf8e940c19cde6"
+    },
+    {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "64db622b6fcd53917f728f573a92e6f2720f93feb9199d01966fced9e77ab92d"
+      "sha256": "8bd2682f4d645831bf52044aa8eb823f11cb65da4b72fdabe5b6aa3a8704cf5c"
     },
     {
       "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -1126,12 +1142,24 @@
       "sha256": "36b01235edd46b04aaf2bb4fa332c5d9b6c152db5a935ca1cceadf7895fa0fbf"
     },
     {
+      "path": "src/infrastructure/solavis-engine/postfx-grading.ts",
+      "sha256": "d665bcc95e10d32ae8bc752ecb29809990ce7c0f1e48499cc5dd4548e8a6aa7f"
+    },
+    {
       "path": "src/infrastructure/solavis-engine/postfx.ts",
-      "sha256": "4177ebc0d6e24a3931f075f58679606d2f0c61d1f87fc5801a63127508037da5"
+      "sha256": "4dbaed1aa0046236fd51493b8b58cb0690abb9d3a6eac916b514d8f20c89af41"
     },
     {
       "path": "src/infrastructure/solavis-engine/quality.ts",
       "sha256": "d119293f5868e87ac38b3192d844bf65e9e906d26af79da63ab4f3c4f9692d0f"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/shadows-helpers.ts",
+      "sha256": "0530fb293d96ebdf420d5ce215046143ed170e6135d3301d119e5998e78758f6"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/shadows.ts",
+      "sha256": "13ef415b92fe3d51dbc4eb61d789b0e3eb97470a0fdfdbdb98f91e19b7a4f950"
     },
     {
       "path": "src/infrastructure/solavis-engine/soft-toon.ts",
@@ -7072,6 +7100,38 @@
       "text": "type MaterialWithLodScalars = THREE.Material & {\n  envMapIntensity?: number;\n  roughness?: number;\n};"
     },
     {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisCloudShadowParams",
+      "path": "src/infrastructure/solavis-engine/cloud-shadows.ts",
+      "line": 15,
+      "endLine": 23,
+      "text": "export interface SolavisCloudShadowParams {\n  readonly intensity?: number;\n  readonly scale?: number;\n  readonly speed?: number;\n  readonly windDir?: readonly [number, number];\n  readonly zoomFade?: number;\n  readonly softness?: number;\n  readonly shadowTint?: THREE.ColorRepresentation;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisCloudShadowUniforms",
+      "path": "src/infrastructure/solavis-engine/cloud-shadows.ts",
+      "line": 25,
+      "endLine": 33,
+      "text": "export interface SolavisCloudShadowUniforms {\n  readonly uCloudShadowMap: { value: THREE.Texture };\n  readonly uCloudShadowOffset: { value: THREE.Vector2 };\n  readonly uCloudShadowScale: { value: number };\n  readonly uCloudShadowIntensity: { value: number };\n  readonly uCloudShadowZoomFade: { value: number };\n  readonly uCloudShadowSoftness: { value: number };\n  readonly uCloudShadowTint: { value: THREE.Color };\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisCloudShadowTextureOptions",
+      "path": "src/infrastructure/solavis-engine/cloud-shadows.ts",
+      "line": 35,
+      "endLine": 40,
+      "text": "export interface SolavisCloudShadowTextureOptions {\n  readonly size?: number;\n  readonly seed?: number;\n  readonly coverage?: number;\n  readonly octaves?: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "CloudPatchRecord",
+      "path": "src/infrastructure/solavis-engine/cloud-shadows.ts",
+      "line": 42,
+      "endLine": 48,
+      "text": "interface CloudPatchRecord {\n  readonly prevOnBeforeCompile: THREE.Material['onBeforeCompile'];\n  readonly prevCacheKey: THREE.Material['customProgramCacheKey'];\n  readonly wrappedOnBeforeCompile: THREE.Material['onBeforeCompile'];\n  readonly wrappedCacheKey: THREE.Material['customProgramCacheKey'];\n  readonly state: { active: boolean };\n}"
+    },
+    {
       "kind": "TypeAliasDeclaration",
       "name": "SolavisCameraPresetId",
       "path": "src/infrastructure/solavis-engine/director.ts",
@@ -7126,6 +7186,22 @@
       "line": 62,
       "endLine": 67,
       "text": "export interface SolavisDirectorDecision {\n  readonly applied: boolean;\n  readonly reason: SolavisDirectorDecisionReason;\n  readonly shot: SolavisDirectorShot;\n  readonly nextAutoAllowedAtMs: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisDynamicResolutionOptions",
+      "path": "src/infrastructure/solavis-engine/dynamic-resolution.ts",
+      "line": 20,
+      "endLine": 36,
+      "text": "export interface SolavisDynamicResolutionOptions {\n  readonly qualityTier?: SolavisQualityTier;\n  /** Minimum fraction of `maxPixelRatio` (default `0.72`, floor `0.5` DPR). */\n  readonly minScale?: number;\n  readonly maxPixelRatio?: number;\n  readonly devicePixelRatio?: number;\n  readonly targetFrameTimeMs?: number;\n  readonly downscaleThresholdMs?: number;\n  readonly upscaleThresholdMs?: number;\n  readonly stepDown?: number;\n  readonly stepUp?: number;\n  readonly cooldownMs?: number;\n  readonly windowSize?: number;\n  readonly consecutiveFramesRequired?: number;\n  readonly enabled?: boolean;\n  readonly isSoftwareWebGl?: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisDynamicResolutionSnapshot",
+      "path": "src/infrastructure/solavis-engine/dynamic-resolution.ts",
+      "line": 38,
+      "endLine": 47,
+      "text": "export interface SolavisDynamicResolutionSnapshot {\n  readonly currentPixelRatio: number;\n  readonly minPixelRatio: number;\n  readonly maxPixelRatio: number;\n  readonly avgFrameTimeMs: number;\n  readonly sampleCount: number;\n  readonly active: boolean;\n  readonly isSoftwareWebGl: boolean;\n  readonly adjustmentCount: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
@@ -7214,6 +7290,38 @@
       "line": 259,
       "endLine": 263,
       "text": "export type SolavisNeutralStudioIblHandle = {\n  handleContextLost(): void;\n  handleContextRestored(): void;\n  dispose(): void;\n};"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisOctahedralImpostorBakeOptions",
+      "path": "src/infrastructure/solavis-engine/impostor.ts",
+      "line": 24,
+      "endLine": 28,
+      "text": "export interface SolavisOctahedralImpostorBakeOptions {\n  readonly gridSize?: number;\n  readonly atlasSize?: number;\n  readonly padding?: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisOctahedralImpostorAtlas",
+      "path": "src/infrastructure/solavis-engine/impostor.ts",
+      "line": 30,
+      "endLine": 41,
+      "text": "export interface SolavisOctahedralImpostorAtlas {\n  readonly albedoTexture: THREE.Texture;\n  readonly normalTexture: THREE.Texture;\n  readonly gridSize: number;\n  readonly atlasSize: number;\n  readonly cellSize: number;\n  readonly boundingRadius: number;\n  readonly boundingCenterOffset: THREE.Vector3;\n  readonly boundingHeight: number;\n  isDisposed(): boolean;\n  dispose(): void;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisImpostorMaterialOptions",
+      "path": "src/infrastructure/solavis-engine/impostor.ts",
+      "line": 43,
+      "endLine": 58,
+      "text": "export interface SolavisImpostorMaterialOptions {\n  /** Vector pointing TOWARD the sun (opposite sign of `shadows.ts` `lightDirection`). */\n  readonly sunDirection?: readonly [number, number, number];\n  readonly sunColor?: THREE.ColorRepresentation;\n  readonly sunIntensity?: number;\n  readonly skyColor?: THREE.ColorRepresentation;\n  readonly groundColor?: THREE.ColorRepresentation;\n  readonly ambientIntensity?: number;\n  readonly alphaTest?: number;\n  readonly windStrength?: number;\n  readonly windSpeed?: number;\n  readonly blendFrames?: boolean;\n  readonly fogColor?: THREE.ColorRepresentation;\n  readonly fogDensity?: number;\n  readonly cloudShadows?: SolavisCloudShadowUniforms;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisImpostorInstancedResult",
+      "path": "src/infrastructure/solavis-engine/impostor.ts",
+      "line": 60,
+      "endLine": 65,
+      "text": "export interface SolavisImpostorInstancedResult {\n  readonly mesh: THREE.InstancedMesh;\n  readonly geometry: THREE.PlaneGeometry;\n  readonly material: THREE.ShaderMaterial;\n  dispose(): void;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -7321,34 +7429,42 @@
     },
     {
       "kind": "InterfaceDeclaration",
+      "name": "SolavisColorGradingParams",
+      "path": "src/infrastructure/solavis-engine/postfx-grading.ts",
+      "line": 18,
+      "endLine": 26,
+      "text": "export interface SolavisColorGradingParams {\n  readonly enabled: boolean;\n  readonly contrast?: number;\n  readonly saturation?: number;\n  readonly warmth?: number;\n  readonly exposureBias?: number;\n  readonly shadowLift?: number;\n  readonly tiltShiftStrength?: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
       "name": "WebGL2SamplesContext",
       "path": "src/infrastructure/solavis-engine/postfx.ts",
-      "line": 23,
-      "endLine": 33,
+      "line": 32,
+      "endLine": 42,
       "text": "interface WebGL2SamplesContext {\n  readonly MAX_SAMPLES?: number;\n  readonly RENDERBUFFER?: number;\n  readonly RGBA16F?: number;\n  readonly SAMPLES?: number;\n  readonly NO_ERROR?: number;\n  getParameter?: (pname: number) => unknown;\n  getExtension?: (name: string) => unknown;\n  getInternalformatParameter?: (target: number, internalformat: number, pname: number) => unknown;\n  getError?: () => number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisBloomParams",
       "path": "src/infrastructure/solavis-engine/postfx.ts",
-      "line": 35,
-      "endLine": 39,
+      "line": 44,
+      "endLine": 48,
       "text": "export interface SolavisBloomParams {\n  readonly strength: number;\n  readonly radius: number;\n  readonly threshold: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisContactAoParams",
       "path": "src/infrastructure/solavis-engine/postfx.ts",
-      "line": 41,
-      "endLine": 45,
-      "text": "export interface SolavisContactAoParams {\n  readonly enabled: boolean;\n  readonly blendIntensity: number;\n  readonly radius: number;\n}"
+      "line": 50,
+      "endLine": 55,
+      "text": "export interface SolavisContactAoParams {\n  readonly enabled: boolean;\n  readonly blendIntensity: number;\n  readonly radius: number;\n  readonly halfRes?: boolean;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisPostFxOptions",
       "path": "src/infrastructure/solavis-engine/postfx.ts",
-      "line": 47,
-      "endLine": 51,
+      "line": 57,
+      "endLine": 61,
       "text": "export interface SolavisPostFxOptions {\n  readonly preserveRendererInfo?: boolean;\n  readonly defaultBloom?: SolavisBloomParams;\n  readonly qualityTier?: SolavisQualityTier;\n}"
     },
     {
@@ -7366,6 +7482,46 @@
       "line": 10,
       "endLine": 19,
       "text": "export interface SolavisQualityProfile {\n  readonly tier: SolavisQualityTier;\n  readonly labelDe: string;\n  readonly maxPixelRatio: number;\n  readonly antialias: boolean;\n  readonly shadowMapSize: number;\n  readonly enablePostFx: boolean;\n  readonly enableNearGtao: boolean;\n  readonly enableSecondaryMotion: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisSoftShadowPreset",
+      "path": "src/infrastructure/solavis-engine/shadows-helpers.ts",
+      "line": 10,
+      "endLine": 18,
+      "text": "export interface SolavisSoftShadowPreset {\n  readonly cascades: number;\n  readonly mapSize: number;\n  readonly radius: number;\n  readonly bias: number;\n  readonly normalBias: number;\n  readonly fade: boolean;\n  readonly maxFar: number;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisCsmMode",
+      "path": "src/infrastructure/solavis-engine/shadows.ts",
+      "line": 37,
+      "endLine": 37,
+      "text": "export type SolavisCsmMode = 'csm' | 'follow-fallback';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisCsmSplitMode",
+      "path": "src/infrastructure/solavis-engine/shadows.ts",
+      "line": 38,
+      "endLine": 38,
+      "text": "export type SolavisCsmSplitMode = Exclude<CSMMode, 'custom'>;"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisCsmOptions",
+      "path": "src/infrastructure/solavis-engine/shadows.ts",
+      "line": 40,
+      "endLine": 61,
+      "text": "export interface SolavisCsmOptions {\n  readonly camera: THREE.Camera;\n  readonly parent: THREE.Object3D;\n  readonly qualityTier?: SolavisQualityTier;\n  readonly isSoftwareWebGl?: boolean;\n  /** Direction rays travel (opposite sign of `impostor.ts` `sunDirection`). */\n  readonly lightDirection?: THREE.Vector3;\n  readonly lightColor?: THREE.ColorRepresentation;\n  readonly lightIntensity?: number;\n  readonly maxFar?: number;\n  readonly shadowMapSize?: number;\n  readonly cascades?: number;\n  readonly splitMode?: SolavisCsmSplitMode;\n  readonly fade?: boolean;\n  readonly lightNear?: number;\n  readonly lightFar?: number;\n  readonly lightMargin?: number;\n  readonly followExtent?: number;\n  readonly radius?: number;\n  readonly bias?: number;\n  readonly normalBias?: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "PatchedMaterialRecord",
+      "path": "src/infrastructure/solavis-engine/shadows.ts",
+      "line": 63,
+      "endLine": 68,
+      "text": "interface PatchedMaterialRecord {\n  readonly prevOnBeforeCompile: THREE.Material['onBeforeCompile'];\n  readonly prevCacheKey: THREE.Material['customProgramCacheKey'];\n  readonly wrappedOnBeforeCompile: THREE.Material['onBeforeCompile'];\n  readonly wrappedCacheKey: THREE.Material['customProgramCacheKey'];\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
