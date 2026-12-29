@@ -113,7 +113,7 @@ export class AtlasThreeTerraConaLayer {
   private disposed = false;
   private syncing = false;
   private pendingSync: AtlasThreeTerraConaSyncInput | null = null;
-  private readonly hubScratch: { x: number; z: number; radius: number; active: boolean } = { x: 0, z: 0, radius: 0, active: false };
+  private readonly hubScratch: { x: number; z: number; radius: number; active: boolean; tintHex: number } = { x: 0, z: 0, radius: 0, active: false, tintHex: 0x9c9484 };
   constructor() {
     this.group.name = 'atlas3:terra-cona';
     this.cityBlueprint = new AtlasThreeCityBlueprintLayer(undefined, {

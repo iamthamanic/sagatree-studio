@@ -27,11 +27,13 @@ import type {
   CityBlueprintV1,
 } from '../../../domains/world/city-blueprint';
 import type { AtlasThreeCityBlueprintMaterialKit } from './atlas-three-city-blueprint-materials';
+import { alignLotRotationToStreet, mountCityFoundationPlinths, type PlinthPlacement } from './atlas-three-city-ground-streets';
 import type { LoadedAsset, ResolvedRenderItem } from './atlas-three-terra-cona-types';
 
 const DEG2RAD = Math.PI / 180;
 const MAX_PARK_TREES_MESHY = 1100;
 const DRY_LAND_MIN_Y = TERRA_CONA_RELIEF_WATER_LEVEL + 0.08;
+const REALM_BY_NAME_STYLE = new Map(TERRA_CONA_REALMS.map((r) => [r.name, r.stylePack]));
 
 export type CityBlueprintTreeResources = {
   readonly trunkGeo: THREE.BufferGeometry;
@@ -245,10 +247,10 @@ export function planCityBlueprintMeshyAssets(args: {
     occupied.push({ x: cx, z: cz, r: Math.max(1.8, targetScale * 1.35) });
   });
 
-  // Lots: preserve all visible items for picking/search/editing, instantiate non-overlapping fabric across full city footprint
-  const lotCap = presetId === 'high' ? 420 : presetId === 'lite' ? 120 : 260;
-  const gameLotCap = presetId === 'high' ? 72 : presetId === 'lite' ? 16 : 36;
-  const minLotSpacing = Math.max(1.15, (worldDiameter / Math.sqrt(lotCap)) * 0.42);
+  // Lots: cohesive connected streetfronts across full city footprint (preserve all visible items for picking/search)
+  const lotCap = presetId === 'high' ? 460 : presetId === 'lite' ? 130 : 300;
+  const gameLotCap = presetId === 'high' ? 112 : presetId === 'lite' ? 20 : 64;
+  const minLotSpacing = Math.max(1.02, (worldDiameter / Math.sqrt(lotCap)) * 0.37);
   const minSpacingSq = minLotSpacing * minLotSpacing;
   const cellSize = minLotSpacing;
   const grid = new Map<string, Array<{ x: number; z: number }>>();
@@ -293,7 +295,7 @@ export function planCityBlueprintMeshyAssets(args: {
     const assetId = ov?.assetId ?? resolveBlueprintLotAssetId(realm, lot, idx);
     const bw = Math.max(0.24, lot.w * unitPerCu);
     const bd = Math.max(0.24, lot.d * unitPerCu);
-    const rotRad = ov?.rotationRad !== undefined ? ov.rotationRad : -lot.rot * DEG2RAD;
+    const rotRad = ov?.rotationRad !== undefined ? ov.rotationRad : alignLotRotationToStreet(lot, bp.streets, -lot.rot * DEG2RAD);
     const scale = ov?.scale !== undefined ? ov.scale : 1;
     const targetScale = Math.max(0.58, Math.min(1.55, Math.max(bw, bd) * 1.05 + (lot.floors || 2) * 0.06)) * scale;
     const lx = cx - anchorX;
@@ -334,36 +336,47 @@ export function planCityBlueprintMeshyAssets(args: {
     });
   });
 
-  // Always mount overridden/manual lots first, then spread across the full silhouette deterministically
+  // Always mount overridden/manual lots first, then spread evenly via 2D spatial priority (center + all districts)
   const forcedLots = candidateLots.filter((c) => c.item.hasOverride || c.item.isCustom);
-  const restLots = candidateLots.filter((c) => !c.item.hasOverride && !c.item.isCustom);
-  const stride = Math.max(1, Math.floor(restLots.length / Math.max(1, lotCap * 3)));
+  const restLots = [...candidateLots.filter((c) => !c.item.hasOverride && !c.item.isCustom)].sort((a, b) => a.distSq - b.distSq);
+  const bucketed = new Map<string, typeof restLots>();
+  for (const c of restLots) {
+    const bk = `${Math.floor(c.item.localX / 6.5)},${Math.floor(c.item.localZ / 6.5)}`;
+    const list = bucketed.get(bk) ?? [];
+    list.push(c);
+    bucketed.set(bk, list);
+  }
   const orderedLots = [...forcedLots];
-  for (let offset = 0; offset < stride; offset += 1) {
-    for (let i = offset; i < restLots.length; i += stride) {
-      orderedLots.push(restLots[i]!);
+  const bucketLists = [...bucketed.values()];
+  for (let round = 0; orderedLots.length < candidateLots.length; round += 1) {
+    let added = false;
+    for (const list of bucketLists) {
+      if (round < list.length) { orderedLots.push(list[round]!); added = true; }
     }
+    if (!added) break;
   }
 
-  let gameUsed = 0;
+  const chosenLots: Array<{ c: typeof orderedLots[number]; forced: boolean }> = [];
   for (const c of orderedLots) {
-    if (mountedLots.length >= lotCap && !c.item.hasOverride && !c.item.isCustom) break;
+    const forced = c.item.hasOverride || c.item.isCustom;
+    if (chosenLots.length >= lotCap && !forced) break;
     const lotCx = anchorX + c.item.localX;
     const lotCz = anchorZ + c.item.localZ;
-    if (!c.item.hasOverride && !c.item.isCustom && !canPlace(lotCx, lotCz)) continue;
+    if (!forced && !canPlace(lotCx, lotCz)) continue;
     registerCell(lotCx, lotCz);
-    const useGame = c.item.hasOverride || c.item.isCustom || (gameUsed < gameLotCap && c.distSq <= worldDiameter * worldDiameter * 0.14);
+    chosenLots.push({ c, forced });
+  }
+  const gamePickSet = new Set(
+    chosenLots.filter((x) => !x.forced).sort((a, b) => a.c.distSq - b.c.distSq).slice(0, gameLotCap).map((x) => x.c.item.id),
+  );
+  for (const { c, forced } of chosenLots) {
+    const useGame = forced || gamePickSet.has(c.item.id);
     const lod: 'game' | 'lod1' = useGame ? 'game' : 'lod1';
-    if (useGame) gameUsed += 1;
     mountedLots.push({
-      item: c.item,
-      lod,
+      item: c.item, lod,
       tintHex: resolveBlueprintInstanceTintHex(realm, c.role, c.styleZone, false, c.item.id),
-      castShadow: false,
-      targetScale: c.targetScale,
-      baseCustomName: c.baseCustomName,
-      baseGmNote: c.baseGmNote,
-      baseSecretForPlayers: c.baseSecretForPlayers,
+      castShadow: false, targetScale: c.targetScale,
+      baseCustomName: c.baseCustomName, baseGmNote: c.baseGmNote, baseSecretForPlayers: c.baseSecretForPlayers,
     });
     addPair(c.item.assetId, lod);
   }
@@ -408,7 +421,7 @@ export function planCityBlueprintMeshyAssets(args: {
         assetId: infra.quayAssetId,
         wx: a.wx + nx * offset,
         wz: a.wz + nz * offset,
-        rotRad: Math.atan2(tz, tx),
+        rotRad: Math.atan2(-tz, tx),
         scale: 0.62,
       });
     }
@@ -428,21 +441,15 @@ export function planCityBlueprintMeshyAssets(args: {
   };
 }
 
-function groundBuildingY(
-  wx: number,
-  wz: number,
-  radius: number,
-  sampleY: (x: number, z: number) => number,
-): number {
-  const centerY = sampleY(wx, wz);
+function groundBuildingY(wx: number, wz: number, radius: number, sampleY: (x: number, z: number) => number): number {
+  const rawC = sampleY(wx, wz);
+  const centerY = Number.isFinite(rawC) ? rawC : 0;
   const r = Math.max(0.4, radius * 0.52);
-  const maxCorner = Math.max(
-    centerY,
-    sampleY(wx + r, wz),
-    sampleY(wx - r, wz),
-    sampleY(wx, wz + r),
-    sampleY(wx, wz - r),
-  );
+  let maxCorner = centerY;
+  for (const [ox, oz] of [[r, 0], [-r, 0], [0, r], [0, -r]] as const) {
+    const sy = sampleY(wx + ox, wz + oz);
+    if (Number.isFinite(sy) && sy > maxCorner) maxCorner = sy;
+  }
   return centerY + (maxCorner - centerY) * 0.42 + 0.03;
 }
 
@@ -460,9 +467,8 @@ export function mountCityBlueprintMeshyDetail(args: {
 }): { readonly pickableMeshes: THREE.InstancedMesh[]; readonly mountedInstances: number; readonly treeCount: number } {
   const { group, plan, bp, place, anchorX, anchorZ, worldDiameter, sampleY, materials, glbProvider } = args;
   const pickableMeshes: THREE.InstancedMesh[] = [];
-  const dummy = new THREE.Object3D();
-  const color = new THREE.Color();
-  const shadowMatrices: THREE.Matrix4[] = [];
+  const dummy = new THREE.Object3D(); const color = new THREE.Color();
+  const shadowMatrices: THREE.Matrix4[] = []; const plinths: PlinthPlacement[] = [];
   let mountedInstances = 0;
 
   const mountEntries = (entries: readonly RenderEntry[], tag: string): void => {
@@ -507,14 +513,10 @@ export function mountCityBlueprintMeshyDetail(args: {
           color.setHex(entry.tintHex);
           inst.setColorAt(idx, color);
           if (part === loaded.parts[0]) {
-            const sd = new THREE.Matrix4();
             const sr = Math.max(1.2, loaded.maxHorizRadius * entry.targetScale * 2.1);
-            dummy.position.set(lx, gy + 0.04, lz);
-            dummy.rotation.set(0, entry.item.rotationRad, 0);
-            dummy.scale.set(sr, 1, sr);
-            dummy.updateMatrix();
-            sd.copy(dummy.matrix);
-            shadowMatrices.push(sd);
+            dummy.position.set(lx, gy + 0.04, lz); dummy.rotation.set(0, entry.item.rotationRad, 0); dummy.scale.set(sr, 1, sr); dummy.updateMatrix();
+            shadowMatrices.push(dummy.matrix.clone());
+            plinths.push({ x: lx, y: gy, z: lz, rotationRad: entry.item.rotationRad, radiusWu: Math.max(0.55, loaded.maxHorizRadius * entry.targetScale * 1.1), depthWu: entry.item.landmark ? 2.4 : 2.0 });
           }
         });
         inst.instanceMatrix.needsUpdate = true;
@@ -571,14 +573,12 @@ export function mountCityBlueprintMeshyDetail(args: {
   // Soft instanced contact shadows (#1429 #4)
   if (shadowMatrices.length > 0) {
     const shadows = new THREE.InstancedMesh(materials.contactShadowGeo, materials.contactShadowMat, shadowMatrices.length);
-    shadows.userData.isBlueprintSharedGeo = true;
-    shadows.renderOrder = 1;
+    shadows.userData.isBlueprintSharedGeo = true; shadows.renderOrder = 1;
     shadows.name = `atlas3:city-bp-contact-shadows:${place.slug}`; shadows.userData.atlasShadowRole = 'building-shadow-blob';
     shadowMatrices.forEach((mat, i) => shadows.setMatrixAt(i, mat));
-    shadows.instanceMatrix.needsUpdate = true;
-    shadows.computeBoundingSphere();
-    group.add(shadows);
+    shadows.instanceMatrix.needsUpdate = true; shadows.computeBoundingSphere(); group.add(shadows);
   }
+  mountCityFoundationPlinths({ group, name: `atlas3:city-bp-plinths:${place.slug}`, plinthGeo: materials.unitPlinthGeo, plinthMat: materials.getPlinthMaterial(plan.realm.stylePack, plan.realm.capital), placements: plinths });
 
   // Biome-matched alpha-foliage park trees (cherry in Shima Bay, autumn+pine in Dornell, palms in Al-Dakar, etc.)
   const treesByKind = new Map<TerraConaTreeKind, Array<{ x: number; y: number; z: number; s: number; rot: number }>>();
@@ -666,7 +666,7 @@ export async function buildWorldMeshySettlementsGroup(args: {
   type ClusterEntry = { item: ResolvedRenderItem; scale: number; tintHex: number; baseCustomName: string };
   const byAsset = new Map<string, ClusterEntry[]>();
   const neededAssets = new Set<string>();
-  const shadowMatrices: THREE.Matrix4[] = [];
+  const shadowMatrices: THREE.Matrix4[] = []; const plinths: PlinthPlacement[] = [];
   const dummy = new THREE.Object3D();
 
   for (const place of visible) {
@@ -761,10 +761,9 @@ export async function buildWorldMeshySettlementsGroup(args: {
         inst.setColorAt(idx, color);
         if (part === loaded.parts[0]) {
           const sr = Math.max(1.1, loaded.maxHorizRadius * e.scale * 2.1);
-          dummy.position.set(e.item.worldX, gy + 0.04, e.item.worldZ);
-          dummy.scale.set(sr, 1, sr);
-          dummy.updateMatrix();
+          dummy.position.set(e.item.worldX, gy + 0.04, e.item.worldZ); dummy.scale.set(sr, 1, sr); dummy.updateMatrix();
           shadowMatrices.push(dummy.matrix.clone());
+          plinths.push({ x: e.item.worldX, y: gy, z: e.item.worldZ, rotationRad: e.item.rotationRad, radiusWu: Math.max(0.55, loaded.maxHorizRadius * e.scale * 1.1), depthWu: 1.9, stylePack: REALM_BY_NAME_STYLE.get(e.item.realm) ?? 'euro-civic' });
         }
       });
       inst.instanceMatrix.needsUpdate = true;
@@ -778,13 +777,14 @@ export async function buildWorldMeshySettlementsGroup(args: {
 
   if (shadowMatrices.length > 0) {
     const shadows = new THREE.InstancedMesh(materials.contactShadowGeo, materials.contactShadowMat, shadowMatrices.length);
-    shadows.userData.isBlueprintSharedGeo = true;
-    shadows.renderOrder = 1;
-    shadows.name = 'atlas3:city-bp-settlement-shadows';
+    shadows.userData.isBlueprintSharedGeo = true; shadows.renderOrder = 1; shadows.name = 'atlas3:city-bp-settlement-shadows';
     shadowMatrices.forEach((m, i) => shadows.setMatrixAt(i, m));
-    shadows.instanceMatrix.needsUpdate = true;
-    shadows.computeBoundingSphere();
-    group.add(shadows);
+    shadows.instanceMatrix.needsUpdate = true; shadows.computeBoundingSphere(); group.add(shadows);
+  }
+  const plinthsByStyle = new Map<string, PlinthPlacement[]>();
+  for (const p of plinths) { const sp = p.stylePack ?? 'euro-civic'; const l = plinthsByStyle.get(sp) ?? []; l.push(p); plinthsByStyle.set(sp, l); }
+  for (const [sp, list] of plinthsByStyle) {
+    mountCityFoundationPlinths({ group, name: `atlas3:city-bp-settlement-plinths:${sp}`, plinthGeo: materials.unitPlinthGeo, plinthMat: materials.getPlinthMaterial(sp), placements: list });
   }
 
   group.updateMatrixWorld(true);

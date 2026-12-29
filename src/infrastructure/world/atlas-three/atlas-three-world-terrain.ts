@@ -31,6 +31,7 @@ import {
 import { type AtlasThreeMaterialCloneRegistry } from './atlas-three-material-kit';
 import { AtlasThreePbrMapCache } from './atlas-three-pbr-maps';
 import { enhanceWorldTerrainMaterial } from './atlas-three-terrain-shader';
+import { applyUrbanCoreTerracing } from './atlas-three-city-ground-palettes';
 import { AtlasThreeTerrainTileCache } from './atlas-three-tile-cache';
 import {
   TERRAIN_LOD_LIFT_STEP,
@@ -104,6 +105,7 @@ export class AtlasThreeWorldTerrain {
     mapReady: { value: 0 },
     span: { value: 1200 },
     cityHub: { value: new THREE.Vector4(0, 0, 0, 0) },
+    cityGroundTint: { value: new THREE.Color(0x9c9484) },
     political: { value: 0 },
     politicalMap: { value: null },
     politicalReady: { value: 0 },
@@ -283,6 +285,7 @@ export class AtlasThreeWorldTerrain {
     cityHubZ = 0,
     cityHubRadius = 0,
     cityHubActive = false,
+    cityGroundTintHex?: number,
   ): void {
     this.terraConaUniforms.span.value = Number.isFinite(span) ? span : 1200;
     this.terraConaUniforms.cityHub.value.set(
@@ -291,6 +294,9 @@ export class AtlasThreeWorldTerrain {
       cityHubRadius,
       cityHubActive ? 1 : 0,
     );
+    if (cityGroundTintHex !== undefined && Number.isFinite(cityGroundTintHex)) {
+      this.terraConaUniforms.cityGroundTint.value.setHex(cityGroundTintHex);
+    }
   }
 
   applyStreamingBudget(budget: AtlasStreamingPresetBudget): void {
@@ -427,10 +433,21 @@ export class AtlasThreeWorldTerrain {
 
   sampleElevation(worldX: number, worldZ: number): number {
     if (this.catalog) {
-      return sampleCatalogWorldHeight(this.catalog, worldX, worldZ) + ATLAS_TERRAIN_CHUNK_MAX_LOD * TERRAIN_LOD_LIFT_STEP;
+      const raw = sampleCatalogWorldHeight(this.catalog, worldX, worldZ);
+      let src = this.source;
+      for (const candidate of this.regionSources.values()) {
+        const b = candidate.worldBounds;
+        if (worldX >= b.minX && worldX <= b.maxX && worldZ >= b.minZ && worldZ <= b.maxZ) {
+          src = candidate;
+          break;
+        }
+      }
+      const terraced = src ? applyUrbanCoreTerracing(src, worldX, worldZ, raw) : raw;
+      return terraced + ATLAS_TERRAIN_CHUNK_MAX_LOD * TERRAIN_LOD_LIFT_STEP;
     }
     if (!this.source) return 0;
-    return sampleWorldHeight(this.source, worldX, worldZ) + ATLAS_TERRAIN_CHUNK_MAX_LOD * TERRAIN_LOD_LIFT_STEP;
+    return applyUrbanCoreTerracing(this.source, worldX, worldZ, sampleWorldHeight(this.source, worldX, worldZ))
+      + ATLAS_TERRAIN_CHUNK_MAX_LOD * TERRAIN_LOD_LIFT_STEP;
   }
 
   sync(input: WorldTerrainSyncInput): AtlasWorldTerrainChunkPlan | null {
