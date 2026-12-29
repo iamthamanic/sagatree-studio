@@ -255,7 +255,7 @@ export function mountTerraConaBuildingContactShadows(ctx: TerraConaMaterialsCont
       const r = Math.max(0.45, item.footprintRadius * 0.78) * cityScale;
       dummy.position.set(lx, wy, lz);
       dummy.rotation.set(0, item.rotationRad, 0);
-      dummy.scale.set(r, 1, r);
+      dummy.scale.set(r * (item.scaleX ?? 1), 1, r * (item.scaleZ ?? 1));
       dummy.updateMatrix();
       shadows.setMatrixAt(idx, dummy.matrix);
       idx += 1;

@@ -46,6 +46,10 @@ import {
   buildCommittedSplineRoadExtrasGroup,
   disposeCommittedSplineRoadExtrasGroup,
 } from './atlas-three-road-spline-preview';
+import {
+  buildCommittedStreetPropsGroup,
+  disposeCommittedStreetPropsGroup,
+} from './atlas-three-zone-prop-preview';
 import { sampleHeightfield } from '../../../domains/world/atlas';
 import { sampleTerraConaBaseElevation } from '../../../domains/world/terra-cona';
 import type { AtlasThreeTerraConaLayer } from './atlas-three-terra-cona';
@@ -258,6 +262,54 @@ function syncRuntimeCommittedSplineRoads(ctx: RuntimeSceneSyncContext, fallbackW
   if (roadExtras) host.add(roadExtras);
 }
 
+function hashStreetPropsSignature(objects: readonly import('../../../domains/world/atlas').UnifiedCanvasObject[]): string {
+  let h = 2166136261;
+  const mix = (n: number): void => { h ^= Math.trunc(n) & 0xffffffff; h = Math.imul(h, 16777619) >>> 0; };
+  const mixStr = (s: string): void => { for (let i = 0; i < s.length; i += 1) mix(s.charCodeAt(i)); };
+  for (const o of objects) {
+    mixStr(o.id); mixStr(o.streetPropKind ?? '');
+    mix(Math.round(o.x * 100)); mix(Math.round(o.y * 100));
+    mix(Math.round((o.angle ?? 0) * 100)); mix(Math.round(o.size * 100));
+    mix(Math.round(o.floorLevel ?? 0)); mix(o.secret === true ? 1 : 0);
+  }
+  return h.toString(16);
+}
+
+function syncRuntimeCommittedStreetProps(ctx: RuntimeSceneSyncContext): void {
+  const host = ctx.envRig.committedStreetPropsHost;
+  const visible = Boolean(ctx.doc && ctx.mapScale !== 'interior' && ctx.doc.layers.objects !== false && !ctx.deepIndoorFocus);
+  const propObjs = visible && ctx.doc ? ctx.doc.objects.filter((o) => Boolean(o.streetPropKind) && !(ctx.isPlayerView && o.secret === true)) : [];
+  const terrainRev = ctx.worldMaps.length > 0 ? (ctx.multiMap.worldTerrain.getSource()?.revisionKey ?? '') : '';
+  const isNight = ctx.lightingMode === 'night' || ctx.atmosphereState?.timeOfDay === 'night';
+  const sig = !visible || propObjs.length === 0
+    ? 'empty'
+    : `${ctx.presetId}|${isNight ? 'n' : 'd'}|${ctx.isPlayerView ? 'pl' : 'gm'}|${ctx.terraConaEnabled ? 'tc' : 'no'}|${ctx.mapScale}|${ctx.activeFloorLevel ?? 'all'}|${terrainRev}|${ctx.doc?.heightfield?.assetRef.version ?? 0}|${hashStreetPropsSignature(propObjs)}`;
+  if (host.userData.sig === sig) return;
+  for (const child of [...host.children]) {
+    host.remove(child);
+    if (child instanceof THREE.Group) disposeCommittedStreetPropsGroup(child);
+  }
+  host.userData.sig = sig;
+  if (sig === 'empty' || !ctx.doc) return;
+  const wtSource = ctx.worldMaps.length > 0 ? ctx.multiMap.worldTerrain.getSource() : null;
+  const hf = ctx.doc.heightfield && !ctx.doc.heightfield.biomeOnly ? ctx.doc.heightfield : null;
+  const isTcWorld = ctx.terraConaEnabled && ctx.mapScale === 'world';
+  const propSampleY = wtSource
+    ? (wx: number, wz: number): number => ctx.multiMap.worldTerrain.sampleElevation(wx, wz)
+    : isTcWorld
+      ? (wx: number, wz: number): number => sampleTerraConaBaseElevation(wx, wz) + (hf?.deltaMode ? sampleHeightfield(hf, wx, wz) : 0)
+      : (wx: number, wz: number): number => (hf ? sampleHeightfield(hf, wx, wz) : 0);
+  const built = buildCommittedStreetPropsGroup({
+    doc: ctx.doc,
+    sampleY: propSampleY,
+    presetId: ctx.presetId,
+    isNight,
+    isPlayerView: ctx.isPlayerView,
+    activeFloorLevel: ctx.activeFloorLevel,
+  });
+  if (built) host.add(built);
+}
+
 export function ensureRuntimeMultiMapScene(ctx: RuntimeSceneSyncContext, dtSec?: number): void {
     if (ctx.worldMaps.length > 0) {
       // SWS-04 + Phase 1/2 Multi-Map Scene Graph: shared chunked world terrain +
@@ -328,6 +380,7 @@ export function ensureRuntimeMultiMapScene(ctx: RuntimeSceneSyncContext, dtSec?:
       });
       ctx.applyStyleToMaterials(true);
       syncRuntimeCommittedSplineRoads(ctx, ctx.multiMap.worldTerrain.getSource()?.waterLevel ?? 0);
+      syncRuntimeCommittedStreetProps(ctx);
       ctx.updateSelectionGizmo();
       return;
     }
@@ -374,6 +427,7 @@ export function ensureRuntimeSingleDocScene(ctx: RuntimeSceneSyncContext, key: s
     ctx.lodTier = resolveAtlasGeometryLodTier(ctx.view.span, ctx.mapScale, ctx.presetId, ctx.lodTier);
     ctx.scatterInstanceCount += mounted.scatterInstanceCount;
     syncRuntimeCommittedSplineRoads(ctx, plan.waterLevel);
+    syncRuntimeCommittedStreetProps(ctx);
     ctx.applyLodTierVisibility();
     ctx.plan = plan;
     ctx.fogOverlayHandle = mounted.fogOverlayHandle;

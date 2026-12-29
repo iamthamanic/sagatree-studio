@@ -1379,7 +1379,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "9a584f574cfdb56832bf964e6db83bab69f34e59dc6602b0510265f7aa89d7c0"
+      "sha256": "5a3db99bb2fb895eb44448cb2461a4277e1699e333fc6ed01a1f505609295eb2"
     },
     {
       "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -1452,6 +1452,10 @@
     {
       "path": "src/infrastructure/solavis-engine/world-terrain-scree.ts",
       "sha256": "686870c2aea01b112e74ad16e8f4fb58d2cf45b87fb89a2b205da19819a858ce"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/world-zone-prop-preview.ts",
+      "sha256": "7c55aa737647074263c95a859c9c30c894484cff3bad4f12cd41b4017e2a22e2"
     },
     {
       "path": "src/lib/authenticatedUser.ts",
@@ -10050,6 +10054,46 @@
       "line": 7,
       "endLine": 14,
       "text": "export type SolavisTerrainScreeConfig = {\n  readonly slopeOnsetStart: number;\n  readonly slopeOnsetEnd: number;\n  readonly slopeFadeStart: number;\n  readonly slopeFadeEnd: number;\n  readonly rockBlendRatio: number;\n  readonly layerWeight: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisStreetPropKind",
+      "path": "src/infrastructure/solavis-engine/world-zone-prop-preview.ts",
+      "line": 12,
+      "endLine": 18,
+      "text": "export type SolavisStreetPropKind =\n  | 'lantern'\n  | 'fountain'\n  | 'bench'\n  | 'market_stall'\n  | 'roadside_tree'\n  | 'hedge';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisZonePreviewLot",
+      "path": "src/infrastructure/solavis-engine/world-zone-prop-preview.ts",
+      "line": 20,
+      "endLine": 27,
+      "text": "export type SolavisZonePreviewLot = {\n  readonly x: number;\n  readonly z: number;\n  readonly rotationRad: number;\n  readonly widthWu: number;\n  readonly depthWu: number;\n  readonly valid: boolean;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisZonePropPreviewSpec",
+      "path": "src/infrastructure/solavis-engine/world-zone-prop-preview.ts",
+      "line": 29,
+      "endLine": 40,
+      "text": "export type SolavisZonePropPreviewSpec = {\n  readonly zoneOutlinePoints?: readonly (readonly [number, number])[];\n  readonly zoneClosed?: boolean;\n  readonly zoneLots?: readonly SolavisZonePreviewLot[];\n  readonly propMarker?: {\n    readonly x: number;\n    readonly z: number;\n    readonly radiusWu: number;\n    readonly valid: boolean;\n  } | null;\n  readonly sampleY?: (wx: number, wz: number) => number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisCommittedStreetPropInput",
+      "path": "src/infrastructure/solavis-engine/world-zone-prop-preview.ts",
+      "line": 42,
+      "endLine": 49,
+      "text": "export type SolavisCommittedStreetPropInput = {\n  readonly id: string;\n  readonly kind: SolavisStreetPropKind;\n  readonly x: number;\n  readonly z: number;\n  readonly angleDeg: number;\n  readonly size: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisPropTreeAssets",
+      "path": "src/infrastructure/solavis-engine/world-zone-prop-preview.ts",
+      "line": 51,
+      "endLine": 56,
+      "text": "export type SolavisPropTreeAssets = {\n  readonly trunkGeo: THREE.BufferGeometry;\n  readonly crownGeo: THREE.BufferGeometry;\n  readonly trunkMat?: THREE.Material;\n  readonly crownMat: THREE.Material;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",

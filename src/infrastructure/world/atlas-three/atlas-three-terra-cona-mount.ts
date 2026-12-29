@@ -139,7 +139,7 @@ export function mountTerraConaResolvedInstances(
           const lz = item.localZ;
           const wx = anchorX + lx;
           const wz = anchorZ + lz;
-          const r = item.footprintRadius * 0.55 * cityScale;
+          const r = item.footprintRadius * 0.55 * cityScale * Math.max(item.scaleX ?? 1, item.scaleZ ?? 1);
           const centerY = sampleY(wx, wz);
           const maxCornerY = Math.max(
             centerY,
@@ -151,7 +151,8 @@ export function mountTerraConaResolvedInstances(
           const groundY = centerY + (maxCornerY - centerY) * 0.45 + 0.04 * cityScale;
           dummy.position.set(lx, groundY, lz);
           dummy.rotation.set(0, item.rotationRad, 0);
-          dummy.scale.setScalar(item.scale * cityScale);
+          const sx = item.scaleX ?? 1; const sz = item.scaleZ ?? 1;
+          dummy.scale.set(item.scale * cityScale * sx, item.scale * cityScale, item.scale * cityScale * sz);
           dummy.updateMatrix();
           inst.setMatrixAt(index, dummy.matrix);
         });
@@ -468,6 +469,8 @@ export async function ensureTerraConaCustomBuildings(
         localZ,
         rotationRad: b.rotationRad,
         scale: b.scale,
+        ...(b.scaleX !== undefined ? { scaleX: b.scaleX } : {}),
+        ...(b.scaleZ !== undefined ? { scaleZ: b.scaleZ } : {}),
         footprintRadius: b.landmark ? 2.2 : 1.5,
         isCustom: true,
         hasOverride: false,

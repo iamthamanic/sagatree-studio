@@ -54,10 +54,12 @@ import {
   setRuntimePlacementPreview,
   setRuntimeRoadSplinePreview,
   setRuntimeTerrainBrushPreview,
+  setRuntimeZonePropPreview,
   zoomRuntimeByFactorAtScreen,
 } from './atlas-three-runtime-viewport';
 import type { AtlasThreeTerrainBrushSpec } from './atlas-three-terrain-brush';
 import type { AtlasThreeRoadSplinePreviewSpec } from './atlas-three-road-spline-preview';
+import type { AtlasThreeZonePropPreviewSpec } from './atlas-three-zone-prop-preview';
 import {
   clearRuntimeRoot,
   emitRuntimeProjectedPins,
@@ -265,7 +267,7 @@ export class AtlasThreeRuntime {
       this.fill,
       this.fill.target,
       this.root,
-      this.envRig.gizmoGroup, this.envRig.placementGhostGroup, this.envRig.terrainBrush.group, this.envRig.roadSplinePreview.group, this.envRig.committedSplineRoadsHost,
+      this.envRig.gizmoGroup, this.envRig.placementGhostGroup, this.envRig.terrainBrush.group, this.envRig.roadSplinePreview.group, this.envRig.committedSplineRoadsHost, this.envRig.zonePropPreview.group, this.envRig.committedStreetPropsHost,
     );
 
     this.onContextLostListener = (ev: Event) => {
@@ -465,6 +467,7 @@ export class AtlasThreeRuntime {
   snapTerraConaWorldPointToStreet(worldX: number, worldZ: number) { return this.terraCona?.snapWorldPointToActiveStreet(worldX, worldZ) ?? null; }
   setTerrainBrushPreview(spec: AtlasThreeTerrainBrushSpec | null): void { setRuntimeTerrainBrushPreview(this.ctx(), spec); }
   setRoadSplinePreview(spec: AtlasThreeRoadSplinePreviewSpec | null): void { setRuntimeRoadSplinePreview(this.ctx(), spec); }
+  setZonePropPreview(spec: AtlasThreeZonePropPreviewSpec | null): void { setRuntimeZonePropPreview(this.ctx(), spec); }
 
   getTerraConaBuildingHitById(buildingId: string): TerraConaBuildingPickHit | null {
     if (this.disposed || !this.terraConaEnabled || !this.terraCona) return null;

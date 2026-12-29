@@ -53,7 +53,6 @@
     "src/domains/world/atlas/map-edit-ops.ts": 815,
     "src/domains/world/atlas/party-map-projection.ts": 1026,
     "src/domains/world/atlas/settlement-generator.ts": 1146,
-    "src/domains/world/atlas/unified-canvas-doc.ts": 831,
     "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts": 993,
     "src/infrastructure/character/avatar/character-studio-runtime.ts": 991,
     "src/infrastructure/character/liveact/liveact-engine.ts": 940,

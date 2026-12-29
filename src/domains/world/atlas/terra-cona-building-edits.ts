@@ -114,6 +114,9 @@ export type TerraConaInteriorOptionsFields = {
   readonly interiorSecretForPlayers?: boolean;
 };
 
+export const TERRA_CONA_BUILDING_STRETCH_MIN = 0.55 as const;
+export const TERRA_CONA_BUILDING_STRETCH_MAX = 2.2 as const;
+
 export type TerraConaBuildingOverride = {
   readonly id: string;
   readonly deleted?: boolean;
@@ -121,6 +124,8 @@ export type TerraConaBuildingOverride = {
   readonly z?: number;
   readonly rotationRad?: number;
   readonly scale?: number;
+  readonly scaleX?: number;
+  readonly scaleZ?: number;
   readonly assetId?: string;
   readonly customName?: string;
   readonly gmNote?: string;
@@ -133,6 +138,8 @@ export type TerraConaCustomBuilding = {
   readonly z: number;
   readonly rotationRad: number;
   readonly scale: number;
+  readonly scaleX?: number;
+  readonly scaleZ?: number;
   readonly capital: string;
   readonly realm: string;
   readonly landmark: boolean;
@@ -157,6 +164,120 @@ function clamp(v: number, min: number, max: number): number {
 function round3(v: number): number {
   const r = Math.round(v * 1000) / 1000;
   return r === 0 ? 0 : r;
+}
+
+export function clampBuildingStretchScale(raw: unknown): number {
+  if (!isFiniteNum(raw)) return 1;
+  return round3(clamp(raw, TERRA_CONA_BUILDING_STRETCH_MIN, TERRA_CONA_BUILDING_STRETCH_MAX));
+}
+
+export function computeBuildingPlinthFootprint(
+  baseWidthWu: number,
+  baseDepthWu: number,
+  scale: number,
+  scaleX = 1,
+  scaleZ = 1,
+): { readonly widthWu: number; readonly depthWu: number } {
+  const bw = isFiniteNum(baseWidthWu) ? Math.max(0.5, baseWidthWu) : 3;
+  const bd = isFiniteNum(baseDepthWu) ? Math.max(0.5, baseDepthWu) : 3;
+  const s = isFiniteNum(scale) ? Math.max(0.1, scale) : 1;
+  const sx = clampBuildingStretchScale(scaleX);
+  const sz = clampBuildingStretchScale(scaleZ);
+  return {
+    widthWu: round3(bw * s * sx),
+    depthWu: round3(bd * s * sz),
+  };
+}
+
+export type BuildingStretchValidationResult = {
+  readonly valid: boolean;
+  readonly reason?: 'water' | 'road';
+  readonly widthWu: number;
+  readonly depthWu: number;
+};
+
+/** Reject building stretches whose rotated footprint (center + 4 corners + 4 mid-edges + OBB-road distance) clips water or road corridors. */
+export function validateBuildingStretchPlacement(input: {
+  readonly x: number;
+  readonly z: number;
+  readonly rotationRad: number;
+  readonly baseWidthWu: number;
+  readonly baseDepthWu: number;
+  readonly scale: number;
+  readonly scaleX: number;
+  readonly scaleZ: number;
+  readonly waterLevel?: number;
+  readonly sampleY?: (wx: number, wz: number) => number;
+  readonly roadSegments?: readonly {
+    readonly ax: number;
+    readonly az: number;
+    readonly bx: number;
+    readonly bz: number;
+    readonly halfWidthWu: number;
+  }[];
+}): BuildingStretchValidationResult {
+  const fp = computeBuildingPlinthFootprint(
+    input.baseWidthWu,
+    input.baseDepthWu,
+    input.scale,
+    input.scaleX,
+    input.scaleZ,
+  );
+  if (!isFiniteNum(input.x) || !isFiniteNum(input.z) || !isFiniteNum(input.rotationRad)) {
+    return { valid: false, reason: 'water', widthWu: fp.widthWu, depthWu: fp.depthWu };
+  }
+  const hw = fp.widthWu * 0.5;
+  const hd = fp.depthWu * 0.5;
+  const cos = Math.cos(input.rotationRad);
+  const sin = Math.sin(input.rotationRad);
+  const toWorld = (lx: number, lz: number): readonly [number, number] => [
+    input.x + lx * cos + lz * sin,
+    input.z - lx * sin + lz * cos,
+  ];
+  const samples: Array<readonly [number, number]> = [
+    [input.x, input.z],
+    toWorld(-hw, -hd), toWorld(hw, -hd), toWorld(hw, hd), toWorld(-hw, hd),
+    toWorld(0, -hd), toWorld(0, hd), toWorld(-hw, 0), toWorld(hw, 0),
+  ];
+  const wl = isFiniteNum(input.waterLevel) ? input.waterLevel : 0;
+  if (input.sampleY) {
+    for (const [sx, sz] of samples) {
+      const y = input.sampleY(sx, sz);
+      if (!isFiniteNum(y) || y < wl + 0.14) {
+        return { valid: false, reason: 'water', widthWu: fp.widthWu, depthWu: fp.depthWu };
+      }
+    }
+  }
+  if (input.roadSegments && input.roadSegments.length > 0) {
+    for (const seg of input.roadSegments) {
+      if (!isFiniteNum(seg.ax) || !isFiniteNum(seg.az) || !isFiniteNum(seg.bx) || !isFiniteNum(seg.bz) || !isFiniteNum(seg.halfWidthWu)) {
+        return { valid: false, reason: 'road', widthWu: fp.widthWu, depthWu: fp.depthWu };
+      }
+      const roadPad = Math.max(1.2, seg.halfWidthWu) + 0.35;
+      // Check road segment against OBB in building-local space so wide buildings cannot straddle narrow alleys.
+      const toLocal = (wx: number, wz: number): readonly [number, number] => {
+        const rx = wx - input.x;
+        const rz = wz - input.z;
+        return [rx * cos - rz * sin, rx * sin + rz * cos];
+      };
+      const [lax, laz] = toLocal(seg.ax, seg.az);
+      const [lbx, lbz] = toLocal(seg.bx, seg.bz);
+      const ldx = lbx - lax;
+      const ldz = lbz - laz;
+      const steps = Math.max(2, Math.ceil(Math.hypot(ldx, ldz) / 1.5));
+      for (let i = 0; i <= steps; i += 1) {
+        const t = i / steps;
+        const px = lax + ldx * t;
+        const pz = laz + ldz * t;
+        const cx = clamp(px, -hw, hw);
+        const cz = clamp(pz, -hd, hd);
+        if (Math.hypot(px - cx, pz - cz) < roadPad) {
+          return { valid: false, reason: 'road', widthWu: fp.widthWu, depthWu: fp.depthWu };
+        }
+      }
+    }
+  }
+  return { valid: true, widthWu: fp.widthWu, depthWu: fp.depthWu };
 }
 
 export function nextTerraConaInteriorSeedOffset(current?: number): number {
@@ -274,6 +395,8 @@ export function parseTerraConaBuildingOverride(
     z?: number;
     rotationRad?: number;
     scale?: number;
+    scaleX?: number;
+    scaleZ?: number;
     assetId?: string;
     customName?: string;
     gmNote?: string;
@@ -290,6 +413,8 @@ export function parseTerraConaBuildingOverride(
   if (isFiniteNum(r.z)) out.z = round3(clamp(r.z * tx.scaleZ + tx.offsetZ, 0, TERRA_CONA_EDITS_MAX_COORD));
   if (isFiniteNum(r.rotationRad)) out.rotationRad = normalizeAngleRad(r.rotationRad);
   if (isFiniteNum(r.scale)) out.scale = round3(clamp(r.scale, 0.35, 3.5));
+  if (isFiniteNum(r.scaleX)) out.scaleX = clampBuildingStretchScale(r.scaleX);
+  if (isFiniteNum(r.scaleZ)) out.scaleZ = clampBuildingStretchScale(r.scaleZ);
   if (isValidTerraConaAssetId(r.assetId)) out.assetId = remapLegacyTerraConaAssetId(r.assetId);
   const customName = cleanText(r.customName, CUSTOM_NAME_MAX_LEN);
   if (customName) out.customName = customName;
@@ -303,6 +428,8 @@ export function parseTerraConaBuildingOverride(
     out.z === undefined &&
     out.rotationRad === undefined &&
     out.scale === undefined &&
+    out.scaleX === undefined &&
+    out.scaleZ === undefined &&
     out.assetId === undefined &&
     out.customName === undefined &&
     out.gmNote === undefined &&
@@ -334,6 +461,8 @@ export function parseTerraConaCustomBuilding(
   const customName = cleanText(r.customName, CUSTOM_NAME_MAX_LEN);
   const gmNote = cleanText(r.gmNote, GM_NOTE_MAX_LEN);
   const interior = parseInteriorOptions(r);
+  const scaleX = isFiniteNum(r.scaleX) ? clampBuildingStretchScale(r.scaleX) : undefined;
+  const scaleZ = isFiniteNum(r.scaleZ) ? clampBuildingStretchScale(r.scaleZ) : undefined;
 
   return {
     id: r.id,
@@ -342,6 +471,8 @@ export function parseTerraConaCustomBuilding(
     z: round3(clamp(r.z * tx.scaleZ + tx.offsetZ, 0, TERRA_CONA_EDITS_MAX_COORD)),
     rotationRad: isFiniteNum(r.rotationRad) ? normalizeAngleRad(r.rotationRad) : 0,
     scale: isFiniteNum(r.scale) ? round3(clamp(r.scale, 0.35, 3.5)) : 1,
+    ...(scaleX !== undefined && scaleX !== 1 ? { scaleX } : {}),
+    ...(scaleZ !== undefined && scaleZ !== 1 ? { scaleZ } : {}),
     capital,
     realm,
     landmark: r.landmark === true,
@@ -560,18 +691,20 @@ export function fingerprintTerraConaGeometryEdits(
       o.z === undefined &&
       o.rotationRad === undefined &&
       o.scale === undefined &&
+      o.scaleX === undefined &&
+      o.scaleZ === undefined &&
       o.assetId === undefined
     ) {
       continue;
     }
     feed(
-      `${o.id}\0${o.deleted ? 'D' : ''}\0${o.x ?? ''}\0${o.z ?? ''}\0${o.rotationRad ?? ''}\0${o.scale ?? ''}\0${o.assetId ?? ''}\n`,
+      `${o.id}\0${o.deleted ? 'D' : ''}\0${o.x ?? ''}\0${o.z ?? ''}\0${o.rotationRad ?? ''}\0${o.scale ?? ''}\0${o.scaleX ?? ''}\0${o.scaleZ ?? ''}\0${o.assetId ?? ''}\n`,
     );
   }
   feed(`cu\0${state.customBuildings.length}\n`);
   for (const b of state.customBuildings) {
     feed(
-      `${b.id}\0${b.assetId}\0${b.x}\0${b.z}\0${b.rotationRad}\0${b.scale}\0${b.capital}\0${b.realm}\0${b.landmark ? 'L' : 'F'}\n`,
+      `${b.id}\0${b.assetId}\0${b.x}\0${b.z}\0${b.rotationRad}\0${b.scale}\0${b.scaleX ?? ''}\0${b.scaleZ ?? ''}\0${b.capital}\0${b.realm}\0${b.landmark ? 'L' : 'F'}\n`,
     );
   }
   return (h >>> 0).toString(36);
@@ -594,13 +727,13 @@ export function fingerprintTerraConaBuildingEdits(
   for (const k of ovKeys) {
     const o = state.overrides[k]!;
     feed(
-      `${o.id}\0${o.deleted ? 'D' : ''}\0${o.x ?? ''}\0${o.z ?? ''}\0${o.rotationRad ?? ''}\0${o.scale ?? ''}\0${o.assetId ?? ''}\0${o.customName ?? ''}\0${o.gmNote ?? ''}\0${o.interiorUpperFloors ?? ''}\0${o.interiorHasCellar === undefined ? '' : o.interiorHasCellar ? '1' : '0'}\0${o.interiorHasSecretDungeon === undefined ? '' : o.interiorHasSecretDungeon ? '1' : '0'}\0${o.interiorDungeonTheme ?? ''}\0${o.interiorSeedOffset ?? ''}\0${o.interiorSecretForPlayers === undefined ? '' : o.interiorSecretForPlayers ? '1' : '0'}\n`,
+      `${o.id}\0${o.deleted ? 'D' : ''}\0${o.x ?? ''}\0${o.z ?? ''}\0${o.rotationRad ?? ''}\0${o.scale ?? ''}\0${o.scaleX ?? ''}\0${o.scaleZ ?? ''}\0${o.assetId ?? ''}\0${o.customName ?? ''}\0${o.gmNote ?? ''}\0${o.interiorUpperFloors ?? ''}\0${o.interiorHasCellar === undefined ? '' : o.interiorHasCellar ? '1' : '0'}\0${o.interiorHasSecretDungeon === undefined ? '' : o.interiorHasSecretDungeon ? '1' : '0'}\0${o.interiorDungeonTheme ?? ''}\0${o.interiorSeedOffset ?? ''}\0${o.interiorSecretForPlayers === undefined ? '' : o.interiorSecretForPlayers ? '1' : '0'}\n`,
     );
   }
   feed(`cu\0${state.customBuildings.length}\n`);
   for (const b of state.customBuildings) {
     feed(
-      `${b.id}\0${b.assetId}\0${b.x}\0${b.z}\0${b.rotationRad}\0${b.scale}\0${b.capital}\0${b.realm}\0${b.landmark ? 'L' : 'F'}\0${b.customName ?? ''}\0${b.gmNote ?? ''}\0${b.interiorUpperFloors ?? ''}\0${b.interiorHasCellar === undefined ? '' : b.interiorHasCellar ? '1' : '0'}\0${b.interiorHasSecretDungeon === undefined ? '' : b.interiorHasSecretDungeon ? '1' : '0'}\0${b.interiorDungeonTheme ?? ''}\0${b.interiorSeedOffset ?? ''}\0${b.interiorSecretForPlayers === undefined ? '' : b.interiorSecretForPlayers ? '1' : '0'}\n`,
+      `${b.id}\0${b.assetId}\0${b.x}\0${b.z}\0${b.rotationRad}\0${b.scale}\0${b.scaleX ?? ''}\0${b.scaleZ ?? ''}\0${b.capital}\0${b.realm}\0${b.landmark ? 'L' : 'F'}\0${b.customName ?? ''}\0${b.gmNote ?? ''}\0${b.interiorUpperFloors ?? ''}\0${b.interiorHasCellar === undefined ? '' : b.interiorHasCellar ? '1' : '0'}\0${b.interiorHasSecretDungeon === undefined ? '' : b.interiorHasSecretDungeon ? '1' : '0'}\0${b.interiorDungeonTheme ?? ''}\0${b.interiorSeedOffset ?? ''}\0${b.interiorSecretForPlayers === undefined ? '' : b.interiorSecretForPlayers ? '1' : '0'}\n`,
     );
   }
   return (h >>> 0).toString(36);
