@@ -2,7 +2,7 @@
 /**
  * atlas-slice2-zero-boxes-meshy-cities.self-test.mjs — Verification for Atlas Slice 2:
  *  - Zero BoxGeometry / unitBoxGeo / unitRoofGeo / cube beacons / yellow capital rings in city-blueprint 3D modules
- *  - Physical building metadata (widthM, depthM, heightM, archetype, roofStyle, defaultBasement) on all 74 assets
+ *  - Physical building metadata (widthM, depthM, heightM, archetype, roofStyle, defaultBasement) on all 54 assets
  *  - Deterministic height-derived upper floor counts (cottage 0, townhouse 2, elven spire 4, cathedral 1–2)
  *  - Culture-strict blueprint asset mapping across ALL 23 capitals + sample settlements (0 cross-culture leaks!)
  *  - Unified headless mount & disposal (no overlapping legacy capital group when blueprint is active)
@@ -68,8 +68,8 @@ await esbuild.build({
 try {
   const mod = await import(pathToFileURL(bundlePath).href);
 
-  // 4) Physical metadata coverage for ALL 74 unique assets (54 Meshy + 20 CC0 Blender regional kit)
-  assert.equal(mod.TERRA_CONA_ASSET_CATALOG.length, 74, 'Catalog must contain 74 unique assets');
+  // 4) Physical metadata coverage for ALL 54 unique assets
+  assert.equal(mod.TERRA_CONA_ASSET_CATALOG.length, 54, 'Catalog must contain 54 unique assets');
   const validArchetypes = new Set([
     'tavern', 'smithy', 'temple_cathedral', 'townhouse', 'canal_house', 'warehouse',
     'market_hall', 'palace_civic', 'fortress_gate', 'cottage', 'tower', 'manor',
@@ -194,7 +194,7 @@ try {
   terraLayer.dispose();
 
   console.log(
-    `Atlas Slice 2 self-test PASSED: 0 BoxGeometry/cube markers, 74 physical metas verified, ` +
+    `Atlas Slice 2 self-test PASSED: 0 BoxGeometry/cube markers, 54 physical metas verified, ` +
       `${checkedLandmarks} landmarks + ${checkedLots} sampled lots mapped across 23 capitals + 5 settlements with 0 cross-culture leaks (atlas-three-terra-cona.ts=${tcLoc} LOC).`,
   );
 } finally {

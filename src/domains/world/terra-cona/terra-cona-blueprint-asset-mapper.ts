@@ -1,6 +1,6 @@
 /**
  * terra-cona-blueprint-asset-mapper — Culture-strict mapping from CityBlueprintV1 prototype GLB/role/zone
- * entries to the 74 real assets (54 Meshy + 20 CC0-1.0 Blender regional kit) in `TERRA_CONA_ASSET_CATALOG`.
+ * entries to the 54 real Meshy GLBs in `TERRA_CONA_ASSET_CATALOG` (zero cross-culture leaks).
  * Location: src/domains/world/terra-cona/terra-cona-blueprint-asset-mapper.ts
  *
  * Pure domain — no React / Three.js / Host SDKs / Math.random / Date.now.
@@ -63,71 +63,71 @@ const STYLE_PACK_INFRA: Readonly<Record<TerraConaStylePackId, BlueprintInfraAsse
   orkland: { bridgeAssetId: 'infra-city-bridge-arch', quayAssetId: 'infra-quay-wall-stone', gateAssetId: 'p7-ork-spiked-gate', wallStyle: 'basalt' },
 };
 
-/** Maps every prototype CityBlueprintV1 GLB name to ordered real Meshy/CC0 regional catalog candidates. */
+/** Maps every prototype CityBlueprintV1 GLB name to ordered real Meshy catalog candidates. */
 const PROTO_GLB_CANDIDATES: Readonly<Record<string, readonly string[]>> = {
-  'berlin-limestone-block': ['rk-euro-berlin-block', 'rk-euro-berlin-corner', 'euro-karree-haussmann-v1'],
-  'desert-bazaar-hall-v1': ['rk-desert-bazaar-hall', 'p5-af-market-terrace'],
-  'desert-caravanserai-v1': ['rk-desert-courtyard-house', 'rk-desert-bazaar-hall', 'p5-af-compound-wide'],
-  'desert-courtyard-hall-v1': ['rk-desert-courtyard-house', 'p5-af-compound-wide'],
+  'berlin-limestone-block': ['euro-karree-haussmann-v1', 'euro-karree-straight-v2'],
+  'desert-bazaar-hall-v1': ['p5-af-market-terrace', 'p5-af-compound-wide'],
+  'desert-caravanserai-v1': ['p5-af-compound-wide', 'p5-af-adobe-palace'],
+  'desert-courtyard-hall-v1': ['p5-af-compound-wide', 'p5-af-adobe-palace'],
   'desert-dome-palace-v1': ['p5-af-adobe-palace'],
-  'desert-mudbrick-row-v1': ['rk-desert-windtower-row', 'rk-desert-courtyard-house', 'desert-windtower-house-v1'],
+  'desert-mudbrick-row-v1': ['desert-windtower-house-v1', 'p5-af-tower-house-b'],
   'desert-observatory-v1': ['p5-af-tower-house-a', 'p5-af-adobe-palace'],
   'desert-spire-tower-v1': ['p5-af-tower-house-a', 'p5-af-adobe-palace'],
-  'desert-windtower-house-v1': ['rk-desert-windtower-row', 'desert-windtower-house-v1'],
-  'dungeon-crypt-hatch': ['p7-ork-spiked-gate', 'p3-st-fortress-gate', 'p4-la-stepped-pyramid', 'p2-jp-torii-grand', 'p5-af-tower-house-a', 'rk-euro-harbor-warehouse'],
-  'dwarf-forge-hall-v1': ['p7-ork-foundry-forge', 'rk-ork-basalt-longhouse', 'euro-rathaus-bavaria-v1'],
-  'elven-palace-hall-v1': ['p7-lm-elven-spire', 'rk-elven-spire-house'],
-  'elven-spire-house-v1': ['rk-elven-spire-house', 'rk-elven-garden-villa', 'euro-karree-haussmann-v1', 'p7-lm-elven-spire'],
-  'elven-villa-garden-v1': ['rk-elven-garden-villa', 'rk-elven-spire-house', 'euro-karree-haussmann-v1'],
-  'euro-boulevard-block-v1': ['rk-euro-berlin-block', 'rk-euro-berlin-corner', 'euro-karree-haussmann-v1', 'rk-elven-garden-villa', 'rk-elven-spire-house'],
-  'euro-brick-townhouse': ['rk-euro-canal-gable', 'euro-canal-brick-v1', 'euro-canal-brick-v2', 'rk-fachwerk-townhouse'],
-  'euro-canal-gable-ochre': ['rk-euro-canal-gable', 'rk-euro-berlin-block', 'euro-canal-brick-v1'],
-  'euro-canal-gable-red': ['rk-euro-canal-gable', 'rk-euro-harbor-warehouse', 'euro-canal-brick-v1', 'euro-canal-brick-v2'],
-  'euro-canal-house-v1': ['rk-euro-canal-gable', 'euro-canal-brick-v1', 'euro-canal-brick-v2'],
-  'euro-canal-merchant-v1': ['rk-euro-harbor-warehouse', 'rk-euro-canal-gable', 'euro-canal-brick-v2'],
+  'desert-windtower-house-v1': ['desert-windtower-house-v1', 'p5-af-tower-house-a'],
+  'dungeon-crypt-hatch': ['p7-ork-spiked-gate', 'p3-st-fortress-gate', 'p4-la-stepped-pyramid', 'p2-jp-torii-grand', 'p5-af-tower-house-a', 'euro-canal-brick-v2'],
+  'dwarf-forge-hall-v1': ['p7-ork-foundry-forge', 'euro-rathaus-bavaria-v1', 'euro-canal-brick-v2'],
+  'elven-palace-hall-v1': ['p7-lm-elven-spire', 'euro-cathedral-gothic-v1'],
+  'elven-spire-house-v1': ['p7-lm-elven-spire', 'euro-karree-haussmann-v1'],
+  'elven-villa-garden-v1': ['euro-karree-haussmann-v1', 'euro-karree-straight-v2'],
+  'euro-boulevard-block-v1': ['euro-karree-haussmann-v1', 'euro-karree-corner-chamfer', 'euro-karree-straight-v2', 'euro-karree-corner-90'],
+  'euro-brick-townhouse': ['euro-canal-brick-v1', 'euro-karree-straight-v1', 'euro-karree-corner-90', 'euro-canal-brick-v2'],
+  'euro-canal-gable-ochre': ['euro-canal-brick-v1', 'euro-karree-straight-v1', 'euro-canal-brick-v2'],
+  'euro-canal-gable-red': ['euro-canal-brick-v2', 'euro-canal-brick-v1', 'euro-karree-straight-v1'],
+  'euro-canal-house-v1': ['euro-canal-brick-v1', 'euro-canal-brick-v2'],
+  'euro-canal-merchant-v1': ['euro-canal-brick-v2', 'euro-canal-brick-v1'],
   'euro-cathedral-dome-v1': ['euro-cathedral-dome-v1', 'p7-lm-marble-duomo', 'p7-lm-gaudi-cathedral'],
   'euro-cathedral-gothic-v1': ['euro-cathedral-gothic-v1', 'p7-lm-marble-duomo', 'euro-rathaus-bavaria-v1'],
-  'euro-civic-townhouse': ['rk-euro-berlin-block', 'rk-euro-berlin-corner', 'rk-fachwerk-townhouse', 'euro-karree-straight-v1', 'euro-karree-straight-v2'],
-  'euro-gable-alpine-v1': ['rk-alpine-gable-chalet', 'rk-fachwerk-townhouse', 'rk-nordic-timber-hall', 'euro-karree-straight-v1'],
-  'euro-gable-slate-v1': ['rk-fachwerk-corner-tavern', 'rk-euro-canal-gable', 'rk-nordic-timber-hall', 'euro-karree-corner-90'],
-  'euro-gothic-townhouse-v1': ['rk-fachwerk-townhouse', 'rk-euro-canal-gable', 'euro-karree-straight-v1', 'euro-karree-straight-v2'],
-  'euro-guild-hall-v1': ['euro-rathaus-bavaria-v1', 'rk-euro-berlin-corner', 'rk-fachwerk-corner-tavern', 'euro-karree-corner-90'],
+  'euro-civic-townhouse': ['euro-karree-straight-v2', 'euro-karree-haussmann-v1', 'euro-karree-corner-chamfer', 'euro-karree-straight-v1', 'euro-karree-corner-90'],
+  'euro-gable-alpine-v1': ['euro-karree-straight-v1', 'euro-karree-corner-90', 'euro-canal-brick-v1', 'euro-rathaus-bavaria-v1'],
+  'euro-gable-slate-v1': ['euro-canal-brick-v2', 'euro-karree-corner-90', 'euro-karree-straight-v1'],
+  'euro-gothic-townhouse-v1': ['euro-karree-straight-v1', 'euro-karree-corner-90', 'euro-canal-brick-v1', 'euro-cathedral-gothic-v1'],
+  'euro-guild-hall-v1': ['euro-rathaus-bavaria-v1', 'euro-karree-haussmann-v1', 'euro-karree-corner-chamfer'],
   'euro-palace-civic-v1': ['euro-rathaus-bavaria-v1', 'euro-cathedral-dome-v1', 'p7-lm-elven-spire'],
   'euro-rathaus-bavaria-v1': ['euro-rathaus-bavaria-v1', 'euro-cathedral-dome-v1'],
-  'euro-stone-townhouse-v1': ['rk-euro-berlin-block', 'rk-med-colonnade-corner', 'rk-med-terracotta-villa', 'rk-fachwerk-townhouse', 'euro-karree-straight-v1', 'euro-karree-corner-chamfer'],
-  'euro-timber-house-v1': ['rk-fachwerk-townhouse', 'rk-fachwerk-corner-tavern', 'rk-alpine-gable-chalet', 'euro-karree-straight-v1'],
-  'euro-townhouse-timber-v1': ['rk-fachwerk-townhouse', 'rk-alpine-gable-chalet', 'rk-nordic-timber-hall'],
+  'euro-stone-townhouse-v1': ['euro-karree-straight-v1', 'euro-karree-corner-90', 'euro-karree-corner-chamfer', 'euro-karree-haussmann-v1', 'euro-karree-straight-v2'],
+  'euro-timber-house-v1': ['euro-karree-straight-v1', 'euro-canal-brick-v1', 'euro-karree-corner-90'],
+  'euro-townhouse-timber-v1': ['euro-karree-straight-v1', 'euro-karree-straight-v2', 'euro-karree-corner-90'],
   'euro-triumph-gate-v1': ['p7-lm-dornell-gate', 'euro-triumph-gate-v1'],
   'infra-city-bridge-arch': ['infra-city-bridge-arch', 'p4-la-lagoon-causeway', 'p2-jp-harbor-pier', 'p5-af-tropical-pier'],
   'infra-quay-wall-stone': ['infra-quay-wall-stone', 'p2-jp-harbor-pier', 'p5-af-tropical-pier'],
   'jp-castle-keep-v1': ['p2-jp-castle-keep'],
-  'jp-harbor-house-v1': ['rk-jp-machiya-corner', 'rk-jp-machiya-row', 'p2-jp-machiya-corner'],
-  'jp-machiya-house-v1': ['rk-jp-machiya-row', 'rk-jp-machiya-corner', 'p2-jp-machiya-narrow', 'p2-jp-machiya-corner'],
+  'jp-harbor-house-v1': ['p2-jp-machiya-corner', 'p2-jp-machiya-narrow'],
+  'jp-machiya-house-v1': ['p2-jp-machiya-narrow', 'p2-jp-machiya-corner'],
   'jp-onsen-hall-v1': ['p2-jp-teahouse-courtyard', 'p2-jp-pagoda-tall'],
   'jp-shrine-gate-v1': ['p2-jp-torii-grand'],
-  'jp-wooden-hall-v1': ['p2-jp-teahouse-courtyard', 'rk-jp-machiya-corner', 'p2-jp-machiya-corner'],
+  'jp-wooden-hall-v1': ['p2-jp-teahouse-courtyard', 'p2-jp-machiya-corner', 'p2-jp-pagoda-tall'],
   'med-amphitheater-v1': ['medit-amphitheater-v1', 'euro-cathedral-dome-v1'],
-  'med-colonnade-house-v1': ['rk-med-colonnade-corner', 'rk-med-terracotta-villa', 'rk-colonial-balcony-house', 'euro-karree-corner-chamfer', 'euro-karree-straight-v1'],
-  'med-courtyard-villa-v1': ['rk-med-terracotta-villa', 'rk-med-colonnade-corner', 'p4-la-hillside-house-a', 'p4-la-hillside-house-b'],
+  'med-colonnade-house-v1': ['euro-karree-haussmann-v1', 'euro-karree-corner-chamfer', 'euro-karree-straight-v2', 'p4-la-colonial-house-ochre'],
+  'med-courtyard-villa-v1': ['euro-karree-straight-v2', 'euro-karree-corner-chamfer', 'p4-la-hillside-house-b'],
   'med-forum-palace-v1': ['p7-lm-gaudi-cathedral', 'euro-cathedral-dome-v1', 'p4-la-hill-citadel'],
-  'med-terracotta-villa-v1': ['rk-med-terracotta-villa', 'rk-med-colonnade-corner', 'p4-la-colonial-house-terracotta', 'euro-karree-straight-v2'],
-  'med-townhouse-ochre-v1': ['rk-med-colonnade-corner', 'rk-med-terracotta-villa', 'rk-colonial-balcony-house', 'p4-la-colonial-house-ochre', 'p4-la-colonial-house-teal'],
-  'nordic-market-hall-v1': ['rk-nordic-timber-hall', 'rk-fachwerk-corner-tavern', 'euro-rathaus-bavaria-v1'],
-  'nordic-timber-house-v1': ['rk-nordic-timber-hall', 'rk-alpine-gable-chalet', 'rk-fachwerk-townhouse'],
+  'med-terracotta-villa-v1': ['euro-karree-corner-chamfer', 'euro-karree-straight-v2', 'euro-karree-haussmann-v1', 'p4-la-colonial-house-terracotta'],
+  'med-townhouse-ochre-v1': ['p4-la-colonial-house-ochre', 'euro-karree-haussmann-v1', 'euro-karree-corner-chamfer', 'euro-karree-straight-v2'],
+  'nordic-market-hall-v1': ['euro-rathaus-bavaria-v1', 'euro-canal-brick-v1'],
+  'nordic-timber-house-v1': ['euro-canal-brick-v2', 'euro-karree-straight-v1'],
   'orc-basalt-citadel-v1': ['p7-ork-basalt-citadel'],
-  'orc-basalt-hall-v1': ['p7-ork-warhall-grand', 'rk-ork-basalt-longhouse'],
-  'orc-war-barracks-v1': ['rk-ork-basalt-longhouse', 'p7-ork-warhall-grand'],
+  'orc-basalt-hall-v1': ['p7-ork-warhall-grand', 'p7-ork-foundry-forge'],
+  'orc-war-barracks-v1': ['p7-ork-warhall-grand', 'p7-ork-spiked-gate'],
   'p5-af-adobe-palace': ['p5-af-adobe-palace'],
   'p7-lm-elven-spire': ['p7-lm-elven-spire'],
   'p7-lm-portabell-harbor-crane': ['p7-lm-portabell-harbor-crane'],
   'p7-ork-foundry-forge': ['p7-ork-foundry-forge'],
-  'port-warehouse-v1': ['rk-euro-harbor-warehouse', 'rk-euro-canal-gable', 'rk-desert-bazaar-hall', 'p5-af-market-terrace', 'p5-af-compound-wide', 'p7-lm-portabell-harbor-crane'],
+  'port-warehouse-v1': ['p7-lm-portabell-harbor-crane', 'euro-canal-brick-v2', 'p5-af-compound-wide', 'p4-la-colonial-house-ochre'],
   'slavic-gate-tower-v1': ['p3-st-fortress-gate'],
   'slavic-kremlin-palace-v1': ['p3-st-citadel-domes', 'p3-st-boyar-manor'],
-  'slavic-market-square-v1': ['p3-st-caravan-pavilion', 'rk-steppe-izba-block'],
+  'slavic-market-square-v1': ['p3-st-caravan-pavilion', 'p3-st-boyar-manor'],
   'slavic-onion-cathedral-v1': ['p3-st-citadel-domes'],
-  'slavic-onion-house-v1': ['rk-steppe-izba-block', 'p3-st-izba-two-story'],
-  'slavic-timber-block-v1': ['rk-steppe-izba-block', 'p3-st-izba-two-story', 'p3-st-izba-small'],
+  'slavic-onion-house-v1': ['p3-st-boyar-manor', 'p3-st-izba-two-story'],
+  'slavic-timber-block-v1': ['p3-st-izba-two-story', 'p3-st-izba-small'],
   'steppe-arena-v1': ['p3-st-steppe-yurt-grand', 'p3-st-caravan-pavilion'],
   'steppe-yurt-hall-v1': ['p3-st-steppe-yurt-grand'],
 };
@@ -161,7 +161,7 @@ export function resolveBlueprintInfraAssets(realm: TerraConaRealm): BlueprintInf
  * Versioned deterministic mapping contract shared by 3D Atlas, 2D Stadtplan,
  * Building Inspector, Player View (Zero-Spoiler), and Interior generation.
  */
-export const CITY_BLUEPRINT_ASSET_MAPPING_VERSION = 3 as const;
+export const CITY_BLUEPRINT_ASSET_MAPPING_VERSION = 4 as const;
 
 /**
  * Pure FNV-1a 32-bit hash with Murmur3 avalanche finalizer so sequential lot IDs
@@ -214,14 +214,18 @@ export function resolveBlueprintLandmarkAssetId(
     }
   }
   if (realm.landmarkIds.length > 0) {
+    const nonInfraLandmarks = realm.landmarkIds.filter(
+      (id) => TERRA_CONA_ASSET_BY_ID.get(id)?.role !== 'infra',
+    );
+    const lmPool = nonInfraLandmarks.length > 0 ? nonInfraLandmarks : realm.landmarkIds;
     const h = hashBlueprintLotKey(
       landmark.id
         ? `v${CITY_BLUEPRINT_ASSET_MAPPING_VERSION}:${realm.id}:lm:${landmark.id}`
         : `v${CITY_BLUEPRINT_ASSET_MAPPING_VERSION}:${realm.id}:lm-idx:${Math.abs(index)}`,
     );
-    return realm.landmarkIds[h % realm.landmarkIds.length]!;
+    return lmPool[h % lmPool.length]!;
   }
-  return realm.fabricIds[0] ?? realm.landmarkIds[0] ?? 'rk-euro-berlin-block';
+  return realm.fabricIds[0] ?? realm.landmarkIds[0] ?? 'euro-karree-straight-v1';
 }
 
 function isCatalogFabric(assetId: string): boolean {
@@ -247,18 +251,27 @@ export function resolveBlueprintLotAssetId(
   const zone = (lot.styleZone ?? '').toLowerCase();
   if (realm.capital === 'Dornell') {
     if (zone.includes('amsterdam') || zone.includes('canal')) {
-      const canalPool = ['rk-euro-canal-gable', 'euro-canal-brick-v1', 'euro-canal-brick-v2'];
-      return canalPool[h % canalPool.length]!;
+      return h % 2 === 0 ? 'euro-canal-brick-v1' : 'euro-canal-brick-v2';
     }
-    const berlinPool = ['rk-euro-berlin-block', 'rk-euro-berlin-corner', 'rk-euro-canal-gable', 'euro-canal-brick-v1', 'euro-canal-brick-v2'];
+    const berlinPool = ['euro-karree-haussmann-v1', 'euro-karree-straight-v1', 'euro-karree-straight-v2', 'euro-karree-corner-chamfer', 'euro-karree-corner-90'];
     return berlinPool[h % berlinPool.length]!;
+  }
+  if (realm.capital === 'Palier') {
+    const palierPool = ['euro-karree-haussmann-v1', 'euro-karree-straight-v2', 'euro-karree-corner-chamfer', 'euro-karree-straight-v1'];
+    return palierPool[h % palierPool.length]!;
+  }
+  if (realm.capital === 'Margheritano') {
+    const marghPool = ['euro-karree-corner-chamfer', 'euro-karree-haussmann-v1', 'euro-karree-straight-v2', 'euro-karree-corner-90'];
+    return marghPool[h % marghPool.length]!;
   }
   if (realm.capital === 'Biton Axa') {
     if (lot.role === 'civic') return 'p7-ork-warhall-grand';
     if (lot.role === 'market') return 'p7-ork-foundry-forge';
+    const orkPool = ['p3-st-izba-small', 'p3-st-izba-two-story', 'p3-st-steppe-yurt-grand'];
+    return orkPool[h % orkPool.length]!;
   }
   if (lot.role === 'market') {
-    const marketPool = ['rk-desert-bazaar-hall', 'p5-af-market-terrace', 'p3-st-caravan-pavilion', 'p2-jp-teahouse-courtyard'].filter((id) => allowed.has(id));
+    const marketPool = ['p5-af-market-terrace', 'p3-st-caravan-pavilion', 'p2-jp-teahouse-courtyard'].filter((id) => allowed.has(id));
     if (marketPool.length > 0) return marketPool[h % marketPool.length]!;
   }
 
@@ -272,18 +285,6 @@ export function resolveBlueprintLotAssetId(
     }
   }
 
-  if (realm.capital === 'Palier') {
-    const palierPool = ['rk-elven-spire-house', 'rk-elven-garden-villa', 'euro-karree-haussmann-v1'];
-    return palierPool[h % palierPool.length]!;
-  }
-  if (realm.capital === 'Margheritano') {
-    const marghPool = ['rk-med-terracotta-villa', 'rk-med-colonnade-corner', 'euro-karree-corner-chamfer', 'euro-karree-straight-v1', 'euro-karree-straight-v2'];
-    return marghPool[h % marghPool.length]!;
-  }
-  if (realm.capital === 'Biton Axa') {
-    const orkPool = ['rk-ork-basalt-longhouse', 'p7-ork-warhall-grand', 'p7-ork-foundry-forge'];
-    return orkPool[h % orkPool.length]!;
-  }
   if (lot.role === 'civic' && realm.landmarkIds.length > 0) {
     const nonInfra = realm.landmarkIds.filter((id) => TERRA_CONA_ASSET_BY_ID.get(id)?.role === 'landmark');
     if (nonInfra.length > 0) {
@@ -291,8 +292,16 @@ export function resolveBlueprintLotAssetId(
       if (h2 % 20 === 0) return nonInfra[h2 % nonInfra.length]!;
     }
   }
-  const pool = realm.fabricIds.length > 0 ? realm.fabricIds : realm.landmarkIds;
-  return pool[h % pool.length] ?? 'rk-euro-berlin-block';
+  const nonInfraFallback = realm.landmarkIds.filter(
+    (id) => TERRA_CONA_ASSET_BY_ID.get(id)?.role !== 'infra',
+  );
+  const pool =
+    realm.fabricIds.length > 0
+      ? realm.fabricIds
+      : nonInfraFallback.length > 0
+        ? nonInfraFallback
+        : realm.landmarkIds;
+  return pool[h % pool.length] ?? 'euro-karree-straight-v1';
 }
 
 export function resolveBlueprintParkTreeKind(realm: TerraConaRealm, index: number): TerraConaTreeKind {
@@ -319,7 +328,7 @@ const CAPITAL_PALETTES: Readonly<Record<string, readonly number[]>> = {
   Fis: [0xd9b38c, 0xcda47c, 0xe0bd96],
   'Shima Bay': [0xd8d3c9, 0xc5beb2, 0xe2ded6, 0xb8b0a4],
   Shulkrag: [0xd8c3a6, 0xc8a98a, 0xcfae8f, 0xdfcfb4],
-  'Biton Axa': [0x8c847d, 0x998f86, 0x7a736c],
+  'Biton Axa': [0x5c534c, 0x6e6258, 0x4f4742],
   Chesterbury: [0xe6dfd2, 0xdad0c0, 0xdfd4c6],
   Nurgond: [0xd8d6d0, 0xc9c6bf, 0xe0ddd7],
   Trapolis: [0xe8e4dc, 0xdcd7ce, 0xece8e0],
