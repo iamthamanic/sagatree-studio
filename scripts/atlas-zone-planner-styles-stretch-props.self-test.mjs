@@ -51,7 +51,9 @@ try {
     TERRA_CONA_ASSET_BY_ID,
     TERRA_CONA_BUILDING_STRETCH_MAX,
     TERRA_CONA_BUILDING_STRETCH_MIN,
+    TERRA_CONA_EDITS_MAX_CUSTOM_BUILDINGS,
     SolavisZonePropPreview,
+    buildAtlasProductGeometryPlan,
     buildSolavisCommittedStreetPropsGroup,
     clampBuildingStretchScale,
     commitAtlasSplineRoad,
@@ -361,6 +363,95 @@ try {
   assert.equal(hedgeMesh?.material, sharedCrownMat, 'hedge must share crownMat to preserve wind-sway/SSS shaders');
   disposeSolavisCommittedStreetPropsGroup(propsGroup);
   assert.equal(propsGroup.children.length, 0);
+
+  // 9) Regression: buildAtlasProductGeometryPlan skips streetPropKind (no double-render in 3D).
+  const geomPlanWithProps = buildAtlasProductGeometryPlan(withProps, { mapScale: 'settlement' });
+  const propIds = new Set(withProps.objects.filter((o) => Boolean(o.streetPropKind)).map((o) => o.id));
+  assert.ok(propIds.size >= 4, 'expected committed street props in doc.objects for 2D');
+  assert.equal(
+    geomPlanWithProps.primitives.filter((p) => (p.kind === 'prop' || p.kind === 'building_footprint') && propIds.has(p.id)).length,
+    0,
+    'streetPropKind objects must be excluded from legacy 3D geometry plan',
+  );
+
+  // 10) Regression: settlement canvasToWorld / worldToCanvas / lotScaleDivisor transform persisted buildings.
+  const tr = { worldAnchorX: 1200, worldAnchorZ: 800, canvasAnchorX: 500, canvasAnchorZ: 500, cityScale: 4.5 };
+  const canvasToWorld = (cx, cz) => ({ x: tr.worldAnchorX + (cx - tr.canvasAnchorX) / tr.cityScale, z: tr.worldAnchorZ + (cz - tr.canvasAnchorZ) / tr.cityScale });
+  const worldToCanvas = (wx, wz) => ({ x: tr.canvasAnchorX + (wx - tr.worldAnchorX) * tr.cityScale, z: tr.canvasAnchorZ + (wz - tr.worldAnchorZ) * tr.cityScale });
+  const settleDoc = commitAtlasSplineRoad(emptyUnifiedCanvasDoc(false), {
+    id: 'rd-settle',
+    controlPoints: [[480, 500], [560, 500]],
+    kind: 'street',
+    curveMode: 'straight',
+    verge: 'cobble',
+    sampleY: () => 5,
+    waterLevel: 0,
+  });
+  const settleBuilt = commitDistrictZone(settleDoc, {
+    id: 'zn-settle',
+    mode: 'road_strip',
+    points: [[485, 504], [545, 504]],
+    stylePack: 'euro-canal',
+    density: 'balanced',
+    canvasToWorld,
+    worldToCanvas,
+    lotScaleDivisor: tr.cityScale,
+  });
+  assert.ok(settleBuilt.placedCount >= 4, 'dry map without terrain opts must place settlement zone lots');
+  for (const b of settleBuilt.doc.terraConaEdits.customBuildings) {
+    assert.ok(b.x > 1190 && b.x < 1220 && b.z > 790 && b.z < 810, `expected world-transformed settlement coords, got (${b.x}, ${b.z})`);
+    assert.ok(b.scale <= 0.4, `expected scale divided by cityScale (clamped >=0.35), got ${b.scale}`);
+  }
+  const settleRt = parseUnifiedCanvasDoc(serializeUnifiedCanvasDoc(settleBuilt.doc));
+  assert.ok(settleRt, 'settlement zone doc must roundtrip');
+  assert.equal(restyleDistrictZone(settleRt, 'zn-settle', 'mediterranean').protectedCount, 0, 'settlement zone baseline must match persisted world coords');
+
+  // 11) Regression: flat map without terrain data allows dry prop placement.
+  const dryProp = planStreetPropPlacement({ kind: 'fountain', x: 500, z: 504, strokes: settleDoc.strokes });
+  assert.equal(dryProp.valid, true, 'absent sampleY/waterLevel must treat flat map as dry');
+
+  // 12) Regression: enforce TERRA_CONA_EDITS_MAX_CUSTOM_BUILDINGS (500) before committing zone.
+  const nearFullBuildings = Array.from({ length: TERRA_CONA_EDITS_MAX_CUSTOM_BUILDINGS - 2 }, (_, idx) => ({
+    id: `pre-${idx}`,
+    assetId: 'euro-karree-straight-v1',
+    x: 10 + (idx % 40) * 12,
+    z: 200 + Math.floor(idx / 40) * 12,
+    rotationRad: 0,
+    scale: 1,
+    capital: 'Terra Cona',
+    realm: 'Terra Cona',
+    landmark: false,
+  }));
+  const nearFullDoc = {
+    ...doc,
+    terraConaEdits: { coordScaleVersion: 3, overrides: {}, customBuildings: nearFullBuildings },
+  };
+  const cappedBuilt = commitDistrictZone(nearFullDoc, {
+    id: 'zn-capped',
+    mode: 'road_strip',
+    points: [[95, 104], [175, 104]],
+    stylePack: 'euro-canal',
+    density: 'balanced',
+    sampleY: dryY,
+    waterLevel: 0,
+  });
+  assert.equal(cappedBuilt.placedCount, 2, 'zone commit at 498/500 must cap placedCount to 2');
+  assert.equal(cappedBuilt.zone.buildingIds.length, 2, 'zone.buildingIds must match remaining capacity');
+  const cappedRt = parseUnifiedCanvasDoc(serializeUnifiedCanvasDoc(cappedBuilt.doc));
+  assert.equal(cappedRt.terraConaEdits.customBuildings.length, TERRA_CONA_EDITS_MAX_CUSTOM_BUILDINGS);
+  assert.equal(
+    commitDistrictZone(cappedRt, {
+      id: 'zn-full',
+      mode: 'road_strip',
+      points: [[95, 104], [175, 104]],
+      stylePack: 'euro-canal',
+      density: 'balanced',
+      sampleY: dryY,
+      waterLevel: 0,
+    }).placedCount,
+    0,
+    'full 500/500 map must refuse additional zone buildings',
+  );
 
   console.log('atlas-zone-planner-styles-stretch-props.self-test: PASS');
 } finally {

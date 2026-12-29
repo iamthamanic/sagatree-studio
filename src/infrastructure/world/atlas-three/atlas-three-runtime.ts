@@ -460,10 +460,9 @@ export class AtlasThreeRuntime {
     return this.terraCona.getBuildingCanvasTransform(buildingId);
   }
 
-  terraConaCanvasPointToWorld(canvasX: number, canvasZ: number): { readonly x: number; readonly z: number } {
-    if (!this.terraCona) return { x: canvasX, z: canvasZ };
-    return this.terraCona.canvasPointToWorld(canvasX, canvasZ);
-  }
+  terraConaCanvasPointToWorld(canvasX: number, canvasZ: number): { readonly x: number; readonly z: number } { return this.terraCona ? this.terraCona.canvasPointToWorld(canvasX, canvasZ) : { x: canvasX, z: canvasZ }; }
+  getTerraConaSettlementTransform() { return this.terraCona?.getSettlementTransform() ?? null; }
+  getTerrainWaterLevel(): number | null { const wt = this.worldMaps.length > 0 ? this.multiMap.worldTerrain.getSource() : null; if (wt) return wt.waterLevel; const hf = this.doc?.heightfield && !this.doc.heightfield.biomeOnly ? this.doc.heightfield : null; if (hf) return hf.waterLevel; return this.terraConaEnabled && this.mapScale === 'world' ? 0 : null; }
   snapTerraConaWorldPointToStreet(worldX: number, worldZ: number) { return this.terraCona?.snapWorldPointToActiveStreet(worldX, worldZ) ?? null; }
   setTerrainBrushPreview(spec: AtlasThreeTerrainBrushSpec | null): void { setRuntimeTerrainBrushPreview(this.ctx(), spec); }
   setRoadSplinePreview(spec: AtlasThreeRoadSplinePreviewSpec | null): void { setRuntimeRoadSplinePreview(this.ctx(), spec); }

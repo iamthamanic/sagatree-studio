@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `9166d2a6d45fb26bc3cc1da8671a1e59cb4895cc4e04e58d44ebe19cc33dd9a2`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `2f34f71b22495fb0f1f06777c9bfc5a583653b37f1bd221c9523ac4c02382f41`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -15419,10 +15419,9 @@ export class AtlasThreeRuntime {
     return this.terraCona.getBuildingCanvasTransform(buildingId);
   }
 
-  terraConaCanvasPointToWorld(canvasX: number, canvasZ: number): { readonly x: number; readonly z: number } {
-    if (!this.terraCona) return { x: canvasX, z: canvasZ };
-    return this.terraCona.canvasPointToWorld(canvasX, canvasZ);
-  }
+  terraConaCanvasPointToWorld(canvasX: number, canvasZ: number): { readonly x: number; readonly z: number } { return this.terraCona ? this.terraCona.canvasPointToWorld(canvasX, canvasZ) : { x: canvasX, z: canvasZ }; }
+  getTerraConaSettlementTransform() { return this.terraCona?.getSettlementTransform() ?? null; }
+  getTerrainWaterLevel(): number | null { const wt = this.worldMaps.length > 0 ? this.multiMap.worldTerrain.getSource() : null; if (wt) return wt.waterLevel; const hf = this.doc?.heightfield && !this.doc.heightfield.biomeOnly ? this.doc.heightfield : null; if (hf) return hf.waterLevel; return this.terraConaEnabled && this.mapScale === 'world' ? 0 : null; }
   snapTerraConaWorldPointToStreet(worldX: number, worldZ: number) { return this.terraCona?.snapWorldPointToActiveStreet(worldX, worldZ) ?? null; }
   setTerrainBrushPreview(spec: AtlasThreeTerrainBrushSpec | null): void { setRuntimeTerrainBrushPreview(this.ctx(), spec); }
   setRoadSplinePreview(spec: AtlasThreeRoadSplinePreviewSpec | null): void { setRuntimeRoadSplinePreview(this.ctx(), spec); }
@@ -19770,6 +19769,7 @@ export class AtlasThreeTerraConaLayer {
   private ensureHighlightRings(): void { ensureTerraConaHighlightRings(this.pickingCtx()); }
   private disposeHighlightRings(): void { disposeTerraConaHighlightRings(this.pickingCtx()); }
   setHoveredBuilding(hit: TerraConaBuildingPickHit | null): void { setTerraConaHoveredBuilding(this.pickingCtx(), hit); }
+  getSettlementTransform(): TerraConaSettlementTransform | null { return this.activeSettlementTransform; }
   canvasPointToWorld(canvasX: number, canvasZ: number) { return terraConaCanvasPointToWorld(this.pickingCtx(), canvasX, canvasZ); }
   snapWorldPointToActiveStreet(worldX: number, worldZ: number) { return this.cityBlueprint.snapWorldPointToActiveStreet(worldX, worldZ); }
   setSelectedBuilding(hit: TerraConaBuildingPickHit | null): void { setTerraConaSelectedBuilding(this.pickingCtx(), hit); }
@@ -25211,7 +25211,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-procedural-lod.ts` | `09bb8980c930a28b66ab5cd3a478abc8e0c8511d384048d771130c6a595adcbf` |
 | `src/domains/world/atlas/atlas-procedural-materials.ts` | `ea0e131c6f28fd08e2115cfd92b147a370e53771b4a76b5e5246cdb299c42755` |
 | `src/domains/world/atlas/atlas-product-camera.ts` | `6d65226fe7e6594079b61df81ec39a226d5b79788327ef95609dc70f9980d179` |
-| `src/domains/world/atlas/atlas-product-geometry-plan.ts` | `51d5cfa2be31a0f240788edee7d2cc9d9bf0686aedb25b89ced16a89f019e6dd` |
+| `src/domains/world/atlas/atlas-product-geometry-plan.ts` | `d6987cc543786271f8be0e94d02ee03a058cb83f44697ef99218c00737b9629f` |
 | `src/domains/world/atlas/atlas-prototype-lod.ts` | `2fb7c706ad2210f7a3f389f22564f60e3f22aa615ec49af49695e388ae582256` |
 | `src/domains/world/atlas/atlas-reference-image.ts` | `684a6e2491c184b1c51bd636020fae1573eb851af6f6158e5cc249d8b406c060` |
 | `src/domains/world/atlas/atlas-renderer-target.ts` | `f51d6dc7122851ef8b88e1c567984f50f743a1630cf5f36212205fe70c8662ff` |
@@ -25240,7 +25240,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-world-space.ts` | `e2942ca8e4d46e8dcd9e8e665232a99535d792855570c72c85b08ce3b3ba27ec` |
 | `src/domains/world/atlas/atlas-world-terrain-chunks.ts` | `76e0e0124122d7d33d5baa6bfc93b6d1648d4b2b8924e909cc7283cbf79c1f6f` |
 | `src/domains/world/atlas/atlas-world-terrain-regions.ts` | `d6e09e61fa5aa20f743e89ab1f8f2bf5b404fa7fb293dd76277222fc55b54cbb` |
-| `src/domains/world/atlas/atlas-zone-planner.ts` | `55250d8c64d2f9135615e0b78084125694cbddae4de7a85ae5dae70ee0033777` |
+| `src/domains/world/atlas/atlas-zone-planner.ts` | `d3957741452563807c28fb32c59d33183016208f9dd5ef9e3e4de5d0596e4347` |
 | `src/domains/world/atlas/atlas-zoom-layer-state.ts` | `5ca6e612df637008f3b683e128b9c88ca59a0608956a79ce5d3ea3304ef5a6f1` |
 | `src/domains/world/atlas/canvas-polygon.ts` | `a1bf513b449cf21b8e7d449d291c1f7965303072916f0192a214328a90920cea` |
 | `src/domains/world/atlas/dornhain-golden-hierarchy.ts` | `80a9d41a65cef12235c4936b21f1ec7540ec28de054c22d4e5e7afd0a3a254f9` |
@@ -25423,7 +25423,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-stats.ts` | `60239709d70ec53d1cd5b6155d768d105c8dd002b44bed46b2008f63c3a66d3b` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts` | `8058af8e9ede8c51114e7ef160106b8c39534e854b8d1e0b066c60111c1bffa8` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts` | `2106690846d11743dd141b95688de8df5eb3c061ae58311e9b69f7eac0acf345` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `af4284a71d30e48a14f4f3e1f2f9b7cc6eb89d2ad42d976fa82b5807a7b54bf2` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `1c29e8462c8bef82de63b1c73acd94ca43bdaf81ed969bd4d1eac7ff27bfbab1` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-props.ts` | `ccef12ec8861bce8d9e040420598db55fa9f79bfa9bff9089add129676dd9254` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-scatter.ts` | `835a0ddd8b1f058bb1ce644b98c5e3439a8db447edda10c746cbf71245d4a1d8` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-surfaces.ts` | `f8bfa42e968984627fd5150845d9483a240779222c05e8d296ee5e30064b2837` |
@@ -25436,7 +25436,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts` | `9d1295a5b17057f1e53b64804abdfb3d9df77376b63865102cb4230aad72d771` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts` | `b8aa5ceef15dc70bfa9ccf645a2c8af00c6873f4776e40ace42987aaf1d87a50` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts` | `639a781d592aeea638a50a8d957429e27996c96519d850e5df91b191a88037fa` |
-| `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `183992b442312b3c68245d273171efc021ac0b9f3149164d9e42bf0d4357d9bc` |
+| `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `73dde7da2586dfddc44d6873dc253ee6b6976ae867b74a97c6978a25dac34f80` |
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts` | `0c8b7e5ebc23513277dde303f8614c64f5e75b586ed21b78ff2b7b4f809c8f5d` |
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-brush.ts` | `1b17275ef6030ec65c1dc5a12e2c570405c4ce2a8a6eb71d1056d0c3c1a060cb` |
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `ae0c4a3162106e76eb2d6c6044266a24a089acf8c60d94e5617508ece0262a7e` |

@@ -46,7 +46,7 @@ export function useAtlasThreeZoneAndProps(input: {
   readonly isPlayerView: boolean;
   readonly onCommitDocRef: MutableRefObject<(next: UnifiedCanvasDoc, recordHistory: boolean) => void>;
 }) {
-  const { runtimeRef, canvasRef, doc, docRef, activeTool, activeFloorLevel, canEdit, isPlayerView, onCommitDocRef } = input;
+  const { runtimeRef, canvasRef, doc, docRef, activeTool, activeFloorLevel, terraConaEnabled, mapScale, canEdit, isPlayerView, onCommitDocRef } = input;
   const [zoneMode, setZoneMode] = useState<AtlasDistrictZoneMode>('road_strip');
   const [stylePack, setStylePack] = useState<TerraConaStylePackId>('euro-canal');
   const [density, setDensity] = useState<AtlasDistrictZoneDensity>('balanced');
@@ -68,7 +68,35 @@ export function useAtlasThreeZoneAndProps(input: {
     [runtimeRef],
   );
 
-  const waterLevel = doc.heightfield?.waterLevel ?? 0;
+  // Absent heightfield / shared world terrain / Terra Cona world mode must be treated as dry, not sea-level water.
+  const getTerrainPlacementOpts = useCallback((targetDoc: UnifiedCanvasDoc) => {
+    const rt = runtimeRef.current;
+    const waterLevel = rt
+      ? rt.getTerrainWaterLevel()
+      : (targetDoc.heightfield && !targetDoc.heightfield.biomeOnly)
+        ? targetDoc.heightfield.waterLevel
+        : (terraConaEnabled && mapScale === 'world') ? 0 : null;
+    if (waterLevel === null) return {};
+    return { sampleY: sampleElevation, waterLevel };
+  }, [mapScale, runtimeRef, sampleElevation, terraConaEnabled]);
+
+  const getSettlementCoordOps = useCallback(() => {
+    const tr = terraConaEnabled && mapScale === 'settlement'
+      ? runtimeRef.current?.getTerraConaSettlementTransform() ?? null
+      : null;
+    if (!tr || !Number.isFinite(tr.cityScale) || tr.cityScale <= 0) return null;
+    return {
+      lotScaleDivisor: tr.cityScale,
+      canvasToWorld: (cx: number, cz: number) => ({
+        x: tr.worldAnchorX + (cx - tr.canvasAnchorX) / tr.cityScale,
+        z: tr.worldAnchorZ + (cz - tr.canvasAnchorZ) / tr.cityScale,
+      }),
+      worldToCanvas: (wx: number, wz: number) => ({
+        x: tr.canvasAnchorX + (wx - tr.worldAnchorX) * tr.cityScale,
+        z: tr.canvasAnchorZ + (wz - tr.worldAnchorZ) * tr.cityScale,
+      }),
+    };
+  }, [mapScale, runtimeRef, terraConaEnabled]);
 
   const zoneOutlinePoints = useMemo(() => {
     if (activeTool !== 'zone') return [] as (readonly [number, number])[];
@@ -78,18 +106,23 @@ export function useAtlasThreeZoneAndProps(input: {
   const zonePreview = useMemo(() => {
     if (activeTool !== 'zone' || zoneOutlinePoints.length < 2) return null;
     if (zoneMode === 'polygon' && zoneOutlinePoints.length < 3) return null;
+    const coordOps = getSettlementCoordOps();
+    const scaleMult = coordOps?.lotScaleDivisor ?? 1;
+    const terrainOpts = getTerrainPlacementOpts(doc);
     return planZoneLotsAlongRoads({
       mode: zoneMode,
       points: zoneOutlinePoints,
       strokes: doc.strokes,
       stylePack,
       density,
-      existingBuildings: (doc.terraConaEdits?.customBuildings ?? []).map((b) => ({ x: b.x, z: b.z, radius: 4.5 })),
-      sampleY: sampleElevation,
-      waterLevel,
+      existingBuildings: (doc.terraConaEdits?.customBuildings ?? []).map((b) => {
+        const p = coordOps ? coordOps.worldToCanvas(b.x, b.z) : { x: b.x, z: b.z };
+        return { x: p.x, z: p.z, radius: 4.5 * scaleMult };
+      }),
+      ...terrainOpts,
       seedKey: 'preview',
     });
-  }, [activeTool, density, doc.strokes, doc.terraConaEdits?.customBuildings, sampleElevation, stylePack, waterLevel, zoneMode, zoneOutlinePoints]);
+  }, [activeTool, density, doc, getSettlementCoordOps, getTerrainPlacementOpts, stylePack, zoneMode, zoneOutlinePoints]);
 
   const propPreview = useMemo(() => {
     if (activeTool !== 'prop' || !hoverWorld) return null;
@@ -98,10 +131,9 @@ export function useAtlasThreeZoneAndProps(input: {
       x: hoverWorld[0],
       z: hoverWorld[1],
       strokes: doc.strokes,
-      sampleY: sampleElevation,
-      waterLevel,
+      ...getTerrainPlacementOpts(doc),
     });
-  }, [activeTool, doc.strokes, hoverWorld, propKind, sampleElevation, waterLevel]);
+  }, [activeTool, doc, getTerrainPlacementOpts, hoverWorld, propKind]);
 
   // Sync live 3D Solavis ghost preview for active zone or prop tool.
   useEffect(() => {
@@ -169,6 +201,8 @@ export function useAtlasThreeZoneAndProps(input: {
     if (pts.length < minPts) return false;
     committingRef.current = true;
     try {
+      const coordOps = getSettlementCoordOps();
+      const terrainOpts = getTerrainPlacementOpts(docRef.current);
       const id = `zn-${Date.now().toString(36)}-${zoneSeqRef.current++}`;
       const res = commitDistrictZone(docRef.current, {
         id,
@@ -177,8 +211,8 @@ export function useAtlasThreeZoneAndProps(input: {
         stylePack,
         density,
         floorLevel: activeFloorLevel ?? 0,
-        sampleY: sampleElevation,
-        waterLevel,
+        ...terrainOpts,
+        ...(coordOps ?? {}),
       });
       if (res.placedCount === 0) {
         setZoneFeedback({ kind: 'empty', primaryCount: 0, protectedCount: 0 });
@@ -192,7 +226,7 @@ export function useAtlasThreeZoneAndProps(input: {
     } finally {
       committingRef.current = false;
     }
-  }, [activeFloorLevel, canEdit, density, docRef, isPlayerView, onCommitDocRef, sampleElevation, stylePack, waterLevel, zoneDraftPts, zoneMode]);
+  }, [activeFloorLevel, canEdit, density, docRef, getSettlementCoordOps, getTerrainPlacementOpts, isPlayerView, onCommitDocRef, stylePack, zoneDraftPts, zoneMode]);
 
   const handleRestyleZone = useCallback((zoneId: string, nextPack: TerraConaStylePackId) => {
     if (committingRef.current || !canEdit || isPlayerView) return;
@@ -226,8 +260,9 @@ export function useAtlasThreeZoneAndProps(input: {
     committingRef.current = true;
     try {
       const current = docRef.current;
+      const terrainOpts = getTerrainPlacementOpts(current);
       const planned = propMode === 'single'
-        ? [planStreetPropPlacement({ kind: propKind, x: wx, z: wz, strokes: current.strokes, sampleY: sampleElevation, waterLevel })]
+        ? [planStreetPropPlacement({ kind: propKind, x: wx, z: wz, strokes: current.strokes, ...terrainOpts })]
         : (() => {
             const roadStrokes = current.strokes.filter((s) => Boolean(s.roadMeta && s.points.length >= 2));
             let bestStroke = roadStrokes[0] ?? null;
@@ -239,7 +274,7 @@ export function useAtlasThreeZoneAndProps(input: {
               }
             }
             return bestStroke
-              ? planStreetPropLineAlongRoad({ kind: propKind, stroke: bestStroke, allStrokes: current.strokes, side: propSide, sampleY: sampleElevation, waterLevel })
+              ? planStreetPropLineAlongRoad({ kind: propKind, stroke: bestStroke, allStrokes: current.strokes, side: propSide, ...terrainOpts })
               : [];
           })();
       const valid = planned.filter((p) => p.valid);
@@ -258,7 +293,7 @@ export function useAtlasThreeZoneAndProps(input: {
     } finally {
       committingRef.current = false;
     }
-  }, [activeFloorLevel, canEdit, docRef, isPlayerView, onCommitDocRef, propKind, propMode, propSide, sampleElevation, waterLevel]);
+  }, [activeFloorLevel, canEdit, docRef, getTerrainPlacementOpts, isPlayerView, onCommitDocRef, propKind, propMode, propSide]);
 
   const commitPropsAlongLatestRoad = useCallback((): boolean => {
     const roadStrokes = docRef.current.strokes.filter((s) => Boolean(s.roadMeta && s.points.length >= 2));
@@ -270,14 +305,15 @@ export function useAtlasThreeZoneAndProps(input: {
     if (committingRef.current || !canEdit || isPlayerView) return false;
     committingRef.current = true;
     try {
-      const planned = planStreetPropLineAlongRoad({ kind: propKind, stroke: latest, allStrokes: docRef.current.strokes, side: propSide, sampleY: sampleElevation, waterLevel }).filter((p) => p.valid);
+      const terrainOpts = getTerrainPlacementOpts(docRef.current);
+      const planned = planStreetPropLineAlongRoad({ kind: propKind, stroke: latest, allStrokes: docRef.current.strokes, side: propSide, ...terrainOpts }).filter((p) => p.valid);
       if (planned.length === 0) { setPropFeedback({ kind: 'empty', primaryCount: 0, protectedCount: 0 }); return false; }
       const next = commitStreetProps(docRef.current, planned, { idPrefix: `prop-${Date.now().toString(36)}-${propSeqRef.current++}`, floorLevel: activeFloorLevel ?? 0 });
       docRef.current = next; onCommitDocRef.current(next, true);
       setPropFeedback({ kind: 'props_committed', primaryCount: planned.length, protectedCount: 0 });
       return true;
     } finally { committingRef.current = false; }
-  }, [activeFloorLevel, canEdit, docRef, isPlayerView, onCommitDocRef, propKind, propSide, sampleElevation, waterLevel]);
+  }, [activeFloorLevel, canEdit, docRef, getTerrainPlacementOpts, isPlayerView, onCommitDocRef, propKind, propSide]);
 
   const handleCanvasPointerDown = useCallback((ev: ReactPointerEvent<HTMLCanvasElement>): boolean => {
     if (!canEdit || isPlayerView || ev.button !== 0) return false;

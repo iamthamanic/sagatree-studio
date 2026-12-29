@@ -15,6 +15,7 @@ import { extractSettlementGeneratorMeta } from './settlement-forge-workflow';
 import {
   TERRA_CONA_EDITS_COORD_SCALE_VERSION,
   TERRA_CONA_EDITS_MAX_COORD,
+  TERRA_CONA_EDITS_MAX_CUSTOM_BUILDINGS,
   emptyTerraConaBuildingEdits,
   isValidTerraConaBuildingId,
   parseTerraConaCustomBuilding,
@@ -500,6 +501,9 @@ export function commitDistrictZone(
     readonly floorLevel?: number;
     readonly sampleY?: (wx: number, wz: number) => number;
     readonly waterLevel?: number;
+    readonly canvasToWorld?: (cx: number, cz: number) => { readonly x: number; readonly z: number };
+    readonly worldToCanvas?: (wx: number, wz: number) => { readonly x: number; readonly z: number };
+    readonly lotScaleDivisor?: number;
   },
   generatorMeta?: Readonly<Record<string, unknown>> | null,
 ): { readonly doc: UnifiedCanvasDoc; readonly zone: AtlasDistrictZone; readonly placedCount: number } {
@@ -507,6 +511,8 @@ export function commitDistrictZone(
   const priorZone = (doc.districtZones ?? []).find((z) => z.id === input.id);
   const baseDoc = priorZone ? deleteDistrictZone(doc, input.id, generatorMeta).doc : doc;
   const existingEdits: TerraConaBuildingEditsState = baseDoc.terraConaEdits ?? emptyTerraConaBuildingEdits();
+  const remainingCapacity = Math.max(0, TERRA_CONA_EDITS_MAX_CUSTOM_BUILDINGS - existingEdits.customBuildings.length);
+  const scaleDiv = isFin(input.lotScaleDivisor) && input.lotScaleDivisor > 0 ? input.lotScaleDivisor : 1;
   const usedIds = new Set<string>([
     ...existingEdits.customBuildings.map((b) => b.id),
     ...Object.keys(existingEdits.overrides),
@@ -517,7 +523,10 @@ export function commitDistrictZone(
     strokes: baseDoc.strokes,
     stylePack: input.stylePack,
     density: input.density,
-    existingBuildings: existingEdits.customBuildings.map((b) => ({ x: b.x, z: b.z, radius: 4.5 })),
+    existingBuildings: existingEdits.customBuildings.map((b) => {
+      const p = input.worldToCanvas ? input.worldToCanvas(b.x, b.z) : { x: b.x, z: b.z };
+      return { x: p.x, z: p.z, radius: 4.5 * scaleDiv };
+    }),
     sampleY: input.sampleY,
     waterLevel: input.waterLevel,
     seedKey: input.id,
@@ -530,8 +539,13 @@ export function commitDistrictZone(
   const newBuildings: TerraConaCustomBuilding[] = [];
   const buildingIds: string[] = [];
   const protectedBaselines: Record<string, string> = {};
-  for (let i = 0; i < validLots.length; i += 1) {
+  for (let i = 0; i < validLots.length && newBuildings.length < remainingCapacity; i += 1) {
     const lot = validLots[i]!;
+    const wp = input.canvasToWorld ? input.canvasToWorld(lot.x, lot.z) : { x: lot.x, z: lot.z };
+    if (!isFin(wp.x) || !isFin(wp.z) || wp.x < 0 || wp.x > TERRA_CONA_EDITS_MAX_COORD || wp.z < 0 || wp.z > TERRA_CONA_EDITS_MAX_COORD) {
+      continue;
+    }
+    const persistedScale = scaleDiv > 1 ? r3(Math.max(0.35, Math.min(3.5, lot.scale / scaleDiv))) : lot.scale;
     let seq = i;
     let bid = `zone-${slug}-${idHash}-${seq}`;
     while (usedIds.has(bid) || !isValidTerraConaBuildingId(bid)) {
@@ -541,10 +555,10 @@ export function commitDistrictZone(
     const parsed = parseTerraConaCustomBuilding({
       id: bid,
       assetId: lot.assetId,
-      x: lot.x,
-      z: lot.z,
+      x: wp.x,
+      z: wp.z,
       rotationRad: lot.rotationRad,
-      scale: lot.scale,
+      scale: persistedScale,
       capital,
       realm,
       landmark: false,
@@ -570,6 +584,9 @@ export function commitDistrictZone(
     ...(isFin(input.floorLevel) ? { floorLevel: Math.round(input.floorLevel) } : {}),
   };
   const zone: AtlasDistrictZone = parseAtlasDistrictZone(rawZone) ?? (rawZone as AtlasDistrictZone);
+  if (newBuildings.length === 0) {
+    return { doc: baseDoc, zone, placedCount: 0 };
+  }
   const nextZones = [...(baseDoc.districtZones ?? []).filter((z) => z.id !== zone.id), zone].slice(-MAX_ATLAS_DISTRICT_ZONES);
   return {
     doc: {

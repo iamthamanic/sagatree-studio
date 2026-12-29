@@ -170,6 +170,7 @@ export class AtlasThreeTerraConaLayer {
   private ensureHighlightRings(): void { ensureTerraConaHighlightRings(this.pickingCtx()); }
   private disposeHighlightRings(): void { disposeTerraConaHighlightRings(this.pickingCtx()); }
   setHoveredBuilding(hit: TerraConaBuildingPickHit | null): void { setTerraConaHoveredBuilding(this.pickingCtx(), hit); }
+  getSettlementTransform(): TerraConaSettlementTransform | null { return this.activeSettlementTransform; }
   canvasPointToWorld(canvasX: number, canvasZ: number) { return terraConaCanvasPointToWorld(this.pickingCtx(), canvasX, canvasZ); }
   snapWorldPointToActiveStreet(worldX: number, worldZ: number) { return this.cityBlueprint.snapWorldPointToActiveStreet(worldX, worldZ); }
   setSelectedBuilding(hit: TerraConaBuildingPickHit | null): void { setTerraConaSelectedBuilding(this.pickingCtx(), hit); }
