@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-npc-creature.json](source-contracts/infra-npc-creature.json) (SHA-256 `d812aa536723249b593810225dfcc69584ec936886651cf979e676305d5672f3`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-npc-creature.json](source-contracts/infra-npc-creature.json) (SHA-256 `6e9547656d44a1c7a05ef10e94966b66c84354f25e4567caa1ea7db583c716de`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -891,7 +891,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/character/avatar/morph-contract.ts` | `5b630c4d4cd2017b12102827785bcec22a909957d448c613008dffc1a6e0668b` |
 | `src/domains/character/avatar/morph-sculptor-catalog.ts` | `d2b14ffaff9c449d8347dd32fd2a758e633d885f74926e383c5d5cead2491749` |
 | `src/domains/character/avatar/piercing-contract.ts` | `620a108c2b0ecbf63ba885d593690065bf00e2e1ec72cb18830f6b39653ee455` |
-| `src/domains/character/domain/character.entity.ts` | `296426ce5455d820d0ae0e249a9fb7c1d832489a603445cb5e38361ca6f1cb84` |
+| `src/domains/character/domain/character.entity.ts` | `2c6031358c3628cb43a7d2b1c26937a2b09751e5f1b88942c545a14459a8e0e4` |
 | `src/domains/npc-creature/contracts.ts` | `0939d59a22bc21b04d1de19429f8d3541f4f3df22a2fb14b7b7db8bb8ff9738f` |
 | `src/domains/npc-creature/controller-assignment.ts` | `0c572faa9709ff00fbb5c1a183271b4c4f53a664ad0f2db2d87bd69c7694c37a` |
 | `src/domains/npc-creature/core-catalog.ts` | `ab597ca223259ec07cdb0c954dc647d296d255bd744e0033737028b0546df6ba` |

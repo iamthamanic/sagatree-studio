@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `ed4f1f72879c0684579681bf04293ba9a70f296d0dd661be3d091342a0d630d0`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `8e233a8db5b993c2494e9b90ac5bd9fe11bdcdcce3caa9740b3363e7f5b52ae7`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -17274,8 +17274,8 @@ async function invokeHostCharacterLore(
 | `src/domains/character/contracts/character-preset.types.ts` | `0ddf8611dd2686eedd2b9b7bb5708bca900c250397d5c7beb5a3cefc01d89aa5` |
 | `src/domains/character/contracts/character.commands.ts` | `b186af193502c4be7c0d0dc5b5ad53ac3955f4be87fc65ff7439b1c27d17fce9` |
 | `src/domains/character/contracts/character.views.ts` | `719d6744010c3ae71c84a0c36c186284d53bbd7c8a91ab21ab6775670acaba1f` |
-| `src/domains/character/domain/character.entity.ts` | `296426ce5455d820d0ae0e249a9fb7c1d832489a603445cb5e38361ca6f1cb84` |
-| `src/domains/character/domain/sagatree-profile.entity.ts` | `05e8ef0db1b750a537db5ef30456e6e7ec18ce49583d64f3e6c4d296cfde7f2f` |
+| `src/domains/character/domain/character.entity.ts` | `2c6031358c3628cb43a7d2b1c26937a2b09751e5f1b88942c545a14459a8e0e4` |
+| `src/domains/character/domain/sagatree-profile.entity.ts` | `9f8865fb212aa85ab894613996fdc37eab3056544528f76dd0784af825f67ec4` |
 | `src/domains/character/index.ts` | `7cd01341945c32463c762f0cda627d7af7dacb4c1cd6a7dfd9fcf4d353f15ef3` |
 | `src/domains/character/inventory-v2/catalog.ts` | `f909f58dcb7c831a3626c74e51fa16ce9d4c8c118ac8b8b9ec3b7385cb1df31d` |
 | `src/domains/character/inventory-v2/core-catalog.ts` | `d3822381e8fdc3a4cee8dccdd2202fd9d1124d76e4cec1bac4f270b26e7c12ed` |
@@ -17340,13 +17340,13 @@ async function invokeHostCharacterLore(
 | `src/domains/character/liveact/liveact-temporal-fixtures.ts` | `4797e70ff26464b81e461ee636497bc27937dbd925b9638d75dc2848ad9d1cec` |
 | `src/domains/character/liveact/liveact-temporal-solve.ts` | `eb38b7c31bdd52f5cab3c8db0ba09aee7f3a002d0b46e43cadfefb529072ad92` |
 | `src/domains/character/liveact/liveact-video-viewport-transform.ts` | `859550400ba76a025998d7d72b31e2e5025211d81b1c08b708840ab3005e1a88` |
-| `src/domains/character/use-cases/assert-character-persistence.ts` | `fd03cc2ee269937de791ed8be8d77561fa800b127d1bb22a2006f50ecb92dc55` |
+| `src/domains/character/use-cases/assert-character-persistence.ts` | `d4e700ef5d5b083114b2b5873f05db31853f1c64776eb49edc1f5efadb57b081` |
 | `src/domains/character/use-cases/avatar-presets.ts` | `46491e63ee5eb9deb47920d64c4f1b31fdc5d3d581d221c2191f66efc4cbdae9` |
 | `src/domains/character/use-cases/character-lore-examples.ts` | `df79463c8ceadd59ca98b67286fb9e1c336c27ab32a84b1ab0a140a6ee84f590` |
 | `src/domains/character/use-cases/character-lore-traits.ts` | `6620c55286f3275387a3e86dbe072855d60a5b38f0807e9ea8d4002d4cb7fba0` |
 | `src/domains/character/use-cases/dornhain-pregen-sheets.ts` | `c0c59df30e35a4eaaba21387dc0dc8e9cfeba2ab7d6e90ea8fcea9d73457e59b` |
 | `src/domains/character/use-cases/genderReading.ts` | `d138d9b83399edbe8fa12e7a1b44b28eb020063c19aea9143c24cd9d36c83f8a` |
-| `src/domains/character/use-cases/normalize-character.ts` | `1078d6a184e6896afc6db12d3d585d3150252e360ad5d79596f539b12558f97d` |
+| `src/domains/character/use-cases/normalize-character.ts` | `06eebcb87d6930a296d413c20ce12422c08f61a4ec80273e3ead2f79771f1da2` |
 | `src/domains/character/use-cases/sagatree-native-gm-presence.ts` | `05252b6954b433b7bc017930a5b4ec3cb430a036b8cafe4fa0a370290eb49675` |
 | `src/domains/items/assets.ts` | `531258cd09a5e29affafb2d52d7154400cd17a19a7e4a0e1f05dffa26461ae24` |
 | `src/domains/items/definition.ts` | `e47891149c62504d1ff96fb38e6a86ca26bf2e9a52795b7cd876a66b90c78b4a` |
@@ -17391,6 +17391,10 @@ async function invokeHostCharacterLore(
 | `src/domains/resource-id/public-resource-id.ts` | `6df4fbe9cc3c7c1705ab88c1fba8baea8e7daef9b3869b96dcef8ce1e547a9ca` |
 | `src/domains/resource-id/screen-vs-modal.ts` | `3a4b3a3cbfba83eccd410cb08fdbe73c02c9b911effb3ff7918fdf703816ecb1` |
 | `src/domains/resource-id/session-routing.ts` | `8a471af964126b08e663785fec8c260762629d673747ec8b72cec0369b963400` |
+| `src/domains/rules/sagatree/abilities/catalog.ts` | `862ddd04f83553be069ef79f8384e272d4af5bad305eac7038ed3df12dfea794` |
+| `src/domains/rules/sagatree/abilities/index.ts` | `362fdd9d91de45e97e0e639526a3af75683ba6b934f5a81470331b358d6aae01` |
+| `src/domains/rules/sagatree/abilities/resolver.ts` | `908255c5ca8416fd624a932f82f7a094c3c57a3f561a42ae3a306664b7585ee9` |
+| `src/domains/rules/sagatree/abilities/types.ts` | `0216183e5d2467ffea33798ebe0065149e1f9685bdb96aff38ac4ecd05f1a5d6` |
 | `src/domains/rules/sagatree/attribute-progression/index.ts` | `1f7ef073a45fd01150c4a90c7b711953f9e0c9efe4ba235bb2cf93e5b6523ae3` |
 | `src/domains/rules/sagatree/background-templates/index.ts` | `4f912284953deae8f0b241899e77c02a5e6c33d5b3b9003cab3e702d4e69fa96` |
 | `src/domains/rules/sagatree/character-creation/index.ts` | `9e032fe110c4665ec6744e0750d07c57a5d6b083fb292b2bd6441e21db7cdb07` |

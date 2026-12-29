@@ -55,7 +55,7 @@
     },
     {
       "path": "src/domains/character/domain/character.entity.ts",
-      "sha256": "296426ce5455d820d0ae0e249a9fb7c1d832489a603445cb5e38361ca6f1cb84"
+      "sha256": "2c6031358c3628cb43a7d2b1c26937a2b09751e5f1b88942c545a14459a8e0e4"
     },
     {
       "path": "src/domains/npc-creature/contracts.ts",
@@ -720,31 +720,31 @@
       "name": "AbilityDto",
       "path": "src/domains/character/domain/character.entity.ts",
       "line": 96,
-      "endLine": 108,
-      "text": "export interface AbilityDto {\n  id: string;\n  name: string;\n  description: string;\n  type: 'combat' | 'magic' | 'skill';\n  cost: number;\n  effect: string;\n  source?: string;\n  rank?: 'I' | 'II' | 'III' | 'IV' | 'V';\n  action_type?: 'Passiv' | 'Hauptaktion' | 'Bewegung' | 'Reaktion';\n  tags?: string[];\n  usage_limit?: string;\n}"
+      "endLine": 110,
+      "text": "export interface AbilityDto {\n  id: string;\n  catalog_id?: string;\n  name: string;\n  description: string;\n  type: 'combat' | 'magic' | 'skill';\n  cost: number;\n  effect: string;\n  source?: string;\n  rank?: 'I' | 'II' | 'III' | 'IV' | 'V';\n  action_type?: 'Passiv' | 'Hauptaktion' | 'Bewegung' | 'Reaktion' | 'Erkundungsaktion';\n  tags?: string[];\n  usage_limit?: string;\n  signature?: boolean;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "ItemType",
       "path": "src/domains/character/domain/character.entity.ts",
-      "line": 110,
-      "endLine": 110,
+      "line": 112,
+      "endLine": 112,
       "text": "export type ItemType = 'weapon' | 'armor' | 'shield' | 'tool' | 'consumable' | 'misc';"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "ItemDto",
       "path": "src/domains/character/domain/character.entity.ts",
-      "line": 112,
-      "endLine": 125,
+      "line": 114,
+      "endLine": 127,
       "text": "export interface ItemDto {\n  id: string;\n  name: string;\n  description: string;\n  type: ItemType;\n  quantity: number;\n  load?: 0 | 1 | 2 | 3;\n  cost?: 0 | 1 | 2 | 3 | 4 | 5;\n  damage?: string;\n  damage_type?: string;\n  protection?: 1 | 2 | 3;\n  minimum_strength?: 1 | 2 | 4;\n  traits?: string[];\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "EmotionProfileDto",
       "path": "src/domains/character/domain/character.entity.ts",
-      "line": 127,
-      "endLine": 131,
+      "line": 129,
+      "endLine": 133,
       "text": "export interface EmotionProfileDto {\n  id: string;\n  name: string;\n  intensity: number;\n}"
     },
     {

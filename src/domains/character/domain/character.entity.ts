@@ -95,6 +95,7 @@ export interface CharacterAppearanceDto {
 
 export interface AbilityDto {
   id: string;
+  catalog_id?: string;
   name: string;
   description: string;
   type: 'combat' | 'magic' | 'skill';
@@ -102,9 +103,10 @@ export interface AbilityDto {
   effect: string;
   source?: string;
   rank?: 'I' | 'II' | 'III' | 'IV' | 'V';
-  action_type?: 'Passiv' | 'Hauptaktion' | 'Bewegung' | 'Reaktion';
+  action_type?: 'Passiv' | 'Hauptaktion' | 'Bewegung' | 'Reaktion' | 'Erkundungsaktion';
   tags?: string[];
   usage_limit?: string;
+  signature?: boolean;
 }
 
 export type ItemType = 'weapon' | 'armor' | 'shield' | 'tool' | 'consumable' | 'misc';

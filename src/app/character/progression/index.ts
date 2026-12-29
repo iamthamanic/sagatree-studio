@@ -10,6 +10,7 @@ export {
 export { CharacterNotesSection } from './CharacterNotesSection';
 export { CharacterStatisticsPanel } from './CharacterStatisticsPanel';
 export { CharacterPresetPanel } from './CharacterPresetPanel';
+export { CharacterAbilitiesPanel } from './CharacterAbilitiesPanel';
 export { RuleHelp } from '../shared/RuleHelp';
 export { CharacterSkillsPanel, createEmptySagaTreeSkillRanks, resolveSagaTreeSkillRanksSafe } from './CharacterSkillsPanel';
 export { AttributeSkillsCarousel } from './AttributeSkillsCarousel';
