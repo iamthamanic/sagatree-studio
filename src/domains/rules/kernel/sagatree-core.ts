@@ -31,7 +31,7 @@ import {
   resolveProbeFromDice as resolveCanonicalProbeFromDice,
   resolveProbeGrade as resolveCanonicalProbeGrade,
 } from '../sagatree/probe/index.ts';
-import { rollDiceFormula } from './dice.ts';
+import { DiceFormulaError, parseDiceFormula, rollDiceFormula } from './dice.ts';
 import { createCryptoRng } from './rng.ts';
 import type {
   CharacterDerivedValues,
@@ -49,6 +49,9 @@ import type {
   DiceRollMode,
   PcInitiativeBonusInput,
   RngFunction,
+  RulesetContentExtensionApi,
+  RulesetContentExtensionEntryInput,
+  RulesetContentExtensionIssue,
   RulesetPackage,
   RulesetProbeMode,
   RulesetProbeOutcome,
@@ -430,6 +433,200 @@ function rollSagaTreeProbe(
   };
 }
 
+const SAGATREE_CORE_SUPPORTED_ENTRY_KINDS: readonly string[] = Object.freeze([
+  'ability',
+  'specialization',
+  'item_rule',
+  'condition',
+  'resource',
+  'house_rule',
+]);
+
+const SAGATREE_CORE_RANK_MIN_LEVELS: Readonly<Record<number, number>> = Object.freeze({
+  1: 1,
+  2: 5,
+  3: 9,
+  4: 13,
+  5: 17,
+});
+
+const SAGATREE_CORE_RANK_MIN_LOWER_SOURCE_ABILITIES: Readonly<Record<number, number>> = Object.freeze({
+  1: 0,
+  2: 0,
+  3: 2,
+  4: 3,
+  5: 4,
+});
+
+/** Core §12.6 single-target average damage orientation by rank. */
+const SAGATREE_CORE_RANK_DAMAGE_GUIDANCE: Readonly<Record<number, number>> = Object.freeze({
+  1: 5.5,
+  2: 9,
+  3: 13.5,
+  4: 18,
+  5: 22.5,
+});
+
+const SAGATREE_CORE_RESISTANCES: readonly string[] = Object.freeze([
+  'defense',
+  'body',
+  'reflex',
+  'mind',
+  'maneuver',
+  'target_number',
+]);
+
+const SAGATREE_CORE_FIXED_ABILITY_IDS: readonly string[] = Object.freeze([
+  'core-fighter',
+  'core-thinker',
+  'core-healer',
+  'core-rebel',
+  'core-diplomat',
+]);
+
+const SAGATREE_CORE_MAX_SPECIALIZATION_BONUS = 2;
+
+function validateSagaTreeDiceFormula(
+  formula: string,
+): { readonly ok: true; readonly normalized: string } | { readonly ok: false; readonly code: string; readonly message: string } {
+  try {
+    const parsed = parseDiceFormula(formula);
+    return { ok: true, normalized: parsed.normalizedFormula };
+  } catch (err) {
+    if (err instanceof DiceFormulaError) {
+      return { ok: false, code: err.code, message: err.message };
+    }
+    return {
+      ok: false,
+      code: 'invalid_syntax',
+      message: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+function validateSagaTreeContentEntry(
+  entry: RulesetContentExtensionEntryInput,
+): readonly RulesetContentExtensionIssue[] {
+  const issues: RulesetContentExtensionIssue[] = [];
+  const prefix = `entries[${entry.id}]`;
+
+  if (!SAGATREE_CORE_SUPPORTED_ENTRY_KINDS.includes(entry.kind)) {
+    issues.push({
+      path: `${prefix}.kind`,
+      code: 'unsupported_entry_kind',
+      message: `Entry kind "${entry.kind}" is not supported by SagaTree Core.`,
+      severity: 'error',
+    });
+  }
+
+  if (entry.fixedCoreConflictId && SAGATREE_CORE_FIXED_ABILITY_IDS.includes(entry.fixedCoreConflictId)) {
+    issues.push({
+      path: `${prefix}.fixedCoreConflictId`,
+      code: 'duplicate_fixed_core_ability',
+      message: `Fixed Core ability "${entry.fixedCoreConflictId}" cannot be duplicated as a selectable entry.`,
+      severity: 'error',
+    });
+  }
+
+  if (entry.rank !== undefined) {
+    const minLevel = SAGATREE_CORE_RANK_MIN_LEVELS[entry.rank];
+    if (minLevel === undefined) {
+      issues.push({
+        path: `${prefix}.rank`,
+        code: 'invalid_rank',
+        message: `Rank ${String(entry.rank)} must be between 1 and 5 in SagaTree Core.`,
+        severity: 'error',
+      });
+    } else {
+      if (entry.minimumLevel !== undefined && entry.minimumLevel < minLevel) {
+        issues.push({
+          path: `${prefix}.minimumLevel`,
+          code: 'minimum_level_below_rank_floor',
+          message: `Rank ${entry.rank} requires at least character level ${minLevel} (got ${entry.minimumLevel}).`,
+          severity: 'error',
+        });
+      }
+      const minLower = SAGATREE_CORE_RANK_MIN_LOWER_SOURCE_ABILITIES[entry.rank] ?? 0;
+      if (
+        entry.minimumLowerSourceAbilities !== undefined &&
+        entry.minimumLowerSourceAbilities < minLower
+      ) {
+        issues.push({
+          path: `${prefix}.minimumLowerSourceAbilities`,
+          code: 'lower_source_prereq_below_rank_floor',
+          message: `Rank ${entry.rank} requires at least ${minLower} lower abilities from the same source (got ${entry.minimumLowerSourceAbilities}).`,
+          severity: 'error',
+        });
+      }
+    }
+  }
+
+  if (
+    entry.kind === 'specialization' &&
+    entry.specializationBonus !== undefined &&
+    entry.specializationBonus > SAGATREE_CORE_MAX_SPECIALIZATION_BONUS
+  ) {
+    issues.push({
+      path: `${prefix}.specializationBonus`,
+      code: 'specialization_bonus_too_high',
+      message: `SagaTree Core specializations grant at most +${SAGATREE_CORE_MAX_SPECIALIZATION_BONUS} (got +${entry.specializationBonus}).`,
+      severity: 'error',
+    });
+  }
+
+  if (entry.resistance !== undefined && !SAGATREE_CORE_RESISTANCES.includes(entry.resistance)) {
+    issues.push({
+      path: `${prefix}.check.resistance`,
+      code: 'invalid_resistance',
+      message: `Unknown Core resistance "${entry.resistance}".`,
+      severity: 'error',
+    });
+  }
+
+  for (const formula of entry.diceFormulas ?? []) {
+    const check = validateSagaTreeDiceFormula(formula);
+    if (!check.ok && 'code' in check) {
+      issues.push({
+        path: `${prefix}.effects`,
+        code: `invalid_dice_${check.code}`,
+        message: check.message,
+        severity: 'error',
+      });
+    }
+  }
+
+  if (
+    entry.rank !== undefined &&
+    typeof entry.averageDamage === 'number' &&
+    Number.isFinite(entry.averageDamage)
+  ) {
+    const guidance = SAGATREE_CORE_RANK_DAMAGE_GUIDANCE[entry.rank];
+    if (guidance !== undefined && entry.averageDamage > guidance + 0.01) {
+      const delta = Math.round((entry.averageDamage - guidance) * 10) / 10;
+      issues.push({
+        path: `${prefix}.effects`,
+        code: 'balance_above_rank_guidance',
+        message: `Average damage ${entry.averageDamage.toFixed(1)} exceeds Core §12.6 rank ${entry.rank} guidance (${guidance.toFixed(1)}) by +${delta.toFixed(1)}.`,
+        severity: 'warning',
+      });
+    }
+  }
+
+  return issues;
+}
+
+const SAGATREE_CORE_CONTENT_EXTENSION: RulesetContentExtensionApi = Object.freeze({
+  supportedEntryKinds: SAGATREE_CORE_SUPPORTED_ENTRY_KINDS,
+  rankMinimumLevels: SAGATREE_CORE_RANK_MIN_LEVELS,
+  rankMinimumLowerSourceAbilities: SAGATREE_CORE_RANK_MIN_LOWER_SOURCE_ABILITIES,
+  rankDamageGuidance: SAGATREE_CORE_RANK_DAMAGE_GUIDANCE,
+  maxSpecializationBonus: SAGATREE_CORE_MAX_SPECIALIZATION_BONUS,
+  resistances: SAGATREE_CORE_RESISTANCES,
+  fixedCoreAbilityIds: SAGATREE_CORE_FIXED_ABILITY_IDS,
+  validateDiceFormula: validateSagaTreeDiceFormula,
+  validateEntryForRuleset: validateSagaTreeContentEntry,
+});
+
 export const SAGATREE_CORE_RULESET: RulesetPackage = Object.freeze({
   key: 'sagatree-core',
   label: 'SagaTree Core',
@@ -500,4 +697,5 @@ export const SAGATREE_CORE_RULESET: RulesetPackage = Object.freeze({
     conditions: SAGATREE_CORE_CONDITIONS,
     applyDamage: applySagaTreeDamage,
   }),
+  contentExtension: SAGATREE_CORE_CONTENT_EXTENSION,
 });

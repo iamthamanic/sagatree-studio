@@ -40,6 +40,7 @@ import { mountProjectHttpRoutes } from './project-routes.ts';
 import { mountSagaDefinitionHttpRoutes } from './saga-definition-routes.ts';
 import { mountLorekeeperHttpRoutes } from './lorekeeper-routes.ts';
 import { mountMcpHttpRoutes } from './mcp-routes.ts';
+import { mountHomebrewHttpRoutes } from './homebrew-routes.ts';
 import type { MarketplacePorts } from '../modules/marketplace/index.ts';
 import type { RulesetPorts } from '../modules/rulesets/index.ts';
 import type { UserProfilePorts } from '../modules/user-profile/index.ts';
@@ -172,7 +173,8 @@ export function createHostApi(deps: HostApiDeps): Hono {
       path.startsWith('/api/v1/mcp') ||
       path.startsWith('/api/v1/sessions/') ||
       path.startsWith('/api/v1/sagas/') ||
-      path.startsWith('/api/v1/library/')
+      path.startsWith('/api/v1/library/') ||
+      path.startsWith('/api/v1/homebrew/')
     ) {
       if (!c.res.headers.has('cache-control')) {
         c.header('Cache-Control', 'no-store');
@@ -630,6 +632,12 @@ export function createHostApi(deps: HostApiDeps): Hono {
     identity: deps.identity,
     hostMode: deps.hostMode,
     mcp: deps.mcp,
+  });
+
+  mountHomebrewHttpRoutes(app, {
+    identity: deps.identity,
+    hostMode: deps.hostMode,
+    rulesets: deps.rulesets,
   });
 
   app.notFound((c) => c.json({ error: 'not-found' }, 404));

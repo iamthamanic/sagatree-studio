@@ -71,6 +71,9 @@ const SessionInviteResolve = lazy(() =>
 const Library = lazy(() =>
   import('./app/library/root').then((module) => ({ default: module.Library })),
 );
+const HomebrewPackEditorScreen = lazy(() =>
+  import('./app/library/root').then((module) => ({ default: module.HomebrewPackEditorScreen })),
+);
 const Profile = lazy(() =>
   import('./app/profile').then((module) => ({ default: module.Profile })),
 );
@@ -128,6 +131,7 @@ function AppShell() {
     navigateToSessionLive,
     navigateToSessionPhase,
     worldPublicId,
+    homebrewPackPublicId,
   } = useAppLocation();
 
   const handleNavigate = (view: string) => {
@@ -153,6 +157,7 @@ function AppShell() {
     || currentView === 'npc-creature-create'
     || currentView === 'npc-creature-edit'
     || currentView === 'world-atlas'
+    || currentView === 'homebrew-edit'
     || currentView === 'saga-list'
     || currentView === 'saga-new'
     || currentView === 'saga-section'
@@ -407,6 +412,16 @@ function AppShell() {
               key={worldPublicId ?? 'missing'}
               worldPublicId={worldPublicId ?? ''}
               onBack={() => handleNavigate('/library/worlds')}
+            />
+          </LazyView>
+        );
+      case 'homebrew-edit':
+        return (
+          <LazyView>
+            <HomebrewPackEditorScreen
+              key={homebrewPackPublicId ?? 'missing'}
+              packPublicId={homebrewPackPublicId ?? ''}
+              onBack={() => handleNavigate('/library/homebrew')}
             />
           </LazyView>
         );

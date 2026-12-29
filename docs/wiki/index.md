@@ -15,6 +15,7 @@ Read this index before broad codebase greps; open only the relevant 1–3 topic 
 | [`architecture/aiberto-and-i18n.md`](architecture/aiberto-and-i18n.md) | Aiberto 3-tier system (`Novize`/`Gelehrter`/`Weiser`), 450 offline phrases, real WebLLM Scholar worker & live streaming (`#1458`), MCP tools, and DE/EN `I18N-01/02`. |
 | [`architecture/lorekeeper.md`](architecture/lorekeeper.md) | Host-backed Lorekeeper (Wiki + create modal, whiteboard Canvas w/ SVG arrows & freehand pen, always-visible Chronicle timeline, Notes w/ Radix Select filters & Zero-Spoilers). |
 | [`architecture/desktop-tauri-alpha.md`](architecture/desktop-tauri-alpha.md) | Tauri 2 desktop shell (`src-tauri/`), loopback Node/Hono sidecar, Ed25519 GitHub Releases updater, and 3-OS Alpha workflow (#788). |
+| [`architecture/homebrew-editor.md`](architecture/homebrew-editor.md) | Issue `#1502` Slice 1 (`HB-01`..`HB-03`): declarative `src/domains/homebrew/`, Core v0.1 catalog (`150/450/75`), SQLite immutable releases, and `/library/homebrew` editor. |
 
 ## Decisions
 

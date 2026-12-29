@@ -13,6 +13,7 @@ export {
   pathForNpcCreatureCreate,
   pathForNpcCreatureEdit,
   pathForWorldAtlas,
+  pathForHomebrewEdit,
   pathForLibraryTab,
   pathForSagaList,
   parseLibraryTabFromPathname,

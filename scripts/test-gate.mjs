@@ -5289,6 +5289,26 @@ function checkAtlasRegionalArchitectureKit() {
   );
 }
 
+function checkHb01To03HomebrewEditor() {
+  console.log('HB-01..HB-03: homebrew domain, Core catalog v0.1 (150/450/75), Geisterjäger & host security...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/import-core-ability-catalog.mjs', '--check'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/hb-01-03-homebrew-editor.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 checkMpU01PlaytableShell();
 checkMpU02DiceUi();
 checkMpU03CombatUi();
@@ -5296,6 +5316,7 @@ checkMpU04CharacterSheet();
 checkMpU05Board2d();
 checkCc02CreatorStyle();
 checkCc03ModularAssets();
+checkHb01To03HomebrewEditor();
 checkCc04CharacterEffects();
 checkHardeningS3WebglDispose();
 checkHardeningS4UxAnd404();
