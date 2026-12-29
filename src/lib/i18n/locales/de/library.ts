@@ -12,6 +12,7 @@ export const libraryDe = {
   'tabs.items': 'Items',
   'tabs.looks': 'Looks',
   'tabs.npcs': 'NPCs & Kreaturen',
+  'tabs.homebrew': 'Homebrew',
   'search.placeholder': 'Suche in deiner Bibliothek...',
   'actions.edit': 'Bearbeiten',
   'actions.newShort': 'Neu',

@@ -5308,6 +5308,26 @@ function checkAtlasRegionalArchitectureKit() {
   );
 }
 
+function checkHb01To03HomebrewEditor() {
+  console.log('HB-01..HB-03: homebrew domain, Core catalog v0.1 (150/450/75), Geisterjäger & host security...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/import-core-ability-catalog.mjs', '--check'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/hb-01-03-homebrew-editor.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 function checkAtlasCityPlacementAndVolcano() {
   console.log('Atlas Slice 2 placement & volcano: 0 wet/slope lots, 0 street overlaps, 0 dry bridges, noise-modulated Fusai (-v24)...');
   execFileSync(
@@ -5340,6 +5360,7 @@ checkMpU05Board2d();
 checkMp1479TimerOptimisticBoard();
 checkCc02CreatorStyle();
 checkCc03ModularAssets();
+checkHb01To03HomebrewEditor();
 checkCc04CharacterEffects();
 checkHardeningS3WebglDispose();
 checkHardeningS4UxAnd404();

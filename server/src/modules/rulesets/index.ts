@@ -16,7 +16,30 @@ import {
   type UpdateRulesetInput,
 } from './internal/ruleset-store.ts';
 
-export type { CreateRulesetInput, RulesetRecord, UpdateRulesetInput };
+import {
+  createHomebrewPorts,
+  createHomebrewPortsStub,
+  type CreateHomebrewPackInput,
+  type HomebrewPortError,
+  type HomebrewPorts,
+  type HomebrewPreviewRollInput,
+  type HomebrewResult,
+  type HomebrewSagaReleaseActionInput,
+  type UpdateHomebrewPackDraftInput,
+} from './internal/homebrew-ports.ts';
+
+export type {
+  CreateHomebrewPackInput,
+  CreateRulesetInput,
+  HomebrewPortError,
+  HomebrewPorts,
+  HomebrewPreviewRollInput,
+  HomebrewResult,
+  HomebrewSagaReleaseActionInput,
+  RulesetRecord,
+  UpdateHomebrewPackDraftInput,
+  UpdateRulesetInput,
+};
 
 export type RulesetResult<T> =
   | { readonly ok: true; readonly value: T }
@@ -26,6 +49,7 @@ type AuthorizeFn = (op: PolicyOp, actor: Actor, resource?: PolicyResource) => Po
 
 export type RulesetPorts = {
   readonly moduleId: 'rulesets';
+  readonly homebrew: HomebrewPorts;
   readonly listAll: (actor: Actor) => RulesetResult<readonly RulesetRecord[]>;
   readonly listOfficial: (actor: Actor) => RulesetResult<readonly RulesetRecord[]>;
   readonly getById: (actor: Actor, id: string) => RulesetResult<RulesetRecord>;
@@ -60,9 +84,11 @@ export function createRulesetPorts(deps: {
 }): RulesetPorts {
   const store = createRulesetStore(deps.db);
   const { authorize } = deps;
+  const homebrew = createHomebrewPorts({ db: deps.db, authorize });
 
   return {
     moduleId: 'rulesets',
+    homebrew,
 
     listAll(actor) {
       if (!requireActor(actor)) return { ok: false, error: 'missing-actor' };
@@ -163,6 +189,7 @@ export function createRulesetPortsStub(): RulesetPorts {
   const unavailable = { ok: false as const, error: 'store-unavailable' };
   return {
     moduleId: 'rulesets',
+    homebrew: createHomebrewPortsStub(),
     listAll: () => unavailable,
     listOfficial: () => unavailable,
     getById: () => unavailable,

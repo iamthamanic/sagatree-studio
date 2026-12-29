@@ -13,6 +13,7 @@ import {
   pathForNpcCreatureCreate,
   pathForNpcCreatureEdit,
   pathForWorldAtlas,
+  pathForHomebrewEdit,
   pathForSagaList,
   pathForSagaNew,
   pathForSagaDefinitionCreate,
@@ -95,6 +96,7 @@ export function useAppLocation() {
   const npcCreatureDefinitionId =
     route.kind === 'npc-creature-edit' ? route.definitionId : null;
   const worldPublicId = route.kind === 'world-atlas' ? route.worldPublicId : null;
+  const homebrewPackPublicId = route.kind === 'homebrew-edit' ? route.packPublicId : null;
   const sagaPublicId =
     route.kind === 'saga-section'
     || route.kind === 'session-phase'
@@ -169,6 +171,10 @@ export function useAppLocation() {
     navigateToPath(pathForWorldAtlas(worldPublicId), options);
   };
 
+  const navigateToHomebrewEdit = (packPublicId: string, options?: { replace?: boolean }) => {
+    navigateToPath(pathForHomebrewEdit(packPublicId), options);
+  };
+
   const navigateToSagaList = (options?: { replace?: boolean }) => {
     navigateToPath(pathForSagaList(), options);
   };
@@ -234,6 +240,7 @@ export function useAppLocation() {
     sagaDefinitionId,
     npcCreatureDefinitionId,
     worldPublicId,
+    homebrewPackPublicId,
     sagaPublicId,
     sessionPublicId,
     characterPublicId,
@@ -246,6 +253,7 @@ export function useAppLocation() {
     navigateToNpcCreatureCreate,
     navigateToNpcCreatureEdit,
     navigateToWorldAtlas,
+    navigateToHomebrewEdit,
     navigateToSagaList,
     navigateToSagaNew,
     navigateToSagaDefinitionCreate,
