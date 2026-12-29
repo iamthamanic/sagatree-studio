@@ -49,6 +49,10 @@ export type WorldTerrainLifecycleContext = {
     bounds: AtlasWorldTerrainBounds,
     revisionKey: string,
     sampleFn: (wx: number, wz: number) => number,
+    options?: {
+      readonly waterLevel?: number;
+      readonly dirtyWorldBounds?: AtlasWorldTerrainBounds | null;
+    },
   ) => void;
   source: AtlasWorldHeightfieldSource | null;
   catalog: AtlasTerrainRegionCatalog | null;
@@ -148,8 +152,11 @@ export function setTerrainSource(
       ctx.dispose();
     } else {
       if (source.regionId) ctx.regionSources.set(source.regionId, source);
-      ctx.rebuildHeightTextureFromBounds(source.worldBounds, source.revisionKey, (wx, wz) =>
-        sampleWorldHeight(source, wx, wz),
+      ctx.rebuildHeightTextureFromBounds(
+        source.worldBounds,
+        source.revisionKey,
+        (wx, wz) => sampleWorldHeight(source, wx, wz),
+        { waterLevel: source.waterLevel, dirtyWorldBounds: ctx.lastDirtyBounds },
       );
     }
   }
@@ -213,6 +220,10 @@ export function setTerrainCatalog(
       { minX, minZ, maxX, maxZ },
       catalog.revisionKey,
       (wx, wz) => sampleCatalogWorldHeight(catalog, wx, wz),
+      {
+        waterLevel: catalog.waterLevel ?? primarySource.waterLevel,
+        dirtyWorldBounds: ctx.lastDirtyBounds,
+      },
     );
   }
 

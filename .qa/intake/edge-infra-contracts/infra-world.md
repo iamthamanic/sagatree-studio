@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `bfc1db7f6d7323459b746ec2ed9c5c4739ef8595dad5eb28e343e0234ddfbfcc`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `09d0e84205d2f301d269099619ce2c2e19cf562f720edb263bf497565a87b4d9`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -11835,12 +11835,12 @@ void main() {
   }
   vec3 n = normalize(gerstner.xyz + vec3(-gx - fbmNx, 0.0, -gz - fbmNz));
   float foamNoise = waterFbm(vWorld.xz * 0.055 + vec2(uTime * 0.03, -uTime * 0.02));
-  float crestFoam = (1.0 - smoothstep(0.62, 0.88, gerstner.w))
-    * smoothstep(0.56, 0.82, foamNoise)
-    * (1.0 - smoothstep(90.0, 240.0, uSpan)) * 0.24;
+  float crestFoam = (1.0 - smoothstep(0.58, 0.86, gerstner.w))
+    * smoothstep(0.50, 0.78, foamNoise)
+    * (1.0 - smoothstep(90.0, 290.0, uSpan)) * 0.34;
   vec3 v = normalize(cameraPosition - vWorld);
   float ndv = clamp(dot(n, v), 0.0, 1.0);
-  float fres = pow(1.0 - ndv, 3.8);
+  float fres = pow(max(1.0 - ndv, 0.0001), 3.3);
 
   float coastal = 0.0;
   float foam = 0.0;
@@ -11854,60 +11854,52 @@ void main() {
     vec2 huvClamped = clamp(huv, 0.0, 1.0);
     float outside = max(max(max(-huv.x, huv.x - 1.0), max(-huv.y, huv.y - 1.0)), 0.0);
     float outsideFade = 1.0 - smoothstep(0.0, 0.05, outside);
-    float hNorm = texture2D(uWorldHeightTex, huvClamped).r;
+    vec3 htSample = texture2D(uWorldHeightTex, huvClamped).rgb;
+    float hNorm = htSample.r;
+    // Signed coastline distance packed into G channel (#1498 S2): < 0 = sea, 0 = shore, ±24 wu
+    float coastDistWu = (htSample.g - 0.5) * 48.0;
+    float seaDistWu = max(0.0, -coastDistWu);
     float bedH = mix(uHeightMin, uHeightMax, hNorm);
     float edgeProx = min(min(huvClamped.x, 1.0 - huvClamped.x), min(huvClamped.y, 1.0 - huvClamped.y));
     float edgeDeep = smoothstep(0.0, 0.05, edgeProx);
     bedH = mix(uHeightMin, bedH, edgeDeep * outsideFade);
     float depth = uWaterLevel - bedH;
     waterDepth = max(0.0, depth);
-    float shoreGate = 1.0 - smoothstep(0.0, mix(9.5, 1.8, overview), waterDepth);
-    coastal = shoreGate * outsideFade * edgeDeep;
-    if (uPolitical > 0.5) {
-      vec3 atlasOceanDeep = vec3(0.13, 0.30, 0.44);
-      vec3 atlasOceanShallow = vec3(0.28, 0.50, 0.64);
-      vec3 polCol = mix(atlasOceanDeep, atlasOceanShallow, clamp(coastal * 0.78, 0.0, 1.0));
-      gl_FragColor = vec4(polCol, clamp(uOpacity, 0.0, 1.0));
-      if (uPostFxActive < 0.5) {
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }
-      return;
-    }
-    // Physical Beer-Lambert depth absorption (#1429 #16): crystal-clear shallow turquoise
-    beerTransmittance = exp(-waterDepth * vec3(0.46, 0.16, 0.075));
+    float inWaterGate = smoothstep(-0.04, 0.12, depth);
+    float shallowDepthGate = (1.0 - smoothstep(1.2, 5.8, waterDepth)) * inWaterGate;
+    float shoreByDepth = 1.0 - smoothstep(0.0, mix(9.5, 1.8, overview), waterDepth);
+    float shoreBySdf = (1.0 - smoothstep(0.0, mix(11.5, 4.0, overview), seaDistWu)) * shallowDepthGate;
+    coastal = max(shoreByDepth, shoreBySdf * 0.85) * outsideFade * edgeDeep;
+    // Richer Beer-Lambert turquoise-to-deep-blue absorption (#1429 #16 + #1498 S2 SDF bays)
+    // Depth- and overview-gated so deep trenches stay deep blue and inland never bleeds turquoise.
+    beerTransmittance = exp(-waterDepth * vec3(0.56, 0.14, 0.065));
+    float sdfTurq = (1.0 - smoothstep(0.0, 7.5, seaDistWu)) * shallowDepthGate * (1.0 - overview * 0.65) * outsideFade * edgeDeep;
+    beerTransmittance.gb = max(beerTransmittance.gb, vec2(sdfTurq * 0.66, sdfTurq * 0.82));
     float shallowFade = smoothstep(0.0, 0.55, depth);
     outAlpha *= mix(1.0, clamp(0.18 + 0.82 * shallowFade, 0.0, 1.0), outsideFade * edgeDeep);
 
-    float shoreBand = step(-0.04, depth) * (1.0 - smoothstep(0.0, 0.72, abs(depth - 0.10))) * outsideFade * edgeDeep;
-    float surfWave = 0.5 + 0.5 * sin(depth * 4.2 - uTime * 1.45 + h1 * 5.2);
-    float surfBreakup = 0.45 + 0.55 * foamNoise;
-    foam = max(
-      shoreBand * smoothstep(0.36, 0.88, surfWave * surfBreakup) * mix(0.62, 0.16, overview),
-      crestFoam * smoothstep(0.3, 1.8, waterDepth)
-    );
+    float shoreBand = smoothstep(-0.04, 0.08, depth) * (1.0 - smoothstep(0.0, 0.82, abs(depth - 0.14))) * outsideFade * edgeDeep;
+    // Nyquist-safe surf wave frequency (~0.62 rad/wu < PI/3.027 texel step on 512x512 Terra Cona)
+    float surfDepthGate = smoothstep(-0.04, 0.08, depth) * (1.0 - smoothstep(0.6, 3.4, waterDepth));
+    float surfSdfMask = (1.0 - smoothstep(0.0, 8.5, seaDistWu)) * surfDepthGate * outsideFade * edgeDeep;
+    float surfWave = 0.5 + 0.5 * sin(seaDistWu * 0.62 - uTime * 1.35 + h1 * 3.8 + foamNoise * 3.4);
+    float surfBreakup = 0.42 + 0.58 * foamNoise;
+    float shoreFoam = max(
+      shoreBand * smoothstep(0.32, 0.86, surfWave * surfBreakup),
+      surfSdfMask * smoothstep(0.60, 0.94, surfWave * surfBreakup) * 0.72
+    ) * mix(0.76, 0.22, overview);
+    foam = max(shoreFoam, crestFoam * smoothstep(0.3, 1.8, waterDepth));
     // Animated organic domain-warped shallow-water caustics (#1429 #8) — zero grid lattice!
     float causticNear = 1.0 - smoothstep(85.0, 240.0, uSpan);
     float causticDepth = smoothstep(0.04, 0.32, depth) * (1.0 - smoothstep(1.3, 3.8, depth));
     vec2 cUv = vWorld.xz * 0.18 + vec2(waterNoise(vWorld.xz * 0.09 + uTime * 0.08), waterNoise(vWorld.xz * 0.11 - uTime * 0.07)) * 1.65;
     float cA = abs(waterFbm(cUv + vec2(uTime * 0.09, -uTime * 0.06)) - 0.5);
     float cB = abs(waterFbm(cUv * 1.37 + vec2(-uTime * 0.07, uTime * 0.10)) - 0.5);
-    float caustic = pow(clamp(1.0 - min(cA, cB) * 5.8, 0.0, 1.0), 3.0) * 0.58;
+    float caustic = pow(max(clamp(1.0 - min(cA, cB) * 5.8, 0.0, 1.0), 0.0001), 3.0) * 0.58;
     col_caustics = caustic * causticDepth * causticNear * outsideFade * edgeDeep;
   } else {
     float centerDist = length(vWorld.xz - uFocus);
     coastal = 1.0 - smoothstep(uSpan * 0.55, uSpan * 2.2, centerDist);
-    if (uPolitical > 0.5) {
-      vec3 atlasOceanDeep = vec3(0.13, 0.30, 0.44);
-      vec3 atlasOceanShallow = vec3(0.28, 0.50, 0.64);
-      vec3 polCol = mix(atlasOceanDeep, atlasOceanShallow, clamp(coastal * 0.78, 0.0, 1.0));
-      gl_FragColor = vec4(polCol, clamp(uOpacity, 0.0, 1.0));
-      if (uPostFxActive < 0.5) {
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }
-      return;
-    }
   }
 
   float swell = 0.5 + 0.5 * sin(vWorld.x * 0.015 + uTime * 0.32) * cos(vWorld.z * 0.017 - uTime * 0.25);
@@ -11915,21 +11907,20 @@ void main() {
   vec3 waterBody = mix(uDeep, uShallow, clamp(beerTransmittance.g * 0.75 + coastal * 0.28 + 0.03 * swell * waveAmt, 0.0, 1.0));
   vec3 col = mix(uDeep, waterBody, clamp(mix(0.35, 1.0, 1.0 - overview * 0.55), 0.0, 1.0));
 
-  // Sky-gradient Fresnel reflection (#1429 #7 enhanced on High tier)
+  // Analytical HDRI-style sky-gradient Fresnel reflection (zero WebGL SSR pass — #1498 S2)
   vec3 reflDir = reflect(-v, n);
-  vec3 skyRefl = uSky;
+  float rH = clamp(reflDir.y, 0.0, 1.0);
+  vec3 skyRefl = mix(uHorizonColor, uZenithColor, pow(max(rH, 0.0001), 0.52));
   if (uWaterQuality > 1.5) {
-    float rH = clamp(reflDir.y, 0.0, 1.0);
-    skyRefl = mix(uHorizonColor, uZenithColor, pow(rH, 0.52));
-    skyRefl = mix(skyRefl, vec3(0.98, 0.91, 0.78), pow(max(dot(reflDir, normalize(uSunDir)), 0.0), 10.0) * 0.28);
+    skyRefl = mix(skyRefl, vec3(1.0, 0.92, 0.76), pow(max(dot(reflDir, normalize(uSunDir)), 0.0001), 10.0) * 0.34);
   }
-  col = mix(col, skyRefl, clamp(fres * mix(uWaterQuality > 1.5 ? 0.56 : 0.36, 0.24, overview), 0.0, 0.68));
+  col = mix(col, skyRefl, clamp(fres * mix(uWaterQuality > 1.5 ? 0.62 : 0.44, 0.26, overview), 0.0, 0.72));
   col += vec3(0.18, 0.32, 0.30) * col_caustics;
-  col = mix(col, vec3(0.89, 0.95, 0.94), clamp(foam, 0.0, 0.62));
+  col = mix(col, vec3(0.91, 0.96, 0.96), clamp(foam, 0.0, 0.70));
   vec3 sunN = normalize(uSunDir);
   vec3 reflSun = reflect(-sunN, n);
-  float specTight = pow(max(dot(reflSun, v), 0.0), 110.0) * mix(0.68, 0.16, overview);
-  float specBroad = pow(max(dot(reflSun, v), 0.0), 26.0) * mix(0.14, 0.05, overview);
+  float specTight = pow(max(dot(reflSun, v), 0.0001), 110.0) * mix(0.68, 0.16, overview);
+  float specBroad = pow(max(dot(reflSun, v), 0.0001), 26.0) * mix(0.14, 0.05, overview);
   col += vec3(1.0, 0.95, 0.84) * (specTight + specBroad);
 
   float cloudStrength = clamp(uCloudShadowIntensity * uCloudShadowZoomFade, 0.0, 0.85);
@@ -11956,7 +11947,7 @@ void main() {
 }`;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:475
+### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:466
 
 ```ts
 export const MEADOW_VERTEX = /* glsl */ `
@@ -11968,7 +11959,7 @@ void main() {
 }`;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:483
+### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:474
 
 ```ts
 export const MEADOW_FRAGMENT = /* glsl */ `
@@ -12023,7 +12014,7 @@ void main() {
 }`;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:534
+### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:525
 
 ```ts
 export const GRID_VERTEX = /* glsl */ `
@@ -12035,7 +12026,7 @@ void main() {
 }`;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:542
+### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:533
 
 ```ts
 export const GRID_FRAGMENT = /* glsl */ `
@@ -12067,7 +12058,7 @@ void main() {
 }`;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:570
+### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:561
 
 ```ts
 export function createRadialSoftTexture(
@@ -12093,7 +12084,7 @@ export function createRadialSoftTexture(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:592
+### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:583
 
 ```ts
 export function createProceduralWarmEnvMap(renderer: THREE.WebGLRenderer): THREE.Texture {
@@ -18890,6 +18881,357 @@ export class AtlasThreeTerraConaLayer {
 }
 ```
 
+### src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts:11
+
+```ts
+export const TERRAIN_BAKE_COAST_MAX_WU = 24;
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts:12
+
+```ts
+export const TERRAIN_BAKE_CHUNK_COAST_MAX_WU = 18;
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts:13
+
+```ts
+export const TERRAIN_BAKE_HALO_TEXELS = 20;
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts:15
+
+```ts
+export type TerrainPixelRect = {
+  readonly minCol: number;
+  readonly minRow: number;
+  readonly maxCol: number;
+  readonly maxRow: number;
+};
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts:22
+
+```ts
+export type TerrainHeightTexBakeStats = {
+  readonly rebakedPixels: number;
+  readonly totalPixels: number;
+  readonly isIncremental: boolean;
+};
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts:108
+
+```ts
+export function bakeTerrainChunkSurfaceChannels(params: {
+  readonly heights: ArrayLike<number>;
+  readonly resolution: number;
+  readonly stepX: number;
+  readonly stepZ: number;
+  readonly waterLevel: number;
+  readonly sunDir?: readonly [number, number, number];
+  readonly sampleOutside?: (c: number, r: number) => number;
+}): Float32Array {
+  const { heights, resolution: res, sampleOutside } = params;
+  const waterLevel = finiteOr(params.waterLevel, 0);
+  const stepX = Math.max(1e-3, finiteOr(params.stepX, 1));
+  const stepZ = Math.max(1e-3, finiteOr(params.stepZ, 1));
+  const avgStep = 0.5 * (stepX + stepZ);
+  const stride = res + 1;
+  const count = stride * stride;
+  const out = new Float32Array(count * 3);
+
+  const hAt = (c: number, r: number): number => {
+    if (c >= 0 && c <= res && r >= 0 && r <= res) {
+      return finiteOr(heights[r * stride + c], 0);
+    }
+    if (sampleOutside) return finiteOr(sampleOutside(c, r), 0);
+    const cc = Math.max(0, Math.min(res, c));
+    const cr = Math.max(0, Math.min(res, r));
+    return finiteOr(heights[cr * stride + cc], 0);
+  };
+
+  // 1) Cross-chunk padded signed distance field so inland/coastal borders have ZERO SDF seam
+  const minStep = Math.min(stepX, stepZ);
+  const sdfPad = sampleOutside
+    ? Math.max(1, Math.min(12, Math.ceil(TERRAIN_BAKE_CHUNK_COAST_MAX_WU / minStep) + 1))
+    : 0;
+  const padW = stride + sdfPad * 2;
+  const padCount = padW * padW;
+  const scratch = ensureScratch(padCount);
+  const landDist = scratch.land;
+  const seaDist = scratch.sea;
+  const BIG = 1e6;
+  const diag = Math.hypot(stepX, stepZ);
+
+  for (let pr = 0; pr < padW; pr += 1) {
+    const r = pr - sdfPad;
+    const rowOff = pr * padW;
+    for (let pc = 0; pc < padW; pc += 1) {
+      const c = pc - sdfPad;
+      const isLand = hAt(c, r) >= waterLevel;
+      const idx = rowOff + pc;
+      landDist[idx] = isLand ? BIG : 0;
+      seaDist[idx] = isLand ? 0 : BIG;
+    }
+  }
+  sweepChamfer(landDist, padW, padW, stepX, stepZ, diag);
+  sweepChamfer(seaDist, padW, padW, stepX, stepZ, diag);
+
+  const invCoastMax = 1 / TERRAIN_BAKE_CHUNK_COAST_MAX_WU;
+  const subCellOffset = 0.5 * minStep;
+  const maxHorizonRadius = 4;
+
+  for (let r = 0; r <= res; r += 1) {
+    const pRowOff = (r + sdfPad) * padW;
+    for (let c = 0; c <= res; c += 1) {
+      const idx = r * stride + c;
+      const pIdx = pRowOff + (c + sdfPad);
+      const h0 = hAt(c, r);
+      const hL = hAt(c - 1, r);
+      const hR = hAt(c + 1, r);
+      const hU = hAt(c, r - 1);
+      const hD = hAt(c, r + 1);
+
+      // 8-direction integer-ring horizon occlusion (time-independent ambient darkening)
+      let occSum = 0;
+      for (let d = 0; d < EIGHT_GRID_DIRS.length; d += 1) {
+        const [dx, dz] = EIGHT_GRID_DIRS[d]!;
+        let maxSin = 0;
+        for (let step = 1; step <= maxHorizonRadius; step += 1) {
+          const sc = c + dx * step;
+          const sr = r + dz * step;
+          const hs = hAt(sc, sr);
+          const dh = hs - h0;
+          if (dh > 0) {
+            const distWu = Math.max(avgStep * 0.5, Math.hypot((sc - c) * stepX, (sr - r) * stepZ));
+            const sinAngle = dh / Math.hypot(distWu, dh);
+            if (sinAngle > maxSin) maxSin = sinAngle;
+          }
+        }
+        occSum += maxSin;
+      }
+      const horizonAo = Math.max(0.35, Math.min(1, 1 - (occSum / EIGHT_GRID_DIRS.length) * 0.92));
+
+      // Signed coastline distance normalized to [-1, 1] with sub-cell crossing offset
+      const isLand = h0 >= waterLevel;
+      const dRaw = isLand ? landDist[pIdx]! : seaDist[pIdx]!;
+      const rawDist = dRaw >= BIG * 0.5 ? (isLand ? BIG : -BIG) : isLand ? Math.max(0, dRaw - subCellOffset) : -Math.max(0, dRaw - subCellOffset);
+      const coastNorm =
+        rawDist >= BIG * 0.5
+          ? 1
+          : rawDist <= -BIG * 0.5
+            ? -1
+            : Math.max(-1, Math.min(1, rawDist * invCoastMax));
+
+      // Local Laplacian cavity (`0.5` flat, `< 0.5` concave hollow/crater, `> 0.5` ridge)
+      const avgNeighbors =
+        0.25 * (hL + hR + hU + hD) * 0.65 +
+        0.25 * (hAt(c - 1, r - 1) + hAt(c + 1, r - 1) + hAt(c - 1, r + 1) + hAt(c + 1, r + 1)) * 0.35;
+      const lap = (h0 - avgNeighbors) / Math.max(0.5, avgStep);
+      const cavity = Math.max(0, Math.min(1, 0.5 + Math.max(-0.5, Math.min(0.5, lap * 0.85))));
+
+      const o = idx * 3;
+      out[o] = horizonAo;
+      out[o + 1] = coastNorm;
+      out[o + 2] = cavity;
+    }
+  }
+  return out;
+}
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts:229
+
+```ts
+export function worldBoundsToDirtyPixelRect(params: {
+  readonly dirtyWorldBounds: {
+    readonly minX: number;
+    readonly minZ: number;
+    readonly maxX: number;
+    readonly maxZ: number;
+  };
+  readonly textureBounds: {
+    readonly minX: number;
+    readonly minZ: number;
+    readonly maxX: number;
+    readonly maxZ: number;
+  };
+  readonly width: number;
+  readonly height: number;
+  readonly haloTexels?: number;
+}): TerrainPixelRect | null {
+  const { dirtyWorldBounds: d, textureBounds: b, width, height } = params;
+  if (width <= 0 || height <= 0) return null;
+  if (
+    !Number.isFinite(d.minX) ||
+    !Number.isFinite(d.maxX) ||
+    !Number.isFinite(d.minZ) ||
+    !Number.isFinite(d.maxZ)
+  ) {
+    return null;
+  }
+  const halo = Math.max(0, Math.floor(params.haloTexels ?? TERRAIN_BAKE_HALO_TEXELS));
+  const spanX = Math.max(1e-3, b.maxX - b.minX);
+  const spanZ = Math.max(1e-3, b.maxZ - b.minZ);
+  const rawMinCol = Math.floor(((d.minX - b.minX) / spanX) * width) - halo;
+  const rawMaxCol = Math.ceil(((d.maxX - b.minX) / spanX) * width) + halo;
+  const rawMinRow = Math.floor(((d.minZ - b.minZ) / spanZ) * height) - halo;
+  const rawMaxRow = Math.ceil(((d.maxZ - b.minZ) / spanZ) * height) + halo;
+  if (rawMaxCol < 0 || rawMinCol >= width || rawMaxRow < 0 || rawMinRow >= height) {
+    return null;
+  }
+  return {
+    minCol: Math.max(0, Math.min(width - 1, rawMinCol)),
+    maxCol: Math.max(0, Math.min(width - 1, rawMaxCol)),
+    minRow: Math.max(0, Math.min(height - 1, rawMinRow)),
+    maxRow: Math.max(0, Math.min(height - 1, rawMaxRow)),
+  };
+}
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts:283
+
+```ts
+export function bakeWorldHeightTexDerivedChannels(params: {
+  readonly rgba: Uint8Array;
+  readonly width: number;
+  readonly height: number;
+  readonly heightMin: number;
+  readonly heightMax: number;
+  readonly waterLevel: number;
+  readonly stepX: number;
+  readonly stepZ: number;
+  readonly dirtyRect?: TerrainPixelRect | null;
+}): TerrainHeightTexBakeStats {
+  const { rgba, width, height, heightMin, heightMax } = params;
+  const waterLevel = finiteOr(params.waterLevel, 0);
+  const stepX = Math.max(1e-3, finiteOr(params.stepX, 1));
+  const stepZ = Math.max(1e-3, finiteOr(params.stepZ, 1));
+  const minStep = Math.min(stepX, stepZ);
+  const diag = Math.hypot(stepX, stepZ);
+  const totalPixels = width * height;
+  const sdfHalo = Math.ceil(TERRAIN_BAKE_COAST_MAX_WU / minStep) + 2;
+
+  let writeRect: TerrainPixelRect;
+  let computeRect: TerrainPixelRect;
+  let isIncremental = false;
+
+  if (params.dirtyRect) {
+    const dr = params.dirtyRect;
+    writeRect = {
+      minCol: Math.max(0, dr.minCol - sdfHalo),
+      minRow: Math.max(0, dr.minRow - sdfHalo),
+      maxCol: Math.min(width - 1, dr.maxCol + sdfHalo),
+      maxRow: Math.min(height - 1, dr.maxRow + sdfHalo),
+    };
+    const writeArea = (writeRect.maxCol - writeRect.minCol + 1) * (writeRect.maxRow - writeRect.minRow + 1);
+    if (writeArea < totalPixels * 0.75) {
+      isIncremental = true;
+      computeRect = {
+        minCol: Math.max(0, writeRect.minCol - sdfHalo),
+        minRow: Math.max(0, writeRect.minRow - sdfHalo),
+        maxCol: Math.min(width - 1, writeRect.maxCol + sdfHalo),
+        maxRow: Math.min(height - 1, writeRect.maxRow + sdfHalo),
+      };
+    } else {
+      writeRect = { minCol: 0, minRow: 0, maxCol: width - 1, maxRow: height - 1 };
+      computeRect = writeRect;
+    }
+  } else {
+    writeRect = { minCol: 0, minRow: 0, maxCol: width - 1, maxRow: height - 1 };
+    computeRect = writeRect;
+  }
+
+  const subW = Math.max(1, computeRect.maxCol - computeRect.minCol + 1);
+  const subH = Math.max(1, computeRect.maxRow - computeRect.minRow + 1);
+  const subCount = subW * subH;
+  const inv255 = 1 / 255;
+  const hRange = heightMax - heightMin;
+
+  const scratch = ensureScratch(subCount);
+  const hBuf = scratch.h;
+  const landDist = scratch.land;
+  const seaDist = scratch.sea;
+  const BIG = 1e6;
+
+  for (let sr = 0; sr < subH; sr += 1) {
+    const row = computeRect.minRow + sr;
+    const rowOff = row * width;
+    const sRowOff = sr * subW;
+    for (let sc = 0; sc < subW; sc += 1) {
+      const col = computeRect.minCol + sc;
+      const hNorm = (rgba[(rowOff + col) * 4] ?? 0) * inv255;
+      const h = heightMin + hNorm * hRange;
+      const si = sRowOff + sc;
+      hBuf[si] = h;
+      const isLand = h >= waterLevel;
+      landDist[si] = isLand ? BIG : 0;
+      seaDist[si] = isLand ? 0 : BIG;
+    }
+  }
+
+  sweepChamfer(landDist, subW, subH, stepX, stepZ, diag);
+  sweepChamfer(seaDist, subW, subH, stepX, stepZ, diag);
+
+  const sunLen = Math.hypot(DEFAULT_SUN_DIR[0], DEFAULT_SUN_DIR[1], DEFAULT_SUN_DIR[2]) || 1;
+  const sx = DEFAULT_SUN_DIR[0] / sunLen;
+  const sy = DEFAULT_SUN_DIR[1] / sunLen;
+  const sz = DEFAULT_SUN_DIR[2] / sunLen;
+  const invMax = 1 / TERRAIN_BAKE_COAST_MAX_WU;
+  const inv2StepX = 1 / (2 * stepX);
+  const inv2StepZ = 1 / (2 * stepZ);
+
+  const readFullH = (c: number, r: number): number => {
+    const cc = Math.max(0, Math.min(width - 1, c));
+    const rr = Math.max(0, Math.min(height - 1, r));
+    return heightMin + (rgba[(rr * width + cc) * 4] ?? 0) * inv255 * hRange;
+  };
+
+  let rebakedPixels = 0;
+  for (let row = writeRect.minRow; row <= writeRect.maxRow; row += 1) {
+    const sr = row - computeRect.minRow;
+    const sRowOff = sr * subW;
+    const rowOff = row * width;
+    for (let col = writeRect.minCol; col <= writeRect.maxCol; col += 1) {
+      const sc = col - computeRect.minCol;
+      const si = sRowOff + sc;
+      const isLand = hBuf[si]! >= waterLevel;
+      const rawDist = isLand ? landDist[si]! : -seaDist[si]!;
+      const distNorm =
+        rawDist >= BIG * 0.5
+          ? 1
+          : rawDist <= -BIG * 0.5
+            ? -1
+            : Math.max(-1, Math.min(1, rawDist * invMax));
+      const gByte = Math.max(0, Math.min(255, Math.round((distNorm * 0.5 + 0.5) * 255)));
+
+      // Anisotropic slope sampled from full rgba so zero normal seam occurs at writeRect edges
+      const hL = readFullH(col - 1, row);
+      const hR = readFullH(col + 1, row);
+      const hU = readFullH(col, row - 1);
+      const hD = readFullH(col, row + 1);
+      const nx = (hL - hR) * inv2StepX;
+      const nz = (hU - hD) * inv2StepZ;
+      const nLen = Math.hypot(nx, 1, nz) || 1;
+      const ndl = Math.max(0, (nx / nLen) * sx + (1 / nLen) * sy + (nz / nLen) * sz);
+      const bByte = Math.max(0, Math.min(255, Math.round((0.5 + 0.5 * ndl) * 255)));
+
+      const off = (rowOff + col) * 4;
+      rgba[off + 1] = gByte;
+      rgba[off + 2] = bByte;
+      rgba[off + 3] = 255;
+      rebakedPixels += 1;
+    }
+  }
+  return {
+    rebakedPixels,
+    totalPixels,
+    isIncremental,
+  };
+}
+```
+
 ### src/infrastructure/world/atlas-three/atlas-three-terrain-brush.ts:11
 
 ```ts
@@ -19112,7 +19454,7 @@ export function enhanceWorldTerrainMaterial(
   if (terraCona) {
     // Clear inherited base grass maps so Terra Cona binds its own multi-layer PBR albedo,
     // normal & roughness uniforms cleanly within the 16-unit WebGL2 fragment sampler budget
-    // (9 custom samplers + envMap + shadowMap + optional fallback mask <= 12 <= 16).
+    // (worst-case high LOD0: 9 custom + 1 fallbackHeight + 1 cloudShadow + 1 PMREM + 3 CSM = 15/16).
     mat.map = null;
     mat.normalMap = null;
     mat.roughnessMap = null;
@@ -19155,6 +19497,8 @@ varying vec3 vAtlasWorldPos;
 varying vec3 vAtlasWorldNormal;
 varying vec3 vAtlasVertColor;
 varying vec2 vAtlasWpW;
+attribute vec3 aTerrainBake;
+varying vec3 vAtlasBake;
 float atlasVHash2(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
 }
@@ -19177,6 +19521,7 @@ vAtlasWorldPos = atlasWp.xyz;
 vAtlasWorldNormal = normalize(mat3(modelMatrix) * objectNormal);
 vec2 atlasVwarp = vec2(atlasVVNoise(atlasWp.xz * 0.015 + vec2(1.3, 4.7)), atlasVVNoise(atlasWp.xz * 0.015 + vec2(6.2, -3.1))) - 0.5;
 vAtlasWpW = atlasWp.xz + atlasVwarp * 22.0;
+vAtlasBake = aTerrainBake;
 #ifdef USE_COLOR
 vAtlasVertColor = color.rgb;
 #else
@@ -19192,6 +19537,7 @@ varying vec3 vAtlasWorldPos;
 varying vec3 vAtlasWorldNormal;
 varying vec3 vAtlasVertColor;
 varying vec2 vAtlasWpW;
+varying vec3 vAtlasBake;
 ${terraCona ? `uniform float uTerraConaActive;
 uniform float uTerraConaSpan;
 uniform vec4 uTerraConaCityHub;
@@ -19240,7 +19586,7 @@ vec3 sampleDualScale(sampler2D tex, vec2 wp, float freq, float mixFactor) {
   return mix(a, b, clamp(mixFactor, 0.0, 1.0));
 }
 vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
-  vec3 w = pow(abs(wnorm), vec3(4.0));
+  vec3 w = pow(max(abs(wnorm), vec3(0.0001)), vec3(4.0));
   w /= max(w.x + w.y + w.z, 1e-4);
   vec3 sx = texture2D(tex, wpos.zy * freq).rgb;
   vec3 sy = texture2D(tex, wpos.xz * freq).rgb;
@@ -19349,7 +19695,15 @@ ${buildSolavisTerrainScreeGlsl()}`,
       vec3 rockPbr = mix(alpineRock, darkBasalt, clamp(isVolcZone * 0.94, 0.0, 0.96));
       vec3 snowPbr = vec3(0.76, 0.83, 0.90) * (0.90 + 0.16 * micro);
 
-      float sandBand = (1.0 - smoothstep(0.0, 1.45, wy)) * (1.0 - smoothstep(0.26, 0.48, slopeAmt)) * (1.0 - isFusai * 0.85);
+      // Safe fallback if a non-chunk geometry omits aTerrainBake (unbound attr reads 0,0,0)
+      vec3 bakeSafe = dot(vAtlasBake, vAtlasBake) < 0.0001 ? vec3(1.0, 1.0, 0.5) : vAtlasBake;
+      float sandBand = (1.0 - smoothstep(0.0, 1.45, wy)) * (1.0 - smoothstep(0.26, 0.48, slopeAmt)) * (1.0 - isFusai * 0.85) * (1.0 - isTomarak * 0.85);
+      // SDF-driven organic coastline transition (#1498 S2): works on any live-sculpted shore,
+      // gated by elevation + cliff/volcano masks so sheer peaks never collect sand.
+      float coastNoise = (mid - 0.5) * 0.08 + (micro - 0.5) * 0.04;
+      float shoreElevGate = 1.0 - smoothstep(1.0, 3.0, wy);
+      float sdfBeach = (1.0 - smoothstep(0.02, 0.30, bakeSafe.y + coastNoise)) * smoothstep(-0.08, 0.04, bakeSafe.y) * shoreElevGate * (1.0 - smoothstep(0.26, 0.48, slopeAmt)) * (1.0 - isFusai * 0.85) * (1.0 - isTomarak * 0.85);
+      sandBand = max(sandBand, sdfBeach * 0.88);
       // Mid-slope bare-earth / scree transition via Solavis helper (zero extra sampler2D units)
       float screeBand = solavisComputeScreeBand(slopeAmt, mid, isSnow, isSand);
       if (uPbrReady > 0.5 && wy > -0.35) {
@@ -19391,9 +19745,11 @@ ${buildSolavisTerrainScreeGlsl()}`,
       pbrGround = mix(pbrGround, beachSand, sandBand * 0.78);
       pbrGround = mix(pbrGround, vCol * (0.92 + 0.16 * (micro - 0.5)), 0.16 * (1.0 - isVolcZone));
 
-      // Wet shoreline darkening right above sea level (#1429 shoreline realism)
-      float wetLip = (1.0 - smoothstep(-0.05, 0.65, wy)) * (1.0 - isRock * 0.4);
-      pbrGround *= mix(1.0, 0.68, wetLip * 0.72);
+      // Wet shoreline darkening right above sea level (#1429 + SDF shoreline rim #1498 S2)
+      float wetLip = (1.0 - smoothstep(-0.05, 0.65, wy)) * (1.0 - isRock * 0.55);
+      float wetRimElev = 1.0 - smoothstep(0.8, 2.4, wy);
+      float sdfWetRim = (1.0 - smoothstep(-0.03, 0.14, bakeSafe.y + (micro - 0.5) * 0.02)) * smoothstep(-0.08, 0.04, bakeSafe.y) * wetRimElev * (1.0 - isRock * 0.55);
+      pbrGround *= mix(1.0, 0.62, clamp(max(wetLip * 0.72, sdfWetRim * 0.88), 0.0, 0.92));
 
       // Real CC0 cobblestone PBR splatting inside the nearest visible capital hub
       if (uTerraConaCityHub.w > 0.5) {
@@ -19417,9 +19773,15 @@ ${buildSolavisTerrainScreeGlsl()}`,
       vec3 hazeCol = mix(coolMist, warmDust, clamp(isSand + isSoil * 0.6, 0.0, 1.0));
       pbrGround = mix(pbrGround, hazeCol, hazeAmt);
 
-      // Subtle macro relief shade contrast for readable hills & valleys at overview zoom
+      // Subtle macro relief shade contrast + time-independent horizon AO & cavity (#1498 S2)
+      float nearDetailFade = 1.0 - smoothstep(70.0, 240.0, uTerraConaSpan);
+      float detailGrainA = atlasVNoise(ATLAS_ROT * wp * 2.7 + vec2(4.3, -2.7));
+      float detailGrainB = atlasVNoise(ATLAS_ROT * wp * 5.8 + vec2(-6.1, 1.9));
+      float nearMicro = 1.0 + ((detailGrainA * 0.62 + detailGrainB * 0.38) - 0.5) * 0.16 * nearDetailFade;
+      float bakedHorizonAo = mix(0.72, 1.0, clamp(bakeSafe.x, 0.0, 1.0));
+      float bakedCavity = mix(0.84, 1.04, clamp(bakeSafe.z, 0.0, 1.0));
       float reliefContrast = clamp(0.88 + smoothstep(0.0, 22.0, wy) * 0.12 - slopeAmt * 0.14 * smoothstep(140.0, 520.0, uTerraConaSpan), 0.74, 1.0);
-      diffuseColor.rgb = pbrGround * reliefContrast * (0.94 + 0.12 * (fine - 0.5) + 0.10 * (mid - 0.5));
+      diffuseColor.rgb = pbrGround * reliefContrast * bakedHorizonAo * bakedCavity * nearMicro * (0.94 + 0.12 * (fine - 0.5) + 0.10 * (mid - 0.5));
     }
   } else` : ''}
   {
@@ -19488,10 +19850,12 @@ ${enableDetailShader && terraCona ? `{
   ${terraCona ? 'if (uTerraConaActive > 0.5 && uTerraConaPolitical < 0.5) {' : ''}
   float wyR = vAtlasWorldPos.y;
   float slopeR = 1.0 - clamp(vAtlasWorldNormal.y, 0.0, 1.0);
-  float wetShore = 1.0 - smoothstep(-0.2, 0.95, wyR);
-  float rockR = smoothstep(0.09, 0.36, slopeR + max(0.0, wyR - 18.0) * 0.014);
+  vec3 bakeSafeR = dot(vAtlasBake, vAtlasBake) < 0.0001 ? vec3(1.0, 1.0, 0.5) : vAtlasBake;
   float isTomarakR = 1.0 - smoothstep(${TOMARAK_R0}, ${TOMARAK_R1}, length(vAtlasWorldPos.xz - vec2(${TOMARAK_X}, ${TOMARAK_Z})));
   float isFusaiR = 1.0 - smoothstep(${FUSAI_R0}, ${FUSAI_R1}, length(vAtlasWorldPos.xz - vec2(${FUSAI_X}, ${FUSAI_Z})));
+  float rockR = smoothstep(0.09, 0.36, slopeR + max(0.0, wyR - 18.0) * 0.014);
+  float sdfWetR = (1.0 - smoothstep(-0.02, 0.12, bakeSafeR.y)) * smoothstep(-0.08, 0.04, bakeSafeR.y) * (1.0 - smoothstep(0.9, 2.2, wyR));
+  float wetShore = max(1.0 - smoothstep(-0.2, 0.95, wyR), sdfWetR) * (1.0 - rockR * 0.65) * (1.0 - isFusaiR * 0.7) * (1.0 - isTomarakR * 0.6);
   float snowR = smoothstep(28.0, 39.0, wyR) * (1.0 - smoothstep(0.26, 0.46, slopeR)) * (1.0 - clamp(max(isTomarakR, isFusaiR), 0.0, 1.0));
   float sampledRough = mix(0.92, 0.74, rockR);
   ${enableDetailShader && terraCona ? `if (uPbrReady > 0.5 && wyR > -0.35) {
@@ -19522,7 +19886,7 @@ ${enableDetailShader && terraCona ? `{
     float slopeRim = 1.0 - clamp(vAtlasWorldNormal.y, 0.0, 1.0);
     float ridgeMask = smoothstep(0.14, 0.40, slopeRim) * smoothstep(4.0, 16.0, vAtlasWorldPos.y);
     float crestMask = smoothstep(20.0, 34.0, vAtlasWorldPos.y) * 0.65;
-    float fresRim = pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 3.2);
+    float fresRim = pow(max(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 0.0001), 3.2);
     float sunWrap = 0.45 + 0.55 * max(dot(normalize(vAtlasWorldNormal), normalize(uTerrainSunDir)), 0.0);
     totalEmissiveRadiance += uTerrainRimColor * fresRim * clamp(ridgeMask + crestMask, 0.0, 1.0) * sunWrap * 0.22;
   }
@@ -19601,7 +19965,7 @@ if (all(greaterThan(atlasFallbackHeightBounds.zw, vec2(0.0)))) {
     }
   };
   mat.customProgramCacheKey = () =>
-    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v20`;
+    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v22`;
   mat.needsUpdate = true;
   return mat;
 }
@@ -20104,31 +20468,31 @@ export function disposeTerraConaForestGroup(group: THREE.Group | null): void {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts:23
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts:24
 
 ```ts
 export const HEIGHT_TEX_RES = 512;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts:24
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts:25
 
 ```ts
 export const HEIGHT_TEX_MIN = -16;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts:25
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts:26
 
 ```ts
 export const HEIGHT_TEX_MAX = 72;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts:26
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts:27
 
 ```ts
 export const FALLBACK_HEIGHT_TOLERANCE = (HEIGHT_TEX_MAX - HEIGHT_TEX_MIN) / 255 * 1.5;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts:40
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts:41
 
 ```ts
 export type TerraConaTerrainUniforms = {
@@ -20154,7 +20518,7 @@ export type TerraConaTerrainUniforms = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts:84
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts:85
 
 ```ts
 export type AtlasThreeWorldTerrainStats = {
@@ -20173,7 +20537,7 @@ export type AtlasThreeWorldTerrainStats = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts:108
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts:109
 
 ```ts
 export function buildTerrainChunkGeometry(
@@ -20197,6 +20561,7 @@ export function buildTerrainChunkGeometry(
   const normals: number[] = [];
   const uvs: number[] = [];
   const colors: number[] = [];
+  const bakes: number[] = [];
 
   const hAt = (c: number, r: number): number => {
     if (c >= 0 && c <= res && r >= 0 && r <= res) {
@@ -20204,6 +20569,16 @@ export function buildTerrainChunkGeometry(
     }
     return sampleWorldHeight(source, minX + c * stepX, minZ + r * stepZ);
   };
+
+  // Pre-bake hillshade/horizon AO (.x), signed coastline distance (.y), and cavity (.z)
+  const chunkBake = bakeTerrainChunkSurfaceChannels({
+    heights,
+    resolution: res,
+    stepX,
+    stepZ,
+    waterLevel: source.waterLevel,
+    sampleOutside: hAt,
+  });
 
   for (let r = 0; r <= res; r += 1) {
     const wz = minZ + r * stepZ;
@@ -20238,6 +20613,8 @@ export function buildTerrainChunkGeometry(
       normals.push(nx / nLen, ny / nLen, nz / nLen);
       uvs.push(wx / 74, wz / 74);
       colors.push(col.r, col.g, col.b);
+      const bIdx = (r * stride + c) * 3;
+      bakes.push(chunkBake[bIdx]!, chunkBake[bIdx + 1]!, chunkBake[bIdx + 2]!);
     }
   }
 
@@ -20258,6 +20635,9 @@ export function buildTerrainChunkGeometry(
       colors[p] = 0.5 * ((colors[pa] ?? 0) + (colors[pb] ?? 0));
       colors[p + 1] = 0.5 * ((colors[pa + 1] ?? 0) + (colors[pb + 1] ?? 0));
       colors[p + 2] = 0.5 * ((colors[pa + 2] ?? 0) + (colors[pb + 2] ?? 0));
+      bakes[p] = 0.5 * ((bakes[pa] ?? 1) + (bakes[pb] ?? 1));
+      bakes[p + 1] = 0.5 * ((bakes[pa + 1] ?? 0) + (bakes[pb + 1] ?? 0));
+      bakes[p + 2] = 0.5 * ((bakes[pa + 2] ?? 0.5) + (bakes[pb + 2] ?? 0.5));
     };
     if (stitch.north) {
       for (let c = 1; c < res; c += 2) blendPair(c, c - 1, c + 1);
@@ -20301,6 +20681,7 @@ export function buildTerrainChunkGeometry(
       // Deep ocean-edge skirts match bathymetry tint so the HF AABB never reads as a plate.
       const edgeTint = drop > SKIRT_DROP_INTERNAL + 0.01 ? 0.35 : 0.94;
       colors.push(colors[p3]! * edgeTint, colors[p3 + 1]! * edgeTint, colors[p3 + 2]! * edgeTint);
+      bakes.push(bakes[p3]!, bakes[p3 + 1]!, bakes[p3 + 2]!);
     }
     for (let k = 0; k + 1 < edgeIndices.length; k += 1) {
       const top0 = edgeIndices[k]!;
@@ -20351,6 +20732,7 @@ export function buildTerrainChunkGeometry(
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setAttribute('aTerrainBake', new THREE.Float32BufferAttribute(bakes, 3));
   geometry.setIndex(index);
   geometry.computeBoundingSphere();
   return { geometry, triangleCount: index.length / 3 };
@@ -20381,6 +20763,10 @@ export type WorldTerrainLifecycleContext = {
     bounds: AtlasWorldTerrainBounds,
     revisionKey: string,
     sampleFn: (wx: number, wz: number) => number,
+    options?: {
+      readonly waterLevel?: number;
+      readonly dirtyWorldBounds?: AtlasWorldTerrainBounds | null;
+    },
   ) => void;
   source: AtlasWorldHeightfieldSource | null;
   catalog: AtlasTerrainRegionCatalog | null;
@@ -20408,7 +20794,7 @@ export type WorldTerrainLifecycleContext = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:78
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:82
 
 ```ts
 export function markTerrainDirtyBounds(
@@ -20443,7 +20829,7 @@ export function markTerrainDirtyBounds(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:109
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:113
 
 ```ts
 export function setTerrainSource(
@@ -20488,14 +20874,17 @@ export function setTerrainSource(
       ctx.dispose();
     } else {
       if (source.regionId) ctx.regionSources.set(source.regionId, source);
-      ctx.rebuildHeightTextureFromBounds(source.worldBounds, source.revisionKey, (wx, wz) =>
-        sampleWorldHeight(source, wx, wz),
+      ctx.rebuildHeightTextureFromBounds(
+        source.worldBounds,
+        source.revisionKey,
+        (wx, wz) => sampleWorldHeight(source, wx, wz),
+        { waterLevel: source.waterLevel, dirtyWorldBounds: ctx.lastDirtyBounds },
       );
     }
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:158
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:165
 
 ```ts
 export function setTerrainCatalog(
@@ -20556,11 +20945,15 @@ export function setTerrainCatalog(
       { minX, minZ, maxX, maxZ },
       catalog.revisionKey,
       (wx, wz) => sampleCatalogWorldHeight(catalog, wx, wz),
+      {
+        waterLevel: catalog.waterLevel ?? primarySource.waterLevel,
+        dirtyWorldBounds: ctx.lastDirtyBounds,
+      },
     );
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:219
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:230
 
 ```ts
 export function releaseTerrainSceneResources(ctx: WorldTerrainLifecycleContext): void {
@@ -20610,7 +21003,7 @@ export function releaseTerrainSceneResources(ctx: WorldTerrainLifecycleContext):
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:265
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:276
 
 ```ts
 export function disposeTerrain(ctx: WorldTerrainLifecycleContext): void {
@@ -20665,7 +21058,7 @@ export function disposeTerrain(ctx: WorldTerrainLifecycleContext): void {
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:316
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:327
 
 ```ts
 export function readTerrainHeightFieldTexture(
@@ -20690,7 +21083,7 @@ export function readTerrainHeightFieldTexture(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:337
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:348
 
 ```ts
 export function checkTerrainHitVisible(
@@ -20719,7 +21112,7 @@ export function checkTerrainHitVisible(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:362
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:373
 
 ```ts
 export function buildTerrainStats(
@@ -20753,7 +21146,7 @@ export function buildTerrainStats(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts:41
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts:46
 
 ```ts
 export type WorldTerrainSyncInput = {
@@ -20765,7 +21158,7 @@ export type WorldTerrainSyncInput = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts:49
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts:54
 
 ```ts
 export type WorldTerrainSyncContext = {
@@ -20806,76 +21199,124 @@ export type WorldTerrainSyncContext = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts:86
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts:91
 
 ```ts
 export type WorldTerrainHeightTexContext = {
   heightTex: THREE.DataTexture | null;
   heightTexBounds: AtlasWorldTerrainBounds | null;
   heightTexRevision: string;
+  heightTexWaterLevel?: number | null;
   readonly fallbackHeightTexture: { value: THREE.DataTexture | null };
   readonly fallbackHeightBounds: { value: THREE.Vector4 };
+  lastBakeStats?: TerrainHeightTexBakeStats | null;
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts:94
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts:101
 
 ```ts
 export function rebuildWorldTerrainHeightTexture(
   ctx: WorldTerrainHeightTexContext,
-    bounds: AtlasWorldTerrainBounds,
-    revisionKey: string,
-    sample: (wx: number, wz: number) => number,
-  ): void {
-    if (ctx.heightTex && ctx.heightTexRevision === revisionKey) return;
-    const spanX = Math.max(1e-3, bounds.maxX - bounds.minX);
-    const spanZ = Math.max(1e-3, bounds.maxZ - bounds.minZ);
-    const texExists =
-      ctx.heightTex &&
-      ctx.heightTex.image.data instanceof Uint8Array &&
-      ctx.heightTex.image.data.length === HEIGHT_TEX_RES * HEIGHT_TEX_RES * 4;
-    const data = texExists
-      ? (ctx.heightTex!.image.data as Uint8Array)
-      : new Uint8Array(HEIGHT_TEX_RES * HEIGHT_TEX_RES * 4);
-    const invRange = 1 / (HEIGHT_TEX_MAX - HEIGHT_TEX_MIN);
-    for (let r = 0; r < HEIGHT_TEX_RES; r += 1) {
-      const wz = bounds.minZ + ((r + 0.5) / HEIGHT_TEX_RES) * spanZ;
-      for (let c = 0; c < HEIGHT_TEX_RES; c += 1) {
-        const wx = bounds.minX + ((c + 0.5) / HEIGHT_TEX_RES) * spanX;
-        const h = sample(wx, wz);
-        const norm = Math.max(0, Math.min(1, (h - HEIGHT_TEX_MIN) * invRange));
-        const byte = Math.round(norm * 255);
-        const off = (r * HEIGHT_TEX_RES + c) * 4;
-        data[off] = byte;
-        data[off + 1] = byte;
-        data[off + 2] = byte;
-        data[off + 3] = 255;
-      }
+  bounds: AtlasWorldTerrainBounds,
+  revisionKey: string,
+  sample: (wx: number, wz: number) => number,
+  options?: {
+    readonly waterLevel?: number;
+    readonly dirtyWorldBounds?: AtlasWorldTerrainBounds | null;
+  },
+): void {
+  const waterLevel = options?.waterLevel ?? 0;
+  const sameWaterLevel =
+    ctx.heightTexWaterLevel != null && Math.abs(ctx.heightTexWaterLevel - waterLevel) <= 1e-4;
+  if (ctx.heightTex && ctx.heightTexRevision === revisionKey && sameWaterLevel) return;
+  const spanX = Math.max(1e-3, bounds.maxX - bounds.minX);
+  const spanZ = Math.max(1e-3, bounds.maxZ - bounds.minZ);
+  const stepX = spanX / HEIGHT_TEX_RES;
+  const stepZ = spanZ / HEIGHT_TEX_RES;
+  const prevBounds = ctx.heightTexBounds;
+  const sameBounds =
+    prevBounds != null &&
+    Math.abs(prevBounds.minX - bounds.minX) <= 1e-3 &&
+    Math.abs(prevBounds.minZ - bounds.minZ) <= 1e-3 &&
+    Math.abs(prevBounds.maxX - bounds.maxX) <= 1e-3 &&
+    Math.abs(prevBounds.maxZ - bounds.maxZ) <= 1e-3;
+  const texExists =
+    ctx.heightTex &&
+    ctx.heightTex.image.data instanceof Uint8Array &&
+    ctx.heightTex.image.data.length === HEIGHT_TEX_RES * HEIGHT_TEX_RES * 4;
+  const data = texExists
+    ? (ctx.heightTex!.image.data as Uint8Array)
+    : new Uint8Array(HEIGHT_TEX_RES * HEIGHT_TEX_RES * 4);
+  const invRange = 1 / (HEIGHT_TEX_MAX - HEIGHT_TEX_MIN);
+  const wantsIncremental = Boolean(texExists && sameBounds && sameWaterLevel && options?.dirtyWorldBounds);
+  const dirtyRect = wantsIncremental
+    ? worldBoundsToDirtyPixelRect({
+        dirtyWorldBounds: options!.dirtyWorldBounds!,
+        textureBounds: bounds,
+        width: HEIGHT_TEX_RES,
+        height: HEIGHT_TEX_RES,
+        haloTexels: 2,
+      })
+    : null;
+  // If dirtyWorldBounds fell completely outside textureBounds on an existing texture, nothing to rebake.
+  if (wantsIncremental && !dirtyRect) {
+    ctx.heightTexRevision = revisionKey;
+    return;
+  }
+  const minR = dirtyRect?.minRow ?? 0;
+  const maxR = dirtyRect?.maxRow ?? HEIGHT_TEX_RES - 1;
+  const minC = dirtyRect?.minCol ?? 0;
+  const maxC = dirtyRect?.maxCol ?? HEIGHT_TEX_RES - 1;
+  for (let r = minR; r <= maxR; r += 1) {
+    const wz = bounds.minZ + ((r + 0.5) / HEIGHT_TEX_RES) * spanZ;
+    for (let c = minC; c <= maxC; c += 1) {
+      const wx = bounds.minX + ((c + 0.5) / HEIGHT_TEX_RES) * spanX;
+      const h = sample(wx, wz);
+      const norm = Math.max(0, Math.min(1, (h - HEIGHT_TEX_MIN) * invRange));
+      const byte = Math.round(norm * 255);
+      const off = (r * HEIGHT_TEX_RES + c) * 4;
+      data[off] = byte;
+      data[off + 3] = 255;
     }
-    if (texExists) {
-      ctx.heightTex!.needsUpdate = true;
-      ctx.fallbackHeightTexture.value = ctx.heightTex;
-      ctx.heightTexRevision = revisionKey;
-      ctx.heightTexBounds = bounds;
-      ctx.fallbackHeightBounds.value.set(bounds.minX, bounds.minZ, spanX, spanZ);
-      return;
-    }
-    const tex = new THREE.DataTexture(data, HEIGHT_TEX_RES, HEIGHT_TEX_RES, THREE.RGBAFormat);
-    tex.magFilter = THREE.LinearFilter;
-    tex.minFilter = THREE.LinearFilter;
-    tex.wrapS = THREE.ClampToEdgeWrapping;
-    tex.wrapT = THREE.ClampToEdgeWrapping;
-    tex.flipY = false;
-    tex.needsUpdate = true;
-    ctx.heightTex = tex;
-    ctx.fallbackHeightTexture.value = tex;
-    ctx.fallbackHeightBounds.value.set(bounds.minX, bounds.minZ, spanX, spanZ);
+  }
+  ctx.lastBakeStats = bakeWorldHeightTexDerivedChannels({
+    rgba: data,
+    width: HEIGHT_TEX_RES,
+    height: HEIGHT_TEX_RES,
+    heightMin: HEIGHT_TEX_MIN,
+    heightMax: HEIGHT_TEX_MAX,
+    waterLevel,
+    stepX,
+    stepZ,
+    dirtyRect,
+  });
+  if (texExists) {
+    ctx.heightTex!.needsUpdate = true;
+    ctx.fallbackHeightTexture.value = ctx.heightTex;
     ctx.heightTexRevision = revisionKey;
     ctx.heightTexBounds = bounds;
+    ctx.heightTexWaterLevel = waterLevel;
+    ctx.fallbackHeightBounds.value.set(bounds.minX, bounds.minZ, spanX, spanZ);
+    return;
   }
+  const tex = new THREE.DataTexture(data, HEIGHT_TEX_RES, HEIGHT_TEX_RES, THREE.RGBAFormat);
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearFilter;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.flipY = false;
+  tex.needsUpdate = true;
+  ctx.heightTex = tex;
+  ctx.fallbackHeightTexture.value = tex;
+  ctx.fallbackHeightBounds.value.set(bounds.minX, bounds.minZ, spanX, spanZ);
+  ctx.heightTexRevision = revisionKey;
+  ctx.heightTexBounds = bounds;
+  ctx.heightTexWaterLevel = waterLevel;
+}
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts:148
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts:201
 
 ```ts
 export function syncWorldTerrainFallbackMasks(ctx: {
@@ -20914,7 +21355,7 @@ export function syncWorldTerrainFallbackMasks(ctx: {
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts:183
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts:236
 
 ```ts
 export function syncWorldTerrainChunks(
@@ -21400,7 +21841,7 @@ export class AtlasThreeWorldTerrain {
       disposeEnhancedMaterial: () => s.disposeEnhancedMaterial(),
       disposeChunkNode: (n) => s.disposeChunkNode(n),
       dispose: () => s.dispose(),
-      rebuildHeightTextureFromBounds: (b, r, fn) => s.rebuildHeightTextureFromBounds(b, r, fn),
+      rebuildHeightTextureFromBounds: (b, r, fn, opts) => s.rebuildHeightTextureFromBounds(b, r, fn, opts),
       get source() { return s.source; }, set source(v) { s.source = v; },
       get catalog() { return s.catalog; }, set catalog(v) { s.catalog = v; },
       get lastPlan() { return s.lastPlan; }, set lastPlan(v) { s.lastPlan = v; },
@@ -21445,22 +21886,29 @@ export class AtlasThreeWorldTerrain {
     return readTerrainHeightFieldTexture(this.heightTex, this.heightTexBounds, this.source, this.catalog);
   }
 
+  private heightTexWaterLevel: number | null = null;
   private rebuildHeightTextureFromBounds(
     bounds: AtlasWorldTerrainBounds,
     revisionKey: string,
     sampleFn: (wx: number, wz: number) => number,
+    options?: {
+      readonly waterLevel?: number;
+      readonly dirtyWorldBounds?: AtlasWorldTerrainBounds | null;
+    },
   ): void {
     const state = {
       heightTex: this.heightTex,
       heightTexBounds: this.heightTexBounds,
       heightTexRevision: this.heightTexRevision,
+      heightTexWaterLevel: this.heightTexWaterLevel,
       fallbackHeightTexture: this.fallbackHeightTexture,
       fallbackHeightBounds: this.fallbackHeightBounds,
     };
-    rebuildWorldTerrainHeightTexture(state, bounds, revisionKey, sampleFn);
+    rebuildWorldTerrainHeightTexture(state, bounds, revisionKey, sampleFn, options);
     this.heightTex = state.heightTex;
     this.heightTexBounds = state.heightTexBounds;
     this.heightTexRevision = state.heightTexRevision;
+    this.heightTexWaterLevel = state.heightTexWaterLevel;
   }
 
   private resolveSourceForChunk(desc: AtlasTerrainChunkDescriptor): AtlasWorldHeightfieldSource | null {
@@ -22984,7 +23432,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts` | `538823aac647f6c60385eb6dfa17cd9d22c7a356f2073314238a40ee6bbc1b7b` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts` | `c377cf3dded1c3019b44d47de05137f2127204b3511d26f432bc68ff7039be93` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts` | `b9fef7371f39e796abafbb3b6923fdd8bfbb0e5a86c3c5ee68848cd75e485345` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts` | `82ca44b575a8ae3f6711ecfc7931e1959b7a6561fb54c8c460a8fe96355441f2` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts` | `257eacbe5eb977c5969498792310e888b5ef45aece7d4820a728a6e65a03c15c` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts` | `02b5aa3d486b742acb79eca9f4b1a5b5f5979ea54d6956194d30904e6abf7797` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-stats.ts` | `60239709d70ec53d1cd5b6155d768d105c8dd002b44bed46b2008f63c3a66d3b` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts` | `9186ffe7861969cb4a0c70abc265c5a705af598c52477b82271a385c3e2c9c4d` |
@@ -23003,15 +23451,16 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts` | `4cf02f9ecdc4dd31f0e45a46928e467b6a28b9242932ff9e2c6b034e481014a2` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts` | `3b413afe8f6c6050813d6cd7c44dfe72553cc947ca40cc7b9b703caa3aab89e1` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `3f1b17740be2008d68ddc7c1a70a611a64dc8d43cc7444a934f3ace3c34f0caf` |
+| `src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts` | `ec2eb18f4acfbba7bca252467231c1f1c1b96c357b5e163af3a116b1765bdb9a` |
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-brush.ts` | `1b17275ef6030ec65c1dc5a12e2c570405c4ce2a8a6eb71d1056d0c3c1a060cb` |
-| `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `11b4ed0958405c266c8879e987f8d512c353fbada6c190e62993d2b9af3bd405` |
+| `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `232debd178ef6609fc4438e3ff4c6c2cc4c71f165bc6e8e2a1efb5f683e2c7f9` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
 | `src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts` | `369d54eb241b34aa32ababd3e6efa3193795b74b8134a352c8ce26f7e0dd3f41` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-roads.ts` | `50a90bcaeefe1fa309b88d3037fcb47723b481e12f8ff960f21158d9f29da41a` |
-| `src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts` | `e5b23a40b8ff4f1250f9e3387609622f0b581f8fed698e2ff27cfe286d1ac536` |
-| `src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts` | `11539c685fb0ba63503173a260e7eeb54aec6f7b8bffafc902cb792e5957603f` |
-| `src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts` | `25b4bd5dc3e965b84c62fedd75771f34eb0f08bfcd0fac63311577b07937446a` |
-| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `c237ed8babc12048d5ee260ed0c1ad2945f1d3578a0749fed30ebe9e8af20837` |
+| `src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts` | `3edcdfe89349df7472a48f6bb0c8103d590113bd48d59b644cb46350b8cf6e91` |
+| `src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts` | `3b79029dfbde4ee0454ba551f50a50af05ae457301cc97027b4dd86ca4793c12` |
+| `src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts` | `817558ed50bf250146a11ba5189a96b1b0045b78860efaeb4d8af1ec96e7bf51` |
+| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `0d2eac1169a973ce907992fac391f754b731b6f6969b2e09eb1c06a94a384307` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |
 | `src/infrastructure/world/atlas-three/index.ts` | `7dc551a4772c5bba1ad0f2e0634e992e35071aff965ebcd2b08af643c051a475` |
 | `src/infrastructure/world/atlas-three/pbr-textures.ts` | `7351e77ee88dfd221e6cd8834a2564aa34d0e809962002c5a3489eadda7a60e4` |
