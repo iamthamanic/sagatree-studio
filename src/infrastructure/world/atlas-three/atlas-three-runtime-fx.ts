@@ -10,6 +10,7 @@ import {
   SolavisStage,
   createSolavisGroundBounceEnvTarget,
   detectPrefersReducedMotion,
+  detectSoftwareWebGlRenderer,
   type SolavisAcousticPresetId,
   type SolavisAudioSnapshot,
   type SolavisQualityTier,
@@ -77,6 +78,7 @@ export class AtlasThreeRuntimeFx {
   private lastLightingMode: AtlasThreeLightingMode = 'day';
   private lastFocusX = 820;
   private lastFocusZ = 620;
+  private readonly softwareWebGl: boolean;
   private disposed = false;
 
   constructor(
@@ -85,6 +87,7 @@ export class AtlasThreeRuntimeFx {
     private readonly envRig: AtlasThreeEnvironmentRig,
     onReady: () => void,
   ) {
+    this.softwareWebGl = detectSoftwareWebGlRenderer(renderer);
     const daySpec = OUTDOOR_LIGHTING.day;
     const fallbackRT = createSolavisGroundBounceEnvTarget(renderer, {
       skyZenith: daySpec.skyZenith,
@@ -303,6 +306,10 @@ export class AtlasThreeRuntimeFx {
       camera.fov = decision.shot.pose.fovDeg;
       camera.updateProjectionMatrix();
     }
+  }
+
+  hasActiveAnimatedFoliage(): boolean {
+    return !this.disposed && !this.softwareWebGl && this.worldFoliage.hasActiveWindAnimation();
   }
 
   handleContextLost(): void {

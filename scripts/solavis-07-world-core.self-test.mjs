@@ -236,4 +236,24 @@ assert.ok(
   `expected impostor height to shift +2.5, got ${(raisedMatch.y - baseSample.y).toFixed(3)}`,
 );
 
+// 11) Verify roadside outlier exclusion in mount bubble & active wind animation predicate in render loop
+const mountSrc = readFileSync(
+  join(root, 'src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts'),
+  'utf8',
+);
+assert.ok(
+  mountSrc.includes("if (t.zone === 'roadside') continue;") &&
+    mountSrc.includes('maxForestCellDist') &&
+    mountSrc.includes('hasForestCellTrees'),
+  'mount bubble must exclude roadside outliers when sizing populatedRadius',
+);
+const loopSrc = readFileSync(
+  join(root, 'src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts'),
+  'utf8',
+);
+assert.ok(
+  loopSrc.includes('ctx.fx.hasActiveAnimatedFoliage()'),
+  'runtime loop needsFullRate must include ctx.fx.hasActiveAnimatedFoliage()',
+);
+
 console.log(`solavis-07-world-core.self-test: PASS (samplers=${tcSamplers.length}/${allCustomSamplers.length}, impostors=${tcImpostors.length}, focusRug=${rugCount}, aerialOblique=${oblique.aerialStrength.toFixed(2)}, 0 violations)`);

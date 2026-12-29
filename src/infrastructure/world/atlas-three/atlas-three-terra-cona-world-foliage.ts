@@ -203,6 +203,7 @@ export class AtlasThreeTerraConaWorldFoliage {
   private readonly network = getTerraConaWorldRoadNetwork();
   private lastImpostorTier: SolavisQualityTier | null = null;
   private lastImpostorRevKey: string | null = null;
+  private lastReducedMotion = false;
   private cachedImpostorSamples: readonly SolavisImpostorTreeSample[] | null = null;
   private disposed = false;
 
@@ -251,6 +252,7 @@ export class AtlasThreeTerraConaWorldFoliage {
     this.impostors.setVisible(true);
 
     const reducedMotion = detectPrefersReducedMotion();
+    this.lastReducedMotion = reducedMotion;
     this.focusRug.updateTime(input.elapsedSec, reducedMotion);
     this.focusRug.sync({
       cameraX: input.focusX,
@@ -287,6 +289,12 @@ export class AtlasThreeTerraConaWorldFoliage {
     this.lastImpostorTier = null;
     this.impostors.handleContextRestored();
     this.focusRug.handleContextRestored();
+  }
+
+  hasActiveWindAnimation(): boolean {
+    if (this.disposed || this.lastReducedMotion) return false;
+    const stats = this.focusRug.getStats();
+    return stats.visible && stats.count > 0 && stats.windStrength > 0;
   }
 
   getStats(): {

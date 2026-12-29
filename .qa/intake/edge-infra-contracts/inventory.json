@@ -41288,11 +41288,11 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-            "sha256": "43133b56a4400fb642659c3f6e2d037a85f39aa8ab93fdce1b2b9e920233d9d3"
+            "sha256": "d72c23e2730f562989c8d011f97599094ef1a547995c29a5c1b10a8253de9c52"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts",
-            "sha256": "0ff7696e15f3a28a50876bdfb5a1bade63975d8a635b219d6392af6efb58a4dc"
+            "sha256": "36a0a097a1cf7854496176cf640fe0aac488b4a5fcd969242c951c888f6bef24"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
@@ -41356,7 +41356,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts",
-            "sha256": "48fc791c87ac6e7d50be4d955b623b3d241418294c78b1d6a339d1b63099ed5f"
+            "sha256": "ed74723fe327175a7b602d604063076fa41bbdacc88414978f62f2366368edeb"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts",
@@ -41368,7 +41368,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts",
-            "sha256": "d47de8409564e59fce24f49514f275b922e349c84e91d9ff86e76ffe320451ca"
+            "sha256": "3b413afe8f6c6050813d6cd7c44dfe72553cc947ca40cc7b9b703caa3aab89e1"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
@@ -41468,7 +41468,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "cb4c04530cea25fcb3d54c4373a43218a71e4dee47376bdb03172fd420b90ba5",
+      "sourceContractSha256": "f13b278810101eb34886d2e9535805e180c438b73a402f1a0d93c528b61bf99e",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -43242,62 +43242,68 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 57,
-          "endLine": 61,
+          "line": 58,
+          "endLine": 62,
           "name": "mapAtlasPresetToSolavisTier"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 136,
-          "endLine": 234,
+          "line": 139,
+          "endLine": 237,
           "name": "syncAndRender"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 260,
-          "endLine": 267,
+          "line": 263,
+          "endLine": 270,
           "name": "setAudioMuted"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 269,
-          "endLine": 272,
+          "line": 272,
+          "endLine": 275,
           "name": "setAudioMasterVolume"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 274,
-          "endLine": 276,
+          "line": 277,
+          "endLine": 279,
           "name": "getAudioState"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 278,
-          "endLine": 306,
+          "line": 281,
+          "endLine": 309,
           "name": "applySolavisStage"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 308,
-          "endLine": 312,
+          "line": 311,
+          "endLine": 313,
+          "name": "hasActiveAnimatedFoliage"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
+          "line": 315,
+          "endLine": 319,
           "name": "handleContextLost"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 314,
-          "endLine": 335,
+          "line": 321,
+          "endLine": 342,
           "name": "handleContextRestored"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 337,
-          "endLine": 357,
+          "line": 344,
+          "endLine": 364,
           "name": "dispose"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts",
           "line": 66,
-          "endLine": 220,
+          "endLine": 221,
           "name": "stepRuntimeFrame"
         },
         {
@@ -44341,7 +44347,7 @@
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts",
           "line": 508,
-          "endLine": 642,
+          "endLine": 652,
           "name": "syncTerraConaRegionalForests"
         },
         {
@@ -44586,44 +44592,50 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts",
-          "line": 209,
-          "endLine": 211,
+          "line": 210,
+          "endLine": 212,
           "name": "attachToScene"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts",
-          "line": 213,
-          "endLine": 215,
+          "line": 214,
+          "endLine": 216,
           "name": "detachFromScene"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts",
-          "line": 217,
-          "endLine": 278,
+          "line": 218,
+          "endLine": 280,
           "name": "sync"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts",
-          "line": 280,
-          "endLine": 283,
+          "line": 282,
+          "endLine": 285,
           "name": "handleContextLost"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts",
-          "line": 285,
-          "endLine": 290,
+          "line": 287,
+          "endLine": 292,
           "name": "handleContextRestored"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts",
-          "line": 292,
-          "endLine": 300,
+          "line": 294,
+          "endLine": 298,
+          "name": "hasActiveWindAnimation"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts",
+          "line": 300,
+          "endLine": 308,
           "name": "getStats"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts",
-          "line": 302,
-          "endLine": 309,
+          "line": 310,
+          "endLine": 317,
           "name": "dispose"
         },
         {

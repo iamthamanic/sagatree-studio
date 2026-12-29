@@ -143,7 +143,8 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
         cameraActive ||
         resized ||
         ctx.renderDirty ||
-        ctx.multiMap.hasPendingOpacityTransition();
+        ctx.multiMap.hasPendingOpacityTransition() ||
+        ctx.fx.hasActiveAnimatedFoliage();
       if (!needsFullRate && now - ctx.lastIdleRenderMs < IDLE_RENDER_INTERVAL_MS) {
         return;
       }

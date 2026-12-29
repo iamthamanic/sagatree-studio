@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `cb4c04530cea25fcb3d54c4373a43218a71e4dee47376bdb03172fd420b90ba5`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `f13b278810101eb34886d2e9535805e180c438b73a402f1a0d93c528b61bf99e`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -9938,7 +9938,7 @@ export class AtlasThreeReferenceImageLayer {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts:36
+### src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts:37
 
 ```ts
 export type AtlasThreeRuntimeFxSyncParams = {
@@ -9963,7 +9963,7 @@ export type AtlasThreeRuntimeFxSyncParams = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts:63
+### src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts:64
 
 ```ts
 export class AtlasThreeRuntimeFx {
@@ -9983,6 +9983,7 @@ export class AtlasThreeRuntimeFx {
   private lastLightingMode: AtlasThreeLightingMode = 'day';
   private lastFocusX = 820;
   private lastFocusZ = 620;
+  private readonly softwareWebGl: boolean;
   private disposed = false;
 
   constructor(
@@ -9991,6 +9992,7 @@ export class AtlasThreeRuntimeFx {
     private readonly envRig: AtlasThreeEnvironmentRig,
     onReady: () => void,
   ) {
+    this.softwareWebGl = detectSoftwareWebGlRenderer(renderer);
     const daySpec = OUTDOOR_LIGHTING.day;
     const fallbackRT = createSolavisGroundBounceEnvTarget(renderer, {
       skyZenith: daySpec.skyZenith,
@@ -10211,6 +10213,10 @@ export class AtlasThreeRuntimeFx {
     }
   }
 
+  hasActiveAnimatedFoliage(): boolean {
+    return !this.disposed && !this.softwareWebGl && this.worldFoliage.hasActiveWindAnimation();
+  }
+
   handleContextLost(): void {
     this.postFx.handleContextLost();
     this.nahzoomFx.handleContextLost();
@@ -10396,7 +10402,8 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
         cameraActive ||
         resized ||
         ctx.renderDirty ||
-        ctx.multiMap.hasPendingOpacityTransition();
+        ctx.multiMap.hasPendingOpacityTransition() ||
+        ctx.fx.hasActiveAnimatedFoliage();
       if (!needsFullRate && now - ctx.lastIdleRenderMs < IDLE_RENDER_INTERVAL_MS) {
         return;
       }
@@ -16275,18 +16282,28 @@ export function syncTerraConaRegionalForests(
 
     const group = new THREE.Group();
     group.name = 'atlas3:terra-cona-regional-forests';
-    let maxTreeDist = 0;
-    for (let i = 0; i < trees.length; i += 1) {
-      const t = trees[i]!;
+    let maxForestCellDist = 0;
+    let hasForestCellTrees = false;
+    for (let i = 0; i < ecology.trees.length; i += 1) {
+      const t = ecology.trees[i]!;
+      if (t.zone === 'roadside') continue;
+      hasForestCellTrees = true;
       const d = Math.hypot(t.x - input.cameraX, t.z - input.cameraZ);
-      if (d > maxTreeDist) maxTreeDist = d;
+      if (d > maxForestCellDist) maxForestCellDist = d;
     }
     const capped = trees.length >= maxTrees;
-    const populatedRadius = capped ? Math.max(48, maxTreeDist) : reach;
-    const innerR = Math.min(reach * 0.72, populatedRadius * 0.80);
-    const outerR = Math.max(innerR + 18, Math.min(reach * 0.98, populatedRadius * 1.05));
+    const populatedRadius = !hasForestCellTrees
+      ? 0
+      : capped
+        ? Math.max(48, maxForestCellDist)
+        : reach;
+    const innerR = populatedRadius > 0 ? Math.min(reach * 0.72, populatedRadius * 0.80) : 0;
+    const outerR =
+      populatedRadius > 0
+        ? Math.max(innerR + 18, Math.min(reach * 0.98, populatedRadius * 1.05))
+        : 0;
     group.userData.bubble = {
-      active: trees.length > 0,
+      active: hasForestCellTrees && populatedRadius > 0,
       centerX: input.cameraX,
       centerZ: input.cameraZ,
       innerR,
@@ -17259,6 +17276,7 @@ export class AtlasThreeTerraConaWorldFoliage {
   private readonly network = getTerraConaWorldRoadNetwork();
   private lastImpostorTier: SolavisQualityTier | null = null;
   private lastImpostorRevKey: string | null = null;
+  private lastReducedMotion = false;
   private cachedImpostorSamples: readonly SolavisImpostorTreeSample[] | null = null;
   private disposed = false;
 
@@ -17307,6 +17325,7 @@ export class AtlasThreeTerraConaWorldFoliage {
     this.impostors.setVisible(true);
 
     const reducedMotion = detectPrefersReducedMotion();
+    this.lastReducedMotion = reducedMotion;
     this.focusRug.updateTime(input.elapsedSec, reducedMotion);
     this.focusRug.sync({
       cameraX: input.focusX,
@@ -17343,6 +17362,12 @@ export class AtlasThreeTerraConaWorldFoliage {
     this.lastImpostorTier = null;
     this.impostors.handleContextRestored();
     this.focusRug.handleContextRestored();
+  }
+
+  hasActiveWindAnimation(): boolean {
+    if (this.disposed || this.lastReducedMotion) return false;
+    const stats = this.focusRug.getStats();
+    return stats.visible && stats.count > 0 && stats.windStrength > 0;
   }
 
   getStats(): {
@@ -22347,8 +22372,8 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-postfx.ts` | `c4726c54e13e5e06c6a4c5086e1bfa683e00c81912ca8414bd6026d517ea3982` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
 | `src/infrastructure/world/atlas-three/atlas-three-reference-image.ts` | `1dd7572092f31656faa561c2c391a03b35350a8a3f44acee317c2044ed7dcc15` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts` | `43133b56a4400fb642659c3f6e2d037a85f39aa8ab93fdce1b2b9e920233d9d3` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts` | `0ff7696e15f3a28a50876bdfb5a1bade63975d8a635b219d6392af6efb58a4dc` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts` | `d72c23e2730f562989c8d011f97599094ef1a547995c29a5c1b10a8253de9c52` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts` | `36a0a097a1cf7854496176cf640fe0aac488b4a5fcd969242c951c888f6bef24` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts` | `b9fef7371f39e796abafbb3b6923fdd8bfbb0e5a86c3c5ee68848cd75e485345` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts` | `9a3ae22882b6328573a598d28f657ac435077625b39b1bf97a48021b29cb7587` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts` | `02b5aa3d486b742acb79eca9f4b1a5b5f5979ea54d6956194d30904e6abf7797` |
@@ -22364,10 +22389,10 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-single-scene-builder.ts` | `1835883834ef1f721a7ce473902a023d344fc0ecd353ec281aa38b1b9c291a44` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts` | `d282872f318791fbf1b9db3c8494283606471169280581cf671223999d9f9ef9` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-meshes.ts` | `be2ae30e710679f6269f113b1550300761d9941d2314e1f2fcd62e2e446ea599` |
-| `src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts` | `48fc791c87ac6e7d50be4d955b623b3d241418294c78b1d6a339d1b63099ed5f` |
+| `src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts` | `ed74723fe327175a7b602d604063076fa41bbdacc88414978f62f2366368edeb` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts` | `6e4bebb3936b89caf0294c28de5e2e99103012671c2404c0a7f9f019b58f3fe6` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts` | `4cf02f9ecdc4dd31f0e45a46928e467b6a28b9242932ff9e2c6b034e481014a2` |
-| `src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts` | `d47de8409564e59fce24f49514f275b922e349c84e91d9ff86e76ffe320451ca` |
+| `src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts` | `3b413afe8f6c6050813d6cd7c44dfe72553cc947ca40cc7b9b703caa3aab89e1` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `6ff2cd40e0a655e77ac9f2893f484b8de1594ef45c097fad67d6be6c325cb6d6` |
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-brush.ts` | `1b17275ef6030ec65c1dc5a12e2c570405c4ce2a8a6eb71d1056d0c3c1a060cb` |
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `46f73c0f94058e8601b91bda40e1919d806a27b670d7638f9868129c3b02f193` |

@@ -566,18 +566,28 @@ export function syncTerraConaRegionalForests(
 
     const group = new THREE.Group();
     group.name = 'atlas3:terra-cona-regional-forests';
-    let maxTreeDist = 0;
-    for (let i = 0; i < trees.length; i += 1) {
-      const t = trees[i]!;
+    let maxForestCellDist = 0;
+    let hasForestCellTrees = false;
+    for (let i = 0; i < ecology.trees.length; i += 1) {
+      const t = ecology.trees[i]!;
+      if (t.zone === 'roadside') continue;
+      hasForestCellTrees = true;
       const d = Math.hypot(t.x - input.cameraX, t.z - input.cameraZ);
-      if (d > maxTreeDist) maxTreeDist = d;
+      if (d > maxForestCellDist) maxForestCellDist = d;
     }
     const capped = trees.length >= maxTrees;
-    const populatedRadius = capped ? Math.max(48, maxTreeDist) : reach;
-    const innerR = Math.min(reach * 0.72, populatedRadius * 0.80);
-    const outerR = Math.max(innerR + 18, Math.min(reach * 0.98, populatedRadius * 1.05));
+    const populatedRadius = !hasForestCellTrees
+      ? 0
+      : capped
+        ? Math.max(48, maxForestCellDist)
+        : reach;
+    const innerR = populatedRadius > 0 ? Math.min(reach * 0.72, populatedRadius * 0.80) : 0;
+    const outerR =
+      populatedRadius > 0
+        ? Math.max(innerR + 18, Math.min(reach * 0.98, populatedRadius * 1.05))
+        : 0;
     group.userData.bubble = {
-      active: trees.length > 0,
+      active: hasForestCellTrees && populatedRadius > 0,
       centerX: input.cameraX,
       centerZ: input.cameraZ,
       innerR,
