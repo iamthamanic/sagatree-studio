@@ -276,6 +276,7 @@ try {
   const brennaSlice3 = JSON.parse(brennaRow.sheet_json);
   brennaSlice3.appearance.clothing = 'none';
   brennaSlice3.appearance.avatar.traits.clothing = 'none';
+  delete brennaSlice3.appearance.avatar.creator_style.heroFacePresetId;
   db.prepare(`UPDATE characters SET sheet_json = ? WHERE id = ?`).run(JSON.stringify(brennaSlice3), brennaRow.id);
   const selinoSlice3Edited = JSON.parse(selinoRow.sheet_json);
   selinoSlice3Edited.appearance.clothing = 'none';

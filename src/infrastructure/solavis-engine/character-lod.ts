@@ -525,7 +525,7 @@ export class SolavisCharacterLodManager {
         obj.castShadow = savedMesh.castShadow;
         obj.receiveShadow = savedMesh.receiveShadow;
       } else if (tier === 'LOD1') {
-        obj.castShadow = policy.castShadow;
+        obj.castShadow = savedMesh.castShadow && policy.castShadow;
         obj.receiveShadow = savedMesh.receiveShadow;
       } else {
         obj.castShadow = false;

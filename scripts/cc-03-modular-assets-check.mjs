@@ -40,10 +40,22 @@ const ALLOWED_MESHY_PATHS = new Set([
   '/assets/avatars/wearables/outfits/oren-brigandine/feminine.glb',
   '/assets/avatars/wearables/outfits/oren-brigandine/masculine.glb',
   '/assets/avatars/wearables/outfits/oren-brigandine/neutral.glb',
+  '/assets/avatars/wearables/outfits/brenna-cuirass/feminine.glb',
+  '/assets/avatars/wearables/outfits/brenna-cuirass/masculine.glb',
+  '/assets/avatars/wearables/outfits/brenna-cuirass/neutral.glb',
+  '/assets/avatars/wearables/outfits/selino-diplomat/feminine.glb',
+  '/assets/avatars/wearables/outfits/selino-diplomat/masculine.glb',
+  '/assets/avatars/wearables/outfits/selino-diplomat/neutral.glb',
   '/assets/avatars/traits/hair/short/feminine.glb',
   '/assets/avatars/traits/hair/buzz-undercut/feminine.glb',
   '/assets/avatars/traits/hair/buzz-undercut/masculine.glb',
   '/assets/avatars/traits/hair/buzz-undercut/neutral.glb',
+  '/assets/avatars/traits/hair/dwarf-braids/feminine.glb',
+  '/assets/avatars/traits/hair/dwarf-braids/masculine.glb',
+  '/assets/avatars/traits/hair/dwarf-braids/neutral.glb',
+  '/assets/avatars/traits/hair/topknot/feminine.glb',
+  '/assets/avatars/traits/hair/topknot/masculine.glb',
+  '/assets/avatars/traits/hair/topknot/neutral.glb',
 ]);
 
 function readGlbJson(absPath) {

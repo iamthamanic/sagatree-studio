@@ -31,7 +31,7 @@
   "supportingSourceFiles": [
     {
       "path": "src/domains/character/avatar/creator-style-catalog.ts",
-      "sha256": "b1cc91c43caadb0fd8be791d453b9b4af58ef21b5fa869917ec9de53bfe38188"
+      "sha256": "4bb6a399f518a7b4c8e9debe954f18428ac612a3ccebf71987aab729c0c07a37"
     },
     {
       "path": "src/domains/character/avatar/creator-style-contract.ts",
@@ -255,56 +255,56 @@
       "kind": "TypeAliasDeclaration",
       "name": "HeroFacePresetId",
       "path": "src/domains/character/avatar/creator-style-catalog.ts",
-      "line": 72,
-      "endLine": 72,
+      "line": 74,
+      "endLine": 74,
       "text": "export type HeroFacePresetId = (typeof HERO_FACE_PRESET_IDS)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HornShapeId",
       "path": "src/domains/character/avatar/creator-style-catalog.ts",
-      "line": 116,
-      "endLine": 116,
+      "line": 118,
+      "endLine": 118,
       "text": "export type HornShapeId = (typeof HORN_SHAPES)[number]['id'];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HornTraitId",
       "path": "src/domains/character/avatar/creator-style-catalog.ts",
-      "line": 129,
-      "endLine": 129,
+      "line": 131,
+      "endLine": 131,
       "text": "export type HornTraitId = 'none' | (typeof HORN_TRAIT_IDS)[number];"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarHornStyleV1",
       "path": "src/domains/character/avatar/creator-style-catalog.ts",
-      "line": 139,
-      "endLine": 147,
+      "line": 141,
+      "endLine": 149,
       "text": "export interface AvatarHornStyleV1 {\n  traitId?: HornTraitId;\n  color: string;\n  scale: number;\n  offsetX: number;\n  offsetY: number;\n  tilt?: number;\n  shape: HornShapeId;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "MuscleVisibilityKey",
       "path": "src/domains/character/avatar/creator-style-catalog.ts",
-      "line": 208,
-      "endLine": 208,
+      "line": 210,
+      "endLine": 210,
       "text": "export type MuscleVisibilityKey = (typeof MUSCLE_VISIBILITY_KEYS)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarMuscleVisibilityMapV1",
       "path": "src/domains/character/avatar/creator-style-catalog.ts",
-      "line": 209,
-      "endLine": 209,
+      "line": 211,
+      "endLine": 211,
       "text": "export type AvatarMuscleVisibilityMapV1 = Partial<Record<MuscleVisibilityKey, number>>;"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "EyebrowTraitId",
       "path": "src/domains/character/avatar/creator-style-catalog.ts",
-      "line": 278,
-      "endLine": 278,
+      "line": 280,
+      "endLine": 280,
       "text": "export type EyebrowTraitId = (typeof EYEBROW_TRAIT_IDS)[number];"
     },
     {
