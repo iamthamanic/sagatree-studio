@@ -1,25 +1,16 @@
 /**
  * SagaTree Avatar Creator Style Contract v1 — pure domain (no React / Three / network).
  * Location: src/domains/character/avatar/creator-style-contract.ts
- *
- * Defines:
- * - 3-face morph triangle (barycentric blend across 8 curated CC-01 face presets)
- * - Skin shader state (natural + fantasy/cyber swatches, metallic, wrinkleIntensity)
- * - Eye Studio state (heterochromia, pupil types, sclera colors, emissive glow)
- * - Skin decal layers (scars, rune tattoos, warpaint, freckles, makeup, cyberware seams)
- * - 3-color hair shader (base + highlight + graying)
- * - Stage preview enums (lighting modes, idle poses, BG3 viewport outfit modes)
+ * Defines morph triangle, skin/eye/hair shaders, skin decal layers & stage preview enums.
  */
 
 import type { AvatarMorphFaceKey } from './morph-contract';
 import type { CharacterAvatarDto } from '../domain/character.entity';
-import {
-  validateAvatarPiercings,
-  type AvatarPiercingItemV1,
-} from './piercing-contract';
+import { validateAvatarPiercings, type AvatarPiercingItemV1 } from './piercing-contract';
 import {
   isCyberwareSeamPatternId,
   isEyebrowTraitId,
+  isHeroFacePresetId,
   isLipPatternStyleId,
   isRuneTattooPatternId,
   sanitizeCustomDecalDataUrl,
@@ -27,6 +18,7 @@ import {
   validateMuscleVisibility,
   type AvatarHornStyleV1,
   type AvatarMuscleVisibilityMapV1,
+  type HeroFacePresetId,
 } from './creator-style-catalog';
 
 const ALLOWED_FACE_MORPH_KEY_MAP: Readonly<Record<AvatarMorphFaceKey, true>> = {
@@ -289,6 +281,8 @@ export interface AvatarCreatorStyleV1 {
   hair: AvatarHairShaderV1;
   horns?: AvatarHornStyleV1;
   piercings?: readonly AvatarPiercingItemV1[];
+  /** Optional baked Meshy-7.5 / artist hero face preset (Shrinkwrap delta + feathered albedo). */
+  heroFacePresetId?: HeroFacePresetId;
 }
 
 const HEX_RE = /^#[0-9A-Fa-f]{6}$/;
@@ -779,6 +773,7 @@ export function validateAvatarCreatorStyle(input: unknown): AvatarCreatorStyleV1
   const horns = isPlainRecord(raw.horns) ? validateHornStyle(raw.horns) : undefined;
   const hasPiercingsArray = Array.isArray(raw.piercings);
   const piercings = hasPiercingsArray ? validateAvatarPiercings(raw.piercings) : undefined;
+  const heroFacePresetId = isHeroFacePresetId(raw.heroFacePresetId) ? raw.heroFacePresetId : undefined;
   return {
     contractVersion: CREATOR_STYLE_CONTRACT_VERSION,
     faceTriangle,
@@ -788,6 +783,7 @@ export function validateAvatarCreatorStyle(input: unknown): AvatarCreatorStyleV1
     hair,
     ...(horns ? { horns } : {}),
     ...(hasPiercingsArray ? { piercings } : {}),
+    ...(heroFacePresetId ? { heroFacePresetId } : {}),
   };
 }
 

@@ -55,23 +55,9 @@ load_mpfb = _bma.load_mpfb
 bake_master_shape_keys_before_strip = _bma.bake_master_shape_keys_before_strip
 rename_rig_to_vrm_and_add_eyes = _bma.rename_rig_to_vrm_and_add_eyes
 
-_bma_spec_hsb = importlib.util.spec_from_file_location(
-    "hair_strand_builder", Path(__file__).parent / "hair_strand_builder.py"
-)
-_hsb = importlib.util.module_from_spec(_bma_spec_hsb)
-_bma_spec_hsb.loader.exec_module(_hsb)
-
-_bma_spec_hcb = importlib.util.spec_from_file_location(
-    "hair_card_builder", Path(__file__).parent / "hair_card_builder.py"
-)
-_hcb = importlib.util.module_from_spec(_bma_spec_hcb)
-_bma_spec_hcb.loader.exec_module(_hcb)
-
-_bma_spec_tcob = importlib.util.spec_from_file_location(
-    "terra_cona_outfit_builder", Path(__file__).parent / "terra_cona_outfit_builder.py"
-)
-_tcob = importlib.util.module_from_spec(_bma_spec_tcob)
-_bma_spec_tcob.loader.exec_module(_tcob)
+# CC-10A Policy: Procedural Python hero outfit/hair art builders (terra_cona_outfit_builder.py,
+# hair_card_builder.py, hair_strand_builder.py, bake_hair_card_atlas.py) are removed.
+# Hero outfits & hairstyles use Meshy/artist GLBs transferred via scripts/blender/transfer_meshy_hero.py.
 
 # Shape keys transferred onto skinned outfits so ALL 27 body morphs + 6 species deform live (60 keys)
 OUTFIT_MORPH_KEYS: Tuple[str, ...] = (
@@ -2065,31 +2051,11 @@ def build_for_variant(
     head_ctx = build_head_kdtree(human, lm)
     head_preset_keys = collect_head_preset_morph_keys(human)
 
-    # CC-06 Block A.1: export ONLY repaired high-hairline scalp caps for surgical GLB patching.
+    # CC-10A: procedural scalp-cap rebuild retired (use transfer_meshy_hero.py for hero hair).
     if export_scalp_caps_dir is not None:
-        if strand_tex is None:
-            raise SystemExit("--export-scalp-caps-only requires --tex-cache for strand PBR maps")
-        export_scalp_caps_dir.mkdir(parents=True, exist_ok=True)
-        for cap_kind, sw in (("full", 0.98), ("shaved", 0.45)):
-            cap = _hsb.build_scalp_under_cap(
-                human,
-                rig,
-                lm,
-                strand_tex,
-                side_width_frac=sw,
-                forehead_drop=0.0,
-                nape_drop=0.008 if cap_kind == "full" else 0.0,
-                offset_m=0.0022,
-            )
-            n_sk = transfer_shape_keys_knn(
-                cap, human, head_ctx[0], head_preset_keys, k=6, prune_noise=0.0002
-            )
-            cap_path = export_scalp_caps_dir / f"{variant}-{cap_kind}.glb"
-            cap_sz = export_glb(rig, cap, cap_path, {"role": "scalp-cap", "variant": variant, "kind": cap_kind})
-            print(f"  [cap]    {variant}/{cap_kind}: {cap_sz // 1024} KB, {len(cap.data.vertices)}v, {n_sk}sk -> {cap_path.name}")
-            bpy.data.objects.remove(cap, do_unlink=True)
-        print(f"=== Scalp caps for {variant} done in {time.time() - t0:.1f}s ===")
-        return
+        raise SystemExit(
+            "--export-scalp-caps-only was retired in CC-10A; hero hair now uses transfer_meshy_hero.py."
+        )
 
     def fit_mhclo(rel_path: str, asset_type: str) -> Tuple[bpy.types.Object, Dict[str, str]]:
         p = assets_dir / rel_path
@@ -2122,48 +2088,7 @@ def build_for_variant(
                 if only_ids is not None and oid not in only_ids:
                     continue
                 if spec.get("terra_cona_procedural"):
-                    if tc_tex_sets is None:
-                        if hair_card_atlas_dir:
-                            tc_cache_dir = hair_card_atlas_dir.parent
-                        else:
-                            tc_temp_dir = tempfile.TemporaryDirectory(prefix="sagatree-cc09b-tex-")
-                            tc_cache_dir = Path(tc_temp_dir.name)
-                        tc_tex_sets = _tcob.ensure_cc09b_textures(tc_cache_dir)
-                    joined = _tcob.build_terra_cona_outfit(
-                        oid, rig, human, tc_tex_sets, make_garment_pbr_material, join_meshes
-                    )
-                    sources = [f"blender-5.0-terra-cona-outfit-cc09b-{oid}"]
-                    authors = ["SagaTree 0-Credit Pipeline"]
-                    n_sk = transfer_shape_keys_knn(
-                        joined, human, kd, OUTFIT_MORPH_KEYS, k=4, prune_noise=0.0012
-                    )
-                    hide_regions = spec.get(f"hideRegions_{variant}", spec["hideRegions"])
-                    out_path = out_root / "wearables" / "outfits" / oid / f"{variant}.glb"
-                    meta = {
-                        "contractVersion": "SagaTreeModularAvatarGlbV1",
-                        "role": "wearable",
-                        "slot": "torso",
-                        "bodyFamily": "standard",
-                        "hideRegions": hide_regions,
-                        "displayName": spec["label"],
-                    }
-                    size = export_glb(rig, joined, out_path, meta)
-                    manifest_entries.append({
-                        "id": oid,
-                        "category": "outfit",
-                        "variant": variant,
-                        "label": spec["label"],
-                        "path": f"/assets/avatars/wearables/outfits/{oid}/{variant}.glb",
-                        "bytes": size,
-                        "verts": len(joined.data.vertices),
-                        "shapeKeys": n_sk,
-                        "hideRegions": hide_regions,
-                        "sources": sources,
-                        "authors": authors,
-                        "license": "CC0-1.0",
-                    })
-                    print(f"  [outfit] {oid}/{variant}: {size // 1024} KB, {len(joined.data.vertices)}v, {n_sk}sk")
-                    bpy.data.objects.remove(joined, do_unlink=True)
+                    print(f"  [skip] {oid}/{variant}: procedural Terra Cona outfit retired in CC-10A (use scripts/blender/transfer_meshy_hero.py)")
                     continue
                 mhclos = spec.get(f"mhclo_{variant}", spec["mhclo"])
                 parts: List[bpy.types.Object] = []
@@ -2245,52 +2170,9 @@ def build_for_variant(
                 and hid == "short"
                 and strand_tex is not None
             )
-            if use_hair_cards:
-                atlas_dir = hair_card_atlas_dir or _hcb.ATLAS_DIR
-                h_obj, extras = _hcb.build_hair_card_asset(
-                    hid,
-                    human,
-                    rig,
-                    lm,
-                    lambda name, color, **kw: make_mat(name, color, **kw),
-                    variant=variant,
-                    atlas_dir=atlas_dir,
-                )
-                if extras:
-                    h_obj = join_meshes([h_obj, *extras], f"Hair_{hid}")
-                n_sk = transfer_shape_keys_knn(
-                    h_obj, human, kd, head_preset_keys, rigid_head_group=True, head_ctx=head_ctx, prune_noise=0.0002
-                )
-                h_sources = [
-                    f"blender-5.0-hair-cards-cc09a-{hid}-{variant}"
-                    if hid in ("buzz-undercut", "dwarf-braids", "topknot")
-                    else f"blender-5.0-hair-cards-cc08a-{hid}-{variant}"
-                ]
-                h_authors = ["SagaTree 0-Credit Pipeline"]
-            elif use_sculpt_proto:
-                h_obj, extras = _hsb.build_sculpted_hair(
-                    hid,
-                    human,
-                    rig,
-                    lm,
-                    strand_tex,
-                    lambda name, color, **kw: make_mat(name, color, **kw),
-                    variant=variant,
-                )
-                if extras:
-                    h_obj = join_meshes([h_obj, *extras], f"Hair_{hid}")
-                n_sk = transfer_shape_keys_knn(
-                    h_obj, human, kd, head_preset_keys, rigid_head_group=True, head_ctx=head_ctx, prune_noise=0.0002
-                )
-                if stylized_prototype_mira_oren:
-                    h_sources = [
-                        "blender-5.0-sculpted-hair-mira-kell"
-                        if variant == "feminine"
-                        else "blender-5.0-sculpted-hair-oren-vask"
-                    ]
-                else:
-                    h_sources = ["blender-5.0-sculpted-hair-prototype"]
-                h_authors = ["SagaTree 0-Credit Pipeline"]
+            if use_hair_cards or use_sculpt_proto:
+                print(f"  [skip] hair/{hid}/{variant}: procedural hair builder retired in CC-10A (use scripts/blender/transfer_meshy_hero.py)")
+                continue
             else:
                 mrel = spec["mhclo"]
                 h_obj, lic = fit_mhclo(mrel, "Hair")
@@ -2304,19 +2186,6 @@ def build_for_variant(
                     poly.material_index = 0
                     poly.use_smooth = True
                 join_list = [h_obj]
-                if strand_tex is not None:
-                    is_shaved = hid in ("warrior-mohawk", "buzz-undercut")
-                    cap = _hsb.build_scalp_under_cap(
-                        human,
-                        rig,
-                        lm,
-                        strand_tex,
-                        side_width_frac=0.45 if is_shaved else 0.98,
-                        forehead_drop=0.0,
-                        nape_drop=0.008 if hid in ("long", "silver-cascade", "dwarf-braids") else 0.0,
-                        offset_m=0.0022,
-                    )
-                    join_list.append(cap)
                 if len(join_list) > 1:
                     h_obj = join_meshes(join_list, f"Hair_{hid}")
                 n_sk = transfer_shape_keys_knn(
@@ -2369,38 +2238,9 @@ def build_for_variant(
                 and bid == "beard-full"
                 and strand_tex is not None
             )
-            if use_beard_cards:
-                atlas_dir = hair_card_atlas_dir or _hcb.ATLAS_DIR
-                b_obj, extras = _hcb.build_beard_card_asset(
-                    bid,
-                    human,
-                    rig,
-                    lm,
-                    atlas_dir=atlas_dir,
-                )
-                if extras:
-                    b_obj = join_meshes([b_obj, *extras], f"Beard_{bid}")
-                n_sk = transfer_shape_keys_knn(
-                    b_obj, human, head_ctx[0], head_preset_keys, k=6, prune_noise=0.0002
-                )
-                b_sources = [f"blender-5.0-beard-cards-cc08a-{bid}-{variant}"]
-                b_authors = ["SagaTree 0-Credit Pipeline"]
-            elif use_sculpt_proto:
-                b_obj, extras = _hsb.build_sculpted_beard(
-                    bid,
-                    human,
-                    rig,
-                    lm,
-                    strand_tex,
-                    lambda name, color, **kw: make_mat(name, color, **kw),
-                )
-                if extras:
-                    b_obj = join_meshes([b_obj, *extras], f"Beard_{bid}")
-                n_sk = transfer_shape_keys_knn(
-                    b_obj, human, head_ctx[0], head_preset_keys, k=6, prune_noise=0.0002
-                )
-                b_sources = ["blender-5.0-sculpted-beard-prototype"]
-                b_authors = ["SagaTree 0-Credit Pipeline"]
+            if use_beard_cards or use_sculpt_proto:
+                print(f"  [skip] beard/{bid}/{variant}: procedural beard builder retired in CC-10A (use scripts/blender/transfer_meshy_hero.py)")
+                continue
             else:
                 mrel = spec["mhclo"]
                 b_obj, lic = fit_mhclo(mrel, "Clothes")
@@ -2460,45 +2300,9 @@ def build_for_variant(
             print(f"  [beard]  {bid}/{variant}: {size // 1024} KB, {len(b_obj.data.vertices)}v, {n_sk}sk ({b_sources[0]})")
             bpy.data.objects.remove(b_obj, do_unlink=True)
 
-    # 3b) SCULPTED 3D EYEBROWS (CC0-1.0 brow-conforming strand clumps synced to hair color)
-    if only_cat in (None, "eyebrows") and strand_tex is not None:
-        for spec in EYEBROW_SPECS:
-            ebid = spec["id"]
-            if only_ids is not None and ebid not in only_ids:
-                continue
-            eb_obj = _hsb.build_sculpted_eyebrows(ebid, human, rig, lm, strand_tex, variant=variant)
-            eyebrow_keys = list(HEAD_MORPH_KEYS) + [
-                kb.name
-                for kb in (human.data.shape_keys.key_blocks if human.data.shape_keys else ())
-                if kb.name.startswith("sd_face_") and kb.name not in HEAD_MORPH_KEYS
-            ]
-            n_sk = transfer_shape_keys_knn(
-                eb_obj, human, head_ctx[0], eyebrow_keys, k=6, prune_noise=0.0002
-            )
-            out_path = out_root / "traits" / "eyebrows" / ebid / f"{variant}.glb"
-            meta = {
-                "contractVersion": "SagaTreeModularAvatarGlbV1",
-                "role": "trait",
-                "slot": "hair",
-                "bodyFamily": "standard",
-                "displayName": spec["label"],
-            }
-            size = export_glb(rig, eb_obj, out_path, meta)
-            manifest_entries.append({
-                "id": ebid,
-                "category": "eyebrows",
-                "variant": variant,
-                "label": spec["label"],
-                "path": f"/assets/avatars/traits/eyebrows/{ebid}/{variant}.glb",
-                "bytes": size,
-                "verts": len(eb_obj.data.vertices),
-                "shapeKeys": n_sk,
-                "sources": ["blender-5.0-sculpted-eyebrows"],
-                "authors": ["SagaTree 0-Credit Pipeline"],
-                "license": "CC0-1.0",
-            })
-            print(f"  [brows]  {ebid}/{variant}: {size // 1024} KB, {len(eb_obj.data.vertices)}v, {n_sk}sk")
-            bpy.data.objects.remove(eb_obj, do_unlink=True)
+    # 3b) SCULPTED 3D EYEBROWS (CC-10A: procedural builder retired; shipped eyebrow GLBs remain checked in)
+    if only_cat in (None, "eyebrows"):
+        print("  [skip] eyebrows: procedural eyebrow builder retired in CC-10A (existing CC0 GLBs preserved).")
 
     # 4) BLENDER-AUTHORED HEAD PROPS & CYBERWARE (with species morph conformance)
     if only_cat in (None, "props"):
@@ -2605,8 +2409,8 @@ def main() -> None:
         print(f"Loaded texture cache: {idx_file}")
     elif args.get("allow_untextured"):
         print("[INFO] --allow-untextured set: building without PBR texture cache.")
-    strand_tex = _hsb.ensure_strand_textures(tex_cache) if tex_cache else None
-    horn_tex = _hsb.ensure_horn_keratin_textures(tex_cache) if (tex_cache and args.get("stylized_prototype_masculine")) else None
+    strand_tex = None
+    horn_tex = None
     manifest_entries: List[dict] = []
     for variant in args["variants"]:
         if variant not in VARIANT_MACRO_MAP:
@@ -2638,17 +2442,44 @@ def main() -> None:
         print(f"\nCC-03 filtered run complete ({len(manifest_entries)} GLBs) — skipping full manifest.json overwrite.")
         return
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    total_bytes = sum(e["bytes"] for e in manifest_entries)
+    # Retain existing manifest entries for skipped/retired assets whose GLBs remain on disk.
+    merged_by_key: Dict[Tuple[str, str, str], dict] = {}
+    if manifest_path.exists():
+        try:
+            existing_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            for item in existing_manifest.get("assets", []):
+                rel_p = str(item.get("path", "")).lstrip("/")
+                if not rel_p:
+                    continue
+                if (args["out_root"].parent / rel_p).exists():
+                    key = (
+                        str(item.get("category", "")),
+                        str(item.get("id", "")),
+                        str(item.get("variant", "")),
+                    )
+                    merged_by_key[key] = item
+        except (OSError, ValueError, TypeError) as exc:
+            print(f"[WARN] Could not read existing manifest.json for merge ({exc}); writing fresh manifest.")
+    for entry in manifest_entries:
+        key = (
+            str(entry.get("category", "")),
+            str(entry.get("id", "")),
+            str(entry.get("variant", "")),
+        )
+        merged_by_key[key] = entry
+    merged_assets = [merged_by_key[k] for k in sorted(merged_by_key.keys())]
+    has_meshy = any(e.get("provenance") == "meshy-generated" for e in merged_assets)
+    total_bytes = sum(e["bytes"] for e in merged_assets)
     payload = {
         "contractVersion": "SagaTreeModularContentPackV1",
-        "license": "CC0-1.0",
+        "license": "CC0-1.0 + Meshy-Generated-Commercial" if has_meshy else "CC0-1.0",
         "meshyCreditsUsed": 0,
-        "count": len(manifest_entries),
+        "count": len(merged_assets),
         "totalBytes": total_bytes,
-        "assets": manifest_entries,
+        "assets": merged_assets,
     }
     manifest_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-    print(f"\nCC-03 content pack complete: {len(manifest_entries)} GLBs, {total_bytes / (1024 * 1024):.2f} MB -> {manifest_path}")
+    print(f"\nCC-03 content pack complete: {len(merged_assets)} GLBs ({len(manifest_entries)} rebuilt), {total_bytes / (1024 * 1024):.2f} MB -> {manifest_path}")
 
 
 if __name__ == "__main__":

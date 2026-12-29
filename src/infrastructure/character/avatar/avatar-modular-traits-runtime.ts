@@ -13,6 +13,11 @@ import { isLegacyHornEarsTraitId, resolveFacePresetTargetWeights } from '../../.
 import { applyHornStyleToSlot, attachHornPivotToClone, disposeHornClonedMaterials, prepareHornCloneMaterials } from './avatar-horn-style-runtime';
 import { applyFacePresetWeightsToMesh } from './character-studio-model-helpers';
 import {
+  SolavisBodyHideMaskController,
+  parseSolavisBodyHideMask,
+  type SolavisBodyHideMaskPayload,
+} from '../../solavis-engine';
+import {
   resolveModularHornAssetSpec,
   resolveModularTraitAssetSpec,
   resolveModularTraitGlbUrl,
@@ -35,22 +40,9 @@ interface MountedSlot {
   layerKind: ModularAssetLayerKind;
   isClothingOrArmor: boolean;
   hideRegions: readonly EquipmentHideRegion[];
+  bodyHideMask: SolavisBodyHideMaskPayload | null;
   root: THREE.Object3D;
 }
-
-interface BodyMaskData {
-  mesh: THREE.SkinnedMesh;
-  originalIndex: THREE.BufferAttribute;
-  triRegions: Uint8Array;
-  cachedIndices: Map<number, THREE.BufferAttribute>;
-}
-
-const REGION_BITS: Record<string, number> = {
-  torso: 1,
-  arms: 2,
-  legs: 4,
-  feet: 8,
-};
 
 function isExcludedSubtreeName(name: string): boolean {
   return (
@@ -69,37 +61,6 @@ function isInsideExcludedSubtree(obj: THREE.Object3D): boolean {
     cur = cur.parent;
   }
   return false;
-}
-
-function regionForBoneName(name: string): number {
-  const n = name.toLowerCase();
-  if (n.includes('foot') || n.includes('toes')) return REGION_BITS.feet;
-  if (n.includes('upperleg') || n.includes('lowerleg') || n.includes('thigh') || n.includes('calf')) {
-    return REGION_BITS.legs;
-  }
-  if (
-    n.includes('hand') ||
-    n.includes('thumb') ||
-    n.includes('index') ||
-    n.includes('middle') ||
-    n.includes('ring') ||
-    n.includes('little')
-  ) {
-    return 0;
-  }
-  if (n.includes('upperarm') || n.includes('lowerarm') || n.includes('arm')) return REGION_BITS.arms;
-  if (n.includes('head') || n.includes('neck') || n.includes('eye')) return 0;
-  if (
-    n.includes('hips') ||
-    n.includes('spine') ||
-    n.includes('chest') ||
-    n.includes('shoulder') ||
-    n.includes('pelvis') ||
-    n.includes('clavicle')
-  ) {
-    return REGION_BITS.torso;
-  }
-  return 0;
 }
 
 function disposeObject3DGpu(root: THREE.Object3D): void {
@@ -227,15 +188,15 @@ export class AvatarModularTraitsRuntime {
   private avatarRoot: THREE.Object3D | null = null;
   private hostSkeleton: THREE.Skeleton | null = null;
   private hostBonesByName = new Map<string, THREE.Bone>();
-  private bodyMaskData: BodyMaskData | null = null;
-  private underwearMeshes: THREE.Object3D[] = [];
+  private bodyMaskController = new SolavisBodyHideMaskController();
+  private underwearMeshes: THREE.Mesh[] = [];
   private bodyVariant: ModularBodyVariant = 'masculine';
   private outfitMode: AvatarViewportOutfitMode = 'armor';
   private captureDepth = 0;
+  private readonly templateFetchControllers = new Set<AbortController>();
   private generation = 0;
   private lastMorph: MorphSnapshot = { body: {}, face: {}, age: 0 };
   private lastSpeciesId: string | null = null; private lastHornStyle?: AvatarHornStyleV1; private lastFaceTriangle?: AvatarFaceTriangleStateV1;
-  private lastMaskBits = -1;
   private disposed = false;
 
   constructor(callbacks: ModularTraitsRuntimeCallbacks = {}) {
@@ -279,9 +240,7 @@ export class AvatarModularTraitsRuntime {
         }
       }
     });
-    if (bodyMesh) {
-      this.bodyMaskData = this.buildBodyMaskData(bodyMesh);
-    }
+    this.bodyMaskController.bind(bodyMesh, this.underwearMeshes);
   }
 
   unbind(): void {
@@ -298,21 +257,14 @@ export class AvatarModularTraitsRuntime {
     this.activeDesiredUrls.clear();
     this.failedUrls.clear();
     this.slotLoadEntries.clear();
-    if (this.bodyMaskData) {
-      for (const attr of this.bodyMaskData.cachedIndices.values()) {
-        // Detach before GC; Three.js releases geometry's active index via VRMUtils.deepDispose.
-        attr.needsUpdate = false;
-      }
-      this.bodyMaskData.cachedIndices.clear();
-      this.bodyMaskData = null;
-    }
+    this.bodyMaskController.reset();
     this.underwearMeshes = [];
     this.hostSkeleton = null;
     this.hostBonesByName.clear();
     this.avatarRoot = null;
     this.lastMorph = { body: {}, face: {}, age: 0 };
     this.lastSpeciesId = null; this.lastFaceTriangle = undefined;
-    this.lastMaskBits = -1; this.lastHornStyle = undefined;
+    this.lastHornStyle = undefined;
     this.captureDepth = 0;
     if (!this.disposed) {
       this.emitAllIdle();
@@ -373,7 +325,10 @@ export class AvatarModularTraitsRuntime {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    for (const ac of this.templateFetchControllers) ac.abort();
+    this.templateFetchControllers.clear();
     this.unbind();
+    this.bodyMaskController.dispose();
     this.inFlight.clear();
     for (const template of this.cache.values()) {
       disposeObject3DGpu(template);
@@ -603,12 +558,16 @@ export class AvatarModularTraitsRuntime {
           this.unmountSlotKey(item.slotKey);
           this.avatarRoot.add(clone);
           const resolvedHideRegions = item.spec.hideRegionsByVariant?.[this.bodyVariant] ?? item.spec.hideRegions;
+          const bodyHideMask = parseSolavisBodyHideMask(
+            (template.userData?.sagatree as Record<string, unknown> | undefined)?.bodyHideMask,
+          );
           const slot: MountedSlot = {
             slotKey: item.slotKey,
             assetUrl: item.url,
             layerKind: item.spec.layerKind,
             isClothingOrArmor,
             hideRegions: resolvedHideRegions,
+            bodyHideMask,
             root: clone,
           };
           this.mounted.set(item.slotKey, slot);
@@ -700,106 +659,15 @@ export class AvatarModularTraitsRuntime {
       }
     }
 
-    let maskBits = 0;
-    if (activeGarment) {
-      for (const r of activeGarment.hideRegions) {
-        maskBits |= REGION_BITS[r] ?? 0;
-      }
-    }
-
-    const coverUnderwear = Boolean(maskBits & (REGION_BITS.torso | REGION_BITS.legs));
-    for (const uw of this.underwearMeshes) {
-      uw.visible = !coverUnderwear;
-    }
-
-    this.applyBodyMaskBits(maskBits);
-  }
-
-  private applyBodyMaskBits(maskBits: number): void {
-    const data = this.bodyMaskData;
-    if (!data || maskBits < 0 || maskBits === this.lastMaskBits) return;
-    this.lastMaskBits = maskBits;
-
-    const geom = data.mesh.geometry;
-    if (maskBits === 0) {
-      geom.setIndex(data.originalIndex);
-      return;
-    }
-
-    let cached = data.cachedIndices.get(maskBits);
-    if (!cached) {
-      const src = data.originalIndex.array;
-      const triCount = data.triRegions.length;
-      const kept: number[] = [];
-      for (let t = 0; t < triCount; t += 1) {
-        if ((data.triRegions[t] & maskBits) !== 0) continue;
-        const i = t * 3;
-        kept.push(src[i], src[i + 1], src[i + 2]);
-      }
-      const maxIndex = Math.max(0, data.mesh.geometry.attributes.position.count - 1);
-      const nextArr = maxIndex > 65535 ? new Uint32Array(kept) : new Uint16Array(kept);
-      cached = new THREE.BufferAttribute(nextArr, 1);
-      data.cachedIndices.set(maskBits, cached);
-    }
-    geom.setIndex(cached);
+    this.bodyMaskController.apply({
+      regions: activeGarment ? activeGarment.hideRegions : [],
+      mask: activeGarment?.bodyHideMask ?? null,
+      cacheKey: activeGarment?.assetUrl,
+    });
   }
 
   private restoreBodyAndUnderwear(): void {
-    if (this.bodyMaskData) {
-      this.bodyMaskData.mesh.geometry.setIndex(this.bodyMaskData.originalIndex);
-    }
-    for (const uw of this.underwearMeshes) {
-      uw.visible = true;
-    }
-    this.lastMaskBits = 0;
-  }
-
-  private buildBodyMaskData(mesh: THREE.SkinnedMesh): BodyMaskData | null {
-    const index = mesh.geometry.index;
-    const skinIdx = mesh.geometry.attributes.skinIndex;
-    const skinWt = mesh.geometry.attributes.skinWeight;
-    const bones = mesh.skeleton?.bones;
-    if (!index || !skinIdx || !skinWt || !bones?.length) return null;
-
-    const boneRegions = bones.map((b) => regionForBoneName(b.name));
-    const vertCount = mesh.geometry.attributes.position.count;
-    const vertRegion = new Uint8Array(vertCount);
-    for (let v = 0; v < vertCount; v += 1) {
-      const idxs = [skinIdx.getX(v), skinIdx.getY(v), skinIdx.getZ(v), skinIdx.getW(v)];
-      const wts = [skinWt.getX(v), skinWt.getY(v), skinWt.getZ(v), skinWt.getW(v)];
-      let bestW = 0;
-      let bestR = 0;
-      for (let k = 0; k < 4; k += 1) {
-        if (wts[k] > bestW) {
-          bestW = wts[k];
-          bestR = boneRegions[idxs[k]] ?? 0;
-        }
-      }
-      vertRegion[v] = bestR;
-    }
-
-    const triCount = Math.floor(index.count / 3);
-    const triRegions = new Uint8Array(triCount);
-    for (let t = 0; t < triCount; t += 1) {
-      const a = index.getX(t * 3);
-      const b = index.getX(t * 3 + 1);
-      const c = index.getX(t * 3 + 2);
-      if (a >= vertCount || b >= vertCount || c >= vertCount) {
-        triRegions[t] = 0;
-        continue;
-      }
-      const ra = vertRegion[a];
-      const rb = vertRegion[b];
-      const rc = vertRegion[c];
-      triRegions[t] = ra !== 0 && ra === rb && rb === rc ? ra : 0;
-    }
-
-    return {
-      mesh,
-      originalIndex: index,
-      triRegions,
-      cachedIndices: new Map(),
-    };
+    this.bodyMaskController.restore();
   }
 
   /**
@@ -819,7 +687,13 @@ export class AvatarModularTraitsRuntime {
     }
     const promise = (async () => {
       const fetchAc = new AbortController();
-      const buf = await fetchGlbArrayBuffer(url, fetchAc.signal);
+      this.templateFetchControllers.add(fetchAc);
+      let buf: ArrayBuffer;
+      try {
+        buf = await fetchGlbArrayBuffer(url, fetchAc.signal);
+      } finally {
+        this.templateFetchControllers.delete(fetchAc);
+      }
       const gltf = await this.loader.parseAsync(buf, '');
       if (this.disposed) {
         disposeObject3DGpu(gltf.scene);
@@ -832,6 +706,20 @@ export class AvatarModularTraitsRuntime {
           obj.receiveShadow = true;
         }
       });
+      // Prefer node/scene sagatree metadata carrying `bodyHideMask`, else fall back to root `asset.extras`
+      let maskMeta: unknown;
+      gltf.scene.traverse((obj) => {
+        if (!maskMeta && (obj.userData?.sagatree as Record<string, unknown> | undefined)?.bodyHideMask) {
+          maskMeta = obj.userData.sagatree;
+        }
+      });
+      const rootMeta =
+        maskMeta ??
+        (gltf.asset?.extras as Record<string, unknown> | undefined)?.sagatree ??
+        (gltf.scene.userData?.sagatree as Record<string, unknown> | undefined);
+      if (rootMeta) {
+        gltf.scene.userData = { ...gltf.scene.userData, sagatree: rootMeta };
+      }
       this.cache.set(url, gltf.scene);
       this.evictCacheIfNeeded();
       return gltf.scene;

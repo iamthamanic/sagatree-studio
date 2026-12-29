@@ -26,6 +26,7 @@ import {
 import { applyHairBuckets, restoreSculptedHairRoot, upgradeSculptedHairRoot, type SolavisHairSwapEntry } from './avatar-creator-shader-hair';
 import { AvatarMuscleReliefCache, resolveMuscleRegionIntensities, type MasterVariantId, type MuscleRegionIntensities, type MuscleSliderWeights } from './avatar-creator-shader-muscle';
 import { AvatarBodyTattooCache, isBodyTattooLayer } from './avatar-creator-shader-body-tattoos';
+import { AvatarHeroFaceRuntime } from './avatar-creator-shader-hero-face';
 import type { AvatarLightingModeId } from '../../../domains/character/avatar';
 import {
   buildFaceUvLut,
@@ -135,6 +136,7 @@ export class AvatarCreatorShaderRuntime {
   private disposed = false;
   private readonly muscleRelief = new AvatarMuscleReliefCache();
   private readonly bodyTattoos = new AvatarBodyTattooCache();
+  private readonly heroFace = new AvatarHeroFaceRuntime();
   private lastStyleInput: { style: AvatarCreatorStyleV1; skinColorHex: string; hairColorHex: string; age: number; renderMode?: 'mtoon' | 'pbr'; muscleWeights?: Partial<MuscleSliderWeights>; masterVariant?: MasterVariantId | null; } | null = null;
 
   /**
@@ -266,6 +268,7 @@ export class AvatarCreatorShaderRuntime {
   bind(root: THREE.Object3D, vrm?: VRM): void {
     if (this.disposed) return;
     this.unbind();
+    this.heroFace.bind(root);
 
     const skinMeshes: THREE.Mesh[] = [];
     const upgradeMap = new Map<THREE.Material, THREE.MeshPhysicalMaterial>();
@@ -449,8 +452,9 @@ export class AvatarCreatorShaderRuntime {
     const bodyTattooLayers = style.skinLayers.filter((l) => l.enabled && isBodyTattooLayer(l));
     if (this.skinMaterials.length > 0 && bodyTattooLayers.length > 0) this.bodyTattoos.ensureLoaded(() => { if (!this.disposed) { this.lastSkinKey = ''; this.onAsyncTextureReady?.(); } });
     const bodyTattoosReady = bodyTattooLayers.length > 0 && this.bodyTattoos.hasReadyMask();
+    const heroFaceImg = this.skinMaterials.length > 0 ? this.heroFace.syncPreset(style.heroFacePresetId, () => { if (!this.disposed) { this.lastSkinKey = ''; this.onAsyncTextureReady?.(); } }) : null;
     const faceLayers = style.skinLayers.filter((l) => l.kind !== 'makeup_lips' && !isBodyTattooLayer(l));
-    const skinKey = JSON.stringify([safeSkinHex, style.skin.metallic, effectiveWrinkles, faceLayers, bodyTattooLayers, bodyTattoosReady, isPbrMode, muscleReady ? muscle.cacheKey : 'nom']);
+    const skinKey = JSON.stringify([safeSkinHex, style.skin.metallic, effectiveWrinkles, style.heroFacePresetId ?? '', Boolean(heroFaceImg), faceLayers, bodyTattooLayers, bodyTattoosReady, isPbrMode, muscleReady ? muscle.cacheKey : 'nom']);
     if (this.skinMaterials.length > 0 && skinKey !== this.lastSkinKey) {
       this.lastSkinKey = skinKey;
       this.skinRedrawCount += 1;
@@ -466,9 +470,8 @@ export class AvatarCreatorShaderRuntime {
         if (sCtx && seCtx && fCtx && feCtx) {
           sCtx.fillStyle = safeSkinHex;
           sCtx.fillRect(0, 0, SKIN_SIZE, SKIN_SIZE);
-
-          fCtx.clearRect(0, 0, FACE_SIZE, FACE_SIZE);
-          feCtx.clearRect(0, 0, FACE_SIZE, FACE_SIZE);
+          if (heroFaceImg) sCtx.drawImage(heroFaceImg, 0, 0, SKIN_SIZE, SKIN_SIZE);
+          fCtx.clearRect(0, 0, FACE_SIZE, FACE_SIZE); feCtx.clearRect(0, 0, FACE_SIZE, FACE_SIZE);
 
           drawSoftRealFaceShading(fCtx, baseRgb);
           drawWrinkles(fCtx, effectiveWrinkles, baseRgb);
@@ -769,6 +772,7 @@ export class AvatarCreatorShaderRuntime {
     this.lastStyleInput = null;
     this.muscleRelief.reset();
     this.bodyTattoos.reset();
+    this.heroFace.reset();
     this.invalidateDirtyKeys();
     this.disposeTextures();
   }
@@ -784,6 +788,7 @@ export class AvatarCreatorShaderRuntime {
     this.disposed = true;
     this.muscleRelief.dispose();
     this.bodyTattoos.dispose();
+    this.heroFace.dispose();
     this.unbind();
     this.skinAlbedoCanvas = null; this.skinEmissiveCanvas = null; this.skinRoughnessCanvas = null;
     this.skinAoCanvas = null; this.skinNormalCanvas = null; this.lipNormalCanvas = null; this.lipAlbedoCanvas = null;

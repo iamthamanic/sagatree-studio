@@ -3,613 +3,22 @@
   "license": "CC0-1.0",
   "meshyCreditsUsed": 0,
   "count": 171,
-  "totalBytes": 61999716,
+  "totalBytes": 73835060,
   "assets": [
     {
-      "id": "robe",
-      "category": "outfit",
-      "variant": "masculine",
-      "label": "Magierrobe",
-      "path": "/assets/avatars/wearables/outfits/robe/masculine.glb",
-      "bytes": 592644,
-      "verts": 1539,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs"
-      ],
+      "id": "beard-braided",
+      "category": "beard",
+      "variant": "feminine",
+      "label": "Flechtbart",
+      "path": "/assets/avatars/traits/beard/beard-braided/feminine.glb",
+      "bytes": 434332,
+      "verts": 2400,
+      "shapeKeys": 10,
       "sources": [
-        "clothes/donitz_monk_robe/donitz_monk_robe.mhclo"
-      ],
-      "authors": [
-        "Donitz"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "armor",
-      "category": "outfit",
-      "variant": "masculine",
-      "label": "Plattenrüstung",
-      "path": "/assets/avatars/wearables/outfits/armor/masculine.glb",
-      "bytes": 543364,
-      "verts": 1525,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/culturalibre_hero_suit_1/culturalibre_hero_suit_1.mhclo",
-        "clothes/matcreator_mc-scifi-armor_guardian/matcreator_mc-scifi-armor_guardian.mhclo"
-      ],
-      "authors": [
-        "MatCreator",
-        "culturalibre"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "leather",
-      "category": "outfit",
-      "variant": "masculine",
-      "label": "Lederwams",
-      "path": "/assets/avatars/wearables/outfits/leather/masculine.glb",
-      "bytes": 514324,
-      "verts": 1311,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/rehmanpolanski_viking_tunic/rehmanpolanski_viking_tunic.mhclo",
-        "clothes/rehmanpolanski_viking_pants/rehmanpolanski_viking_pants.mhclo",
-        "clothes/rehmanpolanski_viking_boots/rehmanpolanski_viking_boots.mhclo"
+        "clothes/rehmanpolanski_beard_viking/rehmanpolanski_beard_viking.mhclo"
       ],
       "authors": [
         "Rehman Polanski"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "noble",
-      "category": "outfit",
-      "variant": "masculine",
-      "label": "Adelsgewand",
-      "path": "/assets/avatars/wearables/outfits/noble/masculine.glb",
-      "bytes": 538332,
-      "verts": 1543,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/male_elegantsuit01/male_elegantsuit01.mhclo",
-        "clothes/shoes01/shoes01.mhclo"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "ranger-cloak",
-      "category": "outfit",
-      "variant": "masculine",
-      "label": "Waldläufer",
-      "path": "/assets/avatars/wearables/outfits/ranger-cloak/masculine.glb",
-      "bytes": 451804,
-      "verts": 1315,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs"
-      ],
-      "sources": [
-        "clothes/donitz_monk_robe/donitz_monk_robe.mhclo",
-        "clothes/donitz_monk_robe_hood/donitz_monk_robe_hood.mhclo"
-      ],
-      "authors": [
-        "Donitz"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "monk-wraps",
-      "category": "outfit",
-      "variant": "masculine",
-      "label": "Mönchsbinden",
-      "path": "/assets/avatars/wearables/outfits/monk-wraps/masculine.glb",
-      "bytes": 524372,
-      "verts": 1331,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs"
-      ],
-      "sources": [
-        "clothes/donitz_monk_robe/donitz_monk_robe.mhclo"
-      ],
-      "authors": [
-        "Donitz"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "casual",
-      "category": "outfit",
-      "variant": "masculine",
-      "label": "Alltag",
-      "path": "/assets/avatars/wearables/outfits/casual/masculine.glb",
-      "bytes": 428464,
-      "verts": 1331,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/male_casualsuit01/male_casualsuit01.mhclo",
-        "clothes/shoes02/shoes02.mhclo"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "flight-suit",
-      "category": "outfit",
-      "variant": "masculine",
-      "label": "Fluganzug",
-      "path": "/assets/avatars/wearables/outfits/flight-suit/masculine.glb",
-      "bytes": 432608,
-      "verts": 1484,
-      "shapeKeys": 54,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/culturalibre_hero_suit_2/culturalibre_hero_suit_2.mhclo",
-        "clothes/shoes04/shoes04.mhclo"
-      ],
-      "authors": [
-        "MakeHuman Community",
-        "culturalibre"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "corpo-suit",
-      "category": "outfit",
-      "variant": "masculine",
-      "label": "Corpo-Anzug",
-      "path": "/assets/avatars/wearables/outfits/corpo-suit/masculine.glb",
-      "bytes": 487060,
-      "verts": 1430,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/toigo_male_suit_tie_and_jacket/toigo_male_suit_tie_and_jacket.mhclo",
-        "clothes/shoes01/shoes01.mhclo"
-      ],
-      "authors": [
-        "MRT",
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "street-synth",
-      "category": "outfit",
-      "variant": "masculine",
-      "label": "Street Synth",
-      "path": "/assets/avatars/wearables/outfits/street-synth/masculine.glb",
-      "bytes": 482628,
-      "verts": 1708,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/culturalibre_hero_suit_1/culturalibre_hero_suit_1.mhclo",
-        "clothes/shoes04/shoes04.mhclo"
-      ],
-      "authors": [
-        "MakeHuman Community",
-        "culturalibre"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "marine-armor",
-      "category": "outfit",
-      "variant": "masculine",
-      "label": "Marine-Panzer",
-      "path": "/assets/avatars/wearables/outfits/marine-armor/masculine.glb",
-      "bytes": 572160,
-      "verts": 1581,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/culturalibre_hero_suit_2/culturalibre_hero_suit_2.mhclo",
-        "clothes/matcreator_mc-scifi-armor_guardian/matcreator_mc-scifi-armor_guardian.mhclo"
-      ],
-      "authors": [
-        "MatCreator",
-        "culturalibre"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "lab-coat",
-      "category": "outfit",
-      "variant": "masculine",
-      "label": "Laborkittel",
-      "path": "/assets/avatars/wearables/outfits/lab-coat/masculine.glb",
-      "bytes": 504012,
-      "verts": 1428,
-      "shapeKeys": 54,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/male_worksuit01/male_worksuit01.mhclo",
-        "clothes/shoes02/shoes02.mhclo"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "void-cloak",
-      "category": "outfit",
-      "variant": "masculine",
-      "label": "Void-Mantel",
-      "path": "/assets/avatars/wearables/outfits/void-cloak/masculine.glb",
-      "bytes": 710020,
-      "verts": 1513,
-      "shapeKeys": 60,
-      "hideRegions": [
-        "torso",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/culturalibre_hero_suit_3/culturalibre_hero_suit_3.mhclo",
-        "clothes/matcreator_mc-scifi-armor_jupiter7/matcreator_mc-scifi-armor_jupiter7.mhclo"
-      ],
-      "authors": [
-        "MatCreator",
-        "culturalibre"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "short",
-      "category": "hair",
-      "variant": "masculine",
-      "label": "Kurz",
-      "path": "/assets/avatars/traits/hair/short/masculine.glb",
-      "bytes": 572824,
-      "verts": 1092,
-      "shapeKeys": 28,
-      "sources": [
-        "blender-5.0-hair-cards-cc08a-short-masculine"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "long",
-      "category": "hair",
-      "variant": "masculine",
-      "label": "Lang",
-      "path": "/assets/avatars/traits/hair/long/masculine.glb",
-      "bytes": 568936,
-      "verts": 991,
-      "shapeKeys": 28,
-      "sources": [
-        "blender-5.0-hair-cards-cc08a-long-masculine"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "braided",
-      "category": "hair",
-      "variant": "masculine",
-      "label": "Geflochten",
-      "path": "/assets/avatars/traits/hair/braided/masculine.glb",
-      "bytes": 355604,
-      "verts": 1793,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/braid01/braid01.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "wild",
-      "category": "hair",
-      "variant": "masculine",
-      "label": "Wild",
-      "path": "/assets/avatars/traits/hair/wild/masculine.glb",
-      "bytes": 413220,
-      "verts": 636,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/cortu_shaggy_green_hair/cortu_shaggy_green_hair.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "topknot",
-      "category": "hair",
-      "variant": "masculine",
-      "label": "Topknot",
-      "path": "/assets/avatars/traits/hair/topknot/masculine.glb",
-      "bytes": 526964,
-      "verts": 985,
-      "shapeKeys": 26,
-      "sources": [
-        "blender-5.0-hair-cards-cc09a-topknot-masculine"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "silver-cascade",
-      "category": "hair",
-      "variant": "masculine",
-      "label": "Silberkaskade",
-      "path": "/assets/avatars/traits/hair/silver-cascade/masculine.glb",
-      "bytes": 232728,
-      "verts": 569,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/faydaen_hair_1/faydaen_hair_1.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "warrior-mohawk",
-      "category": "hair",
-      "variant": "masculine",
-      "label": "Kriegs-Iro",
-      "path": "/assets/avatars/traits/hair/warrior-mohawk/masculine.glb",
-      "bytes": 495512,
-      "verts": 698,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/short04/short04.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "dwarf-braids",
-      "category": "hair",
-      "variant": "masculine",
-      "label": "Zwergenzöpfe",
-      "path": "/assets/avatars/traits/hair/dwarf-braids/masculine.glb",
-      "bytes": 639884,
-      "verts": 1312,
-      "shapeKeys": 26,
-      "sources": [
-        "blender-5.0-hair-cards-cc09a-dwarf-braids-masculine"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "mage-hood-hair",
-      "category": "hair",
-      "variant": "masculine",
-      "label": "Magierfrisur",
-      "path": "/assets/avatars/traits/hair/mage-hood-hair/masculine.glb",
-      "bytes": 565492,
-      "verts": 1288,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/toigo_curled_under_bob_with_bangs/toigo_curled_under_bob_with_bangs.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MRT"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "buzz-undercut",
-      "category": "hair",
-      "variant": "masculine",
-      "label": "Undercut",
-      "path": "/assets/avatars/traits/hair/buzz-undercut/masculine.glb",
-      "bytes": 491236,
-      "verts": 861,
-      "shapeKeys": 26,
-      "sources": [
-        "blender-5.0-hair-cards-cc09a-buzz-undercut-masculine"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "neon-spikes",
-      "category": "hair",
-      "variant": "masculine",
-      "label": "Neon-Spikes",
-      "path": "/assets/avatars/traits/hair/neon-spikes/masculine.glb",
-      "bytes": 396180,
-      "verts": 761,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/short03/short03.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "data-cables",
-      "category": "hair",
-      "variant": "masculine",
-      "label": "Datenkabel",
-      "path": "/assets/avatars/traits/hair/data-cables/masculine.glb",
-      "bytes": 573828,
-      "verts": 1688,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/short02/short02.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "zero-g-float",
-      "category": "hair",
-      "variant": "masculine",
-      "label": "Zero-G",
-      "path": "/assets/avatars/traits/hair/zero-g-float/masculine.glb",
-      "bytes": 564216,
-      "verts": 501,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/cortu_strawberry_cloud_hair/cortu_strawberry_cloud_hair.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "crew-cut",
-      "category": "hair",
-      "variant": "masculine",
-      "label": "Crew Cut",
-      "path": "/assets/avatars/traits/hair/crew-cut/masculine.glb",
-      "bytes": 523744,
-      "verts": 1246,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/short02/short02.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "ponytail-tech",
-      "category": "hair",
-      "variant": "masculine",
-      "label": "Tech-Pferdeschwanz",
-      "path": "/assets/avatars/traits/hair/ponytail-tech/masculine.glb",
-      "bytes": 546968,
-      "verts": 1040,
-      "shapeKeys": 28,
-      "sources": [
-        "blender-5.0-hair-cards-cc08a-ponytail-tech-masculine"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "beard-short",
-      "category": "beard",
-      "variant": "masculine",
-      "label": "Kurzer Bart",
-      "path": "/assets/avatars/traits/beard/beard-short/masculine.glb",
-      "bytes": 192692,
-      "verts": 951,
-      "shapeKeys": 10,
-      "sources": [
-        "clothes/culturalibre_faun_beard/culturalibre_faun_beard.mhclo"
-      ],
-      "authors": [
-        "culturalibre"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "beard-full",
-      "category": "beard",
-      "variant": "masculine",
-      "label": "Vollbart",
-      "path": "/assets/avatars/traits/beard/beard-full/masculine.glb",
-      "bytes": 499380,
-      "verts": 931,
-      "shapeKeys": 18,
-      "sources": [
-        "blender-5.0-beard-cards-cc08a-beard-full-masculine"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
       ],
       "license": "CC0-1.0"
     },
@@ -631,6 +40,142 @@
       "license": "CC0-1.0"
     },
     {
+      "id": "beard-braided",
+      "category": "beard",
+      "variant": "neutral",
+      "label": "Flechtbart",
+      "path": "/assets/avatars/traits/beard/beard-braided/neutral.glb",
+      "bytes": 431848,
+      "verts": 2344,
+      "shapeKeys": 10,
+      "sources": [
+        "clothes/rehmanpolanski_beard_viking/rehmanpolanski_beard_viking.mhclo"
+      ],
+      "authors": [
+        "Rehman Polanski"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "beard-full",
+      "category": "beard",
+      "variant": "feminine",
+      "label": "Vollbart",
+      "path": "/assets/avatars/traits/beard/beard-full/feminine.glb",
+      "bytes": 518136,
+      "verts": 1027,
+      "shapeKeys": 18,
+      "sources": [
+        "blender-5.0-beard-cards-cc08a-beard-full-feminine"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "beard-full",
+      "category": "beard",
+      "variant": "masculine",
+      "label": "Vollbart",
+      "path": "/assets/avatars/traits/beard/beard-full/masculine.glb",
+      "bytes": 499380,
+      "verts": 931,
+      "shapeKeys": 18,
+      "sources": [
+        "blender-5.0-beard-cards-cc08a-beard-full-masculine"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "beard-full",
+      "category": "beard",
+      "variant": "neutral",
+      "label": "Vollbart",
+      "path": "/assets/avatars/traits/beard/beard-full/neutral.glb",
+      "bytes": 516448,
+      "verts": 1002,
+      "shapeKeys": 18,
+      "sources": [
+        "blender-5.0-beard-cards-cc08a-beard-full-neutral"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "beard-short",
+      "category": "beard",
+      "variant": "feminine",
+      "label": "Kurzer Bart",
+      "path": "/assets/avatars/traits/beard/beard-short/feminine.glb",
+      "bytes": 193080,
+      "verts": 951,
+      "shapeKeys": 10,
+      "sources": [
+        "clothes/culturalibre_faun_beard/culturalibre_faun_beard.mhclo"
+      ],
+      "authors": [
+        "culturalibre"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "beard-short",
+      "category": "beard",
+      "variant": "masculine",
+      "label": "Kurzer Bart",
+      "path": "/assets/avatars/traits/beard/beard-short/masculine.glb",
+      "bytes": 192692,
+      "verts": 951,
+      "shapeKeys": 10,
+      "sources": [
+        "clothes/culturalibre_faun_beard/culturalibre_faun_beard.mhclo"
+      ],
+      "authors": [
+        "culturalibre"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "beard-short",
+      "category": "beard",
+      "variant": "neutral",
+      "label": "Kurzer Bart",
+      "path": "/assets/avatars/traits/beard/beard-short/neutral.glb",
+      "bytes": 192268,
+      "verts": 951,
+      "shapeKeys": 10,
+      "sources": [
+        "clothes/culturalibre_faun_beard/culturalibre_faun_beard.mhclo"
+      ],
+      "authors": [
+        "culturalibre"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "goatee",
+      "category": "beard",
+      "variant": "feminine",
+      "label": "Kinnbart",
+      "path": "/assets/avatars/traits/beard/goatee/feminine.glb",
+      "bytes": 193088,
+      "verts": 951,
+      "shapeKeys": 10,
+      "sources": [
+        "clothes/culturalibre_faun_beard/culturalibre_faun_beard.mhclo"
+      ],
+      "authors": [
+        "culturalibre"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
       "id": "goatee",
       "category": "beard",
       "variant": "masculine",
@@ -648,13 +193,30 @@
       "license": "CC0-1.0"
     },
     {
-      "id": "stubble-cyber",
+      "id": "goatee",
       "category": "beard",
-      "variant": "masculine",
-      "label": "Cyber-Stoppel",
-      "path": "/assets/avatars/traits/beard/stubble-cyber/masculine.glb",
-      "bytes": 204584,
-      "verts": 1079,
+      "variant": "neutral",
+      "label": "Kinnbart",
+      "path": "/assets/avatars/traits/beard/goatee/neutral.glb",
+      "bytes": 192272,
+      "verts": 951,
+      "shapeKeys": 10,
+      "sources": [
+        "clothes/culturalibre_faun_beard/culturalibre_faun_beard.mhclo"
+      ],
+      "authors": [
+        "culturalibre"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "mustache-thin",
+      "category": "beard",
+      "variant": "feminine",
+      "label": "Schnurrbart",
+      "path": "/assets/avatars/traits/beard/mustache-thin/feminine.glb",
+      "bytes": 199192,
+      "verts": 1065,
       "shapeKeys": 10,
       "sources": [
         "clothes/rehmanpolanski_moustache_viking/rehmanpolanski_moustache_viking.mhclo"
@@ -682,965 +244,19 @@
       "license": "CC0-1.0"
     },
     {
-      "id": "eyebrow-natural",
-      "category": "eyebrows",
-      "variant": "masculine",
-      "label": "Natürlich",
-      "path": "/assets/avatars/traits/eyebrows/eyebrow-natural/masculine.glb",
-      "bytes": 164868,
-      "verts": 146,
-      "shapeKeys": 37,
-      "sources": [
-        "blender-5.0-sculpted-eyebrows"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "eyebrow-thick",
-      "category": "eyebrows",
-      "variant": "masculine",
-      "label": "Dicht",
-      "path": "/assets/avatars/traits/eyebrows/eyebrow-thick/masculine.glb",
-      "bytes": 165788,
-      "verts": 108,
-      "shapeKeys": 37,
-      "sources": [
-        "blender-5.0-sculpted-eyebrows"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "eyebrow-arched",
-      "category": "eyebrows",
-      "variant": "masculine",
-      "label": "Geschwungen",
-      "path": "/assets/avatars/traits/eyebrows/eyebrow-arched/masculine.glb",
-      "bytes": 165672,
-      "verts": 108,
-      "shapeKeys": 37,
-      "sources": [
-        "blender-5.0-sculpted-eyebrows"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "eyebrow-sharp",
-      "category": "eyebrows",
-      "variant": "masculine",
-      "label": "Markant",
-      "path": "/assets/avatars/traits/eyebrows/eyebrow-sharp/masculine.glb",
-      "bytes": 148224,
-      "verts": 108,
-      "shapeKeys": 37,
-      "sources": [
-        "blender-5.0-sculpted-eyebrows"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "eyebrow-scarred",
-      "category": "eyebrows",
-      "variant": "masculine",
-      "label": "Vernarbt",
-      "path": "/assets/avatars/traits/eyebrows/eyebrow-scarred/masculine.glb",
-      "bytes": 152368,
-      "verts": 114,
-      "shapeKeys": 37,
-      "sources": [
-        "blender-5.0-sculpted-eyebrows"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "eyebrow-noble",
-      "category": "eyebrows",
-      "variant": "masculine",
-      "label": "Edel",
-      "path": "/assets/avatars/traits/eyebrows/eyebrow-noble/masculine.glb",
-      "bytes": 149036,
-      "verts": 108,
-      "shapeKeys": 40,
-      "sources": [
-        "blender-5.0-sculpted-eyebrows"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "horns-curved",
-      "category": "head-props",
-      "variant": "masculine",
-      "label": "Gebogene Hörner",
-      "path": "/assets/avatars/traits/head-props/horns-curved/masculine.glb",
-      "bytes": 213056,
-      "verts": 708,
-      "shapeKeys": 29,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "horns-small",
-      "category": "head-props",
-      "variant": "masculine",
-      "label": "Kleine Hörner",
-      "path": "/assets/avatars/traits/head-props/horns-small/masculine.glb",
-      "bytes": 81184,
-      "verts": 364,
-      "shapeKeys": 19,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "antennae",
-      "category": "head-props",
-      "variant": "masculine",
-      "label": "Antennen",
-      "path": "/assets/avatars/traits/head-props/antennae/masculine.glb",
-      "bytes": 49324,
-      "verts": 208,
+      "id": "mustache-thin",
+      "category": "beard",
+      "variant": "neutral",
+      "label": "Schnurrbart",
+      "path": "/assets/avatars/traits/beard/mustache-thin/neutral.glb",
+      "bytes": 198712,
+      "verts": 1070,
       "shapeKeys": 10,
       "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "tiara",
-      "category": "head-props",
-      "variant": "masculine",
-      "label": "Diadem",
-      "path": "/assets/avatars/traits/head-props/tiara/masculine.glb",
-      "bytes": 58100,
-      "verts": 304,
-      "shapeKeys": 10,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "eyepatch",
-      "category": "head-props",
-      "variant": "masculine",
-      "label": "Augenklappe",
-      "path": "/assets/avatars/traits/head-props/eyepatch/masculine.glb",
-      "bytes": 50608,
-      "verts": 336,
-      "shapeKeys": 10,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "goggles",
-      "category": "head-props",
-      "variant": "masculine",
-      "label": "Schutzbrille",
-      "path": "/assets/avatars/traits/head-props/goggles/masculine.glb",
-      "bytes": 59888,
-      "verts": 352,
-      "shapeKeys": 10,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "earring",
-      "category": "head-props",
-      "variant": "masculine",
-      "label": "Ohrring",
-      "path": "/assets/avatars/traits/head-props/earring/masculine.glb",
-      "bytes": 41404,
-      "verts": 256,
-      "shapeKeys": 10,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "amulet",
-      "category": "head-props",
-      "variant": "masculine",
-      "label": "Amulett",
-      "path": "/assets/avatars/traits/head-props/amulet/masculine.glb",
-      "bytes": 115696,
-      "verts": 318,
-      "shapeKeys": 41,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "optic-implant",
-      "category": "cyberware",
-      "variant": "masculine",
-      "label": "Optik-Implantat",
-      "path": "/assets/avatars/traits/cyberware/optic-implant/masculine.glb",
-      "bytes": 51436,
-      "verts": 236,
-      "shapeKeys": 10,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "jaw-plate",
-      "category": "cyberware",
-      "variant": "masculine",
-      "label": "Kieferplatte",
-      "path": "/assets/avatars/traits/cyberware/jaw-plate/masculine.glb",
-      "bytes": 40460,
-      "verts": 86,
-      "shapeKeys": 10,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "cranial-ports",
-      "category": "cyberware",
-      "variant": "masculine",
-      "label": "Schädelports",
-      "path": "/assets/avatars/traits/cyberware/cranial-ports/masculine.glb",
-      "bytes": 73876,
-      "verts": 600,
-      "shapeKeys": 10,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "hud-lens",
-      "category": "cyberware",
-      "variant": "masculine",
-      "label": "HUD-Linse",
-      "path": "/assets/avatars/traits/cyberware/hud-lens/masculine.glb",
-      "bytes": 29900,
-      "verts": 26,
-      "shapeKeys": 10,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "neural-lace",
-      "category": "cyberware",
-      "variant": "masculine",
-      "label": "Neural Lace",
-      "path": "/assets/avatars/traits/cyberware/neural-lace/masculine.glb",
-      "bytes": 54520,
-      "verts": 308,
-      "shapeKeys": 10,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "robe",
-      "category": "outfit",
-      "variant": "feminine",
-      "label": "Magierrobe",
-      "path": "/assets/avatars/wearables/outfits/robe/feminine.glb",
-      "bytes": 597144,
-      "verts": 1551,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs"
-      ],
-      "sources": [
-        "clothes/donitz_monk_robe/donitz_monk_robe.mhclo"
-      ],
-      "authors": [
-        "Donitz"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "armor",
-      "category": "outfit",
-      "variant": "feminine",
-      "label": "Plattenrüstung",
-      "path": "/assets/avatars/wearables/outfits/armor/feminine.glb",
-      "bytes": 553744,
-      "verts": 1525,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/culturalibre_hero_suit_1/culturalibre_hero_suit_1.mhclo",
-        "clothes/matcreator_mc-scifi-armor_guardian/matcreator_mc-scifi-armor_guardian.mhclo"
-      ],
-      "authors": [
-        "MatCreator",
-        "culturalibre"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "leather",
-      "category": "outfit",
-      "variant": "feminine",
-      "label": "Lederwams",
-      "path": "/assets/avatars/wearables/outfits/leather/feminine.glb",
-      "bytes": 519388,
-      "verts": 1324,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/rehmanpolanski_viking_tunic/rehmanpolanski_viking_tunic.mhclo",
-        "clothes/rehmanpolanski_viking_pants/rehmanpolanski_viking_pants.mhclo",
-        "clothes/rehmanpolanski_viking_boots/rehmanpolanski_viking_boots.mhclo"
+        "clothes/rehmanpolanski_moustache_viking/rehmanpolanski_moustache_viking.mhclo"
       ],
       "authors": [
         "Rehman Polanski"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "noble",
-      "category": "outfit",
-      "variant": "feminine",
-      "label": "Adelsgewand",
-      "path": "/assets/avatars/wearables/outfits/noble/feminine.glb",
-      "bytes": 523784,
-      "verts": 1594,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "feet"
-      ],
-      "sources": [
-        "clothes/female_elegantsuit01/female_elegantsuit01.mhclo",
-        "clothes/shoes03/shoes03.mhclo"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "ranger-cloak",
-      "category": "outfit",
-      "variant": "feminine",
-      "label": "Waldläufer",
-      "path": "/assets/avatars/wearables/outfits/ranger-cloak/feminine.glb",
-      "bytes": 452272,
-      "verts": 1324,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs"
-      ],
-      "sources": [
-        "clothes/donitz_monk_robe/donitz_monk_robe.mhclo",
-        "clothes/donitz_monk_robe_hood/donitz_monk_robe_hood.mhclo"
-      ],
-      "authors": [
-        "Donitz"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "monk-wraps",
-      "category": "outfit",
-      "variant": "feminine",
-      "label": "Mönchsbinden",
-      "path": "/assets/avatars/wearables/outfits/monk-wraps/feminine.glb",
-      "bytes": 525100,
-      "verts": 1343,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs"
-      ],
-      "sources": [
-        "clothes/donitz_monk_robe/donitz_monk_robe.mhclo"
-      ],
-      "authors": [
-        "Donitz"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "casual",
-      "category": "outfit",
-      "variant": "feminine",
-      "label": "Alltag",
-      "path": "/assets/avatars/wearables/outfits/casual/feminine.glb",
-      "bytes": 440452,
-      "verts": 1351,
-      "shapeKeys": 54,
-      "hideRegions": [
-        "torso",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/female_casualsuit01/female_casualsuit01.mhclo",
-        "clothes/shoes02/shoes02.mhclo"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "flight-suit",
-      "category": "outfit",
-      "variant": "feminine",
-      "label": "Fluganzug",
-      "path": "/assets/avatars/wearables/outfits/flight-suit/feminine.glb",
-      "bytes": 435772,
-      "verts": 1485,
-      "shapeKeys": 54,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/culturalibre_hero_suit_2/culturalibre_hero_suit_2.mhclo",
-        "clothes/shoes04/shoes04.mhclo"
-      ],
-      "authors": [
-        "MakeHuman Community",
-        "culturalibre"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "corpo-suit",
-      "category": "outfit",
-      "variant": "feminine",
-      "label": "Corpo-Anzug",
-      "path": "/assets/avatars/wearables/outfits/corpo-suit/feminine.glb",
-      "bytes": 506016,
-      "verts": 1493,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/toigo_female_suit/toigo_female_suit.mhclo",
-        "clothes/shoes03/shoes03.mhclo"
-      ],
-      "authors": [
-        "MRT",
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "street-synth",
-      "category": "outfit",
-      "variant": "feminine",
-      "label": "Street Synth",
-      "path": "/assets/avatars/wearables/outfits/street-synth/feminine.glb",
-      "bytes": 491320,
-      "verts": 1709,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/culturalibre_hero_suit_1/culturalibre_hero_suit_1.mhclo",
-        "clothes/shoes04/shoes04.mhclo"
-      ],
-      "authors": [
-        "MakeHuman Community",
-        "culturalibre"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "marine-armor",
-      "category": "outfit",
-      "variant": "feminine",
-      "label": "Marine-Panzer",
-      "path": "/assets/avatars/wearables/outfits/marine-armor/feminine.glb",
-      "bytes": 568956,
-      "verts": 1581,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/culturalibre_hero_suit_2/culturalibre_hero_suit_2.mhclo",
-        "clothes/matcreator_mc-scifi-armor_guardian/matcreator_mc-scifi-armor_guardian.mhclo"
-      ],
-      "authors": [
-        "MatCreator",
-        "culturalibre"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "lab-coat",
-      "category": "outfit",
-      "variant": "feminine",
-      "label": "Laborkittel",
-      "path": "/assets/avatars/wearables/outfits/lab-coat/feminine.glb",
-      "bytes": 499172,
-      "verts": 1428,
-      "shapeKeys": 54,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/male_worksuit01/male_worksuit01.mhclo",
-        "clothes/shoes02/shoes02.mhclo"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "void-cloak",
-      "category": "outfit",
-      "variant": "feminine",
-      "label": "Void-Mantel",
-      "path": "/assets/avatars/wearables/outfits/void-cloak/feminine.glb",
-      "bytes": 710348,
-      "verts": 1513,
-      "shapeKeys": 60,
-      "hideRegions": [
-        "torso",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/culturalibre_hero_suit_3/culturalibre_hero_suit_3.mhclo",
-        "clothes/matcreator_mc-scifi-armor_jupiter7/matcreator_mc-scifi-armor_jupiter7.mhclo"
-      ],
-      "authors": [
-        "MatCreator",
-        "culturalibre"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "short",
-      "category": "hair",
-      "variant": "feminine",
-      "label": "Kurz",
-      "path": "/assets/avatars/traits/hair/short/feminine.glb",
-      "bytes": 571284,
-      "verts": 1132,
-      "shapeKeys": 28,
-      "sources": [
-        "blender-5.0-hair-cards-cc08a-short-feminine"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "long",
-      "category": "hair",
-      "variant": "feminine",
-      "label": "Lang",
-      "path": "/assets/avatars/traits/hair/long/feminine.glb",
-      "bytes": 565072,
-      "verts": 966,
-      "shapeKeys": 28,
-      "sources": [
-        "blender-5.0-hair-cards-cc08a-long-feminine"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "braided",
-      "category": "hair",
-      "variant": "feminine",
-      "label": "Geflochten",
-      "path": "/assets/avatars/traits/hair/braided/feminine.glb",
-      "bytes": 394748,
-      "verts": 2085,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/braid01/braid01.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "wild",
-      "category": "hair",
-      "variant": "feminine",
-      "label": "Wild",
-      "path": "/assets/avatars/traits/hair/wild/feminine.glb",
-      "bytes": 446544,
-      "verts": 944,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/cortu_shaggy_green_hair/cortu_shaggy_green_hair.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "topknot",
-      "category": "hair",
-      "variant": "feminine",
-      "label": "Topknot",
-      "path": "/assets/avatars/traits/hair/topknot/feminine.glb",
-      "bytes": 523072,
-      "verts": 985,
-      "shapeKeys": 26,
-      "sources": [
-        "blender-5.0-hair-cards-cc09a-topknot-feminine"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "silver-cascade",
-      "category": "hair",
-      "variant": "feminine",
-      "label": "Silberkaskade",
-      "path": "/assets/avatars/traits/hair/silver-cascade/feminine.glb",
-      "bytes": 263964,
-      "verts": 870,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/faydaen_hair_1/faydaen_hair_1.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "warrior-mohawk",
-      "category": "hair",
-      "variant": "feminine",
-      "label": "Kriegs-Iro",
-      "path": "/assets/avatars/traits/hair/warrior-mohawk/feminine.glb",
-      "bytes": 529296,
-      "verts": 1023,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/short04/short04.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "dwarf-braids",
-      "category": "hair",
-      "variant": "feminine",
-      "label": "Zwergenzöpfe",
-      "path": "/assets/avatars/traits/hair/dwarf-braids/feminine.glb",
-      "bytes": 631184,
-      "verts": 1312,
-      "shapeKeys": 26,
-      "sources": [
-        "blender-5.0-hair-cards-cc09a-dwarf-braids-feminine"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "mage-hood-hair",
-      "category": "hair",
-      "variant": "feminine",
-      "label": "Magierfrisur",
-      "path": "/assets/avatars/traits/hair/mage-hood-hair/feminine.glb",
-      "bytes": 597924,
-      "verts": 1596,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/toigo_curled_under_bob_with_bangs/toigo_curled_under_bob_with_bangs.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MRT"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "buzz-undercut",
-      "category": "hair",
-      "variant": "feminine",
-      "label": "Undercut",
-      "path": "/assets/avatars/traits/hair/buzz-undercut/feminine.glb",
-      "bytes": 493612,
-      "verts": 861,
-      "shapeKeys": 26,
-      "sources": [
-        "blender-5.0-hair-cards-cc09a-buzz-undercut-feminine"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "neon-spikes",
-      "category": "hair",
-      "variant": "feminine",
-      "label": "Neon-Spikes",
-      "path": "/assets/avatars/traits/hair/neon-spikes/feminine.glb",
-      "bytes": 429436,
-      "verts": 1069,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/short03/short03.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "data-cables",
-      "category": "hair",
-      "variant": "feminine",
-      "label": "Datenkabel",
-      "path": "/assets/avatars/traits/hair/data-cables/feminine.glb",
-      "bytes": 608864,
-      "verts": 1995,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/short02/short02.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "zero-g-float",
-      "category": "hair",
-      "variant": "feminine",
-      "label": "Zero-G",
-      "path": "/assets/avatars/traits/hair/zero-g-float/feminine.glb",
-      "bytes": 597644,
-      "verts": 809,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/cortu_strawberry_cloud_hair/cortu_strawberry_cloud_hair.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "crew-cut",
-      "category": "hair",
-      "variant": "feminine",
-      "label": "Crew Cut",
-      "path": "/assets/avatars/traits/hair/crew-cut/feminine.glb",
-      "bytes": 557136,
-      "verts": 1548,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/short02/short02.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "ponytail-tech",
-      "category": "hair",
-      "variant": "feminine",
-      "label": "Tech-Pferdeschwanz",
-      "path": "/assets/avatars/traits/hair/ponytail-tech/feminine.glb",
-      "bytes": 540352,
-      "verts": 1027,
-      "shapeKeys": 26,
-      "sources": [
-        "blender-5.0-hair-cards-cc08a-ponytail-tech-feminine"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "beard-short",
-      "category": "beard",
-      "variant": "feminine",
-      "label": "Kurzer Bart",
-      "path": "/assets/avatars/traits/beard/beard-short/feminine.glb",
-      "bytes": 193080,
-      "verts": 951,
-      "shapeKeys": 10,
-      "sources": [
-        "clothes/culturalibre_faun_beard/culturalibre_faun_beard.mhclo"
-      ],
-      "authors": [
-        "culturalibre"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "beard-full",
-      "category": "beard",
-      "variant": "feminine",
-      "label": "Vollbart",
-      "path": "/assets/avatars/traits/beard/beard-full/feminine.glb",
-      "bytes": 518136,
-      "verts": 1027,
-      "shapeKeys": 18,
-      "sources": [
-        "blender-5.0-beard-cards-cc08a-beard-full-feminine"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "beard-braided",
-      "category": "beard",
-      "variant": "feminine",
-      "label": "Flechtbart",
-      "path": "/assets/avatars/traits/beard/beard-braided/feminine.glb",
-      "bytes": 434332,
-      "verts": 2400,
-      "shapeKeys": 10,
-      "sources": [
-        "clothes/rehmanpolanski_beard_viking/rehmanpolanski_beard_viking.mhclo"
-      ],
-      "authors": [
-        "Rehman Polanski"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "goatee",
-      "category": "beard",
-      "variant": "feminine",
-      "label": "Kinnbart",
-      "path": "/assets/avatars/traits/beard/goatee/feminine.glb",
-      "bytes": 193088,
-      "verts": 951,
-      "shapeKeys": 10,
-      "sources": [
-        "clothes/culturalibre_faun_beard/culturalibre_faun_beard.mhclo"
-      ],
-      "authors": [
-        "culturalibre"
       ],
       "license": "CC0-1.0"
     },
@@ -1662,983 +278,19 @@
       "license": "CC0-1.0"
     },
     {
-      "id": "mustache-thin",
+      "id": "stubble-cyber",
       "category": "beard",
-      "variant": "feminine",
-      "label": "Schnurrbart",
-      "path": "/assets/avatars/traits/beard/mustache-thin/feminine.glb",
-      "bytes": 199192,
-      "verts": 1065,
+      "variant": "masculine",
+      "label": "Cyber-Stoppel",
+      "path": "/assets/avatars/traits/beard/stubble-cyber/masculine.glb",
+      "bytes": 204584,
+      "verts": 1079,
       "shapeKeys": 10,
       "sources": [
         "clothes/rehmanpolanski_moustache_viking/rehmanpolanski_moustache_viking.mhclo"
       ],
       "authors": [
         "Rehman Polanski"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "eyebrow-natural",
-      "category": "eyebrows",
-      "variant": "feminine",
-      "label": "Natürlich",
-      "path": "/assets/avatars/traits/eyebrows/eyebrow-natural/feminine.glb",
-      "bytes": 163716,
-      "verts": 108,
-      "shapeKeys": 41,
-      "sources": [
-        "blender-5.0-sculpted-eyebrows"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "eyebrow-thick",
-      "category": "eyebrows",
-      "variant": "feminine",
-      "label": "Dicht",
-      "path": "/assets/avatars/traits/eyebrows/eyebrow-thick/feminine.glb",
-      "bytes": 164288,
-      "verts": 108,
-      "shapeKeys": 44,
-      "sources": [
-        "blender-5.0-sculpted-eyebrows"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "eyebrow-arched",
-      "category": "eyebrows",
-      "variant": "feminine",
-      "label": "Geschwungen",
-      "path": "/assets/avatars/traits/eyebrows/eyebrow-arched/feminine.glb",
-      "bytes": 165660,
-      "verts": 108,
-      "shapeKeys": 40,
-      "sources": [
-        "blender-5.0-sculpted-eyebrows"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "eyebrow-sharp",
-      "category": "eyebrows",
-      "variant": "feminine",
-      "label": "Markant",
-      "path": "/assets/avatars/traits/eyebrows/eyebrow-sharp/feminine.glb",
-      "bytes": 150040,
-      "verts": 108,
-      "shapeKeys": 41,
-      "sources": [
-        "blender-5.0-sculpted-eyebrows"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "eyebrow-scarred",
-      "category": "eyebrows",
-      "variant": "feminine",
-      "label": "Vernarbt",
-      "path": "/assets/avatars/traits/eyebrows/eyebrow-scarred/feminine.glb",
-      "bytes": 154008,
-      "verts": 114,
-      "shapeKeys": 41,
-      "sources": [
-        "blender-5.0-sculpted-eyebrows"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "eyebrow-noble",
-      "category": "eyebrows",
-      "variant": "feminine",
-      "label": "Edel",
-      "path": "/assets/avatars/traits/eyebrows/eyebrow-noble/feminine.glb",
-      "bytes": 148968,
-      "verts": 108,
-      "shapeKeys": 40,
-      "sources": [
-        "blender-5.0-sculpted-eyebrows"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "horns-curved",
-      "category": "head-props",
-      "variant": "feminine",
-      "label": "Gebogene Hörner",
-      "path": "/assets/avatars/traits/head-props/horns-curved/feminine.glb",
-      "bytes": 106752,
-      "verts": 608,
-      "shapeKeys": 19,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "horns-small",
-      "category": "head-props",
-      "variant": "feminine",
-      "label": "Kleine Hörner",
-      "path": "/assets/avatars/traits/head-props/horns-small/feminine.glb",
-      "bytes": 81672,
-      "verts": 364,
-      "shapeKeys": 19,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "antennae",
-      "category": "head-props",
-      "variant": "feminine",
-      "label": "Antennen",
-      "path": "/assets/avatars/traits/head-props/antennae/feminine.glb",
-      "bytes": 49660,
-      "verts": 208,
-      "shapeKeys": 10,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "tiara",
-      "category": "head-props",
-      "variant": "feminine",
-      "label": "Diadem",
-      "path": "/assets/avatars/traits/head-props/tiara/feminine.glb",
-      "bytes": 58204,
-      "verts": 304,
-      "shapeKeys": 10,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "eyepatch",
-      "category": "head-props",
-      "variant": "feminine",
-      "label": "Augenklappe",
-      "path": "/assets/avatars/traits/head-props/eyepatch/feminine.glb",
-      "bytes": 51040,
-      "verts": 336,
-      "shapeKeys": 10,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "goggles",
-      "category": "head-props",
-      "variant": "feminine",
-      "label": "Schutzbrille",
-      "path": "/assets/avatars/traits/head-props/goggles/feminine.glb",
-      "bytes": 59904,
-      "verts": 352,
-      "shapeKeys": 10,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "earring",
-      "category": "head-props",
-      "variant": "feminine",
-      "label": "Ohrring",
-      "path": "/assets/avatars/traits/head-props/earring/feminine.glb",
-      "bytes": 41544,
-      "verts": 256,
-      "shapeKeys": 10,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "amulet",
-      "category": "head-props",
-      "variant": "feminine",
-      "label": "Amulett",
-      "path": "/assets/avatars/traits/head-props/amulet/feminine.glb",
-      "bytes": 120340,
-      "verts": 318,
-      "shapeKeys": 41,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "optic-implant",
-      "category": "cyberware",
-      "variant": "feminine",
-      "label": "Optik-Implantat",
-      "path": "/assets/avatars/traits/cyberware/optic-implant/feminine.glb",
-      "bytes": 51832,
-      "verts": 236,
-      "shapeKeys": 10,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "jaw-plate",
-      "category": "cyberware",
-      "variant": "feminine",
-      "label": "Kieferplatte",
-      "path": "/assets/avatars/traits/cyberware/jaw-plate/feminine.glb",
-      "bytes": 40400,
-      "verts": 86,
-      "shapeKeys": 10,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "cranial-ports",
-      "category": "cyberware",
-      "variant": "feminine",
-      "label": "Schädelports",
-      "path": "/assets/avatars/traits/cyberware/cranial-ports/feminine.glb",
-      "bytes": 74940,
-      "verts": 600,
-      "shapeKeys": 10,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "hud-lens",
-      "category": "cyberware",
-      "variant": "feminine",
-      "label": "HUD-Linse",
-      "path": "/assets/avatars/traits/cyberware/hud-lens/feminine.glb",
-      "bytes": 29860,
-      "verts": 26,
-      "shapeKeys": 10,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "neural-lace",
-      "category": "cyberware",
-      "variant": "feminine",
-      "label": "Neural Lace",
-      "path": "/assets/avatars/traits/cyberware/neural-lace/feminine.glb",
-      "bytes": 54808,
-      "verts": 308,
-      "shapeKeys": 10,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "robe",
-      "category": "outfit",
-      "variant": "neutral",
-      "label": "Magierrobe",
-      "path": "/assets/avatars/wearables/outfits/robe/neutral.glb",
-      "bytes": 598068,
-      "verts": 1539,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs"
-      ],
-      "sources": [
-        "clothes/donitz_monk_robe/donitz_monk_robe.mhclo"
-      ],
-      "authors": [
-        "Donitz"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "armor",
-      "category": "outfit",
-      "variant": "neutral",
-      "label": "Plattenrüstung",
-      "path": "/assets/avatars/wearables/outfits/armor/neutral.glb",
-      "bytes": 557656,
-      "verts": 1525,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/culturalibre_hero_suit_1/culturalibre_hero_suit_1.mhclo",
-        "clothes/matcreator_mc-scifi-armor_guardian/matcreator_mc-scifi-armor_guardian.mhclo"
-      ],
-      "authors": [
-        "MatCreator",
-        "culturalibre"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "leather",
-      "category": "outfit",
-      "variant": "neutral",
-      "label": "Lederwams",
-      "path": "/assets/avatars/wearables/outfits/leather/neutral.glb",
-      "bytes": 515848,
-      "verts": 1320,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/rehmanpolanski_viking_tunic/rehmanpolanski_viking_tunic.mhclo",
-        "clothes/rehmanpolanski_viking_pants/rehmanpolanski_viking_pants.mhclo",
-        "clothes/rehmanpolanski_viking_boots/rehmanpolanski_viking_boots.mhclo"
-      ],
-      "authors": [
-        "Rehman Polanski"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "noble",
-      "category": "outfit",
-      "variant": "neutral",
-      "label": "Adelsgewand",
-      "path": "/assets/avatars/wearables/outfits/noble/neutral.glb",
-      "bytes": 519156,
-      "verts": 1598,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "feet"
-      ],
-      "sources": [
-        "clothes/female_elegantsuit01/female_elegantsuit01.mhclo",
-        "clothes/shoes03/shoes03.mhclo"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "ranger-cloak",
-      "category": "outfit",
-      "variant": "neutral",
-      "label": "Waldläufer",
-      "path": "/assets/avatars/wearables/outfits/ranger-cloak/neutral.glb",
-      "bytes": 449600,
-      "verts": 1316,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs"
-      ],
-      "sources": [
-        "clothes/donitz_monk_robe/donitz_monk_robe.mhclo",
-        "clothes/donitz_monk_robe_hood/donitz_monk_robe_hood.mhclo"
-      ],
-      "authors": [
-        "Donitz"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "monk-wraps",
-      "category": "outfit",
-      "variant": "neutral",
-      "label": "Mönchsbinden",
-      "path": "/assets/avatars/wearables/outfits/monk-wraps/neutral.glb",
-      "bytes": 527244,
-      "verts": 1331,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs"
-      ],
-      "sources": [
-        "clothes/donitz_monk_robe/donitz_monk_robe.mhclo"
-      ],
-      "authors": [
-        "Donitz"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "casual",
-      "category": "outfit",
-      "variant": "neutral",
-      "label": "Alltag",
-      "path": "/assets/avatars/wearables/outfits/casual/neutral.glb",
-      "bytes": 436376,
-      "verts": 1350,
-      "shapeKeys": 53,
-      "hideRegions": [
-        "torso",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/female_casualsuit01/female_casualsuit01.mhclo",
-        "clothes/shoes02/shoes02.mhclo"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "flight-suit",
-      "category": "outfit",
-      "variant": "neutral",
-      "label": "Fluganzug",
-      "path": "/assets/avatars/wearables/outfits/flight-suit/neutral.glb",
-      "bytes": 431748,
-      "verts": 1485,
-      "shapeKeys": 54,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/culturalibre_hero_suit_2/culturalibre_hero_suit_2.mhclo",
-        "clothes/shoes04/shoes04.mhclo"
-      ],
-      "authors": [
-        "MakeHuman Community",
-        "culturalibre"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "corpo-suit",
-      "category": "outfit",
-      "variant": "neutral",
-      "label": "Corpo-Anzug",
-      "path": "/assets/avatars/wearables/outfits/corpo-suit/neutral.glb",
-      "bytes": 506496,
-      "verts": 1505,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/toigo_female_suit/toigo_female_suit.mhclo",
-        "clothes/shoes03/shoes03.mhclo"
-      ],
-      "authors": [
-        "MRT",
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "street-synth",
-      "category": "outfit",
-      "variant": "neutral",
-      "label": "Street Synth",
-      "path": "/assets/avatars/wearables/outfits/street-synth/neutral.glb",
-      "bytes": 484500,
-      "verts": 1709,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/culturalibre_hero_suit_1/culturalibre_hero_suit_1.mhclo",
-        "clothes/shoes04/shoes04.mhclo"
-      ],
-      "authors": [
-        "MakeHuman Community",
-        "culturalibre"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "marine-armor",
-      "category": "outfit",
-      "variant": "neutral",
-      "label": "Marine-Panzer",
-      "path": "/assets/avatars/wearables/outfits/marine-armor/neutral.glb",
-      "bytes": 574428,
-      "verts": 1581,
-      "shapeKeys": 58,
-      "hideRegions": [
-        "torso",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/culturalibre_hero_suit_2/culturalibre_hero_suit_2.mhclo",
-        "clothes/matcreator_mc-scifi-armor_guardian/matcreator_mc-scifi-armor_guardian.mhclo"
-      ],
-      "authors": [
-        "MatCreator",
-        "culturalibre"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "lab-coat",
-      "category": "outfit",
-      "variant": "neutral",
-      "label": "Laborkittel",
-      "path": "/assets/avatars/wearables/outfits/lab-coat/neutral.glb",
-      "bytes": 498496,
-      "verts": 1425,
-      "shapeKeys": 54,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/male_worksuit01/male_worksuit01.mhclo",
-        "clothes/shoes02/shoes02.mhclo"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "void-cloak",
-      "category": "outfit",
-      "variant": "neutral",
-      "label": "Void-Mantel",
-      "path": "/assets/avatars/wearables/outfits/void-cloak/neutral.glb",
-      "bytes": 715428,
-      "verts": 1513,
-      "shapeKeys": 60,
-      "hideRegions": [
-        "torso",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "clothes/culturalibre_hero_suit_3/culturalibre_hero_suit_3.mhclo",
-        "clothes/matcreator_mc-scifi-armor_jupiter7/matcreator_mc-scifi-armor_jupiter7.mhclo"
-      ],
-      "authors": [
-        "MatCreator",
-        "culturalibre"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "short",
-      "category": "hair",
-      "variant": "neutral",
-      "label": "Kurz",
-      "path": "/assets/avatars/traits/hair/short/neutral.glb",
-      "bytes": 694160,
-      "verts": 2003,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/short01/short01.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "long",
-      "category": "hair",
-      "variant": "neutral",
-      "label": "Lang",
-      "path": "/assets/avatars/traits/hair/long/neutral.glb",
-      "bytes": 567828,
-      "verts": 972,
-      "shapeKeys": 28,
-      "sources": [
-        "blender-5.0-hair-cards-cc08a-long-neutral"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "braided",
-      "category": "hair",
-      "variant": "neutral",
-      "label": "Geflochten",
-      "path": "/assets/avatars/traits/hair/braided/neutral.glb",
-      "bytes": 384364,
-      "verts": 2094,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/braid01/braid01.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "wild",
-      "category": "hair",
-      "variant": "neutral",
-      "label": "Wild",
-      "path": "/assets/avatars/traits/hair/wild/neutral.glb",
-      "bytes": 443604,
-      "verts": 932,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/cortu_shaggy_green_hair/cortu_shaggy_green_hair.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "topknot",
-      "category": "hair",
-      "variant": "neutral",
-      "label": "Topknot",
-      "path": "/assets/avatars/traits/hair/topknot/neutral.glb",
-      "bytes": 529148,
-      "verts": 985,
-      "shapeKeys": 26,
-      "sources": [
-        "blender-5.0-hair-cards-cc09a-topknot-neutral"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "silver-cascade",
-      "category": "hair",
-      "variant": "neutral",
-      "label": "Silberkaskade",
-      "path": "/assets/avatars/traits/hair/silver-cascade/neutral.glb",
-      "bytes": 264984,
-      "verts": 886,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/faydaen_hair_1/faydaen_hair_1.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "warrior-mohawk",
-      "category": "hair",
-      "variant": "neutral",
-      "label": "Kriegs-Iro",
-      "path": "/assets/avatars/traits/hair/warrior-mohawk/neutral.glb",
-      "bytes": 529420,
-      "verts": 1044,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/short04/short04.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "dwarf-braids",
-      "category": "hair",
-      "variant": "neutral",
-      "label": "Zwergenzöpfe",
-      "path": "/assets/avatars/traits/hair/dwarf-braids/neutral.glb",
-      "bytes": 636812,
-      "verts": 1312,
-      "shapeKeys": 26,
-      "sources": [
-        "blender-5.0-hair-cards-cc09a-dwarf-braids-neutral"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "mage-hood-hair",
-      "category": "hair",
-      "variant": "neutral",
-      "label": "Magierfrisur",
-      "path": "/assets/avatars/traits/hair/mage-hood-hair/neutral.glb",
-      "bytes": 595556,
-      "verts": 1586,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/toigo_curled_under_bob_with_bangs/toigo_curled_under_bob_with_bangs.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MRT"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "buzz-undercut",
-      "category": "hair",
-      "variant": "neutral",
-      "label": "Undercut",
-      "path": "/assets/avatars/traits/hair/buzz-undercut/neutral.glb",
-      "bytes": 492068,
-      "verts": 861,
-      "shapeKeys": 26,
-      "sources": [
-        "blender-5.0-hair-cards-cc09a-buzz-undercut-neutral"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "neon-spikes",
-      "category": "hair",
-      "variant": "neutral",
-      "label": "Neon-Spikes",
-      "path": "/assets/avatars/traits/hair/neon-spikes/neutral.glb",
-      "bytes": 426828,
-      "verts": 1057,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/short03/short03.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "data-cables",
-      "category": "hair",
-      "variant": "neutral",
-      "label": "Datenkabel",
-      "path": "/assets/avatars/traits/hair/data-cables/neutral.glb",
-      "bytes": 605172,
-      "verts": 1983,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/short02/short02.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "zero-g-float",
-      "category": "hair",
-      "variant": "neutral",
-      "label": "Zero-G",
-      "path": "/assets/avatars/traits/hair/zero-g-float/neutral.glb",
-      "bytes": 594896,
-      "verts": 798,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/cortu_strawberry_cloud_hair/cortu_strawberry_cloud_hair.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "crew-cut",
-      "category": "hair",
-      "variant": "neutral",
-      "label": "Crew Cut",
-      "path": "/assets/avatars/traits/hair/crew-cut/neutral.glb",
-      "bytes": 557388,
-      "verts": 1566,
-      "shapeKeys": 10,
-      "sources": [
-        "hair/short02/short02.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
-      ],
-      "authors": [
-        "MakeHuman Community"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "ponytail-tech",
-      "category": "hair",
-      "variant": "neutral",
-      "label": "Tech-Pferdeschwanz",
-      "path": "/assets/avatars/traits/hair/ponytail-tech/neutral.glb",
-      "bytes": 537980,
-      "verts": 1027,
-      "shapeKeys": 26,
-      "sources": [
-        "blender-5.0-hair-cards-cc08a-ponytail-tech-neutral"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "beard-short",
-      "category": "beard",
-      "variant": "neutral",
-      "label": "Kurzer Bart",
-      "path": "/assets/avatars/traits/beard/beard-short/neutral.glb",
-      "bytes": 192268,
-      "verts": 951,
-      "shapeKeys": 10,
-      "sources": [
-        "clothes/culturalibre_faun_beard/culturalibre_faun_beard.mhclo"
-      ],
-      "authors": [
-        "culturalibre"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "beard-full",
-      "category": "beard",
-      "variant": "neutral",
-      "label": "Vollbart",
-      "path": "/assets/avatars/traits/beard/beard-full/neutral.glb",
-      "bytes": 516448,
-      "verts": 1002,
-      "shapeKeys": 18,
-      "sources": [
-        "blender-5.0-beard-cards-cc08a-beard-full-neutral"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "beard-braided",
-      "category": "beard",
-      "variant": "neutral",
-      "label": "Flechtbart",
-      "path": "/assets/avatars/traits/beard/beard-braided/neutral.glb",
-      "bytes": 431848,
-      "verts": 2344,
-      "shapeKeys": 10,
-      "sources": [
-        "clothes/rehmanpolanski_beard_viking/rehmanpolanski_beard_viking.mhclo"
-      ],
-      "authors": [
-        "Rehman Polanski"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "goatee",
-      "category": "beard",
-      "variant": "neutral",
-      "label": "Kinnbart",
-      "path": "/assets/avatars/traits/beard/goatee/neutral.glb",
-      "bytes": 192272,
-      "verts": 951,
-      "shapeKeys": 10,
-      "sources": [
-        "clothes/culturalibre_faun_beard/culturalibre_faun_beard.mhclo"
-      ],
-      "authors": [
-        "culturalibre"
       ],
       "license": "CC0-1.0"
     },
@@ -2660,268 +312,13 @@
       "license": "CC0-1.0"
     },
     {
-      "id": "mustache-thin",
-      "category": "beard",
-      "variant": "neutral",
-      "label": "Schnurrbart",
-      "path": "/assets/avatars/traits/beard/mustache-thin/neutral.glb",
-      "bytes": 198712,
-      "verts": 1070,
-      "shapeKeys": 10,
-      "sources": [
-        "clothes/rehmanpolanski_moustache_viking/rehmanpolanski_moustache_viking.mhclo"
-      ],
-      "authors": [
-        "Rehman Polanski"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "eyebrow-natural",
-      "category": "eyebrows",
-      "variant": "neutral",
-      "label": "Natürlich",
-      "path": "/assets/avatars/traits/eyebrows/eyebrow-natural/neutral.glb",
-      "bytes": 164896,
-      "verts": 108,
-      "shapeKeys": 37,
-      "sources": [
-        "blender-5.0-sculpted-eyebrows"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "eyebrow-thick",
-      "category": "eyebrows",
-      "variant": "neutral",
-      "label": "Dicht",
-      "path": "/assets/avatars/traits/eyebrows/eyebrow-thick/neutral.glb",
-      "bytes": 165888,
-      "verts": 108,
-      "shapeKeys": 41,
-      "sources": [
-        "blender-5.0-sculpted-eyebrows"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "eyebrow-arched",
-      "category": "eyebrows",
-      "variant": "neutral",
-      "label": "Geschwungen",
-      "path": "/assets/avatars/traits/eyebrows/eyebrow-arched/neutral.glb",
-      "bytes": 164264,
-      "verts": 108,
-      "shapeKeys": 37,
-      "sources": [
-        "blender-5.0-sculpted-eyebrows"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "eyebrow-sharp",
-      "category": "eyebrows",
-      "variant": "neutral",
-      "label": "Markant",
-      "path": "/assets/avatars/traits/eyebrows/eyebrow-sharp/neutral.glb",
-      "bytes": 149272,
-      "verts": 108,
-      "shapeKeys": 40,
-      "sources": [
-        "blender-5.0-sculpted-eyebrows"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "eyebrow-scarred",
-      "category": "eyebrows",
-      "variant": "neutral",
-      "label": "Vernarbt",
-      "path": "/assets/avatars/traits/eyebrows/eyebrow-scarred/neutral.glb",
-      "bytes": 151500,
-      "verts": 114,
-      "shapeKeys": 37,
-      "sources": [
-        "blender-5.0-sculpted-eyebrows"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "eyebrow-noble",
-      "category": "eyebrows",
-      "variant": "neutral",
-      "label": "Edel",
-      "path": "/assets/avatars/traits/eyebrows/eyebrow-noble/neutral.glb",
-      "bytes": 148368,
-      "verts": 108,
-      "shapeKeys": 40,
-      "sources": [
-        "blender-5.0-sculpted-eyebrows"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "horns-curved",
-      "category": "head-props",
-      "variant": "neutral",
-      "label": "Gebogene Hörner",
-      "path": "/assets/avatars/traits/head-props/horns-curved/neutral.glb",
-      "bytes": 106496,
-      "verts": 608,
-      "shapeKeys": 19,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "horns-small",
-      "category": "head-props",
-      "variant": "neutral",
-      "label": "Kleine Hörner",
-      "path": "/assets/avatars/traits/head-props/horns-small/neutral.glb",
-      "bytes": 81508,
-      "verts": 364,
-      "shapeKeys": 19,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "antennae",
-      "category": "head-props",
-      "variant": "neutral",
-      "label": "Antennen",
-      "path": "/assets/avatars/traits/head-props/antennae/neutral.glb",
-      "bytes": 49316,
-      "verts": 208,
-      "shapeKeys": 10,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "tiara",
-      "category": "head-props",
-      "variant": "neutral",
-      "label": "Diadem",
-      "path": "/assets/avatars/traits/head-props/tiara/neutral.glb",
-      "bytes": 57996,
-      "verts": 304,
-      "shapeKeys": 10,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "eyepatch",
-      "category": "head-props",
-      "variant": "neutral",
-      "label": "Augenklappe",
-      "path": "/assets/avatars/traits/head-props/eyepatch/neutral.glb",
-      "bytes": 50696,
-      "verts": 336,
-      "shapeKeys": 10,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "goggles",
-      "category": "head-props",
-      "variant": "neutral",
-      "label": "Schutzbrille",
-      "path": "/assets/avatars/traits/head-props/goggles/neutral.glb",
-      "bytes": 59652,
-      "verts": 352,
-      "shapeKeys": 10,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "earring",
-      "category": "head-props",
-      "variant": "neutral",
-      "label": "Ohrring",
-      "path": "/assets/avatars/traits/head-props/earring/neutral.glb",
-      "bytes": 41196,
-      "verts": 256,
-      "shapeKeys": 10,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "amulet",
-      "category": "head-props",
-      "variant": "neutral",
-      "label": "Amulett",
-      "path": "/assets/avatars/traits/head-props/amulet/neutral.glb",
-      "bytes": 119348,
-      "verts": 318,
-      "shapeKeys": 41,
-      "sources": [
-        "blender-5.0-procedural"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "optic-implant",
+      "id": "cranial-ports",
       "category": "cyberware",
-      "variant": "neutral",
-      "label": "Optik-Implantat",
-      "path": "/assets/avatars/traits/cyberware/optic-implant/neutral.glb",
-      "bytes": 51472,
-      "verts": 236,
+      "variant": "feminine",
+      "label": "Schädelports",
+      "path": "/assets/avatars/traits/cyberware/cranial-ports/feminine.glb",
+      "bytes": 74940,
+      "verts": 600,
       "shapeKeys": 10,
       "sources": [
         "blender-5.0-procedural"
@@ -2932,13 +329,13 @@
       "license": "CC0-1.0"
     },
     {
-      "id": "jaw-plate",
+      "id": "cranial-ports",
       "category": "cyberware",
-      "variant": "neutral",
-      "label": "Kieferplatte",
-      "path": "/assets/avatars/traits/cyberware/jaw-plate/neutral.glb",
-      "bytes": 40024,
-      "verts": 86,
+      "variant": "masculine",
+      "label": "Schädelports",
+      "path": "/assets/avatars/traits/cyberware/cranial-ports/masculine.glb",
+      "bytes": 73876,
+      "verts": 600,
       "shapeKeys": 10,
       "sources": [
         "blender-5.0-procedural"
@@ -2968,11 +365,130 @@
     {
       "id": "hud-lens",
       "category": "cyberware",
+      "variant": "feminine",
+      "label": "HUD-Linse",
+      "path": "/assets/avatars/traits/cyberware/hud-lens/feminine.glb",
+      "bytes": 29860,
+      "verts": 26,
+      "shapeKeys": 10,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "hud-lens",
+      "category": "cyberware",
+      "variant": "masculine",
+      "label": "HUD-Linse",
+      "path": "/assets/avatars/traits/cyberware/hud-lens/masculine.glb",
+      "bytes": 29900,
+      "verts": 26,
+      "shapeKeys": 10,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "hud-lens",
+      "category": "cyberware",
       "variant": "neutral",
       "label": "HUD-Linse",
       "path": "/assets/avatars/traits/cyberware/hud-lens/neutral.glb",
       "bytes": 29496,
       "verts": 26,
+      "shapeKeys": 10,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "jaw-plate",
+      "category": "cyberware",
+      "variant": "feminine",
+      "label": "Kieferplatte",
+      "path": "/assets/avatars/traits/cyberware/jaw-plate/feminine.glb",
+      "bytes": 40400,
+      "verts": 86,
+      "shapeKeys": 10,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "jaw-plate",
+      "category": "cyberware",
+      "variant": "masculine",
+      "label": "Kieferplatte",
+      "path": "/assets/avatars/traits/cyberware/jaw-plate/masculine.glb",
+      "bytes": 40460,
+      "verts": 86,
+      "shapeKeys": 10,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "jaw-plate",
+      "category": "cyberware",
+      "variant": "neutral",
+      "label": "Kieferplatte",
+      "path": "/assets/avatars/traits/cyberware/jaw-plate/neutral.glb",
+      "bytes": 40024,
+      "verts": 86,
+      "shapeKeys": 10,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "neural-lace",
+      "category": "cyberware",
+      "variant": "feminine",
+      "label": "Neural Lace",
+      "path": "/assets/avatars/traits/cyberware/neural-lace/feminine.glb",
+      "bytes": 54808,
+      "verts": 308,
+      "shapeKeys": 10,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "neural-lace",
+      "category": "cyberware",
+      "variant": "masculine",
+      "label": "Neural Lace",
+      "path": "/assets/avatars/traits/cyberware/neural-lace/masculine.glb",
+      "bytes": 54520,
+      "verts": 308,
       "shapeKeys": 10,
       "sources": [
         "blender-5.0-procedural"
@@ -3000,20 +516,16 @@
       "license": "CC0-1.0"
     },
     {
-      "id": "mira-coat",
-      "category": "outfit",
-      "variant": "masculine",
-      "label": "Salzwege-Mantel",
-      "path": "/assets/avatars/wearables/outfits/mira-coat/masculine.glb",
-      "bytes": 666212,
-      "verts": 1689,
-      "shapeKeys": 60,
-      "hideRegions": [
-        "legs",
-        "feet"
-      ],
+      "id": "optic-implant",
+      "category": "cyberware",
+      "variant": "feminine",
+      "label": "Optik-Implantat",
+      "path": "/assets/avatars/traits/cyberware/optic-implant/feminine.glb",
+      "bytes": 51832,
+      "verts": 236,
+      "shapeKeys": 10,
       "sources": [
-        "blender-5.0-terra-cona-outfit-cc09b-mira-coat"
+        "blender-5.0-procedural"
       ],
       "authors": [
         "SagaTree 0-Credit Pipeline"
@@ -3021,125 +533,1631 @@
       "license": "CC0-1.0"
     },
     {
-      "id": "mira-coat",
+      "id": "optic-implant",
+      "category": "cyberware",
+      "variant": "masculine",
+      "label": "Optik-Implantat",
+      "path": "/assets/avatars/traits/cyberware/optic-implant/masculine.glb",
+      "bytes": 51436,
+      "verts": 236,
+      "shapeKeys": 10,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "optic-implant",
+      "category": "cyberware",
+      "variant": "neutral",
+      "label": "Optik-Implantat",
+      "path": "/assets/avatars/traits/cyberware/optic-implant/neutral.glb",
+      "bytes": 51472,
+      "verts": 236,
+      "shapeKeys": 10,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "eyebrow-arched",
+      "category": "eyebrows",
+      "variant": "feminine",
+      "label": "Geschwungen",
+      "path": "/assets/avatars/traits/eyebrows/eyebrow-arched/feminine.glb",
+      "bytes": 165660,
+      "verts": 108,
+      "shapeKeys": 40,
+      "sources": [
+        "blender-5.0-sculpted-eyebrows"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "eyebrow-arched",
+      "category": "eyebrows",
+      "variant": "masculine",
+      "label": "Geschwungen",
+      "path": "/assets/avatars/traits/eyebrows/eyebrow-arched/masculine.glb",
+      "bytes": 165672,
+      "verts": 108,
+      "shapeKeys": 37,
+      "sources": [
+        "blender-5.0-sculpted-eyebrows"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "eyebrow-arched",
+      "category": "eyebrows",
+      "variant": "neutral",
+      "label": "Geschwungen",
+      "path": "/assets/avatars/traits/eyebrows/eyebrow-arched/neutral.glb",
+      "bytes": 164264,
+      "verts": 108,
+      "shapeKeys": 37,
+      "sources": [
+        "blender-5.0-sculpted-eyebrows"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "eyebrow-natural",
+      "category": "eyebrows",
+      "variant": "feminine",
+      "label": "Natürlich",
+      "path": "/assets/avatars/traits/eyebrows/eyebrow-natural/feminine.glb",
+      "bytes": 163716,
+      "verts": 108,
+      "shapeKeys": 41,
+      "sources": [
+        "blender-5.0-sculpted-eyebrows"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "eyebrow-natural",
+      "category": "eyebrows",
+      "variant": "masculine",
+      "label": "Natürlich",
+      "path": "/assets/avatars/traits/eyebrows/eyebrow-natural/masculine.glb",
+      "bytes": 164868,
+      "verts": 146,
+      "shapeKeys": 37,
+      "sources": [
+        "blender-5.0-sculpted-eyebrows"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "eyebrow-natural",
+      "category": "eyebrows",
+      "variant": "neutral",
+      "label": "Natürlich",
+      "path": "/assets/avatars/traits/eyebrows/eyebrow-natural/neutral.glb",
+      "bytes": 164896,
+      "verts": 108,
+      "shapeKeys": 37,
+      "sources": [
+        "blender-5.0-sculpted-eyebrows"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "eyebrow-noble",
+      "category": "eyebrows",
+      "variant": "feminine",
+      "label": "Edel",
+      "path": "/assets/avatars/traits/eyebrows/eyebrow-noble/feminine.glb",
+      "bytes": 148968,
+      "verts": 108,
+      "shapeKeys": 40,
+      "sources": [
+        "blender-5.0-sculpted-eyebrows"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "eyebrow-noble",
+      "category": "eyebrows",
+      "variant": "masculine",
+      "label": "Edel",
+      "path": "/assets/avatars/traits/eyebrows/eyebrow-noble/masculine.glb",
+      "bytes": 149036,
+      "verts": 108,
+      "shapeKeys": 40,
+      "sources": [
+        "blender-5.0-sculpted-eyebrows"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "eyebrow-noble",
+      "category": "eyebrows",
+      "variant": "neutral",
+      "label": "Edel",
+      "path": "/assets/avatars/traits/eyebrows/eyebrow-noble/neutral.glb",
+      "bytes": 148368,
+      "verts": 108,
+      "shapeKeys": 40,
+      "sources": [
+        "blender-5.0-sculpted-eyebrows"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "eyebrow-scarred",
+      "category": "eyebrows",
+      "variant": "feminine",
+      "label": "Vernarbt",
+      "path": "/assets/avatars/traits/eyebrows/eyebrow-scarred/feminine.glb",
+      "bytes": 154008,
+      "verts": 114,
+      "shapeKeys": 41,
+      "sources": [
+        "blender-5.0-sculpted-eyebrows"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "eyebrow-scarred",
+      "category": "eyebrows",
+      "variant": "masculine",
+      "label": "Vernarbt",
+      "path": "/assets/avatars/traits/eyebrows/eyebrow-scarred/masculine.glb",
+      "bytes": 152368,
+      "verts": 114,
+      "shapeKeys": 37,
+      "sources": [
+        "blender-5.0-sculpted-eyebrows"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "eyebrow-scarred",
+      "category": "eyebrows",
+      "variant": "neutral",
+      "label": "Vernarbt",
+      "path": "/assets/avatars/traits/eyebrows/eyebrow-scarred/neutral.glb",
+      "bytes": 151500,
+      "verts": 114,
+      "shapeKeys": 37,
+      "sources": [
+        "blender-5.0-sculpted-eyebrows"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "eyebrow-sharp",
+      "category": "eyebrows",
+      "variant": "feminine",
+      "label": "Markant",
+      "path": "/assets/avatars/traits/eyebrows/eyebrow-sharp/feminine.glb",
+      "bytes": 150040,
+      "verts": 108,
+      "shapeKeys": 41,
+      "sources": [
+        "blender-5.0-sculpted-eyebrows"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "eyebrow-sharp",
+      "category": "eyebrows",
+      "variant": "masculine",
+      "label": "Markant",
+      "path": "/assets/avatars/traits/eyebrows/eyebrow-sharp/masculine.glb",
+      "bytes": 148224,
+      "verts": 108,
+      "shapeKeys": 37,
+      "sources": [
+        "blender-5.0-sculpted-eyebrows"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "eyebrow-sharp",
+      "category": "eyebrows",
+      "variant": "neutral",
+      "label": "Markant",
+      "path": "/assets/avatars/traits/eyebrows/eyebrow-sharp/neutral.glb",
+      "bytes": 149272,
+      "verts": 108,
+      "shapeKeys": 40,
+      "sources": [
+        "blender-5.0-sculpted-eyebrows"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "eyebrow-thick",
+      "category": "eyebrows",
+      "variant": "feminine",
+      "label": "Dicht",
+      "path": "/assets/avatars/traits/eyebrows/eyebrow-thick/feminine.glb",
+      "bytes": 164288,
+      "verts": 108,
+      "shapeKeys": 44,
+      "sources": [
+        "blender-5.0-sculpted-eyebrows"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "eyebrow-thick",
+      "category": "eyebrows",
+      "variant": "masculine",
+      "label": "Dicht",
+      "path": "/assets/avatars/traits/eyebrows/eyebrow-thick/masculine.glb",
+      "bytes": 165788,
+      "verts": 108,
+      "shapeKeys": 37,
+      "sources": [
+        "blender-5.0-sculpted-eyebrows"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "eyebrow-thick",
+      "category": "eyebrows",
+      "variant": "neutral",
+      "label": "Dicht",
+      "path": "/assets/avatars/traits/eyebrows/eyebrow-thick/neutral.glb",
+      "bytes": 165888,
+      "verts": 108,
+      "shapeKeys": 41,
+      "sources": [
+        "blender-5.0-sculpted-eyebrows"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "braided",
+      "category": "hair",
+      "variant": "feminine",
+      "label": "Geflochten",
+      "path": "/assets/avatars/traits/hair/braided/feminine.glb",
+      "bytes": 394748,
+      "verts": 2085,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/braid01/braid01.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "braided",
+      "category": "hair",
+      "variant": "masculine",
+      "label": "Geflochten",
+      "path": "/assets/avatars/traits/hair/braided/masculine.glb",
+      "bytes": 355604,
+      "verts": 1793,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/braid01/braid01.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "braided",
+      "category": "hair",
+      "variant": "neutral",
+      "label": "Geflochten",
+      "path": "/assets/avatars/traits/hair/braided/neutral.glb",
+      "bytes": 384364,
+      "verts": 2094,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/braid01/braid01.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "buzz-undercut",
+      "category": "hair",
+      "variant": "feminine",
+      "label": "Fauxhawk-Undercut (Oren)",
+      "path": "/assets/avatars/traits/hair/buzz-undercut/feminine.glb",
+      "bytes": 423788,
+      "verts": 425,
+      "shapeKeys": 16,
+      "sources": [
+        "meshy-7.5-hero-oren-vandark"
+      ],
+      "authors": [
+        "Meshy 7.5 / SagaTree Transfer Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "buzz-undercut",
+      "category": "hair",
+      "variant": "masculine",
+      "label": "Fauxhawk-Undercut (Oren)",
+      "path": "/assets/avatars/traits/hair/buzz-undercut/masculine.glb",
+      "bytes": 424576,
+      "verts": 424,
+      "shapeKeys": 16,
+      "sources": [
+        "meshy-7.5-hero-oren-vandark"
+      ],
+      "authors": [
+        "Meshy 7.5 / SagaTree Transfer Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "buzz-undercut",
+      "category": "hair",
+      "variant": "neutral",
+      "label": "Fauxhawk-Undercut (Oren)",
+      "path": "/assets/avatars/traits/hair/buzz-undercut/neutral.glb",
+      "bytes": 424724,
+      "verts": 425,
+      "shapeKeys": 16,
+      "sources": [
+        "meshy-7.5-hero-oren-vandark"
+      ],
+      "authors": [
+        "Meshy 7.5 / SagaTree Transfer Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "crew-cut",
+      "category": "hair",
+      "variant": "feminine",
+      "label": "Crew Cut",
+      "path": "/assets/avatars/traits/hair/crew-cut/feminine.glb",
+      "bytes": 557136,
+      "verts": 1548,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/short02/short02.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "crew-cut",
+      "category": "hair",
+      "variant": "masculine",
+      "label": "Crew Cut",
+      "path": "/assets/avatars/traits/hair/crew-cut/masculine.glb",
+      "bytes": 523744,
+      "verts": 1246,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/short02/short02.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "crew-cut",
+      "category": "hair",
+      "variant": "neutral",
+      "label": "Crew Cut",
+      "path": "/assets/avatars/traits/hair/crew-cut/neutral.glb",
+      "bytes": 557388,
+      "verts": 1566,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/short02/short02.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "data-cables",
+      "category": "hair",
+      "variant": "feminine",
+      "label": "Datenkabel",
+      "path": "/assets/avatars/traits/hair/data-cables/feminine.glb",
+      "bytes": 608864,
+      "verts": 1995,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/short02/short02.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "data-cables",
+      "category": "hair",
+      "variant": "masculine",
+      "label": "Datenkabel",
+      "path": "/assets/avatars/traits/hair/data-cables/masculine.glb",
+      "bytes": 573828,
+      "verts": 1688,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/short02/short02.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "data-cables",
+      "category": "hair",
+      "variant": "neutral",
+      "label": "Datenkabel",
+      "path": "/assets/avatars/traits/hair/data-cables/neutral.glb",
+      "bytes": 605172,
+      "verts": 1983,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/short02/short02.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "dwarf-braids",
+      "category": "hair",
+      "variant": "feminine",
+      "label": "Zwergenzöpfe",
+      "path": "/assets/avatars/traits/hair/dwarf-braids/feminine.glb",
+      "bytes": 631184,
+      "verts": 1312,
+      "shapeKeys": 26,
+      "sources": [
+        "blender-5.0-hair-cards-cc09a-dwarf-braids-feminine"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "dwarf-braids",
+      "category": "hair",
+      "variant": "masculine",
+      "label": "Zwergenzöpfe",
+      "path": "/assets/avatars/traits/hair/dwarf-braids/masculine.glb",
+      "bytes": 639884,
+      "verts": 1312,
+      "shapeKeys": 26,
+      "sources": [
+        "blender-5.0-hair-cards-cc09a-dwarf-braids-masculine"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "dwarf-braids",
+      "category": "hair",
+      "variant": "neutral",
+      "label": "Zwergenzöpfe",
+      "path": "/assets/avatars/traits/hair/dwarf-braids/neutral.glb",
+      "bytes": 636812,
+      "verts": 1312,
+      "shapeKeys": 26,
+      "sources": [
+        "blender-5.0-hair-cards-cc09a-dwarf-braids-neutral"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "long",
+      "category": "hair",
+      "variant": "feminine",
+      "label": "Lang",
+      "path": "/assets/avatars/traits/hair/long/feminine.glb",
+      "bytes": 565072,
+      "verts": 966,
+      "shapeKeys": 28,
+      "sources": [
+        "blender-5.0-hair-cards-cc08a-long-feminine"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "long",
+      "category": "hair",
+      "variant": "masculine",
+      "label": "Lang",
+      "path": "/assets/avatars/traits/hair/long/masculine.glb",
+      "bytes": 568936,
+      "verts": 991,
+      "shapeKeys": 28,
+      "sources": [
+        "blender-5.0-hair-cards-cc08a-long-masculine"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "long",
+      "category": "hair",
+      "variant": "neutral",
+      "label": "Lang",
+      "path": "/assets/avatars/traits/hair/long/neutral.glb",
+      "bytes": 567828,
+      "verts": 972,
+      "shapeKeys": 28,
+      "sources": [
+        "blender-5.0-hair-cards-cc08a-long-neutral"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "mage-hood-hair",
+      "category": "hair",
+      "variant": "feminine",
+      "label": "Magierfrisur",
+      "path": "/assets/avatars/traits/hair/mage-hood-hair/feminine.glb",
+      "bytes": 597924,
+      "verts": 1596,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/toigo_curled_under_bob_with_bangs/toigo_curled_under_bob_with_bangs.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MRT"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "mage-hood-hair",
+      "category": "hair",
+      "variant": "masculine",
+      "label": "Magierfrisur",
+      "path": "/assets/avatars/traits/hair/mage-hood-hair/masculine.glb",
+      "bytes": 565492,
+      "verts": 1288,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/toigo_curled_under_bob_with_bangs/toigo_curled_under_bob_with_bangs.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MRT"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "mage-hood-hair",
+      "category": "hair",
+      "variant": "neutral",
+      "label": "Magierfrisur",
+      "path": "/assets/avatars/traits/hair/mage-hood-hair/neutral.glb",
+      "bytes": 595556,
+      "verts": 1586,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/toigo_curled_under_bob_with_bangs/toigo_curled_under_bob_with_bangs.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MRT"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "neon-spikes",
+      "category": "hair",
+      "variant": "feminine",
+      "label": "Neon-Spikes",
+      "path": "/assets/avatars/traits/hair/neon-spikes/feminine.glb",
+      "bytes": 429436,
+      "verts": 1069,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/short03/short03.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "neon-spikes",
+      "category": "hair",
+      "variant": "masculine",
+      "label": "Neon-Spikes",
+      "path": "/assets/avatars/traits/hair/neon-spikes/masculine.glb",
+      "bytes": 396180,
+      "verts": 761,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/short03/short03.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "neon-spikes",
+      "category": "hair",
+      "variant": "neutral",
+      "label": "Neon-Spikes",
+      "path": "/assets/avatars/traits/hair/neon-spikes/neutral.glb",
+      "bytes": 426828,
+      "verts": 1057,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/short03/short03.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "ponytail-tech",
+      "category": "hair",
+      "variant": "feminine",
+      "label": "Tech-Pferdeschwanz",
+      "path": "/assets/avatars/traits/hair/ponytail-tech/feminine.glb",
+      "bytes": 540352,
+      "verts": 1027,
+      "shapeKeys": 26,
+      "sources": [
+        "blender-5.0-hair-cards-cc08a-ponytail-tech-feminine"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "ponytail-tech",
+      "category": "hair",
+      "variant": "masculine",
+      "label": "Tech-Pferdeschwanz",
+      "path": "/assets/avatars/traits/hair/ponytail-tech/masculine.glb",
+      "bytes": 546968,
+      "verts": 1040,
+      "shapeKeys": 28,
+      "sources": [
+        "blender-5.0-hair-cards-cc08a-ponytail-tech-masculine"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "ponytail-tech",
+      "category": "hair",
+      "variant": "neutral",
+      "label": "Tech-Pferdeschwanz",
+      "path": "/assets/avatars/traits/hair/ponytail-tech/neutral.glb",
+      "bytes": 537980,
+      "verts": 1027,
+      "shapeKeys": 26,
+      "sources": [
+        "blender-5.0-hair-cards-cc08a-ponytail-tech-neutral"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "short",
+      "category": "hair",
+      "variant": "feminine",
+      "label": "Kurzhaarschnitt (Mira)",
+      "path": "/assets/avatars/traits/hair/short/feminine.glb",
+      "bytes": 501712,
+      "verts": 1037,
+      "shapeKeys": 16,
+      "sources": [
+        "meshy-7.5-hero-mira-kelisan"
+      ],
+      "authors": [
+        "Meshy 7.5 / SagaTree Transfer Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "short",
+      "category": "hair",
+      "variant": "masculine",
+      "label": "Kurz",
+      "path": "/assets/avatars/traits/hair/short/masculine.glb",
+      "bytes": 572824,
+      "verts": 1092,
+      "shapeKeys": 28,
+      "sources": [
+        "blender-5.0-hair-cards-cc08a-short-masculine"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "short",
+      "category": "hair",
+      "variant": "neutral",
+      "label": "Kurz",
+      "path": "/assets/avatars/traits/hair/short/neutral.glb",
+      "bytes": 694160,
+      "verts": 2003,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/short01/short01.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "silver-cascade",
+      "category": "hair",
+      "variant": "feminine",
+      "label": "Silberkaskade",
+      "path": "/assets/avatars/traits/hair/silver-cascade/feminine.glb",
+      "bytes": 263964,
+      "verts": 870,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/faydaen_hair_1/faydaen_hair_1.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "silver-cascade",
+      "category": "hair",
+      "variant": "masculine",
+      "label": "Silberkaskade",
+      "path": "/assets/avatars/traits/hair/silver-cascade/masculine.glb",
+      "bytes": 232728,
+      "verts": 569,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/faydaen_hair_1/faydaen_hair_1.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "silver-cascade",
+      "category": "hair",
+      "variant": "neutral",
+      "label": "Silberkaskade",
+      "path": "/assets/avatars/traits/hair/silver-cascade/neutral.glb",
+      "bytes": 264984,
+      "verts": 886,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/faydaen_hair_1/faydaen_hair_1.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "topknot",
+      "category": "hair",
+      "variant": "feminine",
+      "label": "Topknot",
+      "path": "/assets/avatars/traits/hair/topknot/feminine.glb",
+      "bytes": 523072,
+      "verts": 985,
+      "shapeKeys": 26,
+      "sources": [
+        "blender-5.0-hair-cards-cc09a-topknot-feminine"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "topknot",
+      "category": "hair",
+      "variant": "masculine",
+      "label": "Topknot",
+      "path": "/assets/avatars/traits/hair/topknot/masculine.glb",
+      "bytes": 526964,
+      "verts": 985,
+      "shapeKeys": 26,
+      "sources": [
+        "blender-5.0-hair-cards-cc09a-topknot-masculine"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "topknot",
+      "category": "hair",
+      "variant": "neutral",
+      "label": "Topknot",
+      "path": "/assets/avatars/traits/hair/topknot/neutral.glb",
+      "bytes": 529148,
+      "verts": 985,
+      "shapeKeys": 26,
+      "sources": [
+        "blender-5.0-hair-cards-cc09a-topknot-neutral"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "warrior-mohawk",
+      "category": "hair",
+      "variant": "feminine",
+      "label": "Kriegs-Iro",
+      "path": "/assets/avatars/traits/hair/warrior-mohawk/feminine.glb",
+      "bytes": 529296,
+      "verts": 1023,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/short04/short04.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "warrior-mohawk",
+      "category": "hair",
+      "variant": "masculine",
+      "label": "Kriegs-Iro",
+      "path": "/assets/avatars/traits/hair/warrior-mohawk/masculine.glb",
+      "bytes": 495512,
+      "verts": 698,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/short04/short04.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "warrior-mohawk",
+      "category": "hair",
+      "variant": "neutral",
+      "label": "Kriegs-Iro",
+      "path": "/assets/avatars/traits/hair/warrior-mohawk/neutral.glb",
+      "bytes": 529420,
+      "verts": 1044,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/short04/short04.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "wild",
+      "category": "hair",
+      "variant": "feminine",
+      "label": "Wild",
+      "path": "/assets/avatars/traits/hair/wild/feminine.glb",
+      "bytes": 446544,
+      "verts": 944,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/cortu_shaggy_green_hair/cortu_shaggy_green_hair.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "wild",
+      "category": "hair",
+      "variant": "masculine",
+      "label": "Wild",
+      "path": "/assets/avatars/traits/hair/wild/masculine.glb",
+      "bytes": 413220,
+      "verts": 636,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/cortu_shaggy_green_hair/cortu_shaggy_green_hair.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "wild",
+      "category": "hair",
+      "variant": "neutral",
+      "label": "Wild",
+      "path": "/assets/avatars/traits/hair/wild/neutral.glb",
+      "bytes": 443604,
+      "verts": 932,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/cortu_shaggy_green_hair/cortu_shaggy_green_hair.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "zero-g-float",
+      "category": "hair",
+      "variant": "feminine",
+      "label": "Zero-G",
+      "path": "/assets/avatars/traits/hair/zero-g-float/feminine.glb",
+      "bytes": 597644,
+      "verts": 809,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/cortu_strawberry_cloud_hair/cortu_strawberry_cloud_hair.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "zero-g-float",
+      "category": "hair",
+      "variant": "masculine",
+      "label": "Zero-G",
+      "path": "/assets/avatars/traits/hair/zero-g-float/masculine.glb",
+      "bytes": 564216,
+      "verts": 501,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/cortu_strawberry_cloud_hair/cortu_strawberry_cloud_hair.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "zero-g-float",
+      "category": "hair",
+      "variant": "neutral",
+      "label": "Zero-G",
+      "path": "/assets/avatars/traits/hair/zero-g-float/neutral.glb",
+      "bytes": 594896,
+      "verts": 798,
+      "shapeKeys": 10,
+      "sources": [
+        "hair/cortu_strawberry_cloud_hair/cortu_strawberry_cloud_hair.mhclo",
+        "blender-5.0-body-vg-scalp-cap"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "amulet",
+      "category": "head-props",
+      "variant": "feminine",
+      "label": "Amulett",
+      "path": "/assets/avatars/traits/head-props/amulet/feminine.glb",
+      "bytes": 120340,
+      "verts": 318,
+      "shapeKeys": 41,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "amulet",
+      "category": "head-props",
+      "variant": "masculine",
+      "label": "Amulett",
+      "path": "/assets/avatars/traits/head-props/amulet/masculine.glb",
+      "bytes": 115696,
+      "verts": 318,
+      "shapeKeys": 41,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "amulet",
+      "category": "head-props",
+      "variant": "neutral",
+      "label": "Amulett",
+      "path": "/assets/avatars/traits/head-props/amulet/neutral.glb",
+      "bytes": 119348,
+      "verts": 318,
+      "shapeKeys": 41,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "antennae",
+      "category": "head-props",
+      "variant": "feminine",
+      "label": "Antennen",
+      "path": "/assets/avatars/traits/head-props/antennae/feminine.glb",
+      "bytes": 49660,
+      "verts": 208,
+      "shapeKeys": 10,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "antennae",
+      "category": "head-props",
+      "variant": "masculine",
+      "label": "Antennen",
+      "path": "/assets/avatars/traits/head-props/antennae/masculine.glb",
+      "bytes": 49324,
+      "verts": 208,
+      "shapeKeys": 10,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "antennae",
+      "category": "head-props",
+      "variant": "neutral",
+      "label": "Antennen",
+      "path": "/assets/avatars/traits/head-props/antennae/neutral.glb",
+      "bytes": 49316,
+      "verts": 208,
+      "shapeKeys": 10,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "earring",
+      "category": "head-props",
+      "variant": "feminine",
+      "label": "Ohrring",
+      "path": "/assets/avatars/traits/head-props/earring/feminine.glb",
+      "bytes": 41544,
+      "verts": 256,
+      "shapeKeys": 10,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "earring",
+      "category": "head-props",
+      "variant": "masculine",
+      "label": "Ohrring",
+      "path": "/assets/avatars/traits/head-props/earring/masculine.glb",
+      "bytes": 41404,
+      "verts": 256,
+      "shapeKeys": 10,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "earring",
+      "category": "head-props",
+      "variant": "neutral",
+      "label": "Ohrring",
+      "path": "/assets/avatars/traits/head-props/earring/neutral.glb",
+      "bytes": 41196,
+      "verts": 256,
+      "shapeKeys": 10,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "eyepatch",
+      "category": "head-props",
+      "variant": "feminine",
+      "label": "Augenklappe",
+      "path": "/assets/avatars/traits/head-props/eyepatch/feminine.glb",
+      "bytes": 51040,
+      "verts": 336,
+      "shapeKeys": 10,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "eyepatch",
+      "category": "head-props",
+      "variant": "masculine",
+      "label": "Augenklappe",
+      "path": "/assets/avatars/traits/head-props/eyepatch/masculine.glb",
+      "bytes": 50608,
+      "verts": 336,
+      "shapeKeys": 10,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "eyepatch",
+      "category": "head-props",
+      "variant": "neutral",
+      "label": "Augenklappe",
+      "path": "/assets/avatars/traits/head-props/eyepatch/neutral.glb",
+      "bytes": 50696,
+      "verts": 336,
+      "shapeKeys": 10,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "goggles",
+      "category": "head-props",
+      "variant": "feminine",
+      "label": "Schutzbrille",
+      "path": "/assets/avatars/traits/head-props/goggles/feminine.glb",
+      "bytes": 59904,
+      "verts": 352,
+      "shapeKeys": 10,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "goggles",
+      "category": "head-props",
+      "variant": "masculine",
+      "label": "Schutzbrille",
+      "path": "/assets/avatars/traits/head-props/goggles/masculine.glb",
+      "bytes": 59888,
+      "verts": 352,
+      "shapeKeys": 10,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "goggles",
+      "category": "head-props",
+      "variant": "neutral",
+      "label": "Schutzbrille",
+      "path": "/assets/avatars/traits/head-props/goggles/neutral.glb",
+      "bytes": 59652,
+      "verts": 352,
+      "shapeKeys": 10,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "horns-curved",
+      "category": "head-props",
+      "variant": "feminine",
+      "label": "Gebogene Hörner",
+      "path": "/assets/avatars/traits/head-props/horns-curved/feminine.glb",
+      "bytes": 106752,
+      "verts": 608,
+      "shapeKeys": 19,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "horns-curved",
+      "category": "head-props",
+      "variant": "masculine",
+      "label": "Gebogene Hörner",
+      "path": "/assets/avatars/traits/head-props/horns-curved/masculine.glb",
+      "bytes": 213056,
+      "verts": 708,
+      "shapeKeys": 29,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "horns-curved",
+      "category": "head-props",
+      "variant": "neutral",
+      "label": "Gebogene Hörner",
+      "path": "/assets/avatars/traits/head-props/horns-curved/neutral.glb",
+      "bytes": 106496,
+      "verts": 608,
+      "shapeKeys": 19,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "horns-small",
+      "category": "head-props",
+      "variant": "feminine",
+      "label": "Kleine Hörner",
+      "path": "/assets/avatars/traits/head-props/horns-small/feminine.glb",
+      "bytes": 81672,
+      "verts": 364,
+      "shapeKeys": 19,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "horns-small",
+      "category": "head-props",
+      "variant": "masculine",
+      "label": "Kleine Hörner",
+      "path": "/assets/avatars/traits/head-props/horns-small/masculine.glb",
+      "bytes": 81184,
+      "verts": 364,
+      "shapeKeys": 19,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "horns-small",
+      "category": "head-props",
+      "variant": "neutral",
+      "label": "Kleine Hörner",
+      "path": "/assets/avatars/traits/head-props/horns-small/neutral.glb",
+      "bytes": 81508,
+      "verts": 364,
+      "shapeKeys": 19,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "tiara",
+      "category": "head-props",
+      "variant": "feminine",
+      "label": "Diadem",
+      "path": "/assets/avatars/traits/head-props/tiara/feminine.glb",
+      "bytes": 58204,
+      "verts": 304,
+      "shapeKeys": 10,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "tiara",
+      "category": "head-props",
+      "variant": "masculine",
+      "label": "Diadem",
+      "path": "/assets/avatars/traits/head-props/tiara/masculine.glb",
+      "bytes": 58100,
+      "verts": 304,
+      "shapeKeys": 10,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "tiara",
+      "category": "head-props",
+      "variant": "neutral",
+      "label": "Diadem",
+      "path": "/assets/avatars/traits/head-props/tiara/neutral.glb",
+      "bytes": 57996,
+      "verts": 304,
+      "shapeKeys": 10,
+      "sources": [
+        "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "armor",
       "category": "outfit",
       "variant": "feminine",
-      "label": "Salzwege-Mantel",
-      "path": "/assets/avatars/wearables/outfits/mira-coat/feminine.glb",
-      "bytes": 664140,
-      "verts": 1698,
-      "shapeKeys": 60,
+      "label": "Plattenrüstung",
+      "path": "/assets/avatars/wearables/outfits/armor/feminine.glb",
+      "bytes": 553744,
+      "verts": 1525,
+      "shapeKeys": 58,
       "hideRegions": [
+        "torso",
         "legs",
         "feet"
       ],
       "sources": [
-        "blender-5.0-terra-cona-outfit-cc09b-mira-coat"
+        "clothes/culturalibre_hero_suit_1/culturalibre_hero_suit_1.mhclo",
+        "clothes/matcreator_mc-scifi-armor_guardian/matcreator_mc-scifi-armor_guardian.mhclo"
       ],
       "authors": [
-        "SagaTree 0-Credit Pipeline"
+        "MatCreator",
+        "culturalibre"
       ],
       "license": "CC0-1.0"
     },
     {
-      "id": "mira-coat",
-      "category": "outfit",
-      "variant": "neutral",
-      "label": "Salzwege-Mantel",
-      "path": "/assets/avatars/wearables/outfits/mira-coat/neutral.glb",
-      "bytes": 668124,
-      "verts": 1689,
-      "shapeKeys": 60,
-      "hideRegions": [
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "blender-5.0-terra-cona-outfit-cc09b-mira-coat"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "oren-brigandine",
+      "id": "armor",
       "category": "outfit",
       "variant": "masculine",
-      "label": "Schatten-Brigandine",
-      "path": "/assets/avatars/wearables/outfits/oren-brigandine/masculine.glb",
-      "bytes": 680040,
-      "verts": 1829,
-      "shapeKeys": 60,
+      "label": "Plattenrüstung",
+      "path": "/assets/avatars/wearables/outfits/armor/masculine.glb",
+      "bytes": 543364,
+      "verts": 1525,
+      "shapeKeys": 58,
       "hideRegions": [
         "torso",
-        "arms",
         "legs",
         "feet"
       ],
       "sources": [
-        "blender-5.0-terra-cona-outfit-cc09b-oren-brigandine"
+        "clothes/culturalibre_hero_suit_1/culturalibre_hero_suit_1.mhclo",
+        "clothes/matcreator_mc-scifi-armor_guardian/matcreator_mc-scifi-armor_guardian.mhclo"
       ],
       "authors": [
-        "SagaTree 0-Credit Pipeline"
+        "MatCreator",
+        "culturalibre"
       ],
       "license": "CC0-1.0"
     },
     {
-      "id": "oren-brigandine",
-      "category": "outfit",
-      "variant": "feminine",
-      "label": "Schatten-Brigandine",
-      "path": "/assets/avatars/wearables/outfits/oren-brigandine/feminine.glb",
-      "bytes": 686932,
-      "verts": 1843,
-      "shapeKeys": 60,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "blender-5.0-terra-cona-outfit-cc09b-oren-brigandine"
-      ],
-      "authors": [
-        "SagaTree 0-Credit Pipeline"
-      ],
-      "license": "CC0-1.0"
-    },
-    {
-      "id": "oren-brigandine",
+      "id": "armor",
       "category": "outfit",
       "variant": "neutral",
-      "label": "Schatten-Brigandine",
-      "path": "/assets/avatars/wearables/outfits/oren-brigandine/neutral.glb",
-      "bytes": 678876,
-      "verts": 1835,
-      "shapeKeys": 60,
+      "label": "Plattenrüstung",
+      "path": "/assets/avatars/wearables/outfits/armor/neutral.glb",
+      "bytes": 557656,
+      "verts": 1525,
+      "shapeKeys": 58,
       "hideRegions": [
         "torso",
-        "arms",
         "legs",
         "feet"
       ],
       "sources": [
-        "blender-5.0-terra-cona-outfit-cc09b-oren-brigandine"
+        "clothes/culturalibre_hero_suit_1/culturalibre_hero_suit_1.mhclo",
+        "clothes/matcreator_mc-scifi-armor_guardian/matcreator_mc-scifi-armor_guardian.mhclo"
       ],
       "authors": [
-        "SagaTree 0-Credit Pipeline"
+        "MatCreator",
+        "culturalibre"
       ],
       "license": "CC0-1.0"
     },
     {
       "id": "brenna-cuirass",
       "category": "outfit",
-      "variant": "masculine",
+      "variant": "feminine",
       "label": "Schmiede-Kürass",
-      "path": "/assets/avatars/wearables/outfits/brenna-cuirass/masculine.glb",
-      "bytes": 664708,
-      "verts": 1674,
-      "shapeKeys": 54,
+      "path": "/assets/avatars/wearables/outfits/brenna-cuirass/feminine.glb",
+      "bytes": 653620,
+      "verts": 1676,
+      "shapeKeys": 53,
       "hideRegions": [
         "torso",
         "legs",
@@ -3156,12 +2174,12 @@
     {
       "id": "brenna-cuirass",
       "category": "outfit",
-      "variant": "feminine",
+      "variant": "masculine",
       "label": "Schmiede-Kürass",
-      "path": "/assets/avatars/wearables/outfits/brenna-cuirass/feminine.glb",
-      "bytes": 653620,
-      "verts": 1676,
-      "shapeKeys": 53,
+      "path": "/assets/avatars/wearables/outfits/brenna-cuirass/masculine.glb",
+      "bytes": 664708,
+      "verts": 1674,
+      "shapeKeys": 54,
       "hideRegions": [
         "torso",
         "legs",
@@ -3198,13 +2216,858 @@
       "license": "CC0-1.0"
     },
     {
-      "id": "selino-diplomat",
+      "id": "casual",
+      "category": "outfit",
+      "variant": "feminine",
+      "label": "Alltag",
+      "path": "/assets/avatars/wearables/outfits/casual/feminine.glb",
+      "bytes": 440452,
+      "verts": 1351,
+      "shapeKeys": 54,
+      "hideRegions": [
+        "torso",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "clothes/female_casualsuit01/female_casualsuit01.mhclo",
+        "clothes/shoes02/shoes02.mhclo"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "casual",
       "category": "outfit",
       "variant": "masculine",
+      "label": "Alltag",
+      "path": "/assets/avatars/wearables/outfits/casual/masculine.glb",
+      "bytes": 428464,
+      "verts": 1331,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "clothes/male_casualsuit01/male_casualsuit01.mhclo",
+        "clothes/shoes02/shoes02.mhclo"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "casual",
+      "category": "outfit",
+      "variant": "neutral",
+      "label": "Alltag",
+      "path": "/assets/avatars/wearables/outfits/casual/neutral.glb",
+      "bytes": 436376,
+      "verts": 1350,
+      "shapeKeys": 53,
+      "hideRegions": [
+        "torso",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "clothes/female_casualsuit01/female_casualsuit01.mhclo",
+        "clothes/shoes02/shoes02.mhclo"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "corpo-suit",
+      "category": "outfit",
+      "variant": "feminine",
+      "label": "Corpo-Anzug",
+      "path": "/assets/avatars/wearables/outfits/corpo-suit/feminine.glb",
+      "bytes": 506016,
+      "verts": 1493,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "clothes/toigo_female_suit/toigo_female_suit.mhclo",
+        "clothes/shoes03/shoes03.mhclo"
+      ],
+      "authors": [
+        "MRT",
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "corpo-suit",
+      "category": "outfit",
+      "variant": "masculine",
+      "label": "Corpo-Anzug",
+      "path": "/assets/avatars/wearables/outfits/corpo-suit/masculine.glb",
+      "bytes": 487060,
+      "verts": 1430,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "clothes/toigo_male_suit_tie_and_jacket/toigo_male_suit_tie_and_jacket.mhclo",
+        "clothes/shoes01/shoes01.mhclo"
+      ],
+      "authors": [
+        "MRT",
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "corpo-suit",
+      "category": "outfit",
+      "variant": "neutral",
+      "label": "Corpo-Anzug",
+      "path": "/assets/avatars/wearables/outfits/corpo-suit/neutral.glb",
+      "bytes": 506496,
+      "verts": 1505,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "clothes/toigo_female_suit/toigo_female_suit.mhclo",
+        "clothes/shoes03/shoes03.mhclo"
+      ],
+      "authors": [
+        "MRT",
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "flight-suit",
+      "category": "outfit",
+      "variant": "feminine",
+      "label": "Fluganzug",
+      "path": "/assets/avatars/wearables/outfits/flight-suit/feminine.glb",
+      "bytes": 435772,
+      "verts": 1485,
+      "shapeKeys": 54,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "clothes/culturalibre_hero_suit_2/culturalibre_hero_suit_2.mhclo",
+        "clothes/shoes04/shoes04.mhclo"
+      ],
+      "authors": [
+        "MakeHuman Community",
+        "culturalibre"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "flight-suit",
+      "category": "outfit",
+      "variant": "masculine",
+      "label": "Fluganzug",
+      "path": "/assets/avatars/wearables/outfits/flight-suit/masculine.glb",
+      "bytes": 432608,
+      "verts": 1484,
+      "shapeKeys": 54,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "clothes/culturalibre_hero_suit_2/culturalibre_hero_suit_2.mhclo",
+        "clothes/shoes04/shoes04.mhclo"
+      ],
+      "authors": [
+        "MakeHuman Community",
+        "culturalibre"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "flight-suit",
+      "category": "outfit",
+      "variant": "neutral",
+      "label": "Fluganzug",
+      "path": "/assets/avatars/wearables/outfits/flight-suit/neutral.glb",
+      "bytes": 431748,
+      "verts": 1485,
+      "shapeKeys": 54,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "clothes/culturalibre_hero_suit_2/culturalibre_hero_suit_2.mhclo",
+        "clothes/shoes04/shoes04.mhclo"
+      ],
+      "authors": [
+        "MakeHuman Community",
+        "culturalibre"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "lab-coat",
+      "category": "outfit",
+      "variant": "feminine",
+      "label": "Laborkittel",
+      "path": "/assets/avatars/wearables/outfits/lab-coat/feminine.glb",
+      "bytes": 499172,
+      "verts": 1428,
+      "shapeKeys": 54,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "clothes/male_worksuit01/male_worksuit01.mhclo",
+        "clothes/shoes02/shoes02.mhclo"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "lab-coat",
+      "category": "outfit",
+      "variant": "masculine",
+      "label": "Laborkittel",
+      "path": "/assets/avatars/wearables/outfits/lab-coat/masculine.glb",
+      "bytes": 504012,
+      "verts": 1428,
+      "shapeKeys": 54,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "clothes/male_worksuit01/male_worksuit01.mhclo",
+        "clothes/shoes02/shoes02.mhclo"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "lab-coat",
+      "category": "outfit",
+      "variant": "neutral",
+      "label": "Laborkittel",
+      "path": "/assets/avatars/wearables/outfits/lab-coat/neutral.glb",
+      "bytes": 498496,
+      "verts": 1425,
+      "shapeKeys": 54,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "clothes/male_worksuit01/male_worksuit01.mhclo",
+        "clothes/shoes02/shoes02.mhclo"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "leather",
+      "category": "outfit",
+      "variant": "feminine",
+      "label": "Lederwams",
+      "path": "/assets/avatars/wearables/outfits/leather/feminine.glb",
+      "bytes": 519388,
+      "verts": 1324,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "torso",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "clothes/rehmanpolanski_viking_tunic/rehmanpolanski_viking_tunic.mhclo",
+        "clothes/rehmanpolanski_viking_pants/rehmanpolanski_viking_pants.mhclo",
+        "clothes/rehmanpolanski_viking_boots/rehmanpolanski_viking_boots.mhclo"
+      ],
+      "authors": [
+        "Rehman Polanski"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "leather",
+      "category": "outfit",
+      "variant": "masculine",
+      "label": "Lederwams",
+      "path": "/assets/avatars/wearables/outfits/leather/masculine.glb",
+      "bytes": 514324,
+      "verts": 1311,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "torso",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "clothes/rehmanpolanski_viking_tunic/rehmanpolanski_viking_tunic.mhclo",
+        "clothes/rehmanpolanski_viking_pants/rehmanpolanski_viking_pants.mhclo",
+        "clothes/rehmanpolanski_viking_boots/rehmanpolanski_viking_boots.mhclo"
+      ],
+      "authors": [
+        "Rehman Polanski"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "leather",
+      "category": "outfit",
+      "variant": "neutral",
+      "label": "Lederwams",
+      "path": "/assets/avatars/wearables/outfits/leather/neutral.glb",
+      "bytes": 515848,
+      "verts": 1320,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "torso",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "clothes/rehmanpolanski_viking_tunic/rehmanpolanski_viking_tunic.mhclo",
+        "clothes/rehmanpolanski_viking_pants/rehmanpolanski_viking_pants.mhclo",
+        "clothes/rehmanpolanski_viking_boots/rehmanpolanski_viking_boots.mhclo"
+      ],
+      "authors": [
+        "Rehman Polanski"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "marine-armor",
+      "category": "outfit",
+      "variant": "feminine",
+      "label": "Marine-Panzer",
+      "path": "/assets/avatars/wearables/outfits/marine-armor/feminine.glb",
+      "bytes": 568956,
+      "verts": 1581,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "torso",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "clothes/culturalibre_hero_suit_2/culturalibre_hero_suit_2.mhclo",
+        "clothes/matcreator_mc-scifi-armor_guardian/matcreator_mc-scifi-armor_guardian.mhclo"
+      ],
+      "authors": [
+        "MatCreator",
+        "culturalibre"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "marine-armor",
+      "category": "outfit",
+      "variant": "masculine",
+      "label": "Marine-Panzer",
+      "path": "/assets/avatars/wearables/outfits/marine-armor/masculine.glb",
+      "bytes": 572160,
+      "verts": 1581,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "torso",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "clothes/culturalibre_hero_suit_2/culturalibre_hero_suit_2.mhclo",
+        "clothes/matcreator_mc-scifi-armor_guardian/matcreator_mc-scifi-armor_guardian.mhclo"
+      ],
+      "authors": [
+        "MatCreator",
+        "culturalibre"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "marine-armor",
+      "category": "outfit",
+      "variant": "neutral",
+      "label": "Marine-Panzer",
+      "path": "/assets/avatars/wearables/outfits/marine-armor/neutral.glb",
+      "bytes": 574428,
+      "verts": 1581,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "torso",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "clothes/culturalibre_hero_suit_2/culturalibre_hero_suit_2.mhclo",
+        "clothes/matcreator_mc-scifi-armor_guardian/matcreator_mc-scifi-armor_guardian.mhclo"
+      ],
+      "authors": [
+        "MatCreator",
+        "culturalibre"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "mira-coat",
+      "category": "outfit",
+      "variant": "feminine",
+      "label": "Salzwege-Mantel (Mira)",
+      "path": "/assets/avatars/wearables/outfits/mira-coat/feminine.glb",
+      "bytes": 2504000,
+      "verts": 8731,
+      "shapeKeys": 78,
+      "hideRegions": [
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "meshy-7.5-hero-mira-kelisan"
+      ],
+      "authors": [
+        "Meshy 7.5 / SagaTree Transfer Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "mira-coat",
+      "category": "outfit",
+      "variant": "masculine",
+      "label": "Salzwege-Mantel (Mira)",
+      "path": "/assets/avatars/wearables/outfits/mira-coat/masculine.glb",
+      "bytes": 2526348,
+      "verts": 8816,
+      "shapeKeys": 78,
+      "hideRegions": [
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "meshy-7.5-hero-mira-kelisan"
+      ],
+      "authors": [
+        "Meshy 7.5 / SagaTree Transfer Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "mira-coat",
+      "category": "outfit",
+      "variant": "neutral",
+      "label": "Salzwege-Mantel (Mira)",
+      "path": "/assets/avatars/wearables/outfits/mira-coat/neutral.glb",
+      "bytes": 2516152,
+      "verts": 8754,
+      "shapeKeys": 78,
+      "hideRegions": [
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "meshy-7.5-hero-mira-kelisan"
+      ],
+      "authors": [
+        "Meshy 7.5 / SagaTree Transfer Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "monk-wraps",
+      "category": "outfit",
+      "variant": "feminine",
+      "label": "Mönchsbinden",
+      "path": "/assets/avatars/wearables/outfits/monk-wraps/feminine.glb",
+      "bytes": 525100,
+      "verts": 1343,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs"
+      ],
+      "sources": [
+        "clothes/donitz_monk_robe/donitz_monk_robe.mhclo"
+      ],
+      "authors": [
+        "Donitz"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "monk-wraps",
+      "category": "outfit",
+      "variant": "masculine",
+      "label": "Mönchsbinden",
+      "path": "/assets/avatars/wearables/outfits/monk-wraps/masculine.glb",
+      "bytes": 524372,
+      "verts": 1331,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs"
+      ],
+      "sources": [
+        "clothes/donitz_monk_robe/donitz_monk_robe.mhclo"
+      ],
+      "authors": [
+        "Donitz"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "monk-wraps",
+      "category": "outfit",
+      "variant": "neutral",
+      "label": "Mönchsbinden",
+      "path": "/assets/avatars/wearables/outfits/monk-wraps/neutral.glb",
+      "bytes": 527244,
+      "verts": 1331,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs"
+      ],
+      "sources": [
+        "clothes/donitz_monk_robe/donitz_monk_robe.mhclo"
+      ],
+      "authors": [
+        "Donitz"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "noble",
+      "category": "outfit",
+      "variant": "feminine",
+      "label": "Adelsgewand",
+      "path": "/assets/avatars/wearables/outfits/noble/feminine.glb",
+      "bytes": 523784,
+      "verts": 1594,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "feet"
+      ],
+      "sources": [
+        "clothes/female_elegantsuit01/female_elegantsuit01.mhclo",
+        "clothes/shoes03/shoes03.mhclo"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "noble",
+      "category": "outfit",
+      "variant": "masculine",
+      "label": "Adelsgewand",
+      "path": "/assets/avatars/wearables/outfits/noble/masculine.glb",
+      "bytes": 538332,
+      "verts": 1543,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "clothes/male_elegantsuit01/male_elegantsuit01.mhclo",
+        "clothes/shoes01/shoes01.mhclo"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "noble",
+      "category": "outfit",
+      "variant": "neutral",
+      "label": "Adelsgewand",
+      "path": "/assets/avatars/wearables/outfits/noble/neutral.glb",
+      "bytes": 519156,
+      "verts": 1598,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "feet"
+      ],
+      "sources": [
+        "clothes/female_elegantsuit01/female_elegantsuit01.mhclo",
+        "clothes/shoes03/shoes03.mhclo"
+      ],
+      "authors": [
+        "MakeHuman Community"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "oren-brigandine",
+      "category": "outfit",
+      "variant": "feminine",
+      "label": "Schatten-Brigandine (Oren)",
+      "path": "/assets/avatars/wearables/outfits/oren-brigandine/feminine.glb",
+      "bytes": 2863508,
+      "verts": 10417,
+      "shapeKeys": 78,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "meshy-7.5-hero-oren-vandark"
+      ],
+      "authors": [
+        "Meshy 7.5 / SagaTree Transfer Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "oren-brigandine",
+      "category": "outfit",
+      "variant": "masculine",
+      "label": "Schatten-Brigandine (Oren)",
+      "path": "/assets/avatars/wearables/outfits/oren-brigandine/masculine.glb",
+      "bytes": 2860472,
+      "verts": 10446,
+      "shapeKeys": 78,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "meshy-7.5-hero-oren-vandark"
+      ],
+      "authors": [
+        "Meshy 7.5 / SagaTree Transfer Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "oren-brigandine",
+      "category": "outfit",
+      "variant": "neutral",
+      "label": "Schatten-Brigandine (Oren)",
+      "path": "/assets/avatars/wearables/outfits/oren-brigandine/neutral.glb",
+      "bytes": 2882588,
+      "verts": 10437,
+      "shapeKeys": 78,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "meshy-7.5-hero-oren-vandark"
+      ],
+      "authors": [
+        "Meshy 7.5 / SagaTree Transfer Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "ranger-cloak",
+      "category": "outfit",
+      "variant": "feminine",
+      "label": "Waldläufer",
+      "path": "/assets/avatars/wearables/outfits/ranger-cloak/feminine.glb",
+      "bytes": 452272,
+      "verts": 1324,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs"
+      ],
+      "sources": [
+        "clothes/donitz_monk_robe/donitz_monk_robe.mhclo",
+        "clothes/donitz_monk_robe_hood/donitz_monk_robe_hood.mhclo"
+      ],
+      "authors": [
+        "Donitz"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "ranger-cloak",
+      "category": "outfit",
+      "variant": "masculine",
+      "label": "Waldläufer",
+      "path": "/assets/avatars/wearables/outfits/ranger-cloak/masculine.glb",
+      "bytes": 451804,
+      "verts": 1315,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs"
+      ],
+      "sources": [
+        "clothes/donitz_monk_robe/donitz_monk_robe.mhclo",
+        "clothes/donitz_monk_robe_hood/donitz_monk_robe_hood.mhclo"
+      ],
+      "authors": [
+        "Donitz"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "ranger-cloak",
+      "category": "outfit",
+      "variant": "neutral",
+      "label": "Waldläufer",
+      "path": "/assets/avatars/wearables/outfits/ranger-cloak/neutral.glb",
+      "bytes": 449600,
+      "verts": 1316,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs"
+      ],
+      "sources": [
+        "clothes/donitz_monk_robe/donitz_monk_robe.mhclo",
+        "clothes/donitz_monk_robe_hood/donitz_monk_robe_hood.mhclo"
+      ],
+      "authors": [
+        "Donitz"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "robe",
+      "category": "outfit",
+      "variant": "feminine",
+      "label": "Magierrobe",
+      "path": "/assets/avatars/wearables/outfits/robe/feminine.glb",
+      "bytes": 597144,
+      "verts": 1551,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs"
+      ],
+      "sources": [
+        "clothes/donitz_monk_robe/donitz_monk_robe.mhclo"
+      ],
+      "authors": [
+        "Donitz"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "robe",
+      "category": "outfit",
+      "variant": "masculine",
+      "label": "Magierrobe",
+      "path": "/assets/avatars/wearables/outfits/robe/masculine.glb",
+      "bytes": 592644,
+      "verts": 1539,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs"
+      ],
+      "sources": [
+        "clothes/donitz_monk_robe/donitz_monk_robe.mhclo"
+      ],
+      "authors": [
+        "Donitz"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "robe",
+      "category": "outfit",
+      "variant": "neutral",
+      "label": "Magierrobe",
+      "path": "/assets/avatars/wearables/outfits/robe/neutral.glb",
+      "bytes": 598068,
+      "verts": 1539,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs"
+      ],
+      "sources": [
+        "clothes/donitz_monk_robe/donitz_monk_robe.mhclo"
+      ],
+      "authors": [
+        "Donitz"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "selino-diplomat",
+      "category": "outfit",
+      "variant": "feminine",
       "label": "Gesandten-Mantel",
-      "path": "/assets/avatars/wearables/outfits/selino-diplomat/masculine.glb",
-      "bytes": 626744,
-      "verts": 1678,
+      "path": "/assets/avatars/wearables/outfits/selino-diplomat/feminine.glb",
+      "bytes": 648316,
+      "verts": 1698,
       "shapeKeys": 58,
       "hideRegions": [
         "legs",
@@ -3221,11 +3084,11 @@
     {
       "id": "selino-diplomat",
       "category": "outfit",
-      "variant": "feminine",
+      "variant": "masculine",
       "label": "Gesandten-Mantel",
-      "path": "/assets/avatars/wearables/outfits/selino-diplomat/feminine.glb",
-      "bytes": 648316,
-      "verts": 1698,
+      "path": "/assets/avatars/wearables/outfits/selino-diplomat/masculine.glb",
+      "bytes": 626744,
+      "verts": 1678,
       "shapeKeys": 58,
       "hideRegions": [
         "legs",
@@ -3257,6 +3120,153 @@
       ],
       "authors": [
         "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "street-synth",
+      "category": "outfit",
+      "variant": "feminine",
+      "label": "Street Synth",
+      "path": "/assets/avatars/wearables/outfits/street-synth/feminine.glb",
+      "bytes": 491320,
+      "verts": 1709,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "clothes/culturalibre_hero_suit_1/culturalibre_hero_suit_1.mhclo",
+        "clothes/shoes04/shoes04.mhclo"
+      ],
+      "authors": [
+        "MakeHuman Community",
+        "culturalibre"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "street-synth",
+      "category": "outfit",
+      "variant": "masculine",
+      "label": "Street Synth",
+      "path": "/assets/avatars/wearables/outfits/street-synth/masculine.glb",
+      "bytes": 482628,
+      "verts": 1708,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "clothes/culturalibre_hero_suit_1/culturalibre_hero_suit_1.mhclo",
+        "clothes/shoes04/shoes04.mhclo"
+      ],
+      "authors": [
+        "MakeHuman Community",
+        "culturalibre"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "street-synth",
+      "category": "outfit",
+      "variant": "neutral",
+      "label": "Street Synth",
+      "path": "/assets/avatars/wearables/outfits/street-synth/neutral.glb",
+      "bytes": 484500,
+      "verts": 1709,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "clothes/culturalibre_hero_suit_1/culturalibre_hero_suit_1.mhclo",
+        "clothes/shoes04/shoes04.mhclo"
+      ],
+      "authors": [
+        "MakeHuman Community",
+        "culturalibre"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "void-cloak",
+      "category": "outfit",
+      "variant": "feminine",
+      "label": "Void-Mantel",
+      "path": "/assets/avatars/wearables/outfits/void-cloak/feminine.glb",
+      "bytes": 710348,
+      "verts": 1513,
+      "shapeKeys": 60,
+      "hideRegions": [
+        "torso",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "clothes/culturalibre_hero_suit_3/culturalibre_hero_suit_3.mhclo",
+        "clothes/matcreator_mc-scifi-armor_jupiter7/matcreator_mc-scifi-armor_jupiter7.mhclo"
+      ],
+      "authors": [
+        "MatCreator",
+        "culturalibre"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "void-cloak",
+      "category": "outfit",
+      "variant": "masculine",
+      "label": "Void-Mantel",
+      "path": "/assets/avatars/wearables/outfits/void-cloak/masculine.glb",
+      "bytes": 710020,
+      "verts": 1513,
+      "shapeKeys": 60,
+      "hideRegions": [
+        "torso",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "clothes/culturalibre_hero_suit_3/culturalibre_hero_suit_3.mhclo",
+        "clothes/matcreator_mc-scifi-armor_jupiter7/matcreator_mc-scifi-armor_jupiter7.mhclo"
+      ],
+      "authors": [
+        "MatCreator",
+        "culturalibre"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "void-cloak",
+      "category": "outfit",
+      "variant": "neutral",
+      "label": "Void-Mantel",
+      "path": "/assets/avatars/wearables/outfits/void-cloak/neutral.glb",
+      "bytes": 715428,
+      "verts": 1513,
+      "shapeKeys": 60,
+      "hideRegions": [
+        "torso",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "clothes/culturalibre_hero_suit_3/culturalibre_hero_suit_3.mhclo",
+        "clothes/matcreator_mc-scifi-armor_jupiter7/matcreator_mc-scifi-armor_jupiter7.mhclo"
+      ],
+      "authors": [
+        "MatCreator",
+        "culturalibre"
       ],
       "license": "CC0-1.0"
     }
