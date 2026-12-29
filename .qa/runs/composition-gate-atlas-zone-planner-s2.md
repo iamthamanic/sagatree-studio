@@ -1,8 +1,8 @@
 # Composition Gate — atlas-zone-planner-s2
 
-- HEAD_SHA: 7b3fc1d0cbf0f242499a93ccc295b2c140cc4fbc
+- HEAD_SHA: 448dd5d9656e03879e9847be0dd754ebb6c4d3f0
 - BASE_SHA: 6559086fb863faca7b01493a2f44609913815f6c
-- Date: 2026-12-29
+- Date: 2026-12-30
 - HOP_DIGEST: d6bdf88d19c3cf8edd797d2cee839d9cfe014804950c3bb81eb3adc3eebca63f
 - Acceptance tier: product-e2e
 - Deferred integration: none
@@ -29,6 +29,10 @@ Implements GitHub Issues `#1500` and `#1485` (Slice 2 of 2): road-snapped (`road
 | `Review 0459da18 #2/#3` | high | `atlas-zone-planner` | Signature omitted 6 editable fields; `getProtectedBuildingIds` iterated baselines instead of `buildingIds`. | done: 18-field JSON-serialized FNV-1a pair + fail-closed iteration over `zone.buildingIds`. |
 | `Review 0459da18 #4/#5` | high | `atlas-zone-planner` / `atlas-street-props` | `Math.atan2(tx, tz)` rotated parcels/benches 90°; re-commit left duplicate IDs. | done: `Math.atan2(-tz, tx)` + prior unedited delete + bounded hash-salted IDs. |
 | `Review ce7a3ac8 #1/#2/#3` | high | `atlasThreeTerraConaEdits` / `city-blueprint-layer` / `runtime-scene-sync` | Single-axis clip-guard bypass; `toPickHit` dropped `scaleX`/`scaleZ`; secret props rendered in Player View. | done: fixed `isExpanding` + `stretchBlockedReason` inline alert; propagated `scaleX`/`scaleZ` + `radiusWu`; filtered `isPlayerView` secret props. |
+| `Codex PRRT_kwDOStABwc7KO42x` | medium | `atlas-product-geometry-plan` → `atlas-three-scene` | Legacy 3D stamp path still emitted fallback primitives for `streetPropKind` objects. | done (`448dd5d96`): skip `obj.streetPropKind` in `buildAtlasProductGeometryPlan` (2D keeps `doc.objects`). |
+| `Codex PRRT_kwDOStABwc7KO423` | medium | `useAtlasThreeZoneAndProps` → `atlas-zone-planner` | Settlement zone commits persisted canvas coords directly instead of canonical world coords/scale. | done (`448dd5d96`): added `getSettlementTransform`/`getTerraConaSettlementTransform` + `canvasToWorld`/`worldToCanvas`/`lotScaleDivisor`. |
+| `Codex PRRT_kwDOStABwc7KO428` | medium | `useAtlasThreeZoneAndProps` → `atlas-three-runtime` | Absent terrain returned dummy `0` vs default `waterLevel = 0`, rejecting flat maps as water. | done (`448dd5d96`): added `getTerrainWaterLevel(): number | null`; absent terrain omits `sampleY`/`waterLevel`. |
+| `Codex PRRT_kwDOStABwc7KO43C` | medium | `atlas-zone-planner` → `terra-cona-building-edits` | Zone commit did not enforce `TERRA_CONA_EDITS_MAX_CUSTOM_BUILDINGS` (500). | done (`448dd5d96`): cap generation at `remainingCapacity`; return `baseDoc` when `newBuildings.length === 0`. |
 
 ## Skip reason
 n/a
