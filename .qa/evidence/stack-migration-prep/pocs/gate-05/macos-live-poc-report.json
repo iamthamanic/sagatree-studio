@@ -1,0 +1,224 @@
+{
+  "schemaVersion": 1,
+  "gate": "GATE-05",
+  "issue": "#788",
+  "measuredAt": "2026-12-29T17:49:41.402Z",
+  "baselineCommit": "2eab508c17115cdfa34ecfaa3f0a2cf8caeb7feb",
+  "note": "Real macOS live PoC & Electron comparison complementing the fixture-only report.json kept for scripts/stack-migration-pocs/gate-05/check.mjs --check. Does not claim Linux/Windows packaging or product ship readiness.",
+  "environment": {
+    "os": "macOS 26.3.1 (a) (25D771280a)",
+    "arch": "arm64",
+    "cpu": "Apple M4 Pro",
+    "ramGiB": 24,
+    "node": "v22.22.3",
+    "npm": "11.21.3",
+    "rustc": "1.101.0 (4fe83d837 2026-12-22)",
+    "cargo": "1.101.0 (6b5fa4792 2026-12-16)",
+    "tauri": "2.13.1",
+    "tauriPluginUpdater": "2.14.1",
+    "wry": "0.58.2",
+    "electronComparison": "45.8.2 (Chromium 156.0.8078.159, isolated in /tmp/gate05-electron-bench)"
+  },
+  "platforms": {
+    "darwin": "RUN",
+    "linux": "NOT RUN",
+    "win32": "NOT RUN"
+  },
+  "overallCriteria": [
+    { "id": "G5-LIVE-01", "name": "Same Node/Hono server/ host as Docker/VPS (no second backend)", "status": "PASS", "surface": "macos-tauri-release-binary", "detail": "host-sidecar.mjs spawns server/src/bootstrap/main.ts in checkout/dev mode; see G5-GAP-01 for standalone externalBin bundling." },
+    { "id": "G5-LIVE-02", "name": "Strict 127.0.0.1 loopback bind (ephemeral port)", "status": "PASS", "surface": "macos-tauri-release-binary", "detail": "lsof verified TCP 127.0.0.1:<port> (LISTEN) on all 3 runs; no 0.0.0.0 or * bind." },
+    { "id": "G5-LIVE-03", "name": "Clean shutdown on macOS AppleEvent quit (0 orphans)", "status": "PASS", "surface": "macos-tauri-release-binary", "detail": "Runs 1 & 2 exited code 0; host-sidecar.mjs and server/src/bootstrap/main.ts terminated, port released, sidecar-alive.json removed." },
+    { "id": "G5-LIVE-04", "name": "Clean shutdown on raw SIGTERM to Tauri shell (0 orphans)", "status": "FAIL", "surface": "macos-tauri-release-binary", "detail": "Run 3 killed sagatree with SIGTERM immediately without firing RunEvent::Exit; both host-sidecar.mjs (PID 55447) and server/src/bootstrap/main.ts (PID 55448) stayed orphaned holding TCP 127.0.0.1:56175 and sidecar-alive.json until test harness SIGKILL." },
+    { "id": "G5-LIVE-05", "name": "Cookie-only Better Auth & /api/auth/token disabled", "status": "PASS", "surface": "macos-tauri-sidecar-http", "detail": "sign-up/sign-in 200 with HttpOnly; SameSite=Lax (Secure=false on loopback HTTP); get-session 200 authenticated; /api/auth/token 404 JWT_ISSUANCE_DISABLED; unauthenticated /api/v1/library/worlds 403." },
+    { "id": "G5-LIVE-06", "name": "macOS WKWebView origin (tauri://localhost) accepted by host auth/CORS", "status": "FAIL", "surface": "macos-tauri-sidecar-http", "detail": "POST /api/auth/sign-in/email -> 403 INVALID_ORIGIN; OPTIONS /api/v1/library/worlds -> 403 ORIGIN_DENIED. server/src/auth/origin.ts rejects non-http(s) schemes and host-sidecar.mjs omits tauri://localhost. Windows origin http://tauri.localhost returned 200 / preflight 204." },
+    { "id": "G5-LIVE-07", "name": "SQLite WAL persistence in SAGATREE_DATA_DIR across restart", "status": "PASS", "surface": "macos-tauri-release-binary", "detail": "auth.sqlite (4 tables) and host.sqlite (66 tables) in WAL mode with foreign_keys=1; dataDir mode 0700; .host-auth-secret mode 0600 (no log leak). World WO-2NT4E (create 201) survived clean AppleEvent quit + restart (list 200, found=true; title verified in follow-up probe WO-A7FM4)." },
+    { "id": "G5-LIVE-08", "name": "Authenticated asset upload/read + cross-site/unauth fail-closed", "status": "PASS", "surface": "macos-host-sidecar-http", "detail": "POST /api/v1/assets 201; GET with Origin -> 200 image/png nosniff private,no-store bytesMatch=true; GET with Sec-Fetch-Site=same-origin + Sec-Fetch-Dest=image -> 200 bytesMatch=true; GET with Sec-Fetch-Site=cross-site -> 403; GET with no Origin/Sec-Fetch-Site -> 403; GET unauth -> 401; persisted after restart (200, bytesMatch=true). Note: cross-site <img> from tauri://localhost to 127.0.0.1 requires same-origin proxy." },
+    { "id": "G5-LIVE-09", "name": "Offline bundled SPA + Terra Cona assets in release build", "status": "PASS", "surface": "macos-tauri-release-bundle", "detail": "build/ (217.80 MiB uncompressed, incl. terra-cona-basemap.png, terra-cona-3d/, terra-cona-thumbs/) compressed into SagaTree.app Mach-O binary (125.34 MiB)." },
+    { "id": "G5-LIVE-10", "name": "WebGL / Solavis rendering against live local Node/SQLite host", "status": "PASS", "surface": "playwright-chromium-against-local-host", "detail": "node scripts/browser-e2e-with-host.mjs e2e/solavis-02-audio-smoke.spec.ts -> 1 passed (34.6s, total 36.4s), 0 Solavis/audio/page/network errors. Automated WebGL/Solavis ran in Playwright Chromium (not WKWebView UI automation)." },
+    { "id": "G5-LIVE-11", "name": "Electron 45.8.2 WebGL2 & WebGPU capability probe", "status": "PASS", "surface": "electron-45.8.2-macos-arm64", "detail": "webgl2=true (ANGLE Metal Renderer: Apple M4 Pro), webgpuApi=true, webgpuAdapter=true, sandbox=true/nodeIntegration=false confirmed." },
+    { "id": "G5-GAP-01", "name": "Standalone externalBin Node + server/ bundled inside .app", "status": "FAIL", "surface": "macos-tauri-release-bundle", "detail": "Contents/Resources/resources/ contains only host-sidecar.mjs (10,574 B). Release binary worked locally only because src-tauri/src/lib.rs:42 falls back to CARGO_MANIFEST_DIR parent checkout." },
+    { "id": "G5-GAP-02", "name": "Dynamic sidecar port exposed to renderer / same-origin proxy", "status": "NOT RUN", "surface": "macos-tauri-release-bundle", "detail": "No Tauri command or loopback proxy currently passes the ephemeral sidecar port to the SPA." },
+    { "id": "G5-GAP-03", "name": "Ed25519 updater key & live update channel mismatch test", "status": "NOT RUN", "surface": "github-actions-3os", "detail": "plugins.updater.pubkey is empty by default (fail-closed in CI); requires one-time npx tauri signer generate and TAURI_SIGNING_PRIVATE_KEY secret." },
+    { "id": "G5-GAP-04", "name": "Windows & Linux native packaging and runtime verification", "status": "NOT RUN", "surface": "windows-and-linux", "detail": "Not executed on this macOS host; requires 3-OS Desktop Release workflow_dispatch run." },
+    { "id": "G5-GAP-05", "name": "Native WKWebView automated WebGL2/WebGPU/Solavis DOM assertions", "status": "NOT RUN", "surface": "macos-wkwebview", "detail": "Native WKWebView launched and loaded SPA (3 XPC helpers settled), but interactive Solavis/WebGL assertions ran in Playwright Chromium and capability probe ran in Electron." }
+  ],
+  "sizes": {
+    "tauri": {
+      "machOBinary": { "bytes": 131426768, "mib": 125.34 },
+      "appBundle": { "bytes": 131833856, "mib": 125.73 },
+      "dmgInstaller": { "file": "SagaTree_0.1.0_aarch64.dmg", "bytes": 129220230, "mib": 123.23 },
+      "hostSidecarScript": { "bytes": 10574, "mib": 0.01 },
+      "frontendBuildDistUncompressed": { "bytes": 228380672, "mib": 217.8 },
+      "projectedExternalBinNode": { "bytes": 112915776, "mib": 107.68 },
+      "projectedServerSrc": { "bytes": 4067328, "mib": 3.88 },
+      "projectedServerNodeModules": { "bytes": 55627776, "mib": 53.05 },
+      "projectedServerMigrations": { "bytes": 200704, "mib": 0.19 },
+      "projectedUncompressedWithExternalBinMib": 290.53
+    },
+    "electron": {
+      "appBundleBare": { "bytes": 265949184, "mib": 253.63 },
+      "projectedUncompressedWithSpaAndServerMib": 528.55,
+      "note": "Electron reuses its embedded Node runtime (no extra 107.68 MiB Node binary), plus 217.80 MiB build/ SPA + 57.12 MiB server/."
+    }
+  },
+  "tauriRuns": [
+    {
+      "run": 1,
+      "note": "Cold boot creating auth.sqlite + host.sqlite schemas",
+      "port": 56153,
+      "strictLoopback127001": true,
+      "tListeningMs": 3268,
+      "tHealthMs": 3290,
+      "rssMib": { "tauriShell": 122.17, "webKitHelpers": 210.66, "sidecarWrapper": 55.3, "nodeHost": 191.81, "total": 579.94 },
+      "shutdownMethod": "apple-event-quit",
+      "exitCode": 0,
+      "orphans": { "tauriAlive": false, "sidecarWrapperAlive": false, "hostNodeAlive": false },
+      "portReleased": true,
+      "aliveMarkerRemoved": true
+    },
+    {
+      "run": 2,
+      "note": "Warm restart on same SAGATREE_DATA_DIR",
+      "port": 56165,
+      "strictLoopback127001": true,
+      "tListeningMs": 787,
+      "tHealthMs": 794,
+      "rssMib": { "tauriShell": 121.91, "webKitHelpers": 209.2, "sidecarWrapper": 55.53, "nodeHost": 192.44, "total": 579.08 },
+      "shutdownMethod": "apple-event-quit",
+      "exitCode": 0,
+      "orphans": { "tauriAlive": false, "sidecarWrapperAlive": false, "hostNodeAlive": false },
+      "portReleased": true,
+      "aliveMarkerRemoved": true
+    },
+    {
+      "run": 3,
+      "note": "Raw SIGTERM orphan probe",
+      "port": 56175,
+      "strictLoopback127001": true,
+      "tListeningMs": 1145,
+      "tHealthMs": 1156,
+      "rssMib": { "tauriShell": 121.67, "webKitHelpers": 207.59, "sidecarWrapper": 55.59, "nodeHost": 194.73, "total": 579.59 },
+      "shutdownMethod": "SIGTERM",
+      "exitSignal": "SIGTERM",
+      "orphans": { "tauriAlive": false, "sidecarWrapperAlive": true, "hostNodeAlive": true },
+      "portReleased": false,
+      "aliveMarkerRemoved": false,
+      "forceKilledByHarness": [55447, 55448]
+    }
+  ],
+  "tauriSummary": {
+    "coldStartHealthMedianMs": 1156,
+    "rssTotalMedianMib": 579.59,
+    "shellPlusWebViewMedianMib": 331.11
+  },
+  "electronRuns": [
+    {
+      "run": 1,
+      "tListeningMs": 1933,
+      "tHealthMs": 1953,
+      "tLoadMs": 2070,
+      "rssMib": { "electronProcesses": 367.36, "electronProcessCount": 4, "sidecarWrapper": 55.69, "nodeHost": 192.53, "total": 615.58 },
+      "shutdownMethod": "apple-event-quit",
+      "orphans": { "electronAlive": false, "sidecarWrapperAlive": false, "hostNodeAlive": false },
+      "aliveMarkerRemoved": true
+    },
+    {
+      "run": 2,
+      "tListeningMs": 595,
+      "tHealthMs": 614,
+      "tLoadMs": 715,
+      "rssMib": { "electronProcesses": 367.22, "electronProcessCount": 4, "sidecarWrapper": 55.58, "nodeHost": 193.86, "total": 616.66 },
+      "shutdownMethod": "apple-event-quit",
+      "orphans": { "electronAlive": false, "sidecarWrapperAlive": false, "hostNodeAlive": false },
+      "aliveMarkerRemoved": true
+    },
+    {
+      "run": 3,
+      "tListeningMs": 593,
+      "tHealthMs": 611,
+      "tLoadMs": 714,
+      "rssMib": { "electronProcesses": 366.72, "electronProcessCount": 4, "sidecarWrapper": 55.28, "nodeHost": 194.14, "total": 616.14 },
+      "shutdownMethod": "SIGTERM",
+      "orphans": { "electronAlive": false, "sidecarWrapperAlive": false, "hostNodeAlive": false },
+      "aliveMarkerRemoved": true
+    }
+  ],
+  "electronSummary": {
+    "coldStartHealthMedianMs": 614,
+    "coldStartLoadMedianMs": 715,
+    "rssTotalMedianMib": 616.14,
+    "shellPlusWebViewMedianMib": 367.22,
+    "capabilities": {
+      "webgl2": true,
+      "webglRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "webgpuApi": true,
+      "webgpuAdapter": true,
+      "sandboxEnforced": true
+    }
+  },
+  "coreFunctions": {
+    "dataDirMode": "700",
+    "secretFileMode": "600",
+    "secretLeakedInLogs": false,
+    "sqliteDatabases": [
+      { "file": "$SAGATREE_DATA_DIR/auth.sqlite", "journalMode": "wal", "foreignKeys": 1, "tableCount": 4 },
+      { "file": "$SAGATREE_DATA_DIR/host.sqlite", "journalMode": "wal", "foreignKeys": 1, "tableCount": 66 }
+    ],
+    "auth": {
+      "unauthWorldsStatus": 403,
+      "tokenEndpointStatus": 404,
+      "tokenEndpointCode": "JWT_ISSUANCE_DISABLED",
+      "signUpStatus": 200,
+      "signInStatus": 200,
+      "cookieHttpOnly": true,
+      "cookieSameSiteLax": true,
+      "cookieSecure": false,
+      "getSessionStatus": 200,
+      "getSessionAuthenticated": true,
+      "signInOriginTauriMac": { "status": 403, "code": "INVALID_ORIGIN" },
+      "signInOriginTauriWin": { "status": 200 },
+      "corsPreflightTauriMac": { "status": 403, "error": "ORIGIN_DENIED" },
+      "corsPreflightTauriWin": { "status": 204, "allowOrigin": "http://tauri.localhost", "allowCredentials": true },
+      "secretsLeakProbeStatus": 404
+    },
+    "sqlitePersistence": {
+      "tauriRestartWorld": { "createStatus": 201, "publicId": "WO-2NT4E", "afterRestartListStatus": 200, "foundAfterRestart": true },
+      "sidecarTitleProbe": { "publicId": "WO-A7FM4", "title": "GATE-05 Persistence Probe World" }
+    },
+    "assets": {
+      "uploadStatus": 201,
+      "getWithOriginStatus": 200,
+      "getWithOriginContentType": "image/png",
+      "getWithOriginNoSniff": "nosniff",
+      "getWithOriginCacheControl": "private, no-store",
+      "getWithOriginBytesMatch": true,
+      "getWithSameOriginImgStatus": 200,
+      "getWithSameOriginImgBytesMatch": true,
+      "getWithCrossSiteImgStatus": 403,
+      "getNoOriginNoFetchSiteStatus": 403,
+      "getUnauthStatus": 401,
+      "getAfterRestartStatus": 200,
+      "persistedAssetBytesMatch": true
+    },
+    "solavisWebGlE2E": {
+      "command": "node scripts/browser-e2e-with-host.mjs e2e/solavis-02-audio-smoke.spec.ts",
+      "surface": "playwright-chromium",
+      "passed": true,
+      "durationSeconds": 36.4,
+      "specDurationSeconds": 34.6
+    }
+  },
+  "reproducibleCommands": [
+    "node scripts/stack-migration-pocs/gate-05/check.mjs --check",
+    "npm run desktop:self-test",
+    "npm run desktop:build",
+    "node scripts/browser-e2e-with-host.mjs e2e/solavis-02-audio-smoke.spec.ts"
+  ],
+  "nonClaims": [
+    "No Linux or Windows installer build or runtime test was executed on this macOS host.",
+    "No claim that server/ or Node is already bundled as externalBin inside SagaTree.app.",
+    "No claim that raw SIGTERM to Tauri exits sidecar children cleanly (verified FAIL in run 3).",
+    "No claim that WKWebView automated DOM WebGL/Solavis tests ran (Solavis E2E ran in Playwright Chromium against the same local host).",
+    "No production cutover or desktop product ship approval (#788 stays open)."
+  ]
+}
