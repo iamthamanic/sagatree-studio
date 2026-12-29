@@ -7,7 +7,11 @@
  * directly onto the avatar skin albedo & normal canvases.
  */
 
-import type { AvatarMuscleVisibilityMapV1, MuscleVisibilityKey } from '../../../domains/character/avatar';
+import {
+  resolveDefaultMuscleRegionVisibility,
+  type AvatarMuscleVisibilityMapV1,
+  type MuscleVisibilityKey,
+} from '../../../domains/character/avatar';
 
 export type MasterVariantId = 'masculine' | 'feminine' | 'neutral';
 
@@ -44,19 +48,6 @@ function clamp01(v: number): number {
   return v <= 0 ? 0 : v >= 1 ? 1 : v;
 }
 
-/**
- * Convert bipolar morph `-1..+1` into smooth relief weight `0..1`:
- * `-1` (0%) -> `0.00` completely smooth
- * `0`  (neutral) -> `0.34` baseline (masculine) / `0.24` (feminine) / `0.29` (neutral)
- * `+1` (100%) -> `1.00` sharp sculpted definition
- */
-function morphToRelief(raw: number | undefined, baseline: number): number {
-  if (typeof raw !== 'number' || !Number.isFinite(raw)) return baseline;
-  const clamped = Math.max(-1, Math.min(1, raw));
-  if (clamped >= 0) return clamp01(baseline + (1 - baseline) * clamped);
-  return clamp01(baseline * (1 + clamped));
-}
-
 export function inferMasterVariantFromUrl(url: string | null | undefined): MasterVariantId | null {
   if (!url) return null;
   if (url.includes('sagatree-master-masculine-v1')) return 'masculine';
@@ -87,31 +78,29 @@ export function resolveMuscleRegionIntensities(
   variant: MasterVariantId | null,
   visibilityOverrides?: AvatarMuscleVisibilityMapV1,
 ): MuscleRegionIntensities {
-  const base = variant === 'masculine' ? 0.36 : variant === 'feminine' ? 0.24 : 0.29;
-  const global = morphToRelief(weights?.muscleDefinition, base);
+  const inherited = resolveDefaultMuscleRegionVisibility(
+    weights as Readonly<Record<string, number | undefined>> | undefined,
+    variant,
+  );
 
-  // Explicit per-region visibility (0..1) overrides global directly with NO Math.max/min lock.
-  // Legacy bipolar morph sliders also override global directly when moved off neutral.
-  const resolveRegion = (visKey: MuscleVisibilityKey, legacyMorphRaw?: number): number => {
+  // Explicit per-region visibility (0..1) overrides inherited morph relief directly with NO Math.max/min lock.
+  const resolveRegion = (visKey: MuscleVisibilityKey): number => {
     if (visibilityOverrides && Object.prototype.hasOwnProperty.call(visibilityOverrides, visKey)) {
       const ov = visibilityOverrides[visKey];
       if (typeof ov === 'number' && Number.isFinite(ov)) return clamp01(ov);
     }
-    if (typeof legacyMorphRaw === 'number' && Number.isFinite(legacyMorphRaw) && Math.abs(legacyMorphRaw) >= 0.005) {
-      return morphToRelief(legacyMorphRaw, base);
-    }
-    return global;
+    return inherited[visKey];
   };
 
-  const chest = resolveRegion('chestDefinition', weights?.chestMuscle);
-  const abs = resolveRegion('absDefinition', weights?.absDefinition);
-  const shoulder = resolveRegion('shoulderDefinition', weights?.shoulderMuscle);
-  const upperArm = resolveRegion('upperArmDefinition', weights?.upperArmMuscle);
-  const forearm = resolveRegion('forearmDefinition', weights?.forearmMuscle);
-  const back = resolveRegion('backDefinition', weights?.backMuscle);
+  const chest = resolveRegion('chestDefinition');
+  const abs = resolveRegion('absDefinition');
+  const shoulder = resolveRegion('shoulderDefinition');
+  const upperArm = resolveRegion('upperArmDefinition');
+  const forearm = resolveRegion('forearmDefinition');
+  const back = resolveRegion('backDefinition');
   const glute = resolveRegion('gluteDefinition');
-  const thigh = resolveRegion('thighDefinition', weights?.thighMuscle);
-  const calf = resolveRegion('calfDefinition', weights?.calfMuscle);
+  const thigh = resolveRegion('thighDefinition');
+  const calf = resolveRegion('calfDefinition');
   const maxActive = Math.max(chest, abs, shoulder, upperArm, forearm, back, glute, thigh, calf);
 
   const q = (v: number) => Math.round(v * 100);

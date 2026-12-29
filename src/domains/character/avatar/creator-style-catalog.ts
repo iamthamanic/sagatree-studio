@@ -163,6 +163,45 @@ export const MUSCLE_VISIBILITY_KEYS = [
 export type MuscleVisibilityKey = (typeof MUSCLE_VISIBILITY_KEYS)[number];
 export type AvatarMuscleVisibilityMapV1 = Partial<Record<MuscleVisibilityKey, number>>;
 
+function clampUnit01(v: number): number {
+  if (!Number.isFinite(v)) return 0;
+  return v <= 0 ? 0 : v >= 1 ? 1 : v;
+}
+
+function morphToMuscleRelief(raw: number | undefined, baseline: number): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) return baseline;
+  const clamped = Math.max(-1, Math.min(1, raw));
+  if (clamped >= 0) return clampUnit01(baseline + (1 - baseline) * clamped);
+  return clampUnit01(baseline * (1 + clamped));
+}
+
+/**
+ * Single source of truth for inherited per-region muscle visibility (`0..1`) derived from
+ * variant baseline + legacy bipolar body muscle morphs. Shared by shader runtime and UI controls.
+ */
+export function resolveDefaultMuscleRegionVisibility(
+  body: Readonly<Record<string, number | undefined>> | undefined,
+  variant: 'masculine' | 'feminine' | 'neutral' | null,
+): Record<MuscleVisibilityKey, number> {
+  const base = variant === 'masculine' ? 0.36 : variant === 'feminine' ? 0.24 : 0.29;
+  const global = morphToMuscleRelief(body?.muscleDefinition, base);
+  const pick = (legacyRaw: number | undefined): number =>
+    typeof legacyRaw === 'number' && Number.isFinite(legacyRaw) && Math.abs(legacyRaw) >= 0.005
+      ? morphToMuscleRelief(legacyRaw, base)
+      : global;
+  return {
+    chestDefinition: pick(body?.chestMuscle),
+    absDefinition: pick(body?.absDefinition),
+    shoulderDefinition: pick(body?.shoulderMuscle),
+    upperArmDefinition: pick(body?.upperArmMuscle),
+    forearmDefinition: pick(body?.forearmMuscle),
+    backDefinition: pick(body?.backMuscle),
+    gluteDefinition: global,
+    thighDefinition: pick(body?.thighMuscle),
+    calfDefinition: pick(body?.calfMuscle),
+  };
+}
+
 export function validateMuscleVisibility(input: unknown): AvatarMuscleVisibilityMapV1 | undefined {
   if (input === null || typeof input !== 'object' || Array.isArray(input)) return undefined;
   const proto = Object.getPrototypeOf(input);

@@ -151,6 +151,22 @@ try {
   const p51 = muscle.resolveMuscleRegionIntensities(undefined, 'masculine', { absDefinition: 0.51 });
   assert.notEqual(p50.cacheKey, p51.cacheKey);
 
+  // Single source of truth parity: UI inherited values match shader intensities 1:1
+  const sampleBody = { muscleDefinition: 0.62, absDefinition: 0.78, chestMuscle: 0.72 };
+  const inheritedSample = catalog.resolveDefaultMuscleRegionVisibility(sampleBody, 'masculine');
+  const renderedSample = muscle.resolveMuscleRegionIntensities(sampleBody, 'masculine');
+  assert.equal(inheritedSample.chestDefinition, renderedSample.chest);
+  assert.equal(inheritedSample.absDefinition, renderedSample.abs);
+  assert.equal(inheritedSample.shoulderDefinition, renderedSample.shoulder);
+  assert.equal(inheritedSample.upperArmDefinition, renderedSample.upperArm);
+  assert.equal(inheritedSample.forearmDefinition, renderedSample.forearm);
+  assert.equal(inheritedSample.backDefinition, renderedSample.back);
+  assert.equal(inheritedSample.gluteDefinition, renderedSample.glute);
+  assert.equal(inheritedSample.thighDefinition, renderedSample.thigh);
+  assert.equal(inheritedSample.calfDefinition, renderedSample.calf);
+  assert.ok(Math.round(inheritedSample.absDefinition * 100) === 86, `expected 86%, got ${inheritedSample.absDefinition}`);
+  assert.ok(inheritedSample.absDefinition > 0.36, 'inherited visibility must reflect muscle morphs above fixed baseline');
+
   // Legacy bipolar morph overrides also work without Math.max/min lock
   const legacyOverrideDown = muscle.resolveMuscleRegionIntensities(
     { muscleDefinition: 1, absDefinition: -1 },

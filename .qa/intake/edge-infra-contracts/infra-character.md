@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `e8ad584e24f27df3831807fc1c2f2138dd3d2d6014fe3222a606702407c02fe7`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `01dfaebb379be1354bcc4236f7030b85b991d197010c3445ff8a718271bfdf78`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -2307,13 +2307,13 @@ export function computeNaturalNailRgb(skinRgb: [number, number, number]): [numbe
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts:12
+### src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts:16
 
 ```ts
 export type MasterVariantId = 'masculine' | 'feminine' | 'neutral';
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts:14
+### src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts:18
 
 ```ts
 export interface MuscleSliderWeights {
@@ -2329,7 +2329,7 @@ export interface MuscleSliderWeights {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts:26
+### src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts:30
 
 ```ts
 export interface MuscleRegionIntensities {
@@ -2347,7 +2347,7 @@ export interface MuscleRegionIntensities {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts:60
+### src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts:51
 
 ```ts
 export function inferMasterVariantFromUrl(url: string | null | undefined): MasterVariantId | null {
@@ -2359,7 +2359,7 @@ export function inferMasterVariantFromUrl(url: string | null | undefined): Maste
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts:68
+### src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts:59
 
 ```ts
 export function extractMuscleWeightsFromBody(
@@ -2380,7 +2380,7 @@ export function extractMuscleWeightsFromBody(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts:85
+### src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts:76
 
 ```ts
 export function resolveMuscleRegionIntensities(
@@ -2388,31 +2388,29 @@ export function resolveMuscleRegionIntensities(
   variant: MasterVariantId | null,
   visibilityOverrides?: AvatarMuscleVisibilityMapV1,
 ): MuscleRegionIntensities {
-  const base = variant === 'masculine' ? 0.36 : variant === 'feminine' ? 0.24 : 0.29;
-  const global = morphToRelief(weights?.muscleDefinition, base);
+  const inherited = resolveDefaultMuscleRegionVisibility(
+    weights as Readonly<Record<string, number | undefined>> | undefined,
+    variant,
+  );
 
-  // Explicit per-region visibility (0..1) overrides global directly with NO Math.max/min lock.
-  // Legacy bipolar morph sliders also override global directly when moved off neutral.
-  const resolveRegion = (visKey: MuscleVisibilityKey, legacyMorphRaw?: number): number => {
+  // Explicit per-region visibility (0..1) overrides inherited morph relief directly with NO Math.max/min lock.
+  const resolveRegion = (visKey: MuscleVisibilityKey): number => {
     if (visibilityOverrides && Object.prototype.hasOwnProperty.call(visibilityOverrides, visKey)) {
       const ov = visibilityOverrides[visKey];
       if (typeof ov === 'number' && Number.isFinite(ov)) return clamp01(ov);
     }
-    if (typeof legacyMorphRaw === 'number' && Number.isFinite(legacyMorphRaw) && Math.abs(legacyMorphRaw) >= 0.005) {
-      return morphToRelief(legacyMorphRaw, base);
-    }
-    return global;
+    return inherited[visKey];
   };
 
-  const chest = resolveRegion('chestDefinition', weights?.chestMuscle);
-  const abs = resolveRegion('absDefinition', weights?.absDefinition);
-  const shoulder = resolveRegion('shoulderDefinition', weights?.shoulderMuscle);
-  const upperArm = resolveRegion('upperArmDefinition', weights?.upperArmMuscle);
-  const forearm = resolveRegion('forearmDefinition', weights?.forearmMuscle);
-  const back = resolveRegion('backDefinition', weights?.backMuscle);
+  const chest = resolveRegion('chestDefinition');
+  const abs = resolveRegion('absDefinition');
+  const shoulder = resolveRegion('shoulderDefinition');
+  const upperArm = resolveRegion('upperArmDefinition');
+  const forearm = resolveRegion('forearmDefinition');
+  const back = resolveRegion('backDefinition');
   const glute = resolveRegion('gluteDefinition');
-  const thigh = resolveRegion('thighDefinition', weights?.thighMuscle);
-  const calf = resolveRegion('calfDefinition', weights?.calfMuscle);
+  const thigh = resolveRegion('thighDefinition');
+  const calf = resolveRegion('calfDefinition');
   const maxActive = Math.max(chest, abs, shoulder, upperArm, forearm, back, glute, thigh, calf);
 
   const q = (v: number) => Math.round(v * 100);
@@ -2421,7 +2419,7 @@ export function resolveMuscleRegionIntensities(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts:162
+### src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts:151
 
 ```ts
 export class AvatarMuscleReliefCache {
@@ -16661,7 +16659,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/canonical-body-families-v1.ts` | `0640921ac722240e6ac203a057601c6cc006b9bcc5603986f0b2307b7ae5f76f` |
 | `src/domains/character/avatar/composition-contract-v2.ts` | `cc0380a11897fbbec3f7d3fabb7050c4d5ed236e223718e24411aaa7f580b930` |
 | `src/domains/character/avatar/content-pack-v1.ts` | `468336be1419954044d28ca62f788b733c7b060a9b02ae36ddb923a9fb5af6d2` |
-| `src/domains/character/avatar/creator-style-catalog.ts` | `ac9fc58aa5f6127b1d911771ff603f4a187f8976527f09945e270ec5e2272020` |
+| `src/domains/character/avatar/creator-style-catalog.ts` | `3420f9256cf93d9aa07bd42d9eef3fb876d8984edb0acb8d8322f14e12644a84` |
 | `src/domains/character/avatar/creator-style-contract.ts` | `1ccc7be6050c02729ef9ee750609880f5699f14b4e0429621164ab9f8a9a6c7f` |
 | `src/domains/character/avatar/custom-creature-flow-v1.ts` | `96ce926dd9ef900abf22e268827ad07726111afa6c9051ba118cead980c8cbda` |
 | `src/domains/character/avatar/custom-rig-decision-v1.ts` | `2e55886058007be9d24275f1de43025cc97fab5d0fb8e257dcabfc93483bc790` |
@@ -16686,7 +16684,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/generation/types.ts` | `2ec5ffd3bd6cbbb70fe2073c1352745b18c14c34bb750308094908b71c5ec201` |
 | `src/domains/character/avatar/identity-transfer-v1.ts` | `c35cf3acf1c11934ba067d6fb65509bc71a40ce3a270299e1928f06264a321ab` |
 | `src/domains/character/avatar/import-original-flow-v1.ts` | `da4ad959cfab4ecbc6cab718ff582a37c5a828778aa8350a6f6d8e7c22c14e60` |
-| `src/domains/character/avatar/index.ts` | `49269ca3497d98af511414359e1f4bf80dbd1045cc045355f9ea393f6e7e927d` |
+| `src/domains/character/avatar/index.ts` | `fbe7c81c197e805ace95f7860b7ef594ce7c4f8b067cbfc604fcb06b1c6ee412` |
 | `src/domains/character/avatar/item-avatar-fit-defaults.ts` | `fc92309fabedece2358d84418e0e1782bbec44c876a60f5440dffa0f1bb8e1cc` |
 | `src/domains/character/avatar/liveact-golden-reference-avatar-v1.ts` | `e15fba59900d4225d2bd9db53e753eef9b6e12d1e0b7bcf287ce7d1967510566` |
 | `src/domains/character/avatar/meshy-avatar-job.ts` | `43ee0bed91a257d0b7e585ec047f59ec9bf62b64491951f1b86ebe331861545e` |
@@ -16858,7 +16856,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/avatar-creator-shader-decals.ts` | `bb370bcc5b409b9dd4d579e4e68f806c0a75c7a2783bec384d59691ca21c46af` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-hair.ts` | `6bf2f2bae43696e03f2fa820e3b556480e9cc4492b838fa99f97a815d3c82240` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-materials.ts` | `5d986368f20f70b035a2cfee91dd894a5ec0a6935abe4e26a96b9a2b0336b2f4` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts` | `ef3c1d496576bc703cf99156a9a22c62e9377c7f7df0539a06474a6b4194e870` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts` | `def82edf8404fdafea88955d3e04b1155f9ceca09e6e56975333ccf6e606319c` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts` | `88b7c4b32a1bba4a670d5ca5134b6db1852c425f2170b1cbf0ef57c689d23521` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts` | `629e80e6018a935b0d7c281a78f337c7cd9be0a6579a5da27633d758a5940401` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-sss.ts` | `d91bf97b6c5336af013327908741f9c5c45b7af39a7264924d66e5bd74b9c257` |

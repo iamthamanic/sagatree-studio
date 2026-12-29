@@ -174,6 +174,14 @@ test('CC-08B stacked extreme bust bra clearance, 9-region muscle visibility & EN
   await ensureAccordionOpen(page, 'body', 'muscles');
   await expect(page.getByTestId('muscle-visibility-controls')).toBeVisible();
 
+  // Verify inherited visibility reflects Oren's seeded muscle morphs (abs=78% -> 86%), NOT fixed 36% baseline
+  const absVisInput = page.getByTestId('muscle-vis-input-absDefinition');
+  await expect(absVisInput).toHaveValue('86');
+  await setInputValue(page, 'muscle-vis-input-absDefinition', '36');
+  const absVisResetBtn = page.locator('[data-muscle-vis-field="absDefinition"] button').first();
+  await absVisResetBtn.click();
+  await expect(absVisInput).toHaveValue('86');
+
   // (a) Global 0%, abs=100%, shoulder=100%, upperArm=0%
   await setInputValue(page, 'muscle-vis-input-master', '0');
   await setInputValue(page, 'muscle-vis-input-absDefinition', '100');

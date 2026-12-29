@@ -145,23 +145,25 @@ function PercentSliderRow({
 export function AvatarMuscleVisibilityControls({
   visibility,
   onChange,
-  defaultBaselinePct,
+  inheritedVisibility,
   disabled = false,
 }: {
   visibility?: AvatarMuscleVisibilityMapV1;
   onChange: (next: AvatarMuscleVisibilityMapV1 | undefined) => void;
-  defaultBaselinePct: number;
+  inheritedVisibility: Readonly<Record<MuscleVisibilityKey, number>>;
   disabled?: boolean;
 }) {
   const { t } = useLocale();
-  const safeBaseline = Number.isFinite(defaultBaselinePct) ? defaultBaselinePct : 0;
-  const basePct = Math.max(0, Math.min(100, Math.round(safeBaseline)));
+  const toPct = (raw: number | undefined): number =>
+    typeof raw === 'number' && Number.isFinite(raw)
+      ? Math.max(0, Math.min(100, Math.round(Math.max(0, Math.min(1, raw)) * 100)))
+      : 0;
 
   const regionPct = (key: MuscleVisibilityKey): number => {
     const raw = visibility?.[key];
     return typeof raw === 'number' && Number.isFinite(raw)
-      ? Math.max(0, Math.min(100, Math.round(raw * 100)))
-      : basePct;
+      ? toPct(raw)
+      : toPct(inheritedVisibility[key]);
   };
 
   const allPcts = MUSCLE_VISIBILITY_KEYS.map(regionPct);

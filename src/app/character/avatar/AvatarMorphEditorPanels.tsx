@@ -26,6 +26,7 @@ import {
   generateSimilarFaceVariation,
   heightMetersToBodyHeightMorph,
   morphWeightToAgeYears,
+  resolveDefaultMuscleRegionVisibility,
   validateAvatarMorphInput,
   type AvatarFaceTriangleStateV1,
   type AvatarMorphBodyKey,
@@ -338,7 +339,10 @@ export function AvatarMorphEditorPanels({
     labelDe: t(MORPH_REGION_I18N_KEYS[region.id].label),
     descriptionDe: t(MORPH_REGION_I18N_KEYS[region.id].desc),
   });
-  const muscleBaselinePct = masterVariant === 'masculine' ? 36 : masterVariant === 'feminine' ? 24 : 29;
+  const inheritedMuscleVisibility = useMemo(
+    () => resolveDefaultMuscleRegionVisibility(draft.body, masterVariant),
+    [draft.body, masterVariant],
+  );
   const muscleOverrideCount =
     onMuscleVisibilityChange && muscleVisibility
       ? Object.entries(muscleVisibility).filter(
@@ -591,7 +595,7 @@ export function AvatarMorphEditorPanels({
                   <AvatarMuscleVisibilityControls
                     visibility={muscleVisibility}
                     onChange={onMuscleVisibilityChange}
-                    defaultBaselinePct={muscleBaselinePct}
+                    inheritedVisibility={inheritedMuscleVisibility}
                     disabled={disabled}
                   />
                 ) : undefined;

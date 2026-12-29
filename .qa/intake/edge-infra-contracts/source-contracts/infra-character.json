@@ -29,7 +29,7 @@
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "sha256": "ef3c1d496576bc703cf99156a9a22c62e9377c7f7df0539a06474a6b4194e870"
+      "sha256": "def82edf8404fdafea88955d3e04b1155f9ceca09e6e56975333ccf6e606319c"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts",
@@ -367,7 +367,7 @@
     },
     {
       "path": "src/domains/character/avatar/creator-style-catalog.ts",
-      "sha256": "ac9fc58aa5f6127b1d911771ff603f4a187f8976527f09945e270ec5e2272020"
+      "sha256": "3420f9256cf93d9aa07bd42d9eef3fb876d8984edb0acb8d8322f14e12644a84"
     },
     {
       "path": "src/domains/character/avatar/creator-style-contract.ts",
@@ -467,7 +467,7 @@
     },
     {
       "path": "src/domains/character/avatar/index.ts",
-      "sha256": "49269ca3497d98af511414359e1f4bf80dbd1045cc045355f9ea393f6e7e927d"
+      "sha256": "fbe7c81c197e805ace95f7860b7ef594ce7c4f8b067cbfc604fcb06b1c6ee412"
     },
     {
       "path": "src/domains/character/avatar/item-avatar-fit-defaults.ts",
@@ -2143,8 +2143,8 @@
       "kind": "TypeAliasDeclaration",
       "name": "EyebrowTraitId",
       "path": "src/domains/character/avatar/creator-style-catalog.ts",
-      "line": 194,
-      "endLine": 194,
+      "line": 233,
+      "endLine": 233,
       "text": "export type EyebrowTraitId = (typeof EYEBROW_TRAIT_IDS)[number];"
     },
     {
@@ -9737,10 +9737,10 @@
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
       "line": 10,
-      "endLine": 10,
+      "endLine": 14,
       "module": "../../../domains/character/avatar",
       "resolvedPath": "src/domains/character/avatar/index.ts",
-      "expression": "import type { AvatarMuscleVisibilityMapV1, MuscleVisibilityKey } from '../../../domains/character/avatar';"
+      "expression": "import {\n  resolveDefaultMuscleRegionVisibility,\n  type AvatarMuscleVisibilityMapV1,\n  type MuscleVisibilityKey,\n} from '../../../domains/character/avatar';"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts",
@@ -12366,44 +12366,44 @@
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 12,
-      "endLine": 12,
+      "line": 16,
+      "endLine": 16,
       "text": "export type MasterVariantId = 'masculine' | 'feminine' | 'neutral';"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 14,
-      "endLine": 24,
+      "line": 18,
+      "endLine": 28,
       "text": "export interface MuscleSliderWeights {\n  muscleDefinition: number;\n  chestMuscle: number;\n  absDefinition: number;\n  shoulderMuscle: number;\n  backMuscle: number;\n  upperArmMuscle: number;\n  forearmMuscle: number;\n  thighMuscle: number;\n  calfMuscle: number;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 26,
-      "endLine": 38,
+      "line": 30,
+      "endLine": 42,
       "text": "export interface MuscleRegionIntensities {\n  chest: number;\n  abs: number;\n  shoulder: number;\n  upperArm: number;\n  forearm: number;\n  back: number;\n  glute: number;\n  thigh: number;\n  calf: number;\n  maxActive: number;\n  cacheKey: string;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 60,
-      "endLine": 66,
+      "line": 51,
+      "endLine": 57,
       "text": "export function inferMasterVariantFromUrl(url: string | null | undefined): MasterVariantId | null {\n  if (!url) return null;\n  if (url.includes('sagatree-master-masculine-v1')) return 'masculine';\n  if (url.includes('sagatree-master-feminine-v1')) return 'feminine';\n  if (url.includes('sagatree-master-neutral-v1')) return 'neutral';\n  return null;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 68,
-      "endLine": 83,
+      "line": 59,
+      "endLine": 74,
       "text": "export function extractMuscleWeightsFromBody(\n  body: Readonly<Record<string, number | undefined>> | undefined,\n): Partial<MuscleSliderWeights> {\n  if (!body) return {};\n  return {\n    muscleDefinition: body.muscleDefinition,\n    chestMuscle: body.chestMuscle,\n    absDefinition: body.absDefinition,\n    shoulderMuscle: body.shoulderMuscle,\n    backMuscle: body.backMuscle,\n    upperArmMuscle: body.upperArmMuscle,\n    forearmMuscle: body.forearmMuscle,\n    thighMuscle: body.thighMuscle,\n    calfMuscle: body.calfMuscle,\n  };\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 85,
-      "endLine": 120,
-      "text": "export function resolveMuscleRegionIntensities(\n  weights: Partial<MuscleSliderWeights> | undefined,\n  variant: MasterVariantId | null,\n  visibilityOverrides?: AvatarMuscleVisibilityMapV1,\n): MuscleRegionIntensities {\n  const base = variant === 'masculine' ? 0.36 : variant === 'feminine' ? 0.24 : 0.29;\n  const global = morphToRelief(weights?.muscleDefinition, base);\n\n  // Explicit per-region visibility (0..1) overrides global directly with NO Math.max/min lock.\n  // Legacy bipolar morph sliders also override global directly when moved off neutral.\n  const resolveRegion = (visKey: MuscleVisibilityKey, legacyMorphRaw?: number): number => {\n    if (visibilityOverrides && Object.prototype.hasOwnProperty.call(visibilityOverrides, visKey)) {\n      const ov = visibilityOverrides[visKey];\n      if (typeof ov === 'number' && Number.isFinite(ov)) return clamp01(ov);\n    }\n    if (typeof legacyMorphRaw === 'number' && Number.isFinite(legacyMorphRaw) && Math.abs(legacyMorphRaw) >= 0.005) {\n      return morphToRelief(legacyMorphRaw, base);\n    }\n    return global;\n  };\n\n  const chest = resolveRegion('chestDefinition', weights?.chestMuscle);\n  const abs = resolveRegion('absDefinition', weights?.absDefinition);\n  const shoulder = resolveRegion('shoulderDefinition', weights?.shoulderMuscle);\n  const upperArm = resolveRegion('upperArmDefinition', weights?.upperArmMuscle);\n  const forearm = resolveRegion('forearmDefinition', weights?.forearmMuscle);\n  const back = resolveRegion('backDefinition', weights?.backMuscle);\n  const glute = resolveRegion('gluteDefinition');\n  const thigh = resolveRegion('thighDefinition', weights?.thighMuscle);\n  const calf = resolveRegion('calfDefinition', weights?.calfMuscle);\n  const maxActive = Math.max(chest, abs, shoulder, upperArm, forearm, back, glute, thigh, calf);\n\n  const q = (v: number) => Math.round(v * 100);\n  const cacheKey = `${variant ?? 'none'}|${q(chest)},${q(abs)},${q(shoulder)},${q(upperArm)},${q(forearm)},${q(back)},${q(glute)},${q(thigh)},${q(calf)}`;\n  return { chest, abs, shoulder, upperArm, forearm, back, glute, thigh, calf, maxActive, cacheKey };\n}"
+      "line": 76,
+      "endLine": 109,
+      "text": "export function resolveMuscleRegionIntensities(\n  weights: Partial<MuscleSliderWeights> | undefined,\n  variant: MasterVariantId | null,\n  visibilityOverrides?: AvatarMuscleVisibilityMapV1,\n): MuscleRegionIntensities {\n  const inherited = resolveDefaultMuscleRegionVisibility(\n    weights as Readonly<Record<string, number | undefined>> | undefined,\n    variant,\n  );\n\n  // Explicit per-region visibility (0..1) overrides inherited morph relief directly with NO Math.max/min lock.\n  const resolveRegion = (visKey: MuscleVisibilityKey): number => {\n    if (visibilityOverrides && Object.prototype.hasOwnProperty.call(visibilityOverrides, visKey)) {\n      const ov = visibilityOverrides[visKey];\n      if (typeof ov === 'number' && Number.isFinite(ov)) return clamp01(ov);\n    }\n    return inherited[visKey];\n  };\n\n  const chest = resolveRegion('chestDefinition');\n  const abs = resolveRegion('absDefinition');\n  const shoulder = resolveRegion('shoulderDefinition');\n  const upperArm = resolveRegion('upperArmDefinition');\n  const forearm = resolveRegion('forearmDefinition');\n  const back = resolveRegion('backDefinition');\n  const glute = resolveRegion('gluteDefinition');\n  const thigh = resolveRegion('thighDefinition');\n  const calf = resolveRegion('calfDefinition');\n  const maxActive = Math.max(chest, abs, shoulder, upperArm, forearm, back, glute, thigh, calf);\n\n  const q = (v: number) => Math.round(v * 100);\n  const cacheKey = `${variant ?? 'none'}|${q(chest)},${q(abs)},${q(shoulder)},${q(upperArm)},${q(forearm)},${q(back)},${q(glute)},${q(thigh)},${q(calf)}`;\n  return { chest, abs, shoulder, upperArm, forearm, back, glute, thigh, calf, maxActive, cacheKey };\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 162,
-      "endLine": 398,
+      "line": 151,
+      "endLine": 387,
       "text": "export class AvatarMuscleReliefCache {\n  private variant: MasterVariantId | null = null;\n  private bundle: LoadedMuscleBundle | null = null;\n  private loadingVariant: MasterVariantId | null = null;\n  private failedVariant: MasterVariantId | null = null;\n  private loadToken = 0;\n  private disposed = false;\n\n  getVariant(): MasterVariantId | null {\n    return this.variant;\n  }\n\n  hasReadyBundle(variant: MasterVariantId | null): boolean {\n    return Boolean(variant && this.bundle && this.bundle.variant === variant);\n  }\n\n  ensureLoaded(variant: MasterVariantId | null, onReady: () => void): void {\n    if (this.disposed || !variant) return;\n    if (this.variant !== variant) {\n      this.failedVariant = null;\n    }\n    this.variant = variant;\n    // Cancel any stale in-flight request when reverting to an already-loaded variant (A->B->A race).\n    if (this.loadingVariant && this.loadingVariant !== variant) {\n      this.loadToken += 1;\n      this.loadingVariant = null;\n    }\n    if (this.bundle?.variant === variant || this.loadingVariant === variant || this.failedVariant === variant) {\n      return;\n    }\n    if (typeof Image === 'undefined' || typeof document === 'undefined') return;\n\n    this.loadingVariant = variant;\n    const token = ++this.loadToken;\n    const prefix = `${MUSCLE_MAP_BASE}/sagatree-master-${variant}-muscle`;\n\n    void Promise.all([\n      loadImg(`${prefix}-normal.jpg`),\n      loadImg(`${prefix}-ao.jpg`),\n      loadImg(`${prefix}-mask-a.png`),\n      loadImg(`${prefix}-mask-b.png`),\n      loadImg(`${prefix}-mask-c.png`),\n    ]).then(([normImg, aoImg, maskAImg, maskBImg, maskCImg]) => {\n      if (this.disposed || token !== this.loadToken) return;\n      this.loadingVariant = null;\n      if (!normImg || !aoImg || !maskAImg || !maskBImg || !maskCImg) {\n        this.failedVariant = variant;\n        return;\n      }\n      const normalData = readImagePixels(normImg, 1024);\n      const aoData = readImagePixels(aoImg, 1024);\n      const maskAData = readImagePixels(maskAImg, 512);\n      const maskBData = readImagePixels(maskBImg, 512);\n      const maskCData = readImagePixels(maskCImg, 512);\n      if (!normalData || !aoData || !maskAData || !maskBData || !maskCData) {\n        this.failedVariant = variant;\n        return;\n      }\n      this.failedVariant = null;\n      this.bundle = {\n        variant,\n        normalW: 1024,\n        normalH: 1024,\n        normalData,\n        aoData,\n        maskW: 512,\n        maskH: 512,\n        maskAData,\n        maskBData,\n        maskCData,\n      };\n      onReady();\n    });\n  }\n\n  /**\n   * Composite warm anatomical crease shading directly onto `skinAlbedoCtx` (works in BOTH\n   * Soft-Toon default mode & PBR mode — matches the warm peach-sienna shadows in Golden Refs).\n   */\n  compositeOntoSkinAlbedo(\n    ctx: CanvasRenderingContext2D,\n    size: number,\n    baseRgb: [number, number, number],\n    intensities: MuscleRegionIntensities,\n    isPbrMode: boolean,\n  ): void {\n    const b = this.bundle;\n    if (!b || intensities.maxActive < 0.01) return;\n\n    const img = ctx.getImageData(0, 0, size, size);\n    const px = img.data;\n    const strength = isPbrMode ? 0.42 : 0.52;\n    const lum = (0.2126 * baseRgb[0] + 0.7152 * baseRgb[1] + 0.0722 * baseRgb[2]) / 255;\n    // Scale warmth smoothly for pale, medium, deep & fantasy skin tones without gray mud.\n    const shadR = baseRgb[0] * (0.62 - 0.04 * lum);\n    const shadG = baseRgb[1] * (0.44 - 0.04 * lum);\n    const shadB = baseRgb[2] * (0.37 - 0.02 * lum);\n\n    const wChest = intensities.chest;\n    const wAbs = intensities.abs;\n    const wShoulder = intensities.shoulder;\n    const wUpperArm = intensities.upperArm;\n    const wForearm = intensities.forearm;\n    const wBack = intensities.back;\n    const wGlute = intensities.glute;\n    const wThigh = intensities.thigh;\n    const wCalf = intensities.calf;\n\n    const aoData = b.aoData;\n    const ma = b.maskAData;\n    const mb = b.maskBData;\n    const mc = b.maskCData;\n    const nStride = b.normalW;\n    const mStride = b.maskW;\n\n    for (let y = 0; y < size; y += 1) {\n      const sy = size === nStride ? y : Math.min(nStride - 1, Math.floor((y * nStride) / size));\n      const my = Math.min(mStride - 1, Math.floor((y * mStride) / size));\n      const rowP = y * size;\n      const rowN = sy * nStride;\n      const rowM = my * mStride;\n      for (let x = 0; x < size; x += 1) {\n        const sx = size === nStride ? x : Math.min(nStride - 1, Math.floor((x * nStride) / size));\n        const aoV = aoData[(rowN + sx) * 4];\n        if (aoV >= 250) continue; // fast skip: peak / flat skin!\n\n        const mx = Math.min(mStride - 1, Math.floor((x * mStride) / size));\n        const mIdx = (rowM + mx) * 4;\n        const localW =\n          (ma[mIdx] / 255) * wChest +\n          (ma[mIdx + 1] / 255) * wAbs +\n          (ma[mIdx + 2] / 255) * wShoulder +\n          (mb[mIdx] / 255) * wForearm +\n          (mb[mIdx + 1] / 255) * wThigh +\n          (mb[mIdx + 2] / 255) * wCalf +\n          (mc[mIdx] / 255) * wBack +\n          (mc[mIdx + 1] / 255) * wUpperArm +\n          (mc[mIdx + 2] / 255) * wGlute;\n        if (localW < 0.01) continue;\n\n        const crease = 1 - aoV / 255;\n        const t = Math.min(0.72, crease * Math.min(1.0, localW) * strength);\n        const pIdx = (rowP + x) * 4;\n        px[pIdx] = Math.round(px[pIdx] * (1 - t) + shadR * t);\n        px[pIdx + 1] = Math.round(px[pIdx + 1] * (1 - t) + shadG * t);\n        px[pIdx + 2] = Math.round(px[pIdx + 2] * (1 - t) + shadB * t);\n      }\n    }\n    ctx.putImageData(img, 0, 0);\n  }\n\n  /**\n   * Blend per-region muscle tangent normal onto `normalCtx` (using RNM-lite additive tangent delta).\n   */\n  compositeOntoSkinNormal(\n    ctx: CanvasRenderingContext2D,\n    size: number,\n    intensities: MuscleRegionIntensities,\n  ): void {\n    const b = this.bundle;\n    if (!b || intensities.maxActive < 0.01) return;\n\n    const img = ctx.getImageData(0, 0, size, size);\n    const px = img.data;\n    const nd = b.normalData;\n    const ma = b.maskAData;\n    const mb = b.maskBData;\n    const mc = b.maskCData;\n    const nStride = b.normalW;\n    const mStride = b.maskW;\n\n    const wChest = intensities.chest;\n    const wAbs = intensities.abs;\n    const wShoulder = intensities.shoulder;\n    const wUpperArm = intensities.upperArm;\n    const wForearm = intensities.forearm;\n    const wBack = intensities.back;\n    const wGlute = intensities.glute;\n    const wThigh = intensities.thigh;\n    const wCalf = intensities.calf;\n\n    for (let y = 0; y < size; y += 1) {\n      const sy = size === nStride ? y : Math.min(nStride - 1, Math.floor((y * nStride) / size));\n      const my = Math.min(mStride - 1, Math.floor((y * mStride) / size));\n      const rowP = y * size;\n      const rowN = sy * nStride;\n      const rowM = my * mStride;\n      for (let x = 0; x < size; x += 1) {\n        const sx = size === nStride ? x : Math.min(nStride - 1, Math.floor((x * nStride) / size));\n        const nIdx = (rowN + sx) * 4;\n        const dx = nd[nIdx] / 127.5 - 1;\n        const dy = nd[nIdx + 1] / 127.5 - 1;\n        if (Math.abs(dx) < 0.012 && Math.abs(dy) < 0.012) continue;\n\n        const mx = Math.min(mStride - 1, Math.floor((x * mStride) / size));\n        const mIdx = (rowM + mx) * 4;\n        const localW = Math.min(\n          1,\n          (ma[mIdx] / 255) * wChest +\n            (ma[mIdx + 1] / 255) * wAbs +\n            (ma[mIdx + 2] / 255) * wShoulder +\n            (mb[mIdx] / 255) * wForearm +\n            (mb[mIdx + 1] / 255) * wThigh +\n            (mb[mIdx + 2] / 255) * wCalf +\n            (mc[mIdx] / 255) * wBack +\n            (mc[mIdx + 1] / 255) * wUpperArm +\n            (mc[mIdx + 2] / 255) * wGlute,\n        );\n        if (localW < 0.01) continue;\n\n        const pIdx = (rowP + x) * 4;\n        const bx = px[pIdx] / 127.5 - 1 + dx * localW * 0.82;\n        const by = px[pIdx + 1] / 127.5 - 1 + dy * localW * 0.82;\n        const cx = Math.max(-0.92, Math.min(0.92, bx));\n        const cy = Math.max(-0.92, Math.min(0.92, by));\n        const cz = Math.sqrt(Math.max(0.16, 1 - cx * cx - cy * cy));\n        px[pIdx] = Math.round((cx * 0.5 + 0.5) * 255);\n        px[pIdx + 1] = Math.round((cy * 0.5 + 0.5) * 255);\n        px[pIdx + 2] = Math.round((cz * 0.5 + 0.5) * 255);\n      }\n    }\n    ctx.putImageData(img, 0, 0);\n  }\n\n  reset(): void {\n    this.loadToken += 1;\n    this.bundle = null;\n    this.loadingVariant = null;\n    this.failedVariant = null;\n    this.variant = null;\n  }\n\n  dispose(): void {\n    this.disposed = true;\n    this.reset();\n  }\n}"
     },
     {
@@ -14798,141 +14798,134 @@
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 42,
-      "endLine": 45,
+      "line": 46,
+      "endLine": 49,
       "name": "clamp01",
       "text": "function clamp01(v: number): number {\n  if (!Number.isFinite(v)) return 0;\n  return v <= 0 ? 0 : v >= 1 ? 1 : v;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 53,
-      "endLine": 58,
-      "name": "morphToRelief",
-      "text": "function morphToRelief(raw: number | undefined, baseline: number): number {\n  if (typeof raw !== 'number' || !Number.isFinite(raw)) return baseline;\n  const clamped = Math.max(-1, Math.min(1, raw));\n  if (clamped >= 0) return clamp01(baseline + (1 - baseline) * clamped);\n  return clamp01(baseline * (1 + clamped));\n}"
-    },
-    {
-      "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 60,
-      "endLine": 66,
+      "line": 51,
+      "endLine": 57,
       "name": "inferMasterVariantFromUrl",
       "text": "export function inferMasterVariantFromUrl(url: string | null | undefined): MasterVariantId | null {\n  if (!url) return null;\n  if (url.includes('sagatree-master-masculine-v1')) return 'masculine';\n  if (url.includes('sagatree-master-feminine-v1')) return 'feminine';\n  if (url.includes('sagatree-master-neutral-v1')) return 'neutral';\n  return null;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 68,
-      "endLine": 83,
+      "line": 59,
+      "endLine": 74,
       "name": "extractMuscleWeightsFromBody",
       "text": "export function extractMuscleWeightsFromBody(\n  body: Readonly<Record<string, number | undefined>> | undefined,\n): Partial<MuscleSliderWeights> {\n  if (!body) return {};\n  return {\n    muscleDefinition: body.muscleDefinition,\n    chestMuscle: body.chestMuscle,\n    absDefinition: body.absDefinition,\n    shoulderMuscle: body.shoulderMuscle,\n    backMuscle: body.backMuscle,\n    upperArmMuscle: body.upperArmMuscle,\n    forearmMuscle: body.forearmMuscle,\n    thighMuscle: body.thighMuscle,\n    calfMuscle: body.calfMuscle,\n  };\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 85,
-      "endLine": 120,
+      "line": 76,
+      "endLine": 109,
       "name": "resolveMuscleRegionIntensities",
-      "text": "export function resolveMuscleRegionIntensities(\n  weights: Partial<MuscleSliderWeights> | undefined,\n  variant: MasterVariantId | null,\n  visibilityOverrides?: AvatarMuscleVisibilityMapV1,\n): MuscleRegionIntensities {\n  const base = variant === 'masculine' ? 0.36 : variant === 'feminine' ? 0.24 : 0.29;\n  const global = morphToRelief(weights?.muscleDefinition, base);\n\n  // Explicit per-region visibility (0..1) overrides global directly with NO Math.max/min lock.\n  // Legacy bipolar morph sliders also override global directly when moved off neutral.\n  const resolveRegion = (visKey: MuscleVisibilityKey, legacyMorphRaw?: number): number => {\n    if (visibilityOverrides && Object.prototype.hasOwnProperty.call(visibilityOverrides, visKey)) {\n      const ov = visibilityOverrides[visKey];\n      if (typeof ov === 'number' && Number.isFinite(ov)) return clamp01(ov);\n    }\n    if (typeof legacyMorphRaw === 'number' && Number.isFinite(legacyMorphRaw) && Math.abs(legacyMorphRaw) >= 0.005) {\n      return morphToRelief(legacyMorphRaw, base);\n    }\n    return global;\n  };\n\n  const chest = resolveRegion('chestDefinition', weights?.chestMuscle);\n  const abs = resolveRegion('absDefinition', weights?.absDefinition);\n  const shoulder = resolveRegion('shoulderDefinition', weights?.shoulderMuscle);\n  const upperArm = resolveRegion('upperArmDefinition', weights?.upperArmMuscle);\n  const forearm = resolveRegion('forearmDefinition', weights?.forearmMuscle);\n  const back = resolveRegion('backDefinition', weights?.backMuscle);\n  const glute = resolveRegion('gluteDefinition');\n  const thigh = resolveRegion('thighDefinition', weights?.thighMuscle);\n  const calf = resolveRegion('calfDefinition', weights?.calfMuscle);\n  const maxActive = Math.max(chest, abs, shoulder, upperArm, forearm, back, glute, thigh, calf);\n\n  const q = (v: number) => Math.round(v * 100);\n  const cacheKey = `${variant ?? 'none'}|${q(chest)},${q(abs)},${q(shoulder)},${q(upperArm)},${q(forearm)},${q(back)},${q(glute)},${q(thigh)},${q(calf)}`;\n  return { chest, abs, shoulder, upperArm, forearm, back, glute, thigh, calf, maxActive, cacheKey };\n}"
+      "text": "export function resolveMuscleRegionIntensities(\n  weights: Partial<MuscleSliderWeights> | undefined,\n  variant: MasterVariantId | null,\n  visibilityOverrides?: AvatarMuscleVisibilityMapV1,\n): MuscleRegionIntensities {\n  const inherited = resolveDefaultMuscleRegionVisibility(\n    weights as Readonly<Record<string, number | undefined>> | undefined,\n    variant,\n  );\n\n  // Explicit per-region visibility (0..1) overrides inherited morph relief directly with NO Math.max/min lock.\n  const resolveRegion = (visKey: MuscleVisibilityKey): number => {\n    if (visibilityOverrides && Object.prototype.hasOwnProperty.call(visibilityOverrides, visKey)) {\n      const ov = visibilityOverrides[visKey];\n      if (typeof ov === 'number' && Number.isFinite(ov)) return clamp01(ov);\n    }\n    return inherited[visKey];\n  };\n\n  const chest = resolveRegion('chestDefinition');\n  const abs = resolveRegion('absDefinition');\n  const shoulder = resolveRegion('shoulderDefinition');\n  const upperArm = resolveRegion('upperArmDefinition');\n  const forearm = resolveRegion('forearmDefinition');\n  const back = resolveRegion('backDefinition');\n  const glute = resolveRegion('gluteDefinition');\n  const thigh = resolveRegion('thighDefinition');\n  const calf = resolveRegion('calfDefinition');\n  const maxActive = Math.max(chest, abs, shoulder, upperArm, forearm, back, glute, thigh, calf);\n\n  const q = (v: number) => Math.round(v * 100);\n  const cacheKey = `${variant ?? 'none'}|${q(chest)},${q(abs)},${q(shoulder)},${q(upperArm)},${q(forearm)},${q(back)},${q(glute)},${q(thigh)},${q(calf)}`;\n  return { chest, abs, shoulder, upperArm, forearm, back, glute, thigh, calf, maxActive, cacheKey };\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 95,
-      "endLine": 104,
+      "line": 87,
+      "endLine": 93,
       "name": "resolveRegion",
-      "text": "(visKey: MuscleVisibilityKey, legacyMorphRaw?: number): number => {\n    if (visibilityOverrides && Object.prototype.hasOwnProperty.call(visibilityOverrides, visKey)) {\n      const ov = visibilityOverrides[visKey];\n      if (typeof ov === 'number' && Number.isFinite(ov)) return clamp01(ov);\n    }\n    if (typeof legacyMorphRaw === 'number' && Number.isFinite(legacyMorphRaw) && Math.abs(legacyMorphRaw) >= 0.005) {\n      return morphToRelief(legacyMorphRaw, base);\n    }\n    return global;\n  }"
+      "text": "(visKey: MuscleVisibilityKey): number => {\n    if (visibilityOverrides && Object.prototype.hasOwnProperty.call(visibilityOverrides, visKey)) {\n      const ov = visibilityOverrides[visKey];\n      if (typeof ov === 'number' && Number.isFinite(ov)) return clamp01(ov);\n    }\n    return inherited[visKey];\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 117,
-      "endLine": 117,
+      "line": 106,
+      "endLine": 106,
       "name": "q",
       "text": "(v: number) => Math.round(v * 100)"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 135,
-      "endLine": 150,
+      "line": 124,
+      "endLine": 139,
       "name": "readImagePixels",
       "text": "function readImagePixels(img: HTMLImageElement, targetSize: number): Uint8ClampedArray | null {\n  const c = document.createElement('canvas');\n  try {\n    c.width = targetSize;\n    c.height = targetSize;\n    const ctx = c.getContext('2d');\n    if (!ctx) return null;\n    ctx.drawImage(img, 0, 0, targetSize, targetSize);\n    return ctx.getImageData(0, 0, targetSize, targetSize).data;\n  } catch {\n    return null;\n  } finally {\n    c.width = 0;\n    c.height = 0;\n  }\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 152,
-      "endLine": 160,
+      "line": 141,
+      "endLine": 149,
       "name": "loadImg",
       "text": "function loadImg(url: string): Promise<HTMLImageElement | null> {\n  return new Promise((resolve) => {\n    const img = new Image();\n    img.crossOrigin = 'anonymous';\n    img.onload = () => resolve(img);\n    img.onerror = () => resolve(null);\n    img.src = url;\n  });\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 153,
-      "endLine": 159,
+      "line": 142,
+      "endLine": 148,
       "name": "callback",
       "text": "(resolve) => {\n    const img = new Image();\n    img.crossOrigin = 'anonymous';\n    img.onload = () => resolve(img);\n    img.onerror = () => resolve(null);\n    img.src = url;\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 156,
-      "endLine": 156,
+      "line": 145,
+      "endLine": 145,
       "name": "callback",
       "text": "() => resolve(img)"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 157,
-      "endLine": 157,
+      "line": 146,
+      "endLine": 146,
       "name": "callback",
       "text": "() => resolve(null)"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 170,
-      "endLine": 172,
+      "line": 159,
+      "endLine": 161,
       "name": "getVariant",
       "text": "getVariant(): MasterVariantId | null {\n    return this.variant;\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 174,
-      "endLine": 176,
+      "line": 163,
+      "endLine": 165,
       "name": "hasReadyBundle",
       "text": "hasReadyBundle(variant: MasterVariantId | null): boolean {\n    return Boolean(variant && this.bundle && this.bundle.variant === variant);\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 178,
-      "endLine": 235,
+      "line": 167,
+      "endLine": 224,
       "name": "ensureLoaded",
       "text": "ensureLoaded(variant: MasterVariantId | null, onReady: () => void): void {\n    if (this.disposed || !variant) return;\n    if (this.variant !== variant) {\n      this.failedVariant = null;\n    }\n    this.variant = variant;\n    // Cancel any stale in-flight request when reverting to an already-loaded variant (A->B->A race).\n    if (this.loadingVariant && this.loadingVariant !== variant) {\n      this.loadToken += 1;\n      this.loadingVariant = null;\n    }\n    if (this.bundle?.variant === variant || this.loadingVariant === variant || this.failedVariant === variant) {\n      return;\n    }\n    if (typeof Image === 'undefined' || typeof document === 'undefined') return;\n\n    this.loadingVariant = variant;\n    const token = ++this.loadToken;\n    const prefix = `${MUSCLE_MAP_BASE}/sagatree-master-${variant}-muscle`;\n\n    void Promise.all([\n      loadImg(`${prefix}-normal.jpg`),\n      loadImg(`${prefix}-ao.jpg`),\n      loadImg(`${prefix}-mask-a.png`),\n      loadImg(`${prefix}-mask-b.png`),\n      loadImg(`${prefix}-mask-c.png`),\n    ]).then(([normImg, aoImg, maskAImg, maskBImg, maskCImg]) => {\n      if (this.disposed || token !== this.loadToken) return;\n      this.loadingVariant = null;\n      if (!normImg || !aoImg || !maskAImg || !maskBImg || !maskCImg) {\n        this.failedVariant = variant;\n        return;\n      }\n      const normalData = readImagePixels(normImg, 1024);\n      const aoData = readImagePixels(aoImg, 1024);\n      const maskAData = readImagePixels(maskAImg, 512);\n      const maskBData = readImagePixels(maskBImg, 512);\n      const maskCData = readImagePixels(maskCImg, 512);\n      if (!normalData || !aoData || !maskAData || !maskBData || !maskCData) {\n        this.failedVariant = variant;\n        return;\n      }\n      this.failedVariant = null;\n      this.bundle = {\n        variant,\n        normalW: 1024,\n        normalH: 1024,\n        normalData,\n        aoData,\n        maskW: 512,\n        maskH: 512,\n        maskAData,\n        maskBData,\n        maskCData,\n      };\n      onReady();\n    });\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 204,
-      "endLine": 234,
+      "line": 193,
+      "endLine": 223,
       "name": "callback",
       "text": "([normImg, aoImg, maskAImg, maskBImg, maskCImg]) => {\n      if (this.disposed || token !== this.loadToken) return;\n      this.loadingVariant = null;\n      if (!normImg || !aoImg || !maskAImg || !maskBImg || !maskCImg) {\n        this.failedVariant = variant;\n        return;\n      }\n      const normalData = readImagePixels(normImg, 1024);\n      const aoData = readImagePixels(aoImg, 1024);\n      const maskAData = readImagePixels(maskAImg, 512);\n      const maskBData = readImagePixels(maskBImg, 512);\n      const maskCData = readImagePixels(maskCImg, 512);\n      if (!normalData || !aoData || !maskAData || !maskBData || !maskCData) {\n        this.failedVariant = variant;\n        return;\n      }\n      this.failedVariant = null;\n      this.bundle = {\n        variant,\n        normalW: 1024,\n        normalH: 1024,\n        normalData,\n        aoData,\n        maskW: 512,\n        maskH: 512,\n        maskAData,\n        maskBData,\n        maskCData,\n      };\n      onReady();\n    }"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 241,
-      "endLine": 311,
+      "line": 230,
+      "endLine": 300,
       "name": "compositeOntoSkinAlbedo",
       "text": "compositeOntoSkinAlbedo(\n    ctx: CanvasRenderingContext2D,\n    size: number,\n    baseRgb: [number, number, number],\n    intensities: MuscleRegionIntensities,\n    isPbrMode: boolean,\n  ): void {\n    const b = this.bundle;\n    if (!b || intensities.maxActive < 0.01) return;\n\n    const img = ctx.getImageData(0, 0, size, size);\n    const px = img.data;\n    const strength = isPbrMode ? 0.42 : 0.52;\n    const lum = (0.2126 * baseRgb[0] + 0.7152 * baseRgb[1] + 0.0722 * baseRgb[2]) / 255;\n    // Scale warmth smoothly for pale, medium, deep & fantasy skin tones without gray mud.\n    const shadR = baseRgb[0] * (0.62 - 0.04 * lum);\n    const shadG = baseRgb[1] * (0.44 - 0.04 * lum);\n    const shadB = baseRgb[2] * (0.37 - 0.02 * lum);\n\n    const wChest = intensities.chest;\n    const wAbs = intensities.abs;\n    const wShoulder = intensities.shoulder;\n    const wUpperArm = intensities.upperArm;\n    const wForearm = intensities.forearm;\n    const wBack = intensities.back;\n    const wGlute = intensities.glute;\n    const wThigh = intensities.thigh;\n    const wCalf = intensities.calf;\n\n    const aoData = b.aoData;\n    const ma = b.maskAData;\n    const mb = b.maskBData;\n    const mc = b.maskCData;\n    const nStride = b.normalW;\n    const mStride = b.maskW;\n\n    for (let y = 0; y < size; y += 1) {\n      const sy = size === nStride ? y : Math.min(nStride - 1, Math.floor((y * nStride) / size));\n      const my = Math.min(mStride - 1, Math.floor((y * mStride) / size));\n      const rowP = y * size;\n      const rowN = sy * nStride;\n      const rowM = my * mStride;\n      for (let x = 0; x < size; x += 1) {\n        const sx = size === nStride ? x : Math.min(nStride - 1, Math.floor((x * nStride) / size));\n        const aoV = aoData[(rowN + sx) * 4];\n        if (aoV >= 250) continue; // fast skip: peak / flat skin!\n\n        const mx = Math.min(mStride - 1, Math.floor((x * mStride) / size));\n        const mIdx = (rowM + mx) * 4;\n        const localW =\n          (ma[mIdx] / 255) * wChest +\n          (ma[mIdx + 1] / 255) * wAbs +\n          (ma[mIdx + 2] / 255) * wShoulder +\n          (mb[mIdx] / 255) * wForearm +\n          (mb[mIdx + 1] / 255) * wThigh +\n          (mb[mIdx + 2] / 255) * wCalf +\n          (mc[mIdx] / 255) * wBack +\n          (mc[mIdx + 1] / 255) * wUpperArm +\n          (mc[mIdx + 2] / 255) * wGlute;\n        if (localW < 0.01) continue;\n\n        const crease = 1 - aoV / 255;\n        const t = Math.min(0.72, crease * Math.min(1.0, localW) * strength);\n        const pIdx = (rowP + x) * 4;\n        px[pIdx] = Math.round(px[pIdx] * (1 - t) + shadR * t);\n        px[pIdx + 1] = Math.round(px[pIdx + 1] * (1 - t) + shadG * t);\n        px[pIdx + 2] = Math.round(px[pIdx + 2] * (1 - t) + shadB * t);\n      }\n    }\n    ctx.putImageData(img, 0, 0);\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 316,
-      "endLine": 384,
+      "line": 305,
+      "endLine": 373,
       "name": "compositeOntoSkinNormal",
       "text": "compositeOntoSkinNormal(\n    ctx: CanvasRenderingContext2D,\n    size: number,\n    intensities: MuscleRegionIntensities,\n  ): void {\n    const b = this.bundle;\n    if (!b || intensities.maxActive < 0.01) return;\n\n    const img = ctx.getImageData(0, 0, size, size);\n    const px = img.data;\n    const nd = b.normalData;\n    const ma = b.maskAData;\n    const mb = b.maskBData;\n    const mc = b.maskCData;\n    const nStride = b.normalW;\n    const mStride = b.maskW;\n\n    const wChest = intensities.chest;\n    const wAbs = intensities.abs;\n    const wShoulder = intensities.shoulder;\n    const wUpperArm = intensities.upperArm;\n    const wForearm = intensities.forearm;\n    const wBack = intensities.back;\n    const wGlute = intensities.glute;\n    const wThigh = intensities.thigh;\n    const wCalf = intensities.calf;\n\n    for (let y = 0; y < size; y += 1) {\n      const sy = size === nStride ? y : Math.min(nStride - 1, Math.floor((y * nStride) / size));\n      const my = Math.min(mStride - 1, Math.floor((y * mStride) / size));\n      const rowP = y * size;\n      const rowN = sy * nStride;\n      const rowM = my * mStride;\n      for (let x = 0; x < size; x += 1) {\n        const sx = size === nStride ? x : Math.min(nStride - 1, Math.floor((x * nStride) / size));\n        const nIdx = (rowN + sx) * 4;\n        const dx = nd[nIdx] / 127.5 - 1;\n        const dy = nd[nIdx + 1] / 127.5 - 1;\n        if (Math.abs(dx) < 0.012 && Math.abs(dy) < 0.012) continue;\n\n        const mx = Math.min(mStride - 1, Math.floor((x * mStride) / size));\n        const mIdx = (rowM + mx) * 4;\n        const localW = Math.min(\n          1,\n          (ma[mIdx] / 255) * wChest +\n            (ma[mIdx + 1] / 255) * wAbs +\n            (ma[mIdx + 2] / 255) * wShoulder +\n            (mb[mIdx] / 255) * wForearm +\n            (mb[mIdx + 1] / 255) * wThigh +\n            (mb[mIdx + 2] / 255) * wCalf +\n            (mc[mIdx] / 255) * wBack +\n            (mc[mIdx + 1] / 255) * wUpperArm +\n            (mc[mIdx + 2] / 255) * wGlute,\n        );\n        if (localW < 0.01) continue;\n\n        const pIdx = (rowP + x) * 4;\n        const bx = px[pIdx] / 127.5 - 1 + dx * localW * 0.82;\n        const by = px[pIdx + 1] / 127.5 - 1 + dy * localW * 0.82;\n        const cx = Math.max(-0.92, Math.min(0.92, bx));\n        const cy = Math.max(-0.92, Math.min(0.92, by));\n        const cz = Math.sqrt(Math.max(0.16, 1 - cx * cx - cy * cy));\n        px[pIdx] = Math.round((cx * 0.5 + 0.5) * 255);\n        px[pIdx + 1] = Math.round((cy * 0.5 + 0.5) * 255);\n        px[pIdx + 2] = Math.round((cz * 0.5 + 0.5) * 255);\n      }\n    }\n    ctx.putImageData(img, 0, 0);\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 386,
-      "endLine": 392,
+      "line": 375,
+      "endLine": 381,
       "name": "reset",
       "text": "reset(): void {\n    this.loadToken += 1;\n    this.bundle = null;\n    this.loadingVariant = null;\n    this.failedVariant = null;\n    this.variant = null;\n  }"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
-      "line": 394,
-      "endLine": 397,
+      "line": 383,
+      "endLine": 386,
       "name": "dispose",
       "text": "dispose(): void {\n    this.disposed = true;\n    this.reset();\n  }"
     },
