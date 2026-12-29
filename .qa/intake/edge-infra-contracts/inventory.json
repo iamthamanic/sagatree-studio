@@ -41575,7 +41575,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts",
-            "sha256": "cb4d706dfadfc14df0966e1ff68c9609e76907ca2a1bc4618c1efbee8c8a11bc"
+            "sha256": "0c8b7e5ebc23513277dde303f8614c64f5e75b586ed21b78ff2b7b4f809c8f5d"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terrain-brush.ts",
@@ -41671,7 +41671,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "43f58db3e4d8267d67d17980fa1d6f475e3ea77c1689d5bd284b956889468255",
+      "sourceContractSha256": "dfd8e5357cd74d3f9eb24b8cf94598c2f86985210f49e7016c34e5ee38abb081",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -45030,7 +45030,7 @@
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts",
           "line": 109,
-          "endLine": 225,
+          "endLine": 235,
           "name": "bakeTerrainChunkSurfaceChannels"
         },
         {
@@ -45041,20 +45041,26 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts",
-          "line": 231,
-          "endLine": 274,
+          "line": 173,
+          "endLine": 177,
+          "name": "hCached"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts",
+          "line": 241,
+          "endLine": 284,
           "name": "worldBoundsToDirtyPixelRect"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts",
-          "line": 285,
-          "endLine": 421,
+          "line": 295,
+          "endLine": 431,
           "name": "bakeWorldHeightTexDerivedChannels"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts",
-          "line": 374,
-          "endLine": 378,
+          "line": 384,
+          "endLine": 388,
           "name": "readFullH"
         },
         {

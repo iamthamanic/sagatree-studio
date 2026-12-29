@@ -134,27 +134,33 @@ export function bakeTerrainChunkSurfaceChannels(params: {
     return finiteOr(heights[cr * stride + cc], 0);
   };
 
-  // 1) Cross-chunk padded signed distance field so inland/coastal borders have ZERO SDF seam
-  // Preserve full world-space SDF radius on fine chunks (cap 64 covers down to ~0.28 wu/cell).
+  // 1) Cross-chunk padded height + SDF cache so inland/coastal borders have ZERO SDF seam
+  //    and every outside height sample is fetched AT MOST ONCE (never re-sampled in the 8-dir AO march).
+  //    Preserve full world-space SDF radius on fine chunks (cap 64 covers down to ~0.28 wu/cell).
   const minStep = Math.min(stepX, stepZ);
+  const maxHorizonRadius = TERRAIN_BAKE_HORIZON_RADIUS_CELLS;
   const sdfPad = sampleOutside
     ? Math.max(1, Math.min(64, Math.ceil(TERRAIN_BAKE_CHUNK_COAST_MAX_WU / minStep) + 1))
     : 0;
-  const padW = stride + sdfPad * 2;
+  const pad = Math.max(sdfPad, sampleOutside ? maxHorizonRadius : 0);
+  const padW = stride + pad * 2;
   const padCount = padW * padW;
   const scratch = ensureScratch(padCount);
+  const hBuf = scratch.h;
   const landDist = scratch.land;
   const seaDist = scratch.sea;
   const BIG = 1e6;
   const diag = Math.hypot(stepX, stepZ);
 
   for (let pr = 0; pr < padW; pr += 1) {
-    const r = pr - sdfPad;
+    const r = pr - pad;
     const rowOff = pr * padW;
     for (let pc = 0; pc < padW; pc += 1) {
-      const c = pc - sdfPad;
-      const isLand = hAt(c, r) >= waterLevel;
+      const c = pc - pad;
+      const h = hAt(c, r);
+      const isLand = h >= waterLevel;
       const idx = rowOff + pc;
+      hBuf[idx] = h;
       landDist[idx] = isLand ? BIG : 0;
       seaDist[idx] = isLand ? 0 : BIG;
     }
@@ -164,18 +170,22 @@ export function bakeTerrainChunkSurfaceChannels(params: {
 
   const invCoastMax = 1 / TERRAIN_BAKE_CHUNK_COAST_MAX_WU;
   const subCellOffset = 0.5 * minStep;
-  const maxHorizonRadius = TERRAIN_BAKE_HORIZON_RADIUS_CELLS;
+  const hCached = (c: number, r: number): number => {
+    const pc = Math.max(0, Math.min(padW - 1, c + pad));
+    const pr = Math.max(0, Math.min(padW - 1, r + pad));
+    return hBuf[pr * padW + pc]!;
+  };
 
   for (let r = 0; r <= res; r += 1) {
-    const pRowOff = (r + sdfPad) * padW;
+    const pRowOff = (r + pad) * padW;
     for (let c = 0; c <= res; c += 1) {
       const idx = r * stride + c;
-      const pIdx = pRowOff + (c + sdfPad);
-      const h0 = hAt(c, r);
-      const hL = hAt(c - 1, r);
-      const hR = hAt(c + 1, r);
-      const hU = hAt(c, r - 1);
-      const hD = hAt(c, r + 1);
+      const pIdx = pRowOff + (c + pad);
+      const h0 = hBuf[pIdx]!;
+      const hL = hCached(c - 1, r);
+      const hR = hCached(c + 1, r);
+      const hU = hCached(c, r - 1);
+      const hD = hCached(c, r + 1);
 
       // 8-direction integer-ring horizon occlusion (time-independent ambient darkening)
       let occSum = 0;
@@ -185,7 +195,7 @@ export function bakeTerrainChunkSurfaceChannels(params: {
         for (let step = 1; step <= maxHorizonRadius; step += 1) {
           const sc = c + dx * step;
           const sr = r + dz * step;
-          const hs = hAt(sc, sr);
+          const hs = hCached(sc, sr);
           const dh = hs - h0;
           if (dh > 0) {
             const distWu = Math.max(avgStep * 0.5, Math.hypot((sc - c) * stepX, (sr - r) * stepZ));
@@ -211,7 +221,7 @@ export function bakeTerrainChunkSurfaceChannels(params: {
       // Local Laplacian cavity (`0.5` flat, `< 0.5` concave hollow/crater, `> 0.5` ridge)
       const avgNeighbors =
         0.25 * (hL + hR + hU + hD) * 0.65 +
-        0.25 * (hAt(c - 1, r - 1) + hAt(c + 1, r - 1) + hAt(c - 1, r + 1) + hAt(c + 1, r + 1)) * 0.35;
+        0.25 * (hCached(c - 1, r - 1) + hCached(c + 1, r - 1) + hCached(c - 1, r + 1) + hCached(c + 1, r + 1)) * 0.35;
       const lap = (h0 - avgNeighbors) / Math.max(0.5, avgStep);
       const cavity = Math.max(0, Math.min(1, 0.5 + Math.max(-0.5, Math.min(0.5, lap * 0.85))));
 
