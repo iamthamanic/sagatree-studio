@@ -26,6 +26,7 @@ import {
   Check,
   Copy,
   Folders,
+  Scales,
 } from '@phosphor-icons/react';
 import { useAuth } from '../../lib/auth-context';
 import { useLocale, type Locale } from '../../lib/i18n';
@@ -40,6 +41,11 @@ import {
 import { AiProviderCredentialsPanel } from './AiProviderCredentialsPanel';
 import { OllamaOrganizePanel } from './OllamaOrganizePanel';
 import { AccountAvatarSection } from './AccountAvatarSection';
+import { LicensesAttributionDialog } from './LicensesAttributionDialog';
+import {
+  SRD_5_2_LICENSE,
+  SRD_5_2_VERSION,
+} from '../../domains/rules/dnd5e';
 import { DEFERRED_SETTING_HINT_DE } from '../../domains/session/contracts/production-ux-integrity';
 import { AibertoAppearanceSettings, isAibertoCompanionEnabled } from '../ai-assistant';
 
@@ -58,6 +64,7 @@ export function Profile() {
   const [settingsTab, setSettingsTab] = useState<SettingsTabId>(readSettingsTabFromLocation);
   const [aiSubTab, setAiSubTab] = useState<AiSubTab>('organize');
   const [userIdCopied, setUserIdCopied] = useState(false);
+  const [licensesOpen, setLicensesOpen] = useState(false);
 
   // Keep tab + URL in sync (`/settings/ai`, legacy `/profile`, bare `/settings`).
   useEffect(() => {
@@ -232,6 +239,36 @@ export function Profile() {
                 </Button>
               </CardContent>
             </Card>
+            <Card className="mt-4">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex flex-wrap items-center gap-2 text-base md:text-lg">
+                  <Scales className="size-5 shrink-0" aria-hidden />
+                  <span>{t('shellHub.licenses.cardTitle')}</span>
+                </CardTitle>
+                <CardDescription className="text-xs md:text-sm">
+                  {t('shellHub.licenses.cardDescription')}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className="font-mono text-xs text-muted-foreground">
+                  {t('shellHub.licenses.srdBadge', {
+                    version: SRD_5_2_VERSION,
+                    license: SRD_5_2_LICENSE,
+                  })}
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-11 w-full"
+                  onClick={() => setLicensesOpen(true)}
+                  data-open-licenses-dialog
+                >
+                  <Scales className="mr-2 size-4 shrink-0" aria-hidden />
+                  {t('shellHub.licenses.openButton')}
+                </Button>
+              </CardContent>
+            </Card>
+            <LicensesAttributionDialog open={licensesOpen} onOpenChange={setLicensesOpen} />
           </TabsContent>
 
           <TabsContent value="appearance">
