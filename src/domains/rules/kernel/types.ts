@@ -308,6 +308,43 @@ export interface RulesetCombatApi {
   readonly applyDamage: (input: DamageApplicationInput) => DamageApplicationResult;
 }
 
+export interface RulesetContentExtensionIssue {
+  readonly path: string;
+  readonly code: string;
+  readonly message: string;
+  readonly severity: 'error' | 'warning';
+}
+
+export interface RulesetContentExtensionEntryInput {
+  readonly id: string;
+  readonly kind: string;
+  readonly name: string;
+  readonly rank?: number;
+  readonly minimumLevel?: number;
+  readonly minimumLowerSourceAbilities?: number;
+  readonly source?: string;
+  readonly specializationBonus?: number;
+  readonly resistance?: string;
+  readonly diceFormulas?: readonly string[];
+  readonly averageDamage?: number | null;
+  readonly targetCount?: number;
+  readonly fixedCoreConflictId?: string | null;
+}
+
+export interface RulesetContentExtensionApi {
+  readonly supportedEntryKinds: readonly string[];
+  readonly rankMinimumLevels: Readonly<Record<number, number>>;
+  readonly rankMinimumLowerSourceAbilities: Readonly<Record<number, number>>;
+  readonly rankDamageGuidance: Readonly<Record<number, number>>;
+  readonly maxSpecializationBonus: number;
+  readonly resistances: readonly string[];
+  readonly fixedCoreAbilityIds: readonly string[];
+  readonly validateDiceFormula: (formula: string) => { readonly ok: true; readonly normalized: string } | { readonly ok: false; readonly code: string; readonly message: string };
+  readonly validateEntryForRuleset: (
+    entry: RulesetContentExtensionEntryInput,
+  ) => readonly RulesetContentExtensionIssue[];
+}
+
 export interface RulesetPackage {
   readonly key: RulesetKey;
   readonly label: string;
@@ -317,6 +354,7 @@ export interface RulesetPackage {
   readonly dice: RulesetDiceApi;
   readonly character: RulesetCharacterApi;
   readonly combat: RulesetCombatApi;
+  readonly contentExtension?: RulesetContentExtensionApi;
 }
 
 export interface RulesetRegisterOptions {
