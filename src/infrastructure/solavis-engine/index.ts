@@ -24,11 +24,17 @@ export {
 
 export {
   SolavisSceneIblCache,
+  computeSolavisGroundBounceColor,
   createSolavisEquirectangularEnvMap,
+  createSolavisEquirectangularEnvTarget,
+  createSolavisGroundBounceEnvMap,
+  createSolavisGroundBounceEnvTarget,
   createSolavisHdriIblController,
   createSolavisNeutralStudioIbl,
+  type SolavisGroundBounceOptions,
   type SolavisHdriIblController,
   type SolavisNeutralStudioIblHandle,
+  type SolavisTimeOfDay,
 } from './ibl';
 
 export {
@@ -250,3 +256,26 @@ export {
   type SolavisShrubVariant,
   type SolavisWorldRoadsGroupInput,
 } from './world-roads';
+
+export {
+  SOLAVIS_WORLD_IMPOSTOR_CAPS,
+  SolavisWorldImpostorForest,
+  type SolavisImpostorTreeSample,
+  type SolavisImpostorUniforms,
+  type SolavisWorldImpostorStats,
+} from './world-impostor-forest';
+
+export {
+  SOLAVIS_FOCUS_RUG_CAPS,
+  SOLAVIS_FOCUS_RUG_MAX_SPAN,
+  SolavisWorldFocusRug,
+  type SolavisFocusRugPointSample,
+  type SolavisFocusRugStats,
+  type SolavisFocusRugSyncInput,
+} from './world-focus-rug';
+
+export {
+  computeSolavisWorldAerialPerspective,
+  type SolavisAerialPerspectiveInput,
+  type SolavisAerialPerspectiveResult,
+} from './world-atmosphere';

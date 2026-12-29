@@ -566,6 +566,23 @@ export function syncTerraConaRegionalForests(
 
     const group = new THREE.Group();
     group.name = 'atlas3:terra-cona-regional-forests';
+    let maxTreeDist = 0;
+    for (let i = 0; i < trees.length; i += 1) {
+      const t = trees[i]!;
+      const d = Math.hypot(t.x - input.cameraX, t.z - input.cameraZ);
+      if (d > maxTreeDist) maxTreeDist = d;
+    }
+    const capped = trees.length >= maxTrees;
+    const populatedRadius = capped ? Math.max(48, maxTreeDist) : reach;
+    const innerR = Math.min(reach * 0.72, populatedRadius * 0.80);
+    const outerR = Math.max(innerR + 18, Math.min(reach * 0.98, populatedRadius * 1.05));
+    group.userData.bubble = {
+      active: trees.length > 0,
+      centerX: input.cameraX,
+      centerZ: input.cameraZ,
+      innerR,
+      outerR,
+    };
     if (trees.length > 0) {
       mountTerraConaTrees(ctx, group, trees, 'regional', 0, 0, 1.0, sampleY);
     }

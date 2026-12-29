@@ -174,6 +174,11 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
           ctx.renderDirty = true;
         },
       });
+      const mountedForestObj = ctx.terraCona?.group.getObjectByName('atlas3:terra-cona-regional-forests');
+      const mountedForestBubble =
+        (mountedForestObj?.userData?.bubble as
+          | { active: boolean; centerX: number; centerZ: number; innerR: number; outerR: number }
+          | undefined) ?? { active: false, centerX: 0, centerZ: 0, innerR: 0, outerR: 0 };
       ctx.fx.syncAndRender({
         presetId: ctx.presetId,
         lightingMode: ctx.lightingMode,
@@ -190,6 +195,15 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
         viewSpan: ctx.view.span,
         focusX: ctx.view.x,
         focusZ: ctx.view.z,
+        terrainRevKey: ctx.worldMaps.length > 0 ? (ctx.multiMap.worldTerrain.getRevisionKey() ?? '') : '',
+        sampleGroundY:
+          ctx.worldMaps.length > 0
+            ? (x, z) => {
+                const e = ctx.multiMap.worldTerrain.sampleElevation(x, z);
+                return Number.isFinite(e) ? e : sampleTerraConaReliefElevation(x, z);
+              }
+            : (x, z) => sampleTerraConaReliefElevation(x, z),
+        mountedForestBubble,
       });
       if (ctx.lastRenderAtMs > 0) {
         const dt = now - ctx.lastRenderAtMs;

@@ -292,6 +292,9 @@ vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
       vec3 snowPbr = vec3(0.76, 0.83, 0.90) * (0.90 + 0.16 * micro);
 
       float sandBand = (1.0 - smoothstep(0.0, 1.45, wy)) * (1.0 - smoothstep(0.26, 0.48, slopeAmt)) * (1.0 - isFusai * 0.85);
+      // Mid-slope bare-earth / scree transition (zero extra sampler2D units)
+      float screeBand = smoothstep(0.09, 0.16, slopeAmt) * (1.0 - smoothstep(0.18, 0.28, slopeAmt))
+        * (0.55 + 0.45 * mid) * (1.0 - isSnow * 0.75) * (1.0 - isSand * 0.65);
       if (uPbrReady > 0.5 && wy > -0.35) {
         float dualMix = mix(0.28, 0.72, smoothstep(0.20, 0.80, macro));
         if (isRock < 0.96 && isSnow < 0.96) {
@@ -307,7 +310,7 @@ vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
           sandPbr = mix(sandPbr, sandTex * vec3(0.88, 0.78, 0.60), 0.76);
           beachSand = mix(beachSand, sandTex * vec3(0.84, 0.76, 0.62), 0.68);
         }
-        if (isRock > 0.01) {
+        if (isRock > 0.01 || screeBand > 0.01) {
           vec3 rockTri = sampleTriplanar(uPbrRock, vAtlasWorldPos, vAtlasWorldNormal, 0.115);
           vec3 rockTriLit = rockTri * strata * (0.86 + 0.28 * micro);
           rockPbr = mix(rockTriLit, rockTriLit * vec3(0.36, 0.34, 0.33), clamp(isVolcZone * 0.92, 0.0, 0.95));
@@ -325,6 +328,8 @@ vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
       pbrGround = mix(pbrGround, swampPbr, clamp(isSwamp * 0.72, 0.0, 0.78));
       pbrGround = mix(pbrGround, grassPbr, clamp(isMeadow * 0.75, 0.0, 0.80));
       pbrGround = mix(pbrGround, sandPbr, clamp(isSand * 0.94, 0.0, 0.96));
+      vec3 screeCol = mix(soilPbr, rockPbr, 0.52);
+      pbrGround = mix(pbrGround, screeCol, screeBand * 0.62);
       pbrGround = mix(pbrGround, rockPbr, isRock * 0.94);
       pbrGround = mix(pbrGround, snowPbr, isSnow * 0.94);
       pbrGround = mix(pbrGround, beachSand, sandBand * 0.78);
@@ -390,7 +395,7 @@ ${enableDetailShader && terraCona ? `{
     float distFadeN = mix(1.0, 0.36, smoothstep(160.0, 720.0, uTerraConaSpan));
     vec3 worldPerturb;
     if (uPbrReady > 0.5) {
-      float rockMaskN = smoothstep(0.12, 0.34, slopeN);
+      float rockMaskN = smoothstep(0.09, 0.34, slopeN);
       float cityMaskN = 0.0;
       if (uTerraConaCityHub.w > 0.5) {
         cityMaskN = (1.0 - smoothstep(uTerraConaCityHub.z * 0.30, uTerraConaCityHub.z * 0.92, length(nWp - uTerraConaCityHub.xy))) * (1.0 - rockMaskN);
@@ -428,7 +433,7 @@ ${enableDetailShader && terraCona ? `{
   float wyR = vAtlasWorldPos.y;
   float slopeR = 1.0 - clamp(vAtlasWorldNormal.y, 0.0, 1.0);
   float wetShore = 1.0 - smoothstep(-0.2, 0.95, wyR);
-  float rockR = smoothstep(0.12, 0.36, slopeR + max(0.0, wyR - 18.0) * 0.014);
+  float rockR = smoothstep(0.09, 0.36, slopeR + max(0.0, wyR - 18.0) * 0.014);
   float isTomarakR = 1.0 - smoothstep(${TOMARAK_R0}, ${TOMARAK_R1}, length(vAtlasWorldPos.xz - vec2(${TOMARAK_X}, ${TOMARAK_Z})));
   float isFusaiR = 1.0 - smoothstep(${FUSAI_R0}, ${FUSAI_R1}, length(vAtlasWorldPos.xz - vec2(${FUSAI_X}, ${FUSAI_Z})));
   float snowR = smoothstep(28.0, 39.0, wyR) * (1.0 - smoothstep(0.26, 0.46, slopeR)) * (1.0 - clamp(max(isTomarakR, isFusaiR), 0.0, 1.0));
@@ -527,7 +532,7 @@ if (atlasFallbackCount > 0 &&
     }
   };
   mat.customProgramCacheKey = () =>
-    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v17`;
+    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v18`;
   mat.needsUpdate = true;
   return mat;
 }

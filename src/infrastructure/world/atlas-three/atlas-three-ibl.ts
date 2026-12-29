@@ -27,10 +27,12 @@ export type AtlasThreeIblController = {
 
 export function createAtlasThreeIblController(
   fallbackEnvMap: THREE.Texture,
+  fallbackEnvTarget?: THREE.WebGLRenderTarget | null,
 ): AtlasThreeIblController {
   const controller: SolavisHdriIblController = createSolavisHdriIblController({
     hdriUrl: ATLAS_CC0_SKY_HDRI_URL,
     fallbackEnvMap,
+    fallbackEnvTarget,
   });
 
   const syncLightingMode = (
