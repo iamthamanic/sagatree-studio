@@ -35,7 +35,7 @@
   "supportingSourceFiles": [
     {
       "path": "src/domains/character/avatar/creator-style-catalog.ts",
-      "sha256": "ac9fc58aa5f6127b1d911771ff603f4a187f8976527f09945e270ec5e2272020"
+      "sha256": "3420f9256cf93d9aa07bd42d9eef3fb876d8984edb0acb8d8322f14e12644a84"
     },
     {
       "path": "src/domains/character/avatar/creator-style-contract.ts",
@@ -415,8 +415,8 @@
       "kind": "TypeAliasDeclaration",
       "name": "EyebrowTraitId",
       "path": "src/domains/character/avatar/creator-style-catalog.ts",
-      "line": 194,
-      "endLine": 194,
+      "line": 233,
+      "endLine": 233,
       "text": "export type EyebrowTraitId = (typeof EYEBROW_TRAIT_IDS)[number];"
     },
     {
