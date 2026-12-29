@@ -300,3 +300,10 @@ export {
   type BuiltFloorGeometry,
   type InteriorFootprint,
 } from './terra-cona-interior-rooms';
+
+export {
+  buildTerraConaEcologyScatter,
+  getTerraConaEcologyExclusions,
+  getTerraConaWorldRoadNetwork,
+  resolveTerraConaTreeKind,
+} from './terra-cona-world-rules';
