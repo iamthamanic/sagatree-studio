@@ -29,10 +29,10 @@ const OBSOLETE_NAMES = [
 ];
 
 const EXPECTED_HEROES = [
-  { name: 'Mira Kelisan', sourceId: 'tc-ch-mira-kelisan', race: 'elf', arch: 'thinker', ess: 'mental', lv1: 'm-pulse', itemCount: 5 },
-  { name: 'Oren Vandark', sourceId: 'tc-ch-oren-vandark', race: 'human', arch: 'rebel', ess: 'physical', lv1: 'p-burstmove', itemCount: 3 },
-  { name: 'Brenna Steelsong', sourceId: 'tc-ch-brenna-steelsong', race: 'dwarf', arch: 'fighter', ess: 'technological', lv1: 'x-scan', itemCount: 4 },
-  { name: 'Selino Drae', sourceId: 'tc-ch-selino-drae', race: 'orc', arch: 'diplomat', ess: 'bound', lv1: 'b-guard', itemCount: 3 },
+  { name: 'Mira Kelisan', sourceId: 'tc-ch-mira-kelisan', race: 'elf', arch: 'thinker', ess: 'mental', lv1: 'm-pulse', itemCount: 5, clothing: 'mira-coat' },
+  { name: 'Oren Vandark', sourceId: 'tc-ch-oren-vandark', race: 'human', arch: 'rebel', ess: 'physical', lv1: 'p-burstmove', itemCount: 3, clothing: 'oren-brigandine' },
+  { name: 'Brenna Steelsong', sourceId: 'tc-ch-brenna-steelsong', race: 'dwarf', arch: 'fighter', ess: 'technological', lv1: 'x-scan', itemCount: 4, clothing: 'brenna-cuirass' },
+  { name: 'Selino Drae', sourceId: 'tc-ch-selino-drae', race: 'orc', arch: 'diplomat', ess: 'bound', lv1: 'b-guard', itemCount: 3, clothing: 'selino-diplomat' },
 ];
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tc-4-heroes-'));
@@ -163,7 +163,8 @@ try {
     }
 
     assert.equal(Object.keys(hostHero.inventoryV2.equipment).length, 0, `${exp.name} starts unequipped`);
-    assert.equal(hostHero.sheet.appearance?.avatar?.traits?.clothing, 'none', `${exp.name} base underwear`);
+    assert.equal(hostHero.sheet.appearance?.clothing, exp.clothing, `${exp.name} top-level CC-09B starter outfit`);
+    assert.equal(hostHero.sheet.appearance?.avatar?.traits?.clothing, exp.clothing, `${exp.name} CC-09B starter outfit`);
     assert.equal(hostHero.sheet.appearance?.avatar?.traits?.accessory, 'none', `${exp.name} zero baked accessory`);
 
     // Alias lookup for both tc-ch-* and pregen.*

@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-29T08:02:26.235Z",
+  "generated_at": "2026-12-29T08:53:14.645Z",
   "rules_version": 1,
-  "count": 973,
+  "count": 989,
   "assets": [
     {
       "path": "assets/item-icon-style-refs/style-ref-potion.png",
@@ -4619,6 +4619,19 @@
       "rule_id": "avatar-thumbs-mpfb2-cc0"
     },
     {
+      "path": "public/assets/avatars/thumbs/clothing/brenna-cuirass.webp",
+      "sha256": "985d488aba195a063c35a50545270d07d825810b6b8cbf5b62dea1701bdbbebd",
+      "source": "Rendered locally in Blender 5.0.1 from SagaTree CC0-1.0 MPFB2 master avatars & modular traits (0 Meshy credits)",
+      "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/species/PROVENANCE.md; public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-thumbs-mpfb2-cc0"
+    },
+    {
       "path": "public/assets/avatars/thumbs/clothing/casual.webp",
       "sha256": "3ef1bd13435355f9acd00f3a204ec8d5f060029299969ccfd922e391b792eb13",
       "source": "Rendered locally in Blender 5.0.1 from SagaTree CC0-1.0 MPFB2 master avatars & modular traits (0 Meshy credits)",
@@ -4697,6 +4710,19 @@
       "rule_id": "avatar-thumbs-mpfb2-cc0"
     },
     {
+      "path": "public/assets/avatars/thumbs/clothing/mira-coat.webp",
+      "sha256": "12901baed2b89742a0b57a066317e53ce46953bb53bde8252a42056f95e48ea0",
+      "source": "Rendered locally in Blender 5.0.1 from SagaTree CC0-1.0 MPFB2 master avatars & modular traits (0 Meshy credits)",
+      "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/species/PROVENANCE.md; public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-thumbs-mpfb2-cc0"
+    },
+    {
       "path": "public/assets/avatars/thumbs/clothing/monk-wraps.webp",
       "sha256": "03e5a33969adadde8808e41a8e7cb60d3cad1fc7633a2b7f0632116d4ed6ced5",
       "source": "Rendered locally in Blender 5.0.1 from SagaTree CC0-1.0 MPFB2 master avatars & modular traits (0 Meshy credits)",
@@ -4736,6 +4762,19 @@
       "rule_id": "avatar-thumbs-mpfb2-cc0"
     },
     {
+      "path": "public/assets/avatars/thumbs/clothing/oren-brigandine.webp",
+      "sha256": "8083d79c0964744b7fd49965ca01fc8cc284688626615d9cc74e9e717e294d53",
+      "source": "Rendered locally in Blender 5.0.1 from SagaTree CC0-1.0 MPFB2 master avatars & modular traits (0 Meshy credits)",
+      "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/species/PROVENANCE.md; public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-thumbs-mpfb2-cc0"
+    },
+    {
       "path": "public/assets/avatars/thumbs/clothing/ranger-cloak.webp",
       "sha256": "8b1d673660a6170f6798d8c634e8aa7fb03f63b874212fab9d54370aaf6d87f8",
       "source": "Rendered locally in Blender 5.0.1 from SagaTree CC0-1.0 MPFB2 master avatars & modular traits (0 Meshy credits)",
@@ -4751,6 +4790,19 @@
     {
       "path": "public/assets/avatars/thumbs/clothing/robe.webp",
       "sha256": "1487cd5917d66070157d1ad90ca466eeebb76ba22ff53af82fa67648490e37db",
+      "source": "Rendered locally in Blender 5.0.1 from SagaTree CC0-1.0 MPFB2 master avatars & modular traits (0 Meshy credits)",
+      "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/species/PROVENANCE.md; public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-thumbs-mpfb2-cc0"
+    },
+    {
+      "path": "public/assets/avatars/thumbs/clothing/selino-diplomat.webp",
+      "sha256": "caad24d16e6d5b9caa91f8322cd896832c358340e7da9a1269122374b0f99461",
       "source": "Rendered locally in Blender 5.0.1 from SagaTree CC0-1.0 MPFB2 master avatars & modular traits (0 Meshy credits)",
       "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
       "license": "CC0-1.0",
@@ -6933,6 +6985,45 @@
       "rule_id": "avatar-modular-traits-and-wearables-cc0"
     },
     {
+      "path": "public/assets/avatars/wearables/outfits/brenna-cuirass/feminine.glb",
+      "sha256": "88c4fde1c6ab4de24c88e5857a4cc933c10b63119f5f0826650d5cfcc6635bf6",
+      "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
+      "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-modular-traits-and-wearables-cc0"
+    },
+    {
+      "path": "public/assets/avatars/wearables/outfits/brenna-cuirass/masculine.glb",
+      "sha256": "a5ee8812889ae50c9d44c711ca2b3cbbd05ae860772d36ca8192bec431558f0a",
+      "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
+      "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-modular-traits-and-wearables-cc0"
+    },
+    {
+      "path": "public/assets/avatars/wearables/outfits/brenna-cuirass/neutral.glb",
+      "sha256": "b878ceeeadd01c293b610c1341313614356297e9e8f04a2ed90850ac8e3a6e3d",
+      "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
+      "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-modular-traits-and-wearables-cc0"
+    },
+    {
       "path": "public/assets/avatars/wearables/outfits/casual/feminine.glb",
       "sha256": "ded15c87fb9953fdc510e475aa8ca608541257c2aac09b9326a6f7535f39b6d0",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
@@ -7167,6 +7258,45 @@
       "rule_id": "avatar-modular-traits-and-wearables-cc0"
     },
     {
+      "path": "public/assets/avatars/wearables/outfits/mira-coat/feminine.glb",
+      "sha256": "d9dd0430096b0795f794fe8a0bd98e5178360ac05d794b0a8323c0ffc5a39018",
+      "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
+      "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-modular-traits-and-wearables-cc0"
+    },
+    {
+      "path": "public/assets/avatars/wearables/outfits/mira-coat/masculine.glb",
+      "sha256": "69d87f04effd81e0b40410668ba48622ba5af9843a9d1433e591c12a3e070362",
+      "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
+      "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-modular-traits-and-wearables-cc0"
+    },
+    {
+      "path": "public/assets/avatars/wearables/outfits/mira-coat/neutral.glb",
+      "sha256": "c6af5c5f03c7720395a06ecb4ffaf5e654b1e703f88dd8ea66bbde834dbe805d",
+      "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
+      "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-modular-traits-and-wearables-cc0"
+    },
+    {
       "path": "public/assets/avatars/wearables/outfits/monk-wraps/feminine.glb",
       "sha256": "0e5d4f61ae2538e59f408bea6ca88d28f1e383654f6b6a40875b4650b4b69a37",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
@@ -7245,6 +7375,45 @@
       "rule_id": "avatar-modular-traits-and-wearables-cc0"
     },
     {
+      "path": "public/assets/avatars/wearables/outfits/oren-brigandine/feminine.glb",
+      "sha256": "1444d810925ec9a5bb3c1c644b36e8a904d57df15409c49d660989966b272ffb",
+      "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
+      "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-modular-traits-and-wearables-cc0"
+    },
+    {
+      "path": "public/assets/avatars/wearables/outfits/oren-brigandine/masculine.glb",
+      "sha256": "f080d3e181aeaf0c3599d664cf8263fb1998ec8f2773e17333547920d2a20957",
+      "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
+      "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-modular-traits-and-wearables-cc0"
+    },
+    {
+      "path": "public/assets/avatars/wearables/outfits/oren-brigandine/neutral.glb",
+      "sha256": "f3f85d98b310c367d299fe055f53cfd7e1c411edcaed822db45f62aab72c6454",
+      "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
+      "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-modular-traits-and-wearables-cc0"
+    },
+    {
       "path": "public/assets/avatars/wearables/outfits/ranger-cloak/feminine.glb",
       "sha256": "779da7c017dd90b5298f5d75b10feccf59d9dbb7968d5c4cbace3e7573277443",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
@@ -7312,6 +7481,45 @@
     {
       "path": "public/assets/avatars/wearables/outfits/robe/neutral.glb",
       "sha256": "f551332e2cad4f30ed68ceb75e3afefd9b5616e827bf66ba2a445b6291c7b3bc",
+      "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
+      "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-modular-traits-and-wearables-cc0"
+    },
+    {
+      "path": "public/assets/avatars/wearables/outfits/selino-diplomat/feminine.glb",
+      "sha256": "7987f90a83d9085d7b66ac48d527a8cff0bdb148bfc01a811a2a58b4166c7077",
+      "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
+      "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-modular-traits-and-wearables-cc0"
+    },
+    {
+      "path": "public/assets/avatars/wearables/outfits/selino-diplomat/masculine.glb",
+      "sha256": "d9d1b1e9cd66bc40be72df44e641c03db53ff0c03a1bcc8c9c1a0b8a2ee872be",
+      "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
+      "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
+      "license": "CC0-1.0",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-modular-traits-and-wearables-cc0"
+    },
+    {
+      "path": "public/assets/avatars/wearables/outfits/selino-diplomat/neutral.glb",
+      "sha256": "d70bd9d60d8006891144abf818bbe2e041b1a929918459790fe275c87093d648",
       "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
       "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
       "license": "CC0-1.0",

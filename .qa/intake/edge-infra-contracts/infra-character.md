@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `34e6c888dac352ac84dedff213829c14484b9f87db932437f1ba150b31977ba5`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `83bb9f5b7c5eb92768a9aab2e98637aef7246efc5a7a2cb23bd05f88713a029a`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -12774,7 +12774,7 @@ export interface ModularTraitAssetSpec {
 }
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:128
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:132
 
 ```ts
 export const MODULAR_TRAIT_3D_GROUPS: readonly AvatarTraitGroupId[] = [
@@ -12785,7 +12785,7 @@ export const MODULAR_TRAIT_3D_GROUPS: readonly AvatarTraitGroupId[] = [
 ];
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:155
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:159
 
 ```ts
 export function resolveModularBodyVariantFromModelUrl(
@@ -12802,7 +12802,7 @@ export function resolveModularBodyVariantFromModelUrl(
 }
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:168
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:172
 
 ```ts
 export function hasModular3dAsset(
@@ -12813,7 +12813,7 @@ export function hasModular3dAsset(
 }
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:175
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:179
 
 ```ts
 export function resolveModularTraitAssetSpec(
@@ -12897,7 +12897,7 @@ export function resolveModularTraitAssetSpec(
 }
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:255
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:259
 
 ```ts
 export function resolveModularHornAssetSpec(
@@ -12916,7 +12916,7 @@ export function resolveModularHornAssetSpec(
 }
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:270
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:274
 
 ```ts
 export function resolveModularTraitGlbUrl(
@@ -12932,7 +12932,7 @@ export function resolveModularTraitGlbUrl(
 }
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:286
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:290
 
 ```ts
 export function resolveInventoryArmorOutfitId(item: {
@@ -12978,7 +12978,7 @@ export function resolveInventoryArmorOutfitId(item: {
 }
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:328
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:332
 
 ```ts
 export function listAllShippedModularAssetSpecs(): readonly ModularTraitAssetSpec[] {
@@ -13011,7 +13011,7 @@ export function listAllShippedModularAssetSpecs(): readonly ModularTraitAssetSpe
 }
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:357
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:361
 
 ```ts
 export function toTraitAssetKey(
@@ -13024,7 +13024,7 @@ export function toTraitAssetKey(
 }
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:366
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:370
 
 ```ts
 export function parseTraitAssetKey(
@@ -13039,13 +13039,13 @@ export function parseTraitAssetKey(
 }
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:377
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:381
 
 ```ts
 export type TraitThumbnailGroup = 'hair' | 'beard' | 'eyebrows' | 'ears' | 'clothing' | 'accessory';
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:379
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:383
 
 ```ts
 export function resolveTraitThumbnailUrl(group: TraitThumbnailGroup, traitId: string): string | null {
@@ -13055,7 +13055,7 @@ export function resolveTraitThumbnailUrl(group: TraitThumbnailGroup, traitId: st
 }
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:385
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:389
 
 ```ts
 export function resolveTraitDisplayName(
@@ -17293,7 +17293,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/body-region-mask-v1.ts` | `2f925a51bd534f23ce7c8bef812130a2f8009e233b28a2556db8ab80352e8eb9` |
 | `src/domains/character/avatar/canonical-body-families-v1.ts` | `0640921ac722240e6ac203a057601c6cc006b9bcc5603986f0b2307b7ae5f76f` |
 | `src/domains/character/avatar/composition-contract-v2.ts` | `cc0380a11897fbbec3f7d3fabb7050c4d5ed236e223718e24411aaa7f580b930` |
-| `src/domains/character/avatar/content-pack-v1.ts` | `468336be1419954044d28ca62f788b733c7b060a9b02ae36ddb923a9fb5af6d2` |
+| `src/domains/character/avatar/content-pack-v1.ts` | `f683fd6734e8c44e466ca6d7cbb871afdb1c9a7414bb9a450078ed5ff17c3c52` |
 | `src/domains/character/avatar/creator-style-catalog.ts` | `1c8d51ae2c322b0c19246075fce8568963512ed4bcd1df5c7e6611c4f610a81b` |
 | `src/domains/character/avatar/creator-style-contract.ts` | `26ee7b28f187f765d32c639cdd2b1000191be076342823ab252584b840e9963c` |
 | `src/domains/character/avatar/custom-creature-flow-v1.ts` | `96ce926dd9ef900abf22e268827ad07726111afa6c9051ba118cead980c8cbda` |
@@ -17340,7 +17340,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/species-template-ingress-v1.ts` | `7d23775f3ea96683f6f369e8d06e000d8df1f8811226eddc61642d6f2c5dd3cd` |
 | `src/domains/character/avatar/species-template-models-v1.ts` | `56cf153be50c1a92ac8731695cf261a5d047350919ce1149dddebd3576480474` |
 | `src/domains/character/avatar/species-template-pack-v1.ts` | `e67e69b747215bc11b3a36239224f899e6033ae93cb09b8e098c5d3b6b18d2fb` |
-| `src/domains/character/avatar/starter-outfit-stats.ts` | `e10dd4a751eef283d5fa8f8c04baa996240b78be9b9c820048a79750fe79116f` |
+| `src/domains/character/avatar/starter-outfit-stats.ts` | `639383bcae864d7e6cf192cf37d658214e5c25a61af0aecc469e4089e120e995` |
 | `src/domains/character/avatar/starter-wardrobe-manifest-v1.ts` | `4f4257437c54c6fed93a7f271d9583032831284a7aa00d11515c870554accae3` |
 | `src/domains/character/avatar/trait-catalog.ts` | `488ed58954fcb7b07057bebb2d2718e7e19ada71f074b1bcf1774d805b623110` |
 | `src/domains/character/avatar/trait-layers.ts` | `5817ec2ebc94700e618d0539853585f4c0d1ac25aea7781b10c11b0d28f4680a` |
@@ -17531,7 +17531,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/rig-analyzer.ts` | `80a055c0e9330321e6c0b7c0c77f0098cf04ef726773867abaf8550aed876e1b` |
 | `src/infrastructure/character/avatar/rig-bone-aliases.ts` | `350285728959b192ee514de5379df638c28db9e665cfa88cff43915c4871c508` |
 | `src/infrastructure/character/avatar/toonlab-compatibility-spike.ts` | `e896927b2a2fa4c4ad74550b0909a681596d41bdc356980a31afd42b493f5d30` |
-| `src/infrastructure/character/avatar/trait-asset-allowlist.ts` | `3275425eab3eb0736c2f19c47abad69fcdd0914100de990c8965c11958cf42f7` |
+| `src/infrastructure/character/avatar/trait-asset-allowlist.ts` | `2431c73e3d46d60325ea0851a72b14fee523d564367c8dedc5268b0d6dd79a36` |
 | `src/infrastructure/character/avatar/trait-lifecycle-three-adapter.ts` | `da44eee29e78afc90d29e4bfa439a340f5581e91344516e6ec29f6b0128121ad` |
 | `src/infrastructure/character/character-adventure-arc-service.ts` | `b26c41bca40e5198bf295e4d3a01ebb34dc37674c5f1f744cccaff3d6fa69f2b` |
 | `src/infrastructure/character/character-lore-service.ts` | `6f60bee2791fe2c313db260d72a66c9c1fe712732e5fe09c46807d1eba912880` |

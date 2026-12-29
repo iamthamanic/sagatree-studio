@@ -172,6 +172,10 @@ const OUTFITS: readonly ContentPackAssetV1[] = [
   asset({ id: 'marine-armor', groupId: 'clothing', category: 'outfit', label: 'Marine-Panzer', tags: ['sci-fi'], setting: 'sci-fi' }),
   asset({ id: 'lab-coat', groupId: 'clothing', category: 'outfit', label: 'Laborkittel', tags: ['sci-fi'], setting: 'sci-fi' }),
   asset({ id: 'void-cloak', groupId: 'clothing', category: 'outfit', label: 'Void-Mantel', tags: ['sci-fi'], setting: 'sci-fi' }),
+  asset({ id: 'mira-coat', groupId: 'clothing', category: 'outfit', label: 'Salzwege-Mantel', tags: ['fantasy', 'terra-cona'], setting: 'fantasy' }),
+  asset({ id: 'oren-brigandine', groupId: 'clothing', category: 'outfit', label: 'Schatten-Brigandine', tags: ['fantasy', 'terra-cona'], setting: 'fantasy' }),
+  asset({ id: 'brenna-cuirass', groupId: 'clothing', category: 'outfit', label: 'Schmiede-Kürass', tags: ['fantasy', 'terra-cona'], setting: 'fantasy' }),
+  asset({ id: 'selino-diplomat', groupId: 'clothing', category: 'outfit', label: 'Gesandten-Mantel', tags: ['fantasy', 'terra-cona'], setting: 'fantasy' }),
 ];
 
 /** Species / head traits via ears (≥10). */
