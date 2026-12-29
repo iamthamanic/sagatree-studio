@@ -209,13 +209,16 @@ test('CC-10B Brenna & Selino Meshy-7.5 Desktop + Mobile Visual QA & LiveAct veri
   await page.addInitScript(() => {
     (window as unknown as Record<string, unknown>).__SAGA_ENABLE_LIVEACT_E2E__ = true;
   });
-  await ensureLoggedIn(page);
+  let loggedIn = false;
   page.on('pageerror', (e) => pageErrors.push(e.message));
   page.on('console', (m) => {
     const text = m.text();
     const locUrl = m.location()?.url ?? '';
+    const isPreLoginWhoami =
+      !loggedIn && locUrl.includes('/api/whoami') && text.includes('status of 401');
     if (
       m.type() === 'error' &&
+      !isPreLoginWhoami &&
       !locUrl.endsWith('/favicon.ico') &&
       !locUrl.includes('/mediapipe/wasm/')
     ) {
@@ -233,8 +236,10 @@ test('CC-10B Brenna & Selino Meshy-7.5 Desktop + Mobile Visual QA & LiveAct veri
     } catch {
       pathname = url;
     }
+    const isPreLoginWhoami = !loggedIn && pathname === '/api/whoami' && res.status() === 401;
     if (
       res.status() >= 400 &&
+      !isPreLoginWhoami &&
       pathname !== '/favicon.ico' &&
       !pathname.startsWith('/mediapipe/wasm/')
     ) {
@@ -243,6 +248,8 @@ test('CC-10B Brenna & Selino Meshy-7.5 Desktop + Mobile Visual QA & LiveAct veri
       assetOk.add(pathname);
     }
   });
+  await ensureLoggedIn(page);
+  loggedIn = true;
 
   for (const hero of HEROES) {
     await page.setViewportSize({ width: 1440, height: 960 });

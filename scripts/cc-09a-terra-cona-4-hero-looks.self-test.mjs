@@ -107,7 +107,7 @@ try {
   assert.deepEqual(foundHair.sort(), expectedHair);
   assert.deepEqual(foundBeard.sort(), expectedBeard);
 
-  // 2. Specialty materials on legacy CC0 dwarf-braids & topknot + hair-name exclusion
+  // 2. Specialty materials on dwarf-braids & topknot (CC0 or Meshy-7.5) + hair-name exclusion
   for (const variant of ['feminine', 'masculine', 'neutral']) {
     const db = readGlbJson(path.join(root, `public/assets/avatars/traits/hair/dwarf-braids/${variant}.glb`)).gltf;
     const dbMats = (db.materials ?? []).map((m) => m.name);
@@ -140,7 +140,7 @@ try {
   assert.equal(hairMats.isHairMaterialName('Hair_Card_Streak_Tintable'), true);
   assert.equal(hairMats.isHairMaterialName('Hair_Brass_Ring'), false);
   assert.equal(hairMats.isHairMaterialName('Hair_Cord_Band'), false);
-  console.log('✓ 17 hair-card + 3 beard-card GLBs, purple streak mat, brass ring & band exclusions verified');
+  console.log('✓ 17 hair + 3 beard-card GLBs verified (Meshy-7.5 hero overrides + CC0 material exclusions)');
 
   // 3. Body rune tattoo mask + domain sanitizer
   const maskPath = path.join(root, 'public/assets/avatars/species/tattoo-maps/dwarven-arms-neck-mask.png');

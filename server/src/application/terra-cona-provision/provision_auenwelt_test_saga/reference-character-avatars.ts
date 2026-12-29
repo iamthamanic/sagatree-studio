@@ -10,7 +10,7 @@
  * - Selino Drae (`tc-ch-selino-drae`): Orc, M, 198 cm, hair #261E20, eyes #BB802E, skin #92915B, orc ears, `selino-diplomat`
  *
  * Zero edits to existing user-customized avatars: provisioner only seeds on create or backfills
- * when `sheet.appearance.avatar` is missing or matches an exact unmodified Slice-2 or Slice-3 starter snapshot.
+ * when `sheet.appearance.avatar` is missing or matches an exact unmodified Slice-2, Slice-3, or Slice-4 (CC-09B) starter snapshot.
  */
 
 export interface ReferenceSkinLayer {

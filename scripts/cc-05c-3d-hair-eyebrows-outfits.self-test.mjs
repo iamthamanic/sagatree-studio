@@ -101,7 +101,7 @@ try {
     }
   }
   assert.ok(checkedOutfitMats >= 85, `expected >= 85 Outfit_* PBR materials, checked ${checkedOutfitMats}`);
-  console.log(`✓ 51/51 outfit GLBs carry 53–60 shape keys & ${checkedOutfitMats} Outfit_* materials have normal+ORM+AO`);
+  console.log(`✓ 51/51 outfit GLBs carry 53–85 shape keys & ${checkedOutfitMats} Outfit_* materials have normal+ORM+AO`);
 
   // 4. All 81 hair/beard/eyebrow GLBs carry normal+ORM+AO; 18 eyebrows opaque
   const hairGlbs = walkFiles(path.join(avatarsRoot, 'traits/hair'), '.glb');

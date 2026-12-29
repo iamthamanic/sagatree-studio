@@ -1,9 +1,9 @@
 {
   "contractVersion": "SagaTreeModularContentPackV1",
-  "license": "CC0-1.0",
+  "license": "CC0-1.0 + Meshy-Generated-Commercial",
   "meshyCreditsUsed": 0,
   "count": 171,
-  "totalBytes": 85550996,
+  "totalBytes": 84782204,
   "assets": [
     {
       "id": "beard-braided",
@@ -1095,7 +1095,7 @@
       "label": "Zwergenzöpfe (Brenna)",
       "path": "/assets/avatars/traits/hair/dwarf-braids/feminine.glb",
       "bytes": 597948,
-      "verts": 1321,
+      "verts": 1331,
       "shapeKeys": 16,
       "sources": [
         "meshy-7.5-hero-brenna-steelsong"
@@ -1113,7 +1113,7 @@
       "label": "Zwergenzöpfe (Brenna)",
       "path": "/assets/avatars/traits/hair/dwarf-braids/masculine.glb",
       "bytes": 579000,
-      "verts": 1130,
+      "verts": 1134,
       "shapeKeys": 16,
       "sources": [
         "meshy-7.5-hero-brenna-steelsong"
@@ -1131,7 +1131,7 @@
       "label": "Zwergenzöpfe (Brenna)",
       "path": "/assets/avatars/traits/hair/dwarf-braids/neutral.glb",
       "bytes": 595188,
-      "verts": 1280,
+      "verts": 1290,
       "shapeKeys": 16,
       "sources": [
         "meshy-7.5-hero-brenna-steelsong"
@@ -1465,8 +1465,8 @@
       "variant": "feminine",
       "label": "Ork-Topknot (Selino)",
       "path": "/assets/avatars/traits/hair/topknot/feminine.glb",
-      "bytes": 377396,
-      "verts": 327,
+      "bytes": 378260,
+      "verts": 341,
       "shapeKeys": 16,
       "sources": [
         "meshy-7.5-hero-selino-drae"
@@ -1483,8 +1483,8 @@
       "variant": "masculine",
       "label": "Ork-Topknot (Selino)",
       "path": "/assets/avatars/traits/hair/topknot/masculine.glb",
-      "bytes": 377696,
-      "verts": 327,
+      "bytes": 378544,
+      "verts": 341,
       "shapeKeys": 16,
       "sources": [
         "meshy-7.5-hero-selino-drae"
@@ -1501,8 +1501,8 @@
       "variant": "neutral",
       "label": "Ork-Topknot (Selino)",
       "path": "/assets/avatars/traits/hair/topknot/neutral.glb",
-      "bytes": 377416,
-      "verts": 327,
+      "bytes": 378672,
+      "verts": 341,
       "shapeKeys": 16,
       "sources": [
         "meshy-7.5-hero-selino-drae"
@@ -2161,9 +2161,9 @@
       "variant": "feminine",
       "label": "Schmiede-Kürass (Brenna)",
       "path": "/assets/avatars/wearables/outfits/brenna-cuirass/feminine.glb",
-      "bytes": 3014256,
-      "verts": 11248,
-      "shapeKeys": 75,
+      "bytes": 2752828,
+      "verts": 9861,
+      "shapeKeys": 67,
       "hideRegions": [
         "torso",
         "legs",
@@ -2184,9 +2184,9 @@
       "variant": "masculine",
       "label": "Schmiede-Kürass (Brenna)",
       "path": "/assets/avatars/wearables/outfits/brenna-cuirass/masculine.glb",
-      "bytes": 3062232,
-      "verts": 11362,
-      "shapeKeys": 75,
+      "bytes": 2808764,
+      "verts": 9966,
+      "shapeKeys": 67,
       "hideRegions": [
         "torso",
         "legs",
@@ -2207,9 +2207,9 @@
       "variant": "neutral",
       "label": "Schmiede-Kürass (Brenna)",
       "path": "/assets/avatars/wearables/outfits/brenna-cuirass/neutral.glb",
-      "bytes": 3035092,
-      "verts": 11259,
-      "shapeKeys": 75,
+      "bytes": 2787316,
+      "verts": 9893,
+      "shapeKeys": 67,
       "hideRegions": [
         "torso",
         "legs",
@@ -3075,8 +3075,8 @@
       "variant": "feminine",
       "label": "Gesandten-Mantel (Selino)",
       "path": "/assets/avatars/wearables/outfits/selino-diplomat/feminine.glb",
-      "bytes": 2360788,
-      "verts": 8600,
+      "bytes": 2361912,
+      "verts": 8651,
       "shapeKeys": 74,
       "hideRegions": [
         "legs",
@@ -3097,9 +3097,9 @@
       "variant": "masculine",
       "label": "Gesandten-Mantel (Selino)",
       "path": "/assets/avatars/wearables/outfits/selino-diplomat/masculine.glb",
-      "bytes": 2338424,
-      "verts": 8611,
-      "shapeKeys": 76,
+      "bytes": 2330040,
+      "verts": 8651,
+      "shapeKeys": 74,
       "hideRegions": [
         "legs",
         "feet"
@@ -3119,8 +3119,8 @@
       "variant": "neutral",
       "label": "Gesandten-Mantel (Selino)",
       "path": "/assets/avatars/wearables/outfits/selino-diplomat/neutral.glb",
-      "bytes": 2361748,
-      "verts": 8616,
+      "bytes": 2359920,
+      "verts": 8673,
       "shapeKeys": 74,
       "hideRegions": [
         "legs",

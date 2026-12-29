@@ -3,7 +3,7 @@
 - **Licenses:** `CC0-1.0` (community base packs & legacy props) + `Meshy-Generated-Commercial` (canonical Terra Cona Meshy-7.5 hero hair & outfits transferred via `scripts/blender/transfer_meshy_hero.py`)
 - **Meshy credits used (CC-03 base pack):** `0` (canonical Terra Cona heroes use pre-generated Meshy-7.5 hero assets marked `provenance: "meshy-generated"`: `10` hair GLBs + `12` outfit GLBs)
 - **Generator script:** `scripts/blender/prepare-cc03-textures.py` + `scripts/blender/build-avatar-content-pack.py` + `scripts/blender/transfer_meshy_hero.py` + `scripts/blender/compact-cc03-glbs.mjs`
-- **Total assets:** `171` GLBs (`81.59 MiB` / `85550996 B` total after `EXT_meshopt_compression`)
+- **Total assets:** `171` GLBs (`80.85 MiB` / `84782204 B` total after `EXT_meshopt_compression`)
 - **Hybrid Hair/Beards, Sculpted 3D Eyebrows & 53–85 Morph Outfits:** `28` MakeHuman CC0-1.0 `.mhclo` hair GLBs with repaired forehead/eye-cleared `Hair_Scalp_Cap` + `7` CC0-1.0 Hair-Card GLBs + `10` Meshy-7.5 hero hair GLBs (opaque baked PBR); `15` `alphaMode="MASK"` `.mhclo` beards + `3` CC0-1.0 Hair-Card beard GLBs (`beard-full/{all 3}`); `18` opaque sculpted 3D eyebrow ribbons (zero `alphaMode="MASK"`). All `51` outfits carry sparse body/species shape keys: `39` MakeHuman/CC-03 CC0-1.0 outfits + `0` CC0-1.0 CC-09B Terra Cona starter outfits + `12` Meshy-7.5 hero starter outfits.
 - **#1429 #26 HDR Emissive Seams:** `void-cloak` (`Void_Seam_HDR`, `4.20`) and all 5 cyberware props (`optic-implant` `4.80`, `jaw-plate` `3.65`, `cranial-ports` `4.12`, `hud-lens` `3.14`, `neural-lace` `3.80`) ship `KHR_materials_emissive_strength >= 3.0` for selective HDR bloom.
 
@@ -47,7 +47,7 @@
 | `hair` | `ponytail-tech` | Tech-Pferdeschwanz | blender-5.0-hair-cards-cc08a-ponytail-tech-feminine, blender-5.0-hair-cards-cc08a-ponytail-tech-masculine, blender-5.0-hair-cards-cc08a-ponytail-tech-neutral | SagaTree 0-Credit Pipeline | CC0-1.0 | ~529 KiB |
 | `hair` | `short` | Kurzhaarschnitt (Mira) | blender-5.0-body-vg-scalp-cap, blender-5.0-hair-cards-cc08a-short-masculine, hair/short01/short01.mhclo, meshy-7.5-hero-mira-kelisan | MakeHuman Community, Meshy 7.5 / SagaTree Transfer Pipeline, SagaTree 0-Credit Pipeline | CC0-1.0 (m/n), Meshy-Generated-Commercial (f) | ~576 KiB |
 | `hair` | `silver-cascade` | Silberkaskade | blender-5.0-body-vg-scalp-cap, hair/faydaen_hair_1/faydaen_hair_1.mhclo | MakeHuman Community | CC0-1.0 | ~248 KiB |
-| `hair` | `topknot` | Ork-Topknot (Selino) | meshy-7.5-hero-selino-drae | Meshy 7.5 / SagaTree Transfer Pipeline | Meshy-Generated-Commercial | ~369 KiB |
+| `hair` | `topknot` | Ork-Topknot (Selino) | meshy-7.5-hero-selino-drae | Meshy 7.5 / SagaTree Transfer Pipeline | Meshy-Generated-Commercial | ~370 KiB |
 | `hair` | `warrior-mohawk` | Kriegs-Iro | blender-5.0-body-vg-scalp-cap, hair/short04/short04.mhclo | MakeHuman Community | CC0-1.0 | ~506 KiB |
 | `hair` | `wild` | Wild | blender-5.0-body-vg-scalp-cap, hair/cortu_shaggy_green_hair/cortu_shaggy_green_hair.mhclo | MakeHuman Community | CC0-1.0 | ~424 KiB |
 | `hair` | `zero-g-float` | Zero-G | blender-5.0-body-vg-scalp-cap, hair/cortu_strawberry_cloud_hair/cortu_strawberry_cloud_hair.mhclo | MakeHuman Community | CC0-1.0 | ~572 KiB |
@@ -60,7 +60,7 @@
 | `head-props` | `horns-small` | Kleine Hörner | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~80 KiB |
 | `head-props` | `tiara` | Diadem | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~57 KiB |
 | `outfit` | `armor` | Plattenrüstung | clothes/culturalibre_hero_suit_1/culturalibre_hero_suit_1.mhclo, clothes/matcreator_mc-scifi-armor_guardian/matcreator_mc-scifi-armor_guardian.mhclo | MatCreator, culturalibre | CC0-1.0 | ~539 KiB |
-| `outfit` | `brenna-cuirass` | Schmiede-Kürass (Brenna) | meshy-7.5-hero-brenna-steelsong | Meshy 7.5 / SagaTree Transfer Pipeline | Meshy-Generated-Commercial | ~2966 KiB |
+| `outfit` | `brenna-cuirass` | Schmiede-Kürass (Brenna) | meshy-7.5-hero-brenna-steelsong | Meshy 7.5 / SagaTree Transfer Pipeline | Meshy-Generated-Commercial | ~2718 KiB |
 | `outfit` | `casual` | Alltag | clothes/female_casualsuit01/female_casualsuit01.mhclo, clothes/male_casualsuit01/male_casualsuit01.mhclo, clothes/shoes02/shoes02.mhclo | MakeHuman Community | CC0-1.0 | ~425 KiB |
 | `outfit` | `corpo-suit` | Corpo-Anzug | clothes/shoes01/shoes01.mhclo, clothes/shoes03/shoes03.mhclo, clothes/toigo_female_suit/toigo_female_suit.mhclo, clothes/toigo_male_suit_tie_and_jacket/toigo_male_suit_tie_and_jacket.mhclo | MRT, MakeHuman Community | CC0-1.0 | ~488 KiB |
 | `outfit` | `flight-suit` | Fluganzug | clothes/culturalibre_hero_suit_2/culturalibre_hero_suit_2.mhclo, clothes/shoes04/shoes04.mhclo | MakeHuman Community, culturalibre | CC0-1.0 | ~423 KiB |
@@ -73,6 +73,6 @@
 | `outfit` | `oren-brigandine` | Schatten-Brigandine (Oren) | meshy-7.5-hero-oren-vandark | Meshy 7.5 / SagaTree Transfer Pipeline | Meshy-Generated-Commercial | ~2802 KiB |
 | `outfit` | `ranger-cloak` | Waldläufer | clothes/donitz_monk_robe/donitz_monk_robe.mhclo, clothes/donitz_monk_robe_hood/donitz_monk_robe_hood.mhclo | Donitz | CC0-1.0 | ~441 KiB |
 | `outfit` | `robe` | Magierrobe | clothes/donitz_monk_robe/donitz_monk_robe.mhclo | Donitz | CC0-1.0 | ~582 KiB |
-| `outfit` | `selino-diplomat` | Gesandten-Mantel (Selino) | meshy-7.5-hero-selino-drae | Meshy 7.5 / SagaTree Transfer Pipeline | Meshy-Generated-Commercial | ~2298 KiB |
+| `outfit` | `selino-diplomat` | Gesandten-Mantel (Selino) | meshy-7.5-hero-selino-drae | Meshy 7.5 / SagaTree Transfer Pipeline | Meshy-Generated-Commercial | ~2296 KiB |
 | `outfit` | `street-synth` | Street Synth | clothes/culturalibre_hero_suit_1/culturalibre_hero_suit_1.mhclo, clothes/shoes04/shoes04.mhclo | MakeHuman Community, culturalibre | CC0-1.0 | ~475 KiB |
 | `outfit` | `void-cloak` | Void-Mantel | clothes/culturalibre_hero_suit_3/culturalibre_hero_suit_3.mhclo, clothes/matcreator_mc-scifi-armor_jupiter7/matcreator_mc-scifi-armor_jupiter7.mhclo | MatCreator, culturalibre | CC0-1.0 | ~695 KiB |

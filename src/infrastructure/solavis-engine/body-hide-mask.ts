@@ -312,6 +312,15 @@ export class SolavisBodyHideMaskController {
         const bits = decodeSolavisBodyHideMaskBitset(validVertexMask);
         if (!bits) {
           // Malformed bitset: fail safe to coarse region key (never alias under vertex key).
+          if (fallbackKey === 'none') {
+            if (this.lastMaskKey !== 'none') {
+              state.mesh.geometry.setIndex(state.originalIndex);
+              state.mesh.geometry.setDrawRange(0, Infinity);
+              this.lastMaskKey = 'none';
+            }
+            for (const nm of this.nailMeshes) nm.visible = true;
+            return coverUnderwear;
+          }
           nextKey = fallbackKey;
           cached = state.cachedMasks.get(nextKey);
           if (!cached) {

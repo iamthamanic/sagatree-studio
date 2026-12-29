@@ -20,6 +20,7 @@ import esbuild from 'esbuild';
 
 const root = process.cwd();
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cc10b-self-test-'));
+const maskCacheDir = path.join(root, `node_modules/.cache/cc-10b-${process.pid}-${Date.now()}`);
 
 function readGlbJson(filePath) {
   const buf = fs.readFileSync(filePath);
@@ -47,6 +48,9 @@ function assertNonOverlappingFallbackBuffer(gltf, rel) {
 
 try {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'public/assets/avatars/traits/manifest.json'), 'utf8'));
+  const assetInv = JSON.parse(fs.readFileSync(path.join(root, 'docs/licensing/asset-inventory.json'), 'utf8'));
+  const invPaths = new Set((assetInv.assets ?? []).map((a) => a.path));
+  assert.equal(manifest.license, 'CC0-1.0 + Meshy-Generated-Commercial', 'manifest top-level license must reflect mixed CC0 + Meshy');
   const maxMeshyBytes = 3 * 1024 * 1024;
 
   // 1. Brenna & Selino outfit + hair GLBs
@@ -62,17 +66,20 @@ try {
       assert.equal(meta?.provenance, 'meshy-generated', `${rel} missing provenance=meshy-generated`);
       const mask = meta?.bodyHideMask;
       assert.equal(mask?.vertexCount, 13872, `${rel} bodyHideMask vertexCount must be 13872`);
+      assert.equal(mask?.coverUnderwear, true, `${rel} bodyHideMask coverUnderwear must be true`);
       const bits = Buffer.from(mask.bitsetBase64, 'base64');
+      assert.ok(bits.byteLength >= Math.ceil(13872 / 8), `${rel} bodyHideMask bitset too short (${bits.byteLength} B)`);
       let hidden = 0;
       for (let i = 0; i < 13872; i += 1) {
         if ((bits[i >> 3] & (1 << (i & 7))) !== 0) hidden += 1;
       }
-      assert.ok(hidden > 13872 * 0.2, `${rel} expected >20% hidden verts, got ${hidden}/13872`);
+      assert.ok(hidden > 13872 * 0.2 && hidden < 13872 * 0.85, `${rel} hidden verts out of range: ${hidden}/13872`);
       const entry = manifest.assets.find((a) => a.category === 'outfit' && a.id === oid && a.variant === variant);
-      assert.equal(entry?.provenance, 'meshy-generated', `${rel} manifest provenance mismatch`);
-      assert.equal(entry?.license, 'Meshy-Generated-Commercial', `${rel} manifest license mismatch`);
-      assert.ok((entry?.sources ?? []).some((s) => s.startsWith('meshy-7.5-hero-')), `${rel} missing meshy-7.5-hero- source`);
-      assert.equal(entry?.bytes, bytes, `${rel} manifest bytes stale`);
+      assert.ok(entry, `${rel} missing manifest entry`);
+      assert.equal(entry.provenance, 'meshy-generated', `${rel} manifest provenance mismatch`);
+      assert.equal(entry.license, 'Meshy-Generated-Commercial', `${rel} manifest license mismatch`);
+      assert.ok((entry.sources ?? []).some((s) => s.startsWith('meshy-7.5-hero-')), `${rel} missing meshy-7.5-hero- source`);
+      assert.equal(entry.bytes, bytes, `${rel} manifest bytes stale`);
     }
   }
   for (const hid of ['dwarf-braids', 'topknot']) {
@@ -89,20 +96,26 @@ try {
       assert.equal(mat.alphaMode ?? 'OPAQUE', 'OPAQUE', `${rel} hair must stay OPAQUE`);
       assert.ok(mat.normalTexture, `${rel} missing normalTexture`);
       assert.ok(mat.pbrMetallicRoughness?.metallicRoughnessTexture, `${rel} missing ORM texture`);
+      assert.ok(mat.occlusionTexture, `${rel} missing occlusionTexture`);
       assert.ok((gltf.meshes ?? []).some((m) => (m.primitives ?? []).some((p) => (p.targets?.length ?? 0) >= 1)), `${rel} missing morph targets`);
       const entry = manifest.assets.find((a) => a.category === 'hair' && a.id === hid && a.variant === variant);
-      assert.equal(entry?.provenance, 'meshy-generated', `${rel} manifest provenance mismatch`);
-      assert.equal(entry?.license, 'Meshy-Generated-Commercial', `${rel} manifest license mismatch`);
-      assert.ok((entry?.sources ?? []).some((s) => s.startsWith('meshy-7.5-hero-')), `${rel} missing meshy-7.5-hero- source`);
-      assert.equal(entry?.bytes, bytes, `${rel} manifest bytes stale`);
+      assert.ok(entry, `${rel} missing manifest entry`);
+      assert.equal(entry.provenance, 'meshy-generated', `${rel} manifest provenance mismatch`);
+      assert.equal(entry.license, 'Meshy-Generated-Commercial', `${rel} manifest license mismatch`);
+      assert.ok((entry.sources ?? []).some((s) => s.startsWith('meshy-7.5-hero-')), `${rel} missing meshy-7.5-hero- source`);
+      assert.equal(entry.bytes, bytes, `${rel} manifest bytes stale`);
     }
   }
-  console.log('✓ 6 outfit + 6 hair Meshy-7.5 GLBs (<= 3 MiB, Meshopt, non-overlapping fallback buffer, PBR, morphs) verified');
+  console.log('✓ 6 outfit + 6 hair Meshy-7.5 GLBs (<= 3 MiB, Meshopt, non-overlapping fallback buffer, PBR+AO, morphs) verified');
 
-  // 2. Hero face deltas & WebPs
+  // 2. Hero face deltas & WebPs (incl. asset-inventory presence)
   for (const slug of ['brenna-steelsong', 'selino-drae']) {
-    const dPath = path.join(root, `public/assets/avatars/species/hero-faces/${slug}-face-delta.json`);
-    const wPath = path.join(root, `public/assets/avatars/species/hero-faces/${slug}-face-albedo.webp`);
+    const dRel = `public/assets/avatars/species/hero-faces/${slug}-face-delta.json`;
+    const wRel = `public/assets/avatars/species/hero-faces/${slug}-face-albedo.webp`;
+    assert.ok(invPaths.has(dRel), `${dRel} missing from docs/licensing/asset-inventory.json`);
+    assert.ok(invPaths.has(wRel), `${wRel} missing from docs/licensing/asset-inventory.json`);
+    const dPath = path.join(root, dRel);
+    const wPath = path.join(root, wRel);
     const delta = JSON.parse(fs.readFileSync(dPath, 'utf8'));
     assert.equal(delta.vertexCount, 13872, `${slug} delta vertexCount must be 13872`);
     assert.equal(delta.deltas.length % 4, 0, `${slug} delta flat array must be multiple of 4`);
@@ -142,14 +155,13 @@ try {
   }
   console.log('✓ 3/3 Master VRMs untouched (55 bones, 217 shape keys, 52 ARKit)');
 
-  // 4. Codex P3 regression test: coarse `arms` fallback must NOT hide Nails
+  // 4. Codex P3 regression test: unbound, bound coarse arms, and malformed bitset paths keep Nails visible
   const maskSrc = fs.readFileSync(path.join(root, 'src/infrastructure/solavis-engine/body-hide-mask.ts'), 'utf8');
   assert.doesNotMatch(
     maskSrc,
     /handsHidden:\s*\(maskBits\s*&\s*SOLAVIS_BODY_MASK_REGION_BITS\.arms\)/,
     'coarse arms fallback must not infer hand coverage or hide Nails',
   );
-  const maskCacheDir = path.join(root, 'node_modules/.cache/cc-10b-self-test');
   fs.mkdirSync(maskCacheDir, { recursive: true });
   const maskOut = path.join(maskCacheDir, 'mask.mjs');
   await esbuild.build({
@@ -163,29 +175,51 @@ try {
   nails.name = 'Nails';
   group.add(nails);
   const ctrl = new SolavisBodyHideMaskController();
-  ctrl.bind(null, []);
-  // Test unbound path: attach via fake bodyMesh sibling
+  // Unbound path (`this.bound === null` because geometry has no index, yet sibling `nails` is discovered)
+  const unindexedGeom = new THREE.BufferGeometry();
+  unindexedGeom.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), 3));
+  const unindexedBody = new THREE.SkinnedMesh(unindexedGeom, new THREE.MeshBasicMaterial({ name: 'Skin' }));
+  group.add(unindexedBody);
+  ctrl.bind(unindexedBody, []);
+  nails.visible = false;
+  ctrl.apply({ regions: ['torso', 'arms', 'legs'] });
+  assert.equal(nails.visible, true, 'Nails must stay visible on unbound coarse arms fallback');
+  group.remove(unindexedBody);
+  unindexedGeom.dispose();
+  unindexedBody.material.dispose();
+  // Bound coarse arms fallback path
   const geom = new THREE.BufferGeometry();
   geom.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), 3));
   geom.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), 4));
   geom.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]), 4));
   geom.setIndex([0, 1, 2]);
+  const origIdx = geom.index;
   const armBone = new THREE.Bone();
   armBone.name = 'leftUpperArm';
   const body = new THREE.SkinnedMesh(geom, new THREE.MeshBasicMaterial({ name: 'Skin' }));
   body.bind(new THREE.Skeleton([armBone]));
   group.add(body);
   ctrl.bind(body, []);
+  nails.visible = false;
   ctrl.apply({ regions: ['torso', 'arms', 'legs'] });
-  assert.equal(nails.visible, true, 'Nails must stay visible on coarse arms fallback mask');
+  assert.equal(nails.visible, true, 'Nails must stay visible on bound coarse arms fallback mask');
+  // Malformed bitset with maskBits > 0
+  nails.visible = false;
+  ctrl.apply({ regions: ['arms'], mask: { vertexCount: 3, bitsetBase64: '!!!bad!!!', coverUnderwear: false } });
+  assert.equal(nails.visible, true, 'Nails must stay visible on malformed bitset fallback (maskBits > 0)');
+  // Malformed bitset with maskBits === 0 must restore originalIndex (not cache under 'none')
+  nails.visible = false;
+  ctrl.apply({ regions: [], mask: { vertexCount: 3, bitsetBase64: '!!!bad!!!', coverUnderwear: false } });
+  assert.equal(nails.visible, true, 'Nails must stay visible on malformed bitset fallback (maskBits === 0)');
+  assert.equal(body.geometry.index, origIdx, 'malformed bitset with maskBits===0 must restore originalIndex');
   ctrl.dispose();
   geom.dispose();
   nails.geometry.dispose();
   nails.material.dispose();
   body.material.dispose();
-  console.log('✓ SolavisBodyHideMaskController keeps Nails visible on coarse arms fallback (Codex P3 fix)');
+  console.log('✓ SolavisBodyHideMaskController keeps Nails visible across unbound, coarse, and malformed paths');
 
-  // 5. Reference character heroFacePresetId + non-destructive Slice-4 backfill
+  // 5. Reference character heroFacePresetId + non-destructive Slice-4 backfill + prototype-key safety
   const refOut = path.join(tmpDir, 'ref.mjs');
   await esbuild.build({
     entryPoints: [path.join(root, 'server/src/application/terra-cona-provision/provision_auenwelt_test_saga/reference-character-avatars.ts')],
@@ -197,18 +231,25 @@ try {
   assert.equal(brenna.creator_style.heroFacePresetId, 'brenna-steelsong');
   assert.equal(selino.creator_style.heroFacePresetId, 'selino-drae');
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-brenna-steelsong', brenna), false);
+  assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-selino-drae', selino), false);
   const brennaS4 = structuredClone(brenna);
   delete brennaS4.creator_style.heroFacePresetId;
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-brenna-steelsong', brennaS4), true, 'Slice-4 Brenna backfill');
+  const brennaEdited = structuredClone(brennaS4);
+  brennaEdited.colors.eyes = '#112233';
+  assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-brenna-steelsong', brennaEdited), false, 'never overwrite Brenna edits');
   const selinoS4 = structuredClone(selino);
   delete selinoS4.creator_style.heroFacePresetId;
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-selino-drae', selinoS4), true, 'Slice-4 Selino backfill');
   const selinoEdited = structuredClone(selinoS4);
   selinoEdited.colors.eyes = '#112233';
-  assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-selino-drae', selinoEdited), false, 'never overwrite user edits');
-  console.log('✓ heroFacePresetId & non-destructive Slice-4 backfill verified (Brenna & Selino)');
+  assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-selino-drae', selinoEdited), false, 'never overwrite Selino edits');
+  for (const badId of ['__proto__', 'constructor', 'toString']) {
+    assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar(badId, brennaS4), false, `reject prototype key ${badId}`);
+  }
+  console.log('✓ heroFacePresetId, non-destructive Slice-4 backfill & prototype guards verified');
   console.log('PASS: cc-10b-meshy75-brenna-selino.self-test (5/5)');
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });
-  fs.rmSync(path.join(root, 'node_modules/.cache/cc-10b-self-test'), { recursive: true, force: true });
+  fs.rmSync(maskCacheDir, { recursive: true, force: true });
 }

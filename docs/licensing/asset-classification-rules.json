@@ -161,7 +161,7 @@
     },
     {
       "id": "avatar-meshy75-hero-wearables-and-hair",
-      "match": "^public/assets/avatars/((wearables/outfits/(mira-coat|oren-brigandine|brenna-cuirass|selino-diplomat)|traits/hair/(buzz-undercut|dwarf-braids|topknot))/(masculine|feminine|neutral)\\.glb$|traits/hair/short/feminine\\.glb$|species/hero-faces/[a-z0-9-]+-face-(albedo\\.webp|delta\\.json)$)",
+      "match": "^public/assets/avatars/((wearables/outfits/(mira-coat|oren-brigandine|brenna-cuirass|selino-diplomat)|traits/hair/(buzz-undercut|dwarf-braids|topknot))/(masculine|feminine|neutral)\\.glb$|traits/hair/short/feminine\\.glb$|species/hero-faces/(mira-kelisan|oren-vandark|brenna-steelsong|selino-drae)-face-(albedo\\.webp|delta\\.json)$)",
       "source": "Meshy 7.5 commercial generation transferred onto SagaTree CC0-1.0 master VRMs via scripts/blender/transfer_meshy_hero.py",
       "creator": "Meshy 7.5 / SagaTree Transfer Pipeline",
       "license": "Meshy-Generated-Commercial",

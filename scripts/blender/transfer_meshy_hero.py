@@ -130,7 +130,9 @@ HERO_CONFIGS: Dict[str, Dict] = {
         "is_leather_rgb": lambda r, g, b: (0.15 < r < 0.55 and g < r * 0.86 and b < g * 0.86 and (r - b) > 0.05),
         "collar_frac": 0.790,
         "sleeve_end_x_frac": 0.44,  # Rolled short sleeves expose arm rune tattoos
-        "outfit_max_tris": 14500,
+        "skirt_x_pad": (0.14, 0.20),
+        "skirt_z_pad": (0.04, 0.14),
+        "outfit_max_tris": 12500,
         "hair_max_tris": 7000,
     },
     "selino": {
@@ -492,6 +494,7 @@ def align_meshy_to_master(
     master_verts: np.ndarray,
     master_min_z: float,
     master_h: float,
+    cfg: Optional[Dict] = None,
 ) -> None:
     """
     Rigid scale/ground/center alignment + gentle 1D Y-centerline match + pure shoulder-pivot
@@ -595,8 +598,10 @@ def align_meshy_to_master(
         wx = smoothstep_np(vw[:, 0] * sgn, sh_x - 0.01, sh_x + 0.065)
         wz_top = smoothstep_np(sh_np[2] + 0.07 - vw[:, 2], 0.0, 0.055)
         wz_bot = smoothstep_np(vw[:, 2] - (arm_z_floor - 0.04), 0.0, 0.06)
-        w_skirt_x = smoothstep_np(vw[:, 0] * sgn, sh_x + 0.14, sh_x + 0.20)
-        w_skirt_z = smoothstep_np(vw[:, 2], hip_z + 0.04, hip_z + 0.14)
+        sx0, sx1 = cfg.get("skirt_x_pad", (0.06, 0.13)) if cfg else (0.06, 0.13)
+        sz0, sz1 = cfg.get("skirt_z_pad", (-0.02, 0.08)) if cfg else (-0.02, 0.08)
+        w_skirt_x = smoothstep_np(vw[:, 0] * sgn, sh_x + sx0, sh_x + sx1)
+        w_skirt_z = smoothstep_np(vw[:, 2], hip_z + sz0, hip_z + sz1)
         w_clear = np.maximum(w_skirt_x, w_skirt_z)
         w = wx * wz_top * wz_bot * w_clear
         active = w > 0.001
@@ -774,14 +779,12 @@ def segment_meshy_hero(
         is_topknot_ring = (
             cfg["slug"] == "selino-drae"
             and z > eye_z - 0.015
-            and y > 0.025
+            and y > 0.020
             and ax < 0.075
-            and r > g - 0.02
-            and (not is_skin_color[i])
+            and r > g + 0.03
         )
         if (
-            (not is_skin_color[i])
-            and (cfg["is_hair_rgb"](r, g, b) or is_topknot_ring)
+            (is_topknot_ring or ((not is_skin_color[i]) and cfg["is_hair_rgb"](r, g, b)))
             and (z > hair_floor_z)
             and (ax < head_half_x)
             and (not in_face_protect)
@@ -862,7 +865,11 @@ def segment_meshy_hero(
         else:
             d_perp = d_f
             t_arm = (u_len + t_f * f_len) / arm_len
-        on_arm = (ax > sh_x_abs + 0.015) and (d_perp < 0.145) and (t_arm > 0.0)
+        on_arm = (
+            (ax > sh_x_abs + 0.015)
+            and (d_perp < (0.22 if (cfg["expose_forearms"] and not cfg["expose_midriff"]) else 0.145))
+            and (t_arm > 0.0)
+        )
         if on_arm:
             if t_arm > sleeve_x_frac:
                 continue
@@ -874,6 +881,9 @@ def segment_meshy_hero(
             # Selino: drop bare orc hands past gold wrist cuffs
             if cfg["expose_open_v_chest"] and (t_arm > 0.85 or (t_arm > 0.78 and is_skin_color[i])):
                 continue
+        # Brenna: hard-drop any residual outer forearm/wrist scraps outside dwarven tunic width
+        if cfg["expose_forearms"] and (not cfg["expose_midriff"]) and (ax > 0.295 * (master_h / 1.555)) and (fz < 0.68):
+            continue
 
         outfit_polys.add(i)
 
@@ -1309,6 +1319,11 @@ def compute_vrm_body_hide_mask(
             t_a = (u_len + t_f * f_len) / arm_len
         return (ax_v > sh_x_abs + 0.015 and d_perp < 0.145 and t_a > 0.0), t_a
 
+    head_b_m = master_rig.data.bones.get("head")
+    neck_b_m = master_rig.data.bones.get("neck")
+    head_z_m = (master_rig.matrix_world @ head_b_m.head_local).z if head_b_m else (master_min_z + 0.905 * master_h)
+    neck_z_m = (master_rig.matrix_world @ neck_b_m.head_local).z if neck_b_m else (master_min_z + 0.855 * master_h)
+
     nbytes = (n + 7) // 8
     bits = bytearray(nbytes)
     hidden = 0
@@ -1326,11 +1341,11 @@ def compute_vrm_body_hide_mask(
             bits[i >> 3] |= 1 << (i & 7)
             hidden += 1
             continue
-        # Selino (long plum diplomat coat w/ standing collar & bare orc hands — hide 100% of Master chest!)
+        # Selino (long plum diplomat coat w/ standing collar & bare orc hands — 0 hidden head-bone verts!)
         if cfg["expose_open_v_chest"]:
-            if fz >= 0.885:
+            if z >= head_z_m - 0.025:
                 continue
-            if fz >= collar_frac - 0.004 and ax < 0.062:
+            if z >= neck_z_m - 0.025 and ax < 0.072 * (master_h / 1.771):
                 continue
             on_a, t_a = _arm_t(ax, y, z)
             if on_a and t_a > 0.84:
@@ -1338,11 +1353,11 @@ def compute_vrm_body_hide_mask(
             bits[i >> 3] |= 1 << (i & 7)
             hidden += 1
             continue
-        # Brenna (forged cuirass w/ rolled short sleeves exposing arm & neck rune tattoos)
+        # Brenna (forged cuirass w/ rolled short sleeves exposing arm & neck rune tattoos — 0 neck slit!)
         if cfg["expose_forearms"] and not cfg["expose_midriff"]:
-            if fz >= 0.855:
+            if z >= head_z_m - 0.025:
                 continue
-            if fz >= 0.822 and ax < 0.072:
+            if z >= neck_z_m - 0.045 and ax < 0.076 * (master_h / 1.555):
                 continue
             on_a, t_a = _arm_t(ax, y, z)
             if on_a and t_a > 0.35:
@@ -1694,7 +1709,7 @@ def export_part_glb(
     obj: bpy.types.Object,
     out_path: Path,
     meta: Dict,
-) -> int:
+) -> Tuple[int, int]:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.object.select_all(action="DESELECT")
     rig.select_set(True)
@@ -1734,7 +1749,9 @@ def export_part_glb(
     out += json_bytes
     out += rest
     out_path.write_bytes(bytes(out))
-    return len(out)
+    pos_acc_idx = gltf["meshes"][0]["primitives"][0]["attributes"]["POSITION"]
+    pos_count = int(gltf["accessors"][pos_acc_idx]["count"])
+    return len(out), pos_count
 
 
 def update_manifest_entries(manifest_path: Path, new_entries: List[Dict]) -> None:
@@ -1743,6 +1760,7 @@ def update_manifest_entries(manifest_path: Path, new_entries: List[Dict]) -> Non
     for e in new_entries:
         by_key[(e["category"], e["id"], e["variant"])] = e
     assets = sorted(by_key.values(), key=lambda x: (x["category"], x["id"], x["variant"]))
+    manifest["license"] = "CC0-1.0 + Meshy-Generated-Commercial"
     manifest["assets"] = assets
     manifest["count"] = len(assets)
     manifest["totalBytes"] = sum(e["bytes"] for e in assets)
@@ -1782,7 +1800,7 @@ def main() -> None:
             ]
             meshy_obj = max(meshy_candidates, key=lambda o: len(o.data.vertices))
             tex_bundle = build_pbr_textures_for_hero(meshy_obj, cfg, td_path / variant, args.tex_size, args.tex_quality)
-            align_meshy_to_master(meshy_obj, rig_obj, eval_verts, m_min_z, m_h)
+            align_meshy_to_master(meshy_obj, rig_obj, eval_verts, m_min_z, m_h, cfg)
 
             hair_obj, outfit_obj, hair_polys, poly_rgb = segment_meshy_hero(
                 meshy_obj, rig_obj, tex_bundle["base_np_full"], cfg, m_min_z, m_h  # type: ignore[arg-type]
@@ -1817,8 +1835,8 @@ def main() -> None:
                 "bodyHideMask": body_mask,
                 "displayName": cfg["outfit_label"],
             }
-            outfit_bytes = export_part_glb(rig_obj, outfit_obj, outfit_out, outfit_meta)
-            print(f"  [outfit] {cfg['outfit_id']}/{variant}: {outfit_bytes / 1024:.1f} KiB, {len(outfit_obj.data.vertices)}v, {n_outfit_sk}sk")
+            outfit_bytes, outfit_pos_count = export_part_glb(rig_obj, outfit_obj, outfit_out, outfit_meta)
+            print(f"  [outfit] {cfg['outfit_id']}/{variant}: {outfit_bytes / 1024:.1f} KiB, {outfit_pos_count}v, {n_outfit_sk}sk")
             new_entries.append({
                 "id": cfg["outfit_id"],
                 "category": "outfit",
@@ -1826,7 +1844,7 @@ def main() -> None:
                 "label": cfg["outfit_label"],
                 "path": f"/assets/avatars/wearables/outfits/{cfg['outfit_id']}/{variant}.glb",
                 "bytes": outfit_bytes,
-                "verts": len(outfit_obj.data.vertices),
+                "verts": outfit_pos_count,
                 "shapeKeys": n_outfit_sk,
                 "hideRegions": cfg["hide_regions_fallback"],
                 "sources": [f"meshy-7.5-hero-{cfg['slug']}"],
@@ -1857,8 +1875,8 @@ def main() -> None:
                     "provenance": "meshy-generated",
                     "displayName": cfg["hair_label"],
                 }
-                hair_bytes = export_part_glb(rig_obj, hair_obj, hair_out, hair_meta)
-                print(f"  [hair]   {cfg['hair_id']}/{variant}: {hair_bytes / 1024:.1f} KiB, {len(hair_obj.data.vertices)}v, {n_hair_sk}sk")
+                hair_bytes, hair_pos_count = export_part_glb(rig_obj, hair_obj, hair_out, hair_meta)
+                print(f"  [hair]   {cfg['hair_id']}/{variant}: {hair_bytes / 1024:.1f} KiB, {hair_pos_count}v, {n_hair_sk}sk")
                 new_entries.append({
                     "id": cfg["hair_id"],
                     "category": "hair",
@@ -1866,7 +1884,7 @@ def main() -> None:
                     "label": cfg["hair_label"],
                     "path": f"/assets/avatars/traits/hair/{cfg['hair_id']}/{variant}.glb",
                     "bytes": hair_bytes,
-                    "verts": len(hair_obj.data.vertices),
+                    "verts": hair_pos_count,
                     "shapeKeys": n_hair_sk,
                     "sources": [f"meshy-7.5-hero-{cfg['slug']}"],
                     "authors": ["Meshy 7.5 / SagaTree Transfer Pipeline"],
