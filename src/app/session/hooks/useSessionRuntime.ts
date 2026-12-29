@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../../lib/i18n';
 import type { SessionRuntimeState } from '../../../domains/session/contracts/session-runtime';
 import {
+  getSessionClockOffsetMs,
   publishLocalRuntimeSnapshot,
   subscribeSessionRuntime,
   type SessionRuntimeSubscription,
@@ -14,8 +15,22 @@ import { sessionRuntimeService } from '../../../infrastructure/session/session-r
 import type { SessionEventKind } from '../../../domains/session/contracts/session-runtime';
 import { StaleRuntimeRevisionError } from '../../../domains/session/contracts/session-runtime';
 
+export type RuntimeCommandErrorKind = 'stale_revision' | 'forbidden' | 'network' | 'unknown';
+
+function classifyRuntimeCommandError(err: unknown, message: string): RuntimeCommandErrorKind {
+  if (err instanceof StaleRuntimeRevisionError || /STALE_REVISION|stale revision|40001/i.test(message)) {
+    return 'stale_revision';
+  }
+  if (/FORBIDDEN|403/i.test(message)) return 'forbidden';
+  if (/nicht erreichbar|failed to fetch|networkerror|load failed|abort/i.test(message)) {
+    return 'network';
+  }
+  return 'unknown';
+}
+
 export interface UseSessionRuntimeResult {
   state: SessionRuntimeState | null;
+  serverClockOffsetMs: number;
   isLoading: boolean;
   /** Connection / subscription errors (may disable gameplay until resync). */
   error: string | null;
@@ -27,6 +42,7 @@ export interface UseSessionRuntimeResult {
     kind: SessionEventKind | string;
     payload?: Record<string, unknown>;
     idempotencyKey?: string | null;
+    onError?: (kind: RuntimeCommandErrorKind, message: string) => void;
   }) => Promise<SessionRuntimeState | null>;
 }
 
@@ -39,15 +55,19 @@ export function useSessionRuntime(sessionId: string | null): UseSessionRuntimeRe
   const tRef = useRef(t);
   tRef.current = t;
   const [state, setState] = useState<SessionRuntimeState | null>(null);
+  const [serverClockOffsetMs, setServerClockOffsetMs] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [commandError, setCommandError] = useState<string | null>(null);
   const subRef = useRef<SessionRuntimeSubscription | null>(null);
   const latestRevisionRef = useRef<number | null>(null);
+  const activeSessionRef = useRef<string | null>(sessionId);
+  activeSessionRef.current = sessionId;
 
   useEffect(() => {
     if (!sessionId) {
       setState(null);
+      setServerClockOffsetMs(0);
       setError(null);
       setCommandError(null);
       setIsLoading(false);
@@ -56,6 +76,8 @@ export function useSessionRuntime(sessionId: string | null): UseSessionRuntimeRe
     }
 
     let cancelled = false;
+    latestRevisionRef.current = null;
+    setServerClockOffsetMs(getSessionClockOffsetMs(sessionId));
     setIsLoading(true);
     setError(null);
     setCommandError(null);
@@ -64,7 +86,8 @@ export function useSessionRuntime(sessionId: string | null): UseSessionRuntimeRe
       try {
         const sub = await subscribeSessionRuntime(sessionId, (next) => {
           if (cancelled) return;
-          latestRevisionRef.current = next.revision;
+          latestRevisionRef.current = Math.max(latestRevisionRef.current ?? -1, next.revision);
+          setServerClockOffsetMs(getSessionClockOffsetMs(sessionId));
           setState(next);
         });
         if (cancelled) {
@@ -123,10 +146,13 @@ export function useSessionRuntime(sessionId: string | null): UseSessionRuntimeRe
       kind: SessionEventKind | string;
       payload?: Record<string, unknown>;
       idempotencyKey?: string | null;
+      onError?: (kind: RuntimeCommandErrorKind, message: string) => void;
     }): Promise<SessionRuntimeState | null> => {
       const expectedRevision = latestRevisionRef.current;
       if (!sessionId || expectedRevision === null) {
-        setCommandError(t('sagaSession.hooks.runtime.notConnected'));
+        const msg = t('sagaSession.hooks.runtime.notConnected');
+        setCommandError(msg);
+        input.onError?.('network', msg);
         return null;
       }
       try {
@@ -138,31 +164,39 @@ export function useSessionRuntime(sessionId: string | null): UseSessionRuntimeRe
           payload: input.payload,
           idempotencyKey: input.idempotencyKey,
         });
-        latestRevisionRef.current = next.revision;
+        if (activeSessionRef.current !== sessionId) return null;
+        latestRevisionRef.current = Math.max(latestRevisionRef.current ?? -1, next.revision);
+        setServerClockOffsetMs(getSessionClockOffsetMs(sessionId));
         setState(next);
         publishLocalRuntimeSnapshot(sessionId, next);
         return next;
       } catch (err) {
         if (err instanceof StaleRuntimeRevisionError) {
-          setCommandError(err.message);
+          if (activeSessionRef.current === sessionId) setCommandError(err.message);
           try {
-            if (subRef.current) {
+            if (subRef.current && activeSessionRef.current === sessionId) {
               const fresh = await subRef.current.resync();
-              latestRevisionRef.current = fresh.revision;
+              if (activeSessionRef.current === sessionId) {
+                latestRevisionRef.current = Math.max(latestRevisionRef.current ?? -1, fresh.revision);
+                setServerClockOffsetMs(getSessionClockOffsetMs(sessionId));
+              }
             }
           } catch {
             /* keep previous error */
           }
+          if (activeSessionRef.current === sessionId) input.onError?.('stale_revision', err.message);
           return null;
         }
-        setCommandError(
-          err instanceof Error ? err.message : t('sagaSession.hooks.runtime.commandFailed'),
-        );
+        const msg = err instanceof Error ? err.message : t('sagaSession.hooks.runtime.commandFailed');
+        if (activeSessionRef.current === sessionId) {
+          setCommandError(msg);
+          input.onError?.(classifyRuntimeCommandError(err, msg), msg);
+        }
         return null;
       }
     },
     [sessionId, t],
   );
 
-  return { state, isLoading, error, commandError, resync, applyCommand };
+  return { state, serverClockOffsetMs, isLoading, error, commandError, resync, applyCommand };
 }

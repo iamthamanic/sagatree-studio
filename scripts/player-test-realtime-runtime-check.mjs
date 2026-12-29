@@ -84,8 +84,8 @@ mustInclude(
   [
     'subscribeSessionRuntime',
     'HOST_RUNTIME_POLL_MS',
-    'getSnapshot',
-    'sessionRuntimeService',
+    'getSnapshotWithClock',
+    'fetchHostSessionRuntime',
   ],
   'runtime channel polling adapter (CUT-20)',
 );

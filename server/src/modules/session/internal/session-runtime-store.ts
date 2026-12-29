@@ -29,6 +29,7 @@ import {
 import { resolveCombatCommand } from './session-combat-resolver.ts';
 import { isSheetGameplayAction, resolveSheetCommand } from './session-sheet-resolver.ts';
 import { isBoardSceneAction, resolveBoardCommand } from './session-board-resolver.ts';
+import { isTurnTimerAction, resolveTurnTimerCommand } from './session-turn-timer-resolver.ts';
 import { hasDirectorStageAccess, isSolavisStageCuePayload, normalizeActorIdList, resolveSolavisStageCueCommand } from './session-solavis-stage-resolver.ts';
 
 export type { SessionRuntimeState };
@@ -382,6 +383,7 @@ function applyOp(
       delete incomingShared.driveByCharacter;
       delete incomingShared.sceneVisible;
       delete incomingShared.board;
+      delete incomingShared.turnTimer;
       delete incomingShared.rollFeed;
       delete incomingShared.groupCheck;
       delete incomingShared.knowledge;
@@ -732,6 +734,12 @@ export function createSessionRuntimeStore(
             updatedAt,
           };
           eventPayload = sheetOutcome.eventPayload;
+        } else if (kind === 'gameplay' && isTurnTimerAction(payload)) {
+          if (previous.status === 'completed') { db.exec('ROLLBACK'); inTransaction = false; return failure('INVALID_OPERATION'); }
+          const timerOut = resolveTurnTimerCommand({ writeAccess: writeAccess === true, previousShared: previous.gameplay.shared, payload, updatedAt });
+          if (!timerOut.ok) { db.exec('ROLLBACK'); inTransaction = false; return failure(timerOut.error); }
+          next = { ...previous, revision: current.revision + 1, gameplay: { ...previous.gameplay, shared: timerOut.nextShared }, updatedAt };
+          eventPayload = timerOut.eventPayload;
         } else if (kind === 'cue' && isSolavisStageCuePayload(payload)) {
           if (previous.status === 'completed') { db.exec('ROLLBACK'); inTransaction = false; return failure('INVALID_OPERATION'); }
           const stageOut = resolveSolavisStageCueCommand({ db, sessionId, actorUserId, actorIds: actorIdList, writeAccess: writeAccess === true, previousShared: previous.gameplay.shared, payload, updatedAt });

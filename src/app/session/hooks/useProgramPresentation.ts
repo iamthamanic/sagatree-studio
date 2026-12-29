@@ -24,6 +24,7 @@ const EMPTY_SHARED: Record<string, unknown> = Object.freeze({});
 export type UseProgramPresentationResult = {
   readModel: ProgramPresentationReadModel | null;
   shared: Record<string, unknown>;
+  serverClockOffsetMs: number;
   solavisStage: SolavisStageSnapshot | null;
   isLoading: boolean;
   error: string | null;
@@ -162,6 +163,7 @@ export function useProgramPresentation(input: {
   return {
     readModel,
     shared,
+    serverClockOffsetMs: runtime.serverClockOffsetMs,
     solavisStage,
     isLoading: isBootstrapping || runtime.isLoading,
     error: bootstrapError ?? runtime.error,
