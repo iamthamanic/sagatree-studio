@@ -1,7 +1,7 @@
 # Composition Gate — security-hardening-1494
 
-- HEAD_SHA: e16f91bdd8dd4d0a287d89888c1c7fee676c5500
-- BASE_SHA: 2e27dd322bc519272d1ba28224d78b1445388063
+- HEAD_SHA: 144eb1fba2f35fd1660b9b2d51196a620612f92c
+- BASE_SHA: 335abc23ad10291f3716bc38e5fe82353a441690
 - Date: 2026-12-29
 - Verdict: CLEAR
 - Acceptance tier: wired-host
@@ -26,6 +26,7 @@ Unauthenticated, authenticated, and hostile clients hit the SagaTree Host HTTP l
 | `auth-lockout-4xx` | high | `wrap-auth-handler` → `auth-rate-limit-store` | Initial draft counted all `4xx` on `/api/auth/sign-in/*`, allowing unauth `400`/`403`/`404` DoS lockout | done: restricted strictly to `/api/auth/sign-in/email` and HTTP `401` |
 | `binary-xmp-false-positive` | medium | `local-asset-store` → `asset-mime-guard` | Running `looksLikeActiveMarkup` before magic-byte check could reject valid PNG/JPEG with XMP headers | done: verify raster/GLB/ZIP magic bytes first; run markup scan on non-binary/text types |
 | `fixture-glb-v0` | medium | `item-model3d` → `local-asset-store` | Legacy synthetic test fixtures used GLB version `0` and non-PNG bytes | done: updated `item-model3d.ts`, `cut-17`, `mig-409` to glTF v2 headers and `mig-313` to PNG header |
+| `codex-implicit-writehead` | medium | `wrap-auth-handler` → Node HTTP response | `end()` flushed `writeHead` only when `deferredStatus !== null`, so implicit `statusCode`/`setHeader()`/`end()` skipped HTTP headers | done: always call original `writeHead(deferredStatus ?? response.statusCode ?? 200, ...)` when `!response.headersSent`, verified with real `node:http` loopback test |
 
 ## Skip reason
 n/a
