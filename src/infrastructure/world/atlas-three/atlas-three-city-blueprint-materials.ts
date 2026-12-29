@@ -8,6 +8,11 @@ import * as THREE from 'three';
 import type { BlueprintWallStyle } from '../../../domains/world/terra-cona';
 import { buildFoliageCardCrown, createFoliageMaterial } from './atlas-three-nature-kit';
 import type { AtlasThreePbrMapCache } from './atlas-three-pbr-maps';
+import {
+  createChamferedPlinthGeometry,
+  resolveCityGroundTintHex,
+  resolveCityPlinthColorHex,
+} from './atlas-three-city-ground-streets';
 import { createCobblestoneTexture } from './atlas-three-terra-cona-types';
 
 function createSoftContactShadowTexture(): THREE.CanvasTexture | null {
@@ -54,6 +59,7 @@ function parkTintForStylePack(stylePack: string): number {
 
 export class AtlasThreeCityBlueprintMaterialKit {
   readonly unitCylinderGeo = new THREE.CylinderGeometry(0.46, 0.54, 1, 10);
+  readonly unitPlinthGeo = createChamferedPlinthGeometry();
   readonly unitTreeTrunkGeo = new THREE.CylinderGeometry(0.14, 0.22, 1, 6);
   readonly unitTreeCrownGeo = buildCityTreeCrownGeometry();
   readonly contactShadowGeo = new THREE.PlaneGeometry(1, 1);
@@ -64,6 +70,10 @@ export class AtlasThreeCityBlueprintMaterialKit {
   private contactShadowTex: THREE.CanvasTexture | null | undefined = undefined;
   private readonly wallMaterials = new Map<BlueprintWallStyle, THREE.MeshStandardMaterial>();
   private readonly parkMaterials = new Map<string, THREE.MeshStandardMaterial>();
+  private readonly plinthMaterials = new Map<string, THREE.MeshStandardMaterial>();
+  private readonly streetMaterials = new Map<string, THREE.MeshStandardMaterial>();
+  private readonly plazaMaterials = new Map<string, THREE.MeshStandardMaterial>();
+  private readonly canalMaterials = new Map<string, THREE.MeshStandardMaterial>();
   private readonly pbrMapCache: AtlasThreePbrMapCache | null;
   private disposed = false;
 
@@ -119,8 +129,8 @@ export class AtlasThreeCityBlueprintMaterialKit {
         roughness: 0.92,
         metalness: 0.02,
         polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -2,
+        polygonOffsetFactor: -3,
+        polygonOffsetUnits: -3,
       });
       this.plazaMat = new THREE.MeshStandardMaterial({
         map: cobble.diff,
@@ -142,8 +152,8 @@ export class AtlasThreeCityBlueprintMaterialKit {
         roughness: 0.93,
         metalness: 0.0,
         polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -2,
+        polygonOffsetFactor: -3,
+        polygonOffsetUnits: -3,
       });
       this.plazaMat = new THREE.MeshStandardMaterial({
         map: fb ?? null,
@@ -219,6 +229,66 @@ export class AtlasThreeCityBlueprintMaterialKit {
     return mat;
   }
 
+  getPlinthMaterial(stylePack: string, capital?: string): THREE.MeshStandardMaterial {
+    if (this.disposed) return this.headlessProxyMat;
+    const key = capital ? `${stylePack}:${capital}` : stylePack;
+    const cached = this.plinthMaterials.get(key);
+    if (cached) return cached;
+    const rock = this.pbrMapCache?.loadSet('rock') ?? null;
+    const mat = new THREE.MeshStandardMaterial({
+      map: rock?.diff ?? null,
+      normalMap: rock?.nor ?? null,
+      roughnessMap: rock?.rough ?? null,
+      normalScale: new THREE.Vector2(0.7, 0.7),
+      color: resolveCityPlinthColorHex(stylePack, capital),
+      roughness: 0.94,
+      metalness: 0.02,
+    });
+    this.plinthMaterials.set(key, mat);
+    return mat;
+  }
+
+  getStreetMaterial(stylePack: string, capital?: string): THREE.MeshStandardMaterial {
+    if (this.disposed) return this.streetMat;
+    const key = capital ? `${stylePack}:${capital}` : stylePack;
+    const cached = this.streetMaterials.get(key);
+    if (cached) return cached;
+    const mat = this.streetMat.clone();
+    mat.color.setHex(resolveCityGroundTintHex(stylePack, capital));
+    mat.color.multiplyScalar(1.06);
+    this.streetMaterials.set(key, mat);
+    return mat;
+  }
+
+  getPlazaMaterial(stylePack: string, capital?: string): THREE.MeshStandardMaterial {
+    if (this.disposed) return this.plazaMat;
+    const key = capital ? `${stylePack}:${capital}` : stylePack;
+    const cached = this.plazaMaterials.get(key);
+    if (cached) return cached;
+    const mat = this.plazaMat.clone();
+    mat.color.setHex(resolveCityGroundTintHex(stylePack, capital));
+    mat.color.multiplyScalar(1.14);
+    this.plazaMaterials.set(key, mat);
+    return mat;
+  }
+
+  getCanalWaterMaterial(stylePack: string): THREE.MeshStandardMaterial {
+    if (this.disposed) return this.waterMat;
+    const cached = this.canalMaterials.get(stylePack);
+    if (cached) return cached;
+    const color =
+      stylePack === 'orkland'
+        ? 0x263234
+        : stylePack === 'steppe-slavic' || stylePack === 'desert-gulf' || stylePack === 'west-africa'
+          ? 0x2a5763
+          : 0x1b566c;
+    const mat = this.waterMat.clone();
+    mat.color.setHex(color);
+    mat.opacity = stylePack === 'orkland' ? 0.68 : 0.76;
+    this.canalMaterials.set(stylePack, mat);
+    return mat;
+  }
+
   handleContextRestored(): void {
     if (this.disposed) return;
     if (this.cobbleFallbackTex) this.cobbleFallbackTex.needsUpdate = true;
@@ -229,6 +299,7 @@ export class AtlasThreeCityBlueprintMaterialKit {
     if (this.disposed) return;
     this.disposed = true;
     this.unitCylinderGeo.dispose();
+    this.unitPlinthGeo.dispose();
     this.unitTreeTrunkGeo.dispose();
     this.unitTreeCrownGeo.dispose();
     this.contactShadowGeo.dispose();
@@ -239,6 +310,14 @@ export class AtlasThreeCityBlueprintMaterialKit {
     this.wallMaterials.clear();
     for (const m of this.parkMaterials.values()) m.dispose();
     this.parkMaterials.clear();
+    for (const m of this.plinthMaterials.values()) m.dispose();
+    this.plinthMaterials.clear();
+    for (const m of this.streetMaterials.values()) m.dispose();
+    this.streetMaterials.clear();
+    for (const m of this.plazaMaterials.values()) m.dispose();
+    this.plazaMaterials.clear();
+    for (const m of this.canalMaterials.values()) m.dispose();
+    this.canalMaterials.clear();
     this.streetMat.dispose();
     this.plazaMat.dispose();
     this.waterMat.dispose();

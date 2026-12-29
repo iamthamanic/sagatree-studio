@@ -288,6 +288,47 @@ export function resolveBlueprintParkTreeKind(realm: TerraConaRealm, index: numbe
   return index % 4 === 0 ? 'pine' : 'broadleaf';
 }
 
+const CAPITAL_PALETTES: Readonly<Record<string, readonly number[]>> = {
+  Dornell: [0xebe1d0, 0xdecbb8, 0xe4d4c2, 0xd8c3b0],
+  Palier: [0xf6f2ea, 0xeee9df, 0xf2eee6],
+  Margheritano: [0xf5e3c6, 0xecd2b5, 0xf2d9bc],
+  Uson: [0xf0dcc0, 0xe8cfb0, 0xf3e2c8],
+  Adakan: [0xede0c8, 0xe5d3b6, 0xf1e5d0],
+  'Al-Dakar': [0xf2dcb2, 0xe8cea0, 0xefd6a8],
+  Qasab: [0xedd8b0, 0xe3ca9e, 0xf0ddb8],
+  Kuputh: [0xdcc2a0, 0xcfb28e, 0xe2c9aa],
+  Fis: [0xd9b38c, 0xcda47c, 0xe0bd96],
+  'Shima Bay': [0xd8d3c9, 0xc5beb2, 0xe2ded6, 0xb8b0a4],
+  Shulkrag: [0xd8c3a6, 0xc8a98a, 0xcfae8f, 0xdfcfb4],
+  'Biton Axa': [0x5c534c, 0x6e6258, 0x4f4742],
+  Chesterbury: [0xe6dfd2, 0xdad0c0, 0xdfd4c6],
+  Nurgond: [0xd8d6d0, 0xc9c6bf, 0xe0ddd7],
+  Trapolis: [0xe8e4dc, 0xdcd7ce, 0xece8e0],
+  Deburis: [0xe8d4c0, 0xefe2d4, 0xe2ccb6],
+  Portabell: [0xe8d6bc, 0xdec8aa, 0xeddcc4],
+  Walhaven: [0xe2d8c8, 0xd6cab8, 0xe7dfd2],
+  Durgai: [0xe4d5be, 0xd8c8b0, 0xebdcca],
+  Misani: [0xeee6d8, 0xe4dac8, 0xf2ece0],
+  Lanthir: [0xeae0ce, 0xe0d4c0, 0xf0e7d8],
+  Kapontano: [0xe0ceb4, 0xd5c0a4, 0xe6d6be],
+  'Ad Burgum': [0xdfd2be, 0xd4c4ae, 0xe5d8c4],
+};
+
+const STYLE_PACK_PALETTES: Readonly<Record<string, readonly number[]>> = {
+  'euro-civic': [0xe8dfd0, 0xddd2c2, 0xebe4d8],
+  'euro-canal': [0xeadfd0, 0xdcc9b8, 0xe5d5c4],
+  'elven-paris': [0xf5f1e8, 0xeee9de],
+  'nordic-lakes': [0xe4e0d8, 0xd9d4ca],
+  'port-harbor': [0xe8d6bc, 0xdecab0],
+  mediterranean: [0xf2dfc2, 0xebd0b2],
+  'desert-gulf': [0xf1d9ae, 0xe6cba0],
+  'west-africa': [0xdac09c, 0xcfa884],
+  'japan-harbor': [0xd8d3c9, 0xc4bcb0],
+  'steppe-slavic': [0xd6c0a2, 0xc8a98a],
+  'latam-colonial': [0xe0ceb4, 0xd4be9f],
+  orkland: [0x5c534c, 0x6b5f56],
+};
+
 export function resolveBlueprintInstanceTintHex(
   realm: TerraConaRealm,
   role: string,
@@ -301,19 +342,22 @@ export function resolveBlueprintInstanceTintHex(
       : hashBlueprintLotKey(`v${CITY_BLUEPRINT_ASSET_MAPPING_VERSION}:${realm.id}:tint-idx:${Math.abs(indexOrKey)}`);
   const zone = (styleZone ?? '').toLowerCase();
   if (realm.capital === 'Biton Axa') {
-    if (isLandmark) return 0xcfc8c2;
-    return h % 2 === 0 ? 0x5c534c : 0x6e6258;
+    const p = CAPITAL_PALETTES['Biton Axa']!;
+    return isLandmark ? 0xcfc8c2 : p[h % p.length]!;
   }
-  if (realm.capital === 'Palier') return isLandmark ? 0xffffff : 0xf6f1e6;
-  if (realm.capital === 'Margheritano') return isLandmark ? 0xffffff : h % 2 === 0 ? 0xf5e2c4 : 0xedcfb2;
-  if (realm.capital === 'Al-Dakar' || realm.stylePack === 'desert-gulf') return isLandmark ? 0xfff3d6 : 0xf4d8a8;
-  if (realm.capital === 'Dornell') {
-    if (zone.includes('amsterdam')) return h % 2 === 0 ? 0xe7cfc2 : 0xdcc4b7;
-    return isLandmark ? 0xffffff : 0xf2ece0;
+  if (isLandmark) {
+    if (realm.stylePack === 'desert-gulf') return 0xfff3d6;
+    if (realm.stylePack === 'steppe-slavic') return 0xf7eee0;
+    return 0xffffff;
   }
-  if (realm.capital === 'Deburis') return h % 3 === 0 ? 0xe8d2be : 0xf2e4d4;
-  if (role === 'market') return 0xfff0d8;
-  return 0xffffff;
+  if (realm.capital === 'Dornell' && zone.includes('amsterdam')) {
+    return h % 2 === 0 ? 0xe4c7b7 : 0xd9bca9;
+  }
+  const palette = CAPITAL_PALETTES[realm.capital] ?? STYLE_PACK_PALETTES[realm.stylePack];
+  if (role === 'market' && realm.stylePack !== 'orkland' && realm.stylePack !== 'nordic-lakes') {
+    return palette ? palette[0]! : 0xf0e6d4;
+  }
+  return palette ? palette[h % palette.length]! : 0xf0e8da;
 }
 
 export function resolveSettlementClusterAssets(

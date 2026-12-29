@@ -5257,6 +5257,18 @@ function checkAtlasSlice7() {
   );
 }
 
+function checkAtlasCityGroundStreetsBlockfront() {
+  console.log('Atlas City-Ground S1: Unified city ground, connected streets, plazas & blockfronts...');
+  execFileSync(
+    process.execPath,
+    ['scripts/atlas-city-ground-streets-blockfront.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 checkMpU01PlaytableShell();
 checkMpU02DiceUi();
 checkMpU03CombatUi();
@@ -5274,6 +5286,7 @@ checkAtlasSlice3();
 checkAtlasSlice4();
 checkAtlasSlice5();
 checkAtlasSlice7();
+checkAtlasCityGroundStreetsBlockfront();
 checkCityBlueprintUi();
 checkLore01LorekeeperUpgrade();
 checkLorekeeperUxOverhaul();

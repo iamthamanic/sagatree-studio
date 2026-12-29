@@ -491,7 +491,7 @@ export function stepAtlasThreeTerraConaSync(params: {
     getNearestCityHub: (
       x: number,
       z: number,
-    ) => { readonly x: number; readonly z: number; readonly radius: number; readonly active: boolean };
+    ) => { readonly x: number; readonly z: number; readonly radius: number; readonly active: boolean; readonly tintHex?: number };
     getStats: () => { readonly enabled: boolean };
     sync: (input: {
       enabled: boolean;
@@ -555,8 +555,9 @@ export function stepAtlasThreeTerraConaSync(params: {
       z: 0,
       radius: 0,
       active: false,
+      tintHex: 0x9c9484,
     };
-    multiMap.worldTerrain.updateTerraConaFrame(view.span, hub.x, hub.z, hub.radius, hub.active);
+    multiMap.worldTerrain.updateTerraConaFrame(view.span, hub.x, hub.z, hub.radius, hub.active, hub.tintHex);
   }
   if (terraConaEnabled && now - lastSyncAt > 80) {
     if (!terraCona) {
