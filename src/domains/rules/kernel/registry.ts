@@ -1,11 +1,11 @@
 /**
- * Ruleset Kernel Registry — Keyed lookup for pluggable RulesetPackages (#1354).
+ * Ruleset Kernel Registry — Keyed lookup for pluggable RulesetPackages (#1354, #1367).
  * Location: src/domains/rules/kernel/registry.ts
  *
- * Pre-registers 'sagatree-core' in the default registry.
- * 'dnd-5.5e' is a first-class built-in RulesetKey in the contract, reserved for Phase 2
- * (no D&D content is registered in Phase 1).
+ * Pre-registers 'sagatree-core' and 'dnd-5.5e' ('D&D 5e (SRD 5.2)', CC-BY-4.0)
+ * in the default registry.
  */
+import { DND_5E_SRD_52_RULESET } from '../dnd5e/package.ts';
 import { SAGATREE_CORE_RULESET } from './sagatree-core.ts';
 import type {
   RulesetKey,
@@ -94,6 +94,7 @@ export function createRulesetRegistry(
 
 export const defaultRulesetRegistry: RulesetRegistry = createRulesetRegistry([
   SAGATREE_CORE_RULESET,
+  DND_5E_SRD_52_RULESET,
 ]);
 
 export function registerRuleset(

@@ -17,6 +17,7 @@ Read this index before broad codebase greps; open only the relevant 1–3 topic 
 | [`architecture/lorekeeper.md`](architecture/lorekeeper.md) | Host-backed Lorekeeper (Wiki + create modal, whiteboard Canvas w/ SVG arrows & freehand pen, always-visible Chronicle timeline, Notes w/ Radix Select filters & Zero-Spoilers). |
 | [`architecture/desktop-tauri-alpha.md`](architecture/desktop-tauri-alpha.md) | Tauri 2 desktop shell (`src-tauri/`), loopback Node/Hono sidecar, Ed25519 GitHub Releases updater, and 3-OS Alpha workflow (#788). |
 | [`architecture/homebrew-editor.md`](architecture/homebrew-editor.md) | Issue `#1502` Slice 1 (`HB-01`..`HB-03`): declarative `src/domains/homebrew/`, Core v0.1 catalog (`150/450/75`), SQLite immutable releases, and `/library/homebrew` editor. |
+| [`architecture/ruleset-kernel-and-dnd5e-srd52.md`](architecture/ruleset-kernel-and-dnd5e-srd52.md) | Shared `defaultRulesetRegistry` (`sagatree-core` + `dnd-5.5e`), strict CC-BY-4.0 SRD 5.2.1 provenance (`#1366`), and pure D&D 5e core rules (`#1367`). |
 
 ## Decisions
 
