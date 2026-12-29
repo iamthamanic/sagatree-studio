@@ -1075,7 +1075,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/dynamic-resolution.ts",
-      "sha256": "89778d4baee3910aee6f8fdc5d66c3064baaa671c63010c8314e6a02cd085242"
+      "sha256": "a73782e93ecfcab9d4ebdc0f4c50de136124dc2e8a0d65eb6f5274634a33c721"
     },
     {
       "path": "src/infrastructure/solavis-engine/engine.ts",
@@ -1091,7 +1091,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/impostor-shaders.ts",
-      "sha256": "36581228d4ba14fd1ba04c67f2f9cd105b0d6e5edd97b94287bc58dc9e4297c3"
+      "sha256": "33df937bb9fd32f6288acb3a8a0a5887d66458879c1b9875a6bb33eb2d7f16af"
     },
     {
       "path": "src/infrastructure/solavis-engine/impostor.ts",

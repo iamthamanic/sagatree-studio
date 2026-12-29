@@ -382,6 +382,20 @@ function makeMockRenderer({
   assert.equal(dyn.getSnapshot().currentPixelRatio, 1.5);
   dyn.dispose();
 
+  // Constructing disabled with out-of-bounds DPR must reconcile renderer DPR when enabled
+  const disabledRenderer = makeMockRenderer({ pixelRatio: 2, software: false });
+  const disabledDyn = new SolavisDynamicResolutionController(disabledRenderer, {
+    qualityTier: 'balanced',
+    maxPixelRatio: 1,
+    enabled: false,
+    isSoftwareWebGl: false,
+  });
+  assert.equal(disabledRenderer.getPixelRatio(), 2, 'must not touch renderer while disabled');
+  disabledDyn.setEnabled(true);
+  assert.equal(disabledRenderer.getPixelRatio(), 1, 'setEnabled(true) must clamp out-of-bounds renderer DPR');
+  assert.equal(disabledDyn.getSnapshot().currentPixelRatio, 1);
+  disabledDyn.dispose();
+
   // Software WebGL stays strictly inactive
   const swRenderer = makeMockRenderer({ pixelRatio: 1, software: true });
   const swDyn = new SolavisDynamicResolutionController(swRenderer, { qualityTier: 'high' });
@@ -663,6 +677,7 @@ function makeMockRenderer({
   assert.equal(inst.mesh.count, 1000);
   assert.equal(inst.material.uniforms.uUseCloudShadows.value, 1);
   assert.ok(inst.material.vertexShader.includes('instRot') && inst.material.vertexShader.includes('viewDirLocal'));
+  assert.ok(inst.material.vertexShader.includes('isOrthographic') && inst.material.fragmentShader.includes('isOrthographic'));
   assert.ok(inst.material.vertexShader.includes('vec4(uCenterOffset, 1.0)'));
   updateSolavisImpostorMaterial(inst.material, { timeSec: 2.5, blendFrames: false });
   assert.equal(inst.material.uniforms.uTime.value, 2.5);

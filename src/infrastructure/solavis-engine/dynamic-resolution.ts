@@ -226,6 +226,15 @@ export class SolavisDynamicResolutionController {
   setEnabled(enabled: boolean): void {
     if (this.disposed) return;
     this.enabled = enabled;
+    if (enabled && !this.softwareWebGl) {
+      const actual = this.renderer.getPixelRatio();
+      const clamped = clamp(actual, this.minPixelRatio, this.maxPixelRatio, this.maxPixelRatio);
+      this.currentPixelRatio = clamped;
+      if (Math.abs(clamped - actual) > 1e-3) {
+        this.adjustmentCount += 1;
+        this.renderer.setPixelRatio(clamped);
+      }
+    }
   }
 
   private clearSamples(): void {

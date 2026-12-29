@@ -84,9 +84,11 @@ void main() {
   mat3 instRot = mat3(axisX / scaleX, axisY / scaleY, axisZ / scaleZ);
 
   vec3 centerWorld = (modelMatrix * instMat * vec4(uCenterOffset, 1.0)).xyz;
-  vec3 toCam = cameraPosition - centerWorld;
-  float camLen = length(toCam);
-  vec3 viewDirWorld = camLen > 1e-5 ? toCam / camLen : vec3(0.0, 1.0, 0.0);
+  vec3 rawView = isOrthographic
+    ? vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2])
+    : (cameraPosition - centerWorld);
+  float camLen = length(rawView);
+  vec3 viewDirWorld = camLen > 1e-5 ? rawView / camLen : vec3(0.0, 1.0, 0.0);
   vec3 viewDirLocal = vec3(
     dot(instRot[0], viewDirWorld),
     dot(instRot[1], viewDirWorld),
@@ -210,9 +212,11 @@ void main() {
   vec3 lit = baseCol * (hemiCol * uAmbientIntensity + uSunColor * uSunIntensity * ndotl);
 
   // Foliage backlight translucency (guarded pow base).
-  vec3 viewVec = cameraPosition - vWorldPos;
-  float vLen = length(viewVec);
-  vec3 vDir = vLen > 1e-5 ? viewVec / vLen : vec3(0.0, 1.0, 0.0);
+  vec3 rawViewFrag = isOrthographic
+    ? vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2])
+    : (cameraPosition - vWorldPos);
+  float vLen = length(rawViewFrag);
+  vec3 vDir = vLen > 1e-5 ? rawViewFrag / vLen : vec3(0.0, 1.0, 0.0);
   float backDot = max(0.0, dot(-vDir, sunDir));
   if (backDot > 0.0001) {
     float backLit = pow(max(0.0001, backDot), 3.0) * 0.25;
