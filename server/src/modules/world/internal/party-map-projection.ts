@@ -449,6 +449,18 @@ function isDoorRevealedByRawFog(
   return isPointRevealedByRawFog(fog, px, py, fl);
 }
 
+const PARTY_ROAD_META_KEYS: ReadonlySet<string> = new Set(['kind', 'curveMode', 'verge', 'controlPoints', 'bridgeSpans']);
+
+function sanitizeStrokeRoadMetaForParty(entry: unknown): unknown {
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return entry;
+  const s = entry as Record<string, unknown>;
+  if (!s.roadMeta || typeof s.roadMeta !== 'object' || Array.isArray(s.roadMeta)) return entry;
+  const rm = s.roadMeta as Record<string, unknown>;
+  const clean: Record<string, unknown> = {};
+  for (const key of Object.keys(rm)) { if (PARTY_ROAD_META_KEYS.has(key)) clean[key] = rm[key]; }
+  return { ...s, roadMeta: clean };
+}
+
 export function redactUnifiedCanvasForParty(raw: unknown): unknown {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
   const doc = raw as Record<string, unknown>;
@@ -552,12 +564,17 @@ export function redactUnifiedCanvasForParty(raw: unknown): unknown {
   // ATL2-P01 (#1238): reference images are GM-only unless explicitly revealed (`playerVisible: true`).
   const visibleReferenceImage = sanitizeReferenceImageForParty(rawRefImage);
 
+  const sanitizedStrokesRaw = filterList('strokes');
+  const sanitizedStrokes = Array.isArray(sanitizedStrokesRaw)
+    ? sanitizedStrokesRaw.map(sanitizeStrokeRoadMetaForParty)
+    : sanitizedStrokesRaw;
+
   return {
     ...docWithoutAtmosphere,
     ...(doc.floors !== undefined ? { floors: filteredFloors } : {}),
     objects: filterList('objects'),
     rooms: filterList('rooms'),
-    strokes: filterList('strokes'),
+    strokes: sanitizedStrokes,
     walls: visibleWalls,
     doors: visibleDoors,
     ...(doc.tokens !== undefined ? { tokens: filterList('tokens') } : {}),
@@ -568,31 +585,9 @@ export function redactUnifiedCanvasForParty(raw: unknown): unknown {
   };
 }
 
-const PARTY_REFERENCE_IMAGE_KEYS: ReadonlySet<string> = new Set([
-  'authority',
-  'storagePath',
-  'mimeType',
-  'fileName',
-  'visible',
-  'playerVisible',
-  'x',
-  'y',
-  'scale',
-  'rotationDeg',
-  'opacity',
-  'sourceKind',
-]);
-const PARTY_REFERENCE_IMAGE_MIMES: ReadonlySet<string> = new Set([
-  'image/png',
-  'image/jpeg',
-  'image/webp',
-]);
-const PARTY_REFERENCE_IMAGE_SOURCE_KINDS: ReadonlySet<string> = new Set([
-  'hand_drawn',
-  'ai_generated',
-  'licensed_asset',
-  'other',
-]);
+const PARTY_REFERENCE_IMAGE_KEYS: ReadonlySet<string> = new Set(['authority', 'storagePath', 'mimeType', 'fileName', 'visible', 'playerVisible', 'x', 'y', 'scale', 'rotationDeg', 'opacity', 'sourceKind']);
+const PARTY_REFERENCE_IMAGE_MIMES: ReadonlySet<string> = new Set(['image/png', 'image/jpeg', 'image/webp']);
+const PARTY_REFERENCE_IMAGE_SOURCE_KINDS: ReadonlySet<string> = new Set(['hand_drawn', 'ai_generated', 'licensed_asset', 'other']);
 const SAFE_PARTY_REF_PATH_RE = /^[a-zA-Z0-9._:/-]+$/;
 
 function isSafePartyReferenceStoragePath(raw: unknown): raw is string {
@@ -638,36 +633,9 @@ function sanitizeReferenceImageForParty(raw: unknown): Record<string, unknown> |
   };
 }
 
-const PARTY_TC_RESERVED_KEYS: ReadonlySet<string> = new Set([
-  '__proto__',
-  'constructor',
-  'prototype',
-  'toString',
-  'valueOf',
-  'hasOwnProperty',
-]);
-const PARTY_TC_OVERRIDE_KEYS: ReadonlySet<string> = new Set([
-  'id',
-  'deleted',
-  'x',
-  'z',
-  'rotationRad',
-  'scale',
-  'assetId',
-  'customName',
-]);
-const PARTY_TC_CUSTOM_KEYS: ReadonlySet<string> = new Set([
-  'id',
-  'assetId',
-  'x',
-  'z',
-  'rotationRad',
-  'scale',
-  'capital',
-  'realm',
-  'landmark',
-  'customName',
-]);
+const PARTY_TC_RESERVED_KEYS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype', 'toString', 'valueOf', 'hasOwnProperty']);
+const PARTY_TC_OVERRIDE_KEYS: ReadonlySet<string> = new Set(['id', 'deleted', 'x', 'z', 'rotationRad', 'scale', 'assetId', 'customName']);
+const PARTY_TC_CUSTOM_KEYS: ReadonlySet<string> = new Set(['id', 'assetId', 'x', 'z', 'rotationRad', 'scale', 'capital', 'realm', 'landmark', 'customName']);
 const PARTY_TC_ROOT_KEYS: ReadonlySet<string> = new Set(['coordScaleVersion', 'overrides', 'customBuildings']);
 
 function isValidPartyTcFieldValue(field: string, value: unknown): boolean {
@@ -726,15 +694,7 @@ function sanitizeTerraConaEditsForParty(raw: unknown): Record<string, unknown> |
   return r.coordScaleVersion === 2 || r.coordScaleVersion === 3 ? { coordScaleVersion: r.coordScaleVersion, overrides, customBuildings } : { overrides, customBuildings };
 }
 
-const PARTY_ATMOSPHERE_KEYS: ReadonlySet<string> = new Set([
-  'timeOfDay',
-  'fogPreset',
-  'fogDensity',
-  'weather',
-  'rainIntensity',
-  'seed',
-  'authority',
-]);
+const PARTY_ATMOSPHERE_KEYS: ReadonlySet<string> = new Set(['timeOfDay', 'fogPreset', 'fogDensity', 'weather', 'rainIntensity', 'seed', 'authority']);
 const PARTY_ATMOSPHERE_TIMES: ReadonlySet<string> = new Set(['day', 'evening', 'night']);
 const PARTY_ATMOSPHERE_FOGS: ReadonlySet<string> = new Set(['none', 'mist', 'dense']);
 const PARTY_ATMOSPHERE_WEATHERS: ReadonlySet<string> = new Set(['clear', 'rain', 'storm']);
@@ -984,6 +944,14 @@ export function partyPayloadLeaksSecrets(payload: {
         if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
         const row = item as Record<string, unknown>;
         if (entityIsSecret(row)) return true;
+        if (key === 'strokes') {
+          const rm = row.roadMeta;
+          if (rm && typeof rm === 'object' && !Array.isArray(rm)) {
+            for (const rk of Object.keys(rm as Record<string, unknown>)) {
+              if (!PARTY_ROAD_META_KEYS.has(rk)) return true;
+            }
+          }
+        }
         if (!fogEnforced || !rawFog) continue;
         const fl = getRowFloorLevel(row);
         if (key === 'objects' || key === 'tokens') {

@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `3dbf63bc83aeedd5c5a801af2a2a8acd64aaafd7f0bb26579febac6077f03186`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `e5cb338e5f52cdd92ed9a0ce7ffb774986fcabccb241f8f9ef4c9b04996a0b81`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -17689,7 +17689,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/solavis-engine/ibl.ts` | `46eea1dace144237097514f14aef5c75159e4cbbb35d10b6cc8ad11c63a9b9d7` |
 | `src/infrastructure/solavis-engine/impostor-shaders.ts` | `0a8cab134f281c7f45a2e78baf3cfa1a7f105d07ca0d23a10ea100e2a663d7cd` |
 | `src/infrastructure/solavis-engine/impostor.ts` | `8c55cb1671c142c68231f21a52f165bc2cd8d314441c59ae1faf8e940c19cde6` |
-| `src/infrastructure/solavis-engine/index.ts` | `9454954c70ae2149765704d34b5d2a42bfb007f21163541f6b6a2920f86040c3` |
+| `src/infrastructure/solavis-engine/index.ts` | `9a584f574cfdb56832bf964e6db83bab69f34e59dc6602b0510265f7aa89d7c0` |
 | `src/infrastructure/solavis-engine/moods.ts` | `3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621` |
 | `src/infrastructure/solavis-engine/outline.ts` | `2e2b671d43bef02b1877e52bf3a947448dd43629f6537251b031fd4739f1a47b` |
 | `src/infrastructure/solavis-engine/pbr.ts` | `36b01235edd46b04aaf2bb4fa332c5d9b6c152db5a935ca1cceadf7895fa0fbf` |
@@ -17705,6 +17705,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/solavis-engine/world-atmosphere.ts` | `71fbc6d3b2edb114320dff1eb61fe61a7d2e20dc0bcff3e7559d8baa1990a0cb` |
 | `src/infrastructure/solavis-engine/world-focus-rug.ts` | `aaf83f646f4781b29d2074f01b1fac7f93f364272cee27c90b3bc9b59851fb48` |
 | `src/infrastructure/solavis-engine/world-impostor-forest.ts` | `b23bcf88a7d0152647567da32a42d288ab12bbfed8a628a3a049e7ced5dfdddb` |
+| `src/infrastructure/solavis-engine/world-road-spline-preview.ts` | `decfe9cc867ace4fc79e2be4d28c8561b68355246af8c242f905f344dac75fb2` |
 | `src/infrastructure/solavis-engine/world-roads.ts` | `1c64ab8ef13d29f272fb89ba0ccbb2ba513fcb3977836e670d472b9cc1317354` |
 | `src/infrastructure/solavis-engine/world-terrain-scree.ts` | `686870c2aea01b112e74ad16e8f4fb58d2cf45b87fb89a2b205da19819a858ce` |
 | `src/lib/authenticatedUser.ts` | `1f43db6ca10752b282e52649876cac78400672cfb998ec41a3ee77c23e93617b` |

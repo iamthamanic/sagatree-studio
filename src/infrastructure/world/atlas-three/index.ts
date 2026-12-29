@@ -121,6 +121,13 @@ export {
 } from './atlas-three-terrain-brush';
 
 export {
+  AtlasThreeRoadSplinePreview,
+  buildCommittedSplineRoadExtrasGroup,
+  disposeCommittedSplineRoadExtrasGroup,
+  type AtlasThreeRoadSplinePreviewSpec,
+} from './atlas-three-road-spline-preview';
+
+export {
   AtlasThreeRuntime,
   type AtlasThreeLightingMode,
   type AtlasThreeProjectedPin,

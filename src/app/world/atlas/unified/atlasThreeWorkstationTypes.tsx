@@ -32,6 +32,7 @@ export type AtlasThreeToolId =
   | 'scale'
   | 'height'
   | 'biome'
+  | 'road'
   | 'stamp'
   | 'token'
   | 'fog'

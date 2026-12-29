@@ -1379,7 +1379,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "9454954c70ae2149765704d34b5d2a42bfb007f21163541f6b6a2920f86040c3"
+      "sha256": "9a584f574cfdb56832bf964e6db83bab69f34e59dc6602b0510265f7aa89d7c0"
     },
     {
       "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -1440,6 +1440,10 @@
     {
       "path": "src/infrastructure/solavis-engine/world-impostor-forest.ts",
       "sha256": "b23bcf88a7d0152647567da32a42d288ab12bbfed8a628a3a049e7ced5dfdddb"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/world-road-spline-preview.ts",
+      "sha256": "decfe9cc867ace4fc79e2be4d28c8561b68355246af8c242f905f344dac75fb2"
     },
     {
       "path": "src/infrastructure/solavis-engine/world-roads.ts",
@@ -9926,6 +9930,54 @@
       "line": 35,
       "endLine": 43,
       "text": "export type SolavisWorldImpostorStats = {\n  readonly count: number;\n  readonly maxCap: number;\n  readonly visible: boolean;\n  readonly disposed: boolean;\n  readonly bubbleInnerR: number;\n  readonly bubbleOuterR: number;\n  readonly opacity: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisRoadGuideLine",
+      "path": "src/infrastructure/solavis-engine/world-road-spline-preview.ts",
+      "line": 17,
+      "endLine": 22,
+      "text": "export type SolavisRoadGuideLine = {\n  readonly x1: number;\n  readonly y1: number;\n  readonly x2: number;\n  readonly y2: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisRoadBridgeSpan",
+      "path": "src/infrastructure/solavis-engine/world-road-spline-preview.ts",
+      "line": 24,
+      "endLine": 34,
+      "text": "export type SolavisRoadBridgeSpan = {\n  readonly startX: number;\n  readonly startZ: number;\n  readonly endX: number;\n  readonly endZ: number;\n  readonly midX: number;\n  readonly midZ: number;\n  readonly rotRad: number;\n  readonly spanWu: number;\n  readonly deckY: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisRoadVergeKind",
+      "path": "src/infrastructure/solavis-engine/world-road-spline-preview.ts",
+      "line": 36,
+      "endLine": 36,
+      "text": "export type SolavisRoadVergeKind = 'none' | 'cobble' | 'green' | 'alley_trees';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisRoadSplinePreviewSpec",
+      "path": "src/infrastructure/solavis-engine/world-road-spline-preview.ts",
+      "line": 38,
+      "endLine": 47,
+      "text": "export type SolavisRoadSplinePreviewSpec = {\n  readonly previewPoints: readonly (readonly [number, number])[];\n  readonly controlPoints: readonly (readonly [number, number])[];\n  readonly guideLines: readonly SolavisRoadGuideLine[];\n  readonly bridgeSpans: readonly SolavisRoadBridgeSpan[];\n  readonly widthWu: number;\n  readonly verge: SolavisRoadVergeKind;\n  readonly hasSharpCornerWarning?: boolean;\n  readonly sampleY?: (wx: number, wz: number) => number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisCommittedSplineRoadInput",
+      "path": "src/infrastructure/solavis-engine/world-road-spline-preview.ts",
+      "line": 49,
+      "endLine": 55,
+      "text": "export type SolavisCommittedSplineRoadInput = {\n  readonly id: string;\n  readonly points: readonly (readonly [number, number])[];\n  readonly widthWu: number;\n  readonly verge: SolavisRoadVergeKind;\n  readonly bridgeSpans?: readonly SolavisRoadBridgeSpan[];\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisAlleyTreeAssets",
+      "path": "src/infrastructure/solavis-engine/world-road-spline-preview.ts",
+      "line": 57,
+      "endLine": 62,
+      "text": "export type SolavisAlleyTreeAssets = {\n  readonly trunkGeo: THREE.BufferGeometry;\n  readonly crownGeo: THREE.BufferGeometry;\n  readonly trunkMat?: THREE.Material;\n  readonly crownMat: THREE.Material;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",

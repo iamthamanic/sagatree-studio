@@ -5,6 +5,7 @@ import {
   DEFAULT_ATLAS_3D_GRID_STEP,
   applyAtlasTerrainSculptDab,
   applyMapEdit,
+  demolishAtlasSplineRoadWithSmoothing,
   createAtlasPrefabObject,
   createAtlasToken,
   floorElevationY,
@@ -530,7 +531,13 @@ export function runAtlasThreePointerDown(
           onCommitDocRef.current(applyMapEdit(curDoc, { op: 'remove_door', id: picked }), true);
           if (selectedId === picked) setSelectedId(null);
         } else if (curDoc.strokes.some((s) => s.id === picked)) {
-          onCommitDocRef.current(applyMapEdit(curDoc, { op: 'remove_stroke', id: picked }), true);
+          const hitStroke = curDoc.strokes.find((s) => s.id === picked);
+          onCommitDocRef.current(
+            hitStroke?.roadMeta
+              ? demolishAtlasSplineRoadWithSmoothing(curDoc, picked)
+              : applyMapEdit(curDoc, { op: 'remove_stroke', id: picked }),
+            true,
+          );
         }
         return;
       }
