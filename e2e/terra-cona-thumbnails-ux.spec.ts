@@ -13,7 +13,7 @@ async function waitFrames(page: import('@playwright/test').Page, count = 4): Pro
   }, count);
 }
 
-test('Terra Cona S4: Werkzeuge Worldbuilding vs Spiel-Modus UX & 54-asset visual thumbnail grid', async ({
+test('Terra Cona S4: Werkzeuge Worldbuilding vs Spiel-Modus UX & 74-asset visual thumbnail grid', async ({
   page,
 }) => {
   test.skip(
@@ -81,13 +81,13 @@ test('Terra Cona S4: Werkzeuge Worldbuilding vs Spiel-Modus UX & 54-asset visual
   await page.mouse.move(10, 10);
   await captureShot('s4-02-werkzeuge-tool-groups.png');
 
-  // 2. Scroll to 54-asset visual thumbnail grid & verify deduplicated tiles + images
+  // 2. Scroll to 74-asset visual thumbnail grid & verify deduplicated tiles + images
   const library = toolsDrawer.locator('[data-terra-cona-asset-library]');
   await library.scrollIntoViewIfNeeded();
   await expect(library).toBeVisible();
 
   const tiles = library.locator('[data-terra-cona-place-asset]');
-  await expect(tiles).toHaveCount(54);
+  await expect(tiles).toHaveCount(74);
 
   // Ensure visible thumbnails in the grid actually decode (naturalWidth > 0)
   await expect
@@ -111,7 +111,7 @@ test('Terra Cona S4: Werkzeuge Worldbuilding vs Spiel-Modus UX & 54-asset visual
   await page.mouse.move(10, 10);
   await captureShot('s4-01-werkzeuge-54-thumbnails.png');
 
-  // 3. Verify all 54 thumbnail URLs return HTTP 200 WebP & no duplicate tile labels exist
+  // 3. Verify all 74 thumbnail URLs return HTTP 200 WebP & no duplicate tile labels exist
   const audit = await page.evaluate(async () => {
     const imgs = [
       ...document.querySelectorAll<HTMLImageElement>('[data-terra-cona-asset-grid] img'),
@@ -136,16 +136,16 @@ test('Terra Cona S4: Werkzeuge Worldbuilding vs Spiel-Modus UX & 54-asset visual
       bad: checks.filter((item): item is string => item !== null),
     };
   });
-  expect(audit.total).toBe(54);
-  expect(audit.uniqueSrcs).toBe(54);
-  expect(audit.uniqueAlts).toBe(54);
+  expect(audit.total).toBe(74);
+  expect(audit.uniqueSrcs).toBe(74);
+  expect(audit.uniqueAlts).toBe(74);
   expect(audit.bad).toEqual([]);
 
   // 4. Filter chips (Japan) & search ("Tenshu") + reset
   await library.locator('[data-terra-cona-style-filter="japan"]').click();
   const japanCount = await tiles.count();
   expect(japanCount).toBeGreaterThan(0);
-  expect(japanCount).toBeLessThan(54);
+  expect(japanCount).toBeLessThan(74);
   await expect(library.getByText('Burg-Bergfried Tenshu')).toBeVisible();
 
   await library.locator('[data-terra-cona-asset-search]').fill('Tenshu');
@@ -155,7 +155,7 @@ test('Terra Cona S4: Werkzeuge Worldbuilding vs Spiel-Modus UX & 54-asset visual
   await library.locator('[data-terra-cona-asset-search]').fill('xyz-nicht-vorhanden');
   await expect(tiles).toHaveCount(0);
   await library.getByRole('button', { name: 'Filter zurücksetzen' }).click();
-  await expect(tiles).toHaveCount(54);
+  await expect(tiles).toHaveCount(74);
 
   expect(errors, `unexpected runtime/network errors:\n${errors.join('\n')}`).toEqual([]);
 });
