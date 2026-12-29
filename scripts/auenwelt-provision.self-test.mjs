@@ -201,7 +201,14 @@ try {
     assert(row.level === 1, `${row.name} starts at level 1`);
     assert(row.inventory_schema_version === 2, `${row.name} inventory_schema_version=2`);
     assert(sheet.sagatreeProfile?.abilityCatalogVersion === 'v0.1-playtest', `${row.name} ability catalog v0.1`);
-    assert(sheet.appearance?.avatar?.traits?.clothing === 'none', `${row.name} base underwear body`);
+    const expectedClothing = new Map([
+      ['Mira Kelisan', 'mira-coat'],
+      ['Oren Vandark', 'oren-brigandine'],
+      ['Brenna Steelsong', 'brenna-cuirass'],
+      ['Selino Drae', 'selino-diplomat'],
+    ]).get(row.name);
+    assert(sheet.appearance?.clothing === expectedClothing, `${row.name} top-level CC-09B starter outfit`);
+    assert(sheet.appearance?.avatar?.traits?.clothing === expectedClothing, `${row.name} CC-09B starter outfit`);
     assert(sheet.appearance?.avatar?.traits?.accessory === 'none', `${row.name} zero baked accessories`);
     const inv = JSON.parse(row.inventory_json);
     assert(inv.schemaVersion === 1 && Object.keys(inv.instances).length >= 3, `${row.name} separate starter items`);
@@ -258,6 +265,36 @@ try {
     'Oren Vandark user-customized appearance.avatar is preserved on re-provision',
   );
   db.prepare(`UPDATE characters SET sheet_json = ? WHERE id = ?`).run(orenRow.sheet_json, orenRow.id);
+
+  // Verify unmodified Slice-3 avatar (clothing: 'none') upgrades to CC-09B outfit, while edited Slice-3 stays untouched.
+  const brennaRow = db
+    .prepare(`SELECT id, sheet_json FROM characters WHERE owner_user_id = ? AND name = 'Brenna Steelsong' LIMIT 1`)
+    .get(O.actorId);
+  const selinoRow = db
+    .prepare(`SELECT id, sheet_json FROM characters WHERE owner_user_id = ? AND name = 'Selino Drae' LIMIT 1`)
+    .get(O.actorId);
+  const brennaSlice3 = JSON.parse(brennaRow.sheet_json);
+  brennaSlice3.appearance.clothing = 'none';
+  brennaSlice3.appearance.avatar.traits.clothing = 'none';
+  db.prepare(`UPDATE characters SET sheet_json = ? WHERE id = ?`).run(JSON.stringify(brennaSlice3), brennaRow.id);
+  const selinoSlice3Edited = JSON.parse(selinoRow.sheet_json);
+  selinoSlice3Edited.appearance.clothing = 'none';
+  selinoSlice3Edited.appearance.avatar.traits.clothing = 'none';
+  selinoSlice3Edited.appearance.avatar.colors.hair = '#112233';
+  db.prepare(`UPDATE characters SET sheet_json = ? WHERE id = ?`).run(JSON.stringify(selinoSlice3Edited), selinoRow.id);
+  const reprovSlice3 = provision(O, { dryRun: false, fixtureDir });
+  assert(reprovSlice3.ok, `reprovision Slice-3 upgrade: ${reprovSlice3.ok ? '' : reprovSlice3.error}`);
+  const brennaAfter = JSON.parse(db.prepare(`SELECT sheet_json FROM characters WHERE id = ?`).get(brennaRow.id).sheet_json);
+  const selinoAfter = JSON.parse(db.prepare(`SELECT sheet_json FROM characters WHERE id = ?`).get(selinoRow.id).sheet_json);
+  assert(
+    brennaAfter.appearance?.clothing === 'brenna-cuirass' && brennaAfter.appearance?.avatar?.traits?.clothing === 'brenna-cuirass',
+    'Unmodified Slice-3 Brenna Steelsong upgrades to brenna-cuirass',
+  );
+  assert(
+    selinoAfter.appearance?.avatar?.traits?.clothing === 'none' && selinoAfter.appearance?.avatar?.colors?.hair === '#112233',
+    'User-edited Slice-3 Selino Drae is NOT overwritten on re-provision',
+  );
+  db.prepare(`UPDATE characters SET sheet_json = ? WHERE id = ?`).run(selinoRow.sheet_json, selinoRow.id);
 
   // Verify safe obsolete-default cleanup NEVER removes user-created or user-edited legacy characters.
   db.prepare(

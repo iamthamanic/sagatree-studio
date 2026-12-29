@@ -106,6 +106,10 @@ const OUTFIT_SPECS: Readonly<
   'marine-armor': { hideRegions: ['torso', 'legs', 'feet'], isArmor: true },
   'lab-coat': { hideRegions: ['torso', 'arms', 'legs', 'feet'] },
   'void-cloak': { hideRegions: ['torso', 'legs', 'feet'] },
+  'mira-coat': { hideRegions: ['legs', 'feet'] },
+  'oren-brigandine': { hideRegions: ['torso', 'arms', 'legs', 'feet'] },
+  'brenna-cuirass': { hideRegions: ['torso', 'legs', 'feet'] },
+  'selino-diplomat': { hideRegions: ['legs', 'feet'] },
 };
 
 const HEAD_PROP_IDS = ['horns-curved', 'horns-small', 'horns-ram', 'antennae'] as const;

@@ -1,16 +1,16 @@
 /**
- * reference-character-avatars — Base-underwear starter appearance profiles for the 4 canonical Terra Cona heroes.
+ * reference-character-avatars — Starter appearance profiles (CC-09B removable outfits over base underwear) for the 4 canonical Terra Cona heroes.
  * Location: server/src/application/terra-cona-provision/provision_auenwelt_test_saga/reference-character-avatars.ts
  *
- * All 4 heroes start on base underwear bodies (`traits.clothing: 'none'`, `traits.accessory: 'none'`),
+ * All 4 heroes wear their removable CC-09B starter outfits over clean base underwear bodies,
  * with zero baked weapons or items. Exact palette matches the `v4 clean` turnaround references:
- * - Mira Kelisan (`tc-ch-mira-kelisan`): Elf, F, 168 cm, hair #C88A52, eyes #5B3A24, skin #E0AF92, elf ears
- * - Oren Vandark (`tc-ch-oren-vandark`): Human, M, 180 cm, hair #2A1F1A, eyes #5A3B26, skin #DEA98B
- * - Brenna Steelsong (`tc-ch-brenna-steelsong`): Dwarf, F, 137 cm, hair #261C18 + #7E4FB0, eyes #536C47, skin #E8AB8B, freckles
- * - Selino Drae (`tc-ch-selino-drae`): Orc, M, 198 cm, hair #261E20, eyes #BB802E, skin #92915B, orc ears
+ * - Mira Kelisan (`tc-ch-mira-kelisan`): Elf, F, 168 cm, hair #C88A52, eyes #5B3A24, skin #E0AF92, elf ears, `mira-coat`
+ * - Oren Vandark (`tc-ch-oren-vandark`): Human, M, 180 cm, hair #2A1F1A, eyes #5A3B26, skin #DEA98B, `oren-brigandine`
+ * - Brenna Steelsong (`tc-ch-brenna-steelsong`): Dwarf, F, 137 cm, hair #261C18 + #7E4FB0, eyes #536C47, skin #E8AB8B, freckles, `brenna-cuirass`
+ * - Selino Drae (`tc-ch-selino-drae`): Orc, M, 198 cm, hair #261E20, eyes #BB802E, skin #92915B, orc ears, `selino-diplomat`
  *
  * Zero edits to existing user-customized avatars: provisioner only seeds on create or backfills
- * when `sheet.appearance.avatar` is missing or matches an exact unmodified Slice-2 starter snapshot.
+ * when `sheet.appearance.avatar` is missing or matches an exact unmodified Slice-2 or Slice-3 starter snapshot.
  */
 
 export interface ReferenceSkinLayer {
@@ -120,7 +120,7 @@ const MIRA_KELISAN_APPEARANCE: ReferenceCharacterAppearance = {
   hair_style: 'short',
   hair_color: '#C88A52',
   skin_tone: '#E0AF92',
-  clothing: 'none',
+  clothing: 'mira-coat',
   gender_reading: 'feminine-read',
   avatar: {
     schema_version: 1,
@@ -138,7 +138,7 @@ const MIRA_KELISAN_APPEARANCE: ReferenceCharacterAppearance = {
       head: 'default',
       ears: 'elf-long',
       hair: 'short',
-      clothing: 'none',
+      clothing: 'mira-coat',
       accessory: 'none',
     },
     colors: { hair: '#C88A52', skin: '#E0AF92', eyes: '#5B3A24' },
@@ -207,7 +207,7 @@ const OREN_VANDARK_APPEARANCE: ReferenceCharacterAppearance = {
   hair_style: 'buzz-undercut',
   hair_color: '#2A1F1A',
   skin_tone: '#DEA98B',
-  clothing: 'none',
+  clothing: 'oren-brigandine',
   gender_reading: 'masculine-read',
   avatar: {
     schema_version: 1,
@@ -225,7 +225,7 @@ const OREN_VANDARK_APPEARANCE: ReferenceCharacterAppearance = {
       head: 'default',
       ears: 'none',
       hair: 'buzz-undercut',
-      clothing: 'none',
+      clothing: 'oren-brigandine',
       accessory: 'none',
     },
     colors: { hair: '#2A1F1A', skin: '#DEA98B', eyes: '#5A3B26' },
@@ -292,7 +292,7 @@ const BRENNA_STEELSONG_APPEARANCE: ReferenceCharacterAppearance = {
   hair_style: 'dwarf-braids',
   hair_color: '#261C18',
   skin_tone: '#E8AB8B',
-  clothing: 'none',
+  clothing: 'brenna-cuirass',
   gender_reading: 'feminine-read',
   avatar: {
     schema_version: 1,
@@ -310,7 +310,7 @@ const BRENNA_STEELSONG_APPEARANCE: ReferenceCharacterAppearance = {
       head: 'default',
       ears: 'none',
       hair: 'dwarf-braids',
-      clothing: 'none',
+      clothing: 'brenna-cuirass',
       accessory: 'none',
     },
     colors: { hair: '#261C18', skin: '#E8AB8B', eyes: '#536C47' },
@@ -399,7 +399,7 @@ const SELINO_DRAE_APPEARANCE: ReferenceCharacterAppearance = {
   hair_style: 'topknot',
   hair_color: '#261E20',
   skin_tone: '#92915B',
-  clothing: 'none',
+  clothing: 'selino-diplomat',
   gender_reading: 'masculine-read',
   avatar: {
     schema_version: 1,
@@ -417,7 +417,7 @@ const SELINO_DRAE_APPEARANCE: ReferenceCharacterAppearance = {
       head: 'default',
       ears: 'orc-pointed',
       hair: 'topknot',
-      clothing: 'none',
+      clothing: 'selino-diplomat',
       accessory: 'none',
     },
     colors: { hair: '#261E20', skin: '#92915B', eyes: '#BB802E' },
@@ -493,6 +493,8 @@ export function buildReferenceCharacterAppearance(
   }
 }
 
+import { createHash } from 'node:crypto';
+
 function canonicalJson(value: unknown, seen = new WeakSet<object>()): string {
   if (value === null || value === undefined || typeof value !== 'object') return JSON.stringify(value ?? null);
   if (seen.has(value)) return '"[Circular]"';
@@ -503,68 +505,40 @@ function canonicalJson(value: unknown, seen = new WeakSet<object>()): string {
   return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(rec[k], seen)}`).join(',')}}`;
 }
 
-/** Frozen exact Slice-2 starter avatars so existing installs upgrade non-destructively (never touches user edits). */
-function buildLegacySlice2Avatar(sourceId: string): ReferenceCharacterAppearance['avatar'] | undefined {
-  switch (sourceId) {
-    case 'tc-ch-mira-kelisan': {
-      const a = structuredClone(MIRA_KELISAN_APPEARANCE.avatar) as Record<string, unknown>;
-      const morph = a.morph as { face: Record<string, number> };
-      morph.face = {
-        browHeight: -0.14, lipFullness: -0.22, mouthWidth: -0.12, eyeSize: 0.16,
-        eyeShape: 0.18, jawWidth: -0.14, cheekbones: 0.16, noseWidth: -0.16,
-        earPoint: 0.85, earSize: 0.18,
-      };
-      const cs = a.creator_style as { hair: { highlightColor: string; highlightStrength: number } };
-      cs.hair.highlightColor = '#E3B078';
-      cs.hair.highlightStrength = 0.22;
-      return a as unknown as ReferenceCharacterAppearance['avatar'];
-    }
-    case 'tc-ch-oren-vandark': {
-      const a = structuredClone(OREN_VANDARK_APPEARANCE.avatar) as {
-        traits: { hair: string };
-        morph: { body: Record<string, number> };
-      };
-      a.traits.hair = 'short';
-      a.morph.body.chestMuscle = 0.72;
-      return a as unknown as ReferenceCharacterAppearance['avatar'];
-    }
-    case 'tc-ch-brenna-steelsong': {
-      const a = structuredClone(BRENNA_STEELSONG_APPEARANCE.avatar) as {
-        traits: { hair: string };
-        creator_style: { hair: { highlightStrength: number }; skinLayers: ReferenceSkinLayer[] };
-      };
-      a.traits.hair = 'short';
-      a.creator_style.hair.highlightStrength = 0.48;
-      a.creator_style.skinLayers = a.creator_style.skinLayers.filter((l) => l.id === 'brenna-freckles');
-      return a as unknown as ReferenceCharacterAppearance['avatar'];
-    }
-    case 'tc-ch-selino-drae': {
-      const a = structuredClone(SELINO_DRAE_APPEARANCE.avatar) as {
-        traits: { hair: string };
-        morph: { body: Record<string, number>; face: Record<string, number> };
-      };
-      a.traits.hair = 'short';
-      a.morph.body.chestMuscle = 0.48;
-      a.morph.face.earPoint = 0.65;
-      return a as unknown as ReferenceCharacterAppearance['avatar'];
-    }
-    default:
-      return undefined;
-  }
+function sha256Hex(input: string): string {
+  return createHash('sha256').update(input).digest('hex');
 }
 
-const LEGACY_SLICE2_SIGNATURES: Readonly<Record<string, string>> = Object.freeze({
-  'tc-ch-mira-kelisan': canonicalJson(buildLegacySlice2Avatar('tc-ch-mira-kelisan')),
-  'tc-ch-oren-vandark': canonicalJson(buildLegacySlice2Avatar('tc-ch-oren-vandark')),
-  'tc-ch-brenna-steelsong': canonicalJson(buildLegacySlice2Avatar('tc-ch-brenna-steelsong')),
-  'tc-ch-selino-drae': canonicalJson(buildLegacySlice2Avatar('tc-ch-selino-drae')),
+/**
+ * Frozen SHA-256 digests of exact historical Slice-2 (base underwear, pre-CC-09A) and Slice-3
+ * (base underwear, CC-09A looks) canonical avatar payloads. Decoupled from live Slice-4 constants
+ * so future starter changes never mutate historical signatures or overwrite user-edited avatars.
+ */
+const LEGACY_SLICE_SHA256: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  'tc-ch-mira-kelisan': Object.freeze([
+    '0fa7465d73c8b9f9b6060c897c7818b610fe8e315fe3d563fdd53bacdafd0cdd', // Slice 2
+    '42667bd122b64b8933fd95785c3b71ba7b3202744f40946a5f905b6e68754720', // Slice 3
+  ]),
+  'tc-ch-oren-vandark': Object.freeze([
+    '427d0150736b3d326f58ebb51f3103172e7edd78da5a266b5fe932cb5a6685e8', // Slice 2
+    '3c4fd18a29f5be1b9b9665a627c11e5ea34531c41d29f6f4ddbfe0f2e9364627', // Slice 3
+  ]),
+  'tc-ch-brenna-steelsong': Object.freeze([
+    '500d3cf62423a1a30b58f64d06254ba330fcfdd96d5286a3a4ea9b0b781b57ca', // Slice 2
+    '67c11f1e2fe08eed598002d5a615e6c5691c3e7c52da61e5b9f13bae2997939f', // Slice 3
+  ]),
+  'tc-ch-selino-drae': Object.freeze([
+    '729ba099178a5fcea30cfd19c268c68735f80d360f2c8bb8c2ff4d3c4f1bcdef', // Slice 2
+    '16da6c6eff36ca7fd0ea2f069f4d94625bf2c7578eb27f1c04b3b220405ed6ed', // Slice 3
+  ]),
 });
 
 export function isUnmodifiedLegacyReferenceAvatar(
   sourceId: string,
   existingAvatar: unknown,
 ): boolean {
-  if (!Object.prototype.hasOwnProperty.call(LEGACY_SLICE2_SIGNATURES, sourceId)) return false;
+  if (!Object.prototype.hasOwnProperty.call(LEGACY_SLICE_SHA256, sourceId)) return false;
   if (!existingAvatar || typeof existingAvatar !== 'object') return false;
-  return canonicalJson(existingAvatar) === LEGACY_SLICE2_SIGNATURES[sourceId];
+  const digest = sha256Hex(canonicalJson(existingAvatar));
+  return LEGACY_SLICE_SHA256[sourceId].includes(digest);
 }
