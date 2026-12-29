@@ -44,6 +44,7 @@ import {
   ensureTerraConaCustomBuildings, ensureTerraConaWorldSite, mountTerraConaResolvedInstances,
   mountTerraConaTrees, syncTerraConaRegionalForests,
 } from './atlas-three-terra-cona-mount';
+import { disposeTerraConaForestGroup } from './atlas-three-world-roads';
 
 export type {
   AtlasThreeTerraConaDirtyBounds, AtlasThreeTerraConaStats, AtlasThreeTerraConaSyncInput,
@@ -922,13 +923,7 @@ export class AtlasThreeTerraConaLayer {
   }
 
   private disposeForests(): void {
-    if (this.forestGroup) {
-      this.forestGroup.traverse((obj) => {
-        if (obj instanceof THREE.InstancedMesh) obj.dispose();
-      });
-      this.group.remove(this.forestGroup);
-      this.forestGroup = null;
-    }
+    if (this.forestGroup) { disposeTerraConaForestGroup(this.forestGroup); this.group.remove(this.forestGroup); this.forestGroup = null; }
     this.lastForestKey = '';
   }
 

@@ -1,15 +1,15 @@
 # Asset license inventory summary
 
-Generated: 2026-12-29T00:11:53.834Z
+Generated: 2026-12-29T00:45:41.910Z
 
 | Status | Count |
 | --- | ---: |
-| cleared | 488 |
+| cleared | 491 |
 | reserved | 9 |
 | excluded | 214 |
 | owner_pending | 196 |
 | uncleared | 0 |
-| **total** | **907** |
+| **total** | **910** |
 
 Runtime-required assets still pending clearance: **188**
 

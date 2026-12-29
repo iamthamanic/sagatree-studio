@@ -1335,7 +1335,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "8acc5906dc2bf28b42cf2ee85ecc29a3ffa57937f51a35d46844218edc44f9c7"
+      "sha256": "64db622b6fcd53917f728f573a92e6f2720f93feb9199d01966fced9e77ab92d"
     },
     {
       "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -1372,6 +1372,10 @@
     {
       "path": "src/infrastructure/solavis-engine/vfx-pool.ts",
       "sha256": "d8ee9d5380a941544c5e6899384aa0dfba346fda68ccd3040014a57f744e6d3d"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/world-roads.ts",
+      "sha256": "1c64ab8ef13d29f272fb89ba0ccbb2ba513fcb3977836e670d472b9cc1317354"
     },
     {
       "path": "src/lib/authenticatedUser.ts",
@@ -9370,6 +9374,70 @@
       "line": 108,
       "endLine": 113,
       "text": "interface EventSlot {\n  active: boolean;\n  kind: SolavisVfxKind;\n  age: number;\n  lifetime: number;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisRoadTier",
+      "path": "src/infrastructure/solavis-engine/world-roads.ts",
+      "line": 12,
+      "endLine": 12,
+      "text": "export type SolavisRoadTier = 'imperial_trade' | 'realm_road' | 'village_track';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisFarmlandStyle",
+      "path": "src/infrastructure/solavis-engine/world-roads.ts",
+      "line": 13,
+      "endLine": 13,
+      "text": "export type SolavisFarmlandStyle = 'wheat' | 'pasture' | 'orchard' | 'terraced';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisShrubVariant",
+      "path": "src/infrastructure/solavis-engine/world-roads.ts",
+      "line": 14,
+      "endLine": 14,
+      "text": "export type SolavisShrubVariant = 'fern' | 'bush' | 'heather' | 'reed';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisRoadSegmentInput",
+      "path": "src/infrastructure/solavis-engine/world-roads.ts",
+      "line": 16,
+      "endLine": 20,
+      "text": "export type SolavisRoadSegmentInput = {\n  readonly tier: SolavisRoadTier;\n  readonly widthWu: number;\n  readonly points: readonly (readonly [number, number])[];\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisBridgePlacementInput",
+      "path": "src/infrastructure/solavis-engine/world-roads.ts",
+      "line": 22,
+      "endLine": 28,
+      "text": "export type SolavisBridgePlacementInput = {\n  readonly x: number;\n  readonly z: number;\n  readonly angleRad: number;\n  readonly spanWu: number;\n  readonly widthWu: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisFarmlandPatchInput",
+      "path": "src/infrastructure/solavis-engine/world-roads.ts",
+      "line": 30,
+      "endLine": 37,
+      "text": "export type SolavisFarmlandPatchInput = {\n  readonly x: number;\n  readonly z: number;\n  readonly rx: number;\n  readonly rz: number;\n  readonly angleRad: number;\n  readonly style: SolavisFarmlandStyle;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisShrubScatterInput",
+      "path": "src/infrastructure/solavis-engine/world-roads.ts",
+      "line": 39,
+      "endLine": 44,
+      "text": "export type SolavisShrubScatterInput = {\n  readonly x: number;\n  readonly z: number;\n  readonly scale: number;\n  readonly variant: SolavisShrubVariant;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisWorldRoadsGroupInput",
+      "path": "src/infrastructure/solavis-engine/world-roads.ts",
+      "line": 46,
+      "endLine": 54,
+      "text": "export type SolavisWorldRoadsGroupInput = {\n  readonly roads: readonly SolavisRoadSegmentInput[];\n  readonly bridges: readonly SolavisBridgePlacementInput[];\n  readonly farmlands: readonly SolavisFarmlandPatchInput[];\n  readonly castBridgeShadows: boolean;\n  readonly sampleY: (wx: number, wz: number) => number;\n  readonly cobbleTexture?: THREE.Texture | null;\n  readonly groupName?: string;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
