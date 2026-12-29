@@ -718,6 +718,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
           authHandlerRef.current = wrapCookieAuthHandler(
             toNodeHandler(created.auth),
             config.auth.baseURL,
+            { db },
           );
         }
 

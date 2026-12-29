@@ -5281,6 +5281,18 @@ function checkAtlasRegionalArchitectureKit() {
   );
 }
 
+function checkSecurityGuardrailsSuite() {
+  console.log('Security Guardrails (#1494): static checks, route policy, IDOR/role ignore, persistent auth lockout & validatedUpload...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', '--test', 'server/src/__tests__/security-guardrails.test.ts'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 checkMpU01PlaytableShell();
 checkMpU02DiceUi();
 checkMpU03CombatUi();
@@ -5291,6 +5303,7 @@ checkCc03ModularAssets();
 checkCc04CharacterEffects();
 checkHardeningS3WebglDispose();
 checkHardeningS4UxAnd404();
+checkSecurityGuardrailsSuite();
 checkCityBlueprintV1();
 checkCityBlueprintAtlas3d();
 checkAtlasSlice2ZeroBoxes();

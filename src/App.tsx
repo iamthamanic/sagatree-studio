@@ -78,10 +78,6 @@ const RulesetsTest = lazy(() =>
   import('./app/rulesets').then((module) => ({ default: module.RulesetsTest })),
 );
 
-if (import.meta.env.DEV) {
-  void import('./lib/devtrack').then(({ initDevTrack }) => initDevTrack());
-}
-
 function LazyView({ children }: { children: ReactNode }) {
   return <Suspense fallback={<ViewLoadingFallback />}>{children}</Suspense>;
 }
