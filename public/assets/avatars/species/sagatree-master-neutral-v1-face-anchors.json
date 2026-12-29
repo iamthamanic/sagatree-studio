@@ -46,8 +46,8 @@
       "primitiveIndex": 0,
       "triangleIndex": 12632,
       "barycentric": {
-        "u": 0,
-        "v": 1,
+        "u": 1,
+        "v": 0,
         "w": 0
       }
     },
@@ -56,15 +56,15 @@
       "primitiveIndex": 0,
       "triangleIndex": 12692,
       "barycentric": {
-        "u": 0,
-        "v": 1,
+        "u": 1,
+        "v": 0,
         "w": 0
       }
     },
     "eyeLeftUpper": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 12510,
+      "triangleIndex": 13890,
       "barycentric": {
         "u": 1,
         "v": 0,
@@ -74,37 +74,37 @@
     "eyeLeftLower": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 21840,
+      "triangleIndex": 21839,
       "barycentric": {
         "u": 0,
-        "v": 1,
-        "w": 0
+        "v": 0,
+        "w": 1
       }
     },
     "eyeRightInner": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 125,
+      "triangleIndex": 124,
       "barycentric": {
-        "u": 0,
+        "u": 1,
         "v": 0,
-        "w": 1
+        "w": 0
       }
     },
     "eyeRightOuter": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 185,
+      "triangleIndex": 184,
       "barycentric": {
-        "u": 0,
+        "u": 1,
         "v": 0,
-        "w": 1
+        "w": 0
       }
     },
     "eyeRightUpper": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 2,
+      "triangleIndex": 1384,
       "barycentric": {
         "u": 1,
         "v": 0,
@@ -114,27 +114,27 @@
     "eyeRightLower": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 9127,
-      "barycentric": {
-        "u": 0,
-        "v": 0,
-        "w": 1
-      }
-    },
-    "browLeftInner": {
-      "nodeIdentity": "Body_Base",
-      "primitiveIndex": 0,
-      "triangleIndex": 12754,
+      "triangleIndex": 9124,
       "barycentric": {
         "u": 0,
         "v": 1,
         "w": 0
       }
     },
+    "browLeftInner": {
+      "nodeIdentity": "Body_Base",
+      "primitiveIndex": 0,
+      "triangleIndex": 12786,
+      "barycentric": {
+        "u": 1,
+        "v": 0,
+        "w": 0
+      }
+    },
     "browLeftOuter": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 12752,
+      "triangleIndex": 18817,
       "barycentric": {
         "u": 0,
         "v": 0,
@@ -144,40 +144,40 @@
     "browLeftCenter": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 12766,
+      "triangleIndex": 18821,
+      "barycentric": {
+        "u": 0,
+        "v": 0,
+        "w": 1
+      }
+    },
+    "browRightInner": {
+      "nodeIdentity": "Body_Base",
+      "primitiveIndex": 0,
+      "triangleIndex": 280,
       "barycentric": {
         "u": 1,
         "v": 0,
         "w": 0
       }
     },
-    "browRightInner": {
-      "nodeIdentity": "Body_Base",
-      "primitiveIndex": 0,
-      "triangleIndex": 247,
-      "barycentric": {
-        "u": 0,
-        "v": 0,
-        "w": 1
-      }
-    },
     "browRightOuter": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 244,
+      "triangleIndex": 6314,
       "barycentric": {
         "u": 0,
-        "v": 0,
-        "w": 1
+        "v": 1,
+        "w": 0
       }
     },
     "browRightCenter": {
       "nodeIdentity": "Body_Base",
       "primitiveIndex": 0,
-      "triangleIndex": 258,
+      "triangleIndex": 6318,
       "barycentric": {
-        "u": 1,
-        "v": 0,
+        "u": 0,
+        "v": 1,
         "w": 0
       }
     },

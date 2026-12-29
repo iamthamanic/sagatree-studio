@@ -3,8 +3,9 @@
  * direct numeric input (`cm` or `%`), slider, and Reset button (`>=44px` targets).
  * Location: src/app/character/avatar/MorphSliderField.tsx
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { CaretDown, CaretRight } from '@phosphor-icons/react';
+import { useLocale } from '../../../lib/i18n';
 import {
   AVATAR_MORPH_MEASUREMENT_SPECS,
   cmToMorph,
@@ -46,6 +47,7 @@ export function MorphSliderField({
   disabled?: boolean;
   onChange: (value: number) => void;
 }) {
+  const { t } = useLocale();
   const key = meta.key as AvatarMorphParamKey;
   const spec = AVATAR_MORPH_MEASUREMENT_SPECS[key];
   const activeUnit: MorphUnitMode = spec.unitlessPercent ? 'pct' : unit;
@@ -62,6 +64,10 @@ export function MorphSliderField({
 
   const commitDraft = () => {
     const normalized = draftText.replace(',', '.').trim();
+    if (!/^[+-]?\d+(\.\d+)?$/.test(normalized)) {
+      setDraftText(formatDraft(displayVal));
+      return;
+    }
     const parsed = Number.parseFloat(normalized);
     if (!Number.isFinite(parsed)) {
       setDraftText(formatDraft(displayVal));
@@ -71,18 +77,19 @@ export function MorphSliderField({
     const nextDisplay = activeUnit === 'cm' ? morphToCm(key, nextMorph) : morphToPercent(nextMorph);
     // Sync immediately even when clamping produces the same committed prop value.
     setDraftText(formatDraft(nextDisplay));
+    if (Math.abs(nextMorph - value) < 1e-6) return;
     onChange(nextMorph);
   };
 
   return (
     <div className="space-y-1.5" data-morph-field={meta.key}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Label htmlFor={`morph-${meta.key}`} className="inline-flex min-w-0 items-center gap-1.5 text-sm">
+        <Label htmlFor={`morph-${meta.key}`} className="inline-flex min-w-0 flex-1 items-center gap-1.5 text-sm leading-tight">
           <MorphRegionIcon iconKey={spec.iconKey} className="h-[18px] w-[18px] shrink-0 text-primary" />
-          <span className="truncate">{meta.labelDe}</span>
+          <span className="break-words">{meta.labelDe}</span>
         </Label>
-        <div className="flex items-center gap-1.5">
-          <div className="flex shrink-0 items-center overflow-hidden rounded-md border border-border bg-input-background focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30">
+        <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center overflow-hidden rounded-md border border-border bg-input-background focus-within:border-ring focus-within:ring-2 focus-within:ring-ring">
             <Input
               type="text"
               inputMode="decimal"
@@ -110,12 +117,12 @@ export function MorphSliderField({
           <Button
             type="button"
             variant="ghost"
-            className="min-h-11 px-2.5 text-xs"
-            aria-label={`${meta.labelDe} zurücksetzen`}
+            className="min-h-11 min-w-11 px-2.5 text-xs"
+            aria-label={t('editors.character.avatar.resetSliderAria', { label: meta.labelDe })}
             disabled={disabled || Math.abs(value - meta.default) < 1e-4}
             onClick={() => onChange(meta.default)}
           >
-            Reset
+            {t('editors.character.avatar.resetShort')}
           </Button>
         </div>
       </div>
@@ -131,9 +138,9 @@ export function MorphSliderField({
         onValueChange={(values) => onChange(values[0] ?? meta.default)}
       />
       <div className="flex justify-between font-mono text-xs tabular-nums text-muted-foreground">
-        <span>{unit === 'cm' ? `${minDisplay.toFixed(1)} cm` : `${minDisplay}%`}</span>
+        <span>{activeUnit === 'cm' ? `${minDisplay.toFixed(1)} cm` : `${minDisplay}%`}</span>
         <span aria-hidden>{formatDraft(displayVal)} {unitSuffix}</span>
-        <span>{unit === 'cm' ? `${maxDisplay.toFixed(1)} cm` : `+${maxDisplay}%`}</span>
+        <span>{activeUnit === 'cm' ? `${maxDisplay.toFixed(1)} cm` : `+${maxDisplay}%`}</span>
       </div>
     </div>
   );
@@ -188,6 +195,9 @@ export function MorphRegionAccordion({
   onChange,
   disabled,
   testIdPrefix,
+  headerContent,
+  slidersHeading,
+  totalCount,
 }: {
   region: AvatarMorphRegionMeta;
   items: readonly AvatarMorphParamMeta[];
@@ -199,9 +209,14 @@ export function MorphRegionAccordion({
   onChange: (key: string, value: number) => void;
   disabled?: boolean;
   testIdPrefix: string;
+  headerContent?: ReactNode;
+  slidersHeading?: string;
+  totalCount?: number;
 }) {
-  if (items.length === 0) return null;
+  const { t } = useLocale();
+  if (items.length === 0 && !headerContent) return null;
   const panelId = `${testIdPrefix}-panel-${region.id}`;
+  const displayTotal = totalCount ?? items.length;
   return (
     <div
       className="rounded-lg border border-border bg-card/60"
@@ -229,31 +244,38 @@ export function MorphRegionAccordion({
         <span className="shrink-0 font-mono text-xs text-muted-foreground">
           {modifiedCount > 0 ? (
             <span className="rounded border border-primary/40 bg-primary/15 px-1.5 py-0.5 font-semibold text-foreground">
-              {modifiedCount} aktiv
+              {t('editors.character.avatar.activeCount', { count: modifiedCount })}
             </span>
           ) : (
             <>
-              {items.length}
-              <span className="sr-only"> Regler</span>
+              {displayTotal}
+              <span className="sr-only"> {t('editors.character.avatar.slidersSrOnly')}</span>
             </>
           )}
         </span>
       </button>
       {isOpen ? (
-        <div
-          id={panelId}
-          className="grid grid-cols-1 gap-4 border-t border-border p-4 @[520px]/controls:grid-cols-2"
-        >
-          {items.map((meta) => (
-            <MorphSliderField
-              key={meta.key}
-              meta={meta}
-              unit={unit}
-              value={getValue(meta.key)}
-              disabled={disabled}
-              onChange={(value) => onChange(meta.key, value)}
-            />
-          ))}
+        <div id={panelId} className="border-t border-border">
+          {headerContent}
+          {items.length > 0 ? (
+            <div className="space-y-3 p-4">
+              {slidersHeading ? (
+                <h4 className="text-sm font-semibold text-foreground">{slidersHeading}</h4>
+              ) : null}
+              <div className="grid grid-cols-1 gap-4 @[520px]/controls:grid-cols-2">
+                {items.map((meta) => (
+                  <MorphSliderField
+                    key={meta.key}
+                    meta={meta}
+                    unit={unit}
+                    value={getValue(meta.key)}
+                    disabled={disabled}
+                    onChange={(value) => onChange(meta.key, value)}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>

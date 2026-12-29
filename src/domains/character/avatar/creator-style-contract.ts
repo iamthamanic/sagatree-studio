@@ -19,7 +19,9 @@ import {
   isLipPatternStyleId,
   sanitizeCustomDecalDataUrl,
   validateHornStyle,
+  validateMuscleVisibility,
   type AvatarHornStyleV1,
+  type AvatarMuscleVisibilityMapV1,
 } from './creator-style-catalog';
 
 const ALLOWED_FACE_MORPH_KEY_MAP: Readonly<Record<AvatarMorphFaceKey, true>> = {
@@ -134,6 +136,7 @@ export const SKIN_COLOR_PRESETS: readonly SkinColorPreset[] = [
 export interface AvatarSkinStyleV1 {
   metallic: number;
   wrinkleIntensity: number;
+  muscleVisibility?: AvatarMuscleVisibilityMapV1;
 }
 
 export const EYE_PUPIL_TYPES = ['normal', 'cat', 'demon', 'cyber', 'blind'] as const;
@@ -664,9 +667,11 @@ export function validateAvatarCreatorStyle(input: unknown): AvatarCreatorStyleV1
 
   // skin
   const rawSkin = isPlainRecord(raw.skin) ? raw.skin : {};
+  const muscleVisibility = validateMuscleVisibility(rawSkin.muscleVisibility);
   const skin: AvatarSkinStyleV1 = {
     metallic: clamp(rawSkin.metallic, 0, 1, defaults.skin.metallic),
     wrinkleIntensity: clamp(rawSkin.wrinkleIntensity, 0, 1, defaults.skin.wrinkleIntensity),
+    ...(muscleVisibility ? { muscleVisibility } : {}),
   };
 
   // eyes

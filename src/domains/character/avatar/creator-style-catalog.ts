@@ -148,6 +148,79 @@ export function validateHornStyle(input: unknown): AvatarHornStyleV1 {
   };
 }
 
+export const MUSCLE_VISIBILITY_KEYS = [
+  'chestDefinition',
+  'absDefinition',
+  'shoulderDefinition',
+  'upperArmDefinition',
+  'forearmDefinition',
+  'backDefinition',
+  'gluteDefinition',
+  'thighDefinition',
+  'calfDefinition',
+] as const;
+
+export type MuscleVisibilityKey = (typeof MUSCLE_VISIBILITY_KEYS)[number];
+export type AvatarMuscleVisibilityMapV1 = Partial<Record<MuscleVisibilityKey, number>>;
+
+function clampUnit01(v: number): number {
+  if (!Number.isFinite(v)) return 0;
+  return v <= 0 ? 0 : v >= 1 ? 1 : v;
+}
+
+function morphToMuscleRelief(raw: number | undefined, baseline: number): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) return baseline;
+  const clamped = Math.max(-1, Math.min(1, raw));
+  if (clamped >= 0) return clampUnit01(baseline + (1 - baseline) * clamped);
+  return clampUnit01(baseline * (1 + clamped));
+}
+
+/**
+ * Single source of truth for inherited per-region muscle visibility (`0..1`) derived from
+ * variant baseline + legacy bipolar body muscle morphs. Shared by shader runtime and UI controls.
+ */
+export function resolveDefaultMuscleRegionVisibility(
+  body: Readonly<Record<string, number | undefined>> | undefined,
+  variant: 'masculine' | 'feminine' | 'neutral' | null,
+): Record<MuscleVisibilityKey, number> {
+  const base = variant === 'masculine' ? 0.36 : variant === 'feminine' ? 0.24 : 0.29;
+  const global = morphToMuscleRelief(body?.muscleDefinition, base);
+  const pick = (legacyRaw: number | undefined): number =>
+    typeof legacyRaw === 'number' && Number.isFinite(legacyRaw) && Math.abs(legacyRaw) >= 0.005
+      ? morphToMuscleRelief(legacyRaw, base)
+      : global;
+  return {
+    chestDefinition: pick(body?.chestMuscle),
+    absDefinition: pick(body?.absDefinition),
+    shoulderDefinition: pick(body?.shoulderMuscle),
+    upperArmDefinition: pick(body?.upperArmMuscle),
+    forearmDefinition: pick(body?.forearmMuscle),
+    backDefinition: pick(body?.backMuscle),
+    gluteDefinition: global,
+    thighDefinition: pick(body?.thighMuscle),
+    calfDefinition: pick(body?.calfMuscle),
+  };
+}
+
+export function validateMuscleVisibility(input: unknown): AvatarMuscleVisibilityMapV1 | undefined {
+  if (input === null || typeof input !== 'object' || Array.isArray(input)) return undefined;
+  const proto = Object.getPrototypeOf(input);
+  if (proto !== Object.prototype && proto !== null) return undefined;
+  const raw = input as Record<string, unknown>;
+  const out: AvatarMuscleVisibilityMapV1 = {};
+  let count = 0;
+  for (const key of MUSCLE_VISIBILITY_KEYS) {
+    if (!Object.prototype.hasOwnProperty.call(raw, key)) continue;
+    const val = raw[key];
+    if (typeof val !== 'number' || !Number.isFinite(val)) continue;
+    const clamped = Math.max(0, Math.min(1, val));
+    const rounded = Math.round(clamped * 100) / 100;
+    out[key] = Object.is(rounded, -0) ? 0 : rounded;
+    count += 1;
+  }
+  return count > 0 ? out : undefined;
+}
+
 export const EYEBROW_TRAIT_IDS = [
   'eyebrow-natural',
   'eyebrow-thick',
