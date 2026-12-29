@@ -1,7 +1,7 @@
 # Composition Gate — solavis-07-graphics-building-blocks
 
-- HEAD_SHA: 32e0b3ee2d2012dcf57aee0b78c8a93a073ed124
-- BASE_SHA: 417ef3c0bc466b4532b69b36ff792b3b281d1b90
+- HEAD_SHA: 740f12d93e2459d3111a4f5c06c9d5858a3681f8
+- BASE_SHA: c989b0364bd08750f54217681ac642409a82d304
 - Date: 2026-12-29
 - Verdict: CLEAR
 - Acceptance tier: UNIT_SELF_TEST_AND_BOUNDARY_GATES
