@@ -334,12 +334,12 @@ function resolveDnd5eSheetProbeProfile(
   const rawSkill = skillsRecord?.[skillKey];
 
   let skill = 0;
-  if (isDnd5eProficiencyTierValue(rawProf)) {
+  if (Array.isArray(sheet.skillExpertise) && sheet.skillExpertise.includes(skillKey)) {
+    skill = computeDnd5eProficiencyContribution(level, 'expertise');
+  } else if (isDnd5eProficiencyTierValue(rawProf)) {
     skill = computeDnd5eProficiencyContribution(level, rawProf);
   } else if (rawProf === true) {
     skill = computeDnd5eProficiencyBonus(level);
-  } else if (Array.isArray(sheet.skillExpertise) && sheet.skillExpertise.includes(skillKey)) {
-    skill = computeDnd5eProficiencyContribution(level, 'expertise');
   } else if (
     Array.isArray(sheet.skillProficiencies) &&
     sheet.skillProficiencies.includes(skillKey)
@@ -572,12 +572,10 @@ function deriveDnd5eCharacter(sheet: CharacterSheetData): CharacterDerivedValues
       : Math.max(1, 8 + conMod + (level - 1) * Math.max(1, 5 + conMod));
 
   const carryCapacity = Math.max(0, scores.strength * 15);
-  const skillsRecord = isPlainRecord(sheet.skills) ? sheet.skills : undefined;
-  const perceptionBonus =
-    typeof skillsRecord?.perception === 'number' && Number.isInteger(skillsRecord.perception)
-      ? skillsRecord.perception
-      : wisMod;
-  const passivePerception = computeDnd5ePassiveScore(perceptionBonus);
+  const perceptionProfile = resolveDnd5eSheetProbeProfile({ ...sheet, level }, 'perception');
+  const passivePerception = computeDnd5ePassiveScore(
+    perceptionProfile.attribute + perceptionProfile.skill,
+  );
 
   return {
     maxHp,

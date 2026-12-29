@@ -478,7 +478,7 @@ assert.equal(cancelled.succeeded, true);
       charisma: 8,
     },
     skills: {
-      perception: 4,
+      perception: 3,
     },
   };
   assert.equal(registered.character.validate(fighter).valid, true);
@@ -493,7 +493,28 @@ assert.equal(cancelled.succeeded, true);
   assert.equal(derived.extra?.intMod, 0);
   assert.equal(derived.extra?.wisMod, 1);
   assert.equal(derived.extra?.chaMod, -1);
-  assert.equal(derived.extra?.passivePerception, 14);
+  assert.equal(derived.extra?.passivePerception, 14); // 10 + WIS(+1) + numeric skill(+3)
+
+  // Passive Perception aligns with resolveSheetProbeProfile for proficiency & expertise
+  assert.equal(
+    registered.character.derive({
+      name: 'Scout',
+      level: 5,
+      attributes: { wisdom: 14 },
+      skillProficiencies: { perception: 'proficient' },
+    }).extra?.passivePerception,
+    15,
+  );
+  assert.equal(
+    registered.character.derive({
+      name: 'Ranger',
+      level: 5,
+      attributes: { wisdom: 14 },
+      skillProficiencies: { perception: 'proficient' },
+      skillExpertise: ['perception'],
+    }).extra?.passivePerception,
+    18,
+  );
 
   const clumsy = {
     name: 'Brog',
@@ -546,6 +567,23 @@ assert.equal(cancelled.succeeded, true);
     'stealth',
   );
   assert.deepEqual(expertise, { attribute: 2, skill: 6, experienceBonus: 0, specialization: 0 });
+
+  // Explicit skillExpertise takes precedence even when skillProficiencies also marks 'proficient'
+  const expertiseOverProf = registered.dice.resolveSheetProbeProfile(
+    {
+      level: 5,
+      attributes: { dexterity: 14 },
+      skillProficiencies: { stealth: 'proficient' },
+      skillExpertise: ['stealth'],
+    },
+    'stealth',
+  );
+  assert.deepEqual(expertiseOverProf, {
+    attribute: 2,
+    skill: 6,
+    experienceBonus: 0,
+    specialization: 0,
+  });
 
   const clampedNumeric = registered.dice.resolveSheetProbeProfile(
     { level: 1, attributes: { dexterity: 14 }, skills: { stealth: 3 } },
