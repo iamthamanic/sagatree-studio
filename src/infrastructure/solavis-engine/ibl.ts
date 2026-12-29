@@ -10,19 +10,34 @@
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 
-export function createSolavisEquirectangularEnvMap(
+/**
+ * Converts an equirectangular source texture to a PMREM WebGLRenderTarget.
+ * Note: unconditionally disposes `sourceTexture` after conversion.
+ */
+export function createSolavisEquirectangularEnvTarget(
   renderer: THREE.WebGLRenderer,
   sourceTexture: THREE.Texture,
-): THREE.Texture {
+): THREE.WebGLRenderTarget {
   sourceTexture.mapping = THREE.EquirectangularReflectionMapping;
   const pmrem = new THREE.PMREMGenerator(renderer);
   try {
-    const env = pmrem.fromEquirectangular(sourceTexture).texture;
-    return env;
+    return pmrem.fromEquirectangular(sourceTexture);
   } finally {
     sourceTexture.dispose();
     pmrem.dispose();
   }
+}
+
+/**
+ * Convenience wrapper returning the PMREM texture.
+ * Note: unconditionally disposes `sourceTexture`. Prefer `createSolavisEquirectangularEnvTarget`
+ * when you need to dispose the underlying WebGLRenderTarget framebuffer explicitly.
+ */
+export function createSolavisEquirectangularEnvMap(
+  renderer: THREE.WebGLRenderer,
+  sourceTexture: THREE.Texture,
+): THREE.Texture {
+  return createSolavisEquirectangularEnvTarget(renderer, sourceTexture).texture;
 }
 
 export interface SolavisHdriIblController {
@@ -43,8 +58,11 @@ function canLoadHdriInEnv(): boolean {
 export function createSolavisHdriIblController(params: {
   readonly hdriUrl: string;
   readonly fallbackEnvMap: THREE.Texture;
+  readonly fallbackEnvTarget?: THREE.WebGLRenderTarget | null;
 }): SolavisHdriIblController {
+  let hdriEnvRT: THREE.WebGLRenderTarget | null = null;
   let hdriEnvTex: THREE.Texture | null = null;
+  let activeFallbackRT: THREE.WebGLRenderTarget | null = params.fallbackEnvTarget ?? null;
   let activeFallback: THREE.Texture | null = params.fallbackEnvMap;
   let loadStarted = false;
   let disposed = false;
@@ -52,6 +70,17 @@ export function createSolavisHdriIblController(params: {
   const setIntensity = (scene: THREE.Scene, intensity: number): void => {
     if ('environmentIntensity' in scene) {
       (scene as THREE.Scene & { environmentIntensity: number }).environmentIntensity = intensity;
+    }
+  };
+
+  const disposeFallback = (): void => {
+    if (activeFallbackRT) {
+      activeFallbackRT.dispose();
+      activeFallbackRT = null;
+      activeFallback = null;
+    } else if (activeFallback) {
+      activeFallback.dispose();
+      activeFallback = null;
     }
   };
 
@@ -66,7 +95,7 @@ export function createSolavisHdriIblController(params: {
     loader.load(
       params.hdriUrl,
       (hdrData) => {
-        if (disposed) {
+        if (disposed || renderer.getContext?.().isContextLost?.()) {
           hdrData.dispose();
           return;
         }
@@ -77,12 +106,10 @@ export function createSolavisHdriIblController(params: {
           const envRT = pmrem.fromEquirectangular(hdrData);
           hdrData.dispose();
           pmrem.dispose();
+          hdriEnvRT = envRT;
           hdriEnvTex = envRT.texture;
           scene.environment = hdriEnvTex;
-          if (activeFallback) {
-            activeFallback.dispose();
-            activeFallback = null;
-          }
+          disposeFallback();
           onReady?.();
         } catch {
           hdrData.dispose();
@@ -101,14 +128,15 @@ export function createSolavisHdriIblController(params: {
     if (scene && (scene.environment === hdriEnvTex || scene.environment === activeFallback)) {
       scene.environment = null;
     }
-    if (hdriEnvTex) {
+    if (hdriEnvRT) {
+      hdriEnvRT.dispose();
+      hdriEnvRT = null;
+      hdriEnvTex = null;
+    } else if (hdriEnvTex) {
       hdriEnvTex.dispose();
       hdriEnvTex = null;
     }
-    if (activeFallback) {
-      activeFallback.dispose();
-      activeFallback = null;
-    }
+    disposeFallback();
   };
 
   return {
@@ -283,4 +311,133 @@ export function createSolavisNeutralStudioIbl(
     },
     dispose: () => cache.dispose(scene),
   };
+}
+
+export type SolavisTimeOfDay = 'day' | 'evening' | 'night';
+
+export type SolavisGroundBounceOptions = {
+  readonly skyZenith: string;
+  readonly skyHorizon: string;
+  readonly biomeTintHex: string;
+  readonly timeOfDay: SolavisTimeOfDay;
+  readonly sunDirection?: readonly [number, number, number];
+  readonly sunIntensity?: number;
+};
+
+function clamp01(v: number): number {
+  return Math.max(0, Math.min(1, v));
+}
+
+/**
+ * Deterministic ground-bounce fill color derived from the dominant terrain/biome tint
+ * and time of day. Lifts shadow undersides cheaply without extra GI draw calls.
+ */
+export function computeSolavisGroundBounceColor(
+  biomeTintHex: string,
+  timeOfDay: SolavisTimeOfDay,
+): string {
+  const base = new THREE.Color(biomeTintHex);
+  const ambientTarget =
+    timeOfDay === 'night'
+      ? new THREE.Color('#233247')
+      : timeOfDay === 'evening'
+        ? new THREE.Color('#7f5946')
+        : new THREE.Color('#7e8e6e');
+  const mixAmt = timeOfDay === 'night' ? 0.58 : timeOfDay === 'evening' ? 0.42 : 0.34;
+  const gain = timeOfDay === 'night' ? 0.62 : timeOfDay === 'evening' ? 0.88 : 1.05;
+  base.lerp(ambientTarget, mixAmt).multiplyScalar(gain);
+  base.setRGB(clamp01(base.r), clamp01(base.g), clamp01(base.b));
+  return `#${base.getHexString()}`;
+}
+
+/**
+ * Generates a procedural 128x64 equirectangular environment PMREM WebGLRenderTarget with a
+ * zenith-to-horizon sky gradient, directional sun highlight, and smooth biome-tinted
+ * lower-hemisphere ground-bounce radiance. Dispose the returned target when no longer needed.
+ */
+export function createSolavisGroundBounceEnvTarget(
+  renderer: THREE.WebGLRenderer,
+  options: SolavisGroundBounceOptions,
+): THREE.WebGLRenderTarget {
+  const width = 128;
+  const height = 64;
+  const data = new Uint8Array(width * height * 4);
+  const zenith = new THREE.Color(options.skyZenith);
+  const horizon = new THREE.Color(options.skyHorizon);
+  const groundHex = computeSolavisGroundBounceColor(options.biomeTintHex, options.timeOfDay);
+  const ground = new THREE.Color(groundHex);
+  const groundDeep = ground.clone().multiplyScalar(0.52);
+  const sunCol =
+    options.timeOfDay === 'night'
+      ? new THREE.Color('#b4cdf0')
+      : options.timeOfDay === 'evening'
+        ? new THREE.Color('#ffd098')
+        : new THREE.Color('#fff4df');
+  const rawSd = options.sunDirection ?? [0.55, 0.62, 0.56];
+  const sx = Number.isFinite(rawSd[0]) ? rawSd[0] : 0.55;
+  const sy = Number.isFinite(rawSd[1]) ? rawSd[1] : 0.62;
+  const sz = Number.isFinite(rawSd[2]) ? rawSd[2] : 0.56;
+  const sunVec = new THREE.Vector3(sx, sy, sz);
+  if (sunVec.lengthSq() > 1e-6) sunVec.normalize();
+  const sunStrength = Number.isFinite(options.sunIntensity)
+    ? (options.sunIntensity as number)
+    : options.timeOfDay === 'night'
+      ? 0.45
+      : 1.35;
+  const tmp = new THREE.Color();
+  const srgb = new THREE.Color();
+  const dir = new THREE.Vector3();
+
+  for (let y = 0; y < height; y += 1) {
+    const v = (y + 0.5) / height;
+    const phi = (1 - v) * Math.PI;
+    const sinPhi = Math.sin(phi);
+    const cosPhi = Math.cos(phi);
+
+    for (let x = 0; x < width; x += 1) {
+      const u = (x + 0.5) / width;
+      const theta = u * Math.PI * 2;
+      // Match Three.js equirectUv(dir): u = atan(dir.z, dir.x)/(2*PI) + 0.5 -> dir.z = -sinPhi*sin(theta)
+      dir.set(-sinPhi * Math.cos(theta), cosPhi, -sinPhi * Math.sin(theta));
+
+      if (cosPhi >= 0) {
+        const tSky = Math.pow(clamp01(cosPhi), 0.58);
+        tmp.copy(horizon).lerp(zenith, tSky);
+        const dotSun = Math.max(0, dir.dot(sunVec));
+        const sunGlow = Math.pow(dotSun, 18) * sunStrength * 0.55 + Math.pow(dotSun, 96) * sunStrength;
+        if (sunGlow > 0.001) {
+          tmp.lerp(sunCol, clamp01(sunGlow * 0.72));
+        }
+      } else {
+        // Smooth transition from horizon across equator with zero discontinuity
+        const tGnd = Math.pow(clamp01(-cosPhi), 0.65);
+        tmp.copy(horizon).lerp(ground, tGnd * 0.65).lerp(groundDeep, tGnd * tGnd * 0.55);
+      }
+
+      // Encode linear working color to sRGB before packing into SRGBColorSpace Uint8Array
+      tmp.getRGB(srgb, THREE.SRGBColorSpace);
+      const idx = (y * width + x) * 4;
+      data[idx] = Math.round(clamp01(srgb.r) * 255);
+      data[idx + 1] = Math.round(clamp01(srgb.g) * 255);
+      data[idx + 2] = Math.round(clamp01(srgb.b) * 255);
+      data[idx + 3] = 255;
+    }
+  }
+
+  const tex = new THREE.DataTexture(data, width, height, THREE.RGBAFormat);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearFilter;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  return createSolavisEquirectangularEnvTarget(renderer, tex);
+}
+
+/** Convenience wrapper returning the texture from `createSolavisGroundBounceEnvTarget`. */
+export function createSolavisGroundBounceEnvMap(
+  renderer: THREE.WebGLRenderer,
+  options: SolavisGroundBounceOptions,
+): THREE.Texture {
+  return createSolavisGroundBounceEnvTarget(renderer, options).texture;
 }
