@@ -87,11 +87,12 @@ export function buildMergedTerrainConformingRibbons(args: {
   readonly skirtDrop?: number;
   readonly maxSegWu?: number;
   readonly uvTileRate?: number;
+  readonly clipWaterY?: number;
 }): THREE.BufferGeometry | null {
   const {
     ribbons, anchorX, anchorZ, sampleY,
     centerYOffset = 0.082, curbYOffset = 0.068, skirtDrop = 0.2,
-    maxSegWu = MAX_RIBBON_SEG_WU, uvTileRate = UV_TILE_RATE,
+    maxSegWu = MAX_RIBBON_SEG_WU, uvTileRate = UV_TILE_RATE, clipWaterY,
   } = args;
 
   const positions: number[] = [];
@@ -111,6 +112,7 @@ export function buildMergedTerrainConformingRibbons(args: {
     let accumLen = 0;
     let lastTx = 1;
     let lastTz = 0;
+    const dryFlags: boolean[] = [];
 
     for (let i = 0; i < nPts; i += 1) {
       const curr = pts[i]!;
@@ -151,8 +153,9 @@ export function buildMergedTerrainConformingRibbons(args: {
       const u = accumLen * uvTileRate;
       const vSpan = halfW * 2 * uvTileRate;
       uvs.push(u, -0.22 * uvTileRate, u, 0, u, vSpan * 0.5, u, vSpan, u, vSpan + 0.22 * uvTileRate);
-      if (i < nPts - 1) {
-        const a = baseOffset + i * 5;
+      dryFlags.push(clipWaterY === undefined || (safeYC > clipWaterY && safeYL > clipWaterY && safeYR > clipWaterY));
+      if (i > 0 && dryFlags[i - 1] && dryFlags[i]) {
+        const a = baseOffset + (i - 1) * 5;
         const b = a + 5;
         for (let c = 0; c < 4; c += 1) {
           indices.push(a + c, b + c, a + c + 1, a + c + 1, b + c, b + c + 1);

@@ -46,22 +46,34 @@ try {
       const abs = path.join(root, 'public', rel.slice(1));
       assert.ok(fs.existsSync(abs), `missing GLB: ${rel}`);
       const { bytes, gltf } = readGlbJson(abs);
-      assert.ok(bytes <= 700 * 1024, `${rel} exceeds 700 KiB (${bytes} B)`);
-      assert.ok((gltf.extensionsUsed ?? []).includes('EXT_meshopt_compression'), `${rel} missing Meshopt`);
       const entry = manifest.assets.find((a) => a.category === 'outfit' && a.id === spec.id && a.variant === variant);
       assert.ok(entry, `manifest missing ${rel}`);
+      const isMeshy = entry.provenance === 'meshy-generated';
+      if (isMeshy) {
+        assert.equal(gltf.asset?.extras?.sagatree?.provenance, 'meshy-generated', `${rel} GLB provenance mismatch`);
+        assert.ok((entry.sources ?? []).some((s) => s.startsWith('meshy-7.5-hero-')), `${rel} missing meshy-7.5-hero- source`);
+      }
+      const maxBytes = isMeshy ? 3 * 1024 * 1024 : 700 * 1024;
+      assert.ok(bytes <= maxBytes, `${rel} exceeds ${maxBytes} B (${bytes} B)`);
+      assert.ok((gltf.extensionsUsed ?? []).includes('EXT_meshopt_compression'), `${rel} missing Meshopt`);
       assert.equal(entry.bytes, bytes, `manifest bytes stale for ${rel}`);
-      assert.equal(entry.license, 'CC0-1.0', `${rel} must be CC0-1.0`);
+      assert.equal(
+        entry.license,
+        isMeshy ? 'Meshy-Generated-Commercial' : 'CC0-1.0',
+        `${rel} license mismatch`,
+      );
 
       for (const m of gltf.meshes ?? []) {
         assert.ok(!FORBIDDEN_ITEM_RE.test(m.name ?? ''), `${rel} forbidden baked item mesh: ${m.name}`);
         for (const p of m.primitives ?? []) {
           const tCount = p.targets?.length ?? 0;
-          assert.ok(tCount >= 53 && tCount <= 60, `${rel} expected 53..60 shape keys, got ${tCount}`);
+          const maxT = isMeshy ? 85 : 60;
+          assert.ok(tCount >= 53 && tCount <= maxT, `${rel} expected 53..${maxT} shape keys, got ${tCount}`);
         }
       }
       const mats = (gltf.materials ?? []).filter((m) => /^Outfit_/i.test(m.name ?? ''));
-      assert.ok(mats.length >= 5, `${rel} expected >= 5 PBR material zones, got ${mats.length}`);
+      const minMats = isMeshy ? 1 : 5;
+      assert.ok(mats.length >= minMats, `${rel} expected >= ${minMats} PBR material zones, got ${mats.length}`);
       for (const mat of mats) {
         assert.ok(!FORBIDDEN_ITEM_RE.test(mat.name ?? ''), `${rel} forbidden baked item material: ${mat.name}`);
         assert.ok(mat.normalTexture, `${rel} ${mat.name} missing normalTexture`);
@@ -138,6 +150,7 @@ try {
     assert.equal(app.avatar.traits.clothing, spec.id);
     assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar(spec.heroId, app.avatar), false);
     const slice3 = structuredClone(app.avatar);
+    delete slice3.creator_style.heroFacePresetId;
     slice3.traits.clothing = 'none';
     assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar(spec.heroId, slice3), true, `Slice-3 signature must match for ${spec.heroId}`);
     const customized = structuredClone(slice3);

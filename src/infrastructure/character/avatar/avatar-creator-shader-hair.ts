@@ -33,6 +33,13 @@ import { drawHairGradient } from './avatar-creator-shader-pbr-maps';
 
 const SCULPTED_OPAQUE_HAIR_RE = /^(?:hair_3d_|beard_3d_|hair_eyebrow_)/i;
 const HAIR_CARD_MATERIAL_RE = /^(?:hair_card_|beard_card_)/i;
+const MESHY_HAIR_MATERIAL_RE = /^hair_meshy_/i;
+
+export function isMeshyHairMaterial(mat: THREE.Material): boolean {
+  const name = mat.name ?? '';
+  if (!MESHY_HAIR_MATERIAL_RE.test(name)) return false;
+  return mat instanceof THREE.MeshStandardMaterial || mat instanceof THREE.MeshPhysicalMaterial;
+}
 
 export interface SolavisHairSwapEntry {
   mesh: THREE.Mesh;
@@ -101,6 +108,7 @@ export function upgradeSculptedHairRoot(
     for (let i = 0; i < mats.length; i += 1) {
       const orig = mats[i];
       if (!orig || getSolavisHairMaterialHandle(orig)) continue;
+      if (isMeshyHairMaterial(orig)) continue; // Keep baked Meshy PBR hair intact (no gradient overwrite)
       const isCard = isHairCardMaterial(orig);
       const isOpaqueSculpt = !isCard && isSculptedOpaqueHairMaterial(orig);
       if (!isCard && !isOpaqueSculpt) continue;
@@ -256,6 +264,21 @@ export function applyHairBuckets(
 
   const untexturedHairMats: THREE.Material[] = [];
   for (const mat of state.hairMaterials) {
+    if (isMeshyHairMaterial(mat)) {
+      const m = mat as MutableMat;
+      const baseline = state.baselineMap.get(mat);
+      let defineChanged = false;
+      if (baseline?.originalMap) {
+        defineChanged = setMatTextures(m, { map: baseline.originalMap, shadeMultiplyTexture: baseline.originalMap });
+      }
+      m.color?.setRGB(1, 1, 1);
+      if (m.transparent !== false) { m.transparent = false; defineChanged = true; }
+      if (m.alphaTest !== 0) { m.alphaTest = 0; defineChanged = true; }
+      if (m.depthWrite !== true) m.depthWrite = true;
+      if (m.side !== THREE.DoubleSide) { m.side = THREE.DoubleSide; defineChanged = true; }
+      if (defineChanged) mat.needsUpdate = true;
+      continue;
+    }
     if (mat instanceof THREE.MeshStandardMaterial && getSolavisHairMaterialHandle(mat)) {
       const isStreakMat = /streak/i.test(mat.name ?? '');
       if (isStreakMat) {

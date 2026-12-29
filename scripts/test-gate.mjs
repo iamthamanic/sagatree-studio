@@ -5127,6 +5127,14 @@ function checkCc04CharacterEffects() {
       stdio: 'inherit',
     },
   );
+  execFileSync(
+    process.execPath,
+    ['scripts/cc-10a-meshy75-mira-oren.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
 }
 
 function checkHardeningS3WebglDispose() {
@@ -5281,6 +5289,18 @@ function checkAtlasRegionalArchitectureKit() {
   );
 }
 
+function checkAtlasCityPlacementAndVolcano() {
+  console.log('Atlas Slice 2 placement & volcano: 0 wet/slope lots, 0 street overlaps, 0 dry bridges, noise-modulated Fusai (-v24)...');
+  execFileSync(
+    process.execPath,
+    ['scripts/atlas-city-placement-and-volcano.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 function checkSecurityGuardrailsSuite() {
   console.log('Security Guardrails (#1494): static checks, route policy, IDOR/role ignore, persistent auth lockout & validatedUpload...');
   execFileSync(
@@ -5313,6 +5333,7 @@ checkAtlasSlice5();
 checkAtlasSlice7();
 checkAtlasCityGroundStreetsBlockfront();
 checkAtlasRegionalArchitectureKit();
+checkAtlasCityPlacementAndVolcano();
 checkCityBlueprintUi();
 checkLore01LorekeeperUpgrade();
 checkLorekeeperUxOverhaul();

@@ -47,6 +47,31 @@ try {
   const foundHair = [];
   const foundBeard = [];
   for (const entry of manifest.assets) {
+    if (entry.category === 'hair' && entry.provenance === 'meshy-generated') {
+      foundHair.push(`${entry.id}/${entry.variant}`);
+      const abs = path.join(root, 'public', entry.path.replace(/^\/+/, ''));
+      const { bytes, gltf } = readGlbJson(abs);
+      assert.ok(bytes <= 3 * 1024 * 1024, `${entry.path} exceeds 3 MiB (${bytes} B)`);
+      assert.equal(entry.license, 'Meshy-Generated-Commercial', `${entry.path} must be Meshy-Generated-Commercial`);
+      assert.equal(gltf.asset?.extras?.sagatree?.provenance, 'meshy-generated', `${entry.path} GLB provenance mismatch`);
+      assert.ok((entry.sources ?? []).some((s) => s.startsWith('meshy-7.5-hero-')), `${entry.path} missing meshy-7.5-hero- source`);
+      assert.ok((gltf.extensionsUsed ?? []).includes('EXT_meshopt_compression'), `${entry.path} missing EXT_meshopt_compression`);
+      assert.ok(
+        (gltf.materials ?? []).some(
+          (m) =>
+            /^Hair_Meshy_/i.test(m.name ?? '') &&
+            (m.alphaMode ?? 'OPAQUE') === 'OPAQUE' &&
+            m.normalTexture &&
+            m.pbrMetallicRoughness?.metallicRoughnessTexture,
+        ),
+        `${entry.path} missing opaque Hair_Meshy_* material with PBR maps`,
+      );
+      assert.ok(
+        (gltf.meshes ?? []).some((m) => (m.primitives ?? []).some((p) => (p.targets?.length ?? 0) >= 1)),
+        `${entry.path} missing morph targets`,
+      );
+      continue;
+    }
     if (entry.category === 'hair' && entry.sources.some((s) => /blender-5\.0-hair-cards-cc0[89]a-/.test(s))) {
       foundHair.push(`${entry.id}/${entry.variant}`);
     } else if (entry.category === 'beard' && entry.sources.some((s) => /blender-5\.0-beard-cards-cc08a-/.test(s))) {
@@ -198,6 +223,7 @@ try {
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-oren-vandark', userEdited), false);
   // Exact Slice-2 unmodified snapshots for ALL 4 heroes (clothing: 'none') MUST match for non-destructive upgrade
   const legacyMira = structuredClone(mira.avatar);
+  delete legacyMira.creator_style.heroFacePresetId;
   legacyMira.traits.clothing = 'none';
   legacyMira.morph.face = {
     browHeight: -0.14, lipFullness: -0.22, mouthWidth: -0.12, eyeSize: 0.16,
@@ -209,6 +235,7 @@ try {
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-mira-kelisan', legacyMira), true);
 
   const legacyOren = structuredClone(oren.avatar);
+  delete legacyOren.creator_style.heroFacePresetId;
   legacyOren.traits.clothing = 'none';
   legacyOren.traits.hair = 'short';
   legacyOren.morph.body.chestMuscle = 0.72;

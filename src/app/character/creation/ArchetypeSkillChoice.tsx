@@ -107,8 +107,8 @@ function ArchetypeConnector({ skills, activeSkill, selectedSkill, scrollPhase, o
     const grid = panel?.querySelector('[data-archetype-skill-grid]');
     const seen = new Set<number>();
     const targets: number[] = [];
-    for (const button of Array.from(grid?.querySelectorAll(':scope > button') ?? [])) {
-      const b = button.getBoundingClientRect();
+    for (const cardEl of Array.from(grid?.querySelectorAll(':scope > [data-archetype-skill-card]') ?? [])) {
+      const b = cardEl.getBoundingClientRect();
       const center = Math.round(Math.min(rect.width, Math.max(0, b.left + b.width / 2 - rect.left)) * 10) / 10;
       if (seen.has(center)) continue;
       seen.add(center);
@@ -327,58 +327,77 @@ export function ArchetypeSkillChoice({
           const probeModifier = attributes[skill.attribute] + projectedRank + (projectedRank > 0 ? experienceBonus : 0);
           const derivedHints = getDerivedStatHints(skillKey);
 
+          const summaryId = `archetype-skill-summary-${skillKey}`;
+
           return (
-            <button
+            <div
               key={skillKey}
-              type="button"
-              disabled={disabled}
-              onClick={() => onSelect(skillKey)}
-              onMouseEnter={() => setActiveSkill(skillKey)}
+              data-archetype-skill-card={skillKey}
+              onMouseEnter={() => { if (!disabled) setActiveSkill(skillKey); }}
               onMouseLeave={() => setActiveSkill((current) => (current === skillKey ? null : current))}
-              onFocus={() => setActiveSkill(skillKey)}
-              onBlur={() => setActiveSkill((current) => (current === skillKey ? null : current))}
+              onFocusCapture={() => { if (!disabled) setActiveSkill(skillKey); }}
+              onBlurCapture={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  setActiveSkill((current) => (current === skillKey ? null : current));
+                }
+              }}
               className={
                 selected
-                  ? 'flex flex-col rounded-lg border border-primary bg-primary/10 p-3 text-left transition-colors'
-                  : 'flex flex-col rounded-lg border border-border bg-card p-3 text-left transition-colors hover:border-primary/60 disabled:cursor-not-allowed disabled:opacity-45'
+                  ? 'relative flex flex-col rounded-lg border border-primary bg-primary/10 p-3 text-left transition-colors'
+                  : disabled
+                    ? 'relative flex flex-col rounded-lg border border-border bg-card p-3 text-left opacity-45 transition-colors'
+                    : 'relative flex flex-col rounded-lg border border-border bg-card p-3 text-left transition-colors hover:border-primary/60'
               }
             >
-              <div className="flex items-start justify-between gap-2">
+              <button
+                type="button"
+                disabled={disabled}
+                aria-pressed={selected}
+                aria-label={`${skill.label} (${attribute.shortLabel})`}
+                aria-describedby={summaryId}
+                onClick={() => onSelect(skillKey)}
+                className="absolute inset-0 z-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed"
+              />
+              <div id={summaryId} className="contents">
+              <div className="pointer-events-none relative z-10 flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex items-center gap-1">
                     <p className="font-medium">{skill.label}</p>
-                    <RuleHelp label={skill.label}>
-                      <span className="block font-semibold">{skill.label} · {attribute.label}</span>
-                      <span className="mt-1 block">{skill.summary}</span>
-                      {skill.excludes && <span className="mt-1 block opacity-90">Nicht: {skill.excludes}</span>}
-                      <span className="mt-1 block opacity-90">Typische Spezialisierungen: {skill.specializations.join(', ')}.</span>
-                    </RuleHelp>
+                    <span className="pointer-events-auto relative z-20">
+                      <RuleHelp label={skill.label}>
+                        <span className="block font-semibold">{skill.label} · {attribute.label}</span>
+                        <span className="mt-1 block">{skill.summary}</span>
+                        {skill.excludes && <span className="mt-1 block opacity-90">Nicht: {skill.excludes}</span>}
+                        <span className="mt-1 block opacity-90">Typische Spezialisierungen: {skill.specializations.join(', ')}.</span>
+                      </RuleHelp>
+                    </span>
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">{attribute.shortLabel} · {skill.summary}</p>
                 </div>
                 <Badge variant={selected ? 'default' : 'outline'}>{projectedRank}</Badge>
               </div>
 
-              <div className="mt-3 flex flex-wrap gap-1.5">
+              <div className="pointer-events-none relative z-10 mt-3 flex flex-wrap gap-1.5">
                 <Badge variant="outline">Archetyp +1</Badge>
                 {hasBackground && <Badge variant="outline">Hintergrund +{backgroundValue}</Badge>}
                 {freeRank > 0 && <Badge variant="secondary">Frei +{freeRank}</Badge>}
               </div>
 
-              <p className="mt-2 text-xs">
+              <p className="pointer-events-none relative z-10 mt-2 text-xs">
                 <span className="font-medium">{getCompetencyLabel(projectedRank)}</span>
                 <span className="text-muted-foreground"> · Check typisch d20 + {attribute.shortLabel} + {projectedRank} + {projectedRank > 0 ? experienceBonus : 0} = </span>
                 <span className="font-semibold">{probeModifier > 0 ? `+${probeModifier}` : probeModifier}</span>
               </p>
 
               {derivedHints.length > 0 && (
-                <p className="mt-2 text-[11px] leading-relaxed text-primary/90">{derivedHints[0]}</p>
+                <p className="pointer-events-none relative z-10 mt-2 text-[11px] leading-relaxed text-primary/90">{derivedHints[0]}</p>
               )}
 
               {disabled && (
-                <p className="mt-2 text-[11px] text-destructive">Würde Startcap {SAGA_TREE_START_SKILL_CAP} überschreiten.</p>
+                <p className="pointer-events-none relative z-10 mt-2 text-[11px] text-destructive">Würde Startcap {SAGA_TREE_START_SKILL_CAP} überschreiten.</p>
               )}
-            </button>
+              </div>
+            </div>
           );
         })}
       </div>

@@ -169,17 +169,26 @@ export class AtlasThreeLandmarkFx {
       const hex = bannerHexForStyle(realm.stylePack);
       for (let i = 0; i < count; i += 1) {
         const ang = (i / count) * Math.PI * 2 + realm.id * 0.53;
-        const fx = dry.x + Math.cos(ang) * radius;
-        const fz = dry.z + Math.sin(ang) * radius;
-        const fy = Math.max(0.25, sampleTerraConaReliefElevation(fx, fz));
-        flagPlacements.push({
-          x: fx,
-          y: fy,
-          z: fz,
-          yaw: ang + Math.PI * 0.35,
-          hex,
-          phase: (realm.id * 1.3 + i * 1.9) % (Math.PI * 2),
-        });
+        let placed = false;
+        for (const rScale of [1.0, 0.72, 0.45, 0.25]) {
+          const r = radius * rScale;
+          const fx = dry.x + Math.cos(ang) * r;
+          const fz = dry.z + Math.sin(ang) * r;
+          const fy = sampleTerraConaReliefElevation(fx, fz);
+          if (Number.isFinite(fy) && fy > 0.15) {
+            flagPlacements.push({
+              x: fx,
+              y: fy,
+              z: fz,
+              yaw: ang + Math.PI * 0.35,
+              hex,
+              phase: (realm.id * 1.3 + i * 1.9) % (Math.PI * 2),
+            });
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) continue;
       }
     }
 
