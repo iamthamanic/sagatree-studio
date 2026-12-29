@@ -1,7 +1,7 @@
 # Composition Gate — homebrew-editor-hb01-hb03
 
 - Feature slug: `homebrew-editor-hb01-hb03`
-- HEAD_SHA: 2d7b2676d126a85053ce1447c45615950f122744
+- HEAD_SHA: b5c74b358d9d33016f59dcfd141400292917601b
 - BASE_SHA: 2eab508c17115cdfa34ecfaa3f0a2cf8caeb7feb
 - Date: 2026-12-29
 - Verdict: CLEAR
@@ -45,6 +45,7 @@ An authenticated creator opens `/library/homebrew`, creates a private Core Homeb
 | `CUT-23` CI check flagged `src/infrastructure/homebrew/homebrew-service.ts` due to `isHostLibraryEnabled` import matching `SOURCE_SIGNAL` | Medium | ci/cutover | Fixed | Removed redundant `isHostLibraryEnabled` import and `assertHost()` wrapper (`getHostAuthBaseUrl` already checks host availability); `cut-23-final-parity` passes (`010bc3a37`) |
 | `stepCost` / `stepTarget` 3-column form inputs clipped slightly at `1280px` desktop width | Low | ui/layout | Fixed | Changed `sm:grid-cols-3` / `sm:col-span-3` to `sm:grid-cols-2 2xl:grid-cols-3` / `sm:col-span-2 2xl:col-span-3`; verified visually on `hb03-desktop-dark.png` (`010bc3a37`) |
 | Merge with `#1519` (`2eab508c1`, `#1494`) collided on SQLite migration `0044` and required 1:1 `HOST_ROUTE_SECURITY_POLICIES` entries | Medium | integration/security | Fixed | Renumbered `0044_homebrew_packs.sql` → `0045_homebrew_packs.sql` and registered all 12 Homebrew routes in `server/src/http/route-security-policy.ts`; `security-guardrails.test.ts` passes 8/8 (`2d7b2676d`) |
+| `e2e/adaptive-ui-quality.spec.ts` `mobile-chrome` visual baseline (`library-adventures.png`) differed by `0.07` due to new 7th `Homebrew` tab row | Low | ui/e2e | Fixed | Regenerated `library-adventures-mobile-chrome.png`, visually inspected via `read_file`, verified 3/3 pass locally (`b5c74b358`) |
 | Non-owner GM could probe arbitrary private pack IDs via `setSagaRelease` | Medium | security/server | Fixed | Non-owner GM may only decide on packs already proposed/bound to that saga |
 | Mobile header (`390px`) squished pack name input next to badges | Medium | ui/mobile | Fixed | Split header into clean 2-row responsive layout; verified on `hb03-mobile-test.png` |
 | `loc-ratchet` exceeded in `Library.tsx`, `routes.ts`, and `sagatree-core-catalog-v0.1.generated.ts` | Medium | architecture | Fixed | Extracted `LibraryEmptyState.tsx`, `library-routes.ts`, and formatted generated catalog 1 line per record (`254` LOC) |
