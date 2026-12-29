@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `74bf80a50409f4c59aafb9caaa9176613aebacbb5f228855815cd1b03aab3312`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `cb4c04530cea25fcb3d54c4373a43218a71e4dee47376bdb03172fd420b90ba5`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -17206,7 +17206,7 @@ export const BIOME_GROUND_BOUNCE_TINTS: Readonly<Record<number, string>> = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts:156
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts:168
 
 ```ts
 export function resolveTerraConaGroundBounceTint(focusX: number, focusZ: number): string {
@@ -17218,7 +17218,7 @@ export function resolveTerraConaGroundBounceTint(focusX: number, focusZ: number)
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts:164
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts:176
 
 ```ts
 export type MountedForestBubbleState = {
@@ -17230,7 +17230,7 @@ export type MountedForestBubbleState = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts:172
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts:184
 
 ```ts
 export type TerraConaWorldFoliageSyncInput = {
@@ -17249,7 +17249,7 @@ export type TerraConaWorldFoliageSyncInput = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts:187
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts:199
 
 ```ts
 export class AtlasThreeTerraConaWorldFoliage {
@@ -17258,6 +17258,8 @@ export class AtlasThreeTerraConaWorldFoliage {
   private readonly exclusions = getTerraConaEcologyExclusions();
   private readonly network = getTerraConaWorldRoadNetwork();
   private lastImpostorTier: SolavisQualityTier | null = null;
+  private lastImpostorRevKey: string | null = null;
+  private cachedImpostorSamples: readonly SolavisImpostorTreeSample[] | null = null;
   private disposed = false;
 
   attachToScene(scene: THREE.Scene): void {
@@ -17278,9 +17280,17 @@ export class AtlasThreeTerraConaWorldFoliage {
       return;
     }
 
+    const sampleY = input.sampleGroundY ?? sampleTerraConaReliefElevation;
+    const revKey = input.terrainRevKey ?? '';
+    const useDefaultCache = revKey === '' && input.sampleGroundY === undefined;
+    if (this.lastImpostorRevKey !== revKey || !this.cachedImpostorSamples) {
+      this.cachedImpostorSamples = buildContinentalImpostorSamples(sampleY, useDefaultCache);
+      this.lastImpostorRevKey = revKey;
+      this.lastImpostorTier = null;
+    }
     if (this.lastImpostorTier !== input.qualityTier) {
       const cap = SOLAVIS_WORLD_IMPOSTOR_CAPS[input.qualityTier];
-      this.impostors.setInstances(buildContinentalImpostorSamples(), cap);
+      this.impostors.setInstances(this.cachedImpostorSamples, cap);
       this.lastImpostorTier = input.qualityTier;
     }
 
@@ -17296,7 +17306,6 @@ export class AtlasThreeTerraConaWorldFoliage {
     }
     this.impostors.setVisible(true);
 
-    const sampleY = input.sampleGroundY ?? sampleTerraConaReliefElevation;
     const reducedMotion = detectPrefersReducedMotion();
     this.focusRug.updateTime(input.elapsedSec, reducedMotion);
     this.focusRug.sync({
@@ -17305,14 +17314,14 @@ export class AtlasThreeTerraConaWorldFoliage {
       span: input.viewSpan,
       qualityTier: input.qualityTier,
       enabled: !input.topDown && !input.political && !input.indoor,
-      revisionKey: input.terrainRevKey ?? '',
+      revisionKey: revKey,
       samplePoint: (wx: number, wz: number): SolavisFocusRugPointSample | null => {
         const elev = sampleY(wx, wz);
         if (elev < 0.75 || elev > 18.5) return null;
         if (isInTerraConaWaterOrBuffer(wx, wz, 2.5)) return null;
         const biome = sampleTerraConaCanonicalBiomeCode(wx, wz);
         if (biome === 3 || biome === 7) return null;
-        if (sampleSlope(wx, wz) > 0.34) return null;
+        if (sampleSlope(wx, wz, sampleY) > 0.34) return null;
         if (isExcludedPoint(wx, wz, this.exclusions, this.network, 2.0)) return null;
         return {
           y: elev,
@@ -17349,6 +17358,8 @@ export class AtlasThreeTerraConaWorldFoliage {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.cachedImpostorSamples = null;
+    this.lastImpostorRevKey = null;
     this.impostors.dispose();
     this.focusRug.dispose();
   }
@@ -18468,7 +18479,7 @@ export class AtlasThreeTerrainBrushOverlay {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts:46
+### src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts:47
 
 ```ts
 export function enhanceWorldTerrainMaterial(
@@ -18617,7 +18628,8 @@ vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
   vec3 sy = texture2D(tex, wpos.xz * freq).rgb;
   vec3 sz = texture2D(tex, wpos.xy * freq).rgb;
   return sx * w.x + sy * w.y + sz * w.z;
-}`,
+}
+${buildSolavisTerrainScreeGlsl()}`,
         )
         .replace(
           '#include <color_fragment>',
@@ -18720,9 +18732,8 @@ vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
       vec3 snowPbr = vec3(0.76, 0.83, 0.90) * (0.90 + 0.16 * micro);
 
       float sandBand = (1.0 - smoothstep(0.0, 1.45, wy)) * (1.0 - smoothstep(0.26, 0.48, slopeAmt)) * (1.0 - isFusai * 0.85);
-      // Mid-slope bare-earth / scree transition (zero extra sampler2D units)
-      float screeBand = smoothstep(0.09, 0.16, slopeAmt) * (1.0 - smoothstep(0.18, 0.28, slopeAmt))
-        * (0.55 + 0.45 * mid) * (1.0 - isSnow * 0.75) * (1.0 - isSand * 0.65);
+      // Mid-slope bare-earth / scree transition via Solavis helper (zero extra sampler2D units)
+      float screeBand = solavisComputeScreeBand(slopeAmt, mid, isSnow, isSand);
       if (uPbrReady > 0.5 && wy > -0.35) {
         float dualMix = mix(0.28, 0.72, smoothstep(0.20, 0.80, macro));
         if (isRock < 0.96 && isSnow < 0.96) {
@@ -18756,8 +18767,7 @@ vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
       pbrGround = mix(pbrGround, swampPbr, clamp(isSwamp * 0.72, 0.0, 0.78));
       pbrGround = mix(pbrGround, grassPbr, clamp(isMeadow * 0.75, 0.0, 0.80));
       pbrGround = mix(pbrGround, sandPbr, clamp(isSand * 0.94, 0.0, 0.96));
-      vec3 screeCol = mix(soilPbr, rockPbr, 0.52);
-      pbrGround = mix(pbrGround, screeCol, screeBand * 0.62);
+      pbrGround = solavisBlendScree(pbrGround, soilPbr, rockPbr, screeBand);
       pbrGround = mix(pbrGround, rockPbr, isRock * 0.94);
       pbrGround = mix(pbrGround, snowPbr, isSnow * 0.94);
       pbrGround = mix(pbrGround, beachSand, sandBand * 0.78);
@@ -22280,16 +22290,23 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/solavis-engine/audio-types.ts` | `c55347db55103169f9143f4bef75356f86cae113c02cc69c789ae75315fbbb14` |
 | `src/infrastructure/solavis-engine/audio.ts` | `75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130` |
 | `src/infrastructure/solavis-engine/character-lod.ts` | `fd8040ae8b1645934ea9789c796bd0e8d471b7a918c42133f58d87e4c47a473f` |
+| `src/infrastructure/solavis-engine/cloud-shadows.ts` | `919a10bd4ef32560068791689bfa97794451dc837d96d8132e6f6fbbaa9cf152` |
 | `src/infrastructure/solavis-engine/director.ts` | `9b98009252b32aca54db7669ab538493d6476df01abd08ebf1c842d0095f1671` |
+| `src/infrastructure/solavis-engine/dynamic-resolution.ts` | `a73782e93ecfcab9d4ebdc0f4c50de136124dc2e8a0d65eb6f5274634a33c721` |
 | `src/infrastructure/solavis-engine/engine.ts` | `3f6487fba820e2f62dd09ef867bb6ec3c83565495569d99a949f518006a639e9` |
 | `src/infrastructure/solavis-engine/hair-material.ts` | `8e9c2767718783574275b571867509cd50eb7933268c52ac3f1206395fb1582b` |
 | `src/infrastructure/solavis-engine/ibl.ts` | `46eea1dace144237097514f14aef5c75159e4cbbb35d10b6cc8ad11c63a9b9d7` |
-| `src/infrastructure/solavis-engine/index.ts` | `e685409a7b27b7e7b38cc44bb221938f3a75f7687590ad383aa7401a62f9c570` |
+| `src/infrastructure/solavis-engine/impostor-shaders.ts` | `0a8cab134f281c7f45a2e78baf3cfa1a7f105d07ca0d23a10ea100e2a663d7cd` |
+| `src/infrastructure/solavis-engine/impostor.ts` | `8c55cb1671c142c68231f21a52f165bc2cd8d314441c59ae1faf8e940c19cde6` |
+| `src/infrastructure/solavis-engine/index.ts` | `545fcd425fafc4275df475b48cbcf4a0a67d48616acb58455626e0588a05215c` |
 | `src/infrastructure/solavis-engine/moods.ts` | `3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621` |
 | `src/infrastructure/solavis-engine/outline.ts` | `2e2b671d43bef02b1877e52bf3a947448dd43629f6537251b031fd4739f1a47b` |
 | `src/infrastructure/solavis-engine/pbr.ts` | `36b01235edd46b04aaf2bb4fa332c5d9b6c152db5a935ca1cceadf7895fa0fbf` |
-| `src/infrastructure/solavis-engine/postfx.ts` | `4177ebc0d6e24a3931f075f58679606d2f0c61d1f87fc5801a63127508037da5` |
+| `src/infrastructure/solavis-engine/postfx-grading.ts` | `d665bcc95e10d32ae8bc752ecb29809990ce7c0f1e48499cc5dd4548e8a6aa7f` |
+| `src/infrastructure/solavis-engine/postfx.ts` | `4dbaed1aa0046236fd51493b8b58cb0690abb9d3a6eac916b514d8f20c89af41` |
 | `src/infrastructure/solavis-engine/quality.ts` | `d119293f5868e87ac38b3192d844bf65e9e906d26af79da63ab4f3c4f9692d0f` |
+| `src/infrastructure/solavis-engine/shadows-helpers.ts` | `0530fb293d96ebdf420d5ce215046143ed170e6135d3301d119e5998e78758f6` |
+| `src/infrastructure/solavis-engine/shadows.ts` | `13ef415b92fe3d51dbc4eb61d789b0e3eb97470a0fdfdbdb98f91e19b7a4f950` |
 | `src/infrastructure/solavis-engine/soft-toon.ts` | `d2bc1b67060727ab16f9b8adc682fcfa269172fe6c0365223f518a863f3d6e9d` |
 | `src/infrastructure/solavis-engine/stage.ts` | `f37155eded3c88a26c409a66d833cb29754455f2ac189bc1f2294850b3e65470` |
 | `src/infrastructure/solavis-engine/telemetry.ts` | `2c3124831598ad28c56e179226d4af57fb129ff3280d394cb471570fa027d662` |
@@ -22298,6 +22315,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/solavis-engine/world-focus-rug.ts` | `aaf83f646f4781b29d2074f01b1fac7f93f364272cee27c90b3bc9b59851fb48` |
 | `src/infrastructure/solavis-engine/world-impostor-forest.ts` | `b23bcf88a7d0152647567da32a42d288ab12bbfed8a628a3a049e7ced5dfdddb` |
 | `src/infrastructure/solavis-engine/world-roads.ts` | `1c64ab8ef13d29f272fb89ba0ccbb2ba513fcb3977836e670d472b9cc1317354` |
+| `src/infrastructure/solavis-engine/world-terrain-scree.ts` | `686870c2aea01b112e74ad16e8f4fb58d2cf45b87fb89a2b205da19819a858ce` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-camera.ts` | `dd6241e785bdbde6276b261fef7c56eaef13500075f413169a8fadd767ae7cc3` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-harness.ts` | `7cb604c899852fcf48364b031180e8c2c4acae92f779e68cc2416e58686e536a` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-runtime.ts` | `1a0f7654ff0bda71cb1cf9e76d67e2bc9df790dbb3e970a339e08132d788b05e` |
@@ -22349,10 +22367,10 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts` | `48fc791c87ac6e7d50be4d955b623b3d241418294c78b1d6a339d1b63099ed5f` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts` | `6e4bebb3936b89caf0294c28de5e2e99103012671c2404c0a7f9f019b58f3fe6` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts` | `4cf02f9ecdc4dd31f0e45a46928e467b6a28b9242932ff9e2c6b034e481014a2` |
-| `src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts` | `65798161c9d3f3a8fdea9757af6110add3bd8b96e7f95ed550344111a591baea` |
+| `src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts` | `d47de8409564e59fce24f49514f275b922e349c84e91d9ff86e76ffe320451ca` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `6ff2cd40e0a655e77ac9f2893f484b8de1594ef45c097fad67d6be6c325cb6d6` |
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-brush.ts` | `1b17275ef6030ec65c1dc5a12e2c570405c4ce2a8a6eb71d1056d0c3c1a060cb` |
-| `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `91738e439087daebb53f9c77326614c0298dc8807c6dbcc0d4dc145c640be91a` |
+| `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `46f73c0f94058e8601b91bda40e1919d806a27b670d7638f9868129c3b02f193` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
 | `src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts` | `369d54eb241b34aa32ababd3e6efa3193795b74b8134a352c8ce26f7e0dd3f41` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-roads.ts` | `50a90bcaeefe1fa309b88d3037fcb47723b481e12f8ff960f21158d9f29da41a` |

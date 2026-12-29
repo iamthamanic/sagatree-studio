@@ -105,16 +105,26 @@ function isExcludedPoint(
   return hit.distance < hit.halfWidth + roadPad;
 }
 
-function sampleSlope(x: number, z: number, eps = 2.0): number {
-  const dx = (sampleTerraConaReliefElevation(x + eps, z) - sampleTerraConaReliefElevation(x - eps, z)) / (2 * eps);
-  const dz = (sampleTerraConaReliefElevation(x, z + eps) - sampleTerraConaReliefElevation(x, z - eps)) / (2 * eps);
+function sampleSlope(
+  x: number,
+  z: number,
+  sampleY: (x: number, z: number) => number = sampleTerraConaReliefElevation,
+  eps = 2.0,
+): number {
+  const dx = (sampleY(x + eps, z) - sampleY(x - eps, z)) / (2 * eps);
+  const dz = (sampleY(x, z + eps) - sampleY(x, z - eps)) / (2 * eps);
   return Math.hypot(dx, dz);
 }
 
-let cachedContinentalImpostors: readonly SolavisImpostorTreeSample[] | null = null;
+let cachedDefaultContinentalImpostors: readonly SolavisImpostorTreeSample[] | null = null;
 
-function buildContinentalImpostorSamples(): readonly SolavisImpostorTreeSample[] {
-  if (cachedContinentalImpostors) return cachedContinentalImpostors;
+function buildContinentalImpostorSamples(
+  sampleY: (x: number, z: number) => number = sampleTerraConaReliefElevation,
+  useDefaultCache = sampleY === sampleTerraConaReliefElevation,
+): readonly SolavisImpostorTreeSample[] {
+  if (useDefaultCache && cachedDefaultContinentalImpostors) {
+    return cachedDefaultContinentalImpostors;
+  }
   const exclusions = getTerraConaEcologyExclusions();
   const network = getTerraConaWorldRoadNetwork();
   const step = 7.5;
@@ -131,10 +141,10 @@ function buildContinentalImpostorSamples(): readonly SolavisImpostorTreeSample[]
       if (density < 0.28) continue;
       if (hash2d(gx, gz, 37) > density * 0.92) continue;
 
-      const elev = sampleTerraConaReliefElevation(wx, wz);
+      const elev = sampleY(wx, wz);
       if (elev < 0.75 || elev > 18.5) continue;
       if (isInTerraConaWaterOrBuffer(wx, wz, 2.6)) continue;
-      if (sampleSlope(wx, wz) > 0.34) continue;
+      if (sampleSlope(wx, wz, sampleY) > 0.34) continue;
       if (isExcludedPoint(wx, wz, exclusions, network, 1.85)) continue;
 
       const scale = density > 0.62 ? 1.35 + hash2d(gx, gz, 53) * 0.75 : 0.72 + hash2d(gx, gz, 53) * 0.52;
@@ -149,7 +159,9 @@ function buildContinentalImpostorSamples(): readonly SolavisImpostorTreeSample[]
     }
   }
 
-  cachedContinentalImpostors = samples;
+  if (useDefaultCache) {
+    cachedDefaultContinentalImpostors = samples;
+  }
   return samples;
 }
 
@@ -190,6 +202,8 @@ export class AtlasThreeTerraConaWorldFoliage {
   private readonly exclusions = getTerraConaEcologyExclusions();
   private readonly network = getTerraConaWorldRoadNetwork();
   private lastImpostorTier: SolavisQualityTier | null = null;
+  private lastImpostorRevKey: string | null = null;
+  private cachedImpostorSamples: readonly SolavisImpostorTreeSample[] | null = null;
   private disposed = false;
 
   attachToScene(scene: THREE.Scene): void {
@@ -210,9 +224,17 @@ export class AtlasThreeTerraConaWorldFoliage {
       return;
     }
 
+    const sampleY = input.sampleGroundY ?? sampleTerraConaReliefElevation;
+    const revKey = input.terrainRevKey ?? '';
+    const useDefaultCache = revKey === '' && input.sampleGroundY === undefined;
+    if (this.lastImpostorRevKey !== revKey || !this.cachedImpostorSamples) {
+      this.cachedImpostorSamples = buildContinentalImpostorSamples(sampleY, useDefaultCache);
+      this.lastImpostorRevKey = revKey;
+      this.lastImpostorTier = null;
+    }
     if (this.lastImpostorTier !== input.qualityTier) {
       const cap = SOLAVIS_WORLD_IMPOSTOR_CAPS[input.qualityTier];
-      this.impostors.setInstances(buildContinentalImpostorSamples(), cap);
+      this.impostors.setInstances(this.cachedImpostorSamples, cap);
       this.lastImpostorTier = input.qualityTier;
     }
 
@@ -228,7 +250,6 @@ export class AtlasThreeTerraConaWorldFoliage {
     }
     this.impostors.setVisible(true);
 
-    const sampleY = input.sampleGroundY ?? sampleTerraConaReliefElevation;
     const reducedMotion = detectPrefersReducedMotion();
     this.focusRug.updateTime(input.elapsedSec, reducedMotion);
     this.focusRug.sync({
@@ -237,14 +258,14 @@ export class AtlasThreeTerraConaWorldFoliage {
       span: input.viewSpan,
       qualityTier: input.qualityTier,
       enabled: !input.topDown && !input.political && !input.indoor,
-      revisionKey: input.terrainRevKey ?? '',
+      revisionKey: revKey,
       samplePoint: (wx: number, wz: number): SolavisFocusRugPointSample | null => {
         const elev = sampleY(wx, wz);
         if (elev < 0.75 || elev > 18.5) return null;
         if (isInTerraConaWaterOrBuffer(wx, wz, 2.5)) return null;
         const biome = sampleTerraConaCanonicalBiomeCode(wx, wz);
         if (biome === 3 || biome === 7) return null;
-        if (sampleSlope(wx, wz) > 0.34) return null;
+        if (sampleSlope(wx, wz, sampleY) > 0.34) return null;
         if (isExcludedPoint(wx, wz, this.exclusions, this.network, 2.0)) return null;
         return {
           y: elev,
@@ -281,6 +302,8 @@ export class AtlasThreeTerraConaWorldFoliage {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.cachedImpostorSamples = null;
+    this.lastImpostorRevKey = null;
     this.impostors.dispose();
     this.focusRug.dispose();
   }

@@ -25,6 +25,7 @@ const solavisFiles = [
   'src/infrastructure/solavis-engine/world-impostor-forest.ts',
   'src/infrastructure/solavis-engine/world-focus-rug.ts',
   'src/infrastructure/solavis-engine/world-atmosphere.ts',
+  'src/infrastructure/solavis-engine/world-terrain-scree.ts',
   'src/infrastructure/solavis-engine/index.ts',
 ];
 for (const rel of solavisFiles) {
@@ -212,5 +213,27 @@ for (const t of tcImpostors) {
 
 // Verify ocean ground-bounce tint returns deep blue over open ocean
 assert.equal(foliageMod.resolveTerraConaGroundBounceTint(20, 20), '#26495c', 'ocean bounce tint expected over sea');
+
+// 9) Verify Solavis scree helper is used by Atlas terrain shader (Solavis-Only Rule)
+const shaderSrc = readFileSync(
+  join(root, 'src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts'),
+  'utf8',
+);
+assert.ok(shaderSrc.includes('buildSolavisTerrainScreeGlsl'), 'terrain shader must consume buildSolavisTerrainScreeGlsl from solavis-engine');
+assert.ok(shaderSrc.includes('solavisComputeScreeBand('), 'terrain shader must call solavisComputeScreeBand');
+assert.ok(shaderSrc.includes('solavisBlendScree('), 'terrain shader must call solavisBlendScree');
+
+// 10) Verify impostor resampling follows live sampleGroundY on terrainRevKey changes
+const raisedImpostors = foliageMod.__testOnlyBuildTerraConaImpostors(
+  (x, z) => relief.sampleTerraConaReliefElevation(x, z) + 2.5,
+  false,
+);
+const baseSample = tcImpostors[0];
+const raisedMatch = raisedImpostors.find((t) => t.x === baseSample.x && t.z === baseSample.z);
+assert.ok(raisedMatch, 'expected matching impostor coordinates on shifted terrain');
+assert.ok(
+  Math.abs((raisedMatch.y - baseSample.y) - 2.5) < 0.03,
+  `expected impostor height to shift +2.5, got ${(raisedMatch.y - baseSample.y).toFixed(3)}`,
+);
 
 console.log(`solavis-07-world-core.self-test: PASS (samplers=${tcSamplers.length}/${allCustomSamplers.length}, impostors=${tcImpostors.length}, focusRug=${rugCount}, aerialOblique=${oblique.aerialStrength.toFixed(2)}, 0 violations)`);

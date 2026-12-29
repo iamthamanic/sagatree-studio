@@ -25,6 +25,7 @@ import {
   terraConaMapX,
   terraConaMapZ,
 } from '../../../domains/world/terra-cona';
+import { buildSolavisTerrainScreeGlsl } from '../../solavis-engine';
 import {
   FALLBACK_HEIGHT_TOLERANCE,
   HEIGHT_TEX_MAX,
@@ -189,7 +190,8 @@ vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
   vec3 sy = texture2D(tex, wpos.xz * freq).rgb;
   vec3 sz = texture2D(tex, wpos.xy * freq).rgb;
   return sx * w.x + sy * w.y + sz * w.z;
-}`,
+}
+${buildSolavisTerrainScreeGlsl()}`,
         )
         .replace(
           '#include <color_fragment>',
@@ -292,9 +294,8 @@ vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
       vec3 snowPbr = vec3(0.76, 0.83, 0.90) * (0.90 + 0.16 * micro);
 
       float sandBand = (1.0 - smoothstep(0.0, 1.45, wy)) * (1.0 - smoothstep(0.26, 0.48, slopeAmt)) * (1.0 - isFusai * 0.85);
-      // Mid-slope bare-earth / scree transition (zero extra sampler2D units)
-      float screeBand = smoothstep(0.09, 0.16, slopeAmt) * (1.0 - smoothstep(0.18, 0.28, slopeAmt))
-        * (0.55 + 0.45 * mid) * (1.0 - isSnow * 0.75) * (1.0 - isSand * 0.65);
+      // Mid-slope bare-earth / scree transition via Solavis helper (zero extra sampler2D units)
+      float screeBand = solavisComputeScreeBand(slopeAmt, mid, isSnow, isSand);
       if (uPbrReady > 0.5 && wy > -0.35) {
         float dualMix = mix(0.28, 0.72, smoothstep(0.20, 0.80, macro));
         if (isRock < 0.96 && isSnow < 0.96) {
@@ -328,8 +329,7 @@ vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
       pbrGround = mix(pbrGround, swampPbr, clamp(isSwamp * 0.72, 0.0, 0.78));
       pbrGround = mix(pbrGround, grassPbr, clamp(isMeadow * 0.75, 0.0, 0.80));
       pbrGround = mix(pbrGround, sandPbr, clamp(isSand * 0.94, 0.0, 0.96));
-      vec3 screeCol = mix(soilPbr, rockPbr, 0.52);
-      pbrGround = mix(pbrGround, screeCol, screeBand * 0.62);
+      pbrGround = solavisBlendScree(pbrGround, soilPbr, rockPbr, screeBand);
       pbrGround = mix(pbrGround, rockPbr, isRock * 0.94);
       pbrGround = mix(pbrGround, snowPbr, isSnow * 0.94);
       pbrGround = mix(pbrGround, beachSand, sandBand * 0.78);
