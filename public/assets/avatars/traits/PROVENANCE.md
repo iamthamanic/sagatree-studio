@@ -3,8 +3,8 @@
 - **License:** `CC0-1.0` (100% public domain / CC0 community assets + procedural Blender 5.0.1 geometry)
 - **Meshy credits used:** `0`
 - **Generator script:** `scripts/blender/prepare-cc03-textures.py` + `scripts/blender/build-avatar-content-pack.py` + `scripts/blender/compact-cc03-glbs.mjs`
-- **Total assets:** `159` GLBs (`51.34 MiB` / `53829208 B` total after `EXT_meshopt_compression`)
-- **CC-05C / CC-07 / CC-08A Hybrid Hair/Beards, Sculpted 3D Eyebrows & 53–60 Morph Outfits:** `37` MakeHuman CC0-1.0 `.mhclo` hair GLBs with repaired forehead/eye-cleared `Hair_Scalp_Cap` + `8` CC-08A multi-layer Hair-Card reference GLBs (`short/{masculine,feminine}`, `long/{all 3}`, `ponytail-tech/{all 3}`, opaque scalp shell + `alphaMode="MASK"` strand cards upgraded to `SOLAVIS-05` `alpha-hash`, stop-rule honored; `short/neutral.glb` untouched); `15` `alphaMode="MASK"` `.mhclo` beards + `3` CC-08A Hair-Card beard GLBs (`beard-full/{all 3}`); `18` opaque sculpted 3D eyebrow ribbons (zero `alphaMode="MASK"`). All `39` outfits carry `53–60` sparse body/species shape keys (incl. `guardian` brushed-steel `armor`) plus KDTree-snapped collars, buckles, pouches, pauldrons, and HDR emissive seams.
+- **Total assets:** `159` GLBs (`51.58 MiB` / `54081208 B` total after `EXT_meshopt_compression`)
+- **CC-05C / CC-07 / CC-08A / CC-09A Hybrid Hair/Beards, Sculpted 3D Eyebrows & 53–60 Morph Outfits:** `28` MakeHuman CC0-1.0 `.mhclo` hair GLBs with repaired forehead/eye-cleared `Hair_Scalp_Cap` + `17` CC-08A/CC-09A multi-layer Hair-Card GLBs (`short/{masculine,feminine}`, `long/{all 3}`, `ponytail-tech/{all 3}`, `buzz-undercut/{all 3}`, `dwarf-braids/{all 3}`, `topknot/{all 3}`, smooth polar-dome scalp shell + `alphaMode="MASK"` strand cards upgraded to `SOLAVIS-05` `alpha-hash`; `short/neutral.glb` untouched); `15` `alphaMode="MASK"` `.mhclo` beards + `3` CC-08A Hair-Card beard GLBs (`beard-full/{all 3}`); `18` opaque sculpted 3D eyebrow ribbons (zero `alphaMode="MASK"`). All `39` outfits carry `53–60` sparse body/species shape keys (incl. `guardian` brushed-steel `armor`) plus KDTree-snapped collars, buckles, pouches, pauldrons, and HDR emissive seams.
 - **#1429 #26 HDR Emissive Seams:** `void-cloak` (`Void_Seam_HDR`, `4.20`) and all 5 cyberware props (`optic-implant` `4.80`, `jaw-plate` `3.65`, `cranial-ports` `4.12`, `hud-lens` `3.14`, `neural-lace` `3.80`) ship `KHR_materials_emissive_strength >= 3.0` for selective HDR bloom.
 
 ## Source Packs (CC0-1.0 verified per `.mhclo` header)
@@ -37,17 +37,17 @@
 | `eyebrows` | `eyebrow-sharp` | Markant | blender-5.0-sculpted-eyebrows | SagaTree 0-Credit Pipeline | CC0-1.0 | ~146 KiB |
 | `eyebrows` | `eyebrow-thick` | Dicht | blender-5.0-sculpted-eyebrows | SagaTree 0-Credit Pipeline | CC0-1.0 | ~161 KiB |
 | `hair` | `braided` | Geflochten | blender-5.0-body-vg-scalp-cap, hair/braid01/braid01.mhclo | MakeHuman Community | CC0-1.0 | ~369 KiB |
-| `hair` | `buzz-undercut` | Undercut | blender-5.0-body-vg-scalp-cap, hair/cortu_short_messy_hair/cortu_short_messy_hair.mhclo | MakeHuman Community | CC0-1.0 | ~473 KiB |
+| `hair` | `buzz-undercut` | Undercut | blender-5.0-hair-cards-cc09a-buzz-undercut-feminine, blender-5.0-hair-cards-cc09a-buzz-undercut-masculine, blender-5.0-hair-cards-cc09a-buzz-undercut-neutral | SagaTree 0-Credit Pipeline | CC0-1.0 | ~481 KiB |
 | `hair` | `crew-cut` | Crew Cut | blender-5.0-body-vg-scalp-cap, hair/short02/short02.mhclo | MakeHuman Community | CC0-1.0 | ~533 KiB |
 | `hair` | `data-cables` | Datenkabel | blender-5.0-body-vg-scalp-cap, hair/short02/short02.mhclo | MakeHuman Community | CC0-1.0 | ~582 KiB |
-| `hair` | `dwarf-braids` | Zwergenzöpfe | blender-5.0-body-vg-scalp-cap, hair/bob02/bob02.mhclo | MakeHuman Community | CC0-1.0 | ~466 KiB |
+| `hair` | `dwarf-braids` | Zwergenzöpfe | blender-5.0-hair-cards-cc09a-dwarf-braids-feminine, blender-5.0-hair-cards-cc09a-dwarf-braids-masculine, blender-5.0-hair-cards-cc09a-dwarf-braids-neutral | SagaTree 0-Credit Pipeline | CC0-1.0 | ~621 KiB |
 | `hair` | `long` | Lang | blender-5.0-hair-cards-cc08a-long-feminine, blender-5.0-hair-cards-cc08a-long-masculine, blender-5.0-hair-cards-cc08a-long-neutral | SagaTree 0-Credit Pipeline | CC0-1.0 | ~554 KiB |
 | `hair` | `mage-hood-hair` | Magierfrisur | blender-5.0-body-vg-scalp-cap, hair/toigo_curled_under_bob_with_bangs/toigo_curled_under_bob_with_bangs.mhclo | MRT | CC0-1.0 | ~573 KiB |
 | `hair` | `neon-spikes` | Neon-Spikes | blender-5.0-body-vg-scalp-cap, hair/short03/short03.mhclo | MakeHuman Community | CC0-1.0 | ~408 KiB |
 | `hair` | `ponytail-tech` | Tech-Pferdeschwanz | blender-5.0-hair-cards-cc08a-ponytail-tech-feminine, blender-5.0-hair-cards-cc08a-ponytail-tech-masculine, blender-5.0-hair-cards-cc08a-ponytail-tech-neutral | SagaTree 0-Credit Pipeline | CC0-1.0 | ~529 KiB |
-| `hair` | `short` | Kurz | blender-5.0-body-vg-scalp-cap, blender-5.0-hair-cards-cc08a-short-feminine, blender-5.0-hair-cards-cc08a-short-masculine, hair/short01/short01.mhclo | MakeHuman Community, SagaTree 0-Credit Pipeline | CC0-1.0 | ~609 KiB |
+| `hair` | `short` | Kurz | blender-5.0-body-vg-scalp-cap, blender-5.0-hair-cards-cc08a-short-feminine, blender-5.0-hair-cards-cc08a-short-masculine, hair/short01/short01.mhclo | MakeHuman Community, SagaTree 0-Credit Pipeline | CC0-1.0 | ~598 KiB |
 | `hair` | `silver-cascade` | Silberkaskade | blender-5.0-body-vg-scalp-cap, hair/faydaen_hair_1/faydaen_hair_1.mhclo | MakeHuman Community | CC0-1.0 | ~248 KiB |
-| `hair` | `topknot` | Topknot | blender-5.0-body-vg-scalp-cap, hair/ponytail01/ponytail01.mhclo | MakeHuman Community | CC0-1.0 | ~584 KiB |
+| `hair` | `topknot` | Topknot | blender-5.0-hair-cards-cc09a-topknot-feminine, blender-5.0-hair-cards-cc09a-topknot-masculine, blender-5.0-hair-cards-cc09a-topknot-neutral | SagaTree 0-Credit Pipeline | CC0-1.0 | ~514 KiB |
 | `hair` | `warrior-mohawk` | Kriegs-Iro | blender-5.0-body-vg-scalp-cap, hair/short04/short04.mhclo | MakeHuman Community | CC0-1.0 | ~506 KiB |
 | `hair` | `wild` | Wild | blender-5.0-body-vg-scalp-cap, hair/cortu_shaggy_green_hair/cortu_shaggy_green_hair.mhclo | MakeHuman Community | CC0-1.0 | ~424 KiB |
 | `hair` | `zero-g-float` | Zero-G | blender-5.0-body-vg-scalp-cap, hair/cortu_strawberry_cloud_hair/cortu_strawberry_cloud_hair.mhclo | MakeHuman Community | CC0-1.0 | ~572 KiB |

@@ -4,14 +4,14 @@
  */
 
 export const SAGATREE_NATIVE_PREGEN_PORTRAIT_URLS = {
-  'pregen.mystic': '/assets/avatars/thumbs/portraits/mira-kell.webp',
-  'pregen.scout': '/assets/avatars/thumbs/portraits/oren-vask.webp',
-  'pregen.warrior': '/assets/marketplace/dornhain/pregen-warrior.png',
-  'pregen.diplomat': '/assets/marketplace/dornhain/pregen-diplomat.png',
-  'tc-ch-mira-kelisan': '/assets/avatars/thumbs/portraits/mira-kell.webp',
-  'tc-ch-oren-vandark': '/assets/avatars/thumbs/portraits/oren-vask.webp',
-  'tc-ch-brenna-steelsong': '/assets/marketplace/dornhain/pregen-warrior.png',
-  'tc-ch-selino-drae': '/assets/marketplace/dornhain/pregen-diplomat.png',
+  'pregen.mystic': '/assets/avatars/thumbs/portraits/mira-kelisan.webp',
+  'pregen.scout': '/assets/avatars/thumbs/portraits/oren-vandark.webp',
+  'pregen.warrior': '/assets/avatars/thumbs/portraits/brenna-steelsong.webp',
+  'pregen.diplomat': '/assets/avatars/thumbs/portraits/selino-drae.webp',
+  'tc-ch-mira-kelisan': '/assets/avatars/thumbs/portraits/mira-kelisan.webp',
+  'tc-ch-oren-vandark': '/assets/avatars/thumbs/portraits/oren-vandark.webp',
+  'tc-ch-brenna-steelsong': '/assets/avatars/thumbs/portraits/brenna-steelsong.webp',
+  'tc-ch-selino-drae': '/assets/avatars/thumbs/portraits/selino-drae.webp',
 } as const;
 
 export type SagatreeNativePregenId = keyof typeof SAGATREE_NATIVE_PREGEN_PORTRAIT_URLS;

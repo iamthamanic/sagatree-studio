@@ -25,6 +25,7 @@ import {
 } from './avatar-creator-shader-materials';
 import { applyHairBuckets, restoreSculptedHairRoot, upgradeSculptedHairRoot, type SolavisHairSwapEntry } from './avatar-creator-shader-hair';
 import { AvatarMuscleReliefCache, resolveMuscleRegionIntensities, type MasterVariantId, type MuscleRegionIntensities, type MuscleSliderWeights } from './avatar-creator-shader-muscle';
+import { AvatarBodyTattooCache, isBodyTattooLayer } from './avatar-creator-shader-body-tattoos';
 import type { AvatarLightingModeId } from '../../../domains/character/avatar';
 import {
   buildFaceUvLut,
@@ -133,6 +134,7 @@ export class AvatarCreatorShaderRuntime {
   private hairRedrawCount = 0;
   private disposed = false;
   private readonly muscleRelief = new AvatarMuscleReliefCache();
+  private readonly bodyTattoos = new AvatarBodyTattooCache();
   private lastStyleInput: { style: AvatarCreatorStyleV1; skinColorHex: string; hairColorHex: string; age: number; renderMode?: 'mtoon' | 'pbr'; muscleWeights?: Partial<MuscleSliderWeights>; masterVariant?: MasterVariantId | null; } | null = null;
 
   /**
@@ -444,8 +446,11 @@ export class AvatarCreatorShaderRuntime {
 
     // 1. Skin Albedo + Emissive + PBR Maps (AO, Zone Roughness, Micro-pore/Wrinkle/Muscle Normal) + Peach-Fuzz Sheen
     const effectiveWrinkles = Math.max(style.skin.wrinkleIntensity, safeAge * 0.85);
-    const faceLayers = style.skinLayers.filter((l) => l.kind !== 'makeup_lips');
-    const skinKey = JSON.stringify([safeSkinHex, style.skin.metallic, effectiveWrinkles, faceLayers, isPbrMode, muscleReady ? muscle.cacheKey : 'nom']);
+    const bodyTattooLayers = style.skinLayers.filter((l) => l.enabled && isBodyTattooLayer(l));
+    if (this.skinMaterials.length > 0 && bodyTattooLayers.length > 0) this.bodyTattoos.ensureLoaded(() => { if (!this.disposed) { this.lastSkinKey = ''; this.onAsyncTextureReady?.(); } });
+    const bodyTattoosReady = bodyTattooLayers.length > 0 && this.bodyTattoos.hasReadyMask();
+    const faceLayers = style.skinLayers.filter((l) => l.kind !== 'makeup_lips' && !isBodyTattooLayer(l));
+    const skinKey = JSON.stringify([safeSkinHex, style.skin.metallic, effectiveWrinkles, faceLayers, bodyTattooLayers, bodyTattoosReady, isPbrMode, muscleReady ? muscle.cacheKey : 'nom']);
     if (this.skinMaterials.length > 0 && skinKey !== this.lastSkinKey) {
       this.lastSkinKey = skinKey;
       this.skinRedrawCount += 1;
@@ -526,6 +531,7 @@ export class AvatarCreatorShaderRuntime {
           }
 
           if (muscleReady && muscle.maxActive >= 0.01) this.muscleRelief.compositeOntoSkinAlbedo(sCtx, SKIN_SIZE, baseRgb, muscle, isPbrMode);
+          if (bodyTattoosReady) this.bodyTattoos.compositeOntoSkinAlbedo(sCtx, SKIN_SIZE, baseRgb, bodyTattooLayers);
           this.skinAlbedoTex = this.ensureTexture('skinAlbedo', skinCanvas, THREE.SRGBColorSpace);
           this.skinAlbedoTex.needsUpdate = true;
           if (hasEmissive) {
@@ -762,22 +768,13 @@ export class AvatarCreatorShaderRuntime {
     this.onAsyncTextureReady = undefined;
     this.lastStyleInput = null;
     this.muscleRelief.reset();
+    this.bodyTattoos.reset();
     this.invalidateDirtyKeys();
     this.disposeTextures();
   }
 
   private disposeTextures(): void {
-    for (const key of [
-      'skinAlbedoTex',
-      'skinEmissiveTex',
-      'skinRoughnessTex',
-      'skinAoTex',
-      'skinNormalTex',
-      'lipNormalTex', 'lipAlbedoTex',
-      'eyeLeftTex',
-      'eyeRightTex',
-      'hairTex',
-    ] as const) {
+    for (const key of ['skinAlbedoTex', 'skinEmissiveTex', 'skinRoughnessTex', 'skinAoTex', 'skinNormalTex', 'lipNormalTex', 'lipAlbedoTex', 'eyeLeftTex', 'eyeRightTex', 'hairTex'] as const) {
       this[key]?.dispose();
       this[key] = null;
     }
@@ -786,6 +783,7 @@ export class AvatarCreatorShaderRuntime {
   dispose(): void {
     this.disposed = true;
     this.muscleRelief.dispose();
+    this.bodyTattoos.dispose();
     this.unbind();
     this.skinAlbedoCanvas = null; this.skinEmissiveCanvas = null; this.skinRoughnessCanvas = null;
     this.skinAoCanvas = null; this.skinNormalCanvas = null; this.lipNormalCanvas = null; this.lipAlbedoCanvas = null;

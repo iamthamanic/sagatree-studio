@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `9a94d4e9aed5808daa74dd74be91a75fafbb1ed1420b565f4a0996f18af1fe44`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `88dfcf1ec19ddd56cfbb500a5053a0feaa49055ed98a92d310d1dd782835c19e`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -558,6 +558,139 @@ export function resolveAvatarModelUrl(avatar: CharacterAvatarDto): string | unde
   }
 
   return normalizeAvatarModelUrl(manifest.fallbackUrl);
+}
+```
+
+### src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts:13
+
+```ts
+export const DWARVEN_ARMS_NECK_MASK_URL =
+  '/assets/avatars/species/tattoo-maps/dwarven-arms-neck-mask.png';
+```
+
+### src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts:16
+
+```ts
+export function isBodyTattooLayer(layer: AvatarSkinLayerV1): boolean {
+  return layer.kind === 'rune_tattoo' && layer.patternId === 'dwarven-arms-neck';
+}
+```
+
+### src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts:42
+
+```ts
+export class AvatarBodyTattooCache {
+  private maskData: Uint8Array | null = null;
+  private maskW = 0;
+  private maskH = 0;
+  private loading = false;
+  private failed = false;
+  private loadToken = 0;
+  private activeImg: HTMLImageElement | null = null;
+  private disposed = false;
+
+  hasReadyMask(): boolean {
+    return this.maskData !== null && this.maskW > 0 && this.maskH > 0;
+  }
+
+  ensureLoaded(onReady: () => void): void {
+    if (this.disposed || this.maskData || this.loading || this.failed) return;
+    if (typeof Image === 'undefined' || typeof document === 'undefined') return;
+    this.loading = true;
+    const token = ++this.loadToken;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    this.activeImg = img;
+    img.onload = () => {
+      img.onload = null;
+      img.onerror = null;
+      if (this.disposed || token !== this.loadToken || this.activeImg !== img) return;
+      this.activeImg = null;
+      this.loading = false;
+      const w = Math.max(64, Math.min(1024, img.naturalWidth || 1024));
+      const h = Math.max(64, Math.min(1024, img.naturalHeight || w));
+      const buf = readMaskBuffer(img, w, h);
+      if (buf) {
+        this.maskData = buf;
+        this.maskW = w;
+        this.maskH = h;
+        onReady();
+      } else {
+        this.failed = true;
+      }
+    };
+    img.onerror = () => {
+      img.onload = null;
+      img.onerror = null;
+      if (token !== this.loadToken || this.activeImg !== img) return;
+      this.activeImg = null;
+      this.loading = false;
+      this.failed = true;
+    };
+    img.src = DWARVEN_ARMS_NECK_MASK_URL;
+  }
+
+  /**
+   * Composite enabled dwarven arm & neck rune layers onto `skinAlbedoCtx`.
+   * Subtly mixes chosen ink color toward base skin so tattoos sit naturally inside the dermis.
+   */
+  compositeOntoSkinAlbedo(
+    ctx: CanvasRenderingContext2D,
+    size: number,
+    baseRgb: [number, number, number],
+    layers: readonly AvatarSkinLayerV1[],
+  ): void {
+    const mask = this.maskData;
+    const mw = this.maskW;
+    const mh = this.maskH;
+    if (!mask || mw <= 0 || mh <= 0 || layers.length === 0) return;
+    const active = layers.filter((l) => l.enabled && isBodyTattooLayer(l) && l.opacity > 0.01);
+    if (active.length === 0) return;
+
+    const img = ctx.getImageData(0, 0, size, size);
+    const px = img.data;
+    const sameSize = mw === size && mh === size;
+
+    for (const layer of active) {
+      const inkRgb = mixRgb(hexToRgb(layer.color), baseRgb, 0.14);
+      const opacity = Math.max(0, Math.min(1, layer.opacity));
+      for (let y = 0; y < size; y += 1) {
+        const my = sameSize ? y : Math.min(mh - 1, Math.floor((y * mh) / size));
+        const rowOff = my * mw;
+        const dstRow = y * size;
+        for (let x = 0; x < size; x += 1) {
+          const mx = sameSize ? x : Math.min(mw - 1, Math.floor((x * mw) / size));
+          const mv = mask[rowOff + mx];
+          if (mv < 12) continue;
+          const a = (mv / 255) * opacity;
+          const p = (dstRow + x) * 4;
+          px[p] = Math.round(px[p] * (1 - a) + inkRgb[0] * a);
+          px[p + 1] = Math.round(px[p + 1] * (1 - a) + inkRgb[1] * a);
+          px[p + 2] = Math.round(px[p + 2] * (1 - a) + inkRgb[2] * a);
+        }
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  reset(): void {
+    this.loadToken += 1;
+    if (this.activeImg) {
+      this.activeImg.onload = null;
+      this.activeImg.onerror = null;
+      this.activeImg = null;
+    }
+    this.loading = false;
+    this.failed = false;
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.reset();
+    this.maskData = null;
+    this.maskW = 0;
+    this.maskH = 0;
+  }
 }
 ```
 
@@ -1771,13 +1904,32 @@ export function applyHairBuckets(
   const untexturedHairMats: THREE.Material[] = [];
   for (const mat of state.hairMaterials) {
     if (mat instanceof THREE.MeshStandardMaterial && getSolavisHairMaterialHandle(mat)) {
-      updateSolavisHairMaterial(mat, {
-        baseColor: solavisBase,
-        highlightColor: solavisHi,
-        highlightStrength: hiStrength <= 0 ? 0 : Math.min(0.24, hiStrength * 0.16),
-        graying,
-        softToon: { lightingMood, strength: softToonStrength },
-      });
+      const isStreakMat = /streak/i.test(mat.name ?? '');
+      if (isStreakMat) {
+        const streakMix = hiStrength <= 0 ? 0 : Math.min(1, hiStrength * 1.45);
+        const streakRgb = mixRgb(hexToRgb(hairBase), hexToRgb(hairHi), streakMix);
+        const streakBase = new THREE.Color().setRGB(
+          streakRgb[0] / 255,
+          streakRgb[1] / 255,
+          streakRgb[2] / 255,
+          THREE.SRGBColorSpace,
+        );
+        updateSolavisHairMaterial(mat, {
+          baseColor: streakBase,
+          highlightColor: solavisHi,
+          highlightStrength: hiStrength <= 0 ? 0 : Math.min(0.32, hiStrength * 0.24),
+          graying,
+          softToon: { lightingMood, strength: softToonStrength },
+        });
+      } else {
+        updateSolavisHairMaterial(mat, {
+          baseColor: solavisBase,
+          highlightColor: solavisHi,
+          highlightStrength: hiStrength <= 0 ? 0 : Math.min(0.24, hiStrength * 0.16),
+          graying,
+          softToon: { lightingMood, strength: softToonStrength },
+        });
+      }
       continue;
     }
     const baseline = state.baselineMap.get(mat);
@@ -3181,7 +3333,7 @@ export function applyNailPbrToMaterials(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts:62
+### src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts:63
 
 ```ts
 export class AvatarCreatorShaderRuntime {
@@ -3258,6 +3410,7 @@ export class AvatarCreatorShaderRuntime {
   private hairRedrawCount = 0;
   private disposed = false;
   private readonly muscleRelief = new AvatarMuscleReliefCache();
+  private readonly bodyTattoos = new AvatarBodyTattooCache();
   private lastStyleInput: { style: AvatarCreatorStyleV1; skinColorHex: string; hairColorHex: string; age: number; renderMode?: 'mtoon' | 'pbr'; muscleWeights?: Partial<MuscleSliderWeights>; masterVariant?: MasterVariantId | null; } | null = null;
 
   /**
@@ -3569,8 +3722,11 @@ export class AvatarCreatorShaderRuntime {
 
     // 1. Skin Albedo + Emissive + PBR Maps (AO, Zone Roughness, Micro-pore/Wrinkle/Muscle Normal) + Peach-Fuzz Sheen
     const effectiveWrinkles = Math.max(style.skin.wrinkleIntensity, safeAge * 0.85);
-    const faceLayers = style.skinLayers.filter((l) => l.kind !== 'makeup_lips');
-    const skinKey = JSON.stringify([safeSkinHex, style.skin.metallic, effectiveWrinkles, faceLayers, isPbrMode, muscleReady ? muscle.cacheKey : 'nom']);
+    const bodyTattooLayers = style.skinLayers.filter((l) => l.enabled && isBodyTattooLayer(l));
+    if (this.skinMaterials.length > 0 && bodyTattooLayers.length > 0) this.bodyTattoos.ensureLoaded(() => { if (!this.disposed) { this.lastSkinKey = ''; this.onAsyncTextureReady?.(); } });
+    const bodyTattoosReady = bodyTattooLayers.length > 0 && this.bodyTattoos.hasReadyMask();
+    const faceLayers = style.skinLayers.filter((l) => l.kind !== 'makeup_lips' && !isBodyTattooLayer(l));
+    const skinKey = JSON.stringify([safeSkinHex, style.skin.metallic, effectiveWrinkles, faceLayers, bodyTattooLayers, bodyTattoosReady, isPbrMode, muscleReady ? muscle.cacheKey : 'nom']);
     if (this.skinMaterials.length > 0 && skinKey !== this.lastSkinKey) {
       this.lastSkinKey = skinKey;
       this.skinRedrawCount += 1;
@@ -3651,6 +3807,7 @@ export class AvatarCreatorShaderRuntime {
           }
 
           if (muscleReady && muscle.maxActive >= 0.01) this.muscleRelief.compositeOntoSkinAlbedo(sCtx, SKIN_SIZE, baseRgb, muscle, isPbrMode);
+          if (bodyTattoosReady) this.bodyTattoos.compositeOntoSkinAlbedo(sCtx, SKIN_SIZE, baseRgb, bodyTattooLayers);
           this.skinAlbedoTex = this.ensureTexture('skinAlbedo', skinCanvas, THREE.SRGBColorSpace);
           this.skinAlbedoTex.needsUpdate = true;
           if (hasEmissive) {
@@ -3887,22 +4044,13 @@ export class AvatarCreatorShaderRuntime {
     this.onAsyncTextureReady = undefined;
     this.lastStyleInput = null;
     this.muscleRelief.reset();
+    this.bodyTattoos.reset();
     this.invalidateDirtyKeys();
     this.disposeTextures();
   }
 
   private disposeTextures(): void {
-    for (const key of [
-      'skinAlbedoTex',
-      'skinEmissiveTex',
-      'skinRoughnessTex',
-      'skinAoTex',
-      'skinNormalTex',
-      'lipNormalTex', 'lipAlbedoTex',
-      'eyeLeftTex',
-      'eyeRightTex',
-      'hairTex',
-    ] as const) {
+    for (const key of ['skinAlbedoTex', 'skinEmissiveTex', 'skinRoughnessTex', 'skinAoTex', 'skinNormalTex', 'lipNormalTex', 'lipAlbedoTex', 'eyeLeftTex', 'eyeRightTex', 'hairTex'] as const) {
       this[key]?.dispose();
       this[key] = null;
     }
@@ -3911,6 +4059,7 @@ export class AvatarCreatorShaderRuntime {
   dispose(): void {
     this.disposed = true;
     this.muscleRelief.dispose();
+    this.bodyTattoos.dispose();
     this.unbind();
     this.skinAlbedoCanvas = null; this.skinEmissiveCanvas = null; this.skinRoughnessCanvas = null;
     this.skinAoCanvas = null; this.skinNormalCanvas = null; this.lipNormalCanvas = null; this.lipAlbedoCanvas = null;
@@ -17217,8 +17366,8 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/canonical-body-families-v1.ts` | `0640921ac722240e6ac203a057601c6cc006b9bcc5603986f0b2307b7ae5f76f` |
 | `src/domains/character/avatar/composition-contract-v2.ts` | `cc0380a11897fbbec3f7d3fabb7050c4d5ed236e223718e24411aaa7f580b930` |
 | `src/domains/character/avatar/content-pack-v1.ts` | `468336be1419954044d28ca62f788b733c7b060a9b02ae36ddb923a9fb5af6d2` |
-| `src/domains/character/avatar/creator-style-catalog.ts` | `81f4534819df57a7ad0c7ca6a51e39903faca926fccb36cf200054fbf9dfef01` |
-| `src/domains/character/avatar/creator-style-contract.ts` | `033ed35b8e961632a2b6e3c8ed4d766b71b1e2831a49c05c7b4c48cd9914818c` |
+| `src/domains/character/avatar/creator-style-catalog.ts` | `1c8d51ae2c322b0c19246075fce8568963512ed4bcd1df5c7e6611c4f610a81b` |
+| `src/domains/character/avatar/creator-style-contract.ts` | `26ee7b28f187f765d32c639cdd2b1000191be076342823ab252584b840e9963c` |
 | `src/domains/character/avatar/custom-creature-flow-v1.ts` | `96ce926dd9ef900abf22e268827ad07726111afa6c9051ba118cead980c8cbda` |
 | `src/domains/character/avatar/custom-rig-decision-v1.ts` | `2e55886058007be9d24275f1de43025cc97fab5d0fb8e257dcabfc93483bc790` |
 | `src/domains/character/avatar/editor-surface-resolver-v1.ts` | `f4e882a343eccf7568912b7919d100f9e55231d31c6129f2395e021b8f15ac18` |
@@ -17242,7 +17391,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/generation/types.ts` | `2ec5ffd3bd6cbbb70fe2073c1352745b18c14c34bb750308094908b71c5ec201` |
 | `src/domains/character/avatar/identity-transfer-v1.ts` | `c35cf3acf1c11934ba067d6fb65509bc71a40ce3a270299e1928f06264a321ab` |
 | `src/domains/character/avatar/import-original-flow-v1.ts` | `da4ad959cfab4ecbc6cab718ff582a37c5a828778aa8350a6f6d8e7c22c14e60` |
-| `src/domains/character/avatar/index.ts` | `a760077fd4fd75f87f44692fc8d3b5851463edc9fef024da3e3298a6a9bac889` |
+| `src/domains/character/avatar/index.ts` | `3598ca9ce43985e4b9f6fa19d647914b741857ff13afdb1ab20ef2246d96fad3` |
 | `src/domains/character/avatar/item-avatar-fit-defaults.ts` | `fc92309fabedece2358d84418e0e1782bbec44c876a60f5440dffa0f1bb8e1cc` |
 | `src/domains/character/avatar/liveact-golden-reference-avatar-v1.ts` | `e15fba59900d4225d2bd9db53e753eef9b6e12d1e0b7bcf287ce7d1967510566` |
 | `src/domains/character/avatar/meshy-avatar-job.ts` | `43ee0bed91a257d0b7e585ec047f59ec9bf62b64491951f1b86ebe331861545e` |
@@ -17411,13 +17560,14 @@ async function invokeHostCharacterLore(
 | `src/domains/session/media/media-plane-contract.ts` | `7cba204291a86a1159b961048280899541f95c102abad8e2c8f61e7662ba8c1b` |
 | `src/infrastructure/character/avatar/avatar-animation-runtime.ts` | `89675e644b5905e6b63f2fe0c13ae24c4733d9312d3853ce97f11d0b675bfc70` |
 | `src/infrastructure/character/avatar/avatar-asset-manifests.ts` | `c0e4474978e3a23da83aaac0fd67ce67662f853dd41f90fb64f27032379258b9` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts` | `794b2533596f0f234e65774bcc06c3537504844d85d2fea62ad853d9c6dc5bed` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts` | `ab2f23f5c1c8c36cb128a062a289e8976670c7fc8f250a4798c1d1a7959fdad9` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-decals.ts` | `bb370bcc5b409b9dd4d579e4e68f806c0a75c7a2783bec384d59691ca21c46af` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-hair.ts` | `6bf2f2bae43696e03f2fa820e3b556480e9cc4492b838fa99f97a815d3c82240` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-hair.ts` | `c851819d4c76b1fafcbc0e828903a06d8e02cd2f2a4260816a9b6ec87d335c75` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-materials.ts` | `5d986368f20f70b035a2cfee91dd894a5ec0a6935abe4e26a96b9a2b0336b2f4` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts` | `def82edf8404fdafea88955d3e04b1155f9ceca09e6e56975333ccf6e606319c` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts` | `88b7c4b32a1bba4a670d5ca5134b6db1852c425f2170b1cbf0ef57c689d23521` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts` | `629e80e6018a935b0d7c281a78f337c7cd9be0a6579a5da27633d758a5940401` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts` | `bc3d598c390a9b16635c62267ad2ebd61b43019bf543f5c22e851f0d337833dd` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-sss.ts` | `d91bf97b6c5336af013327908741f9c5c45b7af39a7264924d66e5bd74b9c257` |
 | `src/infrastructure/character/avatar/avatar-face-tracking-runtime.ts` | `2ae2bbe97985692d1339549ca5730e4fc11c7ff66446dded468ee91abe276e91` |
 | `src/infrastructure/character/avatar/avatar-facial-runtime.ts` | `ba34da83b2659525ffa523f9302b475682141d9908e4e962ba11395eebce2eec` |

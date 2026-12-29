@@ -102,7 +102,7 @@ try {
   for (const f of [...hairGlbs, ...beardGlbs, ...eyebrowGlbs]) {
     const { gltf } = readGltfJson(f);
     const tintMats = (gltf.materials ?? []).filter(
-      (m) => /(hair|beard|eyebrow)/i.test(m.name ?? '') && !/(accent|led|cuff|ring|cable)/i.test(m.name ?? ''),
+      (m) => /(hair|beard|eyebrow)/i.test(m.name ?? '') && !/(accent|led|cuff|ring|cable|band)/i.test(m.name ?? ''),
     );
     assert.ok(tintMats.length >= 1, `${path.relative(root, f)} missing hair/beard/eyebrow material`);
     for (const mat of tintMats) {
@@ -145,12 +145,15 @@ try {
         (entry.category === 'hair' &&
           ((entry.id === 'short' && (entry.variant === 'masculine' || entry.variant === 'feminine')) ||
             entry.id === 'long' ||
-            entry.id === 'ponytail-tech')) ||
+            entry.id === 'ponytail-tech' ||
+            entry.id === 'buzz-undercut' ||
+            entry.id === 'dwarf-braids' ||
+            entry.id === 'topknot')) ||
         (entry.category === 'beard' && entry.id === 'beard-full');
       if (isHairCardRef) {
         assert.ok(
-          entry.sources.some((s) => /blender-5\.0-(hair|beard)-cards-cc08a-/.test(s)),
-          `${entry.path} CC-08A hair-card manifest must record cc08a source, got ${entry.sources.join(', ')}`,
+          entry.sources.some((s) => /blender-5\.0-(hair|beard)-cards-cc0[89]a-/.test(s)),
+          `${entry.path} CC-08A/CC-09A hair-card manifest must record cc08a/cc09a source, got ${entry.sources.join(', ')}`,
         );
       } else {
         assert.ok(

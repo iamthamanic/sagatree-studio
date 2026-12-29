@@ -4,7 +4,7 @@
  * - Captures 360° turnaround (0°, 50°, 90°, 180°), face close-up, ARKit speech pose,
  *   Daylight & Tavern lighting, Oren's optional 3D-strand beard close-up, and /library/player-characters.
  * - When `CC07_CAPTURE_PORTRAITS=1`, saves raw portrait PNGs for WebP conversion into
- *   `public/assets/avatars/thumbs/portraits/{mira-kell,oren-vask}.webp`.
+ *   `public/assets/avatars/thumbs/portraits/{mira-kelisan,oren-vandark}.webp`.
  */
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
@@ -390,8 +390,8 @@ test('CC-07 Golden-Ref calibration captures Mira Kell, Oren Vask, telemetry, and
   await page.waitForTimeout(800);
   if (!CAPTURE_PORTRAITS) {
     for (const [name, expectedSrc] of [
-      ['Mira Kelisan', '/assets/avatars/thumbs/portraits/mira-kell.webp'],
-      ['Oren Vandark', '/assets/avatars/thumbs/portraits/oren-vask.webp'],
+      ['Mira Kelisan', '/assets/avatars/thumbs/portraits/mira-kelisan.webp'],
+      ['Oren Vandark', '/assets/avatars/thumbs/portraits/oren-vandark.webp'],
     ] as const) {
       const loaded = await page.evaluate(({ targetName, src }) => {
         const btns = Array.from(document.querySelectorAll('[data-library-character-open]')) as HTMLElement[];

@@ -21,6 +21,7 @@ import {
   isCyberwareSeamPatternId,
   isEyebrowTraitId,
   isLipPatternStyleId,
+  isRuneTattooPatternId,
   sanitizeCustomDecalDataUrl,
   validateHornStyle,
   validateMuscleVisibility,
@@ -720,7 +721,9 @@ export function validateAvatarCreatorStyle(input: unknown): AvatarCreatorStyleV1
           ? l.patternId
           : l.kind === 'makeup_lips' && isLipPatternStyleId(l.patternId)
             ? l.patternId
-            : preset.patternId;
+            : l.kind === 'rune_tattoo' && isRuneTattooPatternId(l.patternId)
+              ? l.patternId
+              : preset.patternId;
       const metallic =
         l.kind === 'makeup_lips'
           ? clamp(l.metallic, 0, 1, preset.metallic ?? 0.12)

@@ -57,7 +57,7 @@ for (const variant of ['masculine', 'feminine', 'neutral']) {
 }
 console.log('✓ 3/3 master VRMs preserve 55 bones, 217 shape keys, 52 ARKit, leftEye/rightEye, <=10 MiB & CC0 provenance');
 
-// 2. 11 CC-08A Hair-Card GLBs + 37 hair / 15 beard untouched .mhclo
+// 2. 17 CC-08A/CC-09A Hair-Card GLBs + 3 Beard-Card GLBs + 28 hair / 15 beard untouched .mhclo
 const expectedHairCards = [
   'hair/short/masculine',
   'hair/short/feminine',
@@ -67,6 +67,15 @@ const expectedHairCards = [
   'hair/ponytail-tech/masculine',
   'hair/ponytail-tech/feminine',
   'hair/ponytail-tech/neutral',
+  'hair/buzz-undercut/masculine',
+  'hair/buzz-undercut/feminine',
+  'hair/buzz-undercut/neutral',
+  'hair/dwarf-braids/masculine',
+  'hair/dwarf-braids/feminine',
+  'hair/dwarf-braids/neutral',
+  'hair/topknot/masculine',
+  'hair/topknot/feminine',
+  'hair/topknot/neutral',
 ];
 const expectedBeardCards = [
   'beard/beard-full/masculine',
@@ -86,8 +95,8 @@ for (const entry of manifest.assets) {
     const { bytes, gltf } = readGlbJson(abs);
     assert.ok(bytes <= 700 * 1024, `${key} exceeds 700 KiB (${bytes} B)`);
     assert.ok(
-      entry.sources.some((s) => /blender-5\.0-(hair|beard)-cards-cc08a-/.test(s)),
-      `${key} missing cc08a source in manifest`,
+      entry.sources.some((s) => /blender-5\.0-(hair|beard)-cards-cc0[89]a-/.test(s)),
+      `${key} missing cc08a/cc09a source in manifest`,
     );
     const hasCard = (gltf.materials ?? []).some(
       (m) =>
@@ -116,9 +125,9 @@ for (const entry of manifest.assets) {
     beardMhcloCount += 1;
   }
 }
-assert.equal(hairMhcloCount, 37, `expected 37 untouched .mhclo hair GLBs, got ${hairMhcloCount}`);
+assert.equal(hairMhcloCount, 28, `expected 28 untouched .mhclo hair GLBs, got ${hairMhcloCount}`);
 assert.equal(beardMhcloCount, 15, `expected 15 untouched .mhclo beard GLBs, got ${beardMhcloCount}`);
-console.log('✓ 11/11 CC-08A hair-card GLBs verified & 37 hair + 15 beard .mhclo untouched');
+console.log('✓ 20/20 CC-08A/CC-09A hair-card/beard-card GLBs verified & 28 hair + 15 beard .mhclo untouched');
 
 // 3. Solavis-05 alpha-hash upgrade in avatar-creator-shader-hair.ts (no solavis-engine edits)
 const hairShaderSrc = fs.readFileSync(

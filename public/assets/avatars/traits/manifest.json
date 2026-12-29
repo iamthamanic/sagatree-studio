@@ -3,7 +3,7 @@
   "license": "CC0-1.0",
   "meshyCreditsUsed": 0,
   "count": 159,
-  "totalBytes": 53829208,
+  "totalBytes": 54081208,
   "assets": [
     {
       "id": "robe",
@@ -391,15 +391,14 @@
       "variant": "masculine",
       "label": "Topknot",
       "path": "/assets/avatars/traits/hair/topknot/masculine.glb",
-      "bytes": 579424,
-      "verts": 1567,
-      "shapeKeys": 10,
+      "bytes": 526964,
+      "verts": 985,
+      "shapeKeys": 26,
       "sources": [
-        "hair/ponytail01/ponytail01.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
+        "blender-5.0-hair-cards-cc09a-topknot-masculine"
       ],
       "authors": [
-        "MakeHuman Community"
+        "SagaTree 0-Credit Pipeline"
       ],
       "license": "CC0-1.0"
     },
@@ -445,15 +444,14 @@
       "variant": "masculine",
       "label": "Zwergenzöpfe",
       "path": "/assets/avatars/traits/hair/dwarf-braids/masculine.glb",
-      "bytes": 455764,
-      "verts": 1248,
-      "shapeKeys": 10,
+      "bytes": 639884,
+      "verts": 1312,
+      "shapeKeys": 26,
       "sources": [
-        "hair/bob02/bob02.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
+        "blender-5.0-hair-cards-cc09a-dwarf-braids-masculine"
       ],
       "authors": [
-        "MakeHuman Community"
+        "SagaTree 0-Credit Pipeline"
       ],
       "license": "CC0-1.0"
     },
@@ -481,15 +479,14 @@
       "variant": "masculine",
       "label": "Undercut",
       "path": "/assets/avatars/traits/hair/buzz-undercut/masculine.glb",
-      "bytes": 462136,
-      "verts": 590,
-      "shapeKeys": 10,
+      "bytes": 491236,
+      "verts": 861,
+      "shapeKeys": 26,
       "sources": [
-        "hair/cortu_short_messy_hair/cortu_short_messy_hair.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
+        "blender-5.0-hair-cards-cc09a-buzz-undercut-masculine"
       ],
       "authors": [
-        "MakeHuman Community"
+        "SagaTree 0-Credit Pipeline"
       ],
       "license": "CC0-1.0"
     },
@@ -1321,8 +1318,8 @@
       "variant": "feminine",
       "label": "Kurz",
       "path": "/assets/avatars/traits/hair/short/feminine.glb",
-      "bytes": 604416,
-      "verts": 1249,
+      "bytes": 571284,
+      "verts": 1132,
       "shapeKeys": 28,
       "sources": [
         "blender-5.0-hair-cards-cc08a-short-feminine"
@@ -1391,15 +1388,14 @@
       "variant": "feminine",
       "label": "Topknot",
       "path": "/assets/avatars/traits/hair/topknot/feminine.glb",
-      "bytes": 607620,
-      "verts": 1864,
-      "shapeKeys": 10,
+      "bytes": 523072,
+      "verts": 985,
+      "shapeKeys": 26,
       "sources": [
-        "hair/ponytail01/ponytail01.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
+        "blender-5.0-hair-cards-cc09a-topknot-feminine"
       ],
       "authors": [
-        "MakeHuman Community"
+        "SagaTree 0-Credit Pipeline"
       ],
       "license": "CC0-1.0"
     },
@@ -1445,15 +1441,14 @@
       "variant": "feminine",
       "label": "Zwergenzöpfe",
       "path": "/assets/avatars/traits/hair/dwarf-braids/feminine.glb",
-      "bytes": 487416,
-      "verts": 1545,
-      "shapeKeys": 10,
+      "bytes": 631184,
+      "verts": 1312,
+      "shapeKeys": 26,
       "sources": [
-        "hair/bob02/bob02.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
+        "blender-5.0-hair-cards-cc09a-dwarf-braids-feminine"
       ],
       "authors": [
-        "MakeHuman Community"
+        "SagaTree 0-Credit Pipeline"
       ],
       "license": "CC0-1.0"
     },
@@ -1481,15 +1476,14 @@
       "variant": "feminine",
       "label": "Undercut",
       "path": "/assets/avatars/traits/hair/buzz-undercut/feminine.glb",
-      "bytes": 495308,
-      "verts": 906,
-      "shapeKeys": 10,
+      "bytes": 493612,
+      "verts": 861,
+      "shapeKeys": 26,
       "sources": [
-        "hair/cortu_short_messy_hair/cortu_short_messy_hair.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
+        "blender-5.0-hair-cards-cc09a-buzz-undercut-feminine"
       ],
       "authors": [
-        "MakeHuman Community"
+        "SagaTree 0-Credit Pipeline"
       ],
       "license": "CC0-1.0"
     },
@@ -2392,15 +2386,14 @@
       "variant": "neutral",
       "label": "Topknot",
       "path": "/assets/avatars/traits/hair/topknot/neutral.glb",
-      "bytes": 607404,
-      "verts": 1854,
-      "shapeKeys": 10,
+      "bytes": 529148,
+      "verts": 985,
+      "shapeKeys": 26,
       "sources": [
-        "hair/ponytail01/ponytail01.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
+        "blender-5.0-hair-cards-cc09a-topknot-neutral"
       ],
       "authors": [
-        "MakeHuman Community"
+        "SagaTree 0-Credit Pipeline"
       ],
       "license": "CC0-1.0"
     },
@@ -2446,15 +2439,14 @@
       "variant": "neutral",
       "label": "Zwergenzöpfe",
       "path": "/assets/avatars/traits/hair/dwarf-braids/neutral.glb",
-      "bytes": 488128,
-      "verts": 1559,
-      "shapeKeys": 10,
+      "bytes": 636812,
+      "verts": 1312,
+      "shapeKeys": 26,
       "sources": [
-        "hair/bob02/bob02.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
+        "blender-5.0-hair-cards-cc09a-dwarf-braids-neutral"
       ],
       "authors": [
-        "MakeHuman Community"
+        "SagaTree 0-Credit Pipeline"
       ],
       "license": "CC0-1.0"
     },
@@ -2482,15 +2474,14 @@
       "variant": "neutral",
       "label": "Undercut",
       "path": "/assets/avatars/traits/hair/buzz-undercut/neutral.glb",
-      "bytes": 495648,
-      "verts": 928,
-      "shapeKeys": 10,
+      "bytes": 492068,
+      "verts": 861,
+      "shapeKeys": 26,
       "sources": [
-        "hair/cortu_short_messy_hair/cortu_short_messy_hair.mhclo",
-        "blender-5.0-body-vg-scalp-cap"
+        "blender-5.0-hair-cards-cc09a-buzz-undercut-neutral"
       ],
       "authors": [
-        "MakeHuman Community"
+        "SagaTree 0-Credit Pipeline"
       ],
       "license": "CC0-1.0"
     },
