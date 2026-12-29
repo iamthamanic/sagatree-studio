@@ -112,14 +112,37 @@ export function projectRuntimeTerraConaBuilding(
     if (!hit) return null;
     const w = Math.max(1, ctx.config.canvas.clientWidth || 1);
     const h = Math.max(1, ctx.config.canvas.clientHeight || 1);
-    const projected = new THREE.Vector3(hit.worldX, hit.worldY + 1.2, hit.worldZ).project(
-      ctx.camera,
-    );
-    const px = ((projected.x + 1) * 0.5) * w;
-    const py = ((1 - projected.y) * 0.5) * h;
-    const visible =
-      projected.z >= -1 && projected.z <= 1 && px >= 0 && px <= w && py >= 0 && py <= h;
-    return { px, py, visible };
+    const projectAt = (dx: number, dy: number, dz: number) => {
+      const projected = new THREE.Vector3(hit.worldX + dx, hit.worldY + dy, hit.worldZ + dz).project(
+        ctx.camera,
+      );
+      const px = ((projected.x + 1) * 0.5) * w;
+      const py = ((1 - projected.y) * 0.5) * h;
+      const visible =
+        projected.z >= -1 && projected.z <= 1 && px >= 0 && px <= w && py >= 0 && py <= h;
+      return { px, py, visible };
+    };
+    const primary = projectAt(0, 1.2, 0);
+    if (primary.visible && pickRuntimeTerraConaBuilding(ctx, primary.px, primary.py)?.buildingId === buildingId) {
+      return primary;
+    }
+    const off = Math.max(0.55, Math.min(2.0, hit.radiusWu * 0.45));
+    const probes: ReadonlyArray<readonly [number, number, number]> = [
+      [0, 2.6, 0],
+      [0, 3.8, 0],
+      [0, 0.6, 0],
+      [off, 1.4, 0],
+      [-off, 1.4, 0],
+      [0, 1.4, off],
+      [0, 1.4, -off],
+    ];
+    for (const [dx, dy, dz] of probes) {
+      const cand = projectAt(dx, dy, dz);
+      if (cand.visible && pickRuntimeTerraConaBuilding(ctx, cand.px, cand.py)?.buildingId === buildingId) {
+        return cand;
+      }
+    }
+    return primary;
   }
 
   /** Dornhain and other non-Terra-Cona maps must not pay Meshopt/GLTF setup on mount. */

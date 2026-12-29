@@ -35,19 +35,51 @@ function smooth01(t: number): number {
  * relief heightfield (positive crown lift on flanks, tucked skirt at outer ring).
  * Counter-clockwise outward winding ensures upward front-facing normals everywhere.
  */
+function createFusaiAlphaFeatherMap(): THREE.DataTexture {
+  const width = 128;
+  const height = 64;
+  const data = new Uint8Array(width * height * 4);
+  for (let iy = 0; iy < height; iy += 1) {
+    const v = iy / (height - 1);
+    for (let ix = 0; ix < width; ix += 1) {
+      const u = ix / width;
+      const ang = u * Math.PI * 2;
+      const fWarp = Math.sin(ang * 5 + 0.3) * 0.06 + Math.cos(ang * 9 - 0.7) * 0.04;
+      const fRt = v - fWarp * 0.65;
+      const alpha = Math.round((1 - smooth01((fRt - 0.36) / (0.78 - 0.36))) * 255);
+      const off = (iy * width + ix) * 4;
+      data[off] = alpha;
+      data[off + 1] = alpha;
+      data[off + 2] = alpha;
+      data[off + 3] = 255;
+    }
+  }
+  const tex = new THREE.DataTexture(data, width, height, THREE.RGBAFormat);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  tex.channel = 1;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 export function buildFusaiVolcanoGeometry(): THREE.BufferGeometry {
   const positions: number[] = [];
   const uvs: number[] = [];
+  const uv1s: number[] = [];
   const colors: number[] = [];
   const indices: number[] = [];
   const stride = RADIAL_SEGMENTS + 1;
 
   for (let r = 0; r <= RING_SEGMENTS; r += 1) {
     const rt = r / RING_SEGMENTS;
-    const rad = rt * CONE_RADIUS;
     for (let s = 0; s <= RADIAL_SEGMENTS; s += 1) {
       const st = s / RADIAL_SEGMENTS;
       const ang = st * Math.PI * 2;
+      const radWarp = rt > 0.35 ? 1 + (Math.sin(ang * 5 + 0.3) * 0.08 + Math.cos(ang * 9 - 0.7) * 0.05) * smooth01((rt - 0.35) / 0.65) : 1;
+      const rad = rt * CONE_RADIUS * radWarp;
       const dx = Math.cos(ang) * rad;
       const dz = Math.sin(ang) * rad;
 
@@ -55,7 +87,7 @@ export function buildFusaiVolcanoGeometry(): THREE.BufferGeometry {
         FUSAI_VOLCANO_CENTER_X + dx,
         FUSAI_VOLCANO_CENTER_Z + dz,
       );
-      const skirtFade = 1 - smooth01((rt - 0.78) / 0.22);
+      const skirtFade = 1 - smooth01((rt - 0.68) / 0.32);
       const rimCrest =
         Math.exp(-Math.pow((rad - RIM_RADIUS) / (1.8 * TERRA_CONA_WORLD_SCALE), 2)) *
         (1.6 + Math.sin(ang * 7 + 0.6) * 0.55);
@@ -64,15 +96,21 @@ export function buildFusaiVolcanoGeometry(): THREE.BufferGeometry {
 
       positions.push(dx, y, dz);
       uvs.push(st * 4.0, rt * 3.0);
+      uv1s.push(st, rt);
 
       const craterT = rad < RIM_RADIUS ? 1 - smooth01(rad / RIM_RADIUS) : 0;
       const highFactor = smooth01((y - 10) / 18);
+      const edgeBlend = smooth01((rt - 0.62) / 0.38);
       const rimGlow =
         Math.exp(-Math.pow((rad - RIM_RADIUS * 0.65) / (1.6 * TERRA_CONA_WORLD_SCALE), 2)) * craterT;
+      const cr = 0.16 + 0.06 * (1 - highFactor) + rimGlow * 0.35;
+      const cg = 0.14 + 0.05 * (1 - highFactor) + rimGlow * 0.11;
+      const cb = 0.13 + 0.05 * (1 - highFactor);
+      // Feather outer volcano skirt softly toward warm mossy volcanic soil/island olive
       colors.push(
-        0.16 + 0.06 * (1 - highFactor) + rimGlow * 0.35,
-        0.14 + 0.05 * (1 - highFactor) + rimGlow * 0.11,
-        0.13 + 0.05 * (1 - highFactor),
+        cr * (1 - edgeBlend) + 0.20 * edgeBlend,
+        cg * (1 - edgeBlend) + 0.23 * edgeBlend,
+        cb * (1 - edgeBlend) + 0.14 * edgeBlend,
       );
     }
   }
@@ -91,6 +129,7 @@ export function buildFusaiVolcanoGeometry(): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setAttribute('uv1', new THREE.Float32BufferAttribute(uv1s, 2));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geo.setIndex(indices);
   geo.computeVertexNormals();
@@ -119,6 +158,7 @@ export class AtlasThreeVolcanoLandmark {
   readonly coneMesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
   readonly calderaMesh: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>;
   private readonly pbrMapCache: AtlasThreePbrMapCache | null;
+  private readonly featherAlphaMap: THREE.DataTexture;
   private disposed = false;
 
   constructor(options?: { readonly loadTextures?: boolean }) {
@@ -128,11 +168,16 @@ export class AtlasThreeVolcanoLandmark {
     const loadTex = options?.loadTextures ?? typeof window !== 'undefined';
     this.pbrMapCache = loadTex ? new AtlasThreePbrMapCache(2) : null;
     const rock = this.pbrMapCache?.loadSet('rock');
+    this.featherAlphaMap = createFusaiAlphaFeatherMap();
 
     const coneGeo = buildFusaiVolcanoGeometry();
     const coneMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       vertexColors: true,
+      alphaMap: this.featherAlphaMap,
+      alphaTest: 0.01,
+      transparent: true,
+      depthWrite: true,
       ...(rock
         ? {
             map: rock.diff,
@@ -146,7 +191,8 @@ export class AtlasThreeVolcanoLandmark {
     });
     this.coneMesh = new THREE.Mesh(coneGeo, coneMat);
     this.coneMesh.name = 'atlas3:fusai-volcano-cone';
-    this.coneMesh.castShadow = true;
+    // Underlying sculpted terrain relief already casts the mountain shadow; skip unfeathered cone shadow.
+    this.coneMesh.castShadow = false;
     this.coneMesh.receiveShadow = true;
 
     const craterGeo = new THREE.CircleGeometry(RIM_RADIUS * 0.56, 20);
@@ -179,7 +225,7 @@ export class AtlasThreeVolcanoLandmark {
     this.group.visible = visible;
     if (!visible) return false;
 
-    this.coneMesh.castShadow = params.presetId !== 'lite';
+    this.coneMesh.castShadow = false;
     const reduced = params.reducedMotion ?? detectPrefersReducedMotion();
     const pulse = reduced ? 1.0 : 0.88 + 0.12 * Math.sin(params.elapsedSec * 1.9);
     const baseGlow =
@@ -201,6 +247,7 @@ export class AtlasThreeVolcanoLandmark {
     this.coneMesh.material.dispose();
     this.calderaMesh.geometry.dispose();
     this.calderaMesh.material.dispose();
+    this.featherAlphaMap.dispose();
     this.pbrMapCache?.dispose();
   }
 }

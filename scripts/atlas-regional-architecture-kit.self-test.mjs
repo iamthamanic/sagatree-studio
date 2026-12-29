@@ -181,7 +181,7 @@ try {
     ],
   };
   const edgeOverrides = {
-    [mod.makeCityBlueprintBuildingId(dornell.capitalName, 'lot', 'edge-f0')]: { scale: 0 },
+    [mod.makeCityBlueprintBuildingId(dornell.slug, 'edge-f0')]: { scale: 0 },
   };
   const edgePlan = mod.planCityBlueprintMeshyAssets({
     bp: edgeBp,
@@ -192,6 +192,7 @@ try {
     presetId: 'high',
     isPlayerView: false,
     overrides: edgeOverrides,
+    sampleY: () => 5.0,
   });
   assert.ok(edgePlan.mountedLots.length > 0, 'edge plan must mount lots');
   for (const e of edgePlan.mountedLots) {
@@ -199,9 +200,10 @@ try {
   }
   const f0 = edgePlan.mountedLots.find((e) => e.item.id.endsWith('edge-f0'));
   const f1 = edgePlan.mountedLots.find((e) => e.item.id.endsWith('edge-f1'));
-  if (f0 && f1) {
-    assert.ok(f0.targetScale <= f1.targetScale + 1e-9, `floors=0 (${f0.targetScale}) must not exceed floors=1 (${f1.targetScale})`);
-  }
+  assert.ok(f0 && f1, 'both edge-f0 and edge-f1 must be mounted in edge plan');
+  assert.equal(f0.item.hasOverride, true, 'edge-f0 override must be applied');
+  assert.equal(f0.item.scale, 1, 'ov.scale=0 must fall back to scale=1');
+  assert.ok(f0.targetScale <= f1.targetScale + 1e-9, `floors=0 (${f0.targetScale}) must not exceed floors=1 (${f1.targetScale})`);
 
   // 8) Legacy persisted `rk-*` IDs migrate transparently to real textured Meshy catalog assets
   const legacyKeys = Object.keys(mod.LEGACY_REGIONAL_KIT_ASSET_REMAP);

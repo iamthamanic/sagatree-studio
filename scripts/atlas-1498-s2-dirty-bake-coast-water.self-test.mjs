@@ -243,7 +243,7 @@ try {
   );
   const customTerrainSamplers = terrainShader.match(/uniform\s+sampler2D\s+\w+/g) ?? [];
   assert.equal(customTerrainSamplers.length, 10, `expected 9 PBR/political + 1 fallback sampler2D, got ${customTerrainSamplers.length}`);
-  assert.ok(terrainShader.includes("'-v23'") || terrainShader.includes('-v23'), 'terrain shader cache key must be bumped to -v23');
+  assert.ok(/-v(?:2[3-9]|[3-9]\d)`/.test(terrainShader), 'terrain shader cache key must be >= -v23');
   assert.ok(terrainShader.includes('dot(vAtlasBake, vAtlasBake)'), 'missing unbound aTerrainBake fallback guard');
   assert.ok(terrainShader.includes('shoreElevGate'), 'sdfBeach must be elevation-gated');
   assert.ok(terrainShader.includes('isTomarak'), 'sandBand/sdfBeach must exclude Tomarak');
