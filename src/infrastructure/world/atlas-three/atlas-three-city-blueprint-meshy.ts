@@ -203,7 +203,7 @@ export function planCityBlueprintMeshyAssets(args: {
     const lw = Math.max(0.45, lm.w * unitPerCu);
     const ld = Math.max(0.45, lm.d * unitPerCu);
     const rotRad = ov?.rotationRad !== undefined ? ov.rotationRad : -lm.rot * DEG2RAD;
-    const scale = ov?.scale !== undefined ? ov.scale : 1;
+    const scale = typeof ov?.scale === 'number' && Number.isFinite(ov.scale) && ov.scale > 0 ? ov.scale : 1;
     const targetScale = Math.max(1.15, Math.min(3.1, Math.max(lw, ld) * 0.62)) * scale;
     const item = buildItemWithMeta({
       id,
@@ -293,11 +293,15 @@ export function planCityBlueprintMeshyAssets(args: {
     const p = toWorld(lot.x, lot.y, bp, anchorX, anchorZ, worldDiameter);
     const { wx, wz, cx, cz } = resolveOverrideCoords(p, ov, settlementTransform);
     const assetId = ov?.assetId ?? resolveBlueprintLotAssetId(realm, lot, idx);
-    const bw = Math.max(0.24, lot.w * unitPerCu);
-    const bd = Math.max(0.24, lot.d * unitPerCu);
     const rotRad = ov?.rotationRad !== undefined ? ov.rotationRad : alignLotRotationToStreet(lot, bp.streets, -lot.rot * DEG2RAD);
-    const scale = ov?.scale !== undefined ? ov.scale : 1;
-    const targetScale = Math.max(0.58, Math.min(1.55, Math.max(bw, bd) * 1.05 + (lot.floors || 2) * 0.06)) * scale;
+    const scale = typeof ov?.scale === 'number' && Number.isFinite(ov.scale) && ov.scale > 0 ? ov.scale : 1;
+    const bw = Math.max(0.24, lot.w * unitPerCu); const bd = Math.max(0.24, lot.d * unitPerCu);
+    // Uniform per-city storey-normalized residential scale (GLBs are pre-normalized to equal fabric extent).
+    const safeWorldDiameter = Number.isFinite(worldDiameter) && worldDiameter > 0 ? worldDiameter : 62;
+    const cityHouseScale = Math.max(0.86, Math.min(1.08, safeWorldDiameter / 62));
+    const rawFloors = Number.isFinite(lot.floors) ? (lot.floors as number) : 2;
+    const floorFactor = 0.92 + (Math.max(1, Math.min(5, rawFloors)) - 2) * 0.045;
+    const targetScale = Math.max(0.80, Math.min(1.18, cityHouseScale * floorFactor)) * scale;
     const lx = cx - anchorX;
     const lz = cz - anchorZ;
     const item = buildItemWithMeta({

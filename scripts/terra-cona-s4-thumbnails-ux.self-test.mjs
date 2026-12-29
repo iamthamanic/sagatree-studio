@@ -1,11 +1,11 @@
 /**
  * terra-cona-s4-thumbnails-ux.self-test — Regression tests for Atlas V2 Overhaul Slice 4:
- *   - Exactly 74 unique asset IDs (54 Meshopt + 20 CC0-1.0 Blender) & 74 unique deduplicated German `labelDe` names
+ *   - Exactly 54 unique Meshopt asset IDs & 54 unique deduplicated German `labelDe` names
  *   - Valid `styleGroup` enum on every asset & existing WebP thumbnails (RIFF/WEBP magic,
  *     192×192, SHA-256 unique, no orphaned files, matching `gameUrl`/`lod1Url` GLBs)
  *   - Shared `resolveTerraConaAssetLabel` helper (known, unknown variant, empty fallback)
  *   - `TerraConaAssetLibraryPanel` renders 2-col visual thumbnail grid, style filters covering
- *     all 7 groups, `74 Assets` E2E compatibility text, and `onError` fallback
+ *     all 7 groups, `54 Assets` E2E compatibility text, and `onError` fallback
  *   - `Werkzeuge` (`#tools`) splits Worldbuilding vs. Spiel-Modus with German helper texts,
  *     no bare `'Stempel'` label, all 11 `data-atlas-3d-tool` IDs intact, and fail-closed
  *     `isPlayerView` locks on `#tools`, `updateAtmosphere`, atmosphere buttons, shortcuts,
@@ -66,17 +66,15 @@ function readWebpDimensions(buf) {
   throw new Error(`Unsupported WebP chunk: ${chunk}`);
 }
 
-// 1) Catalog deduplication, GLB parity & thumbnail integrity (54 Meshy + 20 CC0 Blender regional kit)
-assert.equal(TERRA_CONA_ASSET_CATALOG.length, 74, 'exactly 74 unique Terra Cona assets');
+// 1) Catalog deduplication, GLB parity & thumbnail integrity
+assert.equal(TERRA_CONA_ASSET_CATALOG.length, 54, 'exactly 54 unique Terra Cona Meshopt assets');
 assert.equal(TERRA_CONA_THUMBS_ROOT, '/terra-cona/terra-cona-thumbs');
-const REGIONAL_THUMBS_ROOT = '/assets/atlas/regional-kit/thumbs';
 
 const seenIds = new Set();
 const seenLabels = new Set();
 const seenThumbs = new Set();
 const seenHashes = new Set();
 const expectedThumbFiles = new Set();
-const expectedRegionalThumbFiles = new Set();
 
 for (const def of TERRA_CONA_ASSET_CATALOG) {
   assert.ok(!seenIds.has(def.id), `duplicate asset id: ${def.id}`);
@@ -88,16 +86,13 @@ for (const def of TERRA_CONA_ASSET_CATALOG) {
 
   assert.ok(validStyleSet.has(def.styleGroup), `invalid styleGroup "${def.styleGroup}" for ${def.id}`);
 
-  const isRegional = def.id.startsWith('rk-');
-  const expectedRoot = isRegional ? REGIONAL_THUMBS_ROOT : TERRA_CONA_THUMBS_ROOT;
   assert.ok(
-    def.thumbnailUrl.startsWith(`${expectedRoot}/`) && def.thumbnailUrl.endsWith('.webp'),
+    def.thumbnailUrl.startsWith(`${TERRA_CONA_THUMBS_ROOT}/`) && def.thumbnailUrl.endsWith('.webp'),
     `invalid thumbnailUrl "${def.thumbnailUrl}" for ${def.id}`,
   );
   assert.ok(!seenThumbs.has(def.thumbnailUrl), `duplicate thumbnailUrl: ${def.thumbnailUrl}`);
   seenThumbs.add(def.thumbnailUrl);
-  if (isRegional) expectedRegionalThumbFiles.add(`${def.id}.webp`);
-  else expectedThumbFiles.add(`${def.id}.webp`);
+  expectedThumbFiles.add(`${def.id}.webp`);
 
   const absThumb = join(root, 'public', def.thumbnailUrl.slice(1));
   assert.ok(existsSync(absThumb), `missing thumbnail file: ${absThumb}`);
@@ -117,14 +112,6 @@ for (const def of TERRA_CONA_ASSET_CATALOG) {
 
   assert.equal(TERRA_CONA_ASSET_BY_ID.get(def.id)?.labelDe, def.labelDe, `map lookup ${def.id}`);
   assert.equal(resolveTerraConaAssetLabel(def.id), def.labelDe, `shared label helper ${def.id}`);
-}
-
-const diskRegionalThumbFiles = readdirSync(join(root, 'public/assets/atlas/regional-kit/thumbs')).filter(
-  (name) => name.endsWith('.webp'),
-);
-assert.equal(diskRegionalThumbFiles.length, 20, 'exactly 20 regional kit .webp files on disk');
-for (const name of diskRegionalThumbFiles) {
-  assert.ok(expectedRegionalThumbFiles.has(name), `orphaned regional kit thumbnail on disk: ${name}`);
 }
 
 // Verify zero orphaned thumbnail files
@@ -201,7 +188,7 @@ assert.ok(inspectorSrc.includes('grid-cols-2'), '2-column thumbnail grid');
 assert.ok(inspectorSrc.includes('data-terra-cona-style-filter='), 'styleGroup filter chips');
 assert.ok(inspectorSrc.includes('onError={() => markThumbFailed(def.id)}'), 'grid thumbnail error fallback');
 assert.ok(inspectorSrc.includes('onError={() => setFailedPreviewId(currentDef.id)}'), 'preview thumbnail error fallback');
-assert.ok(inspectorSrc.includes('Assets'), 'keeps "74 Assets" E2E compatibility text');
+assert.ok(inspectorSrc.includes('Assets'), 'keeps "54 Assets" E2E compatibility text');
 assert.ok(!inspectorSrc.includes('lucide-react'), 'no lucide-react imports in inspector');
 for (const group of VALID_STYLE_GROUPS) {
   assert.ok(inspectorSrc.includes(`'${group}'`), `style filter includes ${group}`);

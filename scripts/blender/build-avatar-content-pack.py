@@ -2442,17 +2442,44 @@ def main() -> None:
         print(f"\nCC-03 filtered run complete ({len(manifest_entries)} GLBs) — skipping full manifest.json overwrite.")
         return
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    total_bytes = sum(e["bytes"] for e in manifest_entries)
+    # Retain existing manifest entries for skipped/retired assets whose GLBs remain on disk.
+    merged_by_key: Dict[Tuple[str, str, str], dict] = {}
+    if manifest_path.exists():
+        try:
+            existing_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            for item in existing_manifest.get("assets", []):
+                rel_p = str(item.get("path", "")).lstrip("/")
+                if not rel_p:
+                    continue
+                if (args["out_root"].parent / rel_p).exists():
+                    key = (
+                        str(item.get("category", "")),
+                        str(item.get("id", "")),
+                        str(item.get("variant", "")),
+                    )
+                    merged_by_key[key] = item
+        except (OSError, ValueError, TypeError) as exc:
+            print(f"[WARN] Could not read existing manifest.json for merge ({exc}); writing fresh manifest.")
+    for entry in manifest_entries:
+        key = (
+            str(entry.get("category", "")),
+            str(entry.get("id", "")),
+            str(entry.get("variant", "")),
+        )
+        merged_by_key[key] = entry
+    merged_assets = [merged_by_key[k] for k in sorted(merged_by_key.keys())]
+    has_meshy = any(e.get("provenance") == "meshy-generated" for e in merged_assets)
+    total_bytes = sum(e["bytes"] for e in merged_assets)
     payload = {
         "contractVersion": "SagaTreeModularContentPackV1",
-        "license": "CC0-1.0",
+        "license": "CC0-1.0 + Meshy-Generated-Commercial" if has_meshy else "CC0-1.0",
         "meshyCreditsUsed": 0,
-        "count": len(manifest_entries),
+        "count": len(merged_assets),
         "totalBytes": total_bytes,
-        "assets": manifest_entries,
+        "assets": merged_assets,
     }
     manifest_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-    print(f"\nCC-03 content pack complete: {len(manifest_entries)} GLBs, {total_bytes / (1024 * 1024):.2f} MB -> {manifest_path}")
+    print(f"\nCC-03 content pack complete: {len(merged_assets)} GLBs ({len(manifest_entries)} rebuilt), {total_bytes / (1024 * 1024):.2f} MB -> {manifest_path}")
 
 
 if __name__ == "__main__":

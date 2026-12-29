@@ -40950,7 +40950,7 @@
           },
           {
             "path": "src/domains/world/atlas/index.ts",
-            "sha256": "7f8f68c06714a2ff7a6c08eb1eaad8d54627f7f0b9254c8a72987fa1c243fd01"
+            "sha256": "1f7bb1063a478203da9167fe66aab07b03d672f670c182ddfcf4b31fc24b62f3"
           },
           {
             "path": "src/domains/world/atlas/map-edit-ops.ts",
@@ -40974,7 +40974,7 @@
           },
           {
             "path": "src/domains/world/atlas/terra-cona-building-edits.ts",
-            "sha256": "60f82709879fbc94903500fe30d5dabf318a2a2574a3eebb07898999d64b47e8"
+            "sha256": "a4b69a10f91b6acebec2e5235009dcf2bac148a1996b1c7964f845e0af27f1a3"
           },
           {
             "path": "src/domains/world/atlas/unified-canvas-doc.ts",
@@ -41142,11 +41142,11 @@
           },
           {
             "path": "src/domains/world/terra-cona/terra-cona-asset-metadata.ts",
-            "sha256": "5be0c0e46032aade9d438abb154736edd46d0c8f5f1791cf594190b9d4161ed1"
+            "sha256": "c8cd97742ddbb047a6884c905404fd06473082c6b1d369ef126dd21afbf773f4"
           },
           {
             "path": "src/domains/world/terra-cona/terra-cona-blueprint-asset-mapper.ts",
-            "sha256": "c2026528b74dcb93bf034e3d08273da87620ec21501aa06650640f5f9f0285d7"
+            "sha256": "298787625e76c010441a06e5881228ffaee1ede43b9dfadc952971345d3ec9dc"
           },
           {
             "path": "src/domains/world/terra-cona/terra-cona-building-interior.ts",
@@ -41154,7 +41154,7 @@
           },
           {
             "path": "src/domains/world/terra-cona/terra-cona-canonical-world.ts",
-            "sha256": "e085e4fbb97b657ee4755e5f9f2de113038094190c066d9c617503f74b371b6b"
+            "sha256": "bf014eb518dc851815e68c151f833ab9f37ac6e4fcdc1840c1c8cbb5c9ec06bb"
           },
           {
             "path": "src/domains/world/terra-cona/terra-cona-cartography-lod.ts",
@@ -41207,10 +41207,6 @@
           {
             "path": "src/domains/world/terra-cona/terra-cona-political-map.ts",
             "sha256": "9e886fbb6448c48092558b8f5a4977da9790d732902fa0f452fd6f7e557c8a8d"
-          },
-          {
-            "path": "src/domains/world/terra-cona/terra-cona-regional-kit-catalog.ts",
-            "sha256": "f91b0871b31a0c361d6588b301e526917a28a7940fc170eb5caf4a9ed4b2e71e"
           },
           {
             "path": "src/domains/world/terra-cona/terra-cona-tiles.ts",
@@ -41498,7 +41494,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-            "sha256": "a3c51cb2b28e0f803e7b97e8b198413e615cd09117284f7ce8f9e02087d85d95"
+            "sha256": "cfdc27d18f85d18e12d09ac7421b0cb407a9f72777ba4eb49f39f50010dc0980"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-city-ground-palettes.ts",
@@ -41790,7 +41786,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "2f6620f70b47b2b90c754a20eec2ec55d4ae4c5572ba61440a9f70bec374fc71",
+      "sourceContractSha256": "b086d45ca394513995c61b726c0fa52aede3097fe88a8051f3e919b6b63c14a6",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -42605,7 +42601,7 @@
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
           "line": 159,
-          "endLine": 442,
+          "endLine": 446,
           "name": "planCityBlueprintMeshyAssets"
         },
         {
@@ -42628,32 +42624,32 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 444,
-          "endLine": 454,
+          "line": 448,
+          "endLine": 458,
           "name": "groundBuildingY"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 456,
-          "endLine": 630,
+          "line": 460,
+          "endLine": 634,
           "name": "mountCityBlueprintMeshyDetail"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 474,
-          "endLine": 530,
+          "line": 478,
+          "endLine": 534,
           "name": "mountEntries"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 536,
-          "endLine": 567,
+          "line": 540,
+          "endLine": 571,
           "name": "mountInfra"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 636,
-          "endLine": 792,
+          "line": 640,
+          "endLine": 796,
           "name": "buildWorldMeshySettlementsGroup"
         },
         {

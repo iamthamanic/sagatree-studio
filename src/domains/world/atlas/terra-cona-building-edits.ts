@@ -42,6 +42,40 @@ function resolveCoordTransform(raw: number | CoordTransform): CoordTransform {
 export const TERRA_CONA_BUILDING_ID_RE = /^(?=.{1,96}$)[a-zA-Z0-9:_-]+(?: [a-zA-Z0-9:_-]+)*$/;
 export const TERRA_CONA_ASSET_ID_RE = /^[a-z0-9-]+$/;
 
+/**
+ * Legacy compatibility map for the removed PR #1514 procedural regional-kit (`rk-*`) IDs.
+ * Persisted GM overrides and custom buildings transparently resolve to real textured Meshy GLBs
+ * so existing placements, notes, and interior settings are preserved across upgrade.
+ */
+export const LEGACY_REGIONAL_KIT_ASSET_REMAP: Readonly<Record<string, string>> = {
+  'rk-alpine-gable-chalet': 'euro-karree-straight-v1',
+  'rk-colonial-balcony-house': 'p4-la-colonial-house-ochre',
+  'rk-desert-bazaar-hall': 'p5-af-market-terrace',
+  'rk-desert-courtyard-house': 'p5-af-compound-wide',
+  'rk-desert-windtower-row': 'desert-windtower-house-v1',
+  'rk-elven-garden-villa': 'euro-karree-haussmann-v1',
+  'rk-elven-spire-house': 'p7-lm-elven-spire',
+  'rk-euro-berlin-block': 'euro-karree-haussmann-v1',
+  'rk-euro-berlin-corner': 'euro-karree-corner-chamfer',
+  'rk-euro-canal-gable': 'euro-canal-brick-v1',
+  'rk-euro-harbor-warehouse': 'euro-canal-brick-v2',
+  'rk-fachwerk-corner-tavern': 'euro-karree-corner-90',
+  'rk-fachwerk-townhouse': 'euro-karree-straight-v1',
+  'rk-jp-machiya-corner': 'p2-jp-machiya-corner',
+  'rk-jp-machiya-row': 'p2-jp-machiya-narrow',
+  'rk-med-colonnade-corner': 'euro-karree-corner-chamfer',
+  'rk-med-terracotta-villa': 'p4-la-colonial-house-terracotta',
+  'rk-nordic-timber-hall': 'euro-karree-straight-v2',
+  'rk-ork-basalt-longhouse': 'p7-ork-warhall-grand',
+  'rk-steppe-izba-block': 'p3-st-izba-two-story',
+};
+
+export function remapLegacyTerraConaAssetId(assetId: string): string {
+  return Object.hasOwn(LEGACY_REGIONAL_KIT_ASSET_REMAP, assetId)
+    ? LEGACY_REGIONAL_KIT_ASSET_REMAP[assetId]!
+    : assetId;
+}
+
 const RESERVED_KEYS: ReadonlySet<string> = new Set([
   '__proto__',
   'constructor',
@@ -256,7 +290,7 @@ export function parseTerraConaBuildingOverride(
   if (isFiniteNum(r.z)) out.z = round3(clamp(r.z * tx.scaleZ + tx.offsetZ, 0, TERRA_CONA_EDITS_MAX_COORD));
   if (isFiniteNum(r.rotationRad)) out.rotationRad = normalizeAngleRad(r.rotationRad);
   if (isFiniteNum(r.scale)) out.scale = round3(clamp(r.scale, 0.35, 3.5));
-  if (isValidTerraConaAssetId(r.assetId)) out.assetId = r.assetId;
+  if (isValidTerraConaAssetId(r.assetId)) out.assetId = remapLegacyTerraConaAssetId(r.assetId);
   const customName = cleanText(r.customName, CUSTOM_NAME_MAX_LEN);
   if (customName) out.customName = customName;
   const gmNote = cleanText(r.gmNote, GM_NOTE_MAX_LEN);
@@ -303,7 +337,7 @@ export function parseTerraConaCustomBuilding(
 
   return {
     id: r.id,
-    assetId: r.assetId,
+    assetId: remapLegacyTerraConaAssetId(r.assetId),
     x: round3(clamp(r.x * tx.scaleX, 0, TERRA_CONA_EDITS_MAX_COORD)),
     z: round3(clamp(r.z * tx.scaleZ + tx.offsetZ, 0, TERRA_CONA_EDITS_MAX_COORD)),
     rotationRad: isFiniteNum(r.rotationRad) ? normalizeAngleRad(r.rotationRad) : 0,

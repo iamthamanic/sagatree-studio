@@ -88,7 +88,11 @@ function rewriteJsonChunk(filePath, origBuf, origJsonLen, gltf) {
 function writeGlb(filePath, gltf, binChunks) {
   const totalBin = binChunks.reduce((sum, c) => sum + c.length, 0);
   const paddedBin = align4(totalBin);
-  gltf.buffers = [{ byteLength: paddedBin }];
+  if (Array.isArray(gltf.buffers) && gltf.buffers.length > 1) {
+    gltf.buffers = [{ ...gltf.buffers[0], byteLength: paddedBin }, ...gltf.buffers.slice(1)];
+  } else {
+    gltf.buffers = [{ byteLength: paddedBin }];
+  }
   const jsonRaw = Buffer.from(JSON.stringify(gltf), 'utf8');
   const jsonPad = align4(jsonRaw.length) - jsonRaw.length;
   const jsonChunk = jsonPad ? Buffer.concat([jsonRaw, Buffer.alloc(jsonPad, 0x20)]) : jsonRaw;

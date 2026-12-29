@@ -1,12 +1,10 @@
 /**
  * terra-cona-asset-metadata — Physical building dimensions, archetypes, roof styles &
- * deterministic floor-count derivation for all 74 Terra Cona assets (54 Meshy + 20 CC0-1.0 Blender).
+ * deterministic floor-count derivation for all 54 Terra Cona Meshopt GLB assets.
  * Location: src/domains/world/terra-cona/terra-cona-asset-metadata.ts
  *
  * Pure domain — no React / Three.js / Host SDKs / Math.random / Date.now.
  */
-
-import { TERRA_CONA_REGIONAL_KIT_META } from './terra-cona-regional-kit-catalog';
 
 export type TerraConaBuildingArchetype =
   | 'tavern'
@@ -56,7 +54,7 @@ function m(
 }
 
 /**
- * Real-world architectural proportions for the 54 Meshopt GLBs (merged with 20 CC0-1.0 Blender regional modules).
+ * Real-world architectural proportions for all 54 unique Meshopt GLBs in `TERRA_CONA_ASSET_CATALOG`.
  * Used for deterministic interior floor counts, footprint sizing, and Slice 3/4 UX labels.
  */
 export const TERRA_CONA_ASSET_PHYSICAL_META: Readonly<Record<string, TerraConaAssetPhysicalMeta>> = {
@@ -121,7 +119,6 @@ export const TERRA_CONA_ASSET_PHYSICAL_META: Readonly<Record<string, TerraConaAs
   'p7-ork-foundry-forge': m(16, 14, 9.0, 'smithy', 'gable', true),
   'p7-ork-spiked-gate': m(18, 9, 13.5, 'fortress_gate', 'spire', false),
   'p7-ork-warhall-grand': m(22, 16, 11.0, 'palace_civic', 'gable', true),
-  ...TERRA_CONA_REGIONAL_KIT_META,
 };
 
 const DEFAULT_PHYSICAL_META: TerraConaAssetPhysicalMeta = m(12, 10, 9.8, 'townhouse', 'gable', true);
