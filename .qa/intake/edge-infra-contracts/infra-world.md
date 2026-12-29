@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `f13b278810101eb34886d2e9535805e180c438b73a402f1a0d93c528b61bf99e`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `73ee566911eb8a61663382c73793b70433ca28f2140b2b874625741bed81b6ad`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -18974,28 +18974,41 @@ uniform vec4 atlasFallbackHeightBounds;`,
         .replace(
           '#include <clipping_planes_fragment>',
           `#include <clipping_planes_fragment>
-if (atlasFallbackCount > 0 &&
-    all(greaterThanEqual(vAtlasWorldPos.xz, atlasFallbackUnionBounds.xy)) &&
-    all(lessThanEqual(vAtlasWorldPos.xz, atlasFallbackUnionBounds.zw))) {
-  for (int index = 0; index < ${MAX_FALLBACK_REFINEMENTS}; index++) {
-    if (index >= atlasFallbackCount) break;
-    vec4 bounds = atlasFallbackBounds[index];
-    if (all(greaterThanEqual(vAtlasWorldPos.xz, bounds.xy)) &&
-        all(lessThanEqual(vAtlasWorldPos.xz, bounds.zw))) {
-      vec2 uv = (vAtlasWorldPos.xz - atlasFallbackHeightBounds.xy) / atlasFallbackHeightBounds.zw;
-      float normalizedY = texture2D(atlasFallbackHeight, uv).r;
-      float heightY = mix(${HEIGHT_TEX_MIN.toFixed(1)}, ${HEIGHT_TEX_MAX.toFixed(1)}, normalizedY);
-      if (normalizedY > 0.0 && normalizedY < 1.0 &&
-          vAtlasWorldPos.y > heightY + ${FALLBACK_HEIGHT_TOLERANCE.toFixed(8)}) discard;
-      break;
+if (all(greaterThan(atlasFallbackHeightBounds.zw, vec2(0.0)))) {
+  bool matchedFallbackBounds = false;
+  if (atlasFallbackCount > 0 &&
+      all(greaterThanEqual(vAtlasWorldPos.xz, atlasFallbackUnionBounds.xy)) &&
+      all(lessThanEqual(vAtlasWorldPos.xz, atlasFallbackUnionBounds.zw))) {
+    for (int index = 0; index < ${MAX_FALLBACK_REFINEMENTS}; index++) {
+      if (index >= atlasFallbackCount) break;
+      vec4 bounds = atlasFallbackBounds[index];
+      if (all(greaterThanEqual(vAtlasWorldPos.xz, bounds.xy)) &&
+          all(lessThanEqual(vAtlasWorldPos.xz, bounds.zw))) {
+        matchedFallbackBounds = true;
+        vec2 uv = (vAtlasWorldPos.xz - atlasFallbackHeightBounds.xy) / atlasFallbackHeightBounds.zw;
+        float normalizedY = texture2D(atlasFallbackHeight, uv).r;
+        float heightY = mix(${HEIGHT_TEX_MIN.toFixed(1)}, ${HEIGHT_TEX_MAX.toFixed(1)}, normalizedY);
+        if (normalizedY > 0.0 && normalizedY < 1.0 &&
+            vAtlasWorldPos.y > heightY + ${FALLBACK_HEIGHT_TOLERANCE.toFixed(8)}) discard;
+        break;
+      }
     }
-  }
+  }${terraCona ? `
+  if (!matchedFallbackBounds && atlasFallbackCount > 0 && vAtlasWorldPos.y > -0.04) {
+    vec2 seaUv = (vAtlasWorldPos.xz - atlasFallbackHeightBounds.xy) / atlasFallbackHeightBounds.zw;
+    if (all(greaterThanEqual(seaUv, vec2(0.0))) && all(lessThanEqual(seaUv, vec2(1.0)))) {
+      float seaNormY = texture2D(atlasFallbackHeight, seaUv).r;
+      float seaHeightY = mix(${HEIGHT_TEX_MIN.toFixed(1)}, ${HEIGHT_TEX_MAX.toFixed(1)}, seaNormY);
+      if (seaNormY > 0.0 && seaNormY < 1.0 && seaHeightY <= -0.5 &&
+          vAtlasWorldPos.y > seaHeightY + ${FALLBACK_HEIGHT_TOLERANCE.toFixed(8)}) discard;
+    }
+  }` : ''}
 }`,
         );
     }
   };
   mat.customProgramCacheKey = () =>
-    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v18`;
+    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v20`;
   mat.needsUpdate = true;
   return mat;
 }
@@ -19975,6 +19988,7 @@ export function releaseTerrainSceneResources(ctx: WorldTerrainLifecycleContext):
       ctx.heightTexBounds = null;
     }
     ctx.fallbackHeightTexture.value = null;
+    ctx.fallbackHeightBounds.value.set(0, 0, 0, 0);
     ctx.terraConaUniforms.map.value = null;
     ctx.terraConaUniforms.mapReady.value = 0;
     ctx.terraConaUniforms.active.value = 0;
@@ -20003,7 +20017,7 @@ export function releaseTerrainSceneResources(ctx: WorldTerrainLifecycleContext):
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:264
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:265
 
 ```ts
 export function disposeTerrain(ctx: WorldTerrainLifecycleContext): void {
@@ -20026,6 +20040,7 @@ export function disposeTerrain(ctx: WorldTerrainLifecycleContext): void {
       ctx.heightTexBounds = null;
     }
     ctx.fallbackHeightTexture.value = null;
+    ctx.fallbackHeightBounds.value.set(0, 0, 0, 0);
     ctx.terraConaUniforms.map.value = null;
     ctx.terraConaUniforms.mapReady.value = 0;
     ctx.terraConaUniforms.active.value = 0;
@@ -20057,7 +20072,7 @@ export function disposeTerrain(ctx: WorldTerrainLifecycleContext): void {
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:314
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:316
 
 ```ts
 export function readTerrainHeightFieldTexture(
@@ -20082,7 +20097,7 @@ export function readTerrainHeightFieldTexture(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:335
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:337
 
 ```ts
 export function checkTerrainHitVisible(
@@ -20111,7 +20126,7 @@ export function checkTerrainHitVisible(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:360
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:362
 
 ```ts
 export function buildTerrainStats(
@@ -22395,12 +22410,12 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts` | `3b413afe8f6c6050813d6cd7c44dfe72553cc947ca40cc7b9b703caa3aab89e1` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `6ff2cd40e0a655e77ac9f2893f484b8de1594ef45c097fad67d6be6c325cb6d6` |
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-brush.ts` | `1b17275ef6030ec65c1dc5a12e2c570405c4ce2a8a6eb71d1056d0c3c1a060cb` |
-| `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `46f73c0f94058e8601b91bda40e1919d806a27b670d7638f9868129c3b02f193` |
+| `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `11b4ed0958405c266c8879e987f8d512c353fbada6c190e62993d2b9af3bd405` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
 | `src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts` | `369d54eb241b34aa32ababd3e6efa3193795b74b8134a352c8ce26f7e0dd3f41` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-roads.ts` | `50a90bcaeefe1fa309b88d3037fcb47723b481e12f8ff960f21158d9f29da41a` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts` | `e5b23a40b8ff4f1250f9e3387609622f0b581f8fed698e2ff27cfe286d1ac536` |
-| `src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts` | `b5b05e4e7da77f29673bccee776f69a94a14898a7183d65bf22bb6a4845f844b` |
+| `src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts` | `11539c685fb0ba63503173a260e7eeb54aec6f7b8bffafc902cb792e5957603f` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts` | `25b4bd5dc3e965b84c62fedd75771f34eb0f08bfcd0fac63311577b07937446a` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `c237ed8babc12048d5ee260ed0c1ad2945f1d3578a0749fed30ebe9e8af20837` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |

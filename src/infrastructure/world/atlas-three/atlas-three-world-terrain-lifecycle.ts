@@ -234,6 +234,7 @@ export function releaseTerrainSceneResources(ctx: WorldTerrainLifecycleContext):
       ctx.heightTexBounds = null;
     }
     ctx.fallbackHeightTexture.value = null;
+    ctx.fallbackHeightBounds.value.set(0, 0, 0, 0);
     ctx.terraConaUniforms.map.value = null;
     ctx.terraConaUniforms.mapReady.value = 0;
     ctx.terraConaUniforms.active.value = 0;
@@ -281,6 +282,7 @@ export function disposeTerrain(ctx: WorldTerrainLifecycleContext): void {
       ctx.heightTexBounds = null;
     }
     ctx.fallbackHeightTexture.value = null;
+    ctx.fallbackHeightBounds.value.set(0, 0, 0, 0);
     ctx.terraConaUniforms.map.value = null;
     ctx.terraConaUniforms.mapReady.value = 0;
     ctx.terraConaUniforms.active.value = 0;
