@@ -1,7 +1,7 @@
 # Composition Gate — terra-cona-4-heroes
 
-- HEAD_SHA: 64f96aa54030fdd5b4cb2752ba1870c5ffb1508e
-- BASE_SHA: 6ce3402af26bdbe36cff6c56c2391d8f7a9048a4
+- HEAD_SHA: 49897904ae9acacce22bf9077984639485e0877a
+- BASE_SHA: a215035823a9c9386f6f5e90b6acc02ac993dfbc
 - HOP_DIGEST: 1de096d29935e5c8120acb541cf41a9b32699fa86c9e1b63beba7ee955fcf8ba
 - Date: 2026-12-29
 - Verdict: CLEAR
