@@ -426,7 +426,7 @@ for (const order of [[1, 20], [20, 1]]) {
   assert.deepEqual(dmg.conditions, ['prone', 'unconscious']);
 }
 
-// Registry checks (sagatree-core built-in, dnd-5.5e reserved for Phase 2)
+// Registry checks (sagatree-core & dnd-5.5e built-in)
 {
   assert.deepEqual(KNOWN_RULESET_KEYS, ['sagatree-core', 'dnd-5.5e']);
   assert.equal(hasRuleset('sagatree-core'), true);
@@ -434,37 +434,35 @@ for (const order of [[1, 20], [20, 1]]) {
   assert.ok(listRulesets().includes(SAGATREE_CORE_RULESET));
   assert.ok(listRulesetKeys().includes('sagatree-core'));
 
-  // dnd-5.5e has no Phase 2 content yet in default registry
-  assert.equal(hasRuleset('dnd-5.5e'), false);
-  assert.equal(findRuleset('dnd-5.5e'), undefined);
-  assert.throws(
-    () => getRuleset('dnd-5.5e'),
-    (err) => err instanceof RulesetNotFoundError && err.key === 'dnd-5.5e',
-  );
+  // dnd-5.5e is registered in defaultRulesetRegistry as 'D&D 5e (SRD 5.2)' (#1367)
+  assert.equal(hasRuleset('dnd-5.5e'), true);
+  assert.equal(findRuleset('dnd-5.5e')?.label, 'D&D 5e (SRD 5.2)');
+  assert.equal(getRuleset('dnd-5.5e').label, 'D&D 5e (SRD 5.2)');
+  assert.ok(listRulesetKeys().includes('dnd-5.5e'));
   assert.throws(
     () => getRuleset('unknown-system'),
     (err) => err instanceof RulesetNotFoundError && err.key === 'unknown-system',
   );
 
-  // Isolated registry supports plugging in 'dnd-5.5e' without mutating defaultRulesetRegistry
+  // Isolated registry supports plugging in custom rulesets without mutating defaultRulesetRegistry
   const isolated = createRulesetRegistry([SAGATREE_CORE_RULESET]);
-  const dndStub = {
+  const customStub = {
     ...SAGATREE_CORE_RULESET,
-    key: 'dnd-5.5e',
-    label: 'D&D 5.5e (Test Stub)',
+    key: 'custom-isolated-ruleset',
+    label: 'Custom Isolated (Test Stub)',
     version: '0.0.1-test',
   };
-  isolated.register(dndStub);
-  assert.equal(isolated.has('dnd-5.5e'), true);
-  assert.equal(isolated.get('dnd-5.5e'), dndStub);
-  assert.equal(defaultRulesetRegistry.has('dnd-5.5e'), false);
+  isolated.register(customStub);
+  assert.equal(isolated.has('custom-isolated-ruleset'), true);
+  assert.equal(isolated.get('custom-isolated-ruleset'), customStub);
+  assert.equal(defaultRulesetRegistry.has('custom-isolated-ruleset'), false);
 
   assert.throws(
-    () => isolated.register(dndStub),
-    (err) => err instanceof RulesetAlreadyRegisteredError && err.key === 'dnd-5.5e',
+    () => isolated.register(customStub),
+    (err) => err instanceof RulesetAlreadyRegisteredError && err.key === 'custom-isolated-ruleset',
   );
-  isolated.register({ ...dndStub, version: '0.0.2-test' }, { overwrite: true });
-  assert.equal(isolated.get('dnd-5.5e').version, '0.0.2-test');
+  isolated.register({ ...customStub, version: '0.0.2-test' }, { overwrite: true });
+  assert.equal(isolated.get('custom-isolated-ruleset').version, '0.0.2-test');
 }
 
 
