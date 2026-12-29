@@ -705,11 +705,9 @@ export function resolveRollCommand(input: {
       : readNumber(sheet, 'level', 1);
   const skillSpec = ruleset.character.getSkill(skillRaw);
   const attributeKey = skillSpec?.attribute ?? 'mind';
-  const attributeValue = readAttrFromSheet(sheet, attributeKey);
-  const skillRank = readSkillRankFromSheet(sheet, skillRaw);
-  const experienceBonus = readExperienceBonus(sheet, level);
-  // Server authority: never grant +2 from client-supplied `specialization: true`.
-  const specialization = 0;
+  const probeProfile = ruleset.dice.resolveSheetProbeProfile
+    ? ruleset.dice.resolveSheetProbeProfile({ ...sheet, level }, skillRaw)
+    : { attribute: readAttrFromSheet(sheet, attributeKey), skill: readSkillRankFromSheet(sheet, skillRaw), experienceBonus: readExperienceBonus(sheet, level), specialization: 0 };
 
   // Target (SG): GM may override target/resistance; players cannot override target.
   const activeGroupCheck = isPlainRecord(previousShared.groupCheck)
@@ -808,12 +806,7 @@ export function resolveRollCommand(input: {
   try {
     rollResult = ruleset.dice.rollProbe(
       {
-        profile: {
-          attribute: attributeValue,
-          skill: skillRank,
-          experienceBonus,
-          specialization,
-        },
+        profile: probeProfile,
         target,
         mode: probeMode,
         useDrive,

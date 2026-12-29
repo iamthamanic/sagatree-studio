@@ -273,6 +273,10 @@ export interface RulesetDiceApi {
   readonly isProbeMode: (value: string) => value is RulesetProbeMode;
   readonly isProbeGrade: (value: string) => value is RulesetProbeGrade;
   readonly probeFlatBonus: (profile: RulesetProbeProfile) => number;
+  readonly resolveSheetProbeProfile?: (
+    sheet: CharacterSheetData,
+    skillKey: string,
+  ) => RulesetProbeProfile;
   readonly resolveProbeGrade: (
     total: number,
     target: number,

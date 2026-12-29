@@ -74,6 +74,7 @@ export {
 export type { DiceFormulaErrorCode } from './dice.ts';
 
 export { SAGATREE_CORE_RULESET } from './sagatree-core.ts';
+export { DND_5E_SRD_52_RULESET } from '../dnd5e/package.ts';
 
 export {
   RulesetAlreadyRegisteredError,
