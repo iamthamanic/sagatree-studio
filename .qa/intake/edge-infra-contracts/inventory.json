@@ -40969,7 +40969,7 @@
           },
           {
             "path": "src/domains/world/city-blueprint/city-placement-rules.ts",
-            "sha256": "8787492822bab8c2425995000d9e65ee39614539db5ad9ad895960161c65211c"
+            "sha256": "a751d98b24a8756300d8f148081ad6dd4298af56675934994f7d83d5f6d56bcf"
           },
           {
             "path": "src/domains/world/city-blueprint/codec.ts",
@@ -41569,7 +41569,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts",
-            "sha256": "9186ffe7861969cb4a0c70abc265c5a705af598c52477b82271a385c3e2c9c4d"
+            "sha256": "8058af8e9ede8c51114e7ef160106b8c39534e854b8d1e0b066c60111c1bffa8"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts",
@@ -41733,7 +41733,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "4f30e03299811c96cf845a5680f66e108babb09c8f2cf65f68c2bfcb36008f64",
+      "sourceContractSha256": "e50eaa6f11c1238babbff4c03d5bb9173159bad5431c9f41d65f1b4564bfc6d9",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -44090,13 +44090,19 @@
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts",
           "line": 106,
-          "endLine": 123,
+          "endLine": 146,
           "name": "projectRuntimeTerraConaBuilding"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts",
-          "line": 126,
-          "endLine": 139,
+          "line": 115,
+          "endLine": 124,
+          "name": "projectAt"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts",
+          "line": 149,
+          "endLine": 162,
           "name": "ensureRuntimeTerraConaLayer"
         },
         {

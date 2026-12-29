@@ -173,7 +173,7 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts",
-      "sha256": "9186ffe7861969cb4a0c70abc265c5a705af598c52477b82271a385c3e2c9c4d"
+      "sha256": "8058af8e9ede8c51114e7ef160106b8c39534e854b8d1e0b066c60111c1bffa8"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts",
@@ -807,7 +807,7 @@
     },
     {
       "path": "src/domains/world/city-blueprint/city-placement-rules.ts",
-      "sha256": "8787492822bab8c2425995000d9e65ee39614539db5ad9ad895960161c65211c"
+      "sha256": "a751d98b24a8756300d8f148081ad6dd4298af56675934994f7d83d5f6d56bcf"
     },
     {
       "path": "src/domains/world/city-blueprint/codec.ts",
@@ -9941,8 +9941,8 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts",
-      "line": 128,
-      "endLine": 128,
+      "line": 151,
+      "endLine": 151,
       "module": "./atlas-three-terra-cona",
       "resolvedPath": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
       "expression": "import('./atlas-three-terra-cona')",
@@ -12834,13 +12834,13 @@
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts",
       "line": 106,
-      "endLine": 123,
-      "text": "export function projectRuntimeTerraConaBuilding(\n  ctx: RuntimeTerraConaContext,\n    buildingId: string,\n  ): { readonly px: number; readonly py: number; readonly visible: boolean } | null {\n    if (ctx.disposed || !ctx.terraConaEnabled || !ctx.terraCona) return null;\n    const hit = ctx.terraCona.getBuildingHitById(buildingId);\n    if (!hit) return null;\n    const w = Math.max(1, ctx.config.canvas.clientWidth || 1);\n    const h = Math.max(1, ctx.config.canvas.clientHeight || 1);\n    const projected = new THREE.Vector3(hit.worldX, hit.worldY + 1.2, hit.worldZ).project(\n      ctx.camera,\n    );\n    const px = ((projected.x + 1) * 0.5) * w;\n    const py = ((1 - projected.y) * 0.5) * h;\n    const visible =\n      projected.z >= -1 && projected.z <= 1 && px >= 0 && px <= w && py >= 0 && py <= h;\n    return { px, py, visible };\n  }"
+      "endLine": 146,
+      "text": "export function projectRuntimeTerraConaBuilding(\n  ctx: RuntimeTerraConaContext,\n    buildingId: string,\n  ): { readonly px: number; readonly py: number; readonly visible: boolean } | null {\n    if (ctx.disposed || !ctx.terraConaEnabled || !ctx.terraCona) return null;\n    const hit = ctx.terraCona.getBuildingHitById(buildingId);\n    if (!hit) return null;\n    const w = Math.max(1, ctx.config.canvas.clientWidth || 1);\n    const h = Math.max(1, ctx.config.canvas.clientHeight || 1);\n    const projectAt = (dx: number, dy: number, dz: number) => {\n      const projected = new THREE.Vector3(hit.worldX + dx, hit.worldY + dy, hit.worldZ + dz).project(\n        ctx.camera,\n      );\n      const px = ((projected.x + 1) * 0.5) * w;\n      const py = ((1 - projected.y) * 0.5) * h;\n      const visible =\n        projected.z >= -1 && projected.z <= 1 && px >= 0 && px <= w && py >= 0 && py <= h;\n      return { px, py, visible };\n    };\n    const primary = projectAt(0, 1.2, 0);\n    if (primary.visible && pickRuntimeTerraConaBuilding(ctx, primary.px, primary.py)?.buildingId === buildingId) {\n      return primary;\n    }\n    const off = Math.max(0.55, Math.min(2.0, hit.radiusWu * 0.45));\n    const probes: ReadonlyArray<readonly [number, number, number]> = [\n      [0, 2.6, 0],\n      [0, 3.8, 0],\n      [0, 0.6, 0],\n      [off, 1.4, 0],\n      [-off, 1.4, 0],\n      [0, 1.4, off],\n      [0, 1.4, -off],\n    ];\n    for (const [dx, dy, dz] of probes) {\n      const cand = projectAt(dx, dy, dz);\n      if (cand.visible && pickRuntimeTerraConaBuilding(ctx, cand.px, cand.py)?.buildingId === buildingId) {\n        return cand;\n      }\n    }\n    return primary;\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts",
-      "line": 126,
-      "endLine": 139,
+      "line": 149,
+      "endLine": 162,
       "text": "export function ensureRuntimeTerraConaLayer(ctx: RuntimeTerraConaContext): void {\n    if (ctx.disposed || ctx.terraCona || ctx.terraConaLoad) return;\n    ctx.terraConaLoad = import('./atlas-three-terra-cona')\n      .then(({ AtlasThreeTerraConaLayer }) => {\n        if (ctx.disposed || ctx.terraCona) return;\n        const layer = new AtlasThreeTerraConaLayer();\n        ctx.terraCona = layer;\n        ctx.scene.add(layer.group);\n        ctx.renderDirty = true;\n      })\n      .finally(() => {\n        ctx.terraConaLoad = null;\n      });\n  }"
     },
     {
@@ -17821,28 +17821,35 @@
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts",
       "line": 106,
-      "endLine": 123,
+      "endLine": 146,
       "name": "projectRuntimeTerraConaBuilding",
-      "text": "export function projectRuntimeTerraConaBuilding(\n  ctx: RuntimeTerraConaContext,\n    buildingId: string,\n  ): { readonly px: number; readonly py: number; readonly visible: boolean } | null {\n    if (ctx.disposed || !ctx.terraConaEnabled || !ctx.terraCona) return null;\n    const hit = ctx.terraCona.getBuildingHitById(buildingId);\n    if (!hit) return null;\n    const w = Math.max(1, ctx.config.canvas.clientWidth || 1);\n    const h = Math.max(1, ctx.config.canvas.clientHeight || 1);\n    const projected = new THREE.Vector3(hit.worldX, hit.worldY + 1.2, hit.worldZ).project(\n      ctx.camera,\n    );\n    const px = ((projected.x + 1) * 0.5) * w;\n    const py = ((1 - projected.y) * 0.5) * h;\n    const visible =\n      projected.z >= -1 && projected.z <= 1 && px >= 0 && px <= w && py >= 0 && py <= h;\n    return { px, py, visible };\n  }"
+      "text": "export function projectRuntimeTerraConaBuilding(\n  ctx: RuntimeTerraConaContext,\n    buildingId: string,\n  ): { readonly px: number; readonly py: number; readonly visible: boolean } | null {\n    if (ctx.disposed || !ctx.terraConaEnabled || !ctx.terraCona) return null;\n    const hit = ctx.terraCona.getBuildingHitById(buildingId);\n    if (!hit) return null;\n    const w = Math.max(1, ctx.config.canvas.clientWidth || 1);\n    const h = Math.max(1, ctx.config.canvas.clientHeight || 1);\n    const projectAt = (dx: number, dy: number, dz: number) => {\n      const projected = new THREE.Vector3(hit.worldX + dx, hit.worldY + dy, hit.worldZ + dz).project(\n        ctx.camera,\n      );\n      const px = ((projected.x + 1) * 0.5) * w;\n      const py = ((1 - projected.y) * 0.5) * h;\n      const visible =\n        projected.z >= -1 && projected.z <= 1 && px >= 0 && px <= w && py >= 0 && py <= h;\n      return { px, py, visible };\n    };\n    const primary = projectAt(0, 1.2, 0);\n    if (primary.visible && pickRuntimeTerraConaBuilding(ctx, primary.px, primary.py)?.buildingId === buildingId) {\n      return primary;\n    }\n    const off = Math.max(0.55, Math.min(2.0, hit.radiusWu * 0.45));\n    const probes: ReadonlyArray<readonly [number, number, number]> = [\n      [0, 2.6, 0],\n      [0, 3.8, 0],\n      [0, 0.6, 0],\n      [off, 1.4, 0],\n      [-off, 1.4, 0],\n      [0, 1.4, off],\n      [0, 1.4, -off],\n    ];\n    for (const [dx, dy, dz] of probes) {\n      const cand = projectAt(dx, dy, dz);\n      if (cand.visible && pickRuntimeTerraConaBuilding(ctx, cand.px, cand.py)?.buildingId === buildingId) {\n        return cand;\n      }\n    }\n    return primary;\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts",
-      "line": 126,
-      "endLine": 139,
+      "line": 115,
+      "endLine": 124,
+      "name": "projectAt",
+      "text": "(dx: number, dy: number, dz: number) => {\n      const projected = new THREE.Vector3(hit.worldX + dx, hit.worldY + dy, hit.worldZ + dz).project(\n        ctx.camera,\n      );\n      const px = ((projected.x + 1) * 0.5) * w;\n      const py = ((1 - projected.y) * 0.5) * h;\n      const visible =\n        projected.z >= -1 && projected.z <= 1 && px >= 0 && px <= w && py >= 0 && py <= h;\n      return { px, py, visible };\n    }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts",
+      "line": 149,
+      "endLine": 162,
       "name": "ensureRuntimeTerraConaLayer",
       "text": "export function ensureRuntimeTerraConaLayer(ctx: RuntimeTerraConaContext): void {\n    if (ctx.disposed || ctx.terraCona || ctx.terraConaLoad) return;\n    ctx.terraConaLoad = import('./atlas-three-terra-cona')\n      .then(({ AtlasThreeTerraConaLayer }) => {\n        if (ctx.disposed || ctx.terraCona) return;\n        const layer = new AtlasThreeTerraConaLayer();\n        ctx.terraCona = layer;\n        ctx.scene.add(layer.group);\n        ctx.renderDirty = true;\n      })\n      .finally(() => {\n        ctx.terraConaLoad = null;\n      });\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts",
-      "line": 129,
-      "endLine": 135,
+      "line": 152,
+      "endLine": 158,
       "name": "callback",
       "text": "({ AtlasThreeTerraConaLayer }) => {\n        if (ctx.disposed || ctx.terraCona) return;\n        const layer = new AtlasThreeTerraConaLayer();\n        ctx.terraCona = layer;\n        ctx.scene.add(layer.group);\n        ctx.renderDirty = true;\n      }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts",
-      "line": 136,
-      "endLine": 138,
+      "line": 159,
+      "endLine": 161,
       "name": "callback",
       "text": "() => {\n        ctx.terraConaLoad = null;\n      }"
     },

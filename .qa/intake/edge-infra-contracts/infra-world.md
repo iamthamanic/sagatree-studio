@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `4f30e03299811c96cf845a5680f66e108babb09c8f2cf65f68c2bfcb36008f64`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `e50eaa6f11c1238babbff4c03d5bb9173159bad5431c9f41d65f1b4564bfc6d9`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -14316,18 +14316,41 @@ export function projectRuntimeTerraConaBuilding(
     if (!hit) return null;
     const w = Math.max(1, ctx.config.canvas.clientWidth || 1);
     const h = Math.max(1, ctx.config.canvas.clientHeight || 1);
-    const projected = new THREE.Vector3(hit.worldX, hit.worldY + 1.2, hit.worldZ).project(
-      ctx.camera,
-    );
-    const px = ((projected.x + 1) * 0.5) * w;
-    const py = ((1 - projected.y) * 0.5) * h;
-    const visible =
-      projected.z >= -1 && projected.z <= 1 && px >= 0 && px <= w && py >= 0 && py <= h;
-    return { px, py, visible };
+    const projectAt = (dx: number, dy: number, dz: number) => {
+      const projected = new THREE.Vector3(hit.worldX + dx, hit.worldY + dy, hit.worldZ + dz).project(
+        ctx.camera,
+      );
+      const px = ((projected.x + 1) * 0.5) * w;
+      const py = ((1 - projected.y) * 0.5) * h;
+      const visible =
+        projected.z >= -1 && projected.z <= 1 && px >= 0 && px <= w && py >= 0 && py <= h;
+      return { px, py, visible };
+    };
+    const primary = projectAt(0, 1.2, 0);
+    if (primary.visible && pickRuntimeTerraConaBuilding(ctx, primary.px, primary.py)?.buildingId === buildingId) {
+      return primary;
+    }
+    const off = Math.max(0.55, Math.min(2.0, hit.radiusWu * 0.45));
+    const probes: ReadonlyArray<readonly [number, number, number]> = [
+      [0, 2.6, 0],
+      [0, 3.8, 0],
+      [0, 0.6, 0],
+      [off, 1.4, 0],
+      [-off, 1.4, 0],
+      [0, 1.4, off],
+      [0, 1.4, -off],
+    ];
+    for (const [dx, dy, dz] of probes) {
+      const cand = projectAt(dx, dy, dz);
+      if (cand.visible && pickRuntimeTerraConaBuilding(ctx, cand.px, cand.py)?.buildingId === buildingId) {
+        return cand;
+      }
+    }
+    return primary;
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts:126
+### src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts:149
 
 ```ts
 export function ensureRuntimeTerraConaLayer(ctx: RuntimeTerraConaContext): void {
@@ -24998,7 +25021,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/world-rules/road-network.ts` | `bcad747ce521bec8b9284493b55ede2353a2f993b19d590dad4c04f1fc19affc` |
 | `src/domains/world/atlas/world-rules/types.ts` | `776d1b1f4ea4844f4340ae7e855d7b3a294c08187959d3df98de73c1995bad99` |
 | `src/domains/world/city-blueprint/auto-layout.ts` | `9a9f41ab38cd303d477b3f8125e0ab29c898429c8112b9a49dadb0796bda0c72` |
-| `src/domains/world/city-blueprint/city-placement-rules.ts` | `8787492822bab8c2425995000d9e65ee39614539db5ad9ad895960161c65211c` |
+| `src/domains/world/city-blueprint/city-placement-rules.ts` | `a751d98b24a8756300d8f148081ad6dd4298af56675934994f7d83d5f6d56bcf` |
 | `src/domains/world/city-blueprint/codec.ts` | `11118343d96358f7b0546de54ca5bf5e85cacad993646646ee6838711a0b73ef` |
 | `src/domains/world/city-blueprint/index.ts` | `40e4da198f461d653c7d0d88b8564cd7521d81a863ce7e026f5fb33ff661e846` |
 | `src/domains/world/city-blueprint/projection.ts` | `29509db0227f574b88b7a2dc09f4567deb6c7d149963779f78206c5c885d77e8` |
@@ -25148,7 +25171,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts` | `0a5ce9a1e7c0bb7fc65cdd595685362d3c759b2eb927aff41062293861bb3ae9` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts` | `02b5aa3d486b742acb79eca9f4b1a5b5f5979ea54d6956194d30904e6abf7797` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-stats.ts` | `60239709d70ec53d1cd5b6155d768d105c8dd002b44bed46b2008f63c3a66d3b` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts` | `9186ffe7861969cb4a0c70abc265c5a705af598c52477b82271a385c3e2c9c4d` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts` | `8058af8e9ede8c51114e7ef160106b8c39534e854b8d1e0b066c60111c1bffa8` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts` | `d38372b8b4c22a0cdf0ed345d3f715607c389dfa156414baec29297d15081d99` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `d470afcd72d7f66dbba8d01a6e50226ad1f9883d95853a5cc3b893e2fba2b036` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-props.ts` | `ccef12ec8861bce8d9e040420598db55fa9f79bfa9bff9089add129676dd9254` |

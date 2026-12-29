@@ -703,8 +703,8 @@ export function findDryLandmarkSpot(args: {
     }).ok;
 
   if (check(rawX, rawZ, true)) return { wx: rawX, wz: rawZ };
-  for (const radius of [0.9, 1.8, 2.9, 4.2, 5.6]) {
-    const steps = radius < 2.5 ? 8 : 12;
+  for (const radius of [0.9, 1.8, 2.9, 4.2, 5.6, 7.2, 8.8]) {
+    const steps = radius < 2.5 ? 8 : radius < 6 ? 12 : 16;
     for (let i = 0; i < steps; i += 1) {
       const a = (i / steps) * Math.PI * 2;
       const cx = rawX + Math.cos(a) * radius;
