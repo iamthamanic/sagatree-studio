@@ -9,11 +9,17 @@ import type {
   StageSlotOverride,
 } from '../../domains/session/contracts/playtable-shell';
 import type { SessionCharacterSheetEntry } from '../../infrastructure/session/session-character-sheets';
-import type { BoardAddTokenInput } from './playtable';
+import type { BoardAddTokenInput, BoardMoveRejectReason, BoardMoveResult } from './playtable';
+import type { RuntimeCommandErrorKind } from './hooks/useSessionRuntime';
 import {
   buildGmInitialBoardTokens,
   DEFAULT_OVERLAY_COUNTDOWN_SECONDS,
 } from './gm-live-helpers';
+
+function toBoardRejectReason(kind: RuntimeCommandErrorKind): BoardMoveRejectReason {
+  if (kind === 'stale_revision' || kind === 'forbidden' || kind === 'network') return kind;
+  return 'rejected';
+}
 
 export function useGamemasterLiveBoard({
   canUseGmControls,
@@ -31,6 +37,7 @@ export function useGamemasterLiveBoard({
   readonly applySceneCommand: (
     payload: Record<string, unknown>,
     idempotencyKey: string,
+    onError?: (kind: RuntimeCommandErrorKind, message: string) => void,
   ) => Promise<boolean>;
   readonly gmSheets: readonly SessionCharacterSheetEntry[];
   readonly roster: readonly { readonly characterId?: string | null }[];
@@ -93,8 +100,26 @@ export function useGamemasterLiveBoard({
       'add',
     );
 
-  const handleGmMoveBoardToken = (tokenId: string, x: number, y: number): Promise<boolean> =>
-    runBoardCommand({ boardAction: 'moveToken', tokenId, x, y }, 'move');
+  const handleGmMoveBoardToken = async (
+    tokenId: string,
+    x: number,
+    y: number,
+  ): Promise<BoardMoveResult> => {
+    if (!canUseGmControls || !runtimeSessionId) {
+      return { ok: false, reason: 'forbidden' };
+    }
+    let rejectReason: BoardMoveRejectReason = 'rejected';
+    let rejectMessage: string | undefined;
+    const ok = await applySceneCommand(
+      { boardAction: 'moveToken', tokenId, x, y },
+      `gm-board:move:${crypto.randomUUID()}`,
+      (kind, message) => {
+        rejectReason = toBoardRejectReason(kind);
+        rejectMessage = message;
+      },
+    );
+    return ok ? { ok: true } : { ok: false, reason: rejectReason, message: rejectMessage };
+  };
 
   const handleGmRemoveBoardToken = (tokenId: string): Promise<boolean> =>
     runBoardCommand({ boardAction: 'removeToken', tokenId }, 'remove');

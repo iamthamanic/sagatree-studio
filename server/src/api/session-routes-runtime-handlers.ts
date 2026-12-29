@@ -251,6 +251,7 @@ export async function handleRuntimeStream(
             actorUserId: delivery.actorUserId,
             payload: projectedPayload,
             snapshot: projectedSnapshot,
+            serverNowMs: Date.now(),
           })}\n\n`,
         );
       };
@@ -293,6 +294,7 @@ export async function handleRuntimeStream(
                 actorUserId: ev.actorUserId,
                 payload: projectedPayload,
                 ...(isLast ? { snapshot: projectedInitialSnapshot } : {}),
+                serverNowMs: Date.now(),
               })}\n\n`,
             );
           }
@@ -305,10 +307,19 @@ export async function handleRuntimeStream(
               sessionId,
               revision: tipRevision,
               snapshot: projectedInitialSnapshot,
+              serverNowMs: Date.now(),
             })}\n\n`,
           );
         } else {
           lastSentRevision = tipRevision;
+          write(
+            `id: ${tipRevision}\ndata: ${JSON.stringify({
+              type: 'sync',
+              sessionId,
+              revision: tipRevision,
+              serverNowMs: Date.now(),
+            })}\n\n`,
+          );
         }
       } else {
         lastSentRevision = tipRevision;
@@ -318,6 +329,7 @@ export async function handleRuntimeStream(
             sessionId,
             revision: tipRevision,
             snapshot: projectedInitialSnapshot,
+            serverNowMs: Date.now(),
           })}\n\n`,
         );
       }

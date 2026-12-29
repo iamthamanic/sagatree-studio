@@ -50,6 +50,7 @@ export const SPEC_WEIGHT_SECONDS = Object.freeze({
   'city-blueprint-atlas.spec.ts': 75,
   'hardening-s4-ux-journey.spec.ts': 120,
   'stabilization-live-blockers-and-i18n.spec.ts': 90,
+  'mp-1479-timer-optimistic-board.spec.ts': 90,
 });
 
 export function parseShardSpec(raw) {
