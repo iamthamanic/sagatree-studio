@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `3f4b1e833e00c9397c1621192257ea74502e7107aef4fb5c7176801c388a6f95`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `9c7b3e9c52203a2b5929503bcce75e7b3ccd0a53935bd5a82b5deaeb72e5248a`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -4670,7 +4670,7 @@ export class AtlasThreeCsmAndCloudController {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts:20
+### src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts:21
 
 ```ts
 export type AtlasThreeEnvironmentRig = {
@@ -4691,6 +4691,8 @@ export type AtlasThreeEnvironmentRig = {
   readonly placementGhostFootprint: THREE.Mesh;
   readonly placementGhostArrow: THREE.Mesh;
   readonly terrainBrush: AtlasThreeTerrainBrushOverlay;
+  readonly roadSplinePreview: AtlasThreeRoadSplinePreview;
+  readonly committedSplineRoadsHost: THREE.Group;
   readonly haloTex: THREE.CanvasTexture;
   readonly haloMat: THREE.SpriteMaterial;
   readonly aoTex: THREE.CanvasTexture;
@@ -4700,7 +4702,7 @@ export type AtlasThreeEnvironmentRig = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts:46
+### src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts:49
 
 ```ts
 export function createAtlasThreeEnvironmentRig(): AtlasThreeEnvironmentRig {
@@ -4933,6 +4935,9 @@ export function createAtlasThreeEnvironmentRig(): AtlasThreeEnvironmentRig {
     fog: true,
   });
 
+  const committedSplineRoadsHost = new THREE.Group();
+  committedSplineRoadsHost.name = 'atlas3:committed-spline-roads-host';
+
   return {
     skyDome,
     skyMat,
@@ -4951,6 +4956,8 @@ export function createAtlasThreeEnvironmentRig(): AtlasThreeEnvironmentRig {
     placementGhostFootprint,
     placementGhostArrow,
     terrainBrush: new AtlasThreeTerrainBrushOverlay(),
+    roadSplinePreview: new AtlasThreeRoadSplinePreview(),
+    committedSplineRoadsHost,
     haloTex,
     haloMat,
     aoTex,
@@ -4961,7 +4968,7 @@ export function createAtlasThreeEnvironmentRig(): AtlasThreeEnvironmentRig {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts:303
+### src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts:311
 
 ```ts
 export function disposeAtlasThreeEnvironmentRig(rig: AtlasThreeEnvironmentRig): void {
@@ -4992,6 +4999,12 @@ export function disposeAtlasThreeEnvironmentRig(rig: AtlasThreeEnvironmentRig): 
   rig.placementGhostArrow.geometry.dispose();
   (rig.placementGhostArrow.material as THREE.Material).dispose();
   rig.terrainBrush.dispose();
+  rig.roadSplinePreview.dispose();
+  for (const child of [...rig.committedSplineRoadsHost.children]) {
+    rig.committedSplineRoadsHost.remove(child);
+    if (child instanceof THREE.Group) disposeCommittedSplineRoadExtrasGroup(child);
+  }
+  rig.committedSplineRoadsHost.userData.sig = '';
 }
 ```
 
@@ -11621,6 +11634,346 @@ export class AtlasThreeReferenceImageLayer {
 }
 ```
 
+### src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts:28
+
+```ts
+export type AtlasThreeRoadSplinePreviewSpec = {
+  readonly previewPoints: readonly (readonly [number, number])[];
+  readonly controlPoints: readonly (readonly [number, number])[];
+  readonly guideLines: readonly AtlasRoadGuideLine[];
+  readonly bridgeSpans: readonly AtlasRoadBridgeSpan[];
+  readonly widthWu: number;
+  readonly verge: AtlasRoadVergeKind;
+  readonly hasSharpCornerWarning?: boolean;
+  readonly sampleY?: (wx: number, wz: number) => number;
+};
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts:135
+
+```ts
+export class AtlasThreeRoadSplinePreview {
+  readonly group = new THREE.Group();
+  private readonly roadRibbon = createDynamicRibbon(PETROL_DRY, 0.56, 20);
+  private readonly vergeRibbon = createDynamicRibbon(VERGE_COBBLE, 0.3, 19);
+  private readonly guidesGeo: THREE.BufferGeometry;
+  private readonly guidesPos: Float32Array;
+  private readonly guidesMat: THREE.LineBasicMaterial;
+  private readonly guidesLine: THREE.LineSegments;
+  private readonly handleGeo: THREE.CylinderGeometry;
+  private readonly handleMat: THREE.MeshBasicMaterial;
+  private readonly handles: THREE.InstancedMesh;
+  private readonly bridgeGeo: THREE.BoxGeometry;
+  private readonly bridgeMat: THREE.MeshBasicMaterial;
+  private readonly bridgeBands: THREE.InstancedMesh;
+  private readonly dummy = new THREE.Object3D();
+
+  constructor() {
+    this.group.name = 'atlas3:road-spline-preview';
+    this.group.visible = false;
+
+    this.guidesPos = new Float32Array(MAX_GUIDE_SEGS * 2 * 3);
+    this.guidesGeo = new THREE.BufferGeometry();
+    const gAttr = new THREE.BufferAttribute(this.guidesPos, 3);
+    gAttr.setUsage(THREE.DynamicDrawUsage);
+    this.guidesGeo.setAttribute('position', gAttr);
+    this.guidesGeo.setDrawRange(0, 0);
+    this.guidesMat = new THREE.LineBasicMaterial({ color: GOLD_BRIDGE, transparent: true, opacity: 0.9, depthTest: false });
+    this.guidesLine = new THREE.LineSegments(this.guidesGeo, this.guidesMat);
+    this.guidesLine.renderOrder = 22;
+    this.guidesLine.frustumCulled = false;
+
+    this.handleGeo = new THREE.CylinderGeometry(1.1, 1.1, 0.28, 16);
+    this.handleMat = new THREE.MeshBasicMaterial({ color: GOLD_BRIDGE, transparent: true, opacity: 0.94, depthWrite: false });
+    this.handles = new THREE.InstancedMesh(this.handleGeo, this.handleMat, MAX_HANDLES);
+    this.handles.renderOrder = 23;
+    this.handles.frustumCulled = false;
+    this.handles.count = 0;
+
+    this.bridgeGeo = new THREE.BoxGeometry(1, 0.34, 1);
+    this.bridgeMat = new THREE.MeshBasicMaterial({ color: GOLD_BRIDGE, transparent: true, opacity: 0.72, depthWrite: false });
+    this.bridgeBands = new THREE.InstancedMesh(this.bridgeGeo, this.bridgeMat, MAX_BRIDGE_BANDS);
+    this.bridgeBands.renderOrder = 21;
+    this.bridgeBands.frustumCulled = false;
+    this.bridgeBands.count = 0;
+
+    this.group.add(
+      this.vergeRibbon.mesh,
+      this.roadRibbon.mesh,
+      this.guidesLine,
+      this.bridgeBands,
+      this.handles,
+    );
+  }
+
+  hide(): void {
+    this.group.visible = false;
+    this.roadRibbon.mesh.visible = false;
+    this.vergeRibbon.mesh.visible = false;
+    this.guidesGeo.setDrawRange(0, 0);
+    this.handles.count = 0;
+    this.bridgeBands.count = 0;
+  }
+
+  update(spec: AtlasThreeRoadSplinePreviewSpec | null, fallbackSampleY: (wx: number, wz: number) => number): void {
+    if (!spec || (spec.previewPoints.length < 2 && spec.controlPoints.length < 1 && spec.guideLines.length < 1)) {
+      this.hide();
+      return;
+    }
+    const sampleY = spec.sampleY ?? fallbackSampleY;
+    const halfW = Math.max(1.2, spec.widthWu * 0.5);
+    this.roadRibbon.mat.color.setHex(spec.hasSharpCornerWarning ? DANGER_SPIKE : PETROL_DRY);
+    writeRibbon(this.roadRibbon, spec.previewPoints, halfW, 0.55, sampleY);
+
+    if (spec.verge !== 'none' && spec.previewPoints.length >= 2) {
+      this.vergeRibbon.mat.color.setHex(spec.verge === 'cobble' ? VERGE_COBBLE : VERGE_GREEN);
+      writeRibbon(this.vergeRibbon, spec.previewPoints, halfW + 1.8, 0.4, sampleY);
+    } else {
+      this.vergeRibbon.geo.setDrawRange(0, 0);
+      this.vergeRibbon.mesh.visible = false;
+    }
+
+    const gCount = Math.min(MAX_GUIDE_SEGS, spec.guideLines.length);
+    for (let i = 0; i < gCount; i += 1) {
+      const g = spec.guideLines[i]!;
+      const o = i * 6;
+      this.guidesPos[o] = g.x1;
+      this.guidesPos[o + 1] = sampleY(g.x1, g.y1) + 0.85;
+      this.guidesPos[o + 2] = g.y1;
+      this.guidesPos[o + 3] = g.x2;
+      this.guidesPos[o + 4] = sampleY(g.x2, g.y2) + 0.85;
+      this.guidesPos[o + 5] = g.y2;
+    }
+    this.guidesGeo.attributes.position!.needsUpdate = true;
+    this.guidesGeo.setDrawRange(0, gCount * 2);
+    this.guidesGeo.computeBoundingSphere();
+    this.guidesLine.visible = gCount > 0;
+
+    const hCount = Math.min(MAX_HANDLES, spec.controlPoints.length);
+    for (let i = 0; i < hCount; i += 1) {
+      const cp = spec.controlPoints[i]!;
+      const rScale = Math.max(0.85, Math.min(2.2, spec.widthWu * 0.14));
+      this.dummy.position.set(cp[0], sampleY(cp[0], cp[1]) + 0.75, cp[1]);
+      this.dummy.rotation.set(0, 0, 0);
+      this.dummy.scale.set(rScale, 1, rScale);
+      this.dummy.updateMatrix();
+      this.handles.setMatrixAt(i, this.dummy.matrix);
+    }
+    this.handles.count = hCount;
+    this.handles.instanceMatrix.needsUpdate = true;
+    this.handles.visible = hCount > 0;
+
+    const bCount = Math.min(MAX_BRIDGE_BANDS, spec.bridgeSpans.length);
+    for (let i = 0; i < bCount; i += 1) {
+      const bs = spec.bridgeSpans[i]!;
+      this.dummy.position.set(bs.midX, bs.deckY + 0.45, bs.midZ);
+      this.dummy.rotation.set(0, -bs.rotRad, 0);
+      this.dummy.scale.set(Math.max(1.2, bs.spanWu), 1, Math.max(2.4, spec.widthWu + 1.2));
+      this.dummy.updateMatrix();
+      this.bridgeBands.setMatrixAt(i, this.dummy.matrix);
+    }
+    this.bridgeBands.count = bCount;
+    this.bridgeBands.instanceMatrix.needsUpdate = true;
+    this.bridgeBands.visible = bCount > 0;
+
+    this.group.visible = true;
+  }
+
+  dispose(): void {
+    this.roadRibbon.geo.dispose();
+    this.roadRibbon.mat.dispose();
+    this.vergeRibbon.geo.dispose();
+    this.vergeRibbon.mat.dispose();
+    this.guidesGeo.dispose();
+    this.guidesMat.dispose();
+    this.handleGeo.dispose();
+    this.handleMat.dispose();
+    this.handles.dispose();
+    this.bridgeGeo.dispose();
+    this.bridgeMat.dispose();
+    this.bridgeBands.dispose();
+  }
+}
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts:336
+
+```ts
+export function buildCommittedSplineRoadExtrasGroup(input: {
+  readonly doc: UnifiedCanvasDoc;
+  readonly sampleY: (wx: number, wz: number) => number;
+  readonly presetId: AtlasGraphicsPresetId;
+  readonly waterLevel: number;
+  readonly cobbleTexture?: THREE.Texture | null;
+  readonly activeFloorLevel?: number | null;
+  readonly hideRoads?: boolean;
+}): THREE.Group | null {
+  if (input.hideRoads) return null;
+  const activeFl = typeof input.activeFloorLevel === 'number' ? Math.round(input.activeFloorLevel) : null;
+  const splineRoads = input.doc.strokes.filter((s) => {
+    if (!s.roadMeta || s.points.length < 2) return false;
+    if (activeFl !== null) {
+      const sf = typeof s.floorLevel === 'number' ? Math.round(s.floorLevel) : 0;
+      if (sf !== activeFl) return false;
+    }
+    return true;
+  });
+  if (splineRoads.length === 0) return null;
+
+  const group = new THREE.Group();
+  group.name = 'atlas3:committed-spline-road-extras';
+
+  const solavisBridges: SolavisBridgePlacementInput[] = [];
+  const treePositions: Array<{ x: number; y: number; z: number; s: number }> = [];
+  const perRoadTreeCap = Math.max(12, Math.floor(180 / Math.max(1, splineRoads.length)));
+
+  for (const s of splineRoads) {
+    const meta = s.roadMeta!;
+    const halfW = Math.max(1.2, s.width * 0.5);
+    if (meta.verge !== 'none') {
+      const vergeColor = meta.verge === 'cobble' ? VERGE_COBBLE : VERGE_GREEN;
+      const mesh = createStaticRibbonMesh(
+        s.points,
+        halfW + (meta.verge === 'alley_trees' ? 3.2 : 1.6),
+        0.26,
+        vergeColor,
+        meta.verge === 'cobble' ? 0.78 : 0.68,
+        input.sampleY,
+      );
+      if (mesh) {
+        mesh.name = `atlas3:spline-verge:${s.id}`;
+        group.add(mesh);
+      }
+    }
+    const deck = createStaticRibbonMesh(s.points, halfW, 0.36, 0x7b7265, 0.94, input.sampleY);
+    if (deck) {
+      deck.renderOrder = 3;
+      deck.name = `atlas3:spline-deck:${s.id}`;
+      group.add(deck);
+    }
+
+    if (meta.verge === 'alley_trees' && input.presetId !== 'lite') {
+      let acc = 0;
+      let roadTrees = 0;
+      const spacing = Math.max(14, s.width * 1.6);
+      for (let i = 1; i < s.points.length && roadTrees < perRoadTreeCap; i += 1) {
+        const a = s.points[i - 1]!;
+        const b = s.points[i]!;
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        acc += len;
+        if (acc >= spacing) {
+          acc -= spacing;
+          const nx = -(b[1] - a[1]) / (len || 1);
+          const nz = (b[0] - a[0]) / (len || 1);
+          for (const side of [-1, 1]) {
+            const tx = b[0] + nx * side * (halfW + 2.6);
+            const tz = b[1] + nz * side * (halfW + 2.6);
+            const ty = input.sampleY(tx, tz);
+            if (ty > input.waterLevel + 0.12 && treePositions.length < 180 && roadTrees < perRoadTreeCap) {
+              treePositions.push({ x: tx, y: ty, z: tz, s: 0.85 + ((treePositions.length * 17) % 5) * 0.08 });
+              roadTrees += 1;
+            }
+          }
+        }
+      }
+    }
+
+    for (const bs of meta.bridgeSpans ?? []) {
+      const my = input.sampleY(bs.midX, bs.midZ);
+      const ey = input.sampleY(bs.startX, bs.startZ);
+      const xy = input.sampleY(bs.endX, bs.endZ);
+      // Enforce strict #1516 invariant at render time too: zero dry bridges!
+      if (my < input.waterLevel - 0.02 && ey > input.waterLevel + 0.1 && xy > input.waterLevel + 0.1) {
+        solavisBridges.push({
+          x: bs.midX,
+          z: bs.midZ,
+          angleRad: bs.rotRad,
+          spanWu: bs.spanWu,
+          widthWu: Math.max(2.6, s.width + 0.8),
+        });
+      }
+    }
+  }
+
+  if (treePositions.length > 0) {
+    const trunkGeo = buildBranchedTreeTrunk('broadleaf');
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4632, roughness: 0.92, envMapIntensity: 0.55 });
+    const crownGeo = buildFoliageCardCrown('broadleaf');
+    const crownMat = createFoliageMaterial('broadleaf', 0xdde6c8);
+    const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, treePositions.length);
+    const crowns = new THREE.InstancedMesh(crownGeo, crownMat, treePositions.length);
+    trunks.userData.ownsGeometry = trunks.userData.ownsMaterial = true;
+    crowns.userData.ownsGeometry = crowns.userData.ownsMaterial = true;
+    trunks.castShadow = crowns.castShadow = input.presetId === 'high';
+    trunks.receiveShadow = crowns.receiveShadow = true;
+    const dummy = new THREE.Object3D();
+    treePositions.forEach((tp, i) => {
+      dummy.position.set(tp.x, tp.y - 0.08, tp.z);
+      dummy.rotation.set(0, i * 1.13, 0);
+      dummy.scale.setScalar(tp.s);
+      dummy.updateMatrix();
+      trunks.setMatrixAt(i, dummy.matrix);
+      crowns.setMatrixAt(i, dummy.matrix);
+    });
+    trunks.instanceMatrix.needsUpdate = true;
+    crowns.instanceMatrix.needsUpdate = true;
+    trunks.computeBoundingSphere();
+    crowns.computeBoundingSphere();
+    group.add(trunks, crowns);
+  }
+
+  if (solavisBridges.length > 0) {
+    const bridgeGroup = buildSolavisWorldRoadsGroup({
+      roads: [],
+      bridges: solavisBridges,
+      farmlands: [],
+      castBridgeShadows: input.presetId === 'high',
+      sampleY: input.sampleY,
+      cobbleTexture: input.cobbleTexture ?? null,
+      groupName: 'atlas3:spline-road-solavis-bridges',
+    });
+    if (bridgeGroup) {
+      bridgeGroup.userData.isSolavisRoadsGroup = true;
+      group.add(bridgeGroup);
+    }
+  }
+
+  if (group.children.length === 0) return null;
+  return group;
+}
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts:479
+
+```ts
+export function disposeCommittedSplineRoadExtrasGroup(group: THREE.Group | null): void {
+  if (!group) return;
+  for (const child of [...group.children]) {
+    group.remove(child);
+    if (child instanceof THREE.Group && child.userData.isSolavisRoadsGroup) {
+      disposeSolavisWorldRoadsGroup(child);
+      continue;
+    }
+    if (child instanceof THREE.InstancedMesh) {
+      if (child.userData.ownsGeometry) child.geometry.dispose();
+      if (child.userData.ownsMaterial) {
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        for (const m of mats) m.dispose();
+      }
+      child.dispose();
+      continue;
+    }
+    if (child instanceof THREE.Mesh) {
+      if (child.userData.ownsGeometry) child.geometry.dispose();
+      if (child.userData.ownsMaterial) {
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        for (const m of mats) m.dispose();
+      }
+    }
+  }
+}
+```
+
 ### src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts:44
 
 ```ts
@@ -11974,6 +12327,7 @@ export class AtlasThreeRuntimeFx {
     const gridInOverlayPass = topDown && this.envRig.gridMesh.visible;
     if (gridInOverlayPass) overlayNodes.push(this.envRig.gridMesh);
     addDepthFreeLeaves(this.envRig.terrainBrush.group);
+    addDepthFreeLeaves(this.envRig.roadSplinePreview.group);
     addDepthFreeLeaves(this.envRig.gizmoGroup);
     for (const child of this.scene.children) {
       if (child.visible && child.userData?.atlasPostFxOverlay === true) {
@@ -12453,7 +12807,7 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts:53
+### src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts:59
 
 ```ts
 export type RuntimeSceneSyncContext = {
@@ -12536,7 +12890,7 @@ export type RuntimeSceneSyncContext = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts:132
+### src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts:138
 
 ```ts
 export function clearRuntimeRoot(ctx: RuntimeSceneSyncContext): void {
@@ -12551,13 +12905,28 @@ export function clearRuntimeRoot(ctx: RuntimeSceneSyncContext): void {
       for (const child of [...group.children]) {
         group.remove(child);
         if (child instanceof THREE.Group) {
+          if (child.name === 'atlas3:committed-spline-road-extras') {
+            disposeCommittedSplineRoadExtrasGroup(child);
+          }
           disposeGroupChildren(child);
           continue;
         }
         if (child instanceof THREE.InstancedMesh) {
+          if (child.userData.ownsGeometry) child.geometry.dispose();
+          if (child.userData.ownsMaterial) {
+            const mats = Array.isArray(child.material) ? child.material : [child.material];
+            for (const m of mats) m.dispose();
+          }
           child.dispose();
+          continue;
         }
-        if (child instanceof THREE.Mesh) child.geometry.dispose();
+        if (child instanceof THREE.Mesh) {
+          child.geometry.dispose();
+          if (child.userData.ownsMaterial) {
+            const mats = Array.isArray(child.material) ? child.material : [child.material];
+            for (const m of mats) m.dispose();
+          }
+        }
         if (child instanceof THREE.PointLight) child.dispose();
       }
     };
@@ -12571,7 +12940,7 @@ export function clearRuntimeRoot(ctx: RuntimeSceneSyncContext): void {
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts:163
+### src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts:225
 
 ```ts
 export function ensureRuntimeMultiMapScene(ctx: RuntimeSceneSyncContext, dtSec?: number): void {
@@ -12643,6 +13012,7 @@ export function ensureRuntimeMultiMapScene(ctx: RuntimeSceneSyncContext, dtSec?:
         streamingBudget,
       });
       ctx.applyStyleToMaterials(true);
+      syncRuntimeCommittedSplineRoads(ctx, ctx.multiMap.worldTerrain.getSource()?.waterLevel ?? 0);
       ctx.updateSelectionGizmo();
       return;
     }
@@ -12650,7 +13020,7 @@ export function ensureRuntimeMultiMapScene(ctx: RuntimeSceneSyncContext, dtSec?:
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts:238
+### src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts:301
 
 ```ts
 export function ensureRuntimeSingleDocScene(ctx: RuntimeSceneSyncContext, key: string, effectiveHideRoofs: boolean): void {
@@ -12692,6 +13062,7 @@ export function ensureRuntimeSingleDocScene(ctx: RuntimeSceneSyncContext, key: s
     });
     ctx.lodTier = resolveAtlasGeometryLodTier(ctx.view.span, ctx.mapScale, ctx.presetId, ctx.lodTier);
     ctx.scatterInstanceCount += mounted.scatterInstanceCount;
+    syncRuntimeCommittedSplineRoads(ctx, plan.waterLevel);
     ctx.applyLodTierVisibility();
     ctx.plan = plan;
     ctx.fogOverlayHandle = mounted.fogOverlayHandle;
@@ -12701,7 +13072,7 @@ export function ensureRuntimeSingleDocScene(ctx: RuntimeSceneSyncContext, key: s
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts:285
+### src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts:349
 
 ```ts
 export function syncRuntimeActiveCamera(
@@ -12747,7 +13118,7 @@ export function syncRuntimeActiveCamera(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts:327
+### src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts:391
 
 ```ts
 export function syncRuntimeCameraAndLighting(
@@ -12815,7 +13186,7 @@ export function syncRuntimeCameraAndLighting(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts:391
+### src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts:455
 
 ```ts
 export function emitRuntimeProjectedPins(
@@ -14369,7 +14740,7 @@ export function ensureRuntimeTerraConaLayer(ctx: RuntimeTerraConaContext): void 
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:25
+### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:26
 
 ```ts
 export type RuntimeFlight = {
@@ -14380,7 +14751,7 @@ export type RuntimeFlight = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:32
+### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:33
 
 ```ts
 export type RuntimeViewportContext = {
@@ -14425,7 +14796,7 @@ export type RuntimeViewportContext = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:73
+### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:74
 
 ```ts
 export function projectRuntimeWorldPoints(
@@ -14460,7 +14831,7 @@ export function projectRuntimeWorldPoints(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:104
+### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:105
 
 ```ts
 export function panRuntimeByScreenDelta(
@@ -14487,7 +14858,7 @@ export function panRuntimeByScreenDelta(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:128
+### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:129
 
 ```ts
 export function orbitRuntimeByDelta(
@@ -14511,7 +14882,7 @@ export function orbitRuntimeByDelta(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:148
+### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:149
 
 ```ts
 export function applyRuntimeView(
@@ -14588,7 +14959,7 @@ export function applyRuntimeView(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:221
+### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:222
 
 ```ts
 export function pickRuntimeWorldPointAtScreen(
@@ -14616,7 +14987,7 @@ export function pickRuntimeWorldPointAtScreen(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:245
+### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:246
 
 ```ts
 export function zoomRuntimeByFactorAtScreen(
@@ -14655,7 +15026,7 @@ export function zoomRuntimeByFactorAtScreen(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:280
+### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:281
 
 ```ts
 export function frameRuntimeContentBounds(
@@ -14719,7 +15090,7 @@ export function frameRuntimeContentBounds(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:340
+### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:341
 
 ```ts
 export function resetRuntimeCamera(
@@ -14750,7 +15121,7 @@ export function resetRuntimeCamera(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:368
+### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:369
 
 ```ts
 export function setRuntimePlacementPreview(
@@ -14801,7 +15172,7 @@ export function setRuntimePlacementPreview(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:415
+### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:416
 
 ```ts
 export function screenToRuntimeGround(
@@ -14820,7 +15191,7 @@ export function screenToRuntimeGround(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:430
+### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:431
 
 ```ts
 export function projectRuntimeWorldPointToScreen(
@@ -14843,7 +15214,7 @@ export function projectRuntimeWorldPointToScreen(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:449
+### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:450
 
 ```ts
 export function setRuntimeTerrainBrushPreview(
@@ -14870,7 +15241,34 @@ export function setRuntimeTerrainBrushPreview(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:82
+### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:473
+
+```ts
+export function setRuntimeRoadSplinePreview(
+  ctx: RuntimeViewportContext,
+  spec: AtlasThreeRoadSplinePreviewSpec | null,
+): void {
+  if (ctx.disposed) return;
+  if (!spec) {
+    if (ctx.envRig.roadSplinePreview.group.visible) {
+      ctx.envRig.roadSplinePreview.hide();
+      ctx.renderDirty = true;
+    }
+    return;
+  }
+  const sampleY =
+    spec.sampleY ??
+    ((wx: number, wz: number): number => {
+      if (ctx.worldMaps.length > 0) return ctx.multiMap.getActiveEditorElevationY(wx, wz);
+      if (ctx.terraConaEnabled && ctx.mapScale === 'world') return sampleTerraConaReliefElevation(wx, wz);
+      return 0;
+    });
+  ctx.envRig.roadSplinePreview.update(spec, sampleY);
+  ctx.renderDirty = true;
+}
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:80
 
 ```ts
 export class AtlasThreeRuntime {
@@ -15061,9 +15459,7 @@ export class AtlasThreeRuntime {
       this.fill,
       this.fill.target,
       this.root,
-      this.envRig.gizmoGroup,
-      this.envRig.placementGhostGroup,
-      this.envRig.terrainBrush.group,
+      this.envRig.gizmoGroup, this.envRig.placementGhostGroup, this.envRig.terrainBrush.group, this.envRig.roadSplinePreview.group, this.envRig.committedSplineRoadsHost,
     );
 
     this.onContextLostListener = (ev: Event) => {
@@ -15262,6 +15658,7 @@ export class AtlasThreeRuntime {
   }
   snapTerraConaWorldPointToStreet(worldX: number, worldZ: number) { return this.terraCona?.snapWorldPointToActiveStreet(worldX, worldZ) ?? null; }
   setTerrainBrushPreview(spec: AtlasThreeTerrainBrushSpec | null): void { setRuntimeTerrainBrushPreview(this.ctx(), spec); }
+  setRoadSplinePreview(spec: AtlasThreeRoadSplinePreviewSpec | null): void { setRuntimeRoadSplinePreview(this.ctx(), spec); }
 
   getTerraConaBuildingHitById(buildingId: string): TerraConaBuildingPickHit | null {
     if (this.disposed || !this.terraConaEnabled || !this.terraCona) return null;
@@ -15422,6 +15819,13 @@ export class AtlasThreeRuntime {
 
   screenToGround(px: number, py: number, elevationY?: number) {
     return screenToRuntimeGround(this.ctx(), px, py, elevationY);
+  }
+
+  sampleTerrainElevation(wx: number, wz: number): number {
+    if (this.worldMaps.length > 0 && this.multiMap.worldTerrain.getSource()) return this.multiMap.worldTerrain.sampleElevation(wx, wz);
+    const hf = this.doc?.heightfield && !this.doc.heightfield.biomeOnly ? this.doc.heightfield : null;
+    if (this.terraConaEnabled && this.mapScale === 'world') return sampleTerraConaBaseElevation(wx, wz) + (hf?.deltaMode ? sampleHeightfield(hf, wx, wz) : 0);
+    return hf ? sampleHeightfield(hf, wx, wz) : 0;
   }
 
   projectWorldPointToScreen(x: number, z: number, y?: number) {
@@ -24974,6 +25378,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-reference-image.ts` | `684a6e2491c184b1c51bd636020fae1573eb851af6f6158e5cc249d8b406c060` |
 | `src/domains/world/atlas/atlas-renderer-target.ts` | `f51d6dc7122851ef8b88e1c567984f50f743a1630cf5f36212205fe70c8662ff` |
 | `src/domains/world/atlas/atlas-revision-contract.ts` | `d01c356239143862f9aa8f3fd44fca79105e3ed390327c34b9be6ce1902c78d6` |
+| `src/domains/world/atlas/atlas-road-splines.ts` | `13afb47f610d6d395b6a6d07fe20fbeaca94f243c2f289ed6da8b5035f27cd49` |
 | `src/domains/world/atlas/atlas-satellite-view.ts` | `dfc7915f48f0c7ea057df966e4701558ba4d436ca4ad1391ae42eb1c26b139ce` |
 | `src/domains/world/atlas/atlas-scene-scatter.ts` | `2537f415e0fc0dcbabe1d8584e5055d875aaa97a182ed64585d2d9ce457568f2` |
 | `src/domains/world/atlas/atlas-selection.ts` | `6c16fb40fe26addea8e33e718a89a019de099c6008c1000dd697d48fa12849a7` |
@@ -25004,14 +25409,14 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/dungeon-forge-workflow.ts` | `c9fdba0da576bc5f5516bb6c637d6efc993c9fab630fa2e42b725836f4ef0317` |
 | `src/domains/world/atlas/dungeon-generator.ts` | `6bbed5a42d16ec727e2745b0e1f47dc9d3f1dcc219ee0ccb06f15340307908e1` |
 | `src/domains/world/atlas/dungeon-grid.ts` | `56d9698047b1405a3ba4525146a189e8c8d299d0270fd6d678a0dafa5a0a8854` |
-| `src/domains/world/atlas/index.ts` | `1f7bb1063a478203da9167fe66aab07b03d672f670c182ddfcf4b31fc24b62f3` |
+| `src/domains/world/atlas/index.ts` | `20d083adb5346388d075100b3acba2beba563badd2eecb3619bf734a5f20cf0a` |
 | `src/domains/world/atlas/map-edit-ops.ts` | `7cfdf9305034e7d3bb35de28fe67394de18fc026e9c666680cc78e37a0acb66f` |
 | `src/domains/world/atlas/map-frame.ts` | `f40cdfd6d6a7f399e04a9c816a55624bee43d82e9b128804469fa49c3dc74e0c` |
-| `src/domains/world/atlas/party-map-projection.ts` | `6410ab39c73158cbffeb9ae048dff9f960a2f9051cfd9b46e498213a9d1da9a5` |
+| `src/domains/world/atlas/party-map-projection.ts` | `ea12662805cea826cb62deb1207b5f8a9bea5104c2cef10e7e4bce9b56aab825` |
 | `src/domains/world/atlas/settlement-forge-workflow.ts` | `3523d3571edf87490e9c8816a7882b2c5363ec735c0c965d466a04516ac750b7` |
 | `src/domains/world/atlas/settlement-generator.ts` | `8c27352f270ca13d770fc1317d28b08c4dfc6c996bce2fbf351f1daf58a245ee` |
 | `src/domains/world/atlas/terra-cona-building-edits.ts` | `a4b69a10f91b6acebec2e5235009dcf2bac148a1996b1c7964f845e0af27f1a3` |
-| `src/domains/world/atlas/unified-canvas-doc.ts` | `f0b2d142ce159cfb4661cdb46c02f828cd1e407b89a767eccc2afbe7b985a063` |
+| `src/domains/world/atlas/unified-canvas-doc.ts` | `fcf1c755c97af351ba30a74186bef85ac9ef6c8818d73aeafc45a7fe95ef6499` |
 | `src/domains/world/atlas/validate-world-atlas.ts` | `3042c993e644808c908331970dd87367649889dbf9421c5507f88b7b415b009e` |
 | `src/domains/world/atlas/webgl-runtime-bridge.ts` | `ea45132faa53b532da4f4f7542932d6dbde5d317fe0d2465c479c2fa4d86e81d` |
 | `src/domains/world/atlas/world-atlas.types.ts` | `094fa1a6f46a54063fe396c7d641c6c34d5b8907c3f6e0127a2ae9e6443dcee7` |
@@ -25145,7 +25550,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-city-ground-palettes.ts` | `044cb45875242f80b7c82444481425aa61ef1d1ff1b932d0026255acba2f8751` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-ground-streets.ts` | `04459f93176bf104feaa6c689aa3d50fe5f21465b2463a9ed4dcdf395fc3c4a6` |
 | `src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts` | `ef6d75f1a280982e97864b341ef7f520136660109a8953b6e5897f77899d9269` |
-| `src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts` | `ae1e2961ae0309bba7c875b7e69ff480a193b628b2bbf76445f7eba4dd96912f` |
+| `src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts` | `956ef5aff3df58841a2dff95878017211234aa513f8cc7babadfae027ff7ed3d` |
 | `src/infrastructure/world/atlas-three/atlas-three-gizmo.ts` | `20967e6c7c3d8a17dd5410a9e6ac8186c4e3b48d56aa6e1475103f09a97428c2` |
 | `src/infrastructure/world/atlas-three/atlas-three-grass-tufts.ts` | `49421598d979f0da98920a6b4f099cb3c07f65a395fcc226bfaf1716778f7bcf` |
 | `src/infrastructure/world/atlas-three/atlas-three-ibl.ts` | `d679b38569fc2ca50991a37965fde339029391496f854756530222a105f5e116` |
@@ -25167,15 +25572,16 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-postfx.ts` | `850ceed1399876d4c499e3926223d340b66827a67cb2cfd0dadd3d05c31d6f77` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
 | `src/infrastructure/world/atlas-three/atlas-three-reference-image.ts` | `1dd7572092f31656faa561c2c391a03b35350a8a3f44acee317c2044ed7dcc15` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts` | `1a47a909a22e046ca2145bed68ea4963e955a47b70a999baae3a4a0f1e7abdef` |
+| `src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts` | `663f0b4014d879f4e3ea7adeb7f7c67343dcb23299989fe02560636534971bb3` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts` | `8a6972eb1ff2b16f43867b6c855bae739bdea3d2d3819dfe25e49aae9e0a1706` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts` | `00d7902a54607f3abc640543750655f80468a25c08a249f5d8fa72d3e0b3e354` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts` | `b9fef7371f39e796abafbb3b6923fdd8bfbb0e5a86c3c5ee68848cd75e485345` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts` | `2c5f2bc921350d9ea6650f16a730e61e8d17c7492cd5dcfa5412711e1b9ebc5e` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts` | `0a5ce9a1e7c0bb7fc65cdd595685362d3c759b2eb927aff41062293861bb3ae9` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts` | `02b5aa3d486b742acb79eca9f4b1a5b5f5979ea54d6956194d30904e6abf7797` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-stats.ts` | `60239709d70ec53d1cd5b6155d768d105c8dd002b44bed46b2008f63c3a66d3b` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts` | `8058af8e9ede8c51114e7ef160106b8c39534e854b8d1e0b066c60111c1bffa8` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts` | `d38372b8b4c22a0cdf0ed345d3f715607c389dfa156414baec29297d15081d99` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `d470afcd72d7f66dbba8d01a6e50226ad1f9883d95853a5cc3b893e2fba2b036` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts` | `22656f9f3d66c2e367140a987859593cc458548386e75197383dd88d3855da40` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `b233c1b53b32597b4d4a71c9229a01c586520cdfe5dc7eb970755fdbdc8bee71` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-props.ts` | `ccef12ec8861bce8d9e040420598db55fa9f79bfa9bff9089add129676dd9254` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-scatter.ts` | `835a0ddd8b1f058bb1ce644b98c5e3439a8db447edda10c746cbf71245d4a1d8` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-surfaces.ts` | `f8bfa42e968984627fd5150845d9483a240779222c05e8d296ee5e30064b2837` |
@@ -25201,7 +25607,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts` | `817558ed50bf250146a11ba5189a96b1b0045b78860efaeb4d8af1ec96e7bf51` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `52e58c80685311a69267b22b0590bb7993174e69bbe018d1ed1716878e64cecc` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |
-| `src/infrastructure/world/atlas-three/index.ts` | `7dc551a4772c5bba1ad0f2e0634e992e35071aff965ebcd2b08af643c051a475` |
+| `src/infrastructure/world/atlas-three/index.ts` | `6507690637811aead5f87d262d6e000333448032f0ee40fa4c7f910568800319` |
 | `src/infrastructure/world/atlas-three/pbr-textures.ts` | `7351e77ee88dfd221e6cd8834a2564aa34d0e809962002c5a3489eadda7a60e4` |
 | `src/infrastructure/world/city-blueprint/city-blueprint-loader.ts` | `47cb6daa4f62f0c8f84b914cde6174aff69273608ee107e08846b4a0be1b29d3` |
 | `src/infrastructure/world/city-blueprint/index.ts` | `59f9c8905eb8f20619b87d17eb410d424a353fe8002bfae9289d1128f64d5efd` |

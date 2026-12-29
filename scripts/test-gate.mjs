@@ -5301,6 +5301,18 @@ function checkAtlasCityPlacementAndVolcano() {
   );
 }
 
+function checkAtlasSplineRoadsSnapPreview() {
+  console.log('Atlas spline roads (#1500/#1485 Slice 1): presets, curves/bevel, 90°+T-junction snap, #1516 bridges, demolish restore, Zero-Spoiler, Solavis dispose...');
+  execFileSync(
+    process.execPath,
+    ['scripts/atlas-spline-roads-snap-preview.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 function checkSecurityGuardrailsSuite() {
   console.log('Security Guardrails (#1494): static checks, route policy, IDOR/role ignore, persistent auth lockout & validatedUpload...');
   execFileSync(
@@ -5334,6 +5346,7 @@ checkAtlasSlice7();
 checkAtlasCityGroundStreetsBlockfront();
 checkAtlasRegionalArchitectureKit();
 checkAtlasCityPlacementAndVolcano();
+checkAtlasSplineRoadsSnapPreview();
 checkCityBlueprintUi();
 checkLore01LorekeeperUpgrade();
 checkLorekeeperUxOverhaul();

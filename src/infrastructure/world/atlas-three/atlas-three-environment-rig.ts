@@ -16,6 +16,7 @@ import {
 } from './atlas-three-runtime-shaders';
 
 import { AtlasThreeTerrainBrushOverlay } from './atlas-three-terrain-brush';
+import { AtlasThreeRoadSplinePreview, disposeCommittedSplineRoadExtrasGroup } from './atlas-three-road-spline-preview';
 
 export type AtlasThreeEnvironmentRig = {
   readonly skyDome: THREE.Mesh;
@@ -35,6 +36,8 @@ export type AtlasThreeEnvironmentRig = {
   readonly placementGhostFootprint: THREE.Mesh;
   readonly placementGhostArrow: THREE.Mesh;
   readonly terrainBrush: AtlasThreeTerrainBrushOverlay;
+  readonly roadSplinePreview: AtlasThreeRoadSplinePreview;
+  readonly committedSplineRoadsHost: THREE.Group;
   readonly haloTex: THREE.CanvasTexture;
   readonly haloMat: THREE.SpriteMaterial;
   readonly aoTex: THREE.CanvasTexture;
@@ -273,6 +276,9 @@ export function createAtlasThreeEnvironmentRig(): AtlasThreeEnvironmentRig {
     fog: true,
   });
 
+  const committedSplineRoadsHost = new THREE.Group();
+  committedSplineRoadsHost.name = 'atlas3:committed-spline-roads-host';
+
   return {
     skyDome,
     skyMat,
@@ -291,6 +297,8 @@ export function createAtlasThreeEnvironmentRig(): AtlasThreeEnvironmentRig {
     placementGhostFootprint,
     placementGhostArrow,
     terrainBrush: new AtlasThreeTerrainBrushOverlay(),
+    roadSplinePreview: new AtlasThreeRoadSplinePreview(),
+    committedSplineRoadsHost,
     haloTex,
     haloMat,
     aoTex,
@@ -328,4 +336,10 @@ export function disposeAtlasThreeEnvironmentRig(rig: AtlasThreeEnvironmentRig): 
   rig.placementGhostArrow.geometry.dispose();
   (rig.placementGhostArrow.material as THREE.Material).dispose();
   rig.terrainBrush.dispose();
+  rig.roadSplinePreview.dispose();
+  for (const child of [...rig.committedSplineRoadsHost.children]) {
+    rig.committedSplineRoadsHost.remove(child);
+    if (child instanceof THREE.Group) disposeCommittedSplineRoadExtrasGroup(child);
+  }
+  rig.committedSplineRoadsHost.userData.sig = '';
 }

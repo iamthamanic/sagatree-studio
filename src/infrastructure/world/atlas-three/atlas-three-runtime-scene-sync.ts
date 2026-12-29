@@ -42,6 +42,12 @@ import {
   type AtlasThreeSmokePuff,
   type AtlasThreeTorchLight,
 } from './atlas-three-single-scene-builder';
+import {
+  buildCommittedSplineRoadExtrasGroup,
+  disposeCommittedSplineRoadExtrasGroup,
+} from './atlas-three-road-spline-preview';
+import { sampleHeightfield } from '../../../domains/world/atlas';
+import { sampleTerraConaBaseElevation } from '../../../domains/world/terra-cona';
 import type { AtlasThreeTerraConaLayer } from './atlas-three-terra-cona';
 import type {
   AtlasThreeLightingMode,
@@ -141,13 +147,28 @@ export function clearRuntimeRoot(ctx: RuntimeSceneSyncContext): void {
       for (const child of [...group.children]) {
         group.remove(child);
         if (child instanceof THREE.Group) {
+          if (child.name === 'atlas3:committed-spline-road-extras') {
+            disposeCommittedSplineRoadExtrasGroup(child);
+          }
           disposeGroupChildren(child);
           continue;
         }
         if (child instanceof THREE.InstancedMesh) {
+          if (child.userData.ownsGeometry) child.geometry.dispose();
+          if (child.userData.ownsMaterial) {
+            const mats = Array.isArray(child.material) ? child.material : [child.material];
+            for (const m of mats) m.dispose();
+          }
           child.dispose();
+          continue;
         }
-        if (child instanceof THREE.Mesh) child.geometry.dispose();
+        if (child instanceof THREE.Mesh) {
+          child.geometry.dispose();
+          if (child.userData.ownsMaterial) {
+            const mats = Array.isArray(child.material) ? child.material : [child.material];
+            for (const m of mats) m.dispose();
+          }
+        }
         if (child instanceof THREE.PointLight) child.dispose();
       }
     };
@@ -159,6 +180,47 @@ export function clearRuntimeRoot(ctx: RuntimeSceneSyncContext): void {
     ctx.scatterInstanceCount = 0;
     ctx.plan = null;
   }
+
+function syncRuntimeCommittedSplineRoads(ctx: RuntimeSceneSyncContext, fallbackWaterLevel: number): void {
+  const host = ctx.envRig.committedSplineRoadsHost;
+  const visible = Boolean(
+    ctx.doc &&
+      ctx.mapScale !== 'interior' &&
+      ctx.doc.layers.roads !== false &&
+      !ctx.hideRoads &&
+      !ctx.deepIndoorFocus,
+  );
+  const splineStrokes = visible && ctx.doc ? ctx.doc.strokes.filter((s) => Boolean(s.roadMeta && s.points.length >= 2)) : [];
+  const terrainRev = ctx.worldMaps.length > 0 ? (ctx.multiMap.worldTerrain.getSource()?.revisionKey ?? '') : '';
+  const sig = !visible || splineStrokes.length === 0
+    ? 'empty'
+    : `${ctx.presetId}|${ctx.activeFloorLevel ?? 'all'}|${terrainRev}|${ctx.doc?.heightfield?.assetRef.version ?? 0}|${splineStrokes.map((s) => `${s.id}:${s.points.length}:${s.width}:${s.roadMeta?.verge ?? 'n'}:${s.roadMeta?.bridgeSpans?.length ?? 0}`).join(',')}`;
+  if (host.userData.sig === sig) return;
+  for (const child of [...host.children]) {
+    host.remove(child);
+    if (child instanceof THREE.Group) disposeCommittedSplineRoadExtrasGroup(child);
+  }
+  host.userData.sig = sig;
+  if (sig === 'empty' || !ctx.doc) return;
+  const wtSource = ctx.worldMaps.length > 0 ? ctx.multiMap.worldTerrain.getSource() : null;
+  const hf = ctx.doc.heightfield && !ctx.doc.heightfield.biomeOnly ? ctx.doc.heightfield : null;
+  const isTcWorld = ctx.terraConaEnabled && ctx.mapScale === 'world';
+  const roadSampleY = wtSource
+    ? (wx: number, wz: number): number => ctx.multiMap.worldTerrain.sampleElevation(wx, wz)
+    : isTcWorld
+      ? (wx: number, wz: number): number => sampleTerraConaBaseElevation(wx, wz) + (hf?.deltaMode ? sampleHeightfield(hf, wx, wz) : 0)
+      : (wx: number, wz: number): number => (hf ? sampleHeightfield(hf, wx, wz) : 0);
+  const waterLevel = wtSource ? wtSource.waterLevel : fallbackWaterLevel;
+  const roadExtras = buildCommittedSplineRoadExtrasGroup({
+    doc: ctx.doc,
+    sampleY: roadSampleY,
+    presetId: ctx.presetId,
+    waterLevel,
+    activeFloorLevel: ctx.activeFloorLevel,
+    hideRoads: ctx.hideRoads,
+  });
+  if (roadExtras) host.add(roadExtras);
+}
 
 export function ensureRuntimeMultiMapScene(ctx: RuntimeSceneSyncContext, dtSec?: number): void {
     if (ctx.worldMaps.length > 0) {
@@ -229,6 +291,7 @@ export function ensureRuntimeMultiMapScene(ctx: RuntimeSceneSyncContext, dtSec?:
         streamingBudget,
       });
       ctx.applyStyleToMaterials(true);
+      syncRuntimeCommittedSplineRoads(ctx, ctx.multiMap.worldTerrain.getSource()?.waterLevel ?? 0);
       ctx.updateSelectionGizmo();
       return;
     }
@@ -274,6 +337,7 @@ export function ensureRuntimeSingleDocScene(ctx: RuntimeSceneSyncContext, key: s
     });
     ctx.lodTier = resolveAtlasGeometryLodTier(ctx.view.span, ctx.mapScale, ctx.presetId, ctx.lodTier);
     ctx.scatterInstanceCount += mounted.scatterInstanceCount;
+    syncRuntimeCommittedSplineRoads(ctx, plan.waterLevel);
     ctx.applyLodTierVisibility();
     ctx.plan = plan;
     ctx.fogOverlayHandle = mounted.fogOverlayHandle;

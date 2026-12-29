@@ -8,6 +8,7 @@ import {
   applyMapEdit,
   canHitFeature,
   featuresInRect,
+  moveAtlasRoadControlPoint,
   pickDoorAt,
   pickObjectAt,
   pickRoomAt,
@@ -28,6 +29,7 @@ import {
 import { atlasPanBy, type AtlasCamera } from '../../../../domains/world/map';
 import type { DragState } from './unifiedAtlasTypes';
 import { uid } from './unifiedAtlasTypes';
+import { build2dSplineRoadPreview, commit2dSplineRoad, erase2dStrokeSmart } from './unifiedAtlasRoadSplineOps';
 
 export type UnifiedAtlasPointerCtx = {
   readonly stageRef: MutableRefObject<HTMLDivElement | null>;
@@ -73,6 +75,9 @@ export type UnifiedAtlasPointerCtx = {
   readonly setPlaceError: Dispatch<SetStateAction<string | null>>;
   readonly setAreaDraft: Dispatch<SetStateAction<readonly (readonly [number, number])[]>>;
   readonly setAreaHint: Dispatch<SetStateAction<string | null>>;
+  readonly roadDraftRef?: MutableRefObject<readonly (readonly [number, number])[]>;
+  readonly setRoadDraft?: Dispatch<SetStateAction<readonly (readonly [number, number])[]>>;
+  readonly setRoadCursor?: Dispatch<SetStateAction<readonly [number, number] | null>>;
   readonly onLocateCommit?: (rect: {
     readonly minX: number;
     readonly minY: number;
@@ -186,7 +191,7 @@ export function handleUnifiedAtlasPointerDown(
     const strokeHit = pickStrokeAt(activeFloorWorkingDoc, p.x, p.y, 15 / ctx.camRef.current.pixelsPerUnit);
     if (strokeHit) {
       if (!ctx.canEditFeatureKind(workingDoc, 'stroke')) return;
-      ctx.commit(applyMapEdit(workingDoc, { op: 'remove_stroke', id: strokeHit.id }), true);
+      ctx.commit(strokeHit.roadMeta ? erase2dStrokeSmart(workingDoc, strokeHit.id) : applyMapEdit(workingDoc, { op: 'remove_stroke', id: strokeHit.id }), true);
       return;
     }
     const wallHit = pickWallAt(activeFloorWorkingDoc, p.x, p.y, 12 / ctx.camRef.current.pixelsPerUnit);
@@ -317,10 +322,11 @@ export function handleUnifiedAtlasPointerDown(
     }
     const strokeHit = pickStrokeAt(activeFloorWorkingDoc, p.x, p.y, thr);
     if (strokeHit && canHitFeature(workingDoc.layers, workingDoc.layerLocks, 'stroke', { forEdit: true })) {
+      const pts = strokeHit.roadMeta ? strokeHit.roadMeta.controlPoints : strokeHit.points;
       let bestIdx = 0;
       let bestDist = Infinity;
-      for (let i = 0; i < strokeHit.points.length; i += 1) {
-        const d = Math.hypot(strokeHit.points[i][0] - p.x, strokeHit.points[i][1] - p.y);
+      for (let i = 0; i < pts.length; i += 1) {
+        const d = Math.hypot(pts[i][0] - p.x, pts[i][1] - p.y);
         if (d < bestDist) {
           bestDist = d;
           bestIdx = i;
@@ -369,6 +375,26 @@ export function handleUnifiedAtlasPointerDown(
     return;
   }
 
+  if (ctx.tool === 'road' && material !== 'wasser' && ctx.roadDraftRef && ctx.setRoadDraft && ctx.setRoadCursor) {
+    if (!ctx.canEditFeatureKind(workingDoc, 'stroke')) return;
+    if (e.detail >= 2) {
+      const pts = ctx.roadDraftRef.current;
+      if (pts.length >= 2) {
+        ctx.roadDraftRef.current = [];
+        ctx.commit(commit2dSplineRoad(workingDoc, uid(), pts, ctx.brushWidth(), activeFloorLevel), true);
+        ctx.setRoadDraft([]);
+        ctx.setRoadCursor(null);
+      }
+      return;
+    }
+    const built = build2dSplineRoadPreview(workingDoc, ctx.roadDraftRef.current, [p.x, p.y], ctx.brushWidth(), !e.shiftKey);
+    ctx.roadDraftRef.current = built.effectiveControlPoints;
+    ctx.setRoadDraft(built.effectiveControlPoints);
+    ctx.setRoadCursor(built.snappedCursor);
+    ctx.refresh();
+    return;
+  }
+
   if (ctx.tool === 'brush' || ctx.tool === 'road') {
     if (!ctx.canEditFeatureKind(workingDoc, 'stroke')) return;
     const id = uid();
@@ -403,6 +429,10 @@ export function handleUnifiedAtlasPointerMove(
 ): void {
   const p = ctx.worldFromEvent(e);
   ctx.setCoords(`X ${p.x.toFixed(1)} · Y ${p.y.toFixed(1)}`);
+  if (ctx.tool === 'road' && ctx.material !== 'wasser' && ctx.setRoadCursor) {
+    ctx.setRoadCursor([p.x, p.y]);
+    ctx.refresh();
+  }
   const drag = ctx.dragRef.current;
   if (!drag) return;
   const { workingDoc, activeFloorWorkingDoc } = ctx;
@@ -427,7 +457,16 @@ export function handleUnifiedAtlasPointerMove(
     return;
   }
   if (drag.mode === 'move_stroke_point') {
-    ctx.onDocChange(applyMapEdit(workingDoc, { op: 'move_stroke_point', id: drag.id, index: drag.index, x: p.x, y: p.y }));
+    const target = workingDoc.strokes.find((s) => s.id === drag.id);
+    if (target?.roadMeta) {
+      const hf = workingDoc.heightfield && !workingDoc.heightfield.biomeOnly ? workingDoc.heightfield : null;
+      ctx.onDocChange(moveAtlasRoadControlPoint(workingDoc, drag.id, drag.index, p.x, p.y, {
+        sampleY: (wx, wz) => (hf ? sampleHeightfield(hf, wx, wz) : 0),
+        waterLevel: hf?.waterLevel ?? 0,
+      }));
+    } else {
+      ctx.onDocChange(applyMapEdit(workingDoc, { op: 'move_stroke_point', id: drag.id, index: drag.index, x: p.x, y: p.y }));
+    }
     ctx.refresh();
     return;
   }

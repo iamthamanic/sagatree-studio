@@ -16,11 +16,14 @@ import {
   MagnifyingGlass,
   Mountains,
   PaintBrush,
+  Path,
   Resize,
   Stamp,
   UserCircle,
   Waves,
 } from '@phosphor-icons/react';
+import { AtlasThreeRoadToolPanel } from './AtlasThreeRoadToolPanel';
+import type { AtlasThreeRoadSplineController } from './useAtlasThreeRoadSpline';
 import {
   Select,
   SelectContent,
@@ -98,6 +101,7 @@ export type AtlasThreeWorldbuildingPanelsProps = {
   readonly setStampSize: Dispatch<SetStateAction<number>>;
   readonly prefabAngleDeg: number;
   readonly setPrefabAngleDeg: Dispatch<SetStateAction<number>>;
+  readonly road: AtlasThreeRoadSplineController;
 };
 
 export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPanelsProps) {
@@ -109,7 +113,7 @@ export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPane
     biomeWidth, setBiomeWidth, conformRoadOnPaint, setConformRoadOnPaint, prefabSearch, setPrefabSearch,
     prefabCategory, setPrefabCategory, filteredPrefabs, selectedPrefabId, setSelectedPrefabId,
     activePrefabDef, prefabVariantId, setPrefabVariantId, prefabSeed, setPrefabSeed,
-    stampSize, setStampSize, prefabAngleDeg, setPrefabAngleDeg,
+    stampSize, setStampSize, prefabAngleDeg, setPrefabAngleDeg, road,
   } = props;
   return (
     <>
@@ -174,11 +178,12 @@ export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPane
                         {t('editors.atlas.terrainBiomesDesc')}
                       </p>
                     </div>
-                    <div className="grid grid-cols-2 gap-1.5">
+                    <div className="grid grid-cols-3 gap-1">
                       {(
                         [
                           { id: 'height', label: t('editors.atlas.terrainTool'), Icon: Mountains, editOnly: true },
                           { id: 'biome', label: t('editors.atlas.biomeTool'), Icon: PaintBrush, editOnly: true },
+                          { id: 'road', label: t('editors.atlas.roadTool'), Icon: Path, editOnly: true },
                         ] as const
                       ).map(({ id, label, Icon, editOnly }) => (
                         <button
@@ -299,6 +304,11 @@ export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPane
                   </div>
                 </section>
               </div>
+
+              {/* Contextual Tool Options: Spline Road (#1500 / #1485) */}
+              {activeTool === 'road' && canEdit && !isPlayerView ? (
+                <AtlasThreeRoadToolPanel road={road} t={t} />
+              ) : null}
 
               {/* Contextual Tool Options: Heightfield Sculpt */}
               {activeTool === 'height' && canEdit && !isPlayerView ? (
