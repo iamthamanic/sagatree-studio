@@ -1,7 +1,7 @@
 # Composition Gate — mp-1479-sync-timer-optimistic-tokens
 
-- HEAD_SHA: a3c99e6191ef8470127a69d6f18fb5e80f3469b1
-- BASE_SHA: 335abc23ad10291f3716bc38e5fe82353a441690
+- HEAD_SHA: 14f791daa9110a88f6ef8a1bedb86d405e9f31d8
+- BASE_SHA: 2eab508c17115cdfa34ecfaa3f0a2cf8caeb7feb
 - Date: 2026-12-29
 - HOP_DIGEST: b0446144c2ffd3ac3083d346916dac1f7ddeef3fcd81f8147af6dad35222b348
 - Acceptance tier: product-e2e
@@ -42,6 +42,6 @@ n/a
 - `node --experimental-strip-types --test scripts/mp-1479-timer-optimistic-board.self-test.mjs`: **5/5 PASS**
 - `node --experimental-strip-types scripts/mp-u05-board-2d.self-test.mjs`: **4/4 PASS**
 - `e2e/mp-1479-timer-optimistic-board.spec.ts`, `e2e/mp-u05-board-2d.spec.ts` (post-merge + Codex P2 fix, `--workers=1 --retries=0`): **2/2 PASS (17.5s)** (`MP-U05` sync `50ms`); prior full batch incl. `e2e/tool-02-live-toolbox-and-setup-shortcuts.spec.ts`: **3/3 PASS (30.9s)** (`Element.prototype.animate` spy confirmed `> 0` default and `0` reduced motion)
-- `STACK_MIGRATION_PYTHON=/usr/bin/python3 npm run test-gate` (post-merge + Codex P2 fix): **PASS** (`secrets clean`, `critical=0, high=0, moderate=1, low=0`, `uncleared=0`, `933` assets inventoried)
+- `STACK_MIGRATION_PYTHON=/usr/bin/python3 npm run test-gate` (post-merge `#1519` + Codex P2 fix): **PASS** (`security-guardrails-check` PASS, `security-guardrails.test.ts` 8/8 PASS, `secrets clean`, `critical=0, high=0, moderate=1, low=0`, `uncleared=0`, `933` assets inventoried)
 - `edge-infra-contracts/*` + `mig-002.json` (`edge-infra-contracts/inventory.json` SHA-256 `2e077a42ddc9b3c4654ad7487b21f79658aa809703141566ef29f9a4ed86acdd`) + `stack-migration-issue-contracts` refreshed; `.qa/intake/rpc-contracts/` untouched.
 - Zero forbidden paths touched (`src/app/character/**`, `src/app/world/atlas/**`, `src/app/library/**`, `src/lib/devtrack.ts`, `server/src/auth/**`).
