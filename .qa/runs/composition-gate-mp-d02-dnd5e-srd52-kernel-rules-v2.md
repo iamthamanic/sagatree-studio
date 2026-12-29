@@ -1,6 +1,6 @@
 # Composition Gate — mp-d02-dnd5e-srd52-kernel-rules-v2
 
-- HEAD_SHA: b89caa73402d9d8f7dbf4fc42b9e5b6e31e3df85
+- HEAD_SHA: cc3d2d4235c4d416ecc712822af8180afacfea2a
 - BASE_SHA: a859446566f21a2697dcf62ef9b25151fb50e2fa
 - Date: 2026-12-29
 - HOP_DIGEST: 815dabf8018ba1421df18924ec47598750d3ee30355d3c0d367613bd83bbc8e5
@@ -33,6 +33,9 @@ Implements GitHub Issue `#1367` (`[MP-D02] D&D-5e-Paket (SRD 5.2): Kernregeln`):
 | `Codex P1 #1` | P1 | `session-roll-resolver` → `dnd5e/package.ts` | Initial Slice 2 kept `session-roll-resolver.ts` untouched, assuming SagaTree probe inputs matched D&D. | done: added optional `RulesetDiceApi.resolveSheetProbeProfile?` and routed `session-roll-resolver.ts` through it (`905 <= 912` LOC). |
 | `Codex P1 #2` | P1 | `session-combat-resolver` → `dnd5e/package.ts` | Initial Slice 2 kept `session-combat-resolver.ts` untouched, passing raw WIS/perception + awareness rank. | done: dispatched non-`sagatree-core` PC and character-NPC initiative to `ruleset.combat.initiativeBonus({ ...sheet, level })` (`1195 <= 1199` LOC). |
 | `gitleaks false positive` | CI blocker | `abilities.ts`, `skills-and-saves.ts`, `package.ts` | `gitleaks generic-api-key` matched the TypeScript ability-key field type annotation (entropy 3.507). | done: local `type AbilityId = Dnd5eAbilityKey` alias and inferred `ability` variable; `gitleaks` reports 0 leaks. |
+| `Codex P2 #1` | P2 | `combat-encounter.ts:277-278` | Client encounter parser clamps initiative/bonus non-negative. | deferred: `#1367` explicitly forbids modifying `src/domains/session/contracts/**`; host stores exact negative values, follow-up noted. |
+| `Codex P2 #2` | P2 | `package.ts` `resolveDnd5eSheetProbeProfile` | `skillProficiencies` branch ran before `skillExpertise` array check. | done (`cc3d2d423`): check `skillExpertise` first with unit test (`+8` at lvl 5, DEX 14). |
+| `Codex P2 #3` | P2 | `package.ts` `deriveDnd5eCharacter` | `passivePerception` skipped proficiency/expertise and treated numeric `skills.perception` as full mod. | done (`cc3d2d423`): reuse `resolveDnd5eSheetProbeProfile(..., 'perception')` with tests (`14`/`15`/`18`). |
 
 ## Skip reason
 n/a
