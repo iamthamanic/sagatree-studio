@@ -17,7 +17,9 @@ sources:
   - scripts/atlas-1498-s1-csm-clouds-idle.self-test.mjs
   - scripts/atlas-1498-s2-dirty-bake-coast-water.self-test.mjs
   - scripts/atlas-1498-s3-impostors-grass-overlays.self-test.mjs
-  - PR #1402..#1509 (+ #1498 Slice 3)
+  - scripts/atlas-city-ground-streets-blockfront.self-test.mjs
+  - scripts/atlas-regional-architecture-kit.self-test.mjs
+  - PR #1402..#1513 (+ Regional Kit Slice 2)
 ---
 
 # Atlas 3D Stack & Terra Cona Slices
@@ -148,6 +150,13 @@ World-agnostic city/settlement blueprint system covering all **207 Terra Cona pl
 | Slice 2 | `#1509` (`035eac06d`) | `atlas-three-terrain-bake.ts` (`431` LOC): incremental dirty-chunk/dirty-rect horizon/hillshade AO + cross-chunk padded signed coast SDF + cavity (single padded `scratch.h` buffer), terrain shader `-v22` (`9+1` custom samplers / `15/16` worst-case `high`) with distance-faded near micro-detail & wet shoreline, and SDF-driven turquoise shallow water, surf foam & analytical Fresnel (`2` samplers, `0` SSR) |
 | Slice 3 | `feat/atlas-1498-s3-impostors-grass-overlays-readability` | `atlas-three-octahedral-forest.ts` (`415` LOC, 4-archetype `SolavisOctahedralImpostorBuilder` atlases, static non-swaying bake mat, `uPostFxActive` guard, bubble/opacity dither cutout, software-GL fallback, deduped load/error listeners), `atlas-three-grass-tufts.ts` (`378 < 400` LOC, crossed grass blades strictly biomes `1\|2`, smooth `uZoomFade` `135..165`, `high: 2600` / `balanced: 1300` / `lite: 0`, wind-synced, `prefers-reduced-motion` aware), `atlas-three-view-curves.ts` (`143` LOC, continuous zoom/pitch fades & subtle diorama tilt-shift `<= 0.30` `high` / `<= 0.20` `balanced`), dedicated Post-PostFX layer-1 overlay pass in `atlas-three-runtime-fx.ts` (`632` LOC, `gridMesh` in layer 1 in `topDown` with `GRID_FRAGMENT` `uPostFxActive` guard; `depthTest: false` gizmo/brush leaves only; oblique depth preserved), and `SolavisDynamicResolutionController` (starts disabled, disabled indoors/`lite`/SW, `reset()` on re-enable, consecutive full-rate non-resize frame gating) |
 
+## City-Ground, Connected-Streets & Regional Architecture Kit (207 Places)
+
+| Slice | PR | Key Outcome |
+| --- | --- | --- |
+| Slice 1 | `#1513` (`8ddb81141`) | Unified culture-calibrated city ground (`atlas-three-terrain-shader.ts` `-v23`, `0` new samplers), smooth `shoreFade` urban-core terracing, precomputed 207-place hub resolver, merged terrain-conforming street/canal ribbons (`atlas-three-city-ground-streets.ts`), radial-grid plazas, dry-land-verified short overland connectors, chamfered 8-sided foundation plinths, spatial bucket lot distribution, and 23-capital harmonious palettes |
+| Slice 2 | `feat/atlas-regional-modular-architecture-kit` | Reproducible Blender 5.0.1 generator (`scripts/blender/build-regional-city-houses.py`) shipping **20 CC0-1.0 regional building modules** (`5` families × `4`, `game/*.glb` + simplified `lod1/*.glb` `<= 35%` tris + `192×192` Cycles `thumbs/*.webp`, `1,203 KB` total, `0` Meshy credits, `uncleared=0` under tightened `atlas-regional-architecture-kit-cc0` regex). Catalog expanded `54 → 74` (`src/domains/world/terra-cona/terra-cona-regional-kit-catalog.ts`); `CITY_BLUEPRINT_ASSET_MAPPING_VERSION = 3` restores West-African `p5-af-*` fabric, eliminates `Biton Axa` Slavic `p3-st-*` leaks, filters `infra`/landmark assets out of regular building lots (`0` pier floods, `<= 5%` landmarks), runs zone/role overrides before generic `PROTO_GLB_CANDIDATES`, enforces `<= 55%` single-asset monotony across all 23 capitals (`maxTopShare=50.9%` @ `14-deburis`), and drops worst-case capital preload (`6.67 MB → 6.34 MB`) |
+
 ## Related Tests & Pitfalls
 - Product isolated WebGL journey: `scripts/stack-migration-db/atlas-product.spec.ts` (see [`../pitfalls/ci-and-testing.md`](../pitfalls/ci-and-testing.md)).
-- Self-tests: `scripts/atlas-slice1-scale-pbr-nature.self-test.mjs` .. `scripts/atlas-slice5-1429-high-realism.self-test.mjs`, `scripts/atlas-slice7-variety-rivers-volcano.self-test.mjs`, `scripts/atlas-1498-s1-csm-clouds-idle.self-test.mjs`, `scripts/atlas-1498-s2-dirty-bake-coast-water.self-test.mjs`, `scripts/atlas-1498-s3-impostors-grass-overlays.self-test.mjs`, `scripts/terra-cona-map-calibration.self-test.mjs`, `scripts/atlas-world-rules.self-test.mjs`, `scripts/solavis-07-world-core.self-test.mjs`, `scripts/atlas-three-workstation.self-test.mjs`, `scripts/atlas-three-authoring-lod.self-test.mjs`.
+- Self-tests: `scripts/atlas-slice1-scale-pbr-nature.self-test.mjs` .. `scripts/atlas-slice5-1429-high-realism.self-test.mjs`, `scripts/atlas-slice7-variety-rivers-volcano.self-test.mjs`, `scripts/atlas-1498-s1-csm-clouds-idle.self-test.mjs`, `scripts/atlas-1498-s2-dirty-bake-coast-water.self-test.mjs`, `scripts/atlas-1498-s3-impostors-grass-overlays.self-test.mjs`, `scripts/atlas-city-ground-streets-blockfront.self-test.mjs`, `scripts/atlas-regional-architecture-kit.self-test.mjs`, `scripts/terra-cona-map-calibration.self-test.mjs`, `scripts/atlas-world-rules.self-test.mjs`, `scripts/solavis-07-world-core.self-test.mjs`, `scripts/atlas-three-workstation.self-test.mjs`, `scripts/atlas-three-authoring-lod.self-test.mjs`.

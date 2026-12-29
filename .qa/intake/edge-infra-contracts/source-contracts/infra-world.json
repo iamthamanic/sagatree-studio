@@ -931,11 +931,11 @@
     },
     {
       "path": "src/domains/world/terra-cona/terra-cona-asset-metadata.ts",
-      "sha256": "c8cd97742ddbb047a6884c905404fd06473082c6b1d369ef126dd21afbf773f4"
+      "sha256": "5be0c0e46032aade9d438abb154736edd46d0c8f5f1791cf594190b9d4161ed1"
     },
     {
       "path": "src/domains/world/terra-cona/terra-cona-blueprint-asset-mapper.ts",
-      "sha256": "dab6a718b43c743ea5af2cb12c08f00cd21b006c3754e450a748aa02bd934945"
+      "sha256": "c2026528b74dcb93bf034e3d08273da87620ec21501aa06650640f5f9f0285d7"
     },
     {
       "path": "src/domains/world/terra-cona/terra-cona-building-interior.ts",
@@ -943,7 +943,7 @@
     },
     {
       "path": "src/domains/world/terra-cona/terra-cona-canonical-world.ts",
-      "sha256": "ee80f495a20c609d8bb4feda940f378b3159bbdd20a19e91e897f5a59c3c36ef"
+      "sha256": "e085e4fbb97b657ee4755e5f9f2de113038094190c066d9c617503f74b371b6b"
     },
     {
       "path": "src/domains/world/terra-cona/terra-cona-cartography-lod.ts",
@@ -996,6 +996,10 @@
     {
       "path": "src/domains/world/terra-cona/terra-cona-political-map.ts",
       "sha256": "9e886fbb6448c48092558b8f5a4977da9790d732902fa0f452fd6f7e557c8a8d"
+    },
+    {
+      "path": "src/domains/world/terra-cona/terra-cona-regional-kit-catalog.ts",
+      "sha256": "f91b0871b31a0c361d6588b301e526917a28a7940fc170eb5caf4a9ed4b2e71e"
     },
     {
       "path": "src/domains/world/terra-cona/terra-cona-tiles.ts",
@@ -5931,24 +5935,24 @@
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaBuildingArchetype",
       "path": "src/domains/world/terra-cona/terra-cona-asset-metadata.ts",
-      "line": 9,
-      "endLine": 23,
+      "line": 11,
+      "endLine": 25,
       "text": "export type TerraConaBuildingArchetype =\n  | 'tavern'\n  | 'smithy'\n  | 'temple_cathedral'\n  | 'townhouse'\n  | 'canal_house'\n  | 'warehouse'\n  | 'market_hall'\n  | 'palace_civic'\n  | 'fortress_gate'\n  | 'cottage'\n  | 'tower'\n  | 'manor'\n  | 'academy_guild'\n  | 'harbor_infra';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaRoofStyle",
       "path": "src/domains/world/terra-cona/terra-cona-asset-metadata.ts",
-      "line": 25,
-      "endLine": 34,
+      "line": 27,
+      "endLine": 36,
       "text": "export type TerraConaRoofStyle =\n  | 'gable'\n  | 'hip'\n  | 'dome'\n  | 'spire'\n  | 'flat_terrace'\n  | 'pagoda'\n  | 'thatch_felt'\n  | 'stepped'\n  | 'open_infra';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaAssetPhysicalMeta",
       "path": "src/domains/world/terra-cona/terra-cona-asset-metadata.ts",
-      "line": 36,
-      "endLine": 43,
+      "line": 38,
+      "endLine": 45,
       "text": "export type TerraConaAssetPhysicalMeta = {\n  readonly widthM: number;\n  readonly depthM: number;\n  readonly heightM: number;\n  readonly archetype: TerraConaBuildingArchetype;\n  readonly roofStyle: TerraConaRoofStyle;\n  readonly defaultBasement: boolean;\n};"
     },
     {
@@ -6019,64 +6023,64 @@
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaGeoType",
       "path": "src/domains/world/terra-cona/terra-cona-canonical-world.ts",
-      "line": 30,
-      "endLine": 30,
+      "line": 31,
+      "endLine": 31,
       "text": "export type TerraConaGeoType = 'festland' | 'insel' | 'halbinsel' | 'halbinsel / fjord' | 'insel wie tasmanien';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaStylePackId",
       "path": "src/domains/world/terra-cona/terra-cona-canonical-world.ts",
-      "line": 32,
-      "endLine": 44,
+      "line": 33,
+      "endLine": 45,
       "text": "export type TerraConaStylePackId =\n  | 'euro-civic'\n  | 'euro-canal'\n  | 'mediterranean'\n  | 'desert-gulf'\n  | 'japan-harbor'\n  | 'steppe-slavic'\n  | 'latam-colonial'\n  | 'west-africa'\n  | 'orkland'\n  | 'elven-paris'\n  | 'nordic-lakes'\n  | 'port-harbor';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaRealm",
       "path": "src/domains/world/terra-cona/terra-cona-canonical-world.ts",
-      "line": 46,
-      "endLine": 70,
+      "line": 47,
+      "endLine": 71,
       "text": "export type TerraConaRealm = {\n  readonly id: number;\n  readonly name: string;\n  readonly capital: string;\n  readonly size: string;\n  readonly geoType: string;\n  readonly refCountry: string;\n  readonly refCity: string;\n  readonly biome: string;\n  readonly peoples: string;\n  readonly architecture: string;\n  readonly secondaryTowns: string;\n  readonly dungeonsPois: string;\n  readonly hooks: string;\n  readonly nature: string;\n  readonly stylePack: TerraConaStylePackId;\n  readonly styleNote: string;\n  readonly capitalX: number;\n  readonly capitalY: number;\n  readonly realmX: number;\n  readonly realmY: number;\n  readonly cityRadiusWu: number;\n  readonly landmarkIds: readonly string[];\n  readonly fabricIds: readonly string[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaGeographyKind",
       "path": "src/domains/world/terra-cona/terra-cona-canonical-world.ts",
-      "line": 72,
-      "endLine": 72,
+      "line": 73,
+      "endLine": 73,
       "text": "export type TerraConaGeographyKind = 'See' | 'Fluss' | 'Gebirge' | 'Vulkan / Gebirge' | 'Vulkan';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaGeographyFeature",
       "path": "src/domains/world/terra-cona/terra-cona-canonical-world.ts",
-      "line": 74,
-      "endLine": 82,
+      "line": 75,
+      "endLine": 83,
       "text": "export type TerraConaGeographyFeature = {\n  readonly id: string;\n  readonly name: string;\n  readonly kind: TerraConaGeographyKind;\n  readonly region: string;\n  readonly description: string;\n  readonly x: number;\n  readonly y: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaAssetStyleGroup",
       "path": "src/domains/world/terra-cona/terra-cona-canonical-world.ts",
-      "line": 84,
-      "endLine": 91,
+      "line": 85,
+      "endLine": 92,
       "text": "export type TerraConaAssetStyleGroup =\n  | 'europa'\n  | 'mittelmeer'\n  | 'japan'\n  | 'steppe'\n  | 'latam'\n  | 'afrika'\n  | 'orkland';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaAssetDef",
       "path": "src/domains/world/terra-cona/terra-cona-canonical-world.ts",
-      "line": 93,
-      "endLine": 108,
+      "line": 94,
+      "endLine": 109,
       "text": "export type TerraConaAssetDef = {\n  readonly id: string;\n  readonly pack: string;\n  readonly role: 'fabric' | 'landmark' | 'infra';\n  readonly styleGroup: TerraConaAssetStyleGroup;\n  readonly labelDe: string;\n  readonly thumbnailUrl: string;\n  readonly gameUrl: string;\n  readonly lod1Url: string;\n  readonly widthM: number;\n  readonly depthM: number;\n  readonly heightM: number;\n  readonly archetype: TerraConaBuildingArchetype;\n  readonly roofStyle: TerraConaRoofStyle;\n  readonly defaultBasement: boolean;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaAtlasLabel",
       "path": "src/domains/world/terra-cona/terra-cona-canonical-world.ts",
-      "line": 631,
-      "endLine": 638,
+      "line": 633,
+      "endLine": 640,
       "text": "export type TerraConaAtlasLabel = {\n  readonly id: string;\n  readonly text: string;\n  readonly x: number;\n  readonly y: number;\n  readonly kind: 'state' | 'capital' | 'geography';\n  readonly rank: number;\n};"
     },
     {
@@ -6470,6 +6474,54 @@
       "line": 37,
       "endLine": 37,
       "text": "type Rgb = readonly [number, number, number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "RegionalKitStyleGroup",
+      "path": "src/domains/world/terra-cona/terra-cona-regional-kit-catalog.ts",
+      "line": 11,
+      "endLine": 18,
+      "text": "type RegionalKitStyleGroup =\n  | 'europa'\n  | 'mittelmeer'\n  | 'japan'\n  | 'steppe'\n  | 'latam'\n  | 'afrika'\n  | 'orkland';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "RegionalKitArchetype",
+      "path": "src/domains/world/terra-cona/terra-cona-regional-kit-catalog.ts",
+      "line": 20,
+      "endLine": 34,
+      "text": "type RegionalKitArchetype =\n  | 'tavern'\n  | 'smithy'\n  | 'temple_cathedral'\n  | 'townhouse'\n  | 'canal_house'\n  | 'warehouse'\n  | 'market_hall'\n  | 'palace_civic'\n  | 'fortress_gate'\n  | 'cottage'\n  | 'tower'\n  | 'manor'\n  | 'academy_guild'\n  | 'harbor_infra';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "RegionalKitRoofStyle",
+      "path": "src/domains/world/terra-cona/terra-cona-regional-kit-catalog.ts",
+      "line": 36,
+      "endLine": 45,
+      "text": "type RegionalKitRoofStyle =\n  | 'gable'\n  | 'hip'\n  | 'dome'\n  | 'spire'\n  | 'flat_terrace'\n  | 'pagoda'\n  | 'thatch_felt'\n  | 'stepped'\n  | 'open_infra';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "RegionalKitMetaEntry",
+      "path": "src/domains/world/terra-cona/terra-cona-regional-kit-catalog.ts",
+      "line": 47,
+      "endLine": 54,
+      "text": "type RegionalKitMetaEntry = {\n  readonly widthM: number;\n  readonly depthM: number;\n  readonly heightM: number;\n  readonly archetype: RegionalKitArchetype;\n  readonly roofStyle: RegionalKitRoofStyle;\n  readonly defaultBasement: boolean;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "RegionalKitAssetEntry",
+      "path": "src/domains/world/terra-cona/terra-cona-regional-kit-catalog.ts",
+      "line": 56,
+      "endLine": 71,
+      "text": "export type RegionalKitAssetEntry = {\n  readonly id: string;\n  readonly pack: 'regional-kit-cc0';\n  readonly role: 'fabric';\n  readonly styleGroup: RegionalKitStyleGroup;\n  readonly labelDe: string;\n  readonly thumbnailUrl: string;\n  readonly gameUrl: string;\n  readonly lod1Url: string;\n  readonly widthM: number;\n  readonly depthM: number;\n  readonly heightM: number;\n  readonly archetype: RegionalKitArchetype;\n  readonly roofStyle: RegionalKitRoofStyle;\n  readonly defaultBasement: boolean;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "Spec",
+      "path": "src/domains/world/terra-cona/terra-cona-regional-kit-catalog.ts",
+      "line": 73,
+      "endLine": 83,
+      "text": "type Spec = readonly [\n  id: string,\n  styleGroup: RegionalKitStyleGroup,\n  labelDe: string,\n  widthM: number,\n  depthM: number,\n  heightM: number,\n  archetype: RegionalKitArchetype,\n  roofStyle: RegionalKitRoofStyle,\n  defaultBasement: boolean,\n];"
     },
     {
       "kind": "TypeAliasDeclaration",

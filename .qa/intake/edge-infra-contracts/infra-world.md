@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `15c73fd4edd3ad56895e7016a4d4dde101331ccab354eca524bb361f863a2823`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `714ecb1add1490edc02b6fea18db06552ef7722a0cc6c80fc7c6449a3c269796`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -25002,10 +25002,10 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/terra-cona/hierarchy-plan.ts` | `d7775ff9d2870348ce8e610de7f62ccd3f8e15a76050aa5da9d6e2c0ead9ba72` |
 | `src/domains/world/terra-cona/index.ts` | `5d293c53aac9fe53ed3a93a000523142b4b652a88f6a8879f966f7b0ad98d6c9` |
 | `src/domains/world/terra-cona/role-placement.ts` | `5d22c5eddfd0d428a7bfc956bc8c706b686424228cb032cb3175ff9f4d33e243` |
-| `src/domains/world/terra-cona/terra-cona-asset-metadata.ts` | `c8cd97742ddbb047a6884c905404fd06473082c6b1d369ef126dd21afbf773f4` |
-| `src/domains/world/terra-cona/terra-cona-blueprint-asset-mapper.ts` | `dab6a718b43c743ea5af2cb12c08f00cd21b006c3754e450a748aa02bd934945` |
+| `src/domains/world/terra-cona/terra-cona-asset-metadata.ts` | `5be0c0e46032aade9d438abb154736edd46d0c8f5f1791cf594190b9d4161ed1` |
+| `src/domains/world/terra-cona/terra-cona-blueprint-asset-mapper.ts` | `c2026528b74dcb93bf034e3d08273da87620ec21501aa06650640f5f9f0285d7` |
 | `src/domains/world/terra-cona/terra-cona-building-interior.ts` | `3af6dd8715ba5acf82c1ab421039751ed394d70120ec4c1f586c9489502ff33a` |
-| `src/domains/world/terra-cona/terra-cona-canonical-world.ts` | `ee80f495a20c609d8bb4feda940f378b3159bbdd20a19e91e897f5a59c3c36ef` |
+| `src/domains/world/terra-cona/terra-cona-canonical-world.ts` | `e085e4fbb97b657ee4755e5f9f2de113038094190c066d9c617503f74b371b6b` |
 | `src/domains/world/terra-cona/terra-cona-cartography-lod.ts` | `6afa30bfc94bdb27a2c6d85ab65c569407925aea9fac93d9ec6c8a785f6c9f23` |
 | `src/domains/world/terra-cona/terra-cona-city-blueprint-places-data.ts` | `290abb55b7bf422064a02c70f4ca25e87feb6e78e5c3a98833a5f56c5e48c234` |
 | `src/domains/world/terra-cona/terra-cona-city-blueprint-places.ts` | `07ce0557a99ffb88a41ceaf6c5c58aee8080ec734697e45d1d9238a4e532727b` |
@@ -25019,6 +25019,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/terra-cona/terra-cona-metropolis-spatial.ts` | `5b22845dd5af525e5423a02ac844e324aad17b67c112dc711d10f3ed896cac84` |
 | `src/domains/world/terra-cona/terra-cona-metropolis.ts` | `54761cfae884ae424071499751cb2ef59ce296981c9f3d0fa9388e3eb884976c` |
 | `src/domains/world/terra-cona/terra-cona-political-map.ts` | `9e886fbb6448c48092558b8f5a4977da9790d732902fa0f452fd6f7e557c8a8d` |
+| `src/domains/world/terra-cona/terra-cona-regional-kit-catalog.ts` | `f91b0871b31a0c361d6588b301e526917a28a7940fc170eb5caf4a9ed4b2e71e` |
 | `src/domains/world/terra-cona/terra-cona-tiles.ts` | `a38ee5ce20672937d149f2ccf235f6cc8e75d8488852a10330cefb261d566bed` |
 | `src/domains/world/terra-cona/terra-cona-v8-relief-data.ts` | `e54cf8d8ff4bd43270478786b6e0b57ea727e8e77398292575de9a5ea7757f6b` |
 | `src/domains/world/terra-cona/terra-cona-v8-relief.ts` | `1ed96f4146eef83bb4c3584365ca2ea0272c327a2d34813674b82d57c1ef942c` |

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import process from 'node:process';
 import { ensureLoggedIn } from './helpers/auth';
 
-test('Terra Cona building editor (54 assets, rename/swap/rotate/scale/move/delete/place + Undo/Redo + reload) & world POIs', async ({
+test('Terra Cona building editor (74 assets, rename/swap/rotate/scale/move/delete/place + Undo/Redo + reload) & world POIs', async ({
   page,
 }) => {
   test.skip(
@@ -136,7 +136,7 @@ test('Terra Cona building editor (54 assets, rename/swap/rotate/scale/move/delet
     expect(tc?.customBuildings?.[0]?.id).toBe('cust:e2e_test_1');
     expect(tc?.customBuildings?.[0]?.customName).toBe('Sternenbasilika');
 
-    // Navigate to World Atlas and verify 54-asset Meshopt library inside Werkzeuge drawer
+    // Navigate to World Atlas and verify 74-asset library (54 Meshy + 20 CC0 Blender) inside Werkzeuge drawer
     await page.goto(`/sagas/${saga.projectPublicId}/world/map`);
     await expect(page.locator('[data-world-atlas-workbench]').first()).toBeVisible({
       timeout: 45_000,
@@ -147,9 +147,9 @@ test('Terra Cona building editor (54 assets, rename/swap/rotate/scale/move/delet
 
     const lib = page.locator('[data-terra-cona-asset-library]');
     await expect(lib).toBeVisible({ timeout: 15_000 });
-    await expect(lib).toContainText('54 Assets');
+    await expect(lib).toContainText('74 Assets');
     const assetButtons = await lib.locator('[data-terra-cona-place-asset]').count();
-    expect(assetButtons).toBe(54);
+    expect(assetButtons).toBe(74);
 
     // Search filter & placement arm toggle
     await lib.locator('[data-terra-cona-asset-search]').fill('gaudi');

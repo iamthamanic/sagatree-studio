@@ -1,5 +1,5 @@
 /**
- * terra-cona-world-editor.self-test — Persistent GM building edits (all 54 Meshopt assets),
+ * terra-cona-world-editor.self-test — Persistent GM building edits (all 74 catalog assets),
  * tombstones, Undo/Redo, FE/Host gmNote redaction, and dry-land secondaryTowns & dungeonsPois.
  * Location: scripts/terra-cona-world-editor.self-test.mjs
  */
@@ -46,8 +46,8 @@ const { buildTerraConaSiteBlueprint, listTerraConaWorldSites } = poiMod;
 const { isTerraConaLand } = reliefMod;
 const { buildTerraConaBuildingInteriorDoc, previewTerraConaBuildingInteriorMeta } = interiorMod;
 
-test('1) all 54 Meshopt assets valid for overrides & custom placement with clamping', () => {
-  assert.equal(TERRA_CONA_ASSET_CATALOG.length, 54, 'must expose all 54 modular Meshopt assets');
+test('1) all 74 modular assets valid for overrides & custom placement with clamping', () => {
+  assert.equal(TERRA_CONA_ASSET_CATALOG.length, 74, 'must expose all 74 modular assets');
   let state = emptyTerraConaBuildingEdits();
   for (let i = 0; i < TERRA_CONA_ASSET_CATALOG.length; i += 1) {
     const def = TERRA_CONA_ASSET_CATALOG[i];
@@ -66,7 +66,7 @@ test('1) all 54 Meshopt assets valid for overrides & custom placement with clamp
     assert.ok(added.building, `asset ${def.id} must be placeable`);
     state = added.state;
   }
-  assert.equal(state.customBuildings.length, 54);
+  assert.equal(state.customBuildings.length, 74);
 
   const ov = upsertTerraConaBuildingOverride(state, 'Dornell:0', {
     assetId: 'p7-lm-gaudi-cathedral',
@@ -157,7 +157,7 @@ test('1) all 54 Meshopt assets valid for overrides & custom placement with clamp
   });
   assert.equal(afterCustomUpdate.customBuildings[0].customName, 'Umbenannt');
   const afterCustomDel = markTerraConaBuildingDeleted(afterCustomUpdate, firstCustomId);
-  assert.equal(afterCustomDel.customBuildings.length, 53);
+  assert.equal(afterCustomDel.customBuildings.length, 73);
   const afterDoubleDel = markTerraConaBuildingDeleted(afterCustomDel, firstCustomId);
   assert.equal(afterDoubleDel.overrides[firstCustomId], undefined, 'no ghost tombstone on double-delete');
 

@@ -1,6 +1,6 @@
 /**
  * terra-cona-canonical-world.self-test — 23 realms, 23 capitals, 15 geography features,
- * 54 Meshopt assets, organic city blueprints.
+ * 74 assets (54 Meshopt + 20 CC0-1.0 Blender), organic city blueprints.
  * Location: scripts/terra-cona-canonical-world.self-test.mjs
  */
 import assert from 'node:assert/strict';
@@ -29,7 +29,7 @@ const {
 assert.equal(TERRA_CONA_REALMS.length, 23, '23 realms');
 assert.equal(new Set(TERRA_CONA_REALMS.map((r) => r.capital)).size, 23, '23 capitals');
 assert.equal(TERRA_CONA_GEOGRAPHY.length, 15, '15 geography features');
-assert.equal(TERRA_CONA_ASSET_CATALOG.length, 54, '54 modular assets');
+assert.equal(TERRA_CONA_ASSET_CATALOG.length, 74, '74 modular assets (54 Meshy + 20 CC0 Blender)');
 
 const expectedGeo = [
   'Der Edal See',
