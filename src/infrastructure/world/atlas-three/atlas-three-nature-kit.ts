@@ -490,6 +490,7 @@ export type RegionalRockScatterInput = {
   readonly sampleY: (x: number, z: number) => number;
   readonly cityExclusions: readonly { readonly x: number; readonly z: number; readonly rSq: number }[];
   readonly siteExclusions: readonly { readonly x: number; readonly z: number; readonly rSq: number }[];
+  readonly isBlocked?: (x: number, z: number) => boolean;
   readonly shadowGeo: THREE.BufferGeometry;
   readonly shadowMat: THREE.MeshBasicMaterial;
   readonly pbrMapCache?: AtlasThreePbrMapCache;
@@ -562,6 +563,7 @@ export function buildRegionalRocksGroup(
         if ((rx - ex.x) ** 2 + (rz - ex.z) ** 2 < ex.rSq) { blocked = true; break; }
       }
       if (blocked) continue;
+      if (input.isBlocked?.(rx, rz)) continue;
 
       const variant: 'boulder' | 'cliff' | 'slab' =
         slope >= 0.36 ? 'cliff' : isCoastal ? 'slab' : 'boulder';
