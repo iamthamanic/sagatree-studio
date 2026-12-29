@@ -9,10 +9,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import type { AvatarFaceTriangleStateV1, AvatarHornStyleV1, AvatarTraitGroupId, AvatarViewportOutfitMode, EquipmentHideRegion } from '../../../domains/character/avatar';
-import { resolveFacePresetTargetWeights } from '../../../domains/character/avatar';
-import { applyHornStyleToSlot, disposeHornClonedMaterials } from './avatar-horn-style-runtime';
+import { isLegacyHornEarsTraitId, resolveFacePresetTargetWeights } from '../../../domains/character/avatar';
+import { applyHornStyleToSlot, attachHornPivotToClone, disposeHornClonedMaterials, prepareHornCloneMaterials } from './avatar-horn-style-runtime';
 import { applyFacePresetWeightsToMesh } from './character-studio-model-helpers';
 import {
+  resolveModularHornAssetSpec,
   resolveModularTraitAssetSpec,
   resolveModularTraitGlbUrl,
   type ModularAssetLayerKind,
@@ -194,6 +195,7 @@ const MODULAR_TRAIT_GROUP_IDS: readonly AvatarTraitGroupId[] = [
 
 function slotKeyToTraitGroupId(slotKey: string): AvatarTraitGroupId | null {
   if (slotKey === 'inv-armor') return 'clothing';
+  if (slotKey === 'horns') return 'ears';
   if (slotKey === 'beard' || slotKey === 'eyebrows') return 'hair';
   return slotKey === 'hair' || slotKey === 'ears' || slotKey === 'clothing' || slotKey === 'accessory' ? slotKey : null;
 }
@@ -310,7 +312,7 @@ export class AvatarModularTraitsRuntime {
     this.avatarRoot = null;
     this.lastMorph = { body: {}, face: {}, age: 0 };
     this.lastSpeciesId = null; this.lastFaceTriangle = undefined;
-    this.lastMaskBits = -1;
+    this.lastMaskBits = -1; this.lastHornStyle = undefined;
     this.captureDepth = 0;
     if (!this.disposed) {
       this.emitAllIdle();
@@ -416,6 +418,7 @@ export class AvatarModularTraitsRuntime {
   async syncDesiredTraits(input: {
     traits: Partial<Record<AvatarTraitGroupId, string | undefined>>;
     beardTraitId?: string | null; eyebrowTraitId?: string | null;
+    hornTraitId?: string | null;
     equippedArmorOutfitId?: string | null;
     enabled: boolean;
   }): Promise<void> {
@@ -460,7 +463,9 @@ export class AvatarModularTraitsRuntime {
     addSlot('hair', 'hair', input.traits.hair);
     if (input.beardTraitId && input.beardTraitId !== 'none' && input.beardTraitId !== input.traits.hair) { const bSpec = resolveModularTraitAssetSpec('hair', input.beardTraitId); if (bSpec?.layerKind === 'beard') desired.push({ slotKey: 'beard', spec: bSpec, url: resolveModularTraitGlbUrl(bSpec, this.bodyVariant) }); }
     if (input.eyebrowTraitId && input.eyebrowTraitId !== 'none') { const eSpec = resolveModularTraitAssetSpec('hair', input.eyebrowTraitId); if (eSpec?.layerKind === 'eyebrows') desired.push({ slotKey: 'eyebrows', spec: eSpec, url: resolveModularTraitGlbUrl(eSpec, this.bodyVariant) }); }
-    addSlot('ears', 'ears', input.traits.ears);
+    const rawHornId = input.hornTraitId ?? (isLegacyHornEarsTraitId(input.traits.ears) ? input.traits.ears : null);
+    if (rawHornId && rawHornId !== 'none') { const hSpec = resolveModularHornAssetSpec(rawHornId); if (hSpec) desired.push({ slotKey: 'horns', spec: hSpec, url: resolveModularTraitGlbUrl(hSpec, this.bodyVariant) }); }
+    if (!isLegacyHornEarsTraitId(input.traits.ears)) addSlot('ears', 'ears', input.traits.ears);
     addSlot('accessory', 'accessory', input.traits.accessory);
 
     const traitOutfitId = input.traits.clothing;
@@ -594,6 +599,7 @@ export class AvatarModularTraitsRuntime {
             clone.visible = false;
           }
 
+          if (item.slotKey === 'horns') { attachHornPivotToClone(clone, this.hostBonesByName.get('head')); prepareHornCloneMaterials(clone); }
           this.unmountSlotKey(item.slotKey);
           this.avatarRoot.add(clone);
           const resolvedHideRegions = item.spec.hideRegionsByVariant?.[this.bodyVariant] ?? item.spec.hideRegions;

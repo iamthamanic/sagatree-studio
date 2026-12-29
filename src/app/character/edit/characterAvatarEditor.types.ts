@@ -16,6 +16,7 @@ import type { useAvatarComposition } from '../avatar/useAvatarComposition';
 import type { useAvatarEditorSurfaces } from '../avatar/useAvatarEditorSurfaces';
 import type {
   AvatarCreatorStyleV1,
+  AvatarMorphFaceKey,
   AvatarSource,
   AvatarTraitGroupId,
   AvatarV2Anatomy,
@@ -122,6 +123,7 @@ export type CharacterAvatarEditorApi = {
     productMode: GenerateProductModeId;
   }) => void;
   handleMorphChange: (next: SagaTreeAvatarMorphStateV1) => void;
+  handleFaceMorphPatch: (patch: Partial<Record<AvatarMorphFaceKey, number>>) => void;
   handleBaseTraitChange: (groupId: AvatarTraitGroupId, traitId: string) => void;
   setHairColorDirty: (value: string) => void;
   setSkinToneDirty: (value: string) => void;

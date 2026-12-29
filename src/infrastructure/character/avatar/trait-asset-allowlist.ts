@@ -108,8 +108,8 @@ const OUTFIT_SPECS: Readonly<
   'void-cloak': { hideRegions: ['torso', 'legs', 'feet'] },
 };
 
-const HEAD_PROP_IDS = ['horns-curved', 'horns-small', 'antennae'] as const;
-const ACCESSORY_PROP_IDS = ['tiara', 'eyepatch', 'goggles', 'earring', 'amulet'] as const;
+const HEAD_PROP_IDS = ['horns-curved', 'horns-small', 'horns-ram', 'antennae'] as const;
+const ACCESSORY_PROP_IDS = ['tiara', 'eyepatch', 'goggles', 'amulet'] as const;
 const CYBERWARE_IDS = [
   'optic-implant',
   'jaw-plate',
@@ -211,7 +211,7 @@ export function resolveModularTraitAssetSpec(
   }
 
   if (groupId === 'clothing') {
-    const outfit = OUTFIT_SPECS[id];
+    const outfit = Object.prototype.hasOwnProperty.call(OUTFIT_SPECS, id) ? OUTFIT_SPECS[id] : undefined;
     if (!outfit) return null;
     return {
       id,
@@ -225,13 +225,7 @@ export function resolveModularTraitAssetSpec(
   }
 
   if (groupId === 'ears' && HEAD_PROP_SET.has(id)) {
-    return {
-      id,
-      groupId,
-      layerKind: 'head-prop',
-      pathTemplate: `/assets/avatars/traits/head-props/${id}/{variant}.glb`,
-      hideRegions: [],
-    };
+    return resolveModularHornAssetSpec(id);
   }
 
   if (groupId === 'accessory') {
@@ -256,6 +250,21 @@ export function resolveModularTraitAssetSpec(
   }
 
   return null;
+}
+
+export function resolveModularHornAssetSpec(
+  hornTraitId: string | null | undefined,
+): ModularTraitAssetSpec | null {
+  const id = hornTraitId?.trim().toLowerCase() ?? '';
+  if (!id || id === 'none' || !HEAD_PROP_SET.has(id)) return null;
+  const folderId = id === 'horns-ram' ? 'horns-curved' : id;
+  return {
+    id,
+    groupId: 'ears',
+    layerKind: 'head-prop',
+    pathTemplate: `/assets/avatars/traits/head-props/${folderId}/{variant}.glb`,
+    hideRegions: [],
+  };
 }
 
 export function resolveModularTraitGlbUrl(
@@ -284,7 +293,7 @@ export function resolveInventoryArmorOutfitId(item: {
   if (cat && NON_ARMOR_CATEGORIES.has(cat)) return null;
 
   const exactId = (item.id ?? '').trim().toLowerCase();
-  if (exactId && exactId in CORE_ARMOR_ID_MAP) {
+  if (exactId && Object.prototype.hasOwnProperty.call(CORE_ARMOR_ID_MAP, exactId)) {
     return CORE_ARMOR_ID_MAP[exactId];
   }
 

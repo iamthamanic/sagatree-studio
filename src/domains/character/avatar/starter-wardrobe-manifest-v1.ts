@@ -118,12 +118,12 @@ const SHARED_PROVENANCE: AssetAuthoringProvenanceV1 = {
 };
 
 const PRIMARY_BOUNDS: readonly AvatarFitMorphBound[] = [
-  { key: 'height', min: -0.85, max: 0.85 },
-  { key: 'shoulderWidth', min: -0.85, max: 0.85 },
-  { key: 'chest', min: -0.85, max: 0.85 },
-  { key: 'waist', min: -0.85, max: 0.85 },
-  { key: 'hips', min: -0.85, max: 0.85 },
-  { key: 'build', min: -0.85, max: 0.85 },
+  { key: 'height', min: -1.0, max: 1.0 },
+  { key: 'shoulderWidth', min: -1.0, max: 1.0 },
+  { key: 'chest', min: -1.0, max: 1.0 },
+  { key: 'waist', min: -1.0, max: 1.0 },
+  { key: 'hips', min: -1.0, max: 1.0 },
+  { key: 'build', min: -1.0, max: 1.0 },
 ] as const;
 
 function assertHideRegion(value: string): EquipmentHideRegion {

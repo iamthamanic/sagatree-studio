@@ -39,12 +39,14 @@ export function MorphSliderField({
   value,
   unit,
   disabled,
+  idPrefix = 'morph',
   onChange,
 }: {
   meta: AvatarMorphParamMeta;
   value: number;
   unit: MorphUnitMode;
   disabled?: boolean;
+  idPrefix?: string;
   onChange: (value: number) => void;
 }) {
   const { t } = useLocale();
@@ -84,7 +86,7 @@ export function MorphSliderField({
   return (
     <div className="space-y-1.5" data-morph-field={meta.key}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Label htmlFor={`morph-${meta.key}`} className="inline-flex min-w-0 flex-1 items-center gap-1.5 text-sm leading-tight">
+        <Label htmlFor={`${idPrefix}-${meta.key}`} className="inline-flex min-w-0 flex-1 items-center gap-1.5 text-sm leading-tight">
           <MorphRegionIcon iconKey={spec.iconKey} className="h-[18px] w-[18px] shrink-0 text-primary" />
           <span className="break-words">{meta.labelDe}</span>
         </Label>
@@ -94,7 +96,7 @@ export function MorphSliderField({
               type="text"
               inputMode="decimal"
               aria-label={`${meta.labelDe} (${unitSuffix})`}
-              data-testid={`morph-input-${meta.key}`}
+              data-testid={`${idPrefix}-input-${meta.key}`}
               disabled={disabled}
               value={draftText}
               onChange={(e) => setDraftText(e.target.value)}
@@ -127,7 +129,7 @@ export function MorphSliderField({
         </div>
       </div>
       <Slider
-        id={`morph-${meta.key}`}
+        id={`${idPrefix}-${meta.key}`}
         aria-label={meta.labelDe}
         className="min-h-11"
         disabled={disabled}

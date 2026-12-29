@@ -170,13 +170,14 @@ try {
   const slpLoc = fs.readFileSync(path.join(root, 'src/app/character/avatar/AvatarSkinLayersPanel.tsx'), 'utf8').split('\n').length;
   assert.ok(slpLoc <= 800, `AvatarSkinLayersPanel exceeds 800 LOC (${slpLoc})`);
 
-  // 7. All 7 UI slider components mount LookSliderIcon and every literal iconKey exists
+  // 7. All 8 UI slider components mount LookSliderIcon and every literal iconKey exists
   for (const rel of [
     'src/app/character/avatar/MorphSliderField.tsx',
     'src/app/character/avatar/DndHeightAndAgeControls.tsx',
     'src/app/character/avatar/AvatarCreatorStylePanels.tsx',
     'src/app/character/avatar/AvatarHairStudioSection.tsx',
     'src/app/character/avatar/AvatarHornStudioPanel.tsx',
+    'src/app/character/avatar/AvatarPiercingStudioPanel.tsx',
     'src/app/character/avatar/AvatarSkinLayersPanel.tsx',
     'src/app/character/avatar/RuneTattooDrawingPad.tsx',
   ]) {

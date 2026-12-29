@@ -123,7 +123,8 @@ test('CC-03: modular Fantasy Hero, Cyberpunk Character, feminine fit & BG3 toggl
 
   // Select modular 3D traits: braided hair, curved horns, Mage Robe
   await selectTraitCard(page, 'hair', 'braided');
-  await selectTraitCard(page, 'ears', 'horns-curved');
+  await page.getByTestId('horn-equip-horns-curved').scrollIntoViewIfNeeded();
+  await page.getByTestId('horn-equip-horns-curved').click();
   await selectTraitCard(page, 'clothing', 'robe');
   await page.getByRole('button', { name: /Ganzkörper|Full/i }).first().click();
   await waitForCanvasSettle(page, 3000);
@@ -174,7 +175,8 @@ test('CC-03: modular Fantasy Hero, Cyberpunk Character, feminine fit & BG3 toggl
   await page.getByRole('alertdialog').getByRole('button', { name: /Übernehmen|Preset anwenden/i }).click();
   await page.getByTestId('hair-base-hex-input').fill('#1E293B');
   await selectTraitCard(page, 'hair', 'data-cables');
-  await selectTraitCard(page, 'ears', 'antennae');
+  await page.getByTestId('horn-equip-antennae').scrollIntoViewIfNeeded();
+  await page.getByTestId('horn-equip-antennae').click();
   await selectTraitCard(page, 'accessory', 'optic-implant');
   // Also enable CC-02 facial cyberware seams on the Cyberpunk character
   const addCyberLayer = page.getByTestId('add-skin-layer-cyberware_seams');
