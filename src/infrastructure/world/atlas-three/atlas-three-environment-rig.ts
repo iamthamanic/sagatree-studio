@@ -145,6 +145,7 @@ export function createAtlasThreeEnvironmentRig(): AtlasThreeEnvironmentRig {
       uColor: { value: new THREE.Color('#06b6d4') },
       uFocus: { value: new THREE.Vector2(500, 500) },
       uSpan: { value: 220 },
+      uPostFxActive: { value: 0.0 },
     },
   });
   const gridGeo = new THREE.PlaneGeometry(8000, 8000, 1, 1);

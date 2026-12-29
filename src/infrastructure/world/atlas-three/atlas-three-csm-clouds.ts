@@ -15,6 +15,10 @@ import {
   type SolavisColorGradingParams,
   type SolavisQualityTier,
 } from '../../solavis-engine';
+import {
+  applyViewCurvesToColorGrading,
+  evaluateAtlasViewCurves,
+} from './atlas-three-view-curves';
 import type { AtlasThreeLightingMode } from './atlas-three-runtime-shaders';
 
 export type AtlasFantasyLightingPresetId = 'day' | 'golden_hour' | 'morning_mist' | 'moonlight';
@@ -40,19 +44,34 @@ export function resolveAtlasColorGradingParams(params: {
   readonly lightingMode: AtlasThreeLightingMode;
   readonly indoor: boolean;
   readonly political: boolean;
+  readonly topDown?: boolean;
+  readonly viewSpan?: number;
+  readonly pitchRad?: number;
+  readonly reducedMotion?: boolean;
   readonly weather?: 'clear' | 'rain' | 'storm';
   readonly fog?: 'clear' | 'mist' | 'dense';
 }): SolavisColorGradingParams {
   if (params.presetId === 'lite' || params.indoor || params.political) {
     return { enabled: false, contrast: 1, saturation: 1, warmth: 0, exposureBias: 0, shadowLift: 0, tiltShiftStrength: 0 };
   }
-  if (params.lightingMode === 'evening') return ATLAS_FANTASY_LIGHTING_PRESETS.golden_hour.grading;
-  if (params.lightingMode === 'night') return ATLAS_FANTASY_LIGHTING_PRESETS.moonlight.grading;
-  if (params.fog === 'mist' || params.fog === 'dense') return ATLAS_FANTASY_LIGHTING_PRESETS.morning_mist.grading;
-  if (params.weather === 'rain' || params.weather === 'storm') {
-    return { enabled: true, contrast: 1.05, saturation: 0.96, warmth: -0.03, exposureBias: -0.02, shadowLift: 0.04, tiltShiftStrength: 0 };
+  let base = ATLAS_FANTASY_LIGHTING_PRESETS.day.grading;
+  if (params.lightingMode === 'evening') base = ATLAS_FANTASY_LIGHTING_PRESETS.golden_hour.grading;
+  else if (params.lightingMode === 'night') base = ATLAS_FANTASY_LIGHTING_PRESETS.moonlight.grading;
+  else if (params.fog === 'mist' || params.fog === 'dense') base = ATLAS_FANTASY_LIGHTING_PRESETS.morning_mist.grading;
+  else if (params.weather === 'rain' || params.weather === 'storm') {
+    base = { enabled: true, contrast: 1.05, saturation: 0.96, warmth: -0.03, exposureBias: -0.02, shadowLift: 0.04, tiltShiftStrength: 0 };
   }
-  return ATLAS_FANTASY_LIGHTING_PRESETS.day.grading;
+  if (params.viewSpan === undefined) return base;
+  const curves = evaluateAtlasViewCurves({
+    presetId: params.presetId,
+    viewSpan: params.viewSpan,
+    pitchRad: params.pitchRad,
+    political: params.political,
+    topDown: params.topDown ?? false,
+    indoor: params.indoor,
+    reducedMotion: params.reducedMotion,
+  });
+  return applyViewCurvesToColorGrading(base, curves);
 }
 
 export type AtlasCloudShadowResolved = {
@@ -68,6 +87,7 @@ export function resolveAtlasCloudShadowParams(params: {
   readonly political: boolean;
   readonly topDown: boolean;
   readonly viewSpan: number;
+  readonly pitchRad?: number;
   readonly lightingMode: AtlasThreeLightingMode;
   readonly weather?: 'clear' | 'rain' | 'storm';
 }): AtlasCloudShadowResolved {
@@ -86,7 +106,15 @@ export function resolveAtlasCloudShadowParams(params: {
   ) {
     return { enabled: false, intensity: 0, zoomFade: 0, tintHex };
   }
-  const zoomFade = Math.max(0, Math.min(1, 1 - (params.viewSpan - 620) / 580));
+  const curves = evaluateAtlasViewCurves({
+    presetId: params.presetId,
+    viewSpan: params.viewSpan,
+    pitchRad: params.pitchRad,
+    political: params.political,
+    topDown: params.topDown,
+    indoor: params.indoor,
+  });
+  const zoomFade = curves.cloudShadowFade;
   if (zoomFade <= 0.001) {
     return { enabled: false, intensity: 0, zoomFade: 0, tintHex };
   }
@@ -153,6 +181,7 @@ export type AtlasThreeCsmCloudSyncParams = {
   readonly political: boolean;
   readonly topDown: boolean;
   readonly viewSpan: number;
+  readonly pitchRad?: number;
   readonly shadowHalf: number;
   readonly focusX: number;
   readonly focusZ: number;
@@ -316,6 +345,7 @@ export class AtlasThreeCsmAndCloudController {
       political: false,
       topDown: params.topDown,
       viewSpan: params.viewSpan,
+      pitchRad: params.pitchRad,
       lightingMode: params.lightingMode,
       weather: params.weather,
     });

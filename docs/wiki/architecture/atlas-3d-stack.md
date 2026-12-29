@@ -14,7 +14,10 @@ sources:
   - scripts/terra-cona-map-calibration.self-test.mjs
   - scripts/atlas-world-rules.self-test.mjs
   - scripts/solavis-07-world-core.self-test.mjs
-  - PR #1402..#1503
+  - scripts/atlas-1498-s1-csm-clouds-idle.self-test.mjs
+  - scripts/atlas-1498-s2-dirty-bake-coast-water.self-test.mjs
+  - scripts/atlas-1498-s3-impostors-grass-overlays.self-test.mjs
+  - PR #1402..#1509 (+ #1498 Slice 3)
 ---
 
 # Atlas 3D Stack & Terra Cona Slices
@@ -43,7 +46,7 @@ All 32 handwritten product files `> 1,200` LOC were decomposed strictly `< 1,000
 
 ## Three.js Infrastructure (`src/infrastructure/world/atlas-three/`)
 
-61 TypeScript modules (post Slice D; `atlas-three-runtime.ts` pinned `<= 941`, `atlas-three-terra-cona.ts` pinned `<= 976`). Core legacy modules listed below, followed by the Slices 1–5 and Terra Cona Slices A–D overhaul tables:
+66 TypeScript modules (post `#1498` Slice 3; `atlas-three-runtime.ts` `933 <= 941`, `atlas-three-terra-cona.ts` `954 <= 976`, `atlas-three-city-blueprint-meshy.ts` `792 <= 800`). Core legacy modules listed below, followed by the Slices 1–5, Terra Cona Slices A–D, and `#1498` Graphics Level-Up tables:
 
 | Module | Lines | Responsibility |
 | --- | ---: | --- |
@@ -137,6 +140,14 @@ World-agnostic city/settlement blueprint system covering all **207 Terra Cona pl
 | Slice C | `#1503` (`e880756db`) | Solavis-07 world rendering (`src/infrastructure/solavis-engine/{world-impostor-forest,world-focus-rug,world-atmosphere,world-terrain-scree,ibl}.ts` incl. `createSolavisGroundBounceEnvTarget` / `computeSolavisGroundBounceColor`): continental `"The Bubble"` impostors (live `terrainRevKey` resample in `atlas-three-terra-cona-world-foliage.ts`, roadside outlier exclusion), near-zoom `Focus Rug` 3-plane grass tufts (`span < 165 wu`, `prefersReducedMotion` wind gate, active wind-frame scheduling via `hasActiveWindAnimation()` → `needsFullRate`), biome/ocean ground-bounce, zero-output political/top-down/indoor aerial perspective, `9+1=10` terrain samplers |
 | Slice D | `test/atlas-world-rules-visual-qa-and-wiki` | Terra Cona `L0` ocean-bridge shader clipping (`atlas-three-terrain-shader.ts` `-v20`: zero-bounds guard, `!matchedFallbackBounds` branch, `seaHeightY <= -0.5` & `vAtlasWorldPos.y > -0.04`, `fallbackHeightBounds` disposal reset), authenticated `e2e/atlas-world-rules-solavis.spec.ts` covering presets (`Hoch`/`Ausgewogen`/`Sparsam`), lighting (`Tag`/`Abend`/`Nacht`), political `Karte` with zero oblique aerial haze, Dornell/Silvesse/Focus Rug & 5-region visual gallery (`0` console/HTTP errors), regenerated `.qa/` contracts, plus Solavis/Atlas doc & wiki sync |
 
+## Atlas Graphics Level-Up (`#1498`, Solavis-Only WebGL2)
+
+| Slice | PR | Key Outcome |
+| --- | --- | --- |
+| Slice 1 | `#1507` (`a21503582`) | `atlas-three-csm-clouds.ts` (`467` LOC): `SolavisCsmController` (3 cascades `high`, 2 `balanced`, texel-snapped follow-shadow `lite`) + `SolavisCloudShadowController` drifting shadows (faded smoothly in top-down/political), dynamic tree & near-zoom city-fabric shadows (`span <= 140` `high` / `<= 85` `balanced`, 2D shadow blobs suppressed when real shadows run), warmer oblique `OUTDOOR_LIGHTING.day` + diorama color-grading/`shadowLift` + half-res `GTAO` on `high`, and `atlas-three-runtime-loop.ts` lifting the `250 ms` idle cap while ambient water/wind/clouds animate |
+| Slice 2 | `#1509` (`035eac06d`) | `atlas-three-terrain-bake.ts` (`431` LOC): incremental dirty-chunk/dirty-rect horizon/hillshade AO + cross-chunk padded signed coast SDF + cavity (single padded `scratch.h` buffer), terrain shader `-v22` (`9+1` custom samplers / `15/16` worst-case `high`) with distance-faded near micro-detail & wet shoreline, and SDF-driven turquoise shallow water, surf foam & analytical Fresnel (`2` samplers, `0` SSR) |
+| Slice 3 | `feat/atlas-1498-s3-impostors-grass-overlays-readability` | `atlas-three-octahedral-forest.ts` (`415` LOC, 4-archetype `SolavisOctahedralImpostorBuilder` atlases, static non-swaying bake mat, `uPostFxActive` guard, bubble/opacity dither cutout, software-GL fallback, deduped load/error listeners), `atlas-three-grass-tufts.ts` (`378 < 400` LOC, crossed grass blades strictly biomes `1\|2`, smooth `uZoomFade` `135..165`, `high: 2600` / `balanced: 1300` / `lite: 0`, wind-synced, `prefers-reduced-motion` aware), `atlas-three-view-curves.ts` (`143` LOC, continuous zoom/pitch fades & subtle diorama tilt-shift `<= 0.30` `high` / `<= 0.20` `balanced`), dedicated Post-PostFX layer-1 overlay pass in `atlas-three-runtime-fx.ts` (`632` LOC, `gridMesh` in layer 1 in `topDown` with `GRID_FRAGMENT` `uPostFxActive` guard; `depthTest: false` gizmo/brush leaves only; oblique depth preserved), and `SolavisDynamicResolutionController` (starts disabled, disabled indoors/`lite`/SW, `reset()` on re-enable, consecutive full-rate non-resize frame gating) |
+
 ## Related Tests & Pitfalls
 - Product isolated WebGL journey: `scripts/stack-migration-db/atlas-product.spec.ts` (see [`../pitfalls/ci-and-testing.md`](../pitfalls/ci-and-testing.md)).
-- Self-tests: `scripts/atlas-slice1-scale-pbr-nature.self-test.mjs` .. `scripts/atlas-slice5-1429-high-realism.self-test.mjs`, `scripts/atlas-slice7-variety-rivers-volcano.self-test.mjs`, `scripts/terra-cona-map-calibration.self-test.mjs`, `scripts/atlas-world-rules.self-test.mjs`, `scripts/solavis-07-world-core.self-test.mjs`, `scripts/atlas-three-workstation.self-test.mjs`, `scripts/atlas-three-authoring-lod.self-test.mjs`.
+- Self-tests: `scripts/atlas-slice1-scale-pbr-nature.self-test.mjs` .. `scripts/atlas-slice5-1429-high-realism.self-test.mjs`, `scripts/atlas-slice7-variety-rivers-volcano.self-test.mjs`, `scripts/atlas-1498-s1-csm-clouds-idle.self-test.mjs`, `scripts/atlas-1498-s2-dirty-bake-coast-water.self-test.mjs`, `scripts/atlas-1498-s3-impostors-grass-overlays.self-test.mjs`, `scripts/terra-cona-map-calibration.self-test.mjs`, `scripts/atlas-world-rules.self-test.mjs`, `scripts/solavis-07-world-core.self-test.mjs`, `scripts/atlas-three-workstation.self-test.mjs`, `scripts/atlas-three-authoring-lod.self-test.mjs`.
