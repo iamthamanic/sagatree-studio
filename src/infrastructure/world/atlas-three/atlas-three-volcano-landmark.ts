@@ -44,10 +44,11 @@ export function buildFusaiVolcanoGeometry(): THREE.BufferGeometry {
 
   for (let r = 0; r <= RING_SEGMENTS; r += 1) {
     const rt = r / RING_SEGMENTS;
-    const rad = rt * CONE_RADIUS;
     for (let s = 0; s <= RADIAL_SEGMENTS; s += 1) {
       const st = s / RADIAL_SEGMENTS;
       const ang = st * Math.PI * 2;
+      const radWarp = rt > 0.35 ? 1 + (Math.sin(ang * 5 + 0.3) * 0.08 + Math.cos(ang * 9 - 0.7) * 0.05) * smooth01((rt - 0.35) / 0.65) : 1;
+      const rad = rt * CONE_RADIUS * radWarp;
       const dx = Math.cos(ang) * rad;
       const dz = Math.sin(ang) * rad;
 
@@ -55,7 +56,7 @@ export function buildFusaiVolcanoGeometry(): THREE.BufferGeometry {
         FUSAI_VOLCANO_CENTER_X + dx,
         FUSAI_VOLCANO_CENTER_Z + dz,
       );
-      const skirtFade = 1 - smooth01((rt - 0.78) / 0.22);
+      const skirtFade = 1 - smooth01((rt - 0.68) / 0.32);
       const rimCrest =
         Math.exp(-Math.pow((rad - RIM_RADIUS) / (1.8 * TERRA_CONA_WORLD_SCALE), 2)) *
         (1.6 + Math.sin(ang * 7 + 0.6) * 0.55);
@@ -67,12 +68,17 @@ export function buildFusaiVolcanoGeometry(): THREE.BufferGeometry {
 
       const craterT = rad < RIM_RADIUS ? 1 - smooth01(rad / RIM_RADIUS) : 0;
       const highFactor = smooth01((y - 10) / 18);
+      const edgeBlend = smooth01((rt - 0.62) / 0.38);
       const rimGlow =
         Math.exp(-Math.pow((rad - RIM_RADIUS * 0.65) / (1.6 * TERRA_CONA_WORLD_SCALE), 2)) * craterT;
+      const cr = 0.16 + 0.06 * (1 - highFactor) + rimGlow * 0.35;
+      const cg = 0.14 + 0.05 * (1 - highFactor) + rimGlow * 0.11;
+      const cb = 0.13 + 0.05 * (1 - highFactor);
+      // Feather outer volcano skirt softly toward warm mossy volcanic soil/island olive
       colors.push(
-        0.16 + 0.06 * (1 - highFactor) + rimGlow * 0.35,
-        0.14 + 0.05 * (1 - highFactor) + rimGlow * 0.11,
-        0.13 + 0.05 * (1 - highFactor),
+        cr * (1 - edgeBlend) + 0.20 * edgeBlend,
+        cg * (1 - edgeBlend) + 0.23 * edgeBlend,
+        cb * (1 - edgeBlend) + 0.14 * edgeBlend,
       );
     }
   }
@@ -133,6 +139,8 @@ export class AtlasThreeVolcanoLandmark {
     const coneMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       vertexColors: true,
+      transparent: true,
+      depthWrite: true,
       ...(rock
         ? {
             map: rock.diff,
@@ -144,9 +152,41 @@ export class AtlasThreeVolcanoLandmark {
       roughness: 0.9,
       metalness: 0.05,
     });
+    coneMat.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+varying vec3 vFusaiLocalPos;`,
+        )
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+vFusaiLocalPos = position;`,
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+varying vec3 vFusaiLocalPos;`,
+        )
+        .replace(
+          '#include <alphatest_fragment>',
+          `#include <alphatest_fragment>
+float fLen = length(vFusaiLocalPos.xz);
+float fAng = fLen > 1e-4 ? atan(vFusaiLocalPos.z, vFusaiLocalPos.x) : 0.0;
+float fWarp = (sin(fAng * 5.0 + 0.3) * 0.06 + cos(fAng * 9.0 - 0.7) * 0.04);
+float fRt = fLen / ${CONE_RADIUS.toFixed(2)} - fWarp * 0.65;
+float fAlpha = 1.0 - smoothstep(0.36, 0.78, fRt);
+if (fAlpha <= 0.01) discard;
+diffuseColor.a *= fAlpha;`,
+        );
+    };
+    coneMat.customProgramCacheKey = () => 'atlas-fusai-volcano-feather-v1';
     this.coneMesh = new THREE.Mesh(coneGeo, coneMat);
     this.coneMesh.name = 'atlas3:fusai-volcano-cone';
-    this.coneMesh.castShadow = true;
+    // Underlying sculpted terrain relief already casts the mountain shadow; skip unfeathered cone shadow.
+    this.coneMesh.castShadow = false;
     this.coneMesh.receiveShadow = true;
 
     const craterGeo = new THREE.CircleGeometry(RIM_RADIUS * 0.56, 20);
@@ -179,7 +219,7 @@ export class AtlasThreeVolcanoLandmark {
     this.group.visible = visible;
     if (!visible) return false;
 
-    this.coneMesh.castShadow = params.presetId !== 'lite';
+    this.coneMesh.castShadow = false;
     const reduced = params.reducedMotion ?? detectPrefersReducedMotion();
     const pulse = reduced ? 1.0 : 0.88 + 0.12 * Math.sin(params.elapsedSec * 1.9);
     const baseGlow =

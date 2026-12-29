@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import type { AtlasGraphicsPresetId, TerraConaBuildingOverride } from '../../../domains/world/atlas';
 import {
   TERRA_CONA_REALMS,
+  TERRA_CONA_RELIEF_WATER_LEVEL,
   getTerraConaAssetPhysicalMeta,
   listTerraConaBlueprintPlaces,
   makeCityBlueprintBuildingId,
@@ -67,12 +68,14 @@ function buildRibbonGeometry(
   worldDiameter: number,
   sampleY: (wx: number, wz: number) => number,
   yOffset: number,
+  clipWaterY?: number,
 ): THREE.BufferGeometry | null {
   if (points.length < 2) return null;
   const halfW = Math.max(0.08, widthWu * 0.5);
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
+  const dryFlags: boolean[] = [];
   let accumLen = 0;
   let prevWx = 0;
   let prevWz = 0;
@@ -94,16 +97,20 @@ function buildRibbonGeometry(
     tz /= len;
     const nx = -tz;
     const nz = tx;
-    const cy = sampleY(pCurr.wx, pCurr.wz) + yOffset;
+    const rawY = sampleY(pCurr.wx, pCurr.wz);
+    const isDry = clipWaterY === undefined || (Number.isFinite(rawY) && rawY > clipWaterY);
+    dryFlags.push(isDry);
+    const cy = (Number.isFinite(rawY) ? rawY : 0) + yOffset;
     positions.push(pCurr.wx + nx * halfW - anchorX, cy, pCurr.wz + nz * halfW - anchorZ);
     positions.push(pCurr.wx - nx * halfW - anchorX, cy, pCurr.wz - nz * halfW - anchorZ);
     const u = accumLen * UV_TILE_RATE;
     uvs.push(u, 0, u, halfW * 2 * UV_TILE_RATE);
-    if (i < n - 1) {
-      const base = i * 2;
+    if (i > 0 && dryFlags[i - 1] && dryFlags[i]) {
+      const base = (i - 1) * 2;
       indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
     }
   }
+  if (indices.length === 0) return null;
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -137,8 +144,13 @@ function buildExtrudedWallMasonryGeometry(
     if (segLen < 0.05) continue;
     const nx = -(b.wz - a.wz) / segLen;
     const nz = (b.wx - a.wx) / segLen;
-    const ya0 = sampleY(a.wx, a.wz) - 0.15;
-    const yb0 = sampleY(b.wx, b.wz) - 0.15;
+    const rawYa = sampleY(a.wx, a.wz);
+    const rawYb = sampleY(b.wx, b.wz);
+    const rawYm = sampleY((a.wx + b.wx) * 0.5, (a.wz + b.wz) * 0.5);
+    const minWallY = TERRA_CONA_RELIEF_WATER_LEVEL + 0.06;
+    if (!(Number.isFinite(rawYa) && rawYa > minWallY && Number.isFinite(rawYb) && rawYb > minWallY && Number.isFinite(rawYm) && rawYm > minWallY)) continue;
+    const ya0 = rawYa - 0.15;
+    const yb0 = rawYb - 0.15;
     const ya1 = ya0 + heightWu;
     const yb1 = yb0 + heightWu;
     const u0 = accum * 0.35;
@@ -357,6 +369,7 @@ export function buildCityBlueprintDetailGroup(args: {
       centerYOffset: 0.082,
       curbYOffset: 0.068,
       skirtDrop: 0.2,
+      clipWaterY: TERRA_CONA_RELIEF_WATER_LEVEL + 0.05,
     });
     if (streetGeo) {
       const m = new THREE.Mesh(streetGeo, streetMat);
@@ -379,7 +392,7 @@ export function buildCityBlueprintDetailGroup(args: {
   const wallWidth = Math.max(0.32, 5.8 * unitPerCu);
   const towerPts: CityBlueprintPoint2D[] = [];
   for (const wall of bp.walls) {
-    const topGeo = buildRibbonGeometry(wall.points, wallWidth, bp, anchorX, anchorZ, worldDiameter, sampleY, wallHeight - 0.15);
+    const topGeo = buildRibbonGeometry(wall.points, wallWidth, bp, anchorX, anchorZ, worldDiameter, sampleY, wallHeight - 0.15, TERRA_CONA_RELIEF_WATER_LEVEL + 0.06);
     if (topGeo) {
       const m = new THREE.Mesh(topGeo, wallMat);
       m.castShadow = true;
@@ -398,23 +411,29 @@ export function buildCityBlueprintDetailGroup(args: {
     if (wall.towers) towerPts.push(...wall.towers);
   }
   if (towerPts.length > 0) {
-    const towers = new THREE.InstancedMesh(materials.unitCylinderGeo, wallMat, towerPts.length);
-    towers.userData.isBlueprintSharedGeo = true;
-    towers.castShadow = true;
-    towers.receiveShadow = true;
-    towers.name = `atlas3:city-bp-towers:${place.slug}`;
-    towerPts.forEach((pt, idx) => {
+    const dryTowers = towerPts.filter((pt) => {
       const p = blueprintToWorld(pt[0], pt[1], bp, anchorX, anchorZ, worldDiameter);
-      const th = wallHeight * 1.65;
-      dummy.position.set(p.wx - anchorX, sampleY(p.wx, p.wz) + th * 0.45, p.wz - anchorZ);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(wallWidth * 1.75, th, wallWidth * 1.75);
-      dummy.updateMatrix();
-      towers.setMatrixAt(idx, dummy.matrix);
+      return sampleY(p.wx, p.wz) > TERRA_CONA_RELIEF_WATER_LEVEL + 0.08;
     });
-    towers.instanceMatrix.needsUpdate = true;
-    towers.computeBoundingSphere();
-    group.add(towers);
+    if (dryTowers.length > 0) {
+      const towers = new THREE.InstancedMesh(materials.unitCylinderGeo, wallMat, dryTowers.length);
+      towers.userData.isBlueprintSharedGeo = true;
+      towers.castShadow = true;
+      towers.receiveShadow = true;
+      towers.name = `atlas3:city-bp-towers:${place.slug}`;
+      dryTowers.forEach((pt, idx) => {
+        const p = blueprintToWorld(pt[0], pt[1], bp, anchorX, anchorZ, worldDiameter);
+        const th = wallHeight * 1.65;
+        dummy.position.set(p.wx - anchorX, sampleY(p.wx, p.wz) + th * 0.45, p.wz - anchorZ);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(wallWidth * 1.75, th, wallWidth * 1.75);
+        dummy.updateMatrix();
+        towers.setMatrixAt(idx, dummy.matrix);
+      });
+      towers.instanceMatrix.needsUpdate = true;
+      towers.computeBoundingSphere();
+      group.add(towers);
+    }
   }
 
   const plan =
@@ -428,6 +447,7 @@ export function buildCityBlueprintDetailGroup(args: {
       presetId: args.presetId ?? 'balanced',
       overrides,
       isPlayerView,
+      sampleY,
     });
 
   // 5) Browser path: 100% real Meshy GLBs + contact shadows + biome trees
