@@ -1539,6 +1539,13 @@ function checkFeHost02SessionHttp() {
     { stdio: 'inherit', cwd: root },
   );
   console.log('OK: mp-r04-server-combat-resolution.self-test');
+  console.log('MP-D01 (#1366): SRD 5.2.1 CC-BY-4.0 licensing, attribution & provenance self-test...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/mp-d01-srd-52-licensing.self-test.mjs'],
+    { stdio: 'inherit', cwd: root },
+  );
+  console.log('OK: mp-d01-srd-52-licensing.self-test');
 }
 
 function checkFeHost03WorldHttp() {

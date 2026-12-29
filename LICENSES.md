@@ -6,6 +6,7 @@ SagaTree nutzt getrennte Lizenzen für Software, Spielregeln und Inhalte.
 | --- | --- |
 | Eigener Softwarecode (Frontend, Backend, Rules Engine, Migrationen, eigene Skripte) | **AGPL-3.0-only**, siehe [LICENSE](LICENSE) |
 | Kanonisches [SagaTree Core Regelwerk](docs/sagatree%20core%20rules.md) | **Open RPG Creative (ORC) License** für ORC Licensed Material; Reserved Material ausgeschlossen |
+| D&D-5e-Regelwerksdaten (`src/domains/rules/dnd5e/**`) | **CC-BY-4.0** (ausschließlich SRD 5.2.1), siehe [docs/licensing/srd-5.2-attribution.md](docs/licensing/srd-5.2-attribution.md) |
 | Künftige separat veröffentlichte SDKs und Clientbibliotheken | **Apache-2.0** vorgesehen; aktuell existiert noch **kein** als Apache-2.0 freigegebenes eigenständiges SDK |
 | Marken, Logos, charakteristische Welten, Illustrationen und fremde Medien | Keine pauschale Freigabe durch die Softwarelizenz; jeweils gesonderte Rechte |
 | Spieler- und Marketplace-Inhalte | Lizenz des jeweiligen Rechteinhabers; keine automatische AGPL- oder ORC-Lizenz |
@@ -42,7 +43,7 @@ Diese Punkte sind dokumentiert und **nicht** durch technische CI-Tests erledigt.
 2. **Runtime-Assets:** Inventar [docs/licensing/asset-inventory.json](docs/licensing/asset-inventory.json). Keine `uncleared`-Dateien nach Klassifikation; jedoch ca. **199** `runtime_required` mit `owner_pending` (Icons, Spezies-Meshes, Marketplace-Cover, UI-Art). Marken/Favicons: `reserved`. Authoring unter `assets/`: `excluded`. Freigabe erst nach Owner-Lizenzwahl § C. Drittbelege z. B. [public/assets/avatars/reference/ATTRIBUTION.md](public/assets/avatars/reference/ATTRIBUTION.md) (CC BY 4.0).
 3. **Figma Make / shadcn / Unsplash:** Initialimport per `figma[bot]`; Attest § B; Hinweise in [src/Attributions.md](src/Attributions.md).
 4. **ORC-Autorencredits:** Die Attribution im kanonischen Regelwerk nennt „SagaTree contributors“. Konkrete individuelle Credits und Versionshistorie sind vor kommerzieller Regelwerksveröffentlichung zu vervollständigen, sofern gewünscht oder vertraglich erforderlich.
-5. **SRD/OGL-förmige Daten & Open5e:** `supabase/functions/rulesets/index.ts` enthält D&D/Pathfinder-förmige Kataloge und ruft Open5e zur Laufzeit auf — separate Compliance-Prüfung vor Claim „saubere Redistribution“.
+5. **SRD/OGL-förmige Daten & Open5e — abgeschlossen (MP-D01 / #1366):** Die Legacy-Edge-Function unter `archive/supabase-legacy/supabase/functions/rulesets/index.ts` ist archiviert und nicht eingebunden (CUT-21); Quarantäne-Dateien bleiben strikt inaktiv (`*_PUBLIC_ACTIVATION_AUTHORIZED === false`) ohne Zaubertext-Übernahme oder Open5e-Laufzeitabrufe. Aktive D&D-5e-Daten nutzen ausschließlich SRD 5.2.1 unter CC-BY-4.0 mit Pflicht-Provenance (`src/domains/rules/dnd5e/provenance.ts`) und Attribution in Repo & App ([docs/licensing/srd-5.2-attribution.md](docs/licensing/srd-5.2-attribution.md)).
 6. **Drittmaterial in Abhängigkeiten:** npm-/Deno-Abhängigkeiten, Google Fonts CDN (Darker Grotesque, typischerweise OFL) und vorhandene Attributionen behalten eigene Bedingungen; SBOM-/Compliance-Prüfung separat.
 
 Automatische Prüfung: `node scripts/asset-license-inventory-check.mjs` (in `npm run test-gate`). Sie verhindert neue **uncleared** Medien und erkennt veraltete Inventare; sie ersetzt **keine** Owner-Atteste.

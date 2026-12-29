@@ -148,12 +148,20 @@ function writeStatus(summary, inventory) {
       'Owner attestation for Raccoovaclaw / agent Git identities (docs/licensing/OWNER_ATTESTATIONS.md § A)',
       'Owner attestation for Figma Make import (OWNER_ATTESTATIONS.md § B)',
       'Owner license declaration for first-party media currently owner_pending (OWNER_ATTESTATIONS.md § C)',
-      'Separate review of embedded SRD/OGL-shaped data and Open5e usage in archive/supabase-legacy/supabase/functions/rulesets/index.ts',
     ],
+    srd_5_2_compliance: {
+      status: 'cleared_cc_by_4_0',
+      license: 'CC-BY-4.0',
+      srd_version: '5.2.1',
+      legacy_open5e_runtime_active: false,
+      quarantine_spell_reuse: false,
+      attribution_doc: 'docs/licensing/srd-5.2-attribution.md',
+    },
     evidence: [
       'docs/licensing/contributor-provenance.md',
       'docs/licensing/asset-inventory.json',
       'docs/licensing/OWNER_ATTESTATIONS.md',
+      'docs/licensing/srd-5.2-attribution.md',
     ],
   };
   mkdirSync(path.dirname(statusPath), { recursive: true });
