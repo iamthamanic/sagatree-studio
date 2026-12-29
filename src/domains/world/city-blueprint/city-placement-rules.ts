@@ -354,6 +354,106 @@ function sampleFootprintPoints(
   ];
 }
 
+/**
+ * Exact 2D Liang-Barsky test: does segment `(ax, az) -> (bx, bz)` intersect the
+ * oriented box centered at `(wx, wz)` rotated by `rotRad` with expanded half-extents `(halfW+pad, halfD+pad)`?
+ */
+export function segmentIntersectsExpandedOBB(
+  ax: number,
+  az: number,
+  bx: number,
+  bz: number,
+  wx: number,
+  wz: number,
+  rotRad: number,
+  halfW: number,
+  halfD: number,
+  padWu: number,
+): boolean {
+  const ew = halfW + padWu;
+  const ed = halfD + padWu;
+  const cos = Math.cos(rotRad);
+  const sin = Math.sin(rotRad);
+  // Inverse of R_y(rotRad) (matching sampleFootprintPoints: wx + lx*cos + lz*sin, wz - lx*sin + lz*cos)
+  const dax = ax - wx;
+  const daz = az - wz;
+  const dbx = bx - wx;
+  const dbz = bz - wz;
+  const x0 = dax * cos - daz * sin;
+  const z0 = dax * sin + daz * cos;
+  const x1 = dbx * cos - dbz * sin;
+  const z1 = dbx * sin + dbz * cos;
+  const dx = x1 - x0;
+  const dz = z1 - z0;
+
+  let t0 = 0;
+  let t1 = 1;
+  const clip = (p: number, q: number): boolean => {
+    if (Math.abs(p) < 1e-12) return q >= 0;
+    const r = q / p;
+    if (p < 0) {
+      if (r > t1) return false;
+      if (r > t0) t0 = r;
+    } else {
+      if (r < t0) return false;
+      if (r < t1) t1 = r;
+    }
+    return true;
+  };
+  return clip(-dx, x0 + ew) && clip(dx, ew - x0) && clip(-dz, z0 + ed) && clip(dz, ed - z0);
+}
+
+function anySegIntersectsOBB(
+  segs: readonly Seg2D[],
+  wx: number,
+  wz: number,
+  rotRad: number,
+  halfW: number,
+  halfD: number,
+  clearanceWu: number,
+): boolean {
+  const diag = Math.hypot(halfW, halfD);
+  for (let i = 0; i < segs.length; i += 1) {
+    const s = segs[i]!;
+    const pad = s.halfW + clearanceWu;
+    const bound = diag + pad;
+    if (wx < s.minX - bound || wx > s.maxX + bound || wz < s.minZ - bound || wz > s.maxZ + bound) {
+      continue;
+    }
+    if (segmentIntersectsExpandedOBB(s.ax, s.az, s.bx, s.bz, wx, wz, rotRad, halfW, halfD, pad)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function lakeIntersectsExpandedOBB(
+  index: CityPlacementExclusionIndex,
+  wx: number,
+  wz: number,
+  rotRad: number,
+  halfW: number,
+  halfD: number,
+  marginWu: number,
+): boolean {
+  const bound = Math.hypot(halfW, halfD) + marginWu;
+  for (let i = 0; i < index.lakes.length; i += 1) {
+    const l = index.lakes[i]!;
+    if (wx < l.minX - bound || wx > l.maxX + bound || wz < l.minZ - bound || wz > l.maxZ + bound) {
+      continue;
+    }
+    const ring = l.ring;
+    for (let k = 0; k < ring.length; k += 1) {
+      const a = ring[k]!;
+      const b = ring[(k + 1) % ring.length]!;
+      if (segmentIntersectsExpandedOBB(a[0], a[1], b[0], b[1], wx, wz, rotRad, halfW, halfD, marginWu)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 export function evaluateBuildingFootprint(args: {
   readonly index: CityPlacementExclusionIndex;
   readonly wx: number;
@@ -404,20 +504,29 @@ export function evaluateBuildingFootprint(args: {
     }
   }
 
+  if (anySegIntersectsOBB(index.canals, wx, wz, rotRad, halfW, halfD, waterMarginWu)) {
+    return { ok: false, reason: 'canal', minY, maxY, slope: 0 };
+  }
+  if (lakeIntersectsExpandedOBB(index, wx, wz, rotRad, halfW, halfD, waterMarginWu)) {
+    return { ok: false, reason: 'lake', minY, maxY, slope: 0 };
+  }
+
   const span = Math.max(0.5, 2 * (Math.max(halfW, halfD) + waterMarginWu));
   const slope = (maxY - minY) / span;
   if (slope > maxSlope) {
     return { ok: false, reason: 'slope', minY, maxY, slope };
   }
 
-  const clearPts = sampleFootprintPoints(wx, wz, rotRad, halfW + streetClearanceWu, halfD + streetClearanceWu);
-  for (let i = 0; i < clearPts.length; i += 1) {
-    const [px, pz] = clearPts[i]!;
-    if (queryNearestCityStreet(index, px, pz, 0.0) !== null) {
-      return { ok: false, reason: 'street', minY, maxY, slope };
-    }
-    if (!allowPlazaEdge && isPointInCityPlaza(index, px, pz, streetClearanceWu * 0.5)) {
-      return { ok: false, reason: 'plaza', minY, maxY, slope };
+  if (anySegIntersectsOBB(index.streets, wx, wz, rotRad, halfW, halfD, streetClearanceWu)) {
+    return { ok: false, reason: 'street', minY, maxY, slope };
+  }
+  if (!allowPlazaEdge) {
+    const clearPts = sampleFootprintPoints(wx, wz, rotRad, halfW + streetClearanceWu, halfD + streetClearanceWu);
+    for (let i = 0; i < clearPts.length; i += 1) {
+      const [px, pz] = clearPts[i]!;
+      if (isPointInCityPlaza(index, px, pz, streetClearanceWu * 0.5)) {
+        return { ok: false, reason: 'plaza', minY, maxY, slope };
+      }
     }
   }
 

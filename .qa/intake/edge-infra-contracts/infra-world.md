@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `5deabc1ac5e7159b966a2af7af5bd9bea934f833ee394a6d203b77f739cef680`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `4f30e03299811c96cf845a5680f66e108babb09c8f2cf65f68c2bfcb36008f64`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -3114,11 +3114,15 @@ export function planCityBlueprintMeshyAssets(args: {
   const { bp, place, anchorX, anchorZ, worldDiameter: rawWorldDiameter, presetId, overrides, isPlayerView, settlementTransform } = args;
   const worldDiameter = Number.isFinite(rawWorldDiameter) && rawWorldDiameter > 0 ? rawWorldDiameter : 62;
   const sampleY = args.sampleY ?? sampleTerraConaReliefElevation;
-  const realm = realmForPlace(place);
-  const infra = resolveBlueprintInfraAssets(realm);
-  const unitPerCu = worldDiameter / Math.max(1, bp.bounds.width);
-  const exclusionIndex = buildCityPlacementExclusionIndex({ bp, anchorX, anchorZ, worldDiameter });
-  const cityHouseScale = Math.max(0.86, Math.min(1.08, worldDiameter / 62));
+  const realm = realmForPlace(place); const infra = resolveBlueprintInfraAssets(realm);
+  const tr = settlementTransform ?? null;
+  const evalAnchorX = tr ? tr.worldAnchorX : anchorX; const evalAnchorZ = tr ? tr.worldAnchorZ : anchorZ;
+  const evalDiam = tr ? worldDiameter / tr.cityScale : worldDiameter;
+  const evalUnitPerCu = evalDiam / Math.max(1, bp.bounds.width);
+  const toCanvas = (ewx: number, ewz: number): readonly [number, number] =>
+    tr ? [tr.canvasAnchorX + (ewx - tr.worldAnchorX) * tr.cityScale, tr.canvasAnchorZ + (ewz - tr.worldAnchorZ) * tr.cityScale] : [ewx, ewz];
+  const exclusionIndex = buildCityPlacementExclusionIndex({ bp, anchorX: evalAnchorX, anchorZ: evalAnchorZ, worldDiameter: evalDiam });
+  const cityHouseScale = Math.max(0.86, Math.min(1.08, evalDiam / 62));
 
   const allItems: ResolvedRenderItem[] = [];
   const mountedLandmarks: RenderEntry[] = [];
@@ -3145,27 +3149,27 @@ export function planCityBlueprintMeshyAssets(args: {
     const id = hasLegacyOv && !hasBpOv ? legacyId! : bpId;
     const ov = hasBpOv ? overrides![bpId] : hasLegacyOv ? overrides![legacyId!] : undefined;
     if (ov?.deleted === true) return;
-    const p = toWorld(lm.x, lm.y, bp, anchorX, anchorZ, worldDiameter);
-    const { wx, wz, cx, cz } = resolveOverrideCoords(p, ov, settlementTransform);
+    const p = toWorld(lm.x, lm.y, bp, evalAnchorX, evalAnchorZ, evalDiam);
+    const hasExplicitPos = ov?.x !== undefined || ov?.z !== undefined;
+    const { wx, wz } = resolveOverrideCoords(p, ov, null);
     const assetId = ov?.assetId ?? resolveBlueprintLandmarkAssetId(realm, lm, rawIdx);
-    const lw = Math.max(0.45, lm.w * unitPerCu);
-    const ld = Math.max(0.45, lm.d * unitPerCu);
+    const lw = Math.max(0.45, lm.w * evalUnitPerCu); const ld = Math.max(0.45, lm.d * evalUnitPerCu);
     const rotRad = ov?.rotationRad !== undefined ? ov.rotationRad : -lm.rot * DEG2RAD;
     const scale = typeof ov?.scale === 'number' && Number.isFinite(ov.scale) && ov.scale > 0 ? ov.scale : 1;
     const targetScale = Math.max(1.15, Math.min(3.1, Math.max(lw, ld) * 0.62)) * scale;
-    const dryLm = ov ? { wx: cx, wz: cz } : findDryLandmarkSpot({
-      index: exclusionIndex, rawX: cx, rawZ: cz, rotRad, halfW: lw * 0.42, halfD: ld * 0.42,
+    const dryLm = hasExplicitPos ? { wx, wz } : findDryLandmarkSpot({
+      index: exclusionIndex, rawX: wx, rawZ: wz, rotRad, halfW: lw * 0.42, halfD: ld * 0.42,
       sampleY, dryMinY: DRY_LAND_MIN_Y, waterMarginWu: CITY_WATER_MARGIN_WU * 0.85,
       streetClearanceWu: 0.08, maxSlope: CITY_MAX_FOOTPRINT_SLOPE + 0.12,
     });
-    const mcx = dryLm ? dryLm.wx : cx;
-    const mcz = dryLm ? dryLm.wz : cz;
+    const mwx = dryLm ? dryLm.wx : wx; const mwz = dryLm ? dryLm.wz : wz;
+    const [mcx, mcz] = toCanvas(mwx, mwz);
     const item = buildItemWithMeta({
       id, assetId, landmark: true, kind: place.tier === 'capital' ? 'capital_building' : 'secondary_town',
       ...(place.tier === 'capital' ? {} : { siteName: place.name }),
       customName: ov?.customName ?? lm.name,
       ...(isPlayerView ? {} : { gmNote: ov?.gmNote ?? lm.note }),
-      worldX: wx, worldZ: wz, localX: mcx - anchorX, localZ: mcz - anchorZ,
+      worldX: mwx, worldZ: mwz, localX: mcx - anchorX, localZ: mcz - anchorZ,
       rotationRad: rotRad, scale, footprintRadius: Math.max(lw, ld) * 0.55,
       isCustom: lm.manual === true, hasOverride: Boolean(ov), capital: place.capitalName, realm: place.realmName,
       ...(isPlayerView ? {} : lm.gmOnly ? { interiorSecretForPlayers: true } : {}),
@@ -3185,7 +3189,7 @@ export function planCityBlueprintMeshyAssets(args: {
         ...(!isPlayerView && lm.gmOnly ? { baseSecretForPlayers: true } : {}),
       });
       addPair(assetId, 'game');
-      occupied.push({ x: mcx, z: mcz, r: Math.max(1.5, targetScale * 1.08) });
+      occupied.push({ x: mwx, z: mwz, r: Math.max(1.5, targetScale * 1.08) });
     }
   });
 
@@ -3205,40 +3209,40 @@ export function planCityBlueprintMeshyAssets(args: {
   };
 
   let visibleLotCount = 0;
-  const candidateLots: Array<{ item: ResolvedRenderItem; distSq: number; idx: number; styleZone?: string; role: string; targetScale: number; baseCustomName?: string; baseGmNote?: string; baseSecretForPlayers?: boolean; obb: OrientedFootprint2D | null; edgeKind: 'street' | 'canal' | 'free'; edgeDist: number }> = [];
+  const candidateLots: Array<{ item: ResolvedRenderItem; distSq: number; idx: number; styleZone?: string; role: string; targetScale: number; baseCustomName?: string; baseGmNote?: string; baseSecretForPlayers?: boolean; obb: OrientedFootprint2D | null; edgeKind: 'street' | 'canal' | 'free'; edgeDist: number; forcePos: boolean }> = [];
   bp.lots.forEach((lot, idx) => {
     if (isPlayerView && lot.gmOnly === true) return;
     const id = makeCityBlueprintBuildingId(place.slug, lot.id);
     const ov = overrides && Object.hasOwn(overrides, id) ? overrides[id] : undefined;
     if (ov?.deleted === true) return;
     visibleLotCount += 1;
-    const p = toWorld(lot.x, lot.y, bp, anchorX, anchorZ, worldDiameter);
-    const { wx, wz, cx, cz } = resolveOverrideCoords(p, ov, settlementTransform);
+    const p = toWorld(lot.x, lot.y, bp, evalAnchorX, evalAnchorZ, evalDiam);
+    const hasExplicitPos = ov?.x !== undefined || ov?.z !== undefined;
+    const hasExplicitRot = ov?.rotationRad !== undefined;
+    const { wx, wz } = resolveOverrideCoords(p, ov, null);
     const assetId = ov?.assetId ?? resolveBlueprintLotAssetId(realm, lot, idx);
     const scale = typeof ov?.scale === 'number' && Number.isFinite(ov.scale) && ov.scale > 0 ? ov.scale : 1;
     const rawFloors = Number.isFinite(lot.floors) ? (lot.floors as number) : 2;
     const floorFactor = 0.92 + (Math.max(1, Math.min(5, rawFloors)) - 2) * 0.045;
     const targetScale = Math.max(0.80, Math.min(1.18, cityHouseScale * floorFactor)) * scale;
-    const halfW = Math.max(0.45, targetScale * 0.95);
-    const halfD = Math.max(0.45, targetScale * 0.82);
-    const fallbackRot = ov?.rotationRad !== undefined ? ov.rotationRad : -lot.rot * DEG2RAD;
-    const placed = ov ? { wx: cx, wz: cz, rotRad: fallbackRot, edgeKind: 'free' as const, edgeKey: 'ov', distAlongEdge: 0, edgeDist: 0 }
+    const halfW = Math.max(0.45, targetScale * 0.95); const halfD = Math.max(0.45, targetScale * 0.82);
+    const fallbackRot = hasExplicitRot ? ov!.rotationRad! : -lot.rot * DEG2RAD;
+    const placed = hasExplicitPos ? { wx, wz, rotRad: fallbackRot, edgeKind: 'free' as const, edgeKey: 'ov', distAlongEdge: 0, edgeDist: 0 }
       : placeAndAlignResidentialLot({
-          index: exclusionIndex, rawX: cx, rawZ: cz, fallbackRotRad: fallbackRot, halfW, halfD,
+          index: exclusionIndex, rawX: wx, rawZ: wz, fallbackRotRad: fallbackRot, halfW, halfD,
           sampleY, dryMinY: DRY_LAND_MIN_Y, waterMarginWu: CITY_WATER_MARGIN_WU,
           streetClearanceWu: CITY_STREET_CLEARANCE_WU, maxSlope: CITY_MAX_FOOTPRINT_SLOPE,
         });
-    const mcx = placed ? placed.wx : cx;
-    const mcz = placed ? placed.wz : cz;
-    const rotRad = placed ? placed.rotRad : fallbackRot;
-    const lx = mcx - anchorX;
-    const lz = mcz - anchorZ;
+    const mwx = placed ? placed.wx : wx; const mwz = placed ? placed.wz : wz;
+    const rotRad = hasExplicitRot ? ov!.rotationRad! : (placed ? placed.rotRad : fallbackRot);
+    const [mcx, mcz] = toCanvas(mwx, mwz);
+    const lx = mcx - anchorX; const lz = mcz - anchorZ;
     const item = buildItemWithMeta({
       id, assetId, landmark: false, kind: place.tier === 'capital' ? 'capital_building' : 'secondary_town',
       ...(place.tier === 'capital' ? {} : { siteName: place.name }),
       customName: ov?.customName ?? lot.name ?? `${lot.district} · ${lot.id}`,
       ...(isPlayerView ? {} : ov?.gmNote || lot.note ? { gmNote: ov?.gmNote ?? lot.note } : {}),
-      worldX: wx, worldZ: wz, localX: lx, localZ: lz, rotationRad: rotRad, scale,
+      worldX: mwx, worldZ: mwz, localX: lx, localZ: lz, rotationRad: rotRad, scale,
       footprintRadius: Math.max(halfW, halfD),
       isCustom: lot.manual === true, hasOverride: Boolean(ov), capital: place.capitalName, realm: place.realmName,
       ...(isPlayerView ? {} : lot.gmOnly ? { interiorSecretForPlayers: true } : {}),
@@ -3255,16 +3259,17 @@ export function planCityBlueprintMeshyAssets(args: {
       baseCustomName: lot.name ?? `${lot.district} · ${lot.id}`,
       ...(isPlayerView || !lot.note ? {} : { baseGmNote: lot.note }),
       ...(!isPlayerView && lot.gmOnly ? { baseSecretForPlayers: true } : {}),
-      obb: placed ? { wx: mcx, wz: mcz, rotRad, halfW, halfD } : null,
+      obb: placed ? { wx: mwx, wz: mwz, rotRad, halfW, halfD } : null,
       edgeKind: placed ? placed.edgeKind : 'free',
       edgeDist: placed ? placed.edgeDist : Infinity,
+      forcePos: hasExplicitPos || lot.manual === true,
     });
   });
 
-  // Pack street-/canal-front lots tightly wall-to-wall from city core outward (forced overrides always first).
-  const forcedLots = candidateLots.filter((c) => c.item.hasOverride || c.item.isCustom);
+  // Pack street-/canal-front lots tightly wall-to-wall from city core outward (explicit position/manual always first).
+  const forcedLots = candidateLots.filter((c) => c.forcePos);
   const restLots = candidateLots
-    .filter((c) => !c.item.hasOverride && !c.item.isCustom && c.obb !== null)
+    .filter((c) => !c.forcePos && c.obb !== null)
     .sort((a, b) => {
       const aFront = a.edgeKind !== 'free' ? 0 : 1;
       const bFront = b.edgeKind !== 'free' ? 0 : 1;
@@ -3301,13 +3306,14 @@ export function planCityBlueprintMeshyAssets(args: {
   const bridges: CityBlueprintMeshyPlan['bridges'] = [];
   for (const br of bp.bridges.slice(0, 18)) {
     const valid = validateBridgeOverRenderedWater({
-      bridge: br, bp, anchorX, anchorZ, worldDiameter, index: exclusionIndex,
+      bridge: br, bp, anchorX: evalAnchorX, anchorZ: evalAnchorZ, worldDiameter: evalDiam, index: exclusionIndex,
       sampleY, waterLevel: TERRA_CONA_RELIEF_WATER_LEVEL,
     });
     if (!valid) continue;
+    const [bwx, bwz] = toCanvas(valid.wx, valid.wz);
     addPair(infra.bridgeAssetId, 'lod1');
     bridges.push({
-      assetId: infra.bridgeAssetId, wx: valid.wx, wz: valid.wz, rotRad: valid.rotRad,
+      assetId: infra.bridgeAssetId, wx: bwx, wz: bwz, rotRad: valid.rotRad,
       scale: Math.max(0.55, Math.min(1.45, valid.spanWu * 0.34)), deckY: valid.deckY,
     });
   }
@@ -3315,13 +3321,13 @@ export function planCityBlueprintMeshyAssets(args: {
   const gates: CityBlueprintMeshyPlan['gates'] = [];
   for (const wall of bp.walls) {
     for (const gt of wall.gates ?? []) {
-      const p = toWorld(gt.x, gt.y, bp, anchorX, anchorZ, worldDiameter);
+      const p = toWorld(gt.x, gt.y, bp, evalAnchorX, evalAnchorZ, evalDiam);
       const gy = sampleY(p.wx, p.wz);
       if (!(Number.isFinite(gy) && gy > DRY_LAND_MIN_Y)) continue;
-      if (mountedLandmarks.some((lm) => lm.item.assetId === infra.gateAssetId && Math.hypot(lm.item.localX + anchorX - p.wx, lm.item.localZ + anchorZ - p.wz) < 4.8)) continue;
-      const rotRad = -((gt.rot ?? 0) * DEG2RAD);
+      if (mountedLandmarks.some((lm) => lm.item.assetId === infra.gateAssetId && Math.hypot(lm.item.worldX - p.wx, lm.item.worldZ - p.wz) < 4.8)) continue;
+      const [gwx, gwz] = toCanvas(p.wx, p.wz);
       addPair(infra.gateAssetId, 'game');
-      gates.push({ assetId: infra.gateAssetId, wx: p.wx, wz: p.wz, rotRad, scale: 0.92 });
+      gates.push({ assetId: infra.gateAssetId, wx: gwx, wz: gwz, rotRad: -((gt.rot ?? 0) * DEG2RAD), scale: 0.92 });
     }
   }
 
@@ -3329,16 +3335,17 @@ export function planCityBlueprintMeshyAssets(args: {
   for (const canal of bp.water.canals.slice(0, 3)) {
     const step = Math.max(1, Math.floor(canal.points.length / 4));
     for (let i = 0; i < canal.points.length - 1 && quays.length < 14; i += step) {
-      const a = toWorld(canal.points[i]![0], canal.points[i]![1], bp, anchorX, anchorZ, worldDiameter);
-      const b = toWorld(canal.points[i + 1]![0], canal.points[i + 1]![1], bp, anchorX, anchorZ, worldDiameter);
+      const a = toWorld(canal.points[i]![0], canal.points[i]![1], bp, evalAnchorX, evalAnchorZ, evalDiam);
+      const b = toWorld(canal.points[i + 1]![0], canal.points[i + 1]![1], bp, evalAnchorX, evalAnchorZ, evalDiam);
       const tx = b.wx - a.wx; const tz = b.wz - a.wz;
       const len = Math.hypot(tx, tz) || 1;
-      const offset = Math.max(0.8, canal.width * unitPerCu * 0.62);
+      const offset = Math.max(0.8, canal.width * evalUnitPerCu * 0.62);
       const qx = a.wx + (-tz / len) * offset; const qz = a.wz + (tx / len) * offset;
       const qy = sampleY(qx, qz);
       if (!(Number.isFinite(qy) && qy > DRY_LAND_MIN_Y)) continue;
+      const [qwx, qwz] = toCanvas(qx, qz);
       addPair(infra.quayAssetId, 'lod1');
-      quays.push({ assetId: infra.quayAssetId, wx: qx, wz: qz, rotRad: Math.atan2(-tz, tx), scale: 0.62 });
+      quays.push({ assetId: infra.quayAssetId, wx: qwx, wz: qwz, rotRad: Math.atan2(-tz, tx), scale: 0.62 });
     }
   }
 
@@ -3357,7 +3364,7 @@ export function planCityBlueprintMeshyAssets(args: {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:443
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:450
 
 ```ts
 export function mountCityBlueprintMeshyDetail(args: {
@@ -3541,7 +3548,7 @@ export function mountCityBlueprintMeshyDetail(args: {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:627
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:634
 
 ```ts
 export async function buildWorldMeshySettlementsGroup(args: {
@@ -21860,12 +21867,13 @@ export function applyViewCurvesToColorGrading(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts:38
+### src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts:68
 
 ```ts
 export function buildFusaiVolcanoGeometry(): THREE.BufferGeometry {
   const positions: number[] = [];
   const uvs: number[] = [];
+  const uv1s: number[] = [];
   const colors: number[] = [];
   const indices: number[] = [];
   const stride = RADIAL_SEGMENTS + 1;
@@ -21893,6 +21901,7 @@ export function buildFusaiVolcanoGeometry(): THREE.BufferGeometry {
 
       positions.push(dx, y, dz);
       uvs.push(st * 4.0, rt * 3.0);
+      uv1s.push(st, rt);
 
       const craterT = rad < RIM_RADIUS ? 1 - smooth01(rad / RIM_RADIUS) : 0;
       const highFactor = smooth01((y - 10) / 18);
@@ -21925,6 +21934,7 @@ export function buildFusaiVolcanoGeometry(): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setAttribute('uv1', new THREE.Float32BufferAttribute(uv1s, 2));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geo.setIndex(indices);
   geo.computeVertexNormals();
@@ -21949,7 +21959,7 @@ export function buildFusaiVolcanoGeometry(): THREE.BufferGeometry {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts:123
+### src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts:156
 
 ```ts
 export class AtlasThreeVolcanoLandmark {
@@ -21957,6 +21967,7 @@ export class AtlasThreeVolcanoLandmark {
   readonly coneMesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
   readonly calderaMesh: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>;
   private readonly pbrMapCache: AtlasThreePbrMapCache | null;
+  private readonly featherAlphaMap: THREE.DataTexture;
   private disposed = false;
 
   constructor(options?: { readonly loadTextures?: boolean }) {
@@ -21966,11 +21977,14 @@ export class AtlasThreeVolcanoLandmark {
     const loadTex = options?.loadTextures ?? typeof window !== 'undefined';
     this.pbrMapCache = loadTex ? new AtlasThreePbrMapCache(2) : null;
     const rock = this.pbrMapCache?.loadSet('rock');
+    this.featherAlphaMap = createFusaiAlphaFeatherMap();
 
     const coneGeo = buildFusaiVolcanoGeometry();
     const coneMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       vertexColors: true,
+      alphaMap: this.featherAlphaMap,
+      alphaTest: 0.01,
       transparent: true,
       depthWrite: true,
       ...(rock
@@ -21984,37 +21998,6 @@ export class AtlasThreeVolcanoLandmark {
       roughness: 0.9,
       metalness: 0.05,
     });
-    coneMat.onBeforeCompile = (shader) => {
-      shader.vertexShader = shader.vertexShader
-        .replace(
-          '#include <common>',
-          `#include <common>
-varying vec3 vFusaiLocalPos;`,
-        )
-        .replace(
-          '#include <begin_vertex>',
-          `#include <begin_vertex>
-vFusaiLocalPos = position;`,
-        );
-      shader.fragmentShader = shader.fragmentShader
-        .replace(
-          '#include <common>',
-          `#include <common>
-varying vec3 vFusaiLocalPos;`,
-        )
-        .replace(
-          '#include <alphatest_fragment>',
-          `#include <alphatest_fragment>
-float fLen = length(vFusaiLocalPos.xz);
-float fAng = fLen > 1e-4 ? atan(vFusaiLocalPos.z, vFusaiLocalPos.x) : 0.0;
-float fWarp = (sin(fAng * 5.0 + 0.3) * 0.06 + cos(fAng * 9.0 - 0.7) * 0.04);
-float fRt = fLen / ${CONE_RADIUS.toFixed(2)} - fWarp * 0.65;
-float fAlpha = 1.0 - smoothstep(0.36, 0.78, fRt);
-if (fAlpha <= 0.01) discard;
-diffuseColor.a *= fAlpha;`,
-        );
-    };
-    coneMat.customProgramCacheKey = () => 'atlas-fusai-volcano-feather-v1';
     this.coneMesh = new THREE.Mesh(coneGeo, coneMat);
     this.coneMesh.name = 'atlas3:fusai-volcano-cone';
     // Underlying sculpted terrain relief already casts the mountain shadow; skip unfeathered cone shadow.
@@ -22073,6 +22056,7 @@ diffuseColor.a *= fAlpha;`,
     this.coneMesh.material.dispose();
     this.calderaMesh.geometry.dispose();
     this.calderaMesh.material.dispose();
+    this.featherAlphaMap.dispose();
     this.pbrMapCache?.dispose();
   }
 }
@@ -25014,7 +24998,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/world-rules/road-network.ts` | `bcad747ce521bec8b9284493b55ede2353a2f993b19d590dad4c04f1fc19affc` |
 | `src/domains/world/atlas/world-rules/types.ts` | `776d1b1f4ea4844f4340ae7e855d7b3a294c08187959d3df98de73c1995bad99` |
 | `src/domains/world/city-blueprint/auto-layout.ts` | `9a9f41ab38cd303d477b3f8125e0ab29c898429c8112b9a49dadb0796bda0c72` |
-| `src/domains/world/city-blueprint/city-placement-rules.ts` | `4be5ca4a0f6bf858cbd8e2c0d16d8c59006949d8ad9f5019bb374a4450a4c536` |
+| `src/domains/world/city-blueprint/city-placement-rules.ts` | `8787492822bab8c2425995000d9e65ee39614539db5ad9ad895960161c65211c` |
 | `src/domains/world/city-blueprint/codec.ts` | `11118343d96358f7b0546de54ca5bf5e85cacad993646646ee6838711a0b73ef` |
 | `src/domains/world/city-blueprint/index.ts` | `40e4da198f461d653c7d0d88b8564cd7521d81a863ce7e026f5fb33ff661e846` |
 | `src/domains/world/city-blueprint/projection.ts` | `29509db0227f574b88b7a2dc09f4567deb6c7d149963779f78206c5c885d77e8` |
@@ -25132,7 +25116,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts` | `833bd0723acbac000b2f054ed73741449887c1b5ffcfe94c73921d5e5113609e` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts` | `ed3ea0b3d0b38ff10b67d5a42c40974c12cf6db62e13595e49ad96501d6f9826` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts` | `58e8dea6e4ce747ac00409a4f1d1652fee4480ef6ef197bd0c5b497a1a9d8807` |
-| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts` | `64af2016cf38d23733c6851aaba6dad261df1763782e473577037d342c634416` |
+| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts` | `d524c5e28abd58460ff6961f2fa4c3b25fee2eb1d1134cebbde835b2c253092d` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-ground-palettes.ts` | `044cb45875242f80b7c82444481425aa61ef1d1ff1b932d0026255acba2f8751` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-ground-streets.ts` | `04459f93176bf104feaa6c689aa3d50fe5f21465b2463a9ed4dcdf395fc3c4a6` |
 | `src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts` | `ef6d75f1a280982e97864b341ef7f520136660109a8953b6e5897f77899d9269` |
@@ -25185,7 +25169,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `ae0c4a3162106e76eb2d6c6044266a24a089acf8c60d94e5617508ece0262a7e` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
 | `src/infrastructure/world/atlas-three/atlas-three-view-curves.ts` | `7a19fc4f985aafeb5c4495c6701be8c2b28956cf388c0709debbb565b3de5007` |
-| `src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts` | `0da6ebd9c93c0d8c50a2b47bcc907db4d9ee956b5c5ffed7d51f526f100813c0` |
+| `src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts` | `37de52f8d7561115a6b804d77ffa4cce99db4d40ff8332e58ac49533fcdbc730` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-roads.ts` | `50a90bcaeefe1fa309b88d3037fcb47723b481e12f8ff960f21158d9f29da41a` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts` | `79c5b40bd0306242b47c299ade58ffc04088c3269cdabc06b66835411f62800e` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts` | `58bb6f240048e07dcd682ef1230fc9875e5f756a58394e1935bf7e0757893c06` |

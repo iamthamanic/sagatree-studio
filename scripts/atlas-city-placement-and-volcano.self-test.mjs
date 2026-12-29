@@ -159,14 +159,83 @@ try {
   }
   fx.dispose();
 
-  // 4) AtlasThreeVolcanoLandmark feather shader + disabled unfeathered cone shadow + dispose
+  // 4) AtlasThreeVolcanoLandmark native alphaMap (uv1 channel 1, zero onBeforeCompile) + disabled cone shadow + dispose
+  const volcanoSrc = fs.readFileSync(
+    path.join(root, 'src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts'),
+    'utf8',
+  );
+  assert.ok(!volcanoSrc.includes('onBeforeCompile'), 'atlas-three-volcano-landmark.ts must not use custom onBeforeCompile shader');
   const volcano = new mod.AtlasThreeVolcanoLandmark({ loadTextures: false });
+  assert.ok(volcano.coneMesh.material.alphaMap !== null, 'volcano cone must use native DataTexture alphaMap');
+  assert.equal(volcano.coneMesh.material.alphaMap.channel, 1, 'volcano alphaMap must sample uv1 (channel 1)');
+  assert.ok(volcano.coneMesh.geometry.getAttribute('uv1'), 'volcano geometry must define uv1 attribute');
+  assert.ok(volcano.coneMesh.material.alphaTest > 0, 'volcano cone must set alphaTest > 0');
   assert.equal(volcano.coneMesh.material.transparent, true, 'volcano cone must be transparent for soft skirt feathering');
-  assert.equal(volcano.coneMesh.material.customProgramCacheKey(), 'atlas-fusai-volcano-feather-v1');
   assert.equal(volcano.coneMesh.castShadow, false, 'volcano cone must not cast unfeathered solid polygon shadow');
   volcano.sync({ enabled: true, political: false, indoor: false, presetId: 'high', lightingMode: 'day', elapsedSec: 1.0, reducedMotion: true });
   assert.equal(volcano.coneMesh.castShadow, false, 'volcano cone shadow must remain disabled after sync(high)');
   volcano.dispose();
+
+  // 4b) Codex P2 regression: thin 0.24-wu horizontal street at z=0.4 inside flat dry 2x2 footprint
+  const thinStreetBp = {
+    schema: 'city-blueprint-v1',
+    id: 'thin-street',
+    name: 'Thin Street Test',
+    bounds: { width: 100, height: 100, unit: 'cu' },
+    water: { lakes: [], canals: [] },
+    parks: [], cliffs: [], plazas: [], walls: [], bridges: [],
+    streets: [{ id: 'st-thin', name: 'Thin Alley', kind: 'alley', width: 0.24, points: [[0, 50.4], [100, 50.4]] }],
+    districts: [], landmarks: [], lots: [],
+  };
+  const thinIdx = mod.buildCityPlacementExclusionIndex({ bp: thinStreetBp, anchorX: 0, anchorZ: 0, worldDiameter: 100 });
+  const thinEv = mod.evaluateBuildingFootprint({
+    index: thinIdx, wx: 0, wz: 0, rotRad: 0, halfW: 1, halfD: 1,
+    sampleY: () => 5.0, dryMinY: 0.14, streetClearanceWu: 0.14,
+  });
+  assert.equal(thinEv.ok, false, 'thin street crossing inside 2x2 footprint must be rejected');
+  assert.equal(thinEv.reason, 'street', 'thin street rejection reason must be street');
+  const thinShifted = mod.placeAndAlignResidentialLot({
+    index: thinIdx, rawX: 0, rawZ: 0, fallbackRotRad: 0, halfW: 1, halfD: 1,
+    sampleY: () => 5.0, dryMinY: 0.14, streetClearanceWu: 0.14,
+  });
+  assert.ok(thinShifted, 'placeAndAlignResidentialLot must relocate off thin street');
+  const shiftedEv = mod.evaluateBuildingFootprint({
+    index: thinIdx, wx: thinShifted.wx, wz: thinShifted.wz, rotRad: thinShifted.rotRad, halfW: 1, halfD: 1,
+    sampleY: () => 5.0, dryMinY: 0.14, streetClearanceWu: 0.14,
+  });
+  assert.equal(shiftedEv.ok, true, 'relocated lot must pass exact OBB intersection check');
+
+  // 4c) Codex P2 regression: metadata-only override keeps automatic dry/street-aligned placement & worldX==anchor+localX
+  const dornell = mod.terraConaBlueprintPlaceBySlug('16-dornell');
+  const dornellBp = mod.decodeCityBlueprintCompact(
+    JSON.parse(fs.readFileSync(path.join(root, 'public/assets/city-blueprints', dornell.blueprintFile), 'utf8')),
+  );
+  const dornellDiam = Math.max(58, dornell.worldRadiusWu * 2.15);
+  const baseDornell = mod.planCityBlueprintMeshyAssets({
+    bp: dornellBp, place: dornell, anchorX: dornell.x, anchorZ: dornell.z,
+    worldDiameter: dornellDiam, presetId: 'high', isPlayerView: false, sampleY: sampleTerraced,
+  });
+  const shiftedLot = baseDornell.mountedLots.find((e) => {
+    const raw = dornellBp.lots.find((l) => mod.makeCityBlueprintBuildingId(dornell.slug, l.id) === e.item.id);
+    if (!raw) return false;
+    const rawWx = dornell.x + (raw.x / dornellBp.bounds.width - 0.5) * dornellDiam;
+    const rawWz = dornell.z + (raw.y / dornellBp.bounds.height - 0.5) * dornellDiam;
+    return Math.hypot(e.item.worldX - rawWx, e.item.worldZ - rawWz) > 0.05;
+  });
+  assert.ok(shiftedLot, 'expected at least one Dornell lot relocated from raw blueprint coords');
+  assert.ok(Math.abs(shiftedLot.item.worldX - (dornell.x + shiftedLot.item.localX)) < 1e-6, 'worldX must match relocated localX');
+  assert.ok(Math.abs(shiftedLot.item.worldZ - (dornell.z + shiftedLot.item.localZ)) < 1e-6, 'worldZ must match relocated localZ');
+  const metaOnlyPlan = mod.planCityBlueprintMeshyAssets({
+    bp: dornellBp, place: dornell, anchorX: dornell.x, anchorZ: dornell.z,
+    worldDiameter: dornellDiam, presetId: 'high', isPlayerView: false, sampleY: sampleTerraced,
+    overrides: { [shiftedLot.item.id]: { customName: 'Umbenannt', gmNote: 'Notiz' } },
+  });
+  const metaLot = metaOnlyPlan.mountedLots.find((e) => e.item.id === shiftedLot.item.id);
+  assert.ok(metaLot, 'metadata-only overridden lot must remain mounted');
+  assert.ok(Math.abs(metaLot.item.worldX - shiftedLot.item.worldX) < 1e-6, 'metadata-only override must keep relocated worldX');
+  assert.ok(Math.abs(metaLot.item.worldZ - shiftedLot.item.worldZ) < 1e-6, 'metadata-only override must keep relocated worldZ');
+  assert.ok(Math.abs(metaLot.item.rotationRad - shiftedLot.item.rotationRad) < 1e-6, 'metadata-only override must keep street-aligned rotation');
+  assert.equal(metaLot.item.customName, 'Umbenannt');
 
   // 5) clipWaterY omits submerged street ribbon segments
   const clipped = mod.buildMergedTerrainConformingRibbons({

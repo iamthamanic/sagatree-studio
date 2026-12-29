@@ -186,11 +186,15 @@ export function planCityBlueprintMeshyAssets(args: {
   const { bp, place, anchorX, anchorZ, worldDiameter: rawWorldDiameter, presetId, overrides, isPlayerView, settlementTransform } = args;
   const worldDiameter = Number.isFinite(rawWorldDiameter) && rawWorldDiameter > 0 ? rawWorldDiameter : 62;
   const sampleY = args.sampleY ?? sampleTerraConaReliefElevation;
-  const realm = realmForPlace(place);
-  const infra = resolveBlueprintInfraAssets(realm);
-  const unitPerCu = worldDiameter / Math.max(1, bp.bounds.width);
-  const exclusionIndex = buildCityPlacementExclusionIndex({ bp, anchorX, anchorZ, worldDiameter });
-  const cityHouseScale = Math.max(0.86, Math.min(1.08, worldDiameter / 62));
+  const realm = realmForPlace(place); const infra = resolveBlueprintInfraAssets(realm);
+  const tr = settlementTransform ?? null;
+  const evalAnchorX = tr ? tr.worldAnchorX : anchorX; const evalAnchorZ = tr ? tr.worldAnchorZ : anchorZ;
+  const evalDiam = tr ? worldDiameter / tr.cityScale : worldDiameter;
+  const evalUnitPerCu = evalDiam / Math.max(1, bp.bounds.width);
+  const toCanvas = (ewx: number, ewz: number): readonly [number, number] =>
+    tr ? [tr.canvasAnchorX + (ewx - tr.worldAnchorX) * tr.cityScale, tr.canvasAnchorZ + (ewz - tr.worldAnchorZ) * tr.cityScale] : [ewx, ewz];
+  const exclusionIndex = buildCityPlacementExclusionIndex({ bp, anchorX: evalAnchorX, anchorZ: evalAnchorZ, worldDiameter: evalDiam });
+  const cityHouseScale = Math.max(0.86, Math.min(1.08, evalDiam / 62));
 
   const allItems: ResolvedRenderItem[] = [];
   const mountedLandmarks: RenderEntry[] = [];
@@ -217,27 +221,27 @@ export function planCityBlueprintMeshyAssets(args: {
     const id = hasLegacyOv && !hasBpOv ? legacyId! : bpId;
     const ov = hasBpOv ? overrides![bpId] : hasLegacyOv ? overrides![legacyId!] : undefined;
     if (ov?.deleted === true) return;
-    const p = toWorld(lm.x, lm.y, bp, anchorX, anchorZ, worldDiameter);
-    const { wx, wz, cx, cz } = resolveOverrideCoords(p, ov, settlementTransform);
+    const p = toWorld(lm.x, lm.y, bp, evalAnchorX, evalAnchorZ, evalDiam);
+    const hasExplicitPos = ov?.x !== undefined || ov?.z !== undefined;
+    const { wx, wz } = resolveOverrideCoords(p, ov, null);
     const assetId = ov?.assetId ?? resolveBlueprintLandmarkAssetId(realm, lm, rawIdx);
-    const lw = Math.max(0.45, lm.w * unitPerCu);
-    const ld = Math.max(0.45, lm.d * unitPerCu);
+    const lw = Math.max(0.45, lm.w * evalUnitPerCu); const ld = Math.max(0.45, lm.d * evalUnitPerCu);
     const rotRad = ov?.rotationRad !== undefined ? ov.rotationRad : -lm.rot * DEG2RAD;
     const scale = typeof ov?.scale === 'number' && Number.isFinite(ov.scale) && ov.scale > 0 ? ov.scale : 1;
     const targetScale = Math.max(1.15, Math.min(3.1, Math.max(lw, ld) * 0.62)) * scale;
-    const dryLm = ov ? { wx: cx, wz: cz } : findDryLandmarkSpot({
-      index: exclusionIndex, rawX: cx, rawZ: cz, rotRad, halfW: lw * 0.42, halfD: ld * 0.42,
+    const dryLm = hasExplicitPos ? { wx, wz } : findDryLandmarkSpot({
+      index: exclusionIndex, rawX: wx, rawZ: wz, rotRad, halfW: lw * 0.42, halfD: ld * 0.42,
       sampleY, dryMinY: DRY_LAND_MIN_Y, waterMarginWu: CITY_WATER_MARGIN_WU * 0.85,
       streetClearanceWu: 0.08, maxSlope: CITY_MAX_FOOTPRINT_SLOPE + 0.12,
     });
-    const mcx = dryLm ? dryLm.wx : cx;
-    const mcz = dryLm ? dryLm.wz : cz;
+    const mwx = dryLm ? dryLm.wx : wx; const mwz = dryLm ? dryLm.wz : wz;
+    const [mcx, mcz] = toCanvas(mwx, mwz);
     const item = buildItemWithMeta({
       id, assetId, landmark: true, kind: place.tier === 'capital' ? 'capital_building' : 'secondary_town',
       ...(place.tier === 'capital' ? {} : { siteName: place.name }),
       customName: ov?.customName ?? lm.name,
       ...(isPlayerView ? {} : { gmNote: ov?.gmNote ?? lm.note }),
-      worldX: wx, worldZ: wz, localX: mcx - anchorX, localZ: mcz - anchorZ,
+      worldX: mwx, worldZ: mwz, localX: mcx - anchorX, localZ: mcz - anchorZ,
       rotationRad: rotRad, scale, footprintRadius: Math.max(lw, ld) * 0.55,
       isCustom: lm.manual === true, hasOverride: Boolean(ov), capital: place.capitalName, realm: place.realmName,
       ...(isPlayerView ? {} : lm.gmOnly ? { interiorSecretForPlayers: true } : {}),
@@ -257,7 +261,7 @@ export function planCityBlueprintMeshyAssets(args: {
         ...(!isPlayerView && lm.gmOnly ? { baseSecretForPlayers: true } : {}),
       });
       addPair(assetId, 'game');
-      occupied.push({ x: mcx, z: mcz, r: Math.max(1.5, targetScale * 1.08) });
+      occupied.push({ x: mwx, z: mwz, r: Math.max(1.5, targetScale * 1.08) });
     }
   });
 
@@ -277,40 +281,40 @@ export function planCityBlueprintMeshyAssets(args: {
   };
 
   let visibleLotCount = 0;
-  const candidateLots: Array<{ item: ResolvedRenderItem; distSq: number; idx: number; styleZone?: string; role: string; targetScale: number; baseCustomName?: string; baseGmNote?: string; baseSecretForPlayers?: boolean; obb: OrientedFootprint2D | null; edgeKind: 'street' | 'canal' | 'free'; edgeDist: number }> = [];
+  const candidateLots: Array<{ item: ResolvedRenderItem; distSq: number; idx: number; styleZone?: string; role: string; targetScale: number; baseCustomName?: string; baseGmNote?: string; baseSecretForPlayers?: boolean; obb: OrientedFootprint2D | null; edgeKind: 'street' | 'canal' | 'free'; edgeDist: number; forcePos: boolean }> = [];
   bp.lots.forEach((lot, idx) => {
     if (isPlayerView && lot.gmOnly === true) return;
     const id = makeCityBlueprintBuildingId(place.slug, lot.id);
     const ov = overrides && Object.hasOwn(overrides, id) ? overrides[id] : undefined;
     if (ov?.deleted === true) return;
     visibleLotCount += 1;
-    const p = toWorld(lot.x, lot.y, bp, anchorX, anchorZ, worldDiameter);
-    const { wx, wz, cx, cz } = resolveOverrideCoords(p, ov, settlementTransform);
+    const p = toWorld(lot.x, lot.y, bp, evalAnchorX, evalAnchorZ, evalDiam);
+    const hasExplicitPos = ov?.x !== undefined || ov?.z !== undefined;
+    const hasExplicitRot = ov?.rotationRad !== undefined;
+    const { wx, wz } = resolveOverrideCoords(p, ov, null);
     const assetId = ov?.assetId ?? resolveBlueprintLotAssetId(realm, lot, idx);
     const scale = typeof ov?.scale === 'number' && Number.isFinite(ov.scale) && ov.scale > 0 ? ov.scale : 1;
     const rawFloors = Number.isFinite(lot.floors) ? (lot.floors as number) : 2;
     const floorFactor = 0.92 + (Math.max(1, Math.min(5, rawFloors)) - 2) * 0.045;
     const targetScale = Math.max(0.80, Math.min(1.18, cityHouseScale * floorFactor)) * scale;
-    const halfW = Math.max(0.45, targetScale * 0.95);
-    const halfD = Math.max(0.45, targetScale * 0.82);
-    const fallbackRot = ov?.rotationRad !== undefined ? ov.rotationRad : -lot.rot * DEG2RAD;
-    const placed = ov ? { wx: cx, wz: cz, rotRad: fallbackRot, edgeKind: 'free' as const, edgeKey: 'ov', distAlongEdge: 0, edgeDist: 0 }
+    const halfW = Math.max(0.45, targetScale * 0.95); const halfD = Math.max(0.45, targetScale * 0.82);
+    const fallbackRot = hasExplicitRot ? ov!.rotationRad! : -lot.rot * DEG2RAD;
+    const placed = hasExplicitPos ? { wx, wz, rotRad: fallbackRot, edgeKind: 'free' as const, edgeKey: 'ov', distAlongEdge: 0, edgeDist: 0 }
       : placeAndAlignResidentialLot({
-          index: exclusionIndex, rawX: cx, rawZ: cz, fallbackRotRad: fallbackRot, halfW, halfD,
+          index: exclusionIndex, rawX: wx, rawZ: wz, fallbackRotRad: fallbackRot, halfW, halfD,
           sampleY, dryMinY: DRY_LAND_MIN_Y, waterMarginWu: CITY_WATER_MARGIN_WU,
           streetClearanceWu: CITY_STREET_CLEARANCE_WU, maxSlope: CITY_MAX_FOOTPRINT_SLOPE,
         });
-    const mcx = placed ? placed.wx : cx;
-    const mcz = placed ? placed.wz : cz;
-    const rotRad = placed ? placed.rotRad : fallbackRot;
-    const lx = mcx - anchorX;
-    const lz = mcz - anchorZ;
+    const mwx = placed ? placed.wx : wx; const mwz = placed ? placed.wz : wz;
+    const rotRad = hasExplicitRot ? ov!.rotationRad! : (placed ? placed.rotRad : fallbackRot);
+    const [mcx, mcz] = toCanvas(mwx, mwz);
+    const lx = mcx - anchorX; const lz = mcz - anchorZ;
     const item = buildItemWithMeta({
       id, assetId, landmark: false, kind: place.tier === 'capital' ? 'capital_building' : 'secondary_town',
       ...(place.tier === 'capital' ? {} : { siteName: place.name }),
       customName: ov?.customName ?? lot.name ?? `${lot.district} · ${lot.id}`,
       ...(isPlayerView ? {} : ov?.gmNote || lot.note ? { gmNote: ov?.gmNote ?? lot.note } : {}),
-      worldX: wx, worldZ: wz, localX: lx, localZ: lz, rotationRad: rotRad, scale,
+      worldX: mwx, worldZ: mwz, localX: lx, localZ: lz, rotationRad: rotRad, scale,
       footprintRadius: Math.max(halfW, halfD),
       isCustom: lot.manual === true, hasOverride: Boolean(ov), capital: place.capitalName, realm: place.realmName,
       ...(isPlayerView ? {} : lot.gmOnly ? { interiorSecretForPlayers: true } : {}),
@@ -327,16 +331,17 @@ export function planCityBlueprintMeshyAssets(args: {
       baseCustomName: lot.name ?? `${lot.district} · ${lot.id}`,
       ...(isPlayerView || !lot.note ? {} : { baseGmNote: lot.note }),
       ...(!isPlayerView && lot.gmOnly ? { baseSecretForPlayers: true } : {}),
-      obb: placed ? { wx: mcx, wz: mcz, rotRad, halfW, halfD } : null,
+      obb: placed ? { wx: mwx, wz: mwz, rotRad, halfW, halfD } : null,
       edgeKind: placed ? placed.edgeKind : 'free',
       edgeDist: placed ? placed.edgeDist : Infinity,
+      forcePos: hasExplicitPos || lot.manual === true,
     });
   });
 
-  // Pack street-/canal-front lots tightly wall-to-wall from city core outward (forced overrides always first).
-  const forcedLots = candidateLots.filter((c) => c.item.hasOverride || c.item.isCustom);
+  // Pack street-/canal-front lots tightly wall-to-wall from city core outward (explicit position/manual always first).
+  const forcedLots = candidateLots.filter((c) => c.forcePos);
   const restLots = candidateLots
-    .filter((c) => !c.item.hasOverride && !c.item.isCustom && c.obb !== null)
+    .filter((c) => !c.forcePos && c.obb !== null)
     .sort((a, b) => {
       const aFront = a.edgeKind !== 'free' ? 0 : 1;
       const bFront = b.edgeKind !== 'free' ? 0 : 1;
@@ -373,13 +378,14 @@ export function planCityBlueprintMeshyAssets(args: {
   const bridges: CityBlueprintMeshyPlan['bridges'] = [];
   for (const br of bp.bridges.slice(0, 18)) {
     const valid = validateBridgeOverRenderedWater({
-      bridge: br, bp, anchorX, anchorZ, worldDiameter, index: exclusionIndex,
+      bridge: br, bp, anchorX: evalAnchorX, anchorZ: evalAnchorZ, worldDiameter: evalDiam, index: exclusionIndex,
       sampleY, waterLevel: TERRA_CONA_RELIEF_WATER_LEVEL,
     });
     if (!valid) continue;
+    const [bwx, bwz] = toCanvas(valid.wx, valid.wz);
     addPair(infra.bridgeAssetId, 'lod1');
     bridges.push({
-      assetId: infra.bridgeAssetId, wx: valid.wx, wz: valid.wz, rotRad: valid.rotRad,
+      assetId: infra.bridgeAssetId, wx: bwx, wz: bwz, rotRad: valid.rotRad,
       scale: Math.max(0.55, Math.min(1.45, valid.spanWu * 0.34)), deckY: valid.deckY,
     });
   }
@@ -387,13 +393,13 @@ export function planCityBlueprintMeshyAssets(args: {
   const gates: CityBlueprintMeshyPlan['gates'] = [];
   for (const wall of bp.walls) {
     for (const gt of wall.gates ?? []) {
-      const p = toWorld(gt.x, gt.y, bp, anchorX, anchorZ, worldDiameter);
+      const p = toWorld(gt.x, gt.y, bp, evalAnchorX, evalAnchorZ, evalDiam);
       const gy = sampleY(p.wx, p.wz);
       if (!(Number.isFinite(gy) && gy > DRY_LAND_MIN_Y)) continue;
-      if (mountedLandmarks.some((lm) => lm.item.assetId === infra.gateAssetId && Math.hypot(lm.item.localX + anchorX - p.wx, lm.item.localZ + anchorZ - p.wz) < 4.8)) continue;
-      const rotRad = -((gt.rot ?? 0) * DEG2RAD);
+      if (mountedLandmarks.some((lm) => lm.item.assetId === infra.gateAssetId && Math.hypot(lm.item.worldX - p.wx, lm.item.worldZ - p.wz) < 4.8)) continue;
+      const [gwx, gwz] = toCanvas(p.wx, p.wz);
       addPair(infra.gateAssetId, 'game');
-      gates.push({ assetId: infra.gateAssetId, wx: p.wx, wz: p.wz, rotRad, scale: 0.92 });
+      gates.push({ assetId: infra.gateAssetId, wx: gwx, wz: gwz, rotRad: -((gt.rot ?? 0) * DEG2RAD), scale: 0.92 });
     }
   }
 
@@ -401,16 +407,17 @@ export function planCityBlueprintMeshyAssets(args: {
   for (const canal of bp.water.canals.slice(0, 3)) {
     const step = Math.max(1, Math.floor(canal.points.length / 4));
     for (let i = 0; i < canal.points.length - 1 && quays.length < 14; i += step) {
-      const a = toWorld(canal.points[i]![0], canal.points[i]![1], bp, anchorX, anchorZ, worldDiameter);
-      const b = toWorld(canal.points[i + 1]![0], canal.points[i + 1]![1], bp, anchorX, anchorZ, worldDiameter);
+      const a = toWorld(canal.points[i]![0], canal.points[i]![1], bp, evalAnchorX, evalAnchorZ, evalDiam);
+      const b = toWorld(canal.points[i + 1]![0], canal.points[i + 1]![1], bp, evalAnchorX, evalAnchorZ, evalDiam);
       const tx = b.wx - a.wx; const tz = b.wz - a.wz;
       const len = Math.hypot(tx, tz) || 1;
-      const offset = Math.max(0.8, canal.width * unitPerCu * 0.62);
+      const offset = Math.max(0.8, canal.width * evalUnitPerCu * 0.62);
       const qx = a.wx + (-tz / len) * offset; const qz = a.wz + (tx / len) * offset;
       const qy = sampleY(qx, qz);
       if (!(Number.isFinite(qy) && qy > DRY_LAND_MIN_Y)) continue;
+      const [qwx, qwz] = toCanvas(qx, qz);
       addPair(infra.quayAssetId, 'lod1');
-      quays.push({ assetId: infra.quayAssetId, wx: qx, wz: qz, rotRad: Math.atan2(-tz, tx), scale: 0.62 });
+      quays.push({ assetId: infra.quayAssetId, wx: qwx, wz: qwz, rotRad: Math.atan2(-tz, tx), scale: 0.62 });
     }
   }
 

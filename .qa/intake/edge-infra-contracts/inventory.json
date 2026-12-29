@@ -40969,7 +40969,7 @@
           },
           {
             "path": "src/domains/world/city-blueprint/city-placement-rules.ts",
-            "sha256": "4be5ca4a0f6bf858cbd8e2c0d16d8c59006949d8ad9f5019bb374a4450a4c536"
+            "sha256": "8787492822bab8c2425995000d9e65ee39614539db5ad9ad895960161c65211c"
           },
           {
             "path": "src/domains/world/city-blueprint/codec.ts",
@@ -41441,7 +41441,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-            "sha256": "64af2016cf38d23733c6851aaba6dad261df1763782e473577037d342c634416"
+            "sha256": "d524c5e28abd58460ff6961f2fa4c3b25fee2eb1d1134cebbde835b2c253092d"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-city-ground-palettes.ts",
@@ -41653,7 +41653,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts",
-            "sha256": "0da6ebd9c93c0d8c50a2b47bcc907db4d9ee956b5c5ffed7d51f526f100813c0"
+            "sha256": "37de52f8d7561115a6b804d77ffa4cce99db4d40ff8332e58ac49533fcdbc730"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
@@ -41733,7 +41733,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "5deabc1ac5e7159b966a2af7af5bd9bea934f833ee394a6d203b77f739cef680",
+      "sourceContractSha256": "4f30e03299811c96cf845a5680f66e108babb09c8f2cf65f68c2bfcb36008f64",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -42548,49 +42548,55 @@
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
           "line": 174,
-          "endLine": 429,
+          "endLine": 436,
           "name": "planCityBlueprintMeshyAssets"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 200,
-          "endLine": 205,
+          "line": 194,
+          "endLine": 195,
+          "name": "toCanvas"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
+          "line": 204,
+          "endLine": 209,
           "name": "addPair"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 268,
-          "endLine": 277,
+          "line": 272,
+          "endLine": 281,
           "name": "canPlaceOBB"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 431,
-          "endLine": 441,
+          "line": 438,
+          "endLine": 448,
           "name": "groundBuildingY"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 443,
-          "endLine": 621,
+          "line": 450,
+          "endLine": 628,
           "name": "mountCityBlueprintMeshyDetail"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 461,
-          "endLine": 521,
+          "line": 468,
+          "endLine": 528,
           "name": "mountEntries"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 527,
-          "endLine": 558,
+          "line": 534,
+          "endLine": 565,
           "name": "mountInfra"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
-          "line": 627,
-          "endLine": 784,
+          "line": 634,
+          "endLine": 791,
           "name": "buildWorldMeshySettlementsGroup"
         },
         {
@@ -45566,19 +45572,25 @@
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts",
           "line": 38,
-          "endLine": 121,
+          "endLine": 66,
+          "name": "createFusaiAlphaFeatherMap"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts",
+          "line": 68,
+          "endLine": 154,
           "name": "buildFusaiVolcanoGeometry"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts",
-          "line": 208,
-          "endLine": 234,
+          "line": 214,
+          "endLine": 240,
           "name": "sync"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts",
-          "line": 236,
-          "endLine": 245,
+          "line": 242,
+          "endLine": 252,
           "name": "dispose"
         },
         {
