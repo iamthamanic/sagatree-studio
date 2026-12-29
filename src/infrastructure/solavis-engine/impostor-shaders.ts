@@ -212,24 +212,34 @@ vec3 toWorldNormal(vec3 encoded, vec3 r, vec3 u, vec3 f) {
 }
 
 void main() {
-  vec4 alb = vec4(0.0);
+  float cov = 0.0;
+  vec3 colAcc = vec3(0.0);
   vec3 rawW = vec3(0.0);
   if (inUnitCell(vLocalUv0)) {
     vec2 uv0 = cellCoordToAtlasUv(vCell0, vLocalUv0, uGridSize, uCellHalfTexel);
-    alb += texture2D(uAlbedoAtlas, uv0) * vBlendWeights.x;
-    rawW += toWorldNormal(texture2D(uNormalAtlas, uv0).rgb, vRight0, vUp0, vFwd0) * vBlendWeights.x;
+    vec4 a0 = texture2D(uAlbedoAtlas, uv0);
+    float w0 = vBlendWeights.x * a0.a;
+    cov += w0;
+    colAcc += a0.rgb * w0;
+    rawW += toWorldNormal(texture2D(uNormalAtlas, uv0).rgb, vRight0, vUp0, vFwd0) * w0;
   }
   if (vBlendWeights.y > 0.001 && inUnitCell(vLocalUv1)) {
     vec2 uv1 = cellCoordToAtlasUv(vCell1, vLocalUv1, uGridSize, uCellHalfTexel);
-    alb += texture2D(uAlbedoAtlas, uv1) * vBlendWeights.y;
-    rawW += toWorldNormal(texture2D(uNormalAtlas, uv1).rgb, vRight1, vUp1, vFwd1) * vBlendWeights.y;
+    vec4 a1 = texture2D(uAlbedoAtlas, uv1);
+    float w1 = vBlendWeights.y * a1.a;
+    cov += w1;
+    colAcc += a1.rgb * w1;
+    rawW += toWorldNormal(texture2D(uNormalAtlas, uv1).rgb, vRight1, vUp1, vFwd1) * w1;
   }
   if (vBlendWeights.z > 0.001 && inUnitCell(vLocalUv2)) {
     vec2 uv2 = cellCoordToAtlasUv(vCell2, vLocalUv2, uGridSize, uCellHalfTexel);
-    alb += texture2D(uAlbedoAtlas, uv2) * vBlendWeights.z;
-    rawW += toWorldNormal(texture2D(uNormalAtlas, uv2).rgb, vRight2, vUp2, vFwd2) * vBlendWeights.z;
+    vec4 a2 = texture2D(uAlbedoAtlas, uv2);
+    float w2 = vBlendWeights.z * a2.a;
+    cov += w2;
+    colAcc += a2.rgb * w2;
+    rawW += toWorldNormal(texture2D(uNormalAtlas, uv2).rgb, vRight2, vUp2, vFwd2) * w2;
   }
-  if (alb.a < uAlphaTest) discard;
+  if (cov < uAlphaTest) discard;
 
   float wLen = length(rawW);
   vec3 worldN = wLen > 1e-5 ? rawW / wLen : vec3(0.0, 1.0, 0.0);
@@ -239,7 +249,7 @@ void main() {
   float ndotl = max(0.0, dot(worldN, sunDir));
   vec3 hemiCol = mix(uGroundColor, uSkyColor, worldN.y * 0.5 + 0.5);
 
-  vec3 baseCol = alb.rgb * vInstanceColor;
+  vec3 baseCol = (colAcc / max(1e-5, cov)) * vInstanceColor;
   vec3 lit = baseCol * (hemiCol * uAmbientIntensity + uSunColor * uSunIntensity * ndotl);
 
   // Foliage backlight translucency (guarded pow base).
@@ -333,7 +343,10 @@ void main() {
   if (uHasMap > 0.5) alpha *= texture2D(uMap, vBakeMapUv).a;
   if (uHasAlphaMap > 0.5) alpha *= texture2D(uAlphaMap, vBakeAlphaUv).g;
   if (uAlphaTest > 0.0 && alpha < uAlphaTest) discard;
-  vec3 n = gl_FrontFacing ? vBakeNormal : -vBakeNormal;
+  vec3 n = vBakeNormal;
+  #ifdef DOUBLE_SIDED
+    n = gl_FrontFacing ? n : -n;
+  #endif
   float len = length(n);
   n = len > 1e-5 ? n / len : vec3(0.0, 0.0, 1.0);
   gl_FragColor = vec4(n * 0.5 + 0.5, 1.0);
@@ -355,7 +368,7 @@ export function createAlphaAwareNormalBakeMaterial(
   const mapMat = new THREE.ShaderMaterial({
     vertexShader: SOLAVIS_IMPOSTOR_NORMAL_BAKE_VERTEX,
     fragmentShader: SOLAVIS_IMPOSTOR_NORMAL_BAKE_FRAGMENT,
-    side: THREE.DoubleSide,
+    side: src ? src.side : THREE.FrontSide,
     uniforms: {
       uAlphaTest: { value: src && src.alphaTest > 0 ? src.alphaTest : 0 },
       uOpacity: { value: src && Number.isFinite(src.opacity) ? src.opacity : 1 },

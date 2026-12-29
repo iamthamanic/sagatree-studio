@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `5d6765e0ff3bbe0ae953c69442b4a111612141c5a6e85c3e42b69eb5bb160015`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `877a21c9ac1a718d930b2a3f5f82381fb5ed52201b7c88e9bb33f1ecc82835f2`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -16975,7 +16975,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/solavis-engine/engine.ts` | `3f6487fba820e2f62dd09ef867bb6ec3c83565495569d99a949f518006a639e9` |
 | `src/infrastructure/solavis-engine/hair-material.ts` | `8e9c2767718783574275b571867509cd50eb7933268c52ac3f1206395fb1582b` |
 | `src/infrastructure/solavis-engine/ibl.ts` | `d8e1cf0e017effd8702d3e6574cd4c436354764b36e26298e76ee320d9aec6cb` |
-| `src/infrastructure/solavis-engine/impostor-shaders.ts` | `6e069621e2437fb9f31ef12771db78eee747c4df7855c66706e6cadbc808f557` |
+| `src/infrastructure/solavis-engine/impostor-shaders.ts` | `0a8cab134f281c7f45a2e78baf3cfa1a7f105d07ca0d23a10ea100e2a663d7cd` |
 | `src/infrastructure/solavis-engine/impostor.ts` | `8c55cb1671c142c68231f21a52f165bc2cd8d314441c59ae1faf8e940c19cde6` |
 | `src/infrastructure/solavis-engine/index.ts` | `be3da5002ab726e045b82ff62fc8f01906abccab1ff7e14371f3c8c7ad7bbcaf` |
 | `src/infrastructure/solavis-engine/moods.ts` | `3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621` |

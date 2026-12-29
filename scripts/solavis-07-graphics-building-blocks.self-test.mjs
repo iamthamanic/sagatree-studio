@@ -698,6 +698,7 @@ function makeMockRenderer({
   assert.equal(inst.material.uniforms.uUseCloudShadows.value, 1);
   assert.ok(inst.material.vertexShader.includes('instRot') && inst.material.vertexShader.includes('viewDirLocal'));
   assert.ok(inst.material.vertexShader.includes('vLocalUv0') && inst.material.fragmentShader.includes('inUnitCell'), 'unclamped UVs must be interpolated and clamped in fragment shader');
+  assert.ok(inst.material.fragmentShader.includes('colAcc / max(1e-5, cov)'), 'atlas blending must normalize color by alpha coverage');
   assert.ok(inst.material.vertexShader.includes('isOrthographic') && inst.material.fragmentShader.includes('isOrthographic'));
   assert.ok(inst.material.vertexShader.includes('vec4(uCenterOffset, 1.0)'));
   // Normal-bake shader preserves instancing/batching and per-texture UV transforms
@@ -712,7 +713,7 @@ function makeMockRenderer({
   const origInstRender = instCheckRenderer.render;
   instCheckRenderer.render = () => {
     const m = instSource.material;
-    if (m !== xformMat && m.vertexShader?.includes('#include <defaultnormal_vertex>') && 'USE_MAP_UV1' in (m.defines ?? {})) {
+    if (m !== xformMat && m.vertexShader?.includes('#include <defaultnormal_vertex>') && 'USE_MAP_UV1' in (m.defines ?? {}) && m.side === THREE.FrontSide) {
       sawInstancingNormal = true;
       sawMapTransform = m.uniforms?.uMapTransform?.value instanceof THREE.Matrix3;
     }
