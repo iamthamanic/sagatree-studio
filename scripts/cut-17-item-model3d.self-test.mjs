@@ -71,7 +71,7 @@ async function signIn(baseURL, email, password) {
   return cookie;
 }
 
-const glbBytes = new Uint8Array([0x67, 0x6c, 0x54, 0x46, 0, 0, 0, 0, 0, 0, 0, 0]);
+const glbBytes = new Uint8Array([0x67, 0x6c, 0x54, 0x46, 2, 0, 0, 0, 12, 0, 0, 0]);
 const glbB64 = Buffer.from(glbBytes).toString('base64');
 
 const { createHost } = await import(createHostUrl);

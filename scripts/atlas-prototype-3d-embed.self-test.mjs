@@ -35,6 +35,10 @@ assert(!runtime.includes("document.querySelector('#atlas3d')"), 'no global #atla
 assert(runtime.includes("button{cursor:pointer;color:inherit}"), 'source still has standalone prototype reset');
 assert(runtime.includes('#atlas3d button{cursor:pointer}'), 'embed strips color:inherit from button reset');
 
+const nativeBundle =
+  fs.readFileSync(path.join(root, 'src/app/world/atlas/unified/AtlasNative3dEditor.tsx'), 'utf8') +
+  '\n' +
+  fs.readFileSync(path.join(root, 'src/app/world/atlas/unified/atlasPanelFoldButton.ts'), 'utf8');
 const native = fs.readFileSync(
   path.join(root, 'src/app/world/atlas/unified/AtlasNative3dEditor.tsx'),
   'utf8',
@@ -45,8 +49,8 @@ assert(native.includes('atlas-sagatree-skin.css'), 'SagaTree skin imported');
 assert(native.includes('installCollapsiblePanels'), 'Layers/Tools fold chrome');
 assert(native.includes("'Ebenen'") || native.includes('"Ebenen"'), 'Ebenen fold label');
 assert(native.includes("'Werkzeuge'") || native.includes('"Werkzeuge"'), 'Werkzeuge fold label');
-assert(native.includes('PANEL_FOLD_ICONS') && native.includes('atlas-panel-fold-icon'), 'panel fold icons');
-assert(native.includes('atlas-panel-fold-main') && native.includes('atlas-panel-body-inner'), 'fold layout + slide inner');
+assert(nativeBundle.includes('PANEL_FOLD_ICON_PATHS') && nativeBundle.includes('atlas-panel-fold-icon'), 'panel fold icons');
+assert(nativeBundle.includes('atlas-panel-fold-main') && native.includes('atlas-panel-body-inner'), 'fold layout + slide inner');
 assert(native.includes('Kartenwerkzeuge'), 'mode tools under Kartenwerkzeuge');
 assert(runtime.includes('toolIcons') && runtime.includes('tool-icon'), 'square tool icons in renderTools');
 assert(!native.includes('<iframe'), 'no iframe element in native editor');

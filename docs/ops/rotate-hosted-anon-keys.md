@@ -1,14 +1,14 @@
 # Rotate / retire hosted anon JWTs (#672)
 
-Hardcoded browser JWTs were removed from `src/utils/supabase/info.tsx` and `src/lib/devtrack.ts`.  
-Configure self-host / env via `.env` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`).
+Hardcoded browser JWTs were removed from `src/utils/supabase/info.tsx` and `src/lib/devtrack.ts` (`src/lib/devtrack.ts` was subsequently deleted completely under `#1494`).  
+Configure self-host / env via `.env` (`VITE_SAGATREE_HOST_AUTH_URL`).
 
 ## Projects that held committed anon keys
 
 | Project ref | Former use | Action for ops owner |
 |-------------|------------|----------------------|
 | `dnhotyjazjnhneqbqocq` | Legacy hosted Supabase fallback in `info.tsx` | If project still exists on supabase.com: **rotate anon + service_role JWT** (Settings → API → Generate new) or **pause/delete** the project if unused. |
-| `vjpfbedynctazvwywlqj` | Figma Make DevTrack endpoint + anon bearer | Same: rotate keys or disable the project / Edge function `DevTrack-Logs`. DevTrack now requires `VITE_DEVTRACK_*` env and no-ops when unset. |
+| `vjpfbedynctazvwywlqj` | Figma Make DevTrack endpoint + anon bearer | Same: rotate keys or disable the project / Edge function `DevTrack-Logs`. `src/lib/devtrack.ts` and all product/runtime `VITE_DEVTRACK_*` references were removed in `#1494`. |
 
 ## Local / self-host
 
