@@ -1,7 +1,7 @@
 # Composition Gate — mp-1479-sync-timer-optimistic-tokens
 
-- HEAD_SHA: 9d1881aa8a181b3628b21aabced217c720dc4b47
-- BASE_SHA: 964657776ca3943fecfd83cb572423e0a0486c3e
+- HEAD_SHA: a3c99e6191ef8470127a69d6f18fb5e80f3469b1
+- BASE_SHA: 335abc23ad10291f3716bc38e5fe82353a441690
 - Date: 2026-12-29
 - HOP_DIGEST: b0446144c2ffd3ac3083d346916dac1f7ddeef3fcd81f8147af6dad35222b348
 - Acceptance tier: product-e2e
@@ -33,6 +33,7 @@ Implements GitHub Issue `#1479` (`[MP] Synchronisierter Session-Timer, optimisti
 | `Arch F-02/F-03`: SSE push outlier & reconnect sync | medium | `session-routes-runtime-handlers` → `session-runtime-channel` → `turn-timer` | Push spikes >2s snapped offset; reconnect with `tipRevision === lastEventId` sent no `serverNowMs`. | done: `isPushSample: true` discards >2s spikes; server emits `type: 'sync'` with `serverNowMs`. |
 | `Arch F-04/F-05/F-06`: queue prune, superseded confirm, monotonic revision | medium | `useOptimisticBoardMoves`, `useSessionRuntime` | Disappeared token left queued RPC; stale confirm overwrote live status; `resync` could step revision back. | done: all 3 fixed. |
 | `Sec F-06 / Arch F-08,F-10,F-11,F-12,F-17`: bounds, fallback guard, `sr-only` expiry alert, `rollbackReason` clear, `flex-wrap`, animate spy | low | `turn-timer`, `session-turn-timer-resolver`, `GmQuickImproToolbox`, `SessionTurnTimerPill`, `PlaytableBoard2D`, live screens, E2E | Caught by parallel Security + Architecture reviews. | done: all fixed and re-verified. |
+| `Codex P2 5088683837`: inline token ref callback cancelled active FLIP glide on re-render | medium | `PlaytableBoard2D` → `useTokenGlideAnimation` | Inline `ref={(el) => registerTokenElement(token.id, el)}` changed identity when `[board]` effect created a new `focusedCell` object, passing `null` to old ref and cancelling the 150ms WAAPI glide. | done (`a3c99e619`): cached stable per-token `getTokenRef(tokenId)` callback, moved cancellation to `!alive.has(id)` cleanup in `useLayoutEffect`, and added no-op guard on `setFocusedCell`. |
 
 ## Skip reason
 n/a
@@ -40,7 +41,7 @@ n/a
 ## Notes
 - `node --experimental-strip-types --test scripts/mp-1479-timer-optimistic-board.self-test.mjs`: **5/5 PASS**
 - `node --experimental-strip-types scripts/mp-u05-board-2d.self-test.mjs`: **4/4 PASS**
-- `e2e/mp-1479-timer-optimistic-board.spec.ts`, `e2e/mp-u05-board-2d.spec.ts`, `e2e/tool-02-live-toolbox-and-setup-shortcuts.spec.ts` (`--workers=1 --retries=0`): **3/3 PASS (30.9s)** (`MP-U05` sync `53ms`, `Element.prototype.animate` spy confirmed `> 0` default and `0` reduced motion)
-- `STACK_MIGRATION_PYTHON=/usr/bin/python3 npm run test-gate`: **PASS** (`secrets clean`, `critical=0, high=0, moderate=1, low=0`, `uncleared=0`, `4168` DE/EN keys, `0` unused)
-- `edge-infra-contracts/*` + `mig-002.json` (`edge-infra-contracts/inventory.json` SHA-256 only) + `stack-migration-issue-contracts` refreshed; `.qa/intake/rpc-contracts/` untouched.
+- `e2e/mp-1479-timer-optimistic-board.spec.ts`, `e2e/mp-u05-board-2d.spec.ts` (post-merge + Codex P2 fix, `--workers=1 --retries=0`): **2/2 PASS (17.5s)** (`MP-U05` sync `50ms`); prior full batch incl. `e2e/tool-02-live-toolbox-and-setup-shortcuts.spec.ts`: **3/3 PASS (30.9s)** (`Element.prototype.animate` spy confirmed `> 0` default and `0` reduced motion)
+- `STACK_MIGRATION_PYTHON=/usr/bin/python3 npm run test-gate` (post-merge + Codex P2 fix): **PASS** (`secrets clean`, `critical=0, high=0, moderate=1, low=0`, `uncleared=0`, `933` assets inventoried)
+- `edge-infra-contracts/*` + `mig-002.json` (`edge-infra-contracts/inventory.json` SHA-256 `2e077a42ddc9b3c4654ad7487b21f79658aa809703141566ef29f9a4ed86acdd`) + `stack-migration-issue-contracts` refreshed; `.qa/intake/rpc-contracts/` untouched.
 - Zero forbidden paths touched (`src/app/character/**`, `src/app/world/atlas/**`, `src/app/library/**`, `src/lib/devtrack.ts`, `server/src/auth/**`).
