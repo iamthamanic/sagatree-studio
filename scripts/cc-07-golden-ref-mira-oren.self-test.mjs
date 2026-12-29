@@ -3,13 +3,13 @@
  * cc-07-golden-ref-mira-oren.self-test — Deterministic structural & contract checks for CC-07:
  * 1. All 3 master VRMs carry opaque 3D `Underwear_Base` (`alphaMode === 'OPAQUE'`, no `alphaCutoff`,
  *    > 1000 verts, body/species shape keys) and legacy `bake_smooth_underwear_rgba` is removed.
- * 2. Stop-Rule: ONLY `short/feminine.glb`, `short/masculine.glb`, and `beard-full/masculine.glb`
- *    are sculpted 3D strand prototypes (43 `.mhclo` hair + 17 `.mhclo` beards remain untouched).
+ * 2. Hair-card inventory (CC-08A/CC-09A): 17 hair-card + 3 beard-card GLBs
+ *    (28 `.mhclo` hair + 15 `.mhclo` beards remain untouched).
  * 3. Solavis-Only wiring: `character-studio-solavis-look.ts` and `avatar-creator-shader-hair.ts`
  *    import Solavis solely via `../../solavis-engine` with zero parallel render/postfx constructors,
  *    and `character-studio-runtime.ts` mounts `CharacterStudioSolavisLookController`.
- * 4. Portraits `public/assets/avatars/thumbs/portraits/{mira-kell,oren-vask}.webp` are valid RIFF/WEBP
- *    (> 2 KiB) and resolve via `sagatreeNativePregenPortraitUrlByName`.
+ * 4. Portraits `public/assets/avatars/thumbs/portraits/{mira-kelisan,oren-vandark,brenna-steelsong,selino-drae}.webp`
+ *    are valid RIFF/WEBP (> 2 KiB) and resolve via `sagatreeNativePregenPortraitUrlByName`.
  * 5. `public/assets/avatars/species/PROVENANCE.md` SHA-256 hashes match the 3 master VRMs on disk.
  */
 import assert from 'node:assert/strict';
@@ -65,10 +65,10 @@ try {
   }
   console.log('✓ 3/3 master VRMs carry opaque 3D Underwear_Base (>=500 verts + morphs) & PROVENANCE SHA-256 match');
 
-  // 2. Stop-Rule (CC-08A): ONLY short/{masc,fem}, long/{3}, ponytail-tech/{3} + beard-full/{3} are hair-card GLBs
+  // 2. Hair-card GLBs (CC-08A + CC-09A): 17 hair + 3 beard (28 hair + 15 beard .mhclo untouched)
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'public/assets/avatars/traits/manifest.json'), 'utf8'));
   const cardHair = manifest.assets.filter(
-    (e) => e.category === 'hair' && e.sources.some((s) => /blender-5\.0-hair-cards-cc08a-/.test(s)),
+    (e) => e.category === 'hair' && e.sources.some((s) => /blender-5\.0-hair-cards-cc0[89]a-/.test(s)),
   );
   const cardBeard = manifest.assets.filter(
     (e) => e.category === 'beard' && e.sources.some((s) => /blender-5\.0-beard-cards-cc08a-/.test(s)),
@@ -76,6 +76,12 @@ try {
   assert.deepEqual(
     cardHair.map((e) => `${e.id}/${e.variant}`).sort(),
     [
+      'buzz-undercut/feminine',
+      'buzz-undercut/masculine',
+      'buzz-undercut/neutral',
+      'dwarf-braids/feminine',
+      'dwarf-braids/masculine',
+      'dwarf-braids/neutral',
       'long/feminine',
       'long/masculine',
       'long/neutral',
@@ -84,6 +90,9 @@ try {
       'ponytail-tech/neutral',
       'short/feminine',
       'short/masculine',
+      'topknot/feminine',
+      'topknot/masculine',
+      'topknot/neutral',
     ],
     'stop-rule violated for hair GLBs',
   );
@@ -92,7 +101,7 @@ try {
     ['beard-full/feminine', 'beard-full/masculine', 'beard-full/neutral'],
     'stop-rule violated for beard GLBs',
   );
-  console.log('✓ Stop-rule verified: 8 CC-08A hair-card + 3 beard-card GLBs (37 hair + 15 beard .mhclo untouched)');
+  console.log('✓ Hair-card inventory verified: 17 CC-08A/CC-09A hair-card + 3 beard-card GLBs (28 hair + 15 beard .mhclo untouched)');
 
   // 3. Solavis-Only wiring in CharacterStudioRuntime & hair shader wrapper
   const lookSrc = fs.readFileSync(
@@ -131,8 +140,10 @@ try {
   });
   const pregen = await import(pathToFileURL(pregenOut).href);
   for (const [name, rel] of [
-    ['Mira Kelisan', 'public/assets/avatars/thumbs/portraits/mira-kell.webp'],
-    ['Oren Vandark', 'public/assets/avatars/thumbs/portraits/oren-vask.webp'],
+    ['Mira Kelisan', 'public/assets/avatars/thumbs/portraits/mira-kelisan.webp'],
+    ['Oren Vandark', 'public/assets/avatars/thumbs/portraits/oren-vandark.webp'],
+    ['Brenna Steelsong', 'public/assets/avatars/thumbs/portraits/brenna-steelsong.webp'],
+    ['Selino Drae', 'public/assets/avatars/thumbs/portraits/selino-drae.webp'],
   ]) {
     const abs = path.join(root, rel);
     assert.ok(fs.existsSync(abs), `missing portrait ${rel}`);
@@ -149,7 +160,7 @@ try {
     assert.equal(pregen.sagatreeNativePregenIdByName(bad), null, `sagatreeNativePregenIdByName(${bad}) must be null`);
     assert.equal(pregen.sagatreeNativePregenPortraitUrlByName(bad), null, `sagatreeNativePregenPortraitUrlByName(${bad}) must be null`);
   }
-  console.log('✓ Mira Kelisan & Oren Vandark WebP portraits valid (>2 KiB) & prototype-safe domain resolver wired');
+  console.log('✓ All 4 canonical hero WebP portraits valid (>2 KiB) & prototype-safe domain resolver wired');
   console.log('PASS: cc-07-golden-ref-mira-oren.self-test (4/4)');
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });

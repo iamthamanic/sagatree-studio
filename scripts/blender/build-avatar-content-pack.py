@@ -2153,7 +2153,7 @@ def build_for_variant(
                 cc08a_hair_cards
                 and (
                     (hid == "short" and variant in ("feminine", "masculine"))
-                    or hid in ("long", "ponytail-tech")
+                    or hid in ("long", "ponytail-tech", "buzz-undercut", "dwarf-braids", "topknot")
                 )
             )
             use_sculpt_proto = (
@@ -2179,7 +2179,11 @@ def build_for_variant(
                 n_sk = transfer_shape_keys_knn(
                     h_obj, human, kd, head_preset_keys, rigid_head_group=True, head_ctx=head_ctx, prune_noise=0.0002
                 )
-                h_sources = [f"blender-5.0-hair-cards-cc08a-{hid}-{variant}"]
+                h_sources = [
+                    f"blender-5.0-hair-cards-cc09a-{hid}-{variant}"
+                    if hid in ("buzz-undercut", "dwarf-braids", "topknot")
+                    else f"blender-5.0-hair-cards-cc08a-{hid}-{variant}"
+                ]
                 h_authors = ["SagaTree 0-Credit Pipeline"]
             elif use_sculpt_proto:
                 h_obj, extras = _hsb.build_sculpted_hair(

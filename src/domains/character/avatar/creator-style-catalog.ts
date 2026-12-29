@@ -53,6 +53,17 @@ export function isLipPatternStyleId(v: unknown): v is LipPatternStyleId {
   return typeof v === 'string' && LIP_PATTERN_STYLES.some((p) => p.id === v);
 }
 
+export const RUNE_TATTOO_PATTERNS = [
+  { id: 'face-sigil', labelDe: 'Gesichts-Rune' },
+  { id: 'dwarven-arms-neck', labelDe: 'Zwergische Arm- & Halsrunen' },
+] as const;
+
+export type RuneTattooPatternId = (typeof RUNE_TATTOO_PATTERNS)[number]['id'];
+
+export function isRuneTattooPatternId(v: unknown): v is RuneTattooPatternId {
+  return typeof v === 'string' && RUNE_TATTOO_PATTERNS.some((p) => p.id === v);
+}
+
 const LIP_RANDOM_PALETTE: readonly string[] = [
   '#8F2D45', '#B03A48', '#5C223B', '#22D3EE', '#DBA038',
   '#7D3C98', '#1F2937', '#C25B56', '#3A6B7C', '#9E3223',

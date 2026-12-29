@@ -29403,6 +29403,7 @@
       "files": [
         "src/infrastructure/character/avatar/avatar-animation-runtime.ts",
         "src/infrastructure/character/avatar/avatar-asset-manifests.ts",
+        "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
         "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
         "src/infrastructure/character/avatar/avatar-creator-shader-decals.ts",
         "src/infrastructure/character/avatar/avatar-creator-shader-hair.ts",
@@ -29544,11 +29545,11 @@
           },
           {
             "path": "src/domains/character/avatar/creator-style-catalog.ts",
-            "sha256": "81f4534819df57a7ad0c7ca6a51e39903faca926fccb36cf200054fbf9dfef01"
+            "sha256": "1c8d51ae2c322b0c19246075fce8568963512ed4bcd1df5c7e6611c4f610a81b"
           },
           {
             "path": "src/domains/character/avatar/creator-style-contract.ts",
-            "sha256": "033ed35b8e961632a2b6e3c8ed4d766b71b1e2831a49c05c7b4c48cd9914818c"
+            "sha256": "26ee7b28f187f765d32c639cdd2b1000191be076342823ab252584b840e9963c"
           },
           {
             "path": "src/domains/character/avatar/custom-creature-flow-v1.ts",
@@ -29644,7 +29645,7 @@
           },
           {
             "path": "src/domains/character/avatar/index.ts",
-            "sha256": "a760077fd4fd75f87f44692fc8d3b5851463edc9fef024da3e3298a6a9bac889"
+            "sha256": "3598ca9ce43985e4b9f6fa19d647914b741857ff13afdb1ab20ef2246d96fad3"
           },
           {
             "path": "src/domains/character/avatar/item-avatar-fit-defaults.ts",
@@ -30319,6 +30320,10 @@
             "sha256": "c0e4474978e3a23da83aaac0fd67ce67662f853dd41f90fb64f27032379258b9"
           },
           {
+            "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
+            "sha256": "afbde90ccf42e3e597a6d5faa332166f472a4fe2adc3fa785d724ea715f79f63"
+          },
+          {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
             "sha256": "ab2f23f5c1c8c36cb128a062a289e8976670c7fc8f250a4798c1d1a7959fdad9"
           },
@@ -30328,7 +30333,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-hair.ts",
-            "sha256": "6bf2f2bae43696e03f2fa820e3b556480e9cc4492b838fa99f97a815d3c82240"
+            "sha256": "c851819d4c76b1fafcbc0e828903a06d8e02cd2f2a4260816a9b6ec87d335c75"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-materials.ts",
@@ -30344,7 +30349,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-            "sha256": "629e80e6018a935b0d7c281a78f337c7cd9be0a6579a5da27633d758a5940401"
+            "sha256": "bc3d598c390a9b16635c62267ad2ebd61b43019bf543f5c22e851f0d337833dd"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-sss.ts",
@@ -30799,6 +30804,10 @@
             "sha256": "75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130"
           },
           {
+            "path": "src/infrastructure/solavis-engine/canvas-mask-compositor.ts",
+            "sha256": "5a6460b61ae4f94b41a101f45077a9f9fa0d33a2ef01f0a641ce2178def26bb1"
+          },
+          {
             "path": "src/infrastructure/solavis-engine/character-lod.ts",
             "sha256": "fd8040ae8b1645934ea9789c796bd0e8d471b7a918c42133f58d87e4c47a473f"
           },
@@ -30836,7 +30845,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "545fcd425fafc4275df475b48cbcf4a0a67d48616acb58455626e0588a05215c"
+            "sha256": "136a64e849e0bb2c0893b0c00bb56bd0da5a84c5b988d5380bbd01468a024fa3"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -30932,7 +30941,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "9a94d4e9aed5808daa74dd74be91a75fafbb1ed1420b565f4a0996f18af1fe44",
+      "sourceContractSha256": "34e6c888dac352ac84dedff213829c14484b9f87db932437f1ba150b31977ba5",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -31423,6 +31432,42 @@
           "name": "resolveAvatarModelUrl"
         },
         {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
+          "line": 16,
+          "endLine": 18,
+          "name": "isBodyTattooLayer"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
+          "line": 23,
+          "endLine": 25,
+          "name": "hasReadyMask"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
+          "line": 27,
+          "endLine": 29,
+          "name": "ensureLoaded"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
+          "line": 35,
+          "endLine": 51,
+          "name": "compositeOntoSkinAlbedo"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
+          "line": 53,
+          "endLine": 55,
+          "name": "reset"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
+          "line": 57,
+          "endLine": 59,
+          "name": "dispose"
+        },
+        {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
           "line": 25,
           "endLine": 227,
@@ -31557,7 +31602,7 @@
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-hair.ts",
           "line": 225,
-          "endLine": 323,
+          "endLine": 342,
           "name": "applyHairBuckets"
         },
         {
@@ -31838,74 +31883,74 @@
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 104,
-          "endLine": 104,
+          "line": 105,
+          "endLine": 105,
           "name": "setOnAsyncTextureReady"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 147,
-          "endLine": 151,
+          "line": 149,
+          "endLine": 153,
           "name": "setHairLook"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 153,
-          "endLine": 192,
+          "line": 155,
+          "endLine": 194,
           "name": "registerAdditionalMaterials"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 195,
-          "endLine": 215,
+          "line": 197,
+          "endLine": 217,
           "name": "unregisterAdditionalRoot"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 264,
-          "endLine": 344,
+          "line": 266,
+          "endLine": 346,
           "name": "bind"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 270,
-          "endLine": 274,
+          "line": 272,
+          "endLine": 276,
           "name": "registerBaseline"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 423,
-          "endLine": 646,
+          "line": 425,
+          "endLine": 652,
           "name": "applyStyle"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 649,
-          "endLine": 653,
+          "line": 655,
+          "endLine": 659,
           "name": "invalidateHairDirtyKeys"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 656,
-          "endLine": 663,
+          "line": 662,
+          "endLine": 669,
           "name": "invalidateDirtyKeys"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 666,
-          "endLine": 674,
+          "line": 672,
+          "endLine": 680,
           "name": "getDebugRedrawCounts"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 722,
-          "endLine": 767,
+          "line": 728,
+          "endLine": 774,
           "name": "unbind"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 786,
-          "endLine": 794,
+          "line": 783,
+          "endLine": 792,
           "name": "dispose"
         },
         {
@@ -35557,11 +35602,11 @@
         "sourceFiles": [
           {
             "path": "src/domains/character/avatar/creator-style-catalog.ts",
-            "sha256": "81f4534819df57a7ad0c7ca6a51e39903faca926fccb36cf200054fbf9dfef01"
+            "sha256": "1c8d51ae2c322b0c19246075fce8568963512ed4bcd1df5c7e6611c4f610a81b"
           },
           {
             "path": "src/domains/character/avatar/creator-style-contract.ts",
-            "sha256": "033ed35b8e961632a2b6e3c8ed4d766b71b1e2831a49c05c7b4c48cd9914818c"
+            "sha256": "26ee7b28f187f765d32c639cdd2b1000191be076342823ab252584b840e9963c"
           },
           {
             "path": "src/domains/character/avatar/face-anchor-contract.ts",
@@ -35937,7 +35982,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-inventory.json",
-      "sourceContractSha256": "f1ce2ac00a25ee673c0367214d70885e4f0b742fd79efdc956fe13ef161f78b9",
+      "sourceContractSha256": "bee10f7a9544ea437b0f5e955c4c31f3c62f522425116414cda8ad75dca9734e",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -37545,11 +37590,11 @@
         "sourceFiles": [
           {
             "path": "src/domains/character/avatar/creator-style-catalog.ts",
-            "sha256": "81f4534819df57a7ad0c7ca6a51e39903faca926fccb36cf200054fbf9dfef01"
+            "sha256": "1c8d51ae2c322b0c19246075fce8568963512ed4bcd1df5c7e6611c4f610a81b"
           },
           {
             "path": "src/domains/character/avatar/creator-style-contract.ts",
-            "sha256": "033ed35b8e961632a2b6e3c8ed4d766b71b1e2831a49c05c7b4c48cd9914818c"
+            "sha256": "26ee7b28f187f765d32c639cdd2b1000191be076342823ab252584b840e9963c"
           },
           {
             "path": "src/domains/character/avatar/face-anchor-contract.ts",
@@ -37769,7 +37814,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-npc-creature.json",
-      "sourceContractSha256": "6e9547656d44a1c7a05ef10e94966b66c84354f25e4567caa1ea7db583c716de",
+      "sourceContractSha256": "5bc632cc5096e6ca6c77796b60c453cc251506852ac1d716b09e5a9956f6df5b",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -41237,6 +41282,10 @@
             "sha256": "75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130"
           },
           {
+            "path": "src/infrastructure/solavis-engine/canvas-mask-compositor.ts",
+            "sha256": "5a6460b61ae4f94b41a101f45077a9f9fa0d33a2ef01f0a641ce2178def26bb1"
+          },
+          {
             "path": "src/infrastructure/solavis-engine/character-lod.ts",
             "sha256": "fd8040ae8b1645934ea9789c796bd0e8d471b7a918c42133f58d87e4c47a473f"
           },
@@ -41274,7 +41323,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "545fcd425fafc4275df475b48cbcf4a0a67d48616acb58455626e0588a05215c"
+            "sha256": "136a64e849e0bb2c0893b0c00bb56bd0da5a84c5b988d5380bbd01468a024fa3"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -41482,7 +41531,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-            "sha256": "6423f011740742d3bf245b6c030640be2df8f97bf00a59ee15b9b518fc3291b7"
+            "sha256": "1a47a909a22e046ca2145bed68ea4963e955a47b70a999baae3a4a0f1e7abdef"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts",
@@ -41670,7 +41719,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "4317929e3faa6cc725c07bd4ded45b826513531adade720cca91ed226ceb4889",
+      "sourceContractSha256": "3a7d845803d0930b525fbf6c8f072ecb055e1fe3b428c33089201e47be838fc8",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -43649,85 +43698,85 @@
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
           "line": 178,
-          "endLine": 371,
+          "endLine": 373,
           "name": "syncAndRender"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 379,
-          "endLine": 390,
+          "line": 381,
+          "endLine": 392,
           "name": "addDepthFreeLeaves"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 449,
-          "endLine": 451,
+          "line": 451,
+          "endLine": 453,
           "name": "noteNonFullRateFrame"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 453,
-          "endLine": 462,
+          "line": 455,
+          "endLine": 464,
           "name": "recordFrameTime"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 464,
-          "endLine": 466,
+          "line": 466,
+          "endLine": 468,
           "name": "getDynamicResolutionSnapshot"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 492,
-          "endLine": 499,
+          "line": 494,
+          "endLine": 501,
           "name": "setAudioMuted"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 501,
-          "endLine": 504,
+          "line": 503,
+          "endLine": 506,
           "name": "setAudioMasterVolume"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 506,
-          "endLine": 508,
+          "line": 508,
+          "endLine": 510,
           "name": "getAudioState"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 510,
-          "endLine": 538,
+          "line": 512,
+          "endLine": 540,
           "name": "applySolavisStage"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 540,
-          "endLine": 548,
+          "line": 542,
+          "endLine": 550,
           "name": "hasActiveAnimatedFoliage"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 550,
-          "endLine": 570,
+          "line": 552,
+          "endLine": 572,
           "name": "hasActiveAmbientAnimation"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 572,
-          "endLine": 580,
+          "line": 574,
+          "endLine": 582,
           "name": "handleContextLost"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 582,
-          "endLine": 607,
+          "line": 584,
+          "endLine": 609,
           "name": "handleContextRestored"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
-          "line": 609,
-          "endLine": 635,
+          "line": 611,
+          "endLine": 637,
           "name": "dispose"
         },
         {

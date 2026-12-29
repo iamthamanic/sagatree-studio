@@ -257,13 +257,32 @@ export function applyHairBuckets(
   const untexturedHairMats: THREE.Material[] = [];
   for (const mat of state.hairMaterials) {
     if (mat instanceof THREE.MeshStandardMaterial && getSolavisHairMaterialHandle(mat)) {
-      updateSolavisHairMaterial(mat, {
-        baseColor: solavisBase,
-        highlightColor: solavisHi,
-        highlightStrength: hiStrength <= 0 ? 0 : Math.min(0.24, hiStrength * 0.16),
-        graying,
-        softToon: { lightingMood, strength: softToonStrength },
-      });
+      const isStreakMat = /streak/i.test(mat.name ?? '');
+      if (isStreakMat) {
+        const streakMix = hiStrength <= 0 ? 0 : Math.min(1, hiStrength * 1.45);
+        const streakRgb = mixRgb(hexToRgb(hairBase), hexToRgb(hairHi), streakMix);
+        const streakBase = new THREE.Color().setRGB(
+          streakRgb[0] / 255,
+          streakRgb[1] / 255,
+          streakRgb[2] / 255,
+          THREE.SRGBColorSpace,
+        );
+        updateSolavisHairMaterial(mat, {
+          baseColor: streakBase,
+          highlightColor: solavisHi,
+          highlightStrength: hiStrength <= 0 ? 0 : Math.min(0.32, hiStrength * 0.24),
+          graying,
+          softToon: { lightingMood, strength: softToonStrength },
+        });
+      } else {
+        updateSolavisHairMaterial(mat, {
+          baseColor: solavisBase,
+          highlightColor: solavisHi,
+          highlightStrength: hiStrength <= 0 ? 0 : Math.min(0.24, hiStrength * 0.16),
+          graying,
+          softToon: { lightingMood, strength: softToonStrength },
+        });
+      }
       continue;
     }
     const baseline = state.baselineMap.get(mat);

@@ -263,6 +263,22 @@ export class AtlasThreeRuntimeFx {
     this.lastLightingMode = params.lightingMode;
     this.lastFocusX = focusX;
     this.lastFocusZ = focusZ;
+    // Sync grass tufts before worldFoliage so legacy Focus Rug never builds on the same frame.
+    const grassTier: SolavisQualityTier = this.softwareWebGl && tier === 'high' ? 'balanced' : tier;
+    const grassCount = this.grassTufts.sync({
+      enabled: isWorldTc && !params.indoor && params.presetId !== 'lite',
+      political: params.political,
+      indoor: params.indoor,
+      topDown: params.topDown,
+      qualityTier: grassTier,
+      viewSpan,
+      focusX,
+      focusZ,
+      elapsedSec: params.elapsedSec,
+      terrainRevKey: params.terrainRevKey,
+      sampleGroundY: params.sampleGroundY,
+    });
+    this.worldFoliage.setExternalGrassOverride(grassCount > 0);
     this.worldFoliage.sync({
       enabled: isWorldTc && !params.indoor,
       political: params.political,
@@ -348,20 +364,6 @@ export class AtlasThreeRuntimeFx {
       onReady: this.onReady,
     });
     this.worldFoliage.setExternalImpostorOverride(octActive);
-    const grassCount = this.grassTufts.sync({
-      enabled: isWorldTc && !params.indoor && params.presetId !== 'lite',
-      political: params.political,
-      indoor: params.indoor,
-      topDown: params.topDown,
-      qualityTier: tier,
-      viewSpan,
-      focusX,
-      focusZ,
-      elapsedSec: params.elapsedSec,
-      terrainRevKey: params.terrainRevKey,
-      sampleGroundY: params.sampleGroundY,
-    });
-    this.worldFoliage.setExternalGrassOverride(grassCount > 0);
     if (usePostFx) {
       this.renderPostFxWithSharpOverlays(params.camera, params.topDown);
       return;

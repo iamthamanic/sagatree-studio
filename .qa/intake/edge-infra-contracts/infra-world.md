@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `4317929e3faa6cc725c07bd4ded45b826513531adade720cca91ed226ceb4889`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `3a7d845803d0930b525fbf6c8f072ecb055e1fe3b428c33089201e47be838fc8`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -11283,6 +11283,22 @@ export class AtlasThreeRuntimeFx {
     this.lastLightingMode = params.lightingMode;
     this.lastFocusX = focusX;
     this.lastFocusZ = focusZ;
+    // Sync grass tufts before worldFoliage so legacy Focus Rug never builds on the same frame.
+    const grassTier: SolavisQualityTier = this.softwareWebGl && tier === 'high' ? 'balanced' : tier;
+    const grassCount = this.grassTufts.sync({
+      enabled: isWorldTc && !params.indoor && params.presetId !== 'lite',
+      political: params.political,
+      indoor: params.indoor,
+      topDown: params.topDown,
+      qualityTier: grassTier,
+      viewSpan,
+      focusX,
+      focusZ,
+      elapsedSec: params.elapsedSec,
+      terrainRevKey: params.terrainRevKey,
+      sampleGroundY: params.sampleGroundY,
+    });
+    this.worldFoliage.setExternalGrassOverride(grassCount > 0);
     this.worldFoliage.sync({
       enabled: isWorldTc && !params.indoor,
       political: params.political,
@@ -11368,20 +11384,6 @@ export class AtlasThreeRuntimeFx {
       onReady: this.onReady,
     });
     this.worldFoliage.setExternalImpostorOverride(octActive);
-    const grassCount = this.grassTufts.sync({
-      enabled: isWorldTc && !params.indoor && params.presetId !== 'lite',
-      political: params.political,
-      indoor: params.indoor,
-      topDown: params.topDown,
-      qualityTier: tier,
-      viewSpan,
-      focusX,
-      focusZ,
-      elapsedSec: params.elapsedSec,
-      terrainRevKey: params.terrainRevKey,
-      sampleGroundY: params.sampleGroundY,
-    });
-    this.worldFoliage.setExternalGrassOverride(grassCount > 0);
     if (usePostFx) {
       this.renderPostFxWithSharpOverlays(params.camera, params.topDown);
       return;
@@ -24395,6 +24397,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/solavis-engine/audio-presets.ts` | `144cfbb811fd6e97c12ab2bb7d7e54080037afadcc0519c3c9e1627cad81cb4f` |
 | `src/infrastructure/solavis-engine/audio-types.ts` | `c55347db55103169f9143f4bef75356f86cae113c02cc69c789ae75315fbbb14` |
 | `src/infrastructure/solavis-engine/audio.ts` | `75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130` |
+| `src/infrastructure/solavis-engine/canvas-mask-compositor.ts` | `5a6460b61ae4f94b41a101f45077a9f9fa0d33a2ef01f0a641ce2178def26bb1` |
 | `src/infrastructure/solavis-engine/character-lod.ts` | `fd8040ae8b1645934ea9789c796bd0e8d471b7a918c42133f58d87e4c47a473f` |
 | `src/infrastructure/solavis-engine/cloud-shadows.ts` | `919a10bd4ef32560068791689bfa97794451dc837d96d8132e6f6fbbaa9cf152` |
 | `src/infrastructure/solavis-engine/director.ts` | `9b98009252b32aca54db7669ab538493d6476df01abd08ebf1c842d0095f1671` |
@@ -24404,7 +24407,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/solavis-engine/ibl.ts` | `46eea1dace144237097514f14aef5c75159e4cbbb35d10b6cc8ad11c63a9b9d7` |
 | `src/infrastructure/solavis-engine/impostor-shaders.ts` | `0a8cab134f281c7f45a2e78baf3cfa1a7f105d07ca0d23a10ea100e2a663d7cd` |
 | `src/infrastructure/solavis-engine/impostor.ts` | `8c55cb1671c142c68231f21a52f165bc2cd8d314441c59ae1faf8e940c19cde6` |
-| `src/infrastructure/solavis-engine/index.ts` | `545fcd425fafc4275df475b48cbcf4a0a67d48616acb58455626e0588a05215c` |
+| `src/infrastructure/solavis-engine/index.ts` | `136a64e849e0bb2c0893b0c00bb56bd0da5a84c5b988d5380bbd01468a024fa3` |
 | `src/infrastructure/solavis-engine/moods.ts` | `3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621` |
 | `src/infrastructure/solavis-engine/outline.ts` | `2e2b671d43bef02b1877e52bf3a947448dd43629f6537251b031fd4739f1a47b` |
 | `src/infrastructure/solavis-engine/pbr.ts` | `36b01235edd46b04aaf2bb4fa332c5d9b6c152db5a935ca1cceadf7895fa0fbf` |
@@ -24456,7 +24459,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-postfx.ts` | `850ceed1399876d4c499e3926223d340b66827a67cb2cfd0dadd3d05c31d6f77` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
 | `src/infrastructure/world/atlas-three/atlas-three-reference-image.ts` | `1dd7572092f31656faa561c2c391a03b35350a8a3f44acee317c2044ed7dcc15` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts` | `6423f011740742d3bf245b6c030640be2df8f97bf00a59ee15b9b518fc3291b7` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts` | `1a47a909a22e046ca2145bed68ea4963e955a47b70a999baae3a4a0f1e7abdef` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts` | `00d7902a54607f3abc640543750655f80468a25c08a249f5d8fa72d3e0b3e354` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts` | `b9fef7371f39e796abafbb3b6923fdd8bfbb0e5a86c3c5ee68848cd75e485345` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts` | `0a5ce9a1e7c0bb7fc65cdd595685362d3c759b2eb927aff41062293861bb3ae9` |

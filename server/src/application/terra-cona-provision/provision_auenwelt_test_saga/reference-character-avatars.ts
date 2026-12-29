@@ -10,7 +10,7 @@
  * - Selino Drae (`tc-ch-selino-drae`): Orc, M, 198 cm, hair #261E20, eyes #BB802E, skin #92915B, orc ears
  *
  * Zero edits to existing user-customized avatars: provisioner only seeds on create or backfills
- * when `sheet.appearance.avatar` is missing.
+ * when `sheet.appearance.avatar` is missing or matches an exact unmodified Slice-2 starter snapshot.
  */
 
 export interface ReferenceSkinLayer {
@@ -23,6 +23,7 @@ export interface ReferenceSkinLayer {
   readonly offsetY: number;
   readonly scale: number;
   readonly rotationDeg: number;
+  readonly patternId?: string;
 }
 
 export interface ReferenceCharacterAppearance {
@@ -162,8 +163,9 @@ const MIRA_KELISAN_APPEARANCE: ReferenceCharacterAppearance = {
         jawWidth: -0.14,
         cheekbones: 0.16,
         noseWidth: -0.16,
-        earPoint: 0.85,
-        earSize: 0.18,
+        earPoint: 0.92,
+        earSize: 0.28,
+        earFlare: 0.22,
       },
       colors: { skin: '#E0AF92', eyes: '#5B3A24', hair: '#C88A52' },
       traits: { markings: [], scars: [], cybernetics: [] },
@@ -187,8 +189,8 @@ const MIRA_KELISAN_APPEARANCE: ReferenceCharacterAppearance = {
       },
       hair: {
         baseColor: '#C88A52',
-        highlightColor: '#E3B078',
-        highlightStrength: 0.22,
+        highlightColor: '#E6B97D',
+        highlightStrength: 0.24,
         graying: 0,
         eyebrowTraitId: 'eyebrow-arched',
         eyebrowColor: '#8B5A32',
@@ -202,7 +204,7 @@ const OREN_VANDARK_APPEARANCE: ReferenceCharacterAppearance = {
   body_size: 54,
   height: 180,
   face_features: 'Mensch mit dunkelbraunem Fauxhawk, markanten Brauen, warmen braunen Augen, glatt rasiert',
-  hair_style: 'short',
+  hair_style: 'buzz-undercut',
   hair_color: '#2A1F1A',
   skin_tone: '#DEA98B',
   clothing: 'none',
@@ -222,7 +224,7 @@ const OREN_VANDARK_APPEARANCE: ReferenceCharacterAppearance = {
     traits: {
       head: 'default',
       ears: 'none',
-      hair: 'short',
+      hair: 'buzz-undercut',
       clothing: 'none',
       accessory: 'none',
     },
@@ -235,7 +237,7 @@ const OREN_VANDARK_APPEARANCE: ReferenceCharacterAppearance = {
         build: 0.06,
         muscularity: 0.36,
         muscleDefinition: 0.62,
-        chestMuscle: 0.72,
+        chestMuscle: 0.42,
         absDefinition: 0.78,
         shoulderMuscle: 0.52,
         upperArmMuscle: 0.48,
@@ -286,8 +288,8 @@ const OREN_VANDARK_APPEARANCE: ReferenceCharacterAppearance = {
 const BRENNA_STEELSONG_APPEARANCE: ReferenceCharacterAppearance = {
   body_size: 62,
   height: 137,
-  face_features: 'Zwergin (137 cm) mit dunkelbraunem Haar, lila Strähnen, grünen Augen und Sommersprossen',
-  hair_style: 'short',
+  face_features: 'Zwergin (137 cm) mit dunkelbraunen Zöpfen, lila Strähnen, grünen Augen, Sommersprossen und Runentattoos an Armen und Hals',
+  hair_style: 'dwarf-braids',
   hair_color: '#261C18',
   skin_tone: '#E8AB8B',
   clothing: 'none',
@@ -307,7 +309,7 @@ const BRENNA_STEELSONG_APPEARANCE: ReferenceCharacterAppearance = {
     traits: {
       head: 'default',
       ears: 'none',
-      hair: 'short',
+      hair: 'dwarf-braids',
       clothing: 'none',
       accessory: 'none',
     },
@@ -356,7 +358,7 @@ const BRENNA_STEELSONG_APPEARANCE: ReferenceCharacterAppearance = {
       hair: {
         baseColor: '#261C18',
         highlightColor: '#7E4FB0',
-        highlightStrength: 0.48,
+        highlightStrength: 0.56,
         graying: 0,
         eyebrowTraitId: 'eyebrow-natural',
         eyebrowColor: '#261C18',
@@ -373,6 +375,18 @@ const BRENNA_STEELSONG_APPEARANCE: ReferenceCharacterAppearance = {
           scale: 1,
           rotationDeg: 0,
         },
+        {
+          id: 'brenna-dwarven-runes',
+          kind: 'rune_tattoo',
+          patternId: 'dwarven-arms-neck',
+          enabled: true,
+          color: '#222B36',
+          opacity: 0.82,
+          offsetX: 0,
+          offsetY: 0,
+          scale: 1,
+          rotationDeg: 0,
+        },
       ],
     },
   },
@@ -382,7 +396,7 @@ const SELINO_DRAE_APPEARANCE: ReferenceCharacterAppearance = {
   body_size: 68,
   height: 198,
   face_features: 'Ork (198 cm) mit olivgrüner Haut, bernsteinfarbenen Augen, kurzen Hauern und schwarzem Topknot',
-  hair_style: 'short',
+  hair_style: 'topknot',
   hair_color: '#261E20',
   skin_tone: '#92915B',
   clothing: 'none',
@@ -402,7 +416,7 @@ const SELINO_DRAE_APPEARANCE: ReferenceCharacterAppearance = {
     traits: {
       head: 'default',
       ears: 'orc-pointed',
-      hair: 'short',
+      hair: 'topknot',
       clothing: 'none',
       accessory: 'none',
     },
@@ -416,7 +430,7 @@ const SELINO_DRAE_APPEARANCE: ReferenceCharacterAppearance = {
         muscularity: 0.48,
         muscleDefinition: 0.5,
         shoulderWidth: 0.34,
-        chestMuscle: 0.48,
+        chestMuscle: 0.28,
         absDefinition: 0.38,
         upperArmMuscle: 0.44,
         backMuscle: 0.4,
@@ -427,7 +441,7 @@ const SELINO_DRAE_APPEARANCE: ReferenceCharacterAppearance = {
         chinPrognathism: 0.24,
         cheekbones: 0.2,
         lipFullness: -0.18,
-        earPoint: 0.65,
+        earPoint: 0.55,
       },
       colors: { skin: '#92915B', eyes: '#BB802E', hair: '#261E20' },
       traits: { markings: [], scars: [], cybernetics: [] },
@@ -479,9 +493,78 @@ export function buildReferenceCharacterAppearance(
   }
 }
 
+function canonicalJson(value: unknown, seen = new WeakSet<object>()): string {
+  if (value === null || value === undefined || typeof value !== 'object') return JSON.stringify(value ?? null);
+  if (seen.has(value)) return '"[Circular]"';
+  seen.add(value);
+  if (Array.isArray(value)) return `[${value.map((item) => canonicalJson(item, seen)).join(',')}]`;
+  const rec = value as Record<string, unknown>;
+  const keys = Object.keys(rec).filter((k) => rec[k] !== undefined).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(rec[k], seen)}`).join(',')}}`;
+}
+
+/** Frozen exact Slice-2 starter avatars so existing installs upgrade non-destructively (never touches user edits). */
+function buildLegacySlice2Avatar(sourceId: string): ReferenceCharacterAppearance['avatar'] | undefined {
+  switch (sourceId) {
+    case 'tc-ch-mira-kelisan': {
+      const a = structuredClone(MIRA_KELISAN_APPEARANCE.avatar) as Record<string, unknown>;
+      const morph = a.morph as { face: Record<string, number> };
+      morph.face = {
+        browHeight: -0.14, lipFullness: -0.22, mouthWidth: -0.12, eyeSize: 0.16,
+        eyeShape: 0.18, jawWidth: -0.14, cheekbones: 0.16, noseWidth: -0.16,
+        earPoint: 0.85, earSize: 0.18,
+      };
+      const cs = a.creator_style as { hair: { highlightColor: string; highlightStrength: number } };
+      cs.hair.highlightColor = '#E3B078';
+      cs.hair.highlightStrength = 0.22;
+      return a as unknown as ReferenceCharacterAppearance['avatar'];
+    }
+    case 'tc-ch-oren-vandark': {
+      const a = structuredClone(OREN_VANDARK_APPEARANCE.avatar) as {
+        traits: { hair: string };
+        morph: { body: Record<string, number> };
+      };
+      a.traits.hair = 'short';
+      a.morph.body.chestMuscle = 0.72;
+      return a as unknown as ReferenceCharacterAppearance['avatar'];
+    }
+    case 'tc-ch-brenna-steelsong': {
+      const a = structuredClone(BRENNA_STEELSONG_APPEARANCE.avatar) as {
+        traits: { hair: string };
+        creator_style: { hair: { highlightStrength: number }; skinLayers: ReferenceSkinLayer[] };
+      };
+      a.traits.hair = 'short';
+      a.creator_style.hair.highlightStrength = 0.48;
+      a.creator_style.skinLayers = a.creator_style.skinLayers.filter((l) => l.id === 'brenna-freckles');
+      return a as unknown as ReferenceCharacterAppearance['avatar'];
+    }
+    case 'tc-ch-selino-drae': {
+      const a = structuredClone(SELINO_DRAE_APPEARANCE.avatar) as {
+        traits: { hair: string };
+        morph: { body: Record<string, number>; face: Record<string, number> };
+      };
+      a.traits.hair = 'short';
+      a.morph.body.chestMuscle = 0.48;
+      a.morph.face.earPoint = 0.65;
+      return a as unknown as ReferenceCharacterAppearance['avatar'];
+    }
+    default:
+      return undefined;
+  }
+}
+
+const LEGACY_SLICE2_SIGNATURES: Readonly<Record<string, string>> = Object.freeze({
+  'tc-ch-mira-kelisan': canonicalJson(buildLegacySlice2Avatar('tc-ch-mira-kelisan')),
+  'tc-ch-oren-vandark': canonicalJson(buildLegacySlice2Avatar('tc-ch-oren-vandark')),
+  'tc-ch-brenna-steelsong': canonicalJson(buildLegacySlice2Avatar('tc-ch-brenna-steelsong')),
+  'tc-ch-selino-drae': canonicalJson(buildLegacySlice2Avatar('tc-ch-selino-drae')),
+});
+
 export function isUnmodifiedLegacyReferenceAvatar(
-  _sourceId: string,
-  _existingAvatar: unknown,
+  sourceId: string,
+  existingAvatar: unknown,
 ): boolean {
-  return false;
+  if (!Object.prototype.hasOwnProperty.call(LEGACY_SLICE2_SIGNATURES, sourceId)) return false;
+  if (!existingAvatar || typeof existingAvatar !== 'object') return false;
+  return canonicalJson(existingAvatar) === LEGACY_SLICE2_SIGNATURES[sourceId];
 }

@@ -10,39 +10,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../../lib/i18n';
 import { LookSliderIcon } from './icons/LookSliderIcon';
+import { DiceFive, Eye, EyeSlash, PaintBrush, Plus, Trash, UploadSimple, X } from '@phosphor-icons/react';
 import {
-  DiceFive,
-  Eye,
-  EyeSlash,
-  PaintBrush,
-  Plus,
-  Trash,
-  UploadSimple,
-  X,
-} from '@phosphor-icons/react';
-import {
-  CYBERWARE_SEAM_PATTERNS,
-  LIP_PATTERN_STYLES,
-  MAX_CUSTOM_DECAL_DATA_URL_LENGTH,
-  MAX_SKIN_LAYERS,
-  SKIN_LAYER_KINDS,
-  createDefaultSkinLayer,
-  randomizeLipLayer,
-  sanitizeCustomDecalDataUrl,
-  type AvatarSkinLayerV1,
-  type SkinLayerKind,
+  CYBERWARE_SEAM_PATTERNS, LIP_PATTERN_STYLES, MAX_CUSTOM_DECAL_DATA_URL_LENGTH, MAX_SKIN_LAYERS, SKIN_LAYER_KINDS,
+  createDefaultSkinLayer, randomizeLipLayer, sanitizeCustomDecalDataUrl, type AvatarSkinLayerV1, type SkinLayerKind,
 } from '../../../domains/character/avatar';
 import { Button } from '../../../shared/ui/button';
 import { Label } from '../../../shared/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '../../../shared/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../shared/ui/select';
 import { Slider } from '../../../shared/ui/slider';
 import { HexColorField } from './HexColorField';
+import { RuneTattooPatternSelect } from './RuneTattooPatternSelect';
 import { RuneTattooDrawingPad } from './RuneTattooDrawingPad';
 
 const ALLOWED_IMAGE_MIME = new Set(['image/png', 'image/jpeg', 'image/webp']);
@@ -361,11 +339,14 @@ export function AvatarSkinLayersPanel({
             const baseLabel = kindLabel(layer.kind);
             const displayLabel = totalOfKind > 1 ? `${baseLabel} #${seen}` : baseLabel;
             const idPrefix = `layer-${layer.id}`;
+            const isBodyTattoo =
+              layer.kind === 'rune_tattoo' && layer.patternId === 'dwarven-arms-neck';
             const canUploadCustom =
-              layer.kind === 'rune_tattoo' ||
-              layer.kind === 'warpaint' ||
-              layer.kind === 'scar' ||
-              layer.kind === 'makeup_lips';
+              !isBodyTattoo &&
+              (layer.kind === 'rune_tattoo' ||
+                layer.kind === 'warpaint' ||
+                layer.kind === 'scar' ||
+                layer.kind === 'makeup_lips');
             const uploadError = uploadErrors[layer.id];
 
             return (
@@ -433,6 +414,19 @@ export function AvatarSkinLayersPanel({
                     </Button>
                   </div>
                 </div>
+
+                {/* Rune tattoo placement pattern */}
+                {layer.kind === 'rune_tattoo' ? (
+                  <RuneTattooPatternSelect
+                    id={`${idPrefix}-rune-pattern`}
+                    value={layer.patternId}
+                    disabled={disabled}
+                    onChange={(v) => {
+                      onFocusRegion?.(v === 'dwarven-arms-neck' ? 'full' : 'face');
+                      updateLayer(layer.id, { patternId: v });
+                    }}
+                  />
+                ) : null}
 
                 {/* Cyberware 20 curated patterns */}
                 {layer.kind === 'cyberware_seams' ? (
@@ -686,11 +680,11 @@ export function AvatarSkinLayersPanel({
                       max={1}
                       step={0.05}
                       value={[layer.opacity]}
-                      onPointerDown={() => onFocusRegion?.('face')}
+                      onPointerDown={() => onFocusRegion?.(isBodyTattoo ? 'full' : 'face')}
                       onValueChange={(v) => updateLayer(layer.id, { opacity: v[0] ?? 0.8 })}
                     />
                   </div>
-                  {layer.kind !== 'makeup_lips' ? (
+                  {layer.kind !== 'makeup_lips' && !isBodyTattoo ? (
                     <>
                       <div className="min-w-0 space-y-1">
                         <div className="flex justify-between text-xs">
