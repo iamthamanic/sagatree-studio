@@ -74,18 +74,28 @@ void main() {
   #endif
 
   vec3 originWorld = (modelMatrix * instMat * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-  float scaleX = length((modelMatrix * instMat * vec4(1.0, 0.0, 0.0, 0.0)).xyz);
-  float scaleY = length((modelMatrix * instMat * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-  float instScale = max(0.01, 0.5 * (scaleX + scaleY));
+  vec3 axisX = (modelMatrix * instMat * vec4(1.0, 0.0, 0.0, 0.0)).xyz;
+  vec3 axisY = (modelMatrix * instMat * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+  vec3 axisZ = (modelMatrix * instMat * vec4(0.0, 0.0, 1.0, 0.0)).xyz;
+  float scaleX = max(1e-5, length(axisX));
+  float scaleY = max(1e-5, length(axisY));
+  float scaleZ = max(1e-5, length(axisZ));
+  float instScale = max(0.01, (scaleX + scaleY + scaleZ) / 3.0);
+  mat3 instRot = mat3(axisX / scaleX, axisY / scaleY, axisZ / scaleZ);
 
-  vec3 centerWorld = originWorld + uCenterOffset * instScale;
+  vec3 centerWorld = (modelMatrix * instMat * vec4(uCenterOffset, 1.0)).xyz;
   vec3 toCam = cameraPosition - centerWorld;
   float camLen = length(toCam);
-  vec3 viewDir = camLen > 1e-5 ? toCam / camLen : vec3(0.0, 1.0, 0.0);
+  vec3 viewDirWorld = camLen > 1e-5 ? toCam / camLen : vec3(0.0, 1.0, 0.0);
+  vec3 viewDirLocal = vec3(
+    dot(instRot[0], viewDirWorld),
+    dot(instRot[1], viewDirWorld),
+    dot(instRot[2], viewDirWorld)
+  );
 
-  vec3 upRef = abs(viewDir.y) > 0.999 ? vec3(0.0, 0.0, -1.0) : vec3(0.0, 1.0, 0.0);
-  vec3 right = normalize(cross(upRef, viewDir));
-  vec3 up = cross(viewDir, right);
+  vec3 upRef = abs(viewDirWorld.y) > 0.999 ? vec3(0.0, 0.0, -1.0) : vec3(0.0, 1.0, 0.0);
+  vec3 right = normalize(cross(upRef, viewDirWorld));
+  vec3 up = cross(viewDirWorld, right);
 
   // Subtle world-seeded wind sway on crown only.
   float swayMask = smoothstep(0.12, 0.9, uv.y);
@@ -96,7 +106,7 @@ void main() {
   vec3 worldPos = centerWorld + localBillboard;
   vWorldPos = worldPos;
 
-  vec2 oct = encodeHemiOct(viewDir);
+  vec2 oct = encodeHemiOct(viewDirLocal);
   float maxCell = max(1.0, uGridSize - 1.0);
   vec2 gridF = clamp((oct * 0.5 + 0.5) * maxCell, vec2(0.0), vec2(maxCell));
   vec2 cell0 = floor(gridF + 0.5);
@@ -126,6 +136,9 @@ void main() {
   buildCellBasis(cell0, maxCell, vRight0, vUp0, vFwd0);
   buildCellBasis(cell1, maxCell, vRight1, vUp1, vFwd1);
   buildCellBasis(cell2, maxCell, vRight2, vUp2, vFwd2);
+  vRight0 = instRot * vRight0; vUp0 = instRot * vUp0; vFwd0 = instRot * vFwd0;
+  vRight1 = instRot * vRight1; vUp1 = instRot * vUp1; vFwd1 = instRot * vFwd1;
+  vRight2 = instRot * vRight2; vUp2 = instRot * vUp2; vFwd2 = instRot * vFwd2;
 
   gl_Position = projectionMatrix * viewMatrix * vec4(worldPos, 1.0);
 }`;

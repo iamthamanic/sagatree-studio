@@ -1067,7 +1067,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/cloud-shadows.ts",
-      "sha256": "2a6702fd5bd2678dee2db18d769387c49cda354e9afbd2cf386dc61f656362b7"
+      "sha256": "919a10bd4ef32560068791689bfa97794451dc837d96d8132e6f6fbbaa9cf152"
     },
     {
       "path": "src/infrastructure/solavis-engine/director.ts",
@@ -1091,11 +1091,11 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/impostor-shaders.ts",
-      "sha256": "529f335f6eea37f46cbdf0953329faa1857182e94a1324a79fa1bdba06c52f2f"
+      "sha256": "36581228d4ba14fd1ba04c67f2f9cd105b0d6e5edd97b94287bc58dc9e4297c3"
     },
     {
       "path": "src/infrastructure/solavis-engine/impostor.ts",
-      "sha256": "d037842f43d4672689103bb99479373654046f821097be7e1238abb8c4dd30b2"
+      "sha256": "2b232cb17823a5bfa5d3f7f4a41a91751b2e994cba7282f37669592a43f1da19"
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
@@ -6920,8 +6920,8 @@
       "name": "CloudPatchRecord",
       "path": "src/infrastructure/solavis-engine/cloud-shadows.ts",
       "line": 42,
-      "endLine": 47,
-      "text": "interface CloudPatchRecord {\n  readonly prevOnBeforeCompile: THREE.Material['onBeforeCompile'];\n  readonly prevCacheKey: THREE.Material['customProgramCacheKey'];\n  readonly wrappedOnBeforeCompile: THREE.Material['onBeforeCompile'];\n  readonly wrappedCacheKey: THREE.Material['customProgramCacheKey'];\n}"
+      "endLine": 48,
+      "text": "interface CloudPatchRecord {\n  readonly prevOnBeforeCompile: THREE.Material['onBeforeCompile'];\n  readonly prevCacheKey: THREE.Material['customProgramCacheKey'];\n  readonly wrappedOnBeforeCompile: THREE.Material['onBeforeCompile'];\n  readonly wrappedCacheKey: THREE.Material['customProgramCacheKey'];\n  readonly state: { active: boolean };\n}"
     },
     {
       "kind": "TypeAliasDeclaration",

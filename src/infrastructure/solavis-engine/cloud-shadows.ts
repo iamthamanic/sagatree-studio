@@ -44,6 +44,7 @@ interface CloudPatchRecord {
   readonly prevCacheKey: THREE.Material['customProgramCacheKey'];
   readonly wrappedOnBeforeCompile: THREE.Material['onBeforeCompile'];
   readonly wrappedCacheKey: THREE.Material['customProgramCacheKey'];
+  readonly state: { active: boolean };
 }
 
 const CLOUD_SHADOW_CACHE_KEY = 'solavis-cloud-shadows-v1';
@@ -262,6 +263,7 @@ export class SolavisCloudShadowController {
     const uniforms = this.uniforms;
 
     const isDisposedRef = (): boolean => this.disposed;
+    const patchState = { active: true };
 
     const wrappedCacheKey: THREE.Material['customProgramCacheKey'] = function cacheKey(
       this: THREE.Material,
@@ -271,7 +273,7 @@ export class SolavisCloudShadowController {
         : typeof prevCacheKey === 'function'
           ? prevCacheKey.call(this)
           : '';
-      if (isDisposedRef()) return prevKey;
+      if (isDisposedRef() || !patchState.active) return prevKey;
       return prevKey ? `${prevKey}|${CLOUD_SHADOW_CACHE_KEY}` : CLOUD_SHADOW_CACHE_KEY;
     };
 
@@ -283,7 +285,7 @@ export class SolavisCloudShadowController {
       if (hasCustomPrevHook) {
         prevOnBeforeCompile.call(this, shader, renderer);
       }
-      if (isDisposedRef()) return;
+      if (isDisposedRef() || !patchState.active) return;
       if (
         !shader.fragmentShader.includes('#include <opaque_fragment>') ||
         !shader.fragmentShader.includes('#include <common>') ||
@@ -361,6 +363,7 @@ varying vec3 vSolavisCloudWorldPos;`,
       prevCacheKey,
       wrappedOnBeforeCompile,
       wrappedCacheKey,
+      state: patchState,
     });
     return true;
   }
@@ -368,6 +371,7 @@ varying vec3 vSolavisCloudWorldPos;`,
   unpatchMaterial(material: THREE.Material): boolean {
     const record = this.patchedMaterials.get(material);
     if (!record) return false;
+    record.state.active = false;
     this.patchedMaterials.delete(material);
     const stillTopmost =
       material.onBeforeCompile === record.wrappedOnBeforeCompile &&

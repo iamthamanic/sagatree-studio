@@ -186,6 +186,7 @@ export class SolavisOctahedralImpostorBuilder {
     const savedPos = sourceObject.position.clone();
     const savedQuat = sourceObject.quaternion.clone();
     const savedScale = sourceObject.scale.clone();
+    const savedLocalMatrix = sourceObject.matrix.clone();
     const savedVisible = sourceObject.visible;
     const savedAutoUpdate = sourceObject.matrixAutoUpdate;
 
@@ -276,6 +277,7 @@ export class SolavisOctahedralImpostorBuilder {
       sourceObject.position.copy(savedPos);
       sourceObject.quaternion.copy(savedQuat);
       sourceObject.scale.copy(savedScale);
+      sourceObject.matrix.copy(savedLocalMatrix);
       sourceObject.visible = savedVisible;
       sourceObject.matrixAutoUpdate = savedAutoUpdate;
       sourceObject.updateMatrixWorld(true);

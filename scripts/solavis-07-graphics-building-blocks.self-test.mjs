@@ -561,6 +561,26 @@ function makeMockRenderer({
 
   cloud.unpatchMaterial(stdMat);
   assert.equal(stdMat.onBeforeCompile, origHook);
+
+  // Unpatching cloud-shadows beneath CSM must deactivate the captured hook without disposing cloud
+  const layeredCam = new THREE.PerspectiveCamera(45, 16 / 9, 0.5, 400);
+  const csmOverCloud = new SolavisCsmController({ camera: layeredCam, parent: new THREE.Scene(), qualityTier: 'balanced' });
+  const layeredMat = new THREE.MeshStandardMaterial({ name: 'Layered' });
+  assert.equal(cloud.patchMaterial(layeredMat), true);
+  csmOverCloud.setupMaterial(layeredMat);
+  assert.equal(cloud.unpatchMaterial(layeredMat), true);
+  const layeredShader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+  layeredMat.onBeforeCompile(layeredShader, makeMockRenderer());
+  assert.equal(layeredShader.uniforms.uCloudShadowMap, undefined, 'unpatched inner cloud hook must no-op');
+  assert.ok(layeredShader.uniforms.CSM_cascades, 'outer CSM hook must stay active');
+  // Repatching must work cleanly with no duplicate varying declarations
+  assert.equal(cloud.patchMaterial(layeredMat), true);
+  const repatchShader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+  layeredMat.onBeforeCompile(repatchShader, makeMockRenderer());
+  assert.equal((repatchShader.vertexShader.match(/varying vec3 vSolavisCloudWorldPos;/g) ?? []).length, 1);
+  csmOverCloud.dispose();
+  layeredMat.dispose();
+
   cloud.dispose();
   cloud.dispose();
   assert.equal(cloud.isDisposed(), true);
@@ -611,6 +631,18 @@ function makeMockRenderer({
   assert.equal(tree.parent, parentScene, 'sourceObject must be restored to original parent');
   assert.ok(tree.position.distanceTo(new THREE.Vector3(12, 3, -7)) < 1e-6, 'sourceObject position restored');
   assert.equal(dpr2Renderer._getState().renderCalls, 72, '6x6 albedo + 6x6 normal renders');
+  // Manual matrixAutoUpdate=false source object must preserve exact local matrix
+  const manualMesh = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), new THREE.MeshStandardMaterial());
+  manualMesh.matrixAutoUpdate = false;
+  manualMesh.matrix.makeRotationY(Math.PI / 4).setPosition(5, 2, -3);
+  const savedManualMatrix = manualMesh.matrix.clone();
+  const manualAtlas = builder.bake(dpr2Renderer, manualMesh, { gridSize: 4, atlasSize: 256 });
+  assert.equal(manualMesh.matrixAutoUpdate, false);
+  assert.ok(manualMesh.matrix.equals(savedManualMatrix), 'manual local matrix must be restored verbatim');
+  manualAtlas.dispose();
+  manualMesh.geometry.dispose();
+  manualMesh.material.dispose();
+
   const childAtlas = builder.bake(dpr2Renderer, childTree, { gridSize: 4, atlasSize: 256 });
   assert.equal(childTree.parent, transformedParent);
   childAtlas.dispose();
@@ -630,6 +662,8 @@ function makeMockRenderer({
   });
   assert.equal(inst.mesh.count, 1000);
   assert.equal(inst.material.uniforms.uUseCloudShadows.value, 1);
+  assert.ok(inst.material.vertexShader.includes('instRot') && inst.material.vertexShader.includes('viewDirLocal'));
+  assert.ok(inst.material.vertexShader.includes('vec4(uCenterOffset, 1.0)'));
   updateSolavisImpostorMaterial(inst.material, { timeSec: 2.5, blendFrames: false });
   assert.equal(inst.material.uniforms.uTime.value, 2.5);
   assert.equal(inst.material.uniforms.uBlendFrames.value, 0);
