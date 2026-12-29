@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `0ed09de41ba32f7a61effffece66d9755ca26123b2d170e25c1466037113df5d`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `4317929e3faa6cc725c07bd4ded45b826513531adade720cca91ed226ceb4889`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -11428,6 +11428,7 @@ export class AtlasThreeRuntimeFx {
     const savedCamMask = camera.layers.mask;
     const savedAutoClear = this.renderer.autoClear;
     const savedInfoAutoReset = this.renderer.info.autoReset;
+    const savedBackground = this.scene.background;
     const prevGridPostFx = this.envRig.gridMat.uniforms.uPostFxActive?.value ?? 0;
     try {
       for (const node of overlayNodes) {
@@ -11448,10 +11449,13 @@ export class AtlasThreeRuntimeFx {
       }
       this.renderer.autoClear = false;
       this.renderer.info.autoReset = false;
+      // Suppress color-background clearing during layer-1 overlay render so PostFX output stays intact.
+      this.scene.background = null;
       this.renderer.clearDepth();
       camera.layers.set(1);
       this.renderer.render(this.scene, camera);
     } finally {
+      this.scene.background = savedBackground;
       if (this.envRig.gridMat.uniforms.uPostFxActive) {
         this.envRig.gridMat.uniforms.uPostFxActive.value = prevGridPostFx;
       }
@@ -24452,7 +24456,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-postfx.ts` | `850ceed1399876d4c499e3926223d340b66827a67cb2cfd0dadd3d05c31d6f77` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
 | `src/infrastructure/world/atlas-three/atlas-three-reference-image.ts` | `1dd7572092f31656faa561c2c391a03b35350a8a3f44acee317c2044ed7dcc15` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts` | `9c6bcb1bf9c8d8bc4e44362cac4dcfe349a29543592f90a9000c8d24f60c17d1` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts` | `6423f011740742d3bf245b6c030640be2df8f97bf00a59ee15b9b518fc3291b7` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts` | `00d7902a54607f3abc640543750655f80468a25c08a249f5d8fa72d3e0b3e354` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts` | `b9fef7371f39e796abafbb3b6923fdd8bfbb0e5a86c3c5ee68848cd75e485345` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts` | `0a5ce9a1e7c0bb7fc65cdd595685362d3c759b2eb927aff41062293861bb3ae9` |

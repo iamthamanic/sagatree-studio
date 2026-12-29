@@ -162,6 +162,7 @@ assert.ok(envRigSrc.match(/gridMat[\s\S]*uPostFxActive/), 'gridMat must declare 
 assert.ok(fxSrc.includes('renderPostFxWithSharpOverlays'), 'must render overlays in a dedicated Post-PostFX pass');
 assert.ok(fxSrc.includes('gridInOverlayPass = topDown') && fxSrc.includes('addDepthFreeLeaves'), 'Post-PostFX pass must preserve oblique depth occlusion');
 assert.ok(fxSrc.includes('clearDepth()') && fxSrc.includes('node.layers.set(1)'), 'Post-PostFX pass must use layer 1 + clearDepth');
+assert.ok(fxSrc.includes('savedBackground = this.scene.background') && fxSrc.includes('this.scene.background = null;') && fxSrc.includes('this.scene.background = savedBackground;'), 'Post-PostFX pass must suppress and restore scene.background');
 assert.ok(fxSrc.includes('finally {') && fxSrc.includes('camera.layers.mask = savedCamMask'), 'must restore layers & autoClear in finally');
 assert.ok(fxSrc.includes('octahedralForest.setPostFxActive(active)'), 'setPostFxShaderFlag must update octahedralForest');
 assert.ok(fxSrc.includes('SolavisDynamicResolutionController') && fxSrc.includes('enabled: false,'), 'dynRes must construct disabled');

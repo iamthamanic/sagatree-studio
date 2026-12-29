@@ -408,6 +408,7 @@ export class AtlasThreeRuntimeFx {
     const savedCamMask = camera.layers.mask;
     const savedAutoClear = this.renderer.autoClear;
     const savedInfoAutoReset = this.renderer.info.autoReset;
+    const savedBackground = this.scene.background;
     const prevGridPostFx = this.envRig.gridMat.uniforms.uPostFxActive?.value ?? 0;
     try {
       for (const node of overlayNodes) {
@@ -428,10 +429,13 @@ export class AtlasThreeRuntimeFx {
       }
       this.renderer.autoClear = false;
       this.renderer.info.autoReset = false;
+      // Suppress color-background clearing during layer-1 overlay render so PostFX output stays intact.
+      this.scene.background = null;
       this.renderer.clearDepth();
       camera.layers.set(1);
       this.renderer.render(this.scene, camera);
     } finally {
+      this.scene.background = savedBackground;
       if (this.envRig.gridMat.uniforms.uPostFxActive) {
         this.envRig.gridMat.uniforms.uPostFxActive.value = prevGridPostFx;
       }
