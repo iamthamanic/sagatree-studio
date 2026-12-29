@@ -1339,7 +1339,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/ibl.ts",
-      "sha256": "d8e1cf0e017effd8702d3e6574cd4c436354764b36e26298e76ee320d9aec6cb"
+      "sha256": "46eea1dace144237097514f14aef5c75159e4cbbb35d10b6cc8ad11c63a9b9d7"
     },
     {
       "path": "src/infrastructure/solavis-engine/impostor-shaders.ts",
@@ -1351,7 +1351,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "8bd2682f4d645831bf52044aa8eb823f11cb65da4b72fdabe5b6aa3a8704cf5c"
+      "sha256": "545fcd425fafc4275df475b48cbcf4a0a67d48616acb58455626e0588a05215c"
     },
     {
       "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -1402,8 +1402,24 @@
       "sha256": "d8ee9d5380a941544c5e6899384aa0dfba346fda68ccd3040014a57f744e6d3d"
     },
     {
+      "path": "src/infrastructure/solavis-engine/world-atmosphere.ts",
+      "sha256": "71fbc6d3b2edb114320dff1eb61fe61a7d2e20dc0bcff3e7559d8baa1990a0cb"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/world-focus-rug.ts",
+      "sha256": "aaf83f646f4781b29d2074f01b1fac7f93f364272cee27c90b3bc9b59851fb48"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/world-impostor-forest.ts",
+      "sha256": "b23bcf88a7d0152647567da32a42d288ab12bbfed8a628a3a049e7ced5dfdddb"
+    },
+    {
       "path": "src/infrastructure/solavis-engine/world-roads.ts",
       "sha256": "1c64ab8ef13d29f272fb89ba0ccbb2ba513fcb3977836e670d472b9cc1317354"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/world-terrain-scree.ts",
+      "sha256": "686870c2aea01b112e74ad16e8f4fb58d2cf45b87fb89a2b205da19819a858ce"
     },
     {
       "path": "src/lib/authenticatedUser.ts",
@@ -9079,17 +9095,33 @@
       "kind": "InterfaceDeclaration",
       "name": "SolavisHdriIblController",
       "path": "src/infrastructure/solavis-engine/ibl.ts",
-      "line": 28,
-      "endLine": 37,
+      "line": 43,
+      "endLine": 52,
       "text": "export interface SolavisHdriIblController {\n  loadHdri: (\n    renderer: THREE.WebGLRenderer,\n    scene: THREE.Scene,\n    onReady?: () => void,\n  ) => void;\n  isHdriLoaded: () => boolean;\n  setIntensity: (scene: THREE.Scene, intensity: number) => void;\n  dispose: (scene?: THREE.Scene) => void;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SolavisNeutralStudioIblHandle",
       "path": "src/infrastructure/solavis-engine/ibl.ts",
-      "line": 259,
-      "endLine": 263,
+      "line": 287,
+      "endLine": 291,
       "text": "export type SolavisNeutralStudioIblHandle = {\n  handleContextLost(): void;\n  handleContextRestored(): void;\n  dispose(): void;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisTimeOfDay",
+      "path": "src/infrastructure/solavis-engine/ibl.ts",
+      "line": 316,
+      "endLine": 316,
+      "text": "export type SolavisTimeOfDay = 'day' | 'evening' | 'night';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisGroundBounceOptions",
+      "path": "src/infrastructure/solavis-engine/ibl.ts",
+      "line": 318,
+      "endLine": 325,
+      "text": "export type SolavisGroundBounceOptions = {\n  readonly skyZenith: string;\n  readonly skyHorizon: string;\n  readonly biomeTintHex: string;\n  readonly timeOfDay: SolavisTimeOfDay;\n  readonly sunDirection?: readonly [number, number, number];\n  readonly sunIntensity?: number;\n};"
     },
     {
       "kind": "InterfaceDeclaration",
@@ -9533,6 +9565,70 @@
     },
     {
       "kind": "TypeAliasDeclaration",
+      "name": "SolavisAerialPerspectiveInput",
+      "path": "src/infrastructure/solavis-engine/world-atmosphere.ts",
+      "line": 11,
+      "endLine": 17,
+      "text": "export type SolavisAerialPerspectiveInput = {\n  readonly pitchRad: number;\n  readonly span: number;\n  readonly timeOfDay: SolavisTimeOfDay;\n  readonly isPoliticalOrTopDown: boolean;\n  readonly indoor: boolean;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisAerialPerspectiveResult",
+      "path": "src/infrastructure/solavis-engine/world-atmosphere.ts",
+      "line": 19,
+      "endLine": 24,
+      "text": "export type SolavisAerialPerspectiveResult = {\n  readonly fogDensityBoost: number;\n  readonly horizonBlend: number;\n  readonly aerialStrength: number;\n  readonly tintHex: string;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisFocusRugPointSample",
+      "path": "src/infrastructure/solavis-engine/world-focus-rug.ts",
+      "line": 21,
+      "endLine": 26,
+      "text": "export type SolavisFocusRugPointSample = {\n  readonly y: number;\n  readonly scale: number;\n  readonly tintHex: number;\n  readonly allowed: boolean;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisFocusRugSyncInput",
+      "path": "src/infrastructure/solavis-engine/world-focus-rug.ts",
+      "line": 28,
+      "endLine": 36,
+      "text": "export type SolavisFocusRugSyncInput = {\n  readonly cameraX: number;\n  readonly cameraZ: number;\n  readonly span: number;\n  readonly qualityTier: SolavisQualityTier;\n  readonly enabled: boolean;\n  readonly revisionKey?: string;\n  readonly samplePoint: (x: number, z: number) => SolavisFocusRugPointSample | null;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisFocusRugStats",
+      "path": "src/infrastructure/solavis-engine/world-focus-rug.ts",
+      "line": 38,
+      "endLine": 44,
+      "text": "export type SolavisFocusRugStats = {\n  readonly count: number;\n  readonly maxCap: number;\n  readonly visible: boolean;\n  readonly windStrength: number;\n  readonly disposed: boolean;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisImpostorTreeSample",
+      "path": "src/infrastructure/solavis-engine/world-impostor-forest.ts",
+      "line": 19,
+      "endLine": 26,
+      "text": "export type SolavisImpostorTreeSample = {\n  readonly x: number;\n  readonly y: number;\n  readonly z: number;\n  readonly scale: number;\n  readonly yawRad: number;\n  readonly tintHex: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisImpostorUniforms",
+      "path": "src/infrastructure/solavis-engine/world-impostor-forest.ts",
+      "line": 28,
+      "endLine": 33,
+      "text": "export type SolavisImpostorUniforms = {\n  readonly uBubbleCenter: { value: THREE.Vector2 };\n  readonly uBubbleInnerR: { value: number };\n  readonly uBubbleOuterR: { value: number };\n  readonly uImpostorOpacity: { value: number };\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisWorldImpostorStats",
+      "path": "src/infrastructure/solavis-engine/world-impostor-forest.ts",
+      "line": 35,
+      "endLine": 43,
+      "text": "export type SolavisWorldImpostorStats = {\n  readonly count: number;\n  readonly maxCap: number;\n  readonly visible: boolean;\n  readonly disposed: boolean;\n  readonly bubbleInnerR: number;\n  readonly bubbleOuterR: number;\n  readonly opacity: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
       "name": "SolavisRoadTier",
       "path": "src/infrastructure/solavis-engine/world-roads.ts",
       "line": 12,
@@ -9594,6 +9690,14 @@
       "line": 46,
       "endLine": 54,
       "text": "export type SolavisWorldRoadsGroupInput = {\n  readonly roads: readonly SolavisRoadSegmentInput[];\n  readonly bridges: readonly SolavisBridgePlacementInput[];\n  readonly farmlands: readonly SolavisFarmlandPatchInput[];\n  readonly castBridgeShadows: boolean;\n  readonly sampleY: (wx: number, wz: number) => number;\n  readonly cobbleTexture?: THREE.Texture | null;\n  readonly groupName?: string;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisTerrainScreeConfig",
+      "path": "src/infrastructure/solavis-engine/world-terrain-scree.ts",
+      "line": 7,
+      "endLine": 14,
+      "text": "export type SolavisTerrainScreeConfig = {\n  readonly slopeOnsetStart: number;\n  readonly slopeOnsetEnd: number;\n  readonly slopeFadeStart: number;\n  readonly slopeFadeEnd: number;\n  readonly rockBlendRatio: number;\n  readonly layerWeight: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",

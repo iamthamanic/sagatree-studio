@@ -18,9 +18,25 @@ import {
 } from '../../../domains/world/atlas';
 import type { TerraConaMapStyle } from '../../../domains/world/terra-cona';
 import {
+  computeSolavisGroundBounceColor,
+  computeSolavisWorldAerialPerspective,
+} from '../../solavis-engine';
+import {
   computeVisibleGroundSpanWu,
   type AtlasThreeCameraView,
 } from './atlas-three-camera';
+import { resolveTerraConaGroundBounceTint } from './atlas-three-terra-cona-world-foliage';
+
+const groundBounceColorCache = new Map<string, string>();
+function getCachedGroundBounceColor(biomeTint: string, mode: AtlasThreeLightingMode): string {
+  const key = `${biomeTint}:${mode}`;
+  let cached = groundBounceColorCache.get(key);
+  if (!cached) {
+    cached = computeSolavisGroundBounceColor(biomeTint, mode);
+    groundBounceColorCache.set(key, cached);
+  }
+  return cached;
+}
 import type { AtlasThreeRainSystem } from './atlas-three-atmosphere';
 import type { AtlasThreeMultiMapGraph } from './atlas-three-multimap';
 import type { AtlasThreeReferenceImageLayer } from './atlas-three-reference-image';
@@ -234,12 +250,21 @@ export function syncAtlasThreeLightingAndSurfaces(params: SyncLightingParams): {
     cache.lastAtmosphereKey = atmKey;
   }
 
-  const effectiveFogDensity = satelliteProfile.isTopDown
+  const isPoliticalWorld = terraConaEnabled && mapScale === 'world' && terraConaMapStyle === 'political';
+  const aerial = computeSolavisWorldAerialPerspective({
+    pitchRad: view.pitchRad,
+    span: view.span,
+    timeOfDay: lightingMode,
+    isPoliticalOrTopDown: isPoliticalWorld || satelliteProfile.isTopDown,
+    indoor,
+  });
+  const baseFogDensity = satelliteProfile.isTopDown
     ? satelliteProfile.fogExpDensity
     : Math.max(
         atmSpec.fogMinExpDensity,
         satelliteProfile.fogExpDensity * atmSpec.fogDensityMultiplier,
       );
+  const effectiveFogDensity = baseFogDensity + aerial.fogDensityBoost;
   cache.lastFogExpDensity = effectiveFogDensity;
   cache.lastShadowHalf = satelliteProfile.shadowHalf;
   cache.lastVisibleGroundSpanWu = computeVisibleGroundSpanWu(view, aspect);
@@ -254,6 +279,9 @@ export function syncAtlasThreeLightingAndSurfaces(params: SyncLightingParams): {
           ? '#7d737a'
           : '#a5b5bd';
     effectiveHorizon.lerp(tmpMist.set(mistHex), atmSpec.fogTintBlend);
+  }
+  if (aerial.horizonBlend > 0) {
+    effectiveHorizon.lerp(tmpMist.set(aerial.tintHex), aerial.horizonBlend);
   }
   sceneBg.copy(effectiveHorizon);
   sceneFog.color.copy(effectiveHorizon);
@@ -304,10 +332,15 @@ export function syncAtlasThreeLightingAndSurfaces(params: SyncLightingParams): {
   gridMat.uniforms.uSpan!.value = view.span;
   gridMat.uniforms.uColor!.value.set(lightingMode === 'evening' ? '#fde68a' : '#22d3ee');
 
-  // Style-aware lighting & exposure
+  // Style-aware lighting & exposure (+ biome-tinted ground-bounce hemisphere fill on Terra Cona)
   const styleExp = styleMode === 'illustrated' ? 1.06 : styleMode === 'cel' ? 0.96 : 1.0;
   hemi.color.set(spec.hemiSky);
-  hemi.groundColor.set(spec.hemiGround);
+  if (terraConaEnabled && mapScale === 'world' && !indoor && !isPoliticalWorld && !satelliteProfile.isTopDown) {
+    const bounceTint = resolveTerraConaGroundBounceTint(view.x, view.z);
+    hemi.groundColor.set(getCachedGroundBounceColor(bounceTint, lightingMode));
+  } else {
+    hemi.groundColor.set(spec.hemiGround);
+  }
   hemi.intensity = spec.hemiIntensity * atmSpec.hemiIntensityScale;
   sun.color.set(spec.sunColor);
   sun.intensity =

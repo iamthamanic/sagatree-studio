@@ -554,7 +554,8 @@ const sceneResults = [];
   );
   assert.ok(
     runtimeFxSrc.includes('this.ibl.dispose(this.scene);') &&
-      runtimeFxSrc.includes('createProceduralWarmEnvMap(this.renderer)') &&
+      (runtimeFxSrc.includes('createProceduralWarmEnvMap(this.renderer)') ||
+        runtimeFxSrc.includes('createSolavisGroundBounceEnvTarget(this.renderer,')) &&
       runtimeSrc.includes('this.fx.handleContextRestored(') &&
       runtimeSrc.includes('this.fx.dispose();') &&
       runtimeSrc.includes('this.sun.dispose();') &&

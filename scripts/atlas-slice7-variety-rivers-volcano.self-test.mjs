@@ -30,7 +30,8 @@ const terrainShaderSrc = fs.readFileSync(
 const samplerDecls = terrainShaderSrc.match(/uniform\s+sampler2D\s+\w+\s*;/g) ?? [];
 const tcSamplers = samplerDecls.filter((d) => !d.includes('atlasFallbackHeight'));
 assert.equal(tcSamplers.length, 9, `Expected 9 custom Terra Cona samplers, got ${tcSamplers.length}`);
-assert.ok(terrainShaderSrc.includes('-v17'), 'Terrain shader cache key must be bumped to -v17');
+const cacheKeyMatch = terrainShaderSrc.match(/-v(\d+)/);
+assert.ok(cacheKeyMatch && Number(cacheKeyMatch[1]) >= 17, 'Terrain shader cache key must be >= -v17');
 assert.ok(terrainShaderSrc.includes('FUSAI_VOLCANO_OUTER_RADIUS'), 'Terrain shader must reuse FUSAI_VOLCANO_OUTER_RADIUS');
 
 assert.ok(countLines('src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts') <= 800, 'atlas-three-city-blueprint-meshy.ts <= 800 LOC');

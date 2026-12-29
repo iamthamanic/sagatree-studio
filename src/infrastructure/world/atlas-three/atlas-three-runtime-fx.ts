@@ -8,7 +8,9 @@ import type { AtlasGraphicsPresetId } from '../../../domains/world/atlas';
 import {
   SolavisAudio,
   SolavisStage,
+  createSolavisGroundBounceEnvTarget,
   detectPrefersReducedMotion,
+  detectSoftwareWebGlRenderer,
   type SolavisAcousticPresetId,
   type SolavisAudioSnapshot,
   type SolavisQualityTier,
@@ -22,9 +24,14 @@ import { AtlasThreeNahzoomFx } from './atlas-three-nahzoom-fx';
 import { AtlasThreeNightLightsLayer } from './atlas-three-night-lights';
 import { AtlasThreePostFx } from './atlas-three-postfx';
 import {
-  createProceduralWarmEnvMap,
+  OUTDOOR_LIGHTING,
   type AtlasThreeLightingMode,
 } from './atlas-three-runtime-shaders';
+import {
+  AtlasThreeTerraConaWorldFoliage,
+  resolveTerraConaGroundBounceTint,
+  type MountedForestBubbleState,
+} from './atlas-three-terra-cona-world-foliage';
 import { AtlasThreeVolcanoLandmark } from './atlas-three-volcano-landmark';
 
 export type AtlasThreeRuntimeFxSyncParams = {
@@ -43,6 +50,9 @@ export type AtlasThreeRuntimeFxSyncParams = {
   readonly viewSpan?: number;
   readonly focusX?: number;
   readonly focusZ?: number;
+  readonly terrainRevKey?: string;
+  readonly sampleGroundY?: (x: number, z: number) => number;
+  readonly mountedForestBubble?: MountedForestBubbleState | null;
 };
 
 function mapAtlasPresetToSolavisTier(presetId: AtlasGraphicsPresetId): SolavisQualityTier {
@@ -59,11 +69,16 @@ export class AtlasThreeRuntimeFx {
   private readonly nahzoomFx: AtlasThreeNahzoomFx;
   private readonly landmarkFx: AtlasThreeLandmarkFx;
   private readonly fusaiVolcano: AtlasThreeVolcanoLandmark;
+  private readonly worldFoliage: AtlasThreeTerraConaWorldFoliage;
   readonly audio = new SolavisAudio({ muted: true, muteOnHidden: true });
   readonly stage = new SolavisStage({ audio: this.audio });
   private lastAudioIndoor = false;
   private lastAudioWeather: 'clear' | 'rain' | 'storm' = 'clear';
   private lastAudioSignature = '';
+  private lastLightingMode: AtlasThreeLightingMode = 'day';
+  private lastFocusX = 820;
+  private lastFocusZ = 620;
+  private readonly softwareWebGl: boolean;
   private disposed = false;
 
   constructor(
@@ -72,10 +87,18 @@ export class AtlasThreeRuntimeFx {
     private readonly envRig: AtlasThreeEnvironmentRig,
     onReady: () => void,
   ) {
-    const fallback = createProceduralWarmEnvMap(renderer);
-    scene.environment = fallback;
+    this.softwareWebGl = detectSoftwareWebGlRenderer(renderer);
+    const daySpec = OUTDOOR_LIGHTING.day;
+    const fallbackRT = createSolavisGroundBounceEnvTarget(renderer, {
+      skyZenith: daySpec.skyZenith,
+      skyHorizon: daySpec.skyHorizon,
+      biomeTintHex: '#6e874a',
+      timeOfDay: 'day',
+      sunDirection: daySpec.sunDir,
+    });
+    scene.environment = fallbackRT.texture;
     scene.environmentIntensity = 0.76;
-    this.ibl = createAtlasThreeIblController(fallback);
+    this.ibl = createAtlasThreeIblController(fallbackRT.texture, fallbackRT);
     this.ibl.loadHdri(renderer, scene, onReady);
 
     this.postFx = new AtlasThreePostFx(renderer, scene);
@@ -84,6 +107,7 @@ export class AtlasThreeRuntimeFx {
     this.nahzoomFx = new AtlasThreeNahzoomFx();
     this.landmarkFx = new AtlasThreeLandmarkFx();
     this.fusaiVolcano = new AtlasThreeVolcanoLandmark();
+    this.worldFoliage = new AtlasThreeTerraConaWorldFoliage();
     this.mistLayer.group.visible = false;
     this.nightLights.group.visible = false;
     this.nahzoomFx.group.visible = false;
@@ -96,6 +120,7 @@ export class AtlasThreeRuntimeFx {
       this.landmarkFx.group,
       this.fusaiVolcano.group,
     );
+    this.worldFoliage.attachToScene(scene);
   }
 
   private setPostFxShaderFlag(active: boolean): void {
@@ -173,6 +198,23 @@ export class AtlasThreeRuntimeFx {
       lightingMode: params.lightingMode,
       elapsedSec: params.elapsedSec,
       reducedMotion: detectPrefersReducedMotion(),
+    });
+    this.lastLightingMode = params.lightingMode;
+    this.lastFocusX = focusX;
+    this.lastFocusZ = focusZ;
+    this.worldFoliage.sync({
+      enabled: isWorldTc && !params.indoor,
+      political: params.political,
+      indoor: params.indoor,
+      topDown: params.topDown,
+      qualityTier: mapAtlasPresetToSolavisTier(params.presetId),
+      viewSpan,
+      focusX,
+      focusZ,
+      elapsedSec: params.elapsedSec,
+      terrainRevKey: params.terrainRevKey,
+      sampleGroundY: params.sampleGroundY,
+      mountedForestBubble: params.mountedForestBubble,
     });
     this.postFx.sync({
       presetId: params.presetId,
@@ -266,19 +308,37 @@ export class AtlasThreeRuntimeFx {
     }
   }
 
+  hasActiveAnimatedFoliage(): boolean {
+    return !this.disposed && !this.softwareWebGl && this.worldFoliage.hasActiveWindAnimation();
+  }
+
   handleContextLost(): void {
     this.postFx.handleContextLost();
     this.nahzoomFx.handleContextLost();
+    this.worldFoliage.handleContextLost();
   }
 
   handleContextRestored(onReady: () => void): void {
     if (this.disposed) return;
     this.postFx.handleContextRestored();
+    this.worldFoliage.handleContextRestored();
     this.ibl.dispose(this.scene);
-    const fallback = createProceduralWarmEnvMap(this.renderer);
-    this.scene.environment = fallback;
-    this.ibl = createAtlasThreeIblController(fallback);
-    this.ibl.loadHdri(this.renderer, this.scene, onReady);
+    try {
+      const modeSpec = OUTDOOR_LIGHTING[this.lastLightingMode] ?? OUTDOOR_LIGHTING.day;
+      const bounceTint = resolveTerraConaGroundBounceTint(this.lastFocusX, this.lastFocusZ);
+      const fallbackRT = createSolavisGroundBounceEnvTarget(this.renderer, {
+        skyZenith: modeSpec.skyZenith,
+        skyHorizon: modeSpec.skyHorizon,
+        biomeTintHex: bounceTint,
+        timeOfDay: this.lastLightingMode,
+        sunDirection: modeSpec.sunDir,
+      });
+      this.scene.environment = fallbackRT.texture;
+      this.ibl = createAtlasThreeIblController(fallbackRT.texture, fallbackRT);
+      this.ibl.loadHdri(this.renderer, this.scene, onReady);
+    } catch {
+      this.scene.environment = null;
+    }
   }
 
   dispose(): void {
@@ -293,6 +353,8 @@ export class AtlasThreeRuntimeFx {
       this.landmarkFx.group,
       this.fusaiVolcano.group,
     );
+    this.worldFoliage.detachFromScene(this.scene);
+    this.worldFoliage.dispose();
     this.mistLayer.dispose();
     this.nightLights.dispose();
     this.nahzoomFx.dispose();
