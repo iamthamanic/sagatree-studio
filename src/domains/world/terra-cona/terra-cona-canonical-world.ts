@@ -17,7 +17,6 @@ import {
   terraConaMapX,
   terraConaMapZ,
 } from './terra-cona-hydrology';
-import { TERRA_CONA_REGIONAL_KIT_ASSETS } from './terra-cona-regional-kit-catalog';
 
 export const TERRA_CONA_BASEMAP_URL = '/terra-cona/terra-cona-world-map-v8-unlabeled.jpg' as const;
 export const TERRA_CONA_WORLD_CENTER = Math.round(500 * TERRA_CONA_WORLD_SCALE);
@@ -134,7 +133,7 @@ function asset(
   };
 }
 
-/** All 74 unique modular assets (54 Meshopt Meshy + 20 procedural CC0-1.0 Blender regional kit). */
+/** All 54 unique modular Meshopt assets (game + lod1 + studio thumbnail share the same ids). */
 export const TERRA_CONA_ASSET_CATALOG: readonly TerraConaAssetDef[] = [
   asset('wave-1', 'desert-windtower-house-v1', 'fabric', 'afrika', 'Windturm-Kaufmannshaus (Wüste)'),
   asset('wave-1', 'euro-canal-brick-v1', 'fabric', 'europa', 'Grachten-Kontor (Roter Backstein)'),
@@ -190,7 +189,6 @@ export const TERRA_CONA_ASSET_CATALOG: readonly TerraConaAssetDef[] = [
   asset('wave-2c-orkland-landmarks', 'p7-ork-foundry-forge', 'landmark', 'orkland', 'Vulkaneisen-Schmiede (Esse)'),
   asset('wave-2c-orkland-landmarks', 'p7-ork-spiked-gate', 'landmark', 'orkland', 'Stachel-Festungstor (Palisade)'),
   asset('wave-2c-orkland-landmarks', 'p7-ork-warhall-grand', 'landmark', 'orkland', 'Große Kriegshalle (Basalt & Holz)'),
-  ...TERRA_CONA_REGIONAL_KIT_ASSETS,
 ];
 
 export const TERRA_CONA_ASSET_BY_ID: ReadonlyMap<string, TerraConaAssetDef> = new Map(
@@ -230,7 +228,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'desert-gulf', styleNote: 'Wüsten- & Golf-Metropole',
     capitalX: 781.0, capitalY: 728.6, realmX: 800, realmY: 700, cityRadiusWu: 34,
     landmarkIds: ['p5-af-adobe-palace', 'p5-af-tropical-pier'],
-    fabricIds: ['rk-desert-courtyard-house', 'rk-desert-windtower-row', 'rk-desert-bazaar-hall', 'desert-windtower-house-v1'],
+    fabricIds: ['desert-windtower-house-v1', 'p5-af-compound-wide', 'p5-af-market-terrace', 'p5-af-tower-house-b'],
   },
   {
     id: 2, name: 'Raudanor', capital: 'Nurgond', size: 'groß', geoType: 'festland',
@@ -245,7 +243,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'euro-civic', styleNote: 'Fjord- & Alpen-Metropole',
     capitalX: 243.9, capitalY: 173.5, realmX: 230, realmY: 150, cityRadiusWu: 38,
     landmarkIds: ['euro-rathaus-bavaria-v1', 'euro-cathedral-gothic-v1'],
-    fabricIds: ['rk-nordic-timber-hall', 'rk-alpine-gable-chalet', 'rk-fachwerk-townhouse', 'euro-karree-straight-v1'],
+    fabricIds: ['euro-karree-straight-v1', 'euro-karree-straight-v2', 'euro-karree-corner-90', 'euro-canal-brick-v1'],
   },
   {
     id: 3, name: 'Osmokan', capital: 'Shulkrag', size: 'groß', geoType: 'festland',
@@ -260,7 +258,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'steppe-slavic', styleNote: 'Slawisch/Steppe — Shulkrag',
     capitalX: 839.5, capitalY: 572.7, realmX: 860, realmY: 560, cityRadiusWu: 38,
     landmarkIds: ['p3-st-citadel-domes', 'p3-st-fortress-gate'],
-    fabricIds: ['rk-steppe-izba-block', 'p3-st-izba-two-story', 'p3-st-izba-small', 'p3-st-steppe-yurt-grand', 'p3-st-boyar-manor', 'p3-st-caravan-pavilion'],
+    fabricIds: ['p3-st-izba-small', 'p3-st-izba-two-story', 'p3-st-boyar-manor', 'p3-st-steppe-yurt-grand', 'p3-st-caravan-pavilion'],
   },
   {
     id: 4, name: 'Romika', capital: 'Uson', size: 'mittel bis groß', geoType: 'festland',
@@ -275,7 +273,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'mediterranean', styleNote: 'Uson = sonniges Italien/Rom',
     capitalX: 517.4, capitalY: 728.8, realmX: 515, realmY: 745, cityRadiusWu: 40,
     landmarkIds: ['medit-amphitheater-v1', 'euro-cathedral-dome-v1', 'p7-lm-marble-duomo', 'medit-aqueduct-segment'],
-    fabricIds: ['rk-med-terracotta-villa', 'rk-med-colonnade-corner', 'euro-karree-corner-chamfer', 'euro-karree-straight-v1'],
+    fabricIds: ['euro-karree-straight-v2', 'euro-karree-haussmann-v1', 'euro-karree-straight-v1', 'euro-karree-corner-chamfer'],
   },
   {
     id: 5, name: 'Shadia', capital: 'Walhaven', size: 'groß', geoType: 'insel',
@@ -290,7 +288,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'euro-civic', styleNote: 'Tropische Insel-Gotik',
     capitalX: 107.2, capitalY: 781.1, realmX: 90, realmY: 760, cityRadiusWu: 34,
     landmarkIds: ['euro-cathedral-gothic-v1', 'infra-city-bridge-arch'],
-    fabricIds: ['rk-euro-canal-gable', 'rk-euro-harbor-warehouse', 'rk-fachwerk-townhouse', 'rk-euro-berlin-corner', 'euro-canal-brick-v2'],
+    fabricIds: ['euro-karree-straight-v1', 'euro-karree-corner-90', 'euro-karree-straight-v2', 'euro-canal-brick-v2'],
   },
   {
     id: 6, name: 'Leowin', capital: 'Chesterbury', size: 'mittel', geoType: 'insel',
@@ -305,7 +303,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'euro-civic', styleNote: 'Insel-Kathedralenstadt',
     capitalX: 92.7, capitalY: 173.4, realmX: 80, realmY: 160, cityRadiusWu: 30,
     landmarkIds: ['euro-cathedral-gothic-v1', 'infra-quay-wall-stone'],
-    fabricIds: ['rk-fachwerk-townhouse', 'rk-fachwerk-corner-tavern', 'euro-karree-corner-90', 'euro-karree-straight-v1'],
+    fabricIds: ['euro-karree-straight-v1', 'euro-canal-brick-v2', 'euro-karree-corner-chamfer'],
   },
   {
     id: 7, name: 'Damakul', capital: 'Qasab', size: 'groß', geoType: 'festland',
@@ -320,7 +318,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'desert-gulf', styleNote: 'Wüstenküsten-Festung',
     capitalX: 683.4, capitalY: 580.8, realmX: 690, realmY: 585, cityRadiusWu: 34,
     landmarkIds: ['p5-af-adobe-palace'],
-    fabricIds: ['rk-desert-courtyard-house', 'rk-desert-windtower-row', 'rk-desert-bazaar-hall', 'desert-windtower-house-v1'],
+    fabricIds: ['desert-windtower-house-v1', 'p5-af-compound-wide', 'p5-af-tower-house-a', 'p5-af-tower-house-b'],
   },
   {
     id: 8, name: 'Elvion', capital: 'Palier', size: 'mittel', geoType: 'halbinsel / fjord',
@@ -335,7 +333,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'elven-paris', styleNote: 'Palier = Elfen Neuseeland/LotR + Paris',
     capitalX: 214.7, capitalY: 659.3, realmX: 200, realmY: 680, cityRadiusWu: 36,
     landmarkIds: ['p7-lm-elven-spire', 'euro-triumph-gate-v1', 'infra-city-bridge-arch'],
-    fabricIds: ['rk-elven-spire-house', 'rk-elven-garden-villa', 'euro-karree-haussmann-v1'],
+    fabricIds: ['euro-karree-haussmann-v1', 'euro-karree-straight-v2', 'euro-karree-corner-chamfer', 'euro-canal-brick-v1'],
   },
   {
     id: 9, name: 'Beonis', capital: 'Portabell', size: 'mittel', geoType: 'festland',
@@ -350,7 +348,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'port-harbor', styleNote: 'Portabell = große Hafenstadt',
     capitalX: 219.6, capitalY: 288.0, realmX: 200, realmY: 280, cityRadiusWu: 38,
     landmarkIds: ['p7-lm-portabell-harbor-crane', 'euro-cathedral-dome-v1', 'infra-quay-wall-stone', 'infra-city-bridge-arch'],
-    fabricIds: ['rk-euro-harbor-warehouse', 'rk-euro-canal-gable', 'rk-euro-berlin-block', 'rk-euro-berlin-corner'],
+    fabricIds: ['euro-karree-straight-v1', 'euro-karree-straight-v2', 'euro-canal-brick-v2', 'euro-karree-corner-90'],
   },
   {
     id: 10, name: 'Marosan', capital: 'Shima Bay', size: 'klein', geoType: 'insel',
@@ -365,7 +363,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'japan-harbor', styleNote: 'Shima Bay = Japan harbor',
     capitalX: 932.5, capitalY: 434.1, realmX: 930, realmY: 400, cityRadiusWu: 32,
     landmarkIds: ['p2-jp-castle-keep', 'p2-jp-pagoda-tall', 'p2-jp-torii-grand', 'p2-jp-harbor-pier'],
-    fabricIds: ['rk-jp-machiya-row', 'rk-jp-machiya-corner', 'p2-jp-machiya-narrow', 'p2-jp-machiya-corner', 'p2-jp-teahouse-courtyard'],
+    fabricIds: ['p2-jp-machiya-narrow', 'p2-jp-machiya-corner', 'p2-jp-teahouse-courtyard'],
   },
   {
     id: 11, name: 'Sinor', capital: 'Trapolis', size: 'groß', geoType: 'festland',
@@ -380,7 +378,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'nordic-lakes', styleNote: 'Trapolis = Nordic lakes',
     capitalX: 363.1, capitalY: 437.2, realmX: 360, realmY: 452, cityRadiusWu: 34,
     landmarkIds: ['euro-rathaus-bavaria-v1', 'infra-quay-wall-stone', 'infra-city-bridge-arch'],
-    fabricIds: ['rk-nordic-timber-hall', 'rk-alpine-gable-chalet', 'rk-fachwerk-townhouse', 'rk-euro-canal-gable'],
+    fabricIds: ['euro-canal-brick-v1', 'euro-canal-brick-v2', 'euro-karree-straight-v1', 'euro-karree-straight-v2'],
   },
   {
     id: 12, name: 'Porasiam', capital: 'Durgai', size: 'mittel', geoType: 'festland',
@@ -395,7 +393,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'euro-civic', styleNote: 'Kluft- & Fluss-Metropole',
     capitalX: 385.5, capitalY: 320.7, realmX: 392, realmY: 315, cityRadiusWu: 32,
     landmarkIds: ['euro-cathedral-dome-v1', 'infra-city-bridge-arch', 'euro-rathaus-bavaria-v1'],
-    fabricIds: ['rk-euro-berlin-block', 'rk-euro-berlin-corner', 'rk-euro-canal-gable', 'rk-fachwerk-townhouse'],
+    fabricIds: ['euro-karree-straight-v2', 'euro-karree-corner-90', 'euro-karree-straight-v1', 'euro-karree-haussmann-v1'],
   },
   {
     id: 13, name: 'Rossa', capital: 'Adakan', size: 'mittel', geoType: 'halbinsel',
@@ -410,7 +408,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'mediterranean', styleNote: 'Klippen-Hafenmetropole',
     capitalX: 726.9, capitalY: 868.5, realmX: 740, realmY: 880, cityRadiusWu: 32,
     landmarkIds: ['euro-cathedral-dome-v1', 'infra-quay-wall-stone', 'euro-triumph-gate-v1'],
-    fabricIds: ['rk-med-terracotta-villa', 'rk-med-colonnade-corner', 'euro-karree-corner-chamfer', 'euro-karree-straight-v1'],
+    fabricIds: ['euro-karree-haussmann-v1', 'euro-karree-straight-v2', 'euro-karree-corner-chamfer', 'euro-karree-straight-v1'],
   },
   {
     id: 14, name: 'Ledir', capital: 'Deburis', size: 'klein', geoType: 'festland',
@@ -425,7 +423,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'euro-civic', styleNote: 'Grüne Waldtal-Metropole',
     capitalX: 546.6, capitalY: 489.5, realmX: 540, realmY: 500, cityRadiusWu: 30,
     landmarkIds: ['euro-rathaus-bavaria-v1', 'infra-city-bridge-arch'],
-    fabricIds: ['rk-euro-berlin-block', 'rk-euro-berlin-corner', 'rk-fachwerk-townhouse', 'rk-euro-canal-gable', 'euro-karree-straight-v2'],
+    fabricIds: ['euro-karree-straight-v1', 'euro-karree-haussmann-v1', 'euro-karree-corner-90', 'euro-canal-brick-v2'],
   },
   {
     id: 15, name: 'Rhim', capital: 'Kuputh', size: 'mittel', geoType: 'festland',
@@ -440,7 +438,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'west-africa', styleNote: 'Delta- & Savannenstadt',
     capitalX: 683.4, capitalY: 737.0, realmX: 676, realmY: 752, cityRadiusWu: 32,
     landmarkIds: ['p5-af-adobe-palace', 'p5-af-tropical-pier'],
-    fabricIds: ['p5-af-compound-wide', 'p5-af-tower-house-a', 'p5-af-tower-house-b', 'p5-af-market-terrace', 'rk-desert-courtyard-house'],
+    fabricIds: ['p5-af-compound-wide', 'p5-af-market-terrace', 'p5-af-tower-house-a', 'p5-af-tower-house-b'],
   },
   {
     id: 16, name: 'Valyr', capital: 'Dornell', size: 'groß', geoType: 'festland',
@@ -455,7 +453,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'euro-canal', styleNote: 'Dornell = Berlin + kleiner Amsterdam-Anteil',
     capitalX: 421.7, capitalY: 152.3, realmX: 430, realmY: 140, cityRadiusWu: 42,
     landmarkIds: ['p7-lm-dornell-gate', 'euro-rathaus-bavaria-v1', 'infra-city-bridge-arch', 'infra-quay-wall-stone'],
-    fabricIds: ['rk-euro-canal-gable', 'rk-euro-berlin-block', 'rk-euro-berlin-corner', 'euro-canal-brick-v1', 'euro-canal-brick-v2'],
+    fabricIds: ['euro-canal-brick-v1', 'euro-canal-brick-v2', 'euro-karree-haussmann-v1', 'euro-karree-straight-v1', 'euro-karree-straight-v2', 'euro-karree-corner-90', 'euro-karree-corner-chamfer'],
   },
   {
     id: 17, name: 'Glastard', capital: 'Misani', size: 'groß', geoType: 'festland',
@@ -470,7 +468,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'euro-civic', styleNote: 'Kaiserliche Dom-Metropole',
     capitalX: 561.3, capitalY: 107.8, realmX: 580, realmY: 100, cityRadiusWu: 38,
     landmarkIds: ['p7-lm-marble-duomo', 'euro-cathedral-gothic-v1', 'euro-triumph-gate-v1'],
-    fabricIds: ['rk-euro-berlin-block', 'rk-euro-berlin-corner', 'rk-fachwerk-townhouse', 'euro-karree-haussmann-v1'],
+    fabricIds: ['euro-karree-haussmann-v1', 'euro-karree-straight-v2', 'euro-karree-corner-chamfer', 'euro-canal-brick-v1'],
   },
   {
     id: 18, name: 'Fontana', capital: 'Kapontano', size: 'mittel', geoType: 'festland',
@@ -485,7 +483,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'latam-colonial', styleNote: 'Kapontano = swamp/lagoon basin',
     capitalX: 390.4, capitalY: 598.1, realmX: 380, realmY: 610, cityRadiusWu: 34,
     landmarkIds: ['p4-la-stepped-pyramid', 'p4-la-plaza-church', 'p4-la-lagoon-causeway'],
-    fabricIds: ['rk-colonial-balcony-house', 'p4-la-colonial-house-ochre', 'p4-la-colonial-house-terracotta', 'p4-la-colonial-house-teal', 'p4-la-hillside-house-a', 'p4-la-hillside-house-b'],
+    fabricIds: ['p4-la-colonial-house-teal', 'p4-la-colonial-house-ochre', 'p4-la-hillside-house-a', 'p4-la-colonial-house-terracotta'],
   },
   {
     id: 19, name: 'Warnock', capital: 'Biton Axa', size: 'mittel', geoType: 'festland',
@@ -500,7 +498,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'orkland', styleNote: 'Biton Axa = Orkland fortress',
     capitalX: 605.6, capitalY: 402.6, realmX: 645, realmY: 388, cityRadiusWu: 34,
     landmarkIds: ['p7-ork-basalt-citadel', 'p7-ork-warhall-grand', 'p7-ork-spiked-gate', 'p7-ork-foundry-forge'],
-    fabricIds: ['rk-ork-basalt-longhouse'],
+    fabricIds: ['p3-st-izba-small', 'p3-st-izba-two-story', 'p3-st-steppe-yurt-grand'],
   },
   {
     id: 20, name: 'Kostalan', capital: 'Fis', size: 'klein', geoType: 'insel',
@@ -515,7 +513,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'west-africa', styleNote: 'Fis = West Africa',
     capitalX: 903.1, capitalY: 816.0, realmX: 900, realmY: 845, cityRadiusWu: 28,
     landmarkIds: ['p5-af-adobe-palace', 'p5-af-tropical-pier'],
-    fabricIds: ['p5-af-tower-house-a', 'p5-af-tower-house-b', 'p5-af-market-terrace', 'rk-desert-courtyard-house', 'rk-desert-bazaar-hall'],
+    fabricIds: ['p5-af-compound-wide', 'p5-af-market-terrace', 'p5-af-tower-house-a', 'p5-af-tower-house-b'],
   },
   {
     id: 21, name: 'Terra Lutei', capital: 'Ad Burgum', size: 'klein', geoType: 'insel',
@@ -530,7 +528,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'latam-colonial', styleNote: 'Dschungel-Hangstadt',
     capitalX: 68.1, capitalY: 442.0, realmX: 70, realmY: 430, cityRadiusWu: 28,
     landmarkIds: ['p4-la-hill-citadel', 'p4-la-plaza-church'],
-    fabricIds: ['rk-colonial-balcony-house', 'p4-la-colonial-house-ochre', 'p4-la-colonial-house-terracotta', 'p4-la-colonial-house-teal', 'p4-la-hillside-house-a', 'p4-la-hillside-house-b'],
+    fabricIds: ['p4-la-hillside-house-a', 'p4-la-hillside-house-b', 'p4-la-colonial-house-teal', 'p4-la-colonial-house-ochre'],
   },
   {
     id: 22, name: 'Nimfalas', capital: 'Lanthir', size: 'mittel', geoType: 'insel',
@@ -545,7 +543,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'euro-canal', styleNote: 'Polder- & Palaststadt',
     capitalX: 688.2, capitalY: 173.4, realmX: 700, realmY: 160, cityRadiusWu: 32,
     landmarkIds: ['euro-rathaus-bavaria-v1', 'infra-city-bridge-arch', 'infra-quay-wall-stone'],
-    fabricIds: ['rk-euro-canal-gable', 'rk-euro-harbor-warehouse', 'rk-euro-berlin-block', 'rk-euro-berlin-corner', 'euro-canal-brick-v2'],
+    fabricIds: ['euro-canal-brick-v1', 'euro-canal-brick-v2', 'euro-karree-straight-v1', 'euro-karree-corner-90'],
   },
   {
     id: 23, name: 'Servania', capital: 'Margheritano', size: 'mittel', geoType: 'halbinsel',
@@ -560,7 +558,7 @@ const RAW_TERRA_CONA_REALMS: readonly TerraConaRealm[] = [
     stylePack: 'mediterranean', styleNote: 'Verspielte Basilika-Metropole',
     capitalX: 458.7, capitalY: 875.7, realmX: 465, realmY: 882, cityRadiusWu: 32,
     landmarkIds: ['p7-lm-gaudi-cathedral', 'euro-cathedral-dome-v1', 'infra-quay-wall-stone'],
-    fabricIds: ['rk-med-terracotta-villa', 'rk-med-colonnade-corner', 'euro-karree-corner-chamfer', 'euro-karree-straight-v1', 'euro-karree-straight-v2'],
+    fabricIds: ['euro-karree-corner-chamfer', 'euro-karree-straight-v2', 'euro-karree-haussmann-v1', 'euro-karree-corner-90'],
   },
 ];
 

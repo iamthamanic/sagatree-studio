@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `714ecb1add1490edc02b6fea18db06552ef7722a0cc6c80fc7c6449a3c269796`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `18dc9996f2019d592ac8646340f9b8a36ae56d966d764194d4223468d4bd3725`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -3137,7 +3137,7 @@ export function planCityBlueprintMeshyAssets(args: {
     const lw = Math.max(0.45, lm.w * unitPerCu);
     const ld = Math.max(0.45, lm.d * unitPerCu);
     const rotRad = ov?.rotationRad !== undefined ? ov.rotationRad : -lm.rot * DEG2RAD;
-    const scale = ov?.scale !== undefined ? ov.scale : 1;
+    const scale = typeof ov?.scale === 'number' && Number.isFinite(ov.scale) && ov.scale > 0 ? ov.scale : 1;
     const targetScale = Math.max(1.15, Math.min(3.1, Math.max(lw, ld) * 0.62)) * scale;
     const item = buildItemWithMeta({
       id,
@@ -3227,11 +3227,15 @@ export function planCityBlueprintMeshyAssets(args: {
     const p = toWorld(lot.x, lot.y, bp, anchorX, anchorZ, worldDiameter);
     const { wx, wz, cx, cz } = resolveOverrideCoords(p, ov, settlementTransform);
     const assetId = ov?.assetId ?? resolveBlueprintLotAssetId(realm, lot, idx);
-    const bw = Math.max(0.24, lot.w * unitPerCu);
-    const bd = Math.max(0.24, lot.d * unitPerCu);
     const rotRad = ov?.rotationRad !== undefined ? ov.rotationRad : alignLotRotationToStreet(lot, bp.streets, -lot.rot * DEG2RAD);
-    const scale = ov?.scale !== undefined ? ov.scale : 1;
-    const targetScale = Math.max(0.58, Math.min(1.55, Math.max(bw, bd) * 1.05 + (lot.floors || 2) * 0.06)) * scale;
+    const scale = typeof ov?.scale === 'number' && Number.isFinite(ov.scale) && ov.scale > 0 ? ov.scale : 1;
+    const bw = Math.max(0.24, lot.w * unitPerCu); const bd = Math.max(0.24, lot.d * unitPerCu);
+    // Uniform per-city storey-normalized residential scale (GLBs are pre-normalized to equal fabric extent).
+    const safeWorldDiameter = Number.isFinite(worldDiameter) && worldDiameter > 0 ? worldDiameter : 62;
+    const cityHouseScale = Math.max(0.86, Math.min(1.08, safeWorldDiameter / 62));
+    const rawFloors = Number.isFinite(lot.floors) ? (lot.floors as number) : 2;
+    const floorFactor = 0.92 + (Math.max(1, Math.min(5, rawFloors)) - 2) * 0.045;
+    const targetScale = Math.max(0.80, Math.min(1.18, cityHouseScale * floorFactor)) * scale;
     const lx = cx - anchorX;
     const lz = cz - anchorZ;
     const item = buildItemWithMeta({
@@ -3376,7 +3380,7 @@ export function planCityBlueprintMeshyAssets(args: {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:456
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:460
 
 ```ts
 export function mountCityBlueprintMeshyDetail(args: {
@@ -3556,7 +3560,7 @@ export function mountCityBlueprintMeshyDetail(args: {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:636
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:640
 
 ```ts
 export async function buildWorldMeshySettlementsGroup(args: {
@@ -25002,10 +25006,10 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/terra-cona/hierarchy-plan.ts` | `d7775ff9d2870348ce8e610de7f62ccd3f8e15a76050aa5da9d6e2c0ead9ba72` |
 | `src/domains/world/terra-cona/index.ts` | `5d293c53aac9fe53ed3a93a000523142b4b652a88f6a8879f966f7b0ad98d6c9` |
 | `src/domains/world/terra-cona/role-placement.ts` | `5d22c5eddfd0d428a7bfc956bc8c706b686424228cb032cb3175ff9f4d33e243` |
-| `src/domains/world/terra-cona/terra-cona-asset-metadata.ts` | `5be0c0e46032aade9d438abb154736edd46d0c8f5f1791cf594190b9d4161ed1` |
-| `src/domains/world/terra-cona/terra-cona-blueprint-asset-mapper.ts` | `c2026528b74dcb93bf034e3d08273da87620ec21501aa06650640f5f9f0285d7` |
+| `src/domains/world/terra-cona/terra-cona-asset-metadata.ts` | `c8cd97742ddbb047a6884c905404fd06473082c6b1d369ef126dd21afbf773f4` |
+| `src/domains/world/terra-cona/terra-cona-blueprint-asset-mapper.ts` | `298787625e76c010441a06e5881228ffaee1ede43b9dfadc952971345d3ec9dc` |
 | `src/domains/world/terra-cona/terra-cona-building-interior.ts` | `3af6dd8715ba5acf82c1ab421039751ed394d70120ec4c1f586c9489502ff33a` |
-| `src/domains/world/terra-cona/terra-cona-canonical-world.ts` | `e085e4fbb97b657ee4755e5f9f2de113038094190c066d9c617503f74b371b6b` |
+| `src/domains/world/terra-cona/terra-cona-canonical-world.ts` | `bf014eb518dc851815e68c151f833ab9f37ac6e4fcdc1840c1c8cbb5c9ec06bb` |
 | `src/domains/world/terra-cona/terra-cona-cartography-lod.ts` | `6afa30bfc94bdb27a2c6d85ab65c569407925aea9fac93d9ec6c8a785f6c9f23` |
 | `src/domains/world/terra-cona/terra-cona-city-blueprint-places-data.ts` | `290abb55b7bf422064a02c70f4ca25e87feb6e78e5c3a98833a5f56c5e48c234` |
 | `src/domains/world/terra-cona/terra-cona-city-blueprint-places.ts` | `07ce0557a99ffb88a41ceaf6c5c58aee8080ec734697e45d1d9238a4e532727b` |
@@ -25019,7 +25023,6 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/terra-cona/terra-cona-metropolis-spatial.ts` | `5b22845dd5af525e5423a02ac844e324aad17b67c112dc711d10f3ed896cac84` |
 | `src/domains/world/terra-cona/terra-cona-metropolis.ts` | `54761cfae884ae424071499751cb2ef59ce296981c9f3d0fa9388e3eb884976c` |
 | `src/domains/world/terra-cona/terra-cona-political-map.ts` | `9e886fbb6448c48092558b8f5a4977da9790d732902fa0f452fd6f7e557c8a8d` |
-| `src/domains/world/terra-cona/terra-cona-regional-kit-catalog.ts` | `f91b0871b31a0c361d6588b301e526917a28a7940fc170eb5caf4a9ed4b2e71e` |
 | `src/domains/world/terra-cona/terra-cona-tiles.ts` | `a38ee5ce20672937d149f2ccf235f6cc8e75d8488852a10330cefb261d566bed` |
 | `src/domains/world/terra-cona/terra-cona-v8-relief-data.ts` | `e54cf8d8ff4bd43270478786b6e0b57ea727e8e77398292575de9a5ea7757f6b` |
 | `src/domains/world/terra-cona/terra-cona-v8-relief.ts` | `1ed96f4146eef83bb4c3584365ca2ea0272c327a2d34813674b82d57c1ef942c` |
@@ -25089,7 +25092,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts` | `34702ff7e4f42feec414849e0de145d4e67321c86614ed7737a692e25cbebaf2` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts` | `ed3ea0b3d0b38ff10b67d5a42c40974c12cf6db62e13595e49ad96501d6f9826` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts` | `a04451a5f1947a1ae5a93803e2f28cc4e2c83f621b7e62de3a9905c1c7ac40c0` |
-| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts` | `a3c51cb2b28e0f803e7b97e8b198413e615cd09117284f7ce8f9e02087d85d95` |
+| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts` | `cfdc27d18f85d18e12d09ac7421b0cb407a9f72777ba4eb49f39f50010dc0980` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-ground-palettes.ts` | `044cb45875242f80b7c82444481425aa61ef1d1ff1b932d0026255acba2f8751` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-ground-streets.ts` | `d79e75764a1cfac235f0190e0a17ebc8b3475468529f3f173f2822d9e433d533` |
 | `src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts` | `ef6d75f1a280982e97864b341ef7f520136660109a8953b6e5897f77899d9269` |
