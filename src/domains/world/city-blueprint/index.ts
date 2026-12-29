@@ -8,3 +8,4 @@ export * from './types.ts';
 export * from './codec.ts';
 export * from './projection.ts';
 export * from './auto-layout.ts';
+export * from './city-placement-rules.ts';

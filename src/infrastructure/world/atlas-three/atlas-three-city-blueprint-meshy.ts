@@ -18,21 +18,36 @@ import {
   resolveBlueprintLotAssetId,
   resolveBlueprintParkTreeKind,
   resolveSettlementClusterAssets,
+  sampleTerraConaReliefElevation,
   type TerraConaBlueprintPlace,
   type TerraConaRealm,
   type TerraConaTreeKind,
 } from '../../../domains/world/terra-cona';
-import type {
-  CityBlueprintPoint2D,
-  CityBlueprintV1,
+import {
+  CITY_MAX_FOOTPRINT_SLOPE,
+  CITY_STREET_CLEARANCE_WU,
+  CITY_WATER_MARGIN_WU,
+  buildCityPlacementExclusionIndex,
+  findDryLandmarkSpot,
+  footprintsOverlapOBB,
+  placeAndAlignResidentialLot,
+  validateBridgeOverRenderedWater,
+  type CityBlueprintPoint2D,
+  type CityBlueprintV1,
+  type OrientedFootprint2D,
 } from '../../../domains/world/city-blueprint';
 import type { AtlasThreeCityBlueprintMaterialKit } from './atlas-three-city-blueprint-materials';
-import { alignLotRotationToStreet, mountCityFoundationPlinths, type PlinthPlacement } from './atlas-three-city-ground-streets';
+import { mountCityFoundationPlinths, type PlinthPlacement } from './atlas-three-city-ground-streets';
 import type { LoadedAsset, ResolvedRenderItem } from './atlas-three-terra-cona-types';
 
 const DEG2RAD = Math.PI / 180;
 const MAX_PARK_TREES_MESHY = 1100;
-const DRY_LAND_MIN_Y = TERRA_CONA_RELIEF_WATER_LEVEL + 0.08;
+const OPEN_ARCH_NO_PLINTH = new Set([
+  'p2-jp-torii-grand', 'p7-lm-dornell-gate', 'euro-triumph-gate-v1', 'p3-st-fortress-gate',
+  'p7-ork-spiked-gate', 'p2-jp-harbor-pier', 'p5-af-tropical-pier', 'p4-la-lagoon-causeway',
+  'medit-aqueduct-segment', 'infra-city-bridge-arch', 'infra-quay-wall-stone',
+]);
+const DRY_LAND_MIN_Y = TERRA_CONA_RELIEF_WATER_LEVEL + 0.14;
 const REALM_BY_NAME_STYLE = new Map(TERRA_CONA_REALMS.map((r) => [r.name, r.stylePack]));
 
 export type CityBlueprintTreeResources = {
@@ -73,7 +88,7 @@ export type CityBlueprintMeshyPlan = {
   readonly visibleLandmarkCount: number;
   readonly mountedLandmarks: RenderEntry[];
   readonly mountedLots: RenderEntry[];
-  readonly bridges: Array<{ assetId: string; wx: number; wz: number; rotRad: number; scale: number }>;
+  readonly bridges: Array<{ assetId: string; wx: number; wz: number; rotRad: number; scale: number; deckY?: number }>;
   readonly gates: Array<{ assetId: string; wx: number; wz: number; rotRad: number; scale: number }>;
   readonly quays: Array<{ assetId: string; wx: number; wz: number; rotRad: number; scale: number }>;
   readonly preloadPairs: PlannedBlueprintAssetPair[];
@@ -166,11 +181,20 @@ export function planCityBlueprintMeshyAssets(args: {
   readonly overrides?: Readonly<Record<string, TerraConaBuildingOverride>>;
   readonly isPlayerView: boolean;
   readonly settlementTransform?: BlueprintSettlementTransform | null;
+  readonly sampleY?: (wx: number, wz: number) => number;
 }): CityBlueprintMeshyPlan {
-  const { bp, place, anchorX, anchorZ, worldDiameter, presetId, overrides, isPlayerView, settlementTransform } = args;
-  const realm = realmForPlace(place);
-  const infra = resolveBlueprintInfraAssets(realm);
-  const unitPerCu = worldDiameter / Math.max(1, bp.bounds.width);
+  const { bp, place, anchorX, anchorZ, worldDiameter: rawWorldDiameter, presetId, overrides, isPlayerView, settlementTransform } = args;
+  const worldDiameter = Number.isFinite(rawWorldDiameter) && rawWorldDiameter > 0 ? rawWorldDiameter : 62;
+  const sampleY = args.sampleY ?? sampleTerraConaReliefElevation;
+  const realm = realmForPlace(place); const infra = resolveBlueprintInfraAssets(realm);
+  const tr = settlementTransform ?? null;
+  const evalAnchorX = tr ? tr.worldAnchorX : anchorX; const evalAnchorZ = tr ? tr.worldAnchorZ : anchorZ;
+  const evalDiam = tr ? worldDiameter / tr.cityScale : worldDiameter;
+  const evalUnitPerCu = evalDiam / Math.max(1, bp.bounds.width);
+  const toCanvas = (ewx: number, ewz: number): readonly [number, number] =>
+    tr ? [tr.canvasAnchorX + (ewx - tr.worldAnchorX) * tr.cityScale, tr.canvasAnchorZ + (ewz - tr.worldAnchorZ) * tr.cityScale] : [ewx, ewz];
+  const exclusionIndex = buildCityPlacementExclusionIndex({ bp, anchorX: evalAnchorX, anchorZ: evalAnchorZ, worldDiameter: evalDiam });
+  const cityHouseScale = Math.max(0.86, Math.min(1.08, evalDiam / 62));
 
   const allItems: ResolvedRenderItem[] = [];
   const mountedLandmarks: RenderEntry[] = [];
@@ -197,33 +221,29 @@ export function planCityBlueprintMeshyAssets(args: {
     const id = hasLegacyOv && !hasBpOv ? legacyId! : bpId;
     const ov = hasBpOv ? overrides![bpId] : hasLegacyOv ? overrides![legacyId!] : undefined;
     if (ov?.deleted === true) return;
-    const p = toWorld(lm.x, lm.y, bp, anchorX, anchorZ, worldDiameter);
-    const { wx, wz, cx, cz } = resolveOverrideCoords(p, ov, settlementTransform);
+    const p = toWorld(lm.x, lm.y, bp, evalAnchorX, evalAnchorZ, evalDiam);
+    const hasExplicitPos = ov?.x !== undefined || ov?.z !== undefined;
+    const { wx, wz } = resolveOverrideCoords(p, ov, null);
     const assetId = ov?.assetId ?? resolveBlueprintLandmarkAssetId(realm, lm, rawIdx);
-    const lw = Math.max(0.45, lm.w * unitPerCu);
-    const ld = Math.max(0.45, lm.d * unitPerCu);
+    const lw = Math.max(0.45, lm.w * evalUnitPerCu); const ld = Math.max(0.45, lm.d * evalUnitPerCu);
     const rotRad = ov?.rotationRad !== undefined ? ov.rotationRad : -lm.rot * DEG2RAD;
     const scale = typeof ov?.scale === 'number' && Number.isFinite(ov.scale) && ov.scale > 0 ? ov.scale : 1;
     const targetScale = Math.max(1.15, Math.min(3.1, Math.max(lw, ld) * 0.62)) * scale;
+    const dryLm = hasExplicitPos ? { wx, wz } : findDryLandmarkSpot({
+      index: exclusionIndex, rawX: wx, rawZ: wz, rotRad, halfW: lw * 0.42, halfD: ld * 0.42,
+      sampleY, dryMinY: DRY_LAND_MIN_Y, waterMarginWu: CITY_WATER_MARGIN_WU * 0.85,
+      streetClearanceWu: 0.08, maxSlope: CITY_MAX_FOOTPRINT_SLOPE + 0.12,
+    });
+    const mwx = dryLm ? dryLm.wx : wx; const mwz = dryLm ? dryLm.wz : wz;
+    const [mcx, mcz] = toCanvas(mwx, mwz);
     const item = buildItemWithMeta({
-      id,
-      assetId,
-      landmark: true,
-      kind: place.tier === 'capital' ? 'capital_building' : 'secondary_town',
+      id, assetId, landmark: true, kind: place.tier === 'capital' ? 'capital_building' : 'secondary_town',
       ...(place.tier === 'capital' ? {} : { siteName: place.name }),
       customName: ov?.customName ?? lm.name,
       ...(isPlayerView ? {} : { gmNote: ov?.gmNote ?? lm.note }),
-      worldX: wx,
-      worldZ: wz,
-      localX: cx - anchorX,
-      localZ: cz - anchorZ,
-      rotationRad: rotRad,
-      scale,
-      footprintRadius: Math.max(lw, ld) * 0.55,
-      isCustom: lm.manual === true,
-      hasOverride: Boolean(ov),
-      capital: place.capitalName,
-      realm: place.realmName,
+      worldX: mwx, worldZ: mwz, localX: mcx - anchorX, localZ: mcz - anchorZ,
+      rotationRad: rotRad, scale, footprintRadius: Math.max(lw, ld) * 0.55,
+      isCustom: lm.manual === true, hasOverride: Boolean(ov), capital: place.capitalName, realm: place.realmName,
       ...(isPlayerView ? {} : lm.gmOnly ? { interiorSecretForPlayers: true } : {}),
       ...(ov?.interiorUpperFloors !== undefined ? { interiorUpperFloors: ov.interiorUpperFloors } : {}),
       ...(ov?.interiorHasCellar !== undefined ? { interiorHasCellar: ov.interiorHasCellar } : {}),
@@ -233,96 +253,70 @@ export function planCityBlueprintMeshyAssets(args: {
       ...(ov?.interiorSecretForPlayers !== undefined ? { interiorSecretForPlayers: ov.interiorSecretForPlayers } : {}),
     });
     allItems.push(item);
-    mountedLandmarks.push({
-      item,
-      lod: 'game',
-      tintHex: resolveBlueprintInstanceTintHex(realm, lm.role, undefined, true, id),
-      castShadow: true,
-      targetScale,
-      baseCustomName: lm.name,
-      ...(isPlayerView ? {} : { baseGmNote: lm.note }),
-      ...(!isPlayerView && lm.gmOnly ? { baseSecretForPlayers: true } : {}),
-    });
-    addPair(assetId, 'game');
-    occupied.push({ x: cx, z: cz, r: Math.max(1.8, targetScale * 1.35) });
+    if (dryLm) {
+      mountedLandmarks.push({
+        item, lod: 'game', tintHex: resolveBlueprintInstanceTintHex(realm, lm.role, undefined, true, id),
+        castShadow: true, targetScale, baseCustomName: lm.name,
+        ...(isPlayerView ? {} : { baseGmNote: lm.note }),
+        ...(!isPlayerView && lm.gmOnly ? { baseSecretForPlayers: true } : {}),
+      });
+      addPair(assetId, 'game');
+      occupied.push({ x: mwx, z: mwz, r: Math.max(1.5, targetScale * 1.08) });
+    }
   });
 
-  // Lots: cohesive connected streetfronts across full city footprint (preserve all visible items for picking/search)
-  const lotCap = presetId === 'high' ? 460 : presetId === 'lite' ? 130 : 300;
-  const gameLotCap = presetId === 'high' ? 112 : presetId === 'lite' ? 20 : 64;
-  const minLotSpacing = Math.max(1.02, (worldDiameter / Math.sqrt(lotCap)) * 0.37);
-  const minSpacingSq = minLotSpacing * minLotSpacing;
-  const cellSize = minLotSpacing;
-  const grid = new Map<string, Array<{ x: number; z: number }>>();
-  const canPlace = (x: number, z: number): boolean => {
+  // Lots: strict water/canal/lake/slope/street/plaza exclusion + street-parallel dense wall-to-wall OBB packing
+  const lotCap = presetId === 'high' ? 540 : presetId === 'lite' ? 140 : 340;
+  const gameLotCap = presetId === 'high' ? 128 : presetId === 'lite' ? 24 : 72;
+  const placedOBBs: OrientedFootprint2D[] = [];
+  const canPlaceOBB = (x: number, z: number, obb: OrientedFootprint2D): boolean => {
     for (const o of occupied) {
-      const dx = x - o.x;
-      const dz = z - o.z;
+      const dx = x - o.x; const dz = z - o.z;
       if (dx * dx + dz * dz < o.r * o.r) return false;
     }
-    const gx = Math.floor(x / cellSize);
-    const gz = Math.floor(z / cellSize);
-    for (let dx = -1; dx <= 1; dx += 1) {
-      for (let dz = -1; dz <= 1; dz += 1) {
-        const bucket = grid.get(`${gx + dx},${gz + dz}`);
-        if (!bucket) continue;
-        for (const p of bucket) {
-          const ex = x - p.x;
-          const ez = z - p.z;
-          if (ex * ex + ez * ez < minSpacingSq) return false;
-        }
-      }
+    for (const p of placedOBBs) {
+      if (footprintsOverlapOBB(obb, p, 0.72, 0.80)) return false;
     }
     return true;
   };
-  const registerCell = (x: number, z: number): void => {
-    const key = `${Math.floor(x / cellSize)},${Math.floor(z / cellSize)}`;
-    const b = grid.get(key) ?? [];
-    b.push({ x, z });
-    grid.set(key, b);
-  };
 
   let visibleLotCount = 0;
-  const candidateLots: Array<{ item: ResolvedRenderItem; distSq: number; idx: number; styleZone?: string; role: string; targetScale: number; baseCustomName?: string; baseGmNote?: string; baseSecretForPlayers?: boolean }> = [];
+  const candidateLots: Array<{ item: ResolvedRenderItem; distSq: number; idx: number; styleZone?: string; role: string; targetScale: number; baseCustomName?: string; baseGmNote?: string; baseSecretForPlayers?: boolean; obb: OrientedFootprint2D | null; edgeKind: 'street' | 'canal' | 'free'; edgeDist: number; forcePos: boolean }> = [];
   bp.lots.forEach((lot, idx) => {
     if (isPlayerView && lot.gmOnly === true) return;
     const id = makeCityBlueprintBuildingId(place.slug, lot.id);
     const ov = overrides && Object.hasOwn(overrides, id) ? overrides[id] : undefined;
     if (ov?.deleted === true) return;
     visibleLotCount += 1;
-    const p = toWorld(lot.x, lot.y, bp, anchorX, anchorZ, worldDiameter);
-    const { wx, wz, cx, cz } = resolveOverrideCoords(p, ov, settlementTransform);
+    const p = toWorld(lot.x, lot.y, bp, evalAnchorX, evalAnchorZ, evalDiam);
+    const hasExplicitPos = ov?.x !== undefined || ov?.z !== undefined;
+    const hasExplicitRot = ov?.rotationRad !== undefined;
+    const { wx, wz } = resolveOverrideCoords(p, ov, null);
     const assetId = ov?.assetId ?? resolveBlueprintLotAssetId(realm, lot, idx);
-    const rotRad = ov?.rotationRad !== undefined ? ov.rotationRad : alignLotRotationToStreet(lot, bp.streets, -lot.rot * DEG2RAD);
     const scale = typeof ov?.scale === 'number' && Number.isFinite(ov.scale) && ov.scale > 0 ? ov.scale : 1;
-    const bw = Math.max(0.24, lot.w * unitPerCu); const bd = Math.max(0.24, lot.d * unitPerCu);
-    // Uniform per-city storey-normalized residential scale (GLBs are pre-normalized to equal fabric extent).
-    const safeWorldDiameter = Number.isFinite(worldDiameter) && worldDiameter > 0 ? worldDiameter : 62;
-    const cityHouseScale = Math.max(0.86, Math.min(1.08, safeWorldDiameter / 62));
     const rawFloors = Number.isFinite(lot.floors) ? (lot.floors as number) : 2;
     const floorFactor = 0.92 + (Math.max(1, Math.min(5, rawFloors)) - 2) * 0.045;
     const targetScale = Math.max(0.80, Math.min(1.18, cityHouseScale * floorFactor)) * scale;
-    const lx = cx - anchorX;
-    const lz = cz - anchorZ;
+    const halfW = Math.max(0.45, targetScale * 0.95); const halfD = Math.max(0.45, targetScale * 0.82);
+    const fallbackRot = hasExplicitRot ? ov!.rotationRad! : -lot.rot * DEG2RAD;
+    const placed = hasExplicitPos ? { wx, wz, rotRad: fallbackRot, edgeKind: 'free' as const, edgeKey: 'ov', distAlongEdge: 0, edgeDist: 0 }
+      : placeAndAlignResidentialLot({
+          index: exclusionIndex, rawX: wx, rawZ: wz, fallbackRotRad: fallbackRot, halfW, halfD,
+          sampleY, dryMinY: DRY_LAND_MIN_Y, waterMarginWu: CITY_WATER_MARGIN_WU,
+          streetClearanceWu: CITY_STREET_CLEARANCE_WU, maxSlope: CITY_MAX_FOOTPRINT_SLOPE,
+        });
+    const mwx = placed ? placed.wx : wx; const mwz = placed ? placed.wz : wz;
+    const rotRad = hasExplicitRot ? ov!.rotationRad! : (placed ? placed.rotRad : fallbackRot);
+    const [mcx, mcz] = toCanvas(mwx, mwz);
+    const lx = mcx - anchorX; const lz = mcz - anchorZ;
     const item = buildItemWithMeta({
-      id,
-      assetId,
-      landmark: false,
-      kind: place.tier === 'capital' ? 'capital_building' : 'secondary_town',
+      id, assetId, landmark: false, kind: place.tier === 'capital' ? 'capital_building' : 'secondary_town',
       ...(place.tier === 'capital' ? {} : { siteName: place.name }),
       customName: ov?.customName ?? lot.name ?? `${lot.district} · ${lot.id}`,
       ...(isPlayerView ? {} : ov?.gmNote || lot.note ? { gmNote: ov?.gmNote ?? lot.note } : {}),
-      worldX: wx,
-      worldZ: wz,
-      localX: lx,
-      localZ: lz,
-      rotationRad: rotRad,
-      scale,
-      footprintRadius: Math.max(bw, bd) * 0.65,
-      isCustom: lot.manual === true,
-      hasOverride: Boolean(ov),
-      capital: place.capitalName,
-      realm: place.realmName,
+      worldX: mwx, worldZ: mwz, localX: lx, localZ: lz, rotationRad: rotRad, scale,
+      footprintRadius: Math.max(halfW, halfD),
+      isCustom: lot.manual === true, hasOverride: Boolean(ov), capital: place.capitalName, realm: place.realmName,
       ...(isPlayerView ? {} : lot.gmOnly ? { interiorSecretForPlayers: true } : {}),
       ...(ov?.interiorUpperFloors !== undefined ? { interiorUpperFloors: ov.interiorUpperFloors } : {}),
       ...(ov?.interiorHasCellar !== undefined ? { interiorHasCellar: ov.interiorHasCellar } : {}),
@@ -337,38 +331,33 @@ export function planCityBlueprintMeshyAssets(args: {
       baseCustomName: lot.name ?? `${lot.district} · ${lot.id}`,
       ...(isPlayerView || !lot.note ? {} : { baseGmNote: lot.note }),
       ...(!isPlayerView && lot.gmOnly ? { baseSecretForPlayers: true } : {}),
+      obb: placed ? { wx: mwx, wz: mwz, rotRad, halfW, halfD } : null,
+      edgeKind: placed ? placed.edgeKind : 'free',
+      edgeDist: placed ? placed.edgeDist : Infinity,
+      forcePos: hasExplicitPos || lot.manual === true,
     });
   });
 
-  // Always mount overridden/manual lots first, then spread evenly via 2D spatial priority (center + all districts)
-  const forcedLots = candidateLots.filter((c) => c.item.hasOverride || c.item.isCustom);
-  const restLots = [...candidateLots.filter((c) => !c.item.hasOverride && !c.item.isCustom)].sort((a, b) => a.distSq - b.distSq);
-  const bucketed = new Map<string, typeof restLots>();
+  // Pack street-/canal-front lots tightly wall-to-wall from city core outward (explicit position/manual always first).
+  const forcedLots = candidateLots.filter((c) => c.forcePos);
+  const restLots = candidateLots
+    .filter((c) => !c.forcePos && c.obb !== null)
+    .sort((a, b) => {
+      const aFront = a.edgeKind !== 'free' ? 0 : 1;
+      const bFront = b.edgeKind !== 'free' ? 0 : 1;
+      if (aFront !== bFront) return aFront - bFront;
+      return a.distSq - b.distSq;
+    });
+  const chosenLots: Array<{ c: typeof candidateLots[number]; forced: boolean }> = [];
+  for (const c of forcedLots) {
+    if (c.obb) placedOBBs.push(c.obb);
+    chosenLots.push({ c, forced: true });
+  }
   for (const c of restLots) {
-    const bk = `${Math.floor(c.item.localX / 6.5)},${Math.floor(c.item.localZ / 6.5)}`;
-    const list = bucketed.get(bk) ?? [];
-    list.push(c);
-    bucketed.set(bk, list);
-  }
-  const orderedLots = [...forcedLots];
-  const bucketLists = [...bucketed.values()];
-  for (let round = 0; orderedLots.length < candidateLots.length; round += 1) {
-    let added = false;
-    for (const list of bucketLists) {
-      if (round < list.length) { orderedLots.push(list[round]!); added = true; }
-    }
-    if (!added) break;
-  }
-
-  const chosenLots: Array<{ c: typeof orderedLots[number]; forced: boolean }> = [];
-  for (const c of orderedLots) {
-    const forced = c.item.hasOverride || c.item.isCustom;
-    if (chosenLots.length >= lotCap && !forced) break;
-    const lotCx = anchorX + c.item.localX;
-    const lotCz = anchorZ + c.item.localZ;
-    if (!forced && !canPlace(lotCx, lotCz)) continue;
-    registerCell(lotCx, lotCz);
-    chosenLots.push({ c, forced });
+    if (chosenLots.length >= lotCap) break;
+    if (!c.obb || !canPlaceOBB(c.obb.wx, c.obb.wz, c.obb)) continue;
+    placedOBBs.push(c.obb);
+    chosenLots.push({ c, forced: false });
   }
   const gamePickSet = new Set(
     chosenLots.filter((x) => !x.forced).sort((a, b) => a.c.distSq - b.c.distSq).slice(0, gameLotCap).map((x) => x.c.item.id),
@@ -385,26 +374,32 @@ export function planCityBlueprintMeshyAssets(args: {
     addPair(c.item.assetId, lod);
   }
 
-  // Bridges, Gates & Canal Quays as real Meshy GLBs
-  const bridges = bp.bridges.slice(0, 18).map((br) => {
-    const p = toWorld(br.x, br.y, bp, anchorX, anchorZ, worldDiameter);
+  // Bridges strictly over rendered water (wet midpoint + dry abutments), dry gates & dry canal quays
+  const bridges: CityBlueprintMeshyPlan['bridges'] = [];
+  for (const br of bp.bridges.slice(0, 18)) {
+    const valid = validateBridgeOverRenderedWater({
+      bridge: br, bp, anchorX: evalAnchorX, anchorZ: evalAnchorZ, worldDiameter: evalDiam, index: exclusionIndex,
+      sampleY, waterLevel: TERRA_CONA_RELIEF_WATER_LEVEL,
+    });
+    if (!valid) continue;
+    const [bwx, bwz] = toCanvas(valid.wx, valid.wz);
     addPair(infra.bridgeAssetId, 'lod1');
-    return {
-      assetId: infra.bridgeAssetId,
-      wx: p.wx,
-      wz: p.wz,
-      rotRad: -br.rot * DEG2RAD,
-      scale: Math.max(0.55, Math.min(1.45, br.len * unitPerCu * 0.34)),
-    };
-  });
+    bridges.push({
+      assetId: infra.bridgeAssetId, wx: bwx, wz: bwz, rotRad: valid.rotRad,
+      scale: Math.max(0.55, Math.min(1.45, valid.spanWu * 0.34)), deckY: valid.deckY,
+    });
+  }
 
   const gates: CityBlueprintMeshyPlan['gates'] = [];
   for (const wall of bp.walls) {
     for (const gt of wall.gates ?? []) {
-      const p = toWorld(gt.x, gt.y, bp, anchorX, anchorZ, worldDiameter);
-      const rotRad = -((gt.rot ?? 0) * DEG2RAD);
+      const p = toWorld(gt.x, gt.y, bp, evalAnchorX, evalAnchorZ, evalDiam);
+      const gy = sampleY(p.wx, p.wz);
+      if (!(Number.isFinite(gy) && gy > DRY_LAND_MIN_Y)) continue;
+      if (mountedLandmarks.some((lm) => lm.item.assetId === infra.gateAssetId && Math.hypot(lm.item.worldX - p.wx, lm.item.worldZ - p.wz) < 4.8)) continue;
+      const [gwx, gwz] = toCanvas(p.wx, p.wz);
       addPair(infra.gateAssetId, 'game');
-      gates.push({ assetId: infra.gateAssetId, wx: p.wx, wz: p.wz, rotRad, scale: 0.92 });
+      gates.push({ assetId: infra.gateAssetId, wx: gwx, wz: gwz, rotRad: -((gt.rot ?? 0) * DEG2RAD), scale: 0.92 });
     }
   }
 
@@ -412,22 +407,17 @@ export function planCityBlueprintMeshyAssets(args: {
   for (const canal of bp.water.canals.slice(0, 3)) {
     const step = Math.max(1, Math.floor(canal.points.length / 4));
     for (let i = 0; i < canal.points.length - 1 && quays.length < 14; i += step) {
-      const a = toWorld(canal.points[i]![0], canal.points[i]![1], bp, anchorX, anchorZ, worldDiameter);
-      const b = toWorld(canal.points[i + 1]![0], canal.points[i + 1]![1], bp, anchorX, anchorZ, worldDiameter);
-      const tx = b.wx - a.wx;
-      const tz = b.wz - a.wz;
+      const a = toWorld(canal.points[i]![0], canal.points[i]![1], bp, evalAnchorX, evalAnchorZ, evalDiam);
+      const b = toWorld(canal.points[i + 1]![0], canal.points[i + 1]![1], bp, evalAnchorX, evalAnchorZ, evalDiam);
+      const tx = b.wx - a.wx; const tz = b.wz - a.wz;
       const len = Math.hypot(tx, tz) || 1;
-      const nx = -tz / len;
-      const nz = tx / len;
-      const offset = Math.max(0.8, canal.width * unitPerCu * 0.62);
+      const offset = Math.max(0.8, canal.width * evalUnitPerCu * 0.62);
+      const qx = a.wx + (-tz / len) * offset; const qz = a.wz + (tx / len) * offset;
+      const qy = sampleY(qx, qz);
+      if (!(Number.isFinite(qy) && qy > DRY_LAND_MIN_Y)) continue;
+      const [qwx, qwz] = toCanvas(qx, qz);
       addPair(infra.quayAssetId, 'lod1');
-      quays.push({
-        assetId: infra.quayAssetId,
-        wx: a.wx + nx * offset,
-        wz: a.wz + nz * offset,
-        rotRad: Math.atan2(-tz, tx),
-        scale: 0.62,
-      });
+      quays.push({ assetId: infra.quayAssetId, wx: qwx, wz: qwz, rotRad: Math.atan2(-tz, tx), scale: 0.62 });
     }
   }
 
@@ -476,9 +466,11 @@ export function mountCityBlueprintMeshyDetail(args: {
   let mountedInstances = 0;
 
   const mountEntries = (entries: readonly RenderEntry[], tag: string): void => {
-    const dryEntries = entries.filter(
-      (e) => e.item.hasOverride || e.item.isCustom || sampleY(anchorX + e.item.localX, anchorZ + e.item.localZ) > DRY_LAND_MIN_Y,
-    );
+    const dryEntries = entries.filter((e) => {
+      if (e.item.hasOverride || e.item.isCustom) return true;
+      const sy = sampleY(anchorX + e.item.localX, anchorZ + e.item.localZ);
+      return Number.isFinite(sy) && sy > DRY_LAND_MIN_Y;
+    });
     const grouped = new Map<string, RenderEntry[]>();
     for (const e of dryEntries) {
       const k = `${e.item.assetId}:${e.lod}:${e.castShadow ? 's' : 'n'}`;
@@ -520,7 +512,9 @@ export function mountCityBlueprintMeshyDetail(args: {
             const sr = Math.max(1.2, loaded.maxHorizRadius * entry.targetScale * 2.1);
             dummy.position.set(lx, gy + 0.04, lz); dummy.rotation.set(0, entry.item.rotationRad, 0); dummy.scale.set(sr, 1, sr); dummy.updateMatrix();
             shadowMatrices.push(dummy.matrix.clone());
-            plinths.push({ x: lx, y: gy, z: lz, rotationRad: entry.item.rotationRad, radiusWu: Math.max(0.55, loaded.maxHorizRadius * entry.targetScale * 1.1), depthWu: entry.item.landmark ? 2.4 : 2.0 });
+            if (!OPEN_ARCH_NO_PLINTH.has(entry.item.assetId)) {
+              plinths.push({ x: lx, y: gy, z: lz, rotationRad: entry.item.rotationRad, radiusWu: Math.max(0.45, loaded.maxHorizRadius * entry.targetScale * 0.86), depthWu: entry.item.landmark ? 2.4 : 2.0 });
+            }
           }
         });
         inst.instanceMatrix.needsUpdate = true;
@@ -537,7 +531,7 @@ export function mountCityBlueprintMeshyDetail(args: {
   mountEntries(plan.mountedLots, 'lot');
 
   // Infra GLBs (bridges, gates, quays)
-  const mountInfra = (items: ReadonlyArray<{ assetId: string; wx: number; wz: number; rotRad: number; scale: number }>, lod: 'game' | 'lod1', tag: string): void => {
+  const mountInfra = (items: ReadonlyArray<{ assetId: string; wx: number; wz: number; rotRad: number; scale: number; deckY?: number }>, lod: 'game' | 'lod1', tag: string): void => {
     const byAsset = new Map<string, typeof items[number][]>();
     for (const it of items) {
       const l = byAsset.get(it.assetId) ?? [];
@@ -555,7 +549,7 @@ export function mountCityBlueprintMeshyDetail(args: {
         inst.userData.terraConaAssetId = assetId;
         inst.userData.terraConaCacheKey = `${assetId}:${lod}`;
         list.forEach((it, idx) => {
-          const gy = sampleY(it.wx, it.wz) + (tag === 'bridge' ? 0.08 : 0.02);
+          const gy = tag === 'bridge' && typeof it.deckY === 'number' ? it.deckY : sampleY(it.wx, it.wz) + (tag === 'bridge' ? 0.08 : 0.02);
           dummy.position.set(it.wx - anchorX, gy, it.wz - anchorZ);
           dummy.rotation.set(0, it.rotRad, 0);
           dummy.scale.setScalar(it.scale);
@@ -695,9 +689,10 @@ export async function buildWorldMeshySettlementsGroup(args: {
       const baseWz = dryOffset ? rawWz : place.z;
       const wx = ov?.x !== undefined ? ov.x : baseWx;
       const wz = ov?.z !== undefined ? ov.z : baseWz;
+      const ovScale = typeof ov?.scale === 'number' && Number.isFinite(ov.scale) && ov.scale > 0 ? ov.scale : 1;
       const baseScale = i === 0 && isCap ? 1.55 : isCap ? 0.92 : i === 0 && place.tier === 'medium' ? 0.85 : 0.62;
-      const scale = ov?.scale !== undefined ? baseScale * ov.scale : baseScale;
-      const rotRad = ov?.rotationRad !== undefined ? ov.rotationRad : angle + Math.PI * 0.5;
+      const scale = baseScale * ovScale;
+      const rotRad = typeof ov?.rotationRad === 'number' && Number.isFinite(ov.rotationRad) ? ov.rotationRad : angle + Math.PI * 0.5;
       const baseCustomName =
         i === 0 ? `${place.name} (${isCap ? 'Hauptstadt' : place.tier === 'medium' ? 'Mittelstadt' : 'Dorf'})` : `${place.name} · Haus #${i}`;
       const item = buildItemWithMeta({
@@ -713,7 +708,7 @@ export async function buildWorldMeshySettlementsGroup(args: {
         localX: wx,
         localZ: wz,
         rotationRad: rotRad,
-        scale: ov?.scale !== undefined ? ov.scale : 1,
+        scale: ovScale,
         footprintRadius: 1.8 * scale,
         isCustom: false,
         hasOverride: Boolean(ov),

@@ -19,21 +19,24 @@ function prefersReducedMotion(): boolean {
 
 export function useTokenGlideAnimation(displayTokens: readonly Board2DToken[]) {
   const tokenElRefs = React.useRef(new Map<string, HTMLButtonElement>());
+  const tokenRefCallbacks = React.useRef(new Map<string, (el: HTMLButtonElement | null) => void>());
   const tokenRectsRef = React.useRef(new Map<string, DOMRect>());
   const tokenPosRef = React.useRef(new Map<string, string>());
   const activeAnimsRef = React.useRef(new Map<string, Animation>());
 
-  const registerTokenElement = React.useCallback((tokenId: string, el: HTMLButtonElement | null) => {
-    if (el) {
-      tokenElRefs.current.set(tokenId, el);
-    } else {
-      tokenElRefs.current.delete(tokenId);
-      const anim = activeAnimsRef.current.get(tokenId);
-      if (anim) {
-        anim.cancel();
-        activeAnimsRef.current.delete(tokenId);
-      }
+  const getTokenRef = React.useCallback((tokenId: string) => {
+    let cb = tokenRefCallbacks.current.get(tokenId);
+    if (!cb) {
+      cb = (el: HTMLButtonElement | null) => {
+        if (el) {
+          tokenElRefs.current.set(tokenId, el);
+        } else {
+          tokenElRefs.current.delete(tokenId);
+        }
+      };
+      tokenRefCallbacks.current.set(tokenId, cb);
     }
+    return cb;
   }, []);
 
   const captureTokenRects = React.useCallback(() => {
@@ -106,6 +109,12 @@ export function useTokenGlideAnimation(displayTokens: readonly Board2DToken[]) {
       if (!alive.has(id)) {
         tokenPosRef.current.delete(id);
         tokenRectsRef.current.delete(id);
+        tokenRefCallbacks.current.delete(id);
+        const anim = activeAnimsRef.current.get(id);
+        if (anim) {
+          anim.cancel();
+          activeAnimsRef.current.delete(id);
+        }
       }
     }
   }, [displayTokens]);
@@ -119,7 +128,7 @@ export function useTokenGlideAnimation(displayTokens: readonly Board2DToken[]) {
   }, []);
 
   return {
-    registerTokenElement,
+    getTokenRef,
     captureTokenRects,
   };
 }

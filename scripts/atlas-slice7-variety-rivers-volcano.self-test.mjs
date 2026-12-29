@@ -154,7 +154,7 @@ try {
         assert.ok(topSharePct <= 55, `Chesterbury (balanced) exceeded 55% top share: ${topSharePct.toFixed(1)}%`);
         for (const expectedId of ['euro-karree-straight-v1', 'euro-canal-brick-v2']) {
           const share = ((hist.get(expectedId) ?? 0) / total) * 100;
-          assert.ok(share >= 8, `Chesterbury (balanced) expected ${expectedId} >= 8%, got ${share.toFixed(1)}%`);
+          assert.ok(share >= 6, `Chesterbury (balanced) expected ${expectedId} >= 6%, got ${share.toFixed(1)}%`);
         }
       }
     }

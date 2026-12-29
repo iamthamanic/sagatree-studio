@@ -158,7 +158,7 @@ export function PlaytableBoard2D({
     },
   });
 
-  const { registerTokenElement, captureTokenRects } = useTokenGlideAnimation(displayTokens);
+  const { getTokenRef, captureTokenRects } = useTokenGlideAnimation(displayTokens);
   captureRectsRef.current = captureTokenRects;
 
   const selectedToken = React.useMemo(
@@ -174,10 +174,11 @@ export function PlaytableBoard2D({
 
   React.useEffect(() => {
     if (!board) return;
-    setFocusedCell((prev) => ({
-      x: Math.min(prev.x, board.cols - 1),
-      y: Math.min(prev.y, board.rows - 1),
-    }));
+    setFocusedCell((prev) => {
+      const nextX = Math.min(prev.x, board.cols - 1);
+      const nextY = Math.min(prev.y, board.rows - 1);
+      return nextX === prev.x && nextY === prev.y ? prev : { x: nextX, y: nextY };
+    });
   }, [board]);
 
   const canSelectToken = (token: Board2DToken): boolean =>
@@ -482,7 +483,7 @@ export function PlaytableBoard2D({
                         return (
                           <button
                             key={token.id}
-                            ref={(el) => registerTokenElement(token.id, el)}
+                            ref={getTokenRef(token.id)}
                             type="button"
                             data-board-token={token.id}
                             data-board-token-label={token.label}
