@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `9c7b3e9c52203a2b5929503bcce75e7b3ccd0a53935bd5a82b5deaeb72e5248a`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `d578572128df97c009b20603b4d0fcfe255d85302efd7f8b2d7385f03df6775e`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -11634,169 +11634,13 @@ export class AtlasThreeReferenceImageLayer {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts:28
+### src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts:25
 
 ```ts
-export type AtlasThreeRoadSplinePreviewSpec = {
-  readonly previewPoints: readonly (readonly [number, number])[];
-  readonly controlPoints: readonly (readonly [number, number])[];
-  readonly guideLines: readonly AtlasRoadGuideLine[];
-  readonly bridgeSpans: readonly AtlasRoadBridgeSpan[];
-  readonly widthWu: number;
-  readonly verge: AtlasRoadVergeKind;
-  readonly hasSharpCornerWarning?: boolean;
-  readonly sampleY?: (wx: number, wz: number) => number;
-};
+export type AtlasThreeRoadSplinePreviewSpec = SolavisRoadSplinePreviewSpec;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts:135
-
-```ts
-export class AtlasThreeRoadSplinePreview {
-  readonly group = new THREE.Group();
-  private readonly roadRibbon = createDynamicRibbon(PETROL_DRY, 0.56, 20);
-  private readonly vergeRibbon = createDynamicRibbon(VERGE_COBBLE, 0.3, 19);
-  private readonly guidesGeo: THREE.BufferGeometry;
-  private readonly guidesPos: Float32Array;
-  private readonly guidesMat: THREE.LineBasicMaterial;
-  private readonly guidesLine: THREE.LineSegments;
-  private readonly handleGeo: THREE.CylinderGeometry;
-  private readonly handleMat: THREE.MeshBasicMaterial;
-  private readonly handles: THREE.InstancedMesh;
-  private readonly bridgeGeo: THREE.BoxGeometry;
-  private readonly bridgeMat: THREE.MeshBasicMaterial;
-  private readonly bridgeBands: THREE.InstancedMesh;
-  private readonly dummy = new THREE.Object3D();
-
-  constructor() {
-    this.group.name = 'atlas3:road-spline-preview';
-    this.group.visible = false;
-
-    this.guidesPos = new Float32Array(MAX_GUIDE_SEGS * 2 * 3);
-    this.guidesGeo = new THREE.BufferGeometry();
-    const gAttr = new THREE.BufferAttribute(this.guidesPos, 3);
-    gAttr.setUsage(THREE.DynamicDrawUsage);
-    this.guidesGeo.setAttribute('position', gAttr);
-    this.guidesGeo.setDrawRange(0, 0);
-    this.guidesMat = new THREE.LineBasicMaterial({ color: GOLD_BRIDGE, transparent: true, opacity: 0.9, depthTest: false });
-    this.guidesLine = new THREE.LineSegments(this.guidesGeo, this.guidesMat);
-    this.guidesLine.renderOrder = 22;
-    this.guidesLine.frustumCulled = false;
-
-    this.handleGeo = new THREE.CylinderGeometry(1.1, 1.1, 0.28, 16);
-    this.handleMat = new THREE.MeshBasicMaterial({ color: GOLD_BRIDGE, transparent: true, opacity: 0.94, depthWrite: false });
-    this.handles = new THREE.InstancedMesh(this.handleGeo, this.handleMat, MAX_HANDLES);
-    this.handles.renderOrder = 23;
-    this.handles.frustumCulled = false;
-    this.handles.count = 0;
-
-    this.bridgeGeo = new THREE.BoxGeometry(1, 0.34, 1);
-    this.bridgeMat = new THREE.MeshBasicMaterial({ color: GOLD_BRIDGE, transparent: true, opacity: 0.72, depthWrite: false });
-    this.bridgeBands = new THREE.InstancedMesh(this.bridgeGeo, this.bridgeMat, MAX_BRIDGE_BANDS);
-    this.bridgeBands.renderOrder = 21;
-    this.bridgeBands.frustumCulled = false;
-    this.bridgeBands.count = 0;
-
-    this.group.add(
-      this.vergeRibbon.mesh,
-      this.roadRibbon.mesh,
-      this.guidesLine,
-      this.bridgeBands,
-      this.handles,
-    );
-  }
-
-  hide(): void {
-    this.group.visible = false;
-    this.roadRibbon.mesh.visible = false;
-    this.vergeRibbon.mesh.visible = false;
-    this.guidesGeo.setDrawRange(0, 0);
-    this.handles.count = 0;
-    this.bridgeBands.count = 0;
-  }
-
-  update(spec: AtlasThreeRoadSplinePreviewSpec | null, fallbackSampleY: (wx: number, wz: number) => number): void {
-    if (!spec || (spec.previewPoints.length < 2 && spec.controlPoints.length < 1 && spec.guideLines.length < 1)) {
-      this.hide();
-      return;
-    }
-    const sampleY = spec.sampleY ?? fallbackSampleY;
-    const halfW = Math.max(1.2, spec.widthWu * 0.5);
-    this.roadRibbon.mat.color.setHex(spec.hasSharpCornerWarning ? DANGER_SPIKE : PETROL_DRY);
-    writeRibbon(this.roadRibbon, spec.previewPoints, halfW, 0.55, sampleY);
-
-    if (spec.verge !== 'none' && spec.previewPoints.length >= 2) {
-      this.vergeRibbon.mat.color.setHex(spec.verge === 'cobble' ? VERGE_COBBLE : VERGE_GREEN);
-      writeRibbon(this.vergeRibbon, spec.previewPoints, halfW + 1.8, 0.4, sampleY);
-    } else {
-      this.vergeRibbon.geo.setDrawRange(0, 0);
-      this.vergeRibbon.mesh.visible = false;
-    }
-
-    const gCount = Math.min(MAX_GUIDE_SEGS, spec.guideLines.length);
-    for (let i = 0; i < gCount; i += 1) {
-      const g = spec.guideLines[i]!;
-      const o = i * 6;
-      this.guidesPos[o] = g.x1;
-      this.guidesPos[o + 1] = sampleY(g.x1, g.y1) + 0.85;
-      this.guidesPos[o + 2] = g.y1;
-      this.guidesPos[o + 3] = g.x2;
-      this.guidesPos[o + 4] = sampleY(g.x2, g.y2) + 0.85;
-      this.guidesPos[o + 5] = g.y2;
-    }
-    this.guidesGeo.attributes.position!.needsUpdate = true;
-    this.guidesGeo.setDrawRange(0, gCount * 2);
-    this.guidesGeo.computeBoundingSphere();
-    this.guidesLine.visible = gCount > 0;
-
-    const hCount = Math.min(MAX_HANDLES, spec.controlPoints.length);
-    for (let i = 0; i < hCount; i += 1) {
-      const cp = spec.controlPoints[i]!;
-      const rScale = Math.max(0.85, Math.min(2.2, spec.widthWu * 0.14));
-      this.dummy.position.set(cp[0], sampleY(cp[0], cp[1]) + 0.75, cp[1]);
-      this.dummy.rotation.set(0, 0, 0);
-      this.dummy.scale.set(rScale, 1, rScale);
-      this.dummy.updateMatrix();
-      this.handles.setMatrixAt(i, this.dummy.matrix);
-    }
-    this.handles.count = hCount;
-    this.handles.instanceMatrix.needsUpdate = true;
-    this.handles.visible = hCount > 0;
-
-    const bCount = Math.min(MAX_BRIDGE_BANDS, spec.bridgeSpans.length);
-    for (let i = 0; i < bCount; i += 1) {
-      const bs = spec.bridgeSpans[i]!;
-      this.dummy.position.set(bs.midX, bs.deckY + 0.45, bs.midZ);
-      this.dummy.rotation.set(0, -bs.rotRad, 0);
-      this.dummy.scale.set(Math.max(1.2, bs.spanWu), 1, Math.max(2.4, spec.widthWu + 1.2));
-      this.dummy.updateMatrix();
-      this.bridgeBands.setMatrixAt(i, this.dummy.matrix);
-    }
-    this.bridgeBands.count = bCount;
-    this.bridgeBands.instanceMatrix.needsUpdate = true;
-    this.bridgeBands.visible = bCount > 0;
-
-    this.group.visible = true;
-  }
-
-  dispose(): void {
-    this.roadRibbon.geo.dispose();
-    this.roadRibbon.mat.dispose();
-    this.vergeRibbon.geo.dispose();
-    this.vergeRibbon.mat.dispose();
-    this.guidesGeo.dispose();
-    this.guidesMat.dispose();
-    this.handleGeo.dispose();
-    this.handleMat.dispose();
-    this.handles.dispose();
-    this.bridgeGeo.dispose();
-    this.bridgeMat.dispose();
-    this.bridgeBands.dispose();
-  }
-}
-```
-
-### src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts:336
+### src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts:33
 
 ```ts
 export function buildCommittedSplineRoadExtrasGroup(input: {
@@ -11810,167 +11654,44 @@ export function buildCommittedSplineRoadExtrasGroup(input: {
 }): THREE.Group | null {
   if (input.hideRoads) return null;
   const activeFl = typeof input.activeFloorLevel === 'number' ? Math.round(input.activeFloorLevel) : null;
-  const splineRoads = input.doc.strokes.filter((s) => {
-    if (!s.roadMeta || s.points.length < 2) return false;
-    if (activeFl !== null) {
-      const sf = typeof s.floorLevel === 'number' ? Math.round(s.floorLevel) : 0;
-      if (sf !== activeFl) return false;
+  const roads: SolavisCommittedSplineRoadInput[] = [];
+  for (const s of input.doc.strokes) {
+    if (!s.roadMeta || s.points.length < 2) continue;
+    if (activeFl !== null && (typeof s.floorLevel === 'number' ? Math.round(s.floorLevel) : 0) !== activeFl) {
+      continue;
     }
-    return true;
+    roads.push({
+      id: s.id,
+      points: s.points,
+      widthWu: s.width,
+      verge: s.roadMeta.verge,
+      bridgeSpans: s.roadMeta.bridgeSpans,
+    });
+  }
+  if (roads.length === 0) return null;
+
+  return buildSolavisCommittedSplineRoadsGroup({
+    roads,
+    sampleY: input.sampleY,
+    waterLevel: input.waterLevel,
+    castShadows: input.presetId === 'high',
+    enableAlleyTrees: input.presetId !== 'lite',
+    createAlleyTreeAssets: () => ({
+      trunkGeo: buildBranchedTreeTrunk('broadleaf'),
+      crownGeo: buildFoliageCardCrown('broadleaf'),
+      crownMat: createFoliageMaterial('broadleaf', 0xdde6c8),
+    }),
+    cobbleTexture: input.cobbleTexture ?? null,
+    groupName: 'atlas3:committed-spline-road-extras',
   });
-  if (splineRoads.length === 0) return null;
-
-  const group = new THREE.Group();
-  group.name = 'atlas3:committed-spline-road-extras';
-
-  const solavisBridges: SolavisBridgePlacementInput[] = [];
-  const treePositions: Array<{ x: number; y: number; z: number; s: number }> = [];
-  const perRoadTreeCap = Math.max(12, Math.floor(180 / Math.max(1, splineRoads.length)));
-
-  for (const s of splineRoads) {
-    const meta = s.roadMeta!;
-    const halfW = Math.max(1.2, s.width * 0.5);
-    if (meta.verge !== 'none') {
-      const vergeColor = meta.verge === 'cobble' ? VERGE_COBBLE : VERGE_GREEN;
-      const mesh = createStaticRibbonMesh(
-        s.points,
-        halfW + (meta.verge === 'alley_trees' ? 3.2 : 1.6),
-        0.26,
-        vergeColor,
-        meta.verge === 'cobble' ? 0.78 : 0.68,
-        input.sampleY,
-      );
-      if (mesh) {
-        mesh.name = `atlas3:spline-verge:${s.id}`;
-        group.add(mesh);
-      }
-    }
-    const deck = createStaticRibbonMesh(s.points, halfW, 0.36, 0x7b7265, 0.94, input.sampleY);
-    if (deck) {
-      deck.renderOrder = 3;
-      deck.name = `atlas3:spline-deck:${s.id}`;
-      group.add(deck);
-    }
-
-    if (meta.verge === 'alley_trees' && input.presetId !== 'lite') {
-      let acc = 0;
-      let roadTrees = 0;
-      const spacing = Math.max(14, s.width * 1.6);
-      for (let i = 1; i < s.points.length && roadTrees < perRoadTreeCap; i += 1) {
-        const a = s.points[i - 1]!;
-        const b = s.points[i]!;
-        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        acc += len;
-        if (acc >= spacing) {
-          acc -= spacing;
-          const nx = -(b[1] - a[1]) / (len || 1);
-          const nz = (b[0] - a[0]) / (len || 1);
-          for (const side of [-1, 1]) {
-            const tx = b[0] + nx * side * (halfW + 2.6);
-            const tz = b[1] + nz * side * (halfW + 2.6);
-            const ty = input.sampleY(tx, tz);
-            if (ty > input.waterLevel + 0.12 && treePositions.length < 180 && roadTrees < perRoadTreeCap) {
-              treePositions.push({ x: tx, y: ty, z: tz, s: 0.85 + ((treePositions.length * 17) % 5) * 0.08 });
-              roadTrees += 1;
-            }
-          }
-        }
-      }
-    }
-
-    for (const bs of meta.bridgeSpans ?? []) {
-      const my = input.sampleY(bs.midX, bs.midZ);
-      const ey = input.sampleY(bs.startX, bs.startZ);
-      const xy = input.sampleY(bs.endX, bs.endZ);
-      // Enforce strict #1516 invariant at render time too: zero dry bridges!
-      if (my < input.waterLevel - 0.02 && ey > input.waterLevel + 0.1 && xy > input.waterLevel + 0.1) {
-        solavisBridges.push({
-          x: bs.midX,
-          z: bs.midZ,
-          angleRad: bs.rotRad,
-          spanWu: bs.spanWu,
-          widthWu: Math.max(2.6, s.width + 0.8),
-        });
-      }
-    }
-  }
-
-  if (treePositions.length > 0) {
-    const trunkGeo = buildBranchedTreeTrunk('broadleaf');
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4632, roughness: 0.92, envMapIntensity: 0.55 });
-    const crownGeo = buildFoliageCardCrown('broadleaf');
-    const crownMat = createFoliageMaterial('broadleaf', 0xdde6c8);
-    const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, treePositions.length);
-    const crowns = new THREE.InstancedMesh(crownGeo, crownMat, treePositions.length);
-    trunks.userData.ownsGeometry = trunks.userData.ownsMaterial = true;
-    crowns.userData.ownsGeometry = crowns.userData.ownsMaterial = true;
-    trunks.castShadow = crowns.castShadow = input.presetId === 'high';
-    trunks.receiveShadow = crowns.receiveShadow = true;
-    const dummy = new THREE.Object3D();
-    treePositions.forEach((tp, i) => {
-      dummy.position.set(tp.x, tp.y - 0.08, tp.z);
-      dummy.rotation.set(0, i * 1.13, 0);
-      dummy.scale.setScalar(tp.s);
-      dummy.updateMatrix();
-      trunks.setMatrixAt(i, dummy.matrix);
-      crowns.setMatrixAt(i, dummy.matrix);
-    });
-    trunks.instanceMatrix.needsUpdate = true;
-    crowns.instanceMatrix.needsUpdate = true;
-    trunks.computeBoundingSphere();
-    crowns.computeBoundingSphere();
-    group.add(trunks, crowns);
-  }
-
-  if (solavisBridges.length > 0) {
-    const bridgeGroup = buildSolavisWorldRoadsGroup({
-      roads: [],
-      bridges: solavisBridges,
-      farmlands: [],
-      castBridgeShadows: input.presetId === 'high',
-      sampleY: input.sampleY,
-      cobbleTexture: input.cobbleTexture ?? null,
-      groupName: 'atlas3:spline-road-solavis-bridges',
-    });
-    if (bridgeGroup) {
-      bridgeGroup.userData.isSolavisRoadsGroup = true;
-      group.add(bridgeGroup);
-    }
-  }
-
-  if (group.children.length === 0) return null;
-  return group;
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts:479
+### src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts:76
 
 ```ts
 export function disposeCommittedSplineRoadExtrasGroup(group: THREE.Group | null): void {
-  if (!group) return;
-  for (const child of [...group.children]) {
-    group.remove(child);
-    if (child instanceof THREE.Group && child.userData.isSolavisRoadsGroup) {
-      disposeSolavisWorldRoadsGroup(child);
-      continue;
-    }
-    if (child instanceof THREE.InstancedMesh) {
-      if (child.userData.ownsGeometry) child.geometry.dispose();
-      if (child.userData.ownsMaterial) {
-        const mats = Array.isArray(child.material) ? child.material : [child.material];
-        for (const m of mats) m.dispose();
-      }
-      child.dispose();
-      continue;
-    }
-    if (child instanceof THREE.Mesh) {
-      if (child.userData.ownsGeometry) child.geometry.dispose();
-      if (child.userData.ownsMaterial) {
-        const mats = Array.isArray(child.material) ? child.material : [child.material];
-        for (const m of mats) m.dispose();
-      }
-    }
-  }
+  disposeSolavisCommittedSplineRoadsGroup(group);
 }
 ```
 
@@ -12940,7 +12661,7 @@ export function clearRuntimeRoot(ctx: RuntimeSceneSyncContext): void {
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts:225
+### src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts:261
 
 ```ts
 export function ensureRuntimeMultiMapScene(ctx: RuntimeSceneSyncContext, dtSec?: number): void {
@@ -13020,7 +12741,7 @@ export function ensureRuntimeMultiMapScene(ctx: RuntimeSceneSyncContext, dtSec?:
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts:301
+### src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts:337
 
 ```ts
 export function ensureRuntimeSingleDocScene(ctx: RuntimeSceneSyncContext, key: string, effectiveHideRoofs: boolean): void {
@@ -13072,7 +12793,7 @@ export function ensureRuntimeSingleDocScene(ctx: RuntimeSceneSyncContext, key: s
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts:349
+### src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts:385
 
 ```ts
 export function syncRuntimeActiveCamera(
@@ -13118,7 +12839,7 @@ export function syncRuntimeActiveCamera(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts:391
+### src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts:427
 
 ```ts
 export function syncRuntimeCameraAndLighting(
@@ -13186,7 +12907,7 @@ export function syncRuntimeCameraAndLighting(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts:455
+### src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts:491
 
 ```ts
 export function emitRuntimeProjectedPins(
@@ -25378,7 +25099,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/atlas-reference-image.ts` | `684a6e2491c184b1c51bd636020fae1573eb851af6f6158e5cc249d8b406c060` |
 | `src/domains/world/atlas/atlas-renderer-target.ts` | `f51d6dc7122851ef8b88e1c567984f50f743a1630cf5f36212205fe70c8662ff` |
 | `src/domains/world/atlas/atlas-revision-contract.ts` | `d01c356239143862f9aa8f3fd44fca79105e3ed390327c34b9be6ce1902c78d6` |
-| `src/domains/world/atlas/atlas-road-splines.ts` | `13afb47f610d6d395b6a6d07fe20fbeaca94f243c2f289ed6da8b5035f27cd49` |
+| `src/domains/world/atlas/atlas-road-splines.ts` | `9675fd707dee72c8444b30a40ee14a857104831b47e254fd8adafb470c3211c9` |
 | `src/domains/world/atlas/atlas-satellite-view.ts` | `dfc7915f48f0c7ea057df966e4701558ba4d436ca4ad1391ae42eb1c26b139ce` |
 | `src/domains/world/atlas/atlas-scene-scatter.ts` | `2537f415e0fc0dcbabe1d8584e5055d875aaa97a182ed64585d2d9ce457568f2` |
 | `src/domains/world/atlas/atlas-selection.ts` | `6c16fb40fe26addea8e33e718a89a019de099c6008c1000dd697d48fa12849a7` |
@@ -25518,7 +25239,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/solavis-engine/ibl.ts` | `46eea1dace144237097514f14aef5c75159e4cbbb35d10b6cc8ad11c63a9b9d7` |
 | `src/infrastructure/solavis-engine/impostor-shaders.ts` | `0a8cab134f281c7f45a2e78baf3cfa1a7f105d07ca0d23a10ea100e2a663d7cd` |
 | `src/infrastructure/solavis-engine/impostor.ts` | `8c55cb1671c142c68231f21a52f165bc2cd8d314441c59ae1faf8e940c19cde6` |
-| `src/infrastructure/solavis-engine/index.ts` | `9454954c70ae2149765704d34b5d2a42bfb007f21163541f6b6a2920f86040c3` |
+| `src/infrastructure/solavis-engine/index.ts` | `9a584f574cfdb56832bf964e6db83bab69f34e59dc6602b0510265f7aa89d7c0` |
 | `src/infrastructure/solavis-engine/moods.ts` | `3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621` |
 | `src/infrastructure/solavis-engine/outline.ts` | `2e2b671d43bef02b1877e52bf3a947448dd43629f6537251b031fd4739f1a47b` |
 | `src/infrastructure/solavis-engine/pbr.ts` | `36b01235edd46b04aaf2bb4fa332c5d9b6c152db5a935ca1cceadf7895fa0fbf` |
@@ -25534,6 +25255,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/solavis-engine/world-atmosphere.ts` | `71fbc6d3b2edb114320dff1eb61fe61a7d2e20dc0bcff3e7559d8baa1990a0cb` |
 | `src/infrastructure/solavis-engine/world-focus-rug.ts` | `aaf83f646f4781b29d2074f01b1fac7f93f364272cee27c90b3bc9b59851fb48` |
 | `src/infrastructure/solavis-engine/world-impostor-forest.ts` | `b23bcf88a7d0152647567da32a42d288ab12bbfed8a628a3a049e7ced5dfdddb` |
+| `src/infrastructure/solavis-engine/world-road-spline-preview.ts` | `decfe9cc867ace4fc79e2be4d28c8561b68355246af8c242f905f344dac75fb2` |
 | `src/infrastructure/solavis-engine/world-roads.ts` | `1c64ab8ef13d29f272fb89ba0ccbb2ba513fcb3977836e670d472b9cc1317354` |
 | `src/infrastructure/solavis-engine/world-terrain-scree.ts` | `686870c2aea01b112e74ad16e8f4fb58d2cf45b87fb89a2b205da19819a858ce` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-camera.ts` | `dd6241e785bdbde6276b261fef7c56eaef13500075f413169a8fadd767ae7cc3` |
@@ -25572,10 +25294,10 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-postfx.ts` | `850ceed1399876d4c499e3926223d340b66827a67cb2cfd0dadd3d05c31d6f77` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
 | `src/infrastructure/world/atlas-three/atlas-three-reference-image.ts` | `1dd7572092f31656faa561c2c391a03b35350a8a3f44acee317c2044ed7dcc15` |
-| `src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts` | `663f0b4014d879f4e3ea7adeb7f7c67343dcb23299989fe02560636534971bb3` |
+| `src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts` | `7488ddaae4d017f5e42c08765fa6a088b22bf3350d4bb688abb47f3646f7f1bb` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts` | `8a6972eb1ff2b16f43867b6c855bae739bdea3d2d3819dfe25e49aae9e0a1706` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts` | `00d7902a54607f3abc640543750655f80468a25c08a249f5d8fa72d3e0b3e354` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts` | `2c5f2bc921350d9ea6650f16a730e61e8d17c7492cd5dcfa5412711e1b9ebc5e` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts` | `f85f1816266c9707199555921c21878c4d2532187bfd7fe47c699cfc78004834` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts` | `0a5ce9a1e7c0bb7fc65cdd595685362d3c759b2eb927aff41062293861bb3ae9` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts` | `02b5aa3d486b742acb79eca9f4b1a5b5f5979ea54d6956194d30904e6abf7797` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-stats.ts` | `60239709d70ec53d1cd5b6155d768d105c8dd002b44bed46b2008f63c3a66d3b` |

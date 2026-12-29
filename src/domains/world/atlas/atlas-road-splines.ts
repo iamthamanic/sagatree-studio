@@ -454,6 +454,7 @@ export function detectAtlasRoadWaterBridges(
 
   const isDry = (y: number): boolean => Number.isFinite(y) && y > waterLevel + DRY_ABUTMENT_MIN;
   const isWet = (y: number): boolean => Number.isFinite(y) && y < waterLevel - WATER_WET_BELOW;
+  const maxBankSearch = 40;
 
   for (let i = 0; i < sampledPoints.length; i += 1) {
     const p = sampledPoints[i]!;
@@ -463,26 +464,38 @@ export function detectAtlasRoadWaterBridges(
       wetStartIdx = i;
     } else if (!isWet(y) && inWet) {
       inWet = false;
-      const entryIdx = wetStartIdx - 1;
-      const exitIdx = i;
-      if (entryIdx >= 0 && exitIdx < sampledPoints.length) {
+      const wetEndIdx = i - 1;
+      // Search outward past gentle shoreline transition samples (`waterLevel - 0.02 .. waterLevel + 0.10`).
+      let entryIdx = -1;
+      for (let j = wetStartIdx - 1; j >= 0 && wetStartIdx - j <= maxBankSearch; j -= 1) {
+        const jp = sampledPoints[j]!;
+        const jy = sampleY(jp[0], jp[1]);
+        if (isWet(jy)) break;
+        if (isDry(jy)) { entryIdx = j; break; }
+      }
+      let exitIdx = -1;
+      for (let j = wetEndIdx + 1; j < sampledPoints.length && j - wetEndIdx <= maxBankSearch; j += 1) {
+        const jp = sampledPoints[j]!;
+        const jy = sampleY(jp[0], jp[1]);
+        if (isWet(jy)) break;
+        if (isDry(jy)) { exitIdx = j; break; }
+      }
+      if (entryIdx >= 0 && exitIdx >= 0) {
         const entryPt = sampledPoints[entryIdx]!;
         const exitPt = sampledPoints[exitIdx]!;
         const ey = sampleY(entryPt[0], entryPt[1]);
         const xy = sampleY(exitPt[0], exitPt[1]);
-        if (isDry(ey) && isDry(xy)) {
-          const spanWu = dist2d(entryPt[0], entryPt[1], exitPt[0], exitPt[1]);
-          if (spanWu >= 1.2 && out.length < MAX_BRIDGE_SPANS) {
-            out.push({
-              startX: round2(entryPt[0]), startZ: round2(entryPt[1]),
-              endX: round2(exitPt[0]), endZ: round2(exitPt[1]),
-              midX: round2((entryPt[0] + exitPt[0]) * 0.5),
-              midZ: round2((entryPt[1] + exitPt[1]) * 0.5),
-              rotRad: round3(Math.atan2(exitPt[1] - entryPt[1], exitPt[0] - entryPt[0])),
-              spanWu: round2(spanWu),
-              deckY: round3(Math.max(waterLevel + 0.35, (ey + xy) * 0.5 + 0.08)),
-            });
-          }
+        const spanWu = dist2d(entryPt[0], entryPt[1], exitPt[0], exitPt[1]);
+        if (spanWu >= 1.2 && out.length < MAX_BRIDGE_SPANS) {
+          out.push({
+            startX: round2(entryPt[0]), startZ: round2(entryPt[1]),
+            endX: round2(exitPt[0]), endZ: round2(exitPt[1]),
+            midX: round2((entryPt[0] + exitPt[0]) * 0.5),
+            midZ: round2((entryPt[1] + exitPt[1]) * 0.5),
+            rotRad: round3(Math.atan2(exitPt[1] - entryPt[1], exitPt[0] - entryPt[0])),
+            spanWu: round2(spanWu),
+            deckY: round3(Math.max(waterLevel + 0.35, (ey + xy) * 0.5 + 0.08)),
+          });
         }
       }
     }

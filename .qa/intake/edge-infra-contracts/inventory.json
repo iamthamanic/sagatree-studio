@@ -30858,7 +30858,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "9454954c70ae2149765704d34b5d2a42bfb007f21163541f6b6a2920f86040c3"
+            "sha256": "9a584f574cfdb56832bf964e6db83bab69f34e59dc6602b0510265f7aa89d7c0"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -30921,6 +30921,10 @@
             "sha256": "b23bcf88a7d0152647567da32a42d288ab12bbfed8a628a3a049e7ced5dfdddb"
           },
           {
+            "path": "src/infrastructure/solavis-engine/world-road-spline-preview.ts",
+            "sha256": "decfe9cc867ace4fc79e2be4d28c8561b68355246af8c242f905f344dac75fb2"
+          },
+          {
             "path": "src/infrastructure/solavis-engine/world-roads.ts",
             "sha256": "1c64ab8ef13d29f272fb89ba0ccbb2ba513fcb3977836e670d472b9cc1317354"
           },
@@ -30954,7 +30958,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "7fa7f3b009ca90c0fcc55f6fe4b895e5cebb78ed8f8c0797922bcf70bdc40df8",
+      "sourceContractSha256": "df99a938d7dd59e5226e248b2883505e37d27e64d61d03962d6dee9d4e726486",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -39000,6 +39004,7 @@
         "src/infrastructure/session/media/memory-media-plane-bus.ts",
         "src/infrastructure/session/media/session-media-plane.ts",
         "src/infrastructure/session/session-character-sheets.ts",
+        "src/infrastructure/session/session-clock-offset.ts",
         "src/infrastructure/session/session-lobby-channel.ts",
         "src/infrastructure/session/session-recap-ai-service.ts",
         "src/infrastructure/session/session-recap-service.ts",
@@ -39038,6 +39043,10 @@
           {
             "path": "src/domains/session/contracts/session.types.ts",
             "sha256": "3f2056b6b4cb4ef86dbffd4271482131a3bf4714c3329b8827a067acfde29a04"
+          },
+          {
+            "path": "src/domains/session/contracts/turn-timer.ts",
+            "sha256": "1ac5b7d35dece3b4ee2af2faff8ca09e8b7c01725fef42dff570d47298b2ced9"
           },
           {
             "path": "src/domains/session/media/media-plane-contract.ts",
@@ -39112,6 +39121,10 @@
             "sha256": "991757fabefaa8c229949a7f97f82c6abb7d332b0ac1265f089df2ec96c680cd"
           },
           {
+            "path": "src/infrastructure/session/session-clock-offset.ts",
+            "sha256": "41be55e5a2513575314c664fcee7d71b71bbc2c1dea1bb70825178f5d857fcc0"
+          },
+          {
             "path": "src/infrastructure/session/session-lobby-channel.ts",
             "sha256": "1dec5e7d1f3eb0a53a91b28c458db30bf2f3e4200c27aeafa811139fbf1890ed"
           },
@@ -39125,7 +39138,7 @@
           },
           {
             "path": "src/infrastructure/session/session-runtime-channel.ts",
-            "sha256": "ca5c9d3e3c362aac97992db6f4d55e742b41d54365c673f1eb47896f38dd1ecf"
+            "sha256": "e414876d28c57e70b6e8048e58f6eaa7afaedaecf65aedc77fe4290f38c5f3f5"
           },
           {
             "path": "src/infrastructure/session/session-runtime-service.ts",
@@ -39157,7 +39170,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-session.json",
-      "sourceContractSha256": "9a24c5ba197c39c57e155b4bc574fd00fb0ee7c38108bdb297309724c71e77e4",
+      "sourceContractSha256": "ace9866efaf8d51112c67bb0b03bb2bb4e6ab31a3a66cf0b889f3d99ee13976b",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -39227,8 +39240,8 @@
           "kind": "fetch",
           "name": null,
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 100,
-          "endLine": 105,
+          "line": 120,
+          "endLine": 125,
           "resolution": "dynamic-expression",
           "expression": "fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  })",
           "chain": "fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  })",
@@ -39238,8 +39251,8 @@
           ],
           "enclosingOperation": {
             "path": "src/infrastructure/session/session-runtime-channel.ts",
-            "line": 91,
-            "endLine": 124,
+            "line": 111,
+            "endLine": 144,
             "text": "async function openRuntimeStream(\n  streamUrl: string,\n  lastEventId: string | null,\n  signal: AbortSignal,\n): Promise<Response> {\n  const headers: Record<string, string> = { Accept: 'text/event-stream' };\n  if (lastEventId !== null) {\n    headers['Last-Event-ID'] = lastEventId;\n  }\n  const response = await fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  });\n  if (!response.ok || !response.body) {\n    let detail = '';\n    try {\n      const body: unknown = await response.json();\n      if (body && typeof body === 'object' && 'error' in body) {\n        detail = String((body as { error: unknown }).error);\n      }\n    } catch {\n      /* ignore */\n    }\n    if (response.status === 401 || response.status === 403) {\n      throw new RuntimeStreamAuthError(response.status, detail);\n    }\n    throw new Error(\n      detail ? `Runtime-Stream: ${detail}` : `Runtime-Stream: HTTP ${response.status}`,\n    );\n  }\n  return response;\n}"
           }
         }
@@ -39657,8 +39670,8 @@
           "kind": "fetch",
           "name": null,
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 100,
-          "endLine": 105,
+          "line": 120,
+          "endLine": 125,
           "resolution": "dynamic-expression",
           "expression": "fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  })",
           "chain": "fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  })",
@@ -39668,8 +39681,8 @@
           ],
           "enclosingOperation": {
             "path": "src/infrastructure/session/session-runtime-channel.ts",
-            "line": 91,
-            "endLine": 124,
+            "line": 111,
+            "endLine": 144,
             "text": "async function openRuntimeStream(\n  streamUrl: string,\n  lastEventId: string | null,\n  signal: AbortSignal,\n): Promise<Response> {\n  const headers: Record<string, string> = { Accept: 'text/event-stream' };\n  if (lastEventId !== null) {\n    headers['Last-Event-ID'] = lastEventId;\n  }\n  const response = await fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  });\n  if (!response.ok || !response.body) {\n    let detail = '';\n    try {\n      const body: unknown = await response.json();\n      if (body && typeof body === 'object' && 'error' in body) {\n        detail = String((body as { error: unknown }).error);\n      }\n    } catch {\n      /* ignore */\n    }\n    if (response.status === 401 || response.status === 403) {\n      throw new RuntimeStreamAuthError(response.status, detail);\n    }\n    throw new Error(\n      detail ? `Runtime-Stream: ${detail}` : `Runtime-Stream: HTTP ${response.status}`,\n    );\n  }\n  return response;\n}"
           }
         }
@@ -39894,6 +39907,18 @@
           "name": "listSessionCharacterSheets"
         },
         {
+          "path": "src/infrastructure/session/session-clock-offset.ts",
+          "line": 13,
+          "endLine": 33,
+          "name": "recordSessionServerClockSample"
+        },
+        {
+          "path": "src/infrastructure/session/session-clock-offset.ts",
+          "line": 36,
+          "endLine": 39,
+          "name": "getSessionClockOffsetMs"
+        },
+        {
           "path": "src/infrastructure/session/session-lobby-channel.ts",
           "line": 25,
           "endLine": 29,
@@ -39955,80 +39980,86 @@
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 25,
-          "endLine": 29,
+          "line": 19,
+          "endLine": 25,
+          "name": "getSnapshotWithClock"
+        },
+        {
+          "path": "src/infrastructure/session/session-runtime-channel.ts",
+          "line": 39,
+          "endLine": 43,
           "name": "assertHost"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 47,
-          "endLine": 89,
+          "line": 62,
+          "endLine": 109,
           "name": "parseSseRuntimeChunk"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 91,
-          "endLine": 124,
+          "line": 111,
+          "endLine": 144,
           "name": "openRuntimeStream"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 143,
-          "endLine": 303,
+          "line": 163,
+          "endLine": 326,
           "name": "createRuntimeHub"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 157,
-          "endLine": 169,
+          "line": 177,
+          "endLine": 189,
           "name": "applyState"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 170,
-          "endLine": 174,
+          "line": 190,
+          "endLine": 194,
           "name": "refresh"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 175,
-          "endLine": 192,
+          "line": 195,
+          "endLine": 212,
           "name": "dispose"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 195,
-          "endLine": 200,
+          "line": 215,
+          "endLine": 220,
           "name": "stopPollingFallback"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 202,
-          "endLine": 214,
+          "line": 222,
+          "endLine": 233,
           "name": "startPollingFallback"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 216,
-          "endLine": 284,
+          "line": 235,
+          "endLine": 308,
           "name": "startTransport"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 225,
-          "endLine": 281,
+          "line": 244,
+          "endLine": 305,
           "name": "pump"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 309,
-          "endLine": 313,
+          "line": 332,
+          "endLine": 336,
           "name": "publishLocalRuntimeSnapshot"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 319,
-          "endLine": 355,
+          "line": 342,
+          "endLine": 378,
           "name": "subscribeSessionRuntime"
         },
         {
@@ -40831,7 +40862,7 @@
           },
           {
             "path": "src/domains/world/atlas/atlas-road-splines.ts",
-            "sha256": "13afb47f610d6d395b6a6d07fe20fbeaca94f243c2f289ed6da8b5035f27cd49"
+            "sha256": "9675fd707dee72c8444b30a40ee14a857104831b47e254fd8adafb470c3211c9"
           },
           {
             "path": "src/domains/world/atlas/atlas-satellite-view.ts",
@@ -41391,7 +41422,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "9454954c70ae2149765704d34b5d2a42bfb007f21163541f6b6a2920f86040c3"
+            "sha256": "9a584f574cfdb56832bf964e6db83bab69f34e59dc6602b0510265f7aa89d7c0"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -41452,6 +41483,10 @@
           {
             "path": "src/infrastructure/solavis-engine/world-impostor-forest.ts",
             "sha256": "b23bcf88a7d0152647567da32a42d288ab12bbfed8a628a3a049e7ced5dfdddb"
+          },
+          {
+            "path": "src/infrastructure/solavis-engine/world-road-spline-preview.ts",
+            "sha256": "decfe9cc867ace4fc79e2be4d28c8561b68355246af8c242f905f344dac75fb2"
           },
           {
             "path": "src/infrastructure/solavis-engine/world-roads.ts",
@@ -41607,7 +41642,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-            "sha256": "663f0b4014d879f4e3ea7adeb7f7c67343dcb23299989fe02560636534971bb3"
+            "sha256": "7488ddaae4d017f5e42c08765fa6a088b22bf3350d4bb688abb47f3646f7f1bb"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
@@ -41619,7 +41654,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
-            "sha256": "2c5f2bc921350d9ea6650f16a730e61e8d17c7492cd5dcfa5412711e1b9ebc5e"
+            "sha256": "f85f1816266c9707199555921c21878c4d2532187bfd7fe47c699cfc78004834"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts",
@@ -41799,7 +41834,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "9c7b3e9c52203a2b5929503bcce75e7b3ccd0a53935bd5a82b5deaeb72e5248a",
+      "sourceContractSha256": "d578572128df97c009b20603b4d0fcfe255d85302efd7f8b2d7385f03df6775e",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -43891,50 +43926,14 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-          "line": 50,
-          "endLine": 89,
-          "name": "createDynamicRibbon"
-        },
-        {
-          "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-          "line": 91,
-          "endLine": 133,
-          "name": "writeRibbon"
-        },
-        {
-          "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-          "line": 189,
-          "endLine": 196,
-          "name": "hide"
-        },
-        {
-          "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-          "line": 198,
-          "endLine": 260,
-          "name": "update"
-        },
-        {
-          "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-          "line": 262,
-          "endLine": 275,
-          "name": "dispose"
-        },
-        {
-          "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-          "line": 278,
-          "endLine": 330,
-          "name": "createStaticRibbonMesh"
-        },
-        {
-          "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-          "line": 336,
-          "endLine": 477,
+          "line": 33,
+          "endLine": 74,
           "name": "buildCommittedSplineRoadExtrasGroup"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-          "line": 479,
-          "endLine": 504,
+          "line": 76,
+          "endLine": 78,
           "name": "disposeCommittedSplineRoadExtrasGroup"
         },
         {
@@ -44048,37 +44047,55 @@
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
           "line": 184,
-          "endLine": 223,
+          "endLine": 218,
+          "name": "hashSplineRoadsSignature"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
+          "line": 186,
+          "endLine": 189,
+          "name": "mix"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
+          "line": 190,
+          "endLine": 192,
+          "name": "mixStr"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
+          "line": 220,
+          "endLine": 259,
           "name": "syncRuntimeCommittedSplineRoads"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
-          "line": 225,
-          "endLine": 299,
+          "line": 261,
+          "endLine": 335,
           "name": "ensureRuntimeMultiMapScene"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
-          "line": 301,
-          "endLine": 347,
+          "line": 337,
+          "endLine": 383,
           "name": "ensureRuntimeSingleDocScene"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
-          "line": 349,
-          "endLine": 389,
+          "line": 385,
+          "endLine": 425,
           "name": "syncRuntimeActiveCamera"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
-          "line": 391,
-          "endLine": 453,
+          "line": 427,
+          "endLine": 489,
           "name": "syncRuntimeCameraAndLighting"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
-          "line": 455,
-          "endLine": 478,
+          "line": 491,
+          "endLine": 514,
           "name": "emitRuntimeProjectedPins"
         },
         {

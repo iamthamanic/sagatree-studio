@@ -7,8 +7,22 @@
  */
 import type { SessionRuntimeState } from '../../domains/session/contracts/session-runtime';
 import { getHostAuthBaseUrl } from '../../lib/hostAuthBridge';
-import { isHostLibraryEnabled } from '../host/host-session-http';
-import { mapSnapshotJson, sessionRuntimeService } from './session-runtime-service';
+import { fetchHostSessionRuntime, isHostLibraryEnabled } from '../host/host-session-http';
+import { mapSnapshotJson } from './session-runtime-service';
+import {
+  getSessionClockOffsetMs,
+  recordSessionServerClockSample,
+} from './session-clock-offset';
+
+export { getSessionClockOffsetMs };
+
+async function getSnapshotWithClock(sessionId: string): Promise<SessionRuntimeState> {
+  assertHost();
+  const startedAt = Date.now();
+  const data = (await fetchHostSessionRuntime(sessionId)) as Record<string, unknown>;
+  recordSessionServerClockSample(sessionId, data.serverNowMs, Date.now(), Date.now() - startedAt);
+  return mapSnapshotJson(data);
+}
 
 export type SessionRuntimeListener = (state: SessionRuntimeState) => void;
 
@@ -42,6 +56,7 @@ type ParsedSseFrame = {
   readonly id: string | null;
   readonly snapshot: SessionRuntimeState | null;
   readonly revision: number | null;
+  readonly serverNowMs: number | null;
 };
 
 function parseSseRuntimeChunk(
@@ -71,6 +86,10 @@ function parseSseRuntimeChunk(
         typeof record.revision === 'number' && Number.isFinite(record.revision)
           ? record.revision
           : null;
+      const serverNowMs =
+        typeof record.serverNowMs === 'number' && Number.isFinite(record.serverNowMs)
+          ? record.serverNowMs
+          : null;
       const rawSnapshot =
         record.snapshot && typeof record.snapshot === 'object' && !Array.isArray(record.snapshot)
           ? (record.snapshot as Record<string, unknown>)
@@ -80,6 +99,7 @@ function parseSseRuntimeChunk(
         id: id ?? (revision !== null ? String(revision) : null),
         snapshot,
         revision,
+        serverNowMs,
       });
     } catch {
       /* ignore malformed SSE frames */
@@ -168,7 +188,7 @@ function createRuntimeHub(sessionId: string): SessionRuntimeHub {
       }
     },
     async refresh() {
-      const next = await sessionRuntimeService.getSnapshot(sessionId);
+      const next = await getSnapshotWithClock(sessionId);
       hub.applyState(next);
       return next;
     },
@@ -202,8 +222,7 @@ function createRuntimeHub(sessionId: string): SessionRuntimeHub {
   const startPollingFallback = () => {
     if (hub.disposed || hub.pollTimer !== null) return;
     hub.pollTimer = setInterval(() => {
-      void sessionRuntimeService
-        .getSnapshot(sessionId)
+      void getSnapshotWithClock(sessionId)
         .then((next) => {
           hub.applyState(next);
         })
@@ -239,6 +258,11 @@ function createRuntimeHub(sessionId: string): SessionRuntimeHub {
             pending += decoder.decode(value, { stream: true });
             pending = parseSseRuntimeChunk(pending, (frame) => {
               if (hub.disposed) return;
+              if (frame.serverNowMs !== null) {
+                recordSessionServerClockSample(sessionId, frame.serverNowMs, Date.now(), 0, {
+                  isPushSample: true,
+                });
+              }
               if (frame.id !== null) {
                 hub.lastEventId = frame.id;
               }
@@ -283,8 +307,7 @@ function createRuntimeHub(sessionId: string): SessionRuntimeHub {
     void pump();
   };
 
-  hub.initPromise = sessionRuntimeService
-    .getSnapshot(sessionId)
+  hub.initPromise = getSnapshotWithClock(sessionId)
     .then((initial) => {
       hub.applyState(initial);
       startTransport();

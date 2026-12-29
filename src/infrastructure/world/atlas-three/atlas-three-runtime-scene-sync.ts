@@ -181,6 +181,42 @@ export function clearRuntimeRoot(ctx: RuntimeSceneSyncContext): void {
     ctx.plan = null;
   }
 
+function hashSplineRoadsSignature(strokes: readonly import('../../../domains/world/atlas').UnifiedCanvasStroke[]): string {
+  let h = 2166136261;
+  const mix = (n: number): void => {
+    h ^= Math.trunc(n) & 0xffffffff;
+    h = Math.imul(h, 16777619) >>> 0;
+  };
+  const mixStr = (s: string): void => {
+    for (let i = 0; i < s.length; i += 1) mix(s.charCodeAt(i));
+  };
+  for (const s of strokes) {
+    mixStr(s.id);
+    mix(Math.round(s.width * 100));
+    mixStr(s.roadMeta?.verge ?? 'n');
+    mix(s.points.length);
+    for (const p of s.points) {
+      mix(Math.round(p[0] * 100));
+      mix(Math.round(p[1] * 100));
+    }
+    const cps = s.roadMeta?.controlPoints ?? [];
+    mix(cps.length);
+    for (const cp of cps) {
+      mix(Math.round(cp[0] * 100));
+      mix(Math.round(cp[1] * 100));
+    }
+    const bs = s.roadMeta?.bridgeSpans ?? [];
+    mix(bs.length);
+    for (const b of bs) {
+      mix(Math.round(b.startX * 100)); mix(Math.round(b.startZ * 100));
+      mix(Math.round(b.midX * 100)); mix(Math.round(b.midZ * 100));
+      mix(Math.round(b.endX * 100)); mix(Math.round(b.endZ * 100));
+      mix(Math.round(b.spanWu * 100)); mix(Math.round(b.deckY * 100));
+    }
+  }
+  return h.toString(16);
+}
+
 function syncRuntimeCommittedSplineRoads(ctx: RuntimeSceneSyncContext, fallbackWaterLevel: number): void {
   const host = ctx.envRig.committedSplineRoadsHost;
   const visible = Boolean(
@@ -194,7 +230,7 @@ function syncRuntimeCommittedSplineRoads(ctx: RuntimeSceneSyncContext, fallbackW
   const terrainRev = ctx.worldMaps.length > 0 ? (ctx.multiMap.worldTerrain.getSource()?.revisionKey ?? '') : '';
   const sig = !visible || splineStrokes.length === 0
     ? 'empty'
-    : `${ctx.presetId}|${ctx.activeFloorLevel ?? 'all'}|${terrainRev}|${ctx.doc?.heightfield?.assetRef.version ?? 0}|${splineStrokes.map((s) => `${s.id}:${s.points.length}:${s.width}:${s.roadMeta?.verge ?? 'n'}:${s.roadMeta?.bridgeSpans?.length ?? 0}`).join(',')}`;
+    : `${ctx.presetId}|${ctx.activeFloorLevel ?? 'all'}|${terrainRev}|${ctx.doc?.heightfield?.assetRef.version ?? 0}|${hashSplineRoadsSignature(splineStrokes)}`;
   if (host.userData.sig === sig) return;
   for (const child of [...host.children]) {
     host.remove(child);

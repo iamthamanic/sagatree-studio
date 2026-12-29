@@ -149,7 +149,7 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-      "sha256": "663f0b4014d879f4e3ea7adeb7f7c67343dcb23299989fe02560636534971bb3"
+      "sha256": "7488ddaae4d017f5e42c08765fa6a088b22bf3350d4bb688abb47f3646f7f1bb"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
@@ -161,7 +161,7 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
-      "sha256": "2c5f2bc921350d9ea6650f16a730e61e8d17c7492cd5dcfa5412711e1b9ebc5e"
+      "sha256": "f85f1816266c9707199555921c21878c4d2532187bfd7fe47c699cfc78004834"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts",
@@ -623,7 +623,7 @@
     },
     {
       "path": "src/domains/world/atlas/atlas-road-splines.ts",
-      "sha256": "13afb47f610d6d395b6a6d07fe20fbeaca94f243c2f289ed6da8b5035f27cd49"
+      "sha256": "9675fd707dee72c8444b30a40ee14a857104831b47e254fd8adafb470c3211c9"
     },
     {
       "path": "src/domains/world/atlas/atlas-satellite-view.ts",
@@ -1183,7 +1183,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "9454954c70ae2149765704d34b5d2a42bfb007f21163541f6b6a2920f86040c3"
+      "sha256": "9a584f574cfdb56832bf964e6db83bab69f34e59dc6602b0510265f7aa89d7c0"
     },
     {
       "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -1244,6 +1244,10 @@
     {
       "path": "src/infrastructure/solavis-engine/world-impostor-forest.ts",
       "sha256": "b23bcf88a7d0152647567da32a42d288ab12bbfed8a628a3a049e7ced5dfdddb"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/world-road-spline-preview.ts",
+      "sha256": "decfe9cc867ace4fc79e2be4d28c8561b68355246af8c242f905f344dac75fb2"
     },
     {
       "path": "src/infrastructure/solavis-engine/world-roads.ts",
@@ -8093,6 +8097,54 @@
     },
     {
       "kind": "TypeAliasDeclaration",
+      "name": "SolavisRoadGuideLine",
+      "path": "src/infrastructure/solavis-engine/world-road-spline-preview.ts",
+      "line": 17,
+      "endLine": 22,
+      "text": "export type SolavisRoadGuideLine = {\n  readonly x1: number;\n  readonly y1: number;\n  readonly x2: number;\n  readonly y2: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisRoadBridgeSpan",
+      "path": "src/infrastructure/solavis-engine/world-road-spline-preview.ts",
+      "line": 24,
+      "endLine": 34,
+      "text": "export type SolavisRoadBridgeSpan = {\n  readonly startX: number;\n  readonly startZ: number;\n  readonly endX: number;\n  readonly endZ: number;\n  readonly midX: number;\n  readonly midZ: number;\n  readonly rotRad: number;\n  readonly spanWu: number;\n  readonly deckY: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisRoadVergeKind",
+      "path": "src/infrastructure/solavis-engine/world-road-spline-preview.ts",
+      "line": 36,
+      "endLine": 36,
+      "text": "export type SolavisRoadVergeKind = 'none' | 'cobble' | 'green' | 'alley_trees';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisRoadSplinePreviewSpec",
+      "path": "src/infrastructure/solavis-engine/world-road-spline-preview.ts",
+      "line": 38,
+      "endLine": 47,
+      "text": "export type SolavisRoadSplinePreviewSpec = {\n  readonly previewPoints: readonly (readonly [number, number])[];\n  readonly controlPoints: readonly (readonly [number, number])[];\n  readonly guideLines: readonly SolavisRoadGuideLine[];\n  readonly bridgeSpans: readonly SolavisRoadBridgeSpan[];\n  readonly widthWu: number;\n  readonly verge: SolavisRoadVergeKind;\n  readonly hasSharpCornerWarning?: boolean;\n  readonly sampleY?: (wx: number, wz: number) => number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisCommittedSplineRoadInput",
+      "path": "src/infrastructure/solavis-engine/world-road-spline-preview.ts",
+      "line": 49,
+      "endLine": 55,
+      "text": "export type SolavisCommittedSplineRoadInput = {\n  readonly id: string;\n  readonly points: readonly (readonly [number, number])[];\n  readonly widthWu: number;\n  readonly verge: SolavisRoadVergeKind;\n  readonly bridgeSpans?: readonly SolavisRoadBridgeSpan[];\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisAlleyTreeAssets",
+      "path": "src/infrastructure/solavis-engine/world-road-spline-preview.ts",
+      "line": 57,
+      "endLine": 62,
+      "text": "export type SolavisAlleyTreeAssets = {\n  readonly trunkGeo: THREE.BufferGeometry;\n  readonly crownGeo: THREE.BufferGeometry;\n  readonly trunkMat?: THREE.Material;\n  readonly crownMat: THREE.Material;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
       "name": "SolavisRoadTier",
       "path": "src/infrastructure/solavis-engine/world-roads.ts",
       "line": 12,
@@ -9485,32 +9537,32 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-      "line": 9,
-      "endLine": 9,
+      "line": 7,
+      "endLine": 7,
       "module": "three",
       "resolvedPath": null,
-      "expression": "import * as THREE from 'three';"
+      "expression": "import type * as THREE from 'three';"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-      "line": 10,
-      "endLine": 16,
+      "line": 8,
+      "endLine": 11,
       "module": "../../../domains/world/atlas",
       "resolvedPath": "src/domains/world/atlas/index.ts",
-      "expression": "import type {\n  AtlasGraphicsPresetId,\n  AtlasRoadBridgeSpan,\n  AtlasRoadGuideLine,\n  AtlasRoadVergeKind,\n  UnifiedCanvasDoc,\n} from '../../../domains/world/atlas';"
+      "expression": "import type {\n  AtlasGraphicsPresetId,\n  UnifiedCanvasDoc,\n} from '../../../domains/world/atlas';"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-      "line": 17,
-      "endLine": 21,
+      "line": 12,
+      "endLine": 18,
       "module": "../../solavis-engine",
       "resolvedPath": "src/infrastructure/solavis-engine/index.ts",
-      "expression": "import {\n  buildSolavisWorldRoadsGroup,\n  disposeSolavisWorldRoadsGroup,\n  type SolavisBridgePlacementInput,\n} from '../../solavis-engine';"
+      "expression": "import {\n  SolavisRoadSplinePreview,\n  buildSolavisCommittedSplineRoadsGroup,\n  disposeSolavisCommittedSplineRoadsGroup,\n  type SolavisCommittedSplineRoadInput,\n  type SolavisRoadSplinePreviewSpec,\n} from '../../solavis-engine';"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-      "line": 22,
-      "endLine": 26,
+      "line": 19,
+      "endLine": 23,
       "module": "./atlas-three-nature-kit",
       "resolvedPath": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
       "expression": "import {\n  buildBranchedTreeTrunk,\n  buildFoliageCardCrown,\n  createFoliageMaterial,\n} from './atlas-three-nature-kit';"
@@ -12727,27 +12779,21 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-      "line": 28,
-      "endLine": 37,
-      "text": "export type AtlasThreeRoadSplinePreviewSpec = {\n  readonly previewPoints: readonly (readonly [number, number])[];\n  readonly controlPoints: readonly (readonly [number, number])[];\n  readonly guideLines: readonly AtlasRoadGuideLine[];\n  readonly bridgeSpans: readonly AtlasRoadBridgeSpan[];\n  readonly widthWu: number;\n  readonly verge: AtlasRoadVergeKind;\n  readonly hasSharpCornerWarning?: boolean;\n  readonly sampleY?: (wx: number, wz: number) => number;\n};"
+      "line": 25,
+      "endLine": 25,
+      "text": "export type AtlasThreeRoadSplinePreviewSpec = SolavisRoadSplinePreviewSpec;"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-      "line": 135,
-      "endLine": 276,
-      "text": "export class AtlasThreeRoadSplinePreview {\n  readonly group = new THREE.Group();\n  private readonly roadRibbon = createDynamicRibbon(PETROL_DRY, 0.56, 20);\n  private readonly vergeRibbon = createDynamicRibbon(VERGE_COBBLE, 0.3, 19);\n  private readonly guidesGeo: THREE.BufferGeometry;\n  private readonly guidesPos: Float32Array;\n  private readonly guidesMat: THREE.LineBasicMaterial;\n  private readonly guidesLine: THREE.LineSegments;\n  private readonly handleGeo: THREE.CylinderGeometry;\n  private readonly handleMat: THREE.MeshBasicMaterial;\n  private readonly handles: THREE.InstancedMesh;\n  private readonly bridgeGeo: THREE.BoxGeometry;\n  private readonly bridgeMat: THREE.MeshBasicMaterial;\n  private readonly bridgeBands: THREE.InstancedMesh;\n  private readonly dummy = new THREE.Object3D();\n\n  constructor() {\n    this.group.name = 'atlas3:road-spline-preview';\n    this.group.visible = false;\n\n    this.guidesPos = new Float32Array(MAX_GUIDE_SEGS * 2 * 3);\n    this.guidesGeo = new THREE.BufferGeometry();\n    const gAttr = new THREE.BufferAttribute(this.guidesPos, 3);\n    gAttr.setUsage(THREE.DynamicDrawUsage);\n    this.guidesGeo.setAttribute('position', gAttr);\n    this.guidesGeo.setDrawRange(0, 0);\n    this.guidesMat = new THREE.LineBasicMaterial({ color: GOLD_BRIDGE, transparent: true, opacity: 0.9, depthTest: false });\n    this.guidesLine = new THREE.LineSegments(this.guidesGeo, this.guidesMat);\n    this.guidesLine.renderOrder = 22;\n    this.guidesLine.frustumCulled = false;\n\n    this.handleGeo = new THREE.CylinderGeometry(1.1, 1.1, 0.28, 16);\n    this.handleMat = new THREE.MeshBasicMaterial({ color: GOLD_BRIDGE, transparent: true, opacity: 0.94, depthWrite: false });\n    this.handles = new THREE.InstancedMesh(this.handleGeo, this.handleMat, MAX_HANDLES);\n    this.handles.renderOrder = 23;\n    this.handles.frustumCulled = false;\n    this.handles.count = 0;\n\n    this.bridgeGeo = new THREE.BoxGeometry(1, 0.34, 1);\n    this.bridgeMat = new THREE.MeshBasicMaterial({ color: GOLD_BRIDGE, transparent: true, opacity: 0.72, depthWrite: false });\n    this.bridgeBands = new THREE.InstancedMesh(this.bridgeGeo, this.bridgeMat, MAX_BRIDGE_BANDS);\n    this.bridgeBands.renderOrder = 21;\n    this.bridgeBands.frustumCulled = false;\n    this.bridgeBands.count = 0;\n\n    this.group.add(\n      this.vergeRibbon.mesh,\n      this.roadRibbon.mesh,\n      this.guidesLine,\n      this.bridgeBands,\n      this.handles,\n    );\n  }\n\n  hide(): void {\n    this.group.visible = false;\n    this.roadRibbon.mesh.visible = false;\n    this.vergeRibbon.mesh.visible = false;\n    this.guidesGeo.setDrawRange(0, 0);\n    this.handles.count = 0;\n    this.bridgeBands.count = 0;\n  }\n\n  update(spec: AtlasThreeRoadSplinePreviewSpec | null, fallbackSampleY: (wx: number, wz: number) => number): void {\n    if (!spec || (spec.previewPoints.length < 2 && spec.controlPoints.length < 1 && spec.guideLines.length < 1)) {\n      this.hide();\n      return;\n    }\n    const sampleY = spec.sampleY ?? fallbackSampleY;\n    const halfW = Math.max(1.2, spec.widthWu * 0.5);\n    this.roadRibbon.mat.color.setHex(spec.hasSharpCornerWarning ? DANGER_SPIKE : PETROL_DRY);\n    writeRibbon(this.roadRibbon, spec.previewPoints, halfW, 0.55, sampleY);\n\n    if (spec.verge !== 'none' && spec.previewPoints.length >= 2) {\n      this.vergeRibbon.mat.color.setHex(spec.verge === 'cobble' ? VERGE_COBBLE : VERGE_GREEN);\n      writeRibbon(this.vergeRibbon, spec.previewPoints, halfW + 1.8, 0.4, sampleY);\n    } else {\n      this.vergeRibbon.geo.setDrawRange(0, 0);\n      this.vergeRibbon.mesh.visible = false;\n    }\n\n    const gCount = Math.min(MAX_GUIDE_SEGS, spec.guideLines.length);\n    for (let i = 0; i < gCount; i += 1) {\n      const g = spec.guideLines[i]!;\n      const o = i * 6;\n      this.guidesPos[o] = g.x1;\n      this.guidesPos[o + 1] = sampleY(g.x1, g.y1) + 0.85;\n      this.guidesPos[o + 2] = g.y1;\n      this.guidesPos[o + 3] = g.x2;\n      this.guidesPos[o + 4] = sampleY(g.x2, g.y2) + 0.85;\n      this.guidesPos[o + 5] = g.y2;\n    }\n    this.guidesGeo.attributes.position!.needsUpdate = true;\n    this.guidesGeo.setDrawRange(0, gCount * 2);\n    this.guidesGeo.computeBoundingSphere();\n    this.guidesLine.visible = gCount > 0;\n\n    const hCount = Math.min(MAX_HANDLES, spec.controlPoints.length);\n    for (let i = 0; i < hCount; i += 1) {\n      const cp = spec.controlPoints[i]!;\n      const rScale = Math.max(0.85, Math.min(2.2, spec.widthWu * 0.14));\n      this.dummy.position.set(cp[0], sampleY(cp[0], cp[1]) + 0.75, cp[1]);\n      this.dummy.rotation.set(0, 0, 0);\n      this.dummy.scale.set(rScale, 1, rScale);\n      this.dummy.updateMatrix();\n      this.handles.setMatrixAt(i, this.dummy.matrix);\n    }\n    this.handles.count = hCount;\n    this.handles.instanceMatrix.needsUpdate = true;\n    this.handles.visible = hCount > 0;\n\n    const bCount = Math.min(MAX_BRIDGE_BANDS, spec.bridgeSpans.length);\n    for (let i = 0; i < bCount; i += 1) {\n      const bs = spec.bridgeSpans[i]!;\n      this.dummy.position.set(bs.midX, bs.deckY + 0.45, bs.midZ);\n      this.dummy.rotation.set(0, -bs.rotRad, 0);\n      this.dummy.scale.set(Math.max(1.2, bs.spanWu), 1, Math.max(2.4, spec.widthWu + 1.2));\n      this.dummy.updateMatrix();\n      this.bridgeBands.setMatrixAt(i, this.dummy.matrix);\n    }\n    this.bridgeBands.count = bCount;\n    this.bridgeBands.instanceMatrix.needsUpdate = true;\n    this.bridgeBands.visible = bCount > 0;\n\n    this.group.visible = true;\n  }\n\n  dispose(): void {\n    this.roadRibbon.geo.dispose();\n    this.roadRibbon.mat.dispose();\n    this.vergeRibbon.geo.dispose();\n    this.vergeRibbon.mat.dispose();\n    this.guidesGeo.dispose();\n    this.guidesMat.dispose();\n    this.handleGeo.dispose();\n    this.handleMat.dispose();\n    this.handles.dispose();\n    this.bridgeGeo.dispose();\n    this.bridgeMat.dispose();\n    this.bridgeBands.dispose();\n  }\n}"
+      "line": 33,
+      "endLine": 74,
+      "text": "export function buildCommittedSplineRoadExtrasGroup(input: {\n  readonly doc: UnifiedCanvasDoc;\n  readonly sampleY: (wx: number, wz: number) => number;\n  readonly presetId: AtlasGraphicsPresetId;\n  readonly waterLevel: number;\n  readonly cobbleTexture?: THREE.Texture | null;\n  readonly activeFloorLevel?: number | null;\n  readonly hideRoads?: boolean;\n}): THREE.Group | null {\n  if (input.hideRoads) return null;\n  const activeFl = typeof input.activeFloorLevel === 'number' ? Math.round(input.activeFloorLevel) : null;\n  const roads: SolavisCommittedSplineRoadInput[] = [];\n  for (const s of input.doc.strokes) {\n    if (!s.roadMeta || s.points.length < 2) continue;\n    if (activeFl !== null && (typeof s.floorLevel === 'number' ? Math.round(s.floorLevel) : 0) !== activeFl) {\n      continue;\n    }\n    roads.push({\n      id: s.id,\n      points: s.points,\n      widthWu: s.width,\n      verge: s.roadMeta.verge,\n      bridgeSpans: s.roadMeta.bridgeSpans,\n    });\n  }\n  if (roads.length === 0) return null;\n\n  return buildSolavisCommittedSplineRoadsGroup({\n    roads,\n    sampleY: input.sampleY,\n    waterLevel: input.waterLevel,\n    castShadows: input.presetId === 'high',\n    enableAlleyTrees: input.presetId !== 'lite',\n    createAlleyTreeAssets: () => ({\n      trunkGeo: buildBranchedTreeTrunk('broadleaf'),\n      crownGeo: buildFoliageCardCrown('broadleaf'),\n      crownMat: createFoliageMaterial('broadleaf', 0xdde6c8),\n    }),\n    cobbleTexture: input.cobbleTexture ?? null,\n    groupName: 'atlas3:committed-spline-road-extras',\n  });\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-      "line": 336,
-      "endLine": 477,
-      "text": "export function buildCommittedSplineRoadExtrasGroup(input: {\n  readonly doc: UnifiedCanvasDoc;\n  readonly sampleY: (wx: number, wz: number) => number;\n  readonly presetId: AtlasGraphicsPresetId;\n  readonly waterLevel: number;\n  readonly cobbleTexture?: THREE.Texture | null;\n  readonly activeFloorLevel?: number | null;\n  readonly hideRoads?: boolean;\n}): THREE.Group | null {\n  if (input.hideRoads) return null;\n  const activeFl = typeof input.activeFloorLevel === 'number' ? Math.round(input.activeFloorLevel) : null;\n  const splineRoads = input.doc.strokes.filter((s) => {\n    if (!s.roadMeta || s.points.length < 2) return false;\n    if (activeFl !== null) {\n      const sf = typeof s.floorLevel === 'number' ? Math.round(s.floorLevel) : 0;\n      if (sf !== activeFl) return false;\n    }\n    return true;\n  });\n  if (splineRoads.length === 0) return null;\n\n  const group = new THREE.Group();\n  group.name = 'atlas3:committed-spline-road-extras';\n\n  const solavisBridges: SolavisBridgePlacementInput[] = [];\n  const treePositions: Array<{ x: number; y: number; z: number; s: number }> = [];\n  const perRoadTreeCap = Math.max(12, Math.floor(180 / Math.max(1, splineRoads.length)));\n\n  for (const s of splineRoads) {\n    const meta = s.roadMeta!;\n    const halfW = Math.max(1.2, s.width * 0.5);\n    if (meta.verge !== 'none') {\n      const vergeColor = meta.verge === 'cobble' ? VERGE_COBBLE : VERGE_GREEN;\n      const mesh = createStaticRibbonMesh(\n        s.points,\n        halfW + (meta.verge === 'alley_trees' ? 3.2 : 1.6),\n        0.26,\n        vergeColor,\n        meta.verge === 'cobble' ? 0.78 : 0.68,\n        input.sampleY,\n      );\n      if (mesh) {\n        mesh.name = `atlas3:spline-verge:${s.id}`;\n        group.add(mesh);\n      }\n    }\n    const deck = createStaticRibbonMesh(s.points, halfW, 0.36, 0x7b7265, 0.94, input.sampleY);\n    if (deck) {\n      deck.renderOrder = 3;\n      deck.name = `atlas3:spline-deck:${s.id}`;\n      group.add(deck);\n    }\n\n    if (meta.verge === 'alley_trees' && input.presetId !== 'lite') {\n      let acc = 0;\n      let roadTrees = 0;\n      const spacing = Math.max(14, s.width * 1.6);\n      for (let i = 1; i < s.points.length && roadTrees < perRoadTreeCap; i += 1) {\n        const a = s.points[i - 1]!;\n        const b = s.points[i]!;\n        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);\n        acc += len;\n        if (acc >= spacing) {\n          acc -= spacing;\n          const nx = -(b[1] - a[1]) / (len || 1);\n          const nz = (b[0] - a[0]) / (len || 1);\n          for (const side of [-1, 1]) {\n            const tx = b[0] + nx * side * (halfW + 2.6);\n            const tz = b[1] + nz * side * (halfW + 2.6);\n            const ty = input.sampleY(tx, tz);\n            if (ty > input.waterLevel + 0.12 && treePositions.length < 180 && roadTrees < perRoadTreeCap) {\n              treePositions.push({ x: tx, y: ty, z: tz, s: 0.85 + ((treePositions.length * 17) % 5) * 0.08 });\n              roadTrees += 1;\n            }\n          }\n        }\n      }\n    }\n\n    for (const bs of meta.bridgeSpans ?? []) {\n      const my = input.sampleY(bs.midX, bs.midZ);\n      const ey = input.sampleY(bs.startX, bs.startZ);\n      const xy = input.sampleY(bs.endX, bs.endZ);\n      // Enforce strict #1516 invariant at render time too: zero dry bridges!\n      if (my < input.waterLevel - 0.02 && ey > input.waterLevel + 0.1 && xy > input.waterLevel + 0.1) {\n        solavisBridges.push({\n          x: bs.midX,\n          z: bs.midZ,\n          angleRad: bs.rotRad,\n          spanWu: bs.spanWu,\n          widthWu: Math.max(2.6, s.width + 0.8),\n        });\n      }\n    }\n  }\n\n  if (treePositions.length > 0) {\n    const trunkGeo = buildBranchedTreeTrunk('broadleaf');\n    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4632, roughness: 0.92, envMapIntensity: 0.55 });\n    const crownGeo = buildFoliageCardCrown('broadleaf');\n    const crownMat = createFoliageMaterial('broadleaf', 0xdde6c8);\n    const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, treePositions.length);\n    const crowns = new THREE.InstancedMesh(crownGeo, crownMat, treePositions.length);\n    trunks.userData.ownsGeometry = trunks.userData.ownsMaterial = true;\n    crowns.userData.ownsGeometry = crowns.userData.ownsMaterial = true;\n    trunks.castShadow = crowns.castShadow = input.presetId === 'high';\n    trunks.receiveShadow = crowns.receiveShadow = true;\n    const dummy = new THREE.Object3D();\n    treePositions.forEach((tp, i) => {\n      dummy.position.set(tp.x, tp.y - 0.08, tp.z);\n      dummy.rotation.set(0, i * 1.13, 0);\n      dummy.scale.setScalar(tp.s);\n      dummy.updateMatrix();\n      trunks.setMatrixAt(i, dummy.matrix);\n      crowns.setMatrixAt(i, dummy.matrix);\n    });\n    trunks.instanceMatrix.needsUpdate = true;\n    crowns.instanceMatrix.needsUpdate = true;\n    trunks.computeBoundingSphere();\n    crowns.computeBoundingSphere();\n    group.add(trunks, crowns);\n  }\n\n  if (solavisBridges.length > 0) {\n    const bridgeGroup = buildSolavisWorldRoadsGroup({\n      roads: [],\n      bridges: solavisBridges,\n      farmlands: [],\n      castBridgeShadows: input.presetId === 'high',\n      sampleY: input.sampleY,\n      cobbleTexture: input.cobbleTexture ?? null,\n      groupName: 'atlas3:spline-road-solavis-bridges',\n    });\n    if (bridgeGroup) {\n      bridgeGroup.userData.isSolavisRoadsGroup = true;\n      group.add(bridgeGroup);\n    }\n  }\n\n  if (group.children.length === 0) return null;\n  return group;\n}"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-      "line": 479,
-      "endLine": 504,
-      "text": "export function disposeCommittedSplineRoadExtrasGroup(group: THREE.Group | null): void {\n  if (!group) return;\n  for (const child of [...group.children]) {\n    group.remove(child);\n    if (child instanceof THREE.Group && child.userData.isSolavisRoadsGroup) {\n      disposeSolavisWorldRoadsGroup(child);\n      continue;\n    }\n    if (child instanceof THREE.InstancedMesh) {\n      if (child.userData.ownsGeometry) child.geometry.dispose();\n      if (child.userData.ownsMaterial) {\n        const mats = Array.isArray(child.material) ? child.material : [child.material];\n        for (const m of mats) m.dispose();\n      }\n      child.dispose();\n      continue;\n    }\n    if (child instanceof THREE.Mesh) {\n      if (child.userData.ownsGeometry) child.geometry.dispose();\n      if (child.userData.ownsMaterial) {\n        const mats = Array.isArray(child.material) ? child.material : [child.material];\n        for (const m of mats) m.dispose();\n      }\n    }\n  }\n}"
+      "line": 76,
+      "endLine": 78,
+      "text": "export function disposeCommittedSplineRoadExtrasGroup(group: THREE.Group | null): void {\n  disposeSolavisCommittedSplineRoadsGroup(group);\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
@@ -12787,32 +12833,32 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
-      "line": 225,
-      "endLine": 299,
+      "line": 261,
+      "endLine": 335,
       "text": "export function ensureRuntimeMultiMapScene(ctx: RuntimeSceneSyncContext, dtSec?: number): void {\n    if (ctx.worldMaps.length > 0) {\n      // SWS-04 + Phase 1/2 Multi-Map Scene Graph: shared chunked world terrain +\n      // smooth `detailWeight` crossfade with ZERO clearRoot() calls during zoom/navigation.\n      ctx.root.visible = false;\n      ctx.multiMap.rootGroup.visible = true;\n      if (ctx.needReapplyTerraConaOverride) {\n        ctx.needReapplyTerraConaOverride = false;\n        ctx.applyTerraConaWorldOverride();\n      }\n      const w = Math.max(1, ctx.config.canvas.clientWidth || 1280);\n      const h = Math.max(1, ctx.config.canvas.clientHeight || 800);\n      const camState = ctx.getWorldCameraState();\n      const streamingBudget = resolveAtlasStreamingBudget(ctx.presetId, ctx.worldMaps.length);\n      const nextPlan = buildAtlasWorldScenePlan({\n        maps: ctx.worldMaps,\n        camera: camState,\n        viewportPx: { width: w, height: h },\n        previousPlan: ctx.worldScenePlan,\n        focusTargetMapId: ctx.focusTargetMapId,\n        config: {\n          maxActiveMaps: streamingBudget.maxActiveMaps,\n          sseRefinePx: streamingBudget.sseRefinePx,\n          sseCoarsenPx: streamingBudget.sseCoarsenPx,\n          sseReplaceParentPx: streamingBudget.sseReplaceParentPx,\n        },\n      });\n      ctx.worldScenePlan = nextPlan;\n      if (nextPlan.activeEditorMapId !== ctx.lastReportedEditorMapId) {\n        ctx.lastReportedEditorMapId = nextPlan.activeEditorMapId;\n        ctx.config.onActiveEditorMapChange?.(nextPlan.activeEditorMapId);\n      }\n      // Editor look/scale may stay outdoor/world while SWS focuses an indoor child map —\n      // derive indoor from the active editor source (Gastraum path).\n      const activeSrc = nextPlan.activeEditorMapId\n        ? ctx.worldSources.get(nextPlan.activeEditorMapId)\n        : undefined;\n      const indoorFocus =\n        activeSrc?.look === 'indoor' ||\n        activeSrc?.mapScale === 'interior' ||\n        ctx.look === 'indoor' ||\n        ctx.mapScale === 'interior';\n      if (ctx.deepIndoorFocus !== indoorFocus) {\n        ctx.deepIndoorFocus = indoorFocus;\n        ctx.applyScaleQualityHints(indoorFocus);\n      } else if (indoorFocus) {\n        ctx.deepIndoorFocus = true;\n      }\n      const lodCtx = ctx.computeEffectiveLodSpan();\n      ctx.lodTier = resolveAtlasGeometryLodTier(lodCtx.span, lodCtx.scale, ctx.presetId, ctx.lodTier);\n      ctx.multiMap.sync({\n        scenePlan: nextPlan,\n        sources: ctx.worldSources,\n        presetId: ctx.presetId,\n        hideRoofs: ctx.hideRoofs,\n        hideRoads: ctx.hideRoads,\n        viewSpan: ctx.view.span,\n        camera: camState,\n        viewportPx: { width: w, height: h },\n        dtSec,\n        // Pause Visumaxx chunk rebuilds + hide landmass while fully indoors (FPS).\n        suspendWorldTerrain: indoorFocus,\n        activeFloorLevel: ctx.activeFloorLevel,\n        lodTier: ctx.lodTier,\n        isPlayerView: ctx.isPlayerView,\n        authScopeKey: ctx.streamingAuthScopeKey,\n        streamingBudget,\n      });\n      ctx.applyStyleToMaterials(true);\n      syncRuntimeCommittedSplineRoads(ctx, ctx.multiMap.worldTerrain.getSource()?.waterLevel ?? 0);\n      ctx.updateSelectionGizmo();\n      return;\n    }\n\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
-      "line": 301,
-      "endLine": 347,
+      "line": 337,
+      "endLine": 383,
       "text": "export function ensureRuntimeSingleDocScene(ctx: RuntimeSceneSyncContext, key: string, effectiveHideRoofs: boolean): void {\n\n    ctx.clearRoot();\n    const warmWindows = true;\n    const plan = buildAtlasThreeScenePlan(ctx.doc, {\n      mapScale: ctx.mapScale,\n      look: ctx.look,\n      span: ctx.view.span,\n      presetId: ctx.presetId,\n      seed: ctx.seed,\n      hideRoofs: effectiveHideRoofs,\n      hideRoads: ctx.hideRoads,\n      warmWindows,\n      activeFloorLevel: ctx.mapScale === 'interior' ? ctx.activeFloorLevel : null,\n      isPlayerView: ctx.isPlayerView,\n    });\n\n    const mounted = mountAtlasThreeSingleDocScene({\n      plan,\n      root: ctx.root,\n      midDetailGroup: ctx.midDetailGroup,\n      nearDetailGroup: ctx.nearDetailGroup,\n      pickables: ctx.pickables,\n      scatterTierMeshes: ctx.scatterTierMeshes,\n      smokePuffs: ctx.smokePuffs,\n      torchLights: ctx.torchLights,\n      getMaterial: (surfaceKey) => ctx.getMaterial(surfaceKey),\n      waterMat: ctx.envRig.waterMat,\n      aoMat: ctx.envRig.aoMat,\n      mistMat: ctx.envRig.mistMat,\n      haloMat: ctx.envRig.haloMat,\n      presetId: ctx.presetId,\n      deepIndoorFocus: ctx.deepIndoorFocus,\n      look: ctx.look,\n      lightingMode: ctx.lightingMode,\n      isPlayerView: ctx.isPlayerView,\n    });\n    ctx.lodTier = resolveAtlasGeometryLodTier(ctx.view.span, ctx.mapScale, ctx.presetId, ctx.lodTier);\n    ctx.scatterInstanceCount += mounted.scatterInstanceCount;\n    syncRuntimeCommittedSplineRoads(ctx, plan.waterLevel);\n    ctx.applyLodTierVisibility();\n    ctx.plan = plan;\n    ctx.fogOverlayHandle = mounted.fogOverlayHandle;\n    ctx.sceneKey = key;\n    ctx.applyStyleToMaterials();\n    ctx.updateSelectionGizmo();\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
-      "line": 349,
-      "endLine": 389,
+      "line": 385,
+      "endLine": 425,
       "text": "export function syncRuntimeActiveCamera(\n  ctx: RuntimeSceneSyncContext,w: number, h: number): {\n    readonly rig: ReturnType<typeof buildAtlasThreeCameraRig>;\n  } {\n    const aspect = w / Math.max(1, h);\n    const sampledY =\n      ctx.worldMaps.length > 0 ? ctx.multiMap.getActiveEditorElevationY(ctx.view.x, ctx.view.z) : 0;\n    const activeY =\n      ctx.zoomAnchor && Number.isFinite(ctx.view.y) ? ctx.view.y! : sampledY;\n    ctx.groundPlane.constant = -activeY;\n    const rig = buildAtlasThreeCameraRig({ ...ctx.view, y: activeY }, aspect);\n    if (rig.perspective) {\n      const cam =\n        ctx.camera instanceof THREE.PerspectiveCamera\n          ? ctx.camera\n          : new THREE.PerspectiveCamera();\n      cam.fov = rig.fovYDeg;\n      cam.aspect = aspect;\n      cam.near = rig.near;\n      cam.far = rig.far;\n      ctx.camera = cam;\n    } else {\n      const cam =\n        ctx.camera instanceof THREE.OrthographicCamera\n          ? ctx.camera\n          : new THREE.OrthographicCamera();\n      cam.left = -rig.halfWidth;\n      cam.right = rig.halfWidth;\n      cam.top = rig.halfHeight;\n      cam.bottom = -rig.halfHeight;\n      cam.near = rig.near;\n      cam.far = rig.far;\n      ctx.camera = cam;\n    }\n    ctx.camera.position.set(rig.eye[0], rig.eye[1], rig.eye[2]);\n    ctx.camera.up.set(rig.up[0], rig.up[1], rig.up[2]);\n    ctx.camera.lookAt(rig.at[0], rig.at[1], rig.at[2]);\n    ctx.camera.updateProjectionMatrix();\n    ctx.camera.updateMatrixWorld(true);\n    return { rig };\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
-      "line": 391,
-      "endLine": 453,
+      "line": 427,
+      "endLine": 489,
       "text": "export function syncRuntimeCameraAndLighting(\n  ctx: RuntimeSceneSyncContext,w: number, h: number, elapsedSec: number): void {\n    const { rig } = ctx.syncActiveCamera(w, h);\n    const lodCtx = ctx.computeEffectiveLodSpan();\n    const nextLod = resolveAtlasGeometryLodTier(lodCtx.span, lodCtx.scale, ctx.presetId, ctx.lodTier);\n    if (nextLod !== ctx.lodTier) {\n      ctx.lodTier = nextLod;\n      ctx.applyLodTierVisibility();\n      ctx.renderDirty = true;\n    }\n    const indoor = ctx.deepIndoorFocus || ctx.look === 'indoor' || ctx.mapScale === 'interior';\n    const { rainDirty } = syncAtlasThreeLightingAndSurfaces({\n      w,\n      h,\n      elapsedSec,\n      rigAt: rig.at,\n      rigEye: rig.eye,\n      rigDistance: rig.distance,\n      view: ctx.view,\n      hasWorldMaps: ctx.worldMaps.length > 0,\n      doc: ctx.doc,\n      singleDocMaxElevation: ctx.singleDocMaxElevation,\n      multiMap: ctx.multiMap,\n      plan: ctx.plan,\n      indoor,\n      look: ctx.look,\n      mapScale: ctx.mapScale,\n      showGrid: ctx.showGrid,\n      lightingMode: ctx.lightingMode,\n      styleMode: ctx.styleMode,\n      presetId: ctx.presetId,\n      seed: ctx.seed,\n      atmosphereState: ctx.atmosphereState,\n      referenceImageState: ctx.referenceImageState,\n      referenceImageUrl: ctx.referenceImageUrl,\n      isPlayerView: ctx.isPlayerView,\n      terraConaEnabled: ctx.terraConaEnabled,\n      terraConaMapStyle: ctx.terraConaMapStyle,\n      scene: ctx.scene,\n      renderer: ctx.renderer,\n      sceneBg: ctx.sceneBg,\n      sceneFog: ctx.sceneFog,\n      tmpHorizon: ctx.tmpHorizon,\n      tmpMist: ctx.tmpMist,\n      skyDome: ctx.envRig.skyDome,\n      skyMat: ctx.envRig.skyMat,\n      infiniteOcean: ctx.envRig.infiniteOcean,\n      infiniteMeadow: ctx.envRig.infiniteMeadow,\n      meadowMat: ctx.envRig.meadowMat,\n      gridMesh: ctx.envRig.gridMesh,\n      gridMat: ctx.envRig.gridMat,\n      waterMat: ctx.envRig.waterMat,\n      hemi: ctx.hemi,\n      sun: ctx.sun,\n      fill: ctx.fill,\n      rainSystem: ctx.rainSystem,\n      referenceImageLayer: ctx.referenceImageLayer,\n      smokePuffs: ctx.smokePuffs,\n      torchLights: ctx.torchLights,\n      cache: ctx.lightingCache,\n    });\n    if (rainDirty) ctx.renderDirty = true;\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
-      "line": 455,
-      "endLine": 478,
+      "line": 491,
+      "endLine": 514,
       "text": "export function emitRuntimeProjectedPins(\n  ctx: RuntimeSceneSyncContext,w: number, h: number): void {\n    if (!ctx.onProjectedPins) return;\n    if (ctx.pins.length === 0) {\n      if (ctx.lastPinEmitKey !== '') {\n        ctx.lastPinEmitKey = '';\n        ctx.onProjectedPins([]);\n      }\n      return;\n    }\n    const { projected, key } = projectAtlasThreePins({\n      pins: ctx.pins,\n      w,\n      h,\n      camera: ctx.camera,\n      viewSpan: ctx.view.span,\n      isWorldMode: ctx.worldMaps.length > 0,\n      multiMap: ctx.multiMap,\n    });\n    if (key !== ctx.lastPinEmitKey) {\n      ctx.lastPinEmitKey = key;\n      ctx.onProjectedPins(projected);\n    }\n  }"
     },
     {
@@ -17654,73 +17700,24 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-      "line": 50,
-      "endLine": 89,
-      "name": "createDynamicRibbon",
-      "text": "function createDynamicRibbon(color: number, opacity: number, renderOrder: number): {\n  readonly mesh: THREE.Mesh;\n  readonly pos: Float32Array;\n  readonly geo: THREE.BufferGeometry;\n  readonly mat: THREE.MeshBasicMaterial;\n} {\n  const pos = new Float32Array(MAX_RIBBON_POINTS * 2 * 3);\n  const idx = new Uint16Array((MAX_RIBBON_POINTS - 1) * 6);\n  for (let i = 0; i < MAX_RIBBON_POINTS - 1; i += 1) {\n    const a = i * 2;\n    const o = i * 6;\n    idx[o] = a;\n    idx[o + 1] = a + 1;\n    idx[o + 2] = a + 2;\n    idx[o + 3] = a + 1;\n    idx[o + 4] = a + 3;\n    idx[o + 5] = a + 2;\n  }\n  const geo = new THREE.BufferGeometry();\n  const attr = new THREE.BufferAttribute(pos, 3);\n  attr.setUsage(THREE.DynamicDrawUsage);\n  geo.setAttribute('position', attr);\n  geo.setIndex(new THREE.BufferAttribute(idx, 1));\n  geo.setDrawRange(0, 0);\n  const mat = new THREE.MeshBasicMaterial({\n    color,\n    transparent: true,\n    opacity,\n    side: THREE.DoubleSide,\n    depthWrite: false,\n    polygonOffset: true,\n    polygonOffsetFactor: -4,\n    polygonOffsetUnits: -4,\n  });\n  const mesh = new THREE.Mesh(geo, mat);\n  mesh.renderOrder = renderOrder;\n  mesh.frustumCulled = false;\n  mesh.visible = false;\n  return { mesh, pos, geo, mat };\n}"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-      "line": 91,
-      "endLine": 133,
-      "name": "writeRibbon",
-      "text": "function writeRibbon(\n  target: { readonly mesh: THREE.Mesh; readonly pos: Float32Array; readonly geo: THREE.BufferGeometry },\n  points: readonly (readonly [number, number])[],\n  halfW: number,\n  lift: number,\n  sampleY: (wx: number, wz: number) => number,\n): void {\n  const count = Math.min(MAX_RIBBON_POINTS, points.length);\n  if (count < 2) {\n    target.geo.setDrawRange(0, 0);\n    target.mesh.visible = false;\n    return;\n  }\n  let lastNx = 0;\n  let lastNz = 1;\n  for (let i = 0; i < count; i += 1) {\n    const prev = points[Math.max(0, i - 1)]!;\n    const cur = points[i]!;\n    const next = points[Math.min(count - 1, i + 1)]!;\n    const tx = next[0] - prev[0];\n    const tz = next[1] - prev[1];\n    const rawLen = Math.hypot(tx, tz);\n    if (rawLen > 1e-4) {\n      lastNx = -tz / rawLen;\n      lastNz = tx / rawLen;\n    }\n    const lx = cur[0] + lastNx * halfW;\n    const lz = cur[1] + lastNz * halfW;\n    const rx = cur[0] - lastNx * halfW;\n    const rz = cur[1] - lastNz * halfW;\n    const base = i * 6;\n    target.pos[base] = lx;\n    target.pos[base + 1] = sampleY(lx, lz) + lift;\n    target.pos[base + 2] = lz;\n    target.pos[base + 3] = rx;\n    target.pos[base + 4] = sampleY(rx, rz) + lift;\n    target.pos[base + 5] = rz;\n  }\n  target.geo.attributes.position!.needsUpdate = true;\n  target.geo.setDrawRange(0, (count - 1) * 6);\n  target.geo.computeBoundingSphere();\n  target.mesh.visible = true;\n}"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-      "line": 189,
-      "endLine": 196,
-      "name": "hide",
-      "text": "hide(): void {\n    this.group.visible = false;\n    this.roadRibbon.mesh.visible = false;\n    this.vergeRibbon.mesh.visible = false;\n    this.guidesGeo.setDrawRange(0, 0);\n    this.handles.count = 0;\n    this.bridgeBands.count = 0;\n  }"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-      "line": 198,
-      "endLine": 260,
-      "name": "update",
-      "text": "update(spec: AtlasThreeRoadSplinePreviewSpec | null, fallbackSampleY: (wx: number, wz: number) => number): void {\n    if (!spec || (spec.previewPoints.length < 2 && spec.controlPoints.length < 1 && spec.guideLines.length < 1)) {\n      this.hide();\n      return;\n    }\n    const sampleY = spec.sampleY ?? fallbackSampleY;\n    const halfW = Math.max(1.2, spec.widthWu * 0.5);\n    this.roadRibbon.mat.color.setHex(spec.hasSharpCornerWarning ? DANGER_SPIKE : PETROL_DRY);\n    writeRibbon(this.roadRibbon, spec.previewPoints, halfW, 0.55, sampleY);\n\n    if (spec.verge !== 'none' && spec.previewPoints.length >= 2) {\n      this.vergeRibbon.mat.color.setHex(spec.verge === 'cobble' ? VERGE_COBBLE : VERGE_GREEN);\n      writeRibbon(this.vergeRibbon, spec.previewPoints, halfW + 1.8, 0.4, sampleY);\n    } else {\n      this.vergeRibbon.geo.setDrawRange(0, 0);\n      this.vergeRibbon.mesh.visible = false;\n    }\n\n    const gCount = Math.min(MAX_GUIDE_SEGS, spec.guideLines.length);\n    for (let i = 0; i < gCount; i += 1) {\n      const g = spec.guideLines[i]!;\n      const o = i * 6;\n      this.guidesPos[o] = g.x1;\n      this.guidesPos[o + 1] = sampleY(g.x1, g.y1) + 0.85;\n      this.guidesPos[o + 2] = g.y1;\n      this.guidesPos[o + 3] = g.x2;\n      this.guidesPos[o + 4] = sampleY(g.x2, g.y2) + 0.85;\n      this.guidesPos[o + 5] = g.y2;\n    }\n    this.guidesGeo.attributes.position!.needsUpdate = true;\n    this.guidesGeo.setDrawRange(0, gCount * 2);\n    this.guidesGeo.computeBoundingSphere();\n    this.guidesLine.visible = gCount > 0;\n\n    const hCount = Math.min(MAX_HANDLES, spec.controlPoints.length);\n    for (let i = 0; i < hCount; i += 1) {\n      const cp = spec.controlPoints[i]!;\n      const rScale = Math.max(0.85, Math.min(2.2, spec.widthWu * 0.14));\n      this.dummy.position.set(cp[0], sampleY(cp[0], cp[1]) + 0.75, cp[1]);\n      this.dummy.rotation.set(0, 0, 0);\n      this.dummy.scale.set(rScale, 1, rScale);\n      this.dummy.updateMatrix();\n      this.handles.setMatrixAt(i, this.dummy.matrix);\n    }\n    this.handles.count = hCount;\n    this.handles.instanceMatrix.needsUpdate = true;\n    this.handles.visible = hCount > 0;\n\n    const bCount = Math.min(MAX_BRIDGE_BANDS, spec.bridgeSpans.length);\n    for (let i = 0; i < bCount; i += 1) {\n      const bs = spec.bridgeSpans[i]!;\n      this.dummy.position.set(bs.midX, bs.deckY + 0.45, bs.midZ);\n      this.dummy.rotation.set(0, -bs.rotRad, 0);\n      this.dummy.scale.set(Math.max(1.2, bs.spanWu), 1, Math.max(2.4, spec.widthWu + 1.2));\n      this.dummy.updateMatrix();\n      this.bridgeBands.setMatrixAt(i, this.dummy.matrix);\n    }\n    this.bridgeBands.count = bCount;\n    this.bridgeBands.instanceMatrix.needsUpdate = true;\n    this.bridgeBands.visible = bCount > 0;\n\n    this.group.visible = true;\n  }"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-      "line": 262,
-      "endLine": 275,
-      "name": "dispose",
-      "text": "dispose(): void {\n    this.roadRibbon.geo.dispose();\n    this.roadRibbon.mat.dispose();\n    this.vergeRibbon.geo.dispose();\n    this.vergeRibbon.mat.dispose();\n    this.guidesGeo.dispose();\n    this.guidesMat.dispose();\n    this.handleGeo.dispose();\n    this.handleMat.dispose();\n    this.handles.dispose();\n    this.bridgeGeo.dispose();\n    this.bridgeMat.dispose();\n    this.bridgeBands.dispose();\n  }"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-      "line": 278,
-      "endLine": 330,
-      "name": "createStaticRibbonMesh",
-      "text": "function createStaticRibbonMesh(\n  points: readonly (readonly [number, number])[],\n  halfW: number,\n  lift: number,\n  color: number,\n  opacity: number,\n  sampleY: (wx: number, wz: number) => number,\n): THREE.Mesh | null {\n  if (points.length < 2) return null;\n  const count = points.length;\n  const pos = new Float32Array(count * 2 * 3);\n  const idx = new Uint32Array((count - 1) * 6);\n  let lastNx = 0;\n  let lastNz = 1;\n  for (let i = 0; i < count; i += 1) {\n    const prev = points[Math.max(0, i - 1)]!;\n    const cur = points[i]!;\n    const next = points[Math.min(count - 1, i + 1)]!;\n    const tx = next[0] - prev[0];\n    const tz = next[1] - prev[1];\n    const rawLen = Math.hypot(tx, tz);\n    if (rawLen > 1e-4) {\n      lastNx = -tz / rawLen;\n      lastNz = tx / rawLen;\n    }\n    const lx = cur[0] + lastNx * halfW;\n    const lz = cur[1] + lastNz * halfW;\n    const rx = cur[0] - lastNx * halfW;\n    const rz = cur[1] - lastNz * halfW;\n    const base = i * 6;\n    pos[base] = lx; pos[base + 1] = sampleY(lx, lz) + lift; pos[base + 2] = lz;\n    pos[base + 3] = rx; pos[base + 4] = sampleY(rx, rz) + lift; pos[base + 5] = rz;\n    if (i < count - 1) {\n      const a = i * 2;\n      const o = i * 6;\n      idx[o] = a; idx[o + 1] = a + 1; idx[o + 2] = a + 2;\n      idx[o + 3] = a + 1; idx[o + 4] = a + 3; idx[o + 5] = a + 2;\n    }\n  }\n  const geo = new THREE.BufferGeometry();\n  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));\n  geo.setIndex(new THREE.BufferAttribute(idx, 1));\n  geo.computeBoundingSphere();\n  const mat = new THREE.MeshBasicMaterial({\n    color, transparent: true, opacity, side: THREE.DoubleSide,\n    depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,\n  });\n  const mesh = new THREE.Mesh(geo, mat);\n  mesh.renderOrder = 2;\n  mesh.userData.ownsGeometry = true;\n  mesh.userData.ownsMaterial = true;\n  return mesh;\n}"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-      "line": 336,
-      "endLine": 477,
+      "line": 33,
+      "endLine": 74,
       "name": "buildCommittedSplineRoadExtrasGroup",
-      "text": "export function buildCommittedSplineRoadExtrasGroup(input: {\n  readonly doc: UnifiedCanvasDoc;\n  readonly sampleY: (wx: number, wz: number) => number;\n  readonly presetId: AtlasGraphicsPresetId;\n  readonly waterLevel: number;\n  readonly cobbleTexture?: THREE.Texture | null;\n  readonly activeFloorLevel?: number | null;\n  readonly hideRoads?: boolean;\n}): THREE.Group | null {\n  if (input.hideRoads) return null;\n  const activeFl = typeof input.activeFloorLevel === 'number' ? Math.round(input.activeFloorLevel) : null;\n  const splineRoads = input.doc.strokes.filter((s) => {\n    if (!s.roadMeta || s.points.length < 2) return false;\n    if (activeFl !== null) {\n      const sf = typeof s.floorLevel === 'number' ? Math.round(s.floorLevel) : 0;\n      if (sf !== activeFl) return false;\n    }\n    return true;\n  });\n  if (splineRoads.length === 0) return null;\n\n  const group = new THREE.Group();\n  group.name = 'atlas3:committed-spline-road-extras';\n\n  const solavisBridges: SolavisBridgePlacementInput[] = [];\n  const treePositions: Array<{ x: number; y: number; z: number; s: number }> = [];\n  const perRoadTreeCap = Math.max(12, Math.floor(180 / Math.max(1, splineRoads.length)));\n\n  for (const s of splineRoads) {\n    const meta = s.roadMeta!;\n    const halfW = Math.max(1.2, s.width * 0.5);\n    if (meta.verge !== 'none') {\n      const vergeColor = meta.verge === 'cobble' ? VERGE_COBBLE : VERGE_GREEN;\n      const mesh = createStaticRibbonMesh(\n        s.points,\n        halfW + (meta.verge === 'alley_trees' ? 3.2 : 1.6),\n        0.26,\n        vergeColor,\n        meta.verge === 'cobble' ? 0.78 : 0.68,\n        input.sampleY,\n      );\n      if (mesh) {\n        mesh.name = `atlas3:spline-verge:${s.id}`;\n        group.add(mesh);\n      }\n    }\n    const deck = createStaticRibbonMesh(s.points, halfW, 0.36, 0x7b7265, 0.94, input.sampleY);\n    if (deck) {\n      deck.renderOrder = 3;\n      deck.name = `atlas3:spline-deck:${s.id}`;\n      group.add(deck);\n    }\n\n    if (meta.verge === 'alley_trees' && input.presetId !== 'lite') {\n      let acc = 0;\n      let roadTrees = 0;\n      const spacing = Math.max(14, s.width * 1.6);\n      for (let i = 1; i < s.points.length && roadTrees < perRoadTreeCap; i += 1) {\n        const a = s.points[i - 1]!;\n        const b = s.points[i]!;\n        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);\n        acc += len;\n        if (acc >= spacing) {\n          acc -= spacing;\n          const nx = -(b[1] - a[1]) / (len || 1);\n          const nz = (b[0] - a[0]) / (len || 1);\n          for (const side of [-1, 1]) {\n            const tx = b[0] + nx * side * (halfW + 2.6);\n            const tz = b[1] + nz * side * (halfW + 2.6);\n            const ty = input.sampleY(tx, tz);\n            if (ty > input.waterLevel + 0.12 && treePositions.length < 180 && roadTrees < perRoadTreeCap) {\n              treePositions.push({ x: tx, y: ty, z: tz, s: 0.85 + ((treePositions.length * 17) % 5) * 0.08 });\n              roadTrees += 1;\n            }\n          }\n        }\n      }\n    }\n\n    for (const bs of meta.bridgeSpans ?? []) {\n      const my = input.sampleY(bs.midX, bs.midZ);\n      const ey = input.sampleY(bs.startX, bs.startZ);\n      const xy = input.sampleY(bs.endX, bs.endZ);\n      // Enforce strict #1516 invariant at render time too: zero dry bridges!\n      if (my < input.waterLevel - 0.02 && ey > input.waterLevel + 0.1 && xy > input.waterLevel + 0.1) {\n        solavisBridges.push({\n          x: bs.midX,\n          z: bs.midZ,\n          angleRad: bs.rotRad,\n          spanWu: bs.spanWu,\n          widthWu: Math.max(2.6, s.width + 0.8),\n        });\n      }\n    }\n  }\n\n  if (treePositions.length > 0) {\n    const trunkGeo = buildBranchedTreeTrunk('broadleaf');\n    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4632, roughness: 0.92, envMapIntensity: 0.55 });\n    const crownGeo = buildFoliageCardCrown('broadleaf');\n    const crownMat = createFoliageMaterial('broadleaf', 0xdde6c8);\n    const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, treePositions.length);\n    const crowns = new THREE.InstancedMesh(crownGeo, crownMat, treePositions.length);\n    trunks.userData.ownsGeometry = trunks.userData.ownsMaterial = true;\n    crowns.userData.ownsGeometry = crowns.userData.ownsMaterial = true;\n    trunks.castShadow = crowns.castShadow = input.presetId === 'high';\n    trunks.receiveShadow = crowns.receiveShadow = true;\n    const dummy = new THREE.Object3D();\n    treePositions.forEach((tp, i) => {\n      dummy.position.set(tp.x, tp.y - 0.08, tp.z);\n      dummy.rotation.set(0, i * 1.13, 0);\n      dummy.scale.setScalar(tp.s);\n      dummy.updateMatrix();\n      trunks.setMatrixAt(i, dummy.matrix);\n      crowns.setMatrixAt(i, dummy.matrix);\n    });\n    trunks.instanceMatrix.needsUpdate = true;\n    crowns.instanceMatrix.needsUpdate = true;\n    trunks.computeBoundingSphere();\n    crowns.computeBoundingSphere();\n    group.add(trunks, crowns);\n  }\n\n  if (solavisBridges.length > 0) {\n    const bridgeGroup = buildSolavisWorldRoadsGroup({\n      roads: [],\n      bridges: solavisBridges,\n      farmlands: [],\n      castBridgeShadows: input.presetId === 'high',\n      sampleY: input.sampleY,\n      cobbleTexture: input.cobbleTexture ?? null,\n      groupName: 'atlas3:spline-road-solavis-bridges',\n    });\n    if (bridgeGroup) {\n      bridgeGroup.userData.isSolavisRoadsGroup = true;\n      group.add(bridgeGroup);\n    }\n  }\n\n  if (group.children.length === 0) return null;\n  return group;\n}"
+      "text": "export function buildCommittedSplineRoadExtrasGroup(input: {\n  readonly doc: UnifiedCanvasDoc;\n  readonly sampleY: (wx: number, wz: number) => number;\n  readonly presetId: AtlasGraphicsPresetId;\n  readonly waterLevel: number;\n  readonly cobbleTexture?: THREE.Texture | null;\n  readonly activeFloorLevel?: number | null;\n  readonly hideRoads?: boolean;\n}): THREE.Group | null {\n  if (input.hideRoads) return null;\n  const activeFl = typeof input.activeFloorLevel === 'number' ? Math.round(input.activeFloorLevel) : null;\n  const roads: SolavisCommittedSplineRoadInput[] = [];\n  for (const s of input.doc.strokes) {\n    if (!s.roadMeta || s.points.length < 2) continue;\n    if (activeFl !== null && (typeof s.floorLevel === 'number' ? Math.round(s.floorLevel) : 0) !== activeFl) {\n      continue;\n    }\n    roads.push({\n      id: s.id,\n      points: s.points,\n      widthWu: s.width,\n      verge: s.roadMeta.verge,\n      bridgeSpans: s.roadMeta.bridgeSpans,\n    });\n  }\n  if (roads.length === 0) return null;\n\n  return buildSolavisCommittedSplineRoadsGroup({\n    roads,\n    sampleY: input.sampleY,\n    waterLevel: input.waterLevel,\n    castShadows: input.presetId === 'high',\n    enableAlleyTrees: input.presetId !== 'lite',\n    createAlleyTreeAssets: () => ({\n      trunkGeo: buildBranchedTreeTrunk('broadleaf'),\n      crownGeo: buildFoliageCardCrown('broadleaf'),\n      crownMat: createFoliageMaterial('broadleaf', 0xdde6c8),\n    }),\n    cobbleTexture: input.cobbleTexture ?? null,\n    groupName: 'atlas3:committed-spline-road-extras',\n  });\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-      "line": 347,
-      "endLine": 354,
+      "line": 66,
+      "endLine": 70,
       "name": "callback",
-      "text": "(s) => {\n    if (!s.roadMeta || s.points.length < 2) return false;\n    if (activeFl !== null) {\n      const sf = typeof s.floorLevel === 'number' ? Math.round(s.floorLevel) : 0;\n      if (sf !== activeFl) return false;\n    }\n    return true;\n  }"
+      "text": "() => ({\n      trunkGeo: buildBranchedTreeTrunk('broadleaf'),\n      crownGeo: buildFoliageCardCrown('broadleaf'),\n      crownMat: createFoliageMaterial('broadleaf', 0xdde6c8),\n    })"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-      "line": 444,
-      "endLine": 451,
-      "name": "callback",
-      "text": "(tp, i) => {\n      dummy.position.set(tp.x, tp.y - 0.08, tp.z);\n      dummy.rotation.set(0, i * 1.13, 0);\n      dummy.scale.setScalar(tp.s);\n      dummy.updateMatrix();\n      trunks.setMatrixAt(i, dummy.matrix);\n      crowns.setMatrixAt(i, dummy.matrix);\n    }"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts",
-      "line": 479,
-      "endLine": 504,
+      "line": 76,
+      "endLine": 78,
       "name": "disposeCommittedSplineRoadExtrasGroup",
-      "text": "export function disposeCommittedSplineRoadExtrasGroup(group: THREE.Group | null): void {\n  if (!group) return;\n  for (const child of [...group.children]) {\n    group.remove(child);\n    if (child instanceof THREE.Group && child.userData.isSolavisRoadsGroup) {\n      disposeSolavisWorldRoadsGroup(child);\n      continue;\n    }\n    if (child instanceof THREE.InstancedMesh) {\n      if (child.userData.ownsGeometry) child.geometry.dispose();\n      if (child.userData.ownsMaterial) {\n        const mats = Array.isArray(child.material) ? child.material : [child.material];\n        for (const m of mats) m.dispose();\n      }\n      child.dispose();\n      continue;\n    }\n    if (child instanceof THREE.Mesh) {\n      if (child.userData.ownsGeometry) child.geometry.dispose();\n      if (child.userData.ownsMaterial) {\n        const mats = Array.isArray(child.material) ? child.material : [child.material];\n        for (const m of mats) m.dispose();\n      }\n    }\n  }\n}"
+      "text": "export function disposeCommittedSplineRoadExtrasGroup(group: THREE.Group | null): void {\n  disposeSolavisCommittedSplineRoadsGroup(group);\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts",
@@ -17921,84 +17918,98 @@
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
       "line": 184,
-      "endLine": 223,
-      "name": "syncRuntimeCommittedSplineRoads",
-      "text": "function syncRuntimeCommittedSplineRoads(ctx: RuntimeSceneSyncContext, fallbackWaterLevel: number): void {\n  const host = ctx.envRig.committedSplineRoadsHost;\n  const visible = Boolean(\n    ctx.doc &&\n      ctx.mapScale !== 'interior' &&\n      ctx.doc.layers.roads !== false &&\n      !ctx.hideRoads &&\n      !ctx.deepIndoorFocus,\n  );\n  const splineStrokes = visible && ctx.doc ? ctx.doc.strokes.filter((s) => Boolean(s.roadMeta && s.points.length >= 2)) : [];\n  const terrainRev = ctx.worldMaps.length > 0 ? (ctx.multiMap.worldTerrain.getSource()?.revisionKey ?? '') : '';\n  const sig = !visible || splineStrokes.length === 0\n    ? 'empty'\n    : `${ctx.presetId}|${ctx.activeFloorLevel ?? 'all'}|${terrainRev}|${ctx.doc?.heightfield?.assetRef.version ?? 0}|${splineStrokes.map((s) => `${s.id}:${s.points.length}:${s.width}:${s.roadMeta?.verge ?? 'n'}:${s.roadMeta?.bridgeSpans?.length ?? 0}`).join(',')}`;\n  if (host.userData.sig === sig) return;\n  for (const child of [...host.children]) {\n    host.remove(child);\n    if (child instanceof THREE.Group) disposeCommittedSplineRoadExtrasGroup(child);\n  }\n  host.userData.sig = sig;\n  if (sig === 'empty' || !ctx.doc) return;\n  const wtSource = ctx.worldMaps.length > 0 ? ctx.multiMap.worldTerrain.getSource() : null;\n  const hf = ctx.doc.heightfield && !ctx.doc.heightfield.biomeOnly ? ctx.doc.heightfield : null;\n  const isTcWorld = ctx.terraConaEnabled && ctx.mapScale === 'world';\n  const roadSampleY = wtSource\n    ? (wx: number, wz: number): number => ctx.multiMap.worldTerrain.sampleElevation(wx, wz)\n    : isTcWorld\n      ? (wx: number, wz: number): number => sampleTerraConaBaseElevation(wx, wz) + (hf?.deltaMode ? sampleHeightfield(hf, wx, wz) : 0)\n      : (wx: number, wz: number): number => (hf ? sampleHeightfield(hf, wx, wz) : 0);\n  const waterLevel = wtSource ? wtSource.waterLevel : fallbackWaterLevel;\n  const roadExtras = buildCommittedSplineRoadExtrasGroup({\n    doc: ctx.doc,\n    sampleY: roadSampleY,\n    presetId: ctx.presetId,\n    waterLevel,\n    activeFloorLevel: ctx.activeFloorLevel,\n    hideRoads: ctx.hideRoads,\n  });\n  if (roadExtras) host.add(roadExtras);\n}"
+      "endLine": 218,
+      "name": "hashSplineRoadsSignature",
+      "text": "function hashSplineRoadsSignature(strokes: readonly import('../../../domains/world/atlas').UnifiedCanvasStroke[]): string {\n  let h = 2166136261;\n  const mix = (n: number): void => {\n    h ^= Math.trunc(n) & 0xffffffff;\n    h = Math.imul(h, 16777619) >>> 0;\n  };\n  const mixStr = (s: string): void => {\n    for (let i = 0; i < s.length; i += 1) mix(s.charCodeAt(i));\n  };\n  for (const s of strokes) {\n    mixStr(s.id);\n    mix(Math.round(s.width * 100));\n    mixStr(s.roadMeta?.verge ?? 'n');\n    mix(s.points.length);\n    for (const p of s.points) {\n      mix(Math.round(p[0] * 100));\n      mix(Math.round(p[1] * 100));\n    }\n    const cps = s.roadMeta?.controlPoints ?? [];\n    mix(cps.length);\n    for (const cp of cps) {\n      mix(Math.round(cp[0] * 100));\n      mix(Math.round(cp[1] * 100));\n    }\n    const bs = s.roadMeta?.bridgeSpans ?? [];\n    mix(bs.length);\n    for (const b of bs) {\n      mix(Math.round(b.startX * 100)); mix(Math.round(b.startZ * 100));\n      mix(Math.round(b.midX * 100)); mix(Math.round(b.midZ * 100));\n      mix(Math.round(b.endX * 100)); mix(Math.round(b.endZ * 100));\n      mix(Math.round(b.spanWu * 100)); mix(Math.round(b.deckY * 100));\n    }\n  }\n  return h.toString(16);\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
-      "line": 193,
-      "endLine": 193,
+      "line": 186,
+      "endLine": 189,
+      "name": "mix",
+      "text": "(n: number): void => {\n    h ^= Math.trunc(n) & 0xffffffff;\n    h = Math.imul(h, 16777619) >>> 0;\n  }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
+      "line": 190,
+      "endLine": 192,
+      "name": "mixStr",
+      "text": "(s: string): void => {\n    for (let i = 0; i < s.length; i += 1) mix(s.charCodeAt(i));\n  }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
+      "line": 220,
+      "endLine": 259,
+      "name": "syncRuntimeCommittedSplineRoads",
+      "text": "function syncRuntimeCommittedSplineRoads(ctx: RuntimeSceneSyncContext, fallbackWaterLevel: number): void {\n  const host = ctx.envRig.committedSplineRoadsHost;\n  const visible = Boolean(\n    ctx.doc &&\n      ctx.mapScale !== 'interior' &&\n      ctx.doc.layers.roads !== false &&\n      !ctx.hideRoads &&\n      !ctx.deepIndoorFocus,\n  );\n  const splineStrokes = visible && ctx.doc ? ctx.doc.strokes.filter((s) => Boolean(s.roadMeta && s.points.length >= 2)) : [];\n  const terrainRev = ctx.worldMaps.length > 0 ? (ctx.multiMap.worldTerrain.getSource()?.revisionKey ?? '') : '';\n  const sig = !visible || splineStrokes.length === 0\n    ? 'empty'\n    : `${ctx.presetId}|${ctx.activeFloorLevel ?? 'all'}|${terrainRev}|${ctx.doc?.heightfield?.assetRef.version ?? 0}|${hashSplineRoadsSignature(splineStrokes)}`;\n  if (host.userData.sig === sig) return;\n  for (const child of [...host.children]) {\n    host.remove(child);\n    if (child instanceof THREE.Group) disposeCommittedSplineRoadExtrasGroup(child);\n  }\n  host.userData.sig = sig;\n  if (sig === 'empty' || !ctx.doc) return;\n  const wtSource = ctx.worldMaps.length > 0 ? ctx.multiMap.worldTerrain.getSource() : null;\n  const hf = ctx.doc.heightfield && !ctx.doc.heightfield.biomeOnly ? ctx.doc.heightfield : null;\n  const isTcWorld = ctx.terraConaEnabled && ctx.mapScale === 'world';\n  const roadSampleY = wtSource\n    ? (wx: number, wz: number): number => ctx.multiMap.worldTerrain.sampleElevation(wx, wz)\n    : isTcWorld\n      ? (wx: number, wz: number): number => sampleTerraConaBaseElevation(wx, wz) + (hf?.deltaMode ? sampleHeightfield(hf, wx, wz) : 0)\n      : (wx: number, wz: number): number => (hf ? sampleHeightfield(hf, wx, wz) : 0);\n  const waterLevel = wtSource ? wtSource.waterLevel : fallbackWaterLevel;\n  const roadExtras = buildCommittedSplineRoadExtrasGroup({\n    doc: ctx.doc,\n    sampleY: roadSampleY,\n    presetId: ctx.presetId,\n    waterLevel,\n    activeFloorLevel: ctx.activeFloorLevel,\n    hideRoads: ctx.hideRoads,\n  });\n  if (roadExtras) host.add(roadExtras);\n}"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
+      "line": 229,
+      "endLine": 229,
       "name": "callback",
       "text": "(s) => Boolean(s.roadMeta && s.points.length >= 2)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
-      "line": 197,
-      "endLine": 197,
-      "name": "callback",
-      "text": "(s) => `${s.id}:${s.points.length}:${s.width}:${s.roadMeta?.verge ?? 'n'}:${s.roadMeta?.bridgeSpans?.length ?? 0}`"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
-      "line": 209,
-      "endLine": 209,
+      "line": 245,
+      "endLine": 245,
       "name": "callback",
       "text": "(wx: number, wz: number): number => ctx.multiMap.worldTerrain.sampleElevation(wx, wz)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
-      "line": 211,
-      "endLine": 211,
+      "line": 247,
+      "endLine": 247,
       "name": "callback",
       "text": "(wx: number, wz: number): number => sampleTerraConaBaseElevation(wx, wz) + (hf?.deltaMode ? sampleHeightfield(hf, wx, wz) : 0)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
-      "line": 212,
-      "endLine": 212,
+      "line": 248,
+      "endLine": 248,
       "name": "callback",
       "text": "(wx: number, wz: number): number => (hf ? sampleHeightfield(hf, wx, wz) : 0)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
-      "line": 225,
-      "endLine": 299,
+      "line": 261,
+      "endLine": 335,
       "name": "ensureRuntimeMultiMapScene",
       "text": "export function ensureRuntimeMultiMapScene(ctx: RuntimeSceneSyncContext, dtSec?: number): void {\n    if (ctx.worldMaps.length > 0) {\n      // SWS-04 + Phase 1/2 Multi-Map Scene Graph: shared chunked world terrain +\n      // smooth `detailWeight` crossfade with ZERO clearRoot() calls during zoom/navigation.\n      ctx.root.visible = false;\n      ctx.multiMap.rootGroup.visible = true;\n      if (ctx.needReapplyTerraConaOverride) {\n        ctx.needReapplyTerraConaOverride = false;\n        ctx.applyTerraConaWorldOverride();\n      }\n      const w = Math.max(1, ctx.config.canvas.clientWidth || 1280);\n      const h = Math.max(1, ctx.config.canvas.clientHeight || 800);\n      const camState = ctx.getWorldCameraState();\n      const streamingBudget = resolveAtlasStreamingBudget(ctx.presetId, ctx.worldMaps.length);\n      const nextPlan = buildAtlasWorldScenePlan({\n        maps: ctx.worldMaps,\n        camera: camState,\n        viewportPx: { width: w, height: h },\n        previousPlan: ctx.worldScenePlan,\n        focusTargetMapId: ctx.focusTargetMapId,\n        config: {\n          maxActiveMaps: streamingBudget.maxActiveMaps,\n          sseRefinePx: streamingBudget.sseRefinePx,\n          sseCoarsenPx: streamingBudget.sseCoarsenPx,\n          sseReplaceParentPx: streamingBudget.sseReplaceParentPx,\n        },\n      });\n      ctx.worldScenePlan = nextPlan;\n      if (nextPlan.activeEditorMapId !== ctx.lastReportedEditorMapId) {\n        ctx.lastReportedEditorMapId = nextPlan.activeEditorMapId;\n        ctx.config.onActiveEditorMapChange?.(nextPlan.activeEditorMapId);\n      }\n      // Editor look/scale may stay outdoor/world while SWS focuses an indoor child map —\n      // derive indoor from the active editor source (Gastraum path).\n      const activeSrc = nextPlan.activeEditorMapId\n        ? ctx.worldSources.get(nextPlan.activeEditorMapId)\n        : undefined;\n      const indoorFocus =\n        activeSrc?.look === 'indoor' ||\n        activeSrc?.mapScale === 'interior' ||\n        ctx.look === 'indoor' ||\n        ctx.mapScale === 'interior';\n      if (ctx.deepIndoorFocus !== indoorFocus) {\n        ctx.deepIndoorFocus = indoorFocus;\n        ctx.applyScaleQualityHints(indoorFocus);\n      } else if (indoorFocus) {\n        ctx.deepIndoorFocus = true;\n      }\n      const lodCtx = ctx.computeEffectiveLodSpan();\n      ctx.lodTier = resolveAtlasGeometryLodTier(lodCtx.span, lodCtx.scale, ctx.presetId, ctx.lodTier);\n      ctx.multiMap.sync({\n        scenePlan: nextPlan,\n        sources: ctx.worldSources,\n        presetId: ctx.presetId,\n        hideRoofs: ctx.hideRoofs,\n        hideRoads: ctx.hideRoads,\n        viewSpan: ctx.view.span,\n        camera: camState,\n        viewportPx: { width: w, height: h },\n        dtSec,\n        // Pause Visumaxx chunk rebuilds + hide landmass while fully indoors (FPS).\n        suspendWorldTerrain: indoorFocus,\n        activeFloorLevel: ctx.activeFloorLevel,\n        lodTier: ctx.lodTier,\n        isPlayerView: ctx.isPlayerView,\n        authScopeKey: ctx.streamingAuthScopeKey,\n        streamingBudget,\n      });\n      ctx.applyStyleToMaterials(true);\n      syncRuntimeCommittedSplineRoads(ctx, ctx.multiMap.worldTerrain.getSource()?.waterLevel ?? 0);\n      ctx.updateSelectionGizmo();\n      return;\n    }\n\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
-      "line": 301,
-      "endLine": 347,
+      "line": 337,
+      "endLine": 383,
       "name": "ensureRuntimeSingleDocScene",
       "text": "export function ensureRuntimeSingleDocScene(ctx: RuntimeSceneSyncContext, key: string, effectiveHideRoofs: boolean): void {\n\n    ctx.clearRoot();\n    const warmWindows = true;\n    const plan = buildAtlasThreeScenePlan(ctx.doc, {\n      mapScale: ctx.mapScale,\n      look: ctx.look,\n      span: ctx.view.span,\n      presetId: ctx.presetId,\n      seed: ctx.seed,\n      hideRoofs: effectiveHideRoofs,\n      hideRoads: ctx.hideRoads,\n      warmWindows,\n      activeFloorLevel: ctx.mapScale === 'interior' ? ctx.activeFloorLevel : null,\n      isPlayerView: ctx.isPlayerView,\n    });\n\n    const mounted = mountAtlasThreeSingleDocScene({\n      plan,\n      root: ctx.root,\n      midDetailGroup: ctx.midDetailGroup,\n      nearDetailGroup: ctx.nearDetailGroup,\n      pickables: ctx.pickables,\n      scatterTierMeshes: ctx.scatterTierMeshes,\n      smokePuffs: ctx.smokePuffs,\n      torchLights: ctx.torchLights,\n      getMaterial: (surfaceKey) => ctx.getMaterial(surfaceKey),\n      waterMat: ctx.envRig.waterMat,\n      aoMat: ctx.envRig.aoMat,\n      mistMat: ctx.envRig.mistMat,\n      haloMat: ctx.envRig.haloMat,\n      presetId: ctx.presetId,\n      deepIndoorFocus: ctx.deepIndoorFocus,\n      look: ctx.look,\n      lightingMode: ctx.lightingMode,\n      isPlayerView: ctx.isPlayerView,\n    });\n    ctx.lodTier = resolveAtlasGeometryLodTier(ctx.view.span, ctx.mapScale, ctx.presetId, ctx.lodTier);\n    ctx.scatterInstanceCount += mounted.scatterInstanceCount;\n    syncRuntimeCommittedSplineRoads(ctx, plan.waterLevel);\n    ctx.applyLodTierVisibility();\n    ctx.plan = plan;\n    ctx.fogOverlayHandle = mounted.fogOverlayHandle;\n    ctx.sceneKey = key;\n    ctx.applyStyleToMaterials();\n    ctx.updateSelectionGizmo();\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
-      "line": 327,
-      "endLine": 327,
+      "line": 363,
+      "endLine": 363,
       "name": "callback",
       "text": "(surfaceKey) => ctx.getMaterial(surfaceKey)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
-      "line": 349,
-      "endLine": 389,
+      "line": 385,
+      "endLine": 425,
       "name": "syncRuntimeActiveCamera",
       "text": "export function syncRuntimeActiveCamera(\n  ctx: RuntimeSceneSyncContext,w: number, h: number): {\n    readonly rig: ReturnType<typeof buildAtlasThreeCameraRig>;\n  } {\n    const aspect = w / Math.max(1, h);\n    const sampledY =\n      ctx.worldMaps.length > 0 ? ctx.multiMap.getActiveEditorElevationY(ctx.view.x, ctx.view.z) : 0;\n    const activeY =\n      ctx.zoomAnchor && Number.isFinite(ctx.view.y) ? ctx.view.y! : sampledY;\n    ctx.groundPlane.constant = -activeY;\n    const rig = buildAtlasThreeCameraRig({ ...ctx.view, y: activeY }, aspect);\n    if (rig.perspective) {\n      const cam =\n        ctx.camera instanceof THREE.PerspectiveCamera\n          ? ctx.camera\n          : new THREE.PerspectiveCamera();\n      cam.fov = rig.fovYDeg;\n      cam.aspect = aspect;\n      cam.near = rig.near;\n      cam.far = rig.far;\n      ctx.camera = cam;\n    } else {\n      const cam =\n        ctx.camera instanceof THREE.OrthographicCamera\n          ? ctx.camera\n          : new THREE.OrthographicCamera();\n      cam.left = -rig.halfWidth;\n      cam.right = rig.halfWidth;\n      cam.top = rig.halfHeight;\n      cam.bottom = -rig.halfHeight;\n      cam.near = rig.near;\n      cam.far = rig.far;\n      ctx.camera = cam;\n    }\n    ctx.camera.position.set(rig.eye[0], rig.eye[1], rig.eye[2]);\n    ctx.camera.up.set(rig.up[0], rig.up[1], rig.up[2]);\n    ctx.camera.lookAt(rig.at[0], rig.at[1], rig.at[2]);\n    ctx.camera.updateProjectionMatrix();\n    ctx.camera.updateMatrixWorld(true);\n    return { rig };\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
-      "line": 391,
-      "endLine": 453,
+      "line": 427,
+      "endLine": 489,
       "name": "syncRuntimeCameraAndLighting",
       "text": "export function syncRuntimeCameraAndLighting(\n  ctx: RuntimeSceneSyncContext,w: number, h: number, elapsedSec: number): void {\n    const { rig } = ctx.syncActiveCamera(w, h);\n    const lodCtx = ctx.computeEffectiveLodSpan();\n    const nextLod = resolveAtlasGeometryLodTier(lodCtx.span, lodCtx.scale, ctx.presetId, ctx.lodTier);\n    if (nextLod !== ctx.lodTier) {\n      ctx.lodTier = nextLod;\n      ctx.applyLodTierVisibility();\n      ctx.renderDirty = true;\n    }\n    const indoor = ctx.deepIndoorFocus || ctx.look === 'indoor' || ctx.mapScale === 'interior';\n    const { rainDirty } = syncAtlasThreeLightingAndSurfaces({\n      w,\n      h,\n      elapsedSec,\n      rigAt: rig.at,\n      rigEye: rig.eye,\n      rigDistance: rig.distance,\n      view: ctx.view,\n      hasWorldMaps: ctx.worldMaps.length > 0,\n      doc: ctx.doc,\n      singleDocMaxElevation: ctx.singleDocMaxElevation,\n      multiMap: ctx.multiMap,\n      plan: ctx.plan,\n      indoor,\n      look: ctx.look,\n      mapScale: ctx.mapScale,\n      showGrid: ctx.showGrid,\n      lightingMode: ctx.lightingMode,\n      styleMode: ctx.styleMode,\n      presetId: ctx.presetId,\n      seed: ctx.seed,\n      atmosphereState: ctx.atmosphereState,\n      referenceImageState: ctx.referenceImageState,\n      referenceImageUrl: ctx.referenceImageUrl,\n      isPlayerView: ctx.isPlayerView,\n      terraConaEnabled: ctx.terraConaEnabled,\n      terraConaMapStyle: ctx.terraConaMapStyle,\n      scene: ctx.scene,\n      renderer: ctx.renderer,\n      sceneBg: ctx.sceneBg,\n      sceneFog: ctx.sceneFog,\n      tmpHorizon: ctx.tmpHorizon,\n      tmpMist: ctx.tmpMist,\n      skyDome: ctx.envRig.skyDome,\n      skyMat: ctx.envRig.skyMat,\n      infiniteOcean: ctx.envRig.infiniteOcean,\n      infiniteMeadow: ctx.envRig.infiniteMeadow,\n      meadowMat: ctx.envRig.meadowMat,\n      gridMesh: ctx.envRig.gridMesh,\n      gridMat: ctx.envRig.gridMat,\n      waterMat: ctx.envRig.waterMat,\n      hemi: ctx.hemi,\n      sun: ctx.sun,\n      fill: ctx.fill,\n      rainSystem: ctx.rainSystem,\n      referenceImageLayer: ctx.referenceImageLayer,\n      smokePuffs: ctx.smokePuffs,\n      torchLights: ctx.torchLights,\n      cache: ctx.lightingCache,\n    });\n    if (rainDirty) ctx.renderDirty = true;\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts",
-      "line": 455,
-      "endLine": 478,
+      "line": 491,
+      "endLine": 514,
       "name": "emitRuntimeProjectedPins",
       "text": "export function emitRuntimeProjectedPins(\n  ctx: RuntimeSceneSyncContext,w: number, h: number): void {\n    if (!ctx.onProjectedPins) return;\n    if (ctx.pins.length === 0) {\n      if (ctx.lastPinEmitKey !== '') {\n        ctx.lastPinEmitKey = '';\n        ctx.onProjectedPins([]);\n      }\n      return;\n    }\n    const { projected, key } = projectAtlasThreePins({\n      pins: ctx.pins,\n      w,\n      h,\n      camera: ctx.camera,\n      viewSpan: ctx.view.span,\n      isWorldMode: ctx.worldMaps.length > 0,\n      multiMap: ctx.multiMap,\n    });\n    if (key !== ctx.lastPinEmitKey) {\n      ctx.lastPinEmitKey = key;\n      ctx.onProjectedPins(projected);\n    }\n  }"
     },

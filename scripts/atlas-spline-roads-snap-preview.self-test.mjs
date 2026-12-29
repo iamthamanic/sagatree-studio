@@ -173,6 +173,13 @@ try {
   // Adversarial domain regressions
   assert.equal(mod.parseAtlasRoadSplineMeta({ kind: ['alley'], curveMode: 'curve', verge: 'cobble', controlPoints: [[0, 0], [10, 10]] }), null, 'non-string kind must be rejected');
   assert.equal(mod.detectAtlasRoadWaterBridges([[0, 0], [50, 0], [100, 0]], 8, (x) => (x === 50 ? 0 : 2), 0).length, 0, 'flat y===waterLevel must NOT emit phantom bridge');
+  // Gentle riverbank regression (Codex P2 5089404595)
+  const gentlePts = mod.sampleAtlasRoadSpline([[0, 0], [100, 0]], 'straight');
+  const gentleY = (x) => Math.abs(x - 50) * 0.05 - 1;
+  const gentleBridges = mod.detectAtlasRoadWaterBridges(gentlePts, 8, gentleY, 0);
+  assert.equal(gentleBridges.length, 1, 'gentle riverbank crossing must search outward to dry abutments');
+  assert.ok(gentleY(gentleBridges[0].startX) > 0.1 && gentleY(gentleBridges[0].endX) > 0.1, 'gentle bridge abutments must both be dry (>0.10)');
+  assert.ok(gentleY(gentleBridges[0].midX) < -0.02, 'gentle bridge midpoint must be wet (<-0.02)');
   const collinear = mod.computeAtlasRoadSnap([100, 50], [[140, 50]], existing.strokes, { snapRadiusWu: 8 });
   assert.equal(collinear.hasSharpCornerWarning, false, 'collinear 180° continuation onto endpoint must NOT trigger acute spike warning');
   assert.equal(moved.strokes[0].roadMeta.terrainBackup, undefined, 'moving control point must drop stale terrainBackup');
