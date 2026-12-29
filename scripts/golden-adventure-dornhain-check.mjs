@@ -32,7 +32,7 @@ mustInclude(
     'buildDornhainInitialAdventureRuntime',
     'dornhainInstantiateCommands',
     'assertGoldenAdventureDornhainIntegrity',
-    'Brenna Sturmfaust',
+    'Brenna Steelsong',
     'stress.death-start',
     'foundationFixtureId',
   ],

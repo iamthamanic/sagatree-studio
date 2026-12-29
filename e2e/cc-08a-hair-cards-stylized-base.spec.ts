@@ -164,7 +164,7 @@ test('CC-08A hair cards render cleanly across short, long, ponytail-tech, beard-
   await ensureLoggedIn(page);
 
   // Mira Kell (feminine): long & ponytail-tech on fair + violet skin
-  await openLibraryCharacter(page, 'Mira Kell');
+  await openLibraryCharacter(page, 'Mira Kelisan');
 
   await selectTrait(page, 'hair', 'long');
   await setSkinHex(page, '#E0AF92');
@@ -190,7 +190,7 @@ test('CC-08A hair cards render cleanly across short, long, ponytail-tech, beard-
   await shot(page, 'mira-ponytail-fair-0deg.png');
 
   // Oren Vask (masculine): ponytail-tech on violet + short & beard-full on fair skin
-  await openLibraryCharacter(page, 'Oren Vask');
+  await openLibraryCharacter(page, 'Oren Vandark');
   await selectTrait(page, 'hair', 'ponytail-tech');
   await setSkinHex(page, '#7B5EA7');
   await frameFace(page, 3);

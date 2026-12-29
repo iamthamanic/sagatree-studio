@@ -170,6 +170,7 @@ const CLASS_I18N_KEY_MAP = new Map<string, LibraryKey>([
   ['rebellin', 'editors.character.archetypeName.rebel'],
   ['diplomat', 'editors.character.archetypeName.diplomat'],
   ['diplomatin', 'editors.character.archetypeName.diplomat'],
+  ['zollgesandter', 'editors.character.archetypeName.diplomat'],
 ]);
 
 export function LibraryCharacterCard({

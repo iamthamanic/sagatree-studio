@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `8e233a8db5b993c2494e9b90ac5bd9fe11bdcdcce3caa9740b3363e7f5b52ae7`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `9a94d4e9aed5808daa74dd74be91a75fafbb1ed1420b565f4a0996f18af1fe44`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -17344,7 +17344,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/use-cases/avatar-presets.ts` | `46491e63ee5eb9deb47920d64c4f1b31fdc5d3d581d221c2191f66efc4cbdae9` |
 | `src/domains/character/use-cases/character-lore-examples.ts` | `df79463c8ceadd59ca98b67286fb9e1c336c27ab32a84b1ab0a140a6ee84f590` |
 | `src/domains/character/use-cases/character-lore-traits.ts` | `6620c55286f3275387a3e86dbe072855d60a5b38f0807e9ea8d4002d4cb7fba0` |
-| `src/domains/character/use-cases/dornhain-pregen-sheets.ts` | `c0c59df30e35a4eaaba21387dc0dc8e9cfeba2ab7d6e90ea8fcea9d73457e59b` |
+| `src/domains/character/use-cases/dornhain-pregen-sheets.ts` | `9b709aa879dab1630e11256e3cfab3607acb577117f439378049845d85ec491a` |
 | `src/domains/character/use-cases/genderReading.ts` | `d138d9b83399edbe8fa12e7a1b44b28eb020063c19aea9143c24cd9d36c83f8a` |
 | `src/domains/character/use-cases/normalize-character.ts` | `06eebcb87d6930a296d413c20ce12422c08f61a4ec80273e3ead2f79771f1da2` |
 | `src/domains/character/use-cases/sagatree-native-gm-presence.ts` | `05252b6954b433b7bc017930a5b4ec3cb430a036b8cafe4fa0a370290eb49675` |
@@ -17406,10 +17406,6 @@ async function invokeHostCharacterLore(
 | `src/domains/rules/sagatree/items/validators.ts` | `257732bceab776a0afc34f01340eb7e47a94b5c9d984ebf3fff8e0bb7c8ff543` |
 | `src/domains/rules/sagatree/skill-progression/index.ts` | `7b4f5f109d49785497b4639a154b6e3856d58e52421befa7fa0ba0a278967cb7` |
 | `src/domains/rules/sagatree/species-trait-options/index.ts` | `b21687494d66c5e5b3e1b791eadf3aa1ecabb9094695768a7961bba8b36730c4` |
-| `src/domains/rules/sagatree/starting-templates/catalog.ts` | `7eb34eaed1ff7e6ccabea5cd8a4631ef135ef83c5a694caecaa8ae23f9907c0f` |
-| `src/domains/rules/sagatree/starting-templates/index.ts` | `6caa69e3a84101614ad55604473dc7838407d98c513c7bccd20dc9f8346d21cf` |
-| `src/domains/rules/sagatree/starting-templates/types.ts` | `c9c79a2284ea49966c4756ca3a2954a9861222fc0a49c59b6e8a371ce192bc6a` |
-| `src/domains/rules/sagatree/starting-templates/validate.ts` | `bb03a23dffac39b6228690dc721caec61e4b0a881e261ca43e4e943e2dac9f4b` |
 | `src/domains/session/contracts/live-session-access.ts` | `5c5fea67625237d0ae703e54e07dceb52d1694df8fe7bab6248b13810f4df411` |
 | `src/domains/session/contracts/session-lifecycle.ts` | `c70eb365aa31906dc8cd8f7a3cc2c5ed1141b5bab8489a1d56ced8a41c1ce5be` |
 | `src/domains/session/media/media-plane-contract.ts` | `7cba204291a86a1159b961048280899541f95c102abad8e2c8f61e7662ba8c1b` |

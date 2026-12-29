@@ -154,7 +154,7 @@ test('CC-08B stacked extreme bust bra clearance, 9-region muscle visibility & EN
   page.on('pageerror', (err) => pageErrors.push(err.message));
 
   // 1. Mira Kell — Stacked extreme bust bra clipping check (114cm chest + 110cm bust + 29cm height + 100% chestMuscle)
-  await openLibraryCharacter(page, 'Mira Kell');
+  await openLibraryCharacter(page, 'Mira Kelisan');
   await setUnderwearMode(page);
   await ensureAccordionOpen(page, 'body', 'chest_back_stomach');
   await setInputValue(page, 'morph-input-chest', '114.0');
@@ -169,7 +169,7 @@ test('CC-08B stacked extreme bust bra clearance, 9-region muscle visibility & EN
   await shot(page, 'mira-extreme-bust-34.png');
 
   // 2. Oren Vask — Independent 9-region muscle visibility checks + buffer diff + reset assertions
-  await openLibraryCharacter(page, 'Oren Vask');
+  await openLibraryCharacter(page, 'Oren Vandark');
   await setUnderwearMode(page);
   await ensureAccordionOpen(page, 'body', 'muscles');
   await expect(page.getByTestId('muscle-visibility-controls')).toBeVisible();
