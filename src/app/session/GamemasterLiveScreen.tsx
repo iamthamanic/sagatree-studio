@@ -51,32 +51,18 @@ import {
   type SessionCharacterSheetEntry,
 } from '../../infrastructure/session/session-character-sheets';
 import {
-  DiceConsole,
-  FullCharacterSheetOverlay,
-  GmGroupCheckPromptCard,
-  GmQuickImproToolbox,
-  InitiativeBar,
-  PlaytableBoard2D,
-  PlaytableGmCarousel,
-  PlaytableGmOverlayControls,
-  PlaytableGmRecordingCard,
-  PlaytableGmWorldFactsCard,
-  PlaytableParticipantTile,
-  PlaytableRoleBanner,
-  PlaytableStageSlot,
-  RollFeed,
+  DiceConsole, FullCharacterSheetOverlay, GmGroupCheckPromptCard, GmQuickImproToolbox,
+  InitiativeBar, PlaytableBoard2D, PlaytableGmCarousel, PlaytableGmOverlayControls,
+  PlaytableGmRecordingCard, PlaytableGmWorldFactsCard, PlaytableParticipantTile,
+  PlaytableRoleBanner, PlaytableStageSlot, RollFeed, SessionTurnTimerPill,
   usePlaytableMembership,
 } from './playtable';
 import {
-  buildGmWebcamParticipants,
-  DEFAULT_OVERLAY_COUNTDOWN_SECONDS,
-  isNavTab,
-  makeGmRollKey,
-  resolveGmOpenSheetState,
-  type NavTab,
-  type ViewAsMode,
+  buildGmWebcamParticipants, DEFAULT_OVERLAY_COUNTDOWN_SECONDS, isNavTab,
+  makeGmRollKey, resolveGmOpenSheetState, type NavTab, type ViewAsMode,
 } from './gm-live-helpers';
 import { useGamemasterLiveBoard } from './useGamemasterLiveBoard';
+import { useGamemasterTurnTimer } from './useGamemasterTurnTimer';
 import { useGamemasterLiveDice } from './useGamemasterLiveDice';
 import { GamemasterLiveActionRail } from './GamemasterLiveActionRail';
 import { GamemasterLiveViewAsCard } from './GamemasterLiveViewAsCard';
@@ -211,17 +197,18 @@ export function GamemasterLiveScreen({
   }, [canUseGmControls, activeProjectId, runtimeSessionId]);
 
   const board = useGamemasterLiveBoard({
-    canUseGmControls,
-    runtimeSessionId,
+    canUseGmControls, runtimeSessionId,
     sharedSource: runtime.state?.gameplay.shared ?? program.shared,
-    applySceneCommand: async (payload, idempotencyKey) => {
-      const next = await runtime.applyCommand({ kind: 'scene', payload, idempotencyKey });
-      return next !== null;
-    },
-    gmSheets,
-    roster: combat.roster,
-    setActiveOverlay,
-    setCountdownSeconds,
+    applySceneCommand: async (payload, idempotencyKey, onError) =>
+      (await runtime.applyCommand({ kind: 'scene', payload, idempotencyKey, onError })) !== null,
+    gmSheets, roster: combat.roster, setActiveOverlay, setCountdownSeconds,
+  });
+  const gmTimer = useGamemasterTurnTimer({
+    canUseGmControls, runtimeSessionId,
+    sharedSource: runtime.state?.gameplay.shared ?? program.shared,
+    serverClockOffsetMs: runtime.serverClockOffsetMs,
+    applyGameplayCommand: async (payload, idempotencyKey) =>
+      (await runtime.applyCommand({ kind: 'gameplay', payload, idempotencyKey })) !== null,
   });
 
   const webcamParticipants = useMemo(
@@ -402,9 +389,10 @@ export function GamemasterLiveScreen({
           className="mt-2 min-h-0 flex-1 overflow-y-auto p-1 data-[state=inactive]:hidden"
         >
           <GmQuickImproToolbox
-            sagaPublicId={sagaPublicId}
-            worldProfileId={worldProfileId}
-            onRevealToParty={knowledge.reveal}
+            sagaPublicId={sagaPublicId} worldProfileId={worldProfileId}
+            turnTimer={gmTimer.turnTimer} serverClockOffsetMs={gmTimer.serverClockOffsetMs}
+            timerBusy={gmTimer.timerBusy} timerError={gmTimer.timerError}
+            onTimerCommand={gmTimer.sendTimerCommand} onRevealToParty={knowledge.reveal}
           />
         </TabsContent>
       </Tabs>
@@ -581,10 +569,11 @@ export function GamemasterLiveScreen({
         data-gm-webcam-strip="v1"
         className="space-y-2 rounded-xl border border-border bg-card p-2.5"
       >
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {t('sagaSession.live.playerWebcamsHeading')}
           </span>
+          <SessionTurnTimerPill timer={gmTimer.turnTimer} serverClockOffsetMs={gmTimer.serverClockOffsetMs} />
           <SessionAvatarStrip
             characters={combat.roster
               .filter((r) => Boolean(r.characterId))

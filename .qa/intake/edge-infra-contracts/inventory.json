@@ -39000,6 +39000,7 @@
         "src/infrastructure/session/media/memory-media-plane-bus.ts",
         "src/infrastructure/session/media/session-media-plane.ts",
         "src/infrastructure/session/session-character-sheets.ts",
+        "src/infrastructure/session/session-clock-offset.ts",
         "src/infrastructure/session/session-lobby-channel.ts",
         "src/infrastructure/session/session-recap-ai-service.ts",
         "src/infrastructure/session/session-recap-service.ts",
@@ -39038,6 +39039,10 @@
           {
             "path": "src/domains/session/contracts/session.types.ts",
             "sha256": "3f2056b6b4cb4ef86dbffd4271482131a3bf4714c3329b8827a067acfde29a04"
+          },
+          {
+            "path": "src/domains/session/contracts/turn-timer.ts",
+            "sha256": "1ac5b7d35dece3b4ee2af2faff8ca09e8b7c01725fef42dff570d47298b2ced9"
           },
           {
             "path": "src/domains/session/media/media-plane-contract.ts",
@@ -39112,6 +39117,10 @@
             "sha256": "991757fabefaa8c229949a7f97f82c6abb7d332b0ac1265f089df2ec96c680cd"
           },
           {
+            "path": "src/infrastructure/session/session-clock-offset.ts",
+            "sha256": "41be55e5a2513575314c664fcee7d71b71bbc2c1dea1bb70825178f5d857fcc0"
+          },
+          {
             "path": "src/infrastructure/session/session-lobby-channel.ts",
             "sha256": "1dec5e7d1f3eb0a53a91b28c458db30bf2f3e4200c27aeafa811139fbf1890ed"
           },
@@ -39125,7 +39134,7 @@
           },
           {
             "path": "src/infrastructure/session/session-runtime-channel.ts",
-            "sha256": "ca5c9d3e3c362aac97992db6f4d55e742b41d54365c673f1eb47896f38dd1ecf"
+            "sha256": "e414876d28c57e70b6e8048e58f6eaa7afaedaecf65aedc77fe4290f38c5f3f5"
           },
           {
             "path": "src/infrastructure/session/session-runtime-service.ts",
@@ -39157,7 +39166,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-session.json",
-      "sourceContractSha256": "9a24c5ba197c39c57e155b4bc574fd00fb0ee7c38108bdb297309724c71e77e4",
+      "sourceContractSha256": "ace9866efaf8d51112c67bb0b03bb2bb4e6ab31a3a66cf0b889f3d99ee13976b",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -39227,8 +39236,8 @@
           "kind": "fetch",
           "name": null,
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 100,
-          "endLine": 105,
+          "line": 120,
+          "endLine": 125,
           "resolution": "dynamic-expression",
           "expression": "fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  })",
           "chain": "fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  })",
@@ -39238,8 +39247,8 @@
           ],
           "enclosingOperation": {
             "path": "src/infrastructure/session/session-runtime-channel.ts",
-            "line": 91,
-            "endLine": 124,
+            "line": 111,
+            "endLine": 144,
             "text": "async function openRuntimeStream(\n  streamUrl: string,\n  lastEventId: string | null,\n  signal: AbortSignal,\n): Promise<Response> {\n  const headers: Record<string, string> = { Accept: 'text/event-stream' };\n  if (lastEventId !== null) {\n    headers['Last-Event-ID'] = lastEventId;\n  }\n  const response = await fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  });\n  if (!response.ok || !response.body) {\n    let detail = '';\n    try {\n      const body: unknown = await response.json();\n      if (body && typeof body === 'object' && 'error' in body) {\n        detail = String((body as { error: unknown }).error);\n      }\n    } catch {\n      /* ignore */\n    }\n    if (response.status === 401 || response.status === 403) {\n      throw new RuntimeStreamAuthError(response.status, detail);\n    }\n    throw new Error(\n      detail ? `Runtime-Stream: ${detail}` : `Runtime-Stream: HTTP ${response.status}`,\n    );\n  }\n  return response;\n}"
           }
         }
@@ -39657,8 +39666,8 @@
           "kind": "fetch",
           "name": null,
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 100,
-          "endLine": 105,
+          "line": 120,
+          "endLine": 125,
           "resolution": "dynamic-expression",
           "expression": "fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  })",
           "chain": "fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  })",
@@ -39668,8 +39677,8 @@
           ],
           "enclosingOperation": {
             "path": "src/infrastructure/session/session-runtime-channel.ts",
-            "line": 91,
-            "endLine": 124,
+            "line": 111,
+            "endLine": 144,
             "text": "async function openRuntimeStream(\n  streamUrl: string,\n  lastEventId: string | null,\n  signal: AbortSignal,\n): Promise<Response> {\n  const headers: Record<string, string> = { Accept: 'text/event-stream' };\n  if (lastEventId !== null) {\n    headers['Last-Event-ID'] = lastEventId;\n  }\n  const response = await fetch(streamUrl, {\n    method: 'GET',\n    credentials: 'include',\n    headers,\n    signal,\n  });\n  if (!response.ok || !response.body) {\n    let detail = '';\n    try {\n      const body: unknown = await response.json();\n      if (body && typeof body === 'object' && 'error' in body) {\n        detail = String((body as { error: unknown }).error);\n      }\n    } catch {\n      /* ignore */\n    }\n    if (response.status === 401 || response.status === 403) {\n      throw new RuntimeStreamAuthError(response.status, detail);\n    }\n    throw new Error(\n      detail ? `Runtime-Stream: ${detail}` : `Runtime-Stream: HTTP ${response.status}`,\n    );\n  }\n  return response;\n}"
           }
         }
@@ -39894,6 +39903,18 @@
           "name": "listSessionCharacterSheets"
         },
         {
+          "path": "src/infrastructure/session/session-clock-offset.ts",
+          "line": 13,
+          "endLine": 33,
+          "name": "recordSessionServerClockSample"
+        },
+        {
+          "path": "src/infrastructure/session/session-clock-offset.ts",
+          "line": 36,
+          "endLine": 39,
+          "name": "getSessionClockOffsetMs"
+        },
+        {
           "path": "src/infrastructure/session/session-lobby-channel.ts",
           "line": 25,
           "endLine": 29,
@@ -39955,80 +39976,86 @@
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 25,
-          "endLine": 29,
+          "line": 19,
+          "endLine": 25,
+          "name": "getSnapshotWithClock"
+        },
+        {
+          "path": "src/infrastructure/session/session-runtime-channel.ts",
+          "line": 39,
+          "endLine": 43,
           "name": "assertHost"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 47,
-          "endLine": 89,
+          "line": 62,
+          "endLine": 109,
           "name": "parseSseRuntimeChunk"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 91,
-          "endLine": 124,
+          "line": 111,
+          "endLine": 144,
           "name": "openRuntimeStream"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 143,
-          "endLine": 303,
+          "line": 163,
+          "endLine": 326,
           "name": "createRuntimeHub"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 157,
-          "endLine": 169,
+          "line": 177,
+          "endLine": 189,
           "name": "applyState"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 170,
-          "endLine": 174,
+          "line": 190,
+          "endLine": 194,
           "name": "refresh"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 175,
-          "endLine": 192,
+          "line": 195,
+          "endLine": 212,
           "name": "dispose"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 195,
-          "endLine": 200,
+          "line": 215,
+          "endLine": 220,
           "name": "stopPollingFallback"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 202,
-          "endLine": 214,
+          "line": 222,
+          "endLine": 233,
           "name": "startPollingFallback"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 216,
-          "endLine": 284,
+          "line": 235,
+          "endLine": 308,
           "name": "startTransport"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 225,
-          "endLine": 281,
+          "line": 244,
+          "endLine": 305,
           "name": "pump"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 309,
-          "endLine": 313,
+          "line": 332,
+          "endLine": 336,
           "name": "publishLocalRuntimeSnapshot"
         },
         {
           "path": "src/infrastructure/session/session-runtime-channel.ts",
-          "line": 319,
-          "endLine": 355,
+          "line": 342,
+          "endLine": 378,
           "name": "subscribeSessionRuntime"
         },
         {
