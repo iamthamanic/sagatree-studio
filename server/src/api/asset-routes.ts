@@ -8,6 +8,7 @@
 import type { Hono } from 'hono';
 import type { Actor, IdentityPorts } from '../modules/identity/index.ts';
 import type { AssetPorts } from '../assets/index.ts';
+import { DEFAULT_ASSET_MAX_BYTES } from '../assets/index.ts';
 import { authDenyStatus } from './errors.ts';
 
 export type AssetHttpDeps = {
@@ -149,6 +150,14 @@ async function readPublishBytes(
   | { ok: false; status: number; error: string }
 > {
   const contentTypeHeader = (c.req.header('content-type') ?? '').toLowerCase();
+  const declaredLen = c.req.header('content-length');
+  if (declaredLen && /^\d+$/.test(declaredLen.trim())) {
+    const n = Number.parseInt(declaredLen.trim(), 10);
+    // Allow base64 + multipart envelope overhead over the 16 MiB store cap, but block huge bodies early.
+    if (Number.isFinite(n) && n > DEFAULT_ASSET_MAX_BYTES * 2) {
+      return { ok: false, status: 413, error: 'bytes-too-large' };
+    }
+  }
 
   if (contentTypeHeader.includes('multipart/form-data')) {
     let body: Record<string, unknown>;
@@ -166,9 +175,9 @@ async function readPublishBytes(
     if (bytes.byteLength === 0) return { ok: false, status: 400, error: 'empty-bytes' };
     const declared =
       typeof blob.type === 'string' && blob.type.trim().length > 0
-        ? blob.type.trim()
-        : typeof body.contentType === 'string'
-          ? body.contentType.trim()
+        ? blob.type.split(';', 1)[0]!.trim().toLowerCase()
+        : typeof body.contentType === 'string' && body.contentType.trim().length > 0
+          ? body.contentType.split(';', 1)[0]!.trim().toLowerCase()
           : 'application/octet-stream';
     const purpose =
       typeof body.purpose === 'string' && body.purpose.trim().length > 0
@@ -203,7 +212,7 @@ async function readPublishBytes(
     if (!bytes) return { ok: false, status: 400, error: 'invalid-bytes' };
     const declared =
       typeof record.contentType === 'string' && record.contentType.trim().length > 0
-        ? record.contentType.trim()
+        ? record.contentType.split(';', 1)[0]!.trim().toLowerCase()
         : 'application/octet-stream';
     const purpose =
       typeof record.purpose === 'string' && record.purpose.trim().length > 0
@@ -333,14 +342,18 @@ export function mountAssetHttpRoutes(app: Hono, deps: AssetHttpDeps): void {
       return c.json({ error: 'not-found' }, 404);
     }
 
+    const responseHeaders: Record<string, string> = {
+      'content-type': got.value.contentType,
+      'content-length': String(got.value.byteSize),
+      'cache-control': 'private, no-store',
+      'x-content-type-options': 'nosniff',
+    };
+    if (!ALLOWED_IMAGE_TYPES.has(got.value.contentType)) {
+      responseHeaders['content-disposition'] = 'attachment';
+    }
     return new Response(got.value.bytes, {
       status: 200,
-      headers: {
-        'content-type': got.value.contentType,
-        'content-length': String(got.value.byteSize),
-        'cache-control': 'private, no-store',
-        'x-content-type-options': 'nosniff',
-      },
+      headers: responseHeaders,
     });
   });
 }

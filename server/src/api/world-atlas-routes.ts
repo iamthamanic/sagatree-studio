@@ -14,6 +14,7 @@ import {
   type AssetPorts,
 } from '../assets/index.ts';
 import { authDenyStatus } from './errors.ts';
+import { readBoundedRequestText } from '../http/request-security.ts';
 
 export type WorldAtlasHttpDeps = {
   readonly identity: IdentityPorts;
@@ -92,16 +93,11 @@ async function resolveWorldActor(
   return { ok: false, status: authDenyStatus(remote.code), error: remote.code };
 }
 
-async function readJsonSafe(c: {
-  req: { json: () => Promise<unknown>; text: () => Promise<string> };
-}): Promise<{ ok: true; body: unknown } | { ok: false }> {
-  try {
-    const text = await c.req.text();
-    if (!text || text.trim().length === 0) return { ok: true, body: {} };
-    return { ok: true, body: JSON.parse(text) as unknown };
-  } catch {
-    return { ok: false };
-  }
+async function readJsonSafe(c: { req: { readonly header: (n: string) => string | undefined; readonly raw: { readonly body: ReadableStream<Uint8Array> | null } } }, maxBytes = 4 * 1024 * 1024): Promise<{ ok: true; body: unknown } | { ok: false; status?: 413 }> {
+  const res = await readBoundedRequestText(c.req, maxBytes, 'Request body too large');
+  if (!res.ok) return { ok: false, status: res.status === 413 ? 413 : undefined };
+  try { return { ok: true, body: res.text.trim().length === 0 ? {} : (JSON.parse(res.text) as unknown) }; }
+  catch { return { ok: false }; }
 }
 
 function worldStatus(error: string): number {
@@ -525,12 +521,8 @@ export function mountWorldAtlasHttpRoutes(app: Hono, deps: WorldAtlasHttpDeps): 
     if (!actorPrecheck.ok) {
       return c.json({ error: actorPrecheck.error }, actorPrecheck.status);
     }
-    const rawLen = Number(c.req.header('content-length') ?? '0');
-    if (Number.isFinite(rawLen) && rawLen > 8192) {
-      return c.json({ error: 'PAYLOAD_TOO_LARGE' }, 413);
-    }
-    const parsed = await readJsonSafe(c);
-    if (!parsed.ok) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    const parsed = await readJsonSafe(c, 8192);
+    if (!parsed.ok) return c.json({ error: parsed.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_PAYLOAD' }, parsed.status ?? 422);
     const body = asRecord(parsed.body);
     const actorResult = await resolveWorldActor(deps, c.req.raw.headers, false, parsed.body);
     if (!actorResult.ok) {

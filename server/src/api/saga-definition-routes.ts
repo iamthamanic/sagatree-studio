@@ -9,6 +9,9 @@ import type { Hono } from 'hono';
 import type { Actor, IdentityPorts } from '../modules/identity/index.ts';
 import type { SagaInfraPorts } from '../application/saga-infra/index.ts';
 import { authDenyStatus } from './errors.ts';
+import { readBoundedRequestText } from '../http/request-security.ts';
+
+const SAGA_JSON_MAX_BYTES = 2 * 1024 * 1024;
 
 export type SagaDefinitionHttpDeps = {
   readonly identity: IdentityPorts;
@@ -71,12 +74,16 @@ async function resolveSagaActor(
 }
 
 async function readJsonSafe(c: {
-  req: { json: () => Promise<unknown>; text: () => Promise<string> };
+  req: {
+    readonly header: (name: string) => string | undefined;
+    readonly raw: { readonly body: ReadableStream<Uint8Array> | null };
+  };
 }): Promise<{ ok: true; body: unknown } | { ok: false }> {
+  const bounded = await readBoundedRequestText(c.req, SAGA_JSON_MAX_BYTES, 'Request body too large');
+  if (!bounded.ok) return { ok: false };
   try {
-    const text = await c.req.text();
-    if (!text || text.trim().length === 0) return { ok: true, body: {} };
-    return { ok: true, body: JSON.parse(text) as unknown };
+    if (!bounded.text || bounded.text.trim().length === 0) return { ok: true, body: {} };
+    return { ok: true, body: JSON.parse(bounded.text) as unknown };
   } catch {
     return { ok: false };
   }

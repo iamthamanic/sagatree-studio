@@ -16,9 +16,25 @@ import {
   type PublishedAsset,
   type ReadAsset,
 } from './internal/local-asset-store.ts';
+import {
+  UPLOAD_CATEGORY_POLICIES,
+  validatedUpload,
+  type UploadCategory,
+  type UploadCategoryPolicy,
+  type ValidatedUploadInput,
+  type ValidatedUploadResult,
+} from './internal/asset-mime-guard.ts';
 
-export type { PublishInput, PublishedAsset, ReadAsset };
-export { DEFAULT_ASSET_MAX_BYTES, LARGE_UPLOAD_MAX_BYTES };
+export type {
+  PublishInput,
+  PublishedAsset,
+  ReadAsset,
+  UploadCategory,
+  UploadCategoryPolicy,
+  ValidatedUploadInput,
+  ValidatedUploadResult,
+};
+export { DEFAULT_ASSET_MAX_BYTES, LARGE_UPLOAD_MAX_BYTES, UPLOAD_CATEGORY_POLICIES, validatedUpload };
 
 export type AssetResult<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: string };
 

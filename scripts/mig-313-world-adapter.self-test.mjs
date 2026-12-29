@@ -452,10 +452,12 @@ try {
   });
   assert(!badPin.ok, 'invalid map-pin MIME rejected');
 
+  const pngBytes = new Uint8Array(256).fill(7);
+  pngBytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
   const pinOk = await adapter.publishWorldAsset(OWNER.actorId, {
     worldProfileId: worldId,
     kind: 'map-pin',
-    bytes: new Uint8Array(256).fill(7),
+    bytes: pngBytes,
     contentType: 'image/png',
   });
   assert(pinOk.ok, `map-pin publish: ${pinOk.ok ? '' : pinOk.error}`);
