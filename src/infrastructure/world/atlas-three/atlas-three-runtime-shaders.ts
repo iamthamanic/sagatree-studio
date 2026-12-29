@@ -536,6 +536,7 @@ uniform vec3 uColor;
 uniform vec2 uFocus;
 uniform float uSpan;
 uniform float uOpacity;
+uniform float uPostFxActive;
 varying vec3 vWorld;
 void main() {
   vec2 coord = vWorld.xz / uStep;
@@ -556,6 +557,10 @@ void main() {
   float finalAlpha = max(minorAlpha, majorAlpha) * distFade;
   if (finalAlpha < 0.025) discard;
   gl_FragColor = vec4(uColor, finalAlpha);
+  if (uPostFxActive < 0.5) {
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
 }`;
 
 export function createRadialSoftTexture(

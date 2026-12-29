@@ -733,6 +733,14 @@ function checkTerraConaCanonicalWorld() {
   );
   execFileSync(
     process.execPath,
+    ['scripts/atlas-1498-s3-impostors-grass-overlays.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+  execFileSync(
+    process.execPath,
     ['scripts/terra-cona-s6-zero-boxes.self-test.mjs'],
     {
       cwd: root,
