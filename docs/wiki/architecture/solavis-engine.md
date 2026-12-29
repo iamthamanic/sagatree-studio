@@ -13,6 +13,7 @@ sources:
   - scripts/solavis-05-hair-shading-msaa-lod.self-test.mjs
   - scripts/solavis-06-soft-toon-outline.self-test.mjs
   - scripts/solavis-07-graphics-building-blocks.self-test.mjs
+  - scripts/solavis-07-world-core.self-test.mjs
   - Issue #1461
   - Issue #1462
   - Issue #1464
@@ -49,6 +50,11 @@ sources:
 - `character-lod.ts` — `SolavisCharacterLodManager` (`LOD0` / `LOD1` / `LOD2`, `evaluateForCamera` + `computeSolavisActorCameraMetrics` with FOV/`actorHeightM` scaling, `NaN` fail-safe to `LOD2`, hysteresis, speaker/focus boost, quality caps `high: 4`, `balanced: 2`, `lite: 1`, shared-material ref-counting, `LOD2 -> LOD1` roughness restore & `reapplyRoot`).
 - `telemetry.ts` — `SolavisFrameTelemetry` ring buffer (skips non-positive/`NaN` frame times, drift-free `avgFrameTimeMs`, `fps`, `maxFrameTimeMs`, `triangles`, `drawCalls`, `textures`, `geometries`, `activeSamples`; requires `preserveRendererInfo: true` on PostFX pipelines).
 - `vfx-pool.ts` — Fixed-capacity `SolavisVfxPool` (`high: 192`, `balanced: 96`, `lite: 0`; `maxActiveEvents: 24`), `mapSagaTreeCoreOutcomeToVfx`, `#21` fracture hook, disabled in `lite` & `prefersReducedMotion`, idempotent `dispose()`.
+- `world-roads.ts` — Terrain-conforming overland road ribbons, sloped dry-bank stone arch bridges with deep vertical piers, subdivided farmland patches, and instanced edge shrubs (PR `#1496`).
+- `world-impostor-forest.ts` — `"The Bubble"` continental impostor forests (`high: 18000`, `balanced: 11000`, `lite: 4200`), crossed 2-plane clusters, sRGB bled canopy silhouette texture, upward-biased normals, dither fade, live `terrainRevKey` resample & idempotent `dispose()` (PR `#1503`).
+- `world-focus-rug.ts` — `"Focus Rug"` near-zoom meadow grass/wildflowers (`high: 2400`, `balanced: 1200`, `lite: 0`), `span < 165 wu`, `prefersReducedMotion` wind gate & smooth idle-loop animation predicate (PR `#1503`).
+- `world-atmosphere.ts` — `computeSolavisWorldAerialPerspective` (strictly `0` in political/top-down/indoor views, oblique depth boost) (PR `#1503`).
+- `world-terrain-scree.ts` — Reusable GLSL mid-slope scree transition helpers (`solavisComputeScreeBand`, `solavisBlendScree`), zero extra `sampler2D` bindings (PR `#1503`).
 
 ## Mandatory Extension Rule
 All future 3D rendering, lighting/IBL, PostFX, audio, stage/director, mood, character-LOD, and VFX capabilities across Atlas, Character, Live Table, Items, and Dungeons **MUST** extend `src/infrastructure/solavis-engine/` and be consumed solely via `src/infrastructure/solavis-engine/index.ts`. Parallel stacks outside Solavis are forbidden and fail `npm run test-gate`.
@@ -67,4 +73,5 @@ All future 3D rendering, lighting/IBL, PostFX, audio, stage/director, mood, char
 - `#1465` (`SOLAVIS-04`): Actors, social gaze, audio lip-sync fallback, 3-tier character LOD & pooled VFX (merged in PR `#1478`, `8376d2d86`).
 - `SOLAVIS-05`: MSAA PostFX (`WebGL2` `min(4, MAX_SAMPLES)` / fallback `0`), stylized hair/beard/eyebrow material factory, live camera-distance/screen-size LOD, and frame/GPU telemetry (merged in PR `#1481`, `f4a042793`).
 - `SOLAVIS-06`: `palworld-overwatch-soft-real` Soft-Toon shading (`soft-toon.ts`), `SkinnedMesh` + morph-target silhouette outline (`outline.ts`), and `hair-material.ts` soft-toon/outline alignment (merged in PR `#1484`, `62b2c7fd1`).
-- `SOLAVIS-07`: Linear-HDR color-grading + diorama tilt-shift, automatic `FXAA` fallback, half-res `GTAOPass`, dynamic resolution scaler, native `CSM` + texel-snapped follow-shadow, procedural cloud shadows & hemispherical octahedral tree impostors for `#1498` (branch `feat/solavis-07-csm-grading-cloudshadows-impostors`).
+- `SOLAVIS-07`: Linear-HDR color-grading + diorama tilt-shift, automatic `FXAA` fallback, half-res `GTAOPass`, dynamic resolution scaler, native `CSM` + texel-snapped follow-shadow, procedural cloud shadows & hemispherical octahedral tree impostors for `#1498` (merged in PR `#1499`, `9726e4a11`).
+- `SOLAVIS-07 World Core`: Continental impostor forests (`"The Bubble"`), near-zoom `Focus Rug`, biome/ocean ground-bounce IBL fallback, oblique aerial perspective, terrain scree GLSL helper, live-terrain impostor resampling, forest-bubble roadside outlier exclusion & active wind animation gating (merged in PR `#1503`, `e880756db`).

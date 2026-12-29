@@ -1,6 +1,6 @@
 ---
 title: Atlas 3D Stack & Terra Cona Slices
-updated: 2026-12-27
+updated: 2026-12-29
 status: active
 sources:
   - docs/architecture/atlas-v2-architecture.md
@@ -125,6 +125,15 @@ World-agnostic city/settlement blueprint system covering all **207 Terra Cona pl
 | Slice 5 | `#1476` (`feffb6030`) | Fixed Apple Metal WebGL `MAX_TEXTURE_IMAGE_UNITS(16)` (`13 → 9` custom terrain samplers, cache key `-v12`), added High-tier Nahzoom `GTAOPass` (`solavis-engine/postfx.ts`, software-GL guard & full material dispose), sky-dome storm clouds (`STORM_DOME_RADIUS = 18500`, `renderOrder = -9`), pooled zero-alloc local particles (embers/snow/spray), wind-animated banners (`prefers-reduced-motion` zeroed), and selective HDR magma/frost/arcane landmark seams |
 | Slice 7 | `feat/atlas-s7-building-variety-rivers-volcano-polish` | Replaced index-modulo `CityBlueprintV1` mapping with versioned FNV-1a/Murmur3 `lot.id` hashing (`CITY_BLUEPRINT_ASSET_MAPPING_VERSION = 2`: `high<balanced` `16/23 → 0/23`, `balanced>70%` `2/23 → 0/23`, Chesterbury `98.1% → 34.2%` max, max preload `7.06 MB`), bumped `TERRA_CONA_RELIEF_REVISION_KEY` to `terra-cona-v8-relief-5`, smoothed all 6 canonical rivers via Catmull-Rom S-meanders + two-stage banks, added sculpted 3D `Der Fusai Vulkan` cone + glowing caldera (`terra-cona-volcano-relief.ts` + `atlas-three-volcano-landmark.ts`, `1,008` tris, `555/555` upward CCW normals, visible on `lite`/`balanced`/`high`), softened Mora See/Fontana mist, fixed diagonal ocean/terrain/shadow striping (`-v15`, 9 samplers intact, domain-warped albedo/normal/roughness), lifted diorama terrain contrast & clustered instanced groves (`high: 1850`, `balanced: 1050`, `lite: 280`). Apple M4 Pro Metal: Dornell `balanced` `60.2 FPS` (`16.6 ms`, `313` calls, `748k` tris), Chesterbury `balanced` `60.2 FPS` (`16.61 ms`, `247` calls, `721k` tris), `lite` `60.1 FPS` (`16.64 ms`). |
 
+## Terra Cona Domain, World-Rules & Solavis-07 Overhaul (Slices A–D)
+
+| Slice | PR | Key Outcome |
+| --- | --- | --- |
+| Slice A | `#1493` (`9af735f7c`) | Renamed `src/domains/world/auenwelt/` → `src/domains/world/terra-cona/`, 1:1 relief calibration (`256×256` `1.28:1`), multi-lobe lakes + 6 continuous widening rivers, v3 building edits & heightfield `projectionVersion: 3` migration |
+| Slice B | `#1496` (`c989b0364`) | World-rules overland road network (`src/infrastructure/solavis-engine/world-roads.ts` barrel + thin `atlas-three-world-roads.ts`), sloped dry-bank stone arch bridges with deep vertical piers, strict road grade (`maxSlope 0.36`), settlement deflection & wet/farmland/world-site exclusions, terrain-conforming farmlands & ecology scatter (`roads=52, bridges=2, farmlands=48, trees=2,758, shrubs=736, 0 violations`) |
+| Slice C | `#1503` (`e880756db`) | Solavis-07 world rendering (`world-impostor-forest.ts`, `world-focus-rug.ts`, `world-atmosphere.ts`, `world-terrain-scree.ts`, ground-bounce IBL fallback in `ibl.ts`): continental `"The Bubble"` impostors resampled on `terrainRevKey` with roadside outlier exclusion, near-zoom `Focus Rug` with `prefersReducedMotion` wind gate & smooth idle-loop rendering, biome/ocean ground-bounce, strictly-`0` political/top-down/indoor aerial perspective, `9+1=10` terrain samplers (`-v18`) |
+| Slice D | `test/atlas-world-rules-visual-qa-and-wiki` | Authenticated `e2e/atlas-world-rules-solavis.spec.ts` covering presets (`Hoch`/`Ausgewogen`/`Sparsam`), lighting (`Tag`/`Abend`/`Nacht`), razor-sharp `Karte`, Dornell/Silvesse/Focus Rug & 5-region visual gallery (`0` console/HTTP errors), plus Solavis/Atlas doc & wiki sync |
+
 ## Related Tests & Pitfalls
 - Product isolated WebGL journey: `scripts/stack-migration-db/atlas-product.spec.ts` (see [`../pitfalls/ci-and-testing.md`](../pitfalls/ci-and-testing.md)).
-- Self-tests: `scripts/atlas-slice1-scale-pbr-nature.self-test.mjs` .. `scripts/atlas-slice5-1429-high-realism.self-test.mjs`, `scripts/atlas-slice7-variety-rivers-volcano.self-test.mjs`, `scripts/atlas-three-workstation.self-test.mjs`, `scripts/atlas-three-authoring-lod.self-test.mjs`.
+- Self-tests: `scripts/atlas-slice1-scale-pbr-nature.self-test.mjs` .. `scripts/atlas-slice5-1429-high-realism.self-test.mjs`, `scripts/atlas-slice7-variety-rivers-volcano.self-test.mjs`, `scripts/terra-cona-map-calibration.self-test.mjs`, `scripts/atlas-world-rules.self-test.mjs`, `scripts/solavis-07-world-core.self-test.mjs`, `scripts/atlas-three-workstation.self-test.mjs`, `scripts/atlas-three-authoring-lod.self-test.mjs`.

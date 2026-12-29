@@ -527,12 +527,20 @@ if (atlasFallbackCount > 0 &&
       break;
     }
   }
+}
+if (atlasFallbackCount > 0 && vAtlasWorldPos.y > 0.05) {
+  vec2 seaUv = (vAtlasWorldPos.xz - atlasFallbackHeightBounds.xy) / atlasFallbackHeightBounds.zw;
+  if (all(greaterThanEqual(seaUv, vec2(0.0))) && all(lessThanEqual(seaUv, vec2(1.0)))) {
+    float seaNormY = texture2D(atlasFallbackHeight, seaUv).r;
+    float seaHeightY = mix(${HEIGHT_TEX_MIN.toFixed(1)}, ${HEIGHT_TEX_MAX.toFixed(1)}, seaNormY);
+    if (seaNormY > 0.0 && seaNormY < 1.0 && seaHeightY <= 0.05 && vAtlasWorldPos.y > seaHeightY + ${FALLBACK_HEIGHT_TOLERANCE.toFixed(8)}) discard;
+  }
 }`,
         );
     }
   };
   mat.customProgramCacheKey = () =>
-    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v18`;
+    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v20`;
   mat.needsUpdate = true;
   return mat;
 }
