@@ -479,19 +479,20 @@ export function wrapCookieAuthHandler(
       if (!response.headersSent && !isNoBody) {
         setHeader('content-length', Buffer.byteLength(body));
       }
-      if (deferredStatus !== null && !response.headersSent) {
+      if (!response.headersSent) {
+        const finalStatus = deferredStatus ?? response.statusCode ?? 200;
         if (deferredHeaders !== undefined && deferredReason !== undefined) {
           writeHead(
-            deferredStatus,
+            finalStatus,
             deferredReason,
             deferredHeaders as Parameters<typeof writeHead>[2],
           );
         } else if (deferredHeaders !== undefined) {
-          writeHead(deferredStatus, deferredHeaders as Parameters<typeof writeHead>[1]);
+          writeHead(finalStatus, deferredHeaders as Parameters<typeof writeHead>[1]);
         } else if (deferredReason !== undefined) {
-          writeHead(deferredStatus, deferredReason);
+          writeHead(finalStatus, deferredReason);
         } else {
-          writeHead(deferredStatus);
+          writeHead(finalStatus);
         }
       }
       return end(body, callback);

@@ -12,6 +12,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -361,6 +362,32 @@ test('wrapCookieAuthHandler persists SQLite IP limits, cross-IP exponential lock
     await hOk(makeMockReq({ ip: '203.0.113.130', body: { email: 'victim@test.local', password: 'ok' } }) as never, okRes as never);
     assert.equal(okRes.statusCode, 200);
     assert.equal(JSON.parse(okRes.body).token, undefined);
+
+    // Real Node HTTP server check: handler using statusCode + setHeader + end() without explicit writeHead()
+    // must still flush a valid HTTP status line & headers (Codex P2 regression test).
+    const hImplicit = wrapCookieAuthHandler(
+      ((_req: http.IncomingMessage, res: http.ServerResponse) => {
+        res.statusCode = 201;
+        res.setHeader('content-type', 'application/json');
+        res.end(JSON.stringify({ ok: true, token: 'strip-me' }));
+      }) as never,
+      'http://127.0.0.1',
+      { db: ctx.db, now: () => now },
+    );
+    const srv = http.createServer((req, res) => {
+      void hImplicit(req, res);
+    });
+    await new Promise<void>((resolve) => srv.listen(0, '127.0.0.1', resolve));
+    try {
+      const addr = srv.address() as { port: number };
+      const resp = await fetch(`http://127.0.0.1:${addr.port}/api/auth/get-session`);
+      assert.equal(resp.status, 201);
+      const parsed = (await resp.json()) as { ok: boolean; token?: string };
+      assert.equal(parsed.ok, true);
+      assert.equal(parsed.token, undefined);
+    } finally {
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
   } finally {
     if (prevMax === undefined) delete process.env.SAGATREE_AUTH_RATE_LIMIT_MAX;
     else process.env.SAGATREE_AUTH_RATE_LIMIT_MAX = prevMax;
