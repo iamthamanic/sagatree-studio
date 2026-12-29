@@ -59,11 +59,11 @@
     },
     {
       "path": "src/domains/character/domain/character.entity.ts",
-      "sha256": "296426ce5455d820d0ae0e249a9fb7c1d832489a603445cb5e38361ca6f1cb84"
+      "sha256": "2c6031358c3628cb43a7d2b1c26937a2b09751e5f1b88942c545a14459a8e0e4"
     },
     {
       "path": "src/domains/character/domain/sagatree-profile.entity.ts",
-      "sha256": "05e8ef0db1b750a537db5ef30456e6e7ec18ce49583d64f3e6c4d296cfde7f2f"
+      "sha256": "9f8865fb212aa85ab894613996fdc37eab3056544528f76dd0784af825f67ec4"
     },
     {
       "path": "src/domains/character/inventory-v2/catalog.ts",
@@ -212,6 +212,22 @@
     {
       "path": "src/domains/resource-id/session-routing.ts",
       "sha256": "8a471af964126b08e663785fec8c260762629d673747ec8b72cec0369b963400"
+    },
+    {
+      "path": "src/domains/rules/sagatree/abilities/catalog.ts",
+      "sha256": "862ddd04f83553be069ef79f8384e272d4af5bad305eac7038ed3df12dfea794"
+    },
+    {
+      "path": "src/domains/rules/sagatree/abilities/index.ts",
+      "sha256": "362fdd9d91de45e97e0e639526a3af75683ba6b934f5a81470331b358d6aae01"
+    },
+    {
+      "path": "src/domains/rules/sagatree/abilities/resolver.ts",
+      "sha256": "908255c5ca8416fd624a932f82f7a094c3c57a3f561a42ae3a306664b7585ee9"
+    },
+    {
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "sha256": "0216183e5d2467ffea33798ebe0065149e1f9685bdb96aff38ac4ecd05f1a5d6"
     },
     {
       "path": "src/domains/rules/sagatree/character-creation/index.ts",
@@ -860,104 +876,104 @@
       "name": "AbilityDto",
       "path": "src/domains/character/domain/character.entity.ts",
       "line": 96,
-      "endLine": 108,
-      "text": "export interface AbilityDto {\n  id: string;\n  name: string;\n  description: string;\n  type: 'combat' | 'magic' | 'skill';\n  cost: number;\n  effect: string;\n  source?: string;\n  rank?: 'I' | 'II' | 'III' | 'IV' | 'V';\n  action_type?: 'Passiv' | 'Hauptaktion' | 'Bewegung' | 'Reaktion';\n  tags?: string[];\n  usage_limit?: string;\n}"
+      "endLine": 110,
+      "text": "export interface AbilityDto {\n  id: string;\n  catalog_id?: string;\n  name: string;\n  description: string;\n  type: 'combat' | 'magic' | 'skill';\n  cost: number;\n  effect: string;\n  source?: string;\n  rank?: 'I' | 'II' | 'III' | 'IV' | 'V';\n  action_type?: 'Passiv' | 'Hauptaktion' | 'Bewegung' | 'Reaktion' | 'Erkundungsaktion';\n  tags?: string[];\n  usage_limit?: string;\n  signature?: boolean;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "ItemType",
       "path": "src/domains/character/domain/character.entity.ts",
-      "line": 110,
-      "endLine": 110,
+      "line": 112,
+      "endLine": 112,
       "text": "export type ItemType = 'weapon' | 'armor' | 'shield' | 'tool' | 'consumable' | 'misc';"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "ItemDto",
       "path": "src/domains/character/domain/character.entity.ts",
-      "line": 112,
-      "endLine": 125,
+      "line": 114,
+      "endLine": 127,
       "text": "export interface ItemDto {\n  id: string;\n  name: string;\n  description: string;\n  type: ItemType;\n  quantity: number;\n  load?: 0 | 1 | 2 | 3;\n  cost?: 0 | 1 | 2 | 3 | 4 | 5;\n  damage?: string;\n  damage_type?: string;\n  protection?: 1 | 2 | 3;\n  minimum_strength?: 1 | 2 | 4;\n  traits?: string[];\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "EmotionProfileDto",
       "path": "src/domains/character/domain/character.entity.ts",
-      "line": 127,
-      "endLine": 131,
+      "line": 129,
+      "endLine": 133,
       "text": "export interface EmotionProfileDto {\n  id: string;\n  name: string;\n  intensity: number;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SagaTreeAttributeAdvancesDto",
       "path": "src/domains/character/domain/sagatree-profile.entity.ts",
-      "line": 21,
-      "endLine": 21,
+      "line": 26,
+      "endLine": 26,
       "text": "export type SagaTreeAttributeAdvancesDto = Partial<Record<8 | 16, SagaTreeAttributeKey>>;"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SagaTreeSpecializationDto",
       "path": "src/domains/character/domain/sagatree-profile.entity.ts",
-      "line": 23,
-      "endLine": 28,
+      "line": 28,
+      "endLine": 33,
       "text": "export interface SagaTreeSpecializationDto {\n  skill: SagaTreeSkillKey;\n  name: string;\n  source?: SagaTreeSpecializationSource;\n  acquiredAtLevel?: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SagaTreeBackgroundDto",
       "path": "src/domains/character/domain/sagatree-profile.entity.ts",
-      "line": 30,
-      "endLine": 41,
+      "line": 35,
+      "endLine": 46,
       "text": "export interface SagaTreeBackgroundDto {\n  name: string;\n  skillPool: SagaTreeSkillKey[];\n  /** Derived from backgroundSkillPoints for UI compatibility — not a skill-progression source of truth. */\n  trainedSkills: SagaTreeSkillKey[];\n  backgroundSkillPoints?: SagaTreeBackgroundSkillPoints;\n  specialization?: SagaTreeSpecializationDto;\n  milieuAccess: string;\n  contact: string;\n  complication: string;\n  communication: string;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SagaTreeSpeciesTraitDetailsDto",
       "path": "src/domains/character/domain/sagatree-profile.entity.ts",
-      "line": 43,
-      "endLine": 43,
+      "line": 48,
+      "endLine": 48,
       "text": "export type SagaTreeSpeciesTraitDetailsDto = Partial<Record<SagaTreeSpeciesTraitKey, string>>;"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SagaTreeSpeciesTraitSource",
       "path": "src/domains/character/domain/sagatree-profile.entity.ts",
-      "line": 45,
-      "endLine": 45,
+      "line": 50,
+      "endLine": 50,
       "text": "export type SagaTreeSpeciesTraitSource = 'species-creation';"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SagaTreeSpeciesTraitInstanceDto",
       "path": "src/domains/character/domain/sagatree-profile.entity.ts",
-      "line": 47,
-      "endLine": 53,
+      "line": 52,
+      "endLine": 58,
       "text": "export interface SagaTreeSpeciesTraitInstanceDto {\n  trait: SagaTreeSpeciesTraitKey;\n  option?: SagaTreeSpeciesTraitOptionKey;\n  legacyDetail?: string;\n  source: SagaTreeSpeciesTraitSource;\n  acquiredAtLevel: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SagaTreeSpeciesProfileDto",
       "path": "src/domains/character/domain/sagatree-profile.entity.ts",
-      "line": 55,
-      "endLine": 58,
+      "line": 60,
+      "endLine": 63,
       "text": "export interface SagaTreeSpeciesProfileDto {\n  name: string;\n  bodyDescription: string;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SagaTreePresetReleaseMode",
       "path": "src/domains/character/domain/sagatree-profile.entity.ts",
-      "line": 60,
-      "endLine": 60,
+      "line": 65,
+      "endLine": 65,
       "text": "export type SagaTreePresetReleaseMode = 'manual' | 'auto';"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SagaTreeProfileDto",
       "path": "src/domains/character/domain/sagatree-profile.entity.ts",
-      "line": 62,
-      "endLine": 80,
-      "text": "export interface SagaTreeProfileDto {\n  archetype?: SagaTreeArchetypeKey;\n  essence?: SagaTreeEssenceKey;\n  speciesTraitInstances: SagaTreeSpeciesTraitInstanceDto[];\n  speciesTraits?: SagaTreeSpeciesTraitKey[];\n  speciesTraitDetails?: SagaTreeSpeciesTraitDetailsDto;\n  speciesProfile?: SagaTreeSpeciesProfileDto;\n  backgroundTemplateId?: string | null;\n  background: SagaTreeBackgroundDto;\n  archetypeTrainingSkill?: SagaTreeSkillKey;\n  freeSkillRanks?: Partial<Record<SagaTreeSkillKey, number>>;\n  skillAdvances?: SagaTreeSkillAdvanceDto[];\n  specializations?: SagaTreeSpecializationRecordDto[];\n  baseAttributes?: CharacterAttributesDto;\n  attributeAdvances?: SagaTreeAttributeAdvancesDto;\n  presetReleaseMode?: SagaTreePresetReleaseMode;\n  drive: number;\n  momentum: number;\n}"
+      "line": 67,
+      "endLine": 89,
+      "text": "export interface SagaTreeProfileDto {\n  archetype?: SagaTreeArchetypeKey;\n  essence?: SagaTreeEssenceKey;\n  speciesTraitInstances: SagaTreeSpeciesTraitInstanceDto[];\n  speciesTraits?: SagaTreeSpeciesTraitKey[];\n  speciesTraitDetails?: SagaTreeSpeciesTraitDetailsDto;\n  speciesProfile?: SagaTreeSpeciesProfileDto;\n  backgroundTemplateId?: string | null;\n  background: SagaTreeBackgroundDto;\n  archetypeTrainingSkill?: SagaTreeSkillKey;\n  freeSkillRanks?: Partial<Record<SagaTreeSkillKey, number>>;\n  skillAdvances?: SagaTreeSkillAdvanceDto[];\n  specializations?: SagaTreeSpecializationRecordDto[];\n  baseAttributes?: CharacterAttributesDto;\n  attributeAdvances?: SagaTreeAttributeAdvancesDto;\n  presetReleaseMode?: SagaTreePresetReleaseMode;\n  abilityCatalogVersion?: typeof SAGATREE_ABILITY_CATALOG_VERSION;\n  abilitySetting?: SagaTreeAbilitySettingKey;\n  level1EssenceAbilityId?: string;\n  abilityChoicesByLevel?: SagaTreeAbilityChoicesByLevel;\n  drive: number;\n  momentum: number;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -1806,6 +1822,166 @@
       "line": 19,
       "endLine": 24,
       "text": "export type LiveViewTarget =\n  | { kind: 'gamemaster' }\n  | { kind: 'player'; characterPublicId: string }\n  | { kind: 'player-resolve' }\n  | { kind: 'display' }\n  | { kind: 'forbidden'; reason: string };"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "MaterializedAbilityDtoShape",
+      "path": "src/domains/rules/sagatree/abilities/resolver.ts",
+      "line": 35,
+      "endLine": 49,
+      "text": "export interface MaterializedAbilityDtoShape {\n  id: string;\n  catalog_id?: string;\n  name: string;\n  description: string;\n  type: 'combat' | 'magic' | 'skill';\n  cost: number;\n  effect: string;\n  source?: string;\n  rank?: SagaTreeAbilityRomanRank;\n  action_type?: SagaTreeAbilityActionType;\n  tags?: string[];\n  usage_limit?: string;\n  signature?: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "PriorAbilityEntry",
+      "path": "src/domains/rules/sagatree/abilities/resolver.ts",
+      "line": 113,
+      "endLine": 117,
+      "text": "interface PriorAbilityEntry {\n  id: string;\n  source: SagaTreeAbilitySourceKey;\n  rank: number;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaTreeAbilitySettingKey",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 15,
+      "endLine": 15,
+      "text": "export type SagaTreeAbilitySettingKey = (typeof SAGATREE_ABILITY_SETTINGS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaTreeAbilitySourceKey",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 17,
+      "endLine": 17,
+      "text": "export type SagaTreeAbilitySourceKey = SagaTreeArchetypeKey | SagaTreeEssenceKey;"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaTreeAbilitySourceType",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 18,
+      "endLine": 18,
+      "text": "export type SagaTreeAbilitySourceType = 'archetype' | 'essence';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaTreeAbilityRank",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 19,
+      "endLine": 19,
+      "text": "export type SagaTreeAbilityRank = 1 | 2 | 3 | 4 | 5;"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaTreeAbilityRomanRank",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 20,
+      "endLine": 20,
+      "text": "export type SagaTreeAbilityRomanRank = 'I' | 'II' | 'III' | 'IV' | 'V';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaTreeAbilityActionType",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 21,
+      "endLine": 26,
+      "text": "export type SagaTreeAbilityActionType =\n  | 'Passiv'\n  | 'Reaktion'\n  | 'Hauptaktion'\n  | 'Bewegung'\n  | 'Erkundungsaktion';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaTreeAbilityLevelSlot",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 31,
+      "endLine": 31,
+      "text": "export type SagaTreeAbilityLevelSlot = (typeof SAGATREE_ABILITY_PROGRESSION_LEVELS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaTreeAbilityChoicesByLevel",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 33,
+      "endLine": 33,
+      "text": "export type SagaTreeAbilityChoicesByLevel = Partial<Record<SagaTreeAbilityLevelSlot, string>>;"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeAbilityVariantGates",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 35,
+      "endLine": 42,
+      "text": "export interface SagaTreeAbilityVariantGates {\n  magic_min: number;\n  technology_min: number;\n  advanced_technology?: boolean;\n  requires_binding: boolean;\n  extraordinary_biology: boolean;\n  fiction_approval: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeAbilityVariant",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 44,
+      "endLine": 48,
+      "text": "export interface SagaTreeAbilityVariant {\n  name: string;\n  interpretation: string;\n  gates: SagaTreeAbilityVariantGates;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeAbilityCheck",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 50,
+      "endLine": 55,
+      "text": "export interface SagaTreeAbilityCheck {\n  type: 'power' | 'skill' | 'weapon';\n  skill?: string;\n  attribute?: string;\n  resistance?: string;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeFixedCoreAbility",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 57,
+      "endLine": 64,
+      "text": "export interface SagaTreeFixedCoreAbility {\n  id: string;\n  source: SagaTreeArchetypeKey;\n  name: string;\n  effect: string;\n  rank: 1;\n  fixed: true;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeSelectableAbility",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 66,
+      "endLine": 92,
+      "text": "export interface SagaTreeSelectableAbility {\n  id: string;\n  source: SagaTreeAbilitySourceKey;\n  sourceType: SagaTreeAbilitySourceType;\n  rank: SagaTreeAbilityRank;\n  rankName: string;\n  minimumLevel: number;\n  minimumLowerSourceAbilities: number;\n  name: string;\n  kind: string;\n  actionType: SagaTreeAbilityActionType;\n  trigger: string;\n  targetCount: number;\n  targetGroup: string;\n  range: string | number;\n  duration: string;\n  limit: string;\n  signature: boolean;\n  check: SagaTreeAbilityCheck | null;\n  checkDescription: string | null;\n  effect: string;\n  failure: string;\n  requirements: readonly string[];\n  scaling: string;\n  params: Readonly<Record<string, unknown>>;\n  variants: Readonly<Record<SagaTreeAbilitySettingKey, SagaTreeAbilityVariant>>;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeDevelopmentPath",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 94,
+      "endLine": 105,
+      "text": "export interface SagaTreeDevelopmentPath {\n  id: string;\n  name: string;\n  setting: SagaTreeAbilitySettingKey;\n  archetype: SagaTreeArchetypeKey;\n  essence: SagaTreeEssenceKey;\n  recommendedSkills: readonly string[];\n  focus: string;\n  level1EssenceAbilityId: string;\n  choicesByLevel: Partial<Record<`${SagaTreeAbilityLevelSlot}`, string>>;\n  availablePoolIds: readonly string[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeAbilityCatalogRules",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 107,
+      "endLine": 114,
+      "text": "export interface SagaTreeAbilityCatalogRules {\n  combat_signature_limit_per_character_per_scene: number;\n  shared_successful_catalog_heals_per_target_per_scene: number;\n  summon_autonomous_actions: number;\n  summon_max_commands_per_scene: number;\n  requires_active_weltprofil: boolean;\n  no_new_core_essence_skill: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeAbilityBuildState",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 116,
+      "endLine": 121,
+      "text": "export interface SagaTreeAbilityBuildState {\n  abilityCatalogVersion?: typeof SAGATREE_ABILITY_CATALOG_VERSION;\n  abilitySetting?: SagaTreeAbilitySettingKey;\n  level1EssenceAbilityId?: string;\n  abilityChoicesByLevel?: SagaTreeAbilityChoicesByLevel;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeAbilityEligibilityResult",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 123,
+      "endLine": 133,
+      "text": "export interface SagaTreeAbilityEligibilityResult {\n  eligible: boolean;\n  reason?:\n    | 'unknown-ability'\n    | 'source-locked'\n    | 'duplicate'\n    | 'level-locked'\n    | 'rank-prerequisites';\n  requiredLowerCount?: number;\n  currentLowerCount?: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeAbilityBuildValidationResult",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 135,
+      "endLine": 139,
+      "text": "export interface SagaTreeAbilityBuildValidationResult {\n  valid: boolean;\n  errors: string[];\n  resolvedIds: string[];\n}"
     },
     {
       "kind": "TypeAliasDeclaration",

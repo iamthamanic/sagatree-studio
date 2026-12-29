@@ -29772,11 +29772,11 @@
           },
           {
             "path": "src/domains/character/domain/character.entity.ts",
-            "sha256": "296426ce5455d820d0ae0e249a9fb7c1d832489a603445cb5e38361ca6f1cb84"
+            "sha256": "2c6031358c3628cb43a7d2b1c26937a2b09751e5f1b88942c545a14459a8e0e4"
           },
           {
             "path": "src/domains/character/domain/sagatree-profile.entity.ts",
-            "sha256": "05e8ef0db1b750a537db5ef30456e6e7ec18ce49583d64f3e6c4d296cfde7f2f"
+            "sha256": "9f8865fb212aa85ab894613996fdc37eab3056544528f76dd0784af825f67ec4"
           },
           {
             "path": "src/domains/character/index.ts",
@@ -30036,7 +30036,7 @@
           },
           {
             "path": "src/domains/character/use-cases/assert-character-persistence.ts",
-            "sha256": "fd03cc2ee269937de791ed8be8d77561fa800b127d1bb22a2006f50ecb92dc55"
+            "sha256": "d4e700ef5d5b083114b2b5873f05db31853f1c64776eb49edc1f5efadb57b081"
           },
           {
             "path": "src/domains/character/use-cases/avatar-presets.ts",
@@ -30060,7 +30060,7 @@
           },
           {
             "path": "src/domains/character/use-cases/normalize-character.ts",
-            "sha256": "1078d6a184e6896afc6db12d3d585d3150252e360ad5d79596f539b12558f97d"
+            "sha256": "06eebcb87d6930a296d413c20ce12422c08f61a4ec80273e3ead2f79771f1da2"
           },
           {
             "path": "src/domains/character/use-cases/sagatree-native-gm-presence.ts",
@@ -30237,6 +30237,22 @@
           {
             "path": "src/domains/resource-id/session-routing.ts",
             "sha256": "8a471af964126b08e663785fec8c260762629d673747ec8b72cec0369b963400"
+          },
+          {
+            "path": "src/domains/rules/sagatree/abilities/catalog.ts",
+            "sha256": "862ddd04f83553be069ef79f8384e272d4af5bad305eac7038ed3df12dfea794"
+          },
+          {
+            "path": "src/domains/rules/sagatree/abilities/index.ts",
+            "sha256": "362fdd9d91de45e97e0e639526a3af75683ba6b934f5a81470331b358d6aae01"
+          },
+          {
+            "path": "src/domains/rules/sagatree/abilities/resolver.ts",
+            "sha256": "908255c5ca8416fd624a932f82f7a094c3c57a3f561a42ae3a306664b7585ee9"
+          },
+          {
+            "path": "src/domains/rules/sagatree/abilities/types.ts",
+            "sha256": "0216183e5d2467ffea33798ebe0065149e1f9685bdb96aff38ac4ecd05f1a5d6"
           },
           {
             "path": "src/domains/rules/sagatree/attribute-progression/index.ts",
@@ -30932,7 +30948,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "ed4f1f72879c0684579681bf04293ba9a70f296d0dd661be3d091342a0d630d0",
+      "sourceContractSha256": "8e233a8db5b993c2494e9b90ac5bd9fe11bdcdcce3caa9740b3363e7f5b52ae7",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -35581,11 +35597,11 @@
           },
           {
             "path": "src/domains/character/domain/character.entity.ts",
-            "sha256": "296426ce5455d820d0ae0e249a9fb7c1d832489a603445cb5e38361ca6f1cb84"
+            "sha256": "2c6031358c3628cb43a7d2b1c26937a2b09751e5f1b88942c545a14459a8e0e4"
           },
           {
             "path": "src/domains/character/domain/sagatree-profile.entity.ts",
-            "sha256": "05e8ef0db1b750a537db5ef30456e6e7ec18ce49583d64f3e6c4d296cfde7f2f"
+            "sha256": "9f8865fb212aa85ab894613996fdc37eab3056544528f76dd0784af825f67ec4"
           },
           {
             "path": "src/domains/character/inventory-v2/catalog.ts",
@@ -35734,6 +35750,22 @@
           {
             "path": "src/domains/resource-id/session-routing.ts",
             "sha256": "8a471af964126b08e663785fec8c260762629d673747ec8b72cec0369b963400"
+          },
+          {
+            "path": "src/domains/rules/sagatree/abilities/catalog.ts",
+            "sha256": "862ddd04f83553be069ef79f8384e272d4af5bad305eac7038ed3df12dfea794"
+          },
+          {
+            "path": "src/domains/rules/sagatree/abilities/index.ts",
+            "sha256": "362fdd9d91de45e97e0e639526a3af75683ba6b934f5a81470331b358d6aae01"
+          },
+          {
+            "path": "src/domains/rules/sagatree/abilities/resolver.ts",
+            "sha256": "908255c5ca8416fd624a932f82f7a094c3c57a3f561a42ae3a306664b7585ee9"
+          },
+          {
+            "path": "src/domains/rules/sagatree/abilities/types.ts",
+            "sha256": "0216183e5d2467ffea33798ebe0065149e1f9685bdb96aff38ac4ecd05f1a5d6"
           },
           {
             "path": "src/domains/rules/sagatree/character-creation/index.ts",
@@ -35921,7 +35953,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-inventory.json",
-      "sourceContractSha256": "331bae337ea4d0b9918e4a320febf50898e92a1d857d3ad7818011a98c7fe125",
+      "sourceContractSha256": "f1ce2ac00a25ee673c0367214d70885e4f0b742fd79efdc956fe13ef161f78b9",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -37553,7 +37585,7 @@
           },
           {
             "path": "src/domains/character/domain/character.entity.ts",
-            "sha256": "296426ce5455d820d0ae0e249a9fb7c1d832489a603445cb5e38361ca6f1cb84"
+            "sha256": "2c6031358c3628cb43a7d2b1c26937a2b09751e5f1b88942c545a14459a8e0e4"
           },
           {
             "path": "src/domains/npc-creature/contracts.ts",
@@ -37753,7 +37785,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-npc-creature.json",
-      "sourceContractSha256": "d812aa536723249b593810225dfcc69584ec936886651cf979e676305d5672f3",
+      "sourceContractSha256": "6e9547656d44a1c7a05ef10e94966b66c84354f25e4567caa1ea7db583c716de",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

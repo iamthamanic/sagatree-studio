@@ -18,7 +18,7 @@ import {
 
 export type ActivityTrackingWindow = Window & { trackActivity?: (description: string) => void };
 export type EditorTab = 'info' | 'values' | 'appearance' | 'inventory' | 'settings';
-export type ValuesSubTab = 'attributes' | 'background' | 'details' | 'archetype' | 'essenz';
+export type ValuesSubTab = 'attributes' | 'background' | 'details' | 'archetype' | 'essenz' | 'abilities';
 export type SettingsSubTab = 'statistics' | 'preset';
 export type ValidationProblem = { tab: EditorTab; message: string; valuesSubTab?: ValuesSubTab };
 export type SkillSlot = SagaTreeSkillKey | '';
@@ -43,7 +43,7 @@ export function isEditorTab(value: string): value is EditorTab {
 }
 
 export function isValuesSubTab(value: string): value is ValuesSubTab {
-  return value === 'attributes' || value === 'background' || value === 'details' || value === 'archetype' || value === 'essenz';
+  return value === 'attributes' || value === 'background' || value === 'details' || value === 'archetype' || value === 'essenz' || value === 'abilities';
 }
 
 export function isSettingsSubTab(value: string): value is SettingsSubTab {

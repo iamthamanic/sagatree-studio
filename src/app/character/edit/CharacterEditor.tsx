@@ -18,10 +18,9 @@ import { AvatarCreatorStylePanels } from '../avatar/AvatarCreatorStylePanels';
 import { BaseBodyMorphFixture } from '../avatar/BaseBodyMorphFixture';
 import { AvatarMorphEditorPanels } from '../avatar/AvatarMorphEditorPanels';
 import { isLegacyHornEarsTraitId, isMeshyAvatarJobBusy, type AvatarRigAnalysisResult, type AvatarTraitGroupId } from '../../../domains/character/avatar';
-import { useCharacterAvatarEditor } from './useCharacterAvatarEditor';
+import { useCharacterAvatarEditor } from './useCharacterAvatarEditor'; import { useCharacterAbilityBuild } from './useCharacterAbilityBuild';
 import { characterService } from '../../../infrastructure/character/character-service';
 import type {
-  AbilityDto,
   CharacterAttributesDto,
   CharacterGenderReading,
   SagaTreeProfileDto,
@@ -40,7 +39,7 @@ import {
   SpeciesTraitsPanel,
 } from '../creation';
 import {
-  CharacterInventoryV2Panel,
+  CharacterAbilitiesPanel, CharacterInventoryV2Panel,
   CharacterNotesSection,
   CharacterPresetPanel,
   CharacterStatisticsPanel,
@@ -261,10 +260,8 @@ export function CharacterEditor() {
     [archetypeTrainingSkill, backgroundSkillPoints, freeSkillRanks, skillAdvances, specializations],
   );
   const finalSkillRanks = useMemo(() => resolveSagaTreeSkillRanksSafe(skillBuild, characterLevel), [characterLevel, skillBuild]);
-  const abilities = useMemo<AbilityDto[]>(() => {
-    if (!archetype) return [];
-    return [{ id: `sagatree-core-${archetype.value}`, name: archetype.coreAbility.name, description: archetype.coreAbility.description, type: archetype.value === 'fighter' ? 'combat' : 'skill', cost: 0, effect: archetype.coreAbility.effect, source: archetype.label, rank: archetype.coreAbility.rank, action_type: archetype.coreAbility.actionType }];
-  }, [archetype]);
+  const abilityBuild = useCharacterAbilityBuild({ archetype: characterArchetype, essence: essenceProfile, level: characterLevel, onDirty: () => setSagaTreeDirty(true) });
+  const { abilities } = abilityBuild;
 
   const freeSkillPointsUsed = useMemo(() => sagaTreeSkillDefinitions.reduce((sum, skill) => sum + freeSkillRanks[skill.key], 0), [freeSkillRanks]);
   const skillCap = getSagaTreeSkillCap(characterLevel);
@@ -357,6 +354,7 @@ export function CharacterEditor() {
     attributes: attributeDistributionValid && skillsComplete,
     background: backgroundComplete,
     details: Boolean(notes.trim()) || personalityTraits.length > 0 || ideals.length > 0 || bonds.length > 0 || flaws.length > 0,
+    abilities: Boolean(characterArchetype && abilityBuild.level1EssenceAbilityId),
   };
 
   const collectValidationProblems = (): ValidationProblem[] =>
@@ -416,7 +414,7 @@ export function CharacterEditor() {
     specializations: specializations.length > 0 ? specializations : undefined,
     baseAttributes,
     attributeAdvances,
-    presetReleaseMode,
+    presetReleaseMode, ...abilityBuild.profileFields,
     drive: 3,
     momentum: 0,
   });
@@ -445,7 +443,7 @@ export function CharacterEditor() {
     setComplication(h.complication); setCommunication(h.communication);
     hydrateInventory({ inventory: payload.inventory, inventoryV2: payload.inventoryV2, abstractResources: payload.abstractResources });
     setBackgroundStory(h.backgroundStory); setPersonalityTraits(h.personalityTraits); setIdeals(h.ideals);
-    setBonds(h.bonds); setFlaws(h.flaws); setNotes(h.notes); setPresetReleaseMode(h.presetReleaseMode);
+    setBonds(h.bonds); setFlaws(h.flaws); setNotes(h.notes); setPresetReleaseMode(h.presetReleaseMode); abilityBuild.hydrateFromProfile(payload.profile);
     hydrateAvatarFromAppearance(payload.appearance, payload.portraitUrl);
     setSavedCharacterId(payload.savedCharacterId); setPersistedLevel(payload.persistedLevel);
     setValidationAttempted(h.validationAttempted); clearCharacterEditorBootstrap();
@@ -506,7 +504,7 @@ export function CharacterEditor() {
     if (!isCharacterRulesetKey(value)) return;
     const next = value === 'dnd-5.5e' ? 'dnd-5.5e' : 'sagatree-core';
     if (next === ruleset) return;
-    setRuleset(next); setCharacterArchetype(undefined); setEssenceProfile(undefined);
+    setRuleset(next); setCharacterArchetype(undefined); setEssenceProfile(undefined); abilityBuild.resetForArchetypeOrEssence();
     setArchetypeTrainingSkill(undefined); setFreeSkillRanks(createEmptySagaTreeSkillRanks());
     setSkillAdvances([]); setSpecializations([]); setBackgroundTemplateId(undefined);
     resetBackgroundMechanics(); setMilieuAccess(''); setContact(''); setComplication(''); setCommunication('');
@@ -517,12 +515,13 @@ export function CharacterEditor() {
 
   const handleArchetypeChange = (value: string) => {
     if (!isSagaTreeArchetypeKey(value)) return;
+    if (value !== characterArchetype) abilityBuild.resetForArchetypeOrEssence();
     setCharacterArchetype(value);
     if (archetypeTrainingSkill && !getSagaTreeArchetype(value)?.skills.includes(archetypeTrainingSkill)) {
       setArchetypeTrainingSkill(undefined);
     }
   };
-  const handleEssenceChange = (value: string) => { if (isSagaTreeEssenceKey(value)) setEssenceProfile(value); };
+  const handleEssenceChange = (value: string) => { if (!isSagaTreeEssenceKey(value)) return; if (value !== essenceProfile) abilityBuild.resetForArchetypeOrEssence(); setEssenceProfile(value); };
 
   const applyBackgroundSpecialization = (skill: SkillSlot, name: string) => {
     setSpecializationSkill(skill);
@@ -850,12 +849,13 @@ export function CharacterEditor() {
 
               <TabsContent value="values" className="space-y-6">
                 <Tabs value={activeValuesSubTab} onValueChange={handleValuesSubTabChange}>
-                  <TabsList className="grid h-auto w-full grid-cols-2 gap-1 @[340px]/controls:grid-cols-3 @[560px]/controls:grid-cols-5">
-                    <TabsTrigger value="archetype" className={cn('px-2 py-2 text-xs md:px-3 md:text-sm', valuesSubGapClass('archetype'))}><span className="inline-flex items-center gap-1.5">{t('editors.character.subTabs.archetype')}{valuesSubTabComplete.archetype ? <CheckCircle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" /> : <IncompleteTabHint label={t('editors.character.subTabs.archetype')} messages={messagesForValuesSubTab('archetype')} />}</span></TabsTrigger>
-                    <TabsTrigger value="essenz" className={cn('px-2 py-2 text-xs md:px-3 md:text-sm', valuesSubGapClass('essenz'))}><span className="inline-flex items-center gap-1.5">{t('editors.character.subTabs.essence')}{valuesSubTabComplete.essenz ? <CheckCircle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" /> : <IncompleteTabHint label={t('editors.character.subTabs.essence')} messages={messagesForValuesSubTab('essenz')} />}</span></TabsTrigger>
-                    <TabsTrigger value="attributes" className={cn('px-2 py-2 text-xs md:px-3 md:text-sm', valuesSubGapClass('attributes'))}><span className="inline-flex items-center gap-1.5">{t('editors.character.subTabs.attributes')}{valuesSubTabComplete.attributes ? <CheckCircle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" /> : <IncompleteTabHint label={t('editors.character.subTabs.attributes')} messages={messagesForValuesSubTab('attributes')} />}</span></TabsTrigger>
-                    <TabsTrigger value="background" className={cn('px-2 py-2 text-xs md:px-3 md:text-sm', valuesSubGapClass('background'))}><span className="inline-flex items-center gap-1.5">{t('editors.character.subTabs.background')}{valuesSubTabComplete.background ? <CheckCircle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" /> : <IncompleteTabHint label={t('editors.character.subTabs.background')} messages={messagesForValuesSubTab('background')} />}</span></TabsTrigger>
-                    <TabsTrigger value="details" className={cn('px-2 py-2 text-xs md:px-3 md:text-sm', valuesSubGapClass('details'))}><span className="inline-flex items-center gap-1.5">{t('editors.character.subTabs.details')}{valuesSubTabComplete.details ? <CheckCircle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" /> : null}</span></TabsTrigger>
+                  <TabsList className="grid h-auto w-full grid-cols-2 gap-1 @[340px]/controls:grid-cols-3">
+                    <TabsTrigger value="archetype" className={cn('px-2 py-2 text-xs @[680px]/controls:px-3 @[680px]/controls:text-sm', valuesSubGapClass('archetype'))}><span className="inline-flex items-center gap-1.5">{t('editors.character.subTabs.archetype')}{valuesSubTabComplete.archetype ? <CheckCircle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" /> : <IncompleteTabHint label={t('editors.character.subTabs.archetype')} messages={messagesForValuesSubTab('archetype')} />}</span></TabsTrigger>
+                    <TabsTrigger value="essenz" className={cn('px-2 py-2 text-xs @[680px]/controls:px-3 @[680px]/controls:text-sm', valuesSubGapClass('essenz'))}><span className="inline-flex items-center gap-1.5">{t('editors.character.subTabs.essence')}{valuesSubTabComplete.essenz ? <CheckCircle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" /> : <IncompleteTabHint label={t('editors.character.subTabs.essence')} messages={messagesForValuesSubTab('essenz')} />}</span></TabsTrigger>
+                    <TabsTrigger value="attributes" className={cn('px-2 py-2 text-xs @[680px]/controls:px-3 @[680px]/controls:text-sm', valuesSubGapClass('attributes'))}><span className="inline-flex items-center gap-1.5">{t('editors.character.subTabs.attributes')}{valuesSubTabComplete.attributes ? <CheckCircle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" /> : <IncompleteTabHint label={t('editors.character.subTabs.attributes')} messages={messagesForValuesSubTab('attributes')} />}</span></TabsTrigger>
+                    <TabsTrigger value="abilities" className={cn('px-2 py-2 text-xs @[680px]/controls:px-3 @[680px]/controls:text-sm', valuesSubGapClass('abilities'))}><span className="inline-flex items-center gap-1.5">{t('editors.character.subTabs.abilities')}{valuesSubTabComplete.abilities ? <CheckCircle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" /> : null}</span></TabsTrigger>
+                    <TabsTrigger value="background" className={cn('px-2 py-2 text-xs @[680px]/controls:px-3 @[680px]/controls:text-sm', valuesSubGapClass('background'))}><span className="inline-flex items-center gap-1.5">{t('editors.character.subTabs.background')}{valuesSubTabComplete.background ? <CheckCircle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" /> : <IncompleteTabHint label={t('editors.character.subTabs.background')} messages={messagesForValuesSubTab('background')} />}</span></TabsTrigger>
+                    <TabsTrigger value="details" className={cn('px-2 py-2 text-xs @[680px]/controls:px-3 @[680px]/controls:text-sm', valuesSubGapClass('details'))}><span className="inline-flex items-center gap-1.5">{t('editors.character.subTabs.details')}{valuesSubTabComplete.details ? <CheckCircle className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" /> : null}</span></TabsTrigger>
                   </TabsList>
 
                   <CharacterAttributesTab
@@ -905,6 +905,7 @@ export function CharacterEditor() {
                     <CharacterArchetypePanel selectedArchetype={characterArchetype} onArchetypeChange={handleArchetypeChange} archetypeTrainingSkill={archetypeTrainingSkill} onArchetypeTrainingSkillChange={setArchetypeTrainingSkill} freeRanks={freeSkillRanks} backgroundSkillPoints={backgroundSkillPoints} attributes={attributes} experienceBonus={experienceBonus} />
                   </TabsContent>
                   <TabsContent value="essenz" className="mt-4"><CharacterEssencePanel selectedEssence={essenceProfile} onEssenceChange={handleEssenceChange} /></TabsContent>
+                  <TabsContent value="abilities" className="mt-4"><CharacterAbilitiesPanel archetype={characterArchetype} essence={essenceProfile} level={characterLevel} setting={abilityBuild.abilitySetting} level1EssenceAbilityId={abilityBuild.level1EssenceAbilityId} choicesByLevel={abilityBuild.abilityChoicesByLevel} onSettingChange={abilityBuild.setAbilitySetting} onLevel1EssenceAbilityChange={abilityBuild.setLevel1EssenceAbilityId} onChoiceChange={abilityBuild.setAbilityChoice} onApplyRecommendedPath={abilityBuild.applyRecommendedPath} /></TabsContent>
                 </Tabs>
               </TabsContent>
 

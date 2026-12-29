@@ -80,6 +80,67 @@ function stringField(
   return null;
 }
 
+const ABILITY_VALID_SLOTS = new Set(['2', '4', '6', '8', '10', '12', '14', '16', '18', '20']);
+const ABILITY_VALID_SETTINGS = new Set(['fantasy', 'modern', 'scifi']);
+const ABILITY_FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const ABILITY_ID_RE = /^[a-z0-9][a-z0-9_-]{0,48}$/i;
+
+/** Fail-closed server shape check for optional SagaTree v0.1 ability build fields. */
+export function isValidAbilityBuildShape(
+  level: number,
+  sheet: Readonly<Record<string, unknown>>,
+): boolean {
+  const profileRaw =
+    sheet.sagatreeProfile ?? sheet.sagaTreeProfile ?? sheet.sagatree_profile;
+  if (!profileRaw || typeof profileRaw !== 'object' || Array.isArray(profileRaw)) return true;
+  const profile = profileRaw as Record<string, unknown>;
+  if (
+    profile.abilityCatalogVersion !== undefined &&
+    profile.abilityCatalogVersion !== 'v0.1-playtest'
+  ) {
+    return false;
+  }
+  if (
+    profile.abilitySetting !== undefined &&
+    (typeof profile.abilitySetting !== 'string' ||
+      !ABILITY_VALID_SETTINGS.has(profile.abilitySetting))
+  ) {
+    return false;
+  }
+  const seen = new Set<string>();
+  if (profile.level1EssenceAbilityId !== undefined) {
+    if (
+      typeof profile.level1EssenceAbilityId !== 'string' ||
+      !ABILITY_ID_RE.test(profile.level1EssenceAbilityId.trim()) ||
+      ABILITY_FORBIDDEN_KEYS.has(profile.level1EssenceAbilityId.trim())
+    ) {
+      return false;
+    }
+    seen.add(profile.level1EssenceAbilityId.trim());
+  }
+  if (profile.abilityChoicesByLevel !== undefined) {
+    const raw = profile.abilityChoicesByLevel;
+    if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return false;
+    const proto = Object.getPrototypeOf(raw);
+    if (proto !== Object.prototype && proto !== null) return false;
+    for (const key of Object.keys(raw as Record<string, unknown>)) {
+      if (ABILITY_FORBIDDEN_KEYS.has(key) || !ABILITY_VALID_SLOTS.has(key)) return false;
+      if (Number(key) > level) return false;
+      const val = (raw as Record<string, unknown>)[key];
+      if (
+        typeof val !== 'string' ||
+        !ABILITY_ID_RE.test(val.trim()) ||
+        ABILITY_FORBIDDEN_KEYS.has(val.trim()) ||
+        seen.has(val.trim())
+      ) {
+        return false;
+      }
+      seen.add(val.trim());
+    }
+  }
+  return true;
+}
+
 /** Host parity with supabase/migrations/035_guard_sheet_status_complete.sql (sheet_json). */
 export function isCompleteSheetPayload(
   name: string,
@@ -222,6 +283,9 @@ export class CharacterSheetStore {
     if (sheetStatus === 'complete' && !isCompleteSheetPayload(name, level, sheet)) {
       return { ok: false, error: 'incomplete-sheet' };
     }
+    if (!isValidAbilityBuildShape(level, sheet)) {
+      return { ok: false, error: 'invalid-ability-build' };
+    }
     let portrait: string | null = null;
     if (draft.portraitStoragePath !== undefined && draft.portraitStoragePath !== null) {
       if (typeof draft.portraitStoragePath !== 'string') {
@@ -340,6 +404,11 @@ export class CharacterSheetStore {
         this.#db.exec('ROLLBACK');
         inTx = false;
         return { ok: false, error: 'incomplete-sheet' };
+      }
+      if (!isValidAbilityBuildShape(level, sheet)) {
+        this.#db.exec('ROLLBACK');
+        inTx = false;
+        return { ok: false, error: 'invalid-ability-build' };
       }
       const changed = this.#db
         .prepare(

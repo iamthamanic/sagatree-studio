@@ -2,6 +2,7 @@
  * normalize-character — Pure normalization for character domain payloads.
  * Location: src/domains/character/use-cases/normalize-character.ts
  */
+import { normalizeSagaTreeAbilityBuild } from '../../rules/sagatree/abilities';
 import { getSagaTreeBackgroundTemplate } from '../../rules/sagatree/background-templates';
 import {
   createEmptySagaTreeSkillRanks,
@@ -223,6 +224,7 @@ export function normalizeSagaTreeProfile(value?: Partial<SagaTreeProfileDto> | n
   const skillAdvances = normalizeSkillAdvances(value.skillAdvances);
   const specializations = normalizeSpecializationRecords(value.specializations);
   const hasFreeSkillRanks = sagaTreeSkillDefinitions.some((skill) => (freeSkillRanks[skill.key] ?? 0) > 0);
+  const abilityBuild = normalizeSagaTreeAbilityBuild(value);
   return {
     archetype: value.archetype && isSagaTreeArchetypeKey(value.archetype) ? value.archetype : undefined,
     essence: value.essence && isSagaTreeEssenceKey(value.essence) ? value.essence : undefined,
@@ -236,6 +238,7 @@ export function normalizeSagaTreeProfile(value?: Partial<SagaTreeProfileDto> | n
     ...(specializations.length > 0 ? { specializations } : {}),
     ...(baseAttributes ? { baseAttributes, attributeAdvances } : Object.keys(attributeAdvances).length > 0 ? { attributeAdvances } : {}),
     ...(presetReleaseMode ? { presetReleaseMode } : {}),
+    ...abilityBuild,
     drive: typeof value.drive === 'number' ? clampInteger(value.drive, 0, 5) : 3,
     momentum: typeof value.momentum === 'number' ? clampInteger(value.momentum, 0, 3) : 0,
   };

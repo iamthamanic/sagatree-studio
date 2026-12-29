@@ -200,7 +200,8 @@ requireMatch(formulaPanel, /SAGA_TREE_SPECIALIZATION_BONUS/, 'specialization bon
 requireMatch(formulaPanel, /specialization-situational-bonus/, 'situational specialization bonus shown separately');
 rejectMatch(formulaPanel, /provenanceLegacy|Legacy —/, 'formula panel still has legacy provenance copy');
 rejectMatch(formulaPanel, /checkTotal = attributeValue \+ finalRank \+ appliedEb \+/, 'normal check must not include specialization bonus');
-requireMatch(abilitiesPanel, /Regelgebundene Fähigkeiten/, 'rule-bound abilities panel');
+requireMatch(abilitiesPanel, /domains\/rules\/sagatree\/abilities/, 'rule-bound abilities panel');
+requireMatch(abilitiesPanel, /SAGATREE_ABILITY_CATALOG_VERSION/, 'rule-bound abilities catalog version');
 rejectMatch(abilitiesPanel, /Fähigkeit hinzufügen|setDialogOpen/, 'free-form ability creation remains');
 requireMatch(inventoryLabels, /5 \+ 2 \* strength/, 'SagaTree carrying capacity formula');
 requireMatch(inventorySummary, /Über Traglast: Bewegung −3 m/, 'overload consequences');
