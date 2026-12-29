@@ -3048,6 +3048,14 @@ function checkSolavisSoftToonOutline() {
   });
 }
 
+function checkSolavisGraphicsBuildingBlocks() {
+  console.log('Solavis Graphics Building Blocks (SOLAVIS-07): checking CSM, grading/FXAA/half-res GTAO, dynamic res, cloud shadows & impostors...');
+  execFileSync(process.execPath, ['scripts/solavis-07-graphics-building-blocks.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+}
+
 function checkStabilizationHighBlockers() {
   console.log('Stabilization High-Blockers & Solavis Governance: checking F-01/F-02/F-04/F-06/F-07/F-08 and boundaries...');
   execFileSync(process.execPath, ['scripts/stabilization-high-blockers.self-test.mjs'], {
@@ -4653,6 +4661,7 @@ checkSolavisStageDirector();
 checkSolavisActorsLodVfx();
 checkSolavisHairMsaaLod();
 checkSolavisSoftToonOutline();
+checkSolavisGraphicsBuildingBlocks();
 checkStabilizationHighBlockers();
 checkAvatarTraitLifecycle();
 checkAvatarModularTraits();
