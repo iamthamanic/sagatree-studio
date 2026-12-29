@@ -1546,6 +1546,13 @@ function checkFeHost02SessionHttp() {
     { stdio: 'inherit', cwd: root },
   );
   console.log('OK: mp-d01-srd-52-licensing.self-test');
+  console.log('MP-D02 (#1367): D&D 5e (SRD 5.2.1) kernel rules package self-test...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/mp-d02-dnd5e-srd52-kernel-rules.self-test.mjs'],
+    { stdio: 'inherit', cwd: root },
+  );
+  console.log('OK: mp-d02-dnd5e-srd52-kernel-rules.self-test');
 }
 
 function checkFeHost03WorldHttp() {

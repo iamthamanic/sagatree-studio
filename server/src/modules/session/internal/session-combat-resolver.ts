@@ -636,11 +636,9 @@ export function resolveCombatCommand(input: {
           conditions = Array.isArray(conditionsByCharacter[refId])
             ? readStringArray(conditionsByCharacter[refId])
             : readStringArray(sheet.conditions);
-          initiativeBonus = ruleset.combat.resolvePcInitiativeBonus({
-            perception,
-            awarenessRank,
-            level,
-          });
+          initiativeBonus = ruleset.key === 'sagatree-core'
+            ? ruleset.combat.resolvePcInitiativeBonus({ perception, awarenessRank, level })
+            : ruleset.combat.initiativeBonus({ ...sheet, level });
           hpByCharacter[refId] = hpCurrent;
           conditionsByCharacter[refId] = conditions;
         }
@@ -704,11 +702,9 @@ export function resolveCombatCommand(input: {
           hpMax = readPcMaxHpFromSheet(sheet, endurance);
           hpCurrent = readPcCurrentHpFromSheet(sheet, hpMax);
           conditions = readStringArray(sheet.conditions);
-          initiativeBonus = ruleset.combat.resolvePcInitiativeBonus({
-            perception,
-            awarenessRank,
-            level,
-          });
+          initiativeBonus = ruleset.key === 'sagatree-core'
+            ? ruleset.combat.resolvePcInitiativeBonus({ perception, awarenessRank, level })
+            : ruleset.combat.initiativeBonus({ ...sheet, level });
           if (isHiddenParticipant(sheet)) {
             hidden = true;
           }
