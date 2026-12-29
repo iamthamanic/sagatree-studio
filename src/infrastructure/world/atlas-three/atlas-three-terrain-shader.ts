@@ -511,30 +511,35 @@ uniform vec4 atlasFallbackHeightBounds;`,
         .replace(
           '#include <clipping_planes_fragment>',
           `#include <clipping_planes_fragment>
-if (atlasFallbackCount > 0 &&
-    all(greaterThanEqual(vAtlasWorldPos.xz, atlasFallbackUnionBounds.xy)) &&
-    all(lessThanEqual(vAtlasWorldPos.xz, atlasFallbackUnionBounds.zw))) {
-  for (int index = 0; index < ${MAX_FALLBACK_REFINEMENTS}; index++) {
-    if (index >= atlasFallbackCount) break;
-    vec4 bounds = atlasFallbackBounds[index];
-    if (all(greaterThanEqual(vAtlasWorldPos.xz, bounds.xy)) &&
-        all(lessThanEqual(vAtlasWorldPos.xz, bounds.zw))) {
-      vec2 uv = (vAtlasWorldPos.xz - atlasFallbackHeightBounds.xy) / atlasFallbackHeightBounds.zw;
-      float normalizedY = texture2D(atlasFallbackHeight, uv).r;
-      float heightY = mix(${HEIGHT_TEX_MIN.toFixed(1)}, ${HEIGHT_TEX_MAX.toFixed(1)}, normalizedY);
-      if (normalizedY > 0.0 && normalizedY < 1.0 &&
-          vAtlasWorldPos.y > heightY + ${FALLBACK_HEIGHT_TOLERANCE.toFixed(8)}) discard;
-      break;
+if (all(greaterThan(atlasFallbackHeightBounds.zw, vec2(0.0)))) {
+  bool matchedFallbackBounds = false;
+  if (atlasFallbackCount > 0 &&
+      all(greaterThanEqual(vAtlasWorldPos.xz, atlasFallbackUnionBounds.xy)) &&
+      all(lessThanEqual(vAtlasWorldPos.xz, atlasFallbackUnionBounds.zw))) {
+    for (int index = 0; index < ${MAX_FALLBACK_REFINEMENTS}; index++) {
+      if (index >= atlasFallbackCount) break;
+      vec4 bounds = atlasFallbackBounds[index];
+      if (all(greaterThanEqual(vAtlasWorldPos.xz, bounds.xy)) &&
+          all(lessThanEqual(vAtlasWorldPos.xz, bounds.zw))) {
+        matchedFallbackBounds = true;
+        vec2 uv = (vAtlasWorldPos.xz - atlasFallbackHeightBounds.xy) / atlasFallbackHeightBounds.zw;
+        float normalizedY = texture2D(atlasFallbackHeight, uv).r;
+        float heightY = mix(${HEIGHT_TEX_MIN.toFixed(1)}, ${HEIGHT_TEX_MAX.toFixed(1)}, normalizedY);
+        if (normalizedY > 0.0 && normalizedY < 1.0 &&
+            vAtlasWorldPos.y > heightY + ${FALLBACK_HEIGHT_TOLERANCE.toFixed(8)}) discard;
+        break;
+      }
     }
-  }
-}
-if (atlasFallbackCount > 0 && vAtlasWorldPos.y > 0.05) {
-  vec2 seaUv = (vAtlasWorldPos.xz - atlasFallbackHeightBounds.xy) / atlasFallbackHeightBounds.zw;
-  if (all(greaterThanEqual(seaUv, vec2(0.0))) && all(lessThanEqual(seaUv, vec2(1.0)))) {
-    float seaNormY = texture2D(atlasFallbackHeight, seaUv).r;
-    float seaHeightY = mix(${HEIGHT_TEX_MIN.toFixed(1)}, ${HEIGHT_TEX_MAX.toFixed(1)}, seaNormY);
-    if (seaNormY > 0.0 && seaNormY < 1.0 && seaHeightY <= 0.05 && vAtlasWorldPos.y > seaHeightY + ${FALLBACK_HEIGHT_TOLERANCE.toFixed(8)}) discard;
-  }
+  }${terraCona ? `
+  if (!matchedFallbackBounds && atlasFallbackCount > 0 && vAtlasWorldPos.y > -0.04) {
+    vec2 seaUv = (vAtlasWorldPos.xz - atlasFallbackHeightBounds.xy) / atlasFallbackHeightBounds.zw;
+    if (all(greaterThanEqual(seaUv, vec2(0.0))) && all(lessThanEqual(seaUv, vec2(1.0)))) {
+      float seaNormY = texture2D(atlasFallbackHeight, seaUv).r;
+      float seaHeightY = mix(${HEIGHT_TEX_MIN.toFixed(1)}, ${HEIGHT_TEX_MAX.toFixed(1)}, seaNormY);
+      if (seaNormY > 0.0 && seaNormY < 1.0 && seaHeightY <= -0.5 &&
+          vAtlasWorldPos.y > seaHeightY + ${FALLBACK_HEIGHT_TOLERANCE.toFixed(8)}) discard;
+    }
+  }` : ''}
 }`,
         );
     }

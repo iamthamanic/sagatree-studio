@@ -11,7 +11,10 @@ sources:
   - src/infrastructure/world/atlas-three/atlas-three-runtime.ts
   - src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts
   - .qa/loc-ratchet.json
-  - PR #1402..#1476
+  - scripts/terra-cona-map-calibration.self-test.mjs
+  - scripts/atlas-world-rules.self-test.mjs
+  - scripts/solavis-07-world-core.self-test.mjs
+  - PR #1402..#1503
 ---
 
 # Atlas 3D Stack & Terra Cona Slices
@@ -40,7 +43,7 @@ All 32 handwritten product files `> 1,200` LOC were decomposed strictly `< 1,000
 
 ## Three.js Infrastructure (`src/infrastructure/world/atlas-three/`)
 
-58 TypeScript modules (`23,581` lines total post Slice 5 `#1476`, all `< 1,000` LOC; `atlas-three-runtime.ts` pinned `<= 941`, `atlas-three-terra-cona.ts` pinned `<= 976`). Core legacy modules listed below, followed by the Slices 1–5 overhaul table:
+61 TypeScript modules (post Slice D; `atlas-three-runtime.ts` pinned `<= 941`, `atlas-three-terra-cona.ts` pinned `<= 976`). Core legacy modules listed below, followed by the Slices 1–5 and Terra Cona Slices A–D overhaul tables:
 
 | Module | Lines | Responsibility |
 | --- | ---: | --- |
@@ -131,8 +134,8 @@ World-agnostic city/settlement blueprint system covering all **207 Terra Cona pl
 | --- | --- | --- |
 | Slice A | `#1493` (`9af735f7c`) | Renamed `src/domains/world/auenwelt/` → `src/domains/world/terra-cona/`, 1:1 relief calibration (`256×256` `1.28:1`), multi-lobe lakes + 6 continuous widening rivers, v3 building edits & heightfield `projectionVersion: 3` migration |
 | Slice B | `#1496` (`c989b0364`) | World-rules overland road network (`src/infrastructure/solavis-engine/world-roads.ts` barrel + thin `atlas-three-world-roads.ts`), sloped dry-bank stone arch bridges with deep vertical piers, strict road grade (`maxSlope 0.36`), settlement deflection & wet/farmland/world-site exclusions, terrain-conforming farmlands & ecology scatter (`roads=52, bridges=2, farmlands=48, trees=2,758, shrubs=736, 0 violations`) |
-| Slice C | `#1503` (`e880756db`) | Solavis-07 world rendering (`world-impostor-forest.ts`, `world-focus-rug.ts`, `world-atmosphere.ts`, `world-terrain-scree.ts`, ground-bounce IBL fallback in `ibl.ts`): continental `"The Bubble"` impostors resampled on `terrainRevKey` with roadside outlier exclusion, near-zoom `Focus Rug` with `prefersReducedMotion` wind gate & smooth idle-loop rendering, biome/ocean ground-bounce, strictly-`0` political/top-down/indoor aerial perspective, `9+1=10` terrain samplers (`-v18`) |
-| Slice D | `test/atlas-world-rules-visual-qa-and-wiki` | Authenticated `e2e/atlas-world-rules-solavis.spec.ts` covering presets (`Hoch`/`Ausgewogen`/`Sparsam`), lighting (`Tag`/`Abend`/`Nacht`), razor-sharp `Karte`, Dornell/Silvesse/Focus Rug & 5-region visual gallery (`0` console/HTTP errors), plus Solavis/Atlas doc & wiki sync |
+| Slice C | `#1503` (`e880756db`) | Solavis-07 world rendering (`src/infrastructure/solavis-engine/{world-impostor-forest,world-focus-rug,world-atmosphere,world-terrain-scree,ibl}.ts` incl. `createSolavisGroundBounceEnvTarget` / `computeSolavisGroundBounceColor`): continental `"The Bubble"` impostors (live `terrainRevKey` resample in `atlas-three-terra-cona-world-foliage.ts`, roadside outlier exclusion), near-zoom `Focus Rug` 3-plane grass tufts (`span < 165 wu`, `prefersReducedMotion` wind gate, active wind-frame scheduling via `hasActiveWindAnimation()` → `needsFullRate`), biome/ocean ground-bounce, zero-output political/top-down/indoor aerial perspective, `9+1=10` terrain samplers |
+| Slice D | `test/atlas-world-rules-visual-qa-and-wiki` | Terra Cona `L0` ocean-bridge shader clipping (`atlas-three-terrain-shader.ts` `-v20`: zero-bounds guard, `!matchedFallbackBounds` branch, `seaHeightY <= -0.5` & `vAtlasWorldPos.y > -0.04`, `fallbackHeightBounds` disposal reset), authenticated `e2e/atlas-world-rules-solavis.spec.ts` covering presets (`Hoch`/`Ausgewogen`/`Sparsam`), lighting (`Tag`/`Abend`/`Nacht`), political `Karte` with zero oblique aerial haze, Dornell/Silvesse/Focus Rug & 5-region visual gallery (`0` console/HTTP errors), regenerated `.qa/` contracts, plus Solavis/Atlas doc & wiki sync |
 
 ## Related Tests & Pitfalls
 - Product isolated WebGL journey: `scripts/stack-migration-db/atlas-product.spec.ts` (see [`../pitfalls/ci-and-testing.md`](../pitfalls/ci-and-testing.md)).

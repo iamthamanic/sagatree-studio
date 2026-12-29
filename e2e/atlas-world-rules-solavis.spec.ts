@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { waitAtlas3dReady } from './helpers/atlas-host';
+import { selectAtlasGraphicsPreset, waitAtlas3dReady } from './helpers/atlas-host';
 import { ensureLoggedIn } from './helpers/auth';
 
 type CameraView = {
@@ -15,22 +15,18 @@ type CameraView = {
 };
 
 type AtlasBridgeState = {
-  readonly renderer: string;
-  readonly presetId?: string;
-  readonly lightingMode?: string;
+  readonly renderer?: string;
   readonly terraCona?: {
     readonly enabled: boolean;
     readonly mapStyle?: 'political' | 'satellite';
     readonly treeCount?: number;
     readonly instanceCount?: number;
-    readonly loadedAssets?: number;
   };
 };
 
 type AtlasWindow = Window & {
   __sagatreeAtlas?: {
     getState(): AtlasBridgeState;
-    getStats?(): { readonly triangles?: number; readonly drawCalls?: number };
     setView(view: Partial<CameraView>, animate?: boolean): void;
   };
 };
@@ -43,21 +39,14 @@ async function waitFrames(page: Page, count = 8): Promise<void> {
   }, count);
 }
 
-const PRESET_LABEL_RE: Readonly<Record<'high' | 'balanced' | 'lite', RegExp>> = {
-  high: /Hoch|High/,
-  balanced: /Ausgewogen|Balanced/,
-  lite: /Sparsam|Lite/,
-};
-
-async function selectGraphicsPreset(page: Page, preset: 'high' | 'balanced' | 'lite'): Promise<void> {
-  const trigger = page.locator('[data-atlas-graphics-preset-select]').first();
-  await expect(trigger).toBeVisible({ timeout: 20_000 });
-  await trigger.click();
-  const option = page.locator(`[data-atlas-graphics-preset-option="${preset}"]`).first();
-  await expect(option).toBeVisible({ timeout: 10_000 });
-  await option.click();
-  await expect(trigger).toContainText(PRESET_LABEL_RE[preset], { timeout: 15_000 });
-  await waitFrames(page, 8);
+async function setToolsDrawerExpanded(page: Page, expanded: boolean): Promise<void> {
+  const toggle = page.locator('[data-atlas-panel-fold="tools"]');
+  await expect(toggle).toBeVisible({ timeout: 15_000 });
+  const isExpanded = (await toggle.getAttribute('aria-expanded')) === 'true';
+  if (isExpanded !== expanded) {
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', String(expanded), { timeout: 10_000 });
+  }
 }
 
 test('Atlas World-Rules & Solavis-07: impostors, focus rug, Karte sharpness, presets & lighting', async ({
@@ -71,6 +60,28 @@ test('Atlas World-Rules & Solavis-07: impostors, focus rug, Karte sharpness, pre
 
   const consoleErrors: string[] = [];
   const httpErrors: string[] = [];
+  let loggedIn = false;
+
+  // Attach strict 0-error listeners before login; allow only pre-login GET /api/whoami 401 probe.
+  page.on('console', (msg) => {
+    if (msg.type() !== 'error') return;
+    const text = msg.text();
+    if (!loggedIn && /401\s*\(Unauthorized\)/i.test(text)) return;
+    consoleErrors.push(text);
+  });
+  page.on('pageerror', (err) => consoleErrors.push(`pageerror: ${err.message}`));
+  page.on('response', (res) => {
+    if (res.status() < 400) return;
+    if (
+      !loggedIn &&
+      res.status() === 401 &&
+      res.request().method() === 'GET' &&
+      /\/api\/whoami(?:\?|$)/.test(res.url())
+    ) {
+      return;
+    }
+    httpErrors.push(`${res.status()} ${res.url()}`);
+  });
 
   const shotDir = process.env.ATLAS_VISUAL_QA_DIR || '';
   if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
@@ -101,21 +112,11 @@ test('Atlas World-Rules & Solavis-07: impostors, focus rug, Karte sharpness, pre
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await ensureLoggedIn(page);
-
-  // Attach strict 0-error listeners after initial pre-login /api/whoami probe finishes
-  page.on('console', (msg) => {
-    if (msg.type() === 'error') consoleErrors.push(msg.text());
-  });
-  page.on('pageerror', (err) => consoleErrors.push(`pageerror: ${err.message}`));
-  page.on('response', (res) => {
-    if (res.status() >= 400) {
-      httpErrors.push(`${res.status()} ${res.url()}`);
-    }
-  });
+  loggedIn = true;
 
   const origin = new URL(page.url()).origin;
   const provRes = await page.request.post('/api/v1/projects/provision-auenwelt', {
-    headers: { Origin: origin },
+    headers: { Origin: origin, 'Content-Type': 'application/json' },
     data: {},
   });
   expect([200, 201], await provRes.text()).toContain(provRes.status());
@@ -128,8 +129,11 @@ test('Atlas World-Rules & Solavis-07: impostors, focus rug, Karte sharpness, pre
   await page.mouse.move(10, 10);
 
   // 1) Genuine graphics switch to `high` (`Hoch`) and continental overview
-  await selectGraphicsPreset(page, 'high');
-  await expect(page.locator('[data-atlas-graphics-preset-select]').first()).toContainText(/Hoch|High/);
+  await selectAtlasGraphicsPreset(page, 'high');
+  await expect(page.locator('[data-atlas-three-workstation]').first()).toBeVisible({
+    timeout: 60_000,
+  });
+  await waitAtlas3dReady(page);
   await setViewAndWait({
     x: 820,
     z: 620,
@@ -140,7 +144,7 @@ test('Atlas World-Rules & Solavis-07: impostors, focus rug, Karte sharpness, pre
   });
   await captureShot('01-overview-high.png', 10);
 
-  // 2) Razor-sharp political `Karte` (zero oblique haze, zero trees)
+  // 2) Political `Karte` (zero oblique aerial haze, zero trees)
   const karteBtn = page.locator('[data-terra-cona-map-style="political"]');
   await karteBtn.click();
   await expect(karteBtn).toHaveAttribute('aria-pressed', 'true');
@@ -163,10 +167,24 @@ test('Atlas World-Rules & Solavis-07: impostors, focus rug, Karte sharpness, pre
   const satBtn = page.locator('[data-terra-cona-map-style="satellite"]');
   await satBtn.click();
   await expect(satBtn).toHaveAttribute('aria-pressed', 'true');
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as AtlasWindow).__sagatreeAtlas?.getState().terraCona?.mapStyle),
+    )
+    .toBe('satellite');
   await setViewAndWait(
     { x: 653.6, z: 354.3, span: 185, yawRad: 0.12, pitchRad: 0.72, mode: 'diorama-oblique' },
     true,
   );
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () => (window as AtlasWindow).__sagatreeAtlas?.getState().terraCona?.treeCount ?? 0,
+        ),
+      { timeout: 30_000 },
+    )
+    .toBeGreaterThan(0);
   await captureShot('03-dornell-silvesse-high.png', 10);
 
   // Near-zoom Focus Rug around Dornell (span < 165 activates Focus Rug)
@@ -181,28 +199,37 @@ test('Atlas World-Rules & Solavis-07: impostors, focus rug, Karte sharpness, pre
     { x: 653.6, z: 354.3, span: 185, yawRad: 0.12, pitchRad: 0.72, mode: 'diorama-oblique' },
     true,
   );
-  await selectGraphicsPreset(page, 'balanced');
-  await expect(page.locator('[data-atlas-graphics-preset-select]').first()).toContainText(
-    /Ausgewogen|Balanced/,
-  );
+  await selectAtlasGraphicsPreset(page, 'balanced');
+  await waitAtlas3dReady(page);
   await captureShot('05-dornell-balanced.png', 8);
 
-  await selectGraphicsPreset(page, 'lite');
-  await expect(page.locator('[data-atlas-graphics-preset-select]').first()).toContainText(
-    /Sparsam|Lite/,
-  );
+  await selectAtlasGraphicsPreset(page, 'lite');
+  await expect(page.locator('[data-atlas-native-3d-host]').first()).toBeVisible({
+    timeout: 90_000,
+  });
+  await expect(page.locator('[data-atlas-three-workstation]')).toHaveCount(0);
+  await waitAtlas3dReady(page);
   await captureShot('06-dornell-lite.png', 8);
 
-  // Returning from `lite` (2D/iso fallback on software WebGL) remounts 3D — wait and re-center
-  await selectGraphicsPreset(page, 'high');
+  // Returning from `lite` (native host) remounts Three.js — wait for Three workstation & bridge.
+  await selectAtlasGraphicsPreset(page, 'high');
+  await expect(page.locator('[data-atlas-three-workstation]').first()).toBeVisible({
+    timeout: 90_000,
+  });
+  await expect(page.locator('[data-atlas-native-3d-host]')).toHaveCount(0);
   await waitAtlas3dReady(page);
+  await expect
+    .poll(() => page.evaluate(() => (window as AtlasWindow).__sagatreeAtlas?.getState().renderer), {
+      timeout: 30_000,
+    })
+    .toBe('three-js');
   await setViewAndWait(
     { x: 653.6, z: 354.3, span: 185, yawRad: 0.12, pitchRad: 0.72, mode: 'diorama-oblique' },
     true,
   );
 
   // 5) Real UI lighting mode switching: `Abend` -> `Nacht` -> `Tag`
-  await page.locator('[data-atlas-panel-fold="tools"]').click();
+  await setToolsDrawerExpanded(page, true);
   const eveningBtn = page.locator('[data-atlas-lighting-mode="evening"]');
   await expect(eveningBtn).toBeVisible({ timeout: 15_000 });
   await eveningBtn.click();
@@ -217,7 +244,7 @@ test('Atlas World-Rules & Solavis-07: impostors, focus rug, Karte sharpness, pre
   const dayBtn = page.locator('[data-atlas-lighting-mode="day"]');
   await dayBtn.click();
   await expect(dayBtn).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('[data-atlas-panel-fold="tools"]').click();
+  await setToolsDrawerExpanded(page, false);
 
   // 6) Final visual comparison gallery (when ATLAS_VISUAL_QA_DIR is set)
   if (shotDir) {
