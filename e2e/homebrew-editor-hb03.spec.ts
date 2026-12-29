@@ -54,11 +54,21 @@ test.describe('Homebrew Editor HB-03', () => {
     await page.locator('[data-homebrew-preview-d20]').fill('9');
     await expect(page.locator('[data-homebrew-roll-total]')).toContainText('14 vs 14');
 
+    // Regression (Codex P2 5088692104): executing the last scene use keeps completed roll visible alongside exhausted banner
+    await page.locator('[data-homebrew-run-roll]').click();
+    await expect(page.locator('[data-homebrew-preview-result]')).toBeVisible();
+    await expect(page.locator('[data-homebrew-roll-total]')).toContainText('14 vs 14');
+    await expect(page.locator('[data-homebrew-preview-blocked]')).toBeVisible();
+
     // Capture Desktop Dark screenshot
     await page.screenshot({
       path: testInfo.outputPath('hb03-desktop-dark.png'),
       fullPage: false,
     });
+
+    // Reset simulated uses before checking world profile magic lock
+    await page.getByRole('button', { name: 'Nutzungen zurücksetzen' }).click();
+    await expect(page.locator('[data-homebrew-preview-blocked]')).toBeHidden();
 
     // 7. Switch world profile to "Gegenwart ohne Magie" -> blocked
     await page.locator('[data-homebrew-preview-world]').selectOption('gegenwart_no_magic');

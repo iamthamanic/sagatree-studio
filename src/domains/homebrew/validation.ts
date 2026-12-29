@@ -25,6 +25,133 @@ import {
 
 const SAFE_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,95}$/;
 const FORBIDDEN_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const VALID_EFFECT_TYPES = new Set([
+  'damage',
+  'heal',
+  'apply_condition',
+  'modify_probe',
+  'movement',
+  'damage_reduction',
+  'boon',
+  'summon',
+  'item_ability_ref',
+  'narrative',
+  'unsupported_placeholder',
+]);
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function validateEntryRuntimeShape(
+  raw: unknown,
+  entryPath: string,
+  issues: HomebrewValidationIssue[],
+): raw is HomebrewEntry {
+  if (!isPlainRecord(raw)) {
+    issues.push({
+      path: entryPath,
+      code: 'malformed_entry_shape',
+      message: `Entry at ${entryPath} must be an object.`,
+      severity: 'error',
+    });
+    return false;
+  }
+
+  let ok = true;
+  if (typeof raw.id !== 'string' || typeof raw.kind !== 'string' || typeof raw.name !== 'string') {
+    issues.push({
+      path: entryPath,
+      code: 'malformed_entry_shape',
+      message: `Entry at ${entryPath} must include string id, kind, and name.`,
+      severity: 'error',
+    });
+    ok = false;
+  }
+
+  for (const field of ['trigger', 'cost', 'target', 'check', 'duration', 'gates', 'origin'] as const) {
+    if (!isPlainRecord(raw[field])) {
+      issues.push({
+        path: `${entryPath}.${field}`,
+        entryId: typeof raw.id === 'string' ? raw.id : undefined,
+        code: 'malformed_entry_shape',
+        message: `Entry field "${field}" must be a non-null object.`,
+        severity: 'error',
+      });
+      ok = false;
+    }
+  }
+
+  if (isPlainRecord(raw.gates)) {
+    if (
+      typeof raw.gates.magicMin !== 'number' ||
+      !Number.isFinite(raw.gates.magicMin) ||
+      typeof raw.gates.technologyMin !== 'number' ||
+      !Number.isFinite(raw.gates.technologyMin)
+    ) {
+      issues.push({
+        path: `${entryPath}.gates`,
+        entryId: typeof raw.id === 'string' ? raw.id : undefined,
+        code: 'malformed_entry_shape',
+        message: 'gates.magicMin and gates.technologyMin must be finite numbers.',
+        severity: 'error',
+      });
+      ok = false;
+    }
+  }
+
+  for (const arrField of ['effects', 'references', 'requirements', 'tags', 'variants'] as const) {
+    if (!Array.isArray(raw[arrField])) {
+      issues.push({
+        path: `${entryPath}.${arrField}`,
+        entryId: typeof raw.id === 'string' ? raw.id : undefined,
+        code: 'malformed_entry_shape',
+        message: `Entry field "${arrField}" must be an array.`,
+        severity: 'error',
+      });
+      ok = false;
+    }
+  }
+
+  if (Array.isArray(raw.effects)) {
+    for (let i = 0; i < raw.effects.length; i += 1) {
+      const fx = raw.effects[i];
+      if (!isPlainRecord(fx) || typeof fx.type !== 'string' || !VALID_EFFECT_TYPES.has(fx.type)) {
+        issues.push({
+          path: `${entryPath}.effects[${i}]`,
+          entryId: typeof raw.id === 'string' ? raw.id : undefined,
+          code: 'malformed_effect_shape',
+          message: `Effect at ${entryPath}.effects[${i}] has missing or unsupported type.`,
+          severity: 'error',
+        });
+        ok = false;
+      } else if (
+        (fx.type === 'damage' || fx.type === 'heal') &&
+        typeof fx.formula !== 'string'
+      ) {
+        issues.push({
+          path: `${entryPath}.effects[${i}].formula`,
+          entryId: typeof raw.id === 'string' ? raw.id : undefined,
+          code: 'malformed_effect_shape',
+          message: `Effect "${fx.type}" requires a string formula.`,
+          severity: 'error',
+        });
+        ok = false;
+      } else if (fx.type === 'item_ability_ref' && typeof fx.targetEntryId !== 'string') {
+        issues.push({
+          path: `${entryPath}.effects[${i}].targetEntryId`,
+          entryId: typeof raw.id === 'string' ? raw.id : undefined,
+          code: 'malformed_effect_shape',
+          message: 'Effect "item_ability_ref" requires a string targetEntryId.',
+          severity: 'error',
+        });
+        ok = false;
+      }
+    }
+  }
+
+  return ok;
+}
 const FORBIDDEN_CODE_PATTERNS: readonly RegExp[] = [
   /\beval\s*\(/i,
   /\bnew\s+Function\s*\(/i,
@@ -283,8 +410,15 @@ export function validateHomebrewPack(
   }
 
   const seenIds = new Set<string>();
+  const validEntries: HomebrewEntry[] = [];
+  for (let i = 0; i < entries.length; i += 1) {
+    const candidate: unknown = entries[i];
+    if (validateEntryRuntimeShape(candidate, `entries[${i}]`, issues)) {
+      validEntries.push(candidate);
+    }
+  }
   const entryById = new Map<string, HomebrewEntry>();
-  for (const entry of entries) {
+  for (const entry of validEntries) {
     entryById.set(entry.id, entry);
   }
 
@@ -292,7 +426,7 @@ export function validateHomebrewPack(
   let gmDecisionCount = 0;
   let unsupportedCount = 0;
 
-  for (const entry of entries) {
+  for (const entry of validEntries) {
     const entryPath = `entries[${entry.id}]`;
 
     if (!SAFE_ID_PATTERN.test(entry.id)) {
@@ -444,7 +578,7 @@ export function validateHomebrewPack(
     }
   }
 
-  for (const cycleIssue of detectEntryCycles(entries)) {
+  for (const cycleIssue of detectEntryCycles(validEntries)) {
     issues.push(cycleIssue);
   }
 

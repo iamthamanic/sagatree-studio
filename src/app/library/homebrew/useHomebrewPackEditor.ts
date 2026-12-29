@@ -2,7 +2,7 @@
  * Stateful editor hook for Homebrew pack authoring, versioning & preview rolls (HB-03).
  * Location: src/app/library/homebrew/useHomebrewPackEditor.ts
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DEFAULT_TEST_CHARACTERS,
   DEFAULT_TEST_WORLD_PROFILES,
@@ -46,6 +46,7 @@ export interface UseHomebrewPackEditorResult {
   readonly previewItemLearned: boolean;
   readonly previewUsesByEntry: Readonly<Record<string, number>>;
   readonly previewResult: HomebrewPreviewResult | null;
+  readonly lastExecutedRoll: HomebrewPreviewResult | null;
   readonly setDraftName: (name: string) => void;
   readonly setDraftDescription: (description: string) => void;
   readonly selectEntry: (id: string | null) => void;
@@ -91,6 +92,8 @@ export function useHomebrewPackEditor(packPublicId: string): UseHomebrewPackEdit
   const [previewItemLearned, setPreviewItemLearned] = useState(true);
   const [previewUsesByEntry, setPreviewUsesByEntry] = useState<Record<string, number>>({});
   const [previewResult, setPreviewResult] = useState<HomebrewPreviewResult | null>(null);
+  const [lastExecutedRoll, setLastExecutedRoll] = useState<HomebrewPreviewResult | null>(null);
+  const editRevisionRef = useRef(0);
 
   const hydrate = useCallback((loaded: HomebrewPackRecord, loadedReleases: readonly HomebrewPackReleaseRecord[]) => {
     setPack(loaded);
@@ -98,6 +101,7 @@ export function useHomebrewPackEditor(packPublicId: string): UseHomebrewPackEdit
     setDraftDescriptionState(loaded.description);
     setDraftEntries(loaded.entries);
     setReleases(loadedReleases);
+    editRevisionRef.current = 0;
     setIsDirty(false);
     setSaveError(null);
     setSelectedEntryId((current) => {
@@ -127,22 +131,26 @@ export function useHomebrewPackEditor(packPublicId: string): UseHomebrewPackEdit
   }, [reload]);
 
   const setDraftName = useCallback((name: string) => {
+    editRevisionRef.current += 1;
     setDraftNameState(name);
     setIsDirty(true);
   }, []);
 
   const setDraftDescription = useCallback((description: string) => {
+    editRevisionRef.current += 1;
     setDraftDescriptionState(description);
     setIsDirty(true);
   }, []);
 
   const addEntry = useCallback((entry: HomebrewEntry) => {
+    editRevisionRef.current += 1;
     setDraftEntries((prev) => [...prev, entry]);
     setSelectedEntryId(entry.id);
     setIsDirty(true);
   }, []);
 
   const copyFromCatalog = useCallback((catalogEntry: HomebrewEntry, customName?: string): HomebrewEntry => {
+    editRevisionRef.current += 1;
     const newId = createEntryId(catalogEntry.id.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 18));
     const cloned = cloneCatalogEntryToPack(catalogEntry, {
       id: newId,
@@ -157,6 +165,7 @@ export function useHomebrewPackEditor(packPublicId: string): UseHomebrewPackEdit
   }, []);
 
   const updateEntry = useCallback((entryId: string, updater: (prev: HomebrewEntry) => HomebrewEntry) => {
+    editRevisionRef.current += 1;
     setDraftEntries((prev) =>
       prev.map((entry) => {
         if (entry.id !== entryId) return entry;
@@ -168,6 +177,7 @@ export function useHomebrewPackEditor(packPublicId: string): UseHomebrewPackEdit
   }, []);
 
   const removeEntry = useCallback((entryId: string) => {
+    editRevisionRef.current += 1;
     setDraftEntries((prev) => {
       const next = prev.filter((entry) => entry.id !== entryId);
       setSelectedEntryId((current) => (current === entryId ? (next[0]?.id ?? null) : current));
@@ -177,6 +187,7 @@ export function useHomebrewPackEditor(packPublicId: string): UseHomebrewPackEdit
   }, []);
 
   const reorderEntry = useCallback((entryId: string, direction: 'up' | 'down') => {
+    editRevisionRef.current += 1;
     setDraftEntries((prev) => {
       const index = prev.findIndex((entry) => entry.id === entryId);
       if (index < 0) return prev;
@@ -271,6 +282,7 @@ export function useHomebrewPackEditor(packPublicId: string): UseHomebrewPackEdit
 
   const saveDraft = useCallback(async () => {
     if (!pack) return { ok: false, errorCode: 'missing-pack' };
+    const submittedRevision = editRevisionRef.current;
     setIsSaving(true);
     setSaveError(null);
     try {
@@ -280,11 +292,15 @@ export function useHomebrewPackEditor(packPublicId: string): UseHomebrewPackEdit
         description: draftDescription,
         entries: draftEntries,
       });
+      // Always advance server revision so subsequent saves stay aligned.
       setPack(updated);
-      setDraftNameState(updated.name);
-      setDraftDescriptionState(updated.description);
-      setDraftEntries(updated.entries);
-      setIsDirty(false);
+      // Preserve edits typed while the PATCH request was in flight.
+      if (editRevisionRef.current === submittedRevision) {
+        setDraftNameState(updated.name);
+        setDraftDescriptionState(updated.description);
+        setDraftEntries(updated.entries);
+        setIsDirty(false);
+      }
       return { ok: true };
     } catch (err) {
       const code = err instanceof HomebrewApiError ? err.code : 'save-error';
@@ -323,6 +339,19 @@ export function useHomebrewPackEditor(packPublicId: string): UseHomebrewPackEdit
     [pack, isDirty, saveDraft, hydrate],
   );
 
+  // Clear last executed roll when switching target entry or preview inputs (never when consuming a use).
+  useEffect(() => {
+    setLastExecutedRoll(null);
+  }, [
+    selectedEntryId,
+    previewCharacterId,
+    previewWorldId,
+    previewD20Input,
+    previewResistanceInput,
+    previewSituationalConfirmed,
+    previewItemLearned,
+  ]);
+
   const runTestRoll = useCallback(async () => {
     if (!liveManifestAndEntries || !selectedEntry) return null;
     const itemRef = selectedEntry.effects.find((effect) => effect.type === 'item_ability_ref');
@@ -346,7 +375,7 @@ export function useHomebrewPackEditor(packPublicId: string): UseHomebrewPackEdit
       d20Natural: Number.isFinite(parsedD20) ? parsedD20 : undefined,
       situationalConfirmed: previewSituationalConfirmed,
     });
-    setPreviewResult(result);
+    setLastExecutedRoll(result);
     if (!result.blocked && result.usedAfter !== result.usedBefore) {
       setPreviewUsesByEntry((prev) => ({ ...prev, [counterKey]: result.usedAfter }));
     }
@@ -364,6 +393,7 @@ export function useHomebrewPackEditor(packPublicId: string): UseHomebrewPackEdit
 
   const resetSimulatedUses = useCallback(() => {
     setPreviewUsesByEntry({});
+    setLastExecutedRoll(null);
   }, []);
 
   return {
@@ -389,6 +419,7 @@ export function useHomebrewPackEditor(packPublicId: string): UseHomebrewPackEdit
     previewItemLearned,
     previewUsesByEntry,
     previewResult,
+    lastExecutedRoll,
     setDraftName,
     setDraftDescription,
     selectEntry: setSelectedEntryId,

@@ -164,7 +164,9 @@ function hasBlockingSecurityIssues(issues: readonly HomebrewValidationIssue[]): 
       issue.code === 'max_depth_exceeded' ||
       issue.code === 'too_many_entries' ||
       issue.code === 'unsupported_schema_version' ||
-      issue.code === 'unknown_ruleset',
+      issue.code === 'unknown_ruleset' ||
+      issue.code === 'malformed_entry_shape' ||
+      issue.code === 'malformed_effect_shape',
   );
 }
 
@@ -412,6 +414,21 @@ export function createHomebrewPorts(deps: {
       if (input.status === 'proposed') {
         if (!actorOwns(actor, pack.ownerUserId)) {
           return { ok: false, error: 'not-authorized' };
+        }
+        // Require verified membership or GM access on the target saga before creating/updating a binding.
+        const gmAccess = authorize('session.gm', actor, { projectId: input.sagaProjectId });
+        const memberAccess = gmAccess.allow
+          ? gmAccess
+          : authorize('player.project.read', actor, { projectId: input.sagaProjectId });
+        if (!memberAccess.allow) {
+          return { ok: false, error: 'not-authorized' };
+        }
+        // Prevent a non-GM pack owner (e.g. former or regular member) from resetting an approved binding.
+        const existingBinding = store
+          .listSagaReleases(input.sagaProjectId)
+          .find((binding) => binding.packId === pack.id);
+        if (existingBinding && existingBinding.status === 'approved' && !gmAccess.allow) {
+          return { ok: false, error: 'conflict', detail: 'Approved binding can only be changed by the GM.' };
         }
         const saved = store.upsertSagaRelease({
           sagaProjectId: input.sagaProjectId,

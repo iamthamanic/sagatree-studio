@@ -81,7 +81,7 @@ export function HomebrewRuleSequenceForm({
               <ArrowDown className="size-4" />
             </div>
 
-            <fieldset className="grid gap-3 rounded-md border border-border bg-secondary/20 p-3 sm:grid-cols-3">
+            <fieldset className="grid gap-3 rounded-md border border-border bg-secondary/20 p-3 sm:grid-cols-2 2xl:grid-cols-3">
               <legend className="px-1 text-xs font-bold text-primary">
                 {t('homebrew.editor.stepCost')}
               </legend>
@@ -140,7 +140,7 @@ export function HomebrewRuleSequenceForm({
                   className="min-h-11 font-mono"
                 />
               </div>
-              <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm sm:col-span-3">
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm sm:col-span-2 2xl:col-span-3">
                 <input
                   type="checkbox"
                   checked={entry.cost.consumeOnFailure}
@@ -160,7 +160,7 @@ export function HomebrewRuleSequenceForm({
               <ArrowDown className="size-4" />
             </div>
 
-            <fieldset className="grid gap-3 rounded-md border border-border bg-secondary/20 p-3 sm:grid-cols-3">
+            <fieldset className="grid gap-3 rounded-md border border-border bg-secondary/20 p-3 sm:grid-cols-2 2xl:grid-cols-3">
               <legend className="px-1 text-xs font-bold text-primary">
                 {t('homebrew.editor.stepTarget')}
               </legend>

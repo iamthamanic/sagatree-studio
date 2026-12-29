@@ -264,18 +264,39 @@ function rollDamageFormulaDeterministic(
 } {
   const parsed = parseDiceFormula(formula);
   const diceCount = doubledDiceForCrit ? parsed.count * 2 : parsed.count;
+  const keepHighest =
+    parsed.keepHighest !== undefined
+      ? (doubledDiceForCrit ? parsed.keepHighest * 2 : parsed.keepHighest)
+      : undefined;
+  const keepLowest =
+    parsed.keepLowest !== undefined
+      ? (doubledDiceForCrit ? parsed.keepLowest * 2 : parsed.keepLowest)
+      : undefined;
+  const keepPart =
+    keepHighest !== undefined
+      ? `kh${keepHighest}`
+      : keepLowest !== undefined
+        ? `kl${keepLowest}`
+        : '';
   const modPart = parsed.modifier > 0 ? `+${parsed.modifier}` : parsed.modifier < 0 ? `${parsed.modifier}` : '';
-  const appliedFormula = `${diceCount}d${parsed.sides}${modPart}`;
+  const appliedFormula = `${diceCount}d${parsed.sides}${keepPart}${modPart}`;
 
   let rolls: number[];
   if (explicitRolls && explicitRolls.length > 0) {
-    rolls = Array.from({ length: diceCount }, (_, idx) => {
+    const rawRolls = Array.from({ length: diceCount }, (_, idx) => {
       const value = explicitRolls[idx];
       if (typeof value === 'number' && Number.isFinite(value)) {
         return Math.min(parsed.sides, Math.max(1, Math.trunc(value)));
       }
       return Math.floor(rng() * parsed.sides) + 1;
     });
+    if (keepHighest !== undefined) {
+      rolls = [...rawRolls].sort((a, b) => b - a).slice(0, keepHighest);
+    } else if (keepLowest !== undefined) {
+      rolls = [...rawRolls].sort((a, b) => a - b).slice(0, keepLowest);
+    } else {
+      rolls = rawRolls;
+    }
   } else {
     const rolled = defaultRulesetRegistry.get('sagatree-core').dice.rollFormula(appliedFormula, rng);
     rolls = [...rolled.keptRolls];

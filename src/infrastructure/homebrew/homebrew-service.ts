@@ -5,7 +5,6 @@
  * Uses credentials: 'include' against VITE_SAGATREE_HOST_AUTH_URL (no Supabase SDK).
  */
 import { getHostAuthBaseUrl } from '../../lib/hostAuthBridge';
-import { isHostLibraryEnabled } from '../host/host-library-http';
 import type {
   HomebrewEntry,
   HomebrewPackManifest,
@@ -52,23 +51,12 @@ function defaultEnv(): EnvLike {
   }
 }
 
-function assertHost(): void {
-  if (!isHostLibraryEnabled()) {
-    throw new HomebrewApiError(
-      'Host authentication is not configured.',
-      503,
-      'host-not-configured',
-    );
-  }
-}
-
 async function homebrewJson<T>(
   path: string,
   init: RequestInit = {},
   env: EnvLike = defaultEnv(),
   fetchImpl: typeof fetch = fetch,
 ): Promise<T> {
-  assertHost();
   const base = getHostAuthBaseUrl(env);
   if (!base) {
     throw new HomebrewApiError('Host is unreachable.', 503, 'host-unreachable');

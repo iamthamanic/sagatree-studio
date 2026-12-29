@@ -30,6 +30,7 @@ export interface HomebrewPreviewPaneProps {
   readonly previewSituationalConfirmed: boolean;
   readonly previewItemLearned: boolean;
   readonly previewResult: HomebrewPreviewResult | null;
+  readonly lastExecutedRoll?: HomebrewPreviewResult | null;
   readonly onChangeCharacter: (id: string) => void;
   readonly onChangeWorld: (id: string) => void;
   readonly onChangeD20: (val: string) => void;
@@ -52,6 +53,7 @@ export function HomebrewPreviewPane({
   previewSituationalConfirmed,
   previewItemLearned,
   previewResult,
+  lastExecutedRoll,
   onChangeCharacter,
   onChangeWorld,
   onChangeD20,
@@ -200,59 +202,68 @@ export function HomebrewPreviewPane({
                 </p>
               ))}
             </div>
-          ) : previewResult.roll ? (
-            <div
-              className="space-y-2 rounded-md border border-border bg-card p-3"
-              data-homebrew-preview-result
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-muted-foreground">
-                  {t('homebrew.preview.resultTitle')}
-                </span>
-                <span
-                  className={`rounded px-2 py-0.5 text-xs font-bold ${
-                    previewResult.roll.grade === 'crit-success' || previewResult.roll.grade === 'success'
-                      ? 'bg-primary text-primary-foreground'
-                      : 'bg-destructive text-destructive-foreground'
-                  }`}
-                >
-                  {t(`homebrew.preview.grade.${previewResult.roll.grade}`)}
-                </span>
-              </div>
-              <p className="font-mono text-lg font-bold" data-homebrew-roll-total>
-                {previewResult.roll.total} vs {previewResult.roll.target}{' '}
-                <span className="text-xs font-normal text-muted-foreground">
-                  (W20={previewResult.roll.natural}, +{previewResult.roll.flatBonus})
-                </span>
-              </p>
-              <div className="space-y-1 border-t border-border pt-2">
-                <p className="text-[11px] font-semibold text-muted-foreground">
-                  {t('homebrew.preview.breakdownTitle')}
-                </p>
-                {previewResult.roll.breakdown.map((item, idx) => (
-                  <div key={`${item.source}-${idx}`} className="flex justify-between font-mono text-[11px]">
-                    <span>{locale === 'de' ? item.labelDe : item.labelEn}</span>
-                    <span>{item.value >= 0 ? `+${item.value}` : item.value}</span>
-                  </div>
-                ))}
-              </div>
-              {previewResult.damage ? (
-                <div className="border-t border-border pt-2 text-xs">
-                  <span className="font-semibold">{t('homebrew.preview.damageLabel')}: </span>
-                  <span className="font-mono font-bold">
-                    {previewResult.damage.total} ({previewResult.damage.appliedFormula})
-                  </span>
-                  {previewResult.damage.doubledDiceForCrit ? (
-                    <p className="mt-0.5 text-[11px] text-accent">
-                      {t('homebrew.preview.critDoubledNote', {
-                        formula: previewResult.damage.appliedFormula,
-                      })}
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
           ) : null}
+
+          {(() => {
+            const shownRoll =
+              lastExecutedRoll && !lastExecutedRoll.blocked && lastExecutedRoll.roll
+                ? lastExecutedRoll
+                : (!previewResult.blocked ? previewResult : null);
+            if (!shownRoll?.roll) return null;
+            return (
+              <div
+                className="space-y-2 rounded-md border border-border bg-card p-3"
+                data-homebrew-preview-result
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-muted-foreground">
+                    {t('homebrew.preview.resultTitle')}
+                  </span>
+                  <span
+                    className={`rounded px-2 py-0.5 text-xs font-bold ${
+                      shownRoll.roll.grade === 'crit-success' || shownRoll.roll.grade === 'success'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-destructive text-destructive-foreground'
+                    }`}
+                  >
+                    {t(`homebrew.preview.grade.${shownRoll.roll.grade}`)}
+                  </span>
+                </div>
+                <p className="font-mono text-lg font-bold" data-homebrew-roll-total>
+                  {shownRoll.roll.total} vs {shownRoll.roll.target}{' '}
+                  <span className="text-xs font-normal text-muted-foreground">
+                    (W20={shownRoll.roll.natural}, +{shownRoll.roll.flatBonus})
+                  </span>
+                </p>
+                <div className="space-y-1 border-t border-border pt-2">
+                  <p className="text-[11px] font-semibold text-muted-foreground">
+                    {t('homebrew.preview.breakdownTitle')}
+                  </p>
+                  {shownRoll.roll.breakdown.map((item, idx) => (
+                    <div key={`${item.source}-${idx}`} className="flex justify-between font-mono text-[11px]">
+                      <span>{locale === 'de' ? item.labelDe : item.labelEn}</span>
+                      <span>{item.value >= 0 ? `+${item.value}` : item.value}</span>
+                    </div>
+                  ))}
+                </div>
+                {shownRoll.damage ? (
+                  <div className="border-t border-border pt-2 text-xs">
+                    <span className="font-semibold">{t('homebrew.preview.damageLabel')}: </span>
+                    <span className="font-mono font-bold">
+                      {shownRoll.damage.total} ({shownRoll.damage.appliedFormula})
+                    </span>
+                    {shownRoll.damage.doubledDiceForCrit ? (
+                      <p className="mt-0.5 text-[11px] text-accent">
+                        {t('homebrew.preview.critDoubledNote', {
+                          formula: shownRoll.damage.appliedFormula,
+                        })}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })()}
 
           {previewResult.gmDecisionTasks.length > 0 ? (
             <div className="space-y-1 rounded border border-accent/50 bg-accent/10 p-2.5 text-xs">

@@ -237,6 +237,46 @@ const amuletExhausted = hb.evaluateHomebrewEntryPreview({
 });
 assert(amuletExhausted.blocked && amuletExhausted.blockReasons.some((r) => r.code === 'limit_exhausted'), 'Mondamulett shares Wolfsbiss usage counter');
 
+// Regression (Codex P2 5088692111): keep selectors (kh/kl) preserved & sorted on damage preview
+const keepPack = {
+  ...pack,
+  entries: [
+    {
+      ...pack.entries[0],
+      effects: [
+        {
+          ...pack.entries[0].effects[0],
+          formula: '2d6kh1',
+        },
+      ],
+    },
+  ],
+};
+const keepHit = hb.evaluateHomebrewEntryPreview({
+  pack: keepPack,
+  entryId: hb.GEISTERJAEGER_IDS.wolfsbiss,
+  character: mira,
+  worldProfile: fantasy,
+  d20Natural: 9,
+  damageRolls: [1, 6],
+});
+assert(
+  keepHit.damage.appliedFormula === '2d6kh1' && keepHit.damage.total === 6,
+  `Expected 2d6kh1 with [1,6] => 6, got ${JSON.stringify(keepHit.damage)}`,
+);
+const keepCrit = hb.evaluateHomebrewEntryPreview({
+  pack: keepPack,
+  entryId: hb.GEISTERJAEGER_IDS.wolfsbiss,
+  character: mira,
+  worldProfile: fantasy,
+  d20Natural: 20,
+  damageRolls: [1, 6, 2, 5],
+});
+assert(
+  keepCrit.damage.appliedFormula === '4d6kh2' && keepCrit.damage.total === 11,
+  `Expected crit 4d6kh2 with [1,6,2,5] => 11, got ${JSON.stringify(keepCrit.damage)}`,
+);
+
 // 5. Routing precedence check (verified statically here + live in Playwright E2E)
 const routesSrc = readFileSync(join(root, 'src/app/shell/routing/routes.ts'), 'utf8');
 const libraryRoutesSrc = readFileSync(join(root, 'src/app/shell/routing/library-routes.ts'), 'utf8');
@@ -274,6 +314,12 @@ try {
        VALUES (?, ?, 'gm', 1, ?)`,
     )
     .run('proj-gm-1', 'user-gm', now);
+  boot.db
+    .prepare(
+      `INSERT INTO project_members (project_id, user_id, role, active, joined_at)
+       VALUES (?, ?, 'player', 1, ?)`,
+    )
+    .run('proj-gm-1', 'user-owner', now);
 
   const permissions = permissionsMod.createPermissionsPorts(boot.db);
   const rulesets = rulesetsMod.createRulesetPorts({
@@ -379,6 +425,40 @@ try {
   );
   assert(invalidRes.status === 400, `Expected 400 for invalid script pack, got ${invalidRes.status}`);
 
+  // Regression (Codex P2 5088692077): malformed entry shapes rejected with 400 (no crash)
+  const malformedEmptyRes = await req(
+    '/api/v1/homebrew/packs',
+    {
+      method: 'POST',
+      body: JSON.stringify({ name: 'Malformed Empty', entries: [{}] }),
+    },
+    'tok-owner',
+  );
+  assert(malformedEmptyRes.status === 400, `Expected 400 for empty entry object, got ${malformedEmptyRes.status}`);
+  const malformedEmptyBody = await malformedEmptyRes.json();
+  assert(
+    JSON.stringify(malformedEmptyBody).includes('malformed_entry_shape'),
+    `Expected malformed_entry_shape issue, got ${JSON.stringify(malformedEmptyBody)}`,
+  );
+
+  const malformedGatesRes = await req(
+    '/api/v1/homebrew/packs',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        name: 'Malformed Gates',
+        entries: [{ ...pack.entries[0], gates: null }],
+      }),
+    },
+    'tok-owner',
+  );
+  assert(malformedGatesRes.status === 400, `Expected 400 for gates=null, got ${malformedGatesRes.status}`);
+  const malformedGatesBody = await malformedGatesRes.json();
+  assert(
+    JSON.stringify(malformedGatesBody).includes('malformed_entry_shape'),
+    `Expected malformed_entry_shape for gates=null, got ${JSON.stringify(malformedGatesBody)}`,
+  );
+
   // Release V1
   const rel1Res = await req(
     `/api/v1/homebrew/packs/${packId}/releases`,
@@ -426,7 +506,15 @@ try {
   );
   assert(rel2Res.status === 201 && (await rel2Res.json()).release.version === 2, 'V2 released');
 
-  // Owner proposes V1 to saga; stranger cannot approve; GM approves V1, upgrades to V2, rolls back to V1
+  // Regression (Codex P1 5088692068): pack owner cannot propose to a foreign/nonexistent saga
+  const foreignPropRes = await req(
+    `/api/v1/homebrew/sagas/proj-foreign/releases`,
+    { method: 'POST', body: JSON.stringify({ packId, releaseVersion: 1, status: 'proposed' }) },
+    'tok-owner',
+  );
+  assert(foreignPropRes.status === 403, `Expected 403 for foreign saga propose, got ${foreignPropRes.status}`);
+
+  // Owner (player member of proj-gm-1) proposes V1 to saga; stranger cannot approve; GM approves V1
   const propRes = await req(
     `/api/v1/homebrew/sagas/proj-gm-1/releases`,
     { method: 'POST', body: JSON.stringify({ packId, releaseVersion: 1, status: 'proposed' }) },
@@ -447,6 +535,14 @@ try {
     'tok-gm',
   );
   assert(gmApproveV1.status === 200 && (await gmApproveV1.json()).sagaRelease.releaseVersion === 1, 'GM approved V1');
+
+  // Regression (Codex P1 5088692068): non-GM pack owner cannot reset an approved binding back to proposed
+  const resetApprovedRes = await req(
+    `/api/v1/homebrew/sagas/proj-gm-1/releases`,
+    { method: 'POST', body: JSON.stringify({ packId, releaseVersion: 2, status: 'proposed' }) },
+    'tok-owner',
+  );
+  assert(resetApprovedRes.status === 409, `Expected 409 when non-GM proposes over approved binding, got ${resetApprovedRes.status}`);
 
   // Saga release list: stranger MUST get 403; GM gets 200
   const strangerSagaList = await req(`/api/v1/homebrew/sagas/proj-gm-1/releases`, {}, 'tok-stranger');

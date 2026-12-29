@@ -57,34 +57,28 @@ export function HomebrewPackEditorScreen({
     }
   };
 
-  if (editor.isLoading) {
-    return (
-      <div className="flex min-h-64 items-center justify-center p-8">
-        <CircleNotch className="size-8 animate-spin text-muted-foreground" aria-hidden />
-      </div>
-    );
-  }
-
-  if (editor.loadError || !editor.pack) {
-    return (
-      <div className="mx-auto max-w-2xl space-y-4 p-6">
-        <div className="rounded-lg border border-destructive bg-destructive/10 p-4 text-sm text-destructive">
-          {t('homebrew.error.notFound')}
-        </div>
-        <div className="flex gap-2">
-          <Button type="button" variant="outline" className="min-h-11" onClick={onBack}>
-            {t('homebrew.actions.back')}
-          </Button>
-          <Button type="button" className="min-h-11" onClick={() => void editor.reload()}>
-            {t('homebrew.error.retry')}
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div ref={containerRef} className="@container/main min-w-0 p-3 sm:p-6" data-homebrew-editor-screen>
+    <div ref={containerRef} className="@container/main min-w-0 w-full" data-homebrew-editor-screen>
+      <div className="min-w-0 p-3 sm:p-4 lg:p-6">
+      {editor.isLoading ? (
+        <div className="flex min-h-64 items-center justify-center p-8">
+          <CircleNotch className="size-8 animate-spin text-muted-foreground" aria-hidden />
+        </div>
+      ) : editor.loadError || !editor.pack ? (
+        <div className="mx-auto max-w-2xl space-y-4 p-6">
+          <div className="rounded-lg border border-destructive bg-destructive/10 p-4 text-sm text-destructive">
+            {t('homebrew.error.notFound')}
+          </div>
+          <div className="flex gap-2">
+            <Button type="button" variant="outline" className="min-h-11" onClick={onBack}>
+              {t('homebrew.actions.back')}
+            </Button>
+            <Button type="button" className="min-h-11" onClick={() => void editor.reload()}>
+              {t('homebrew.error.retry')}
+            </Button>
+          </div>
+        </div>
+      ) : (
       <div className="mx-auto min-w-0 max-w-[1600px] space-y-4">
         <HomebrewEditorHeader
           pack={editor.pack}
@@ -141,7 +135,7 @@ export function HomebrewPackEditorScreen({
         <div
           className={
             isWide
-              ? 'grid min-w-0 grid-cols-[minmax(260px,310px)_minmax(0,1fr)_minmax(290px,360px)] items-start gap-4'
+              ? 'grid min-w-0 grid-cols-[minmax(220px,280px)_minmax(0,1fr)_minmax(260px,330px)] items-start gap-3 xl:gap-4'
               : 'min-w-0 space-y-4'
           }
         >
@@ -185,6 +179,7 @@ export function HomebrewPackEditorScreen({
               previewSituationalConfirmed={editor.previewSituationalConfirmed}
               previewItemLearned={editor.previewItemLearned}
               previewResult={editor.previewResult}
+              lastExecutedRoll={editor.lastExecutedRoll}
               onChangeCharacter={editor.setPreviewCharacterId}
               onChangeWorld={editor.setPreviewWorldId}
               onChangeD20={editor.setPreviewD20Input}
@@ -196,6 +191,8 @@ export function HomebrewPackEditorScreen({
             />
           ) : null}
         </div>
+      </div>
+      )}
       </div>
     </div>
   );
