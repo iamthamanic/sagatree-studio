@@ -18,6 +18,7 @@ import { useLocale } from '../../lib/i18n';
 import type { LiveSessionAccess } from '../../domains/session/contracts/live-session-access';
 import type { SagaTreeSkillKey } from '../../domains/rules/sagatree/character-creation';
 import { findPcParticipantByCharacterId } from '../../domains/session/contracts/combat-encounter';
+import { readSessionTurnTimerState } from '../../domains/session/contracts/turn-timer';
 import {
   buildObsGridParticipants,
   type PlayerCameraDisplayMode,
@@ -45,6 +46,7 @@ import {
   PlaytableRoleBanner,
   PlaytableStageSlot,
   PlayerQuickToolsPanel,
+  SessionTurnTimerPill,
   usePlaytableMembership,
   type PlaytablePlayerDockTab,
 } from './playtable';
@@ -352,12 +354,17 @@ export function PlayerLiveScreen({
     />
   );
 
+  const turnTimer = useMemo(
+    () => readSessionTurnTimerState(program.shared),
+    [program.shared],
+  );
+
   const stageElement = (
     <div className="flex h-full min-h-0 min-w-0 flex-col gap-2.5 overflow-y-auto p-2.5 sm:p-3">
       {/* Top OBS mode bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 py-2">
-        <div className="flex items-center gap-2">
-          <UsersThree className="h-4 w-4 text-primary" weight="regular" aria-hidden="true" />
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <UsersThree className="h-4 w-4 shrink-0 text-primary" weight="regular" aria-hidden="true" />
           <span className="text-xs font-semibold text-foreground">
             {t('sagaSession.session.playerLive.obsBarTitle')}
           </span>
@@ -366,6 +373,10 @@ export function PlayerLiveScreen({
               health: mediaPlane.status.health,
             })}
           </Badge>
+          <SessionTurnTimerPill
+            timer={turnTimer}
+            serverClockOffsetMs={program.serverClockOffsetMs}
+          />
         </div>
 
         {/* Spielermodus vs. Charaktermodus */}

@@ -44,7 +44,9 @@ import {
   fetchLoreBootstrap,
 } from '../../../infrastructure/lorekeeper/lorekeeper-service';
 import type { RevealTarget } from '../../../domains/session/knowledge';
+import type { SessionTurnTimerState, TurnTimerAction } from '../../../domains/session/contracts/turn-timer';
 import { useLocale } from '../../../lib/i18n';
+import { useSessionTurnTimer } from './useSessionTurnTimer';
 import {
   EMPTY_NAMING_TAGS,
   SECTION_ITEMS,
@@ -62,20 +64,18 @@ import { GmImproTimerTab } from './impro/GmImproTimerTab';
 export type GmQuickImproToolboxProps = {
   readonly sagaPublicId: string;
   readonly worldProfileId: string | null;
+  readonly turnTimer?: SessionTurnTimerState | null;
+  readonly serverClockOffsetMs?: number;
+  readonly timerBusy?: boolean;
+  readonly timerError?: string | null;
+  readonly onTimerCommand?: (input: { readonly action: TurnTimerAction; readonly durationSec?: number; readonly restart?: boolean }) => Promise<boolean>;
   readonly onRevealToParty?: (input: {
-    factId: string;
-    target: RevealTarget;
-    title?: string;
-    body?: string;
-    visibility?: string;
-    characterId?: string | null;
+    factId: string; target: RevealTarget; title?: string; body?: string; visibility?: string; characterId?: string | null;
   }) => Promise<boolean>;
 };
 
 export function GmQuickImproToolbox({
-  sagaPublicId,
-  worldProfileId,
-  onRevealToParty,
+  sagaPublicId, worldProfileId, turnTimer = null, serverClockOffsetMs = 0, timerBusy = false, timerError = null, onTimerCommand, onRevealToParty,
 }: GmQuickImproToolboxProps) {
   const { locale, t } = useLocale();
   const [section, setSection] = useState<ImproSection>('npc');
@@ -122,7 +122,9 @@ export function GmQuickImproToolbox({
   const [enemyLevel, setEnemyLevel] = useState('3');
   const [enemyRole, setEnemyRole] = useState<'standard' | 'elite' | 'boss'>('standard');
 
-  // Turn Timer state (wall-clock deadline prevents drift and side-effects inside updaters)
+  // Turn Timer state (server-synced when onTimerCommand is provided; wall-clock local fallback otherwise)
+  const syncedMode = typeof onTimerCommand === 'function';
+  const syncedTimer = useSessionTurnTimer({ timer: syncedMode ? turnTimer : null, serverClockOffsetMs });
   const [timerPreset, setTimerPreset] = useState(60);
   const [secondsLeft, setSecondsLeft] = useState(60);
   const [timerRunning, setTimerRunning] = useState(false);
@@ -238,12 +240,13 @@ export function GmQuickImproToolbox({
 
   // Turn timer interval (wall-clock based, pure state updates, cleared on unmount/pause)
   useEffect(() => {
-    if (!timerRunning) {
+    if (syncedMode || !timerRunning) {
       if (timerRef.current) {
         clearInterval(timerRef.current);
         timerRef.current = null;
       }
       deadlineMsRef.current = null;
+      if (syncedMode && timerRunning) setTimerRunning(false);
       return;
     }
     if (deadlineMsRef.current === null) {
@@ -270,7 +273,7 @@ export function GmQuickImproToolbox({
         timerRef.current = null;
       }
     };
-  }, [timerRunning]);
+  }, [syncedMode, timerRunning]);
 
   const effectiveGenre = worldMeta?.settingGenre ?? 'fantasy';
   const effectiveCurrency =
@@ -559,12 +562,13 @@ export function GmQuickImproToolbox({
     }
   };
 
-  const timerDanger = secondsLeft <= 10 && secondsLeft > 0;
-  const timerDone = secondsLeft === 0;
-  const timerTitle = t('common.liveTools.gm.timer.titleWithSeconds').replace(
-    '{seconds}',
-    String(timerPreset),
-  );
+  const effectivePreset = syncedMode ? syncedTimer.durationSec : timerPreset;
+  const effectiveSecondsLeft = syncedMode ? syncedTimer.secondsLeft : secondsLeft;
+  const effectiveTimerRunning = syncedMode ? syncedTimer.isRunning : timerRunning;
+  const timerDanger = syncedMode ? syncedTimer.isDanger : secondsLeft <= 10 && secondsLeft > 0;
+  const timerDone = syncedMode ? syncedTimer.isExpired : secondsLeft === 0;
+  const effectiveTimerNotice = syncedMode ? (syncedTimer.isExpired ? t('common.liveTools.gm.timer.expired') : null) : timerNotice;
+  const timerTitle = t('common.liveTools.gm.timer.titleWithSeconds').replace('{seconds}', String(effectivePreset));
 
   return (
     <div
@@ -682,40 +686,38 @@ export function GmQuickImproToolbox({
 
         <GmImproTimerTab
           timerTitle={timerTitle}
-          timerPreset={timerPreset}
-          secondsLeft={secondsLeft}
-          timerRunning={timerRunning}
+          timerPreset={effectivePreset}
+          secondsLeft={effectiveSecondsLeft}
+          timerRunning={effectiveTimerRunning}
           timerDanger={timerDanger}
           timerDone={timerDone}
-          timerNotice={timerNotice}
+          timerNotice={effectiveTimerNotice}
+          timerBusy={syncedMode && timerBusy}
+          timerError={syncedMode ? timerError : null}
           onSelectPreset={(preset) => {
-            deadlineMsRef.current = null;
-            setTimerRunning(false);
-            setTimerPreset(preset);
-            setSecondsLeft(preset);
-            setTimerNotice(null);
+            if (onTimerCommand) { void onTimerCommand({ action: 'reset', durationSec: preset }); return; }
+            deadlineMsRef.current = null; setTimerRunning(false); setTimerPreset(preset); setSecondsLeft(preset); setTimerNotice(null);
           }}
           onToggle={() => {
+            if (onTimerCommand) {
+              if (syncedTimer.isRunning) void onTimerCommand({ action: 'pause' });
+              else void onTimerCommand({ action: 'start', ...(syncedTimer.isExpired ? { durationSec: syncedTimer.durationSec, restart: true } : {}) });
+              return;
+            }
             setTimerNotice(null);
             if (timerRunning) {
               const deadline = deadlineMsRef.current;
-              if (deadline !== null) {
-                setSecondsLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
-              }
-              deadlineMsRef.current = null;
-              setTimerRunning(false);
+              if (deadline !== null) setSecondsLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+              deadlineMsRef.current = null; setTimerRunning(false);
             } else {
               const baseSeconds = secondsLeft === 0 ? timerPreset : secondsLeft;
               if (secondsLeft === 0) setSecondsLeft(timerPreset);
-              deadlineMsRef.current = Date.now() + baseSeconds * 1000;
-              setTimerRunning(true);
+              deadlineMsRef.current = Date.now() + baseSeconds * 1000; setTimerRunning(true);
             }
           }}
           onReset={() => {
-            deadlineMsRef.current = null;
-            setTimerRunning(false);
-            setSecondsLeft(timerPreset);
-            setTimerNotice(null);
+            if (onTimerCommand) { void onTimerCommand({ action: 'reset', durationSec: effectivePreset }); return; }
+            deadlineMsRef.current = null; setTimerRunning(false); setSecondsLeft(timerPreset); setTimerNotice(null);
           }}
         />
       </Tabs>

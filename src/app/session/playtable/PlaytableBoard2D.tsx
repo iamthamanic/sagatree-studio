@@ -40,6 +40,14 @@ import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
 import { cn } from '../../../shared/ui/utils';
 import { useLocale } from '../../../lib/i18n';
+import {
+  useOptimisticBoardMoves,
+  type BoardMoveRejectReason,
+  type BoardMoveResult,
+} from './useOptimisticBoardMoves';
+import { useTokenGlideAnimation } from './useTokenGlideAnimation';
+
+export type { BoardMoveRejectReason, BoardMoveResult };
 
 export type BoardAddTokenInput = {
   readonly label: string;
@@ -57,7 +65,7 @@ type PlaytableBoard2DProps = {
   readonly actorCharacterId?: string | null;
   readonly isBusy?: boolean;
   readonly errorDetail?: string | null;
-  readonly onMoveToken?: (tokenId: string, x: number, y: number) => Promise<boolean> | void;
+  readonly onMoveToken?: (tokenId: string, x: number, y: number) => Promise<BoardMoveResult> | BoardMoveResult;
   readonly onAddToken?: (input: BoardAddTokenInput) => Promise<boolean> | void;
   readonly onRemoveToken?: (tokenId: string) => Promise<boolean> | void;
   readonly onToggleGmOnly?: (tokenId: string, gmOnly: boolean) => Promise<boolean> | void;
@@ -106,10 +114,12 @@ export function PlaytableBoard2D({
   const [newGmOnly, setNewGmOnly] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
   const [localError, setLocalError] = React.useState<string | null>(null);
+  const [rollbackReason, setRollbackReason] = React.useState<BoardMoveRejectReason | null>(null);
   const [statusMessage, setStatusMessage] = React.useState('');
   const [isPending, setIsPending] = React.useState(false);
   const inFlightRef = React.useRef(false);
   const cellRefs = React.useRef(new Map<string, HTMLDivElement>());
+  const captureRectsRef = React.useRef<() => void>(() => undefined);
   const labelInputId = React.useId();
   const labelErrorId = React.useId();
   const gmOnlyInputId = React.useId();
@@ -123,23 +133,52 @@ export function PlaytableBoard2D({
     return list.filter((tok) => !tok.gmOnly && tok.visibility !== 'gm_only');
   }, [board?.tokens, isGm]);
 
+  const { displayTokens, pendingTokenIds, requestMove } = useOptimisticBoardMoves({
+    visibleTokens,
+    onMoveToken,
+    onBeforeMoveStateChange: () => captureRectsRef.current(),
+    onRollback: ({ label, reason }) => {
+      const msg =
+        reason === 'stale_revision'
+          ? t('sagaSession.playtable.board.moveRevertedStale', { label })
+          : reason === 'forbidden'
+            ? t('sagaSession.playtable.board.moveRevertedForbidden', { label })
+            : reason === 'network'
+              ? t('sagaSession.playtable.board.moveRevertedNetwork', { label })
+              : t('sagaSession.playtable.board.moveRevertedGeneric', { label });
+      setRollbackReason(reason);
+      setLocalError(msg);
+      setStatusMessage(msg);
+    },
+    onConfirmed: (_tokenId, label, x, y) => {
+      setRollbackReason(null);
+      setStatusMessage(
+        t('sagaSession.playtable.board.moved', { label, cell: boardCellLabel(x, y) }),
+      );
+    },
+  });
+
+  const { getTokenRef, captureTokenRects } = useTokenGlideAnimation(displayTokens);
+  captureRectsRef.current = captureTokenRects;
+
   const selectedToken = React.useMemo(
-    () => visibleTokens.find((tok) => tok.id === selectedTokenId) ?? null,
-    [visibleTokens, selectedTokenId],
+    () => displayTokens.find((tok) => tok.id === selectedTokenId) ?? null,
+    [displayTokens, selectedTokenId],
   );
 
   React.useEffect(() => {
-    if (selectedTokenId && !visibleTokens.some((tok) => tok.id === selectedTokenId)) {
+    if (selectedTokenId && !displayTokens.some((tok) => tok.id === selectedTokenId)) {
       setSelectedTokenId(null);
     }
-  }, [selectedTokenId, visibleTokens]);
+  }, [selectedTokenId, displayTokens]);
 
   React.useEffect(() => {
     if (!board) return;
-    setFocusedCell((prev) => ({
-      x: Math.min(prev.x, board.cols - 1),
-      y: Math.min(prev.y, board.rows - 1),
-    }));
+    setFocusedCell((prev) => {
+      const nextX = Math.min(prev.x, board.cols - 1);
+      const nextY = Math.min(prev.y, board.rows - 1);
+      return nextX === prev.x && nextY === prev.y ? prev : { x: nextX, y: nextY };
+    });
   }, [board]);
 
   const canSelectToken = (token: Board2DToken): boolean =>
@@ -158,10 +197,12 @@ export function PlaytableBoard2D({
     inFlightRef.current = true;
     setIsPending(true);
     setLocalError(null);
+    setRollbackReason(null);
     try {
       const result = await action();
       return result !== false;
     } catch (err) {
+      setRollbackReason(null);
       setLocalError(err instanceof Error ? err.message : fallbackError);
       return false;
     } finally {
@@ -182,15 +223,12 @@ export function PlaytableBoard2D({
   const handleMove = (token: Board2DToken, x: number, y: number) => {
     if (!onMoveToken || !canSelectToken(token)) return;
     if (token.x === x && token.y === y) return;
-    void runGuarded(async () => {
-      const ok = await onMoveToken(token.id, x, y);
-      if (ok !== false) {
-        setStatusMessage(
-          t('sagaSession.playtable.board.moved', { label: token.label, cell: boardCellLabel(x, y) }),
-        );
-      }
-      return ok;
-    }, t('sagaSession.playtable.board.moveError'));
+    setLocalError(null);
+    setRollbackReason(null);
+    setStatusMessage(
+      t('sagaSession.playtable.board.movePending', { label: token.label, cell: boardCellLabel(x, y) }),
+    );
+    requestMove(token, x, y);
   };
 
   const handleCellClick = (x: number, y: number) => {
@@ -224,7 +262,7 @@ export function PlaytableBoard2D({
       if (selectedToken) {
         handleMove(selectedToken, x, y);
       } else {
-        const movableHere = visibleTokens.find((tok) => tok.x === x && tok.y === y && canSelectToken(tok));
+        const movableHere = displayTokens.find((tok) => tok.x === x && tok.y === y && canSelectToken(tok));
         if (movableHere) setSelectedTokenId(movableHere.id);
       }
     }
@@ -379,7 +417,12 @@ export function PlaytableBoard2D({
       </div>
 
       {displayError ? (
-        <p className="text-xs font-medium text-destructive" role="alert" data-board-error="true">
+        <p
+          className="text-xs font-medium text-destructive"
+          role="alert"
+          data-board-error="true"
+          data-board-rollback-reason={rollbackReason ?? undefined}
+        >
           {displayError}
         </p>
       ) : null}
@@ -400,7 +443,7 @@ export function PlaytableBoard2D({
               style={{ gridTemplateColumns: `repeat(${board.cols}, minmax(44px, 1fr))` }}
             >
               {colIndices.map((x) => {
-                const cellTokens = visibleTokens.filter((tok) => tok.x === x && tok.y === y);
+                const cellTokens = displayTokens.filter((tok) => tok.x === x && tok.y === y);
                 const cellCoord = boardCellLabel(x, y);
                 const isRovingFocus = focusedCell.x === x && focusedCell.y === y;
                 const canDropHere = Boolean(selectedToken) && role !== 'spectator';
@@ -436,15 +479,18 @@ export function PlaytableBoard2D({
                         const Icon = tokenKindIcon(token.kind);
                         const selected = selectedTokenId === token.id;
                         const movable = canSelectToken(token);
+                        const isPendingMove = pendingTokenIds.has(token.id);
                         return (
                           <button
                             key={token.id}
+                            ref={getTokenRef(token.id)}
                             type="button"
                             data-board-token={token.id}
                             data-board-token-label={token.label}
                             data-board-token-pos={`${token.x},${token.y}`}
                             data-board-token-gm-only={token.gmOnly ? 'true' : 'false'}
                             data-board-token-movable={movable ? 'true' : 'false'}
+                            data-board-token-pending={isPendingMove ? 'true' : 'false'}
                             title={token.label}
                             aria-pressed={selected}
                             aria-label={
@@ -458,16 +504,17 @@ export function PlaytableBoard2D({
                                     cell: cellCoord,
                                   })
                             }
-                            disabled={!movable || busy}
+                            disabled={!movable}
                             onClick={(e) => {
                               e.stopPropagation();
-                              if (!movable || busy) return;
+                              if (!movable) return;
                               setFocusedCell({ x, y });
                               setSelectedTokenId((prev) => (prev === token.id ? null : token.id));
                             }}
                             className={cn(
                               'flex min-h-11 min-w-11 max-w-full items-center justify-center gap-1 rounded-md border px-1.5 py-1 text-[11px] font-semibold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                               tokenSurfaceClass(token, selected),
+                              isPendingMove && 'border-dashed opacity-90 ring-1 ring-primary/60',
                               movable ? 'cursor-pointer hover:border-accent' : 'cursor-default',
                             )}
                           >

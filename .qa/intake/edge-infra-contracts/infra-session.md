@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-session.json](source-contracts/infra-session.json) (SHA-256 `9a24c5ba197c39c57e155b4bc574fd00fb0ee7c38108bdb297309724c71e77e4`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-session.json](source-contracts/infra-session.json) (SHA-256 `ace9866efaf8d51112c67bb0b03bb2bb4e6ab31a3a66cf0b889f3d99ee13976b`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -183,7 +183,7 @@ fetch(streamUrl, {
 Enclosing operation: `src/infrastructure/session/session-lobby-channel.ts:60`; complete request/default/result/error logic is in the declarations below and the snapshot.
 ### fetch: streamUrl
 
-`src/infrastructure/session/session-runtime-channel.ts:100` — dynamic-expression.
+`src/infrastructure/session/session-runtime-channel.ts:120` — dynamic-expression.
 
 Exact call/query chain:
 ```ts
@@ -195,7 +195,7 @@ fetch(streamUrl, {
   })
 ```
 
-Enclosing operation: `src/infrastructure/session/session-runtime-channel.ts:91`; complete request/default/result/error logic is in the declarations below and the snapshot.
+Enclosing operation: `src/infrastructure/session/session-runtime-channel.ts:111`; complete request/default/result/error logic is in the declarations below and the snapshot.
 
 ## Complete public declarations and facade operation contracts
 
@@ -1154,6 +1154,41 @@ export async function listSessionCharacterSheets(
 }
 ```
 
+### src/infrastructure/session/session-clock-offset.ts:13
+
+```ts
+export function recordSessionServerClockSample(
+  sessionId: string,
+  serverNowMs: unknown,
+  clientNowMs: number = Date.now(),
+  rttMs = 0,
+  options: { readonly isPushSample?: boolean } = {},
+): number | null {
+  if (!sessionId || typeof serverNowMs !== 'number' || !Number.isFinite(serverNowMs)) {
+    return null;
+  }
+  const previous = sessionClockOffsetsMs.has(sessionId)
+    ? (sessionClockOffsetsMs.get(sessionId) ?? null)
+    : null;
+  const next = computeSmoothedClockOffsetMs(previous, serverNowMs, clientNowMs, rttMs, options);
+  if (!sessionClockOffsetsMs.has(sessionId) && sessionClockOffsetsMs.size >= MAX_CLOCK_OFFSET_ENTRIES) {
+    const oldestKey = sessionClockOffsetsMs.keys().next().value;
+    if (oldestKey !== undefined) sessionClockOffsetsMs.delete(oldestKey);
+  }
+  sessionClockOffsetsMs.set(sessionId, next);
+  return next;
+}
+```
+
+### src/infrastructure/session/session-clock-offset.ts:36
+
+```ts
+export function getSessionClockOffsetMs(sessionId: string | null | undefined): number {
+  if (!sessionId) return 0;
+  return sessionClockOffsetsMs.get(sessionId) ?? 0;
+}
+```
+
 ### src/infrastructure/session/session-lobby-channel.ts:13
 
 ```ts
@@ -1342,13 +1377,13 @@ export type SessionRecapDto = {
 export const sessionRecapService = new SessionRecapService();
 ```
 
-### src/infrastructure/session/session-runtime-channel.ts:13
+### src/infrastructure/session/session-runtime-channel.ts:27
 
 ```ts
 export type SessionRuntimeListener = (state: SessionRuntimeState) => void;
 ```
 
-### src/infrastructure/session/session-runtime-channel.ts:15
+### src/infrastructure/session/session-runtime-channel.ts:29
 
 ```ts
 export interface SessionRuntimeSubscription {
@@ -1358,7 +1393,7 @@ export interface SessionRuntimeSubscription {
 }
 ```
 
-### src/infrastructure/session/session-runtime-channel.ts:309
+### src/infrastructure/session/session-runtime-channel.ts:332
 
 ```ts
 export function publishLocalRuntimeSnapshot(sessionId: string, next: SessionRuntimeState): void {
@@ -1368,7 +1403,7 @@ export function publishLocalRuntimeSnapshot(sessionId: string, next: SessionRunt
 }
 ```
 
-### src/infrastructure/session/session-runtime-channel.ts:319
+### src/infrastructure/session/session-runtime-channel.ts:342
 
 ```ts
 export async function subscribeSessionRuntime(
@@ -1479,7 +1514,7 @@ async function openLobbyReadyStream(
 }
 ```
 
-### src/infrastructure/session/session-runtime-channel.ts:91
+### src/infrastructure/session/session-runtime-channel.ts:111
 
 ```ts
 async function openRuntimeStream(
@@ -1530,6 +1565,7 @@ async function openRuntimeStream(
 | `src/domains/session/contracts/session-prepare-recap.ts` | `14a939d627bc1b7393a8e32c1a9bf9f2b74aab0058416bd6e73a9a59cbcc7c7f` |
 | `src/domains/session/contracts/session-runtime.ts` | `c928a253185cf9aa6fac10b380807033d86c0df4120fdc80b223800c626b84e2` |
 | `src/domains/session/contracts/session.types.ts` | `3f2056b6b4cb4ef86dbffd4271482131a3bf4714c3329b8827a067acfde29a04` |
+| `src/domains/session/contracts/turn-timer.ts` | `1ac5b7d35dece3b4ee2af2faff8ca09e8b7c01725fef42dff570d47298b2ced9` |
 | `src/domains/session/media/media-plane-contract.ts` | `7cba204291a86a1159b961048280899541f95c102abad8e2c8f61e7662ba8c1b` |
 | `src/infrastructure/host/host-library-assets-http.ts` | `a0e00943d53279f4679d1257f72bc0f407d6e98e2c9a14edb6fd6d90fa9f954b` |
 | `src/infrastructure/host/host-library-http-core.ts` | `f458452461d6472158ea16b2c397196cfd5928eab8566153301e0d137dfce037` |
@@ -1548,10 +1584,11 @@ async function openRuntimeStream(
 | `src/infrastructure/session/media/memory-media-plane-bus.ts` | `1616d229067f513a12c67319aec28649e3a0afdf77779f9071b595dc024ff193` |
 | `src/infrastructure/session/media/session-media-plane.ts` | `ce8d3ec690f83745646400443d7870cd96383e341628a2d8f017e2d391fbb225` |
 | `src/infrastructure/session/session-character-sheets.ts` | `991757fabefaa8c229949a7f97f82c6abb7d332b0ac1265f089df2ec96c680cd` |
+| `src/infrastructure/session/session-clock-offset.ts` | `41be55e5a2513575314c664fcee7d71b71bbc2c1dea1bb70825178f5d857fcc0` |
 | `src/infrastructure/session/session-lobby-channel.ts` | `1dec5e7d1f3eb0a53a91b28c458db30bf2f3e4200c27aeafa811139fbf1890ed` |
 | `src/infrastructure/session/session-recap-ai-service.ts` | `b0161e496d5de5ecc1a850a5eb908611396b03b69860fd6e9d93be2f92822960` |
 | `src/infrastructure/session/session-recap-service.ts` | `0fb9b8f81980a70e42c578ed1274ad43b6098f2cac6c6cf89cbba5bd0ab934fc` |
-| `src/infrastructure/session/session-runtime-channel.ts` | `ca5c9d3e3c362aac97992db6f4d55e742b41d54365c673f1eb47896f38dd1ecf` |
+| `src/infrastructure/session/session-runtime-channel.ts` | `e414876d28c57e70b6e8048e58f6eaa7afaedaecf65aedc77fe4290f38c5f3f5` |
 | `src/infrastructure/session/session-runtime-service.ts` | `49c9781729542abf9ca36d23d26ddf7206bd1247b6f5fe6b7e964f5942cf2961` |
 | `src/infrastructure/session/session-service.ts` | `674d30a083283997b85b3f5397276675403bceb5de34832009ee1d1355ffa40a` |
 | `src/lib/authenticatedUser.ts` | `1f43db6ca10752b282e52649876cac78400672cfb998ec41a3ee77c23e93617b` |
