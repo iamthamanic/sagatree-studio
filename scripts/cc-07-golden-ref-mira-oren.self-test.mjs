@@ -65,10 +65,13 @@ try {
   }
   console.log('✓ 3/3 master VRMs carry opaque 3D Underwear_Base (>=500 verts + morphs) & PROVENANCE SHA-256 match');
 
-  // 2. Hair-card GLBs (CC-08A + CC-09A): 17 hair + 3 beard (28 hair + 15 beard .mhclo untouched)
+  // 2. Hair-card GLBs (CC-08A/CC-09A) + Meshy-7.5 hero hair GLBs (CC-10A): 17 hair total + 3 beard
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'public/assets/avatars/traits/manifest.json'), 'utf8'));
   const cardHair = manifest.assets.filter(
-    (e) => e.category === 'hair' && e.sources.some((s) => /blender-5\.0-hair-cards-cc0[89]a-/.test(s)),
+    (e) =>
+      e.category === 'hair' &&
+      (e.sources.some((s) => /blender-5\.0-hair-cards-cc0[89]a-/.test(s)) ||
+        e.provenance === 'meshy-generated'),
   );
   const cardBeard = manifest.assets.filter(
     (e) => e.category === 'beard' && e.sources.some((s) => /blender-5\.0-beard-cards-cc08a-/.test(s)),

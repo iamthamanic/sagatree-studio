@@ -125,15 +125,33 @@ try {
     feminine: getEyeHeightYFromMaster('feminine'),
     neutral: getEyeHeightYFromMaster('neutral'),
   };
+  const MESHY_HERO_HAIR = new Set([
+    'short/feminine',
+    'buzz-undercut/masculine',
+    'buzz-undercut/feminine',
+    'buzz-undercut/neutral',
+  ]);
   let checkedHairGlbs = 0;
   let checkedCapGlbs = 0;
+  let checkedMeshyHairGlbs = 0;
   for (const entry of fs.readdirSync(hairRoot, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
     if (!entry.isDirectory()) continue;
     for (const variant of ['masculine', 'feminine', 'neutral']) {
       const f = path.join(hairRoot, entry.name, `${variant}.glb`);
       if (!fs.existsSync(f)) continue;
       checkedHairGlbs += 1;
+      const key = `${entry.name}/${variant}`;
       const raw = readGlb(f);
+      if (MESHY_HERO_HAIR.has(key)) {
+        assert.ok(raw.bytes <= 3 * 1024 * 1024, `${key}.glb exceeds 3 MiB (${raw.bytes} B)`);
+        assert.equal(raw.gltf.asset?.extras?.sagatree?.provenance, 'meshy-generated', `${key}.glb missing meshy-generated provenance`);
+        assert.ok(
+          (raw.gltf.materials ?? []).some((m) => /^Hair_Meshy_/i.test(m.name ?? '') && (m.alphaMode ?? 'OPAQUE') === 'OPAQUE'),
+          `${key}.glb missing opaque Hair_Meshy_* material`,
+        );
+        checkedMeshyHairGlbs += 1;
+        continue;
+      }
       assert.ok(raw.bytes <= 700 * 1024, `${entry.name}/${variant}.glb exceeds 700 KiB (${raw.bytes} B)`);
       const { gltf, bin } = decompressGlb(raw.gltf, raw.rawBin);
       const eyeY = eyeYByVariant[variant];
@@ -167,13 +185,13 @@ try {
     }
   }
   assert.equal(checkedHairGlbs, 45, `expected 45 hair GLBs, checked ${checkedHairGlbs}`);
-  assert.equal(checkedCapGlbs, 45, `expected 45 repaired scalp caps (CC-08A hair-card sets carry opaque scalp shells too), checked ${checkedCapGlbs}`);
-  console.log('✓ 45/45 hair GLBs <= 700 KiB & 45/45 scalp caps have 0 frontal/eye verts (rest + 33/67 mix)');
+  assert.equal(checkedMeshyHairGlbs, 4, `expected 4 Meshy-7.5 hero hair GLBs, checked ${checkedMeshyHairGlbs}`);
+  assert.equal(checkedCapGlbs, 41, `expected 41 CC0 repaired scalp caps, checked ${checkedCapGlbs}`);
+  console.log('✓ 45/45 hair GLBs (41 CC0 scalp caps with 0 frontal/eye verts + 4 opaque Meshy-7.5 hero hair GLBs)');
 
-  // 2. CC-08A Hair-Card reference prototypes (11 GLBs) + stop-rule check
+  // 2. CC-08A Hair-Card reference prototypes (10 remaining CC0 GLBs; short/feminine superseded by Meshy-7.5)
   const cardFiles = [
     'public/assets/avatars/traits/hair/short/masculine.glb',
-    'public/assets/avatars/traits/hair/short/feminine.glb',
     'public/assets/avatars/traits/hair/long/masculine.glb',
     'public/assets/avatars/traits/hair/long/feminine.glb',
     'public/assets/avatars/traits/hair/long/neutral.glb',
@@ -233,9 +251,9 @@ try {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'public/assets/avatars/traits/manifest.json'), 'utf8'));
   const cardHair = manifest.assets.filter((e) => e.category === 'hair' && e.sources.some((s) => /blender-5\.0-hair-cards-cc08a-/.test(s)));
   const cardBeard = manifest.assets.filter((e) => e.category === 'beard' && e.sources.some((s) => /blender-5\.0-beard-cards-cc08a-/.test(s)));
-  assert.equal(cardHair.length, 8, 'stop-rule: only 8 CC-08A hair-card GLBs allowed');
+  assert.equal(cardHair.length, 7, 'stop-rule: 7 remaining CC-08A hair-card GLBs (short/feminine superseded by Meshy-7.5)');
   assert.equal(cardBeard.length, 3, 'stop-rule: only 3 CC-08A beard-card GLBs allowed');
-  console.log('✓ CC-08A hair-card prototypes (8 hair + 3 beard) MASK+doubleSided+PBR+face-presets; stop-rule honored');
+  console.log('✓ CC-08A hair-card prototypes (7 hair + 3 beard; short/feminine now Meshy-7.5) MASK+doubleSided+PBR+face-presets');
 
   // 3. Domain + Runtime checks: beardColor/eyebrowColor validation & cache separation
   const domainOut = path.join(tmpDir, 'domain.mjs');

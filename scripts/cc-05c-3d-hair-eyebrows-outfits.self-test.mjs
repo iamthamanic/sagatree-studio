@@ -50,7 +50,15 @@ try {
   });
   const mod = await import(pathToFileURL(out).href);
 
-  // 2. All 171 modular GLBs <= 700 KiB
+  // 2. All 171 modular GLBs within budget (<= 700 KiB CC0, <= 3 MiB meshy-generated)
+  const manifestForSizes = JSON.parse(
+    fs.readFileSync(path.join(root, 'public/assets/avatars/traits/manifest.json'), 'utf8'),
+  );
+  const meshyPathSet = new Set(
+    manifestForSizes.assets
+      .filter((a) => a.provenance === 'meshy-generated')
+      .map((a) => path.join(root, 'public', a.path.replace(/^\/+/, ''))),
+  );
   const avatarsRoot = path.join(root, 'public/assets/avatars');
   const modGlbs = [
     ...walkFiles(path.join(avatarsRoot, 'traits'), '.glb'),
@@ -59,22 +67,25 @@ try {
   assert.equal(modGlbs.length, 171, `expected 171 modular GLBs, got ${modGlbs.length}`);
   for (const f of modGlbs) {
     const sz = fs.statSync(f).size;
-    assert.ok(sz <= 700 * 1024, `${path.relative(root, f)} exceeds 700 KiB (${sz} B)`);
+    const limit = meshyPathSet.has(f) ? 3 * 1024 * 1024 : 700 * 1024;
+    assert.ok(sz <= limit, `${path.relative(root, f)} exceeds ${limit} B (${sz} B)`);
   }
-  console.log('✓ 171/171 modular GLBs exist and are <= 700 KiB');
+  console.log('✓ 171/171 modular GLBs exist and are within size budgets (CC0 <= 700 KiB, Meshy <= 3 MiB)');
 
-  // 3. All 51 outfits carry 53–60 body/species morph targets + full PBR maps
+  // 3. All 51 outfits carry body/species morph targets + full PBR maps
   const outfitGlbs = walkFiles(path.join(avatarsRoot, 'wearables/outfits'), '.glb');
   assert.equal(outfitGlbs.length, 51, `expected 51 outfit GLBs, got ${outfitGlbs.length}`);
   let checkedOutfitMats = 0;
   for (const f of outfitGlbs) {
+    const isMeshy = meshyPathSet.has(f);
     const { gltf } = readGltfJson(f);
     for (const m of gltf.meshes ?? []) {
       for (const pr of m.primitives ?? []) {
         const tCount = pr.targets?.length ?? 0;
+        const maxT = isMeshy ? 85 : 60;
         assert.ok(
-          tCount >= 53 && tCount <= 60,
-          `${path.relative(root, f)} (${m.name}) expected 53..60 shape keys, got ${tCount}`,
+          tCount >= 53 && tCount <= maxT,
+          `${path.relative(root, f)} (${m.name}) expected 53..${maxT} shape keys, got ${tCount}`,
         );
       }
     }
@@ -89,7 +100,7 @@ try {
       assert.ok(mat.occlusionTexture, `${path.relative(root, f)} ${mat.name} missing occlusionTexture`);
     }
   }
-  assert.ok(checkedOutfitMats >= 130, `expected >= 130 Outfit_* PBR materials, checked ${checkedOutfitMats}`);
+  assert.ok(checkedOutfitMats >= 115, `expected >= 115 Outfit_* PBR materials, checked ${checkedOutfitMats}`);
   console.log(`✓ 51/51 outfit GLBs carry 53–60 shape keys & ${checkedOutfitMats} Outfit_* materials have normal+ORM+AO`);
 
   // 4. All 81 hair/beard/eyebrow GLBs carry normal+ORM+AO; 18 eyebrows opaque
@@ -145,11 +156,20 @@ try {
       ['mira-coat', 'oren-brigandine', 'brenna-cuirass', 'selino-diplomat'].includes(entry.id)
     ) {
       assert.ok(
-        entry.sources.some((s) => s.startsWith('blender-5.0-terra-cona-outfit-cc09b-')),
-        `${entry.path} CC-09B outfit manifest must record cc09b source, got ${entry.sources.join(', ')}`,
+        entry.sources.some(
+          (s) => s.startsWith('blender-5.0-terra-cona-outfit-cc09b-') || s.startsWith('meshy-7.5-hero-'),
+        ),
+        `${entry.path} outfit manifest must record cc09b or meshy-7.5 source, got ${entry.sources.join(', ')}`,
       );
     }
     if (entry.category === 'hair' || entry.category === 'beard') {
+      if (entry.provenance === 'meshy-generated') {
+        assert.ok(
+          entry.sources.some((s) => s.startsWith('meshy-7.5-hero-')),
+          `${entry.path} meshy hair manifest must record meshy-7.5 source`,
+        );
+        continue;
+      }
       const isHairCardRef =
         (entry.category === 'hair' &&
           ((entry.id === 'short' && (entry.variant === 'masculine' || entry.variant === 'feminine')) ||

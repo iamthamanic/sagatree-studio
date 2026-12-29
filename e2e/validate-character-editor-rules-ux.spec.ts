@@ -22,7 +22,7 @@ async function pickFighterMelee(page: Page) {
   await page.getByRole('tab', { name: /^Charakter$/i }).click();
   await page.getByRole('tab', { name: /^Archetyp$/i }).click();
   await page.getByRole('radio', { name: /Kämpfer/i }).click();
-  await page.locator('[data-archetype-skill-grid] button').filter({ hasText: 'Nahkampf' }).first().click();
+  await page.locator('[data-archetype-skill-grid]').getByRole('button', { name: /^Nahkampf \(/i }).first().click();
 }
 
 async function pickEssence(page: Page, essenceLabel: string) {

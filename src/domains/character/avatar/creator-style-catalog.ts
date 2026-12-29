@@ -64,6 +64,17 @@ export function isRuneTattooPatternId(v: unknown): v is RuneTattooPatternId {
   return typeof v === 'string' && RUNE_TATTOO_PATTERNS.some((p) => p.id === v);
 }
 
+export const HERO_FACE_PRESET_IDS = [
+  'mira-kelisan',
+  'oren-vandark',
+] as const;
+
+export type HeroFacePresetId = (typeof HERO_FACE_PRESET_IDS)[number];
+
+export function isHeroFacePresetId(v: unknown): v is HeroFacePresetId {
+  return typeof v === 'string' && (HERO_FACE_PRESET_IDS as readonly string[]).includes(v);
+}
+
 const LIP_RANDOM_PALETTE: readonly string[] = [
   '#8F2D45', '#B03A48', '#5C223B', '#22D3EE', '#DBA038',
   '#7D3C98', '#1F2937', '#C25B56', '#3A6B7C', '#9E3223',

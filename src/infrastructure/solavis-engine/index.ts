@@ -339,3 +339,18 @@ export {
   SolavisCanvasMaskCache,
   type SolavisMaskCompositeLayer,
 } from './canvas-mask-compositor';
+
+export {
+  SOLAVIS_BODY_MASK_REGION_BITS,
+  SolavisBodyHideMaskController,
+  decodeSolavisBodyHideMaskBitset,
+  parseSolavisBodyHideMask,
+  type SolavisBodyHideMaskPayload,
+  type SolavisBodyMaskRegion,
+} from './body-hide-mask';
+
+export {
+  SolavisHeroFaceController,
+  parseSolavisHeroFaceDelta,
+  type SolavisHeroFaceDeltaPayload,
+} from './hero-face-transfer';
