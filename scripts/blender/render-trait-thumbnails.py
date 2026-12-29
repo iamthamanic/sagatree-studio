@@ -83,6 +83,7 @@ GROUPS: List[Tuple[str, List[Tuple[str, Optional[str], str]]]] = [
                     "robe", "armor", "leather", "noble", "ranger-cloak",
                     "monk-wraps", "casual", "flight-suit", "corpo-suit",
                     "street-synth", "marine-armor", "lab-coat", "void-cloak",
+                    "mira-coat", "oren-brigandine", "brenna-cuirass", "selino-diplomat",
                 )
             ],
         ],

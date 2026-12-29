@@ -2,8 +2,8 @@
   "contractVersion": "SagaTreeModularContentPackV1",
   "license": "CC0-1.0",
   "meshyCreditsUsed": 0,
-  "count": 159,
-  "totalBytes": 54081208,
+  "count": 171,
+  "totalBytes": 61999716,
   "assets": [
     {
       "id": "robe",
@@ -2993,6 +2993,267 @@
       "shapeKeys": 10,
       "sources": [
         "blender-5.0-procedural"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "mira-coat",
+      "category": "outfit",
+      "variant": "masculine",
+      "label": "Salzwege-Mantel",
+      "path": "/assets/avatars/wearables/outfits/mira-coat/masculine.glb",
+      "bytes": 666212,
+      "verts": 1689,
+      "shapeKeys": 60,
+      "hideRegions": [
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "blender-5.0-terra-cona-outfit-cc09b-mira-coat"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "mira-coat",
+      "category": "outfit",
+      "variant": "feminine",
+      "label": "Salzwege-Mantel",
+      "path": "/assets/avatars/wearables/outfits/mira-coat/feminine.glb",
+      "bytes": 664140,
+      "verts": 1698,
+      "shapeKeys": 60,
+      "hideRegions": [
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "blender-5.0-terra-cona-outfit-cc09b-mira-coat"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "mira-coat",
+      "category": "outfit",
+      "variant": "neutral",
+      "label": "Salzwege-Mantel",
+      "path": "/assets/avatars/wearables/outfits/mira-coat/neutral.glb",
+      "bytes": 668124,
+      "verts": 1689,
+      "shapeKeys": 60,
+      "hideRegions": [
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "blender-5.0-terra-cona-outfit-cc09b-mira-coat"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "oren-brigandine",
+      "category": "outfit",
+      "variant": "masculine",
+      "label": "Schatten-Brigandine",
+      "path": "/assets/avatars/wearables/outfits/oren-brigandine/masculine.glb",
+      "bytes": 680040,
+      "verts": 1829,
+      "shapeKeys": 60,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "blender-5.0-terra-cona-outfit-cc09b-oren-brigandine"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "oren-brigandine",
+      "category": "outfit",
+      "variant": "feminine",
+      "label": "Schatten-Brigandine",
+      "path": "/assets/avatars/wearables/outfits/oren-brigandine/feminine.glb",
+      "bytes": 686932,
+      "verts": 1843,
+      "shapeKeys": 60,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "blender-5.0-terra-cona-outfit-cc09b-oren-brigandine"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "oren-brigandine",
+      "category": "outfit",
+      "variant": "neutral",
+      "label": "Schatten-Brigandine",
+      "path": "/assets/avatars/wearables/outfits/oren-brigandine/neutral.glb",
+      "bytes": 678876,
+      "verts": 1835,
+      "shapeKeys": 60,
+      "hideRegions": [
+        "torso",
+        "arms",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "blender-5.0-terra-cona-outfit-cc09b-oren-brigandine"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "brenna-cuirass",
+      "category": "outfit",
+      "variant": "masculine",
+      "label": "Schmiede-Kürass",
+      "path": "/assets/avatars/wearables/outfits/brenna-cuirass/masculine.glb",
+      "bytes": 664708,
+      "verts": 1674,
+      "shapeKeys": 54,
+      "hideRegions": [
+        "torso",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "blender-5.0-terra-cona-outfit-cc09b-brenna-cuirass"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "brenna-cuirass",
+      "category": "outfit",
+      "variant": "feminine",
+      "label": "Schmiede-Kürass",
+      "path": "/assets/avatars/wearables/outfits/brenna-cuirass/feminine.glb",
+      "bytes": 653620,
+      "verts": 1676,
+      "shapeKeys": 53,
+      "hideRegions": [
+        "torso",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "blender-5.0-terra-cona-outfit-cc09b-brenna-cuirass"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "brenna-cuirass",
+      "category": "outfit",
+      "variant": "neutral",
+      "label": "Schmiede-Kürass",
+      "path": "/assets/avatars/wearables/outfits/brenna-cuirass/neutral.glb",
+      "bytes": 652644,
+      "verts": 1666,
+      "shapeKeys": 54,
+      "hideRegions": [
+        "torso",
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "blender-5.0-terra-cona-outfit-cc09b-brenna-cuirass"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "selino-diplomat",
+      "category": "outfit",
+      "variant": "masculine",
+      "label": "Gesandten-Mantel",
+      "path": "/assets/avatars/wearables/outfits/selino-diplomat/masculine.glb",
+      "bytes": 626744,
+      "verts": 1678,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "blender-5.0-terra-cona-outfit-cc09b-selino-diplomat"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "selino-diplomat",
+      "category": "outfit",
+      "variant": "feminine",
+      "label": "Gesandten-Mantel",
+      "path": "/assets/avatars/wearables/outfits/selino-diplomat/feminine.glb",
+      "bytes": 648316,
+      "verts": 1698,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "blender-5.0-terra-cona-outfit-cc09b-selino-diplomat"
+      ],
+      "authors": [
+        "SagaTree 0-Credit Pipeline"
+      ],
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "selino-diplomat",
+      "category": "outfit",
+      "variant": "neutral",
+      "label": "Gesandten-Mantel",
+      "path": "/assets/avatars/wearables/outfits/selino-diplomat/neutral.glb",
+      "bytes": 628152,
+      "verts": 1683,
+      "shapeKeys": 58,
+      "hideRegions": [
+        "legs",
+        "feet"
+      ],
+      "sources": [
+        "blender-5.0-terra-cona-outfit-cc09b-selino-diplomat"
       ],
       "authors": [
         "SagaTree 0-Credit Pipeline"

@@ -10,8 +10,8 @@
  * 4. All 4 hero WebP portraits exist (RIFF/WEBP, > 2 KiB), obsolete `mira-kell.webp`/`oren-vask.webp`
  *    are deleted, and `sagatreeNativePregenPortraitUrlByName` resolves all 4 canonical names.
  * 5. `reference-character-avatars.ts` matches exact hair IDs, colors, Brenna's rune layer + freckles,
- *    `clothing: 'none'`, and `isUnmodifiedLegacyReferenceAvatar` upgrades exact Slice-2 snapshots
- *    without touching user-modified avatars.
+ *    CC-09B starter outfits, and `isUnmodifiedLegacyReferenceAvatar` upgrades exact frozen Slice-2/3
+ *    snapshots without touching user-modified avatars.
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -178,26 +178,27 @@ try {
   const selino = refMod.buildReferenceCharacterAppearance('tc-ch-selino-drae');
 
   assert.equal(mira.avatar.traits.hair, 'short');
-  assert.equal(mira.avatar.traits.clothing, 'none');
+  assert.equal(mira.avatar.traits.clothing, 'mira-coat');
   assert.equal(oren.avatar.traits.hair, 'buzz-undercut');
-  assert.equal(oren.avatar.traits.clothing, 'none');
+  assert.equal(oren.avatar.traits.clothing, 'oren-brigandine');
   assert.equal(brenna.avatar.traits.hair, 'dwarf-braids');
-  assert.equal(brenna.avatar.traits.clothing, 'none');
+  assert.equal(brenna.avatar.traits.clothing, 'brenna-cuirass');
   assert.equal(brenna.avatar.creator_style.hair.highlightColor, '#7E4FB0');
   assert.ok(brenna.avatar.creator_style.skinLayers.some((l) => l.kind === 'freckles' && l.enabled));
   assert.ok(brenna.avatar.creator_style.skinLayers.some((l) => l.kind === 'rune_tattoo' && l.patternId === 'dwarven-arms-neck' && l.enabled));
   assert.equal(selino.avatar.traits.hair, 'topknot');
-  assert.equal(selino.avatar.traits.clothing, 'none');
+  assert.equal(selino.avatar.traits.clothing, 'selino-diplomat');
 
-  // Current Slice-3 avatars must NOT match legacy Slice-2 signature
+  // Current Slice-4 avatars must NOT match legacy Slice-2/3 signatures
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-brenna-steelsong', brenna.avatar), false);
   // User-modified avatars must NEVER be flagged for backfill
   const userEdited = structuredClone(oren.avatar);
   userEdited.traits.hair = 'short';
   userEdited.colors.eyes = '#112233';
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-oren-vandark', userEdited), false);
-  // Exact Slice-2 unmodified snapshots for ALL 4 heroes MUST match for non-destructive upgrade
+  // Exact Slice-2 unmodified snapshots for ALL 4 heroes (clothing: 'none') MUST match for non-destructive upgrade
   const legacyMira = structuredClone(mira.avatar);
+  legacyMira.traits.clothing = 'none';
   legacyMira.morph.face = {
     browHeight: -0.14, lipFullness: -0.22, mouthWidth: -0.12, eyeSize: 0.16,
     eyeShape: 0.18, jawWidth: -0.14, cheekbones: 0.16, noseWidth: -0.16,
@@ -208,17 +209,20 @@ try {
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-mira-kelisan', legacyMira), true);
 
   const legacyOren = structuredClone(oren.avatar);
+  legacyOren.traits.clothing = 'none';
   legacyOren.traits.hair = 'short';
   legacyOren.morph.body.chestMuscle = 0.72;
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-oren-vandark', legacyOren), true);
 
   const legacyBrenna = structuredClone(brenna.avatar);
+  legacyBrenna.traits.clothing = 'none';
   legacyBrenna.traits.hair = 'short';
   legacyBrenna.creator_style.hair.highlightStrength = 0.48;
   legacyBrenna.creator_style.skinLayers = legacyBrenna.creator_style.skinLayers.filter((l) => l.id === 'brenna-freckles');
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-brenna-steelsong', legacyBrenna), true);
 
   const legacySelino = structuredClone(selino.avatar);
+  legacySelino.traits.clothing = 'none';
   legacySelino.traits.hair = 'short';
   legacySelino.morph.body.chestMuscle = 0.48;
   legacySelino.morph.face.earPoint = 0.65;

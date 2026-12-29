@@ -130,6 +130,38 @@ export const STARTER_OUTFIT_GEAR_STATS: Readonly<Record<string, StarterOutfitGea
     slotDe: 'Körper',
     noteDe: 'Void-Mantel mit HDR-Energiefugen',
   },
+  'mira-coat': {
+    outfitId: 'mira-coat',
+    armorClassLabel: 'RK 11 + GES',
+    categoryDe: 'Leicht',
+    weightKg: 3.4,
+    slotDe: 'Körper',
+    noteDe: 'Petrolfarbener Salzwege-Mantel mit Goldborte & Mieder',
+  },
+  'oren-brigandine': {
+    outfitId: 'oren-brigandine',
+    armorClassLabel: 'RK 12 + GES',
+    categoryDe: 'Leicht',
+    weightKg: 5.2,
+    slotDe: 'Körper',
+    noteDe: 'Genietete Brigandine mit rotem Schal & Schulterplatte',
+  },
+  'brenna-cuirass': {
+    outfitId: 'brenna-cuirass',
+    armorClassLabel: 'RK 14 + GES (max 2)',
+    categoryDe: 'Mittel',
+    weightKg: 11.5,
+    slotDe: 'Körper',
+    noteDe: 'Eisenkürass über gesteppter Kurzarm-Tunika mit Messingzier',
+  },
+  'selino-diplomat': {
+    outfitId: 'selino-diplomat',
+    armorClassLabel: 'RK 10 + GES',
+    categoryDe: 'Kleidung',
+    weightKg: 3.1,
+    slotDe: 'Körper',
+    noteDe: 'Pflaumenfarbener Gesandten-Mantel mit Mäander-Goldborte',
+  },
 };
 
 export function getStarterOutfitGearStat(outfitId: string | null | undefined): StarterOutfitGearStatV1 {

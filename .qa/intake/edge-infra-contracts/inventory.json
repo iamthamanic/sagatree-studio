@@ -29541,7 +29541,7 @@
           },
           {
             "path": "src/domains/character/avatar/content-pack-v1.ts",
-            "sha256": "468336be1419954044d28ca62f788b733c7b060a9b02ae36ddb923a9fb5af6d2"
+            "sha256": "f683fd6734e8c44e466ca6d7cbb871afdb1c9a7414bb9a450078ed5ff17c3c52"
           },
           {
             "path": "src/domains/character/avatar/creator-style-catalog.ts",
@@ -29729,7 +29729,7 @@
           },
           {
             "path": "src/domains/character/avatar/starter-outfit-stats.ts",
-            "sha256": "e10dd4a751eef283d5fa8f8c04baa996240b78be9b9c820048a79750fe79116f"
+            "sha256": "639383bcae864d7e6cf192cf37d658214e5c25a61af0aecc469e4089e120e995"
           },
           {
             "path": "src/domains/character/avatar/starter-wardrobe-manifest-v1.ts",
@@ -30493,7 +30493,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-            "sha256": "3275425eab3eb0736c2f19c47abad69fcdd0914100de990c8965c11958cf42f7"
+            "sha256": "2431c73e3d46d60325ea0851a72b14fee523d564367c8dedc5268b0d6dd79a36"
           },
           {
             "path": "src/infrastructure/character/avatar/trait-lifecycle-three-adapter.ts",
@@ -30941,7 +30941,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "34e6c888dac352ac84dedff213829c14484b9f87db932437f1ba150b31977ba5",
+      "sourceContractSha256": "83bb9f5b7c5eb92768a9aab2e98637aef7246efc5a7a2cb23bd05f88713a029a",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -34289,68 +34289,68 @@
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 155,
-          "endLine": 166,
+          "line": 159,
+          "endLine": 170,
           "name": "resolveModularBodyVariantFromModelUrl"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 168,
-          "endLine": 173,
+          "line": 172,
+          "endLine": 177,
           "name": "hasModular3dAsset"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 175,
-          "endLine": 253,
+          "line": 179,
+          "endLine": 257,
           "name": "resolveModularTraitAssetSpec"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 255,
-          "endLine": 268,
+          "line": 259,
+          "endLine": 272,
           "name": "resolveModularHornAssetSpec"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 270,
-          "endLine": 280,
+          "line": 274,
+          "endLine": 284,
           "name": "resolveModularTraitGlbUrl"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 286,
-          "endLine": 326,
+          "line": 290,
+          "endLine": 330,
           "name": "resolveInventoryArmorOutfitId"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 328,
-          "endLine": 355,
+          "line": 332,
+          "endLine": 359,
           "name": "listAllShippedModularAssetSpecs"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 357,
-          "endLine": 364,
+          "line": 361,
+          "endLine": 368,
           "name": "toTraitAssetKey"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 366,
-          "endLine": 375,
+          "line": 370,
+          "endLine": 379,
           "name": "parseTraitAssetKey"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 379,
-          "endLine": 383,
+          "line": 383,
+          "endLine": 387,
           "name": "resolveTraitThumbnailUrl"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 385,
-          "endLine": 390,
+          "line": 389,
+          "endLine": 394,
           "name": "resolveTraitDisplayName"
         },
         {
