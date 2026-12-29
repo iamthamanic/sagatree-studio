@@ -12,7 +12,9 @@ import {
   SolavisPostFxPipeline,
   type SolavisBloomParams,
   type SolavisContactAoParams,
+  type SolavisQualityTier,
 } from '../../solavis-engine';
+import { resolveAtlasColorGradingParams } from './atlas-three-csm-clouds';
 import type { AtlasThreeLightingMode } from './atlas-three-runtime-shaders';
 
 export const ATLAS_CONTACT_AO_MAX_SPAN = 260;
@@ -43,6 +45,7 @@ export function resolveAtlasContactAoParams(params: {
     enabled: true,
     blendIntensity: 0.24 + t * 0.34,
     radius: 1.2 + (1 - t) * 1.4,
+    halfRes: true,
   };
 }
 
@@ -55,16 +58,22 @@ function resolveAtlasBloomParams(params: {
     return { strength: 0.28, radius: 0.42, threshold: 0.90 };
   }
   if (params.lightingMode === 'night') {
-    return { strength: 0.56, radius: 0.42, threshold: 0.86 };
+    return { strength: 0.52, radius: 0.42, threshold: 0.86 };
   }
   if (params.lightingMode === 'evening') {
-    return { strength: 0.38, radius: 0.42, threshold: 0.90 };
+    return { strength: 0.34, radius: 0.42, threshold: 0.91 };
   }
   return {
-    strength: params.presetId === 'high' ? 0.20 : 0.14,
-    radius: 0.42,
-    threshold: 0.96,
+    strength: params.presetId === 'high' ? 0.14 : 0.10,
+    radius: 0.40,
+    threshold: 0.97,
   };
+}
+
+function mapQualityTier(presetId: AtlasGraphicsPresetId): SolavisQualityTier {
+  if (presetId === 'lite') return 'lite';
+  if (presetId === 'balanced') return 'balanced';
+  return 'high';
 }
 
 export class AtlasThreePostFx {
@@ -92,6 +101,8 @@ export class AtlasThreePostFx {
     readonly political: boolean;
     readonly topDown?: boolean;
     readonly viewSpan?: number;
+    readonly weather?: 'clear' | 'rain' | 'storm';
+    readonly fog?: 'clear' | 'mist' | 'dense';
     readonly camera: THREE.Camera;
     readonly width: number;
     readonly height: number;
@@ -104,6 +115,14 @@ export class AtlasThreePostFx {
       topDown: params.topDown ?? false,
       viewSpan: params.viewSpan ?? 1200,
     });
+    const colorGrading = resolveAtlasColorGradingParams({
+      presetId: params.presetId,
+      lightingMode: params.lightingMode,
+      indoor: params.indoor,
+      political: params.political,
+      weather: params.weather,
+      fog: params.fog,
+    });
     this.pipeline.sync({
       enabled,
       camera: params.camera,
@@ -111,6 +130,8 @@ export class AtlasThreePostFx {
       height: params.height,
       bloom: resolveAtlasBloomParams(params),
       contactAo,
+      colorGrading,
+      qualityTier: mapQualityTier(params.presetId),
     });
   }
 

@@ -256,9 +256,15 @@ const loopSrc = readFileSync(
   join(root, 'src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts'),
   'utf8',
 );
+const fxSrc = readFileSync(
+  join(root, 'src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts'),
+  'utf8',
+);
 assert.ok(
-  loopSrc.includes('ctx.fx.hasActiveAnimatedFoliage()'),
-  'runtime loop needsFullRate must include ctx.fx.hasActiveAnimatedFoliage()',
+  loopSrc.includes('ctx.fx.hasActiveAnimatedFoliage()') ||
+    (loopSrc.includes('ctx.fx.hasActiveAmbientAnimation(') &&
+      fxSrc.includes('this.worldFoliage.hasActiveWindAnimation()')),
+  'runtime loop needsFullRate must include ctx.fx.hasActiveAnimatedFoliage() or hasActiveAmbientAnimation() backed by worldFoliage.hasActiveWindAnimation()',
 );
 
 console.log(`solavis-07-world-core.self-test: PASS (samplers=${tcSamplers.length}/${allCustomSamplers.length}, impostors=${tcImpostors.length}, focusRug=${rugCount}, aerialOblique=${oblique.aerialStrength.toFixed(2)}, 0 violations)`);

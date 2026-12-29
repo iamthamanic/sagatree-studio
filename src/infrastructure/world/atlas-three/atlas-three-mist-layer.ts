@@ -123,7 +123,7 @@ export class AtlasThreeMistLayer {
       color: 0xffffff,
       map: this.tex ?? undefined,
       transparent: true,
-      opacity: 0.48,
+      opacity: 0.19,
       depthWrite: false,
       side: THREE.DoubleSide,
     });
@@ -146,6 +146,7 @@ export class AtlasThreeMistLayer {
     readonly presetId: AtlasGraphicsPresetId;
     readonly lightingMode: AtlasThreeLightingMode;
     readonly elapsedSec: number;
+    readonly fogPreset?: 'none' | 'mist' | 'dense';
     readonly reducedMotion?: boolean;
   }): void {
     if (this.disposed) return;
@@ -156,7 +157,9 @@ export class AtlasThreeMistLayer {
       params.presetId !== 'lite';
     this.group.visible = visible;
     if (!visible) return;
-    this.mat.opacity =
+    const valleyMistBoost =
+      params.fogPreset === 'dense' ? 1.45 : params.fogPreset === 'mist' ? 1.25 : 1.0;
+    const baseOpacity =
       params.lightingMode === 'night'
         ? 0.12
         : params.lightingMode === 'evening'
@@ -164,6 +167,7 @@ export class AtlasThreeMistLayer {
           : params.presetId === 'high'
             ? 0.19
             : 0.13;
+    this.mat.opacity = baseOpacity * valleyMistBoost;
     const reduced = params.reducedMotion ?? detectPrefersReducedMotion();
     const t = reduced ? 0 : params.elapsedSec;
     for (let i = 0; i < this.anchors.length; i += 1) {

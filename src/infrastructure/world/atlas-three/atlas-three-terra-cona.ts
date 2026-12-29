@@ -213,8 +213,8 @@ export class AtlasThreeTerraConaLayer {
     if (!this.wallMaterials.has(style)) this.pbrMapCache.loadSet('rock');
     return ensureTerraConaWallMaterial(this.materialsCtx(), style);
   }
-  private mountBuildingContactShadows(city: THREE.Group, items: readonly ResolvedRenderItem[], towers: readonly { readonly x: number; readonly z: number; readonly radius: number }[], anchorX: number, anchorZ: number, cityScale: number, sampleY: (wx: number, wz: number) => number, tag: string): void {
-    mountTerraConaBuildingContactShadows(this.materialsCtx(), city, items, towers, anchorX, anchorZ, cityScale, sampleY, tag);
+  private mountBuildingContactShadows(city: THREE.Group, items: readonly ResolvedRenderItem[], towers: readonly { readonly x: number; readonly z: number; readonly radius: number }[], anchorX: number, anchorZ: number, cityScale: number, sampleY: (wx: number, wz: number) => number, tag: string, shadowRole?: 'building-shadow-blob'): void {
+    mountTerraConaBuildingContactShadows(this.materialsCtx(), city, items, towers, anchorX, anchorZ, cityScale, sampleY, tag, shadowRole);
   }
   private ensureCanalMaterial(): THREE.MeshStandardMaterial { return ensureTerraConaCanalMaterial(this.materialsCtx()); }
   private ensureTowerGeometry(): THREE.BufferGeometry { return ensureTerraConaTowerGeometry(this.materialsCtx()); }
@@ -782,18 +782,10 @@ export class AtlasThreeTerraConaLayer {
       return null;
     }
 
-    // 5) Instanced contact shadows (#1429 #4) + biome-matched 3D trees in parks & outskirts
+    // 5) Split contact shadows (#1429 #4): game-tier blobs toggle with real shadows; lod1/tower blobs stay on
     if (input.mapStyle !== 'political') {
-      this.mountBuildingContactShadows(
-        city,
-        [...heroGameItems, ...fabricGameItems, ...lod1Items],
-        blueprint.ringWall?.towers ?? [],
-        anchorX,
-        anchorZ,
-        cityScale,
-        sampleY,
-        realm.capital,
-      );
+      this.mountBuildingContactShadows(city, [...heroGameItems, ...fabricGameItems], [], anchorX, anchorZ, cityScale, sampleY, `${realm.capital}:game`, 'building-shadow-blob');
+      this.mountBuildingContactShadows(city, lod1Items, blueprint.ringWall?.towers ?? [], anchorX, anchorZ, cityScale, sampleY, `${realm.capital}:lod1`);
       this.mountTrees(city, blueprint.trees, realm.capital, anchorX, anchorZ, cityScale, sampleY);
     }
 

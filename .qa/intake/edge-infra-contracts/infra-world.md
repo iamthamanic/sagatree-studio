@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `73ee566911eb8a61663382c73793b70433ca28f2140b2b874625741bed81b6ad`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `bfc1db7f6d7323459b746ec2ed9c5c4739ef8595dad5eb28e343e0234ddfbfcc`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -3319,7 +3319,7 @@ export function mountCityBlueprintMeshyDetail(args: {
         inst.castShadow = first.castShadow;
         inst.receiveShadow = true;
         inst.frustumCulled = true;
-        inst.name = `atlas3:city-bp-meshy:${place.slug}:${tag}:${first.lod}:${first.item.assetId}`;
+        inst.name = `atlas3:city-bp-meshy:${place.slug}:${tag}:${first.lod}:${first.item.assetId}`; if (tag === 'lot' && first.lod === 'game' && !first.castShadow) inst.userData.atlasShadowRole = 'city-fabric';
         inst.userData.terraConaAssetId = first.item.assetId;
         inst.userData.terraConaCacheKey = `${first.item.assetId}:${first.lod}`;
         inst.userData.terraConaAssetRadius = loaded.maxHorizRadius;
@@ -3407,7 +3407,7 @@ export function mountCityBlueprintMeshyDetail(args: {
     const shadows = new THREE.InstancedMesh(materials.contactShadowGeo, materials.contactShadowMat, shadowMatrices.length);
     shadows.userData.isBlueprintSharedGeo = true;
     shadows.renderOrder = 1;
-    shadows.name = `atlas3:city-bp-contact-shadows:${place.slug}`;
+    shadows.name = `atlas3:city-bp-contact-shadows:${place.slug}`; shadows.userData.atlasShadowRole = 'building-shadow-blob';
     shadowMatrices.forEach((mat, i) => shadows.setMatrixAt(i, mat));
     shadows.instanceMatrix.needsUpdate = true;
     shadows.computeBoundingSphere();
@@ -3443,32 +3443,28 @@ export function mountCityBlueprintMeshyDetail(args: {
     const res = glbProvider.ensureTreeResources(kind);
     const trunks = new THREE.InstancedMesh(res.trunkGeo, res.trunkMat, list.length);
     const crowns = new THREE.InstancedMesh(res.crownGeo, res.crownMat, list.length);
-    trunks.userData.isBlueprintSharedGeo = true;
-    crowns.userData.isBlueprintSharedGeo = true;
-    trunks.receiveShadow = true;
-    crowns.receiveShadow = true;
-    trunks.name = `atlas3:city-bp-trunks:${place.slug}:${kind}`;
-    crowns.name = `atlas3:city-bp-crowns:${place.slug}:${kind}`;
+    const blobs = new THREE.InstancedMesh(res.shadowGeo, res.shadowMat, list.length);
+    trunks.userData.isBlueprintSharedGeo = crowns.userData.isBlueprintSharedGeo = blobs.userData.isBlueprintSharedGeo = true;
+    trunks.receiveShadow = crowns.receiveShadow = true; blobs.renderOrder = 1;
+    trunks.name = `atlas3:city-bp-trunks:${place.slug}:${kind}`; trunks.userData.atlasShadowRole = 'tree';
+    crowns.name = `atlas3:city-bp-crowns:${place.slug}:${kind}`; crowns.userData.atlasShadowRole = 'tree';
+    blobs.name = `atlas3:city-bp-tree-shadows:${place.slug}:${kind}`; blobs.userData.atlasShadowRole = 'tree-shadow-blob';
     list.forEach((tr, i) => {
-      dummy.position.set(tr.x, tr.y - 0.06, tr.z);
-      dummy.rotation.set(0, tr.rot, 0);
-      dummy.scale.setScalar(tr.s);
-      dummy.updateMatrix();
-      trunks.setMatrixAt(i, dummy.matrix);
-      crowns.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(tr.x, tr.y - 0.06, tr.z); dummy.rotation.set(0, tr.rot, 0); dummy.scale.setScalar(tr.s); dummy.updateMatrix();
+      trunks.setMatrixAt(i, dummy.matrix); crowns.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(tr.x, Math.max(0.08, tr.y + 0.06), tr.z); dummy.scale.setScalar(tr.s * 0.85); dummy.updateMatrix();
+      blobs.setMatrixAt(i, dummy.matrix);
     });
-    trunks.instanceMatrix.needsUpdate = true;
-    crowns.instanceMatrix.needsUpdate = true;
-    trunks.computeBoundingSphere();
-    crowns.computeBoundingSphere();
-    group.add(trunks, crowns);
+    trunks.instanceMatrix.needsUpdate = crowns.instanceMatrix.needsUpdate = blobs.instanceMatrix.needsUpdate = true;
+    trunks.computeBoundingSphere(); crowns.computeBoundingSphere(); blobs.computeBoundingSphere();
+    group.add(trunks, crowns, blobs);
   }
 
   return { pickableMeshes, mountedInstances, treeCount };
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:640
+### src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts:636
 
 ```ts
 export async function buildWorldMeshySettlementsGroup(args: {
@@ -3630,6 +3626,473 @@ export async function buildWorldMeshySettlementsGroup(args: {
 }
 ```
 
+### src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts:20
+
+```ts
+export type AtlasFantasyLightingPresetId = 'day' | 'golden_hour' | 'morning_mist' | 'moonlight';
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts:22
+
+```ts
+export type AtlasFantasyLightingPreset = {
+  readonly id: AtlasFantasyLightingPresetId;
+  readonly labelDe: string;
+  readonly labelEn: string;
+  readonly grading: SolavisColorGradingParams;
+};
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts:29
+
+```ts
+export const ATLAS_FANTASY_LIGHTING_PRESETS: Readonly<
+  Record<AtlasFantasyLightingPresetId, AtlasFantasyLightingPreset>
+> = {
+  day: { id: 'day', labelDe: 'Sonniger Tag', labelEn: 'Sunlit Day', grading: { enabled: true, contrast: 1.07, saturation: 1.12, warmth: 0.08, exposureBias: 0.02, shadowLift: 0.035, tiltShiftStrength: 0 } },
+  golden_hour: { id: 'golden_hour', labelDe: 'Goldene Stunde', labelEn: 'Golden Hour', grading: { enabled: true, contrast: 1.08, saturation: 1.16, warmth: 0.18, exposureBias: 0.02, shadowLift: 0.042, tiltShiftStrength: 0 } },
+  morning_mist: { id: 'morning_mist', labelDe: 'Morgennebel', labelEn: 'Morning Mist', grading: { enabled: true, contrast: 1.04, saturation: 1.06, warmth: 0.05, exposureBias: 0.03, shadowLift: 0.048, tiltShiftStrength: 0 } },
+  moonlight: { id: 'moonlight', labelDe: 'Mondlicht', labelEn: 'Moonlight', grading: { enabled: true, contrast: 1.09, saturation: 1.06, warmth: -0.07, exposureBias: 0, shadowLift: 0.025, tiltShiftStrength: 0 } },
+};
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts:38
+
+```ts
+export function resolveAtlasColorGradingParams(params: {
+  readonly presetId: AtlasGraphicsPresetId;
+  readonly lightingMode: AtlasThreeLightingMode;
+  readonly indoor: boolean;
+  readonly political: boolean;
+  readonly weather?: 'clear' | 'rain' | 'storm';
+  readonly fog?: 'clear' | 'mist' | 'dense';
+}): SolavisColorGradingParams {
+  if (params.presetId === 'lite' || params.indoor || params.political) {
+    return { enabled: false, contrast: 1, saturation: 1, warmth: 0, exposureBias: 0, shadowLift: 0, tiltShiftStrength: 0 };
+  }
+  if (params.lightingMode === 'evening') return ATLAS_FANTASY_LIGHTING_PRESETS.golden_hour.grading;
+  if (params.lightingMode === 'night') return ATLAS_FANTASY_LIGHTING_PRESETS.moonlight.grading;
+  if (params.fog === 'mist' || params.fog === 'dense') return ATLAS_FANTASY_LIGHTING_PRESETS.morning_mist.grading;
+  if (params.weather === 'rain' || params.weather === 'storm') {
+    return { enabled: true, contrast: 1.05, saturation: 0.96, warmth: -0.03, exposureBias: -0.02, shadowLift: 0.04, tiltShiftStrength: 0 };
+  }
+  return ATLAS_FANTASY_LIGHTING_PRESETS.day.grading;
+}
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts:58
+
+```ts
+export type AtlasCloudShadowResolved = {
+  readonly enabled: boolean;
+  readonly intensity: number;
+  readonly zoomFade: number;
+  readonly tintHex: string;
+};
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts:65
+
+```ts
+export function resolveAtlasCloudShadowParams(params: {
+  readonly presetId: AtlasGraphicsPresetId;
+  readonly indoor: boolean;
+  readonly political: boolean;
+  readonly topDown: boolean;
+  readonly viewSpan: number;
+  readonly lightingMode: AtlasThreeLightingMode;
+  readonly weather?: 'clear' | 'rain' | 'storm';
+}): AtlasCloudShadowResolved {
+  const tintHex =
+    params.lightingMode === 'evening'
+      ? '#8d7c8a'
+      : params.lightingMode === 'night'
+        ? '#3b4f6b'
+        : '#b8cae0';
+  if (
+    params.presetId === 'lite' ||
+    params.indoor ||
+    params.political ||
+    params.topDown ||
+    !Number.isFinite(params.viewSpan)
+  ) {
+    return { enabled: false, intensity: 0, zoomFade: 0, tintHex };
+  }
+  const zoomFade = Math.max(0, Math.min(1, 1 - (params.viewSpan - 620) / 580));
+  if (zoomFade <= 0.001) {
+    return { enabled: false, intensity: 0, zoomFade: 0, tintHex };
+  }
+  const isStormy = params.weather === 'rain' || params.weather === 'storm';
+  let intensity = params.presetId === 'high' ? 0.28 : 0.22;
+  if (params.lightingMode === 'night') {
+    intensity = params.presetId === 'high' ? 0.18 : 0.14;
+  } else if (isStormy) {
+    intensity = params.presetId === 'high' ? 0.38 : 0.30;
+  }
+  return { enabled: true, intensity, zoomFade, tintHex };
+}
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts:103
+
+```ts
+export type AtlasDynamicShadowPolicy = {
+  readonly treeCastShadow: boolean;
+  readonly treeShadowBlobsVisible: boolean;
+  readonly cityFabricCastShadow: boolean;
+  readonly buildingShadowBlobsVisible: boolean;
+};
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts:110
+
+```ts
+export const ATLAS_TREE_SHADOW_BALANCED_MAX_SPAN = 260;
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts:111
+
+```ts
+export const ATLAS_CITY_FABRIC_SHADOW_HIGH_MAX_SPAN = 140;
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts:112
+
+```ts
+export const ATLAS_CITY_FABRIC_SHADOW_BALANCED_MAX_SPAN = 85;
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts:114
+
+```ts
+export function resolveAtlasDynamicShadowPolicy(params: {
+  readonly presetId: AtlasGraphicsPresetId;
+  readonly viewSpan: number;
+  readonly political: boolean;
+  readonly indoor: boolean;
+  readonly softwareWebGl: boolean;
+}): AtlasDynamicShadowPolicy {
+  const active =
+    !params.political && !params.indoor && !params.softwareWebGl && Number.isFinite(params.viewSpan);
+  const treeCastShadow =
+    active &&
+    (params.presetId === 'high' ||
+      (params.presetId === 'balanced' && params.viewSpan <= ATLAS_TREE_SHADOW_BALANCED_MAX_SPAN));
+  const cityFabricCastShadow =
+    active &&
+    ((params.presetId === 'high' && params.viewSpan <= ATLAS_CITY_FABRIC_SHADOW_HIGH_MAX_SPAN) ||
+      (params.presetId === 'balanced' &&
+        params.viewSpan <= ATLAS_CITY_FABRIC_SHADOW_BALANCED_MAX_SPAN));
+  return {
+    treeCastShadow,
+    treeShadowBlobsVisible: !treeCastShadow,
+    cityFabricCastShadow,
+    buildingShadowBlobsVisible: !cityFabricCastShadow,
+  };
+}
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts:146
+
+```ts
+export type AtlasThreeCsmCloudSyncParams = {
+  readonly scene: THREE.Scene;
+  readonly camera: THREE.Camera;
+  readonly presetId: AtlasGraphicsPresetId;
+  readonly lightingMode: AtlasThreeLightingMode;
+  readonly weather?: 'clear' | 'rain' | 'storm';
+  readonly indoor: boolean;
+  readonly political: boolean;
+  readonly topDown: boolean;
+  readonly viewSpan: number;
+  readonly shadowHalf: number;
+  readonly focusX: number;
+  readonly focusZ: number;
+  readonly sunDir: THREE.Vector3;
+  readonly sunColor: THREE.Color;
+  readonly sunIntensity: number;
+  readonly dtSec: number;
+  readonly reducedMotion: boolean;
+  readonly softwareWebGl: boolean;
+  readonly waterMat?: THREE.ShaderMaterial | null;
+};
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts:168
+
+```ts
+export class AtlasThreeCsmAndCloudController {
+  private readonly cloudShadows: SolavisCloudShadowController;
+  private csm: SolavisCsmController | null = null;
+  private csmSig = '';
+  private lastCameraRef: THREE.Camera | null = null;
+  private lastFollowMaxFar = -1;
+  private lastProjectionKey = '';
+  private patchedCsmMats = new WeakSet<THREE.Material>();
+  private patchedCloudMats = new WeakSet<THREE.Material>();
+  private readonly followTarget = new THREE.Vector3();
+  private readonly rayDir = new THREE.Vector3();
+  private lastCloudActive = false;
+  private disposed = false;
+
+  constructor() {
+    this.cloudShadows = new SolavisCloudShadowController(
+      {
+        scale: 0.0014,
+        speed: 0.012,
+        intensity: 0,
+        zoomFade: 0,
+        softness: 1.05,
+        shadowTint: '#b8cae0',
+      },
+      { textureOptions: { size: 128, coverage: 0.52, octaves: 4, seed: 1498 } },
+    );
+  }
+
+  hasActiveCloudShadows(): boolean {
+    return !this.disposed && this.lastCloudActive;
+  }
+
+  getCsmMode(): 'csm' | 'follow-fallback' | 'none' {
+    return this.csm ? this.csm.getMode() : 'none';
+  }
+
+  private setCsmLightsEnabled(enabled: boolean): void {
+    if (!this.csm) return;
+    for (const light of this.csm.getLights()) {
+      light.visible = enabled;
+      light.castShadow = enabled;
+    }
+  }
+
+  private ensureCsm(params: AtlasThreeCsmCloudSyncParams): void {
+    const tier = mapTier(params.presetId);
+    const isPerspective = params.camera instanceof THREE.PerspectiveCamera;
+    const cameraChanged = this.lastCameraRef !== params.camera;
+    const nextSig = `${tier}:${isPerspective ? 'persp' : 'ortho'}:${params.softwareWebGl ? 'sw' : 'hw'}`;
+    if (this.csm && this.csmSig === nextSig && !cameraChanged) return;
+    if (this.csm) {
+      this.csm.dispose();
+      this.csm = null;
+      this.patchedCsmMats = new WeakSet();
+      this.lastFollowMaxFar = -1;
+      this.lastProjectionKey = '';
+    }
+    this.csmSig = nextSig;
+    this.lastCameraRef = params.camera;
+    this.rayDir.copy(params.sunDir).negate().normalize();
+    const isHigh = tier === 'high';
+    const isBalanced = tier === 'balanced';
+    // Explicit texel-scaled bias & normalBias prevent acne on far cascades and low evening sun.
+    const bias = isHigh ? -0.00075 : isBalanced ? -0.0011 : -0.0010;
+    const normalBias = isHigh ? 0.14 : isBalanced ? 0.22 : 0.20;
+    const maxFar = isHigh ? 900 : isBalanced ? 650 : Math.max(88, params.shadowHalf * 2.2);
+    this.lastFollowMaxFar = maxFar;
+    this.csm = new SolavisCsmController({
+      camera: params.camera,
+      parent: params.scene,
+      qualityTier: tier,
+      isSoftwareWebGl: params.softwareWebGl,
+      lightDirection: this.rayDir,
+      lightColor: params.sunColor,
+      lightIntensity: params.sunIntensity,
+      cascades: isHigh ? 3 : isBalanced ? 2 : 1,
+      maxFar,
+      shadowMapSize: isHigh ? 2048 : 1024,
+      radius: isHigh ? 3 : isBalanced ? 2 : 1.5,
+      bias,
+      normalBias,
+      fade: true,
+    });
+  }
+
+  sync(params: AtlasThreeCsmCloudSyncParams): {
+    readonly ownsSunLight: boolean;
+    readonly shadowPolicy: AtlasDynamicShadowPolicy;
+  } {
+    if (this.disposed) {
+      return {
+        ownsSunLight: false,
+        shadowPolicy: {
+          treeCastShadow: false,
+          treeShadowBlobsVisible: true,
+          cityFabricCastShadow: false,
+          buildingShadowBlobsVisible: true,
+        },
+      };
+    }
+
+    // 1) Political mode uses the single legacy sun (0 wasted CSM shadow passes, 0 3x washout).
+    if (params.political) {
+      this.setCsmLightsEnabled(false);
+      this.lastCloudActive = false;
+      this.cloudShadows.update(0, { intensity: 0, zoomFade: 0 });
+      if (params.waterMat) this.syncWaterCloudUniforms(params.waterMat);
+      const shadowPolicy = resolveAtlasDynamicShadowPolicy({
+        presetId: params.presetId,
+        viewSpan: params.viewSpan,
+        political: true,
+        indoor: params.indoor,
+        softwareWebGl: params.softwareWebGl,
+      });
+      this.applyDynamicShadowCasting(params.scene, shadowPolicy);
+      return { ownsSunLight: false, shadowPolicy };
+    }
+
+    // 2) Update CSM / texel-aligned follow-shadow controller
+    this.ensureCsm(params);
+    const csm = this.csm;
+    if (csm) {
+      this.setCsmLightsEnabled(true);
+      this.rayDir.copy(params.sunDir).negate().normalize();
+      csm.setLightDirection(this.rayDir);
+      csm.setLightColor(params.sunColor);
+      csm.setLightIntensity(params.sunIntensity);
+      if (csm.getMode() === 'follow-fallback') {
+        const nextMaxFar = Math.max(88, params.shadowHalf * 2.2);
+        if (Math.abs(nextMaxFar - this.lastFollowMaxFar) > 2) {
+          this.lastFollowMaxFar = nextMaxFar;
+          csm.setShadowPreset({ maxFar: nextMaxFar });
+        }
+      } else if (params.camera instanceof THREE.PerspectiveCamera) {
+        const projKey = `${params.camera.aspect.toFixed(3)}:${params.camera.fov.toFixed(1)}:${params.camera.near.toFixed(2)}:${params.camera.far.toFixed(0)}`;
+        if (projKey !== this.lastProjectionKey) {
+          this.lastProjectionKey = projKey;
+          csm.updateFrustums();
+        }
+      }
+      this.followTarget.set(params.focusX, 0, params.focusZ);
+      csm.update(this.followTarget);
+    }
+
+    // 3) Update animated drifting cloud shadows
+    const clouds = resolveAtlasCloudShadowParams({
+      presetId: params.presetId,
+      indoor: params.indoor,
+      political: false,
+      topDown: params.topDown,
+      viewSpan: params.viewSpan,
+      lightingMode: params.lightingMode,
+      weather: params.weather,
+    });
+    this.lastCloudActive = clouds.enabled && clouds.intensity > 0.001 && clouds.zoomFade > 0.001;
+    this.cloudShadows.update(params.reducedMotion || !clouds.enabled ? 0 : params.dtSec, {
+      intensity: clouds.intensity,
+      zoomFade: clouds.zoomFade,
+      shadowTint: clouds.tintHex,
+    });
+    if (params.waterMat) {
+      this.syncWaterCloudUniforms(params.waterMat);
+    }
+
+    // 4) Chain cloud shadows -> CSM onto scene MeshStandardMaterials (once per material per generation)
+    if (csm) {
+      this.patchSceneMaterials(params.scene, csm, params.presetId !== 'lite' && !params.indoor);
+    }
+
+    // 5) Toggle real tree & near-zoom city-fabric shadow casting vs 2D contact blobs
+    const shadowPolicy = resolveAtlasDynamicShadowPolicy({
+      presetId: params.presetId,
+      viewSpan: params.viewSpan,
+      political: false,
+      indoor: params.indoor,
+      softwareWebGl: params.softwareWebGl,
+    });
+    this.applyDynamicShadowCasting(params.scene, shadowPolicy);
+
+    return { ownsSunLight: csm !== null, shadowPolicy };
+  }
+
+  syncWaterCloudUniforms(waterMat: THREE.ShaderMaterial): void {
+    const u = waterMat.uniforms;
+    const cu = this.cloudShadows.uniforms;
+    if (u.uCloudShadowMap) u.uCloudShadowMap.value = cu.uCloudShadowMap.value;
+    if (u.uHasCloudShadowMap) u.uHasCloudShadowMap.value = cu.uCloudShadowMap.value ? 1.0 : 0.0;
+    if (u.uCloudShadowOffset) u.uCloudShadowOffset.value = cu.uCloudShadowOffset.value;
+    if (u.uCloudShadowScale) u.uCloudShadowScale.value = cu.uCloudShadowScale.value;
+    if (u.uCloudShadowIntensity) u.uCloudShadowIntensity.value = cu.uCloudShadowIntensity.value;
+    if (u.uCloudShadowZoomFade) u.uCloudShadowZoomFade.value = cu.uCloudShadowZoomFade.value;
+    if (u.uCloudShadowSoftness) u.uCloudShadowSoftness.value = cu.uCloudShadowSoftness.value;
+    if (u.uCloudShadowTint) u.uCloudShadowTint.value = cu.uCloudShadowTint.value;
+  }
+
+  private patchSingleMaterial(
+    mat: THREE.Material,
+    isTerrain: boolean,
+    csm: SolavisCsmController,
+    allowClouds: boolean,
+  ): void {
+    if (!(mat instanceof THREE.MeshStandardMaterial)) return;
+    if (allowClouds && isTerrain && !this.patchedCloudMats.has(mat)) {
+      this.cloudShadows.patchMaterial(mat);
+      this.patchedCloudMats.add(mat);
+    }
+    if (csm.getMode() === 'csm' && !this.patchedCsmMats.has(mat)) {
+      csm.setupMaterial(mat);
+      this.patchedCsmMats.add(mat);
+    }
+  }
+
+  private patchSceneMaterials(
+    scene: THREE.Scene,
+    csm: SolavisCsmController,
+    allowClouds: boolean,
+  ): void {
+    scene.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh) || (!obj.receiveShadow && !obj.castShadow)) return;
+      const isTerrain = obj.name.startsWith('atlas3:terrain-chunk:');
+      if (Array.isArray(obj.material)) {
+        for (const mat of obj.material) this.patchSingleMaterial(mat, isTerrain, csm, allowClouds);
+      } else {
+        this.patchSingleMaterial(obj.material, isTerrain, csm, allowClouds);
+      }
+    });
+  }
+
+  private applyDynamicShadowCasting(scene: THREE.Scene, policy: AtlasDynamicShadowPolicy): void {
+    scene.traverse((obj) => {
+      const role = obj.userData?.atlasShadowRole;
+      if (!role) return;
+      if (role === 'tree' && obj.castShadow !== policy.treeCastShadow) {
+        obj.castShadow = policy.treeCastShadow;
+      } else if (role === 'tree-shadow-blob' && obj.visible !== policy.treeShadowBlobsVisible) {
+        obj.visible = policy.treeShadowBlobsVisible;
+      } else if (role === 'city-fabric' && obj.castShadow !== policy.cityFabricCastShadow) {
+        obj.castShadow = policy.cityFabricCastShadow;
+      } else if (
+        role === 'building-shadow-blob' &&
+        obj.visible !== policy.buildingShadowBlobsVisible
+      ) {
+        obj.visible = policy.buildingShadowBlobsVisible;
+      }
+    });
+  }
+
+  handleContextLost(): void {
+    this.lastFollowMaxFar = -1;
+    this.lastProjectionKey = '';
+  }
+
+  handleContextRestored(): void {
+    this.cloudShadows.getTexture().needsUpdate = true;
+    this.lastFollowMaxFar = -1;
+    this.lastProjectionKey = '';
+  }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.csm?.dispose();
+    this.csm = null;
+    this.lastCameraRef = null;
+    this.cloudShadows.dispose();
+    this.patchedCsmMats = new WeakSet();
+    this.patchedCloudMats = new WeakSet();
+    this.lastCloudActive = false;
+  }
+}
+```
+
 ### src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts:20
 
 ```ts
@@ -3713,6 +4176,14 @@ export function createAtlasThreeEnvironmentRig(): AtlasThreeEnvironmentRig {
       uWaterLevel: { value: 0.0 },
       uWorldMin: { value: new THREE.Vector2(-1450, -1450) },
       uWorldExtent: { value: new THREE.Vector2(4450, 4450) },
+      uCloudShadowMap: { value: null },
+      uHasCloudShadowMap: { value: 0.0 },
+      uCloudShadowOffset: { value: new THREE.Vector2(0, 0) },
+      uCloudShadowScale: { value: 0.0014 },
+      uCloudShadowIntensity: { value: 0.0 },
+      uCloudShadowZoomFade: { value: 0.0 },
+      uCloudShadowSoftness: { value: 1.05 },
+      uCloudShadowTint: { value: new THREE.Color('#b8cae0') },
     },
   });
   const oceanGeo = new THREE.PlaneGeometry(36000, 36000, 1, 1);
@@ -3912,7 +4383,7 @@ export function createAtlasThreeEnvironmentRig(): AtlasThreeEnvironmentRig {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts:294
+### src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts:302
 
 ```ts
 export function disposeAtlasThreeEnvironmentRig(rig: AtlasThreeEnvironmentRig): void {
@@ -5836,7 +6307,7 @@ export class AtlasThreeMistLayer {
       color: 0xffffff,
       map: this.tex ?? undefined,
       transparent: true,
-      opacity: 0.48,
+      opacity: 0.19,
       depthWrite: false,
       side: THREE.DoubleSide,
     });
@@ -5859,6 +6330,7 @@ export class AtlasThreeMistLayer {
     readonly presetId: AtlasGraphicsPresetId;
     readonly lightingMode: AtlasThreeLightingMode;
     readonly elapsedSec: number;
+    readonly fogPreset?: 'none' | 'mist' | 'dense';
     readonly reducedMotion?: boolean;
   }): void {
     if (this.disposed) return;
@@ -5869,7 +6341,9 @@ export class AtlasThreeMistLayer {
       params.presetId !== 'lite';
     this.group.visible = visible;
     if (!visible) return;
-    this.mat.opacity =
+    const valleyMistBoost =
+      params.fogPreset === 'dense' ? 1.45 : params.fogPreset === 'mist' ? 1.25 : 1.0;
+    const baseOpacity =
       params.lightingMode === 'night'
         ? 0.12
         : params.lightingMode === 'evening'
@@ -5877,6 +6351,7 @@ export class AtlasThreeMistLayer {
           : params.presetId === 'high'
             ? 0.19
             : 0.13;
+    this.mat.opacity = baseOpacity * valleyMistBoost;
     const reduced = params.reducedMotion ?? detectPrefersReducedMotion();
     const t = reduced ? 0 : params.elapsedSec;
     for (let i = 0; i < this.anchors.length; i += 1) {
@@ -8994,13 +9469,13 @@ export function createAtlasThreeFogOverlay(input: {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-postfx.ts:18
+### src/infrastructure/world/atlas-three/atlas-three-postfx.ts:20
 
 ```ts
 export const ATLAS_CONTACT_AO_MAX_SPAN = 260;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-postfx.ts:20
+### src/infrastructure/world/atlas-three/atlas-three-postfx.ts:22
 
 ```ts
 export function isPostFxEnabledForPreset(presetId: AtlasGraphicsPresetId): boolean {
@@ -9008,7 +9483,7 @@ export function isPostFxEnabledForPreset(presetId: AtlasGraphicsPresetId): boole
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-postfx.ts:24
+### src/infrastructure/world/atlas-three/atlas-three-postfx.ts:26
 
 ```ts
 export function resolveAtlasContactAoParams(params: {
@@ -9033,11 +9508,12 @@ export function resolveAtlasContactAoParams(params: {
     enabled: true,
     blendIntensity: 0.24 + t * 0.34,
     radius: 1.2 + (1 - t) * 1.4,
+    halfRes: true,
   };
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-postfx.ts:70
+### src/infrastructure/world/atlas-three/atlas-three-postfx.ts:79
 
 ```ts
 export class AtlasThreePostFx {
@@ -9065,6 +9541,8 @@ export class AtlasThreePostFx {
     readonly political: boolean;
     readonly topDown?: boolean;
     readonly viewSpan?: number;
+    readonly weather?: 'clear' | 'rain' | 'storm';
+    readonly fog?: 'clear' | 'mist' | 'dense';
     readonly camera: THREE.Camera;
     readonly width: number;
     readonly height: number;
@@ -9077,6 +9555,14 @@ export class AtlasThreePostFx {
       topDown: params.topDown ?? false,
       viewSpan: params.viewSpan ?? 1200,
     });
+    const colorGrading = resolveAtlasColorGradingParams({
+      presetId: params.presetId,
+      lightingMode: params.lightingMode,
+      indoor: params.indoor,
+      political: params.political,
+      weather: params.weather,
+      fog: params.fog,
+    });
     this.pipeline.sync({
       enabled,
       camera: params.camera,
@@ -9084,6 +9570,8 @@ export class AtlasThreePostFx {
       height: params.height,
       bloom: resolveAtlasBloomParams(params),
       contactAo,
+      colorGrading,
+      qualityTier: mapQualityTier(params.presetId),
     });
   }
 
@@ -9938,7 +10426,7 @@ export class AtlasThreeReferenceImageLayer {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts:37
+### src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts:39
 
 ```ts
 export type AtlasThreeRuntimeFxSyncParams = {
@@ -9953,8 +10441,12 @@ export type AtlasThreeRuntimeFxSyncParams = {
   readonly width: number;
   readonly height: number;
   readonly elapsedSec: number;
+  readonly dtSec?: number;
   readonly weather?: 'clear' | 'rain' | 'storm';
+  readonly fogPreset?: 'none' | 'mist' | 'dense';
   readonly viewSpan?: number;
+  readonly shadowHalf?: number;
+  readonly sun?: THREE.DirectionalLight;
   readonly focusX?: number;
   readonly focusZ?: number;
   readonly terrainRevKey?: string;
@@ -9963,7 +10455,7 @@ export type AtlasThreeRuntimeFxSyncParams = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts:64
+### src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts:70
 
 ```ts
 export class AtlasThreeRuntimeFx {
@@ -9975,6 +10467,9 @@ export class AtlasThreeRuntimeFx {
   private readonly landmarkFx: AtlasThreeLandmarkFx;
   private readonly fusaiVolcano: AtlasThreeVolcanoLandmark;
   private readonly worldFoliage: AtlasThreeTerraConaWorldFoliage;
+  private readonly csmClouds: AtlasThreeCsmAndCloudController;
+  private readonly sunDirScratch = new THREE.Vector3();
+  private readonly sunColorScratch = new THREE.Color();
   readonly audio = new SolavisAudio({ muted: true, muteOnHidden: true });
   readonly stage = new SolavisStage({ audio: this.audio });
   private lastAudioIndoor = false;
@@ -10013,6 +10508,7 @@ export class AtlasThreeRuntimeFx {
     this.landmarkFx = new AtlasThreeLandmarkFx();
     this.fusaiVolcano = new AtlasThreeVolcanoLandmark();
     this.worldFoliage = new AtlasThreeTerraConaWorldFoliage();
+    this.csmClouds = new AtlasThreeCsmAndCloudController();
     this.mistLayer.group.visible = false;
     this.nightLights.group.visible = false;
     this.nahzoomFx.group.visible = false;
@@ -10060,6 +10556,7 @@ export class AtlasThreeRuntimeFx {
       presetId: params.presetId,
       lightingMode: params.lightingMode,
       elapsedSec: params.elapsedSec,
+      fogPreset: params.fogPreset,
     });
     this.nightLights.sync({
       enabled: isWorldTc && !params.indoor,
@@ -10121,6 +10618,40 @@ export class AtlasThreeRuntimeFx {
       sampleGroundY: params.sampleGroundY,
       mountedForestBubble: params.mountedForestBubble,
     });
+    const reducedMotion = detectPrefersReducedMotion();
+    const spec = params.indoor
+      ? INDOOR_LIGHTING
+      : (OUTDOOR_LIGHTING[params.lightingMode] ?? OUTDOOR_LIGHTING.day);
+    this.sunDirScratch.set(spec.sunDir[0], spec.sunDir[1], spec.sunDir[2]).normalize();
+    if (params.sun) this.sunColorScratch.copy(params.sun.color);
+    else this.sunColorScratch.set(spec.sunColor);
+    const sunIntensity = params.sun && params.sun.intensity > 0 ? params.sun.intensity : spec.sunIntensity;
+    const csmRes = this.csmClouds.sync({
+      scene: this.scene,
+      camera: params.camera,
+      presetId: params.presetId,
+      lightingMode: params.lightingMode,
+      weather,
+      indoor: params.indoor,
+      political: params.political,
+      topDown: params.topDown,
+      viewSpan,
+      shadowHalf: params.shadowHalf ?? Math.max(80, viewSpan * 0.8),
+      focusX,
+      focusZ,
+      sunDir: this.sunDirScratch,
+      sunColor: this.sunColorScratch,
+      sunIntensity,
+      dtSec: params.dtSec ?? 0.016,
+      reducedMotion,
+      softwareWebGl: this.softwareWebGl,
+      waterMat: this.envRig.waterMat,
+    });
+    if (params.sun) {
+      // `visible = false` excludes legacy sun from WebGLLights without clobbering `sun.intensity`.
+      params.sun.visible = !csmRes.ownsSunLight;
+      params.sun.castShadow = !csmRes.ownsSunLight;
+    }
     this.postFx.sync({
       presetId: params.presetId,
       lightingMode: params.lightingMode,
@@ -10128,6 +10659,8 @@ export class AtlasThreeRuntimeFx {
       political: params.political,
       topDown: params.topDown,
       viewSpan,
+      weather,
+      fog: params.fogPreset === 'mist' || params.fogPreset === 'dense' ? params.fogPreset : 'clear',
       camera: params.camera,
       width: params.width,
       height: params.height,
@@ -10217,16 +10750,38 @@ export class AtlasThreeRuntimeFx {
     return !this.disposed && !this.softwareWebGl && this.worldFoliage.hasActiveWindAnimation();
   }
 
+  hasActiveAmbientAnimation(params: {
+    readonly presetId: AtlasGraphicsPresetId;
+    readonly political: boolean;
+    readonly indoor: boolean;
+    readonly topDown?: boolean;
+    readonly weather?: 'clear' | 'rain' | 'storm';
+  }): boolean {
+    if (this.disposed || this.softwareWebGl || params.presetId === 'lite') return false;
+    if (params.political || detectPrefersReducedMotion()) return false;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return false;
+    const hasWater = !params.indoor && !params.topDown && this.envRig.infiniteOcean.visible;
+    const hasParticles = !params.indoor && (params.weather === 'rain' || params.weather === 'storm');
+    return (
+      hasWater ||
+      hasParticles ||
+      this.worldFoliage.hasActiveWindAnimation() ||
+      this.csmClouds.hasActiveCloudShadows()
+    );
+  }
+
   handleContextLost(): void {
     this.postFx.handleContextLost();
     this.nahzoomFx.handleContextLost();
     this.worldFoliage.handleContextLost();
+    this.csmClouds.handleContextLost();
   }
 
   handleContextRestored(onReady: () => void): void {
     if (this.disposed) return;
     this.postFx.handleContextRestored();
     this.worldFoliage.handleContextRestored();
+    this.csmClouds.handleContextRestored();
     this.ibl.dispose(this.scene);
     try {
       const modeSpec = OUTDOOR_LIGHTING[this.lastLightingMode] ?? OUTDOOR_LIGHTING.day;
@@ -10250,6 +10805,7 @@ export class AtlasThreeRuntimeFx {
     if (this.disposed) return;
     this.disposed = true;
     this.audio.dispose();
+    this.csmClouds.dispose();
     this.postFx.dispose();
     this.scene.remove(
       this.mistLayer.group,
@@ -10280,8 +10836,13 @@ export type RuntimeTickContext = {
   readonly camera: THREE.PerspectiveCamera | THREE.OrthographicCamera;
   readonly multiMap: AtlasThreeMultiMapGraph;
   readonly fx: AtlasThreeRuntimeFx;
+  readonly sun: THREE.DirectionalLight;
+  readonly lightingCache: { readonly lastShadowHalf: number };
   readonly lightingMode: AtlasThreeLightingMode;
-  readonly atmosphereState: { readonly weather?: 'clear' | 'rain' | 'storm' } | null;
+  readonly atmosphereState: {
+    readonly weather?: 'clear' | 'rain' | 'storm';
+    readonly fogPreset?: 'none' | 'mist' | 'dense';
+  } | null;
   readonly look: 'outdoor' | 'indoor';
   readonly deepIndoorFocus?: boolean;
   readonly worldMaps: readonly AtlasWorldSceneMapInput[];
@@ -10319,7 +10880,7 @@ export type RuntimeTickContext = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts:66
+### src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts:71
 
 ```ts
 export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
@@ -10398,12 +10959,22 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
         }
       }
 
+      const isPoliticalWorld =
+        ctx.terraConaEnabled && ctx.mapScale === 'world' && ctx.terraConaMapStyle === 'political';
+      const isIndoor = Boolean(ctx.look === 'indoor' || ctx.deepIndoorFocus);
+      const isTopDown = ctx.view.mode === 'ortho-topdown';
       const needsFullRate =
         cameraActive ||
         resized ||
         ctx.renderDirty ||
         ctx.multiMap.hasPendingOpacityTransition() ||
-        ctx.fx.hasActiveAnimatedFoliage();
+        ctx.fx.hasActiveAmbientAnimation({
+          presetId: ctx.presetId,
+          political: isPoliticalWorld,
+          indoor: isIndoor,
+          topDown: isTopDown,
+          weather: ctx.atmosphereState?.weather ?? 'clear',
+        });
       if (!needsFullRate && now - ctx.lastIdleRenderMs < IDLE_RENDER_INTERVAL_MS) {
         return;
       }
@@ -10442,17 +11013,21 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
       ctx.fx.syncAndRender({
         presetId: ctx.presetId,
         lightingMode: ctx.lightingMode,
-        indoor: Boolean(ctx.look === 'indoor' || ctx.deepIndoorFocus),
-        political: ctx.terraConaEnabled && ctx.mapScale === 'world' && ctx.terraConaMapStyle === 'political',
-        topDown: ctx.view.mode === 'ortho-topdown',
+        indoor: isIndoor,
+        political: isPoliticalWorld,
+        topDown: isTopDown,
         terraConaEnabled: ctx.terraConaEnabled,
         mapScale: ctx.mapScale,
         camera: ctx.camera,
         width: w,
         height: h,
         elapsedSec: (now - ctx.startTime) * 0.001,
+        dtSec,
         weather: ctx.atmosphereState?.weather ?? 'clear',
+        fogPreset: ctx.atmosphereState?.fogPreset ?? 'none',
         viewSpan: ctx.view.span,
+        shadowHalf: ctx.lightingCache.lastShadowHalf,
+        sun: ctx.sun,
         focusX: ctx.view.x,
         focusZ: ctx.view.z,
         terrainRevKey: ctx.worldMaps.length > 0 ? (ctx.multiMap.worldTerrain.getRevisionKey() ?? '') : '',
@@ -10967,67 +11542,69 @@ export type LightingSpec = {
 ```ts
 export const OUTDOOR_LIGHTING: Readonly<Record<AtlasThreeLightingMode, LightingSpec>> = {
   day: {
-    // Balanced sunlit V8 Dornhain golden-afternoon atmosphere (crisp relief & shadows, no washout)
-    skyZenith: '#386d86',
-    skyHorizon: '#98bec3',
-    sunGlow: '#ffefd0',
-    hemiSky: '#dfece2',
-    hemiGround: '#4a5f42',
-    hemiIntensity: 1.16,
-    sunColor: '#ffe4bc',
-    sunIntensity: 3.15,
-    fillColor: '#91bcd4',
-    fillIntensity: 0.46,
-    exposure: 1.02,
-    waterDeep: '#12465d',
-    waterShallow: '#318696',
-    waterSky: '#a4cbd0',
+    // Sculptural warm Fantasy-Diorama sun (#1498 Slice 1 — longer, warmer shadows)
+    skyZenith: '#336a8a',
+    skyHorizon: '#9fc2c8',
+    sunGlow: '#ffe9be',
+    hemiSky: '#cfe4f0',
+    hemiGround: '#4a5a3a',
+    hemiIntensity: 1.12,
+    sunColor: '#ffe0a8',
+    sunIntensity: 3.35,
+    fillColor: '#7eaed4',
+    fillIntensity: 0.44,
+    exposure: 1.04,
+    waterDeep: '#0d3f58',
+    waterShallow: '#2894a1',
+    waterSky: '#a8d1d8',
     meadowLight: '#83a85d',
     meadowDark: '#567c44',
-    sunDir: [-12, 16, 10],
+    sunDir: [-16, 11.5, 11.5],
   },
   evening: {
-    skyZenith: '#2c3d59',
-    skyHorizon: '#b9836a',
-    sunGlow: '#ffba73',
+    // Golden Hour diorama mood (#1498 Slice 1)
+    skyZenith: '#2a3b59',
+    skyHorizon: '#c98862',
+    sunGlow: '#ffb266',
     hemiSky: '#f2c199',
     hemiGround: '#433b42',
-    hemiIntensity: 1.4,
-    sunColor: '#ffaa5c',
-    sunIntensity: 3.55,
+    hemiIntensity: 1.32,
+    sunColor: '#ff9c48',
+    sunIntensity: 3.65,
     fillColor: '#8ba2c7',
-    fillIntensity: 0.62,
-    exposure: 1.12,
+    fillIntensity: 0.56,
+    exposure: 1.10,
     waterDeep: '#1d394f',
     waterShallow: '#4e6f82',
     waterSky: '#dfa580',
     meadowLight: '#869653',
     meadowDark: '#52633c',
-    sunDir: [-18, 8.5, 11],
+    sunDir: [-20, 6.8, 11],
   },
   night: {
-    skyZenith: '#0a1421',
-    skyHorizon: '#1c3145',
+    // Moonlight with warm city torches (#1498 Slice 1)
+    skyZenith: '#081220',
+    skyHorizon: '#192e44',
     sunGlow: '#9ec2f0',
-    hemiSky: '#6d8cb8',
-    hemiGround: '#1e2733',
-    hemiIntensity: 0.92,
-    sunColor: '#b7d0f5',
-    sunIntensity: 1.42,
+    hemiSky: '#6384b6',
+    hemiGround: '#1b2430',
+    hemiIntensity: 0.90,
+    sunColor: '#a8c8f8',
+    sunIntensity: 1.50,
     fillColor: '#4c6588',
-    fillIntensity: 0.48,
-    exposure: 1.02,
+    fillIntensity: 0.46,
+    exposure: 1.03,
     waterDeep: '#0a1c2b',
     waterShallow: '#1b3e52',
     waterSky: '#4a688c',
     meadowLight: '#3b5748',
     meadowDark: '#263a33',
-    sunDir: [8, 15, -10],
+    sunDir: [10, 12.5, -11],
   },
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:141
+### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:143
 
 ```ts
 export const INDOOR_LIGHTING: LightingSpec = {
@@ -11051,7 +11628,7 @@ export const INDOOR_LIGHTING: LightingSpec = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:161
+### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:163
 
 ```ts
 export const SKY_VERTEX = /* glsl */ `
@@ -11063,7 +11640,7 @@ void main() {
 }`;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:169
+### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:171
 
 ```ts
 export const SKY_FRAGMENT = /* glsl */ `
@@ -11088,7 +11665,7 @@ void main() {
 }`;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:190
+### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:192
 
 ```ts
 export const WATER_VERTEX = /* glsl */ `
@@ -11100,7 +11677,7 @@ void main() {
 }`;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:198
+### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:200
 
 ```ts
 export const WATER_FRAGMENT = /* glsl */ `
@@ -11127,6 +11704,14 @@ uniform vec2 uWorldExtent;
 uniform float uHeightMin;
 uniform float uHeightMax;
 uniform float uWaterLevel;
+uniform sampler2D uCloudShadowMap;
+uniform float uHasCloudShadowMap;
+uniform vec2 uCloudShadowOffset;
+uniform float uCloudShadowScale;
+uniform float uCloudShadowIntensity;
+uniform float uCloudShadowZoomFade;
+uniform float uCloudShadowSoftness;
+uniform vec3 uCloudShadowTint;
 varying vec3 vWorld;
 
 float wave(vec2 p) {
@@ -11347,6 +11932,16 @@ void main() {
   float specBroad = pow(max(dot(reflSun, v), 0.0), 26.0) * mix(0.14, 0.05, overview);
   col += vec3(1.0, 0.95, 0.84) * (specTight + specBroad);
 
+  float cloudStrength = clamp(uCloudShadowIntensity * uCloudShadowZoomFade, 0.0, 0.85);
+  if (cloudStrength > 0.001 && uHasCloudShadowMap > 0.5) {
+    vec2 cloudUv = vWorld.xz * uCloudShadowScale + uCloudShadowOffset;
+    float cloudSample = clamp(texture2D(uCloudShadowMap, cloudUv).r, 0.0, 1.0);
+    if (cloudSample > 0.0001) {
+      float cloudMask = pow(max(0.0001, cloudSample), max(0.25, uCloudShadowSoftness));
+      col = mix(col, col * uCloudShadowTint, cloudMask * cloudStrength);
+    }
+  }
+
   float horizDist = length(vWorld.xz - uFocus);
   float fogStart = mix(uSpan * 2.5, uSpan * 1.35, overview);
   float fogEnd = mix(uSpan * 7.2, uSpan * 3.8, overview);
@@ -11361,7 +11956,7 @@ void main() {
 }`;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:455
+### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:475
 
 ```ts
 export const MEADOW_VERTEX = /* glsl */ `
@@ -11373,7 +11968,7 @@ void main() {
 }`;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:463
+### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:483
 
 ```ts
 export const MEADOW_FRAGMENT = /* glsl */ `
@@ -11428,7 +12023,7 @@ void main() {
 }`;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:514
+### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:534
 
 ```ts
 export const GRID_VERTEX = /* glsl */ `
@@ -11440,7 +12035,7 @@ void main() {
 }`;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:522
+### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:542
 
 ```ts
 export const GRID_FRAGMENT = /* glsl */ `
@@ -11472,7 +12067,7 @@ void main() {
 }`;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:550
+### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:570
 
 ```ts
 export function createRadialSoftTexture(
@@ -11498,7 +12093,7 @@ export function createRadialSoftTexture(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:572
+### src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts:592
 
 ```ts
 export function createProceduralWarmEnvMap(renderer: THREE.WebGLRenderer): THREE.Texture {
@@ -15556,12 +16151,14 @@ export function mountTerraConaBuildingContactShadows(ctx: TerraConaMaterialsCont
     cityScale: number,
     sampleY: (wx: number, wz: number) => number,
     tag: string,
+    shadowRole?: 'building-shadow-blob',
   ): void {
     const total = items.length + towers.length;
     if (total === 0) return;
     const { geo, mat } = ensureTerraConaContactShadowResources(ctx);
     const shadows = new THREE.InstancedMesh(geo, mat, total);
     shadows.name = `atlas3:terra-cona-building-shadows:${tag}`;
+    if (shadowRole) shadows.userData.atlasShadowRole = shadowRole;
     shadows.castShadow = false;
     shadows.receiveShadow = false;
     shadows.renderOrder = 1;
@@ -15598,7 +16195,7 @@ export function mountTerraConaBuildingContactShadows(ctx: TerraConaMaterialsCont
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:278
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:280
 
 ```ts
 export function ensureTerraConaCanalMaterial(ctx: TerraConaMaterialsContext): THREE.MeshStandardMaterial {
@@ -15616,7 +16213,7 @@ export function ensureTerraConaCanalMaterial(ctx: TerraConaMaterialsContext): TH
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:292
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:294
 
 ```ts
 export function ensureTerraConaTowerGeometry(ctx: TerraConaMaterialsContext): THREE.BufferGeometry {
@@ -15629,7 +16226,7 @@ export function ensureTerraConaTowerGeometry(ctx: TerraConaMaterialsContext): TH
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:301
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:303
 
 ```ts
 export function ensureTerraConaTreeResources(ctx: TerraConaMaterialsContext,kind: TerraConaTreeKind): {
@@ -15702,7 +16299,7 @@ export function ensureTerraConaTreeResources(ctx: TerraConaMaterialsContext,kind
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:370
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts:372
 
 ```ts
 export function disposeTerraConaMaterials(ctx: TerraConaMaterialsContext): void {
@@ -15836,6 +16433,7 @@ export function mountTerraConaResolvedInstances(
         inst.receiveShadow = true;
         inst.frustumCulled = true;
         inst.name = `atlas3:terra-cona-inst:${tag}:${assetLod}:${assetId}`;
+        if (!castShadows && assetLod === 'game') inst.userData.atlasShadowRole = 'city-fabric';
         inst.userData.terraConaAssetId = assetId;
         inst.userData.terraConaCacheKey = `${assetId}:${assetLod}`;
         inst.userData.terraConaAssetRadius = loaded.maxHorizRadius;
@@ -15872,7 +16470,7 @@ export function mountTerraConaResolvedInstances(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts:167
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts:168
 
 ```ts
 export function mountTerraConaTrees(
@@ -15911,6 +16509,9 @@ export function mountTerraConaTrees(
       trunks.name = `atlas3:terra-cona-trunks:${tag}:${kind}`;
       crowns.name = `atlas3:terra-cona-crowns:${tag}:${kind}`;
       shadows.name = `atlas3:terra-cona-tree-shadows:${tag}:${kind}`;
+      trunks.userData.atlasShadowRole = 'tree';
+      crowns.userData.atlasShadowRole = 'tree';
+      shadows.userData.atlasShadowRole = 'tree-shadow-blob';
       const autumnTints = [0xffffff, 0xf2b574, 0xd9734e, 0xf7d882];
       const cherryTints = [0xffffff, 0xfbc7d9, 0xffe8f0];
       const pineTints = [0xffffff, 0xe8f2e5, 0xf2f7ef, 0xdbe8d8];
@@ -15977,7 +16578,7 @@ export function mountTerraConaTrees(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts:268
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts:272
 
 ```ts
 export async function ensureTerraConaWorldSite(
@@ -16110,7 +16711,7 @@ export async function ensureTerraConaWorldSite(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts:397
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts:401
 
 ```ts
 export async function ensureTerraConaCustomBuildings(
@@ -16218,7 +16819,7 @@ export async function ensureTerraConaCustomBuildings(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts:508
+### src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts:512
 
 ```ts
 export function syncTerraConaRegionalForests(
@@ -17549,8 +18150,8 @@ export class AtlasThreeTerraConaLayer {
     if (!this.wallMaterials.has(style)) this.pbrMapCache.loadSet('rock');
     return ensureTerraConaWallMaterial(this.materialsCtx(), style);
   }
-  private mountBuildingContactShadows(city: THREE.Group, items: readonly ResolvedRenderItem[], towers: readonly { readonly x: number; readonly z: number; readonly radius: number }[], anchorX: number, anchorZ: number, cityScale: number, sampleY: (wx: number, wz: number) => number, tag: string): void {
-    mountTerraConaBuildingContactShadows(this.materialsCtx(), city, items, towers, anchorX, anchorZ, cityScale, sampleY, tag);
+  private mountBuildingContactShadows(city: THREE.Group, items: readonly ResolvedRenderItem[], towers: readonly { readonly x: number; readonly z: number; readonly radius: number }[], anchorX: number, anchorZ: number, cityScale: number, sampleY: (wx: number, wz: number) => number, tag: string, shadowRole?: 'building-shadow-blob'): void {
+    mountTerraConaBuildingContactShadows(this.materialsCtx(), city, items, towers, anchorX, anchorZ, cityScale, sampleY, tag, shadowRole);
   }
   private ensureCanalMaterial(): THREE.MeshStandardMaterial { return ensureTerraConaCanalMaterial(this.materialsCtx()); }
   private ensureTowerGeometry(): THREE.BufferGeometry { return ensureTerraConaTowerGeometry(this.materialsCtx()); }
@@ -18118,18 +18719,10 @@ export class AtlasThreeTerraConaLayer {
       return null;
     }
 
-    // 5) Instanced contact shadows (#1429 #4) + biome-matched 3D trees in parks & outskirts
+    // 5) Split contact shadows (#1429 #4): game-tier blobs toggle with real shadows; lod1/tower blobs stay on
     if (input.mapStyle !== 'political') {
-      this.mountBuildingContactShadows(
-        city,
-        [...heroGameItems, ...fabricGameItems, ...lod1Items],
-        blueprint.ringWall?.towers ?? [],
-        anchorX,
-        anchorZ,
-        cityScale,
-        sampleY,
-        realm.capital,
-      );
+      this.mountBuildingContactShadows(city, [...heroGameItems, ...fabricGameItems], [], anchorX, anchorZ, cityScale, sampleY, `${realm.capital}:game`, 'building-shadow-blob');
+      this.mountBuildingContactShadows(city, lod1Items, blueprint.ringWall?.towers ?? [], anchorX, anchorZ, cityScale, sampleY, `${realm.capital}:lod1`);
       this.mountTrees(city, blueprint.trees, realm.capital, anchorX, anchorZ, cityScale, sampleY);
     }
 
@@ -22366,14 +22959,15 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts` | `34702ff7e4f42feec414849e0de145d4e67321c86614ed7737a692e25cbebaf2` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts` | `4024efb1e73a476e1578789fc32f372df84237576eb11a9e98e07d8cf744bba6` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts` | `e5ed3dd7556a7bc57830e8e33ae380feee976a6ac72c5b57ac47b053b1d84826` |
-| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts` | `096dab2ed8a94f4d66d73601874161a407dfba5c2922f45377e2426f69227f68` |
-| `src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts` | `38e4ada3dab4c875f59d87c008c23204c90777f69b0c366be2151b7d65c0d66c` |
+| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts` | `6ae9715672148929bec2d0d6cca783bcfbcbb477239a7b551c605058267edbc6` |
+| `src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts` | `43ba1bf18f490a737d645cfdde621ae47c6d9e016f194fe9bb1e560d29758370` |
+| `src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts` | `86a151e6eae18413e4b0119394a6332318ad4c79eb7dc2a5ed6549d5cf128f28` |
 | `src/infrastructure/world/atlas-three/atlas-three-gizmo.ts` | `20967e6c7c3d8a17dd5410a9e6ac8186c4e3b48d56aa6e1475103f09a97428c2` |
 | `src/infrastructure/world/atlas-three/atlas-three-ibl.ts` | `d679b38569fc2ca50991a37965fde339029391496f854756530222a105f5e116` |
 | `src/infrastructure/world/atlas-three/atlas-three-landmark-fx.ts` | `5749dcfb9c22e4e3915ea186b2af6b7d418e9ad1d8920360c47f48e60c3b84aa` |
 | `src/infrastructure/world/atlas-three/atlas-three-lighting-sync.ts` | `3c1727af80be82f6cc48e8b467601e60b0ca13629b951c1cef96c36ee02eb55b` |
 | `src/infrastructure/world/atlas-three/atlas-three-material-kit.ts` | `a20c30fbbe85723a8dbec43f430c0781f566583f3aad4a409e401abaad8c8d50` |
-| `src/infrastructure/world/atlas-three/atlas-three-mist-layer.ts` | `f2afa02744d67d68dce275880cdfc89eaa50d846c0d687555ffc68565fc344fd` |
+| `src/infrastructure/world/atlas-three/atlas-three-mist-layer.ts` | `7f5bb36cb9ab0bc916ad5185f218ccd16401653250800fcd7b33ec0fa91b6a69` |
 | `src/infrastructure/world/atlas-three/atlas-three-multimap-helpers.ts` | `206cc4fcea33e1ab96f3e7898d3b97c3c7db76189444a86f5e5432d55e4f7543` |
 | `src/infrastructure/world/atlas-three/atlas-three-multimap-sync.ts` | `da41b0ed37ead2e099eee784c0de85bd1c9ac673965127a3e1106fba4d0b210b` |
 | `src/infrastructure/world/atlas-three/atlas-three-multimap-terrain-source.ts` | `db31933efb93c7d4837660a5aa2292cd848eaef63a5173962fb30bd172674d4c` |
@@ -22384,13 +22978,13 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts` | `3ba09b6c60037ffda7d039f55d5d0b1994f543905cf7ba236249854ffb60577c` |
 | `src/infrastructure/world/atlas-three/atlas-three-picking.ts` | `b92a893073bc412e020b62ddfac106c559f10304ef85829c908b58a5111b0618` |
 | `src/infrastructure/world/atlas-three/atlas-three-play-objects.ts` | `63fa834c27d96454b33615cbe30c293852aca5f291131f050ed223ba7d9525ec` |
-| `src/infrastructure/world/atlas-three/atlas-three-postfx.ts` | `c4726c54e13e5e06c6a4c5086e1bfa683e00c81912ca8414bd6026d517ea3982` |
+| `src/infrastructure/world/atlas-three/atlas-three-postfx.ts` | `c7c8e7ad3b2b8cec63e1345acb9bcb7da0b5f35a35bd6c0b8c27e10ef5afb96f` |
 | `src/infrastructure/world/atlas-three/atlas-three-prefabs.ts` | `39ee372ae925bd639074d04a1f668b4e15c9001d8aa8a6c988bbf31a43858f1b` |
 | `src/infrastructure/world/atlas-three/atlas-three-reference-image.ts` | `1dd7572092f31656faa561c2c391a03b35350a8a3f44acee317c2044ed7dcc15` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts` | `d72c23e2730f562989c8d011f97599094ef1a547995c29a5c1b10a8253de9c52` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts` | `36a0a097a1cf7854496176cf640fe0aac488b4a5fcd969242c951c888f6bef24` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts` | `538823aac647f6c60385eb6dfa17cd9d22c7a356f2073314238a40ee6bbc1b7b` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts` | `c377cf3dded1c3019b44d47de05137f2127204b3511d26f432bc68ff7039be93` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts` | `b9fef7371f39e796abafbb3b6923fdd8bfbb0e5a86c3c5ee68848cd75e485345` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts` | `9a3ae22882b6328573a598d28f657ac435077625b39b1bf97a48021b29cb7587` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts` | `82ca44b575a8ae3f6711ecfc7931e1959b7a6561fb54c8c460a8fe96355441f2` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts` | `02b5aa3d486b742acb79eca9f4b1a5b5f5979ea54d6956194d30904e6abf7797` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-stats.ts` | `60239709d70ec53d1cd5b6155d768d105c8dd002b44bed46b2008f63c3a66d3b` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts` | `9186ffe7861969cb4a0c70abc265c5a705af598c52477b82271a385c3e2c9c4d` |
@@ -22402,13 +22996,13 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-scene-terrain.ts` | `635fbe6190c0b2d32b3565f98ecc17d78a8ce4bb2c9fb405f6b2626190c00abc` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene.ts` | `1aaed8c8c78e29d3868f2d878ce2d022ca3cca05817de70a75dd1524109cdcff` |
 | `src/infrastructure/world/atlas-three/atlas-three-single-scene-builder.ts` | `1835883834ef1f721a7ce473902a023d344fc0ecd353ec281aa38b1b9c291a44` |
-| `src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts` | `d282872f318791fbf1b9db3c8494283606471169280581cf671223999d9f9ef9` |
+| `src/infrastructure/world/atlas-three/atlas-three-terra-cona-materials.ts` | `df473e67da8be51d60f47899d44f6cd665bbc8bd88a2a6bb2685c702a5fb1747` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-meshes.ts` | `be2ae30e710679f6269f113b1550300761d9941d2314e1f2fcd62e2e446ea599` |
-| `src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts` | `ed74723fe327175a7b602d604063076fa41bbdacc88414978f62f2366368edeb` |
+| `src/infrastructure/world/atlas-three/atlas-three-terra-cona-mount.ts` | `db27ad2ab0682e1551375f8a31e5952e1d1800dbf91ad9f83141777079e58c0c` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts` | `6e4bebb3936b89caf0294c28de5e2e99103012671c2404c0a7f9f019b58f3fe6` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts` | `4cf02f9ecdc4dd31f0e45a46928e467b6a28b9242932ff9e2c6b034e481014a2` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts` | `3b413afe8f6c6050813d6cd7c44dfe72553cc947ca40cc7b9b703caa3aab89e1` |
-| `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `6ff2cd40e0a655e77ac9f2893f484b8de1594ef45c097fad67d6be6c325cb6d6` |
+| `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `3f1b17740be2008d68ddc7c1a70a611a64dc8d43cc7444a934f3ace3c34f0caf` |
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-brush.ts` | `1b17275ef6030ec65c1dc5a12e2c570405c4ce2a8a6eb71d1056d0c3c1a060cb` |
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `11b4ed0958405c266c8879e987f8d512c353fbada6c190e62993d2b9af3bd405` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |

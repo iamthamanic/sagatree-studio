@@ -234,12 +234,14 @@ export function mountTerraConaBuildingContactShadows(ctx: TerraConaMaterialsCont
     cityScale: number,
     sampleY: (wx: number, wz: number) => number,
     tag: string,
+    shadowRole?: 'building-shadow-blob',
   ): void {
     const total = items.length + towers.length;
     if (total === 0) return;
     const { geo, mat } = ensureTerraConaContactShadowResources(ctx);
     const shadows = new THREE.InstancedMesh(geo, mat, total);
     shadows.name = `atlas3:terra-cona-building-shadows:${tag}`;
+    if (shadowRole) shadows.userData.atlasShadowRole = shadowRole;
     shadows.castShadow = false;
     shadows.receiveShadow = false;
     shadows.renderOrder = 1;
