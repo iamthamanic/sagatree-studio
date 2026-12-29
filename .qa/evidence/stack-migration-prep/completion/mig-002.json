@@ -22,7 +22,7 @@
       "command": "edge/infra inventory 25+13",
       "result": "PASS",
       "evidenceFile": ".qa/intake/edge-infra-contracts/inventory.json",
-      "sha256": "c7450681b15b29241cbb98e7abf3565b8beefa1e928c1883b652b12ef3d79109"
+      "sha256": "d14107eecb989815f23985ff3dfb5d884476280ee9521d0d43b77fae6ed888e2"
     }
   ],
   "testedCommit": "c1ddf1555872df2578a987d9dd3230e068d2d94d"

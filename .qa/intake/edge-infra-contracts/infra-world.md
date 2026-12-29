@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `18dc9996f2019d592ac8646340f9b8a36ae56d966d764194d4223468d4bd3725`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `5e385c767f5acc3690a0613a6e4a704502f0191aa73d594c222b0e99881b5161`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -24958,13 +24958,13 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/dungeon-forge-workflow.ts` | `c9fdba0da576bc5f5516bb6c637d6efc993c9fab630fa2e42b725836f4ef0317` |
 | `src/domains/world/atlas/dungeon-generator.ts` | `6bbed5a42d16ec727e2745b0e1f47dc9d3f1dcc219ee0ccb06f15340307908e1` |
 | `src/domains/world/atlas/dungeon-grid.ts` | `56d9698047b1405a3ba4525146a189e8c8d299d0270fd6d678a0dafa5a0a8854` |
-| `src/domains/world/atlas/index.ts` | `7f8f68c06714a2ff7a6c08eb1eaad8d54627f7f0b9254c8a72987fa1c243fd01` |
+| `src/domains/world/atlas/index.ts` | `1f7bb1063a478203da9167fe66aab07b03d672f670c182ddfcf4b31fc24b62f3` |
 | `src/domains/world/atlas/map-edit-ops.ts` | `7cfdf9305034e7d3bb35de28fe67394de18fc026e9c666680cc78e37a0acb66f` |
 | `src/domains/world/atlas/map-frame.ts` | `f40cdfd6d6a7f399e04a9c816a55624bee43d82e9b128804469fa49c3dc74e0c` |
 | `src/domains/world/atlas/party-map-projection.ts` | `6410ab39c73158cbffeb9ae048dff9f960a2f9051cfd9b46e498213a9d1da9a5` |
 | `src/domains/world/atlas/settlement-forge-workflow.ts` | `3523d3571edf87490e9c8816a7882b2c5363ec735c0c965d466a04516ac750b7` |
 | `src/domains/world/atlas/settlement-generator.ts` | `8c27352f270ca13d770fc1317d28b08c4dfc6c996bce2fbf351f1daf58a245ee` |
-| `src/domains/world/atlas/terra-cona-building-edits.ts` | `60f82709879fbc94903500fe30d5dabf318a2a2574a3eebb07898999d64b47e8` |
+| `src/domains/world/atlas/terra-cona-building-edits.ts` | `a4b69a10f91b6acebec2e5235009dcf2bac148a1996b1c7964f845e0af27f1a3` |
 | `src/domains/world/atlas/unified-canvas-doc.ts` | `f0b2d142ce159cfb4661cdb46c02f828cd1e407b89a767eccc2afbe7b985a063` |
 | `src/domains/world/atlas/validate-world-atlas.ts` | `3042c993e644808c908331970dd87367649889dbf9421c5507f88b7b415b009e` |
 | `src/domains/world/atlas/webgl-runtime-bridge.ts` | `ea45132faa53b532da4f4f7542932d6dbde5d317fe0d2465c479c2fa4d86e81d` |

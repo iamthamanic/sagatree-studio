@@ -55,6 +55,12 @@ await esbuild.build({
   stdin: {
     contents: `
       export * from './src/domains/world/terra-cona/index.ts';
+      export {
+        LEGACY_REGIONAL_KIT_ASSET_REMAP,
+        parseTerraConaBuildingOverride,
+        parseTerraConaCustomBuilding,
+        remapLegacyTerraConaAssetId,
+      } from './src/domains/world/atlas/index.ts';
       export { decodeCityBlueprintCompact } from './src/domains/world/city-blueprint/index.ts';
       export { planCityBlueprintMeshyAssets } from './src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts';
     `,
@@ -195,6 +201,39 @@ try {
   const f1 = edgePlan.mountedLots.find((e) => e.item.id.endsWith('edge-f1'));
   if (f0 && f1) {
     assert.ok(f0.targetScale <= f1.targetScale + 1e-9, `floors=0 (${f0.targetScale}) must not exceed floors=1 (${f1.targetScale})`);
+  }
+
+  // 8) Legacy persisted `rk-*` IDs migrate transparently to real textured Meshy catalog assets
+  const legacyKeys = Object.keys(mod.LEGACY_REGIONAL_KIT_ASSET_REMAP);
+  assert.equal(legacyKeys.length, 20, `expected 20 legacy rk-* remaps, got ${legacyKeys.length}`);
+  for (const oldId of legacyKeys) {
+    const mapped = mod.remapLegacyTerraConaAssetId(oldId);
+    assert.ok(!mapped.startsWith('rk-'), `legacy remap ${oldId} must not map to rk-*`);
+    assert.ok(mod.TERRA_CONA_ASSET_BY_ID.has(mapped), `legacy remap ${oldId} -> ${mapped} missing from catalog`);
+    const ov = mod.parseTerraConaBuildingOverride('Dornell:0', {
+      id: 'Dornell:0',
+      assetId: oldId,
+      customName: 'Altes Haus',
+      gmNote: 'Geheimnotiz',
+      interiorHasCellar: true,
+    });
+    assert.equal(ov?.assetId, mapped, `override remap failed for ${oldId}`);
+    assert.equal(ov?.customName, 'Altes Haus');
+    assert.equal(ov?.gmNote, 'Geheimnotiz');
+    assert.equal(ov?.interiorHasCellar, true);
+    const cb = mod.parseTerraConaCustomBuilding({
+      id: 'cust:legacy-1',
+      assetId: oldId,
+      x: 654,
+      z: 354,
+      customName: 'Altstadt-Giebel',
+      gmNote: 'Keller-Hinweis',
+      interiorUpperFloors: 2,
+    });
+    assert.equal(cb?.assetId, mapped, `custom building remap failed for ${oldId}`);
+    assert.equal(cb?.customName, 'Altstadt-Giebel');
+    assert.equal(cb?.gmNote, 'Keller-Hinweis');
+    assert.equal(cb?.interiorUpperFloors, 2);
   }
 
   console.log(

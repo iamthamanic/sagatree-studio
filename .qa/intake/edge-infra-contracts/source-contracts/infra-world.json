@@ -739,7 +739,7 @@
     },
     {
       "path": "src/domains/world/atlas/index.ts",
-      "sha256": "7f8f68c06714a2ff7a6c08eb1eaad8d54627f7f0b9254c8a72987fa1c243fd01"
+      "sha256": "1f7bb1063a478203da9167fe66aab07b03d672f670c182ddfcf4b31fc24b62f3"
     },
     {
       "path": "src/domains/world/atlas/map-edit-ops.ts",
@@ -763,7 +763,7 @@
     },
     {
       "path": "src/domains/world/atlas/terra-cona-building-edits.ts",
-      "sha256": "60f82709879fbc94903500fe30d5dabf318a2a2574a3eebb07898999d64b47e8"
+      "sha256": "a4b69a10f91b6acebec2e5235009dcf2bac148a1996b1c7964f845e0af27f1a3"
     },
     {
       "path": "src/domains/world/atlas/unified-canvas-doc.ts",
@@ -4603,40 +4603,40 @@
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaInteriorDungeonTheme",
       "path": "src/domains/world/atlas/terra-cona-building-edits.ts",
-      "line": 66,
-      "endLine": 66,
+      "line": 100,
+      "endLine": 100,
       "text": "export type TerraConaInteriorDungeonTheme = (typeof TERRA_CONA_INTERIOR_DUNGEON_THEMES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaInteriorOptionsFields",
       "path": "src/domains/world/atlas/terra-cona-building-edits.ts",
-      "line": 74,
-      "endLine": 81,
+      "line": 108,
+      "endLine": 115,
       "text": "export type TerraConaInteriorOptionsFields = {\n  readonly interiorUpperFloors?: number;\n  readonly interiorHasCellar?: boolean;\n  readonly interiorHasSecretDungeon?: boolean;\n  readonly interiorDungeonTheme?: TerraConaInteriorDungeonTheme;\n  readonly interiorSeedOffset?: number;\n  readonly interiorSecretForPlayers?: boolean;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaBuildingOverride",
       "path": "src/domains/world/atlas/terra-cona-building-edits.ts",
-      "line": 83,
-      "endLine": 93,
+      "line": 117,
+      "endLine": 127,
       "text": "export type TerraConaBuildingOverride = {\n  readonly id: string;\n  readonly deleted?: boolean;\n  readonly x?: number;\n  readonly z?: number;\n  readonly rotationRad?: number;\n  readonly scale?: number;\n  readonly assetId?: string;\n  readonly customName?: string;\n  readonly gmNote?: string;\n} & TerraConaInteriorOptionsFields;"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaCustomBuilding",
       "path": "src/domains/world/atlas/terra-cona-building-edits.ts",
-      "line": 95,
-      "endLine": 107,
+      "line": 129,
+      "endLine": 141,
       "text": "export type TerraConaCustomBuilding = {\n  readonly id: string;\n  readonly assetId: string;\n  readonly x: number;\n  readonly z: number;\n  readonly rotationRad: number;\n  readonly scale: number;\n  readonly capital: string;\n  readonly realm: string;\n  readonly landmark: boolean;\n  readonly customName?: string;\n  readonly gmNote?: string;\n} & TerraConaInteriorOptionsFields;"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "TerraConaBuildingEditsState",
       "path": "src/domains/world/atlas/terra-cona-building-edits.ts",
-      "line": 109,
-      "endLine": 113,
+      "line": 143,
+      "endLine": 147,
       "text": "export type TerraConaBuildingEditsState = {\n  readonly coordScaleVersion?: 2 | 3;\n  readonly overrides: Readonly<Record<string, TerraConaBuildingOverride>>;\n  readonly customBuildings: readonly TerraConaCustomBuilding[];\n};"
     },
     {

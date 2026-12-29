@@ -40901,7 +40901,7 @@
           },
           {
             "path": "src/domains/world/atlas/index.ts",
-            "sha256": "7f8f68c06714a2ff7a6c08eb1eaad8d54627f7f0b9254c8a72987fa1c243fd01"
+            "sha256": "1f7bb1063a478203da9167fe66aab07b03d672f670c182ddfcf4b31fc24b62f3"
           },
           {
             "path": "src/domains/world/atlas/map-edit-ops.ts",
@@ -40925,7 +40925,7 @@
           },
           {
             "path": "src/domains/world/atlas/terra-cona-building-edits.ts",
-            "sha256": "60f82709879fbc94903500fe30d5dabf318a2a2574a3eebb07898999d64b47e8"
+            "sha256": "a4b69a10f91b6acebec2e5235009dcf2bac148a1996b1c7964f845e0af27f1a3"
           },
           {
             "path": "src/domains/world/atlas/unified-canvas-doc.ts",
@@ -41729,7 +41729,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "18dc9996f2019d592ac8646340f9b8a36ae56d966d764194d4223468d4bd3725",
+      "sourceContractSha256": "5e385c767f5acc3690a0613a6e4a704502f0191aa73d594c222b0e99881b5161",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
