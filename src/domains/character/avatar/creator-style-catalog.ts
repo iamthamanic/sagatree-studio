@@ -97,11 +97,30 @@ export function isHornShapeId(v: unknown): v is HornShapeId {
   return typeof v === 'string' && HORN_SHAPES.some((h) => h.id === v);
 }
 
+export const HORN_TRAIT_IDS = [
+  'horns-small',
+  'horns-curved',
+  'horns-ram',
+  'antennae',
+] as const;
+
+export type HornTraitId = 'none' | (typeof HORN_TRAIT_IDS)[number];
+
+export function isHornTraitId(v: unknown): v is HornTraitId {
+  return v === 'none' || (typeof v === 'string' && (HORN_TRAIT_IDS as readonly string[]).includes(v));
+}
+
+export function isLegacyHornEarsTraitId(v: unknown): boolean {
+  return typeof v === 'string' && (v === 'horns-small' || v === 'horns-curved' || v === 'antennae');
+}
+
 export interface AvatarHornStyleV1 {
+  traitId?: HornTraitId;
   color: string;
   scale: number;
   offsetX: number;
   offsetY: number;
+  tilt?: number;
   shape: HornShapeId;
 }
 
@@ -128,6 +147,7 @@ export function createDefaultHornStyle(): AvatarHornStyleV1 {
     scale: 1,
     offsetX: 0,
     offsetY: 0,
+    tilt: 0,
     shape: 'curved',
   };
 }
@@ -139,11 +159,14 @@ export function validateHornStyle(input: unknown): AvatarHornStyleV1 {
   if (proto !== Object.prototype && proto !== null) return def;
   const r = input as Record<string, unknown>;
   const rawColor = typeof r.color === 'string' ? r.color.trim() : '';
+  const traitId = isHornTraitId(r.traitId) ? r.traitId : undefined;
   return {
+    ...(traitId ? { traitId } : {}),
     color: HORN_HEX_RE.test(rawColor) ? rawColor.toUpperCase() : def.color,
     scale: clampHorn(r.scale, 0.5, 1.8, def.scale),
     offsetX: clampHorn(r.offsetX, -0.4, 0.4, def.offsetX),
     offsetY: clampHorn(r.offsetY, -0.4, 0.4, def.offsetY),
+    tilt: clampHorn(r.tilt, -35, 35, 0),
     shape: isHornShapeId(r.shape) ? r.shape : def.shape,
   };
 }

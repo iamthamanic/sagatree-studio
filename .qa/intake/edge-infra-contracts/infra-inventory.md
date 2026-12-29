@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-inventory.json](source-contracts/infra-inventory.json) (SHA-256 `e969411a676e99ad611fd83ecaea79806d3dc5dbd3129ec69b1cc75d73c91569`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-inventory.json](source-contracts/infra-inventory.json) (SHA-256 `331bae337ea4d0b9918e4a320febf50898e92a1d857d3ad7818011a98c7fe125`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -1017,11 +1017,12 @@ async function invokeHost(body: Record<string, unknown>): Promise<FunctionRespon
 
 | Path | SHA-256 |
 |---|---|
-| `src/domains/character/avatar/creator-style-catalog.ts` | `3420f9256cf93d9aa07bd42d9eef3fb876d8984edb0acb8d8322f14e12644a84` |
-| `src/domains/character/avatar/creator-style-contract.ts` | `1ccc7be6050c02729ef9ee750609880f5699f14b4e0429621164ab9f8a9a6c7f` |
+| `src/domains/character/avatar/creator-style-catalog.ts` | `81f4534819df57a7ad0c7ca6a51e39903faca926fccb36cf200054fbf9dfef01` |
+| `src/domains/character/avatar/creator-style-contract.ts` | `033ed35b8e961632a2b6e3c8ed4d766b71b1e2831a49c05c7b4c48cd9914818c` |
 | `src/domains/character/avatar/face-anchor-contract.ts` | `e302f0b6ab5827217a8bd30aa0a77fa8b0147c429b32a48b15c312f4cd778b5a` |
 | `src/domains/character/avatar/morph-contract.ts` | `5b630c4d4cd2017b12102827785bcec22a909957d448c613008dffc1a6e0668b` |
 | `src/domains/character/avatar/morph-sculptor-catalog.ts` | `d2b14ffaff9c449d8347dd32fd2a758e633d885f74926e383c5d5cead2491749` |
+| `src/domains/character/avatar/piercing-contract.ts` | `620a108c2b0ecbf63ba885d593690065bf00e2e1ec72cb18830f6b39653ee455` |
 | `src/domains/character/domain/character.entity.ts` | `296426ce5455d820d0ae0e249a9fb7c1d832489a603445cb5e38361ca6f1cb84` |
 | `src/domains/character/domain/sagatree-profile.entity.ts` | `05e8ef0db1b750a537db5ef30456e6e7ec18ce49583d64f3e6c4d296cfde7f2f` |
 | `src/domains/character/inventory-v2/catalog.ts` | `f909f58dcb7c831a3626c74e51fa16ce9d4c8c118ac8b8b9ec3b7385cb1df31d` |

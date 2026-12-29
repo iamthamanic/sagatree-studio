@@ -168,10 +168,20 @@ for (const spec of specs) {
   }
 }
 
+// Static earring GLBs retired in CC-08C (superseded by live vertex-anchored AvatarPiercingRuntime).
+const RETIRED_ALLOWLIST_PATHS = new Set([
+  '/assets/avatars/traits/head-props/earring/masculine.glb',
+  '/assets/avatars/traits/head-props/earring/feminine.glb',
+  '/assets/avatars/traits/head-props/earring/neutral.glb',
+]);
+for (const retiredPath of RETIRED_ALLOWLIST_PATHS) {
+  assert.ok(manifestPaths.has(retiredPath), `retired path missing from manifest.json: ${retiredPath}`);
+  assert.ok(!allowlistPaths.has(retiredPath), `retired path must stay removed from allowlist: ${retiredPath}`);
+}
 assert.equal(
-  allowlistPaths.size,
+  allowlistPaths.size + RETIRED_ALLOWLIST_PATHS.size,
   manifestPaths.size,
-  'allowlist URL set must match manifest.json 1:1',
+  'allowlist URL set + retired CC-08C paths must match manifest.json 1:1',
 );
 
 // Verify allowlist helpers & variant resolution

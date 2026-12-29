@@ -14,8 +14,10 @@ import {
   EYEBROW_TRAIT_LABELS_DE,
   createDefaultTraitFitRange,
   isAllowedTraitId,
+  isLegacyHornEarsTraitId,
   listTraitOptionsForGroup,
   resolveAvatarFitCompatibility,
+  type AvatarMorphFaceKey,
   type AvatarTraitGroupId,
   type AvatarTraitOption,
   type BaseBodyTraitSocket,
@@ -24,6 +26,7 @@ import {
 } from '../../../domains/character/avatar';
 import type { TraitThumbnailGroup } from '../../../infrastructure/character/avatar/trait-asset-allowlist';
 import { InDomColorPicker } from '../../../shared/ui';
+import { AvatarEarsMorphSubpanel } from './AvatarEarsMorphSubpanel';
 import {
   TraitCardPicker,
   useTraitApplyController,
@@ -46,6 +49,8 @@ interface AvatarTraitPanelsProps {
   onRetryTrait?: (groupId: AvatarTraitGroupId, traitId: string) => void;
   /** When true, hair/beard/eyebrow pickers are rendered by the unified AvatarHairStudioSection. */
   omitHairSection?: boolean;
+  onFaceMorphChange?: (patch: Partial<Record<AvatarMorphFaceKey, number>>) => void;
+  onFocusRegion?: (region: 'face' | 'full') => void;
 }
 
 const BEARD_NONE_OPTION: AvatarTraitOption = {
@@ -117,6 +122,8 @@ export function AvatarTraitPanels({
   runtimeLoadStates,
   onRetryTrait,
   omitHairSection = false,
+  onFaceMorphChange,
+  onFocusRegion,
 }: AvatarTraitPanelsProps) {
   const { t } = useLocale();
   const controller = useTraitApplyController(
@@ -316,15 +323,33 @@ export function AvatarTraitPanels({
                 );
               }
 
+              const groupOptionsOverride =
+                groupId === 'ears'
+                  ? listTraitOptionsForGroup('ears').filter((opt) => !isLegacyHornEarsTraitId(opt.id))
+                  : groupId === 'accessory'
+                    ? listTraitOptionsForGroup('accessory').filter((opt) => opt.id !== 'earring')
+                    : undefined;
+              const effectiveValue =
+                groupId === 'ears' && isLegacyHornEarsTraitId(traitId)
+                  ? 'round'
+                  : groupId === 'accessory' && traitId === 'earring'
+                    ? 'none'
+                    : traitId;
               return (
                 <div key={groupId} className="space-y-2">
                   <TraitCardPicker
                     groupId={groupId}
                     thumbnailGroup={thumbnailGroupFor(groupId)}
-                    value={traitId}
+                    optionsOverride={groupOptionsOverride}
+                    value={effectiveValue}
                     loadState={controller.getState(groupId)}
                     onChange={(nextId) => {
                       if (disabled) return;
+                      if (groupId === 'ears' && onFaceMorphChange) {
+                        if (nextId === 'elf-long') onFaceMorphChange({ earSize: 0.72, earPoint: 0.85 });
+                        else if (nextId === 'orc-pointed') onFaceMorphChange({ earSize: 0.58, earPoint: 0.55 });
+                        else if (nextId === 'round') onFaceMorphChange({ earSize: 0, earPoint: 0 });
+                      }
                       controller.requestApply(groupId, nextId);
                     }}
                     onRetry={(retryId) => {
@@ -335,6 +360,14 @@ export function AvatarTraitPanels({
                       else controller.requestApply(groupId, retryId);
                     }}
                   />
+                  {groupId === 'ears' && morph && onFaceMorphChange ? (
+                    <AvatarEarsMorphSubpanel
+                      morph={morph}
+                      disabled={disabled}
+                      onFaceMorphChange={(k, v) => onFaceMorphChange({ [k]: v })}
+                      onFocusRegion={onFocusRegion}
+                    />
+                  ) : null}
                   <AvatarFitRangeNotice result={compatibility} />
                 </div>
               );

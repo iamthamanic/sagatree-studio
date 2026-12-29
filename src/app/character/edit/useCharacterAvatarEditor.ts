@@ -55,6 +55,7 @@ import {
   validateFaceAnchorsManifestV1,
   withAvatarMorphState,
   type AvatarCreatorStyleV1,
+  type AvatarMorphFaceKey,
   type LiveActHumanMeshVariantId,
   type SagaTreeAvatarMorphStateV1,
 } from '../../../domains/character/avatar';
@@ -74,6 +75,7 @@ import {
   deriveHydratedAvatarState,
   isFirstPartyTemplateModelUrl,
   isLegacyPreviewLodUrl,
+  migrateLegacyHornStyleFromEars,
   resolveEffectiveTemplateSpeciesId,
 } from './characterAvatarEditorHelpers';
 
@@ -595,31 +597,20 @@ export function useCharacterAvatarEditor({
     setHeight([morphToLegacySlider(next.body.height)]);
   };
 
-  const handleBaseTraitChange = (groupId: AvatarTraitGroupId, traitId: string) => {
-    if (!editorSurfaces.surfaces.traits) return;
-    if (groupId === 'clothing' && !editorSurfaces.surfaces.clothing) return;
+  const handleFaceMorphPatch = (patch: Partial<Record<AvatarMorphFaceKey, number>>) => {
+    if (!editorSurfaces.surfaces.morphBody && !editorSurfaces.surfaces.morphFace) return;
+    setAvatarMorph((prev) => ({ ...prev, face: { ...prev.face, ...patch } }));
     setSagaTreeDirty(true);
-    switch (groupId) {
-      case 'head':
-        setHeadStyle(traitId);
-        break;
-      case 'ears':
-        setEars(traitId);
-        break;
-      case 'hair':
-        setHairStyle(traitId);
-        break;
-      case 'clothing':
-        setClothing(traitId);
-        break;
-      case 'accessory':
-        setAccessory(traitId);
-        break;
-      default: {
-        const _exhaustive: never = groupId;
-        return _exhaustive;
-      }
-    }
+  };
+
+  const handleBaseTraitChange = (groupId: AvatarTraitGroupId, traitId: string) => {
+    if (!editorSurfaces.surfaces.traits || (groupId === 'clothing' && !editorSurfaces.surfaces.clothing)) return;
+    setSagaTreeDirty(true);
+    if (groupId === 'ears') setCreatorStyle((prev) => migrateLegacyHornStyleFromEars(prev, ears, traitId));
+    const setters: Record<AvatarTraitGroupId, (v: string) => void> = {
+      head: setHeadStyle, ears: setEars, hair: setHairStyle, clothing: setClothing, accessory: setAccessory,
+    };
+    setters[groupId](traitId);
   };
 
   const setHairColorDirty = (value: string) => {
@@ -911,6 +902,7 @@ export function useCharacterAvatarEditor({
     requestAvatarSourceChange,
     handleMeshySuccess,
     handleMorphChange,
+    handleFaceMorphPatch,
     handleBaseTraitChange,
     setHairColorDirty,
     setSkinToneDirty,

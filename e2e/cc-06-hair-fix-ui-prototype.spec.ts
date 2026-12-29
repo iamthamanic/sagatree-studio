@@ -263,7 +263,8 @@ test('CC-06: Block A fixes + Block B 1-figure stylized RPG prototype turnaround 
   await clickTraitCard(page, 'hair', 'short');
   await clickTraitCard(page, 'beard', 'beard-full');
   await clickTraitCard(page, 'eyebrows', 'eyebrow-natural');
-  await clickTraitCard(page, 'ears', 'horns-curved');
+  await page.getByTestId('horn-equip-horns-curved').scrollIntoViewIfNeeded();
+  await page.getByTestId('horn-equip-horns-curved').click();
 
   // Test independent beard & eyebrow colors + capture unified UI panel
   const hairPanel = page.getByTestId('avatar-hair-shader-panel');

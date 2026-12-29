@@ -20,6 +20,7 @@ import {
   type AvatarTraitGroupId,
   type EyePupilType,
   type EyeScleraColor,
+  type HornTraitId,
   type SagaTreeAvatarMorphStateV1,
 } from '../../../domains/character/avatar';
 import { Label } from '../../../shared/ui/label';
@@ -34,6 +35,7 @@ import { Slider } from '../../../shared/ui/slider';
 import { Switch } from '../../../shared/ui/switch';
 import { AvatarHairStudioSection } from './AvatarHairStudioSection';
 import { AvatarHornStudioPanel } from './AvatarHornStudioPanel';
+import { AvatarPiercingStudioPanel } from './AvatarPiercingStudioPanel';
 import { AvatarSkinLayersPanel } from './AvatarSkinLayersPanel';
 import { HexColorField } from './HexColorField';
 import type { TraitGroupLoadState } from './TraitCardPicker';
@@ -50,7 +52,8 @@ interface AvatarCreatorStylePanelsProps {
   onFocusRegion?: (region: 'face' | 'full') => void;
   onEyeshadowPreviewChange?: (closed: boolean) => void;
   equippedEarsTraitId?: string | null;
-  onEquipHornTrait?: (traitId: string | null) => void;
+  onEquipHornTrait?: (traitId: HornTraitId | null) => void;
+  legacyAccessoryTraitId?: string | null;
   hairTraitId?: string;
   beardTraitId?: string;
   eyebrowTraitId?: string;
@@ -75,6 +78,7 @@ export function AvatarCreatorStylePanels({
   onEyeshadowPreviewChange,
   equippedEarsTraitId,
   onEquipHornTrait,
+  legacyAccessoryTraitId,
   hairTraitId,
   beardTraitId,
   eyebrowTraitId,
@@ -426,7 +430,7 @@ export function AvatarCreatorStylePanels({
         }
       />
 
-      {/* 4. Hörner-Studio (Paket B / CC-05B) */}
+      {/* 4. Hörner & Kopf-Traits (CC-08C: decoupled from ears) */}
       <AvatarHornStudioPanel
         horns={style.horns}
         equippedEarsTraitId={equippedEarsTraitId}
@@ -437,6 +441,20 @@ export function AvatarCreatorStylePanels({
           onStyleChange((prev) => ({
             ...prev,
             horns: nextHorns,
+          }))
+        }
+      />
+
+      {/* 4b. Ohrring- & Piercing-Studio (CC-08C: vertex-anchored multi-slot) */}
+      <AvatarPiercingStudioPanel
+        piercings={style.piercings}
+        legacyAccessoryTraitId={legacyAccessoryTraitId}
+        disabled={effectiveDisabled}
+        onFocusFace={() => onFocusRegion?.('face')}
+        onChange={(nextPiercings) =>
+          onStyleChange((prev) => ({
+            ...prev,
+            piercings: nextPiercings,
           }))
         }
       />

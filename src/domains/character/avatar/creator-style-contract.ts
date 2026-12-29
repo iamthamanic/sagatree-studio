@@ -14,6 +14,10 @@
 import type { AvatarMorphFaceKey } from './morph-contract';
 import type { CharacterAvatarDto } from '../domain/character.entity';
 import {
+  validateAvatarPiercings,
+  type AvatarPiercingItemV1,
+} from './piercing-contract';
+import {
   isCyberwareSeamPatternId,
   isEyebrowTraitId,
   isLipPatternStyleId,
@@ -283,6 +287,7 @@ export interface AvatarCreatorStyleV1 {
   skinLayers: readonly AvatarSkinLayerV1[];
   hair: AvatarHairShaderV1;
   horns?: AvatarHornStyleV1;
+  piercings?: readonly AvatarPiercingItemV1[];
 }
 
 const HEX_RE = /^#[0-9A-Fa-f]{6}$/;
@@ -769,7 +774,18 @@ export function validateAvatarCreatorStyle(input: unknown): AvatarCreatorStyleV1
     ...(eyebrowTraitId ? { eyebrowTraitId } : {}),
   };
   const horns = isPlainRecord(raw.horns) ? validateHornStyle(raw.horns) : undefined;
-  return { contractVersion: CREATOR_STYLE_CONTRACT_VERSION, faceTriangle, skin, eyes, skinLayers, hair, ...(horns ? { horns } : {}) };
+  const hasPiercingsArray = Array.isArray(raw.piercings);
+  const piercings = hasPiercingsArray ? validateAvatarPiercings(raw.piercings) : undefined;
+  return {
+    contractVersion: CREATOR_STYLE_CONTRACT_VERSION,
+    faceTriangle,
+    skin,
+    eyes,
+    skinLayers,
+    hair,
+    ...(horns ? { horns } : {}),
+    ...(hasPiercingsArray ? { piercings } : {}),
+  };
 }
 
 /** Attach a validated `creator_style` snapshot onto a `CharacterAvatarDto` (matches `withAvatarMorphState`). */
