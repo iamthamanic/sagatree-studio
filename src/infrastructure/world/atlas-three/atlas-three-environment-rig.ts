@@ -93,6 +93,14 @@ export function createAtlasThreeEnvironmentRig(): AtlasThreeEnvironmentRig {
       uWaterLevel: { value: 0.0 },
       uWorldMin: { value: new THREE.Vector2(-1450, -1450) },
       uWorldExtent: { value: new THREE.Vector2(4450, 4450) },
+      uCloudShadowMap: { value: null },
+      uHasCloudShadowMap: { value: 0.0 },
+      uCloudShadowOffset: { value: new THREE.Vector2(0, 0) },
+      uCloudShadowScale: { value: 0.0014 },
+      uCloudShadowIntensity: { value: 0.0 },
+      uCloudShadowZoomFade: { value: 0.0 },
+      uCloudShadowSoftness: { value: 1.05 },
+      uCloudShadowTint: { value: new THREE.Color('#b8cae0') },
     },
   });
   const oceanGeo = new THREE.PlaneGeometry(36000, 36000, 1, 1);

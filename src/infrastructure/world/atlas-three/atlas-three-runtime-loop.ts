@@ -25,8 +25,13 @@ export type RuntimeTickContext = {
   readonly camera: THREE.PerspectiveCamera | THREE.OrthographicCamera;
   readonly multiMap: AtlasThreeMultiMapGraph;
   readonly fx: AtlasThreeRuntimeFx;
+  readonly sun: THREE.DirectionalLight;
+  readonly lightingCache: { readonly lastShadowHalf: number };
   readonly lightingMode: AtlasThreeLightingMode;
-  readonly atmosphereState: { readonly weather?: 'clear' | 'rain' | 'storm' } | null;
+  readonly atmosphereState: {
+    readonly weather?: 'clear' | 'rain' | 'storm';
+    readonly fogPreset?: 'none' | 'mist' | 'dense';
+  } | null;
   readonly look: 'outdoor' | 'indoor';
   readonly deepIndoorFocus?: boolean;
   readonly worldMaps: readonly AtlasWorldSceneMapInput[];
@@ -139,12 +144,22 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
         }
       }
 
+      const isPoliticalWorld =
+        ctx.terraConaEnabled && ctx.mapScale === 'world' && ctx.terraConaMapStyle === 'political';
+      const isIndoor = Boolean(ctx.look === 'indoor' || ctx.deepIndoorFocus);
+      const isTopDown = ctx.view.mode === 'ortho-topdown';
       const needsFullRate =
         cameraActive ||
         resized ||
         ctx.renderDirty ||
         ctx.multiMap.hasPendingOpacityTransition() ||
-        ctx.fx.hasActiveAnimatedFoliage();
+        ctx.fx.hasActiveAmbientAnimation({
+          presetId: ctx.presetId,
+          political: isPoliticalWorld,
+          indoor: isIndoor,
+          topDown: isTopDown,
+          weather: ctx.atmosphereState?.weather ?? 'clear',
+        });
       if (!needsFullRate && now - ctx.lastIdleRenderMs < IDLE_RENDER_INTERVAL_MS) {
         return;
       }
@@ -183,17 +198,21 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
       ctx.fx.syncAndRender({
         presetId: ctx.presetId,
         lightingMode: ctx.lightingMode,
-        indoor: Boolean(ctx.look === 'indoor' || ctx.deepIndoorFocus),
-        political: ctx.terraConaEnabled && ctx.mapScale === 'world' && ctx.terraConaMapStyle === 'political',
-        topDown: ctx.view.mode === 'ortho-topdown',
+        indoor: isIndoor,
+        political: isPoliticalWorld,
+        topDown: isTopDown,
         terraConaEnabled: ctx.terraConaEnabled,
         mapScale: ctx.mapScale,
         camera: ctx.camera,
         width: w,
         height: h,
         elapsedSec: (now - ctx.startTime) * 0.001,
+        dtSec,
         weather: ctx.atmosphereState?.weather ?? 'clear',
+        fogPreset: ctx.atmosphereState?.fogPreset ?? 'none',
         viewSpan: ctx.view.span,
+        shadowHalf: ctx.lightingCache.lastShadowHalf,
+        sun: ctx.sun,
         focusX: ctx.view.x,
         focusZ: ctx.view.z,
         terrainRevKey: ctx.worldMaps.length > 0 ? (ctx.multiMap.worldTerrain.getRevisionKey() ?? '') : '',
