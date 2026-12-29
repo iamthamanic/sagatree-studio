@@ -1,9 +1,9 @@
 # Composition Gate — atlas-spline-roads-s1
 
-- HEAD_SHA: 1a9503da56877532200c131272611e60594a01d7
-- BASE_SHA: a859446566f21a2697dcf62ef9b25151fb50e2fa
+- HEAD_SHA: c10a27e496dcb3b425dee75d5eac0e9d98e0228e
+- BASE_SHA: b7512cee9e1a082d25f30715d97c0f86546e7d27
 - Date: 2026-12-29
-- HOP_DIGEST: 1901fe01b73f15a8c5be436ea77a2c12d543d19c5caceba5054e1ef01209ac86
+- HOP_DIGEST: 4d703b5832d727eebb5df9e130f04ad595bbfee3968b64dfb1d984308297b757
 - Acceptance tier: product-e2e
 - Deferred integration: none
 - Verdict: CLEAR
