@@ -11,6 +11,9 @@ import type { MarketplacePorts } from '../modules/marketplace/index.ts';
 import type { RulesetPorts } from '../modules/rulesets/index.ts';
 import type { UserProfilePorts } from '../modules/user-profile/index.ts';
 import { authDenyStatus } from './errors.ts';
+import { readBoundedRequestText } from '../http/request-security.ts';
+
+const CATALOG_JSON_MAX_BYTES = 1 * 1024 * 1024;
 
 export type CatalogHttpDeps = {
   readonly identity: IdentityPorts;
@@ -74,12 +77,20 @@ async function resolveCatalogActor(
 }
 
 async function readJsonSafe(c: {
-  req: { json: () => Promise<unknown>; text: () => Promise<string> };
+  req: {
+    readonly header: (name: string) => string | undefined;
+    readonly raw: { readonly body: ReadableStream<Uint8Array> | null };
+  };
 }): Promise<{ ok: true; body: unknown } | { ok: false }> {
+  const bounded = await readBoundedRequestText(
+    c.req,
+    CATALOG_JSON_MAX_BYTES,
+    'Request body too large',
+  );
+  if (!bounded.ok) return { ok: false };
   try {
-    const text = await c.req.text();
-    if (!text || text.trim().length === 0) return { ok: true, body: {} };
-    return { ok: true, body: JSON.parse(text) as unknown };
+    if (!bounded.text || bounded.text.trim().length === 0) return { ok: true, body: {} };
+    return { ok: true, body: JSON.parse(bounded.text) as unknown };
   } catch {
     return { ok: false };
   }

@@ -28,6 +28,7 @@ import type {
   TerraConaBuildingPickHit,
 } from '../../../../infrastructure/world/atlas-three';
 import type { WorldNodeKind } from '../../../../domains/world/hierarchy';
+import { createPanelFoldButton, type PanelFoldKey } from './atlasPanelFoldButton';
 import type { AtlasWebglNavTree } from '../../../../domains/world/places';
 import { mountAtlasPrototype3d } from './prototype3d/atlas-prototype-runtime.mjs';
 import {
@@ -220,16 +221,6 @@ function applySagaTreeCopy(host: HTMLElement): void {
   }
 }
 
-type PanelFoldKey = 'layers' | 'tools';
-
-/** Inline icons for panel folds (no extra deps; stroke matches currentColor). */
-const PANEL_FOLD_ICONS: Record<PanelFoldKey, string> = {
-  layers:
-    '<svg class="atlas-panel-fold-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/></svg>',
-  tools:
-    '<svg class="atlas-panel-fold-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/></svg>',
-};
-
 /** True when the WebGL buffer is large enough to show land (not the parked 260×240 stub). */
 function isSurfaceSized(atlasRoot: Element): boolean {
   const canvas = atlasRoot.querySelector<HTMLCanvasElement>('canvas:not(.hidden)');
@@ -351,14 +342,7 @@ function installCollapsiblePanels(host: HTMLElement): {
     }
     body.appendChild(inner);
 
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'atlas-panel-fold';
-    btn.dataset.atlasPanelFold = key;
-    btn.setAttribute('aria-expanded', 'false');
-    btn.setAttribute('aria-controls', `atlas-panel-body-${key}`);
-    btn.setAttribute('aria-label', label);
-    btn.innerHTML = `<span class="atlas-panel-fold-main">${PANEL_FOLD_ICONS[key]}<span class="atlas-panel-fold-label">${label}</span></span><span class="atlas-panel-fold-chevron" aria-hidden="true">▾</span>`;
+    const btn = createPanelFoldButton(key, label);
 
     panel.appendChild(btn);
     panel.appendChild(body);

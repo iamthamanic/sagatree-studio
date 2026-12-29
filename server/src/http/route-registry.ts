@@ -22,6 +22,14 @@ export {
   resolveEdgeMainServiceName,
   toEdgeMainWorkerPathname,
 } from './edge-main-dispatcher.ts';
+export {
+  BETTER_AUTH_PREFIX_POLICY,
+  HOST_ROUTE_SECURITY_POLICIES,
+  validateRouteSecurityCoverage,
+  type RouteAccessMode,
+  type RouteRateLimitProfile,
+  type RouteSecurityPolicy,
+} from './route-security-policy.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { isTrustProxyEnabled } from './request-security.ts';
 import { getRequestListener } from '@hono/node-server';

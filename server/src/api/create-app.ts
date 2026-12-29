@@ -421,9 +421,6 @@ export function createHostApi(deps: HostApiDeps): Hono {
    * MIG-021 realtime join — membership re-checked; client role/reveal claims ignored.
    */
   app.post('/api/v1/sessions/:sessionId/realtime/join', async (c) => {
-    if (!deps.realtime) {
-      return c.json({ error: 'realtime-unavailable' }, 503);
-    }
     const sessionId = c.req.param('sessionId');
     const parsed = await readJsonSafe(c);
     if (!parsed.ok) {
@@ -439,6 +436,9 @@ export function createHostApi(deps: HostApiDeps): Hono {
     });
     if (!resolved.ok) {
       return c.json({ error: resolved.code }, authDenyStatus(resolved.code));
+    }
+    if (!deps.realtime) {
+      return c.json({ error: 'realtime-unavailable' }, 503);
     }
     const result = deps.realtime.join(resolved.actor, {
       sessionId,
@@ -458,9 +458,6 @@ export function createHostApi(deps: HostApiDeps): Hono {
   });
 
   app.post('/api/v1/sessions/:sessionId/realtime/resync', async (c) => {
-    if (!deps.realtime) {
-      return c.json({ error: 'realtime-unavailable' }, 503);
-    }
     const sessionId = c.req.param('sessionId');
     const parsed = await readJsonSafe(c);
     if (!parsed.ok) {
@@ -476,6 +473,9 @@ export function createHostApi(deps: HostApiDeps): Hono {
     });
     if (!resolved.ok) {
       return c.json({ error: resolved.code }, authDenyStatus(resolved.code));
+    }
+    if (!deps.realtime) {
+      return c.json({ error: 'realtime-unavailable' }, 503);
     }
     const result = deps.realtime.resync(resolved.actor, {
       sessionId,

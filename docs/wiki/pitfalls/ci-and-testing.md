@@ -1,6 +1,6 @@
 ---
 title: CI & Testing Pitfalls
-updated: 2026-12-26
+updated: 2026-12-29
 status: active
 sources:
   - .github/workflows/verify.yml
@@ -47,8 +47,18 @@ sources:
 
 ## 7. 800-LOC Ratchet Gate (`#1448`) & Known CI Timing Flakes
 - **Rule:** `scripts/loc-ratchet-check.mjs` (wired into `scripts/architecture-boundary-check.mjs` and `scripts/test-gate.mjs`) enforces a **hard `800` LOC cap** on every new product code file under `src/` and `server/src/` (`.ts/.tsx/.mts/.cts/.js/.jsx/.mjs/.cjs`, excluding only `node_modules`, `src/lib/i18n/locales/**`, `__tests__/**`, `*.test.*`, `*.spec.*`).
-- **Ratchet pins:** Existing files `> 800` LOC live in `.qa/loc-ratchet.json` (`65` files pinned post Slice 3: `20 > 1,000` LOC, `3 > 1,200` LOC generated/retiring only, `0` handwritten `> 1,200` LOC). Pinned files may only shrink; when shrunk below `800` LOC, prune their stale pin.
+- **Ratchet pins:** Existing files `> 800` LOC live in `.qa/loc-ratchet.json` (`59` files pinned as of `2026-12-29`: `18 > 1,000` LOC, `3 > 1,200` LOC generated/retiring only, `0` handwritten `> 1,200` LOC). Pinned files may only shrink; when shrunk below `800` LOC, prune their stale pin.
 - **Self-test:** `scripts/loc-ratchet.self-test.mjs` (8/8 PASS).
 - **Known CI timing flakes (Low/Medium tech-debt):**
   - `e2e/mp-u02-dice-ui.spec.ts:260` checks that `hintText` does not contain `'47'` (roll modifier `+47`), which collides with wall-clock timestamps like `03:47:54`.
   - `e2e/terra-cona-city-interiors.spec.ts:297` previously failed under heavy SwiftShader load because `WorldAtlasWorkbench.tsx:801` omitted the `editor.map?.id === pendingBuildingRestore.mapId` guard and `useAtlasThreeTerraConaLifecycle.ts:119` expired after `40 × 100ms = 4s` before Dornell re-mounted. Fixed in PR `#1451` (`editor.map?.id` guard + `150 × 100ms = 15s` poll budget).
+
+## 8. Security Guardrails & Hardening (`#1494`)
+- **No ESLint dependency:** Repo uses custom `scripts/lint.mjs` + `scripts/architecture-boundary-check.mjs`. Security rules run natively via `scripts/security-guardrails-check.mjs` inside `architecture-boundary-check.mjs` (and therefore `npm run test-gate`):
+  - Bans `VITE_*` env vars matching underscore-bounded `SECRET|TOKEN|KEY|PASSWORD|PRIVATE|AUTH` (allowlist: `VITE_SAGATREE_HOST_AUTH_URL`).
+  - Bans `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `dangerouslySetInnerHTML`, `eval()`, and `new Function()` in `src/` (frozen retiring allowlist: `atlas-prototype-runtime.mjs`, `src/shared/ui/chart.tsx`).
+  - Bans `node:fs`/`fs` imports, direct `fs` writes, and `assets/internal/*` imports inside `server/src/api/**`.
+  - Bans unsafe `${...}` template interpolation inside `.prepare(...)`, `.exec(...)`, and `sql.raw(...)` across `server/src/**` (allows pure `?` placeholders, compile-time `ALL_CAPS` constants, and a frozen 5-file migration/internal allowlist).
+- **Route security policy registry:** `server/src/http/route-security-policy.ts` (re-exported from `server/src/http/route-registry.ts`) declares explicit `access`, `rateLimit`, and `requestSchema` for all `231` mounted Hono routes + Better Auth `/api/auth/*` (no open default). Enforced 1:1 by `server/src/__tests__/security-guardrails.test.ts` (wired in `scripts/test-gate.mjs`).
+- **Auth & Upload hardening:** Persistent SQLite IP rate limits and cross-IP per-account exponential lockouts live in `server/migrations/0044_auth_rate_limits.sql` (SHA-256 digests only, no raw PII). `resolveClientIpFromHeaders()` selects the right-side hop via `SAGATREE_TRUST_PROXY_HOPS`. Uploads validate through `validatedUpload()` / `validateStoredAssetMime()` (magic bytes + active-markup rejection incl. UTF-16) and non-inline assets return `Content-Disposition: attachment` + `X-Content-Type-Options: nosniff`.
+- **CI secret scan:** `.github/workflows/verify.yml` runs pinned `gitleaks v8.30.1` (SHA-256 verified) inside the `Test Gate` job.

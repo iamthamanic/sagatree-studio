@@ -9,6 +9,7 @@ import { dirname, join, normalize, relative } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { checkLocRatchet, DEFAULT_LOC_RATCHET_REL } from './loc-ratchet-check.mjs';
+import { checkSecurityGuardrails } from './security-guardrails-check.mjs';
 
 const root = process.cwd();
 const srcRoot = join(root, 'src');
@@ -1058,6 +1059,7 @@ export function runArchitectureBoundaryCheck(options = {}) {
   const locRatchetPath = options.locRatchetPath ?? join(rootDir, DEFAULT_LOC_RATCHET_REL);
   const skipLegacyFreeze = options.skipLegacyFreeze === true;
   const skipLocRatchet = options.skipLocRatchet === true;
+  const skipSecurityGuardrails = options.skipSecurityGuardrails === true;
 
   const domainFiles = collectUnder('domains', src);
   const rulesFiles = domainFiles.filter((file) => file.includes('domains/rules/'));
@@ -1103,6 +1105,9 @@ export function runArchitectureBoundaryCheck(options = {}) {
   violations.push(...checkRegisteredHostPackages(rootDir));
   violations.push(...checkHostDrizzlePersistenceBoundaries(rootDir));
   violations.push(...checkSolavisEngineBoundaries(rootDir, src));
+  if (!skipSecurityGuardrails) {
+    violations.push(...checkSecurityGuardrails(rootDir).violations);
+  }
 
   let locRatchetCounts = { scanned: 0, over800: 0, over1000: 0, over1200: 0, pinned: 0 };
   if (!skipLocRatchet && !skipLegacyFreeze) {

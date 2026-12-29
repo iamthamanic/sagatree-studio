@@ -5,7 +5,7 @@ status: active
 sources:
   - src/domains/homebrew/
   - src/domains/rules/kernel/
-  - server/migrations/0044_homebrew_packs.sql
+  - server/migrations/0045_homebrew_packs.sql
   - server/src/modules/rulesets/internal/homebrew-ports.ts
   - server/src/modules/rulesets/internal/homebrew-store.ts
   - server/src/api/homebrew-routes.ts
@@ -29,7 +29,7 @@ Issue `#1502` introduces declarative, ruleset-scoped Homebrew authoring under **
   - `catalog/` — Reproducible importer (`core-catalog-importer.ts`, `scripts/import-core-ability-catalog.mjs`) converting SagaTree Core v0.1 (`150/150` mechanics, `450/450` setting variants, `75/75` valid example paths, `5` fixed core abilities with `0` duplicates; `auto=91`, `gm_decision=59`, `unsupported=0`).
   - `geisterjaeger-fixture.ts` — Reference Core pack (`Wolfsbiss` copy of `s-animal`/`Tiergeist-Ruf`, `Nachtfährte` situational `+2` specialization, `Mondamulett` `item_ability_ref` sharing usage counter).
 - **Host Persistence & API (`server/`):**
-  - Migration `0044_homebrew_packs.sql` (`STRICT` tables owned by `rulesets`): `homebrew_packs`, append-only `homebrew_pack_releases`, `homebrew_saga_releases`.
+  - Migration `0045_homebrew_packs.sql` (`STRICT` tables owned by `rulesets`): `homebrew_packs`, append-only `homebrew_pack_releases`, `homebrew_saga_releases`.
   - `homebrew-ports.ts` — Strict owner-scoped drafts (ignores client `role`/`ownerUserId`), fail-closed release validation, immutable `V1`/`V2` snapshots, optimistic concurrency (`409`), GM-only saga release decisions via `PolicyService` (`session.gm` / `player.project.read`), non-owner GM probing guard.
   - `server/src/api/homebrew-routes.ts` — Mounted inside `create-app.ts` (`Cache-Control: no-store`, `readBoundedRequestText`, `isJsonMediaType`, 60 writes/min rate limit). Zero edits to `server/src/http/route-registry.ts`.
 - **Frontend Facade (`src/infrastructure/homebrew/`):** `homebrewService` using `credentials: 'include'`.

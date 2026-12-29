@@ -90,6 +90,8 @@ export const TABLE_OWNERSHIP: Readonly<Record<string, HostModuleId>> = Object.fr
   lore_quests: 'lorekeeper',
   lore_saved_views: 'lorekeeper',
   lore_ai_proposals: 'lorekeeper',
+  auth_ip_rate_limits: 'identity',
+  auth_account_lockouts: 'identity',
 });
 
 export function owningModuleForTable(table: string): HostModuleId | null {

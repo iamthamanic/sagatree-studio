@@ -15,22 +15,48 @@ export function isTrustProxyEnabled(env: NodeJS.ProcessEnv = process.env): boole
   return raw === '1' || raw === 'true' || raw === 'yes';
 }
 
+export function resolveTrustProxyHops(env: NodeJS.ProcessEnv = process.env): number {
+  if (!isTrustProxyEnabled(env)) return 0;
+  const raw = Number.parseInt((env.SAGATREE_TRUST_PROXY_HOPS || '').trim(), 10);
+  if (Number.isFinite(raw) && raw >= 1 && raw <= 10) return Math.floor(raw);
+  return 1;
+}
+
 export function resolveClientIpFromHeaders(
   headers: Headers | Record<string, string | string[] | undefined>,
   socketRemoteAddress?: string | null,
   trustProxy: boolean = isTrustProxyEnabled(),
+  trustProxyHops: number = trustProxy ? Math.max(1, resolveTrustProxyHops()) : 0,
 ): string {
   if (trustProxy) {
     const getHeader = (name: string): string | undefined => {
       if (headers instanceof Headers) return headers.get(name) ?? undefined;
-      const val = headers[name];
-      return typeof val === 'string' ? val : Array.isArray(val) ? val[0] : undefined;
+      const lower = name.toLowerCase();
+      for (const [key, val] of Object.entries(headers)) {
+        if (key.toLowerCase() !== lower) continue;
+        if (typeof val === 'string') return val;
+        if (Array.isArray(val)) return val.join(', ');
+      }
+      return undefined;
     };
     const fwd = getHeader('x-forwarded-for');
-    const firstFwd = fwd?.split(',', 1)[0]?.trim();
-    if (firstFwd) return firstFwd.slice(0, 64);
-    const realIp = getHeader('x-real-ip')?.trim();
-    if (realIp) return realIp.slice(0, 64);
+    if (fwd !== undefined) {
+      const parts = fwd
+        .split(',')
+        .map((entry) => entry.trim())
+        .filter((entry) => entry.length > 0);
+      if (parts.length > 0) {
+        // Select from the right side using configured trusted proxy hops so clients
+        // cannot spoof their IP by prepending fake entries to X-Forwarded-For (#1494).
+        const hops = Number.isFinite(trustProxyHops) && trustProxyHops >= 1 ? Math.floor(trustProxyHops) : 1;
+        const idx = Math.max(0, parts.length - hops);
+        const trusted = parts[idx];
+        if (trusted) return trusted.slice(0, 64);
+      }
+    } else {
+      const realIp = getHeader('x-real-ip')?.trim();
+      if (realIp) return realIp.slice(0, 64);
+    }
   }
   const socketIp = socketRemoteAddress?.trim();
   return (socketIp || 'unknown').slice(0, 64);
@@ -39,8 +65,14 @@ export function resolveClientIpFromHeaders(
 export function resolveNodeClientIp(
   req: IncomingMessage,
   trustProxy: boolean = isTrustProxyEnabled(),
+  trustProxyHops: number = trustProxy ? Math.max(1, resolveTrustProxyHops()) : 0,
 ): string {
-  return resolveClientIpFromHeaders(req.headers, req.socket?.remoteAddress, trustProxy);
+  return resolveClientIpFromHeaders(
+    req.headers,
+    req.socket?.remoteAddress,
+    trustProxy,
+    trustProxyHops,
+  );
 }
 
 export async function readBoundedRequestText(

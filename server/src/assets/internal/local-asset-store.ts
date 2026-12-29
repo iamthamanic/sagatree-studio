@@ -18,6 +18,7 @@ import {
 import type { HostDatabase } from '../../persistence/open-database.ts';
 import { isAbsolute } from 'node:path';
 import { ensureDir, isSafeAssetToken, resolveUnderRoot } from './path-safety.ts';
+import { normalizeBaseMimeType, validateStoredAssetMime } from './asset-mime-guard.ts';
 
 export type AssetMetaRow = {
   readonly id: string;
@@ -120,12 +121,17 @@ export class LocalAssetStore {
       ceiling === LARGE_UPLOAD_MAX_BYTES ? LARGE_UPLOAD_MAX_BYTES : DEFAULT_ASSET_MAX_BYTES;
     if (input.bytes.byteLength > effectiveLimit) return { ok: false, error: 'bytes-too-large' };
 
-    const contentType =
+    const rawContentType =
       typeof input.contentType === 'string' && input.contentType.trim().length > 0
         ? input.contentType.trim()
         : 'application/octet-stream';
+    const contentType = normalizeBaseMimeType(rawContentType);
     if (!CONTENT_TYPE_RE.test(contentType)) {
       return { ok: false, error: 'invalid-content-type' };
+    }
+    const mimeCheck = validateStoredAssetMime(contentType, input.bytes);
+    if (!mimeCheck.ok) {
+      return { ok: false, error: mimeCheck.error };
     }
 
     const checksumSha256 = createHash('sha256').update(input.bytes).digest('hex');
