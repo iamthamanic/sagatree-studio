@@ -1,7 +1,7 @@
 # Composition Gate — cc-09b
 
-- HEAD_SHA: ac9c2e500378855d0b581e7be416f1737e44441a
-- BASE_SHA: d75d2f88b640545805082429d779b6258493d5f4
+- HEAD_SHA: 81d869724e9559b79133df07ccde09068b4ad10b
+- BASE_SHA: e4ca82cf7161523c9c407d8729ff09c76d13c2bd
 - Date: 2026-12-29
 - Verdict: CLEAR
 - Acceptance tier: runtime-verified (isolated Node/SQLite host + headless Chromium Playwright E2E + visual QA against all 4 `v4 clean` turnaround references)
@@ -26,7 +26,8 @@ CC-09B baut die 4 abnehmbaren, 100 % waffen- und itemfreien `CC0-1.0` Starter-Ou
 | test-gate: `execFileSync` 3rd-arg bug | critical | `scripts/test-gate.mjs:5106` | `cc-09b-terra-cona-4-starter-outfits.self-test.mjs` was accidentally placed as the 3rd (`options`) argument of `execFileSync`. | done: split into two separate `execFileSync` calls and verified `node --check scripts/test-gate.mjs` + both scripts PASS. |
 | manifest: CC-09B `verts` & `shapeKeys` drift | medium | `public/assets/avatars/traits/manifest.json` | Manifest recorded pre-decimation/pre-prune stats (`3321–4931` verts; `brenna-cuirass/feminine` `54` sk instead of `53`). | done: synced all 12 entries directly from final disk GLB binaries (`1666–1843` verts, `brenna-cuirass/feminine` `53` sk). |
 | backfill: legacy signatures coupled to live constants | medium | `reference-character-avatars.ts:496` | `buildLegacySlice2/3Avatar` cloned live Slice-4 constants instead of frozen history. | done: replaced with immutable `LEGACY_SLICE_SHA256` digests (`node:crypto`), removing 66 lines and all casts. |
-| blender: `tc_cache_dir` fallback to `out_root` | medium | `build-avatar-content-pack.py:2123` | Omitting `--tex-cache` wrote 54 generated JPEGs into `public/assets/avatars/cc09b_outfits/`. | done: switched fallback to `tempfile.TemporaryDirectory()` and added symlink check in `terra_cona_outfit_builder.py`. |
+| blender: `tc_cache_dir` fallback to `out_root` & early `TemporaryDirectory` exit | medium (Codex P2 `5082952642`) | `build-avatar-content-pack.py:2116` | Omitting `--tex-cache` initially wrote 54 generated JPEGs into `public/assets/avatars/cc09b_outfits/`; first fix exited `TemporaryDirectory` before `build_terra_cona_outfit()` loaded images. | done: held `tc_temp_dir` alive in `try...finally` across the entire `OUTFIT_SPECS` loop (`2d5a703c4`) + symlink check in `terra_cona_outfit_builder.py`. |
+| merge: `origin/main` advanced (PR `#1511`) | info | `docs/wiki/log.md`, `.qa/evidence/stack-migration-prep/completion/mig-002.json` | Parallel Atlas `#1498` Slice 3 merge (`e4ca82cf7`). | done: merged cleanly (`81d869724`), kept both wiki log entries, regenerated contracts (`0 stale`), re-pinned `mig-002.json`. |
 | tests: missing Slice-3 DB round-trip & E2E delta checks | medium | `auenwelt-provision.self-test.mjs`, `e2e/cc-09b-terra-cona-4-starter-outfits.spec.ts` | Slice-3 DB upgrade/preserve wasn't exercised end-to-end; E2E didn't assert `aria-pressed="true"`, pixel delta, or Brenna tattoo mask HTTP 200. | done: added both DB round-trip assertions and tightened all E2E assertions; re-ran and verified PASS (`1 passed (1.4m)`). |
 | blender: `brass` buckle decimated to `4v/2t` & single post-join clearance floor | medium (non-blocking follow-up) | `scripts/blender/terra_cona_outfit_builder.py` | Global `TC_Budget_Decimate` kept all 12 GLBs `<= 700 KiB` with crisp visual silhouettes in Playwright, while collapsing tiny buckle trim meshes and normalizing outer-layer post-join floor to `1.5 cm`. | tracked: preserve buckle trim groups and per-layer clearance on next GLB rebuild. |
 
