@@ -346,19 +346,11 @@ export function syncLoreAndContent(params: {
     );
   }
 
-  // Hide leftover Phase-B Dornhain copies on upgraded installs without touching renamed user edits.
+  // Hide leftover Phase-B Dornhain NPC/creature copies on upgraded installs without touching renamed user edits.
+  // Obsolete playable characters are handled exclusively by guarded `obsolete-pregen-cleanup.ts`.
   if (!dryRun) {
     const legacyRuntimeId = (kind: AuenweltEntityKind, sourceId: string): string | undefined =>
       existing.get(crosswalkKey(kind, sourceId)) ?? previousCrosswalk.get(crosswalkKey(kind, sourceId));
-
-    for (const ch of catalog.characters) {
-      const runtimeId = legacyRuntimeId('character', ch.id);
-      if (!runtimeId) continue;
-      db.prepare(
-        `UPDATE characters SET deleted_at = ?, updated_at = ?
-         WHERE id = ? AND owner_user_id = ? AND name = ? AND deleted_at IS NULL`,
-      ).run(now, now, runtimeId, ownerUserId, ch.displayName);
-    }
 
     const archiveLegacyDefinition = (runtimeId: string, displayName: string): boolean => {
       const row = db

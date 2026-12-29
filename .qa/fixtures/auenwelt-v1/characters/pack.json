@@ -5,36 +5,36 @@
   "scope": "terra_cona_playable_characters",
   "characters": [
     {
-      "id": "tc-ch-mira-kell",
-      "displayName": "Mira Kell",
-      "archetype": "scout",
-      "description": "Kartografin aus Dornell. Zeichnet Salzwege und Terrassen, nicht fremde Startwelten.",
+      "id": "tc-ch-mira-kelisan",
+      "displayName": "Mira Kelisan",
+      "archetype": "thinker",
+      "description": "Elfische Kartografin & Gedankenleserin aus Dornell. Zeichnet Salzwege und Terrassen, nicht fremde Startwelten.",
       "level": 1,
       "homePlaceSourceId": "burg:16"
     },
     {
-      "id": "tc-ch-oren-vask",
-      "displayName": "Oren Vask",
-      "archetype": "warrior",
-      "description": "Speerwächter aus Valyr. Kennt die Laternensteuer und die Hafenordnung.",
+      "id": "tc-ch-oren-vandark",
+      "displayName": "Oren Vandark",
+      "archetype": "rebel",
+      "description": "Menschlicher Assassine & Schattenläufer aus Dornell. Kennt die Gassen, Kais und die Hafenordnung.",
       "level": 1,
       "homePlaceSourceId": "burg:16"
     },
     {
-      "id": "tc-ch-selin-drae",
-      "displayName": "Selin Drae",
-      "archetype": "diplomat",
-      "description": "Gesandte zwischen Glastard und Dornell. Verhandelt Zölle, keine Throne.",
-      "level": 1,
-      "homePlaceSourceId": "state:17"
-    },
-    {
-      "id": "tc-ch-nima-holt",
-      "displayName": "Nima Holt",
-      "archetype": "mystic",
-      "description": "Herbergsgelehrte im Glockensteg. Liest Wachsbücher der Zwillinglaternen.",
+      "id": "tc-ch-brenna-steelsong",
+      "displayName": "Brenna Steelsong",
+      "archetype": "fighter",
+      "description": "Zwergische runenmechanische Kämpferin aus Dornell. Prüft Waagen, Runen und schwere Tore.",
       "level": 1,
       "homePlaceSourceId": "p01-b01"
+    },
+    {
+      "id": "tc-ch-selino-drae",
+      "displayName": "Selino Drae",
+      "archetype": "diplomat",
+      "description": "Orkischer Zollgesandter zwischen Glastard und Dornell. Verhandelt Frachtzölle, keine Throne.",
+      "level": 1,
+      "homePlaceSourceId": "state:17"
     }
   ]
 }

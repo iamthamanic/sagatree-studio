@@ -30052,7 +30052,7 @@
           },
           {
             "path": "src/domains/character/use-cases/dornhain-pregen-sheets.ts",
-            "sha256": "c0c59df30e35a4eaaba21387dc0dc8e9cfeba2ab7d6e90ea8fcea9d73457e59b"
+            "sha256": "9b709aa879dab1630e11256e3cfab3607acb577117f439378049845d85ec491a"
           },
           {
             "path": "src/domains/character/use-cases/genderReading.ts",
@@ -30297,22 +30297,6 @@
           {
             "path": "src/domains/rules/sagatree/species-trait-options/index.ts",
             "sha256": "b21687494d66c5e5b3e1b791eadf3aa1ecabb9094695768a7961bba8b36730c4"
-          },
-          {
-            "path": "src/domains/rules/sagatree/starting-templates/catalog.ts",
-            "sha256": "7eb34eaed1ff7e6ccabea5cd8a4631ef135ef83c5a694caecaa8ae23f9907c0f"
-          },
-          {
-            "path": "src/domains/rules/sagatree/starting-templates/index.ts",
-            "sha256": "6caa69e3a84101614ad55604473dc7838407d98c513c7bccd20dc9f8346d21cf"
-          },
-          {
-            "path": "src/domains/rules/sagatree/starting-templates/types.ts",
-            "sha256": "c9c79a2284ea49966c4756ca3a2954a9861222fc0a49c59b6e8a371ce192bc6a"
-          },
-          {
-            "path": "src/domains/rules/sagatree/starting-templates/validate.ts",
-            "sha256": "bb03a23dffac39b6228690dc721caec61e4b0a881e261ca43e4e943e2dac9f4b"
           },
           {
             "path": "src/domains/session/contracts/live-session-access.ts",
@@ -30948,7 +30932,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "8e233a8db5b993c2494e9b90ac5bd9fe11bdcdcce3caa9740b3363e7f5b52ae7",
+      "sourceContractSha256": "9a94d4e9aed5808daa74dd74be91a75fafbb1ed1420b565f4a0996f18af1fe44",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

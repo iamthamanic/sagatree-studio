@@ -298,8 +298,8 @@ test('CC-07 Golden-Ref calibration captures Mira Kell, Oren Vask, telemetry, and
 
   await ensureLoggedIn(page);
 
-  // --- Mira Kell (feminine Golden Ref) ---
-  await openLibraryCharacter(page, 'Mira Kell');
+  // --- Mira Kelisan (feminine) ---
+  await openLibraryCharacter(page, 'Mira Kelisan');
   const miraTelemetry = await readTelemetry(page);
   expect(miraTelemetry, 'Mira telemetry hook missing').not.toBeNull();
   expect(miraTelemetry?.look.mode).toBe('soft-toon');
@@ -331,8 +331,8 @@ test('CC-07 Golden-Ref calibration captures Mira Kell, Oren Vask, telemetry, and
   await setLighting(page, 'daylight');
   await driveAndShootSpeechPose(page, 'mira-06-speech-arkit-daylight.png');
 
-  // --- Oren Vask (masculine Golden Ref) ---
-  await openLibraryCharacter(page, 'Oren Vask');
+  // --- Oren Vandark (masculine) ---
+  await openLibraryCharacter(page, 'Oren Vandark');
   const orenTelemetry = await readTelemetry(page);
   expect(orenTelemetry, 'Oren telemetry hook missing').not.toBeNull();
   expect(orenTelemetry?.look.mode).toBe('soft-toon');
@@ -385,13 +385,13 @@ test('CC-07 Golden-Ref calibration captures Mira Kell, Oren Vask, telemetry, and
 
   // --- Library portrait check ---
   await page.goto('/library/player-characters', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByText('Mira Kell').first()).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText('Oren Vask').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Mira Kelisan').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Oren Vandark').first()).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(800);
   if (!CAPTURE_PORTRAITS) {
     for (const [name, expectedSrc] of [
-      ['Mira Kell', '/assets/avatars/thumbs/portraits/mira-kell.webp'],
-      ['Oren Vask', '/assets/avatars/thumbs/portraits/oren-vask.webp'],
+      ['Mira Kelisan', '/assets/avatars/thumbs/portraits/mira-kell.webp'],
+      ['Oren Vandark', '/assets/avatars/thumbs/portraits/oren-vask.webp'],
     ] as const) {
       const loaded = await page.evaluate(({ targetName, src }) => {
         const btns = Array.from(document.querySelectorAll('[data-library-character-open]')) as HTMLElement[];

@@ -131,8 +131,8 @@ try {
   });
   const pregen = await import(pathToFileURL(pregenOut).href);
   for (const [name, rel] of [
-    ['Mira Kell', 'public/assets/avatars/thumbs/portraits/mira-kell.webp'],
-    ['Oren Vask', 'public/assets/avatars/thumbs/portraits/oren-vask.webp'],
+    ['Mira Kelisan', 'public/assets/avatars/thumbs/portraits/mira-kell.webp'],
+    ['Oren Vandark', 'public/assets/avatars/thumbs/portraits/oren-vask.webp'],
   ]) {
     const abs = path.join(root, rel);
     assert.ok(fs.existsSync(abs), `missing portrait ${rel}`);
@@ -149,7 +149,7 @@ try {
     assert.equal(pregen.sagatreeNativePregenIdByName(bad), null, `sagatreeNativePregenIdByName(${bad}) must be null`);
     assert.equal(pregen.sagatreeNativePregenPortraitUrlByName(bad), null, `sagatreeNativePregenPortraitUrlByName(${bad}) must be null`);
   }
-  console.log('✓ Mira Kell & Oren Vask WebP portraits valid (>2 KiB) & prototype-safe domain resolver wired');
+  console.log('✓ Mira Kelisan & Oren Vandark WebP portraits valid (>2 KiB) & prototype-safe domain resolver wired');
   console.log('PASS: cc-07-golden-ref-mira-oren.self-test (4/4)');
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });

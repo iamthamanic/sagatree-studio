@@ -158,7 +158,7 @@ test('CC-07B: Basis anatomy sculpt, smooth sports bra & live 9-part muscle sculp
   await ensureLoggedIn(page);
 
   // --- Oren Vask (masculine) ---
-  await openLibraryCharacter(page, 'Oren Vask');
+  await openLibraryCharacter(page, 'Oren Vandark');
   await page.getByTestId('avatar-viewport-outfit-base_underwear').click().catch(() => {});
   await page.waitForTimeout(350);
   await shotStage(page, 'oren-00-full-0deg.png');
@@ -189,7 +189,7 @@ test('CC-07B: Basis anatomy sculpt, smooth sports bra & live 9-part muscle sculp
   await shotStage(page, 'oren-torso-defined-chest-abs-100pct.png');
 
   // --- Mira Kell (feminine) ---
-  await openLibraryCharacter(page, 'Mira Kell');
+  await openLibraryCharacter(page, 'Mira Kelisan');
   await page.getByTestId('avatar-viewport-outfit-base_underwear').click().catch(() => {});
   await page.waitForTimeout(350);
   await shotStage(page, 'mira-00-full-0deg.png');

@@ -28,7 +28,7 @@ import {
   type SagaAssetBindingVm,
   type SagaMyPermissionsVm,
 } from '../../infrastructure/project/saga-permission-service';
-import { sagatreeNativePregenIdByName } from '../../domains/character/use-cases/sagatree-native-pregen-portraits';
+import { sagatreeNativePregenAliasIdsByName } from '../../domains/character/use-cases/sagatree-native-pregen-portraits';
 import { resolveAccountDisplayName } from '../../domains/user-profile';
 import { useLocale } from '../../lib/i18n';
 import { Button } from '../../shared/ui/button';
@@ -157,8 +157,9 @@ export function SagaWorkspaceCatalogSection({
             const name = member.characterName?.trim();
             if (name) {
               labels.set(name.toLowerCase(), player);
-              const pregenId = sagatreeNativePregenIdByName(name);
-              if (pregenId) labels.set(pregenId, player);
+              for (const aliasId of sagatreeNativePregenAliasIdsByName(name)) {
+                labels.set(aliasId, player);
+              }
             }
           }
         }

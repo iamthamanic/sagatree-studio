@@ -31,10 +31,10 @@ mustInclude(
     "race: 'orc'",
     "race: 'elf'",
     "race: 'human'",
-    "startingTemplateKey: 'berserker'",
-    "startingTemplateKey: 'assassin'",
-    "startingTemplateKey: 'mage'",
-    "startingTemplateKey: 'mentalist'",
+    'Mira Kelisan',
+    'Oren Vandark',
+    'Brenna Steelsong',
+    'Selino Drae',
     'assertValidSagaTreeCharacterPersistence',
   ],
   'dornhain pregen domain catalog',
@@ -72,7 +72,7 @@ mustInclude(
 
 mustInclude(
   '.qa/acceptance/dornhain-pregen-full-sheets.md',
-  ['Brenna Sturmfaust', 'sheet_status = complete', 'dwarf'],
+  ['Brenna Steelsong', 'sheet_status = complete', 'dwarf'],
   'acceptance artifact',
 );
 
