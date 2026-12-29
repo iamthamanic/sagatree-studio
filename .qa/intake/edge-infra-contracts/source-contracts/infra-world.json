@@ -1147,7 +1147,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/body-hide-mask.ts",
-      "sha256": "5f5c48435b06ea4672502bf4e37f3acf2985b42e92bf71d2d07b94a296d2d4a3"
+      "sha256": "dc5092b0c43e01bb67b19236e9a960d8a3d51a1cb3d310869f3032da8c856c5c"
     },
     {
       "path": "src/infrastructure/solavis-engine/canvas-mask-compositor.ts",
@@ -1155,7 +1155,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/character-lod.ts",
-      "sha256": "fd8040ae8b1645934ea9789c796bd0e8d471b7a918c42133f58d87e4c47a473f"
+      "sha256": "adadaf398c16468564993a360a25b9be57636127711d8a5cf81c3d6d1771e178"
     },
     {
       "path": "src/infrastructure/solavis-engine/cloud-shadows.ts",
@@ -1179,7 +1179,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/hero-face-transfer.ts",
-      "sha256": "1ddc0bf474ab53087cc8a6f34d1ed638ec545c572634779d3c77f54f24fec4c4"
+      "sha256": "8aee257a5a47c9034c379c9d952c90da068662d9eb47efbba2888ff1aa0b8428"
     },
     {
       "path": "src/infrastructure/solavis-engine/ibl.ts",

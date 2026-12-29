@@ -107,17 +107,29 @@ try {
   assert.deepEqual(foundHair.sort(), expectedHair);
   assert.deepEqual(foundBeard.sort(), expectedBeard);
 
-  // 2. Specialty materials on dwarf-braids & topknot + hair-name exclusion
+  // 2. Specialty materials on dwarf-braids & topknot (CC0 or Meshy-7.5) + hair-name exclusion
   for (const variant of ['feminine', 'masculine', 'neutral']) {
     const db = readGlbJson(path.join(root, `public/assets/avatars/traits/hair/dwarf-braids/${variant}.glb`)).gltf;
     const dbMats = (db.materials ?? []).map((m) => m.name);
-    assert.ok(dbMats.includes('Hair_Card_Streak_Tintable'), `dwarf-braids/${variant} missing Hair_Card_Streak_Tintable`);
-    assert.ok(dbMats.includes('Hair_Cord_Band'), `dwarf-braids/${variant} missing Hair_Cord_Band`);
+    const dbEntry = manifest.assets.find((a) => a.category === 'hair' && a.id === 'dwarf-braids' && a.variant === variant);
+    if (dbEntry?.provenance === 'meshy-generated') {
+      assert.ok(dbMats.some((n) => /^Hair_Meshy_/i.test(n ?? '')), `dwarf-braids/${variant} missing Hair_Meshy_*`);
+    } else {
+      assert.ok(dbMats.includes('Hair_Card_Streak_Tintable'), `dwarf-braids/${variant} missing Hair_Card_Streak_Tintable`);
+      assert.ok(dbMats.includes('Hair_Cord_Band'), `dwarf-braids/${variant} missing Hair_Cord_Band`);
+    }
 
     const tk = readGlbJson(path.join(root, `public/assets/avatars/traits/hair/topknot/${variant}.glb`)).gltf;
-    const tkRing = (tk.materials ?? []).find((m) => m.name === 'Hair_Brass_Ring');
-    assert.ok(tkRing, `topknot/${variant} missing Hair_Brass_Ring`);
-    assert.equal(tkRing.alphaMode ?? 'OPAQUE', 'OPAQUE', `topknot/${variant} Hair_Brass_Ring must stay OPAQUE`);
+    const tkEntry = manifest.assets.find((a) => a.category === 'hair' && a.id === 'topknot' && a.variant === variant);
+    if (tkEntry?.provenance === 'meshy-generated') {
+      const tkMeshy = (tk.materials ?? []).find((m) => /^Hair_Meshy_/i.test(m.name ?? ''));
+      assert.ok(tkMeshy, `topknot/${variant} missing Hair_Meshy_*`);
+      assert.equal(tkMeshy.alphaMode ?? 'OPAQUE', 'OPAQUE', `topknot/${variant} Hair_Meshy_* must stay OPAQUE`);
+    } else {
+      const tkRing = (tk.materials ?? []).find((m) => m.name === 'Hair_Brass_Ring');
+      assert.ok(tkRing, `topknot/${variant} missing Hair_Brass_Ring`);
+      assert.equal(tkRing.alphaMode ?? 'OPAQUE', 'OPAQUE', `topknot/${variant} Hair_Brass_Ring must stay OPAQUE`);
+    }
   }
   const hairMatOut = path.join(tmpDir, 'shader-materials.mjs');
   await esbuild.build({
@@ -128,7 +140,7 @@ try {
   assert.equal(hairMats.isHairMaterialName('Hair_Card_Streak_Tintable'), true);
   assert.equal(hairMats.isHairMaterialName('Hair_Brass_Ring'), false);
   assert.equal(hairMats.isHairMaterialName('Hair_Cord_Band'), false);
-  console.log('✓ 17 hair-card + 3 beard-card GLBs, purple streak mat, brass ring & band exclusions verified');
+  console.log('✓ 17 hair + 3 beard-card GLBs verified (Meshy-7.5 hero overrides + CC0 material exclusions)');
 
   // 3. Body rune tattoo mask + domain sanitizer
   const maskPath = path.join(root, 'public/assets/avatars/species/tattoo-maps/dwarven-arms-neck-mask.png');
@@ -242,6 +254,7 @@ try {
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-oren-vandark', legacyOren), true);
 
   const legacyBrenna = structuredClone(brenna.avatar);
+  delete legacyBrenna.creator_style.heroFacePresetId;
   legacyBrenna.traits.clothing = 'none';
   legacyBrenna.traits.hair = 'short';
   legacyBrenna.creator_style.hair.highlightStrength = 0.48;
@@ -249,6 +262,7 @@ try {
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-brenna-steelsong', legacyBrenna), true);
 
   const legacySelino = structuredClone(selino.avatar);
+  delete legacySelino.creator_style.heroFacePresetId;
   legacySelino.traits.clothing = 'none';
   legacySelino.traits.hair = 'short';
   legacySelino.morph.body.chestMuscle = 0.48;
