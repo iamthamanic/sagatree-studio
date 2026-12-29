@@ -93,6 +93,28 @@ for (const entry of manifest.assets) {
   if (cardSet.has(key)) {
     const abs = path.join(root, 'public', entry.path.replace(/^\/+/, ''));
     const { bytes, gltf } = readGlbJson(abs);
+    if (entry.provenance === 'meshy-generated') {
+      assert.ok(bytes <= 3 * 1024 * 1024, `${key} exceeds 3 MiB (${bytes} B)`);
+      assert.equal(entry.license, 'Meshy-Generated-Commercial', `${key} must be Meshy-Generated-Commercial`);
+      assert.equal(gltf.asset?.extras?.sagatree?.provenance, 'meshy-generated', `${key} GLB provenance mismatch`);
+      assert.ok((entry.sources ?? []).some((s) => s.startsWith('meshy-7.5-hero-')), `${key} missing meshy-7.5-hero- source`);
+      assert.ok((gltf.extensionsUsed ?? []).includes('EXT_meshopt_compression'), `${key} missing EXT_meshopt_compression`);
+      assert.ok(
+        (gltf.materials ?? []).some(
+          (m) =>
+            /^Hair_Meshy_/i.test(m.name ?? '') &&
+            (m.alphaMode ?? 'OPAQUE') === 'OPAQUE' &&
+            m.normalTexture &&
+            m.pbrMetallicRoughness?.metallicRoughnessTexture,
+        ),
+        `${key} missing opaque Hair_Meshy_* material with PBR maps`,
+      );
+      assert.ok(
+        (gltf.meshes ?? []).some((m) => (m.primitives ?? []).some((p) => (p.targets?.length ?? 0) >= 1)),
+        `${key} missing morph targets`,
+      );
+      continue;
+    }
     assert.ok(bytes <= 700 * 1024, `${key} exceeds 700 KiB (${bytes} B)`);
     assert.ok(
       entry.sources.some((s) => /blender-5\.0-(hair|beard)-cards-cc0[89]a-/.test(s)),

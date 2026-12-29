@@ -22,7 +22,7 @@ export function RuleHelp({ label, children, contentClassName }: RuleHelpProps) {
         <button
           type="button"
           aria-label={`${label} erklären`}
-          className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className="relative inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors before:absolute before:-inset-2 before:content-[''] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           <Question className="h-4 w-4" />
         </button>

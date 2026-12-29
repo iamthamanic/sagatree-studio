@@ -1122,6 +1122,10 @@
       "sha256": "75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130"
     },
     {
+      "path": "src/infrastructure/solavis-engine/body-hide-mask.ts",
+      "sha256": "5f5c48435b06ea4672502bf4e37f3acf2985b42e92bf71d2d07b94a296d2d4a3"
+    },
+    {
       "path": "src/infrastructure/solavis-engine/canvas-mask-compositor.ts",
       "sha256": "5a6460b61ae4f94b41a101f45077a9f9fa0d33a2ef01f0a641ce2178def26bb1"
     },
@@ -1150,6 +1154,10 @@
       "sha256": "8e9c2767718783574275b571867509cd50eb7933268c52ac3f1206395fb1582b"
     },
     {
+      "path": "src/infrastructure/solavis-engine/hero-face-transfer.ts",
+      "sha256": "1ddc0bf474ab53087cc8a6f34d1ed638ec545c572634779d3c77f54f24fec4c4"
+    },
+    {
       "path": "src/infrastructure/solavis-engine/ibl.ts",
       "sha256": "46eea1dace144237097514f14aef5c75159e4cbbb35d10b6cc8ad11c63a9b9d7"
     },
@@ -1163,7 +1171,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "136a64e849e0bb2c0893b0c00bb56bd0da5a84c5b988d5380bbd01468a024fa3"
+      "sha256": "9454954c70ae2149765704d34b5d2a42bfb007f21163541f6b6a2920f86040c3"
     },
     {
       "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -7065,6 +7073,38 @@
     },
     {
       "kind": "InterfaceDeclaration",
+      "name": "SolavisBodyHideMaskPayload",
+      "path": "src/infrastructure/solavis-engine/body-hide-mask.ts",
+      "line": 12,
+      "endLine": 16,
+      "text": "export interface SolavisBodyHideMaskPayload {\n  readonly vertexCount: number;\n  readonly bitsetBase64: string;\n  readonly coverUnderwear: boolean;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisBodyMaskRegion",
+      "path": "src/infrastructure/solavis-engine/body-hide-mask.ts",
+      "line": 25,
+      "endLine": 25,
+      "text": "export type SolavisBodyMaskRegion = keyof typeof SOLAVIS_BODY_MASK_REGION_BITS;"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "CachedMaskEntry",
+      "path": "src/infrastructure/solavis-engine/body-hide-mask.ts",
+      "line": 141,
+      "endLine": 144,
+      "text": "interface CachedMaskEntry {\n  readonly index: Uint16Array | Uint32Array;\n  readonly handsHidden: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "BoundBodyMeshState",
+      "path": "src/infrastructure/solavis-engine/body-hide-mask.ts",
+      "line": 146,
+      "endLine": 155,
+      "text": "interface BoundBodyMeshState {\n  readonly mesh: THREE.SkinnedMesh;\n  readonly originalIndex: THREE.BufferAttribute;\n  readonly workingIndex: THREE.BufferAttribute;\n  readonly vertexCount: number;\n  readonly triRegions: Uint8Array;\n  readonly vertIsHand: Uint8Array;\n  readonly handVertCount: number;\n  readonly cachedMasks: Map<string, CachedMaskEntry>;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
       "name": "SolavisMaskCompositeLayer",
       "path": "src/infrastructure/solavis-engine/canvas-mask-compositor.ts",
       "line": 9,
@@ -7334,6 +7374,14 @@
       "line": 88,
       "endLine": 97,
       "text": "export interface SolavisHairMaterialHandle {\n  readonly kind: 'solavis-hair-v1';\n  readonly slot: SolavisHairSlot;\n  readonly ownsTextures: false;\n  alphaMode: SolavisHairAlphaMode;\n  customSide: THREE.Side | undefined;\n  outlineExcluded: boolean | undefined;\n  softToonMood: SolavisSoftToonLightingMood;\n  readonly uniforms: SolavisHairShaderUniforms;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisHeroFaceDeltaPayload",
+      "path": "src/infrastructure/solavis-engine/hero-face-transfer.ts",
+      "line": 11,
+      "endLine": 15,
+      "text": "export interface SolavisHeroFaceDeltaPayload {\n  readonly vertexCount: number;\n  /** Flat tuples `[vertexIndex, dx, dy, dz, ...]`. */\n  readonly deltas: readonly number[];\n}"
     },
     {
       "kind": "InterfaceDeclaration",

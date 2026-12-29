@@ -1,0 +1,107 @@
+/**
+ * avatar-creator-shader-hero-face — CC-10A adapter for baked Meshy-7.5 / artist hero face presets.
+ * Location: src/infrastructure/character/avatar/avatar-creator-shader-hero-face.ts
+ *
+ * Delegates Shrinkwrap delta application to `SolavisHeroFaceController` via the public Solavis
+ * barrel (`src/infrastructure/solavis-engine/index.ts`) and loads an optional feathered RGBA face
+ * albedo overlay (`/assets/avatars/species/hero-faces/<slug>-face-albedo.webp`) strictly for
+ * allowlisted `HeroFacePresetId` slugs.
+ */
+import type { Object3D } from 'three';
+import { isHeroFacePresetId, type HeroFacePresetId } from '../../../domains/character/avatar';
+import { SolavisHeroFaceController } from '../../solavis-engine';
+
+export function resolveHeroFaceDeltaUrl(presetId: HeroFacePresetId): string {
+  if (!isHeroFacePresetId(presetId)) {
+    throw new Error(`Unsupported heroFacePresetId: ${String(presetId)}`);
+  }
+  return `/assets/avatars/species/hero-faces/${presetId}-face-delta.json`;
+}
+
+export function resolveHeroFaceAlbedoUrl(presetId: HeroFacePresetId): string {
+  if (!isHeroFacePresetId(presetId)) {
+    throw new Error(`Unsupported heroFacePresetId: ${String(presetId)}`);
+  }
+  return `/assets/avatars/species/hero-faces/${presetId}-face-albedo.webp`;
+}
+
+export class AvatarHeroFaceRuntime {
+  private readonly deltaController = new SolavisHeroFaceController();
+  private readonly albedoImages = new Map<string, HTMLImageElement>();
+  private readonly failedUrls = new Set<string>();
+  private activePresetId: HeroFacePresetId | null = null;
+  private disposed = false;
+
+  bind(root: Object3D | null): void {
+    this.deltaController.bind(root);
+  }
+
+  /**
+   * Ensure delta JSON and feathered albedo WebP are fetched & applied for `presetId`.
+   * Returns the ready albedo `HTMLImageElement` if decoded, or `null` while loading / unset.
+   */
+  syncPreset(
+    presetId: HeroFacePresetId | undefined,
+    onReady?: () => void,
+  ): HTMLImageElement | null {
+    if (this.disposed) return null;
+    const next = presetId && isHeroFacePresetId(presetId) ? presetId : null;
+    if (!next) {
+      if (this.activePresetId !== null) {
+        this.activePresetId = null;
+        this.deltaController.applyUrl(null);
+      }
+      return null;
+    }
+    this.activePresetId = next;
+    this.deltaController.applyUrl(resolveHeroFaceDeltaUrl(next), () => {
+      if (!this.disposed && this.activePresetId === next) onReady?.();
+    });
+    return this.ensureAlbedoImage(resolveHeroFaceAlbedoUrl(next), next, onReady);
+  }
+
+  private ensureAlbedoImage(
+    url: string,
+    presetId: HeroFacePresetId,
+    onReady?: () => void,
+  ): HTMLImageElement | null {
+    if (typeof Image === 'undefined' || this.failedUrls.has(url)) return null;
+    const hit = this.albedoImages.get(url);
+    if (hit) {
+      return hit.complete && hit.naturalWidth > 0 ? hit : null;
+    }
+    const img = new Image();
+    img.onload = () => {
+      if (!this.disposed && this.activePresetId === presetId && this.albedoImages.get(url) === img) {
+        onReady?.();
+      }
+    };
+    img.onerror = () => {
+      img.onload = null;
+      img.onerror = null;
+      this.albedoImages.delete(url);
+      this.failedUrls.add(url);
+    };
+    img.src = url;
+    this.albedoImages.set(url, img);
+    return img.complete && img.naturalWidth > 0 ? img : null;
+  }
+
+  reset(): void {
+    this.activePresetId = null;
+    this.deltaController.applyUrl(null);
+    this.failedUrls.clear();
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.activePresetId = null;
+    this.deltaController.dispose();
+    for (const img of this.albedoImages.values()) {
+      img.onload = null;
+      img.onerror = null;
+    }
+    this.albedoImages.clear();
+    this.failedUrls.clear();
+  }
+}

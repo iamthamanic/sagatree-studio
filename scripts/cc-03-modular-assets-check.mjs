@@ -31,7 +31,20 @@ const {
 const MANIFEST_PATH = path.join(ROOT, 'public/assets/avatars/traits/manifest.json');
 const PROVENANCE_PATH = path.join(ROOT, 'public/assets/avatars/traits/PROVENANCE.md');
 const VARIANTS = ['masculine', 'feminine', 'neutral'];
-const MAX_GLB_BYTES = 700 * 1024; // <= 700 KB per asset after EXT_meshopt_compression
+const MAX_GLB_BYTES = 700 * 1024; // <= 700 KB per CC0 asset after EXT_meshopt_compression
+const MAX_MESHY_GLB_BYTES = 3 * 1024 * 1024; // <= 3 MiB per meshy-generated hero asset
+const ALLOWED_MESHY_PATHS = new Set([
+  '/assets/avatars/wearables/outfits/mira-coat/feminine.glb',
+  '/assets/avatars/wearables/outfits/mira-coat/masculine.glb',
+  '/assets/avatars/wearables/outfits/mira-coat/neutral.glb',
+  '/assets/avatars/wearables/outfits/oren-brigandine/feminine.glb',
+  '/assets/avatars/wearables/outfits/oren-brigandine/masculine.glb',
+  '/assets/avatars/wearables/outfits/oren-brigandine/neutral.glb',
+  '/assets/avatars/traits/hair/short/feminine.glb',
+  '/assets/avatars/traits/hair/buzz-undercut/feminine.glb',
+  '/assets/avatars/traits/hair/buzz-undercut/masculine.glb',
+  '/assets/avatars/traits/hair/buzz-undercut/neutral.glb',
+]);
 
 function readGlbJson(absPath) {
   const buf = fs.readFileSync(absPath);
@@ -56,14 +69,17 @@ assert.ok(fs.existsSync(MANIFEST_PATH), 'manifest.json must exist');
 assert.ok(fs.existsSync(PROVENANCE_PATH), 'PROVENANCE.md must exist');
 
 const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'));
-assert.equal(manifest.license, 'CC0-1.0', 'manifest license must be CC0-1.0');
-assert.equal(manifest.meshyCreditsUsed, 0, 'CC-03 must use 0 Meshy credits');
+assert.ok(
+  manifest.license === 'CC0-1.0' || manifest.license === 'CC0-1.0 + Meshy-Generated-Commercial',
+  `unexpected manifest license: ${manifest.license}`,
+);
+assert.equal(manifest.meshyCreditsUsed, 0, 'CC-03 base pack must use 0 Meshy credits');
 assert.ok(manifest.count >= 141, `expected >= 141 modular GLBs, got ${manifest.count}`);
 assert.equal(manifest.assets.length, manifest.count, 'manifest.count must match manifest.assets.length');
 
 const provenance = fs.readFileSync(PROVENANCE_PATH, 'utf8');
-assert.match(provenance, /CC0-1\.0/, 'PROVENANCE.md must document CC0-1.0');
-assert.match(provenance, /Meshy credits used:\*\*\s*`0`/, 'PROVENANCE.md must document 0 Meshy credits');
+assert.match(provenance, /CC0-1\.0/, 'PROVENANCE.md must document CC0-1\.0');
+assert.match(provenance, /Meshy credits used \(CC-03 base pack\):\*\*\s*`0`/, 'PROVENANCE.md must document 0 Meshy credits for CC-03 base pack');
 
 // Load node names from the 3 CC-01 master VRMs for exact joint parity validation
 const masterNodeNamesByVariant = new Map();
@@ -80,14 +96,23 @@ for (const variant of VARIANTS) {
   masterNodeNamesByVariant.set(variant, names);
 }
 
-// Verify 1:1 manifest <-> disk parity (zero orphans, zero missing, every entry CC0-1.0)
+// Verify 1:1 manifest <-> disk parity (zero orphans, zero missing, every entry CC0-1.0 or meshy-generated)
 const manifestPaths = new Set();
+const manifestByPath = new Map();
 const uniqueSources = new Set();
 for (const entry of manifest.assets) {
-  assert.equal(entry.license, 'CC0-1.0', `manifest entry must be CC0-1.0: ${entry.path}`);
   const relNorm = `/${entry.path.replace(/^\/+/, '')}`;
+  const isMeshy = entry.provenance === 'meshy-generated';
+  if (isMeshy) {
+    assert.ok(ALLOWED_MESHY_PATHS.has(relNorm), `unapproved meshy-generated path: ${relNorm}`);
+    assert.equal(entry.license, 'Meshy-Generated-Commercial', `meshy entry license mismatch: ${entry.path}`);
+  } else {
+    assert.ok(!ALLOWED_MESHY_PATHS.has(relNorm), `allowlisted meshy path missing provenance=meshy-generated: ${relNorm}`);
+    assert.equal(entry.license, 'CC0-1.0', `manifest entry must be CC0-1.0: ${entry.path}`);
+  }
   assert.ok(!manifestPaths.has(relNorm), `duplicate manifest path: ${relNorm}`);
   manifestPaths.add(relNorm);
+  manifestByPath.set(relNorm, entry);
   const abs = path.join(ROOT, 'public', relNorm.slice(1));
   assert.ok(fs.existsSync(abs), `manifest GLB missing on disk: ${relNorm}`);
   for (const src of entry.sources ?? []) {
@@ -126,13 +151,23 @@ for (const spec of specs) {
     const abs = path.join(ROOT, 'public', relUrl.replace(/^\/+/, ''));
     assert.ok(fs.existsSync(abs), `missing GLB on disk: ${relUrl}`);
     const { buf, gltf } = readGlbJson(abs);
+    const mEntry = manifestByPath.get(relUrl);
+    const isMeshy = mEntry?.provenance === 'meshy-generated';
+    const sizeLimit = isMeshy ? MAX_MESHY_GLB_BYTES : MAX_GLB_BYTES;
     assert.ok(
-      buf.length <= MAX_GLB_BYTES,
-      `GLB exceeds ${MAX_GLB_BYTES} B budget: ${relUrl} (${buf.length} B)`,
+      buf.length <= sizeLimit,
+      `GLB exceeds ${sizeLimit} B budget: ${relUrl} (${buf.length} B)`,
     );
     const extraNode = (gltf.nodes ?? []).find((n) => n?.extras?.sagatree);
-    assert.ok(extraNode, `missing extras.sagatree node in ${relUrl}`);
-    const sagatreeMeta = extraNode.extras.sagatree;
+    const sagatreeMeta = extraNode?.extras?.sagatree ?? gltf.asset?.extras?.sagatree;
+    assert.ok(sagatreeMeta, `missing extras.sagatree in ${relUrl}`);
+    if (isMeshy) {
+      assert.equal(
+        gltf.asset?.extras?.sagatree?.provenance,
+        'meshy-generated',
+        `GLB asset.extras.sagatree.provenance mismatch in ${relUrl}`,
+      );
+    }
     assert.equal(
       sagatreeMeta.contractVersion,
       'SagaTreeModularAvatarGlbV1',

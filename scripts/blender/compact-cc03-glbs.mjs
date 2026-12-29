@@ -88,7 +88,11 @@ function rewriteJsonChunk(filePath, origBuf, origJsonLen, gltf) {
 function writeGlb(filePath, gltf, binChunks) {
   const totalBin = binChunks.reduce((sum, c) => sum + c.length, 0);
   const paddedBin = align4(totalBin);
-  gltf.buffers = [{ byteLength: paddedBin }];
+  if (Array.isArray(gltf.buffers) && gltf.buffers.length > 1) {
+    gltf.buffers = [{ ...gltf.buffers[0], byteLength: paddedBin }, ...gltf.buffers.slice(1)];
+  } else {
+    gltf.buffers = [{ byteLength: paddedBin }];
+  }
   const jsonRaw = Buffer.from(JSON.stringify(gltf), 'utf8');
   const jsonPad = align4(jsonRaw.length) - jsonRaw.length;
   const jsonChunk = jsonPad ? Buffer.concat([jsonRaw, Buffer.alloc(jsonPad, 0x20)]) : jsonRaw;
@@ -165,12 +169,32 @@ function compactGlb(filePath) {
     if (typeof img.bufferView === 'number') usedByImages.add(img.bufferView);
   }
   const bvAccessors = new Map();
+  const bvSparseValues = new Map();
+  const bvShared = new Set();
+  const noteBv = (bvIdx, acc, isSparseVal) => {
+    if (typeof bvIdx !== 'number') return;
+    if (isSparseVal) {
+      if (bvAccessors.has(bvIdx) || bvSparseValues.has(bvIdx)) bvShared.add(bvIdx);
+      bvSparseValues.set(bvIdx, acc);
+    } else {
+      if (bvSparseValues.has(bvIdx)) bvShared.add(bvIdx);
+      const list = bvAccessors.get(bvIdx) ?? [];
+      list.push(acc);
+      bvAccessors.set(bvIdx, list);
+    }
+  };
   for (const acc of accessors) {
-    if (typeof acc.bufferView !== 'number') continue;
-    if (acc.sparse) continue;
-    const list = bvAccessors.get(acc.bufferView) ?? [];
-    list.push(acc);
-    bvAccessors.set(acc.bufferView, list);
+    if (acc.sparse) {
+      if (typeof acc.bufferView === 'number') bvShared.add(acc.bufferView);
+    } else if (typeof acc.bufferView === 'number') {
+      noteBv(acc.bufferView, acc, false);
+    }
+    if (acc.sparse?.values && typeof acc.sparse.values.bufferView === 'number') {
+      noteBv(acc.sparse.values.bufferView, acc, true);
+    }
+    if (acc.sparse?.indices && typeof acc.sparse.indices.bufferView === 'number') {
+      bvShared.add(acc.sparse.indices.bufferView);
+    }
   }
 
   // Identify morph-target position accessors (100% safe for ATTRIBUTES compression!)
@@ -188,12 +212,10 @@ function compactGlb(filePath) {
   const accIndexOf = new Map(accessors.map((a, i) => [a, i]));
   const rawChunks = [];
   let compCursor = 0;
+  let fallbackCursor = 0;
   let compressedAny = false;
 
-  // Buffer 0 = encoded meshopt stream (we store raw fallback bytes inside buffer 1?
-  // glTF spec forbids >1 unreferenced fallback buffer in GLB, so we put encoded bytes
-  // in buffer 0 as required by EXT_meshopt_compression `buffer: 0`, and non-compressed
-  // bufferViews in buffer 0 directly!)
+  // Buffer 0 = encoded meshopt stream + uncompressed views; buffer 1 = virtual fallback per EXT_meshopt_compression spec.
   for (let i = 0; i < views.length; i += 1) {
     const bv = views[i];
     const start = bv.byteOffset ?? 0;
@@ -201,6 +223,7 @@ function compactGlb(filePath) {
     const raw = bin.subarray(start, start + len);
     const accs = bvAccessors.get(i) ?? [];
     const acc = accs.length === 1 ? accs[0] : null;
+    const sparseAcc = !acc && !bvShared.has(i) ? bvSparseValues.get(i) ?? null : null;
     const accIdx = acc ? accIndexOf.get(acc) : -1;
 
     let canCompress = false;
@@ -208,7 +231,33 @@ function compactGlb(filePath) {
     let stride = 0;
     let count = 0;
     if (
+      sparseAcc &&
+      !usedByImages.has(i) &&
+      len >= 512 &&
+      (sparseAcc.sparse.values.byteOffset ?? 0) === 0
+    ) {
+      const cSize = COMPONENT_SIZE[sparseAcc.componentType];
+      const tCount = TYPE_COUNT[sparseAcc.type];
+      if (cSize && tCount) {
+        const naturalStride = cSize * tCount;
+        const spCount = sparseAcc.sparse.count;
+        const strideOk = bv.byteStride === undefined || bv.byteStride === naturalStride;
+        if (
+          strideOk &&
+          Number.isInteger(spCount) &&
+          spCount > 0 &&
+          naturalStride % 4 === 0 &&
+          naturalStride * spCount === len
+        ) {
+          mode = 'ATTRIBUTES';
+          stride = naturalStride;
+          count = spCount;
+          canCompress = true;
+        }
+      }
+    } else if (
       acc &&
+      !bvShared.has(i) &&
       !usedByImages.has(i) &&
       !ibmAccSet.has(accIdx) &&
       len >= 1024 &&
@@ -244,8 +293,9 @@ function compactGlb(filePath) {
           compCursor += pad;
         }
         const encBuf = Buffer.from(encoded.buffer, encoded.byteOffset, encoded.byteLength);
-        bv.byteOffset = 0; // unused when fallback omitted
+        bv.byteOffset = fallbackCursor;
         bv.byteLength = len;
+        fallbackCursor += align4(len);
         bv.extensions = {
           ...(bv.extensions ?? {}),
           EXT_meshopt_compression: {
@@ -294,37 +344,50 @@ function compactGlb(filePath) {
   req.add('EXT_meshopt_compression');
   gltf.extensionsRequired = [...req];
 
-  // Put real data in buffer 0; define virtual fallback buffer 1 per EXT_meshopt_compression spec.
+  // Put real data in buffer 0 and non-overlapping virtual fallback buffer 1 in a single atomic write.
+  gltf.buffers = [
+    { byteLength: compCursor },
+    {
+      byteLength: fallbackCursor,
+      extensions: { EXT_meshopt_compression: { fallback: true } },
+    },
+  ];
   writeGlb(filePath, gltf, rawChunks);
-  const { gltf: checkGltf, rawBuf: checkBuf, jsonLen: checkJsonLen } = readGlb(filePath);
-  const totalUncomp = views
-    .filter((v) => v.buffer === 1)
-    .reduce((sum, v) => sum + align4(v.byteLength), 0);
-  checkGltf.buffers.push({
-    byteLength: totalUncomp,
-    extensions: { EXT_meshopt_compression: { fallback: true } },
-  });
-  return rewriteJsonChunk(filePath, checkBuf, checkJsonLen, checkGltf);
+  return fs.statSync(filePath).size;
 }
 
 const escapeMd = (v) => String(v ?? '').replace(/\|/g, '\\|');
 
 function writeProvenance(manifest) {
   const uniqueById = new Map();
+  let meshyHairCount = 0;
+  let meshyOutfitCount = 0;
   for (const a of manifest.assets) {
+    if (a.provenance === 'meshy-generated') {
+      if (a.license !== 'Meshy-Generated-Commercial') {
+        throw new Error(`Meshy asset ${a.path} must have license Meshy-Generated-Commercial, got ${a.license}`);
+      }
+      if (a.category === 'hair') meshyHairCount += 1;
+      if (a.category === 'outfit') meshyOutfitCount += 1;
+    } else if (a.license !== 'CC0-1.0') {
+      throw new Error(`Non-Meshy asset ${a.path} must have license CC0-1.0, got ${a.license}`);
+    }
     const key = `${a.category}:${a.id}`;
     const existing = uniqueById.get(key);
     if (!existing) {
       uniqueById.set(key, {
         ...a,
+        licensesSet: new Set([a.license]),
+        variantsByLicense: new Map([[a.license, [a.variant]]]),
         sourcesSet: new Set(a.sources),
         authorsSet: new Set(a.authors),
         variantsBytes: [a.bytes],
       });
     } else {
-      if (existing.license !== a.license) {
-        throw new Error(`License mismatch across variants for ${key}: ${existing.license} vs ${a.license}`);
-      }
+      existing.licensesSet.add(a.license);
+      const list = existing.variantsByLicense.get(a.license) ?? [];
+      list.push(a.variant);
+      existing.variantsByLicense.set(a.license, list);
       for (const s of a.sources) existing.sourcesSet.add(s);
       for (const au of a.authors) existing.authorsSet.add(au);
       existing.variantsBytes.push(a.bytes);
@@ -338,17 +401,24 @@ function writeProvenance(manifest) {
       );
       const sources = [...a.sourcesSet].sort().map(escapeMd).join(', ');
       const authors = [...a.authorsSet].sort().map(escapeMd).join(', ');
-      return `| \`${escapeMd(a.category)}\` | \`${escapeMd(a.id)}\` | ${escapeMd(a.label)} | ${sources} | ${authors} | ${escapeMd(a.license)} | ~${avgKb} KiB |`;
+      const licenseText =
+        a.licensesSet.size === 1
+          ? [...a.licensesSet][0]
+          : [...a.variantsByLicense.entries()]
+              .sort(([la], [lb]) => la.localeCompare(lb))
+              .map(([lic, vars]) => `${lic} (${vars.map((v) => v[0]).sort().join('/')})`)
+              .join(', ');
+      return `| \`${escapeMd(a.category)}\` | \`${escapeMd(a.id)}\` | ${escapeMd(a.label)} | ${sources} | ${authors} | ${escapeMd(licenseText)} | ~${avgKb} KiB |`;
     })
     .join('\n');
 
-  const md = `# SagaTree CC-03 Modular Avatar Traits & Wearables — Provenance
+  const md = `# SagaTree Modular Avatar Traits & Wearables — Provenance
 
-- **License:** \`CC0-1.0\` (100% public domain / CC0 community assets + procedural Blender 5.0.1 geometry)
-- **Meshy credits used:** \`0\`
-- **Generator script:** \`scripts/blender/prepare-cc03-textures.py\` + \`scripts/blender/build-avatar-content-pack.py\` + \`scripts/blender/compact-cc03-glbs.mjs\`
+- **Licenses:** \`CC0-1.0\` (community base packs & legacy props) + \`Meshy-Generated-Commercial\` (canonical Terra Cona Meshy-7.5 hero hair & outfits transferred via \`scripts/blender/transfer_meshy_hero.py\`)
+- **Meshy credits used (CC-03 base pack):** \`0\` (canonical Terra Cona heroes use pre-generated Meshy-7.5 hero assets marked \`provenance: "meshy-generated"\`: \`${meshyHairCount}\` hair GLBs + \`${meshyOutfitCount}\` outfit GLBs)
+- **Generator script:** \`scripts/blender/prepare-cc03-textures.py\` + \`scripts/blender/build-avatar-content-pack.py\` + \`scripts/blender/transfer_meshy_hero.py\` + \`scripts/blender/compact-cc03-glbs.mjs\`
 - **Total assets:** \`${manifest.count}\` GLBs (\`${(manifest.totalBytes / (1024 * 1024)).toFixed(2)} MiB\` / \`${manifest.totalBytes} B\` total after \`EXT_meshopt_compression\`)
-- **CC-05C / CC-07 / CC-08A / CC-09A / CC-09B Hybrid Hair/Beards, Sculpted 3D Eyebrows & 53–60 Morph Outfits:** \`28\` MakeHuman CC0-1.0 \`.mhclo\` hair GLBs with repaired forehead/eye-cleared \`Hair_Scalp_Cap\` + \`17\` CC-08A/CC-09A multi-layer Hair-Card GLBs (\`short/{masculine,feminine}\`, \`long/{all 3}\`, \`ponytail-tech/{all 3}\`, \`buzz-undercut/{all 3}\`, \`dwarf-braids/{all 3}\`, \`topknot/{all 3}\`, smooth polar-dome scalp shell + \`alphaMode="MASK"\` strand cards upgraded to \`SOLAVIS-05\` \`alpha-hash\`; \`short/neutral.glb\` untouched); \`15\` \`alphaMode="MASK"\` \`.mhclo\` beards + \`3\` CC-08A Hair-Card beard GLBs (\`beard-full/{all 3}\`); \`18\` opaque sculpted 3D eyebrow ribbons (zero \`alphaMode="MASK"\`). All \`51\` outfits carry \`53–60\` sparse body/species shape keys: \`39\` MakeHuman/CC-03 outfits (incl. \`guardian\` brushed-steel \`armor\`) plus \`12\` bespoke CC-09B weapon- and item-free Terra Cona starter outfits (\`mira-coat\`, \`oren-brigandine\`, \`brenna-cuirass\`, \`selino-diplomat\`).
+- **Hybrid Hair/Beards, Sculpted 3D Eyebrows & 53–85 Morph Outfits:** \`28\` MakeHuman CC0-1.0 \`.mhclo\` hair GLBs with repaired forehead/eye-cleared \`Hair_Scalp_Cap\` + \`${17 - meshyHairCount}\` CC0-1.0 Hair-Card GLBs + \`${meshyHairCount}\` Meshy-7.5 hero hair GLBs (opaque baked PBR); \`15\` \`alphaMode="MASK"\` \`.mhclo\` beards + \`3\` CC0-1.0 Hair-Card beard GLBs (\`beard-full/{all 3}\`); \`18\` opaque sculpted 3D eyebrow ribbons (zero \`alphaMode="MASK"\`). All \`51\` outfits carry sparse body/species shape keys: \`39\` MakeHuman/CC-03 CC0-1.0 outfits + \`${12 - meshyOutfitCount}\` CC0-1.0 CC-09B Terra Cona starter outfits + \`${meshyOutfitCount}\` Meshy-7.5 hero starter outfits.
 - **#1429 #26 HDR Emissive Seams:** \`void-cloak\` (\`Void_Seam_HDR\`, \`4.20\`) and all 5 cyberware props (\`optic-implant\` \`4.80\`, \`jaw-plate\` \`3.65\`, \`cranial-ports\` \`4.12\`, \`hud-lens\` \`3.14\`, \`neural-lace\` \`3.80\`) ship \`KHR_materials_emissive_strength >= 3.0\` for selective HDR bloom.
 
 ## Source Packs (CC0-1.0 verified per \`.mhclo\` header)
@@ -365,7 +435,7 @@ function writeProvenance(manifest) {
 |---|---|---|---|---|---|---:|
 ${rows}
 `;
-  fs.writeFileSync(PROVENANCE_PATH, md, 'utf8');
+  writeFileAtomic(PROVENANCE_PATH, Buffer.from(md, 'utf8'));
 }
 
 async function main() {
@@ -388,7 +458,7 @@ async function main() {
   }
   manifest.totalBytes = after;
   manifest.compression = 'EXT_meshopt_compression';
-  fs.writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+  writeFileAtomic(MANIFEST_PATH, Buffer.from(JSON.stringify(manifest, null, 2) + '\n', 'utf8'));
   writeProvenance(manifest);
   console.log(
     `Compacted ${manifest.count} GLBs: ${(before / 1048576).toFixed(2)} MB -> ${(after / 1048576).toFixed(2)} MB (max single: ${(maxSingle / 1024).toFixed(0)} KB)`,
