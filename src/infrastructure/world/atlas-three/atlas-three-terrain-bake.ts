@@ -10,6 +10,7 @@
 
 export const TERRAIN_BAKE_COAST_MAX_WU = 24;
 export const TERRAIN_BAKE_CHUNK_COAST_MAX_WU = 18;
+export const TERRAIN_BAKE_HORIZON_RADIUS_CELLS = 4;
 export const TERRAIN_BAKE_HALO_TEXELS = 20;
 
 export type TerrainPixelRect = {
@@ -134,9 +135,10 @@ export function bakeTerrainChunkSurfaceChannels(params: {
   };
 
   // 1) Cross-chunk padded signed distance field so inland/coastal borders have ZERO SDF seam
+  // Preserve full world-space SDF radius on fine chunks (cap 64 covers down to ~0.28 wu/cell).
   const minStep = Math.min(stepX, stepZ);
   const sdfPad = sampleOutside
-    ? Math.max(1, Math.min(12, Math.ceil(TERRAIN_BAKE_CHUNK_COAST_MAX_WU / minStep) + 1))
+    ? Math.max(1, Math.min(64, Math.ceil(TERRAIN_BAKE_CHUNK_COAST_MAX_WU / minStep) + 1))
     : 0;
   const padW = stride + sdfPad * 2;
   const padCount = padW * padW;
@@ -162,7 +164,7 @@ export function bakeTerrainChunkSurfaceChannels(params: {
 
   const invCoastMax = 1 / TERRAIN_BAKE_CHUNK_COAST_MAX_WU;
   const subCellOffset = 0.5 * minStep;
-  const maxHorizonRadius = 4;
+  const maxHorizonRadius = TERRAIN_BAKE_HORIZON_RADIUS_CELLS;
 
   for (let r = 0; r <= res; r += 1) {
     const pRowOff = (r + sdfPad) * padW;

@@ -99,6 +99,53 @@ try {
     `cross-chunk sampleOutside should detect nearby sea across border, got ${crossBorder[eastEdgeIdx + 1]}`,
   );
 
+  // 2b) Fine-chunk SDF radius parity (Codex P2: res=16, step=1, sea at world X>=30)
+  const worldH = (wx) => (wx >= 30 ? -5 : 6);
+  const leftHeights = new Float32Array(stride * stride);
+  const rightHeights = new Float32Array(stride * stride);
+  for (let r = 0; r <= res; r += 1) {
+    for (let c = 0; c <= res; c += 1) {
+      leftHeights[r * stride + c] = worldH(c);
+      rightHeights[r * stride + c] = worldH(16 + c);
+    }
+  }
+  const leftBake = bakeTerrainChunkSurfaceChannels({
+    heights: leftHeights,
+    resolution: res,
+    stepX: 1,
+    stepZ: 1,
+    waterLevel: 0,
+    sampleOutside: (c) => worldH(c),
+  });
+  const rightBake = bakeTerrainChunkSurfaceChannels({
+    heights: rightHeights,
+    resolution: res,
+    stepX: 1,
+    stepZ: 1,
+    waterLevel: 0,
+    sampleOutside: (c) => worldH(16 + c),
+  });
+  const sharedLeft = leftBake[(8 * stride + res) * 3 + 1];
+  const sharedRight = rightBake[(8 * stride + 0) * 3 + 1];
+  assert.ok(
+    Math.abs(sharedLeft - sharedRight) < 1e-5,
+    `fine-chunk shared vertex SDF mismatch at X=16: left=${sharedLeft}, right=${sharedRight}`,
+  );
+  assert.ok(sharedLeft < 0.85, `expected full 18wu SDF radius at X=16 (sea at X=30), got ${sharedLeft}`);
+
+  // 2c) Lifecycle dirty-chunk invalidation covers the full bake footprint (18 wu + 4-cell AO)
+  const lifecycleSrc = fs.readFileSync(
+    path.join(root, 'src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts'),
+    'utf8',
+  );
+  assert.ok(
+    lifecycleSrc.includes('TERRAIN_BAKE_CHUNK_COAST_MAX_WU') &&
+      lifecycleSrc.includes('TERRAIN_BAKE_HORIZON_RADIUS_CELLS') &&
+      lifecycleSrc.includes('computeDirtyTerrainChunkIds(activeDescs, dirtyWorldBounds, bakeMargin)') &&
+      lifecycleSrc.includes('invalidateByWorldBounds(dirtyWorldBounds, bakeMargin)'),
+    'markTerrainDirtyBounds must expand invalidation margin to cover bake footprint',
+  );
+
   // 3) NaN / Infinity safety
   const bad = new Float32Array(stride * stride).fill(2);
   bad[8 * stride + 8] = Number.NaN;

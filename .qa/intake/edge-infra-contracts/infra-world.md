@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `09d0e84205d2f301d269099619ce2c2e19cf562f720edb263bf497565a87b4d9`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `43f58db3e4d8267d67d17980fa1d6f475e3ea77c1689d5bd284b956889468255`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -18896,10 +18896,16 @@ export const TERRAIN_BAKE_CHUNK_COAST_MAX_WU = 18;
 ### src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts:13
 
 ```ts
+export const TERRAIN_BAKE_HORIZON_RADIUS_CELLS = 4;
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts:14
+
+```ts
 export const TERRAIN_BAKE_HALO_TEXELS = 20;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts:15
+### src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts:16
 
 ```ts
 export type TerrainPixelRect = {
@@ -18910,7 +18916,7 @@ export type TerrainPixelRect = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts:22
+### src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts:23
 
 ```ts
 export type TerrainHeightTexBakeStats = {
@@ -18920,7 +18926,7 @@ export type TerrainHeightTexBakeStats = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts:108
+### src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts:109
 
 ```ts
 export function bakeTerrainChunkSurfaceChannels(params: {
@@ -18952,9 +18958,10 @@ export function bakeTerrainChunkSurfaceChannels(params: {
   };
 
   // 1) Cross-chunk padded signed distance field so inland/coastal borders have ZERO SDF seam
+  // Preserve full world-space SDF radius on fine chunks (cap 64 covers down to ~0.28 wu/cell).
   const minStep = Math.min(stepX, stepZ);
   const sdfPad = sampleOutside
-    ? Math.max(1, Math.min(12, Math.ceil(TERRAIN_BAKE_CHUNK_COAST_MAX_WU / minStep) + 1))
+    ? Math.max(1, Math.min(64, Math.ceil(TERRAIN_BAKE_CHUNK_COAST_MAX_WU / minStep) + 1))
     : 0;
   const padW = stride + sdfPad * 2;
   const padCount = padW * padW;
@@ -18980,7 +18987,7 @@ export function bakeTerrainChunkSurfaceChannels(params: {
 
   const invCoastMax = 1 / TERRAIN_BAKE_CHUNK_COAST_MAX_WU;
   const subCellOffset = 0.5 * minStep;
-  const maxHorizonRadius = 4;
+  const maxHorizonRadius = TERRAIN_BAKE_HORIZON_RADIUS_CELLS;
 
   for (let r = 0; r <= res; r += 1) {
     const pRowOff = (r + sdfPad) * padW;
@@ -19041,7 +19048,7 @@ export function bakeTerrainChunkSurfaceChannels(params: {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts:229
+### src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts:231
 
 ```ts
 export function worldBoundsToDirtyPixelRect(params: {
@@ -19090,7 +19097,7 @@ export function worldBoundsToDirtyPixelRect(params: {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts:283
+### src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts:285
 
 ```ts
 export function bakeWorldHeightTexDerivedChannels(params: {
@@ -20739,7 +20746,7 @@ export function buildTerrainChunkGeometry(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:31
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:35
 
 ```ts
 export type WorldTerrainLifecycleContext = {
@@ -20794,7 +20801,7 @@ export type WorldTerrainLifecycleContext = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:82
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:86
 
 ```ts
 export function markTerrainDirtyBounds(
@@ -20813,12 +20820,23 @@ export function markTerrainDirtyBounds(
       }
       return;
     }
-    if (!preserveCache) {
-      ctx.tileCache.invalidateByWorldBounds(dirtyWorldBounds, 0.5);
-    }
     if (ctx.forceFullRemesh) return;
     const activeDescs = [...ctx.chunks.values()].map((c) => c.descriptor);
-    const dirtyIds = computeDirtyTerrainChunkIds(activeDescs, dirtyWorldBounds, 0.5);
+    let maxCellStep = 0;
+    for (const d of activeDescs) {
+      const res = Math.max(1, d.resolution);
+      const sx = (d.boundsWorld.maxX - d.boundsWorld.minX) / res;
+      const sz = (d.boundsWorld.maxZ - d.boundsWorld.minZ) / res;
+      if (sx > maxCellStep) maxCellStep = sx;
+      if (sz > maxCellStep) maxCellStep = sz;
+    }
+    const bakeMargin =
+      Math.max(TERRAIN_BAKE_CHUNK_COAST_MAX_WU, maxCellStep * TERRAIN_BAKE_HORIZON_RADIUS_CELLS) +
+      0.5;
+    if (!preserveCache) {
+      ctx.tileCache.invalidateByWorldBounds(dirtyWorldBounds, bakeMargin);
+    }
+    const dirtyIds = computeDirtyTerrainChunkIds(activeDescs, dirtyWorldBounds, bakeMargin);
     for (const id of dirtyIds) {
       ctx.dirtyChunkInvalidations.add(id);
     }
@@ -20829,7 +20847,7 @@ export function markTerrainDirtyBounds(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:113
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:128
 
 ```ts
 export function setTerrainSource(
@@ -20884,7 +20902,7 @@ export function setTerrainSource(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:165
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:180
 
 ```ts
 export function setTerrainCatalog(
@@ -20953,7 +20971,7 @@ export function setTerrainCatalog(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:230
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:245
 
 ```ts
 export function releaseTerrainSceneResources(ctx: WorldTerrainLifecycleContext): void {
@@ -21003,7 +21021,7 @@ export function releaseTerrainSceneResources(ctx: WorldTerrainLifecycleContext):
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:276
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:291
 
 ```ts
 export function disposeTerrain(ctx: WorldTerrainLifecycleContext): void {
@@ -21058,7 +21076,7 @@ export function disposeTerrain(ctx: WorldTerrainLifecycleContext): void {
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:327
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:342
 
 ```ts
 export function readTerrainHeightFieldTexture(
@@ -21083,7 +21101,7 @@ export function readTerrainHeightFieldTexture(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:348
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:363
 
 ```ts
 export function checkTerrainHitVisible(
@@ -21112,7 +21130,7 @@ export function checkTerrainHitVisible(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:373
+### src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts:388
 
 ```ts
 export function buildTerrainStats(
@@ -23451,14 +23469,14 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts` | `4cf02f9ecdc4dd31f0e45a46928e467b6a28b9242932ff9e2c6b034e481014a2` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts` | `3b413afe8f6c6050813d6cd7c44dfe72553cc947ca40cc7b9b703caa3aab89e1` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `3f1b17740be2008d68ddc7c1a70a611a64dc8d43cc7444a934f3ace3c34f0caf` |
-| `src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts` | `ec2eb18f4acfbba7bca252467231c1f1c1b96c357b5e163af3a116b1765bdb9a` |
+| `src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts` | `cb4d706dfadfc14df0966e1ff68c9609e76907ca2a1bc4618c1efbee8c8a11bc` |
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-brush.ts` | `1b17275ef6030ec65c1dc5a12e2c570405c4ce2a8a6eb71d1056d0c3c1a060cb` |
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `232debd178ef6609fc4438e3ff4c6c2cc4c71f165bc6e8e2a1efb5f683e2c7f9` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
 | `src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts` | `369d54eb241b34aa32ababd3e6efa3193795b74b8134a352c8ce26f7e0dd3f41` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-roads.ts` | `50a90bcaeefe1fa309b88d3037fcb47723b481e12f8ff960f21158d9f29da41a` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts` | `3edcdfe89349df7472a48f6bb0c8103d590113bd48d59b644cb46350b8cf6e91` |
-| `src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts` | `3b79029dfbde4ee0454ba551f50a50af05ae457301cc97027b4dd86ca4793c12` |
+| `src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts` | `edec028f91913874cd99258ebb3a755bdc3834f4d213d97e95ca1dff4199e2a7` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts` | `817558ed50bf250146a11ba5189a96b1b0045b78860efaeb4d8af1ec96e7bf51` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `0d2eac1169a973ce907992fac391f754b731b6f6969b2e09eb1c06a94a384307` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |

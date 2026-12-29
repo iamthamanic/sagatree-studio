@@ -19,6 +19,10 @@ import type { AtlasThreePbrMapCache } from './atlas-three-pbr-maps';
 import type { AtlasThreeTerrainTileCache } from './atlas-three-tile-cache';
 import type { AtlasStreamingPresetBudget } from '../../../domains/world/atlas';
 import {
+  TERRAIN_BAKE_CHUNK_COAST_MAX_WU,
+  TERRAIN_BAKE_HORIZON_RADIUS_CELLS,
+} from './atlas-three-terrain-bake';
+import {
   type AtlasThreeWorldTerrainStats,
   HEIGHT_TEX_MAX,
   FALLBACK_HEIGHT_TOLERANCE,
@@ -95,12 +99,23 @@ export type WorldTerrainLifecycleContext = {
       }
       return;
     }
-    if (!preserveCache) {
-      ctx.tileCache.invalidateByWorldBounds(dirtyWorldBounds, 0.5);
-    }
     if (ctx.forceFullRemesh) return;
     const activeDescs = [...ctx.chunks.values()].map((c) => c.descriptor);
-    const dirtyIds = computeDirtyTerrainChunkIds(activeDescs, dirtyWorldBounds, 0.5);
+    let maxCellStep = 0;
+    for (const d of activeDescs) {
+      const res = Math.max(1, d.resolution);
+      const sx = (d.boundsWorld.maxX - d.boundsWorld.minX) / res;
+      const sz = (d.boundsWorld.maxZ - d.boundsWorld.minZ) / res;
+      if (sx > maxCellStep) maxCellStep = sx;
+      if (sz > maxCellStep) maxCellStep = sz;
+    }
+    const bakeMargin =
+      Math.max(TERRAIN_BAKE_CHUNK_COAST_MAX_WU, maxCellStep * TERRAIN_BAKE_HORIZON_RADIUS_CELLS) +
+      0.5;
+    if (!preserveCache) {
+      ctx.tileCache.invalidateByWorldBounds(dirtyWorldBounds, bakeMargin);
+    }
+    const dirtyIds = computeDirtyTerrainChunkIds(activeDescs, dirtyWorldBounds, bakeMargin);
     for (const id of dirtyIds) {
       ctx.dirtyChunkInvalidations.add(id);
     }
