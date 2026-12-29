@@ -8,7 +8,7 @@
       "id": "golden-fantasy-adult-elf",
       "setting": "fantasy",
       "speciesId": "elf",
-      "fingerprint": "0fa4bf81f6839014",
+      "fingerprint": "016f2dd108fb9410",
       "traits": {
         "head": "elf-angular",
         "ears": "elf-long",
@@ -28,7 +28,7 @@
       "id": "golden-scifi-adult-cyborg",
       "setting": "sci-fi",
       "speciesId": "cyborg",
-      "fingerprint": "0796b4af9a0a083c",
+      "fingerprint": "49cb1e898c25fe48",
       "traits": {
         "head": "human-balanced",
         "ears": "round",
@@ -49,99 +49,99 @@
   "comboFingerprints": [
     {
       "id": "fantasy-human-0",
-      "fingerprint": "0e54026ff0176e5f"
+      "fingerprint": "a49f74544532293e"
     },
     {
       "id": "fantasy-elf-1",
-      "fingerprint": "20ee3e8d40da1aa2"
+      "fingerprint": "64fe27a667219e81"
     },
     {
       "id": "fantasy-dwarf-2",
-      "fingerprint": "76cda9c5341a3f4c"
+      "fingerprint": "6076089465d0dc97"
     },
     {
       "id": "fantasy-halfling-3",
-      "fingerprint": "e07319fec50c3d12"
+      "fingerprint": "a4128fdea8dfcc81"
     },
     {
       "id": "fantasy-orc-4",
-      "fingerprint": "fdf90b60063d0367"
+      "fingerprint": "6fb27c64d262953b"
     },
     {
       "id": "fantasy-human-5",
-      "fingerprint": "dfab9c4c12b55cb7"
+      "fingerprint": "3463b7812c60c98f"
     },
     {
       "id": "fantasy-human-6",
-      "fingerprint": "e9dc11a974fc65cd"
+      "fingerprint": "ab15ffa4f29f6a07"
     },
     {
       "id": "fantasy-elf-7",
-      "fingerprint": "84215b277e5b7452"
+      "fingerprint": "aa5ae9b0b6e3a74a"
     },
     {
       "id": "fantasy-dwarf-8",
-      "fingerprint": "e12fcd6cda53d1e8"
+      "fingerprint": "e652669cd678c100"
     },
     {
       "id": "fantasy-halfling-9",
-      "fingerprint": "0609aa4d8403050e"
+      "fingerprint": "009c1f161719f714"
     },
     {
       "id": "fantasy-orc-10",
-      "fingerprint": "c1559ea54dfd4dc0"
+      "fingerprint": "9e55e6a815cb7500"
     },
     {
       "id": "fantasy-human-11",
-      "fingerprint": "cbeb0541eb21f757"
+      "fingerprint": "7e42e35313e6719d"
     },
     {
       "id": "sci-fi-human-0",
-      "fingerprint": "a4c3ff154d13b6c5"
+      "fingerprint": "1eba05da209dccec"
     },
     {
       "id": "sci-fi-cyborg-1",
-      "fingerprint": "2afbc4b0eb47dfb0"
+      "fingerprint": "3fd49b2b6c51896f"
     },
     {
       "id": "sci-fi-alien-2",
-      "fingerprint": "ca531b3618547cab"
+      "fingerprint": "09618c46972fe99f"
     },
     {
       "id": "sci-fi-cyborg-3",
-      "fingerprint": "fb879f5d1597a4d0"
+      "fingerprint": "0259dfeed3ed2be7"
     },
     {
       "id": "sci-fi-alien-4",
-      "fingerprint": "21ae5f33b8ebfad8"
+      "fingerprint": "67423e8862bb529a"
     },
     {
       "id": "sci-fi-human-5",
-      "fingerprint": "1fd626fd6bdc5d74"
+      "fingerprint": "4d11b9a6796808bf"
     },
     {
       "id": "sci-fi-human-6",
-      "fingerprint": "c81b7993f396714a"
+      "fingerprint": "e94cecf5db97504d"
     },
     {
       "id": "sci-fi-cyborg-7",
-      "fingerprint": "9c2ec7573baf24c3"
+      "fingerprint": "86a40fef6874435c"
     },
     {
       "id": "sci-fi-alien-8",
-      "fingerprint": "776b993d78c244a8"
+      "fingerprint": "810cc901f0aef4b9"
     },
     {
       "id": "sci-fi-cyborg-9",
-      "fingerprint": "dd0be63436e08b73"
+      "fingerprint": "3d25f812d21c6612"
     },
     {
       "id": "sci-fi-alien-10",
-      "fingerprint": "eba60eaa0c068791"
+      "fingerprint": "ee8aab219f542fc5"
     },
     {
       "id": "sci-fi-human-11",
-      "fingerprint": "faa86070dfdcf73d"
+      "fingerprint": "8bcbe05fbebd3580"
     }
   ]
 }

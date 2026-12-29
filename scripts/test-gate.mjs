@@ -5103,6 +5103,14 @@ function checkCc04CharacterEffects() {
       stdio: 'inherit',
     },
   );
+  execFileSync(
+    process.execPath,
+    ['scripts/cc-09a-terra-cona-4-hero-looks.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
 }
 
 function checkHardeningS3WebglDispose() {

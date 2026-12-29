@@ -329,7 +329,9 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
                     ...(needsAvatarBackfill && refAppearance
                       ? {
                           appearance: existingApp
-                            ? { ...refAppearance, ...existingApp, avatar: refAppearance.avatar }
+                            ? isUnmodifiedLegacyReferenceAvatar(ch.id, existingApp.avatar)
+                              ? { ...existingApp, ...refAppearance, avatar: refAppearance.avatar }
+                              : { ...refAppearance, ...existingApp, avatar: refAppearance.avatar }
                             : refAppearance,
                         }
                       : {}),

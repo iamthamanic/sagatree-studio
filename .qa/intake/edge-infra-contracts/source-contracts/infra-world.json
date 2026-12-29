@@ -1102,6 +1102,10 @@
       "sha256": "75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130"
     },
     {
+      "path": "src/infrastructure/solavis-engine/canvas-mask-compositor.ts",
+      "sha256": "5a6460b61ae4f94b41a101f45077a9f9fa0d33a2ef01f0a641ce2178def26bb1"
+    },
+    {
       "path": "src/infrastructure/solavis-engine/character-lod.ts",
       "sha256": "fd8040ae8b1645934ea9789c796bd0e8d471b7a918c42133f58d87e4c47a473f"
     },
@@ -1139,7 +1143,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "545fcd425fafc4275df475b48cbcf4a0a67d48616acb58455626e0588a05215c"
+      "sha256": "136a64e849e0bb2c0893b0c00bb56bd0da5a84c5b988d5380bbd01468a024fa3"
     },
     {
       "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -7038,6 +7042,14 @@
       "line": 54,
       "endLine": 66,
       "text": "interface ActiveLayerHandle {\n  readonly id: string;\n  readonly role: SolavisAudioLayerRole;\n  readonly source: SolavisBufferSourceNodeLike;\n  readonly filter: SolavisFilterNodeLike;\n  readonly panner: SolavisPannerNodeLike | null;\n  readonly gain: SolavisGainNodeLike;\n  readonly startedAt: number;\n  volume: number;\n  occluded: boolean;\n  cleanupTimer: ReturnType<typeof setTimeout> | null;\n  stopped: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisMaskCompositeLayer",
+      "path": "src/infrastructure/solavis-engine/canvas-mask-compositor.ts",
+      "line": 9,
+      "endLine": 12,
+      "text": "export interface SolavisMaskCompositeLayer {\n  readonly colorRgb: readonly [number, number, number];\n  readonly opacity: number;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",

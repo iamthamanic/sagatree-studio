@@ -38,6 +38,9 @@ node scripts/blender/pack-master-avatars.mjs \
 ### CC-07B / CC-08B Per-Part Muscle Relief Maps (`muscle-maps/`, `CC0-1.0`, `0` Meshy credits)
 18 rig-anchored 3D-to-UV rasterized maps compiled via `scripts/blender/anatomy_muscle_sculpt.py` + `scripts/blender/prepare-master-textures.py --muscle-mode` (`sagatree-master-{masculine,feminine,neutral}-muscle-{normal.jpg,ao.jpg,mask-a.png,mask-b.png,mask-c.png,mask-back.png}`): per-pixel interpolated heightfield -> `1024×1024` OpenGL `+Y` tangent normal (`mean_b >= 252`), `1024×1024` anatomical crease AO, opaque `512×512` RGB `mask-a` (`R=chest, G=abs, B=shoulder`), opaque `512×512` RGB `mask-b` (`R=forearm, G=thigh, B=calf`), opaque `512×512` RGB `mask-c` (`R=back, G=upperArm, B=glute` — split shoulder vs upper-arm + dedicated glute channel in CC-08B), plus `256×256` grayscale `mask-back.png` mirrored from `mask-c.R` for backward compatibility.
 
+### CC-09A Body Rune Tattoo Maps (`tattoo-maps/`, `CC0-1.0`, `0` Meshy credits)
+- `tattoo-maps/dwarven-arms-neck-mask.png` (`1024×1024` lossless PNG, `CC0-1.0`): procedurally projected via `scripts/blender/bake_body_tattoo_maps.py` directly from `sagatree-master-feminine-v1.vrm` neck, upper-arm, and forearm bone frames onto `Body_Base` Skin UV space with 4 px seam dilation (symmetrical geometric dwarven chevron & diamond rune bands for Brenna Steelsong; live color/opacity composited via `AvatarBodyTattooCache`).
+
 ## LiveAct & Gaze Contract
 - `gazeMode: "bones"` (canonical `leftEye` / `rightEye` LookAt bones; 8 `eyeLook*` channels handled via bones, 44 unique non-`eyeLook*` ARKit channels bound across 46 VRM 1.0 expression entries: 2 preset `blinkLeft`/`blinkRight` mirroring `eyeBlinkLeft`/`eyeBlinkRight` + 44 custom).
 - Face anchor sidecars (`*-face-anchors.json`) use `SagaTreeFaceAnchorsV1` targeting `Body_Base` primitive `0` (skin).
