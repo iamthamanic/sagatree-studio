@@ -642,11 +642,11 @@ export class AvatarModularTraitsRuntime {
         slot.root.visible = true;
       }
     }
-    const { regions, masks, cacheKey } = reconcileWardrobeVisibilityAndMasks({
+    const { regions, masks, cacheKey, underwearZones } = reconcileWardrobeVisibilityAndMasks({
       mounted: this.mounted,
       outfitMode: this.outfitMode,
     });
-    this.bodyMaskController.apply({ regions, masks, cacheKey });
+    this.bodyMaskController.apply({ regions, masks, cacheKey, underwearZones });
   }
 
   private restoreBodyAndUnderwear(): void {

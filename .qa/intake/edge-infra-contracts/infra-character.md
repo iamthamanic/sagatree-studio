@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `88156f6cc8226e703369fa46eb4e8eb69414950565d0eba81381927a9144f950`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `e4bafa3ffedd01401a477a18c120b364267e66d22f5dabc342caf92f0a0eeb67`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -5807,11 +5807,11 @@ export class AvatarModularTraitsRuntime {
         slot.root.visible = true;
       }
     }
-    const { regions, masks, cacheKey } = reconcileWardrobeVisibilityAndMasks({
+    const { regions, masks, cacheKey, underwearZones } = reconcileWardrobeVisibilityAndMasks({
       mounted: this.mounted,
       outfitMode: this.outfitMode,
     });
-    this.bodyMaskController.apply({ regions, masks, cacheKey });
+    this.bodyMaskController.apply({ regions, masks, cacheKey, underwearZones });
   }
 
   private restoreBodyAndUnderwear(): void {
@@ -6031,13 +6031,13 @@ export class AvatarModularTraitsRuntime {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:26
+### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:30
 
 ```ts
 export const MODULAR_SLOT_KEY_PREFIX = 'mod-';
 ```
 
-### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:28
+### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:32
 
 ```ts
 export function modularSlotKey(slot: ModularWardrobeSlot): string {
@@ -6045,7 +6045,7 @@ export function modularSlotKey(slot: ModularWardrobeSlot): string {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:32
+### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:36
 
 ```ts
 export function isModularSlotKey(slotKey: string): boolean {
@@ -6053,7 +6053,7 @@ export function isModularSlotKey(slotKey: string): boolean {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:36
+### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:40
 
 ```ts
 export function isModularGarmentLayerKind(kind: ModularAssetLayerKind): boolean {
@@ -6061,7 +6061,7 @@ export function isModularGarmentLayerKind(kind: ModularAssetLayerKind): boolean 
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:40
+### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:44
 
 ```ts
 export function slotFromModularSlotKey(slotKey: string): ModularWardrobeSlot | null {
@@ -6073,7 +6073,7 @@ export function slotFromModularSlotKey(slotKey: string): ModularWardrobeSlot | n
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:48
+### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:52
 
 ```ts
 export function resolveModularRenderOrder(layerKind: ModularAssetLayerKind): number {
@@ -6098,7 +6098,7 @@ export function resolveModularRenderOrder(layerKind: ModularAssetLayerKind): num
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:69
+### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:73
 
 ```ts
 export function applyModularLayerRenderOrder(root: THREE.Object3D, layerKind: ModularAssetLayerKind): void {
@@ -6111,7 +6111,7 @@ export function applyModularLayerRenderOrder(root: THREE.Object3D, layerKind: Mo
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:78
+### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:82
 
 ```ts
 export function buildDesiredModularWardrobeItems(
@@ -6135,7 +6135,7 @@ export function buildDesiredModularWardrobeItems(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:98
+### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:102
 
 ```ts
 export interface MountedModularSlotLike {
@@ -6151,7 +6151,7 @@ export interface MountedModularSlotLike {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:128
+### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:132
 
 ```ts
 export function reconcileWardrobeVisibilityAndMasks(args: {
@@ -6161,6 +6161,7 @@ export function reconcileWardrobeVisibilityAndMasks(args: {
   regions: readonly string[];
   masks: readonly SolavisBodyHideMaskPayload[];
   cacheKey: string;
+  underwearZones?: SolavisUnderwearHideZones;
 } {
   const { mounted, outfitMode } = args;
   const invArmor = mounted.get('inv-armor') ?? null;
@@ -6233,9 +6234,13 @@ export function reconcileWardrobeVisibilityAndMasks(args: {
   const regions = new Set<string>();
   const masks: SolavisBodyHideMaskPayload[] = [];
   const keyParts: string[] = [];
+  let underwearZones: SolavisUnderwearHideZones | undefined;
 
   if (activeModular.length > 0) {
+    let hideUpper = false;
+    let hideLower = false;
     for (const entry of activeModular) {
+      const slot = slotFromModularSlotKey(entry.slotKey);
       const validMask =
         entry.bodyHideMask && decodeSolavisBodyHideMaskBitset(entry.bodyHideMask) !== null
           ? entry.bodyHideMask
@@ -6245,8 +6250,24 @@ export function reconcileWardrobeVisibilityAndMasks(args: {
       } else {
         for (const r of entry.hideRegions) regions.add(r);
       }
+      if (slot === 'top') {
+        if (validMask ? validMask.coverUnderwear : entry.hideRegions.includes('torso')) {
+          hideUpper = true;
+        }
+      } else if (slot === 'bottom') {
+        if (validMask ? validMask.coverUnderwear : entry.hideRegions.includes('legs')) {
+          hideLower = true;
+        }
+      } else if (slot === 'outerwear') {
+        const covers = validMask ? validMask.coverUnderwear : entry.hideRegions.includes('torso');
+        if (covers) {
+          hideUpper = true;
+          if (entry.hideRegions.includes('legs')) hideLower = true;
+        }
+      }
       keyParts.push(entry.assetUrl);
     }
+    underwearZones = { upper: hideUpper, lower: hideLower };
   } else if (activeLegacy) {
     const validMask =
       activeLegacy.bodyHideMask && decodeSolavisBodyHideMaskBitset(activeLegacy.bodyHideMask) !== null
@@ -6264,6 +6285,7 @@ export function reconcileWardrobeVisibilityAndMasks(args: {
     regions: [...regions],
     masks,
     cacheKey: keyParts.sort().join(','),
+    ...(underwearZones ? { underwearZones } : {}),
   };
 }
 ```
@@ -17807,7 +17829,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts` | `afbde90ccf42e3e597a6d5faa332166f472a4fe2adc3fa785d724ea715f79f63` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts` | `ab2f23f5c1c8c36cb128a062a289e8976670c7fc8f250a4798c1d1a7959fdad9` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-decals.ts` | `bb370bcc5b409b9dd4d579e4e68f806c0a75c7a2783bec384d59691ca21c46af` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-hair.ts` | `de4aaf1c2edb00442a736fb19119d021d5e32c59abd082ef0624eb9345a51351` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-hair.ts` | `03f7ad632221075643219b589c53621a280cc52c52d5cf12723bdcaa0a634655` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-hero-face.ts` | `177ff2dd31b7a1af2459f47756ca6925616ebb788e5b00ab9256694035356eb4` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-materials.ts` | `5d986368f20f70b035a2cfee91dd894a5ec0a6935abe4e26a96b9a2b0336b2f4` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts` | `def82edf8404fdafea88955d3e04b1155f9ceca09e6e56975333ccf6e606319c` |
@@ -17818,8 +17840,8 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/avatar-facial-runtime.ts` | `ba34da83b2659525ffa523f9302b475682141d9908e4e962ba11395eebce2eec` |
 | `src/infrastructure/character/avatar/avatar-horn-style-runtime.ts` | `b1c5db5d04886545a606887e17a340c50fd8063b714c99e0c1e982286eeae9b1` |
 | `src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts` | `5e3cac40af1d8545698c2ba624013f0e009d6d6c7ad32f1313fc90b0b5ad9ab0` |
-| `src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts` | `51cb31a7d877bb4e5abf936b1e27642318a6032511dab0773b91d8794ecbb34f` |
-| `src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts` | `83a3eee0a7f5f8918e32183017e2d985f7f966c54ca428779659653e262bc813` |
+| `src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts` | `8854f3fc230b1b6c3af17f214f983e710e34a2ab6cb26047e6992ec0ca446cea` |
+| `src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts` | `2ac31e8761645e83d98af1710a13a552e101b282069d6876b0fcf38602f4d755` |
 | `src/infrastructure/character/avatar/avatar-piercing-runtime.ts` | `fb68014224327c48e846d1a046b0625231b1e485c7292ada96d125ac58a1b545` |
 | `src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts` | `8ac353045013c15319835fe5416cec578b26135116038da0cd02723bba89cf23` |
 | `src/infrastructure/character/avatar/avatar-secondary-motion-runtime.ts` | `7e5afb11b23b4ba327d1c7eb5769b24e98ec9cc4184dd2926a1a0a3b9f6da279` |
@@ -17927,7 +17949,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/solavis-engine/audio-presets.ts` | `144cfbb811fd6e97c12ab2bb7d7e54080037afadcc0519c3c9e1627cad81cb4f` |
 | `src/infrastructure/solavis-engine/audio-types.ts` | `c55347db55103169f9143f4bef75356f86cae113c02cc69c789ae75315fbbb14` |
 | `src/infrastructure/solavis-engine/audio.ts` | `75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130` |
-| `src/infrastructure/solavis-engine/body-hide-mask.ts` | `8824deb4d9955b634f6b68b46550d804e0333fb95bd504ad898e96c0ea23edfe` |
+| `src/infrastructure/solavis-engine/body-hide-mask.ts` | `10273f914efe67a5be72c4d30b6bd26c3cb342e0999731aea894c9f62dae408e` |
 | `src/infrastructure/solavis-engine/canvas-mask-compositor.ts` | `5a6460b61ae4f94b41a101f45077a9f9fa0d33a2ef01f0a641ce2178def26bb1` |
 | `src/infrastructure/solavis-engine/character-lod.ts` | `adadaf398c16468564993a360a25b9be57636127711d8a5cf81c3d6d1771e178` |
 | `src/infrastructure/solavis-engine/cloud-shadows.ts` | `919a10bd4ef32560068791689bfa97794451dc837d96d8132e6f6fbbaa9cf152` |
@@ -17939,7 +17961,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/solavis-engine/ibl.ts` | `46eea1dace144237097514f14aef5c75159e4cbbb35d10b6cc8ad11c63a9b9d7` |
 | `src/infrastructure/solavis-engine/impostor-shaders.ts` | `0a8cab134f281c7f45a2e78baf3cfa1a7f105d07ca0d23a10ea100e2a663d7cd` |
 | `src/infrastructure/solavis-engine/impostor.ts` | `8c55cb1671c142c68231f21a52f165bc2cd8d314441c59ae1faf8e940c19cde6` |
-| `src/infrastructure/solavis-engine/index.ts` | `5a3db99bb2fb895eb44448cb2461a4277e1699e333fc6ed01a1f505609295eb2` |
+| `src/infrastructure/solavis-engine/index.ts` | `ff30438b9295c10e9cc6f661bfd83050a928bd3f00031bae8792f44f74b93216` |
 | `src/infrastructure/solavis-engine/moods.ts` | `3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621` |
 | `src/infrastructure/solavis-engine/outline.ts` | `2e2b671d43bef02b1877e52bf3a947448dd43629f6537251b031fd4739f1a47b` |
 | `src/infrastructure/solavis-engine/pbr.ts` | `36b01235edd46b04aaf2bb4fa332c5d9b6c152db5a935ca1cceadf7895fa0fbf` |

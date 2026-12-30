@@ -30339,7 +30339,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-hair.ts",
-            "sha256": "de4aaf1c2edb00442a736fb19119d021d5e32c59abd082ef0624eb9345a51351"
+            "sha256": "03f7ad632221075643219b589c53621a280cc52c52d5cf12723bdcaa0a634655"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-hero-face.ts",
@@ -30383,11 +30383,11 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-            "sha256": "51cb31a7d877bb4e5abf936b1e27642318a6032511dab0773b91d8794ecbb34f"
+            "sha256": "8854f3fc230b1b6c3af17f214f983e710e34a2ab6cb26047e6992ec0ca446cea"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts",
-            "sha256": "83a3eee0a7f5f8918e32183017e2d985f7f966c54ca428779659653e262bc813"
+            "sha256": "2ac31e8761645e83d98af1710a13a552e101b282069d6876b0fcf38602f4d755"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-piercing-runtime.ts",
@@ -30819,7 +30819,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/body-hide-mask.ts",
-            "sha256": "8824deb4d9955b634f6b68b46550d804e0333fb95bd504ad898e96c0ea23edfe"
+            "sha256": "10273f914efe67a5be72c4d30b6bd26c3cb342e0999731aea894c9f62dae408e"
           },
           {
             "path": "src/infrastructure/solavis-engine/canvas-mask-compositor.ts",
@@ -30867,7 +30867,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "5a3db99bb2fb895eb44448cb2461a4277e1699e333fc6ed01a1f505609295eb2"
+            "sha256": "ff30438b9295c10e9cc6f661bfd83050a928bd3f00031bae8792f44f74b93216"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -30971,7 +30971,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "88156f6cc8226e703369fa46eb4e8eb69414950565d0eba81381927a9144f950",
+      "sourceContractSha256": "e4bafa3ffedd01401a477a18c120b364267e66d22f5dabc342caf92f0a0eeb67",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -32417,56 +32417,56 @@
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts",
-          "line": 28,
-          "endLine": 30,
-          "name": "modularSlotKey"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts",
           "line": 32,
           "endLine": 34,
-          "name": "isModularSlotKey"
+          "name": "modularSlotKey"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts",
           "line": 36,
           "endLine": 38,
-          "name": "isModularGarmentLayerKind"
+          "name": "isModularSlotKey"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts",
           "line": 40,
-          "endLine": 46,
+          "endLine": 42,
+          "name": "isModularGarmentLayerKind"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts",
+          "line": 44,
+          "endLine": 50,
           "name": "slotFromModularSlotKey"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts",
-          "line": 48,
-          "endLine": 67,
+          "line": 52,
+          "endLine": 71,
           "name": "resolveModularRenderOrder"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts",
-          "line": 69,
-          "endLine": 76,
+          "line": 73,
+          "endLine": 80,
           "name": "applyModularLayerRenderOrder"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts",
-          "line": 78,
-          "endLine": 96,
+          "line": 82,
+          "endLine": 100,
           "name": "buildDesiredModularWardrobeItems"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts",
-          "line": 110,
-          "endLine": 122,
+          "line": 114,
+          "endLine": 126,
           "name": "setMorphWeight"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts",
-          "line": 128,
-          "endLine": 239,
+          "line": 132,
+          "endLine": 265,
           "name": "reconcileWardrobeVisibilityAndMasks"
         },
         {
@@ -41464,7 +41464,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/body-hide-mask.ts",
-            "sha256": "8824deb4d9955b634f6b68b46550d804e0333fb95bd504ad898e96c0ea23edfe"
+            "sha256": "10273f914efe67a5be72c4d30b6bd26c3cb342e0999731aea894c9f62dae408e"
           },
           {
             "path": "src/infrastructure/solavis-engine/canvas-mask-compositor.ts",
@@ -41512,7 +41512,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "5a3db99bb2fb895eb44448cb2461a4277e1699e333fc6ed01a1f505609295eb2"
+            "sha256": "ff30438b9295c10e9cc6f661bfd83050a928bd3f00031bae8792f44f74b93216"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -41932,7 +41932,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "634e7ba19aa76a9af2076584085fcd83e4f421cf2b41297cf3da47b6379a5951",
+      "sourceContractSha256": "586ae04c8e6fe6e16db9109c264c9dc26b5ff28a0b564dae45b3cb80800636cf",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

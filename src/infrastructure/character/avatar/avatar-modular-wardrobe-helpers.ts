@@ -14,7 +14,11 @@ import {
   type EquipmentHideRegion,
   type ModularWardrobeSlot,
 } from '../../../domains/character/avatar';
-import { decodeSolavisBodyHideMaskBitset, type SolavisBodyHideMaskPayload } from '../../solavis-engine';
+import {
+  decodeSolavisBodyHideMaskBitset,
+  type SolavisBodyHideMaskPayload,
+  type SolavisUnderwearHideZones,
+} from '../../solavis-engine';
 import {
   resolveModularTraitGlbUrl,
   resolveModularWardrobePieceSpec,
@@ -132,6 +136,7 @@ export function reconcileWardrobeVisibilityAndMasks(args: {
   regions: readonly string[];
   masks: readonly SolavisBodyHideMaskPayload[];
   cacheKey: string;
+  underwearZones?: SolavisUnderwearHideZones;
 } {
   const { mounted, outfitMode } = args;
   const invArmor = mounted.get('inv-armor') ?? null;
@@ -204,9 +209,13 @@ export function reconcileWardrobeVisibilityAndMasks(args: {
   const regions = new Set<string>();
   const masks: SolavisBodyHideMaskPayload[] = [];
   const keyParts: string[] = [];
+  let underwearZones: SolavisUnderwearHideZones | undefined;
 
   if (activeModular.length > 0) {
+    let hideUpper = false;
+    let hideLower = false;
     for (const entry of activeModular) {
+      const slot = slotFromModularSlotKey(entry.slotKey);
       const validMask =
         entry.bodyHideMask && decodeSolavisBodyHideMaskBitset(entry.bodyHideMask) !== null
           ? entry.bodyHideMask
@@ -216,8 +225,24 @@ export function reconcileWardrobeVisibilityAndMasks(args: {
       } else {
         for (const r of entry.hideRegions) regions.add(r);
       }
+      if (slot === 'top') {
+        if (validMask ? validMask.coverUnderwear : entry.hideRegions.includes('torso')) {
+          hideUpper = true;
+        }
+      } else if (slot === 'bottom') {
+        if (validMask ? validMask.coverUnderwear : entry.hideRegions.includes('legs')) {
+          hideLower = true;
+        }
+      } else if (slot === 'outerwear') {
+        const covers = validMask ? validMask.coverUnderwear : entry.hideRegions.includes('torso');
+        if (covers) {
+          hideUpper = true;
+          if (entry.hideRegions.includes('legs')) hideLower = true;
+        }
+      }
       keyParts.push(entry.assetUrl);
     }
+    underwearZones = { upper: hideUpper, lower: hideLower };
   } else if (activeLegacy) {
     const validMask =
       activeLegacy.bodyHideMask && decodeSolavisBodyHideMaskBitset(activeLegacy.bodyHideMask) !== null
@@ -235,5 +260,6 @@ export function reconcileWardrobeVisibilityAndMasks(args: {
     regions: [...regions],
     masks,
     cacheKey: keyParts.sort().join(','),
+    ...(underwearZones ? { underwearZones } : {}),
   };
 }

@@ -139,6 +139,7 @@ try {
         export * as THREE from 'three';
         export * from './src/infrastructure/solavis-engine/body-hide-mask.ts';
         export * from './src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts';
+        export * from './src/infrastructure/character/avatar/avatar-creator-shader-hair.ts';
         export * from './src/domains/character/avatar/creator-style-contract.ts';
       `,
       resolveDir: root,
@@ -240,6 +241,65 @@ try {
   assert.equal(sInv.root.visible, false);
   assert.equal(sBrig.root.visible, false, 'isArmor hides modular armor in casual mode');
   assert.equal(sPants.root.visible, true);
+
+  // Codex P2 #1: isMeshyHairMaterial preserves prefix match for legacy Hair_Meshy_* and matches Mat_*-hair
+  for (const name of ['Hair_Meshy_dwarf-braids', 'Hair_Meshy_topknot', 'Hair_Meshy_buzz-undercut', 'Mat_mira-hair', 'Mat_oren-hair']) {
+    assert.equal(mod.isMeshyHairMaterial(new THREE.MeshStandardMaterial({ name })), true, `${name} must match isMeshyHairMaterial`);
+  }
+  assert.equal(mod.isMeshyHairMaterial(new THREE.MeshStandardMaterial({ name: 'Mat_mira-petrol-coat' })), false);
+
+  // Codex P2 #3: Region-aware Underwear_Base masking (bra stays on with trousers-only, briefs stay on with top-only)
+  const uwGeom = new THREE.BufferGeometry();
+  uwGeom.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
+    0,1.3,0, 0.1,1.3,0, 0,1.4,0, // tri 0: bra (upper, >= waistY)
+    0,0.8,0, 0.1,0.8,0, 0,0.9,0, // tri 1: briefs (lower, < waistY)
+  ]), 3));
+  uwGeom.setIndex([0, 1, 2, 3, 4, 5]);
+  const uwSplit = new THREE.Mesh(uwGeom, new THREE.MeshBasicMaterial());
+  uwSplit.name = 'Underwear_Base';
+  const ctrlUw = new mod.SolavisBodyHideMaskController();
+  ctrlUw.bind(mesh, [uwSplit]);
+  assert.equal(ctrlUw.apply({ regions: [], underwearZones: { upper: false, lower: true }, cacheKey: 'uw-lo' }), true);
+  assert.equal(uwSplit.visible, true);
+  assert.equal(uwGeom.drawRange.count, 3, 'trousers-only must keep bra triangle visible');
+  assert.equal(uwGeom.index.getX(0), 0, 'kept triangle must be upper bra');
+  assert.equal(ctrlUw.apply({ regions: [], underwearZones: { upper: true, lower: false }, cacheKey: 'uw-hi' }), true);
+  assert.equal(uwSplit.visible, true);
+  assert.equal(uwGeom.drawRange.count, 3, 'corset-only must keep briefs triangle visible');
+  assert.equal(uwGeom.index.getX(0), 3, 'kept triangle must be lower briefs');
+  assert.equal(ctrlUw.apply({ regions: [], underwearZones: { upper: true, lower: true }, cacheKey: 'uw-both' }), true);
+  assert.equal(uwSplit.visible, false, 'top+bottom must hide full Underwear_Base');
+  ctrlUw.restore();
+  assert.equal(uwSplit.visible, true);
+  assert.equal(uwGeom.drawRange.count, Infinity);
+  ctrlUw.dispose();
+
+  // reconcileWardrobeVisibilityAndMasks emits accurate per-slot underwearZones
+  const validCoverMask = { vertexCount: 9, bitsetBase64: b64Tri1, coverUnderwear: true };
+  const validNoCoverMask = { vertexCount: 9, bitsetBase64: b64Tri1, coverUnderwear: false };
+  const rTrousers = mod.reconcileWardrobeVisibilityAndMasks({
+    mounted: new Map([['mod-bottom', mkSlot('mod-bottom', { pieceId: 'mira-trousers', layerKind: 'modular-bottom', hideRegions: ['legs'], bodyHideMask: validCoverMask })]]),
+    outfitMode: 'armor',
+  });
+  assert.deepEqual(rTrousers.underwearZones, { upper: false, lower: true });
+  const rCorset = mod.reconcileWardrobeVisibilityAndMasks({
+    mounted: new Map([['mod-top', mkSlot('mod-top', { pieceId: 'mira-corset-top', layerKind: 'modular-top', hideRegions: ['torso'], bodyHideMask: validCoverMask })]]),
+    outfitMode: 'armor',
+  });
+  assert.deepEqual(rCorset.underwearZones, { upper: true, lower: false });
+  const rCoat = mod.reconcileWardrobeVisibilityAndMasks({
+    mounted: new Map([['mod-outerwear', mkSlot('mod-outerwear', { pieceId: 'mira-petrol-coat', layerKind: 'modular-outerwear', hideRegions: [], bodyHideMask: validNoCoverMask })]]),
+    outfitMode: 'armor',
+  });
+  assert.deepEqual(rCoat.underwearZones, { upper: false, lower: false });
+  const rBoth = mod.reconcileWardrobeVisibilityAndMasks({
+    mounted: new Map([
+      ['mod-top', mkSlot('mod-top', { pieceId: 'mira-corset-top', layerKind: 'modular-top', hideRegions: ['torso'], bodyHideMask: validCoverMask })],
+      ['mod-bottom', mkSlot('mod-bottom', { pieceId: 'mira-trousers', layerKind: 'modular-bottom', hideRegions: ['legs'], bodyHideMask: validCoverMask })],
+    ]),
+    outfitMode: 'armor',
+  });
+  assert.deepEqual(rBoth.underwearZones, { upper: true, lower: true });
 
   // Prototype-safety & validateAvatarCreatorStyle round-trip with wardrobe
   assert.equal(dom.normalizeModularWardrobe(Object.assign(Object.create(null), { top: 'mira-corset-top' }))?.top, 'mira-corset-top');
