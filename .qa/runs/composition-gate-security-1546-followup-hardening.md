@@ -1,9 +1,8 @@
 # Composition Gate — security-1546-followup-hardening
 
-- HEAD_SHA: da65d582a274183d033c79bee5ebc6d6d062cf9c
-- BASE_SHA: b80c131dc402749684b44d92e670551c721f88f8
+- HEAD_SHA: d5948f2d2e52c3e98908c5073fce13626c52c728
+- BASE_SHA: d5ff6dcadd1d30536ed46c64e9f9008389e50843
 - Date: 2026-12-30
-- HOP_DIGEST: fc2f4f3a0ed7592ce94f86fb4b529e43965a39d99db067b1ca2999b3fce8b942
 - Acceptance tier: product-e2e
 - Deferred integration: none
 - Verdict: CLEAR
