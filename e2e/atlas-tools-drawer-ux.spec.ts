@@ -155,6 +155,16 @@ test('Atlas tools drawer UX: sticky transform & 4 work tabs, shortcuts, Top-HUD,
   await assertStickyHeaderPinnedAfterScroll(page, 'desktop-dark-city');
   await captureIfRequested(page, 'desktop-dark-city-scrolled.png');
 
+  // Stamp placement must keep Stadt & Bau open instead of jumping to Spiel & Inspektor (Codex P2).
+  await drawer.locator('[data-atlas-3d-tool="stamp"]').click();
+  const canvasBox = await page.locator('canvas').first().boundingBox();
+  if (canvasBox) {
+    await page.mouse.click(canvasBox.x + canvasBox.width * 0.32, canvasBox.y + canvasBox.height * 0.52);
+    await expect(drawer.locator('[data-atlas-drawer-panel="city"]')).toBeVisible();
+    await expect(drawer.locator('[data-atlas-3d-tool="stamp"]')).toHaveAttribute('aria-pressed', 'true');
+  }
+  await transformBar.locator('[data-atlas-3d-tool="hand"]').click();
+
   await tabList.locator('[data-atlas-drawer-tab="play"]').click();
   await expect(drawer.locator('[data-atlas-drawer-panel="play"]')).toBeVisible();
   await expect(drawer.locator('[data-atlas-3d-tool="token"]')).toBeVisible();

@@ -92,12 +92,13 @@ export function AtlasThreeToolsSections({
   }, [onResetScroll, selectedTerraConaBuildingId]);
 
   useEffect(() => {
-    if (selectedObjectId && selectedObjectId !== prevSelectedObjRef.current) {
+    // Exclude placement-generated selections from `stamp` so consecutive prefab stamps stay in Stadt & Bau.
+    if (selectedObjectId && selectedObjectId !== prevSelectedObjRef.current && activeTool !== 'stamp') {
       setActiveTab('play');
       onResetScroll?.();
     }
     prevSelectedObjRef.current = selectedObjectId;
-  }, [onResetScroll, selectedObjectId]);
+  }, [activeTool, onResetScroll, selectedObjectId]);
 
   // Keep/switch to Stadt & Bau when arming placement of a Terra Cona asset.
   useEffect(() => {

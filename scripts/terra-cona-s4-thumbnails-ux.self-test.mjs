@@ -266,6 +266,10 @@ assert.ok(sectionsSrc.includes('sticky top-0 z-20'), 'sticky transform + tab hea
 assert.ok(sectionsSrc.includes('data-atlas-transform-bar'), 'sticky transform bar hook');
 assert.ok(sectionsSrc.includes('data-atlas-tools-tablist'), '4-tab workspace bar hook');
 assert.ok(wsSrc.includes('data-atlas-tool-group="citybuild"'), 'citybuild group moved to city tab');
+assert.ok(
+  sectionsSrc.includes("activeTool !== 'stamp'"),
+  'stamp placement selection keeps Stadt & Bau workspace open',
+);
 for (const tabId of ['landscape', 'city', 'play', 'world']) {
   assert.ok(tabsHelperSrc.includes(`'${tabId}'`), `drawer tab id present: ${tabId}`);
 }
