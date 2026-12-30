@@ -4,6 +4,7 @@
  * Location: src/app/world/atlas/unified/unifiedAtlasRoadSplineOps.ts
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { isAtlasCityBlueprintSurfaceActive } from './atlasThreeKeyboard';
 import { uid } from './unifiedAtlasTypes';
 import {
   ATLAS_ROAD_PRESETS,
@@ -39,6 +40,7 @@ export function use2dRoadSplineState(
     if (tool !== 'road') return;
     const onKey = (ev: KeyboardEvent): void => {
       if (ev.defaultPrevented) return;
+      if (isAtlasCityBlueprintSurfaceActive(ev.target as HTMLElement | null)) return;
       if ((ev.target as HTMLElement | null)?.closest('input,textarea,select,button,[contenteditable="true"],[role="dialog"],[role="listbox"],[role="menu"],[role="slider"]')) return;
       if (ev.key === 'Escape') {
         draftRef.current = [];

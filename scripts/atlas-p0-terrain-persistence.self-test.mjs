@@ -7,6 +7,8 @@
  * Run: node scripts/atlas-p0-terrain-persistence.self-test.mjs
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { createJiti } from 'jiti';
 
@@ -26,6 +28,9 @@ const { applyRuntimeTerraConaWorldOverride, updateRuntimeStreamingAuthScopeKey }
 );
 const { pickAtlasThreeWorldPointAtScreen } = await jiti.import(
   '../src/infrastructure/world/atlas-three/atlas-three-camera-ops.ts',
+);
+const { isAtlasCityBlueprintSurfaceActive } = await jiti.import(
+  '../src/app/world/atlas/unified/atlasThreeKeyboard.ts',
 );
 const { buildTerraConaWorldHeightfieldSource } = await jiti.import(
   '../src/domains/world/terra-cona/index.ts',
@@ -332,6 +337,40 @@ const { createAtlasWorldCameraState } = await jiti.import(
   surfaceMesh.material.dispose();
   terrainGeo.dispose();
   terrainMesh.material.dispose();
+}
+
+// 7) isAtlasCityBlueprintSurfaceActive guards all global keyboard listeners in Stadtplan 2D
+{
+  const prevDoc = globalThis.document;
+  try {
+    globalThis.document = { querySelector: () => null };
+    assert.equal(isAtlasCityBlueprintSurfaceActive(null), false, 'inactive when no blueprint surface or modal');
+    assert.equal(
+      isAtlasCityBlueprintSurfaceActive({ closest: (sel) => (sel.includes('[data-city-blueprint-panel]') ? {} : null) }),
+      true,
+      'active when event target is inside [data-city-blueprint-panel]',
+    );
+    globalThis.document = {
+      querySelector: (sel) => (sel.includes('[data-atlas-city-blueprint-mode="true"]') ? {} : null),
+    };
+    assert.equal(
+      isAtlasCityBlueprintSurfaceActive({ closest: () => null }),
+      true,
+      'active when [data-atlas-city-blueprint-mode="true"] is mounted',
+    );
+  } finally {
+    if (prevDoc === undefined) delete globalThis.document;
+    else globalThis.document = prevDoc;
+  }
+
+  for (const rel of [
+    '../src/app/world/atlas/unified/useAtlasThreeRoadSpline.ts',
+    '../src/app/world/atlas/unified/unifiedAtlasRoadSplineOps.ts',
+    '../src/app/world/atlas/unified/unifiedAtlasKeyboard.ts',
+  ]) {
+    const src = readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
+    assert.match(src, /isAtlasCityBlueprintSurfaceActive\(/, `${rel} must guard keydown with isAtlasCityBlueprintSurfaceActive`);
+  }
 }
 
 console.log('atlas-p0-terrain-persistence.self-test: OK');
