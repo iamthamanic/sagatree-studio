@@ -259,15 +259,15 @@ export function buildWorkbenchDraft(
   if (form.roles.length > 0) draft.roles = [...form.roles];
   if (form.interactionKind) draft.interactionKind = form.interactionKind;
   if (form.wearableSlot) draft.wearableSlot = form.wearableSlot;
-  if (form.dyeable) {
-    const trimmedHex = form.dyeDefaultHex.trim();
-    if (trimmedHex && !HEX_COLOR_RE.test(trimmedHex)) {
-      return t
-        ? t('libraryItems.itemWorkbench.validation.dyeHex')
-        : 'Farbcode muss das Format #RRGGBB haben.';
-    }
+  const trimmedHex = form.dyeDefaultHex.trim();
+  if (trimmedHex && !HEX_COLOR_RE.test(trimmedHex)) {
+    return t
+      ? t('libraryItems.itemWorkbench.validation.dyeHex')
+      : 'Farbcode muss das Format #RRGGBB haben.';
+  }
+  if (form.dyeable || trimmedHex || form.dyeZones.length > 0) {
     draft.dyeProfile = {
-      dyeable: true,
+      dyeable: form.dyeable,
       ...(trimmedHex ? { defaultHex: trimmedHex.toUpperCase() } : {}),
       ...(form.dyeZones.length > 0 ? { zones: [...form.dyeZones] } : {}),
     };

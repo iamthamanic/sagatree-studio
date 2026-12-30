@@ -165,6 +165,7 @@ section('6 · UX contract strings / a11y hooks');
     check(/listCoreItemDefinitions/.test(picker), 'rule template picker loads Core definitions');
     const form = read('src/app/items/workbench/workbenchForm.ts');
     check(/interactionKind/.test(form) && /wearableSlot/.test(form) && /dyeProfile/.test(form), 'workbenchForm maps interaction/slot/dyeProfile');
+    check(/form\.dyeable \|\| trimmedHex \|\| form\.dyeZones\.length > 0/.test(form), 'workbenchForm preserves non-dyeable dyeProfile metadata');
     check(/isRuleTemplate:\s*false/.test(form), 'workbenchForm clears isRuleTemplate on draft');
     check(/selectRuleTemplate/.test(read('src/app/items/workbench/useItemEditor.ts')), 'useItemEditor exposes selectRuleTemplate');
     check(/definition\?\.equivalenceGroupId/.test(read('src/app/items/workbench/useItemEditor.ts')), 'useItemEditor preserves equivalenceGroupId on save');
