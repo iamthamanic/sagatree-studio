@@ -245,6 +245,7 @@ export function HomebrewLibraryBrowser({ enabled, onOpenPack }: HomebrewLibraryB
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label={t('homebrew.searchPlaceholder')}
             placeholder={t('homebrew.searchPlaceholder')}
             className="min-h-11 pl-10"
             data-homebrew-search
