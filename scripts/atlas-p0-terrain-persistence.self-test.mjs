@@ -24,6 +24,9 @@ const { hasRuntimeSharedWorldTerrain } = await jiti.import(
 const { applyRuntimeTerraConaWorldOverride, updateRuntimeStreamingAuthScopeKey } = await jiti.import(
   '../src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts',
 );
+const { pickAtlasThreeWorldPointAtScreen } = await jiti.import(
+  '../src/infrastructure/world/atlas-three/atlas-three-camera-ops.ts',
+);
 const { buildTerraConaWorldHeightfieldSource } = await jiti.import(
   '../src/domains/world/terra-cona/index.ts',
 );
@@ -256,6 +259,79 @@ const { createAtlasWorldCameraState } = await jiti.import(
     'Terra Cona override remains active while deepIndoorFocus=true',
   );
   graph.dispose();
+}
+
+// 6) pickAtlasThreeWorldPointAtScreen includes standalone activePickables alongside shared terrain
+{
+  const camera = new THREE.OrthographicCamera(-50, 50, 50, -50, 0.1, 200);
+  camera.position.set(0, 100, 0);
+  camera.up.set(0, 0, -1);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld(true);
+  camera.updateProjectionMatrix();
+
+  const surfaceGeo = new THREE.PlaneGeometry(40, 40);
+  surfaceGeo.rotateX(-Math.PI / 2);
+  const surfaceMesh = new THREE.Mesh(surfaceGeo, new THREE.MeshBasicMaterial());
+  surfaceMesh.position.set(0, 20, 0);
+  surfaceMesh.name = 'atlas3:authored-surface';
+  surfaceMesh.updateMatrixWorld(true);
+
+  const terrainGeo = new THREE.PlaneGeometry(80, 80);
+  terrainGeo.rotateX(-Math.PI / 2);
+  const terrainMesh = new THREE.Mesh(terrainGeo, new THREE.MeshBasicMaterial());
+  terrainMesh.position.set(0, 0, 0);
+  terrainMesh.name = 'atlas3:terrain-chunk:L0:0:0';
+  terrainMesh.updateMatrixWorld(true);
+
+  const fakeMultiMap = {
+    getAllPickables: () => [],
+    getActiveEditorElevationY: () => 0,
+    worldTerrain: {
+      getChunkMeshes: () => [terrainMesh],
+      isTerrainHitVisible: () => true,
+    },
+  };
+  const raycaster = new THREE.Raycaster();
+  const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+  const hitSurface = pickAtlasThreeWorldPointAtScreen({
+    px: 50,
+    py: 50,
+    clientWidth: 100,
+    clientHeight: 100,
+    raycaster,
+    camera,
+    groundPlane,
+    hasWorldMaps: false,
+    hasSharedTerrain: true,
+    multiMap: fakeMultiMap,
+    activePickables: [surfaceMesh],
+  });
+  assert.ok(hitSurface, 'ray hits elevated standalone authored surface');
+  assert.equal(hitSurface.hitKind, 'surface', 'elevated authored surface wins over terrain chunk');
+  assert.ok(Math.abs(hitSurface.y - 20) < 0.01, `expected y≈20, got ${hitSurface.y}`);
+
+  const hitTerrain = pickAtlasThreeWorldPointAtScreen({
+    px: 50,
+    py: 50,
+    clientWidth: 100,
+    clientHeight: 100,
+    raycaster,
+    camera,
+    groundPlane,
+    hasWorldMaps: false,
+    hasSharedTerrain: true,
+    multiMap: fakeMultiMap,
+    activePickables: [],
+  });
+  assert.ok(hitTerrain, 'ray falls back to shared terrain chunk when no standalone surface hits');
+  assert.equal(hitTerrain.hitKind, 'terrain', 'hitKind is terrain when hitting shared chunk');
+
+  surfaceGeo.dispose();
+  surfaceMesh.material.dispose();
+  terrainGeo.dispose();
+  terrainMesh.material.dispose();
 }
 
 console.log('atlas-p0-terrain-persistence.self-test: OK');

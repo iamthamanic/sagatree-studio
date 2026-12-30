@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `95c2d5b703501460cc704db9d389b1993ee290b9fbe0536f52756786f524c6d8`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `6aafb9d015d71e8b7cbd0cf90a7153b9006186960e9b9abda108bec705a35dbe`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -1167,6 +1167,7 @@ export function pickAtlasThreeWorldPointAtScreen(params: {
   readonly camera: THREE.Camera;
   readonly groundPlane: THREE.Plane;
   readonly hasWorldMaps: boolean;
+  readonly hasSharedTerrain?: boolean;
   readonly multiMap: AtlasThreeMultiMapGraph;
   readonly activePickables: THREE.Object3D[];
 }): {
@@ -1184,6 +1185,7 @@ export function pickAtlasThreeWorldPointAtScreen(params: {
     camera,
     groundPlane,
     hasWorldMaps,
+    hasSharedTerrain,
     multiMap,
     activePickables,
   } = params;
@@ -1192,9 +1194,10 @@ export function pickAtlasThreeWorldPointAtScreen(params: {
   const ndc = new THREE.Vector2((px / w) * 2 - 1, -(py / h) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
 
-  if (hasWorldMaps) {
+  const useSharedTerrain = hasSharedTerrain ?? hasWorldMaps;
+  if (hasWorldMaps || useSharedTerrain) {
     const targets: THREE.Object3D[] = [
-      ...multiMap.getAllPickables(),
+      ...(hasWorldMaps ? multiMap.getAllPickables() : activePickables),
       ...multiMap.worldTerrain.getChunkMeshes(),
     ];
     if (targets.length > 0) {
@@ -1224,12 +1227,12 @@ export function pickAtlasThreeWorldPointAtScreen(params: {
 
   const out = new THREE.Vector3();
   if (!raycaster.ray.intersectPlane(groundPlane, out)) return null;
-  const sampledY = hasWorldMaps ? multiMap.getActiveEditorElevationY(out.x, out.z) : out.y;
+  const sampledY = useSharedTerrain ? multiMap.getActiveEditorElevationY(out.x, out.z) : out.y;
   return { x: out.x, y: sampledY, z: out.z, hitKind: 'plane' };
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-camera-ops.ts:94
+### src/infrastructure/world/atlas-three/atlas-three-camera-ops.ts:97
 
 ```ts
 export function solveAtlasThreeZoomByFactor(params: {
@@ -1341,7 +1344,7 @@ export function solveAtlasThreeZoomByFactor(params: {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-camera-ops.ts:202
+### src/infrastructure/world/atlas-three/atlas-three-camera-ops.ts:205
 
 ```ts
 export function projectAtlasThreePins(params: {
@@ -14909,14 +14912,15 @@ export function pickRuntimeWorldPointAtScreen(
       raycaster: ctx.raycaster,
       camera: ctx.camera,
       groundPlane: ctx.groundPlane,
-      hasWorldMaps: hasSharedTerrain,
+      hasWorldMaps: ctx.worldMaps.length > 0,
+      hasSharedTerrain,
       multiMap: ctx.multiMap,
       activePickables: ctx.getActivePickables(),
     });
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:265
+### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:266
 
 ```ts
 export function zoomRuntimeByFactorAtScreen(
@@ -14956,7 +14960,7 @@ export function zoomRuntimeByFactorAtScreen(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:301
+### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:302
 
 ```ts
 export function frameRuntimeContentBounds(
@@ -15020,7 +15024,7 @@ export function frameRuntimeContentBounds(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:361
+### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:362
 
 ```ts
 export function resetRuntimeCamera(
@@ -15051,7 +15055,7 @@ export function resetRuntimeCamera(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:389
+### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:390
 
 ```ts
 export function setRuntimePlacementPreview(
@@ -15103,7 +15107,7 @@ export function setRuntimePlacementPreview(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:437
+### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:438
 
 ```ts
 export function screenToRuntimeGround(
@@ -15122,7 +15126,7 @@ export function screenToRuntimeGround(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:452
+### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:453
 
 ```ts
 export function projectRuntimeWorldPointToScreen(
@@ -15146,7 +15150,7 @@ export function projectRuntimeWorldPointToScreen(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:472
+### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:473
 
 ```ts
 export function setRuntimeTerrainBrushPreview(
@@ -15175,7 +15179,7 @@ export function setRuntimeTerrainBrushPreview(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:497
+### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:498
 
 ```ts
 export function setRuntimeRoadSplinePreview(
@@ -15204,7 +15208,7 @@ export function setRuntimeRoadSplinePreview(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:522
+### src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts:523
 
 ```ts
 export function setRuntimeZonePropPreview(
@@ -25646,7 +25650,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-runtime.ts` | `1a0f7654ff0bda71cb1cf9e76d67e2bc9df790dbb3e970a339e08132d788b05e` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-scene.ts` | `508830fa3de167dc96804820d0aae8d2d1f85aa64c3eaa334399a43220f45bac` |
 | `src/infrastructure/world/atlas-three/atlas-three-atmosphere.ts` | `6abf158acfc1dd090d1bc996c5558a9a9f40e23a097e19fea72e406b199efbc1` |
-| `src/infrastructure/world/atlas-three/atlas-three-camera-ops.ts` | `d6a79bffb3a7e4247cb5669cbb0cbef6485b3767b7152f1ecec812997b969f5b` |
+| `src/infrastructure/world/atlas-three/atlas-three-camera-ops.ts` | `c7f9b227a79daae89922a2c681e1d1b7988903802a1457dfc15b8a769123938a` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `eaae542ff69e3f3c298badd04bb1a0765f6f5d647386e8863e889211f63954b7` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts` | `32f7b5a4e9dcaa78d93b05638510588c7e58bc0746ed7e2bf35a8ff04e0dfd59` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts` | `ed3ea0b3d0b38ff10b67d5a42c40974c12cf6db62e13595e49ad96501d6f9826` |
@@ -25685,7 +25689,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts` | `2fa30170ba09d04a09463b711ebb489df2e7e30dbeaa04b345400f8852b47cff` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-stats.ts` | `60239709d70ec53d1cd5b6155d768d105c8dd002b44bed46b2008f63c3a66d3b` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts` | `8058af8e9ede8c51114e7ef160106b8c39534e854b8d1e0b066c60111c1bffa8` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts` | `38c05677e09d0a93ee2d13ce13d54406a5e32458208649baf8f6e610637eb3ef` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts` | `be739e02acd9efa7ae5679408ca15f6bebdd45bfe3f47c36582b5258b3dcb0aa` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `6f2d9776dcb14569e5dd5669abeee2c0e9fcc3309a1c15e67efaa83fd9f32cb9` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-props.ts` | `ccef12ec8861bce8d9e040420598db55fa9f79bfa9bff9089add129676dd9254` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-scatter.ts` | `835a0ddd8b1f058bb1ce644b98c5e3439a8db447edda10c746cbf71245d4a1d8` |

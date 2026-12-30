@@ -256,7 +256,8 @@ export function applyRuntimeView(
       raycaster: ctx.raycaster,
       camera: ctx.camera,
       groundPlane: ctx.groundPlane,
-      hasWorldMaps: hasSharedTerrain,
+      hasWorldMaps: ctx.worldMaps.length > 0,
+      hasSharedTerrain,
       multiMap: ctx.multiMap,
       activePickables: ctx.getActivePickables(),
     });

@@ -41535,7 +41535,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-camera-ops.ts",
-            "sha256": "d6a79bffb3a7e4247cb5669cbb0cbef6485b3767b7152f1ecec812997b969f5b"
+            "sha256": "c7f9b227a79daae89922a2c681e1d1b7988903802a1457dfc15b8a769123938a"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-camera.ts",
@@ -41691,7 +41691,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts",
-            "sha256": "38c05677e09d0a93ee2d13ce13d54406a5e32458208649baf8f6e610637eb3ef"
+            "sha256": "be739e02acd9efa7ae5679408ca15f6bebdd45bfe3f47c36582b5258b3dcb0aa"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
@@ -41855,7 +41855,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "95c2d5b703501460cc704db9d389b1993ee290b9fbe0536f52756786f524c6d8",
+      "sourceContractSha256": "6aafb9d015d71e8b7cbd0cf90a7153b9006186960e9b9abda108bec705a35dbe",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -42274,19 +42274,19 @@
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-camera-ops.ts",
           "line": 24,
-          "endLine": 92,
+          "endLine": 95,
           "name": "pickAtlasThreeWorldPointAtScreen"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-camera-ops.ts",
-          "line": 94,
-          "endLine": 200,
+          "line": 97,
+          "endLine": 203,
           "name": "solveAtlasThreeZoomByFactor"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-camera-ops.ts",
-          "line": 202,
-          "endLine": 246,
+          "line": 205,
+          "endLine": 249,
           "name": "projectAtlasThreePins"
         },
         {
@@ -44350,61 +44350,61 @@
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts",
           "line": 240,
-          "endLine": 263,
+          "endLine": 264,
           "name": "pickRuntimeWorldPointAtScreen"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts",
-          "line": 265,
-          "endLine": 299,
+          "line": 266,
+          "endLine": 300,
           "name": "zoomRuntimeByFactorAtScreen"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts",
-          "line": 301,
-          "endLine": 359,
+          "line": 302,
+          "endLine": 360,
           "name": "frameRuntimeContentBounds"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts",
-          "line": 361,
-          "endLine": 386,
+          "line": 362,
+          "endLine": 387,
           "name": "resetRuntimeCamera"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts",
-          "line": 389,
-          "endLine": 435,
+          "line": 390,
+          "endLine": 436,
           "name": "setRuntimePlacementPreview"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts",
-          "line": 437,
-          "endLine": 450,
+          "line": 438,
+          "endLine": 451,
           "name": "screenToRuntimeGround"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts",
-          "line": 452,
-          "endLine": 470,
+          "line": 453,
+          "endLine": 471,
           "name": "projectRuntimeWorldPointToScreen"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts",
-          "line": 472,
-          "endLine": 495,
+          "line": 473,
+          "endLine": 496,
           "name": "setRuntimeTerrainBrushPreview"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts",
-          "line": 497,
-          "endLine": 520,
+          "line": 498,
+          "endLine": 521,
           "name": "setRuntimeRoadSplinePreview"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts",
-          "line": 522,
-          "endLine": 545,
+          "line": 523,
+          "endLine": 546,
           "name": "setRuntimeZonePropPreview"
         },
         {
