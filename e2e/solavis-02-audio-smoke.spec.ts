@@ -29,6 +29,7 @@ test('Solavis Audio controls toggle cleanly with zero console/network errors', a
     await page.locator('[data-atlas-panel-fold="tools"]').first().click();
     await expect(aside).toBeVisible({ timeout: 10_000 });
   }
+  await aside.locator('[data-atlas-drawer-tab="world"]').first().click();
   const toggle = page.locator('[data-solavis-audio-toggle]').first();
   await expect(toggle).toBeVisible({ timeout: 10_000 });
   expect((await toggle.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
@@ -43,6 +44,7 @@ test('Solavis Audio controls toggle cleanly with zero console/network errors', a
   // Close and reopen tools drawer to verify audio state stays synced from runtime (PR #1471 Codex P2).
   await page.locator('[data-atlas-panel-fold="tools"]').first().click();
   await page.locator('[data-atlas-panel-fold="tools"]').first().click();
+  await aside.locator('[data-atlas-drawer-tab="world"]').first().click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await expect(vol).toHaveValue('40');
   await toggle.click();
