@@ -123,6 +123,15 @@ function attachStrictMonitors(page: Page) {
   return { consoleErrors, pageErrors, badResponses, shaderWarnings };
 }
 
+async function captureShot(page: Page, outPath: string): Promise<void> {
+  await page.screenshot({
+    path: outPath,
+    fullPage: false,
+    animations: 'disabled',
+    timeout: 60_000,
+  });
+}
+
 test.describe('Atlas P0 — 3D Terrain Persistence (Bearbeiten & 2D<->3D)', () => {
   test.skip(!HOST, 'Requires SAGATREE_BROWSER_E2E_HOST=1');
 
@@ -139,7 +148,7 @@ test.describe('Atlas P0 — 3D Terrain Persistence (Bearbeiten & 2D<->3D)', () =
     expect(before.chunkCount).toBeGreaterThan(0);
     expect(before.terrainEnabled).toBe(true);
     expect(before.nonOceanRatio).toBeGreaterThan(0.12);
-    await page.screenshot({ path: testInfo.outputPath('A-initial.png') });
+    await captureShot(page, testInfo.outputPath('A-initial.png'));
 
     // Open layers/hierarchy panel and focus a Terra Cona realm/country that has a linked map
     const navRowClicked = await page.evaluate(() => {
@@ -171,8 +180,8 @@ test.describe('Atlas P0 — 3D Terrain Persistence (Bearbeiten & 2D<->3D)', () =
     await waitAtlas3dReady(page);
     await page.waitForTimeout(1800);
 
-    await page.screenshot({ path: testInfo.outputPath('after-edit-mode.png') });
     const inEdit = await probeTerrainAndPixels(page, 'A-after-edit');
+    await captureShot(page, testInfo.outputPath('after-edit-mode.png'));
     expect(inEdit.contextLost).toBe(false);
     expect(inEdit.editMode).toBe('document-edit');
     expect(inEdit.chunkCount).toBeGreaterThan(0);
@@ -190,8 +199,8 @@ test.describe('Atlas P0 — 3D Terrain Persistence (Bearbeiten & 2D<->3D)', () =
       })
       .toBe('world-focus');
     await page.waitForTimeout(600);
-    await page.screenshot({ path: testInfo.outputPath('after-return-world.png') });
     const afterReturn = await probeTerrainAndPixels(page, 'A-after-return-world');
+    await captureShot(page, testInfo.outputPath('after-return-world.png'));
     expect(afterReturn.contextLost).toBe(false);
     expect(afterReturn.chunkCount).toBeGreaterThan(0);
     expect(afterReturn.nonOceanRatio).toBeGreaterThan(0.12);
@@ -236,8 +245,8 @@ test.describe('Atlas P0 — 3D Terrain Persistence (Bearbeiten & 2D<->3D)', () =
     }
     await page.waitForTimeout(1200);
 
-    await page.screenshot({ path: testInfo.outputPath('after-2d-to-3d.png') });
     const after3d = await probeTerrainAndPixels(page, 'B-after-2d-to-3d');
+    await captureShot(page, testInfo.outputPath('after-2d-to-3d.png'));
     expect(after3d.contextLost).toBe(false);
     expect(after3d.chunkCount).toBeGreaterThan(0);
     expect(after3d.terrainEnabled).toBe(true);
@@ -261,8 +270,8 @@ test.describe('Atlas P0 — 3D Terrain Persistence (Bearbeiten & 2D<->3D)', () =
     await topDownBtn.click();
     await page.waitForTimeout(1800);
 
-    await page.screenshot({ path: testInfo.outputPath('after-2d-to-topdown.png') });
     const afterTopDown = await probeTerrainAndPixels(page, 'B-after-2d-to-topdown');
+    await captureShot(page, testInfo.outputPath('after-2d-to-topdown.png'));
     expect(afterTopDown.contextLost).toBe(false);
     expect(afterTopDown.chunkCount).toBeGreaterThan(0);
     expect(afterTopDown.terrainEnabled).toBe(true);
