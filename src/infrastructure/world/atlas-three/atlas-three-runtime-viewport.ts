@@ -18,6 +18,7 @@ import {
 } from './atlas-three-camera-ops';
 import type { AtlasThreeEnvironmentRig } from './atlas-three-environment-rig';
 import type { AtlasThreeMultiMapGraph } from './atlas-three-multimap';
+import { hasRuntimeSharedWorldTerrain } from './atlas-three-runtime-scene-sync';
 import type { AtlasThreeScenePlan } from './atlas-three-scene';
 import type { AtlasThreeRuntimeConfig } from './atlas-three-runtime-shaders';
 import type { AtlasThreeTerrainBrushSpec } from './atlas-three-terrain-brush';
@@ -45,6 +46,8 @@ export type RuntimeViewportContext = {
   readonly scratchProjVec: THREE.Vector3;
   readonly worldMaps: readonly AtlasWorldSceneMapInput[];
   readonly mapScale: AtlasMapScale;
+  readonly look?: 'outdoor' | 'indoor';
+  readonly deepIndoorFocus?: boolean;
   readonly terraConaEnabled: boolean;
   readonly plan: AtlasThreeScenePlan | null;
   readonly disposed: boolean;
@@ -72,6 +75,19 @@ export type RuntimeViewportContext = {
   renderDirty: boolean;
 };
 
+function hasSharedTerrainForViewport(ctx: Pick<
+  RuntimeViewportContext,
+  'worldMaps' | 'terraConaEnabled' | 'mapScale' | 'look' | 'deepIndoorFocus'
+>): boolean {
+  return hasRuntimeSharedWorldTerrain({
+    worldMaps: ctx.worldMaps,
+    terraConaEnabled: ctx.terraConaEnabled,
+    mapScale: ctx.mapScale,
+    look: ctx.look ?? 'outdoor',
+    deepIndoorFocus: ctx.deepIndoorFocus,
+  });
+}
+
 export function projectRuntimeWorldPoints(
   ctx: RuntimeViewportContext,
     points: readonly { readonly id: string; readonly x: number; readonly z: number }[],
@@ -83,7 +99,7 @@ export function projectRuntimeWorldPoints(
     const out: Array<{ readonly id: string; readonly left: number; readonly top: number; readonly visible: boolean }> = [];
     ctx.camera.updateMatrixWorld();
     const v = ctx.scratchProjVec;
-    const isWorld = ctx.mapScale === 'world' && ctx.worldMaps.length > 0;
+    const isWorld = ctx.mapScale === 'world' && hasSharedTerrainForViewport(ctx);
     for (let i = 0; i < points.length; i += 1) {
       const pt = points[i]!;
       if (!Number.isFinite(pt.x) || !Number.isFinite(pt.z)) continue;
@@ -159,8 +175,9 @@ export function applyRuntimeView(
   ): void {
     ctx.zoomAnchor = null;
     const targetMode: AtlasThreeCameraMode = next.mode ?? ctx.targetView.mode;
-    const minSpan = ctx.worldMaps.length > 0 || opts?.preserveMinSpan ? 0.08 : 16;
-    const maxSpan = ctx.terraConaEnabled && ctx.mapScale === 'world' ? 3600 : 2400;
+    const hasSharedTerrain = hasSharedTerrainForViewport(ctx);
+    const minSpan = hasSharedTerrain || opts?.preserveMinSpan ? 0.08 : 16;
+    const maxSpan = hasSharedTerrain ? 3600 : 2400;
     const rawSpan =
       next.span !== undefined && Number.isFinite(next.span) ? next.span : ctx.targetView.span;
     const nextSpan = Math.max(minSpan, Math.min(maxSpan, rawSpan));
@@ -230,6 +247,7 @@ export function applyRuntimeView(
     readonly z: number;
     readonly hitKind: 'surface' | 'terrain' | 'plane';
   } | null {
+    const hasSharedTerrain = hasSharedTerrainForViewport(ctx);
     return pickAtlasThreeWorldPointAtScreen({
       px,
       py,
@@ -238,7 +256,7 @@ export function applyRuntimeView(
       raycaster: ctx.raycaster,
       camera: ctx.camera,
       groundPlane: ctx.groundPlane,
-      hasWorldMaps: ctx.worldMaps.length > 0,
+      hasWorldMaps: hasSharedTerrain,
       multiMap: ctx.multiMap,
       activePickables: ctx.getActivePickables(),
     });
@@ -247,6 +265,7 @@ export function applyRuntimeView(
 export function zoomRuntimeByFactorAtScreen(
   ctx: RuntimeViewportContext,factor: number, px: number, py: number): AtlasThreeCameraView {
     ctx.flight = null;
+    const hasSharedTerrain = hasSharedTerrainForViewport(ctx);
     const { nextTargetView, nextZoomAnchor } = solveAtlasThreeZoomByFactor({
       factor,
       px,
@@ -255,13 +274,13 @@ export function zoomRuntimeByFactorAtScreen(
       clientHeight: ctx.config.canvas.clientHeight,
       targetView: ctx.targetView,
       currentZoomAnchor: ctx.zoomAnchor,
-      hasWorldMaps: ctx.worldMaps.length > 0,
+      hasWorldMaps: hasSharedTerrain,
       terraConaEnabled: ctx.terraConaEnabled,
       mapScale: ctx.mapScale,
       manualPitchOverride: ctx.manualPitchOverride,
       pickWorldPoint: (x, y) => ctx.pickWorldPointAtScreen(x, y),
       sampleFocusElevation:
-        ctx.worldMaps.length > 0
+        hasSharedTerrain
           ? (wx, wz) => ctx.multiMap.getActiveEditorElevationY(wx, wz)
           : undefined,
     });
@@ -397,10 +416,11 @@ export function setRuntimePlacementPreview(
       typeof preview.depth === 'number' && Number.isFinite(preview.depth) && preview.depth > 0
         ? preview.depth
         : r * 1.4;
+    const hasSharedTerrain = hasSharedTerrainForViewport(ctx);
     const groundY =
       typeof preview.y === 'number' && Number.isFinite(preview.y)
         ? preview.y
-        : ctx.worldMaps.length > 0
+        : hasSharedTerrain
           ? ctx.multiMap.getActiveEditorElevationY(preview.x, preview.z)
           : 0;
     ctx.envRig.placementGhostGroup.position.set(preview.x, groundY + 0.35, preview.z);
@@ -437,7 +457,8 @@ export function projectRuntimeWorldPointToScreen(
   ): { readonly px: number; readonly py: number; readonly visible: boolean } {
     const w = Math.max(1, ctx.config.canvas.clientWidth || 1);
     const h = Math.max(1, ctx.config.canvas.clientHeight || 1);
-    const pyWorld = y ?? (ctx.worldMaps.length > 0 ? ctx.multiMap.getActiveEditorElevationY(x, z) : 0);
+    const hasSharedTerrain = hasSharedTerrainForViewport(ctx);
+    const pyWorld = y ?? (hasSharedTerrain ? ctx.multiMap.getActiveEditorElevationY(x, z) : 0);
     const v = new THREE.Vector3(x, pyWorld, z).project(ctx.camera);
     const px = ((v.x + 1) * 0.5) * w;
     const py = ((1 - v.y) * 0.5) * h;
@@ -463,7 +484,9 @@ export function setRuntimeTerrainBrushPreview(
   const sampleY =
     spec.sampleY ??
     ((wx: number, wz: number): number => {
-      if (ctx.worldMaps.length > 0) return ctx.multiMap.getActiveEditorElevationY(wx, wz);
+      if (hasSharedTerrainForViewport(ctx)) {
+        return ctx.multiMap.getActiveEditorElevationY(wx, wz);
+      }
       if (ctx.terraConaEnabled && ctx.mapScale === 'world') return sampleTerraConaReliefElevation(wx, wz);
       return 0;
     });
@@ -486,7 +509,9 @@ export function setRuntimeRoadSplinePreview(
   const sampleY =
     spec.sampleY ??
     ((wx: number, wz: number): number => {
-      if (ctx.worldMaps.length > 0) return ctx.multiMap.getActiveEditorElevationY(wx, wz);
+      if (hasSharedTerrainForViewport(ctx)) {
+        return ctx.multiMap.getActiveEditorElevationY(wx, wz);
+      }
       if (ctx.terraConaEnabled && ctx.mapScale === 'world') return sampleTerraConaReliefElevation(wx, wz);
       return 0;
     });
@@ -509,7 +534,9 @@ export function setRuntimeZonePropPreview(
   const sampleY =
     spec.sampleY ??
     ((wx: number, wz: number): number => {
-      if (ctx.worldMaps.length > 0) return ctx.multiMap.getActiveEditorElevationY(wx, wz);
+      if (hasSharedTerrainForViewport(ctx)) {
+        return ctx.multiMap.getActiveEditorElevationY(wx, wz);
+      }
       if (ctx.terraConaEnabled && ctx.mapScale === 'world') return sampleTerraConaReliefElevation(wx, wz);
       return 0;
     });

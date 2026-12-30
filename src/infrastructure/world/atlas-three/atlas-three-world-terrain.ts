@@ -184,9 +184,20 @@ export class AtlasThreeWorldTerrain {
     this.stitchSignatures.clear();
     this.dirtyChunkInvalidations.clear();
     this.disposeEnhancedMaterial();
+    if (this.heightTex) {
+      this.heightTex.dispose();
+      this.heightTex = null;
+    }
+    this.fallbackHeightTexture.value = null;
+    this.fallbackHeightBounds.value.set(0, 0, 0, 0);
+    this.source = null;
+    this.catalog = null;
+    this.regionSources.clear();
     this.lastPlan = null;
+    this.lastActiveRegionIds = [];
     this.lastDirtyBounds = null;
     this.heightTexRevision = '';
+    this.heightTexBounds = null;
     this.preserveNonDirtyOnRevisionChange = false;
     this.preserveCacheOnNextSync = false;
     this.forceFullRemesh = true;
@@ -197,6 +208,9 @@ export class AtlasThreeWorldTerrain {
     if (this.heightTex) this.heightTex.needsUpdate = true;
     if (this.terraConaTexture) this.terraConaTexture.needsUpdate = true;
     if (this.terraConaPoliticalTex) this.terraConaPoliticalTex.needsUpdate = true;
+    this.placeholderWhiteTex.needsUpdate = true;
+    this.placeholderNormalTex.needsUpdate = true;
+    this.pbrMapCache.handleContextRestored();
   }
 
   hasTerraConaTexture(): boolean {
@@ -234,19 +248,26 @@ export class AtlasThreeWorldTerrain {
   }
 
   private ensureTerraConaPbrMaps(onReady?: () => void): void {
-    if (this.pbrMapsRequested) return;
+    if (this.disposed || this.pbrMapsRequested) return;
     if (!resolveAtlasMaterialQualityTier(this.presetId).enableTerrainDetailShader) return;
     this.pbrMapsRequested = true;
     const kinds = ['grass', 'forest', 'sand', 'rock', 'cobble'] as const;
     let remaining = kinds.length;
+    let allAssigned = false;
+    let readyFired = false;
     const token = this.terraConaLoadToken;
-    const markReady = (): void => {
-      if (this.disposed || token !== this.terraConaLoadToken) return;
-      remaining -= 1;
-      if (remaining <= 0) {
+    const maybeComplete = (): void => {
+      if (this.disposed || token !== this.terraConaLoadToken || readyFired) return;
+      if (remaining <= 0 && allAssigned) {
+        readyFired = true;
         this.terraConaUniforms.pbrReady.value = 1;
         onReady?.();
       }
+    };
+    const markReady = (): void => {
+      if (this.disposed || token !== this.terraConaLoadToken) return;
+      remaining -= 1;
+      maybeComplete();
     };
     const grass = this.pbrMapCache.loadSet('grass', markReady);
     const forest = this.pbrMapCache.loadSet('forest', markReady);
@@ -262,6 +283,8 @@ export class AtlasThreeWorldTerrain {
     this.terraConaUniforms.pbrGroundNor.value = grass.nor;
     this.terraConaUniforms.pbrRockNor.value = rock.nor;
     this.terraConaUniforms.pbrGroundRough.value = grass.rough;
+    allAssigned = true;
+    maybeComplete();
   }
 
   setTerraConaEnabled(enabled: boolean, onTextureReady?: () => void): void {

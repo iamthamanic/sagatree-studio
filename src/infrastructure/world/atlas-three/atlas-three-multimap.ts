@@ -18,6 +18,8 @@ import {
   computeHeightfieldDirtyWorldBounds,
   type AtlasGeometryLodTier,
   type AtlasHeightfield,
+  type AtlasStreamingPresetBudget,
+  type AtlasWorldCameraState,
   type AtlasWorldHeightfieldSource,
   type AtlasWorldScenePlan,
   type AtlasWorldTerrainBounds,
@@ -209,6 +211,63 @@ export class AtlasThreeMultiMapGraph {
       input,
       hasSharedTerrain,
     );
+  }
+
+  /** Release mounted multi-map child groups while preserving the shared world terrain. */
+  releaseGroupsOnly(): void {
+    for (const node of this.groups.values()) {
+      this.disposeGroupNode(node);
+    }
+    this.groups.clear();
+    this.activeEditorMapId = null;
+    this.lastSiblingSignature = '';
+    if (!this.terraConaHeightfieldOverride) {
+      this.lastRootId = null;
+    }
+    this.lastHeightfieldsByMapId.clear();
+    this.lastOverlayMetaByMapId.clear();
+  }
+
+  /**
+   * Synchronize the shared chunked world terrain WITHOUT requiring multi-map groups
+   * (e.g. Terra Cona child-map edit mode where `worldSceneGraph` is null).
+   */
+  syncStandaloneWorldTerrain(input: {
+    readonly camera: AtlasWorldCameraState;
+    readonly viewportPx: { readonly width: number; readonly height: number };
+    readonly authScopeKey?: string;
+    readonly streamingBudget?: AtlasStreamingPresetBudget;
+    readonly suspendWorldTerrain?: boolean;
+  }): void {
+    const scopeChanged =
+      input.authScopeKey !== undefined && input.authScopeKey !== this.authScopeKey;
+    if (scopeChanged) {
+      this.setAuthScope(input.authScopeKey!);
+    }
+    if (this.groups.size > 0) {
+      this.releaseGroupsOnly();
+    }
+    // Wait for caller to re-apply override after a scope purge instead of using a cleared override.
+    const override = this.terraConaHeightfieldOverride;
+    if (override) {
+      const key = `tc:${override.revisionKey}`;
+      if (this.lastTerrainSourceKey !== key || !this.worldTerrain.getSource()) {
+        this.lastTerrainSourceKey = key;
+        this.worldTerrain.invalidateMaterial();
+        this.worldTerrain.setSource(override);
+      }
+    }
+    const hasSharedTerrain = Boolean(this.worldTerrain.getSource());
+    const suspendTerrain = Boolean(input.suspendWorldTerrain);
+    this.worldTerrain.rootGroup.visible = hasSharedTerrain && !suspendTerrain;
+    if (hasSharedTerrain && !suspendTerrain) {
+      this.worldTerrain.sync({
+        camera: input.camera,
+        viewportPx: input.viewportPx,
+        authScopeKey: this.authScopeKey,
+        streamingBudget: input.streamingBudget,
+      });
+    }
   }
 
   getGroupCount(): number {

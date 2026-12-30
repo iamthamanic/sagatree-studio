@@ -48,8 +48,9 @@ export function dispatchAtlasThreeKeydown(
     return;
   }
   if (
-    targetEl?.closest?.('[role="dialog"], [data-city-blueprint-modal]') ||
-    (typeof document !== 'undefined' && document.querySelector('[data-city-blueprint-modal]'))
+    targetEl?.closest?.('[role="dialog"], [data-city-blueprint-modal], [data-city-blueprint-panel]') ||
+    (typeof document !== 'undefined' &&
+      document.querySelector('[data-city-blueprint-modal], [data-atlas-city-blueprint-mode="true"]'))
   ) {
     return;
   }

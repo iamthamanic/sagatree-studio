@@ -281,7 +281,12 @@ export function applyRuntimeStyleToMaterials(
   }
 
 export function applyRuntimeTerraConaWorldOverride(ctx: RuntimeStateContext): void {
-    const worldOverride = ctx.terraConaEnabled && ctx.mapScale === 'world';
+    if (ctx.disposed) return;
+    const worldOverride =
+      ctx.terraConaEnabled &&
+      ctx.mapScale === 'world' &&
+      ctx.look === 'outdoor' &&
+      !ctx.deepIndoorFocus;
     const userHf = worldOverride ? (ctx.doc?.heightfield ?? null) : null;
     ctx.multiMap.setTerraConaHeightfieldOverride(
       worldOverride ? buildTerraConaWorldHeightfieldSource(userHf) : null,
@@ -364,6 +369,9 @@ export function updateRuntimeStreamingAuthScopeKey(ctx: RuntimeStateContext): vo
     if (nextKey === ctx.streamingAuthScopeKey && !materialPurged) return;
     ctx.streamingAuthScopeKey = nextKey;
     ctx.multiMap.setAuthScope(nextKey, materialPurged);
+    // Defer re-applying the Terra Cona override until setSceneState / ensureRuntimeScene
+    // supplies the fresh doc for the new auth scope (prevents cross-world heightfield bleed).
+    ctx.needReapplyTerraConaOverride = true;
     ctx.lastAppliedStyleMode = null;
     ctx.sceneKey = '';
     ctx.clearRoot();
