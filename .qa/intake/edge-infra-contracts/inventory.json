@@ -29647,7 +29647,7 @@
           },
           {
             "path": "src/domains/character/avatar/index.ts",
-            "sha256": "01426957c6e98fbc09b697f01935579ff4a2ced6e9382605408818d90c410ace"
+            "sha256": "21660c28501a12d5d37d9eb7a07e5251a0bcf0f2add0b7ca1c40ccb980adda92"
           },
           {
             "path": "src/domains/character/avatar/item-avatar-fit-defaults.ts",
@@ -29723,7 +29723,7 @@
           },
           {
             "path": "src/domains/character/avatar/species-template-ingress-v1.ts",
-            "sha256": "7d23775f3ea96683f6f369e8d06e000d8df1f8811226eddc61642d6f2c5dd3cd"
+            "sha256": "647c6b3d96756a7a800fc9d548cf3da4eddd88da669f8d1d73687564cfdd2710"
           },
           {
             "path": "src/domains/character/avatar/species-template-models-v1.ts",
@@ -30971,7 +30971,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "eeb6ea9286cf2cca50b37ba57f37cc2aa53869b444eafe5f469f6d33a0828b65",
+      "sourceContractSha256": "b5773f33a8ab13768f0efdf8eb5b39723f98c5cd9f7e03b76ce875548f63b9d2",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

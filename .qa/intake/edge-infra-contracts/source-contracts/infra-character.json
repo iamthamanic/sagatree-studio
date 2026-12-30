@@ -483,7 +483,7 @@
     },
     {
       "path": "src/domains/character/avatar/index.ts",
-      "sha256": "01426957c6e98fbc09b697f01935579ff4a2ced6e9382605408818d90c410ace"
+      "sha256": "21660c28501a12d5d37d9eb7a07e5251a0bcf0f2add0b7ca1c40ccb980adda92"
     },
     {
       "path": "src/domains/character/avatar/item-avatar-fit-defaults.ts",
@@ -559,7 +559,7 @@
     },
     {
       "path": "src/domains/character/avatar/species-template-ingress-v1.ts",
-      "sha256": "7d23775f3ea96683f6f369e8d06e000d8df1f8811226eddc61642d6f2c5dd3cd"
+      "sha256": "647c6b3d96756a7a800fc9d548cf3da4eddd88da669f8d1d73687564cfdd2710"
     },
     {
       "path": "src/domains/character/avatar/species-template-models-v1.ts",
@@ -4323,9 +4323,17 @@
       "kind": "InterfaceDeclaration",
       "name": "SpeciesTemplateEditorSeedV1",
       "path": "src/domains/character/avatar/species-template-ingress-v1.ts",
-      "line": 51,
-      "endLine": 70,
+      "line": 54,
+      "endLine": 73,
       "text": "export interface SpeciesTemplateEditorSeedV1 {\n  contractVersion: typeof SPECIES_TEMPLATE_INGRESS_CONTRACT_VERSION;\n  speciesId: BaseBodySpeciesId;\n  templateId: string;\n  labelDe: string;\n  bodyFamily: CanonicalBodyFamilyId;\n  baseBodyAssetId: string;\n  morphState: SagaTreeAvatarMorphStateV1;\n  traits: Readonly<{\n    head: string;\n    ears: string;\n    hair: string;\n    clothing: string;\n    accessory?: string;\n  }>;\n  colors: Readonly<{ hair: string; skin: string; eyes?: string }>;\n  /** Ready wardrobe ids only — missing fits are omitted + warned. */\n  starterWardrobeIds: readonly StarterWearableId[];\n  warningsDe: readonly string[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AlienBodyFamilyOverrideResultV1",
+      "path": "src/domains/character/avatar/species-template-ingress-v1.ts",
+      "line": 166,
+      "endLine": 171,
+      "text": "export interface AlienBodyFamilyOverrideResultV1 {\n  bodyFamily: CanonicalBodyFamilyId;\n  morphState: SagaTreeAvatarMorphStateV1;\n  starterWardrobeIds: readonly StarterWearableId[];\n  warningsDe: readonly string[];\n}"
     },
     {
       "kind": "TypeAliasDeclaration",

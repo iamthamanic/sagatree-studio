@@ -89,51 +89,53 @@ export function AlienBodyBaseSelector({
           {t('editors.character.species.bodyBaseHint')}
         </p>
       </div>
-      <div
-        role="radiogroup"
-        aria-labelledby="alien-body-base-label"
-        aria-describedby="alien-body-base-hint"
-        data-testid="alien-body-base-selector"
-        className="grid grid-cols-1 gap-2 sm:grid-cols-3"
-      >
-        {BODY_BASE_OPTIONS.map((option, index) => {
-          const selected = value === option.family;
-          return (
-            <button
-              key={option.family}
-              ref={(el) => {
-                buttonRefs.current[index] = el;
-              }}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              tabIndex={index === activeIndex ? 0 : -1}
-              data-alien-body-base={option.family}
-              disabled={disabled}
-              onClick={() => onChange(option.family)}
-              onKeyDown={(event) => handleRadioKeyDown(event, index)}
-              className={cn(
-                'flex min-h-11 flex-col items-start justify-start rounded-md border px-3 py-2 text-left transition-colors shadow-none disabled:cursor-not-allowed disabled:opacity-50',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background',
-                selected
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border bg-secondary/40 text-foreground hover:border-accent hover:bg-accent/15',
-              )}
-            >
-              <span className="text-sm font-medium leading-tight">
-                {t(option.labelKey)}
-              </span>
-              <span
+      <div className="@container/body-base">
+        <div
+          role="radiogroup"
+          aria-labelledby="alien-body-base-label"
+          aria-describedby="alien-body-base-hint"
+          data-testid="alien-body-base-selector"
+          className="grid grid-cols-1 gap-2 @[460px]/body-base:grid-cols-3"
+        >
+          {BODY_BASE_OPTIONS.map((option, index) => {
+            const selected = value === option.family;
+            return (
+              <button
+                key={option.family}
+                ref={(el) => {
+                  buttonRefs.current[index] = el;
+                }}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                tabIndex={index === activeIndex ? 0 : -1}
+                data-alien-body-base={option.family}
+                disabled={disabled}
+                onClick={() => onChange(option.family)}
+                onKeyDown={(event) => handleRadioKeyDown(event, index)}
                 className={cn(
-                  'mt-0.5 text-xs leading-snug',
-                  selected ? 'text-primary-foreground' : 'text-muted-foreground',
+                  'flex min-h-11 min-w-0 flex-col items-start justify-start rounded-md border px-3 py-2 text-left transition-colors shadow-none disabled:cursor-not-allowed disabled:opacity-50',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background',
+                  selected
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-border bg-secondary/40 text-foreground hover:border-accent hover:bg-accent/15',
                 )}
               >
-                {t(option.hintKey)}
-              </span>
-            </button>
-          );
-        })}
+                <span className="text-sm font-medium leading-tight break-words">
+                  {t(option.labelKey)}
+                </span>
+                <span
+                  className={cn(
+                    'mt-0.5 text-xs leading-snug break-words',
+                    selected ? 'text-primary-foreground' : 'text-muted-foreground',
+                  )}
+                >
+                  {t(option.hintKey)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
