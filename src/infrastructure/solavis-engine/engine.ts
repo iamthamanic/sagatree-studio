@@ -9,9 +9,11 @@
  */
 import * as THREE from 'three';
 import {
+  detectMobileDeviceSignals,
   detectPrefersReducedMotion,
   detectSoftwareWebGlRenderer,
   getSolavisQualityProfile,
+  readSolavisQualityPreference,
   resolveSolavisQualityTier,
   type SolavisQualityProfile,
   type SolavisQualityTier,
@@ -64,14 +66,19 @@ export class SolavisEngine {
       ? config.qualityTier
       : resolveSolavisQualityTier({
           requested: requestedTier,
+          userOverride: readSolavisQualityPreference(),
           isSoftwareWebGl: this.softwareWebGl,
           prefersReducedMotion: detectPrefersReducedMotion(),
+          mobileDevice: detectMobileDeviceSignals(),
         });
 
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = config.toneMappingExposure ?? 1.0;
-    this.renderer.shadowMap.enabled = config.shadowMapEnabled ?? true;
+    this.renderer.shadowMap.enabled =
+      config.shadowMapEnabled !== undefined
+        ? config.shadowMapEnabled
+        : this.qualityTier !== 'lite';
     this.renderer.shadowMap.type = config.shadowMapType ?? THREE.PCFSoftShadowMap;
 
     const dprCap =

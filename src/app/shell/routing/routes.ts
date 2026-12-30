@@ -115,6 +115,7 @@ export type ResolvedRoute =
   | { kind: 'npc-creature-edit'; definitionId: string }
   | { kind: 'world-atlas'; worldPublicId: string }
   | { kind: 'homebrew-edit'; packPublicId: string }
+  | { kind: 'session-join-code'; joinCode: string }
   | { kind: 'saga-list' }
   | { kind: 'saga-new' }
   | {
@@ -739,6 +740,15 @@ export function resolvePathname(pathname: string): ResolvedRoute {
     return { kind: 'not-found', attemptedPath: path };
   }
 
+  // LAN / QR short-code deep link (`/join/:code`) — keep bare `/join` on ProjectJoin.
+  const joinCodeMatch = path.match(/^\/join\/([A-Za-z0-9-]{4,32})$/);
+  if (joinCodeMatch) {
+    const rawCode = decodeSegment(joinCodeMatch[1] ?? '').trim().toUpperCase();
+    if (rawCode) {
+      return { kind: 'session-join-code', joinCode: rawCode };
+    }
+  }
+
   const view = PATH_TO_VIEW.get(path);
   if (view) {
     return { kind: 'view', view };
@@ -767,6 +777,8 @@ export function routeToShellView(route: ResolvedRoute): ShellViewId {
       return 'world-atlas';
     case 'homebrew-edit':
       return 'homebrew-edit';
+    case 'session-join-code':
+      return 'session-join';
     case 'saga-list':
       return 'saga-list';
     case 'saga-new':

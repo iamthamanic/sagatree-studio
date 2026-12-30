@@ -148,7 +148,20 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
         ? rawCharacterId.trim()
         : null;
     if (!code.trim()) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
-    const joined = infra.joinSessionByCode(actorResult.actor, code, characterId);
+    let effectiveJoinCode = code;
+    const lanResolved = deps.ops?.lanAccess?.resolveCode(code);
+    if (lanResolved) {
+      if (lanResolved.kind === 'revoked') {
+        return c.json({ error: 'LAN_JOIN_REVOKED' }, 410);
+      }
+      if (lanResolved.kind === 'expired') {
+        return c.json({ error: 'LAN_JOIN_EXPIRED' }, 410);
+      }
+      if (lanResolved.kind === 'active') {
+        effectiveJoinCode = lanResolved.canonicalJoinCode;
+      }
+    }
+    const joined = infra.joinSessionByCode(actorResult.actor, effectiveJoinCode, characterId);
     if (!joined.ok) {
       return c.json(formatStructuredError(joined.error), infraStatus(joined.error));
     }

@@ -479,6 +479,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       acceptMutations: () => acceptingMutations,
       dataDirFingerprint,
       authEnabled: Boolean(config.auth),
+      defaultPort: config.port,
     });
     const health = createHealthUseCase(ops);
     const transport = createTransportUseCase({
