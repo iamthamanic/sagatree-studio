@@ -1147,7 +1147,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/body-hide-mask.ts",
-      "sha256": "dc5092b0c43e01bb67b19236e9a960d8a3d51a1cb3d310869f3032da8c856c5c"
+      "sha256": "10273f914efe67a5be72c4d30b6bd26c3cb342e0999731aea894c9f62dae408e"
     },
     {
       "path": "src/infrastructure/solavis-engine/canvas-mask-compositor.ts",
@@ -1195,7 +1195,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "5a3db99bb2fb895eb44448cb2461a4277e1699e333fc6ed01a1f505609295eb2"
+      "sha256": "ff30438b9295c10e9cc6f661bfd83050a928bd3f00031bae8792f44f74b93216"
     },
     {
       "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -7336,28 +7336,44 @@
       "text": "export interface SolavisBodyHideMaskPayload {\n  readonly vertexCount: number;\n  readonly bitsetBase64: string;\n  readonly coverUnderwear: boolean;\n}"
     },
     {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisUnderwearHideZones",
+      "path": "src/infrastructure/solavis-engine/body-hide-mask.ts",
+      "line": 18,
+      "endLine": 21,
+      "text": "export interface SolavisUnderwearHideZones {\n  readonly upper?: boolean;\n  readonly lower?: boolean;\n}"
+    },
+    {
       "kind": "TypeAliasDeclaration",
       "name": "SolavisBodyMaskRegion",
       "path": "src/infrastructure/solavis-engine/body-hide-mask.ts",
-      "line": 25,
-      "endLine": 25,
+      "line": 35,
+      "endLine": 35,
       "text": "export type SolavisBodyMaskRegion = keyof typeof SOLAVIS_BODY_MASK_REGION_BITS;"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "CachedMaskEntry",
       "path": "src/infrastructure/solavis-engine/body-hide-mask.ts",
-      "line": 141,
-      "endLine": 144,
+      "line": 153,
+      "endLine": 156,
       "text": "interface CachedMaskEntry {\n  readonly index: Uint16Array | Uint32Array;\n  readonly handsHidden: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "BoundUnderwearMeshState",
+      "path": "src/infrastructure/solavis-engine/body-hide-mask.ts",
+      "line": 158,
+      "endLine": 166,
+      "text": "interface BoundUnderwearMeshState {\n  readonly mesh: THREE.Mesh;\n  readonly originalIndex: THREE.BufferAttribute;\n  readonly workingIndex: THREE.BufferAttribute;\n  readonly triZones: Uint8Array;\n  readonly hasUpper: boolean;\n  readonly hasLower: boolean;\n  lastHideBits: number; // bit 1 = hide upper, bit 2 = hide lower, -1 = uninitialized\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "BoundBodyMeshState",
       "path": "src/infrastructure/solavis-engine/body-hide-mask.ts",
-      "line": 146,
-      "endLine": 155,
-      "text": "interface BoundBodyMeshState {\n  readonly mesh: THREE.SkinnedMesh;\n  readonly originalIndex: THREE.BufferAttribute;\n  readonly workingIndex: THREE.BufferAttribute;\n  readonly vertexCount: number;\n  readonly triRegions: Uint8Array;\n  readonly vertIsHand: Uint8Array;\n  readonly handVertCount: number;\n  readonly cachedMasks: Map<string, CachedMaskEntry>;\n}"
+      "line": 168,
+      "endLine": 178,
+      "text": "interface BoundBodyMeshState {\n  readonly mesh: THREE.SkinnedMesh;\n  readonly originalIndex: THREE.BufferAttribute;\n  readonly workingIndex: THREE.BufferAttribute;\n  readonly vertexCount: number;\n  readonly triRegions: Uint8Array;\n  readonly vertIsHand: Uint8Array;\n  readonly vertUnderwearZone: Uint8Array;\n  readonly handVertCount: number;\n  readonly cachedMasks: Map<string, CachedMaskEntry>;\n}"
     },
     {
       "kind": "InterfaceDeclaration",

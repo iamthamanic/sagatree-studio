@@ -8,10 +8,13 @@
  */
 
 import {
+  MODULAR_WARDROBE_PIECES,
   getTraitOption,
+  isAllowedModularWardrobePieceId,
   isAllowedTraitId,
   type AvatarTraitGroupId,
   type EquipmentHideRegion,
+  type ModularWardrobeSlot,
 } from '../../../domains/character/avatar';
 
 /** Opaque allowlisted key — never a free-form https URL. */
@@ -26,7 +29,12 @@ export type ModularAssetLayerKind =
   | 'outfit'
   | 'armor'
   | 'head-prop'
-  | 'cyberware';
+  | 'cyberware'
+  | 'modular-top'
+  | 'modular-outerwear'
+  | 'modular-gloves'
+  | 'modular-bottom'
+  | 'modular-boots';
 
 export interface ModularTraitAssetSpec {
   readonly id: string;
@@ -54,6 +62,8 @@ const HAIR_IDS = [
   'zero-g-float',
   'crew-cut',
   'ponytail-tech',
+  'mira-hair',
+  'oren-hair',
 ] as const;
 
 const BEARD_IDS = [
@@ -138,7 +148,7 @@ export const MODULAR_TRAIT_3D_GROUPS: readonly AvatarTraitGroupId[] = [
 
 const VALID_VARIANTS = new Set<ModularBodyVariant>(['masculine', 'feminine', 'neutral']);
 const ALLOWED_GLB_URL_RE =
-  /^\/assets\/avatars\/(traits\/(hair|beard|eyebrows|head-props|cyberware)|wearables\/outfits)\/[a-z0-9-]+\/(masculine|feminine|neutral)\.glb$/;
+  /^\/assets\/avatars\/(traits\/(hair|beard|eyebrows|head-props|cyberware)|wearables\/(outfits|modular\/(top|outerwear|gloves|bottom|boots)))\/[a-z0-9-]+\/(masculine|feminine|neutral)\.glb$/;
 
 const NON_ARMOR_CATEGORIES = new Set([
   'weapon',
@@ -271,6 +281,32 @@ export function resolveModularHornAssetSpec(
   };
 }
 
+const MODULAR_HIDE_REGIONS_BY_SLOT: Readonly<Record<ModularWardrobeSlot, readonly EquipmentHideRegion[]>> = {
+  top: ['torso'],
+  outerwear: ['arms'],
+  gloves: ['hands'],
+  bottom: ['legs'],
+  boots: ['feet'],
+};
+
+export function resolveModularWardrobePieceSpec(
+  slot: ModularWardrobeSlot,
+  pieceId: string | null | undefined,
+): ModularTraitAssetSpec | null {
+  const id = pieceId?.trim().toLowerCase() ?? '';
+  if (!id || id === 'none' || !isAllowedModularWardrobePieceId(slot, id)) return null;
+  const hideRegions: readonly EquipmentHideRegion[] =
+    id === 'oren-brigandine' ? ['torso', 'arms'] : MODULAR_HIDE_REGIONS_BY_SLOT[slot];
+  return {
+    id,
+    groupId: 'clothing',
+    layerKind: `modular-${slot}`,
+    pathTemplate: `/assets/avatars/wearables/modular/${slot}/${id}/{variant}.glb`,
+    hideRegions,
+    isArmor: slot === 'outerwear' && id === 'oren-brigandine',
+  };
+}
+
 export function resolveModularTraitGlbUrl(
   spec: ModularTraitAssetSpec,
   variant: ModularBodyVariant,
@@ -353,6 +389,10 @@ export function listAllShippedModularAssetSpecs(): readonly ModularTraitAssetSpe
   }
   for (const id of [...ACCESSORY_PROP_IDS, ...CYBERWARE_IDS]) {
     const s = resolveModularTraitAssetSpec('accessory', id);
+    if (s) out.push(s);
+  }
+  for (const p of MODULAR_WARDROBE_PIECES) {
+    const s = resolveModularWardrobePieceSpec(p.slot, p.id);
     if (s) out.push(s);
   }
   return out;
