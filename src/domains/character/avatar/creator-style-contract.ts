@@ -7,6 +7,7 @@
 import type { AvatarMorphFaceKey } from './morph-contract';
 import type { CharacterAvatarDto } from '../domain/character.entity';
 import { validateAvatarPiercings, type AvatarPiercingItemV1 } from './piercing-contract';
+import { normalizeModularWardrobe, type AvatarModularWardrobeV1 } from './modular-wardrobe-contract';
 import {
   isCyberwareSeamPatternId,
   isEyebrowTraitId,
@@ -283,6 +284,8 @@ export interface AvatarCreatorStyleV1 {
   piercings?: readonly AvatarPiercingItemV1[];
   /** Optional baked Meshy-7.5 / artist hero face preset (Shrinkwrap delta + feathered albedo). */
   heroFacePresetId?: HeroFacePresetId;
+  /** Optional CC-11 modular single-piece wardrobe slots (`top`, `outerwear`, `gloves`, `bottom`, `boots`). */
+  wardrobe?: AvatarModularWardrobeV1;
 }
 
 const HEX_RE = /^#[0-9A-Fa-f]{6}$/;
@@ -774,6 +777,7 @@ export function validateAvatarCreatorStyle(input: unknown): AvatarCreatorStyleV1
   const hasPiercingsArray = Array.isArray(raw.piercings);
   const piercings = hasPiercingsArray ? validateAvatarPiercings(raw.piercings) : undefined;
   const heroFacePresetId = isHeroFacePresetId(raw.heroFacePresetId) ? raw.heroFacePresetId : undefined;
+  const wardrobe = normalizeModularWardrobe(raw.wardrobe);
   return {
     contractVersion: CREATOR_STYLE_CONTRACT_VERSION,
     faceTriangle,
@@ -784,6 +788,7 @@ export function validateAvatarCreatorStyle(input: unknown): AvatarCreatorStyleV1
     ...(horns ? { horns } : {}),
     ...(hasPiercingsArray ? { piercings } : {}),
     ...(heroFacePresetId ? { heroFacePresetId } : {}),
+    ...(wardrobe ? { wardrobe } : {}),
   };
 }
 

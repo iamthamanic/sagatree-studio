@@ -491,7 +491,7 @@ export class CharacterStudioRuntime {
     void this.modularTraitsRuntime.syncDesiredTraits({
       traits: effective.traits,
       beardTraitId: this.currentAvatar?.creator_style?.hair.beardTraitId ?? null, eyebrowTraitId: this.currentAvatar?.creator_style?.hair.eyebrowTraitId ?? null, hornTraitId: this.currentAvatar?.creator_style?.horns?.traitId ?? null,
-      equippedArmorOutfitId: this.equippedArmorOutfitId,
+      equippedArmorOutfitId: this.equippedArmorOutfitId, wardrobe: this.currentAvatar?.creator_style?.wardrobe,
       enabled: this.loadedModelIsFirstPartyMaster,
     });
   }
@@ -581,7 +581,7 @@ export class CharacterStudioRuntime {
     void this.modularTraitsRuntime.syncDesiredTraits({
       traits: effective.traits,
       beardTraitId: this.currentAvatar?.creator_style?.hair.beardTraitId ?? null, eyebrowTraitId: this.currentAvatar?.creator_style?.hair.eyebrowTraitId ?? null, hornTraitId: this.currentAvatar?.creator_style?.horns?.traitId ?? null,
-      equippedArmorOutfitId: this.equippedArmorOutfitId,
+      equippedArmorOutfitId: this.equippedArmorOutfitId, wardrobe: this.currentAvatar?.creator_style?.wardrobe,
       enabled: this.loadedModelIsFirstPartyMaster,
     });
   }
@@ -839,7 +839,7 @@ export class CharacterStudioRuntime {
     else this.creatorShaderRuntime.unbind();
     this.modularTraitsRuntime.syncHornStyle(avatar.creator_style?.horns);
     this.piercingRuntime.syncPiercings(isFirstPartyMaster ? resolveEffectiveAvatarPiercings(avatar.creator_style?.piercings, effective.traits.accessory ?? avatar.traits.accessory) : []);
-    void this.modularTraitsRuntime.syncDesiredTraits({ traits: effective.traits, beardTraitId: avatar.creator_style?.hair.beardTraitId ?? null, eyebrowTraitId: avatar.creator_style?.hair.eyebrowTraitId ?? null, hornTraitId: avatar.creator_style?.horns?.traitId ?? null, equippedArmorOutfitId: this.equippedArmorOutfitId, enabled: isFirstPartyMaster });
+    void this.modularTraitsRuntime.syncDesiredTraits({ traits: effective.traits, beardTraitId: avatar.creator_style?.hair.beardTraitId ?? null, eyebrowTraitId: avatar.creator_style?.hair.eyebrowTraitId ?? null, hornTraitId: avatar.creator_style?.horns?.traitId ?? null, equippedArmorOutfitId: this.equippedArmorOutfitId, wardrobe: avatar.creator_style?.wardrobe, enabled: isFirstPartyMaster });
     if (isFirstPartyMaster) { applyMorphStateToRoot({ root, morph: this.pendingMorph ?? avatar.morph ?? { body: {}, face: {}, age: 0 }, speciesId: this.currentSpeciesId, earsTraitId: effective.traits.ears ?? avatar.traits.ears ?? null, faceTriangle: avatar.creator_style?.faceTriangle, suppressBodyHeight: true }); this.modularTraitsRuntime.syncMorphState(this.pendingMorph ?? avatar.morph ?? { body: {}, face: {}, age: 0 }, this.currentSpeciesId, avatar.creator_style?.faceTriangle); this.piercingRuntime.update(); }
     this.applyViewportOutfitVisibility(); this.solavisLook.syncModeAndLighting(this.lookOpts());
   }

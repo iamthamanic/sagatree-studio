@@ -33,7 +33,7 @@ import { drawHairGradient } from './avatar-creator-shader-pbr-maps';
 
 const SCULPTED_OPAQUE_HAIR_RE = /^(?:hair_3d_|beard_3d_|hair_eyebrow_)/i;
 const HAIR_CARD_MATERIAL_RE = /^(?:hair_card_|beard_card_)/i;
-const MESHY_HAIR_MATERIAL_RE = /^hair_meshy_/i;
+const MESHY_HAIR_MATERIAL_RE = /^(?:hair_meshy_.*|mat_[a-z0-9-]+-hair)$/i;
 
 export function isMeshyHairMaterial(mat: THREE.Material): boolean {
   const name = mat.name ?? '';

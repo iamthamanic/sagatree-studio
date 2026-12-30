@@ -76,6 +76,12 @@ const expectedHairCards = [
   'hair/topknot/masculine',
   'hair/topknot/feminine',
   'hair/topknot/neutral',
+  'hair/mira-hair/masculine',
+  'hair/mira-hair/feminine',
+  'hair/mira-hair/neutral',
+  'hair/oren-hair/masculine',
+  'hair/oren-hair/feminine',
+  'hair/oren-hair/neutral',
 ];
 const expectedBeardCards = [
   'beard/beard-full/masculine',
@@ -97,17 +103,17 @@ for (const entry of manifest.assets) {
       assert.ok(bytes <= 3 * 1024 * 1024, `${key} exceeds 3 MiB (${bytes} B)`);
       assert.equal(entry.license, 'Meshy-Generated-Commercial', `${key} must be Meshy-Generated-Commercial`);
       assert.equal(gltf.asset?.extras?.sagatree?.provenance, 'meshy-generated', `${key} GLB provenance mismatch`);
-      assert.ok((entry.sources ?? []).some((s) => s.startsWith('meshy-7.5-hero-')), `${key} missing meshy-7.5-hero- source`);
+      assert.ok((entry.sources ?? []).some((s) => /^meshy-7\.5-(hero|modular)-/.test(s)), `${key} missing meshy-7.5-hero-/modular- source`);
       assert.ok((gltf.extensionsUsed ?? []).includes('EXT_meshopt_compression'), `${key} missing EXT_meshopt_compression`);
       assert.ok(
         (gltf.materials ?? []).some(
           (m) =>
-            /^Hair_Meshy_/i.test(m.name ?? '') &&
+            /^(?:Hair_Meshy_|Mat_[a-z0-9-]+-hair)/i.test(m.name ?? '') &&
             (m.alphaMode ?? 'OPAQUE') === 'OPAQUE' &&
             m.normalTexture &&
             m.pbrMetallicRoughness?.metallicRoughnessTexture,
         ),
-        `${key} missing opaque Hair_Meshy_* material with PBR maps`,
+        `${key} missing opaque Hair_Meshy_*/Mat_*-hair material with PBR maps`,
       );
       assert.ok(
         (gltf.meshes ?? []).some((m) => (m.primitives ?? []).some((p) => (p.targets?.length ?? 0) >= 1)),
