@@ -57,6 +57,8 @@ export type TerraConaBuildingPickHit = {
   readonly gmNote?: string;
   readonly rotationRad: number;
   readonly scale: number;
+  readonly scaleX?: number;
+  readonly scaleZ?: number;
   readonly isCustom: boolean;
   readonly hasOverride: boolean;
   readonly worldX: number;
@@ -85,6 +87,8 @@ type ResolvedRenderItem = {
   readonly localZ: number;
   readonly rotationRad: number;
   readonly scale: number;
+  readonly scaleX?: number;
+  readonly scaleZ?: number;
   readonly footprintRadius: number;
   readonly isCustom: boolean;
   readonly hasOverride: boolean;

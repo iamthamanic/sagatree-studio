@@ -14,6 +14,7 @@ import type { AtlasPortalTransitionState } from './AtlasPortalTransitionOverlay'
 import { AtlasThreeOverlays } from './AtlasThreeOverlays';
 import { useAtlasThreePointerHandlers } from './useAtlasThreePointerHandlers';
 import { useAtlasThreeRoadSpline } from './useAtlasThreeRoadSpline';
+import { useAtlasThreeZoneAndProps } from './useAtlasThreeZoneAndProps';
 import {
   defaultSpanForScale,
   type AtlasThreeToolId,
@@ -230,6 +231,7 @@ export function AtlasThreeWorkstation({
     handleRestoreTerraConaBuilding,
     handlePlaceCustomTerraConaBuildingRef,
     handleUpdateTerraConaBuildingRef,
+    stretchBlockedReason,
   } = useAtlasThreeTerraConaEdits({
     doc,
     docRef,
@@ -523,6 +525,7 @@ export function AtlasThreeWorkstation({
   }, [cameraMode, handleUnifiedZoomAtScreen]);
 
   const road = useAtlasThreeRoadSpline({ runtimeRef, canvasRef, doc, docRef, activeTool, activeFloorLevel, terraConaEnabled, mapScale, canEdit, isPlayerView, onCommitDocRef });
+  const zoneProps = useAtlasThreeZoneAndProps({ runtimeRef, canvasRef, doc, docRef, activeTool, activeFloorLevel, terraConaEnabled, mapScale, canEdit, isPlayerView, onCommitDocRef });
   const { handlePointerDown, handlePointerMove, handlePointerUp, handlePointerCancel } =
     useAtlasThreePointerHandlers({
       runtimeRef, canvasRef, dragRef, docRef, canEdit, canEditRef, activeTool, activeToolRef,
@@ -611,6 +614,7 @@ export function AtlasThreeWorkstation({
           onContextMenu={(e) => e.preventDefault()}
           onPointerDown={(ev) => {
             if (activeToolRef.current === 'road' && road.handleCanvasPointerDown(ev)) return;
+            if ((activeToolRef.current === 'zone' || activeToolRef.current === 'prop') && zoneProps.handleCanvasPointerDown(ev)) return;
             if (activeToolRef.current === 'eraser' && canvasRef.current && runtimeRef.current) {
               const r = canvasRef.current.getBoundingClientRect();
               const px = ev.clientX - r.left; const py = ev.clientY - r.top;
@@ -620,11 +624,13 @@ export function AtlasThreeWorkstation({
           }}
           onPointerMove={(ev) => {
             if (activeToolRef.current === 'road' && road.handleCanvasPointerMove(ev)) return;
+            if ((activeToolRef.current === 'zone' || activeToolRef.current === 'prop') && zoneProps.handleCanvasPointerMove(ev)) return;
             handlePointerMove(ev);
           }}
           onPointerUp={handlePointerUp}
           onDoubleClick={(ev) => {
             if (activeToolRef.current === 'road' && road.handleCanvasDoubleClick()) return;
+            if (activeToolRef.current === 'zone' && zoneProps.handleCanvasDoubleClick()) return;
             const rt = runtimeRef.current;
             const canvas = canvasRef.current;
             const pickToolOk = activeToolRef.current === 'hand' || activeToolRef.current === 'select';
@@ -846,6 +852,7 @@ export function AtlasThreeWorkstation({
                     canEdit={canEdit}
                     isPlayerView={isPlayerView}
                     isMoving={movingBuildingId === selectedTerraConaBuilding.buildingId}
+                    stretchBlockedReason={stretchBlockedReason}
                     onClose={() => {
                       setMovingBuildingId(null);
                       setSelectedTerraConaBuilding(null);
@@ -887,7 +894,7 @@ export function AtlasThreeWorkstation({
                     prefabVariantId: ts.prefabVariantId, setPrefabVariantId: ts.setPrefabVariantId,
                     prefabSeed: ts.prefabSeed, setPrefabSeed: ts.setPrefabSeed,
                     stampSize: ts.stampSize, setStampSize: ts.setStampSize,
-                    prefabAngleDeg: ts.prefabAngleDeg, setPrefabAngleDeg: ts.setPrefabAngleDeg, road,
+                    prefabAngleDeg: ts.prefabAngleDeg, setPrefabAngleDeg: ts.setPrefabAngleDeg, road, zoneProps,
                   }}
                   playAndInspectors={{
                     activeTool, activeFloorLevel, terraConaEnabled, activePlaceId, mapPins,

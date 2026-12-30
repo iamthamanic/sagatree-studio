@@ -277,7 +277,7 @@ export function toTerraConaPickHit(ctx: TerraConaPickingContext,
         : item.landmark
           ? 3.2
           : 2.1;
-    const worldScale = Math.max(ctx.tmpScale.x, ctx.tmpScale.z);
+    const worldScale = Math.max(Math.abs(ctx.tmpScale.x), Math.abs(ctx.tmpScale.z));
     const radiusWu = Math.max(1.6, assetRadius * worldScale);
     const worldPos = ctx.tmpPos.clone();
     const meta = getTerraConaAssetPhysicalMeta(item.assetId);
@@ -299,6 +299,8 @@ export function toTerraConaPickHit(ctx: TerraConaPickingContext,
       ...(item.interiorSecretForPlayers !== undefined ? { interiorSecretForPlayers: item.interiorSecretForPlayers } : {}),
       rotationRad: item.rotationRad,
       scale: item.scale,
+      ...(item.scaleX !== undefined ? { scaleX: item.scaleX } : {}),
+      ...(item.scaleZ !== undefined ? { scaleZ: item.scaleZ } : {}),
       isCustom: item.isCustom,
       hasOverride: item.hasOverride,
       worldX: item.worldX,
@@ -490,6 +492,8 @@ export function resolveTerraConaOverrideItems(ctx: TerraConaPickingContext,
         localZ,
         rotationRad: ov?.rotationRad !== undefined ? ov.rotationRad : item.rotationRad,
         scale: ov?.scale !== undefined ? ov.scale : item.scale,
+        ...(ov?.scaleX !== undefined ? { scaleX: ov.scaleX } : {}),
+        ...(ov?.scaleZ !== undefined ? { scaleZ: ov.scaleZ } : {}),
         footprintRadius: item.footprintRadius,
         isCustom: false,
         hasOverride: Boolean(ov),

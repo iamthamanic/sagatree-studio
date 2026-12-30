@@ -438,6 +438,8 @@ export type PlinthPlacement = {
   readonly rotationRad: number;
   readonly radiusWu: number;
   readonly depthWu: number;
+  readonly scaleX?: number;
+  readonly scaleZ?: number;
   readonly stylePack?: string;
 };
 
@@ -462,7 +464,7 @@ export function mountCityFoundationPlinths(args: {
     const d = Math.max(1.8, p.depthWu);
     dummy.position.set(p.x, p.y - 0.01, p.z);
     dummy.rotation.set(0, p.rotationRad, 0);
-    dummy.scale.set(r, d, r);
+    dummy.scale.set(r * (p.scaleX ?? 1), d, r * (p.scaleZ ?? 1));
     dummy.updateMatrix();
     mesh.setMatrixAt(i, dummy.matrix);
   }

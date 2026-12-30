@@ -257,6 +257,8 @@ export function buildAtlasProductGeometryPlan(
   }
 
   for (const obj of doc.objects) {
+    // Dedicated Solavis street-prop meshes render these in 3D; keep them in `doc.objects` for 2D.
+    if (obj.streetPropKind) continue;
     const canonicalKind = byId.get(obj.id) ?? null;
     const isFootprint =
       canonicalKind === 'building_footprint' || obj.type === 'haus' || obj.type === 'turm';

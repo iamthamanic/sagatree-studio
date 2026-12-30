@@ -5367,6 +5367,18 @@ function checkAtlasSplineRoadsSnapPreview() {
   );
 }
 
+function checkAtlasZonePlannerStylesStretchProps() {
+  console.log('Atlas zone planner (#1500/#1485 Slice 2): road/polygon zones, GM-edit protection, 12 Meshy style packs, X/Z stretch + clip guard, 6 street props, Zero-Spoiler, Solavis dispose...');
+  execFileSync(
+    process.execPath,
+    ['scripts/atlas-zone-planner-styles-stretch-props.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 function checkSecurityGuardrailsSuite() {
   console.log('Security Guardrails (#1494): static checks, route policy, IDOR/role ignore, persistent auth lockout & validatedUpload...');
   execFileSync(
@@ -5403,6 +5415,7 @@ checkAtlasCityGroundStreetsBlockfront();
 checkAtlasRegionalArchitectureKit();
 checkAtlasCityPlacementAndVolcano();
 checkAtlasSplineRoadsSnapPreview();
+checkAtlasZonePlannerStylesStretchProps();
 checkCityBlueprintUi();
 checkLore01LorekeeperUpgrade();
 checkLorekeeperUxOverhaul();

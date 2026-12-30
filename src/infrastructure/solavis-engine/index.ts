@@ -366,3 +366,14 @@ export {
   type SolavisRoadSplinePreviewSpec,
   type SolavisRoadVergeKind,
 } from './world-road-spline-preview';
+
+export {
+  SolavisZonePropPreview,
+  buildSolavisCommittedStreetPropsGroup,
+  disposeSolavisCommittedStreetPropsGroup,
+  type SolavisCommittedStreetPropInput,
+  type SolavisPropTreeAssets,
+  type SolavisStreetPropKind,
+  type SolavisZonePreviewLot,
+  type SolavisZonePropPreviewSpec,
+} from './world-zone-prop-preview';

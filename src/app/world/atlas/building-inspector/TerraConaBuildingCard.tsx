@@ -45,6 +45,7 @@ export function TerraConaBuildingCard({
   onToggleMoveMode,
   onBatchStart,
   onBatchEnd,
+  stretchBlockedReason,
 }: TerraConaBuildingCardProps) {
   const { t, locale } = useLocale();
   const idPrefix = useId();
@@ -226,6 +227,7 @@ export function TerraConaBuildingCard({
           hit={hit}
           isPersisted={isPersisted}
           isMoving={isMoving}
+          stretchBlockedReason={stretchBlockedReason}
           onUpdate={onUpdate}
           onToggleMoveMode={onToggleMoveMode}
           onStartSliderBatch={startSliderBatch}

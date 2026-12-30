@@ -22,6 +22,7 @@ import type { AtlasThreeScenePlan } from './atlas-three-scene';
 import type { AtlasThreeRuntimeConfig } from './atlas-three-runtime-shaders';
 import type { AtlasThreeTerrainBrushSpec } from './atlas-three-terrain-brush';
 import type { AtlasThreeRoadSplinePreviewSpec } from './atlas-three-road-spline-preview';
+import type { AtlasThreeZonePropPreviewSpec } from './atlas-three-zone-prop-preview';
 
 export type RuntimeFlight = {
   readonly from: AtlasThreeCameraView;
@@ -490,5 +491,28 @@ export function setRuntimeRoadSplinePreview(
       return 0;
     });
   ctx.envRig.roadSplinePreview.update(spec, sampleY);
+  ctx.renderDirty = true;
+}
+
+export function setRuntimeZonePropPreview(
+  ctx: RuntimeViewportContext,
+  spec: AtlasThreeZonePropPreviewSpec | null,
+): void {
+  if (ctx.disposed) return;
+  if (!spec) {
+    if (ctx.envRig.zonePropPreview.group.visible) {
+      ctx.envRig.zonePropPreview.hide();
+      ctx.renderDirty = true;
+    }
+    return;
+  }
+  const sampleY =
+    spec.sampleY ??
+    ((wx: number, wz: number): number => {
+      if (ctx.worldMaps.length > 0) return ctx.multiMap.getActiveEditorElevationY(wx, wz);
+      if (ctx.terraConaEnabled && ctx.mapScale === 'world') return sampleTerraConaReliefElevation(wx, wz);
+      return 0;
+    });
+  ctx.envRig.zonePropPreview.update(spec, sampleY);
   ctx.renderDirty = true;
 }

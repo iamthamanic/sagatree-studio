@@ -355,11 +355,12 @@ function isSegmentRevealedByRawFog(
   return false;
 }
 
-function getRowFloorLevel(row: Record<string, unknown>): number {
-  return typeof row.floorLevel === 'number' && Number.isFinite(row.floorLevel)
-    ? Math.round(row.floorLevel)
-    : 0;
+function parseFloorNum(v: unknown): number | null {
+  if (typeof v === 'number' && Number.isFinite(v)) return Math.round(v);
+  if (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v))) return Math.round(Number(v));
+  return null;
 }
+function getRowFloorLevel(row: Record<string, unknown>): number { return parseFloorNum(row.floorLevel) ?? 0; }
 
 function isRoomRevealedByRawFog(
   fog: RawFogState,
@@ -472,9 +473,8 @@ export function redactUnifiedCanvasForParty(raw: unknown): unknown {
       if (!floor || typeof floor !== 'object' || Array.isArray(floor)) continue;
       const f = floor as Record<string, unknown>;
       if (coercePgBoolean(f.secret, false) === true) {
-        if (typeof f.level === 'number' && Number.isFinite(f.level)) {
-          secretFloorLevels.add(Math.round(f.level));
-        }
+        const fl = parseFloorNum(f.level);
+        if (fl !== null) secretFloorLevels.add(fl);
         continue;
       }
       visibleFloors.push(floor);
@@ -552,15 +552,18 @@ export function redactUnifiedCanvasForParty(raw: unknown): unknown {
     : undefined;
 
   const sanitizedAtmosphere = sanitizeAtmosphereForParty(doc.atmosphere);
-  const sanitizedTerraConaEdits = sanitizeTerraConaEditsForParty(doc.terraConaEdits);
+  const { visibleZones: sanitizedDistrictZones, hiddenBuildingIds } = partitionDistrictZonesForParty(doc.districtZones, secretFloorLevels, fogEnforced ? rawFog : null);
+  const sanitizedTerraConaEdits = sanitizeTerraConaEditsForParty(doc.terraConaEdits, hiddenBuildingIds);
   const {
     atmosphere: _droppedAtmosphere,
     terraConaEdits: _droppedTerraConaEdits,
+    districtZones: _droppedDistrictZones,
     referenceImage: rawRefImage,
     ...docWithoutAtmosphere
   } = doc;
   void _droppedAtmosphere;
   void _droppedTerraConaEdits;
+  void _droppedDistrictZones;
   // ATL2-P01 (#1238): reference images are GM-only unless explicitly revealed (`playerVisible: true`).
   const visibleReferenceImage = sanitizeReferenceImageForParty(rawRefImage);
 
@@ -581,6 +584,7 @@ export function redactUnifiedCanvasForParty(raw: unknown): unknown {
     ...(sanitizedFog ? { fogOfWar: sanitizedFog } : {}),
     ...(sanitizedAtmosphere !== undefined ? { atmosphere: sanitizedAtmosphere } : {}),
     ...(sanitizedTerraConaEdits !== undefined ? { terraConaEdits: sanitizedTerraConaEdits } : {}),
+    ...(sanitizedDistrictZones !== undefined ? { districtZones: sanitizedDistrictZones } : {}),
     ...(visibleReferenceImage ? { referenceImage: visibleReferenceImage } : {}),
   };
 }
@@ -634,40 +638,62 @@ function sanitizeReferenceImageForParty(raw: unknown): Record<string, unknown> |
 }
 
 const PARTY_TC_RESERVED_KEYS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype', 'toString', 'valueOf', 'hasOwnProperty']);
-const PARTY_TC_OVERRIDE_KEYS: ReadonlySet<string> = new Set(['id', 'deleted', 'x', 'z', 'rotationRad', 'scale', 'assetId', 'customName']);
-const PARTY_TC_CUSTOM_KEYS: ReadonlySet<string> = new Set(['id', 'assetId', 'x', 'z', 'rotationRad', 'scale', 'capital', 'realm', 'landmark', 'customName']);
+const PARTY_TC_OVERRIDE_KEYS: ReadonlySet<string> = new Set(['id', 'deleted', 'x', 'z', 'rotationRad', 'scale', 'scaleX', 'scaleZ', 'assetId', 'customName']);
+const PARTY_TC_CUSTOM_KEYS: ReadonlySet<string> = new Set(['id', 'assetId', 'x', 'z', 'rotationRad', 'scale', 'scaleX', 'scaleZ', 'capital', 'realm', 'landmark', 'customName']);
 const PARTY_TC_ROOT_KEYS: ReadonlySet<string> = new Set(['coordScaleVersion', 'overrides', 'customBuildings']);
-
+const PARTY_ZONE_KEYS: ReadonlySet<string> = new Set(['id', 'name', 'mode', 'points', 'snappedRoadId', 'stylePack', 'density', 'buildingIds', 'floorLevel']);
+const PARTY_ZONE_MODES: ReadonlySet<string> = new Set(['road_strip', 'polygon']);
+const PARTY_ZONE_DENSITIES: ReadonlySet<string> = new Set(['sparse', 'balanced', 'dense']);
+function isZonePointsValid(raw: unknown): raw is readonly (readonly [number, number])[] {
+  return Array.isArray(raw) && raw.length >= 2 && raw.length <= 64 && raw.every((p) => Array.isArray(p) && p.length >= 2 && isFiniteNum(p[0]) && isFiniteNum(p[1]));
+}
+function isZoneRevealedByFog(fog: RawFogState, pts: readonly (readonly [number, number])[], fl: number): boolean {
+  let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
+  for (const p of pts) { if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0]; if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1]; }
+  return isBoundsRevealedByRawFog(fog, minX, minY, maxX, maxY, fl);
+}
+function partitionDistrictZonesForParty(raw: unknown, secretFloorLevels: ReadonlySet<number>, fog: RawFogState | null): { visibleZones: unknown[] | undefined; hiddenBuildingIds: Set<string> } {
+  const hiddenBuildingIds = new Set<string>();
+  if (!Array.isArray(raw)) return { visibleZones: undefined, hiddenBuildingIds };
+  const out: Record<string, unknown>[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+    const z = entry as Record<string, unknown>;
+    const bids = Array.isArray(z.buildingIds) ? z.buildingIds.filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 96 && !PARTY_TC_RESERVED_KEYS.has(id)) : [];
+    const fl = getRowFloorLevel(z);
+    const idOk = typeof z.id === 'string' && z.id.length > 0 && z.id.length <= 96 && !PARTY_TC_RESERVED_KEYS.has(z.id) && !UNIFIED_SECRET_IDS.has(z.id);
+    const zPts = z.points;
+    const hidden = !idOk || coercePgBoolean(z.secret, false) === true || secretFloorLevels.has(fl) || !isZonePointsValid(zPts) || (fog !== null && !isZoneRevealedByFog(fog, zPts, fl));
+    if (hidden) { for (const id of bids) hiddenBuildingIds.add(id); continue; }
+    if (!PARTY_ZONE_MODES.has(String(z.mode)) || !PARTY_ZONE_DENSITIES.has(String(z.density)) || typeof z.stylePack !== 'string') continue;
+    const clean: Record<string, unknown> = { id: z.id, mode: z.mode, points: zPts.map((p) => [p[0], p[1]]), stylePack: z.stylePack, density: z.density, buildingIds: bids };
+    if (Object.hasOwn(z, 'name') && typeof z.name === 'string') clean.name = z.name.trim().slice(0, 64);
+    if (Object.hasOwn(z, 'snappedRoadId') && typeof z.snappedRoadId === 'string' && !PARTY_TC_RESERVED_KEYS.has(z.snappedRoadId)) clean.snappedRoadId = z.snappedRoadId.slice(0, 96);
+    if (Object.hasOwn(z, 'floorLevel') && fl !== 0) clean.floorLevel = fl;
+    out.push(clean);
+  }
+  return { visibleZones: out.length > 0 ? out : undefined, hiddenBuildingIds };
+}
 function isValidPartyTcFieldValue(field: string, value: unknown): boolean {
   if (field === 'deleted' || field === 'landmark') return typeof value === 'boolean';
-  if (field === 'x' || field === 'z' || field === 'rotationRad' || field === 'scale') {
-    return isFiniteNum(value);
-  }
+  if (field === 'scaleX' || field === 'scaleZ') return isFiniteNum(value) && value >= 0.55 && value <= 2.2;
+  if (field === 'x' || field === 'z' || field === 'rotationRad' || field === 'scale') return isFiniteNum(value);
   return typeof value === 'string';
 }
-
-function sanitizeTerraConaEditsForParty(raw: unknown): Record<string, unknown> | undefined {
+function sanitizeTerraConaEditsForParty(raw: unknown, hiddenZoneBuildingIds?: ReadonlySet<string>): Record<string, unknown> | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const r = raw as Record<string, unknown>;
   const overrides: Record<string, unknown> = {};
   if (r.overrides && typeof r.overrides === 'object' && !Array.isArray(r.overrides)) {
     for (const [k, v] of Object.entries(r.overrides as Record<string, unknown>)) {
-      if (PARTY_TC_RESERVED_KEYS.has(k)) continue;
-      if (!v || typeof v !== 'object' || Array.isArray(v)) continue;
-      const o = v as Record<string, unknown>;
-      const clean: Record<string, unknown> = {};
-      let hasData = false;
+      if (PARTY_TC_RESERVED_KEYS.has(k) || !v || typeof v !== 'object' || Array.isArray(v)) continue;
+      const o = v as Record<string, unknown>; const clean: Record<string, unknown> = {}; let hasData = false;
       for (const field of PARTY_TC_OVERRIDE_KEYS) {
-        if (field === 'id') continue;
-        if (o[field] !== undefined && isValidPartyTcFieldValue(field, o[field])) {
-          clean[field] = o[field];
-          hasData = true;
-        }
+        if (field === 'id' || !Object.hasOwn(o, field)) continue;
+        if (o[field] !== undefined && isValidPartyTcFieldValue(field, o[field])) { clean[field] = o[field]; hasData = true; }
       }
-      // Drop empty no-op overrides (e.g. GM-note-only) so players don't learn which buildings were annotated.
       if (!hasData) continue;
-      clean.id = typeof o.id === 'string' && o.id === k ? o.id : k;
-      overrides[k] = clean;
+      clean.id = Object.hasOwn(o, 'id') && typeof o.id === 'string' && o.id === k ? o.id : k; overrides[k] = clean;
     }
   }
   const customBuildings: unknown[] = [];
@@ -675,19 +701,12 @@ function sanitizeTerraConaEditsForParty(raw: unknown): Record<string, unknown> |
     for (const item of r.customBuildings) {
       if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
       const b = item as Record<string, unknown>;
+      if (typeof b.id === 'string' && hiddenZoneBuildingIds?.has(b.id)) continue;
       const clean: Record<string, unknown> = {};
       for (const field of PARTY_TC_CUSTOM_KEYS) {
-        if (b[field] !== undefined && isValidPartyTcFieldValue(field, b[field])) {
-          clean[field] = b[field];
-        }
+        if (Object.hasOwn(b, field) && b[field] !== undefined && isValidPartyTcFieldValue(field, b[field])) clean[field] = b[field];
       }
-      if (
-        typeof clean.id === 'string' &&
-        !PARTY_TC_RESERVED_KEYS.has(clean.id) &&
-        typeof clean.assetId === 'string'
-      ) {
-        customBuildings.push(clean);
-      }
+      if (typeof clean.id === 'string' && !PARTY_TC_RESERVED_KEYS.has(clean.id) && typeof clean.assetId === 'string') customBuildings.push(clean);
     }
   }
   if (Object.keys(overrides).length === 0 && customBuildings.length === 0) return undefined;
@@ -921,13 +940,26 @@ export function partyPayloadLeaksSecrets(payload: {
     const rawFloors = (canvas as Record<string, unknown>).floors;
     if (Array.isArray(rawFloors)) {
       for (const fl of rawFloors) {
-        if (fl && typeof fl === 'object' && !Array.isArray(fl)) {
-          if (coercePgBoolean((fl as Record<string, unknown>).secret, false) === true) return true;
-        }
+        if (fl && typeof fl === 'object' && !Array.isArray(fl) && coercePgBoolean((fl as Record<string, unknown>).secret, false) === true) return true;
       }
     }
     const rawFog = parseRawFog((canvas as Record<string, unknown>).fogOfWar);
     const fogEnforced = Boolean(rawFog && rawFog.enabled && rawFog.defaultHidden);
+    const rawZones = (canvas as Record<string, unknown>).districtZones;
+    if (rawZones !== undefined) {
+      if (!Array.isArray(rawZones)) return true;
+      for (const z of rawZones) {
+        if (!z || typeof z !== 'object' || Array.isArray(z)) return true;
+        const zr = z as Record<string, unknown>;
+        if (coercePgBoolean(zr.secret, false) === true || typeof zr.id !== 'string' || PARTY_TC_RESERVED_KEYS.has(zr.id) || UNIFIED_SECRET_IDS.has(zr.id)) return true;
+        if (!isZonePointsValid(zr.points) || !PARTY_ZONE_MODES.has(String(zr.mode)) || !PARTY_ZONE_DENSITIES.has(String(zr.density))) return true;
+        if (fogEnforced && rawFog && !isZoneRevealedByFog(rawFog, zr.points, getRowFloorLevel(zr))) return true;
+        if (Object.hasOwn(zr, 'name') && zr.name !== undefined && typeof zr.name !== 'string') return true;
+        if (Object.hasOwn(zr, 'snappedRoadId') && zr.snappedRoadId !== undefined && (typeof zr.snappedRoadId !== 'string' || PARTY_TC_RESERVED_KEYS.has(zr.snappedRoadId))) return true;
+        if (Object.hasOwn(zr, 'buildingIds') && zr.buildingIds !== undefined && (!Array.isArray(zr.buildingIds) || zr.buildingIds.some((id) => typeof id !== 'string' || PARTY_TC_RESERVED_KEYS.has(id)))) return true;
+        for (const zk of Object.keys(zr)) { if (!PARTY_ZONE_KEYS.has(zk)) return true; }
+      }
+    }
     const wallById = new Map<string, Record<string, unknown>>();
     const wallList = (canvas as Record<string, unknown>).walls;
     if (Array.isArray(wallList)) {
