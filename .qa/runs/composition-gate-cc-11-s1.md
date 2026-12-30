@@ -1,7 +1,7 @@
 # Composition Gate — cc-11-s1
 
-- HEAD_SHA: 1b607a1df8252fcec4a18f5d2cead95b575d0567
-- BASE_SHA: b977230a98063e9731bd23a91f24156eec4d7b15
+- HEAD_SHA: 22dad6dda595332dcd0354a6aaadc22ce27ad97c
+- BASE_SHA: 5d4ebf145ce6bc8a0eecc1f8a84d07be882d75fe
 - Date: 2026-12-30
 - Verdict: CLEAR
 - Acceptance tier: real-product-e2e
