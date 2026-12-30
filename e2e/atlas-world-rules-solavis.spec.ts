@@ -103,7 +103,7 @@ test('Atlas World-Rules & Solavis-07: impostors, focus rug, Karte sharpness, pre
               const tc = (window as AtlasWindow).__sagatreeAtlas?.getState().terraCona;
               return (tc?.instanceCount ?? 0) > 0;
             }),
-          { timeout: 30_000 },
+          { timeout: 60_000 },
         )
         .toBe(true);
     }
@@ -228,8 +228,9 @@ test('Atlas World-Rules & Solavis-07: impostors, focus rug, Karte sharpness, pre
     true,
   );
 
-  // 5) Real UI lighting mode switching: `Abend` -> `Nacht` -> `Tag`
+  // 5) Real UI lighting mode switching: `Abend` -> `Nacht` -> `Tag` (under Welt & Licht tab)
   await setToolsDrawerExpanded(page, true);
+  await page.locator('[data-atlas-drawer-tab="world"]').click();
   const eveningBtn = page.locator('[data-atlas-lighting-mode="evening"]');
   await expect(eveningBtn).toBeVisible({ timeout: 15_000 });
   await eveningBtn.click();

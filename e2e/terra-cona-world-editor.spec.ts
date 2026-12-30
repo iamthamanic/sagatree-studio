@@ -144,6 +144,7 @@ test('Terra Cona building editor (54 assets, rename/swap/rotate/scale/move/delet
     const toolsBtn = page.getByRole('button', { name: 'Werkzeuge', exact: true });
     await expect(toolsBtn).toBeVisible({ timeout: 30_000 });
     await toolsBtn.click();
+    await page.locator('[data-atlas-drawer-tab="city"]').click();
 
     const lib = page.locator('[data-terra-cona-asset-library]');
     await expect(lib).toBeVisible({ timeout: 15_000 });
