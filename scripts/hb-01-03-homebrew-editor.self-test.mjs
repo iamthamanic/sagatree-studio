@@ -4,7 +4,7 @@
  * Geisterjäger reference tests, and real SQLite + Hono HTTP security/IDOR tests.
  * Location: scripts/hb-01-03-homebrew-editor.self-test.mjs
  */
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -284,6 +284,18 @@ const editIdx = routesSrc.indexOf('/^\\/library\\/homebrew\\/([^/]+)\\/edit$/');
 const tabFallbackIdx = routesSrc.indexOf('const libraryTabMatch = path.match(/^\\/library\\/([^/]+)$/);');
 assert(editIdx > 0 && tabFallbackIdx > editIdx, '/library/homebrew/:id/edit resolves before /library/:tab fallback');
 assert(libraryRoutesSrc.includes("homebrew: 'homebrew'"), 'homebrew tab segment registered');
+
+// 5b. UI/UX static guardrails: zero native <select>, zero raw snake_case target labels, zero lucide-react, zero shadow-sm
+const hbUiDir = join(root, 'src/app/library/homebrew');
+const hbUiFiles = readdirSync(hbUiDir).filter((f) => f.endsWith('.ts') || f.endsWith('.tsx'));
+assert(hbUiFiles.length >= 10, 'expected homebrew UI files present');
+for (const file of hbUiFiles) {
+  const src = readFileSync(join(hbUiDir, file), 'utf8');
+  assert(!/<select\b/.test(src), `native <select> forbidden in src/app/library/homebrew/${file}`);
+  assert(!/>(?:hostile_or_object|self_or_trigger|declared_plausible_target)</.test(src), `raw snake_case target group UI label forbidden in ${file}`);
+  assert(!src.includes('lucide-react'), `lucide-react forbidden in ${file}`);
+  assert(!/\bshadow-sm\b/.test(src), `shadow-sm forbidden in ${file} (matte flat surfaces)`);
+}
 
 // 6. Real SQLite + Hono HTTP security, IDOR, V1 immutability & saga release tests
 const work = mkdtempSync(join(tmpdir(), 'hb01-'));

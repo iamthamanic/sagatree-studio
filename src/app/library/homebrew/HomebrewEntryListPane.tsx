@@ -1,5 +1,5 @@
 /**
- * HomebrewEntryListPane — Left pane: searchable/filterable pack entries + Core template copy modal (HB-03).
+ * HomebrewEntryListPane — Left pane: Radix filters, visual entry rows & Core template modal (HB-03).
  * Location: src/app/library/homebrew/HomebrewEntryListPane.tsx
  */
 import { useMemo, useState } from 'react';
@@ -7,10 +7,14 @@ import {
   ArrowDown,
   ArrowUp,
   Copy,
-  LockSimple,
+  Crown,
+  Funnel,
+  GraduationCap,
   MagnifyingGlass,
   Plus,
+  Sparkle,
   Trash,
+  TreasureChest,
 } from '@phosphor-icons/react';
 import {
   SAGATREE_CORE_CATALOG_V01,
@@ -29,7 +33,21 @@ import {
   DialogTitle,
 } from '../../../shared/ui/dialog';
 import { Input } from '../../../shared/ui/input';
-import { createBlankEntry, supportBadgeClasses } from './homebrewUiHelpers';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectItemText,
+  SelectTrigger,
+  SelectValue,
+} from '../../../shared/ui/select';
+import {
+  HomebrewActionChip,
+  HomebrewEntryIconSlot,
+  HomebrewOriginChip,
+  HomebrewSupportChip,
+} from './HomebrewVisualWidgets';
+import { createBlankEntry, getRankRoman, supportDotClass } from './homebrewUiHelpers';
 
 export interface HomebrewEntryListPaneProps {
   readonly entries: readonly HomebrewEntry[];
@@ -123,44 +141,106 @@ export function HomebrewEntryListPane({
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-        <select
-          aria-label={t('homebrew.editor.kindLabel')}
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-1">
+        <Select
           value={kindFilter}
-          onChange={(e) => setKindFilter(e.target.value as 'all' | HomebrewEntryKind)}
-          className="min-h-11 rounded-md border border-border bg-input px-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+          onValueChange={(val) => setKindFilter(val as 'all' | HomebrewEntryKind)}
         >
-          <option value="all">{t('homebrew.filter.allKinds')}</option>
-          <option value="ability">{t('homebrew.kind.ability')}</option>
-          <option value="specialization">{t('homebrew.kind.specialization')}</option>
-          <option value="item_rule">{t('homebrew.kind.item_rule')}</option>
-        </select>
+          <SelectTrigger
+            aria-label={t('homebrew.editor.kindLabel')}
+            data-homebrew-filter-kind
+            className="min-h-11 bg-input text-xs"
+          >
+            <span className="flex min-w-0 items-center gap-2 truncate">
+              <Funnel className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+              <SelectValue />
+            </span>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">
+              <Funnel className="size-3.5" aria-hidden />
+              <SelectItemText>{t('homebrew.filter.allKinds')}</SelectItemText>
+            </SelectItem>
+            <SelectItem value="ability">
+              <Sparkle className="size-3.5 text-primary" aria-hidden />
+              <SelectItemText>{t('homebrew.kind.ability')}</SelectItemText>
+            </SelectItem>
+            <SelectItem value="specialization">
+              <GraduationCap className="size-3.5 text-accent" aria-hidden />
+              <SelectItemText>{t('homebrew.kind.specialization')}</SelectItemText>
+            </SelectItem>
+            <SelectItem value="item_rule">
+              <TreasureChest className="size-3.5 text-primary" aria-hidden />
+              <SelectItemText>{t('homebrew.kind.item_rule')}</SelectItemText>
+            </SelectItem>
+          </SelectContent>
+        </Select>
 
-        <select
-          aria-label={t('homebrew.filter.allSupport')}
+        <Select
           value={supportFilter}
-          onChange={(e) => setSupportFilter(e.target.value as 'all' | HomebrewSupportTier)}
-          className="min-h-11 rounded-md border border-border bg-input px-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+          onValueChange={(val) => setSupportFilter(val as 'all' | HomebrewSupportTier)}
         >
-          <option value="all">{t('homebrew.filter.allSupport')}</option>
-          <option value="auto">{t('homebrew.support.auto')}</option>
-          <option value="gm_decision">{t('homebrew.support.gm_decision')}</option>
-          <option value="unsupported">{t('homebrew.support.unsupported')}</option>
-        </select>
+          <SelectTrigger
+            aria-label={t('homebrew.filter.allSupport')}
+            data-homebrew-filter-support
+            className="min-h-11 bg-input text-xs"
+          >
+            <span className="flex min-w-0 items-center gap-2 truncate">
+              <span
+                className={`size-2 shrink-0 rounded-full ${
+                  supportFilter === 'all' ? 'bg-muted-foreground' : supportDotClass(supportFilter)
+                }`}
+                aria-hidden
+              />
+              <SelectValue />
+            </span>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">
+              <span className="size-2 rounded-full bg-muted-foreground" aria-hidden />
+              <SelectItemText>{t('homebrew.filter.allSupport')}</SelectItemText>
+            </SelectItem>
+            <SelectItem value="auto">
+              <span className="size-2 rounded-full bg-primary" aria-hidden />
+              <SelectItemText>{t('homebrew.support.auto')}</SelectItemText>
+            </SelectItem>
+            <SelectItem value="gm_decision">
+              <span className="size-2 rounded-full bg-accent" aria-hidden />
+              <SelectItemText>{t('homebrew.support.gm_decision')}</SelectItemText>
+            </SelectItem>
+            <SelectItem value="unsupported">
+              <span className="size-2 rounded-full bg-destructive" aria-hidden />
+              <SelectItemText>{t('homebrew.support.unsupported')}</SelectItemText>
+            </SelectItem>
+          </SelectContent>
+        </Select>
 
-        <select
-          aria-label={t('homebrew.editor.rankLabel')}
-          value={rankFilter}
-          onChange={(e) => setRankFilter(e.target.value)}
-          className="min-h-11 rounded-md border border-border bg-input px-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-        >
-          <option value="all">{t('homebrew.filter.allRanks')}</option>
-          {[1, 2, 3, 4, 5].map((rank) => (
-            <option key={rank} value={String(rank)}>
-              {t('homebrew.filter.rankLabel', { rank })}
-            </option>
-          ))}
-        </select>
+        <Select value={rankFilter} onValueChange={setRankFilter}>
+          <SelectTrigger
+            aria-label={t('homebrew.editor.rankLabel')}
+            data-homebrew-filter-rank
+            className="min-h-11 bg-input text-xs"
+          >
+            <span className="flex min-w-0 items-center gap-2 truncate">
+              <Crown className="size-3.5 shrink-0 text-accent" aria-hidden />
+              <SelectValue />
+            </span>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">
+              <Crown className="size-3.5" aria-hidden />
+              <SelectItemText>{t('homebrew.filter.allRanks')}</SelectItemText>
+            </SelectItem>
+            {([1, 2, 3, 4, 5] as const).map((rank) => (
+              <SelectItem key={rank} value={String(rank)}>
+                <span className="font-mono text-xs font-bold">R{getRankRoman(rank)}</span>
+                <SelectItemText>
+                  {t('homebrew.filter.rankLabel', { rank })} · {t(`homebrew.rankName.${rank}`)}
+                </SelectItemText>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       <div className="max-h-[34rem] space-y-2 overflow-y-auto pr-0.5">
@@ -175,7 +255,7 @@ export function HomebrewEntryListPane({
               <div
                 key={entry.id}
                 data-homebrew-entry-row={entry.id}
-                className={`rounded-md border p-2 transition-colors ${
+                className={`rounded-lg border p-2.5 transition-colors ${
                   selected
                     ? 'border-primary bg-primary/15'
                     : 'border-border bg-secondary/40 hover:border-accent'
@@ -184,33 +264,28 @@ export function HomebrewEntryListPane({
                 <button
                   type="button"
                   onClick={() => onSelectEntry(entry.id)}
-                  className="flex min-h-11 w-full flex-col items-start gap-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="flex min-h-11 w-full items-start gap-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  <div className="flex w-full items-center justify-between gap-2">
-                    <span className="truncate text-sm font-semibold">{entry.name}</span>
-                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
-                      R{entry.rank}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                    <span className="rounded border border-border bg-card px-1.5 py-0.5 text-muted-foreground">
-                      {t(`homebrew.kind.${entry.kind}`)}
-                    </span>
-                    <span
-                      className={`rounded border px-1.5 py-0.5 ${supportBadgeClasses(entry.support)}`}
-                    >
-                      {t(`homebrew.support.${entry.support}`)}
-                    </span>
-                    {entry.readOnlyBuiltin ? (
-                      <LockSimple className="size-3.5 text-muted-foreground" aria-hidden />
-                    ) : null}
+                  <HomebrewEntryIconSlot entry={entry} size="sm" />
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-sm font-bold leading-tight">{entry.name}</span>
+                      <span className="shrink-0 rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] font-bold">
+                        R{getRankRoman(entry.rank)}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1">
+                      <HomebrewActionChip actionType={entry.cost.actionType} />
+                      <HomebrewSupportChip support={entry.support} compact />
+                      <HomebrewOriginChip entry={entry} />
+                    </div>
                   </div>
                 </button>
-                <div className="mt-1.5 flex items-center justify-between border-t border-border/60 pt-1.5">
+                <div className="mt-1.5 flex items-center justify-between border-t border-border/60 pt-1">
                   <span className="truncate font-mono text-[10px] text-muted-foreground">
                     {entry.id}
                   </span>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-0.5">
                     <Button
                       type="button"
                       variant="ghost"
@@ -270,21 +345,24 @@ export function HomebrewEntryListPane({
                 <div
                   key={item.id}
                   data-homebrew-template-row={item.id}
-                  className="flex flex-col gap-2 rounded-md border border-border bg-secondary/40 p-3 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-2 rounded-lg border border-border bg-secondary/40 p-3 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold">{item.name}</span>
-                      <span className="font-mono text-xs text-muted-foreground">{item.id}</span>
-                      <span className="inline-flex items-center gap-1 rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                        <LockSimple className="size-3" aria-hidden />
-                        {t('homebrew.catalog.readOnlyBadge')}
-                      </span>
+                  <div className="flex min-w-0 items-start gap-2.5">
+                    <HomebrewEntryIconSlot entry={item} size="sm" />
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-bold">{item.name}</span>
+                        <span className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] font-bold">
+                          R{getRankRoman(item.rank)}
+                        </span>
+                        <span className="font-mono text-xs text-muted-foreground">{item.id}</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1">
+                        <HomebrewActionChip actionType={item.cost.actionType} />
+                        <HomebrewSupportChip support={item.support} compact />
+                        <HomebrewOriginChip entry={item} />
+                      </div>
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      {item.source} · {t('homebrew.filter.rankLabel', { rank: item.rank })} ·{' '}
-                      {t(`homebrew.support.${item.support}`)}
-                    </p>
                   </div>
                   <Button
                     type="button"

@@ -135,7 +135,7 @@ export function HomebrewPackEditorScreen({
         <div
           className={
             isWide
-              ? 'grid min-w-0 grid-cols-[minmax(220px,280px)_minmax(0,1fr)_minmax(260px,330px)] items-start gap-3 xl:gap-4'
+              ? 'grid min-w-0 grid-cols-[minmax(210px,245px)_minmax(0,1fr)_minmax(250px,305px)] items-start gap-3 xl:gap-4'
               : 'min-w-0 space-y-4'
           }
         >
