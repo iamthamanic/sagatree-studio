@@ -15,6 +15,16 @@ export interface SolavisBodyHideMaskPayload {
   readonly coverUnderwear: boolean;
 }
 
+export interface SolavisUnderwearHideZones {
+  readonly upper?: boolean;
+  readonly lower?: boolean;
+}
+
+const UW_ZONE_NONE = 0;
+const UW_ZONE_UPPER = 1;
+const UW_ZONE_LOWER = 2;
+const UW_INFER_MIN_HIDDEN_VERTS = 15;
+
 export const SOLAVIS_BODY_MASK_REGION_BITS = {
   torso: 1,
   arms: 2,
@@ -60,11 +70,13 @@ export function parseSolavisBodyHideMask(raw: unknown): SolavisBodyHideMaskPaylo
     return null;
   }
   if (typeof bitsetBase64 !== 'string' || bitsetBase64.length === 0) return null;
+  const maxRawB64Len = Math.ceil(MAX_BITSET_BYTES / 3) * 4 + 4096;
+  if (bitsetBase64.length > maxRawB64Len) return null;
   const clean = bitsetBase64.replace(/\s+/g, '');
   if (!/^[A-Za-z0-9+/]*={0,2}$/.test(clean) || clean.length % 4 !== 0) return null;
   const expectedBytes = Math.ceil(vertexCount / 8);
-  const expectedMaxB64 = Math.ceil(expectedBytes / 3) * 4;
-  if (clean.length > expectedMaxB64) return null;
+  const expectedExactB64 = Math.ceil(expectedBytes / 3) * 4;
+  if (clean.length !== expectedExactB64) return null;
   const coverUnderwear = Object.hasOwn(raw, 'coverUnderwear') && typeof raw.coverUnderwear === 'boolean'
     ? raw.coverUnderwear
     : true;
@@ -143,6 +155,16 @@ interface CachedMaskEntry {
   readonly handsHidden: boolean;
 }
 
+interface BoundUnderwearMeshState {
+  readonly mesh: THREE.Mesh;
+  readonly originalIndex: THREE.BufferAttribute;
+  readonly workingIndex: THREE.BufferAttribute;
+  readonly triZones: Uint8Array;
+  readonly hasUpper: boolean;
+  readonly hasLower: boolean;
+  lastHideBits: number; // bit 1 = hide upper, bit 2 = hide lower, -1 = uninitialized
+}
+
 interface BoundBodyMeshState {
   readonly mesh: THREE.SkinnedMesh;
   readonly originalIndex: THREE.BufferAttribute;
@@ -150,6 +172,7 @@ interface BoundBodyMeshState {
   readonly vertexCount: number;
   readonly triRegions: Uint8Array;
   readonly vertIsHand: Uint8Array;
+  readonly vertUnderwearZone: Uint8Array;
   readonly handVertCount: number;
   readonly cachedMasks: Map<string, CachedMaskEntry>;
 }
@@ -164,6 +187,7 @@ function isNailMesh(obj: THREE.Object3D): obj is THREE.Mesh {
 export class SolavisBodyHideMaskController {
   private bound: BoundBodyMeshState | null = null;
   private underwearMeshes: THREE.Mesh[] = [];
+  private boundUnderwear = new Map<THREE.Mesh, BoundUnderwearMeshState>();
   private nailMeshes: THREE.Mesh[] = [];
   private lastMaskKey = 'none';
   private disposed = false;
@@ -172,6 +196,7 @@ export class SolavisBodyHideMaskController {
     this.disposed = false;
     this.restore();
     this.bound = null;
+    this.boundUnderwear.clear();
     this.underwearMeshes = [...underwearMeshes];
     this.nailMeshes = [];
     if (bodyMesh?.parent) {
@@ -195,8 +220,18 @@ export class SolavisBodyHideMaskController {
 
     const boneRegions = bones.map((b) => regionForBoneName(b.name));
     const vertCount = pos.count;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (let v = 0; v < vertCount; v += 1) {
+      const y = pos.getY(v);
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+    const waistY = Number.isFinite(minY) && maxY > minY ? minY + 0.61 * (maxY - minY) : 1.0;
+
     const vertRegion = new Uint8Array(vertCount);
     const vertIsHand = new Uint8Array(vertCount);
+    const vertUnderwearZone = new Uint8Array(vertCount);
     let handVertCount = 0;
     for (let v = 0; v < vertCount; v += 1) {
       const idxs = [skinIdx.getX(v), skinIdx.getY(v), skinIdx.getZ(v), skinIdx.getW(v)];
@@ -216,6 +251,46 @@ export class SolavisBodyHideMaskController {
       } else {
         vertRegion[v] = bestR;
       }
+      vertUnderwearZone[v] = pos.getY(v) >= waistY ? UW_ZONE_UPPER : UW_ZONE_LOWER;
+    }
+
+    for (const uw of this.underwearMeshes) {
+      const uwIdx = uw.geometry.index;
+      const uwPos = uw.geometry.attributes.position;
+      if (!uwIdx || !uwPos || uwIdx.count < 3 || uwPos.count === 0) continue;
+      const uwTriCount = Math.floor(uwIdx.count / 3);
+      const triZones = new Uint8Array(uwTriCount);
+      let hasUpper = false;
+      let hasLower = false;
+      for (let t = 0; t < uwTriCount; t += 1) {
+        const a = uwIdx.getX(t * 3);
+        const b = uwIdx.getX(t * 3 + 1);
+        const c = uwIdx.getX(t * 3 + 2);
+        if (a >= uwPos.count || b >= uwPos.count || c >= uwPos.count) {
+          triZones[t] = UW_ZONE_NONE;
+          continue;
+        }
+        const avgY = (uwPos.getY(a) + uwPos.getY(b) + uwPos.getY(c)) / 3;
+        if (avgY >= waistY) {
+          triZones[t] = UW_ZONE_UPPER;
+          hasUpper = true;
+        } else {
+          triZones[t] = UW_ZONE_LOWER;
+          hasLower = true;
+        }
+      }
+      if (!hasUpper && !hasLower) continue;
+      const maxUwIdx = Math.max(0, uwPos.count - 1);
+      const uwBacking = maxUwIdx > 65535 ? new Uint32Array(uwIdx.count) : new Uint16Array(uwIdx.count);
+      this.boundUnderwear.set(uw, {
+        mesh: uw,
+        originalIndex: uwIdx,
+        workingIndex: new THREE.BufferAttribute(uwBacking, 1),
+        triZones,
+        hasUpper,
+        hasLower,
+        lastHideBits: -1,
+      });
     }
 
     const triCount = Math.floor(index.count / 3);
@@ -245,19 +320,22 @@ export class SolavisBodyHideMaskController {
       vertexCount: vertCount,
       triRegions,
       vertIsHand,
+      vertUnderwearZone,
       handVertCount,
       cachedMasks: new Map(),
     };
   }
 
   /**
-   * Apply either an exact per-vertex `bodyHideMask` bitset or fallback coarse `hideRegions`.
-   * Always returns whether base underwear should remain hidden.
+   * Apply one or more exact per-vertex `bodyHideMask` bitsets (bitwise OR) or fallback coarse `hideRegions`.
+   * Always returns whether any base underwear zone (upper bra / lower briefs) is hidden.
    */
   apply(args: {
     readonly regions: readonly string[];
     readonly mask?: SolavisBodyHideMaskPayload | null;
+    readonly masks?: readonly (SolavisBodyHideMaskPayload | null | undefined)[];
     readonly cacheKey?: string;
+    readonly underwearZones?: SolavisUnderwearHideZones;
   }): boolean {
     if (this.disposed) return false;
     let maskBits = 0;
@@ -267,17 +345,65 @@ export class SolavisBodyHideMaskController {
       }
     }
 
-    const validVertexMask =
-      this.bound && args.mask && args.mask.vertexCount === this.bound.vertexCount
-        ? args.mask
-        : null;
-    const coverUnderwear = validVertexMask
-      ? validVertexMask.coverUnderwear
-      : Boolean(maskBits & (SOLAVIS_BODY_MASK_REGION_BITS.torso | SOLAVIS_BODY_MASK_REGION_BITS.legs));
-
-    for (const uw of this.underwearMeshes) {
-      uw.visible = !coverUnderwear;
+    const rawMasks = args.masks?.filter(
+      (m): m is SolavisBodyHideMaskPayload => m != null,
+    );
+    const candidates: SolavisBodyHideMaskPayload[] = [];
+    if (this.bound) {
+      if (rawMasks && rawMasks.length > 0) {
+        candidates.push(...rawMasks);
+      } else if (args.mask) {
+        candidates.push(args.mask);
+      }
     }
+
+    const decodedMasks: Array<{ payload: SolavisBodyHideMaskPayload; bytes: Uint8Array }> = [];
+    if (this.bound) {
+      const expectedBytes = Math.ceil(this.bound.vertexCount / 8);
+      for (const m of candidates) {
+        if (m.vertexCount !== this.bound.vertexCount) continue;
+        const decoded = decodeSolavisBodyHideMaskBitset(m);
+        if (!decoded || decoded.length !== expectedBytes) continue;
+        decodedMasks.push({ payload: m, bytes: decoded });
+      }
+    }
+    const hasVertexMasks = decodedMasks.length > 0;
+    let hideUpper = false;
+    let hideLower = false;
+    if (args.underwearZones) {
+      hideUpper = Boolean(args.underwearZones.upper);
+      hideLower = Boolean(args.underwearZones.lower);
+    } else {
+      if (hasVertexMasks && this.bound) {
+        const uz = this.bound.vertUnderwearZone;
+        const vc = this.bound.vertexCount;
+        for (const d of decodedMasks) {
+          if (!d.payload.coverUnderwear) continue;
+          let hiddenUpper = 0;
+          let hiddenLower = 0;
+          for (let v = 0; v < vc; v += 1) {
+            if (((d.bytes[v >> 3] ?? 0) & (1 << (v & 7))) === 0) continue;
+            if (uz[v] === UW_ZONE_UPPER) hiddenUpper += 1;
+            else if (uz[v] === UW_ZONE_LOWER) hiddenLower += 1;
+          }
+          if (hiddenUpper >= UW_INFER_MIN_HIDDEN_VERTS) hideUpper = true;
+          if (hiddenLower >= UW_INFER_MIN_HIDDEN_VERTS) hideLower = true;
+          if (hiddenUpper < UW_INFER_MIN_HIDDEN_VERTS && hiddenLower < UW_INFER_MIN_HIDDEN_VERTS) {
+            hideUpper = true;
+            hideLower = true;
+          }
+        }
+      }
+      if (maskBits & SOLAVIS_BODY_MASK_REGION_BITS.torso) {
+        hideUpper = true;
+        if (!hasVertexMasks) hideLower = true;
+      }
+      if (maskBits & SOLAVIS_BODY_MASK_REGION_BITS.legs) {
+        hideLower = true;
+      }
+    }
+    const coverUnderwear = hideUpper || hideLower;
+    this.applyUnderwearVisibility(hideUpper, hideLower);
 
     const state = this.bound;
     if (!state) {
@@ -286,9 +412,13 @@ export class SolavisBodyHideMaskController {
       return coverUnderwear;
     }
 
+    const rawCacheKey = args.cacheKey ?? '';
     const fallbackKey = maskBits === 0 ? 'none' : `r:${maskBits}`;
-    let nextKey = validVertexMask
-      ? `v:${args.cacheKey ?? ''}:${hashString64Hex(validVertexMask.bitsetBase64)}:${validVertexMask.bitsetBase64.length}`
+    const nextKey = hasVertexMasks
+      ? `v:${maskBits}:${rawCacheKey.length}:${rawCacheKey}:${decodedMasks
+          .map((d) => `${hashString64Hex(d.payload.bitsetBase64)}_${d.payload.bitsetBase64.length}`)
+          .sort()
+          .join('|')}`
       : fallbackKey;
 
     if (nextKey === 'none') {
@@ -308,55 +438,41 @@ export class SolavisBodyHideMaskController {
       const kept: number[] = [];
       let handsHidden = false;
 
-      if (validVertexMask) {
-        const bits = decodeSolavisBodyHideMaskBitset(validVertexMask);
-        if (!bits) {
-          // Malformed bitset: fail safe to coarse region key (never alias under vertex key).
-          if (fallbackKey === 'none') {
-            if (this.lastMaskKey !== 'none') {
-              state.mesh.geometry.setIndex(state.originalIndex);
-              state.mesh.geometry.setDrawRange(0, Infinity);
-              this.lastMaskKey = 'none';
-            }
-            for (const nm of this.nailMeshes) nm.visible = true;
-            return coverUnderwear;
+      if (hasVertexMasks) {
+        const expectedBytes = Math.ceil(state.vertexCount / 8);
+        const bits = new Uint8Array(decodedMasks[0].bytes);
+        for (let mi = 1; mi < decodedMasks.length; mi += 1) {
+          const other = decodedMasks[mi].bytes;
+          for (let bi = 0; bi < expectedBytes; bi += 1) {
+            bits[bi] |= other[bi];
           }
-          nextKey = fallbackKey;
-          cached = state.cachedMasks.get(nextKey);
-          if (!cached) {
-            cached = {
-              index: this.buildRegionIndexArray(state, maskBits),
-              handsHidden: false,
-            };
-            this.cacheMask(state, nextKey, cached);
-          }
-        } else {
-          let hiddenHands = 0;
-          if (state.handVertCount > 0) {
-            for (let v = 0; v < state.vertexCount; v += 1) {
-              if (state.vertIsHand[v] && ((bits[v >> 3] ?? 0) & (1 << (v & 7))) !== 0) {
-                hiddenHands += 1;
-              }
-            }
-            handsHidden = hiddenHands / state.handVertCount > 0.5;
-          }
-          for (let t = 0; t < triCount; t += 1) {
-            const i = t * 3;
-            const a = src[i];
-            const b = src[i + 1];
-            const c = src[i + 2];
-            if (a >= state.vertexCount || b >= state.vertexCount || c >= state.vertexCount) continue;
-            const aHidden = ((bits[a >> 3] ?? 0) & (1 << (a & 7))) !== 0;
-            const bHidden = ((bits[b >> 3] ?? 0) & (1 << (b & 7))) !== 0;
-            const cHidden = ((bits[c >> 3] ?? 0) & (1 << (c & 7))) !== 0;
-            if (aHidden || bHidden || cHidden) continue;
-            kept.push(a, b, c);
-          }
-          const maxIndex = Math.max(0, state.vertexCount - 1);
-          const nextArr = maxIndex > 65535 ? new Uint32Array(kept) : new Uint16Array(kept);
-          cached = { index: nextArr, handsHidden };
-          this.cacheMask(state, nextKey, cached);
         }
+        let hiddenHands = 0;
+        if (state.handVertCount > 0) {
+          for (let v = 0; v < state.vertexCount; v += 1) {
+            if (state.vertIsHand[v] && ((bits[v >> 3] ?? 0) & (1 << (v & 7))) !== 0) {
+              hiddenHands += 1;
+            }
+          }
+          handsHidden = hiddenHands / state.handVertCount > 0.5;
+        }
+        for (let t = 0; t < triCount; t += 1) {
+          if (maskBits !== 0 && (state.triRegions[t] & maskBits) !== 0) continue;
+          const i = t * 3;
+          const a = src[i];
+          const b = src[i + 1];
+          const c = src[i + 2];
+          if (a >= state.vertexCount || b >= state.vertexCount || c >= state.vertexCount) continue;
+          const aHidden = ((bits[a >> 3] ?? 0) & (1 << (a & 7))) !== 0;
+          const bHidden = ((bits[b >> 3] ?? 0) & (1 << (b & 7))) !== 0;
+          const cHidden = ((bits[c >> 3] ?? 0) & (1 << (c & 7))) !== 0;
+          if (aHidden || bHidden || cHidden) continue;
+          kept.push(a, b, c);
+        }
+        const maxIndex = Math.max(0, state.vertexCount - 1);
+        const nextArr = maxIndex > 65535 ? new Uint32Array(kept) : new Uint16Array(kept);
+        cached = { index: nextArr, handsHidden };
+        this.cacheMask(state, nextKey, cached);
       } else {
         cached = {
           index: this.buildRegionIndexArray(state, maskBits),
@@ -402,12 +518,72 @@ export class SolavisBodyHideMaskController {
     return maxIndex > 65535 ? new Uint32Array(kept) : new Uint16Array(kept);
   }
 
+  private applyUnderwearVisibility(hideUpper: boolean, hideLower: boolean): void {
+    const bits = (hideUpper ? UW_ZONE_UPPER : 0) | (hideLower ? UW_ZONE_LOWER : 0);
+    for (const uw of this.underwearMeshes) {
+      const uwState = this.boundUnderwear.get(uw);
+      if (!uwState) {
+        uw.visible = !(hideUpper || hideLower);
+        continue;
+      }
+      if (uwState.lastHideBits === bits) continue;
+      uwState.lastHideBits = bits;
+      if (hideUpper && hideLower) {
+        uw.visible = false;
+        continue;
+      }
+      if (!hideUpper && !hideLower) {
+        uw.geometry.setIndex(uwState.originalIndex);
+        uw.geometry.setDrawRange(0, Infinity);
+        uw.visible = true;
+        continue;
+      }
+      if (!uwState.hasUpper) {
+        uw.geometry.setIndex(uwState.originalIndex);
+        uw.geometry.setDrawRange(0, Infinity);
+        uw.visible = !hideLower;
+        continue;
+      }
+      if (!uwState.hasLower) {
+        uw.geometry.setIndex(uwState.originalIndex);
+        uw.geometry.setDrawRange(0, Infinity);
+        uw.visible = !hideUpper;
+        continue;
+      }
+      const src = uwState.originalIndex.array;
+      const dst = uwState.workingIndex.array as Uint16Array | Uint32Array;
+      let outLen = 0;
+      for (let t = 0; t < uwState.triZones.length; t += 1) {
+        const z = uwState.triZones[t];
+        if ((z & bits) !== 0) continue;
+        const i = t * 3;
+        dst[outLen++] = src[i];
+        dst[outLen++] = src[i + 1];
+        dst[outLen++] = src[i + 2];
+      }
+      if (outLen === 0) {
+        uw.visible = false;
+      } else {
+        uwState.workingIndex.needsUpdate = true;
+        uw.geometry.setIndex(uwState.workingIndex);
+        uw.geometry.setDrawRange(0, outLen);
+        uw.visible = true;
+      }
+    }
+  }
+
   restore(): void {
     if (this.bound) {
       this.bound.mesh.geometry.setIndex(this.bound.originalIndex);
       this.bound.mesh.geometry.setDrawRange(0, Infinity);
     }
     for (const uw of this.underwearMeshes) {
+      const uwState = this.boundUnderwear.get(uw);
+      if (uwState) {
+        uw.geometry.setIndex(uwState.originalIndex);
+        uw.geometry.setDrawRange(0, Infinity);
+        uwState.lastHideBits = 0;
+      }
       uw.visible = true;
     }
     for (const nm of this.nailMeshes) {
@@ -419,9 +595,11 @@ export class SolavisBodyHideMaskController {
   reset(): void {
     this.restore();
     if (this.bound) {
+      delete this.bound.mesh.userData.solavisOriginalIndex;
       this.bound.cachedMasks.clear();
       this.bound = null;
     }
+    this.boundUnderwear.clear();
     this.underwearMeshes = [];
     this.nailMeshes = [];
   }

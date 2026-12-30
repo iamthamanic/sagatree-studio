@@ -38,6 +38,8 @@ try {
     'buzz-undercut/feminine', 'buzz-undercut/masculine', 'buzz-undercut/neutral',
     'dwarf-braids/feminine', 'dwarf-braids/masculine', 'dwarf-braids/neutral',
     'long/feminine', 'long/masculine', 'long/neutral',
+    'mira-hair/feminine', 'mira-hair/masculine', 'mira-hair/neutral',
+    'oren-hair/feminine', 'oren-hair/masculine', 'oren-hair/neutral',
     'ponytail-tech/feminine', 'ponytail-tech/masculine', 'ponytail-tech/neutral',
     'short/feminine', 'short/masculine',
     'topknot/feminine', 'topknot/masculine', 'topknot/neutral',
@@ -54,17 +56,17 @@ try {
       assert.ok(bytes <= 3 * 1024 * 1024, `${entry.path} exceeds 3 MiB (${bytes} B)`);
       assert.equal(entry.license, 'Meshy-Generated-Commercial', `${entry.path} must be Meshy-Generated-Commercial`);
       assert.equal(gltf.asset?.extras?.sagatree?.provenance, 'meshy-generated', `${entry.path} GLB provenance mismatch`);
-      assert.ok((entry.sources ?? []).some((s) => s.startsWith('meshy-7.5-hero-')), `${entry.path} missing meshy-7.5-hero- source`);
+      assert.ok((entry.sources ?? []).some((s) => /^meshy-7\.5-(hero|modular)-/.test(s)), `${entry.path} missing meshy-7.5-hero-/modular- source`);
       assert.ok((gltf.extensionsUsed ?? []).includes('EXT_meshopt_compression'), `${entry.path} missing EXT_meshopt_compression`);
       assert.ok(
         (gltf.materials ?? []).some(
           (m) =>
-            /^Hair_Meshy_/i.test(m.name ?? '') &&
+            (/^(Hair_Meshy_|Mat_[a-z0-9-]+-hair)/i.test(m.name ?? '')) &&
             (m.alphaMode ?? 'OPAQUE') === 'OPAQUE' &&
             m.normalTexture &&
             m.pbrMetallicRoughness?.metallicRoughnessTexture,
         ),
-        `${entry.path} missing opaque Hair_Meshy_* material with PBR maps`,
+        `${entry.path} missing opaque Hair_Meshy_*/Mat_*-hair material with PBR maps`,
       );
       assert.ok(
         (gltf.meshes ?? []).some((m) => (m.primitives ?? []).some((p) => (p.targets?.length ?? 0) >= 1)),
@@ -214,10 +216,12 @@ try {
   const brenna = refMod.buildReferenceCharacterAppearance('tc-ch-brenna-steelsong');
   const selino = refMod.buildReferenceCharacterAppearance('tc-ch-selino-drae');
 
-  assert.equal(mira.avatar.traits.hair, 'short');
+  assert.equal(mira.avatar.traits.hair, 'mira-hair');
   assert.equal(mira.avatar.traits.clothing, 'mira-coat');
-  assert.equal(oren.avatar.traits.hair, 'buzz-undercut');
+  assert.equal(mira.avatar.creator_style.wardrobe.outerwear, 'mira-petrol-coat');
+  assert.equal(oren.avatar.traits.hair, 'oren-hair');
   assert.equal(oren.avatar.traits.clothing, 'oren-brigandine');
+  assert.equal(oren.avatar.creator_style.wardrobe.outerwear, 'oren-brigandine');
   assert.equal(brenna.avatar.traits.hair, 'dwarf-braids');
   assert.equal(brenna.avatar.traits.clothing, 'brenna-cuirass');
   assert.equal(brenna.avatar.creator_style.hair.highlightColor, '#7E4FB0');
@@ -236,6 +240,8 @@ try {
   // Exact Slice-2 unmodified snapshots for ALL 4 heroes (clothing: 'none') MUST match for non-destructive upgrade
   const legacyMira = structuredClone(mira.avatar);
   delete legacyMira.creator_style.heroFacePresetId;
+  delete legacyMira.creator_style.wardrobe;
+  legacyMira.traits.hair = 'short';
   legacyMira.traits.clothing = 'none';
   legacyMira.morph.face = {
     browHeight: -0.14, lipFullness: -0.22, mouthWidth: -0.12, eyeSize: 0.16,
@@ -248,6 +254,7 @@ try {
 
   const legacyOren = structuredClone(oren.avatar);
   delete legacyOren.creator_style.heroFacePresetId;
+  delete legacyOren.creator_style.wardrobe;
   legacyOren.traits.clothing = 'none';
   legacyOren.traits.hair = 'short';
   legacyOren.morph.body.chestMuscle = 0.72;

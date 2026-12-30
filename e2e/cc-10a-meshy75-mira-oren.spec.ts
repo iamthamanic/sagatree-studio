@@ -20,8 +20,8 @@ const HEROES = [
     name: 'Mira Kelisan',
     slug: 'mira-kelisan',
     requiredAssets: [
-      '/assets/avatars/wearables/outfits/mira-coat/feminine.glb',
-      '/assets/avatars/traits/hair/short/feminine.glb',
+      '/assets/avatars/wearables/modular/outerwear/mira-petrol-coat/feminine.glb',
+      '/assets/avatars/traits/hair/mira-hair/feminine.glb',
       '/assets/avatars/species/hero-faces/mira-kelisan-face-delta.json',
       '/assets/avatars/species/hero-faces/mira-kelisan-face-albedo.webp',
     ],
@@ -30,8 +30,8 @@ const HEROES = [
     name: 'Oren Vandark',
     slug: 'oren-vandark',
     requiredAssets: [
-      '/assets/avatars/wearables/outfits/oren-brigandine/masculine.glb',
-      '/assets/avatars/traits/hair/buzz-undercut/masculine.glb',
+      '/assets/avatars/wearables/modular/outerwear/oren-brigandine/masculine.glb',
+      '/assets/avatars/traits/hair/oren-hair/masculine.glb',
       '/assets/avatars/species/hero-faces/oren-vandark-face-delta.json',
       '/assets/avatars/species/hero-faces/oren-vandark-face-albedo.webp',
     ],
@@ -74,6 +74,13 @@ async function waitForReadyCanvas(page: Page) {
   return viewer.locator('canvas').first();
 }
 
+async function flushFrames(page: Page) {
+  await expect(page.getByTestId('avatar-canvas-error')).toHaveCount(0);
+  await page.evaluate(
+    () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+  );
+}
+
 async function orbitHorizontally(page: Page, deltaX: number) {
   const canvas = page.locator('[data-avatar-surface="sheet"] canvas').first();
   const box = await canvas.boundingBox();
@@ -82,25 +89,25 @@ async function orbitHorizontally(page: Page, deltaX: number) {
   const sy = box.y + box.height * 0.5;
   await page.mouse.move(sx, sy);
   await page.mouse.down();
-  const steps = 12;
+  const steps = 4;
   for (let i = 1; i <= steps; i += 1) {
     await page.mouse.move(sx + (deltaX * i) / steps, sy);
   }
   await page.mouse.up();
-  await page.waitForTimeout(350);
-  await waitForReadyCanvas(page);
+  await page.waitForTimeout(150);
+  await flushFrames(page);
 }
 
 async function frameFull(page: Page) {
   await page.getByTestId('avatar-camera-frame-full').click();
-  await page.waitForTimeout(450);
-  await waitForReadyCanvas(page);
+  await page.waitForTimeout(200);
+  await flushFrames(page);
 }
 
 async function frameFace(page: Page) {
   await page.getByTestId('avatar-camera-frame-face').click();
-  await page.waitForTimeout(450);
-  await waitForReadyCanvas(page);
+  await page.waitForTimeout(200);
+  await flushFrames(page);
 }
 
 async function openHeroByName(page: Page, targetName: string) {
@@ -125,10 +132,10 @@ async function openHeroByName(page: Page, targetName: string) {
   }, targetName);
   expect(opened, `open button missing for ${targetName}`).toBe(true);
   await expect(page.locator('#name')).toHaveValue(targetName, { timeout: 30_000 });
-  await page.getByRole('tab', { name: /^(Aussehen|Look)$/i }).click();
-  await waitForReadyCanvas(page);
-  await page.waitForTimeout(3200);
-  return waitForReadyCanvas(page);
+  await page.getByRole('tab', { name: /^(Aussehen|Look)$/i }).click({ timeout: 30_000 });
+  const canvas = await waitForReadyCanvas(page);
+  await page.waitForTimeout(800);
+  return canvas;
 }
 
 async function capturePortraitPng(page: Page, outPngName: string) {
@@ -198,7 +205,7 @@ async function measurePngDiffRatio(page: Page, a: Buffer, b: Buffer): Promise<nu
 test('CC-10A Mira & Oren Meshy-7.5 Desktop + Mobile Visual QA & LiveAct verification', async ({
   page,
 }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(360_000);
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
   const nestingWarnings: string[] = [];
@@ -276,8 +283,8 @@ test('CC-10A Mira & Oren Meshy-7.5 Desktop + Mobile Visual QA & LiveAct verifica
     await expect(baseBtn).toBeVisible({ timeout: 10_000 });
     await baseBtn.click();
     await expect(baseBtn).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
-    await page.waitForTimeout(550);
-    await waitForReadyCanvas(page);
+    await page.waitForTimeout(300);
+    await flushFrames(page);
     const undressedBuf = await canvas.screenshot({
       path: path.join(OUT_DIR, `${hero.slug}-desk-basis.png`),
     });
@@ -291,10 +298,10 @@ test('CC-10A Mira & Oren Meshy-7.5 Desktop + Mobile Visual QA & LiveAct verifica
     await outfitBtn.scrollIntoViewIfNeeded();
     await outfitBtn.click();
     await expect(outfitBtn).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(250);
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.waitForTimeout(500);
-    await waitForReadyCanvas(page);
+    await page.waitForTimeout(250);
+    await flushFrames(page);
     await frameFull(page);
     const mobileBox = await canvas.boundingBox();
     expect(mobileBox && mobileBox.width >= 260 && mobileBox.height >= 260, `${hero.name} mobile canvas too small`).toBe(true);
@@ -304,8 +311,8 @@ test('CC-10A Mira & Oren Meshy-7.5 Desktop + Mobile Visual QA & LiveAct verifica
 
     // Restore Desktop + Face Close-up + optional Portrait PNG + Active LiveAct expression test
     await page.setViewportSize({ width: 1440, height: 960 });
-    await page.waitForTimeout(450);
-    await waitForReadyCanvas(page);
+    await page.waitForTimeout(250);
+    await flushFrames(page);
     await frameFace(page);
     const faceNeutralBuf = await canvas.screenshot({
       path: path.join(OUT_DIR, `${hero.slug}-desk-face.png`),
@@ -368,8 +375,8 @@ test('CC-10A Mira & Oren Meshy-7.5 Desktop + Mobile Visual QA & LiveAct verifica
         if (win.__cc10Timer !== undefined) window.clearInterval(win.__cc10Timer);
         win.__cc10Timer = window.setInterval(() => push(performance.now()), 120);
       });
-      await page.waitForTimeout(700);
-      await waitForReadyCanvas(page);
+      await page.waitForTimeout(400);
+      await flushFrames(page);
       faceLiveBuf = await canvas.screenshot({
         path: path.join(OUT_DIR, `${hero.slug}-desk-liveact.png`),
       });

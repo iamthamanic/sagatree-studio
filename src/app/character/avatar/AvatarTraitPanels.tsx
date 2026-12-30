@@ -17,6 +17,7 @@ import {
   isLegacyHornEarsTraitId,
   listTraitOptionsForGroup,
   resolveAvatarFitCompatibility,
+  type AvatarModularWardrobeV1,
   type AvatarMorphFaceKey,
   type AvatarTraitGroupId,
   type AvatarTraitOption,
@@ -27,6 +28,7 @@ import {
 import type { TraitThumbnailGroup } from '../../../infrastructure/character/avatar/trait-asset-allowlist';
 import { InDomColorPicker } from '../../../shared/ui';
 import { AvatarEarsMorphSubpanel } from './AvatarEarsMorphSubpanel';
+import { AvatarModularWardrobeSection } from './AvatarModularWardrobeSection';
 import {
   TraitCardPicker,
   useTraitApplyController,
@@ -49,6 +51,8 @@ interface AvatarTraitPanelsProps {
   onRetryTrait?: (groupId: AvatarTraitGroupId, traitId: string) => void;
   /** When true, hair/beard/eyebrow pickers are rendered by the unified AvatarHairStudioSection. */
   omitHairSection?: boolean;
+  wardrobe?: AvatarModularWardrobeV1;
+  onWardrobeChange?: (next: AvatarModularWardrobeV1 | undefined) => void;
   onFaceMorphChange?: (patch: Partial<Record<AvatarMorphFaceKey, number>>) => void;
   onFocusRegion?: (region: 'face' | 'full') => void;
 }
@@ -122,6 +126,8 @@ export function AvatarTraitPanels({
   runtimeLoadStates,
   onRetryTrait,
   omitHairSection = false,
+  wardrobe,
+  onWardrobeChange,
   onFaceMorphChange,
   onFocusRegion,
 }: AvatarTraitPanelsProps) {
@@ -189,13 +195,13 @@ export function AvatarTraitPanels({
         const sectionTitle =
           section.id === 'features'
             ? t('editors.character.avatar.traitSectionFeaturesTitle')
-            : section.id === 'wardrobe'
+            : section.id === 'clothing'
               ? t('editors.character.avatar.traitSectionWardrobeTitle')
               : section.title;
         const sectionDesc =
           section.id === 'features'
             ? t('editors.character.avatar.traitSectionFeaturesDesc')
-            : section.id === 'wardrobe'
+            : section.id === 'clothing'
               ? t('editors.character.avatar.traitSectionWardrobeDesc')
               : section.description;
         return (
@@ -227,6 +233,15 @@ export function AvatarTraitPanels({
             ) : null}
           </div>
           <div className="grid grid-cols-1 gap-5 @[620px]/controls:grid-cols-2">
+            {section.id === 'clothing' && onWardrobeChange ? (
+              <div className="col-span-full">
+                <AvatarModularWardrobeSection
+                  wardrobe={wardrobe}
+                  onChange={onWardrobeChange}
+                  disabled={disabled}
+                />
+              </div>
+            ) : null}
             {visibleGroups.map((groupId) => {
               const traitId = selection[groupId] ?? 'none';
               const fit = createDefaultTraitFitRange({
