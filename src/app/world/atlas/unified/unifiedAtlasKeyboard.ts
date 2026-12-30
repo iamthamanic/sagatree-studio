@@ -12,6 +12,7 @@ import {
   type UnifiedCanvasMaterial,
   type UnifiedCanvasTool,
 } from '../../../../domains/world/atlas';
+import { isAtlasCityBlueprintSurfaceActive } from './atlasThreeKeyboard';
 import { uid, type DragState } from './unifiedAtlasTypes';
 
 export function dispatchUnifiedAtlasKeydown(
@@ -40,6 +41,9 @@ export function dispatchUnifiedAtlasKeydown(
     readonly onRequestSave?: () => void;
   },
 ): void {
+  if (isAtlasCityBlueprintSurfaceActive(ev.target as HTMLElement | null)) {
+    return;
+  }
   if (ctx.locateSession && ev.key === 'Escape') {
     ctx.setMarqueeLive(null);
     ctx.dragRef.current = null;
