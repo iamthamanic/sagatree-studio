@@ -1,12 +1,100 @@
 /**
- * Shared UI helpers and blank entry factory for Homebrew editor (HB-03).
+ * Shared UI helpers, balance math, and blank entry factory for Homebrew editor (HB-03).
  * Location: src/app/library/homebrew/homebrewUiHelpers.ts
  */
-import type {
-  HomebrewEntry,
-  HomebrewEntryKind,
-  HomebrewSupportTier,
+import {
+  estimateDiceAverage,
+  type HomebrewEntry,
+  type HomebrewEntryKind,
+  type HomebrewSupportTier,
 } from '../../../domains/homebrew';
+import { SAGATREE_CORE_RULESET } from '../../../domains/rules/kernel';
+
+export const RANK_ROMAN: Readonly<Record<number, string>> = Object.freeze({
+  1: 'I',
+  2: 'II',
+  3: 'III',
+  4: 'IV',
+  5: 'V',
+});
+
+export const RANK_MIN_LEVELS: Readonly<Record<number, number>> = Object.freeze({
+  1: 1,
+  2: 5,
+  3: 9,
+  4: 13,
+  5: 17,
+});
+
+export const RANK_CANONICAL_NAMES_DE: Readonly<Record<number, string>> = Object.freeze({
+  1: 'Novize',
+  2: 'Spezialist',
+  3: 'Experte',
+  4: 'Meister',
+  5: 'Legende',
+});
+
+const FALLBACK_RANK_DAMAGE_GUIDANCE: Readonly<Record<number, number>> = Object.freeze({
+  1: 5.5,
+  2: 9,
+  3: 13.5,
+  4: 18,
+  5: 22.5,
+});
+
+export type HomebrewBalanceStatus = 'ok' | 'warning' | 'outlier';
+
+export interface HomebrewBalanceMetrics {
+  readonly formula: string;
+  readonly expected: number;
+  readonly guidance: number;
+  readonly delta: number;
+  readonly ratio: number;
+  readonly status: HomebrewBalanceStatus;
+}
+
+export function getRankRoman(rank: number): string {
+  return RANK_ROMAN[rank] ?? String(rank);
+}
+
+export function getCoreRankDamageGuidance(rank: number): number {
+  const fromKernel = SAGATREE_CORE_RULESET.contentExtension?.rankDamageGuidance[rank];
+  return typeof fromKernel === 'number' && Number.isFinite(fromKernel)
+    ? fromKernel
+    : (FALLBACK_RANK_DAMAGE_GUIDANCE[rank] ?? 5.5);
+}
+
+export function computeEntryBalanceMetrics(entry: HomebrewEntry): HomebrewBalanceMetrics | null {
+  let primaryFormula: string | null = null;
+  let maxExpected: number | null = null;
+
+  for (const effect of entry.effects) {
+    if (effect.type !== 'damage') continue;
+    const avg = estimateDiceAverage(effect.formula);
+    if (avg === null) continue;
+    if (maxExpected === null || avg > maxExpected) {
+      maxExpected = avg;
+      primaryFormula = effect.formula;
+    }
+  }
+
+  if (primaryFormula === null || maxExpected === null) return null;
+
+  const guidance = getCoreRankDamageGuidance(entry.rank);
+  const delta = Math.round((maxExpected - guidance) * 10) / 10;
+  const ratio = guidance > 0 ? maxExpected / guidance : 1;
+  const status: HomebrewBalanceStatus =
+    maxExpected <= guidance ? 'ok' : maxExpected <= guidance * 1.5 ? 'warning' : 'outlier';
+
+  return {
+    formula: primaryFormula,
+    expected: maxExpected,
+    guidance,
+    delta,
+    ratio,
+    status,
+  };
+}
 
 export function supportBadgeClasses(support: HomebrewSupportTier): string {
   switch (support) {
@@ -16,6 +104,17 @@ export function supportBadgeClasses(support: HomebrewSupportTier): string {
       return 'border-accent/50 bg-accent/15 text-accent';
     case 'unsupported':
       return 'border-destructive/50 bg-destructive/15 text-destructive';
+  }
+}
+
+export function supportDotClass(support: HomebrewSupportTier): string {
+  switch (support) {
+    case 'auto':
+      return 'bg-primary';
+    case 'gm_decision':
+      return 'bg-accent';
+    case 'unsupported':
+      return 'bg-destructive';
   }
 }
 
