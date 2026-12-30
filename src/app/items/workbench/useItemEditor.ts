@@ -408,10 +408,11 @@ export function useItemEditor({
       setSaveError(payload);
       return;
     }
-    // Preserve thumbnail/icon/3d keys set outside the form (Edge upload/Meshy).
+    // Preserve thumbnail/icon/3d/equivalence keys set outside the form (Edge upload/Meshy/fork).
     if (definition?.assetKey) payload.assetKey = definition.assetKey;
     if (definition?.iconKey) payload.iconKey = definition.iconKey;
     if (definition?.model3d) payload.model3d = definition.model3d;
+    if (definition?.equivalenceGroupId) payload.equivalenceGroupId = definition.equivalenceGroupId;
     setSaving(true);
     setSaveError('');
     try {

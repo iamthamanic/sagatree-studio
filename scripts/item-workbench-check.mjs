@@ -167,6 +167,7 @@ section('6 · UX contract strings / a11y hooks');
     check(/interactionKind/.test(form) && /wearableSlot/.test(form) && /dyeProfile/.test(form), 'workbenchForm maps interaction/slot/dyeProfile');
     check(/isRuleTemplate:\s*false/.test(form), 'workbenchForm clears isRuleTemplate on draft');
     check(/selectRuleTemplate/.test(read('src/app/items/workbench/useItemEditor.ts')), 'useItemEditor exposes selectRuleTemplate');
+    check(/definition\?\.equivalenceGroupId/.test(read('src/app/items/workbench/useItemEditor.ts')), 'useItemEditor preserves equivalenceGroupId on save');
   }
   check(!/wb-basics/.test(read('src/app/items/workbench/ItemBasicsSection.tsx')), 'no Basisdaten heading');
   check(!/ItemWorkbenchStage/.test(editor), 'stage square removed');
