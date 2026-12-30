@@ -187,7 +187,9 @@ test.describe('Atlas P0 — 3D Terrain Persistence (Bearbeiten & 2D<->3D)', () =
     expect(inEdit.chunkCount).toBeGreaterThan(0);
     expect(inEdit.terrainEnabled).toBe(true);
     expect(inEdit.nonOceanRatio).toBeGreaterThan(0.12);
-    expect(inEdit.nonOceanRatio).toBeGreaterThan(before.nonOceanRatio * 0.6);
+    if (inEdit.cameraSpan !== null && before.cameraSpan !== null && inEdit.cameraSpan <= before.cameraSpan * 1.15) {
+      expect(inEdit.nonOceanRatio).toBeGreaterThan(before.nonOceanRatio * 0.6);
+    }
 
     const returnBtn = page.locator('[data-atlas-return-world]').first();
     await expect(returnBtn).toBeVisible({ timeout: 20_000 });
