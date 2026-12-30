@@ -19,7 +19,8 @@ import { useLocale } from '../../../lib/i18n';
 import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
-import { supportBadgeClasses } from './homebrewUiHelpers';
+import { AbilityEmblem } from '../../../shared/ui/icons/AbilityIcon';
+import { resolveHomebrewAbilityIconId, supportBadgeClasses } from './homebrewUiHelpers';
 
 export interface HomebrewPreviewPaneProps {
   readonly entry: HomebrewEntry | null;
@@ -168,13 +169,21 @@ export function HomebrewPreviewPane({
       {/* Action Card */}
       {entry && previewResult ? (
         <div className="space-y-3 rounded-lg border border-border bg-secondary/40 p-3.5" data-homebrew-action-card>
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <h3 className="truncate text-base font-bold">{entry.name}</h3>
-              <p className="text-xs text-muted-foreground">
-                {t(`homebrew.action.${entry.cost.actionType}`)} · {entry.target.rangeLabel} ·{' '}
-                {entry.cost.limitLabel}
-              </p>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="flex min-w-[12rem] flex-1 items-start gap-3">
+              <AbilityEmblem
+                abilityId={resolveHomebrewAbilityIconId(entry)}
+                source={entry.source}
+                sourceType={entry.sourceType}
+                rank={entry.rank}
+              />
+              <div className="min-w-0 flex-1">
+                <h3 className="truncate text-base font-bold">{entry.name}</h3>
+                <p className="text-xs text-muted-foreground">
+                  {t(`homebrew.action.${entry.cost.actionType}`)} · {entry.target.rangeLabel} ·{' '}
+                  {entry.cost.limitLabel}
+                </p>
+              </div>
             </div>
             <span
               className={`shrink-0 rounded border px-2 py-0.5 text-[11px] font-medium ${supportBadgeClasses(previewResult.support)}`}

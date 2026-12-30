@@ -38,7 +38,8 @@ import {
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
 import { Textarea } from '../../../shared/ui/textarea';
-import { createEntryId, supportBadgeClasses } from './homebrewUiHelpers';
+import { AbilityEmblem } from '../../../shared/ui/icons/AbilityIcon';
+import { createEntryId, resolveHomebrewAbilityIconId, supportBadgeClasses } from './homebrewUiHelpers';
 
 export interface HomebrewLibraryBrowserProps {
   readonly enabled: boolean;
@@ -229,6 +230,7 @@ export function HomebrewLibraryBrowser({ enabled, onOpenPack }: HomebrewLibraryB
         <Input
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
+          aria-label={t('homebrew.searchPlaceholder')}
           placeholder={t('homebrew.searchPlaceholder')}
           className="min-h-11 pl-10"
           data-homebrew-search
@@ -348,23 +350,31 @@ export function HomebrewLibraryBrowser({ enabled, onOpenPack }: HomebrewLibraryB
             {filteredCatalog.map((entry) => (
               <div
                 key={entry.id}
-                className="flex min-w-0 flex-col justify-between gap-2 rounded-lg border border-border bg-card p-3"
+                className="flex min-w-0 flex-col justify-between gap-2 rounded-lg border border-border bg-card p-3 transition-colors hover:border-accent"
               >
-                <div className="space-y-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="truncate font-semibold">{entry.name}</span>
-                    <span
-                      className={`shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-medium ${supportBadgeClasses(entry.support)}`}
-                    >
-                      {t(`homebrew.support.${entry.support}`)}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5 text-xs text-muted-foreground">
-                    <span className="font-mono">{entry.id}</span>
-                    <span>·</span>
-                    <span>{entry.source}</span>
-                    <span>·</span>
-                    <span>{t('homebrew.filter.rankLabel', { rank: entry.rank })}</span>
+                <div className="flex min-w-0 items-start gap-3">
+                  <AbilityEmblem
+                    abilityId={resolveHomebrewAbilityIconId(entry)}
+                    source={entry.source}
+                    sourceType={entry.sourceType}
+                    rank={entry.rank}
+                  />
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-start justify-between gap-1.5">
+                      <span className="truncate font-semibold">{entry.name}</span>
+                      <span
+                        className={`shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-medium ${supportBadgeClasses(entry.support)}`}
+                      >
+                        {t(`homebrew.support.${entry.support}`)}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 text-xs text-muted-foreground">
+                      <span className="font-mono">{entry.id}</span>
+                      <span>·</span>
+                      <span>{entry.source}</span>
+                      <span>·</span>
+                      <span>{t('homebrew.filter.rankLabel', { rank: entry.rank })}</span>
+                    </div>
                   </div>
                 </div>
                 <Button

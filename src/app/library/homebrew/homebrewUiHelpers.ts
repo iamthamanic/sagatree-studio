@@ -7,15 +7,30 @@ import type {
   HomebrewEntryKind,
   HomebrewSupportTier,
 } from '../../../domains/homebrew';
+import { hasAbilityIcon } from '../../../shared/ui/icons/AbilityIcon';
+
+export function resolveHomebrewAbilityIconId(
+  entry: Pick<HomebrewEntry, 'id' | 'icon' | 'origin'>,
+): string {
+  if (hasAbilityIcon(entry.icon)) return entry.icon;
+  if (hasAbilityIcon(entry.id)) return entry.id;
+  if (entry.origin.kind === 'core_catalog' || entry.origin.kind === 'template_copy') {
+    if (entry.origin.sourceEntryId && hasAbilityIcon(entry.origin.sourceEntryId)) {
+      return entry.origin.sourceEntryId;
+    }
+    return entry.origin.sourceEntryId || entry.icon;
+  }
+  return entry.icon;
+}
 
 export function supportBadgeClasses(support: HomebrewSupportTier): string {
   switch (support) {
     case 'auto':
-      return 'border-primary/40 bg-primary/15 text-primary';
+      return 'border-primary/40 bg-primary/15 text-[#085A68] dark:text-[#5CD0E3]';
     case 'gm_decision':
-      return 'border-accent/50 bg-accent/15 text-accent';
+      return 'border-accent/50 bg-accent/15 text-[#7F5109] dark:text-[#EBB95E]';
     case 'unsupported':
-      return 'border-destructive/50 bg-destructive/15 text-destructive';
+      return 'border-destructive/50 bg-destructive/15 text-[#9E2A23] dark:text-[#F28480]';
   }
 }
 

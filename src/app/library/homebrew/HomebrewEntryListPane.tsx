@@ -29,7 +29,8 @@ import {
   DialogTitle,
 } from '../../../shared/ui/dialog';
 import { Input } from '../../../shared/ui/input';
-import { createBlankEntry, supportBadgeClasses } from './homebrewUiHelpers';
+import { AbilityEmblem } from '../../../shared/ui/icons/AbilityIcon';
+import { createBlankEntry, resolveHomebrewAbilityIconId, supportBadgeClasses } from './homebrewUiHelpers';
 
 export interface HomebrewEntryListPaneProps {
   readonly entries: readonly HomebrewEntry[];
@@ -183,27 +184,38 @@ export function HomebrewEntryListPane({
               >
                 <button
                   type="button"
+                  aria-pressed={selected}
                   onClick={() => onSelectEntry(entry.id)}
-                  className="flex min-h-11 w-full flex-col items-start gap-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="group flex min-h-11 w-full items-start gap-2.5 rounded text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  <div className="flex w-full items-center justify-between gap-2">
-                    <span className="truncate text-sm font-semibold">{entry.name}</span>
-                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
-                      R{entry.rank}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                    <span className="rounded border border-border bg-card px-1.5 py-0.5 text-muted-foreground">
-                      {t(`homebrew.kind.${entry.kind}`)}
-                    </span>
-                    <span
-                      className={`rounded border px-1.5 py-0.5 ${supportBadgeClasses(entry.support)}`}
-                    >
-                      {t(`homebrew.support.${entry.support}`)}
-                    </span>
-                    {entry.readOnlyBuiltin ? (
-                      <LockSimple className="size-3.5 text-muted-foreground" aria-hidden />
-                    ) : null}
+                  <AbilityEmblem
+                    abilityId={resolveHomebrewAbilityIconId(entry)}
+                    source={entry.source}
+                    sourceType={entry.sourceType}
+                    rank={entry.rank}
+                    selected={selected}
+                    size="sm"
+                  />
+                  <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span className="truncate text-sm font-semibold">{entry.name}</span>
+                      <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                        R{entry.rank}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <span className="rounded border border-border bg-card px-1.5 py-0.5 text-muted-foreground">
+                        {t(`homebrew.kind.${entry.kind}`)}
+                      </span>
+                      <span
+                        className={`rounded border px-1.5 py-0.5 ${supportBadgeClasses(entry.support)}`}
+                      >
+                        {t(`homebrew.support.${entry.support}`)}
+                      </span>
+                      {entry.readOnlyBuiltin ? (
+                        <LockSimple className="size-3.5 text-muted-foreground" aria-hidden />
+                      ) : null}
+                    </div>
                   </div>
                 </button>
                 <div className="mt-1.5 flex items-center justify-between border-t border-border/60 pt-1.5">
@@ -252,7 +264,7 @@ export function HomebrewEntryListPane({
       </div>
 
       <Dialog open={templateOpen} onOpenChange={setTemplateOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{t('homebrew.templateModal.title')}</DialogTitle>
             <DialogDescription>{t('homebrew.templateModal.description')}</DialogDescription>
@@ -270,21 +282,29 @@ export function HomebrewEntryListPane({
                 <div
                   key={item.id}
                   data-homebrew-template-row={item.id}
-                  className="flex flex-col gap-2 rounded-md border border-border bg-secondary/40 p-3 sm:flex-row sm:items-center sm:justify-between"
+                  className="group flex flex-col gap-2 rounded-md border border-border bg-secondary/40 p-3 transition-colors hover:border-accent sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold">{item.name}</span>
-                      <span className="font-mono text-xs text-muted-foreground">{item.id}</span>
-                      <span className="inline-flex items-center gap-1 rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                        <LockSimple className="size-3" aria-hidden />
-                        {t('homebrew.catalog.readOnlyBadge')}
-                      </span>
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <AbilityEmblem
+                      abilityId={resolveHomebrewAbilityIconId(item)}
+                      source={item.source}
+                      sourceType={item.sourceType}
+                      rank={item.rank}
+                    />
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold">{item.name}</span>
+                        <span className="font-mono text-xs text-muted-foreground">{item.id}</span>
+                        <span className="inline-flex items-center gap-1 rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                          <LockSimple className="size-3" aria-hidden />
+                          {t('homebrew.catalog.readOnlyBadge')}
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {item.source} · {t('homebrew.filter.rankLabel', { rank: item.rank })} ·{' '}
+                        {t(`homebrew.support.${item.support}`)}
+                      </p>
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      {item.source} · {t('homebrew.filter.rankLabel', { rank: item.rank })} ·{' '}
-                      {t(`homebrew.support.${item.support}`)}
-                    </p>
                   </div>
                   <Button
                     type="button"
