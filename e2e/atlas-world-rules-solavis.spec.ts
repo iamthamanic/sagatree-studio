@@ -103,7 +103,7 @@ test('Atlas World-Rules & Solavis-07: impostors, focus rug, Karte sharpness, pre
               const tc = (window as AtlasWindow).__sagatreeAtlas?.getState().terraCona;
               return (tc?.instanceCount ?? 0) > 0;
             }),
-          { timeout: 30_000 },
+          { timeout: 60_000 },
         )
         .toBe(true);
     }

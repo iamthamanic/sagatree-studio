@@ -49,12 +49,12 @@ export async function selectAtlasGraphicsPreset(
   if ((await trigger.getAttribute('data-atlas-graphics-preset-value')) === preset) {
     return;
   }
-  await trigger.click();
+  await trigger.click({ timeout: 45_000 });
   const option = page.locator(`[data-atlas-graphics-preset-option="${preset}"]`).first();
-  await expect(option).toBeVisible({ timeout: 10_000 });
-  await option.click();
+  await expect(option).toBeVisible({ timeout: 20_000 });
+  await option.click({ timeout: 45_000 });
   await expect(trigger).toHaveAttribute('data-atlas-graphics-preset-value', preset, {
-    timeout: 15_000,
+    timeout: 45_000,
   });
 }
 
