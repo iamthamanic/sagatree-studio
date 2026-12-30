@@ -5171,6 +5171,14 @@ function checkCc04CharacterEffects() {
   );
   execFileSync(
     process.execPath,
+    ['scripts/cc-11-s2-modular-brenna-selino.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+  execFileSync(
+    process.execPath,
     ['scripts/cc-10b-meshy75-brenna-selino.self-test.mjs'],
     {
       cwd: root,
