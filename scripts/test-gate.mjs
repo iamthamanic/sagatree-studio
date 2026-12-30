@@ -5399,6 +5399,20 @@ function checkSecurityGuardrailsSuite() {
   );
 }
 
+function checkCommentHygieneDiff() {
+  console.log('Comment hygiene diff check (#1547): self-test + advisory warning on newly added lines...');
+  execFileSync(
+    process.execPath,
+    ['--test', 'scripts/comment-hygiene-diff-check.self-test.mjs'],
+    { cwd: root, stdio: 'inherit' },
+  );
+  execFileSync(
+    process.execPath,
+    ['scripts/comment-hygiene-diff-check.mjs'],
+    { cwd: root, stdio: 'inherit' },
+  );
+}
+
 checkMpU01PlaytableShell();
 checkMpU02DiceUi();
 checkMpU03CombatUi();
@@ -5412,6 +5426,7 @@ checkCc04CharacterEffects();
 checkHardeningS3WebglDispose();
 checkHardeningS4UxAnd404();
 checkSecurityGuardrailsSuite();
+checkCommentHygieneDiff();
 checkCityBlueprintV1();
 checkCityBlueprintAtlas3d();
 checkAtlasSlice2ZeroBoxes();
