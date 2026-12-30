@@ -4,8 +4,11 @@
  */
 import type {
   ItemContext,
+  ItemDyeZone,
+  ItemInteractionKind,
   ItemKindKey,
   ItemSettingTag,
+  ItemWearableSlot,
   LibraryItemSource,
 } from '../../../domains/items';
 
@@ -51,8 +54,41 @@ export const ITEM_CONTEXT_LABELS: Record<ItemContext, string> = {
   urban: 'Urban',
 };
 
+export const ITEM_INTERACTION_LABELS: Record<ItemInteractionKind, string> = {
+  wear_passive: 'Tragen (Passiv)',
+  grip_1h: 'Greifen (1H)',
+  grip_2h: 'Greifen (2H)',
+  hold_light: 'Leuchten (Halten)',
+  consume: 'Verbrauchen',
+  use_handheld: 'Nutzen (Hand)',
+  use_console: 'Bedienen (Konsole)',
+  throw_place: 'Werfen / Platzieren',
+};
+
+export const ITEM_WEARABLE_SLOT_LABELS: Record<ItemWearableSlot, string> = {
+  head: 'Kopf',
+  torsoInner: 'Oberkörper innen',
+  torsoOuter: 'Oberkörper außen',
+  hands: 'Hände',
+  belt: 'Gürtel / Hüfte',
+  legs: 'Beine',
+  feet: 'Füße',
+  back: 'Rücken',
+  mainHand: 'Haupthand',
+  offHand: 'Nebenhand',
+  accessory1: 'Accessoire 1',
+  accessory2: 'Accessoire 2',
+  special: 'Spezial',
+};
+
+export const ITEM_DYE_ZONE_LABELS: Record<ItemDyeZone, string> = {
+  primary: 'Hauptfarbe',
+  secondary: 'Nebenfarbe',
+  metal: 'Metall',
+};
+
 export const LIBRARY_SOURCE_LABELS: Record<LibraryItemSource, string> = {
-  core: 'Core',
+  core: 'Regel-Vorlage',
   standard: 'Standard',
   personal: 'Eigen',
   world: 'Welt',

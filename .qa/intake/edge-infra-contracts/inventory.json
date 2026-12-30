@@ -29791,7 +29791,7 @@
           },
           {
             "path": "src/domains/character/inventory-v2/catalog.ts",
-            "sha256": "f909f58dcb7c831a3626c74e51fa16ce9d4c8c118ac8b8b9ec3b7385cb1df31d"
+            "sha256": "bc68247ee55962c499575ed847797d65192791a8dea5a543824871b001a5ee90"
           },
           {
             "path": "src/domains/character/inventory-v2/core-catalog.ts",
@@ -30079,11 +30079,11 @@
           },
           {
             "path": "src/domains/items/definition.ts",
-            "sha256": "e47891149c62504d1ff96fb38e6a86ca26bf2e9a52795b7cd876a66b90c78b4a"
+            "sha256": "d32629e228c9fc2644fed22dead05cbfa3f3137b7c01175fb80ca43b29dc9c17"
           },
           {
             "path": "src/domains/items/fork.ts",
-            "sha256": "6123d90663a24b1af0dd583a601cb491799137ef4ae894b0e2bf3d5643fb8b76"
+            "sha256": "6440d39ce6dd7b350936e7683b31094b5699c16d8375c8b53758053394660e38"
           },
           {
             "path": "src/domains/items/icon-assets.ts",
@@ -30091,11 +30091,11 @@
           },
           {
             "path": "src/domains/items/index.ts",
-            "sha256": "f0bf801bd99a13014598868bcd1def1c03e1a2dcab208f5b7fdb0d8b9bd89b48"
+            "sha256": "0799d418f1b494a5ab4ef485bd30e2f447c918bf9f0d2b0bf156d687149dd0e4"
           },
           {
             "path": "src/domains/items/library-query.ts",
-            "sha256": "513d0d38b0531a58c25f9f680f4887f6e667d0594fa2c05bb4908179b34d8f83"
+            "sha256": "57f4db7917e453ce007afac8b34a32d821f254d0673e33f01f9ff10b71642580"
           },
           {
             "path": "src/domains/items/model3d-assets.ts",
@@ -30103,7 +30103,7 @@
           },
           {
             "path": "src/domains/items/normalize.ts",
-            "sha256": "4b26c5ec71b9c3c2d1186004b6a4e7d1d09a48e078447e7b8815d2e5bf908909"
+            "sha256": "3e7dace9320faeeddc31796e18eaa2ff3e7680845a02e128dc7412b9b2e4ee63"
           },
           {
             "path": "src/domains/items/pack.ts",
@@ -30111,11 +30111,11 @@
           },
           {
             "path": "src/domains/items/packs/build-standard-item.ts",
-            "sha256": "1c2654f0e7980b409762995fe9025649f9cc2bd5324df3a6d50dd4642bdfe569"
+            "sha256": "2a1e5d1be8c243ca648cc0d93a182cddaac5fb95f1b69bfcd16defeca9e19127"
           },
           {
             "path": "src/domains/items/packs/contemporary-basic.ts",
-            "sha256": "c72535324491133bc1331abd5fb050d6c328f2177976b8d76f39b2438118f1c1"
+            "sha256": "784cedfa4648b1e8392efdb96b5323c0b56f27439ca6b987e97e2704cfbefffe"
           },
           {
             "path": "src/domains/items/packs/context-packs.ts",
@@ -30127,7 +30127,7 @@
           },
           {
             "path": "src/domains/items/packs/fantasy-basic.ts",
-            "sha256": "0d18e6a46d5d0603b66eade2eaa92f56a0531ad0e71dc1361bfca6cb4f507c2a"
+            "sha256": "afc389722e734df2bfe7d756387eb221a2d7137c4d9acea0244c291c436e43d5"
           },
           {
             "path": "src/domains/items/packs/index.ts",
@@ -30135,7 +30135,7 @@
           },
           {
             "path": "src/domains/items/packs/scifi-basic.ts",
-            "sha256": "6bfed5584dfaabcbc1ce6c323ebd6d9ababc286e9a94d77106c8355667379333"
+            "sha256": "c23c12957c30563e47f98e972d8e3225cc74ddc1e8f714af1001be8c01586be3"
           },
           {
             "path": "src/domains/items/payload.ts",
@@ -30143,11 +30143,11 @@
           },
           {
             "path": "src/domains/items/taxonomy.ts",
-            "sha256": "fa58dde95e4f9fa424244137f845ee4dbf8ae77d3e4e3ec1d114b74b1debc54a"
+            "sha256": "bcb214621ad07ec084ad6eae6a3f204a0388a4514d013d31a7ad77e2fd02510b"
           },
           {
             "path": "src/domains/items/validate.ts",
-            "sha256": "3ad0170cce5d6cd27889eecf9752c707c19680e28ccdf493d71851bffbab4524"
+            "sha256": "9f0ec890c76e5d0207463ded01fe9d007370b374eaed35155003093f30eb6928"
           },
           {
             "path": "src/domains/items/world-catalog.ts",
@@ -30971,7 +30971,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "0b1c4624ebfb08ac514790490db9d0e4ec71daaeb7a172503186f5d04e4c0426",
+      "sourceContractSha256": "eeb6ea9286cf2cca50b37ba57f37cc2aa53869b444eafe5f469f6d33a0828b65",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -35764,7 +35764,7 @@
           },
           {
             "path": "src/domains/character/inventory-v2/catalog.ts",
-            "sha256": "f909f58dcb7c831a3626c74e51fa16ce9d4c8c118ac8b8b9ec3b7385cb1df31d"
+            "sha256": "bc68247ee55962c499575ed847797d65192791a8dea5a543824871b001a5ee90"
           },
           {
             "path": "src/domains/character/inventory-v2/core-catalog.ts",
@@ -35804,11 +35804,11 @@
           },
           {
             "path": "src/domains/items/definition.ts",
-            "sha256": "e47891149c62504d1ff96fb38e6a86ca26bf2e9a52795b7cd876a66b90c78b4a"
+            "sha256": "d32629e228c9fc2644fed22dead05cbfa3f3137b7c01175fb80ca43b29dc9c17"
           },
           {
             "path": "src/domains/items/fork.ts",
-            "sha256": "6123d90663a24b1af0dd583a601cb491799137ef4ae894b0e2bf3d5643fb8b76"
+            "sha256": "6440d39ce6dd7b350936e7683b31094b5699c16d8375c8b53758053394660e38"
           },
           {
             "path": "src/domains/items/icon-assets.ts",
@@ -35816,11 +35816,11 @@
           },
           {
             "path": "src/domains/items/index.ts",
-            "sha256": "f0bf801bd99a13014598868bcd1def1c03e1a2dcab208f5b7fdb0d8b9bd89b48"
+            "sha256": "0799d418f1b494a5ab4ef485bd30e2f447c918bf9f0d2b0bf156d687149dd0e4"
           },
           {
             "path": "src/domains/items/library-query.ts",
-            "sha256": "513d0d38b0531a58c25f9f680f4887f6e667d0594fa2c05bb4908179b34d8f83"
+            "sha256": "57f4db7917e453ce007afac8b34a32d821f254d0673e33f01f9ff10b71642580"
           },
           {
             "path": "src/domains/items/model3d-assets.ts",
@@ -35828,7 +35828,7 @@
           },
           {
             "path": "src/domains/items/normalize.ts",
-            "sha256": "4b26c5ec71b9c3c2d1186004b6a4e7d1d09a48e078447e7b8815d2e5bf908909"
+            "sha256": "3e7dace9320faeeddc31796e18eaa2ff3e7680845a02e128dc7412b9b2e4ee63"
           },
           {
             "path": "src/domains/items/pack.ts",
@@ -35836,11 +35836,11 @@
           },
           {
             "path": "src/domains/items/packs/build-standard-item.ts",
-            "sha256": "1c2654f0e7980b409762995fe9025649f9cc2bd5324df3a6d50dd4642bdfe569"
+            "sha256": "2a1e5d1be8c243ca648cc0d93a182cddaac5fb95f1b69bfcd16defeca9e19127"
           },
           {
             "path": "src/domains/items/packs/contemporary-basic.ts",
-            "sha256": "c72535324491133bc1331abd5fb050d6c328f2177976b8d76f39b2438118f1c1"
+            "sha256": "784cedfa4648b1e8392efdb96b5323c0b56f27439ca6b987e97e2704cfbefffe"
           },
           {
             "path": "src/domains/items/packs/context-packs.ts",
@@ -35852,7 +35852,7 @@
           },
           {
             "path": "src/domains/items/packs/fantasy-basic.ts",
-            "sha256": "0d18e6a46d5d0603b66eade2eaa92f56a0531ad0e71dc1361bfca6cb4f507c2a"
+            "sha256": "afc389722e734df2bfe7d756387eb221a2d7137c4d9acea0244c291c436e43d5"
           },
           {
             "path": "src/domains/items/packs/index.ts",
@@ -35860,7 +35860,7 @@
           },
           {
             "path": "src/domains/items/packs/scifi-basic.ts",
-            "sha256": "6bfed5584dfaabcbc1ce6c323ebd6d9ababc286e9a94d77106c8355667379333"
+            "sha256": "c23c12957c30563e47f98e972d8e3225cc74ddc1e8f714af1001be8c01586be3"
           },
           {
             "path": "src/domains/items/payload.ts",
@@ -35868,11 +35868,11 @@
           },
           {
             "path": "src/domains/items/taxonomy.ts",
-            "sha256": "fa58dde95e4f9fa424244137f845ee4dbf8ae77d3e4e3ec1d114b74b1debc54a"
+            "sha256": "bcb214621ad07ec084ad6eae6a3f204a0388a4514d013d31a7ad77e2fd02510b"
           },
           {
             "path": "src/domains/items/validate.ts",
-            "sha256": "3ad0170cce5d6cd27889eecf9752c707c19680e28ccdf493d71851bffbab4524"
+            "sha256": "9f0ec890c76e5d0207463ded01fe9d007370b374eaed35155003093f30eb6928"
           },
           {
             "path": "src/domains/items/world-catalog.ts",
@@ -36112,7 +36112,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-inventory.json",
-      "sourceContractSha256": "52fe7de018250925085ae13b9f957c3c973fce002362aa22a23087197e9d34a7",
+      "sourceContractSha256": "61751318fe80d0ca9ac4c7fe7214c314a18b13cc206355ca4322fda81efd6a6a",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -40660,7 +40660,7 @@
           },
           {
             "path": "src/domains/items/definition.ts",
-            "sha256": "e47891149c62504d1ff96fb38e6a86ca26bf2e9a52795b7cd876a66b90c78b4a"
+            "sha256": "d32629e228c9fc2644fed22dead05cbfa3f3137b7c01175fb80ca43b29dc9c17"
           },
           {
             "path": "src/domains/items/pack.ts",
@@ -40668,11 +40668,11 @@
           },
           {
             "path": "src/domains/items/packs/build-standard-item.ts",
-            "sha256": "1c2654f0e7980b409762995fe9025649f9cc2bd5324df3a6d50dd4642bdfe569"
+            "sha256": "2a1e5d1be8c243ca648cc0d93a182cddaac5fb95f1b69bfcd16defeca9e19127"
           },
           {
             "path": "src/domains/items/packs/contemporary-basic.ts",
-            "sha256": "c72535324491133bc1331abd5fb050d6c328f2177976b8d76f39b2438118f1c1"
+            "sha256": "784cedfa4648b1e8392efdb96b5323c0b56f27439ca6b987e97e2704cfbefffe"
           },
           {
             "path": "src/domains/items/packs/context-packs.ts",
@@ -40684,7 +40684,7 @@
           },
           {
             "path": "src/domains/items/packs/fantasy-basic.ts",
-            "sha256": "0d18e6a46d5d0603b66eade2eaa92f56a0531ad0e71dc1361bfca6cb4f507c2a"
+            "sha256": "afc389722e734df2bfe7d756387eb221a2d7137c4d9acea0244c291c436e43d5"
           },
           {
             "path": "src/domains/items/packs/index.ts",
@@ -40692,11 +40692,11 @@
           },
           {
             "path": "src/domains/items/packs/scifi-basic.ts",
-            "sha256": "6bfed5584dfaabcbc1ce6c323ebd6d9ababc286e9a94d77106c8355667379333"
+            "sha256": "c23c12957c30563e47f98e972d8e3225cc74ddc1e8f714af1001be8c01586be3"
           },
           {
             "path": "src/domains/items/taxonomy.ts",
-            "sha256": "fa58dde95e4f9fa424244137f845ee4dbf8ae77d3e4e3ec1d114b74b1debc54a"
+            "sha256": "bcb214621ad07ec084ad6eae6a3f204a0388a4514d013d31a7ad77e2fd02510b"
           },
           {
             "path": "src/domains/items/world-catalog.ts",
@@ -41932,7 +41932,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "586ae04c8e6fe6e16db9109c264c9dc26b5ff28a0b564dae45b3cb80800636cf",
+      "sourceContractSha256": "ba2cde7f11d64ee0721c5287cddb447132e3360f0057709fba816d3e3a6ea37d",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

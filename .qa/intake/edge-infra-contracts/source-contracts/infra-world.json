@@ -343,7 +343,7 @@
     },
     {
       "path": "src/domains/items/definition.ts",
-      "sha256": "e47891149c62504d1ff96fb38e6a86ca26bf2e9a52795b7cd876a66b90c78b4a"
+      "sha256": "d32629e228c9fc2644fed22dead05cbfa3f3137b7c01175fb80ca43b29dc9c17"
     },
     {
       "path": "src/domains/items/pack.ts",
@@ -351,11 +351,11 @@
     },
     {
       "path": "src/domains/items/packs/build-standard-item.ts",
-      "sha256": "1c2654f0e7980b409762995fe9025649f9cc2bd5324df3a6d50dd4642bdfe569"
+      "sha256": "2a1e5d1be8c243ca648cc0d93a182cddaac5fb95f1b69bfcd16defeca9e19127"
     },
     {
       "path": "src/domains/items/packs/contemporary-basic.ts",
-      "sha256": "c72535324491133bc1331abd5fb050d6c328f2177976b8d76f39b2438118f1c1"
+      "sha256": "784cedfa4648b1e8392efdb96b5323c0b56f27439ca6b987e97e2704cfbefffe"
     },
     {
       "path": "src/domains/items/packs/context-packs.ts",
@@ -367,7 +367,7 @@
     },
     {
       "path": "src/domains/items/packs/fantasy-basic.ts",
-      "sha256": "0d18e6a46d5d0603b66eade2eaa92f56a0531ad0e71dc1361bfca6cb4f507c2a"
+      "sha256": "afc389722e734df2bfe7d756387eb221a2d7137c4d9acea0244c291c436e43d5"
     },
     {
       "path": "src/domains/items/packs/index.ts",
@@ -375,11 +375,11 @@
     },
     {
       "path": "src/domains/items/packs/scifi-basic.ts",
-      "sha256": "6bfed5584dfaabcbc1ce6c323ebd6d9ababc286e9a94d77106c8355667379333"
+      "sha256": "c23c12957c30563e47f98e972d8e3225cc74ddc1e8f714af1001be8c01586be3"
     },
     {
       "path": "src/domains/items/taxonomy.ts",
-      "sha256": "fa58dde95e4f9fa424244137f845ee4dbf8ae77d3e4e3ec1d114b74b1debc54a"
+      "sha256": "bcb214621ad07ec084ad6eae6a3f204a0388a4514d013d31a7ad77e2fd02510b"
     },
     {
       "path": "src/domains/items/world-catalog.ts",
@@ -1321,11 +1321,19 @@
     },
     {
       "kind": "InterfaceDeclaration",
+      "name": "ItemDyeProfile",
+      "path": "src/domains/items/definition.ts",
+      "line": 33,
+      "endLine": 37,
+      "text": "export interface ItemDyeProfile {\n  dyeable: boolean;\n  defaultHex?: string;\n  zones?: ItemDyeZone[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
       "name": "ItemDefinition",
       "path": "src/domains/items/definition.ts",
-      "line": 36,
-      "endLine": 78,
-      "text": "export interface ItemDefinition extends ItemMechanics {\n  /** Stable catalog id, e.g. `core:shortsword`. */\n  id: string;\n  /**\n   * Immutable public item id (IT-XXXXX). Persisted Personal/World rows get it\n   * from the DB trigger; Core/builtin Library rows may carry a derived stable id.\n   * Never stored inside the JSON payload.\n   */\n  publicId?: string;\n  scope: ItemDefinitionScope;\n  name: string;\n  description: string;\n  type: InventoryItemType;\n  load: ItemLoad;\n  cost: ItemCost;\n  /** Maximum units per stack; `1` means non-stackable. */\n  stackLimit: number;\n  requirements?: ItemRequirements;\n  /** Equipment positions this definition may occupy. Absent/empty = not equippable. */\n  equipSlots?: EquipmentSlot[];\n  /** A two-handed item is one instance occupying both hand references. */\n  twoHanded?: boolean;\n  /** Capacity positions of a container definition; required when `type === 'container'`. */\n  containerCapacity?: number;\n  /** Future-facing visual metadata. Library/Inventory use assetKey only — never model3d. */\n  iconKey?: string;\n  assetKey?: string;\n  /** Optional Workbench 3D GLB key (`model3d:{uuid}`). Display-only; not used as thumbnail. */\n  model3d?: string;\n\n  /** Semantic kind — may diverge from `type` (e.g. kindKey=device with type=tool). */\n  kindKey?: ItemKindKey;\n  /** Setting filters/recommendations; not a usage ban. */\n  settingTags?: ItemSettingTag[];\n  techLevel?: ItemTechLevel;\n  contexts?: ItemContext[];\n  capabilities?: ItemCapability[];\n  roles?: ItemRole[];\n  /** Provenance; Core catalog normalizes to `core-archetype`. */\n  origin?: ItemOrigin;\n  /** Optional parent archetype id — reference only, no runtime inheritance. */\n  basedOnDefinitionId?: string;\n}"
+      "line": 46,
+      "endLine": 98,
+      "text": "export interface ItemDefinition extends ItemMechanics {\n  /** Stable catalog id, e.g. `core:shortsword`. */\n  id: string;\n  /**\n   * Immutable public item id (IT-XXXXX). Persisted Personal/World rows get it\n   * from the DB trigger; Core/builtin Library rows may carry a derived stable id.\n   * Never stored inside the JSON payload.\n   */\n  publicId?: string;\n  scope: ItemDefinitionScope;\n  name: string;\n  description: string;\n  type: InventoryItemType;\n  load: ItemLoad;\n  cost: ItemCost;\n  /** Maximum units per stack; `1` means non-stackable. */\n  stackLimit: number;\n  requirements?: ItemRequirements;\n  /** Equipment positions this definition may occupy. Absent/empty = not equippable. */\n  equipSlots?: EquipmentSlot[];\n  /** A two-handed item is one instance occupying both hand references. */\n  twoHanded?: boolean;\n  /** Capacity positions of a container definition; required when `type === 'container'`. */\n  containerCapacity?: number;\n  /** Future-facing visual metadata. Library/Inventory use assetKey only — never model3d. */\n  iconKey?: string;\n  assetKey?: string;\n  /** Optional Workbench 3D GLB key (`model3d:{uuid}`). Display-only; not used as thumbnail. */\n  model3d?: string;\n\n  /** Semantic kind — may diverge from `type` (e.g. kindKey=device with type=tool). */\n  kindKey?: ItemKindKey;\n  /** Setting filters/recommendations; not a usage ban. */\n  settingTags?: ItemSettingTag[];\n  techLevel?: ItemTechLevel;\n  contexts?: ItemContext[];\n  capabilities?: ItemCapability[];\n  roles?: ItemRole[];\n  /** Provenance; Core catalog normalizes to `core-archetype`. */\n  origin?: ItemOrigin;\n  /** Optional parent archetype id — reference only, no runtime inheritance. */\n  basedOnDefinitionId?: string;\n  /** Marks abstract mechanical Core rule templates hidden from default player Library view. */\n  isRuleTemplate?: boolean;\n  /** Connects setting equivalents (Fantasy ↔ Contemporary ↔ Sci-Fi), e.g. `heal_consumable`. */\n  equivalenceGroupId?: string;\n  /** Base physical interaction profile for animations, sockets, and UI chips. */\n  interactionKind?: ItemInteractionKind;\n  /** 13-slot wearable/carry category for clean clothing and gear filtering. */\n  wearableSlot?: ItemWearableSlot;\n  /** Optional Solavis color-zone dye preparation metadata. */\n  dyeProfile?: ItemDyeProfile;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
@@ -1339,9 +1347,9 @@
       "kind": "InterfaceDeclaration",
       "name": "StandardItemInput",
       "path": "src/domains/items/packs/build-standard-item.ts",
-      "line": 28,
-      "endLine": 58,
-      "text": "export interface StandardItemInput {\n  id: string;\n  name: string;\n  description: string;\n  settingTags: readonly ItemSettingTag[];\n  techLevel: ItemTechLevel;\n  contexts?: readonly ItemContext[];\n  capabilities?: readonly ItemCapability[];\n  roles?: readonly ItemRole[];\n  kindKey?: ItemKindKey;\n  /** When set, mechanical fields are copied from CORE_MECHANIC_SNAPSHOTS. */\n  basedOnDefinitionId?: string;\n  /** Required when basedOnDefinitionId is absent (narrative-only item). */\n  type?: InventoryItemType;\n  load?: ItemLoad;\n  cost?: ItemCost;\n  stackLimit?: number;\n  requirements?: ItemRequirements;\n  equipSlots?: EquipmentSlot[];\n  twoHanded?: boolean;\n  containerCapacity?: number;\n  damage?: string;\n  damageType?: string;\n  protection?: ItemDefinition['protection'];\n  traits?: string[];\n  /**\n   * Static SVG slug under `/assets/items/{iconKey}.svg`.\n   * Defaults to definition id with dots → hyphens (`builtin.fantasy.longsword` → `builtin-fantasy-longsword`).\n   */\n  iconKey?: string;\n}"
+      "line": 30,
+      "endLine": 70,
+      "text": "export interface StandardItemInput {\n  id: string;\n  name: string;\n  description: string;\n  settingTags: readonly ItemSettingTag[];\n  techLevel: ItemTechLevel;\n  contexts?: readonly ItemContext[];\n  capabilities?: readonly ItemCapability[];\n  roles?: readonly ItemRole[];\n  kindKey?: ItemKindKey;\n  /** Connects setting equivalents (Fantasy ↔ Contemporary ↔ Sci-Fi). */\n  equivalenceGroupId?: string;\n  /** Base physical interaction profile. */\n  interactionKind?: ItemInteractionKind;\n  /** 13-slot wearable/carry category for Library filtering. */\n  wearableSlot?: ItemWearableSlot;\n  /** Optional Solavis color-zone dye preparation metadata. */\n  dyeProfile?: ItemDyeProfile;\n  /** Optional stable 3D asset key (e.g. `wearable:mira-petrol-coat`, `item:mira-dagger`). */\n  assetKey?: string;\n  /** When set, mechanical fields are copied from CORE_MECHANIC_SNAPSHOTS. */\n  basedOnDefinitionId?: string;\n  /** Required when basedOnDefinitionId is absent (narrative-only item). */\n  type?: InventoryItemType;\n  load?: ItemLoad;\n  cost?: ItemCost;\n  stackLimit?: number;\n  requirements?: ItemRequirements;\n  equipSlots?: EquipmentSlot[];\n  twoHanded?: boolean;\n  containerCapacity?: number;\n  damage?: string;\n  damageType?: string;\n  protection?: ItemDefinition['protection'];\n  traits?: string[];\n  /**\n   * Static SVG slug under `/assets/items/{iconKey}.svg`.\n   * Defaults to definition id with dots → hyphens (`builtin.fantasy.longsword` → `builtin-fantasy-longsword`).\n   */\n  iconKey?: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
@@ -1406,6 +1414,30 @@
       "line": 109,
       "endLine": 109,
       "text": "export type ItemOrigin = (typeof ITEM_ORIGINS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemInteractionKind",
+      "path": "src/domains/items/taxonomy.ts",
+      "line": 123,
+      "endLine": 123,
+      "text": "export type ItemInteractionKind = (typeof ITEM_INTERACTION_KINDS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemWearableSlot",
+      "path": "src/domains/items/taxonomy.ts",
+      "line": 142,
+      "endLine": 142,
+      "text": "export type ItemWearableSlot = (typeof ITEM_WEARABLE_SLOTS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemDyeZone",
+      "path": "src/domains/items/taxonomy.ts",
+      "line": 147,
+      "endLine": 147,
+      "text": "export type ItemDyeZone = (typeof ITEM_DYE_ZONES)[number];"
     },
     {
       "kind": "InterfaceDeclaration",
