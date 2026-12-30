@@ -193,7 +193,7 @@
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "sha256": "c21f1f41e4006592a27877f1eaacafc97cef3b28235b880763089a947b93f369"
+      "sha256": "b55116ffd10b8b70a643f03fdd48e3ba678a82e6999ebe079fe134508d3ad1cf"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-lifecycle-three-adapter.ts",
@@ -379,7 +379,7 @@
     },
     {
       "path": "src/domains/character/avatar/content-pack-v1.ts",
-      "sha256": "dc351beb3b6dffa4a8f7954a938b491ab9b2fbe0cf5510b72175e1a00a2026e6"
+      "sha256": "7feaea1bc2c89015e245e9d4ad0951fece7543540e276bb56a132bd08257135d"
     },
     {
       "path": "src/domains/character/avatar/creator-style-catalog.ts",
@@ -511,7 +511,7 @@
     },
     {
       "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
-      "sha256": "bab4cba4f32610e668dc7c1b96d08744baf1545f070ca9322ee641757cf59e4b"
+      "sha256": "d5092330132063913d5d7a3a6427d617623d9a636f63307bf42dbcd85f6cf887"
     },
     {
       "path": "src/domains/character/avatar/morph-contract.ts",
@@ -3744,27 +3744,35 @@
       "text": "export type ModularWardrobeSlot = (typeof MODULAR_WARDROBE_SLOTS)[number];"
     },
     {
+      "kind": "TypeAliasDeclaration",
+      "name": "ModularWardrobeLabelKey",
+      "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
+      "line": 38,
+      "endLine": 54,
+      "text": "export type ModularWardrobeLabelKey =\n  | 'editors.character.avatar.modularWardrobe.piece.miraCorsetTop'\n  | 'editors.character.avatar.modularWardrobe.piece.miraPetrolCoat'\n  | 'editors.character.avatar.modularWardrobe.piece.miraTrousers'\n  | 'editors.character.avatar.modularWardrobe.piece.miraBoots'\n  | 'editors.character.avatar.modularWardrobe.piece.orenBrigandine'\n  | 'editors.character.avatar.modularWardrobe.piece.orenGloves'\n  | 'editors.character.avatar.modularWardrobe.piece.orenTrousers'\n  | 'editors.character.avatar.modularWardrobe.piece.orenBoots'\n  | 'editors.character.avatar.modularWardrobe.piece.brennaDoublet'\n  | 'editors.character.avatar.modularWardrobe.piece.brennaChestplate'\n  | 'editors.character.avatar.modularWardrobe.piece.brennaTrousers'\n  | 'editors.character.avatar.modularWardrobe.piece.brennaBoots'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoTunic'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoCoat'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoTrousers'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoBoots';"
+    },
+    {
       "kind": "InterfaceDeclaration",
       "name": "ModularWardrobePieceMeta",
       "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
-      "line": 38,
-      "endLine": 44,
-      "text": "export interface ModularWardrobePieceMeta {\n  readonly id: string;\n  readonly slot: ModularWardrobeSlot;\n  readonly labelDe: string;\n  readonly labelEn: string;\n  readonly heroOwner: 'mira-kelisan' | 'oren-vandark';\n}"
+      "line": 56,
+      "endLine": 61,
+      "text": "export interface ModularWardrobePieceMeta {\n  readonly id: string;\n  readonly slot: ModularWardrobeSlot;\n  readonly labelKey: ModularWardrobeLabelKey;\n  readonly heroOwner: 'mira-kelisan' | 'oren-vandark' | 'brenna-steelsong' | 'selino-drae';\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarModularWardrobeV1",
       "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
-      "line": 117,
-      "endLine": 123,
+      "line": 174,
+      "endLine": 180,
       "text": "export interface AvatarModularWardrobeV1 {\n  top?: string | null;\n  outerwear?: string | null;\n  gloves?: string | null;\n  bottom?: string | null;\n  boots?: string | null;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "ResolvedModularTuckMorphs",
       "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
-      "line": 174,
-      "endLine": 178,
+      "line": 231,
+      "endLine": 235,
       "text": "export interface ResolvedModularTuckMorphs {\n  readonly sd_tuck_boots: number;\n  readonly sd_tuck_outerwear: number;\n  readonly sd_tuck_gloves: number;\n}"
     },
     {
@@ -14690,86 +14698,86 @@
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 142,
-      "endLine": 147,
+      "line": 144,
+      "endLine": 149,
       "text": "export const MODULAR_TRAIT_3D_GROUPS: readonly AvatarTraitGroupId[] = [\n  'hair',\n  'ears',\n  'clothing',\n  'accessory',\n];"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 169,
-      "endLine": 180,
+      "line": 171,
+      "endLine": 182,
       "text": "export function resolveModularBodyVariantFromModelUrl(\n  modelUrl: string | null | undefined,\n): ModularBodyVariant {\n  if (!modelUrl) return 'masculine';\n  const pathname = (modelUrl.split(/[?#]/)[0] ?? '').toLowerCase();\n  const match = /(^|\\/)assets\\/avatars\\/species\\/sagatree-master-(feminine|neutral|masculine)-v\\d+\\.vrm$/.exec(\n    pathname,\n  );\n  if (match?.[2] === 'feminine') return 'feminine';\n  if (match?.[2] === 'neutral') return 'neutral';\n  return 'masculine';\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 182,
-      "endLine": 187,
+      "line": 184,
+      "endLine": 189,
       "text": "export function hasModular3dAsset(\n  groupId: AvatarTraitGroupId,\n  traitId: string,\n): boolean {\n  return resolveModularTraitAssetSpec(groupId, traitId) !== null;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 189,
-      "endLine": 267,
+      "line": 191,
+      "endLine": 269,
       "text": "export function resolveModularTraitAssetSpec(\n  groupId: AvatarTraitGroupId,\n  traitId: string,\n): ModularTraitAssetSpec | null {\n  const id = traitId.trim().toLowerCase();\n  if (!id || id === 'none' || id === 'bald') return null;\n\n  if (groupId === 'hair') {\n    if (HAIR_SET.has(id)) {\n      return {\n        id,\n        groupId,\n        layerKind: 'hair',\n        pathTemplate: `/assets/avatars/traits/hair/${id}/{variant}.glb`,\n        hideRegions: [],\n      };\n    }\n    if (BEARD_SET.has(id)) {\n      return {\n        id,\n        groupId,\n        layerKind: 'beard',\n        pathTemplate: `/assets/avatars/traits/beard/${id}/{variant}.glb`,\n        hideRegions: [],\n      };\n    }\n    if (EYEBROW_SET.has(id)) {\n      return {\n        id,\n        groupId,\n        layerKind: 'eyebrows',\n        pathTemplate: `/assets/avatars/traits/eyebrows/${id}/{variant}.glb`,\n        hideRegions: [],\n      };\n    }\n    return null;\n  }\n\n  if (groupId === 'clothing') {\n    const outfit = Object.prototype.hasOwnProperty.call(OUTFIT_SPECS, id) ? OUTFIT_SPECS[id] : undefined;\n    if (!outfit) return null;\n    return {\n      id,\n      groupId,\n      layerKind: outfit.isArmor ? 'armor' : 'outfit',\n      pathTemplate: `/assets/avatars/wearables/outfits/${id}/{variant}.glb`,\n      hideRegions: outfit.hideRegions,\n      ...(outfit.hideRegionsByVariant ? { hideRegionsByVariant: outfit.hideRegionsByVariant } : {}),\n      isArmor: Boolean(outfit.isArmor),\n    };\n  }\n\n  if (groupId === 'ears' && HEAD_PROP_SET.has(id)) {\n    return resolveModularHornAssetSpec(id);\n  }\n\n  if (groupId === 'accessory') {\n    if (ACCESSORY_PROP_SET.has(id)) {\n      return {\n        id,\n        groupId,\n        layerKind: 'head-prop',\n        pathTemplate: `/assets/avatars/traits/head-props/${id}/{variant}.glb`,\n        hideRegions: [],\n      };\n    }\n    if (CYBERWARE_SET.has(id)) {\n      return {\n        id,\n        groupId,\n        layerKind: 'cyberware',\n        pathTemplate: `/assets/avatars/traits/cyberware/${id}/{variant}.glb`,\n        hideRegions: [],\n      };\n    }\n  }\n\n  return null;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 269,
-      "endLine": 282,
+      "line": 271,
+      "endLine": 284,
       "text": "export function resolveModularHornAssetSpec(\n  hornTraitId: string | null | undefined,\n): ModularTraitAssetSpec | null {\n  const id = hornTraitId?.trim().toLowerCase() ?? '';\n  if (!id || id === 'none' || !HEAD_PROP_SET.has(id)) return null;\n  const folderId = id === 'horns-ram' ? 'horns-curved' : id;\n  return {\n    id,\n    groupId: 'ears',\n    layerKind: 'head-prop',\n    pathTemplate: `/assets/avatars/traits/head-props/${folderId}/{variant}.glb`,\n    hideRegions: [],\n  };\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 292,
-      "endLine": 308,
-      "text": "export function resolveModularWardrobePieceSpec(\n  slot: ModularWardrobeSlot,\n  pieceId: string | null | undefined,\n): ModularTraitAssetSpec | null {\n  const id = pieceId?.trim().toLowerCase() ?? '';\n  if (!id || id === 'none' || !isAllowedModularWardrobePieceId(slot, id)) return null;\n  const hideRegions: readonly EquipmentHideRegion[] =\n    id === 'oren-brigandine' ? ['torso', 'arms'] : MODULAR_HIDE_REGIONS_BY_SLOT[slot];\n  return {\n    id,\n    groupId: 'clothing',\n    layerKind: `modular-${slot}`,\n    pathTemplate: `/assets/avatars/wearables/modular/${slot}/${id}/{variant}.glb`,\n    hideRegions,\n    isArmor: slot === 'outerwear' && id === 'oren-brigandine',\n  };\n}"
+      "line": 294,
+      "endLine": 314,
+      "text": "export function resolveModularWardrobePieceSpec(\n  slot: ModularWardrobeSlot,\n  pieceId: string | null | undefined,\n): ModularTraitAssetSpec | null {\n  const id = pieceId?.trim().toLowerCase() ?? '';\n  if (!id || id === 'none' || !isAllowedModularWardrobePieceId(slot, id)) return null;\n  const hideRegions: readonly EquipmentHideRegion[] =\n    id === 'oren-brigandine'\n      ? ['torso', 'arms']\n      : id === 'brenna-chestplate'\n        ? ['torso']\n        : MODULAR_HIDE_REGIONS_BY_SLOT[slot];\n  return {\n    id,\n    groupId: 'clothing',\n    layerKind: `modular-${slot}`,\n    pathTemplate: `/assets/avatars/wearables/modular/${slot}/${id}/{variant}.glb`,\n    hideRegions,\n    isArmor: slot === 'outerwear' && (id === 'oren-brigandine' || id === 'brenna-chestplate'),\n  };\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 310,
-      "endLine": 320,
+      "line": 316,
+      "endLine": 326,
       "text": "export function resolveModularTraitGlbUrl(\n  spec: ModularTraitAssetSpec,\n  variant: ModularBodyVariant,\n): string {\n  const safeVariant: ModularBodyVariant = VALID_VARIANTS.has(variant) ? variant : 'masculine';\n  const resolved = spec.pathTemplate.replace('{variant}', safeVariant);\n  if (!ALLOWED_GLB_URL_RE.test(resolved)) {\n    throw new Error(`Disallowed modular asset URL: ${resolved}`);\n  }\n  return resolved;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 326,
-      "endLine": 366,
+      "line": 332,
+      "endLine": 372,
       "text": "export function resolveInventoryArmorOutfitId(item: {\n  id?: string;\n  name?: string;\n  category?: string;\n  tags?: readonly string[];\n}): string | null {\n  const cat = (item.category ?? '').trim().toLowerCase();\n  if (cat && NON_ARMOR_CATEGORIES.has(cat)) return null;\n\n  const exactId = (item.id ?? '').trim().toLowerCase();\n  if (exactId && Object.prototype.hasOwnProperty.call(CORE_ARMOR_ID_MAP, exactId)) {\n    return CORE_ARMOR_ID_MAP[exactId];\n  }\n\n  const hay = [item.id ?? '', item.name ?? '', ...(item.tags ?? [])]\n    .join(' ')\n    .toLowerCase();\n  if (!hay.trim()) return null;\n\n  if (/\\b(void[- ]?mantel|void[- ]?cloak)\\b/.test(hay)) return 'void-cloak';\n  if (/\\b(street[- ]?synth)\\b/.test(hay)) return 'street-synth';\n  if (/\\b(corpo[- ]?suit|corpo[- ]?anzug)\\b/.test(hay)) return 'corpo-suit';\n  if (/\\b(flight[- ]?suit|fluganzug)\\b/.test(hay)) return 'flight-suit';\n  if (/\\b(lab[- ]?coat|laborkittel)\\b/.test(hay)) return 'lab-coat';\n  if (/\\b(marine|exo[- ]?armor|power[- ]?armor|sci[- ]?fi[- ]?armor|raumrüstung|panzeranzug)\\b/.test(hay)) {\n    return 'marine-armor';\n  }\n  if (/\\b(plate|plattenrüstung|platten|kettenhemd|kettenrüstung|ritter|stahlrüstung|cuirass|brustpanzer)\\b/.test(hay)) {\n    return 'armor';\n  }\n  if (/\\b(leather|lederrüstung|lederwams|leder|brigandine|wams)\\b/.test(hay)) {\n    return 'leather';\n  }\n  if (/\\b(robe|magierrobe|mantel|cloak|gewand|tunic|tunika)\\b/.test(hay)) {\n    return 'robe';\n  }\n  if (cat === 'armor' || /\\b(armor|rüstung)\\b/.test(hay)) {\n    return 'armor';\n  }\n  return null;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 368,
-      "endLine": 399,
+      "line": 374,
+      "endLine": 405,
       "text": "export function listAllShippedModularAssetSpecs(): readonly ModularTraitAssetSpec[] {\n  const out: ModularTraitAssetSpec[] = [];\n  for (const id of HAIR_IDS) {\n    const s = resolveModularTraitAssetSpec('hair', id);\n    if (s) out.push(s);\n  }\n  for (const id of BEARD_IDS) {\n    const s = resolveModularTraitAssetSpec('hair', id);\n    if (s) out.push(s);\n  }\n  for (const id of EYEBROW_IDS) {\n    const s = resolveModularTraitAssetSpec('hair', id);\n    if (s) out.push(s);\n  }\n  for (const id of Object.keys(OUTFIT_SPECS)) {\n    const s = resolveModularTraitAssetSpec('clothing', id);\n    if (s) out.push(s);\n  }\n  for (const id of HEAD_PROP_IDS) {\n    const s = resolveModularTraitAssetSpec('ears', id);\n    if (s) out.push(s);\n  }\n  for (const id of [...ACCESSORY_PROP_IDS, ...CYBERWARE_IDS]) {\n    const s = resolveModularTraitAssetSpec('accessory', id);\n    if (s) out.push(s);\n  }\n  for (const p of MODULAR_WARDROBE_PIECES) {\n    const s = resolveModularWardrobePieceSpec(p.slot, p.id);\n    if (s) out.push(s);\n  }\n  return out;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 401,
-      "endLine": 408,
+      "line": 407,
+      "endLine": 414,
       "text": "export function toTraitAssetKey(\n  groupId: AvatarTraitGroupId,\n  traitId: string,\n): TraitAssetKey | undefined {\n  const trimmed = traitId.trim();\n  if (!isAllowedTraitId(groupId, trimmed)) return undefined;\n  return `trait:${groupId}:${trimmed}`;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 410,
-      "endLine": 419,
+      "line": 416,
+      "endLine": 425,
       "text": "export function parseTraitAssetKey(\n  assetKey: string,\n): { groupId: AvatarTraitGroupId; traitId: string } | undefined {\n  const match = /^trait:(head|ears|hair|clothing|accessory):([a-z0-9-]+)$/.exec(assetKey.trim());\n  if (!match) return undefined;\n  const groupId = match[1] as AvatarTraitGroupId;\n  const traitId = match[2];\n  if (!isAllowedTraitId(groupId, traitId)) return undefined;\n  return { groupId, traitId };\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 421,
-      "endLine": 421,
+      "line": 427,
+      "endLine": 427,
       "text": "export type TraitThumbnailGroup = 'hair' | 'beard' | 'eyebrows' | 'ears' | 'clothing' | 'accessory';"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 423,
-      "endLine": 427,
+      "line": 429,
+      "endLine": 433,
       "text": "export function resolveTraitThumbnailUrl(group: TraitThumbnailGroup, traitId: string): string | null {\n  const clean = traitId.trim().toLowerCase();\n  if (!/^[a-z0-9-]+$/.test(clean)) return null;\n  return `/assets/avatars/thumbs/${group}/${clean}.webp`;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 429,
-      "endLine": 434,
+      "line": 435,
+      "endLine": 440,
       "text": "export function resolveTraitDisplayName(\n  groupId: AvatarTraitGroupId,\n  traitId: string,\n): string {\n  return getTraitOption(groupId, traitId)?.label ?? traitId;\n}"
     },
     {
@@ -20259,85 +20267,85 @@
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 169,
-      "endLine": 180,
+      "line": 171,
+      "endLine": 182,
       "name": "resolveModularBodyVariantFromModelUrl",
       "text": "export function resolveModularBodyVariantFromModelUrl(\n  modelUrl: string | null | undefined,\n): ModularBodyVariant {\n  if (!modelUrl) return 'masculine';\n  const pathname = (modelUrl.split(/[?#]/)[0] ?? '').toLowerCase();\n  const match = /(^|\\/)assets\\/avatars\\/species\\/sagatree-master-(feminine|neutral|masculine)-v\\d+\\.vrm$/.exec(\n    pathname,\n  );\n  if (match?.[2] === 'feminine') return 'feminine';\n  if (match?.[2] === 'neutral') return 'neutral';\n  return 'masculine';\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 182,
-      "endLine": 187,
+      "line": 184,
+      "endLine": 189,
       "name": "hasModular3dAsset",
       "text": "export function hasModular3dAsset(\n  groupId: AvatarTraitGroupId,\n  traitId: string,\n): boolean {\n  return resolveModularTraitAssetSpec(groupId, traitId) !== null;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 189,
-      "endLine": 267,
+      "line": 191,
+      "endLine": 269,
       "name": "resolveModularTraitAssetSpec",
       "text": "export function resolveModularTraitAssetSpec(\n  groupId: AvatarTraitGroupId,\n  traitId: string,\n): ModularTraitAssetSpec | null {\n  const id = traitId.trim().toLowerCase();\n  if (!id || id === 'none' || id === 'bald') return null;\n\n  if (groupId === 'hair') {\n    if (HAIR_SET.has(id)) {\n      return {\n        id,\n        groupId,\n        layerKind: 'hair',\n        pathTemplate: `/assets/avatars/traits/hair/${id}/{variant}.glb`,\n        hideRegions: [],\n      };\n    }\n    if (BEARD_SET.has(id)) {\n      return {\n        id,\n        groupId,\n        layerKind: 'beard',\n        pathTemplate: `/assets/avatars/traits/beard/${id}/{variant}.glb`,\n        hideRegions: [],\n      };\n    }\n    if (EYEBROW_SET.has(id)) {\n      return {\n        id,\n        groupId,\n        layerKind: 'eyebrows',\n        pathTemplate: `/assets/avatars/traits/eyebrows/${id}/{variant}.glb`,\n        hideRegions: [],\n      };\n    }\n    return null;\n  }\n\n  if (groupId === 'clothing') {\n    const outfit = Object.prototype.hasOwnProperty.call(OUTFIT_SPECS, id) ? OUTFIT_SPECS[id] : undefined;\n    if (!outfit) return null;\n    return {\n      id,\n      groupId,\n      layerKind: outfit.isArmor ? 'armor' : 'outfit',\n      pathTemplate: `/assets/avatars/wearables/outfits/${id}/{variant}.glb`,\n      hideRegions: outfit.hideRegions,\n      ...(outfit.hideRegionsByVariant ? { hideRegionsByVariant: outfit.hideRegionsByVariant } : {}),\n      isArmor: Boolean(outfit.isArmor),\n    };\n  }\n\n  if (groupId === 'ears' && HEAD_PROP_SET.has(id)) {\n    return resolveModularHornAssetSpec(id);\n  }\n\n  if (groupId === 'accessory') {\n    if (ACCESSORY_PROP_SET.has(id)) {\n      return {\n        id,\n        groupId,\n        layerKind: 'head-prop',\n        pathTemplate: `/assets/avatars/traits/head-props/${id}/{variant}.glb`,\n        hideRegions: [],\n      };\n    }\n    if (CYBERWARE_SET.has(id)) {\n      return {\n        id,\n        groupId,\n        layerKind: 'cyberware',\n        pathTemplate: `/assets/avatars/traits/cyberware/${id}/{variant}.glb`,\n        hideRegions: [],\n      };\n    }\n  }\n\n  return null;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 269,
-      "endLine": 282,
+      "line": 271,
+      "endLine": 284,
       "name": "resolveModularHornAssetSpec",
       "text": "export function resolveModularHornAssetSpec(\n  hornTraitId: string | null | undefined,\n): ModularTraitAssetSpec | null {\n  const id = hornTraitId?.trim().toLowerCase() ?? '';\n  if (!id || id === 'none' || !HEAD_PROP_SET.has(id)) return null;\n  const folderId = id === 'horns-ram' ? 'horns-curved' : id;\n  return {\n    id,\n    groupId: 'ears',\n    layerKind: 'head-prop',\n    pathTemplate: `/assets/avatars/traits/head-props/${folderId}/{variant}.glb`,\n    hideRegions: [],\n  };\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 292,
-      "endLine": 308,
+      "line": 294,
+      "endLine": 314,
       "name": "resolveModularWardrobePieceSpec",
-      "text": "export function resolveModularWardrobePieceSpec(\n  slot: ModularWardrobeSlot,\n  pieceId: string | null | undefined,\n): ModularTraitAssetSpec | null {\n  const id = pieceId?.trim().toLowerCase() ?? '';\n  if (!id || id === 'none' || !isAllowedModularWardrobePieceId(slot, id)) return null;\n  const hideRegions: readonly EquipmentHideRegion[] =\n    id === 'oren-brigandine' ? ['torso', 'arms'] : MODULAR_HIDE_REGIONS_BY_SLOT[slot];\n  return {\n    id,\n    groupId: 'clothing',\n    layerKind: `modular-${slot}`,\n    pathTemplate: `/assets/avatars/wearables/modular/${slot}/${id}/{variant}.glb`,\n    hideRegions,\n    isArmor: slot === 'outerwear' && id === 'oren-brigandine',\n  };\n}"
+      "text": "export function resolveModularWardrobePieceSpec(\n  slot: ModularWardrobeSlot,\n  pieceId: string | null | undefined,\n): ModularTraitAssetSpec | null {\n  const id = pieceId?.trim().toLowerCase() ?? '';\n  if (!id || id === 'none' || !isAllowedModularWardrobePieceId(slot, id)) return null;\n  const hideRegions: readonly EquipmentHideRegion[] =\n    id === 'oren-brigandine'\n      ? ['torso', 'arms']\n      : id === 'brenna-chestplate'\n        ? ['torso']\n        : MODULAR_HIDE_REGIONS_BY_SLOT[slot];\n  return {\n    id,\n    groupId: 'clothing',\n    layerKind: `modular-${slot}`,\n    pathTemplate: `/assets/avatars/wearables/modular/${slot}/${id}/{variant}.glb`,\n    hideRegions,\n    isArmor: slot === 'outerwear' && (id === 'oren-brigandine' || id === 'brenna-chestplate'),\n  };\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 310,
-      "endLine": 320,
+      "line": 316,
+      "endLine": 326,
       "name": "resolveModularTraitGlbUrl",
       "text": "export function resolveModularTraitGlbUrl(\n  spec: ModularTraitAssetSpec,\n  variant: ModularBodyVariant,\n): string {\n  const safeVariant: ModularBodyVariant = VALID_VARIANTS.has(variant) ? variant : 'masculine';\n  const resolved = spec.pathTemplate.replace('{variant}', safeVariant);\n  if (!ALLOWED_GLB_URL_RE.test(resolved)) {\n    throw new Error(`Disallowed modular asset URL: ${resolved}`);\n  }\n  return resolved;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 326,
-      "endLine": 366,
+      "line": 332,
+      "endLine": 372,
       "name": "resolveInventoryArmorOutfitId",
       "text": "export function resolveInventoryArmorOutfitId(item: {\n  id?: string;\n  name?: string;\n  category?: string;\n  tags?: readonly string[];\n}): string | null {\n  const cat = (item.category ?? '').trim().toLowerCase();\n  if (cat && NON_ARMOR_CATEGORIES.has(cat)) return null;\n\n  const exactId = (item.id ?? '').trim().toLowerCase();\n  if (exactId && Object.prototype.hasOwnProperty.call(CORE_ARMOR_ID_MAP, exactId)) {\n    return CORE_ARMOR_ID_MAP[exactId];\n  }\n\n  const hay = [item.id ?? '', item.name ?? '', ...(item.tags ?? [])]\n    .join(' ')\n    .toLowerCase();\n  if (!hay.trim()) return null;\n\n  if (/\\b(void[- ]?mantel|void[- ]?cloak)\\b/.test(hay)) return 'void-cloak';\n  if (/\\b(street[- ]?synth)\\b/.test(hay)) return 'street-synth';\n  if (/\\b(corpo[- ]?suit|corpo[- ]?anzug)\\b/.test(hay)) return 'corpo-suit';\n  if (/\\b(flight[- ]?suit|fluganzug)\\b/.test(hay)) return 'flight-suit';\n  if (/\\b(lab[- ]?coat|laborkittel)\\b/.test(hay)) return 'lab-coat';\n  if (/\\b(marine|exo[- ]?armor|power[- ]?armor|sci[- ]?fi[- ]?armor|raumrüstung|panzeranzug)\\b/.test(hay)) {\n    return 'marine-armor';\n  }\n  if (/\\b(plate|plattenrüstung|platten|kettenhemd|kettenrüstung|ritter|stahlrüstung|cuirass|brustpanzer)\\b/.test(hay)) {\n    return 'armor';\n  }\n  if (/\\b(leather|lederrüstung|lederwams|leder|brigandine|wams)\\b/.test(hay)) {\n    return 'leather';\n  }\n  if (/\\b(robe|magierrobe|mantel|cloak|gewand|tunic|tunika)\\b/.test(hay)) {\n    return 'robe';\n  }\n  if (cat === 'armor' || /\\b(armor|rüstung)\\b/.test(hay)) {\n    return 'armor';\n  }\n  return null;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 368,
-      "endLine": 399,
+      "line": 374,
+      "endLine": 405,
       "name": "listAllShippedModularAssetSpecs",
       "text": "export function listAllShippedModularAssetSpecs(): readonly ModularTraitAssetSpec[] {\n  const out: ModularTraitAssetSpec[] = [];\n  for (const id of HAIR_IDS) {\n    const s = resolveModularTraitAssetSpec('hair', id);\n    if (s) out.push(s);\n  }\n  for (const id of BEARD_IDS) {\n    const s = resolveModularTraitAssetSpec('hair', id);\n    if (s) out.push(s);\n  }\n  for (const id of EYEBROW_IDS) {\n    const s = resolveModularTraitAssetSpec('hair', id);\n    if (s) out.push(s);\n  }\n  for (const id of Object.keys(OUTFIT_SPECS)) {\n    const s = resolveModularTraitAssetSpec('clothing', id);\n    if (s) out.push(s);\n  }\n  for (const id of HEAD_PROP_IDS) {\n    const s = resolveModularTraitAssetSpec('ears', id);\n    if (s) out.push(s);\n  }\n  for (const id of [...ACCESSORY_PROP_IDS, ...CYBERWARE_IDS]) {\n    const s = resolveModularTraitAssetSpec('accessory', id);\n    if (s) out.push(s);\n  }\n  for (const p of MODULAR_WARDROBE_PIECES) {\n    const s = resolveModularWardrobePieceSpec(p.slot, p.id);\n    if (s) out.push(s);\n  }\n  return out;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 401,
-      "endLine": 408,
+      "line": 407,
+      "endLine": 414,
       "name": "toTraitAssetKey",
       "text": "export function toTraitAssetKey(\n  groupId: AvatarTraitGroupId,\n  traitId: string,\n): TraitAssetKey | undefined {\n  const trimmed = traitId.trim();\n  if (!isAllowedTraitId(groupId, trimmed)) return undefined;\n  return `trait:${groupId}:${trimmed}`;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 410,
-      "endLine": 419,
+      "line": 416,
+      "endLine": 425,
       "name": "parseTraitAssetKey",
       "text": "export function parseTraitAssetKey(\n  assetKey: string,\n): { groupId: AvatarTraitGroupId; traitId: string } | undefined {\n  const match = /^trait:(head|ears|hair|clothing|accessory):([a-z0-9-]+)$/.exec(assetKey.trim());\n  if (!match) return undefined;\n  const groupId = match[1] as AvatarTraitGroupId;\n  const traitId = match[2];\n  if (!isAllowedTraitId(groupId, traitId)) return undefined;\n  return { groupId, traitId };\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 423,
-      "endLine": 427,
+      "line": 429,
+      "endLine": 433,
       "name": "resolveTraitThumbnailUrl",
       "text": "export function resolveTraitThumbnailUrl(group: TraitThumbnailGroup, traitId: string): string | null {\n  const clean = traitId.trim().toLowerCase();\n  if (!/^[a-z0-9-]+$/.test(clean)) return null;\n  return `/assets/avatars/thumbs/${group}/${clean}.webp`;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 429,
-      "endLine": 434,
+      "line": 435,
+      "endLine": 440,
       "name": "resolveTraitDisplayName",
       "text": "export function resolveTraitDisplayName(\n  groupId: AvatarTraitGroupId,\n  traitId: string,\n): string {\n  return getTraitOption(groupId, traitId)?.label ?? traitId;\n}"
     },

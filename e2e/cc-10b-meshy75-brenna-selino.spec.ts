@@ -20,8 +20,11 @@ const HEROES = [
     name: 'Brenna Steelsong',
     slug: 'brenna-steelsong',
     requiredAssets: [
-      '/assets/avatars/wearables/outfits/brenna-cuirass/feminine.glb',
-      '/assets/avatars/traits/hair/dwarf-braids/feminine.glb',
+      '/assets/avatars/wearables/modular/top/brenna-doublet/feminine.glb',
+      '/assets/avatars/wearables/modular/outerwear/brenna-chestplate/feminine.glb',
+      '/assets/avatars/wearables/modular/bottom/brenna-trousers/feminine.glb',
+      '/assets/avatars/wearables/modular/boots/brenna-boots/feminine.glb',
+      '/assets/avatars/traits/hair/brenna-hair/feminine.glb',
       '/assets/avatars/species/hero-faces/brenna-steelsong-face-delta.json',
       '/assets/avatars/species/hero-faces/brenna-steelsong-face-albedo.webp',
       '/assets/avatars/species/tattoo-maps/dwarven-arms-neck-mask.png',
@@ -31,8 +34,11 @@ const HEROES = [
     name: 'Selino Drae',
     slug: 'selino-drae',
     requiredAssets: [
-      '/assets/avatars/wearables/outfits/selino-diplomat/masculine.glb',
-      '/assets/avatars/traits/hair/topknot/masculine.glb',
+      '/assets/avatars/wearables/modular/top/selino-tunic/masculine.glb',
+      '/assets/avatars/wearables/modular/outerwear/selino-coat/masculine.glb',
+      '/assets/avatars/wearables/modular/bottom/selino-trousers/masculine.glb',
+      '/assets/avatars/wearables/modular/boots/selino-boots/masculine.glb',
+      '/assets/avatars/traits/hair/selino-hair/masculine.glb',
       '/assets/avatars/species/hero-faces/selino-drae-face-delta.json',
       '/assets/avatars/species/hero-faces/selino-drae-face-albedo.webp',
     ],
@@ -75,6 +81,13 @@ async function waitForReadyCanvas(page: Page) {
   return viewer.locator('canvas').first();
 }
 
+async function flushFrames(page: Page) {
+  await expect(page.getByTestId('avatar-canvas-error')).toHaveCount(0);
+  await page.evaluate(
+    () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+  );
+}
+
 async function orbitHorizontally(page: Page, deltaX: number) {
   const canvas = page.locator('[data-avatar-surface="sheet"] canvas').first();
   const box = await canvas.boundingBox();
@@ -83,25 +96,25 @@ async function orbitHorizontally(page: Page, deltaX: number) {
   const sy = box.y + box.height * 0.5;
   await page.mouse.move(sx, sy);
   await page.mouse.down();
-  const steps = 12;
+  const steps = 4;
   for (let i = 1; i <= steps; i += 1) {
     await page.mouse.move(sx + (deltaX * i) / steps, sy);
   }
   await page.mouse.up();
-  await page.waitForTimeout(350);
-  await waitForReadyCanvas(page);
+  await page.waitForTimeout(150);
+  await flushFrames(page);
 }
 
 async function frameFull(page: Page) {
   await page.getByTestId('avatar-camera-frame-full').click();
-  await page.waitForTimeout(450);
-  await waitForReadyCanvas(page);
+  await page.waitForTimeout(200);
+  await flushFrames(page);
 }
 
 async function frameFace(page: Page) {
   await page.getByTestId('avatar-camera-frame-face').click();
-  await page.waitForTimeout(450);
-  await waitForReadyCanvas(page);
+  await page.waitForTimeout(200);
+  await flushFrames(page);
 }
 
 async function openHeroByName(page: Page, targetName: string) {
@@ -126,10 +139,10 @@ async function openHeroByName(page: Page, targetName: string) {
   }, targetName);
   expect(opened, `open button missing for ${targetName}`).toBe(true);
   await expect(page.locator('#name')).toHaveValue(targetName, { timeout: 30_000 });
-  await page.getByRole('tab', { name: /^(Aussehen|Look)$/i }).click();
+  await page.getByRole('tab', { name: /^(Aussehen|Look)$/i }).click({ timeout: 30_000 });
   await waitForReadyCanvas(page);
-  await page.waitForTimeout(3400);
-  return waitForReadyCanvas(page);
+  await page.waitForTimeout(900);
+  return flushFrames(page).then(() => page.locator('[data-avatar-surface="sheet"] canvas').first());
 }
 
 async function capturePortraitPng(page: Page, outPngName: string) {
@@ -199,7 +212,7 @@ async function measurePngDiffRatio(page: Page, a: Buffer, b: Buffer): Promise<nu
 test('CC-10B Brenna & Selino Meshy-7.5 Desktop + Mobile Visual QA & LiveAct verification', async ({
   page,
 }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(360_000);
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
   const nestingWarnings: string[] = [];

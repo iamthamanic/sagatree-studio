@@ -64,6 +64,8 @@ const HAIR_IDS = [
   'ponytail-tech',
   'mira-hair',
   'oren-hair',
+  'brenna-hair',
+  'selino-hair',
 ] as const;
 
 const BEARD_IDS = [
@@ -296,14 +298,18 @@ export function resolveModularWardrobePieceSpec(
   const id = pieceId?.trim().toLowerCase() ?? '';
   if (!id || id === 'none' || !isAllowedModularWardrobePieceId(slot, id)) return null;
   const hideRegions: readonly EquipmentHideRegion[] =
-    id === 'oren-brigandine' ? ['torso', 'arms'] : MODULAR_HIDE_REGIONS_BY_SLOT[slot];
+    id === 'oren-brigandine'
+      ? ['torso', 'arms']
+      : id === 'brenna-chestplate'
+        ? ['torso']
+        : MODULAR_HIDE_REGIONS_BY_SLOT[slot];
   return {
     id,
     groupId: 'clothing',
     layerKind: `modular-${slot}`,
     pathTemplate: `/assets/avatars/wearables/modular/${slot}/${id}/{variant}.glb`,
     hideRegions,
-    isArmor: slot === 'outerwear' && id === 'oren-brigandine',
+    isArmor: slot === 'outerwear' && (id === 'oren-brigandine' || id === 'brenna-chestplate'),
   };
 }
 

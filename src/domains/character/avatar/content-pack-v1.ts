@@ -134,6 +134,8 @@ const HAIR: readonly ContentPackAssetV1[] = [
   asset({ id: 'ponytail-tech', groupId: 'hair', category: 'hair', label: 'Tech-Pferdeschwanz', tags: ['sci-fi'], setting: 'sci-fi' }),
   asset({ id: 'mira-hair', groupId: 'hair', category: 'hair', label: 'Kurzhaar (Mira)', tags: ['fantasy', 'terra-cona'], setting: 'fantasy', license: { spdx: 'Meshy-Generated-Commercial', attribution: 'Meshy 7.5 / SagaTree', provenance: 'meshy-generated' } }),
   asset({ id: 'oren-hair', groupId: 'hair', category: 'hair', label: 'Fauxhawk (Oren)', tags: ['fantasy', 'terra-cona'], setting: 'fantasy', license: { spdx: 'Meshy-Generated-Commercial', attribution: 'Meshy 7.5 / SagaTree', provenance: 'meshy-generated' } }),
+  asset({ id: 'brenna-hair', groupId: 'hair', category: 'hair', label: 'Flechtzöpfe (Brenna)', tags: ['dwarf', 'fantasy', 'terra-cona'], setting: 'fantasy', license: { spdx: 'Meshy-Generated-Commercial', attribution: 'Meshy 7.5 / SagaTree', provenance: 'meshy-generated' } }),
+  asset({ id: 'selino-hair', groupId: 'hair', category: 'hair', label: 'Topknot (Selino)', tags: ['orc', 'fantasy', 'terra-cona'], setting: 'fantasy', license: { spdx: 'Meshy-Generated-Commercial', attribution: 'Meshy 7.5 / SagaTree', provenance: 'meshy-generated' } }),
 ];
 
 /** Facial hair (≥6) stored as hair-group options with facial-hair category. */

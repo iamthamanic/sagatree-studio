@@ -2,8 +2,8 @@
   "contractVersion": "SagaTreeModularContentPackV1",
   "license": "CC0-1.0 + Meshy-Generated-Commercial",
   "meshyCreditsUsed": 0,
-  "count": 201,
-  "totalBytes": 142444408,
+  "count": 231,
+  "totalBytes": 196479428,
   "assets": [
     {
       "id": "beard-braided",
@@ -927,6 +927,66 @@
       "license": "CC0-1.0"
     },
     {
+      "id": "brenna-hair",
+      "category": "hair",
+      "variant": "feminine",
+      "label": "Flechtzöpfe (Brenna)",
+      "path": "/assets/avatars/traits/hair/brenna-hair/feminine.glb",
+      "bytes": 1472248,
+      "verts": 7844,
+      "shapeKeys": 22,
+      "hideRegions": [],
+      "sources": [
+        "meshy-7.5-modular-brenna-hair"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "brenna-hair",
+      "category": "hair",
+      "variant": "masculine",
+      "label": "Flechtzöpfe (Brenna)",
+      "path": "/assets/avatars/traits/hair/brenna-hair/masculine.glb",
+      "bytes": 1484876,
+      "verts": 7865,
+      "shapeKeys": 22,
+      "hideRegions": [],
+      "sources": [
+        "meshy-7.5-modular-brenna-hair"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "brenna-hair",
+      "category": "hair",
+      "variant": "neutral",
+      "label": "Flechtzöpfe (Brenna)",
+      "path": "/assets/avatars/traits/hair/brenna-hair/neutral.glb",
+      "bytes": 1478400,
+      "verts": 7869,
+      "shapeKeys": 22,
+      "hideRegions": [],
+      "sources": [
+        "meshy-7.5-modular-brenna-hair"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
       "id": "buzz-undercut",
       "category": "hair",
       "variant": "feminine",
@@ -1471,6 +1531,66 @@
         "SagaTree 0-Credit Pipeline"
       ],
       "license": "CC0-1.0"
+    },
+    {
+      "id": "selino-hair",
+      "category": "hair",
+      "variant": "feminine",
+      "label": "Topknot (Selino)",
+      "path": "/assets/avatars/traits/hair/selino-hair/feminine.glb",
+      "bytes": 1133252,
+      "verts": 6079,
+      "shapeKeys": 22,
+      "hideRegions": [],
+      "sources": [
+        "meshy-7.5-modular-selino-hair"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "selino-hair",
+      "category": "hair",
+      "variant": "masculine",
+      "label": "Topknot (Selino)",
+      "path": "/assets/avatars/traits/hair/selino-hair/masculine.glb",
+      "bytes": 1138484,
+      "verts": 6097,
+      "shapeKeys": 22,
+      "hideRegions": [],
+      "sources": [
+        "meshy-7.5-modular-selino-hair"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "selino-hair",
+      "category": "hair",
+      "variant": "neutral",
+      "label": "Topknot (Selino)",
+      "path": "/assets/avatars/traits/hair/selino-hair/neutral.glb",
+      "bytes": 1132468,
+      "verts": 6073,
+      "shapeKeys": 22,
+      "hideRegions": [],
+      "sources": [
+        "meshy-7.5-modular-selino-hair"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
     },
     {
       "id": "short",
@@ -2204,6 +2324,72 @@
       "license": "CC0-1.0"
     },
     {
+      "id": "brenna-boots",
+      "category": "modular-boots",
+      "variant": "feminine",
+      "label": "Zwergenstiefel (Brenna)",
+      "path": "/assets/avatars/wearables/modular/boots/brenna-boots/feminine.glb",
+      "bytes": 1741308,
+      "verts": 9840,
+      "shapeKeys": 17,
+      "hideRegions": [
+        "feet"
+      ],
+      "sources": [
+        "meshy-7.5-modular-brenna-boots"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "brenna-boots",
+      "category": "modular-boots",
+      "variant": "masculine",
+      "label": "Zwergenstiefel (Brenna)",
+      "path": "/assets/avatars/wearables/modular/boots/brenna-boots/masculine.glb",
+      "bytes": 1750164,
+      "verts": 9846,
+      "shapeKeys": 17,
+      "hideRegions": [
+        "feet"
+      ],
+      "sources": [
+        "meshy-7.5-modular-brenna-boots"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "brenna-boots",
+      "category": "modular-boots",
+      "variant": "neutral",
+      "label": "Zwergenstiefel (Brenna)",
+      "path": "/assets/avatars/wearables/modular/boots/brenna-boots/neutral.glb",
+      "bytes": 1755184,
+      "verts": 9849,
+      "shapeKeys": 17,
+      "hideRegions": [
+        "feet"
+      ],
+      "sources": [
+        "meshy-7.5-modular-brenna-boots"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
       "id": "mira-boots",
       "category": "modular-boots",
       "variant": "feminine",
@@ -2327,6 +2513,138 @@
       ],
       "sources": [
         "meshy-7.5-modular-oren-boots"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "selino-boots",
+      "category": "modular-boots",
+      "variant": "feminine",
+      "label": "Gesandten-Stiefel (Selino)",
+      "path": "/assets/avatars/wearables/modular/boots/selino-boots/feminine.glb",
+      "bytes": 1234676,
+      "verts": 6897,
+      "shapeKeys": 22,
+      "hideRegions": [
+        "feet"
+      ],
+      "sources": [
+        "meshy-7.5-modular-selino-boots"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "selino-boots",
+      "category": "modular-boots",
+      "variant": "masculine",
+      "label": "Gesandten-Stiefel (Selino)",
+      "path": "/assets/avatars/wearables/modular/boots/selino-boots/masculine.glb",
+      "bytes": 1218372,
+      "verts": 6894,
+      "shapeKeys": 17,
+      "hideRegions": [
+        "feet"
+      ],
+      "sources": [
+        "meshy-7.5-modular-selino-boots"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "selino-boots",
+      "category": "modular-boots",
+      "variant": "neutral",
+      "label": "Gesandten-Stiefel (Selino)",
+      "path": "/assets/avatars/wearables/modular/boots/selino-boots/neutral.glb",
+      "bytes": 1223660,
+      "verts": 6902,
+      "shapeKeys": 18,
+      "hideRegions": [
+        "feet"
+      ],
+      "sources": [
+        "meshy-7.5-modular-selino-boots"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "brenna-trousers",
+      "category": "modular-bottom",
+      "variant": "feminine",
+      "label": "Lederhose (Brenna)",
+      "path": "/assets/avatars/wearables/modular/bottom/brenna-trousers/feminine.glb",
+      "bytes": 1651184,
+      "verts": 6313,
+      "shapeKeys": 44,
+      "hideRegions": [
+        "legs"
+      ],
+      "sources": [
+        "meshy-7.5-modular-brenna-trousers"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "brenna-trousers",
+      "category": "modular-bottom",
+      "variant": "masculine",
+      "label": "Lederhose (Brenna)",
+      "path": "/assets/avatars/wearables/modular/bottom/brenna-trousers/masculine.glb",
+      "bytes": 1630688,
+      "verts": 6312,
+      "shapeKeys": 44,
+      "hideRegions": [
+        "legs"
+      ],
+      "sources": [
+        "meshy-7.5-modular-brenna-trousers"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "brenna-trousers",
+      "category": "modular-bottom",
+      "variant": "neutral",
+      "label": "Lederhose (Brenna)",
+      "path": "/assets/avatars/wearables/modular/bottom/brenna-trousers/neutral.glb",
+      "bytes": 1650052,
+      "verts": 6318,
+      "shapeKeys": 43,
+      "hideRegions": [
+        "legs"
+      ],
+      "sources": [
+        "meshy-7.5-modular-brenna-trousers"
       ],
       "authors": [
         "Meshy 7.5",
@@ -2468,6 +2786,72 @@
       "provenance": "meshy-generated"
     },
     {
+      "id": "selino-trousers",
+      "category": "modular-bottom",
+      "variant": "feminine",
+      "label": "Gesandten-Hose (Selino)",
+      "path": "/assets/avatars/wearables/modular/bottom/selino-trousers/feminine.glb",
+      "bytes": 1524852,
+      "verts": 6236,
+      "shapeKeys": 43,
+      "hideRegions": [
+        "legs"
+      ],
+      "sources": [
+        "meshy-7.5-modular-selino-trousers"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "selino-trousers",
+      "category": "modular-bottom",
+      "variant": "masculine",
+      "label": "Gesandten-Hose (Selino)",
+      "path": "/assets/avatars/wearables/modular/bottom/selino-trousers/masculine.glb",
+      "bytes": 1509900,
+      "verts": 6245,
+      "shapeKeys": 45,
+      "hideRegions": [
+        "legs"
+      ],
+      "sources": [
+        "meshy-7.5-modular-selino-trousers"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "selino-trousers",
+      "category": "modular-bottom",
+      "variant": "neutral",
+      "label": "Gesandten-Hose (Selino)",
+      "path": "/assets/avatars/wearables/modular/bottom/selino-trousers/neutral.glb",
+      "bytes": 1521296,
+      "verts": 6242,
+      "shapeKeys": 44,
+      "hideRegions": [
+        "legs"
+      ],
+      "sources": [
+        "meshy-7.5-modular-selino-trousers"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
       "id": "oren-gloves",
       "category": "modular-gloves",
       "variant": "feminine",
@@ -2525,6 +2909,72 @@
       ],
       "sources": [
         "meshy-7.5-modular-oren-gloves"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "brenna-chestplate",
+      "category": "modular-outerwear",
+      "variant": "feminine",
+      "label": "Schmiede-Brustpanzer (Brenna)",
+      "path": "/assets/avatars/wearables/modular/outerwear/brenna-chestplate/feminine.glb",
+      "bytes": 2440112,
+      "verts": 6639,
+      "shapeKeys": 59,
+      "hideRegions": [
+        "torso"
+      ],
+      "sources": [
+        "meshy-7.5-modular-brenna-chestplate"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "brenna-chestplate",
+      "category": "modular-outerwear",
+      "variant": "masculine",
+      "label": "Schmiede-Brustpanzer (Brenna)",
+      "path": "/assets/avatars/wearables/modular/outerwear/brenna-chestplate/masculine.glb",
+      "bytes": 2511576,
+      "verts": 6648,
+      "shapeKeys": 61,
+      "hideRegions": [
+        "torso"
+      ],
+      "sources": [
+        "meshy-7.5-modular-brenna-chestplate"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "brenna-chestplate",
+      "category": "modular-outerwear",
+      "variant": "neutral",
+      "label": "Schmiede-Brustpanzer (Brenna)",
+      "path": "/assets/avatars/wearables/modular/outerwear/brenna-chestplate/neutral.glb",
+      "bytes": 2487776,
+      "verts": 6651,
+      "shapeKeys": 60,
+      "hideRegions": [
+        "torso"
+      ],
+      "sources": [
+        "meshy-7.5-modular-brenna-chestplate"
       ],
       "authors": [
         "Meshy 7.5",
@@ -2669,6 +3119,138 @@
       "provenance": "meshy-generated"
     },
     {
+      "id": "selino-coat",
+      "category": "modular-outerwear",
+      "variant": "feminine",
+      "label": "Gesandten-Mantel (Selino)",
+      "path": "/assets/avatars/wearables/modular/outerwear/selino-coat/feminine.glb",
+      "bytes": 2176344,
+      "verts": 7669,
+      "shapeKeys": 75,
+      "hideRegions": [
+        "arms"
+      ],
+      "sources": [
+        "meshy-7.5-modular-selino-coat"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "selino-coat",
+      "category": "modular-outerwear",
+      "variant": "masculine",
+      "label": "Gesandten-Mantel (Selino)",
+      "path": "/assets/avatars/wearables/modular/outerwear/selino-coat/masculine.glb",
+      "bytes": 2184196,
+      "verts": 7724,
+      "shapeKeys": 75,
+      "hideRegions": [
+        "arms"
+      ],
+      "sources": [
+        "meshy-7.5-modular-selino-coat"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "selino-coat",
+      "category": "modular-outerwear",
+      "variant": "neutral",
+      "label": "Gesandten-Mantel (Selino)",
+      "path": "/assets/avatars/wearables/modular/outerwear/selino-coat/neutral.glb",
+      "bytes": 2175784,
+      "verts": 7694,
+      "shapeKeys": 75,
+      "hideRegions": [
+        "arms"
+      ],
+      "sources": [
+        "meshy-7.5-modular-selino-coat"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "brenna-doublet",
+      "category": "modular-top",
+      "variant": "feminine",
+      "label": "Schmiede-Wams (Brenna)",
+      "path": "/assets/avatars/wearables/modular/top/brenna-doublet/feminine.glb",
+      "bytes": 2261040,
+      "verts": 6698,
+      "shapeKeys": 59,
+      "hideRegions": [
+        "torso"
+      ],
+      "sources": [
+        "meshy-7.5-modular-brenna-doublet"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "brenna-doublet",
+      "category": "modular-top",
+      "variant": "masculine",
+      "label": "Schmiede-Wams (Brenna)",
+      "path": "/assets/avatars/wearables/modular/top/brenna-doublet/masculine.glb",
+      "bytes": 2302312,
+      "verts": 6722,
+      "shapeKeys": 60,
+      "hideRegions": [
+        "torso"
+      ],
+      "sources": [
+        "meshy-7.5-modular-brenna-doublet"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "brenna-doublet",
+      "category": "modular-top",
+      "variant": "neutral",
+      "label": "Schmiede-Wams (Brenna)",
+      "path": "/assets/avatars/wearables/modular/top/brenna-doublet/neutral.glb",
+      "bytes": 2283112,
+      "verts": 6720,
+      "shapeKeys": 59,
+      "hideRegions": [
+        "torso"
+      ],
+      "sources": [
+        "meshy-7.5-modular-brenna-doublet"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
       "id": "mira-corset-top",
       "category": "modular-top",
       "variant": "feminine",
@@ -2726,6 +3308,72 @@
       ],
       "sources": [
         "meshy-7.5-modular-mira-corset-top"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "selino-tunic",
+      "category": "modular-top",
+      "variant": "feminine",
+      "label": "Leinentunika (Selino)",
+      "path": "/assets/avatars/wearables/modular/top/selino-tunic/feminine.glb",
+      "bytes": 2300464,
+      "verts": 6404,
+      "shapeKeys": 63,
+      "hideRegions": [
+        "torso"
+      ],
+      "sources": [
+        "meshy-7.5-modular-selino-tunic"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "selino-tunic",
+      "category": "modular-top",
+      "variant": "masculine",
+      "label": "Leinentunika (Selino)",
+      "path": "/assets/avatars/wearables/modular/top/selino-tunic/masculine.glb",
+      "bytes": 2334068,
+      "verts": 6460,
+      "shapeKeys": 63,
+      "hideRegions": [
+        "torso"
+      ],
+      "sources": [
+        "meshy-7.5-modular-selino-tunic"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "selino-tunic",
+      "category": "modular-top",
+      "variant": "neutral",
+      "label": "Leinentunika (Selino)",
+      "path": "/assets/avatars/wearables/modular/top/selino-tunic/neutral.glb",
+      "bytes": 2327172,
+      "verts": 6442,
+      "shapeKeys": 63,
+      "hideRegions": [
+        "torso"
+      ],
+      "sources": [
+        "meshy-7.5-modular-selino-tunic"
       ],
       "authors": [
         "Meshy 7.5",

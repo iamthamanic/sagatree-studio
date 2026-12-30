@@ -79,6 +79,9 @@ try {
   assert.deepEqual(
     cardHair.map((e) => `${e.id}/${e.variant}`).sort(),
     [
+      'brenna-hair/feminine',
+      'brenna-hair/masculine',
+      'brenna-hair/neutral',
       'buzz-undercut/feminine',
       'buzz-undercut/masculine',
       'buzz-undercut/neutral',
@@ -97,6 +100,9 @@ try {
       'ponytail-tech/feminine',
       'ponytail-tech/masculine',
       'ponytail-tech/neutral',
+      'selino-hair/feminine',
+      'selino-hair/masculine',
+      'selino-hair/neutral',
       'short/feminine',
       'short/masculine',
       'topknot/feminine',

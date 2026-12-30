@@ -2,6 +2,11 @@
 
 Append-only chronological record. Tags: `ingest`, `decision`, `fix`, `lint`.
 
+## [2026-12-30] feat | CC-11 Slice 2 — Brenna & Selino Modular Single-Piece Fit, Cross-Wear & i18n (#1518)
+- Updated: `scripts/blender/{fit_modular_garment,render_modular_qa}.py`, `public/assets/avatars/**`, `src/domains/character/avatar/{modular-wardrobe-contract,content-pack-v1}.ts`, `src/infrastructure/character/avatar/trait-asset-allowlist.ts`, `src/app/character/avatar/AvatarModularWardrobeSection.tsx`, `src/lib/i18n/locales/{de,en}/editors.ts`, `server/src/application/terra-cona-provision/provision_auenwelt_test_saga/reference-character-avatars.ts`, `docs/licensing/asset-classification-rules.json`, `scripts/{cc-03,cc-05c,cc-09a,cc-09b,cc-10b,auenwelt-provision,cc-11-s2,test-gate}*`, `e2e/cc-{09a,09b,10b,11-s2}*`, `docs/wiki/architecture/character-cc-pipeline.md`
+- Source: branch `feat/cc-11-s2-modular-brenna-selino-cross-wear` (`#1518`)
+- Note: Shipped all 30 Brenna (137 cm Dwarf) & Selino (198 cm Orc) single-piece Meshopt GLBs (`<= 2.5 MiB`, `231` total GLBs, `0` new Meshy calls), real delighted `1024×1024` face-albedo WebPs (`brenna-steelsong` `27,134 B`, `selino-drae` `24,802 B`, `0.000%` black blotches), hair cap-band alignment, BVH-based `sd_tuck_outerwear` + shoulder-gated sleeve alignment + `selino-coat` open-front strip, Cross-Wear proofs (`mira-petrol-coat` on Brenna, `oren-boots` on Selino), pure i18n `labelKey` migration (16 pieces, DE/EN), frozen CC-10B backfill digests, and refreshed portraits/hair thumbnails.
+
 ## [2026-12-25] ingest | Bootstrap Project Wiki from main @ b3a09dc60
 - Updated: `docs/wiki/index.md`, `docs/wiki/architecture/atlas-3d-stack.md`, `docs/wiki/architecture/character-cc-pipeline.md`, `docs/wiki/architecture/aiberto-and-i18n.md`, `docs/wiki/decisions/design-tief-obsidian-and-style-c.md`, `docs/wiki/pitfalls/ci-and-testing.md`
 - Source: `origin/main` @ `b3a09dc60` (PR `#1434`, Atlas S9 audit bugfixes)

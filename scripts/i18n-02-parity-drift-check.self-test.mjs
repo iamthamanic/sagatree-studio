@@ -114,7 +114,10 @@ function collectAppSources(dir, acc = []) {
   }
   return acc;
 }
-const allAppSource = collectAppSources(join(root, 'src/app')).join('\n');
+const domainLabelKeySources = [
+  join(root, 'src/domains/character/avatar/modular-wardrobe-contract.ts'),
+].map((p) => readFileSync(p, 'utf8'));
+const allAppSource = [...collectAppSources(join(root, 'src/app')), ...domainLabelKeySources].join('\n');
 const dynamicPrefixes = ['library.tabs.', 'workspace.lore.panes.'];
 const unusedKeys = [];
 for (const ns of ['shell', 'library', 'workspace', 'editors']) {
