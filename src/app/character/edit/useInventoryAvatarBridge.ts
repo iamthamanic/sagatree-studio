@@ -54,6 +54,7 @@ export interface UseInventoryAvatarBridgeArgs {
 export interface InventoryAvatarBridgeResult {
   hiddenEquipmentSlots: readonly EquipmentSlot[] | undefined;
   inventoryControlledWardrobeSlots: readonly ModularWardrobeSlot[];
+  unmaskedWardrobe: AvatarModularWardrobeV1 | undefined;
   equippedArmorOutfitId: string | null;
   rigidEquipmentVisuals: readonly AvatarEquipmentVisual[];
   stageAvatar: CharacterAvatarDto;
@@ -146,6 +147,15 @@ export function useInventoryAvatarBridge({
     return out;
   }, [inventoryModularWardrobeUnmasked]);
 
+  const unmaskedWardrobe = useMemo(
+    () =>
+      normalizeModularWardrobe({
+        ...(creatorStyle.wardrobe ?? {}),
+        ...(inventoryModularWardrobeUnmasked ?? {}),
+      }),
+    [creatorStyle.wardrobe, inventoryModularWardrobeUnmasked],
+  );
+
   const inventoryModularWardrobe = useMemo(
     () => projectInventoryToModularWardrobe(inventoryV2, hiddenEquipmentSlots),
     [hiddenEquipmentSlots, inventoryV2],
@@ -212,6 +222,7 @@ export function useInventoryAvatarBridge({
   return {
     hiddenEquipmentSlots,
     inventoryControlledWardrobeSlots,
+    unmaskedWardrobe,
     equippedArmorOutfitId,
     rigidEquipmentVisuals,
     stageAvatar,

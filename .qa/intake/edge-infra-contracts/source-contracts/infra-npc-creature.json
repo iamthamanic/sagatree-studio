@@ -43,7 +43,7 @@
     },
     {
       "path": "src/domains/character/avatar/equipment-visual-contract.ts",
-      "sha256": "b9f93ce6a4f06d38ae5075eab2de15ce7c5bb2b70ffeb652c12d57f0c307ca90"
+      "sha256": "fe87ab08eee117b3dbaa88cc03cd8fa4221b6b5e809a519c5da88223e411bcce"
     },
     {
       "path": "src/domains/character/avatar/face-anchor-contract.ts",
@@ -687,64 +687,64 @@
       "kind": "TypeAliasDeclaration",
       "name": "EquipmentAttachmentKind",
       "path": "src/domains/character/avatar/equipment-visual-contract.ts",
-      "line": 32,
-      "endLine": 32,
+      "line": 33,
+      "endLine": 33,
       "text": "export type EquipmentAttachmentKind = (typeof EQUIPMENT_ATTACHMENT_KINDS)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "EquipmentVisualStatus",
       "path": "src/domains/character/avatar/equipment-visual-contract.ts",
-      "line": 40,
-      "endLine": 40,
+      "line": 41,
+      "endLine": 41,
       "text": "export type EquipmentVisualStatus = (typeof EQUIPMENT_VISUAL_STATUSES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "EquipmentHideRegion",
       "path": "src/domains/character/avatar/equipment-visual-contract.ts",
-      "line": 52,
-      "endLine": 52,
+      "line": 53,
+      "endLine": 53,
       "text": "export type EquipmentHideRegion = (typeof EQUIPMENT_HIDE_REGIONS)[number];"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarEquipmentLocalTransform",
       "path": "src/domains/character/avatar/equipment-visual-contract.ts",
-      "line": 54,
-      "endLine": 58,
+      "line": 55,
+      "endLine": 59,
       "text": "export interface AvatarEquipmentLocalTransform {\n  position: readonly [number, number, number];\n  rotationEuler: readonly [number, number, number];\n  scale: readonly [number, number, number];\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarEquipmentBinding",
       "path": "src/domains/character/avatar/equipment-visual-contract.ts",
-      "line": 60,
-      "endLine": 81,
+      "line": 61,
+      "endLine": 82,
       "text": "export interface AvatarEquipmentBinding {\n  bindingId: string;\n  /** Logical model3d:… key — never a raw free URL. */\n  assetKey: string;\n  assetVersion: string;\n  definitionId: string;\n  scope: 'core' | 'world' | 'personal';\n  ownerUserId?: string;\n  worldProfileId?: string | null;\n  attachment: EquipmentAttachmentKind;\n  anchor: SagaTreeHumanoidAnchorId;\n  rigVersion: typeof RIG_CONTRACT_VERSION;\n  morphContractVersion: typeof MORPH_CONTRACT_VERSION;\n  fitRangeContractVersion: typeof FIT_RANGE_CONTRACT_VERSION;\n  /** Optional fit window for this wearable. */\n  fitRange?: AvatarFitRangeV1;\n  transform: AvatarEquipmentLocalTransform;\n  hideRegions: readonly EquipmentHideRegion[];\n  /** When set, replaces another trait/socket visual instead of stacking. */\n  replaceSocket?: string;\n  readOnly?: boolean;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarEquipmentVisual",
       "path": "src/domains/character/avatar/equipment-visual-contract.ts",
-      "line": 83,
-      "endLine": 98,
+      "line": 84,
+      "endLine": 99,
       "text": "export interface AvatarEquipmentVisual {\n  instanceId: string;\n  definitionId: string;\n  bindingId: string | null;\n  assetKey: string | null;\n  attachment: EquipmentAttachmentKind | null;\n  anchor: SagaTreeHumanoidAnchorId | null;\n  slots: readonly EquipmentSlot[];\n  primarySlot: EquipmentSlot;\n  transform: AvatarEquipmentLocalTransform | null;\n  hideRegions: readonly EquipmentHideRegion[];\n  replaceSocket?: string;\n  status: EquipmentVisualStatus;\n  fitStatus?: AvatarFitStatus;\n  reasonDe: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarEquipmentVisualProjection",
       "path": "src/domains/character/avatar/equipment-visual-contract.ts",
-      "line": 100,
-      "endLine": 103,
+      "line": 101,
+      "endLine": 104,
       "text": "export interface AvatarEquipmentVisualProjection {\n  contractVersion: typeof EQUIPMENT_VISUAL_CONTRACT_VERSION;\n  visuals: readonly AvatarEquipmentVisual[];\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarEquipmentBindingRepository",
       "path": "src/domains/character/avatar/equipment-visual-contract.ts",
-      "line": 180,
-      "endLine": 183,
+      "line": 181,
+      "endLine": 184,
       "text": "export interface AvatarEquipmentBindingRepository {\n  getBindingForDefinition(definitionId: string): AvatarEquipmentBinding | null;\n  listBindings(): readonly AvatarEquipmentBinding[];\n}"
     },
     {

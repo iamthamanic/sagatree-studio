@@ -189,13 +189,7 @@ function normalizeCatalogOrigins(
 
 /** Host mirror of FE InventoryItemType — keep aligned with domains/character/inventory-v2. */
 const HOST_ITEM_TYPES = new Set([
-  'weapon',
-  'armor',
-  'shield',
-  'tool',
-  'consumable',
-  'container',
-  'misc',
+  'weapon', 'armor', 'clothing', 'shield', 'tool', 'consumable', 'container', 'misc',
 ]);
 
 function isIntegerInRange(value: unknown, min: number, max: number): boolean {

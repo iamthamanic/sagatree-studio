@@ -386,6 +386,27 @@ try {
     'Unmodified pre-S3 Mira MUST upgrade cleanly to S3 13-slot equipped inventory',
   );
 
+  // Negative Codex P1 test: modified authoritative `inventory_json` column must NOT be overwritten even if sheet_json.inventory_v2 still holds pre-S3 items.
+  const miraDivergedCol = {
+    ...miraPreS3.inventory_v2,
+    instances: {
+      ...miraPreS3.inventory_v2.instances,
+      'mira-item-dagger': { ...miraPreS3.inventory_v2.instances['mira-item-dagger'], customName: 'Geänderter Dolch' },
+    },
+  };
+  db.prepare(`UPDATE characters SET sheet_json = ?, inventory_json = ?, inventory_schema_version = 2 WHERE id = ?`).run(
+    JSON.stringify(miraPreS3),
+    JSON.stringify(miraDivergedCol),
+    miraRow.id,
+  );
+  const reprovDiverged = provision(O, { dryRun: false, fixtureDir });
+  assert(reprovDiverged.ok, `reprovision diverged col check: ${reprovDiverged.ok ? '' : reprovDiverged.error}`);
+  const miraAfterDiverged = JSON.parse(db.prepare(`SELECT inventory_json FROM characters WHERE id = ?`).get(miraRow.id).inventory_json);
+  assert(
+    miraAfterDiverged.instances?.['mira-item-dagger']?.customName === 'Geänderter Dolch',
+    'Authoritative inventory_json edits MUST NOT be overwritten during pre-S3 backfill',
+  );
+
   db.prepare(`UPDATE characters SET sheet_json = ?, inventory_json = ?, inventory_schema_version = 2 WHERE id = ?`).run(
     miraRow.sheet_json,
     JSON.stringify(JSON.parse(miraRow.sheet_json).inventory_v2),

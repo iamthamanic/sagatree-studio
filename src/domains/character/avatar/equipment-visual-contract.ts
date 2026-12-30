@@ -10,6 +10,7 @@ import {
   EQUIPMENT_SLOTS,
   HAND_SLOTS,
   equipmentSlotsOf,
+  migrateLegacyEquipmentSlots,
   type EquipmentSlot,
   type InventoryState,
 } from '../inventory-v2';
@@ -260,16 +261,26 @@ export function projectInventoryEquipmentVisuals(input: {
       ? definitionsInput
       : (id: string) => definitionsInput.get(id);
 
+  const inventory = migrateLegacyEquipmentSlots({
+    ...input.inventory,
+    baseSlots: Array.isArray(input.inventory.baseSlots) ? input.inventory.baseSlots : [],
+    containers: input.inventory.containers ?? {},
+    equipment: input.inventory.equipment ?? {},
+    quickSlots: Array.isArray(input.inventory.quickSlots) ? input.inventory.quickSlots : [],
+    legacyOverflow: Array.isArray(input.inventory.legacyOverflow)
+      ? input.inventory.legacyOverflow
+      : [],
+  });
   const seenInstances = new Set<string>();
   const visuals: AvatarEquipmentVisual[] = [];
 
   for (const slot of EQUIPMENT_SLOTS) {
-    const instanceId = input.inventory.equipment[slot];
+    const instanceId = inventory.equipment[slot];
     if (!instanceId || seenInstances.has(instanceId)) continue;
     seenInstances.add(instanceId);
 
-    const slots = equipmentSlotsOf(input.inventory, instanceId);
-    const instance = input.inventory.instances[instanceId];
+    const slots = equipmentSlotsOf(inventory, instanceId);
+    const instance = inventory.instances[instanceId];
     if (!instance) continue;
 
     const definition = lookup(instance.definitionId);

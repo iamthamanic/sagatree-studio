@@ -307,7 +307,18 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
                 const invSchema = Number(storedRaw.inventory_schema_version ?? 0);
                 const sheetHasInvV2 =
                   isRecord(parsed.inventory_v2) && isRecord(parsed.inventory_v2.instances);
-                const existingInvObj = isRecord(parsed.inventory_v2) ? parsed.inventory_v2 : undefined;
+                let authoritativeInvObj: Record<string, unknown> | undefined;
+                if (!invColumnEmpty) {
+                  try {
+                    const parsedCol: unknown = JSON.parse(rawInv);
+                    authoritativeInvObj = isRecord(parsedCol) ? parsedCol : undefined;
+                  } catch {
+                    authoritativeInvObj = undefined;
+                  }
+                } else {
+                  authoritativeInvObj = isRecord(parsed.inventory_v2) ? parsed.inventory_v2 : undefined;
+                }
+                const existingInvObj = authoritativeInvObj;
                 const existingEqEmpty =
                   !existingInvObj ||
                   !isRecord(existingInvObj.equipment) ||

@@ -84,7 +84,7 @@ const inventory = {
   containers: {},
   equipment: { mainHand: 'i1', offHand: 'i1' }, // two-handed same instance
   quickSlots: [null, null, null, null],
-  overflow: [],
+  legacyOverflow: [],
 };
 
 const repo = createInMemoryAvatarEquipmentBindingRepository([binding]);
@@ -101,7 +101,7 @@ check(projection.visuals[0].status === 'ready', 'ready without fit');
 const missing = projectInventoryEquipmentVisuals({
   inventory: {
     ...inventory,
-    equipment: { body: 'i2' },
+    equipment: { torsoOuter: 'i2' },
     instances: { i2: inventory.instances.i2 },
   },
   definitions: new Map(),

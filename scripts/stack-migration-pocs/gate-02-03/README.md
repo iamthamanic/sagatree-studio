@@ -29,7 +29,7 @@ Timing samples are not compared for equality between runs. Historical observatio
 | Colyseus core / schema | 0.18.20 / 5.0.8 | Actual matchmaking, room lifecycle, HTTP router and synchronized revision |
 | Colyseus SDK / WS transport | 0.18.5 / 0.18.4 | Actual client reservation, WebSocket join, ACK and reconnect |
 | Hono / Node adapter | 4.13.13 / 2.1.5 | HTTP variant B |
-| jose / ws | 6.2.13 / 8.22.0 | JWT validation and Node WebSocket headers |
+| jose / ws | 6.2.13 / 8.23.4 | JWT validation and Node WebSocket headers |
 | TypeScript | 5.8.3 | Strict compilation of the actual HTTP client |
 | Playwright / esbuild | 1.55.1 / 0.25.12 | Isolated real Chromium and bundling the pinned real browser SDK |
 

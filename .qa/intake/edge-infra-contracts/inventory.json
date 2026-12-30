@@ -29571,7 +29571,7 @@
           },
           {
             "path": "src/domains/character/avatar/equipment-visual-contract.ts",
-            "sha256": "b9f93ce6a4f06d38ae5075eab2de15ce7c5bb2b70ffeb652c12d57f0c307ca90"
+            "sha256": "fe87ab08eee117b3dbaa88cc03cd8fa4221b6b5e809a519c5da88223e411bcce"
           },
           {
             "path": "src/domains/character/avatar/face-anchor-agent-review-v1.ts",
@@ -30983,7 +30983,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "13c3e95ad2bf5d811f435c1551b924a7c1b0ce8771246ca668a53e7fb45a87b3",
+      "sourceContractSha256": "b0ec6d70aead080fde05e1bcf49fdafa109692b866d5cdce21f0a87e0698f29b",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -35752,7 +35752,7 @@
           },
           {
             "path": "src/domains/character/avatar/equipment-visual-contract.ts",
-            "sha256": "b9f93ce6a4f06d38ae5075eab2de15ce7c5bb2b70ffeb652c12d57f0c307ca90"
+            "sha256": "fe87ab08eee117b3dbaa88cc03cd8fa4221b6b5e809a519c5da88223e411bcce"
           },
           {
             "path": "src/domains/character/avatar/face-anchor-contract.ts",
@@ -36148,7 +36148,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-inventory.json",
-      "sourceContractSha256": "45dc3070d86f998513eb5b2640d6b7dd432716344d5b3ce5de35e061dcf811e2",
+      "sourceContractSha256": "ec0f52921ddb1a2c994b7078706b1dbb0bbaf89293afb5cb370e16d13d6202a7",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -37768,7 +37768,7 @@
           },
           {
             "path": "src/domains/character/avatar/equipment-visual-contract.ts",
-            "sha256": "b9f93ce6a4f06d38ae5075eab2de15ce7c5bb2b70ffeb652c12d57f0c307ca90"
+            "sha256": "fe87ab08eee117b3dbaa88cc03cd8fa4221b6b5e809a519c5da88223e411bcce"
           },
           {
             "path": "src/domains/character/avatar/face-anchor-contract.ts",
@@ -38148,7 +38148,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-npc-creature.json",
-      "sourceContractSha256": "ebae88911242036fe2feee0ce89cbb79041cfec34ab9c0aeb0fca68da5530435",
+      "sourceContractSha256": "d5071dd28d336e8f35f7c5d876f0d80f95174250ae696e9414d99844dac224b7",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
