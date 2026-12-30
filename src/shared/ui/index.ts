@@ -14,6 +14,7 @@ export * from './AttributeD20Icon';
 export * from './AttributeDerivedConnector';
 export * from './icons/SagaTreeIcons';
 export * from './icons/AbilityIcon';
+export * from './icons/SpeciesTraitIcons';
 export { ImageWithFallback } from './figma/ImageWithFallback';
 export { ImageLightboxDialog } from './ImageLightboxDialog';
 export type { ImageLightboxDialogProps } from './ImageLightboxDialog';

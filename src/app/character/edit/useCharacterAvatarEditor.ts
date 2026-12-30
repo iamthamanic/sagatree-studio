@@ -5,13 +5,7 @@
  * Behavior-neutral extract of the avatar cluster from CharacterEditor (NPC-editor pattern).
  * CharacterEditor remains the composition root and owns save/load/bootstrap orchestration.
  */
-import {
-  useMemo,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type MouseEvent,
-} from 'react';
+import { useMemo, useRef, useState, type ChangeEvent, type MouseEvent } from 'react';
 import { toast } from 'sonner@2.0.3';
 import { useMediaOptimizeIntake } from '../../media';
 import type { AvatarPortraitCaptureHandle } from '../avatar/AvatarCanvas';
@@ -32,12 +26,14 @@ import type {
   SagaTreeFaceAnchorsManifestV1,
 } from '../../../domains/character/avatar';
 import {
+  applyAlienBodyFamilyOverride,
   applySpeciesTemplateIngress,
   buildGenerateEditorSeed,
   createDefaultAvatarCreatorStyle,
   createDefaultAvatarMorphState,
   createSpeciesTemplateV1,
   evaluateAvatarSourceSwitch,
+  isBaseBodySpeciesId,
   isCanonicalBodyFamilyId,
   isLegacySpeciesModelUrl,
   LIVEACT_GOLDEN_REFERENCE_AVATAR_ID,
@@ -154,7 +150,7 @@ export function useCharacterAvatarEditor({
   );
 
   const comparisonModelUrl =
-    avatarSource === 'sagatree' && selectedTemplateSpeciesId === 'human'
+    avatarSource === 'sagatree' && effectiveTemplateSpeciesId === 'human'
       ? resolveLiveActHumanMeshVariantModelUrl(humanMeshVariant)
       : null;
   const useComparisonMesh = comparisonModelUrl !== null;
@@ -317,7 +313,7 @@ export function useCharacterAvatarEditor({
       next !== 'sagatree-human' &&
       (!isAvatarDevToolsEnabled() ||
         avatarSource !== 'sagatree' ||
-        selectedTemplateSpeciesId !== 'human')
+        effectiveTemplateSpeciesId !== 'human')
     ) {
       return;
     }
@@ -400,7 +396,7 @@ export function useCharacterAvatarEditor({
     );
   };
 
-  const applySpeciesTemplate = (speciesId: BaseBodySpeciesId) => {
+  const applySpeciesTemplate = (speciesId: BaseBodySpeciesId, options?: { syncRace?: boolean }) => {
     const seed = applySpeciesTemplateIngress(speciesId);
     const nextModelUrl = resolveSpeciesTemplateModelUrl({
       speciesId,
@@ -408,7 +404,7 @@ export function useCharacterAvatarEditor({
       quality: 'preview',
     });
     const willReloadModel = nextModelUrl !== currentAvatar.model_url;
-    onCharacterRaceChange(speciesId);
+    if (options?.syncRace !== false) onCharacterRaceChange(speciesId);
     setAvatarSource('sagatree');
     setImportedModelUrl(undefined);
     setImportComposition(null);
@@ -445,11 +441,21 @@ export function useCharacterAvatarEditor({
     }
   };
 
+  const applyAlienBodyFamily = (family: CanonicalBodyFamilyId) => {
+    if (avatarSource !== 'sagatree' || characterRace !== 'alien' || !isCanonicalBodyFamilyId(family) || family === (avatarBodyFamily ?? 'standard')) return;
+    const next = applyAlienBodyFamilyOverride({ currentMorph: avatarMorph, bodyFamily: family });
+    setAvatarBodyFamily(next.bodyFamily); setAvatarMorph(next.morphState);
+    setBodySize([morphToLegacySlider(next.morphState.body.build)]); setHeight([morphToLegacySlider(next.morphState.body.height)]);
+    setStarterWardrobeIds(next.starterWardrobeIds); setTemplateWarningsDe(next.warningsDe); setSagaTreeDirty(true);
+  };
+
   const applyAppearancePreset = (race: string) => {
     const normalizedRace = race.trim().toLowerCase();
+    if (avatarSource === 'sagatree' && isBaseBodySpeciesId(normalizedRace)) {
+      applySpeciesTemplate(normalizedRace, { syncRace: false }); return;
+    }
     if (selectedTemplateSpeciesId && selectedTemplateSpeciesId !== normalizedRace) {
-      setSpeciesTemplateId(null);
-      setHumanMeshVariant('sagatree-human');
+      setSpeciesTemplateId(null); setHumanMeshVariant('sagatree-human');
     }
     pendingModelLoadFeedbackRef.current = null;
     const preset = getAvatarRacePreset(race);
@@ -898,6 +904,7 @@ export function useCharacterAvatarEditor({
     applyImportOriginalKeep,
     applyBodyConversion,
     applySpeciesTemplate,
+    applyAlienBodyFamily,
     applyAppearancePreset,
     requestAvatarSourceChange,
     handleMeshySuccess,

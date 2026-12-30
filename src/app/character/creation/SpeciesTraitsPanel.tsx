@@ -13,6 +13,7 @@ import {
 } from '../../../domains/rules/sagatree/character-creation';
 import { getSagaTreeSpeciesTraitOptionCatalog } from '../../../domains/rules/sagatree/species-trait-options';
 import type { SagaTreeSpeciesTraitInstanceDto } from '../../../domains/character';
+import { SpeciesTraitEmblem, SpeciesTraitOptionEmblem } from '../../../shared/ui';
 import { Badge } from '../../../shared/ui/badge';
 import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
@@ -22,7 +23,6 @@ import { Textarea } from '../../../shared/ui/textarea';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../shared/ui/tooltip';
 import { RuleHelp } from '../shared/RuleHelp';
 import { useLocale } from '../../../lib/i18n';
-import { SpeciesTraitIcon } from './SpeciesTraitIcon';
 import { SpeciesTraitOptionItem } from './SpeciesTraitOptionItem';
 
 const WORLD_SPECIES_DEVELOPMENT_HINT =
@@ -87,6 +87,7 @@ type SpeciesTraitsPanelProps = {
   speciesProfileName: string;
   speciesBodyDescription: string;
   validationAttempted?: boolean;
+  alienBodyBaseSlot?: ReactNode;
   onTraitInstancesChange: (instances: SagaTreeSpeciesTraitInstanceDto[]) => void;
   onSpeciesProfileNameChange: (value: string) => void;
   onSpeciesBodyDescriptionChange: (value: string) => void;
@@ -98,6 +99,7 @@ export function SpeciesTraitsPanel({
   speciesProfileName,
   speciesBodyDescription,
   validationAttempted = false,
+  alienBodyBaseSlot = null,
   onTraitInstancesChange,
   onSpeciesProfileNameChange,
   onSpeciesBodyDescriptionChange,
@@ -186,6 +188,7 @@ export function SpeciesTraitsPanel({
               placeholder="z. B. lebensgroße intelligente Schnecke"
             />
           </div>
+          {alienBodyBaseSlot ? <div className="sm:col-span-2">{alienBodyBaseSlot}</div> : null}
         </div>
       )}
 
@@ -229,15 +232,16 @@ export function SpeciesTraitsPanel({
             <div
               key={trait.key}
               className={[
-                'rounded-lg border bg-card transition-colors',
+                'rounded-lg border bg-card transition-colors shadow-none',
                 selected ? 'border-primary bg-primary/10' : 'border-border',
+                !selected && !unavailable && !budgetBlocked ? 'hover:border-accent' : '',
                 unavailable ? 'opacity-60' : '',
                 hasInvalidEntry ? 'border-destructive' : '',
               ].filter(Boolean).join(' ')}
             >
               <button
                 type="button"
-                className="w-full p-3 text-left disabled:cursor-not-allowed"
+                className="group min-h-11 w-full p-3 text-left disabled:cursor-not-allowed"
                 disabled={unavailable || (!selected && budgetBlocked)}
                 aria-pressed={selected}
                 aria-label={
@@ -264,7 +268,7 @@ export function SpeciesTraitsPanel({
                   selectedCount={entries.length}
                   repeatable={repeatable}
                 />
-                <p className="mt-2 pl-12 text-xs leading-relaxed text-muted-foreground">{trait.description}</p>
+                <p className="mt-2 pl-[52px] text-xs leading-relaxed text-muted-foreground">{trait.description}</p>
               </button>
 
               {selected && catalog && (
@@ -304,9 +308,14 @@ export function SpeciesTraitsPanel({
                                 id={controlId}
                                 aria-label={`${trait.label}: ${catalog.label}${entries.length > 1 ? ` ${entryIndex + 1}` : ''}`}
                                 aria-invalid={detailInvalid}
-                                className={detailInvalid ? 'border-destructive' : undefined}
+                                className={['min-h-11 shadow-none', detailInvalid ? 'border-destructive' : ''].filter(Boolean).join(' ')}
                               >
-                                <SelectValue placeholder={catalog.placeholder} />
+                                <span className="flex min-w-0 items-center gap-2 overflow-hidden">
+                                  {instance.option ? (
+                                    <SpeciesTraitOptionEmblem optionKey={instance.option} selected />
+                                  ) : null}
+                                  <SelectValue placeholder={catalog.placeholder} />
+                                </span>
                               </SelectTrigger>
                               <SelectContent>
                                 {catalog.options.map((option) => (
@@ -390,9 +399,12 @@ function TraitCardHeader({
   return (
     <div className="flex items-start justify-between gap-3">
       <div className="flex min-w-0 items-start gap-3">
-        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${selected ? 'bg-primary/15 text-primary' : 'bg-muted/60 text-muted-foreground'}`}>
-          <SpeciesTraitIcon traitKey={traitKey} className="h-4 w-4" />
-        </div>
+        <SpeciesTraitEmblem
+          traitKey={traitKey}
+          selected={selected}
+          unavailable={Boolean(unavailableReason)}
+          size="md"
+        />
         <div className="min-w-0">
           <span className="font-medium leading-snug">{label}</span>
           {repeatable && (
