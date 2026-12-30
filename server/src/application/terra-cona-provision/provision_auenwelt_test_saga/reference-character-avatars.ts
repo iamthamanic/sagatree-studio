@@ -110,6 +110,13 @@ export interface ReferenceCharacterAppearance {
         readonly eyebrowColor: string;
       };
       readonly skinLayers: readonly ReferenceSkinLayer[];
+      readonly wardrobe?: {
+        readonly top?: string;
+        readonly outerwear?: string;
+        readonly gloves?: string;
+        readonly bottom?: string;
+        readonly boots?: string;
+      };
     };
   };
 }
@@ -118,7 +125,7 @@ const MIRA_KELISAN_APPEARANCE: ReferenceCharacterAppearance = {
   body_size: 48,
   height: 168,
   face_features: 'Elfe mit kupferblondem seitlich gescheiteltem Kurzhaar, schlanken spitzen Ohren und braunen Augen',
-  hair_style: 'short',
+  hair_style: 'mira-hair',
   hair_color: '#C88A52',
   skin_tone: '#E0AF92',
   clothing: 'mira-coat',
@@ -138,7 +145,7 @@ const MIRA_KELISAN_APPEARANCE: ReferenceCharacterAppearance = {
     traits: {
       head: 'default',
       ears: 'elf-long',
-      hair: 'short',
+      hair: 'mira-hair',
       clothing: 'mira-coat',
       accessory: 'none',
     },
@@ -198,6 +205,12 @@ const MIRA_KELISAN_APPEARANCE: ReferenceCharacterAppearance = {
         eyebrowColor: '#8B5A32',
       },
       skinLayers: [],
+      wardrobe: {
+        top: 'mira-corset-top',
+        outerwear: 'mira-petrol-coat',
+        bottom: 'mira-trousers',
+        boots: 'mira-boots',
+      },
     },
   },
 };
@@ -206,7 +219,7 @@ const OREN_VANDARK_APPEARANCE: ReferenceCharacterAppearance = {
   body_size: 54,
   height: 180,
   face_features: 'Mensch mit dunkelbraunem Fauxhawk, markanten Brauen, warmen braunen Augen, glatt rasiert',
-  hair_style: 'buzz-undercut',
+  hair_style: 'oren-hair',
   hair_color: '#2A1F1A',
   skin_tone: '#DEA98B',
   clothing: 'oren-brigandine',
@@ -226,7 +239,7 @@ const OREN_VANDARK_APPEARANCE: ReferenceCharacterAppearance = {
     traits: {
       head: 'default',
       ears: 'none',
-      hair: 'buzz-undercut',
+      hair: 'oren-hair',
       clothing: 'oren-brigandine',
       accessory: 'none',
     },
@@ -284,6 +297,12 @@ const OREN_VANDARK_APPEARANCE: ReferenceCharacterAppearance = {
         eyebrowColor: '#2A1F1A',
       },
       skinLayers: [],
+      wardrobe: {
+        outerwear: 'oren-brigandine',
+        gloves: 'oren-gloves',
+        bottom: 'oren-trousers',
+        boots: 'oren-boots',
+      },
     },
   },
 };
@@ -524,11 +543,13 @@ const LEGACY_SLICE_SHA256: Readonly<Record<string, readonly string[]>> = Object.
     '0fa7465d73c8b9f9b6060c897c7818b610fe8e315fe3d563fdd53bacdafd0cdd', // Slice 2
     '42667bd122b64b8933fd95785c3b71ba7b3202744f40946a5f905b6e68754720', // Slice 3
     '1949057a92387d7cb7fb7d8fa3d4a7ba4cdc5a024338227fe9761b2e8cc7d9b7', // Slice 4 (CC-09B)
+    '61609ededdb85288bfd134b368c8f70b016248480102116db7f96cb1b8728dda', // Slice 5 (CC-10A)
   ]),
   'tc-ch-oren-vandark': Object.freeze([
     '427d0150736b3d326f58ebb51f3103172e7edd78da5a266b5fe932cb5a6685e8', // Slice 2
     '3c4fd18a29f5be1b9b9665a627c11e5ea34531c41d29f6f4ddbfe0f2e9364627', // Slice 3
     'fd33b1f74a2b93fe041d0f29ba73ad9fdce88095e8a37eacc23273cd8f0980b4', // Slice 4 (CC-09B)
+    '71dfc384930da641493d997a5cb5e3e90f87fae05464011a610293c83f2a95b7', // Slice 5 (CC-10A)
   ]),
   'tc-ch-brenna-steelsong': Object.freeze([
     '500d3cf62423a1a30b58f64d06254ba330fcfdd96d5286a3a4ea9b0b781b57ca', // Slice 2

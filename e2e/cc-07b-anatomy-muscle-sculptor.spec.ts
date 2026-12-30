@@ -81,7 +81,16 @@ async function openLibraryCharacter(page: Page, name: string) {
   }, name);
   await expect(page.getByRole('tab', { name: /^Look$/i }).first()).toBeVisible({ timeout: 30_000 });
   await waitForReadyCanvas(page);
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(250);
+}
+
+async function switchToBaseUnderwear(page: Page) {
+  const baseBtn = page.locator('[data-outfit-mode="base_underwear"]').first();
+  await baseBtn.scrollIntoViewIfNeeded();
+  await expect(baseBtn).toBeVisible({ timeout: 10_000 });
+  await baseBtn.click({ timeout: 10_000 });
+  await expect(baseBtn).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
+  await page.waitForTimeout(200);
 }
 
 async function orbitHorizontally(page: Page, deltaX: number) {
@@ -92,13 +101,12 @@ async function orbitHorizontally(page: Page, deltaX: number) {
   const cy = box.y + box.height * 0.5;
   await page.mouse.move(cx, cy);
   await page.mouse.down();
-  const steps = 10;
+  const steps = 4;
   for (let i = 1; i <= steps; i += 1) {
     await page.mouse.move(cx + (deltaX * i) / steps, cy);
-    await page.waitForTimeout(20);
   }
   await page.mouse.up();
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(150);
 }
 
 async function zoomCanvas(page: Page, wheelDeltaY: number) {
@@ -107,7 +115,7 @@ async function zoomCanvas(page: Page, wheelDeltaY: number) {
   if (!box) throw new Error('canvas bounding box missing');
   await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.48);
   await page.mouse.wheel(0, wheelDeltaY);
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(200);
 }
 
 async function openMusclesPanel(page: Page) {
@@ -128,18 +136,21 @@ async function setMusclePct(page: Page, key: string, pct: number) {
   const inp = page.getByTestId(`morph-input-${key}`);
   await inp.fill(String(pct));
   await inp.press('Enter');
-  await page.waitForTimeout(550);
-  await waitForReadyCanvas(page);
+  await page.waitForTimeout(250);
+  await expect(page.getByTestId('avatar-canvas-error')).toHaveCount(0);
+  await page.evaluate(
+    () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+  );
 }
 
 async function shotStage(page: Page, filename: string) {
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(120);
   const viewer = page.locator('[data-avatar-surface="sheet"]').first();
   await viewer.screenshot({ path: path.join(OUT_DIR, filename) });
 }
 
 test('CC-07B: Basis anatomy sculpt, smooth sports bra & live 9-part muscle sculptor', async ({ page }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(360_000);
   const consoleErrors: string[] = [];
   const pageErrors: string[] = [];
   page.on('console', (m) => {
@@ -159,8 +170,7 @@ test('CC-07B: Basis anatomy sculpt, smooth sports bra & live 9-part muscle sculp
 
   // --- Oren Vask (masculine) ---
   await openLibraryCharacter(page, 'Oren Vandark');
-  await page.getByTestId('avatar-viewport-outfit-base_underwear').click().catch(() => {});
-  await page.waitForTimeout(350);
+  await switchToBaseUnderwear(page);
   await shotStage(page, 'oren-00-full-0deg.png');
   await orbitHorizontally(page, 105);
   await shotStage(page, 'oren-01-full-50deg.png');
@@ -190,8 +200,7 @@ test('CC-07B: Basis anatomy sculpt, smooth sports bra & live 9-part muscle sculp
 
   // --- Mira Kell (feminine) ---
   await openLibraryCharacter(page, 'Mira Kelisan');
-  await page.getByTestId('avatar-viewport-outfit-base_underwear').click().catch(() => {});
-  await page.waitForTimeout(350);
+  await switchToBaseUnderwear(page);
   await shotStage(page, 'mira-00-full-0deg.png');
   await orbitHorizontally(page, 105);
   await shotStage(page, 'mira-01-full-50deg.png');
