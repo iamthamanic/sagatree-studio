@@ -30091,7 +30091,7 @@
           },
           {
             "path": "src/domains/items/index.ts",
-            "sha256": "0799d418f1b494a5ab4ef485bd30e2f447c918bf9f0d2b0bf156d687149dd0e4"
+            "sha256": "554c17a0e8e0674e038f7653823490e6fd10295c75ce27e371b6606991dc23d1"
           },
           {
             "path": "src/domains/items/library-query.ts",
@@ -30131,11 +30131,15 @@
           },
           {
             "path": "src/domains/items/packs/index.ts",
-            "sha256": "d851952181c448d93ac61a51e2f4d02d89253447ef74ca93ff1048590bfff43d"
+            "sha256": "6c3277a688e4efe73ab6c1c3cd18b6707d8e07824d41fc5d30e24cbd581eae29"
           },
           {
             "path": "src/domains/items/packs/scifi-basic.ts",
             "sha256": "c23c12957c30563e47f98e972d8e3225cc74ddc1e8f714af1001be8c01586be3"
+          },
+          {
+            "path": "src/domains/items/packs/terra-cona-starter.ts",
+            "sha256": "bae2325068e03bb2ac9cf9e1628ec51ed739c18506a3e85491635de4ed5b5786"
           },
           {
             "path": "src/domains/items/payload.ts",
@@ -30971,7 +30975,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "eeb6ea9286cf2cca50b37ba57f37cc2aa53869b444eafe5f469f6d33a0828b65",
+      "sourceContractSha256": "2459d6ff68c77487b148e13a972d00b647b96511b9f427fbefc180ee5e752acd",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -35816,7 +35820,7 @@
           },
           {
             "path": "src/domains/items/index.ts",
-            "sha256": "0799d418f1b494a5ab4ef485bd30e2f447c918bf9f0d2b0bf156d687149dd0e4"
+            "sha256": "554c17a0e8e0674e038f7653823490e6fd10295c75ce27e371b6606991dc23d1"
           },
           {
             "path": "src/domains/items/library-query.ts",
@@ -35856,11 +35860,15 @@
           },
           {
             "path": "src/domains/items/packs/index.ts",
-            "sha256": "d851952181c448d93ac61a51e2f4d02d89253447ef74ca93ff1048590bfff43d"
+            "sha256": "6c3277a688e4efe73ab6c1c3cd18b6707d8e07824d41fc5d30e24cbd581eae29"
           },
           {
             "path": "src/domains/items/packs/scifi-basic.ts",
             "sha256": "c23c12957c30563e47f98e972d8e3225cc74ddc1e8f714af1001be8c01586be3"
+          },
+          {
+            "path": "src/domains/items/packs/terra-cona-starter.ts",
+            "sha256": "bae2325068e03bb2ac9cf9e1628ec51ed739c18506a3e85491635de4ed5b5786"
           },
           {
             "path": "src/domains/items/payload.ts",
@@ -36112,7 +36120,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-inventory.json",
-      "sourceContractSha256": "61751318fe80d0ca9ac4c7fe7214c314a18b13cc206355ca4322fda81efd6a6a",
+      "sourceContractSha256": "4313c5340a54b26e3557dd3f06ffcf83d92235a4322293732a1cc7b9a7c71d26",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -40688,11 +40696,15 @@
           },
           {
             "path": "src/domains/items/packs/index.ts",
-            "sha256": "d851952181c448d93ac61a51e2f4d02d89253447ef74ca93ff1048590bfff43d"
+            "sha256": "6c3277a688e4efe73ab6c1c3cd18b6707d8e07824d41fc5d30e24cbd581eae29"
           },
           {
             "path": "src/domains/items/packs/scifi-basic.ts",
             "sha256": "c23c12957c30563e47f98e972d8e3225cc74ddc1e8f714af1001be8c01586be3"
+          },
+          {
+            "path": "src/domains/items/packs/terra-cona-starter.ts",
+            "sha256": "bae2325068e03bb2ac9cf9e1628ec51ed739c18506a3e85491635de4ed5b5786"
           },
           {
             "path": "src/domains/items/taxonomy.ts",
@@ -41932,7 +41944,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "ba2cde7f11d64ee0721c5287cddb447132e3360f0057709fba816d3e3a6ea37d",
+      "sourceContractSha256": "8de8d493f8c9caf2e81331d7788cac42c7f6c2079666866b990f0b0a2e4f3c01",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
