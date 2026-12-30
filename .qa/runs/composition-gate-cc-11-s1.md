@@ -1,7 +1,7 @@
 # Composition Gate — cc-11-s1
 
-- HEAD_SHA: cc4ab2d45a1347ba6aa24d2ec0a93c8e9bcebd60
-- BASE_SHA: c5a42d7c459584ed8c08bd41f5476cc99e5bc539
+- HEAD_SHA: 80684fa988b784332625511704d6d43c84b9112d
+- BASE_SHA: b80c131dc402749684b44d92e670551c721f88f8
 - Date: 2026-12-30
 - Verdict: CLEAR
 - Acceptance tier: real-product-e2e
@@ -40,6 +40,6 @@ n/a
 
 ## Notes
 - Verified: `npm run test-gate` code/self-tests PASS (`cc-11-s1` 7/7, `cc-10a` 7/7, `cc-10b` 5/5) + `asset-license-inventory-check.mjs` PASS (`969` files, `cleared=550`, `uncleared=0`) + `stack-migration-prep-check.mjs` PASS (`contracts=90`, `execution-blocked=0`).
-- Post-fix E2E: `node scripts/browser-e2e-with-host.mjs e2e/cc-11-s1-modular-mira-oren.spec.ts` (`1 passed, 1.3m`); `cc-09a` + `cc-07b` (`2 passed, 2.8m`).
+- Post-fix E2E: `cc-11-s1` (`1.3m`), `cc-09a` (`1.1m`), `cc-07b` (`1.7m`), `cc-09b` (`1.2m`), `cc-10a` (`1.0m`) — all PASS locally.
 - Master VRMs untouched (`55` bones, `217` shape keys, `52` ARKit, `13,872` Skin verts).
 - Open Low/Info items documented transparently in PR #1 All-Severities Review Table (tracked for Slice 2/3).
