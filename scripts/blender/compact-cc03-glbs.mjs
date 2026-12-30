@@ -40,8 +40,17 @@ let tmpCounter = 0;
 function writeFileAtomic(filePath, buffer) {
   tmpCounter += 1;
   const tmpPath = `${filePath}.${process.pid}.${tmpCounter}.tmp`;
-  fs.writeFileSync(tmpPath, buffer, { flag: 'wx' });
-  fs.renameSync(tmpPath, filePath);
+  try {
+    fs.writeFileSync(tmpPath, buffer, { flag: 'wx' });
+    fs.renameSync(tmpPath, filePath);
+  } catch (err) {
+    try {
+      fs.unlinkSync(tmpPath);
+    } catch {
+      // ignore cleanup failure
+    }
+    throw err;
+  }
 }
 
 function readGlb(filePath) {
@@ -356,21 +365,29 @@ function compactGlb(filePath) {
   return fs.statSync(filePath).size;
 }
 
-const escapeMd = (v) => String(v ?? '').replace(/\|/g, '\\|');
+const escapeMd = (v) => String(v ?? '').replace(/[\r\n]+/g, ' ').replace(/`/g, "'").replace(/\|/g, '\\|');
 
 function writeProvenance(manifest) {
   const uniqueById = new Map();
+  let cc0HairCount = 0;
   let meshyHairCount = 0;
+  let cc0OutfitCount = 0;
   let meshyOutfitCount = 0;
+  let meshyModularCount = 0;
   for (const a of manifest.assets) {
+    const isModular = String(a.category || '').startsWith('modular-');
     if (a.provenance === 'meshy-generated') {
       if (a.license !== 'Meshy-Generated-Commercial') {
         throw new Error(`Meshy asset ${a.path} must have license Meshy-Generated-Commercial, got ${a.license}`);
       }
       if (a.category === 'hair') meshyHairCount += 1;
-      if (a.category === 'outfit') meshyOutfitCount += 1;
+      else if (a.category === 'outfit') meshyOutfitCount += 1;
+      else if (isModular) meshyModularCount += 1;
     } else if (a.license !== 'CC0-1.0') {
       throw new Error(`Non-Meshy asset ${a.path} must have license CC0-1.0, got ${a.license}`);
+    } else {
+      if (a.category === 'hair') cc0HairCount += 1;
+      else if (a.category === 'outfit') cc0OutfitCount += 1;
     }
     const key = `${a.category}:${a.id}`;
     const existing = uniqueById.get(key);
@@ -414,11 +431,11 @@ function writeProvenance(manifest) {
 
   const md = `# SagaTree Modular Avatar Traits & Wearables — Provenance
 
-- **Licenses:** \`CC0-1.0\` (community base packs & legacy props) + \`Meshy-Generated-Commercial\` (canonical Terra Cona Meshy-7.5 hero hair & outfits transferred via \`scripts/blender/transfer_meshy_hero.py\`)
-- **Meshy credits used (CC-03 base pack):** \`0\` (canonical Terra Cona heroes use pre-generated Meshy-7.5 hero assets marked \`provenance: "meshy-generated"\`: \`${meshyHairCount}\` hair GLBs + \`${meshyOutfitCount}\` outfit GLBs)
-- **Generator script:** \`scripts/blender/prepare-cc03-textures.py\` + \`scripts/blender/build-avatar-content-pack.py\` + \`scripts/blender/transfer_meshy_hero.py\` + \`scripts/blender/compact-cc03-glbs.mjs\`
-- **Total assets:** \`${manifest.count}\` GLBs (\`${(manifest.totalBytes / (1024 * 1024)).toFixed(2)} MiB\` / \`${manifest.totalBytes} B\` total after \`EXT_meshopt_compression\`)
-- **Hybrid Hair/Beards, Sculpted 3D Eyebrows & 53–85 Morph Outfits:** \`28\` MakeHuman CC0-1.0 \`.mhclo\` hair GLBs with repaired forehead/eye-cleared \`Hair_Scalp_Cap\` + \`${17 - meshyHairCount}\` CC0-1.0 Hair-Card GLBs + \`${meshyHairCount}\` Meshy-7.5 hero hair GLBs (opaque baked PBR); \`15\` \`alphaMode="MASK"\` \`.mhclo\` beards + \`3\` CC0-1.0 Hair-Card beard GLBs (\`beard-full/{all 3}\`); \`18\` opaque sculpted 3D eyebrow ribbons (zero \`alphaMode="MASK"\`). All \`51\` outfits carry sparse body/species shape keys: \`39\` MakeHuman/CC-03 CC0-1.0 outfits + \`${12 - meshyOutfitCount}\` CC0-1.0 CC-09B Terra Cona starter outfits + \`${meshyOutfitCount}\` Meshy-7.5 hero starter outfits.
+- **Licenses:** \`CC0-1.0\` (community base packs & legacy props) + \`Meshy-Generated-Commercial\` (canonical Terra Cona Meshy-7.5 modular pieces & hair fitted via \`scripts/blender/fit_modular_garment.py\`)
+- **Meshy credits used (CC-03 base pack):** \`0\` (canonical Terra Cona heroes use pre-generated Meshy-7.5 assets marked \`provenance: "meshy-generated"\`: \`${meshyHairCount}\` hair GLBs + \`${meshyModularCount}\` modular wardrobe GLBs + \`${meshyOutfitCount}\` legacy outfit GLBs)
+- **Generator script:** \`scripts/blender/prepare-cc03-textures.py\` + \`scripts/blender/build-avatar-content-pack.py\` + \`scripts/blender/fit_modular_garment.py\` + \`scripts/blender/compact-cc03-glbs.mjs\`
+- **Total assets:** \`${manifest.assets.length}\` GLBs (\`${(manifest.totalBytes / (1024 * 1024)).toFixed(2)} MiB\` / \`${manifest.totalBytes} B\` total after \`EXT_meshopt_compression\`)
+- **Dynamic Asset Counts:** \`${cc0HairCount}\` CC0-1.0 hair GLBs + \`${meshyHairCount}\` Meshy-7.5 hero hair GLBs; \`${cc0OutfitCount}\` CC0-1.0 outfit GLBs + \`${meshyOutfitCount}\` legacy Meshy-7.5 outfit GLBs; \`${meshyModularCount}\` Meshy-7.5 single-piece modular wardrobe GLBs (\`top\`, \`outerwear\`, \`gloves\`, \`bottom\`, \`boots\`) with inward-turned lining rims, conditional tuck-in shape keys, and exact \`13,872\`-vertex \`bodyHideMask\` bitsets.
 - **#1429 #26 HDR Emissive Seams:** \`void-cloak\` (\`Void_Seam_HDR\`, \`4.20\`) and all 5 cyberware props (\`optic-implant\` \`4.80\`, \`jaw-plate\` \`3.65\`, \`cranial-ports\` \`4.12\`, \`hud-lens\` \`3.14\`, \`neural-lace\` \`3.80\`) ship \`KHR_materials_emissive_strength >= 3.0\` for selective HDR bloom.
 
 ## Source Packs (CC0-1.0 verified per \`.mhclo\` header)

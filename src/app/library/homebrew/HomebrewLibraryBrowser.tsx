@@ -44,6 +44,7 @@ import {
 } from '../../../shared/ui/select';
 import { Textarea } from '../../../shared/ui/textarea';
 import { HomebrewCatalogCard, HomebrewPackCard } from './HomebrewBrowserCards';
+import { HomebrewCatalogDetailDialog } from './HomebrewCatalogDetailDialog';
 import { StarterPackPicker } from './HomebrewVisualPickers';
 import { createEntryId, getRankRoman, supportDotClass } from './homebrewUiHelpers';
 
@@ -65,6 +66,7 @@ export function HomebrewLibraryBrowser({ enabled, onOpenPack }: HomebrewLibraryB
   const [createDescription, setCreateDescription] = useState('');
   const [createStarter, setCreateStarter] = useState<'blank' | 'geisterjaeger'>('blank');
   const [isCreating, setIsCreating] = useState(false);
+  const [inspectedCatalogEntry, setInspectedCatalogEntry] = useState<HomebrewEntry | null>(null);
 
   const loadPacks = useCallback(async () => {
     setIsLoading(true);
@@ -106,6 +108,7 @@ export function HomebrewLibraryBrowser({ enabled, onOpenPack }: HomebrewLibraryB
         entry.name.toLowerCase().includes(query) ||
         entry.id.toLowerCase().includes(query) ||
         entry.source.toLowerCase().includes(query) ||
+        entry.narrativeText.toLowerCase().includes(query) ||
         entry.variants.some((v) => v.name.toLowerCase().includes(query))
       );
     });
@@ -163,7 +166,7 @@ export function HomebrewLibraryBrowser({ enabled, onOpenPack }: HomebrewLibraryB
       });
       const created = await homebrewService.createPack({
         name: `${catalogEntry.name} Paket`,
-        description: `Vorlage aus Core-Katalog v0.1 (${catalogEntry.id})`,
+        description: `Vorlage aus Core-Katalog v0.1 (${catalogEntry.name})`,
         rulesetKey: 'sagatree-core',
         entries: [copy],
         origin: {
@@ -392,12 +395,22 @@ export function HomebrewLibraryBrowser({ enabled, onOpenPack }: HomebrewLibraryB
                 key={entry.id}
                 entry={entry}
                 disabled={isCreating}
+                onInspect={() => setInspectedCatalogEntry(entry)}
                 onCopy={() => void handleCopyCatalogEntryToNewPack(entry)}
               />
             ))}
           </div>
         )}
       </section>
+
+      <HomebrewCatalogDetailDialog
+        entry={inspectedCatalogEntry}
+        disabled={isCreating}
+        onOpenChange={(open) => {
+          if (!open) setInspectedCatalogEntry(null);
+        }}
+        onCopy={(entry) => void handleCopyCatalogEntryToNewPack(entry)}
+      />
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="max-w-lg">

@@ -1,6 +1,7 @@
 /**
  * ItemLibraryCard — list/grid row for a Library Items definition (#138/#140).
  * Resolves thumbnail2d assetKey when present; otherwise type/icon fallback.
+ * Surfaces Setting, Slot/Typ, Interaction, Dyeable, 3D, and Rule-Template chips.
  * Corner ⋮ is always available (copy ID / fork personal / archive when allowed).
  * Location: src/app/library/items/ItemLibraryCard.tsx
  */
@@ -8,10 +9,14 @@ import { useCallback, useState } from 'react';
 import {
   Archive,
   Copy,
-  CopySimple
+  CopySimple,
+  Cube,
+  Palette,
 } from '@phosphor-icons/react';
 import type { ItemDefinition } from '../../../domains/items';
 import {
+  hasItem3dAssetReference,
+  isItemRuleTemplate,
   librarySourceFromOrigin,
   normalizeItemDefinition,
 } from '../../../domains/items';
@@ -55,18 +60,11 @@ function thumbSlot(definition: ItemDefinition): 'mainHand' | 'body' | 'special' 
 
 function metaLine(definition: ItemDefinition, t: ReturnType<typeof useLocale>['t']): string {
   const normalized = normalizeItemDefinition(definition);
-  const kind = normalized.kindKey
-    ? t(`libraryItems.items.kind.${normalized.kindKey}`)
-    : normalized.type;
-  const settings = (normalized.settingTags ?? [])
-    .map((tag) => t(`libraryItems.items.setting.${tag}`))
-    .filter(Boolean);
   const contexts = (normalized.contexts ?? [])
     .slice(0, 2)
     .map((ctx) => t(`libraryItems.items.context.${ctx}`))
     .filter(Boolean);
-  const parts = [kind, ...settings, ...contexts];
-  return parts.join(' · ');
+  return contexts.join(' · ');
 }
 
 function mechanicsHint(definition: ItemDefinition, t: ReturnType<typeof useLocale>['t']): string | null {
@@ -74,6 +72,9 @@ function mechanicsHint(definition: ItemDefinition, t: ReturnType<typeof useLocal
   if (definition.damage) bits.push(definition.damage);
   if (definition.protection != null) {
     bits.push(t('libraryItems.items.card.protection', { value: definition.protection }));
+  }
+  if (definition.containerCapacity != null) {
+    bits.push(t('libraryItems.items.card.capacity', { value: definition.containerCapacity }));
   }
   if (bits.length === 0) return null;
   return bits.join(' · ');
@@ -90,16 +91,36 @@ export function ItemLibraryCard({
   const { t } = useLocale();
   const normalized = normalizeItemDefinition(definition);
   const source = librarySourceFromOrigin(normalized.origin);
+  const isRuleTemplate = isItemRuleTemplate(normalized);
   const isNativeCatalog = source === 'core' || source === 'standard';
-  const sourceLabel = isNativeCatalog
-    ? SAGATREE_NATIVE_BADGE_LABEL
-    : t(`libraryItems.items.source.${source}`);
+  const sourceLabel = isRuleTemplate
+    ? t('libraryItems.items.source.core')
+    : isNativeCatalog
+      ? SAGATREE_NATIVE_BADGE_LABEL
+      : t(`libraryItems.items.source.${source}`);
   const mechanics = mechanicsHint(normalized, t);
   const isGrid = viewMode === 'grid';
   const assetSrc = useItemThumbnailSrc(normalized.assetKey);
   const publicId = normalized.publicId;
   const menuKey = publicId || normalized.id;
   const [menuAnchor, setMenuAnchor] = useState<EntityBrowserCornerMenuAnchor | null>(null);
+
+  const kindLabel = normalized.kindKey
+    ? t(`libraryItems.items.kind.${normalized.kindKey}`)
+    : normalized.type;
+  const slotLabel = normalized.wearableSlot
+    ? t(`libraryItems.items.slot.${normalized.wearableSlot}`)
+    : null;
+  const interactionLabel = normalized.interactionKind
+    ? t(`libraryItems.items.interaction.${normalized.interactionKind}`)
+    : null;
+  const settingLabels = (normalized.settingTags ?? [])
+    .map((tag) => t(`libraryItems.items.setting.${tag}`))
+    .filter(Boolean);
+  const dyeable = normalized.dyeProfile?.dyeable === true;
+  const dyeHex = normalized.dyeProfile?.defaultHex;
+  const is3d = hasItem3dAssetReference(normalized);
+  const contextLine = metaLine(normalized, t);
 
   const toggleMenu = useCallback(
     (rect: DOMRect, triggerEl: HTMLElement) => {
@@ -116,14 +137,15 @@ export function ItemLibraryCard({
     <div
       className={cn(
         'group relative w-full min-h-11 rounded-lg border border-border bg-card text-left transition-colors',
-        'hover:border-primary/40 hover:bg-muted/40',
+        'hover:border-[#DBA038] hover:bg-muted/40',
         isGrid ? 'flex flex-col gap-2 p-3' : 'flex items-center gap-3 p-2.5 sm:p-3',
       )}
       data-item-library-card={normalized.id}
       data-item-source={source}
+      data-item-rule-template={isRuleTemplate ? 'true' : 'false'}
     >
       <div
-        className={cn('absolute z-10', isGrid ? 'right-2 top-2' : 'right-2 top-2')}
+        className="absolute right-2 top-2 z-10"
         data-entity-browser-corner-action
       >
         <EntityBrowserCornerMenuTrigger
@@ -161,7 +183,7 @@ export function ItemLibraryCard({
           />
         </div>
 
-        <div className={cn('min-w-0 flex-1 pr-10', isGrid && 'space-y-1')}>
+        <div className={cn('min-w-0 flex-1 pr-10', isGrid ? 'space-y-1.5' : 'space-y-1')}>
           <div className="flex items-start justify-between gap-2">
             <h3 className="truncate text-sm font-medium leading-snug sm:text-base">
               {normalized.name}
@@ -169,19 +191,74 @@ export function ItemLibraryCard({
             <Badge
               variant="outline"
               className={cn(
-                'shrink-0 text-[10px] sm:text-xs',
-                isNativeCatalog && SAGATREE_NATIVE_BADGE_CLASS,
+                'shrink-0 text-[10px] shadow-none sm:text-xs',
+                isRuleTemplate
+                  ? 'border-[#C48828]/70 text-[#7A510C] dark:border-[#DBA038]/60 dark:text-[#DBA038]'
+                  : isNativeCatalog && SAGATREE_NATIVE_BADGE_CLASS,
               )}
             >
               {sourceLabel}
             </Badge>
           </div>
-          <p className="line-clamp-2 text-xs text-muted-foreground sm:text-sm">
-            {metaLine(normalized, t)}
-          </p>
-          {mechanics ? (
-            <p className="truncate text-[11px] text-muted-foreground/90 sm:text-xs">
-              {mechanics}
+
+          <div className="flex flex-wrap items-center gap-1">
+            {settingLabels.map((setting) => (
+              <Badge
+                key={setting}
+                variant="secondary"
+                className="px-1.5 py-0 text-[10px] font-medium shadow-none sm:text-[11px]"
+              >
+                {setting}
+              </Badge>
+            ))}
+            <Badge
+              variant="outline"
+              className="px-1.5 py-0 text-[10px] font-normal shadow-none sm:text-[11px]"
+            >
+              {slotLabel ? `${kindLabel} · ${slotLabel}` : kindLabel}
+            </Badge>
+            {interactionLabel ? (
+              <Badge
+                variant="outline"
+                className="border-primary/40 px-1.5 py-0 text-[10px] font-normal text-primary shadow-none dark:border-[var(--chart-3)]/40 dark:text-[var(--chart-3)] sm:text-[11px]"
+                data-item-interaction-chip={normalized.interactionKind}
+              >
+                {interactionLabel}
+              </Badge>
+            ) : null}
+            {dyeable ? (
+              <Badge
+                variant="outline"
+                className="gap-1 px-1.5 py-0 text-[10px] font-normal shadow-none sm:text-[11px]"
+                data-item-dyeable-chip
+              >
+                {dyeHex ? (
+                  <span
+                    className="inline-block size-2.5 rounded-full border border-border"
+                    style={{ backgroundColor: dyeHex }}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Palette className="size-3" aria-hidden="true" />
+                )}
+                {t('libraryItems.items.card.dyeable')}
+              </Badge>
+            ) : null}
+            {is3d ? (
+              <Badge
+                variant="outline"
+                className="gap-1 border-primary/50 px-1.5 py-0 font-mono text-[10px] font-medium text-primary shadow-none dark:border-[var(--chart-3)]/50 dark:text-[var(--chart-3)] sm:text-[11px]"
+                data-item-3d-chip
+              >
+                <Cube className="size-3" aria-hidden="true" />
+                {t('libraryItems.items.card.badge3d')}
+              </Badge>
+            ) : null}
+          </div>
+
+          {contextLine || mechanics ? (
+            <p className="truncate text-[11px] text-muted-foreground sm:text-xs">
+              {[contextLine, mechanics].filter(Boolean).join(' · ')}
             </p>
           ) : null}
         </div>

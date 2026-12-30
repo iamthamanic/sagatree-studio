@@ -39,11 +39,15 @@
     },
     {
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "sha256": "919c4993bc79e912e209cca078505676b5a4ca2342ae5d7c9bf01e934f1d91d9"
+      "sha256": "7638d5eaec2a8dbd79530e5ce660282b3b3a85dd9f6dc4e64cb606f11e2cb6f4"
     },
     {
       "path": "src/domains/character/avatar/face-anchor-contract.ts",
       "sha256": "e302f0b6ab5827217a8bd30aa0a77fa8b0147c429b32a48b15c312f4cd778b5a"
+    },
+    {
+      "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
+      "sha256": "d5092330132063913d5d7a3a6427d617623d9a636f63307bf42dbcd85f6cf887"
     },
     {
       "path": "src/domains/character/avatar/morph-contract.ts",
@@ -67,7 +71,7 @@
     },
     {
       "path": "src/domains/character/inventory-v2/catalog.ts",
-      "sha256": "f909f58dcb7c831a3626c74e51fa16ce9d4c8c118ac8b8b9ec3b7385cb1df31d"
+      "sha256": "bc68247ee55962c499575ed847797d65192791a8dea5a543824871b001a5ee90"
     },
     {
       "path": "src/domains/character/inventory-v2/core-catalog.ts",
@@ -107,11 +111,11 @@
     },
     {
       "path": "src/domains/items/definition.ts",
-      "sha256": "e47891149c62504d1ff96fb38e6a86ca26bf2e9a52795b7cd876a66b90c78b4a"
+      "sha256": "d32629e228c9fc2644fed22dead05cbfa3f3137b7c01175fb80ca43b29dc9c17"
     },
     {
       "path": "src/domains/items/fork.ts",
-      "sha256": "6123d90663a24b1af0dd583a601cb491799137ef4ae894b0e2bf3d5643fb8b76"
+      "sha256": "6440d39ce6dd7b350936e7683b31094b5699c16d8375c8b53758053394660e38"
     },
     {
       "path": "src/domains/items/icon-assets.ts",
@@ -119,11 +123,11 @@
     },
     {
       "path": "src/domains/items/index.ts",
-      "sha256": "f0bf801bd99a13014598868bcd1def1c03e1a2dcab208f5b7fdb0d8b9bd89b48"
+      "sha256": "0799d418f1b494a5ab4ef485bd30e2f447c918bf9f0d2b0bf156d687149dd0e4"
     },
     {
       "path": "src/domains/items/library-query.ts",
-      "sha256": "513d0d38b0531a58c25f9f680f4887f6e667d0594fa2c05bb4908179b34d8f83"
+      "sha256": "57f4db7917e453ce007afac8b34a32d821f254d0673e33f01f9ff10b71642580"
     },
     {
       "path": "src/domains/items/model3d-assets.ts",
@@ -131,7 +135,7 @@
     },
     {
       "path": "src/domains/items/normalize.ts",
-      "sha256": "4b26c5ec71b9c3c2d1186004b6a4e7d1d09a48e078447e7b8815d2e5bf908909"
+      "sha256": "3e7dace9320faeeddc31796e18eaa2ff3e7680845a02e128dc7412b9b2e4ee63"
     },
     {
       "path": "src/domains/items/pack.ts",
@@ -139,11 +143,11 @@
     },
     {
       "path": "src/domains/items/packs/build-standard-item.ts",
-      "sha256": "1c2654f0e7980b409762995fe9025649f9cc2bd5324df3a6d50dd4642bdfe569"
+      "sha256": "2a1e5d1be8c243ca648cc0d93a182cddaac5fb95f1b69bfcd16defeca9e19127"
     },
     {
       "path": "src/domains/items/packs/contemporary-basic.ts",
-      "sha256": "c72535324491133bc1331abd5fb050d6c328f2177976b8d76f39b2438118f1c1"
+      "sha256": "784cedfa4648b1e8392efdb96b5323c0b56f27439ca6b987e97e2704cfbefffe"
     },
     {
       "path": "src/domains/items/packs/context-packs.ts",
@@ -155,7 +159,7 @@
     },
     {
       "path": "src/domains/items/packs/fantasy-basic.ts",
-      "sha256": "0d18e6a46d5d0603b66eade2eaa92f56a0531ad0e71dc1361bfca6cb4f507c2a"
+      "sha256": "afc389722e734df2bfe7d756387eb221a2d7137c4d9acea0244c291c436e43d5"
     },
     {
       "path": "src/domains/items/packs/index.ts",
@@ -163,7 +167,7 @@
     },
     {
       "path": "src/domains/items/packs/scifi-basic.ts",
-      "sha256": "6bfed5584dfaabcbc1ce6c323ebd6d9ababc286e9a94d77106c8355667379333"
+      "sha256": "c23c12957c30563e47f98e972d8e3225cc74ddc1e8f714af1001be8c01586be3"
     },
     {
       "path": "src/domains/items/payload.ts",
@@ -171,11 +175,11 @@
     },
     {
       "path": "src/domains/items/taxonomy.ts",
-      "sha256": "fa58dde95e4f9fa424244137f845ee4dbf8ae77d3e4e3ec1d114b74b1debc54a"
+      "sha256": "bcb214621ad07ec084ad6eae6a3f204a0388a4514d013d31a7ad77e2fd02510b"
     },
     {
       "path": "src/domains/items/validate.ts",
-      "sha256": "3ad0170cce5d6cd27889eecf9752c707c19680e28ccdf493d71851bffbab4524"
+      "sha256": "9f0ec890c76e5d0207463ded01fe9d007370b374eaed35155003093f30eb6928"
     },
     {
       "path": "src/domains/items/world-catalog.ts",
@@ -467,129 +471,129 @@
       "kind": "TypeAliasDeclaration",
       "name": "FacePresetId",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 80,
-      "endLine": 80,
+      "line": 81,
+      "endLine": 81,
       "text": "export type FacePresetId = (typeof FACE_PRESET_IDS)[number];"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "FacePresetMeta",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 82,
-      "endLine": 88,
+      "line": 83,
+      "endLine": 89,
       "text": "export interface FacePresetMeta {\n  id: FacePresetId;\n  targetName: `sd_face_preset_${number}`;\n  labelDe: string;\n  effectDe: string;\n  thumbnailPath: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarFaceTriangleStateV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 101,
-      "endLine": 107,
+      "line": 102,
+      "endLine": 108,
       "text": "export interface AvatarFaceTriangleStateV1 {\n  /** When false, no `sd_face_preset_*` blend is forced (neutral rest face). */\n  enabled: boolean;\n  corners: readonly [FacePresetId, FacePresetId, FacePresetId];\n  /** Normalized barycentric weights summing to 1. */\n  weights: readonly [number, number, number];\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SkinColorPreset",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 109,
-      "endLine": 115,
+      "line": 110,
+      "endLine": 116,
       "text": "export interface SkinColorPreset {\n  id: string;\n  labelDe: string;\n  hex: string;\n  group: 'natural' | 'fantasy';\n  defaultMetallic?: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarSkinStyleV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 133,
-      "endLine": 137,
+      "line": 134,
+      "endLine": 138,
       "text": "export interface AvatarSkinStyleV1 {\n  metallic: number;\n  wrinkleIntensity: number;\n  muscleVisibility?: AvatarMuscleVisibilityMapV1;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "EyePupilType",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 140,
-      "endLine": 140,
+      "line": 141,
+      "endLine": 141,
       "text": "export type EyePupilType = (typeof EYE_PUPIL_TYPES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "EyeScleraColor",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 151,
-      "endLine": 151,
+      "line": 152,
+      "endLine": 152,
       "text": "export type EyeScleraColor = (typeof EYE_SCLERA_COLORS)[number];"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "EyeIrisPreset",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 165,
-      "endLine": 169,
+      "line": 166,
+      "endLine": 170,
       "text": "export interface EyeIrisPreset {\n  id: string;\n  labelDe: string;\n  hex: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarEyeStyleV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 182,
-      "endLine": 189,
+      "line": 183,
+      "endLine": 190,
       "text": "export interface AvatarEyeStyleV1 {\n  heterochromia: boolean;\n  leftIrisColor: string;\n  rightIrisColor: string;\n  pupilType: EyePupilType;\n  scleraColor: EyeScleraColor;\n  emissiveGlow: number;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SkinLayerKind",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 201,
-      "endLine": 201,
+      "line": 202,
+      "endLine": 202,
       "text": "export type SkinLayerKind = (typeof SKIN_LAYER_KINDS)[number];"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarSkinLayerV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 215,
-      "endLine": 229,
+      "line": 216,
+      "endLine": 230,
       "text": "export interface AvatarSkinLayerV1 {\n  id: string;\n  kind: SkinLayerKind;\n  enabled: boolean;\n  color: string;\n  opacity: number;\n  offsetX: number;\n  offsetY: number;\n  scale: number;\n  rotationDeg: number;\n  patternId?: string;\n  metallic?: number;\n  secondaryColor?: string;\n  customDataUrl?: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarHairShaderV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 231,
-      "endLine": 244,
+      "line": 232,
+      "endLine": 245,
       "text": "export interface AvatarHairShaderV1 {\n  baseColor: string;\n  highlightColor: string;\n  highlightStrength: number;\n  graying: number;\n  /** Optional independent beard color (hex). Undefined means match head hair. */\n  beardColor?: string;\n  /** Optional independent eyebrow color (hex). Undefined means match head hair. */\n  eyebrowColor?: string;\n  /** Optional independent beard trait id so Hair and Beard can be worn simultaneously. */\n  beardTraitId?: string;\n  /** Optional independent 3D eyebrow trait id (synced to eyebrow/hair color & graying). */\n  eyebrowTraitId?: string;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarLightingModeId",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 247,
-      "endLine": 247,
+      "line": 248,
+      "endLine": 248,
       "text": "export type AvatarLightingModeId = (typeof AVATAR_LIGHTING_MODES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarIdlePoseId",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 256,
-      "endLine": 256,
+      "line": 257,
+      "endLine": 257,
       "text": "export type AvatarIdlePoseId = (typeof AVATAR_IDLE_POSES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarViewportOutfitMode",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 267,
-      "endLine": 267,
+      "line": 268,
+      "endLine": 268,
       "text": "export type AvatarViewportOutfitMode = (typeof AVATAR_VIEWPORT_OUTFIT_MODES)[number];"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarCreatorStyleV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 275,
-      "endLine": 286,
-      "text": "export interface AvatarCreatorStyleV1 {\n  contractVersion: typeof CREATOR_STYLE_CONTRACT_VERSION;\n  faceTriangle: AvatarFaceTriangleStateV1;\n  skin: AvatarSkinStyleV1;\n  eyes: AvatarEyeStyleV1;\n  skinLayers: readonly AvatarSkinLayerV1[];\n  hair: AvatarHairShaderV1;\n  horns?: AvatarHornStyleV1;\n  piercings?: readonly AvatarPiercingItemV1[];\n  /** Optional baked Meshy-7.5 / artist hero face preset (Shrinkwrap delta + feathered albedo). */\n  heroFacePresetId?: HeroFacePresetId;\n}"
+      "line": 276,
+      "endLine": 289,
+      "text": "export interface AvatarCreatorStyleV1 {\n  contractVersion: typeof CREATOR_STYLE_CONTRACT_VERSION;\n  faceTriangle: AvatarFaceTriangleStateV1;\n  skin: AvatarSkinStyleV1;\n  eyes: AvatarEyeStyleV1;\n  skinLayers: readonly AvatarSkinLayerV1[];\n  hair: AvatarHairShaderV1;\n  horns?: AvatarHornStyleV1;\n  piercings?: readonly AvatarPiercingItemV1[];\n  /** Optional baked Meshy-7.5 / artist hero face preset (Shrinkwrap delta + feathered albedo). */\n  heroFacePresetId?: HeroFacePresetId;\n  /** Optional CC-11 modular single-piece wardrobe slots (`top`, `outerwear`, `gloves`, `bottom`, `boots`). */\n  wardrobe?: AvatarModularWardrobeV1;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -638,6 +642,46 @@
       "line": 73,
       "endLine": 76,
       "text": "export interface SagaTreeFaceAnchorBindingValidationResult {\n  readonly ok: boolean;\n  readonly issues: readonly SagaTreeFaceAnchorBindingValidationIssue[];\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ModularWardrobeSlot",
+      "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
+      "line": 18,
+      "endLine": 18,
+      "text": "export type ModularWardrobeSlot = (typeof MODULAR_WARDROBE_SLOTS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ModularWardrobeLabelKey",
+      "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
+      "line": 38,
+      "endLine": 54,
+      "text": "export type ModularWardrobeLabelKey =\n  | 'editors.character.avatar.modularWardrobe.piece.miraCorsetTop'\n  | 'editors.character.avatar.modularWardrobe.piece.miraPetrolCoat'\n  | 'editors.character.avatar.modularWardrobe.piece.miraTrousers'\n  | 'editors.character.avatar.modularWardrobe.piece.miraBoots'\n  | 'editors.character.avatar.modularWardrobe.piece.orenBrigandine'\n  | 'editors.character.avatar.modularWardrobe.piece.orenGloves'\n  | 'editors.character.avatar.modularWardrobe.piece.orenTrousers'\n  | 'editors.character.avatar.modularWardrobe.piece.orenBoots'\n  | 'editors.character.avatar.modularWardrobe.piece.brennaDoublet'\n  | 'editors.character.avatar.modularWardrobe.piece.brennaChestplate'\n  | 'editors.character.avatar.modularWardrobe.piece.brennaTrousers'\n  | 'editors.character.avatar.modularWardrobe.piece.brennaBoots'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoTunic'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoCoat'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoTrousers'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoBoots';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ModularWardrobePieceMeta",
+      "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
+      "line": 56,
+      "endLine": 61,
+      "text": "export interface ModularWardrobePieceMeta {\n  readonly id: string;\n  readonly slot: ModularWardrobeSlot;\n  readonly labelKey: ModularWardrobeLabelKey;\n  readonly heroOwner: 'mira-kelisan' | 'oren-vandark' | 'brenna-steelsong' | 'selino-drae';\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarModularWardrobeV1",
+      "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
+      "line": 174,
+      "endLine": 180,
+      "text": "export interface AvatarModularWardrobeV1 {\n  top?: string | null;\n  outerwear?: string | null;\n  gloves?: string | null;\n  bottom?: string | null;\n  boots?: string | null;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ResolvedModularTuckMorphs",
+      "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
+      "line": 231,
+      "endLine": 235,
+      "text": "export interface ResolvedModularTuckMorphs {\n  readonly sd_tuck_boots: number;\n  readonly sd_tuck_outerwear: number;\n  readonly sd_tuck_gloves: number;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -995,40 +1039,40 @@
       "kind": "TypeAliasDeclaration",
       "name": "CatalogDefinitionStatus",
       "path": "src/domains/character/inventory-v2/catalog.ts",
-      "line": 43,
-      "endLine": 43,
+      "line": 50,
+      "endLine": 50,
       "text": "export type CatalogDefinitionStatus = 'active' | 'archived';"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "WorldProfileBinding",
       "path": "src/domains/character/inventory-v2/catalog.ts",
-      "line": 46,
-      "endLine": 51,
+      "line": 53,
+      "endLine": 58,
       "text": "export interface WorldProfileBinding {\n  /** World profile bound by the adventure the character is attached to. */\n  adventureWorldProfileId?: string | null;\n  /** World profile bound by the character itself. */\n  characterWorldProfileId?: string | null;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "CatalogDefinitionRecord",
       "path": "src/domains/character/inventory-v2/catalog.ts",
-      "line": 54,
-      "endLine": 63,
+      "line": 61,
+      "endLine": 70,
       "text": "export interface CatalogDefinitionRecord {\n  definition: ItemDefinition;\n  status: CatalogDefinitionStatus;\n  /** Immutable public item id (IT-XXXXX) when persisted. */\n  publicId?: string | null;\n  /** Set exactly for `world` definitions. */\n  worldProfileId?: string | null;\n  /** Set for `personal` definitions; the authenticated owner. */\n  ownerUserId?: string | null;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "CatalogVisibilityContext",
       "path": "src/domains/character/inventory-v2/catalog.ts",
-      "line": 66,
-      "endLine": 69,
+      "line": 73,
+      "endLine": 76,
       "text": "export interface CatalogVisibilityContext {\n  userId: string;\n  effectiveWorldProfileId: string | null;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "CatalogMutationContext",
       "path": "src/domains/character/inventory-v2/catalog.ts",
-      "line": 75,
-      "endLine": 79,
+      "line": 82,
+      "endLine": 86,
       "text": "export interface CatalogMutationContext {\n  userId: string;\n  /** World profiles the caller may edit. Empty ⇒ no World writes. */\n  editableWorldProfileIds: readonly string[];\n}"
     },
     {
@@ -1273,11 +1317,19 @@
     },
     {
       "kind": "InterfaceDeclaration",
+      "name": "ItemDyeProfile",
+      "path": "src/domains/items/definition.ts",
+      "line": 33,
+      "endLine": 37,
+      "text": "export interface ItemDyeProfile {\n  dyeable: boolean;\n  defaultHex?: string;\n  zones?: ItemDyeZone[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
       "name": "ItemDefinition",
       "path": "src/domains/items/definition.ts",
-      "line": 36,
-      "endLine": 78,
-      "text": "export interface ItemDefinition extends ItemMechanics {\n  /** Stable catalog id, e.g. `core:shortsword`. */\n  id: string;\n  /**\n   * Immutable public item id (IT-XXXXX). Persisted Personal/World rows get it\n   * from the DB trigger; Core/builtin Library rows may carry a derived stable id.\n   * Never stored inside the JSON payload.\n   */\n  publicId?: string;\n  scope: ItemDefinitionScope;\n  name: string;\n  description: string;\n  type: InventoryItemType;\n  load: ItemLoad;\n  cost: ItemCost;\n  /** Maximum units per stack; `1` means non-stackable. */\n  stackLimit: number;\n  requirements?: ItemRequirements;\n  /** Equipment positions this definition may occupy. Absent/empty = not equippable. */\n  equipSlots?: EquipmentSlot[];\n  /** A two-handed item is one instance occupying both hand references. */\n  twoHanded?: boolean;\n  /** Capacity positions of a container definition; required when `type === 'container'`. */\n  containerCapacity?: number;\n  /** Future-facing visual metadata. Library/Inventory use assetKey only — never model3d. */\n  iconKey?: string;\n  assetKey?: string;\n  /** Optional Workbench 3D GLB key (`model3d:{uuid}`). Display-only; not used as thumbnail. */\n  model3d?: string;\n\n  /** Semantic kind — may diverge from `type` (e.g. kindKey=device with type=tool). */\n  kindKey?: ItemKindKey;\n  /** Setting filters/recommendations; not a usage ban. */\n  settingTags?: ItemSettingTag[];\n  techLevel?: ItemTechLevel;\n  contexts?: ItemContext[];\n  capabilities?: ItemCapability[];\n  roles?: ItemRole[];\n  /** Provenance; Core catalog normalizes to `core-archetype`. */\n  origin?: ItemOrigin;\n  /** Optional parent archetype id — reference only, no runtime inheritance. */\n  basedOnDefinitionId?: string;\n}"
+      "line": 46,
+      "endLine": 98,
+      "text": "export interface ItemDefinition extends ItemMechanics {\n  /** Stable catalog id, e.g. `core:shortsword`. */\n  id: string;\n  /**\n   * Immutable public item id (IT-XXXXX). Persisted Personal/World rows get it\n   * from the DB trigger; Core/builtin Library rows may carry a derived stable id.\n   * Never stored inside the JSON payload.\n   */\n  publicId?: string;\n  scope: ItemDefinitionScope;\n  name: string;\n  description: string;\n  type: InventoryItemType;\n  load: ItemLoad;\n  cost: ItemCost;\n  /** Maximum units per stack; `1` means non-stackable. */\n  stackLimit: number;\n  requirements?: ItemRequirements;\n  /** Equipment positions this definition may occupy. Absent/empty = not equippable. */\n  equipSlots?: EquipmentSlot[];\n  /** A two-handed item is one instance occupying both hand references. */\n  twoHanded?: boolean;\n  /** Capacity positions of a container definition; required when `type === 'container'`. */\n  containerCapacity?: number;\n  /** Future-facing visual metadata. Library/Inventory use assetKey only — never model3d. */\n  iconKey?: string;\n  assetKey?: string;\n  /** Optional Workbench 3D GLB key (`model3d:{uuid}`). Display-only; not used as thumbnail. */\n  model3d?: string;\n\n  /** Semantic kind — may diverge from `type` (e.g. kindKey=device with type=tool). */\n  kindKey?: ItemKindKey;\n  /** Setting filters/recommendations; not a usage ban. */\n  settingTags?: ItemSettingTag[];\n  techLevel?: ItemTechLevel;\n  contexts?: ItemContext[];\n  capabilities?: ItemCapability[];\n  roles?: ItemRole[];\n  /** Provenance; Core catalog normalizes to `core-archetype`. */\n  origin?: ItemOrigin;\n  /** Optional parent archetype id — reference only, no runtime inheritance. */\n  basedOnDefinitionId?: string;\n  /** Marks abstract mechanical Core rule templates hidden from default player Library view. */\n  isRuleTemplate?: boolean;\n  /** Connects setting equivalents (Fantasy ↔ Contemporary ↔ Sci-Fi), e.g. `heal_consumable`. */\n  equivalenceGroupId?: string;\n  /** Base physical interaction profile for animations, sockets, and UI chips. */\n  interactionKind?: ItemInteractionKind;\n  /** 13-slot wearable/carry category for clean clothing and gear filtering. */\n  wearableSlot?: ItemWearableSlot;\n  /** Optional Solavis color-zone dye preparation metadata. */\n  dyeProfile?: ItemDyeProfile;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -1315,17 +1367,17 @@
       "kind": "TypeAliasDeclaration",
       "name": "LibraryItemSource",
       "path": "src/domains/items/library-query.ts",
-      "line": 19,
-      "endLine": 19,
+      "line": 21,
+      "endLine": 21,
       "text": "export type LibraryItemSource = 'core' | 'standard' | 'personal' | 'world';"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "ItemLibraryFilters",
       "path": "src/domains/items/library-query.ts",
-      "line": 21,
-      "endLine": 27,
-      "text": "export interface ItemLibraryFilters {\n  kinds: readonly ItemKindKey[];\n  settings: readonly ItemSettingTag[];\n  contexts: readonly ItemContext[];\n  sources: readonly LibraryItemSource[];\n  packIds: readonly string[];\n}"
+      "line": 23,
+      "endLine": 33,
+      "text": "export interface ItemLibraryFilters {\n  kinds: readonly ItemKindKey[];\n  wearableSlots: readonly ItemWearableSlot[];\n  settings: readonly ItemSettingTag[];\n  contexts: readonly ItemContext[];\n  sources: readonly LibraryItemSource[];\n  packIds: readonly string[];\n  interactions: readonly ItemInteractionKind[];\n  /** Show abstract mechanical Core rule templates (default false). */\n  includeRuleTemplates: boolean;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -1379,9 +1431,9 @@
       "kind": "InterfaceDeclaration",
       "name": "StandardItemInput",
       "path": "src/domains/items/packs/build-standard-item.ts",
-      "line": 28,
-      "endLine": 58,
-      "text": "export interface StandardItemInput {\n  id: string;\n  name: string;\n  description: string;\n  settingTags: readonly ItemSettingTag[];\n  techLevel: ItemTechLevel;\n  contexts?: readonly ItemContext[];\n  capabilities?: readonly ItemCapability[];\n  roles?: readonly ItemRole[];\n  kindKey?: ItemKindKey;\n  /** When set, mechanical fields are copied from CORE_MECHANIC_SNAPSHOTS. */\n  basedOnDefinitionId?: string;\n  /** Required when basedOnDefinitionId is absent (narrative-only item). */\n  type?: InventoryItemType;\n  load?: ItemLoad;\n  cost?: ItemCost;\n  stackLimit?: number;\n  requirements?: ItemRequirements;\n  equipSlots?: EquipmentSlot[];\n  twoHanded?: boolean;\n  containerCapacity?: number;\n  damage?: string;\n  damageType?: string;\n  protection?: ItemDefinition['protection'];\n  traits?: string[];\n  /**\n   * Static SVG slug under `/assets/items/{iconKey}.svg`.\n   * Defaults to definition id with dots → hyphens (`builtin.fantasy.longsword` → `builtin-fantasy-longsword`).\n   */\n  iconKey?: string;\n}"
+      "line": 30,
+      "endLine": 70,
+      "text": "export interface StandardItemInput {\n  id: string;\n  name: string;\n  description: string;\n  settingTags: readonly ItemSettingTag[];\n  techLevel: ItemTechLevel;\n  contexts?: readonly ItemContext[];\n  capabilities?: readonly ItemCapability[];\n  roles?: readonly ItemRole[];\n  kindKey?: ItemKindKey;\n  /** Connects setting equivalents (Fantasy ↔ Contemporary ↔ Sci-Fi). */\n  equivalenceGroupId?: string;\n  /** Base physical interaction profile. */\n  interactionKind?: ItemInteractionKind;\n  /** 13-slot wearable/carry category for Library filtering. */\n  wearableSlot?: ItemWearableSlot;\n  /** Optional Solavis color-zone dye preparation metadata. */\n  dyeProfile?: ItemDyeProfile;\n  /** Optional stable 3D asset key (e.g. `wearable:mira-petrol-coat`, `item:mira-dagger`). */\n  assetKey?: string;\n  /** When set, mechanical fields are copied from CORE_MECHANIC_SNAPSHOTS. */\n  basedOnDefinitionId?: string;\n  /** Required when basedOnDefinitionId is absent (narrative-only item). */\n  type?: InventoryItemType;\n  load?: ItemLoad;\n  cost?: ItemCost;\n  stackLimit?: number;\n  requirements?: ItemRequirements;\n  equipSlots?: EquipmentSlot[];\n  twoHanded?: boolean;\n  containerCapacity?: number;\n  damage?: string;\n  damageType?: string;\n  protection?: ItemDefinition['protection'];\n  traits?: string[];\n  /**\n   * Static SVG slug under `/assets/items/{iconKey}.svg`.\n   * Defaults to definition id with dots → hyphens (`builtin.fantasy.longsword` → `builtin-fantasy-longsword`).\n   */\n  iconKey?: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
@@ -1457,10 +1509,34 @@
     },
     {
       "kind": "TypeAliasDeclaration",
+      "name": "ItemInteractionKind",
+      "path": "src/domains/items/taxonomy.ts",
+      "line": 123,
+      "endLine": 123,
+      "text": "export type ItemInteractionKind = (typeof ITEM_INTERACTION_KINDS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemWearableSlot",
+      "path": "src/domains/items/taxonomy.ts",
+      "line": 142,
+      "endLine": 142,
+      "text": "export type ItemWearableSlot = (typeof ITEM_WEARABLE_SLOTS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemDyeZone",
+      "path": "src/domains/items/taxonomy.ts",
+      "line": 147,
+      "endLine": 147,
+      "text": "export type ItemDyeZone = (typeof ITEM_DYE_ZONES)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
       "name": "ItemDefinitionMetadataValidation",
       "path": "src/domains/items/validate.ts",
-      "line": 21,
-      "endLine": 23,
+      "line": 27,
+      "endLine": 29,
       "text": "export type ItemDefinitionMetadataValidation =\n  | { ok: true }\n  | { ok: false; errors: string[] };"
     },
     {

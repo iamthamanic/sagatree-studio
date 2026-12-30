@@ -9,29 +9,38 @@ import type { ItemDefinition } from './definition';
 import type { ItemPack } from './pack';
 import type {
   ItemContext,
+  ItemInteractionKind,
   ItemKindKey,
   ItemOrigin,
   ItemSettingTag,
+  ItemWearableSlot,
 } from './taxonomy';
-import { normalizeItemDefinition } from './normalize';
+import { isItemRuleTemplate, normalizeItemDefinition } from './normalize';
 
 /** Quelle filter values shown in the Library Items UI. */
 export type LibraryItemSource = 'core' | 'standard' | 'personal' | 'world';
 
 export interface ItemLibraryFilters {
   kinds: readonly ItemKindKey[];
+  wearableSlots: readonly ItemWearableSlot[];
   settings: readonly ItemSettingTag[];
   contexts: readonly ItemContext[];
   sources: readonly LibraryItemSource[];
   packIds: readonly string[];
+  interactions: readonly ItemInteractionKind[];
+  /** Show abstract mechanical Core rule templates (default false). */
+  includeRuleTemplates: boolean;
 }
 
 export const EMPTY_ITEM_LIBRARY_FILTERS: ItemLibraryFilters = Object.freeze({
   kinds: Object.freeze([]),
+  wearableSlots: Object.freeze([]),
   settings: Object.freeze([]),
   contexts: Object.freeze([]),
   sources: Object.freeze([]),
   packIds: Object.freeze([]),
+  interactions: Object.freeze([]),
+  includeRuleTemplates: false,
 });
 
 /** Map normalized origin → Library Quelle bucket. */
@@ -52,16 +61,20 @@ export function librarySourceFromOrigin(origin: ItemOrigin | undefined): Library
 export function hasActiveItemLibraryFilters(filters: ItemLibraryFilters): boolean {
   return (
     filters.kinds.length > 0 ||
+    filters.wearableSlots.length > 0 ||
     filters.settings.length > 0 ||
     filters.contexts.length > 0 ||
     filters.sources.length > 0 ||
-    filters.packIds.length > 0
+    filters.packIds.length > 0 ||
+    filters.interactions.length > 0 ||
+    filters.includeRuleTemplates
   );
 }
 
 /**
  * Case-insensitive, trim-normalized fulltext match over name, description,
- * kind, settings, contexts, capabilities, and roles.
+ * kind, settings, contexts, capabilities, roles, equivalence group,
+ * interaction kind, and wearable slot.
  */
 export function itemMatchesFulltext(definition: ItemDefinition, rawQuery: string): boolean {
   const query = rawQuery.trim().toLowerCase();
@@ -74,6 +87,9 @@ export function itemMatchesFulltext(definition: ItemDefinition, rawQuery: string
     normalized.kindKey ?? '',
     normalized.type,
     normalized.publicId ?? '',
+    normalized.equivalenceGroupId ?? '',
+    normalized.interactionKind ?? '',
+    normalized.wearableSlot ?? '',
     ...(normalized.settingTags ?? []),
     ...(normalized.contexts ?? []),
     ...(normalized.capabilities ?? []),
@@ -93,6 +109,8 @@ function matchesOrDimension<T>(selected: readonly T[], values: readonly T[]): bo
 
 /**
  * Apply Library filters: within a dimension OR, across dimensions AND.
+ * Rule templates are hidden by default unless `includeRuleTemplates` is true
+ * or the user explicitly filters `sources: ['core']`.
  * Pack membership uses the provided pack id → definition id index.
  */
 export function itemMatchesLibraryFilters(
@@ -102,9 +120,22 @@ export function itemMatchesLibraryFilters(
 ): boolean {
   const normalized = normalizeItemDefinition(definition);
 
+  const showTemplates = filters.includeRuleTemplates || filters.sources.includes('core');
+  if (isItemRuleTemplate(normalized) && !showTemplates) return false;
+
   if (filters.kinds.length > 0) {
     const kind = normalized.kindKey;
     if (!kind || !filters.kinds.includes(kind)) return false;
+  }
+
+  if (filters.wearableSlots.length > 0) {
+    const slot = normalized.wearableSlot;
+    if (!slot || !filters.wearableSlots.includes(slot)) return false;
+  }
+
+  if (filters.interactions.length > 0) {
+    const interaction = normalized.interactionKind;
+    if (!interaction || !filters.interactions.includes(interaction)) return false;
   }
 
   if (!matchesOrDimension(filters.settings, normalized.settingTags ?? [])) return false;
@@ -155,12 +186,12 @@ export function buildPackMembershipIndex(
   return map;
 }
 
-/** Stable Library sort: source order Core → Standard → World → Personal, then de-DE name, then id. */
+/** Stable Library sort: tangible items first (Standard → World → Personal → Core rule templates), then de-DE name, then id. */
 const SOURCE_SORT_ORDER: readonly LibraryItemSource[] = [
-  'core',
   'standard',
   'world',
   'personal',
+  'core',
 ];
 
 export function compareLibraryItemDefinitions(a: ItemDefinition, b: ItemDefinition): number {
@@ -173,4 +204,11 @@ export function compareLibraryItemDefinitions(a: ItemDefinition, b: ItemDefiniti
   const nameDelta = na.name.localeCompare(nb.name, 'de-DE');
   if (nameDelta !== 0) return nameDelta;
   return na.id.localeCompare(nb.id);
+}
+
+/** True when an item carries a linked 3D asset reference (passive badge only; never mounts WebGL). */
+export function hasItem3dAssetReference(definition: ItemDefinition): boolean {
+  if (Boolean(definition.model3d)) return true;
+  const key = definition.assetKey ?? '';
+  return key.startsWith('wearable:') || key.startsWith('item:');
 }

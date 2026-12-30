@@ -13,22 +13,29 @@
 import {
   isItemCapability,
   isItemContext,
+  isItemDyeZone,
+  isItemInteractionKind,
   isItemKindKey,
   isItemOrigin,
   isItemRole,
   isItemSettingTag,
   isItemTechLevel,
+  isItemWearableSlot,
   normalizeItemDefinition,
   validateItemDefinitionMetadata,
 } from '../../items';
 import type {
   ItemCapability,
   ItemContext,
+  ItemDyeProfile,
+  ItemDyeZone,
+  ItemInteractionKind,
   ItemKindKey,
   ItemOrigin,
   ItemRole,
   ItemSettingTag,
   ItemTechLevel,
+  ItemWearableSlot,
 } from '../../items';
 import { EQUIPMENT_SLOTS } from './types';
 import type {
@@ -337,7 +344,51 @@ function applyTaxonomyFields(
   if (roles === 'invalid') return false;
   if (roles) definition.roles = roles as ItemRole[];
 
+  if (raw.isRuleTemplate !== undefined) {
+    if (typeof raw.isRuleTemplate !== 'boolean') return false;
+    if (definition.scope !== 'core' && raw.isRuleTemplate === true) return false;
+    definition.isRuleTemplate = raw.isRuleTemplate;
+  }
+
+  if (raw.equivalenceGroupId !== undefined) {
+    if (typeof raw.equivalenceGroupId !== 'string' || raw.equivalenceGroupId.length === 0) {
+      return false;
+    }
+    definition.equivalenceGroupId = raw.equivalenceGroupId;
+  }
+
+  if (raw.interactionKind !== undefined) {
+    if (!isItemInteractionKind(raw.interactionKind)) return false;
+    definition.interactionKind = raw.interactionKind as ItemInteractionKind;
+  }
+
+  if (raw.wearableSlot !== undefined) {
+    if (!isItemWearableSlot(raw.wearableSlot)) return false;
+    definition.wearableSlot = raw.wearableSlot as ItemWearableSlot;
+  }
+
+  if (raw.dyeProfile !== undefined) {
+    const dyeProfile = readDyeProfile(raw.dyeProfile);
+    if (dyeProfile === 'invalid') return false;
+    definition.dyeProfile = dyeProfile;
+  }
+
   return true;
+}
+
+function readDyeProfile(value: unknown): ItemDyeProfile | 'invalid' {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return 'invalid';
+  const raw = value as Record<string, unknown>;
+  if (typeof raw.dyeable !== 'boolean') return 'invalid';
+  const out: ItemDyeProfile = { dyeable: raw.dyeable };
+  if (raw.defaultHex !== undefined) {
+    if (typeof raw.defaultHex !== 'string') return 'invalid';
+    out.defaultHex = raw.defaultHex;
+  }
+  const zones = readKnownStringList(raw.zones, isItemDyeZone);
+  if (zones === 'invalid') return 'invalid';
+  if (zones) out.zones = zones as ItemDyeZone[];
+  return out;
 }
 
 function readKnownStringList(

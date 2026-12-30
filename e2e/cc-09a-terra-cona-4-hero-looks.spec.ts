@@ -212,10 +212,10 @@ test('CC-09A all 4 Terra Cona heroes render hair cards, tattoos, species looks &
 
   const urlsLoaded = Array.from(asset200);
   for (const expectedAsset of [
-    '/assets/avatars/traits/hair/short/feminine.glb',
-    '/assets/avatars/traits/hair/buzz-undercut/masculine.glb',
-    '/assets/avatars/traits/hair/dwarf-braids/feminine.glb',
-    '/assets/avatars/traits/hair/topknot/masculine.glb',
+    '/assets/avatars/traits/hair/mira-hair/feminine.glb',
+    '/assets/avatars/traits/hair/oren-hair/masculine.glb',
+    '/assets/avatars/traits/hair/brenna-hair/feminine.glb',
+    '/assets/avatars/traits/hair/selino-hair/masculine.glb',
     '/assets/avatars/species/tattoo-maps/dwarven-arms-neck-mask.png',
   ]) {
     expect(urlsLoaded.some((u) => u.includes(expectedAsset)), `expected asset fetched HTTP 200: ${expectedAsset}`).toBe(true);

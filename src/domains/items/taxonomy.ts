@@ -108,6 +108,44 @@ export const ITEM_ORIGINS = [
 
 export type ItemOrigin = (typeof ITEM_ORIGINS)[number];
 
+/** 8 base interaction profiles describing how a character physically handles an item. */
+export const ITEM_INTERACTION_KINDS = [
+  'wear_passive',
+  'grip_1h',
+  'grip_2h',
+  'hold_light',
+  'consume',
+  'use_handheld',
+  'use_console',
+  'throw_place',
+] as const;
+
+export type ItemInteractionKind = (typeof ITEM_INTERACTION_KINDS)[number];
+
+/** 13-slot wearable / carry taxonomy for Library & Workbench filtering (additive, independent of legacy EquipmentSlot). */
+export const ITEM_WEARABLE_SLOTS = [
+  'head',
+  'torsoInner',
+  'torsoOuter',
+  'hands',
+  'belt',
+  'legs',
+  'feet',
+  'back',
+  'mainHand',
+  'offHand',
+  'accessory1',
+  'accessory2',
+  'special',
+] as const;
+
+export type ItemWearableSlot = (typeof ITEM_WEARABLE_SLOTS)[number];
+
+/** Color zones supported by the Solavis tintable material shader. */
+export const ITEM_DYE_ZONES = ['primary', 'secondary', 'metal'] as const;
+
+export type ItemDyeZone = (typeof ITEM_DYE_ZONES)[number];
+
 const KIND_KEY_SET: ReadonlySet<string> = new Set(ITEM_KIND_KEYS);
 const SETTING_TAG_SET: ReadonlySet<string> = new Set(ITEM_SETTING_TAGS);
 const TECH_LEVEL_SET: ReadonlySet<string> = new Set(ITEM_TECH_LEVELS);
@@ -115,6 +153,9 @@ const CONTEXT_SET: ReadonlySet<string> = new Set(ITEM_CONTEXTS);
 const CAPABILITY_SET: ReadonlySet<string> = new Set(ITEM_CAPABILITIES);
 const ROLE_SET: ReadonlySet<string> = new Set(ITEM_ROLES);
 const ORIGIN_SET: ReadonlySet<string> = new Set(ITEM_ORIGINS);
+const INTERACTION_KIND_SET: ReadonlySet<string> = new Set(ITEM_INTERACTION_KINDS);
+const WEARABLE_SLOT_SET: ReadonlySet<string> = new Set(ITEM_WEARABLE_SLOTS);
+const DYE_ZONE_SET: ReadonlySet<string> = new Set(ITEM_DYE_ZONES);
 
 export function isItemKindKey(value: unknown): value is ItemKindKey {
   return typeof value === 'string' && KIND_KEY_SET.has(value);
@@ -142,4 +183,16 @@ export function isItemRole(value: unknown): value is ItemRole {
 
 export function isItemOrigin(value: unknown): value is ItemOrigin {
   return typeof value === 'string' && ORIGIN_SET.has(value);
+}
+
+export function isItemInteractionKind(value: unknown): value is ItemInteractionKind {
+  return typeof value === 'string' && INTERACTION_KIND_SET.has(value);
+}
+
+export function isItemWearableSlot(value: unknown): value is ItemWearableSlot {
+  return typeof value === 'string' && WEARABLE_SLOT_SET.has(value);
+}
+
+export function isItemDyeZone(value: unknown): value is ItemDyeZone {
+  return typeof value === 'string' && DYE_ZONE_SET.has(value);
 }

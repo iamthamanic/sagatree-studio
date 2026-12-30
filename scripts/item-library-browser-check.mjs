@@ -3,7 +3,7 @@
  * item-library-browser-check — UI/architecture contract for Library Items (#138).
  * Location: scripts/item-library-browser-check.mjs
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
 import { createRequire } from 'node:module';
@@ -123,6 +123,27 @@ section('5 · UI contract strings / a11y hooks');
   );
   check(/Typ/.test(withDe(filters)) && /Setting/.test(withDe(filters)) && /Kontext/.test(withDe(filters)), 'filter labels');
   check(/Quelle/.test(withDe(filters)) && /Pack/.test(withDe(filters)), 'source/pack filters');
+  check(/Slot/.test(withDe(filters)) && /Interaktion/.test(withDe(filters)), 'slot/interaction filters');
+  check(/data-item-library-toggle-templates/.test(filters), 'rule template toggle hook');
+  check(/Regel-Vorlagen anzeigen/.test(withDe(filters)), 'rule template toggle label');
+  check(/data-item-interaction-chip/.test(card), 'card interaction chip hook');
+  check(/data-item-dyeable-chip/.test(card), 'card dyeable chip hook');
+  check(/data-item-3d-chip/.test(card), 'card 3D chip hook');
+
+  const scanNoNativeSelect = (dir) => {
+    for (const entry of readdirSync(join(root, dir))) {
+      const rel = join(dir, entry);
+      const full = join(root, rel);
+      if (statSync(full).isDirectory()) {
+        scanNoNativeSelect(rel);
+      } else if (/\.(ts|tsx)$/.test(entry)) {
+        const text = readFileSync(full, 'utf8');
+        check(!/<select[\s>]/.test(text), `${rel}: no native HTML <select>`);
+      }
+    }
+  };
+  scanNoNativeSelect('src/app/library/items');
+  scanNoNativeSelect('src/app/items');
 }
 
 section('6 · catalog service merges Core + builtin + persisted');
@@ -220,6 +241,76 @@ section('7 · pure filter domain behaviour');
     membership,
   );
   check(filtered.length === 1, 'combined search+filter');
+
+  const ruleTemplate = {
+    id: 'core.consumable.generic',
+    scope: 'core',
+    name: 'Allgemeiner Verbrauch',
+    description: 'Schablone',
+    type: 'consumable',
+    load: 0,
+    cost: 1,
+    stackLimit: 5,
+    kindKey: 'consumable',
+    origin: 'core-archetype',
+    isRuleTemplate: true,
+  };
+  const wearable = {
+    ...sample,
+    id: 'builtin.fantasy.cloak',
+    name: 'Mantel',
+    settingTags: ['fantasy'],
+    interactionKind: 'wear_passive',
+    wearableSlot: 'torsoOuter',
+  };
+  check(
+    q.filterItemLibraryCatalog([sample, ruleTemplate], '', q.EMPTY_ITEM_LIBRARY_FILTERS, membership)
+      .length === 1,
+    'default hides core rule templates',
+  );
+  check(
+    q.filterItemLibraryCatalog(
+      [sample, ruleTemplate],
+      '',
+      { ...q.EMPTY_ITEM_LIBRARY_FILTERS, includeRuleTemplates: true },
+      membership,
+    ).length === 2,
+    'includeRuleTemplates shows core rule templates',
+  );
+  check(
+    q.filterItemLibraryCatalog(
+      [sample, ruleTemplate],
+      '',
+      { ...q.EMPTY_ITEM_LIBRARY_FILTERS, sources: ['core'] },
+      membership,
+    ).length === 1,
+    'sources=[core] shows core rule templates',
+  );
+  check(
+    q.filterItemLibraryCatalog(
+      [sample, wearable],
+      '',
+      { ...q.EMPTY_ITEM_LIBRARY_FILTERS, wearableSlots: ['torsoOuter'] },
+      membership,
+    ).map((d) => d.id).join(',') === 'builtin.fantasy.cloak',
+    'wearableSlots filter matches torsoOuter',
+  );
+  check(
+    q.filterItemLibraryCatalog(
+      [sample, wearable],
+      '',
+      { ...q.EMPTY_ITEM_LIBRARY_FILTERS, interactions: ['wear_passive'] },
+      membership,
+    ).map((d) => d.id).join(',') === 'builtin.fantasy.cloak',
+    'interactions filter matches wear_passive',
+  );
+  const sorted = q.filterItemLibraryCatalog(
+    [ruleTemplate, sample],
+    '',
+    { ...q.EMPTY_ITEM_LIBRARY_FILTERS, includeRuleTemplates: true },
+    membership,
+  ).sort(q.compareLibraryItemDefinitions);
+  check(sorted[0].id === sample.id && sorted[1].id === ruleTemplate.id, 'standard sorts before core');
 }
 
 section('8 · acceptance + composition CLEAR + test-gate wiring');
