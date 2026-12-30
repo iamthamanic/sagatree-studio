@@ -3,7 +3,7 @@
   "gate": "GATE-02",
   "status": "PASS",
   "executedStatus": "PASS",
-  "runAt": "2026-12-23T09:36:25.632Z",
+  "runAt": "2026-12-30T22:49:11.434Z",
   "runtime": {
     "node": "v22.22.3",
     "os": "darwin",
@@ -15,26 +15,26 @@
     "cookieRevocation": [
       {
         "operation": "sign-out",
-        "endToEndMs": 238.574
+        "endToEndMs": 134.635
       },
       {
         "operation": "revoke-session",
-        "endToEndMs": 189.148
+        "endToEndMs": 74.302
       }
     ],
     "jwtRevocation": [
       {
         "operation": "sign-out",
-        "endToEndMs": 114.519
+        "endToEndMs": 89.469
       },
       {
         "operation": "revoke-session",
-        "endToEndMs": 201.329
+        "endToEndMs": 165.023
       }
     ],
     "browser": {
       "browser": "chromium",
-      "version": "140.0.7339.186",
+      "version": "159.0.8154.6",
       "headless": true,
       "httpOnly": true,
       "sameSite": "Lax",
@@ -42,5 +42,5 @@
       "reusedUserProfile": false
     }
   },
-  "deterministicReportSha256": "53ee6777bc39c5f809450a0dd1fd951b3ecac446ac42a364956e90944f0331b6"
+  "deterministicReportSha256": "a4028884b4ef8b5231ac30c69657eae548cbc8221442516a6c691beb37e52f65"
 }
