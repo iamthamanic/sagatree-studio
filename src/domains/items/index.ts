@@ -7,38 +7,47 @@
  * Location: src/domains/items/index.ts
  */
 
-export type { ItemDefinition } from './definition';
+export type { ItemDefinition, ItemDyeProfile } from './definition';
 
 export type { ItemPack } from './pack';
 
 export type {
   ItemCapability,
   ItemContext,
+  ItemDyeZone,
+  ItemInteractionKind,
   ItemKindKey,
   ItemOrigin,
   ItemRole,
   ItemSettingTag,
   ItemTechLevel,
+  ItemWearableSlot,
 } from './taxonomy';
 
 export {
   ITEM_CAPABILITIES,
   ITEM_CONTEXTS,
+  ITEM_DYE_ZONES,
+  ITEM_INTERACTION_KINDS,
   ITEM_KIND_KEYS,
   ITEM_ORIGINS,
   ITEM_ROLES,
   ITEM_SETTING_TAGS,
   ITEM_TECH_LEVELS,
+  ITEM_WEARABLE_SLOTS,
   isItemCapability,
   isItemContext,
+  isItemDyeZone,
+  isItemInteractionKind,
   isItemKindKey,
   isItemOrigin,
   isItemRole,
   isItemSettingTag,
   isItemTechLevel,
+  isItemWearableSlot,
 } from './taxonomy';
 
-export { normalizeItemDefinition } from './normalize';
+export { isItemRuleTemplate, normalizeItemDefinition } from './normalize';
 
 export type { ItemDefinitionMetadataValidation } from './validate';
 export { validateItemDefinitionMetadata } from './validate';
@@ -81,6 +90,7 @@ export {
   compareLibraryItemDefinitions,
   filterItemLibraryCatalog,
   hasActiveItemLibraryFilters,
+  hasItem3dAssetReference,
   itemMatchesFulltext,
   itemMatchesLibraryFilters,
   librarySourceFromOrigin,

@@ -95,7 +95,7 @@ const EXPECTED_FANTASY_NAMES = [
   'Armbrust',
   'Pfeile',
   'Bolzen',
-  'leichter Schild',
+  'Leichter Schild',
   'Lederharnisch',
   'Kettenhemd',
   'Plattenrüstung',
@@ -107,16 +107,16 @@ const EXPECTED_FANTASY_NAMES = [
   'Laterne',
   'Seil',
   'Enterhaken',
-  'Rucksack',
+  'Reiserucksack',
   'Gürteltasche',
-  'Dietrichset',
-  'Heilerset',
+  'Dietrich-Set',
+  'Heiler-Tasche',
   'Handwerkszeug',
   'Karte',
   'Kompass',
   'Schreibzeug',
-  'versiegelter Brief',
-  'Buch',
+  'Versiegelter Brief',
+  'Gebundenes Buch',
   'Schlüsselbund',
   'Münzbeutel',
   'Edelstein',
@@ -126,46 +126,46 @@ const EXPECTED_FANTASY_NAMES = [
 ];
 
 const EXPECTED_SCIFI_NAMES = [
-  'kompakte Energiewaffe',
+  'Kompakte Energiewaffe',
   'Standard-Energiewaffe',
-  'schweres Energiegewehr',
+  'Schweres Energiegewehr',
   'Betäubungsgerät',
-  'Energieklinge',
-  'leichter Schutzanzug',
-  'taktischer Schutzanzug',
-  'schwerer Schutzanzug',
-  'persönlicher Schildemitter',
+  'Vibroklinge',
+  'Leichter Schutzanzug',
+  'Taktischer Schutzanzug',
+  'Schwerer Schutzanzug',
+  'Persönlicher Schildemitter',
   'Energiezelle',
   'Munitionspack',
   'Medkit',
-  'Hypospray',
+  'Nano-Injektor',
   'Antitoxin',
   'Notration',
   'Wasseraufbereiter',
   'Kommunikator',
-  'Datapad',
+  'Datenpad',
   'Handscanner',
-  'Multiscanner',
+  'Bio-Scanner',
   'Navigationsmodul',
   'Engineering-Kit',
-  'Präzisionswerkzeug',
+  'Cyber-Deck',
   'Reparaturmaterial',
-  'Forschungskit',
+  'Holo-Deck',
   'Probenbehälter',
-  'Taschenlampe',
+  'Holo-Leuchte',
   'Multitool',
   'Zugangskarte',
   'Identitätsmodul',
   'Datenchip',
-  'verschlüsselte Datei',
+  'Verschlüsselte Datei',
   'Credits',
-  'Universalrucksack',
+  'Grav-Container',
   'Ausrüstungstasche',
   'Raumanzug',
   'Atemgerät',
   'Signalgeber',
   'Kabel/Leine',
-  'tragbarer Energiepack',
+  'Tragbarer Energiepack',
 ];
 
 const EXPECTED_CONTEMPORARY_NAMES = [
@@ -182,7 +182,7 @@ const EXPECTED_CONTEMPORARY_NAMES = [
   'Führerschein',
   'Schlüsselbund',
   'Schlüsselkarte',
-  'Rucksack',
+  'Tagesrucksack',
   'Handtasche',
   'Einkaufstasche',
   'Notizbuch',
@@ -195,10 +195,10 @@ const EXPECTED_CONTEMPORARY_NAMES = [
   'Wasserflasche',
   'Kaffeebecher',
   'Lebensmittel',
-  'Küchenmesser',
-  'Erste-Hilfe-Set',
-  'Medikamente',
-  'Werkzeugkoffer',
+  'Messer',
+  'Erste-Hilfe-Koffer',
+  'Medipack',
+  'Multitool-Koffer',
   'Klebeband',
   'Arbeitshandschuhe',
   'Arbeitskleidung',
@@ -305,6 +305,15 @@ section('3 · unique ids, origin, scope, metadata');
   for (const def of all) {
     check(def.scope === 'core', `${def.id}: scope=core`);
     check(def.origin === 'builtin-standard', `${def.id}: origin=builtin-standard`);
+    check(def.isRuleTemplate === false, `${def.id}: isRuleTemplate=false`);
+    check(Array.isArray(def.settingTags) && def.settingTags.length > 0, `${def.id}: has settingTags`);
+    check(Array.isArray(def.contexts) && def.contexts.length > 0, `${def.id}: has contexts`);
+    check(typeof def.kindKey === 'string' && def.kindKey.length > 0, `${def.id}: has kindKey`);
+    check(typeof def.techLevel === 'string' && def.techLevel.length > 0, `${def.id}: has techLevel`);
+    check(
+      typeof def.interactionKind === 'string' && items.ITEM_INTERACTION_KINDS.includes(def.interactionKind),
+      `${def.id}: valid interactionKind`,
+    );
     check(def.id.startsWith('builtin.'), `${def.id}: builtin. prefix`);
     const expectedIcon = def.id.replace(/\./g, '-');
     check(def.iconKey === expectedIcon, `${def.id}: iconKey=${expectedIcon}`);
@@ -326,10 +335,40 @@ section('3 · unique ids, origin, scope, metadata');
     }
   }
 
+  // All 8 interaction profiles used across builtin-standard packs
+  const usedInteractions = new Set(all.map((d) => d.interactionKind));
+  for (const kind of items.ITEM_INTERACTION_KINDS) {
+    check(usedInteractions.has(kind), `interactionKind ${kind} used in builtin packs`);
+  }
+
+  // Core equivalence groups span all 3 settings
+  const eqSettings = new Map();
+  for (const def of all) {
+    if (!def.equivalenceGroupId) continue;
+    const set = eqSettings.get(def.equivalenceGroupId) ?? new Set();
+    for (const tag of def.settingTags ?? []) set.add(tag);
+    eqSettings.set(def.equivalenceGroupId, set);
+  }
+  for (const groupId of [
+    'heal_consumable',
+    'portable_light',
+    'carry_bag',
+    'info_console',
+    'melee_weapons',
+    'tools',
+  ]) {
+    const tags = eqSettings.get(groupId);
+    check(
+      Boolean(tags && tags.has('fantasy') && tags.has('contemporary') && tags.has('sci-fi')),
+      `equivalenceGroupId ${groupId} spans fantasy, contemporary, sci-fi`,
+    );
+  }
+
   // Core archetypes untouched
   equal(inv.listCoreItemDefinitions().length, 36, 'Core still 36');
   for (const core of inv.listCoreItemDefinitions()) {
     check(core.origin === 'core-archetype', `${core.id}: still core-archetype`);
+    check(core.isRuleTemplate === true, `${core.id}: isRuleTemplate=true`);
     check(!ids.includes(core.id), `builtin ids do not collide with ${core.id}`);
     check(typeof core.iconKey === 'string' && core.iconKey.length > 0, `${core.id}: has iconKey`);
   }

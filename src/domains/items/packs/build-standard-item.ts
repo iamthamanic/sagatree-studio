@@ -13,14 +13,16 @@ import type {
   ItemLoad,
   ItemRequirements,
 } from '../../character/inventory-v2/primitives';
-import type { ItemDefinition } from '../definition';
+import type { ItemDefinition, ItemDyeProfile } from '../definition';
 import type {
   ItemCapability,
   ItemContext,
+  ItemInteractionKind,
   ItemKindKey,
   ItemRole,
   ItemSettingTag,
   ItemTechLevel,
+  ItemWearableSlot,
 } from '../taxonomy';
 import { CORE_MECHANIC_SNAPSHOTS } from './core-snapshots';
 
@@ -35,6 +37,16 @@ export interface StandardItemInput {
   capabilities?: readonly ItemCapability[];
   roles?: readonly ItemRole[];
   kindKey?: ItemKindKey;
+  /** Connects setting equivalents (Fantasy ↔ Contemporary ↔ Sci-Fi). */
+  equivalenceGroupId?: string;
+  /** Base physical interaction profile. */
+  interactionKind?: ItemInteractionKind;
+  /** 13-slot wearable/carry category for Library filtering. */
+  wearableSlot?: ItemWearableSlot;
+  /** Optional Solavis color-zone dye preparation metadata. */
+  dyeProfile?: ItemDyeProfile;
+  /** Optional stable 3D asset key (e.g. `wearable:mira-petrol-coat`, `item:mira-dagger`). */
+  assetKey?: string;
   /** When set, mechanical fields are copied from CORE_MECHANIC_SNAPSHOTS. */
   basedOnDefinitionId?: string;
   /** Required when basedOnDefinitionId is absent (narrative-only item). */
@@ -64,12 +76,37 @@ export function builtinDefinitionIdToIconKey(definitionId: string): string {
   return definitionId.replace(/\./g, '-');
 }
 
+function copyDyeProfile(profile: ItemDyeProfile | undefined): ItemDyeProfile | undefined {
+  if (!profile) return undefined;
+  return {
+    dyeable: profile.dyeable,
+    ...(profile.defaultHex ? { defaultHex: profile.defaultHex } : {}),
+    ...(profile.zones ? { zones: [...profile.zones] } : {}),
+  };
+}
+
 /**
  * Build a scope=core / origin=builtin-standard definition.
  * Throws at module load if basedOnDefinitionId is unknown — fail closed.
  */
 export function buildStandardItem(input: StandardItemInput): ItemDefinition {
   const iconKey = input.iconKey ?? builtinDefinitionIdToIconKey(input.id);
+  const dyeProfile = copyDyeProfile(input.dyeProfile);
+  const sharedMeta = {
+    iconKey,
+    ...(input.assetKey ? { assetKey: input.assetKey } : {}),
+    kindKey: input.kindKey,
+    settingTags: [...input.settingTags],
+    techLevel: input.techLevel,
+    contexts: input.contexts ? [...input.contexts] : undefined,
+    capabilities: input.capabilities ? [...input.capabilities] : undefined,
+    roles: input.roles ? [...input.roles] : undefined,
+    isRuleTemplate: false,
+    ...(input.equivalenceGroupId ? { equivalenceGroupId: input.equivalenceGroupId } : {}),
+    ...(input.interactionKind ? { interactionKind: input.interactionKind } : {}),
+    ...(input.wearableSlot ? { wearableSlot: input.wearableSlot } : {}),
+    ...(dyeProfile ? { dyeProfile } : {}),
+  };
   const basedOn = input.basedOnDefinitionId;
   if (basedOn !== undefined) {
     const snapshot = CORE_MECHANIC_SNAPSHOTS[basedOn];
@@ -95,13 +132,7 @@ export function buildStandardItem(input: StandardItemInput): ItemDefinition {
       damageType: snapshot.damageType,
       protection: snapshot.protection,
       traits: snapshot.traits,
-      iconKey,
-      kindKey: input.kindKey,
-      settingTags: [...input.settingTags],
-      techLevel: input.techLevel,
-      contexts: input.contexts ? [...input.contexts] : undefined,
-      capabilities: input.capabilities ? [...input.capabilities] : undefined,
-      roles: input.roles ? [...input.roles] : undefined,
+      ...sharedMeta,
     };
   }
 
@@ -129,12 +160,6 @@ export function buildStandardItem(input: StandardItemInput): ItemDefinition {
     damageType: input.damageType,
     protection: input.protection,
     traits: input.traits,
-    iconKey,
-    kindKey: input.kindKey,
-    settingTags: [...input.settingTags],
-    techLevel: input.techLevel,
-    contexts: input.contexts ? [...input.contexts] : undefined,
-    capabilities: input.capabilities ? [...input.capabilities] : undefined,
-    roles: input.roles ? [...input.roles] : undefined,
+    ...sharedMeta,
   };
 }

@@ -19,12 +19,22 @@ import type {
 import type {
   ItemCapability,
   ItemContext,
+  ItemDyeZone,
+  ItemInteractionKind,
   ItemKindKey,
   ItemOrigin,
   ItemRole,
   ItemSettingTag,
   ItemTechLevel,
+  ItemWearableSlot,
 } from './taxonomy';
+
+/** Preparation metadata for the Solavis color-zone material shader. */
+export interface ItemDyeProfile {
+  dyeable: boolean;
+  defaultHex?: string;
+  zones?: ItemDyeZone[];
+}
 
 /**
  * Catalog definition of an item — shared and scope-owned. Instances reference a
@@ -75,4 +85,14 @@ export interface ItemDefinition extends ItemMechanics {
   origin?: ItemOrigin;
   /** Optional parent archetype id — reference only, no runtime inheritance. */
   basedOnDefinitionId?: string;
+  /** Marks abstract mechanical Core rule templates hidden from default player Library view. */
+  isRuleTemplate?: boolean;
+  /** Connects setting equivalents (Fantasy ↔ Contemporary ↔ Sci-Fi), e.g. `heal_consumable`. */
+  equivalenceGroupId?: string;
+  /** Base physical interaction profile for animations, sockets, and UI chips. */
+  interactionKind?: ItemInteractionKind;
+  /** 13-slot wearable/carry category for clean clothing and gear filtering. */
+  wearableSlot?: ItemWearableSlot;
+  /** Optional Solavis color-zone dye preparation metadata. */
+  dyeProfile?: ItemDyeProfile;
 }

@@ -53,21 +53,59 @@ test('library items tab lists catalog with search, filters, and create navigatio
     'true',
   );
   await expect(page.locator('[data-item-library-card]').first()).toBeVisible();
+  await expect(page.locator('[data-item-rule-template="true"]')).toHaveCount(0);
+  await expect(page.getByText('Allgemeiner Verbrauch')).toHaveCount(0);
 
   await page.screenshot({
     path: path.join(EVIDENCE_DIR, '01-items-list-desktop.png'),
     fullPage: true,
   });
 
+  // Verify Light theme (Warmes Papier)
+  await page.evaluate(() => {
+    window.localStorage.setItem('sagatree-theme', 'light');
+    document.documentElement.classList.remove('dark');
+    document.documentElement.classList.add('light');
+  });
+  await page.waitForTimeout(150);
+  await page.screenshot({
+    path: path.join(EVIDENCE_DIR, '01b-items-list-light.png'),
+    fullPage: true,
+  });
+  await page.evaluate(() => {
+    window.localStorage.setItem('sagatree-theme', 'dark');
+    document.documentElement.classList.remove('light');
+    document.documentElement.classList.add('dark');
+  });
+  await page.waitForTimeout(150);
+
+  // Toggle rule templates on → verify abstract Core templates appear
+  const templateToggle = page.locator('[data-item-library-toggle-templates]');
+  await expect(templateToggle).toHaveAttribute('aria-pressed', 'false');
+  await templateToggle.click();
+  await page.mouse.move(0, 0);
+  await expect(templateToggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-item-rule-template="true"]').first()).toBeVisible();
+  await expect(templateToggle).toHaveCSS('background-color', 'rgb(9, 125, 146)');
+  await page.screenshot({
+    path: path.join(EVIDENCE_DIR, '02b-items-rule-templates-on.png'),
+    fullPage: true,
+  });
+  await templateToggle.click();
+  await expect(page.locator('[data-item-rule-template="true"]')).toHaveCount(0);
+
   await page.locator('[data-item-library-search]').fill('smart');
   await page.getByLabel('Setting hinzufügen').click();
   await page.getByRole('option', { name: 'Gegenwart' }).click();
   await page.getByLabel('Typ hinzufügen').click();
   await page.getByRole('option', { name: /Gerät/ }).click();
+  await page.getByLabel('Interaktion hinzufügen').click();
+  await page.getByRole('option', { name: 'Nutzen (Hand)' }).click();
 
   await expect(page.getByText(/von \d+ Gegenständen/).first()).toBeVisible();
   await expect(page.getByText('Setting: Gegenwart').first()).toBeVisible();
   await expect(page.getByText('Typ: Gerät').first()).toBeVisible();
+  await expect(page.getByText('Interaktion: Nutzen (Hand)').first()).toBeVisible();
 
   await page.screenshot({
     path: path.join(EVIDENCE_DIR, '02-items-search-filter.png'),
