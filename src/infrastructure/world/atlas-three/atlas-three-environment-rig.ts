@@ -16,6 +16,8 @@ import {
 } from './atlas-three-runtime-shaders';
 
 import { AtlasThreeTerrainBrushOverlay } from './atlas-three-terrain-brush';
+import { AtlasThreeRoadSplinePreview, disposeCommittedSplineRoadExtrasGroup } from './atlas-three-road-spline-preview';
+import { AtlasThreeZonePropPreview, disposeCommittedStreetPropsGroup } from './atlas-three-zone-prop-preview';
 
 export type AtlasThreeEnvironmentRig = {
   readonly skyDome: THREE.Mesh;
@@ -35,6 +37,10 @@ export type AtlasThreeEnvironmentRig = {
   readonly placementGhostFootprint: THREE.Mesh;
   readonly placementGhostArrow: THREE.Mesh;
   readonly terrainBrush: AtlasThreeTerrainBrushOverlay;
+  readonly roadSplinePreview: AtlasThreeRoadSplinePreview;
+  readonly committedSplineRoadsHost: THREE.Group;
+  readonly zonePropPreview: AtlasThreeZonePropPreview;
+  readonly committedStreetPropsHost: THREE.Group;
   readonly haloTex: THREE.CanvasTexture;
   readonly haloMat: THREE.SpriteMaterial;
   readonly aoTex: THREE.CanvasTexture;
@@ -273,6 +279,11 @@ export function createAtlasThreeEnvironmentRig(): AtlasThreeEnvironmentRig {
     fog: true,
   });
 
+  const committedSplineRoadsHost = new THREE.Group();
+  committedSplineRoadsHost.name = 'atlas3:committed-spline-roads-host';
+  const committedStreetPropsHost = new THREE.Group();
+  committedStreetPropsHost.name = 'atlas3:committed-street-props-host';
+
   return {
     skyDome,
     skyMat,
@@ -291,6 +302,10 @@ export function createAtlasThreeEnvironmentRig(): AtlasThreeEnvironmentRig {
     placementGhostFootprint,
     placementGhostArrow,
     terrainBrush: new AtlasThreeTerrainBrushOverlay(),
+    roadSplinePreview: new AtlasThreeRoadSplinePreview(),
+    committedSplineRoadsHost,
+    zonePropPreview: new AtlasThreeZonePropPreview(),
+    committedStreetPropsHost,
     haloTex,
     haloMat,
     aoTex,
@@ -328,4 +343,16 @@ export function disposeAtlasThreeEnvironmentRig(rig: AtlasThreeEnvironmentRig): 
   rig.placementGhostArrow.geometry.dispose();
   (rig.placementGhostArrow.material as THREE.Material).dispose();
   rig.terrainBrush.dispose();
+  rig.roadSplinePreview.dispose();
+  rig.zonePropPreview.dispose();
+  for (const child of [...rig.committedSplineRoadsHost.children]) {
+    rig.committedSplineRoadsHost.remove(child);
+    if (child instanceof THREE.Group) disposeCommittedSplineRoadExtrasGroup(child);
+  }
+  rig.committedSplineRoadsHost.userData.sig = '';
+  for (const child of [...rig.committedStreetPropsHost.children]) {
+    rig.committedStreetPropsHost.remove(child);
+    if (child instanceof THREE.Group) disposeCommittedStreetPropsGroup(child);
+  }
+  rig.committedStreetPropsHost.userData.sig = '';
 }

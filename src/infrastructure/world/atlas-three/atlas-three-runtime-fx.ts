@@ -393,6 +393,8 @@ export class AtlasThreeRuntimeFx {
     const gridInOverlayPass = topDown && this.envRig.gridMesh.visible;
     if (gridInOverlayPass) overlayNodes.push(this.envRig.gridMesh);
     addDepthFreeLeaves(this.envRig.terrainBrush.group);
+    addDepthFreeLeaves(this.envRig.roadSplinePreview.group);
+    addDepthFreeLeaves(this.envRig.zonePropPreview.group);
     addDepthFreeLeaves(this.envRig.gizmoGroup);
     for (const child of this.scene.children) {
       if (child.visible && child.userData?.atlasPostFxOverlay === true) {

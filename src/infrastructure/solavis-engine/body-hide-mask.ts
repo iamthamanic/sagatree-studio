@@ -281,8 +281,8 @@ export class SolavisBodyHideMaskController {
 
     const state = this.bound;
     if (!state) {
-      const hideNailsNoBound = Boolean(maskBits & SOLAVIS_BODY_MASK_REGION_BITS.arms);
-      for (const nm of this.nailMeshes) nm.visible = !hideNailsNoBound;
+      // Coarse region masks preserve hands (e.g. robe/ranger-cloak), so keep Nails visible.
+      for (const nm of this.nailMeshes) nm.visible = true;
       return coverUnderwear;
     }
 
@@ -312,12 +312,21 @@ export class SolavisBodyHideMaskController {
         const bits = decodeSolavisBodyHideMaskBitset(validVertexMask);
         if (!bits) {
           // Malformed bitset: fail safe to coarse region key (never alias under vertex key).
+          if (fallbackKey === 'none') {
+            if (this.lastMaskKey !== 'none') {
+              state.mesh.geometry.setIndex(state.originalIndex);
+              state.mesh.geometry.setDrawRange(0, Infinity);
+              this.lastMaskKey = 'none';
+            }
+            for (const nm of this.nailMeshes) nm.visible = true;
+            return coverUnderwear;
+          }
           nextKey = fallbackKey;
           cached = state.cachedMasks.get(nextKey);
           if (!cached) {
             cached = {
               index: this.buildRegionIndexArray(state, maskBits),
-              handsHidden: (maskBits & SOLAVIS_BODY_MASK_REGION_BITS.arms) !== 0,
+              handsHidden: false,
             };
             this.cacheMask(state, nextKey, cached);
           }
@@ -351,7 +360,7 @@ export class SolavisBodyHideMaskController {
       } else {
         cached = {
           index: this.buildRegionIndexArray(state, maskBits),
-          handsHidden: (maskBits & SOLAVIS_BODY_MASK_REGION_BITS.arms) !== 0,
+          handsHidden: false,
         };
         this.cacheMask(state, nextKey, cached);
       }

@@ -6,46 +6,16 @@
  * Pure domain — no React / Supabase.
  */
 
-import {
-  parseAtlasAtmosphere,
-  serializeAtlasAtmosphere,
-  type AtlasAtmosphereState,
-} from './atlas-atmosphere';
-import {
-  parseTerraConaBuildingEdits,
-  serializeTerraConaBuildingEdits,
-  type TerraConaBuildingEditsState,
-} from './terra-cona-building-edits';
-import {
-  parseAtlasReferenceImage,
-  serializeAtlasReferenceImage,
-  type AtlasReferenceImageLayer,
-} from './atlas-reference-image';
-import {
-  parseAtlasHeightfield,
-  serializeAtlasHeightfield,
-  type AtlasHeightfield,
-} from './atlas-heightfield';
-import {
-  parseAtlasDoorState,
-  parseAtlasFogOfWarState,
-  parseUnifiedCanvasToken,
-  serializeAtlasFogOfWarState,
-  serializeUnifiedCanvasToken,
-  type AtlasDoorState,
-  type AtlasFogOfWarState,
-  type UnifiedCanvasToken,
-} from './atlas-play-objects';
-import {
-  parseAtlasPrefabInstanceRef,
-  serializeAtlasPrefabInstanceRef,
-  type AtlasPrefabInstanceRef,
-} from './atlas-prefab-core';
-import {
-  bboxFromPoints,
-  sanitizePolygonPoints,
-  validateClosedPolygon,
-} from './canvas-polygon';
+import { parseAtlasAtmosphere, serializeAtlasAtmosphere, type AtlasAtmosphereState } from './atlas-atmosphere';
+import { parseTerraConaBuildingEdits, serializeTerraConaBuildingEdits, type TerraConaBuildingEditsState } from './terra-cona-building-edits';
+import { parseAtlasReferenceImage, serializeAtlasReferenceImage, type AtlasReferenceImageLayer } from './atlas-reference-image';
+import { parseAtlasHeightfield, serializeAtlasHeightfield, type AtlasHeightfield } from './atlas-heightfield';
+import { parseAtlasRoadSplineMeta, serializeAtlasRoadSplineMeta, type AtlasRoadSplineMeta } from './atlas-road-splines';
+import { isValidAtlasStreetPropKind, type AtlasStreetPropKind } from './atlas-street-props';
+import { MAX_ATLAS_DISTRICT_ZONES, parseAtlasDistrictZone, serializeAtlasDistrictZone, type AtlasDistrictZone } from './atlas-zone-planner';
+import { parseAtlasDoorState, parseAtlasFogOfWarState, parseUnifiedCanvasToken, serializeAtlasFogOfWarState, serializeUnifiedCanvasToken, type AtlasDoorState, type AtlasFogOfWarState, type UnifiedCanvasToken } from './atlas-play-objects';
+import { parseAtlasPrefabInstanceRef, serializeAtlasPrefabInstanceRef, type AtlasPrefabInstanceRef } from './atlas-prefab-core';
+import { bboxFromPoints, sanitizePolygonPoints, validateClosedPolygon } from './canvas-polygon';
 
 export const UNIFIED_CANVAS_FORMAT = 'sagatree-unified-atlas-v1' as const;
 export const UNIFIED_CANVAS_META_KEY = 'unifiedCanvas' as const;
@@ -115,6 +85,8 @@ export type UnifiedCanvasStroke = {
   readonly points: readonly (readonly [number, number])[];
   /** Floor index (#1315): undefined / 0 = ground floor, >0 = upper, <0 = basement. */
   readonly floorLevel?: number;
+  /** Optional spline road metadata (#1500 / #1485): presets, curves, verges, bridges, terrain backup. */
+  readonly roadMeta?: AtlasRoadSplineMeta;
   readonly secret?: boolean;
 };
 
@@ -135,6 +107,8 @@ export type UnifiedCanvasObject = {
   readonly buildingId?: string;
   /** Optional parametric prefab reference, seed & overrides (#1312). */
   readonly prefab?: AtlasPrefabInstanceRef;
+  /** Optional street prop subtype (#1500 / #1485 Slice 2). */
+  readonly streetPropKind?: AtlasStreetPropKind;
   /** GM-only; stripped from party/player projections. */
   readonly secret?: boolean;
 };
@@ -219,6 +193,8 @@ export type UnifiedCanvasDoc = {
   readonly atmosphere?: AtlasAtmosphereState;
   /** Optional persistent GM overrides, tombstones & custom Meshopt buildings on Terra Cona. */
   readonly terraConaEdits?: TerraConaBuildingEditsState;
+  /** Optional road-snapped district zones & style packs (#1500 / #1485 Slice 2). */
+  readonly districtZones?: readonly AtlasDistrictZone[];
   /** Optional non-canonical reference image underlay (ATL2-P01 / #1238). Never WorldCanon. */
   readonly referenceImage?: AtlasReferenceImageLayer;
   /**
@@ -229,32 +205,8 @@ export type UnifiedCanvasDoc = {
   readonly demoSeed?: boolean;
 };
 
-const MATERIALS: ReadonlySet<string> = new Set([
-  'gras',
-  'erde',
-  'sand',
-  'wasser',
-  'stein',
-  'holz',
-  'pflaster',
-]);
-
-const STAMPS: ReadonlySet<string> = new Set([
-  'baum',
-  'tanne',
-  'fels',
-  'haus',
-  'turm',
-  'tisch',
-  'stuhl',
-  'fass',
-  'bett',
-  'kiste',
-  'lampe',
-  'teppich',
-  'treppe',
-]);
-
+const MATERIALS: ReadonlySet<string> = new Set(['gras', 'erde', 'sand', 'wasser', 'stein', 'holz', 'pflaster']);
+const STAMPS: ReadonlySet<string> = new Set(['baum', 'tanne', 'fels', 'haus', 'turm', 'tisch', 'stuhl', 'fass', 'bett', 'kiste', 'lampe', 'teppich', 'treppe']);
 const OPENING_KINDS: ReadonlySet<string> = new Set(['door', 'window', 'arch']);
 
 function parseFloorLevel(raw: unknown): number | undefined {
@@ -377,12 +329,20 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
     const points = parsePoints(row.points);
     if (!points) return null;
     const floorLevel = parseFloorLevel(row.floorLevel);
+    let roadMeta: AtlasRoadSplineMeta | undefined;
+    if (row.roadMeta !== undefined && row.roadMeta !== null) {
+      if (row.material !== 'pflaster') return null;
+      const parsedRoad = parseAtlasRoadSplineMeta(row.roadMeta);
+      if (!parsedRoad) return null;
+      roadMeta = parsedRoad;
+    }
     strokes.push({
       id: row.id,
       material: row.material as UnifiedCanvasMaterial,
       width: row.width,
       points,
       ...(floorLevel !== undefined && floorLevel !== 0 ? { floorLevel } : {}),
+      ...(roadMeta ? { roadMeta } : {}),
       ...(row.secret === true ? { secret: true } : {}),
     });
   }
@@ -414,6 +374,7 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
         ? { buildingId: row.buildingId }
         : {}),
       ...(prefab ? { prefab } : {}),
+      ...(isValidAtlasStreetPropKind(row.streetPropKind) ? { streetPropKind: row.streetPropKind } : {}),
       ...(row.secret === true ? { secret: true } : {}),
     });
   }
@@ -545,16 +506,13 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
     docRaw.terraConaEdits == null
       ? undefined
       : (parseTerraConaBuildingEdits(docRaw.terraConaEdits) ?? undefined);
+  const seenZoneIds = new Set<string>();
+  const districtZones = Array.isArray(docRaw.districtZones)
+    ? docRaw.districtZones.map((z) => parseAtlasDistrictZone(z)).filter((z): z is AtlasDistrictZone => z !== null && !seenZoneIds.has(z.id) && (seenZoneIds.add(z.id), true)).slice(0, MAX_ATLAS_DISTRICT_ZONES)
+    : undefined;
   /* Invalid optional reference image is dropped without wiping the map (ATL2-P01 / #1238). */
-  const referenceImage =
-    docRaw.referenceImage == null
-      ? undefined
-      : (parseAtlasReferenceImage(docRaw.referenceImage) ?? undefined);
-
-  const heightfield =
-    docRaw.heightfield == null ? null : parseAtlasHeightfield(docRaw.heightfield);
-  /* Invalid heightfield is dropped (legacy-compatible) without failing the whole doc. */
-
+  const referenceImage = docRaw.referenceImage == null ? undefined : (parseAtlasReferenceImage(docRaw.referenceImage) ?? undefined);
+  const heightfield = docRaw.heightfield == null ? null : parseAtlasHeightfield(docRaw.heightfield);
   return {
     format: UNIFIED_CANVAS_FORMAT,
     layers,
@@ -569,6 +527,7 @@ export function parseUnifiedCanvasDoc(raw: unknown): UnifiedCanvasDoc | null {
     ...(fogOfWar ? { fogOfWar } : {}),
     ...(atmosphere ? { atmosphere } : {}),
     ...(terraConaEdits ? { terraConaEdits } : {}),
+    ...(districtZones && districtZones.length > 0 ? { districtZones } : {}),
     ...(referenceImage ? { referenceImage } : {}),
     ...(heightfield ? { heightfield } : {}),
     demoSeed: docRaw.demoSeed === false ? false : true,
@@ -600,6 +559,7 @@ export function serializeUnifiedCanvasDoc(doc: UnifiedCanvasDoc): UnifiedCanvasD
       ...(typeof s.floorLevel === 'number' && Number.isFinite(s.floorLevel) && s.floorLevel !== 0
         ? { floorLevel: Math.round(s.floorLevel) }
         : {}),
+      ...(s.roadMeta ? { roadMeta: serializeAtlasRoadSplineMeta(s.roadMeta) } : {}),
       ...(s.secret === true ? { secret: true } : {}),
     })),
     objects: doc.objects.map((o) => ({
@@ -620,6 +580,7 @@ export function serializeUnifiedCanvasDoc(doc: UnifiedCanvasDoc): UnifiedCanvasD
         ? { buildingId: o.buildingId }
         : {}),
       ...(o.prefab ? { prefab: serializeAtlasPrefabInstanceRef(o.prefab) } : {}),
+      ...(o.streetPropKind && isValidAtlasStreetPropKind(o.streetPropKind) ? { streetPropKind: o.streetPropKind } : {}),
       ...(o.secret === true ? { secret: true } : {}),
     })),
     rooms: doc.rooms.map((r) => ({
@@ -677,6 +638,9 @@ export function serializeUnifiedCanvasDoc(doc: UnifiedCanvasDoc): UnifiedCanvasD
           const valid = serializeTerraConaBuildingEdits(doc.terraConaEdits);
           return valid ? { terraConaEdits: valid } : {};
         })()
+      : {}),
+    ...(doc.districtZones && doc.districtZones.length > 0
+      ? { districtZones: doc.districtZones.map((z) => serializeAtlasDistrictZone(z) as AtlasDistrictZone) }
       : {}),
     ...(doc.referenceImage
       ? (() => {

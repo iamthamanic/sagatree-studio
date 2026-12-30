@@ -699,13 +699,6 @@ export class AvatarModularTraitsRuntime {
         disposeObject3DGpu(gltf.scene);
         throw new DOMException('Disposed', 'AbortError');
       }
-      gltf.scene.traverse((obj) => {
-        obj.frustumCulled = false;
-        if (obj instanceof THREE.Mesh) {
-          obj.castShadow = true;
-          obj.receiveShadow = true;
-        }
-      });
       // Prefer node/scene sagatree metadata carrying `bodyHideMask`, else fall back to root `asset.extras`
       let maskMeta: unknown;
       gltf.scene.traverse((obj) => {
@@ -717,6 +710,16 @@ export class AvatarModularTraitsRuntime {
         maskMeta ??
         (gltf.asset?.extras as Record<string, unknown> | undefined)?.sagatree ??
         (gltf.scene.userData?.sagatree as Record<string, unknown> | undefined);
+      const isHairAsset =
+        (rootMeta as Record<string, unknown> | undefined)?.role === 'hair' ||
+        url.includes('/traits/hair/');
+      gltf.scene.traverse((obj) => {
+        obj.frustumCulled = false;
+        if (obj instanceof THREE.Mesh) {
+          obj.castShadow = !isHairAsset;
+          obj.receiveShadow = true;
+        }
+      });
       if (rootMeta) {
         gltf.scene.userData = { ...gltf.scene.userData, sagatree: rootMeta };
       }

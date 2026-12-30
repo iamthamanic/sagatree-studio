@@ -354,3 +354,26 @@ export {
   parseSolavisHeroFaceDelta,
   type SolavisHeroFaceDeltaPayload,
 } from './hero-face-transfer';
+
+export {
+  SolavisRoadSplinePreview,
+  buildSolavisCommittedSplineRoadsGroup,
+  disposeSolavisCommittedSplineRoadsGroup,
+  type SolavisAlleyTreeAssets,
+  type SolavisCommittedSplineRoadInput,
+  type SolavisRoadBridgeSpan,
+  type SolavisRoadGuideLine,
+  type SolavisRoadSplinePreviewSpec,
+  type SolavisRoadVergeKind,
+} from './world-road-spline-preview';
+
+export {
+  SolavisZonePropPreview,
+  buildSolavisCommittedStreetPropsGroup,
+  disposeSolavisCommittedStreetPropsGroup,
+  type SolavisCommittedStreetPropInput,
+  type SolavisPropTreeAssets,
+  type SolavisStreetPropKind,
+  type SolavisZonePreviewLot,
+  type SolavisZonePropPreviewSpec,
+} from './world-zone-prop-preview';

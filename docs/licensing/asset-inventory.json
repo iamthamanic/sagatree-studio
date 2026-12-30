@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-29T23:20:39.947Z",
+  "generated_at": "2026-12-30T01:24:37.797Z",
   "rules_version": 1,
-  "count": 957,
+  "count": 961,
   "assets": [
     {
       "path": "assets/item-icon-style-refs/style-ref-potion.png",
@@ -3618,6 +3618,32 @@
       "rule_id": "atlas-pbr-ground-cc0"
     },
     {
+      "path": "public/assets/avatars/species/hero-faces/brenna-steelsong-face-albedo.webp",
+      "sha256": "62dc8374369700e7a30be0071d363912133d2111296bb490dd95a018c34a3620",
+      "source": "Meshy 7.5 commercial generation transferred onto SagaTree CC0-1.0 master VRMs via scripts/blender/transfer_meshy_hero.py",
+      "creator": "Meshy 7.5 / SagaTree Transfer Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-meshy75-hero-wearables-and-hair"
+    },
+    {
+      "path": "public/assets/avatars/species/hero-faces/brenna-steelsong-face-delta.json",
+      "sha256": "20790edf9e0ec88b42d3da10da58f15e9aa4b7b4d2ab1528b636ab195da9cbef",
+      "source": "Meshy 7.5 commercial generation transferred onto SagaTree CC0-1.0 master VRMs via scripts/blender/transfer_meshy_hero.py",
+      "creator": "Meshy 7.5 / SagaTree Transfer Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-meshy75-hero-wearables-and-hair"
+    },
+    {
       "path": "public/assets/avatars/species/hero-faces/mira-kelisan-face-albedo.webp",
       "sha256": "62dc8374369700e7a30be0071d363912133d2111296bb490dd95a018c34a3620",
       "source": "Meshy 7.5 commercial generation transferred onto SagaTree CC0-1.0 master VRMs via scripts/blender/transfer_meshy_hero.py",
@@ -3659,6 +3685,32 @@
     {
       "path": "public/assets/avatars/species/hero-faces/oren-vandark-face-delta.json",
       "sha256": "51195291726787fc7737b66ee241bcad96415dcf3f61e8168492661c4a44a344",
+      "source": "Meshy 7.5 commercial generation transferred onto SagaTree CC0-1.0 master VRMs via scripts/blender/transfer_meshy_hero.py",
+      "creator": "Meshy 7.5 / SagaTree Transfer Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-meshy75-hero-wearables-and-hair"
+    },
+    {
+      "path": "public/assets/avatars/species/hero-faces/selino-drae-face-albedo.webp",
+      "sha256": "62dc8374369700e7a30be0071d363912133d2111296bb490dd95a018c34a3620",
+      "source": "Meshy 7.5 commercial generation transferred onto SagaTree CC0-1.0 master VRMs via scripts/blender/transfer_meshy_hero.py",
+      "creator": "Meshy 7.5 / SagaTree Transfer Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "avatar-meshy75-hero-wearables-and-hair"
+    },
+    {
+      "path": "public/assets/avatars/species/hero-faces/selino-drae-face-delta.json",
+      "sha256": "1da2d8a4e98d7a83adf80eea619f5f524ac698e88ea581612119ff15b1679b4e",
       "source": "Meshy 7.5 commercial generation transferred onto SagaTree CC0-1.0 master VRMs via scripts/blender/transfer_meshy_hero.py",
       "creator": "Meshy 7.5 / SagaTree Transfer Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -4919,21 +4971,21 @@
     },
     {
       "path": "public/assets/avatars/thumbs/portraits/brenna-steelsong.webp",
-      "sha256": "a5b2b9b5ca11756cbfd3837836fced2ac5d00b3a8072cffb398c07df4778b2f8",
-      "source": "Rendered locally in Blender 5.0.1 from SagaTree CC0-1.0 MPFB2 master avatars & modular traits (0 Meshy credits)",
-      "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
-      "license": "CC0-1.0",
-      "evidence": "public/assets/avatars/species/PROVENANCE.md; public/assets/avatars/traits/PROVENANCE.md",
+      "sha256": "a7c9e68b28c6e71f141bbc945bdeea77396580493bd91b229ddcc987d41adee0",
+      "source": "Rendered live in SagaTree Solavis renderer from Meshy 7.5 transferred hero characters (Mira Kelisan, Oren Vandark, Brenna Steelsong, Selino Drae)",
+      "creator": "Meshy 7.5 / SagaTree Transfer Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": true,
       "status": "cleared",
-      "rule_id": "avatar-thumbs-mpfb2-cc0"
+      "rule_id": "avatar-thumbs-portraits-meshy75"
     },
     {
       "path": "public/assets/avatars/thumbs/portraits/mira-kelisan.webp",
       "sha256": "b5bac69631b7ca34b5a1b22e8908d514a7c4c20d54aecbd044052aa970a09293",
-      "source": "Rendered live in SagaTree Solavis renderer from Meshy 7.5 transferred hero characters (Mira Kelisan, Oren Vandark)",
+      "source": "Rendered live in SagaTree Solavis renderer from Meshy 7.5 transferred hero characters (Mira Kelisan, Oren Vandark, Brenna Steelsong, Selino Drae)",
       "creator": "Meshy 7.5 / SagaTree Transfer Pipeline",
       "license": "Meshy-Generated-Commercial",
       "evidence": "public/assets/avatars/traits/PROVENANCE.md",
@@ -4946,7 +4998,7 @@
     {
       "path": "public/assets/avatars/thumbs/portraits/oren-vandark.webp",
       "sha256": "90bff111ee9918c30f533db1cef3b03d05d0e9c9c3ca18c12f9ddef9c843b610",
-      "source": "Rendered live in SagaTree Solavis renderer from Meshy 7.5 transferred hero characters (Mira Kelisan, Oren Vandark)",
+      "source": "Rendered live in SagaTree Solavis renderer from Meshy 7.5 transferred hero characters (Mira Kelisan, Oren Vandark, Brenna Steelsong, Selino Drae)",
       "creator": "Meshy 7.5 / SagaTree Transfer Pipeline",
       "license": "Meshy-Generated-Commercial",
       "evidence": "public/assets/avatars/traits/PROVENANCE.md",
@@ -4958,16 +5010,16 @@
     },
     {
       "path": "public/assets/avatars/thumbs/portraits/selino-drae.webp",
-      "sha256": "f36dcd9afd391e9f45fede9aa847c0ad962ec36f7192589da3ba7332e321229d",
-      "source": "Rendered locally in Blender 5.0.1 from SagaTree CC0-1.0 MPFB2 master avatars & modular traits (0 Meshy credits)",
-      "creator": "MakeHuman Community / MPFB2 contributors; SagaTree Blender pipeline",
-      "license": "CC0-1.0",
-      "evidence": "public/assets/avatars/species/PROVENANCE.md; public/assets/avatars/traits/PROVENANCE.md",
+      "sha256": "4a5a6966b482e2ba69c79fb296e0b459f40c204a35a89bee9a79ce8930e8c103",
+      "source": "Rendered live in SagaTree Solavis renderer from Meshy 7.5 transferred hero characters (Mira Kelisan, Oren Vandark, Brenna Steelsong, Selino Drae)",
+      "creator": "Meshy 7.5 / SagaTree Transfer Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": true,
       "status": "cleared",
-      "rule_id": "avatar-thumbs-mpfb2-cc0"
+      "rule_id": "avatar-thumbs-portraits-meshy75"
     },
     {
       "path": "public/assets/avatars/traits/beard/beard-braided/feminine.glb",
@@ -5790,42 +5842,42 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/dwarf-braids/feminine.glb",
-      "sha256": "98cef0fda672bcd7750f93c647f69dfd8a079b17adbe93ea5d48068bd5c536ba",
-      "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
-      "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
-      "license": "CC0-1.0",
+      "sha256": "0f0a8932a7895dc2b23f15d2b17867b8b9efff9005465801f9d5e7cb63662719",
+      "source": "Meshy 7.5 commercial generation transferred onto SagaTree CC0-1.0 master VRMs via scripts/blender/transfer_meshy_hero.py",
+      "creator": "Meshy 7.5 / SagaTree Transfer Pipeline",
+      "license": "Meshy-Generated-Commercial",
       "evidence": "public/assets/avatars/traits/PROVENANCE.md",
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": true,
       "status": "cleared",
-      "rule_id": "avatar-modular-traits-and-wearables-cc0"
+      "rule_id": "avatar-meshy75-hero-wearables-and-hair"
     },
     {
       "path": "public/assets/avatars/traits/hair/dwarf-braids/masculine.glb",
-      "sha256": "ac7d6e248b5b0639ce09a11e37974e2e6ce7cfdb27f6011beeb331cbdf7f9f4d",
-      "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
-      "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
-      "license": "CC0-1.0",
+      "sha256": "603c78bda895b08846cd619ef7a6160e7f9f936cb5b25c582966168cd468d62a",
+      "source": "Meshy 7.5 commercial generation transferred onto SagaTree CC0-1.0 master VRMs via scripts/blender/transfer_meshy_hero.py",
+      "creator": "Meshy 7.5 / SagaTree Transfer Pipeline",
+      "license": "Meshy-Generated-Commercial",
       "evidence": "public/assets/avatars/traits/PROVENANCE.md",
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": true,
       "status": "cleared",
-      "rule_id": "avatar-modular-traits-and-wearables-cc0"
+      "rule_id": "avatar-meshy75-hero-wearables-and-hair"
     },
     {
       "path": "public/assets/avatars/traits/hair/dwarf-braids/neutral.glb",
-      "sha256": "c67eb7f6cce4d9d1fcd694b57f4eb95eaed8d3fef374b7d30847c27ec2d7e0e5",
-      "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
-      "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
-      "license": "CC0-1.0",
+      "sha256": "83857b367b529741a5f8f57a9546af6c96deca3c0785282e164b8c5f85170c9a",
+      "source": "Meshy 7.5 commercial generation transferred onto SagaTree CC0-1.0 master VRMs via scripts/blender/transfer_meshy_hero.py",
+      "creator": "Meshy 7.5 / SagaTree Transfer Pipeline",
+      "license": "Meshy-Generated-Commercial",
       "evidence": "public/assets/avatars/traits/PROVENANCE.md",
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": true,
       "status": "cleared",
-      "rule_id": "avatar-modular-traits-and-wearables-cc0"
+      "rule_id": "avatar-meshy75-hero-wearables-and-hair"
     },
     {
       "path": "public/assets/avatars/traits/hair/long/feminine.glb",
@@ -6063,42 +6115,42 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/topknot/feminine.glb",
-      "sha256": "f32b9e848517196a58f8a825ad74c449be49fa21dded9d6b5219417a87e5e877",
-      "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
-      "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
-      "license": "CC0-1.0",
+      "sha256": "1d9434f0999e56a904b9cde3b6797d26bd103244c82ab17d9d144ba779182bea",
+      "source": "Meshy 7.5 commercial generation transferred onto SagaTree CC0-1.0 master VRMs via scripts/blender/transfer_meshy_hero.py",
+      "creator": "Meshy 7.5 / SagaTree Transfer Pipeline",
+      "license": "Meshy-Generated-Commercial",
       "evidence": "public/assets/avatars/traits/PROVENANCE.md",
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": true,
       "status": "cleared",
-      "rule_id": "avatar-modular-traits-and-wearables-cc0"
+      "rule_id": "avatar-meshy75-hero-wearables-and-hair"
     },
     {
       "path": "public/assets/avatars/traits/hair/topknot/masculine.glb",
-      "sha256": "061ebda9c06736dbf7435e2548dd350758e62876eb57eb14c015ff023fcf9765",
-      "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
-      "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
-      "license": "CC0-1.0",
+      "sha256": "5a0d22766e8b7ea87dde9988df1442ca1b14b40356a4c4ec5ca4825ec1da44cd",
+      "source": "Meshy 7.5 commercial generation transferred onto SagaTree CC0-1.0 master VRMs via scripts/blender/transfer_meshy_hero.py",
+      "creator": "Meshy 7.5 / SagaTree Transfer Pipeline",
+      "license": "Meshy-Generated-Commercial",
       "evidence": "public/assets/avatars/traits/PROVENANCE.md",
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": true,
       "status": "cleared",
-      "rule_id": "avatar-modular-traits-and-wearables-cc0"
+      "rule_id": "avatar-meshy75-hero-wearables-and-hair"
     },
     {
       "path": "public/assets/avatars/traits/hair/topknot/neutral.glb",
-      "sha256": "96aeca5183312342da46b2093af6c65dabba9be607a38e4146c6d398bcc84a05",
-      "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
-      "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
-      "license": "CC0-1.0",
+      "sha256": "f8d30f742ebd4b49ad5d6b71191152cb1210a796f6dd3ff386d0712d35b8e825",
+      "source": "Meshy 7.5 commercial generation transferred onto SagaTree CC0-1.0 master VRMs via scripts/blender/transfer_meshy_hero.py",
+      "creator": "Meshy 7.5 / SagaTree Transfer Pipeline",
+      "license": "Meshy-Generated-Commercial",
       "evidence": "public/assets/avatars/traits/PROVENANCE.md",
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": true,
       "status": "cleared",
-      "rule_id": "avatar-modular-traits-and-wearables-cc0"
+      "rule_id": "avatar-meshy75-hero-wearables-and-hair"
     },
     {
       "path": "public/assets/avatars/traits/hair/warrior-mohawk/feminine.glb",
@@ -6570,42 +6622,42 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/brenna-cuirass/feminine.glb",
-      "sha256": "88c4fde1c6ab4de24c88e5857a4cc933c10b63119f5f0826650d5cfcc6635bf6",
-      "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
-      "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
-      "license": "CC0-1.0",
+      "sha256": "272abc2067326660820b6e428cf87b3133b86a7bfaca042e822441043b6dc950",
+      "source": "Meshy 7.5 commercial generation transferred onto SagaTree CC0-1.0 master VRMs via scripts/blender/transfer_meshy_hero.py",
+      "creator": "Meshy 7.5 / SagaTree Transfer Pipeline",
+      "license": "Meshy-Generated-Commercial",
       "evidence": "public/assets/avatars/traits/PROVENANCE.md",
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": true,
       "status": "cleared",
-      "rule_id": "avatar-modular-traits-and-wearables-cc0"
+      "rule_id": "avatar-meshy75-hero-wearables-and-hair"
     },
     {
       "path": "public/assets/avatars/wearables/outfits/brenna-cuirass/masculine.glb",
-      "sha256": "a5ee8812889ae50c9d44c711ca2b3cbbd05ae860772d36ca8192bec431558f0a",
-      "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
-      "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
-      "license": "CC0-1.0",
+      "sha256": "b7148b06f67f58b864723bedc058ac4c9e1847b0312e2fec5910b9e3a350ca82",
+      "source": "Meshy 7.5 commercial generation transferred onto SagaTree CC0-1.0 master VRMs via scripts/blender/transfer_meshy_hero.py",
+      "creator": "Meshy 7.5 / SagaTree Transfer Pipeline",
+      "license": "Meshy-Generated-Commercial",
       "evidence": "public/assets/avatars/traits/PROVENANCE.md",
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": true,
       "status": "cleared",
-      "rule_id": "avatar-modular-traits-and-wearables-cc0"
+      "rule_id": "avatar-meshy75-hero-wearables-and-hair"
     },
     {
       "path": "public/assets/avatars/wearables/outfits/brenna-cuirass/neutral.glb",
-      "sha256": "b878ceeeadd01c293b610c1341313614356297e9e8f04a2ed90850ac8e3a6e3d",
-      "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
-      "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
-      "license": "CC0-1.0",
+      "sha256": "c6144ba93395088cca69f6cc546dfe3fc0c2e85c8c6babbd308097b612c114e2",
+      "source": "Meshy 7.5 commercial generation transferred onto SagaTree CC0-1.0 master VRMs via scripts/blender/transfer_meshy_hero.py",
+      "creator": "Meshy 7.5 / SagaTree Transfer Pipeline",
+      "license": "Meshy-Generated-Commercial",
       "evidence": "public/assets/avatars/traits/PROVENANCE.md",
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": true,
       "status": "cleared",
-      "rule_id": "avatar-modular-traits-and-wearables-cc0"
+      "rule_id": "avatar-meshy75-hero-wearables-and-hair"
     },
     {
       "path": "public/assets/avatars/wearables/outfits/casual/feminine.glb",
@@ -7077,42 +7129,42 @@
     },
     {
       "path": "public/assets/avatars/wearables/outfits/selino-diplomat/feminine.glb",
-      "sha256": "7987f90a83d9085d7b66ac48d527a8cff0bdb148bfc01a811a2a58b4166c7077",
-      "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
-      "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
-      "license": "CC0-1.0",
+      "sha256": "64f178ea208258ff345e4848c12c8a8afef5b7173f717625d3fc9d8872464196",
+      "source": "Meshy 7.5 commercial generation transferred onto SagaTree CC0-1.0 master VRMs via scripts/blender/transfer_meshy_hero.py",
+      "creator": "Meshy 7.5 / SagaTree Transfer Pipeline",
+      "license": "Meshy-Generated-Commercial",
       "evidence": "public/assets/avatars/traits/PROVENANCE.md",
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": true,
       "status": "cleared",
-      "rule_id": "avatar-modular-traits-and-wearables-cc0"
+      "rule_id": "avatar-meshy75-hero-wearables-and-hair"
     },
     {
       "path": "public/assets/avatars/wearables/outfits/selino-diplomat/masculine.glb",
-      "sha256": "d9d1b1e9cd66bc40be72df44e641c03db53ff0c03a1bcc8c9c1a0b8a2ee872be",
-      "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
-      "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
-      "license": "CC0-1.0",
+      "sha256": "3e8b25f43624a59a104aff113f3cdb6a8a268e89ffba5d97478f3d3d83ed8930",
+      "source": "Meshy 7.5 commercial generation transferred onto SagaTree CC0-1.0 master VRMs via scripts/blender/transfer_meshy_hero.py",
+      "creator": "Meshy 7.5 / SagaTree Transfer Pipeline",
+      "license": "Meshy-Generated-Commercial",
       "evidence": "public/assets/avatars/traits/PROVENANCE.md",
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": true,
       "status": "cleared",
-      "rule_id": "avatar-modular-traits-and-wearables-cc0"
+      "rule_id": "avatar-meshy75-hero-wearables-and-hair"
     },
     {
       "path": "public/assets/avatars/wearables/outfits/selino-diplomat/neutral.glb",
-      "sha256": "d70bd9d60d8006891144abf818bbe2e041b1a929918459790fe275c87093d648",
-      "source": "MakeHuman/MPFB2 CC0-1.0 community packs & Blender 5.0.1 procedural props (0 Meshy credits)",
-      "creator": "MakeHuman Community / CC0 authors listed in PROVENANCE.md; SagaTree Blender pipeline",
-      "license": "CC0-1.0",
+      "sha256": "3fae7521872e3ff08b86902a8062de28f9e874fed13aa6eec47fb4cd47c36deb",
+      "source": "Meshy 7.5 commercial generation transferred onto SagaTree CC0-1.0 master VRMs via scripts/blender/transfer_meshy_hero.py",
+      "creator": "Meshy 7.5 / SagaTree Transfer Pipeline",
+      "license": "Meshy-Generated-Commercial",
       "evidence": "public/assets/avatars/traits/PROVENANCE.md",
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": true,
       "status": "cleared",
-      "rule_id": "avatar-modular-traits-and-wearables-cc0"
+      "rule_id": "avatar-meshy75-hero-wearables-and-hair"
     },
     {
       "path": "public/assets/avatars/wearables/outfits/street-synth/feminine.glb",

@@ -130,6 +130,12 @@ try {
     'buzz-undercut/masculine',
     'buzz-undercut/feminine',
     'buzz-undercut/neutral',
+    'dwarf-braids/masculine',
+    'dwarf-braids/feminine',
+    'dwarf-braids/neutral',
+    'topknot/masculine',
+    'topknot/feminine',
+    'topknot/neutral',
   ]);
   let checkedHairGlbs = 0;
   let checkedCapGlbs = 0;
@@ -185,9 +191,9 @@ try {
     }
   }
   assert.equal(checkedHairGlbs, 45, `expected 45 hair GLBs, checked ${checkedHairGlbs}`);
-  assert.equal(checkedMeshyHairGlbs, 4, `expected 4 Meshy-7.5 hero hair GLBs, checked ${checkedMeshyHairGlbs}`);
-  assert.equal(checkedCapGlbs, 41, `expected 41 CC0 repaired scalp caps, checked ${checkedCapGlbs}`);
-  console.log('✓ 45/45 hair GLBs (41 CC0 scalp caps with 0 frontal/eye verts + 4 opaque Meshy-7.5 hero hair GLBs)');
+  assert.equal(checkedMeshyHairGlbs, 10, `expected 10 Meshy-7.5 hero hair GLBs, checked ${checkedMeshyHairGlbs}`);
+  assert.equal(checkedCapGlbs, 35, `expected 35 CC0 repaired scalp caps, checked ${checkedCapGlbs}`);
+  console.log('✓ 45/45 hair GLBs (35 CC0 scalp caps with 0 frontal/eye verts + 10 opaque Meshy-7.5 hero hair GLBs)');
 
   // 2. CC-08A Hair-Card reference prototypes (10 remaining CC0 GLBs; short/feminine superseded by Meshy-7.5)
   const cardFiles = [

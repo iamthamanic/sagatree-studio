@@ -5161,6 +5161,14 @@ function checkCc04CharacterEffects() {
       stdio: 'inherit',
     },
   );
+  execFileSync(
+    process.execPath,
+    ['scripts/cc-10b-meshy75-brenna-selino.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
 }
 
 function checkHardeningS3WebglDispose() {
@@ -5347,6 +5355,30 @@ function checkAtlasCityPlacementAndVolcano() {
   );
 }
 
+function checkAtlasSplineRoadsSnapPreview() {
+  console.log('Atlas spline roads (#1500/#1485 Slice 1): presets, curves/bevel, 90°+T-junction snap, #1516 bridges, demolish restore, Zero-Spoiler, Solavis dispose...');
+  execFileSync(
+    process.execPath,
+    ['scripts/atlas-spline-roads-snap-preview.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
+function checkAtlasZonePlannerStylesStretchProps() {
+  console.log('Atlas zone planner (#1500/#1485 Slice 2): road/polygon zones, GM-edit protection, 12 Meshy style packs, X/Z stretch + clip guard, 6 street props, Zero-Spoiler, Solavis dispose...');
+  execFileSync(
+    process.execPath,
+    ['scripts/atlas-zone-planner-styles-stretch-props.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 function checkSecurityGuardrailsSuite() {
   console.log('Security Guardrails (#1494): static checks, route policy, IDOR/role ignore, persistent auth lockout & validatedUpload...');
   execFileSync(
@@ -5382,6 +5414,8 @@ checkAtlasSlice7();
 checkAtlasCityGroundStreetsBlockfront();
 checkAtlasRegionalArchitectureKit();
 checkAtlasCityPlacementAndVolcano();
+checkAtlasSplineRoadsSnapPreview();
+checkAtlasZonePlannerStylesStretchProps();
 checkCityBlueprintUi();
 checkLore01LorekeeperUpgrade();
 checkLorekeeperUxOverhaul();

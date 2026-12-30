@@ -1,9 +1,9 @@
 {
   "contractVersion": "SagaTreeModularContentPackV1",
-  "license": "CC0-1.0",
+  "license": "CC0-1.0 + Meshy-Generated-Commercial",
   "meshyCreditsUsed": 0,
   "count": 171,
-  "totalBytes": 73835060,
+  "totalBytes": 84782204,
   "assets": [
     {
       "id": "beard-braided",
@@ -1092,52 +1092,55 @@
       "id": "dwarf-braids",
       "category": "hair",
       "variant": "feminine",
-      "label": "Zwergenzöpfe",
+      "label": "Zwergenzöpfe (Brenna)",
       "path": "/assets/avatars/traits/hair/dwarf-braids/feminine.glb",
-      "bytes": 631184,
-      "verts": 1312,
-      "shapeKeys": 26,
+      "bytes": 597948,
+      "verts": 1331,
+      "shapeKeys": 16,
       "sources": [
-        "blender-5.0-hair-cards-cc09a-dwarf-braids-feminine"
+        "meshy-7.5-hero-brenna-steelsong"
       ],
       "authors": [
-        "SagaTree 0-Credit Pipeline"
+        "Meshy 7.5 / SagaTree Transfer Pipeline"
       ],
-      "license": "CC0-1.0"
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
     },
     {
       "id": "dwarf-braids",
       "category": "hair",
       "variant": "masculine",
-      "label": "Zwergenzöpfe",
+      "label": "Zwergenzöpfe (Brenna)",
       "path": "/assets/avatars/traits/hair/dwarf-braids/masculine.glb",
-      "bytes": 639884,
-      "verts": 1312,
-      "shapeKeys": 26,
+      "bytes": 579000,
+      "verts": 1134,
+      "shapeKeys": 16,
       "sources": [
-        "blender-5.0-hair-cards-cc09a-dwarf-braids-masculine"
+        "meshy-7.5-hero-brenna-steelsong"
       ],
       "authors": [
-        "SagaTree 0-Credit Pipeline"
+        "Meshy 7.5 / SagaTree Transfer Pipeline"
       ],
-      "license": "CC0-1.0"
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
     },
     {
       "id": "dwarf-braids",
       "category": "hair",
       "variant": "neutral",
-      "label": "Zwergenzöpfe",
+      "label": "Zwergenzöpfe (Brenna)",
       "path": "/assets/avatars/traits/hair/dwarf-braids/neutral.glb",
-      "bytes": 636812,
-      "verts": 1312,
-      "shapeKeys": 26,
+      "bytes": 595188,
+      "verts": 1290,
+      "shapeKeys": 16,
       "sources": [
-        "blender-5.0-hair-cards-cc09a-dwarf-braids-neutral"
+        "meshy-7.5-hero-brenna-steelsong"
       ],
       "authors": [
-        "SagaTree 0-Credit Pipeline"
+        "Meshy 7.5 / SagaTree Transfer Pipeline"
       ],
-      "license": "CC0-1.0"
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
     },
     {
       "id": "long",
@@ -1460,52 +1463,55 @@
       "id": "topknot",
       "category": "hair",
       "variant": "feminine",
-      "label": "Topknot",
+      "label": "Ork-Topknot (Selino)",
       "path": "/assets/avatars/traits/hair/topknot/feminine.glb",
-      "bytes": 523072,
-      "verts": 985,
-      "shapeKeys": 26,
+      "bytes": 378260,
+      "verts": 341,
+      "shapeKeys": 16,
       "sources": [
-        "blender-5.0-hair-cards-cc09a-topknot-feminine"
+        "meshy-7.5-hero-selino-drae"
       ],
       "authors": [
-        "SagaTree 0-Credit Pipeline"
+        "Meshy 7.5 / SagaTree Transfer Pipeline"
       ],
-      "license": "CC0-1.0"
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
     },
     {
       "id": "topknot",
       "category": "hair",
       "variant": "masculine",
-      "label": "Topknot",
+      "label": "Ork-Topknot (Selino)",
       "path": "/assets/avatars/traits/hair/topknot/masculine.glb",
-      "bytes": 526964,
-      "verts": 985,
-      "shapeKeys": 26,
+      "bytes": 378544,
+      "verts": 341,
+      "shapeKeys": 16,
       "sources": [
-        "blender-5.0-hair-cards-cc09a-topknot-masculine"
+        "meshy-7.5-hero-selino-drae"
       ],
       "authors": [
-        "SagaTree 0-Credit Pipeline"
+        "Meshy 7.5 / SagaTree Transfer Pipeline"
       ],
-      "license": "CC0-1.0"
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
     },
     {
       "id": "topknot",
       "category": "hair",
       "variant": "neutral",
-      "label": "Topknot",
+      "label": "Ork-Topknot (Selino)",
       "path": "/assets/avatars/traits/hair/topknot/neutral.glb",
-      "bytes": 529148,
-      "verts": 985,
-      "shapeKeys": 26,
+      "bytes": 378672,
+      "verts": 341,
+      "shapeKeys": 16,
       "sources": [
-        "blender-5.0-hair-cards-cc09a-topknot-neutral"
+        "meshy-7.5-hero-selino-drae"
       ],
       "authors": [
-        "SagaTree 0-Credit Pipeline"
+        "Meshy 7.5 / SagaTree Transfer Pipeline"
       ],
-      "license": "CC0-1.0"
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
     },
     {
       "id": "warrior-mohawk",
@@ -2153,67 +2159,70 @@
       "id": "brenna-cuirass",
       "category": "outfit",
       "variant": "feminine",
-      "label": "Schmiede-Kürass",
+      "label": "Schmiede-Kürass (Brenna)",
       "path": "/assets/avatars/wearables/outfits/brenna-cuirass/feminine.glb",
-      "bytes": 653620,
-      "verts": 1676,
-      "shapeKeys": 53,
+      "bytes": 2752828,
+      "verts": 9861,
+      "shapeKeys": 67,
       "hideRegions": [
         "torso",
         "legs",
         "feet"
       ],
       "sources": [
-        "blender-5.0-terra-cona-outfit-cc09b-brenna-cuirass"
+        "meshy-7.5-hero-brenna-steelsong"
       ],
       "authors": [
-        "SagaTree 0-Credit Pipeline"
+        "Meshy 7.5 / SagaTree Transfer Pipeline"
       ],
-      "license": "CC0-1.0"
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
     },
     {
       "id": "brenna-cuirass",
       "category": "outfit",
       "variant": "masculine",
-      "label": "Schmiede-Kürass",
+      "label": "Schmiede-Kürass (Brenna)",
       "path": "/assets/avatars/wearables/outfits/brenna-cuirass/masculine.glb",
-      "bytes": 664708,
-      "verts": 1674,
-      "shapeKeys": 54,
+      "bytes": 2808764,
+      "verts": 9966,
+      "shapeKeys": 67,
       "hideRegions": [
         "torso",
         "legs",
         "feet"
       ],
       "sources": [
-        "blender-5.0-terra-cona-outfit-cc09b-brenna-cuirass"
+        "meshy-7.5-hero-brenna-steelsong"
       ],
       "authors": [
-        "SagaTree 0-Credit Pipeline"
+        "Meshy 7.5 / SagaTree Transfer Pipeline"
       ],
-      "license": "CC0-1.0"
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
     },
     {
       "id": "brenna-cuirass",
       "category": "outfit",
       "variant": "neutral",
-      "label": "Schmiede-Kürass",
+      "label": "Schmiede-Kürass (Brenna)",
       "path": "/assets/avatars/wearables/outfits/brenna-cuirass/neutral.glb",
-      "bytes": 652644,
-      "verts": 1666,
-      "shapeKeys": 54,
+      "bytes": 2787316,
+      "verts": 9893,
+      "shapeKeys": 67,
       "hideRegions": [
         "torso",
         "legs",
         "feet"
       ],
       "sources": [
-        "blender-5.0-terra-cona-outfit-cc09b-brenna-cuirass"
+        "meshy-7.5-hero-brenna-steelsong"
       ],
       "authors": [
-        "SagaTree 0-Credit Pipeline"
+        "Meshy 7.5 / SagaTree Transfer Pipeline"
       ],
-      "license": "CC0-1.0"
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
     },
     {
       "id": "casual",
@@ -3064,64 +3073,67 @@
       "id": "selino-diplomat",
       "category": "outfit",
       "variant": "feminine",
-      "label": "Gesandten-Mantel",
+      "label": "Gesandten-Mantel (Selino)",
       "path": "/assets/avatars/wearables/outfits/selino-diplomat/feminine.glb",
-      "bytes": 648316,
-      "verts": 1698,
-      "shapeKeys": 58,
+      "bytes": 2361912,
+      "verts": 8651,
+      "shapeKeys": 74,
       "hideRegions": [
         "legs",
         "feet"
       ],
       "sources": [
-        "blender-5.0-terra-cona-outfit-cc09b-selino-diplomat"
+        "meshy-7.5-hero-selino-drae"
       ],
       "authors": [
-        "SagaTree 0-Credit Pipeline"
+        "Meshy 7.5 / SagaTree Transfer Pipeline"
       ],
-      "license": "CC0-1.0"
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
     },
     {
       "id": "selino-diplomat",
       "category": "outfit",
       "variant": "masculine",
-      "label": "Gesandten-Mantel",
+      "label": "Gesandten-Mantel (Selino)",
       "path": "/assets/avatars/wearables/outfits/selino-diplomat/masculine.glb",
-      "bytes": 626744,
-      "verts": 1678,
-      "shapeKeys": 58,
+      "bytes": 2330040,
+      "verts": 8651,
+      "shapeKeys": 74,
       "hideRegions": [
         "legs",
         "feet"
       ],
       "sources": [
-        "blender-5.0-terra-cona-outfit-cc09b-selino-diplomat"
+        "meshy-7.5-hero-selino-drae"
       ],
       "authors": [
-        "SagaTree 0-Credit Pipeline"
+        "Meshy 7.5 / SagaTree Transfer Pipeline"
       ],
-      "license": "CC0-1.0"
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
     },
     {
       "id": "selino-diplomat",
       "category": "outfit",
       "variant": "neutral",
-      "label": "Gesandten-Mantel",
+      "label": "Gesandten-Mantel (Selino)",
       "path": "/assets/avatars/wearables/outfits/selino-diplomat/neutral.glb",
-      "bytes": 628152,
-      "verts": 1683,
-      "shapeKeys": 58,
+      "bytes": 2359920,
+      "verts": 8673,
+      "shapeKeys": 74,
       "hideRegions": [
         "legs",
         "feet"
       ],
       "sources": [
-        "blender-5.0-terra-cona-outfit-cc09b-selino-diplomat"
+        "meshy-7.5-hero-selino-drae"
       ],
       "authors": [
-        "SagaTree 0-Credit Pipeline"
+        "Meshy 7.5 / SagaTree Transfer Pipeline"
       ],
-      "license": "CC0-1.0"
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
     },
     {
       "id": "street-synth",

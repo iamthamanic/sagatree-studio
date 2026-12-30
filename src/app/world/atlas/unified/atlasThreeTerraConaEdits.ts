@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import { useCallback, useEffect, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import {
   addTerraConaCustomBuilding,
   fingerprintTerraConaBuildingEdits,
@@ -7,6 +7,7 @@ import {
   restoreTerraConaBuilding,
   updateTerraConaCustomBuilding,
   upsertTerraConaBuildingOverride,
+  validateBuildingStretchPlacement,
   type TerraConaBuildingEditsState,
   type UnifiedCanvasDoc,
 } from '../../../../domains/world/atlas';
@@ -92,6 +93,7 @@ export function useAtlasThreeTerraConaEdits(args: UseAtlasThreeTerraConaEditsArg
   } = args;
 
   const sanitizeTerraConaHitForView = sanitizeTerraConaHitForViewPure;
+  const [stretchBlockedReason, setStretchBlockedReason] = useState<'road' | 'water' | null>(null);
 
   // Clear edit modes and strip GM-only selection fields immediately when edit rights drop or player view activates.
   useEffect(() => {
@@ -123,6 +125,8 @@ export function useAtlasThreeTerraConaEdits(args: UseAtlasThreeTerraConaEditsArg
         b.z !== sel.worldZ ||
         b.rotationRad !== sel.rotationRad ||
         b.scale !== sel.scale ||
+        b.scaleX !== sel.scaleX ||
+        b.scaleZ !== sel.scaleZ ||
         b.customName !== sel.customName ||
         (allowGm && b.gmNote !== sel.gmNote) ||
         (allowGm &&
@@ -142,6 +146,8 @@ export function useAtlasThreeTerraConaEdits(args: UseAtlasThreeTerraConaEditsArg
               worldZ: b.z,
               rotationRad: b.rotationRad,
               scale: b.scale,
+              scaleX: b.scaleX,
+              scaleZ: b.scaleZ,
               customName: b.customName,
               gmNote: allowGm ? b.gmNote : undefined,
               interiorUpperFloors: allowGm ? b.interiorUpperFloors : undefined,
@@ -175,6 +181,8 @@ export function useAtlasThreeTerraConaEdits(args: UseAtlasThreeTerraConaEditsArg
     const nextWorldZ = ov?.z ?? baseHit.worldZ;
     const nextRotationRad = ov?.rotationRad ?? baseHit.rotationRad;
     const nextScale = ov?.scale ?? baseHit.scale;
+    const nextScaleX = ov?.scaleX;
+    const nextScaleZ = ov?.scaleZ;
     const nextCustomName = ov?.customName;
     const nextHasOverride = Boolean(ov);
     const nextGmNote = allowGm ? ov?.gmNote : undefined;
@@ -190,6 +198,8 @@ export function useAtlasThreeTerraConaEdits(args: UseAtlasThreeTerraConaEditsArg
       nextWorldZ !== sel.worldZ ||
       nextRotationRad !== sel.rotationRad ||
       nextScale !== sel.scale ||
+      nextScaleX !== sel.scaleX ||
+      nextScaleZ !== sel.scaleZ ||
       nextCustomName !== sel.customName ||
       nextHasOverride !== sel.hasOverride ||
       (allowGm && nextGmNote !== sel.gmNote) ||
@@ -210,6 +220,8 @@ export function useAtlasThreeTerraConaEdits(args: UseAtlasThreeTerraConaEditsArg
             worldZ: nextWorldZ,
             rotationRad: nextRotationRad,
             scale: nextScale,
+            scaleX: nextScaleX,
+            scaleZ: nextScaleZ,
             customName: nextCustomName,
             hasOverride: nextHasOverride,
             gmNote: nextGmNote,
@@ -254,6 +266,39 @@ export function useAtlasThreeTerraConaEdits(args: UseAtlasThreeTerraConaEditsArg
       recordHistory = true,
     ) => {
       if (!canEditRef.current || isPlayerViewRef.current) return;
+      if (patch.scaleX !== undefined || patch.scaleZ !== undefined || patch.scale !== undefined || patch.rotationRad !== undefined || patch.x !== undefined || patch.z !== undefined) {
+        const prevSX = hit.scaleX ?? 1;
+        const prevSZ = hit.scaleZ ?? 1;
+        const nextSX = patch.scaleX ?? prevSX;
+        const nextSZ = patch.scaleZ ?? prevSZ;
+        const nextS = patch.scale ?? hit.scale;
+        const roadSegments = docRef.current.strokes
+          .filter((s) => Boolean(s.roadMeta && s.points.length >= 2))
+          .flatMap((s) => s.points.slice(1).map((b, idx) => {
+            const a = s.points[idx]!;
+            return { ax: a[0], az: a[1], bx: b[0], bz: b[1], halfWidthWu: Math.max(1.2, s.width * 0.5) };
+          }));
+        const rt = runtimeRef.current;
+        const stretchCheck = validateBuildingStretchPlacement({
+          x: patch.x ?? hit.worldX,
+          z: patch.z ?? hit.worldZ,
+          rotationRad: patch.rotationRad ?? hit.rotationRad,
+          baseWidthWu: Math.max(3, (hit.widthM ?? 8) * 0.45),
+          baseDepthWu: Math.max(3, (hit.depthM ?? 8) * 0.45),
+          scale: nextS,
+          scaleX: nextSX,
+          scaleZ: nextSZ,
+          waterLevel: docRef.current.heightfield?.waterLevel ?? 0,
+          sampleY: rt ? (wx, wz) => rt.sampleTerrainElevation(wx, wz) : undefined,
+          roadSegments,
+        });
+        const isExpanding = nextSX > prevSX || nextSZ > prevSZ || nextS > hit.scale;
+        if (!stretchCheck.valid && isExpanding && (patch.scaleX !== undefined || patch.scaleZ !== undefined || patch.scale !== undefined)) {
+          setStretchBlockedReason(stretchCheck.reason ?? 'road');
+          return;
+        }
+        setStretchBlockedReason(null);
+      }
       const currentEdits = docRef.current.terraConaEdits;
       const nextEdits = hit.isCustom
         ? updateTerraConaCustomBuilding(currentEdits, hit.buildingId, patch)
@@ -271,6 +316,8 @@ export function useAtlasThreeTerraConaEdits(args: UseAtlasThreeTerraConaEditsArg
                   worldZ: updated.z,
                   rotationRad: updated.rotationRad,
                   scale: updated.scale,
+                  scaleX: updated.scaleX,
+                  scaleZ: updated.scaleZ,
                   customName: updated.customName,
                   gmNote: updated.gmNote,
                   interiorUpperFloors: updated.interiorUpperFloors,
@@ -296,6 +343,8 @@ export function useAtlasThreeTerraConaEdits(args: UseAtlasThreeTerraConaEditsArg
                 worldZ: ov?.z ?? prev.worldZ,
                 rotationRad: ov?.rotationRad ?? prev.rotationRad,
                 scale: ov?.scale ?? prev.scale,
+                scaleX: ov?.scaleX,
+                scaleZ: ov?.scaleZ,
                 customName: ov?.customName,
                 gmNote: ov?.gmNote,
                 interiorUpperFloors: ov?.interiorUpperFloors,
@@ -403,5 +452,6 @@ export function useAtlasThreeTerraConaEdits(args: UseAtlasThreeTerraConaEditsArg
     handlePlaceCustomTerraConaBuilding,
     handlePlaceCustomTerraConaBuildingRef,
     handleUpdateTerraConaBuildingRef,
+    stretchBlockedReason,
   };
 }

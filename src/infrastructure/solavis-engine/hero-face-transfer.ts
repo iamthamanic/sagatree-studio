@@ -97,6 +97,7 @@ export class SolavisHeroFaceController {
   private mesh: THREE.Mesh | null = null;
   private basePositions: Float32Array | null = null;
   private baseNormals: Float32Array | null = null;
+  private baseComputedNormals: Float32Array | null = null;
   private appliedUrl: string | null = null;
   private activeUrl: string | null = null;
   private readonly cache = new Map<string, SolavisHeroFaceDeltaPayload>();
@@ -111,6 +112,7 @@ export class SolavisHeroFaceController {
     this.mesh = null;
     this.basePositions = null;
     this.baseNormals = null;
+    this.baseComputedNormals = null;
     this.appliedUrl = null;
     this.activeUrl = null;
     if (!root) return;
@@ -139,6 +141,16 @@ export class SolavisHeroFaceController {
       norm instanceof THREE.BufferAttribute && norm.array instanceof Float32Array
         ? new Float32Array(norm.array)
         : null;
+    if (this.baseNormals && norm instanceof THREE.BufferAttribute) {
+      const savedIdx = geom.index;
+      const fullIdx = (candidate as THREE.Mesh).userData?.solavisOriginalIndex as THREE.BufferAttribute | undefined;
+      if (fullIdx && savedIdx !== fullIdx) geom.setIndex(fullIdx);
+      geom.computeVertexNormals();
+      this.baseComputedNormals = new Float32Array(norm.array as Float32Array);
+      (norm.array as Float32Array).set(this.baseNormals);
+      norm.needsUpdate = true;
+      if (fullIdx && savedIdx !== fullIdx) geom.setIndex(savedIdx);
+    }
   }
 
   /**
@@ -244,15 +256,30 @@ export class SolavisHeroFaceController {
       if (fullIndex && savedIndex !== fullIndex) {
         geom.setIndex(savedIndex);
       }
-      if (affectedVertices && affectedVertices.size > 0) {
+      if (affectedVertices && affectedVertices.size > 0 && this.baseComputedNormals) {
         const nextNorms = normAttr.array as Float32Array;
-        // Restore authored normals on every unaffected vertex (preserves seams & hidden body)
+        // Apply normal DELTA (recomputed - baseComputed) on top of authored normals so zero seam step appears
         for (let v = 0; v < normAttr.count; v += 1) {
-          if (affectedVertices.has(v)) continue;
           const o = v * 3;
-          nextNorms[o] = this.baseNormals[o];
-          nextNorms[o + 1] = this.baseNormals[o + 1];
-          nextNorms[o + 2] = this.baseNormals[o + 2];
+          if (!affectedVertices.has(v)) {
+            nextNorms[o] = this.baseNormals[o];
+            nextNorms[o + 1] = this.baseNormals[o + 1];
+            nextNorms[o + 2] = this.baseNormals[o + 2];
+            continue;
+          }
+          const nx = this.baseNormals[o] + (nextNorms[o] - this.baseComputedNormals[o]);
+          const ny = this.baseNormals[o + 1] + (nextNorms[o + 1] - this.baseComputedNormals[o + 1]);
+          const nz = this.baseNormals[o + 2] + (nextNorms[o + 2] - this.baseComputedNormals[o + 2]);
+          const len = Math.hypot(nx, ny, nz);
+          if (len > 1e-6) {
+            nextNorms[o] = nx / len;
+            nextNorms[o + 1] = ny / len;
+            nextNorms[o + 2] = nz / len;
+          } else {
+            nextNorms[o] = this.baseNormals[o];
+            nextNorms[o + 1] = this.baseNormals[o + 1];
+            nextNorms[o + 2] = this.baseNormals[o + 2];
+          }
         }
       }
       normAttr.needsUpdate = true;
@@ -325,6 +352,7 @@ export class SolavisHeroFaceController {
     this.mesh = null;
     this.basePositions = null;
     this.baseNormals = null;
+    this.baseComputedNormals = null;
     this.cache.clear();
     this.inFlight.clear();
   }

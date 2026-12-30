@@ -40,6 +40,8 @@ export type TerraConaBuildingEditPatch = {
   readonly z?: number;
   readonly rotationRad?: number;
   readonly scale?: number;
+  readonly scaleX?: number;
+  readonly scaleZ?: number;
   readonly assetId?: string;
   readonly customName?: string;
   readonly gmNote?: string;
@@ -52,6 +54,7 @@ export type TerraConaBuildingCardProps = {
   readonly canEdit: boolean;
   readonly isPlayerView: boolean;
   readonly isMoving: boolean;
+  readonly stretchBlockedReason?: 'road' | 'water' | null;
   readonly onClose: () => void;
   readonly onEnter?: (hit: TerraConaBuildingPickHit) => void;
   readonly onUpdate?: (hit: TerraConaBuildingPickHit, patch: TerraConaBuildingEditPatch) => void;

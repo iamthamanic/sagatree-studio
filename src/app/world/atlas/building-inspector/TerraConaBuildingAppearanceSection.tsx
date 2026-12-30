@@ -40,6 +40,7 @@ export type TerraConaBuildingAppearanceSectionProps = {
   readonly hit: TerraConaBuildingPickHit;
   readonly isPersisted: boolean;
   readonly isMoving: boolean;
+  readonly stretchBlockedReason?: 'road' | 'water' | null;
   readonly onUpdate: (hit: TerraConaBuildingPickHit, patch: TerraConaBuildingEditPatch) => void;
   readonly onToggleMoveMode?: (buildingId: string | null) => void;
   readonly onStartSliderBatch: () => void;
@@ -51,6 +52,7 @@ export function TerraConaBuildingAppearanceSection({
   hit,
   isPersisted,
   isMoving,
+  stretchBlockedReason,
   onUpdate,
   onToggleMoveMode,
   onStartSliderBatch,
@@ -84,7 +86,7 @@ export function TerraConaBuildingAppearanceSection({
 
   return (
     <details open className="border-t border-border/70 pt-2.5" data-terra-cona-building-editor>
-      <summary className="min-h-9 cursor-pointer select-none text-[11px] font-bold uppercase tracking-wider text-muted-foreground hover:text-accent">
+      <summary className="flex min-h-11 cursor-pointer select-none items-center text-[11px] font-bold uppercase tracking-wider text-muted-foreground hover:text-accent">
         {t('editors.atlas.inspector.appearanceTitle')}
       </summary>
       <div className="mt-2 space-y-2.5">
@@ -100,7 +102,7 @@ export function TerraConaBuildingAppearanceSection({
             ) : (
               <img
                 src={currentDef.thumbnailUrl}
-                alt={currentDef.labelDe}
+                alt={formatTerraConaAssetLabel(currentDef.id)}
                 width={48}
                 height={48}
                 decoding="async"
@@ -246,6 +248,68 @@ export function TerraConaBuildingAppearanceSection({
               className="min-h-11 w-full accent-primary"
             />
           </div>
+        </div>
+
+        <div className="space-y-1.5 rounded-md border border-border/70 bg-background/50 p-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold text-foreground">{t('editors.atlas.inspector.stretchTitle')}</span>
+            <button
+              type="button"
+              data-terra-cona-edit-stretch-reset
+              className="min-h-11 min-w-11 rounded border border-border px-2 text-[10px] font-semibold hover:border-accent hover:text-accent"
+              onClick={() => onUpdate(hit, { scaleX: 1, scaleZ: 1 })}
+            >
+              {t('editors.atlas.inspector.stretchReset')}
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <Label htmlFor={`${idPrefix}-scalex`} className="text-[11px]">
+                {t('editors.atlas.inspector.stretchX')} ({(hit.scaleX ?? 1).toFixed(2)}×)
+              </Label>
+              <input
+                id={`${idPrefix}-scalex`}
+                data-terra-cona-edit-scale-x
+                type="range"
+                min={55}
+                max={220}
+                step={5}
+                value={Math.round((hit.scaleX ?? 1) * 100)}
+                onPointerDown={onStartSliderBatch}
+                onPointerUp={onEndSliderBatch}
+                onPointerCancel={onEndSliderBatch}
+                onBlur={onEndSliderBatch}
+                onChange={(ev) => onUpdate(hit, { scaleX: Number(ev.target.value) / 100 })}
+                className="min-h-11 w-full accent-primary"
+              />
+            </div>
+            <div>
+              <Label htmlFor={`${idPrefix}-scalez`} className="text-[11px]">
+                {t('editors.atlas.inspector.stretchZ')} ({(hit.scaleZ ?? 1).toFixed(2)}×)
+              </Label>
+              <input
+                id={`${idPrefix}-scalez`}
+                data-terra-cona-edit-scale-z
+                type="range"
+                min={55}
+                max={220}
+                step={5}
+                value={Math.round((hit.scaleZ ?? 1) * 100)}
+                onPointerDown={onStartSliderBatch}
+                onPointerUp={onEndSliderBatch}
+                onPointerCancel={onEndSliderBatch}
+                onBlur={onEndSliderBatch}
+                onChange={(ev) => onUpdate(hit, { scaleZ: Number(ev.target.value) / 100 })}
+                className="min-h-11 w-full accent-primary"
+              />
+            </div>
+          </div>
+          {stretchBlockedReason ? (
+            <p role="alert" data-terra-cona-stretch-warning className="rounded border border-destructive/60 bg-destructive/15 px-2 py-1 text-[10px] font-semibold text-foreground">
+              {stretchBlockedReason === 'road' ? t('editors.atlas.inspector.stretchBlockedRoad') : t('editors.atlas.inspector.stretchBlockedWater')}
+            </p>
+          ) : null}
+          <p className="text-[10px] leading-snug text-muted-foreground">{t('editors.atlas.inspector.stretchClipHint')}</p>
         </div>
 
         <div>

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { createSolavisRenderer, type SolavisEngine } from '../../solavis-engine';
 import {
-  buildAtlasStreamingAuthScopeKey, createAtlasWorldCameraState, type AtlasAtmosphereState, type AtlasGeometryLodTier,
+  buildAtlasStreamingAuthScopeKey, createAtlasWorldCameraState, sampleHeightfield, type AtlasAtmosphereState, type AtlasGeometryLodTier,
   type AtlasGraphicsPresetId, type AtlasMapPin, type TerraConaBuildingEditsState, type AtlasMapScale,
   type AtlasReferenceImageLayer, type AtlasWorldCameraState, type AtlasWorldSceneMapInput, type AtlasWorldScenePlan,
   type UnifiedCanvasDoc,
@@ -15,12 +15,8 @@ import { ATLAS_THREE_SURFACES, type AtlasThreeLook, type AtlasThreeScenePlan, ty
 import type { AtlasThreeFogOverlayHandle } from './atlas-three-play-objects';
 import { AtlasThreeRainSystem } from './atlas-three-atmosphere';
 import { AtlasThreeMaterialKit, type AtlasThreeMaterialKitStats } from './atlas-three-material-kit';
-import { sampleTerraConaReliefElevation, type TerraConaMapStyle } from '../../../domains/world/terra-cona';
-import type {
-  AtlasThreeTerraConaLayer,
-  AtlasThreeTerraConaStats,
-  TerraConaBuildingPickHit,
-} from './atlas-three-terra-cona';
+import { sampleTerraConaBaseElevation, sampleTerraConaReliefElevation, type TerraConaMapStyle } from '../../../domains/world/terra-cona';
+import type { AtlasThreeTerraConaLayer, AtlasThreeTerraConaStats, TerraConaBuildingPickHit } from './atlas-three-terra-cona';
 import {
   EMPTY_TERRA_CONA_STATS, type AtlasThreeLightingMode, type AtlasThreeProjectedPin,
   type AtlasThreeRuntimeConfig, type AtlasThreeStyleMode,
@@ -56,10 +52,14 @@ import {
   resetRuntimeCamera,
   screenToRuntimeGround,
   setRuntimePlacementPreview,
+  setRuntimeRoadSplinePreview,
   setRuntimeTerrainBrushPreview,
+  setRuntimeZonePropPreview,
   zoomRuntimeByFactorAtScreen,
 } from './atlas-three-runtime-viewport';
 import type { AtlasThreeTerrainBrushSpec } from './atlas-three-terrain-brush';
+import type { AtlasThreeRoadSplinePreviewSpec } from './atlas-three-road-spline-preview';
+import type { AtlasThreeZonePropPreviewSpec } from './atlas-three-zone-prop-preview';
 import {
   clearRuntimeRoot,
   emitRuntimeProjectedPins,
@@ -268,9 +268,7 @@ export class AtlasThreeRuntime {
       this.fill,
       this.fill.target,
       this.root,
-      this.envRig.gizmoGroup,
-      this.envRig.placementGhostGroup,
-      this.envRig.terrainBrush.group,
+      this.envRig.gizmoGroup, this.envRig.placementGhostGroup, this.envRig.terrainBrush.group, this.envRig.roadSplinePreview.group, this.envRig.committedSplineRoadsHost, this.envRig.zonePropPreview.group, this.envRig.committedStreetPropsHost,
     );
 
     this.onContextLostListener = (ev: Event) => {
@@ -463,12 +461,13 @@ export class AtlasThreeRuntime {
     return this.terraCona.getBuildingCanvasTransform(buildingId);
   }
 
-  terraConaCanvasPointToWorld(canvasX: number, canvasZ: number): { readonly x: number; readonly z: number } {
-    if (!this.terraCona) return { x: canvasX, z: canvasZ };
-    return this.terraCona.canvasPointToWorld(canvasX, canvasZ);
-  }
+  terraConaCanvasPointToWorld(canvasX: number, canvasZ: number): { readonly x: number; readonly z: number } { return this.terraCona ? this.terraCona.canvasPointToWorld(canvasX, canvasZ) : { x: canvasX, z: canvasZ }; }
+  getTerraConaSettlementTransform() { return this.terraCona?.getSettlementTransform() ?? null; }
+  getTerrainWaterLevel(): number | null { const wt = this.worldMaps.length > 0 ? this.multiMap.worldTerrain.getSource() : null; if (wt) return wt.waterLevel; const hf = this.doc?.heightfield && !this.doc.heightfield.biomeOnly ? this.doc.heightfield : null; if (hf) return hf.waterLevel; return this.terraConaEnabled && this.mapScale === 'world' ? 0 : null; }
   snapTerraConaWorldPointToStreet(worldX: number, worldZ: number) { return this.terraCona?.snapWorldPointToActiveStreet(worldX, worldZ) ?? null; }
   setTerrainBrushPreview(spec: AtlasThreeTerrainBrushSpec | null): void { setRuntimeTerrainBrushPreview(this.ctx(), spec); }
+  setRoadSplinePreview(spec: AtlasThreeRoadSplinePreviewSpec | null): void { setRuntimeRoadSplinePreview(this.ctx(), spec); }
+  setZonePropPreview(spec: AtlasThreeZonePropPreviewSpec | null): void { setRuntimeZonePropPreview(this.ctx(), spec); }
 
   getTerraConaBuildingHitById(buildingId: string): TerraConaBuildingPickHit | null {
     if (this.disposed || !this.terraConaEnabled || !this.terraCona) return null;
@@ -634,6 +633,13 @@ export class AtlasThreeRuntime {
 
   screenToGround(px: number, py: number, elevationY?: number) {
     return screenToRuntimeGround(this.ctx(), px, py, elevationY);
+  }
+
+  sampleTerrainElevation(wx: number, wz: number): number {
+    if (this.worldMaps.length > 0 && this.multiMap.worldTerrain.getSource()) return this.multiMap.worldTerrain.sampleElevation(wx, wz);
+    const hf = this.doc?.heightfield && !this.doc.heightfield.biomeOnly ? this.doc.heightfield : null;
+    if (this.terraConaEnabled && this.mapScale === 'world') return sampleTerraConaBaseElevation(wx, wz) + (hf?.deltaMode ? sampleHeightfield(hf, wx, wz) : 0);
+    return hf ? sampleHeightfield(hf, wx, wz) : 0;
   }
 
   projectWorldPointToScreen(x: number, z: number, y?: number) {

@@ -242,7 +242,7 @@ export function planCityBlueprintMeshyAssets(args: {
       customName: ov?.customName ?? lm.name,
       ...(isPlayerView ? {} : { gmNote: ov?.gmNote ?? lm.note }),
       worldX: mwx, worldZ: mwz, localX: mcx - anchorX, localZ: mcz - anchorZ,
-      rotationRad: rotRad, scale, footprintRadius: Math.max(lw, ld) * 0.55,
+      rotationRad: rotRad, scale, ...(ov?.scaleX !== undefined ? { scaleX: ov.scaleX } : {}), ...(ov?.scaleZ !== undefined ? { scaleZ: ov.scaleZ } : {}), footprintRadius: Math.max(lw, ld) * 0.55,
       isCustom: lm.manual === true, hasOverride: Boolean(ov), capital: place.capitalName, realm: place.realmName,
       ...(isPlayerView ? {} : lm.gmOnly ? { interiorSecretForPlayers: true } : {}),
       ...(ov?.interiorUpperFloors !== undefined ? { interiorUpperFloors: ov.interiorUpperFloors } : {}),
@@ -314,7 +314,7 @@ export function planCityBlueprintMeshyAssets(args: {
       ...(place.tier === 'capital' ? {} : { siteName: place.name }),
       customName: ov?.customName ?? lot.name ?? `${lot.district} · ${lot.id}`,
       ...(isPlayerView ? {} : ov?.gmNote || lot.note ? { gmNote: ov?.gmNote ?? lot.note } : {}),
-      worldX: mwx, worldZ: mwz, localX: lx, localZ: lz, rotationRad: rotRad, scale,
+      worldX: mwx, worldZ: mwz, localX: lx, localZ: lz, rotationRad: rotRad, scale, ...(ov?.scaleX !== undefined ? { scaleX: ov.scaleX } : {}), ...(ov?.scaleZ !== undefined ? { scaleZ: ov.scaleZ } : {}),
       footprintRadius: Math.max(halfW, halfD),
       isCustom: lot.manual === true, hasOverride: Boolean(ov), capital: place.capitalName, realm: place.realmName,
       ...(isPlayerView ? {} : lot.gmOnly ? { interiorSecretForPlayers: true } : {}),
@@ -500,20 +500,21 @@ export function mountCityBlueprintMeshyDetail(args: {
         list.forEach((entry, idx) => {
           const lx = entry.item.localX;
           const lz = entry.item.localZ;
-          const gy = groundBuildingY(anchorX + lx, anchorZ + lz, entry.item.footprintRadius, sampleY);
+          const sx = entry.item.scaleX ?? 1; const sz = entry.item.scaleZ ?? 1;
+          const gy = groundBuildingY(anchorX + lx, anchorZ + lz, entry.item.footprintRadius * Math.max(sx, sz), sampleY);
           dummy.position.set(lx, gy, lz);
           dummy.rotation.set(0, entry.item.rotationRad, 0);
-          dummy.scale.setScalar(entry.targetScale);
+          dummy.scale.set(entry.targetScale * sx, entry.targetScale, entry.targetScale * sz);
           dummy.updateMatrix();
           inst.setMatrixAt(idx, dummy.matrix);
           color.setHex(entry.tintHex);
           inst.setColorAt(idx, color);
           if (part === loaded.parts[0]) {
             const sr = Math.max(1.2, loaded.maxHorizRadius * entry.targetScale * 2.1);
-            dummy.position.set(lx, gy + 0.04, lz); dummy.rotation.set(0, entry.item.rotationRad, 0); dummy.scale.set(sr, 1, sr); dummy.updateMatrix();
+            dummy.position.set(lx, gy + 0.04, lz); dummy.rotation.set(0, entry.item.rotationRad, 0); dummy.scale.set(sr * sx, 1, sr * sz); dummy.updateMatrix();
             shadowMatrices.push(dummy.matrix.clone());
             if (!OPEN_ARCH_NO_PLINTH.has(entry.item.assetId)) {
-              plinths.push({ x: lx, y: gy, z: lz, rotationRad: entry.item.rotationRad, radiusWu: Math.max(0.45, loaded.maxHorizRadius * entry.targetScale * 0.86), depthWu: entry.item.landmark ? 2.4 : 2.0 });
+              plinths.push({ x: lx, y: gy, z: lz, rotationRad: entry.item.rotationRad, radiusWu: Math.max(0.45, loaded.maxHorizRadius * entry.targetScale * 0.86), depthWu: entry.item.landmark ? 2.4 : 2.0, scaleX: sx, scaleZ: sz });
             }
           }
         });
@@ -708,7 +709,7 @@ export async function buildWorldMeshySettlementsGroup(args: {
         localX: wx,
         localZ: wz,
         rotationRad: rotRad,
-        scale: ovScale,
+        scale: ovScale, ...(ov?.scaleX !== undefined ? { scaleX: ov.scaleX } : {}), ...(ov?.scaleZ !== undefined ? { scaleZ: ov.scaleZ } : {}),
         footprintRadius: 1.8 * scale,
         isCustom: false,
         hasOverride: Boolean(ov),
@@ -753,16 +754,17 @@ export async function buildWorldMeshySettlementsGroup(args: {
         const gy = groundBuildingY(e.item.worldX, e.item.worldZ, e.item.footprintRadius, sampleY);
         dummy.position.set(e.item.worldX, gy, e.item.worldZ);
         dummy.rotation.set(0, e.item.rotationRad, 0);
-        dummy.scale.setScalar(e.scale);
+        const sx = e.item.scaleX ?? 1; const sz = e.item.scaleZ ?? 1;
+        dummy.scale.set(e.scale * sx, e.scale, e.scale * sz);
         dummy.updateMatrix();
         inst.setMatrixAt(idx, dummy.matrix);
         color.setHex(e.tintHex);
         inst.setColorAt(idx, color);
         if (part === loaded.parts[0]) {
           const sr = Math.max(1.1, loaded.maxHorizRadius * e.scale * 2.1);
-          dummy.position.set(e.item.worldX, gy + 0.04, e.item.worldZ); dummy.scale.set(sr, 1, sr); dummy.updateMatrix();
+          dummy.position.set(e.item.worldX, gy + 0.04, e.item.worldZ); dummy.scale.set(sr * sx, 1, sr * sz); dummy.updateMatrix();
           shadowMatrices.push(dummy.matrix.clone());
-          plinths.push({ x: e.item.worldX, y: gy, z: e.item.worldZ, rotationRad: e.item.rotationRad, radiusWu: Math.max(0.55, loaded.maxHorizRadius * e.scale * 1.1), depthWu: 1.9, stylePack: REALM_BY_NAME_STYLE.get(e.item.realm) ?? 'euro-civic' });
+          plinths.push({ x: e.item.worldX, y: gy, z: e.item.worldZ, rotationRad: e.item.rotationRad, radiusWu: Math.max(0.55, loaded.maxHorizRadius * e.scale * 1.1), depthWu: 1.9, scaleX: sx, scaleZ: sz, stylePack: REALM_BY_NAME_STYLE.get(e.item.realm) ?? 'euro-civic' });
         }
       });
       inst.instanceMatrix.needsUpdate = true;
