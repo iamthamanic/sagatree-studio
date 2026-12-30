@@ -5,14 +5,23 @@ import process from 'node:process';
 import { waitAtlas3dReady } from './helpers/atlas-host';
 import { ensureLoggedIn } from './helpers/auth';
 
-const OUT_DIR = path.join(process.cwd(), '.qa/evidence/atlas-zone-planner-s2');
+const SHOT_DIR = process.env.ATLAS_ZONE_SHOT_DIR || '';
 
 test('Atlas zone planner (#1500/#1485 Slice 2): road -> zone -> style switch -> street props -> mobile QA', async ({
   page,
 }) => {
   test.skip(process.env.SAGATREE_BROWSER_E2E_HOST !== '1', 'Requires isolated host (npm run test:e2e)');
   test.setTimeout(240_000);
-  fs.mkdirSync(OUT_DIR, { recursive: true });
+  if (SHOT_DIR) fs.mkdirSync(SHOT_DIR, { recursive: true });
+  const captureShot = async (name: string) => {
+    if (!SHOT_DIR) return;
+    await page.screenshot({
+      path: path.join(SHOT_DIR, name),
+      fullPage: false,
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+  };
 
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
@@ -57,7 +66,8 @@ test('Atlas zone planner (#1500/#1485 Slice 2): road -> zone -> style switch -> 
   }
   await page.waitForTimeout(450);
 
-  // 1) Draw & commit a spline road on dry land
+  // 1) Draw & commit a spline road on dry land (under Landschaft tab)
+  await page.locator('[data-atlas-drawer-tab="landscape"]').click();
   await page.locator('[data-atlas-3d-tool="road"]').click();
   const roadPanel = page.locator('[data-atlas-road-panel]');
   await expect(roadPanel).toBeVisible({ timeout: 10_000 });
@@ -66,7 +76,8 @@ test('Atlas zone planner (#1500/#1485 Slice 2): road -> zone -> style switch -> 
   await roadPanel.locator('[data-atlas-road-commit]').click();
   await page.waitForTimeout(550);
 
-  // 2) Open Zone Planner, draw road_strip zone, capture live preview, commit & restyle to japan-harbor
+  // 2) Open Zone Planner (under Stadt & Bau tab), draw road_strip zone, capture live preview, commit & restyle to japan-harbor
+  await page.locator('[data-atlas-drawer-tab="city"]').click();
   const zoneToolBtn = page.locator('[data-atlas-3d-tool="zone"]');
   await expect(zoneToolBtn).toBeVisible({ timeout: 10_000 });
   expect((await zoneToolBtn.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -79,7 +90,7 @@ test('Atlas zone planner (#1500/#1485 Slice 2): road -> zone -> style switch -> 
   await page.mouse.move(box!.x + box!.width * 0.40, box!.y + box!.height * 0.53);
   await page.waitForTimeout(350);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  await page.screenshot({ path: path.join(OUT_DIR, 'desktop-zone-preview.png'), fullPage: false, animations: 'disabled', timeout: 60_000 });
+  await captureShot('desktop-zone-preview.png');
 
   await page.mouse.click(box!.x + box!.width * 0.40, box!.y + box!.height * 0.53);
   await zonePanel.locator('[data-atlas-zone-commit]').click();
@@ -95,7 +106,7 @@ test('Atlas zone planner (#1500/#1485 Slice 2): road -> zone -> style switch -> 
   }
   await page.waitForTimeout(1600);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  await page.screenshot({ path: path.join(OUT_DIR, 'desktop-zone-restyled.png'), fullPage: false, animations: 'disabled', timeout: 60_000 });
+  await captureShot('desktop-zone-restyled.png');
 
   // 3) Switch to Props tool -> feedback MUST NOT show stale zone error; populate lanterns + fountain + bench + tree
   const propToolBtn = page.locator('[data-atlas-3d-tool="prop"]');
@@ -117,7 +128,7 @@ test('Atlas zone planner (#1500/#1485 Slice 2): road -> zone -> style switch -> 
   await page.mouse.click(box!.x + box!.width * 0.22, box!.y + box!.height * 0.48);
   await page.waitForTimeout(800);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  await page.screenshot({ path: path.join(OUT_DIR, 'desktop-props-placed.png'), fullPage: false, animations: 'disabled', timeout: 60_000 });
+  await captureShot('desktop-props-placed.png');
 
   // 4) Mobile 390×844 touch-target & zero horizontal overflow check
   await page.setViewportSize({ width: 390, height: 844 });
@@ -130,7 +141,7 @@ test('Atlas zone planner (#1500/#1485 Slice 2): road -> zone -> style switch -> 
   }
   const hasOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   expect(hasOverflow, 'mobile must have zero horizontal overflow').toBe(false);
-  await page.screenshot({ path: path.join(OUT_DIR, 'mobile-props-panel.png'), fullPage: false, animations: 'disabled', timeout: 60_000 });
+  await captureShot('mobile-props-panel.png');
 
   expect(errors, errors.join('\n')).toEqual([]);
 });

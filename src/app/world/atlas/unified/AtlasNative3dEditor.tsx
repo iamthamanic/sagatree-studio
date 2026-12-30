@@ -132,6 +132,7 @@ export type AtlasNative3dEditorProps = {
   readonly metersPerUnit?: number | null;
   /** ATL2-D01 graphics quality preset (default balanced). */
   readonly graphicsPresetId?: AtlasGraphicsPresetId;
+  readonly onGraphicsPresetChange?: (next: AtlasGraphicsPresetId) => void;
   /** ATL2-F04 dungeon theme (atmospheric); geometry IDs stay canonical. */
   readonly dungeonThemeKey?: DungeonThemeKey | null;
   /** Canvas doc used to build dungeon instance budgets (optional). */
@@ -452,6 +453,7 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
     onRestoreTerraConaBuildingConsumed,
     metersPerUnit = null,
     graphicsPresetId = 'balanced',
+    onGraphicsPresetChange,
     navRestoreView = null,
     onNavViewChange,
     onWebglMountError,
@@ -516,6 +518,7 @@ export function AtlasNative3dEditor(props: AtlasNative3dEditorProps) {
           mapKey={mapKey}
           mapScale={mapScale}
           graphicsPresetId={graphicsPresetId}
+          onGraphicsPresetChange={onGraphicsPresetChange}
           externalNav={externalNav}
           activePlaceId={activePlaceId}
           mapPins={mapPins ?? []}
