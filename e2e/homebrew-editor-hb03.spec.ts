@@ -104,9 +104,9 @@ test.describe('Homebrew Editor HB-03', () => {
     await page.locator('[data-homebrew-effect-formula="0"]').fill('1d6+2');
     await expect(page.locator('[data-homebrew-balance-bar]')).toHaveAttribute('data-homebrew-balance-status', 'ok');
 
-    // Verify rule chips appear in both Editor and Live Preview Card
-    await expect(page.locator('[data-homebrew-editor-pane] [data-homebrew-rule-chips]')).toBeVisible();
-    await expect(page.locator('[data-homebrew-action-card] [data-homebrew-rule-chips]')).toBeVisible();
+    // Verify rule chips appear in both Editor and Live Preview Card (with full symbolic check modifiers)
+    await expect(page.locator('[data-homebrew-editor-pane] [data-homebrew-rule-chips]')).toContainText('EB (global)');
+    await expect(page.locator('[data-homebrew-action-card] [data-homebrew-rule-chips]')).toContainText('EB (global)');
 
     // Verify clickable 6-step visual stepper
     await expect(page.locator('[data-homebrew-rule-stepper]')).toBeVisible();

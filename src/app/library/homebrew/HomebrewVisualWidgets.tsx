@@ -289,16 +289,38 @@ export function HomebrewRuleChips({
       ? t('homebrew.chips.tnShort', { tn: entry.check.targetNumber })
       : t(`homebrew.resistanceShort.${resKey}`);
 
+  const isPowerCheck = entry.check.kind === 'power';
+  const skillKey = !isPowerCheck ? (entry.skillKey ?? entry.check.skill) : undefined;
+  const modifyProbeEffect = entry.effects.find((fx) => fx.type === 'modify_probe');
+  const specBonus =
+    entry.check.specializationAllowed && modifyProbeEffect?.type === 'modify_probe'
+      ? Math.min(2, Math.max(0, modifyProbeEffect.bonus))
+      : 0;
+  const checkTerms: string[] = [diePrefix];
+  if (entry.check.attribute) {
+    checkTerms.push(entry.check.attribute);
+  }
+  if (skillKey) {
+    checkTerms.push(skillKey);
+  }
+  checkTerms.push(
+    isPowerCheck ? t('homebrew.chips.globalEbShort') : t('homebrew.chips.ebShort'),
+  );
+  if (specBonus > 0 && modifyProbeEffect?.type === 'modify_probe') {
+    checkTerms.push(
+      modifyProbeEffect.situational
+        ? t('homebrew.chips.specBonusSituationalShort', { bonus: specBonus })
+        : t('homebrew.chips.specBonusShort', { bonus: specBonus }),
+    );
+  }
+  const checkFormula = `${checkTerms.join(' + ')} ${t('homebrew.chips.vs')} ${targetText}`;
+
   return (
     <div className="flex flex-wrap gap-1.5" data-homebrew-rule-chips>
       {entry.check.kind !== 'none' ? (
         <span className="inline-flex items-center gap-1 rounded border border-primary/35 bg-primary/10 px-2 py-1 font-mono text-[11px] font-semibold text-foreground">
           <DiceSix className="size-3.5 shrink-0 text-primary" aria-hidden />
-          <span>
-            {diePrefix}
-            {entry.check.attribute ? ` + ${entry.check.attribute}` : ''} {t('homebrew.chips.vs')}{' '}
-            {targetText}
-          </span>
+          <span>{checkFormula}</span>
         </span>
       ) : null}
 
