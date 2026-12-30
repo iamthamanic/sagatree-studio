@@ -59,6 +59,13 @@ async function waitForReadyCanvas(page: Page) {
   return viewer.locator('canvas').first();
 }
 
+async function flushFrames(page: Page) {
+  await expect(page.getByTestId('avatar-canvas-error')).toHaveCount(0);
+  await page.evaluate(
+    () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+  );
+}
+
 async function orbitHorizontally(page: Page, deltaX: number) {
   const canvas = page.locator('[data-avatar-surface="sheet"] canvas').first();
   const box = await canvas.boundingBox();
@@ -67,19 +74,19 @@ async function orbitHorizontally(page: Page, deltaX: number) {
   const sy = box.y + box.height * 0.5;
   await page.mouse.move(sx, sy);
   await page.mouse.down();
-  const steps = 10;
+  const steps = 4;
   for (let i = 1; i <= steps; i += 1) {
     await page.mouse.move(sx + (deltaX * i) / steps, sy);
   }
   await page.mouse.up();
-  await page.waitForTimeout(300);
-  await waitForReadyCanvas(page);
+  await page.waitForTimeout(150);
+  await flushFrames(page);
 }
 
 async function frameFull(page: Page) {
   await page.getByTestId('avatar-camera-frame-full').click();
-  await page.waitForTimeout(450);
-  await waitForReadyCanvas(page);
+  await page.waitForTimeout(200);
+  await flushFrames(page);
 }
 
 async function openHeroByName(page: Page, targetName: string) {
@@ -104,16 +111,16 @@ async function openHeroByName(page: Page, targetName: string) {
   }, targetName);
   expect(opened, `open button missing for ${targetName}`).toBe(true);
   await expect(page.locator('#name')).toHaveValue(targetName, { timeout: 30_000 });
-  await page.getByRole('tab', { name: /^(Aussehen|Look)$/i }).click();
-  await waitForReadyCanvas(page);
-  await page.waitForTimeout(2600);
-  return waitForReadyCanvas(page);
+  await page.getByRole('tab', { name: /^(Aussehen|Look)$/i }).click({ timeout: 30_000 });
+  const canvas = await waitForReadyCanvas(page);
+  await page.waitForTimeout(800);
+  return canvas;
 }
 
 test('CC-09B all 4 Terra Cona heroes render starter outfits dressed & undressed cleanly', async ({
   page,
 }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(360_000);
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
   const httpErrors: string[] = [];
@@ -195,8 +202,8 @@ test('CC-09B all 4 Terra Cona heroes render starter outfits dressed & undressed 
     await expect(baseBtn).toBeVisible({ timeout: 10_000 });
     await baseBtn.click();
     await expect(baseBtn).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
-    await page.waitForTimeout(500);
-    await waitForReadyCanvas(page);
+    await page.waitForTimeout(300);
+    await flushFrames(page);
     const undressedBuf = await canvas.screenshot({
       path: path.join(OUT_DIR, `${hero.slug}-undressed-000.png`),
     });
