@@ -11,6 +11,7 @@
  * including lazy-loaded Three.js `KTX2Loader` for Basis Universal / UASTC GPU-compressed textures.
  */
 import * as THREE from 'three';
+import type { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 
 export const ATLAS_CC0_PBR_KINDS = [
   'grass',
@@ -39,16 +40,7 @@ type PbrWorkshopOverride = {
   readonly kinds: ReadonlySet<AtlasCc0PbrKind>;
 };
 
-type Ktx2LoaderLike = {
-  setTranscoderPath: (path: string) => Ktx2LoaderLike;
-  detectSupport: (renderer: THREE.WebGLRenderer) => Ktx2LoaderLike;
-  load: (
-    url: string,
-    onLoad: (tex: THREE.CompressedTexture) => void,
-    onProgress?: (ev: ProgressEvent) => void,
-    onError?: (err: unknown) => void,
-  ) => void;
-};
+type Ktx2LoaderLike = KTX2Loader;
 
 let sharedKtx2Renderer: THREE.WebGLRenderer | null = null;
 let sharedKtx2LoaderPromise: Promise<Ktx2LoaderLike | null> | null = null;
@@ -67,7 +59,7 @@ function getSharedKtx2Loader(transcoderPath: string): Promise<Ktx2LoaderLike | n
     const renderer = sharedKtx2Renderer;
     sharedKtx2LoaderPromise = import('three/examples/jsm/loaders/KTX2Loader.js')
       .then((mod) => {
-        const loader = new mod.KTX2Loader() as unknown as Ktx2LoaderLike;
+        const loader: Ktx2LoaderLike = new mod.KTX2Loader();
         loader.setTranscoderPath(transcoderPath);
         loader.detectSupport(renderer);
         return loader;

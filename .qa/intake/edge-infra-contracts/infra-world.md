@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `08cf07b50172fed3c264064f7f4ac372e2a93ff1961d6a9ed7097fc63ae02c73`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `2eb4ad217e2d408d16449262f82260b6c8c5ebe809fdc2c198ba8c70a236e74c`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -10111,7 +10111,7 @@ export class AtlasThreeOctahedralForest {
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts:15
+### src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts:16
 
 ```ts
 export const ATLAS_CC0_PBR_KINDS = [
@@ -10126,13 +10126,13 @@ export const ATLAS_CC0_PBR_KINDS = [
 ] as const;
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts:26
+### src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts:27
 
 ```ts
 export type AtlasCc0PbrKind = (typeof ATLAS_CC0_PBR_KINDS)[number];
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts:28
+### src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts:29
 
 ```ts
 export type AtlasCc0PbrMaps = {
@@ -10142,7 +10142,7 @@ export type AtlasCc0PbrMaps = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts:57
+### src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts:49
 
 ```ts
 export function setAtlasPbrKtx2Renderer(renderer: THREE.WebGLRenderer | null): void {
@@ -10153,7 +10153,7 @@ export function setAtlasPbrKtx2Renderer(renderer: THREE.WebGLRenderer | null): v
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts:137
+### src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts:129
 
 ```ts
 export class AtlasThreePbrMapCache {
@@ -25594,7 +25594,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts` | `b14c1f18a76b8d18dd5825e6563389ef235511d4af011d6eaa144ede4dc9625a` |
 | `src/infrastructure/world/atlas-three/atlas-three-night-lights.ts` | `28b38d3e176f1be8481cad9af67c99e6dc80dd4060475d2b2d56fe35c4315c57` |
 | `src/infrastructure/world/atlas-three/atlas-three-octahedral-forest.ts` | `38d8765f3196ffbf3c91e8ea01b26ad1169cde970fa75def5ed00ff3279c751f` |
-| `src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts` | `416d81e3490b61a833134f1c6ec9082acfe9571a28c1fffa98d2c284c0547428` |
+| `src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts` | `84fac6bd1cf3c64b333e55ec03f57a48d77fca7c85401f4941fefad91ef4e366` |
 | `src/infrastructure/world/atlas-three/atlas-three-picking.ts` | `b92a893073bc412e020b62ddfac106c559f10304ef85829c908b58a5111b0618` |
 | `src/infrastructure/world/atlas-three/atlas-three-play-objects.ts` | `63fa834c27d96454b33615cbe30c293852aca5f291131f050ed223ba7d9525ec` |
 | `src/infrastructure/world/atlas-three/atlas-three-postfx.ts` | `850ceed1399876d4c499e3926223d340b66827a67cb2cfd0dadd3d05c31d6f77` |

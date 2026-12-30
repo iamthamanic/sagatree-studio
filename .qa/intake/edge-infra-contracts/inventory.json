@@ -41635,7 +41635,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-            "sha256": "416d81e3490b61a833134f1c6ec9082acfe9571a28c1fffa98d2c284c0547428"
+            "sha256": "84fac6bd1cf3c64b333e55ec03f57a48d77fca7c85401f4941fefad91ef4e366"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-picking.ts",
@@ -41855,7 +41855,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "08cf07b50172fed3c264064f7f4ac372e2a93ff1961d6a9ed7097fc63ae02c73",
+      "sourceContractSha256": "2eb4ad217e2d408d16449262f82260b6c8c5ebe809fdc2c198ba8c70a236e74c",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -43695,68 +43695,68 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-          "line": 57,
-          "endLine": 62,
+          "line": 49,
+          "endLine": 54,
           "name": "setAtlasPbrKtx2Renderer"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-          "line": 64,
-          "endLine": 78,
+          "line": 56,
+          "endLine": 70,
           "name": "getSharedKtx2Loader"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-          "line": 80,
-          "endLine": 110,
+          "line": 72,
+          "endLine": 102,
           "name": "resolveWorkshopOverride"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-          "line": 119,
-          "endLine": 121,
+          "line": 111,
+          "endLine": 113,
           "name": "canLoadBrowserTextures"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-          "line": 123,
-          "endLine": 135,
+          "line": 115,
+          "endLine": 127,
           "name": "configureTexture"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-          "line": 152,
-          "endLine": 266,
+          "line": 144,
+          "endLine": 258,
           "name": "loadSet"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-          "line": 169,
-          "endLine": 190,
+          "line": 161,
+          "endLine": 182,
           "name": "settle"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-          "line": 198,
-          "endLine": 203,
+          "line": 190,
+          "endLine": 195,
           "name": "placeholder"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-          "line": 275,
-          "endLine": 289,
+          "line": 267,
+          "endLine": 281,
           "name": "watchSet"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-          "line": 302,
-          "endLine": 304,
+          "line": 294,
+          "endLine": 296,
           "name": "isReady"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-          "line": 306,
-          "endLine": 317,
+          "line": 298,
+          "endLine": 309,
           "name": "dispose"
         },
         {

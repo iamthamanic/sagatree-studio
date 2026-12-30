@@ -125,7 +125,7 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "sha256": "416d81e3490b61a833134f1c6ec9082acfe9571a28c1fffa98d2c284c0547428"
+      "sha256": "84fac6bd1cf3c64b333e55ec03f57a48d77fca7c85401f4941fefad91ef4e366"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-picking.ts",
@@ -9537,8 +9537,16 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 68,
-      "endLine": 68,
+      "line": 14,
+      "endLine": 14,
+      "module": "three/examples/jsm/loaders/KTX2Loader.js",
+      "resolvedPath": null,
+      "expression": "import type { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
+      "line": 60,
+      "endLine": 60,
       "module": "three/examples/jsm/loaders/KTX2Loader.js",
       "resolvedPath": null,
       "expression": "import('three/examples/jsm/loaders/KTX2Loader.js')",
@@ -12846,32 +12854,32 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 15,
-      "endLine": 24,
+      "line": 16,
+      "endLine": 25,
       "text": "export const ATLAS_CC0_PBR_KINDS = [\n  'grass',\n  'forest',\n  'sand',\n  'rock',\n  'snow',\n  'cobble',\n  'wood',\n  'bark',\n] as const;"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 26,
-      "endLine": 26,
+      "line": 27,
+      "endLine": 27,
       "text": "export type AtlasCc0PbrKind = (typeof ATLAS_CC0_PBR_KINDS)[number];"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 28,
-      "endLine": 32,
+      "line": 29,
+      "endLine": 33,
       "text": "export type AtlasCc0PbrMaps = {\n  diff: THREE.Texture;\n  nor: THREE.Texture;\n  rough: THREE.Texture;\n};"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 57,
-      "endLine": 62,
+      "line": 49,
+      "endLine": 54,
       "text": "export function setAtlasPbrKtx2Renderer(renderer: THREE.WebGLRenderer | null): void {\n  if (sharedKtx2Renderer !== renderer) {\n    sharedKtx2Renderer = renderer;\n    sharedKtx2LoaderPromise = null;\n  }\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 137,
-      "endLine": 318,
+      "line": 129,
+      "endLine": 310,
       "text": "export class AtlasThreePbrMapCache {\n  private readonly cache = new Map<AtlasCc0PbrKind, CachedEntry>();\n  private readonly earlyListeners = new Map<AtlasCc0PbrKind, Array<() => void>>();\n  private readonly retiredTextures: THREE.Texture[] = [];\n  private readonly loader: THREE.TextureLoader | null;\n  private disposed = false;\n\n  constructor(private readonly anisotropy = 4) {\n    this.loader = canLoadBrowserTextures() ? new THREE.TextureLoader() : null;\n  }\n\n  /**\n   * Request a PBR texture set for `kind`. Returns `null` in headless Node environments.\n   * Calls `onReady()` once all 3 channels (`diff`, `nor`, `rough`) finish loading cleanly.\n   */\n  loadSet(kind: AtlasCc0PbrKind, onReady?: () => void): AtlasCc0PbrMaps | null {\n    if (this.disposed || !this.loader) return null;\n    const existing = this.cache.get(kind);\n    if (existing) {\n      if (existing.ready) {\n        onReady?.();\n      } else if (onReady && !existing.pending.failed) {\n        existing.pending.callbacks.push(onReady);\n      }\n      return existing.maps;\n    }\n\n    const pending: CachedEntry['pending'] = {\n      remaining: 3,\n      failed: false,\n      callbacks: onReady ? [onReady] : [],\n    };\n    const settle = (ok: boolean): void => {\n      if (this.disposed) return;\n      if (!ok) {\n        pending.failed = true;\n        pending.callbacks.length = 0;\n        const failedEntry = this.cache.get(kind);\n        if (failedEntry && failedEntry.pending === pending) {\n          this.retiredTextures.push(failedEntry.maps.diff, failedEntry.maps.nor, failedEntry.maps.rough);\n          this.cache.delete(kind);\n        }\n        return;\n      }\n      pending.remaining -= 1;\n      if (pending.remaining <= 0 && !pending.failed) {\n        const current = this.cache.get(kind);\n        if (current) current.ready = true;\n        const cbs = pending.callbacks.splice(0, pending.callbacks.length);\n        for (const cb of cbs) cb();\n        const listeners = current?.listeners.splice(0, current.listeners.length) ?? [];\n        for (const listener of listeners) listener();\n      }\n    };\n\n    const override = resolveWorkshopOverride();\n    const useOverride = Boolean(override && override.kinds.has(kind));\n    const filePrefix = useOverride && kind === 'rock' && override ? override.rockKey : kind;\n    const base = useOverride && override ? `${override.dir}/${filePrefix}` : `/assets/atlas/pbr/${kind}`;\n\n    if (useOverride && override?.format === 'ktx2') {\n      const placeholder = (): THREE.DataTexture =>\n        configureTexture(\n          new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat),\n          false,\n          this.anisotropy,\n        );\n      const maps: AtlasCc0PbrMaps = {\n        diff: placeholder(),\n        nor: placeholder(),\n        rough: placeholder(),\n      };\n      const created = { maps, pending, ready: false, listeners: [] as Array<() => void> };\n      this.cache.set(kind, created);\n      this.attachEarlyListeners(kind, created);\n\n      void getSharedKtx2Loader(override.transcoderPath).then((ktx2) => {\n        if (this.disposed) return;\n        if (!ktx2) {\n          settle(false);\n          return;\n        }\n        const channels: ReadonlyArray<readonly ['diff' | 'nor' | 'rough', boolean]> = [\n          ['diff', true],\n          ['nor', false],\n          ['rough', false],\n        ];\n        for (const [ch, srgb] of channels) {\n          ktx2.load(\n            `${base}_${ch}.ktx2`,\n            (tex) => {\n              if (this.disposed) {\n                tex.dispose();\n                return;\n              }\n              const old = maps[ch];\n              this.retiredTextures.push(old);\n              maps[ch] = configureTexture(tex, srgb, this.anisotropy);\n              settle(true);\n            },\n            undefined,\n            () => settle(false),\n          );\n        }\n      });\n      return maps;\n    }\n\n    const diff = configureTexture(\n      this.loader.load(`${base}_diff.webp`, () => settle(true), undefined, () => settle(false)),\n      true,\n      this.anisotropy,\n    );\n    const nor = configureTexture(\n      this.loader.load(`${base}_nor.webp`, () => settle(true), undefined, () => settle(false)),\n      false,\n      this.anisotropy,\n    );\n    const rough = configureTexture(\n      this.loader.load(`${base}_rough.webp`, () => settle(true), undefined, () => settle(false)),\n      false,\n      this.anisotropy,\n    );\n\n    const maps: AtlasCc0PbrMaps = { diff, nor, rough };\n    const created = { maps, pending, ready: false, listeners: [] as Array<() => void> };\n      this.cache.set(kind, created);\n      this.attachEarlyListeners(kind, created);\n    return maps;\n  }\n\n\n  /**\n   * Subscribe to the moment a set becomes ready.\n   * KTX2 loads replace the placeholder texture objects, so consumers that copied\n   * `maps.diff` / `nor` / `rough` into a material must rebind here.\n   * WebP keeps stable texture objects; the callback is still safe.\n   */\n  watchSet(kind: AtlasCc0PbrKind, listener: () => void): void {\n    const entry = this.cache.get(kind);\n    if (!entry) {\n      const queued = this.earlyListeners.get(kind) ?? [];\n      queued.push(listener);\n      this.earlyListeners.set(kind, queued);\n      return;\n    }\n    if (entry.pending.failed) return;\n    if (entry.ready) {\n      listener();\n      return;\n    }\n    entry.listeners.push(listener);\n  }\n\n  private attachEarlyListeners(kind: AtlasCc0PbrKind, entry: CachedEntry): void {\n    const queued = this.earlyListeners.get(kind);\n    if (!queued) return;\n    this.earlyListeners.delete(kind);\n    if (entry.ready) {\n      for (const listener of queued) listener();\n      return;\n    }\n    entry.listeners.push(...queued);\n  }\n\n  isReady(kind: AtlasCc0PbrKind): boolean {\n    return this.cache.get(kind)?.ready === true;\n  }\n\n  dispose(): void {\n    this.disposed = true;\n    for (const entry of this.cache.values()) {\n      entry.pending.callbacks.length = 0;\n      entry.maps.diff.dispose();\n      entry.maps.nor.dispose();\n      entry.maps.rough.dispose();\n    }\n    this.cache.clear();\n    for (const tex of this.retiredTextures) tex.dispose();\n    this.retiredTextures.length = 0;\n  }\n}"
     },
     {
@@ -17545,87 +17553,101 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 57,
-      "endLine": 62,
+      "line": 49,
+      "endLine": 54,
       "name": "setAtlasPbrKtx2Renderer",
       "text": "export function setAtlasPbrKtx2Renderer(renderer: THREE.WebGLRenderer | null): void {\n  if (sharedKtx2Renderer !== renderer) {\n    sharedKtx2Renderer = renderer;\n    sharedKtx2LoaderPromise = null;\n  }\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 64,
-      "endLine": 78,
+      "line": 56,
+      "endLine": 70,
       "name": "getSharedKtx2Loader",
-      "text": "function getSharedKtx2Loader(transcoderPath: string): Promise<Ktx2LoaderLike | null> {\n  if (!sharedKtx2Renderer) return Promise.resolve(null);\n  if (!sharedKtx2LoaderPromise) {\n    const renderer = sharedKtx2Renderer;\n    sharedKtx2LoaderPromise = import('three/examples/jsm/loaders/KTX2Loader.js')\n      .then((mod) => {\n        const loader = new mod.KTX2Loader() as unknown as Ktx2LoaderLike;\n        loader.setTranscoderPath(transcoderPath);\n        loader.detectSupport(renderer);\n        return loader;\n      })\n      .catch(() => null);\n  }\n  return sharedKtx2LoaderPromise;\n}"
+      "text": "function getSharedKtx2Loader(transcoderPath: string): Promise<Ktx2LoaderLike | null> {\n  if (!sharedKtx2Renderer) return Promise.resolve(null);\n  if (!sharedKtx2LoaderPromise) {\n    const renderer = sharedKtx2Renderer;\n    sharedKtx2LoaderPromise = import('three/examples/jsm/loaders/KTX2Loader.js')\n      .then((mod) => {\n        const loader: Ktx2LoaderLike = new mod.KTX2Loader();\n        loader.setTranscoderPath(transcoderPath);\n        loader.detectSupport(renderer);\n        return loader;\n      })\n      .catch(() => null);\n  }\n  return sharedKtx2LoaderPromise;\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 69,
-      "endLine": 74,
+      "line": 61,
+      "endLine": 66,
       "name": "callback",
-      "text": "(mod) => {\n        const loader = new mod.KTX2Loader() as unknown as Ktx2LoaderLike;\n        loader.setTranscoderPath(transcoderPath);\n        loader.detectSupport(renderer);\n        return loader;\n      }"
+      "text": "(mod) => {\n        const loader: Ktx2LoaderLike = new mod.KTX2Loader();\n        loader.setTranscoderPath(transcoderPath);\n        loader.detectSupport(renderer);\n        return loader;\n      }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 75,
-      "endLine": 75,
+      "line": 67,
+      "endLine": 67,
       "name": "callback",
       "text": "() => null"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 80,
-      "endLine": 110,
+      "line": 72,
+      "endLine": 102,
       "name": "resolveWorkshopOverride",
       "text": "function resolveWorkshopOverride(): PbrWorkshopOverride | null {\n  if (typeof window === 'undefined') return null;\n  try {\n    const params = new URLSearchParams(window.location.search);\n    let stored: Record<string, string> | null = null;\n    try {\n      const raw = window.sessionStorage?.getItem('sagatree:pbr-workshop');\n      if (raw) stored = JSON.parse(raw) as Record<string, string>;\n    } catch {\n      stored = null;\n    }\n    const rawDir = (params.get('pbrWorkshopDir') ?? stored?.dir ?? '').trim();\n    if (!rawDir) return null;\n    if (!/^\\/(assets|workshop-assets)\\/[a-zA-Z0-9/_-]+$/.test(rawDir)) return null;\n    const rawFmt = (params.get('pbrWorkshopFormat') ?? stored?.format ?? '').trim().toLowerCase();\n    const format: 'webp' | 'ktx2' = rawFmt === 'ktx2' ? 'ktx2' : 'webp';\n    const rawRock = (params.get('pbrWorkshopRockKey') ?? stored?.rockKey ?? '').trim() || 'rock';\n    const rockKey = /^[a-z0-9_-]+$/.test(rawRock) ? rawRock : 'rock';\n    const rawTranscoder = (params.get('pbrWorkshopTranscoder') ?? stored?.transcoderPath ?? '').trim() || '/basis/';\n    const transcoderPath = /^\\/[a-zA-Z0-9/_-]+\\/$/.test(rawTranscoder) ? rawTranscoder : '/basis/';\n    return {\n      dir: rawDir.replace(/\\/+$/, ''),\n      format,\n      rockKey,\n      transcoderPath,\n      kinds: new Set<AtlasCc0PbrKind>(['cobble', 'rock', 'forest']),\n    };\n  } catch {\n    return null;\n  }\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 119,
-      "endLine": 121,
+      "line": 111,
+      "endLine": 113,
       "name": "canLoadBrowserTextures",
       "text": "function canLoadBrowserTextures(): boolean {\n  return typeof window !== 'undefined' && typeof Image !== 'undefined';\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 123,
-      "endLine": 135,
+      "line": 115,
+      "endLine": 127,
       "name": "configureTexture",
       "text": "function configureTexture<T extends THREE.Texture>(tex: T, srgb: boolean, anisotropy: number): T {\n  tex.wrapS = THREE.RepeatWrapping;\n  tex.wrapT = THREE.RepeatWrapping;\n  tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;\n  tex.anisotropy = anisotropy;\n  if (!(tex instanceof THREE.CompressedTexture)) {\n    tex.generateMipmaps = true;\n  }\n  tex.minFilter = THREE.LinearMipmapLinearFilter;\n  tex.magFilter = THREE.LinearFilter;\n  tex.needsUpdate = true;\n  return tex;\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 152,
-      "endLine": 266,
+      "line": 144,
+      "endLine": 258,
       "name": "loadSet",
       "text": "loadSet(kind: AtlasCc0PbrKind, onReady?: () => void): AtlasCc0PbrMaps | null {\n    if (this.disposed || !this.loader) return null;\n    const existing = this.cache.get(kind);\n    if (existing) {\n      if (existing.ready) {\n        onReady?.();\n      } else if (onReady && !existing.pending.failed) {\n        existing.pending.callbacks.push(onReady);\n      }\n      return existing.maps;\n    }\n\n    const pending: CachedEntry['pending'] = {\n      remaining: 3,\n      failed: false,\n      callbacks: onReady ? [onReady] : [],\n    };\n    const settle = (ok: boolean): void => {\n      if (this.disposed) return;\n      if (!ok) {\n        pending.failed = true;\n        pending.callbacks.length = 0;\n        const failedEntry = this.cache.get(kind);\n        if (failedEntry && failedEntry.pending === pending) {\n          this.retiredTextures.push(failedEntry.maps.diff, failedEntry.maps.nor, failedEntry.maps.rough);\n          this.cache.delete(kind);\n        }\n        return;\n      }\n      pending.remaining -= 1;\n      if (pending.remaining <= 0 && !pending.failed) {\n        const current = this.cache.get(kind);\n        if (current) current.ready = true;\n        const cbs = pending.callbacks.splice(0, pending.callbacks.length);\n        for (const cb of cbs) cb();\n        const listeners = current?.listeners.splice(0, current.listeners.length) ?? [];\n        for (const listener of listeners) listener();\n      }\n    };\n\n    const override = resolveWorkshopOverride();\n    const useOverride = Boolean(override && override.kinds.has(kind));\n    const filePrefix = useOverride && kind === 'rock' && override ? override.rockKey : kind;\n    const base = useOverride && override ? `${override.dir}/${filePrefix}` : `/assets/atlas/pbr/${kind}`;\n\n    if (useOverride && override?.format === 'ktx2') {\n      const placeholder = (): THREE.DataTexture =>\n        configureTexture(\n          new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat),\n          false,\n          this.anisotropy,\n        );\n      const maps: AtlasCc0PbrMaps = {\n        diff: placeholder(),\n        nor: placeholder(),\n        rough: placeholder(),\n      };\n      const created = { maps, pending, ready: false, listeners: [] as Array<() => void> };\n      this.cache.set(kind, created);\n      this.attachEarlyListeners(kind, created);\n\n      void getSharedKtx2Loader(override.transcoderPath).then((ktx2) => {\n        if (this.disposed) return;\n        if (!ktx2) {\n          settle(false);\n          return;\n        }\n        const channels: ReadonlyArray<readonly ['diff' | 'nor' | 'rough', boolean]> = [\n          ['diff', true],\n          ['nor', false],\n          ['rough', false],\n        ];\n        for (const [ch, srgb] of channels) {\n          ktx2.load(\n            `${base}_${ch}.ktx2`,\n            (tex) => {\n              if (this.disposed) {\n                tex.dispose();\n                return;\n              }\n              const old = maps[ch];\n              this.retiredTextures.push(old);\n              maps[ch] = configureTexture(tex, srgb, this.anisotropy);\n              settle(true);\n            },\n            undefined,\n            () => settle(false),\n          );\n        }\n      });\n      return maps;\n    }\n\n    const diff = configureTexture(\n      this.loader.load(`${base}_diff.webp`, () => settle(true), undefined, () => settle(false)),\n      true,\n      this.anisotropy,\n    );\n    const nor = configureTexture(\n      this.loader.load(`${base}_nor.webp`, () => settle(true), undefined, () => settle(false)),\n      false,\n      this.anisotropy,\n    );\n    const rough = configureTexture(\n      this.loader.load(`${base}_rough.webp`, () => settle(true), undefined, () => settle(false)),\n      false,\n      this.anisotropy,\n    );\n\n    const maps: AtlasCc0PbrMaps = { diff, nor, rough };\n    const created = { maps, pending, ready: false, listeners: [] as Array<() => void> };\n      this.cache.set(kind, created);\n      this.attachEarlyListeners(kind, created);\n    return maps;\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 169,
-      "endLine": 190,
+      "line": 161,
+      "endLine": 182,
       "name": "settle",
       "text": "(ok: boolean): void => {\n      if (this.disposed) return;\n      if (!ok) {\n        pending.failed = true;\n        pending.callbacks.length = 0;\n        const failedEntry = this.cache.get(kind);\n        if (failedEntry && failedEntry.pending === pending) {\n          this.retiredTextures.push(failedEntry.maps.diff, failedEntry.maps.nor, failedEntry.maps.rough);\n          this.cache.delete(kind);\n        }\n        return;\n      }\n      pending.remaining -= 1;\n      if (pending.remaining <= 0 && !pending.failed) {\n        const current = this.cache.get(kind);\n        if (current) current.ready = true;\n        const cbs = pending.callbacks.splice(0, pending.callbacks.length);\n        for (const cb of cbs) cb();\n        const listeners = current?.listeners.splice(0, current.listeners.length) ?? [];\n        for (const listener of listeners) listener();\n      }\n    }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 198,
-      "endLine": 203,
+      "line": 190,
+      "endLine": 195,
       "name": "placeholder",
       "text": "(): THREE.DataTexture =>\n        configureTexture(\n          new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat),\n          false,\n          this.anisotropy,\n        )"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 213,
-      "endLine": 241,
+      "line": 205,
+      "endLine": 233,
       "name": "callback",
       "text": "(ktx2) => {\n        if (this.disposed) return;\n        if (!ktx2) {\n          settle(false);\n          return;\n        }\n        const channels: ReadonlyArray<readonly ['diff' | 'nor' | 'rough', boolean]> = [\n          ['diff', true],\n          ['nor', false],\n          ['rough', false],\n        ];\n        for (const [ch, srgb] of channels) {\n          ktx2.load(\n            `${base}_${ch}.ktx2`,\n            (tex) => {\n              if (this.disposed) {\n                tex.dispose();\n                return;\n              }\n              const old = maps[ch];\n              this.retiredTextures.push(old);\n              maps[ch] = configureTexture(tex, srgb, this.anisotropy);\n              settle(true);\n            },\n            undefined,\n            () => settle(false),\n          );\n        }\n      }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 227,
-      "endLine": 236,
+      "line": 219,
+      "endLine": 228,
       "name": "callback",
       "text": "(tex) => {\n              if (this.disposed) {\n                tex.dispose();\n                return;\n              }\n              const old = maps[ch];\n              this.retiredTextures.push(old);\n              maps[ch] = configureTexture(tex, srgb, this.anisotropy);\n              settle(true);\n            }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
+      "line": 230,
+      "endLine": 230,
+      "name": "callback",
+      "text": "() => settle(false)"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
+      "line": 238,
+      "endLine": 238,
+      "name": "callback",
+      "text": "() => settle(true)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
@@ -17636,64 +17658,50 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 246,
-      "endLine": 246,
+      "line": 243,
+      "endLine": 243,
       "name": "callback",
       "text": "() => settle(true)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 246,
-      "endLine": 246,
+      "line": 243,
+      "endLine": 243,
       "name": "callback",
       "text": "() => settle(false)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 251,
-      "endLine": 251,
+      "line": 248,
+      "endLine": 248,
       "name": "callback",
       "text": "() => settle(true)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 251,
-      "endLine": 251,
+      "line": 248,
+      "endLine": 248,
       "name": "callback",
       "text": "() => settle(false)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 256,
-      "endLine": 256,
-      "name": "callback",
-      "text": "() => settle(true)"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 256,
-      "endLine": 256,
-      "name": "callback",
-      "text": "() => settle(false)"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 275,
-      "endLine": 289,
+      "line": 267,
+      "endLine": 281,
       "name": "watchSet",
       "text": "watchSet(kind: AtlasCc0PbrKind, listener: () => void): void {\n    const entry = this.cache.get(kind);\n    if (!entry) {\n      const queued = this.earlyListeners.get(kind) ?? [];\n      queued.push(listener);\n      this.earlyListeners.set(kind, queued);\n      return;\n    }\n    if (entry.pending.failed) return;\n    if (entry.ready) {\n      listener();\n      return;\n    }\n    entry.listeners.push(listener);\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 302,
-      "endLine": 304,
+      "line": 294,
+      "endLine": 296,
       "name": "isReady",
       "text": "isReady(kind: AtlasCc0PbrKind): boolean {\n    return this.cache.get(kind)?.ready === true;\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 306,
-      "endLine": 317,
+      "line": 298,
+      "endLine": 309,
       "name": "dispose",
       "text": "dispose(): void {\n    this.disposed = true;\n    for (const entry of this.cache.values()) {\n      entry.pending.callbacks.length = 0;\n      entry.maps.diff.dispose();\n      entry.maps.nor.dispose();\n      entry.maps.rough.dispose();\n    }\n    this.cache.clear();\n    for (const tex of this.retiredTextures) tex.dispose();\n    this.retiredTextures.length = 0;\n  }"
     },
