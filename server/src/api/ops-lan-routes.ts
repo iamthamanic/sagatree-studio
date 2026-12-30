@@ -23,6 +23,7 @@ const LAN_OPEN_BODY_SCHEMA = z
   .object({
     preferredIp: z.string().trim().min(7).max(45).nullable().optional(),
     frontendPort: z.number().int().min(1).max(65535).nullable().optional(),
+    frontendProtocol: z.enum(['http', 'https']).nullable().optional(),
     ttlMinutes: z.number().int().min(5).max(60).nullable().optional(),
   })
   .passthrough();
@@ -154,6 +155,7 @@ export function mountOpsLanHttpRoutes(app: Hono, deps: OpsLanHttpDeps): void {
       canonicalJoinCode: auth.canonicalJoinCode,
       preferredIp: bodyResult.data.preferredIp ?? null,
       frontendPort: bodyResult.data.frontendPort ?? null,
+      frontendProtocol: bodyResult.data.frontendProtocol ?? null,
       ttlMinutes: bodyResult.data.ttlMinutes ?? null,
     });
     if (!opened.ok) {

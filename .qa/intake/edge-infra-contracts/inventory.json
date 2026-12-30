@@ -30843,7 +30843,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/engine.ts",
-            "sha256": "3f6487fba820e2f62dd09ef867bb6ec3c83565495569d99a949f518006a639e9"
+            "sha256": "f792ca9a010d84594c8ef2a960421e0e1f83360ae570c80c8ac3a993c3745ba5"
           },
           {
             "path": "src/infrastructure/solavis-engine/hair-material.ts",
@@ -30867,7 +30867,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "ff30438b9295c10e9cc6f661bfd83050a928bd3f00031bae8792f44f74b93216"
+            "sha256": "bb0a3bf96afdd884d4482b203d5ff6eba43fbb2f2748cd62fede1ebafae4ef95"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -30891,7 +30891,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/quality.ts",
-            "sha256": "d119293f5868e87ac38b3192d844bf65e9e906d26af79da63ab4f3c4f9692d0f"
+            "sha256": "691a7d12e7aacf89f7d65fc178febcd14d7886fc57c4cd0c2f52c2ab85134ced"
           },
           {
             "path": "src/infrastructure/solavis-engine/shadows-helpers.ts",
@@ -30971,7 +30971,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "eeb6ea9286cf2cca50b37ba57f37cc2aa53869b444eafe5f469f6d33a0828b65",
+      "sourceContractSha256": "1d69759b72a383fa712c95d566a5a2dbc5bdc717eb1877862167084c70ff5c76",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -41488,7 +41488,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/engine.ts",
-            "sha256": "3f6487fba820e2f62dd09ef867bb6ec3c83565495569d99a949f518006a639e9"
+            "sha256": "f792ca9a010d84594c8ef2a960421e0e1f83360ae570c80c8ac3a993c3745ba5"
           },
           {
             "path": "src/infrastructure/solavis-engine/hair-material.ts",
@@ -41512,7 +41512,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "ff30438b9295c10e9cc6f661bfd83050a928bd3f00031bae8792f44f74b93216"
+            "sha256": "bb0a3bf96afdd884d4482b203d5ff6eba43fbb2f2748cd62fede1ebafae4ef95"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -41536,7 +41536,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/quality.ts",
-            "sha256": "d119293f5868e87ac38b3192d844bf65e9e906d26af79da63ab4f3c4f9692d0f"
+            "sha256": "691a7d12e7aacf89f7d65fc178febcd14d7886fc57c4cd0c2f52c2ab85134ced"
           },
           {
             "path": "src/infrastructure/solavis-engine/shadows-helpers.ts",
@@ -41932,7 +41932,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "16dc2e3a4f9e96ce3a5b1352586d7ed5303c1a5fa498b68108607af27c8e680b",
+      "sourceContractSha256": "a35b613bcbc6dbe38e652958962c376312d5ba6f7a8227e2a92c6b15f62dea3a",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

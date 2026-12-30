@@ -1542,7 +1542,7 @@ export const sagaSessionEn = {
   "session.lanJoin.copyFailed": "Copy failed",
   "session.lanJoin.expandQr": "Enlarge QR",
   "session.lanJoin.dialogTitle": "Join on phone via Wi-Fi",
-  "session.lanJoin.dialogDescription": "Scan the QR code with your phone camera or enter the short code under /join.",
+  "session.lanJoin.dialogDescription": "Scan the QR code with your phone camera or enter the short code under /session-join.",
   "session.lanJoin.qrAria": "QR code for joining the session over LAN",
   "session.lanJoin.expiresAt": "Valid until {time} ({minutes} min)",
   "session.lanJoin.expired": "Expired — please reopen.",

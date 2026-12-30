@@ -1542,7 +1542,7 @@ export const sagaSessionDe = {
   "session.lanJoin.copyFailed": "Kopieren fehlgeschlagen",
   "session.lanJoin.expandQr": "QR vergrößern",
   "session.lanJoin.dialogTitle": "Mit Handy im WLAN beitreten",
-  "session.lanJoin.dialogDescription": "Scanne den QR-Code mit der Smartphone-Kamera oder gib den kurzen Code unter /join ein.",
+  "session.lanJoin.dialogDescription": "Scanne den QR-Code mit der Smartphone-Kamera oder gib den kurzen Code unter /session-join ein.",
   "session.lanJoin.qrAria": "QR-Code für den WLAN-Beitritt zur Session",
   "session.lanJoin.expiresAt": "Gültig bis {time} ({minutes} Min.)",
   "session.lanJoin.expired": "Abgelaufen — bitte neu öffnen.",

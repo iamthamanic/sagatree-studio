@@ -37,10 +37,13 @@ export type LanJoinStatusDto = {
   readonly unavailableReason: LanUnavailableReason | null;
 };
 
+export type LanFrontendProtocol = 'http' | 'https';
+
 export type LanOpenOptions = {
   readonly canonicalJoinCode: string;
   readonly preferredIp?: string | null;
   readonly frontendPort?: number | null;
+  readonly frontendProtocol?: LanFrontendProtocol | null;
   readonly ttlMinutes?: number | null;
 };
 
@@ -62,9 +65,15 @@ export type LanResolveCodeResult =
   | { readonly kind: 'unknown' };
 
 export type LanAccessPorts = {
-  readonly getStatus: (sessionId: string, opts?: { readonly frontendPort?: number | null }) => LanJoinStatusDto;
+  readonly getStatus: (
+    sessionId: string,
+    opts?: { readonly frontendPort?: number | null; readonly frontendProtocol?: LanFrontendProtocol | null },
+  ) => LanJoinStatusDto;
   readonly open: (sessionId: string, opts: LanOpenOptions) => LanOpenResult;
-  readonly close: (sessionId: string, opts?: { readonly frontendPort?: number | null }) => LanJoinStatusDto;
+  readonly close: (
+    sessionId: string,
+    opts?: { readonly frontendPort?: number | null; readonly frontendProtocol?: LanFrontendProtocol | null },
+  ) => LanJoinStatusDto;
   readonly resolveCode: (rawCode: string) => LanResolveCodeResult;
   readonly listInterfaces: () => readonly LanInterfaceCandidate[];
 };
@@ -81,6 +90,7 @@ type ActiveGrant = {
   readonly canonicalJoinCode: string;
   readonly lanIp: string | null;
   readonly port: number;
+  readonly protocol: LanFrontendProtocol;
   readonly expiresAtMs: number;
   revokedAtMs: number | null;
 };
@@ -181,13 +191,31 @@ function clampTtlMinutes(value: number | null | undefined): number {
   return Math.min(MAX_LAN_TTL_MINUTES, Math.max(MIN_LAN_TTL_MINUTES, Math.round(value)));
 }
 
-function buildLanJoinUrl(lanIp: string | null, port: number, code: string): string | null {
-  if (!lanIp) return null;
-  return `http://${lanIp}:${port}/join/${code}`;
+function normalizeProtocol(value: LanFrontendProtocol | null | undefined): LanFrontendProtocol {
+  return value === 'https' ? 'https' : 'http';
 }
 
-function buildLocalJoinUrl(port: number, code: string): string {
-  return `http://localhost:${port}/join/${code}`;
+function formatOrigin(protocol: LanFrontendProtocol, host: string, port: number): string {
+  const isDefaultPort = (protocol === 'https' && port === 443) || (protocol === 'http' && port === 80);
+  return isDefaultPort ? `${protocol}://${host}` : `${protocol}://${host}:${port}`;
+}
+
+function buildLanJoinUrl(
+  lanIp: string | null,
+  port: number,
+  code: string,
+  protocol: LanFrontendProtocol = 'http',
+): string | null {
+  if (!lanIp) return null;
+  return `${formatOrigin(protocol, lanIp, port)}/join/${code}`;
+}
+
+function buildLocalJoinUrl(
+  port: number,
+  code: string,
+  protocol: LanFrontendProtocol = 'http',
+): string {
+  return `${formatOrigin(protocol, 'localhost', port)}/join/${code}`;
 }
 
 const MAX_GRANTS_BEFORE_PRUNE = 500;
@@ -319,8 +347,8 @@ export function createLanAccessPorts(deps: {
         status: 'lan-open',
         sessionId,
         joinCode: formatLanJoinCode(grant.code),
-        joinUrl: buildLanJoinUrl(grant.lanIp, grant.port, grant.code),
-        localUrl: buildLocalJoinUrl(grant.port, grant.code),
+        joinUrl: buildLanJoinUrl(grant.lanIp, grant.port, grant.code, grant.protocol),
+        localUrl: buildLocalJoinUrl(grant.port, grant.code, grant.protocol),
         lanIp: grant.lanIp,
         availableIps: reach.usableIps,
         port: grant.port,
@@ -371,12 +399,14 @@ export function createLanAccessPorts(deps: {
 
       const code = generateLanCode();
       const ttlMinutes = clampTtlMinutes(opts.ttlMinutes);
+      const protocol = normalizeProtocol(opts.frontendProtocol);
       const grant: ActiveGrant = {
         sessionId,
         code,
         canonicalJoinCode: opts.canonicalJoinCode.trim().toUpperCase(),
         lanIp: selectedIp,
         port,
+        protocol,
         expiresAtMs: currentMs + ttlMinutes * 60_000,
         revokedAtMs: null,
       };
@@ -396,8 +426,8 @@ export function createLanAccessPorts(deps: {
           status: 'lan-open',
           sessionId,
           joinCode: formatLanJoinCode(grant.code),
-          joinUrl: buildLanJoinUrl(grant.lanIp, grant.port, grant.code),
-          localUrl: buildLocalJoinUrl(grant.port, grant.code),
+          joinUrl: buildLanJoinUrl(grant.lanIp, grant.port, grant.code, grant.protocol),
+          localUrl: buildLocalJoinUrl(grant.port, grant.code, grant.protocol),
           lanIp: grant.lanIp,
           availableIps,
           port: grant.port,

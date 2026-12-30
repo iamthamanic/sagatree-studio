@@ -366,7 +366,7 @@ async function testHostLanJoinRoutes() {
     const loopOpen = loopbackLan.open(sessionId, { canonicalJoinCode: 'CANON1' });
     assert.deepEqual(loopOpen, { ok: false, error: 'LAN_LISTENER_LOCAL_ONLY' });
 
-    // Direct RFC-1918 bind restricts advertised IPs to the bound address
+    // Direct RFC-1918 bind restricts advertised IPs to the bound address & preserves HTTPS scheme (omitting :443)
     const directLan = createLanAccessPorts({
       defaultPort: 3004,
       bindHost: '192.168.178.42',
@@ -375,6 +375,13 @@ async function testHostLanJoinRoutes() {
     });
     assert.equal(directLan.getStatus(sessionId).lanReachable, true);
     assert.deepEqual(directLan.getStatus(sessionId).availableIps.map((c) => c.address), ['192.168.178.42']);
+    const httpsOpen = directLan.open(sessionId, {
+      canonicalJoinCode: 'CANON1',
+      frontendProtocol: 'https',
+      frontendPort: 443,
+    });
+    assert.equal(httpsOpen.ok, true);
+    assert.match(httpsOpen.status.joinUrl, /^https:\/\/192\.168\.178\.42\/join\/[A-Z2-9]{8}$/);
 
     const lanAccess = createLanAccessPorts({
       defaultPort: 3004,

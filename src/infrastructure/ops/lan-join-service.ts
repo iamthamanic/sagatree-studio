@@ -32,7 +32,15 @@ export interface LanJoinStatusVm {
 export interface OpenLanJoinInput {
   readonly preferredIp?: string | null;
   readonly frontendPort?: number | null;
+  readonly frontendProtocol?: 'http' | 'https' | null;
   readonly ttlMinutes?: number | null;
+}
+
+function resolveFrontendProtocol(): 'http' | 'https' | null {
+  if (typeof window === 'undefined' || !window.location) return null;
+  if (window.location.protocol === 'https:') return 'https';
+  if (window.location.protocol === 'http:') return 'http';
+  return null;
 }
 
 function resolveFrontendPort(): number | null {
@@ -86,6 +94,7 @@ export const lanJoinService = {
 
   async open(sessionId: string, input: OpenLanJoinInput = {}): Promise<LanJoinStatusVm> {
     const frontendPort = input.frontendPort ?? resolveFrontendPort();
+    const frontendProtocol = input.frontendProtocol ?? resolveFrontendProtocol();
     return requestJson<LanJoinStatusVm>(
       `/api/v1/ops/lan-join/${encodeURIComponent(sessionId)}/open`,
       {
@@ -93,6 +102,7 @@ export const lanJoinService = {
         body: JSON.stringify({
           ...(input.preferredIp ? { preferredIp: input.preferredIp } : {}),
           ...(frontendPort !== null ? { frontendPort } : {}),
+          ...(frontendProtocol ? { frontendProtocol } : {}),
           ...(typeof input.ttlMinutes === 'number' ? { ttlMinutes: input.ttlMinutes } : {}),
         }),
       },
