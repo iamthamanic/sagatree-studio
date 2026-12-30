@@ -3,15 +3,8 @@
  * Location: src/domains/character/avatar/index.ts
  */
 export { resolveEffectiveBodyMorphWeights } from './body-morph-balance';
-export {
-  INVENTORY_AVATAR_BRIDGE_CONTRACT_VERSION,
-  RIGID_EQUIPMENT_TRANSFORMS,
-  normalizeHiddenEquipmentSlots,
-  projectInventoryToModularWardrobe,
-  projectInventoryToRigidVisuals,
-  resolveBuiltinEquipmentGlbUrl,
-  syncWardrobeFromEquipmentDiff,
-} from './inventory-avatar-bridge';
+export { INVENTORY_AVATAR_BRIDGE_CONTRACT_VERSION, RIGID_EQUIPMENT_TRANSFORMS, normalizeHiddenEquipmentSlots,
+  projectInventoryToModularWardrobe, projectInventoryToRigidVisuals, resolveBuiltinEquipmentGlbUrl, syncWardrobeFromEquipmentDiff } from './inventory-avatar-bridge';
 export type {
   AvatarCoreStatus,
   AvatarTraitFormat,

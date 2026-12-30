@@ -81,7 +81,7 @@
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts",
-      "sha256": "701bb4a11c3c821aa29fc1975f3841712a0f298ef52162205649d41bb9745c02"
+      "sha256": "74de57dfb4cc7fb24fa3f07dd5e4723e48b242e692677243a0799dbed69ff93a"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-secondary-motion-runtime.ts",
@@ -193,7 +193,7 @@
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "sha256": "dea47ac85c57cadce0c4c563d4256eff0710dfd1ab95b90cd623b70786c79a1c"
+      "sha256": "ab81b023c8b9abb7a202f5a6349148fa21e62b003d34b2fde6eefb60b0c52b48"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-lifecycle-three-adapter.ts",
@@ -487,11 +487,11 @@
     },
     {
       "path": "src/domains/character/avatar/index.ts",
-      "sha256": "0d3dbf5ca57156578f05ca4a11eb5bb638d6ea33414812234f41d9a44339bd8e"
+      "sha256": "83983b5b2e98ac4c147e4de9b81197ee81f9d9a0ebe2563ce1e5880fbabe64fd"
     },
     {
       "path": "src/domains/character/avatar/inventory-avatar-bridge.ts",
-      "sha256": "deaec5465820b53ba621657ce82a659d0c662badef0e522ffdacd32f1cd7cf26"
+      "sha256": "7eb5b722714fe3e3ed651ce13af6e59bfe16c31022c1e24b5021fa41ae647500"
     },
     {
       "path": "src/domains/character/avatar/item-avatar-fit-defaults.ts",
@@ -635,7 +635,7 @@
     },
     {
       "path": "src/domains/character/inventory-v2/catalog.ts",
-      "sha256": "9f5ecd6bd28dfbf8e8c32d524d3b591e4e2c0c2b77c421af20ac6568b590ecee"
+      "sha256": "60d8dcc83bf535993ce4e7a515db45dc1326e238a6d7405eb02f937b994a4ed9"
     },
     {
       "path": "src/domains/character/inventory-v2/core-catalog.ts",
@@ -643,15 +643,15 @@
     },
     {
       "path": "src/domains/character/inventory-v2/hero-modular-catalog.ts",
-      "sha256": "4dcc4d8d2337aa022f2021f115be6e34f2092ae7aca0e964cf89d8b12d98e83b"
+      "sha256": "c267cc497d74077174705a9393988400705e73215078b1fa0e652d61c775317d"
     },
     {
       "path": "src/domains/character/inventory-v2/index.ts",
-      "sha256": "bc9557ec3599455023edad3176b989c8fa945be4e3a8efba63b6a8ad9daa215b"
+      "sha256": "19057539453468dd0a36440cadb39cfcd4b3879f817da4a2da747bf5069a0764"
     },
     {
       "path": "src/domains/character/inventory-v2/migrate-legacy.ts",
-      "sha256": "25dbe6979d3f16380078fcedfbe9dc132a93bfece2474b868181a636189bf11c"
+      "sha256": "f0a0058affc819a4a5ce6cead392567b872584a86de661ad0c2b2bf4974f41b6"
     },
     {
       "path": "src/domains/character/inventory-v2/operations.ts",
@@ -663,7 +663,7 @@
     },
     {
       "path": "src/domains/character/inventory-v2/state.ts",
-      "sha256": "c78ffa8a34d754fcfa444f587d1ae8457b1cfbbbea8d80e205f5b964b05de775"
+      "sha256": "ae78277b9feed71056ce0b42132456fd42665ad3998fd347b09f0f444fb2026d"
     },
     {
       "path": "src/domains/character/inventory-v2/types.ts",
@@ -671,7 +671,7 @@
     },
     {
       "path": "src/domains/character/inventory-v2/validation.ts",
-      "sha256": "c957e5604d56af5dd287adc1b061168ec6715131ea5c0fdf56489df0d122061b"
+      "sha256": "5bbaf60a343688c5fe13c5a3a152c1cb818cb748f29aeb25014498c1ca8ead02"
     },
     {
       "path": "src/domains/character/liveact/index.ts",
@@ -895,7 +895,7 @@
     },
     {
       "path": "src/domains/character/use-cases/avatar-presets.ts",
-      "sha256": "46491e63ee5eb9deb47920d64c4f1b31fdc5d3d581d221c2191f66efc4cbdae9"
+      "sha256": "b60afdfd7e6ced2f6007079f14f6f94a2c8717222b3c2ff7569bce2c6749970e"
     },
     {
       "path": "src/domains/character/use-cases/character-lore-examples.ts",
@@ -927,11 +927,11 @@
     },
     {
       "path": "src/domains/items/definition.ts",
-      "sha256": "e47891149c62504d1ff96fb38e6a86ca26bf2e9a52795b7cd876a66b90c78b4a"
+      "sha256": "d32629e228c9fc2644fed22dead05cbfa3f3137b7c01175fb80ca43b29dc9c17"
     },
     {
       "path": "src/domains/items/fork.ts",
-      "sha256": "6123d90663a24b1af0dd583a601cb491799137ef4ae894b0e2bf3d5643fb8b76"
+      "sha256": "6440d39ce6dd7b350936e7683b31094b5699c16d8375c8b53758053394660e38"
     },
     {
       "path": "src/domains/items/icon-assets.ts",
@@ -939,11 +939,11 @@
     },
     {
       "path": "src/domains/items/index.ts",
-      "sha256": "f0bf801bd99a13014598868bcd1def1c03e1a2dcab208f5b7fdb0d8b9bd89b48"
+      "sha256": "0799d418f1b494a5ab4ef485bd30e2f447c918bf9f0d2b0bf156d687149dd0e4"
     },
     {
       "path": "src/domains/items/library-query.ts",
-      "sha256": "513d0d38b0531a58c25f9f680f4887f6e667d0594fa2c05bb4908179b34d8f83"
+      "sha256": "57f4db7917e453ce007afac8b34a32d821f254d0673e33f01f9ff10b71642580"
     },
     {
       "path": "src/domains/items/model3d-assets.ts",
@@ -951,7 +951,7 @@
     },
     {
       "path": "src/domains/items/normalize.ts",
-      "sha256": "a744b1c59a69bb830df9ef59d27c383eeeaccf1849def7c6619228657e8e436a"
+      "sha256": "fb2f502996447402758c8258e29d042eaacd8f65e9f2603482c0210ebc1d8d04"
     },
     {
       "path": "src/domains/items/pack.ts",
@@ -959,11 +959,11 @@
     },
     {
       "path": "src/domains/items/packs/build-standard-item.ts",
-      "sha256": "1c2654f0e7980b409762995fe9025649f9cc2bd5324df3a6d50dd4642bdfe569"
+      "sha256": "2a1e5d1be8c243ca648cc0d93a182cddaac5fb95f1b69bfcd16defeca9e19127"
     },
     {
       "path": "src/domains/items/packs/contemporary-basic.ts",
-      "sha256": "c72535324491133bc1331abd5fb050d6c328f2177976b8d76f39b2438118f1c1"
+      "sha256": "784cedfa4648b1e8392efdb96b5323c0b56f27439ca6b987e97e2704cfbefffe"
     },
     {
       "path": "src/domains/items/packs/context-packs.ts",
@@ -975,7 +975,7 @@
     },
     {
       "path": "src/domains/items/packs/fantasy-basic.ts",
-      "sha256": "0d18e6a46d5d0603b66eade2eaa92f56a0531ad0e71dc1361bfca6cb4f507c2a"
+      "sha256": "afc389722e734df2bfe7d756387eb221a2d7137c4d9acea0244c291c436e43d5"
     },
     {
       "path": "src/domains/items/packs/index.ts",
@@ -983,7 +983,7 @@
     },
     {
       "path": "src/domains/items/packs/scifi-basic.ts",
-      "sha256": "6bfed5584dfaabcbc1ce6c323ebd6d9ababc286e9a94d77106c8355667379333"
+      "sha256": "c23c12957c30563e47f98e972d8e3225cc74ddc1e8f714af1001be8c01586be3"
     },
     {
       "path": "src/domains/items/payload.ts",
@@ -991,11 +991,11 @@
     },
     {
       "path": "src/domains/items/taxonomy.ts",
-      "sha256": "fa58dde95e4f9fa424244137f845ee4dbf8ae77d3e4e3ec1d114b74b1debc54a"
+      "sha256": "bcb214621ad07ec084ad6eae6a3f204a0388a4514d013d31a7ad77e2fd02510b"
     },
     {
       "path": "src/domains/items/validate.ts",
-      "sha256": "3ad0170cce5d6cd27889eecf9752c707c19680e28ccdf493d71851bffbab4524"
+      "sha256": "9f0ec890c76e5d0207463ded01fe9d007370b374eaed35155003093f30eb6928"
     },
     {
       "path": "src/domains/items/world-catalog.ts",
@@ -1195,7 +1195,7 @@
     },
     {
       "path": "src/infrastructure/inventory/inventory-persistence.ts",
-      "sha256": "f62a29cc17219f2c455155f3f0a0e3fe14ca6838ac3d43df7fa19f3578773357"
+      "sha256": "5f2a560d1538ab72f24fb4a6742709444b8a0a13a26cc0a301b735569cc958b8"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
@@ -4975,40 +4975,40 @@
       "kind": "TypeAliasDeclaration",
       "name": "CatalogDefinitionStatus",
       "path": "src/domains/character/inventory-v2/catalog.ts",
-      "line": 43,
-      "endLine": 43,
+      "line": 50,
+      "endLine": 50,
       "text": "export type CatalogDefinitionStatus = 'active' | 'archived';"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "WorldProfileBinding",
       "path": "src/domains/character/inventory-v2/catalog.ts",
-      "line": 46,
-      "endLine": 51,
+      "line": 53,
+      "endLine": 58,
       "text": "export interface WorldProfileBinding {\n  /** World profile bound by the adventure the character is attached to. */\n  adventureWorldProfileId?: string | null;\n  /** World profile bound by the character itself. */\n  characterWorldProfileId?: string | null;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "CatalogDefinitionRecord",
       "path": "src/domains/character/inventory-v2/catalog.ts",
-      "line": 54,
-      "endLine": 63,
+      "line": 61,
+      "endLine": 70,
       "text": "export interface CatalogDefinitionRecord {\n  definition: ItemDefinition;\n  status: CatalogDefinitionStatus;\n  /** Immutable public item id (IT-XXXXX) when persisted. */\n  publicId?: string | null;\n  /** Set exactly for `world` definitions. */\n  worldProfileId?: string | null;\n  /** Set for `personal` definitions; the authenticated owner. */\n  ownerUserId?: string | null;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "CatalogVisibilityContext",
       "path": "src/domains/character/inventory-v2/catalog.ts",
-      "line": 66,
-      "endLine": 69,
+      "line": 73,
+      "endLine": 76,
       "text": "export interface CatalogVisibilityContext {\n  userId: string;\n  effectiveWorldProfileId: string | null;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "CatalogMutationContext",
       "path": "src/domains/character/inventory-v2/catalog.ts",
-      "line": 75,
-      "endLine": 79,
+      "line": 82,
+      "endLine": 86,
       "text": "export interface CatalogMutationContext {\n  userId: string;\n  /** World profiles the caller may edit. Empty ⇒ no World writes. */\n  editableWorldProfileIds: readonly string[];\n}"
     },
     {
@@ -5199,8 +5199,8 @@
       "kind": "InterfaceDeclaration",
       "name": "NormalizationContext",
       "path": "src/domains/character/inventory-v2/validation.ts",
-      "line": 268,
-      "endLine": 274,
+      "line": 269,
+      "endLine": 275,
       "text": "interface NormalizationContext {\n  instances: Record<string, ItemInstance>;\n  claimed: Set<string>;\n  repairs: InventoryInvariantFinding[];\n  unresolved: string[];\n  lookup: ItemDefinitionLookup;\n}"
     },
     {
@@ -6621,11 +6621,19 @@
     },
     {
       "kind": "InterfaceDeclaration",
+      "name": "ItemDyeProfile",
+      "path": "src/domains/items/definition.ts",
+      "line": 33,
+      "endLine": 37,
+      "text": "export interface ItemDyeProfile {\n  dyeable: boolean;\n  defaultHex?: string;\n  zones?: ItemDyeZone[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
       "name": "ItemDefinition",
       "path": "src/domains/items/definition.ts",
-      "line": 36,
-      "endLine": 78,
-      "text": "export interface ItemDefinition extends ItemMechanics {\n  /** Stable catalog id, e.g. `core:shortsword`. */\n  id: string;\n  /**\n   * Immutable public item id (IT-XXXXX). Persisted Personal/World rows get it\n   * from the DB trigger; Core/builtin Library rows may carry a derived stable id.\n   * Never stored inside the JSON payload.\n   */\n  publicId?: string;\n  scope: ItemDefinitionScope;\n  name: string;\n  description: string;\n  type: InventoryItemType;\n  load: ItemLoad;\n  cost: ItemCost;\n  /** Maximum units per stack; `1` means non-stackable. */\n  stackLimit: number;\n  requirements?: ItemRequirements;\n  /** Equipment positions this definition may occupy. Absent/empty = not equippable. */\n  equipSlots?: EquipmentSlot[];\n  /** A two-handed item is one instance occupying both hand references. */\n  twoHanded?: boolean;\n  /** Capacity positions of a container definition; required when `type === 'container'`. */\n  containerCapacity?: number;\n  /** Future-facing visual metadata. Library/Inventory use assetKey only — never model3d. */\n  iconKey?: string;\n  assetKey?: string;\n  /** Optional Workbench 3D GLB key (`model3d:{uuid}`). Display-only; not used as thumbnail. */\n  model3d?: string;\n\n  /** Semantic kind — may diverge from `type` (e.g. kindKey=device with type=tool). */\n  kindKey?: ItemKindKey;\n  /** Setting filters/recommendations; not a usage ban. */\n  settingTags?: ItemSettingTag[];\n  techLevel?: ItemTechLevel;\n  contexts?: ItemContext[];\n  capabilities?: ItemCapability[];\n  roles?: ItemRole[];\n  /** Provenance; Core catalog normalizes to `core-archetype`. */\n  origin?: ItemOrigin;\n  /** Optional parent archetype id — reference only, no runtime inheritance. */\n  basedOnDefinitionId?: string;\n}"
+      "line": 46,
+      "endLine": 98,
+      "text": "export interface ItemDefinition extends ItemMechanics {\n  /** Stable catalog id, e.g. `core:shortsword`. */\n  id: string;\n  /**\n   * Immutable public item id (IT-XXXXX). Persisted Personal/World rows get it\n   * from the DB trigger; Core/builtin Library rows may carry a derived stable id.\n   * Never stored inside the JSON payload.\n   */\n  publicId?: string;\n  scope: ItemDefinitionScope;\n  name: string;\n  description: string;\n  type: InventoryItemType;\n  load: ItemLoad;\n  cost: ItemCost;\n  /** Maximum units per stack; `1` means non-stackable. */\n  stackLimit: number;\n  requirements?: ItemRequirements;\n  /** Equipment positions this definition may occupy. Absent/empty = not equippable. */\n  equipSlots?: EquipmentSlot[];\n  /** A two-handed item is one instance occupying both hand references. */\n  twoHanded?: boolean;\n  /** Capacity positions of a container definition; required when `type === 'container'`. */\n  containerCapacity?: number;\n  /** Future-facing visual metadata. Library/Inventory use assetKey only — never model3d. */\n  iconKey?: string;\n  assetKey?: string;\n  /** Optional Workbench 3D GLB key (`model3d:{uuid}`). Display-only; not used as thumbnail. */\n  model3d?: string;\n\n  /** Semantic kind — may diverge from `type` (e.g. kindKey=device with type=tool). */\n  kindKey?: ItemKindKey;\n  /** Setting filters/recommendations; not a usage ban. */\n  settingTags?: ItemSettingTag[];\n  techLevel?: ItemTechLevel;\n  contexts?: ItemContext[];\n  capabilities?: ItemCapability[];\n  roles?: ItemRole[];\n  /** Provenance; Core catalog normalizes to `core-archetype`. */\n  origin?: ItemOrigin;\n  /** Optional parent archetype id — reference only, no runtime inheritance. */\n  basedOnDefinitionId?: string;\n  /** Marks abstract mechanical Core rule templates hidden from default player Library view. */\n  isRuleTemplate?: boolean;\n  /** Connects setting equivalents (Fantasy ↔ Contemporary ↔ Sci-Fi), e.g. `heal_consumable`. */\n  equivalenceGroupId?: string;\n  /** Base physical interaction profile for animations, sockets, and UI chips. */\n  interactionKind?: ItemInteractionKind;\n  /** 13-slot wearable/carry category for clean clothing and gear filtering. */\n  wearableSlot?: ItemWearableSlot;\n  /** Optional Solavis color-zone dye preparation metadata. */\n  dyeProfile?: ItemDyeProfile;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -6663,17 +6671,17 @@
       "kind": "TypeAliasDeclaration",
       "name": "LibraryItemSource",
       "path": "src/domains/items/library-query.ts",
-      "line": 19,
-      "endLine": 19,
+      "line": 21,
+      "endLine": 21,
       "text": "export type LibraryItemSource = 'core' | 'standard' | 'personal' | 'world';"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "ItemLibraryFilters",
       "path": "src/domains/items/library-query.ts",
-      "line": 21,
-      "endLine": 27,
-      "text": "export interface ItemLibraryFilters {\n  kinds: readonly ItemKindKey[];\n  settings: readonly ItemSettingTag[];\n  contexts: readonly ItemContext[];\n  sources: readonly LibraryItemSource[];\n  packIds: readonly string[];\n}"
+      "line": 23,
+      "endLine": 33,
+      "text": "export interface ItemLibraryFilters {\n  kinds: readonly ItemKindKey[];\n  wearableSlots: readonly ItemWearableSlot[];\n  settings: readonly ItemSettingTag[];\n  contexts: readonly ItemContext[];\n  sources: readonly LibraryItemSource[];\n  packIds: readonly string[];\n  interactions: readonly ItemInteractionKind[];\n  /** Show abstract mechanical Core rule templates (default false). */\n  includeRuleTemplates: boolean;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -6727,9 +6735,9 @@
       "kind": "InterfaceDeclaration",
       "name": "StandardItemInput",
       "path": "src/domains/items/packs/build-standard-item.ts",
-      "line": 28,
-      "endLine": 58,
-      "text": "export interface StandardItemInput {\n  id: string;\n  name: string;\n  description: string;\n  settingTags: readonly ItemSettingTag[];\n  techLevel: ItemTechLevel;\n  contexts?: readonly ItemContext[];\n  capabilities?: readonly ItemCapability[];\n  roles?: readonly ItemRole[];\n  kindKey?: ItemKindKey;\n  /** When set, mechanical fields are copied from CORE_MECHANIC_SNAPSHOTS. */\n  basedOnDefinitionId?: string;\n  /** Required when basedOnDefinitionId is absent (narrative-only item). */\n  type?: InventoryItemType;\n  load?: ItemLoad;\n  cost?: ItemCost;\n  stackLimit?: number;\n  requirements?: ItemRequirements;\n  equipSlots?: EquipmentSlot[];\n  twoHanded?: boolean;\n  containerCapacity?: number;\n  damage?: string;\n  damageType?: string;\n  protection?: ItemDefinition['protection'];\n  traits?: string[];\n  /**\n   * Static SVG slug under `/assets/items/{iconKey}.svg`.\n   * Defaults to definition id with dots → hyphens (`builtin.fantasy.longsword` → `builtin-fantasy-longsword`).\n   */\n  iconKey?: string;\n}"
+      "line": 30,
+      "endLine": 70,
+      "text": "export interface StandardItemInput {\n  id: string;\n  name: string;\n  description: string;\n  settingTags: readonly ItemSettingTag[];\n  techLevel: ItemTechLevel;\n  contexts?: readonly ItemContext[];\n  capabilities?: readonly ItemCapability[];\n  roles?: readonly ItemRole[];\n  kindKey?: ItemKindKey;\n  /** Connects setting equivalents (Fantasy ↔ Contemporary ↔ Sci-Fi). */\n  equivalenceGroupId?: string;\n  /** Base physical interaction profile. */\n  interactionKind?: ItemInteractionKind;\n  /** 13-slot wearable/carry category for Library filtering. */\n  wearableSlot?: ItemWearableSlot;\n  /** Optional Solavis color-zone dye preparation metadata. */\n  dyeProfile?: ItemDyeProfile;\n  /** Optional stable 3D asset key (e.g. `wearable:mira-petrol-coat`, `item:mira-dagger`). */\n  assetKey?: string;\n  /** When set, mechanical fields are copied from CORE_MECHANIC_SNAPSHOTS. */\n  basedOnDefinitionId?: string;\n  /** Required when basedOnDefinitionId is absent (narrative-only item). */\n  type?: InventoryItemType;\n  load?: ItemLoad;\n  cost?: ItemCost;\n  stackLimit?: number;\n  requirements?: ItemRequirements;\n  equipSlots?: EquipmentSlot[];\n  twoHanded?: boolean;\n  containerCapacity?: number;\n  damage?: string;\n  damageType?: string;\n  protection?: ItemDefinition['protection'];\n  traits?: string[];\n  /**\n   * Static SVG slug under `/assets/items/{iconKey}.svg`.\n   * Defaults to definition id with dots → hyphens (`builtin.fantasy.longsword` → `builtin-fantasy-longsword`).\n   */\n  iconKey?: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
@@ -6805,10 +6813,34 @@
     },
     {
       "kind": "TypeAliasDeclaration",
+      "name": "ItemInteractionKind",
+      "path": "src/domains/items/taxonomy.ts",
+      "line": 123,
+      "endLine": 123,
+      "text": "export type ItemInteractionKind = (typeof ITEM_INTERACTION_KINDS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemWearableSlot",
+      "path": "src/domains/items/taxonomy.ts",
+      "line": 142,
+      "endLine": 142,
+      "text": "export type ItemWearableSlot = (typeof ITEM_WEARABLE_SLOTS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemDyeZone",
+      "path": "src/domains/items/taxonomy.ts",
+      "line": 147,
+      "endLine": 147,
+      "text": "export type ItemDyeZone = (typeof ITEM_DYE_ZONES)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
       "name": "ItemDefinitionMetadataValidation",
       "path": "src/domains/items/validate.ts",
-      "line": 21,
-      "endLine": 23,
+      "line": 27,
+      "endLine": 29,
       "text": "export type ItemDefinitionMetadataValidation =\n  | { ok: true }\n  | { ok: false; errors: string[] };"
     },
     {
@@ -13707,8 +13739,8 @@
     {
       "path": "src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts",
       "line": 61,
-      "endLine": 294,
-      "text": "export class AvatarRigidEquipmentRuntime {\n  private readonly group = new THREE.Group();\n  private readonly loader = new GLTFLoader();\n  private readonly attached = new Map<string, AttachedEntry>();\n  private readonly cache = new Map<string, THREE.Object3D>();\n  private readonly loadTokens = new Map<string, number>();\n  private generation = 0;\n  private avatarRoot: THREE.Object3D | null = null;\n  private analysis: AvatarRigAnalysisResult | null = null;\n  private resolveUrl: ResolveRigidEquipmentUrl;\n  private disposed = false;\n\n  constructor(resolveUrl: ResolveRigidEquipmentUrl = () => null) {\n    this.group.name = 'saga-rigid-equipment';\n    this.resolveUrl = resolveUrl;\n    this.loader.setMeshoptDecoder(MeshoptDecoder);\n  }\n\n  getGroup(): THREE.Group {\n    return this.group;\n  }\n\n  /**\n   * Temporarily hide attached rigid equipment and reveal hideTargets for MediaPipe capture.\n   * Returns restore() — call in finally. Does not mutate visuals/traits/inventory.\n   */\n  beginFaceMappingBaseFaceCapture(): () => void {\n    const hide: THREE.Object3D[] = [this.group];\n    const reveal: THREE.Object3D[] = [];\n    for (const entry of this.attached.values()) {\n      hide.push(entry.root);\n      for (const target of entry.hideTargets) {\n        reveal.push(target);\n      }\n    }\n    return beginFaceMappingBaseFaceCaptureVisibility({ hide, reveal });\n  }\n\n  /**\n   * Test seam (#421): register a synthetic attached root without GLTF load.\n   * Production Auto Mapping never calls this.\n   */\n  attachSyntheticForFaceMappingCaptureTest(params: {\n    readonly instanceId: string;\n    readonly root: THREE.Object3D;\n    readonly hideTargets?: readonly THREE.Object3D[];\n  }): void {\n    this.detach(params.instanceId);\n    this.attached.set(params.instanceId, {\n      instanceId: params.instanceId,\n      root: params.root,\n      hideTargets: [...(params.hideTargets ?? [])],\n      generation: this.generation,\n    });\n  }\n\n  setUrlResolver(resolveUrl: ResolveRigidEquipmentUrl): void {\n    this.resolveUrl = resolveUrl;\n  }\n\n  bindAvatar(root: THREE.Object3D | null, analysis: AvatarRigAnalysisResult | null): void {\n    this.generation += 1;\n    this.loadTokens.clear();\n    this.clearAll(true);\n    this.avatarRoot = root;\n    this.analysis = analysis;\n    if (root) {\n      root.add(this.group);\n    }\n  }\n\n  /**\n   * Apply #158 visuals — only rigid+ready. Missing/incompatible skip silently.\n   */\n  async applyVisuals(visuals: readonly AvatarEquipmentVisual[]): Promise<void> {\n    if (this.disposed) return;\n    this.generation += 1;\n    const generation = this.generation;\n\n    const available = this.listAvailableAnchors();\n    const previous = [...this.attached.keys()];\n    const plan = planRigidEquipmentAttaches({\n      visuals,\n      previousInstanceIds: previous,\n      generation,\n      availableAnchors: available,\n    });\n\n    for (const instanceId of plan.detachInstanceIds) {\n      this.detach(instanceId);\n    }\n\n    await Promise.all(plan.attach.map((op) => this.attachOp(op, generation)));\n  }\n\n  dispose(): void {\n    if (this.disposed) return;\n    this.disposed = true;\n    this.loadTokens.clear();\n    this.clearAll(true);\n    for (const template of this.cache.values()) disposeObject3DGpuResources(template);\n    this.cache.clear();\n    this.group.removeFromParent();\n  }\n\n  private listAvailableAnchors(): Set<SagaTreeHumanoidAnchorId> {\n    const set = new Set<SagaTreeHumanoidAnchorId>();\n    const anchors = this.analysis?.rig.anchors;\n    if (!anchors) return set;\n    for (const [key, name] of Object.entries(anchors)) {\n      if (name) set.add(key as SagaTreeHumanoidAnchorId);\n    }\n    return set;\n  }\n\n  private findAnchorObject(anchor: SagaTreeHumanoidAnchorId): THREE.Object3D | null {\n    if (!this.avatarRoot || !this.analysis) return null;\n    const sourceName = this.analysis.rig.anchors[anchor];\n    if (!sourceName) return null;\n    let found: THREE.Object3D | null = null;\n    this.avatarRoot.traverse((obj) => {\n      if (found) return;\n      if (obj.name === sourceName) found = obj;\n    });\n    return found;\n  }\n\n  private async attachOp(op: RigidEquipmentAttachOp, generation: number): Promise<void> {\n    if (this.disposed || generation !== this.generation) return;\n    if (!parseItemModel3dAssetKey(op.assetKey)) return;\n\n    const token = (this.loadTokens.get(op.instanceId) ?? 0) + 1;\n    this.loadTokens.set(op.instanceId, token);\n\n    const anchorObj = this.findAnchorObject(op.anchor);\n    if (!anchorObj) return;\n\n    let template = this.cache.get(op.assetKey);\n    if (template) {\n      // Refresh LRU order on cache hit\n      this.cache.delete(op.assetKey);\n      this.cache.set(op.assetKey, template);\n    } else {\n      const url = (await this.resolveUrl(op.assetKey)) ?? resolveBuiltinEquipmentGlbUrl(op.assetKey);\n      if (this.disposed || generation !== this.generation || this.loadTokens.get(op.instanceId) !== token) {\n        return;\n      }\n      const safe = url ? normalizeSafeUrl(url) : undefined;\n      if (!safe) return;\n      try {\n        const gltf = await this.loader.loadAsync(safe);\n        if (this.disposed || generation !== this.generation || this.loadTokens.get(op.instanceId) !== token) {\n          disposeObject3DGpuResources(gltf.scene);\n          return;\n        }\n        template = gltf.scene;\n        this.cache.set(op.assetKey, template);\n        if (this.cache.size > MAX_CACHED_GLBS) {\n          const liveKeys = new Set<string>();\n          for (const entry of this.attached.values()) {\n            if (entry.cacheKey) liveKeys.add(entry.cacheKey);\n          }\n          for (const [key, val] of [...this.cache.entries()]) {\n            if (this.cache.size <= MAX_CACHED_GLBS) break;\n            if (key === op.assetKey || liveKeys.has(key)) continue;\n            this.cache.delete(key);\n            disposeObject3DGpuResources(val);\n          }\n        }\n      } catch {\n        return;\n      }\n    }\n\n    if (this.disposed || generation !== this.generation || this.loadTokens.get(op.instanceId) !== token) {\n      return;\n    }\n\n    this.detach(op.instanceId);\n\n    const clone = template.clone(true);\n    clone.name = `rigid-${op.instanceId}`;\n    clone.position.set(op.position[0], op.position[1], op.position[2]);\n    clone.rotation.set(op.rotationEuler[0], op.rotationEuler[1], op.rotationEuler[2]);\n    clone.scale.set(op.scale[0], op.scale[1], op.scale[2]);\n    anchorObj.add(clone);\n\n    const hideTargets = this.applyHideRegions(op.hideRegions);\n    this.attached.set(op.instanceId, {\n      instanceId: op.instanceId,\n      cacheKey: op.assetKey,\n      root: clone,\n      hideTargets,\n      generation,\n    });\n  }\n\n  private applyHideRegions(regions: readonly string[]): THREE.Object3D[] {\n    if (!this.avatarRoot) return [];\n    const targets: THREE.Object3D[] = [];\n    const hints = regions.filter((r) => r !== 'none').map((r) => r.toLowerCase());\n    if (hints.length === 0) return targets;\n\n    this.avatarRoot.traverse((obj) => {\n      const name = obj.name.toLowerCase();\n      if (!hints.some((hint) => name.includes(hint))) return;\n      if (!obj.visible) return;\n      obj.visible = false;\n      targets.push(obj);\n    });\n    return targets;\n  }\n\n  private detach(instanceId: string): void {\n    const entry = this.attached.get(instanceId);\n    if (!entry) return;\n    for (const target of entry.hideTargets) {\n      target.visible = true;\n    }\n    entry.root.removeFromParent();\n    // Do NOT dispose geometries/materials here: `.clone(true)` shares GPU buffers with `this.cache`.\n    this.attached.delete(instanceId);\n  }\n\n  private clearAll(restoreHide: boolean): void {\n    for (const id of [...this.attached.keys()]) {\n      if (!restoreHide) {\n        const entry = this.attached.get(id);\n        if (entry) entry.hideTargets = [];\n      }\n      this.detach(id);\n    }\n  }\n}"
+      "endLine": 295,
+      "text": "export class AvatarRigidEquipmentRuntime {\n  private readonly group = new THREE.Group();\n  private readonly loader = new GLTFLoader();\n  private readonly attached = new Map<string, AttachedEntry>();\n  private readonly cache = new Map<string, THREE.Object3D>();\n  private readonly loadTokens = new Map<string, number>();\n  private generation = 0;\n  private avatarRoot: THREE.Object3D | null = null;\n  private analysis: AvatarRigAnalysisResult | null = null;\n  private resolveUrl: ResolveRigidEquipmentUrl;\n  private disposed = false;\n\n  constructor(resolveUrl: ResolveRigidEquipmentUrl = () => null) {\n    this.group.name = 'saga-rigid-equipment';\n    this.resolveUrl = resolveUrl;\n    this.loader.setMeshoptDecoder(MeshoptDecoder);\n  }\n\n  getGroup(): THREE.Group {\n    return this.group;\n  }\n\n  /**\n   * Temporarily hide attached rigid equipment and reveal hideTargets for MediaPipe capture.\n   * Returns restore() — call in finally. Does not mutate visuals/traits/inventory.\n   */\n  beginFaceMappingBaseFaceCapture(): () => void {\n    const hide: THREE.Object3D[] = [this.group];\n    const reveal: THREE.Object3D[] = [];\n    for (const entry of this.attached.values()) {\n      hide.push(entry.root);\n      for (const target of entry.hideTargets) {\n        reveal.push(target);\n      }\n    }\n    return beginFaceMappingBaseFaceCaptureVisibility({ hide, reveal });\n  }\n\n  /**\n   * Test seam (#421): register a synthetic attached root without GLTF load.\n   * Production Auto Mapping never calls this.\n   */\n  attachSyntheticForFaceMappingCaptureTest(params: {\n    readonly instanceId: string;\n    readonly root: THREE.Object3D;\n    readonly hideTargets?: readonly THREE.Object3D[];\n  }): void {\n    this.detach(params.instanceId);\n    this.attached.set(params.instanceId, {\n      instanceId: params.instanceId,\n      root: params.root,\n      hideTargets: [...(params.hideTargets ?? [])],\n      generation: this.generation,\n    });\n  }\n\n  setUrlResolver(resolveUrl: ResolveRigidEquipmentUrl): void {\n    this.resolveUrl = resolveUrl;\n  }\n\n  bindAvatar(root: THREE.Object3D | null, analysis: AvatarRigAnalysisResult | null): void {\n    this.generation += 1;\n    this.loadTokens.clear();\n    this.clearAll(true);\n    this.avatarRoot = root;\n    this.analysis = analysis;\n    if (root) {\n      root.add(this.group);\n    }\n  }\n\n  /**\n   * Apply #158 visuals — only rigid+ready. Missing/incompatible skip silently.\n   */\n  async applyVisuals(visuals: readonly AvatarEquipmentVisual[]): Promise<void> {\n    if (this.disposed) return;\n    this.generation += 1;\n    const generation = this.generation;\n\n    const available = this.listAvailableAnchors();\n    const previous = [...this.attached.keys()];\n    const plan = planRigidEquipmentAttaches({\n      visuals,\n      previousInstanceIds: previous,\n      generation,\n      availableAnchors: available,\n    });\n\n    for (const instanceId of plan.detachInstanceIds) {\n      this.detach(instanceId);\n    }\n\n    await Promise.all(plan.attach.map((op) => this.attachOp(op, generation)));\n  }\n\n  dispose(): void {\n    if (this.disposed) return;\n    this.disposed = true;\n    this.loadTokens.clear();\n    this.clearAll(true);\n    for (const template of this.cache.values()) disposeObject3DGpuResources(template);\n    this.cache.clear();\n    this.group.removeFromParent();\n  }\n\n  private listAvailableAnchors(): Set<SagaTreeHumanoidAnchorId> {\n    const set = new Set<SagaTreeHumanoidAnchorId>();\n    const anchors = this.analysis?.rig.anchors;\n    if (!anchors) return set;\n    for (const [key, name] of Object.entries(anchors)) {\n      if (name) set.add(key as SagaTreeHumanoidAnchorId);\n    }\n    return set;\n  }\n\n  private findAnchorObject(anchor: SagaTreeHumanoidAnchorId): THREE.Object3D | null {\n    if (!this.avatarRoot || !this.analysis) return null;\n    const sourceName = this.analysis.rig.anchors[anchor];\n    if (!sourceName) return null;\n    let found: THREE.Object3D | null = null;\n    this.avatarRoot.traverse((obj) => {\n      if (found) return;\n      if (obj.name === sourceName) found = obj;\n    });\n    return found;\n  }\n\n  private async attachOp(op: RigidEquipmentAttachOp, generation: number): Promise<void> {\n    if (this.disposed || generation !== this.generation) return;\n    if (!parseItemModel3dAssetKey(op.assetKey)) return;\n\n    const token = (this.loadTokens.get(op.instanceId) ?? 0) + 1;\n    this.loadTokens.set(op.instanceId, token);\n\n    const anchorObj = this.findAnchorObject(op.anchor);\n    if (!anchorObj) return;\n\n    let template = this.cache.get(op.assetKey);\n    if (template) {\n      // Refresh LRU order on cache hit\n      this.cache.delete(op.assetKey);\n      this.cache.set(op.assetKey, template);\n    } else {\n      const resolved = await this.resolveUrl(op.assetKey);\n      const url = resolved && resolved.trim() ? resolved : resolveBuiltinEquipmentGlbUrl(op.assetKey);\n      if (this.disposed || generation !== this.generation || this.loadTokens.get(op.instanceId) !== token) {\n        return;\n      }\n      const safe = url ? normalizeSafeUrl(url) : undefined;\n      if (!safe) return;\n      try {\n        const gltf = await this.loader.loadAsync(safe);\n        if (this.disposed || generation !== this.generation || this.loadTokens.get(op.instanceId) !== token) {\n          disposeObject3DGpuResources(gltf.scene);\n          return;\n        }\n        template = gltf.scene;\n        this.cache.set(op.assetKey, template);\n        if (this.cache.size > MAX_CACHED_GLBS) {\n          const liveKeys = new Set<string>();\n          for (const entry of this.attached.values()) {\n            if (entry.cacheKey) liveKeys.add(entry.cacheKey);\n          }\n          for (const [key, val] of [...this.cache.entries()]) {\n            if (this.cache.size <= MAX_CACHED_GLBS) break;\n            if (key === op.assetKey || liveKeys.has(key)) continue;\n            this.cache.delete(key);\n            disposeObject3DGpuResources(val);\n          }\n        }\n      } catch {\n        return;\n      }\n    }\n\n    if (this.disposed || generation !== this.generation || this.loadTokens.get(op.instanceId) !== token) {\n      return;\n    }\n\n    this.detach(op.instanceId);\n\n    const clone = template.clone(true);\n    clone.name = `rigid-${op.instanceId}`;\n    clone.position.set(op.position[0], op.position[1], op.position[2]);\n    clone.rotation.set(op.rotationEuler[0], op.rotationEuler[1], op.rotationEuler[2]);\n    clone.scale.set(op.scale[0], op.scale[1], op.scale[2]);\n    anchorObj.add(clone);\n\n    const hideTargets = this.applyHideRegions(op.hideRegions);\n    this.attached.set(op.instanceId, {\n      instanceId: op.instanceId,\n      cacheKey: op.assetKey,\n      root: clone,\n      hideTargets,\n      generation,\n    });\n  }\n\n  private applyHideRegions(regions: readonly string[]): THREE.Object3D[] {\n    if (!this.avatarRoot) return [];\n    const targets: THREE.Object3D[] = [];\n    const hints = regions.filter((r) => r !== 'none').map((r) => r.toLowerCase());\n    if (hints.length === 0) return targets;\n\n    this.avatarRoot.traverse((obj) => {\n      const name = obj.name.toLowerCase();\n      if (!hints.some((hint) => name.includes(hint))) return;\n      if (!obj.visible) return;\n      obj.visible = false;\n      targets.push(obj);\n    });\n    return targets;\n  }\n\n  private detach(instanceId: string): void {\n    const entry = this.attached.get(instanceId);\n    if (!entry) return;\n    for (const target of entry.hideTargets) {\n      target.visible = true;\n    }\n    entry.root.removeFromParent();\n    // Do NOT dispose geometries/materials here: `.clone(true)` shares GPU buffers with `this.cache`.\n    this.attached.delete(instanceId);\n  }\n\n  private clearAll(restoreHide: boolean): void {\n    for (const id of [...this.attached.keys()]) {\n      if (!restoreHide) {\n        const entry = this.attached.get(id);\n        if (entry) entry.hideTargets = [];\n      }\n      this.detach(id);\n    }\n  }\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-secondary-motion-runtime.ts",
@@ -14721,43 +14753,43 @@
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
       "line": 330,
-      "endLine": 370,
-      "text": "export function resolveInventoryArmorOutfitId(item: {\n  id?: string;\n  name?: string;\n  category?: string;\n  tags?: readonly string[];\n}): string | null {\n  const cat = (item.category ?? '').trim().toLowerCase();\n  if (cat && NON_ARMOR_CATEGORIES.has(cat)) return null;\n\n  const exactId = (item.id ?? '').trim().toLowerCase();\n  if (exactId && Object.prototype.hasOwnProperty.call(CORE_ARMOR_ID_MAP, exactId)) {\n    return CORE_ARMOR_ID_MAP[exactId];\n  }\n\n  const hay = [item.id ?? '', item.name ?? '', ...(item.tags ?? [])]\n    .join(' ')\n    .toLowerCase();\n  if (!hay.trim()) return null;\n\n  if (/\\b(void[- ]?mantel|void[- ]?cloak)\\b/.test(hay)) return 'void-cloak';\n  if (/\\b(street[- ]?synth)\\b/.test(hay)) return 'street-synth';\n  if (/\\b(corpo[- ]?suit|corpo[- ]?anzug)\\b/.test(hay)) return 'corpo-suit';\n  if (/\\b(flight[- ]?suit|fluganzug)\\b/.test(hay)) return 'flight-suit';\n  if (/\\b(lab[- ]?coat|laborkittel)\\b/.test(hay)) return 'lab-coat';\n  if (/\\b(marine|exo[- ]?armor|power[- ]?armor|sci[- ]?fi[- ]?armor|raumrüstung|panzeranzug)\\b/.test(hay)) {\n    return 'marine-armor';\n  }\n  if (/\\b(plate|plattenrüstung|platten|kettenhemd|kettenrüstung|ritter|stahlrüstung|cuirass|brustpanzer)\\b/.test(hay)) {\n    return 'armor';\n  }\n  if (/\\b(leather|lederrüstung|lederwams|leder|brigandine|wams)\\b/.test(hay)) {\n    return 'leather';\n  }\n  if (/\\b(robe|magierrobe|mantel|cloak|gewand|tunic|tunika)\\b/.test(hay)) {\n    return 'robe';\n  }\n  if (cat === 'armor' || /\\b(armor|rüstung)\\b/.test(hay)) {\n    return 'armor';\n  }\n  return null;\n}"
+      "endLine": 371,
+      "text": "export function resolveInventoryArmorOutfitId(item: {\n  id?: string;\n  name?: string;\n  category?: string;\n  tags?: readonly string[];\n}): string | null {\n  const cat = (item.category ?? '').trim().toLowerCase();\n  if (cat && NON_ARMOR_CATEGORIES.has(cat)) return null;\n\n  const exactId = (item.id ?? '').trim().toLowerCase();\n  if (exactId.startsWith('hero.')) return null;\n  if (exactId && Object.prototype.hasOwnProperty.call(CORE_ARMOR_ID_MAP, exactId)) {\n    return CORE_ARMOR_ID_MAP[exactId];\n  }\n\n  const hay = [item.id ?? '', item.name ?? '', ...(item.tags ?? [])]\n    .join(' ')\n    .toLowerCase();\n  if (!hay.trim()) return null;\n\n  if (/\\b(void[- ]?mantel|void[- ]?cloak)\\b/.test(hay)) return 'void-cloak';\n  if (/\\b(street[- ]?synth)\\b/.test(hay)) return 'street-synth';\n  if (/\\b(corpo[- ]?suit|corpo[- ]?anzug)\\b/.test(hay)) return 'corpo-suit';\n  if (/\\b(flight[- ]?suit|fluganzug)\\b/.test(hay)) return 'flight-suit';\n  if (/\\b(lab[- ]?coat|laborkittel)\\b/.test(hay)) return 'lab-coat';\n  if (/\\b(marine|exo[- ]?armor|power[- ]?armor|sci[- ]?fi[- ]?armor|raumrüstung|panzeranzug)\\b/.test(hay)) {\n    return 'marine-armor';\n  }\n  if (/\\b(plate|plattenrüstung|platten|kettenhemd|kettenrüstung|ritter|stahlrüstung|cuirass|brustpanzer)\\b/.test(hay)) {\n    return 'armor';\n  }\n  if (/\\b(leather|lederrüstung|lederwams|leder|brigandine|wams)\\b/.test(hay)) {\n    return 'leather';\n  }\n  if (/\\b(robe|magierrobe|mantel|cloak|gewand|tunic|tunika)\\b/.test(hay)) {\n    return 'robe';\n  }\n  if (cat === 'armor' || /\\b(armor|rüstung)\\b/.test(hay)) {\n    return 'armor';\n  }\n  return null;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 372,
-      "endLine": 403,
+      "line": 373,
+      "endLine": 404,
       "text": "export function listAllShippedModularAssetSpecs(): readonly ModularTraitAssetSpec[] {\n  const out: ModularTraitAssetSpec[] = [];\n  for (const id of HAIR_IDS) {\n    const s = resolveModularTraitAssetSpec('hair', id);\n    if (s) out.push(s);\n  }\n  for (const id of BEARD_IDS) {\n    const s = resolveModularTraitAssetSpec('hair', id);\n    if (s) out.push(s);\n  }\n  for (const id of EYEBROW_IDS) {\n    const s = resolveModularTraitAssetSpec('hair', id);\n    if (s) out.push(s);\n  }\n  for (const id of Object.keys(OUTFIT_SPECS)) {\n    const s = resolveModularTraitAssetSpec('clothing', id);\n    if (s) out.push(s);\n  }\n  for (const id of HEAD_PROP_IDS) {\n    const s = resolveModularTraitAssetSpec('ears', id);\n    if (s) out.push(s);\n  }\n  for (const id of [...ACCESSORY_PROP_IDS, ...CYBERWARE_IDS]) {\n    const s = resolveModularTraitAssetSpec('accessory', id);\n    if (s) out.push(s);\n  }\n  for (const p of MODULAR_WARDROBE_PIECES) {\n    const s = resolveModularWardrobePieceSpec(p.slot, p.id);\n    if (s) out.push(s);\n  }\n  return out;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 405,
-      "endLine": 412,
+      "line": 406,
+      "endLine": 413,
       "text": "export function toTraitAssetKey(\n  groupId: AvatarTraitGroupId,\n  traitId: string,\n): TraitAssetKey | undefined {\n  const trimmed = traitId.trim();\n  if (!isAllowedTraitId(groupId, trimmed)) return undefined;\n  return `trait:${groupId}:${trimmed}`;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 414,
-      "endLine": 423,
+      "line": 415,
+      "endLine": 424,
       "text": "export function parseTraitAssetKey(\n  assetKey: string,\n): { groupId: AvatarTraitGroupId; traitId: string } | undefined {\n  const match = /^trait:(head|ears|hair|clothing|accessory):([a-z0-9-]+)$/.exec(assetKey.trim());\n  if (!match) return undefined;\n  const groupId = match[1] as AvatarTraitGroupId;\n  const traitId = match[2];\n  if (!isAllowedTraitId(groupId, traitId)) return undefined;\n  return { groupId, traitId };\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 425,
-      "endLine": 425,
+      "line": 426,
+      "endLine": 426,
       "text": "export type TraitThumbnailGroup = 'hair' | 'beard' | 'eyebrows' | 'ears' | 'clothing' | 'accessory';"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 427,
-      "endLine": 431,
+      "line": 428,
+      "endLine": 432,
       "text": "export function resolveTraitThumbnailUrl(group: TraitThumbnailGroup, traitId: string): string | null {\n  const clean = traitId.trim().toLowerCase();\n  if (!/^[a-z0-9-]+$/.test(clean)) return null;\n  return `/assets/avatars/thumbs/${group}/${clean}.webp`;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 433,
-      "endLine": 438,
+      "line": 434,
+      "endLine": 439,
       "text": "export function resolveTraitDisplayName(\n  groupId: AvatarTraitGroupId,\n  traitId: string,\n): string {\n  return getTraitOption(groupId, traitId)?.label ?? traitId;\n}"
     },
     {
@@ -17566,29 +17598,29 @@
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts",
-      "line": 261,
-      "endLine": 261,
+      "line": 262,
+      "endLine": 262,
       "name": "callback",
       "text": "(r) => r !== 'none'"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts",
-      "line": 261,
-      "endLine": 261,
+      "line": 262,
+      "endLine": 262,
       "name": "callback",
       "text": "(r) => r.toLowerCase()"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts",
-      "line": 264,
-      "endLine": 270,
+      "line": 265,
+      "endLine": 271,
       "name": "callback",
       "text": "(obj) => {\n      const name = obj.name.toLowerCase();\n      if (!hints.some((hint) => name.includes(hint))) return;\n      if (!obj.visible) return;\n      obj.visible = false;\n      targets.push(obj);\n    }"
     },
     {
       "path": "src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts",
-      "line": 266,
-      "endLine": 266,
+      "line": 267,
+      "endLine": 267,
       "name": "callback",
       "text": "(hint) => name.includes(hint)"
     },
@@ -20290,42 +20322,42 @@
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
       "line": 330,
-      "endLine": 370,
+      "endLine": 371,
       "name": "resolveInventoryArmorOutfitId",
-      "text": "export function resolveInventoryArmorOutfitId(item: {\n  id?: string;\n  name?: string;\n  category?: string;\n  tags?: readonly string[];\n}): string | null {\n  const cat = (item.category ?? '').trim().toLowerCase();\n  if (cat && NON_ARMOR_CATEGORIES.has(cat)) return null;\n\n  const exactId = (item.id ?? '').trim().toLowerCase();\n  if (exactId && Object.prototype.hasOwnProperty.call(CORE_ARMOR_ID_MAP, exactId)) {\n    return CORE_ARMOR_ID_MAP[exactId];\n  }\n\n  const hay = [item.id ?? '', item.name ?? '', ...(item.tags ?? [])]\n    .join(' ')\n    .toLowerCase();\n  if (!hay.trim()) return null;\n\n  if (/\\b(void[- ]?mantel|void[- ]?cloak)\\b/.test(hay)) return 'void-cloak';\n  if (/\\b(street[- ]?synth)\\b/.test(hay)) return 'street-synth';\n  if (/\\b(corpo[- ]?suit|corpo[- ]?anzug)\\b/.test(hay)) return 'corpo-suit';\n  if (/\\b(flight[- ]?suit|fluganzug)\\b/.test(hay)) return 'flight-suit';\n  if (/\\b(lab[- ]?coat|laborkittel)\\b/.test(hay)) return 'lab-coat';\n  if (/\\b(marine|exo[- ]?armor|power[- ]?armor|sci[- ]?fi[- ]?armor|raumrüstung|panzeranzug)\\b/.test(hay)) {\n    return 'marine-armor';\n  }\n  if (/\\b(plate|plattenrüstung|platten|kettenhemd|kettenrüstung|ritter|stahlrüstung|cuirass|brustpanzer)\\b/.test(hay)) {\n    return 'armor';\n  }\n  if (/\\b(leather|lederrüstung|lederwams|leder|brigandine|wams)\\b/.test(hay)) {\n    return 'leather';\n  }\n  if (/\\b(robe|magierrobe|mantel|cloak|gewand|tunic|tunika)\\b/.test(hay)) {\n    return 'robe';\n  }\n  if (cat === 'armor' || /\\b(armor|rüstung)\\b/.test(hay)) {\n    return 'armor';\n  }\n  return null;\n}"
+      "text": "export function resolveInventoryArmorOutfitId(item: {\n  id?: string;\n  name?: string;\n  category?: string;\n  tags?: readonly string[];\n}): string | null {\n  const cat = (item.category ?? '').trim().toLowerCase();\n  if (cat && NON_ARMOR_CATEGORIES.has(cat)) return null;\n\n  const exactId = (item.id ?? '').trim().toLowerCase();\n  if (exactId.startsWith('hero.')) return null;\n  if (exactId && Object.prototype.hasOwnProperty.call(CORE_ARMOR_ID_MAP, exactId)) {\n    return CORE_ARMOR_ID_MAP[exactId];\n  }\n\n  const hay = [item.id ?? '', item.name ?? '', ...(item.tags ?? [])]\n    .join(' ')\n    .toLowerCase();\n  if (!hay.trim()) return null;\n\n  if (/\\b(void[- ]?mantel|void[- ]?cloak)\\b/.test(hay)) return 'void-cloak';\n  if (/\\b(street[- ]?synth)\\b/.test(hay)) return 'street-synth';\n  if (/\\b(corpo[- ]?suit|corpo[- ]?anzug)\\b/.test(hay)) return 'corpo-suit';\n  if (/\\b(flight[- ]?suit|fluganzug)\\b/.test(hay)) return 'flight-suit';\n  if (/\\b(lab[- ]?coat|laborkittel)\\b/.test(hay)) return 'lab-coat';\n  if (/\\b(marine|exo[- ]?armor|power[- ]?armor|sci[- ]?fi[- ]?armor|raumrüstung|panzeranzug)\\b/.test(hay)) {\n    return 'marine-armor';\n  }\n  if (/\\b(plate|plattenrüstung|platten|kettenhemd|kettenrüstung|ritter|stahlrüstung|cuirass|brustpanzer)\\b/.test(hay)) {\n    return 'armor';\n  }\n  if (/\\b(leather|lederrüstung|lederwams|leder|brigandine|wams)\\b/.test(hay)) {\n    return 'leather';\n  }\n  if (/\\b(robe|magierrobe|mantel|cloak|gewand|tunic|tunika)\\b/.test(hay)) {\n    return 'robe';\n  }\n  if (cat === 'armor' || /\\b(armor|rüstung)\\b/.test(hay)) {\n    return 'armor';\n  }\n  return null;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 372,
-      "endLine": 403,
+      "line": 373,
+      "endLine": 404,
       "name": "listAllShippedModularAssetSpecs",
       "text": "export function listAllShippedModularAssetSpecs(): readonly ModularTraitAssetSpec[] {\n  const out: ModularTraitAssetSpec[] = [];\n  for (const id of HAIR_IDS) {\n    const s = resolveModularTraitAssetSpec('hair', id);\n    if (s) out.push(s);\n  }\n  for (const id of BEARD_IDS) {\n    const s = resolveModularTraitAssetSpec('hair', id);\n    if (s) out.push(s);\n  }\n  for (const id of EYEBROW_IDS) {\n    const s = resolveModularTraitAssetSpec('hair', id);\n    if (s) out.push(s);\n  }\n  for (const id of Object.keys(OUTFIT_SPECS)) {\n    const s = resolveModularTraitAssetSpec('clothing', id);\n    if (s) out.push(s);\n  }\n  for (const id of HEAD_PROP_IDS) {\n    const s = resolveModularTraitAssetSpec('ears', id);\n    if (s) out.push(s);\n  }\n  for (const id of [...ACCESSORY_PROP_IDS, ...CYBERWARE_IDS]) {\n    const s = resolveModularTraitAssetSpec('accessory', id);\n    if (s) out.push(s);\n  }\n  for (const p of MODULAR_WARDROBE_PIECES) {\n    const s = resolveModularWardrobePieceSpec(p.slot, p.id);\n    if (s) out.push(s);\n  }\n  return out;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 405,
-      "endLine": 412,
+      "line": 406,
+      "endLine": 413,
       "name": "toTraitAssetKey",
       "text": "export function toTraitAssetKey(\n  groupId: AvatarTraitGroupId,\n  traitId: string,\n): TraitAssetKey | undefined {\n  const trimmed = traitId.trim();\n  if (!isAllowedTraitId(groupId, trimmed)) return undefined;\n  return `trait:${groupId}:${trimmed}`;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 414,
-      "endLine": 423,
+      "line": 415,
+      "endLine": 424,
       "name": "parseTraitAssetKey",
       "text": "export function parseTraitAssetKey(\n  assetKey: string,\n): { groupId: AvatarTraitGroupId; traitId: string } | undefined {\n  const match = /^trait:(head|ears|hair|clothing|accessory):([a-z0-9-]+)$/.exec(assetKey.trim());\n  if (!match) return undefined;\n  const groupId = match[1] as AvatarTraitGroupId;\n  const traitId = match[2];\n  if (!isAllowedTraitId(groupId, traitId)) return undefined;\n  return { groupId, traitId };\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 427,
-      "endLine": 431,
+      "line": 428,
+      "endLine": 432,
       "name": "resolveTraitThumbnailUrl",
       "text": "export function resolveTraitThumbnailUrl(group: TraitThumbnailGroup, traitId: string): string | null {\n  const clean = traitId.trim().toLowerCase();\n  if (!/^[a-z0-9-]+$/.test(clean)) return null;\n  return `/assets/avatars/thumbs/${group}/${clean}.webp`;\n}"
     },
     {
       "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-      "line": 433,
-      "endLine": 438,
+      "line": 434,
+      "endLine": 439,
       "name": "resolveTraitDisplayName",
       "text": "export function resolveTraitDisplayName(\n  groupId: AvatarTraitGroupId,\n  traitId: string,\n): string {\n  return getTraitOption(groupId, traitId)?.label ?? traitId;\n}"
     },

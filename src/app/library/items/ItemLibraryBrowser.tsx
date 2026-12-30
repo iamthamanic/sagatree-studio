@@ -181,7 +181,7 @@ export function ItemLibraryBrowser({
               library.hasActiveFilters
                 ? t('libraryItems.items.browser.countFiltered', {
                     filtered: library.filteredItems.length,
-                    total: library.items.length,
+                    total: library.visiblePoolCount,
                   })
                 : library.filteredItems.length === 1
                   ? t('libraryItems.items.browser.countOne', { count: library.filteredItems.length })

@@ -237,7 +237,7 @@ const AIBERTO_POSE_TERMS = new Set([
 ]);
 
 // Known seeded SagaTree Native item names (DB content, not UI chrome).
-const SEEDED_ITEM_NAME_SNIPPET_RE = /(Leichte Rüstung|Erste-Hilfe-Set|d8\+2 Karte SagaTree Native|Actions for Karte)/;
+const SEEDED_ITEM_NAME_SNIPPET_RE = /(Leichte Rüstung|Erste-Hilfe-Set|Erste-Hilfe-Koffer|d8\+2 Karte SagaTree Native|Actions for Karte)/;
 
 // Exclude intentionally neutral/German labels or proper names where applicable
 const IGNORE_PATTERNS: readonly RegExp[] = [

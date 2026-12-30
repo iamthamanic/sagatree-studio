@@ -11,6 +11,7 @@ import {
   buildPackMembershipIndex,
   filterItemLibraryCatalog,
   hasActiveItemLibraryFilters,
+  isItemRuleTemplate,
   listItemPacks,
   type ItemLibraryFilters,
 } from '../../../domains/items';
@@ -23,6 +24,7 @@ export interface UseItemLibraryOptions {
 
 export interface UseItemLibraryResult {
   items: ItemDefinition[];
+  visiblePoolCount: number;
   filteredItems: ItemDefinition[];
   isLoading: boolean;
   error: string | null;
@@ -77,6 +79,11 @@ export function useItemLibrary(options: UseItemLibraryOptions = {}): UseItemLibr
       });
   }, [enabled, reloadToken]);
 
+  const showTemplates = filters.includeRuleTemplates || filters.sources.includes('core');
+  const visiblePoolCount = showTemplates
+    ? items.length
+    : items.filter((item) => !isItemRuleTemplate(item)).length;
+
   const filteredItems = filterItemLibraryCatalog(
     items,
     searchQuery,
@@ -91,6 +98,7 @@ export function useItemLibrary(options: UseItemLibraryOptions = {}): UseItemLibr
 
   return {
     items,
+    visiblePoolCount,
     filteredItems,
     isLoading,
     error,

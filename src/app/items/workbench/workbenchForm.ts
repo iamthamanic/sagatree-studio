@@ -11,10 +11,13 @@ import type {
 import type {
   ItemCapability,
   ItemContext,
+  ItemDyeZone,
+  ItemInteractionKind,
   ItemKindKey,
   ItemRole,
   ItemSettingTag,
   ItemTechLevel,
+  ItemWearableSlot,
 } from '../../../domains/items';
 import type { ItemDefinitionDraft } from '../../../infrastructure/inventory/item-catalog-service';
 import {
@@ -39,6 +42,11 @@ export interface WorkbenchFormState {
   contexts: ItemContext[];
   capabilities: ItemCapability[];
   roles: ItemRole[];
+  interactionKind: ItemInteractionKind | '';
+  wearableSlot: ItemWearableSlot | '';
+  dyeable: boolean;
+  dyeDefaultHex: string;
+  dyeZones: ItemDyeZone[];
   load: 0 | 1 | 2 | 3;
   cost: 0 | 1 | 2 | 3 | 4 | 5;
   stackLimit: number;
@@ -58,6 +66,8 @@ export interface WorkbenchFormState {
 }
 
 export type WorkbenchTypeEntry = (typeof WORKBENCH_TYPE_ENTRIES)[number];
+
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 function parseTraits(raw: string): string[] {
   return raw
@@ -81,6 +91,11 @@ export function emptyWorkbenchForm(entry?: WorkbenchTypeEntry): WorkbenchFormSta
     contexts: [],
     capabilities: [],
     roles: [],
+    interactionKind: '',
+    wearableSlot: '',
+    dyeable: false,
+    dyeDefaultHex: '',
+    dyeZones: [],
     load: 1,
     cost: 1,
     stackLimit: type === 'container' ? 1 : 1,
@@ -114,6 +129,11 @@ export function formFromDefinition(
   base.contexts = [...(definition.contexts ?? [])];
   base.capabilities = [...(definition.capabilities ?? [])];
   base.roles = [...(definition.roles ?? [])];
+  base.interactionKind = definition.interactionKind ?? '';
+  base.wearableSlot = definition.wearableSlot ?? '';
+  base.dyeable = definition.dyeProfile?.dyeable === true;
+  base.dyeDefaultHex = definition.dyeProfile?.defaultHex ?? '';
+  base.dyeZones = [...(definition.dyeProfile?.zones ?? [])];
   base.load = definition.load;
   base.cost = definition.cost;
   base.stackLimit = definition.stackLimit;
@@ -173,6 +193,11 @@ export function preserveSharedFields(
     contexts: previous.contexts,
     capabilities: previous.capabilities,
     roles: previous.roles,
+    interactionKind: previous.interactionKind,
+    wearableSlot: previous.wearableSlot,
+    dyeable: previous.dyeable,
+    dyeDefaultHex: previous.dyeDefaultHex,
+    dyeZones: previous.dyeZones,
     load: previous.load,
     cost: previous.cost,
     availability: previous.availability,
@@ -224,6 +249,7 @@ export function buildWorkbenchDraft(
     stackLimit: form.type === 'container' ? 1 : form.stackLimit,
     kindKey: form.kindKey,
     origin: form.availability === 'world' ? 'world' : 'personal',
+    isRuleTemplate: false,
   };
 
   if (form.settingTags.length > 0) draft.settingTags = [...form.settingTags];
@@ -231,6 +257,21 @@ export function buildWorkbenchDraft(
   if (form.contexts.length > 0) draft.contexts = [...form.contexts];
   if (form.capabilities.length > 0) draft.capabilities = [...form.capabilities];
   if (form.roles.length > 0) draft.roles = [...form.roles];
+  if (form.interactionKind) draft.interactionKind = form.interactionKind;
+  if (form.wearableSlot) draft.wearableSlot = form.wearableSlot;
+  const trimmedHex = form.dyeDefaultHex.trim();
+  if (trimmedHex && !HEX_COLOR_RE.test(trimmedHex)) {
+    return t
+      ? t('libraryItems.itemWorkbench.validation.dyeHex')
+      : 'Farbcode muss das Format #RRGGBB haben.';
+  }
+  if (form.dyeable || trimmedHex || form.dyeZones.length > 0) {
+    draft.dyeProfile = {
+      dyeable: form.dyeable,
+      ...(trimmedHex ? { defaultHex: trimmedHex.toUpperCase() } : {}),
+      ...(form.dyeZones.length > 0 ? { zones: [...form.dyeZones] } : {}),
+    };
+  }
 
   if (form.type === 'weapon') {
     const damageType = form.damageType.trim().slice(0, 40) || 'Kinetisch';

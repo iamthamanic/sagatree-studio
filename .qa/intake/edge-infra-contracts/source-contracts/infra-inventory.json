@@ -13,7 +13,7 @@
     },
     {
       "path": "src/infrastructure/inventory/inventory-persistence.ts",
-      "sha256": "f62a29cc17219f2c455155f3f0a0e3fe14ca6838ac3d43df7fa19f3578773357"
+      "sha256": "5f2a560d1538ab72f24fb4a6742709444b8a0a13a26cc0a301b735569cc958b8"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
@@ -59,7 +59,7 @@
     },
     {
       "path": "src/domains/character/avatar/inventory-avatar-bridge.ts",
-      "sha256": "deaec5465820b53ba621657ce82a659d0c662badef0e522ffdacd32f1cd7cf26"
+      "sha256": "7eb5b722714fe3e3ed651ce13af6e59bfe16c31022c1e24b5021fa41ae647500"
     },
     {
       "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
@@ -91,7 +91,7 @@
     },
     {
       "path": "src/domains/character/inventory-v2/catalog.ts",
-      "sha256": "9f5ecd6bd28dfbf8e8c32d524d3b591e4e2c0c2b77c421af20ac6568b590ecee"
+      "sha256": "60d8dcc83bf535993ce4e7a515db45dc1326e238a6d7405eb02f937b994a4ed9"
     },
     {
       "path": "src/domains/character/inventory-v2/core-catalog.ts",
@@ -99,15 +99,15 @@
     },
     {
       "path": "src/domains/character/inventory-v2/hero-modular-catalog.ts",
-      "sha256": "4dcc4d8d2337aa022f2021f115be6e34f2092ae7aca0e964cf89d8b12d98e83b"
+      "sha256": "c267cc497d74077174705a9393988400705e73215078b1fa0e652d61c775317d"
     },
     {
       "path": "src/domains/character/inventory-v2/index.ts",
-      "sha256": "bc9557ec3599455023edad3176b989c8fa945be4e3a8efba63b6a8ad9daa215b"
+      "sha256": "19057539453468dd0a36440cadb39cfcd4b3879f817da4a2da747bf5069a0764"
     },
     {
       "path": "src/domains/character/inventory-v2/migrate-legacy.ts",
-      "sha256": "25dbe6979d3f16380078fcedfbe9dc132a93bfece2474b868181a636189bf11c"
+      "sha256": "f0a0058affc819a4a5ce6cead392567b872584a86de661ad0c2b2bf4974f41b6"
     },
     {
       "path": "src/domains/character/inventory-v2/operations.ts",
@@ -119,7 +119,7 @@
     },
     {
       "path": "src/domains/character/inventory-v2/state.ts",
-      "sha256": "c78ffa8a34d754fcfa444f587d1ae8457b1cfbbbea8d80e205f5b964b05de775"
+      "sha256": "ae78277b9feed71056ce0b42132456fd42665ad3998fd347b09f0f444fb2026d"
     },
     {
       "path": "src/domains/character/inventory-v2/types.ts",
@@ -127,7 +127,7 @@
     },
     {
       "path": "src/domains/character/inventory-v2/validation.ts",
-      "sha256": "c957e5604d56af5dd287adc1b061168ec6715131ea5c0fdf56489df0d122061b"
+      "sha256": "5bbaf60a343688c5fe13c5a3a152c1cb818cb748f29aeb25014498c1ca8ead02"
     },
     {
       "path": "src/domains/items/assets.ts",
@@ -135,11 +135,11 @@
     },
     {
       "path": "src/domains/items/definition.ts",
-      "sha256": "e47891149c62504d1ff96fb38e6a86ca26bf2e9a52795b7cd876a66b90c78b4a"
+      "sha256": "d32629e228c9fc2644fed22dead05cbfa3f3137b7c01175fb80ca43b29dc9c17"
     },
     {
       "path": "src/domains/items/fork.ts",
-      "sha256": "6123d90663a24b1af0dd583a601cb491799137ef4ae894b0e2bf3d5643fb8b76"
+      "sha256": "6440d39ce6dd7b350936e7683b31094b5699c16d8375c8b53758053394660e38"
     },
     {
       "path": "src/domains/items/icon-assets.ts",
@@ -147,11 +147,11 @@
     },
     {
       "path": "src/domains/items/index.ts",
-      "sha256": "f0bf801bd99a13014598868bcd1def1c03e1a2dcab208f5b7fdb0d8b9bd89b48"
+      "sha256": "0799d418f1b494a5ab4ef485bd30e2f447c918bf9f0d2b0bf156d687149dd0e4"
     },
     {
       "path": "src/domains/items/library-query.ts",
-      "sha256": "513d0d38b0531a58c25f9f680f4887f6e667d0594fa2c05bb4908179b34d8f83"
+      "sha256": "57f4db7917e453ce007afac8b34a32d821f254d0673e33f01f9ff10b71642580"
     },
     {
       "path": "src/domains/items/model3d-assets.ts",
@@ -159,7 +159,7 @@
     },
     {
       "path": "src/domains/items/normalize.ts",
-      "sha256": "a744b1c59a69bb830df9ef59d27c383eeeaccf1849def7c6619228657e8e436a"
+      "sha256": "fb2f502996447402758c8258e29d042eaacd8f65e9f2603482c0210ebc1d8d04"
     },
     {
       "path": "src/domains/items/pack.ts",
@@ -167,11 +167,11 @@
     },
     {
       "path": "src/domains/items/packs/build-standard-item.ts",
-      "sha256": "1c2654f0e7980b409762995fe9025649f9cc2bd5324df3a6d50dd4642bdfe569"
+      "sha256": "2a1e5d1be8c243ca648cc0d93a182cddaac5fb95f1b69bfcd16defeca9e19127"
     },
     {
       "path": "src/domains/items/packs/contemporary-basic.ts",
-      "sha256": "c72535324491133bc1331abd5fb050d6c328f2177976b8d76f39b2438118f1c1"
+      "sha256": "784cedfa4648b1e8392efdb96b5323c0b56f27439ca6b987e97e2704cfbefffe"
     },
     {
       "path": "src/domains/items/packs/context-packs.ts",
@@ -183,7 +183,7 @@
     },
     {
       "path": "src/domains/items/packs/fantasy-basic.ts",
-      "sha256": "0d18e6a46d5d0603b66eade2eaa92f56a0531ad0e71dc1361bfca6cb4f507c2a"
+      "sha256": "afc389722e734df2bfe7d756387eb221a2d7137c4d9acea0244c291c436e43d5"
     },
     {
       "path": "src/domains/items/packs/index.ts",
@@ -191,7 +191,7 @@
     },
     {
       "path": "src/domains/items/packs/scifi-basic.ts",
-      "sha256": "6bfed5584dfaabcbc1ce6c323ebd6d9ababc286e9a94d77106c8355667379333"
+      "sha256": "c23c12957c30563e47f98e972d8e3225cc74ddc1e8f714af1001be8c01586be3"
     },
     {
       "path": "src/domains/items/payload.ts",
@@ -199,11 +199,11 @@
     },
     {
       "path": "src/domains/items/taxonomy.ts",
-      "sha256": "fa58dde95e4f9fa424244137f845ee4dbf8ae77d3e4e3ec1d114b74b1debc54a"
+      "sha256": "bcb214621ad07ec084ad6eae6a3f204a0388a4514d013d31a7ad77e2fd02510b"
     },
     {
       "path": "src/domains/items/validate.ts",
-      "sha256": "3ad0170cce5d6cd27889eecf9752c707c19680e28ccdf493d71851bffbab4524"
+      "sha256": "9f0ec890c76e5d0207463ded01fe9d007370b374eaed35155003093f30eb6928"
     },
     {
       "path": "src/domains/items/world-catalog.ts",
@@ -1295,40 +1295,40 @@
       "kind": "TypeAliasDeclaration",
       "name": "CatalogDefinitionStatus",
       "path": "src/domains/character/inventory-v2/catalog.ts",
-      "line": 43,
-      "endLine": 43,
+      "line": 50,
+      "endLine": 50,
       "text": "export type CatalogDefinitionStatus = 'active' | 'archived';"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "WorldProfileBinding",
       "path": "src/domains/character/inventory-v2/catalog.ts",
-      "line": 46,
-      "endLine": 51,
+      "line": 53,
+      "endLine": 58,
       "text": "export interface WorldProfileBinding {\n  /** World profile bound by the adventure the character is attached to. */\n  adventureWorldProfileId?: string | null;\n  /** World profile bound by the character itself. */\n  characterWorldProfileId?: string | null;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "CatalogDefinitionRecord",
       "path": "src/domains/character/inventory-v2/catalog.ts",
-      "line": 54,
-      "endLine": 63,
+      "line": 61,
+      "endLine": 70,
       "text": "export interface CatalogDefinitionRecord {\n  definition: ItemDefinition;\n  status: CatalogDefinitionStatus;\n  /** Immutable public item id (IT-XXXXX) when persisted. */\n  publicId?: string | null;\n  /** Set exactly for `world` definitions. */\n  worldProfileId?: string | null;\n  /** Set for `personal` definitions; the authenticated owner. */\n  ownerUserId?: string | null;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "CatalogVisibilityContext",
       "path": "src/domains/character/inventory-v2/catalog.ts",
-      "line": 66,
-      "endLine": 69,
+      "line": 73,
+      "endLine": 76,
       "text": "export interface CatalogVisibilityContext {\n  userId: string;\n  effectiveWorldProfileId: string | null;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "CatalogMutationContext",
       "path": "src/domains/character/inventory-v2/catalog.ts",
-      "line": 75,
-      "endLine": 79,
+      "line": 82,
+      "endLine": 86,
       "text": "export interface CatalogMutationContext {\n  userId: string;\n  /** World profiles the caller may edit. Empty ⇒ no World writes. */\n  editableWorldProfileIds: readonly string[];\n}"
     },
     {
@@ -1519,8 +1519,8 @@
       "kind": "InterfaceDeclaration",
       "name": "NormalizationContext",
       "path": "src/domains/character/inventory-v2/validation.ts",
-      "line": 268,
-      "endLine": 274,
+      "line": 269,
+      "endLine": 275,
       "text": "interface NormalizationContext {\n  instances: Record<string, ItemInstance>;\n  claimed: Set<string>;\n  repairs: InventoryInvariantFinding[];\n  unresolved: string[];\n  lookup: ItemDefinitionLookup;\n}"
     },
     {
@@ -1573,11 +1573,19 @@
     },
     {
       "kind": "InterfaceDeclaration",
+      "name": "ItemDyeProfile",
+      "path": "src/domains/items/definition.ts",
+      "line": 33,
+      "endLine": 37,
+      "text": "export interface ItemDyeProfile {\n  dyeable: boolean;\n  defaultHex?: string;\n  zones?: ItemDyeZone[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
       "name": "ItemDefinition",
       "path": "src/domains/items/definition.ts",
-      "line": 36,
-      "endLine": 78,
-      "text": "export interface ItemDefinition extends ItemMechanics {\n  /** Stable catalog id, e.g. `core:shortsword`. */\n  id: string;\n  /**\n   * Immutable public item id (IT-XXXXX). Persisted Personal/World rows get it\n   * from the DB trigger; Core/builtin Library rows may carry a derived stable id.\n   * Never stored inside the JSON payload.\n   */\n  publicId?: string;\n  scope: ItemDefinitionScope;\n  name: string;\n  description: string;\n  type: InventoryItemType;\n  load: ItemLoad;\n  cost: ItemCost;\n  /** Maximum units per stack; `1` means non-stackable. */\n  stackLimit: number;\n  requirements?: ItemRequirements;\n  /** Equipment positions this definition may occupy. Absent/empty = not equippable. */\n  equipSlots?: EquipmentSlot[];\n  /** A two-handed item is one instance occupying both hand references. */\n  twoHanded?: boolean;\n  /** Capacity positions of a container definition; required when `type === 'container'`. */\n  containerCapacity?: number;\n  /** Future-facing visual metadata. Library/Inventory use assetKey only — never model3d. */\n  iconKey?: string;\n  assetKey?: string;\n  /** Optional Workbench 3D GLB key (`model3d:{uuid}`). Display-only; not used as thumbnail. */\n  model3d?: string;\n\n  /** Semantic kind — may diverge from `type` (e.g. kindKey=device with type=tool). */\n  kindKey?: ItemKindKey;\n  /** Setting filters/recommendations; not a usage ban. */\n  settingTags?: ItemSettingTag[];\n  techLevel?: ItemTechLevel;\n  contexts?: ItemContext[];\n  capabilities?: ItemCapability[];\n  roles?: ItemRole[];\n  /** Provenance; Core catalog normalizes to `core-archetype`. */\n  origin?: ItemOrigin;\n  /** Optional parent archetype id — reference only, no runtime inheritance. */\n  basedOnDefinitionId?: string;\n}"
+      "line": 46,
+      "endLine": 98,
+      "text": "export interface ItemDefinition extends ItemMechanics {\n  /** Stable catalog id, e.g. `core:shortsword`. */\n  id: string;\n  /**\n   * Immutable public item id (IT-XXXXX). Persisted Personal/World rows get it\n   * from the DB trigger; Core/builtin Library rows may carry a derived stable id.\n   * Never stored inside the JSON payload.\n   */\n  publicId?: string;\n  scope: ItemDefinitionScope;\n  name: string;\n  description: string;\n  type: InventoryItemType;\n  load: ItemLoad;\n  cost: ItemCost;\n  /** Maximum units per stack; `1` means non-stackable. */\n  stackLimit: number;\n  requirements?: ItemRequirements;\n  /** Equipment positions this definition may occupy. Absent/empty = not equippable. */\n  equipSlots?: EquipmentSlot[];\n  /** A two-handed item is one instance occupying both hand references. */\n  twoHanded?: boolean;\n  /** Capacity positions of a container definition; required when `type === 'container'`. */\n  containerCapacity?: number;\n  /** Future-facing visual metadata. Library/Inventory use assetKey only — never model3d. */\n  iconKey?: string;\n  assetKey?: string;\n  /** Optional Workbench 3D GLB key (`model3d:{uuid}`). Display-only; not used as thumbnail. */\n  model3d?: string;\n\n  /** Semantic kind — may diverge from `type` (e.g. kindKey=device with type=tool). */\n  kindKey?: ItemKindKey;\n  /** Setting filters/recommendations; not a usage ban. */\n  settingTags?: ItemSettingTag[];\n  techLevel?: ItemTechLevel;\n  contexts?: ItemContext[];\n  capabilities?: ItemCapability[];\n  roles?: ItemRole[];\n  /** Provenance; Core catalog normalizes to `core-archetype`. */\n  origin?: ItemOrigin;\n  /** Optional parent archetype id — reference only, no runtime inheritance. */\n  basedOnDefinitionId?: string;\n  /** Marks abstract mechanical Core rule templates hidden from default player Library view. */\n  isRuleTemplate?: boolean;\n  /** Connects setting equivalents (Fantasy ↔ Contemporary ↔ Sci-Fi), e.g. `heal_consumable`. */\n  equivalenceGroupId?: string;\n  /** Base physical interaction profile for animations, sockets, and UI chips. */\n  interactionKind?: ItemInteractionKind;\n  /** 13-slot wearable/carry category for clean clothing and gear filtering. */\n  wearableSlot?: ItemWearableSlot;\n  /** Optional Solavis color-zone dye preparation metadata. */\n  dyeProfile?: ItemDyeProfile;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -1615,17 +1623,17 @@
       "kind": "TypeAliasDeclaration",
       "name": "LibraryItemSource",
       "path": "src/domains/items/library-query.ts",
-      "line": 19,
-      "endLine": 19,
+      "line": 21,
+      "endLine": 21,
       "text": "export type LibraryItemSource = 'core' | 'standard' | 'personal' | 'world';"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "ItemLibraryFilters",
       "path": "src/domains/items/library-query.ts",
-      "line": 21,
-      "endLine": 27,
-      "text": "export interface ItemLibraryFilters {\n  kinds: readonly ItemKindKey[];\n  settings: readonly ItemSettingTag[];\n  contexts: readonly ItemContext[];\n  sources: readonly LibraryItemSource[];\n  packIds: readonly string[];\n}"
+      "line": 23,
+      "endLine": 33,
+      "text": "export interface ItemLibraryFilters {\n  kinds: readonly ItemKindKey[];\n  wearableSlots: readonly ItemWearableSlot[];\n  settings: readonly ItemSettingTag[];\n  contexts: readonly ItemContext[];\n  sources: readonly LibraryItemSource[];\n  packIds: readonly string[];\n  interactions: readonly ItemInteractionKind[];\n  /** Show abstract mechanical Core rule templates (default false). */\n  includeRuleTemplates: boolean;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -1679,9 +1687,9 @@
       "kind": "InterfaceDeclaration",
       "name": "StandardItemInput",
       "path": "src/domains/items/packs/build-standard-item.ts",
-      "line": 28,
-      "endLine": 58,
-      "text": "export interface StandardItemInput {\n  id: string;\n  name: string;\n  description: string;\n  settingTags: readonly ItemSettingTag[];\n  techLevel: ItemTechLevel;\n  contexts?: readonly ItemContext[];\n  capabilities?: readonly ItemCapability[];\n  roles?: readonly ItemRole[];\n  kindKey?: ItemKindKey;\n  /** When set, mechanical fields are copied from CORE_MECHANIC_SNAPSHOTS. */\n  basedOnDefinitionId?: string;\n  /** Required when basedOnDefinitionId is absent (narrative-only item). */\n  type?: InventoryItemType;\n  load?: ItemLoad;\n  cost?: ItemCost;\n  stackLimit?: number;\n  requirements?: ItemRequirements;\n  equipSlots?: EquipmentSlot[];\n  twoHanded?: boolean;\n  containerCapacity?: number;\n  damage?: string;\n  damageType?: string;\n  protection?: ItemDefinition['protection'];\n  traits?: string[];\n  /**\n   * Static SVG slug under `/assets/items/{iconKey}.svg`.\n   * Defaults to definition id with dots → hyphens (`builtin.fantasy.longsword` → `builtin-fantasy-longsword`).\n   */\n  iconKey?: string;\n}"
+      "line": 30,
+      "endLine": 70,
+      "text": "export interface StandardItemInput {\n  id: string;\n  name: string;\n  description: string;\n  settingTags: readonly ItemSettingTag[];\n  techLevel: ItemTechLevel;\n  contexts?: readonly ItemContext[];\n  capabilities?: readonly ItemCapability[];\n  roles?: readonly ItemRole[];\n  kindKey?: ItemKindKey;\n  /** Connects setting equivalents (Fantasy ↔ Contemporary ↔ Sci-Fi). */\n  equivalenceGroupId?: string;\n  /** Base physical interaction profile. */\n  interactionKind?: ItemInteractionKind;\n  /** 13-slot wearable/carry category for Library filtering. */\n  wearableSlot?: ItemWearableSlot;\n  /** Optional Solavis color-zone dye preparation metadata. */\n  dyeProfile?: ItemDyeProfile;\n  /** Optional stable 3D asset key (e.g. `wearable:mira-petrol-coat`, `item:mira-dagger`). */\n  assetKey?: string;\n  /** When set, mechanical fields are copied from CORE_MECHANIC_SNAPSHOTS. */\n  basedOnDefinitionId?: string;\n  /** Required when basedOnDefinitionId is absent (narrative-only item). */\n  type?: InventoryItemType;\n  load?: ItemLoad;\n  cost?: ItemCost;\n  stackLimit?: number;\n  requirements?: ItemRequirements;\n  equipSlots?: EquipmentSlot[];\n  twoHanded?: boolean;\n  containerCapacity?: number;\n  damage?: string;\n  damageType?: string;\n  protection?: ItemDefinition['protection'];\n  traits?: string[];\n  /**\n   * Static SVG slug under `/assets/items/{iconKey}.svg`.\n   * Defaults to definition id with dots → hyphens (`builtin.fantasy.longsword` → `builtin-fantasy-longsword`).\n   */\n  iconKey?: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
@@ -1757,10 +1765,34 @@
     },
     {
       "kind": "TypeAliasDeclaration",
+      "name": "ItemInteractionKind",
+      "path": "src/domains/items/taxonomy.ts",
+      "line": 123,
+      "endLine": 123,
+      "text": "export type ItemInteractionKind = (typeof ITEM_INTERACTION_KINDS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemWearableSlot",
+      "path": "src/domains/items/taxonomy.ts",
+      "line": 142,
+      "endLine": 142,
+      "text": "export type ItemWearableSlot = (typeof ITEM_WEARABLE_SLOTS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemDyeZone",
+      "path": "src/domains/items/taxonomy.ts",
+      "line": 147,
+      "endLine": 147,
+      "text": "export type ItemDyeZone = (typeof ITEM_DYE_ZONES)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
       "name": "ItemDefinitionMetadataValidation",
       "path": "src/domains/items/validate.ts",
-      "line": 21,
-      "endLine": 23,
+      "line": 27,
+      "endLine": 29,
       "text": "export type ItemDefinitionMetadataValidation =\n  | { ok: true }\n  | { ok: false; errors: string[] };"
     },
     {
@@ -3103,7 +3135,7 @@
       "endLine": 13,
       "module": "../../domains/character/inventory-v2",
       "resolvedPath": "src/domains/character/inventory-v2/index.ts",
-      "expression": "import {\n  bindPendingDefinitions,\n  cloneInventory,\n  isInventoryV2State,\n  migrateLegacyInventory,\n} from '../../domains/character/inventory-v2';"
+      "expression": "import {\n  bindPendingDefinitions,\n  isInventoryV2State,\n  migrateLegacyEquipmentSlots,\n  migrateLegacyInventory,\n} from '../../domains/character/inventory-v2';"
     },
     {
       "path": "src/infrastructure/inventory/inventory-persistence.ts",
@@ -3390,7 +3422,7 @@
       "path": "src/infrastructure/inventory/inventory-persistence.ts",
       "line": 38,
       "endLine": 61,
-      "text": "export function readCharacterInventory(\n  dto: Pick<CharacterDto, 'inventory' | 'inventory_v2' | 'inventory_schema_version'>,\n): CharacterInventoryRead {\n  if (dto.inventory_schema_version === 2 && isInventoryV2State(dto.inventory_v2)) {\n    return {\n      state: cloneInventory(dto.inventory_v2),\n      authoritativeV2: true,\n      legacyFallback: false,\n    };\n  }\n\n  if (dto.inventory_schema_version === 2) {\n    console.warn(\n      '[inventory-v2] inventory_schema_version=2 but inventory_v2 payload is invalid; falling back to legacy ItemDto[] without overwriting.',\n    );\n  }\n\n  const migrated = migrateLegacyInventory(dto.inventory as ItemDto[] | undefined);\n  return {\n    state: migrated.state,\n    authoritativeV2: false,\n    legacyFallback: true,\n  };\n}"
+      "text": "export function readCharacterInventory(\n  dto: Pick<CharacterDto, 'inventory' | 'inventory_v2' | 'inventory_schema_version'>,\n): CharacterInventoryRead {\n  if (dto.inventory_schema_version === 2 && isInventoryV2State(dto.inventory_v2)) {\n    return {\n      state: migrateLegacyEquipmentSlots(dto.inventory_v2),\n      authoritativeV2: true,\n      legacyFallback: false,\n    };\n  }\n\n  if (dto.inventory_schema_version === 2) {\n    console.warn(\n      '[inventory-v2] inventory_schema_version=2 but inventory_v2 payload is invalid; falling back to legacy ItemDto[] without overwriting.',\n    );\n  }\n\n  const migrated = migrateLegacyInventory(dto.inventory as ItemDto[] | undefined);\n  return {\n    state: migrated.state,\n    authoritativeV2: false,\n    legacyFallback: true,\n  };\n}"
     },
     {
       "path": "src/infrastructure/inventory/inventory-persistence.ts",
@@ -3662,7 +3694,7 @@
       "line": 38,
       "endLine": 61,
       "name": "readCharacterInventory",
-      "text": "export function readCharacterInventory(\n  dto: Pick<CharacterDto, 'inventory' | 'inventory_v2' | 'inventory_schema_version'>,\n): CharacterInventoryRead {\n  if (dto.inventory_schema_version === 2 && isInventoryV2State(dto.inventory_v2)) {\n    return {\n      state: cloneInventory(dto.inventory_v2),\n      authoritativeV2: true,\n      legacyFallback: false,\n    };\n  }\n\n  if (dto.inventory_schema_version === 2) {\n    console.warn(\n      '[inventory-v2] inventory_schema_version=2 but inventory_v2 payload is invalid; falling back to legacy ItemDto[] without overwriting.',\n    );\n  }\n\n  const migrated = migrateLegacyInventory(dto.inventory as ItemDto[] | undefined);\n  return {\n    state: migrated.state,\n    authoritativeV2: false,\n    legacyFallback: true,\n  };\n}"
+      "text": "export function readCharacterInventory(\n  dto: Pick<CharacterDto, 'inventory' | 'inventory_v2' | 'inventory_schema_version'>,\n): CharacterInventoryRead {\n  if (dto.inventory_schema_version === 2 && isInventoryV2State(dto.inventory_v2)) {\n    return {\n      state: migrateLegacyEquipmentSlots(dto.inventory_v2),\n      authoritativeV2: true,\n      legacyFallback: false,\n    };\n  }\n\n  if (dto.inventory_schema_version === 2) {\n    console.warn(\n      '[inventory-v2] inventory_schema_version=2 but inventory_v2 payload is invalid; falling back to legacy ItemDto[] without overwriting.',\n    );\n  }\n\n  const migrated = migrateLegacyInventory(dto.inventory as ItemDto[] | undefined);\n  return {\n    state: migrated.state,\n    authoritativeV2: false,\n    legacyFallback: true,\n  };\n}"
     },
     {
       "path": "src/infrastructure/inventory/inventory-persistence.ts",

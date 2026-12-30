@@ -63,6 +63,7 @@ function clothingDef(
     description,
     type,
     kindKey: type === 'armor' ? 'armor' : 'clothing',
+    isRuleTemplate: false,
     load: opts.load ?? (type === 'armor' ? 2 : 0),
     cost: opts.cost ?? (type === 'armor' ? 2 : 1),
     stackLimit: 1,
@@ -103,6 +104,7 @@ const RAW_HERO_MODULAR_DEFS: readonly ItemDefinition[] = [
   normalizeItemDefinition({
     id: 'hero.weapon.mira-dagger',
     scope: 'core',
+    isRuleTemplate: false,
     name: 'Dolch (Mira)',
     description: 'Geschwungener Dolch mit türkisfarbener Griffwicklung.',
     type: 'weapon',
@@ -120,6 +122,7 @@ const RAW_HERO_MODULAR_DEFS: readonly ItemDefinition[] = [
   normalizeItemDefinition({
     id: 'hero.weapon.oren-shortsword',
     scope: 'core',
+    isRuleTemplate: false,
     name: 'Kurzschwert (Oren)',
     description: 'Ausbalanciertes Kurzschwert für den beidhändigen Kampf.',
     type: 'weapon',
@@ -137,6 +140,7 @@ const RAW_HERO_MODULAR_DEFS: readonly ItemDefinition[] = [
   normalizeItemDefinition({
     id: 'hero.weapon.brenna-runehammer',
     scope: 'core',
+    isRuleTemplate: false,
     name: 'Runenhammer (Brenna)',
     description: 'Zwergischer Runenhammer mit Bronzebeschlägen.',
     type: 'weapon',
@@ -154,6 +158,7 @@ const RAW_HERO_MODULAR_DEFS: readonly ItemDefinition[] = [
   normalizeItemDefinition({
     id: 'hero.special.brenna-runegauntlet',
     scope: 'core',
+    isRuleTemplate: false,
     name: 'Runen-Armschutz „Stimmgabel“',
     description: 'Mechanischer Unterarm-Schutz mit Resonanzkristall.',
     type: 'misc',
@@ -169,6 +174,7 @@ const RAW_HERO_MODULAR_DEFS: readonly ItemDefinition[] = [
   normalizeItemDefinition({
     id: 'hero.accessory.selino-amulet',
     scope: 'core',
+    isRuleTemplate: false,
     name: 'Flussknoten-Amulett',
     description: 'Bronzenes Siegelamulett an geflochtenem Lederband.',
     type: 'misc',
@@ -184,6 +190,7 @@ const RAW_HERO_MODULAR_DEFS: readonly ItemDefinition[] = [
   normalizeItemDefinition({
     id: 'hero.container.selino-satchel',
     scope: 'core',
+    isRuleTemplate: false,
     name: 'Umhängetasche (Selino)',
     description: 'Burgunderrote Ledertasche mit 4 Zusatzplätzen im Rücken-Slot.',
     type: 'container',
@@ -200,6 +207,7 @@ const RAW_HERO_MODULAR_DEFS: readonly ItemDefinition[] = [
   normalizeItemDefinition({
     id: 'hero.container.traveler-backpack',
     scope: 'core',
+    isRuleTemplate: false,
     name: 'Reiserucksack',
     description: 'Robustes Reisegepäck mit gerollter Decke und 6 Zusatzplätzen im Rücken-Slot.',
     type: 'container',
