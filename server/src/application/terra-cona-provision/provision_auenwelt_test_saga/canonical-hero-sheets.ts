@@ -396,6 +396,35 @@ export const CANONICAL_HERO_SOURCE_IDS: readonly CanonicalHeroSourceId[] = CANON
   (s) => s.sourceId,
 );
 
+/** Frozen pre-CC-11-S3 starter item sets (from origin/main before 13-slot equip migration). */
+export const FROZEN_PRE_S3_STARTER_ITEMS: Readonly<
+  Record<CanonicalHeroSourceId, readonly CanonicalHeroStarterItem[]>
+> = {
+  'tc-ch-mira-kelisan': [
+    { instanceId: 'mira-item-dagger', definitionId: 'builtin.fantasy.dagger', customName: 'Dolch', quantity: 1 },
+    { instanceId: 'mira-item-map', definitionId: 'builtin.fantasy.map', customName: 'Kartenrolle', quantity: 1 },
+    { instanceId: 'mira-item-pouch', definitionId: 'builtin.fantasy.belt-pouch', customName: 'Gürteltasche', quantity: 1 },
+    { instanceId: 'mira-item-nav', definitionId: 'builtin.fantasy.compass', customName: 'Navigationsbesteck', quantity: 1 },
+    { instanceId: 'mira-item-focus', definitionId: 'builtin.fantasy.gemstone', customName: 'Psi-Fokus', quantity: 1 },
+  ],
+  'tc-ch-oren-vandark': [
+    { instanceId: 'oren-item-sword-1', definitionId: 'builtin.fantasy.shortsword', customName: 'Kurzschwert (Hauptwaffe)', quantity: 1 },
+    { instanceId: 'oren-item-sword-2', definitionId: 'builtin.fantasy.shortsword', customName: 'Kurzschwert (Nebenhand)', quantity: 1 },
+    { instanceId: 'oren-item-medkit', definitionId: 'builtin.fantasy.healer-kit', customName: 'Medizinisches Set', quantity: 1 },
+  ],
+  'tc-ch-brenna-steelsong': [
+    { instanceId: 'brenna-item-hammer', definitionId: 'builtin.fantasy.warhammer', customName: 'Hammer', quantity: 1 },
+    { instanceId: 'brenna-item-tongs', definitionId: 'builtin.fantasy.craftsman-tools', customName: 'Zange', quantity: 1 },
+    { instanceId: 'brenna-item-bracer', definitionId: 'builtin.fantasy.gemstone', customName: 'Runen-Armschutz „Stimmgabel“', quantity: 1, notes: 'Mit türkisem Kristall' },
+    { instanceId: 'brenna-item-repair', definitionId: 'builtin.fantasy.craftsman-tools', customName: 'Reparaturset', quantity: 1 },
+  ],
+  'tc-ch-selino-drae': [
+    { instanceId: 'selino-item-amulet', definitionId: 'builtin.fantasy.gemstone', customName: 'Flussknoten-Amulett', quantity: 1 },
+    { instanceId: 'selino-item-folder', definitionId: 'builtin.fantasy.writing-kit', customName: 'Vertragsmappe / Ledermappe', quantity: 1 },
+    { instanceId: 'selino-item-medkit', definitionId: 'builtin.fantasy.healer-kit', customName: 'Medizinisches Set', quantity: 1 },
+  ],
+};
+
 export function buildCanonicalHeroSeedBundle(
   sourceId: string,
   homePlaceSourceId: string | null,

@@ -451,6 +451,7 @@ export function AvatarSurfaceViewer({
           avatar={show3d && avatar ? avatar : null}
           speciesId={speciesId}
           equippedArmorOutfitId={equippedArmorOutfitId}
+          rigidEquipmentVisuals={rigidEquipmentVisuals}
           onModularTraitLoadState={onModularTraitLoadState}
           displayName={view.displayName}
           liveAct={liveAct}

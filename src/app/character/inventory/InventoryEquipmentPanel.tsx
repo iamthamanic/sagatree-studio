@@ -252,13 +252,15 @@ function EquipmentSlotTile({
           data-equipment-container-badge={slot}
           aria-label={`${EQUIPMENT_SLOT_LABELS[slot]} öffnen (${containerUsed}/${containerCap})`}
           title={`${EQUIPMENT_SLOT_LABELS[slot]} öffnen (${containerUsed}/${containerCap})`}
-          className="rounded border border-primary/50 bg-primary/15 px-1.5 py-0.5 text-[9px] font-semibold leading-none text-foreground hover:bg-primary/25 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           onClick={(event) => {
             event.stopPropagation();
             onOpenContainer(instanceId);
           }}
         >
-          {containerUsed}/{containerCap}
+          <span className="rounded border border-primary/50 bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-foreground hover:bg-primary/25">
+            {containerUsed}/{containerCap}
+          </span>
         </button>
       )}
       <div className="flex w-[3.75rem] items-center justify-center gap-0.5">

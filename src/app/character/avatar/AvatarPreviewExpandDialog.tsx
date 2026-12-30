@@ -11,7 +11,10 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import type { CharacterAvatarDto } from '../../../domains/character/domain/character.entity';
 import type { LiveActCapabilitiesV1 } from '../../../domains/character/liveact';
-import type { SagaTreeFaceAnchorsManifestV1 } from '../../../domains/character/avatar';
+import type {
+  AvatarEquipmentVisual,
+  SagaTreeFaceAnchorsManifestV1,
+} from '../../../domains/character/avatar';
 import type { CharacterStudioRuntime } from '../../../infrastructure/character/avatar/character-studio-runtime';
 import type { ModularTraitLoadStateEvent } from '../../../infrastructure/character/avatar/avatar-modular-traits-runtime';
 import {
@@ -31,6 +34,7 @@ interface AvatarPreviewExpandDialogProps {
   avatar: CharacterAvatarDto | null;
   speciesId?: string | null;
   equippedArmorOutfitId?: string | null;
+  rigidEquipmentVisuals?: readonly AvatarEquipmentVisual[];
   displayName?: string;
   liveAct: UseLiveActViewportResult;
   capabilities: LiveActCapabilitiesV1 | null;
@@ -48,6 +52,7 @@ export function AvatarPreviewExpandDialog({
   avatar,
   speciesId = null,
   equippedArmorOutfitId = null,
+  rigidEquipmentVisuals,
   displayName,
   liveAct,
   capabilities,
@@ -124,6 +129,7 @@ export function AvatarPreviewExpandDialog({
               avatar={avatar}
               speciesId={speciesId}
               equippedArmorOutfitId={equippedArmorOutfitId}
+              rigidEquipmentVisuals={rigidEquipmentVisuals}
               onModularTraitLoadState={onModularTraitLoadState}
               controlMode="editor"
               hideMtoonToggle

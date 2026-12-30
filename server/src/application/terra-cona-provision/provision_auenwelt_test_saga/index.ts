@@ -31,7 +31,10 @@ import {
 } from './crosswalk.ts';
 import { syncPlacesAndMaps } from './provision-canvas-sync.ts';
 import { syncLoreAndContent } from './provision-content-sync.ts';
-import { buildCanonicalHeroSeedBundle } from './canonical-hero-sheets.ts';
+import {
+  buildCanonicalHeroSeedBundle,
+  FROZEN_PRE_S3_STARTER_ITEMS,
+} from './canonical-hero-sheets.ts';
 import { softDeleteUnmodifiedObsoleteFixtureCharacters } from './obsolete-pregen-cleanup.ts';
 import {
   buildReferenceCharacterAppearance,
@@ -317,23 +320,22 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
                   !existingInvObj ||
                   !Array.isArray(existingInvObj.legacyOverflow) ||
                   existingInvObj.legacyOverflow.length === 0;
-                const existingInvPrefix = ch.id.replace('tc-ch-', '').split('-')[0] + '-item-';
                 const matchesUnmodifiedPreS3StarterSet = (() => {
                   if (!heroBundle || !existingInvObj || !isRecord(existingInvObj.instances)) return false;
-                  const equippedIds = new Set(Object.values(heroBundle.inventoryV2.equipment));
-                  const expectedUnmod = Object.values(heroBundle.inventoryV2.instances).filter(
-                    (inst) => inst.instanceId.startsWith(existingInvPrefix) && !equippedIds.has(inst.instanceId),
-                  );
+                  const frozen = Object.prototype.hasOwnProperty.call(FROZEN_PRE_S3_STARTER_ITEMS, ch.id)
+                    ? FROZEN_PRE_S3_STARTER_ITEMS[ch.id as keyof typeof FROZEN_PRE_S3_STARTER_ITEMS]
+                    : undefined;
+                  if (!frozen || frozen.length === 0) return false;
                   const actualEntries = Object.entries(existingInvObj.instances);
-                  if (expectedUnmod.length < 1 || actualEntries.length !== expectedUnmod.length) return false;
-                  const expectedById = new Map(expectedUnmod.map((inst) => [inst.instanceId, inst]));
+                  if (actualEntries.length !== frozen.length) return false;
+                  const expectedById = new Map(frozen.map((inst) => [inst.instanceId, inst]));
                   return actualEntries.every(([id, raw]) => {
                     const exp = expectedById.get(id);
                     if (!exp || !isRecord(raw)) return false;
                     return (
                       raw.instanceId === exp.instanceId &&
                       raw.definitionId === exp.definitionId &&
-                      raw.quantity === 1 &&
+                      raw.quantity === exp.quantity &&
                       raw.customName === exp.customName
                     );
                   });

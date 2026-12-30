@@ -354,6 +354,38 @@ try {
     JSON.parse(orenAfterH2.inventory_json).instances['oren-item-medkit']?.customName === 'Mein Medkit',
     'Edited starter item on Oren MUST NOT be overwritten during avatar backfill',
   );
+
+  // Positive Codex P2 test: unmodified pre-S3 Mira (exact 5 frozen builtin.fantasy.* items + empty equipment) upgrades to S3 13-slot gear.
+  const miraPreS3 = JSON.parse(miraRow.sheet_json);
+  delete miraPreS3.appearance;
+  miraPreS3.inventory_v2 = {
+    schemaVersion: 1,
+    instances: {
+      'mira-item-dagger': { instanceId: 'mira-item-dagger', definitionId: 'builtin.fantasy.dagger', quantity: 1, customName: 'Dolch' },
+      'mira-item-map': { instanceId: 'mira-item-map', definitionId: 'builtin.fantasy.map', quantity: 1, customName: 'Kartenrolle' },
+      'mira-item-pouch': { instanceId: 'mira-item-pouch', definitionId: 'builtin.fantasy.belt-pouch', quantity: 1, customName: 'Gürteltasche' },
+      'mira-item-nav': { instanceId: 'mira-item-nav', definitionId: 'builtin.fantasy.compass', quantity: 1, customName: 'Navigationsbesteck' },
+      'mira-item-focus': { instanceId: 'mira-item-focus', definitionId: 'builtin.fantasy.gemstone', quantity: 1, customName: 'Psi-Fokus' },
+    },
+    containers: {},
+    equipment: {},
+    baseSlots: ['mira-item-dagger', 'mira-item-map', 'mira-item-pouch', 'mira-item-nav', 'mira-item-focus', ...Array.from({ length: 15 }, () => null)],
+    quickSlots: [null, null, null, null],
+    legacyOverflow: [],
+  };
+  db.prepare(`UPDATE characters SET sheet_json = ?, inventory_json = ?, inventory_schema_version = 2 WHERE id = ?`).run(
+    JSON.stringify(miraPreS3),
+    JSON.stringify(miraPreS3.inventory_v2),
+    miraRow.id,
+  );
+  const reprovPreS3 = provision(O, { dryRun: false, fixtureDir });
+  assert(reprovPreS3.ok, `reprovision pre-S3 upgrade: ${reprovPreS3.ok ? '' : reprovPreS3.error}`);
+  const miraUpgraded = JSON.parse(db.prepare(`SELECT inventory_json FROM characters WHERE id = ?`).get(miraRow.id).inventory_json);
+  assert(
+    miraUpgraded.equipment?.torsoOuter === 'mira-eq-outer' && miraUpgraded.equipment?.mainHand === 'mira-item-dagger',
+    'Unmodified pre-S3 Mira MUST upgrade cleanly to S3 13-slot equipped inventory',
+  );
+
   db.prepare(`UPDATE characters SET sheet_json = ?, inventory_json = ?, inventory_schema_version = 2 WHERE id = ?`).run(
     miraRow.sheet_json,
     JSON.stringify(JSON.parse(miraRow.sheet_json).inventory_v2),
