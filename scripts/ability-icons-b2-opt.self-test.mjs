@@ -102,15 +102,38 @@ for (const rel of [
   'src/shared/ui/index.ts',
   'src/app/character/progression/AbilityCatalogCard.tsx',
   'src/app/character/progression/CharacterAbilitiesPanel.tsx',
-  'src/app/library/homebrew/HomebrewLibraryBrowser.tsx',
-  'src/app/library/homebrew/HomebrewEntryListPane.tsx',
-  'src/app/library/homebrew/HomebrewPreviewPane.tsx',
+  'src/app/library/homebrew/HomebrewVisualWidgets.tsx',
   'src/app/library/homebrew/homebrewUiHelpers.ts',
 ]) {
   const src = readFileSync(join(root, rel), 'utf8');
   assert.ok(
     src.includes('AbilityIcon') || src.includes('AbilityEmblem'),
     `${rel} must wire AbilityIcon/AbilityEmblem`,
+  );
+}
+const homebrewWidgetsSrc = readFileSync(
+  join(root, 'src/app/library/homebrew/HomebrewVisualWidgets.tsx'),
+  'utf8',
+);
+assert.ok(
+  homebrewWidgetsSrc.includes('source={entry.source}') &&
+    homebrewWidgetsSrc.includes('sourceType={entry.sourceType}'),
+  'HomebrewVisualWidgets.tsx must pass source={entry.source} and sourceType={entry.sourceType} to AbilityEmblem',
+);
+assert.ok(
+  !homebrewWidgetsSrc.includes('resolveAbilitySourceKind(entry.sourceType, entry.source)'),
+  'HomebrewVisualWidgets.tsx must not swap resolveAbilitySourceKind arguments',
+);
+for (const rel of [
+  'src/app/library/homebrew/HomebrewBrowserCards.tsx',
+  'src/app/library/homebrew/HomebrewEntryListPane.tsx',
+  'src/app/library/homebrew/HomebrewPreviewPane.tsx',
+  'src/app/library/homebrew/HomebrewEntryEditorPane.tsx',
+]) {
+  const src = readFileSync(join(root, rel), 'utf8');
+  assert.ok(
+    src.includes('HomebrewEntryIconSlot'),
+    `${rel} must render HomebrewEntryIconSlot`,
   );
 }
 

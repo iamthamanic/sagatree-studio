@@ -1,12 +1,14 @@
 /**
- * HomebrewPreviewPane — Right pane: Live Action Card, World Profile lock & test roll (HB-03).
+ * HomebrewPreviewPane — Right pane: Radix pickers, Live Action Card, dice chips & test roll (HB-03).
  * Location: src/app/library/homebrew/HomebrewPreviewPane.tsx
  */
 import {
   ArrowCounterClockwise,
   DiceFive,
+  GlobeHemisphereWest,
   Prohibit,
   ShieldCheck,
+  UserCircle,
   WarningCircle,
 } from '@phosphor-icons/react';
 import {
@@ -19,8 +21,21 @@ import { useLocale } from '../../../lib/i18n';
 import { Button } from '../../../shared/ui/button';
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
-import { AbilityEmblem } from '../../../shared/ui/icons/AbilityIcon';
-import { resolveHomebrewAbilityIconId, supportBadgeClasses } from './homebrewUiHelpers';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectItemText,
+  SelectTrigger,
+  SelectValue,
+} from '../../../shared/ui/select';
+import {
+  HomebrewActionChip,
+  HomebrewEntryIconSlot,
+  HomebrewRuleChips,
+  HomebrewSupportChip,
+} from './HomebrewVisualWidgets';
+import { getRankRoman } from './homebrewUiHelpers';
 
 export interface HomebrewPreviewPaneProps {
   readonly entry: HomebrewEntry | null;
@@ -41,9 +56,6 @@ export interface HomebrewPreviewPaneProps {
   readonly onRunRoll: () => void;
   readonly onResetUses: () => void;
 }
-
-const SELECT_CLS =
-  'min-h-11 w-full rounded-md border border-border bg-input px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary';
 
 export function HomebrewPreviewPane({
   entry,
@@ -66,12 +78,22 @@ export function HomebrewPreviewPane({
 }: HomebrewPreviewPaneProps) {
   const { t, locale } = useLocale();
 
+  const shownRoll =
+    lastExecutedRoll && !lastExecutedRoll.blocked && lastExecutedRoll.roll
+      ? lastExecutedRoll
+      : previewResult && !previewResult.blocked
+        ? previewResult
+        : null;
+
   return (
-    <aside className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4" data-homebrew-preview-pane>
+    <aside
+      className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4"
+      data-homebrew-preview-pane
+    >
       <div className="space-y-1">
         <h2 className="text-base font-bold">{t('homebrew.preview.title')}</h2>
         <p className="inline-flex items-center gap-1 rounded border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
-          <ShieldCheck className="size-3.5" aria-hidden />
+          <ShieldCheck className="size-3.5 shrink-0" aria-hidden />
           {t('homebrew.preview.testOnlyBadge')}
         </p>
       </div>
@@ -79,36 +101,70 @@ export function HomebrewPreviewPane({
       <div className="space-y-2.5">
         <div className="space-y-1">
           <Label htmlFor="hb-preview-char">{t('homebrew.preview.characterLabel')}</Label>
-          <select
-            id="hb-preview-char"
-            data-homebrew-preview-char
-            value={previewCharacterId}
-            onChange={(e) => onChangeCharacter(e.target.value)}
-            className={SELECT_CLS}
-          >
-            {DEFAULT_TEST_CHARACTERS.map((char) => (
-              <option key={char.id} value={char.id}>
-                {char.name}
-              </option>
-            ))}
-          </select>
+          <Select value={previewCharacterId} onValueChange={onChangeCharacter}>
+            <SelectTrigger
+              id="hb-preview-char"
+              data-homebrew-preview-char
+              className="min-h-11 bg-input"
+            >
+              <span className="flex min-w-0 items-center gap-2 truncate">
+                <UserCircle className="size-4 shrink-0 text-primary" aria-hidden />
+                <SelectValue />
+              </span>
+            </SelectTrigger>
+            <SelectContent>
+              {DEFAULT_TEST_CHARACTERS.map((char) => (
+                <SelectItem
+                  key={char.id}
+                  value={char.id}
+                  data-homebrew-preview-char-option={char.id}
+                >
+                  <UserCircle className="size-4 text-primary" aria-hidden />
+                  <SelectItemText>{char.name}</SelectItemText>
+                  <span className="ml-auto rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                    {t('homebrew.preview.levelShort', { level: char.level })} ·{' '}
+                    {t('homebrew.preview.ebShort', { eb: char.globalExperienceBonus })}
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="space-y-1">
           <Label htmlFor="hb-preview-world">{t('homebrew.preview.worldLabel')}</Label>
-          <select
-            id="hb-preview-world"
-            data-homebrew-preview-world
-            value={previewWorldId}
-            onChange={(e) => onChangeWorld(e.target.value)}
-            className={SELECT_CLS}
-          >
-            {DEFAULT_TEST_WORLD_PROFILES.map((world) => (
-              <option key={world.id} value={world.id}>
-                {locale === 'de' ? world.nameDe : world.nameEn}
-              </option>
-            ))}
-          </select>
+          <Select value={previewWorldId} onValueChange={onChangeWorld}>
+            <SelectTrigger
+              id="hb-preview-world"
+              data-homebrew-preview-world
+              className="min-h-11 bg-input"
+            >
+              <span className="flex min-w-0 items-center gap-2 truncate">
+                <GlobeHemisphereWest className="size-4 shrink-0 text-primary" aria-hidden />
+                <SelectValue />
+              </span>
+            </SelectTrigger>
+            <SelectContent>
+              {DEFAULT_TEST_WORLD_PROFILES.map((world) => (
+                <SelectItem
+                  key={world.id}
+                  value={world.id}
+                  data-homebrew-preview-world-option={world.id}
+                >
+                  <GlobeHemisphereWest className="size-4 text-primary" aria-hidden />
+                  <SelectItemText>
+                    {locale === 'de' ? world.nameDe : world.nameEn}
+                  </SelectItemText>
+                  <span className="ml-auto rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                    {t('homebrew.preview.magicTechShort', {
+                      magic: world.magic,
+                      tech: world.technology,
+                    })}
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="grid grid-cols-2 gap-2">
@@ -166,34 +222,32 @@ export function HomebrewPreviewPane({
         ) : null}
       </div>
 
-      {/* Action Card */}
+      {/* Live Action Card */}
       {entry && previewResult ? (
-        <div className="space-y-3 rounded-lg border border-border bg-secondary/40 p-3.5" data-homebrew-action-card>
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="flex min-w-0 flex-1 items-start gap-3">
-              <AbilityEmblem
-                abilityId={resolveHomebrewAbilityIconId(entry)}
-                source={entry.source}
-                sourceType={entry.sourceType}
-                rank={entry.rank}
-              />
-              <div className="min-w-0 flex-1">
-                <h3 className="truncate text-base font-bold">{entry.name}</h3>
-                <p className="text-xs text-muted-foreground">
-                  {t(`homebrew.action.${entry.cost.actionType}`)} · {entry.target.rangeLabel} ·{' '}
-                  {entry.cost.limitLabel}
-                </p>
+        <div
+          className="space-y-3 rounded-lg border border-border bg-secondary/40 p-3.5"
+          data-homebrew-action-card
+        >
+          <div className="flex items-start gap-2.5">
+            <HomebrewEntryIconSlot entry={entry} size="md" />
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex items-start justify-between gap-2">
+                <h3 className="truncate text-base font-bold leading-tight">{entry.name}</h3>
+                <span className="shrink-0 rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] font-bold">
+                  R{getRankRoman(entry.rank)}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <HomebrewActionChip actionType={entry.cost.actionType} />
+                <HomebrewSupportChip support={previewResult.support} compact />
               </div>
             </div>
-            <span
-              className={`shrink-0 rounded border px-2 py-0.5 text-[11px] font-medium ${supportBadgeClasses(previewResult.support)}`}
-            >
-              {t(`homebrew.support.${previewResult.support}`)}
-            </span>
           </div>
 
+          <HomebrewRuleChips entry={entry} compact />
+
           {entry.narrativeText ? (
-            <p className="text-xs text-muted-foreground">{entry.narrativeText}</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">{entry.narrativeText}</p>
           ) : null}
 
           {previewResult.blocked ? (
@@ -202,7 +256,7 @@ export function HomebrewPreviewPane({
               data-homebrew-preview-blocked
             >
               <p className="flex items-center gap-1.5 text-xs font-bold text-destructive">
-                <Prohibit className="size-4" aria-hidden />
+                <Prohibit className="size-4 shrink-0" aria-hidden />
                 {t('homebrew.preview.blockedTitle')}
               </p>
               {previewResult.blockReasons.map((reason, idx) => (
@@ -213,71 +267,68 @@ export function HomebrewPreviewPane({
             </div>
           ) : null}
 
-          {(() => {
-            const shownRoll =
-              lastExecutedRoll && !lastExecutedRoll.blocked && lastExecutedRoll.roll
-                ? lastExecutedRoll
-                : (!previewResult.blocked ? previewResult : null);
-            if (!shownRoll?.roll) return null;
-            return (
-              <div
-                className="space-y-2 rounded-md border border-border bg-card p-3"
-                data-homebrew-preview-result
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-muted-foreground">
-                    {t('homebrew.preview.resultTitle')}
-                  </span>
-                  <span
-                    className={`rounded px-2 py-0.5 text-xs font-bold ${
-                      shownRoll.roll.grade === 'crit-success' || shownRoll.roll.grade === 'success'
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-destructive text-destructive-foreground'
-                    }`}
-                  >
-                    {t(`homebrew.preview.grade.${shownRoll.roll.grade}`)}
-                  </span>
-                </div>
-                <p className="font-mono text-lg font-bold" data-homebrew-roll-total>
-                  {shownRoll.roll.total} vs {shownRoll.roll.target}{' '}
-                  <span className="text-xs font-normal text-muted-foreground">
-                    (W20={shownRoll.roll.natural}, +{shownRoll.roll.flatBonus})
-                  </span>
-                </p>
-                <div className="space-y-1 border-t border-border pt-2">
-                  <p className="text-[11px] font-semibold text-muted-foreground">
-                    {t('homebrew.preview.breakdownTitle')}
-                  </p>
-                  {shownRoll.roll.breakdown.map((item, idx) => (
-                    <div key={`${item.source}-${idx}`} className="flex justify-between font-mono text-[11px]">
-                      <span>{locale === 'de' ? item.labelDe : item.labelEn}</span>
-                      <span>{item.value >= 0 ? `+${item.value}` : item.value}</span>
-                    </div>
-                  ))}
-                </div>
-                {shownRoll.damage ? (
-                  <div className="border-t border-border pt-2 text-xs">
-                    <span className="font-semibold">{t('homebrew.preview.damageLabel')}: </span>
-                    <span className="font-mono font-bold">
-                      {shownRoll.damage.total} ({shownRoll.damage.appliedFormula})
-                    </span>
-                    {shownRoll.damage.doubledDiceForCrit ? (
-                      <p className="mt-0.5 text-[11px] text-accent">
-                        {t('homebrew.preview.critDoubledNote', {
-                          formula: shownRoll.damage.appliedFormula,
-                        })}
-                      </p>
-                    ) : null}
-                  </div>
-                ) : null}
+          {shownRoll?.roll ? (
+            <div
+              className="space-y-2 rounded-md border border-border bg-card p-3"
+              data-homebrew-preview-result
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-muted-foreground">
+                  {t('homebrew.preview.resultTitle')}
+                </span>
+                <span
+                  className={`rounded px-2 py-0.5 text-xs font-bold ${
+                    shownRoll.roll.grade === 'crit-success' || shownRoll.roll.grade === 'success'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-destructive text-destructive-foreground'
+                  }`}
+                >
+                  {t(`homebrew.preview.grade.${shownRoll.roll.grade}`)}
+                </span>
               </div>
-            );
-          })()}
+              <p className="font-mono text-lg font-bold" data-homebrew-roll-total>
+                {shownRoll.roll.total} vs {shownRoll.roll.target}{' '}
+                <span className="text-xs font-normal text-muted-foreground">
+                  ({t('homebrew.chips.diePrefix')}={shownRoll.roll.natural}, +
+                  {shownRoll.roll.flatBonus})
+                </span>
+              </p>
+              <div className="space-y-1 border-t border-border pt-2">
+                <p className="text-[11px] font-semibold text-muted-foreground">
+                  {t('homebrew.preview.breakdownTitle')}
+                </p>
+                {shownRoll.roll.breakdown.map((item, idx) => (
+                  <div
+                    key={`${item.source}-${idx}`}
+                    className="flex justify-between font-mono text-[11px]"
+                  >
+                    <span>{locale === 'de' ? item.labelDe : item.labelEn}</span>
+                    <span>{item.value >= 0 ? `+${item.value}` : item.value}</span>
+                  </div>
+                ))}
+              </div>
+              {shownRoll.damage ? (
+                <div className="border-t border-border pt-2 text-xs">
+                  <span className="font-semibold">{t('homebrew.preview.damageLabel')}: </span>
+                  <span className="font-mono font-bold">
+                    {shownRoll.damage.total} ({shownRoll.damage.appliedFormula})
+                  </span>
+                  {shownRoll.damage.doubledDiceForCrit ? (
+                    <p className="mt-0.5 text-[11px] text-accent">
+                      {t('homebrew.preview.critDoubledNote', {
+                        formula: shownRoll.damage.appliedFormula,
+                      })}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
 
           {previewResult.gmDecisionTasks.length > 0 ? (
             <div className="space-y-1 rounded border border-accent/50 bg-accent/10 p-2.5 text-xs">
               <p className="flex items-center gap-1 font-bold text-accent">
-                <WarningCircle className="size-3.5" aria-hidden />
+                <WarningCircle className="size-3.5 shrink-0" aria-hidden />
                 {t('homebrew.preview.gmTasksTitle')}
               </p>
               {previewResult.gmDecisionTasks.map((task, idx) => (

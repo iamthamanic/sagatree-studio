@@ -1,20 +1,16 @@
 /**
- * HomebrewLibraryBrowser — `/library/homebrew` overview screen (HB-03).
+ * HomebrewLibraryBrowser — `/library/homebrew` overview with visual cards & Radix catalog filters (HB-03).
  * Location: src/app/library/homebrew/HomebrewLibraryBrowser.tsx
- *
- * Shows private packs, pack creation (blank or Geisterjäger starter), and searchable
- * read-only Core v0.1 catalog with coverage report.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CircleNotch,
-  Copy,
+  Crown,
   Flask,
   LockSimple,
   MagnifyingGlass,
   Plus,
   Sparkle,
-  Trash,
 } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import {
@@ -23,6 +19,7 @@ import {
   cloneCatalogEntryToPack,
   type HomebrewEntry,
   type HomebrewPackRecord,
+  type HomebrewSupportTier,
 } from '../../../domains/homebrew';
 import { homebrewService } from '../../../infrastructure/homebrew';
 import { useLocale } from '../../../lib/i18n';
@@ -37,9 +34,18 @@ import {
 } from '../../../shared/ui/dialog';
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectItemText,
+  SelectTrigger,
+  SelectValue,
+} from '../../../shared/ui/select';
 import { Textarea } from '../../../shared/ui/textarea';
-import { AbilityEmblem } from '../../../shared/ui/icons/AbilityIcon';
-import { createEntryId, resolveHomebrewAbilityIconId, supportBadgeClasses } from './homebrewUiHelpers';
+import { HomebrewCatalogCard, HomebrewPackCard } from './HomebrewBrowserCards';
+import { StarterPackPicker } from './HomebrewVisualPickers';
+import { createEntryId, getRankRoman, supportDotClass } from './homebrewUiHelpers';
 
 export interface HomebrewLibraryBrowserProps {
   readonly enabled: boolean;
@@ -52,6 +58,8 @@ export function HomebrewLibraryBrowser({ enabled, onOpenPack }: HomebrewLibraryB
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [catalogSupportFilter, setCatalogSupportFilter] = useState<'all' | HomebrewSupportTier>('all');
+  const [catalogRankFilter, setCatalogRankFilter] = useState<string>('all');
   const [createOpen, setCreateOpen] = useState(false);
   const [createName, setCreateName] = useState('');
   const [createDescription, setCreateDescription] = useState('');
@@ -90,17 +98,21 @@ export function HomebrewLibraryBrowser({ enabled, onOpenPack }: HomebrewLibraryB
 
   const filteredCatalog = useMemo(() => {
     const all = SAGATREE_CORE_CATALOG_V01.entries;
-    if (!query) return all.slice(0, 18);
-    return all
-      .filter(
-        (entry) =>
-          entry.name.toLowerCase().includes(query) ||
-          entry.id.toLowerCase().includes(query) ||
-          entry.source.toLowerCase().includes(query) ||
-          entry.variants.some((v) => v.name.toLowerCase().includes(query)),
-      )
-      .slice(0, 36);
-  }, [query]);
+    const filtered = all.filter((entry) => {
+      if (catalogSupportFilter !== 'all' && entry.support !== catalogSupportFilter) return false;
+      if (catalogRankFilter !== 'all' && String(entry.rank) !== catalogRankFilter) return false;
+      if (!query) return true;
+      return (
+        entry.name.toLowerCase().includes(query) ||
+        entry.id.toLowerCase().includes(query) ||
+        entry.source.toLowerCase().includes(query) ||
+        entry.variants.some((v) => v.name.toLowerCase().includes(query))
+      );
+    });
+    return query || catalogSupportFilter !== 'all' || catalogRankFilter !== 'all'
+      ? filtered.slice(0, 36)
+      : filtered.slice(0, 18);
+  }, [query, catalogSupportFilter, catalogRankFilter]);
 
   const handleCreatePack = async (starterOverride?: 'blank' | 'geisterjaeger', nameOverride?: string) => {
     const starter = starterOverride ?? createStarter;
@@ -186,12 +198,14 @@ export function HomebrewLibraryBrowser({ enabled, onOpenPack }: HomebrewLibraryB
   return (
     <div className="min-w-0 space-y-6" data-homebrew-browser>
       <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0 space-y-1">
-          <div className="flex items-center gap-2">
-            <Flask className="size-5 text-primary" aria-hidden />
-            <h2 className="text-lg font-bold">{t('homebrew.title')}</h2>
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-primary/35 bg-primary/10 text-primary">
+            <Flask className="size-5" aria-hidden />
+          </span>
+          <div className="min-w-0 space-y-0.5">
+            <h2 className="text-lg font-bold leading-tight">{t('homebrew.title')}</h2>
+            <p className="text-sm text-muted-foreground">{t('homebrew.subtitle')}</p>
           </div>
-          <p className="text-sm text-muted-foreground">{t('homebrew.subtitle')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -222,19 +236,89 @@ export function HomebrewLibraryBrowser({ enabled, onOpenPack }: HomebrewLibraryB
         </div>
       </div>
 
-      <div className="relative min-w-0">
-        <MagnifyingGlass
-          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden
-        />
-        <Input
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          aria-label={t('homebrew.searchPlaceholder')}
-          placeholder={t('homebrew.searchPlaceholder')}
-          className="min-h-11 pl-10"
-          data-homebrew-search
-        />
+      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_180px_170px]">
+        <div className="relative min-w-0">
+          <MagnifyingGlass
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
+          <Input
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label={t('homebrew.searchPlaceholder')}
+            placeholder={t('homebrew.searchPlaceholder')}
+            className="min-h-11 pl-10"
+            data-homebrew-search
+          />
+        </div>
+
+        <Select
+          value={catalogSupportFilter}
+          onValueChange={(val) => setCatalogSupportFilter(val as 'all' | HomebrewSupportTier)}
+        >
+          <SelectTrigger
+            aria-label={t('homebrew.filter.allSupport')}
+            data-homebrew-catalog-filter-support
+            className="min-h-11 bg-input text-xs"
+          >
+            <span className="flex min-w-0 items-center gap-2 truncate">
+              <span
+                className={`size-2 shrink-0 rounded-full ${
+                  catalogSupportFilter === 'all'
+                    ? 'bg-muted-foreground'
+                    : supportDotClass(catalogSupportFilter)
+                }`}
+                aria-hidden
+              />
+              <SelectValue />
+            </span>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">
+              <span className="size-2 rounded-full bg-muted-foreground" aria-hidden />
+              <SelectItemText>{t('homebrew.filter.allSupport')}</SelectItemText>
+            </SelectItem>
+            <SelectItem value="auto">
+              <span className="size-2 rounded-full bg-primary" aria-hidden />
+              <SelectItemText>{t('homebrew.support.auto')}</SelectItemText>
+            </SelectItem>
+            <SelectItem value="gm_decision">
+              <span className="size-2 rounded-full bg-accent" aria-hidden />
+              <SelectItemText>{t('homebrew.support.gm_decision')}</SelectItemText>
+            </SelectItem>
+            <SelectItem value="unsupported">
+              <span className="size-2 rounded-full bg-destructive" aria-hidden />
+              <SelectItemText>{t('homebrew.support.unsupported')}</SelectItemText>
+            </SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Select value={catalogRankFilter} onValueChange={setCatalogRankFilter}>
+          <SelectTrigger
+            aria-label={t('homebrew.editor.rankLabel')}
+            data-homebrew-catalog-filter-rank
+            className="min-h-11 bg-input text-xs"
+          >
+            <span className="flex min-w-0 items-center gap-2 truncate">
+              <Crown className="size-3.5 shrink-0 text-accent" aria-hidden />
+              <SelectValue />
+            </span>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">
+              <Crown className="size-3.5" aria-hidden />
+              <SelectItemText>{t('homebrew.filter.allRanks')}</SelectItemText>
+            </SelectItem>
+            {([1, 2, 3, 4, 5] as const).map((rank) => (
+              <SelectItem key={rank} value={String(rank)}>
+                <span className="font-mono text-xs font-bold">R{getRankRoman(rank)}</span>
+                <SelectItemText>
+                  {t('homebrew.filter.rankLabel', { rank })} · {t(`homebrew.rankName.${rank}`)}
+                </SelectItemText>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {error ? (
@@ -260,56 +344,12 @@ export function HomebrewLibraryBrowser({ enabled, onOpenPack }: HomebrewLibraryB
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {filteredPacks.map((pack) => (
-              <div
+              <HomebrewPackCard
                 key={pack.id}
-                data-homebrew-pack-card={pack.publicId}
-                className="flex min-w-0 flex-col justify-between gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-accent"
-              >
-                <div className="min-w-0 space-y-1.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <h4 className="truncate font-bold">{pack.name}</h4>
-                    <span className="shrink-0 rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
-                      {pack.publicId}
-                    </span>
-                  </div>
-                  {pack.description ? (
-                    <p className="line-clamp-2 text-sm text-muted-foreground">{pack.description}</p>
-                  ) : null}
-                  <div className="flex flex-wrap gap-1.5 text-xs">
-                    <span className="rounded border border-border bg-secondary px-2 py-0.5 font-mono">
-                      {pack.rulesetKey}
-                    </span>
-                    <span className="rounded border border-border bg-secondary px-2 py-0.5">
-                      {t('homebrew.status.draft', { version: pack.draftVersion })}
-                    </span>
-                    {pack.latestReleaseVersion !== null ? (
-                      <span className="rounded border border-primary/40 bg-primary/15 px-2 py-0.5 text-primary">
-                        {t('homebrew.status.released', { version: pack.latestReleaseVersion })}
-                      </span>
-                    ) : null}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    className="min-h-11 flex-1"
-                    data-homebrew-open-pack={pack.publicId}
-                    onClick={() => onOpenPack(pack.publicId)}
-                  >
-                    {t('homebrew.actions.openEditor')}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className="min-h-11 min-w-11"
-                    aria-label={t('homebrew.actions.deletePack')}
-                    onClick={() => void handleDeletePack(pack)}
-                  >
-                    <Trash className="size-4" aria-hidden />
-                  </Button>
-                </div>
-              </div>
+                pack={pack}
+                onOpen={() => onOpenPack(pack.publicId)}
+                onDelete={() => void handleDeletePack(pack)}
+              />
             ))}
           </div>
         )}
@@ -348,53 +388,19 @@ export function HomebrewLibraryBrowser({ enabled, onOpenPack }: HomebrewLibraryB
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {filteredCatalog.map((entry) => (
-              <div
+              <HomebrewCatalogCard
                 key={entry.id}
-                className="flex min-w-0 flex-col justify-between gap-2 rounded-lg border border-border bg-card p-3 transition-colors hover:border-accent"
-              >
-                <div className="flex min-w-0 items-start gap-3">
-                  <AbilityEmblem
-                    abilityId={resolveHomebrewAbilityIconId(entry)}
-                    source={entry.source}
-                    sourceType={entry.sourceType}
-                    rank={entry.rank}
-                  />
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-start justify-between gap-1.5">
-                      <span className="truncate font-semibold">{entry.name}</span>
-                      <span
-                        className={`shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-medium ${supportBadgeClasses(entry.support)}`}
-                      >
-                        {t(`homebrew.support.${entry.support}`)}
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5 text-xs text-muted-foreground">
-                      <span className="font-mono">{entry.id}</span>
-                      <span>·</span>
-                      <span>{entry.source}</span>
-                      <span>·</span>
-                      <span>{t('homebrew.filter.rankLabel', { rank: entry.rank })}</span>
-                    </div>
-                  </div>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="min-h-11 w-full"
-                  disabled={isCreating}
-                  onClick={() => void handleCopyCatalogEntryToNewPack(entry)}
-                >
-                  <Copy className="mr-2 size-4" aria-hidden />
-                  {t('homebrew.actions.copyTemplate')}
-                </Button>
-              </div>
+                entry={entry}
+                disabled={isCreating}
+                onCopy={() => void handleCopyCatalogEntryToNewPack(entry)}
+              />
             ))}
           </div>
         )}
       </section>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>{t('homebrew.create.title')}</DialogTitle>
             <DialogDescription>{t('homebrew.create.description')}</DialogDescription>
@@ -421,16 +427,12 @@ export function HomebrewLibraryBrowser({ enabled, onOpenPack }: HomebrewLibraryB
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="hb-create-starter">{t('homebrew.create.starterLabel')}</Label>
-              <select
-                id="hb-create-starter"
+              <Label>{t('homebrew.create.starterLabel')}</Label>
+              <StarterPackPicker
                 value={createStarter}
-                onChange={(e) => setCreateStarter(e.target.value === 'geisterjaeger' ? 'geisterjaeger' : 'blank')}
-                className="min-h-11 w-full rounded-md border border-border bg-input px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-              >
-                <option value="blank">{t('homebrew.create.starterBlank')}</option>
-                <option value="geisterjaeger">{t('homebrew.create.starterGeisterjaeger')}</option>
-              </select>
+                ariaLabel={t('homebrew.create.starterLabel')}
+                onChange={setCreateStarter}
+              />
             </div>
           </div>
           <DialogFooter>
