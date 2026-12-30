@@ -1,12 +1,15 @@
 ---
 title: Design Tokens (Tief-Obsidian / Warmes Papier) & 14 Style-C Icons
-updated: 2026-12-25
+updated: 2026-12-30
 status: active
 sources:
   - src/THEME_GUIDE.md
   - src/styles/globals.css
   - src/shared/ui/icons/SagaTreeIcons.tsx
-  - PR #1414, #1418, #1431
+  - src/shared/ui/icons/AbilityIcon.tsx
+  - src/shared/ui/icons/ability-icon-paths.json
+  - src/domains/rules/sagatree/abilities/catalog-v01.data.json
+  - PR #1414, #1418, #1431, #1540, #1545
 ---
 
 # Design Tokens & 14 Style-C Icons
@@ -41,3 +44,5 @@ sources:
    - Exports: `SagaDashboardIcon`, `SagaAtlasIcon`, `SagaCharacterIcon`, `SagaTabletopIcon`, `SagaLorekeeperIcon`, `SagaInventoryIcon`, `SagaLibraryIcon`, `SagaMarketplaceIcon` (**`H2 · Gilden-Portal`** — rounded stone archway with keystone, two stout columns, and central 4-point nexus star; replaced legacy Basar-/Marktzelt in Hardening S4 / `#1411`), `SagaNpcCreatureIcon`, `SagaChronicleIcon`, `SagaQuestIcon`, `SagaLooksIcon`, `SagaSettingsIcon`, `SagaProfileIcon`.
 2. **Layer 2 — Utility Icons:** `@phosphor-icons/react` (explicit named imports, `regular`, 16–20px). **Never add `lucide-react`**.
 3. **Layer 3 — RPG / Play-World Assets:** Custom SVGs (`ArchetypeIcon`, `EssenceIcon`, `SpeciesTraitIcon`, `SkillIcon`, `AttributeD20Icon`, `WizardHatIcon`, `public/assets/*/*.svg`) and CC-BY-3.0 game-icons.net assets stay separate.
+   - **B2-Opt Core Ability Icons (155/155 — Slice 1/3: PR `#1540`, Slice 2/3: PR `#1545`, Slice 3/3: branch `feat/ability-icons-essences-full`):** All `5` `fixedCoreAbilities` + `150` selectable abilities (`catalog-v01.data.json`) ship SagaTree-owned woodcut/stencil SVGs in `src/shared/ui/icons/ability-icon-paths.json`, rendered via `AbilityIcon` / `AbilityEmblem` (`src/shared/ui/icons/AbilityIcon.tsx`) across Character Abilities and Homebrew Library (`HomebrewEntryIconSlot`).
+   - Verified metrics: `minGz=537 B`, `medianGz=840 B`, `maxGz=928 B` (cap `<= 1,024 B`), `sumGz=123.6 KiB`, `fileRaw=287.0 KiB`, `fileGz=104.0 KiB`, `maxRawSvg=2,200 B` (cap `<= 2,200 B`). Enforced by `scripts/ability-icons-b2-opt.self-test.mjs` (`scripts/test-gate.mjs`); reproducible pipeline at `scripts/icons/vectorize-ability-sheet.mjs`.
