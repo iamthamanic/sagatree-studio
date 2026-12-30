@@ -70,22 +70,72 @@ test.describe('LAN QR Join & Mobile Lite (#1552)', () => {
         session: { sessionId: string; publicId: string };
       };
       return {
+        sessionId: sessJson.session.sessionId,
         sagaPublicId,
         sessionPublicId: sessJson.session.publicId,
       };
     });
 
-    await page.goto(
-      `/sagas/${lobbyRoute.sagaPublicId}/sessions/${lobbyRoute.sessionPublicId}/lobby`,
-      { waitUntil: 'domcontentloaded' },
-    );
+    const lobbyUrl = `/sagas/${lobbyRoute.sagaPublicId}/sessions/${lobbyRoute.sessionPublicId}/lobby`;
+    await page.goto(lobbyUrl, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('[data-au-surface="session-lobby"]')).toBeVisible({ timeout: 25_000 });
     const lanCard = page.locator('[data-session-lan-join-card]');
     await expect(lanCard).toBeVisible({ timeout: 15_000 });
     await expect(lanCard).toHaveAttribute('data-lan-join-status', 'local-only');
     await expect(lanCard).toContainText('Nur lokal');
 
-    // 2. Open LAN join -> verify SVG QR with white quiet zone, formatted code, URL
+    // 1b. Real loopback host (127.0.0.1) fails closed with actionable guidance & 409 on /open
+    await expect(lanCard.locator('[data-lan-join-config-guidance]')).toBeVisible();
+    await expect(lanCard.locator('[data-lan-join-open]')).toBeDisabled();
+    const loopbackOpenStatus = await page.evaluate(async (sid) => {
+      const r = await fetch(`/api/v1/ops/lan-join/${encodeURIComponent(sid)}/open`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      return { status: r.status, body: await r.json() };
+    }, lobbyRoute.sessionId);
+    expect(loopbackOpenStatus.status).toBe(409);
+    expect(loopbackOpenStatus.body.error).toBe('LAN_LISTENER_LOCAL_ONLY');
+
+    // 2. Simulate LAN-reachable host (0.0.0.0 + RFC-1918 IP) to verify full QR lifecycle & visuals
+    const simCodeRaw = 'SSXU2VNS';
+    const simCodeFmt = 'SSXU-2VNS';
+    const simIp = '192.168.178.42';
+    let simOpen = false;
+    await page.route(`**/api/v1/ops/lan-join/${lobbyRoute.sessionId}**`, async (route) => {
+      const url = route.request().url();
+      const method = route.request().method();
+      if (method === 'POST' && url.endsWith('/open')) simOpen = true;
+      if (method === 'POST' && url.endsWith('/close')) simOpen = false;
+      const expiresAt = simOpen ? new Date(Date.now() + 15 * 60_000).toISOString() : null;
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          status: simOpen ? 'lan-open' : 'local-only',
+          sessionId: lobbyRoute.sessionId,
+          joinCode: simOpen ? simCodeFmt : null,
+          joinUrl: simOpen ? `http://${simIp}:3004/join/${simCodeRaw}` : null,
+          localUrl: simOpen ? `http://localhost:3004/join/${simCodeRaw}` : null,
+          lanIp: simIp,
+          availableIps: [{ interfaceName: 'en0', address: simIp, virtual: false }],
+          port: 3004,
+          expiresAt,
+          ttlSecondsRemaining: simOpen ? 900 : null,
+          lanReachable: true,
+          bindHost: '0.0.0.0',
+          unavailableReason: null,
+        }),
+      });
+    });
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(lanCard).toBeVisible({ timeout: 20_000 });
+    await expect(lanCard.locator('[data-lan-join-open]')).toBeEnabled();
+
+    // Open LAN join -> verify SVG QR with white quiet zone, formatted code, URL
     await lanCard.locator('[data-lan-join-open]').click();
     await expect(lanCard).toHaveAttribute('data-lan-join-status', 'lan-open', { timeout: 15_000 });
     await expect(lanCard).toContainText('Im WLAN offen');

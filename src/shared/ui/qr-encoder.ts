@@ -225,21 +225,23 @@ function drawFormatBits(modules: boolean[][], isFunction: boolean[][], mask: num
   const size = modules.length;
   const bits = computeFormatBits(mask);
 
+  // Copy 1 (ISO/IEC 18004 Section 7.9): around top-left finder pattern.
   for (let i = 0; i <= 5; i += 1) {
-    setModule(modules, isFunction, 8, i, ((bits >>> i) & 1) === 1);
+    setModule(modules, isFunction, i, 8, ((bits >>> i) & 1) === 1);
   }
-  setModule(modules, isFunction, 8, 7, ((bits >>> 6) & 1) === 1);
+  setModule(modules, isFunction, 7, 8, ((bits >>> 6) & 1) === 1);
   setModule(modules, isFunction, 8, 8, ((bits >>> 7) & 1) === 1);
-  setModule(modules, isFunction, 7, 8, ((bits >>> 8) & 1) === 1);
+  setModule(modules, isFunction, 8, 7, ((bits >>> 8) & 1) === 1);
   for (let i = 9; i < 15; i += 1) {
-    setModule(modules, isFunction, 14 - i, 8, ((bits >>> i) & 1) === 1);
+    setModule(modules, isFunction, 8, 14 - i, ((bits >>> i) & 1) === 1);
   }
 
+  // Copy 2 (ISO/IEC 18004 Section 7.9): top-right row 8 & bottom-left col 8.
   for (let i = 0; i < 8; i += 1) {
-    setModule(modules, isFunction, size - 1 - i, 8, ((bits >>> i) & 1) === 1);
+    setModule(modules, isFunction, 8, size - 1 - i, ((bits >>> i) & 1) === 1);
   }
   for (let i = 8; i < 15; i += 1) {
-    setModule(modules, isFunction, 8, size - 15 + i, ((bits >>> i) & 1) === 1);
+    setModule(modules, isFunction, size - 15 + i, 8, ((bits >>> i) & 1) === 1);
   }
   // Always-dark module (ISO/IEC 18004 Section 7.9).
   setModule(modules, isFunction, size - 8, 8, true);

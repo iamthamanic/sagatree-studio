@@ -157,7 +157,11 @@ export function mountOpsLanHttpRoutes(app: Hono, deps: OpsLanHttpDeps): void {
       ttlMinutes: bodyResult.data.ttlMinutes ?? null,
     });
     if (!opened.ok) {
-      return c.json({ error: opened.error }, 422);
+      const status =
+        opened.error === 'LAN_LISTENER_LOCAL_ONLY' || opened.error === 'LAN_IP_UNAVAILABLE'
+          ? 409
+          : 422;
+      return c.json({ error: opened.error }, status);
     }
     return c.json(opened.status, 200);
   });

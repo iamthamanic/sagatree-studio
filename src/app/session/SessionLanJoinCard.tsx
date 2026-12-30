@@ -78,6 +78,7 @@ export function SessionLanJoinCard({ sessionId }: SessionLanJoinCardProps) {
   const [codeCopied, setCodeCopied] = useState(false);
   const [urlCopied, setUrlCopied] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const loadStatus = useCallback(async () => {
     if (!sessionId.trim()) return;
@@ -112,9 +113,11 @@ export function SessionLanJoinCard({ sessionId }: SessionLanJoinCardProps) {
       toast.success(t('sagaSession.session.lanJoin.openedToast'));
     } catch (err) {
       const raw = err instanceof Error ? err.message : '';
-      const message = raw.includes('LAN_IP_UNAVAILABLE')
-        ? t('sagaSession.session.lanJoin.errorNoIp')
-        : t('sagaSession.session.lanJoin.errorOpenFailed');
+      const message = raw.includes('LAN_LISTENER_LOCAL_ONLY')
+        ? t('sagaSession.session.lanJoin.errorLoopbackOnly')
+        : raw.includes('LAN_IP_UNAVAILABLE')
+          ? t('sagaSession.session.lanJoin.errorNoIp')
+          : t('sagaSession.session.lanJoin.errorOpenFailed');
       setErrorMsg(message);
       toast.error(message);
     } finally {
@@ -161,11 +164,33 @@ export function SessionLanJoinCard({ sessionId }: SessionLanJoinCardProps) {
   const isOpen =
     status?.status === 'lan-open' && Boolean(effectiveJoinUrl) && Boolean(status.joinCode);
   const isLoopbackFallback = isOpen && !status?.joinUrl && Boolean(status?.localUrl);
+  const isListenerBlocked = Boolean(status && !isOpen && !status.lanReachable);
   const availableIps = status?.availableIps ?? [];
-  const ttlMinutes =
-    status?.ttlSecondsRemaining != null
-      ? Math.max(1, Math.ceil(status.ttlSecondsRemaining / 60))
+  const expiresAtMs = status?.expiresAt ? Date.parse(status.expiresAt) : Number.NaN;
+  const ttlMinutes = Number.isFinite(expiresAtMs)
+    ? Math.max(0, Math.ceil((expiresAtMs - nowMs) / 60_000))
+    : status?.ttlSecondsRemaining != null
+      ? Math.max(0, Math.ceil(status.ttlSecondsRemaining / 60))
       : null;
+
+  useEffect(() => {
+    if (!isOpen || !status?.expiresAt) return;
+    const expiryMs = Date.parse(status.expiresAt);
+    if (!Number.isFinite(expiryMs)) return;
+    setNowMs(Date.now());
+    const tick = window.setInterval(() => setNowMs(Date.now()), 30_000);
+    const msUntilExpiry = expiryMs - Date.now();
+    const refreshTimer = window.setTimeout(
+      () => {
+        void loadStatus();
+      },
+      Math.max(250, msUntilExpiry + 250),
+    );
+    return () => {
+      window.clearInterval(tick);
+      window.clearTimeout(refreshTimer);
+    };
+  }, [isOpen, status?.expiresAt, loadStatus]);
 
   return (
     <section
@@ -361,7 +386,7 @@ export function SessionLanJoinCard({ sessionId }: SessionLanJoinCardProps) {
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
               <p className="font-mono text-xs text-muted-foreground" data-lan-join-expiry="">
-                {status.expiresAt && ttlMinutes !== null
+                {status.expiresAt && ttlMinutes !== null && ttlMinutes > 0
                   ? t('sagaSession.session.lanJoin.expiresAt', {
                       time: formatExpiryTime(status.expiresAt, locale),
                       minutes: String(ttlMinutes),
@@ -440,26 +465,54 @@ export function SessionLanJoinCard({ sessionId }: SessionLanJoinCardProps) {
           </Dialog>
         </div>
       ) : (
-        <div className="mt-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-muted-foreground">
-            {t('sagaSession.session.lanJoin.localOnlyHint')}
-          </p>
-          <Button
-            type="button"
-            className="min-h-11 shrink-0 bg-primary text-primary-foreground hover:bg-[#DBA038] hover:text-[#030508]"
-            disabled={busy !== null}
-            onClick={() => void handleOpen()}
-            data-lan-join-open=""
-          >
-            {busy === 'open' ? (
-              <CircleNotch className="mr-2 size-4 animate-spin" aria-hidden />
-            ) : (
-              <WifiHigh className="mr-2 size-4" aria-hidden />
-            )}
-            {busy === 'open'
-              ? t('sagaSession.session.lanJoin.opening')
-              : t('sagaSession.session.lanJoin.openCta')}
-          </Button>
+        <div className="mt-3 space-y-2.5">
+          {isListenerBlocked && status ? (
+            <div
+              className="rounded-md border border-[#DBA038]/50 bg-background px-3 py-2.5"
+              data-lan-join-config-guidance=""
+              role="status"
+            >
+              <p className="text-xs font-semibold text-foreground">
+                {t('sagaSession.session.lanJoin.loopbackOnlyTitle', {
+                  host: status.bindHost,
+                })}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {status.unavailableReason === 'NO_PRIVATE_LAN_IP'
+                  ? t('sagaSession.session.lanJoin.errorNoIp')
+                  : t('sagaSession.session.lanJoin.loopbackOnlyHint')}
+              </p>
+              {status.unavailableReason !== 'NO_PRIVATE_LAN_IP' ? (
+                <code
+                  className="mt-1.5 block break-all rounded border border-border bg-card px-2 py-1 font-mono text-xs text-foreground"
+                  translate="no"
+                >
+                  {t('sagaSession.session.lanJoin.loopbackOnlyCommand')}
+                </code>
+              ) : null}
+            </div>
+          ) : null}
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-muted-foreground">
+              {t('sagaSession.session.lanJoin.localOnlyHint')}
+            </p>
+            <Button
+              type="button"
+              className="min-h-11 shrink-0 bg-primary text-primary-foreground hover:bg-[#DBA038] hover:text-[#030508]"
+              disabled={busy !== null || isListenerBlocked}
+              onClick={() => void handleOpen()}
+              data-lan-join-open=""
+            >
+              {busy === 'open' ? (
+                <CircleNotch className="mr-2 size-4 animate-spin" aria-hidden />
+              ) : (
+                <WifiHigh className="mr-2 size-4" aria-hidden />
+              )}
+              {busy === 'open'
+                ? t('sagaSession.session.lanJoin.opening')
+                : t('sagaSession.session.lanJoin.openCta')}
+            </Button>
+          </div>
         </div>
       )}
     </section>

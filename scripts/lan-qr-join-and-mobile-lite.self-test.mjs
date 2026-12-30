@@ -95,6 +95,138 @@ function testLanIpFilterAndPriority() {
   console.log('✓ LAN IP RFC-1918 filter, priority & code formatting');
 }
 
+function decodeQrMatrixIndependent(matrix) {
+  const { version, size, modules } = matrix;
+  const specs = {
+    1: { data: 16, ecPerBlock: 10, blocks: 1, align: [] },
+    2: { data: 28, ecPerBlock: 16, blocks: 1, align: [6, 18] },
+    3: { data: 44, ecPerBlock: 26, blocks: 1, align: [6, 22] },
+    4: { data: 64, ecPerBlock: 18, blocks: 2, align: [6, 26] },
+    5: { data: 86, ecPerBlock: 24, blocks: 2, align: [6, 30] },
+    6: { data: 108, ecPerBlock: 16, blocks: 4, align: [6, 34] },
+  };
+  const spec = specs[version];
+  assert.ok(spec, `unsupported version ${version}`);
+
+  // Read Copy 1 & Copy 2 format info at standard ISO/IEC 18004 (row, col) coordinates.
+  let fmt1 = 0;
+  for (let i = 0; i <= 5; i += 1) fmt1 |= (modules[i][8] ? 1 : 0) << i;
+  fmt1 |= (modules[7][8] ? 1 : 0) << 6;
+  fmt1 |= (modules[8][8] ? 1 : 0) << 7;
+  fmt1 |= (modules[8][7] ? 1 : 0) << 8;
+  for (let i = 9; i < 15; i += 1) fmt1 |= (modules[8][14 - i] ? 1 : 0) << i;
+
+  let fmt2 = 0;
+  for (let i = 0; i < 8; i += 1) fmt2 |= (modules[8][size - 1 - i] ? 1 : 0) << i;
+  for (let i = 8; i < 15; i += 1) fmt2 |= (modules[size - 15 + i][8] ? 1 : 0) << i;
+
+  assert.equal(fmt1, fmt2, `format copy mismatch: 0x${fmt1.toString(16)} !== 0x${fmt2.toString(16)}`);
+  const unmaskedFmt = fmt1 ^ 0b101010000010010;
+  let rem = unmaskedFmt;
+  for (let i = 14; i >= 10; i -= 1) {
+    if ((rem >>> i) & 1) rem ^= 0b10100110111 << (i - 10);
+  }
+  assert.equal(rem, 0, `invalid BCH(15,5) format word: 0x${fmt1.toString(16)}`);
+  const ecLevel = (unmaskedFmt >>> 13) & 0b11;
+  const mask = (unmaskedFmt >>> 10) & 0b111;
+  assert.equal(ecLevel, 0b00, `expected EC Level M (0b00), got ${ecLevel}`);
+
+  // Build independent function-module map.
+  const isFn = Array.from({ length: size }, () => Array(size).fill(false));
+  const markFn = (r, c) => {
+    if (r >= 0 && r < size && c >= 0 && c < size) isFn[r][c] = true;
+  };
+  for (const [cr, cc] of [[3, 3], [3, size - 4], [size - 4, 3]]) {
+    for (let dr = -4; dr <= 4; dr += 1) {
+      for (let dc = -4; dc <= 4; dc += 1) markFn(cr + dr, cc + dc);
+    }
+  }
+  for (let i = 0; i < size; i += 1) {
+    markFn(6, i);
+    markFn(i, 6);
+  }
+  for (let i = 0; i < spec.align.length; i += 1) {
+    for (let j = 0; j < spec.align.length; j += 1) {
+      if ((i === 0 && j === 0) || (i === 0 && j === spec.align.length - 1) || (i === spec.align.length - 1 && j === 0)) continue;
+      const ar = spec.align[i];
+      const ac = spec.align[j];
+      for (let dr = -2; dr <= 2; dr += 1) {
+        for (let dc = -2; dc <= 2; dc += 1) markFn(ar + dr, ac + dc);
+      }
+    }
+  }
+  for (let i = 0; i <= 8; i += 1) {
+    markFn(i, 8);
+    markFn(8, i);
+  }
+  for (let i = 0; i < 8; i += 1) {
+    markFn(8, size - 1 - i);
+    markFn(size - 1 - i, 8);
+  }
+
+  const maskBit = (r, c) => {
+    switch (mask) {
+      case 0: return (r + c) % 2 === 0;
+      case 1: return r % 2 === 0;
+      case 2: return c % 3 === 0;
+      case 3: return (r + c) % 3 === 0;
+      case 4: return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+      case 5: return ((r * c) % 2) + ((r * c) % 3) === 0;
+      case 6: return (((r * c) % 2) + ((r * c) % 3)) % 2 === 0;
+      case 7: return (((r + c) % 2) + ((r * c) % 3)) % 2 === 0;
+      default: return false;
+    }
+  };
+
+  // Read bits in ISO/IEC 18004 zig-zag order.
+  const bits = [];
+  for (let right = size - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let vert = 0; vert < size; vert += 1) {
+      for (let j = 0; j < 2; j += 1) {
+        const col = right - j;
+        const upward = ((right + 1) & 2) === 0;
+        const row = upward ? size - 1 - vert : vert;
+        if (isFn[row][col]) continue;
+        bits.push(modules[row][col] !== maskBit(row, col) ? 1 : 0);
+      }
+    }
+  }
+
+  const totalCodewords = Math.floor(bits.length / 8);
+  const interleaved = [];
+  for (let i = 0; i < totalCodewords; i += 1) {
+    let b = 0;
+    for (let k = 0; k < 8; k += 1) b = (b << 1) | bits[i * 8 + k];
+    interleaved.push(b);
+  }
+
+  // De-interleave equal-length data blocks (valid for V1..V6 EC-M).
+  const blockDataLen = spec.data / spec.blocks;
+  const dataCodewords = [];
+  for (let b = 0; b < spec.blocks; b += 1) {
+    for (let i = 0; i < blockDataLen; i += 1) {
+      dataCodewords.push(interleaved[i * spec.blocks + b]);
+    }
+  }
+
+  // Parse Byte mode (0100) + 8-bit length + UTF-8 payload.
+  const stream = [];
+  for (const cw of dataCodewords) {
+    for (let k = 7; k >= 0; k -= 1) stream.push((cw >>> k) & 1);
+  }
+  const readBits = (pos, len) => {
+    let v = 0;
+    for (let i = 0; i < len; i += 1) v = (v << 1) | stream[pos + i];
+    return v;
+  };
+  assert.equal(readBits(0, 4), 0b0100, 'expected Byte mode indicator');
+  const byteLen = readBits(4, 8);
+  const bytes = new Uint8Array(byteLen);
+  for (let i = 0; i < byteLen; i += 1) bytes[i] = readBits(12 + i * 8, 8);
+  return new TextDecoder().decode(bytes);
+}
+
 function testQrEncoder() {
   const samples = [
     'http://192.168.1.5:3004/join/AB12CD34', // short (<= V3)
@@ -137,9 +269,13 @@ function testQrEncoder() {
 
     // Check ISO/IEC 18004 dark module at (4*version + 9, 8)
     assert.equal(m1.modules[4 * m1.version + 9][8], true);
+
+    // Independent ISO/IEC 18004 format-bit + BCH + payload round-trip check
+    const decoded = decodeQrMatrixIndependent(m1);
+    assert.equal(decoded, value, `QR round-trip mismatch for V${m1.version}`);
   }
   assert.ok(seenVersions.size >= 3, `expected multiple QR versions, got ${[...seenVersions]}`);
-  console.log(`✓ Pure QR encoder deterministic across versions ${[...seenVersions].sort().join(', ')}`);
+  console.log(`✓ Pure QR encoder round-trip decoded across versions ${[...seenVersions].sort().join(', ')}`);
 }
 
 function testMobileLiteProfile() {
@@ -161,6 +297,8 @@ function testMobileLiteProfile() {
   assert.equal(isMobileOrLowMemoryDevice({ viewportWidth: 1440, coarsePointer: false, deviceMemoryGb: 16, hardwareConcurrency: 8 }), false);
 
   // Tier resolution & compatibility
+  // Explicit consumer request ('high') still honors saved user preference & mobile auto-detection.
+  assert.equal(resolveSolavisQualityTier({ requested: 'high', userOverride: 'lite' }), 'lite');
   assert.equal(resolveSolavisQualityTier({ requested: 'high', mobileDevice: { viewportWidth: 390, coarsePointer: true } }), 'lite');
   assert.equal(resolveSolavisQualityTier({ requested: 'high', userOverride: 'balanced', mobileDevice: { viewportWidth: 390, coarsePointer: true } }), 'balanced');
   assert.equal(resolveSolavisQualityTier({ requested: 'high', userOverride: 'high', mobileDevice: { viewportWidth: 390, coarsePointer: true } }), 'high');
@@ -210,13 +348,39 @@ async function testHostLanJoinRoutes() {
     assert.equal(created.ok, true, `createPlaySession failed: ${JSON.stringify(created)}`);
     const sessionId = created.value.sessionId;
 
+    const fakeIfaces = () => ({
+      en0: [{ address: '192.168.178.42', netmask: '255.255.255.0', family: 'IPv4', mac: '00:00:00:00:00:00', internal: false, cidr: '192.168.178.42/24' }],
+      lo0: [{ address: '127.0.0.1', netmask: '255.0.0.0', family: 'IPv4', mac: '00:00:00:00:00:00', internal: true, cidr: '127.0.0.1/8' }],
+    });
+
+    // Loopback-only host must fail closed with lanReachable=false & LAN_LISTENER_LOCAL_ONLY
+    const loopbackLan = createLanAccessPorts({
+      defaultPort: 3004,
+      bindHost: '127.0.0.1',
+      now: () => nowMs,
+      getNetworkInterfaces: fakeIfaces,
+    });
+    const loopStatus = loopbackLan.getStatus(sessionId);
+    assert.equal(loopStatus.lanReachable, false);
+    assert.equal(loopStatus.unavailableReason, 'LISTENER_LOOPBACK_ONLY');
+    const loopOpen = loopbackLan.open(sessionId, { canonicalJoinCode: 'CANON1' });
+    assert.deepEqual(loopOpen, { ok: false, error: 'LAN_LISTENER_LOCAL_ONLY' });
+
+    // Direct RFC-1918 bind restricts advertised IPs to the bound address
+    const directLan = createLanAccessPorts({
+      defaultPort: 3004,
+      bindHost: '192.168.178.42',
+      now: () => nowMs,
+      getNetworkInterfaces: fakeIfaces,
+    });
+    assert.equal(directLan.getStatus(sessionId).lanReachable, true);
+    assert.deepEqual(directLan.getStatus(sessionId).availableIps.map((c) => c.address), ['192.168.178.42']);
+
     const lanAccess = createLanAccessPorts({
       defaultPort: 3004,
+      bindHost: '0.0.0.0',
       now: () => nowMs,
-      getNetworkInterfaces: () => ({
-        en0: [{ address: '192.168.178.42', netmask: '255.255.255.0', family: 'IPv4', mac: '00:00:00:00:00:00', internal: false, cidr: '192.168.178.42/24' }],
-        lo0: [{ address: '127.0.0.1', netmask: '255.0.0.0', family: 'IPv4', mac: '00:00:00:00:00:00', internal: true, cidr: '127.0.0.1/8' }],
-      }),
+      getNetworkInterfaces: fakeIfaces,
     });
 
     const ops = {
@@ -339,12 +503,13 @@ async function testHostLanJoinRoutes() {
     assert.equal(openedJson.joinUrl, `http://192.168.178.42:3004/join/${rawCode}`);
     assert.ok(openedJson.expiresAt);
 
-    // 7. Player joins via LAN code (strictly player role, NOT GM)
+    // 7. Player joins via LAN code (strictly player role, NOT GM; permanent canonical joinCode NEVER leaked!)
     currentActor = playerActor;
     const joinRes = await jsonPost('/api/v1/sessions/join', { code: openedJson.joinCode, role: 'gm' });
     assert.equal(joinRes.status, 200, `player join failed: ${await joinRes.clone().text()}`);
     const joined = await joinRes.json();
     assert.equal(joined.session.sessionId, sessionId);
+    assert.equal(joined.session.joinCode, null, 'LAN join must never expose permanent canonical joinCode');
     const memberRow = opened.db
       .prepare('SELECT role FROM project_members WHERE project_id = ? AND user_id = ?')
       .get('proj-lan-1', playerActor.actorId);

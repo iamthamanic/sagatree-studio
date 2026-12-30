@@ -15,6 +15,7 @@ import {
   type LanOpenOptions,
   type LanOpenResult,
   type LanResolveCodeResult,
+  type LanUnavailableReason,
 } from './lan-access.ts';
 
 export {
@@ -30,6 +31,7 @@ export {
   type LanOpenOptions,
   type LanOpenResult,
   type LanResolveCodeResult,
+  type LanUnavailableReason,
 };
 
 export type HostHealth = {
@@ -52,10 +54,12 @@ export function createOpsPorts(deps: {
   dataDirFingerprint: string;
   authEnabled: boolean;
   defaultPort?: number;
+  bindHost?: string;
   lanAccess?: LanAccessPorts;
 }): OpsPorts {
   const lanAccess =
-    deps.lanAccess ?? createLanAccessPorts({ defaultPort: deps.defaultPort });
+    deps.lanAccess ??
+    createLanAccessPorts({ defaultPort: deps.defaultPort, bindHost: deps.bindHost });
   return {
     getHealth: () => ({
       ready: deps.isReady(),

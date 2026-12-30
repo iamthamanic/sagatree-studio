@@ -19,6 +19,8 @@ export type LanInterfaceCandidate = {
   readonly virtual: boolean;
 };
 
+export type LanUnavailableReason = 'LISTENER_LOOPBACK_ONLY' | 'NO_PRIVATE_LAN_IP';
+
 export type LanJoinStatusDto = {
   readonly status: LanJoinStatus;
   readonly sessionId: string;
@@ -30,6 +32,9 @@ export type LanJoinStatusDto = {
   readonly port: number;
   readonly expiresAt: string | null;
   readonly ttlSecondsRemaining: number | null;
+  readonly lanReachable: boolean;
+  readonly bindHost: string;
+  readonly unavailableReason: LanUnavailableReason | null;
 };
 
 export type LanOpenOptions = {
@@ -41,7 +46,14 @@ export type LanOpenOptions = {
 
 export type LanOpenResult =
   | { readonly ok: true; readonly status: LanJoinStatusDto }
-  | { readonly ok: false; readonly error: 'INVALID_PREFERRED_IP' | 'INVALID_PORT' };
+  | {
+      readonly ok: false;
+      readonly error:
+        | 'INVALID_PREFERRED_IP'
+        | 'INVALID_PORT'
+        | 'LAN_LISTENER_LOCAL_ONLY'
+        | 'LAN_IP_UNAVAILABLE';
+    };
 
 export type LanResolveCodeResult =
   | { readonly kind: 'active'; readonly sessionId: string; readonly code: string; readonly canonicalJoinCode: string }
@@ -193,8 +205,43 @@ function pruneStaleGrants(grantsByCode: Map<string, ActiveGrant>, currentMs: num
   }
 }
 
+function resolveLanReachability(
+  bindHost: string,
+  availableIps: readonly LanInterfaceCandidate[],
+): {
+  readonly lanReachable: boolean;
+  readonly unavailableReason: LanUnavailableReason | null;
+  readonly usableIps: readonly LanInterfaceCandidate[];
+} {
+  const normalized = bindHost.trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (normalized === '0.0.0.0' || normalized === '::') {
+    if (availableIps.length === 0) {
+      return {
+        lanReachable: false,
+        unavailableReason: 'NO_PRIVATE_LAN_IP',
+        usableIps: [],
+      };
+    }
+    return { lanReachable: true, unavailableReason: null, usableIps: availableIps };
+  }
+  if (isPrivateRfc1918Ipv4(normalized)) {
+    const matched = availableIps.find((c) => c.address === normalized);
+    return {
+      lanReachable: true,
+      unavailableReason: null,
+      usableIps: [matched ?? { interfaceName: 'bound', address: normalized, virtual: false }],
+    };
+  }
+  return {
+    lanReachable: false,
+    unavailableReason: 'LISTENER_LOOPBACK_ONLY',
+    usableIps: [],
+  };
+}
+
 export function createLanAccessPorts(deps: {
   readonly defaultPort?: number;
+  readonly bindHost?: string;
   readonly getNetworkInterfaces?: () => NodeJS.Dict<os.NetworkInterfaceInfo[]>;
   readonly now?: () => number;
   readonly onLanModeChange?: (event: {
@@ -207,6 +254,7 @@ export function createLanAccessPorts(deps: {
   const defaultPort = deps.defaultPort && deps.defaultPort >= 1 && deps.defaultPort <= 65535
     ? deps.defaultPort
     : 3004;
+  const bindHost = (deps.bindHost ?? '127.0.0.1').trim() || '127.0.0.1';
   const getInterfaces = deps.getNetworkInterfaces ?? (() => os.networkInterfaces());
   const now = deps.now ?? (() => Date.now());
 
@@ -214,22 +262,29 @@ export function createLanAccessPorts(deps: {
   const grantsByCode = new Map<string, ActiveGrant>();
 
   const listInterfaces = () => selectPrivateLanIpv4Addresses(getInterfaces());
+  const getReachability = () => {
+    const detected = listInterfaces();
+    return resolveLanReachability(bindHost, detected);
+  };
 
   const localOnlyDto = (
     sessionId: string,
     port: number,
-    availableIps: readonly LanInterfaceCandidate[],
+    reach: ReturnType<typeof resolveLanReachability>,
   ): LanJoinStatusDto => ({
     status: 'local-only',
     sessionId,
     joinCode: null,
     joinUrl: null,
     localUrl: null,
-    lanIp: availableIps[0]?.address ?? null,
-    availableIps,
+    lanIp: reach.usableIps[0]?.address ?? null,
+    availableIps: reach.usableIps,
     port,
     expiresAt: null,
     ttlSecondsRemaining: null,
+    lanReachable: reach.lanReachable,
+    bindHost,
+    unavailableReason: reach.unavailableReason,
   });
 
   const pruneExpired = (sessionId: string, currentMs: number): ActiveGrant | null => {
@@ -252,12 +307,12 @@ export function createLanAccessPorts(deps: {
     listInterfaces,
 
     getStatus(sessionId, opts = {}) {
-      const availableIps = listInterfaces();
+      const reach = getReachability();
       const port = validPort(opts.frontendPort, defaultPort) ?? defaultPort;
       const currentMs = now();
       const grant = pruneExpired(sessionId, currentMs);
       if (!grant) {
-        return localOnlyDto(sessionId, port, availableIps);
+        return localOnlyDto(sessionId, port, reach);
       }
       const ttlSecondsRemaining = Math.max(0, Math.ceil((grant.expiresAtMs - currentMs) / 1000));
       return {
@@ -267,10 +322,13 @@ export function createLanAccessPorts(deps: {
         joinUrl: buildLanJoinUrl(grant.lanIp, grant.port, grant.code),
         localUrl: buildLocalJoinUrl(grant.port, grant.code),
         lanIp: grant.lanIp,
-        availableIps,
+        availableIps: reach.usableIps,
         port: grant.port,
         expiresAt: new Date(grant.expiresAtMs).toISOString(),
         ttlSecondsRemaining,
+        lanReachable: reach.lanReachable,
+        bindHost,
+        unavailableReason: reach.unavailableReason,
       };
     },
 
@@ -280,7 +338,17 @@ export function createLanAccessPorts(deps: {
         return { ok: false, error: 'INVALID_PORT' };
       }
 
-      const availableIps = listInterfaces();
+      const reach = getReachability();
+      if (!reach.lanReachable) {
+        return {
+          ok: false,
+          error:
+            reach.unavailableReason === 'NO_PRIVATE_LAN_IP'
+              ? 'LAN_IP_UNAVAILABLE'
+              : 'LAN_LISTENER_LOCAL_ONLY',
+        };
+      }
+      const availableIps = reach.usableIps;
       let selectedIp: string | null = availableIps[0]?.address ?? null;
       if (opts.preferredIp !== undefined && opts.preferredIp !== null && opts.preferredIp.trim() !== '') {
         const candidate = opts.preferredIp.trim();
@@ -335,12 +403,15 @@ export function createLanAccessPorts(deps: {
           port: grant.port,
           expiresAt: new Date(grant.expiresAtMs).toISOString(),
           ttlSecondsRemaining: ttlMinutes * 60,
+          lanReachable: reach.lanReachable,
+          bindHost,
+          unavailableReason: reach.unavailableReason,
         },
       };
     },
 
     close(sessionId, opts = {}) {
-      const availableIps = listInterfaces();
+      const reach = getReachability();
       const port = validPort(opts.frontendPort, defaultPort) ?? defaultPort;
       const currentMs = now();
       const grant = activeBySession.get(sessionId);
@@ -354,7 +425,7 @@ export function createLanAccessPorts(deps: {
         lanIp: null,
         port,
       });
-      return localOnlyDto(sessionId, port, availableIps);
+      return localOnlyDto(sessionId, port, reach);
     },
 
     resolveCode(rawCode) {

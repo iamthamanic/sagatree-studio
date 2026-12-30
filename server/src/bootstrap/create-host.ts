@@ -480,6 +480,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       dataDirFingerprint,
       authEnabled: Boolean(config.auth),
       defaultPort: config.port,
+      bindHost: config.host,
     });
     const health = createHealthUseCase(ops);
     const transport = createTransportUseCase({

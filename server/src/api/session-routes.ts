@@ -149,6 +149,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
         : null;
     if (!code.trim()) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
     let effectiveJoinCode = code;
+    let isLanJoin = false;
     const lanResolved = deps.ops?.lanAccess?.resolveCode(code);
     if (lanResolved) {
       if (lanResolved.kind === 'revoked') {
@@ -159,6 +160,7 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
       }
       if (lanResolved.kind === 'active') {
         effectiveJoinCode = lanResolved.canonicalJoinCode;
+        isLanJoin = true;
       }
     }
     const joined = infra.joinSessionByCode(actorResult.actor, effectiveJoinCode, characterId);
@@ -168,7 +170,8 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
     return c.json(
       {
         session: publicSessionDto(joined.value as Record<string, unknown>, {
-          includeJoinCode: true,
+          // Never expose the permanent canonical join code to LAN-originated joins so close/expiry revocation holds.
+          includeJoinCode: !isLanJoin,
         }),
       },
       200,

@@ -22,6 +22,8 @@ import {
 export interface SolavisEngineConfig {
   readonly canvas?: HTMLCanvasElement;
   readonly qualityTier?: SolavisQualityTier;
+  /** When true, bypass saved user graphics preference & mobile auto-detection (software WebGL guard still applies). */
+  readonly forceQualityTier?: boolean;
   readonly antialias?: boolean;
   readonly alpha?: boolean;
   readonly preserveDrawingBuffer?: boolean;
@@ -48,7 +50,19 @@ export class SolavisEngine {
 
   constructor(config: SolavisEngineConfig = {}) {
     const requestedTier = config.qualityTier ?? 'high';
-    const initialProfile = getSolavisQualityProfile(requestedTier);
+    const userOverride = readSolavisQualityPreference();
+    const prefersReducedMotion = detectPrefersReducedMotion();
+    const mobileDevice = detectMobileDeviceSignals();
+    const preWebGlTier =
+      config.forceQualityTier && config.qualityTier
+        ? config.qualityTier
+        : resolveSolavisQualityTier({
+            requested: requestedTier,
+            userOverride,
+            prefersReducedMotion,
+            mobileDevice,
+          });
+    const initialProfile = getSolavisQualityProfile(preWebGlTier);
     const antialias =
       typeof config.antialias === 'boolean' ? config.antialias : initialProfile.antialias;
 
@@ -62,15 +76,16 @@ export class SolavisEngine {
     this.canvas = this.renderer.domElement;
 
     this.softwareWebGl = detectSoftwareWebGlRenderer(this.renderer);
-    this.qualityTier = config.qualityTier
-      ? config.qualityTier
-      : resolveSolavisQualityTier({
-          requested: requestedTier,
-          userOverride: readSolavisQualityPreference(),
-          isSoftwareWebGl: this.softwareWebGl,
-          prefersReducedMotion: detectPrefersReducedMotion(),
-          mobileDevice: detectMobileDeviceSignals(),
-        });
+    this.qualityTier =
+      config.forceQualityTier && config.qualityTier && !this.softwareWebGl
+        ? config.qualityTier
+        : resolveSolavisQualityTier({
+            requested: requestedTier,
+            userOverride,
+            isSoftwareWebGl: this.softwareWebGl,
+            prefersReducedMotion,
+            mobileDevice,
+          });
 
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;

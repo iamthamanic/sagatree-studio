@@ -5,6 +5,7 @@
 import { getHostAuthBaseUrl } from '../../lib/hostAuthBridge';
 
 export type LanJoinAccessStatus = 'local-only' | 'lan-open';
+export type LanUnavailableReason = 'LISTENER_LOOPBACK_ONLY' | 'NO_PRIVATE_LAN_IP';
 
 export interface LanInterfaceCandidateVm {
   readonly interfaceName: string;
@@ -23,6 +24,9 @@ export interface LanJoinStatusVm {
   readonly port: number;
   readonly expiresAt: string | null;
   readonly ttlSecondsRemaining: number | null;
+  readonly lanReachable: boolean;
+  readonly bindHost: string;
+  readonly unavailableReason: LanUnavailableReason | null;
 }
 
 export interface OpenLanJoinInput {
