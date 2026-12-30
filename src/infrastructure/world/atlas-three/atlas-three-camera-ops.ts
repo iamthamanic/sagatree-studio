@@ -30,6 +30,7 @@ export function pickAtlasThreeWorldPointAtScreen(params: {
   readonly camera: THREE.Camera;
   readonly groundPlane: THREE.Plane;
   readonly hasWorldMaps: boolean;
+  readonly hasSharedTerrain?: boolean;
   readonly multiMap: AtlasThreeMultiMapGraph;
   readonly activePickables: THREE.Object3D[];
 }): {
@@ -47,6 +48,7 @@ export function pickAtlasThreeWorldPointAtScreen(params: {
     camera,
     groundPlane,
     hasWorldMaps,
+    hasSharedTerrain,
     multiMap,
     activePickables,
   } = params;
@@ -55,9 +57,10 @@ export function pickAtlasThreeWorldPointAtScreen(params: {
   const ndc = new THREE.Vector2((px / w) * 2 - 1, -(py / h) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
 
-  if (hasWorldMaps) {
+  const useSharedTerrain = hasSharedTerrain ?? hasWorldMaps;
+  if (hasWorldMaps || useSharedTerrain) {
     const targets: THREE.Object3D[] = [
-      ...multiMap.getAllPickables(),
+      ...(hasWorldMaps ? multiMap.getAllPickables() : activePickables),
       ...multiMap.worldTerrain.getChunkMeshes(),
     ];
     if (targets.length > 0) {
@@ -87,7 +90,7 @@ export function pickAtlasThreeWorldPointAtScreen(params: {
 
   const out = new THREE.Vector3();
   if (!raycaster.ray.intersectPlane(groundPlane, out)) return null;
-  const sampledY = hasWorldMaps ? multiMap.getActiveEditorElevationY(out.x, out.z) : out.y;
+  const sampledY = useSharedTerrain ? multiMap.getActiveEditorElevationY(out.x, out.z) : out.y;
   return { x: out.x, y: sampledY, z: out.z, hitKind: 'plane' };
 }
 
