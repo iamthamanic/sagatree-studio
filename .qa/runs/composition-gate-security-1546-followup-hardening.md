@@ -1,6 +1,6 @@
 # Composition Gate — security-1546-followup-hardening
 
-- HEAD_SHA: 6b6e61b9ec67886383ecd9f59cb4a0823f625758
+- HEAD_SHA: da65d582a274183d033c79bee5ebc6d6d062cf9c
 - BASE_SHA: b80c131dc402749684b44d92e670551c721f88f8
 - Date: 2026-12-30
 - HOP_DIGEST: fc2f4f3a0ed7592ce94f86fb4b529e43965a39d99db067b1ca2999b3fce8b942
@@ -39,6 +39,9 @@ Implements Issue `#1546` security follow-up hardening (after `#1494` / PR `#1519
 | `JOIN-ORDER`: `/projects/join` lacked `503` catch & ran IP limit after parse/auth | medium | `project-routes.ts` → `auth-rate-limit-store.ts` | Checked actor first without `try/catch`. | done: IP limit first, `try/catch` -> `503`, `maxSeenWindowMs` pruning guard. |
 | `CADDY-CAP`: `20MB` < 16 MiB base64 JSON (~22.44 MB) | medium | `Caddyfile.host.example` → `asset-routes.ts` | Base64 expansion exceeded 20 MB. | done: bumped to `24MB` / `24m`, added HSTS, `-X-Real-IP`, static-only compression. |
 | `AST-SCOPE`: flat `localVars` map & missing `+=`/`.concat` | medium | `security-guardrails-check.mjs` | Single file-wide map masked shadowing. | done: lexical scope stack, `+=`, `.concat`, bracket access, `.req.blob`/`.req.raw.*`. |
+| `CODEX-P2-CSP-IMG`: `img-src` blocked HTTPS backdrops (`PRRT_kwDOStABwc7Keu04`) | medium | `index.html` → `Caddyfile.host.example` | GM-published HTTPS scene backdrops require `https:` in `img-src`. | done (`da65d582a`): added `https:` to `img-src` in both `index.html` and `Caddyfile.host.example`. |
+| `CODEX-P2-PERM`: `Permissions-Policy` disabled camera/mic for same origin (`PRRT_kwDOStABwc7Keu1A`) | medium | `Caddyfile.host.example` | Lobby preview, LiveAct & Aiberto recording call `getUserMedia`. | done (`da65d582a`): changed to `camera=(self), microphone=(self), geolocation=()`. |
+| `E2E-CSP-FONTS-BLOB`: `cc-08a` blocked Google Fonts CSS & GLTF `blob:` textures | medium | `index.html` → `Caddyfile.host.example` | `src/index.css:1` imports Google Fonts; `THREE.GLTFLoader` fetches `blob:` textures. | done (`da65d582a`): added `https://fonts.googleapis.com` (`style-src`), `https://fonts.gstatic.com` (`font-src`), and `data: blob:` (`connect-src`); `cc-08a` passed (58.0s). |
 
 ## Skip reason
 n/a
