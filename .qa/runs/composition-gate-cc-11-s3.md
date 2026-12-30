@@ -1,7 +1,7 @@
 # Composition Gate — CC-11 Slice 3 (#1518)
 
-- HEAD_SHA: 63881bbc939646738b58a149150dce9620198ddf
-- BASE_SHA: d5ff6dcadd1d30536ed46c64e9f9008389e50843
+- HEAD_SHA: 8d8c0d6ec0966e3fe2aa2038e05607d66406ce54
+- BASE_SHA: ff701912ab8e0c1bc27bd4d543ec7b95fb49197e
 - Date: 2026-12-30
 - Verdict: CLEAR
 - Acceptance tier: real-product-e2e
@@ -35,7 +35,7 @@ A player equips, unequips, or opens containers across the 13-slot Inventory v2 m
 - `scripts/inventory-{v2-domain,core-catalog,equipment-ui,legacy-migration}-check.mjs`: PASS
 - `scripts/item-{domain-taxonomy,standard-packs,workbench,library-browser}-check.mjs`: PASS (PR `#1553` compatibility)
 - `scripts/i18n-02-parity-drift-check.self-test.mjs`: PASS (4613 DE/EN keys)
-- `scripts/stack-migration-{issue-contracts,rpc-callers,edge-source-contracts,edge-contracts,contract-validation.test}.mjs` + `scripts/atlas-product-fail-closed.test.mjs`: PASS (42/42 + 6/6, 0 stale; `mig-002.json` re-pinned to `bdbca00500fc73c94b97ed115bd59e4278c8fdf8098977b3aece1ba5006708c9`)
+- `scripts/stack-migration-{issue-contracts,rpc-callers,edge-source-contracts,edge-contracts,contract-validation.test}.mjs` + `scripts/atlas-product-fail-closed.test.mjs`: PASS (42/42 + 6/6, 0 stale; `mig-002.json` re-pinned to `5fef34e9f02f8d606a28626ab9e2bcdd6ba8a8d1022beaed81309bcea7cf14d5`)
 - Round-2 Codex fixes (`63881bbc9`): authoritative `inventory_json` check in `provision_auenwelt_test_saga/index.ts` (+ negative test in `auenwelt-provision.self-test.mjs`), `'clothing'` added to `HOST_ITEM_TYPES` in `inventory-infra-store.ts` (840 LOC <= 848 ratchet; `mig-303` + `fe-host-05` PASS), `unmaskedWardrobe` passed to `AvatarTraitPanels` so eye-hidden cosmetic slots survive edits; `equipment-visual-contract.ts` normalizes legacy slots; `avatar-equipment-visual-contract-check.mjs`, `avatar-items-final-acceptance-check.mjs`, and `avatar-creator-final-acceptance-check.mjs` PASS; `gate-02-03` PoC bumped `ws@8.23.4` (`npm run check` PASS: GATE-02 `17/0`, GATE-03 `10/0`, completion SHA-256 re-pinned).
 - Playwright real-product E2E (`e2e/cc-11-s3-13slot-equipment-posture-bridge.spec.ts`):
   - `4/5` (Selino 13-slot inventory & open `1/4` back satchel): PASS (`0` console/page/HTTP errors)
