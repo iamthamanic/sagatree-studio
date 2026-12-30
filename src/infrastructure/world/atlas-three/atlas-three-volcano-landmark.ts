@@ -168,6 +168,14 @@ export class AtlasThreeVolcanoLandmark {
     const loadTex = options?.loadTextures ?? typeof window !== 'undefined';
     this.pbrMapCache = loadTex ? new AtlasThreePbrMapCache(2) : null;
     const rock = this.pbrMapCache?.loadSet('rock');
+    this.pbrMapCache?.watchSet('rock', () => {
+      const ready = this.pbrMapCache?.loadSet('rock');
+      if (!ready || this.disposed) return;
+      this.coneMesh.material.map = ready.diff;
+      this.coneMesh.material.normalMap = ready.nor;
+      this.coneMesh.material.roughnessMap = ready.rough;
+      this.coneMesh.material.needsUpdate = true;
+    });
     this.featherAlphaMap = createFusaiAlphaFeatherMap();
 
     const coneGeo = buildFusaiVolcanoGeometry();

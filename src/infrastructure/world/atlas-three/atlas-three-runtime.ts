@@ -9,7 +9,7 @@ import {
 } from '../../../domains/world/atlas';
 import { AtlasThreeMultiMapGraph, type AtlasThreeMultiMapStats, type AtlasThreeWorldMapSource } from './atlas-three-multimap';
 import { AtlasThreeReferenceImageLayer } from './atlas-three-reference-image';
-import { AtlasThreePbrMapCache } from './atlas-three-pbr-maps';
+import { AtlasThreePbrMapCache, setAtlasPbrKtx2Renderer } from './atlas-three-pbr-maps';
 import { autoAtlasThreePitchForSpan, buildAtlasThreeCameraRig, type AtlasThreeCameraMode, type AtlasThreeCameraView } from './atlas-three-camera';
 import { ATLAS_THREE_SURFACES, type AtlasThreeLook, type AtlasThreeScenePlan, type AtlasThreeSurfaceKey } from './atlas-three-scene';
 import type { AtlasThreeFogOverlayHandle } from './atlas-three-play-objects';
@@ -237,6 +237,7 @@ export class AtlasThreeRuntime {
       shadowMapType: THREE.PCFShadowMap,
     });
     this.renderer = this.solavisEngine.renderer;
+    setAtlasPbrKtx2Renderer(this.renderer);
     this.applyQualityProfile(config.presetId);
 
     const aniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
@@ -487,7 +488,12 @@ export class AtlasThreeRuntime {
   }
 
   getTerraConaStats(): AtlasThreeTerraConaStats {
-    return this.terraCona?.getStats() ?? EMPTY_TERRA_CONA_STATS;
+    const base = this.terraCona?.getStats() ?? EMPTY_TERRA_CONA_STATS;
+    return {
+      ...base,
+      pbrReady: this.multiMap.worldTerrain.isPbrReady(),
+      pbrReadyAtMs: this.multiMap.worldTerrain.getPbrReadyAtMs(),
+    };
   }
 
   pickTerraConaBuildingAtScreen(px: number, py: number): TerraConaBuildingPickHit | null { return pickRuntimeTerraConaBuilding(this.ctx(), px, py); }

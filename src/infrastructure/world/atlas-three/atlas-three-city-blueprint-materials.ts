@@ -177,6 +177,19 @@ export class AtlasThreeCityBlueprintMaterialKit {
       polygonOffsetFactor: -3,
       polygonOffsetUnits: -3,
     });
+
+    // KTX2 workshop loads swap placeholder textures for compressed ones after this constructor.
+    this.pbrMapCache?.watchSet('cobble', () => {
+      this.bindPbrMaps('cobble', [
+        this.streetMat,
+        this.plazaMat,
+        ...this.streetMaterials.values(),
+        ...this.plazaMaterials.values(),
+      ]);
+    });
+    this.pbrMapCache?.watchSet('rock', () => {
+      this.bindPbrMaps('rock', [...this.wallMaterials.values(), ...this.plinthMaterials.values()]);
+    });
   }
 
   private ensureCobbleFallback(): THREE.CanvasTexture | null {
@@ -191,6 +204,22 @@ export class AtlasThreeCityBlueprintMaterialKit {
       this.contactShadowTex = createSoftContactShadowTexture();
     }
     return this.contactShadowTex;
+  }
+
+
+  private bindPbrMaps(
+    kind: 'cobble' | 'rock',
+    materials: Array<THREE.MeshStandardMaterial | undefined>,
+  ): void {
+    const maps = this.pbrMapCache?.loadSet(kind) ?? null;
+    if (!maps) return;
+    for (const mat of materials) {
+      if (!mat) continue;
+      mat.map = maps.diff;
+      mat.normalMap = maps.nor;
+      mat.roughnessMap = maps.rough;
+      mat.needsUpdate = true;
+    }
   }
 
   getWallMaterial(style: BlueprintWallStyle): THREE.MeshStandardMaterial {

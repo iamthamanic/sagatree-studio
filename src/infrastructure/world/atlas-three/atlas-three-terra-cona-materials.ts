@@ -79,6 +79,14 @@ export function ensureTerraConaRoadMaterial(ctx: TerraConaMaterialsContext): THR
     if (!ctx.roadMaterial) {
       const cc0 = ctx.pbrMapCache.loadSet('cobble');
       if (cc0) {
+        ctx.pbrMapCache.watchSet('cobble', () => {
+          const ready = ctx.pbrMapCache.loadSet('cobble');
+          if (!ready || !ctx.roadMaterial) return;
+          ctx.roadMaterial.map = ready.diff;
+          ctx.roadMaterial.normalMap = ready.nor;
+          ctx.roadMaterial.roughnessMap = ready.rough;
+          ctx.roadMaterial.needsUpdate = true;
+        });
         ctx.roadMaterial = new THREE.MeshStandardMaterial({
           map: cc0.diff,
           normalMap: cc0.nor,
@@ -112,6 +120,17 @@ export function ensureTerraConaApronMaterial(ctx: TerraConaMaterialsContext,styl
     if (!mat) {
       const cc0 = ctx.pbrMapCache.loadSet('cobble');
       if (!cc0 && !ctx.cobbleTexture) ctx.cobbleTexture = createCobblestoneTexture();
+      if (cc0) {
+        ctx.pbrMapCache.watchSet('cobble', () => {
+          const ready = ctx.pbrMapCache.loadSet('cobble');
+          const current = ctx.apronMaterials.get(style);
+          if (!ready || !current) return;
+          current.map = ready.diff;
+          current.normalMap = ready.nor;
+          current.roughnessMap = ready.rough;
+          current.needsUpdate = true;
+        });
+      }
       mat = new THREE.MeshStandardMaterial({
         map: cc0 ? cc0.diff : (ctx.cobbleTexture ?? undefined),
         normalMap: cc0?.nor ?? undefined,
@@ -164,6 +183,17 @@ export function ensureTerraConaWallMaterial(ctx: TerraConaMaterialsContext,
     let mat = ctx.wallMaterials.get(style);
     if (!mat) {
       const cc0 = ctx.pbrMapCache.loadSet('rock');
+      if (cc0) {
+        ctx.pbrMapCache.watchSet('rock', () => {
+          const ready = ctx.pbrMapCache.loadSet('rock');
+          const current = ctx.wallMaterials.get(style);
+          if (!ready || !current) return;
+          current.map = ready.diff;
+          current.normalMap = ready.nor;
+          current.roughnessMap = ready.rough;
+          current.needsUpdate = true;
+        });
+      }
       const color =
         style === 'kremlin' ? 0x9c483a : style === 'basalt' ? 0x3b3d44 : 0xc0b7a8;
       mat = new THREE.MeshStandardMaterial({

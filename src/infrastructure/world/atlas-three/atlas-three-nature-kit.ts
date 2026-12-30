@@ -470,7 +470,7 @@ export function buildSculptedRockGeometry(
 
 export function createRockMaterial(pbrMapCache?: AtlasThreePbrMapCache): THREE.MeshStandardMaterial {
   const rock = pbrMapCache?.loadSet('rock');
-  return new THREE.MeshStandardMaterial({
+  const mat = new THREE.MeshStandardMaterial({
     color: rock ? 0xf2eee6 : 0x9b9890,
     map: rock?.diff ?? undefined,
     normalMap: rock?.nor ?? undefined,
@@ -480,6 +480,17 @@ export function createRockMaterial(pbrMapCache?: AtlasThreePbrMapCache): THREE.M
     metalness: 0.02,
     envMapIntensity: 0.95,
   });
+  if (rock && pbrMapCache) {
+    pbrMapCache.watchSet('rock', () => {
+      const ready = pbrMapCache.loadSet('rock');
+      if (!ready) return;
+      mat.map = ready.diff;
+      mat.normalMap = ready.nor;
+      mat.roughnessMap = ready.rough;
+      mat.needsUpdate = true;
+    });
+  }
+  return mat;
 }
 
 export type RegionalRockScatterInput = {

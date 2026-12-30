@@ -108,6 +108,8 @@
     "build:rulebook-index": "node scripts/build-rulebook-index.mjs",
     "desktop:dev": "tauri dev",
     "desktop:build": "tauri build",
-    "desktop:self-test": "node scripts/desktop-product-tauri.self-test.mjs"
+    "desktop:self-test": "node scripts/desktop-product-tauri.self-test.mjs",
+    "texture-workshop:prepare": "node scripts/texture-workshop/prepare-assets.mjs",
+    "texture-workshop:measure": "node scripts/texture-workshop/measure-terra-cona.mjs"
   }
 }

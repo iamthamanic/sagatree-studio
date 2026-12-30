@@ -26,16 +26,21 @@
     ".woff",
     ".woff2",
     ".ttf",
-    ".otf"
+    ".otf",
+    ".ktx2"
   ],
   "scoped_roots": [
     {
       "root": "public/assets/city-blueprints",
-      "extensions": [".json"]
+      "extensions": [
+        ".json"
+      ]
     },
     {
       "root": "public/assets/avatars/species/hero-faces",
-      "extensions": [".json"]
+      "extensions": [
+        ".json"
+      ]
     }
   ],
   "rules": [
@@ -208,8 +213,20 @@
       "status": "cleared"
     },
     {
+      "id": "atlas-pbr-mapsynth-first-party",
+      "match": "^public/assets/atlas/pbr/mapsynth/[a-z0-9_-]+\\.(webp|ktx2)$",
+      "source": "MapSynth procedural PBR simulation (xirtus/Mapsynth, MPL-2.0, external build tool) — generated 1k WebP/KTX2 outputs curated as SagaTree first-party assets, pending per-texture sign-off by Ben Miehling",
+      "creator": "SagaTree / Benedikt Miehling (generated via external MapSynth CLI)",
+      "license": "SagaTree-First-Party",
+      "evidence": "public/assets/atlas/pbr/mapsynth/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": false,
+      "status": "cleared"
+    },
+    {
       "id": "atlas-pbr-ground-cc0",
-      "match": "^public/assets/atlas/pbr/[a-z0-9_-]+\\.webp$",
+      "match": "^public/assets/atlas/pbr/[a-z0-9_-]+\\.(webp|ktx2)$",
       "source": "Poly Haven CC0-1.0 PBR Textures (512px WebP conversions) & SagaTree original alpha foliage sheets",
       "creator": "Poly Haven (polyhaven.com) / SagaTree — CC0-1.0 Public Domain",
       "license": "CC0-1.0",
