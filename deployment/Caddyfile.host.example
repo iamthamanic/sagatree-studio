@@ -1,0 +1,42 @@
+# SagaTree Host — Example Caddy reverse proxy config (#1546)
+# Adjust domain name and upstream as needed for your deployment.
+# Pairs with SAGATREE_TRUST_PROXY=1 and SAGATREE_TRUST_PROXY_HOPS=1 on sagatree-host.
+#
+# Equivalent Nginx limit:
+#   client_max_body_size 24m;
+
+sagatree.example.com {
+	# Hard reverse-proxy body ceiling aligned with 16 MiB base64 JSON (~22.44 MB) + headroom.
+	request_body {
+		max_size 24MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	}
+
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8787 {
+			header_up X-Forwarded-For {remote_host}
+			header_up -X-Real-IP
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+
+	handle /health {
+		reverse_proxy 127.0.0.1:8787
+	}
+
+	handle {
+		encode gzip zstd
+		root * /srv/sagatree/build
+		# Strict production CSP for static SPA build (no 'unsafe-inline' scripts; includes frame-ancestors).
+		header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https: wss:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		try_files {path} /index.html
+		file_server
+	}
+}
