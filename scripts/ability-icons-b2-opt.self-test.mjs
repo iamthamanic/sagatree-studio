@@ -21,9 +21,9 @@ const PILOT_IDS = [
   'm-shield',
 ];
 
-// PR 1 enforces the 6 Mira pilot icons. PR 2 bumps to 83 (all archetypes + pilots).
+// PR 2 enforces all 5 fixedCoreAbilities + all 75 archetype abilities + 3 Mira mental pilots (= 83).
 // PR 3 bumps to strict 155/155 coverage.
-const MIN_REQUIRED_ICONS = 6;
+const MIN_REQUIRED_ICONS = 83;
 
 const { validatePathD, measurePathMetrics, buildSvgString } = await import(
   pathToFileURL(join(root, 'scripts/icons/vectorize-ability-sheet.mjs')).href
@@ -45,19 +45,40 @@ assert.equal(fixedCoreIds.length, 5, 'Expected 5 fixedCoreAbilities');
 assert.equal(selectableIds.length, 150, 'Expected 150 selectable abilities');
 assert.equal(allCatalogIds.size, 155, 'Expected 155 unique catalog ability IDs');
 
-const iconPaths = JSON.parse(
-  readFileSync(join(root, 'src/shared/ui/icons/ability-icon-paths.json'), 'utf8'),
-);
+const rawIconJson = readFileSync(join(root, 'src/shared/ui/icons/ability-icon-paths.json'), 'utf8');
+const rawKeys = [...rawIconJson.matchAll(/^\s*"([^"]+)":/gm)].map((m) => m[1]);
+assert.equal(rawKeys.length, new Set(rawKeys).size, 'ability-icon-paths.json must not contain duplicate keys');
+const sortedRawKeys = [...rawKeys].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+assert.deepEqual(rawKeys, sortedRawKeys, 'ability-icon-paths.json keys must be strictly ASCII-sorted');
+
+const iconPaths = JSON.parse(rawIconJson);
 const keys = Object.keys(iconPaths);
-assert.ok(
-  keys.length >= MIN_REQUIRED_ICONS,
-  `Expected at least ${MIN_REQUIRED_ICONS} B2-Opt ability icons, got ${keys.length}`,
+assert.equal(
+  keys.length,
+  MIN_REQUIRED_ICONS,
+  `Expected exactly ${MIN_REQUIRED_ICONS} B2-Opt ability icons, got ${keys.length}`,
 );
+
+const uniquePaths = new Set(Object.values(iconPaths));
+assert.equal(uniquePaths.size, keys.length, 'Every ability icon must have a unique pathD silhouette');
 
 for (const pilotId of PILOT_IDS) {
   assert.ok(
     Object.hasOwn(iconPaths, pilotId) && typeof iconPaths[pilotId] === 'string' && iconPaths[pilotId].length > 0,
     `Missing required Mira pilot icon: ${pilotId}`,
+  );
+}
+
+const archetypeIds = catalog.abilities
+  .filter((a) => a.sourceType === 'archetype')
+  .map((a) => a.id);
+assert.equal(archetypeIds.length, 75, 'Expected 75 archetype abilities');
+for (const requiredId of [...fixedCoreIds, ...archetypeIds]) {
+  assert.ok(
+    Object.hasOwn(iconPaths, requiredId) &&
+      typeof iconPaths[requiredId] === 'string' &&
+      iconPaths[requiredId].length > 0,
+    `Missing required core/archetype icon: ${requiredId}`,
   );
 }
 
