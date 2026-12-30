@@ -153,6 +153,7 @@ export type AtlasThreeWorkstationProps = {
   readonly mapKey: string;
   readonly mapScale: AtlasMapScale;
   readonly graphicsPresetId: AtlasGraphicsPresetId;
+  readonly onGraphicsPresetChange?: (next: AtlasGraphicsPresetId) => void;
   readonly externalNav: AtlasWebglNavTree | null;
   readonly activePlaceId: string | null;
   readonly mapPins: readonly AtlasMapPin[];

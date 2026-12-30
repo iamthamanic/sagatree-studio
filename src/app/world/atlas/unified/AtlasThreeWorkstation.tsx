@@ -64,6 +64,7 @@ export function AtlasThreeWorkstation({
   mapKey,
   mapScale,
   graphicsPresetId,
+  onGraphicsPresetChange,
   externalNav,
   activePlaceId,
   mapPins,
@@ -769,10 +770,10 @@ export function AtlasThreeWorkstation({
             data-atlas-panel-fold="tools"
             aria-expanded={toolsOpen}
             aria-controls={toolsOpen ? 'atlas-tools-drawer' : undefined}
-            className={`pointer-events-auto flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-sm font-semibold shadow-lg backdrop-blur-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-2 @[72rem]/atlas-stage:px-3.5 ${
+            className={`pointer-events-auto flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-2 @[72rem]/atlas-stage:px-3.5 ${
               toolsOpen
                 ? 'border-primary bg-primary text-primary-foreground'
-                : 'border-border/90 bg-card/90 text-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
+                : 'border-border bg-card text-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
             }`}
             onClick={toggleToolsDrawer}
           >
@@ -787,20 +788,20 @@ export function AtlasThreeWorkstation({
           {toolsOpen ? (
             <aside
               id="atlas-tools-drawer"
-              className="pointer-events-auto absolute right-0 top-full mt-2 flex min-h-0 w-[min(20rem,calc(100cqw-1.5rem))] max-w-[calc(100cqw-1.5rem)] flex-col overflow-hidden rounded-xl border border-border/90 bg-card/94 shadow-2xl backdrop-blur-md"
+              className="pointer-events-auto absolute right-0 top-full mt-2 flex min-h-0 w-[min(21rem,calc(100cqw-1.5rem))] max-w-[calc(100cqw-1.5rem)] flex-col overflow-hidden rounded-xl border border-border bg-card"
               style={
                 stageSize.h > 0
                   ? {
                       maxHeight: Math.max(
                         120,
-                        stageSize.h - (stageSize.w < 640 ? 96 : stageSize.w < 1088 ? 204 : 144),
+                        stageSize.h - (stageSize.w < 640 ? 72 : stageSize.w < 1088 ? 204 : 144),
                       ),
                     }
                   : undefined
               }
               aria-label={t('editors.atlas.toolsAria')}
             >
-              <div className="flex shrink-0 items-center justify-between border-b border-border/80 px-3 py-2">
+              <div className="flex shrink-0 items-center justify-between border-b border-border bg-card px-3 py-1.5">
                 <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                   {t('editors.atlas.toolsHeading')}
                 </span>
@@ -808,7 +809,7 @@ export function AtlasThreeWorkstation({
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      className="flex min-h-11 min-w-11 items-center justify-center rounded border border-border/80 text-foreground hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-35"
+                      className="flex min-h-11 min-w-11 items-center justify-center rounded border border-border text-foreground hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-35"
                       disabled={!canUndo}
                       title={`${t('editors.atlas.undo')} (⌘Z)`}
                       aria-label={t('editors.atlas.undo')}
@@ -818,7 +819,7 @@ export function AtlasThreeWorkstation({
                     </button>
                     <button
                       type="button"
-                      className="flex min-h-11 min-w-11 items-center justify-center rounded border border-border/80 text-foreground hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-35"
+                      className="flex min-h-11 min-w-11 items-center justify-center rounded border border-border text-foreground hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-35"
                       disabled={!canRedo}
                       title={`${t('editors.atlas.redo')} (⇧⌘Z)`}
                       aria-label={t('editors.atlas.redo')}
@@ -830,49 +831,64 @@ export function AtlasThreeWorkstation({
                 ) : null}
               </div>
 
-              <div ref={toolsScrollRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3">
-                {onBackToTerraConaCity ? (
-                  <TerraConaInteriorContextBar
-                    title={terraConaInteriorTitle ?? 'Gebäude-Innenraum'}
-                    isPersisted={terraConaInteriorPersisted}
-                    onBackToCity={onBackToTerraConaCity}
-                  />
-                ) : null}
-
-                {terraConaEnabled && selectedTerraConaBuilding ? (
-                  <TerraConaBuildingCard
-                    key={selectedTerraConaBuilding.buildingId}
-                    hit={selectedTerraConaBuilding}
-                    isPersisted={Boolean(
-                      persistedTerraConaBuildingKeys?.has(terraConaBuildingKey(selectedTerraConaBuilding)),
-                    )}
-                    persistedSeedOffset={persistedTerraConaSeedOffsets?.get(
-                      terraConaBuildingKey(selectedTerraConaBuilding),
-                    )}
-                    canEdit={canEdit}
-                    isPlayerView={isPlayerView}
-                    isMoving={movingBuildingId === selectedTerraConaBuilding.buildingId}
-                    stretchBlockedReason={stretchBlockedReason}
-                    onClose={() => {
-                      setMovingBuildingId(null);
-                      setSelectedTerraConaBuilding(null);
-                      runtimeRef.current?.setTerraConaBuildingHighlight('selected', null);
-                    }}
-                    onEnter={onEnterTerraConaBuilding}
-                    onUpdate={handleUpdateTerraConaBuilding}
-                    onDelete={handleDeleteTerraConaBuilding}
-                    onRestore={handleRestoreTerraConaBuilding}
-                    onReforgePersisted={onReforgePersistedTerraConaBuilding}
-                    onToggleMoveMode={(id) => {
-                      setMovingBuildingId(id);
-                      if (id) setPlacingAssetId(null);
-                    }}
-                    onBatchStart={() => onBeginEditBatchRef.current?.()}
-                    onBatchEnd={() => onCommitEditBatchRef.current?.()}
-                  />
-                ) : null}
-
+              <div
+                ref={toolsScrollRef}
+                data-atlas-tools-scroll
+                className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
+              >
                 <AtlasThreeToolsSections
+                  interiorContextBar={
+                    onBackToTerraConaCity ? (
+                      <TerraConaInteriorContextBar
+                        title={terraConaInteriorTitle ?? 'Gebäude-Innenraum'}
+                        isPersisted={terraConaInteriorPersisted}
+                        onBackToCity={onBackToTerraConaCity}
+                      />
+                    ) : null
+                  }
+                  buildingInspectorSlot={
+                    terraConaEnabled && selectedTerraConaBuilding ? (
+                      <TerraConaBuildingCard
+                        key={selectedTerraConaBuilding.buildingId}
+                        hit={selectedTerraConaBuilding}
+                        isPersisted={Boolean(
+                          persistedTerraConaBuildingKeys?.has(terraConaBuildingKey(selectedTerraConaBuilding)),
+                        )}
+                        persistedSeedOffset={persistedTerraConaSeedOffsets?.get(
+                          terraConaBuildingKey(selectedTerraConaBuilding),
+                        )}
+                        canEdit={canEdit}
+                        isPlayerView={isPlayerView}
+                        isMoving={movingBuildingId === selectedTerraConaBuilding.buildingId}
+                        stretchBlockedReason={stretchBlockedReason}
+                        onClose={() => {
+                          setMovingBuildingId(null);
+                          setSelectedTerraConaBuilding(null);
+                          runtimeRef.current?.setTerraConaBuildingHighlight('selected', null);
+                        }}
+                        onEnter={onEnterTerraConaBuilding}
+                        onUpdate={handleUpdateTerraConaBuilding}
+                        onDelete={handleDeleteTerraConaBuilding}
+                        onRestore={handleRestoreTerraConaBuilding}
+                        onReforgePersisted={onReforgePersistedTerraConaBuilding}
+                        onToggleMoveMode={(id) => {
+                          setMovingBuildingId(id);
+                          if (id) setPlacingAssetId(null);
+                        }}
+                        onBatchStart={() => onBeginEditBatchRef.current?.()}
+                        onBatchEnd={() => onCommitEditBatchRef.current?.()}
+                      />
+                    ) : null
+                  }
+                  selectedTerraConaBuildingId={selectedTerraConaBuilding?.buildingId ?? null}
+                  selectedObjectId={selectedId}
+                  placingAssetId={placingAssetId}
+                  setPlacingAssetId={setPlacingAssetId}
+                  setMovingBuildingId={setMovingBuildingId}
+                  toolsSlot={toolsSlot}
+                  onResetScroll={() => {
+                    if (toolsScrollRef.current) toolsScrollRef.current.scrollTop = 0;
+                  }}
                   worldbuilding={{
                     t, activeTool, setTool, canEdit, isPlayerView, terraConaEnabled, mapScale,
                     doc, docRef, onCommitDocRef,
@@ -916,6 +932,7 @@ export function AtlasThreeWorkstation({
                     effectiveAtmosphere: ts.effectiveAtmosphere,
                     updateAtmosphere: ts.updateAtmosphere,
                     styleMode, setStyleMode,
+                    graphicsPresetId, onGraphicsPresetChange,
                     hideRoofs: ts.hideRoofs, setHideRoofs: ts.setHideRoofs,
                     mapScale, floors, activeFloorLevel, onChangeActiveFloorLevel, onAddFloor,
                     spatialPrefs: spatial.spatialPrefs,
@@ -923,8 +940,7 @@ export function AtlasThreeWorkstation({
                     setConfirmCascade: spatial.setConfirmCascade,
                     doc, featureQuery: ts.featureQuery, setFeatureQuery: ts.setFeatureQuery,
                     filteredTokens, filteredObjects, selectedId, setSelectedId,
-                    runtimeRef, hudSpan, terraConaEnabled, placingAssetId,
-                    setPlacingAssetId, setMovingBuildingId, setTool, toolsSlot, referenceImageSlot,
+                    runtimeRef, hudSpan, referenceImageSlot,
                   }}
                 />
               </div>
