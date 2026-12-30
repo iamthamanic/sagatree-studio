@@ -285,17 +285,31 @@ const tabFallbackIdx = routesSrc.indexOf('const libraryTabMatch = path.match(/^\
 assert(editIdx > 0 && tabFallbackIdx > editIdx, '/library/homebrew/:id/edit resolves before /library/:tab fallback');
 assert(libraryRoutesSrc.includes("homebrew: 'homebrew'"), 'homebrew tab segment registered');
 
-// 5b. UI/UX static guardrails: zero native <select>, zero raw snake_case target labels, zero lucide-react, zero shadow-sm
+// 5b. UI/UX static guardrails: zero native <select>, zero raw snake_case target labels, zero lucide-react, zero shadow-sm, AbilityEmblem & sticky panes
 const hbUiDir = join(root, 'src/app/library/homebrew');
 const hbUiFiles = readdirSync(hbUiDir).filter((f) => f.endsWith('.ts') || f.endsWith('.tsx'));
 assert(hbUiFiles.length >= 10, 'expected homebrew UI files present');
 for (const file of hbUiFiles) {
   const src = readFileSync(join(hbUiDir, file), 'utf8');
+  const lineCount = src.split(/\r?\n/).length;
+  assert(lineCount <= 500, `src/app/library/homebrew/${file} exceeds 500 LOC (${lineCount})`);
   assert(!/<select\b/.test(src), `native <select> forbidden in src/app/library/homebrew/${file}`);
   assert(!/>(?:hostile_or_object|self_or_trigger|declared_plausible_target)</.test(src), `raw snake_case target group UI label forbidden in ${file}`);
   assert(!src.includes('lucide-react'), `lucide-react forbidden in ${file}`);
   assert(!/\bshadow-sm\b/.test(src), `shadow-sm forbidden in ${file} (matte flat surfaces)`);
 }
+const widgetsSrc = readFileSync(join(hbUiDir, 'HomebrewVisualWidgets.tsx'), 'utf8');
+assert(widgetsSrc.includes('AbilityEmblem') && widgetsSrc.includes('resolveAbilitySourceKind'), 'AbilityEmblem + resolveAbilitySourceKind wired in HomebrewVisualWidgets.tsx');
+const browserCardsSrc = readFileSync(join(hbUiDir, 'HomebrewBrowserCards.tsx'), 'utf8');
+assert(!/(?<!=)\{entry\.id\}/.test(browserCardsSrc), 'raw {entry.id} forbidden in HomebrewBrowserCards.tsx');
+assert(browserCardsSrc.includes('HomebrewRuleChips') && browserCardsSrc.includes('getEntryEffectPreviewText'), 'HomebrewCatalogCard renders rule chips and effect preview text');
+const listPaneSrc = readFileSync(join(hbUiDir, 'HomebrewEntryListPane.tsx'), 'utf8');
+assert(listPaneSrc.includes('lg:sticky') && listPaneSrc.includes('lg:max-h-[calc(100vh-2rem)]'), 'HomebrewEntryListPane uses desktop sticky sidebar');
+assert(!listPaneSrc.includes('max-h-[34rem]'), 'HomebrewEntryListPane avoids nested inner list scrollbar');
+const previewPaneSrc = readFileSync(join(hbUiDir, 'HomebrewPreviewPane.tsx'), 'utf8');
+assert(previewPaneSrc.includes('lg:sticky') && previewPaneSrc.includes('lg:max-h-[calc(100vh-2rem)]'), 'HomebrewPreviewPane uses desktop sticky sidebar');
+const detailDialogSrc = readFileSync(join(hbUiDir, 'HomebrewCatalogDetailDialog.tsx'), 'utf8');
+assert(detailDialogSrc.includes('data-homebrew-detail-copy-template'), 'HomebrewCatalogDetailDialog exposes copy-as-template CTA');
 
 // 6. Real SQLite + Hono HTTP security, IDOR, V1 immutability & saga release tests
 const work = mkdtempSync(join(tmpdir(), 'hb01-'));
