@@ -312,6 +312,81 @@ check(
 const forkedDraft = items.buildForkedItemDefinitionDraft(coreNorm, 'personal');
 equal(forkedDraft.isRuleTemplate, false, 'fork clears isRuleTemplate');
 
+section('2b · parseItemDefinition roundtrip (Codex P1)');
+
+const roundtripInput = {
+  name: 'Reisemantel',
+  description: 'Wetterfester Mantel',
+  type: 'misc',
+  load: 1,
+  cost: 2,
+  stackLimit: 1,
+  kindKey: 'clothing',
+  settingTags: ['fantasy'],
+  techLevel: 'medieval',
+  contexts: ['travel'],
+  origin: 'personal',
+  isRuleTemplate: false,
+  equivalenceGroupId: 'travel_cloak',
+  interactionKind: 'wear_passive',
+  wearableSlot: 'torsoOuter',
+  dyeProfile: {
+    dyeable: true,
+    defaultHex: '#097D92',
+    zones: ['primary', 'metal'],
+  },
+};
+const parsedRoundtrip = inv.parseItemDefinition('personal:roundtrip-test', 'personal', roundtripInput);
+check(parsedRoundtrip !== null, 'valid Slice 1 payload parses cleanly');
+equal(parsedRoundtrip?.isRuleTemplate, false, 'roundtrip retains isRuleTemplate=false');
+equal(parsedRoundtrip?.equivalenceGroupId, 'travel_cloak', 'roundtrip retains equivalenceGroupId');
+equal(parsedRoundtrip?.interactionKind, 'wear_passive', 'roundtrip retains interactionKind');
+equal(parsedRoundtrip?.wearableSlot, 'torsoOuter', 'roundtrip retains wearableSlot');
+equal(parsedRoundtrip?.dyeProfile, roundtripInput.dyeProfile, 'roundtrip retains dyeProfile');
+
+check(
+  inv.parseItemDefinition('personal:bad-interaction', 'personal', {
+    ...roundtripInput,
+    interactionKind: 'dance',
+  }) === null,
+  'parseItemDefinition rejects invalid interactionKind',
+);
+check(
+  inv.parseItemDefinition('personal:bad-slot', 'personal', {
+    ...roundtripInput,
+    wearableSlot: 'wings',
+  }) === null,
+  'parseItemDefinition rejects invalid wearableSlot',
+);
+check(
+  inv.parseItemDefinition('personal:bad-hex', 'personal', {
+    ...roundtripInput,
+    dyeProfile: { dyeable: true, defaultHex: 'not-hex' },
+  }) === null,
+  'parseItemDefinition rejects invalid dyeProfile.defaultHex',
+);
+check(
+  inv.parseItemDefinition('personal:bad-zone', 'personal', {
+    ...roundtripInput,
+    dyeProfile: { dyeable: true, zones: ['glow'] },
+  }) === null,
+  'parseItemDefinition rejects invalid dyeProfile.zones',
+);
+check(
+  inv.parseItemDefinition('personal:bad-eq', 'personal', {
+    ...roundtripInput,
+    equivalenceGroupId: 'Bad Group!',
+  }) === null,
+  'parseItemDefinition rejects invalid equivalenceGroupId',
+);
+check(
+  inv.parseItemDefinition('personal:spoof-template', 'personal', {
+    ...roundtripInput,
+    isRuleTemplate: true,
+  }) === null,
+  'parseItemDefinition rejects isRuleTemplate=true on non-core scope',
+);
+
 section('3 · Core catalog provenance');
 
 const coreList = inv.listCoreItemDefinitions();

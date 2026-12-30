@@ -193,7 +193,7 @@ export function ItemLibraryCard({
               className={cn(
                 'shrink-0 text-[10px] shadow-none sm:text-xs',
                 isRuleTemplate
-                  ? 'border-[#DBA038]/60 text-[#DBA038]'
+                  ? 'border-[#C48828]/70 text-[#7A510C] dark:border-[#DBA038]/60 dark:text-[#DBA038]'
                   : isNativeCatalog && SAGATREE_NATIVE_BADGE_CLASS,
               )}
             >

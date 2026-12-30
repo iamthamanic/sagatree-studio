@@ -67,7 +67,7 @@
     },
     {
       "path": "src/domains/character/inventory-v2/catalog.ts",
-      "sha256": "f909f58dcb7c831a3626c74e51fa16ce9d4c8c118ac8b8b9ec3b7385cb1df31d"
+      "sha256": "bc68247ee55962c499575ed847797d65192791a8dea5a543824871b001a5ee90"
     },
     {
       "path": "src/domains/character/inventory-v2/core-catalog.ts",
@@ -995,40 +995,40 @@
       "kind": "TypeAliasDeclaration",
       "name": "CatalogDefinitionStatus",
       "path": "src/domains/character/inventory-v2/catalog.ts",
-      "line": 43,
-      "endLine": 43,
+      "line": 50,
+      "endLine": 50,
       "text": "export type CatalogDefinitionStatus = 'active' | 'archived';"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "WorldProfileBinding",
       "path": "src/domains/character/inventory-v2/catalog.ts",
-      "line": 46,
-      "endLine": 51,
+      "line": 53,
+      "endLine": 58,
       "text": "export interface WorldProfileBinding {\n  /** World profile bound by the adventure the character is attached to. */\n  adventureWorldProfileId?: string | null;\n  /** World profile bound by the character itself. */\n  characterWorldProfileId?: string | null;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "CatalogDefinitionRecord",
       "path": "src/domains/character/inventory-v2/catalog.ts",
-      "line": 54,
-      "endLine": 63,
+      "line": 61,
+      "endLine": 70,
       "text": "export interface CatalogDefinitionRecord {\n  definition: ItemDefinition;\n  status: CatalogDefinitionStatus;\n  /** Immutable public item id (IT-XXXXX) when persisted. */\n  publicId?: string | null;\n  /** Set exactly for `world` definitions. */\n  worldProfileId?: string | null;\n  /** Set for `personal` definitions; the authenticated owner. */\n  ownerUserId?: string | null;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "CatalogVisibilityContext",
       "path": "src/domains/character/inventory-v2/catalog.ts",
-      "line": 66,
-      "endLine": 69,
+      "line": 73,
+      "endLine": 76,
       "text": "export interface CatalogVisibilityContext {\n  userId: string;\n  effectiveWorldProfileId: string | null;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "CatalogMutationContext",
       "path": "src/domains/character/inventory-v2/catalog.ts",
-      "line": 75,
-      "endLine": 79,
+      "line": 82,
+      "endLine": 86,
       "text": "export interface CatalogMutationContext {\n  userId: string;\n  /** World profiles the caller may edit. Empty ⇒ no World writes. */\n  editableWorldProfileIds: readonly string[];\n}"
     },
     {

@@ -29786,7 +29786,7 @@
           },
           {
             "path": "src/domains/character/inventory-v2/catalog.ts",
-            "sha256": "f909f58dcb7c831a3626c74e51fa16ce9d4c8c118ac8b8b9ec3b7385cb1df31d"
+            "sha256": "bc68247ee55962c499575ed847797d65192791a8dea5a543824871b001a5ee90"
           },
           {
             "path": "src/domains/character/inventory-v2/core-catalog.ts",
@@ -30962,7 +30962,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "988eb15dc040625935f997fb293bc7eb702862a2d12d68543ab3cc696a227dc4",
+      "sourceContractSha256": "0b855f5097765214a28a215368b9b2a90899d8ad5e28c93e363fae7a17042d3f",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -35691,7 +35691,7 @@
           },
           {
             "path": "src/domains/character/inventory-v2/catalog.ts",
-            "sha256": "f909f58dcb7c831a3626c74e51fa16ce9d4c8c118ac8b8b9ec3b7385cb1df31d"
+            "sha256": "bc68247ee55962c499575ed847797d65192791a8dea5a543824871b001a5ee90"
           },
           {
             "path": "src/domains/character/inventory-v2/core-catalog.ts",
@@ -36039,7 +36039,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-inventory.json",
-      "sourceContractSha256": "04ab65123d4b161a0234e41e79793d0d64f59b49667eb9e9f00bbb6cefeb040b",
+      "sourceContractSha256": "a7074dd7cdc9b7812aa2e5bb8f51d8eb03ec543b238962bb330a7756f188836d",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
