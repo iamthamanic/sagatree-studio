@@ -65,19 +65,26 @@ test('Terra Cona S4: Werkzeuge Worldbuilding vs Spiel-Modus UX & 54-asset visual
   await expect(toolsDrawer).toBeVisible({ timeout: 15_000 });
 
   const worldGroup = toolsDrawer.locator('[data-atlas-tool-group="worldbuilding"]');
-  const playGroup = toolsDrawer.locator('[data-atlas-tool-group="playmode"]');
   await expect(worldGroup).toBeVisible();
-  await expect(playGroup).toBeVisible();
   await expect(worldGroup.getByText('Welt, Landschaft & Städte gestalten')).toBeVisible();
-  await expect(playGroup.getByText('Live-Session am Spieltisch steuern')).toBeVisible();
+
+  await toolsDrawer.locator('[data-atlas-drawer-tab="city"]').click();
   await expect(toolsDrawer.locator('[data-atlas-3d-tool="stamp"]')).toContainText('Gebäude & Deko');
+
+  await toolsDrawer.locator('[data-atlas-drawer-tab="play"]').click();
+  const playGroup = toolsDrawer.locator('[data-atlas-tool-group="playmode"]');
+  await expect(playGroup).toBeVisible();
+  await expect(playGroup.getByText('Live-Session am Spieltisch steuern')).toBeVisible();
   await expect(toolsDrawer.locator('[data-atlas-3d-tool="token"]')).toContainText('Spielfiguren');
   await expect(toolsDrawer.locator('[data-atlas-3d-tool="fog"]')).toContainText('Nebel des Krieges');
+
+  await toolsDrawer.locator('[data-atlas-drawer-tab="world"]').click();
   await expect(toolsDrawer.locator('[data-atlas-atmosphere-panel]')).toContainText(
     'Atmosphäre & Wetter',
   );
 
-  // Confirm top-of-drawer screenshot shows crisp Worldbuilding vs Spiel-Modus separation
+  // Confirm top-of-drawer screenshot shows crisp Stadt & Bau + 54-asset thumbnail library
+  await toolsDrawer.locator('[data-atlas-drawer-tab="city"]').click();
   await page.mouse.move(10, 10);
   await captureShot('s4-02-werkzeuge-tool-groups.png');
 

@@ -93,9 +93,10 @@ test('Terra Cona S5: Radix graphics Select, smooth 1024px Karte, PBR mountains/r
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
 
-  // 2) Confirm PBR default via Werkzeuge drawer UI + smooth 1024px anti-aliased `Karte` overview
+  // 2) Confirm PBR default via Werkzeuge drawer UI (Welt & Licht tab) + smooth 1024px anti-aliased `Karte` overview
   const toolsFold = page.locator('[data-atlas-panel-fold="tools"]');
   await toolsFold.click();
+  await page.locator('[data-atlas-drawer-tab="world"]').click();
   await expect(page.locator('[data-atlas-style-mode="pbr"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-atlas-style-mode="cel"]')).toHaveAttribute('aria-pressed', 'false');
   await toolsFold.click();
