@@ -707,6 +707,7 @@ export function UnifiedAtlasEditor({
               onRestoreTerraConaBuildingConsumed={onRestoreTerraConaBuildingConsumed}
               metersPerUnit={metersPerUnit}
               graphicsPresetId={graphicsPresetId}
+              onGraphicsPresetChange={setGraphicsPresetId}
               dungeonThemeKey={forges.dungeonPreview ? forges.dungeonPreview.generate.params.themeKey : (dungeonMeta?.themeKey ?? forges.dungeonTheme)}
               dungeonLookDoc={forges.forgeDisplayDoc}
               navRestoreView={navRestoreView}

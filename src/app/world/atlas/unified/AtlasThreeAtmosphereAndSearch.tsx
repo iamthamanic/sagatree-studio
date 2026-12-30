@@ -25,10 +25,12 @@ import {
 import { Button } from '../../../../shared/ui/button';
 import { Input } from '../../../../shared/ui/input';
 import {
+  ATLAS_GRAPHICS_PRESETS,
   MAX_BUILDING_FLOOR_LEVEL,
   getAtlasPrefabById,
   type AtlasAtmosphereState,
   type AtlasFogPreset,
+  type AtlasGraphicsPresetId,
   type AtlasMapScale,
   type AtlasTimeOfDayProfile,
   type AtlasWeatherPreset,
@@ -40,9 +42,8 @@ import type {
   AtlasThreeRuntime,
   AtlasThreeStyleMode,
 } from '../../../../infrastructure/world/atlas-three';
-import { TerraConaAssetLibraryPanel } from '../TerraConaBuildingInspector';
+import { useLocale } from '../../../../lib/i18n';
 import { SpatialEditPreferencesSection } from './SpatialOperationConfirmDialog';
-import type { AtlasThreeToolId } from './atlasThreeWorkstationTypes';
 
 export function AtlasThreeAtmosphereAndSearch(props: {
   readonly look: 'outdoor' | 'indoor';
@@ -53,6 +54,8 @@ export function AtlasThreeAtmosphereAndSearch(props: {
   readonly updateAtmosphere: (patch: Partial<AtlasAtmosphereState>) => void;
   readonly styleMode: AtlasThreeStyleMode;
   readonly setStyleMode: Dispatch<SetStateAction<AtlasThreeStyleMode>>;
+  readonly graphicsPresetId?: AtlasGraphicsPresetId;
+  readonly onGraphicsPresetChange?: (next: AtlasGraphicsPresetId) => void;
   readonly hideRoofs: boolean;
   readonly setHideRoofs: Dispatch<SetStateAction<boolean>>;
   readonly mapScale: AtlasMapScale;
@@ -72,15 +75,16 @@ export function AtlasThreeAtmosphereAndSearch(props: {
   readonly setSelectedId: Dispatch<SetStateAction<string | null>>;
   readonly runtimeRef: MutableRefObject<AtlasThreeRuntime | null>;
   readonly hudSpan: number;
-  readonly terraConaEnabled: boolean;
-  readonly placingAssetId: string | null;
-  readonly setPlacingAssetId: Dispatch<SetStateAction<string | null>>;
-  readonly setMovingBuildingId: Dispatch<SetStateAction<string | null>>;
-  readonly setTool: Dispatch<SetStateAction<AtlasThreeToolId>>;
-  readonly toolsSlot?: ReactNode;
   readonly referenceImageSlot?: ReactNode;
 }) {
+  const { t } = useLocale();
   const { canEdit, isPlayerView, effectiveAtmosphere, updateAtmosphere, runtimeRef } = props;
+  const presetLabel = (id: AtlasGraphicsPresetId) =>
+    id === 'high'
+      ? t('editors.atlas.graphicsHigh')
+      : id === 'balanced'
+        ? t('editors.atlas.graphicsBalanced')
+        : t('editors.atlas.graphicsLite');
   const [audioMuted, setAudioMuted] = useState(() => runtimeRef.current?.getAudioState().muted ?? true);
   const [audioVolume, setAudioVolume] = useState(() =>
     Math.round((runtimeRef.current?.getAudioState().masterVolume ?? 0.65) * 100),
@@ -93,7 +97,7 @@ export function AtlasThreeAtmosphereAndSearch(props: {
   }, [runtimeRef]);
   return (
     <>
-      <div className="space-y-2.5 border-t border-border/80 pt-3" data-atlas-atmosphere-panel>
+      <div className="space-y-2.5" data-atlas-atmosphere-panel>
         <div className="flex items-start justify-between gap-2">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-foreground">
@@ -129,7 +133,7 @@ export function AtlasThreeAtmosphereAndSearch(props: {
                   className={`flex min-h-11 min-w-0 items-center justify-center gap-1 rounded border px-1 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     effectiveAtmosphere.timeOfDay === id
                       ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
-                      : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
+                      : 'border-border bg-background/60 text-foreground hover:border-accent'
                   }`}
                   onClick={() => updateAtmosphere({ timeOfDay: id })}
                 >
@@ -155,7 +159,7 @@ export function AtlasThreeAtmosphereAndSearch(props: {
                   className={`flex min-h-11 min-w-0 items-center justify-center gap-1 rounded border px-1 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     effectiveAtmosphere.fogPreset === id
                       ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
-                      : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
+                      : 'border-border bg-background/60 text-foreground hover:border-accent'
                   }`}
                   onClick={() =>
                     updateAtmosphere({ fogPreset: id, fogDensity: id === 'dense' ? 0.85 : id === 'mist' ? 0.45 : 0 })
@@ -183,7 +187,7 @@ export function AtlasThreeAtmosphereAndSearch(props: {
                   className={`flex min-h-11 min-w-0 items-center justify-center gap-1 rounded border px-1 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     effectiveAtmosphere.weather === id
                       ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
-                      : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
+                      : 'border-border bg-background/60 text-foreground hover:border-accent'
                   }`}
                   onClick={() =>
                     updateAtmosphere({ weather: id, rainIntensity: id === 'storm' ? 0.9 : id === 'rain' ? 0.55 : 0 })
@@ -212,7 +216,7 @@ export function AtlasThreeAtmosphereAndSearch(props: {
               className={`min-h-11 min-w-0 rounded border px-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 props.styleMode === st.id
                   ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
-                  : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
+                  : 'border-border bg-background text-foreground hover:border-accent'
               }`}
               onClick={() => props.setStyleMode(st.id)}
             >
@@ -220,6 +224,34 @@ export function AtlasThreeAtmosphereAndSearch(props: {
             </button>
           ))}
         </div>
+        {props.graphicsPresetId && props.onGraphicsPresetChange ? (
+          <div className="space-y-1.5 border-t border-border/60 pt-2" data-atlas-drawer-graphics-quality>
+            <p className="text-[11px] font-semibold text-foreground">
+              {t('editors.atlas.graphicsQualityHeading')}
+            </p>
+            <div className="grid grid-cols-3 gap-1" role="group" aria-label={t('editors.atlas.graphicsQualityAria')}>
+              {ATLAS_GRAPHICS_PRESETS.map((p) => {
+                const active = props.graphicsPresetId === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    data-atlas-drawer-graphics-preset={p.id}
+                    aria-pressed={active}
+                    className={`min-h-11 min-w-0 rounded border px-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                      active
+                        ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
+                        : 'border-border bg-background text-foreground hover:border-accent'
+                    }`}
+                    onClick={() => props.onGraphicsPresetChange?.(p.id)}
+                  >
+                    <span className="truncate">{presetLabel(p.id)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
         <button
           type="button"
           aria-pressed={props.hideRoofs}
@@ -314,7 +346,7 @@ export function AtlasThreeAtmosphereAndSearch(props: {
               className={`min-h-11 rounded border px-2.5 text-xs font-semibold transition-colors ${
                 props.activeFloorLevel === null
                   ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
+                  : 'border-border bg-background/60 text-foreground hover:border-accent'
               }`}
               onClick={() => props.onChangeActiveFloorLevel!(null)}
             >
@@ -329,7 +361,7 @@ export function AtlasThreeAtmosphereAndSearch(props: {
                 className={`min-h-11 rounded border px-2.5 text-xs font-semibold transition-colors ${
                   props.activeFloorLevel === fl.level
                     ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
+                    : 'border-border bg-background/60 text-foreground hover:border-accent'
                 }`}
                 onClick={() => props.onChangeActiveFloorLevel!(fl.level)}
               >
@@ -429,22 +461,6 @@ export function AtlasThreeAtmosphereAndSearch(props: {
         </div>
       </div>
 
-      {props.terraConaEnabled && canEdit && !isPlayerView ? (
-        <div className="mt-3 border-t border-border/80 pt-3">
-          <TerraConaAssetLibraryPanel
-            placingAssetId={props.placingAssetId}
-            onSelectAssetToPlace={(assetId) => {
-              props.setPlacingAssetId(assetId);
-              if (assetId) {
-                props.setMovingBuildingId(null);
-                props.setTool('hand');
-              }
-            }}
-          />
-        </div>
-      ) : null}
-
-      {props.toolsSlot ? <div data-atlas-tools-dungeon-section>{props.toolsSlot}</div> : null}
       {props.referenceImageSlot ? (
         <div className="mt-3 border-t border-border pt-3">{props.referenceImageSlot}</div>
       ) : null}

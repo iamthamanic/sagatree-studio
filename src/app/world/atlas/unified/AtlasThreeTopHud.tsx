@@ -1,5 +1,5 @@
 /**
- * AtlasThreeTopHud — Top-center floating glass pill (Back/Return/Edit, topBarExtra,
+ * AtlasThreeTopHud — Top-center matte flat bar (Back/Return/Edit, topBarExtra,
  * camera mode switcher) extracted from AtlasThreeWorkstation.tsx.
  */
 import type { ReactNode } from 'react';
@@ -38,7 +38,7 @@ export function AtlasThreeTopHud(props: {
       } w-full min-w-0 items-center justify-center @[68rem]/atlas-stage:order-2 @[68rem]/atlas-stage:w-auto @[68rem]/atlas-stage:flex-1`}
       data-atlas-workstation-topbar
     >
-      <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-0.5 rounded-xl border border-border/90 bg-card/90 p-0.5 shadow-lg backdrop-blur-md @[68rem]/atlas-stage:flex-nowrap">
+      <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-border bg-card p-1 @[68rem]/atlas-stage:flex-nowrap">
         {props.onBackToTerraConaCity ? (
           <button
             type="button"
@@ -54,7 +54,7 @@ export function AtlasThreeTopHud(props: {
           <button
             type="button"
             data-atlas-return-world
-            className="flex min-h-11 items-center gap-1 whitespace-nowrap rounded-lg border border-primary/70 bg-primary/15 px-2.5 text-xs font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent hover:text-accent-foreground"
+            className="flex min-h-11 items-center gap-1 whitespace-nowrap rounded-lg border border-primary/70 bg-primary/15 px-2.5 text-xs font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             title={t('editors.atlas.backToWorldTitle')}
             onClick={props.onReturnToWorld}
           >
@@ -64,7 +64,7 @@ export function AtlasThreeTopHud(props: {
         ) : props.hasParentMap && props.onHierarchyBack ? (
           <button
             type="button"
-            className="flex min-h-11 items-center gap-1 whitespace-nowrap rounded-lg border border-border/70 px-2 text-xs font-semibold text-foreground hover:border-accent hover:text-accent"
+            className="flex min-h-11 items-center gap-1 whitespace-nowrap rounded-lg border border-border px-2 text-xs font-semibold text-foreground transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             title={t('editors.atlas.upLevelTitle')}
             onClick={props.onTriggerSmoothOut}
           >
@@ -81,7 +81,7 @@ export function AtlasThreeTopHud(props: {
           <button
             type="button"
             data-atlas-open-edit-focused
-            className="flex min-h-11 items-center gap-1 whitespace-nowrap rounded-lg border border-primary/70 bg-primary/15 px-2.5 text-xs font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent hover:text-accent-foreground"
+            className="flex min-h-11 items-center gap-1 whitespace-nowrap rounded-lg border border-primary/70 bg-primary/15 px-2.5 text-xs font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             title={t('editors.atlas.openEditFocusedTitle', { label: props.zoomLayerState.activeLabelDe })}
             onClick={() =>
               props.onOpenMapForEditing(
@@ -99,10 +99,10 @@ export function AtlasThreeTopHud(props: {
 
         {!props.forcedTopDown ? (
           <>
-            <div className="hidden h-5 w-px bg-border/80 sm:block" aria-hidden />
+            <div className="hidden h-5 w-px bg-border sm:block" aria-hidden />
 
             <div
-              className="flex items-center rounded-lg bg-background/60 p-0.5"
+              className="flex items-center rounded-lg border border-border bg-background p-0.5"
               role="group"
               aria-label={t('editors.atlas.cameraModeAria')}
             >
@@ -127,7 +127,7 @@ export function AtlasThreeTopHud(props: {
                   className={`flex min-h-11 min-w-11 items-center justify-center gap-1 whitespace-nowrap rounded-md px-1.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary @[84rem]/atlas-stage:px-2 @[84rem]/atlas-stage:text-xs ${
                     props.cameraMode === id
                       ? 'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground'
-                      : 'text-muted-foreground hover:text-accent'
+                      : 'text-foreground/80 hover:bg-accent hover:text-accent-foreground'
                   }`}
                   onClick={() => props.onSwitchCameraMode(id)}
                 >
