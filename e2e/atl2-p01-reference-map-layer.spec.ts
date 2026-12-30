@@ -220,6 +220,7 @@ test('ATL2-P01 optional non-canonical reference map image: upload validation, pe
     const toolsBtn = page.getByRole('button', { name: 'Werkzeuge', exact: true });
     await expect(toolsBtn).toBeVisible({ timeout: 30_000 });
     await toolsBtn.click();
+    await page.locator('[data-atlas-drawer-tab="world"]').click();
     const panel = page.locator('[data-atlas-reference-image-panel]');
     await expect(panel).toBeVisible({ timeout: 10_000 });
     await expect(panel).toContainText('Nicht-kanonisch');
