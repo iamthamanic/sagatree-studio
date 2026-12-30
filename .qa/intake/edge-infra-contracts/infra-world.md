@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `b18551401a37f618b71db18fe30d1f065b4447c2a61432164a05cef4fbfa5ba3`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `634e7ba19aa76a9af2076584085fcd83e4f421cf2b41297cf3da47b6379a5951`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -25346,7 +25346,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/solavis-engine/audio-presets.ts` | `144cfbb811fd6e97c12ab2bb7d7e54080037afadcc0519c3c9e1627cad81cb4f` |
 | `src/infrastructure/solavis-engine/audio-types.ts` | `c55347db55103169f9143f4bef75356f86cae113c02cc69c789ae75315fbbb14` |
 | `src/infrastructure/solavis-engine/audio.ts` | `75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130` |
-| `src/infrastructure/solavis-engine/body-hide-mask.ts` | `dc5092b0c43e01bb67b19236e9a960d8a3d51a1cb3d310869f3032da8c856c5c` |
+| `src/infrastructure/solavis-engine/body-hide-mask.ts` | `8824deb4d9955b634f6b68b46550d804e0333fb95bd504ad898e96c0ea23edfe` |
 | `src/infrastructure/solavis-engine/canvas-mask-compositor.ts` | `5a6460b61ae4f94b41a101f45077a9f9fa0d33a2ef01f0a641ce2178def26bb1` |
 | `src/infrastructure/solavis-engine/character-lod.ts` | `adadaf398c16468564993a360a25b9be57636127711d8a5cf81c3d6d1771e178` |
 | `src/infrastructure/solavis-engine/cloud-shadows.ts` | `919a10bd4ef32560068791689bfa97794451dc837d96d8132e6f6fbbaa9cf152` |

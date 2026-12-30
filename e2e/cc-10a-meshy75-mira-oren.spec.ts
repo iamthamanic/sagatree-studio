@@ -20,8 +20,8 @@ const HEROES = [
     name: 'Mira Kelisan',
     slug: 'mira-kelisan',
     requiredAssets: [
-      '/assets/avatars/wearables/outfits/mira-coat/feminine.glb',
-      '/assets/avatars/traits/hair/short/feminine.glb',
+      '/assets/avatars/wearables/modular/outerwear/mira-petrol-coat/feminine.glb',
+      '/assets/avatars/traits/hair/mira-hair/feminine.glb',
       '/assets/avatars/species/hero-faces/mira-kelisan-face-delta.json',
       '/assets/avatars/species/hero-faces/mira-kelisan-face-albedo.webp',
     ],
@@ -30,8 +30,8 @@ const HEROES = [
     name: 'Oren Vandark',
     slug: 'oren-vandark',
     requiredAssets: [
-      '/assets/avatars/wearables/outfits/oren-brigandine/masculine.glb',
-      '/assets/avatars/traits/hair/buzz-undercut/masculine.glb',
+      '/assets/avatars/wearables/modular/outerwear/oren-brigandine/masculine.glb',
+      '/assets/avatars/traits/hair/oren-hair/masculine.glb',
       '/assets/avatars/species/hero-faces/oren-vandark-face-delta.json',
       '/assets/avatars/species/hero-faces/oren-vandark-face-albedo.webp',
     ],

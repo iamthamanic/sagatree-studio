@@ -1147,7 +1147,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/body-hide-mask.ts",
-      "sha256": "dc5092b0c43e01bb67b19236e9a960d8a3d51a1cb3d310869f3032da8c856c5c"
+      "sha256": "8824deb4d9955b634f6b68b46550d804e0333fb95bd504ad898e96c0ea23edfe"
     },
     {
       "path": "src/infrastructure/solavis-engine/canvas-mask-compositor.ts",
@@ -7347,16 +7347,16 @@
       "kind": "InterfaceDeclaration",
       "name": "CachedMaskEntry",
       "path": "src/infrastructure/solavis-engine/body-hide-mask.ts",
-      "line": 141,
-      "endLine": 144,
+      "line": 143,
+      "endLine": 146,
       "text": "interface CachedMaskEntry {\n  readonly index: Uint16Array | Uint32Array;\n  readonly handsHidden: boolean;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "BoundBodyMeshState",
       "path": "src/infrastructure/solavis-engine/body-hide-mask.ts",
-      "line": 146,
-      "endLine": 155,
+      "line": 148,
+      "endLine": 157,
       "text": "interface BoundBodyMeshState {\n  readonly mesh: THREE.SkinnedMesh;\n  readonly originalIndex: THREE.BufferAttribute;\n  readonly workingIndex: THREE.BufferAttribute;\n  readonly vertexCount: number;\n  readonly triRegions: Uint8Array;\n  readonly vertIsHand: Uint8Array;\n  readonly handVertCount: number;\n  readonly cachedMasks: Map<string, CachedMaskEntry>;\n}"
     },
     {

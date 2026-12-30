@@ -1,10 +1,10 @@
 # SagaTree Modular Avatar Traits & Wearables — Provenance
 
-- **Licenses:** `CC0-1.0` (community base packs & legacy props) + `Meshy-Generated-Commercial` (canonical Terra Cona Meshy-7.5 hero hair & outfits transferred via `scripts/blender/transfer_meshy_hero.py`)
-- **Meshy credits used (CC-03 base pack):** `0` (canonical Terra Cona heroes use pre-generated Meshy-7.5 hero assets marked `provenance: "meshy-generated"`: `10` hair GLBs + `12` outfit GLBs)
-- **Generator script:** `scripts/blender/prepare-cc03-textures.py` + `scripts/blender/build-avatar-content-pack.py` + `scripts/blender/transfer_meshy_hero.py` + `scripts/blender/compact-cc03-glbs.mjs`
-- **Total assets:** `171` GLBs (`80.85 MiB` / `84782204 B` total after `EXT_meshopt_compression`)
-- **Hybrid Hair/Beards, Sculpted 3D Eyebrows & 53–85 Morph Outfits:** `28` MakeHuman CC0-1.0 `.mhclo` hair GLBs with repaired forehead/eye-cleared `Hair_Scalp_Cap` + `7` CC0-1.0 Hair-Card GLBs + `10` Meshy-7.5 hero hair GLBs (opaque baked PBR); `15` `alphaMode="MASK"` `.mhclo` beards + `3` CC0-1.0 Hair-Card beard GLBs (`beard-full/{all 3}`); `18` opaque sculpted 3D eyebrow ribbons (zero `alphaMode="MASK"`). All `51` outfits carry sparse body/species shape keys: `39` MakeHuman/CC-03 CC0-1.0 outfits + `0` CC0-1.0 CC-09B Terra Cona starter outfits + `12` Meshy-7.5 hero starter outfits.
+- **Licenses:** `CC0-1.0` (community base packs & legacy props) + `Meshy-Generated-Commercial` (canonical Terra Cona Meshy-7.5 modular pieces & hair fitted via `scripts/blender/fit_modular_garment.py`)
+- **Meshy credits used (CC-03 base pack):** `0` (canonical Terra Cona heroes use pre-generated Meshy-7.5 assets marked `provenance: "meshy-generated"`: `16` hair GLBs + `24` modular wardrobe GLBs + `12` legacy outfit GLBs)
+- **Generator script:** `scripts/blender/prepare-cc03-textures.py` + `scripts/blender/build-avatar-content-pack.py` + `scripts/blender/fit_modular_garment.py` + `scripts/blender/compact-cc03-glbs.mjs`
+- **Total assets:** `201` GLBs (`135.85 MiB` / `142444408 B` total after `EXT_meshopt_compression`)
+- **Dynamic Asset Counts:** `35` CC0-1.0 hair GLBs + `16` Meshy-7.5 hero hair GLBs; `39` CC0-1.0 outfit GLBs + `12` legacy Meshy-7.5 outfit GLBs; `24` Meshy-7.5 single-piece modular wardrobe GLBs (`top`, `outerwear`, `gloves`, `bottom`, `boots`) with inward-turned lining rims, conditional tuck-in shape keys, and exact `13,872`-vertex `bodyHideMask` bitsets.
 - **#1429 #26 HDR Emissive Seams:** `void-cloak` (`Void_Seam_HDR`, `4.20`) and all 5 cyberware props (`optic-implant` `4.80`, `jaw-plate` `3.65`, `cranial-ports` `4.12`, `hud-lens` `3.14`, `neural-lace` `3.80`) ship `KHR_materials_emissive_strength >= 3.0` for selective HDR bloom.
 
 ## Source Packs (CC0-1.0 verified per `.mhclo` header)
@@ -43,7 +43,9 @@
 | `hair` | `dwarf-braids` | Zwergenzöpfe (Brenna) | meshy-7.5-hero-brenna-steelsong | Meshy 7.5 / SagaTree Transfer Pipeline | Meshy-Generated-Commercial | ~577 KiB |
 | `hair` | `long` | Lang | blender-5.0-hair-cards-cc08a-long-feminine, blender-5.0-hair-cards-cc08a-long-masculine, blender-5.0-hair-cards-cc08a-long-neutral | SagaTree 0-Credit Pipeline | CC0-1.0 | ~554 KiB |
 | `hair` | `mage-hood-hair` | Magierfrisur | blender-5.0-body-vg-scalp-cap, hair/toigo_curled_under_bob_with_bangs/toigo_curled_under_bob_with_bangs.mhclo | MRT | CC0-1.0 | ~573 KiB |
+| `hair` | `mira-hair` | Kurzhaar (Mira) | meshy-7.5-modular-mira-hair | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~1479 KiB |
 | `hair` | `neon-spikes` | Neon-Spikes | blender-5.0-body-vg-scalp-cap, hair/short03/short03.mhclo | MakeHuman Community | CC0-1.0 | ~408 KiB |
+| `hair` | `oren-hair` | Fauxhawk (Oren) | meshy-7.5-modular-oren-hair | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~1425 KiB |
 | `hair` | `ponytail-tech` | Tech-Pferdeschwanz | blender-5.0-hair-cards-cc08a-ponytail-tech-feminine, blender-5.0-hair-cards-cc08a-ponytail-tech-masculine, blender-5.0-hair-cards-cc08a-ponytail-tech-neutral | SagaTree 0-Credit Pipeline | CC0-1.0 | ~529 KiB |
 | `hair` | `short` | Kurzhaarschnitt (Mira) | blender-5.0-body-vg-scalp-cap, blender-5.0-hair-cards-cc08a-short-masculine, hair/short01/short01.mhclo, meshy-7.5-hero-mira-kelisan | MakeHuman Community, Meshy 7.5 / SagaTree Transfer Pipeline, SagaTree 0-Credit Pipeline | CC0-1.0 (m/n), Meshy-Generated-Commercial (f) | ~576 KiB |
 | `hair` | `silver-cascade` | Silberkaskade | blender-5.0-body-vg-scalp-cap, hair/faydaen_hair_1/faydaen_hair_1.mhclo | MakeHuman Community | CC0-1.0 | ~248 KiB |
@@ -59,6 +61,14 @@
 | `head-props` | `horns-curved` | Gebogene Hörner | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~139 KiB |
 | `head-props` | `horns-small` | Kleine Hörner | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~80 KiB |
 | `head-props` | `tiara` | Diadem | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~57 KiB |
+| `modular-boots` | `mira-boots` | Schnürstiefel (Mira) | meshy-7.5-modular-mira-boots | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~1650 KiB |
+| `modular-boots` | `oren-boots` | Schnallenstiefel (Oren) | meshy-7.5-modular-oren-boots | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~1942 KiB |
+| `modular-bottom` | `mira-trousers` | Lederhose (Mira) | meshy-7.5-modular-mira-trousers | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~1700 KiB |
+| `modular-bottom` | `oren-trousers` | Streunerhose (Oren) | meshy-7.5-modular-oren-trousers | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~1678 KiB |
+| `modular-gloves` | `oren-gloves` | Stulpenhandschuhe (Oren) | meshy-7.5-modular-oren-gloves | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~1603 KiB |
+| `modular-outerwear` | `mira-petrol-coat` | Salzwege-Mantel (Mira) | meshy-7.5-modular-mira-petrol-coat | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~2338 KiB |
+| `modular-outerwear` | `oren-brigandine` | Schatten-Brigandine (Oren) | meshy-7.5-modular-oren-brigandine | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~2468 KiB |
+| `modular-top` | `mira-corset-top` | Korsett-Oberteil (Mira) | meshy-7.5-modular-mira-corset-top | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~2486 KiB |
 | `outfit` | `armor` | Plattenrüstung | clothes/culturalibre_hero_suit_1/culturalibre_hero_suit_1.mhclo, clothes/matcreator_mc-scifi-armor_guardian/matcreator_mc-scifi-armor_guardian.mhclo | MatCreator, culturalibre | CC0-1.0 | ~539 KiB |
 | `outfit` | `brenna-cuirass` | Schmiede-Kürass (Brenna) | meshy-7.5-hero-brenna-steelsong | Meshy 7.5 / SagaTree Transfer Pipeline | Meshy-Generated-Commercial | ~2718 KiB |
 | `outfit` | `casual` | Alltag | clothes/female_casualsuit01/female_casualsuit01.mhclo, clothes/male_casualsuit01/male_casualsuit01.mhclo, clothes/shoes02/shoes02.mhclo | MakeHuman Community | CC0-1.0 | ~425 KiB |

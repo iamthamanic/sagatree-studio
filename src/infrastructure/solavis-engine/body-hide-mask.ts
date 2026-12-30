@@ -60,11 +60,13 @@ export function parseSolavisBodyHideMask(raw: unknown): SolavisBodyHideMaskPaylo
     return null;
   }
   if (typeof bitsetBase64 !== 'string' || bitsetBase64.length === 0) return null;
+  const maxRawB64Len = Math.ceil(MAX_BITSET_BYTES / 3) * 4 + 4096;
+  if (bitsetBase64.length > maxRawB64Len) return null;
   const clean = bitsetBase64.replace(/\s+/g, '');
   if (!/^[A-Za-z0-9+/]*={0,2}$/.test(clean) || clean.length % 4 !== 0) return null;
   const expectedBytes = Math.ceil(vertexCount / 8);
-  const expectedMaxB64 = Math.ceil(expectedBytes / 3) * 4;
-  if (clean.length > expectedMaxB64) return null;
+  const expectedExactB64 = Math.ceil(expectedBytes / 3) * 4;
+  if (clean.length !== expectedExactB64) return null;
   const coverUnderwear = Object.hasOwn(raw, 'coverUnderwear') && typeof raw.coverUnderwear === 'boolean'
     ? raw.coverUnderwear
     : true;
@@ -251,12 +253,13 @@ export class SolavisBodyHideMaskController {
   }
 
   /**
-   * Apply either an exact per-vertex `bodyHideMask` bitset or fallback coarse `hideRegions`.
+   * Apply one or more exact per-vertex `bodyHideMask` bitsets (bitwise OR) or fallback coarse `hideRegions`.
    * Always returns whether base underwear should remain hidden.
    */
   apply(args: {
     readonly regions: readonly string[];
     readonly mask?: SolavisBodyHideMaskPayload | null;
+    readonly masks?: readonly (SolavisBodyHideMaskPayload | null | undefined)[];
     readonly cacheKey?: string;
   }): boolean {
     if (this.disposed) return false;
@@ -267,12 +270,32 @@ export class SolavisBodyHideMaskController {
       }
     }
 
-    const validVertexMask =
-      this.bound && args.mask && args.mask.vertexCount === this.bound.vertexCount
-        ? args.mask
-        : null;
-    const coverUnderwear = validVertexMask
-      ? validVertexMask.coverUnderwear
+    const rawMasks = args.masks?.filter(
+      (m): m is SolavisBodyHideMaskPayload => m != null,
+    );
+    const candidates: SolavisBodyHideMaskPayload[] = [];
+    if (this.bound) {
+      if (rawMasks && rawMasks.length > 0) {
+        candidates.push(...rawMasks);
+      } else if (args.mask) {
+        candidates.push(args.mask);
+      }
+    }
+
+    const decodedMasks: Array<{ payload: SolavisBodyHideMaskPayload; bytes: Uint8Array }> = [];
+    if (this.bound) {
+      const expectedBytes = Math.ceil(this.bound.vertexCount / 8);
+      for (const m of candidates) {
+        if (m.vertexCount !== this.bound.vertexCount) continue;
+        const decoded = decodeSolavisBodyHideMaskBitset(m);
+        if (!decoded || decoded.length !== expectedBytes) continue;
+        decodedMasks.push({ payload: m, bytes: decoded });
+      }
+    }
+    const hasVertexMasks = decodedMasks.length > 0;
+    const coverUnderwear = hasVertexMasks
+      ? decodedMasks.some((d) => d.payload.coverUnderwear) ||
+        Boolean(maskBits & (SOLAVIS_BODY_MASK_REGION_BITS.torso | SOLAVIS_BODY_MASK_REGION_BITS.legs))
       : Boolean(maskBits & (SOLAVIS_BODY_MASK_REGION_BITS.torso | SOLAVIS_BODY_MASK_REGION_BITS.legs));
 
     for (const uw of this.underwearMeshes) {
@@ -286,9 +309,13 @@ export class SolavisBodyHideMaskController {
       return coverUnderwear;
     }
 
+    const rawCacheKey = args.cacheKey ?? '';
     const fallbackKey = maskBits === 0 ? 'none' : `r:${maskBits}`;
-    let nextKey = validVertexMask
-      ? `v:${args.cacheKey ?? ''}:${hashString64Hex(validVertexMask.bitsetBase64)}:${validVertexMask.bitsetBase64.length}`
+    const nextKey = hasVertexMasks
+      ? `v:${maskBits}:${rawCacheKey.length}:${rawCacheKey}:${decodedMasks
+          .map((d) => `${hashString64Hex(d.payload.bitsetBase64)}_${d.payload.bitsetBase64.length}`)
+          .sort()
+          .join('|')}`
       : fallbackKey;
 
     if (nextKey === 'none') {
@@ -308,55 +335,41 @@ export class SolavisBodyHideMaskController {
       const kept: number[] = [];
       let handsHidden = false;
 
-      if (validVertexMask) {
-        const bits = decodeSolavisBodyHideMaskBitset(validVertexMask);
-        if (!bits) {
-          // Malformed bitset: fail safe to coarse region key (never alias under vertex key).
-          if (fallbackKey === 'none') {
-            if (this.lastMaskKey !== 'none') {
-              state.mesh.geometry.setIndex(state.originalIndex);
-              state.mesh.geometry.setDrawRange(0, Infinity);
-              this.lastMaskKey = 'none';
-            }
-            for (const nm of this.nailMeshes) nm.visible = true;
-            return coverUnderwear;
+      if (hasVertexMasks) {
+        const expectedBytes = Math.ceil(state.vertexCount / 8);
+        const bits = new Uint8Array(decodedMasks[0].bytes);
+        for (let mi = 1; mi < decodedMasks.length; mi += 1) {
+          const other = decodedMasks[mi].bytes;
+          for (let bi = 0; bi < expectedBytes; bi += 1) {
+            bits[bi] |= other[bi];
           }
-          nextKey = fallbackKey;
-          cached = state.cachedMasks.get(nextKey);
-          if (!cached) {
-            cached = {
-              index: this.buildRegionIndexArray(state, maskBits),
-              handsHidden: false,
-            };
-            this.cacheMask(state, nextKey, cached);
-          }
-        } else {
-          let hiddenHands = 0;
-          if (state.handVertCount > 0) {
-            for (let v = 0; v < state.vertexCount; v += 1) {
-              if (state.vertIsHand[v] && ((bits[v >> 3] ?? 0) & (1 << (v & 7))) !== 0) {
-                hiddenHands += 1;
-              }
-            }
-            handsHidden = hiddenHands / state.handVertCount > 0.5;
-          }
-          for (let t = 0; t < triCount; t += 1) {
-            const i = t * 3;
-            const a = src[i];
-            const b = src[i + 1];
-            const c = src[i + 2];
-            if (a >= state.vertexCount || b >= state.vertexCount || c >= state.vertexCount) continue;
-            const aHidden = ((bits[a >> 3] ?? 0) & (1 << (a & 7))) !== 0;
-            const bHidden = ((bits[b >> 3] ?? 0) & (1 << (b & 7))) !== 0;
-            const cHidden = ((bits[c >> 3] ?? 0) & (1 << (c & 7))) !== 0;
-            if (aHidden || bHidden || cHidden) continue;
-            kept.push(a, b, c);
-          }
-          const maxIndex = Math.max(0, state.vertexCount - 1);
-          const nextArr = maxIndex > 65535 ? new Uint32Array(kept) : new Uint16Array(kept);
-          cached = { index: nextArr, handsHidden };
-          this.cacheMask(state, nextKey, cached);
         }
+        let hiddenHands = 0;
+        if (state.handVertCount > 0) {
+          for (let v = 0; v < state.vertexCount; v += 1) {
+            if (state.vertIsHand[v] && ((bits[v >> 3] ?? 0) & (1 << (v & 7))) !== 0) {
+              hiddenHands += 1;
+            }
+          }
+          handsHidden = hiddenHands / state.handVertCount > 0.5;
+        }
+        for (let t = 0; t < triCount; t += 1) {
+          if (maskBits !== 0 && (state.triRegions[t] & maskBits) !== 0) continue;
+          const i = t * 3;
+          const a = src[i];
+          const b = src[i + 1];
+          const c = src[i + 2];
+          if (a >= state.vertexCount || b >= state.vertexCount || c >= state.vertexCount) continue;
+          const aHidden = ((bits[a >> 3] ?? 0) & (1 << (a & 7))) !== 0;
+          const bHidden = ((bits[b >> 3] ?? 0) & (1 << (b & 7))) !== 0;
+          const cHidden = ((bits[c >> 3] ?? 0) & (1 << (c & 7))) !== 0;
+          if (aHidden || bHidden || cHidden) continue;
+          kept.push(a, b, c);
+        }
+        const maxIndex = Math.max(0, state.vertexCount - 1);
+        const nextArr = maxIndex > 65535 ? new Uint32Array(kept) : new Uint16Array(kept);
+        cached = { index: nextArr, handsHidden };
+        this.cacheMask(state, nextKey, cached);
       } else {
         cached = {
           index: this.buildRegionIndexArray(state, maskBits),
@@ -419,6 +432,7 @@ export class SolavisBodyHideMaskController {
   reset(): void {
     this.restore();
     if (this.bound) {
+      delete this.bound.mesh.userData.solavisOriginalIndex;
       this.bound.cachedMasks.clear();
       this.bound = null;
     }

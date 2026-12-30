@@ -17,8 +17,8 @@ const OUT_DIR =
   process.env.CC09B_OUT_DIR ?? path.join(process.cwd(), '.qa/runs/cc-09b-qa');
 
 const HEROES = [
-  { name: 'Mira Kelisan', slug: 'mira-kelisan', outfitUrl: '/assets/avatars/wearables/outfits/mira-coat/feminine.glb' },
-  { name: 'Oren Vandark', slug: 'oren-vandark', outfitUrl: '/assets/avatars/wearables/outfits/oren-brigandine/masculine.glb' },
+  { name: 'Mira Kelisan', slug: 'mira-kelisan', outfitUrl: '/assets/avatars/wearables/modular/outerwear/mira-petrol-coat/feminine.glb' },
+  { name: 'Oren Vandark', slug: 'oren-vandark', outfitUrl: '/assets/avatars/wearables/modular/outerwear/oren-brigandine/masculine.glb' },
   { name: 'Brenna Steelsong', slug: 'brenna-steelsong', outfitUrl: '/assets/avatars/wearables/outfits/brenna-cuirass/feminine.glb' },
   { name: 'Selino Drae', slug: 'selino-drae', outfitUrl: '/assets/avatars/wearables/outfits/selino-diplomat/masculine.glb' },
 ] as const;

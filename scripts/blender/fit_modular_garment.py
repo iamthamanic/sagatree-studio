@@ -1,0 +1,1639 @@
+#!/usr/bin/env python3
+"""
+fit_modular_garment.py — CC-11 Reusable Single-Piece Modular Garment & Hair Fit Pipeline.
+Replaces full-body RGB slicing (`segment_meshy_hero`) completely.
+
+Inputs: isolated hollow Meshy-7.5 single-piece GLBs (0 new Meshy calls).
+Outputs: Meshopt-ready glTF 2.0 GLBs skinned to the canonical 55-bone SagaTree Master VRM
+(`feminine`, `masculine`, `neutral`) with:
+  - exact Master A-pose alignment (zero twisted shoulders/elbows/wrists, soles at z=0.000m)
+  - closed inward-turned rim caps on genuine open boundary loops + DoubleSide dark lining
+  - bone-domain-isolated Data Transfer skin weights + cross-body k-NN morph transfer
+  - conditional tuck-in shape keys (`sd_tuck_boots`, `sd_tuck_outerwear`, `sd_tuck_gloves`)
+  - per-slot exact 13,872-vertex `bodyHideMask` bitsets in `asset.extras.sagatree`
+  - calibrated matte PBR roughness maps (cloth 0.80-0.92, leather 0.58-0.72, hair 0.65-0.78)
+
+Usage:
+  /Applications/Blender.app/Contents/MacOS/Blender --background --python \
+    scripts/blender/fit_modular_garment.py -- \
+    --pieces mira-hair,mira-corset-top,mira-petrol-coat,mira-trousers,mira-boots \
+    --variants feminine,masculine,neutral \
+    --out-root public/assets/avatars
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import math
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from typing import Dict, List, Optional, Sequence, Set, Tuple
+
+import bmesh
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
+
+MIRA_SRC = Path(
+    os.environ.get(
+        "SAGATREE_MESHY_MIRA_DIR",
+        "/Users/halteverbotsocialmacpro/.gemini/antigravity/brain/"
+        "c014bff3-c177-49c7-b3e8-08de1e4bb9e9/scratch/meshy-mira-modular",
+    )
+)
+PARTY_SRC = Path(
+    os.environ.get(
+        "SAGATREE_MESHY_PARTY_DIR",
+        "/Users/halteverbotsocialmacpro/.gemini/antigravity/brain/"
+        "c014bff3-c177-49c7-b3e8-08de1e4bb9e9/scratch/meshy-party-modular",
+    )
+)
+
+# Canonical single-piece definitions (Slice 1: Mira + Oren; Slice 2 extends with Brenna + Selino).
+MODULAR_PIECES: Dict[str, Dict] = {
+    "mira-hair": {
+        "src": MIRA_SRC / "mira-hair-meshy75.glb",
+        "slot": "hair",
+        "category": "hair",
+        "label": "Kurzhaar (Mira)",
+        "out_rel": "traits/hair/mira-hair/{variant}.glb",
+        "max_tris": 7800,
+        "mat_mode": "hair",
+        "double_sided": True,
+        "cover_underwear": False,
+        "hide_regions": [],
+        "crown_offset": 0.016,
+        "rim_cap": False,
+    },
+    "mira-corset-top": {
+        "src": MIRA_SRC / "mira-corset-top-meshy75.glb",
+        "slot": "top",
+        "category": "modular-top",
+        "label": "Korsett-Oberteil (Mira)",
+        "out_rel": "wearables/modular/top/mira-corset-top/{variant}.glb",
+        "max_tris": 10500,
+        "mat_mode": "outfit",
+        "double_sided": True,
+        "cover_underwear": True,
+        "hide_regions": ["torso"],
+        "rim_cap": True,
+        "tuck_key": "sd_tuck_outerwear",
+        "clearance": 0.005,
+        "lining_rgb": (0.09, 0.07, 0.06),
+        "top_neck_offset": -0.045,
+        "bottom_hip_offset": -0.010,
+    },
+    "mira-petrol-coat": {
+        "src": MIRA_SRC / "mira-petrol-coat-meshy75.glb",
+        "slot": "outerwear",
+        "category": "modular-outerwear",
+        "label": "Salzwege-Mantel (Mira)",
+        "out_rel": "wearables/modular/outerwear/mira-petrol-coat/{variant}.glb",
+        "max_tris": 10500,
+        "mat_mode": "outfit",
+        "double_sided": True,
+        "cover_underwear": False,
+        "hide_regions": ["arms"],
+        "rim_cap": True,
+        "has_sleeves": True,
+        "sleeve_len_mult": 0.88,
+        "tuck_key": "sd_tuck_gloves",
+        "clearance": 0.017,
+        "lining_rgb": (0.12, 0.09, 0.06),
+        "collar_above_neck": 0.038,
+        "hem_above_knee": 0.02,
+        "open_front": True,
+    },
+    "mira-trousers": {
+        "src": MIRA_SRC / "mira-trousers-meshy75.glb",
+        "slot": "bottom",
+        "category": "modular-bottom",
+        "label": "Lederhose (Mira)",
+        "out_rel": "wearables/modular/bottom/mira-trousers/{variant}.glb",
+        "max_tris": 9500,
+        "mat_mode": "outfit",
+        "double_sided": True,
+        "cover_underwear": True,
+        "hide_regions": ["legs"],
+        "rim_cap": True,
+        "tuck_key": "sd_tuck_boots",
+        "clearance": 0.009,
+        "lining_rgb": (0.08, 0.07, 0.06),
+        "waist_above_hips": 0.115,
+        "hem_above_ankle": 0.025,
+    },
+    "mira-boots": {
+        "src": MIRA_SRC / "mira-boots-meshy75.glb",
+        "slot": "boots",
+        "category": "modular-boots",
+        "label": "Schnürstiefel (Mira)",
+        "out_rel": "wearables/modular/boots/mira-boots/{variant}.glb",
+        "max_tris": 10500,
+        "mat_mode": "outfit",
+        "double_sided": True,
+        "cover_underwear": False,
+        "hide_regions": ["feet"],
+        "rim_cap": True,
+        "clearance": 0.012,
+        "lining_rgb": (0.08, 0.06, 0.05),
+        "top_below_knee": -0.020,
+    },
+    "oren-hair": {
+        "src": PARTY_SRC / "oren-hair-meshy75.glb",
+        "slot": "hair",
+        "category": "hair",
+        "label": "Fauxhawk (Oren)",
+        "out_rel": "traits/hair/oren-hair/{variant}.glb",
+        "max_tris": 7800,
+        "mat_mode": "hair",
+        "double_sided": True,
+        "cover_underwear": False,
+        "hide_regions": [],
+        "crown_offset": 0.018,
+        "width_pad": 0.022,
+        "rim_cap": False,
+    },
+    "oren-brigandine": {
+        "src": PARTY_SRC / "oren-brigandine-meshy75.glb",
+        "slot": "outerwear",
+        "category": "modular-outerwear",
+        "label": "Schatten-Brigandine (Oren)",
+        "out_rel": "wearables/modular/outerwear/oren-brigandine/{variant}.glb",
+        "max_tris": 7600,
+        "mat_mode": "outfit",
+        "double_sided": True,
+        "cover_underwear": True,
+        "hide_regions": ["torso", "arms"],
+        "rim_cap": True,
+        "has_sleeves": True,
+        "sleeve_len_mult": 0.65,
+        "tuck_key": "sd_tuck_gloves",
+        "clearance": 0.016,
+        "lining_rgb": (0.08, 0.06, 0.06),
+        "collar_above_neck": 0.036,
+        "hem_below_hips": 0.18,
+        "open_front": False,
+    },
+    "oren-gloves": {
+        "src": PARTY_SRC / "oren-gloves-meshy75.glb",
+        "slot": "gloves",
+        "category": "modular-gloves",
+        "label": "Stulpenhandschuhe (Oren)",
+        "out_rel": "wearables/modular/gloves/oren-gloves/{variant}.glb",
+        "max_tris": 9500,
+        "mat_mode": "outfit",
+        "double_sided": True,
+        "cover_underwear": False,
+        "hide_regions": ["hands"],
+        "rim_cap": True,
+        "single_side_mirror": True,
+        "clearance": 0.009,
+        "lining_rgb": (0.07, 0.06, 0.05),
+    },
+    "oren-trousers": {
+        "src": PARTY_SRC / "oren-trousers-meshy75.glb",
+        "slot": "bottom",
+        "category": "modular-bottom",
+        "label": "Streunerhose (Oren)",
+        "out_rel": "wearables/modular/bottom/oren-trousers/{variant}.glb",
+        "max_tris": 9500,
+        "mat_mode": "outfit",
+        "double_sided": True,
+        "cover_underwear": True,
+        "hide_regions": ["legs"],
+        "rim_cap": True,
+        "tuck_key": "sd_tuck_boots",
+        "clearance": 0.009,
+        "lining_rgb": (0.07, 0.07, 0.07),
+        "waist_above_hips": 0.110,
+        "hem_above_ankle": 0.025,
+    },
+    "oren-boots": {
+        "src": PARTY_SRC / "oren-boots-meshy75.glb",
+        "slot": "boots",
+        "category": "modular-boots",
+        "label": "Schnallenstiefel (Oren)",
+        "out_rel": "wearables/modular/boots/oren-boots/{variant}.glb",
+        "max_tris": 10500,
+        "mat_mode": "outfit",
+        "double_sided": True,
+        "cover_underwear": False,
+        "hide_regions": ["feet"],
+        "rim_cap": True,
+        "single_side_mirror": True,
+        "auto_orient_boot_to_neg_y": True,
+        "clearance": 0.012,
+        "lining_rgb": (0.07, 0.06, 0.05),
+        "top_below_knee": -0.020,
+    },
+}
+
+MORPH_TRANSFER_PREFIXES = (
+    "sd_species_",
+    "sd_body_",
+    "sd_face_preset_",
+)
+HAIR_MORPH_PREFIXES = (
+    "sd_species_",
+    "sd_face_preset_",
+    "sd_body_headSize",
+    "sd_face_forehead",
+    "sd_face_headDepth",
+)
+
+
+def parse_args() -> argparse.Namespace:
+    argv = sys.argv
+    argv = argv[argv.index("--") + 1 :] if "--" in argv else []
+    p = argparse.ArgumentParser()
+    p.add_argument("--pieces", required=True, help="Comma-separated slugs from MODULAR_PIECES")
+    p.add_argument("--variants", default="feminine,masculine,neutral")
+    p.add_argument("--out-root", default="public/assets/avatars")
+    p.add_argument("--tex-size", type=int, default=1024)
+    p.add_argument("--tex-quality", type=int, default=84)
+    return p.parse_args(argv)
+
+
+# ---------------------------------------------------------------------------
+# Image & PBR texture calibration helpers (matte cloth/leather/hair clamp)
+# ---------------------------------------------------------------------------
+
+def blender_image_to_numpy(img: bpy.types.Image) -> np.ndarray:
+    w, h = img.size[0], img.size[1]
+    buf = np.empty(w * h * 4, dtype=np.float32)
+    img.pixels.foreach_get(buf)
+    # Flip vertically so row 0 is top of image (v=1).
+    return buf.reshape((h, w, 4))[::-1].copy()
+
+
+def resize_np_bilinear(arr: np.ndarray, out_h: int, out_w: int) -> np.ndarray:
+    h, w = arr.shape[:2]
+    if h == out_h and w == out_w:
+        return arr.copy()
+    ys = np.linspace(0, h - 1, out_h)
+    xs = np.linspace(0, w - 1, out_w)
+    y0 = np.floor(ys).astype(np.int32)
+    x0 = np.floor(xs).astype(np.int32)
+    y1 = np.minimum(y0 + 1, h - 1)
+    x1 = np.minimum(x0 + 1, w - 1)
+    wy = (ys - y0)[:, None, None]
+    wx = (xs - x0)[None, :, None]
+    top = arr[y0[:, None], x0[None, :]] * (1 - wx) + arr[y0[:, None], x1[None, :]] * wx
+    bot = arr[y1[:, None], x0[None, :]] * (1 - wx) + arr[y1[:, None], x1[None, :]] * wx
+    return (top * (1 - wy) + bot * wy).astype(np.float32)
+
+
+def save_np_jpeg(rgb: np.ndarray, out_path: Path, quality: int = 80, colorspace: str = "sRGB") -> Path:
+    h, w = rgb.shape[:2]
+    rgba = np.ones((h, w, 4), dtype=np.float32)
+    rgba[:, :, :3] = np.clip(rgb, 0.0, 1.0)
+    rgba = rgba[::-1]
+    img = bpy.data.images.new(out_path.name, width=w, height=h, alpha=False)
+    tmp_png = out_path.with_suffix(".tmp.png")
+    try:
+        img.colorspace_settings.name = colorspace
+        img.pixels.foreach_set(rgba.ravel())
+        if shutil.which("sips"):
+            img.filepath_raw = str(tmp_png)
+            img.file_format = "PNG"
+            img.save()
+            subprocess.run(
+                ["sips", "-s", "format", "jpeg", "-s", "formatOptions", str(quality), str(tmp_png), "--out", str(out_path)],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            return out_path
+        bpy.context.scene.render.image_settings.quality = quality
+        img.filepath_raw = str(out_path)
+        img.file_format = "JPEG"
+        img.save()
+        return out_path
+    finally:
+        if img.name in bpy.data.images:
+            bpy.data.images.remove(img)
+        if tmp_png.exists():
+            tmp_png.unlink()
+
+
+def find_connected_image(bsdf: bpy.types.Node, sock_name: str) -> Optional[bpy.types.Image]:
+    sock = bsdf.inputs.get(sock_name)
+    if not sock or not sock.is_linked:
+        return None
+    visited: Set[bpy.types.Node] = set()
+    queue = [sock.links[0].from_node]
+    while queue:
+        cur = queue.pop(0)
+        if cur in visited:
+            continue
+        visited.add(cur)
+        if cur.type == "TEX_IMAGE" and cur.image is not None:
+            return cur.image
+        for inp in cur.inputs:
+            if inp.is_linked:
+                queue.append(inp.links[0].from_node)
+    return None
+
+
+def calibrate_piece_textures(
+    obj: bpy.types.Object,
+    mat_mode: str,
+    out_dir: Path,
+    tex_size: int,
+    tex_quality: int,
+) -> Dict[str, Path]:
+    mat = obj.data.materials[0]
+    bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    img_base = find_connected_image(bsdf, "Base Color")
+    img_mr = find_connected_image(bsdf, "Roughness") or find_connected_image(bsdf, "Metallic")
+    img_nrm = find_connected_image(bsdf, "Normal")
+    if img_base is None:
+        raise RuntimeError(f"Piece {obj.name} missing Base Color texture")
+
+    base_sz = resize_np_bilinear(blender_image_to_numpy(img_base)[:, :, :3], tex_size, tex_size)
+    if img_mr is not None:
+        mr_sz = resize_np_bilinear(blender_image_to_numpy(img_mr)[:, :, :3], tex_size, tex_size)
+        raw_rough = mr_sz[:, :, 1]
+        raw_metal = mr_sz[:, :, 2]
+    else:
+        raw_rough = np.full((tex_size, tex_size), 0.84, dtype=np.float32)
+        raw_metal = np.zeros((tex_size, tex_size), dtype=np.float32)
+
+    if img_nrm is not None:
+        nrm_sz = resize_np_bilinear(blender_image_to_numpy(img_nrm)[:, :, :3], tex_size, tex_size)
+    else:
+        nrm_sz = np.dstack([
+            np.full((tex_size, tex_size), 0.5, dtype=np.float32),
+            np.full((tex_size, tex_size), 0.5, dtype=np.float32),
+            np.ones((tex_size, tex_size), dtype=np.float32),
+        ])
+
+    r, g, b = base_sz[:, :, 0], base_sz[:, :, 1], base_sz[:, :, 2]
+    lum = 0.299 * r + 0.587 * g + 0.114 * b
+    ao = np.clip(0.86 + 0.14 * lum, 0.76, 1.0)
+
+    if mat_mode == "hair":
+        is_brass = (r > 0.52) & (g > 0.40) & (b < g * 0.72) & ((r - b) > 0.16)
+        rough = np.where(is_brass, 0.30, np.clip(raw_rough, 0.65, 0.78))
+        metal = np.where(is_brass, 0.86, 0.0)
+    else:
+        is_metal = (raw_metal > 0.38) | (
+            (r > 0.50) & (g > 0.40) & (b < g * 0.74) & ((r - b) > 0.16)
+        )
+        is_leather = (
+            (~is_metal)
+            & (r > 0.10)
+            & (r < 0.56)
+            & (g < r * 0.89)
+            & (b < g * 0.89)
+            & ((r - b) > 0.04)
+        )
+        rough = np.clip(raw_rough, 0.80, 0.92)  # Cloth default: matte!
+        metal = np.zeros_like(raw_metal)
+        rough = np.where(is_leather, np.clip(raw_rough, 0.58, 0.72), rough)
+        metal = np.where(is_leather, np.minimum(raw_metal, 0.05), metal)
+        rough = np.where(is_metal, np.clip(raw_rough * 0.72, 0.24, 0.44), rough)
+        metal = np.where(is_metal, np.clip(np.maximum(raw_metal, 0.74), 0.72, 0.92), metal)
+
+    orm = np.dstack([ao, rough, metal])
+    out_dir.mkdir(parents=True, exist_ok=True)
+    aux_sz = min(512, tex_size)
+    return {
+        "base": save_np_jpeg(base_sz, out_dir / "base.jpg", quality=min(tex_quality, 80), colorspace="sRGB"),
+        "normal": save_np_jpeg(resize_np_bilinear(nrm_sz, aux_sz, aux_sz), out_dir / "normal.jpg", quality=min(tex_quality, 80), colorspace="Non-Color"),
+        "orm": save_np_jpeg(resize_np_bilinear(orm, aux_sz, aux_sz), out_dir / "orm.jpg", quality=min(tex_quality, 80), colorspace="Non-Color"),
+    }
+
+
+def make_gltf_pbr_material(name: str, tex: Dict[str, Path], double_sided: bool) -> bpy.types.Material:
+    mat = bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    mat.use_backface_culling = not double_sided
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+
+    def load_img(p: Path, cs: str) -> bpy.types.Image:
+        im = bpy.data.images.load(str(p), check_existing=False)
+        im.colorspace_settings.name = cs
+        im.pack()
+        return im
+
+    t_base = nt.nodes.new("ShaderNodeTexImage")
+    t_base.image = load_img(tex["base"], "sRGB")
+    nt.links.new(t_base.outputs["Color"], bsdf.inputs["Base Color"])
+
+    t_orm = nt.nodes.new("ShaderNodeTexImage")
+    t_orm.image = load_img(tex["orm"], "Non-Color")
+    sep = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(t_orm.outputs["Color"], sep.inputs["Color"])
+    nt.links.new(sep.outputs["Green"], bsdf.inputs["Roughness"])
+    nt.links.new(sep.outputs["Blue"], bsdf.inputs["Metallic"])
+
+    t_nrm = nt.nodes.new("ShaderNodeTexImage")
+    t_nrm.image = load_img(tex["normal"], "Non-Color")
+    nrm_node = nt.nodes.new("ShaderNodeNormalMap")
+    nrm_node.inputs["Strength"].default_value = 0.85
+    nt.links.new(t_nrm.outputs["Color"], nrm_node.inputs["Color"])
+    nt.links.new(nrm_node.outputs["Normal"], bsdf.inputs["Normal"])
+
+    # Also route Red (AO) via glTF Settings node if available, else keep clean Base Color.
+    if "Specular IOR Level" in bsdf.inputs:
+        bsdf.inputs["Specular IOR Level"].default_value = 0.35
+    return mat
+
+
+def make_lining_material(name: str, rgb: Tuple[float, float, float]) -> bpy.types.Material:
+    mat = bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    mat.use_backface_culling = False
+    bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Base Color"].default_value = (rgb[0], rgb[1], rgb[2], 1.0)
+    bsdf.inputs["Roughness"].default_value = 0.90
+    bsdf.inputs["Metallic"].default_value = 0.0
+    if "Specular IOR Level" in bsdf.inputs:
+        bsdf.inputs["Specular IOR Level"].default_value = 0.15
+    return mat
+
+
+# ---------------------------------------------------------------------------
+# Geometry normalization, inward-turned rim caps & decimation
+# ---------------------------------------------------------------------------
+
+def import_single_piece_mesh(src_path: Path, exclude_objs: Set[bpy.types.Object]) -> bpy.types.Object:
+    bpy.ops.import_scene.gltf(filepath=str(src_path))
+    meshes = [o for o in bpy.data.objects if o.type == "MESH" and o not in exclude_objs]
+    if not meshes:
+        raise RuntimeError(f"No mesh imported from {src_path}")
+    if len(meshes) > 1:
+        bpy.ops.object.select_all(action="DESELECT")
+        for m in meshes:
+            m.select_set(True)
+        bpy.context.view_layer.objects.active = meshes[0]
+        bpy.ops.object.join()
+    obj = bpy.context.view_layer.objects.active if len(meshes) > 1 else meshes[0]
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    # Remove any extra armature/empty brought in by glTF
+    for o in list(bpy.data.objects):
+        if o not in exclude_objs and o != obj and o.type in ("ARMATURE", "EMPTY"):
+            bpy.data.objects.remove(o, do_unlink=True)
+    return obj
+
+
+def orient_single_boot_to_neg_y(obj: bpy.types.Object) -> None:
+    """Rotate a single sideways Meshy boot so its toe points toward Blender -Y (Master forward)."""
+    co = np.array([v.co[:] for v in obj.data.vertices], dtype=np.float32)
+    span_x = float(co[:, 0].max() - co[:, 0].min())
+    span_y = float(co[:, 1].max() - co[:, 1].min())
+    if span_x <= span_y:
+        return  # already along Y
+    z_min, z_max = float(co[:, 2].min()), float(co[:, 2].max())
+    low_x = float(co[co[:, 2] < z_min + 0.18 * (z_max - z_min), 0].mean())
+    high_x = float(co[co[:, 2] > z_max - 0.25 * (z_max - z_min), 0].mean())
+    # Toe sticks out further horizontally than shaft center.
+    # If toe is at -X (low_x < high_x), +90 deg around Z maps (-1, 0) -> (0, -1) = -Y!
+    angle = math.pi / 2.0 if low_x < high_x else -math.pi / 2.0
+    rot = Matrix.Rotation(angle, 4, "Z")
+    obj.data.transform(rot)
+    obj.data.update()
+
+
+def mirror_mesh_pair_on_x(obj: bpy.types.Object) -> None:
+    """Duplicate a single left-side piece mirrored cleanly across X with flipped winding & normals."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.verts.ensure_lookup_table()
+    bm.faces.ensure_lookup_table()
+    geom = list(bm.verts) + list(bm.edges) + list(bm.faces)
+    dup = bmesh.ops.duplicate(bm, geom=geom)
+    dup_verts = [g for g in dup["geom"] if isinstance(g, bmesh.types.BMVert)]
+    dup_faces = [g for g in dup["geom"] if isinstance(g, bmesh.types.BMFace)]
+    for v in dup_verts:
+        v.co.x = -v.co.x
+    bmesh.ops.reverse_faces(bm, faces=dup_faces)
+    bm.normal_update()
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
+
+
+def add_inward_rim_caps(obj: bpy.types.Object, lining_mat_idx: int, rim_depth: float = 0.008) -> int:
+    """
+    Detect TRUE geometric open boundary edges (immune to glTF UV-seam vertex splits AND grid-boundary
+    aliasing) by welding a temporary copy via `remove_doubles(dist=0.002)` and checking edge midpoints
+    against a KDTree of genuine welded open edges.
+    Watertight single-piece Meshy garments return 0 (zero bogus internal flaps!).
+    """
+    # Build scratch welded mesh to identify genuine open edges
+    wm = bmesh.new()
+    wm.from_mesh(obj.data)
+    bmesh.ops.remove_doubles(wm, verts=wm.verts, dist=0.002)
+    wm.edges.ensure_lookup_table()
+    true_mids = [
+        (e.verts[0].co + e.verts[1].co) * 0.5
+        for e in wm.edges
+        if len(e.link_faces) == 1
+    ]
+    wm.free()
+    if not true_mids:
+        return 0
+
+    kd_open = KDTree(len(true_mids))
+    for i, mp in enumerate(true_mids):
+        kd_open.insert(mp, i)
+    kd_open.balance()
+
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.verts.ensure_lookup_table()
+    bm.edges.ensure_lookup_table()
+    bm.faces.ensure_lookup_table()
+
+    open_edges: List[bmesh.types.BMEdge] = []
+    for e in bm.edges:
+        if len(e.link_faces) != 1:
+            continue
+        mp = (e.verts[0].co + e.verts[1].co) * 0.5
+        _, _, dist = kd_open.find(mp)
+        if dist < 0.0025:
+            open_edges.append(e)
+
+    if not open_edges:
+        bm.free()
+        return 0
+
+    # Extrude boundary edges inward along negative averaged adjacent face normal
+    vert_samples: Dict[int, Tuple[Vector, Vector]] = {}
+    for e in open_edges:
+        fn = e.link_faces[0].normal.copy()
+        for v in e.verts:
+            prev = vert_samples.get(v.index)
+            if prev is None:
+                vert_samples[v.index] = (v.co.copy(), fn)
+            else:
+                vert_samples[v.index] = (prev[0], prev[1] + fn)
+
+    ret = bmesh.ops.extrude_edge_only(bm, edges=open_edges)
+    new_verts = [g for g in ret["geom"] if isinstance(g, bmesh.types.BMVert)]
+    new_faces = [g for g in ret["geom"] if isinstance(g, bmesh.types.BMFace)]
+
+    # Build nearest original vert lookup from saved coordinates (immune to bmesh index invalidation)
+    nv_list = list(vert_samples.values())
+    kd = KDTree(len(nv_list))
+    for k_i, (orig_co, _) in enumerate(nv_list):
+        kd.insert(orig_co, k_i)
+    kd.balance()
+
+    for v in new_verts:
+        _, k_i, _ = kd.find(v.co)
+        n = nv_list[k_i][1]
+        if n.length > 1e-6:
+            n = n.normalized()
+            v.co -= n * rim_depth
+        # Also tuck very slightly toward centerline so collar/hem turns smoothly inward
+        radial = Vector((v.co.x, v.co.y, 0.0))
+        if radial.length > 0.02:
+            v.co -= radial.normalized() * (rim_depth * 0.35)
+
+    for f in new_faces:
+        f.material_index = lining_mat_idx
+        f.smooth = True
+
+    bm.normal_update()
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
+    return len(open_edges)
+
+
+def decimate_object(obj: bpy.types.Object, max_tris: int) -> None:
+    tri_count = sum(max(1, len(p.vertices) - 2) for p in obj.data.polygons)
+    if tri_count <= max_tris:
+        return
+    ratio = max(0.18, min(0.99, max_tris / float(tri_count)))
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    mod = obj.modifiers.new(name="CC11_Decimate", type="DECIMATE")
+    mod.ratio = ratio
+    mod.use_collapse_triangulate = True
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+
+
+# ---------------------------------------------------------------------------
+# Master VRM helpers & Bone-domain alignment
+# ---------------------------------------------------------------------------
+
+def smoothstep(edge0: float, edge1: float, x: float) -> float:
+    if edge0 == edge1:
+        return 1.0 if x >= edge0 else 0.0
+    if edge1 < edge0:
+        return 1.0 - smoothstep(edge1, edge0, x)
+    t = max(0.0, min(1.0, (x - edge0) / (edge1 - edge0)))
+    return t * t * (3.0 - 2.0 * t)
+
+
+def rodrigues_batch(vecs: np.ndarray, a: Vector, b: Vector, weights: np.ndarray) -> np.ndarray:
+    na = a.normalized()
+    nb = b.normalized()
+    dot = max(-1.0, min(1.0, na.dot(nb)))
+    angle_full = math.acos(dot)
+    if angle_full < 1e-4:
+        return vecs
+    axis = na.cross(nb)
+    if axis.length < 1e-6:
+        return vecs
+    k = np.array(axis.normalized()[:], dtype=np.float32)
+    ang = (weights * angle_full)[:, None]
+    ca = np.cos(ang)
+    sa = np.sin(ang)
+    cross_kv = np.cross(k[None, :], vecs)
+    dot_kv = (vecs @ k)[:, None]
+    return vecs * ca + cross_kv * sa + k[None, :] * dot_kv * (1.0 - ca)
+
+
+def build_body_bvh(body_obj: bpy.types.Object) -> Tuple[BVHTree, np.ndarray, float, float]:
+    bm = bmesh.new()
+    bm.from_mesh(body_obj.data)
+    bm.transform(body_obj.matrix_world)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    bm.verts.ensure_lookup_table()
+    pts = np.array([v.co[:] for v in bm.verts], dtype=np.float32)
+    bvh = BVHTree.FromBMesh(bm)
+    bm.free()
+    z_min = float(pts[:, 2].min())
+    z_max = float(pts[:, 2].max())
+    return bvh, pts, z_min, z_max - z_min
+
+
+def bone_pos(rig: bpy.types.Object, name: str, tail: bool = False) -> Vector:
+    b = rig.data.bones[name]
+    return rig.matrix_world @ (b.tail_local if tail else b.head_local)
+
+
+def push_outside_body(
+    obj: bpy.types.Object,
+    bvh: BVHTree,
+    min_clearance: float,
+    mask_fn=None,
+) -> int:
+    """Push any garment vertex penetrating or closer than `min_clearance` to Body_Base outward.
+    Preserves double-walled thickness by classifying inner-lining vertices (`v.normal.dot(nrm) < -0.15`)
+    and clamping them closer to the body so the outer shell remains strictly outside by >= 6-7 mm.
+    """
+    obj.data.update()
+    pushed = 0
+    for v in obj.data.vertices:
+        p = v.co
+        if mask_fn is not None and not mask_fn(p):
+            continue
+        loc, nrm, _, dist = bvh.find_nearest(p)
+        if loc is None or nrm is None:
+            continue
+        is_inner_wall = v.normal.dot(nrm) < -0.15
+        target_clearance = max(0.001, min_clearance - 0.007) if is_inner_wall else min_clearance
+        signed = (p - loc).dot(nrm)
+        if signed < target_clearance:
+            v.co = loc + nrm * target_clearance
+            pushed += 1
+    if pushed > 0:
+        obj.data.update()
+    return pushed
+
+
+def align_hair(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, body_pts: np.ndarray, cfg: Dict) -> None:
+    eye_l = bone_pos(rig, "leftEye")
+    head_h = bone_pos(rig, "head")
+    # Skull vertices above brow line
+    skull = body_pts[body_pts[:, 2] >= eye_l.z - 0.018]
+    sk_w = float(skull[:, 0].max() - skull[:, 0].min())
+    sk_y_min, sk_y_max = float(skull[:, 1].min()), float(skull[:, 1].max())
+    sk_z_max = float(skull[:, 2].max())
+    sk_yc = 0.5 * (sk_y_min + sk_y_max)
+
+    co = np.array([v.co[:] for v in obj.data.vertices], dtype=np.float32)
+    hx_span = float(co[:, 0].max() - co[:, 0].min())
+    hy_span = float(co[:, 1].max() - co[:, 1].min())
+    hz_max = float(co[:, 2].max())
+    h_xc = 0.5 * float(co[:, 0].min() + co[:, 0].max())
+    h_yc = 0.5 * float(co[:, 1].min() + co[:, 1].max())
+
+    # Snug skull-hugging scale (prevents temple gaps & flared side walls)
+    target_w = sk_w + float(cfg.get("width_pad", 0.042))
+    target_d = (sk_y_max - sk_y_min) + float(cfg.get("depth_pad", 0.040))
+    s = max(target_w / max(1e-4, hx_span), target_d / max(1e-4, hy_span))
+    crown_off = float(cfg.get("crown_offset", 0.020))
+    co[:, 0] = (co[:, 0] - h_xc) * s
+    co[:, 1] = (co[:, 1] - h_yc) * s + sk_yc + 0.006
+    co[:, 2] = (co[:, 2] - hz_max) * s + sk_z_max + crown_off
+
+    for i, v in enumerate(obj.data.vertices):
+        v.co = Vector((float(co[i, 0]), float(co[i, 1]), float(co[i, 2])))
+    obj.data.update()
+    # Clear skull surface cleanly (keep bangs natural without floating off forehead)
+    push_outside_body(obj, bvh, min_clearance=0.004, mask_fn=lambda p: p.z >= head_h.z - 0.025)
+
+
+def align_top(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, body_pts: np.ndarray, cfg: Dict) -> None:
+    neck = bone_pos(rig, "neck")
+    hips = bone_pos(rig, "hips")
+    ua_l = bone_pos(rig, "leftUpperArm")
+    target_z_top = neck.z + cfg.get("top_neck_offset", -0.045)
+    target_z_bot = hips.z + cfg.get("bottom_hip_offset", -0.010)
+
+    # Strictly exclude arms/elbows bending forward (-Y)
+    torso_pts = body_pts[
+        (body_pts[:, 2] >= target_z_bot)
+        & (body_pts[:, 2] <= target_z_top)
+        & (np.abs(body_pts[:, 0]) < ua_l.x * 0.86)
+    ]
+    t_w = float(torso_pts[:, 0].max() - torso_pts[:, 0].min()) + 0.024
+    t_y_min, t_y_max = float(torso_pts[:, 1].min()), float(torso_pts[:, 1].max())
+    t_d = (t_y_max - t_y_min) + 0.024
+    t_yc = 0.5 * (t_y_min + t_y_max)
+
+    co = np.array([v.co[:] for v in obj.data.vertices], dtype=np.float32)
+    z_min, z_max = float(co[:, 2].min()), float(co[:, 2].max())
+    x_min, x_max = float(co[:, 0].min()), float(co[:, 0].max())
+    y_min, y_max = float(co[:, 1].min()), float(co[:, 1].max())
+    sz = (target_z_top - target_z_bot) / max(1e-4, z_max - z_min)
+    sx = max(sz * 0.80, min(sz * 1.25, t_w / max(1e-4, x_max - x_min)))
+    sy = max(sz * 0.80, min(sz * 1.25, t_d / max(1e-4, y_max - y_min)))
+
+    co[:, 0] = (co[:, 0] - 0.5 * (x_min + x_max)) * sx
+    co[:, 1] = (co[:, 1] - 0.5 * (y_min + y_max)) * sy + t_yc - 0.002
+    co[:, 2] = (co[:, 2] - z_min) * sz + target_z_bot
+    for i, v in enumerate(obj.data.vertices):
+        v.co = Vector((float(co[i, 0]), float(co[i, 1]), float(co[i, 2])))
+    obj.data.update()
+    push_outside_body(obj, bvh, min_clearance=cfg.get("clearance", 0.006))
+
+
+def align_outerwear(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, body_pts: np.ndarray, cfg: Dict) -> None:
+    neck = bone_pos(rig, "neck")
+    hips = bone_pos(rig, "hips")
+    knee_l = bone_pos(rig, "leftLowerLeg")
+    ua_l = bone_pos(rig, "leftUpperArm")
+    la_l = bone_pos(rig, "leftLowerArm")
+    hd_l = bone_pos(rig, "leftHand")
+    ua_r = bone_pos(rig, "rightUpperArm")
+    la_r = bone_pos(rig, "rightLowerArm")
+    hd_r = bone_pos(rig, "rightHand")
+
+    target_z_top = neck.z + cfg.get("collar_above_neck", 0.036)
+    if "hem_below_hips" in cfg:
+        target_z_bot = hips.z - float(cfg["hem_below_hips"])
+    else:
+        target_z_bot = knee_l.z + float(cfg.get("hem_above_knee", 0.02))
+
+    # Measure torso core strictly excluding arms & bent elbows (|x| < ua_l.x * 0.88)
+    torso_pts = body_pts[
+        (body_pts[:, 2] >= hips.z + 0.04)
+        & (body_pts[:, 2] <= ua_l.z - 0.02)
+        & (np.abs(body_pts[:, 0]) < ua_l.x * 0.88)
+    ]
+    t_w = float(torso_pts[:, 0].max() - torso_pts[:, 0].min())
+    t_y_min, t_y_max = float(torso_pts[:, 1].min()), float(torso_pts[:, 1].max())
+    t_yc = 0.5 * (t_y_min + t_y_max)
+    t_d = t_y_max - t_y_min
+
+    co = np.array([v.co[:] for v in obj.data.vertices], dtype=np.float32)
+    z_min, z_max = float(co[:, 2].min()), float(co[:, 2].max())
+    x_c = 0.5 * float(co[:, 0].min() + co[:, 0].max())
+    sz = (target_z_top - target_z_bot) / max(1e-4, z_max - z_min)
+
+    # First scale ALL 3 axes uniformly by sz around garment center (CRITICAL: prevents Y-depth collapse!)
+    co_s = co.copy()
+    y_c_raw = 0.5 * float(co[:, 1].min() + co[:, 1].max())
+    co_s[:, 0] = (co_s[:, 0] - x_c) * sz
+    co_s[:, 1] = (co_s[:, 1] - y_c_raw) * sz + t_yc
+    co_s[:, 2] = (co_s[:, 2] - z_min) * sz + target_z_bot
+    # Measure garment chest core strictly excluding outward sleeves (already in meters!)
+    chest_band = (co_s[:, 2] >= hips.z + 0.08) & (co_s[:, 2] <= ua_l.z - 0.01)
+    if chest_band.any():
+        core_x_cut = float(np.percentile(np.abs(co_s[chest_band, 0]), 55))
+        core_pts = co_s[chest_band & (np.abs(co_s[:, 0]) <= max(0.08, core_x_cut))]
+        if len(core_pts) > 20:
+            gy_min, gy_max = float(core_pts[:, 1].min()), float(core_pts[:, 1].max())
+            gy_span = max(1e-4, gy_max - gy_min)
+            gy_c = 0.5 * (gy_min + gy_max)
+            gx_span = max(1e-4, core_x_cut * 2.0)
+            sy_adj = max(0.86, min(1.22, (t_d + 0.056) / gy_span))
+            sx_adj = max(0.86, min(1.22, (t_w + 0.056) / gx_span))
+            co_s[:, 0] *= sx_adj
+            co_s[:, 1] = (co_s[:, 1] - gy_c) * sy_adj + t_yc - 0.002
+
+    # Smooth C1 3D shoulder-pivot sleeve alignment onto exact Master upperArm -> lowerArm vector
+    if cfg.get("has_sleeves"):
+        sleeve_len_mult = float(cfg.get("sleeve_len_mult", 0.90))
+        for sign, piv_u, piv_l, piv_h in ((1.0, ua_l, la_l, hd_l), (-1.0, ua_r, la_r, hd_r)):
+            sl_mask = (
+                (co_s[:, 0] * sign > abs(piv_u.x) * 0.92)
+                & (co_s[:, 2] > hips.z + 0.09)
+                & (co_s[:, 2] < piv_u.z + 0.09)
+            )
+            if int(sl_mask.sum()) < 35:
+                continue
+            piv_np = np.array(piv_u[:], dtype=np.float32)
+            sl_pts = co_s[sl_mask]
+            dists = np.linalg.norm(sl_pts - piv_np[None, :], axis=1)
+            cuff_pts = sl_pts[dists >= np.percentile(dists, 82)]
+            if len(cuff_pts) < 5:
+                continue
+            cur_dir = Vector((
+                float(cuff_pts[:, 0].mean()) - piv_u.x,
+                float(cuff_pts[:, 1].mean()) - piv_u.y,
+                float(cuff_pts[:, 2].mean()) - piv_u.z,
+            ))
+            upper_vec = piv_l - piv_u
+            if cur_dir.length < 0.04 or upper_vec.length < 0.04:
+                continue
+            # Smooth C1 sleeve weight: skirt/hips (< hips.z+0.08) stay 0.0, sleeves (> hips.z+0.12) hit full 1.0
+            rel_x = co_s[:, 0] * sign
+            wx = np.array([smoothstep(abs(piv_u.x) * 0.85, abs(piv_u.x) * 1.12, float(x)) for x in rel_x], dtype=np.float32)
+            wz_lo = np.array([smoothstep(hips.z + 0.08, hips.z + 0.12, float(z)) for z in co_s[:, 2]], dtype=np.float32)
+            wz_hi = np.array([1.0 - smoothstep(piv_u.z + 0.04, piv_u.z + 0.13, float(z)) for z in co_s[:, 2]], dtype=np.float32)
+            w = wx * wz_lo * wz_hi
+            active = w > 0.002
+            if active.any():
+                vecs = co_s[active] - piv_np[None, :]
+                co_s[active] = piv_np[None, :] + rodrigues_batch(vecs, cur_dir, upper_vec, w[active])
+                # Match sleeve reach to upper-arm length * sleeve_len_mult
+                s_len = max(0.72, min(1.22, (upper_vec.length * sleeve_len_mult) / max(0.05, cur_dir.length)))
+                co_s[active] = piv_np[None, :] + (co_s[active] - piv_np[None, :]) * (1.0 + (s_len - 1.0) * w[active][:, None])
+                # Gentle elbow bend only for full-length sleeves extending past the elbow
+                if sleeve_len_mult > 0.96:
+                    u_unit = np.array(upper_vec.normalized()[:], dtype=np.float32)
+                    u_len = float(upper_vec.length)
+                    el_np = np.array(piv_l[:], dtype=np.float32)
+                    rel_el = co_s[active] - el_np[None, :]
+                    proj = (co_s[active] - piv_np[None, :]) @ u_unit
+                    past_el = proj > u_len * 0.92
+                    if past_el.any():
+                        bw = np.clip((proj[past_el] - u_len * 0.92) / max(0.04, u_len * 0.35), 0.0, 1.0)
+                        idxs = np.where(active)[0][past_el]
+                        co_s[idxs] = el_np[None, :] + rodrigues_batch(rel_el[past_el], upper_vec, piv_h - piv_l, bw)
+
+    for i, v in enumerate(obj.data.vertices):
+        v.co = Vector((float(co_s[i, 0]), float(co_s[i, 1]), float(co_s[i, 2])))
+    obj.data.update()
+    push_outside_body(obj, bvh, min_clearance=cfg.get("clearance", 0.013))
+
+
+def align_trousers(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, body_pts: np.ndarray, cfg: Dict) -> None:
+    hips = bone_pos(rig, "hips")
+    ul_l = bone_pos(rig, "leftUpperLeg")
+    ll_l = bone_pos(rig, "leftLowerLeg")
+    ft_l = bone_pos(rig, "leftFoot")
+    ul_r = bone_pos(rig, "rightUpperLeg")
+    ll_r = bone_pos(rig, "rightLowerLeg")
+    ft_r = bone_pos(rig, "rightFoot")
+
+    target_z_top = hips.z + cfg.get("waist_above_hips", 0.11)
+    target_z_bot = ft_l.z + cfg.get("hem_above_ankle", 0.025)
+
+    # STRICT arm/hand exclusion (hands are at |x| ~ 0.41..0.51 m at hips.z!)
+    pelvis_pts = body_pts[
+        (body_pts[:, 2] >= hips.z - 0.08)
+        & (body_pts[:, 2] <= hips.z + 0.10)
+        & (np.abs(body_pts[:, 0]) < ul_l.x * 2.05)
+    ]
+    p_w = float(pelvis_pts[:, 0].max() - pelvis_pts[:, 0].min()) + 0.028
+    p_y_min, p_y_max = float(pelvis_pts[:, 1].min()), float(pelvis_pts[:, 1].max())
+    p_d = (p_y_max - p_y_min) + 0.028
+    p_yc = 0.5 * (p_y_min + p_y_max)
+
+    co = np.array([v.co[:] for v in obj.data.vertices], dtype=np.float32)
+    z_min, z_max = float(co[:, 2].min()), float(co[:, 2].max())
+    x_c = 0.5 * float(co[:, 0].min() + co[:, 0].max())
+    sz = (target_z_top - target_z_bot) / max(1e-4, z_max - z_min)
+
+    # Measure garment hip/pelvis band (0.72..0.88 of garment height)
+    hip_band = (co[:, 2] >= z_min + 0.72 * (z_max - z_min)) & (co[:, 2] <= z_min + 0.88 * (z_max - z_min))
+    gw = float(co[hip_band, 0].max() - co[hip_band, 0].min())
+    gd = float(co[hip_band, 1].max() - co[hip_band, 1].min())
+    gy_c = 0.5 * float(co[hip_band, 1].min() + co[hip_band, 1].max())
+    sx = max(sz * 0.78, min(sz * 1.18, p_w / max(1e-4, gw)))
+    sy = max(sz * 0.78, min(sz * 1.18, p_d / max(1e-4, gd)))
+
+    co[:, 0] = (co[:, 0] - x_c) * sx
+    co[:, 1] = (co[:, 1] - gy_c) * sy + p_yc
+    co[:, 2] = (co[:, 2] - z_min) * sz + target_z_bot
+
+    # Shift each leg centerline smoothly toward Master thigh->knee->ankle stance X/Y
+    for sign, ank_p in ((1.0, ft_l), (-1.0, ft_r)):
+        leg_mask = (co[:, 0] * sign > 0.004) & (co[:, 2] < hips.z - 0.04)
+        if not leg_mask.any():
+            continue
+        ank_mask = leg_mask & (co[:, 2] < target_z_bot + 0.14)
+        if ank_mask.sum() < 10:
+            continue
+        dx = ank_p.x - float(co[ank_mask, 0].mean())
+        dy = ank_p.y - float(co[ank_mask, 1].mean())
+        w_arr = np.array([smoothstep(hips.z - 0.04, target_z_bot, float(z)) for z in co[leg_mask, 2]], dtype=np.float32)
+        idxs = np.where(leg_mask)[0]
+        co[idxs, 0] += dx * w_arr
+        co[idxs, 1] += dy * w_arr
+
+    for i, v in enumerate(obj.data.vertices):
+        v.co = Vector((float(co[i, 0]), float(co[i, 1]), float(co[i, 2])))
+    obj.data.update()
+    push_outside_body(obj, bvh, min_clearance=cfg.get("clearance", 0.008))
+
+
+def align_boots(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, body_pts: np.ndarray, cfg: Dict) -> None:
+    ll_l = bone_pos(rig, "leftLowerLeg")
+    ft_l = bone_pos(rig, "leftFoot")
+    ft_r = bone_pos(rig, "rightFoot")
+
+    # Measure exact Master left foot mesh vertices (heel to toes, zero exposed skin!)
+    foot_l = body_pts[(body_pts[:, 2] < ft_l.z + 0.030) & (body_pts[:, 0] > 0.010)]
+    f_xmin, f_xmax = float(foot_l[:, 0].min()), float(foot_l[:, 0].max())
+    f_ymin, f_ymax = float(foot_l[:, 1].min()), float(foot_l[:, 1].max())
+    f_xc = 0.5 * (f_xmin + f_xmax)
+    tgt_ymin = f_ymin - 0.024
+    tgt_ymax = f_ymax + 0.016
+    tgt_flen = tgt_ymax - tgt_ymin
+    tgt_fwid = (f_xmax - f_xmin) + 0.022
+
+    target_z_bot = 0.0  # Strict floor contact: zero floating shoes!
+    target_z_top = ll_l.z + cfg.get("top_below_knee", -0.020)
+
+    co = np.array([v.co[:] for v in obj.data.vertices], dtype=np.float32)
+    z_min, z_max = float(co[:, 2].min()), float(co[:, 2].max())
+    sz = (target_z_top - target_z_bot) / max(1e-4, z_max - z_min)
+
+    if cfg.get("single_side_mirror"):
+        y_min, y_max = float(co[:, 1].min()), float(co[:, 1].max())
+        x_min, x_max = float(co[:, 0].min()), float(co[:, 0].max())
+        sy = max(sz * 0.85, min(sz * 1.45, tgt_flen / max(1e-4, y_max - y_min)))
+        sx = max(sz * 0.90, min(sz * 1.40, tgt_fwid / max(1e-4, (x_max - x_min) * 0.72)))
+        co[:, 0] = (co[:, 0] - 0.5 * (x_min + x_max)) * sx + f_xc
+        co[:, 1] = (co[:, 1] - y_min) * sy + tgt_ymin
+        co[:, 2] = (co[:, 2] - z_min) * sz + target_z_bot
+        for i, v in enumerate(obj.data.vertices):
+            v.co = Vector((float(co[i, 0]), float(co[i, 1]), float(co[i, 2])))
+        obj.data.update()
+        push_outside_body(obj, bvh, min_clearance=cfg.get("clearance", 0.012), mask_fn=lambda p: p.x >= 0.0)
+        mirror_mesh_pair_on_x(obj)
+        min_z_after = min(v.co.z for v in obj.data.vertices)
+        for v in obj.data.vertices:
+            v.co.z -= min_z_after
+        obj.data.update()
+        return
+
+    # Full pair already (mira-boots)
+    y_min, y_max = float(co[:, 1].min()), float(co[:, 1].max())
+    x_c = 0.5 * float(co[:, 0].min() + co[:, 0].max())
+    sy = max(sz * 0.85, min(sz * 1.40, tgt_flen / max(1e-4, y_max - y_min)))
+    co[:, 0] = (co[:, 0] - x_c) * (sz * 1.06)
+    co[:, 1] = (co[:, 1] - y_min) * sy + tgt_ymin
+    co[:, 2] = (co[:, 2] - z_min) * sz + target_z_bot
+
+    for sign, target_xc in ((1.0, f_xc), (-1.0, -f_xc)):
+        mask = co[:, 0] * sign > 0.005
+        if mask.any():
+            co[mask, 0] += target_xc - float(co[mask, 0].mean())
+
+    for i, v in enumerate(obj.data.vertices):
+        v.co = Vector((float(co[i, 0]), float(co[i, 1]), float(co[i, 2])))
+    obj.data.update()
+    push_outside_body(obj, bvh, min_clearance=cfg.get("clearance", 0.012))
+    min_z_after = min(v.co.z for v in obj.data.vertices)
+    for v in obj.data.vertices:
+        v.co.z -= min_z_after
+    obj.data.update()
+
+
+def align_gloves(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, cfg: Dict) -> None:
+    """Align single left gauntlet-glove wrist directly onto Master `leftHand`, then mirror to right."""
+    la_l = bone_pos(rig, "leftLowerArm")
+    hd_l = bone_pos(rig, "leftHand")
+    hd_l_tail = bone_pos(rig, "leftHand", tail=True)
+    mid_tip = bone_pos(rig, "leftMiddleDistal", tail=True) if "leftMiddleDistal" in rig.data.bones else hd_l_tail
+    thumb_p = bone_pos(rig, "leftThumbProximal") if "leftThumbProximal" in rig.data.bones else (hd_l + Vector((-0.02, -0.05, 0.0)))
+
+    # Raw glove: z_max = flared gauntlet cuff, z_frac ~ 0.56 = narrow wrist, z_min = fingertips
+    co = np.array([v.co[:] for v in obj.data.vertices], dtype=np.float32)
+    z_min, z_max = float(co[:, 2].min()), float(co[:, 2].max())
+    z_span = max(1e-4, z_max - z_min)
+    wrist_z = z_min + 0.56 * z_span
+    wrist_band = np.abs(co[:, 2] - wrist_z) < 0.05 * z_span
+    w_cx = float(co[wrist_band, 0].mean()) if wrist_band.any() else 0.0
+    w_cy = float(co[wrist_band, 1].mean()) if wrist_band.any() else 0.0
+    cuff_band = co[:, 2] > z_max - 0.12 * z_span
+    tip_band = co[:, 2] < z_min + 0.12 * z_span
+    cuff_c = co[cuff_band].mean(axis=0)
+    tip_c = co[tip_band].mean(axis=0)
+    src_wrist_to_tip = Vector((float(tip_c[0] - w_cx), float(tip_c[1] - w_cy), float(tip_c[2] - wrist_z)))
+    if src_wrist_to_tip.length < 1e-4:
+        src_wrist_to_tip = Vector((0.0, 0.0, -1.0))
+
+    # Scale so wrist -> fingertip matches Master leftHand -> leftMiddleDistal tail + 16 mm ease
+    dst_hand_vec = mid_tip - hd_l
+    dst_forearm_vec = hd_l - la_l
+    dst_axis = (dst_hand_vec.normalized() * 0.65 + dst_forearm_vec.normalized() * 0.35).normalized()
+    s = (dst_hand_vec.length + 0.026) / max(1e-4, wrist_z - z_min)
+
+    # Shift wrist centroid to origin & uniformly scale
+    co[:, 0] = (co[:, 0] - w_cx) * s
+    co[:, 1] = (co[:, 1] - w_cy) * s
+    co[:, 2] = (co[:, 2] - wrist_z) * s
+
+    q = src_wrist_to_tip.normalized().rotation_difference(dst_axis)
+    rot_m = np.array(q.to_matrix(), dtype=np.float32)
+    co = co @ rot_m.T
+
+    # Check thumb roll alignment around dst_axis (small 1D roll to match thumb_p direction)
+    palm_band = (co[:, 2] < 0.01) & (np.linalg.norm(co, axis=1) < dst_hand_vec.length * 0.70)
+    if palm_band.sum() > 20:
+        # Project distal-ish thumb bulge perpendicular to dst_axis
+        ax = np.array(dst_axis[:], dtype=np.float32)
+        p_pts = co[palm_band]
+        perp = p_pts - (p_pts @ ax)[:, None] * ax[None, :]
+        norms = np.linalg.norm(perp, axis=1)
+        top_p = perp[norms > np.percentile(norms, 85)]
+        if len(top_p) > 5:
+            cur_th = Vector(top_p.mean(axis=0).tolist())
+            t_raw = thumb_p - hd_l
+            tgt_th = t_raw - dst_axis * t_raw.dot(dst_axis)
+            if cur_th.length > 0.005 and tgt_th.length > 0.005:
+                ang = math.atan2(cur_th.cross(tgt_th).dot(dst_axis), cur_th.dot(tgt_th))
+                # Snap cleanly within small roll offset (keeps natural hand orientation)
+                roll = max(-math.pi, min(math.pi, ang))
+                q_roll = Matrix.Rotation(roll, 3, dst_axis)
+                co = co @ np.array(q_roll, dtype=np.float32).T
+
+    # Anchor wrist centroid strictly onto Master leftHand bone!
+    co[:, 0] += hd_l.x
+    co[:, 1] += hd_l.y
+    co[:, 2] += hd_l.z
+
+    for i, v in enumerate(obj.data.vertices):
+        v.co = Vector((float(co[i, 0]), float(co[i, 1]), float(co[i, 2])))
+    obj.data.update()
+    push_outside_body(obj, bvh, min_clearance=cfg.get("clearance", 0.006), mask_fn=lambda p: p.x > 0.20)
+    mirror_mesh_pair_on_x(obj)
+
+
+# ---------------------------------------------------------------------------
+# Conditional tuck-in shape keys + bone-isolated weights + morph transfer
+# ---------------------------------------------------------------------------
+
+def bake_tuck_shapekey(obj: bpy.types.Object, rig: bpy.types.Object, tuck_key: str) -> None:
+    if not tuck_key:
+        return
+    if not obj.data.shape_keys:
+        obj.shape_key_add(name="Basis", from_mix=False)
+    sk = obj.shape_key_add(name=tuck_key, from_mix=False)
+    co = np.array([v.co[:] for v in obj.data.vertices], dtype=np.float32)
+
+    if tuck_key == "sd_tuck_boots":
+        ll_l = bone_pos(rig, "leftLowerLeg")
+        ll_r = bone_pos(rig, "rightLowerLeg")
+        ft_l = bone_pos(rig, "leftFoot")
+        ft_r = bone_pos(rig, "rightFoot")
+        knee_z = ll_l.z
+        ankle_z = ft_l.z
+        leg_span = max(0.05, knee_z - ankle_z)
+        lift_target_z = ankle_z + 0.075
+        for i in range(len(co)):
+            x, y, z = float(co[i, 0]), float(co[i, 1]), float(co[i, 2])
+            if z >= knee_z + 0.005:
+                continue
+            w = smoothstep(knee_z + 0.005, knee_z - 0.055, z)
+            knee_p = ll_l if x >= 0.0 else ll_r
+            ank_p = ft_l if x >= 0.0 else ft_r
+            t_leg = max(0.0, min(1.0, (knee_z - z) / leg_span))
+            cx = knee_p.x + (ank_p.x - knee_p.x) * t_leg
+            cy = knee_p.y + (ank_p.y - knee_p.y) * t_leg
+            dx = x - cx
+            dy = y - cy
+            rad = math.hypot(dx, dy)
+            if rad > 0.012:
+                shrink = max(0.0, rad - 0.012) * 0.85 * w
+                co[i, 0] -= (dx / rad) * shrink
+                co[i, 1] -= (dy / rad) * shrink
+            if z < lift_target_z:
+                co[i, 2] += (lift_target_z - z) * w
+    elif tuck_key == "sd_tuck_outerwear":
+        for i in range(len(co)):
+            x, y = float(co[i, 0]), float(co[i, 1])
+            w_back = smoothstep(-0.02, 0.02, y)
+            w_side = smoothstep(0.065, 0.115, abs(x))
+            w = max(w_back, w_side)
+            if w <= 0.0:
+                continue
+            rad = math.hypot(x, y)
+            if rad > 0.03:
+                shrink = min(0.016, rad * 0.14) * w
+                co[i, 0] -= (x / rad) * shrink
+                co[i, 1] -= (y / rad) * shrink
+    elif tuck_key == "sd_tuck_gloves":
+        hd_l = bone_pos(rig, "leftHand")
+        hd_r = bone_pos(rig, "rightHand")
+        la_l = bone_pos(rig, "leftLowerArm")
+        la_r = bone_pos(rig, "rightLowerArm")
+        for i in range(len(co)):
+            p = Vector((float(co[i, 0]), float(co[i, 1]), float(co[i, 2])))
+            if abs(p.x) < 0.22:
+                continue
+            if p.x >= 0.0:
+                d = (p - hd_l).length
+                center = la_l.lerp(hd_l, 0.7)
+            else:
+                d = (p - hd_r).length
+                center = la_r.lerp(hd_r, 0.7)
+            if d < 0.19:
+                w = smoothstep(0.19, 0.06, d)
+                off = p - center
+                if off.length > 0.01:
+                    co[i] = np.array((p - off.normalized() * (0.008 * w))[:], dtype=np.float32)
+
+    sk.data.foreach_set("co", co.ravel())
+    sk.value = 0.0
+
+
+def transfer_weights_and_morphs(
+    obj: bpy.types.Object,
+    body_obj: bpy.types.Object,
+    rig: bpy.types.Object,
+    slot: str,
+) -> int:
+    # Ensure armature parent
+    obj.parent = rig
+    obj.matrix_parent_inverse = rig.matrix_world.inverted()
+
+    if slot == "hair":
+        # Rigid clean head skinning (zero neck/shoulder pulling on hairstyles)
+        vg = obj.vertex_groups.new(name="head")
+        vg.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
+    else:
+        # Allowed bone groups per slot (prevents sleeves pulling hips or boots pulling opposite leg)
+        allowed_substrings: Tuple[str, ...]
+        if slot == "boots":
+            allowed_substrings = ("UpperLeg", "LowerLeg", "Foot", "Toes")
+        elif slot == "bottom":
+            allowed_substrings = ("hips", "spine", "UpperLeg", "LowerLeg", "Foot")
+        elif slot == "gloves":
+            allowed_substrings = ("LowerArm", "Hand", "Thumb", "Index", "Middle", "Ring", "Little")
+        elif slot == "top":
+            allowed_substrings = ("hips", "spine", "chest", "upperChest", "neck", "Shoulder", "UpperArm")
+        else:
+            allowed_substrings = (
+                "hips", "spine", "chest", "upperChest", "neck",
+                "Shoulder", "UpperArm", "LowerArm", "Hand", "UpperLeg", "LowerLeg",
+            )
+        bpy.ops.object.select_all(action="DESELECT")
+        obj.select_set(True)
+        bpy.context.view_layer.objects.active = obj
+        dt = obj.modifiers.new(name="DT_Weights", type="DATA_TRANSFER")
+        dt.object = body_obj
+        dt.use_vert_data = True
+        dt.data_types_verts = {"VGROUP_WEIGHTS"}
+        dt.vert_mapping = "POLYINTERP_NEAREST"
+        dt.layers_vgroup_select_src = "ALL"
+        dt.layers_vgroup_select_dst = "NAME"
+        bpy.ops.object.datalayout_transfer(modifier=dt.name)
+        bpy.ops.object.modifier_apply(modifier=dt.name)
+
+        # Prune disallowed groups per slot + limit to 4 bones + normalize
+        # Capture plain (group_idx, weight) tuples BEFORE mutating vertex groups!
+        keep_indices: Set[int] = set()
+        arm_only_indices: Set[int] = set()
+        for vg in obj.vertex_groups:
+            if any(sub in vg.name for sub in allowed_substrings):
+                keep_indices.add(vg.index)
+            if slot == "outerwear" and any(sub in vg.name for sub in ("Shoulder", "UpperArm", "LowerArm", "Hand")):
+                arm_only_indices.add(vg.index)
+        ua_x_cut = abs(bone_pos(rig, "leftUpperArm").x) * 1.12
+        hips_z_cut = bone_pos(rig, "hips").z + 0.08
+        for v in obj.data.vertices:
+            all_groups = [(int(g.group), float(g.weight)) for g in v.groups]
+            if slot == "outerwear" and abs(v.co.x) > ua_x_cut and v.co.z > hips_z_cut and arm_only_indices:
+                allowed_v = arm_only_indices
+            else:
+                allowed_v = keep_indices
+            kept = [(gi, gw) for gi, gw in all_groups if gi in allowed_v and gw > 1e-4]
+            kept.sort(key=lambda pair: pair[1], reverse=True)
+            kept = kept[:4]
+            wsum = sum(gw for _, gw in kept)
+            for gi, _ in all_groups:
+                obj.vertex_groups[gi].remove([v.index])
+            if wsum <= 1e-6:
+                continue
+            for gi, gw in kept:
+                obj.vertex_groups[gi].add([v.index], gw / wsum, "REPLACE")
+
+    # Add Armature modifier AFTER Data Transfer is applied
+    arm_mod = obj.modifiers.new(name="Armature", type="ARMATURE")
+    arm_mod.object = rig
+
+    # Cross-body smooth k-NN morph transfer (species + body + face presets)
+    if not body_obj.data.shape_keys:
+        return len(obj.data.shape_keys.key_blocks) - 1 if obj.data.shape_keys else 0
+    b_basis = body_obj.data.shape_keys.key_blocks["Basis"]
+    b_n = len(body_obj.data.vertices)
+    b_pos = np.empty(b_n * 3, dtype=np.float32)
+    b_basis.data.foreach_get("co", b_pos)
+    b_pos = b_pos.reshape((b_n, 3))
+    b_mw = body_obj.matrix_world
+    b_world = [b_mw @ Vector((float(b_pos[i, 0]), float(b_pos[i, 1]), float(b_pos[i, 2]))) for i in range(b_n)]
+
+    kd = KDTree(b_n)
+    for i, wp in enumerate(b_world):
+        kd.insert(wp, i)
+    kd.balance()
+
+    g_n = len(obj.data.vertices)
+    g_base = np.array([v.co[:] for v in obj.data.vertices], dtype=np.float32)
+    # Precompute 6 nearest body vertices & inverse-distance weights
+    k = 6
+    nb_idx = np.empty((g_n, k), dtype=np.int32)
+    nb_w = np.empty((g_n, k), dtype=np.float32)
+    for gi in range(g_n):
+        hits = kd.find_n(Vector((float(g_base[gi, 0]), float(g_base[gi, 1]), float(g_base[gi, 2]))), k)
+        ws = [1.0 / max(0.008, d) for _, _, d in hits]
+        ws_sum = sum(ws)
+        for j, (_, bi, _) in enumerate(hits):
+            nb_idx[gi, j] = bi
+            nb_w[gi, j] = ws[j] / ws_sum
+
+    prefixes = HAIR_MORPH_PREFIXES if slot == "hair" else MORPH_TRANSFER_PREFIXES
+    if not obj.data.shape_keys:
+        obj.shape_key_add(name="Basis", from_mix=False)
+    sk_count = 0
+    tmp_buf = np.empty(b_n * 3, dtype=np.float32)
+    for kb in body_obj.data.shape_keys.key_blocks:
+        if kb.name == "Basis" or not kb.name.startswith(prefixes):
+            continue
+        kb.data.foreach_get("co", tmp_buf)
+        b_delta = tmp_buf.reshape((b_n, 3)) - b_pos
+        if float(np.abs(b_delta).max()) < 0.0008:
+            continue
+        g_delta = (b_delta[nb_idx] * nb_w[:, :, None]).sum(axis=1)
+        if float(np.linalg.norm(g_delta, axis=1).max()) < 0.0008:
+            continue
+        g_sk = obj.shape_key_add(name=kb.name, from_mix=False)
+        g_sk.data.foreach_set("co", (g_base + g_delta).ravel())
+        g_sk.value = 0.0
+        sk_count += 1
+    if obj.data.shape_keys:
+        for kb_all in obj.data.shape_keys.key_blocks:
+            if kb_all.name != "Basis":
+                kb_all.value = 0.0
+        obj.active_shape_key_index = 0
+    return sk_count + (len(obj.data.shape_keys.key_blocks) - 1 - sk_count)
+
+
+# ---------------------------------------------------------------------------
+# Per-slot exact 13,872-vertex Body-Hide-Mask computation
+# ---------------------------------------------------------------------------
+
+def read_vrm_skin_positions(vrm_path: Path) -> np.ndarray:
+    raw = vrm_path.read_bytes()
+    jlen = struct.unpack_from("<I", raw, 12)[0]
+    gltf = json.loads(raw[20 : 20 + jlen].decode("utf-8"))
+    bin_off = 20 + jlen + 8
+    mesh = next(m for m in gltf["meshes"] if "Body_Base" in m.get("name", ""))
+    prim = mesh["primitives"][0]
+    acc = gltf["accessors"][prim["attributes"]["POSITION"]]
+    bv = gltf["bufferViews"][acc["bufferView"]]
+    off = bin_off + bv.get("byteOffset", 0) + acc.get("byteOffset", 0)
+    cnt = int(acc["count"])
+    arr = np.frombuffer(raw, dtype="<f4", count=cnt * 3, offset=off).reshape((cnt, 3)).copy()
+    # glTF Y-up (x, y, z) -> Blender Z-up (x, -z, y)
+    return np.column_stack([arr[:, 0], -arr[:, 2], arr[:, 1]]).astype(np.float32)
+
+
+def compute_slot_body_hide_mask(
+    vrm_skin_pos: np.ndarray,
+    body_obj: bpy.types.Object,
+    garment_obj: bpy.types.Object,
+    rig: bpy.types.Object,
+    cfg: Dict,
+) -> Optional[Dict]:
+    slot = cfg["slot"]
+    if slot == "hair":
+        return None
+    n = len(vrm_skin_pos)
+    bm = bmesh.new()
+    bm.from_mesh(garment_obj.data)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    bvh = BVHTree.FromBMesh(bm)
+    bm.free()
+
+    # Map each VRM skin vertex to its nearest Body_Base outward normal for ray-cast checks
+    body_mw = body_obj.matrix_world
+    body_rot = body_mw.to_3x3()
+    body_verts = body_obj.data.vertices
+    kd_body = KDTree(len(body_verts))
+    body_norms: List[Vector] = []
+    for bi, bv in enumerate(body_verts):
+        kd_body.insert(body_mw @ bv.co, bi)
+        bn = body_rot @ bv.normal
+        if bn.length > 1e-6:
+            bn.normalize()
+        else:
+            bn = Vector((0.0, -1.0, 0.0))
+        body_norms.append(bn)
+    kd_body.balance()
+
+    def ray_hits(origin: Vector, direction: Vector, dist_max: float) -> bool:
+        loc, _, _, _ = bvh.ray_cast(origin, direction, dist_max)
+        return loc is not None
+
+    neck_z = bone_pos(rig, "neck").z
+    hips_z = bone_pos(rig, "hips").z
+    knee_z = bone_pos(rig, "leftLowerLeg").z
+    ua_l = bone_pos(rig, "leftUpperArm")
+    la_l = bone_pos(rig, "leftLowerArm")
+    hd_l = bone_pos(rig, "leftHand")
+    bits = bytearray((n + 7) // 8)
+    hidden_count = 0
+
+    for i in range(n):
+        x, y, z = float(vrm_skin_pos[i, 0]), float(vrm_skin_pos[i, 1]), float(vrm_skin_pos[i, 2])
+        p = Vector((x, y, z))
+        # Never hide head/face/neck above collarbone (clears high scarf/collar rims cleanly)
+        if z >= neck_z - 0.036:
+            continue
+        _, bi, _ = kd_body.find(p)
+        bn = body_norms[bi]
+        ray_orig = p - bn * 0.005
+        if slot == "boots":
+            if z > knee_z + 0.02:
+                continue
+            if z <= 0.14:
+                loc, _, _, dist = bvh.find_nearest(p)
+                if loc is not None and dist < 0.18:
+                    bits[i >> 3] |= 1 << (i & 7)
+                    hidden_count += 1
+            elif z <= knee_z - 0.035 and ray_hits(ray_orig, bn, 0.085):
+                bits[i >> 3] |= 1 << (i & 7)
+                hidden_count += 1
+        elif slot == "bottom":
+            if z > hips_z + 0.085 or z < 0.060:
+                continue
+            if ray_hits(ray_orig, bn, 0.075):
+                bits[i >> 3] |= 1 << (i & 7)
+                hidden_count += 1
+        elif slot == "gloves":
+            if abs(x) < abs(la_l.x) + (abs(hd_l.x) - abs(la_l.x)) * 0.35:
+                continue
+            if ray_hits(ray_orig, bn, 0.045):
+                bits[i >> 3] |= 1 << (i & 7)
+                hidden_count += 1
+            elif abs(x) >= abs(hd_l.x) - 0.01:
+                loc, _, _, dist = bvh.find_nearest(p)
+                if loc is not None and dist < 0.045:
+                    bits[i >> 3] |= 1 << (i & 7)
+                    hidden_count += 1
+        elif slot == "top":
+            if z < hips_z - 0.010 or abs(x) > abs(ua_l.x) * 0.96:
+                continue
+            if not ray_hits(ray_orig, bn, 0.065):
+                continue
+            # Preserve bare collarbone/chest skin inside V-necklines
+            if y < 0.0 and z > hips_z + 0.20 and not ray_hits(ray_orig + Vector((0.0, 0.0, 0.015)), bn, 0.065):
+                continue
+            bits[i >> 3] |= 1 << (i & 7)
+            hidden_count += 1
+        elif slot == "outerwear":
+            # Open-front coats keep front torso unhidden so inner top/corset & neckline show cleanly!
+            if cfg.get("open_front") and abs(x) < 0.125 and y < 0.0 and z > hips_z - 0.05:
+                continue
+            # Never hide bare forearms/elbows below actual sleeve reach!
+            sleeve_mult = float(cfg.get("sleeve_len_mult", 0.90))
+            max_arm_x = abs(ua_l.x) + (abs(la_l.x) - abs(ua_l.x)) * min(1.0, max(0.35, sleeve_mult - 0.08))
+            if abs(x) > max_arm_x:
+                continue
+            if z < hips_z - 0.02 and not cfg.get("cover_underwear"):
+                continue
+            if z < knee_z + 0.05:
+                continue
+            if not ray_hits(ray_orig, bn, 0.070):
+                continue
+            if y < 0.0 and z > hips_z + 0.22 and not ray_hits(ray_orig + Vector((0.0, 0.0, 0.012)), bn, 0.070):
+                continue
+            bits[i >> 3] |= 1 << (i & 7)
+            hidden_count += 1
+
+    print(f"    [mask] {slot}: hidden={hidden_count}/{n}")
+    return {
+        "vertexCount": n,
+        "bitsetBase64": base64.b64encode(bytes(bits)).decode("ascii"),
+        "coverUnderwear": bool(cfg.get("cover_underwear", False)),
+    }
+
+
+def export_part_glb(rig: bpy.types.Object, obj: bpy.types.Object, out_path: Path, meta: Dict) -> Tuple[int, int]:
+    check_co = np.array([v.co[:] for v in obj.data.vertices], dtype=np.float32)
+    if not np.isfinite(check_co).all():
+        raise RuntimeError(f"Non-finite vertex coordinates in {obj.name}")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.object.select_all(action="DESELECT")
+    rig.select_set(True)
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.export_scene.gltf(
+        filepath=str(out_path),
+        export_format="GLB",
+        use_selection=True,
+        export_yup=True,
+        export_apply=False,
+        export_texcoords=True,
+        export_normals=True,
+        export_materials="EXPORT",
+        export_skins=True,
+        export_morph=True,
+        export_morph_normal=False,
+        export_morph_tangent=False,
+        export_extras=True,
+        export_image_format="JPEG",
+        export_jpeg_quality=78,
+    )
+    raw = out_path.read_bytes()
+    jlen = struct.unpack_from("<I", raw, 12)[0]
+    gltf = json.loads(raw[20 : 20 + jlen].decode("utf-8"))
+    for gm in gltf.get("meshes", []):
+        if "weights" in gm and isinstance(gm["weights"], list):
+            gm["weights"] = [0.0] * len(gm["weights"])
+    gltf.setdefault("asset", {}).setdefault("extras", {})["sagatree"] = meta
+    json_bytes = json.dumps(gltf, separators=(",", ":")).encode("utf-8")
+    pad = (-len(json_bytes)) % 4
+    if pad:
+        json_bytes += b" " * pad
+    rest = raw[20 + jlen :]
+    total = 12 + 8 + len(json_bytes) + len(rest)
+    out = bytearray()
+    out += struct.pack("<III", 0x46546C67, 2, total)
+    out += struct.pack("<II", len(json_bytes), 0x4E4F534A)
+    out += json_bytes
+    out += rest
+    out_path.write_bytes(bytes(out))
+    pos_acc = gltf["meshes"][0]["primitives"][0]["attributes"]["POSITION"]
+    return len(out), int(gltf["accessors"][pos_acc]["count"])
+
+
+def update_manifest_entries(manifest_path: Path, new_entries: List[Dict]) -> None:
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    by_key = {(e["category"], e["id"], e["variant"]): e for e in manifest["assets"]}
+    for e in new_entries:
+        by_key[(e["category"], e["id"], e["variant"])] = e
+    assets = sorted(by_key.values(), key=lambda x: (x["category"], x["id"], x["variant"]))
+    manifest["license"] = "CC0-1.0 + Meshy-Generated-Commercial"
+    manifest["assets"] = assets
+    manifest["count"] = len(assets)
+    manifest["totalBytes"] = sum(e["bytes"] for e in assets)
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+
+def main() -> None:
+    args = parse_args()
+    pieces = [p.strip() for p in args.pieces.split(",") if p.strip()]
+    variants = [v.strip() for v in args.variants.split(",") if v.strip()]
+    allowed_variants = {"feminine", "masculine", "neutral"}
+    for v in variants:
+        if v not in allowed_variants:
+            raise ValueError(f"Unsupported variant: {v}")
+    out_root = Path(args.out_root).resolve()
+    species_dir = out_root / "species"
+    manifest_path = out_root / "traits" / "manifest.json"
+    new_entries: List[Dict] = []
+
+    with tempfile.TemporaryDirectory(prefix="sagatree-cc11-fit-") as td:
+        td_path = Path(td)
+        for slug in pieces:
+            if slug not in MODULAR_PIECES:
+                raise KeyError(f"Unknown piece slug: {slug}")
+            cfg = MODULAR_PIECES[slug]
+            src_path: Path = cfg["src"]
+            if not src_path.exists():
+                raise FileNotFoundError(src_path)
+            for variant in variants:
+                print(f"\n=== [CC-11] {slug} / {variant} (slot={cfg['slot']}) ===")
+                bpy.ops.wm.read_factory_settings(use_empty=True)
+                vrm_path = species_dir / f"sagatree-master-{variant}-v1.vrm"
+                bpy.ops.import_scene.gltf(filepath=str(vrm_path))
+                exclude = set(bpy.data.objects)
+                body_obj = next(o for o in exclude if o.type == "MESH" and "Body_Base" in o.name)
+                rig_obj = next(o for o in exclude if o.type == "ARMATURE")
+                bvh, body_pts, _, _ = build_body_bvh(body_obj)
+                vrm_skin_pos = read_vrm_skin_positions(vrm_path)
+
+                piece_obj = import_single_piece_mesh(src_path, exclude)
+                piece_obj.name = f"Modular_{slug}"
+                raw_open_count = 0
+                if cfg.get("rim_cap"):
+                    # Measure genuine open edges on raw imported mesh BEFORE scaling/push/decimation
+                    # (push_outside_body & UV-seam-split DECIMATE open fake cracks between split verts!)
+                    wm_pre = bmesh.new()
+                    wm_pre.from_mesh(piece_obj.data)
+                    bmesh.ops.remove_doubles(wm_pre, verts=wm_pre.verts, dist=0.002)
+                    raw_open_count = sum(1 for e in wm_pre.edges if len(e.link_faces) == 1)
+                    wm_pre.free()
+                tex = calibrate_piece_textures(piece_obj, cfg["mat_mode"], td_path / slug / variant, args.tex_size, args.tex_quality)
+
+                if cfg.get("auto_orient_boot_to_neg_y"):
+                    orient_single_boot_to_neg_y(piece_obj)
+
+                slot = cfg["slot"]
+                if slot == "hair":
+                    align_hair(piece_obj, rig_obj, bvh, body_pts, cfg)
+                elif slot == "top":
+                    align_top(piece_obj, rig_obj, bvh, body_pts, cfg)
+                elif slot == "outerwear":
+                    align_outerwear(piece_obj, rig_obj, bvh, body_pts, cfg)
+                elif slot == "bottom":
+                    align_trousers(piece_obj, rig_obj, bvh, body_pts, cfg)
+                elif slot == "boots":
+                    align_boots(piece_obj, rig_obj, bvh, body_pts, cfg)
+                elif slot == "gloves":
+                    align_gloves(piece_obj, rig_obj, bvh, cfg)
+                else:
+                    raise ValueError(f"Unsupported slot: {slot}")
+
+                rim_count = 0
+                decimate_object(piece_obj, int(cfg["max_tris"]))
+
+                main_mat = make_gltf_pbr_material(f"Mat_{slug}", tex, double_sided=bool(cfg.get("double_sided", True)))
+                piece_obj.data.materials.clear()
+                piece_obj.data.materials.append(main_mat)
+                for p in piece_obj.data.polygons:
+                    p.material_index = 0
+                    p.use_smooth = True
+
+                if cfg.get("rim_cap") and raw_open_count > 20:
+                    lining_mat = make_lining_material(f"Lining_{slug}", cfg.get("lining_rgb", (0.08, 0.07, 0.06)))
+                    piece_obj.data.materials.append(lining_mat)
+                    rim_count = add_inward_rim_caps(piece_obj, lining_mat_idx=1, rim_depth=0.008)
+                    if rim_count == 0:
+                        piece_obj.data.materials.pop(index=1)
+                        bpy.data.materials.remove(lining_mat)
+                        print("    [rim] watertight mesh (0 genuine open boundary edges)")
+                    else:
+                        print(f"    [rim] closed {rim_count} boundary edges with inward lining lip")
+                elif cfg.get("rim_cap"):
+                    print(f"    [rim] pre-decimation watertight ({raw_open_count} micro edges <= 20, doubleSided=True, single primitive)")
+
+                if cfg.get("tuck_key"):
+                    bake_tuck_shapekey(piece_obj, rig_obj, cfg["tuck_key"])
+
+                n_sk = transfer_weights_and_morphs(piece_obj, body_obj, rig_obj, slot)
+                body_mask = compute_slot_body_hide_mask(vrm_skin_pos, body_obj, piece_obj, rig_obj, cfg)
+
+                out_path = (out_root / cfg["out_rel"].format(variant=variant)).resolve()
+                if not out_path.is_relative_to(out_root):
+                    raise ValueError(f"Output path escapes out_root: {out_path}")
+                meta = {
+                    "contractVersion": "SagaTreeModularAvatarGlbV1",
+                    "role": "hair" if slot == "hair" else "wearable",
+                    "slot": slot,
+                    "bodyFamily": "standard",
+                    "provenance": "meshy-generated",
+                    "hideRegions": cfg["hide_regions"],
+                    **({"bodyHideMask": body_mask} if body_mask is not None else {}),
+                    **({"tuckKey": cfg["tuck_key"]} if cfg.get("tuck_key") else {}),
+                    "displayName": cfg["label"],
+                    "rimCappedEdges": rim_count,
+                    "watertight": rim_count == 0,
+                }
+                size_bytes, pos_count = export_part_glb(rig_obj, piece_obj, out_path, meta)
+                print(f"  [export] {slug}/{variant}: {size_bytes / 1024:.1f} KiB, {pos_count}v, {n_sk}sk -> {out_path}")
+                new_entries.append({
+                    "id": slug,
+                    "category": cfg["category"],
+                    "variant": variant,
+                    "label": cfg["label"],
+                    "path": f"/assets/avatars/{cfg['out_rel'].format(variant=variant)}",
+                    "bytes": size_bytes,
+                    "verts": pos_count,
+                    "shapeKeys": n_sk,
+                    "hideRegions": cfg["hide_regions"],
+                    "sources": [f"meshy-7.5-modular-{slug}"],
+                    "authors": ["Meshy 7.5", "SagaTree CC-11 Fit Pipeline"],
+                    "license": "Meshy-Generated-Commercial",
+                    "provenance": "meshy-generated",
+                })
+
+    update_manifest_entries(manifest_path, new_entries)
+    print(f"\n[CC-11] Updated manifest with {len(new_entries)} entries.")
+
+
+if __name__ == "__main__":
+    main()
