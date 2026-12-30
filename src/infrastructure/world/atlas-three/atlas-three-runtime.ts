@@ -63,8 +63,8 @@ import type { AtlasThreeZonePropPreviewSpec } from './atlas-three-zone-prop-prev
 import {
   clearRuntimeRoot,
   emitRuntimeProjectedPins,
-  ensureRuntimeMultiMapScene,
-  ensureRuntimeSingleDocScene,
+  ensureRuntimeScene,
+  hasRuntimeSharedWorldTerrain,
   syncRuntimeActiveCamera,
   syncRuntimeCameraAndLighting,
 } from './atlas-three-runtime-scene-sync';
@@ -462,7 +462,7 @@ export class AtlasThreeRuntime {
 
   terraConaCanvasPointToWorld(canvasX: number, canvasZ: number): { readonly x: number; readonly z: number } { return this.terraCona ? this.terraCona.canvasPointToWorld(canvasX, canvasZ) : { x: canvasX, z: canvasZ }; }
   getTerraConaSettlementTransform() { return this.terraCona?.getSettlementTransform() ?? null; }
-  getTerrainWaterLevel(): number | null { const wt = this.worldMaps.length > 0 ? this.multiMap.worldTerrain.getSource() : null; if (wt) return wt.waterLevel; const hf = this.doc?.heightfield && !this.doc.heightfield.biomeOnly ? this.doc.heightfield : null; if (hf) return hf.waterLevel; return this.terraConaEnabled && this.mapScale === 'world' ? 0 : null; }
+  getTerrainWaterLevel(): number | null { const wt = hasRuntimeSharedWorldTerrain({ worldMaps: this.worldMaps, terraConaEnabled: this.terraConaEnabled, mapScale: this.mapScale, look: this.look, deepIndoorFocus: this.deepIndoorFocus }) ? this.multiMap.worldTerrain.getSource() : null; if (wt) return wt.waterLevel; const hf = this.doc?.heightfield && !this.doc.heightfield.biomeOnly ? this.doc.heightfield : null; if (hf) return hf.waterLevel; return this.terraConaEnabled && this.mapScale === 'world' ? 0 : null; }
   snapTerraConaWorldPointToStreet(worldX: number, worldZ: number) { return this.terraCona?.snapWorldPointToActiveStreet(worldX, worldZ) ?? null; }
   setTerrainBrushPreview(spec: AtlasThreeTerrainBrushSpec | null): void { setRuntimeTerrainBrushPreview(this.ctx(), spec); }
   setRoadSplinePreview(spec: AtlasThreeRoadSplinePreviewSpec | null): void { setRuntimeRoadSplinePreview(this.ctx(), spec); }
@@ -630,7 +630,7 @@ export class AtlasThreeRuntime {
   }
 
   sampleTerrainElevation(wx: number, wz: number): number {
-    if (this.worldMaps.length > 0 && this.multiMap.worldTerrain.getSource()) return this.multiMap.worldTerrain.sampleElevation(wx, wz);
+    if (hasRuntimeSharedWorldTerrain({ worldMaps: this.worldMaps, terraConaEnabled: this.terraConaEnabled, mapScale: this.mapScale, look: this.look, deepIndoorFocus: this.deepIndoorFocus }) && this.multiMap.worldTerrain.getSource()) return this.multiMap.worldTerrain.sampleElevation(wx, wz);
     const hf = this.doc?.heightfield && !this.doc.heightfield.biomeOnly ? this.doc.heightfield : null;
     if (this.terraConaEnabled && this.mapScale === 'world') return sampleTerraConaBaseElevation(wx, wz) + (hf?.deltaMode ? sampleHeightfield(hf, wx, wz) : 0);
     return hf ? sampleHeightfield(hf, wx, wz) : 0;
@@ -831,33 +831,7 @@ export class AtlasThreeRuntime {
   }
 
   private ensureScene(dtSec?: number): void {
-    if (this.worldMaps.length > 0) {
-      ensureRuntimeMultiMapScene(this.ctx(), dtSec);
-      return;
-    }
-    this.root.visible = true;
-    this.multiMap.rootGroup.visible = false;
-    const mmStats = this.multiMap.getStats();
-    if (
-      mmStats.groupCount > 0 ||
-      mmStats.terrain.enabled ||
-      mmStats.terrain.chunkCount > 0 ||
-      mmStats.terrain.cache.cachedCount > 0
-    ) {
-      this.rainSystem.releaseGpuResources();
-      this.multiMap.releaseSceneResources();
-      this.needReapplyTerraConaOverride = true;
-    }
-    if (this.deepIndoorFocus) {
-      this.deepIndoorFocus = false;
-      this.applyScaleQualityHints(false);
-    }
-    if (!this.doc) return;
-    const autoCutaway = this.mapScale === 'settlement' && this.view.span < 58;
-    const effectiveHideRoofs = this.hideRoofs || autoCutaway;
-    const key = `${this.docRevision}|${this.presetId}|${effectiveHideRoofs ? 'cut' : 'full'}|f${this.activeFloorLevel ?? 'all'}|p${this.isPlayerView ? 1 : 0}|${this.streamingAuthScopeKey}`;
-    if (key === this.sceneKey && this.plan) return;
-    ensureRuntimeSingleDocScene(this.ctx(), key, effectiveHideRoofs);
+    ensureRuntimeScene(this.ctx(), dtSec);
   }
 
   private updateSelectionGizmo(): void {

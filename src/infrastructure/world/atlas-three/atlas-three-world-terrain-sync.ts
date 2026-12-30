@@ -67,6 +67,7 @@ export type WorldTerrainSyncContext = {
   readonly fallbackHeightBounds: { value: THREE.Vector4 };
   readonly applyStreamingBudget: (budget: AtlasStreamingPresetBudget) => void;
   readonly setAuthScope: (authScopeKey: string, force?: boolean) => number;
+  readonly ensureHeightTexture?: () => void;
   readonly resolveSourceForChunk: (desc: AtlasTerrainChunkDescriptor) => AtlasWorldHeightfieldSource | null;
   readonly resolveChunkMaterial: () => THREE.Material;
   readonly disposeChunkNode: (node: TerrainChunkNode) => void;
@@ -241,6 +242,8 @@ export function syncWorldTerrainChunks(
     if (input.authScopeKey !== undefined) {
       ctx.setAuthScope(input.authScopeKey);
     }
+    if (!ctx.catalog && !ctx.source) return null;
+    ctx.ensureHeightTexture?.();
     if (input.streamingBudget) {
       ctx.applyStreamingBudget(input.streamingBudget);
     }
