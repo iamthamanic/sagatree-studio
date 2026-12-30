@@ -153,6 +153,21 @@ section('6 · UX contract strings / a11y hooks');
   check(/data-item-workbench-panel="visuals-basics"/.test(editor), 'kind+basics under visuals');
   check(/ItemKindField/.test(editor) && /ItemBasicsSection/.test(editor), 'Item-Art and name under visuals');
   check(/data-item-workbench-setting-tech/.test(read('src/app/items/workbench/ItemTaxonomySection.tsx')), 'setting + tech-level row');
+  {
+    const taxonomy = read('src/app/items/workbench/ItemTaxonomySection.tsx');
+    check(/data-item-workbench-interaction-slot/.test(taxonomy), 'interaction + slot row');
+    check(/data-item-workbench-dye-profile/.test(taxonomy), 'dye profile section');
+    check(/ITEM_INTERACTION_KINDS/.test(taxonomy), 'taxonomy uses ITEM_INTERACTION_KINDS');
+    check(/ITEM_WEARABLE_SLOTS/.test(taxonomy), 'taxonomy uses ITEM_WEARABLE_SLOTS');
+    check(/ITEM_DYE_ZONES/.test(taxonomy), 'taxonomy uses ITEM_DYE_ZONES');
+    const picker = read('src/app/items/workbench/ItemTypePickerDialog.tsx');
+    check(/data-item-workbench-template-picker/.test(picker), 'rule template picker hook');
+    check(/listCoreItemDefinitions/.test(picker), 'rule template picker loads Core definitions');
+    const form = read('src/app/items/workbench/workbenchForm.ts');
+    check(/interactionKind/.test(form) && /wearableSlot/.test(form) && /dyeProfile/.test(form), 'workbenchForm maps interaction/slot/dyeProfile');
+    check(/isRuleTemplate:\s*false/.test(form), 'workbenchForm clears isRuleTemplate on draft');
+    check(/selectRuleTemplate/.test(read('src/app/items/workbench/useItemEditor.ts')), 'useItemEditor exposes selectRuleTemplate');
+  }
   check(!/wb-basics/.test(read('src/app/items/workbench/ItemBasicsSection.tsx')), 'no Basisdaten heading');
   check(!/ItemWorkbenchStage/.test(editor), 'stage square removed');
   check(/ItemVisualModeToggle/.test(read('src/app/items/workbench/ItemVisualsPanel.tsx')), '2D/3D visuals toggle composed');

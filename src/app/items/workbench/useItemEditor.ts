@@ -257,6 +257,22 @@ export function useItemEditor({
     });
   };
 
+  const selectRuleTemplate = (template: ItemDefinition) => {
+    suppressPickerUntilRef.current = Date.now() + 1200;
+    entryTypeChosenRef.current = true;
+    flushSync(() => {
+      setTypePickerOpenState(false);
+      setPendingTypeEntry(null);
+      const next = formFromDefinition(template, { availability: 'personal' });
+      next.name = '';
+      setForm(next);
+      setBaseline(serializeForm(next));
+      setMode('create');
+      setDefinition(null);
+      setArchived(false);
+    });
+  };
+
   const requestTypeChange = (entry: WorkbenchTypeEntry) => {
     if (mode === 'landing') {
       selectTypeEntry(entry);
@@ -403,10 +419,11 @@ export function useItemEditor({
         await updateDefinition(definition.id, payload);
         const refreshed = await getItemDefinitionById(definition.id);
         if (refreshed) {
-          const next = formFromDefinition(refreshed.definition, {
+          const baseNext = formFromDefinition(refreshed.definition, {
             worldProfileId: refreshed.record?.worldProfileId ?? form.worldProfileId,
             availability: refreshed.definition.scope === 'world' ? 'world' : 'personal',
           });
+          const next = preservePendingTaxonomyFields(baseNext, form, refreshed.definition);
           setDefinition(refreshed.definition);
           markClean(next);
         } else {
@@ -421,10 +438,11 @@ export function useItemEditor({
           ? await createWorldDefinition(form.worldProfileId.trim(), payload)
           : await createPersonalDefinition(payload);
 
-      const next = formFromDefinition(record.definition, {
+      const baseNext = formFromDefinition(record.definition, {
         worldProfileId: record.worldProfileId ?? '',
         availability: record.definition.scope === 'world' ? 'world' : 'personal',
       });
+      const next = preservePendingTaxonomyFields(baseNext, form, record.definition);
       setDefinition(record.definition);
       setMode('edit');
       markClean(next);
@@ -562,6 +580,7 @@ export function useItemEditor({
     requestKindChange,
     confirmPendingTypeChange,
     selectTypeEntry,
+    selectRuleTemplate,
     handleSave,
     ensureDraftId,
     handleFork,
@@ -571,6 +590,24 @@ export function useItemEditor({
     reload,
     applyAssetKey,
     applyModel3d,
+  };
+}
+
+/** Preserve Slice-1 taxonomy fields when host roundtrip omits them (inventory-v2/catalog.ts is outside this slice). */
+function preservePendingTaxonomyFields(
+  next: WorkbenchFormState,
+  source: WorkbenchFormState,
+  loaded: ItemDefinition,
+): WorkbenchFormState {
+  return {
+    ...next,
+    interactionKind: loaded.interactionKind ?? source.interactionKind,
+    wearableSlot: loaded.wearableSlot ?? source.wearableSlot,
+    dyeable: loaded.dyeProfile !== undefined ? loaded.dyeProfile.dyeable : source.dyeable,
+    dyeDefaultHex:
+      loaded.dyeProfile !== undefined ? (loaded.dyeProfile.defaultHex ?? '') : source.dyeDefaultHex,
+    dyeZones:
+      loaded.dyeProfile !== undefined ? [...(loaded.dyeProfile.zones ?? [])] : source.dyeZones,
   };
 }
 

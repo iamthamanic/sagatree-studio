@@ -152,6 +152,7 @@ export function ItemWorkbenchScreen({
           open
           onOpenChange={editor.handleTypePickerOpenChange}
           onSelect={editor.requestTypeChange}
+          onSelectTemplate={editor.selectRuleTemplate}
         />
       ) : null}
 

@@ -34,6 +34,7 @@ export function buildForkedItemDefinitionDraft(
     scope: _scope,
     basedOnDefinitionId: _basedOn,
     origin: _origin,
+    isRuleTemplate: _isRuleTemplate,
     assetKey: _assetKey,
     model3d: _model3d,
     ...rest
@@ -43,5 +44,6 @@ export function buildForkedItemDefinitionDraft(
     ...rest,
     basedOnDefinitionId: source.id,
     origin: ORIGIN_FOR_TARGET[targetScope],
+    isRuleTemplate: false,
   };
 }

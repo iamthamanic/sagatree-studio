@@ -79,6 +79,10 @@ mustInclude(
     'ITEM_KIND_KEYS',
     'ITEM_SETTING_TAGS',
     'ITEM_ORIGINS',
+    'ITEM_INTERACTION_KINDS',
+    'ITEM_WEARABLE_SLOTS',
+    'ITEM_DYE_ZONES',
+    'isItemRuleTemplate',
   ],
   'items barrel',
 );
@@ -247,12 +251,74 @@ equal(
   'world scope → world',
 );
 
+// Slice 1: rule template flag, equivalenceGroupId, interactionKind, wearableSlot, dyeProfile
+equal(items.ITEM_INTERACTION_KINDS.length, 8, '8 interaction kinds');
+equal(items.ITEM_WEARABLE_SLOTS.length, 13, '13 wearable slots');
+equal(items.ITEM_DYE_ZONES.length, 3, '3 dye zones');
+
+const coreNorm = items.normalizeItemDefinition({ ...legacyDoc, scope: 'core' });
+equal(coreNorm.isRuleTemplate, true, 'core scope defaults isRuleTemplate=true');
+equal(items.isItemRuleTemplate(coreNorm), true, 'isItemRuleTemplate true for core');
+equal(normalizedDoc.isRuleTemplate, false, 'personal scope defaults isRuleTemplate=false');
+equal(items.isItemRuleTemplate(normalizedDoc), false, 'isItemRuleTemplate false for personal');
+
+const fullRich = {
+  ...normalizedDoc,
+  equivalenceGroupId: 'heal_consumable',
+  interactionKind: 'consume',
+  wearableSlot: 'belt',
+  dyeProfile: {
+    dyeable: true,
+    defaultHex: '#097D92',
+    zones: ['primary', 'metal'],
+  },
+};
+check(items.validateItemDefinitionMetadata(fullRich).ok === true, 'valid Slice 1 metadata accepted');
+
+check(
+  items.validateItemDefinitionMetadata({ ...normalizedDoc, equivalenceGroupId: 'Bad Group!' }).ok === false,
+  'invalid equivalenceGroupId fails closed',
+);
+check(
+  items.validateItemDefinitionMetadata({ ...normalizedDoc, interactionKind: 'dance' }).ok === false,
+  'invalid interactionKind fails closed',
+);
+check(
+  items.validateItemDefinitionMetadata({ ...normalizedDoc, wearableSlot: 'wings' }).ok === false,
+  'invalid wearableSlot fails closed',
+);
+check(
+  items.validateItemDefinitionMetadata({
+    ...normalizedDoc,
+    dyeProfile: { dyeable: true, defaultHex: 'red' },
+  }).ok === false,
+  'invalid dyeProfile.defaultHex fails closed',
+);
+check(
+  items.validateItemDefinitionMetadata({
+    ...normalizedDoc,
+    dyeProfile: { dyeable: true, zones: ['glow'] },
+  }).ok === false,
+  'invalid dyeProfile.zones fails closed',
+);
+check(
+  items.validateItemDefinitionMetadata({
+    ...normalizedDoc,
+    isRuleTemplate: 'yes',
+  }).ok === false,
+  'non-boolean isRuleTemplate fails closed',
+);
+
+const forkedDraft = items.buildForkedItemDefinitionDraft(coreNorm, 'personal');
+equal(forkedDraft.isRuleTemplate, false, 'fork clears isRuleTemplate');
+
 section('3 · Core catalog provenance');
 
 const coreList = inv.listCoreItemDefinitions();
 check(coreList.length === inv.CORE_CATALOG_SIZE, 'core size stable');
 for (const def of coreList) {
   check(def.origin === 'core-archetype', `${def.id} origin=core-archetype`);
+  check(def.isRuleTemplate === true, `${def.id} isRuleTemplate=true`);
   check(typeof def.kindKey === 'string' && def.kindKey.length > 0, `${def.id} has kindKey`);
   const meta = items.validateItemDefinitionMetadata(def);
   check(meta.ok === true, `${def.id} metadata valid`);
