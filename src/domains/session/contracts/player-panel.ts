@@ -134,13 +134,18 @@ export interface BuildPlayerPanelModelInput {
 
 const SLOT_LABELS: Record<EquipmentSlot, string> = {
   head: 'Kopf',
-  body: 'Körper',
-  accessory1: 'Accessoire 1',
-  accessory2: 'Accessoire 2',
+  torsoInner: 'Oberteil',
+  torsoOuter: 'Rüstung / Mantel',
+  hands: 'Hände',
+  belt: 'Gürtel',
+  legs: 'Beine',
+  feet: 'Füße',
+  back: 'Rücken',
   mainHand: 'Haupthand',
   offHand: 'Nebenhand',
+  accessory1: 'Accessoire 1',
+  accessory2: 'Accessoire 2',
   special: 'Spezial',
-  feet: 'Füße',
 };
 
 function connectionCopy(
