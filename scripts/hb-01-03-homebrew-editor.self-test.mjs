@@ -299,7 +299,7 @@ for (const file of hbUiFiles) {
   assert(!/\bshadow-sm\b/.test(src), `shadow-sm forbidden in ${file} (matte flat surfaces)`);
 }
 const widgetsSrc = readFileSync(join(hbUiDir, 'HomebrewVisualWidgets.tsx'), 'utf8');
-assert(widgetsSrc.includes('AbilityEmblem') && widgetsSrc.includes('resolveAbilitySourceKind'), 'AbilityEmblem + resolveAbilitySourceKind wired in HomebrewVisualWidgets.tsx');
+assert(widgetsSrc.includes('AbilityEmblem') && widgetsSrc.includes('source={entry.source}') && widgetsSrc.includes('sourceType={entry.sourceType}'), 'AbilityEmblem wired with source/sourceType in HomebrewVisualWidgets.tsx');
 const browserCardsSrc = readFileSync(join(hbUiDir, 'HomebrewBrowserCards.tsx'), 'utf8');
 assert(!/(?<!=)\{entry\.id\}/.test(browserCardsSrc), 'raw {entry.id} forbidden in HomebrewBrowserCards.tsx');
 assert(browserCardsSrc.includes('HomebrewRuleChips') && browserCardsSrc.includes('getEntryEffectPreviewText'), 'HomebrewCatalogCard renders rule chips and effect preview text');

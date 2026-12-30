@@ -37,7 +37,7 @@ import type {
   HomebrewSupportTier,
 } from '../../../domains/homebrew';
 import { useLocale } from '../../../lib/i18n';
-import { AbilityEmblem, resolveAbilitySourceKind } from '../../../shared/ui';
+import { AbilityEmblem } from '../../../shared/ui';
 import {
   computeEntryBalanceMetrics,
   getRankRoman,
@@ -83,7 +83,7 @@ export function HomebrewEntryIconSlot({
         <AbilityEmblem
           abilityId={abilityIconId}
           source={entry.source}
-          sourceType={resolveAbilitySourceKind(entry.source, entry.sourceType)}
+          sourceType={entry.sourceType}
           rank={entry.rank}
           size={size === 'sm' ? 'sm' : 'md'}
           selected={selected}
