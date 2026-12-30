@@ -14,6 +14,7 @@ import {
 import { useLocale } from '../../../lib/i18n';
 import { Badge } from '../../../shared/ui/badge';
 import { Button } from '../../../shared/ui/button';
+import { AbilityEmblem } from '../../../shared/ui/icons/AbilityIcon';
 
 export const ABILITY_SOURCE_LABEL_KEYS = {
   fighter: 'editors.character.abilities.source.fighter',
@@ -71,7 +72,7 @@ export function AbilityCatalogCard({
     <article
       data-testid={testId}
       data-ability-id={ability.id}
-      className={`min-w-0 rounded-lg border p-3.5 transition-colors ${
+      className={`${onSelect ? 'group ' : ''}min-w-0 rounded-lg border p-3.5 transition-colors ${
         selected
           ? 'border-primary bg-primary/10'
           : locked
@@ -79,42 +80,52 @@ export function AbilityCatalogCard({
             : 'border-border bg-card hover:border-accent'
       }`}
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <h5 className="text-sm font-bold text-foreground">{variant.name}</h5>
-            {variant.name !== ability.name ? (
-              <span className="font-mono text-xs text-muted-foreground">({ability.name})</span>
-            ) : null}
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            <Badge variant="outline" className="text-xs">
-              {sourceLabel}
-            </Badge>
-            <Badge variant={selected ? 'default' : 'secondary'} className="text-xs">
-              {rankLabel}
-            </Badge>
-            <Badge variant="outline" className="text-xs">
-              {actionLabel}
-            </Badge>
-            <Badge variant="outline" className="max-w-full whitespace-normal break-words text-left text-xs">
-              {ability.limit}
-            </Badge>
-            {ability.signature ? (
-              <Badge variant="outline" className="gap-1 border-accent/60 text-xs text-foreground">
-                <Sparkle className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
-                {t('editors.character.abilities.signature')}
+      <div className="flex flex-col gap-2.5 @[420px]/controls:flex-row @[420px]/controls:items-start @[420px]/controls:justify-between">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <AbilityEmblem
+            abilityId={ability.id}
+            source={ability.source}
+            sourceType={ability.sourceType}
+            rank={ability.rank}
+            selected={selected}
+            locked={locked}
+          />
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <h5 className="text-sm font-bold text-foreground">{variant.name}</h5>
+              {variant.name !== ability.name ? (
+                <span className="font-mono text-xs text-muted-foreground">({ability.name})</span>
+              ) : null}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <Badge variant="outline" className="text-xs">
+                {sourceLabel}
               </Badge>
-            ) : null}
-            <Badge variant="outline" className="font-mono text-xs">
-              {t('editors.character.abilities.minLevel', { level: ability.minimumLevel })}
-            </Badge>
-            {selected && !onSelect ? (
-              <Badge variant="default" className="gap-1 text-xs">
-                <Check className="h-3.5 w-3.5 shrink-0" weight="bold" aria-hidden />
-                {t('editors.character.abilities.selected')}
+              <Badge variant={selected ? 'default' : 'secondary'} className="text-xs">
+                {rankLabel}
               </Badge>
-            ) : null}
+              <Badge variant="outline" className="text-xs">
+                {actionLabel}
+              </Badge>
+              <Badge variant="outline" className="max-w-full whitespace-normal break-words text-left text-xs">
+                {ability.limit}
+              </Badge>
+              {ability.signature ? (
+                <Badge variant="outline" className="gap-1 border-accent/60 text-xs text-foreground">
+                  <Sparkle className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
+                  {t('editors.character.abilities.signature')}
+                </Badge>
+              ) : null}
+              <Badge variant="outline" className="font-mono text-xs">
+                {t('editors.character.abilities.minLevel', { level: ability.minimumLevel })}
+              </Badge>
+              {selected && !onSelect ? (
+                <Badge variant="default" className="gap-1 text-xs">
+                  <Check className="h-3.5 w-3.5 shrink-0" weight="bold" aria-hidden />
+                  {t('editors.character.abilities.selected')}
+                </Badge>
+              ) : null}
+            </div>
           </div>
         </div>
         {onSelect ? (

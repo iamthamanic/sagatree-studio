@@ -43,6 +43,7 @@ import {
 import { useLocale } from '../../../lib/i18n';
 import { Badge } from '../../../shared/ui/badge';
 import { Button } from '../../../shared/ui/button';
+import { AbilityEmblem } from '../../../shared/ui/icons/AbilityIcon';
 import { Input } from '../../../shared/ui/input';
 import { Label } from '../../../shared/ui/label';
 import {
@@ -239,19 +240,30 @@ export function CharacterAbilitiesPanel({
             data-ability-id={coreAbility.id}
             className="rounded-lg border border-primary/40 bg-primary/5 p-4"
           >
-            <div className="flex flex-wrap items-center gap-2">
-              <h5 className="text-base font-bold">{coreAbility.name}</h5>
-              <Badge variant="default" className="text-xs">
-                {t('editors.character.abilities.fixedBadge')}
-              </Badge>
-              <Badge variant="outline" className="text-xs">
-                {t(ABILITY_SOURCE_LABEL_KEYS[coreAbility.source])}
-              </Badge>
-              <Badge variant="secondary" className="text-xs">
-                {t('editors.character.abilities.rankBadge', { rank: 'I' })}
-              </Badge>
+            <div className="flex items-start gap-3">
+              <AbilityEmblem
+                abilityId={coreAbility.id}
+                source={coreAbility.source}
+                sourceType="archetype"
+                rank={coreAbility.rank}
+                selected
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h5 className="text-base font-bold">{coreAbility.name}</h5>
+                  <Badge variant="default" className="text-xs">
+                    {t('editors.character.abilities.fixedBadge')}
+                  </Badge>
+                  <Badge variant="outline" className="text-xs">
+                    {t(ABILITY_SOURCE_LABEL_KEYS[coreAbility.source])}
+                  </Badge>
+                  <Badge variant="secondary" className="text-xs">
+                    {t('editors.character.abilities.rankBadge', { rank: 'I' })}
+                  </Badge>
+                </div>
+                <p className="mt-2 text-sm leading-relaxed text-foreground">{coreAbility.effect}</p>
+              </div>
             </div>
-            <p className="mt-2 text-sm leading-relaxed text-foreground">{coreAbility.effect}</p>
           </article>
         ) : (
           <p className="rounded-lg border border-dashed border-border bg-muted/20 px-4 py-4 text-sm text-muted-foreground">

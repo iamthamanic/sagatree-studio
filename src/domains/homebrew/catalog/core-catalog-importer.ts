@@ -167,21 +167,6 @@ const RESISTANCE_MAP: Readonly<Record<string, HomebrewResistanceKey>> = Object.f
   Manöverwiderstand: 'maneuver',
 });
 
-const ICON_BY_KIND: Readonly<Record<string, string>> = Object.freeze({
-  D: 'sword',
-  G: 'shield',
-  M: 'wind',
-  C: 'anchor',
-  U: 'wrench',
-  B: 'sparkle',
-  V: 'arrows-out',
-  R: 'lightning',
-  P: 'star',
-  H: 'heart',
-  X: 'first-aid',
-  S: 'paw-print',
-});
-
 function mapSourceType(raw: string): HomebrewSourceType {
   if (raw === 'archetype') return 'archetype';
   if (raw === 'essence') return 'essence';
@@ -514,7 +499,7 @@ export function importCoreAbilityCatalogV01(
       id: ability.id,
       kind: 'ability',
       name: ability.name,
-      icon: ICON_BY_KIND[ability.kind] ?? 'sparkle',
+      icon: ability.id,
       source: ability.source,
       sourceType: mapSourceType(ability.source_type),
       rank: ability.rank,
