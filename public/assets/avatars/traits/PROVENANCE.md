@@ -1,10 +1,10 @@
 # SagaTree Modular Avatar Traits & Wearables — Provenance
 
 - **Licenses:** `CC0-1.0` (community base packs & legacy props) + `Meshy-Generated-Commercial` (canonical Terra Cona Meshy-7.5 modular pieces & hair fitted via `scripts/blender/fit_modular_garment.py`)
-- **Meshy credits used (CC-03 base pack):** `0` (canonical Terra Cona heroes use pre-generated Meshy-7.5 assets marked `provenance: "meshy-generated"`: `16` hair GLBs + `24` modular wardrobe GLBs + `12` legacy outfit GLBs)
+- **Meshy credits used (CC-03 base pack):** `0` (canonical Terra Cona heroes use pre-generated Meshy-7.5 assets marked `provenance: "meshy-generated"`: `22` hair GLBs + `48` modular wardrobe GLBs + `12` legacy outfit GLBs)
 - **Generator script:** `scripts/blender/prepare-cc03-textures.py` + `scripts/blender/build-avatar-content-pack.py` + `scripts/blender/fit_modular_garment.py` + `scripts/blender/compact-cc03-glbs.mjs`
-- **Total assets:** `201` GLBs (`135.85 MiB` / `142444408 B` total after `EXT_meshopt_compression`)
-- **Dynamic Asset Counts:** `35` CC0-1.0 hair GLBs + `16` Meshy-7.5 hero hair GLBs; `39` CC0-1.0 outfit GLBs + `12` legacy Meshy-7.5 outfit GLBs; `24` Meshy-7.5 single-piece modular wardrobe GLBs (`top`, `outerwear`, `gloves`, `bottom`, `boots`) with inward-turned lining rims, conditional tuck-in shape keys, and exact `13,872`-vertex `bodyHideMask` bitsets.
+- **Total assets:** `231` GLBs (`187.38 MiB` / `196479428 B` total after `EXT_meshopt_compression`)
+- **Dynamic Asset Counts:** `35` CC0-1.0 hair GLBs + `22` Meshy-7.5 hero hair GLBs; `39` CC0-1.0 outfit GLBs + `12` legacy Meshy-7.5 outfit GLBs; `48` Meshy-7.5 single-piece modular wardrobe GLBs (`top`, `outerwear`, `gloves`, `bottom`, `boots`) with inward-turned lining rims, conditional tuck-in shape keys, and exact `13,872`-vertex `bodyHideMask` bitsets.
 - **#1429 #26 HDR Emissive Seams:** `void-cloak` (`Void_Seam_HDR`, `4.20`) and all 5 cyberware props (`optic-implant` `4.80`, `jaw-plate` `3.65`, `cranial-ports` `4.12`, `hud-lens` `3.14`, `neural-lace` `3.80`) ship `KHR_materials_emissive_strength >= 3.0` for selective HDR bloom.
 
 ## Source Packs (CC0-1.0 verified per `.mhclo` header)
@@ -37,6 +37,7 @@
 | `eyebrows` | `eyebrow-sharp` | Markant | blender-5.0-sculpted-eyebrows | SagaTree 0-Credit Pipeline | CC0-1.0 | ~146 KiB |
 | `eyebrows` | `eyebrow-thick` | Dicht | blender-5.0-sculpted-eyebrows | SagaTree 0-Credit Pipeline | CC0-1.0 | ~161 KiB |
 | `hair` | `braided` | Geflochten | blender-5.0-body-vg-scalp-cap, hair/braid01/braid01.mhclo | MakeHuman Community | CC0-1.0 | ~369 KiB |
+| `hair` | `brenna-hair` | Flechtzöpfe (Brenna) | meshy-7.5-modular-brenna-hair | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~1444 KiB |
 | `hair` | `buzz-undercut` | Fauxhawk-Undercut (Oren) | meshy-7.5-hero-oren-vandark | Meshy 7.5 / SagaTree Transfer Pipeline | Meshy-Generated-Commercial | ~414 KiB |
 | `hair` | `crew-cut` | Crew Cut | blender-5.0-body-vg-scalp-cap, hair/short02/short02.mhclo | MakeHuman Community | CC0-1.0 | ~533 KiB |
 | `hair` | `data-cables` | Datenkabel | blender-5.0-body-vg-scalp-cap, hair/short02/short02.mhclo | MakeHuman Community | CC0-1.0 | ~582 KiB |
@@ -47,6 +48,7 @@
 | `hair` | `neon-spikes` | Neon-Spikes | blender-5.0-body-vg-scalp-cap, hair/short03/short03.mhclo | MakeHuman Community | CC0-1.0 | ~408 KiB |
 | `hair` | `oren-hair` | Fauxhawk (Oren) | meshy-7.5-modular-oren-hair | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~1425 KiB |
 | `hair` | `ponytail-tech` | Tech-Pferdeschwanz | blender-5.0-hair-cards-cc08a-ponytail-tech-feminine, blender-5.0-hair-cards-cc08a-ponytail-tech-masculine, blender-5.0-hair-cards-cc08a-ponytail-tech-neutral | SagaTree 0-Credit Pipeline | CC0-1.0 | ~529 KiB |
+| `hair` | `selino-hair` | Topknot (Selino) | meshy-7.5-modular-selino-hair | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~1108 KiB |
 | `hair` | `short` | Kurzhaarschnitt (Mira) | blender-5.0-body-vg-scalp-cap, blender-5.0-hair-cards-cc08a-short-masculine, hair/short01/short01.mhclo, meshy-7.5-hero-mira-kelisan | MakeHuman Community, Meshy 7.5 / SagaTree Transfer Pipeline, SagaTree 0-Credit Pipeline | CC0-1.0 (m/n), Meshy-Generated-Commercial (f) | ~576 KiB |
 | `hair` | `silver-cascade` | Silberkaskade | blender-5.0-body-vg-scalp-cap, hair/faydaen_hair_1/faydaen_hair_1.mhclo | MakeHuman Community | CC0-1.0 | ~248 KiB |
 | `hair` | `topknot` | Ork-Topknot (Selino) | meshy-7.5-hero-selino-drae | Meshy 7.5 / SagaTree Transfer Pipeline | Meshy-Generated-Commercial | ~370 KiB |
@@ -61,14 +63,22 @@
 | `head-props` | `horns-curved` | Gebogene Hörner | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~139 KiB |
 | `head-props` | `horns-small` | Kleine Hörner | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~80 KiB |
 | `head-props` | `tiara` | Diadem | blender-5.0-procedural | SagaTree 0-Credit Pipeline | CC0-1.0 | ~57 KiB |
+| `modular-boots` | `brenna-boots` | Zwergenstiefel (Brenna) | meshy-7.5-modular-brenna-boots | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~1708 KiB |
 | `modular-boots` | `mira-boots` | Schnürstiefel (Mira) | meshy-7.5-modular-mira-boots | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~1650 KiB |
 | `modular-boots` | `oren-boots` | Schnallenstiefel (Oren) | meshy-7.5-modular-oren-boots | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~1942 KiB |
+| `modular-boots` | `selino-boots` | Gesandten-Stiefel (Selino) | meshy-7.5-modular-selino-boots | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~1197 KiB |
+| `modular-bottom` | `brenna-trousers` | Lederhose (Brenna) | meshy-7.5-modular-brenna-trousers | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~1605 KiB |
 | `modular-bottom` | `mira-trousers` | Lederhose (Mira) | meshy-7.5-modular-mira-trousers | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~1700 KiB |
 | `modular-bottom` | `oren-trousers` | Streunerhose (Oren) | meshy-7.5-modular-oren-trousers | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~1678 KiB |
+| `modular-bottom` | `selino-trousers` | Gesandten-Hose (Selino) | meshy-7.5-modular-selino-trousers | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~1483 KiB |
 | `modular-gloves` | `oren-gloves` | Stulpenhandschuhe (Oren) | meshy-7.5-modular-oren-gloves | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~1603 KiB |
+| `modular-outerwear` | `brenna-chestplate` | Schmiede-Brustpanzer (Brenna) | meshy-7.5-modular-brenna-chestplate | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~2422 KiB |
 | `modular-outerwear` | `mira-petrol-coat` | Salzwege-Mantel (Mira) | meshy-7.5-modular-mira-petrol-coat | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~2338 KiB |
 | `modular-outerwear` | `oren-brigandine` | Schatten-Brigandine (Oren) | meshy-7.5-modular-oren-brigandine | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~2468 KiB |
+| `modular-outerwear` | `selino-coat` | Gesandten-Mantel (Selino) | meshy-7.5-modular-selino-coat | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~2128 KiB |
+| `modular-top` | `brenna-doublet` | Schmiede-Wams (Brenna) | meshy-7.5-modular-brenna-doublet | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~2229 KiB |
 | `modular-top` | `mira-corset-top` | Korsett-Oberteil (Mira) | meshy-7.5-modular-mira-corset-top | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~2486 KiB |
+| `modular-top` | `selino-tunic` | Leinentunika (Selino) | meshy-7.5-modular-selino-tunic | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~2266 KiB |
 | `outfit` | `armor` | Plattenrüstung | clothes/culturalibre_hero_suit_1/culturalibre_hero_suit_1.mhclo, clothes/matcreator_mc-scifi-armor_guardian/matcreator_mc-scifi-armor_guardian.mhclo | MatCreator, culturalibre | CC0-1.0 | ~539 KiB |
 | `outfit` | `brenna-cuirass` | Schmiede-Kürass (Brenna) | meshy-7.5-hero-brenna-steelsong | Meshy 7.5 / SagaTree Transfer Pipeline | Meshy-Generated-Commercial | ~2718 KiB |
 | `outfit` | `casual` | Alltag | clothes/female_casualsuit01/female_casualsuit01.mhclo, clothes/male_casualsuit01/male_casualsuit01.mhclo, clothes/shoes02/shoes02.mhclo | MakeHuman Community | CC0-1.0 | ~425 KiB |

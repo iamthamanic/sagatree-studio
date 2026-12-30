@@ -276,12 +276,16 @@ try {
   const brennaSlice3 = JSON.parse(brennaRow.sheet_json);
   brennaSlice3.appearance.clothing = 'none';
   brennaSlice3.appearance.avatar.traits.clothing = 'none';
+  brennaSlice3.appearance.avatar.traits.hair = 'dwarf-braids';
   delete brennaSlice3.appearance.avatar.creator_style.heroFacePresetId;
+  delete brennaSlice3.appearance.avatar.creator_style.wardrobe;
   db.prepare(`UPDATE characters SET sheet_json = ? WHERE id = ?`).run(JSON.stringify(brennaSlice3), brennaRow.id);
   const selinoSlice3Edited = JSON.parse(selinoRow.sheet_json);
   selinoSlice3Edited.appearance.clothing = 'none';
   selinoSlice3Edited.appearance.avatar.traits.clothing = 'none';
+  selinoSlice3Edited.appearance.avatar.traits.hair = 'topknot';
   selinoSlice3Edited.appearance.avatar.colors.hair = '#112233';
+  delete selinoSlice3Edited.appearance.avatar.creator_style.wardrobe;
   db.prepare(`UPDATE characters SET sheet_json = ? WHERE id = ?`).run(JSON.stringify(selinoSlice3Edited), selinoRow.id);
   const reprovSlice3 = provision(O, { dryRun: false, fixtureDir });
   assert(reprovSlice3.ok, `reprovision Slice-3 upgrade: ${reprovSlice3.ok ? '' : reprovSlice3.error}`);

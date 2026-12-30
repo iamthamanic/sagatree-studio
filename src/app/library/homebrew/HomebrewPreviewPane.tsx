@@ -39,6 +39,7 @@ import { getRankRoman } from './homebrewUiHelpers';
 
 export interface HomebrewPreviewPaneProps {
   readonly entry: HomebrewEntry | null;
+  readonly stickyDesktop?: boolean;
   readonly previewCharacterId: string;
   readonly previewWorldId: string;
   readonly previewD20Input: string;
@@ -59,6 +60,7 @@ export interface HomebrewPreviewPaneProps {
 
 export function HomebrewPreviewPane({
   entry,
+  stickyDesktop = false,
   previewCharacterId,
   previewWorldId,
   previewD20Input,
@@ -87,7 +89,9 @@ export function HomebrewPreviewPane({
 
   return (
     <aside
-      className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4"
+      className={`flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4 ${
+        stickyDesktop ? 'lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto' : ''
+      }`}
       data-homebrew-preview-pane
     >
       <div className="space-y-1">

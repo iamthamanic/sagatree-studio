@@ -29,8 +29,7 @@ export function AvatarModularWardrobeSection({
   onChange,
   disabled = false,
 }: AvatarModularWardrobeSectionProps) {
-  const { locale, t } = useLocale();
-  const isEn = locale === 'en';
+  const { t } = useLocale();
 
   const setSlot = (slot: ModularWardrobeSlot, pieceId: string | null) => {
     if ((wardrobe?.[slot] ?? null) === pieceId) return;
@@ -44,12 +43,13 @@ export function AvatarModularWardrobeSection({
   };
 
   return (
-    <div
+    <section
+      aria-labelledby="modular-wardrobe-heading"
       className="space-y-4 rounded-md border border-border bg-card p-3.5"
       data-testid="modular-wardrobe-section"
     >
       <div>
-        <h4 className="text-sm font-semibold text-foreground">
+        <h4 id="modular-wardrobe-heading" className="text-sm font-semibold text-foreground">
           {t('editors.character.avatar.modularWardrobe.title')}
         </h4>
         <p className="mt-0.5 text-xs text-muted-foreground">
@@ -61,10 +61,10 @@ export function AvatarModularWardrobeSection({
           const pieces = listModularWardrobePiecesForSlot(slot);
           const activeId = wardrobe?.[slot] ?? null;
           return (
-            <div key={slot} className="space-y-1.5" data-testid={`modular-wardrobe-slot-${slot}`}>
-              <div className="text-xs font-medium text-muted-foreground">
+            <fieldset key={slot} className="space-y-1.5" data-testid={`modular-wardrobe-slot-${slot}`}>
+              <legend className="text-xs font-medium text-muted-foreground">
                 {t(SLOT_LABEL_KEY[slot])}
-              </div>
+              </legend>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -96,15 +96,15 @@ export function AvatarModularWardrobeSection({
                           : 'border-border bg-background text-foreground hover:border-accent'
                       }`}
                     >
-                      {isEn ? piece.labelEn : piece.labelDe}
+                      {t(piece.labelKey)}
                     </button>
                   );
                 })}
               </div>
-            </div>
+            </fieldset>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }

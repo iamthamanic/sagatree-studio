@@ -43,7 +43,7 @@
     },
     {
       "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
-      "sha256": "bab4cba4f32610e668dc7c1b96d08744baf1545f070ca9322ee641757cf59e4b"
+      "sha256": "d5092330132063913d5d7a3a6427d617623d9a636f63307bf42dbcd85f6cf887"
     },
     {
       "path": "src/domains/character/avatar/morph-contract.ts",
@@ -496,27 +496,35 @@
       "text": "export type ModularWardrobeSlot = (typeof MODULAR_WARDROBE_SLOTS)[number];"
     },
     {
+      "kind": "TypeAliasDeclaration",
+      "name": "ModularWardrobeLabelKey",
+      "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
+      "line": 38,
+      "endLine": 54,
+      "text": "export type ModularWardrobeLabelKey =\n  | 'editors.character.avatar.modularWardrobe.piece.miraCorsetTop'\n  | 'editors.character.avatar.modularWardrobe.piece.miraPetrolCoat'\n  | 'editors.character.avatar.modularWardrobe.piece.miraTrousers'\n  | 'editors.character.avatar.modularWardrobe.piece.miraBoots'\n  | 'editors.character.avatar.modularWardrobe.piece.orenBrigandine'\n  | 'editors.character.avatar.modularWardrobe.piece.orenGloves'\n  | 'editors.character.avatar.modularWardrobe.piece.orenTrousers'\n  | 'editors.character.avatar.modularWardrobe.piece.orenBoots'\n  | 'editors.character.avatar.modularWardrobe.piece.brennaDoublet'\n  | 'editors.character.avatar.modularWardrobe.piece.brennaChestplate'\n  | 'editors.character.avatar.modularWardrobe.piece.brennaTrousers'\n  | 'editors.character.avatar.modularWardrobe.piece.brennaBoots'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoTunic'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoCoat'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoTrousers'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoBoots';"
+    },
+    {
       "kind": "InterfaceDeclaration",
       "name": "ModularWardrobePieceMeta",
       "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
-      "line": 38,
-      "endLine": 44,
-      "text": "export interface ModularWardrobePieceMeta {\n  readonly id: string;\n  readonly slot: ModularWardrobeSlot;\n  readonly labelDe: string;\n  readonly labelEn: string;\n  readonly heroOwner: 'mira-kelisan' | 'oren-vandark';\n}"
+      "line": 56,
+      "endLine": 61,
+      "text": "export interface ModularWardrobePieceMeta {\n  readonly id: string;\n  readonly slot: ModularWardrobeSlot;\n  readonly labelKey: ModularWardrobeLabelKey;\n  readonly heroOwner: 'mira-kelisan' | 'oren-vandark' | 'brenna-steelsong' | 'selino-drae';\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarModularWardrobeV1",
       "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
-      "line": 117,
-      "endLine": 123,
+      "line": 174,
+      "endLine": 180,
       "text": "export interface AvatarModularWardrobeV1 {\n  top?: string | null;\n  outerwear?: string | null;\n  gloves?: string | null;\n  bottom?: string | null;\n  boots?: string | null;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "ResolvedModularTuckMorphs",
       "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
-      "line": 174,
-      "endLine": 178,
+      "line": 231,
+      "endLine": 235,
       "text": "export interface ResolvedModularTuckMorphs {\n  readonly sd_tuck_boots: number;\n  readonly sd_tuck_outerwear: number;\n  readonly sd_tuck_gloves: number;\n}"
     },
     {

@@ -82,6 +82,12 @@ const expectedHairCards = [
   'hair/oren-hair/masculine',
   'hair/oren-hair/feminine',
   'hair/oren-hair/neutral',
+  'hair/brenna-hair/masculine',
+  'hair/brenna-hair/feminine',
+  'hair/brenna-hair/neutral',
+  'hair/selino-hair/masculine',
+  'hair/selino-hair/feminine',
+  'hair/selino-hair/neutral',
 ];
 const expectedBeardCards = [
   'beard/beard-full/masculine',

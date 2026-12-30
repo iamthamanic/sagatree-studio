@@ -35,70 +35,127 @@ export const MODULAR_TUCK_MORPHS = {
   gloves: 'sd_tuck_gloves',
 } as const;
 
+export type ModularWardrobeLabelKey =
+  | 'editors.character.avatar.modularWardrobe.piece.miraCorsetTop'
+  | 'editors.character.avatar.modularWardrobe.piece.miraPetrolCoat'
+  | 'editors.character.avatar.modularWardrobe.piece.miraTrousers'
+  | 'editors.character.avatar.modularWardrobe.piece.miraBoots'
+  | 'editors.character.avatar.modularWardrobe.piece.orenBrigandine'
+  | 'editors.character.avatar.modularWardrobe.piece.orenGloves'
+  | 'editors.character.avatar.modularWardrobe.piece.orenTrousers'
+  | 'editors.character.avatar.modularWardrobe.piece.orenBoots'
+  | 'editors.character.avatar.modularWardrobe.piece.brennaDoublet'
+  | 'editors.character.avatar.modularWardrobe.piece.brennaChestplate'
+  | 'editors.character.avatar.modularWardrobe.piece.brennaTrousers'
+  | 'editors.character.avatar.modularWardrobe.piece.brennaBoots'
+  | 'editors.character.avatar.modularWardrobe.piece.selinoTunic'
+  | 'editors.character.avatar.modularWardrobe.piece.selinoCoat'
+  | 'editors.character.avatar.modularWardrobe.piece.selinoTrousers'
+  | 'editors.character.avatar.modularWardrobe.piece.selinoBoots';
+
 export interface ModularWardrobePieceMeta {
   readonly id: string;
   readonly slot: ModularWardrobeSlot;
-  readonly labelDe: string;
-  readonly labelEn: string;
-  readonly heroOwner: 'mira-kelisan' | 'oren-vandark';
+  readonly labelKey: ModularWardrobeLabelKey;
+  readonly heroOwner: 'mira-kelisan' | 'oren-vandark' | 'brenna-steelsong' | 'selino-drae';
 }
 
 export const MODULAR_WARDROBE_PIECES: readonly ModularWardrobePieceMeta[] = [
   {
     id: 'mira-corset-top',
     slot: 'top',
-    labelDe: 'Korsett-Oberteil (Mira)',
-    labelEn: 'Corset Top (Mira)',
+    labelKey: 'editors.character.avatar.modularWardrobe.piece.miraCorsetTop',
     heroOwner: 'mira-kelisan',
   },
   {
     id: 'mira-petrol-coat',
     slot: 'outerwear',
-    labelDe: 'Salzwege-Mantel (Mira)',
-    labelEn: 'Saltway Coat (Mira)',
+    labelKey: 'editors.character.avatar.modularWardrobe.piece.miraPetrolCoat',
     heroOwner: 'mira-kelisan',
   },
   {
     id: 'mira-trousers',
     slot: 'bottom',
-    labelDe: 'Lederhose (Mira)',
-    labelEn: 'Leather Trousers (Mira)',
+    labelKey: 'editors.character.avatar.modularWardrobe.piece.miraTrousers',
     heroOwner: 'mira-kelisan',
   },
   {
     id: 'mira-boots',
     slot: 'boots',
-    labelDe: 'Schnürstiefel (Mira)',
-    labelEn: 'Laced Boots (Mira)',
+    labelKey: 'editors.character.avatar.modularWardrobe.piece.miraBoots',
     heroOwner: 'mira-kelisan',
   },
   {
     id: 'oren-brigandine',
     slot: 'outerwear',
-    labelDe: 'Schatten-Brigandine (Oren)',
-    labelEn: 'Shadow Brigandine (Oren)',
+    labelKey: 'editors.character.avatar.modularWardrobe.piece.orenBrigandine',
     heroOwner: 'oren-vandark',
   },
   {
     id: 'oren-gloves',
     slot: 'gloves',
-    labelDe: 'Stulpenhandschuhe (Oren)',
-    labelEn: 'Gauntlet Gloves (Oren)',
+    labelKey: 'editors.character.avatar.modularWardrobe.piece.orenGloves',
     heroOwner: 'oren-vandark',
   },
   {
     id: 'oren-trousers',
     slot: 'bottom',
-    labelDe: 'Streunerhose (Oren)',
-    labelEn: 'Strider Trousers (Oren)',
+    labelKey: 'editors.character.avatar.modularWardrobe.piece.orenTrousers',
     heroOwner: 'oren-vandark',
   },
   {
     id: 'oren-boots',
     slot: 'boots',
-    labelDe: 'Schnallenstiefel (Oren)',
-    labelEn: 'Buckled Boots (Oren)',
+    labelKey: 'editors.character.avatar.modularWardrobe.piece.orenBoots',
     heroOwner: 'oren-vandark',
+  },
+  {
+    id: 'brenna-doublet',
+    slot: 'top',
+    labelKey: 'editors.character.avatar.modularWardrobe.piece.brennaDoublet',
+    heroOwner: 'brenna-steelsong',
+  },
+  {
+    id: 'brenna-chestplate',
+    slot: 'outerwear',
+    labelKey: 'editors.character.avatar.modularWardrobe.piece.brennaChestplate',
+    heroOwner: 'brenna-steelsong',
+  },
+  {
+    id: 'brenna-trousers',
+    slot: 'bottom',
+    labelKey: 'editors.character.avatar.modularWardrobe.piece.brennaTrousers',
+    heroOwner: 'brenna-steelsong',
+  },
+  {
+    id: 'brenna-boots',
+    slot: 'boots',
+    labelKey: 'editors.character.avatar.modularWardrobe.piece.brennaBoots',
+    heroOwner: 'brenna-steelsong',
+  },
+  {
+    id: 'selino-tunic',
+    slot: 'top',
+    labelKey: 'editors.character.avatar.modularWardrobe.piece.selinoTunic',
+    heroOwner: 'selino-drae',
+  },
+  {
+    id: 'selino-coat',
+    slot: 'outerwear',
+    labelKey: 'editors.character.avatar.modularWardrobe.piece.selinoCoat',
+    heroOwner: 'selino-drae',
+  },
+  {
+    id: 'selino-trousers',
+    slot: 'bottom',
+    labelKey: 'editors.character.avatar.modularWardrobe.piece.selinoTrousers',
+    heroOwner: 'selino-drae',
+  },
+  {
+    id: 'selino-boots',
+    slot: 'boots',
+    labelKey: 'editors.character.avatar.modularWardrobe.piece.selinoBoots',
+    heroOwner: 'selino-drae',
   },
 ] as const;
 

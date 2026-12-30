@@ -31,6 +31,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--hide-body-mask", action="store_true")
     p.add_argument("--tuck-boots", action="store_true")
     p.add_argument("--tuck-outerwear", action="store_true")
+    p.add_argument("--species-morph", default="", help="Optional species shape key name (e.g. sd_species_dwarf, sd_species_orc)")
     return p.parse_args(argv)
 
 
@@ -51,6 +52,8 @@ def main() -> None:
         for kb in body_obj.data.shape_keys.key_blocks:
             if kb.name != "Basis":
                 kb.value = 0.0
+        if args.species_morph and args.species_morph in body_obj.data.shape_keys.key_blocks:
+            body_obj.data.shape_keys.key_blocks[args.species_morph].value = 1.0
     rig_obj = next(o for o in bpy.data.objects if o.type == "ARMATURE")
     for o in list(bpy.data.objects):
         if o.type == "MESH" and ("Underwear" in o.name or "Orc_Tusks" in o.name):
@@ -115,6 +118,8 @@ def main() -> None:
                     o.data.shape_keys.key_blocks["sd_tuck_boots"].value = 1.0
                 if args.tuck_outerwear and "sd_tuck_outerwear" in o.data.shape_keys.key_blocks:
                     o.data.shape_keys.key_blocks["sd_tuck_outerwear"].value = 1.0
+                if args.species_morph and args.species_morph in o.data.shape_keys.key_blocks:
+                    o.data.shape_keys.key_blocks[args.species_morph].value = 1.0
             if o.type == "ARMATURE":
                 o.hide_render = True
 
@@ -153,10 +158,23 @@ def main() -> None:
         print(f"  [mask] hidden_skin_verts={len(hidden_skin_verts)} mapped={len(mapped_hidden)} deleted_faces={len(to_del)}")
 
     bpy.context.view_layer.update()
-    zs = [(body_obj.matrix_world @ v.co).z for v in body_obj.data.vertices]
+    # Evaluate deformed bounds so Dwarf/Orc camera framing matches actual height
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    body_eval = body_obj.evaluated_get(depsgraph)
+    eval_mesh = body_eval.to_mesh()
+    try:
+        zs = [(body_obj.matrix_world @ v.co).z for v in eval_mesh.vertices]
+    finally:
+        body_eval.to_mesh_clear()
+    if not zs:
+        raise RuntimeError("Evaluated Body_Base mesh has no vertices")
     h = max(zs) - min(zs)
     mid_z = 0.5 * (max(zs) + min(zs))
     head_z = (rig_obj.matrix_world @ rig_obj.data.bones["head"].head_local).z
+    if args.species_morph == "sd_species_dwarf":
+        head_z = max(zs) - 0.24
+    elif args.species_morph == "sd_species_orc":
+        head_z = max(zs) - 0.26
 
     # Configure fast clean EEVEE Next studio lighting
     scene = bpy.context.scene
