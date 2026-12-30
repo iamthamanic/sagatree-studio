@@ -43,7 +43,7 @@ export function buildTerraConaWorldRoadsGroup(input: {
     visibleRoads.some((rd) => rd.tier === 'imperial_trade') || visibleBridges.length > 0;
   const cobbleSet = needsCobble ? input.pbrMapCache?.loadSet('cobble') : undefined;
 
-  return buildSolavisWorldRoadsGroup({
+  const group = buildSolavisWorldRoadsGroup({
     roads: visibleRoads,
     bridges: visibleBridges,
     farmlands: visibleFarmlands,
@@ -52,6 +52,24 @@ export function buildTerraConaWorldRoadsGroup(input: {
     cobbleTexture: cobbleSet?.diff ?? null,
     groupName: 'atlas3:terra-cona-world-roads',
   });
+  const cache = input.pbrMapCache;
+  if (group && cache && cobbleSet) {
+    const placeholder = cobbleSet.diff;
+    // KTX2 workshop loads swap the placeholder texture after the road materials copied it.
+    cache.watchSet('cobble', () => {
+      const ready = cache.loadSet('cobble');
+      if (!ready) return;
+      group.traverse((obj) => {
+        const material = (obj as THREE.Mesh).material;
+        if (!material || Array.isArray(material)) return;
+        const standard = material as THREE.MeshStandardMaterial;
+        if (standard.map !== placeholder && standard.map !== ready.diff) return;
+        standard.map = ready.diff;
+        standard.needsUpdate = true;
+      });
+    });
+  }
+  return group;
 }
 
 export function buildTerraConaShrubsMesh(

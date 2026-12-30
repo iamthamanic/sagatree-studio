@@ -1,6 +1,6 @@
 /** atlas-three-runtime — Productive interactive Three.js Atlas engine (ADR-ST-11 / V7-V17). */
 import * as THREE from 'three';
-import { createSolavisRenderer, type SolavisEngine } from '../../solavis-engine';
+import { createSolavisRenderer, registerSolavisKtx2Renderer, unregisterSolavisKtx2Renderer, type SolavisEngine } from '../../solavis-engine';
 import {
   buildAtlasStreamingAuthScopeKey, createAtlasWorldCameraState, sampleHeightfield, type AtlasAtmosphereState, type AtlasGeometryLodTier,
   type AtlasGraphicsPresetId, type AtlasMapPin, type TerraConaBuildingEditsState, type AtlasMapScale,
@@ -9,7 +9,7 @@ import {
 } from '../../../domains/world/atlas';
 import { AtlasThreeMultiMapGraph, type AtlasThreeMultiMapStats, type AtlasThreeWorldMapSource } from './atlas-three-multimap';
 import { AtlasThreeReferenceImageLayer } from './atlas-three-reference-image';
-import { AtlasThreePbrMapCache, setAtlasPbrKtx2Renderer } from './atlas-three-pbr-maps';
+import { AtlasThreePbrMapCache } from './atlas-three-pbr-maps';
 import { autoAtlasThreePitchForSpan, buildAtlasThreeCameraRig, type AtlasThreeCameraMode, type AtlasThreeCameraView } from './atlas-three-camera';
 import { ATLAS_THREE_SURFACES, type AtlasThreeLook, type AtlasThreeScenePlan, type AtlasThreeSurfaceKey } from './atlas-three-scene';
 import type { AtlasThreeFogOverlayHandle } from './atlas-three-play-objects';
@@ -71,7 +71,6 @@ import {
 import {
   stepRuntimeFrame,
 } from './atlas-three-runtime-loop';
-
 export type {
   AtlasThreeLightingMode,
   AtlasThreeProjectedPin,
@@ -237,7 +236,7 @@ export class AtlasThreeRuntime {
       shadowMapType: THREE.PCFShadowMap,
     });
     this.renderer = this.solavisEngine.renderer;
-    setAtlasPbrKtx2Renderer(this.renderer);
+    registerSolavisKtx2Renderer(this.renderer);
     this.applyQualityProfile(config.presetId);
 
     const aniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
@@ -925,6 +924,7 @@ export class AtlasThreeRuntime {
     for (const mat of this.interiorPbrMaterials.values()) mat.dispose();
     this.interiorPbrMaterials.clear();
     this.interiorPbrCache.dispose();
+    unregisterSolavisKtx2Renderer(this.renderer);
     this.fx.dispose();
     this.materialKit.dispose();
     disposeAtlasThreeEnvironmentRig(this.envRig);

@@ -11,7 +11,7 @@
  * including lazy-loaded Three.js `KTX2Loader` for Basis Universal / UASTC GPU-compressed textures.
  */
 import * as THREE from 'three';
-import type { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { getSolavisKtx2Loader } from '../../solavis-engine';
 
 export const ATLAS_CC0_PBR_KINDS = [
   'grass',
@@ -39,35 +39,6 @@ type PbrWorkshopOverride = {
   readonly transcoderPath: string;
   readonly kinds: ReadonlySet<AtlasCc0PbrKind>;
 };
-
-type Ktx2LoaderLike = KTX2Loader;
-
-let sharedKtx2Renderer: THREE.WebGLRenderer | null = null;
-let sharedKtx2LoaderPromise: Promise<Ktx2LoaderLike | null> | null = null;
-
-/** Register the active WebGLRenderer so optional KTX2 workshop loads can detect GPU formats. */
-export function setAtlasPbrKtx2Renderer(renderer: THREE.WebGLRenderer | null): void {
-  if (sharedKtx2Renderer !== renderer) {
-    sharedKtx2Renderer = renderer;
-    sharedKtx2LoaderPromise = null;
-  }
-}
-
-function getSharedKtx2Loader(transcoderPath: string): Promise<Ktx2LoaderLike | null> {
-  if (!sharedKtx2Renderer) return Promise.resolve(null);
-  if (!sharedKtx2LoaderPromise) {
-    const renderer = sharedKtx2Renderer;
-    sharedKtx2LoaderPromise = import('three/examples/jsm/loaders/KTX2Loader.js')
-      .then((mod) => {
-        const loader: Ktx2LoaderLike = new mod.KTX2Loader();
-        loader.setTranscoderPath(transcoderPath);
-        loader.detectSupport(renderer);
-        return loader;
-      })
-      .catch(() => null);
-  }
-  return sharedKtx2LoaderPromise;
-}
 
 function resolveWorkshopOverride(): PbrWorkshopOverride | null {
   if (typeof window === 'undefined') return null;
@@ -202,7 +173,7 @@ export class AtlasThreePbrMapCache {
       this.cache.set(kind, created);
       this.attachEarlyListeners(kind, created);
 
-      void getSharedKtx2Loader(override.transcoderPath).then((ktx2) => {
+      void getSolavisKtx2Loader(override.transcoderPath).then((ktx2) => {
         if (this.disposed) return;
         if (!ktx2) {
           settle(false);

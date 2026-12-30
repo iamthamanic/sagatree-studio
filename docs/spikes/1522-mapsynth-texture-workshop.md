@@ -188,3 +188,11 @@ Texturwunsch (z. B. „schwarzer vulkanischer Basalt, leicht nass“)
      • AtlasThreePbrMapCache (Basis 512 WebP → Nahzoom-Upgrade auf 1k/2k KTX2)
      • Später: Mood-Varianten (wet / charred / snow) & Dungeon-/Innenraum-Dekor
 ```
+
+## 8. Nacharbeit nach QA (PR #1536)
+
+- Der KTX2-Loader liegt jetzt in `src/infrastructure/solavis-engine/ktx2.ts` und wird nur über den Solavis-Barrel genutzt. Beim Teardown des Atlas-Runtimes wird der Renderer abgemeldet und der Loader disposed; ein Loader, der erst nach dem Teardown fertig wird, wird sofort disposed.
+- Innenraum-Bodenmaterialien (`getRuntimeSurfaceMaterial`) und die Weltstraßen (`buildTerraConaWorldRoadsGroup`) binden die KTX2-Texturen über `watchSet` neu, sobald sie geladen sind.
+- Die Readiness-Timeouts im Messskript werden jetzt als Options-Objekt übergeben.
+- Die ungenutzten und teilweise abweichenden `recolorParams` in `config.mjs` wurden entfernt; maßgeblich ist `recolor_black_stone.py`.
+- Die MapSynth-Assets stehen in der Lizenz-Inventur auf `owner_pending`, bis Ben jede Textur einzeln freigegeben hat.

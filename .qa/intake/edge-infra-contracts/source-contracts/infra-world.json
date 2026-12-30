@@ -125,7 +125,7 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "sha256": "84fac6bd1cf3c64b333e55ec03f57a48d77fca7c85401f4941fefad91ef4e366"
+      "sha256": "1b632ce69cc84b38ac959aa2babafde24c939387c12fc1e96c749b71a8882105"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-picking.ts",
@@ -169,7 +169,7 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts",
-      "sha256": "02b5aa3d486b742acb79eca9f4b1a5b5f5979ea54d6956194d30904e6abf7797"
+      "sha256": "d61edc44e30cd7551006a4214d5bfa911bdeb39d8cc64401f87aaf8c2fc40a87"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-stats.ts",
@@ -185,7 +185,7 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "sha256": "d4f0cefc779ee86d4e64898ca1d55486e81bcb072c5d6d5f66d5714ba5786604"
+      "sha256": "6434be5c65d6685b04b68714d026cdb1ddc4ab9a9a879f96fea284420a0ee8db"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-scene-props.ts",
@@ -265,7 +265,7 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "sha256": "50a90bcaeefe1fa309b88d3037fcb47723b481e12f8ff960f21158d9f29da41a"
+      "sha256": "0066c4e0d94d6b87e67b648303f624074ee3be3448e8710c429e4ddd6a9a1ba4"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts",
@@ -1195,7 +1195,11 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "5a3db99bb2fb895eb44448cb2461a4277e1699e333fc6ed01a1f505609295eb2"
+      "sha256": "dffea1d487af1e7d13969922c65f4c43ca70ecaff877eb91404c5be819dbcc17"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/ktx2.ts",
+      "sha256": "67f3fcb3a052606684dd897227f5931bb757dbfaed295bc24f5fa18bcffb1dd1"
     },
     {
       "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -9539,18 +9543,9 @@
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
       "line": 14,
       "endLine": 14,
-      "module": "three/examples/jsm/loaders/KTX2Loader.js",
-      "resolvedPath": null,
-      "expression": "import type { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 60,
-      "endLine": 60,
-      "module": "three/examples/jsm/loaders/KTX2Loader.js",
-      "resolvedPath": null,
-      "expression": "import('three/examples/jsm/loaders/KTX2Loader.js')",
-      "kind": "dynamic-import"
+      "module": "../../solavis-engine",
+      "resolvedPath": "src/infrastructure/solavis-engine/index.ts",
+      "expression": "import { getSolavisKtx2Loader } from '../../solavis-engine';"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-picking.ts",
@@ -10471,7 +10466,7 @@
       "endLine": 3,
       "module": "../../solavis-engine",
       "resolvedPath": "src/infrastructure/solavis-engine/index.ts",
-      "expression": "import { createSolavisRenderer, type SolavisEngine } from '../../solavis-engine';"
+      "expression": "import { createSolavisRenderer, registerSolavisKtx2Renderer, unregisterSolavisKtx2Renderer, type SolavisEngine } from '../../solavis-engine';"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
@@ -10503,7 +10498,7 @@
       "endLine": 12,
       "module": "./atlas-three-pbr-maps",
       "resolvedPath": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "expression": "import { AtlasThreePbrMapCache, setAtlasPbrKtx2Renderer } from './atlas-three-pbr-maps';"
+      "expression": "import { AtlasThreePbrMapCache } from './atlas-three-pbr-maps';"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
@@ -12872,15 +12867,9 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 49,
-      "endLine": 54,
-      "text": "export function setAtlasPbrKtx2Renderer(renderer: THREE.WebGLRenderer | null): void {\n  if (sharedKtx2Renderer !== renderer) {\n    sharedKtx2Renderer = renderer;\n    sharedKtx2LoaderPromise = null;\n  }\n}"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 129,
-      "endLine": 310,
-      "text": "export class AtlasThreePbrMapCache {\n  private readonly cache = new Map<AtlasCc0PbrKind, CachedEntry>();\n  private readonly earlyListeners = new Map<AtlasCc0PbrKind, Array<() => void>>();\n  private readonly retiredTextures: THREE.Texture[] = [];\n  private readonly loader: THREE.TextureLoader | null;\n  private disposed = false;\n\n  constructor(private readonly anisotropy = 4) {\n    this.loader = canLoadBrowserTextures() ? new THREE.TextureLoader() : null;\n  }\n\n  /**\n   * Request a PBR texture set for `kind`. Returns `null` in headless Node environments.\n   * Calls `onReady()` once all 3 channels (`diff`, `nor`, `rough`) finish loading cleanly.\n   */\n  loadSet(kind: AtlasCc0PbrKind, onReady?: () => void): AtlasCc0PbrMaps | null {\n    if (this.disposed || !this.loader) return null;\n    const existing = this.cache.get(kind);\n    if (existing) {\n      if (existing.ready) {\n        onReady?.();\n      } else if (onReady && !existing.pending.failed) {\n        existing.pending.callbacks.push(onReady);\n      }\n      return existing.maps;\n    }\n\n    const pending: CachedEntry['pending'] = {\n      remaining: 3,\n      failed: false,\n      callbacks: onReady ? [onReady] : [],\n    };\n    const settle = (ok: boolean): void => {\n      if (this.disposed) return;\n      if (!ok) {\n        pending.failed = true;\n        pending.callbacks.length = 0;\n        const failedEntry = this.cache.get(kind);\n        if (failedEntry && failedEntry.pending === pending) {\n          this.retiredTextures.push(failedEntry.maps.diff, failedEntry.maps.nor, failedEntry.maps.rough);\n          this.cache.delete(kind);\n        }\n        return;\n      }\n      pending.remaining -= 1;\n      if (pending.remaining <= 0 && !pending.failed) {\n        const current = this.cache.get(kind);\n        if (current) current.ready = true;\n        const cbs = pending.callbacks.splice(0, pending.callbacks.length);\n        for (const cb of cbs) cb();\n        const listeners = current?.listeners.splice(0, current.listeners.length) ?? [];\n        for (const listener of listeners) listener();\n      }\n    };\n\n    const override = resolveWorkshopOverride();\n    const useOverride = Boolean(override && override.kinds.has(kind));\n    const filePrefix = useOverride && kind === 'rock' && override ? override.rockKey : kind;\n    const base = useOverride && override ? `${override.dir}/${filePrefix}` : `/assets/atlas/pbr/${kind}`;\n\n    if (useOverride && override?.format === 'ktx2') {\n      const placeholder = (): THREE.DataTexture =>\n        configureTexture(\n          new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat),\n          false,\n          this.anisotropy,\n        );\n      const maps: AtlasCc0PbrMaps = {\n        diff: placeholder(),\n        nor: placeholder(),\n        rough: placeholder(),\n      };\n      const created = { maps, pending, ready: false, listeners: [] as Array<() => void> };\n      this.cache.set(kind, created);\n      this.attachEarlyListeners(kind, created);\n\n      void getSharedKtx2Loader(override.transcoderPath).then((ktx2) => {\n        if (this.disposed) return;\n        if (!ktx2) {\n          settle(false);\n          return;\n        }\n        const channels: ReadonlyArray<readonly ['diff' | 'nor' | 'rough', boolean]> = [\n          ['diff', true],\n          ['nor', false],\n          ['rough', false],\n        ];\n        for (const [ch, srgb] of channels) {\n          ktx2.load(\n            `${base}_${ch}.ktx2`,\n            (tex) => {\n              if (this.disposed) {\n                tex.dispose();\n                return;\n              }\n              const old = maps[ch];\n              this.retiredTextures.push(old);\n              maps[ch] = configureTexture(tex, srgb, this.anisotropy);\n              settle(true);\n            },\n            undefined,\n            () => settle(false),\n          );\n        }\n      });\n      return maps;\n    }\n\n    const diff = configureTexture(\n      this.loader.load(`${base}_diff.webp`, () => settle(true), undefined, () => settle(false)),\n      true,\n      this.anisotropy,\n    );\n    const nor = configureTexture(\n      this.loader.load(`${base}_nor.webp`, () => settle(true), undefined, () => settle(false)),\n      false,\n      this.anisotropy,\n    );\n    const rough = configureTexture(\n      this.loader.load(`${base}_rough.webp`, () => settle(true), undefined, () => settle(false)),\n      false,\n      this.anisotropy,\n    );\n\n    const maps: AtlasCc0PbrMaps = { diff, nor, rough };\n    const created = { maps, pending, ready: false, listeners: [] as Array<() => void> };\n      this.cache.set(kind, created);\n      this.attachEarlyListeners(kind, created);\n    return maps;\n  }\n\n\n  /**\n   * Subscribe to the moment a set becomes ready.\n   * KTX2 loads replace the placeholder texture objects, so consumers that copied\n   * `maps.diff` / `nor` / `rough` into a material must rebind here.\n   * WebP keeps stable texture objects; the callback is still safe.\n   */\n  watchSet(kind: AtlasCc0PbrKind, listener: () => void): void {\n    const entry = this.cache.get(kind);\n    if (!entry) {\n      const queued = this.earlyListeners.get(kind) ?? [];\n      queued.push(listener);\n      this.earlyListeners.set(kind, queued);\n      return;\n    }\n    if (entry.pending.failed) return;\n    if (entry.ready) {\n      listener();\n      return;\n    }\n    entry.listeners.push(listener);\n  }\n\n  private attachEarlyListeners(kind: AtlasCc0PbrKind, entry: CachedEntry): void {\n    const queued = this.earlyListeners.get(kind);\n    if (!queued) return;\n    this.earlyListeners.delete(kind);\n    if (entry.ready) {\n      for (const listener of queued) listener();\n      return;\n    }\n    entry.listeners.push(...queued);\n  }\n\n  isReady(kind: AtlasCc0PbrKind): boolean {\n    return this.cache.get(kind)?.ready === true;\n  }\n\n  dispose(): void {\n    this.disposed = true;\n    for (const entry of this.cache.values()) {\n      entry.pending.callbacks.length = 0;\n      entry.maps.diff.dispose();\n      entry.maps.nor.dispose();\n      entry.maps.rough.dispose();\n    }\n    this.cache.clear();\n    for (const tex of this.retiredTextures) tex.dispose();\n    this.retiredTextures.length = 0;\n  }\n}"
+      "line": 100,
+      "endLine": 281,
+      "text": "export class AtlasThreePbrMapCache {\n  private readonly cache = new Map<AtlasCc0PbrKind, CachedEntry>();\n  private readonly earlyListeners = new Map<AtlasCc0PbrKind, Array<() => void>>();\n  private readonly retiredTextures: THREE.Texture[] = [];\n  private readonly loader: THREE.TextureLoader | null;\n  private disposed = false;\n\n  constructor(private readonly anisotropy = 4) {\n    this.loader = canLoadBrowserTextures() ? new THREE.TextureLoader() : null;\n  }\n\n  /**\n   * Request a PBR texture set for `kind`. Returns `null` in headless Node environments.\n   * Calls `onReady()` once all 3 channels (`diff`, `nor`, `rough`) finish loading cleanly.\n   */\n  loadSet(kind: AtlasCc0PbrKind, onReady?: () => void): AtlasCc0PbrMaps | null {\n    if (this.disposed || !this.loader) return null;\n    const existing = this.cache.get(kind);\n    if (existing) {\n      if (existing.ready) {\n        onReady?.();\n      } else if (onReady && !existing.pending.failed) {\n        existing.pending.callbacks.push(onReady);\n      }\n      return existing.maps;\n    }\n\n    const pending: CachedEntry['pending'] = {\n      remaining: 3,\n      failed: false,\n      callbacks: onReady ? [onReady] : [],\n    };\n    const settle = (ok: boolean): void => {\n      if (this.disposed) return;\n      if (!ok) {\n        pending.failed = true;\n        pending.callbacks.length = 0;\n        const failedEntry = this.cache.get(kind);\n        if (failedEntry && failedEntry.pending === pending) {\n          this.retiredTextures.push(failedEntry.maps.diff, failedEntry.maps.nor, failedEntry.maps.rough);\n          this.cache.delete(kind);\n        }\n        return;\n      }\n      pending.remaining -= 1;\n      if (pending.remaining <= 0 && !pending.failed) {\n        const current = this.cache.get(kind);\n        if (current) current.ready = true;\n        const cbs = pending.callbacks.splice(0, pending.callbacks.length);\n        for (const cb of cbs) cb();\n        const listeners = current?.listeners.splice(0, current.listeners.length) ?? [];\n        for (const listener of listeners) listener();\n      }\n    };\n\n    const override = resolveWorkshopOverride();\n    const useOverride = Boolean(override && override.kinds.has(kind));\n    const filePrefix = useOverride && kind === 'rock' && override ? override.rockKey : kind;\n    const base = useOverride && override ? `${override.dir}/${filePrefix}` : `/assets/atlas/pbr/${kind}`;\n\n    if (useOverride && override?.format === 'ktx2') {\n      const placeholder = (): THREE.DataTexture =>\n        configureTexture(\n          new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat),\n          false,\n          this.anisotropy,\n        );\n      const maps: AtlasCc0PbrMaps = {\n        diff: placeholder(),\n        nor: placeholder(),\n        rough: placeholder(),\n      };\n      const created = { maps, pending, ready: false, listeners: [] as Array<() => void> };\n      this.cache.set(kind, created);\n      this.attachEarlyListeners(kind, created);\n\n      void getSolavisKtx2Loader(override.transcoderPath).then((ktx2) => {\n        if (this.disposed) return;\n        if (!ktx2) {\n          settle(false);\n          return;\n        }\n        const channels: ReadonlyArray<readonly ['diff' | 'nor' | 'rough', boolean]> = [\n          ['diff', true],\n          ['nor', false],\n          ['rough', false],\n        ];\n        for (const [ch, srgb] of channels) {\n          ktx2.load(\n            `${base}_${ch}.ktx2`,\n            (tex) => {\n              if (this.disposed) {\n                tex.dispose();\n                return;\n              }\n              const old = maps[ch];\n              this.retiredTextures.push(old);\n              maps[ch] = configureTexture(tex, srgb, this.anisotropy);\n              settle(true);\n            },\n            undefined,\n            () => settle(false),\n          );\n        }\n      });\n      return maps;\n    }\n\n    const diff = configureTexture(\n      this.loader.load(`${base}_diff.webp`, () => settle(true), undefined, () => settle(false)),\n      true,\n      this.anisotropy,\n    );\n    const nor = configureTexture(\n      this.loader.load(`${base}_nor.webp`, () => settle(true), undefined, () => settle(false)),\n      false,\n      this.anisotropy,\n    );\n    const rough = configureTexture(\n      this.loader.load(`${base}_rough.webp`, () => settle(true), undefined, () => settle(false)),\n      false,\n      this.anisotropy,\n    );\n\n    const maps: AtlasCc0PbrMaps = { diff, nor, rough };\n    const created = { maps, pending, ready: false, listeners: [] as Array<() => void> };\n      this.cache.set(kind, created);\n      this.attachEarlyListeners(kind, created);\n    return maps;\n  }\n\n\n  /**\n   * Subscribe to the moment a set becomes ready.\n   * KTX2 loads replace the placeholder texture objects, so consumers that copied\n   * `maps.diff` / `nor` / `rough` into a material must rebind here.\n   * WebP keeps stable texture objects; the callback is still safe.\n   */\n  watchSet(kind: AtlasCc0PbrKind, listener: () => void): void {\n    const entry = this.cache.get(kind);\n    if (!entry) {\n      const queued = this.earlyListeners.get(kind) ?? [];\n      queued.push(listener);\n      this.earlyListeners.set(kind, queued);\n      return;\n    }\n    if (entry.pending.failed) return;\n    if (entry.ready) {\n      listener();\n      return;\n    }\n    entry.listeners.push(listener);\n  }\n\n  private attachEarlyListeners(kind: AtlasCc0PbrKind, entry: CachedEntry): void {\n    const queued = this.earlyListeners.get(kind);\n    if (!queued) return;\n    this.earlyListeners.delete(kind);\n    if (entry.ready) {\n      for (const listener of queued) listener();\n      return;\n    }\n    entry.listeners.push(...queued);\n  }\n\n  isReady(kind: AtlasCc0PbrKind): boolean {\n    return this.cache.get(kind)?.ready === true;\n  }\n\n  dispose(): void {\n    this.disposed = true;\n    for (const entry of this.cache.values()) {\n      entry.pending.callbacks.length = 0;\n      entry.maps.diff.dispose();\n      entry.maps.nor.dispose();\n      entry.maps.rough.dispose();\n    }\n    this.cache.clear();\n    for (const tex of this.retiredTextures) tex.dispose();\n    this.retiredTextures.length = 0;\n  }\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-picking.ts",
@@ -13245,19 +13234,19 @@
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts",
       "line": 398,
-      "endLine": 439,
-      "text": "export function resolveRuntimeMaterial(\n  ctx: RuntimeStateContext,\n    key: AtlasThreeSurfaceKey,\n    seedOverride?: string,\n  ): THREE.MeshStandardMaterial {\n    if (ctx.presetId !== 'lite') {\n      const cc0Kind =\n        key === 'floor-wood'\n          ? 'wood'\n          : key === 'floor-stone' ||\n              key === 'floor-cobble' ||\n              key === 'floor-dungeon-moss' ||\n              key === 'floor-dungeon-basalt' ||\n              key === 'floor-dungeon-frost'\n            ? 'cobble'\n            : null;\n      if (cc0Kind) {\n        const cached = ctx.interiorPbrMaterials.get(key);\n        if (cached) return cached;\n        const maps = ctx.interiorPbrCache.loadSet(cc0Kind, () => {\n          ctx.renderDirty = true;\n        });\n        if (maps) {\n          const spec = ATLAS_THREE_SURFACES[key];\n          const mat = new THREE.MeshStandardMaterial({\n            map: maps.diff,\n            normalMap: maps.nor,\n            roughnessMap: maps.rough,\n            normalScale: new THREE.Vector2(spec.normalScale, spec.normalScale),\n            color: key === 'floor-wood' ? '#d8b48c' : spec.color,\n            roughness: spec.roughness,\n            metalness: 0.0,\n          });\n          ctx.interiorPbrMaterials.set(key, mat);\n          return mat;\n        }\n      }\n    }\n    return ctx.materialKit.getSurfaceMaterial(key, ATLAS_THREE_SURFACES[key], {\n      seed: seedOverride ?? ctx.seed,\n    });\n  }"
+      "endLine": 449,
+      "text": "export function resolveRuntimeMaterial(\n  ctx: RuntimeStateContext,\n    key: AtlasThreeSurfaceKey,\n    seedOverride?: string,\n  ): THREE.MeshStandardMaterial {\n    if (ctx.presetId !== 'lite') {\n      const cc0Kind =\n        key === 'floor-wood'\n          ? 'wood'\n          : key === 'floor-stone' ||\n              key === 'floor-cobble' ||\n              key === 'floor-dungeon-moss' ||\n              key === 'floor-dungeon-basalt' ||\n              key === 'floor-dungeon-frost'\n            ? 'cobble'\n            : null;\n      if (cc0Kind) {\n        const cached = ctx.interiorPbrMaterials.get(key);\n        if (cached) return cached;\n        const maps = ctx.interiorPbrCache.loadSet(cc0Kind, () => {\n          ctx.renderDirty = true;\n        });\n        if (maps) {\n          const spec = ATLAS_THREE_SURFACES[key];\n          const mat = new THREE.MeshStandardMaterial({\n            map: maps.diff,\n            normalMap: maps.nor,\n            roughnessMap: maps.rough,\n            normalScale: new THREE.Vector2(spec.normalScale, spec.normalScale),\n            color: key === 'floor-wood' ? '#d8b48c' : spec.color,\n            roughness: spec.roughness,\n            metalness: 0.0,\n          });\n          ctx.interiorPbrMaterials.set(key, mat);\n          // KTX2 workshop loads swap placeholder textures after this material copied them.\n          ctx.interiorPbrCache.watchSet(cc0Kind, () => {\n            const ready = ctx.interiorPbrCache.loadSet(cc0Kind);\n            if (!ready) return;\n            mat.map = ready.diff;\n            mat.normalMap = ready.nor;\n            mat.roughnessMap = ready.rough;\n            mat.needsUpdate = true;\n            ctx.renderDirty = true;\n          });\n          return mat;\n        }\n      }\n    }\n    return ctx.materialKit.getSurfaceMaterial(key, ATLAS_THREE_SURFACES[key], {\n      seed: seedOverride ?? ctx.seed,\n    });\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts",
-      "line": 441,
-      "endLine": 459,
+      "line": 451,
+      "endLine": 469,
       "text": "export function computeRuntimeEffectiveLodSpan(ctx: RuntimeStateContext): { readonly span: number; readonly scale: AtlasMapScale } {\n    if (ctx.worldMaps.length > 0 && ctx.worldScenePlan?.activeEditorMapId) {\n      const activeId = ctx.worldScenePlan.activeEditorMapId;\n      const activeSrc = ctx.worldSources.get(activeId);\n      const activeEntry = ctx.worldScenePlan.entries.find((e) => e.mapId === activeId);\n      if (activeSrc) {\n        const scaleX = activeEntry?.worldTransform.scaleX;\n        if (typeof scaleX === 'number' && Number.isFinite(scaleX) && scaleX > 1e-4) {\n          return { span: Math.max(24, ctx.view.span / scaleX), scale: activeSrc.mapScale };\n        }\n        const b = activeSrc.bounds;\n        const extent = b ? Math.max(b.maxX - b.minX, b.maxY - b.minY) : 1000;\n        const localSpan =\n          extent > 0 && extent < 999 ? ctx.view.span * (1000 / extent) : ctx.view.span;\n        return { span: localSpan, scale: activeSrc.mapScale };\n      }\n    }\n    return { span: ctx.view.span, scale: ctx.mapScale };\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts",
-      "line": 461,
-      "endLine": 477,
+      "line": 471,
+      "endLine": 487,
       "text": "export function applyRuntimeLodTierVisibility(ctx: RuntimeStateContext): void {\n    const rank = atlasGeometryLodRank(ctx.lodTier);\n    const showMid = rank >= 1;\n    const showNear = rank >= 2;\n    ctx.midDetailGroup.visible = showMid;\n    ctx.nearDetailGroup.visible = showNear;\n    for (const child of ctx.midDetailGroup.children) child.visible = showMid;\n    for (const child of ctx.nearDetailGroup.children) child.visible = showNear;\n    for (const item of ctx.scatterTierMeshes) {\n      item.mesh.visible = item.exactLodTier\n        ? ctx.lodTier === item.exactLodTier\n        : rank >= atlasGeometryLodRank(item.minLodTier);\n    }\n    if (ctx.worldMaps.length > 0) {\n      ctx.multiMap.setLodTier(ctx.lodTier);\n    }\n  }"
     },
     {
@@ -13442,9 +13431,9 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 82,
+      "line": 81,
       "endLine": 940,
-      "text": "export class AtlasThreeRuntime {\n  private readonly solavisEngine: SolavisEngine;\n  readonly renderer: THREE.WebGLRenderer;\n  readonly scene = new THREE.Scene();\n  private readonly root = new THREE.Group();\n  private readonly midDetailGroup = new THREE.Group();\n  private readonly nearDetailGroup = new THREE.Group();\n  private readonly multiMap: AtlasThreeMultiMapGraph;\n  private worldMaps: readonly AtlasWorldSceneMapInput[] = [];\n  private terraCona: AtlasThreeTerraConaLayer | null = null;\n  private terraConaLoad: Promise<void> | null = null;\n  private terraConaEnabled = false;\n  private terraConaMapStyle: TerraConaMapStyle = 'satellite';\n  private readonly scratchProjVec = new THREE.Vector3();\n  private terraConaBuildingEdits: TerraConaBuildingEditsState | null = null;\n  private terraConaSettlementCapital: string | null = null;\n  private terraConaSyncAt = 0;\n  private worldSources = new Map<string, AtlasThreeWorldMapSource>();\n  private worldScenePlan: AtlasWorldScenePlan | null = null;\n  private focusTargetMapId: string | null = null;\n  private lastReportedEditorMapId: string | null | undefined = undefined;\n  private clearRootCount = 0;\n  private lodTier: AtlasGeometryLodTier = 'mid';\n  private scatterInstanceCount = 0;\n  private singleDocMaxElevation = 0;\n  private readonly lightingCache: LightingSyncCache = {\n    cachedWorldElevKey: '',\n    cachedWorldFocusElev: 0,\n    cachedWorldMaxElev: 0,\n    lastAtmosphereKey: '',\n    lastAtmosphereSpec: null,\n    lastFogExpDensity: 0,\n    lastShadowHalf: 0,\n    lastVisibleGroundSpanWu: 0,\n  };\n  private readonly scatterTierMeshes: AtlasThreeScatterTierMesh[] = [];\n  private activeGizmoAxis: 'x' | 'z' | null = null;\n  private readonly envRig: AtlasThreeEnvironmentRig;\n  private readonly hemi = new THREE.HemisphereLight();\n  private readonly sun = new THREE.DirectionalLight();\n  private readonly fill = new THREE.DirectionalLight();\n  private camera: THREE.PerspectiveCamera | THREE.OrthographicCamera = new THREE.OrthographicCamera();\n  private readonly materialKit: AtlasThreeMaterialKit;\n  private readonly smokePuffs: AtlasThreeSmokePuff[] = [];\n  private readonly torchLights: AtlasThreeTorchLight[] = [];\n  private readonly fx: AtlasThreeRuntimeFx;\n  private readonly pickables: THREE.Mesh[] = [];\n  private readonly interiorPbrCache = new AtlasThreePbrMapCache(4);\n  private readonly interiorPbrMaterials = new Map<AtlasThreeSurfaceKey, THREE.MeshStandardMaterial>();\n  private readonly raycaster = new THREE.Raycaster();\n  private readonly groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);\n  private readonly editPlaneNormal = new THREE.Vector3(0, 1, 0);\n  private readonly editPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);\n\n  private presetId: AtlasGraphicsPresetId;\n  private doc: UnifiedCanvasDoc | null = null;\n  private mapScale: AtlasMapScale = 'world';\n  private look: AtlasThreeLook = 'outdoor';\n  /** True when SWS active editor (or local look) is indoor — drives meadow/terrain/shadow budgets. */\n  private deepIndoorFocus = false;\n  private needReapplyTerraConaOverride = false;\n  private seed = 'dornhain.unified.v4';\n  private hideRoofs = false;\n  private hideRoads = false;\n  private activeFloorLevel: number | null = null;\n  private lightingMode: AtlasThreeLightingMode = 'day';\n  private atmosphereState: AtlasAtmosphereState | null = null;\n  private readonly tmpHorizon = new THREE.Color();\n  private readonly tmpMist = new THREE.Color();\n  private readonly sceneBg = new THREE.Color('#98bec3');\n  private readonly sceneFog = new THREE.FogExp2('#98bec3', 0.0012);\n  private readonly rainSystem: AtlasThreeRainSystem;\n  private readonly referenceImageLayer = new AtlasThreeReferenceImageLayer({\n    onReady: () => {\n      this.renderDirty = true;\n    },\n  });\n  private referenceImageState: AtlasReferenceImageLayer | null = null;\n  private referenceImageUrl: string | null = null;\n  private styleMode: AtlasThreeStyleMode = 'pbr';\n  private showGrid = false;\n  private pins: readonly AtlasMapPin[] = [];\n  private selectedId: string | null = null;\n  private selectedTerraConaBuildingId: string | null = null;\n  private gizmoVisible = false;\n  private isPlayerView = false;\n  private worldId = 'default';\n  private ownerId: string | null = null;\n  private sagaPublicId: string | null = null;\n  private streamingAuthScopeKey = buildAtlasStreamingAuthScopeKey({\n    worldId: 'default',\n    isPlayerView: false,\n    sagaPublicId: null,\n  });\n  private lastAppliedStyleMode: AtlasThreeStyleMode | null = null;\n  private lastAppliedStyleLook: AtlasThreeLook | null = null;\n  private lastAppliedMaterialCount = -1;\n  private lastAppliedMaterialMutationVersion = -1;\n  private lastAppliedMultiMapGroupCount = -1;\n  private fogOverlayHandle: AtlasThreeFogOverlayHandle | null = null;\n  private plan: AtlasThreeScenePlan | null = null;\n  private sceneKey = '';\n  private docRevision = 0;\n  private manualPitchOverride = false;\n  private view: AtlasThreeCameraView = {\n    mode: 'diorama-oblique',\n    x: 775,\n    z: 775,\n    span: 660,\n    yawRad: 0.42,\n    pitchRad: autoAtlasThreePitchForSpan('diorama-oblique', 660),\n  };\n  private targetView: AtlasThreeCameraView = { ...this.view };\n  /** Active cursor-pinned 3D world anchor maintained across every intermediate damped frame (Phase A). */\n  private zoomAnchor: AtlasThreeZoomAnchor | null = null;\n  private flight: {\n    readonly from: AtlasThreeCameraView;\n    readonly to: AtlasThreeCameraView;\n    readonly startMs: number;\n    readonly durationMs: number;\n  } | null = null;\n  private rafId = 0;\n  private startTime = performance.now();\n  private lastFrameMs = performance.now();\n  private lastCameraNotifyMs = 0;\n  private lastIdleRenderMs = 0;\n  private renderDirty = true;\n  /** Rolling full-rate render FPS (only samples frames that actually call renderer.render). */\n  private fpsSamples: number[] = [];\n  private lastRenderAtMs = 0;\n  private lastFps = 0;\n  private worldMapsTopologySig = '';\n  private lastPinEmitKey = '';\n  private disposed = false;\n  private contextLost = false;\n  private readonly onCameraChange?: (view: AtlasThreeCameraView) => void;\n  private readonly onProjectedPins?: (pins: readonly AtlasThreeProjectedPin[]) => void;\n  private readonly onContextLostChange?: (lost: boolean) => void;\n  private readonly onContextLostListener: (ev: Event) => void;\n  private readonly onContextRestoredListener: () => void;\n\n  constructor(private readonly config: AtlasThreeRuntimeConfig) {\n    this.presetId = config.presetId;\n    this.onCameraChange = config.onCameraChange;\n    this.onProjectedPins = config.onProjectedPins;\n    this.onContextLostChange = config.onContextLostChange;\n\n    this.solavisEngine = createSolavisRenderer({\n      canvas: config.canvas,\n      qualityTier: config.presetId,\n      antialias: config.presetId !== 'lite',\n      alpha: false,\n      powerPreference: 'high-performance',\n      preserveDrawingBuffer: true,\n      shadowMapEnabled: true,\n      shadowMapType: THREE.PCFShadowMap,\n    });\n    this.renderer = this.solavisEngine.renderer;\n    setAtlasPbrKtx2Renderer(this.renderer);\n    this.applyQualityProfile(config.presetId);\n\n    const aniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());\n    this.materialKit = new AtlasThreeMaterialKit({\n      presetId: config.presetId,\n      maxAnisotropy: aniso,\n      seed: this.seed,\n      authScope: {\n        worldId: this.worldId,\n        ownerId: this.ownerId,\n        visibility: this.isPlayerView ? 'player' : 'gm',\n        sagaPublicId: this.sagaPublicId,\n      },\n    });\n    this.envRig = createAtlasThreeEnvironmentRig();\n    this.fx = new AtlasThreeRuntimeFx(this.renderer, this.scene, this.envRig, () => {\n      this.renderDirty = true;\n    });\n    this.sun.castShadow = true;\n    this.scene.add(\n      this.envRig.skyDome,\n      this.envRig.infiniteOcean,\n      this.envRig.infiniteMeadow,\n      this.envRig.gridMesh,\n      this.hemi,\n      this.sun,\n      this.sun.target,\n      this.fill,\n      this.fill.target,\n      this.root,\n      this.envRig.gizmoGroup, this.envRig.placementGhostGroup, this.envRig.terrainBrush.group, this.envRig.roadSplinePreview.group, this.envRig.committedSplineRoadsHost, this.envRig.zonePropPreview.group, this.envRig.committedStreetPropsHost,\n    );\n\n    this.onContextLostListener = (ev: Event) => {\n      ev.preventDefault();\n      this.contextLost = true;\n      this.rainSystem.handleContextLost();\n      this.fx.handleContextLost();\n      this.referenceImageLayer.handleContextLost();\n      this.onContextLostChange?.(true);\n    };\n    this.onContextRestoredListener = () => {\n      if (this.disposed) return;\n      this.contextLost = false;\n      this.fx.handleContextRestored(() => {\n        this.renderDirty = true;\n      });\n      this.envRig.haloTex.needsUpdate = true;\n      this.envRig.aoTex.needsUpdate = true;\n      this.envRig.mistTex.needsUpdate = true;\n      this.materialKit.handleContextRestored();\n      this.multiMap.worldTerrain.handleContextRestored();\n      this.terraCona?.handleContextRestored();\n      this.referenceImageLayer.handleContextRestored();\n      this.lightingCache.lastAtmosphereSpec = null;\n      this.lightingCache.lastAtmosphereKey = '';\n      this.sceneKey = '';\n      this.renderDirty = true;\n      this.onContextLostChange?.(false);\n    };\n    this.rainSystem = new AtlasThreeRainSystem(this.scene);\n    this.scene.add(this.referenceImageLayer.group);\n    this.multiMap = new AtlasThreeMultiMapGraph(\n      (key, seedOverride) => this.getMaterial(key, seedOverride),\n      this.envRig.waterMat,\n      this.envRig.aoMat,\n      {\n        register: (base, clone) => this.materialKit.registerMaterialClone(base, clone),\n        unregister: (clone) => this.materialKit.unregisterMaterialClone(clone),\n      },\n    );\n    this.multiMap.worldTerrain.setPresetId(this.presetId);\n    this.scene.add(this.multiMap.rootGroup);\n    config.canvas.addEventListener('webglcontextlost', this.onContextLostListener);\n    config.canvas.addEventListener('webglcontextrestored', this.onContextRestoredListener);\n\n    this.startLoop();\n  }\n\n  applyQualityProfile(presetId: AtlasGraphicsPresetId): void {\n    if (this.disposed) return;\n    this.presetId = presetId;\n    this.applyScaleQualityHints();\n    const shadowSize = presetId === 'high' ? 2048 : 1024;\n    this.renderer.shadowMap.type = THREE.PCFShadowMap;\n    this.renderer.shadowMap.enabled = true;\n    const prevShadow = this.sun.shadow.mapSize.x;\n    this.sun.shadow.mapSize.set(shadowSize, shadowSize);\n    if (prevShadow !== shadowSize && this.sun.shadow.map) {\n      this.sun.shadow.map.dispose();\n      this.sun.shadow.map = null;\n    }\n    this.sun.shadow.radius = presetId === 'high' ? 3 : 1.5;\n    this.sun.castShadow = true;\n    this.materialKit?.applyPreset(presetId);\n    this.multiMap?.worldTerrain.setPresetId(presetId);\n    this.lastAppliedStyleMode = null;\n    if (this.materialKit) {\n      this.applyStyleToMaterials(true);\n    }\n    this.sceneKey = '';\n    this.renderDirty = true;\n  }\n\n  /**\n   * Indoor / settlement scale DPR cap without flipping shadow modes/targets\n   * (avoiding SwiftShader full-scene shader recompilations during zoom transitions).\n   */\n\n  private ctx() {\n    const s = this;\n    return {\n      config: s.config, renderer: s.renderer, scene: s.scene, root: s.root,\n      midDetailGroup: s.midDetailGroup, nearDetailGroup: s.nearDetailGroup,\n      multiMap: s.multiMap, envRig: s.envRig, fx: s.fx, hemi: s.hemi, sun: s.sun, fill: s.fill,\n      rainSystem: s.rainSystem, referenceImageLayer: s.referenceImageLayer,\n      lightingCache: s.lightingCache, groundPlane: s.groundPlane,\n      editPlane: s.editPlane, editPlaneNormal: s.editPlaneNormal, raycaster: s.raycaster,\n      scratchProjVec: s.scratchProjVec, tmpHorizon: s.tmpHorizon, tmpMist: s.tmpMist,\n      sceneBg: s.sceneBg, sceneFog: s.sceneFog, materialKit: s.materialKit,\n      interiorPbrCache: s.interiorPbrCache, interiorPbrMaterials: s.interiorPbrMaterials,\n      pickables: s.pickables, scatterTierMeshes: s.scatterTierMeshes,\n      smokePuffs: s.smokePuffs, torchLights: s.torchLights, presetId: s.presetId,\n      startTime: s.startTime, onCameraChange: s.onCameraChange, onProjectedPins: s.onProjectedPins,\n      getActivePickables: () => s.getActivePickables(),\n      getMaterial: (k: AtlasThreeSurfaceKey, so?: string) => s.getMaterial(k, so),\n      getWorldCameraState: () => s.getWorldCameraState(),\n      setWorldCameraState: (n: AtlasWorldCameraState, a?: boolean, o?: { readonly preserveMinSpan?: boolean }) => s.setWorldCameraState(n, a, o),\n      setActiveGizmoAxis: (a: 'x' | 'z' | null) => s.setActiveGizmoAxis(a),\n      updateStreamingAuthScopeKey: () => s.updateStreamingAuthScopeKey(),\n      applyScaleQualityHints: (fi?: boolean) => s.applyScaleQualityHints(fi),\n      applyStyleToMaterials: (mm?: boolean) => s.applyStyleToMaterials(mm),\n      applyTerraConaWorldOverride: () => s.applyTerraConaWorldOverride(),\n      ensureTerraConaLayer: () => s.ensureTerraConaLayer(),\n      ensureScene: (dt?: number) => s.ensureScene(dt),\n      syncActiveCamera: (w: number, h: number) => s.syncActiveCamera(w, h),\n      syncCameraAndLighting: (w: number, h: number, e: number) => s.syncCameraAndLighting(w, h, e),\n      emitProjectedPins: (w: number, h: number) => s.emitProjectedPins(w, h),\n      setView: (n: Partial<AtlasThreeCameraView>, a?: boolean, o?: { readonly manualPitch?: boolean; readonly preserveMinSpan?: boolean; readonly durationMs?: number }) => s.setView(n, a, o),\n      pickWorldPointAtScreen: (px: number, py: number) => s.pickWorldPointAtScreen(px, py),\n      zoomByFactorAtScreen: (f: number, px: number, py: number) => s.zoomByFactorAtScreen(f, px, py),\n      computeEffectiveLodSpan: () => s.computeEffectiveLodSpan(),\n      applyLodTierVisibility: () => s.applyLodTierVisibility(),\n      updateSelectionGizmo: () => s.updateSelectionGizmo(),\n      clearRoot: () => s.clearRoot(),\n      get doc() { return s.doc; }, set doc(v) { s.doc = v; }, get docRevision() { return s.docRevision; }, set docRevision(v) { s.docRevision = v; }, get mapScale() { return s.mapScale; }, set mapScale(v) { s.mapScale = v; },\n      get deepIndoorFocus() { return s.deepIndoorFocus; }, set deepIndoorFocus(v) { s.deepIndoorFocus = v; }, get look() { return s.look; }, set look(v) { s.look = v; }, get seed() { return s.seed; }, set seed(v) { s.seed = v; },\n      get hideRoofs() { return s.hideRoofs; }, set hideRoofs(v) { s.hideRoofs = v; }, get hideRoads() { return s.hideRoads; }, set hideRoads(v) { s.hideRoads = v; }, get activeFloorLevel() { return s.activeFloorLevel; }, set activeFloorLevel(v) { s.activeFloorLevel = v; },\n      get lightingMode() { return s.lightingMode; }, set lightingMode(v) { s.lightingMode = v; }, get atmosphereState() { return s.atmosphereState; }, set atmosphereState(v) { s.atmosphereState = v; }, get styleMode() { return s.styleMode; }, set styleMode(v) { s.styleMode = v; },\n      get showGrid() { return s.showGrid; }, set showGrid(v) { s.showGrid = v; }, get pins() { return s.pins; }, set pins(v) { s.pins = v; }, get selectedId() { return s.selectedId; }, set selectedId(v) { s.selectedId = v; },\n      get selectedTerraConaBuildingId() { return s.selectedTerraConaBuildingId; }, set selectedTerraConaBuildingId(v) { s.selectedTerraConaBuildingId = v; }, get gizmoVisible() { return s.gizmoVisible; }, set gizmoVisible(v) { s.gizmoVisible = v; }, get isPlayerView() { return s.isPlayerView; }, set isPlayerView(v) { s.isPlayerView = v; },\n      get worldId() { return s.worldId; }, set worldId(v) { s.worldId = v; }, get ownerId() { return s.ownerId; }, set ownerId(v) { s.ownerId = v; }, get sagaPublicId() { return s.sagaPublicId; }, set sagaPublicId(v) { s.sagaPublicId = v; },\n      get streamingAuthScopeKey() { return s.streamingAuthScopeKey; }, set streamingAuthScopeKey(v) { s.streamingAuthScopeKey = v; }, get lastAppliedStyleMode() { return s.lastAppliedStyleMode; }, set lastAppliedStyleMode(v) { s.lastAppliedStyleMode = v; }, get lastAppliedStyleLook() { return s.lastAppliedStyleLook; }, set lastAppliedStyleLook(v) { s.lastAppliedStyleLook = v; },\n      get lastAppliedMaterialCount() { return s.lastAppliedMaterialCount; }, set lastAppliedMaterialCount(v) { s.lastAppliedMaterialCount = v; }, get lastAppliedMaterialMutationVersion() { return s.lastAppliedMaterialMutationVersion; }, set lastAppliedMaterialMutationVersion(v) { s.lastAppliedMaterialMutationVersion = v; }, get lastAppliedMultiMapGroupCount() { return s.lastAppliedMultiMapGroupCount; }, set lastAppliedMultiMapGroupCount(v) { s.lastAppliedMultiMapGroupCount = v; },\n      get lastPinEmitKey() { return s.lastPinEmitKey; }, set lastPinEmitKey(v) { s.lastPinEmitKey = v; }, get renderDirty() { return s.renderDirty; }, set renderDirty(v) { s.renderDirty = v; }, get worldMaps() { return s.worldMaps; }, set worldMaps(v) { s.worldMaps = v; },\n      get worldSources() { return s.worldSources; }, set worldSources(v) { s.worldSources = v; }, get worldMapsTopologySig() { return s.worldMapsTopologySig; }, set worldMapsTopologySig(v) { s.worldMapsTopologySig = v; }, get worldScenePlan() { return s.worldScenePlan; }, set worldScenePlan(v) { s.worldScenePlan = v; },\n      get focusTargetMapId() { return s.focusTargetMapId; }, set focusTargetMapId(v) { s.focusTargetMapId = v; }, get lastReportedEditorMapId() { return s.lastReportedEditorMapId; }, set lastReportedEditorMapId(v) { s.lastReportedEditorMapId = v; }, get sceneKey() { return s.sceneKey; }, set sceneKey(v) { s.sceneKey = v; },\n      get lodTier() { return s.lodTier; }, set lodTier(v) { s.lodTier = v; }, get terraCona() { return s.terraCona; }, set terraCona(v) { s.terraCona = v; }, get terraConaLoad() { return s.terraConaLoad; }, set terraConaLoad(v) { s.terraConaLoad = v; }, get terraConaEnabled() { return s.terraConaEnabled; }, set terraConaEnabled(v) { s.terraConaEnabled = v; },\n      get terraConaMapStyle() { return s.terraConaMapStyle; }, set terraConaMapStyle(v) { s.terraConaMapStyle = v; }, get terraConaBuildingEdits() { return s.terraConaBuildingEdits; }, set terraConaBuildingEdits(v) { s.terraConaBuildingEdits = v; }, get terraConaSettlementCapital() { return s.terraConaSettlementCapital; }, set terraConaSettlementCapital(v) { s.terraConaSettlementCapital = v; },\n      get terraConaSyncAt() { return s.terraConaSyncAt; }, set terraConaSyncAt(v) { s.terraConaSyncAt = v; }, get needReapplyTerraConaOverride() { return s.needReapplyTerraConaOverride; }, set needReapplyTerraConaOverride(v) { s.needReapplyTerraConaOverride = v; }, get referenceImageState() { return s.referenceImageState; }, set referenceImageState(v) { s.referenceImageState = v; },\n      get referenceImageUrl() { return s.referenceImageUrl; }, set referenceImageUrl(v) { s.referenceImageUrl = v; }, get camera() { return s.camera; }, set camera(v) { s.camera = v; }, get fogOverlayHandle() { return s.fogOverlayHandle; }, set fogOverlayHandle(v) { s.fogOverlayHandle = v; },\n      get plan() { return s.plan; }, set plan(v) { s.plan = v; }, get clearRootCount() { return s.clearRootCount; }, set clearRootCount(v) { s.clearRootCount = v; }, get scatterInstanceCount() { return s.scatterInstanceCount; }, set scatterInstanceCount(v) { s.scatterInstanceCount = v; },\n      get singleDocMaxElevation() { return s.singleDocMaxElevation; }, set singleDocMaxElevation(v) { s.singleDocMaxElevation = v; }, get view() { return s.view; }, set view(v) { s.view = v; }, get targetView() { return s.targetView; }, set targetView(v) { s.targetView = v; },\n      get zoomAnchor() { return s.zoomAnchor; }, set zoomAnchor(v) { s.zoomAnchor = v; }, get flight() { return s.flight; }, set flight(v) { s.flight = v; }, get manualPitchOverride() { return s.manualPitchOverride; }, set manualPitchOverride(v) { s.manualPitchOverride = v; },\n      get disposed() { return s.disposed; }, get rafId() { return s.rafId; }, set rafId(v) { s.rafId = v; }, get contextLost() { return s.contextLost; }, get lastFrameMs() { return s.lastFrameMs; }, set lastFrameMs(v) { s.lastFrameMs = v; },\n      get lastCameraNotifyMs() { return s.lastCameraNotifyMs; }, set lastCameraNotifyMs(v) { s.lastCameraNotifyMs = v; }, get lastIdleRenderMs() { return s.lastIdleRenderMs; }, set lastIdleRenderMs(v) { s.lastIdleRenderMs = v; }, get lastRenderAtMs() { return s.lastRenderAtMs; }, set lastRenderAtMs(v) { s.lastRenderAtMs = v; },\n      get lastFps() { return s.lastFps; }, set lastFps(v) { s.lastFps = v; }, get fpsSamples() { return s.fpsSamples; }, set fpsSamples(v) { s.fpsSamples = v; },\n    };\n  }\n\n  private applyScaleQualityHints(forceIndoor = false): void {\n    applyRuntimeScaleQualityHints(this.ctx(), forceIndoor);\n  }\n\n  setSceneState(input: RuntimeStateSceneInput): void {\n    applyRuntimeSceneState(this.ctx(), input);\n  }\n\n  setActiveFloorLevel(level: number | null): void {\n    const normalized = level === null ? null : Math.round(level);\n    if (this.activeFloorLevel === normalized) return;\n    this.activeFloorLevel = normalized;\n    this.docRevision += 1;\n    this.sceneKey = '';\n    this.renderDirty = true;\n  }\n\n  private applyStyleToMaterials(applyToMultiMap = false): void {\n    applyRuntimeStyleToMaterials(this.ctx(), applyToMultiMap);\n  }\n\n  setFocusTargetMapId(mapId: string | null): void {\n    this.focusTargetMapId = mapId;\n    this.renderDirty = true;\n  }\n\n  isFlightActive(): boolean {\n    return this.flight !== null;\n  }\n\n  getActiveScenePlan(): AtlasWorldScenePlan | null {\n    return this.worldScenePlan;\n  }\n\n  private applyTerraConaWorldOverride(): void {\n    applyRuntimeTerraConaWorldOverride(this.ctx());\n  }\n\n  setTerraConaPresentation(input: {\n    readonly enabled: boolean;\n    readonly settlementCapital?: string | null;\n    readonly buildingEdits?: TerraConaBuildingEditsState | null;\n  }): void {\n    applyRuntimeTerraConaPresentation(this.ctx(), input);\n  }\n\n  getTerraConaBuildingCanvasTransform(\n    buildingId: string,\n  ): { readonly canvasX: number; readonly canvasY: number; readonly canvasZ: number; readonly radius: number } | null {\n    if (this.disposed || !this.terraConaEnabled || !this.terraCona) return null;\n    return this.terraCona.getBuildingCanvasTransform(buildingId);\n  }\n\n  terraConaCanvasPointToWorld(canvasX: number, canvasZ: number): { readonly x: number; readonly z: number } { return this.terraCona ? this.terraCona.canvasPointToWorld(canvasX, canvasZ) : { x: canvasX, z: canvasZ }; }\n  getTerraConaSettlementTransform() { return this.terraCona?.getSettlementTransform() ?? null; }\n  getTerrainWaterLevel(): number | null { const wt = this.worldMaps.length > 0 ? this.multiMap.worldTerrain.getSource() : null; if (wt) return wt.waterLevel; const hf = this.doc?.heightfield && !this.doc.heightfield.biomeOnly ? this.doc.heightfield : null; if (hf) return hf.waterLevel; return this.terraConaEnabled && this.mapScale === 'world' ? 0 : null; }\n  snapTerraConaWorldPointToStreet(worldX: number, worldZ: number) { return this.terraCona?.snapWorldPointToActiveStreet(worldX, worldZ) ?? null; }\n  setTerrainBrushPreview(spec: AtlasThreeTerrainBrushSpec | null): void { setRuntimeTerrainBrushPreview(this.ctx(), spec); }\n  setRoadSplinePreview(spec: AtlasThreeRoadSplinePreviewSpec | null): void { setRuntimeRoadSplinePreview(this.ctx(), spec); }\n  setZonePropPreview(spec: AtlasThreeZonePropPreviewSpec | null): void { setRuntimeZonePropPreview(this.ctx(), spec); }\n\n  getTerraConaBuildingHitById(buildingId: string): TerraConaBuildingPickHit | null {\n    if (this.disposed || !this.terraConaEnabled || !this.terraCona) return null;\n    return this.terraCona.getBuildingHitById(buildingId);\n  }\n\n  setReferenceImagePresentation(input: { readonly layer: AtlasReferenceImageLayer | null | undefined; readonly resolvedUrl: string | null }): void { applyRuntimeReferenceImage(this.ctx(), input); }\n  setTerraConaMapStyle(style: TerraConaMapStyle): void { applyRuntimeTerraConaMapStyle(this.ctx(), style); }\n  getTerraConaMapStyle(): TerraConaMapStyle {\n    return this.terraConaMapStyle;\n  }\n\n\n\n  projectWorldPoints(points: readonly { readonly id: string; readonly x: number; readonly z: number }[]) {\n    return projectRuntimeWorldPoints(this.ctx(), points);\n  }\n\n  getTerraConaStats(): AtlasThreeTerraConaStats {\n    return { ...(this.terraCona?.getStats() ?? EMPTY_TERRA_CONA_STATS), ...this.multiMap.worldTerrain.getPbrStats() };\n  }\n\n  pickTerraConaBuildingAtScreen(px: number, py: number): TerraConaBuildingPickHit | null { return pickRuntimeTerraConaBuilding(this.ctx(), px, py); }\n  setTerraConaBuildingHighlight(kind: 'hover' | 'selected', hit: TerraConaBuildingPickHit | null): void { setRuntimeTerraConaHighlight(this.ctx(), kind, hit); }\n  listTerraConaBuildings(capital?: string): readonly TerraConaBuildingPickHit[] { return listRuntimeTerraConaBuildings(this.ctx(), capital); }\n  projectTerraConaBuildingToScreen(buildingId: string): { readonly px: number; readonly py: number; readonly visible: boolean } | null { return projectRuntimeTerraConaBuilding(this.ctx(), buildingId); }\n  private ensureTerraConaLayer(): void { ensureRuntimeTerraConaLayer(this.ctx()); }\n  setWorldSceneGraph(input: {\n    readonly maps: readonly AtlasWorldSceneMapInput[];\n    readonly sources: readonly AtlasThreeWorldMapSource[];\n  }): void {\n    applyRuntimeWorldSceneGraph(this.ctx(), input);\n  }\n\n  getWorldCameraState(): AtlasWorldCameraState {\n    return createAtlasWorldCameraState({\n      focusWorld: { x: this.view.x, y: this.view.z, z: 0 },\n      span: this.view.span,\n      yawRad: this.view.yawRad,\n      pitchRad: this.view.pitchRad,\n      projection: this.view.mode,\n    });\n  }\n\n  setWorldCameraState(\n    state: AtlasWorldCameraState,\n    animate = false,\n    opts?: { readonly preserveMinSpan?: boolean },\n  ): void {\n    this.setView(\n      {\n        mode: state.projection,\n        x: state.focusWorld.x,\n        z: state.focusWorld.y,\n        span: state.span,\n        yawRad: state.yawRad,\n        pitchRad: state.pitchRad,\n      },\n      animate,\n      opts,\n    );\n  }\n\n\n  panByScreenDelta(deltaPxX: number, deltaPxY: number): AtlasThreeCameraView {\n    return panRuntimeByScreenDelta(this.ctx(), deltaPxX, deltaPxY);\n  }\n\n  orbitByDelta(deltaYawRad: number, deltaPitchRad: number): AtlasThreeCameraView {\n    return orbitRuntimeByDelta(this.ctx(), deltaYawRad, deltaPitchRad);\n  }\n\n  getMultiMapStats(): AtlasThreeMultiMapStats {\n    const stats = this.multiMap.getStats();\n    return {\n      ...stats,\n      clearRootCount: this.clearRootCount,\n    };\n  }\n\n  getView(): AtlasThreeCameraView {\n    return { ...this.view };\n  }\n\n  getTargetView(): AtlasThreeCameraView {\n    return { ...this.targetView };\n  }\n\n  setView(\n    next: Partial<AtlasThreeCameraView>,\n    animate = false,\n    opts?: { readonly manualPitch?: boolean; readonly preserveMinSpan?: boolean; readonly durationMs?: number },\n  ): void {\n    applyRuntimeView(this.ctx(), next, animate, opts);\n  }\n\n  pickWorldPointAtScreen(px: number, py: number) {\n    return pickRuntimeWorldPointAtScreen(this.ctx(), px, py);\n  }\n\n  zoomByFactorAtScreen(factor: number, px: number, py: number): AtlasThreeCameraView {\n    return zoomRuntimeByFactorAtScreen(this.ctx(), factor, px, py);\n  }\n\n  zoomAtScreen(deltaY: number, px: number, py: number): AtlasThreeCameraView {\n    const clampedDelta = Math.max(-240, Math.min(240, Number.isFinite(deltaY) ? deltaY : 0));\n    const factor = Math.exp(clampedDelta * 0.00125);\n    return this.zoomByFactorAtScreen(factor, px, py);\n  }\n\n  /** Smoothly ease yaw (e.g. clicking the compass dial snaps smoothly back to 0° North). */\n  setYawAnimated(yawRad: number): void {\n    this.setView({ yawRad }, true);\n  }\n\n  flyTo(x: number, z: number, span: number): void {\n    this.manualPitchOverride = false;\n    this.setView(\n      {\n        x,\n        z,\n        span,\n        pitchRad: autoAtlasThreePitchForSpan(this.targetView.mode, span),\n      },\n      true,\n    );\n  }\n\n  /** Capture the current WebGL frame as a lightweight JPEG data URL for seamless flight transitions. */\n  captureFrameDataUrl(): string | null {\n    try {\n      if (this.disposed || this.contextLost) return null;\n      if (this.renderDirty || !this.sceneKey) {\n        this.ensureScene();\n      }\n      const w = Math.max(1, this.config.canvas.clientWidth || 1);\n      const h = Math.max(1, this.config.canvas.clientHeight || 1);\n      this.syncActiveCamera(w, h);\n      this.renderer.render(this.scene, this.camera);\n      return this.config.canvas.toDataURL('image/jpeg', 0.84);\n    } catch {\n      return null;\n    }\n  }\n\n\n  frameContentBounds(opts?: { readonly animateFrom?: 'in' | 'out' | null }): void {\n    frameRuntimeContentBounds(this.ctx(), opts);\n  }\n\n  resetCamera(): void {\n    resetRuntimeCamera(this.ctx());\n  }\n\n  setPlacementPreview(preview: { readonly x: number; readonly z: number; readonly y?: number; readonly radius: number; readonly angleDeg: number; readonly widthScale?: number; readonly width?: number; readonly depth?: number } | null): void {\n    setRuntimePlacementPreview(this.ctx(), preview);\n  }\n\n  screenToGround(px: number, py: number, elevationY?: number) {\n    return screenToRuntimeGround(this.ctx(), px, py, elevationY);\n  }\n\n  sampleTerrainElevation(wx: number, wz: number): number {\n    if (this.worldMaps.length > 0 && this.multiMap.worldTerrain.getSource()) return this.multiMap.worldTerrain.sampleElevation(wx, wz);\n    const hf = this.doc?.heightfield && !this.doc.heightfield.biomeOnly ? this.doc.heightfield : null;\n    if (this.terraConaEnabled && this.mapScale === 'world') return sampleTerraConaBaseElevation(wx, wz) + (hf?.deltaMode ? sampleHeightfield(hf, wx, wz) : 0);\n    return hf ? sampleHeightfield(hf, wx, wz) : 0;\n  }\n\n  projectWorldPointToScreen(x: number, z: number, y?: number) {\n    return projectRuntimeWorldPointToScreen(this.ctx(), x, z, y);\n  }\n\n  /** Read-only WebGL renderer identification (hardware vs software labelling, A.3). */\n  getRendererInfo(): AtlasThreeRendererInfo {\n    return readAtlasThreeRendererInfo({\n      renderer: this.renderer,\n      contextLost: this.contextLost,\n      fps: this.lastFps,\n      deepIndoorFocus: this.deepIndoorFocus,\n      mapScale: this.mapScale,\n      look: this.look,\n    });\n  }\n\n  /** Raycast screen pointer against visible transform gizmo axis handles (`x` | `z`). */\n  pickGizmoAxis(px: number, py: number): 'x' | 'z' | null {\n    if (!this.envRig.gizmoGroup.visible || !this.gizmoVisible) return null;\n    const w = this.config.canvas.clientWidth || 1;\n    const h = this.config.canvas.clientHeight || 1;\n    const ndc = new THREE.Vector2((px / w) * 2 - 1, -(py / h) * 2 + 1);\n    this.raycaster.setFromCamera(ndc, this.camera);\n    this.envRig.gizmoGroup.updateMatrixWorld(true);\n    const hits = this.raycaster.intersectObjects([this.envRig.gizmoAxisX, this.envRig.gizmoAxisZ], false);\n    const first = hits[0]?.object;\n    if (first === this.envRig.gizmoAxisX) return 'x';\n    if (first === this.envRig.gizmoAxisZ) return 'z';\n    return null;\n  }\n\n  /** Highlight active gizmo drag axis (`x` | `z` | null). */\n  setActiveGizmoAxis(axis: 'x' | 'z' | null): void {\n    if (this.activeGizmoAxis === axis) return;\n    this.activeGizmoAxis = axis;\n    const matX = this.envRig.gizmoAxisX.material;\n    const matZ = this.envRig.gizmoAxisZ.material;\n    if (matX instanceof THREE.MeshBasicMaterial) {\n      matX.color.setHex(axis === 'x' ? 0xfbbf24 : 0xf59e0b);\n      matX.opacity = axis === 'z' ? 0.45 : 0.96;\n    }\n    if (matZ instanceof THREE.MeshBasicMaterial) {\n      matZ.color.setHex(axis === 'z' ? 0x22d3ee : 0x06b6d4);\n      matZ.opacity = axis === 'x' ? 0.45 : 0.96;\n    }\n    this.renderDirty = true;\n  }\n\n  getLodTier(): AtlasGeometryLodTier {\n    return this.lodTier;\n  }\n\n  private getActivePickables(): THREE.Object3D[] {\n    if (this.worldMaps.length > 0) {\n      return [...this.multiMap.getAllPickables()];\n    }\n    return this.pickables.filter((obj) => obj.visible);\n  }\n\n  /**\n   * Project a live Multi-Map / local feature id to canvas pixels from its pickable\n   * mesh/instance world center (not a flat ground estimate). Elevated indoor props\n   * (e.g. `g.tav.table`) miss ground-plane projectWorldPointToScreen on software GL.\n   */\n  projectFeatureIdToScreen(\n    featureId: string,\n  ): { readonly px: number; readonly py: number; readonly visible: boolean; readonly y: number } | null {\n    return projectAtlasThreeFeatureIdToScreen({\n      featureId,\n      allPickables: this.getActivePickables(),\n      projectWorldPointToScreen: (x, z, elevationY) => this.projectWorldPointToScreen(x, z, elevationY),\n    });\n  }\n\n  /** Raycast screen coordinates to canonical feature ID (tokens -> doors -> objects -> terrain/floors). */\n  pickCanonicalId(px: number, py: number): string | null {\n    return pickAtlasThreeCanonicalId({\n      px,\n      py,\n      clientWidth: this.config.canvas.clientWidth,\n      clientHeight: this.config.canvas.clientHeight,\n      raycaster: this.raycaster,\n      camera: this.camera,\n      allPickables: this.getActivePickables(),\n      doc: this.doc,\n      hasWorldMaps: this.worldMaps.length > 0,\n      worldSources: this.worldSources,\n    });\n  }\n\n  getRenderedIds(): string[] {\n    if (this.worldMaps.length > 0) {\n      return this.multiMap.getRenderedIds();\n    }\n    return [...(this.plan?.ids ?? [])].sort();\n  }\n\n  private updateStreamingAuthScopeKey(): void {\n    updateRuntimeStreamingAuthScopeKey(this.ctx());\n  }\n\n  setStreamingAuthScope(input: {\n    readonly worldId?: string;\n    readonly ownerId?: string | null;\n    readonly sagaPublicId?: string | null;\n    readonly isPlayerView?: boolean;\n  }): void {\n    applyRuntimeStreamingAuthScope(this.ctx(), input);\n  }\n\n  getStats(): {\n    readonly calls: number;\n    readonly triangles: number;\n    readonly geometries: number;\n    readonly textures: number;\n    readonly contextLost: boolean;\n    readonly rooms: number;\n    readonly clearRootCount: number;\n    readonly activeMapCount: number;\n    readonly lodTier: AtlasGeometryLodTier;\n    readonly scatterInstances: number;\n    readonly cameraMode: AtlasThreeCameraMode;\n    readonly pitchRad: number;\n    readonly yawRad: number;\n    readonly fogExpDensity: number;\n    readonly shadowHalf: number;\n    readonly visibleGroundSpanWu: number;\n  } {\n    return {\n      calls: this.contextLost ? 0 : this.renderer.info.render.calls,\n      triangles: this.contextLost ? 0 : this.renderer.info.render.triangles,\n      geometries: this.contextLost ? 0 : this.renderer.info.memory.geometries,\n      textures: this.contextLost ? 0 : this.renderer.info.memory.textures,\n      contextLost: this.contextLost,\n      rooms: this.doc?.rooms.length ?? 0,\n      clearRootCount: this.clearRootCount,\n      activeMapCount: this.worldMaps.length > 0 ? this.multiMap.getStats().groupCount : 1,\n      lodTier: this.lodTier,\n      scatterInstances:\n        this.worldMaps.length > 0 ? this.multiMap.getScatterCount() : this.scatterInstanceCount,\n      cameraMode: this.view.mode,\n      pitchRad: this.view.pitchRad,\n      yawRad: this.view.yawRad,\n      fogExpDensity: this.lightingCache.lastFogExpDensity,\n      shadowHalf: this.lightingCache.lastShadowHalf,\n      visibleGroundSpanWu: this.lightingCache.lastVisibleGroundSpanWu,\n    };\n  }\n\n  getAtmosphereStats(): AtlasThreeAtmosphereStats {\n    return buildAtlasThreeAtmosphereStats({\n      cachedSpec: this.lightingCache.lastAtmosphereSpec,\n      atmosphereState: this.atmosphereState,\n      lightingMode: this.lightingMode,\n      presetId: this.presetId,\n      seed: this.seed,\n      indoor: this.deepIndoorFocus || this.look === 'indoor' || this.mapScale === 'interior',\n      isTopDown: this.view.mode === 'ortho-topdown',\n      lastFogExpDensity: this.lightingCache.lastFogExpDensity,\n      rain: this.rainSystem.getStats(),\n    });\n  }\n\n  getStreamingStats(): AtlasThreeStreamingStats {\n    return buildAtlasThreeStreamingStats({\n      presetId: this.presetId,\n      worldMapCount: this.worldMaps.length,\n      authScopeKey: this.streamingAuthScopeKey,\n      multiMapStats: this.multiMap.getStats(),\n      contextLost: this.contextLost,\n      renderTriangles: this.renderer.info.render.triangles,\n    });\n  }\n\n  getMaterialKitStats(): AtlasThreeMaterialKitStats {\n    return this.materialKit.getStats();\n  }\n\n  private getMaterial(key: AtlasThreeSurfaceKey, seedOverride?: string): THREE.Material {\n    return resolveRuntimeMaterial(this.ctx(), key, seedOverride);\n  }\n\n  private clearRoot(): void {\n    clearRuntimeRoot(this.ctx());\n  }\n\n  private computeEffectiveLodSpan() {\n    return computeRuntimeEffectiveLodSpan(this.ctx());\n  }\n\n  private applyLodTierVisibility(): void {\n    applyRuntimeLodTierVisibility(this.ctx());\n  }\n\n  private ensureScene(dtSec?: number): void {\n    if (this.worldMaps.length > 0) {\n      ensureRuntimeMultiMapScene(this.ctx(), dtSec);\n      return;\n    }\n    this.root.visible = true;\n    this.multiMap.rootGroup.visible = false;\n    const mmStats = this.multiMap.getStats();\n    if (\n      mmStats.groupCount > 0 ||\n      mmStats.terrain.enabled ||\n      mmStats.terrain.chunkCount > 0 ||\n      mmStats.terrain.cache.cachedCount > 0\n    ) {\n      this.rainSystem.releaseGpuResources();\n      this.multiMap.releaseSceneResources();\n      this.needReapplyTerraConaOverride = true;\n    }\n    if (this.deepIndoorFocus) {\n      this.deepIndoorFocus = false;\n      this.applyScaleQualityHints(false);\n    }\n    if (!this.doc) return;\n    const autoCutaway = this.mapScale === 'settlement' && this.view.span < 58;\n    const effectiveHideRoofs = this.hideRoofs || autoCutaway;\n    const key = `${this.docRevision}|${this.presetId}|${effectiveHideRoofs ? 'cut' : 'full'}|f${this.activeFloorLevel ?? 'all'}|p${this.isPlayerView ? 1 : 0}|${this.streamingAuthScopeKey}`;\n    if (key === this.sceneKey && this.plan) return;\n    ensureRuntimeSingleDocScene(this.ctx(), key, effectiveHideRoofs);\n  }\n\n  private updateSelectionGizmo(): void {\n    updateAtlasThreeSelectionGizmo({\n      gizmoGroup: this.envRig.gizmoGroup,\n      selectionRing: this.envRig.selectionRing,\n      gizmoAxisX: this.envRig.gizmoAxisX,\n      gizmoAxisZ: this.envRig.gizmoAxisZ,\n      gizmoVisible: this.gizmoVisible,\n      selectedId: this.selectedId,\n      terraConaEnabled: this.terraConaEnabled,\n      selectedTerraConaBuildingId: this.selectedTerraConaBuildingId,\n      terraCona: this.terraCona,\n      doc: this.doc,\n      activeFloorLevel: this.activeFloorLevel,\n    });\n  }\n\n  private syncActiveCamera(w: number, h: number) {\n    return syncRuntimeActiveCamera(this.ctx(), w, h);\n  }\n\n  private syncCameraAndLighting(w: number, h: number, elapsedSec: number): void {\n    syncRuntimeCameraAndLighting(this.ctx(), w, h, elapsedSec);\n  }\n\n  private emitProjectedPins(w: number, h: number): void {\n    emitRuntimeProjectedPins(this.ctx(), w, h);\n  }\n\n  private startLoop(): void {\n    const tick = (now: number) => {\n      if (this.disposed) return;\n      this.rafId = window.requestAnimationFrame(tick);\n      stepRuntimeFrame(this.ctx(), now);\n    };\n    this.rafId = window.requestAnimationFrame(tick);\n  }\n\n  setAudioMuted(muted: boolean): void { this.fx.setAudioMuted(muted); }\n  setAudioMasterVolume(volume: number): void { this.fx.setAudioMasterVolume(volume); } getAudioState() { return this.fx.getAudioState(); }\n  applySolavisStage(stage: import('../../solavis-engine').SolavisStageSnapshot): void { this.fx.applySolavisStage(stage, this.camera); }\n  dispose(): void {\n    if (this.disposed) return;\n    this.disposed = true;\n    window.cancelAnimationFrame(this.rafId);\n    this.config.canvas.removeEventListener('webglcontextlost', this.onContextLostListener);\n    this.config.canvas.removeEventListener('webglcontextrestored', this.onContextRestoredListener);\n    this.rainSystem.dispose();\n    this.referenceImageLayer.dispose();\n    this.scene.remove(this.referenceImageLayer.group);\n    this.multiMap.dispose();\n    if (this.terraCona) {\n      this.scene.remove(this.terraCona.group);\n      this.terraCona.dispose();\n      this.terraConaBuildingEdits = null;\n      this.terraCona = null;\n    }\n    this.selectedTerraConaBuildingId = null;\n    this.setActiveGizmoAxis(null);\n    this.envRig.gizmoGroup.visible = false;\n    this.clearRoot();\n    this.worldSources.clear();\n    for (const mat of this.interiorPbrMaterials.values()) mat.dispose();\n    this.interiorPbrMaterials.clear();\n    this.interiorPbrCache.dispose();\n    this.fx.dispose();\n    this.materialKit.dispose();\n    disposeAtlasThreeEnvironmentRig(this.envRig);\n    if (this.sun.shadow.map) {\n      this.sun.shadow.map.dispose();\n      this.sun.shadow.map = null;\n    }\n    this.sun.dispose();\n    this.hemi.dispose();\n    this.fill.dispose();\n    this.solavisEngine.dispose({ forceContextLoss: true });\n  }\n}"
+      "text": "export class AtlasThreeRuntime {\n  private readonly solavisEngine: SolavisEngine;\n  readonly renderer: THREE.WebGLRenderer;\n  readonly scene = new THREE.Scene();\n  private readonly root = new THREE.Group();\n  private readonly midDetailGroup = new THREE.Group();\n  private readonly nearDetailGroup = new THREE.Group();\n  private readonly multiMap: AtlasThreeMultiMapGraph;\n  private worldMaps: readonly AtlasWorldSceneMapInput[] = [];\n  private terraCona: AtlasThreeTerraConaLayer | null = null;\n  private terraConaLoad: Promise<void> | null = null;\n  private terraConaEnabled = false;\n  private terraConaMapStyle: TerraConaMapStyle = 'satellite';\n  private readonly scratchProjVec = new THREE.Vector3();\n  private terraConaBuildingEdits: TerraConaBuildingEditsState | null = null;\n  private terraConaSettlementCapital: string | null = null;\n  private terraConaSyncAt = 0;\n  private worldSources = new Map<string, AtlasThreeWorldMapSource>();\n  private worldScenePlan: AtlasWorldScenePlan | null = null;\n  private focusTargetMapId: string | null = null;\n  private lastReportedEditorMapId: string | null | undefined = undefined;\n  private clearRootCount = 0;\n  private lodTier: AtlasGeometryLodTier = 'mid';\n  private scatterInstanceCount = 0;\n  private singleDocMaxElevation = 0;\n  private readonly lightingCache: LightingSyncCache = {\n    cachedWorldElevKey: '',\n    cachedWorldFocusElev: 0,\n    cachedWorldMaxElev: 0,\n    lastAtmosphereKey: '',\n    lastAtmosphereSpec: null,\n    lastFogExpDensity: 0,\n    lastShadowHalf: 0,\n    lastVisibleGroundSpanWu: 0,\n  };\n  private readonly scatterTierMeshes: AtlasThreeScatterTierMesh[] = [];\n  private activeGizmoAxis: 'x' | 'z' | null = null;\n  private readonly envRig: AtlasThreeEnvironmentRig;\n  private readonly hemi = new THREE.HemisphereLight();\n  private readonly sun = new THREE.DirectionalLight();\n  private readonly fill = new THREE.DirectionalLight();\n  private camera: THREE.PerspectiveCamera | THREE.OrthographicCamera = new THREE.OrthographicCamera();\n  private readonly materialKit: AtlasThreeMaterialKit;\n  private readonly smokePuffs: AtlasThreeSmokePuff[] = [];\n  private readonly torchLights: AtlasThreeTorchLight[] = [];\n  private readonly fx: AtlasThreeRuntimeFx;\n  private readonly pickables: THREE.Mesh[] = [];\n  private readonly interiorPbrCache = new AtlasThreePbrMapCache(4);\n  private readonly interiorPbrMaterials = new Map<AtlasThreeSurfaceKey, THREE.MeshStandardMaterial>();\n  private readonly raycaster = new THREE.Raycaster();\n  private readonly groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);\n  private readonly editPlaneNormal = new THREE.Vector3(0, 1, 0);\n  private readonly editPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);\n\n  private presetId: AtlasGraphicsPresetId;\n  private doc: UnifiedCanvasDoc | null = null;\n  private mapScale: AtlasMapScale = 'world';\n  private look: AtlasThreeLook = 'outdoor';\n  /** True when SWS active editor (or local look) is indoor — drives meadow/terrain/shadow budgets. */\n  private deepIndoorFocus = false;\n  private needReapplyTerraConaOverride = false;\n  private seed = 'dornhain.unified.v4';\n  private hideRoofs = false;\n  private hideRoads = false;\n  private activeFloorLevel: number | null = null;\n  private lightingMode: AtlasThreeLightingMode = 'day';\n  private atmosphereState: AtlasAtmosphereState | null = null;\n  private readonly tmpHorizon = new THREE.Color();\n  private readonly tmpMist = new THREE.Color();\n  private readonly sceneBg = new THREE.Color('#98bec3');\n  private readonly sceneFog = new THREE.FogExp2('#98bec3', 0.0012);\n  private readonly rainSystem: AtlasThreeRainSystem;\n  private readonly referenceImageLayer = new AtlasThreeReferenceImageLayer({\n    onReady: () => {\n      this.renderDirty = true;\n    },\n  });\n  private referenceImageState: AtlasReferenceImageLayer | null = null;\n  private referenceImageUrl: string | null = null;\n  private styleMode: AtlasThreeStyleMode = 'pbr';\n  private showGrid = false;\n  private pins: readonly AtlasMapPin[] = [];\n  private selectedId: string | null = null;\n  private selectedTerraConaBuildingId: string | null = null;\n  private gizmoVisible = false;\n  private isPlayerView = false;\n  private worldId = 'default';\n  private ownerId: string | null = null;\n  private sagaPublicId: string | null = null;\n  private streamingAuthScopeKey = buildAtlasStreamingAuthScopeKey({\n    worldId: 'default',\n    isPlayerView: false,\n    sagaPublicId: null,\n  });\n  private lastAppliedStyleMode: AtlasThreeStyleMode | null = null;\n  private lastAppliedStyleLook: AtlasThreeLook | null = null;\n  private lastAppliedMaterialCount = -1;\n  private lastAppliedMaterialMutationVersion = -1;\n  private lastAppliedMultiMapGroupCount = -1;\n  private fogOverlayHandle: AtlasThreeFogOverlayHandle | null = null;\n  private plan: AtlasThreeScenePlan | null = null;\n  private sceneKey = '';\n  private docRevision = 0;\n  private manualPitchOverride = false;\n  private view: AtlasThreeCameraView = {\n    mode: 'diorama-oblique',\n    x: 775,\n    z: 775,\n    span: 660,\n    yawRad: 0.42,\n    pitchRad: autoAtlasThreePitchForSpan('diorama-oblique', 660),\n  };\n  private targetView: AtlasThreeCameraView = { ...this.view };\n  /** Active cursor-pinned 3D world anchor maintained across every intermediate damped frame (Phase A). */\n  private zoomAnchor: AtlasThreeZoomAnchor | null = null;\n  private flight: {\n    readonly from: AtlasThreeCameraView;\n    readonly to: AtlasThreeCameraView;\n    readonly startMs: number;\n    readonly durationMs: number;\n  } | null = null;\n  private rafId = 0;\n  private startTime = performance.now();\n  private lastFrameMs = performance.now();\n  private lastCameraNotifyMs = 0;\n  private lastIdleRenderMs = 0;\n  private renderDirty = true;\n  /** Rolling full-rate render FPS (only samples frames that actually call renderer.render). */\n  private fpsSamples: number[] = [];\n  private lastRenderAtMs = 0;\n  private lastFps = 0;\n  private worldMapsTopologySig = '';\n  private lastPinEmitKey = '';\n  private disposed = false;\n  private contextLost = false;\n  private readonly onCameraChange?: (view: AtlasThreeCameraView) => void;\n  private readonly onProjectedPins?: (pins: readonly AtlasThreeProjectedPin[]) => void;\n  private readonly onContextLostChange?: (lost: boolean) => void;\n  private readonly onContextLostListener: (ev: Event) => void;\n  private readonly onContextRestoredListener: () => void;\n\n  constructor(private readonly config: AtlasThreeRuntimeConfig) {\n    this.presetId = config.presetId;\n    this.onCameraChange = config.onCameraChange;\n    this.onProjectedPins = config.onProjectedPins;\n    this.onContextLostChange = config.onContextLostChange;\n\n    this.solavisEngine = createSolavisRenderer({\n      canvas: config.canvas,\n      qualityTier: config.presetId,\n      antialias: config.presetId !== 'lite',\n      alpha: false,\n      powerPreference: 'high-performance',\n      preserveDrawingBuffer: true,\n      shadowMapEnabled: true,\n      shadowMapType: THREE.PCFShadowMap,\n    });\n    this.renderer = this.solavisEngine.renderer;\n    registerSolavisKtx2Renderer(this.renderer);\n    this.applyQualityProfile(config.presetId);\n\n    const aniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());\n    this.materialKit = new AtlasThreeMaterialKit({\n      presetId: config.presetId,\n      maxAnisotropy: aniso,\n      seed: this.seed,\n      authScope: {\n        worldId: this.worldId,\n        ownerId: this.ownerId,\n        visibility: this.isPlayerView ? 'player' : 'gm',\n        sagaPublicId: this.sagaPublicId,\n      },\n    });\n    this.envRig = createAtlasThreeEnvironmentRig();\n    this.fx = new AtlasThreeRuntimeFx(this.renderer, this.scene, this.envRig, () => {\n      this.renderDirty = true;\n    });\n    this.sun.castShadow = true;\n    this.scene.add(\n      this.envRig.skyDome,\n      this.envRig.infiniteOcean,\n      this.envRig.infiniteMeadow,\n      this.envRig.gridMesh,\n      this.hemi,\n      this.sun,\n      this.sun.target,\n      this.fill,\n      this.fill.target,\n      this.root,\n      this.envRig.gizmoGroup, this.envRig.placementGhostGroup, this.envRig.terrainBrush.group, this.envRig.roadSplinePreview.group, this.envRig.committedSplineRoadsHost, this.envRig.zonePropPreview.group, this.envRig.committedStreetPropsHost,\n    );\n\n    this.onContextLostListener = (ev: Event) => {\n      ev.preventDefault();\n      this.contextLost = true;\n      this.rainSystem.handleContextLost();\n      this.fx.handleContextLost();\n      this.referenceImageLayer.handleContextLost();\n      this.onContextLostChange?.(true);\n    };\n    this.onContextRestoredListener = () => {\n      if (this.disposed) return;\n      this.contextLost = false;\n      this.fx.handleContextRestored(() => {\n        this.renderDirty = true;\n      });\n      this.envRig.haloTex.needsUpdate = true;\n      this.envRig.aoTex.needsUpdate = true;\n      this.envRig.mistTex.needsUpdate = true;\n      this.materialKit.handleContextRestored();\n      this.multiMap.worldTerrain.handleContextRestored();\n      this.terraCona?.handleContextRestored();\n      this.referenceImageLayer.handleContextRestored();\n      this.lightingCache.lastAtmosphereSpec = null;\n      this.lightingCache.lastAtmosphereKey = '';\n      this.sceneKey = '';\n      this.renderDirty = true;\n      this.onContextLostChange?.(false);\n    };\n    this.rainSystem = new AtlasThreeRainSystem(this.scene);\n    this.scene.add(this.referenceImageLayer.group);\n    this.multiMap = new AtlasThreeMultiMapGraph(\n      (key, seedOverride) => this.getMaterial(key, seedOverride),\n      this.envRig.waterMat,\n      this.envRig.aoMat,\n      {\n        register: (base, clone) => this.materialKit.registerMaterialClone(base, clone),\n        unregister: (clone) => this.materialKit.unregisterMaterialClone(clone),\n      },\n    );\n    this.multiMap.worldTerrain.setPresetId(this.presetId);\n    this.scene.add(this.multiMap.rootGroup);\n    config.canvas.addEventListener('webglcontextlost', this.onContextLostListener);\n    config.canvas.addEventListener('webglcontextrestored', this.onContextRestoredListener);\n\n    this.startLoop();\n  }\n\n  applyQualityProfile(presetId: AtlasGraphicsPresetId): void {\n    if (this.disposed) return;\n    this.presetId = presetId;\n    this.applyScaleQualityHints();\n    const shadowSize = presetId === 'high' ? 2048 : 1024;\n    this.renderer.shadowMap.type = THREE.PCFShadowMap;\n    this.renderer.shadowMap.enabled = true;\n    const prevShadow = this.sun.shadow.mapSize.x;\n    this.sun.shadow.mapSize.set(shadowSize, shadowSize);\n    if (prevShadow !== shadowSize && this.sun.shadow.map) {\n      this.sun.shadow.map.dispose();\n      this.sun.shadow.map = null;\n    }\n    this.sun.shadow.radius = presetId === 'high' ? 3 : 1.5;\n    this.sun.castShadow = true;\n    this.materialKit?.applyPreset(presetId);\n    this.multiMap?.worldTerrain.setPresetId(presetId);\n    this.lastAppliedStyleMode = null;\n    if (this.materialKit) {\n      this.applyStyleToMaterials(true);\n    }\n    this.sceneKey = '';\n    this.renderDirty = true;\n  }\n\n  /**\n   * Indoor / settlement scale DPR cap without flipping shadow modes/targets\n   * (avoiding SwiftShader full-scene shader recompilations during zoom transitions).\n   */\n\n  private ctx() {\n    const s = this;\n    return {\n      config: s.config, renderer: s.renderer, scene: s.scene, root: s.root,\n      midDetailGroup: s.midDetailGroup, nearDetailGroup: s.nearDetailGroup,\n      multiMap: s.multiMap, envRig: s.envRig, fx: s.fx, hemi: s.hemi, sun: s.sun, fill: s.fill,\n      rainSystem: s.rainSystem, referenceImageLayer: s.referenceImageLayer,\n      lightingCache: s.lightingCache, groundPlane: s.groundPlane,\n      editPlane: s.editPlane, editPlaneNormal: s.editPlaneNormal, raycaster: s.raycaster,\n      scratchProjVec: s.scratchProjVec, tmpHorizon: s.tmpHorizon, tmpMist: s.tmpMist,\n      sceneBg: s.sceneBg, sceneFog: s.sceneFog, materialKit: s.materialKit,\n      interiorPbrCache: s.interiorPbrCache, interiorPbrMaterials: s.interiorPbrMaterials,\n      pickables: s.pickables, scatterTierMeshes: s.scatterTierMeshes,\n      smokePuffs: s.smokePuffs, torchLights: s.torchLights, presetId: s.presetId,\n      startTime: s.startTime, onCameraChange: s.onCameraChange, onProjectedPins: s.onProjectedPins,\n      getActivePickables: () => s.getActivePickables(),\n      getMaterial: (k: AtlasThreeSurfaceKey, so?: string) => s.getMaterial(k, so),\n      getWorldCameraState: () => s.getWorldCameraState(),\n      setWorldCameraState: (n: AtlasWorldCameraState, a?: boolean, o?: { readonly preserveMinSpan?: boolean }) => s.setWorldCameraState(n, a, o),\n      setActiveGizmoAxis: (a: 'x' | 'z' | null) => s.setActiveGizmoAxis(a),\n      updateStreamingAuthScopeKey: () => s.updateStreamingAuthScopeKey(),\n      applyScaleQualityHints: (fi?: boolean) => s.applyScaleQualityHints(fi),\n      applyStyleToMaterials: (mm?: boolean) => s.applyStyleToMaterials(mm),\n      applyTerraConaWorldOverride: () => s.applyTerraConaWorldOverride(),\n      ensureTerraConaLayer: () => s.ensureTerraConaLayer(),\n      ensureScene: (dt?: number) => s.ensureScene(dt),\n      syncActiveCamera: (w: number, h: number) => s.syncActiveCamera(w, h),\n      syncCameraAndLighting: (w: number, h: number, e: number) => s.syncCameraAndLighting(w, h, e),\n      emitProjectedPins: (w: number, h: number) => s.emitProjectedPins(w, h),\n      setView: (n: Partial<AtlasThreeCameraView>, a?: boolean, o?: { readonly manualPitch?: boolean; readonly preserveMinSpan?: boolean; readonly durationMs?: number }) => s.setView(n, a, o),\n      pickWorldPointAtScreen: (px: number, py: number) => s.pickWorldPointAtScreen(px, py),\n      zoomByFactorAtScreen: (f: number, px: number, py: number) => s.zoomByFactorAtScreen(f, px, py),\n      computeEffectiveLodSpan: () => s.computeEffectiveLodSpan(),\n      applyLodTierVisibility: () => s.applyLodTierVisibility(),\n      updateSelectionGizmo: () => s.updateSelectionGizmo(),\n      clearRoot: () => s.clearRoot(),\n      get doc() { return s.doc; }, set doc(v) { s.doc = v; }, get docRevision() { return s.docRevision; }, set docRevision(v) { s.docRevision = v; }, get mapScale() { return s.mapScale; }, set mapScale(v) { s.mapScale = v; },\n      get deepIndoorFocus() { return s.deepIndoorFocus; }, set deepIndoorFocus(v) { s.deepIndoorFocus = v; }, get look() { return s.look; }, set look(v) { s.look = v; }, get seed() { return s.seed; }, set seed(v) { s.seed = v; },\n      get hideRoofs() { return s.hideRoofs; }, set hideRoofs(v) { s.hideRoofs = v; }, get hideRoads() { return s.hideRoads; }, set hideRoads(v) { s.hideRoads = v; }, get activeFloorLevel() { return s.activeFloorLevel; }, set activeFloorLevel(v) { s.activeFloorLevel = v; },\n      get lightingMode() { return s.lightingMode; }, set lightingMode(v) { s.lightingMode = v; }, get atmosphereState() { return s.atmosphereState; }, set atmosphereState(v) { s.atmosphereState = v; }, get styleMode() { return s.styleMode; }, set styleMode(v) { s.styleMode = v; },\n      get showGrid() { return s.showGrid; }, set showGrid(v) { s.showGrid = v; }, get pins() { return s.pins; }, set pins(v) { s.pins = v; }, get selectedId() { return s.selectedId; }, set selectedId(v) { s.selectedId = v; },\n      get selectedTerraConaBuildingId() { return s.selectedTerraConaBuildingId; }, set selectedTerraConaBuildingId(v) { s.selectedTerraConaBuildingId = v; }, get gizmoVisible() { return s.gizmoVisible; }, set gizmoVisible(v) { s.gizmoVisible = v; }, get isPlayerView() { return s.isPlayerView; }, set isPlayerView(v) { s.isPlayerView = v; },\n      get worldId() { return s.worldId; }, set worldId(v) { s.worldId = v; }, get ownerId() { return s.ownerId; }, set ownerId(v) { s.ownerId = v; }, get sagaPublicId() { return s.sagaPublicId; }, set sagaPublicId(v) { s.sagaPublicId = v; },\n      get streamingAuthScopeKey() { return s.streamingAuthScopeKey; }, set streamingAuthScopeKey(v) { s.streamingAuthScopeKey = v; }, get lastAppliedStyleMode() { return s.lastAppliedStyleMode; }, set lastAppliedStyleMode(v) { s.lastAppliedStyleMode = v; }, get lastAppliedStyleLook() { return s.lastAppliedStyleLook; }, set lastAppliedStyleLook(v) { s.lastAppliedStyleLook = v; },\n      get lastAppliedMaterialCount() { return s.lastAppliedMaterialCount; }, set lastAppliedMaterialCount(v) { s.lastAppliedMaterialCount = v; }, get lastAppliedMaterialMutationVersion() { return s.lastAppliedMaterialMutationVersion; }, set lastAppliedMaterialMutationVersion(v) { s.lastAppliedMaterialMutationVersion = v; }, get lastAppliedMultiMapGroupCount() { return s.lastAppliedMultiMapGroupCount; }, set lastAppliedMultiMapGroupCount(v) { s.lastAppliedMultiMapGroupCount = v; },\n      get lastPinEmitKey() { return s.lastPinEmitKey; }, set lastPinEmitKey(v) { s.lastPinEmitKey = v; }, get renderDirty() { return s.renderDirty; }, set renderDirty(v) { s.renderDirty = v; }, get worldMaps() { return s.worldMaps; }, set worldMaps(v) { s.worldMaps = v; },\n      get worldSources() { return s.worldSources; }, set worldSources(v) { s.worldSources = v; }, get worldMapsTopologySig() { return s.worldMapsTopologySig; }, set worldMapsTopologySig(v) { s.worldMapsTopologySig = v; }, get worldScenePlan() { return s.worldScenePlan; }, set worldScenePlan(v) { s.worldScenePlan = v; },\n      get focusTargetMapId() { return s.focusTargetMapId; }, set focusTargetMapId(v) { s.focusTargetMapId = v; }, get lastReportedEditorMapId() { return s.lastReportedEditorMapId; }, set lastReportedEditorMapId(v) { s.lastReportedEditorMapId = v; }, get sceneKey() { return s.sceneKey; }, set sceneKey(v) { s.sceneKey = v; },\n      get lodTier() { return s.lodTier; }, set lodTier(v) { s.lodTier = v; }, get terraCona() { return s.terraCona; }, set terraCona(v) { s.terraCona = v; }, get terraConaLoad() { return s.terraConaLoad; }, set terraConaLoad(v) { s.terraConaLoad = v; }, get terraConaEnabled() { return s.terraConaEnabled; }, set terraConaEnabled(v) { s.terraConaEnabled = v; },\n      get terraConaMapStyle() { return s.terraConaMapStyle; }, set terraConaMapStyle(v) { s.terraConaMapStyle = v; }, get terraConaBuildingEdits() { return s.terraConaBuildingEdits; }, set terraConaBuildingEdits(v) { s.terraConaBuildingEdits = v; }, get terraConaSettlementCapital() { return s.terraConaSettlementCapital; }, set terraConaSettlementCapital(v) { s.terraConaSettlementCapital = v; },\n      get terraConaSyncAt() { return s.terraConaSyncAt; }, set terraConaSyncAt(v) { s.terraConaSyncAt = v; }, get needReapplyTerraConaOverride() { return s.needReapplyTerraConaOverride; }, set needReapplyTerraConaOverride(v) { s.needReapplyTerraConaOverride = v; }, get referenceImageState() { return s.referenceImageState; }, set referenceImageState(v) { s.referenceImageState = v; },\n      get referenceImageUrl() { return s.referenceImageUrl; }, set referenceImageUrl(v) { s.referenceImageUrl = v; }, get camera() { return s.camera; }, set camera(v) { s.camera = v; }, get fogOverlayHandle() { return s.fogOverlayHandle; }, set fogOverlayHandle(v) { s.fogOverlayHandle = v; },\n      get plan() { return s.plan; }, set plan(v) { s.plan = v; }, get clearRootCount() { return s.clearRootCount; }, set clearRootCount(v) { s.clearRootCount = v; }, get scatterInstanceCount() { return s.scatterInstanceCount; }, set scatterInstanceCount(v) { s.scatterInstanceCount = v; },\n      get singleDocMaxElevation() { return s.singleDocMaxElevation; }, set singleDocMaxElevation(v) { s.singleDocMaxElevation = v; }, get view() { return s.view; }, set view(v) { s.view = v; }, get targetView() { return s.targetView; }, set targetView(v) { s.targetView = v; },\n      get zoomAnchor() { return s.zoomAnchor; }, set zoomAnchor(v) { s.zoomAnchor = v; }, get flight() { return s.flight; }, set flight(v) { s.flight = v; }, get manualPitchOverride() { return s.manualPitchOverride; }, set manualPitchOverride(v) { s.manualPitchOverride = v; },\n      get disposed() { return s.disposed; }, get rafId() { return s.rafId; }, set rafId(v) { s.rafId = v; }, get contextLost() { return s.contextLost; }, get lastFrameMs() { return s.lastFrameMs; }, set lastFrameMs(v) { s.lastFrameMs = v; },\n      get lastCameraNotifyMs() { return s.lastCameraNotifyMs; }, set lastCameraNotifyMs(v) { s.lastCameraNotifyMs = v; }, get lastIdleRenderMs() { return s.lastIdleRenderMs; }, set lastIdleRenderMs(v) { s.lastIdleRenderMs = v; }, get lastRenderAtMs() { return s.lastRenderAtMs; }, set lastRenderAtMs(v) { s.lastRenderAtMs = v; },\n      get lastFps() { return s.lastFps; }, set lastFps(v) { s.lastFps = v; }, get fpsSamples() { return s.fpsSamples; }, set fpsSamples(v) { s.fpsSamples = v; },\n    };\n  }\n\n  private applyScaleQualityHints(forceIndoor = false): void {\n    applyRuntimeScaleQualityHints(this.ctx(), forceIndoor);\n  }\n\n  setSceneState(input: RuntimeStateSceneInput): void {\n    applyRuntimeSceneState(this.ctx(), input);\n  }\n\n  setActiveFloorLevel(level: number | null): void {\n    const normalized = level === null ? null : Math.round(level);\n    if (this.activeFloorLevel === normalized) return;\n    this.activeFloorLevel = normalized;\n    this.docRevision += 1;\n    this.sceneKey = '';\n    this.renderDirty = true;\n  }\n\n  private applyStyleToMaterials(applyToMultiMap = false): void {\n    applyRuntimeStyleToMaterials(this.ctx(), applyToMultiMap);\n  }\n\n  setFocusTargetMapId(mapId: string | null): void {\n    this.focusTargetMapId = mapId;\n    this.renderDirty = true;\n  }\n\n  isFlightActive(): boolean {\n    return this.flight !== null;\n  }\n\n  getActiveScenePlan(): AtlasWorldScenePlan | null {\n    return this.worldScenePlan;\n  }\n\n  private applyTerraConaWorldOverride(): void {\n    applyRuntimeTerraConaWorldOverride(this.ctx());\n  }\n\n  setTerraConaPresentation(input: {\n    readonly enabled: boolean;\n    readonly settlementCapital?: string | null;\n    readonly buildingEdits?: TerraConaBuildingEditsState | null;\n  }): void {\n    applyRuntimeTerraConaPresentation(this.ctx(), input);\n  }\n\n  getTerraConaBuildingCanvasTransform(\n    buildingId: string,\n  ): { readonly canvasX: number; readonly canvasY: number; readonly canvasZ: number; readonly radius: number } | null {\n    if (this.disposed || !this.terraConaEnabled || !this.terraCona) return null;\n    return this.terraCona.getBuildingCanvasTransform(buildingId);\n  }\n\n  terraConaCanvasPointToWorld(canvasX: number, canvasZ: number): { readonly x: number; readonly z: number } { return this.terraCona ? this.terraCona.canvasPointToWorld(canvasX, canvasZ) : { x: canvasX, z: canvasZ }; }\n  getTerraConaSettlementTransform() { return this.terraCona?.getSettlementTransform() ?? null; }\n  getTerrainWaterLevel(): number | null { const wt = this.worldMaps.length > 0 ? this.multiMap.worldTerrain.getSource() : null; if (wt) return wt.waterLevel; const hf = this.doc?.heightfield && !this.doc.heightfield.biomeOnly ? this.doc.heightfield : null; if (hf) return hf.waterLevel; return this.terraConaEnabled && this.mapScale === 'world' ? 0 : null; }\n  snapTerraConaWorldPointToStreet(worldX: number, worldZ: number) { return this.terraCona?.snapWorldPointToActiveStreet(worldX, worldZ) ?? null; }\n  setTerrainBrushPreview(spec: AtlasThreeTerrainBrushSpec | null): void { setRuntimeTerrainBrushPreview(this.ctx(), spec); }\n  setRoadSplinePreview(spec: AtlasThreeRoadSplinePreviewSpec | null): void { setRuntimeRoadSplinePreview(this.ctx(), spec); }\n  setZonePropPreview(spec: AtlasThreeZonePropPreviewSpec | null): void { setRuntimeZonePropPreview(this.ctx(), spec); }\n\n  getTerraConaBuildingHitById(buildingId: string): TerraConaBuildingPickHit | null {\n    if (this.disposed || !this.terraConaEnabled || !this.terraCona) return null;\n    return this.terraCona.getBuildingHitById(buildingId);\n  }\n\n  setReferenceImagePresentation(input: { readonly layer: AtlasReferenceImageLayer | null | undefined; readonly resolvedUrl: string | null }): void { applyRuntimeReferenceImage(this.ctx(), input); }\n  setTerraConaMapStyle(style: TerraConaMapStyle): void { applyRuntimeTerraConaMapStyle(this.ctx(), style); }\n  getTerraConaMapStyle(): TerraConaMapStyle {\n    return this.terraConaMapStyle;\n  }\n\n\n\n  projectWorldPoints(points: readonly { readonly id: string; readonly x: number; readonly z: number }[]) {\n    return projectRuntimeWorldPoints(this.ctx(), points);\n  }\n\n  getTerraConaStats(): AtlasThreeTerraConaStats {\n    return { ...(this.terraCona?.getStats() ?? EMPTY_TERRA_CONA_STATS), ...this.multiMap.worldTerrain.getPbrStats() };\n  }\n\n  pickTerraConaBuildingAtScreen(px: number, py: number): TerraConaBuildingPickHit | null { return pickRuntimeTerraConaBuilding(this.ctx(), px, py); }\n  setTerraConaBuildingHighlight(kind: 'hover' | 'selected', hit: TerraConaBuildingPickHit | null): void { setRuntimeTerraConaHighlight(this.ctx(), kind, hit); }\n  listTerraConaBuildings(capital?: string): readonly TerraConaBuildingPickHit[] { return listRuntimeTerraConaBuildings(this.ctx(), capital); }\n  projectTerraConaBuildingToScreen(buildingId: string): { readonly px: number; readonly py: number; readonly visible: boolean } | null { return projectRuntimeTerraConaBuilding(this.ctx(), buildingId); }\n  private ensureTerraConaLayer(): void { ensureRuntimeTerraConaLayer(this.ctx()); }\n  setWorldSceneGraph(input: {\n    readonly maps: readonly AtlasWorldSceneMapInput[];\n    readonly sources: readonly AtlasThreeWorldMapSource[];\n  }): void {\n    applyRuntimeWorldSceneGraph(this.ctx(), input);\n  }\n\n  getWorldCameraState(): AtlasWorldCameraState {\n    return createAtlasWorldCameraState({\n      focusWorld: { x: this.view.x, y: this.view.z, z: 0 },\n      span: this.view.span,\n      yawRad: this.view.yawRad,\n      pitchRad: this.view.pitchRad,\n      projection: this.view.mode,\n    });\n  }\n\n  setWorldCameraState(\n    state: AtlasWorldCameraState,\n    animate = false,\n    opts?: { readonly preserveMinSpan?: boolean },\n  ): void {\n    this.setView(\n      {\n        mode: state.projection,\n        x: state.focusWorld.x,\n        z: state.focusWorld.y,\n        span: state.span,\n        yawRad: state.yawRad,\n        pitchRad: state.pitchRad,\n      },\n      animate,\n      opts,\n    );\n  }\n\n\n  panByScreenDelta(deltaPxX: number, deltaPxY: number): AtlasThreeCameraView {\n    return panRuntimeByScreenDelta(this.ctx(), deltaPxX, deltaPxY);\n  }\n\n  orbitByDelta(deltaYawRad: number, deltaPitchRad: number): AtlasThreeCameraView {\n    return orbitRuntimeByDelta(this.ctx(), deltaYawRad, deltaPitchRad);\n  }\n\n  getMultiMapStats(): AtlasThreeMultiMapStats {\n    const stats = this.multiMap.getStats();\n    return {\n      ...stats,\n      clearRootCount: this.clearRootCount,\n    };\n  }\n\n  getView(): AtlasThreeCameraView {\n    return { ...this.view };\n  }\n\n  getTargetView(): AtlasThreeCameraView {\n    return { ...this.targetView };\n  }\n\n  setView(\n    next: Partial<AtlasThreeCameraView>,\n    animate = false,\n    opts?: { readonly manualPitch?: boolean; readonly preserveMinSpan?: boolean; readonly durationMs?: number },\n  ): void {\n    applyRuntimeView(this.ctx(), next, animate, opts);\n  }\n\n  pickWorldPointAtScreen(px: number, py: number) {\n    return pickRuntimeWorldPointAtScreen(this.ctx(), px, py);\n  }\n\n  zoomByFactorAtScreen(factor: number, px: number, py: number): AtlasThreeCameraView {\n    return zoomRuntimeByFactorAtScreen(this.ctx(), factor, px, py);\n  }\n\n  zoomAtScreen(deltaY: number, px: number, py: number): AtlasThreeCameraView {\n    const clampedDelta = Math.max(-240, Math.min(240, Number.isFinite(deltaY) ? deltaY : 0));\n    const factor = Math.exp(clampedDelta * 0.00125);\n    return this.zoomByFactorAtScreen(factor, px, py);\n  }\n\n  /** Smoothly ease yaw (e.g. clicking the compass dial snaps smoothly back to 0° North). */\n  setYawAnimated(yawRad: number): void {\n    this.setView({ yawRad }, true);\n  }\n\n  flyTo(x: number, z: number, span: number): void {\n    this.manualPitchOverride = false;\n    this.setView(\n      {\n        x,\n        z,\n        span,\n        pitchRad: autoAtlasThreePitchForSpan(this.targetView.mode, span),\n      },\n      true,\n    );\n  }\n\n  /** Capture the current WebGL frame as a lightweight JPEG data URL for seamless flight transitions. */\n  captureFrameDataUrl(): string | null {\n    try {\n      if (this.disposed || this.contextLost) return null;\n      if (this.renderDirty || !this.sceneKey) {\n        this.ensureScene();\n      }\n      const w = Math.max(1, this.config.canvas.clientWidth || 1);\n      const h = Math.max(1, this.config.canvas.clientHeight || 1);\n      this.syncActiveCamera(w, h);\n      this.renderer.render(this.scene, this.camera);\n      return this.config.canvas.toDataURL('image/jpeg', 0.84);\n    } catch {\n      return null;\n    }\n  }\n\n\n  frameContentBounds(opts?: { readonly animateFrom?: 'in' | 'out' | null }): void {\n    frameRuntimeContentBounds(this.ctx(), opts);\n  }\n\n  resetCamera(): void {\n    resetRuntimeCamera(this.ctx());\n  }\n\n  setPlacementPreview(preview: { readonly x: number; readonly z: number; readonly y?: number; readonly radius: number; readonly angleDeg: number; readonly widthScale?: number; readonly width?: number; readonly depth?: number } | null): void {\n    setRuntimePlacementPreview(this.ctx(), preview);\n  }\n\n  screenToGround(px: number, py: number, elevationY?: number) {\n    return screenToRuntimeGround(this.ctx(), px, py, elevationY);\n  }\n\n  sampleTerrainElevation(wx: number, wz: number): number {\n    if (this.worldMaps.length > 0 && this.multiMap.worldTerrain.getSource()) return this.multiMap.worldTerrain.sampleElevation(wx, wz);\n    const hf = this.doc?.heightfield && !this.doc.heightfield.biomeOnly ? this.doc.heightfield : null;\n    if (this.terraConaEnabled && this.mapScale === 'world') return sampleTerraConaBaseElevation(wx, wz) + (hf?.deltaMode ? sampleHeightfield(hf, wx, wz) : 0);\n    return hf ? sampleHeightfield(hf, wx, wz) : 0;\n  }\n\n  projectWorldPointToScreen(x: number, z: number, y?: number) {\n    return projectRuntimeWorldPointToScreen(this.ctx(), x, z, y);\n  }\n\n  /** Read-only WebGL renderer identification (hardware vs software labelling, A.3). */\n  getRendererInfo(): AtlasThreeRendererInfo {\n    return readAtlasThreeRendererInfo({\n      renderer: this.renderer,\n      contextLost: this.contextLost,\n      fps: this.lastFps,\n      deepIndoorFocus: this.deepIndoorFocus,\n      mapScale: this.mapScale,\n      look: this.look,\n    });\n  }\n\n  /** Raycast screen pointer against visible transform gizmo axis handles (`x` | `z`). */\n  pickGizmoAxis(px: number, py: number): 'x' | 'z' | null {\n    if (!this.envRig.gizmoGroup.visible || !this.gizmoVisible) return null;\n    const w = this.config.canvas.clientWidth || 1;\n    const h = this.config.canvas.clientHeight || 1;\n    const ndc = new THREE.Vector2((px / w) * 2 - 1, -(py / h) * 2 + 1);\n    this.raycaster.setFromCamera(ndc, this.camera);\n    this.envRig.gizmoGroup.updateMatrixWorld(true);\n    const hits = this.raycaster.intersectObjects([this.envRig.gizmoAxisX, this.envRig.gizmoAxisZ], false);\n    const first = hits[0]?.object;\n    if (first === this.envRig.gizmoAxisX) return 'x';\n    if (first === this.envRig.gizmoAxisZ) return 'z';\n    return null;\n  }\n\n  /** Highlight active gizmo drag axis (`x` | `z` | null). */\n  setActiveGizmoAxis(axis: 'x' | 'z' | null): void {\n    if (this.activeGizmoAxis === axis) return;\n    this.activeGizmoAxis = axis;\n    const matX = this.envRig.gizmoAxisX.material;\n    const matZ = this.envRig.gizmoAxisZ.material;\n    if (matX instanceof THREE.MeshBasicMaterial) {\n      matX.color.setHex(axis === 'x' ? 0xfbbf24 : 0xf59e0b);\n      matX.opacity = axis === 'z' ? 0.45 : 0.96;\n    }\n    if (matZ instanceof THREE.MeshBasicMaterial) {\n      matZ.color.setHex(axis === 'z' ? 0x22d3ee : 0x06b6d4);\n      matZ.opacity = axis === 'x' ? 0.45 : 0.96;\n    }\n    this.renderDirty = true;\n  }\n\n  getLodTier(): AtlasGeometryLodTier {\n    return this.lodTier;\n  }\n\n  private getActivePickables(): THREE.Object3D[] {\n    if (this.worldMaps.length > 0) {\n      return [...this.multiMap.getAllPickables()];\n    }\n    return this.pickables.filter((obj) => obj.visible);\n  }\n\n  /**\n   * Project a live Multi-Map / local feature id to canvas pixels from its pickable\n   * mesh/instance world center (not a flat ground estimate). Elevated indoor props\n   * (e.g. `g.tav.table`) miss ground-plane projectWorldPointToScreen on software GL.\n   */\n  projectFeatureIdToScreen(\n    featureId: string,\n  ): { readonly px: number; readonly py: number; readonly visible: boolean; readonly y: number } | null {\n    return projectAtlasThreeFeatureIdToScreen({\n      featureId,\n      allPickables: this.getActivePickables(),\n      projectWorldPointToScreen: (x, z, elevationY) => this.projectWorldPointToScreen(x, z, elevationY),\n    });\n  }\n\n  /** Raycast screen coordinates to canonical feature ID (tokens -> doors -> objects -> terrain/floors). */\n  pickCanonicalId(px: number, py: number): string | null {\n    return pickAtlasThreeCanonicalId({\n      px,\n      py,\n      clientWidth: this.config.canvas.clientWidth,\n      clientHeight: this.config.canvas.clientHeight,\n      raycaster: this.raycaster,\n      camera: this.camera,\n      allPickables: this.getActivePickables(),\n      doc: this.doc,\n      hasWorldMaps: this.worldMaps.length > 0,\n      worldSources: this.worldSources,\n    });\n  }\n\n  getRenderedIds(): string[] {\n    if (this.worldMaps.length > 0) {\n      return this.multiMap.getRenderedIds();\n    }\n    return [...(this.plan?.ids ?? [])].sort();\n  }\n\n  private updateStreamingAuthScopeKey(): void {\n    updateRuntimeStreamingAuthScopeKey(this.ctx());\n  }\n\n  setStreamingAuthScope(input: {\n    readonly worldId?: string;\n    readonly ownerId?: string | null;\n    readonly sagaPublicId?: string | null;\n    readonly isPlayerView?: boolean;\n  }): void {\n    applyRuntimeStreamingAuthScope(this.ctx(), input);\n  }\n\n  getStats(): {\n    readonly calls: number;\n    readonly triangles: number;\n    readonly geometries: number;\n    readonly textures: number;\n    readonly contextLost: boolean;\n    readonly rooms: number;\n    readonly clearRootCount: number;\n    readonly activeMapCount: number;\n    readonly lodTier: AtlasGeometryLodTier;\n    readonly scatterInstances: number;\n    readonly cameraMode: AtlasThreeCameraMode;\n    readonly pitchRad: number;\n    readonly yawRad: number;\n    readonly fogExpDensity: number;\n    readonly shadowHalf: number;\n    readonly visibleGroundSpanWu: number;\n  } {\n    return {\n      calls: this.contextLost ? 0 : this.renderer.info.render.calls,\n      triangles: this.contextLost ? 0 : this.renderer.info.render.triangles,\n      geometries: this.contextLost ? 0 : this.renderer.info.memory.geometries,\n      textures: this.contextLost ? 0 : this.renderer.info.memory.textures,\n      contextLost: this.contextLost,\n      rooms: this.doc?.rooms.length ?? 0,\n      clearRootCount: this.clearRootCount,\n      activeMapCount: this.worldMaps.length > 0 ? this.multiMap.getStats().groupCount : 1,\n      lodTier: this.lodTier,\n      scatterInstances:\n        this.worldMaps.length > 0 ? this.multiMap.getScatterCount() : this.scatterInstanceCount,\n      cameraMode: this.view.mode,\n      pitchRad: this.view.pitchRad,\n      yawRad: this.view.yawRad,\n      fogExpDensity: this.lightingCache.lastFogExpDensity,\n      shadowHalf: this.lightingCache.lastShadowHalf,\n      visibleGroundSpanWu: this.lightingCache.lastVisibleGroundSpanWu,\n    };\n  }\n\n  getAtmosphereStats(): AtlasThreeAtmosphereStats {\n    return buildAtlasThreeAtmosphereStats({\n      cachedSpec: this.lightingCache.lastAtmosphereSpec,\n      atmosphereState: this.atmosphereState,\n      lightingMode: this.lightingMode,\n      presetId: this.presetId,\n      seed: this.seed,\n      indoor: this.deepIndoorFocus || this.look === 'indoor' || this.mapScale === 'interior',\n      isTopDown: this.view.mode === 'ortho-topdown',\n      lastFogExpDensity: this.lightingCache.lastFogExpDensity,\n      rain: this.rainSystem.getStats(),\n    });\n  }\n\n  getStreamingStats(): AtlasThreeStreamingStats {\n    return buildAtlasThreeStreamingStats({\n      presetId: this.presetId,\n      worldMapCount: this.worldMaps.length,\n      authScopeKey: this.streamingAuthScopeKey,\n      multiMapStats: this.multiMap.getStats(),\n      contextLost: this.contextLost,\n      renderTriangles: this.renderer.info.render.triangles,\n    });\n  }\n\n  getMaterialKitStats(): AtlasThreeMaterialKitStats {\n    return this.materialKit.getStats();\n  }\n\n  private getMaterial(key: AtlasThreeSurfaceKey, seedOverride?: string): THREE.Material {\n    return resolveRuntimeMaterial(this.ctx(), key, seedOverride);\n  }\n\n  private clearRoot(): void {\n    clearRuntimeRoot(this.ctx());\n  }\n\n  private computeEffectiveLodSpan() {\n    return computeRuntimeEffectiveLodSpan(this.ctx());\n  }\n\n  private applyLodTierVisibility(): void {\n    applyRuntimeLodTierVisibility(this.ctx());\n  }\n\n  private ensureScene(dtSec?: number): void {\n    if (this.worldMaps.length > 0) {\n      ensureRuntimeMultiMapScene(this.ctx(), dtSec);\n      return;\n    }\n    this.root.visible = true;\n    this.multiMap.rootGroup.visible = false;\n    const mmStats = this.multiMap.getStats();\n    if (\n      mmStats.groupCount > 0 ||\n      mmStats.terrain.enabled ||\n      mmStats.terrain.chunkCount > 0 ||\n      mmStats.terrain.cache.cachedCount > 0\n    ) {\n      this.rainSystem.releaseGpuResources();\n      this.multiMap.releaseSceneResources();\n      this.needReapplyTerraConaOverride = true;\n    }\n    if (this.deepIndoorFocus) {\n      this.deepIndoorFocus = false;\n      this.applyScaleQualityHints(false);\n    }\n    if (!this.doc) return;\n    const autoCutaway = this.mapScale === 'settlement' && this.view.span < 58;\n    const effectiveHideRoofs = this.hideRoofs || autoCutaway;\n    const key = `${this.docRevision}|${this.presetId}|${effectiveHideRoofs ? 'cut' : 'full'}|f${this.activeFloorLevel ?? 'all'}|p${this.isPlayerView ? 1 : 0}|${this.streamingAuthScopeKey}`;\n    if (key === this.sceneKey && this.plan) return;\n    ensureRuntimeSingleDocScene(this.ctx(), key, effectiveHideRoofs);\n  }\n\n  private updateSelectionGizmo(): void {\n    updateAtlasThreeSelectionGizmo({\n      gizmoGroup: this.envRig.gizmoGroup,\n      selectionRing: this.envRig.selectionRing,\n      gizmoAxisX: this.envRig.gizmoAxisX,\n      gizmoAxisZ: this.envRig.gizmoAxisZ,\n      gizmoVisible: this.gizmoVisible,\n      selectedId: this.selectedId,\n      terraConaEnabled: this.terraConaEnabled,\n      selectedTerraConaBuildingId: this.selectedTerraConaBuildingId,\n      terraCona: this.terraCona,\n      doc: this.doc,\n      activeFloorLevel: this.activeFloorLevel,\n    });\n  }\n\n  private syncActiveCamera(w: number, h: number) {\n    return syncRuntimeActiveCamera(this.ctx(), w, h);\n  }\n\n  private syncCameraAndLighting(w: number, h: number, elapsedSec: number): void {\n    syncRuntimeCameraAndLighting(this.ctx(), w, h, elapsedSec);\n  }\n\n  private emitProjectedPins(w: number, h: number): void {\n    emitRuntimeProjectedPins(this.ctx(), w, h);\n  }\n\n  private startLoop(): void {\n    const tick = (now: number) => {\n      if (this.disposed) return;\n      this.rafId = window.requestAnimationFrame(tick);\n      stepRuntimeFrame(this.ctx(), now);\n    };\n    this.rafId = window.requestAnimationFrame(tick);\n  }\n\n  setAudioMuted(muted: boolean): void { this.fx.setAudioMuted(muted); }\n  setAudioMasterVolume(volume: number): void { this.fx.setAudioMasterVolume(volume); } getAudioState() { return this.fx.getAudioState(); }\n  applySolavisStage(stage: import('../../solavis-engine').SolavisStageSnapshot): void { this.fx.applySolavisStage(stage, this.camera); }\n  dispose(): void {\n    if (this.disposed) return;\n    this.disposed = true;\n    window.cancelAnimationFrame(this.rafId);\n    this.config.canvas.removeEventListener('webglcontextlost', this.onContextLostListener);\n    this.config.canvas.removeEventListener('webglcontextrestored', this.onContextRestoredListener);\n    this.rainSystem.dispose();\n    this.referenceImageLayer.dispose();\n    this.scene.remove(this.referenceImageLayer.group);\n    this.multiMap.dispose();\n    if (this.terraCona) {\n      this.scene.remove(this.terraCona.group);\n      this.terraCona.dispose();\n      this.terraConaBuildingEdits = null;\n      this.terraCona = null;\n    }\n    this.selectedTerraConaBuildingId = null;\n    this.setActiveGizmoAxis(null);\n    this.envRig.gizmoGroup.visible = false;\n    this.clearRoot();\n    this.worldSources.clear();\n    for (const mat of this.interiorPbrMaterials.values()) mat.dispose();\n    this.interiorPbrMaterials.clear();\n    this.interiorPbrCache.dispose();\n    unregisterSolavisKtx2Renderer(this.renderer);\n    this.fx.dispose();\n    this.materialKit.dispose();\n    disposeAtlasThreeEnvironmentRig(this.envRig);\n    if (this.sun.shadow.map) {\n      this.sun.shadow.map.dispose();\n      this.sun.shadow.map = null;\n    }\n    this.sun.dispose();\n    this.hemi.dispose();\n    this.fill.dispose();\n    this.solavisEngine.dispose({ forceContextLoss: true });\n  }\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-scene-scatter.ts",
@@ -14037,19 +14026,19 @@
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
       "line": 16,
-      "endLine": 55,
-      "text": "export function buildTerraConaWorldRoadsGroup(input: {\n  readonly cameraX: number;\n  readonly cameraZ: number;\n  readonly reachWu: number;\n  readonly presetId: 'high' | 'balanced' | 'lite';\n  readonly sampleY: (wx: number, wz: number) => number;\n  readonly pbrMapCache?: AtlasThreePbrMapCache;\n}): THREE.Group | null {\n  const network = getTerraConaWorldRoadNetwork();\n  const r = input.reachWu * 1.15;\n  const cx = input.cameraX;\n  const cz = input.cameraZ;\n\n  const visibleRoads = network.roads.filter(\n    (rd) =>\n      !(cx < rd.minX - r || cx > rd.maxX + r || cz < rd.minZ - r || cz > rd.maxZ + r) &&\n      (input.presetId !== 'lite' || rd.tier !== 'village_track'),\n  );\n  const visibleBridges: WorldBridgePlacement[] = network.bridges.filter(\n    (b) => Math.hypot(b.x - cx, b.z - cz) <= r,\n  );\n  const visibleFarmlands =\n    input.presetId === 'lite'\n      ? []\n      : network.farmlands.filter((f) => Math.hypot(f.x - cx, f.z - cz) <= r);\n\n  const needsCobble =\n    visibleRoads.some((rd) => rd.tier === 'imperial_trade') || visibleBridges.length > 0;\n  const cobbleSet = needsCobble ? input.pbrMapCache?.loadSet('cobble') : undefined;\n\n  return buildSolavisWorldRoadsGroup({\n    roads: visibleRoads,\n    bridges: visibleBridges,\n    farmlands: visibleFarmlands,\n    castBridgeShadows: input.presetId === 'high',\n    sampleY: input.sampleY,\n    cobbleTexture: cobbleSet?.diff ?? null,\n    groupName: 'atlas3:terra-cona-world-roads',\n  });\n}"
+      "endLine": 73,
+      "text": "export function buildTerraConaWorldRoadsGroup(input: {\n  readonly cameraX: number;\n  readonly cameraZ: number;\n  readonly reachWu: number;\n  readonly presetId: 'high' | 'balanced' | 'lite';\n  readonly sampleY: (wx: number, wz: number) => number;\n  readonly pbrMapCache?: AtlasThreePbrMapCache;\n}): THREE.Group | null {\n  const network = getTerraConaWorldRoadNetwork();\n  const r = input.reachWu * 1.15;\n  const cx = input.cameraX;\n  const cz = input.cameraZ;\n\n  const visibleRoads = network.roads.filter(\n    (rd) =>\n      !(cx < rd.minX - r || cx > rd.maxX + r || cz < rd.minZ - r || cz > rd.maxZ + r) &&\n      (input.presetId !== 'lite' || rd.tier !== 'village_track'),\n  );\n  const visibleBridges: WorldBridgePlacement[] = network.bridges.filter(\n    (b) => Math.hypot(b.x - cx, b.z - cz) <= r,\n  );\n  const visibleFarmlands =\n    input.presetId === 'lite'\n      ? []\n      : network.farmlands.filter((f) => Math.hypot(f.x - cx, f.z - cz) <= r);\n\n  const needsCobble =\n    visibleRoads.some((rd) => rd.tier === 'imperial_trade') || visibleBridges.length > 0;\n  const cobbleSet = needsCobble ? input.pbrMapCache?.loadSet('cobble') : undefined;\n\n  const group = buildSolavisWorldRoadsGroup({\n    roads: visibleRoads,\n    bridges: visibleBridges,\n    farmlands: visibleFarmlands,\n    castBridgeShadows: input.presetId === 'high',\n    sampleY: input.sampleY,\n    cobbleTexture: cobbleSet?.diff ?? null,\n    groupName: 'atlas3:terra-cona-world-roads',\n  });\n  const cache = input.pbrMapCache;\n  if (group && cache && cobbleSet) {\n    const placeholder = cobbleSet.diff;\n    // KTX2 workshop loads swap the placeholder texture after the road materials copied it.\n    cache.watchSet('cobble', () => {\n      const ready = cache.loadSet('cobble');\n      if (!ready) return;\n      group.traverse((obj) => {\n        const material = (obj as THREE.Mesh).material;\n        if (!material || Array.isArray(material)) return;\n        const standard = material as THREE.MeshStandardMaterial;\n        if (standard.map !== placeholder && standard.map !== ready.diff) return;\n        standard.map = ready.diff;\n        standard.needsUpdate = true;\n      });\n    });\n  }\n  return group;\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 57,
-      "endLine": 62,
+      "line": 75,
+      "endLine": 80,
       "text": "export function buildTerraConaShrubsMesh(\n  shrubs: readonly WorldShrubScatterItem[],\n  sampleY: (wx: number, wz: number) => number,\n): THREE.InstancedMesh | null {\n  return buildSolavisShrubsMesh(shrubs, sampleY, 'atlas3:terra-cona-edge-shrubs');\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 64,
-      "endLine": 66,
+      "line": 82,
+      "endLine": 84,
       "text": "export function disposeTerraConaForestGroup(group: THREE.Group | null): void {\n  disposeSolavisWorldRoadsGroup(group);\n}"
     },
     {
@@ -17553,155 +17542,127 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 49,
-      "endLine": 54,
-      "name": "setAtlasPbrKtx2Renderer",
-      "text": "export function setAtlasPbrKtx2Renderer(renderer: THREE.WebGLRenderer | null): void {\n  if (sharedKtx2Renderer !== renderer) {\n    sharedKtx2Renderer = renderer;\n    sharedKtx2LoaderPromise = null;\n  }\n}"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 56,
-      "endLine": 70,
-      "name": "getSharedKtx2Loader",
-      "text": "function getSharedKtx2Loader(transcoderPath: string): Promise<Ktx2LoaderLike | null> {\n  if (!sharedKtx2Renderer) return Promise.resolve(null);\n  if (!sharedKtx2LoaderPromise) {\n    const renderer = sharedKtx2Renderer;\n    sharedKtx2LoaderPromise = import('three/examples/jsm/loaders/KTX2Loader.js')\n      .then((mod) => {\n        const loader: Ktx2LoaderLike = new mod.KTX2Loader();\n        loader.setTranscoderPath(transcoderPath);\n        loader.detectSupport(renderer);\n        return loader;\n      })\n      .catch(() => null);\n  }\n  return sharedKtx2LoaderPromise;\n}"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 61,
-      "endLine": 66,
-      "name": "callback",
-      "text": "(mod) => {\n        const loader: Ktx2LoaderLike = new mod.KTX2Loader();\n        loader.setTranscoderPath(transcoderPath);\n        loader.detectSupport(renderer);\n        return loader;\n      }"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 67,
-      "endLine": 67,
-      "name": "callback",
-      "text": "() => null"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 72,
-      "endLine": 102,
+      "line": 43,
+      "endLine": 73,
       "name": "resolveWorkshopOverride",
       "text": "function resolveWorkshopOverride(): PbrWorkshopOverride | null {\n  if (typeof window === 'undefined') return null;\n  try {\n    const params = new URLSearchParams(window.location.search);\n    let stored: Record<string, string> | null = null;\n    try {\n      const raw = window.sessionStorage?.getItem('sagatree:pbr-workshop');\n      if (raw) stored = JSON.parse(raw) as Record<string, string>;\n    } catch {\n      stored = null;\n    }\n    const rawDir = (params.get('pbrWorkshopDir') ?? stored?.dir ?? '').trim();\n    if (!rawDir) return null;\n    if (!/^\\/(assets|workshop-assets)\\/[a-zA-Z0-9/_-]+$/.test(rawDir)) return null;\n    const rawFmt = (params.get('pbrWorkshopFormat') ?? stored?.format ?? '').trim().toLowerCase();\n    const format: 'webp' | 'ktx2' = rawFmt === 'ktx2' ? 'ktx2' : 'webp';\n    const rawRock = (params.get('pbrWorkshopRockKey') ?? stored?.rockKey ?? '').trim() || 'rock';\n    const rockKey = /^[a-z0-9_-]+$/.test(rawRock) ? rawRock : 'rock';\n    const rawTranscoder = (params.get('pbrWorkshopTranscoder') ?? stored?.transcoderPath ?? '').trim() || '/basis/';\n    const transcoderPath = /^\\/[a-zA-Z0-9/_-]+\\/$/.test(rawTranscoder) ? rawTranscoder : '/basis/';\n    return {\n      dir: rawDir.replace(/\\/+$/, ''),\n      format,\n      rockKey,\n      transcoderPath,\n      kinds: new Set<AtlasCc0PbrKind>(['cobble', 'rock', 'forest']),\n    };\n  } catch {\n    return null;\n  }\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 111,
-      "endLine": 113,
+      "line": 82,
+      "endLine": 84,
       "name": "canLoadBrowserTextures",
       "text": "function canLoadBrowserTextures(): boolean {\n  return typeof window !== 'undefined' && typeof Image !== 'undefined';\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 115,
-      "endLine": 127,
+      "line": 86,
+      "endLine": 98,
       "name": "configureTexture",
       "text": "function configureTexture<T extends THREE.Texture>(tex: T, srgb: boolean, anisotropy: number): T {\n  tex.wrapS = THREE.RepeatWrapping;\n  tex.wrapT = THREE.RepeatWrapping;\n  tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;\n  tex.anisotropy = anisotropy;\n  if (!(tex instanceof THREE.CompressedTexture)) {\n    tex.generateMipmaps = true;\n  }\n  tex.minFilter = THREE.LinearMipmapLinearFilter;\n  tex.magFilter = THREE.LinearFilter;\n  tex.needsUpdate = true;\n  return tex;\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 144,
-      "endLine": 258,
+      "line": 115,
+      "endLine": 229,
       "name": "loadSet",
-      "text": "loadSet(kind: AtlasCc0PbrKind, onReady?: () => void): AtlasCc0PbrMaps | null {\n    if (this.disposed || !this.loader) return null;\n    const existing = this.cache.get(kind);\n    if (existing) {\n      if (existing.ready) {\n        onReady?.();\n      } else if (onReady && !existing.pending.failed) {\n        existing.pending.callbacks.push(onReady);\n      }\n      return existing.maps;\n    }\n\n    const pending: CachedEntry['pending'] = {\n      remaining: 3,\n      failed: false,\n      callbacks: onReady ? [onReady] : [],\n    };\n    const settle = (ok: boolean): void => {\n      if (this.disposed) return;\n      if (!ok) {\n        pending.failed = true;\n        pending.callbacks.length = 0;\n        const failedEntry = this.cache.get(kind);\n        if (failedEntry && failedEntry.pending === pending) {\n          this.retiredTextures.push(failedEntry.maps.diff, failedEntry.maps.nor, failedEntry.maps.rough);\n          this.cache.delete(kind);\n        }\n        return;\n      }\n      pending.remaining -= 1;\n      if (pending.remaining <= 0 && !pending.failed) {\n        const current = this.cache.get(kind);\n        if (current) current.ready = true;\n        const cbs = pending.callbacks.splice(0, pending.callbacks.length);\n        for (const cb of cbs) cb();\n        const listeners = current?.listeners.splice(0, current.listeners.length) ?? [];\n        for (const listener of listeners) listener();\n      }\n    };\n\n    const override = resolveWorkshopOverride();\n    const useOverride = Boolean(override && override.kinds.has(kind));\n    const filePrefix = useOverride && kind === 'rock' && override ? override.rockKey : kind;\n    const base = useOverride && override ? `${override.dir}/${filePrefix}` : `/assets/atlas/pbr/${kind}`;\n\n    if (useOverride && override?.format === 'ktx2') {\n      const placeholder = (): THREE.DataTexture =>\n        configureTexture(\n          new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat),\n          false,\n          this.anisotropy,\n        );\n      const maps: AtlasCc0PbrMaps = {\n        diff: placeholder(),\n        nor: placeholder(),\n        rough: placeholder(),\n      };\n      const created = { maps, pending, ready: false, listeners: [] as Array<() => void> };\n      this.cache.set(kind, created);\n      this.attachEarlyListeners(kind, created);\n\n      void getSharedKtx2Loader(override.transcoderPath).then((ktx2) => {\n        if (this.disposed) return;\n        if (!ktx2) {\n          settle(false);\n          return;\n        }\n        const channels: ReadonlyArray<readonly ['diff' | 'nor' | 'rough', boolean]> = [\n          ['diff', true],\n          ['nor', false],\n          ['rough', false],\n        ];\n        for (const [ch, srgb] of channels) {\n          ktx2.load(\n            `${base}_${ch}.ktx2`,\n            (tex) => {\n              if (this.disposed) {\n                tex.dispose();\n                return;\n              }\n              const old = maps[ch];\n              this.retiredTextures.push(old);\n              maps[ch] = configureTexture(tex, srgb, this.anisotropy);\n              settle(true);\n            },\n            undefined,\n            () => settle(false),\n          );\n        }\n      });\n      return maps;\n    }\n\n    const diff = configureTexture(\n      this.loader.load(`${base}_diff.webp`, () => settle(true), undefined, () => settle(false)),\n      true,\n      this.anisotropy,\n    );\n    const nor = configureTexture(\n      this.loader.load(`${base}_nor.webp`, () => settle(true), undefined, () => settle(false)),\n      false,\n      this.anisotropy,\n    );\n    const rough = configureTexture(\n      this.loader.load(`${base}_rough.webp`, () => settle(true), undefined, () => settle(false)),\n      false,\n      this.anisotropy,\n    );\n\n    const maps: AtlasCc0PbrMaps = { diff, nor, rough };\n    const created = { maps, pending, ready: false, listeners: [] as Array<() => void> };\n      this.cache.set(kind, created);\n      this.attachEarlyListeners(kind, created);\n    return maps;\n  }"
+      "text": "loadSet(kind: AtlasCc0PbrKind, onReady?: () => void): AtlasCc0PbrMaps | null {\n    if (this.disposed || !this.loader) return null;\n    const existing = this.cache.get(kind);\n    if (existing) {\n      if (existing.ready) {\n        onReady?.();\n      } else if (onReady && !existing.pending.failed) {\n        existing.pending.callbacks.push(onReady);\n      }\n      return existing.maps;\n    }\n\n    const pending: CachedEntry['pending'] = {\n      remaining: 3,\n      failed: false,\n      callbacks: onReady ? [onReady] : [],\n    };\n    const settle = (ok: boolean): void => {\n      if (this.disposed) return;\n      if (!ok) {\n        pending.failed = true;\n        pending.callbacks.length = 0;\n        const failedEntry = this.cache.get(kind);\n        if (failedEntry && failedEntry.pending === pending) {\n          this.retiredTextures.push(failedEntry.maps.diff, failedEntry.maps.nor, failedEntry.maps.rough);\n          this.cache.delete(kind);\n        }\n        return;\n      }\n      pending.remaining -= 1;\n      if (pending.remaining <= 0 && !pending.failed) {\n        const current = this.cache.get(kind);\n        if (current) current.ready = true;\n        const cbs = pending.callbacks.splice(0, pending.callbacks.length);\n        for (const cb of cbs) cb();\n        const listeners = current?.listeners.splice(0, current.listeners.length) ?? [];\n        for (const listener of listeners) listener();\n      }\n    };\n\n    const override = resolveWorkshopOverride();\n    const useOverride = Boolean(override && override.kinds.has(kind));\n    const filePrefix = useOverride && kind === 'rock' && override ? override.rockKey : kind;\n    const base = useOverride && override ? `${override.dir}/${filePrefix}` : `/assets/atlas/pbr/${kind}`;\n\n    if (useOverride && override?.format === 'ktx2') {\n      const placeholder = (): THREE.DataTexture =>\n        configureTexture(\n          new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat),\n          false,\n          this.anisotropy,\n        );\n      const maps: AtlasCc0PbrMaps = {\n        diff: placeholder(),\n        nor: placeholder(),\n        rough: placeholder(),\n      };\n      const created = { maps, pending, ready: false, listeners: [] as Array<() => void> };\n      this.cache.set(kind, created);\n      this.attachEarlyListeners(kind, created);\n\n      void getSolavisKtx2Loader(override.transcoderPath).then((ktx2) => {\n        if (this.disposed) return;\n        if (!ktx2) {\n          settle(false);\n          return;\n        }\n        const channels: ReadonlyArray<readonly ['diff' | 'nor' | 'rough', boolean]> = [\n          ['diff', true],\n          ['nor', false],\n          ['rough', false],\n        ];\n        for (const [ch, srgb] of channels) {\n          ktx2.load(\n            `${base}_${ch}.ktx2`,\n            (tex) => {\n              if (this.disposed) {\n                tex.dispose();\n                return;\n              }\n              const old = maps[ch];\n              this.retiredTextures.push(old);\n              maps[ch] = configureTexture(tex, srgb, this.anisotropy);\n              settle(true);\n            },\n            undefined,\n            () => settle(false),\n          );\n        }\n      });\n      return maps;\n    }\n\n    const diff = configureTexture(\n      this.loader.load(`${base}_diff.webp`, () => settle(true), undefined, () => settle(false)),\n      true,\n      this.anisotropy,\n    );\n    const nor = configureTexture(\n      this.loader.load(`${base}_nor.webp`, () => settle(true), undefined, () => settle(false)),\n      false,\n      this.anisotropy,\n    );\n    const rough = configureTexture(\n      this.loader.load(`${base}_rough.webp`, () => settle(true), undefined, () => settle(false)),\n      false,\n      this.anisotropy,\n    );\n\n    const maps: AtlasCc0PbrMaps = { diff, nor, rough };\n    const created = { maps, pending, ready: false, listeners: [] as Array<() => void> };\n      this.cache.set(kind, created);\n      this.attachEarlyListeners(kind, created);\n    return maps;\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 161,
-      "endLine": 182,
+      "line": 132,
+      "endLine": 153,
       "name": "settle",
       "text": "(ok: boolean): void => {\n      if (this.disposed) return;\n      if (!ok) {\n        pending.failed = true;\n        pending.callbacks.length = 0;\n        const failedEntry = this.cache.get(kind);\n        if (failedEntry && failedEntry.pending === pending) {\n          this.retiredTextures.push(failedEntry.maps.diff, failedEntry.maps.nor, failedEntry.maps.rough);\n          this.cache.delete(kind);\n        }\n        return;\n      }\n      pending.remaining -= 1;\n      if (pending.remaining <= 0 && !pending.failed) {\n        const current = this.cache.get(kind);\n        if (current) current.ready = true;\n        const cbs = pending.callbacks.splice(0, pending.callbacks.length);\n        for (const cb of cbs) cb();\n        const listeners = current?.listeners.splice(0, current.listeners.length) ?? [];\n        for (const listener of listeners) listener();\n      }\n    }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 190,
-      "endLine": 195,
+      "line": 161,
+      "endLine": 166,
       "name": "placeholder",
       "text": "(): THREE.DataTexture =>\n        configureTexture(\n          new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat),\n          false,\n          this.anisotropy,\n        )"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 205,
-      "endLine": 233,
+      "line": 176,
+      "endLine": 204,
       "name": "callback",
       "text": "(ktx2) => {\n        if (this.disposed) return;\n        if (!ktx2) {\n          settle(false);\n          return;\n        }\n        const channels: ReadonlyArray<readonly ['diff' | 'nor' | 'rough', boolean]> = [\n          ['diff', true],\n          ['nor', false],\n          ['rough', false],\n        ];\n        for (const [ch, srgb] of channels) {\n          ktx2.load(\n            `${base}_${ch}.ktx2`,\n            (tex) => {\n              if (this.disposed) {\n                tex.dispose();\n                return;\n              }\n              const old = maps[ch];\n              this.retiredTextures.push(old);\n              maps[ch] = configureTexture(tex, srgb, this.anisotropy);\n              settle(true);\n            },\n            undefined,\n            () => settle(false),\n          );\n        }\n      }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 219,
-      "endLine": 228,
+      "line": 190,
+      "endLine": 199,
       "name": "callback",
       "text": "(tex) => {\n              if (this.disposed) {\n                tex.dispose();\n                return;\n              }\n              const old = maps[ch];\n              this.retiredTextures.push(old);\n              maps[ch] = configureTexture(tex, srgb, this.anisotropy);\n              settle(true);\n            }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 230,
-      "endLine": 230,
+      "line": 201,
+      "endLine": 201,
+      "name": "callback",
+      "text": "() => settle(false)"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
+      "line": 209,
+      "endLine": 209,
+      "name": "callback",
+      "text": "() => settle(true)"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
+      "line": 209,
+      "endLine": 209,
+      "name": "callback",
+      "text": "() => settle(false)"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
+      "line": 214,
+      "endLine": 214,
+      "name": "callback",
+      "text": "() => settle(true)"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
+      "line": 214,
+      "endLine": 214,
+      "name": "callback",
+      "text": "() => settle(false)"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
+      "line": 219,
+      "endLine": 219,
+      "name": "callback",
+      "text": "() => settle(true)"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
+      "line": 219,
+      "endLine": 219,
       "name": "callback",
       "text": "() => settle(false)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
       "line": 238,
-      "endLine": 238,
-      "name": "callback",
-      "text": "() => settle(true)"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 238,
-      "endLine": 238,
-      "name": "callback",
-      "text": "() => settle(false)"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 243,
-      "endLine": 243,
-      "name": "callback",
-      "text": "() => settle(true)"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 243,
-      "endLine": 243,
-      "name": "callback",
-      "text": "() => settle(false)"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 248,
-      "endLine": 248,
-      "name": "callback",
-      "text": "() => settle(true)"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 248,
-      "endLine": 248,
-      "name": "callback",
-      "text": "() => settle(false)"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 267,
-      "endLine": 281,
+      "endLine": 252,
       "name": "watchSet",
       "text": "watchSet(kind: AtlasCc0PbrKind, listener: () => void): void {\n    const entry = this.cache.get(kind);\n    if (!entry) {\n      const queued = this.earlyListeners.get(kind) ?? [];\n      queued.push(listener);\n      this.earlyListeners.set(kind, queued);\n      return;\n    }\n    if (entry.pending.failed) return;\n    if (entry.ready) {\n      listener();\n      return;\n    }\n    entry.listeners.push(listener);\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 294,
-      "endLine": 296,
+      "line": 265,
+      "endLine": 267,
       "name": "isReady",
       "text": "isReady(kind: AtlasCc0PbrKind): boolean {\n    return this.cache.get(kind)?.ready === true;\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
-      "line": 298,
-      "endLine": 309,
+      "line": 269,
+      "endLine": 280,
       "name": "dispose",
       "text": "dispose(): void {\n    this.disposed = true;\n    for (const entry of this.cache.values()) {\n      entry.pending.callbacks.length = 0;\n      entry.maps.diff.dispose();\n      entry.maps.nor.dispose();\n      entry.maps.rough.dispose();\n    }\n    this.cache.clear();\n    for (const tex of this.retiredTextures) tex.dispose();\n    this.retiredTextures.length = 0;\n  }"
     },
@@ -18485,9 +18446,9 @@
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts",
       "line": 398,
-      "endLine": 439,
+      "endLine": 449,
       "name": "resolveRuntimeMaterial",
-      "text": "export function resolveRuntimeMaterial(\n  ctx: RuntimeStateContext,\n    key: AtlasThreeSurfaceKey,\n    seedOverride?: string,\n  ): THREE.MeshStandardMaterial {\n    if (ctx.presetId !== 'lite') {\n      const cc0Kind =\n        key === 'floor-wood'\n          ? 'wood'\n          : key === 'floor-stone' ||\n              key === 'floor-cobble' ||\n              key === 'floor-dungeon-moss' ||\n              key === 'floor-dungeon-basalt' ||\n              key === 'floor-dungeon-frost'\n            ? 'cobble'\n            : null;\n      if (cc0Kind) {\n        const cached = ctx.interiorPbrMaterials.get(key);\n        if (cached) return cached;\n        const maps = ctx.interiorPbrCache.loadSet(cc0Kind, () => {\n          ctx.renderDirty = true;\n        });\n        if (maps) {\n          const spec = ATLAS_THREE_SURFACES[key];\n          const mat = new THREE.MeshStandardMaterial({\n            map: maps.diff,\n            normalMap: maps.nor,\n            roughnessMap: maps.rough,\n            normalScale: new THREE.Vector2(spec.normalScale, spec.normalScale),\n            color: key === 'floor-wood' ? '#d8b48c' : spec.color,\n            roughness: spec.roughness,\n            metalness: 0.0,\n          });\n          ctx.interiorPbrMaterials.set(key, mat);\n          return mat;\n        }\n      }\n    }\n    return ctx.materialKit.getSurfaceMaterial(key, ATLAS_THREE_SURFACES[key], {\n      seed: seedOverride ?? ctx.seed,\n    });\n  }"
+      "text": "export function resolveRuntimeMaterial(\n  ctx: RuntimeStateContext,\n    key: AtlasThreeSurfaceKey,\n    seedOverride?: string,\n  ): THREE.MeshStandardMaterial {\n    if (ctx.presetId !== 'lite') {\n      const cc0Kind =\n        key === 'floor-wood'\n          ? 'wood'\n          : key === 'floor-stone' ||\n              key === 'floor-cobble' ||\n              key === 'floor-dungeon-moss' ||\n              key === 'floor-dungeon-basalt' ||\n              key === 'floor-dungeon-frost'\n            ? 'cobble'\n            : null;\n      if (cc0Kind) {\n        const cached = ctx.interiorPbrMaterials.get(key);\n        if (cached) return cached;\n        const maps = ctx.interiorPbrCache.loadSet(cc0Kind, () => {\n          ctx.renderDirty = true;\n        });\n        if (maps) {\n          const spec = ATLAS_THREE_SURFACES[key];\n          const mat = new THREE.MeshStandardMaterial({\n            map: maps.diff,\n            normalMap: maps.nor,\n            roughnessMap: maps.rough,\n            normalScale: new THREE.Vector2(spec.normalScale, spec.normalScale),\n            color: key === 'floor-wood' ? '#d8b48c' : spec.color,\n            roughness: spec.roughness,\n            metalness: 0.0,\n          });\n          ctx.interiorPbrMaterials.set(key, mat);\n          // KTX2 workshop loads swap placeholder textures after this material copied them.\n          ctx.interiorPbrCache.watchSet(cc0Kind, () => {\n            const ready = ctx.interiorPbrCache.loadSet(cc0Kind);\n            if (!ready) return;\n            mat.map = ready.diff;\n            mat.normalMap = ready.nor;\n            mat.roughnessMap = ready.rough;\n            mat.needsUpdate = true;\n            ctx.renderDirty = true;\n          });\n          return mat;\n        }\n      }\n    }\n    return ctx.materialKit.getSurfaceMaterial(key, ATLAS_THREE_SURFACES[key], {\n      seed: seedOverride ?? ctx.seed,\n    });\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts",
@@ -18498,22 +18459,29 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts",
-      "line": 441,
-      "endLine": 459,
+      "line": 433,
+      "endLine": 441,
+      "name": "callback",
+      "text": "() => {\n            const ready = ctx.interiorPbrCache.loadSet(cc0Kind);\n            if (!ready) return;\n            mat.map = ready.diff;\n            mat.normalMap = ready.nor;\n            mat.roughnessMap = ready.rough;\n            mat.needsUpdate = true;\n            ctx.renderDirty = true;\n          }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts",
+      "line": 451,
+      "endLine": 469,
       "name": "computeRuntimeEffectiveLodSpan",
       "text": "export function computeRuntimeEffectiveLodSpan(ctx: RuntimeStateContext): { readonly span: number; readonly scale: AtlasMapScale } {\n    if (ctx.worldMaps.length > 0 && ctx.worldScenePlan?.activeEditorMapId) {\n      const activeId = ctx.worldScenePlan.activeEditorMapId;\n      const activeSrc = ctx.worldSources.get(activeId);\n      const activeEntry = ctx.worldScenePlan.entries.find((e) => e.mapId === activeId);\n      if (activeSrc) {\n        const scaleX = activeEntry?.worldTransform.scaleX;\n        if (typeof scaleX === 'number' && Number.isFinite(scaleX) && scaleX > 1e-4) {\n          return { span: Math.max(24, ctx.view.span / scaleX), scale: activeSrc.mapScale };\n        }\n        const b = activeSrc.bounds;\n        const extent = b ? Math.max(b.maxX - b.minX, b.maxY - b.minY) : 1000;\n        const localSpan =\n          extent > 0 && extent < 999 ? ctx.view.span * (1000 / extent) : ctx.view.span;\n        return { span: localSpan, scale: activeSrc.mapScale };\n      }\n    }\n    return { span: ctx.view.span, scale: ctx.mapScale };\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts",
-      "line": 445,
-      "endLine": 445,
+      "line": 455,
+      "endLine": 455,
       "name": "callback",
       "text": "(e) => e.mapId === activeId"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts",
-      "line": 461,
-      "endLine": 477,
+      "line": 471,
+      "endLine": 487,
       "name": "applyRuntimeLodTierVisibility",
       "text": "export function applyRuntimeLodTierVisibility(ctx: RuntimeStateContext): void {\n    const rank = atlasGeometryLodRank(ctx.lodTier);\n    const showMid = rank >= 1;\n    const showNear = rank >= 2;\n    ctx.midDetailGroup.visible = showMid;\n    ctx.nearDetailGroup.visible = showNear;\n    for (const child of ctx.midDetailGroup.children) child.visible = showMid;\n    for (const child of ctx.nearDetailGroup.children) child.visible = showNear;\n    for (const item of ctx.scatterTierMeshes) {\n      item.mesh.visible = item.exactLodTier\n        ? ctx.lodTier === item.exactLodTier\n        : rank >= atlasGeometryLodRank(item.minLodTier);\n    }\n    if (ctx.worldMaps.length > 0) {\n      ctx.multiMap.setLodTier(ctx.lodTier);\n    }\n  }"
     },
@@ -18743,668 +18711,668 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 155,
-      "endLine": 157,
+      "line": 154,
+      "endLine": 156,
       "name": "callback",
       "text": "() => {\n      this.renderDirty = true;\n    }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 256,
-      "endLine": 258,
+      "line": 255,
+      "endLine": 257,
       "name": "callback",
       "text": "() => {\n      this.renderDirty = true;\n    }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 274,
-      "endLine": 281,
+      "line": 273,
+      "endLine": 280,
       "name": "callback",
       "text": "(ev: Event) => {\n      ev.preventDefault();\n      this.contextLost = true;\n      this.rainSystem.handleContextLost();\n      this.fx.handleContextLost();\n      this.referenceImageLayer.handleContextLost();\n      this.onContextLostChange?.(true);\n    }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 282,
-      "endLine": 300,
+      "line": 281,
+      "endLine": 299,
       "name": "callback",
       "text": "() => {\n      if (this.disposed) return;\n      this.contextLost = false;\n      this.fx.handleContextRestored(() => {\n        this.renderDirty = true;\n      });\n      this.envRig.haloTex.needsUpdate = true;\n      this.envRig.aoTex.needsUpdate = true;\n      this.envRig.mistTex.needsUpdate = true;\n      this.materialKit.handleContextRestored();\n      this.multiMap.worldTerrain.handleContextRestored();\n      this.terraCona?.handleContextRestored();\n      this.referenceImageLayer.handleContextRestored();\n      this.lightingCache.lastAtmosphereSpec = null;\n      this.lightingCache.lastAtmosphereKey = '';\n      this.sceneKey = '';\n      this.renderDirty = true;\n      this.onContextLostChange?.(false);\n    }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 285,
-      "endLine": 287,
+      "line": 284,
+      "endLine": 286,
       "name": "callback",
       "text": "() => {\n        this.renderDirty = true;\n      }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 304,
-      "endLine": 304,
+      "line": 303,
+      "endLine": 303,
       "name": "callback",
       "text": "(key, seedOverride) => this.getMaterial(key, seedOverride)"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
+      "line": 307,
+      "endLine": 307,
+      "name": "callback",
+      "text": "(base, clone) => this.materialKit.registerMaterialClone(base, clone)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
       "line": 308,
       "endLine": 308,
       "name": "callback",
-      "text": "(base, clone) => this.materialKit.registerMaterialClone(base, clone)"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 309,
-      "endLine": 309,
-      "name": "callback",
       "text": "(clone) => this.materialKit.unregisterMaterialClone(clone)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 320,
-      "endLine": 343,
+      "line": 319,
+      "endLine": 342,
       "name": "applyQualityProfile",
       "text": "applyQualityProfile(presetId: AtlasGraphicsPresetId): void {\n    if (this.disposed) return;\n    this.presetId = presetId;\n    this.applyScaleQualityHints();\n    const shadowSize = presetId === 'high' ? 2048 : 1024;\n    this.renderer.shadowMap.type = THREE.PCFShadowMap;\n    this.renderer.shadowMap.enabled = true;\n    const prevShadow = this.sun.shadow.mapSize.x;\n    this.sun.shadow.mapSize.set(shadowSize, shadowSize);\n    if (prevShadow !== shadowSize && this.sun.shadow.map) {\n      this.sun.shadow.map.dispose();\n      this.sun.shadow.map = null;\n    }\n    this.sun.shadow.radius = presetId === 'high' ? 3 : 1.5;\n    this.sun.castShadow = true;\n    this.materialKit?.applyPreset(presetId);\n    this.multiMap?.worldTerrain.setPresetId(presetId);\n    this.lastAppliedStyleMode = null;\n    if (this.materialKit) {\n      this.applyStyleToMaterials(true);\n    }\n    this.sceneKey = '';\n    this.renderDirty = true;\n  }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
+      "line": 364,
+      "endLine": 364,
+      "name": "callback",
+      "text": "() => s.getActivePickables()"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
       "line": 365,
       "endLine": 365,
       "name": "callback",
-      "text": "() => s.getActivePickables()"
+      "text": "(k: AtlasThreeSurfaceKey, so?: string) => s.getMaterial(k, so)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
       "line": 366,
       "endLine": 366,
       "name": "callback",
-      "text": "(k: AtlasThreeSurfaceKey, so?: string) => s.getMaterial(k, so)"
+      "text": "() => s.getWorldCameraState()"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
       "line": 367,
       "endLine": 367,
       "name": "callback",
-      "text": "() => s.getWorldCameraState()"
+      "text": "(n: AtlasWorldCameraState, a?: boolean, o?: { readonly preserveMinSpan?: boolean }) => s.setWorldCameraState(n, a, o)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
       "line": 368,
       "endLine": 368,
       "name": "callback",
-      "text": "(n: AtlasWorldCameraState, a?: boolean, o?: { readonly preserveMinSpan?: boolean }) => s.setWorldCameraState(n, a, o)"
+      "text": "(a: 'x' | 'z' | null) => s.setActiveGizmoAxis(a)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
       "line": 369,
       "endLine": 369,
       "name": "callback",
-      "text": "(a: 'x' | 'z' | null) => s.setActiveGizmoAxis(a)"
+      "text": "() => s.updateStreamingAuthScopeKey()"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
       "line": 370,
       "endLine": 370,
       "name": "callback",
-      "text": "() => s.updateStreamingAuthScopeKey()"
+      "text": "(fi?: boolean) => s.applyScaleQualityHints(fi)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
       "line": 371,
       "endLine": 371,
       "name": "callback",
-      "text": "(fi?: boolean) => s.applyScaleQualityHints(fi)"
+      "text": "(mm?: boolean) => s.applyStyleToMaterials(mm)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
       "line": 372,
       "endLine": 372,
       "name": "callback",
-      "text": "(mm?: boolean) => s.applyStyleToMaterials(mm)"
+      "text": "() => s.applyTerraConaWorldOverride()"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
       "line": 373,
       "endLine": 373,
       "name": "callback",
-      "text": "() => s.applyTerraConaWorldOverride()"
+      "text": "() => s.ensureTerraConaLayer()"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
       "line": 374,
       "endLine": 374,
       "name": "callback",
-      "text": "() => s.ensureTerraConaLayer()"
+      "text": "(dt?: number) => s.ensureScene(dt)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
       "line": 375,
       "endLine": 375,
       "name": "callback",
-      "text": "(dt?: number) => s.ensureScene(dt)"
+      "text": "(w: number, h: number) => s.syncActiveCamera(w, h)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
       "line": 376,
       "endLine": 376,
       "name": "callback",
-      "text": "(w: number, h: number) => s.syncActiveCamera(w, h)"
+      "text": "(w: number, h: number, e: number) => s.syncCameraAndLighting(w, h, e)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
       "line": 377,
       "endLine": 377,
       "name": "callback",
-      "text": "(w: number, h: number, e: number) => s.syncCameraAndLighting(w, h, e)"
+      "text": "(w: number, h: number) => s.emitProjectedPins(w, h)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
       "line": 378,
       "endLine": 378,
       "name": "callback",
-      "text": "(w: number, h: number) => s.emitProjectedPins(w, h)"
+      "text": "(n: Partial<AtlasThreeCameraView>, a?: boolean, o?: { readonly manualPitch?: boolean; readonly preserveMinSpan?: boolean; readonly durationMs?: number }) => s.setView(n, a, o)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
       "line": 379,
       "endLine": 379,
       "name": "callback",
-      "text": "(n: Partial<AtlasThreeCameraView>, a?: boolean, o?: { readonly manualPitch?: boolean; readonly preserveMinSpan?: boolean; readonly durationMs?: number }) => s.setView(n, a, o)"
+      "text": "(px: number, py: number) => s.pickWorldPointAtScreen(px, py)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
       "line": 380,
       "endLine": 380,
       "name": "callback",
-      "text": "(px: number, py: number) => s.pickWorldPointAtScreen(px, py)"
+      "text": "(f: number, px: number, py: number) => s.zoomByFactorAtScreen(f, px, py)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
       "line": 381,
       "endLine": 381,
       "name": "callback",
-      "text": "(f: number, px: number, py: number) => s.zoomByFactorAtScreen(f, px, py)"
+      "text": "() => s.computeEffectiveLodSpan()"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
       "line": 382,
       "endLine": 382,
       "name": "callback",
-      "text": "() => s.computeEffectiveLodSpan()"
+      "text": "() => s.applyLodTierVisibility()"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
       "line": 383,
       "endLine": 383,
       "name": "callback",
-      "text": "() => s.applyLodTierVisibility()"
+      "text": "() => s.updateSelectionGizmo()"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
       "line": 384,
       "endLine": 384,
       "name": "callback",
-      "text": "() => s.updateSelectionGizmo()"
-    },
-    {
-      "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 385,
-      "endLine": 385,
-      "name": "callback",
       "text": "() => s.clearRoot()"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 415,
-      "endLine": 417,
+      "line": 414,
+      "endLine": 416,
       "name": "setSceneState",
       "text": "setSceneState(input: RuntimeStateSceneInput): void {\n    applyRuntimeSceneState(this.ctx(), input);\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 419,
-      "endLine": 426,
+      "line": 418,
+      "endLine": 425,
       "name": "setActiveFloorLevel",
       "text": "setActiveFloorLevel(level: number | null): void {\n    const normalized = level === null ? null : Math.round(level);\n    if (this.activeFloorLevel === normalized) return;\n    this.activeFloorLevel = normalized;\n    this.docRevision += 1;\n    this.sceneKey = '';\n    this.renderDirty = true;\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 432,
-      "endLine": 435,
+      "line": 431,
+      "endLine": 434,
       "name": "setFocusTargetMapId",
       "text": "setFocusTargetMapId(mapId: string | null): void {\n    this.focusTargetMapId = mapId;\n    this.renderDirty = true;\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 437,
-      "endLine": 439,
+      "line": 436,
+      "endLine": 438,
       "name": "isFlightActive",
       "text": "isFlightActive(): boolean {\n    return this.flight !== null;\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 441,
-      "endLine": 443,
+      "line": 440,
+      "endLine": 442,
       "name": "getActiveScenePlan",
       "text": "getActiveScenePlan(): AtlasWorldScenePlan | null {\n    return this.worldScenePlan;\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 449,
-      "endLine": 455,
+      "line": 448,
+      "endLine": 454,
       "name": "setTerraConaPresentation",
       "text": "setTerraConaPresentation(input: {\n    readonly enabled: boolean;\n    readonly settlementCapital?: string | null;\n    readonly buildingEdits?: TerraConaBuildingEditsState | null;\n  }): void {\n    applyRuntimeTerraConaPresentation(this.ctx(), input);\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 457,
-      "endLine": 462,
+      "line": 456,
+      "endLine": 461,
       "name": "getTerraConaBuildingCanvasTransform",
       "text": "getTerraConaBuildingCanvasTransform(\n    buildingId: string,\n  ): { readonly canvasX: number; readonly canvasY: number; readonly canvasZ: number; readonly radius: number } | null {\n    if (this.disposed || !this.terraConaEnabled || !this.terraCona) return null;\n    return this.terraCona.getBuildingCanvasTransform(buildingId);\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 464,
-      "endLine": 464,
+      "line": 463,
+      "endLine": 463,
       "name": "terraConaCanvasPointToWorld",
       "text": "terraConaCanvasPointToWorld(canvasX: number, canvasZ: number): { readonly x: number; readonly z: number } { return this.terraCona ? this.terraCona.canvasPointToWorld(canvasX, canvasZ) : { x: canvasX, z: canvasZ }; }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 465,
-      "endLine": 465,
+      "line": 464,
+      "endLine": 464,
       "name": "getTerraConaSettlementTransform",
       "text": "getTerraConaSettlementTransform() { return this.terraCona?.getSettlementTransform() ?? null; }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 466,
-      "endLine": 466,
+      "line": 465,
+      "endLine": 465,
       "name": "getTerrainWaterLevel",
       "text": "getTerrainWaterLevel(): number | null { const wt = this.worldMaps.length > 0 ? this.multiMap.worldTerrain.getSource() : null; if (wt) return wt.waterLevel; const hf = this.doc?.heightfield && !this.doc.heightfield.biomeOnly ? this.doc.heightfield : null; if (hf) return hf.waterLevel; return this.terraConaEnabled && this.mapScale === 'world' ? 0 : null; }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 467,
-      "endLine": 467,
+      "line": 466,
+      "endLine": 466,
       "name": "snapTerraConaWorldPointToStreet",
       "text": "snapTerraConaWorldPointToStreet(worldX: number, worldZ: number) { return this.terraCona?.snapWorldPointToActiveStreet(worldX, worldZ) ?? null; }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 468,
-      "endLine": 468,
+      "line": 467,
+      "endLine": 467,
       "name": "setTerrainBrushPreview",
       "text": "setTerrainBrushPreview(spec: AtlasThreeTerrainBrushSpec | null): void { setRuntimeTerrainBrushPreview(this.ctx(), spec); }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 469,
-      "endLine": 469,
+      "line": 468,
+      "endLine": 468,
       "name": "setRoadSplinePreview",
       "text": "setRoadSplinePreview(spec: AtlasThreeRoadSplinePreviewSpec | null): void { setRuntimeRoadSplinePreview(this.ctx(), spec); }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 470,
-      "endLine": 470,
+      "line": 469,
+      "endLine": 469,
       "name": "setZonePropPreview",
       "text": "setZonePropPreview(spec: AtlasThreeZonePropPreviewSpec | null): void { setRuntimeZonePropPreview(this.ctx(), spec); }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 472,
-      "endLine": 475,
+      "line": 471,
+      "endLine": 474,
       "name": "getTerraConaBuildingHitById",
       "text": "getTerraConaBuildingHitById(buildingId: string): TerraConaBuildingPickHit | null {\n    if (this.disposed || !this.terraConaEnabled || !this.terraCona) return null;\n    return this.terraCona.getBuildingHitById(buildingId);\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 477,
-      "endLine": 477,
+      "line": 476,
+      "endLine": 476,
       "name": "setReferenceImagePresentation",
       "text": "setReferenceImagePresentation(input: { readonly layer: AtlasReferenceImageLayer | null | undefined; readonly resolvedUrl: string | null }): void { applyRuntimeReferenceImage(this.ctx(), input); }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 478,
-      "endLine": 478,
+      "line": 477,
+      "endLine": 477,
       "name": "setTerraConaMapStyle",
       "text": "setTerraConaMapStyle(style: TerraConaMapStyle): void { applyRuntimeTerraConaMapStyle(this.ctx(), style); }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 479,
-      "endLine": 481,
+      "line": 478,
+      "endLine": 480,
       "name": "getTerraConaMapStyle",
       "text": "getTerraConaMapStyle(): TerraConaMapStyle {\n    return this.terraConaMapStyle;\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 485,
-      "endLine": 487,
+      "line": 484,
+      "endLine": 486,
       "name": "projectWorldPoints",
       "text": "projectWorldPoints(points: readonly { readonly id: string; readonly x: number; readonly z: number }[]) {\n    return projectRuntimeWorldPoints(this.ctx(), points);\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 489,
-      "endLine": 491,
+      "line": 488,
+      "endLine": 490,
       "name": "getTerraConaStats",
       "text": "getTerraConaStats(): AtlasThreeTerraConaStats {\n    return { ...(this.terraCona?.getStats() ?? EMPTY_TERRA_CONA_STATS), ...this.multiMap.worldTerrain.getPbrStats() };\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 493,
-      "endLine": 493,
+      "line": 492,
+      "endLine": 492,
       "name": "pickTerraConaBuildingAtScreen",
       "text": "pickTerraConaBuildingAtScreen(px: number, py: number): TerraConaBuildingPickHit | null { return pickRuntimeTerraConaBuilding(this.ctx(), px, py); }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 494,
-      "endLine": 494,
+      "line": 493,
+      "endLine": 493,
       "name": "setTerraConaBuildingHighlight",
       "text": "setTerraConaBuildingHighlight(kind: 'hover' | 'selected', hit: TerraConaBuildingPickHit | null): void { setRuntimeTerraConaHighlight(this.ctx(), kind, hit); }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 495,
-      "endLine": 495,
+      "line": 494,
+      "endLine": 494,
       "name": "listTerraConaBuildings",
       "text": "listTerraConaBuildings(capital?: string): readonly TerraConaBuildingPickHit[] { return listRuntimeTerraConaBuildings(this.ctx(), capital); }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 496,
-      "endLine": 496,
+      "line": 495,
+      "endLine": 495,
       "name": "projectTerraConaBuildingToScreen",
       "text": "projectTerraConaBuildingToScreen(buildingId: string): { readonly px: number; readonly py: number; readonly visible: boolean } | null { return projectRuntimeTerraConaBuilding(this.ctx(), buildingId); }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 498,
-      "endLine": 503,
+      "line": 497,
+      "endLine": 502,
       "name": "setWorldSceneGraph",
       "text": "setWorldSceneGraph(input: {\n    readonly maps: readonly AtlasWorldSceneMapInput[];\n    readonly sources: readonly AtlasThreeWorldMapSource[];\n  }): void {\n    applyRuntimeWorldSceneGraph(this.ctx(), input);\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 505,
-      "endLine": 513,
+      "line": 504,
+      "endLine": 512,
       "name": "getWorldCameraState",
       "text": "getWorldCameraState(): AtlasWorldCameraState {\n    return createAtlasWorldCameraState({\n      focusWorld: { x: this.view.x, y: this.view.z, z: 0 },\n      span: this.view.span,\n      yawRad: this.view.yawRad,\n      pitchRad: this.view.pitchRad,\n      projection: this.view.mode,\n    });\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 515,
-      "endLine": 532,
+      "line": 514,
+      "endLine": 531,
       "name": "setWorldCameraState",
       "text": "setWorldCameraState(\n    state: AtlasWorldCameraState,\n    animate = false,\n    opts?: { readonly preserveMinSpan?: boolean },\n  ): void {\n    this.setView(\n      {\n        mode: state.projection,\n        x: state.focusWorld.x,\n        z: state.focusWorld.y,\n        span: state.span,\n        yawRad: state.yawRad,\n        pitchRad: state.pitchRad,\n      },\n      animate,\n      opts,\n    );\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 535,
-      "endLine": 537,
+      "line": 534,
+      "endLine": 536,
       "name": "panByScreenDelta",
       "text": "panByScreenDelta(deltaPxX: number, deltaPxY: number): AtlasThreeCameraView {\n    return panRuntimeByScreenDelta(this.ctx(), deltaPxX, deltaPxY);\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 539,
-      "endLine": 541,
+      "line": 538,
+      "endLine": 540,
       "name": "orbitByDelta",
       "text": "orbitByDelta(deltaYawRad: number, deltaPitchRad: number): AtlasThreeCameraView {\n    return orbitRuntimeByDelta(this.ctx(), deltaYawRad, deltaPitchRad);\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 543,
-      "endLine": 549,
+      "line": 542,
+      "endLine": 548,
       "name": "getMultiMapStats",
       "text": "getMultiMapStats(): AtlasThreeMultiMapStats {\n    const stats = this.multiMap.getStats();\n    return {\n      ...stats,\n      clearRootCount: this.clearRootCount,\n    };\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 551,
-      "endLine": 553,
+      "line": 550,
+      "endLine": 552,
       "name": "getView",
       "text": "getView(): AtlasThreeCameraView {\n    return { ...this.view };\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 555,
-      "endLine": 557,
+      "line": 554,
+      "endLine": 556,
       "name": "getTargetView",
       "text": "getTargetView(): AtlasThreeCameraView {\n    return { ...this.targetView };\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 559,
-      "endLine": 565,
+      "line": 558,
+      "endLine": 564,
       "name": "setView",
       "text": "setView(\n    next: Partial<AtlasThreeCameraView>,\n    animate = false,\n    opts?: { readonly manualPitch?: boolean; readonly preserveMinSpan?: boolean; readonly durationMs?: number },\n  ): void {\n    applyRuntimeView(this.ctx(), next, animate, opts);\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 567,
-      "endLine": 569,
+      "line": 566,
+      "endLine": 568,
       "name": "pickWorldPointAtScreen",
       "text": "pickWorldPointAtScreen(px: number, py: number) {\n    return pickRuntimeWorldPointAtScreen(this.ctx(), px, py);\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 571,
-      "endLine": 573,
+      "line": 570,
+      "endLine": 572,
       "name": "zoomByFactorAtScreen",
       "text": "zoomByFactorAtScreen(factor: number, px: number, py: number): AtlasThreeCameraView {\n    return zoomRuntimeByFactorAtScreen(this.ctx(), factor, px, py);\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 575,
-      "endLine": 579,
+      "line": 574,
+      "endLine": 578,
       "name": "zoomAtScreen",
       "text": "zoomAtScreen(deltaY: number, px: number, py: number): AtlasThreeCameraView {\n    const clampedDelta = Math.max(-240, Math.min(240, Number.isFinite(deltaY) ? deltaY : 0));\n    const factor = Math.exp(clampedDelta * 0.00125);\n    return this.zoomByFactorAtScreen(factor, px, py);\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 582,
-      "endLine": 584,
+      "line": 581,
+      "endLine": 583,
       "name": "setYawAnimated",
       "text": "setYawAnimated(yawRad: number): void {\n    this.setView({ yawRad }, true);\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 586,
-      "endLine": 597,
+      "line": 585,
+      "endLine": 596,
       "name": "flyTo",
       "text": "flyTo(x: number, z: number, span: number): void {\n    this.manualPitchOverride = false;\n    this.setView(\n      {\n        x,\n        z,\n        span,\n        pitchRad: autoAtlasThreePitchForSpan(this.targetView.mode, span),\n      },\n      true,\n    );\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 600,
-      "endLine": 614,
+      "line": 599,
+      "endLine": 613,
       "name": "captureFrameDataUrl",
       "text": "captureFrameDataUrl(): string | null {\n    try {\n      if (this.disposed || this.contextLost) return null;\n      if (this.renderDirty || !this.sceneKey) {\n        this.ensureScene();\n      }\n      const w = Math.max(1, this.config.canvas.clientWidth || 1);\n      const h = Math.max(1, this.config.canvas.clientHeight || 1);\n      this.syncActiveCamera(w, h);\n      this.renderer.render(this.scene, this.camera);\n      return this.config.canvas.toDataURL('image/jpeg', 0.84);\n    } catch {\n      return null;\n    }\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 617,
-      "endLine": 619,
+      "line": 616,
+      "endLine": 618,
       "name": "frameContentBounds",
       "text": "frameContentBounds(opts?: { readonly animateFrom?: 'in' | 'out' | null }): void {\n    frameRuntimeContentBounds(this.ctx(), opts);\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 621,
-      "endLine": 623,
+      "line": 620,
+      "endLine": 622,
       "name": "resetCamera",
       "text": "resetCamera(): void {\n    resetRuntimeCamera(this.ctx());\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 625,
-      "endLine": 627,
+      "line": 624,
+      "endLine": 626,
       "name": "setPlacementPreview",
       "text": "setPlacementPreview(preview: { readonly x: number; readonly z: number; readonly y?: number; readonly radius: number; readonly angleDeg: number; readonly widthScale?: number; readonly width?: number; readonly depth?: number } | null): void {\n    setRuntimePlacementPreview(this.ctx(), preview);\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 629,
-      "endLine": 631,
+      "line": 628,
+      "endLine": 630,
       "name": "screenToGround",
       "text": "screenToGround(px: number, py: number, elevationY?: number) {\n    return screenToRuntimeGround(this.ctx(), px, py, elevationY);\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 633,
-      "endLine": 638,
+      "line": 632,
+      "endLine": 637,
       "name": "sampleTerrainElevation",
       "text": "sampleTerrainElevation(wx: number, wz: number): number {\n    if (this.worldMaps.length > 0 && this.multiMap.worldTerrain.getSource()) return this.multiMap.worldTerrain.sampleElevation(wx, wz);\n    const hf = this.doc?.heightfield && !this.doc.heightfield.biomeOnly ? this.doc.heightfield : null;\n    if (this.terraConaEnabled && this.mapScale === 'world') return sampleTerraConaBaseElevation(wx, wz) + (hf?.deltaMode ? sampleHeightfield(hf, wx, wz) : 0);\n    return hf ? sampleHeightfield(hf, wx, wz) : 0;\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 640,
-      "endLine": 642,
+      "line": 639,
+      "endLine": 641,
       "name": "projectWorldPointToScreen",
       "text": "projectWorldPointToScreen(x: number, z: number, y?: number) {\n    return projectRuntimeWorldPointToScreen(this.ctx(), x, z, y);\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 645,
-      "endLine": 654,
+      "line": 644,
+      "endLine": 653,
       "name": "getRendererInfo",
       "text": "getRendererInfo(): AtlasThreeRendererInfo {\n    return readAtlasThreeRendererInfo({\n      renderer: this.renderer,\n      contextLost: this.contextLost,\n      fps: this.lastFps,\n      deepIndoorFocus: this.deepIndoorFocus,\n      mapScale: this.mapScale,\n      look: this.look,\n    });\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 657,
-      "endLine": 669,
+      "line": 656,
+      "endLine": 668,
       "name": "pickGizmoAxis",
       "text": "pickGizmoAxis(px: number, py: number): 'x' | 'z' | null {\n    if (!this.envRig.gizmoGroup.visible || !this.gizmoVisible) return null;\n    const w = this.config.canvas.clientWidth || 1;\n    const h = this.config.canvas.clientHeight || 1;\n    const ndc = new THREE.Vector2((px / w) * 2 - 1, -(py / h) * 2 + 1);\n    this.raycaster.setFromCamera(ndc, this.camera);\n    this.envRig.gizmoGroup.updateMatrixWorld(true);\n    const hits = this.raycaster.intersectObjects([this.envRig.gizmoAxisX, this.envRig.gizmoAxisZ], false);\n    const first = hits[0]?.object;\n    if (first === this.envRig.gizmoAxisX) return 'x';\n    if (first === this.envRig.gizmoAxisZ) return 'z';\n    return null;\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 672,
-      "endLine": 686,
+      "line": 671,
+      "endLine": 685,
       "name": "setActiveGizmoAxis",
       "text": "setActiveGizmoAxis(axis: 'x' | 'z' | null): void {\n    if (this.activeGizmoAxis === axis) return;\n    this.activeGizmoAxis = axis;\n    const matX = this.envRig.gizmoAxisX.material;\n    const matZ = this.envRig.gizmoAxisZ.material;\n    if (matX instanceof THREE.MeshBasicMaterial) {\n      matX.color.setHex(axis === 'x' ? 0xfbbf24 : 0xf59e0b);\n      matX.opacity = axis === 'z' ? 0.45 : 0.96;\n    }\n    if (matZ instanceof THREE.MeshBasicMaterial) {\n      matZ.color.setHex(axis === 'z' ? 0x22d3ee : 0x06b6d4);\n      matZ.opacity = axis === 'x' ? 0.45 : 0.96;\n    }\n    this.renderDirty = true;\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 688,
-      "endLine": 690,
+      "line": 687,
+      "endLine": 689,
       "name": "getLodTier",
       "text": "getLodTier(): AtlasGeometryLodTier {\n    return this.lodTier;\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 696,
-      "endLine": 696,
+      "line": 695,
+      "endLine": 695,
       "name": "callback",
       "text": "(obj) => obj.visible"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 704,
-      "endLine": 712,
+      "line": 703,
+      "endLine": 711,
       "name": "projectFeatureIdToScreen",
       "text": "projectFeatureIdToScreen(\n    featureId: string,\n  ): { readonly px: number; readonly py: number; readonly visible: boolean; readonly y: number } | null {\n    return projectAtlasThreeFeatureIdToScreen({\n      featureId,\n      allPickables: this.getActivePickables(),\n      projectWorldPointToScreen: (x, z, elevationY) => this.projectWorldPointToScreen(x, z, elevationY),\n    });\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 710,
-      "endLine": 710,
+      "line": 709,
+      "endLine": 709,
       "name": "callback",
       "text": "(x, z, elevationY) => this.projectWorldPointToScreen(x, z, elevationY)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 715,
-      "endLine": 728,
+      "line": 714,
+      "endLine": 727,
       "name": "pickCanonicalId",
       "text": "pickCanonicalId(px: number, py: number): string | null {\n    return pickAtlasThreeCanonicalId({\n      px,\n      py,\n      clientWidth: this.config.canvas.clientWidth,\n      clientHeight: this.config.canvas.clientHeight,\n      raycaster: this.raycaster,\n      camera: this.camera,\n      allPickables: this.getActivePickables(),\n      doc: this.doc,\n      hasWorldMaps: this.worldMaps.length > 0,\n      worldSources: this.worldSources,\n    });\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 730,
-      "endLine": 735,
+      "line": 729,
+      "endLine": 734,
       "name": "getRenderedIds",
       "text": "getRenderedIds(): string[] {\n    if (this.worldMaps.length > 0) {\n      return this.multiMap.getRenderedIds();\n    }\n    return [...(this.plan?.ids ?? [])].sort();\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 741,
-      "endLine": 748,
+      "line": 740,
+      "endLine": 747,
       "name": "setStreamingAuthScope",
       "text": "setStreamingAuthScope(input: {\n    readonly worldId?: string;\n    readonly ownerId?: string | null;\n    readonly sagaPublicId?: string | null;\n    readonly isPlayerView?: boolean;\n  }): void {\n    applyRuntimeStreamingAuthScope(this.ctx(), input);\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 750,
-      "endLine": 787,
+      "line": 749,
+      "endLine": 786,
       "name": "getStats",
       "text": "getStats(): {\n    readonly calls: number;\n    readonly triangles: number;\n    readonly geometries: number;\n    readonly textures: number;\n    readonly contextLost: boolean;\n    readonly rooms: number;\n    readonly clearRootCount: number;\n    readonly activeMapCount: number;\n    readonly lodTier: AtlasGeometryLodTier;\n    readonly scatterInstances: number;\n    readonly cameraMode: AtlasThreeCameraMode;\n    readonly pitchRad: number;\n    readonly yawRad: number;\n    readonly fogExpDensity: number;\n    readonly shadowHalf: number;\n    readonly visibleGroundSpanWu: number;\n  } {\n    return {\n      calls: this.contextLost ? 0 : this.renderer.info.render.calls,\n      triangles: this.contextLost ? 0 : this.renderer.info.render.triangles,\n      geometries: this.contextLost ? 0 : this.renderer.info.memory.geometries,\n      textures: this.contextLost ? 0 : this.renderer.info.memory.textures,\n      contextLost: this.contextLost,\n      rooms: this.doc?.rooms.length ?? 0,\n      clearRootCount: this.clearRootCount,\n      activeMapCount: this.worldMaps.length > 0 ? this.multiMap.getStats().groupCount : 1,\n      lodTier: this.lodTier,\n      scatterInstances:\n        this.worldMaps.length > 0 ? this.multiMap.getScatterCount() : this.scatterInstanceCount,\n      cameraMode: this.view.mode,\n      pitchRad: this.view.pitchRad,\n      yawRad: this.view.yawRad,\n      fogExpDensity: this.lightingCache.lastFogExpDensity,\n      shadowHalf: this.lightingCache.lastShadowHalf,\n      visibleGroundSpanWu: this.lightingCache.lastVisibleGroundSpanWu,\n    };\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 789,
-      "endLine": 801,
+      "line": 788,
+      "endLine": 800,
       "name": "getAtmosphereStats",
       "text": "getAtmosphereStats(): AtlasThreeAtmosphereStats {\n    return buildAtlasThreeAtmosphereStats({\n      cachedSpec: this.lightingCache.lastAtmosphereSpec,\n      atmosphereState: this.atmosphereState,\n      lightingMode: this.lightingMode,\n      presetId: this.presetId,\n      seed: this.seed,\n      indoor: this.deepIndoorFocus || this.look === 'indoor' || this.mapScale === 'interior',\n      isTopDown: this.view.mode === 'ortho-topdown',\n      lastFogExpDensity: this.lightingCache.lastFogExpDensity,\n      rain: this.rainSystem.getStats(),\n    });\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 803,
-      "endLine": 812,
+      "line": 802,
+      "endLine": 811,
       "name": "getStreamingStats",
       "text": "getStreamingStats(): AtlasThreeStreamingStats {\n    return buildAtlasThreeStreamingStats({\n      presetId: this.presetId,\n      worldMapCount: this.worldMaps.length,\n      authScopeKey: this.streamingAuthScopeKey,\n      multiMapStats: this.multiMap.getStats(),\n      contextLost: this.contextLost,\n      renderTriangles: this.renderer.info.render.triangles,\n    });\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 814,
-      "endLine": 816,
+      "line": 813,
+      "endLine": 815,
       "name": "getMaterialKitStats",
       "text": "getMaterialKitStats(): AtlasThreeMaterialKitStats {\n    return this.materialKit.getStats();\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 893,
-      "endLine": 897,
+      "line": 892,
+      "endLine": 896,
       "name": "tick",
       "text": "(now: number) => {\n      if (this.disposed) return;\n      this.rafId = window.requestAnimationFrame(tick);\n      stepRuntimeFrame(this.ctx(), now);\n    }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 901,
-      "endLine": 901,
+      "line": 900,
+      "endLine": 900,
       "name": "setAudioMuted",
       "text": "setAudioMuted(muted: boolean): void { this.fx.setAudioMuted(muted); }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 902,
-      "endLine": 902,
+      "line": 901,
+      "endLine": 901,
       "name": "setAudioMasterVolume",
       "text": "setAudioMasterVolume(volume: number): void { this.fx.setAudioMasterVolume(volume); }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 902,
-      "endLine": 902,
+      "line": 901,
+      "endLine": 901,
       "name": "getAudioState",
       "text": "getAudioState() { return this.fx.getAudioState(); }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 903,
-      "endLine": 903,
+      "line": 902,
+      "endLine": 902,
       "name": "applySolavisStage",
       "text": "applySolavisStage(stage: import('../../solavis-engine').SolavisStageSnapshot): void { this.fx.applySolavisStage(stage, this.camera); }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-runtime.ts",
-      "line": 904,
+      "line": 903,
       "endLine": 939,
       "name": "dispose",
-      "text": "dispose(): void {\n    if (this.disposed) return;\n    this.disposed = true;\n    window.cancelAnimationFrame(this.rafId);\n    this.config.canvas.removeEventListener('webglcontextlost', this.onContextLostListener);\n    this.config.canvas.removeEventListener('webglcontextrestored', this.onContextRestoredListener);\n    this.rainSystem.dispose();\n    this.referenceImageLayer.dispose();\n    this.scene.remove(this.referenceImageLayer.group);\n    this.multiMap.dispose();\n    if (this.terraCona) {\n      this.scene.remove(this.terraCona.group);\n      this.terraCona.dispose();\n      this.terraConaBuildingEdits = null;\n      this.terraCona = null;\n    }\n    this.selectedTerraConaBuildingId = null;\n    this.setActiveGizmoAxis(null);\n    this.envRig.gizmoGroup.visible = false;\n    this.clearRoot();\n    this.worldSources.clear();\n    for (const mat of this.interiorPbrMaterials.values()) mat.dispose();\n    this.interiorPbrMaterials.clear();\n    this.interiorPbrCache.dispose();\n    this.fx.dispose();\n    this.materialKit.dispose();\n    disposeAtlasThreeEnvironmentRig(this.envRig);\n    if (this.sun.shadow.map) {\n      this.sun.shadow.map.dispose();\n      this.sun.shadow.map = null;\n    }\n    this.sun.dispose();\n    this.hemi.dispose();\n    this.fill.dispose();\n    this.solavisEngine.dispose({ forceContextLoss: true });\n  }"
+      "text": "dispose(): void {\n    if (this.disposed) return;\n    this.disposed = true;\n    window.cancelAnimationFrame(this.rafId);\n    this.config.canvas.removeEventListener('webglcontextlost', this.onContextLostListener);\n    this.config.canvas.removeEventListener('webglcontextrestored', this.onContextRestoredListener);\n    this.rainSystem.dispose();\n    this.referenceImageLayer.dispose();\n    this.scene.remove(this.referenceImageLayer.group);\n    this.multiMap.dispose();\n    if (this.terraCona) {\n      this.scene.remove(this.terraCona.group);\n      this.terraCona.dispose();\n      this.terraConaBuildingEdits = null;\n      this.terraCona = null;\n    }\n    this.selectedTerraConaBuildingId = null;\n    this.setActiveGizmoAxis(null);\n    this.envRig.gizmoGroup.visible = false;\n    this.clearRoot();\n    this.worldSources.clear();\n    for (const mat of this.interiorPbrMaterials.values()) mat.dispose();\n    this.interiorPbrMaterials.clear();\n    this.interiorPbrCache.dispose();\n    unregisterSolavisKtx2Renderer(this.renderer);\n    this.fx.dispose();\n    this.materialKit.dispose();\n    disposeAtlasThreeEnvironmentRig(this.envRig);\n    if (this.sun.shadow.map) {\n      this.sun.shadow.map.dispose();\n      this.sun.shadow.map = null;\n    }\n    this.sun.dispose();\n    this.hemi.dispose();\n    this.fill.dispose();\n    this.solavisEngine.dispose({ forceContextLoss: true });\n  }"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-scene-props.ts",
@@ -21530,9 +21498,9 @@
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
       "line": 16,
-      "endLine": 55,
+      "endLine": 73,
       "name": "buildTerraConaWorldRoadsGroup",
-      "text": "export function buildTerraConaWorldRoadsGroup(input: {\n  readonly cameraX: number;\n  readonly cameraZ: number;\n  readonly reachWu: number;\n  readonly presetId: 'high' | 'balanced' | 'lite';\n  readonly sampleY: (wx: number, wz: number) => number;\n  readonly pbrMapCache?: AtlasThreePbrMapCache;\n}): THREE.Group | null {\n  const network = getTerraConaWorldRoadNetwork();\n  const r = input.reachWu * 1.15;\n  const cx = input.cameraX;\n  const cz = input.cameraZ;\n\n  const visibleRoads = network.roads.filter(\n    (rd) =>\n      !(cx < rd.minX - r || cx > rd.maxX + r || cz < rd.minZ - r || cz > rd.maxZ + r) &&\n      (input.presetId !== 'lite' || rd.tier !== 'village_track'),\n  );\n  const visibleBridges: WorldBridgePlacement[] = network.bridges.filter(\n    (b) => Math.hypot(b.x - cx, b.z - cz) <= r,\n  );\n  const visibleFarmlands =\n    input.presetId === 'lite'\n      ? []\n      : network.farmlands.filter((f) => Math.hypot(f.x - cx, f.z - cz) <= r);\n\n  const needsCobble =\n    visibleRoads.some((rd) => rd.tier === 'imperial_trade') || visibleBridges.length > 0;\n  const cobbleSet = needsCobble ? input.pbrMapCache?.loadSet('cobble') : undefined;\n\n  return buildSolavisWorldRoadsGroup({\n    roads: visibleRoads,\n    bridges: visibleBridges,\n    farmlands: visibleFarmlands,\n    castBridgeShadows: input.presetId === 'high',\n    sampleY: input.sampleY,\n    cobbleTexture: cobbleSet?.diff ?? null,\n    groupName: 'atlas3:terra-cona-world-roads',\n  });\n}"
+      "text": "export function buildTerraConaWorldRoadsGroup(input: {\n  readonly cameraX: number;\n  readonly cameraZ: number;\n  readonly reachWu: number;\n  readonly presetId: 'high' | 'balanced' | 'lite';\n  readonly sampleY: (wx: number, wz: number) => number;\n  readonly pbrMapCache?: AtlasThreePbrMapCache;\n}): THREE.Group | null {\n  const network = getTerraConaWorldRoadNetwork();\n  const r = input.reachWu * 1.15;\n  const cx = input.cameraX;\n  const cz = input.cameraZ;\n\n  const visibleRoads = network.roads.filter(\n    (rd) =>\n      !(cx < rd.minX - r || cx > rd.maxX + r || cz < rd.minZ - r || cz > rd.maxZ + r) &&\n      (input.presetId !== 'lite' || rd.tier !== 'village_track'),\n  );\n  const visibleBridges: WorldBridgePlacement[] = network.bridges.filter(\n    (b) => Math.hypot(b.x - cx, b.z - cz) <= r,\n  );\n  const visibleFarmlands =\n    input.presetId === 'lite'\n      ? []\n      : network.farmlands.filter((f) => Math.hypot(f.x - cx, f.z - cz) <= r);\n\n  const needsCobble =\n    visibleRoads.some((rd) => rd.tier === 'imperial_trade') || visibleBridges.length > 0;\n  const cobbleSet = needsCobble ? input.pbrMapCache?.loadSet('cobble') : undefined;\n\n  const group = buildSolavisWorldRoadsGroup({\n    roads: visibleRoads,\n    bridges: visibleBridges,\n    farmlands: visibleFarmlands,\n    castBridgeShadows: input.presetId === 'high',\n    sampleY: input.sampleY,\n    cobbleTexture: cobbleSet?.diff ?? null,\n    groupName: 'atlas3:terra-cona-world-roads',\n  });\n  const cache = input.pbrMapCache;\n  if (group && cache && cobbleSet) {\n    const placeholder = cobbleSet.diff;\n    // KTX2 workshop loads swap the placeholder texture after the road materials copied it.\n    cache.watchSet('cobble', () => {\n      const ready = cache.loadSet('cobble');\n      if (!ready) return;\n      group.traverse((obj) => {\n        const material = (obj as THREE.Mesh).material;\n        if (!material || Array.isArray(material)) return;\n        const standard = material as THREE.MeshStandardMaterial;\n        if (standard.map !== placeholder && standard.map !== ready.diff) return;\n        standard.map = ready.diff;\n        standard.needsUpdate = true;\n      });\n    });\n  }\n  return group;\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
@@ -21564,15 +21532,29 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 57,
-      "endLine": 62,
+      "line": 59,
+      "endLine": 70,
+      "name": "callback",
+      "text": "() => {\n      const ready = cache.loadSet('cobble');\n      if (!ready) return;\n      group.traverse((obj) => {\n        const material = (obj as THREE.Mesh).material;\n        if (!material || Array.isArray(material)) return;\n        const standard = material as THREE.MeshStandardMaterial;\n        if (standard.map !== placeholder && standard.map !== ready.diff) return;\n        standard.map = ready.diff;\n        standard.needsUpdate = true;\n      });\n    }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
+      "line": 62,
+      "endLine": 69,
+      "name": "callback",
+      "text": "(obj) => {\n        const material = (obj as THREE.Mesh).material;\n        if (!material || Array.isArray(material)) return;\n        const standard = material as THREE.MeshStandardMaterial;\n        if (standard.map !== placeholder && standard.map !== ready.diff) return;\n        standard.map = ready.diff;\n        standard.needsUpdate = true;\n      }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
+      "line": 75,
+      "endLine": 80,
       "name": "buildTerraConaShrubsMesh",
       "text": "export function buildTerraConaShrubsMesh(\n  shrubs: readonly WorldShrubScatterItem[],\n  sampleY: (wx: number, wz: number) => number,\n): THREE.InstancedMesh | null {\n  return buildSolavisShrubsMesh(shrubs, sampleY, 'atlas3:terra-cona-edge-shrubs');\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-world-roads.ts",
-      "line": 64,
-      "endLine": 66,
+      "line": 82,
+      "endLine": 84,
       "name": "disposeTerraConaForestGroup",
       "text": "export function disposeTerraConaForestGroup(group: THREE.Group | null): void {\n  disposeSolavisWorldRoadsGroup(group);\n}"
     },

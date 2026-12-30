@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-30T01:24:37.797Z",
+  "generated_at": "2026-12-30T02:16:45.400Z",
   "rules_version": 1,
   "count": 961,
   "assets": [
@@ -3159,7 +3159,7 @@
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": false,
-      "status": "cleared",
+      "status": "owner_pending",
       "rule_id": "atlas-pbr-mapsynth-first-party"
     },
     {
@@ -3172,7 +3172,7 @@
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": false,
-      "status": "cleared",
+      "status": "owner_pending",
       "rule_id": "atlas-pbr-mapsynth-first-party"
     },
     {
@@ -3185,7 +3185,7 @@
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": false,
-      "status": "cleared",
+      "status": "owner_pending",
       "rule_id": "atlas-pbr-mapsynth-first-party"
     },
     {
@@ -3198,7 +3198,7 @@
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": false,
-      "status": "cleared",
+      "status": "owner_pending",
       "rule_id": "atlas-pbr-mapsynth-first-party"
     },
     {
@@ -3211,7 +3211,7 @@
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": false,
-      "status": "cleared",
+      "status": "owner_pending",
       "rule_id": "atlas-pbr-mapsynth-first-party"
     },
     {
@@ -3224,7 +3224,7 @@
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": false,
-      "status": "cleared",
+      "status": "owner_pending",
       "rule_id": "atlas-pbr-mapsynth-first-party"
     },
     {
@@ -3237,7 +3237,7 @@
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": false,
-      "status": "cleared",
+      "status": "owner_pending",
       "rule_id": "atlas-pbr-mapsynth-first-party"
     },
     {
@@ -3250,7 +3250,7 @@
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": false,
-      "status": "cleared",
+      "status": "owner_pending",
       "rule_id": "atlas-pbr-mapsynth-first-party"
     },
     {
@@ -3263,7 +3263,7 @@
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": false,
-      "status": "cleared",
+      "status": "owner_pending",
       "rule_id": "atlas-pbr-mapsynth-first-party"
     },
     {
@@ -3276,7 +3276,7 @@
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": false,
-      "status": "cleared",
+      "status": "owner_pending",
       "rule_id": "atlas-pbr-mapsynth-first-party"
     },
     {
@@ -3289,7 +3289,7 @@
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": false,
-      "status": "cleared",
+      "status": "owner_pending",
       "rule_id": "atlas-pbr-mapsynth-first-party"
     },
     {
@@ -3302,7 +3302,7 @@
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": false,
-      "status": "cleared",
+      "status": "owner_pending",
       "rule_id": "atlas-pbr-mapsynth-first-party"
     },
     {
@@ -3315,7 +3315,7 @@
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": false,
-      "status": "cleared",
+      "status": "owner_pending",
       "rule_id": "atlas-pbr-mapsynth-first-party"
     },
     {
@@ -3328,7 +3328,7 @@
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": false,
-      "status": "cleared",
+      "status": "owner_pending",
       "rule_id": "atlas-pbr-mapsynth-first-party"
     },
     {
@@ -3341,7 +3341,7 @@
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": false,
-      "status": "cleared",
+      "status": "owner_pending",
       "rule_id": "atlas-pbr-mapsynth-first-party"
     },
     {
@@ -3354,7 +3354,7 @@
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": false,
-      "status": "cleared",
+      "status": "owner_pending",
       "rule_id": "atlas-pbr-mapsynth-first-party"
     },
     {
@@ -3367,7 +3367,7 @@
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": false,
-      "status": "cleared",
+      "status": "owner_pending",
       "rule_id": "atlas-pbr-mapsynth-first-party"
     },
     {
@@ -3380,7 +3380,7 @@
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": false,
-      "status": "cleared",
+      "status": "owner_pending",
       "rule_id": "atlas-pbr-mapsynth-first-party"
     },
     {
@@ -3393,7 +3393,7 @@
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": false,
-      "status": "cleared",
+      "status": "owner_pending",
       "rule_id": "atlas-pbr-mapsynth-first-party"
     },
     {
@@ -3406,7 +3406,7 @@
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": false,
-      "status": "cleared",
+      "status": "owner_pending",
       "rule_id": "atlas-pbr-mapsynth-first-party"
     },
     {
@@ -3419,7 +3419,7 @@
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": false,
-      "status": "cleared",
+      "status": "owner_pending",
       "rule_id": "atlas-pbr-mapsynth-first-party"
     },
     {
@@ -3432,7 +3432,7 @@
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": false,
-      "status": "cleared",
+      "status": "owner_pending",
       "rule_id": "atlas-pbr-mapsynth-first-party"
     },
     {
@@ -3445,7 +3445,7 @@
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": false,
-      "status": "cleared",
+      "status": "owner_pending",
       "rule_id": "atlas-pbr-mapsynth-first-party"
     },
     {
@@ -3458,7 +3458,7 @@
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": false,
-      "status": "cleared",
+      "status": "owner_pending",
       "rule_id": "atlas-pbr-mapsynth-first-party"
     },
     {

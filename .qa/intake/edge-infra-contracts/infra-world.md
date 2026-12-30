@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `2eb4ad217e2d408d16449262f82260b6c8c5ebe809fdc2c198ba8c70a236e74c`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `4a5d905c946f33beb7d004ceb7a9f60b24e42207bfacfe0f26ab9eb1bd994130`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -10142,18 +10142,7 @@ export type AtlasCc0PbrMaps = {
 };
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts:49
-
-```ts
-export function setAtlasPbrKtx2Renderer(renderer: THREE.WebGLRenderer | null): void {
-  if (sharedKtx2Renderer !== renderer) {
-    sharedKtx2Renderer = renderer;
-    sharedKtx2LoaderPromise = null;
-  }
-}
-```
-
-### src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts:129
+### src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts:100
 
 ```ts
 export class AtlasThreePbrMapCache {
@@ -10232,7 +10221,7 @@ export class AtlasThreePbrMapCache {
       this.cache.set(kind, created);
       this.attachEarlyListeners(kind, created);
 
-      void getSharedKtx2Loader(override.transcoderPath).then((ktx2) => {
+      void getSolavisKtx2Loader(override.transcoderPath).then((ktx2) => {
         if (this.disposed) return;
         if (!ktx2) {
           settle(false);
@@ -14193,6 +14182,16 @@ export function resolveRuntimeMaterial(
             metalness: 0.0,
           });
           ctx.interiorPbrMaterials.set(key, mat);
+          // KTX2 workshop loads swap placeholder textures after this material copied them.
+          ctx.interiorPbrCache.watchSet(cc0Kind, () => {
+            const ready = ctx.interiorPbrCache.loadSet(cc0Kind);
+            if (!ready) return;
+            mat.map = ready.diff;
+            mat.normalMap = ready.nor;
+            mat.roughnessMap = ready.rough;
+            mat.needsUpdate = true;
+            ctx.renderDirty = true;
+          });
           return mat;
         }
       }
@@ -14203,7 +14202,7 @@ export function resolveRuntimeMaterial(
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts:441
+### src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts:451
 
 ```ts
 export function computeRuntimeEffectiveLodSpan(ctx: RuntimeStateContext): { readonly span: number; readonly scale: AtlasMapScale } {
@@ -14227,7 +14226,7 @@ export function computeRuntimeEffectiveLodSpan(ctx: RuntimeStateContext): { read
   }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts:461
+### src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts:471
 
 ```ts
 export function applyRuntimeLodTierVisibility(ctx: RuntimeStateContext): void {
@@ -15161,7 +15160,7 @@ export function setRuntimeZonePropPreview(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:82
+### src/infrastructure/world/atlas-three/atlas-three-runtime.ts:81
 
 ```ts
 export class AtlasThreeRuntime {
@@ -15322,7 +15321,7 @@ export class AtlasThreeRuntime {
       shadowMapType: THREE.PCFShadowMap,
     });
     this.renderer = this.solavisEngine.renderer;
-    setAtlasPbrKtx2Renderer(this.renderer);
+    registerSolavisKtx2Renderer(this.renderer);
     this.applyQualityProfile(config.presetId);
 
     const aniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
@@ -16010,6 +16009,7 @@ export class AtlasThreeRuntime {
     for (const mat of this.interiorPbrMaterials.values()) mat.dispose();
     this.interiorPbrMaterials.clear();
     this.interiorPbrCache.dispose();
+    unregisterSolavisKtx2Renderer(this.renderer);
     this.fx.dispose();
     this.materialKit.dispose();
     disposeAtlasThreeEnvironmentRig(this.envRig);
@@ -22466,7 +22466,7 @@ export function buildTerraConaWorldRoadsGroup(input: {
     visibleRoads.some((rd) => rd.tier === 'imperial_trade') || visibleBridges.length > 0;
   const cobbleSet = needsCobble ? input.pbrMapCache?.loadSet('cobble') : undefined;
 
-  return buildSolavisWorldRoadsGroup({
+  const group = buildSolavisWorldRoadsGroup({
     roads: visibleRoads,
     bridges: visibleBridges,
     farmlands: visibleFarmlands,
@@ -22475,10 +22475,28 @@ export function buildTerraConaWorldRoadsGroup(input: {
     cobbleTexture: cobbleSet?.diff ?? null,
     groupName: 'atlas3:terra-cona-world-roads',
   });
+  const cache = input.pbrMapCache;
+  if (group && cache && cobbleSet) {
+    const placeholder = cobbleSet.diff;
+    // KTX2 workshop loads swap the placeholder texture after the road materials copied it.
+    cache.watchSet('cobble', () => {
+      const ready = cache.loadSet('cobble');
+      if (!ready) return;
+      group.traverse((obj) => {
+        const material = (obj as THREE.Mesh).material;
+        if (!material || Array.isArray(material)) return;
+        const standard = material as THREE.MeshStandardMaterial;
+        if (standard.map !== placeholder && standard.map !== ready.diff) return;
+        standard.map = ready.diff;
+        standard.needsUpdate = true;
+      });
+    });
+  }
+  return group;
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-roads.ts:57
+### src/infrastructure/world/atlas-three/atlas-three-world-roads.ts:75
 
 ```ts
 export function buildTerraConaShrubsMesh(
@@ -22489,7 +22507,7 @@ export function buildTerraConaShrubsMesh(
 }
 ```
 
-### src/infrastructure/world/atlas-three/atlas-three-world-roads.ts:64
+### src/infrastructure/world/atlas-three/atlas-three-world-roads.ts:82
 
 ```ts
 export function disposeTerraConaForestGroup(group: THREE.Group | null): void {
@@ -25544,7 +25562,8 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/solavis-engine/ibl.ts` | `46eea1dace144237097514f14aef5c75159e4cbbb35d10b6cc8ad11c63a9b9d7` |
 | `src/infrastructure/solavis-engine/impostor-shaders.ts` | `0a8cab134f281c7f45a2e78baf3cfa1a7f105d07ca0d23a10ea100e2a663d7cd` |
 | `src/infrastructure/solavis-engine/impostor.ts` | `8c55cb1671c142c68231f21a52f165bc2cd8d314441c59ae1faf8e940c19cde6` |
-| `src/infrastructure/solavis-engine/index.ts` | `5a3db99bb2fb895eb44448cb2461a4277e1699e333fc6ed01a1f505609295eb2` |
+| `src/infrastructure/solavis-engine/index.ts` | `dffea1d487af1e7d13969922c65f4c43ca70ecaff877eb91404c5be819dbcc17` |
+| `src/infrastructure/solavis-engine/ktx2.ts` | `67f3fcb3a052606684dd897227f5931bb757dbfaed295bc24f5fa18bcffb1dd1` |
 | `src/infrastructure/solavis-engine/moods.ts` | `3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621` |
 | `src/infrastructure/solavis-engine/outline.ts` | `2e2b671d43bef02b1877e52bf3a947448dd43629f6537251b031fd4739f1a47b` |
 | `src/infrastructure/solavis-engine/pbr.ts` | `36b01235edd46b04aaf2bb4fa332c5d9b6c152db5a935ca1cceadf7895fa0fbf` |
@@ -25594,7 +25613,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts` | `b14c1f18a76b8d18dd5825e6563389ef235511d4af011d6eaa144ede4dc9625a` |
 | `src/infrastructure/world/atlas-three/atlas-three-night-lights.ts` | `28b38d3e176f1be8481cad9af67c99e6dc80dd4060475d2b2d56fe35c4315c57` |
 | `src/infrastructure/world/atlas-three/atlas-three-octahedral-forest.ts` | `38d8765f3196ffbf3c91e8ea01b26ad1169cde970fa75def5ed00ff3279c751f` |
-| `src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts` | `84fac6bd1cf3c64b333e55ec03f57a48d77fca7c85401f4941fefad91ef4e366` |
+| `src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts` | `1b632ce69cc84b38ac959aa2babafde24c939387c12fc1e96c749b71a8882105` |
 | `src/infrastructure/world/atlas-three/atlas-three-picking.ts` | `b92a893073bc412e020b62ddfac106c559f10304ef85829c908b58a5111b0618` |
 | `src/infrastructure/world/atlas-three/atlas-three-play-objects.ts` | `63fa834c27d96454b33615cbe30c293852aca5f291131f050ed223ba7d9525ec` |
 | `src/infrastructure/world/atlas-three/atlas-three-postfx.ts` | `850ceed1399876d4c499e3926223d340b66827a67cb2cfd0dadd3d05c31d6f77` |
@@ -25605,11 +25624,11 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts` | `00d7902a54607f3abc640543750655f80468a25c08a249f5d8fa72d3e0b3e354` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts` | `26f1ad3dc3c349fe558c85aa95c73aae125f7e18b5c5b72531a941e04e36a5bf` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts` | `0a5ce9a1e7c0bb7fc65cdd595685362d3c759b2eb927aff41062293861bb3ae9` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts` | `02b5aa3d486b742acb79eca9f4b1a5b5f5979ea54d6956194d30904e6abf7797` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts` | `d61edc44e30cd7551006a4214d5bfa911bdeb39d8cc64401f87aaf8c2fc40a87` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-stats.ts` | `60239709d70ec53d1cd5b6155d768d105c8dd002b44bed46b2008f63c3a66d3b` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts` | `8058af8e9ede8c51114e7ef160106b8c39534e854b8d1e0b066c60111c1bffa8` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts` | `2106690846d11743dd141b95688de8df5eb3c061ae58311e9b69f7eac0acf345` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `d4f0cefc779ee86d4e64898ca1d55486e81bcb072c5d6d5f66d5714ba5786604` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `6434be5c65d6685b04b68714d026cdb1ddc4ab9a9a879f96fea284420a0ee8db` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-props.ts` | `ccef12ec8861bce8d9e040420598db55fa9f79bfa9bff9089add129676dd9254` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-scatter.ts` | `835a0ddd8b1f058bb1ce644b98c5e3439a8db447edda10c746cbf71245d4a1d8` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-surfaces.ts` | `f8bfa42e968984627fd5150845d9483a240779222c05e8d296ee5e30064b2837` |
@@ -25629,7 +25648,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
 | `src/infrastructure/world/atlas-three/atlas-three-view-curves.ts` | `7a19fc4f985aafeb5c4495c6701be8c2b28956cf388c0709debbb565b3de5007` |
 | `src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts` | `de039b6de086d990260722f22b874ac454e24b307ccc12bf24f015b6ce1cf893` |
-| `src/infrastructure/world/atlas-three/atlas-three-world-roads.ts` | `50a90bcaeefe1fa309b88d3037fcb47723b481e12f8ff960f21158d9f29da41a` |
+| `src/infrastructure/world/atlas-three/atlas-three-world-roads.ts` | `0066c4e0d94d6b87e67b648303f624074ee3be3448e8710c429e4ddd6a9a1ba4` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts` | `79c5b40bd0306242b47c299ade58ffc04088c3269cdabc06b66835411f62800e` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts` | `58bb6f240048e07dcd682ef1230fc9875e5f756a58394e1935bf7e0757893c06` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts` | `817558ed50bf250146a11ba5189a96b1b0045b78860efaeb4d8af1ec96e7bf51` |

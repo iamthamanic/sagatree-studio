@@ -51,17 +51,6 @@ export const BLACK_STONE_VARIANT = {
   mapsynthPreset: 'rock_face',
   mapsynthEngine: 'rock',
   mapsynthSeed: 7,
-  recolorParams: {
-    method: 'luminance-preserving-contrast-s-curve',
-    lowPercentile: 5,
-    highPercentile: 96,
-    targetMinLinear: 0.018,
-    targetMaxLinear: 0.22,
-    gamma: 1.15,
-    contrastBoost: 1.35,
-    tintRgb: [0.92, 0.96, 1.05],
-    roughnessScale: 0.88,
-  },
 };
 
 export const RESOLUTIONS = [

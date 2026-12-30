@@ -32,3 +32,7 @@ All WebP and KTX2 files in this directory are **1024×1024 (1k) SagaTree first-p
 ```bash
 npm run texture-workshop:prepare -- --sync-repo
 ```
+
+## Freigabestand in der Lizenz-Inventur
+
+Die Regel `atlas-pbr-mapsynth-first-party` steht in `docs/licensing/asset-classification-rules.json` auf `owner_pending`. Ben hat die einzelnen Texturen noch nicht freigegeben. `cleared` wird erst nach dieser Einzelfreigabe gesetzt.

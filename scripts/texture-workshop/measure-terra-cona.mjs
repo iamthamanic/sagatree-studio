@@ -332,6 +332,7 @@ async function main() {
           const st = b.getState();
           return st?.mode === 'webgl' && st?.terraCona?.pbrReady === true;
         },
+        undefined,
         { timeout: 120_000 },
       );
       const pbrReadyWallMs = Date.now() - navStart;
@@ -350,7 +351,7 @@ async function main() {
       await vPage.waitForFunction(() => {
         const st = window.__sagatreeAtlas?.getState?.();
         return (st?.terraCona?.cityBlueprint?.loadedLots ?? 0) > 0 || (st?.terraCona?.loadedAssets ?? 0) > 0;
-      }, { timeout: 90_000 }).catch(() => {});
+      }, undefined, { timeout: 90_000 }).catch(() => {});
       await vPage.waitForTimeout(2500);
 
       // Switch to satellite style so PBR ground textures are 100% visible

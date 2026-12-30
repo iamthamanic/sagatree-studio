@@ -222,7 +222,7 @@
       "redistributable": true,
       "attribution_required": false,
       "runtime_required": false,
-      "status": "cleared"
+      "status": "owner_pending"
     },
     {
       "id": "atlas-pbr-ground-cc0",
