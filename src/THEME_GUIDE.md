@@ -188,7 +188,7 @@ SagaTree trennt Produkt-Icons sauber in drei Ebenen:
 
 3. **Ebene 3 — Spielwelt-Assets (unveraendert + B2-Opt Core-Ability-Icons):**
    Spezialisierte RPG-Assets (`ArchetypeIcon`, `EssenceIcon`, `SpeciesTraitIcon`, `SkillIcon`, `AttributeD20Icon`, `WizardHatIcon`, `public/assets/*/*.svg`) sowie lokale CC-BY-3.0 [game-icons.net](https://game-icons.net/)-Symbole bleiben eigenstaendig.
-   - **Core-Ability-Icons (`B2-Opt`, `src/shared/ui/icons/AbilityIcon.tsx` + `ability-icon-paths.json`):** 100 % SagaTree-eigene Holzschnitt-/Stencil-Silhouetten (`viewBox="0 0 96 96"`, `fill="currentColor"`, `fillRule="evenodd"`, `gzip(pathD) <= 1.024 B`, Roh-SVG `<= 2.200 B`). Keine CC-BY-Fremdicons für Core-Fähigkeiten.
+   - **Core-Ability-Icons (`B2-Opt`, `src/shared/ui/icons/AbilityIcon.tsx` + `ability-icon-paths.json`):** 155/155 Core-Fähigkeiten (`5 fixedCoreAbilities` + `150 abilities`) als 100 % SagaTree-eigene Holzschnitt-/Stencil-Silhouetten (`viewBox="0 0 96 96"`, `fill="currentColor"`, `fillRule="evenodd"`, `gzip(pathD) <= 1.024 B`, Roh-SVG `<= 2.200 B`). Verifiziert: `minGz=537 B`, `medianGz=840 B`, `maxGz=928 B`, `sumGz=123,6 KiB`, `fileGz=104,0 KiB`, `maxRawSvg=2.200 B`. Keine CC-BY-Fremdicons für Core-Fähigkeiten.
    - **`AbilityEmblem`-Rahmen (`size="md"` 44×44 px / `min-w-11 min-h-11`, `size="sm"` 36×36 px nur innerhalb eines `min-h-11`-Wrappers, `shadow-none`):**
      - **Archetyp** (`fighter`/`thinker`/`healer`/`rebel`/`diplomat` inkl. dt. Schlüssel): abgeschrägtes Achteck-Badge (`clip-path`, 2-Lagen-`p-px`-Rand mit `7px`/`6.41px`-Fase für gleichmäßige 1px-Diagonalen)
      - **Essenz** (`physical`/`mental`/`spiritual`/`technological`/`bound` inkl. dt. Schlüssel): abgerundetes Petrol-Badge (`rounded-[10px]`)
