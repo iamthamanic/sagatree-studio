@@ -57,7 +57,8 @@ test('Atlas zone planner (#1500/#1485 Slice 2): road -> zone -> style switch -> 
   }
   await page.waitForTimeout(450);
 
-  // 1) Draw & commit a spline road on dry land
+  // 1) Draw & commit a spline road on dry land (under Landschaft tab)
+  await page.locator('[data-atlas-drawer-tab="landscape"]').click();
   await page.locator('[data-atlas-3d-tool="road"]').click();
   const roadPanel = page.locator('[data-atlas-road-panel]');
   await expect(roadPanel).toBeVisible({ timeout: 10_000 });
@@ -66,7 +67,8 @@ test('Atlas zone planner (#1500/#1485 Slice 2): road -> zone -> style switch -> 
   await roadPanel.locator('[data-atlas-road-commit]').click();
   await page.waitForTimeout(550);
 
-  // 2) Open Zone Planner, draw road_strip zone, capture live preview, commit & restyle to japan-harbor
+  // 2) Open Zone Planner (under Stadt & Bau tab), draw road_strip zone, capture live preview, commit & restyle to japan-harbor
+  await page.locator('[data-atlas-drawer-tab="city"]').click();
   const zoneToolBtn = page.locator('[data-atlas-3d-tool="zone"]');
   await expect(zoneToolBtn).toBeVisible({ timeout: 10_000 });
   expect((await zoneToolBtn.boundingBox())!.height).toBeGreaterThanOrEqual(44);

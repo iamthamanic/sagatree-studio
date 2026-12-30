@@ -1,27 +1,21 @@
 /**
- * AtlasThreeWorldbuildingPanels — Tool registry buttons, terrain sculpt, biome brush,
- * road slope-conform, and prefab library extracted verbatim from AtlasThreeWorkstation.tsx.
+ * AtlasThreeWorldbuildingPanels — Tab-scoped Landscape (`height`, `biome`, `road`)
+ * and City & Build (`zone`, `prop`, `stamp`, `eraser`) tool panels.
  */
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import {
   ArrowClockwise,
   ArrowFatDown,
   ArrowFatUp,
-  ArrowsOutCardinal,
-  CloudFog,
-  Cursor,
   Equals,
   Eraser,
-  Hand,
   Lamp,
   MagnifyingGlass,
   Mountains,
   PaintBrush,
   Path,
   Polygon,
-  Resize,
   Stamp,
-  UserCircle,
   Waves,
 } from '@phosphor-icons/react';
 import { AtlasThreeRoadToolPanel } from './AtlasThreeRoadToolPanel';
@@ -29,13 +23,6 @@ import { AtlasThreeZonePlannerPanel } from './AtlasThreeZonePlannerPanel';
 import { AtlasThreeStreetPropsPanel } from './AtlasThreeStreetPropsPanel';
 import type { AtlasThreeRoadSplineController } from './useAtlasThreeRoadSpline';
 import type { AtlasThreeZonePropsController } from './useAtlasThreeZoneAndProps';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '../../../../shared/ui/select';
 import {
   ATLAS_BIOME_BRUSHES,
   ATLAS_PREFAB_CATALOG,
@@ -58,6 +45,7 @@ import {
 } from './atlasThreeWorkstationTypes';
 
 export type AtlasThreeWorldbuildingPanelsProps = {
+  readonly section: 'landscape' | 'city';
   readonly t: (key: string) => string;
   readonly activeTool: AtlasThreeToolId;
   readonly setTool: Dispatch<SetStateAction<AtlasThreeToolId>>;
@@ -112,7 +100,7 @@ export type AtlasThreeWorldbuildingPanelsProps = {
 
 export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPanelsProps) {
   const {
-    t, activeTool, setTool, canEdit, isPlayerView, terraConaEnabled, mapScale, doc, docRef, onCommitDocRef,
+    section, t, activeTool, setTool, canEdit, isPlayerView, terraConaEnabled, mapScale, doc, docRef, onCommitDocRef,
     sculptMode, setSculptMode, sculptRadius, setSculptRadius, sculptStrength, setSculptStrength,
     flattenPlateauRatio, setFlattenPlateauRatio, biomeMode, setBiomeMode, biomeMaskId, setBiomeMaskId,
     biomeMaskRadius, setBiomeMaskRadius, biomeMaskStrength, setBiomeMaskStrength, biomeId, setBiomeId,
@@ -121,218 +109,116 @@ export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPane
     activePrefabDef, prefabVariantId, setPrefabVariantId, prefabSeed, setPrefabSeed,
     stampSize, setStampSize, prefabAngleDeg, setPrefabAngleDeg, road, zoneProps,
   } = props;
+  const toolBtnClass = (active: boolean) =>
+    `flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-md border px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40 ${
+      active
+        ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
+        : 'border-border bg-background text-foreground hover:border-accent'
+    }`;
   return (
     <>
-              <div
-                id="tools"
-                data-atlas-tool-source="registry"
-                className="space-y-3"
-                role="region"
-                aria-label={t('editors.atlas.tools3dAria')}
+      {section === 'landscape' ? (
+        <section
+          data-atlas-tool-group="worldbuilding"
+          className="space-y-2"
+          aria-label={t('editors.atlas.worldbuilding')}
+        >
+          <div>
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-foreground">
+              {t('editors.atlas.worldbuilding')}
+            </h3>
+            <p className="text-[10px] text-muted-foreground">
+              {t('editors.atlas.worldbuildingDesc')}
+            </p>
+          </div>
+          <div className="space-y-1">
+            <div>
+              <p className="text-[11px] font-semibold text-foreground">
+                {t('editors.atlas.terrainBiomes')}
+              </p>
+              <p className="text-[10px] text-muted-foreground">
+                {t('editors.atlas.terrainBiomesDesc')}
+              </p>
+            </div>
+            <div className="grid grid-cols-3 gap-1">
+              {(
+                [
+                  { id: 'height', label: t('editors.atlas.terrainTool'), Icon: Mountains, editOnly: true },
+                  { id: 'biome', label: t('editors.atlas.biomeTool'), Icon: PaintBrush, editOnly: true },
+                  { id: 'road', label: t('editors.atlas.roadTool'), Icon: Path, editOnly: true },
+                ] as const
+              ).map(({ id, label, Icon, editOnly }) => (
+                <button
+                  key={id}
+                  type="button"
+                  disabled={editOnly && (!canEdit || isPlayerView)}
+                  aria-pressed={activeTool === id}
+                  data-atlas-3d-tool={id}
+                  title={label}
+                  className={toolBtnClass(activeTool === id)}
+                  onClick={() => setTool(id)}
+                >
+                  <Icon className="size-4 shrink-0" weight="regular" aria-hidden />
+                  <span className="truncate">{label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : (
+        <section
+          data-atlas-tool-group="citybuild"
+          className="space-y-2"
+          aria-label={t('editors.atlas.drawerTabCity')}
+        >
+          <div>
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-foreground">
+              {t('editors.atlas.drawerTabCity')}
+            </h3>
+            <p className="text-[10px] text-muted-foreground">
+              {t('editors.atlas.cityBuildDesc')}
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            {(
+              [
+                { id: 'zone', label: t('editors.atlas.zone.tool'), hint: t('editors.atlas.zone.tool'), Icon: Polygon, editOnly: true },
+                { id: 'prop', label: t('editors.atlas.props.tool'), hint: t('editors.atlas.props.tool'), Icon: Lamp, editOnly: true },
+                { id: 'stamp', label: t('editors.atlas.objects'), hint: t('editors.atlas.objectsDesc'), Icon: Stamp, editOnly: true },
+                { id: 'eraser', label: t('editors.atlas.eraserTool'), hint: t('editors.atlas.eraserTool'), Icon: Eraser, editOnly: true },
+              ] as const
+            ).map(({ id, label, hint, Icon, editOnly }) => (
+              <button
+                key={id}
+                type="button"
+                disabled={editOnly && (!canEdit || isPlayerView)}
+                aria-pressed={activeTool === id}
+                data-atlas-3d-tool={id}
+                title={hint}
+                className={toolBtnClass(activeTool === id)}
+                onClick={() => setTool(id)}
               >
-                {/* Section 1: Worldbuilding */}
-                <section
-                  data-atlas-tool-group="worldbuilding"
-                  className="space-y-2"
-                  aria-label={t('editors.atlas.worldbuilding')}
-                >
-                  <div>
-                    <h3 className="text-[11px] font-bold uppercase tracking-wider text-foreground">
-                      {t('editors.atlas.worldbuilding')}
-                    </h3>
-                    <p className="text-[10px] text-muted-foreground">
-                      {t('editors.atlas.worldbuildingDesc')}
-                    </p>
-                  </div>
+                <Icon className="size-4 shrink-0" weight="regular" aria-hidden />
+                <span className="truncate">{label}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
-                  {/* Navigation & Transform */}
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {(
-                      [
-                        { id: 'hand', label: t('editors.atlas.viewHand'), Icon: Hand, editOnly: false },
-                        { id: 'select', label: t('editors.atlas.selectTool'), Icon: Cursor, editOnly: false },
-                        { id: 'move', label: t('editors.atlas.moveTool'), Icon: ArrowsOutCardinal, editOnly: true },
-                        { id: 'rotate', label: t('editors.atlas.rotateTool'), Icon: ArrowClockwise, editOnly: true },
-                        { id: 'scale', label: t('editors.atlas.scaleTool'), Icon: Resize, editOnly: true },
-                      ] as const
-                    ).map(({ id, label, Icon, editOnly }) => (
-                      <button
-                        key={id}
-                        type="button"
-                        disabled={editOnly && (!canEdit || isPlayerView)}
-                        aria-pressed={activeTool === id}
-                        data-atlas-3d-tool={id}
-                        className={`flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-md border px-1 text-[10px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40 ${activeTool === id
-                          ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
-                          : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
-                          }`}
-                        onClick={() => setTool(id)}
-                      >
-                        <Icon className="size-4 shrink-0" weight="regular" aria-hidden />
-                        <span className="w-full max-w-full truncate text-center">{label}</span>
-                      </button>
-                    ))}
-                  </div>
+      {/* Contextual Tool Options: Spline Road (#1500 / #1485) */}
+      {section === 'landscape' && activeTool === 'road' && canEdit && !isPlayerView ? (
+        <AtlasThreeRoadToolPanel road={road} t={t} />
+      ) : null}
+      {section === 'city' && activeTool === 'zone' && canEdit && !isPlayerView ? (
+        <AtlasThreeZonePlannerPanel controller={zoneProps} t={t} />
+      ) : null}
+      {section === 'city' && activeTool === 'prop' && canEdit && !isPlayerView ? (
+        <AtlasThreeStreetPropsPanel controller={zoneProps} t={t} />
+      ) : null}
 
-                  {/* Gelände & Biome */}
-                  <div className="space-y-1">
-                    <div>
-                      <p className="text-[11px] font-semibold text-foreground">
-                        {t('editors.atlas.terrainBiomes')}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground">
-                        {t('editors.atlas.terrainBiomesDesc')}
-                      </p>
-                    </div>
-                    <div className="grid grid-cols-3 gap-1">
-                      {(
-                        [
-                          { id: 'height', label: t('editors.atlas.terrainTool'), Icon: Mountains, editOnly: true },
-                          { id: 'biome', label: t('editors.atlas.biomeTool'), Icon: PaintBrush, editOnly: true },
-                          { id: 'road', label: t('editors.atlas.roadTool'), Icon: Path, editOnly: true },
-                        ] as const
-                      ).map(({ id, label, Icon, editOnly }) => (
-                        <button
-                          key={id}
-                          type="button"
-                          disabled={editOnly && (!canEdit || isPlayerView)}
-                          aria-pressed={activeTool === id}
-                          data-atlas-3d-tool={id}
-                          className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-md border px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40 ${activeTool === id
-                            ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
-                            : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
-                            }`}
-                          onClick={() => setTool(id)}
-                        >
-                          <Icon className="size-4 shrink-0" weight="regular" aria-hidden />
-                          <span className="truncate">{label}</span>
-                        </button>
-                      ))}
-                    </div>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {(
-                        [
-                          { id: 'zone', label: t('editors.atlas.zone.tool'), Icon: Polygon, editOnly: true },
-                          { id: 'prop', label: t('editors.atlas.props.tool'), Icon: Lamp, editOnly: true },
-                        ] as const
-                      ).map(({ id, label, Icon, editOnly }) => (
-                        <button key={id} type="button" disabled={editOnly && (!canEdit || isPlayerView)} aria-pressed={activeTool === id} data-atlas-3d-tool={id} className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-md border px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40 ${activeTool === id ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground' : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'}`} onClick={() => setTool(id)}>
-                          <Icon className="size-4 shrink-0" weight="regular" aria-hidden />
-                          <span className="truncate">{label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Gebäude & Deko */}
-                  <div className="space-y-1">
-                    <div>
-                      <p className="text-[11px] font-semibold text-foreground">
-                        {t('editors.atlas.objects')}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground">
-                        {t('editors.atlas.objectsDesc')}
-                      </p>
-                    </div>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {(
-                        [
-                          { id: 'stamp', label: t('editors.atlas.objects'), Icon: Stamp, editOnly: true },
-                          { id: 'eraser', label: t('editors.atlas.eraserTool'), Icon: Eraser, editOnly: true },
-                        ] as const
-                      ).map(({ id, label, Icon, editOnly }) => (
-                        <button
-                          key={id}
-                          type="button"
-                          disabled={editOnly && (!canEdit || isPlayerView)}
-                          aria-pressed={activeTool === id}
-                          data-atlas-3d-tool={id}
-                          className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-md border px-2 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40 ${activeTool === id
-                            ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
-                            : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
-                            }`}
-                          onClick={() => setTool(id)}
-                        >
-                          <Icon className="size-4 shrink-0" weight="regular" aria-hidden />
-                          <span className="truncate">{label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </section>
-
-                {/* Section 2: Spiel-Modus */}
-                <section
-                  data-atlas-tool-group="playmode"
-                  className="space-y-2 border-t border-border/80 pt-3"
-                  aria-label={t('editors.atlas.playMode')}
-                >
-                  <div>
-                    <h3 className="text-[11px] font-bold uppercase tracking-wider text-foreground">
-                      {t('editors.atlas.playMode')}
-                    </h3>
-                    <p className="text-[10px] text-muted-foreground">
-                      {t('editors.atlas.playModeDesc')}
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {(
-                      [
-                        {
-                          id: 'token',
-                          label: t('editors.atlas.tokens'),
-                          hint: t('editors.atlas.tokensDesc'),
-                          Icon: UserCircle,
-                          editOnly: true,
-                        },
-                        {
-                          id: 'fog',
-                          label: t('editors.atlas.fog'),
-                          hint: t('editors.atlas.fogDesc'),
-                          Icon: CloudFog,
-                          editOnly: true,
-                        },
-                      ] as const
-                    ).map(({ id, label, hint, Icon, editOnly }) => (
-                      <button
-                        key={id}
-                        type="button"
-                        disabled={editOnly && (!canEdit || isPlayerView)}
-                        aria-pressed={activeTool === id}
-                        data-atlas-3d-tool={id}
-                        className={`flex min-h-11 min-w-0 flex-col items-start justify-center gap-0.5 rounded-md border px-2 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40 ${activeTool === id
-                          ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
-                          : 'border-border bg-background/60 text-foreground hover:border-accent hover:text-accent'
-                          }`}
-                        onClick={() => setTool(id)}
-                      >
-                        <span className="flex w-full min-w-0 items-center gap-1 text-[11px] font-semibold">
-                          <Icon className="size-4 shrink-0" weight="regular" aria-hidden />
-                          <span className="truncate">{label}</span>
-                        </span>
-                        <span
-                          className={`w-full max-w-full truncate pl-5 text-[10px] ${activeTool === id
-                            ? 'text-primary-foreground/80'
-                            : 'text-muted-foreground'
-                            }`}
-                        >
-                          {hint}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </section>
-              </div>
-
-              {/* Contextual Tool Options: Spline Road (#1500 / #1485) */}
-              {activeTool === 'road' && canEdit && !isPlayerView ? (
-                <AtlasThreeRoadToolPanel road={road} t={t} />
-              ) : null}
-              {activeTool === 'zone' && canEdit && !isPlayerView ? <AtlasThreeZonePlannerPanel controller={zoneProps} t={t} /> : null}
-              {activeTool === 'prop' && canEdit && !isPlayerView ? <AtlasThreeStreetPropsPanel controller={zoneProps} t={t} /> : null}
-
-              {/* Contextual Tool Options: Heightfield Sculpt */}
-              {activeTool === 'height' && canEdit && !isPlayerView ? (
+      {/* Contextual Tool Options: Heightfield Sculpt */}
+      {section === 'landscape' && activeTool === 'height' && canEdit && !isPlayerView ? (
                 <div className="space-y-2 rounded-lg border border-border bg-background/60 p-2.5">
                   <p className="text-xs font-semibold">{t('editors.atlas.sculptTitle')}</p>
                   <div className="grid grid-cols-2 gap-1">
@@ -431,7 +317,7 @@ export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPane
               ) : null}
 
               {/* Contextual Tool Options: Biome Paint */}
-              {activeTool === 'biome' && canEdit && !isPlayerView ? (
+              {section === 'landscape' && activeTool === 'biome' && canEdit && !isPlayerView ? (
                 <div className="space-y-2 rounded-lg border border-border bg-background/60 p-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-1">
                     <p className="text-xs font-semibold">Biome &amp; Wege</p>
@@ -557,7 +443,7 @@ export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPane
               ) : null}
 
               {/* Contextual Tool Options: Searchable 3D Prefab Library & Placement Editor (#1313) */}
-              {activeTool === 'stamp' && canEdit && !isPlayerView ? (
+              {section === 'city' && activeTool === 'stamp' && canEdit && !isPlayerView ? (
                 <div
                   className="space-y-2 rounded-lg border border-border bg-background/60 p-2.5"
                   data-atlas-prefab-library

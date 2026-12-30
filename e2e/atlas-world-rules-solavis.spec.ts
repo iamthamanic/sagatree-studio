@@ -228,8 +228,9 @@ test('Atlas World-Rules & Solavis-07: impostors, focus rug, Karte sharpness, pre
     true,
   );
 
-  // 5) Real UI lighting mode switching: `Abend` -> `Nacht` -> `Tag`
+  // 5) Real UI lighting mode switching: `Abend` -> `Nacht` -> `Tag` (under Welt & Licht tab)
   await setToolsDrawerExpanded(page, true);
+  await page.locator('[data-atlas-drawer-tab="world"]').click();
   const eveningBtn = page.locator('[data-atlas-lighting-mode="evening"]');
   await expect(eveningBtn).toBeVisible({ timeout: 15_000 });
   await eveningBtn.click();

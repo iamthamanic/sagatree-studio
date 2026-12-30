@@ -48,6 +48,9 @@ async function ensureToolsOpen(page: Page): Promise<void> {
     await page.locator('[data-atlas-panel-fold="tools"]').first().click();
     await expect(aside).toBeVisible({ timeout: 10_000 });
   }
+  const worldTab = aside.locator('[data-atlas-drawer-tab="world"]').first();
+  await expect(worldTab).toBeVisible({ timeout: 10_000 });
+  await worldTab.click();
 }
 
 async function waitForSavedState(page: Page): Promise<void> {

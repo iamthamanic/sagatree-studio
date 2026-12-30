@@ -195,7 +195,7 @@ for (const group of VALID_STYLE_GROUPS) {
 }
 
 // 3) Workstation Werkzeuge UX split, helper texts, no bare Stempel, fail-closed isPlayerView locks
-const wsSrc = ((readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeWorkstation.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeMountBridge.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useAtlasThreeSpatialState.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useAtlasThreeRuntimeEffects.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useAtlasThreeToolState.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeToolsSections.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useAtlasThreeTerraConaLifecycle.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeOverlays.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useAtlasThreePointerHandlers.ts'), 'utf8')) + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeWorkstationTypes.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeKeyboard.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeDebugBridgeHelpers.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeWindowBridge.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeTerraConaEdits.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useAtlasThreeNavDerived.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeFocusOps.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useAtlasThreeInspectorData.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useAtlasThreeCameraControls.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreePointerDown.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreePointerMoveUp.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreePinOverlay.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeBottomTaskbar.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeTopHud.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeLayersDrawer.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeAtmosphereAndSearch.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeWorldbuildingPanels.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreePlayAndInspectors.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeNavBranch.tsx'), 'utf8'));
+const wsSrc = ((readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeWorkstation.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeMountBridge.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useAtlasThreeSpatialState.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useAtlasThreeRuntimeEffects.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useAtlasThreeToolState.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeToolsSections.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeDrawerTabs.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useAtlasThreeTerraConaLifecycle.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeOverlays.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useAtlasThreePointerHandlers.ts'), 'utf8')) + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeWorkstationTypes.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeKeyboard.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeDebugBridgeHelpers.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeWindowBridge.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeTerraConaEdits.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useAtlasThreeNavDerived.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeFocusOps.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useAtlasThreeInspectorData.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/useAtlasThreeCameraControls.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreePointerDown.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreePointerMoveUp.ts'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreePinOverlay.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeBottomTaskbar.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeTopHud.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeLayersDrawer.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeAtmosphereAndSearch.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeWorldbuildingPanels.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreePlayAndInspectors.tsx'), 'utf8') + '\n' + readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeNavBranch.tsx'), 'utf8'));
 const editorsDeSrc = readFileSync(
   join(root, 'src/lib/i18n/locales/de/editors.ts'),
   'utf8',
@@ -247,12 +247,31 @@ for (const toolId of [
   'scale',
   'height',
   'biome',
+  'road',
+  'zone',
+  'prop',
   'stamp',
   'token',
   'fog',
   'eraser',
 ]) {
   assert.ok(wsSrc.includes(`id: '${toolId}'`), `3D tool id preserved: ${toolId}`);
+}
+
+// 4) Sticky transform bar, 4 logical workspace tabs, Top-HUD matte flat rules, zero lucide-react
+const sectionsSrc = readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeToolsSections.tsx'), 'utf8');
+const tabsHelperSrc = readFileSync(join(root, 'src/app/world/atlas/unified/atlasThreeDrawerTabs.ts'), 'utf8');
+const topHudSrc = readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeTopHud.tsx'), 'utf8');
+assert.ok(sectionsSrc.includes('sticky top-0 z-20'), 'sticky transform + tab header');
+assert.ok(sectionsSrc.includes('data-atlas-transform-bar'), 'sticky transform bar hook');
+assert.ok(sectionsSrc.includes('data-atlas-tools-tablist'), '4-tab workspace bar hook');
+assert.ok(wsSrc.includes('data-atlas-tool-group="citybuild"'), 'citybuild group moved to city tab');
+for (const tabId of ['landscape', 'city', 'play', 'world']) {
+  assert.ok(tabsHelperSrc.includes(`'${tabId}'`), `drawer tab id present: ${tabId}`);
+}
+for (const src of [sectionsSrc, tabsHelperSrc, topHudSrc]) {
+  assert.ok(!src.includes('shadow-sm'), 'no shadow-sm on matte flat chrome');
+  assert.ok(!src.includes('lucide-react'), 'no lucide-react imports');
 }
 
 console.log(
