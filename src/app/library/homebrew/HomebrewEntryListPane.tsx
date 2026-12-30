@@ -47,11 +47,18 @@ import {
   HomebrewOriginChip,
   HomebrewSupportChip,
 } from './HomebrewVisualWidgets';
-import { createBlankEntry, getRankRoman, supportDotClass } from './homebrewUiHelpers';
+import {
+  createBlankEntry,
+  getEntryEffectPreviewText,
+  getRankRoman,
+  normalizeHomebrewSourceKey,
+  supportDotClass,
+} from './homebrewUiHelpers';
 
 export interface HomebrewEntryListPaneProps {
   readonly entries: readonly HomebrewEntry[];
   readonly selectedEntryId: string | null;
+  readonly stickyDesktop?: boolean;
   readonly onSelectEntry: (entryId: string) => void;
   readonly onAddEntry: (entry: HomebrewEntry) => void;
   readonly onCopyTemplate: (catalogEntry: HomebrewEntry) => void;
@@ -62,6 +69,7 @@ export interface HomebrewEntryListPaneProps {
 export function HomebrewEntryListPane({
   entries,
   selectedEntryId,
+  stickyDesktop = false,
   onSelectEntry,
   onAddEntry,
   onCopyTemplate,
@@ -105,7 +113,12 @@ export function HomebrewEntryListPane({
   }, [templateSearch]);
 
   return (
-    <aside className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-3">
+    <aside
+      data-homebrew-entry-list-pane
+      className={`flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-3 ${
+        stickyDesktop ? 'lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto' : ''
+      }`}
+    >
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"
@@ -244,7 +257,7 @@ export function HomebrewEntryListPane({
         </Select>
       </div>
 
-      <div className="max-h-[34rem] space-y-2 overflow-y-auto pr-0.5">
+      <div className="space-y-2">
         {filteredEntries.length === 0 ? (
           <p className="rounded border border-border bg-muted/40 p-3 text-center text-xs text-muted-foreground">
             {t('homebrew.empty.entries')}
@@ -284,8 +297,12 @@ export function HomebrewEntryListPane({
                   </div>
                 </button>
                 <div className="mt-1.5 flex items-center justify-between border-t border-border/60 pt-1">
-                  <span className="truncate font-mono text-[10px] text-muted-foreground">
-                    {entry.id}
+                  <span
+                    className="truncate text-[11px] text-muted-foreground"
+                    title={entry.id}
+                  >
+                    {t(`homebrew.source.${normalizeHomebrewSourceKey(entry.source)}`)} ·{' '}
+                    {t('homebrew.rankMinLevelShort', { level: entry.minimumLevel })}
                   </span>
                   <div className="flex items-center gap-0.5">
                     <Button
@@ -355,16 +372,24 @@ export function HomebrewEntryListPane({
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="font-bold">{item.name}</span>
-                        <span className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] font-bold">
-                          R{getRankRoman(item.rank)}
+                        <span className="text-xs text-muted-foreground">
+                          {t('homebrew.catalog.metaLine', {
+                            source: t(`homebrew.source.${normalizeHomebrewSourceKey(item.source)}`),
+                            roman: getRankRoman(item.rank),
+                            level: item.minimumLevel,
+                          })}
                         </span>
-                        <span className="font-mono text-xs text-muted-foreground">{item.id}</span>
                       </div>
                       <div className="flex flex-wrap items-center gap-1">
                         <HomebrewActionChip actionType={item.cost.actionType} />
                         <HomebrewSupportChip support={item.support} compact />
                         <HomebrewOriginChip entry={item} />
                       </div>
+                      {getEntryEffectPreviewText(item) ? (
+                        <p className="line-clamp-2 text-xs leading-snug text-muted-foreground">
+                          {getEntryEffectPreviewText(item)}
+                        </p>
+                      ) : null}
                     </div>
                   </div>
                   <Button
