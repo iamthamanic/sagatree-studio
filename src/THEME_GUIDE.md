@@ -186,8 +186,15 @@ SagaTree trennt Produkt-Icons sauber in drei Ebenen:
    Alle allgemeinen Aktionen, Dialoge, Forms und Status-Icons (`Plus`, `X`, `Trash`, `Eye`, `MagnifyingGlass`, `CircleNotch`, …) bleiben `@phosphor-icons/react` (`regular`, 16–20 px) und erben automatisch die Tief-Obsidian- / Warmes-Papier-Tokens.
    - **Nicht zulaessig:** neue `lucide-react`-Abhaengigkeiten oder Namespace-Imports.
 
-3. **Ebene 3 — Spielwelt-Assets (unveraendert):**
+3. **Ebene 3 — Spielwelt-Assets (unveraendert + B2-Opt Core-Ability-Icons):**
    Spezialisierte RPG-Assets (`ArchetypeIcon`, `EssenceIcon`, `SpeciesTraitIcon`, `SkillIcon`, `AttributeD20Icon`, `WizardHatIcon`, `public/assets/*/*.svg`) sowie lokale CC-BY-3.0 [game-icons.net](https://game-icons.net/)-Symbole bleiben eigenstaendig.
+   - **Core-Ability-Icons (`B2-Opt`, `src/shared/ui/icons/AbilityIcon.tsx` + `ability-icon-paths.json`):** 100 % SagaTree-eigene Holzschnitt-/Stencil-Silhouetten (`viewBox="0 0 96 96"`, `fill="currentColor"`, `fillRule="evenodd"`, `gzip(pathD) <= 1.024 B`, Roh-SVG `<= 2.200 B`). Keine CC-BY-Fremdicons für Core-Fähigkeiten.
+   - **`AbilityEmblem`-Rahmen (`size="md"` 44×44 px / `min-w-11 min-h-11`, `size="sm"` 36×36 px nur innerhalb eines `min-h-11`-Wrappers, `shadow-none`):**
+     - **Archetyp** (`fighter`/`thinker`/`healer`/`rebel`/`diplomat` inkl. dt. Schlüssel): abgeschrägtes Achteck-Badge (`clip-path`, 2-Lagen-`p-px`-Rand mit `7px`/`6.41px`-Fase für gleichmäßige 1px-Diagonalen)
+     - **Essenz** (`physical`/`mental`/`spiritual`/`technological`/`bound` inkl. dt. Schlüssel): abgerundetes Petrol-Badge (`rounded-[10px]`)
+     - **Rang I–III (IV–V):** 1–3 (bzw. 4–5) subtile Pips unten rechts — Gold `#DBA038` (Dark) / `#8A5A0B` (Light, WCAG-AA-Kontrast `>= 3:1` auf Papier), `primary-foreground/90` (weiß) bei `selected`, `muted-foreground/60` bei `locked`
+     - **Zustände:** Standard-Glyph Petrol `#0A7385` (Light) / `#5CD0E3` (Dark, `9.9:1` auf `#101724`); Selected = gefülltes Petrol (`#097D92` Dark / `#0A7385` Light) mit `#F8FAFC`/`#FFFFFF`; Hover = Gold (`#DBA038` Dark / `#8A5A0B` Light) — dekorativ `aria-hidden="true"` neben Titel.
+   - Reproduzierbare Pipeline: `scripts/icons/vectorize-ability-sheet.mjs` (`ffmpeg` + `resvg`), Test-Gate: `scripts/ability-icons-b2-opt.self-test.mjs`.
 
 ### Standardbibliothek (Ebene 2)
 

@@ -9,6 +9,24 @@ import {
   type HomebrewSupportTier,
 } from '../../../domains/homebrew';
 import { SAGATREE_CORE_RULESET } from '../../../domains/rules/kernel';
+import { hasAbilityIcon } from '../../../shared/ui/icons/AbilityIcon';
+
+export function resolveHomebrewAbilityIconId(
+  entry: Pick<HomebrewEntry, 'id' | 'icon' | 'origin'>,
+): string {
+  const icon = entry.icon.trim();
+  const id = entry.id.trim();
+  if (hasAbilityIcon(icon)) return icon;
+  if (hasAbilityIcon(id)) return id;
+  if (entry.origin.kind === 'core_catalog' || entry.origin.kind === 'template_copy') {
+    const sourceEntryId = entry.origin.sourceEntryId?.trim() ?? '';
+    if (sourceEntryId && hasAbilityIcon(sourceEntryId)) {
+      return sourceEntryId;
+    }
+    return sourceEntryId || icon || 'fallback';
+  }
+  return icon || 'fallback';
+}
 
 export const RANK_ROMAN: Readonly<Record<number, string>> = Object.freeze({
   1: 'I',
@@ -99,11 +117,11 @@ export function computeEntryBalanceMetrics(entry: HomebrewEntry): HomebrewBalanc
 export function supportBadgeClasses(support: HomebrewSupportTier): string {
   switch (support) {
     case 'auto':
-      return 'border-primary/40 bg-primary/15 text-primary';
+      return 'border-primary/40 bg-primary/15 text-[#085A68] dark:text-[#5CD0E3]';
     case 'gm_decision':
-      return 'border-accent/50 bg-accent/15 text-accent';
+      return 'border-accent/50 bg-accent/15 text-[#7F5109] dark:text-[#EBB95E]';
     case 'unsupported':
-      return 'border-destructive/50 bg-destructive/15 text-destructive';
+      return 'border-destructive/50 bg-destructive/15 text-[#9E2A23] dark:text-[#F28480]';
   }
 }
 

@@ -37,9 +37,11 @@ import type {
   HomebrewSupportTier,
 } from '../../../domains/homebrew';
 import { useLocale } from '../../../lib/i18n';
+import { AbilityEmblem } from '../../../shared/ui';
 import {
   computeEntryBalanceMetrics,
   getRankRoman,
+  resolveHomebrewAbilityIconId,
   supportBadgeClasses,
   supportDotClass,
 } from './homebrewUiHelpers';
@@ -62,13 +64,34 @@ function resolveEntryFallbackIcon(entry: Pick<HomebrewEntry, 'kind' | 'icon'>): 
 export function HomebrewEntryIconSlot({
   entry,
   size = 'md',
+  selected = false,
   renderEmblem,
 }: {
-  readonly entry: Pick<HomebrewEntry, 'kind' | 'icon'>;
+  readonly entry: Pick<
+    HomebrewEntry,
+    'id' | 'kind' | 'icon' | 'origin' | 'source' | 'sourceType' | 'rank'
+  >;
   readonly size?: 'sm' | 'md' | 'lg';
-  /** Future extension point for `AbilityEmblem` once core icons land on `main`. */
+  readonly selected?: boolean;
+  /** Optional override for custom icon rendering inside the slot. */
   readonly renderEmblem?: (iconKey: string) => ReactNode;
 }) {
+  if (!renderEmblem && entry.kind === 'ability') {
+    const abilityIconId = resolveHomebrewAbilityIconId(entry);
+    return (
+      <span className="inline-flex shrink-0" data-homebrew-icon-slot={abilityIconId}>
+        <AbilityEmblem
+          abilityId={abilityIconId}
+          source={entry.source}
+          sourceType={entry.sourceType}
+          rank={entry.rank}
+          size={size === 'sm' ? 'sm' : 'md'}
+          selected={selected}
+        />
+      </span>
+    );
+  }
+
   const Icon = resolveEntryFallbackIcon(entry);
   const iconKey = entry.icon || entry.kind;
   const boxCls =

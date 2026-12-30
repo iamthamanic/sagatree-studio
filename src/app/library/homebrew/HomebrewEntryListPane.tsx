@@ -136,6 +136,7 @@ export function HomebrewEntryListPane({
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
+          aria-label={t('homebrew.filter.searchEntries')}
           placeholder={t('homebrew.filter.searchEntries')}
           className="min-h-11 pl-9"
         />
@@ -263,10 +264,11 @@ export function HomebrewEntryListPane({
               >
                 <button
                   type="button"
+                  aria-pressed={selected}
                   onClick={() => onSelectEntry(entry.id)}
-                  className="flex min-h-11 w-full items-start gap-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="group flex min-h-11 w-full items-start gap-2.5 rounded text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  <HomebrewEntryIconSlot entry={entry} size="sm" />
+                  <HomebrewEntryIconSlot entry={entry} size="sm" selected={selected} />
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate text-sm font-bold leading-tight">{entry.name}</span>
@@ -327,7 +329,7 @@ export function HomebrewEntryListPane({
       </div>
 
       <Dialog open={templateOpen} onOpenChange={setTemplateOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{t('homebrew.templateModal.title')}</DialogTitle>
             <DialogDescription>{t('homebrew.templateModal.description')}</DialogDescription>
@@ -336,6 +338,7 @@ export function HomebrewEntryListPane({
             <Input
               value={templateSearch}
               onChange={(e) => setTemplateSearch(e.target.value)}
+              aria-label={t('homebrew.templateModal.searchPlaceholder')}
               placeholder={t('homebrew.templateModal.searchPlaceholder')}
               className="min-h-11"
               data-homebrew-template-search
