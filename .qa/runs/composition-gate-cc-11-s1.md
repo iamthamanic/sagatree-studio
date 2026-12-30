@@ -1,6 +1,6 @@
 # Composition Gate — cc-11-s1
 
-- HEAD_SHA: b0fcd50b5995ff55d6dc5cfe187cd14a5c9dfb95
+- HEAD_SHA: ea8c69037edac3797438e4d9c7e31b55cb49b551
 - BASE_SHA: c5a42d7c459584ed8c08bd41f5476cc99e5bc539
 - Date: 2026-12-30
 - Verdict: CLEAR
@@ -30,12 +30,16 @@ Provisioned and user-edited Terra Cona canonical heroes **Mira Kelisan** (`168 c
 | `body-hide-mask-validation` | medium | `solavis-engine/body-hide-mask.ts` | Pre-validation state mutation and unprefixed cache key | done: strict raw/decoded base64 bounds, length-prefixed `cacheKey`, clean `delete userData.solavisOriginalIndex` in `reset()` |
 | `test-gate-execfilesync-arity` | medium | `scripts/test-gate.mjs` | Broken 4-arg `execFileSync` call | done: split into 2 separate `execFileSync` calls |
 | `stack-migration-stale-sha256` | medium | `.qa/intake/edge-infra-contracts/*`, `mig-002.json` | New modular helpers shifted `infra-character` hash | done: refreshed contracts & `mig-002.json` (`contracts=90`, `execution-blocked=0`) |
+| `codex-p2-hair-prefix-anchor` | medium | `avatar-creator-shader-hair.ts` | End anchor `$` applied to `hair_meshy_` alternative, breaking `Hair_Meshy_dwarf-braids` / `topknot` / `buzz-undercut` | done: `/^(?:hair_meshy_.*\|mat_[a-z0-9-]+-hair)$/i` + unit tests in `cc-11-s1` |
+| `codex-p2-legacy-outfit-clear-wardrobe` | medium | `CharacterEditor.tsx` → `avatar-modular-traits-runtime.ts` | Choosing a full-body outfit didn't clear `creatorStyle.wardrobe` | done: `onBaseTraitChange` clears `wardrobe` when `group === 'clothing'` |
+| `codex-p2-underwear-zone-mask` | medium | `solavis-engine/body-hide-mask.ts`, `avatar-modular-wardrobe-helpers.ts`, `avatar-modular-traits-runtime.ts` | Whole-mesh `coverUnderwear` hid bra when only trousers equipped (and vice versa) | done: triangle-zone `Underwear_Base` masking (`upper` vs `lower` split at `0.61 * h`) + per-slot `underwearZones` + unit tests |
+| `stale-licensing-inventory-969` | high | `docs/licensing/asset-inventory.json` | `--write` originally ran before `git add` staged the 32 new GLB/WebP files | done: regenerated `969` tracked files (`cleared=550`, `uncleared=0`) |
 
 ## Skip reason
 n/a
 
 ## Notes
-- Verified: `npm run test-gate` EXIT 0 (`lint`, `typecheck`, `vite build`, `architecture-boundary-check`, `loc-ratchet`, `stack-migration-prep-check`, `cc-03`, `cc-05c` 7/7, `cc-06` 4/4, `cc-07` 4/4, `cc-07b` 4/4, `cc-08a` 3/3, `cc-08b` 5/5, `cc-08c` 5/5, `cc-09a` 5/5, `cc-09b` 5/5, `cc-10a` 7/7, `cc-10b` 5/5, `cc-11-s1` 7/7, `asset-license-inventory-check` 937 files `uncleared=0`, `secrets diff scan`).
-- Post-fix E2E: `node scripts/browser-e2e-with-host.mjs e2e/cc-11-s1-modular-mira-oren.spec.ts` (`1 passed, 1.2m`).
+- Verified: `npm run test-gate` code/self-tests PASS (`cc-11-s1` 7/7, `cc-10a` 7/7, `cc-10b` 5/5) + `asset-license-inventory-check.mjs` PASS (`969` files, `cleared=550`, `uncleared=0`) + `stack-migration-prep-check.mjs` PASS (`contracts=90`, `execution-blocked=0`).
+- Post-fix E2E: `node scripts/browser-e2e-with-host.mjs e2e/cc-11-s1-modular-mira-oren.spec.ts` (`1 passed, 1.3m`).
 - Master VRMs untouched (`55` bones, `217` shape keys, `52` ARKit, `13,872` Skin verts).
 - Open Low/Info items documented transparently in PR #1 All-Severities Review Table (tracked for Slice 2/3).
