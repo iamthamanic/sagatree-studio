@@ -1550,6 +1550,7 @@ export const sagaSessionEn = {
   "session.lanJoin.interfaceVirtual": "(virtual)",
   "session.lanJoin.errorNoIp": "No private Wi-Fi/LAN IPv4 address found. Check your network connection.",
   "session.lanJoin.errorLoopbackOnly": "Host is listening on loopback only. Start the host bound to a LAN address to enable Wi-Fi join.",
+  "session.lanJoin.errorOriginNotTrusted": "This LAN origin is not listed in SAGATREE_AUTH_TRUSTED_ORIGINS. Add it and restart the host.",
   "session.lanJoin.loopbackOnlyTitle": "Host is loopback-only ({host})",
   "session.lanJoin.loopbackOnlyHint": "Phones on Wi-Fi cannot reach this listener yet. Restart the host with explicit LAN binding:",
   "session.lanJoin.loopbackOnlyCommand": "SAGATREE_HOST=<lan-ip> SAGATREE_ALLOW_REMOTE_BIND=1",

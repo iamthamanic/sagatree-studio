@@ -1550,6 +1550,7 @@ export const sagaSessionDe = {
   "session.lanJoin.interfaceVirtual": "(virtuell)",
   "session.lanJoin.errorNoIp": "Keine private WLAN-/LAN-Adresse gefunden. Prüfe deine Netzwerkverbindung.",
   "session.lanJoin.errorLoopbackOnly": "Der Host lauscht nur lokal (Loopback). Starte den Host mit LAN-Bindung, um WLAN-Beitritt zu aktivieren.",
+  "session.lanJoin.errorOriginNotTrusted": "Die LAN-Adresse ist nicht in SAGATREE_AUTH_TRUSTED_ORIGINS freigegeben. Ergänze die Origin und starte den Host neu.",
   "session.lanJoin.loopbackOnlyTitle": "Host lauscht nur lokal ({host})",
   "session.lanJoin.loopbackOnlyHint": "Smartphones im WLAN können diese Adresse noch nicht erreichen. Starte den Host explizit mit LAN-Bindung:",
   "session.lanJoin.loopbackOnlyCommand": "SAGATREE_HOST=<lan-ip> SAGATREE_ALLOW_REMOTE_BIND=1",

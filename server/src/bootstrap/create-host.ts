@@ -481,6 +481,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       authEnabled: Boolean(config.auth),
       defaultPort: config.port,
       bindHost: config.host,
+      trustedOrigins: config.auth?.trustedOrigins,
     });
     const health = createHealthUseCase(ops);
     const transport = createTransportUseCase({

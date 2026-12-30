@@ -55,7 +55,8 @@ export type LanOpenResult =
         | 'INVALID_PREFERRED_IP'
         | 'INVALID_PORT'
         | 'LAN_LISTENER_LOCAL_ONLY'
-        | 'LAN_IP_UNAVAILABLE';
+        | 'LAN_IP_UNAVAILABLE'
+        | 'LAN_ORIGIN_NOT_TRUSTED';
     };
 
 export type LanResolveCodeResult =
@@ -270,6 +271,7 @@ function resolveLanReachability(
 export function createLanAccessPorts(deps: {
   readonly defaultPort?: number;
   readonly bindHost?: string;
+  readonly trustedOrigins?: readonly string[];
   readonly getNetworkInterfaces?: () => NodeJS.Dict<os.NetworkInterfaceInfo[]>;
   readonly now?: () => number;
   readonly onLanModeChange?: (event: {
@@ -283,6 +285,10 @@ export function createLanAccessPorts(deps: {
     ? deps.defaultPort
     : 3004;
   const bindHost = (deps.bindHost ?? '127.0.0.1').trim() || '127.0.0.1';
+  const trustedOriginSet =
+    deps.trustedOrigins && deps.trustedOrigins.length > 0
+      ? new Set(deps.trustedOrigins.map((origin) => origin.trim().replace(/\/$/, '').toLowerCase()))
+      : null;
   const getInterfaces = deps.getNetworkInterfaces ?? (() => os.networkInterfaces());
   const now = deps.now ?? (() => Date.now());
 
@@ -400,6 +406,12 @@ export function createLanAccessPorts(deps: {
       const code = generateLanCode();
       const ttlMinutes = clampTtlMinutes(opts.ttlMinutes);
       const protocol = normalizeProtocol(opts.frontendProtocol);
+      if (trustedOriginSet && selectedIp) {
+        const candidateOrigin = formatOrigin(protocol, selectedIp, port).toLowerCase();
+        if (!trustedOriginSet.has(candidateOrigin)) {
+          return { ok: false, error: 'LAN_ORIGIN_NOT_TRUSTED' };
+        }
+      }
       const grant: ActiveGrant = {
         sessionId,
         code,

@@ -160,7 +160,9 @@ export function mountOpsLanHttpRoutes(app: Hono, deps: OpsLanHttpDeps): void {
     });
     if (!opened.ok) {
       const status =
-        opened.error === 'LAN_LISTENER_LOCAL_ONLY' || opened.error === 'LAN_IP_UNAVAILABLE'
+        opened.error === 'LAN_LISTENER_LOCAL_ONLY'
+        || opened.error === 'LAN_IP_UNAVAILABLE'
+        || opened.error === 'LAN_ORIGIN_NOT_TRUSTED'
           ? 409
           : 422;
       return c.json({ error: opened.error }, status);

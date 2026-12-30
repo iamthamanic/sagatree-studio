@@ -115,9 +115,11 @@ export function SessionLanJoinCard({ sessionId }: SessionLanJoinCardProps) {
       const raw = err instanceof Error ? err.message : '';
       const message = raw.includes('LAN_LISTENER_LOCAL_ONLY')
         ? t('sagaSession.session.lanJoin.errorLoopbackOnly')
-        : raw.includes('LAN_IP_UNAVAILABLE')
-          ? t('sagaSession.session.lanJoin.errorNoIp')
-          : t('sagaSession.session.lanJoin.errorOpenFailed');
+        : raw.includes('LAN_ORIGIN_NOT_TRUSTED')
+          ? t('sagaSession.session.lanJoin.errorOriginNotTrusted')
+          : raw.includes('LAN_IP_UNAVAILABLE')
+            ? t('sagaSession.session.lanJoin.errorNoIp')
+            : t('sagaSession.session.lanJoin.errorOpenFailed');
       setErrorMsg(message);
       toast.error(message);
     } finally {

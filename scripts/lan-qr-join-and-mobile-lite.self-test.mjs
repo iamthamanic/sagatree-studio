@@ -383,6 +383,19 @@ async function testHostLanJoinRoutes() {
     assert.equal(httpsOpen.ok, true);
     assert.match(httpsOpen.status.joinUrl, /^https:\/\/192\.168\.178\.42\/join\/[A-Z2-9]{8}$/);
 
+    // Untrusted advertised origin must fail closed with LAN_ORIGIN_NOT_TRUSTED
+    const untrustedLan = createLanAccessPorts({
+      defaultPort: 3004,
+      bindHost: '0.0.0.0',
+      trustedOrigins: ['http://localhost:3004'],
+      now: () => nowMs,
+      getNetworkInterfaces: fakeIfaces,
+    });
+    assert.deepEqual(
+      untrustedLan.open(sessionId, { canonicalJoinCode: 'CANON1', frontendPort: 3004, frontendProtocol: 'http' }),
+      { ok: false, error: 'LAN_ORIGIN_NOT_TRUSTED' },
+    );
+
     const lanAccess = createLanAccessPorts({
       defaultPort: 3004,
       bindHost: '0.0.0.0',

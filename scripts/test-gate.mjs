@@ -1,6 +1,4 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import process from 'node:process';
 
 const root = process.cwd();
@@ -5442,13 +5440,11 @@ function checkLanQrJoinAndMobileLite() {
 }
 
 function checkMobilePerformanceBudget() {
-  if (!existsSync(join(root, 'build', 'index.html'))) {
-    console.log('Mobile performance budget (#1552): building production bundle...');
-    execFileSync('npm', ['run', 'build'], {
-      cwd: root,
-      stdio: 'inherit',
-    });
-  }
+  console.log('Mobile performance budget (#1552): building current production bundle...');
+  execFileSync('npm', ['run', 'build'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
   console.log('Mobile performance budget (#1552): checking preload purity, chunk ceilings & lite defaults...');
   execFileSync(
     process.execPath,

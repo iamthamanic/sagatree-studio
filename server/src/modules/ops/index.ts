@@ -57,11 +57,16 @@ export function createOpsPorts(deps: {
   authEnabled: boolean;
   defaultPort?: number;
   bindHost?: string;
+  trustedOrigins?: readonly string[];
   lanAccess?: LanAccessPorts;
 }): OpsPorts {
   const lanAccess =
     deps.lanAccess ??
-    createLanAccessPorts({ defaultPort: deps.defaultPort, bindHost: deps.bindHost });
+    createLanAccessPorts({
+      defaultPort: deps.defaultPort,
+      bindHost: deps.bindHost,
+      trustedOrigins: deps.trustedOrigins,
+    });
   return {
     getHealth: () => ({
       ready: deps.isReady(),
