@@ -29543,7 +29543,7 @@
           },
           {
             "path": "src/domains/character/avatar/content-pack-v1.ts",
-            "sha256": "dc351beb3b6dffa4a8f7954a938b491ab9b2fbe0cf5510b72175e1a00a2026e6"
+            "sha256": "7feaea1bc2c89015e245e9d4ad0951fece7543540e276bb56a132bd08257135d"
           },
           {
             "path": "src/domains/character/avatar/creator-style-catalog.ts",
@@ -29675,7 +29675,7 @@
           },
           {
             "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
-            "sha256": "bab4cba4f32610e668dc7c1b96d08744baf1545f070ca9322ee641757cf59e4b"
+            "sha256": "d5092330132063913d5d7a3a6427d617623d9a636f63307bf42dbcd85f6cf887"
           },
           {
             "path": "src/domains/character/avatar/morph-contract.ts",
@@ -30507,7 +30507,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-            "sha256": "c21f1f41e4006592a27877f1eaacafc97cef3b28235b880763089a947b93f369"
+            "sha256": "b55116ffd10b8b70a643f03fdd48e3ba678a82e6999ebe079fe134508d3ad1cf"
           },
           {
             "path": "src/infrastructure/character/avatar/trait-lifecycle-three-adapter.ts",
@@ -30971,7 +30971,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "e4bafa3ffedd01401a477a18c120b364267e66d22f5dabc342caf92f0a0eeb67",
+      "sourceContractSha256": "0b1c4624ebfb08ac514790490db9d0e4ec71daaeb7a172503186f5d04e4c0426",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -34409,74 +34409,74 @@
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 169,
-          "endLine": 180,
+          "line": 171,
+          "endLine": 182,
           "name": "resolveModularBodyVariantFromModelUrl"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 182,
-          "endLine": 187,
+          "line": 184,
+          "endLine": 189,
           "name": "hasModular3dAsset"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 189,
-          "endLine": 267,
+          "line": 191,
+          "endLine": 269,
           "name": "resolveModularTraitAssetSpec"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 269,
-          "endLine": 282,
+          "line": 271,
+          "endLine": 284,
           "name": "resolveModularHornAssetSpec"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 292,
-          "endLine": 308,
+          "line": 294,
+          "endLine": 314,
           "name": "resolveModularWardrobePieceSpec"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 310,
-          "endLine": 320,
+          "line": 316,
+          "endLine": 326,
           "name": "resolveModularTraitGlbUrl"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 326,
-          "endLine": 366,
+          "line": 332,
+          "endLine": 372,
           "name": "resolveInventoryArmorOutfitId"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 368,
-          "endLine": 399,
+          "line": 374,
+          "endLine": 405,
           "name": "listAllShippedModularAssetSpecs"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 401,
-          "endLine": 408,
+          "line": 407,
+          "endLine": 414,
           "name": "toTraitAssetKey"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 410,
-          "endLine": 419,
+          "line": 416,
+          "endLine": 425,
           "name": "parseTraitAssetKey"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 423,
-          "endLine": 427,
+          "line": 429,
+          "endLine": 433,
           "name": "resolveTraitThumbnailUrl"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 429,
-          "endLine": 434,
+          "line": 435,
+          "endLine": 440,
           "name": "resolveTraitDisplayName"
         },
         {
@@ -35740,7 +35740,7 @@
           },
           {
             "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
-            "sha256": "bab4cba4f32610e668dc7c1b96d08744baf1545f070ca9322ee641757cf59e4b"
+            "sha256": "d5092330132063913d5d7a3a6427d617623d9a636f63307bf42dbcd85f6cf887"
           },
           {
             "path": "src/domains/character/avatar/morph-contract.ts",
@@ -36112,7 +36112,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-inventory.json",
-      "sourceContractSha256": "b5ac5b48a4d828575157ee2226aef05465235e3edb695072b0e46c08c6195d9f",
+      "sourceContractSha256": "52fe7de018250925085ae13b9f957c3c973fce002362aa22a23087197e9d34a7",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -37732,7 +37732,7 @@
           },
           {
             "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
-            "sha256": "bab4cba4f32610e668dc7c1b96d08744baf1545f070ca9322ee641757cf59e4b"
+            "sha256": "d5092330132063913d5d7a3a6427d617623d9a636f63307bf42dbcd85f6cf887"
           },
           {
             "path": "src/domains/character/avatar/morph-contract.ts",
@@ -37948,7 +37948,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-npc-creature.json",
-      "sourceContractSha256": "957e9b4f6ed62411c724aa0b85418be8a68f599eded1720835d5059355c84c37",
+      "sourceContractSha256": "fdd76094d70d83f4e6b7b12cdc59b075ec337a904e56ea8ab1c5b06e3e2bbbe8",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

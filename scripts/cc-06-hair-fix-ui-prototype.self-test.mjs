@@ -126,6 +126,9 @@ try {
     neutral: getEyeHeightYFromMaster('neutral'),
   };
   const MESHY_HERO_HAIR = new Set([
+    'brenna-hair/masculine',
+    'brenna-hair/feminine',
+    'brenna-hair/neutral',
     'short/feminine',
     'buzz-undercut/masculine',
     'buzz-undercut/feminine',
@@ -139,6 +142,9 @@ try {
     'oren-hair/masculine',
     'oren-hair/feminine',
     'oren-hair/neutral',
+    'selino-hair/masculine',
+    'selino-hair/feminine',
+    'selino-hair/neutral',
     'topknot/masculine',
     'topknot/feminine',
     'topknot/neutral',
@@ -196,10 +202,10 @@ try {
       }
     }
   }
-  assert.equal(checkedHairGlbs, 51, `expected 51 hair GLBs, checked ${checkedHairGlbs}`);
-  assert.equal(checkedMeshyHairGlbs, 16, `expected 16 Meshy-7.5 hero hair GLBs, checked ${checkedMeshyHairGlbs}`);
+  assert.equal(checkedHairGlbs, 57, `expected 57 hair GLBs, checked ${checkedHairGlbs}`);
+  assert.equal(checkedMeshyHairGlbs, 22, `expected 22 Meshy-7.5 hero hair GLBs, checked ${checkedMeshyHairGlbs}`);
   assert.equal(checkedCapGlbs, 35, `expected 35 CC0 repaired scalp caps, checked ${checkedCapGlbs}`);
-  console.log('✓ 51/51 hair GLBs (35 CC0 scalp caps with 0 frontal/eye verts + 16 opaque Meshy-7.5 hero hair GLBs)');
+  console.log('✓ 57/57 hair GLBs (35 CC0 scalp caps with 0 frontal/eye verts + 22 opaque Meshy-7.5 hero hair GLBs)');
 
   // 2. CC-08A Hair-Card reference prototypes (10 remaining CC0 GLBs; short/feminine superseded by Meshy-7.5)
   const cardFiles = [

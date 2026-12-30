@@ -234,12 +234,202 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "lining_rgb": (0.07, 0.06, 0.05),
         "top_below_knee": -0.020,
     },
+    "brenna-hair": {
+        "src": PARTY_SRC / "brenna-hair-meshy75.glb",
+        "slot": "hair",
+        "category": "hair",
+        "label": "Flechtzöpfe (Brenna)",
+        "out_rel": "traits/hair/brenna-hair/{variant}.glb",
+        "max_tris": 8200,
+        "mat_mode": "hair",
+        "double_sided": True,
+        "cover_underwear": False,
+        "hide_regions": [],
+        "crown_offset": 0.016,
+        "cap_z_min_frac": 0.42,
+        "cap_z_max_frac": 1.0,
+        "width_pad": 0.036,
+        "depth_pad": 0.034,
+        "rim_cap": False,
+    },
+    "brenna-doublet": {
+        "src": PARTY_SRC / "brenna-doublet-meshy75.glb",
+        "slot": "top",
+        "category": "modular-top",
+        "label": "Schmiede-Wams (Brenna)",
+        "out_rel": "wearables/modular/top/brenna-doublet/{variant}.glb",
+        "max_tris": 9200,
+        "mat_mode": "outfit",
+        "double_sided": True,
+        "cover_underwear": True,
+        "hide_regions": ["torso"],
+        "rim_cap": True,
+        "has_sleeves": True,
+        "sleeve_len_mult": 0.58,
+        "tuck_key": "sd_tuck_outerwear",
+        "tuck_sleeves": True,
+        "clearance": 0.005,
+        "lining_rgb": (0.14, 0.07, 0.11),
+        "top_neck_offset": 0.010,
+        "bottom_hip_offset": -0.020,
+    },
+    "brenna-chestplate": {
+        "src": PARTY_SRC / "brenna-chestplate-meshy75.glb",
+        "slot": "outerwear",
+        "category": "modular-outerwear",
+        "label": "Schmiede-Brustpanzer (Brenna)",
+        "out_rel": "wearables/modular/outerwear/brenna-chestplate/{variant}.glb",
+        "max_tris": 5400,
+        "mat_mode": "outfit",
+        "double_sided": True,
+        "cover_underwear": True,
+        "hide_regions": ["torso"],
+        "rim_cap": True,
+        "has_sleeves": False,
+        "sleeveless": True,
+        "clearance": 0.028,
+        "fit_pad": 0.082,
+        "lining_rgb": (0.10, 0.08, 0.09),
+        "collar_above_neck": -0.006,
+        "hem_below_hips": 0.22,
+        "open_front": False,
+    },
+    "brenna-trousers": {
+        "src": PARTY_SRC / "brenna-trousers-meshy75.glb",
+        "slot": "bottom",
+        "category": "modular-bottom",
+        "label": "Lederhose (Brenna)",
+        "out_rel": "wearables/modular/bottom/brenna-trousers/{variant}.glb",
+        "max_tris": 9200,
+        "mat_mode": "outfit",
+        "double_sided": True,
+        "cover_underwear": True,
+        "hide_regions": ["legs"],
+        "rim_cap": True,
+        "tuck_key": "sd_tuck_boots",
+        "clearance": 0.009,
+        "lining_rgb": (0.08, 0.07, 0.07),
+        "waist_above_hips": 0.110,
+        "hem_above_ankle": 0.025,
+    },
+    "brenna-boots": {
+        "src": PARTY_SRC / "brenna-boots-meshy75.glb",
+        "slot": "boots",
+        "category": "modular-boots",
+        "label": "Zwergenstiefel (Brenna)",
+        "out_rel": "wearables/modular/boots/brenna-boots/{variant}.glb",
+        "max_tris": 9800,
+        "mat_mode": "outfit",
+        "double_sided": True,
+        "cover_underwear": False,
+        "hide_regions": ["feet"],
+        "rim_cap": True,
+        "clearance": 0.012,
+        "lining_rgb": (0.08, 0.06, 0.05),
+        "top_below_knee": -0.035,
+    },
+    "selino-hair": {
+        "src": PARTY_SRC / "selino-hair-meshy75.glb",
+        "slot": "hair",
+        "category": "hair",
+        "label": "Topknot (Selino)",
+        "out_rel": "traits/hair/selino-hair/{variant}.glb",
+        "max_tris": 7800,
+        "mat_mode": "hair",
+        "double_sided": True,
+        "cover_underwear": False,
+        "hide_regions": [],
+        "crown_offset": 0.018,
+        "cap_z_min_frac": 0.30,
+        "cap_z_max_frac": 0.80,
+        "width_pad": 0.034,
+        "depth_pad": 0.032,
+        "rim_cap": False,
+    },
+    "selino-tunic": {
+        "src": PARTY_SRC / "selino-tunic-meshy75.glb",
+        "slot": "top",
+        "category": "modular-top",
+        "label": "Leinentunika (Selino)",
+        "out_rel": "wearables/modular/top/selino-tunic/{variant}.glb",
+        "max_tris": 7800,
+        "mat_mode": "outfit",
+        "double_sided": True,
+        "cover_underwear": True,
+        "hide_regions": ["torso"],
+        "rim_cap": True,
+        "has_sleeves": True,
+        "sleeve_len_mult": 0.90,
+        "tuck_key": "sd_tuck_outerwear",
+        "tuck_sleeves": True,
+        "clearance": 0.005,
+        "lining_rgb": (0.14, 0.13, 0.11),
+        "top_neck_offset": 0.012,
+        "bottom_hip_offset": -0.045,
+    },
+    "selino-coat": {
+        "src": PARTY_SRC / "selino-coat-meshy75.glb",
+        "slot": "outerwear",
+        "category": "modular-outerwear",
+        "label": "Gesandten-Mantel (Selino)",
+        "out_rel": "wearables/modular/outerwear/selino-coat/{variant}.glb",
+        "max_tris": 9600,
+        "mat_mode": "outfit",
+        "double_sided": True,
+        "cover_underwear": False,
+        "hide_regions": ["arms"],
+        "rim_cap": True,
+        "strip_mannequin_center": True,
+        "has_sleeves": True,
+        "sleeve_len_mult": 0.92,
+        "sleeve_align_to_hand": True,
+        "tuck_key": "sd_tuck_gloves",
+        "clearance": 0.026,
+        "fit_pad": 0.082,
+        "lining_rgb": (0.14, 0.07, 0.12),
+        "collar_above_neck": 0.042,
+        "hem_above_knee": -0.06,
+        "open_front": True,
+    },
+    "selino-trousers": {
+        "src": PARTY_SRC / "selino-trousers-meshy75.glb",
+        "slot": "bottom",
+        "category": "modular-bottom",
+        "label": "Gesandten-Hose (Selino)",
+        "out_rel": "wearables/modular/bottom/selino-trousers/{variant}.glb",
+        "max_tris": 9200,
+        "mat_mode": "outfit",
+        "double_sided": True,
+        "cover_underwear": True,
+        "hide_regions": ["legs"],
+        "rim_cap": True,
+        "tuck_key": "sd_tuck_boots",
+        "clearance": 0.009,
+        "lining_rgb": (0.07, 0.07, 0.07),
+        "waist_above_hips": 0.110,
+        "hem_above_ankle": 0.025,
+    },
+    "selino-boots": {
+        "src": PARTY_SRC / "selino-boots-meshy75.glb",
+        "slot": "boots",
+        "category": "modular-boots",
+        "label": "Gesandten-Stiefel (Selino)",
+        "out_rel": "wearables/modular/boots/selino-boots/{variant}.glb",
+        "max_tris": 9800,
+        "mat_mode": "outfit",
+        "double_sided": True,
+        "cover_underwear": False,
+        "hide_regions": ["feet"],
+        "rim_cap": True,
+        "clearance": 0.012,
+        "lining_rgb": (0.08, 0.06, 0.05),
+        "top_below_knee": -0.010,
+    },
 }
 
 MORPH_TRANSFER_PREFIXES = (
     "sd_species_",
     "sd_body_",
-    "sd_face_preset_",
 )
 HAIR_MORPH_PREFIXES = (
     "sd_species_",
@@ -726,11 +916,17 @@ def align_hair(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, body_
     sk_yc = 0.5 * (sk_y_min + sk_y_max)
 
     co = np.array([v.co[:] for v in obj.data.vertices], dtype=np.float32)
-    hx_span = float(co[:, 0].max() - co[:, 0].min())
-    hy_span = float(co[:, 1].max() - co[:, 1].min())
-    hz_max = float(co[:, 2].max())
-    h_xc = 0.5 * float(co[:, 0].min() + co[:, 0].max())
-    h_yc = 0.5 * float(co[:, 1].min() + co[:, 1].max())
+    z_min_all, z_max_all = float(co[:, 2].min()), float(co[:, 2].max())
+    z_span_all = max(1e-4, z_max_all - z_min_all)
+    cap_lo = z_min_all + float(cfg.get("cap_z_min_frac", 0.0)) * z_span_all
+    cap_hi = z_min_all + float(cfg.get("cap_z_max_frac", 1.0)) * z_span_all
+    cap_mask = (co[:, 2] >= cap_lo) & (co[:, 2] <= cap_hi)
+    cap_co = co[cap_mask] if int(cap_mask.sum()) >= 50 else co
+    hx_span = float(cap_co[:, 0].max() - cap_co[:, 0].min())
+    hy_span = float(cap_co[:, 1].max() - cap_co[:, 1].min())
+    hz_max = float(cap_co[:, 2].max())
+    h_xc = 0.5 * float(cap_co[:, 0].min() + cap_co[:, 0].max())
+    h_yc = 0.5 * float(cap_co[:, 1].min() + cap_co[:, 1].max())
 
     # Snug skull-hugging scale (prevents temple gaps & flared side walls)
     target_w = sk_w + float(cfg.get("width_pad", 0.042))
@@ -748,10 +944,76 @@ def align_hair(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, body_
     push_outside_body(obj, bvh, min_clearance=0.004, mask_fn=lambda p: p.z >= head_h.z - 0.025)
 
 
+def align_sleeves_to_arms(
+    co_s: np.ndarray,
+    hips: Vector,
+    ua_l: Vector,
+    la_l: Vector,
+    hd_l: Vector,
+    ua_r: Vector,
+    la_r: Vector,
+    hd_r: Vector,
+    cfg: Dict,
+) -> None:
+    """Smooth C1 3D shoulder-pivot sleeve alignment onto Master upperArm -> lowerArm -> hand."""
+    sleeve_len_mult = float(cfg.get("sleeve_len_mult", 0.90))
+    for sign, piv_u, piv_l, piv_h in ((1.0, ua_l, la_l, hd_l), (-1.0, ua_r, la_r, hd_r)):
+        sl_mask = (
+            (co_s[:, 0] * sign > abs(piv_u.x) * 0.92)
+            & (co_s[:, 2] > hips.z + 0.09)
+            & (co_s[:, 2] < piv_u.z + 0.09)
+        )
+        if int(sl_mask.sum()) < 35:
+            continue
+        piv_np = np.array(piv_u[:], dtype=np.float32)
+        sl_pts = co_s[sl_mask]
+        dists = np.linalg.norm(sl_pts - piv_np[None, :], axis=1)
+        cuff_pts = sl_pts[dists >= np.percentile(dists, 82)]
+        if len(cuff_pts) < 5:
+            continue
+        cur_dir = Vector((
+            float(cuff_pts[:, 0].mean()) - piv_u.x,
+            float(cuff_pts[:, 1].mean()) - piv_u.y,
+            float(cuff_pts[:, 2].mean()) - piv_u.z,
+        ))
+        upper_vec = piv_l - piv_u
+        if cur_dir.length < 0.04 or upper_vec.length < 0.04:
+            continue
+        rel_x = co_s[:, 0] * sign
+        # Strict shoulder-based height gate so short sleeves NEVER pull lower waist/peplum hems!
+        # Full-length coat sleeves (`sleeve_align_to_hand`) extend cleanly below elbow outside hips.
+        align_to_hand = bool(cfg.get("sleeve_align_to_hand", False))
+        z_floor = (hips.z + 0.08) if align_to_hand else max(hips.z + 0.18, piv_l.z - 0.06)
+        wx = np.array([smoothstep(abs(piv_u.x) * (0.98 if align_to_hand else 0.90), abs(piv_u.x) * 1.18, float(x)) for x in rel_x], dtype=np.float32)
+        wz_lo = np.array([smoothstep(z_floor, z_floor + 0.05, float(z)) for z in co_s[:, 2]], dtype=np.float32)
+        wz_hi = np.array([1.0 - smoothstep(piv_u.z + 0.04, piv_u.z + 0.13, float(z)) for z in co_s[:, 2]], dtype=np.float32)
+        w = wx * wz_lo * wz_hi
+        active = w > 0.002
+        if active.any():
+            vecs = co_s[active] - piv_np[None, :]
+            if align_to_hand:
+                hand_vec = piv_h - piv_u
+                if hand_vec.length < 0.04:
+                    continue
+                target_dir = hand_vec.normalized()
+                target_len = hand_vec.length * sleeve_len_mult
+            else:
+                target_dir = upper_vec.normalized()
+                target_len = upper_vec.length * sleeve_len_mult
+            co_s[active] = piv_np[None, :] + rodrigues_batch(vecs, cur_dir, target_dir, w[active])
+            s_len = max(0.72, min(1.22, target_len / max(0.05, cur_dir.length)))
+            co_s[active] = piv_np[None, :] + (co_s[active] - piv_np[None, :]) * (1.0 + (s_len - 1.0) * w[active][:, None])
+
+
 def align_top(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, body_pts: np.ndarray, cfg: Dict) -> None:
     neck = bone_pos(rig, "neck")
     hips = bone_pos(rig, "hips")
     ua_l = bone_pos(rig, "leftUpperArm")
+    la_l = bone_pos(rig, "leftLowerArm")
+    hd_l = bone_pos(rig, "leftHand")
+    ua_r = bone_pos(rig, "rightUpperArm")
+    la_r = bone_pos(rig, "rightLowerArm")
+    hd_r = bone_pos(rig, "rightHand")
     target_z_top = neck.z + cfg.get("top_neck_offset", -0.045)
     target_z_bot = hips.z + cfg.get("bottom_hip_offset", -0.010)
 
@@ -771,12 +1033,35 @@ def align_top(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, body_p
     x_min, x_max = float(co[:, 0].min()), float(co[:, 0].max())
     y_min, y_max = float(co[:, 1].min()), float(co[:, 1].max())
     sz = (target_z_top - target_z_bot) / max(1e-4, z_max - z_min)
-    sx = max(sz * 0.80, min(sz * 1.25, t_w / max(1e-4, x_max - x_min)))
-    sy = max(sz * 0.80, min(sz * 1.25, t_d / max(1e-4, y_max - y_min)))
 
-    co[:, 0] = (co[:, 0] - 0.5 * (x_min + x_max)) * sx
-    co[:, 1] = (co[:, 1] - 0.5 * (y_min + y_max)) * sy + t_yc - 0.002
-    co[:, 2] = (co[:, 2] - z_min) * sz + target_z_bot
+    if cfg.get("has_sleeves"):
+        co_s = co.copy()
+        x_c = 0.5 * (x_min + x_max)
+        y_c = 0.5 * (y_min + y_max)
+        co_s[:, 0] = (co_s[:, 0] - x_c) * sz
+        co_s[:, 1] = (co_s[:, 1] - y_c) * sz + t_yc
+        co_s[:, 2] = (co_s[:, 2] - z_min) * sz + target_z_bot
+        chest_band = (co_s[:, 2] >= hips.z + 0.06) & (co_s[:, 2] <= ua_l.z - 0.01)
+        if chest_band.any():
+            core_x_cut = float(np.percentile(np.abs(co_s[chest_band, 0]), 55))
+            core_pts = co_s[chest_band & (np.abs(co_s[:, 0]) <= max(0.08, core_x_cut))]
+            if len(core_pts) > 20:
+                gy_min, gy_max = float(core_pts[:, 1].min()), float(core_pts[:, 1].max())
+                gy_c = 0.5 * (gy_min + gy_max)
+                gx_span = max(1e-4, core_x_cut * 2.0)
+                sy_adj = max(0.84, min(1.22, (t_d + 0.022) / max(1e-4, gy_max - gy_min)))
+                sx_adj = max(0.84, min(1.22, (t_w + 0.018) / gx_span))
+                co_s[:, 0] *= sx_adj
+                co_s[:, 1] = (co_s[:, 1] - gy_c) * sy_adj + t_yc - 0.002
+        align_sleeves_to_arms(co_s, hips, ua_l, la_l, hd_l, ua_r, la_r, hd_r, cfg)
+        co = co_s
+    else:
+        sx = max(sz * 0.80, min(sz * 1.25, t_w / max(1e-4, x_max - x_min)))
+        sy = max(sz * 0.80, min(sz * 1.25, t_d / max(1e-4, y_max - y_min)))
+        co[:, 0] = (co[:, 0] - 0.5 * (x_min + x_max)) * sx
+        co[:, 1] = (co[:, 1] - 0.5 * (y_min + y_max)) * sy + t_yc - 0.002
+        co[:, 2] = (co[:, 2] - z_min) * sz + target_z_bot
+
     for i, v in enumerate(obj.data.vertices):
         v.co = Vector((float(co[i, 0]), float(co[i, 1]), float(co[i, 2])))
     obj.data.update()
@@ -832,61 +1117,15 @@ def align_outerwear(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, 
             gy_span = max(1e-4, gy_max - gy_min)
             gy_c = 0.5 * (gy_min + gy_max)
             gx_span = max(1e-4, core_x_cut * 2.0)
-            sy_adj = max(0.86, min(1.22, (t_d + 0.056) / gy_span))
-            sx_adj = max(0.86, min(1.22, (t_w + 0.056) / gx_span))
+            fit_pad = float(cfg.get("fit_pad", 0.056))
+            sy_adj = max(0.86, min(1.24, (t_d + fit_pad) / gy_span))
+            sx_adj = max(0.86, min(1.24, (t_w + fit_pad) / gx_span))
             co_s[:, 0] *= sx_adj
             co_s[:, 1] = (co_s[:, 1] - gy_c) * sy_adj + t_yc - 0.002
 
     # Smooth C1 3D shoulder-pivot sleeve alignment onto exact Master upperArm -> lowerArm vector
     if cfg.get("has_sleeves"):
-        sleeve_len_mult = float(cfg.get("sleeve_len_mult", 0.90))
-        for sign, piv_u, piv_l, piv_h in ((1.0, ua_l, la_l, hd_l), (-1.0, ua_r, la_r, hd_r)):
-            sl_mask = (
-                (co_s[:, 0] * sign > abs(piv_u.x) * 0.92)
-                & (co_s[:, 2] > hips.z + 0.09)
-                & (co_s[:, 2] < piv_u.z + 0.09)
-            )
-            if int(sl_mask.sum()) < 35:
-                continue
-            piv_np = np.array(piv_u[:], dtype=np.float32)
-            sl_pts = co_s[sl_mask]
-            dists = np.linalg.norm(sl_pts - piv_np[None, :], axis=1)
-            cuff_pts = sl_pts[dists >= np.percentile(dists, 82)]
-            if len(cuff_pts) < 5:
-                continue
-            cur_dir = Vector((
-                float(cuff_pts[:, 0].mean()) - piv_u.x,
-                float(cuff_pts[:, 1].mean()) - piv_u.y,
-                float(cuff_pts[:, 2].mean()) - piv_u.z,
-            ))
-            upper_vec = piv_l - piv_u
-            if cur_dir.length < 0.04 or upper_vec.length < 0.04:
-                continue
-            # Smooth C1 sleeve weight: skirt/hips (< hips.z+0.08) stay 0.0, sleeves (> hips.z+0.12) hit full 1.0
-            rel_x = co_s[:, 0] * sign
-            wx = np.array([smoothstep(abs(piv_u.x) * 0.85, abs(piv_u.x) * 1.12, float(x)) for x in rel_x], dtype=np.float32)
-            wz_lo = np.array([smoothstep(hips.z + 0.08, hips.z + 0.12, float(z)) for z in co_s[:, 2]], dtype=np.float32)
-            wz_hi = np.array([1.0 - smoothstep(piv_u.z + 0.04, piv_u.z + 0.13, float(z)) for z in co_s[:, 2]], dtype=np.float32)
-            w = wx * wz_lo * wz_hi
-            active = w > 0.002
-            if active.any():
-                vecs = co_s[active] - piv_np[None, :]
-                co_s[active] = piv_np[None, :] + rodrigues_batch(vecs, cur_dir, upper_vec, w[active])
-                # Match sleeve reach to upper-arm length * sleeve_len_mult
-                s_len = max(0.72, min(1.22, (upper_vec.length * sleeve_len_mult) / max(0.05, cur_dir.length)))
-                co_s[active] = piv_np[None, :] + (co_s[active] - piv_np[None, :]) * (1.0 + (s_len - 1.0) * w[active][:, None])
-                # Gentle elbow bend only for full-length sleeves extending past the elbow
-                if sleeve_len_mult > 0.96:
-                    u_unit = np.array(upper_vec.normalized()[:], dtype=np.float32)
-                    u_len = float(upper_vec.length)
-                    el_np = np.array(piv_l[:], dtype=np.float32)
-                    rel_el = co_s[active] - el_np[None, :]
-                    proj = (co_s[active] - piv_np[None, :]) @ u_unit
-                    past_el = proj > u_len * 0.92
-                    if past_el.any():
-                        bw = np.clip((proj[past_el] - u_len * 0.92) / max(0.04, u_len * 0.35), 0.0, 1.0)
-                        idxs = np.where(active)[0][past_el]
-                        co_s[idxs] = el_np[None, :] + rodrigues_batch(rel_el[past_el], upper_vec, piv_h - piv_l, bw)
+        align_sleeves_to_arms(co_s, hips, ua_l, la_l, hd_l, ua_r, la_r, hd_r, cfg)
 
     for i, v in enumerate(obj.data.vertices):
         v.co = Vector((float(co_s[i, 0]), float(co_s[i, 1]), float(co_s[i, 2])))
@@ -1094,7 +1333,44 @@ def align_gloves(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, cfg
 # Conditional tuck-in shape keys + bone-isolated weights + morph transfer
 # ---------------------------------------------------------------------------
 
-def bake_tuck_shapekey(obj: bpy.types.Object, rig: bpy.types.Object, tuck_key: str) -> None:
+def strip_mannequin_center_panel(obj: bpy.types.Object) -> int:
+    """Remove Meshy's dark recessed mannequin torso bridge strictly behind open-front coat lapels."""
+    co = np.array([v.co[:] for v in obj.data.vertices], dtype=np.float32)
+    if len(co) == 0:
+        return 0
+    z_min, z_max = float(co[:, 2].min()), float(co[:, 2].max())
+    z_span = max(1e-4, z_max - z_min)
+    # Find front-most lapel Y across chest band so we only delete the RECESSED center panel behind lapels!
+    chest_front = co[(co[:, 2] > z_min + 0.45 * z_span) & (co[:, 2] < z_min + 0.80 * z_span) & (np.abs(co[:, 0]) > 0.08) & (np.abs(co[:, 0]) < 0.24) & (co[:, 1] < 0.0)]
+    if len(chest_front) < 20:
+        return 0
+    lapel_y = float(np.percentile(chest_front[:, 1], 10))
+    y_cut = lapel_y + 0.008
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.faces.ensure_lookup_table()
+    to_del = []
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if c.z >= z_max - 0.08 * z_span:
+            continue
+        if abs(c.x) < 0.086 and c.y < 0.04 and c.y > y_cut:
+            to_del.append(f)
+    if to_del:
+        bmesh.ops.delete(bm, geom=to_del, context="FACES")
+        bm.to_mesh(obj.data)
+        obj.data.update()
+    bm.free()
+    return len(to_del)
+
+
+def bake_tuck_shapekey(
+    obj: bpy.types.Object,
+    rig: bpy.types.Object,
+    tuck_key: str,
+    bvh: Optional[BVHTree] = None,
+    tuck_sleeves: bool = False,
+) -> None:
     if not tuck_key:
         return
     if not obj.data.shape_keys:
@@ -1131,18 +1407,37 @@ def bake_tuck_shapekey(obj: bpy.types.Object, rig: bpy.types.Object, tuck_key: s
             if z < lift_target_z:
                 co[i, 2] += (lift_target_z - z) * w
     elif tuck_key == "sd_tuck_outerwear":
-        for i in range(len(co)):
-            x, y = float(co[i, 0]), float(co[i, 1])
-            w_back = smoothstep(-0.02, 0.02, y)
-            w_side = smoothstep(0.065, 0.115, abs(x))
-            w = max(w_back, w_side)
-            if w <= 0.0:
-                continue
-            rad = math.hypot(x, y)
-            if rad > 0.03:
-                shrink = min(0.016, rad * 0.14) * w
-                co[i, 0] -= (x / rad) * shrink
-                co[i, 1] -= (y / rad) * shrink
+        neck_z = bone_pos(rig, "neck").z
+        ua_x = abs(bone_pos(rig, "leftUpperArm").x)
+        if bvh is not None:
+            # Pull inner top smoothly onto Body_Base + 2 mm (torso) / 4 mm (sleeves) so ANY outerwear
+            # clears 100% of peplum flares, back folds & chest bulk while untucked top stays sculpted!
+            for i in range(len(co)):
+                x, y, z = float(co[i, 0]), float(co[i, 1]), float(co[i, 2])
+                if z > neck_z - 0.004:
+                    continue
+                is_sleeve = abs(x) > ua_x * 0.98
+                if is_sleeve and not tuck_sleeves:
+                    continue
+                w_neck = smoothstep(neck_z - 0.004, neck_z - 0.032, z)
+                p = Vector((x, y, z))
+                loc, nrm, _, _ = bvh.find_nearest(p)
+                if loc is None or nrm is None:
+                    continue
+                signed = (p - loc).dot(nrm)
+                target = 0.004 if is_sleeve else 0.002
+                if signed > target:
+                    np_pt = loc + nrm * target
+                    t_pt = p.lerp(np_pt, w_neck)
+                    co[i] = (t_pt.x, t_pt.y, t_pt.z)
+        else:
+            for i in range(len(co)):
+                x, y = float(co[i, 0]), float(co[i, 1])
+                rad = math.hypot(x, y)
+                if rad > 0.03:
+                    shrink = min(0.024, rad * 0.22)
+                    co[i, 0] -= (x / rad) * shrink
+                    co[i, 1] -= (y / rad) * shrink
     elif tuck_key == "sd_tuck_gloves":
         hd_l = bone_pos(rig, "leftHand")
         hd_r = bone_pos(rig, "rightHand")
@@ -1192,7 +1487,7 @@ def transfer_weights_and_morphs(
         elif slot == "gloves":
             allowed_substrings = ("LowerArm", "Hand", "Thumb", "Index", "Middle", "Ring", "Little")
         elif slot == "top":
-            allowed_substrings = ("hips", "spine", "chest", "upperChest", "neck", "Shoulder", "UpperArm")
+            allowed_substrings = ("hips", "spine", "chest", "upperChest", "neck", "Shoulder", "UpperArm", "LowerArm", "Hand")
         else:
             allowed_substrings = (
                 "hips", "spine", "chest", "upperChest", "neck",
@@ -1222,12 +1517,24 @@ def transfer_weights_and_morphs(
                 arm_only_indices.add(vg.index)
         ua_x_cut = abs(bone_pos(rig, "leftUpperArm").x) * 1.12
         hips_z_cut = bone_pos(rig, "hips").z + 0.08
+        allowed_bone_heads = [
+            (vg.index, bone_pos(rig, vg.name))
+            for vg in obj.vertex_groups
+            if vg.index in keep_indices and vg.name in rig.data.bones
+        ]
+        arm_bone_heads = [
+            (vg.index, bone_pos(rig, vg.name))
+            for vg in obj.vertex_groups
+            if vg.index in arm_only_indices and vg.name in rig.data.bones
+        ]
         for v in obj.data.vertices:
             all_groups = [(int(g.group), float(g.weight)) for g in v.groups]
             if slot == "outerwear" and abs(v.co.x) > ua_x_cut and v.co.z > hips_z_cut and arm_only_indices:
                 allowed_v = arm_only_indices
+                fb_bones = arm_bone_heads or allowed_bone_heads
             else:
                 allowed_v = keep_indices
+                fb_bones = allowed_bone_heads
             kept = [(gi, gw) for gi, gw in all_groups if gi in allowed_v and gw > 1e-4]
             kept.sort(key=lambda pair: pair[1], reverse=True)
             kept = kept[:4]
@@ -1235,6 +1542,9 @@ def transfer_weights_and_morphs(
             for gi, _ in all_groups:
                 obj.vertex_groups[gi].remove([v.index])
             if wsum <= 1e-6:
+                if fb_bones:
+                    nearest_gi, _ = min(fb_bones, key=lambda pair: (v.co - pair[1]).length)
+                    obj.vertex_groups[nearest_gi].add([v.index], 1.0, "REPLACE")
                 continue
             for gi, gw in kept:
                 obj.vertex_groups[gi].add([v.index], gw / wsum, "REPLACE")
@@ -1404,7 +1714,14 @@ def compute_slot_body_hide_mask(
                     bits[i >> 3] |= 1 << (i & 7)
                     hidden_count += 1
         elif slot == "top":
-            if z < hips_z - 0.010 or abs(x) > abs(ua_l.x) * 0.96:
+            if z < hips_z - 0.010:
+                continue
+            if cfg.get("has_sleeves"):
+                sleeve_mult = float(cfg.get("sleeve_len_mult", 0.65))
+                max_arm_x = abs(ua_l.x) + (abs(la_l.x) - abs(ua_l.x)) * min(1.0, max(0.28, sleeve_mult - 0.12))
+                if abs(x) > max_arm_x:
+                    continue
+            elif abs(x) > abs(ua_l.x) * 0.96:
                 continue
             if not ray_hits(ray_orig, bn, 0.065):
                 continue
@@ -1417,11 +1734,15 @@ def compute_slot_body_hide_mask(
             # Open-front coats keep front torso unhidden so inner top/corset & neckline show cleanly!
             if cfg.get("open_front") and abs(x) < 0.125 and y < 0.0 and z > hips_z - 0.05:
                 continue
-            # Never hide bare forearms/elbows below actual sleeve reach!
-            sleeve_mult = float(cfg.get("sleeve_len_mult", 0.90))
-            max_arm_x = abs(ua_l.x) + (abs(la_l.x) - abs(ua_l.x)) * min(1.0, max(0.35, sleeve_mult - 0.08))
-            if abs(x) > max_arm_x:
-                continue
+            if cfg.get("sleeveless"):
+                if abs(x) > abs(ua_l.x) * 0.94:
+                    continue
+            else:
+                # Never hide bare forearms/elbows below actual sleeve reach!
+                sleeve_mult = float(cfg.get("sleeve_len_mult", 0.90))
+                max_arm_x = abs(ua_l.x) + (abs(la_l.x) - abs(ua_l.x)) * min(1.0, max(0.35, sleeve_mult - 0.08))
+                if abs(x) > max_arm_x:
+                    continue
             if z < hips_z - 0.02 and not cfg.get("cover_underwear"):
                 continue
             if z < knee_z + 0.05:
@@ -1470,6 +1791,8 @@ def export_part_glb(rig: bpy.types.Object, obj: bpy.types.Object, out_path: Path
     raw = out_path.read_bytes()
     jlen = struct.unpack_from("<I", raw, 12)[0]
     gltf = json.loads(raw[20 : 20 + jlen].decode("utf-8"))
+    if any("neutral_bone" in (n.get("name") or "") for n in gltf.get("nodes", [])):
+        raise RuntimeError(f"Exported GLB {out_path.name} contains unweighted dummy neutral_bone")
     for gm in gltf.get("meshes", []):
         if "weights" in gm and isinstance(gm["weights"], list):
             gm["weights"] = [0.0] * len(gm["weights"])
@@ -1568,6 +1891,11 @@ def main() -> None:
                 else:
                     raise ValueError(f"Unsupported slot: {slot}")
 
+                stripped_faces = 0
+                if cfg.get("strip_mannequin_center"):
+                    stripped_faces = strip_mannequin_center_panel(piece_obj)
+                    print(f"    [open-front] stripped {stripped_faces} recessed mannequin center faces")
+
                 rim_count = 0
                 decimate_object(piece_obj, int(cfg["max_tris"]))
 
@@ -1592,7 +1920,13 @@ def main() -> None:
                     print(f"    [rim] pre-decimation watertight ({raw_open_count} micro edges <= 20, doubleSided=True, single primitive)")
 
                 if cfg.get("tuck_key"):
-                    bake_tuck_shapekey(piece_obj, rig_obj, cfg["tuck_key"])
+                    bake_tuck_shapekey(
+                        piece_obj,
+                        rig_obj,
+                        cfg["tuck_key"],
+                        bvh=bvh,
+                        tuck_sleeves=bool(cfg.get("tuck_sleeves", False)),
+                    )
 
                 n_sk = transfer_weights_and_morphs(piece_obj, body_obj, rig_obj, slot)
                 body_mask = compute_slot_body_hide_mask(vrm_skin_pos, body_obj, piece_obj, rig_obj, cfg)
@@ -1611,7 +1945,8 @@ def main() -> None:
                     **({"tuckKey": cfg["tuck_key"]} if cfg.get("tuck_key") else {}),
                     "displayName": cfg["label"],
                     "rimCappedEdges": rim_count,
-                    "watertight": rim_count == 0,
+                    "strippedCenterFaces": stripped_faces,
+                    "watertight": rim_count == 0 and stripped_faces == 0,
                 }
                 size_bytes, pos_count = export_part_glb(rig_obj, piece_obj, out_path, meta)
                 print(f"  [export] {slug}/{variant}: {size_bytes / 1024:.1f} KiB, {pos_count}v, {n_sk}sk -> {out_path}")
