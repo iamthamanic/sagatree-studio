@@ -9,57 +9,90 @@
 
 ---
 
-## 1. Kurzfazit & wichtigste Erkenntnisse
+## 1. Kurzfazit
 
-1. **MapSynth baut und rendert komplett CPU-only (ohne GPU/WGSL):** Im gepinnten Commit `8b407c5f` sind alle PBR-Simulationsgeneratoren reiner CPU-Rust-Code (~1,5 s pro 1k-Texturset, ~5,7 s pro 2k-Texturset). Kein Browser-WASM, kein Live-Generator nötig — vorab gebackene Maps passen direkt in den bestehenden Atlas-Loader.
-2. **KTX2 (UASTC + Zstd) spart 4× GPU-VRAM und lädt bei 2k >2× schneller bis `pbrReady`:**
-   - **1k KTX2** benötigt denselben GPU-Speicher wie **heutiges 512-px-WebP** (**12,0 MB** für alle 3 Materialien inkl. Mipmaps), liefert aber die **4-fache Pixelauflösung**.
-   - **2k WebP** explodiert auf **192,0 MB** GPU-VRAM (und dauerte im Box-Lauf 34,0 s bis `pbrReady`), während **2k KTX2** bei **48,0 MB** VRAM bleibt (und 14,1 s bis `pbrReady` brauchte, weil Mipmaps bereits in der KTX2-Datei liegen).
-   - **Trade-off Dateigröße (Download):** UASTC+Zstd KTX2 ist auf der Platte größer als WebP (z. B. 1k MapSynth: **1,54 MB WebP** vs. **7,16 MB KTX2** für 3 Materialien). Für Nahzoom-Nachladen (nur bei Bedarf) ist KTX2 dennoch der klare VRAM-Sieger; optional lässt sich für noch kleinere Downloads zusätzlich ETC1S (0,5 B/px VRAM) prüfen.
-3. **MapSynth-Dateien sind 32–49 % kleiner als Poly-Haven-Foto-Scans gleicher Auflösung:** 1k MapSynth WebP = **1,54 MB** vs. Poly Haven 1k WebP = **2,27 MB**; 2k MapSynth WebP = **4,38 MB** vs. Poly Haven 2k WebP = **8,64 MB**.
-4. **Kontrast-erhaltende Umfärbung („Schwarzer Stein“) funktioniert sichtbar in Terra Cona:** Statt naivem Abdunkeln normalisiert `scripts/texture-workshop/recolor_black_stone.py` die lineare Luminanz per Perzentil (`p5..p96`), wendet eine filmische S-Kurve in den Basalt-/Obsidian-Bereich (`[0.004, 0.085]` linear) an und erhält feine Mineral-Highlights (`out_mean_srgb = 0.177` statt `0.283`, **relativer Kontrast +74,5 %**). Am Fusai-Vulkan in Terra Cona wirkt der Fels deutlich als dunkler Basalt ohne matschiges Absaufen.
-5. **Praxis-Befund bestätigt Bens Einzel-Freigabe-Regel:** Das MapSynth-Preset `cobblestone_floor_01` (und `square_cobblestone`) degenerierte im Commit `8b407c5f` wegen `joint_w 1.79` zu einer flachen graubraunen Mörtelfläche. Nach Sichtprüfung aller 6 Pflaster-Presets lieferte `cobblestone_square` saubere, mittelalterliche Pflastersteine. Jede generierte Textur braucht also zwingend eine kurze Sichtprüfung und Freigabe durch Ben.
-
----
+1. **MapSynth läuft extern und CPU-only.** Die vorab gebackenen Karten (Farbe, Normalen, Rauheit) werden über eine optionale Spike-Umschaltung in Terra Cona geladen. Ohne diese Umschaltung bleibt der heutige Stand aktiv.
+2. **KTX2 spart geschätzten GPU-Speicher, vergrößert aber den Download.** UASTC benötigt bei BC7/ASTC etwa 1 Byte pro Pixel, dekodiertes WebP als RGBA8 4 Byte. Ein 1k-KTX2-Set aus drei Materialien braucht geschätzt genauso viel Speicher wie das heutige 512-px-WebP-Set (12 MiB).
+3. **MapSynth-WebP-Dateien sind kleiner als die Poly-Haven-Scans:** bei 1k 1,58 MB gegenüber 2,33 MB (32 % kleiner), bei 2k 4,48 MB gegenüber 8,85 MB (49 % kleiner).
+4. **Schwarzer Stein:** `scripts/texture-workshop/recolor_black_stone.py` verändert die Luminanz über eine S-Kurve. Bei 1k sinkt der mittlere sRGB-Wert von 0,283 auf 0,177; die Standardabweichung steigt von 0,090 auf 0,098.
+5. **Pflaster-Preset:** Am gepinnten Commit `8b407c5f54c63415d3c180255ff3d35b8b10f9b9` degeneriert `cobblestone_floor_01` zu einer flachen Fläche. Deshalb verwendet Pflaster das Preset `cobblestone_square` (Seed 7). Fels nutzt `rock_face`, Waldboden `forest_floor`, jeweils Seed 7.
 
 ## 2. Vergleichstabelle: A (Heute) vs. B (Poly Haven Hi-Res) vs. C (MapSynth) × 1k/2k × WebP/KTX2
 
-> **WICHTIGER HINWEIS ZU DEN LAUFZEIT-WERTEN:**
-> Die folgenden `pbrReady`- und Frame-Zeit-Werte stammen von der Linux-Box unter **Software-WebGL** (`ANGLE / SwiftShader`, ~1 FPS, 2 Warmup + 8 Mess-Frames pro Kameraposition). Sie sind **ausschließlich Richtwerte**. Die verbindlichen Hardware-Messwerte (20 Warmup + 60 Mess-Frames) erzeugt Ben auf seinem **Mac M4 Pro** mit dem Befehl in Abschnitt 5.
+> **Ausschließlich Richtwerte.** Linux-Box mit Software-WebGL (ANGLE / SwiftShader, etwa 1 FPS). Pro Kameraposition wurden **2 Warmup-Frames und 8 Mess-Frames** erfasst, Qualität `high`. Ein Lauf mit 20 Warmup- und 60 Mess-Frames dauerte auf der Box bereits für Variante A allein etwa 11 Minuten und wurde deshalb nicht für alle 13 Varianten durchgeführt. Die verbindliche Messung macht Ben auf dem **Mac M4 Pro** (Abschnitt 5).
 
-| Variante | Auflösung | Format | Disk-Größe (3 Mat. bzw. 1 Mat. bei C+) | Geschätzter GPU-VRAM (inkl. Mipmaps) | Box-Richtwert `pbrReady` (perf ms) | Box-Richtwert Frame p50 (ms) | Box-Richtwert Frame p95 (ms) |
-| :--- | :---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| **A: Heute (Poly Haven)** | 512 px | WebP | 584 KB | 12,00 MB (4,00 MB/Mat.) | 8 201 | 950,1 | 1 300,0 |
-| **B: Poly Haven** | 1k | WebP | 2 271 KB | 48,00 MB (16,00 MB/Mat.) | 7 291 | 966,7 | 1 300,0 |
-| **B: Poly Haven** | 1k | KTX2 (UASTC) | 8 976 KB | **12,00 MB** (4,00 MB/Mat.) | 14 507 | 966,6 | 1 883,3 |
-| **B: Poly Haven** | 2k | WebP | 8 640 KB | 192,00 MB (64,00 MB/Mat.) | 34 045 | 1 000,0 | 1 549,9 |
-| **B: Poly Haven** | 2k | KTX2 (UASTC) | 35 276 KB | **48,00 MB** (16,00 MB/Mat.) | 14 115 | 899,9 | 1 483,2 |
-| **C: MapSynth** | 1k | WebP | **1 544 KB** | 48,00 MB (16,00 MB/Mat.) | 7 736 | 999,9 | 1 566,5 |
-| **C: MapSynth** | 1k | KTX2 (UASTC) | **7 163 KB** | **12,00 MB** (4,00 MB/Mat.) | 14 945 | 933,4 | 1 633,2 |
-| **C: MapSynth** | 2k | WebP | **4 376 KB** | 192,00 MB (64,00 MB/Mat.) | 7 234 | 1 116,7 | 1 449,9 |
-| **C: MapSynth** | 2k | KTX2 (UASTC) | **23 622 KB** | **48,00 MB** (16,00 MB/Mat.) | *(17 546 wall; Screenshot-Timeout auf SwiftShader)* | — | — |
-| **C+: Schwarzer Stein** *(1 Mat.)* | 1k | WebP | 530 KB | 16,00 MB | 8 442 | 933,2 | 983,2 |
-| **C+: Schwarzer Stein** *(1 Mat.)* | 1k | KTX2 (UASTC) | 2 068 KB | **4,00 MB** | 14 005 | 633,4 | 1 033,4 |
-| **C+: Schwarzer Stein** *(1 Mat.)* | 2k | WebP | 1 439 KB | 64,00 MB | 7 209 | 899,9 | 983,3 |
-| **C+: Schwarzer Stein** *(1 Mat.)* | 2k | KTX2 (UASTC) | 6 998 KB | **16,00 MB** | 16 074 | 216,6 | 1 449,9 |
+A, B und C umfassen drei Materialien (Pflaster, Fels, Waldboden) mit je drei Karten. Die Frame-Werte sind die Mediane der jeweiligen Perzentilwerte über die Kamerapositionen.
 
-*GPU-VRAM-Formel:* Quadratische Textur × 3 Kanäle (`diff`, `nor`, `rough`) × Mipmap-Faktor `4/3` × Bytes/Pixel (`4,0 B/px` für CPU-dekodiertes WebP als RGBA8 vs. `1,0 B/px` für KTX2 UASTC transcodiert zu BC7 auf Desktop bzw. ASTC 4×4 auf Apple Silicon).
+| Variante | Auflösung | Format | Dateigröße | Geschätzter GPU-Speicher (inkl. Mipmaps) | pbrReady (perf ms) | pbrReady (ab Navigation, ms) | Frame p50 (ms) | Frame p95 (ms) |
+| :--- | :---: | :---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **A: Heute (Poly Haven)** | 512 px | WebP | 598 KB | 12,00 MiB | 7 499 | 12 956 | 916,5 | 1 633,3 |
+| **B: Poly Haven** | 1k | WebP | 2 326 KB | 48,00 MiB | 8 521 | 15 892 | 833,4 | 950,0 |
+| **B: Poly Haven** | 1k | KTX2 (UASTC) | 9 192 KB | 12,00 MiB | 14 738 | 18 963 | 866,7 | 1 700,0 |
+| **C: MapSynth** | 1k | WebP | 1 581 KB | 48,00 MiB | 8 117 | 14 442 | 916,7 | 1 033,2 |
+| **C: MapSynth** | 1k | KTX2 (UASTC) | 7 335 KB | 12,00 MiB | 15 992 | 20 446 | 900,0 | 1 149,9 |
+| **B: Poly Haven** | 2k | WebP | 8 847 KB | 192,00 MiB | 7 343 | 14 940 | 899,9 | 966,6 |
+| **B: Poly Haven** | 2k | KTX2 (UASTC) | 36 122 KB | 48,00 MiB | 16 292 | 20 168 | 916,7 | 1 200,0 |
+| **C: MapSynth** | 2k | WebP | 4 481 KB | 192,00 MiB | 7 599 | 15 473 | 1 116,6 | 1 566,6 |
+| **C: MapSynth** | 2k | KTX2 (UASTC) | 24 189 KB | 48,00 MiB | 20 308 | 20 337 | 1 000,0 | 1 366,6 |
+
+### C+: Schwarzer Stein (nur Richtwerte)
+
+Die Dateigröße und der Speicher von C+ beziehen sich nur auf das eine umgefärbte Felsmaterial. In Terra Cona lädt diese Variante zusätzlich das MapSynth-Pflaster und den MapSynth-Waldboden; gemessen werden nur die beiden Fels-Kameras.
+
+| Variante | Auflösung | Format | Dateigröße | Geschätzter GPU-Speicher (inkl. Mipmaps) | pbrReady (perf ms) | pbrReady (ab Navigation, ms) | Frame p50 (ms) | Frame p95 (ms) |
+| :--- | :---: | :---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **C+: Schwarzer Stein** | 1k | WebP | 543 KB | 16,00 MiB | 7 759 | 14 209 | 866,7 | 933,3 |
+| **C+: Schwarzer Stein** | 1k | KTX2 (UASTC) | 2 117 KB | 4,00 MiB | 15 028 | 19 231 | 866,6 | 916,6 |
+| **C+: Schwarzer Stein** | 2k | WebP | 1 473 KB | 64,00 MiB | 7 815 | 15 710 | 883,3 | 1 016,6 |
+| **C+: Schwarzer Stein** | 2k | KTX2 (UASTC) | 7 166 KB | 16,00 MiB | 16 446 | 20 505 | 883,4 | 1 049,9 |
+
+Im Box-Lauf dauerte das Laden bis `pbrReady` mit KTX2 in allen Paarvergleichen länger als mit WebP. Ob das auf dem Mac ebenfalls gilt, ist offen. Rohdaten: [1522-mapsynth-box-benchmark.json](1522-mapsynth-box-benchmark.json).
+
+*Dateigröße:* 1 KB = 1 000 Byte, 1 MB = 1 000 000 Byte. *GPU-Schätzung:* Breite × Höhe × 3 Karten × Anzahl Materialien × Mipmap-Faktor 4/3 × Bytes/Pixel (4 für WebP als RGBA8, 1 für KTX2 UASTC als BC7 bzw. ASTC 4×4). Unterstützt ein Gerät keine dieser komprimierten Formate, kann der tatsächliche Speicher höher sein.
 
 ---
 
 ## 3. Terra Cona Screenshots nebeneinander (Qualität `high`, Satelliten-Modus, `setView`)
 
-### Pflaster (Walhaven) – Nahzoom
-![Pflaster Nahzoom Vergleich](1522-mapsynth-assets/compare-cobble-closeup.webp)
+### Pflaster (Walhaven) – Nahzoom – 1k
 
-### Pflaster (Walhaven) – Mittlere Kamera
-![Pflaster Mittlere Kamera Vergleich](1522-mapsynth-assets/compare-cobble-medium.webp)
+![Pflaster (Walhaven) – Nahzoom – 1k](1522-mapsynth-assets/compare-cobble-closeup.webp)
 
-### Fels (Fusai-Vulkan) – Nahzoom inkl. Schwarzer Stein (C+)
-![Fels Nahzoom inkl. Schwarzer Stein](1522-mapsynth-assets/compare-rock-closeup.webp)
+- [Weitere Ansicht: Pflaster (Walhaven) – Nahzoom – 2k](1522-mapsynth-assets/compare-cobble-2k-closeup.webp)
 
-### Waldboden – Nahzoom
-![Waldboden Nahzoom Vergleich](1522-mapsynth-assets/compare-forest-closeup.webp)
+### Pflaster (Walhaven) – Mittlere Kamera – 1k
+
+![Pflaster (Walhaven) – Mittlere Kamera – 1k](1522-mapsynth-assets/compare-cobble-medium.webp)
+
+- [Weitere Ansicht: Pflaster (Walhaven) – Mittlere Kamera – 2k](1522-mapsynth-assets/compare-cobble-2k-medium.webp)
+
+### Fels (Fusai-Vulkan) – Nahzoom – 1k
+
+![Fels (Fusai-Vulkan) – Nahzoom – 1k](1522-mapsynth-assets/compare-rock-closeup.webp)
+
+- [Weitere Ansicht: Fels (Fusai-Vulkan) – Nahzoom – 2k](1522-mapsynth-assets/compare-rock-2k-closeup.webp)
+
+![Fels – Nahzoom – Schwarzer Stein](1522-mapsynth-assets/compare-rock-black-closeup.webp)
+
+### Fels (Fusai-Vulkan) – Mittlere Kamera – 1k
+
+![Fels (Fusai-Vulkan) – Mittlere Kamera – 1k](1522-mapsynth-assets/compare-rock-medium.webp)
+
+- [Weitere Ansicht: Fels (Fusai-Vulkan) – Mittlere Kamera – 2k](1522-mapsynth-assets/compare-rock-2k-medium.webp)
+
+- [Weitere Ansicht: Fels (Fusai-Vulkan) – Mittlere Kamera – Schwarzer Stein](1522-mapsynth-assets/compare-rock-black-medium.webp)
+
+### Waldboden – Nahzoom – 1k
+
+![Waldboden – Nahzoom – 1k](1522-mapsynth-assets/compare-forest-closeup.webp)
+
+- [Weitere Ansicht: Waldboden – Nahzoom – 2k](1522-mapsynth-assets/compare-forest-2k-closeup.webp)
+
+### Waldboden – Mittlere Kamera – 1k
+
+![Waldboden – Mittlere Kamera – 1k](1522-mapsynth-assets/compare-forest-medium.webp)
+
+- [Weitere Ansicht: Waldboden – Mittlere Kamera – 2k](1522-mapsynth-assets/compare-forest-2k-medium.webp)
 
 ---
 
@@ -69,7 +102,7 @@ Die Nahtprobe vergleicht den mittleren absoluten Pixelunterschied über die Kach
 
 | Material | A: Heute 512 | B: Poly Haven 1k | C: MapSynth 1k | C+: Schwarzstein 1k | Visuelle Bewertung (3×3) |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **Pflaster** | `1.23` (nahtfrei) | `1.41` (leicht) | `1.87` (`cobblestone_square`) | — | MapSynth `cobblestone_square` kachelt optisch sauber entlang einer Fuge; keine abgeschnittenen Steine. |
+| **Pflaster** | `1.23` (nahtfrei) | `1.41` (leicht) | `1.87` (`cobblestone_square`) | — | MapSynth `cobblestone_square` fällt durch den Messwert auf; Fugen und Wiederholungen sollten vor der Freigabe geprüft werden. |
 | **Fels** | `1.62` | `1.53` | `1.91` (`rock_face`) | `1.38` (leicht) | MapSynth `rock_face` und `rock_black_stone` zeigen im 3×3-Raster deutlich weniger offensichtliche Wiederholungsstreifen als der vertikale Poly-Haven-Scan. |
 | **Waldboden** | `1.16` (nahtfrei) | `1.14` (nahtfrei) | `1.44` (`forest_floor`) | — | MapSynth `forest_floor` kachelt organisch ohne sichtbares Gitter; wärmerer Herbstlaub-Ton. |
 
@@ -82,44 +115,49 @@ Die Nahtprobe vergleicht den mittleren absoluten Pixelunterschied über die Kach
 ## 5. Messung auf Bens Mac M4 Pro (Ausführungsbefehl)
 
 Voraussetzungen auf macOS (einmalig):
-- Rust/Cargo (`>= 1.95`, z. B. `rustup update stable`) für den externen MapSynth-Build in `$TMPDIR`
+- Node.js 22 (wie in diesem Projekt) und Git
+- Rust/Cargo (`>= 1.95`, z. B. über rustup mit `rustup update stable`) für den externen MapSynth-Build
 - Khronos KTX-Software (`brew install ktx-software`, liefert `toktx`)
-- Python 3 mit Pillow & NumPy (`pip3 install pillow numpy`)
+- Python 3 mit Pillow & NumPy (`python3 -m pip install pillow numpy`, bei extern verwaltetem Python in einer eigenen virtuellen Umgebung und `PYTHON3` darauf setzen)
+- Google Chrome oder das Playwright-Chromium (`npx playwright install chromium`)
+- Internetzugang beim ersten Lauf, um MapSynth zu klonen und die Poly-Haven-Referenzen zu laden
 
-Danach direkt im Repo-Root auf dem Branch `spike/1522-mapsynth-texture-workshop`:
+Direkt im Repo-Root:
 
 ```bash
-# 1) Alle Vergleichsassets (MapSynth 1k/2k + Schwarzer Stein + Poly Haven 1k/2k, WebP & KTX2) in $TMPDIR erzeugen
-npm run texture-workshop:prepare
-
-# 2) Vollständige Messung in Terra Cona (Qualität high, 20 Warmup + 60 Mess-Frames, Apple Metal Hardware-WebGL)
-npm run texture-workshop:measure
+git fetch origin
+git checkout spike/1522-mapsynth-texture-workshop
+npm ci
+npx playwright install chromium
+npm run texture-workshop:prepare && npm run texture-workshop:measure
 ```
 
-Der Befehl startet automatisch einen isolierten lokalen Host + Vite-Server, führt alle 13 Varianten über `window.__sagatreeAtlas.setView` aus und schreibt:
+Der Messbefehl verwendet standardmäßig **20 Warmup-Frames + 60 Mess-Frames** pro Kameraposition und Qualität `high`. Er startet automatisch einen isolierten lokalen Host + Vite-Server und führt alle 13 Varianten über `window.__sagatreeAtlas.setView` aus. Die Ausgabe nennt am Ende den Ausgabeordner unter dem temporären Verzeichnis des Systems (`sagatree-texture-workshop/measure-…/`), darin:
 - `benchmark-results.json` (Rohdaten inkl. `webglRenderer`, `pbrReady`, p50/p95 je Kamera)
 - `benchmark-summary.md` (fertige Vergleichstabelle)
-- `screenshots/` und `sheets/` (Nebeneinander-Vergleichsbilder)
+- `screenshots/` und `sheets/` (Vergleichsbilder)
 
-Optional für ein schnelles Teil-Update einzelner Varianten:
+Optional nur einzelne Varianten mit festem Ausgabeordner:
 ```bash
-node scripts/texture-workshop/measure-terra-cona.mjs --variants A_today_512_webp,C_mapsynth_1k_ktx2,C_blackstone_1k_ktx2 --out /tmp/m4-pro-run
+npm run texture-workshop:measure -- --variants A_today_512_webp,C_mapsynth_1k_ktx2,C_blackstone_1k_ktx2 --out /tmp/m4-pro-run
 ```
 
 ---
 
 ## 6. Bewusste Ablage-Entscheidung (Git schlank halten)
 
-- **Eingecheckt (`public/assets/atlas/pbr/mapsynth/`, 24 Dateien, ~11,0 MB):** Nur die **1k WebP & 1k KTX2** MapSynth-Spike-Sets (`cobble`, `rock`, `forest`, `rock_black_stone`) inkl. `PROVENANCE.md` und eigener Regel `atlas-pbr-mapsynth-first-party` in `docs/licensing/asset-classification-rules.json` (mit `.ktx2` in `extensions`).
-- **Nicht eingecheckt (per `npm run texture-workshop:prepare` reproduzierbar nach `$TMPDIR`):** Die **2k-Varianten** (Poly Haven 2k KTX2 allein = 35,3 MB; MapSynth 2k KTX2 = 23,6 MB) sowie Poly Haven 1k. So bleibt das Git-Repo frei von ~80 MB kurzlebiger Spike-Binärdateien.
+- **Eingecheckt (`public/assets/atlas/pbr/mapsynth/`, 24 Dateien, ca. 11,5 MB):** Nur die **1k WebP & 1k KTX2** MapSynth-Spike-Sets (`cobble`, `rock`, `forest`, `rock_black_stone`) inkl. `PROVENANCE.md` und eigener Regel `atlas-pbr-mapsynth-first-party` in `docs/licensing/asset-classification-rules.json` (mit `.ktx2` in `extensions`).
+- **Nicht eingecheckt (per `npm run texture-workshop:prepare` reproduzierbar nach `$TMPDIR`):** Die **2k-Varianten** (Poly Haven 2k KTX2 allein = 36,1 MB; MapSynth 2k KTX2 = 24,2 MB) sowie Poly Haven 1k. So bleibt das Git-Repo frei von ca. 80 MB kurzlebiger Spike-Binärdateien.
 
 ---
 
 ## 7. Offene Punkte & Architekturvorschlag „Textur-Werkstatt“
 
 ### Offene Punkte aus Issue #1522
-1. **Versteht MapSynth Texteingaben?** **Nein.** Im gepinnten Commit `8b407c5f` existiert kein Natural-Language-Prompt-Interface; das CLI erwartet einen Preset-Namen oder eine Klartext-`.preset`-Datei (`seed`, `wet`, `stone0..2`, `rock0..2`, `soil`, `finish`, …). Bens Entscheidung — ein Agent übersetzt den freien Wunsch in Preset + Parameter + Seed (+ ggf. Kontrast-Umfärbung) und Ben segnet jede Textur einzeln ab — ist exakt die richtige Architektur.
-2. **Nahzoom-Nachladen (Progressive LOD):** Die heutige 512-px-WebP-Basis (584 KB Disk, 12 MB VRAM) bleibt sofort beim Weltstart aktiv. Erst wenn die Kamera unter eine Nahzoom-Schwelle taucht (z. B. `span < 120` in `AtlasThreeRuntime`), lädt `AtlasThreePbrMapCache` die **1k-KTX2**-Stufe (ebenfalls nur 12 MB VRAM, aber 4× schärfer!) bzw. optional **2k-KTX2** gezielt für die sichtbare Stadt-/Biom-Region nach und gibt alte GPU-Texturen beim Herauszoomen sauber frei.
+- **Mac-Messung und Sichtfreigabe:** Hardware-Messung auf Bens Mac M4 Pro sowie Einzel-Freigabe jeder Textur durch Ben stehen aus. Auf der Box lief nur die verkürzte Software-Messung.
+- **Nähte:** Die Nahtprobe stuft MapSynth-Pflaster (1,87) und MapSynth-Fels (1,91) über dem Schwellenwert 1,60 ein; vor produktiver Nutzung korrigieren oder neu erzeugen.
+1. **Versteht MapSynth Texteingaben?** **Nein.** Im gepinnten Commit `8b407c5f` existiert kein Natural-Language-Prompt-Interface; das CLI erwartet einen Preset-Namen oder eine Klartext-`.preset`-Datei (`seed`, `wet`, `stone0..2`, `rock0..2`, `soil`, `finish`, …). Bens Entscheidung — ein Agent übersetzt den freien Wunsch in Preset + Parameter + Seed (+ ggf. Kontrast-Umfärbung) und Ben segnet jede Textur einzeln ab — bleibt die vorgesehene Architektur.
+2. **Nahzoom-Nachladen (Progressive LOD, noch nicht umgesetzt):** Die heutige 512-px-WebP-Basis (598 KB Disk, 12 MiB VRAM) bleibt sofort beim Weltstart aktiv. Erst wenn die Kamera unter eine Nahzoom-Schwelle taucht (z. B. `span < 120` in `AtlasThreeRuntime`), lädt `AtlasThreePbrMapCache` die **1k-KTX2**-Stufe (ebenfalls 12 MiB VRAM, bei vierfacher Pixelzahl) bzw. optional **2k-KTX2** gezielt für die sichtbare Stadt-/Biom-Region nach und gibt alte GPU-Texturen beim Herauszoomen sauber frei.
 3. **Basis-Transcoder-Auslieferung für Produktiv-KTX2:** Im Spike liefert die Playwright-Route `/basis/basis_transcoder.{js,wasm}` direkt aus `node_modules/three/examples/jsm/libs/basis/` aus. Für einen späteren Produktiv-Rollout sollte ein Build-Script (analog zu `scripts/vendor-mediapipe-face-landmarker.mjs`) die Apache-2.0-Transcoder-Dateien nach `public/basis/` kopieren und in `asset-classification-rules.json` hinterlegen.
 
 ### Architekturvorschlag: End-to-End „Textur-Werkstatt“
