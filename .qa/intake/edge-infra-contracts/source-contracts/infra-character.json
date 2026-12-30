@@ -1379,7 +1379,11 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "5a3db99bb2fb895eb44448cb2461a4277e1699e333fc6ed01a1f505609295eb2"
+      "sha256": "dffea1d487af1e7d13969922c65f4c43ca70ecaff877eb91404c5be819dbcc17"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/ktx2.ts",
+      "sha256": "67f3fcb3a052606684dd897227f5931bb757dbfaed295bc24f5fa18bcffb1dd1"
     },
     {
       "path": "src/infrastructure/solavis-engine/moods.ts",

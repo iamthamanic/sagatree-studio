@@ -113,6 +113,8 @@ export type AtlasThreeTerraConaStats = {
   readonly treeCount: number;
   readonly loadedAssets: number;
   readonly mapReady: boolean;
+  readonly pbrReady?: boolean;
+  readonly pbrReadyAtMs?: number | null;
   readonly highlightDisposedCount: number;
   readonly cityBlueprint?: {
     readonly activeSlug: string | null;

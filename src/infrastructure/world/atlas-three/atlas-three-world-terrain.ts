@@ -98,6 +98,7 @@ export class AtlasThreeWorldTerrain {
   private readonly placeholderNormalTex = createPlaceholder1x1Texture(128, 128, 255, false);
   private readonly pbrMapCache = new AtlasThreePbrMapCache(4);
   private pbrMapsRequested = false;
+  private pbrReadyAtMs: number | null = null;
   private disposed = false;
   private readonly terraConaUniforms: TerraConaTerrainUniforms = {
     active: { value: 0 },
@@ -199,6 +200,13 @@ export class AtlasThreeWorldTerrain {
     if (this.terraConaPoliticalTex) this.terraConaPoliticalTex.needsUpdate = true;
   }
 
+  getPbrStats(): { pbrReady: boolean; pbrReadyAtMs: number | null } {
+    return {
+      pbrReady: this.terraConaUniforms.pbrReady.value > 0.5,
+      pbrReadyAtMs: this.pbrReadyAtMs,
+    };
+  }
+
   hasTerraConaTexture(): boolean {
     return this.terraConaPoliticalTex !== null || this.terraConaUniforms.mapReady.value > 0.5;
   }
@@ -240,28 +248,39 @@ export class AtlasThreeWorldTerrain {
     const kinds = ['grass', 'forest', 'sand', 'rock', 'cobble'] as const;
     let remaining = kinds.length;
     const token = this.terraConaLoadToken;
+    let grass: ReturnType<AtlasThreePbrMapCache['loadSet']> = null;
+    let forest: ReturnType<AtlasThreePbrMapCache['loadSet']> = null;
+    let sand: ReturnType<AtlasThreePbrMapCache['loadSet']> = null;
+    let rock: ReturnType<AtlasThreePbrMapCache['loadSet']> = null;
+    let cobble: ReturnType<AtlasThreePbrMapCache['loadSet']> = null;
+    const syncUniforms = (): void => {
+      if (!grass || !forest || !sand || !rock || !cobble) return;
+      this.terraConaUniforms.pbrGrass.value = grass.diff;
+      this.terraConaUniforms.pbrForest.value = forest.diff;
+      this.terraConaUniforms.pbrSand.value = sand.diff;
+      this.terraConaUniforms.pbrRock.value = rock.diff;
+      this.terraConaUniforms.pbrCobble.value = cobble.diff;
+      this.terraConaUniforms.pbrGroundNor.value = grass.nor;
+      this.terraConaUniforms.pbrRockNor.value = rock.nor;
+      this.terraConaUniforms.pbrGroundRough.value = grass.rough;
+    };
     const markReady = (): void => {
       if (this.disposed || token !== this.terraConaLoadToken) return;
       remaining -= 1;
       if (remaining <= 0) {
+        syncUniforms();
         this.terraConaUniforms.pbrReady.value = 1;
+        this.pbrReadyAtMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
         onReady?.();
       }
     };
-    const grass = this.pbrMapCache.loadSet('grass', markReady);
-    const forest = this.pbrMapCache.loadSet('forest', markReady);
-    const sand = this.pbrMapCache.loadSet('sand', markReady);
-    const rock = this.pbrMapCache.loadSet('rock', markReady);
-    const cobble = this.pbrMapCache.loadSet('cobble', markReady);
+    grass = this.pbrMapCache.loadSet('grass', markReady);
+    forest = this.pbrMapCache.loadSet('forest', markReady);
+    sand = this.pbrMapCache.loadSet('sand', markReady);
+    rock = this.pbrMapCache.loadSet('rock', markReady);
+    cobble = this.pbrMapCache.loadSet('cobble', markReady);
     if (!grass || !forest || !sand || !rock || !cobble) return;
-    this.terraConaUniforms.pbrGrass.value = grass.diff;
-    this.terraConaUniforms.pbrForest.value = forest.diff;
-    this.terraConaUniforms.pbrSand.value = sand.diff;
-    this.terraConaUniforms.pbrRock.value = rock.diff;
-    this.terraConaUniforms.pbrCobble.value = cobble.diff;
-    this.terraConaUniforms.pbrGroundNor.value = grass.nor;
-    this.terraConaUniforms.pbrRockNor.value = rock.nor;
-    this.terraConaUniforms.pbrGroundRough.value = grass.rough;
+    syncUniforms();
   }
 
   setTerraConaEnabled(enabled: boolean, onTextureReady?: () => void): void {

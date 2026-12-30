@@ -1,0 +1,1047 @@
+{
+  "generatedAt": "2026-12-30T01:24:01.544Z",
+  "platform": "linux/x64",
+  "mapsynthCommit": "8b407c5f54c63415d3c180255ff3d35b8b10f9b9",
+  "rendererInfo": {
+    "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "webglVendor": "Google Inc. (Google)",
+    "isSoftwareWebgl": true,
+    "fps": 0,
+    "deepIndoorFocus": false,
+    "mapScale": "world",
+    "look": "outdoor",
+    "pixelRatio": 1
+  },
+  "isReferenceBoxRun": true,
+  "assetSummary": {
+    "generatedAt": "2026-12-29T22:31:30.634Z",
+    "mapsynthCommit": "8b407c5f54c63415d3c180255ff3d35b8b10f9b9",
+    "mapsynthLicense": "MPL-2.0",
+    "toktxUsed": true,
+    "recolorStats": {
+      "1k": {
+        "in_mean_srgb": 0.2834,
+        "out_mean_srgb": 0.177,
+        "in_std_srgb": 0.0896,
+        "out_std_srgb": 0.0976,
+        "relative_contrast_ratio": 1.745
+      },
+      "2k": {
+        "in_mean_srgb": 0.2821,
+        "out_mean_srgb": 0.1808,
+        "in_std_srgb": 0.0888,
+        "out_std_srgb": 0.0974,
+        "relative_contrast_ratio": 1.711
+      }
+    },
+    "sizes": [
+      {
+        "variantId": "A_today_512_webp",
+        "label": "A: Heute (Poly Haven 512 WebP)",
+        "sizePx": 512,
+        "format": "webp",
+        "totalBytes": 598112,
+        "gpuBytesPerMaterial": 4194304,
+        "gpuBytesTotal": 12582912,
+        "perMaterial": {
+          "cobble": {
+            "diff": 59460,
+            "nor": 76652,
+            "rough": 53572,
+            "total": 189684
+          },
+          "rock": {
+            "diff": 24412,
+            "nor": 103876,
+            "rough": 994,
+            "total": 129282
+          },
+          "forest": {
+            "diff": 99246,
+            "nor": 142034,
+            "rough": 37866,
+            "total": 279146
+          }
+        }
+      },
+      {
+        "variantId": "B_polyhaven_1k_webp",
+        "label": "B: Poly Haven 1k WebP",
+        "sizePx": 1024,
+        "format": "webp",
+        "totalBytes": 2325552,
+        "gpuBytesPerMaterial": 16777216,
+        "gpuBytesTotal": 50331648,
+        "perMaterial": {
+          "cobble": {
+            "diff": 196222,
+            "nor": 252254,
+            "rough": 175820,
+            "total": 624296
+          },
+          "rock": {
+            "diff": 109286,
+            "nor": 404080,
+            "rough": 1926,
+            "total": 515292
+          },
+          "forest": {
+            "diff": 425162,
+            "nor": 614074,
+            "rough": 146728,
+            "total": 1185964
+          }
+        }
+      },
+      {
+        "variantId": "B_polyhaven_1k_ktx2",
+        "label": "B: Poly Haven 1k KTX2 (UASTC+Zstd)",
+        "sizePx": 1024,
+        "format": "ktx2",
+        "totalBytes": 9191649,
+        "gpuBytesPerMaterial": 4194304,
+        "gpuBytesTotal": 12582912,
+        "perMaterial": {
+          "cobble": {
+            "diff": 1121040,
+            "nor": 1013834,
+            "rough": 972392,
+            "total": 3107266
+          },
+          "rock": {
+            "diff": 942906,
+            "nor": 1235532,
+            "rough": 429519,
+            "total": 2607957
+          },
+          "forest": {
+            "diff": 1340862,
+            "nor": 1298458,
+            "rough": 837106,
+            "total": 3476426
+          }
+        }
+      },
+      {
+        "variantId": "C_mapsynth_1k_webp",
+        "label": "C: MapSynth 1k WebP",
+        "sizePx": 1024,
+        "format": "webp",
+        "totalBytes": 1580900,
+        "gpuBytesPerMaterial": 16777216,
+        "gpuBytesTotal": 50331648,
+        "perMaterial": {
+          "cobble": {
+            "diff": 90324,
+            "nor": 220958,
+            "rough": 115114,
+            "total": 426396
+          },
+          "rock": {
+            "diff": 90360,
+            "nor": 344008,
+            "rough": 8816,
+            "total": 443184
+          },
+          "forest": {
+            "diff": 298286,
+            "nor": 280032,
+            "rough": 133002,
+            "total": 711320
+          }
+        }
+      },
+      {
+        "variantId": "C_mapsynth_1k_ktx2",
+        "label": "C: MapSynth 1k KTX2 (UASTC+Zstd)",
+        "sizePx": 1024,
+        "format": "ktx2",
+        "totalBytes": 7335201,
+        "gpuBytesPerMaterial": 4194304,
+        "gpuBytesTotal": 12582912,
+        "perMaterial": {
+          "cobble": {
+            "diff": 759690,
+            "nor": 1014586,
+            "rough": 726892,
+            "total": 2501168
+          },
+          "rock": {
+            "diff": 704718,
+            "nor": 1183614,
+            "rough": 139463,
+            "total": 2027795
+          },
+          "forest": {
+            "diff": 1132082,
+            "nor": 1091652,
+            "rough": 582504,
+            "total": 2806238
+          }
+        }
+      },
+      {
+        "variantId": "C_blackstone_1k_webp",
+        "label": "C+: MapSynth Schwarzer Stein 1k WebP",
+        "sizePx": 1024,
+        "format": "webp",
+        "totalBytes": 542606,
+        "gpuBytesPerMaterial": 16777216,
+        "gpuBytesTotal": 16777216,
+        "perMaterial": {
+          "rock_black_stone": {
+            "diff": 191070,
+            "nor": 344008,
+            "rough": 7528,
+            "total": 542606
+          }
+        }
+      },
+      {
+        "variantId": "C_blackstone_1k_ktx2",
+        "label": "C+: MapSynth Schwarzer Stein 1k KTX2 (UASTC+Zstd)",
+        "sizePx": 1024,
+        "format": "ktx2",
+        "totalBytes": 2117394,
+        "gpuBytesPerMaterial": 4194304,
+        "gpuBytesTotal": 4194304,
+        "perMaterial": {
+          "rock_black_stone": {
+            "diff": 821857,
+            "nor": 1183614,
+            "rough": 111923,
+            "total": 2117394
+          }
+        }
+      },
+      {
+        "variantId": "B_polyhaven_2k_webp",
+        "label": "B: Poly Haven 2k WebP",
+        "sizePx": 2048,
+        "format": "webp",
+        "totalBytes": 8847490,
+        "gpuBytesPerMaterial": 67108864,
+        "gpuBytesTotal": 201326592,
+        "perMaterial": {
+          "cobble": {
+            "diff": 816968,
+            "nor": 946552,
+            "rough": 750852,
+            "total": 2514372
+          },
+          "rock": {
+            "diff": 463250,
+            "nor": 1297096,
+            "rough": 7518,
+            "total": 1767864
+          },
+          "forest": {
+            "diff": 1614282,
+            "nor": 2453402,
+            "rough": 497570,
+            "total": 4565254
+          }
+        }
+      },
+      {
+        "variantId": "B_polyhaven_2k_ktx2",
+        "label": "B: Poly Haven 2k KTX2 (UASTC+Zstd)",
+        "sizePx": 2048,
+        "format": "ktx2",
+        "totalBytes": 36122186,
+        "gpuBytesPerMaterial": 16777216,
+        "gpuBytesTotal": 50331648,
+        "perMaterial": {
+          "cobble": {
+            "diff": 4502803,
+            "nor": 3989931,
+            "rough": 3825261,
+            "total": 12317995
+          },
+          "rock": {
+            "diff": 3718367,
+            "nor": 4634992,
+            "rough": 1740045,
+            "total": 10093404
+          },
+          "forest": {
+            "diff": 5303110,
+            "nor": 5275859,
+            "rough": 3131818,
+            "total": 13710787
+          }
+        }
+      },
+      {
+        "variantId": "C_mapsynth_2k_webp",
+        "label": "C: MapSynth 2k WebP",
+        "sizePx": 2048,
+        "format": "webp",
+        "totalBytes": 4480966,
+        "gpuBytesPerMaterial": 67108864,
+        "gpuBytesTotal": 201326592,
+        "perMaterial": {
+          "cobble": {
+            "diff": 222174,
+            "nor": 627712,
+            "rough": 240602,
+            "total": 1090488
+          },
+          "rock": {
+            "diff": 223002,
+            "nor": 1011334,
+            "rough": 22268,
+            "total": 1256604
+          },
+          "forest": {
+            "diff": 812188,
+            "nor": 987476,
+            "rough": 334210,
+            "total": 2133874
+          }
+        }
+      },
+      {
+        "variantId": "C_mapsynth_2k_ktx2",
+        "label": "C: MapSynth 2k KTX2 (UASTC+Zstd)",
+        "sizePx": 2048,
+        "format": "ktx2",
+        "totalBytes": 24189169,
+        "gpuBytesPerMaterial": 16777216,
+        "gpuBytesTotal": 50331648,
+        "perMaterial": {
+          "cobble": {
+            "diff": 2359011,
+            "nor": 3289089,
+            "rough": 2136233,
+            "total": 7784333
+          },
+          "rock": {
+            "diff": 2208100,
+            "nor": 4302432,
+            "rough": 325671,
+            "total": 6836203
+          },
+          "forest": {
+            "diff": 3951174,
+            "nor": 4062662,
+            "rough": 1554797,
+            "total": 9568633
+          }
+        }
+      },
+      {
+        "variantId": "C_blackstone_2k_webp",
+        "label": "C+: MapSynth Schwarzer Stein 2k WebP",
+        "sizePx": 2048,
+        "format": "webp",
+        "totalBytes": 1473198,
+        "gpuBytesPerMaterial": 67108864,
+        "gpuBytesTotal": 67108864,
+        "perMaterial": {
+          "rock_black_stone": {
+            "diff": 441734,
+            "nor": 1011334,
+            "rough": 20130,
+            "total": 1473198
+          }
+        }
+      },
+      {
+        "variantId": "C_blackstone_2k_ktx2",
+        "label": "C+: MapSynth Schwarzer Stein 2k KTX2 (UASTC+Zstd)",
+        "sizePx": 2048,
+        "format": "ktx2",
+        "totalBytes": 7165642,
+        "gpuBytesPerMaterial": 16777216,
+        "gpuBytesTotal": 16777216,
+        "perMaterial": {
+          "rock_black_stone": {
+            "diff": 2602827,
+            "nor": 4302432,
+            "rough": 260383,
+            "total": 7165642
+          }
+        }
+      }
+    ],
+    "seams": [
+      {
+        "group": "cobble",
+        "label": "A: Heute 512",
+        "path": "cobble_diff.webp",
+        "width": 512,
+        "height": 512,
+        "h_seam_ratio": 1.231,
+        "v_seam_ratio": 1.014,
+        "max_ratio": 1.231,
+        "verdict": "nahtfrei"
+      },
+      {
+        "group": "cobble",
+        "label": "B: Poly Haven 1k",
+        "path": "cobble_diff.webp",
+        "width": 1024,
+        "height": 1024,
+        "h_seam_ratio": 1.405,
+        "v_seam_ratio": 1.267,
+        "max_ratio": 1.405,
+        "verdict": "leicht sichtbar"
+      },
+      {
+        "group": "cobble",
+        "label": "C: MapSynth 1k",
+        "path": "cobble_diff.webp",
+        "width": 1024,
+        "height": 1024,
+        "h_seam_ratio": 1.87,
+        "v_seam_ratio": 1.668,
+        "max_ratio": 1.87,
+        "verdict": "Naht sichtbar"
+      },
+      {
+        "group": "rock",
+        "label": "A: Heute 512",
+        "path": "rock_diff.webp",
+        "width": 512,
+        "height": 512,
+        "h_seam_ratio": 1.616,
+        "v_seam_ratio": 1.406,
+        "max_ratio": 1.616,
+        "verdict": "Naht sichtbar"
+      },
+      {
+        "group": "rock",
+        "label": "B: Poly Haven 1k",
+        "path": "rock_diff.webp",
+        "width": 1024,
+        "height": 1024,
+        "h_seam_ratio": 1.531,
+        "v_seam_ratio": 1.392,
+        "max_ratio": 1.531,
+        "verdict": "leicht sichtbar"
+      },
+      {
+        "group": "rock",
+        "label": "C: MapSynth 1k",
+        "path": "rock_diff.webp",
+        "width": 1024,
+        "height": 1024,
+        "h_seam_ratio": 1.76,
+        "v_seam_ratio": 1.908,
+        "max_ratio": 1.908,
+        "verdict": "Naht sichtbar"
+      },
+      {
+        "group": "rock",
+        "label": "C+: Schwarzstein 1k",
+        "path": "rock_black_stone_diff.webp",
+        "width": 1024,
+        "height": 1024,
+        "h_seam_ratio": 1.382,
+        "v_seam_ratio": 1.244,
+        "max_ratio": 1.382,
+        "verdict": "leicht sichtbar"
+      },
+      {
+        "group": "forest",
+        "label": "A: Heute 512",
+        "path": "forest_diff.webp",
+        "width": 512,
+        "height": 512,
+        "h_seam_ratio": 1.131,
+        "v_seam_ratio": 1.16,
+        "max_ratio": 1.16,
+        "verdict": "nahtfrei"
+      },
+      {
+        "group": "forest",
+        "label": "B: Poly Haven 1k",
+        "path": "forest_diff.webp",
+        "width": 1024,
+        "height": 1024,
+        "h_seam_ratio": 1.143,
+        "v_seam_ratio": 1.124,
+        "max_ratio": 1.143,
+        "verdict": "nahtfrei"
+      },
+      {
+        "group": "forest",
+        "label": "C: MapSynth 1k",
+        "path": "forest_diff.webp",
+        "width": 1024,
+        "height": 1024,
+        "h_seam_ratio": 1.44,
+        "v_seam_ratio": 1.052,
+        "max_ratio": 1.44,
+        "verdict": "leicht sichtbar"
+      }
+    ]
+  },
+  "variants": [
+    {
+      "variantId": "A_today_512_webp",
+      "label": "A: Heute (512 WebP)",
+      "pbrReadyWallMs": 12956,
+      "pbrReadyPerfMs": 7499,
+      "medianP50Ms": 916.5,
+      "medianP95Ms": 1633.3,
+      "views": {
+        "cobble_closeup": {
+          "labelDe": "Pflaster – Nahzoom",
+          "p50Ms": 1316.6,
+          "p95Ms": 1683.3,
+          "fpsP50": 0.8,
+          "screenshot": "A_today_512_webp__cobble_closeup.png"
+        },
+        "cobble_medium": {
+          "labelDe": "Pflaster – Mittlere Kamera",
+          "p50Ms": 1933.3,
+          "p95Ms": 1999.9,
+          "fpsP50": 0.5,
+          "screenshot": "A_today_512_webp__cobble_medium.png"
+        },
+        "rock_closeup": {
+          "labelDe": "Fels (Fusai-Vulkan) – Nahzoom",
+          "p50Ms": 999.9,
+          "p95Ms": 1716.6,
+          "fpsP50": 1,
+          "screenshot": "A_today_512_webp__rock_closeup.png"
+        },
+        "rock_medium": {
+          "labelDe": "Fels (Fusai-Vulkan) – Mittlere Kamera",
+          "p50Ms": 916.5,
+          "p95Ms": 1033.3,
+          "fpsP50": 1.1,
+          "screenshot": "A_today_512_webp__rock_medium.png"
+        },
+        "forest_closeup": {
+          "labelDe": "Waldboden – Nahzoom",
+          "p50Ms": 500,
+          "p95Ms": 1483.3,
+          "fpsP50": 2,
+          "screenshot": "A_today_512_webp__forest_closeup.png"
+        },
+        "forest_medium": {
+          "labelDe": "Waldboden – Mittlere Kamera",
+          "p50Ms": 666.5,
+          "p95Ms": 1633.3,
+          "fpsP50": 1.5,
+          "screenshot": "A_today_512_webp__forest_medium.png"
+        }
+      }
+    },
+    {
+      "variantId": "B_polyhaven_1k_webp",
+      "label": "B: Poly Haven 1k WebP",
+      "pbrReadyWallMs": 15892,
+      "pbrReadyPerfMs": 8521,
+      "medianP50Ms": 833.4,
+      "medianP95Ms": 950,
+      "views": {
+        "cobble_closeup": {
+          "labelDe": "Pflaster – Nahzoom",
+          "p50Ms": 1349.9,
+          "p95Ms": 5066.4,
+          "fpsP50": 0.7,
+          "screenshot": "B_polyhaven_1k_webp__cobble_closeup.png"
+        },
+        "cobble_medium": {
+          "labelDe": "Pflaster – Mittlere Kamera",
+          "p50Ms": 1916.6,
+          "p95Ms": 3933.2,
+          "fpsP50": 0.5,
+          "screenshot": "B_polyhaven_1k_webp__cobble_medium.png"
+        },
+        "rock_closeup": {
+          "labelDe": "Fels (Fusai-Vulkan) – Nahzoom",
+          "p50Ms": 833.4,
+          "p95Ms": 2516.6,
+          "fpsP50": 1.2,
+          "screenshot": "B_polyhaven_1k_webp__rock_closeup.png"
+        },
+        "rock_medium": {
+          "labelDe": "Fels (Fusai-Vulkan) – Mittlere Kamera",
+          "p50Ms": 866.5,
+          "p95Ms": 950,
+          "fpsP50": 1.2,
+          "screenshot": "B_polyhaven_1k_webp__rock_medium.png"
+        },
+        "forest_closeup": {
+          "labelDe": "Waldboden – Nahzoom",
+          "p50Ms": 750,
+          "p95Ms": 849.9,
+          "fpsP50": 1.3,
+          "screenshot": "B_polyhaven_1k_webp__forest_closeup.png"
+        },
+        "forest_medium": {
+          "labelDe": "Waldboden – Mittlere Kamera",
+          "p50Ms": 716.6,
+          "p95Ms": 733.3,
+          "fpsP50": 1.4,
+          "screenshot": "B_polyhaven_1k_webp__forest_medium.png"
+        }
+      }
+    },
+    {
+      "variantId": "B_polyhaven_1k_ktx2",
+      "label": "B: Poly Haven 1k KTX2",
+      "pbrReadyWallMs": 18963,
+      "pbrReadyPerfMs": 14738,
+      "medianP50Ms": 866.7,
+      "medianP95Ms": 1700,
+      "views": {
+        "cobble_closeup": {
+          "labelDe": "Pflaster – Nahzoom",
+          "p50Ms": 1650,
+          "p95Ms": 5466.4,
+          "fpsP50": 0.6,
+          "screenshot": "B_polyhaven_1k_ktx2__cobble_closeup.png"
+        },
+        "cobble_medium": {
+          "labelDe": "Pflaster – Mittlere Kamera",
+          "p50Ms": 1933.3,
+          "p95Ms": 2933.2,
+          "fpsP50": 0.5,
+          "screenshot": "B_polyhaven_1k_ktx2__cobble_medium.png"
+        },
+        "rock_closeup": {
+          "labelDe": "Fels (Fusai-Vulkan) – Nahzoom",
+          "p50Ms": 883.3,
+          "p95Ms": 2666.6,
+          "fpsP50": 1.1,
+          "screenshot": "B_polyhaven_1k_ktx2__rock_closeup.png"
+        },
+        "rock_medium": {
+          "labelDe": "Fels (Fusai-Vulkan) – Mittlere Kamera",
+          "p50Ms": 866.7,
+          "p95Ms": 1700,
+          "fpsP50": 1.2,
+          "screenshot": "B_polyhaven_1k_ktx2__rock_medium.png"
+        },
+        "forest_closeup": {
+          "labelDe": "Waldboden – Nahzoom",
+          "p50Ms": 566.7,
+          "p95Ms": 850,
+          "fpsP50": 1.8,
+          "screenshot": "B_polyhaven_1k_ktx2__forest_closeup.png"
+        },
+        "forest_medium": {
+          "labelDe": "Waldboden – Mittlere Kamera",
+          "p50Ms": 716.6,
+          "p95Ms": 750,
+          "fpsP50": 1.4,
+          "screenshot": "B_polyhaven_1k_ktx2__forest_medium.png"
+        }
+      }
+    },
+    {
+      "variantId": "B_polyhaven_2k_webp",
+      "label": "B: Poly Haven 2k WebP",
+      "pbrReadyWallMs": 14940,
+      "pbrReadyPerfMs": 7343,
+      "medianP50Ms": 899.9,
+      "medianP95Ms": 966.6,
+      "views": {
+        "cobble_closeup": {
+          "labelDe": "Pflaster – Nahzoom",
+          "p50Ms": 1400,
+          "p95Ms": 1766.7,
+          "fpsP50": 0.7,
+          "screenshot": "B_polyhaven_2k_webp__cobble_closeup.png"
+        },
+        "cobble_medium": {
+          "labelDe": "Pflaster – Mittlere Kamera",
+          "p50Ms": 1966.5,
+          "p95Ms": 4683.1,
+          "fpsP50": 0.5,
+          "screenshot": "B_polyhaven_2k_webp__cobble_medium.png"
+        },
+        "rock_closeup": {
+          "labelDe": "Fels (Fusai-Vulkan) – Nahzoom",
+          "p50Ms": 949.9,
+          "p95Ms": 4299.9,
+          "fpsP50": 1.1,
+          "screenshot": "B_polyhaven_2k_webp__rock_closeup.png"
+        },
+        "rock_medium": {
+          "labelDe": "Fels (Fusai-Vulkan) – Mittlere Kamera",
+          "p50Ms": 899.9,
+          "p95Ms": 966.6,
+          "fpsP50": 1.1,
+          "screenshot": "B_polyhaven_2k_webp__rock_medium.png"
+        },
+        "forest_closeup": {
+          "labelDe": "Waldboden – Nahzoom",
+          "p50Ms": 633.3,
+          "p95Ms": 916.7,
+          "fpsP50": 1.6,
+          "screenshot": "B_polyhaven_2k_webp__forest_closeup.png"
+        },
+        "forest_medium": {
+          "labelDe": "Waldboden – Mittlere Kamera",
+          "p50Ms": 716.7,
+          "p95Ms": 766.7,
+          "fpsP50": 1.4,
+          "screenshot": "B_polyhaven_2k_webp__forest_medium.png"
+        }
+      }
+    },
+    {
+      "variantId": "B_polyhaven_2k_ktx2",
+      "label": "B: Poly Haven 2k KTX2",
+      "pbrReadyWallMs": 20168,
+      "pbrReadyPerfMs": 16292,
+      "medianP50Ms": 916.7,
+      "medianP95Ms": 1200,
+      "views": {
+        "cobble_closeup": {
+          "labelDe": "Pflaster – Nahzoom",
+          "p50Ms": 1333.2,
+          "p95Ms": 5499.7,
+          "fpsP50": 0.8,
+          "screenshot": "B_polyhaven_2k_ktx2__cobble_closeup.png"
+        },
+        "cobble_medium": {
+          "labelDe": "Pflaster – Mittlere Kamera",
+          "p50Ms": 1933.3,
+          "p95Ms": 2016.6,
+          "fpsP50": 0.5,
+          "screenshot": "B_polyhaven_2k_ktx2__cobble_medium.png"
+        },
+        "rock_closeup": {
+          "labelDe": "Fels (Fusai-Vulkan) – Nahzoom",
+          "p50Ms": 1050,
+          "p95Ms": 2733.2,
+          "fpsP50": 1,
+          "screenshot": "B_polyhaven_2k_ktx2__rock_closeup.png"
+        },
+        "rock_medium": {
+          "labelDe": "Fels (Fusai-Vulkan) – Mittlere Kamera",
+          "p50Ms": 916.7,
+          "p95Ms": 1200,
+          "fpsP50": 1.1,
+          "screenshot": "B_polyhaven_2k_ktx2__rock_medium.png"
+        },
+        "forest_closeup": {
+          "labelDe": "Waldboden – Nahzoom",
+          "p50Ms": 516.7,
+          "p95Ms": 1066.6,
+          "fpsP50": 1.9,
+          "screenshot": "B_polyhaven_2k_ktx2__forest_closeup.png"
+        },
+        "forest_medium": {
+          "labelDe": "Waldboden – Mittlere Kamera",
+          "p50Ms": 833.3,
+          "p95Ms": 900,
+          "fpsP50": 1.2,
+          "screenshot": "B_polyhaven_2k_ktx2__forest_medium.png"
+        }
+      }
+    },
+    {
+      "variantId": "C_mapsynth_1k_webp",
+      "label": "C: MapSynth 1k WebP",
+      "pbrReadyWallMs": 14442,
+      "pbrReadyPerfMs": 8117,
+      "medianP50Ms": 916.7,
+      "medianP95Ms": 1033.2,
+      "views": {
+        "cobble_closeup": {
+          "labelDe": "Pflaster – Nahzoom",
+          "p50Ms": 1349.9,
+          "p95Ms": 1650,
+          "fpsP50": 0.7,
+          "screenshot": "C_mapsynth_1k_webp__cobble_closeup.png"
+        },
+        "cobble_medium": {
+          "labelDe": "Pflaster – Mittlere Kamera",
+          "p50Ms": 1949.9,
+          "p95Ms": 2016.6,
+          "fpsP50": 0.5,
+          "screenshot": "C_mapsynth_1k_webp__cobble_medium.png"
+        },
+        "rock_closeup": {
+          "labelDe": "Fels (Fusai-Vulkan) – Nahzoom",
+          "p50Ms": 916.7,
+          "p95Ms": 2699.8,
+          "fpsP50": 1.1,
+          "screenshot": "C_mapsynth_1k_webp__rock_closeup.png"
+        },
+        "rock_medium": {
+          "labelDe": "Fels (Fusai-Vulkan) – Mittlere Kamera",
+          "p50Ms": 933.3,
+          "p95Ms": 1033.2,
+          "fpsP50": 1.1,
+          "screenshot": "C_mapsynth_1k_webp__rock_medium.png"
+        },
+        "forest_closeup": {
+          "labelDe": "Waldboden – Nahzoom",
+          "p50Ms": 750,
+          "p95Ms": 916.6,
+          "fpsP50": 1.3,
+          "screenshot": "C_mapsynth_1k_webp__forest_closeup.png"
+        },
+        "forest_medium": {
+          "labelDe": "Waldboden – Mittlere Kamera",
+          "p50Ms": 733.3,
+          "p95Ms": 750,
+          "fpsP50": 1.4,
+          "screenshot": "C_mapsynth_1k_webp__forest_medium.png"
+        }
+      }
+    },
+    {
+      "variantId": "C_mapsynth_1k_ktx2",
+      "label": "C: MapSynth 1k KTX2",
+      "pbrReadyWallMs": 20446,
+      "pbrReadyPerfMs": 15992,
+      "medianP50Ms": 900,
+      "medianP95Ms": 1149.9,
+      "views": {
+        "cobble_closeup": {
+          "labelDe": "Pflaster – Nahzoom",
+          "p50Ms": 1599.9,
+          "p95Ms": 5816.4,
+          "fpsP50": 0.6,
+          "screenshot": "C_mapsynth_1k_ktx2__cobble_closeup.png"
+        },
+        "cobble_medium": {
+          "labelDe": "Pflaster – Mittlere Kamera",
+          "p50Ms": 1983.2,
+          "p95Ms": 3849.8,
+          "fpsP50": 0.5,
+          "screenshot": "C_mapsynth_1k_ktx2__cobble_medium.png"
+        },
+        "rock_closeup": {
+          "labelDe": "Fels (Fusai-Vulkan) – Nahzoom",
+          "p50Ms": 1016.6,
+          "p95Ms": 2566.6,
+          "fpsP50": 1,
+          "screenshot": "C_mapsynth_1k_ktx2__rock_closeup.png"
+        },
+        "rock_medium": {
+          "labelDe": "Fels (Fusai-Vulkan) – Mittlere Kamera",
+          "p50Ms": 900,
+          "p95Ms": 1149.9,
+          "fpsP50": 1.1,
+          "screenshot": "C_mapsynth_1k_ktx2__rock_medium.png"
+        },
+        "forest_closeup": {
+          "labelDe": "Waldboden – Nahzoom",
+          "p50Ms": 749.9,
+          "p95Ms": 883.3,
+          "fpsP50": 1.3,
+          "screenshot": "C_mapsynth_1k_ktx2__forest_closeup.png"
+        },
+        "forest_medium": {
+          "labelDe": "Waldboden – Mittlere Kamera",
+          "p50Ms": 699.9,
+          "p95Ms": 750,
+          "fpsP50": 1.4,
+          "screenshot": "C_mapsynth_1k_ktx2__forest_medium.png"
+        }
+      }
+    },
+    {
+      "variantId": "C_mapsynth_2k_webp",
+      "label": "C: MapSynth 2k WebP",
+      "pbrReadyWallMs": 15473,
+      "pbrReadyPerfMs": 7599,
+      "medianP50Ms": 1116.6,
+      "medianP95Ms": 1566.6,
+      "views": {
+        "cobble_closeup": {
+          "labelDe": "Pflaster – Nahzoom",
+          "p50Ms": 1333.2,
+          "p95Ms": 5516.4,
+          "fpsP50": 0.8,
+          "screenshot": "C_mapsynth_2k_webp__cobble_closeup.png"
+        },
+        "cobble_medium": {
+          "labelDe": "Pflaster – Mittlere Kamera",
+          "p50Ms": 1966.6,
+          "p95Ms": 2016.5,
+          "fpsP50": 0.5,
+          "screenshot": "C_mapsynth_2k_webp__cobble_medium.png"
+        },
+        "rock_closeup": {
+          "labelDe": "Fels (Fusai-Vulkan) – Nahzoom",
+          "p50Ms": 1383.3,
+          "p95Ms": 3333.1,
+          "fpsP50": 0.7,
+          "screenshot": "C_mapsynth_2k_webp__rock_closeup.png"
+        },
+        "rock_medium": {
+          "labelDe": "Fels (Fusai-Vulkan) – Mittlere Kamera",
+          "p50Ms": 1116.6,
+          "p95Ms": 1566.6,
+          "fpsP50": 0.9,
+          "screenshot": "C_mapsynth_2k_webp__rock_medium.png"
+        },
+        "forest_closeup": {
+          "labelDe": "Waldboden – Nahzoom",
+          "p50Ms": 649.9,
+          "p95Ms": 1199.9,
+          "fpsP50": 1.5,
+          "screenshot": "C_mapsynth_2k_webp__forest_closeup.png"
+        },
+        "forest_medium": {
+          "labelDe": "Waldboden – Mittlere Kamera",
+          "p50Ms": 733.2,
+          "p95Ms": 799.9,
+          "fpsP50": 1.4,
+          "screenshot": "C_mapsynth_2k_webp__forest_medium.png"
+        }
+      }
+    },
+    {
+      "variantId": "C_mapsynth_2k_ktx2",
+      "label": "C: MapSynth 2k KTX2",
+      "pbrReadyWallMs": 20337,
+      "pbrReadyPerfMs": 20308,
+      "medianP50Ms": 1000,
+      "medianP95Ms": 1366.6,
+      "views": {
+        "cobble_closeup": {
+          "labelDe": "Pflaster – Nahzoom",
+          "p50Ms": 1450,
+          "p95Ms": 5549.8,
+          "fpsP50": 0.7,
+          "screenshot": "C_mapsynth_2k_ktx2__cobble_closeup.png"
+        },
+        "cobble_medium": {
+          "labelDe": "Pflaster – Mittlere Kamera",
+          "p50Ms": 1999.8,
+          "p95Ms": 2099.9,
+          "fpsP50": 0.5,
+          "screenshot": "C_mapsynth_2k_ktx2__cobble_medium.png"
+        },
+        "rock_closeup": {
+          "labelDe": "Fels (Fusai-Vulkan) – Nahzoom",
+          "p50Ms": 1000,
+          "p95Ms": 2916.5,
+          "fpsP50": 1,
+          "screenshot": "C_mapsynth_2k_ktx2__rock_closeup.png"
+        },
+        "rock_medium": {
+          "labelDe": "Fels (Fusai-Vulkan) – Mittlere Kamera",
+          "p50Ms": 1066.6,
+          "p95Ms": 1266.7,
+          "fpsP50": 0.9,
+          "screenshot": "C_mapsynth_2k_ktx2__rock_medium.png"
+        },
+        "forest_closeup": {
+          "labelDe": "Waldboden – Nahzoom",
+          "p50Ms": 150,
+          "p95Ms": 1366.6,
+          "fpsP50": 6.7,
+          "screenshot": "C_mapsynth_2k_ktx2__forest_closeup.png"
+        },
+        "forest_medium": {
+          "labelDe": "Waldboden – Mittlere Kamera",
+          "p50Ms": 883.4,
+          "p95Ms": 916.7,
+          "fpsP50": 1.1,
+          "screenshot": "C_mapsynth_2k_ktx2__forest_medium.png"
+        }
+      }
+    },
+    {
+      "variantId": "C_blackstone_1k_webp",
+      "label": "C+: Schwarzer Stein 1k WebP",
+      "pbrReadyWallMs": 14209,
+      "pbrReadyPerfMs": 7759,
+      "medianP50Ms": 866.7,
+      "medianP95Ms": 933.3,
+      "views": {
+        "rock_closeup": {
+          "labelDe": "Fels (Fusai-Vulkan) – Nahzoom",
+          "p50Ms": 1050,
+          "p95Ms": 2066.6,
+          "fpsP50": 1,
+          "screenshot": "C_blackstone_1k_webp__rock_closeup.png"
+        },
+        "rock_medium": {
+          "labelDe": "Fels (Fusai-Vulkan) – Mittlere Kamera",
+          "p50Ms": 866.7,
+          "p95Ms": 933.3,
+          "fpsP50": 1.2,
+          "screenshot": "C_blackstone_1k_webp__rock_medium.png"
+        }
+      }
+    },
+    {
+      "variantId": "C_blackstone_1k_ktx2",
+      "label": "C+: Schwarzer Stein 1k KTX2",
+      "pbrReadyWallMs": 19231,
+      "pbrReadyPerfMs": 15028,
+      "medianP50Ms": 866.6,
+      "medianP95Ms": 916.6,
+      "views": {
+        "rock_closeup": {
+          "labelDe": "Fels (Fusai-Vulkan) – Nahzoom",
+          "p50Ms": 1066.7,
+          "p95Ms": 1283.4,
+          "fpsP50": 0.9,
+          "screenshot": "C_blackstone_1k_ktx2__rock_closeup.png"
+        },
+        "rock_medium": {
+          "labelDe": "Fels (Fusai-Vulkan) – Mittlere Kamera",
+          "p50Ms": 866.6,
+          "p95Ms": 916.6,
+          "fpsP50": 1.2,
+          "screenshot": "C_blackstone_1k_ktx2__rock_medium.png"
+        }
+      }
+    },
+    {
+      "variantId": "C_blackstone_2k_webp",
+      "label": "C+: Schwarzer Stein 2k WebP",
+      "pbrReadyWallMs": 15710,
+      "pbrReadyPerfMs": 7815,
+      "medianP50Ms": 883.3,
+      "medianP95Ms": 1016.6,
+      "views": {
+        "rock_closeup": {
+          "labelDe": "Fels (Fusai-Vulkan) – Nahzoom",
+          "p50Ms": 1066.6,
+          "p95Ms": 5916.5,
+          "fpsP50": 0.9,
+          "screenshot": "C_blackstone_2k_webp__rock_closeup.png"
+        },
+        "rock_medium": {
+          "labelDe": "Fels (Fusai-Vulkan) – Mittlere Kamera",
+          "p50Ms": 883.3,
+          "p95Ms": 1016.6,
+          "fpsP50": 1.1,
+          "screenshot": "C_blackstone_2k_webp__rock_medium.png"
+        }
+      }
+    },
+    {
+      "variantId": "C_blackstone_2k_ktx2",
+      "label": "C+: Schwarzer Stein 2k KTX2",
+      "pbrReadyWallMs": 20505,
+      "pbrReadyPerfMs": 16446,
+      "medianP50Ms": 883.4,
+      "medianP95Ms": 1049.9,
+      "views": {
+        "rock_closeup": {
+          "labelDe": "Fels (Fusai-Vulkan) – Nahzoom",
+          "p50Ms": 1116.5,
+          "p95Ms": 3933.2,
+          "fpsP50": 0.9,
+          "screenshot": "C_blackstone_2k_ktx2__rock_closeup.png"
+        },
+        "rock_medium": {
+          "labelDe": "Fels (Fusai-Vulkan) – Mittlere Kamera",
+          "p50Ms": 883.4,
+          "p95Ms": 1049.9,
+          "fpsP50": 1.1,
+          "screenshot": "C_blackstone_2k_ktx2__rock_medium.png"
+        }
+      }
+    }
+  ]
+}

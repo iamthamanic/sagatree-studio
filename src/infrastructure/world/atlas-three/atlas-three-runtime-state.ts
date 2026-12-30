@@ -429,6 +429,16 @@ export function resolveRuntimeMaterial(
             metalness: 0.0,
           });
           ctx.interiorPbrMaterials.set(key, mat);
+          // KTX2 workshop loads swap placeholder textures after this material copied them.
+          ctx.interiorPbrCache.watchSet(cc0Kind, () => {
+            const ready = ctx.interiorPbrCache.loadSet(cc0Kind);
+            if (!ready) return;
+            mat.map = ready.diff;
+            mat.normalMap = ready.nor;
+            mat.roughnessMap = ready.rough;
+            mat.needsUpdate = true;
+            ctx.renderDirty = true;
+          });
           return mat;
         }
       }

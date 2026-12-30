@@ -377,3 +377,9 @@ export {
   type SolavisZonePreviewLot,
   type SolavisZonePropPreviewSpec,
 } from './world-zone-prop-preview';
+
+export {
+  registerSolavisKtx2Renderer,
+  unregisterSolavisKtx2Renderer,
+  getSolavisKtx2Loader,
+} from './ktx2';

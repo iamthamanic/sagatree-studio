@@ -1,6 +1,6 @@
 /** atlas-three-runtime — Productive interactive Three.js Atlas engine (ADR-ST-11 / V7-V17). */
 import * as THREE from 'three';
-import { createSolavisRenderer, type SolavisEngine } from '../../solavis-engine';
+import { createSolavisRenderer, registerSolavisKtx2Renderer, unregisterSolavisKtx2Renderer, type SolavisEngine } from '../../solavis-engine';
 import {
   buildAtlasStreamingAuthScopeKey, createAtlasWorldCameraState, sampleHeightfield, type AtlasAtmosphereState, type AtlasGeometryLodTier,
   type AtlasGraphicsPresetId, type AtlasMapPin, type TerraConaBuildingEditsState, type AtlasMapScale,
@@ -71,7 +71,6 @@ import {
 import {
   stepRuntimeFrame,
 } from './atlas-three-runtime-loop';
-
 export type {
   AtlasThreeLightingMode,
   AtlasThreeProjectedPin,
@@ -237,6 +236,7 @@ export class AtlasThreeRuntime {
       shadowMapType: THREE.PCFShadowMap,
     });
     this.renderer = this.solavisEngine.renderer;
+    registerSolavisKtx2Renderer(this.renderer);
     this.applyQualityProfile(config.presetId);
 
     const aniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
@@ -486,7 +486,7 @@ export class AtlasThreeRuntime {
   }
 
   getTerraConaStats(): AtlasThreeTerraConaStats {
-    return this.terraCona?.getStats() ?? EMPTY_TERRA_CONA_STATS;
+    return { ...(this.terraCona?.getStats() ?? EMPTY_TERRA_CONA_STATS), ...this.multiMap.worldTerrain.getPbrStats() };
   }
 
   pickTerraConaBuildingAtScreen(px: number, py: number): TerraConaBuildingPickHit | null { return pickRuntimeTerraConaBuilding(this.ctx(), px, py); }
@@ -924,6 +924,7 @@ export class AtlasThreeRuntime {
     for (const mat of this.interiorPbrMaterials.values()) mat.dispose();
     this.interiorPbrMaterials.clear();
     this.interiorPbrCache.dispose();
+    unregisterSolavisKtx2Renderer(this.renderer);
     this.fx.dispose();
     this.materialKit.dispose();
     disposeAtlasThreeEnvironmentRig(this.envRig);
