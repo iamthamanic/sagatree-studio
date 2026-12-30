@@ -128,8 +128,11 @@ async function setMusclePct(page: Page, key: string, pct: number) {
   const inp = page.getByTestId(`morph-input-${key}`);
   await inp.fill(String(pct));
   await inp.press('Enter');
-  await page.waitForTimeout(550);
-  await waitForReadyCanvas(page);
+  await page.waitForTimeout(250);
+  await expect(page.getByTestId('avatar-canvas-error')).toHaveCount(0);
+  await page.evaluate(
+    () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+  );
 }
 
 async function shotStage(page: Page, filename: string) {
