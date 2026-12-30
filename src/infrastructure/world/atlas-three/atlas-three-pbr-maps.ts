@@ -143,6 +143,15 @@ export class AtlasThreePbrMapCache {
     return this.cache.get(kind)?.ready === true;
   }
 
+  handleContextRestored(): void {
+    if (this.disposed) return;
+    for (const entry of this.cache.values()) {
+      entry.maps.diff.needsUpdate = true;
+      entry.maps.nor.needsUpdate = true;
+      entry.maps.rough.needsUpdate = true;
+    }
+  }
+
   dispose(): void {
     this.disposed = true;
     for (const entry of this.cache.values()) {

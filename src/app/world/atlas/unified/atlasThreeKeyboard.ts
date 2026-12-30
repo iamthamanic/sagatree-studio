@@ -14,6 +14,14 @@ import type { TerraConaBuildingEditPatch } from '../TerraConaBuildingInspector';
 import type { AtlasThreeToolId, DragSession } from './atlasThreeWorkstationTypes';
 import { rotateTerraConaBuildingStep, stopContinuousHeightSculpt } from './atlasThreeInteractiveTools';
 
+export function isAtlasCityBlueprintSurfaceActive(targetEl: HTMLElement | null): boolean {
+  return Boolean(
+    targetEl?.closest?.('[role="dialog"], [data-city-blueprint-modal], [data-city-blueprint-panel]') ||
+      (typeof document !== 'undefined' &&
+        document.querySelector('[data-city-blueprint-modal], [data-atlas-city-blueprint-mode="true"]')),
+  );
+}
+
 export function dispatchAtlasThreeKeydown(
   ev: KeyboardEvent,
   ctx: {
@@ -47,10 +55,7 @@ export function dispatchAtlasThreeKeydown(
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || targetEl?.isContentEditable) {
     return;
   }
-  if (
-    targetEl?.closest?.('[role="dialog"], [data-city-blueprint-modal]') ||
-    (typeof document !== 'undefined' && document.querySelector('[data-city-blueprint-modal]'))
-  ) {
+  if (isAtlasCityBlueprintSurfaceActive(targetEl)) {
     return;
   }
   const meta = ev.metaKey || ev.ctrlKey;
