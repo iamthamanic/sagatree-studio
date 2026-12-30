@@ -298,9 +298,11 @@ export function HomebrewBalanceScale({ entry }: { readonly entry: HomebrewEntry 
 export function HomebrewRuleChips({
   entry,
   compact = false,
+  showLimit = false,
 }: {
   readonly entry: HomebrewEntry;
   readonly compact?: boolean;
+  readonly showLimit?: boolean;
 }) {
   const { t } = useLocale();
   const primaryDamage = entry.effects.find((fx) => fx.type === 'damage');
@@ -337,20 +339,28 @@ export function HomebrewRuleChips({
     );
   }
   const checkFormula = `${checkTerms.join(' + ')} ${t('homebrew.chips.vs')} ${targetText}`;
+  const limitText = entry.cost.limitLabel.trim();
 
   return (
-    <div className="flex flex-wrap gap-1.5" data-homebrew-rule-chips>
+    <div className="flex min-w-0 flex-wrap gap-1.5" data-homebrew-rule-chips>
+      {showLimit && limitText ? (
+        <span className="inline-flex max-w-full items-center gap-1 rounded border border-border bg-secondary px-2 py-1 font-mono text-[11px] font-medium leading-snug text-foreground">
+          <Clock className="size-3.5 shrink-0 text-primary" aria-hidden />
+          <span className="min-w-0 whitespace-normal break-words">{limitText}</span>
+        </span>
+      ) : null}
+
       {entry.check.kind !== 'none' ? (
-        <span className="inline-flex items-center gap-1 rounded border border-primary/35 bg-primary/10 px-2 py-1 font-mono text-[11px] font-semibold text-foreground">
-          <DiceSix className="size-3.5 shrink-0 text-primary" aria-hidden />
-          <span>{checkFormula}</span>
+        <span className="inline-flex max-w-full items-start gap-1 rounded border border-primary/35 bg-primary/10 px-2 py-1 font-mono text-[11px] font-semibold leading-snug text-foreground">
+          <DiceSix className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden />
+          <span className="min-w-0 whitespace-normal break-words">{checkFormula}</span>
         </span>
       ) : null}
 
       {primaryDamage && primaryDamage.type === 'damage' ? (
-        <span className="inline-flex items-center gap-1 rounded border border-accent/40 bg-accent/10 px-2 py-1 font-mono text-[11px] font-semibold text-foreground">
+        <span className="inline-flex max-w-full items-center gap-1 rounded border border-accent/40 bg-accent/10 px-2 py-1 font-mono text-[11px] font-semibold leading-snug text-foreground">
           <Flame className="size-3.5 shrink-0 text-accent" aria-hidden />
-          <span>{primaryDamage.formula}</span>
+          <span className="min-w-0 whitespace-normal break-words">{primaryDamage.formula}</span>
           {!compact && primaryDamage.doubleDiceOnlyOnCrit ? (
             <span className="text-[10px] text-accent">· {t('homebrew.chips.critDice')}</span>
           ) : null}
@@ -358,35 +368,35 @@ export function HomebrewRuleChips({
       ) : null}
 
       {primaryHeal && primaryHeal.type === 'heal' ? (
-        <span className="inline-flex items-center gap-1 rounded border border-primary/40 bg-primary/10 px-2 py-1 font-mono text-[11px] font-semibold text-foreground">
+        <span className="inline-flex max-w-full items-center gap-1 rounded border border-primary/40 bg-primary/10 px-2 py-1 font-mono text-[11px] font-semibold leading-snug text-foreground">
           <Heart className="size-3.5 shrink-0 text-primary" aria-hidden />
-          <span>+{primaryHeal.formula}</span>
+          <span className="min-w-0 whitespace-normal break-words">+{primaryHeal.formula}</span>
         </span>
       ) : null}
 
       {!compact ? (
-        <span className="inline-flex items-center gap-1 rounded border border-border bg-card px-2 py-1 font-mono text-[11px] text-muted-foreground">
+        <span className="inline-flex max-w-full items-center gap-1 rounded border border-border bg-card px-2 py-1 font-mono text-[11px] leading-snug text-muted-foreground">
           <Crosshair className="size-3.5 shrink-0" aria-hidden />
-          <span>
+          <span className="min-w-0 whitespace-normal break-words">
             {t(`homebrew.targetGroup.${entry.target.group}`)} · {entry.target.rangeLabel}
           </span>
         </span>
       ) : (
-        <span className="inline-flex items-center gap-1 rounded border border-border bg-card px-2 py-1 font-mono text-[11px] text-muted-foreground">
+        <span className="inline-flex max-w-full items-center gap-1 rounded border border-border bg-card px-2 py-1 font-mono text-[11px] leading-snug text-muted-foreground">
           <Target className="size-3.5 shrink-0" aria-hidden />
-          <span>{entry.target.rangeLabel}</span>
+          <span className="min-w-0 whitespace-normal break-words">{entry.target.rangeLabel}</span>
         </span>
       )}
 
       {entry.gates.magicMin > 0 ? (
-        <span className="inline-flex items-center gap-1 rounded border border-border bg-muted px-2 py-1 font-mono text-[11px] text-muted-foreground">
+        <span className="inline-flex max-w-full items-center gap-1 rounded border border-border bg-muted px-2 py-1 font-mono text-[11px] leading-snug text-muted-foreground">
           <Sparkle className="size-3 shrink-0" aria-hidden />
           <span>{t('homebrew.chips.magicGate', { min: entry.gates.magicMin })}</span>
         </span>
       ) : null}
 
       {entry.gates.technologyMin > 0 ? (
-        <span className="inline-flex items-center gap-1 rounded border border-border bg-muted px-2 py-1 font-mono text-[11px] text-muted-foreground">
+        <span className="inline-flex max-w-full items-center gap-1 rounded border border-border bg-muted px-2 py-1 font-mono text-[11px] leading-snug text-muted-foreground">
           <Gear className="size-3 shrink-0" aria-hidden />
           <span>{t('homebrew.chips.techGate', { min: entry.gates.technologyMin })}</span>
         </span>
