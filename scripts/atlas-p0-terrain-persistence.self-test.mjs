@@ -21,7 +21,7 @@ const { AtlasThreeMultiMapGraph } = await jiti.import(
 const { hasRuntimeSharedWorldTerrain } = await jiti.import(
   '../src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts',
 );
-const { updateRuntimeStreamingAuthScopeKey } = await jiti.import(
+const { applyRuntimeTerraConaWorldOverride, updateRuntimeStreamingAuthScopeKey } = await jiti.import(
   '../src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts',
 );
 const { buildTerraConaWorldHeightfieldSource } = await jiti.import(
@@ -67,10 +67,30 @@ const { createAtlasWorldCameraState } = await jiti.import(
   terrain.setSource(srcA);
   assert.equal(terrain.getStats().enabled, true, 'terrain re-enables cleanly after setCatalog(null)');
 
-  // setAuthScope clears source/heightTex so re-hydrating with same revisionKey rebuilds cleanly
+  // setAuthScope clears heightTex while preserving source when clearSources is false (default)
   terrain.setAuthScope('w=world-b|r=player|s=none', true);
-  assert.equal(terrain.getSource(), null, 'setAuthScope clears active source');
+  assert.equal(terrain.getSource(), srcA, 'default setAuthScope preserves source for scoped sync callers');
   assert.equal(terrain.getHeightFieldTexture().texture, null, 'setAuthScope clears stale heightTex');
+  // sync with new authScopeKey rebuilds heightTex and mounts chunks without crashing
+  const scopedPlan = terrain.sync({
+    camera: createAtlasWorldCameraState({
+      focusWorld: { x: 775, y: 775, z: 0 },
+      span: 868,
+      yawRad: 0.42,
+      pitchRad: 1.0,
+      projection: 'diorama-oblique',
+    }),
+    viewportPx: { width: 1280, height: 800 },
+    authScopeKey: 'w=scope-a|r=gm|s=none',
+  });
+  assert.ok(scopedPlan && scopedPlan.chunks.length > 0, 'scoped sync mounts chunks after auth scope switch');
+  assert.ok(terrain.getStats().chunkCount > 0, 'mounted chunkCount > 0 after scoped sync');
+  assert.ok(terrain.getHeightFieldTexture().texture, 'scoped sync rebuilds heightTex');
+
+  // setAuthScope(..., clearSources = true) clears source/heightTex so re-hydrating with same revisionKey rebuilds cleanly
+  terrain.setAuthScope('w=world-c|r=player|s=none', true, true);
+  assert.equal(terrain.getSource(), null, 'setAuthScope(clearSources=true) clears active source');
+  assert.equal(terrain.getHeightFieldTexture().texture, null, 'setAuthScope(clearSources=true) clears stale heightTex');
   terrain.setSource(srcA);
   assert.ok(terrain.getHeightFieldTexture().texture, 'setSource after setAuthScope rebuilds heightTex');
 
@@ -165,6 +185,10 @@ const { createAtlasWorldCameraState } = await jiti.import(
   // releaseGroupsOnly preserves shared world terrain
   graph.releaseGroupsOnly();
   assert.ok(graph.worldTerrain.getStats().chunkCount > 0, 'releaseGroupsOnly keeps worldTerrain chunks');
+
+  // MultiMap setAuthScope passes clearSources=true to worldTerrain
+  graph.setAuthScope('w=scope-b|r=player|s=none');
+  assert.equal(graph.worldTerrain.getSource(), null, 'multiMap.setAuthScope clears worldTerrain source');
   graph.dispose();
 }
 
@@ -201,6 +225,37 @@ const { createAtlasWorldCameraState } = await jiti.import(
   assert.equal(setAuthScopeCalls, 1, 'auth scope purge triggered on scope change');
   assert.equal(reapplyCalls, 0, 'override reapply is deferred until fresh doc/scene arrives');
   assert.equal(ctx.needReapplyTerraConaOverride, true, 'reapply flag armed after auth scope purge');
+}
+
+// 5) applyRuntimeTerraConaWorldOverride preserves override while temporarily focused indoors
+{
+  const graph = new AtlasThreeMultiMapGraph(
+    () => new THREE.MeshStandardMaterial({ color: 0x557744 }),
+    new THREE.MeshBasicMaterial({ color: 0x226688 }),
+  );
+  const src = buildTerraConaWorldHeightfieldSource(null);
+  graph.setTerraConaHeightfieldOverride(src, null);
+  graph.worldTerrain.setSource(src);
+  const ctx = {
+    disposed: false,
+    terraConaEnabled: true,
+    mapScale: 'world',
+    look: 'outdoor',
+    deepIndoorFocus: true,
+    doc: null,
+    terraConaMapStyle: 'satellite',
+    renderDirty: false,
+    multiMap: graph,
+  };
+  applyRuntimeTerraConaWorldOverride(ctx);
+  assert.ok(graph.worldTerrain.getSource(), 'worldTerrain source preserved while deepIndoorFocus=true');
+  assert.equal(graph.worldTerrain.getStats().enabled, true, 'worldTerrain remains enabled while deepIndoorFocus=true');
+  assert.equal(
+    graph.worldTerrain.terraConaUniforms.active.value,
+    1,
+    'Terra Cona override remains active while deepIndoorFocus=true',
+  );
+  graph.dispose();
 }
 
 console.log('atlas-p0-terrain-persistence.self-test: OK');

@@ -285,8 +285,7 @@ export function applyRuntimeTerraConaWorldOverride(ctx: RuntimeStateContext): vo
     const worldOverride =
       ctx.terraConaEnabled &&
       ctx.mapScale === 'world' &&
-      ctx.look === 'outdoor' &&
-      !ctx.deepIndoorFocus;
+      ctx.look === 'outdoor';
     const userHf = worldOverride ? (ctx.doc?.heightfield ?? null) : null;
     ctx.multiMap.setTerraConaHeightfieldOverride(
       worldOverride ? buildTerraConaWorldHeightfieldSource(userHf) : null,

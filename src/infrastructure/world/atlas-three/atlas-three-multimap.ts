@@ -142,7 +142,7 @@ export class AtlasThreeMultiMapGraph {
     this.lastOverlayMetaByMapId.clear();
     this.scopePurgeCount += 1;
     this.authScopeKey = nextAuthScopeKey;
-    this.worldTerrain.setAuthScope(nextAuthScopeKey, forcePurge);
+    this.worldTerrain.setAuthScope(nextAuthScopeKey, forcePurge, true);
   }
 
   /**
