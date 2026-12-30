@@ -143,6 +143,7 @@ export function HomebrewPackEditorScreen({
             <HomebrewEntryListPane
               entries={editor.draftEntries}
               selectedEntryId={editor.selectedEntryId}
+              stickyDesktop={isWide}
               onSelectEntry={(id) => {
                 editor.selectEntry(id);
                 if (!isWide) setMobilePane('edit');
@@ -172,6 +173,7 @@ export function HomebrewPackEditorScreen({
           {isWide || mobilePane === 'test' ? (
             <HomebrewPreviewPane
               entry={editor.selectedEntry}
+              stickyDesktop={isWide}
               previewCharacterId={editor.previewCharacterId}
               previewWorldId={editor.previewWorldId}
               previewD20Input={editor.previewD20Input}

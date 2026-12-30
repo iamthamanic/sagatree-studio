@@ -1,6 +1,7 @@
 /**
- * HB-03 Homebrew Editor E2E — Visual UI/UX overhaul, zero native <select>,
- * balance bar, rule chips, stepper, Radix selectors, Dark/Light/Mobile & EN locale.
+ * HB-03 Homebrew Editor E2E — Core catalog details, AbilityEmblem icons, zero raw dev IDs,
+ * detail modal copy flow, sticky desktop sidebars, zero native <select>, balance bar,
+ * rule chips, stepper, Radix selectors, Dark/Light/Mobile & EN locale.
  * Location: e2e/homebrew-editor-hb03.spec.ts
  */
 import { test, expect } from '@playwright/test';
@@ -11,8 +12,8 @@ import { seedAibertoHatched } from './helpers/aiberto-prefs';
 test.describe('Homebrew Editor HB-03', () => {
   test.use({ locale: 'de-DE' });
 
-  test('UI/UX overhaul: browser → copy → Wolfsbiss → pickers → balance → Radix preview → Light/Dark/Mobile/EN', async ({ page }, testInfo) => {
-    test.setTimeout(150_000);
+  test('v2 polish: catalog details & emblems → detail modal copy → sticky sidebars → Wolfsbiss → Light/Dark/Mobile/EN', async ({ page }, testInfo) => {
+    test.setTimeout(180_000);
     await seedAibertoHatched(page);
     await ensureLoggedIn(page);
 
@@ -22,13 +23,47 @@ test.describe('Homebrew Editor HB-03', () => {
     await expect(page.locator('[data-homebrew-browser]')).toContainText('150/150');
     await expect(page.locator('select')).toHaveCount(0);
 
-    // Capture Browser Desktop Dark (Tief-Obsidian)
+    // Verify full ability details, AbilityEmblem & zero raw developer IDs on Core catalog cards
+    const precisionCard = page.locator('[data-homebrew-catalog-card="f-precision"]');
+    await expect(precisionCard).toBeVisible();
+    await expect(precisionCard.locator('[data-ability-emblem]')).toBeVisible();
+    await expect(precisionCard.locator('[data-homebrew-rule-chips]')).toContainText('1d6+2');
+    await expect(precisionCard.locator('[data-homebrew-catalog-effect]')).toContainText('1d6+2');
+    await expect(precisionCard).toContainText('Kämpfer · Rang I · Ab St. 1');
+    const precisionText = await precisionCard.innerText();
+    expect(precisionText).not.toContain('f-precision');
+
+    const catalogCardsText = await page.locator('[data-homebrew-catalog-card]').allInnerTexts();
+    const combinedCatalogText = catalogCardsText.join('\n');
+    expect(combinedCatalogText).not.toContain('f-precision');
+    expect(combinedCatalogText).not.toContain('f-bodyguard');
+    expect(combinedCatalogText).not.toContain('f-manoeuvre');
+
+    // Verify non-fallback woodcut AbilityIcon renders for pilot ability t-plan ("Planungsschritt")
+    await page.locator('[data-homebrew-search]').fill('Planungsschritt');
+    const tPlanCard = page.locator('[data-homebrew-catalog-card="t-plan"]');
+    await expect(tPlanCard).toBeVisible();
+    await expect(
+      tPlanCard.locator('[data-ability-icon="t-plan"]:not([data-ability-icon-fallback])'),
+    ).toBeVisible();
+    await tPlanCard.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(250);
     await page.screenshot({
-      path: testInfo.outputPath('hb03-browser-dark.png'),
+      path: testInfo.outputPath('hb03-catalog-tplan-dark.png'),
+      fullPage: false,
+    });
+    await page.locator('[data-homebrew-search]').fill('');
+    await expect(precisionCard).toBeVisible();
+
+    // Scroll cleanly to Core Catalog grid & capture Dark (Tief-Obsidian)
+    await precisionCard.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(250);
+    await page.screenshot({
+      path: testInfo.outputPath('hb03-catalog-dark.png'),
       fullPage: false,
     });
 
-    // Capture Browser Desktop Light (Warmes Papier)
+    // Capture Core Catalog Desktop Light (Warmes Papier)
     await page.evaluate(() => {
       document.documentElement.classList.remove('dark');
       document.documentElement.classList.add('light');
@@ -36,16 +71,50 @@ test.describe('Homebrew Editor HB-03', () => {
     });
     await page.waitForTimeout(350);
     await page.screenshot({
-      path: testInfo.outputPath('hb03-browser-light.png'),
+      path: testInfo.outputPath('hb03-catalog-light.png'),
       fullPage: false,
     });
 
-    // Capture Browser Mobile (390x844) in dark mode
+    // Restore dark mode & inspect Core Catalog Detail Modal ("Gezielter Treffer")
     await page.evaluate(() => {
       document.documentElement.classList.remove('light');
       document.documentElement.classList.add('dark');
       document.documentElement.setAttribute('data-theme', 'dark');
     });
+    await page.waitForTimeout(200);
+    await precisionCard.locator('[data-homebrew-catalog-details="f-precision"]').click();
+    const detailDialog = page.locator('[data-homebrew-catalog-detail-dialog]');
+    await expect(detailDialog).toBeVisible();
+    await expect(detailDialog.locator('[data-ability-emblem]')).toBeVisible();
+    await expect(detailDialog).toContainText('Gezielter Treffer');
+    await expect(detailDialog).toContainText('1d6+2 kinetischer Schaden');
+    await expect(detailDialog).toContainText('Kein Effekt');
+    await expect(detailDialog).toContainText('Klingenschlag');
+    await expect(detailDialog).toContainText('Präzisionsschlag');
+    await expect(detailDialog).toContainText('Erstellt eine bearbeitbare Kopie');
+    await expect(detailDialog.locator('[data-homebrew-detail-copy-template="f-precision"]')).toBeVisible();
+    await expect(detailDialog).toHaveCSS('opacity', '1');
+    await page.waitForTimeout(400);
+    await page.screenshot({
+      path: testInfo.outputPath('hb03-catalog-detail-modal.png'),
+      fullPage: false,
+      animations: 'disabled',
+    });
+
+    // Copy directly from Detail Modal and verify new pack opens with editable copy & AbilityEmblem
+    await detailDialog.locator('[data-homebrew-detail-copy-template="f-precision"]').click();
+    await expect(page).toHaveURL(/\/library\/homebrew\/HB-[A-Z0-9]+\/edit/);
+    await expect(page.locator('[data-homebrew-editor-screen]')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('[data-homebrew-entry-name-input]')).toHaveValue('Gezielter Treffer (Kopie)');
+    await expect(page.locator('[data-homebrew-entry-list-pane] [data-ability-emblem]')).toBeVisible();
+    await expect(page.locator('[data-homebrew-editor-pane] [data-ability-emblem]')).toBeVisible();
+    await expect(page.locator('[data-homebrew-action-card] [data-ability-emblem]')).toBeVisible();
+
+    // Navigate back to browser for Mobile screenshot & Geisterjäger E2E flow
+    await page.goto('/library/homebrew', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('[data-homebrew-browser]')).toBeVisible({ timeout: 15_000 });
+
+    // Capture Browser Mobile (390x844) in dark mode
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(300);
     await expectNoHorizontalOverflow(page);
@@ -130,15 +199,70 @@ test.describe('Homebrew Editor HB-03', () => {
     await expect(page.locator('[data-homebrew-roll-total]')).toContainText('14 vs 14');
     await expect(page.locator('[data-homebrew-preview-blocked]')).toBeVisible();
 
-    // Also capture a crisp scrolled balance-gauge + rule-stepper screenshot in Desktop Dark
-    await page.locator('[data-homebrew-balance-bar]').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(200);
+    // 5b. Verify desktop sidebars stay sticky when scrolled far down into Steps 4–6
+    await page.evaluate(() => {
+      const target = document.getElementById('hb-step-effects');
+      if (!target) throw new Error('Missing #hb-step-effects element');
+      target.scrollIntoView({ behavior: 'instant', block: 'center' });
+    });
+    await page.waitForTimeout(250);
+    const stickyMetrics = await page.evaluate(() => {
+      const main = document.querySelector('main[data-adaptive-main]');
+      const list = document.querySelector('[data-homebrew-entry-list-pane]');
+      const preview = document.querySelector('[data-homebrew-preview-pane]');
+      const effects = document.getElementById('hb-step-effects');
+      const listRect = list?.getBoundingClientRect();
+      const previewRect = preview?.getBoundingClientRect();
+      const effectsRect = effects?.getBoundingClientRect();
+      return {
+        scrollTop: main ? main.scrollTop : 0,
+        listPos: list ? getComputedStyle(list).position : '',
+        previewPos: preview ? getComputedStyle(preview).position : '',
+        listY: listRect?.y ?? -999,
+        listH: listRect?.height ?? 0,
+        previewY: previewRect?.y ?? -999,
+        previewH: previewRect?.height ?? 0,
+        effectsTop: effectsRect?.top ?? -999,
+        viewportH: window.innerHeight,
+      };
+    });
+    expect(stickyMetrics.scrollTop).toBeGreaterThan(800);
+    expect(stickyMetrics.effectsTop).toBeGreaterThanOrEqual(0);
+    expect(stickyMetrics.effectsTop).toBeLessThan(stickyMetrics.viewportH);
+    expect(stickyMetrics.listPos).toBe('sticky');
+    expect(stickyMetrics.previewPos).toBe('sticky');
+    expect(stickyMetrics.listY).toBeGreaterThanOrEqual(0);
+    expect(stickyMetrics.listY).toBeLessThanOrEqual(64);
+    expect(stickyMetrics.listH).toBeGreaterThan(200);
+    expect(stickyMetrics.previewY).toBeGreaterThanOrEqual(0);
+    expect(stickyMetrics.previewY).toBeLessThanOrEqual(64);
+    expect(stickyMetrics.previewH).toBeGreaterThan(200);
+
+    // Capture sticky scrolled editor in Desktop Dark (Tief-Obsidian)
     await page.screenshot({
-      path: testInfo.outputPath('hb03-editor-dark.png'),
+      path: testInfo.outputPath('hb03-editor-sticky-dark.png'),
       fullPage: false,
     });
 
-    // Reset simulated uses before checking Radix world profile magic lock
+    // Capture sticky scrolled editor in Desktop Light (Warmes Papier)
+    await page.evaluate(() => {
+      document.documentElement.classList.remove('dark');
+      document.documentElement.classList.add('light');
+      document.documentElement.setAttribute('data-theme', 'light');
+    });
+    await page.waitForTimeout(350);
+    await page.screenshot({
+      path: testInfo.outputPath('hb03-editor-sticky-light.png'),
+      fullPage: false,
+    });
+
+    // Restore dark mode & reset simulated uses before checking Radix world profile magic lock
+    await page.evaluate(() => {
+      document.documentElement.classList.remove('light');
+      document.documentElement.classList.add('dark');
+      document.documentElement.setAttribute('data-theme', 'dark');
+    });
+    await page.waitForTimeout(200);
     await page.getByRole('button', { name: 'Nutzungen zurücksetzen' }).click();
     await expect(page.locator('[data-homebrew-preview-blocked]')).toBeHidden();
 
@@ -152,31 +276,14 @@ test.describe('Homebrew Editor HB-03', () => {
     await page.locator('[data-homebrew-preview-world-option="fantasy"]').click();
     await expect(page.locator('[data-homebrew-preview-result]')).toBeVisible();
 
-    // 7. Capture Editor Desktop Light (Warmes Papier) scrolled cleanly to top header
-    await page.evaluate(() => {
-      document.documentElement.classList.remove('dark');
-      document.documentElement.classList.add('light');
-      document.documentElement.setAttribute('data-theme', 'light');
-      document.querySelector('main')?.scrollTo({ top: 0 });
-    });
-    await page.waitForTimeout(350);
-    await page.screenshot({
-      path: testInfo.outputPath('hb03-editor-light.png'),
-      fullPage: false,
-    });
-
-    // Restore dark mode
-    await page.evaluate(() => {
-      document.documentElement.classList.remove('light');
-      document.documentElement.classList.add('dark');
-      document.documentElement.setAttribute('data-theme', 'dark');
-    });
-    await page.waitForTimeout(300);
-
-    // 8. Mobile 390x844 — Editor & Preview tabs, touch targets & zero overflow
+    // 7. Mobile 390x844 — Editor & Preview tabs, non-sticky stacked panes, touch targets & zero overflow
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.locator('[data-homebrew-mobile-tabs]')).toBeVisible();
     await expectNoHorizontalOverflow(page);
+    const mobileListPos = await page.locator('[data-homebrew-entry-list-pane]').evaluate(
+      (el) => getComputedStyle(el).position,
+    );
+    expect(mobileListPos).not.toBe('sticky');
     await expectMinTouchTargets(
       [
         page.locator('[data-homebrew-mobile-tab="content"]'),
@@ -197,13 +304,17 @@ test.describe('Homebrew Editor HB-03', () => {
 
     await page.locator('[data-homebrew-mobile-tab="test"]').click();
     await expect(page.locator('[data-homebrew-preview-pane]')).toBeVisible();
+    const mobilePreviewPos = await page.locator('[data-homebrew-preview-pane]').evaluate(
+      (el) => getComputedStyle(el).position,
+    );
+    expect(mobilePreviewPos).not.toBe('sticky');
     await expectNoHorizontalOverflow(page);
     await page.screenshot({
       path: testInfo.outputPath('hb03-mobile-preview.png'),
       fullPage: false,
     });
 
-    // 9. Switch to EN locale and verify localized UI incl. target group labels
+    // 8. Switch to EN locale and verify localized UI incl. target group labels
     await page.evaluate(() => {
       window.localStorage.setItem('sagatree-locale', 'en');
     });

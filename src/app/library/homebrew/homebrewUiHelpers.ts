@@ -14,18 +14,68 @@ import { hasAbilityIcon } from '../../../shared/ui/icons/AbilityIcon';
 export function resolveHomebrewAbilityIconId(
   entry: Pick<HomebrewEntry, 'id' | 'icon' | 'origin'>,
 ): string {
+  const sourceEntryId = entry.origin.sourceEntryId?.trim() ?? '';
   const icon = entry.icon.trim();
   const id = entry.id.trim();
+  if (sourceEntryId && hasAbilityIcon(sourceEntryId)) return sourceEntryId;
   if (hasAbilityIcon(icon)) return icon;
   if (hasAbilityIcon(id)) return id;
   if (entry.origin.kind === 'core_catalog' || entry.origin.kind === 'template_copy') {
-    const sourceEntryId = entry.origin.sourceEntryId?.trim() ?? '';
-    if (sourceEntryId && hasAbilityIcon(sourceEntryId)) {
-      return sourceEntryId;
-    }
-    return sourceEntryId || icon || 'fallback';
+    return sourceEntryId || icon || id || 'fallback';
   }
-  return icon || 'fallback';
+  return icon || id || 'fallback';
+}
+
+export type HomebrewCanonicalSourceKey =
+  | 'fighter'
+  | 'thinker'
+  | 'healer'
+  | 'rebel'
+  | 'diplomat'
+  | 'physical'
+  | 'mental'
+  | 'spiritual'
+  | 'technological'
+  | 'bound'
+  | 'item'
+  | 'custom';
+
+const SOURCE_KEY_MAP: Readonly<Record<string, HomebrewCanonicalSourceKey>> = Object.freeze({
+  kämpfer: 'fighter',
+  fighter: 'fighter',
+  denker: 'thinker',
+  thinker: 'thinker',
+  heiler: 'healer',
+  healer: 'healer',
+  rebell: 'rebel',
+  rebel: 'rebel',
+  diplomat: 'diplomat',
+  körperlich: 'physical',
+  physical: 'physical',
+  mental: 'mental',
+  spirituell: 'spiritual',
+  spiritual: 'spiritual',
+  technologisch: 'technological',
+  technological: 'technological',
+  gebunden: 'bound',
+  bound: 'bound',
+  item: 'item',
+  gegenstand: 'item',
+  custom: 'custom',
+});
+
+export function normalizeHomebrewSourceKey(source: string): HomebrewCanonicalSourceKey {
+  const normalized = source.trim().toLowerCase();
+  return SOURCE_KEY_MAP[normalized] ?? 'custom';
+}
+
+export function getEntryEffectPreviewText(entry: HomebrewEntry): string {
+  const narrative = entry.narrativeText.trim();
+  if (narrative) return narrative;
+  return entry.effects
+    .map((fx) => fx.summary.trim())
+    .filter(Boolean)
+    .join(' · ');
 }
 
 export const RANK_ROMAN: Readonly<Record<number, string>> = Object.freeze({
