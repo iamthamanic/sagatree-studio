@@ -200,12 +200,11 @@ export class AtlasThreeWorldTerrain {
     if (this.terraConaPoliticalTex) this.terraConaPoliticalTex.needsUpdate = true;
   }
 
-  isPbrReady(): boolean {
-    return this.terraConaUniforms.pbrReady.value > 0.5;
-  }
-
-  getPbrReadyAtMs(): number | null {
-    return this.pbrReadyAtMs;
+  getPbrStats(): { pbrReady: boolean; pbrReadyAtMs: number | null } {
+    return {
+      pbrReady: this.terraConaUniforms.pbrReady.value > 0.5,
+      pbrReadyAtMs: this.pbrReadyAtMs,
+    };
   }
 
   hasTerraConaTexture(): boolean {

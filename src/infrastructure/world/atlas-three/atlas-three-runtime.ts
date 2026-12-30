@@ -487,12 +487,7 @@ export class AtlasThreeRuntime {
   }
 
   getTerraConaStats(): AtlasThreeTerraConaStats {
-    const base = this.terraCona?.getStats() ?? EMPTY_TERRA_CONA_STATS;
-    return {
-      ...base,
-      pbrReady: this.multiMap.worldTerrain.isPbrReady(),
-      pbrReadyAtMs: this.multiMap.worldTerrain.getPbrReadyAtMs(),
-    };
+    return { ...(this.terraCona?.getStats() ?? EMPTY_TERRA_CONA_STATS), ...this.multiMap.worldTerrain.getPbrStats() };
   }
 
   pickTerraConaBuildingAtScreen(px: number, py: number): TerraConaBuildingPickHit | null { return pickRuntimeTerraConaBuilding(this.ctx(), px, py); }

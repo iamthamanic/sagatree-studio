@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `9b25241ff642d637157fa36fa21299f342a8ce5cf113404304c6418e0918ec50`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `08cf07b50172fed3c264064f7f4ac372e2a93ff1961d6a9ed7097fc63ae02c73`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -15572,12 +15572,7 @@ export class AtlasThreeRuntime {
   }
 
   getTerraConaStats(): AtlasThreeTerraConaStats {
-    const base = this.terraCona?.getStats() ?? EMPTY_TERRA_CONA_STATS;
-    return {
-      ...base,
-      pbrReady: this.multiMap.worldTerrain.isPbrReady(),
-      pbrReadyAtMs: this.multiMap.worldTerrain.getPbrReadyAtMs(),
-    };
+    return { ...(this.terraCona?.getStats() ?? EMPTY_TERRA_CONA_STATS), ...this.multiMap.worldTerrain.getPbrStats() };
   }
 
   pickTerraConaBuildingAtScreen(px: number, py: number): TerraConaBuildingPickHit | null { return pickRuntimeTerraConaBuilding(this.ctx(), px, py); }
@@ -23784,12 +23779,11 @@ export class AtlasThreeWorldTerrain {
     if (this.terraConaPoliticalTex) this.terraConaPoliticalTex.needsUpdate = true;
   }
 
-  isPbrReady(): boolean {
-    return this.terraConaUniforms.pbrReady.value > 0.5;
-  }
-
-  getPbrReadyAtMs(): number | null {
-    return this.pbrReadyAtMs;
+  getPbrStats(): { pbrReady: boolean; pbrReadyAtMs: number | null } {
+    return {
+      pbrReady: this.terraConaUniforms.pbrReady.value > 0.5,
+      pbrReadyAtMs: this.pbrReadyAtMs,
+    };
   }
 
   hasTerraConaTexture(): boolean {
@@ -25615,7 +25609,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-stats.ts` | `60239709d70ec53d1cd5b6155d768d105c8dd002b44bed46b2008f63c3a66d3b` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts` | `8058af8e9ede8c51114e7ef160106b8c39534e854b8d1e0b066c60111c1bffa8` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts` | `2106690846d11743dd141b95688de8df5eb3c061ae58311e9b69f7eac0acf345` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `c3eb15bb7535ae5c2bbdf76dd7e0423e7882b228b790e85aa86526d6b4839ec5` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `d4f0cefc779ee86d4e64898ca1d55486e81bcb072c5d6d5f66d5714ba5786604` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-props.ts` | `ccef12ec8861bce8d9e040420598db55fa9f79bfa9bff9089add129676dd9254` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-scatter.ts` | `835a0ddd8b1f058bb1ce644b98c5e3439a8db447edda10c746cbf71245d4a1d8` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-surfaces.ts` | `f8bfa42e968984627fd5150845d9483a240779222c05e8d296ee5e30064b2837` |
@@ -25639,7 +25633,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts` | `79c5b40bd0306242b47c299ade58ffc04088c3269cdabc06b66835411f62800e` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts` | `58bb6f240048e07dcd682ef1230fc9875e5f756a58394e1935bf7e0757893c06` |
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts` | `817558ed50bf250146a11ba5189a96b1b0045b78860efaeb4d8af1ec96e7bf51` |
-| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `306650979f1b8c874dee9e2dd6907a560918df012b44335b218d7b394e3d75e0` |
+| `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `da4e78180e32ee2a8efefbdfcb2694ad259a8142583783508244a2f325f946bd` |
 | `src/infrastructure/world/atlas-three/atlas-three-zone-prop-preview.ts` | `1dd925c90d1ea8e6540a7dd5c118278ad88daf411ccf818220e78d133fd4b359` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |
 | `src/infrastructure/world/atlas-three/index.ts` | `6507690637811aead5f87d262d6e000333448032f0ee40fa4c7f910568800319` |
