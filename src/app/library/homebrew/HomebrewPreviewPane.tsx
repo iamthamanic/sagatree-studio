@@ -170,7 +170,7 @@ export function HomebrewPreviewPane({
       {entry && previewResult ? (
         <div className="space-y-3 rounded-lg border border-border bg-secondary/40 p-3.5" data-homebrew-action-card>
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="flex min-w-[12rem] flex-1 items-start gap-3">
+            <div className="flex min-w-0 flex-1 items-start gap-3">
               <AbilityEmblem
                 abilityId={resolveHomebrewAbilityIconId(entry)}
                 source={entry.source}

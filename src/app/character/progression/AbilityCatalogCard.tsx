@@ -80,8 +80,8 @@ export function AbilityCatalogCard({
             : 'border-border bg-card hover:border-accent'
       }`}
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex min-w-[14rem] flex-1 items-start gap-3">
+      <div className="flex flex-col gap-2.5 @[420px]/controls:flex-row @[420px]/controls:items-start @[420px]/controls:justify-between">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
           <AbilityEmblem
             abilityId={ability.id}
             source={ability.source}
