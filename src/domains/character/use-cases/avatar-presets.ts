@@ -149,7 +149,7 @@ function isLoopbackHostname(hostname: string): boolean {
 export function normalizeSafeUrl(value: string): string | undefined {
   const trimmed = value.trim();
   if (!trimmed) return undefined;
-  if (trimmed.startsWith('/')) return trimmed;
+  if (trimmed.startsWith('/') && !/^\/[\/\\]/.test(trimmed)) return trimmed;
 
   try {
     const url = new URL(trimmed);

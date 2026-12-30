@@ -60,6 +60,7 @@ export interface InventoryEquipmentPanelProps {
   strength: number;
   onApplyResult: (next: InventoryState) => void;
   onRefuse: (reason: string) => void;
+  onOpenContainer?: (containerInstanceId: string) => void;
 }
 
 type PendingEquip = {
@@ -70,23 +71,11 @@ type PendingEquip = {
 
 const INSTANCE_DRAG_MIME = 'application/x-inventory-instance-id';
 
-/** Desktop paper-doll column order (anatomical, left / right of figure). */
+/** Desktop paper-doll column order (13 slots balanced around figure). */
 type SideAnchorSlot = Exclude<EquipmentSlot, 'feet' | 'head' | 'mainHand' | 'offHand'>;
 
-const PAPER_DOLL_LEFT: readonly SideAnchorSlot[] = ['body', 'accessory1'];
-const PAPER_DOLL_RIGHT: readonly SideAnchorSlot[] = ['special', 'accessory2'];
-
-/**
- * Vertical anchors (% of paper-doll frame) for remaining side-column tiles.
- * head / feet / hands are pinned to the figure (above / below / beside).
- * Spezial sits on the right at body/armor height, above Nebenhand.
- */
-const SLOT_ANCHORS: Record<SideAnchorSlot, { side: 'left' | 'right'; top: string }> = {
-  body: { side: 'left', top: '14%' },
-  special: { side: 'right', top: '14%' },
-  accessory1: { side: 'left', top: '54%' },
-  accessory2: { side: 'right', top: '54%' },
-};
+const PAPER_DOLL_LEFT: readonly SideAnchorSlot[] = ['torsoInner', 'torsoOuter', 'hands', 'belt', 'legs'];
+const PAPER_DOLL_RIGHT: readonly SideAnchorSlot[] = ['back', 'accessory1', 'accessory2', 'special'];
 
 function applyEquipResult(
   result: InventoryOperationResult,
@@ -121,6 +110,7 @@ type SlotTileProps = {
   onHover: (slot: EquipmentSlot | null) => void;
   onDropOnSlot: (event: DragEvent<HTMLElement>, slot: EquipmentSlot) => void;
   onUnequip: (slot: EquipmentSlot) => void;
+  onOpenContainer?: (containerInstanceId: string) => void;
 };
 
 /**
@@ -138,10 +128,15 @@ function EquipmentSlotTile({
   onHover,
   onDropOnSlot,
   onUnequip,
+  onOpenContainer,
 }: SlotTileProps) {
   const instanceId = state.equipment[slot] ?? null;
   const instance = instanceId ? state.instances[instanceId] : undefined;
   const definition = instance ? lookup(instance.definitionId) : undefined;
+  const isContainer = Boolean(instanceId && definition?.type === 'container');
+  const containerSlots = isContainer && instanceId ? (state.containers[instanceId] ?? []) : [];
+  const containerUsed = containerSlots.filter((id) => id !== null).length;
+  const containerCap = containerSlots.length;
   const twoHandedPair =
     instanceId !== null &&
     isTwoHandedHandPair(state, instanceId, lookup) &&
@@ -236,6 +231,14 @@ function EquipmentSlotTile({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              {isContainer && onOpenContainer && (
+                <DropdownMenuItem
+                  data-equipment-open-container={slot}
+                  onSelect={() => onOpenContainer(instanceId)}
+                >
+                  Öffnen ({containerUsed}/{containerCap})
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onSelect={() => onUnequip(slot)}>
                 Ablegen ins Inventar
               </DropdownMenuItem>
@@ -243,6 +246,21 @@ function EquipmentSlotTile({
           </DropdownMenu>
         )}
       </div>
+      {isContainer && instanceId && onOpenContainer && (
+        <button
+          type="button"
+          data-equipment-container-badge={slot}
+          aria-label={`${EQUIPMENT_SLOT_LABELS[slot]} öffnen (${containerUsed}/${containerCap})`}
+          title={`${EQUIPMENT_SLOT_LABELS[slot]} öffnen (${containerUsed}/${containerCap})`}
+          className="rounded border border-primary/50 bg-primary/15 px-1.5 py-0.5 text-[9px] font-semibold leading-none text-foreground hover:bg-primary/25 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpenContainer(instanceId);
+          }}
+        >
+          {containerUsed}/{containerCap}
+        </button>
+      )}
       <div className="flex w-[3.75rem] items-center justify-center gap-0.5">
         <p
           className={[
@@ -288,23 +306,21 @@ function SlotColumn({
   renderSlot: (slot: EquipmentSlot) => ReactNode;
 }) {
   return (
-    <div className="relative min-h-0 min-w-0 self-stretch">
-      {slots.map((slot) => {
-        const anchor = SLOT_ANCHORS[slot];
-        return (
-          <div
-            key={slot}
-            className={[
-              'absolute w-[3.75rem]',
-              side === 'left' ? 'right-0' : 'left-0',
-            ].join(' ')}
-            style={{ top: anchor.top }}
-            data-equipment-slot-anchor={slot}
-          >
-            {renderSlot(slot)}
-          </div>
-        );
-      })}
+    <div
+      className={[
+        'flex min-h-0 min-w-0 flex-col justify-between gap-2 py-1 self-stretch',
+        side === 'left' ? 'items-end' : 'items-start',
+      ].join(' ')}
+    >
+      {slots.map((slot) => (
+        <div
+          key={slot}
+          className="w-[3.75rem]"
+          data-equipment-slot-anchor={slot}
+        >
+          {renderSlot(slot)}
+        </div>
+      ))}
     </div>
   );
 }
@@ -315,6 +331,7 @@ export function InventoryEquipmentPanel({
   strength,
   onApplyResult,
   onRefuse,
+  onOpenContainer,
 }: InventoryEquipmentPanelProps) {
   const [pendingEquip, setPendingEquip] = useState<PendingEquip | null>(null);
   const [dragOverSlot, setDragOverSlot] = useState<EquipmentSlot | null>(null);
@@ -437,6 +454,7 @@ export function InventoryEquipmentPanel({
       onHover={setHoverSlot}
       onDropOnSlot={handleDropOnSlot}
       onUnequip={handleUnequip}
+      onOpenContainer={onOpenContainer}
     />
   );
 

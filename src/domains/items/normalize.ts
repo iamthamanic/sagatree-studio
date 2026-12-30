@@ -13,6 +13,7 @@ import type { ItemKindKey, ItemOrigin } from './taxonomy';
 const KIND_KEY_FROM_TYPE: Record<InventoryItemType, ItemKindKey> = {
   weapon: 'weapon',
   armor: 'armor',
+  clothing: 'clothing',
   shield: 'shield',
   tool: 'tool',
   consumable: 'consumable',

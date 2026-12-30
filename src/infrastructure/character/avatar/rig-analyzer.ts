@@ -32,6 +32,8 @@ function deriveAnchors(
     anchors.back = bones.chest;
   }
   if (bones.hips) anchors.hips = bones.hips;
+  if (bones.leftLowerArm) anchors.leftLowerArm = bones.leftLowerArm;
+  if (bones.rightLowerArm) anchors.rightLowerArm = bones.rightLowerArm;
   if (bones.leftHand) anchors.leftHand = bones.leftHand;
   if (bones.rightHand) anchors.rightHand = bones.rightHand;
   if (bones.leftFoot) anchors.leftFoot = bones.leftFoot;

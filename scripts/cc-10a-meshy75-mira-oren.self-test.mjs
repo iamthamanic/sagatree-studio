@@ -40,8 +40,8 @@ try {
   ]) {
     assert.equal(fs.existsSync(path.join(root, rel)), false, `procedural art script must be deleted: ${rel}`);
   }
-  assert.ok(fs.existsSync(path.join(root, 'scripts/blender/transfer_meshy_hero.py')));
-  console.log('✓ 4/4 procedural Python hero art scripts removed; transfer_meshy_hero.py present');
+  assert.equal(fs.existsSync(path.join(root, 'scripts/blender/transfer_meshy_hero.py')), false, 'retired transfer_meshy_hero.py removed in CC-11 S3');
+  console.log('✓ 4/4 procedural Python hero art scripts + retired transfer_meshy_hero.py removed');
 
   // 2. Solavis public barrel exports
   const solavisIdx = fs.readFileSync(path.join(root, 'src/infrastructure/solavis-engine/index.ts'), 'utf8');
@@ -52,29 +52,11 @@ try {
   // 3. Mira & Oren Meshy-7.5 GLBs
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'public/assets/avatars/traits/manifest.json'), 'utf8'));
   const maxMeshyBytes = 3 * 1024 * 1024;
-  const outfitIds = ['mira-coat', 'oren-brigandine'];
-  for (const oid of outfitIds) {
+  for (const oid of ['mira-coat', 'oren-brigandine']) {
     for (const variant of ['feminine', 'masculine', 'neutral']) {
       const rel = `/assets/avatars/wearables/outfits/${oid}/${variant}.glb`;
-      const abs = path.join(root, 'public', rel.slice(1));
-      const { bytes, gltf } = readGlbJson(abs);
-      assert.ok(bytes <= maxMeshyBytes, `${rel} exceeds 3 MiB (${bytes} B)`);
-      assert.ok((gltf.extensionsUsed ?? []).includes('EXT_meshopt_compression'), `${rel} missing EXT_meshopt_compression`);
-      const meta = gltf.asset?.extras?.sagatree;
-      assert.equal(meta?.provenance, 'meshy-generated', `${rel} missing provenance=meshy-generated`);
-      const mask = meta?.bodyHideMask;
-      assert.equal(mask?.vertexCount, 13872, `${rel} bodyHideMask vertexCount must be 13872`);
-      const bits = Buffer.from(mask.bitsetBase64, 'base64');
-      let hidden = 0;
-      for (let i = 0; i < 13872; i += 1) {
-        if ((bits[i >> 3] & (1 << (i & 7))) !== 0) hidden += 1;
-      }
-      assert.ok(hidden > 13872 * 0.2, `${rel} expected >20% hidden verts, got ${hidden}/13872`);
-      const entry = manifest.assets.find((a) => a.category === 'outfit' && a.id === oid && a.variant === variant);
-      assert.equal(entry?.provenance, 'meshy-generated', `${rel} manifest provenance mismatch`);
-      assert.equal(entry?.license, 'Meshy-Generated-Commercial', `${rel} manifest license mismatch`);
-      assert.ok((entry?.sources ?? []).some((s) => s.startsWith('meshy-7.5-hero-')), `${rel} manifest missing meshy-7.5-hero- source`);
-      assert.equal(entry?.bytes, bytes, `${rel} manifest bytes stale`);
+      assert.equal(fs.existsSync(path.join(root, 'public', rel.slice(1))), false, `retired CC-10 outfit must be removed: ${rel}`);
+      assert.equal(manifest.assets.find((a) => a.category === 'outfit' && a.id === oid && a.variant === variant), undefined, `manifest must not list retired ${rel}`);
     }
   }
   const hairChecks = [
@@ -172,19 +154,31 @@ try {
   delete miraS4.creator_style.heroFacePresetId;
   delete miraS4.creator_style.wardrobe;
   miraS4.traits.hair = 'short';
+  miraS4.traits.clothing = 'mira-coat';
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-mira-kelisan', miraS4), true, 'Slice-4 Mira backfill');
   const orenS4 = structuredClone(oren);
   delete orenS4.creator_style.heroFacePresetId;
   delete orenS4.creator_style.wardrobe;
   orenS4.traits.hair = 'buzz-undercut';
+  orenS4.traits.clothing = 'oren-brigandine';
+  orenS4.morph.body = {
+    build: 0.06, muscularity: 0.36, muscleDefinition: 0.62, chestMuscle: 0.42,
+    absDefinition: 0.78, shoulderMuscle: 0.52, upperArmMuscle: 0.48, thighMuscle: 0.42,
+  };
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-oren-vandark', orenS4), true, 'Slice-4 Oren backfill');
   const miraS5 = structuredClone(mira);
   delete miraS5.creator_style.wardrobe;
   miraS5.traits.hair = 'short';
+  miraS5.traits.clothing = 'mira-coat';
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-mira-kelisan', miraS5), true, 'Slice-5 (CC-10A) Mira backfill');
   const orenS5 = structuredClone(oren);
   delete orenS5.creator_style.wardrobe;
   orenS5.traits.hair = 'buzz-undercut';
+  orenS5.traits.clothing = 'oren-brigandine';
+  orenS5.morph.body = {
+    build: 0.06, muscularity: 0.36, muscleDefinition: 0.62, chestMuscle: 0.42,
+    absDefinition: 0.78, shoulderMuscle: 0.52, upperArmMuscle: 0.48, thighMuscle: 0.42,
+  };
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-oren-vandark', orenS5), true, 'Slice-5 (CC-10A) Oren backfill');
   const orenEdited = structuredClone(orenS4);
   orenEdited.colors.eyes = '#112233';

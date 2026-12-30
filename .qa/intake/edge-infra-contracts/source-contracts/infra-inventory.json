@@ -17,7 +17,7 @@
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "sha256": "d4dd71a5bad8a8599c7f239d6f84bce2d52f795b8ca30073f6d69a69d1bef9a5"
+      "sha256": "736b6c08aba7a76c02cf2528f108d3faa718c0a962e6c21e5377c072db010f32"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog.persistence.ts",
@@ -34,20 +34,36 @@
   ],
   "supportingSourceFiles": [
     {
+      "path": "src/domains/character/avatar/base-body-contract.ts",
+      "sha256": "d2715d053f03ebe68a72cc2c96ce3911af07d11ee82d09f58d9eaeb8c4234333"
+    },
+    {
       "path": "src/domains/character/avatar/creator-style-catalog.ts",
       "sha256": "4bb6a399f518a7b4c8e9debe954f18428ac612a3ccebf71987aab729c0c07a37"
     },
     {
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "sha256": "7638d5eaec2a8dbd79530e5ce660282b3b3a85dd9f6dc4e64cb606f11e2cb6f4"
+      "sha256": "24747032a4fbf250ed426b1fcd8b6ee0580d535c4249678d11a0500569324076"
+    },
+    {
+      "path": "src/domains/character/avatar/equipment-visual-contract.ts",
+      "sha256": "b9f93ce6a4f06d38ae5075eab2de15ce7c5bb2b70ffeb652c12d57f0c307ca90"
     },
     {
       "path": "src/domains/character/avatar/face-anchor-contract.ts",
       "sha256": "e302f0b6ab5827217a8bd30aa0a77fa8b0147c429b32a48b15c312f4cd778b5a"
     },
     {
+      "path": "src/domains/character/avatar/fit-range-contract.ts",
+      "sha256": "a81ded1d49b3b35da6e0efe4f68bf3c4bbc822d382612da141741734fb622775"
+    },
+    {
+      "path": "src/domains/character/avatar/inventory-avatar-bridge.ts",
+      "sha256": "deaec5465820b53ba621657ce82a659d0c662badef0e522ffdacd32f1cd7cf26"
+    },
+    {
       "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
-      "sha256": "d5092330132063913d5d7a3a6427d617623d9a636f63307bf42dbcd85f6cf887"
+      "sha256": "7dc2c0aca6d63d7af5034dc8e96386b0bcbe48b1e776122f579a7257c51a0772"
     },
     {
       "path": "src/domains/character/avatar/morph-contract.ts",
@@ -62,6 +78,10 @@
       "sha256": "620a108c2b0ecbf63ba885d593690065bf00e2e1ec72cb18830f6b39653ee455"
     },
     {
+      "path": "src/domains/character/avatar/rig-contract.ts",
+      "sha256": "8fdf89af0d124517928f96b037d865833c2636911cc67590fa684a5a3104bcbb"
+    },
+    {
       "path": "src/domains/character/domain/character.entity.ts",
       "sha256": "2c6031358c3628cb43a7d2b1c26937a2b09751e5f1b88942c545a14459a8e0e4"
     },
@@ -71,15 +91,19 @@
     },
     {
       "path": "src/domains/character/inventory-v2/catalog.ts",
-      "sha256": "f909f58dcb7c831a3626c74e51fa16ce9d4c8c118ac8b8b9ec3b7385cb1df31d"
+      "sha256": "9f5ecd6bd28dfbf8e8c32d524d3b591e4e2c0c2b77c421af20ac6568b590ecee"
     },
     {
       "path": "src/domains/character/inventory-v2/core-catalog.ts",
-      "sha256": "d3822381e8fdc3a4cee8dccdd2202fd9d1124d76e4cec1bac4f270b26e7c12ed"
+      "sha256": "9af9481e0768ba85b95aad21926f1ac132e461fcf43b0a00dea9fe1ef300452b"
+    },
+    {
+      "path": "src/domains/character/inventory-v2/hero-modular-catalog.ts",
+      "sha256": "4dcc4d8d2337aa022f2021f115be6e34f2092ae7aca0e964cf89d8b12d98e83b"
     },
     {
       "path": "src/domains/character/inventory-v2/index.ts",
-      "sha256": "893781b8449f0db869c064c184d56c6d412aefae61c122645cddae2d19673ba0"
+      "sha256": "bc9557ec3599455023edad3176b989c8fa945be4e3a8efba63b6a8ad9daa215b"
     },
     {
       "path": "src/domains/character/inventory-v2/migrate-legacy.ts",
@@ -91,7 +115,7 @@
     },
     {
       "path": "src/domains/character/inventory-v2/primitives.ts",
-      "sha256": "7fd8dd5bddc63580ede1b8e0d6c89c146531ba7751128b664bf731c405343c86"
+      "sha256": "7b86d9aadbc7c89dca6633dce3ad034d6981193b0000de644a1b99942af52143"
     },
     {
       "path": "src/domains/character/inventory-v2/state.ts",
@@ -99,11 +123,11 @@
     },
     {
       "path": "src/domains/character/inventory-v2/types.ts",
-      "sha256": "ac4780f56499b209346e1be76ed06c1a81bbbc78843ff5d74a9bd96f83fc8643"
+      "sha256": "24e3be0b0c5937966984f8585686c09dc93767e7c00fc4af24f0b0377b972cd5"
     },
     {
       "path": "src/domains/character/inventory-v2/validation.ts",
-      "sha256": "d893ca4d051be6075a44e42b6be1bba2d72366bdac267b5625b723a39318609f"
+      "sha256": "c957e5604d56af5dd287adc1b061168ec6715131ea5c0fdf56489df0d122061b"
     },
     {
       "path": "src/domains/items/assets.ts",
@@ -135,7 +159,7 @@
     },
     {
       "path": "src/domains/items/normalize.ts",
-      "sha256": "4b26c5ec71b9c3c2d1186004b6a4e7d1d09a48e078447e7b8815d2e5bf908909"
+      "sha256": "a744b1c59a69bb830df9ef59d27c383eeeaccf1849def7c6619228657e8e436a"
     },
     {
       "path": "src/domains/items/pack.ts",
@@ -155,7 +179,7 @@
     },
     {
       "path": "src/domains/items/packs/core-snapshots.ts",
-      "sha256": "440e4fe239eedb982555c2e4aa82ea45ae3d687cb26e057516c1b36feccbc19e"
+      "sha256": "780e826ef426caab88f9efbf625b66ff46e2fee910a77b6a75ed5c9eca9f9107"
     },
     {
       "path": "src/domains/items/packs/fantasy-basic.ts",
@@ -389,6 +413,86 @@
   "importedTypeDeclarations": [
     {
       "kind": "TypeAliasDeclaration",
+      "name": "BaseBodyMaterialSlot",
+      "path": "src/domains/character/avatar/base-body-contract.ts",
+      "line": 36,
+      "endLine": 36,
+      "text": "export type BaseBodyMaterialSlot = (typeof BASE_BODY_MATERIAL_SLOTS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "BaseBodyTraitSocket",
+      "path": "src/domains/character/avatar/base-body-contract.ts",
+      "line": 46,
+      "endLine": 46,
+      "text": "export type BaseBodyTraitSocket = (typeof BASE_BODY_TRAIT_SOCKETS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "BaseBodySpeciesId",
+      "path": "src/domains/character/avatar/base-body-contract.ts",
+      "line": 48,
+      "endLine": 55,
+      "text": "export type BaseBodySpeciesId =\n  | 'human'\n  | 'elf'\n  | 'dwarf'\n  | 'halfling'\n  | 'orc'\n  | 'cyborg'\n  | 'alien';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "BaseBodyMorphTargetMap",
+      "path": "src/domains/character/avatar/base-body-contract.ts",
+      "line": 57,
+      "endLine": 61,
+      "text": "export interface BaseBodyMorphTargetMap {\n  /** Morph contract key → authored blendshape / morph target name on the mesh. */\n  body: Readonly<Record<AvatarMorphBodyKey, string>>;\n  face: Readonly<Record<AvatarMorphFaceKey, string>>;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "BaseBodyFitRange",
+      "path": "src/domains/character/avatar/base-body-contract.ts",
+      "line": 63,
+      "endLine": 69,
+      "text": "export interface BaseBodyFitRange {\n  traitSocket: BaseBodyTraitSocket;\n  /** Normalized morph axes that affect this socket's scale fit. */\n  drivenBy: readonly AvatarMorphParamKey[];\n  minScale: number;\n  maxScale: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "BaseBodyProvenance",
+      "path": "src/domains/character/avatar/base-body-contract.ts",
+      "line": 71,
+      "endLine": 76,
+      "text": "export interface BaseBodyProvenance {\n  licenseSpdx: 'CC0-1.0' | 'LicenseRef-SagaTree-Internal';\n  licenseUrl: string;\n  source: string;\n  notes: string;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeBaseBodyManifestV1",
+      "path": "src/domains/character/avatar/base-body-contract.ts",
+      "line": 78,
+      "endLine": 95,
+      "text": "export interface SagaTreeBaseBodyManifestV1 {\n  contractVersion: typeof BASE_BODY_CONTRACT_VERSION;\n  /** Version string — legacy `sagatree-base-humanoid-v1.0.0` or family `sd_body_*_v1.0.0`. */\n  assetVersion: string;\n  rigVersion: typeof RIG_CONTRACT_VERSION;\n  morphContractVersion: typeof MORPH_CONTRACT_VERSION;\n  /** Legacy `sagatree-base-humanoid-v1` or canonical `sd_body_{standard|compact|heavy}_v1`. */\n  assetId: string;\n  displayNameDe: string;\n  /** Allowlisted self-hosted relative path (no remote arbitrary URLs). */\n  selfHostedPath: string;\n  format: 'vrm' | 'glb';\n  morphTargets: BaseBodyMorphTargetMap;\n  materialSlots: readonly BaseBodyMaterialSlot[];\n  traitSockets: readonly BaseBodyTraitSocket[];\n  fitRanges: readonly BaseBodyFitRange[];\n  provenance: BaseBodyProvenance;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "BaseBodySpeciesPresetV1",
+      "path": "src/domains/character/avatar/base-body-contract.ts",
+      "line": 97,
+      "endLine": 120,
+      "text": "export interface BaseBodySpeciesPresetV1 {\n  id: BaseBodySpeciesId;\n  labelDe: string;\n  /** Overlay morph/colors/traits applied onto defaults (deterministic). */\n  morphOverlay: Partial<{\n    body: Partial<Record<AvatarMorphBodyKey, number>>;\n    face: Partial<Record<AvatarMorphFaceKey, number>>;\n    colors: Partial<AvatarMorphColorsV1>;\n    traits: Partial<{\n      markings: readonly string[];\n      scars: readonly string[];\n      cybernetics: readonly string[];\n    }>;\n  }>;\n  /** Base trait catalog IDs (group → option). */\n  traits: Readonly<{\n    head: string;\n    ears: string;\n    hair: string;\n    clothing: string;\n    accessory: string;\n  }>;\n  legacyPresetId: string;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "BaseBodyMorphCapabilityReport",
+      "path": "src/domains/character/avatar/base-body-contract.ts",
+      "line": 122,
+      "endLine": 127,
+      "text": "export interface BaseBodyMorphCapabilityReport {\n  flags: readonly AvatarMorphCapabilityFlag[];\n  missingBodyTargets: readonly AvatarMorphBodyKey[];\n  missingFaceTargets: readonly AvatarMorphFaceKey[];\n  limitations: readonly string[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "BaseBodyMorphFixtureCase",
+      "path": "src/domains/character/avatar/base-body-contract.ts",
+      "line": 423,
+      "endLine": 427,
+      "text": "export interface BaseBodyMorphFixtureCase {\n  id: string;\n  labelDe: string;\n  morph: SagaTreeAvatarMorphStateV1;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
       "name": "CyberwareSeamPatternId",
       "path": "src/domains/character/avatar/creator-style-catalog.ts",
       "line": 35,
@@ -471,129 +575,193 @@
       "kind": "TypeAliasDeclaration",
       "name": "FacePresetId",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 81,
-      "endLine": 81,
+      "line": 83,
+      "endLine": 83,
       "text": "export type FacePresetId = (typeof FACE_PRESET_IDS)[number];"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "FacePresetMeta",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 83,
-      "endLine": 89,
+      "line": 85,
+      "endLine": 91,
       "text": "export interface FacePresetMeta {\n  id: FacePresetId;\n  targetName: `sd_face_preset_${number}`;\n  labelDe: string;\n  effectDe: string;\n  thumbnailPath: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarFaceTriangleStateV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 102,
-      "endLine": 108,
+      "line": 104,
+      "endLine": 110,
       "text": "export interface AvatarFaceTriangleStateV1 {\n  /** When false, no `sd_face_preset_*` blend is forced (neutral rest face). */\n  enabled: boolean;\n  corners: readonly [FacePresetId, FacePresetId, FacePresetId];\n  /** Normalized barycentric weights summing to 1. */\n  weights: readonly [number, number, number];\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SkinColorPreset",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 110,
-      "endLine": 116,
+      "line": 112,
+      "endLine": 118,
       "text": "export interface SkinColorPreset {\n  id: string;\n  labelDe: string;\n  hex: string;\n  group: 'natural' | 'fantasy';\n  defaultMetallic?: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarSkinStyleV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 134,
-      "endLine": 138,
+      "line": 136,
+      "endLine": 140,
       "text": "export interface AvatarSkinStyleV1 {\n  metallic: number;\n  wrinkleIntensity: number;\n  muscleVisibility?: AvatarMuscleVisibilityMapV1;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "EyePupilType",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 141,
-      "endLine": 141,
+      "line": 143,
+      "endLine": 143,
       "text": "export type EyePupilType = (typeof EYE_PUPIL_TYPES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "EyeScleraColor",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 152,
-      "endLine": 152,
+      "line": 154,
+      "endLine": 154,
       "text": "export type EyeScleraColor = (typeof EYE_SCLERA_COLORS)[number];"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "EyeIrisPreset",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 166,
-      "endLine": 170,
+      "line": 168,
+      "endLine": 172,
       "text": "export interface EyeIrisPreset {\n  id: string;\n  labelDe: string;\n  hex: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarEyeStyleV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 183,
-      "endLine": 190,
+      "line": 185,
+      "endLine": 192,
       "text": "export interface AvatarEyeStyleV1 {\n  heterochromia: boolean;\n  leftIrisColor: string;\n  rightIrisColor: string;\n  pupilType: EyePupilType;\n  scleraColor: EyeScleraColor;\n  emissiveGlow: number;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SkinLayerKind",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 202,
-      "endLine": 202,
+      "line": 204,
+      "endLine": 204,
       "text": "export type SkinLayerKind = (typeof SKIN_LAYER_KINDS)[number];"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarSkinLayerV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 216,
-      "endLine": 230,
+      "line": 218,
+      "endLine": 232,
       "text": "export interface AvatarSkinLayerV1 {\n  id: string;\n  kind: SkinLayerKind;\n  enabled: boolean;\n  color: string;\n  opacity: number;\n  offsetX: number;\n  offsetY: number;\n  scale: number;\n  rotationDeg: number;\n  patternId?: string;\n  metallic?: number;\n  secondaryColor?: string;\n  customDataUrl?: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarHairShaderV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 232,
-      "endLine": 245,
+      "line": 234,
+      "endLine": 247,
       "text": "export interface AvatarHairShaderV1 {\n  baseColor: string;\n  highlightColor: string;\n  highlightStrength: number;\n  graying: number;\n  /** Optional independent beard color (hex). Undefined means match head hair. */\n  beardColor?: string;\n  /** Optional independent eyebrow color (hex). Undefined means match head hair. */\n  eyebrowColor?: string;\n  /** Optional independent beard trait id so Hair and Beard can be worn simultaneously. */\n  beardTraitId?: string;\n  /** Optional independent 3D eyebrow trait id (synced to eyebrow/hair color & graying). */\n  eyebrowTraitId?: string;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarLightingModeId",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 248,
-      "endLine": 248,
+      "line": 250,
+      "endLine": 250,
       "text": "export type AvatarLightingModeId = (typeof AVATAR_LIGHTING_MODES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarIdlePoseId",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 257,
-      "endLine": 257,
+      "line": 259,
+      "endLine": 259,
       "text": "export type AvatarIdlePoseId = (typeof AVATAR_IDLE_POSES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AvatarViewportOutfitMode",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 268,
-      "endLine": 268,
+      "line": 270,
+      "endLine": 270,
       "text": "export type AvatarViewportOutfitMode = (typeof AVATAR_VIEWPORT_OUTFIT_MODES)[number];"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarCreatorStyleV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "line": 276,
-      "endLine": 289,
-      "text": "export interface AvatarCreatorStyleV1 {\n  contractVersion: typeof CREATOR_STYLE_CONTRACT_VERSION;\n  faceTriangle: AvatarFaceTriangleStateV1;\n  skin: AvatarSkinStyleV1;\n  eyes: AvatarEyeStyleV1;\n  skinLayers: readonly AvatarSkinLayerV1[];\n  hair: AvatarHairShaderV1;\n  horns?: AvatarHornStyleV1;\n  piercings?: readonly AvatarPiercingItemV1[];\n  /** Optional baked Meshy-7.5 / artist hero face preset (Shrinkwrap delta + feathered albedo). */\n  heroFacePresetId?: HeroFacePresetId;\n  /** Optional CC-11 modular single-piece wardrobe slots (`top`, `outerwear`, `gloves`, `bottom`, `boots`). */\n  wardrobe?: AvatarModularWardrobeV1;\n}"
+      "line": 278,
+      "endLine": 290,
+      "text": "export interface AvatarCreatorStyleV1 {\n  contractVersion: typeof CREATOR_STYLE_CONTRACT_VERSION;\n  faceTriangle: AvatarFaceTriangleStateV1;\n  skin: AvatarSkinStyleV1;\n  eyes: AvatarEyeStyleV1;\n  skinLayers: readonly AvatarSkinLayerV1[];\n  hair: AvatarHairShaderV1;\n  horns?: AvatarHornStyleV1;\n  piercings?: readonly AvatarPiercingItemV1[];\n  heroFacePresetId?: HeroFacePresetId;\n  wardrobe?: AvatarModularWardrobeV1;\n  hiddenEquipmentSlots?: readonly EquipmentSlot[];\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "EquipmentAttachmentKind",
+      "path": "src/domains/character/avatar/equipment-visual-contract.ts",
+      "line": 32,
+      "endLine": 32,
+      "text": "export type EquipmentAttachmentKind = (typeof EQUIPMENT_ATTACHMENT_KINDS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "EquipmentVisualStatus",
+      "path": "src/domains/character/avatar/equipment-visual-contract.ts",
+      "line": 40,
+      "endLine": 40,
+      "text": "export type EquipmentVisualStatus = (typeof EQUIPMENT_VISUAL_STATUSES)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "EquipmentHideRegion",
+      "path": "src/domains/character/avatar/equipment-visual-contract.ts",
+      "line": 52,
+      "endLine": 52,
+      "text": "export type EquipmentHideRegion = (typeof EQUIPMENT_HIDE_REGIONS)[number];"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarEquipmentLocalTransform",
+      "path": "src/domains/character/avatar/equipment-visual-contract.ts",
+      "line": 54,
+      "endLine": 58,
+      "text": "export interface AvatarEquipmentLocalTransform {\n  position: readonly [number, number, number];\n  rotationEuler: readonly [number, number, number];\n  scale: readonly [number, number, number];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarEquipmentBinding",
+      "path": "src/domains/character/avatar/equipment-visual-contract.ts",
+      "line": 60,
+      "endLine": 81,
+      "text": "export interface AvatarEquipmentBinding {\n  bindingId: string;\n  /** Logical model3d:… key — never a raw free URL. */\n  assetKey: string;\n  assetVersion: string;\n  definitionId: string;\n  scope: 'core' | 'world' | 'personal';\n  ownerUserId?: string;\n  worldProfileId?: string | null;\n  attachment: EquipmentAttachmentKind;\n  anchor: SagaTreeHumanoidAnchorId;\n  rigVersion: typeof RIG_CONTRACT_VERSION;\n  morphContractVersion: typeof MORPH_CONTRACT_VERSION;\n  fitRangeContractVersion: typeof FIT_RANGE_CONTRACT_VERSION;\n  /** Optional fit window for this wearable. */\n  fitRange?: AvatarFitRangeV1;\n  transform: AvatarEquipmentLocalTransform;\n  hideRegions: readonly EquipmentHideRegion[];\n  /** When set, replaces another trait/socket visual instead of stacking. */\n  replaceSocket?: string;\n  readOnly?: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarEquipmentVisual",
+      "path": "src/domains/character/avatar/equipment-visual-contract.ts",
+      "line": 83,
+      "endLine": 98,
+      "text": "export interface AvatarEquipmentVisual {\n  instanceId: string;\n  definitionId: string;\n  bindingId: string | null;\n  assetKey: string | null;\n  attachment: EquipmentAttachmentKind | null;\n  anchor: SagaTreeHumanoidAnchorId | null;\n  slots: readonly EquipmentSlot[];\n  primarySlot: EquipmentSlot;\n  transform: AvatarEquipmentLocalTransform | null;\n  hideRegions: readonly EquipmentHideRegion[];\n  replaceSocket?: string;\n  status: EquipmentVisualStatus;\n  fitStatus?: AvatarFitStatus;\n  reasonDe: string;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarEquipmentVisualProjection",
+      "path": "src/domains/character/avatar/equipment-visual-contract.ts",
+      "line": 100,
+      "endLine": 103,
+      "text": "export interface AvatarEquipmentVisualProjection {\n  contractVersion: typeof EQUIPMENT_VISUAL_CONTRACT_VERSION;\n  visuals: readonly AvatarEquipmentVisual[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarEquipmentBindingRepository",
+      "path": "src/domains/character/avatar/equipment-visual-contract.ts",
+      "line": 180,
+      "endLine": 183,
+      "text": "export interface AvatarEquipmentBindingRepository {\n  getBindingForDefinition(definitionId: string): AvatarEquipmentBinding | null;\n  listBindings(): readonly AvatarEquipmentBinding[];\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -645,42 +813,74 @@
     },
     {
       "kind": "TypeAliasDeclaration",
+      "name": "AvatarFitStatus",
+      "path": "src/domains/character/avatar/fit-range-contract.ts",
+      "line": 23,
+      "endLine": 23,
+      "text": "export type AvatarFitStatus = 'ready' | 'needs-review' | 'incompatible';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarFitMorphBound",
+      "path": "src/domains/character/avatar/fit-range-contract.ts",
+      "line": 25,
+      "endLine": 29,
+      "text": "export interface AvatarFitMorphBound {\n  key: AvatarMorphParamKey;\n  min: number;\n  max: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarFitRangeV1",
+      "path": "src/domains/character/avatar/fit-range-contract.ts",
+      "line": 31,
+      "endLine": 44,
+      "text": "export interface AvatarFitRangeV1 {\n  contractVersion: typeof FIT_RANGE_CONTRACT_VERSION;\n  assetId: string;\n  /** Trait socket or wearable slot this range applies to. */\n  socket: BaseBodyTraitSocket | 'wearable';\n  assetVersion: string;\n  rigVersion: typeof RIG_CONTRACT_VERSION;\n  morphContractVersion: typeof MORPH_CONTRACT_VERSION;\n  /** Supported morph windows; missing keys are unconstrained. */\n  bounds: readonly AvatarFitMorphBound[];\n  /** When true, UI may clamp morph into bounds; default false (warn/disable only). */\n  allowClamp: boolean;\n  reviewNotesDe?: string;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarFitCompatibilityResult",
+      "path": "src/domains/character/avatar/fit-range-contract.ts",
+      "line": 46,
+      "endLine": 53,
+      "text": "export interface AvatarFitCompatibilityResult {\n  status: AvatarFitStatus;\n  /** DE message for UI warning / disable reason. */\n  messageDe: string | null;\n  /** Bounds that currently fail. */\n  violatedBounds: readonly AvatarFitMorphBound[];\n  versionMismatch: boolean;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
       "name": "ModularWardrobeSlot",
       "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
-      "line": 18,
-      "endLine": 18,
+      "line": 19,
+      "endLine": 19,
       "text": "export type ModularWardrobeSlot = (typeof MODULAR_WARDROBE_SLOTS)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "ModularWardrobeLabelKey",
       "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
-      "line": 38,
-      "endLine": 54,
-      "text": "export type ModularWardrobeLabelKey =\n  | 'editors.character.avatar.modularWardrobe.piece.miraCorsetTop'\n  | 'editors.character.avatar.modularWardrobe.piece.miraPetrolCoat'\n  | 'editors.character.avatar.modularWardrobe.piece.miraTrousers'\n  | 'editors.character.avatar.modularWardrobe.piece.miraBoots'\n  | 'editors.character.avatar.modularWardrobe.piece.orenBrigandine'\n  | 'editors.character.avatar.modularWardrobe.piece.orenGloves'\n  | 'editors.character.avatar.modularWardrobe.piece.orenTrousers'\n  | 'editors.character.avatar.modularWardrobe.piece.orenBoots'\n  | 'editors.character.avatar.modularWardrobe.piece.brennaDoublet'\n  | 'editors.character.avatar.modularWardrobe.piece.brennaChestplate'\n  | 'editors.character.avatar.modularWardrobe.piece.brennaTrousers'\n  | 'editors.character.avatar.modularWardrobe.piece.brennaBoots'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoTunic'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoCoat'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoTrousers'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoBoots';"
+      "line": 39,
+      "endLine": 59,
+      "text": "export type ModularWardrobeLabelKey =\n  | 'editors.character.avatar.modularWardrobe.piece.miraCorsetTop'\n  | 'editors.character.avatar.modularWardrobe.piece.miraPetrolCoat'\n  | 'editors.character.avatar.modularWardrobe.piece.miraBelt'\n  | 'editors.character.avatar.modularWardrobe.piece.miraTrousersBeltless'\n  | 'editors.character.avatar.modularWardrobe.piece.miraTrousers'\n  | 'editors.character.avatar.modularWardrobe.piece.miraBoots'\n  | 'editors.character.avatar.modularWardrobe.piece.orenShirt'\n  | 'editors.character.avatar.modularWardrobe.piece.orenBrigandine'\n  | 'editors.character.avatar.modularWardrobe.piece.orenGloves'\n  | 'editors.character.avatar.modularWardrobe.piece.orenTrousers'\n  | 'editors.character.avatar.modularWardrobe.piece.orenBoots'\n  | 'editors.character.avatar.modularWardrobe.piece.brennaDoublet'\n  | 'editors.character.avatar.modularWardrobe.piece.brennaChestplate'\n  | 'editors.character.avatar.modularWardrobe.piece.brennaTrousers'\n  | 'editors.character.avatar.modularWardrobe.piece.brennaBoots'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoTunic'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoCoat'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoSash'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoTrousers'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoBoots';"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "ModularWardrobePieceMeta",
       "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
-      "line": 56,
-      "endLine": 61,
+      "line": 61,
+      "endLine": 66,
       "text": "export interface ModularWardrobePieceMeta {\n  readonly id: string;\n  readonly slot: ModularWardrobeSlot;\n  readonly labelKey: ModularWardrobeLabelKey;\n  readonly heroOwner: 'mira-kelisan' | 'oren-vandark' | 'brenna-steelsong' | 'selino-drae';\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "AvatarModularWardrobeV1",
       "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
-      "line": 174,
-      "endLine": 180,
-      "text": "export interface AvatarModularWardrobeV1 {\n  top?: string | null;\n  outerwear?: string | null;\n  gloves?: string | null;\n  bottom?: string | null;\n  boots?: string | null;\n}"
+      "line": 204,
+      "endLine": 211,
+      "text": "export interface AvatarModularWardrobeV1 {\n  top?: string | null;\n  outerwear?: string | null;\n  gloves?: string | null;\n  belt?: string | null;\n  bottom?: string | null;\n  boots?: string | null;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "ResolvedModularTuckMorphs",
       "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
-      "line": 231,
-      "endLine": 235,
+      "line": 262,
+      "endLine": 266,
       "text": "export interface ResolvedModularTuckMorphs {\n  readonly sd_tuck_boots: number;\n  readonly sd_tuck_outerwear: number;\n  readonly sd_tuck_gloves: number;\n}"
     },
     {
@@ -882,6 +1082,62 @@
       "line": 82,
       "endLine": 95,
       "text": "export interface AvatarPiercingItemV1 {\n  id: string;\n  slot: PiercingSlotId;\n  side: PiercingSide;\n  style: PiercingStyleId;\n  offsetX: number;\n  offsetY: number;\n  depth: number;\n  scale: number;\n  rotation: number;\n  color: string;\n  metallic: number;\n  emissiveGlow: number;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaTreeHumanoidBoneId",
+      "path": "src/domains/character/avatar/rig-contract.ts",
+      "line": 31,
+      "endLine": 31,
+      "text": "export type SagaTreeHumanoidBoneId = (typeof SAGA_TREE_HUMANOID_BONES)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaTreeHumanoidAnchorId",
+      "path": "src/domains/character/avatar/rig-contract.ts",
+      "line": 46,
+      "endLine": 46,
+      "text": "export type SagaTreeHumanoidAnchorId = (typeof SAGA_TREE_HUMANOID_ANCHORS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AvatarRigCapabilityFlag",
+      "path": "src/domains/character/avatar/rig-contract.ts",
+      "line": 49,
+      "endLine": 55,
+      "text": "export type AvatarRigCapabilityFlag =\n  | 'static'\n  | 'rigged'\n  | 'humanoid'\n  | 'vrm-ready'\n  | 'rigid-equipment-ready'\n  | 'skinned-wearable-ready';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AvatarRigAnalysisUiStatus",
+      "path": "src/domains/character/avatar/rig-contract.ts",
+      "line": 57,
+      "endLine": 57,
+      "text": "export type AvatarRigAnalysisUiStatus = 'analyzing' | 'ready' | 'limited' | 'failed';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeHumanoidRigV1",
+      "path": "src/domains/character/avatar/rig-contract.ts",
+      "line": 59,
+      "endLine": 69,
+      "text": "export interface SagaTreeHumanoidRigV1 {\n  contractVersion: typeof RIG_CONTRACT_VERSION;\n  /** Canonical bone → source bone name that mapped (unique). */\n  bones: Readonly<Partial<Record<SagaTreeHumanoidBoneId, string>>>;\n  /** Canonical anchor → source node name. */\n  anchors: Readonly<Partial<Record<SagaTreeHumanoidAnchorId, string>>>;\n  upAxis: 'y';\n  forwardAxis: 'z';\n  unit: 'meter';\n  scaleFactor: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarRigCapabilities",
+      "path": "src/domains/character/avatar/rig-contract.ts",
+      "line": 71,
+      "endLine": 77,
+      "text": "export interface AvatarRigCapabilities {\n  flags: readonly AvatarRigCapabilityFlag[];\n  /** Missing humanoid bones when partially rigged. */\n  missingBones: readonly SagaTreeHumanoidBoneId[];\n  /** Human-readable DE reasons for limited/unsupported features. */\n  limitations: readonly string[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarRigAnalysisResult",
+      "path": "src/domains/character/avatar/rig-contract.ts",
+      "line": 79,
+      "endLine": 86,
+      "text": "export interface AvatarRigAnalysisResult {\n  status: AvatarRigAnalysisUiStatus;\n  capabilities: AvatarRigCapabilities;\n  rig: SagaTreeHumanoidRigV1;\n  message: string;\n  /** Unique morph target dictionary names observed on the loaded meshes (bounded). */\n  readonly presentMorphTargetNames?: readonly string[];\n}"
     },
     {
       "kind": "InterfaceDeclaration",
@@ -1120,143 +1376,143 @@
       "name": "InventoryItemType",
       "path": "src/domains/character/inventory-v2/primitives.ts",
       "line": 31,
-      "endLine": 38,
-      "text": "export type InventoryItemType =\n  | 'weapon'\n  | 'armor'\n  | 'shield'\n  | 'tool'\n  | 'consumable'\n  | 'container'\n  | 'misc';"
+      "endLine": 39,
+      "text": "export type InventoryItemType =\n  | 'weapon'\n  | 'armor'\n  | 'clothing'\n  | 'shield'\n  | 'tool'\n  | 'consumable'\n  | 'container'\n  | 'misc';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "EquipmentSlot",
       "path": "src/domains/character/inventory-v2/primitives.ts",
-      "line": 41,
-      "endLine": 49,
-      "text": "export type EquipmentSlot =\n  | 'head'\n  | 'body'\n  | 'accessory1'\n  | 'accessory2'\n  | 'mainHand'\n  | 'offHand'\n  | 'special'\n  | 'feet';"
+      "line": 42,
+      "endLine": 55,
+      "text": "export type EquipmentSlot =\n  | 'head'\n  | 'torsoInner'\n  | 'torsoOuter'\n  | 'hands'\n  | 'belt'\n  | 'legs'\n  | 'feet'\n  | 'back'\n  | 'mainHand'\n  | 'offHand'\n  | 'accessory1'\n  | 'accessory2'\n  | 'special';"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "ItemMechanics",
       "path": "src/domains/character/inventory-v2/primitives.ts",
-      "line": 90,
-      "endLine": 95,
+      "line": 117,
+      "endLine": 122,
       "text": "export interface ItemMechanics {\n  damage?: string;\n  damageType?: string;\n  protection?: ItemProtection;\n  traits?: string[];\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "ItemRequirements",
       "path": "src/domains/character/inventory-v2/primitives.ts",
-      "line": 98,
-      "endLine": 100,
+      "line": 125,
+      "endLine": 127,
       "text": "export interface ItemRequirements {\n  minimumStrength?: MinimumStrength;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "ItemInstanceState",
       "path": "src/domains/character/inventory-v2/types.ts",
-      "line": 43,
-      "endLine": 43,
+      "line": 45,
+      "endLine": 45,
       "text": "export type ItemInstanceState = Record<string, string | number | boolean | null>;"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "ItemInstance",
       "path": "src/domains/character/inventory-v2/types.ts",
-      "line": 46,
-      "endLine": 54,
+      "line": 48,
+      "endLine": 56,
       "text": "export interface ItemInstance {\n  /** Unique within one character's inventory state. */\n  instanceId: string;\n  definitionId: string;\n  /** Units in this stack; always >= 1. */\n  quantity: number;\n  /** Absent when the instance is a pure definition mirror. */\n  state?: ItemInstanceState;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "InventoryLocation",
       "path": "src/domains/character/inventory-v2/types.ts",
-      "line": 61,
-      "endLine": 65,
+      "line": 63,
+      "endLine": 67,
       "text": "export type InventoryLocation =\n  | { kind: 'base'; slotIndex: number }\n  | { kind: 'container'; containerInstanceId: string; positionIndex: number }\n  | { kind: 'equipment'; slot: EquipmentSlot }\n  | { kind: 'overflow' };"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "ContainerContentsMap",
       "path": "src/domains/character/inventory-v2/types.ts",
-      "line": 68,
-      "endLine": 68,
+      "line": 70,
+      "endLine": 70,
       "text": "export type ContainerContentsMap = Record<string, (string | null)[]>;"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "EquipmentMap",
       "path": "src/domains/character/inventory-v2/types.ts",
-      "line": 71,
-      "endLine": 71,
+      "line": 73,
+      "endLine": 73,
       "text": "export type EquipmentMap = Partial<Record<EquipmentSlot, string>>;"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "InventoryState",
       "path": "src/domains/character/inventory-v2/types.ts",
-      "line": 74,
-      "endLine": 86,
+      "line": 76,
+      "endLine": 88,
       "text": "export interface InventoryState {\n  schemaVersion: number;\n  /** Instance records by instance id. */\n  instances: Record<string, ItemInstance>;\n  /** Exactly `BASE_SLOT_COUNT` ordered positions; `null` = explicitly empty. */\n  baseSlots: (string | null)[];\n  containers: ContainerContentsMap;\n  equipment: EquipmentMap;\n  /** Exactly `QUICK_SLOT_COUNT` ordered references; `null` = unassigned. */\n  quickSlots: (string | null)[];\n  /** Legacy overflow — read/repair only, counts toward load, nothing is ever deleted into it. */\n  legacyOverflow: string[];\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "InventoryOperationError",
       "path": "src/domains/character/inventory-v2/types.ts",
-      "line": 89,
-      "endLine": 106,
+      "line": 91,
+      "endLine": 108,
       "text": "export type InventoryOperationError =\n  | 'INVALID_INPUT'\n  | 'UNKNOWN_INSTANCE'\n  | 'UNKNOWN_DEFINITION'\n  | 'BASE_SLOTS_FULL'\n  | 'SLOT_OCCUPIED'\n  | 'NOT_STACKABLE'\n  | 'STACK_LIMIT_REACHED'\n  | 'INCOMPATIBLE_STACK'\n  | 'NOT_A_CONTAINER'\n  | 'CONTAINER_FULL'\n  | 'CONTAINER_NESTING_FORBIDDEN'\n  | 'NOT_IN_BASE_INVENTORY'\n  | 'NOT_EQUIPPABLE'\n  | 'REQUIREMENT_NOT_MET'\n  | 'NOT_QUICK_SLOT_ELIGIBLE'\n  | 'NOT_A_CONSUMABLE'\n  | 'OVERFLOW_NOT_EMPTY';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "InventoryOperationResult",
       "path": "src/domains/character/inventory-v2/types.ts",
-      "line": 112,
-      "endLine": 114,
+      "line": 114,
+      "endLine": 116,
       "text": "export type InventoryOperationResult =\n  | { ok: true; state: InventoryState }\n  | { ok: false; error: InventoryOperationError; reason: string };"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "ItemDefinitionLookup",
       "path": "src/domains/character/inventory-v2/types.ts",
-      "line": 120,
-      "endLine": 120,
+      "line": 122,
+      "endLine": 122,
       "text": "export type ItemDefinitionLookup = (definitionId: string) => ItemDefinition | undefined;"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "InventoryInvariantCode",
       "path": "src/domains/character/inventory-v2/types.ts",
-      "line": 123,
-      "endLine": 138,
+      "line": 125,
+      "endLine": 140,
       "text": "export type InventoryInvariantCode =\n  | 'INVALID_SCHEMA_VERSION'\n  | 'INVALID_BASE_SLOT_COUNT'\n  | 'INVALID_QUICK_SLOT_COUNT'\n  | 'INVALID_EQUIPMENT_SLOT'\n  | 'INVALID_QUANTITY'\n  | 'INVALID_STACK_LIMIT'\n  | 'INVALID_CONTAINER_CAPACITY'\n  | 'DANGLING_REFERENCE'\n  | 'DUPLICATE_LOCATION'\n  | 'UNPLACED_INSTANCE'\n  | 'UNKNOWN_DEFINITION'\n  | 'CONTAINER_NESTING'\n  | 'INCOMPATIBLE_EQUIPMENT'\n  | 'INVALID_TWO_HANDED_REFERENCE'\n  | 'QUICK_SLOT_NOT_ELIGIBLE';"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "InventoryInvariantFinding",
       "path": "src/domains/character/inventory-v2/types.ts",
-      "line": 141,
-      "endLine": 145,
+      "line": 143,
+      "endLine": 147,
       "text": "export interface InventoryInvariantFinding {\n  code: InventoryInvariantCode;\n  /** Instance id, slot name or index that triggered the finding. */\n  detail: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "InventoryValidationReport",
       "path": "src/domains/character/inventory-v2/types.ts",
-      "line": 148,
-      "endLine": 151,
+      "line": 150,
+      "endLine": 153,
       "text": "export interface InventoryValidationReport {\n  ok: boolean;\n  findings: InventoryInvariantFinding[];\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "InventoryNormalizationResult",
       "path": "src/domains/character/inventory-v2/types.ts",
-      "line": 163,
-      "endLine": 168,
+      "line": 165,
+      "endLine": 170,
       "text": "export interface InventoryNormalizationResult {\n  state: InventoryState;\n  repairs: InventoryInvariantFinding[];\n  /** Instance ids kept in the state whose `definitionId` the catalog does not know. */\n  unresolved: string[];\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "InventoryPlacement",
       "path": "src/domains/character/inventory-v2/types.ts",
-      "line": 171,
-      "endLine": 174,
+      "line": 173,
+      "endLine": 176,
       "text": "export interface InventoryPlacement {\n  instanceId: string;\n  location: InventoryLocation;\n}"
     },
     {
@@ -2762,16 +3018,16 @@
       "kind": "auth-helper",
       "name": null,
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 403,
-      "endLine": 403,
+      "line": 407,
+      "endLine": 407,
       "resolution": "dynamic-expression",
       "expression": "getAuthenticatedUserId()",
       "chain": "getAuthenticatedUserId()",
       "arguments": [],
       "enclosingOperation": {
         "path": "src/infrastructure/inventory/item-catalog-service.ts",
-        "line": 390,
-        "endLine": 421,
+        "line": 394,
+        "endLine": 425,
         "text": "export async function assertWritableInventoryV2(\n  state: unknown,\n  characterId: string | null,\n): Promise<InventoryState> {\n  assertHost();\n  if (!isInventoryV2State(state)) {\n    throw new Error('Inventar-Zustand ist ungültig.');\n  }\n  const definitionIds = new Set(\n    Object.values(state.instances).map((instance) => instance.definitionId),\n  );\n  if (definitionIds.size === 0) return state;\n\n  const userId = await getAuthenticatedUserId();\n  const effectiveWorldProfileId = characterId\n    ? await resolveEffectiveWorldProfileId(characterId)\n    : null;\n  const catalog = await listCatalogRecordsForEffectiveWorld(effectiveWorldProfileId, userId);\n  const visible = new Set(catalog.map((record) => record.definition.id));\n  // Builtin-standard ids resolve locally (#137/#143). Owned pack instances must\n  // remain writable after the world excludes them from the add-catalog.\n  const missing = [...definitionIds].filter((id) => {\n    if (visible.has(id)) return false;\n    return getBuiltinStandardDefinition(id) === undefined;\n  });\n  if (missing.length > 0) {\n    throw new Error(\n      `Unbekannte oder nicht sichtbare Gegenstandsdefinitionen: ${missing.slice(0, 5).join(', ')}`,\n    );\n  }\n  return state;\n}"
       }
     },
@@ -2908,71 +3164,71 @@
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
       "line": 5,
-      "endLine": 12,
+      "endLine": 14,
       "module": "../../domains/character/inventory-v2",
       "resolvedPath": "src/domains/character/inventory-v2/index.ts",
-      "expression": "import {\n  createDefinitionLookup,\n  getCoreItemDefinition,\n  isDefinitionVisible,\n  listCoreItemDefinitions,\n  parseItemDefinition,\n  resolveEffectiveWorldProfileId as resolveEffectiveWorldProfileIdFromBinding,\n} from '../../domains/character/inventory-v2';"
+      "expression": "import {\n  createDefinitionLookup,\n  getCoreItemDefinition,\n  getHeroModularItemDefinition,\n  isDefinitionVisible,\n  listCoreItemDefinitions,\n  listHeroModularItemDefinitions,\n  parseItemDefinition,\n  resolveEffectiveWorldProfileId as resolveEffectiveWorldProfileIdFromBinding,\n} from '../../domains/character/inventory-v2';"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 13,
-      "endLine": 18,
+      "line": 15,
+      "endLine": 20,
       "module": "../../domains/character/inventory-v2",
       "resolvedPath": "src/domains/character/inventory-v2/index.ts",
       "expression": "import type {\n  CatalogDefinitionRecord,\n  InventoryState,\n  ItemDefinition,\n  ItemDefinitionLookup,\n} from '../../domains/character/inventory-v2';"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 19,
-      "endLine": 19,
+      "line": 21,
+      "endLine": 21,
       "module": "../../domains/character/inventory-v2",
       "resolvedPath": "src/domains/character/inventory-v2/index.ts",
       "expression": "import { isInventoryV2State } from '../../domains/character/inventory-v2';"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 20,
-      "endLine": 29,
+      "line": 22,
+      "endLine": 31,
       "module": "../../domains/items",
       "resolvedPath": "src/domains/items/index.ts",
       "expression": "import {\n  buildForkedItemDefinitionDraft,\n  compareLibraryItemDefinitions,\n  composeCharacterInventoryAddCatalog,\n  getBuiltinStandardDefinition,\n  getItemCatalogModuleConfig,\n  listBuiltinStandardDefinitions,\n  normalizeItemDefinition,\n  type ItemDefinitionWriteDraft,\n} from '../../domains/items';"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 30,
-      "endLine": 30,
+      "line": 32,
+      "endLine": 32,
       "module": "../../domains/resource-id",
       "resolvedPath": "src/domains/resource-id/index.ts",
       "expression": "import { deriveStablePublicResourceId } from '../../domains/resource-id';"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 31,
-      "endLine": 31,
+      "line": 33,
+      "endLine": 33,
       "module": "../../lib/authenticatedUser",
       "resolvedPath": "src/lib/authenticatedUser.ts",
       "expression": "import { getAuthenticatedUserId } from '../../lib/authenticatedUser';"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 32,
-      "endLine": 43,
+      "line": 34,
+      "endLine": 45,
       "module": "../host/host-library-http",
       "resolvedPath": "src/infrastructure/host/host-library-http.ts",
       "expression": "import {\n  archiveHostLibraryItem,\n  createHostLibraryItem,\n  fetchHostLibraryAdventureArcs,\n  fetchHostLibraryCharacter,\n  fetchHostLibraryItem,\n  fetchHostLibraryItems,\n  forkHostLibraryItem,\n  isHostLibraryEnabled,\n  restoreHostLibraryItem,\n  updateHostLibraryItem,\n} from '../host/host-library-http';"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 44,
-      "endLine": 44,
+      "line": 46,
+      "endLine": 46,
       "module": "../project/project-service",
       "resolvedPath": "src/infrastructure/project/project-service.ts",
       "expression": "import { projectService } from '../project/project-service';"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 45,
-      "endLine": 45,
+      "line": 47,
+      "endLine": 47,
       "module": "./item-catalog.persistence",
       "resolvedPath": "src/infrastructure/inventory/item-catalog.persistence.ts",
       "expression": "import { toDefinitionPayload } from './item-catalog.persistence';"
@@ -3156,98 +3412,98 @@
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 48,
-      "endLine": 50,
+      "line": 50,
+      "endLine": 52,
       "text": "export type ForkDefinitionTarget =\n  | { scope: 'personal' }\n  | { scope: 'world'; worldProfileId: string };"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 53,
-      "endLine": 53,
+      "line": 55,
+      "endLine": 55,
       "text": "export type ItemDefinitionDraft = ItemDefinitionWriteDraft;"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 123,
-      "endLine": 156,
+      "line": 125,
+      "endLine": 158,
       "text": "export async function resolveEffectiveWorldProfileId(characterId: string): Promise<string | null> {\n  assertHost();\n  const trimmed = characterId.trim();\n  if (!trimmed) return null;\n\n  const row = await fetchHostLibraryCharacter(trimmed);\n  const sheet = isRecord(row.sheet) ? row.sheet : {};\n  const characterWorldRaw =\n    (typeof sheet.world_profile_id === 'string' ? sheet.world_profile_id : null) ??\n    (typeof sheet.worldProfileId === 'string' ? sheet.worldProfileId : null);\n\n  let adventureWorldProfileId: string | null = null;\n  const arcs = await fetchHostLibraryAdventureArcs(trimmed);\n  for (const arc of arcs) {\n    if (!isRecord(arc)) continue;\n    if (arc.status !== 'active' && arc.status !== undefined) continue;\n    const projectId = typeof arc.project_id === 'string' ? arc.project_id : '';\n    if (!projectId) continue;\n    try {\n      const project = await projectService.getProjectById(projectId);\n      if (project.worldProfileId) {\n        adventureWorldProfileId = project.worldProfileId;\n        break;\n      }\n    } catch {\n      /* ignore missing project */\n    }\n  }\n\n  return resolveEffectiveWorldProfileIdFromBinding({\n    adventureWorldProfileId,\n    characterWorldProfileId: typeof characterWorldRaw === 'string' ? characterWorldRaw : null,\n  });\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 170,
-      "endLine": 175,
+      "line": 172,
+      "endLine": 177,
       "text": "export interface CharacterItemCatalog {\n  effectiveWorldProfileId: string | null;\n  addable: ItemDefinition[];\n  lookup: ItemDefinitionLookup;\n  records: CatalogDefinitionRecord[];\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 177,
-      "endLine": 180,
+      "line": 179,
+      "endLine": 182,
       "text": "export interface LibraryItemCatalog {\n  definitions: ItemDefinition[];\n  persistedRecords: CatalogDefinitionRecord[];\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 182,
-      "endLine": 241,
-      "text": "export async function loadCharacterItemCatalog(\n  characterId: string | null,\n  userId: string,\n): Promise<CharacterItemCatalog> {\n  assertHost();\n  const effectiveWorldProfileId = characterId ? await resolveEffectiveWorldProfileId(characterId) : null;\n  const records = await listCatalogRecordsForEffectiveWorld(effectiveWorldProfileId, userId);\n  const context = { userId, effectiveWorldProfileId };\n\n  // Host world `modules` parity (#1159): defaults until host exposes modules JSON.\n  const modules = null;\n  const { config } = getItemCatalogModuleConfig(modules);\n\n  const worldDefinitions = records\n    .filter(\n      (record) =>\n        record.status === 'active' &&\n        record.definition.scope === 'world' &&\n        isDefinitionVisible(record, context),\n    )\n    .map((record) => record.definition);\n\n  const personalDefinitions = records\n    .filter(\n      (record) =>\n        record.status === 'active' &&\n        record.definition.scope === 'personal' &&\n        isDefinitionVisible(record, context),\n    )\n    .map((record) => record.definition);\n\n  const resolveDefinition = (definitionId: string): ItemDefinition | undefined => {\n    const builtin = getBuiltinStandardDefinition(definitionId);\n    if (builtin) return builtin;\n    const core = getCoreItemDefinition(definitionId);\n    if (core) return core;\n    const match = records.find((record) => record.definition.id === definitionId);\n    return match?.definition;\n  };\n\n  const composed = composeCharacterInventoryAddCatalog({\n    effectiveWorldProfileId,\n    config,\n    coreDefinitions: listCoreItemDefinitions(),\n    resolveDefinition,\n    worldDefinitions,\n    personalDefinitions,\n  });\n\n  const baseLookup = createDefinitionLookup(records, context);\n  const lookup: ItemDefinitionLookup = (definitionId) =>\n    baseLookup(definitionId) ?? getBuiltinStandardDefinition(definitionId);\n\n  return {\n    effectiveWorldProfileId,\n    addable: [...composed.definitions],\n    lookup,\n    records,\n  };\n}"
+      "line": 184,
+      "endLine": 245,
+      "text": "export async function loadCharacterItemCatalog(\n  characterId: string | null,\n  userId: string,\n): Promise<CharacterItemCatalog> {\n  assertHost();\n  const effectiveWorldProfileId = characterId ? await resolveEffectiveWorldProfileId(characterId) : null;\n  const records = await listCatalogRecordsForEffectiveWorld(effectiveWorldProfileId, userId);\n  const context = { userId, effectiveWorldProfileId };\n\n  // Host world `modules` parity (#1159): defaults until host exposes modules JSON.\n  const modules = null;\n  const { config } = getItemCatalogModuleConfig(modules);\n\n  const worldDefinitions = records\n    .filter(\n      (record) =>\n        record.status === 'active' &&\n        record.definition.scope === 'world' &&\n        isDefinitionVisible(record, context),\n    )\n    .map((record) => record.definition);\n\n  const personalDefinitions = records\n    .filter(\n      (record) =>\n        record.status === 'active' &&\n        record.definition.scope === 'personal' &&\n        isDefinitionVisible(record, context),\n    )\n    .map((record) => record.definition);\n\n  const resolveDefinition = (definitionId: string): ItemDefinition | undefined => {\n    const builtin = getBuiltinStandardDefinition(definitionId);\n    if (builtin) return builtin;\n    const core = getCoreItemDefinition(definitionId);\n    if (core) return core;\n    const heroModular = getHeroModularItemDefinition(definitionId);\n    if (heroModular) return heroModular;\n    const match = records.find((record) => record.definition.id === definitionId);\n    return match?.definition;\n  };\n\n  const composed = composeCharacterInventoryAddCatalog({\n    effectiveWorldProfileId,\n    config,\n    coreDefinitions: listCoreItemDefinitions(),\n    resolveDefinition,\n    worldDefinitions,\n    personalDefinitions,\n  });\n\n  const baseLookup = createDefinitionLookup(records, context);\n  const lookup: ItemDefinitionLookup = (definitionId) =>\n    baseLookup(definitionId) ?? getBuiltinStandardDefinition(definitionId) ?? getHeroModularItemDefinition(definitionId);\n\n  return {\n    effectiveWorldProfileId,\n    addable: [...composed.definitions, ...listHeroModularItemDefinitions()],\n    lookup,\n    records,\n  };\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 243,
-      "endLine": 265,
+      "line": 247,
+      "endLine": 269,
       "text": "export async function loadLibraryItemCatalog(): Promise<LibraryItemCatalog> {\n  assertHost();\n  const persistedRecords = await fetchHostItemRecords();\n  const byId = new Map<string, ItemDefinition>();\n\n  for (const definition of listCoreItemDefinitions()) {\n    byId.set(definition.id, withCatalogPublicId(normalizeItemDefinition(definition)));\n  }\n  for (const definition of listBuiltinStandardDefinitions()) {\n    byId.set(definition.id, withCatalogPublicId(normalizeItemDefinition(definition)));\n  }\n  for (const record of persistedRecords) {\n    if (record.status !== 'active') continue;\n    const normalized = normalizeItemDefinition(record.definition);\n    byId.set(\n      record.definition.id,\n      record.publicId ? { ...normalized, publicId: record.publicId } : normalized,\n    );\n  }\n\n  const definitions = [...byId.values()].sort(compareLibraryItemDefinitions);\n  return { definitions, persistedRecords };\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 267,
-      "endLine": 279,
+      "line": 271,
+      "endLine": 283,
       "text": "export async function loadWorldProfileItemCatalog(\n  worldProfileId: string,\n): Promise<CatalogDefinitionRecord[]> {\n  assertHost();\n  const wid = worldProfileId.trim();\n  if (!wid) return [];\n  // CUT-06b: host world-scoped list including archived; ACL fail-closed (403).\n  return fetchHostItemRecords({\n    worldProfileId: wid,\n    includeArchived: true,\n    origins: ['world'],\n  });\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 281,
-      "endLine": 294,
+      "line": 285,
+      "endLine": 298,
       "text": "export async function getItemDefinitionById(definitionId: string): Promise<{\n  definition: ItemDefinition;\n  record: CatalogDefinitionRecord | null;\n} | null> {\n  assertHost();\n  const hostItem = await fetchHostLibraryItem(definitionId);\n  const record = mapHostLibraryItemRecord(hostItem);\n  if (record) return { definition: record.definition, record };\n  const core = getCoreItemDefinition(definitionId);\n  if (core) return { definition: withCatalogPublicId(core), record: null };\n  const builtin = getBuiltinStandardDefinition(definitionId);\n  if (builtin) return { definition: withCatalogPublicId(builtin), record: null };\n  return null;\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 314,
-      "endLine": 319,
+      "line": 318,
+      "endLine": 323,
       "text": "export async function createPersonalDefinition(\n  draft: ItemDefinitionDraft,\n): Promise<CatalogDefinitionRecord> {\n  assertHost();\n  return createHostCatalogDefinition('personal', draft, null);\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 321,
-      "endLine": 327,
+      "line": 325,
+      "endLine": 331,
       "text": "export async function createWorldDefinition(\n  worldProfileId: string,\n  draft: ItemDefinitionDraft,\n): Promise<CatalogDefinitionRecord> {\n  assertHost();\n  return createHostCatalogDefinition('world', draft, worldProfileId);\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 329,
-      "endLine": 346,
+      "line": 333,
+      "endLine": 350,
       "text": "export async function updateDefinition(\n  definitionId: string,\n  draft: ItemDefinitionDraft,\n): Promise<CatalogDefinitionRecord> {\n  assertHost();\n  const payload = toDefinitionPayload({\n    ...draft,\n    id: definitionId,\n    scope: 'personal',\n  });\n  const updated = await updateHostLibraryItem(definitionId, {\n    name: draft.name,\n    payload,\n  });\n  const record = mapHostLibraryItemRecord(updated);\n  if (!record) throw new Error('Host-Item speichern: ungültige Antwort');\n  return record;\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 348,
-      "endLine": 354,
+      "line": 352,
+      "endLine": 358,
       "text": "export async function archiveDefinition(definitionId: string): Promise<CatalogDefinitionRecord> {\n  assertHost();\n  const archived = await archiveHostLibraryItem(definitionId);\n  const record = mapHostLibraryItemRecord(archived);\n  if (!record) throw new Error('Host-Item archivieren: ungültige Antwort');\n  return record;\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 356,
-      "endLine": 362,
+      "line": 360,
+      "endLine": 366,
       "text": "export async function restoreDefinition(definitionId: string): Promise<CatalogDefinitionRecord> {\n  assertHost();\n  const restored = await restoreHostLibraryItem(definitionId);\n  const record = mapHostLibraryItemRecord(restored);\n  if (!record) throw new Error('Host-Item wiederherstellen: ungültige Antwort');\n  return record;\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 364,
-      "endLine": 384,
+      "line": 368,
+      "endLine": 388,
       "text": "export async function forkDefinition(\n  sourceDefinitionId: string,\n  target: ForkDefinitionTarget,\n): Promise<CatalogDefinitionRecord> {\n  assertHost();\n  const origin = target.scope === 'world' ? 'world' : 'personal';\n  const worldProfileId = target.scope === 'world' ? target.worldProfileId : null;\n  const localSource =\n    getCoreItemDefinition(sourceDefinitionId) ?? getBuiltinStandardDefinition(sourceDefinitionId);\n  if (localSource) {\n    const draft = buildForkedItemDefinitionDraft(localSource, origin);\n    return createHostCatalogDefinition(origin, draft, worldProfileId);\n  }\n  const forked = await forkHostLibraryItem(sourceDefinitionId, {\n    origin,\n    worldProfileId,\n  });\n  const record = mapHostLibraryItemRecord(forked);\n  if (!record) throw new Error('Host-Item forken: ungültige Antwort');\n  return record;\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 390,
-      "endLine": 421,
+      "line": 394,
+      "endLine": 425,
       "text": "export async function assertWritableInventoryV2(\n  state: unknown,\n  characterId: string | null,\n): Promise<InventoryState> {\n  assertHost();\n  if (!isInventoryV2State(state)) {\n    throw new Error('Inventar-Zustand ist ungültig.');\n  }\n  const definitionIds = new Set(\n    Object.values(state.instances).map((instance) => instance.definitionId),\n  );\n  if (definitionIds.size === 0) return state;\n\n  const userId = await getAuthenticatedUserId();\n  const effectiveWorldProfileId = characterId\n    ? await resolveEffectiveWorldProfileId(characterId)\n    : null;\n  const catalog = await listCatalogRecordsForEffectiveWorld(effectiveWorldProfileId, userId);\n  const visible = new Set(catalog.map((record) => record.definition.id));\n  // Builtin-standard ids resolve locally (#137/#143). Owned pack instances must\n  // remain writable after the world excludes them from the add-catalog.\n  const missing = [...definitionIds].filter((id) => {\n    if (visible.has(id)) return false;\n    return getBuiltinStandardDefinition(id) === undefined;\n  });\n  if (missing.length > 0) {\n    throw new Error(\n      `Unbekannte oder nicht sichtbare Gegenstandsdefinitionen: ${missing.slice(0, 5).join(', ')}`,\n    );\n  }\n  return state;\n}"
     },
     {
@@ -3452,218 +3708,218 @@
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 55,
-      "endLine": 59,
+      "line": 57,
+      "endLine": 61,
       "name": "assertHost",
       "text": "function assertHost(): void {\n  if (!isHostLibraryEnabled()) {\n    throw new Error('Host-Anmeldung nicht konfiguriert (VITE_SAGATREE_HOST_AUTH_URL fehlt).');\n  }\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 61,
-      "endLine": 63,
+      "line": 63,
+      "endLine": 65,
       "name": "isRecord",
       "text": "function isRecord(value: unknown): value is Record<string, unknown> {\n  return typeof value === 'object' && value !== null && !Array.isArray(value);\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 66,
-      "endLine": 94,
+      "line": 68,
+      "endLine": 96,
       "name": "mapHostLibraryItemRecord",
       "text": "function mapHostLibraryItemRecord(raw: unknown): CatalogDefinitionRecord | null {\n  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;\n  const row = raw as Record<string, unknown>;\n  const id = typeof row.id === 'string' ? row.id : null;\n  if (!id) return null;\n  const origin = row.origin;\n  const scope = origin === 'world' ? 'world' : origin === 'personal' ? 'personal' : null;\n  if (!scope) return null;\n  const payload =\n    row.payload && typeof row.payload === 'object' && !Array.isArray(row.payload)\n      ? row.payload\n      : {};\n  const definition = parseItemDefinition(id, scope, payload);\n  if (!definition) return null;\n  const publicId =\n    typeof row.publicId === 'string' && row.publicId.trim()\n      ? row.publicId.trim().toUpperCase()\n      : null;\n  const status = row.status === 'archived' ? 'archived' : 'active';\n  const record: CatalogDefinitionRecord = {\n    definition: publicId ? { ...definition, publicId } : definition,\n    status,\n    publicId,\n    worldProfileId: typeof row.worldProfileId === 'string' ? row.worldProfileId : null,\n  };\n  const ownerFromHost = row.ownerUserId;\n  record.ownerUserId = typeof ownerFromHost === 'string' ? ownerFromHost : null;\n  return record;\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 97,
-      "endLine": 104,
+      "line": 99,
+      "endLine": 106,
       "name": "withCatalogPublicId",
       "text": "function withCatalogPublicId(definition: ItemDefinition): ItemDefinition {\n  if (definition.publicId) return definition;\n  if (definition.scope !== 'core') return definition;\n  return {\n    ...definition,\n    publicId: deriveStablePublicResourceId('item', definition.id),\n  };\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 106,
-      "endLine": 117,
+      "line": 108,
+      "endLine": 119,
       "name": "fetchHostItemRecords",
       "text": "async function fetchHostItemRecords(\n  options: {\n    readonly worldProfileId?: string | null;\n    readonly includeArchived?: boolean;\n    readonly origins?: readonly ('standard' | 'personal' | 'world')[];\n  } = {},\n): Promise<CatalogDefinitionRecord[]> {\n  const hostItems = await fetchHostLibraryItems(options);\n  return hostItems\n    .map(mapHostLibraryItemRecord)\n    .filter((record): record is CatalogDefinitionRecord => record !== null);\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 116,
-      "endLine": 116,
+      "line": 118,
+      "endLine": 118,
       "name": "callback",
       "text": "(record): record is CatalogDefinitionRecord => record !== null"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 123,
-      "endLine": 156,
+      "line": 125,
+      "endLine": 158,
       "name": "resolveEffectiveWorldProfileId",
       "text": "export async function resolveEffectiveWorldProfileId(characterId: string): Promise<string | null> {\n  assertHost();\n  const trimmed = characterId.trim();\n  if (!trimmed) return null;\n\n  const row = await fetchHostLibraryCharacter(trimmed);\n  const sheet = isRecord(row.sheet) ? row.sheet : {};\n  const characterWorldRaw =\n    (typeof sheet.world_profile_id === 'string' ? sheet.world_profile_id : null) ??\n    (typeof sheet.worldProfileId === 'string' ? sheet.worldProfileId : null);\n\n  let adventureWorldProfileId: string | null = null;\n  const arcs = await fetchHostLibraryAdventureArcs(trimmed);\n  for (const arc of arcs) {\n    if (!isRecord(arc)) continue;\n    if (arc.status !== 'active' && arc.status !== undefined) continue;\n    const projectId = typeof arc.project_id === 'string' ? arc.project_id : '';\n    if (!projectId) continue;\n    try {\n      const project = await projectService.getProjectById(projectId);\n      if (project.worldProfileId) {\n        adventureWorldProfileId = project.worldProfileId;\n        break;\n      }\n    } catch {\n      /* ignore missing project */\n    }\n  }\n\n  return resolveEffectiveWorldProfileIdFromBinding({\n    adventureWorldProfileId,\n    characterWorldProfileId: typeof characterWorldRaw === 'string' ? characterWorldRaw : null,\n  });\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 158,
-      "endLine": 168,
+      "line": 160,
+      "endLine": 170,
       "name": "listCatalogRecordsForEffectiveWorld",
       "text": "async function listCatalogRecordsForEffectiveWorld(\n  effectiveWorldProfileId: string | null,\n  userId: string,\n): Promise<CatalogDefinitionRecord[]> {\n  // CUT-06b: host filters by worldProfileId + ACL (403 when unauthorized).\n  const all = await fetchHostItemRecords({\n    worldProfileId: effectiveWorldProfileId,\n  });\n  const context = { userId, effectiveWorldProfileId };\n  return all.filter((record) => isDefinitionVisible(record, context));\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 167,
-      "endLine": 167,
+      "line": 169,
+      "endLine": 169,
       "name": "callback",
       "text": "(record) => isDefinitionVisible(record, context)"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 182,
-      "endLine": 241,
+      "line": 184,
+      "endLine": 245,
       "name": "loadCharacterItemCatalog",
-      "text": "export async function loadCharacterItemCatalog(\n  characterId: string | null,\n  userId: string,\n): Promise<CharacterItemCatalog> {\n  assertHost();\n  const effectiveWorldProfileId = characterId ? await resolveEffectiveWorldProfileId(characterId) : null;\n  const records = await listCatalogRecordsForEffectiveWorld(effectiveWorldProfileId, userId);\n  const context = { userId, effectiveWorldProfileId };\n\n  // Host world `modules` parity (#1159): defaults until host exposes modules JSON.\n  const modules = null;\n  const { config } = getItemCatalogModuleConfig(modules);\n\n  const worldDefinitions = records\n    .filter(\n      (record) =>\n        record.status === 'active' &&\n        record.definition.scope === 'world' &&\n        isDefinitionVisible(record, context),\n    )\n    .map((record) => record.definition);\n\n  const personalDefinitions = records\n    .filter(\n      (record) =>\n        record.status === 'active' &&\n        record.definition.scope === 'personal' &&\n        isDefinitionVisible(record, context),\n    )\n    .map((record) => record.definition);\n\n  const resolveDefinition = (definitionId: string): ItemDefinition | undefined => {\n    const builtin = getBuiltinStandardDefinition(definitionId);\n    if (builtin) return builtin;\n    const core = getCoreItemDefinition(definitionId);\n    if (core) return core;\n    const match = records.find((record) => record.definition.id === definitionId);\n    return match?.definition;\n  };\n\n  const composed = composeCharacterInventoryAddCatalog({\n    effectiveWorldProfileId,\n    config,\n    coreDefinitions: listCoreItemDefinitions(),\n    resolveDefinition,\n    worldDefinitions,\n    personalDefinitions,\n  });\n\n  const baseLookup = createDefinitionLookup(records, context);\n  const lookup: ItemDefinitionLookup = (definitionId) =>\n    baseLookup(definitionId) ?? getBuiltinStandardDefinition(definitionId);\n\n  return {\n    effectiveWorldProfileId,\n    addable: [...composed.definitions],\n    lookup,\n    records,\n  };\n}"
+      "text": "export async function loadCharacterItemCatalog(\n  characterId: string | null,\n  userId: string,\n): Promise<CharacterItemCatalog> {\n  assertHost();\n  const effectiveWorldProfileId = characterId ? await resolveEffectiveWorldProfileId(characterId) : null;\n  const records = await listCatalogRecordsForEffectiveWorld(effectiveWorldProfileId, userId);\n  const context = { userId, effectiveWorldProfileId };\n\n  // Host world `modules` parity (#1159): defaults until host exposes modules JSON.\n  const modules = null;\n  const { config } = getItemCatalogModuleConfig(modules);\n\n  const worldDefinitions = records\n    .filter(\n      (record) =>\n        record.status === 'active' &&\n        record.definition.scope === 'world' &&\n        isDefinitionVisible(record, context),\n    )\n    .map((record) => record.definition);\n\n  const personalDefinitions = records\n    .filter(\n      (record) =>\n        record.status === 'active' &&\n        record.definition.scope === 'personal' &&\n        isDefinitionVisible(record, context),\n    )\n    .map((record) => record.definition);\n\n  const resolveDefinition = (definitionId: string): ItemDefinition | undefined => {\n    const builtin = getBuiltinStandardDefinition(definitionId);\n    if (builtin) return builtin;\n    const core = getCoreItemDefinition(definitionId);\n    if (core) return core;\n    const heroModular = getHeroModularItemDefinition(definitionId);\n    if (heroModular) return heroModular;\n    const match = records.find((record) => record.definition.id === definitionId);\n    return match?.definition;\n  };\n\n  const composed = composeCharacterInventoryAddCatalog({\n    effectiveWorldProfileId,\n    config,\n    coreDefinitions: listCoreItemDefinitions(),\n    resolveDefinition,\n    worldDefinitions,\n    personalDefinitions,\n  });\n\n  const baseLookup = createDefinitionLookup(records, context);\n  const lookup: ItemDefinitionLookup = (definitionId) =>\n    baseLookup(definitionId) ?? getBuiltinStandardDefinition(definitionId) ?? getHeroModularItemDefinition(definitionId);\n\n  return {\n    effectiveWorldProfileId,\n    addable: [...composed.definitions, ...listHeroModularItemDefinitions()],\n    lookup,\n    records,\n  };\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 197,
-      "endLine": 200,
+      "line": 199,
+      "endLine": 202,
       "name": "callback",
       "text": "(record) =>\n        record.status === 'active' &&\n        record.definition.scope === 'world' &&\n        isDefinitionVisible(record, context)"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 202,
-      "endLine": 202,
+      "line": 204,
+      "endLine": 204,
       "name": "callback",
       "text": "(record) => record.definition"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 206,
-      "endLine": 209,
+      "line": 208,
+      "endLine": 211,
       "name": "callback",
       "text": "(record) =>\n        record.status === 'active' &&\n        record.definition.scope === 'personal' &&\n        isDefinitionVisible(record, context)"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 211,
-      "endLine": 211,
+      "line": 213,
+      "endLine": 213,
       "name": "callback",
       "text": "(record) => record.definition"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 213,
-      "endLine": 220,
+      "line": 215,
+      "endLine": 224,
       "name": "resolveDefinition",
-      "text": "(definitionId: string): ItemDefinition | undefined => {\n    const builtin = getBuiltinStandardDefinition(definitionId);\n    if (builtin) return builtin;\n    const core = getCoreItemDefinition(definitionId);\n    if (core) return core;\n    const match = records.find((record) => record.definition.id === definitionId);\n    return match?.definition;\n  }"
+      "text": "(definitionId: string): ItemDefinition | undefined => {\n    const builtin = getBuiltinStandardDefinition(definitionId);\n    if (builtin) return builtin;\n    const core = getCoreItemDefinition(definitionId);\n    if (core) return core;\n    const heroModular = getHeroModularItemDefinition(definitionId);\n    if (heroModular) return heroModular;\n    const match = records.find((record) => record.definition.id === definitionId);\n    return match?.definition;\n  }"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 218,
-      "endLine": 218,
+      "line": 222,
+      "endLine": 222,
       "name": "callback",
       "text": "(record) => record.definition.id === definitionId"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 232,
-      "endLine": 233,
+      "line": 236,
+      "endLine": 237,
       "name": "lookup",
-      "text": "(definitionId) =>\n    baseLookup(definitionId) ?? getBuiltinStandardDefinition(definitionId)"
+      "text": "(definitionId) =>\n    baseLookup(definitionId) ?? getBuiltinStandardDefinition(definitionId) ?? getHeroModularItemDefinition(definitionId)"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 243,
-      "endLine": 265,
+      "line": 247,
+      "endLine": 269,
       "name": "loadLibraryItemCatalog",
       "text": "export async function loadLibraryItemCatalog(): Promise<LibraryItemCatalog> {\n  assertHost();\n  const persistedRecords = await fetchHostItemRecords();\n  const byId = new Map<string, ItemDefinition>();\n\n  for (const definition of listCoreItemDefinitions()) {\n    byId.set(definition.id, withCatalogPublicId(normalizeItemDefinition(definition)));\n  }\n  for (const definition of listBuiltinStandardDefinitions()) {\n    byId.set(definition.id, withCatalogPublicId(normalizeItemDefinition(definition)));\n  }\n  for (const record of persistedRecords) {\n    if (record.status !== 'active') continue;\n    const normalized = normalizeItemDefinition(record.definition);\n    byId.set(\n      record.definition.id,\n      record.publicId ? { ...normalized, publicId: record.publicId } : normalized,\n    );\n  }\n\n  const definitions = [...byId.values()].sort(compareLibraryItemDefinitions);\n  return { definitions, persistedRecords };\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 267,
-      "endLine": 279,
+      "line": 271,
+      "endLine": 283,
       "name": "loadWorldProfileItemCatalog",
       "text": "export async function loadWorldProfileItemCatalog(\n  worldProfileId: string,\n): Promise<CatalogDefinitionRecord[]> {\n  assertHost();\n  const wid = worldProfileId.trim();\n  if (!wid) return [];\n  // CUT-06b: host world-scoped list including archived; ACL fail-closed (403).\n  return fetchHostItemRecords({\n    worldProfileId: wid,\n    includeArchived: true,\n    origins: ['world'],\n  });\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 281,
-      "endLine": 294,
+      "line": 285,
+      "endLine": 298,
       "name": "getItemDefinitionById",
       "text": "export async function getItemDefinitionById(definitionId: string): Promise<{\n  definition: ItemDefinition;\n  record: CatalogDefinitionRecord | null;\n} | null> {\n  assertHost();\n  const hostItem = await fetchHostLibraryItem(definitionId);\n  const record = mapHostLibraryItemRecord(hostItem);\n  if (record) return { definition: record.definition, record };\n  const core = getCoreItemDefinition(definitionId);\n  if (core) return { definition: withCatalogPublicId(core), record: null };\n  const builtin = getBuiltinStandardDefinition(definitionId);\n  if (builtin) return { definition: withCatalogPublicId(builtin), record: null };\n  return null;\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 296,
-      "endLine": 312,
+      "line": 300,
+      "endLine": 316,
       "name": "createHostCatalogDefinition",
       "text": "async function createHostCatalogDefinition(\n  origin: 'personal' | 'world',\n  draft: ItemDefinitionDraft,\n  worldProfileId: string | null,\n): Promise<CatalogDefinitionRecord> {\n  const tempId = `${origin}:pending`;\n  const payload = toDefinitionPayload({ ...draft, id: tempId, scope: origin });\n  const created = await createHostLibraryItem({\n    name: draft.name,\n    origin,\n    worldProfileId,\n    payload,\n  });\n  const record = mapHostLibraryItemRecord(created);\n  if (!record) throw new Error('Host-Item anlegen: ungültige Antwort');\n  return record;\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 314,
-      "endLine": 319,
+      "line": 318,
+      "endLine": 323,
       "name": "createPersonalDefinition",
       "text": "export async function createPersonalDefinition(\n  draft: ItemDefinitionDraft,\n): Promise<CatalogDefinitionRecord> {\n  assertHost();\n  return createHostCatalogDefinition('personal', draft, null);\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 321,
-      "endLine": 327,
+      "line": 325,
+      "endLine": 331,
       "name": "createWorldDefinition",
       "text": "export async function createWorldDefinition(\n  worldProfileId: string,\n  draft: ItemDefinitionDraft,\n): Promise<CatalogDefinitionRecord> {\n  assertHost();\n  return createHostCatalogDefinition('world', draft, worldProfileId);\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 329,
-      "endLine": 346,
+      "line": 333,
+      "endLine": 350,
       "name": "updateDefinition",
       "text": "export async function updateDefinition(\n  definitionId: string,\n  draft: ItemDefinitionDraft,\n): Promise<CatalogDefinitionRecord> {\n  assertHost();\n  const payload = toDefinitionPayload({\n    ...draft,\n    id: definitionId,\n    scope: 'personal',\n  });\n  const updated = await updateHostLibraryItem(definitionId, {\n    name: draft.name,\n    payload,\n  });\n  const record = mapHostLibraryItemRecord(updated);\n  if (!record) throw new Error('Host-Item speichern: ungültige Antwort');\n  return record;\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 348,
-      "endLine": 354,
+      "line": 352,
+      "endLine": 358,
       "name": "archiveDefinition",
       "text": "export async function archiveDefinition(definitionId: string): Promise<CatalogDefinitionRecord> {\n  assertHost();\n  const archived = await archiveHostLibraryItem(definitionId);\n  const record = mapHostLibraryItemRecord(archived);\n  if (!record) throw new Error('Host-Item archivieren: ungültige Antwort');\n  return record;\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 356,
-      "endLine": 362,
+      "line": 360,
+      "endLine": 366,
       "name": "restoreDefinition",
       "text": "export async function restoreDefinition(definitionId: string): Promise<CatalogDefinitionRecord> {\n  assertHost();\n  const restored = await restoreHostLibraryItem(definitionId);\n  const record = mapHostLibraryItemRecord(restored);\n  if (!record) throw new Error('Host-Item wiederherstellen: ungültige Antwort');\n  return record;\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 364,
-      "endLine": 384,
+      "line": 368,
+      "endLine": 388,
       "name": "forkDefinition",
       "text": "export async function forkDefinition(\n  sourceDefinitionId: string,\n  target: ForkDefinitionTarget,\n): Promise<CatalogDefinitionRecord> {\n  assertHost();\n  const origin = target.scope === 'world' ? 'world' : 'personal';\n  const worldProfileId = target.scope === 'world' ? target.worldProfileId : null;\n  const localSource =\n    getCoreItemDefinition(sourceDefinitionId) ?? getBuiltinStandardDefinition(sourceDefinitionId);\n  if (localSource) {\n    const draft = buildForkedItemDefinitionDraft(localSource, origin);\n    return createHostCatalogDefinition(origin, draft, worldProfileId);\n  }\n  const forked = await forkHostLibraryItem(sourceDefinitionId, {\n    origin,\n    worldProfileId,\n  });\n  const record = mapHostLibraryItemRecord(forked);\n  if (!record) throw new Error('Host-Item forken: ungültige Antwort');\n  return record;\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 390,
-      "endLine": 421,
+      "line": 394,
+      "endLine": 425,
       "name": "assertWritableInventoryV2",
       "text": "export async function assertWritableInventoryV2(\n  state: unknown,\n  characterId: string | null,\n): Promise<InventoryState> {\n  assertHost();\n  if (!isInventoryV2State(state)) {\n    throw new Error('Inventar-Zustand ist ungültig.');\n  }\n  const definitionIds = new Set(\n    Object.values(state.instances).map((instance) => instance.definitionId),\n  );\n  if (definitionIds.size === 0) return state;\n\n  const userId = await getAuthenticatedUserId();\n  const effectiveWorldProfileId = characterId\n    ? await resolveEffectiveWorldProfileId(characterId)\n    : null;\n  const catalog = await listCatalogRecordsForEffectiveWorld(effectiveWorldProfileId, userId);\n  const visible = new Set(catalog.map((record) => record.definition.id));\n  // Builtin-standard ids resolve locally (#137/#143). Owned pack instances must\n  // remain writable after the world excludes them from the add-catalog.\n  const missing = [...definitionIds].filter((id) => {\n    if (visible.has(id)) return false;\n    return getBuiltinStandardDefinition(id) === undefined;\n  });\n  if (missing.length > 0) {\n    throw new Error(\n      `Unbekannte oder nicht sichtbare Gegenstandsdefinitionen: ${missing.slice(0, 5).join(', ')}`,\n    );\n  }\n  return state;\n}"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 399,
-      "endLine": 399,
+      "line": 403,
+      "endLine": 403,
       "name": "callback",
       "text": "(instance) => instance.definitionId"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 408,
-      "endLine": 408,
+      "line": 412,
+      "endLine": 412,
       "name": "callback",
       "text": "(record) => record.definition.id"
     },
     {
       "path": "src/infrastructure/inventory/item-catalog-service.ts",
-      "line": 411,
-      "endLine": 414,
+      "line": 415,
+      "endLine": 418,
       "name": "callback",
       "text": "(id) => {\n    if (visible.has(id)) return false;\n    return getBuiltinStandardDefinition(id) === undefined;\n  }"
     },

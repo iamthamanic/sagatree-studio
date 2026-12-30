@@ -248,7 +248,7 @@ export function buildWorkbenchDraft(
   if (form.type === 'armor') {
     draft.protection = form.protection;
     draft.requirements = { minimumStrength: form.minimumStrength };
-    draft.equipSlots = ['body'];
+    draft.equipSlots = ['torsoOuter'];
   }
 
   if (form.type === 'shield') {

@@ -27,6 +27,7 @@ import {
   EQUIPMENT_SLOTS,
   HAND_SLOTS,
   INVENTORY_V2_SCHEMA_VERSION,
+  LEGACY_EQUIPMENT_SLOT_MAP,
   QUICK_SLOT_COUNT,
 } from './types';
 import {
@@ -375,7 +376,24 @@ function normalizeEquipment(
   context: NormalizationContext,
 ): EquipmentMap {
   const equipment: EquipmentMap = {};
-  const source = raw && typeof raw === 'object' ? raw : {};
+  const source: Record<string, string | undefined> =
+    raw && typeof raw === 'object' ? { ...(raw as Record<string, string | undefined>) } : {};
+
+  // Lossless legacy slot alias migration via LEGACY_EQUIPMENT_SLOT_MAP.
+  for (const [legacyKey, targetSlot] of Object.entries(LEGACY_EQUIPMENT_SLOT_MAP)) {
+    const legacyRef = Object.prototype.hasOwnProperty.call(source, legacyKey) ? source[legacyKey] : undefined;
+    if (typeof legacyRef === 'string' && legacyRef) {
+      if (!source[targetSlot]) {
+        source[targetSlot] = legacyRef;
+        context.repairs.push(finding('INVALID_EQUIPMENT_SLOT', `${legacyKey}→${targetSlot}`));
+      } else {
+        context.repairs.push(finding('INVALID_EQUIPMENT_SLOT', `${legacyKey} (${targetSlot} occupied, spilled)`));
+      }
+      delete source[legacyKey];
+    } else if (Object.prototype.hasOwnProperty.call(source, legacyKey)) {
+      delete source[legacyKey];
+    }
+  }
 
   for (const key of Object.keys(source)) {
     if (!isEquipmentSlot(key)) {

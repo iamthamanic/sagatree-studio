@@ -10,6 +10,7 @@ import { toast } from 'sonner@2.0.3';
 import type { ItemDto } from '../../../domains/character';
 import {
   createEmptyInventory,
+  createStarterCharacterInventory,
   migrateLegacyInventory,
   type InventoryState,
 } from '../../../domains/character/inventory-v2';
@@ -47,7 +48,7 @@ export function useCharacterInventoryEditor(options: {
 }): CharacterInventoryEditor {
   const { onDirty } = options;
   const [inventory, setInventory] = useState<ItemDto[]>([]);
-  const [inventoryV2, setInventoryV2] = useState<InventoryState>(() => createEmptyInventory());
+  const [inventoryV2, setInventoryV2] = useState<InventoryState>(() => createStarterCharacterInventory());
   const [abstractResources, setAbstractResources] = useState<CharacterAbstractResources>(() =>
     createDefaultAbstractResources(),
   );

@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `0b1c4624ebfb08ac514790490db9d0e4ec71daaeb7a172503186f5d04e4c0426`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `1400aa0b33114c141b6db177d36cd7cd1157ace8592ab01f601f3e346aac13ab`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -111,17 +111,17 @@ fetch(safeUrl, {
 Enclosing operation: `src/infrastructure/character/avatar/character-studio-manifest.ts:109`; complete request/default/result/error logic is in the declarations below and the snapshot.
 ### fetch: safeUrl
 
-`src/infrastructure/character/avatar/character-studio-model-helpers.ts:141` — dynamic-expression.
+`src/infrastructure/character/avatar/character-studio-model-helpers.ts:142` — dynamic-expression.
 
 Exact call/query chain:
 ```ts
 fetch(safeUrl, { method: 'HEAD', credentials, signal })
 ```
 
-Enclosing operation: `src/infrastructure/character/avatar/character-studio-model-helpers.ts:129`; complete request/default/result/error logic is in the declarations below and the snapshot.
+Enclosing operation: `src/infrastructure/character/avatar/character-studio-model-helpers.ts:130`; complete request/default/result/error logic is in the declarations below and the snapshot.
 ### fetch: safeUrl
 
-`src/infrastructure/character/avatar/character-studio-model-helpers.ts:149` — dynamic-expression.
+`src/infrastructure/character/avatar/character-studio-model-helpers.ts:150` — dynamic-expression.
 
 Exact call/query chain:
 ```ts
@@ -133,7 +133,7 @@ fetch(safeUrl, {
       })
 ```
 
-Enclosing operation: `src/infrastructure/character/avatar/character-studio-model-helpers.ts:129`; complete request/default/result/error logic is in the declarations below and the snapshot.
+Enclosing operation: `src/infrastructure/character/avatar/character-studio-model-helpers.ts:130`; complete request/default/result/error logic is in the declarations below and the snapshot.
 ### fetch: requestUrl
 
 `src/infrastructure/character/character-lore-service.ts:92` — dynamic-expression.
@@ -5084,7 +5084,7 @@ export function applyHornStyleToSlot(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts:140
+### src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts:141
 
 ```ts
 export class AvatarIdlePoseRuntime {
@@ -5957,10 +5957,8 @@ export class AvatarModularTraitsRuntime {
   private applyMorphToRoot(root: THREE.Object3D, morph: MorphSnapshot, speciesId: string | null, faceTriangle?: AvatarFaceTriangleStateV1): void {
     const presetWeights = resolveFacePresetTargetWeights(faceTriangle);
     const bipolar = new Map<string, number>(); const noH = typeof morph.heightMeters === 'number' && Number.isFinite(morph.heightMeters);
-    for (const [key, value] of Object.entries(morph.body)) {
-      if (typeof value === 'number' && Number.isFinite(value)) {
-        bipolar.set(`sd_body_${key}`, key === 'height' && noH ? 0 : Math.max(-1, Math.min(1, value)));
-      }
+    for (const [key, value] of resolveEffectiveBodyMorphWeights(morph.body, speciesId)) {
+      bipolar.set(`sd_body_${key}`, key === 'height' && noH ? 0 : value);
     }
     for (const [key, value] of Object.entries(morph.face)) {
       if (typeof value === 'number' && Number.isFinite(value)) {
@@ -6082,6 +6080,8 @@ export function resolveModularRenderOrder(layerKind: ModularAssetLayerKind): num
       return MODULAR_LAYER_PRIORITY.top;
     case 'modular-bottom':
       return MODULAR_LAYER_PRIORITY.bottom;
+    case 'modular-belt':
+      return MODULAR_LAYER_PRIORITY.belt;
     case 'modular-outerwear':
       return MODULAR_LAYER_PRIORITY.outerwear;
     case 'modular-gloves':
@@ -6098,7 +6098,7 @@ export function resolveModularRenderOrder(layerKind: ModularAssetLayerKind): num
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:73
+### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:75
 
 ```ts
 export function applyModularLayerRenderOrder(root: THREE.Object3D, layerKind: ModularAssetLayerKind): void {
@@ -6111,7 +6111,7 @@ export function applyModularLayerRenderOrder(root: THREE.Object3D, layerKind: Mo
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:82
+### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:84
 
 ```ts
 export function buildDesiredModularWardrobeItems(
@@ -6135,7 +6135,7 @@ export function buildDesiredModularWardrobeItems(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:102
+### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:104
 
 ```ts
 export interface MountedModularSlotLike {
@@ -6151,7 +6151,7 @@ export interface MountedModularSlotLike {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:132
+### src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts:134
 
 ```ts
 export function reconcileWardrobeVisibilityAndMasks(args: {
@@ -6838,7 +6838,7 @@ export class AvatarRigidEquipmentRuntime {
       this.cache.delete(op.assetKey);
       this.cache.set(op.assetKey, template);
     } else {
-      const url = await this.resolveUrl(op.assetKey);
+      const url = (await this.resolveUrl(op.assetKey)) ?? resolveBuiltinEquipmentGlbUrl(op.assetKey);
       if (this.disposed || generation !== this.generation || this.loadTokens.get(op.instanceId) !== token) {
         return;
       }
@@ -9075,7 +9075,7 @@ export async function loadCharacterStudioManifest(url: string, signal?: AbortSig
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:23
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:24
 
 ```ts
 export function isFirstPartyMasterModelUrl(url: string | null | undefined): boolean {
@@ -9085,7 +9085,7 @@ export function isFirstPartyMasterModelUrl(url: string | null | undefined): bool
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:29
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:30
 
 ```ts
 export function isInsideCc03Subtree(obj: THREE.Object3D): boolean {
@@ -9098,7 +9098,7 @@ export function isInsideCc03Subtree(obj: THREE.Object3D): boolean {
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:38
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:39
 
 ```ts
 export function includesHint(value: string, hints: readonly string[]): boolean {
@@ -9107,7 +9107,7 @@ export function includesHint(value: string, hints: readonly string[]): boolean {
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:43
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:44
 
 ```ts
 export function clothingTint(clothing: string | undefined): string {
@@ -9126,7 +9126,7 @@ export function clothingTint(clothing: string | undefined): string {
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:58
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:59
 
 ```ts
 export function getSpeciesStatureScale(speciesId: string | null): number {
@@ -9146,7 +9146,7 @@ export function getSpeciesStatureScale(speciesId: string | null): number {
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:74
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:75
 
 ```ts
 export function materialsOf(mesh: THREE.Mesh): THREE.Material[] {
@@ -9154,7 +9154,7 @@ export function materialsOf(mesh: THREE.Mesh): THREE.Material[] {
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:78
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:79
 
 ```ts
 export function prepareModel(root: THREE.Object3D): void {
@@ -9167,7 +9167,7 @@ export function prepareModel(root: THREE.Object3D): void {
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:87
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:88
 
 ```ts
 export function centerModel(root: THREE.Object3D): void {
@@ -9182,7 +9182,7 @@ export function centerModel(root: THREE.Object3D): void {
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:98
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:99
 
 ```ts
 export function getVrm(gltfUserData: unknown): VRM | undefined {
@@ -9194,7 +9194,7 @@ export function getVrm(gltfUserData: unknown): VRM | undefined {
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:106
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:107
 
 ```ts
 export class AvatarModelPrecheckError extends Error {
@@ -9205,7 +9205,7 @@ export class AvatarModelPrecheckError extends Error {
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:118
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:119
 
 ```ts
 export function isAbortError(error: unknown): boolean {
@@ -9216,7 +9216,7 @@ export function isAbortError(error: unknown): boolean {
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:129
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:130
 
 ```ts
 export async function assertAvatarModelResponseIsNotHtml(
@@ -9298,7 +9298,7 @@ export async function assertAvatarModelResponseIsNotHtml(
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:207
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:208
 
 ```ts
 export async function fetchAndPrepareAvatarModel(args: {
@@ -9356,7 +9356,7 @@ export async function fetchAndPrepareAvatarModel(args: {
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:261
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:262
 
 ```ts
 export function hideOrcTusksIfNonOrc(root: THREE.Object3D, speciesId: string | null): void {
@@ -9369,7 +9369,7 @@ export function hideOrcTusksIfNonOrc(root: THREE.Object3D, speciesId: string | n
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:270
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:271
 
 ```ts
 export function computeAvatarStatureScale(args: {
@@ -9418,7 +9418,7 @@ export function computeAvatarStatureScale(args: {
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:315
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:316
 
 ```ts
 export function applyMorphStateToRoot(args: {
@@ -9440,14 +9440,12 @@ export function applyMorphStateToRoot(args: {
     Boolean(args.suppressBodyHeight) &&
     typeof args.morph.heightMeters === 'number' &&
     Number.isFinite(args.morph.heightMeters);
-  for (const [key, value] of Object.entries(args.morph.body)) {
-    if (typeof value === 'number' && Number.isFinite(value)) {
-      // Avoid double scaling only when uniform stature heightMeters replaces sd_body_height on modelContainer.scale.
-      bipolar.set(
-        `sd_body_${key}`,
-        key === 'height' && suppressHeightMorph ? 0 : Math.max(-1, Math.min(1, value)),
-      );
-    }
+  for (const [key, value] of resolveEffectiveBodyMorphWeights(args.morph.body, args.speciesId)) {
+    // Avoid double scaling only when uniform stature heightMeters replaces sd_body_height on modelContainer.scale.
+    bipolar.set(
+      `sd_body_${key}`,
+      key === 'height' && suppressHeightMorph ? 0 : value,
+    );
   }
   for (const [key, value] of Object.entries(args.morph.face)) {
     if (typeof value === 'number' && Number.isFinite(value)) {
@@ -9531,7 +9529,7 @@ export function applyMorphStateToRoot(args: {
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:424
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:423
 
 ```ts
 export function applyFacePresetWeightsToMesh(
@@ -9551,7 +9549,7 @@ export function applyFacePresetWeightsToMesh(
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:440
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:439
 
 ```ts
 export function applyViewportOutfitVisibilityToRoot(
@@ -9589,7 +9587,7 @@ export function applyViewportOutfitVisibilityToRoot(
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:474
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:473
 
 ```ts
 export function resolveHumanoidBones(
@@ -9622,7 +9620,7 @@ export function resolveHumanoidBones(
 }
 ```
 
-### src/infrastructure/character/avatar/character-studio-model-helpers.ts:503
+### src/infrastructure/character/avatar/character-studio-model-helpers.ts:502
 
 ```ts
 export function applyStudioLookProfileHelper(args: {
@@ -12403,7 +12401,7 @@ export function applyNeutralPreviewLights(scene: THREE.Scene, lights: MtoonStyle
 }
 ```
 
-### src/infrastructure/character/avatar/rig-analyzer.ts:54
+### src/infrastructure/character/avatar/rig-analyzer.ts:56
 
 ```ts
 export function analyzeAvatarRigFromObject3D(
@@ -13067,11 +13065,12 @@ export type ModularAssetLayerKind =
   | 'modular-top'
   | 'modular-outerwear'
   | 'modular-gloves'
+  | 'modular-belt'
   | 'modular-bottom'
   | 'modular-boots';
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:39
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:40
 
 ```ts
 export interface ModularTraitAssetSpec {
@@ -13085,7 +13084,7 @@ export interface ModularTraitAssetSpec {
 }
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:144
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:141
 
 ```ts
 export const MODULAR_TRAIT_3D_GROUPS: readonly AvatarTraitGroupId[] = [
@@ -13096,7 +13095,7 @@ export const MODULAR_TRAIT_3D_GROUPS: readonly AvatarTraitGroupId[] = [
 ];
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:171
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:168
 
 ```ts
 export function resolveModularBodyVariantFromModelUrl(
@@ -13113,7 +13112,7 @@ export function resolveModularBodyVariantFromModelUrl(
 }
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:184
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:181
 
 ```ts
 export function hasModular3dAsset(
@@ -13124,7 +13123,7 @@ export function hasModular3dAsset(
 }
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:191
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:188
 
 ```ts
 export function resolveModularTraitAssetSpec(
@@ -13208,7 +13207,7 @@ export function resolveModularTraitAssetSpec(
 }
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:271
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:268
 
 ```ts
 export function resolveModularHornAssetSpec(
@@ -13227,7 +13226,7 @@ export function resolveModularHornAssetSpec(
 }
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:294
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:292
 
 ```ts
 export function resolveModularWardrobePieceSpec(
@@ -13253,7 +13252,7 @@ export function resolveModularWardrobePieceSpec(
 }
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:316
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:314
 
 ```ts
 export function resolveModularTraitGlbUrl(
@@ -13269,7 +13268,7 @@ export function resolveModularTraitGlbUrl(
 }
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:332
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:330
 
 ```ts
 export function resolveInventoryArmorOutfitId(item: {
@@ -13315,7 +13314,7 @@ export function resolveInventoryArmorOutfitId(item: {
 }
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:374
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:372
 
 ```ts
 export function listAllShippedModularAssetSpecs(): readonly ModularTraitAssetSpec[] {
@@ -13352,7 +13351,7 @@ export function listAllShippedModularAssetSpecs(): readonly ModularTraitAssetSpe
 }
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:407
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:405
 
 ```ts
 export function toTraitAssetKey(
@@ -13365,7 +13364,7 @@ export function toTraitAssetKey(
 }
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:416
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:414
 
 ```ts
 export function parseTraitAssetKey(
@@ -13380,13 +13379,13 @@ export function parseTraitAssetKey(
 }
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:427
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:425
 
 ```ts
 export type TraitThumbnailGroup = 'hair' | 'beard' | 'eyebrows' | 'ears' | 'clothing' | 'accessory';
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:429
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:427
 
 ```ts
 export function resolveTraitThumbnailUrl(group: TraitThumbnailGroup, traitId: string): string | null {
@@ -13396,7 +13395,7 @@ export function resolveTraitThumbnailUrl(group: TraitThumbnailGroup, traitId: st
 }
 ```
 
-### src/infrastructure/character/avatar/trait-asset-allowlist.ts:435
+### src/infrastructure/character/avatar/trait-asset-allowlist.ts:433
 
 ```ts
 export function resolveTraitDisplayName(
@@ -17630,13 +17629,14 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/base-body-contract.ts` | `d2715d053f03ebe68a72cc2c96ce3911af07d11ee82d09f58d9eaeb8c4234333` |
 | `src/domains/character/avatar/body-conversion-flow-v1.ts` | `efd2053102e6da8490ba7cfe94c44124450afeebfccb5fd6d68ee7bd9e895896` |
 | `src/domains/character/avatar/body-family-variant-resolver-v1.ts` | `ccbd4f02afefd7116ec37b386a73d938765d4d80bede0b7f4424884a4850b755` |
+| `src/domains/character/avatar/body-morph-balance.ts` | `e38c10278563b05eca01a556642298a4151e3c48661f59b19cb61420e58b37ef` |
 | `src/domains/character/avatar/body-profile-contract-v1.ts` | `4db146c3b7effc7146d64574711fea862331c7f8f67d21f4a9421fcb17f672d9` |
 | `src/domains/character/avatar/body-region-mask-v1.ts` | `2f925a51bd534f23ce7c8bef812130a2f8009e233b28a2556db8ab80352e8eb9` |
 | `src/domains/character/avatar/canonical-body-families-v1.ts` | `0640921ac722240e6ac203a057601c6cc006b9bcc5603986f0b2307b7ae5f76f` |
 | `src/domains/character/avatar/composition-contract-v2.ts` | `cc0380a11897fbbec3f7d3fabb7050c4d5ed236e223718e24411aaa7f580b930` |
-| `src/domains/character/avatar/content-pack-v1.ts` | `7feaea1bc2c89015e245e9d4ad0951fece7543540e276bb56a132bd08257135d` |
+| `src/domains/character/avatar/content-pack-v1.ts` | `27dbaacc73fa22bfa53de82b413ae7ea9b44ce42e21b3231747a085e1244934b` |
 | `src/domains/character/avatar/creator-style-catalog.ts` | `4bb6a399f518a7b4c8e9debe954f18428ac612a3ccebf71987aab729c0c07a37` |
-| `src/domains/character/avatar/creator-style-contract.ts` | `7638d5eaec2a8dbd79530e5ce660282b3b3a85dd9f6dc4e64cb606f11e2cb6f4` |
+| `src/domains/character/avatar/creator-style-contract.ts` | `24747032a4fbf250ed426b1fcd8b6ee0580d535c4249678d11a0500569324076` |
 | `src/domains/character/avatar/custom-creature-flow-v1.ts` | `96ce926dd9ef900abf22e268827ad07726111afa6c9051ba118cead980c8cbda` |
 | `src/domains/character/avatar/custom-rig-decision-v1.ts` | `2e55886058007be9d24275f1de43025cc97fab5d0fb8e257dcabfc93483bc790` |
 | `src/domains/character/avatar/editor-surface-resolver-v1.ts` | `f4e882a343eccf7568912b7919d100f9e55231d31c6129f2395e021b8f15ac18` |
@@ -17660,20 +17660,21 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/generation/types.ts` | `2ec5ffd3bd6cbbb70fe2073c1352745b18c14c34bb750308094908b71c5ec201` |
 | `src/domains/character/avatar/identity-transfer-v1.ts` | `c35cf3acf1c11934ba067d6fb65509bc71a40ce3a270299e1928f06264a321ab` |
 | `src/domains/character/avatar/import-original-flow-v1.ts` | `da4ad959cfab4ecbc6cab718ff582a37c5a828778aa8350a6f6d8e7c22c14e60` |
-| `src/domains/character/avatar/index.ts` | `01426957c6e98fbc09b697f01935579ff4a2ced6e9382605408818d90c410ace` |
+| `src/domains/character/avatar/index.ts` | `0d3dbf5ca57156578f05ca4a11eb5bb638d6ea33414812234f41d9a44339bd8e` |
+| `src/domains/character/avatar/inventory-avatar-bridge.ts` | `deaec5465820b53ba621657ce82a659d0c662badef0e522ffdacd32f1cd7cf26` |
 | `src/domains/character/avatar/item-avatar-fit-defaults.ts` | `fc92309fabedece2358d84418e0e1782bbec44c876a60f5440dffa0f1bb8e1cc` |
 | `src/domains/character/avatar/liveact-golden-reference-avatar-v1.ts` | `e15fba59900d4225d2bd9db53e753eef9b6e12d1e0b7bcf287ce7d1967510566` |
 | `src/domains/character/avatar/meshy-avatar-job.ts` | `43ee0bed91a257d0b7e585ec047f59ec9bf62b64491951f1b86ebe331861545e` |
 | `src/domains/character/avatar/modular-generate-decomposition-v1.ts` | `3c152565d112e155022b4817d58256d4bb2e81332c1719f8847a7460a52a00a5` |
 | `src/domains/character/avatar/modular-generate-flow-v1.ts` | `26ff65f437d4563b11e335fe07ef611261fd68a79c7cdd1c8df7fc00999bed26` |
 | `src/domains/character/avatar/modular-glb-contract-v1.ts` | `03f700ffb59f1b00f4d5cef92083845a6795269b9af757c3c17589e3f09b1731` |
-| `src/domains/character/avatar/modular-wardrobe-contract.ts` | `d5092330132063913d5d7a3a6427d617623d9a636f63307bf42dbcd85f6cf887` |
+| `src/domains/character/avatar/modular-wardrobe-contract.ts` | `7dc2c0aca6d63d7af5034dc8e96386b0bcbe48b1e776122f579a7257c51a0772` |
 | `src/domains/character/avatar/morph-contract.ts` | `5b630c4d4cd2017b12102827785bcec22a909957d448c613008dffc1a6e0668b` |
 | `src/domains/character/avatar/morph-sculptor-catalog.ts` | `d2b14ffaff9c449d8347dd32fd2a758e633d885f74926e383c5d5cead2491749` |
 | `src/domains/character/avatar/mtoon-profile.ts` | `cfefa9d2592ff8a3152b3cf096413423f64a2dfe27916dbd72eb5d44f06385be` |
 | `src/domains/character/avatar/piercing-contract.ts` | `620a108c2b0ecbf63ba885d593690065bf00e2e1ec72cb18830f6b39653ee455` |
 | `src/domains/character/avatar/rig-capability-contract-v2.ts` | `930f6a1f526ace01315b6fd0ec168adcb5ed85efd97c60f1dfccfcd1f381dab7` |
-| `src/domains/character/avatar/rig-contract.ts` | `5777464209e337882db5cac1905467d4d5bc4c4bba27457f9f967236f74ecd08` |
+| `src/domains/character/avatar/rig-contract.ts` | `8fdf89af0d124517928f96b037d865833c2636911cc67590fa684a5a3104bcbb` |
 | `src/domains/character/avatar/rigging-provider-contract.ts` | `c66dc56cf750e02b1844f26bed1b54944b9a82a93523116c1681b411dd0a32c3` |
 | `src/domains/character/avatar/rigid-equipment-plan.ts` | `dc06bdd8fc982ec18b0d2961559d028496ba830c6d1531c2c79680af24d6313a` |
 | `src/domains/character/avatar/saga-human-canonical-v1.ts` | `49b2e32ee2d84739adea7c3709946b9110a9aa4508c4de5be8ced02c123cbf1d` |
@@ -17682,7 +17683,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/species-template-ingress-v1.ts` | `7d23775f3ea96683f6f369e8d06e000d8df1f8811226eddc61642d6f2c5dd3cd` |
 | `src/domains/character/avatar/species-template-models-v1.ts` | `56cf153be50c1a92ac8731695cf261a5d047350919ce1149dddebd3576480474` |
 | `src/domains/character/avatar/species-template-pack-v1.ts` | `e67e69b747215bc11b3a36239224f899e6033ae93cb09b8e098c5d3b6b18d2fb` |
-| `src/domains/character/avatar/starter-outfit-stats.ts` | `639383bcae864d7e6cf192cf37d658214e5c25a61af0aecc469e4089e120e995` |
+| `src/domains/character/avatar/starter-outfit-stats.ts` | `e10dd4a751eef283d5fa8f8c04baa996240b78be9b9c820048a79750fe79116f` |
 | `src/domains/character/avatar/starter-wardrobe-manifest-v1.ts` | `4f4257437c54c6fed93a7f271d9583032831284a7aa00d11515c870554accae3` |
 | `src/domains/character/avatar/trait-catalog.ts` | `488ed58954fcb7b07057bebb2d2718e7e19ada71f074b1bcf1774d805b623110` |
 | `src/domains/character/avatar/trait-layers.ts` | `5817ec2ebc94700e618d0539853585f4c0d1ac25aea7781b10c11b0d28f4680a` |
@@ -17696,15 +17697,16 @@ async function invokeHostCharacterLore(
 | `src/domains/character/domain/character.entity.ts` | `2c6031358c3628cb43a7d2b1c26937a2b09751e5f1b88942c545a14459a8e0e4` |
 | `src/domains/character/domain/sagatree-profile.entity.ts` | `9f8865fb212aa85ab894613996fdc37eab3056544528f76dd0784af825f67ec4` |
 | `src/domains/character/index.ts` | `7cd01341945c32463c762f0cda627d7af7dacb4c1cd6a7dfd9fcf4d353f15ef3` |
-| `src/domains/character/inventory-v2/catalog.ts` | `f909f58dcb7c831a3626c74e51fa16ce9d4c8c118ac8b8b9ec3b7385cb1df31d` |
-| `src/domains/character/inventory-v2/core-catalog.ts` | `d3822381e8fdc3a4cee8dccdd2202fd9d1124d76e4cec1bac4f270b26e7c12ed` |
-| `src/domains/character/inventory-v2/index.ts` | `893781b8449f0db869c064c184d56c6d412aefae61c122645cddae2d19673ba0` |
+| `src/domains/character/inventory-v2/catalog.ts` | `9f5ecd6bd28dfbf8e8c32d524d3b591e4e2c0c2b77c421af20ac6568b590ecee` |
+| `src/domains/character/inventory-v2/core-catalog.ts` | `9af9481e0768ba85b95aad21926f1ac132e461fcf43b0a00dea9fe1ef300452b` |
+| `src/domains/character/inventory-v2/hero-modular-catalog.ts` | `4dcc4d8d2337aa022f2021f115be6e34f2092ae7aca0e964cf89d8b12d98e83b` |
+| `src/domains/character/inventory-v2/index.ts` | `bc9557ec3599455023edad3176b989c8fa945be4e3a8efba63b6a8ad9daa215b` |
 | `src/domains/character/inventory-v2/migrate-legacy.ts` | `25dbe6979d3f16380078fcedfbe9dc132a93bfece2474b868181a636189bf11c` |
 | `src/domains/character/inventory-v2/operations.ts` | `a2e704b8a6c9d0f734d0c2f8db4fd5fcd7f419ddf2468ad7ac210d5c4d5c62d9` |
-| `src/domains/character/inventory-v2/primitives.ts` | `7fd8dd5bddc63580ede1b8e0d6c89c146531ba7751128b664bf731c405343c86` |
+| `src/domains/character/inventory-v2/primitives.ts` | `7b86d9aadbc7c89dca6633dce3ad034d6981193b0000de644a1b99942af52143` |
 | `src/domains/character/inventory-v2/state.ts` | `c78ffa8a34d754fcfa444f587d1ae8457b1cfbbbea8d80e205f5b964b05de775` |
-| `src/domains/character/inventory-v2/types.ts` | `ac4780f56499b209346e1be76ed06c1a81bbbc78843ff5d74a9bd96f83fc8643` |
-| `src/domains/character/inventory-v2/validation.ts` | `d893ca4d051be6075a44e42b6be1bba2d72366bdac267b5625b723a39318609f` |
+| `src/domains/character/inventory-v2/types.ts` | `24e3be0b0c5937966984f8585686c09dc93767e7c00fc4af24f0b0377b972cd5` |
+| `src/domains/character/inventory-v2/validation.ts` | `c957e5604d56af5dd287adc1b061168ec6715131ea5c0fdf56489df0d122061b` |
 | `src/domains/character/liveact/index.ts` | `ef08477100fe4e25dd199df7b395914c1bd0e0639f61d3fb16c593ccb7960800` |
 | `src/domains/character/liveact/liveact-calibration.ts` | `fde3b77fa8a055ddeb503d88b59570d23014ce05d9d041ab919b57556a388c06` |
 | `src/domains/character/liveact/liveact-capabilities.ts` | `e266a4282dddc3ae735be152e62c53d237342d76322f8f98f699718011282cbd` |
@@ -17774,12 +17776,12 @@ async function invokeHostCharacterLore(
 | `src/domains/items/index.ts` | `f0bf801bd99a13014598868bcd1def1c03e1a2dcab208f5b7fdb0d8b9bd89b48` |
 | `src/domains/items/library-query.ts` | `513d0d38b0531a58c25f9f680f4887f6e667d0594fa2c05bb4908179b34d8f83` |
 | `src/domains/items/model3d-assets.ts` | `389043b61b7b9cea94ccc7e2c14a871b6e755d3bf428a205b3a3a278fe5fef2c` |
-| `src/domains/items/normalize.ts` | `4b26c5ec71b9c3c2d1186004b6a4e7d1d09a48e078447e7b8815d2e5bf908909` |
+| `src/domains/items/normalize.ts` | `a744b1c59a69bb830df9ef59d27c383eeeaccf1849def7c6619228657e8e436a` |
 | `src/domains/items/pack.ts` | `3214e2a3cbe1db088fb0eaca3d52503911f3c3601c6b01ed08bb75ef2707d975` |
 | `src/domains/items/packs/build-standard-item.ts` | `1c2654f0e7980b409762995fe9025649f9cc2bd5324df3a6d50dd4642bdfe569` |
 | `src/domains/items/packs/contemporary-basic.ts` | `c72535324491133bc1331abd5fb050d6c328f2177976b8d76f39b2438118f1c1` |
 | `src/domains/items/packs/context-packs.ts` | `768e1cf834ea03ecb0b6b3e2335da8e4356682da34bf045df5ba18a1dd9df6fb` |
-| `src/domains/items/packs/core-snapshots.ts` | `440e4fe239eedb982555c2e4aa82ea45ae3d687cb26e057516c1b36feccbc19e` |
+| `src/domains/items/packs/core-snapshots.ts` | `780e826ef426caab88f9efbf625b66ff46e2fee910a77b6a75ed5c9eca9f9107` |
 | `src/domains/items/packs/fantasy-basic.ts` | `0d18e6a46d5d0603b66eade2eaa92f56a0531ad0e71dc1361bfca6cb4f507c2a` |
 | `src/domains/items/packs/index.ts` | `d851952181c448d93ac61a51e2f4d02d89253447ef74ca93ff1048590bfff43d` |
 | `src/domains/items/packs/scifi-basic.ts` | `6bfed5584dfaabcbc1ce6c323ebd6d9ababc286e9a94d77106c8355667379333` |
@@ -17843,11 +17845,11 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/avatar-face-tracking-runtime.ts` | `2ae2bbe97985692d1339549ca5730e4fc11c7ff66446dded468ee91abe276e91` |
 | `src/infrastructure/character/avatar/avatar-facial-runtime.ts` | `ba34da83b2659525ffa523f9302b475682141d9908e4e962ba11395eebce2eec` |
 | `src/infrastructure/character/avatar/avatar-horn-style-runtime.ts` | `b1c5db5d04886545a606887e17a340c50fd8063b714c99e0c1e982286eeae9b1` |
-| `src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts` | `5e3cac40af1d8545698c2ba624013f0e009d6d6c7ad32f1313fc90b0b5ad9ab0` |
-| `src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts` | `8854f3fc230b1b6c3af17f214f983e710e34a2ab6cb26047e6992ec0ca446cea` |
-| `src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts` | `2ac31e8761645e83d98af1710a13a552e101b282069d6876b0fcf38602f4d755` |
+| `src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts` | `f0bbadab542531e11f7c8b30619c0635cd3abcce24ef23a0f6a88450d2d38883` |
+| `src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts` | `21220fb2b484aa7cf323cd8f6fca24eca739c2252059f5f4b9ef51cb0a0e6475` |
+| `src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts` | `9e548972524d040c592eb03321aa3494ec8e56fe5ab5582003a671900ea4ce6e` |
 | `src/infrastructure/character/avatar/avatar-piercing-runtime.ts` | `fb68014224327c48e846d1a046b0625231b1e485c7292ada96d125ac58a1b545` |
-| `src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts` | `8ac353045013c15319835fe5416cec578b26135116038da0cd02723bba89cf23` |
+| `src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts` | `701bb4a11c3c821aa29fc1975f3841712a0f298ef52162205649d41bb9745c02` |
 | `src/infrastructure/character/avatar/avatar-secondary-motion-runtime.ts` | `7e5afb11b23b4ba327d1c7eb5769b24e98ec9cc4184dd2926a1a0a3b9f6da279` |
 | `src/infrastructure/character/avatar/avatar-skinned-wearable-runtime.ts` | `c8d73799025eb41c19deb58a717945068070783d3a0f43d11c2d6b4e985ee156` |
 | `src/infrastructure/character/avatar/avatar-structure-scanner.ts` | `9b824439400cd99d35ecca9cabb9f1b945870a7b28feaf1d999f9ea85c41d6c1` |
@@ -17861,7 +17863,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/character-studio-face-mapping.ts` | `a9cc0c6175c9e89504178e895e599dea711417db28fefcc25c676ecaa3a7703e` |
 | `src/infrastructure/character/avatar/character-studio-lighting.ts` | `05c4e3114936a65e0657cef6d322fe61195ce80a080ba33f20e5ec5927fe1e4d` |
 | `src/infrastructure/character/avatar/character-studio-manifest.ts` | `af5409910fb6f8a18ea2f5928dca2366b7574c19b7087aa2230add5989dfe77f` |
-| `src/infrastructure/character/avatar/character-studio-model-helpers.ts` | `84c31a6bb88400731c48708034b7e93f625159899fac8bbc8bd667d2045cdf50` |
+| `src/infrastructure/character/avatar/character-studio-model-helpers.ts` | `eea9be2edbd84fc129b60a25b0b54883344f71da3e9a7cb1d1df401db61f1ac2` |
 | `src/infrastructure/character/avatar/character-studio-postfx.ts` | `39e07c08e374cebab4c9563767888af3935c760c76a5b41895e008e77dac461f` |
 | `src/infrastructure/character/avatar/character-studio-runtime.ts` | `1fecf4d2f70e96d02e6ea27ad1ddb2cba486f86fc50fe52e8debe42b578f441e` |
 | `src/infrastructure/character/avatar/character-studio-scene-ops.ts` | `d2fd23f0a66e9761df4f4923f195255f94d870554a4755bdeb69839ad0619a53` |
@@ -17872,10 +17874,10 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/face-mapping-base-face-capture-visibility.ts` | `1c0db64fe1cf71890d86428b7c8d1102402ee7c117df09a53bfee0e2e887c516` |
 | `src/infrastructure/character/avatar/face-mapping-raycast.ts` | `b5539da8ede65e334c68db68ed526c788253725773e06c4b992246b5ed322bc6` |
 | `src/infrastructure/character/avatar/mtoon-style-applier.ts` | `289491e17370501c2885e4f2bb334ac2f3e6cc69a9118f45b8b4e25c4cc51e42` |
-| `src/infrastructure/character/avatar/rig-analyzer.ts` | `80a055c0e9330321e6c0b7c0c77f0098cf04ef726773867abaf8550aed876e1b` |
+| `src/infrastructure/character/avatar/rig-analyzer.ts` | `2ad984e2e1f026d9684defd4d8941824b2ca2ca1e7d2e24f6cb1a9d479e18de6` |
 | `src/infrastructure/character/avatar/rig-bone-aliases.ts` | `350285728959b192ee514de5379df638c28db9e665cfa88cff43915c4871c508` |
 | `src/infrastructure/character/avatar/toonlab-compatibility-spike.ts` | `e896927b2a2fa4c4ad74550b0909a681596d41bdc356980a31afd42b493f5d30` |
-| `src/infrastructure/character/avatar/trait-asset-allowlist.ts` | `b55116ffd10b8b70a643f03fdd48e3ba678a82e6999ebe079fe134508d3ad1cf` |
+| `src/infrastructure/character/avatar/trait-asset-allowlist.ts` | `dea47ac85c57cadce0c4c563d4256eff0710dfd1ab95b90cd623b70786c79a1c` |
 | `src/infrastructure/character/avatar/trait-lifecycle-three-adapter.ts` | `da44eee29e78afc90d29e4bfa439a340f5581e91344516e6ec29f6b0128121ad` |
 | `src/infrastructure/character/character-adventure-arc-service.ts` | `b26c41bca40e5198bf295e4d3a01ebb34dc37674c5f1f744cccaff3d6fa69f2b` |
 | `src/infrastructure/character/character-lore-service.ts` | `6f60bee2791fe2c313db260d72a66c9c1fe712732e5fe09c46807d1eba912880` |
@@ -17915,7 +17917,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/host/host-project-http.ts` | `9ca2bcd19cd03aa9ec2a491dff462c594d9defb9d683ff851bae3201b9fbc172` |
 | `src/infrastructure/host/host-session-http.ts` | `f0e603ecf93151669c7b809cb63aea3d0a98ed2ca17ae8f2768a5444bb9cab56` |
 | `src/infrastructure/inventory/inventory-persistence.ts` | `f62a29cc17219f2c455155f3f0a0e3fe14ca6838ac3d43df7fa19f3578773357` |
-| `src/infrastructure/inventory/item-catalog-service.ts` | `d4dd71a5bad8a8599c7f239d6f84bce2d52f795b8ca30073f6d69a69d1bef9a5` |
+| `src/infrastructure/inventory/item-catalog-service.ts` | `736b6c08aba7a76c02cf2528f108d3faa718c0a962e6c21e5377c072db010f32` |
 | `src/infrastructure/inventory/item-catalog.persistence.ts` | `a68903ba909af8030e81d28555a65798800c9a32a790a4281e96f52b1550c566` |
 | `src/infrastructure/look/adapters/host-mtoon-look-adapter.ts` | `ed94a34dd656ecb9ca8ddf2f389dd2589b5c78d8100453f6648371ac6c539be4` |
 | `src/infrastructure/look/adapters/toonlab-look-adapter.ts` | `4edeab261bda3b114a4a9c9d7dcdb16a1cc73c24df0db23539480aa3a0834acb` |

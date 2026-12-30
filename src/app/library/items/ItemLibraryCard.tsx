@@ -11,6 +11,7 @@ import {
   CopySimple
 } from '@phosphor-icons/react';
 import type { ItemDefinition } from '../../../domains/items';
+import type { EquipmentSlot } from '../../../domains/character/inventory-v2';
 import {
   librarySourceFromOrigin,
   normalizeItemDefinition,
@@ -46,10 +47,10 @@ export interface ItemLibraryCardProps {
   busy?: boolean;
 }
 
-function thumbSlot(definition: ItemDefinition): 'mainHand' | 'body' | 'special' {
+function thumbSlot(definition: ItemDefinition): EquipmentSlot {
   const first = definition.equipSlots?.[0];
   if (first === 'mainHand' || first === 'offHand') return 'mainHand';
-  if (first === 'body' || first === 'head' || first === 'feet') return 'body';
+  if (first === 'torsoOuter' || first === 'torsoInner' || first === 'head' || first === 'feet') return 'torsoOuter';
   return 'special';
 }
 

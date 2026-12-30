@@ -29526,6 +29526,10 @@
             "sha256": "ccbd4f02afefd7116ec37b386a73d938765d4d80bede0b7f4424884a4850b755"
           },
           {
+            "path": "src/domains/character/avatar/body-morph-balance.ts",
+            "sha256": "e38c10278563b05eca01a556642298a4151e3c48661f59b19cb61420e58b37ef"
+          },
+          {
             "path": "src/domains/character/avatar/body-profile-contract-v1.ts",
             "sha256": "4db146c3b7effc7146d64574711fea862331c7f8f67d21f4a9421fcb17f672d9"
           },
@@ -29543,7 +29547,7 @@
           },
           {
             "path": "src/domains/character/avatar/content-pack-v1.ts",
-            "sha256": "7feaea1bc2c89015e245e9d4ad0951fece7543540e276bb56a132bd08257135d"
+            "sha256": "27dbaacc73fa22bfa53de82b413ae7ea9b44ce42e21b3231747a085e1244934b"
           },
           {
             "path": "src/domains/character/avatar/creator-style-catalog.ts",
@@ -29551,7 +29555,7 @@
           },
           {
             "path": "src/domains/character/avatar/creator-style-contract.ts",
-            "sha256": "7638d5eaec2a8dbd79530e5ce660282b3b3a85dd9f6dc4e64cb606f11e2cb6f4"
+            "sha256": "24747032a4fbf250ed426b1fcd8b6ee0580d535c4249678d11a0500569324076"
           },
           {
             "path": "src/domains/character/avatar/custom-creature-flow-v1.ts",
@@ -29647,7 +29651,11 @@
           },
           {
             "path": "src/domains/character/avatar/index.ts",
-            "sha256": "01426957c6e98fbc09b697f01935579ff4a2ced6e9382605408818d90c410ace"
+            "sha256": "0d3dbf5ca57156578f05ca4a11eb5bb638d6ea33414812234f41d9a44339bd8e"
+          },
+          {
+            "path": "src/domains/character/avatar/inventory-avatar-bridge.ts",
+            "sha256": "deaec5465820b53ba621657ce82a659d0c662badef0e522ffdacd32f1cd7cf26"
           },
           {
             "path": "src/domains/character/avatar/item-avatar-fit-defaults.ts",
@@ -29675,7 +29683,7 @@
           },
           {
             "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
-            "sha256": "d5092330132063913d5d7a3a6427d617623d9a636f63307bf42dbcd85f6cf887"
+            "sha256": "7dc2c0aca6d63d7af5034dc8e96386b0bcbe48b1e776122f579a7257c51a0772"
           },
           {
             "path": "src/domains/character/avatar/morph-contract.ts",
@@ -29699,7 +29707,7 @@
           },
           {
             "path": "src/domains/character/avatar/rig-contract.ts",
-            "sha256": "5777464209e337882db5cac1905467d4d5bc4c4bba27457f9f967236f74ecd08"
+            "sha256": "8fdf89af0d124517928f96b037d865833c2636911cc67590fa684a5a3104bcbb"
           },
           {
             "path": "src/domains/character/avatar/rigging-provider-contract.ts",
@@ -29735,7 +29743,7 @@
           },
           {
             "path": "src/domains/character/avatar/starter-outfit-stats.ts",
-            "sha256": "639383bcae864d7e6cf192cf37d658214e5c25a61af0aecc469e4089e120e995"
+            "sha256": "e10dd4a751eef283d5fa8f8c04baa996240b78be9b9c820048a79750fe79116f"
           },
           {
             "path": "src/domains/character/avatar/starter-wardrobe-manifest-v1.ts",
@@ -29791,15 +29799,19 @@
           },
           {
             "path": "src/domains/character/inventory-v2/catalog.ts",
-            "sha256": "f909f58dcb7c831a3626c74e51fa16ce9d4c8c118ac8b8b9ec3b7385cb1df31d"
+            "sha256": "9f5ecd6bd28dfbf8e8c32d524d3b591e4e2c0c2b77c421af20ac6568b590ecee"
           },
           {
             "path": "src/domains/character/inventory-v2/core-catalog.ts",
-            "sha256": "d3822381e8fdc3a4cee8dccdd2202fd9d1124d76e4cec1bac4f270b26e7c12ed"
+            "sha256": "9af9481e0768ba85b95aad21926f1ac132e461fcf43b0a00dea9fe1ef300452b"
+          },
+          {
+            "path": "src/domains/character/inventory-v2/hero-modular-catalog.ts",
+            "sha256": "4dcc4d8d2337aa022f2021f115be6e34f2092ae7aca0e964cf89d8b12d98e83b"
           },
           {
             "path": "src/domains/character/inventory-v2/index.ts",
-            "sha256": "893781b8449f0db869c064c184d56c6d412aefae61c122645cddae2d19673ba0"
+            "sha256": "bc9557ec3599455023edad3176b989c8fa945be4e3a8efba63b6a8ad9daa215b"
           },
           {
             "path": "src/domains/character/inventory-v2/migrate-legacy.ts",
@@ -29811,7 +29823,7 @@
           },
           {
             "path": "src/domains/character/inventory-v2/primitives.ts",
-            "sha256": "7fd8dd5bddc63580ede1b8e0d6c89c146531ba7751128b664bf731c405343c86"
+            "sha256": "7b86d9aadbc7c89dca6633dce3ad034d6981193b0000de644a1b99942af52143"
           },
           {
             "path": "src/domains/character/inventory-v2/state.ts",
@@ -29819,11 +29831,11 @@
           },
           {
             "path": "src/domains/character/inventory-v2/types.ts",
-            "sha256": "ac4780f56499b209346e1be76ed06c1a81bbbc78843ff5d74a9bd96f83fc8643"
+            "sha256": "24e3be0b0c5937966984f8585686c09dc93767e7c00fc4af24f0b0377b972cd5"
           },
           {
             "path": "src/domains/character/inventory-v2/validation.ts",
-            "sha256": "d893ca4d051be6075a44e42b6be1bba2d72366bdac267b5625b723a39318609f"
+            "sha256": "c957e5604d56af5dd287adc1b061168ec6715131ea5c0fdf56489df0d122061b"
           },
           {
             "path": "src/domains/character/liveact/index.ts",
@@ -30103,7 +30115,7 @@
           },
           {
             "path": "src/domains/items/normalize.ts",
-            "sha256": "4b26c5ec71b9c3c2d1186004b6a4e7d1d09a48e078447e7b8815d2e5bf908909"
+            "sha256": "a744b1c59a69bb830df9ef59d27c383eeeaccf1849def7c6619228657e8e436a"
           },
           {
             "path": "src/domains/items/pack.ts",
@@ -30123,7 +30135,7 @@
           },
           {
             "path": "src/domains/items/packs/core-snapshots.ts",
-            "sha256": "440e4fe239eedb982555c2e4aa82ea45ae3d687cb26e057516c1b36feccbc19e"
+            "sha256": "780e826ef426caab88f9efbf625b66ff46e2fee910a77b6a75ed5c9eca9f9107"
           },
           {
             "path": "src/domains/items/packs/fantasy-basic.ts",
@@ -30379,15 +30391,15 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-            "sha256": "5e3cac40af1d8545698c2ba624013f0e009d6d6c7ad32f1313fc90b0b5ad9ab0"
+            "sha256": "f0bbadab542531e11f7c8b30619c0635cd3abcce24ef23a0f6a88450d2d38883"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-            "sha256": "8854f3fc230b1b6c3af17f214f983e710e34a2ab6cb26047e6992ec0ca446cea"
+            "sha256": "21220fb2b484aa7cf323cd8f6fca24eca739c2252059f5f4b9ef51cb0a0e6475"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts",
-            "sha256": "2ac31e8761645e83d98af1710a13a552e101b282069d6876b0fcf38602f4d755"
+            "sha256": "9e548972524d040c592eb03321aa3494ec8e56fe5ab5582003a671900ea4ce6e"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-piercing-runtime.ts",
@@ -30395,7 +30407,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts",
-            "sha256": "8ac353045013c15319835fe5416cec578b26135116038da0cd02723bba89cf23"
+            "sha256": "701bb4a11c3c821aa29fc1975f3841712a0f298ef52162205649d41bb9745c02"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-secondary-motion-runtime.ts",
@@ -30451,7 +30463,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-            "sha256": "84c31a6bb88400731c48708034b7e93f625159899fac8bbc8bd667d2045cdf50"
+            "sha256": "eea9be2edbd84fc129b60a25b0b54883344f71da3e9a7cb1d1df401db61f1ac2"
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-postfx.ts",
@@ -30495,7 +30507,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/rig-analyzer.ts",
-            "sha256": "80a055c0e9330321e6c0b7c0c77f0098cf04ef726773867abaf8550aed876e1b"
+            "sha256": "2ad984e2e1f026d9684defd4d8941824b2ca2ca1e7d2e24f6cb1a9d479e18de6"
           },
           {
             "path": "src/infrastructure/character/avatar/rig-bone-aliases.ts",
@@ -30507,7 +30519,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-            "sha256": "b55116ffd10b8b70a643f03fdd48e3ba678a82e6999ebe079fe134508d3ad1cf"
+            "sha256": "dea47ac85c57cadce0c4c563d4256eff0710dfd1ab95b90cd623b70786c79a1c"
           },
           {
             "path": "src/infrastructure/character/avatar/trait-lifecycle-three-adapter.ts",
@@ -30667,7 +30679,7 @@
           },
           {
             "path": "src/infrastructure/inventory/item-catalog-service.ts",
-            "sha256": "d4dd71a5bad8a8599c7f239d6f84bce2d52f795b8ca30073f6d69a69d1bef9a5"
+            "sha256": "736b6c08aba7a76c02cf2528f108d3faa718c0a962e6c21e5377c072db010f32"
           },
           {
             "path": "src/infrastructure/inventory/item-catalog.persistence.ts",
@@ -30971,7 +30983,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "0b1c4624ebfb08ac514790490db9d0e4ec71daaeb7a172503186f5d04e4c0426",
+      "sourceContractSha256": "1400aa0b33114c141b6db177d36cd7cd1157ace8592ab01f601f3e346aac13ab",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -31082,8 +31094,8 @@
           "kind": "fetch",
           "name": null,
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 141,
-          "endLine": 141,
+          "line": 142,
+          "endLine": 142,
           "resolution": "dynamic-expression",
           "expression": "fetch(safeUrl, { method: 'HEAD', credentials, signal })",
           "chain": "fetch(safeUrl, { method: 'HEAD', credentials, signal })",
@@ -31093,8 +31105,8 @@
           ],
           "enclosingOperation": {
             "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-            "line": 129,
-            "endLine": 205,
+            "line": 130,
+            "endLine": 206,
             "text": "export async function assertAvatarModelResponseIsNotHtml(\n  safeUrl: string,\n  needsCredentials: boolean,\n  signal: AbortSignal,\n): Promise<void> {\n  if (typeof fetch !== 'function') return;\n  if (safeUrl.startsWith('blob:') || safeUrl.startsWith('data:')) return;\n\n  const credentials: RequestCredentials = needsCredentials ? 'include' : 'same-origin';\n  let response: Response;\n  let usedRangeGet = false;\n  try {\n    response = await fetch(safeUrl, { method: 'HEAD', credentials, signal });\n    if (\n      response.status === 400 ||\n      response.status === 403 ||\n      response.status === 405 ||\n      response.status === 501\n    ) {\n      usedRangeGet = true;\n      response = await fetch(safeUrl, {\n        method: 'GET',\n        credentials,\n        headers: { Range: 'bytes=0-63' },\n        signal,\n      });\n    }\n  } catch (error) {\n    if (isAbortError(error) || signal.aborted) {\n      throw error;\n    }\n    return;\n  }\n\n  if (signal.aborted) {\n    void response.body?.cancel().catch(() => undefined);\n    throw new DOMException('Aborted', 'AbortError');\n  }\n\n  if (!response.ok && response.status !== 416) {\n    void response.body?.cancel().catch(() => undefined);\n    if (response.status === 404 || response.status === 410) {\n      throw new AvatarModelPrecheckError('Das 3D-Modell konnte nicht gefunden werden.');\n    }\n    if (response.status === 401 || response.status === 403) {\n      throw new AvatarModelPrecheckError('Kein Zugriff auf dieses 3D-Modell.');\n    }\n    throw new AvatarModelPrecheckError(\n      `Das 3D-Modell konnte nicht geladen werden (HTTP ${response.status}).`,\n    );\n  }\n\n  const contentType = (response.headers.get('content-type') ?? '').toLowerCase();\n  if (contentType.includes('text/html') || contentType.includes('application/xhtml')) {\n    void response.body?.cancel().catch(() => undefined);\n    throw new AvatarModelPrecheckError(\n      'Das angeforderte 3D-Modell ist derzeit nicht verfügbar (ungültiges Dateiformat).',\n    );\n  }\n\n  if (usedRangeGet && response.ok) {\n    try {\n      const sample = await response.text();\n      if (looksLikeHtmlPrefix(sample)) {\n        throw new AvatarModelPrecheckError(\n          'Das angeforderte 3D-Modell ist derzeit nicht verfügbar (ungültiges Dateiformat).',\n        );\n      }\n    } catch (error) {\n      if (error instanceof AvatarModelPrecheckError || isAbortError(error) || signal.aborted) {\n        throw error;\n      }\n    }\n  } else {\n    void response.body?.cancel().catch(() => undefined);\n  }\n}"
           }
         },
@@ -31102,8 +31114,8 @@
           "kind": "fetch",
           "name": null,
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 149,
-          "endLine": 154,
+          "line": 150,
+          "endLine": 155,
           "resolution": "dynamic-expression",
           "expression": "fetch(safeUrl, {\n        method: 'GET',\n        credentials,\n        headers: { Range: 'bytes=0-63' },\n        signal,\n      })",
           "chain": "fetch(safeUrl, {\n        method: 'GET',\n        credentials,\n        headers: { Range: 'bytes=0-63' },\n        signal,\n      })",
@@ -31113,8 +31125,8 @@
           ],
           "enclosingOperation": {
             "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-            "line": 129,
-            "endLine": 205,
+            "line": 130,
+            "endLine": 206,
             "text": "export async function assertAvatarModelResponseIsNotHtml(\n  safeUrl: string,\n  needsCredentials: boolean,\n  signal: AbortSignal,\n): Promise<void> {\n  if (typeof fetch !== 'function') return;\n  if (safeUrl.startsWith('blob:') || safeUrl.startsWith('data:')) return;\n\n  const credentials: RequestCredentials = needsCredentials ? 'include' : 'same-origin';\n  let response: Response;\n  let usedRangeGet = false;\n  try {\n    response = await fetch(safeUrl, { method: 'HEAD', credentials, signal });\n    if (\n      response.status === 400 ||\n      response.status === 403 ||\n      response.status === 405 ||\n      response.status === 501\n    ) {\n      usedRangeGet = true;\n      response = await fetch(safeUrl, {\n        method: 'GET',\n        credentials,\n        headers: { Range: 'bytes=0-63' },\n        signal,\n      });\n    }\n  } catch (error) {\n    if (isAbortError(error) || signal.aborted) {\n      throw error;\n    }\n    return;\n  }\n\n  if (signal.aborted) {\n    void response.body?.cancel().catch(() => undefined);\n    throw new DOMException('Aborted', 'AbortError');\n  }\n\n  if (!response.ok && response.status !== 416) {\n    void response.body?.cancel().catch(() => undefined);\n    if (response.status === 404 || response.status === 410) {\n      throw new AvatarModelPrecheckError('Das 3D-Modell konnte nicht gefunden werden.');\n    }\n    if (response.status === 401 || response.status === 403) {\n      throw new AvatarModelPrecheckError('Kein Zugriff auf dieses 3D-Modell.');\n    }\n    throw new AvatarModelPrecheckError(\n      `Das 3D-Modell konnte nicht geladen werden (HTTP ${response.status}).`,\n    );\n  }\n\n  const contentType = (response.headers.get('content-type') ?? '').toLowerCase();\n  if (contentType.includes('text/html') || contentType.includes('application/xhtml')) {\n    void response.body?.cancel().catch(() => undefined);\n    throw new AvatarModelPrecheckError(\n      'Das angeforderte 3D-Modell ist derzeit nicht verfügbar (ungültiges Dateiformat).',\n    );\n  }\n\n  if (usedRangeGet && response.ok) {\n    try {\n      const sample = await response.text();\n      if (looksLikeHtmlPrefix(sample)) {\n        throw new AvatarModelPrecheckError(\n          'Das angeforderte 3D-Modell ist derzeit nicht verfügbar (ungültiges Dateiformat).',\n        );\n      }\n    } catch (error) {\n      if (error instanceof AvatarModelPrecheckError || isAbortError(error) || signal.aborted) {\n        throw error;\n      }\n    }\n  } else {\n    void response.body?.cancel().catch(() => undefined);\n  }\n}"
           }
         },
@@ -31253,8 +31265,8 @@
           "kind": "fetch",
           "name": null,
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 141,
-          "endLine": 141,
+          "line": 142,
+          "endLine": 142,
           "resolution": "dynamic-expression",
           "expression": "fetch(safeUrl, { method: 'HEAD', credentials, signal })",
           "chain": "fetch(safeUrl, { method: 'HEAD', credentials, signal })",
@@ -31264,8 +31276,8 @@
           ],
           "enclosingOperation": {
             "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-            "line": 129,
-            "endLine": 205,
+            "line": 130,
+            "endLine": 206,
             "text": "export async function assertAvatarModelResponseIsNotHtml(\n  safeUrl: string,\n  needsCredentials: boolean,\n  signal: AbortSignal,\n): Promise<void> {\n  if (typeof fetch !== 'function') return;\n  if (safeUrl.startsWith('blob:') || safeUrl.startsWith('data:')) return;\n\n  const credentials: RequestCredentials = needsCredentials ? 'include' : 'same-origin';\n  let response: Response;\n  let usedRangeGet = false;\n  try {\n    response = await fetch(safeUrl, { method: 'HEAD', credentials, signal });\n    if (\n      response.status === 400 ||\n      response.status === 403 ||\n      response.status === 405 ||\n      response.status === 501\n    ) {\n      usedRangeGet = true;\n      response = await fetch(safeUrl, {\n        method: 'GET',\n        credentials,\n        headers: { Range: 'bytes=0-63' },\n        signal,\n      });\n    }\n  } catch (error) {\n    if (isAbortError(error) || signal.aborted) {\n      throw error;\n    }\n    return;\n  }\n\n  if (signal.aborted) {\n    void response.body?.cancel().catch(() => undefined);\n    throw new DOMException('Aborted', 'AbortError');\n  }\n\n  if (!response.ok && response.status !== 416) {\n    void response.body?.cancel().catch(() => undefined);\n    if (response.status === 404 || response.status === 410) {\n      throw new AvatarModelPrecheckError('Das 3D-Modell konnte nicht gefunden werden.');\n    }\n    if (response.status === 401 || response.status === 403) {\n      throw new AvatarModelPrecheckError('Kein Zugriff auf dieses 3D-Modell.');\n    }\n    throw new AvatarModelPrecheckError(\n      `Das 3D-Modell konnte nicht geladen werden (HTTP ${response.status}).`,\n    );\n  }\n\n  const contentType = (response.headers.get('content-type') ?? '').toLowerCase();\n  if (contentType.includes('text/html') || contentType.includes('application/xhtml')) {\n    void response.body?.cancel().catch(() => undefined);\n    throw new AvatarModelPrecheckError(\n      'Das angeforderte 3D-Modell ist derzeit nicht verfügbar (ungültiges Dateiformat).',\n    );\n  }\n\n  if (usedRangeGet && response.ok) {\n    try {\n      const sample = await response.text();\n      if (looksLikeHtmlPrefix(sample)) {\n        throw new AvatarModelPrecheckError(\n          'Das angeforderte 3D-Modell ist derzeit nicht verfügbar (ungültiges Dateiformat).',\n        );\n      }\n    } catch (error) {\n      if (error instanceof AvatarModelPrecheckError || isAbortError(error) || signal.aborted) {\n        throw error;\n      }\n    }\n  } else {\n    void response.body?.cancel().catch(() => undefined);\n  }\n}"
           }
         },
@@ -31273,8 +31285,8 @@
           "kind": "fetch",
           "name": null,
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 149,
-          "endLine": 154,
+          "line": 150,
+          "endLine": 155,
           "resolution": "dynamic-expression",
           "expression": "fetch(safeUrl, {\n        method: 'GET',\n        credentials,\n        headers: { Range: 'bytes=0-63' },\n        signal,\n      })",
           "chain": "fetch(safeUrl, {\n        method: 'GET',\n        credentials,\n        headers: { Range: 'bytes=0-63' },\n        signal,\n      })",
@@ -31284,8 +31296,8 @@
           ],
           "enclosingOperation": {
             "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-            "line": 129,
-            "endLine": 205,
+            "line": 130,
+            "endLine": 206,
             "text": "export async function assertAvatarModelResponseIsNotHtml(\n  safeUrl: string,\n  needsCredentials: boolean,\n  signal: AbortSignal,\n): Promise<void> {\n  if (typeof fetch !== 'function') return;\n  if (safeUrl.startsWith('blob:') || safeUrl.startsWith('data:')) return;\n\n  const credentials: RequestCredentials = needsCredentials ? 'include' : 'same-origin';\n  let response: Response;\n  let usedRangeGet = false;\n  try {\n    response = await fetch(safeUrl, { method: 'HEAD', credentials, signal });\n    if (\n      response.status === 400 ||\n      response.status === 403 ||\n      response.status === 405 ||\n      response.status === 501\n    ) {\n      usedRangeGet = true;\n      response = await fetch(safeUrl, {\n        method: 'GET',\n        credentials,\n        headers: { Range: 'bytes=0-63' },\n        signal,\n      });\n    }\n  } catch (error) {\n    if (isAbortError(error) || signal.aborted) {\n      throw error;\n    }\n    return;\n  }\n\n  if (signal.aborted) {\n    void response.body?.cancel().catch(() => undefined);\n    throw new DOMException('Aborted', 'AbortError');\n  }\n\n  if (!response.ok && response.status !== 416) {\n    void response.body?.cancel().catch(() => undefined);\n    if (response.status === 404 || response.status === 410) {\n      throw new AvatarModelPrecheckError('Das 3D-Modell konnte nicht gefunden werden.');\n    }\n    if (response.status === 401 || response.status === 403) {\n      throw new AvatarModelPrecheckError('Kein Zugriff auf dieses 3D-Modell.');\n    }\n    throw new AvatarModelPrecheckError(\n      `Das 3D-Modell konnte nicht geladen werden (HTTP ${response.status}).`,\n    );\n  }\n\n  const contentType = (response.headers.get('content-type') ?? '').toLowerCase();\n  if (contentType.includes('text/html') || contentType.includes('application/xhtml')) {\n    void response.body?.cancel().catch(() => undefined);\n    throw new AvatarModelPrecheckError(\n      'Das angeforderte 3D-Modell ist derzeit nicht verfügbar (ungültiges Dateiformat).',\n    );\n  }\n\n  if (usedRangeGet && response.ok) {\n    try {\n      const sample = await response.text();\n      if (looksLikeHtmlPrefix(sample)) {\n        throw new AvatarModelPrecheckError(\n          'Das angeforderte 3D-Modell ist derzeit nicht verfügbar (ungültiges Dateiformat).',\n        );\n      }\n    } catch (error) {\n      if (error instanceof AvatarModelPrecheckError || isAbortError(error) || signal.aborted) {\n        throw error;\n      }\n    }\n  } else {\n    void response.body?.cancel().catch(() => undefined);\n  }\n}"
           }
         },
@@ -32237,68 +32249,68 @@
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-          "line": 114,
-          "endLine": 138,
+          "line": 115,
+          "endLine": 139,
           "name": "findBoneNode"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-          "line": 159,
-          "endLine": 199,
+          "line": 160,
+          "endLine": 200,
           "name": "bind"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-          "line": 201,
-          "endLine": 203,
+          "line": 202,
+          "endLine": 204,
           "name": "setPose"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-          "line": 205,
-          "endLine": 207,
+          "line": 206,
+          "endLine": 208,
           "name": "getPose"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-          "line": 209,
-          "endLine": 211,
+          "line": 210,
+          "endLine": 212,
           "name": "setPrefersReducedMotion"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-          "line": 214,
-          "endLine": 227,
+          "line": 215,
+          "endLine": 228,
           "name": "applyImmediate"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-          "line": 229,
-          "endLine": 234,
+          "line": 230,
+          "endLine": 235,
           "name": "setForceEyesClosed"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-          "line": 236,
-          "endLine": 325,
+          "line": 237,
+          "endLine": 326,
           "name": "update"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-          "line": 344,
-          "endLine": 353,
+          "line": 345,
+          "endLine": 354,
           "name": "restoreRest"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-          "line": 355,
-          "endLine": 362,
+          "line": 356,
+          "endLine": 363,
           "name": "unbind"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-          "line": 364,
-          "endLine": 366,
+          "line": 365,
+          "endLine": 367,
           "name": "dispose"
         },
         {
@@ -32442,31 +32454,31 @@
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts",
           "line": 52,
-          "endLine": 71,
+          "endLine": 73,
           "name": "resolveModularRenderOrder"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts",
-          "line": 73,
-          "endLine": 80,
+          "line": 75,
+          "endLine": 82,
           "name": "applyModularLayerRenderOrder"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts",
-          "line": 82,
-          "endLine": 100,
+          "line": 84,
+          "endLine": 102,
           "name": "buildDesiredModularWardrobeItems"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts",
-          "line": 114,
-          "endLine": 126,
+          "line": 116,
+          "endLine": 128,
           "name": "setMorphWeight"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts",
-          "line": 132,
-          "endLine": 265,
+          "line": 134,
+          "endLine": 267,
           "name": "reconcileWardrobeVisibilityAndMasks"
         },
         {
@@ -33245,128 +33257,128 @@
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 23,
-          "endLine": 27,
+          "line": 24,
+          "endLine": 28,
           "name": "isFirstPartyMasterModelUrl"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 29,
-          "endLine": 36,
+          "line": 30,
+          "endLine": 37,
           "name": "isInsideCc03Subtree"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 38,
-          "endLine": 41,
+          "line": 39,
+          "endLine": 42,
           "name": "includesHint"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 43,
-          "endLine": 56,
+          "line": 44,
+          "endLine": 57,
           "name": "clothingTint"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 58,
-          "endLine": 72,
+          "line": 59,
+          "endLine": 73,
           "name": "getSpeciesStatureScale"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 74,
-          "endLine": 76,
+          "line": 75,
+          "endLine": 77,
           "name": "materialsOf"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 78,
-          "endLine": 85,
+          "line": 79,
+          "endLine": 86,
           "name": "prepareModel"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 87,
-          "endLine": 96,
+          "line": 88,
+          "endLine": 97,
           "name": "centerModel"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 98,
-          "endLine": 104,
+          "line": 99,
+          "endLine": 105,
           "name": "getVrm"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 113,
-          "endLine": 116,
+          "line": 114,
+          "endLine": 117,
           "name": "looksLikeHtmlPrefix"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 118,
-          "endLine": 123,
+          "line": 119,
+          "endLine": 124,
           "name": "isAbortError"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 129,
-          "endLine": 205,
+          "line": 130,
+          "endLine": 206,
           "name": "assertAvatarModelResponseIsNotHtml"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 207,
-          "endLine": 259,
+          "line": 208,
+          "endLine": 260,
           "name": "fetchAndPrepareAvatarModel"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 261,
-          "endLine": 268,
+          "line": 262,
+          "endLine": 269,
           "name": "hideOrcTusksIfNonOrc"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 270,
-          "endLine": 313,
+          "line": 271,
+          "endLine": 314,
           "name": "computeAvatarStatureScale"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 315,
-          "endLine": 422,
+          "line": 316,
+          "endLine": 421,
           "name": "applyMorphStateToRoot"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 424,
-          "endLine": 438,
+          "line": 423,
+          "endLine": 437,
           "name": "applyFacePresetWeightsToMesh"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 440,
-          "endLine": 472,
+          "line": 439,
+          "endLine": 471,
           "name": "applyViewportOutfitVisibilityToRoot"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 474,
-          "endLine": 501,
+          "line": 473,
+          "endLine": 500,
           "name": "resolveHumanoidBones"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 490,
-          "endLine": 491,
+          "line": 489,
+          "endLine": 490,
           "name": "pick"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-model-helpers.ts",
-          "line": 503,
-          "endLine": 534,
+          "line": 502,
+          "endLine": 533,
           "name": "applyStudioLookProfileHelper"
         },
         {
@@ -34338,19 +34350,19 @@
         {
           "path": "src/infrastructure/character/avatar/rig-analyzer.ts",
           "line": 25,
-          "endLine": 40,
+          "endLine": 42,
           "name": "deriveAnchors"
         },
         {
           "path": "src/infrastructure/character/avatar/rig-analyzer.ts",
-          "line": 45,
-          "endLine": 52,
+          "line": 47,
+          "endLine": 54,
           "name": "isPriorityMorphTarget"
         },
         {
           "path": "src/infrastructure/character/avatar/rig-analyzer.ts",
-          "line": 54,
-          "endLine": 220,
+          "line": 56,
+          "endLine": 222,
           "name": "analyzeAvatarRigFromObject3D"
         },
         {
@@ -34409,74 +34421,74 @@
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 171,
-          "endLine": 182,
+          "line": 168,
+          "endLine": 179,
           "name": "resolveModularBodyVariantFromModelUrl"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 184,
-          "endLine": 189,
+          "line": 181,
+          "endLine": 186,
           "name": "hasModular3dAsset"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 191,
-          "endLine": 269,
+          "line": 188,
+          "endLine": 266,
           "name": "resolveModularTraitAssetSpec"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 271,
-          "endLine": 284,
+          "line": 268,
+          "endLine": 281,
           "name": "resolveModularHornAssetSpec"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 294,
-          "endLine": 314,
+          "line": 292,
+          "endLine": 312,
           "name": "resolveModularWardrobePieceSpec"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 316,
-          "endLine": 326,
+          "line": 314,
+          "endLine": 324,
           "name": "resolveModularTraitGlbUrl"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 332,
-          "endLine": 372,
+          "line": 330,
+          "endLine": 370,
           "name": "resolveInventoryArmorOutfitId"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 374,
-          "endLine": 405,
+          "line": 372,
+          "endLine": 403,
           "name": "listAllShippedModularAssetSpecs"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 407,
-          "endLine": 414,
+          "line": 405,
+          "endLine": 412,
           "name": "toTraitAssetKey"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 416,
-          "endLine": 425,
+          "line": 414,
+          "endLine": 423,
           "name": "parseTraitAssetKey"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 429,
-          "endLine": 433,
+          "line": 427,
+          "endLine": 431,
           "name": "resolveTraitThumbnailUrl"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 435,
-          "endLine": 440,
+          "line": 433,
+          "endLine": 438,
           "name": "resolveTraitDisplayName"
         },
         {
@@ -35727,20 +35739,36 @@
         "baselineSha": "3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248",
         "sourceFiles": [
           {
+            "path": "src/domains/character/avatar/base-body-contract.ts",
+            "sha256": "d2715d053f03ebe68a72cc2c96ce3911af07d11ee82d09f58d9eaeb8c4234333"
+          },
+          {
             "path": "src/domains/character/avatar/creator-style-catalog.ts",
             "sha256": "4bb6a399f518a7b4c8e9debe954f18428ac612a3ccebf71987aab729c0c07a37"
           },
           {
             "path": "src/domains/character/avatar/creator-style-contract.ts",
-            "sha256": "7638d5eaec2a8dbd79530e5ce660282b3b3a85dd9f6dc4e64cb606f11e2cb6f4"
+            "sha256": "24747032a4fbf250ed426b1fcd8b6ee0580d535c4249678d11a0500569324076"
+          },
+          {
+            "path": "src/domains/character/avatar/equipment-visual-contract.ts",
+            "sha256": "b9f93ce6a4f06d38ae5075eab2de15ce7c5bb2b70ffeb652c12d57f0c307ca90"
           },
           {
             "path": "src/domains/character/avatar/face-anchor-contract.ts",
             "sha256": "e302f0b6ab5827217a8bd30aa0a77fa8b0147c429b32a48b15c312f4cd778b5a"
           },
           {
+            "path": "src/domains/character/avatar/fit-range-contract.ts",
+            "sha256": "a81ded1d49b3b35da6e0efe4f68bf3c4bbc822d382612da141741734fb622775"
+          },
+          {
+            "path": "src/domains/character/avatar/inventory-avatar-bridge.ts",
+            "sha256": "deaec5465820b53ba621657ce82a659d0c662badef0e522ffdacd32f1cd7cf26"
+          },
+          {
             "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
-            "sha256": "d5092330132063913d5d7a3a6427d617623d9a636f63307bf42dbcd85f6cf887"
+            "sha256": "7dc2c0aca6d63d7af5034dc8e96386b0bcbe48b1e776122f579a7257c51a0772"
           },
           {
             "path": "src/domains/character/avatar/morph-contract.ts",
@@ -35755,6 +35783,10 @@
             "sha256": "620a108c2b0ecbf63ba885d593690065bf00e2e1ec72cb18830f6b39653ee455"
           },
           {
+            "path": "src/domains/character/avatar/rig-contract.ts",
+            "sha256": "8fdf89af0d124517928f96b037d865833c2636911cc67590fa684a5a3104bcbb"
+          },
+          {
             "path": "src/domains/character/domain/character.entity.ts",
             "sha256": "2c6031358c3628cb43a7d2b1c26937a2b09751e5f1b88942c545a14459a8e0e4"
           },
@@ -35764,15 +35796,19 @@
           },
           {
             "path": "src/domains/character/inventory-v2/catalog.ts",
-            "sha256": "f909f58dcb7c831a3626c74e51fa16ce9d4c8c118ac8b8b9ec3b7385cb1df31d"
+            "sha256": "9f5ecd6bd28dfbf8e8c32d524d3b591e4e2c0c2b77c421af20ac6568b590ecee"
           },
           {
             "path": "src/domains/character/inventory-v2/core-catalog.ts",
-            "sha256": "d3822381e8fdc3a4cee8dccdd2202fd9d1124d76e4cec1bac4f270b26e7c12ed"
+            "sha256": "9af9481e0768ba85b95aad21926f1ac132e461fcf43b0a00dea9fe1ef300452b"
+          },
+          {
+            "path": "src/domains/character/inventory-v2/hero-modular-catalog.ts",
+            "sha256": "4dcc4d8d2337aa022f2021f115be6e34f2092ae7aca0e964cf89d8b12d98e83b"
           },
           {
             "path": "src/domains/character/inventory-v2/index.ts",
-            "sha256": "893781b8449f0db869c064c184d56c6d412aefae61c122645cddae2d19673ba0"
+            "sha256": "bc9557ec3599455023edad3176b989c8fa945be4e3a8efba63b6a8ad9daa215b"
           },
           {
             "path": "src/domains/character/inventory-v2/migrate-legacy.ts",
@@ -35784,7 +35820,7 @@
           },
           {
             "path": "src/domains/character/inventory-v2/primitives.ts",
-            "sha256": "7fd8dd5bddc63580ede1b8e0d6c89c146531ba7751128b664bf731c405343c86"
+            "sha256": "7b86d9aadbc7c89dca6633dce3ad034d6981193b0000de644a1b99942af52143"
           },
           {
             "path": "src/domains/character/inventory-v2/state.ts",
@@ -35792,11 +35828,11 @@
           },
           {
             "path": "src/domains/character/inventory-v2/types.ts",
-            "sha256": "ac4780f56499b209346e1be76ed06c1a81bbbc78843ff5d74a9bd96f83fc8643"
+            "sha256": "24e3be0b0c5937966984f8585686c09dc93767e7c00fc4af24f0b0377b972cd5"
           },
           {
             "path": "src/domains/character/inventory-v2/validation.ts",
-            "sha256": "d893ca4d051be6075a44e42b6be1bba2d72366bdac267b5625b723a39318609f"
+            "sha256": "c957e5604d56af5dd287adc1b061168ec6715131ea5c0fdf56489df0d122061b"
           },
           {
             "path": "src/domains/items/assets.ts",
@@ -35828,7 +35864,7 @@
           },
           {
             "path": "src/domains/items/normalize.ts",
-            "sha256": "4b26c5ec71b9c3c2d1186004b6a4e7d1d09a48e078447e7b8815d2e5bf908909"
+            "sha256": "a744b1c59a69bb830df9ef59d27c383eeeaccf1849def7c6619228657e8e436a"
           },
           {
             "path": "src/domains/items/pack.ts",
@@ -35848,7 +35884,7 @@
           },
           {
             "path": "src/domains/items/packs/core-snapshots.ts",
-            "sha256": "440e4fe239eedb982555c2e4aa82ea45ae3d687cb26e057516c1b36feccbc19e"
+            "sha256": "780e826ef426caab88f9efbf625b66ff46e2fee910a77b6a75ed5c9eca9f9107"
           },
           {
             "path": "src/domains/items/packs/fantasy-basic.ts",
@@ -36012,7 +36048,7 @@
           },
           {
             "path": "src/infrastructure/inventory/item-catalog-service.ts",
-            "sha256": "d4dd71a5bad8a8599c7f239d6f84bce2d52f795b8ca30073f6d69a69d1bef9a5"
+            "sha256": "736b6c08aba7a76c02cf2528f108d3faa718c0a962e6c21e5377c072db010f32"
           },
           {
             "path": "src/infrastructure/inventory/item-catalog.persistence.ts",
@@ -36112,7 +36148,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-inventory.json",
-      "sourceContractSha256": "52fe7de018250925085ae13b9f957c3c973fce002362aa22a23087197e9d34a7",
+      "sourceContractSha256": "1151842015170175e203753adf3f1e11e54b4a60caf8d666c57f1b119dc7b1a5",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -36140,16 +36176,16 @@
           "kind": "auth-helper",
           "name": null,
           "path": "src/infrastructure/inventory/item-catalog-service.ts",
-          "line": 403,
-          "endLine": 403,
+          "line": 407,
+          "endLine": 407,
           "resolution": "dynamic-expression",
           "expression": "getAuthenticatedUserId()",
           "chain": "getAuthenticatedUserId()",
           "arguments": [],
           "enclosingOperation": {
             "path": "src/infrastructure/inventory/item-catalog-service.ts",
-            "line": 390,
-            "endLine": 421,
+            "line": 394,
+            "endLine": 425,
             "text": "export async function assertWritableInventoryV2(\n  state: unknown,\n  characterId: string | null,\n): Promise<InventoryState> {\n  assertHost();\n  if (!isInventoryV2State(state)) {\n    throw new Error('Inventar-Zustand ist ungültig.');\n  }\n  const definitionIds = new Set(\n    Object.values(state.instances).map((instance) => instance.definitionId),\n  );\n  if (definitionIds.size === 0) return state;\n\n  const userId = await getAuthenticatedUserId();\n  const effectiveWorldProfileId = characterId\n    ? await resolveEffectiveWorldProfileId(characterId)\n    : null;\n  const catalog = await listCatalogRecordsForEffectiveWorld(effectiveWorldProfileId, userId);\n  const visible = new Set(catalog.map((record) => record.definition.id));\n  // Builtin-standard ids resolve locally (#137/#143). Owned pack instances must\n  // remain writable after the world excludes them from the add-catalog.\n  const missing = [...definitionIds].filter((id) => {\n    if (visible.has(id)) return false;\n    return getBuiltinStandardDefinition(id) === undefined;\n  });\n  if (missing.length > 0) {\n    throw new Error(\n      `Unbekannte oder nicht sichtbare Gegenstandsdefinitionen: ${missing.slice(0, 5).join(', ')}`,\n    );\n  }\n  return state;\n}"
           }
         }
@@ -36225,16 +36261,16 @@
           "kind": "auth-helper",
           "name": null,
           "path": "src/infrastructure/inventory/item-catalog-service.ts",
-          "line": 403,
-          "endLine": 403,
+          "line": 407,
+          "endLine": 407,
           "resolution": "dynamic-expression",
           "expression": "getAuthenticatedUserId()",
           "chain": "getAuthenticatedUserId()",
           "arguments": [],
           "enclosingOperation": {
             "path": "src/infrastructure/inventory/item-catalog-service.ts",
-            "line": 390,
-            "endLine": 421,
+            "line": 394,
+            "endLine": 425,
             "text": "export async function assertWritableInventoryV2(\n  state: unknown,\n  characterId: string | null,\n): Promise<InventoryState> {\n  assertHost();\n  if (!isInventoryV2State(state)) {\n    throw new Error('Inventar-Zustand ist ungültig.');\n  }\n  const definitionIds = new Set(\n    Object.values(state.instances).map((instance) => instance.definitionId),\n  );\n  if (definitionIds.size === 0) return state;\n\n  const userId = await getAuthenticatedUserId();\n  const effectiveWorldProfileId = characterId\n    ? await resolveEffectiveWorldProfileId(characterId)\n    : null;\n  const catalog = await listCatalogRecordsForEffectiveWorld(effectiveWorldProfileId, userId);\n  const visible = new Set(catalog.map((record) => record.definition.id));\n  // Builtin-standard ids resolve locally (#137/#143). Owned pack instances must\n  // remain writable after the world excludes them from the add-catalog.\n  const missing = [...definitionIds].filter((id) => {\n    if (visible.has(id)) return false;\n    return getBuiltinStandardDefinition(id) === undefined;\n  });\n  if (missing.length > 0) {\n    throw new Error(\n      `Unbekannte oder nicht sichtbare Gegenstandsdefinitionen: ${missing.slice(0, 5).join(', ')}`,\n    );\n  }\n  return state;\n}"
           }
         },
@@ -36355,128 +36391,128 @@
         },
         {
           "path": "src/infrastructure/inventory/item-catalog-service.ts",
-          "line": 55,
-          "endLine": 59,
+          "line": 57,
+          "endLine": 61,
           "name": "assertHost"
         },
         {
           "path": "src/infrastructure/inventory/item-catalog-service.ts",
-          "line": 61,
-          "endLine": 63,
+          "line": 63,
+          "endLine": 65,
           "name": "isRecord"
         },
         {
           "path": "src/infrastructure/inventory/item-catalog-service.ts",
-          "line": 66,
-          "endLine": 94,
+          "line": 68,
+          "endLine": 96,
           "name": "mapHostLibraryItemRecord"
         },
         {
           "path": "src/infrastructure/inventory/item-catalog-service.ts",
-          "line": 97,
-          "endLine": 104,
+          "line": 99,
+          "endLine": 106,
           "name": "withCatalogPublicId"
         },
         {
           "path": "src/infrastructure/inventory/item-catalog-service.ts",
-          "line": 106,
-          "endLine": 117,
+          "line": 108,
+          "endLine": 119,
           "name": "fetchHostItemRecords"
         },
         {
           "path": "src/infrastructure/inventory/item-catalog-service.ts",
-          "line": 123,
-          "endLine": 156,
+          "line": 125,
+          "endLine": 158,
           "name": "resolveEffectiveWorldProfileId"
         },
         {
           "path": "src/infrastructure/inventory/item-catalog-service.ts",
-          "line": 158,
-          "endLine": 168,
+          "line": 160,
+          "endLine": 170,
           "name": "listCatalogRecordsForEffectiveWorld"
         },
         {
           "path": "src/infrastructure/inventory/item-catalog-service.ts",
-          "line": 182,
-          "endLine": 241,
+          "line": 184,
+          "endLine": 245,
           "name": "loadCharacterItemCatalog"
         },
         {
           "path": "src/infrastructure/inventory/item-catalog-service.ts",
-          "line": 213,
-          "endLine": 220,
+          "line": 215,
+          "endLine": 224,
           "name": "resolveDefinition"
         },
         {
           "path": "src/infrastructure/inventory/item-catalog-service.ts",
-          "line": 232,
-          "endLine": 233,
+          "line": 236,
+          "endLine": 237,
           "name": "lookup"
         },
         {
           "path": "src/infrastructure/inventory/item-catalog-service.ts",
-          "line": 243,
-          "endLine": 265,
+          "line": 247,
+          "endLine": 269,
           "name": "loadLibraryItemCatalog"
         },
         {
           "path": "src/infrastructure/inventory/item-catalog-service.ts",
-          "line": 267,
-          "endLine": 279,
+          "line": 271,
+          "endLine": 283,
           "name": "loadWorldProfileItemCatalog"
         },
         {
           "path": "src/infrastructure/inventory/item-catalog-service.ts",
-          "line": 281,
-          "endLine": 294,
+          "line": 285,
+          "endLine": 298,
           "name": "getItemDefinitionById"
         },
         {
           "path": "src/infrastructure/inventory/item-catalog-service.ts",
-          "line": 296,
-          "endLine": 312,
+          "line": 300,
+          "endLine": 316,
           "name": "createHostCatalogDefinition"
         },
         {
           "path": "src/infrastructure/inventory/item-catalog-service.ts",
-          "line": 314,
-          "endLine": 319,
+          "line": 318,
+          "endLine": 323,
           "name": "createPersonalDefinition"
         },
         {
           "path": "src/infrastructure/inventory/item-catalog-service.ts",
-          "line": 321,
-          "endLine": 327,
+          "line": 325,
+          "endLine": 331,
           "name": "createWorldDefinition"
         },
         {
           "path": "src/infrastructure/inventory/item-catalog-service.ts",
-          "line": 329,
-          "endLine": 346,
+          "line": 333,
+          "endLine": 350,
           "name": "updateDefinition"
         },
         {
           "path": "src/infrastructure/inventory/item-catalog-service.ts",
-          "line": 348,
-          "endLine": 354,
+          "line": 352,
+          "endLine": 358,
           "name": "archiveDefinition"
         },
         {
           "path": "src/infrastructure/inventory/item-catalog-service.ts",
-          "line": 356,
-          "endLine": 362,
+          "line": 360,
+          "endLine": 366,
           "name": "restoreDefinition"
         },
         {
           "path": "src/infrastructure/inventory/item-catalog-service.ts",
-          "line": 364,
-          "endLine": 384,
+          "line": 368,
+          "endLine": 388,
           "name": "forkDefinition"
         },
         {
           "path": "src/infrastructure/inventory/item-catalog-service.ts",
-          "line": 390,
-          "endLine": 421,
+          "line": 394,
+          "endLine": 425,
           "name": "assertWritableInventoryV2"
         },
         {
@@ -37719,20 +37755,36 @@
         "baselineSha": "3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248",
         "sourceFiles": [
           {
+            "path": "src/domains/character/avatar/base-body-contract.ts",
+            "sha256": "d2715d053f03ebe68a72cc2c96ce3911af07d11ee82d09f58d9eaeb8c4234333"
+          },
+          {
             "path": "src/domains/character/avatar/creator-style-catalog.ts",
             "sha256": "4bb6a399f518a7b4c8e9debe954f18428ac612a3ccebf71987aab729c0c07a37"
           },
           {
             "path": "src/domains/character/avatar/creator-style-contract.ts",
-            "sha256": "7638d5eaec2a8dbd79530e5ce660282b3b3a85dd9f6dc4e64cb606f11e2cb6f4"
+            "sha256": "24747032a4fbf250ed426b1fcd8b6ee0580d535c4249678d11a0500569324076"
+          },
+          {
+            "path": "src/domains/character/avatar/equipment-visual-contract.ts",
+            "sha256": "b9f93ce6a4f06d38ae5075eab2de15ce7c5bb2b70ffeb652c12d57f0c307ca90"
           },
           {
             "path": "src/domains/character/avatar/face-anchor-contract.ts",
             "sha256": "e302f0b6ab5827217a8bd30aa0a77fa8b0147c429b32a48b15c312f4cd778b5a"
           },
           {
+            "path": "src/domains/character/avatar/fit-range-contract.ts",
+            "sha256": "a81ded1d49b3b35da6e0efe4f68bf3c4bbc822d382612da141741734fb622775"
+          },
+          {
+            "path": "src/domains/character/avatar/inventory-avatar-bridge.ts",
+            "sha256": "deaec5465820b53ba621657ce82a659d0c662badef0e522ffdacd32f1cd7cf26"
+          },
+          {
             "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
-            "sha256": "d5092330132063913d5d7a3a6427d617623d9a636f63307bf42dbcd85f6cf887"
+            "sha256": "7dc2c0aca6d63d7af5034dc8e96386b0bcbe48b1e776122f579a7257c51a0772"
           },
           {
             "path": "src/domains/character/avatar/morph-contract.ts",
@@ -37747,8 +37799,132 @@
             "sha256": "620a108c2b0ecbf63ba885d593690065bf00e2e1ec72cb18830f6b39653ee455"
           },
           {
+            "path": "src/domains/character/avatar/rig-contract.ts",
+            "sha256": "8fdf89af0d124517928f96b037d865833c2636911cc67590fa684a5a3104bcbb"
+          },
+          {
             "path": "src/domains/character/domain/character.entity.ts",
             "sha256": "2c6031358c3628cb43a7d2b1c26937a2b09751e5f1b88942c545a14459a8e0e4"
+          },
+          {
+            "path": "src/domains/character/inventory-v2/catalog.ts",
+            "sha256": "9f5ecd6bd28dfbf8e8c32d524d3b591e4e2c0c2b77c421af20ac6568b590ecee"
+          },
+          {
+            "path": "src/domains/character/inventory-v2/core-catalog.ts",
+            "sha256": "9af9481e0768ba85b95aad21926f1ac132e461fcf43b0a00dea9fe1ef300452b"
+          },
+          {
+            "path": "src/domains/character/inventory-v2/hero-modular-catalog.ts",
+            "sha256": "4dcc4d8d2337aa022f2021f115be6e34f2092ae7aca0e964cf89d8b12d98e83b"
+          },
+          {
+            "path": "src/domains/character/inventory-v2/index.ts",
+            "sha256": "bc9557ec3599455023edad3176b989c8fa945be4e3a8efba63b6a8ad9daa215b"
+          },
+          {
+            "path": "src/domains/character/inventory-v2/migrate-legacy.ts",
+            "sha256": "25dbe6979d3f16380078fcedfbe9dc132a93bfece2474b868181a636189bf11c"
+          },
+          {
+            "path": "src/domains/character/inventory-v2/operations.ts",
+            "sha256": "a2e704b8a6c9d0f734d0c2f8db4fd5fcd7f419ddf2468ad7ac210d5c4d5c62d9"
+          },
+          {
+            "path": "src/domains/character/inventory-v2/primitives.ts",
+            "sha256": "7b86d9aadbc7c89dca6633dce3ad034d6981193b0000de644a1b99942af52143"
+          },
+          {
+            "path": "src/domains/character/inventory-v2/state.ts",
+            "sha256": "c78ffa8a34d754fcfa444f587d1ae8457b1cfbbbea8d80e205f5b964b05de775"
+          },
+          {
+            "path": "src/domains/character/inventory-v2/types.ts",
+            "sha256": "24e3be0b0c5937966984f8585686c09dc93767e7c00fc4af24f0b0377b972cd5"
+          },
+          {
+            "path": "src/domains/character/inventory-v2/validation.ts",
+            "sha256": "c957e5604d56af5dd287adc1b061168ec6715131ea5c0fdf56489df0d122061b"
+          },
+          {
+            "path": "src/domains/items/assets.ts",
+            "sha256": "531258cd09a5e29affafb2d52d7154400cd17a19a7e4a0e1f05dffa26461ae24"
+          },
+          {
+            "path": "src/domains/items/definition.ts",
+            "sha256": "e47891149c62504d1ff96fb38e6a86ca26bf2e9a52795b7cd876a66b90c78b4a"
+          },
+          {
+            "path": "src/domains/items/fork.ts",
+            "sha256": "6123d90663a24b1af0dd583a601cb491799137ef4ae894b0e2bf3d5643fb8b76"
+          },
+          {
+            "path": "src/domains/items/icon-assets.ts",
+            "sha256": "afa9813b79e9cbd36e56c0ab1b378a07e055f531cac8091ccdb93f45230c0079"
+          },
+          {
+            "path": "src/domains/items/index.ts",
+            "sha256": "f0bf801bd99a13014598868bcd1def1c03e1a2dcab208f5b7fdb0d8b9bd89b48"
+          },
+          {
+            "path": "src/domains/items/library-query.ts",
+            "sha256": "513d0d38b0531a58c25f9f680f4887f6e667d0594fa2c05bb4908179b34d8f83"
+          },
+          {
+            "path": "src/domains/items/model3d-assets.ts",
+            "sha256": "389043b61b7b9cea94ccc7e2c14a871b6e755d3bf428a205b3a3a278fe5fef2c"
+          },
+          {
+            "path": "src/domains/items/normalize.ts",
+            "sha256": "a744b1c59a69bb830df9ef59d27c383eeeaccf1849def7c6619228657e8e436a"
+          },
+          {
+            "path": "src/domains/items/pack.ts",
+            "sha256": "3214e2a3cbe1db088fb0eaca3d52503911f3c3601c6b01ed08bb75ef2707d975"
+          },
+          {
+            "path": "src/domains/items/packs/build-standard-item.ts",
+            "sha256": "1c2654f0e7980b409762995fe9025649f9cc2bd5324df3a6d50dd4642bdfe569"
+          },
+          {
+            "path": "src/domains/items/packs/contemporary-basic.ts",
+            "sha256": "c72535324491133bc1331abd5fb050d6c328f2177976b8d76f39b2438118f1c1"
+          },
+          {
+            "path": "src/domains/items/packs/context-packs.ts",
+            "sha256": "768e1cf834ea03ecb0b6b3e2335da8e4356682da34bf045df5ba18a1dd9df6fb"
+          },
+          {
+            "path": "src/domains/items/packs/core-snapshots.ts",
+            "sha256": "780e826ef426caab88f9efbf625b66ff46e2fee910a77b6a75ed5c9eca9f9107"
+          },
+          {
+            "path": "src/domains/items/packs/fantasy-basic.ts",
+            "sha256": "0d18e6a46d5d0603b66eade2eaa92f56a0531ad0e71dc1361bfca6cb4f507c2a"
+          },
+          {
+            "path": "src/domains/items/packs/index.ts",
+            "sha256": "d851952181c448d93ac61a51e2f4d02d89253447ef74ca93ff1048590bfff43d"
+          },
+          {
+            "path": "src/domains/items/packs/scifi-basic.ts",
+            "sha256": "6bfed5584dfaabcbc1ce6c323ebd6d9ababc286e9a94d77106c8355667379333"
+          },
+          {
+            "path": "src/domains/items/payload.ts",
+            "sha256": "cca377861fecbee054a248d6df16baa630a1cedc496fac0fd34b0dc58e575efc"
+          },
+          {
+            "path": "src/domains/items/taxonomy.ts",
+            "sha256": "fa58dde95e4f9fa424244137f845ee4dbf8ae77d3e4e3ec1d114b74b1debc54a"
+          },
+          {
+            "path": "src/domains/items/validate.ts",
+            "sha256": "3ad0170cce5d6cd27889eecf9752c707c19680e28ccdf493d71851bffbab4524"
+          },
+          {
+            "path": "src/domains/items/world-catalog.ts",
+            "sha256": "fc39966cc6290f6c59bfdef799cd9e972e7799978299b8fe83a6a8b4b1162941"
           },
           {
             "path": "src/domains/npc-creature/contracts.ts",
@@ -37845,6 +38021,30 @@
           {
             "path": "src/domains/rules/sagatree/character-creation/index.ts",
             "sha256": "9e032fe110c4665ec6744e0750d07c57a5d6b083fb292b2bd6441e21db7cdb07"
+          },
+          {
+            "path": "src/domains/rules/sagatree/items/carry-capacity.ts",
+            "sha256": "1ea1910d07cbfcbbe5373a78a9256e79a746273f16a3c2e2e82693f1a17037df"
+          },
+          {
+            "path": "src/domains/rules/sagatree/items/index.ts",
+            "sha256": "ab296a0e5462aecb9c94a1e5b530a1afac2b1556d793c09eab631cad6bd62822"
+          },
+          {
+            "path": "src/domains/rules/sagatree/items/resource-affordability.ts",
+            "sha256": "ed42c8faa66a711bd8c7be240df38530bb2d02fff435d1f3aa200538f9388a09"
+          },
+          {
+            "path": "src/domains/rules/sagatree/items/tool-rules.ts",
+            "sha256": "3026c3797388370309b0ea33d1366969abc05b803654cf99c68c4eff42832f18"
+          },
+          {
+            "path": "src/domains/rules/sagatree/items/types.ts",
+            "sha256": "af76e6a5ebcec4a5e8acc3d3fd6461abfe083065c025080ef0b2ca851fdc6ff2"
+          },
+          {
+            "path": "src/domains/rules/sagatree/items/validators.ts",
+            "sha256": "257732bceab776a0afc34f01340eb7e47a94b5c9d984ebf3fff8e0bb7c8ff543"
           },
           {
             "path": "src/domains/rules/sagatree/npc-creature-power/benchmarks.ts",
@@ -37948,7 +38148,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-npc-creature.json",
-      "sourceContractSha256": "fdd76094d70d83f4e6b7b12cdc59b075ec337a904e56ea8ab1c5b06e3e2bbbe8",
+      "sourceContractSha256": "64d4483199b5bd75f1c57e571dd5982d07188b3e2595f395260648bc7623cb4a",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -40656,7 +40856,7 @@
         "sourceFiles": [
           {
             "path": "src/domains/character/inventory-v2/primitives.ts",
-            "sha256": "7fd8dd5bddc63580ede1b8e0d6c89c146531ba7751128b664bf731c405343c86"
+            "sha256": "7b86d9aadbc7c89dca6633dce3ad034d6981193b0000de644a1b99942af52143"
           },
           {
             "path": "src/domains/items/definition.ts",
@@ -40680,7 +40880,7 @@
           },
           {
             "path": "src/domains/items/packs/core-snapshots.ts",
-            "sha256": "440e4fe239eedb982555c2e4aa82ea45ae3d687cb26e057516c1b36feccbc19e"
+            "sha256": "780e826ef426caab88f9efbf625b66ff46e2fee910a77b6a75ed5c9eca9f9107"
           },
           {
             "path": "src/domains/items/packs/fantasy-basic.ts",
@@ -41932,7 +42132,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "586ae04c8e6fe6e16db9109c264c9dc26b5ff28a0b564dae45b3cb80800636cf",
+      "sourceContractSha256": "9505096c4489c0a88a0cc143bb289b4a51798ffb86b63112c3ece8b79302715e",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

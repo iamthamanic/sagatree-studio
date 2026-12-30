@@ -304,8 +304,48 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
                 const invSchema = Number(storedRaw.inventory_schema_version ?? 0);
                 const sheetHasInvV2 =
                   isRecord(parsed.inventory_v2) && isRecord(parsed.inventory_v2.instances);
+                const existingInvObj = isRecord(parsed.inventory_v2) ? parsed.inventory_v2 : undefined;
+                const existingEqEmpty =
+                  !existingInvObj ||
+                  !isRecord(existingInvObj.equipment) ||
+                  Object.keys(existingInvObj.equipment).length === 0;
+                const existingContainersEmpty =
+                  !existingInvObj ||
+                  !isRecord(existingInvObj.containers) ||
+                  Object.keys(existingInvObj.containers).length === 0;
+                const existingOverflowEmpty =
+                  !existingInvObj ||
+                  !Array.isArray(existingInvObj.legacyOverflow) ||
+                  existingInvObj.legacyOverflow.length === 0;
+                const existingInvPrefix = ch.id.replace('tc-ch-', '').split('-')[0] + '-item-';
+                const matchesUnmodifiedPreS3StarterSet = (() => {
+                  if (!heroBundle || !existingInvObj || !isRecord(existingInvObj.instances)) return false;
+                  const equippedIds = new Set(Object.values(heroBundle.inventoryV2.equipment));
+                  const expectedUnmod = Object.values(heroBundle.inventoryV2.instances).filter(
+                    (inst) => inst.instanceId.startsWith(existingInvPrefix) && !equippedIds.has(inst.instanceId),
+                  );
+                  const actualEntries = Object.entries(existingInvObj.instances);
+                  if (expectedUnmod.length < 1 || actualEntries.length !== expectedUnmod.length) return false;
+                  const expectedById = new Map(expectedUnmod.map((inst) => [inst.instanceId, inst]));
+                  return actualEntries.every(([id, raw]) => {
+                    const exp = expectedById.get(id);
+                    if (!exp || !isRecord(raw)) return false;
+                    return (
+                      raw.instanceId === exp.instanceId &&
+                      raw.definitionId === exp.definitionId &&
+                      raw.quantity === 1 &&
+                      raw.customName === exp.customName
+                    );
+                  });
+                })();
                 const shouldSeedInv =
-                  Boolean(heroBundle) && invSchema < 2 && invColumnEmpty && !sheetHasInvV2;
+                  Boolean(heroBundle) &&
+                  ((invSchema < 2 && invColumnEmpty && !sheetHasInvV2) ||
+                    (needsAvatarBackfill &&
+                      existingEqEmpty &&
+                      existingContainersEmpty &&
+                      existingOverflowEmpty &&
+                      matchesUnmodifiedPreS3StarterSet));
 
                 if (needsAvatarBackfill || needsSheetBackfill || shouldSeedInv) {
                   const nextSheet: Record<string, unknown> = {
