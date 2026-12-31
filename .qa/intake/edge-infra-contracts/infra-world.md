@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `66d2dd2865580a49f6acff504ccd5f6c7b89114b044d804f5a0b30b179ba9520`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `5f74bc1f82f11f01f1cf853a3e9e66a4ea100a89739a253f8f37939315342293`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -27122,6 +27122,9 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/solavis-engine/body-hide-mask.ts` | `10273f914efe67a5be72c4d30b6bd26c3cb342e0999731aea894c9f62dae408e` |
 | `src/infrastructure/solavis-engine/canvas-mask-compositor.ts` | `5a6460b61ae4f94b41a101f45077a9f9fa0d33a2ef01f0a641ce2178def26bb1` |
 | `src/infrastructure/solavis-engine/character-lod.ts` | `adadaf398c16468564993a360a25b9be57636127711d8a5cf81c3d6d1771e178` |
+| `src/infrastructure/solavis-engine/cloth-capsule-colliders.ts` | `90af3361a99f5cc859f47d7b02cb20c1332df0675c9c5e16d8e09921ea8b2e4b` |
+| `src/infrastructure/solavis-engine/cloth-xpbd-solver.ts` | `8dedf5144f55375c4c33dd1c3fd050c29911198a7b419a55535dcc506ad6c73c` |
+| `src/infrastructure/solavis-engine/cloth-xpbd-topology.ts` | `d8e6bfc601f1397c686c04a024b44dadc492b47176c8872386adce702fe3452a` |
 | `src/infrastructure/solavis-engine/cloud-shadows.ts` | `919a10bd4ef32560068791689bfa97794451dc837d96d8132e6f6fbbaa9cf152` |
 | `src/infrastructure/solavis-engine/director.ts` | `9b98009252b32aca54db7669ab538493d6476df01abd08ebf1c842d0095f1671` |
 | `src/infrastructure/solavis-engine/dynamic-resolution.ts` | `a73782e93ecfcab9d4ebdc0f4c50de136124dc2e8a0d65eb6f5274634a33c721` |
@@ -27131,7 +27134,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/solavis-engine/ibl.ts` | `46eea1dace144237097514f14aef5c75159e4cbbb35d10b6cc8ad11c63a9b9d7` |
 | `src/infrastructure/solavis-engine/impostor-shaders.ts` | `0a8cab134f281c7f45a2e78baf3cfa1a7f105d07ca0d23a10ea100e2a663d7cd` |
 | `src/infrastructure/solavis-engine/impostor.ts` | `8c55cb1671c142c68231f21a52f165bc2cd8d314441c59ae1faf8e940c19cde6` |
-| `src/infrastructure/solavis-engine/index.ts` | `165f75a4cf24882e7053790026732e782303071116a6c92ef10fa4fa7b6d025c` |
+| `src/infrastructure/solavis-engine/index.ts` | `52e385269c787959323ef1ad51eb1c84ab07b9526f8b433c1f8a302b26b7685b` |
 | `src/infrastructure/solavis-engine/moods.ts` | `3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621` |
 | `src/infrastructure/solavis-engine/outline.ts` | `2e2b671d43bef02b1877e52bf3a947448dd43629f6537251b031fd4739f1a47b` |
 | `src/infrastructure/solavis-engine/pbr.ts` | `4237e1d60acf9f86b497526de1d0f1288b47d8684350fdd441dda12d50fd6f8a` |

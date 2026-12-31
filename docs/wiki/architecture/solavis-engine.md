@@ -1,6 +1,6 @@
 ---
 title: Solavis Engine (Web 3D Core)
-updated: 2026-12-29
+updated: 2026-12-31
 status: active
 sources:
   - docs/architecture/solavis-engine.md
@@ -14,6 +14,7 @@ sources:
   - scripts/solavis-06-soft-toon-outline.self-test.mjs
   - scripts/solavis-07-graphics-building-blocks.self-test.mjs
   - scripts/solavis-07-world-core.self-test.mjs
+  - scripts/solavis-cloth-physics.self-test.mjs
   - Issue #1461
   - Issue #1462
   - Issue #1464
@@ -47,6 +48,9 @@ sources:
 - `director.ts` — `SolavisDirector` & 5 camera presets (`establishing`, `speaker_closeup`, `over_the_shoulder`, `reveal_zoom`, `overview`), hard auto-reframe throttle (`<= 1 / 4000 ms`), speech lock, manual override (`IV-08`), `prefersReducedMotion` instant cut.
 - `stage.ts` — `SolavisStage` Dual-Output (`preview` vs `program`), Fog of Imagination & Progressive Reveals `L0`–`L5` (`<= 900 ms`, `IV-12`), focus budget `1` primary + `2` secondary (`IV-06`), fail-closed `IV-07` secret stripping across GM Screen, `DirectorControlRoomScreen`, `PlayerLiveScreen`, and `ViewerLiveScreen`.
 - `actors.ts` — `SolavisSocialGazeController`, `SolavisAudioLipSyncController` (yields to LiveAct webcam), `resolveSolavisSecondaryMotionEnabled`, `solveSolavisTwoBoneIk`, and unified `SolavisActorRigController` (`pc` / `npc` / `creature`).
+- `cloth-capsule-colliders.ts` — Zero-alloc humanoid capsule collider rig (`SolavisClothCapsuleRig`, `SOLAVIS_HUMANOID_CLOTH_CAPSULE_SPECS`, 13 stature-scaled capsules spanning 15 named bones of the 55-bone VRM-1.0 rig incl. knee spheres, `projectPointOutsideCapsule`, `computeCapsulePenetrationDepth`) for `#1588`.
+- `cloth-xpbd-topology.ts` — Internal reduced handle-cage & constraint builder (`buildSolavisClothHandleTopology`, `sanitizeMaxSimHandles`, position welding for UV seams, boundary-pin-inclusive top-3 transfer, dynamic `edgeKey` stride) for `#1588`.
+- `cloth-xpbd-solver.ts` — Hybrid Anim-Mesh + XPBD Handle-Cage cloth solver (`SolavisHybridClothSolver`, `extractSolavisClothMaxDistanceMask`, `resolveSolavisClothTierMode`, `Max Distance = 0` exact `0 mm` drift, O(1) Backstop sphere, Distance/Bending/Tether constraints, Anim Drive, `SkinnedMesh` bindMatrix/world-to-local displacement & normal skinning, teleport reset, `high`/`balanced` XPBD vs `lite` spring + `VRMSpringBone` hook vs `frozen` reduced-motion) for `#1588`.
 - `character-lod.ts` — `SolavisCharacterLodManager` (`LOD0` / `LOD1` / `LOD2`, `evaluateForCamera` + `computeSolavisActorCameraMetrics` with FOV/`actorHeightM` scaling, `NaN` fail-safe to `LOD2`, hysteresis, speaker/focus boost, quality caps `high: 4`, `balanced: 2`, `lite: 1`, shared-material ref-counting, `LOD2 -> LOD1` roughness restore & `reapplyRoot`).
 - `telemetry.ts` — `SolavisFrameTelemetry` ring buffer (skips non-positive/`NaN` frame times, drift-free `avgFrameTimeMs`, `fps`, `maxFrameTimeMs`, `triangles`, `drawCalls`, `textures`, `geometries`, `activeSamples`; requires `preserveRendererInfo: true` on PostFX pipelines).
 - `vfx-pool.ts` — Fixed-capacity `SolavisVfxPool` (`high: 192`, `balanced: 96`, `lite: 0`; `maxActiveEvents: 24`), `mapSagaTreeCoreOutcomeToVfx`, `#21` fracture hook, disabled in `lite` & `prefersReducedMotion`, idempotent `dispose()`.
@@ -75,3 +79,4 @@ All future 3D rendering, lighting/IBL, PostFX, audio, stage/director, mood, char
 - `SOLAVIS-06`: `palworld-overwatch-soft-real` Soft-Toon shading (`soft-toon.ts`), `SkinnedMesh` + morph-target silhouette outline (`outline.ts`), and `hair-material.ts` soft-toon/outline alignment (merged in PR `#1484`, `62b2c7fd1`).
 - `SOLAVIS-07`: Linear-HDR color-grading + diorama tilt-shift, automatic `FXAA` fallback, half-res `GTAOPass`, dynamic resolution scaler, native `CSM` + texel-snapped follow-shadow, procedural cloud shadows & hemispherical octahedral tree impostors for `#1498` (merged in PR `#1499`, `9726e4a11`).
 - `SOLAVIS-07 World Core`: Continental impostor forests (`"The Bubble"`), near-zoom `Focus Rug`, biome/ocean ground-bounce IBL fallback, oblique aerial perspective, terrain scree GLSL helper, live-terrain impostor resampling, forest-bubble roadside outlier exclusion & active wind animation gating (merged in PR `#1503`, `e880756db`).
+- `#1588` (`CC-12 Slice 1`): Hybrid XPBD cloth solver (`cloth-xpbd-solver.ts`) + 55-bone humanoid capsule collider rig (`cloth-capsule-colliders.ts`), `Max Distance` handle-cage (`0 mm` drift on pinned verts), Backstop/Tether/Anim Drive, `lite` `VRMSpringBone` tier fallback & reduced-motion freeze (verified in `scripts/solavis-cloth-physics.self-test.mjs`).
