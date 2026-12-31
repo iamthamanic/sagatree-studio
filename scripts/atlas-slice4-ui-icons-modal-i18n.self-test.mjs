@@ -95,7 +95,7 @@ const enKeys = Object.keys(enMod.editorsEn);
 assert.deepEqual([...deKeys].sort(), [...enKeys].sort(), 'editorsDe and editorsEn must have identical key sets');
 for (const k of [
   'atlas.edit', 'atlas.cityPlan2d', 'atlas.topDown', 'atlas.graphicsBalanced',
-  'atlas.cameraPerspective', 'atlas.sculptRaise', 'atlas.sculptLower',
+  'atlas.cameraWalk', 'atlas.sculptRaise', 'atlas.sculptLower',
   'atlas.sculptSmooth', 'atlas.sculptFlatten', 'atlas.open2dCityPlan', 'atlas.centerIn3dAtlas',
   'atlas.inspector.openInterior', 'atlas.inspector.floorStackTitle', 'atlas.inspector.appearanceTitle',
 ]) {
@@ -106,8 +106,8 @@ for (const k of [
     `Expected translated EN value for ${k} (got identical "${deMod.editorsDe[k]}")`,
   );
 }
-assert.equal(deMod.editorsDe['atlas.cameraDiorama'], 'Übersicht');
-assert.equal(enMod.editorsEn['atlas.cameraDiorama'], 'Overview');
+assert.equal(deMod.editorsDe['atlas.cameraOverview'], 'Übersicht');
+assert.equal(enMod.editorsEn['atlas.cameraOverview'], 'Overview');
 
 console.log(
   `Atlas Slice 4 self-test PASSED: ${slice4Files.length} files within LOC caps, zero lucide-react, ` +
