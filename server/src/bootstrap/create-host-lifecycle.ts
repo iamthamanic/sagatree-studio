@@ -17,6 +17,7 @@ import type { CharacterPorts } from '../modules/character/index.ts';
 import type { InventoryPorts } from '../modules/inventory/index.ts';
 import type { MarketplacePorts } from '../modules/marketplace/index.ts';
 import type { LorekeeperPorts } from '../modules/lorekeeper/index.ts';
+import type { ModsPorts } from '../modules/mods/index.ts';
 import type { SessionInfraPorts } from '../modules/session/session-infra-ports.ts';
 import type { NpcCreaturePorts } from '../modules/npc-creature/index.ts';
 import type { UserProfilePorts } from '../modules/user-profile/index.ts';
@@ -50,6 +51,8 @@ export type HostInstance = {
   readonly marketplace: MarketplacePorts;
   /** Lorekeeper worldbuilding / wiki / graph / chronicle / notes / canvas / quests. */
   readonly lorekeeper: LorekeeperPorts;
+  /** Owner-scoped `.stmod` registry and saga activations (#1550 Phase 1). */
+  readonly mods: ModsPorts;
   /** MIG-311 flat session infra ports for dual-path FE adapter (HTTP cutover → MIG-602). */
   readonly sessionInfra: SessionInfraPorts | null;
   /** MIG-307 NPC/creature definition + instance ports (HTTP cutover → MIG-600). */
