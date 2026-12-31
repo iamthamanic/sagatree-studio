@@ -97,6 +97,18 @@ export class AtlasThreeMultiMapGraph {
     }
     this.lastTerrainSourceKey = '';
   }
+
+  /** In-place GPU sculpt during active drag without disposing chunks or rebaking SDF/AO. */
+  applyLiveTerrainSculptInPlace(
+    source: AtlasWorldHeightfieldSource,
+    dirtyBounds: AtlasWorldTerrainBounds,
+  ): number {
+    return this.worldTerrain.applyLiveSculptInPlace(source, dirtyBounds);
+  }
+
+  setTerrainContourLines(enabled: boolean): void {
+    this.worldTerrain.setContourLinesEnabled(enabled);
+  }
   private lastSiblingSignature = '';
   private lastRootId: string | null = null;
   private authScopeKey = 'w=default|r=gm|s=none';

@@ -1407,7 +1407,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "5c65da90263d879e01ac0d6ae0988c73b8842fe9679617f8419964e14be6394c"
+      "sha256": "165f75a4cf24882e7053790026732e782303071116a6c92ef10fa4fa7b6d025c"
     },
     {
       "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -1480,6 +1480,14 @@
     {
       "path": "src/infrastructure/solavis-engine/world-roads.ts",
       "sha256": "1c64ab8ef13d29f272fb89ba0ccbb2ba513fcb3977836e670d472b9cc1317354"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/world-terrain-contours.ts",
+      "sha256": "ad63c301e36dee50c74eab287161b58bbe4cafa74c7f8c8fcaad551952882268"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/world-terrain-live-sculpt.ts",
+      "sha256": "22e688d79d7eaa2a0c3173a60411b5ecb15d34cc5ceb7eaa7e21ce51e0bf4787"
     },
     {
       "path": "src/infrastructure/solavis-engine/world-terrain-scree.ts",
@@ -10254,6 +10262,30 @@
       "line": 46,
       "endLine": 54,
       "text": "export type SolavisWorldRoadsGroupInput = {\n  readonly roads: readonly SolavisRoadSegmentInput[];\n  readonly bridges: readonly SolavisBridgePlacementInput[];\n  readonly farmlands: readonly SolavisFarmlandPatchInput[];\n  readonly castBridgeShadows: boolean;\n  readonly sampleY: (wx: number, wz: number) => number;\n  readonly cobbleTexture?: THREE.Texture | null;\n  readonly groupName?: string;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisTerrainContourConfig",
+      "path": "src/infrastructure/solavis-engine/world-terrain-contours.ts",
+      "line": 7,
+      "endLine": 14,
+      "text": "export type SolavisTerrainContourConfig = {\n  readonly minorInterval: number;\n  readonly majorInterval: number;\n  readonly minElevation: number;\n  readonly minorOpacity: number;\n  readonly majorOpacity: number;\n  readonly darkLumThreshold: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisTerrainSkirtVertexMeta",
+      "path": "src/infrastructure/solavis-engine/world-terrain-live-sculpt.ts",
+      "line": 8,
+      "endLine": 13,
+      "text": "export type SolavisTerrainSkirtVertexMeta = {\n  readonly srcIdx: number;\n  readonly botIdx: number;\n  readonly drop: number;\n  readonly edgeTint: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisTerrainBoundsXZ",
+      "path": "src/infrastructure/solavis-engine/world-terrain-live-sculpt.ts",
+      "line": 15,
+      "endLine": 20,
+      "text": "export type SolavisTerrainBoundsXZ = {\n  readonly minX: number;\n  readonly maxX: number;\n  readonly minZ: number;\n  readonly maxZ: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",

@@ -77,7 +77,9 @@ export type WorldTerrainSyncContext = {
     fallbackMask: TerrainFallbackMask,
     presetId: AtlasGraphicsPresetId,
     terraConaUniforms?: TerraConaTerrainUniforms,
+    contourLinesUniform?: { value: number },
   ) => THREE.MeshStandardMaterial;
+  readonly contourLinesUniform?: { value: number };
   readonly syncFallbackMasks: () => void;
   readonly dirtyChunkInvalidations: Set<string>;
   dirtyRemeshCount: number;
@@ -126,12 +128,13 @@ export function rebuildWorldTerrainHeightTexture(
     Math.abs(prevBounds.maxZ - bounds.maxZ) <= 1e-3;
   const texExists =
     ctx.heightTex &&
-    ctx.heightTex.image.data instanceof Uint8Array &&
+    ctx.heightTex.image.data instanceof Uint16Array &&
     ctx.heightTex.image.data.length === HEIGHT_TEX_RES * HEIGHT_TEX_RES * 4;
   const data = texExists
-    ? (ctx.heightTex!.image.data as Uint8Array)
-    : new Uint8Array(HEIGHT_TEX_RES * HEIGHT_TEX_RES * 4);
+    ? (ctx.heightTex!.image.data as Uint16Array)
+    : new Uint16Array(HEIGHT_TEX_RES * HEIGHT_TEX_RES * 4);
   const invRange = 1 / (HEIGHT_TEX_MAX - HEIGHT_TEX_MIN);
+  const alphaHalf = THREE.DataUtils.toHalfFloat(1);
   const wantsIncremental = Boolean(texExists && sameBounds && sameWaterLevel && options?.dirtyWorldBounds);
   const dirtyRect = wantsIncremental
     ? worldBoundsToDirtyPixelRect({
@@ -157,10 +160,9 @@ export function rebuildWorldTerrainHeightTexture(
       const wx = bounds.minX + ((c + 0.5) / HEIGHT_TEX_RES) * spanX;
       const h = sample(wx, wz);
       const norm = Math.max(0, Math.min(1, (h - HEIGHT_TEX_MIN) * invRange));
-      const byte = Math.round(norm * 255);
       const off = (r * HEIGHT_TEX_RES + c) * 4;
-      data[off] = byte;
-      data[off + 3] = 255;
+      data[off] = THREE.DataUtils.toHalfFloat(norm);
+      data[off + 3] = alphaHalf;
     }
   }
   ctx.lastBakeStats = bakeWorldHeightTexDerivedChannels({
@@ -183,7 +185,17 @@ export function rebuildWorldTerrainHeightTexture(
     ctx.fallbackHeightBounds.value.set(bounds.minX, bounds.minZ, spanX, spanZ);
     return;
   }
-  const tex = new THREE.DataTexture(data, HEIGHT_TEX_RES, HEIGHT_TEX_RES, THREE.RGBAFormat);
+  if (ctx.heightTex) {
+    ctx.heightTex.dispose();
+    ctx.heightTex = null;
+  }
+  const tex = new THREE.DataTexture(
+    data,
+    HEIGHT_TEX_RES,
+    HEIGHT_TEX_RES,
+    THREE.RGBAFormat,
+    THREE.HalfFloatType,
+  );
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearFilter;
   tex.wrapS = THREE.ClampToEdgeWrapping;
@@ -419,6 +431,7 @@ export function syncWorldTerrainChunks(
           fallbackMask,
           ctx.presetId,
           ctx.terraConaUniforms.active.value > 0.5 ? ctx.terraConaUniforms : undefined,
+          ctx.contourLinesUniform,
         );
         if (enhancedL0 !== baseTerrainMaterial) {
           ctx.cloneRegistry?.register(baseTerrainMaterial, enhancedL0);
