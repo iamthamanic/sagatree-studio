@@ -84,6 +84,7 @@ export type RuntimeSceneSyncContext = {
   readonly worldSources: Map<string, AtlasThreeWorldMapSource>;
   readonly focusTargetMapId: string | null;
   readonly doc: UnifiedCanvasDoc | null;
+  readonly docRevision: number;
   readonly mapScale: AtlasMapScale;
   readonly look: AtlasThreeLook;
   readonly presetId: AtlasGraphicsPresetId;
@@ -221,6 +222,22 @@ function hashSplineRoadsSignature(strokes: readonly import('../../../domains/wor
   return h.toString(16);
 }
 
+export function hasRuntimeSharedWorldTerrain(ctx: {
+  readonly worldMaps: readonly AtlasWorldSceneMapInput[];
+  readonly terraConaEnabled: boolean;
+  readonly mapScale: AtlasMapScale;
+  readonly look: AtlasThreeLook;
+  readonly deepIndoorFocus?: boolean;
+}): boolean {
+  return (
+    ctx.worldMaps.length > 0 ||
+    (ctx.terraConaEnabled &&
+      ctx.mapScale === 'world' &&
+      ctx.look === 'outdoor' &&
+      !ctx.deepIndoorFocus)
+  );
+}
+
 function syncRuntimeCommittedSplineRoads(ctx: RuntimeSceneSyncContext, fallbackWaterLevel: number): void {
   const host = ctx.envRig.committedSplineRoadsHost;
   const visible = Boolean(
@@ -231,7 +248,8 @@ function syncRuntimeCommittedSplineRoads(ctx: RuntimeSceneSyncContext, fallbackW
       !ctx.deepIndoorFocus,
   );
   const splineStrokes = visible && ctx.doc ? ctx.doc.strokes.filter((s) => Boolean(s.roadMeta && s.points.length >= 2)) : [];
-  const terrainRev = ctx.worldMaps.length > 0 ? (ctx.multiMap.worldTerrain.getSource()?.revisionKey ?? '') : '';
+  const hasSharedTerrain = hasRuntimeSharedWorldTerrain(ctx);
+  const terrainRev = hasSharedTerrain ? (ctx.multiMap.worldTerrain.getSource()?.revisionKey ?? '') : '';
   const sig = !visible || splineStrokes.length === 0
     ? 'empty'
     : `${ctx.presetId}|${ctx.activeFloorLevel ?? 'all'}|${terrainRev}|${ctx.doc?.heightfield?.assetRef.version ?? 0}|${hashSplineRoadsSignature(splineStrokes)}`;
@@ -242,7 +260,7 @@ function syncRuntimeCommittedSplineRoads(ctx: RuntimeSceneSyncContext, fallbackW
   }
   host.userData.sig = sig;
   if (sig === 'empty' || !ctx.doc) return;
-  const wtSource = ctx.worldMaps.length > 0 ? ctx.multiMap.worldTerrain.getSource() : null;
+  const wtSource = hasSharedTerrain ? ctx.multiMap.worldTerrain.getSource() : null;
   const hf = ctx.doc.heightfield && !ctx.doc.heightfield.biomeOnly ? ctx.doc.heightfield : null;
   const isTcWorld = ctx.terraConaEnabled && ctx.mapScale === 'world';
   const roadSampleY = wtSource
@@ -279,7 +297,8 @@ function syncRuntimeCommittedStreetProps(ctx: RuntimeSceneSyncContext): void {
   const host = ctx.envRig.committedStreetPropsHost;
   const visible = Boolean(ctx.doc && ctx.mapScale !== 'interior' && ctx.doc.layers.objects !== false && !ctx.deepIndoorFocus);
   const propObjs = visible && ctx.doc ? ctx.doc.objects.filter((o) => Boolean(o.streetPropKind) && !(ctx.isPlayerView && o.secret === true)) : [];
-  const terrainRev = ctx.worldMaps.length > 0 ? (ctx.multiMap.worldTerrain.getSource()?.revisionKey ?? '') : '';
+  const hasSharedTerrain = hasRuntimeSharedWorldTerrain(ctx);
+  const terrainRev = hasSharedTerrain ? (ctx.multiMap.worldTerrain.getSource()?.revisionKey ?? '') : '';
   const isNight = ctx.lightingMode === 'night' || ctx.atmosphereState?.timeOfDay === 'night';
   const sig = !visible || propObjs.length === 0
     ? 'empty'
@@ -291,7 +310,7 @@ function syncRuntimeCommittedStreetProps(ctx: RuntimeSceneSyncContext): void {
   }
   host.userData.sig = sig;
   if (sig === 'empty' || !ctx.doc) return;
-  const wtSource = ctx.worldMaps.length > 0 ? ctx.multiMap.worldTerrain.getSource() : null;
+  const wtSource = hasSharedTerrain ? ctx.multiMap.worldTerrain.getSource() : null;
   const hf = ctx.doc.heightfield && !ctx.doc.heightfield.biomeOnly ? ctx.doc.heightfield : null;
   const isTcWorld = ctx.terraConaEnabled && ctx.mapScale === 'world';
   const propSampleY = wtSource
@@ -387,10 +406,76 @@ export function ensureRuntimeMultiMapScene(ctx: RuntimeSceneSyncContext, dtSec?:
 
 }
 
-export function ensureRuntimeSingleDocScene(ctx: RuntimeSceneSyncContext, key: string, effectiveHideRoofs: boolean): void {
+export function ensureRuntimeScene(ctx: RuntimeSceneSyncContext, dtSec?: number): void {
+  if (ctx.worldMaps.length > 0) {
+    ensureRuntimeMultiMapScene(ctx, dtSec);
+    return;
+  }
+  ctx.root.visible = true;
+  const useStandaloneTerraConaTerrain =
+    ctx.terraConaEnabled && ctx.mapScale === 'world' && ctx.look === 'outdoor';
+  if (useStandaloneTerraConaTerrain) {
+    if (ctx.deepIndoorFocus) {
+      ctx.deepIndoorFocus = false;
+      ctx.applyScaleQualityHints(false);
+    }
+    ctx.multiMap.rootGroup.visible = true;
+    if (ctx.needReapplyTerraConaOverride || !ctx.multiMap.worldTerrain.getSource()) {
+      ctx.needReapplyTerraConaOverride = false;
+      ctx.applyTerraConaWorldOverride();
+    }
+    const w = Math.max(1, ctx.config.canvas.clientWidth || 1280);
+    const h = Math.max(1, ctx.config.canvas.clientHeight || 800);
+    const streamingBudget = resolveAtlasStreamingBudget(ctx.presetId, 1);
+    ctx.multiMap.syncStandaloneWorldTerrain({
+      camera: ctx.getWorldCameraState(),
+      viewportPx: { width: w, height: h },
+      authScopeKey: ctx.streamingAuthScopeKey,
+      streamingBudget,
+      suspendWorldTerrain: false,
+    });
+  } else {
+    ctx.multiMap.rootGroup.visible = false;
+    const mmStats = ctx.multiMap.getStats();
+    if (
+      mmStats.groupCount > 0 ||
+      mmStats.terrain.enabled ||
+      mmStats.terrain.chunkCount > 0 ||
+      mmStats.terrain.cache.cachedCount > 0
+    ) {
+      ctx.rainSystem.releaseGpuResources();
+      ctx.multiMap.releaseSceneResources();
+      ctx.needReapplyTerraConaOverride = true;
+    }
+    if (ctx.deepIndoorFocus) {
+      ctx.deepIndoorFocus = false;
+      ctx.applyScaleQualityHints(false);
+    }
+  }
+  if (!ctx.doc) return;
+  const autoCutaway = ctx.mapScale === 'settlement' && ctx.view.span < 58;
+  const effectiveHideRoofs = ctx.hideRoofs || autoCutaway;
+  const hasStandaloneSource =
+    useStandaloneTerraConaTerrain && Boolean(ctx.multiMap.worldTerrain.getSource());
+  const terrainTag = hasStandaloneSource
+    ? `tcst:${ctx.multiMap.worldTerrain.getRevisionKey() ?? ''}`
+    : useStandaloneTerraConaTerrain
+      ? 'tcst-pending'
+      : 'local';
+  const key = `${ctx.docRevision}|${ctx.presetId}|${effectiveHideRoofs ? 'cut' : 'full'}|f${ctx.activeFloorLevel ?? 'all'}|p${ctx.isPlayerView ? 1 : 0}|${terrainTag}|${ctx.streamingAuthScopeKey}`;
+  if (key === ctx.sceneKey && ctx.plan) return;
+  ensureRuntimeSingleDocScene(ctx, key, effectiveHideRoofs, hasStandaloneSource);
+}
 
+export function ensureRuntimeSingleDocScene(
+  ctx: RuntimeSceneSyncContext,
+  key: string,
+  effectiveHideRoofs: boolean,
+  useSharedWorldTerrain = false,
+): void {
     ctx.clearRoot();
     const warmWindows = true;
+    const sharedSource = useSharedWorldTerrain ? ctx.multiMap.worldTerrain.getSource() : null;
     const plan = buildAtlasThreeScenePlan(ctx.doc, {
       mapScale: ctx.mapScale,
       look: ctx.look,
@@ -402,6 +487,15 @@ export function ensureRuntimeSingleDocScene(ctx: RuntimeSceneSyncContext, key: s
       warmWindows,
       activeFloorLevel: ctx.mapScale === 'interior' ? ctx.activeFloorLevel : null,
       isPlayerView: ctx.isPlayerView,
+      sharedWorldTerrain: sharedSource
+        ? {
+            sampleElevationWorld: (wx, wz) => ctx.multiMap.worldTerrain.sampleElevation(wx, wz),
+            mapToWorld: (lx, lz) => [lx, lz] as const,
+            verticalScale: 1,
+            depthLiftY: 0,
+            waterLevel: sharedSource.waterLevel,
+          }
+        : undefined,
     });
 
     const mounted = mountAtlasThreeSingleDocScene({
@@ -441,8 +535,9 @@ export function syncRuntimeActiveCamera(
     readonly rig: ReturnType<typeof buildAtlasThreeCameraRig>;
   } {
     const aspect = w / Math.max(1, h);
+    const hasSharedTerrain = hasRuntimeSharedWorldTerrain(ctx);
     const sampledY =
-      ctx.worldMaps.length > 0 ? ctx.multiMap.getActiveEditorElevationY(ctx.view.x, ctx.view.z) : 0;
+      hasSharedTerrain ? ctx.multiMap.getActiveEditorElevationY(ctx.view.x, ctx.view.z) : 0;
     const activeY =
       ctx.zoomAnchor && Number.isFinite(ctx.view.y) ? ctx.view.y! : sampledY;
     ctx.groundPlane.constant = -activeY;
@@ -497,7 +592,7 @@ export function syncRuntimeCameraAndLighting(
       rigEye: rig.eye,
       rigDistance: rig.distance,
       view: ctx.view,
-      hasWorldMaps: ctx.worldMaps.length > 0,
+      hasWorldMaps: hasRuntimeSharedWorldTerrain(ctx),
       doc: ctx.doc,
       singleDocMaxElevation: ctx.singleDocMaxElevation,
       multiMap: ctx.multiMap,
@@ -558,7 +653,7 @@ export function emitRuntimeProjectedPins(
       h,
       camera: ctx.camera,
       viewSpan: ctx.view.span,
-      isWorldMode: ctx.worldMaps.length > 0,
+      isWorldMode: hasRuntimeSharedWorldTerrain(ctx),
       multiMap: ctx.multiMap,
     });
     if (key !== ctx.lastPinEmitKey) {

@@ -132,6 +132,7 @@ export function setTerrainSource(
     dirtyWorldBounds?: AtlasWorldTerrainBounds | null,
     opts?: { readonly preserveCache?: boolean },
   ): void {
+    if (ctx.disposed) return;
     if (
       !ctx.catalog &&
       ctx.source?.revisionKey === source?.revisionKey &&
@@ -165,7 +166,7 @@ export function setTerrainSource(
     ctx.regionSources.clear();
     ctx.source = source;
     if (!source) {
-      ctx.dispose();
+      releaseTerrainSceneResources(ctx);
     } else {
       if (source.regionId) ctx.regionSources.set(source.regionId, source);
       ctx.rebuildHeightTextureFromBounds(
@@ -184,6 +185,7 @@ export function setTerrainCatalog(
     dirtyWorldBounds?: AtlasWorldTerrainBounds | null,
     opts?: { readonly preserveCache?: boolean },
   ): void {
+    if (ctx.disposed) return;
     if (ctx.catalog?.revisionKey === catalog?.revisionKey && Boolean(ctx.catalog) === Boolean(catalog)) {
       return;
     }
@@ -213,7 +215,7 @@ export function setTerrainCatalog(
     ctx.source = null;
     ctx.regionSources.clear();
     if (!catalog) {
-      ctx.dispose();
+      releaseTerrainSceneResources(ctx);
       return;
     }
     for (const region of catalog.regions) {
@@ -254,6 +256,8 @@ export function setTerrainCatalog(
   }
 
 export function releaseTerrainSceneResources(ctx: WorldTerrainLifecycleContext): void {
+    if (ctx.disposed) return;
+    ctx.tileCache.invalidateByTerrainSourceKeyNot('__flush_all__');
     for (const node of ctx.chunks.values()) {
       ctx.disposeChunkNode(node);
     }
@@ -292,6 +296,14 @@ export function releaseTerrainSceneResources(ctx: WorldTerrainLifecycleContext):
     ctx.lastPlan = null;
     ctx.lastActiveRegionIds = [];
     ctx.regionSources.clear();
+    ctx.terraConaUniforms.pbrGrass.value = ctx.placeholderWhiteTex;
+    ctx.terraConaUniforms.pbrForest.value = ctx.placeholderWhiteTex;
+    ctx.terraConaUniforms.pbrSand.value = ctx.placeholderWhiteTex;
+    ctx.terraConaUniforms.pbrRock.value = ctx.placeholderWhiteTex;
+    ctx.terraConaUniforms.pbrCobble.value = ctx.placeholderWhiteTex;
+    ctx.terraConaUniforms.pbrGroundNor.value = ctx.placeholderNormalTex;
+    ctx.terraConaUniforms.pbrRockNor.value = ctx.placeholderNormalTex;
+    ctx.terraConaUniforms.pbrGroundRough.value = ctx.placeholderWhiteTex;
     ctx.terraConaUniforms.pbrReady.value = 0;
     ctx.pbrMapsRequested = false;
     ctx.disposeEnhancedMaterial();
@@ -338,6 +350,14 @@ export function disposeTerrain(ctx: WorldTerrainLifecycleContext): void {
     ctx.pbrMapCache.dispose();
     ctx.placeholderWhiteTex.dispose();
     ctx.placeholderNormalTex.dispose();
+    ctx.terraConaUniforms.pbrGrass.value = null;
+    ctx.terraConaUniforms.pbrForest.value = null;
+    ctx.terraConaUniforms.pbrSand.value = null;
+    ctx.terraConaUniforms.pbrRock.value = null;
+    ctx.terraConaUniforms.pbrCobble.value = null;
+    ctx.terraConaUniforms.pbrGroundNor.value = null;
+    ctx.terraConaUniforms.pbrRockNor.value = null;
+    ctx.terraConaUniforms.pbrGroundRough.value = null;
     ctx.terraConaUniforms.pbrReady.value = 0;
     ctx.pbrMapsRequested = false;
     ctx.terraConaLoadToken += 1;

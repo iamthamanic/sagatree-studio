@@ -5411,6 +5411,18 @@ function checkAtlasZonePlannerStylesStretchProps() {
   );
 }
 
+function checkAtlasP0TerrainPersistence() {
+  console.log('Atlas P0 terrain persistence: setSource/setCatalog non-destructive release, auth-scope override reapply & standalone Terra Cona terrain...');
+  execFileSync(
+    process.execPath,
+    ['scripts/atlas-p0-terrain-persistence.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 function checkSecurityGuardrailsSuite() {
   console.log('Security Guardrails (#1494): static checks, route policy, IDOR/role ignore, persistent auth lockout & validatedUpload...');
   execFileSync(
@@ -5448,6 +5460,7 @@ checkAtlasRegionalArchitectureKit();
 checkAtlasCityPlacementAndVolcano();
 checkAtlasSplineRoadsSnapPreview();
 checkAtlasZonePlannerStylesStretchProps();
+checkAtlasP0TerrainPersistence();
 checkCityBlueprintUi();
 checkLore01LorekeeperUpgrade();
 checkLorekeeperUxOverhaul();
