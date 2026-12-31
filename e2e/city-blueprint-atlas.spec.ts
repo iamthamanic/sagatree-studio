@@ -52,7 +52,7 @@ test.describe.serial('CityBlueprintV1 — 2D Stadtplan, Split, Preset-Picker, Ze
       }
     });
 
-    // 1) Switch 3D -> Stadtplan 2D
+    // 1) Switch 3D -> Stadtplan (Split mode with live 3D + 2D Stadtplan)
     const bpToggle = page.locator('[data-atlas-city-blueprint-toggle]').first();
     await expect(bpToggle).toBeVisible({ timeout: 20_000 });
     expect((await bpToggle.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
@@ -63,6 +63,13 @@ test.describe.serial('CityBlueprintV1 — 2D Stadtplan, Split, Preset-Picker, Ze
     await expect(canvas).toHaveAttribute('data-city-blueprint-slug', '16-dornell', { timeout: 20_000 });
     await expect(canvas).toHaveAttribute('data-city-blueprint-lots', '3200');
     await expect(canvas).toHaveAttribute('data-city-blueprint-landmarks', '16');
+    await expect(page.locator('canvas[aria-label="Interaktive Three.js 3D-Weltkarte"]').first()).toBeVisible({
+      timeout: 30_000,
+    });
+
+    // 2) Expand to fullscreen 2D Stadtplan so screenshots avoid SwiftShader WebGL contention
+    await page.locator('[data-city-blueprint-expand-2d]').first().click();
+    await expect(canvas).toBeVisible({ timeout: 15_000 });
 
     // Wait one animation frame for Retina Canvas2D paint & verify Pergament vs Nacht change pixels
     await page.waitForTimeout(250);
@@ -75,15 +82,6 @@ test.describe.serial('CityBlueprintV1 — 2D Stadtplan, Split, Preset-Picker, Ze
     expect(Buffer.compare(parchmentShot, darkShot), 'Nacht theme must repaint Canvas2D').not.toBe(0);
     await page.screenshot({ path: testInfo.outputPath('city-blueprint-dornell-dark.png'), fullPage: false, animations: 'disabled', timeout: 60_000 });
     await page.locator('[data-city-blueprint-theme="parchment"]').first().click();
-
-    // 2) Verify Split mode is ALREADY active on clicking Stadtplan, and 2D Vollbild expands cleanly
-    await expect(page.locator('[data-city-blueprint-canvas]').first()).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator('canvas[aria-label="Interaktive Three.js 3D-Weltkarte"]').first()).toBeVisible({
-      timeout: 30_000,
-    });
-    await page.screenshot({ path: testInfo.outputPath('city-blueprint-split-view.png'), fullPage: false, animations: 'disabled', timeout: 60_000 });
-    await page.locator('[data-city-blueprint-expand-2d]').first().click();
-    await expect(canvas).toBeVisible({ timeout: 15_000 });
 
     // 3) Orte im Reich (1 + 3 + 5) quick switcher
     const switcher = page.locator('[data-city-blueprint-realm-switcher]').first();
