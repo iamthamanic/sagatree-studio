@@ -231,8 +231,8 @@ export class AtlasThreeTerrainBrushOverlay {
       return;
     }
     const r = Math.max(2, spec.radius);
-    // UI slider `sculptStrength` spans 0.5..10.0 (default 3.2).
-    const normStrength = Math.max(0.05, Math.min(1, spec.strength / 10));
+    // UI slider `sculptStrength` spans 0.5..30.0 (presets: 1.5 / 6.0 / 22.0).
+    const normStrength = Math.max(0.05, Math.min(1, spec.strength / 30));
     const color = MODE_COLORS[spec.mode] ?? MODE_COLORS.raise;
     const lift = Math.max(0.45, Math.min(1.8, r * 0.018));
     const outerThick = Math.max(0.6, Math.min(r * 0.075, 4.2));

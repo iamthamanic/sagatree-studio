@@ -329,7 +329,16 @@ export type DragSession =
     }
   | {
       readonly kind: 'height';
+      readonly initialDoc: UnifiedCanvasDoc;
+      workingDoc: UnifiedCanvasDoc;
+      readonly isTerraConaWorld: boolean;
+      readonly startElevation: number;
       readonly targetHeight?: number;
+      anchorElevation: number;
+      dirtyMinX: number;
+      dirtyMaxX: number;
+      dirtyMinZ: number;
+      dirtyMaxZ: number;
       lastPx: number;
       lastPy: number;
       shiftKey: boolean;

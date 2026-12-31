@@ -23,7 +23,7 @@ import {
 } from './atlasThreeWorkstationTypes';
 import { dispatchAtlasThreeKeydown } from './atlasThreeKeyboard';
 import { AtlasThreePinOverlay } from './AtlasThreePinOverlay';
-import { AtlasThreeBottomTaskbar } from './AtlasThreeBottomTaskbar';
+import { AtlasThreeBottomTaskbar } from './AtlasThreeBottomTaskbar'; import { AtlasThreeSculptCursorBadge } from './AtlasThreeSculptCursorBadge';
 import { AtlasThreeTopHud } from './AtlasThreeTopHud';
 import { AtlasThreeLayersDrawer } from './AtlasThreeLayersDrawer';
 import { AtlasThreeToolsSections } from './AtlasThreeToolsSections';
@@ -117,7 +117,7 @@ export function AtlasThreeWorkstation({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const runtimeRef = useRef<AtlasThreeRuntime | null>(null);
   const dragRef = useRef<DragSession | null>(null);
-  const docRef = useSyncedRef(doc);
+  const docRef = useRef(doc); if (dragRef.current?.kind !== 'height') docRef.current = doc;
   const isPlayerViewRef = useSyncedRef(isPlayerView);
   const terraConaEnabledRef = useSyncedRef(terraConaEnabled);
   const mapScaleRef = useSyncedRef(mapScale);
@@ -483,7 +483,7 @@ export function AtlasThreeWorkstation({
         activeFloorLevelRef, selectedTerraConaBuildingRef, handleUpdateTerraConaBuildingRef,
         userSelectionSeqRef, onCommitDocRef, onCancelEditBatchRef, onUndo, onRedo,
         setSelectedId, setPlacingAssetId, setMovingBuildingId, setSelectedTerraConaBuilding,
-        setTool, setShowGrid: ts.setShowGrid, setSnapEnabled: ts.setSnapEnabled,
+        setTool, setShowGrid: ts.setShowGrid, setSnapEnabled: ts.setSnapEnabled, setSculptCursorBadge: ts.setSculptCursorBadge,
       });
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -649,8 +649,7 @@ export function AtlasThreeWorkstation({
             onEnterTerraConaBuildingRef.current(hit);
           }}
           onPointerLeave={() => {
-            runtimeRef.current?.setPlacementPreview(null);
-            runtimeRef.current?.setTerrainBrushPreview(null);
+            if (dragRef.current?.kind !== 'height') { runtimeRef.current?.setPlacementPreview(null); runtimeRef.current?.setTerrainBrushPreview(null); ts.setSculptCursorBadge(null); }
             if (hoveredBuildingIdRef.current !== null) {
               hoveredBuildingIdRef.current = null;
               setHoveredTerraConaBuilding(null);
@@ -661,6 +660,7 @@ export function AtlasThreeWorkstation({
           onLostPointerCapture={handlePointerCancel}
         />
 
+        <AtlasThreeSculptCursorBadge badge={ts.sculptCursorBadge} flattenTargetLabel={t('editors.atlas.sculptFlattenTarget')} />
         <AtlasThreePinOverlay
           runtimeRef={runtimeRef}
           terraConaEnabled={terraConaEnabled}
@@ -894,7 +894,7 @@ export function AtlasThreeWorkstation({
                     doc, docRef, onCommitDocRef,
                     sculptMode: ts.sculptMode, setSculptMode: ts.setSculptMode,
                     sculptRadius: ts.sculptRadius, setSculptRadius: ts.setSculptRadius,
-                    sculptStrength: ts.sculptStrength, setSculptStrength: ts.setSculptStrength,
+                    sculptStrength: ts.sculptStrength, setSculptStrength: ts.setSculptStrength, showContourLines: ts.showContourLines, setShowContourLines: ts.setShowContourLines,
                     flattenPlateauRatio: ts.flattenPlateauRatio, setFlattenPlateauRatio: ts.setFlattenPlateauRatio,
                     biomeMode: ts.biomeMode, setBiomeMode: ts.setBiomeMode,
                     biomeMaskId: ts.biomeMaskId, setBiomeMaskId: ts.setBiomeMaskId,

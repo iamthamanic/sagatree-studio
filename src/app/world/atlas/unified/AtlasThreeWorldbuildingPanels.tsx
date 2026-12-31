@@ -27,6 +27,7 @@ import {
   ATLAS_BIOME_BRUSHES,
   ATLAS_PREFAB_CATALOG,
   ATLAS_PREFAB_CATEGORIES,
+  ATLAS_SCULPT_STRENGTH_PRESETS,
   ATLAS_TERRAIN_BIOME_BRUSHES,
   ATLAS_TERRAIN_SCULPT_MODES,
   applyAtlasAllRoadsSlopeConform,
@@ -35,6 +36,7 @@ import {
   type AtlasMapScale,
   type AtlasPrefabCategory,
   type AtlasPrefabDefinition,
+  type AtlasSculptStrengthPresetId,
   type AtlasTerrainBiomeId,
   type AtlasTerrainSculptMode,
   type UnifiedCanvasDoc,
@@ -62,6 +64,8 @@ export type AtlasThreeWorldbuildingPanelsProps = {
   readonly setSculptRadius: Dispatch<SetStateAction<number>>;
   readonly sculptStrength: number;
   readonly setSculptStrength: Dispatch<SetStateAction<number>>;
+  readonly showContourLines: boolean;
+  readonly setShowContourLines: Dispatch<SetStateAction<boolean>>;
   readonly flattenPlateauRatio: number;
   readonly setFlattenPlateauRatio: Dispatch<SetStateAction<number>>;
   readonly biomeMode: 'mask' | 'stroke';
@@ -102,6 +106,7 @@ export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPane
   const {
     section, t, activeTool, setTool, canEdit, isPlayerView, terraConaEnabled, mapScale, doc, docRef, onCommitDocRef,
     sculptMode, setSculptMode, sculptRadius, setSculptRadius, sculptStrength, setSculptStrength,
+    showContourLines, setShowContourLines,
     flattenPlateauRatio, setFlattenPlateauRatio, biomeMode, setBiomeMode, biomeMaskId, setBiomeMaskId,
     biomeMaskRadius, setBiomeMaskRadius, biomeMaskStrength, setBiomeMaskStrength, biomeId, setBiomeId,
     biomeWidth, setBiomeWidth, conformRoadOnPaint, setConformRoadOnPaint, prefabSearch, setPrefabSearch,
@@ -268,18 +273,58 @@ export function AtlasThreeWorldbuildingPanels(props: AtlasThreeWorldbuildingPane
                       onChange={(e) => setSculptRadius(Number(e.target.value))}
                     />
                   </label>
+                  <div className="grid grid-cols-3 gap-1">
+                    {(['fine', 'normal', 'mountain'] as const satisfies readonly AtlasSculptStrengthPresetId[]).map((presetId) => {
+                      const val = ATLAS_SCULPT_STRENGTH_PRESETS[presetId];
+                      const active = Math.abs(sculptStrength - val) < 0.25;
+                      const label =
+                        presetId === 'fine'
+                          ? t('editors.atlas.sculptPresetFine')
+                          : presetId === 'normal'
+                            ? t('editors.atlas.sculptPresetNormal')
+                            : t('editors.atlas.sculptPresetMountain');
+                      return (
+                        <button
+                          key={presetId}
+                          type="button"
+                          data-atlas-sculpt-strength-preset={presetId}
+                          aria-pressed={active}
+                          className={`min-h-11 rounded border px-1.5 text-[11px] font-medium transition-colors ${active
+                            ? 'border-primary bg-primary text-primary-foreground'
+                            : 'border-border hover:border-accent hover:text-accent'
+                            }`}
+                          onClick={() => setSculptStrength(val)}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
                   <label className="block text-[11px]">
                     {t('editors.atlas.sculptStrength')}: <strong>{sculptStrength.toFixed(1)}</strong>
                     <input
                       type="range"
                       className="mt-1 min-h-11 w-full accent-primary"
                       min={0.5}
-                      max={10}
+                      max={30}
                       step={0.5}
                       value={sculptStrength}
                       onChange={(e) => setSculptStrength(Number(e.target.value))}
                     />
                   </label>
+                  <button
+                    type="button"
+                    data-atlas-sculpt-contours-toggle
+                    aria-pressed={showContourLines}
+                    className={`flex min-h-11 w-full items-center justify-center gap-1.5 rounded border px-2.5 text-xs font-medium transition-colors ${showContourLines
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border hover:border-accent hover:text-accent'
+                      }`}
+                    onClick={() => setShowContourLines((prev) => !prev)}
+                  >
+                    <Mountains className="size-4 shrink-0" weight="regular" aria-hidden />
+                    <span>{t('editors.atlas.sculptContoursToggle')}</span>
+                  </button>
                   {sculptMode === 'flatten' ? (
                     <label className="block text-[11px]">
                       {t('editors.atlas.sculptPlateauCore')}: <strong>{Math.round(flattenPlateauRatio * 100)}%</strong>

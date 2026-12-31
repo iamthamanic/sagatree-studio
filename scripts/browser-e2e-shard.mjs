@@ -34,6 +34,7 @@ export const SPEC_WEIGHT_SECONDS = Object.freeze({
   'atlas-spline-roads.spec.ts': 180,
   'validate-character-editor-rules-ux.spec.ts': 160,
   'atlas-p0-terrain-persistence.spec.ts': 160,
+  'atlas-sculpt-mountains-contours.spec.ts': 150,
   'terra-cona-world-editor.spec.ts': 150,
   'atl4-l01-atmosphere.spec.ts': 150,
   'cc-07b-anatomy-muscle-sculptor.spec.ts': 150,

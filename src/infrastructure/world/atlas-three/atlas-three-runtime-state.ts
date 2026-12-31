@@ -10,10 +10,12 @@ import {
   type AtlasAtmosphereState,
   type AtlasGeometryLodTier,
   type AtlasGraphicsPresetId,
+  type AtlasHeightfield,
   type AtlasMapPin,
   type AtlasMapScale,
   type AtlasWorldSceneMapInput,
   type AtlasWorldScenePlan,
+  type AtlasWorldTerrainBounds,
   type TerraConaBuildingEditsState,
   type UnifiedCanvasDoc,
 } from '../../../domains/world/atlas';
@@ -298,6 +300,29 @@ export function applyRuntimeTerraConaWorldOverride(ctx: RuntimeStateContext): vo
       ctx.multiMap.worldTerrain.setTerraConaMapStyle(ctx.terraConaMapStyle);
     }
   }
+
+export function applyRuntimeLiveTerrainSculpt(
+  ctx: RuntimeStateContext,
+  nextHf: AtlasHeightfield,
+  dirtyBounds: AtlasWorldTerrainBounds,
+): number {
+  if (ctx.disposed) return 0;
+  const worldOverride =
+    ctx.terraConaEnabled && ctx.mapScale === 'world' && ctx.look === 'outdoor';
+  let liveSource = worldOverride ? buildTerraConaWorldHeightfieldSource(nextHf) : null;
+  if (!liveSource) {
+    const existing = ctx.multiMap.worldTerrain.getSource();
+    if (!existing) return 0;
+    liveSource = {
+      ...existing,
+      rootHeightfield: nextHf,
+      revisionKey: `${existing.revisionKey}:live`,
+    };
+  }
+  const updated = ctx.multiMap.applyLiveTerrainSculptInPlace(liveSource, dirtyBounds);
+  if (updated > 0) ctx.renderDirty = true;
+  return updated;
+}
 
 export function applyRuntimeTerraConaPresentation(
   ctx: RuntimeStateContext,input: {

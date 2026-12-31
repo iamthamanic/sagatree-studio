@@ -157,6 +157,8 @@ export function buildEmptyAtlasWorldTerrainStats(args: {
     liveGeometryCount: 0,
     incrementalSyncCount: 0,
     dirtyRemeshCount: 0,
+    chunkDisposeCount: 0,
+    liveInPlaceUpdateCount: 0,
     activeRegionIds: [],
     chunks: [],
     cache: {

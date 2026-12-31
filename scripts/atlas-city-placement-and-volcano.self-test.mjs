@@ -22,7 +22,7 @@ const shaderSrc = fs.readFileSync(
   path.join(root, 'src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts'),
   'utf8',
 );
-assert.ok(/-v24`/.test(shaderSrc), 'terrain shader customProgramCacheKey must use -v24');
+assert.ok(/-v25`/.test(shaderSrc), 'terrain shader customProgramCacheKey must use -v25');
 assert.ok(/\bfusaiNoiseL\b/.test(shaderSrc) && /\bfusaiNoise\b/.test(shaderSrc) && /\bfusaiNoiseR\b/.test(shaderSrc), 'Fusai mask must be noise-modulated in lite, detail, and roughness paths');
 assert.ok(!shaderSrc.includes('smoothstep(${FUSAI_R0}, ${FUSAI_R1}, length(wp - vec2(${FUSAI_X}, ${FUSAI_Z})))'), 'Fusai lite/detail mask must not be a pure unwarped circle');
 assert.ok(!shaderSrc.includes('smoothstep(${FUSAI_R0}, ${FUSAI_R1}, length(vAtlasWorldPos.xz - vec2(${FUSAI_X}, ${FUSAI_Z})))'), 'Fusai roughness mask must not be a pure unwarped circle');

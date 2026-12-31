@@ -49,10 +49,12 @@ export function enhanceWorldTerrainMaterial(
   fallbackMask?: TerrainFallbackMask,
   presetId: AtlasGraphicsPresetId = 'balanced',
   terraCona?: TerraConaTerrainUniforms,
+  contourLinesUniform?: { value: number },
 ): THREE.MeshStandardMaterial {
   const mat = base.clone();
   mat.vertexColors = true;
   const enableDetailShader = resolveAtlasMaterialQualityTier(presetId).enableTerrainDetailShader;
+  const effectiveContourUniform = contourLinesUniform ?? { value: 0 };
   if (terraCona) {
     // Clear inherited base grass maps so Terra Cona binds its own multi-layer PBR albedo,
     // normal & roughness uniforms cleanly within the 16-unit WebGL2 fragment sampler budget
@@ -67,10 +69,8 @@ export function enhanceWorldTerrainMaterial(
   }
   mat.roughness = 0.88;
   mat.metalness = 0.0;
-  if (!enableDetailShader && !fallbackMask && !terraCona) {
-    return mat;
-  }
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uContourLines = effectiveContourUniform;
     if (terraCona) {
       shader.uniforms.uTerraConaActive = terraCona.active;
       shader.uniforms.uTerraConaSpan = terraCona.span;
@@ -136,6 +136,7 @@ vAtlasVertColor = vec3(1.0);
         .replace(
           '#include <common>',
           `#include <common>
+uniform float uContourLines;
 varying vec3 vAtlasWorldPos;
 varying vec3 vAtlasWorldNormal;
 varying vec3 vAtlasVertColor;
@@ -414,6 +415,21 @@ ${buildSolavisTerrainScreeGlsl()}`,
     diffuseColor.rgb *= clamp(1.0 + grain, 0.74, 1.24);
   }
   }` : ''}
+  float contourRawFw = fwidth(wy);
+  if (uContourLines > 0.5 && wy > 0.05) {
+    float contourSlopeGate = smoothstep(0.002, 0.02, contourRawFw);
+    float fw = max(contourRawFw, 0.001);
+    float minorDist = abs(fract(wy / 10.0 + 0.5) - 0.5) * 10.0;
+    float majorDist = abs(fract(wy / 50.0 + 0.5) - 0.5) * 50.0;
+    float minorFade = 1.0 - smoothstep(1.8, 4.5, contourRawFw);
+    float majorFade = 1.0 - smoothstep(9.0, 22.0, contourRawFw);
+    float minorLine = (1.0 - smoothstep(fw * 0.45, fw * 1.35, minorDist)) * minorFade;
+    float majorLine = (1.0 - smoothstep(fw * 0.85, fw * 2.15, majorDist)) * majorFade;
+    float surfLum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+    vec3 contourInk = surfLum < 0.22 ? vec3(0.92, 0.86, 0.72) : vec3(0.08, 0.10, 0.12);
+    float contourAlpha = max(minorLine * 0.34, majorLine * 0.72) * contourSlopeGate * clamp(uContourLines, 0.0, 1.0);
+    diffuseColor.rgb = mix(diffuseColor.rgb, contourInk, contourAlpha);
+  }
 }`,
         )
         .replace(
@@ -518,7 +534,7 @@ ${enableDetailShader && terraCona ? `{
   }
 }` : ''}`,
         );
-    } else if (fallbackMask) {
+    } else {
       shader.vertexShader = shader.vertexShader
         .replace(
           '#include <common>',
@@ -532,11 +548,33 @@ vec4 atlasWp = modelMatrix * vec4(transformed, 1.0);
 vAtlasWorldPos = atlasWp.xyz;`,
         );
 
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <common>',
-        `#include <common>
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+uniform float uContourLines;
 varying vec3 vAtlasWorldPos;`,
-      );
+        )
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+float wyC = vAtlasWorldPos.y;
+float contourRawFwL = fwidth(wyC);
+if (uContourLines > 0.5 && wyC > 0.05) {
+  float contourSlopeGateL = smoothstep(0.002, 0.02, contourRawFwL);
+  float fw = max(contourRawFwL, 0.001);
+  float minorDist = abs(fract(wyC / 10.0 + 0.5) - 0.5) * 10.0;
+  float majorDist = abs(fract(wyC / 50.0 + 0.5) - 0.5) * 50.0;
+  float minorFadeL = 1.0 - smoothstep(1.8, 4.5, contourRawFwL);
+  float majorFadeL = 1.0 - smoothstep(9.0, 22.0, contourRawFwL);
+  float minorLine = (1.0 - smoothstep(fw * 0.45, fw * 1.35, minorDist)) * minorFadeL;
+  float majorLine = (1.0 - smoothstep(fw * 0.85, fw * 2.15, majorDist)) * majorFadeL;
+  float surfLum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+  vec3 contourInk = surfLum < 0.22 ? vec3(0.92, 0.86, 0.72) : vec3(0.08, 0.10, 0.12);
+  float contourAlpha = max(minorLine * 0.34, majorLine * 0.72) * contourSlopeGateL * clamp(uContourLines, 0.0, 1.0);
+  diffuseColor.rgb = mix(diffuseColor.rgb, contourInk, contourAlpha);
+}`,
+        );
     }
     if (fallbackMask) {
       shader.uniforms.atlasFallbackCount = fallbackMask.count;
@@ -591,7 +629,7 @@ if (all(greaterThan(atlasFallbackHeightBounds.zw, vec2(0.0)))) {
     }
   };
   mat.customProgramCacheKey = () =>
-    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v24`;
+    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v25`;
   mat.needsUpdate = true;
   return mat;
 }

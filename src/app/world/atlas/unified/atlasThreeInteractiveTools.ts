@@ -1,7 +1,7 @@
 /**
- * atlasThreeInteractiveTools — Continuous hold/drag terrain sculpting (rAF ticker + live 3D brush
- * preview), direct 3D building drag-and-drop (6px activation, terrain sampleY, Shift street-snap),
- * and R/Q/E building rotation helpers.
+ * atlasThreeInteractiveTools — Zero-flicker in-place continuous terrain sculpting (rAF ticker,
+ * live 3D brush + cursor elevation badge, commit once on pointerup), direct 3D building
+ * drag-and-drop (6px activation, terrain sampleY, Shift street-snap), and R/Q/E rotation.
  * Location: src/app/world/atlas/unified/atlasThreeInteractiveTools.ts
  */
 import type { MutableRefObject } from 'react';
@@ -22,14 +22,37 @@ import type {
   TerraConaBuildingPickHit,
 } from '../../../../infrastructure/world/atlas-three';
 import type { TerraConaBuildingEditPatch } from '../TerraConaBuildingInspector';
+import type { AtlasSculptCursorBadgeState } from './AtlasThreeSculptCursorBadge';
 import type { DragSession } from './atlasThreeWorkstationTypes';
 
 const DRAG_ACTIVATION_PX = 6;
-const SCULPT_TICK_MS = 42;
+const SCULPT_TICK_MS = 32;
 const DEG2RAD = Math.PI / 180;
 
 export type HeightDragSession = Extract<DragSession, { kind: 'height' }>;
 export type TerraConaMoveDragSession = Extract<DragSession, { kind: 'move-terra-cona-building' }>;
+
+export function formatAtlasHudCoordsWithHeight(
+  x: number,
+  z: number,
+  elevation: number,
+  waterLevel?: number | null,
+): string {
+  const rel = Math.round(elevation - (waterLevel ?? 0));
+  const hLabel = rel >= 0 ? `+${rel} m` : `${rel} m`;
+  return `X ${x.toFixed(1)} · Z ${z.toFixed(1)} · H ${hLabel}`;
+}
+
+export function resolveSculptGroundPoint(
+  rt: AtlasThreeRuntime,
+  px: number,
+  py: number,
+  anchorY: number,
+): { readonly x: number; readonly z: number } | null {
+  const picked = rt.pickWorldPointAtScreen(px, py);
+  if (picked && picked.hitKind === 'terrain') return { x: picked.x, z: picked.z };
+  return rt.screenToGround(px, py, anchorY);
+}
 
 export function makeTerrainBrushElevationSampler(
   isTerraConaWorld: boolean,
@@ -80,33 +103,76 @@ export function stopContinuousHeightSculpt(drag: DragSession | null): void {
 
 export type ContinuousSculptCtx = {
   readonly rt: AtlasThreeRuntime;
+  readonly canvas: HTMLCanvasElement | null;
   readonly dragRef: MutableRefObject<DragSession | null>;
   readonly docRef: MutableRefObject<UnifiedCanvasDoc>;
   readonly canEditRef: MutableRefObject<boolean>;
   readonly isPlayerViewRef: MutableRefObject<boolean>;
   readonly isTerraConaWorld: boolean;
-  readonly onCommitDocRef: MutableRefObject<(next: UnifiedCanvasDoc, recordHistory?: boolean) => void>;
+  readonly onCommitDocRef: MutableRefObject<((next: UnifiedCanvasDoc, recordHistory?: boolean) => void) | undefined>;
+  readonly onCancelEditBatchRef?: MutableRefObject<(() => void) | undefined>;
   readonly sculptMode: AtlasTerrainSculptMode;
   readonly sculptRadius: number;
   readonly sculptStrength: number;
   readonly flattenPlateauRatio: number;
+  readonly setHudCoords?: (coords: string) => void;
+  readonly setSculptCursorBadge?: (badge: AtlasSculptCursorBadgeState | null) => void;
 };
 
-function applySingleHeightDab(
+function updateSculptReadouts(
   ctx: ContinuousSculptCtx,
+  drag: HeightDragSession,
+  x: number,
+  z: number,
+  px: number,
+  py: number,
+  op: AtlasTerrainSculptMode,
+): void {
+  const sampler = makeTerrainBrushElevationSampler(ctx.isTerraConaWorld, ctx.docRef);
+  const waterLevel = ctx.rt.getTerrainWaterLevel() ?? 0;
+  const elev = sampler(x, z);
+  drag.anchorElevation = elev;
+  ctx.setHudCoords?.(formatAtlasHudCoordsWithHeight(x, z, elev, waterLevel));
+  ctx.setSculptCursorBadge?.({
+    px,
+    py,
+    stageW: ctx.canvas?.clientWidth || 640,
+    stageH: ctx.canvas?.clientHeight || 480,
+    heightM: elev - waterLevel,
+    deltaM: elev - drag.startElevation,
+    mode: op,
+    targetHeightM: drag.targetHeight !== undefined ? drag.targetHeight - waterLevel : null,
+    active: true,
+  });
+}
+
+export function applySingleHeightDabInPlace(
+  ctx: ContinuousSculptCtx,
+  drag: HeightDragSession,
   x: number,
   z: number,
   op: AtlasTerrainSculptMode,
   strengthScale: number,
-  targetHeight: number | undefined,
+  skipReadout = false,
 ): void {
   const effectiveRadius = ctx.isTerraConaWorld ? ctx.sculptRadius : Math.min(180, ctx.sculptRadius);
-  // UI slider `sculptStrength` spans 0.5..10.0 (matching applyAtlasTerrainSculptDab).
-  const strength =
-    op === 'flatten'
-      ? Math.max(0.2, Math.min(10, ctx.sculptStrength * Math.max(0.35, strengthScale)))
-      : Math.max(0.1, Math.min(10, ctx.sculptStrength * 0.45 * strengthScale));
-  const next = applyAtlasTerrainSculptDab(ctx.docRef.current, {
+  const strength = Math.max(
+    0.2,
+    Math.min(48, ctx.sculptStrength * Math.max(0.35, strengthScale)),
+  );
+  const curDoc = drag.workingDoc;
+  const baseDoc =
+    ctx.isTerraConaWorld && isLegacyTerraConaHeightfield(curDoc.heightfield)
+      ? {
+          ...curDoc,
+          heightfield:
+            migrateLegacyTerraConaHeightfield(
+              curDoc.heightfield,
+              emptyTerraConaDeltaHeightfield(),
+            ) ?? undefined,
+        }
+      : curDoc;
+  const next = applyAtlasTerrainSculptDab(baseDoc, {
     x,
     y: z,
     radius: effectiveRadius,
@@ -119,11 +185,29 @@ function applySingleHeightDab(
         }
       : {}),
     ...(op === 'flatten'
-      ? { targetHeight, plateauRatio: ctx.flattenPlateauRatio }
+      ? { targetHeight: drag.targetHeight, plateauRatio: ctx.flattenPlateauRatio }
       : {}),
   });
+  drag.workingDoc = next;
   ctx.docRef.current = next;
-  ctx.onCommitDocRef.current(next, false);
+  const dirtyBounds = {
+    minX: x - effectiveRadius,
+    maxX: x + effectiveRadius,
+    minZ: z - effectiveRadius,
+    maxZ: z + effectiveRadius,
+  };
+  drag.dirtyMinX = Math.min(drag.dirtyMinX, dirtyBounds.minX);
+  drag.dirtyMaxX = Math.max(drag.dirtyMaxX, dirtyBounds.maxX);
+  drag.dirtyMinZ = Math.min(drag.dirtyMinZ, dirtyBounds.minZ);
+  drag.dirtyMaxZ = Math.max(drag.dirtyMaxZ, dirtyBounds.maxZ);
+  const updated = next.heightfield ? ctx.rt.applyLiveTerrainSculpt(next.heightfield, dirtyBounds) : 0;
+  // Never trigger React full-doc remesh mid-drag on Terra Cona chunked terrain.
+  if (updated === 0 && !ctx.isTerraConaWorld) {
+    ctx.onCommitDocRef.current?.(next, false);
+  }
+  if (!skipReadout) {
+    updateSculptReadouts(ctx, drag, x, z, drag.lastPx, drag.lastPy, op);
+  }
 }
 
 export function startContinuousHeightSculpt(
@@ -135,29 +219,33 @@ export function startContinuousHeightSculpt(
     const cur = ctx.dragRef.current;
     if (cur !== drag || cur.kind !== 'height') return;
     if (!ctx.canEditRef.current || ctx.isPlayerViewRef.current) {
-      stopContinuousHeightSculpt(drag);
-      ctx.rt.setTerrainBrushPreview(null);
+      cancelHeightSculptDrag({
+        drag,
+        rt: ctx.rt,
+        docRef: ctx.docRef,
+        onCancelEditBatchRef: ctx.onCancelEditBatchRef ?? { current: undefined },
+        setSculptCursorBadge: ctx.setSculptCursorBadge,
+      });
+      ctx.dragRef.current = null;
       return;
     }
     drag.rafId = window.requestAnimationFrame(tick);
     const dt = now - drag.lastDabAt;
     if (dt < SCULPT_TICK_MS) return;
-    const ground =
-      ctx.rt.screenToGround(drag.lastPx, drag.lastPy) ??
-      (ctx.isTerraConaWorld ? ctx.rt.screenToGround(drag.lastPx, drag.lastPy, 0) : null);
-    if (!ground) return;
+    // Hold steady at the anchored (x, z) on stationary hold so rising mountain slopes
+    // never crawl or shift the raycast point toward the camera.
+    const groundX = drag.lastGroundX;
+    const groundZ = drag.lastGroundZ;
     drag.lastDabAt = now;
-    drag.lastGroundX = ground.x;
-    drag.lastGroundZ = ground.z;
     const op: AtlasTerrainSculptMode = drag.shiftKey ? 'lower' : ctx.sculptMode;
-    const dtScale = Math.max(0.35, Math.min(1.4, dt / 60));
-    applySingleHeightDab(ctx, ground.x, ground.z, op, dtScale * 0.72, drag.targetHeight);
+    const dtScale = Math.max(0.45, Math.min(1.6, dt / 48));
+    applySingleHeightDabInPlace(ctx, drag, groundX, groundZ, op, dtScale);
     showLiveTerrainBrush({
       rt: ctx.rt,
       isTerraConaWorld: ctx.isTerraConaWorld,
       docRef: ctx.docRef,
-      x: ground.x,
-      z: ground.z,
+      x: groundX,
+      z: groundZ,
       radius: ctx.sculptRadius,
       strength: ctx.sculptStrength,
       mode: op,
@@ -175,10 +263,21 @@ export function stepHeightSculptMove(
   ground: { readonly x: number; readonly z: number } | null,
   ctx: ContinuousSculptCtx,
 ): void {
+  if (!ctx.canEditRef.current || ctx.isPlayerViewRef.current) {
+    cancelHeightSculptDrag({
+      drag,
+      rt: ctx.rt,
+      docRef: ctx.docRef,
+      onCancelEditBatchRef: ctx.onCancelEditBatchRef ?? { current: undefined },
+      setSculptCursorBadge: ctx.setSculptCursorBadge,
+    });
+    ctx.dragRef.current = null;
+    return;
+  }
   drag.lastPx = px;
   drag.lastPy = py;
   drag.shiftKey = shiftKey;
-  const pt = ground ?? (ctx.isTerraConaWorld ? ctx.rt.screenToGround(px, py, 0) : null);
+  const pt = ground ?? resolveSculptGroundPoint(ctx.rt, px, py, drag.anchorElevation);
   if (!pt) return;
   const effectiveRadius = ctx.isTerraConaWorld ? ctx.sculptRadius : Math.min(180, ctx.sculptRadius);
   const op: AtlasTerrainSculptMode = shiftKey ? 'lower' : ctx.sculptMode;
@@ -190,12 +289,21 @@ export function stepHeightSculptMove(
     const steps = Math.min(8, Math.floor(dist / stepDist));
     for (let i = 1; i <= steps; i += 1) {
       const f = i / steps;
-      applySingleHeightDab(ctx, drag.lastGroundX + dx * f, drag.lastGroundZ + dz * f, op, 0.85, drag.targetHeight);
+      applySingleHeightDabInPlace(
+        ctx,
+        drag,
+        drag.lastGroundX + dx * f,
+        drag.lastGroundZ + dz * f,
+        op,
+        1.0,
+        true,
+      );
     }
     drag.lastGroundX = pt.x;
     drag.lastGroundZ = pt.z;
     drag.lastDabAt = performance.now();
   }
+  updateSculptReadouts(ctx, drag, pt.x, pt.z, px, py, op);
   showLiveTerrainBrush({
     rt: ctx.rt,
     isTerraConaWorld: ctx.isTerraConaWorld,
@@ -207,6 +315,49 @@ export function stepHeightSculptMove(
     mode: op,
     active: true,
   });
+}
+
+export function finishHeightSculptDrag(args: {
+  readonly drag: HeightDragSession;
+  readonly rt: AtlasThreeRuntime | null;
+  readonly docRef: MutableRefObject<UnifiedCanvasDoc>;
+  readonly onCommitDocRef: MutableRefObject<((next: UnifiedCanvasDoc, recordHistory?: boolean) => void) | undefined>;
+  readonly onCommitEditBatchRef: MutableRefObject<(() => void) | undefined>;
+  readonly setSculptCursorBadge?: (badge: AtlasSculptCursorBadgeState | null) => void;
+}): void {
+  stopContinuousHeightSculpt(args.drag);
+  args.docRef.current = args.drag.workingDoc;
+  const hasBatch = Boolean(args.onCommitEditBatchRef.current);
+  // Single commit on pointerup drives one React update + incremental SDF/AO/shadow rebake.
+  args.onCommitDocRef.current?.(args.drag.workingDoc, !hasBatch);
+  args.onCommitEditBatchRef.current?.();
+  args.setSculptCursorBadge?.(null);
+}
+
+export function cancelHeightSculptDrag(args: {
+  readonly drag: HeightDragSession;
+  readonly rt: AtlasThreeRuntime | null;
+  readonly docRef: MutableRefObject<UnifiedCanvasDoc>;
+  readonly isTerraConaWorld?: boolean;
+  readonly onCancelEditBatchRef: MutableRefObject<(() => void) | undefined>;
+  readonly setSculptCursorBadge?: (badge: AtlasSculptCursorBadgeState | null) => void;
+}): void {
+  stopContinuousHeightSculpt(args.drag);
+  args.docRef.current = args.drag.initialDoc;
+  const revertHf =
+    args.drag.initialDoc.heightfield ??
+    (args.drag.isTerraConaWorld ? emptyTerraConaDeltaHeightfield() : null);
+  if (revertHf && args.rt) {
+    args.rt.applyLiveTerrainSculpt(revertHf, {
+      minX: args.drag.dirtyMinX,
+      maxX: args.drag.dirtyMaxX,
+      minZ: args.drag.dirtyMinZ,
+      maxZ: args.drag.dirtyMaxZ,
+    });
+  }
+  args.onCancelEditBatchRef.current?.();
+  args.rt?.setTerrainBrushPreview(null);
+  args.setSculptCursorBadge?.(null);
 }
 
 export function stepTerraConaBuildingDrag(args: {
