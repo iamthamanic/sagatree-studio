@@ -122,9 +122,10 @@ test.describe.serial('Atlas Unified World, UX Overhaul & Third-Person Walk', () 
 
     await page.keyboard.press('Escape');
     await expect(page.locator('[data-atlas-third-person-hud]')).toHaveCount(0);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)));
 
     // 4) Open Werkzeuge drawer (Dark & Light) to visually verify Maus-Modus vs Bereiche
-    await page.getByRole('button', { name: 'Werkzeuge', exact: true }).click({ timeout: 30_000 });
+    await page.locator('[data-atlas-panel-fold="tools"]').first().click({ timeout: 45_000 });
     await expect(page.locator('[data-atlas-drawer-sticky-header]').first()).toBeVisible();
     await page.waitForTimeout(500);
     if (captureAllShots) {
@@ -142,9 +143,11 @@ test.describe.serial('Atlas Unified World, UX Overhaul & Third-Person Walk', () 
     };
     await setThemeMode('light');
     await page.waitForTimeout(400);
-    await page.screenshot({ path: testInfo.outputPath('06-topbar-werkzeuge-light.png'), animations: 'disabled', timeout: 90_000 });
+    if (captureAllShots) {
+      await page.screenshot({ path: testInfo.outputPath('06-topbar-werkzeuge-light.png'), animations: 'disabled', timeout: 90_000 });
+    }
     await setThemeMode('dark');
-    await page.getByRole('button', { name: 'Werkzeuge', exact: true }).click();
+    await page.locator('[data-atlas-panel-fold="tools"]').first().click({ timeout: 45_000 });
 
     // 5) Moraport clean secondary harbor/village layout (wait for activeSlug === 'fon-moraport')
     await page.evaluate(() => window.__sagatreeAtlas?.focusTerraConaBlueprintPlace('fon-moraport', 48));

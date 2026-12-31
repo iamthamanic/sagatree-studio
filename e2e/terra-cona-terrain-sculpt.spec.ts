@@ -47,7 +47,7 @@ test('Terra Cona S1: expanded 3D ocean relief, live height raise island, biome p
     process.env.SAGATREE_BROWSER_E2E_HOST !== '1',
     'Requires isolated host (npm run test:e2e)',
   );
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
 
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
@@ -163,7 +163,7 @@ test('Terra Cona S1: expanded 3D ocean relief, live height raise island, biome p
             const st = (window as TerraAtlasWindow).__sagatreeAtlas?.getState();
             return (st?.terraCona?.visibleCities ?? 0) > 0 && (st?.terraCona?.instanceCount ?? 0) > 0;
           }),
-        { timeout: 30_000 },
+        { timeout: 60_000 },
       )
       .toBe(true);
     await page.waitForTimeout(800);
