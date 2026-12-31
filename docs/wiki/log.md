@@ -2,6 +2,11 @@
 
 Append-only chronological record. Tags: `ingest`, `decision`, `fix`, `lint`.
 
+## [2026-12-31] feat | Local Host structured error logs, request-ID & read-only CLI (#1558)
+- Updated: `server/src/http/host-error-logger.ts`, `server/src/bootstrap/{main,create-host-lifecycle,create-host}.ts`, `server/src/api/create-app.ts`, `server/src/http/route-registry.ts`, `scripts/{read-host-logs,test-gate}.mjs`, `server/src/__tests__/host-error-logs.test.ts`, `package.json`, `docs/wiki/pitfalls/ci-and-testing.md`
+- Source: branch `feat/host-structured-error-logs-1558` (`#1558`)
+- Note: Added local-only JSONL structured error logging (`SAGATREE_DATA_DIR/logs/host-errors.jsonl`, `0o700`/`0o600`, `5 MiB × 3` rotation), `X-Request-Id` propagation across Hono/route-registry/http-server error boundaries (zero `node:fs` inside `server/src/api/**`), shared `redactLogSecret()` fixing the `main.ts` `$1=[redacted]` regex bug, and read-only `npm run logs:errors` CLI with `--since`/`--request`/`--limit`/`--json`/`--stack`.
+
 ## [2026-12-30] feat | CC-11 Slice 2 — Brenna & Selino Modular Single-Piece Fit, Cross-Wear & i18n (#1518)
 - Updated: `scripts/blender/{fit_modular_garment,render_modular_qa}.py`, `public/assets/avatars/**`, `src/domains/character/avatar/{modular-wardrobe-contract,content-pack-v1}.ts`, `src/infrastructure/character/avatar/trait-asset-allowlist.ts`, `src/app/character/avatar/AvatarModularWardrobeSection.tsx`, `src/lib/i18n/locales/{de,en}/editors.ts`, `server/src/application/terra-cona-provision/provision_auenwelt_test_saga/reference-character-avatars.ts`, `docs/licensing/asset-classification-rules.json`, `scripts/{cc-03,cc-05c,cc-09a,cc-09b,cc-10b,auenwelt-provision,cc-11-s2,test-gate}*`, `e2e/cc-{09a,09b,10b,11-s2}*`, `docs/wiki/architecture/character-cc-pipeline.md`
 - Source: branch `feat/cc-11-s2-modular-brenna-selino-cross-wear` (`#1518`)

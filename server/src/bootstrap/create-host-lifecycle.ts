@@ -24,6 +24,7 @@ import type { ProjectInfraPorts } from '../application/project-infra/index.ts';
 import type { SagaInfraPorts } from '../application/saga-infra/index.ts';
 import type { SagaPorts } from '../modules/saga/index.ts';
 import type { HostBetterAuth } from '../auth/index.ts';
+import { redactLogSecret } from '../http/host-error-logger.ts';
 
 export type HostInstance = {
   readonly config: HostConfig;
@@ -74,12 +75,7 @@ export function fingerprintDataDir(dataDir: string): string {
 }
 
 export function redactLogMessage(message: string): string {
-  return message
-    .replace(/\bBearer\s+\S+/gi, 'Bearer [redacted]')
-    .replace(/\bsk-[A-Za-z0-9_-]{8,}/g, '[redacted]')
-    .replace(/\bmsy_[A-Za-z0-9_-]{6,}/gi, '[redacted]')
-    .replace(/\bst_mcp_[A-Za-z0-9_-]+/g, '[redacted]')
-    .replace(/\b(token|key|secret|password)=[^\s&;"']+/gi, '$1=[redacted]');
+  return redactLogSecret(message);
 }
 
 export function createTouchRecorders(input: {
