@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-npc-creature.json](source-contracts/infra-npc-creature.json) (SHA-256 `6e2e1bd33d8ca2e015aa5fa72ca15e762c2999c2fdc2da0bdcacd60ff9014dee`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-npc-creature.json](source-contracts/infra-npc-creature.json) (SHA-256 `4506c5dfa97a14438f6c1361db6184293995165e50718a8f1801d58799acb214`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -891,7 +891,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/character/avatar/equipment-visual-contract.ts` | `fe87ab08eee117b3dbaa88cc03cd8fa4221b6b5e809a519c5da88223e411bcce` |
 | `src/domains/character/avatar/face-anchor-contract.ts` | `e302f0b6ab5827217a8bd30aa0a77fa8b0147c429b32a48b15c312f4cd778b5a` |
 | `src/domains/character/avatar/fit-range-contract.ts` | `a81ded1d49b3b35da6e0efe4f68bf3c4bbc822d382612da141741734fb622775` |
-| `src/domains/character/avatar/inventory-avatar-bridge.ts` | `a61413a5e7b2929feaa0f4c20b34ea724a64cbaa04ca260aecefa38319b8a0e7` |
+| `src/domains/character/avatar/inventory-avatar-bridge.ts` | `0eb67931b62b033771c56dd519c40cdee4513b52753b6028b891f0249a12b271` |
 | `src/domains/character/avatar/modular-wardrobe-contract.ts` | `3001181117357ac5f2a21c05a5c4604c4dddbb9873091c8ba2e94f085e432021` |
 | `src/domains/character/avatar/morph-contract.ts` | `5b630c4d4cd2017b12102827785bcec22a909957d448c613008dffc1a6e0668b` |
 | `src/domains/character/avatar/morph-sculptor-catalog.ts` | `d2b14ffaff9c449d8347dd32fd2a758e633d885f74926e383c5d5cead2491749` |

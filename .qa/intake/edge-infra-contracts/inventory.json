@@ -29658,7 +29658,7 @@
           },
           {
             "path": "src/domains/character/avatar/inventory-avatar-bridge.ts",
-            "sha256": "a61413a5e7b2929feaa0f4c20b34ea724a64cbaa04ca260aecefa38319b8a0e7"
+            "sha256": "0eb67931b62b033771c56dd519c40cdee4513b52753b6028b891f0249a12b271"
           },
           {
             "path": "src/domains/character/avatar/item-avatar-fit-defaults.ts",
@@ -30406,7 +30406,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-            "sha256": "a2ddb4fda77c410415276bf0663de2f1b0d0182279e2512d80f5615d972ead58"
+            "sha256": "a1073636676ed9f65e5b856c5448a00fd3fce5ddc331adcfed59fcbf9b404361"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
@@ -30422,7 +30422,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts",
-            "sha256": "70bb4e467d22787065df6d9fc7f89d5956b618679945e392f2a0e0cea61ef312"
+            "sha256": "20fc36187227725328dfd1142ebbce9c42f83b5ff8b20bfbdcbeb31c9e409d34"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-secondary-motion-runtime.ts",
@@ -31042,7 +31042,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "6f55cc605c9645c16334da55599c2284140bfedb5c173313ec0365bbe180b8d5",
+      "sourceContractSha256": "527b553706c8ca80740aea73a52783799ab5b023470efc07a71ed7376719e66f",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -32411,79 +32411,79 @@
         {
           "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
           "line": 170,
-          "endLine": 194,
+          "endLine": 201,
           "name": "findBoneNode"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-          "line": 220,
-          "endLine": 368,
+          "line": 227,
+          "endLine": 406,
           "name": "bind"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-          "line": 370,
-          "endLine": 372,
+          "line": 408,
+          "endLine": 410,
           "name": "setPose"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-          "line": 374,
-          "endLine": 376,
+          "line": 412,
+          "endLine": 414,
           "name": "getPose"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-          "line": 378,
-          "endLine": 380,
+          "line": 416,
+          "endLine": 418,
           "name": "setPrefersReducedMotion"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-          "line": 382,
-          "endLine": 385,
+          "line": 420,
+          "endLine": 423,
           "name": "setHeldWeapons"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-          "line": 387,
-          "endLine": 389,
+          "line": 425,
+          "endLine": 427,
           "name": "getBoundFingerBoneCount"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-          "line": 417,
-          "endLine": 431,
+          "line": 455,
+          "endLine": 469,
           "name": "applyImmediate"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-          "line": 433,
-          "endLine": 438,
+          "line": 471,
+          "endLine": 476,
           "name": "setForceEyesClosed"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-          "line": 440,
-          "endLine": 530,
+          "line": 478,
+          "endLine": 568,
           "name": "update"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-          "line": 549,
-          "endLine": 561,
+          "line": 587,
+          "endLine": 599,
           "name": "restoreRest"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-          "line": 563,
-          "endLine": 572,
+          "line": 601,
+          "endLine": 610,
           "name": "unbind"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-          "line": 574,
-          "endLine": 576,
+          "line": 612,
+          "endLine": 614,
           "name": "dispose"
         },
         {
@@ -36051,7 +36051,7 @@
           },
           {
             "path": "src/domains/character/avatar/inventory-avatar-bridge.ts",
-            "sha256": "a61413a5e7b2929feaa0f4c20b34ea724a64cbaa04ca260aecefa38319b8a0e7"
+            "sha256": "0eb67931b62b033771c56dd519c40cdee4513b52753b6028b891f0249a12b271"
           },
           {
             "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
@@ -36439,7 +36439,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-inventory.json",
-      "sourceContractSha256": "95d588299d08b0a0ff7834fcdd062c80e83c65652b6d023379152dc2be0c6ebe",
+      "sourceContractSha256": "f8cbac0fa8d2c3229a2eea040657abe24d4fc5cc5c532159e8452fbcde810a11",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -38071,7 +38071,7 @@
           },
           {
             "path": "src/domains/character/avatar/inventory-avatar-bridge.ts",
-            "sha256": "a61413a5e7b2929feaa0f4c20b34ea724a64cbaa04ca260aecefa38319b8a0e7"
+            "sha256": "0eb67931b62b033771c56dd519c40cdee4513b52753b6028b891f0249a12b271"
           },
           {
             "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
@@ -38443,7 +38443,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-npc-creature.json",
-      "sourceContractSha256": "6e2e1bd33d8ca2e015aa5fa72ca15e762c2999c2fdc2da0bdcacd60ff9014dee",
+      "sourceContractSha256": "4506c5dfa97a14438f6c1361db6184293995165e50718a8f1801d58799acb214",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

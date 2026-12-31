@@ -268,7 +268,323 @@ try {
   assert.equal(thumbFiles.length, 27, `expected 27 hero WebP thumbnails, got ${thumbFiles.length}`);
   console.log('✓ 7) 30-bone fist binding, satchel hips anchor & 27 hero 3D WebP thumbnails verified');
 
-  console.log('\ncc-13-ultra-fit-and-cloth-slice2.self-test: PASS (7/7 groups)');
+  // 8. CC-13 Hotfix regressions: Mira 3/4 sleeve LowerArm weights, boot shaft taper, raw-hand grip & offHand mirror
+  const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
+  await MeshoptDecoder.ready;
+  const decodeGlb = (rel, requireMeshopt = true) => {
+    const buf = fs.readFileSync(path.join(root, rel));
+    const jsonLen = buf.readUInt32LE(12);
+    const json = JSON.parse(buf.subarray(20, 20 + jsonLen).toString('utf8'));
+    if (requireMeshopt) {
+      assert.ok(json.extensionsUsed?.includes('EXT_meshopt_compression'), `${rel} missing EXT_meshopt_compression`);
+    }
+    const bin = buf.subarray(20 + jsonLen + 8);
+    const getAttr = (accIdx, normalizedWeight = false) => {
+      const acc = json.accessors[accIdx];
+      const bv = json.bufferViews[acc.bufferView];
+      const ext = bv.extensions?.EXT_meshopt_compression;
+      let bytes;
+      if (ext) {
+        const src = new Uint8Array(bin.buffer, bin.byteOffset + (ext.byteOffset || 0), ext.byteLength);
+        bytes = new Uint8Array(ext.count * ext.byteStride);
+        MeshoptDecoder.decodeGltfBuffer(bytes, ext.count, ext.byteStride, src, ext.mode, ext.filter || 'NONE');
+      } else {
+        bytes = new Uint8Array(bin.buffer, bin.byteOffset + (bv.byteOffset || 0), bv.byteLength);
+      }
+      const nComp = acc.type === 'SCALAR' ? 1 : acc.type === 'VEC2' ? 2 : acc.type === 'VEC3' ? 3 : 4;
+      const off = acc.byteOffset || 0;
+      const slice = bytes.subarray(off);
+      const copy = new Uint8Array(slice.length);
+      copy.set(slice);
+      if (acc.componentType === 5126) return { arr: new Float32Array(copy.buffer, 0, acc.count * nComp), count: acc.count };
+      if (acc.componentType === 5123) {
+        const u16 = new Uint16Array(copy.buffer, 0, acc.count * nComp);
+        return { arr: normalizedWeight ? Float32Array.from(u16, (v) => v / 65535) : u16, count: acc.count };
+      }
+      const u8 = new Uint8Array(copy.buffer, 0, acc.count * nComp);
+      return { arr: normalizedWeight ? Float32Array.from(u8, (v) => v / 255) : u8, count: acc.count };
+    };
+    return { json, getAttr };
+  };
+
+  for (const rel of [
+    'public/assets/avatars/wearables/modular/outerwear/mira-petrol-coat/feminine.glb',
+    'public/assets/avatars/wearables/modular/outerwear/mira-petrol-coat/masculine.glb',
+    'public/assets/avatars/wearables/modular/outerwear/mira-petrol-coat/neutral.glb',
+    'public/assets/avatars/showcase/wearables/modular/outerwear/mira-petrol-coat/feminine.glb',
+  ]) {
+    const { json, getAttr } = decodeGlb(rel, true);
+    const prim = json.meshes[0].primitives[0];
+    const j = getAttr(prim.attributes.JOINTS_0);
+    const w = getAttr(prim.attributes.WEIGHTS_0, true);
+    const names = json.skins[0].joints.map((ji) => json.nodes[ji].name);
+    const counts = {};
+    for (let i = 0; i < j.count; i += 1) {
+      for (let k = 0; k < 4; k += 1) {
+        if (w.arr[i * 4 + k] > 0.01) {
+          const bn = names[j.arr[i * 4 + k]];
+          counts[bn] = (counts[bn] || 0) + 1;
+        }
+      }
+    }
+    assert.ok((counts.leftLowerArm ?? 0) > 500, `${rel} must weight leftLowerArm (>500 verts, got ${counts.leftLowerArm})`);
+    assert.ok((counts.rightLowerArm ?? 0) > 500, `${rel} must weight rightLowerArm (>500 verts, got ${counts.rightLowerArm})`);
+    assert.equal(counts.leftHand ?? 0, 0, `${rel} 3/4 sleeve must have 0 leftHand weights`);
+    assert.equal(counts.rightHand ?? 0, 0, `${rel} 3/4 sleeve must have 0 rightHand weights`);
+  }
+
+  for (const rel of [
+    'public/assets/avatars/wearables/modular/outerwear/selino-coat/masculine.glb',
+    'public/assets/avatars/wearables/modular/top/selino-tunic/masculine.glb',
+    'public/assets/avatars/wearables/modular/top/oren-shirt/masculine.glb',
+  ]) {
+    const { json, getAttr } = decodeGlb(rel, true);
+    const prim = json.meshes[0].primitives[0];
+    const j = getAttr(prim.attributes.JOINTS_0);
+    const w = getAttr(prim.attributes.WEIGHTS_0, true);
+    const names = json.skins[0].joints.map((ji) => json.nodes[ji].name);
+    let laL = 0;
+    let laR = 0;
+    for (let i = 0; i < j.count; i += 1) {
+      for (let k = 0; k < 4; k += 1) {
+        if (w.arr[i * 4 + k] > 0.01) {
+          const bn = names[j.arr[i * 4 + k]];
+          if (bn === 'leftLowerArm') laL += 1;
+          if (bn === 'rightLowerArm') laR += 1;
+        }
+      }
+    }
+    assert.ok(laL > 200 && laR > 200, `${rel} must weight both LowerArms (>200 verts, got L=${laL}, R=${laR})`);
+  }
+
+  // Mira upper boot shaft width stays snugly tapered on BOTH legs (lite + showcase)
+  for (const rel of [
+    'public/assets/avatars/wearables/modular/boots/mira-boots/feminine.glb',
+    'public/assets/avatars/showcase/wearables/modular/boots/mira-boots/feminine.glb',
+  ]) {
+    const { json, getAttr } = decodeGlb(rel, true);
+    const pos = getAttr(json.meshes[0].primitives[0].attributes.POSITION);
+    for (const side of ['left', 'right']) {
+      let xmin = Infinity;
+      let xmax = -Infinity;
+      for (let i = 0; i < pos.count; i += 1) {
+        const x = pos.arr[i * 3];
+        const y = pos.arr[i * 3 + 1];
+        if ((side === 'left' ? x > 0.01 : x < -0.01) && y >= 0.39 && y <= 0.42) {
+          if (x < xmin) xmin = x;
+          if (x > xmax) xmax = x;
+        }
+      }
+      const widthM = xmax - xmin;
+      assert.ok(widthM > 0.09 && widthM <= 0.14, `${rel} (${side}) upper shaft width expected <= 14.0 cm, got ${(widthM * 100).toFixed(2)} cm`);
+    }
+  }
+
+  // AvatarIdlePoseRuntime MUST use raw hand/finger bones (throw if normalized hand/finger requested)
+  // and curl fingers strictly inward on BOTH left/right in A-pose AND T-pose (palm facing -Y).
+  {
+    const makeHandRig = (mode) => {
+      const rigRoot = new THREE.Group();
+      const rawByName = {};
+      for (const [side, sign] of [['left', 1], ['right', -1]]) {
+        const hand = new THREE.Object3D();
+        hand.name = `${side}Hand`;
+        hand.position.set(sign * 0.41, 0.94, 0.16);
+        rawByName[`${side}Hand`] = hand;
+        const addChain = (finger, baseOffset, segDelta, segs) => {
+          let parent = hand;
+          segs.forEach((seg, idx) => {
+            const b = new THREE.Object3D();
+            b.name = `${side}${finger}${seg}`;
+            const d = idx === 0 ? baseOffset : segDelta;
+            b.position.set(d[0], d[1], d[2]);
+            parent.add(b);
+            rawByName[b.name] = b;
+            parent = b;
+          });
+        };
+        if (mode === 'apose') {
+          addChain('Thumb', [-sign * 0.01, -0.04, 0.03], [sign * 0.015, -0.02, 0.02], ['Metacarpal', 'Proximal', 'Distal']);
+          addChain('Index', [sign * 0.02, -0.04, 0.07], [sign * 0.015, -0.02, 0.02], ['Proximal', 'Intermediate', 'Distal']);
+          addChain('Middle', [sign * 0.04, -0.04, 0.06], [sign * 0.015, -0.02, 0.02], ['Proximal', 'Intermediate', 'Distal']);
+          addChain('Ring', [sign * 0.045, -0.04, 0.04], [sign * 0.015, -0.02, 0.02], ['Proximal', 'Intermediate', 'Distal']);
+          addChain('Little', [sign * 0.045, -0.04, 0.02], [sign * 0.015, -0.02, 0.02], ['Proximal', 'Intermediate', 'Distal']);
+        } else {
+          // Standard VRM 1.0 T-pose: hand forward along ±X, pinky at -Z, palm facing -Y (palmInward.x === 0!)
+          addChain('Thumb', [sign * 0.03, -0.01, 0.03], [sign * 0.02, -0.005, 0.01], ['Metacarpal', 'Proximal', 'Distal']);
+          addChain('Index', [sign * 0.08, 0, 0.025], [sign * 0.025, 0, 0], ['Proximal', 'Intermediate', 'Distal']);
+          addChain('Middle', [sign * 0.085, 0, 0.0], [sign * 0.025, 0, 0], ['Proximal', 'Intermediate', 'Distal']);
+          addChain('Ring', [sign * 0.08, 0, -0.02], [sign * 0.025, 0, 0], ['Proximal', 'Intermediate', 'Distal']);
+          addChain('Little', [sign * 0.07, 0, -0.04], [sign * 0.02, 0, 0], ['Proximal', 'Intermediate', 'Distal']);
+        }
+        rigRoot.add(hand);
+      }
+      return { rigRoot, rawByName };
+    };
+
+    const aPose = makeHandRig('apose');
+    const aPoseBaseline = makeHandRig('apose');
+    const displacedNormR = new THREE.Object3D();
+    displacedNormR.position.set(-0.9, 1.5, -0.5);
+    const displacedNormL = new THREE.Object3D();
+    displacedNormL.position.set(0.9, 1.5, -0.5);
+    const mockVrmA = {
+      humanoid: {
+        getRawBoneNode: (nm) => aPose.rawByName[nm] ?? null,
+        getNormalizedBoneNode: (nm) => {
+          // Displaced normalized hand mimics VRM T-pose offset: palm frame must ignore it completely.
+          if (nm === 'rightHand') return displacedNormR;
+          if (nm === 'leftHand') return displacedNormL;
+          return null;
+        },
+      },
+    };
+    const mockVrmBase = {
+      humanoid: {
+        getRawBoneNode: (nm) => aPoseBaseline.rawByName[nm] ?? null,
+        getNormalizedBoneNode: () => null,
+      },
+    };
+    const poseA = new mod.AvatarIdlePoseRuntime();
+    const poseBase = new mod.AvatarIdlePoseRuntime();
+    poseA.bind(aPose.rigRoot, mockVrmA, undefined);
+    poseBase.bind(aPoseBaseline.rigRoot, mockVrmBase, undefined);
+    assert.equal(poseA.getBoundFingerBoneCount(), 30);
+    aPose.rigRoot.updateWorldMatrix(true, true);
+    aPoseBaseline.rigRoot.updateWorldMatrix(true, true);
+    const lRest = aPose.rawByName.leftMiddleDistal.getWorldPosition(new THREE.Vector3()).clone();
+    const rRest = aPose.rawByName.rightMiddleDistal.getWorldPosition(new THREE.Vector3()).clone();
+    poseA.setHeldWeapons({ mainHand: { held: true, gripRadiusM: 0.011 }, offHand: { held: true, gripRadiusM: 0.018 } });
+    poseBase.setHeldWeapons({ mainHand: { held: true, gripRadiusM: 0.011 }, offHand: { held: true, gripRadiusM: 0.018 } });
+    aPose.rigRoot.updateWorldMatrix(true, true);
+    aPoseBaseline.rigRoot.updateWorldMatrix(true, true);
+    const lCur = aPose.rawByName.leftMiddleDistal.getWorldPosition(new THREE.Vector3());
+    const rCur = aPose.rawByName.rightMiddleDistal.getWorldPosition(new THREE.Vector3());
+    const lExp = aPoseBaseline.rawByName.leftMiddleDistal.getWorldPosition(new THREE.Vector3());
+    const rExp = aPoseBaseline.rawByName.rightMiddleDistal.getWorldPosition(new THREE.Vector3());
+    assert.ok(lCur.distanceTo(lExp) < 1e-6, `left grip diverged from raw-hand baseline: ${lCur.distanceTo(lExp)}`);
+    assert.ok(rCur.distanceTo(rExp) < 1e-6, `right grip diverged from raw-hand baseline: ${rCur.distanceTo(rExp)}`);
+    assert.ok(lCur.x < lRest.x - 0.01);
+    assert.ok(rCur.x > rRest.x + 0.01);
+    poseA.dispose?.();
+    poseBase.dispose?.();
+
+    // Mapped VRM (VRoid-like): raw bones drive palm-frame measurement; normalized finger bone receives the pose
+    // and persists through VRMHumanoidRig.update() (simulated below).
+    const mappedRig = makeHandRig('apose');
+    const normRoot = new THREE.Object3D();
+    normRoot.name = 'VRMHumanoidRig';
+    mappedRig.rigRoot.add(normRoot);
+    const normFingerNodes = {};
+    const fingerRigState = [];
+    mappedRig.rigRoot.updateWorldMatrix(true, true);
+    for (const side of ['left', 'right']) {
+      for (const [f, segs] of [['Thumb', ['Metacarpal', 'Proximal', 'Distal']], ['Index', ['Proximal', 'Intermediate', 'Distal']], ['Middle', ['Proximal', 'Intermediate', 'Distal']], ['Ring', ['Proximal', 'Intermediate', 'Distal']], ['Little', ['Proximal', 'Intermediate', 'Distal']]]) {
+        for (const s of segs) {
+          const id = `${side}${f}${s}`;
+          const n = new THREE.Object3D();
+          n.name = `Normalized_${id}`;
+          normRoot.add(n);
+          normFingerNodes[id] = n;
+          const raw = mappedRig.rawByName[id];
+          if (raw) {
+            const parentWorldQuat = new THREE.Quaternion();
+            raw.parent?.getWorldQuaternion(parentWorldQuat);
+            const invParentWorldQuat = parentWorldQuat.clone().invert();
+            fingerRigState.push({
+              raw,
+              norm: n,
+              parentWorldQuat,
+              invParentWorldQuat,
+              rawRestQuat: raw.quaternion.clone(),
+            });
+          }
+        }
+      }
+    }
+    const vrmUpdate = () => {
+      for (const st of fingerRigState) {
+        st.raw.quaternion
+          .copy(st.norm.quaternion)
+          .multiply(st.parentWorldQuat)
+          .premultiply(st.invParentWorldQuat)
+          .multiply(st.rawRestQuat);
+      }
+      mappedRig.rigRoot.updateWorldMatrix(true, true);
+    };
+    const mockVrmMapped = {
+      humanoid: {
+        getRawBoneNode: (nm) => mappedRig.rawByName[nm] ?? null,
+        getNormalizedBoneNode: (nm) => normFingerNodes[nm] ?? null,
+      },
+    };
+    const poseMapped = new mod.AvatarIdlePoseRuntime();
+    poseMapped.bind(mappedRig.rigRoot, mockVrmMapped, undefined);
+    assert.equal(poseMapped.getBoundFingerBoneCount(), 30);
+    const lMappedRest = mappedRig.rawByName.leftMiddleDistal.getWorldPosition(new THREE.Vector3()).clone();
+    const rMappedRest = mappedRig.rawByName.rightMiddleDistal.getWorldPosition(new THREE.Vector3()).clone();
+    poseMapped.setHeldWeapons({ mainHand: { held: true, gripRadiusM: 0.015 }, offHand: { held: true, gripRadiusM: 0.015 } });
+    assert.ok(normFingerNodes.rightMiddleProximal.quaternion.angleTo(new THREE.Quaternion()) > 0.2, 'mapped VRM must curl normalized finger bone');
+    assert.equal(mappedRig.rawByName.rightMiddleProximal.quaternion.angleTo(new THREE.Quaternion()), 0, 'mapped VRM must not mutate raw finger bone directly');
+    vrmUpdate();
+    const lMappedHeld = mappedRig.rawByName.leftMiddleDistal.getWorldPosition(new THREE.Vector3());
+    const rMappedHeld = mappedRig.rawByName.rightMiddleDistal.getWorldPosition(new THREE.Vector3());
+    assert.ok(lMappedHeld.x < lMappedRest.x - 0.01, `mapped VRM left finger must stay flexed inward after vrm.update(): ${lMappedHeld.x} vs ${lMappedRest.x}`);
+    assert.ok(rMappedHeld.x > rMappedRest.x + 0.01, `mapped VRM right finger must stay flexed inward after vrm.update(): ${rMappedHeld.x} vs ${rMappedRest.x}`);
+    poseMapped.setHeldWeapons({ mainHand: { held: false }, offHand: { held: false } });
+    vrmUpdate();
+    const lMappedReleased = mappedRig.rawByName.leftMiddleDistal.getWorldPosition(new THREE.Vector3());
+    const rMappedReleased = mappedRig.rawByName.rightMiddleDistal.getWorldPosition(new THREE.Vector3());
+    assert.ok(lMappedReleased.distanceTo(lMappedRest) < 1e-5, `mapped VRM left finger must restore rest after release: ${lMappedReleased.distanceTo(lMappedRest)}`);
+    assert.ok(rMappedReleased.distanceTo(rMappedRest) < 1e-5, `mapped VRM right finger must restore rest after release: ${rMappedReleased.distanceTo(rMappedRest)}`);
+    poseMapped.dispose?.();
+
+    const tPose = makeHandRig('tpose');
+    const mockVrmT = {
+      humanoid: {
+        getRawBoneNode: (nm) => tPose.rawByName[nm] ?? null,
+        getNormalizedBoneNode: () => null,
+      },
+    };
+    const poseT = new mod.AvatarIdlePoseRuntime();
+    poseT.bind(tPose.rigRoot, mockVrmT, undefined);
+    tPose.rigRoot.updateWorldMatrix(true, true);
+    const tlRest = tPose.rawByName.leftMiddleDistal.getWorldPosition(new THREE.Vector3()).clone();
+    const trRest = tPose.rawByName.rightMiddleDistal.getWorldPosition(new THREE.Vector3()).clone();
+    poseT.setHeldWeapons({ mainHand: { held: true, gripRadiusM: 0.016 }, offHand: { held: true, gripRadiusM: 0.016 } });
+    tPose.rigRoot.updateWorldMatrix(true, true);
+    // In T-pose both palms face -Y: fingers MUST flex downward (-Y), never upward (+Y).
+    assert.ok(tPose.rawByName.leftMiddleDistal.getWorldPosition(new THREE.Vector3()).y < tlRest.y - 0.02, 'T-pose left finger must flex downward (-Y)');
+    assert.ok(tPose.rawByName.rightMiddleDistal.getWorldPosition(new THREE.Vector3()).y < trRest.y - 0.02, 'T-pose right finger must flex downward (-Y)');
+    poseT.dispose?.();
+  }
+
+  // offHand mirror produces exact det=+1 left-hand rotation preserving shaft (+Y) & edge (+X) across all 3 weapons
+  {
+    for (const defId of ['hero.weapon.mira-dagger', 'hero.weapon.oren-shortsword', 'hero.weapon.brenna-runehammer']) {
+      const dualInv = mod.createEmptyInventory();
+      dualInv.instances.w1 = { instanceId: 'w1', definitionId: defId, quantity: 1 };
+      dualInv.instances.w2 = { instanceId: 'w2', definitionId: defId, quantity: 1 };
+      dualInv.equipment = { mainHand: 'w1', offHand: 'w2' };
+      const dualVis = mod.projectInventoryToRigidVisuals(dualInv, undefined);
+      const mh = dualVis.find((v) => v.primarySlot === 'mainHand');
+      const oh = dualVis.find((v) => v.primarySlot === 'offHand');
+      assert.ok(mh && oh);
+      assert.equal(oh.transform.position[0], -mh.transform.position[0]);
+      const rMat = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...mh.transform.rotationEuler, 'XYZ'));
+      const lMat = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...oh.transform.rotationEuler, 'XYZ'));
+      const rx = new THREE.Vector3(), ry = new THREE.Vector3(), rz = new THREE.Vector3();
+      const lx = new THREE.Vector3(), ly = new THREE.Vector3(), lz = new THREE.Vector3();
+      rMat.extractBasis(rx, ry, rz);
+      lMat.extractBasis(lx, ly, lz);
+      assert.ok(Math.abs(lx.x + rx.x) < 1e-3 && Math.abs(lx.y - rx.y) < 1e-3 && Math.abs(lx.z - rx.z) < 1e-3, `${defId} offHand +X edge must mirror across X`);
+      assert.ok(Math.abs(ly.x + ry.x) < 1e-3 && Math.abs(ly.y - ry.y) < 1e-3 && Math.abs(ly.z - ry.z) < 1e-3, `${defId} offHand +Y shaft must mirror across X`);
+      assert.ok(Math.abs(lMat.determinant() - 1) < 1e-4);
+    }
+  }
+  console.log('✓ 8) CC-13 hotfix regressions verified (3/4 sleeve LowerArm, tapered boots, raw-hand A/T-pose grip, offHand mirror)');
+
+  console.log('\ncc-13-ultra-fit-and-cloth-slice2.self-test: PASS (8/8 groups)');
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 }
