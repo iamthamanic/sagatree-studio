@@ -147,9 +147,11 @@ test('Desktop Showcase (1440x900 Dark + Light): SwiftShader lite guard, 23 LOD0 
     { name: 'Selino Drae', slug: 'selino' },
   ];
 
+  const darkHeroes = process.env.SHOWCASE_ALL_HEROES === '1' ? heroes : heroes.slice(0, 1);
+  const lightHeroes = process.env.SHOWCASE_ALL_HEROES === '1' ? heroes.slice(0, 2) : heroes.slice(1, 2);
   const telemetryReport: Record<string, unknown> = {};
 
-  for (const h of heroes) {
+  for (const h of darkHeroes) {
     await openHeroInEditor(page, h.name);
     const canvas = page.locator('[data-avatar-surface="sheet"]').first();
     await canvas.screenshot({ path: path.join(OUT_DIR, `dark_${h.slug}_front.png`) });
@@ -161,9 +163,9 @@ test('Desktop Showcase (1440x900 Dark + Light): SwiftShader lite guard, 23 LOD0 
     telemetryReport[`dark_${h.slug}`] = await captureTelemetry(page);
   }
 
-  // Light Theme verification on Mira & Oren (set once — no addInitScript reset!)
+  // Light Theme verification (set once — no addInitScript reset!)
   await page.evaluate(() => localStorage.setItem('sagatree-theme', 'light'));
-  for (const h of heroes.slice(0, 2)) {
+  for (const h of lightHeroes) {
     await openHeroInEditor(page, h.name);
     const canvas = page.locator('[data-avatar-surface="sheet"]').first();
     await canvas.screenshot({ path: path.join(OUT_DIR, `light_${h.slug}_front.png`) });
@@ -195,16 +197,16 @@ test('Desktop Showcase (1440x900 Dark + Light): SwiftShader lite guard, 23 LOD0 
   expect(failedNetwork, `failed showcase fetches: ${failedNetwork.join('\n')}`).toEqual([]);
   // Under SwiftShader software WebGL, Solavis forces engine tier and showcase tier to 'lite'.
   expect(showcaseRequests, 'Software WebGL (SwiftShader) must downgrade to LOD1 and skip showcase fetches').toEqual([]);
-  const miraDark = telemetryReport.dark_mira as { showcase?: { qualityTier?: string; showcaseTier?: string; themeMode?: string; pixelRatio?: number; postFxEnabled?: boolean } } | null;
-  const miraLight = telemetryReport.light_mira as { showcase?: { qualityTier?: string; showcaseTier?: string; themeMode?: string } } | null;
-  expect(miraDark?.showcase?.qualityTier).toBe('lite');
-  expect(miraDark?.showcase?.showcaseTier).toBe('lite');
-  expect(miraDark?.showcase?.pixelRatio ?? 99).toBeLessThanOrEqual(1);
-  expect(miraDark?.showcase?.postFxEnabled).toBe(false);
-  expect(miraDark?.showcase?.themeMode).toBe('dark');
-  expect(miraLight?.showcase?.qualityTier).toBe('lite');
-  expect(miraLight?.showcase?.showcaseTier).toBe('lite');
-  expect(miraLight?.showcase?.themeMode).toBe('light');
+  const darkEntry = telemetryReport[`dark_${darkHeroes[0].slug}`] as { showcase?: { qualityTier?: string; showcaseTier?: string; themeMode?: string; pixelRatio?: number; postFxEnabled?: boolean } } | null;
+  const lightEntry = telemetryReport[`light_${lightHeroes[0].slug}`] as { showcase?: { qualityTier?: string; showcaseTier?: string; themeMode?: string } } | null;
+  expect(darkEntry?.showcase?.qualityTier).toBe('lite');
+  expect(darkEntry?.showcase?.showcaseTier).toBe('lite');
+  expect(darkEntry?.showcase?.pixelRatio ?? 99).toBeLessThanOrEqual(1);
+  expect(darkEntry?.showcase?.postFxEnabled).toBe(false);
+  expect(darkEntry?.showcase?.themeMode).toBe('dark');
+  expect(lightEntry?.showcase?.qualityTier).toBe('lite');
+  expect(lightEntry?.showcase?.showcaseTier).toBe('lite');
+  expect(lightEntry?.showcase?.themeMode).toBe('light');
   expect(pageErrors, `page errors: ${pageErrors.join('\n')}`).toEqual([]);
   expect(consoleErrors, `console errors: ${consoleErrors.join('\n')}`).toEqual([]);
   expect(failedUrls, `HTTP >=400: ${failedUrls.join('\n')}`).toEqual([]);
