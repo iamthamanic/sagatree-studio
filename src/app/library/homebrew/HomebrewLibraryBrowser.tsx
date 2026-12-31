@@ -71,9 +71,25 @@ export function HomebrewLibraryBrowser({ enabled, onOpenPack }: HomebrewLibraryB
     return map;
   }, []);
 
+  const matchingCatalog = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return SAGATREE_CORE_CATALOG_V01.entries.filter((entry) => {
+      if (catalogSupportFilter !== 'all' && entry.support !== catalogSupportFilter) return false;
+      if (catalogRankFilter !== 'all' && String(entry.rank) !== catalogRankFilter) return false;
+      if (!q) return true;
+      return (
+        entry.name.toLowerCase().includes(q) ||
+        entry.id.toLowerCase().includes(q) ||
+        entry.source.toLowerCase().includes(q) ||
+        entry.narrativeText.toLowerCase().includes(q) ||
+        entry.variants.some((v) => v.name.toLowerCase().includes(q))
+      );
+    });
+  }, [searchQuery, catalogSupportFilter, catalogRankFilter]);
+
   const skillTreeItems = useMemo(
-    () => buildHomebrewSkillTreeItems(SAGATREE_CORE_CATALOG_V01.entries, locale, t),
-    [locale, t],
+    () => buildHomebrewSkillTreeItems(matchingCatalog, locale, t),
+    [matchingCatalog, locale, t],
   );
 
   const fixedCoreByArchetype = useMemo(() => buildFixedCoreByArchetype(), []);
@@ -109,23 +125,10 @@ export function HomebrewLibraryBrowser({ enabled, onOpenPack }: HomebrewLibraryB
   }, [packs, query]);
 
   const filteredCatalog = useMemo(() => {
-    const all = SAGATREE_CORE_CATALOG_V01.entries;
-    const filtered = all.filter((entry) => {
-      if (catalogSupportFilter !== 'all' && entry.support !== catalogSupportFilter) return false;
-      if (catalogRankFilter !== 'all' && String(entry.rank) !== catalogRankFilter) return false;
-      if (!query) return true;
-      return (
-        entry.name.toLowerCase().includes(query) ||
-        entry.id.toLowerCase().includes(query) ||
-        entry.source.toLowerCase().includes(query) ||
-        entry.narrativeText.toLowerCase().includes(query) ||
-        entry.variants.some((v) => v.name.toLowerCase().includes(query))
-      );
-    });
     return query || catalogSupportFilter !== 'all' || catalogRankFilter !== 'all'
-      ? filtered.slice(0, 36)
-      : filtered.slice(0, 18);
-  }, [query, catalogSupportFilter, catalogRankFilter]);
+      ? matchingCatalog.slice(0, 36)
+      : matchingCatalog.slice(0, 18);
+  }, [matchingCatalog, query, catalogSupportFilter, catalogRankFilter]);
 
   const handleCreatePack = async (starterOverride?: 'blank' | 'geisterjaeger', nameOverride?: string) => {
     if (creatingRef.current) return;
@@ -390,26 +393,30 @@ export function HomebrewLibraryBrowser({ enabled, onOpenPack }: HomebrewLibraryB
           <span className="font-mono">SHA {coverage.sourceCommitSha.slice(0, 7)}</span>
         </div>
         {catalogView === 'skilltree' ? (
-          <AbilitySkillTree
-            items={skillTreeItems}
-            fixedCoreByArchetype={fixedCoreByArchetype}
-            searchQuery={searchQuery}
-            onSelectAbility={(node) => {
-              const found = catalogById.get(node.id);
-              if (found) setInspectedCatalogEntry(found);
-            }}
-            onSelectFixedCore={(core) => {
-              setInspectedCatalogEntry(
-                fixedCoreToHomebrewEntry({
-                  id: core.id,
-                  source: core.source,
-                  name: core.name,
-                  effect: core.effect,
-                  rank: 1,
-                }),
-              );
-            }}
-          />
+          skillTreeItems.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t('homebrew.empty.noCatalogMatch')}</p>
+          ) : (
+            <AbilitySkillTree
+              items={skillTreeItems}
+              fixedCoreByArchetype={fixedCoreByArchetype}
+              searchQuery={searchQuery}
+              onSelectAbility={(node) => {
+                const found = catalogById.get(node.id);
+                if (found) setInspectedCatalogEntry(found);
+              }}
+              onSelectFixedCore={(core) => {
+                setInspectedCatalogEntry(
+                  fixedCoreToHomebrewEntry({
+                    id: core.id,
+                    source: core.source,
+                    name: core.name,
+                    effect: core.effect,
+                    rank: 1,
+                  }),
+                );
+              }}
+            />
+          )
         ) : filteredCatalog.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('homebrew.empty.noCatalogMatch')}</p>
         ) : (

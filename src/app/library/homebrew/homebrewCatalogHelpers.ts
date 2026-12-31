@@ -60,7 +60,7 @@ export function fixedCoreToHomebrewEntry(core: {
     trigger: { phase: 'own_turn', description: '' },
     cost: {
       actionType: 'main',
-      limitLabel: 'Kernfähigkeit (fest)',
+      limitLabel: '',
       maxUsesPerScene: null,
       signature: false,
       consumeOnFailure: false,
@@ -69,7 +69,7 @@ export function fixedCoreToHomebrewEntry(core: {
     target: { group: 'self_or_trigger', count: 1, rangeLabel: '—', rangeMeters: null },
     check: { kind: 'none', perTarget: false, specializationAllowed: false, description: '' },
     effects: [],
-    duration: { kind: 'instant', label: 'sofort' },
+    duration: { kind: 'instant', label: '' },
     gates: {
       magicMin: 0,
       technologyMin: 0,

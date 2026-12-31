@@ -79,6 +79,8 @@ export function HomebrewCatalogDetailDialog({
     entry !== null &&
     (entry.requirements.length > 0 || entry.minimumLowerSourceAbilities > 0 || hasWorldGates);
 
+  const isNarrativeOnly =
+    entry !== null && (entry.fixedCore === true || entry.sourceType === 'core_fixed');
   const visualText = entry
     ? entry.visualDescription?.trim() ||
       getCoreAbilityAppearance(entry.origin.sourceEntryId ?? entry.id, locale) ||
@@ -109,7 +111,9 @@ export function HomebrewCatalogDetailDialog({
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                <HomebrewActionChip actionType={entry.cost.actionType} />
+                {!isNarrativeOnly ? (
+                  <HomebrewActionChip actionType={entry.cost.actionType} />
+                ) : null}
                 <HomebrewSupportChip support={entry.support} />
                 <HomebrewOriginChip entry={entry} />
                 {entry.cost.signature ? (
@@ -168,31 +172,33 @@ export function HomebrewCatalogDetailDialog({
                     </p>
                   </section>
 
-                  <div className="grid gap-2 rounded-lg border border-border bg-card p-3 sm:grid-cols-3">
-                    <div className="space-y-0.5">
-                      <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                        <Clock className="size-3.5" aria-hidden />
-                        {t('homebrew.detail.limitLabel')}
-                      </p>
-                      <p className="text-sm font-semibold">{entry.cost.limitLabel || '—'}</p>
+                  {!isNarrativeOnly ? (
+                    <div className="grid gap-2 rounded-lg border border-border bg-card p-3 sm:grid-cols-3">
+                      <div className="space-y-0.5">
+                        <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          <Clock className="size-3.5" aria-hidden />
+                          {t('homebrew.detail.limitLabel')}
+                        </p>
+                        <p className="text-sm font-semibold">{entry.cost.limitLabel || '—'}</p>
+                      </div>
+                      <div className="space-y-0.5">
+                        <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          <Crosshair className="size-3.5" aria-hidden />
+                          {t('homebrew.detail.targetLabel')}
+                        </p>
+                        <p className="text-sm font-semibold">
+                          {t(`homebrew.targetGroup.${entry.target.group}`)} · {entry.target.rangeLabel}
+                        </p>
+                      </div>
+                      <div className="space-y-0.5">
+                        <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          <Clock className="size-3.5" aria-hidden />
+                          {t('homebrew.detail.durationLabel')}
+                        </p>
+                        <p className="text-sm font-semibold">{entry.duration.label || '—'}</p>
+                      </div>
                     </div>
-                    <div className="space-y-0.5">
-                      <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                        <Crosshair className="size-3.5" aria-hidden />
-                        {t('homebrew.detail.targetLabel')}
-                      </p>
-                      <p className="text-sm font-semibold">
-                        {t(`homebrew.targetGroup.${entry.target.group}`)} · {entry.target.rangeLabel}
-                      </p>
-                    </div>
-                    <div className="space-y-0.5">
-                      <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                        <Clock className="size-3.5" aria-hidden />
-                        {t('homebrew.detail.durationLabel')}
-                      </p>
-                      <p className="text-sm font-semibold">{entry.duration.label || '—'}</p>
-                    </div>
-                  </div>
+                  ) : null}
 
                   {entry.variants.length > 0 ? (
                     <section className="space-y-2">
@@ -232,20 +238,24 @@ export function HomebrewCatalogDetailDialog({
                   className="mt-0 space-y-4"
                   data-homebrew-detail-panel="rules"
                 >
-                  <HomebrewRuleChips entry={entry} showLimit />
+                  {!isNarrativeOnly ? (
+                    <>
+                      <HomebrewRuleChips entry={entry} showLimit />
 
-                  <section className="space-y-1.5 rounded-lg border border-border bg-card p-3.5">
-                    <h4 className="flex items-center gap-1.5 text-sm font-bold">
-                      <DiceSix className="size-4 text-primary" aria-hidden />
-                      {t('homebrew.detail.triggerCheckTitle')}
-                    </h4>
-                    <p className="text-sm text-muted-foreground">{entry.trigger.description}</p>
-                    <p className="font-mono text-xs leading-relaxed text-foreground">
-                      {entry.check.kind === 'none'
-                        ? t('homebrew.catalog.noCheck')
-                        : entry.check.description}
-                    </p>
-                  </section>
+                      <section className="space-y-1.5 rounded-lg border border-border bg-card p-3.5">
+                        <h4 className="flex items-center gap-1.5 text-sm font-bold">
+                          <DiceSix className="size-4 text-primary" aria-hidden />
+                          {t('homebrew.detail.triggerCheckTitle')}
+                        </h4>
+                        <p className="text-sm text-muted-foreground">{entry.trigger.description}</p>
+                        <p className="font-mono text-xs leading-relaxed text-foreground">
+                          {entry.check.kind === 'none'
+                            ? t('homebrew.catalog.noCheck')
+                            : entry.check.description}
+                        </p>
+                      </section>
+                    </>
+                  ) : null}
 
                   <section className="space-y-2 rounded-lg border border-border bg-card p-3.5">
                     <h4 className="text-sm font-bold">{t('homebrew.detail.effectTitle')}</h4>

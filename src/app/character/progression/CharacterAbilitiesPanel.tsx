@@ -227,26 +227,28 @@ export function CharacterAbilitiesPanel({
   }, []);
 
   const skillTreeItems = useMemo<readonly SkillTreeNodeData[]>(() => {
-    return poolAbilities.map((ability) => {
-      const variant = getAbilityVariant(ability, setting);
-      return {
-        id: ability.id,
-        name: ability.name,
-        variantName: variant.name,
-        source: ability.source,
-        sourceType: ability.sourceType,
-        rank: ability.rank,
-        minimumLevel: ability.minimumLevel,
-        minimumLowerSourceAbilities: ability.minimumLowerSourceAbilities,
-        signature: ability.signature,
-        actionType: mapActionToHomebrew(ability.actionType),
-        limitLabel: ability.limit,
-        checkShort: ability.check?.resistance ?? undefined,
-        effectShort: ability.params?.damage ? String(ability.params.damage) : undefined,
-        appearanceLine: getCoreAbilityAppearance(ability.id, locale) ?? ability.effect,
-      };
-    });
-  }, [locale, poolAbilities, setting]);
+    return poolAbilities
+      .filter((ability) => rankFilter === 'all' || String(ability.rank) === rankFilter)
+      .map((ability) => {
+        const variant = getAbilityVariant(ability, setting);
+        return {
+          id: ability.id,
+          name: ability.name,
+          variantName: variant.name,
+          source: ability.source,
+          sourceType: ability.sourceType,
+          rank: ability.rank,
+          minimumLevel: ability.minimumLevel,
+          minimumLowerSourceAbilities: ability.minimumLowerSourceAbilities,
+          signature: ability.signature,
+          actionType: mapActionToHomebrew(ability.actionType),
+          limitLabel: ability.limit,
+          checkShort: ability.check?.resistance ?? undefined,
+          effectShort: ability.params?.damage ? String(ability.params.damage) : undefined,
+          appearanceLine: getCoreAbilityAppearance(ability.id, locale) ?? ability.effect,
+        };
+      });
+  }, [locale, poolAbilities, rankFilter, setting]);
 
   const skillTreeFixedCore = useMemo<Readonly<Record<string, SkillTreeFixedCoreMeta>>>(() => {
     if (!archetype || !coreAbility) return {};
@@ -560,7 +562,10 @@ export function CharacterAbilitiesPanel({
                 type="button"
                 aria-pressed={catalogView === 'skilltree'}
                 data-testid="ability-catalog-view-skilltree"
-                onClick={() => setCatalogView('skilltree')}
+                onClick={() => {
+                  setSourceFilter('pool');
+                  setCatalogView('skilltree');
+                }}
                 className={`inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   catalogView === 'skilltree'
                     ? 'border-primary bg-primary text-primary-foreground'
@@ -609,7 +614,7 @@ export function CharacterAbilitiesPanel({
             onValueChange={(v) => {
               const next = v as typeof sourceFilter;
               setSourceFilter(next);
-              if (next === 'all') setCatalogView('cards');
+              if (next !== 'pool') setCatalogView('cards');
             }}
           >
             <SelectTrigger
