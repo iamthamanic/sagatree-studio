@@ -57,6 +57,7 @@ test.describe('Homebrew Editor HB-03', () => {
     await page.screenshot({
       path: testInfo.outputPath('hb03-skilltree-dark.png'),
       fullPage: false,
+      animations: 'disabled',
     });
 
     // Hover Durchbruch (f-break) — verify quick-preview popover & NO solid yellow washout behind icon!
@@ -82,6 +83,7 @@ test.describe('Homebrew Editor HB-03', () => {
     await page.screenshot({
       path: testInfo.outputPath('hb03-skilltree-hover-dark.png'),
       fullPage: false,
+      animations: 'disabled',
     });
 
     // Capture Skilltree Desktop Light (Warmes Papier)
@@ -107,6 +109,7 @@ test.describe('Homebrew Editor HB-03', () => {
     await page.screenshot({
       path: testInfo.outputPath('hb03-skilltree-light.png'),
       fullPage: false,
+      animations: 'disabled',
     });
 
     // Click Durchbruch -> Detail Modal opens on "Beschreibung & Aussehen" tab
@@ -154,6 +157,7 @@ test.describe('Homebrew Editor HB-03', () => {
     await page.screenshot({
       path: testInfo.outputPath('hb03-skilltree-mobile.png'),
       fullPage: false,
+      animations: 'disabled',
     });
     await page.locator('[data-skilltree-mobile-tab="essence"]').click();
     await expect(page.locator('[data-skilltree-column="essence"]')).toBeVisible();
