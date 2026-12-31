@@ -22,6 +22,13 @@ export type RateLimitDecision =
 
 export type AuthRateLimitStore = {
   readonly checkAndConsumeIp: (ip: string, maxPerWindow: number, nowMs: number) => RateLimitDecision;
+  readonly checkAndConsumeBucket: (
+    namespace: string,
+    key: string,
+    maxPerWindow: number,
+    windowMs: number,
+    nowMs: number,
+  ) => RateLimitDecision;
   readonly checkAccountLockout: (email: string, nowMs: number) => RateLimitDecision;
   readonly recordAccountFailure: (email: string, nowMs: number) => void;
   readonly resetAccountFailures: (email: string) => void;
@@ -66,14 +73,16 @@ function createInMemoryAuthRateLimitStore(opts: {
   idleResetMs: number;
 }): AuthRateLimitStore {
   const ipBuckets = new Map<string, number[]>();
+  let maxSeenWindowMs = opts.windowMs;
   const accountState = new Map<
     string,
     { failedAttempts: number; lockedUntilMs: number; lastFailedAtMs: number }
   >();
 
-  function pruneIp(cutoff: number): void {
+  function pruneIp(nowMs: number): void {
+    const pruneCutoff = nowMs - maxSeenWindowMs;
     for (const [k, timestamps] of ipBuckets) {
-      const active = timestamps.filter((t) => t > cutoff);
+      const active = timestamps.filter((t) => t > pruneCutoff);
       if (active.length === 0) ipBuckets.delete(k);
       else if (active.length !== timestamps.length) ipBuckets.set(k, active);
     }
@@ -87,31 +96,46 @@ function createInMemoryAuthRateLimitStore(opts: {
     }
   }
 
-  return {
-    checkAndConsumeIp(ip, maxPerWindow, nowMs) {
-      if (maxPerWindow <= 0) return { allowed: false, retryAfterSec: Math.ceil(opts.windowMs / 1000) };
-      const key = hashKey('ip', ip || 'unknown');
-      const cutoff = nowMs - opts.windowMs;
-      const existing = ipBuckets.get(key) ?? [];
-      const active = existing.filter((t) => t > cutoff);
-      if (active.length >= maxPerWindow) {
-        ipBuckets.delete(key);
-        ipBuckets.set(key, active);
-        const oldest = active[0] ?? nowMs;
-        const retryAfterMs = Math.max(1_000, oldest + opts.windowMs - nowMs);
-        return { allowed: false, retryAfterSec: Math.ceil(retryAfterMs / 1000) };
-      }
-      if (!ipBuckets.has(key) && ipBuckets.size >= AUTH_RATE_MAX_BUCKETS) {
-        pruneIp(cutoff);
-        if (ipBuckets.size >= AUTH_RATE_MAX_BUCKETS) {
-          const oldestKey = ipBuckets.keys().next().value;
-          if (oldestKey !== undefined) ipBuckets.delete(oldestKey);
-        }
-      }
-      active.push(nowMs);
+  function consumeBucket(
+    namespace: string,
+    rawKey: string,
+    maxPerWindow: number,
+    windowMs: number,
+    nowMs: number,
+  ): RateLimitDecision {
+    if (maxPerWindow <= 0) return { allowed: false, retryAfterSec: Math.ceil(windowMs / 1000) };
+    if (windowMs > maxSeenWindowMs) maxSeenWindowMs = windowMs;
+    const key = hashKey(namespace, rawKey || 'unknown');
+    const cutoff = nowMs - windowMs;
+    const existing = ipBuckets.get(key) ?? [];
+    const active = existing.filter((t) => t > cutoff);
+    if (active.length >= maxPerWindow) {
       ipBuckets.delete(key);
       ipBuckets.set(key, active);
-      return { allowed: true };
+      const oldest = active[0] ?? nowMs;
+      const retryAfterMs = Math.max(1_000, oldest + windowMs - nowMs);
+      return { allowed: false, retryAfterSec: Math.ceil(retryAfterMs / 1000) };
+    }
+    if (!ipBuckets.has(key) && ipBuckets.size >= AUTH_RATE_MAX_BUCKETS) {
+      pruneIp(nowMs);
+      if (ipBuckets.size >= AUTH_RATE_MAX_BUCKETS) {
+        const oldestKey = ipBuckets.keys().next().value;
+        if (oldestKey !== undefined) ipBuckets.delete(oldestKey);
+      }
+    }
+    active.push(nowMs);
+    ipBuckets.delete(key);
+    ipBuckets.set(key, active);
+    return { allowed: true };
+  }
+
+  return {
+    checkAndConsumeIp(ip, maxPerWindow, nowMs) {
+      return consumeBucket('ip', ip || 'unknown', maxPerWindow, opts.windowMs, nowMs);
+    },
+
+    checkAndConsumeBucket(namespace, key, maxPerWindow, windowMs, nowMs) {
+      return consumeBucket(namespace, key, maxPerWindow, windowMs, nowMs);
     },
 
     checkAccountLockout(email, nowMs) {
@@ -182,6 +206,7 @@ export function createAuthRateLimitStore(
   if (!db) return createInMemoryAuthRateLimitStore(opts);
 
   let opsSincePrune = 0;
+  let maxSeenWindowMs = opts.windowMs;
 
   function maybePrune(nowMs: number): void {
     opsSincePrune += 1;
@@ -189,7 +214,7 @@ export function createAuthRateLimitStore(
     opsSincePrune = 0;
     try {
       db.prepare('DELETE FROM auth_ip_rate_limits WHERE updated_at_ms < ?').run(
-        nowMs - opts.windowMs * 2,
+        nowMs - maxSeenWindowMs * 2,
       );
       db.prepare(
         'DELETE FROM auth_account_lockouts WHERE locked_until_ms <= ? AND last_failed_at_ms < ?',
@@ -233,46 +258,61 @@ export function createAuthRateLimitStore(
     }
   }
 
+  function consumeSqliteBucket(
+    namespace: string,
+    rawKey: string,
+    maxPerWindow: number,
+    windowMs: number,
+    nowMs: number,
+  ): RateLimitDecision {
+    if (maxPerWindow <= 0) {
+      return { allowed: false, retryAfterSec: Math.ceil(windowMs / 1000) };
+    }
+    if (windowMs > maxSeenWindowMs) maxSeenWindowMs = windowMs;
+    const bucketHash = hashKey(namespace, rawKey || 'unknown');
+    const cutoff = nowMs - windowMs;
+    const decision = runInImmediateTx<RateLimitDecision>(() => {
+      const row = db
+        .prepare(
+          'SELECT window_started_at_ms, request_count FROM auth_ip_rate_limits WHERE ip_hash = ?',
+        )
+        .get(bucketHash) as
+        | { window_started_at_ms: number; request_count: number }
+        | undefined;
+
+      if (!row || row.window_started_at_ms <= cutoff) {
+        db.prepare(
+          `INSERT INTO auth_ip_rate_limits (ip_hash, window_started_at_ms, request_count, updated_at_ms)
+           VALUES (?, ?, 1, ?)
+           ON CONFLICT(ip_hash) DO UPDATE SET
+             window_started_at_ms = excluded.window_started_at_ms,
+             request_count = 1,
+             updated_at_ms = excluded.updated_at_ms`,
+        ).run(bucketHash, nowMs, nowMs);
+        return { allowed: true };
+      }
+
+      if (row.request_count >= maxPerWindow) {
+        const retryAfterMs = Math.max(1_000, row.window_started_at_ms + windowMs - nowMs);
+        return { allowed: false, retryAfterSec: Math.ceil(retryAfterMs / 1000) };
+      }
+
+      db.prepare(
+        'UPDATE auth_ip_rate_limits SET request_count = request_count + 1, updated_at_ms = ? WHERE ip_hash = ?',
+      ).run(nowMs, bucketHash);
+      return { allowed: true };
+    });
+    maybePrune(nowMs);
+    return decision;
+  }
+
   return {
     checkAndConsumeIp(ip, maxPerWindow, nowMs) {
-      if (maxPerWindow <= 0) {
-        return { allowed: false, retryAfterSec: Math.ceil(opts.windowMs / 1000) };
-      }
-      const ipHash = hashKey('ip', ip || 'unknown');
-      const cutoff = nowMs - opts.windowMs;
-      const decision = runInImmediateTx<RateLimitDecision>(() => {
-        const row = db
-          .prepare(
-            'SELECT window_started_at_ms, request_count FROM auth_ip_rate_limits WHERE ip_hash = ?',
-          )
-          .get(ipHash) as
-          | { window_started_at_ms: number; request_count: number }
-          | undefined;
+      return consumeSqliteBucket('ip', ip || 'unknown', maxPerWindow, opts.windowMs, nowMs);
+    },
 
-        if (!row || row.window_started_at_ms <= cutoff) {
-          db.prepare(
-            `INSERT INTO auth_ip_rate_limits (ip_hash, window_started_at_ms, request_count, updated_at_ms)
-             VALUES (?, ?, 1, ?)
-             ON CONFLICT(ip_hash) DO UPDATE SET
-               window_started_at_ms = excluded.window_started_at_ms,
-               request_count = 1,
-               updated_at_ms = excluded.updated_at_ms`,
-          ).run(ipHash, nowMs, nowMs);
-          return { allowed: true };
-        }
-
-        if (row.request_count >= maxPerWindow) {
-          const retryAfterMs = Math.max(1_000, row.window_started_at_ms + opts.windowMs - nowMs);
-          return { allowed: false, retryAfterSec: Math.ceil(retryAfterMs / 1000) };
-        }
-
-        db.prepare(
-          'UPDATE auth_ip_rate_limits SET request_count = request_count + 1, updated_at_ms = ? WHERE ip_hash = ?',
-        ).run(nowMs, ipHash);
-        return { allowed: true };
-      });
-      maybePrune(nowMs);
-      return decision;
+    checkAndConsumeBucket(namespace, key, maxPerWindow, windowMs, nowMs) {
+      return consumeSqliteBucket(namespace, key, maxPerWindow, windowMs, nowMs);
     },
 
     checkAccountLockout(email, nowMs) {

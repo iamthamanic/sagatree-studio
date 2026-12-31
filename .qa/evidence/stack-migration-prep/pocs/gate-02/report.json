@@ -17,7 +17,7 @@
     "jose": "6.2.13",
     "playwright": "1.55.1",
     "typescript": "5.8.3",
-    "ws": "8.23.1"
+    "ws": "8.23.4"
   },
   "criteria": [
     {
@@ -535,11 +535,11 @@
   "sources": [
     {
       "path": "scripts/stack-migration-pocs/gate-02-03/package.json",
-      "sha256": "d6d6ac2aefad38bb4a6910165e282c5e27a40e559cc0afd31e09cafb82da4d2d"
+      "sha256": "55b886ecbe8d5eca158b681d6c6e982aba10bba63e560eed8593e81cd6e41763"
     },
     {
       "path": "scripts/stack-migration-pocs/gate-02-03/package-lock.json",
-      "sha256": "003a786010048f3e350997b15fe7f022e9f8f02126ff92611345b1b5657d947c"
+      "sha256": "4fa9bb95c434cd15c923363a6bd83fdb4a77842998e88b88224c086500806e91"
     },
     {
       "path": "scripts/stack-migration-pocs/gate-02-03/policy.mjs",

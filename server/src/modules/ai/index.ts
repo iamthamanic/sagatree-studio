@@ -754,3 +754,11 @@ export type {
   HostRulebookSearchHit,
   RulebookHostApi,
 } from './internal/rulebook-host.ts';
+
+export {
+  UNTRUSTED_DATA_SYSTEM_GUARD_DE,
+  UNTRUSTED_DATA_SYSTEM_GUARD_EN,
+  hasActionChainBypassAttempt,
+  sanitizeUntrustedPromptText,
+  wrapUntrustedDataBlock,
+} from './internal/prompt-safety.ts';
