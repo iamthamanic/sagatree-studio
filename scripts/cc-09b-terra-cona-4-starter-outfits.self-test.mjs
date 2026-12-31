@@ -108,7 +108,10 @@ try {
     delete slice3.creator_style.heroFacePresetId;
     delete slice3.creator_style.wardrobe;
     if (legacyBodies[spec.heroId]) slice3.morph.body = legacyBodies[spec.heroId];
-    if (spec.heroId === 'tc-ch-mira-kelisan') slice3.traits.hair = 'short';
+    if (spec.heroId === 'tc-ch-mira-kelisan') {
+      slice3.traits.hair = 'short';
+      slice3.morph.body.build = -0.06;
+    }
     if (spec.heroId === 'tc-ch-oren-vandark') slice3.traits.hair = 'buzz-undercut';
     if (spec.heroId === 'tc-ch-brenna-steelsong') slice3.traits.hair = 'dwarf-braids';
     if (spec.heroId === 'tc-ch-selino-drae') slice3.traits.hair = 'topknot';

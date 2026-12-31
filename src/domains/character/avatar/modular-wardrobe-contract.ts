@@ -268,7 +268,7 @@ export interface ResolvedModularTuckMorphs {
 /**
  * Resolve conditional tuck-in shape-key weights strictly from the currently visible modular slots:
  * - `sd_tuck_boots` active on `bottom` iff `boots` is equipped
- * - `sd_tuck_outerwear` active on `top` iff `outerwear` is equipped
+ * - `sd_tuck_outerwear` active on `top` and `belt` iff `outerwear` is equipped
  * - `sd_tuck_gloves` active on `outerwear` iff `gloves` is equipped
  */
 export function resolveModularWardrobeTuckMorphs(

@@ -70,7 +70,9 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "double_sided": True,
         "cover_underwear": False,
         "hide_regions": [],
-        "crown_offset": 0.016,
+        "crown_offset": 0.022,
+        "width_pad": 0.022,
+        "depth_pad": 0.024,
         "rim_cap": False,
     },
     "mira-corset-top": {
@@ -79,17 +81,17 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "category": "modular-top",
         "label": "Korsett-Oberteil (Mira)",
         "out_rel": "wearables/modular/top/mira-corset-top/{variant}.glb",
-        "max_tris": 10500,
+        "max_tris": 9000,
         "mat_mode": "outfit",
         "double_sided": True,
         "cover_underwear": True,
         "hide_regions": ["torso"],
         "rim_cap": True,
         "tuck_key": "sd_tuck_outerwear",
-        "clearance": 0.005,
+        "clearance": 0.007,
         "lining_rgb": (0.09, 0.07, 0.06),
-        "top_neck_offset": -0.045,
-        "bottom_hip_offset": -0.010,
+        "top_neck_offset": 0.011,
+        "bottom_hip_offset": 0.074,
     },
     "mira-petrol-coat": {
         "src": MIRA_SRC / "mira-petrol-coat-meshy75.glb",
@@ -157,8 +159,11 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "double_sided": True,
         "cover_underwear": False,
         "hide_regions": [],
-        "crown_offset": 0.018,
+        "crown_offset": 0.008,
+        "cap_z_min_frac": 0.25,
+        "cap_z_max_frac": 0.85,
         "width_pad": 0.022,
+        "depth_pad": 0.024,
         "rim_cap": False,
     },
     "oren-brigandine": {
@@ -195,6 +200,7 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "hide_regions": ["hands"],
         "rim_cap": True,
         "single_side_mirror": True,
+        "mirror_raw_right_to_left": True,
         "clearance": 0.009,
         "lining_rgb": (0.07, 0.06, 0.05),
     },
@@ -268,7 +274,7 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "sleeve_len_mult": 0.58,
         "tuck_key": "sd_tuck_outerwear",
         "tuck_sleeves": True,
-        "clearance": 0.005,
+        "clearance": 0.009,
         "lining_rgb": (0.14, 0.07, 0.11),
         "top_neck_offset": 0.010,
         "bottom_hip_offset": -0.020,
@@ -287,8 +293,8 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "rim_cap": True,
         "has_sleeves": False,
         "sleeveless": True,
-        "clearance": 0.028,
-        "fit_pad": 0.082,
+        "clearance": 0.022,
+        "fit_pad": 0.060,
         "lining_rgb": (0.10, 0.08, 0.09),
         "collar_above_neck": -0.006,
         "hem_below_hips": 0.22,
@@ -347,22 +353,23 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "rim_cap": False,
     },
     "selino-tunic": {
-        "src": PARTY_SRC / "selino-tunic-meshy75.glb",
+        "src": PARTY_SRC / "selino-tunic-plain-meshy75.glb",
         "slot": "top",
         "category": "modular-top",
         "label": "Leinentunika (Selino)",
         "out_rel": "wearables/modular/top/selino-tunic/{variant}.glb",
-        "max_tris": 7800,
+        "max_tris": 9200,
         "mat_mode": "outfit",
         "double_sided": True,
         "cover_underwear": True,
         "hide_regions": ["torso"],
         "rim_cap": True,
         "has_sleeves": True,
+        "sleeve_align_to_hand": True,
         "sleeve_len_mult": 0.90,
         "tuck_key": "sd_tuck_outerwear",
         "tuck_sleeves": True,
-        "clearance": 0.005,
+        "clearance": 0.007,
         "lining_rgb": (0.14, 0.13, 0.11),
         "top_neck_offset": 0.012,
         "bottom_hip_offset": -0.045,
@@ -496,11 +503,13 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "cover_underwear": False,
         "hide_regions": [],
         "rim_cap": False,
-        "clearance": 0.018,
+        "tuck_key": "sd_tuck_outerwear",
+        "clearance": 0.024,
         "belt_height_above_hips": 0.080,
         "belt_band_frac": (0.68, 1.0),
         "belt_target_height": 0.115,
-        "belt_pad": 0.044,
+        "belt_pad": 0.120,
+        "belt_y_offset": -0.015,
     },
 }
 
@@ -972,7 +981,7 @@ def push_outside_body(
         if loc is None or nrm is None:
             continue
         is_inner_wall = v.normal.dot(nrm) < -0.15
-        target_clearance = max(0.001, min_clearance - 0.007) if is_inner_wall else min_clearance
+        target_clearance = max(0.003, min_clearance - 0.005) if is_inner_wall else min_clearance
         signed = (p - loc).dot(nrm)
         if signed < target_clearance:
             v.co = loc + nrm * target_clearance
@@ -1250,7 +1259,7 @@ def align_belt(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, body_
     sy = t_d / bd
     sz = max(min(sx, sy) * 0.72, min(max(sx, sy) * 1.25, target_band_h / bh))
     co[:, 0] = (co[:, 0] - bx_c) * sx
-    co[:, 1] = (co[:, 1] - by_c) * sy + t_yc
+    co[:, 1] = (co[:, 1] - by_c) * sy + t_yc + float(cfg.get("belt_y_offset", 0.0))
     co[:, 2] = (co[:, 2] - bz_c) * sz + z_center
 
     for i, v in enumerate(obj.data.vertices):
@@ -1385,7 +1394,18 @@ def align_boots(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, body
 
 
 def align_gloves(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, cfg: Dict) -> None:
-    """Align single left gauntlet-glove wrist directly onto Master `leftHand`, then mirror to right."""
+    """Optionally mirror raw right glove to left, align wrist onto Master `leftHand`, then mirror pair to right."""
+    if cfg.get("mirror_raw_right_to_left", False):
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        for v in bm.verts:
+            v.co.x = -v.co.x
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(obj.data)
+        bm.free()
+        obj.data.update()
+
     la_l = bone_pos(rig, "leftLowerArm")
     hd_l = bone_pos(rig, "leftHand")
     hd_l_tail = bone_pos(rig, "leftHand", tail=True)
@@ -1496,6 +1516,7 @@ def bake_tuck_shapekey(
     tuck_key: str,
     bvh: Optional[BVHTree] = None,
     tuck_sleeves: bool = False,
+    slot: str = "top",
 ) -> None:
     if not tuck_key:
         return
@@ -1535,9 +1556,28 @@ def bake_tuck_shapekey(
     elif tuck_key == "sd_tuck_outerwear":
         neck_z = bone_pos(rig, "neck").z
         ua_x = abs(bone_pos(rig, "leftUpperArm").x)
-        if bvh is not None:
-            # Pull inner top smoothly onto Body_Base + 2 mm (torso) / 4 mm (sleeves) so ANY outerwear
-            # clears 100% of peplum flares, back folds & chest bulk while untucked top stays sculpted!
+        if bvh is not None and slot == "belt":
+            # Keep the front knot and front wrap untouched inside open coats; tuck sides and back cleanly.
+            for i in range(len(co)):
+                x, y, z = float(co[i, 0]), float(co[i, 1]), float(co[i, 2])
+                w_back = smoothstep(-0.08, 0.02, y)
+                w_side = smoothstep(0.11, 0.16, abs(x))
+                w_tuck = max(w_back, w_side)
+                if w_tuck <= 0.001:
+                    continue
+                p = Vector((x, y, z))
+                loc, nrm, _, _ = bvh.find_nearest(p)
+                if loc is None or nrm is None:
+                    continue
+                signed = (p - loc).dot(nrm)
+                target = 0.005
+                if signed > target:
+                    np_pt = loc + nrm * target
+                    t_pt = p.lerp(np_pt, w_tuck)
+                    co[i] = (t_pt.x, t_pt.y, t_pt.z)
+        elif bvh is not None:
+            # Pull inner top softly toward Body_Base + 6 mm (torso) / 5 mm (sleeves) so open-front chests
+            # keep double-wall separation (no grey z-fighting facets) while clearing outerwear bulk.
             for i in range(len(co)):
                 x, y, z = float(co[i, 0]), float(co[i, 1]), float(co[i, 2])
                 if z > neck_z - 0.004:
@@ -1551,10 +1591,10 @@ def bake_tuck_shapekey(
                 if loc is None or nrm is None:
                     continue
                 signed = (p - loc).dot(nrm)
-                target = 0.004 if is_sleeve else 0.002
+                target = 0.005 if is_sleeve else 0.006
                 if signed > target:
-                    np_pt = loc + nrm * target
-                    t_pt = p.lerp(np_pt, w_neck)
+                    excess = (signed - target) * 0.78 * w_neck
+                    t_pt = p - nrm * excess
                     co[i] = (t_pt.x, t_pt.y, t_pt.z)
         else:
             for i in range(len(co)):
@@ -1742,20 +1782,41 @@ def transfer_weights_and_morphs(
 # Per-slot exact 13,872-vertex Body-Hide-Mask computation
 # ---------------------------------------------------------------------------
 
-def read_vrm_skin_positions(vrm_path: Path) -> np.ndarray:
+def read_vrm_skin_positions(vrm_path: Path) -> Tuple[np.ndarray, List[Set[int]]]:
     raw = vrm_path.read_bytes()
     jlen = struct.unpack_from("<I", raw, 12)[0]
     gltf = json.loads(raw[20 : 20 + jlen].decode("utf-8"))
     bin_off = 20 + jlen + 8
     mesh = next(m for m in gltf["meshes"] if "Body_Base" in m.get("name", ""))
-    prim = mesh["primitives"][0]
-    acc = gltf["accessors"][prim["attributes"]["POSITION"]]
+    prim0 = mesh["primitives"][0]
+    acc = gltf["accessors"][prim0["attributes"]["POSITION"]]
     bv = gltf["bufferViews"][acc["bufferView"]]
     off = bin_off + bv.get("byteOffset", 0) + acc.get("byteOffset", 0)
     cnt = int(acc["count"])
     arr = np.frombuffer(raw, dtype="<f4", count=cnt * 3, offset=off).reshape((cnt, 3)).copy()
+    # Build 1-ring vertex adjacency across all triangle primitives sharing prim0's POSITION accessor.
+    pos_idx = prim0["attributes"]["POSITION"]
+    adj: List[Set[int]] = [set() for _ in range(cnt)]
+    for prim in mesh["primitives"]:
+        if "indices" not in prim or prim.get("mode", 4) != 4:
+            continue
+        if prim["attributes"].get("POSITION") != pos_idx:
+            continue
+        i_acc = gltf["accessors"][prim["indices"]]
+        if int(i_acc["count"]) % 3 != 0:
+            continue
+        i_bv = gltf["bufferViews"][i_acc["bufferView"]]
+        i_off = bin_off + i_bv.get("byteOffset", 0) + i_acc.get("byteOffset", 0)
+        ctype = int(i_acc["componentType"])
+        dtype = "<u2" if ctype == 5123 else ("<u4" if ctype == 5125 else "u1")
+        idx = np.frombuffer(raw, dtype=dtype, count=int(i_acc["count"]), offset=i_off).reshape((-1, 3))
+        for a, b, c in idx:
+            ia, ib, ic = int(a), int(b), int(c)
+            adj[ia].add(ib); adj[ia].add(ic)
+            adj[ib].add(ia); adj[ib].add(ic)
+            adj[ic].add(ia); adj[ic].add(ib)
     # glTF Y-up (x, y, z) -> Blender Z-up (x, -z, y)
-    return np.column_stack([arr[:, 0], -arr[:, 2], arr[:, 1]]).astype(np.float32)
+    return np.column_stack([arr[:, 0], -arr[:, 2], arr[:, 1]]).astype(np.float32), adj
 
 
 def compute_slot_body_hide_mask(
@@ -1764,6 +1825,7 @@ def compute_slot_body_hide_mask(
     garment_obj: bpy.types.Object,
     rig: bpy.types.Object,
     cfg: Dict,
+    vrm_adj: Optional[List[Set[int]]] = None,
 ) -> Optional[Dict]:
     slot = cfg["slot"]
     if slot in ("hair", "belt"):
@@ -1801,8 +1863,8 @@ def compute_slot_body_hide_mask(
     ua_l = bone_pos(rig, "leftUpperArm")
     la_l = bone_pos(rig, "leftLowerArm")
     hd_l = bone_pos(rig, "leftHand")
-    bits = bytearray((n + 7) // 8)
-    hidden_count = 0
+    hd_r = bone_pos(rig, "rightHand")
+    raw_hidden = [False] * n
 
     for i in range(n):
         x, y, z = float(vrm_skin_pos[i, 0]), float(vrm_skin_pos[i, 1]), float(vrm_skin_pos[i, 2])
@@ -1819,28 +1881,24 @@ def compute_slot_body_hide_mask(
             if z <= 0.14:
                 loc, _, _, dist = bvh.find_nearest(p)
                 if loc is not None and dist < 0.18:
-                    bits[i >> 3] |= 1 << (i & 7)
-                    hidden_count += 1
+                    raw_hidden[i] = True
             elif z <= knee_z - 0.035 and ray_hits(ray_orig, bn, 0.085):
-                bits[i >> 3] |= 1 << (i & 7)
-                hidden_count += 1
+                raw_hidden[i] = True
         elif slot == "bottom":
             if z > hips_z + 0.085 or z < 0.060:
                 continue
             if ray_hits(ray_orig, bn, 0.075):
-                bits[i >> 3] |= 1 << (i & 7)
-                hidden_count += 1
+                raw_hidden[i] = True
         elif slot == "gloves":
-            if abs(x) < abs(la_l.x) + (abs(hd_l.x) - abs(la_l.x)) * 0.35:
+            if abs(x) < abs(la_l.x) + (abs(hd_l.x) - abs(la_l.x)) * 0.30:
                 continue
+            hand_dist = min((p - hd_l).length, (p - hd_r).length)
             if ray_hits(ray_orig, bn, 0.045):
-                bits[i >> 3] |= 1 << (i & 7)
-                hidden_count += 1
-            elif abs(x) >= abs(hd_l.x) - 0.01:
+                raw_hidden[i] = True
+            elif abs(x) >= abs(hd_l.x) - 0.055 or hand_dist < 0.22:
                 loc, _, _, dist = bvh.find_nearest(p)
-                if loc is not None and dist < 0.045:
-                    bits[i >> 3] |= 1 << (i & 7)
-                    hidden_count += 1
+                if loc is not None and dist < 0.060:
+                    raw_hidden[i] = True
         elif slot == "top":
             if z < hips_z - 0.010:
                 continue
@@ -1856,8 +1914,7 @@ def compute_slot_body_hide_mask(
             # Preserve bare collarbone/chest skin inside V-necklines
             if y < 0.0 and z > hips_z + 0.20 and not ray_hits(ray_orig + Vector((0.0, 0.0, 0.015)), bn, 0.065):
                 continue
-            bits[i >> 3] |= 1 << (i & 7)
-            hidden_count += 1
+            raw_hidden[i] = True
         elif slot == "outerwear":
             # Open-front coats keep front torso unhidden so inner top/corset & neckline show cleanly!
             if cfg.get("open_front") and abs(x) < 0.125 and y < 0.0 and z > hips_z - 0.05:
@@ -1879,6 +1936,34 @@ def compute_slot_body_hide_mask(
                 continue
             if y < 0.0 and z > hips_z + 0.22 and not ray_hits(ray_orig + Vector((0.0, 0.0, 0.012)), bn, 0.070):
                 continue
+            raw_hidden[i] = True
+
+    # Erode open-edge garment masks (top/outerwear) by 1 vertex ring so deleting hidden verts
+    # never rips sawtooth holes into adjacent visible skin along V-necks, straps, or hems.
+    final_hidden = raw_hidden
+    if vrm_adj is not None and slot in ("top", "outerwear"):
+        final_hidden = [
+            raw_hidden[i] and all(raw_hidden[j] for j in vrm_adj[i])
+            for i in range(n)
+        ]
+        # Sync UV-seam duplicate vertices so one side of a seam never hides while its twin stays visible.
+        pos_groups: Dict[Tuple[int, int, int], List[int]] = {}
+        for i in range(n):
+            key = (
+                int(round(float(vrm_skin_pos[i, 0]) * 100000.0)),
+                int(round(float(vrm_skin_pos[i, 1]) * 100000.0)),
+                int(round(float(vrm_skin_pos[i, 2]) * 100000.0)),
+            )
+            pos_groups.setdefault(key, []).append(i)
+        for idxs in pos_groups.values():
+            if len(idxs) > 1 and not all(final_hidden[k] for k in idxs):
+                for k in idxs:
+                    final_hidden[k] = False
+
+    bits = bytearray((n + 7) // 8)
+    hidden_count = 0
+    for i, flag in enumerate(final_hidden):
+        if flag:
             bits[i >> 3] |= 1 << (i & 7)
             hidden_count += 1
 
@@ -1985,7 +2070,7 @@ def main() -> None:
                 body_obj = next(o for o in exclude if o.type == "MESH" and "Body_Base" in o.name)
                 rig_obj = next(o for o in exclude if o.type == "ARMATURE")
                 bvh, body_pts, _, _ = build_body_bvh(body_obj)
-                vrm_skin_pos = read_vrm_skin_positions(vrm_path)
+                vrm_skin_pos, vrm_adj = read_vrm_skin_positions(vrm_path)
 
                 piece_obj = import_single_piece_mesh(src_path, exclude)
                 piece_obj.name = f"Modular_{slug}"
@@ -2028,6 +2113,15 @@ def main() -> None:
 
                 rim_count = 0
                 decimate_object(piece_obj, int(cfg["max_tris"]))
+                if slot not in ("hair", "belt"):
+                    post_pushed = push_outside_body(piece_obj, bvh, min_clearance=max(0.006, float(cfg.get("clearance", 0.006))))
+                    if post_pushed > 0:
+                        print(f"    [post-decimate] pushed {post_pushed} verts outside Body_Base")
+                        if slot == "boots":
+                            min_z_after = min(v.co.z for v in piece_obj.data.vertices)
+                            for v in piece_obj.data.vertices:
+                                v.co.z -= min_z_after
+                            piece_obj.data.update()
 
                 main_mat = make_gltf_pbr_material(f"Mat_{slug}", tex, double_sided=bool(cfg.get("double_sided", True)))
                 piece_obj.data.materials.clear()
@@ -2056,10 +2150,11 @@ def main() -> None:
                         cfg["tuck_key"],
                         bvh=bvh,
                         tuck_sleeves=bool(cfg.get("tuck_sleeves", False)),
+                        slot=slot,
                     )
 
                 n_sk = transfer_weights_and_morphs(piece_obj, body_obj, rig_obj, slot)
-                body_mask = compute_slot_body_hide_mask(vrm_skin_pos, body_obj, piece_obj, rig_obj, cfg)
+                body_mask = compute_slot_body_hide_mask(vrm_skin_pos, body_obj, piece_obj, rig_obj, cfg, vrm_adj=vrm_adj)
 
                 out_path = (out_root / cfg["out_rel"].format(variant=variant)).resolve()
                 if not out_path.is_relative_to(out_root):

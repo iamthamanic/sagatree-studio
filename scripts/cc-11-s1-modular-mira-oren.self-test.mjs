@@ -335,7 +335,14 @@ try {
   delete miraCc10a.creator_style.wardrobe;
   miraCc10a.traits.hair = 'short';
   miraCc10a.traits.clothing = 'mira-coat';
+  miraCc10a.morph.body.build = -0.06;
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-mira-kelisan', miraCc10a), true, 'CC-10A Mira backfill');
+  const miraS7 = structuredClone(mira);
+  miraS7.morph.body.build = -0.06;
+  assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-mira-kelisan', miraS7), true, 'CC-11 S3 (Slice-7) Mira backfill');
+  const miraS7Edited = structuredClone(miraS7);
+  miraS7Edited.colors.eyes = '#112233';
+  assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-mira-kelisan', miraS7Edited), false, 'mutated Slice-7 Mira must not backfill');
   const orenCc10a = structuredClone(oren);
   delete orenCc10a.creator_style.wardrobe;
   orenCc10a.traits.hair = 'buzz-undercut';

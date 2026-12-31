@@ -3,7 +3,7 @@
 bake_hero_face.py — CC-11 Real Delighted Face-Albedo & Geometry-Delta Baker.
 Replaces the empty transparent 2,012 B face-albedo WebP from CC-10A/CC-10B.
 
-Extracts a clean `<= 6 mm` face geometry delta JSON AND a delighted feathered `1024×1024`
+Extracts a clean `<= 10 mm` face geometry delta JSON AND a delighted feathered `1024×1024`
 RGBA face albedo WebP (`<slug>-face-albedo.webp`) onto `Body_Base` Skin UV space.
 Enforces a fail-closed luminance / variance / byte-size / zero-black-blotch quality gate.
 
@@ -80,7 +80,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--heroes", default="mira,oren")
     p.add_argument("--species-dir", default="public/assets/avatars/species")
     p.add_argument("--out-dir", default="public/assets/avatars/species/hero-faces")
-    p.add_argument("--max-delta-m", type=float, default=0.0056)
+    p.add_argument("--max-delta-m", type=float, default=0.010)
     return p.parse_args(argv)
 
 
@@ -278,12 +278,25 @@ def bake_one_hero(slug_key: str, species_dir: Path, out_dir: Path, max_delta_m: 
         v_m = sum(u.y for u in uvs) / len(uvs)
         col = sample_bilinear(base_np, u_m, v_m)
         poly_rgb[poly.index] = col
-        if abs(c.x) < 0.048 and c.y < eye_y + 0.055 and head_z + 0.005 <= c.z <= eye_z + 0.005:
+        if abs(c.x) < 0.044 and c.y < eye_y + 0.045 and head_z + 0.008 <= c.z <= eye_z - 0.012:
             skin_samples.append(col)
 
     skin_med = np.median(np.array(skin_samples), axis=0) if skin_samples else np.array([0.82, 0.65, 0.54], dtype=np.float32)
     skin_lum = max(0.18, float(0.299 * skin_med[0] + 0.587 * skin_med[1] + 0.114 * skin_med[2]))
     print(f"  median Meshy face skin RGB={skin_med.round(3).tolist()} lum={skin_lum:.3f} (samples={len(skin_samples)})")
+
+    def is_non_skin_sample(pt: Vector, col: np.ndarray) -> bool:
+        lum = float(0.299 * col[0] + 0.587 * col[1] + 0.114 * col[2])
+        rgb_dist = float(np.linalg.norm(col - skin_med))
+        # Mask out raw eyebrow arches so 3D eyebrows never double up.
+        if (eye_z + 0.009 <= pt.z <= eye_z + 0.028) and (0.010 <= abs(pt.x) <= 0.056) and pt.y < eye_y + 0.030:
+            return True
+        if pt.z >= eye_z + 0.006 or abs(pt.x) >= 0.056:
+            return rgb_dist > 0.19 or lum < skin_lum * 0.74
+        in_lip_zone = pt.z < eye_z - 0.048 and abs(pt.x) < 0.030
+        if lum < skin_lum * 0.62:
+            return True
+        return (not in_lip_zone) and rgb_dist > 0.24
 
     # Build clean hair-free face BMesh + BVH + triangle UV table
     bm = bmesh.new()
@@ -297,14 +310,13 @@ def bake_one_hero(slug_key: str, species_dir: Path, out_dir: Path, max_delta_m: 
             to_del.append(f)
             continue
         col = poly_rgb.get(f.index, skin_med)
-        lum = float(0.299 * col[0] + 0.587 * col[1] + 0.114 * col[2])
-        # Reject dark hair/eyebrows/sideburns while keeping warm lips/nostrils/shadows
-        if lum < skin_lum * 0.56:
+        if is_non_skin_sample(c, col):
             to_del.append(f)
     if to_del:
         bmesh.ops.delete(bm, geom=to_del, context="FACES")
     bmesh.ops.triangulate(bm, faces=bm.faces)
     bm.faces.ensure_lookup_table()
+    bm.faces.index_update()
     tri_verts: List[Tuple[Vector, Vector, Vector]] = []
     tri_uvs: List[Tuple[Tuple[float, float], Tuple[float, float], Tuple[float, float]]] = []
     for f in bm.faces:
@@ -331,7 +343,7 @@ def bake_one_hero(slug_key: str, species_dir: Path, out_dir: Path, max_delta_m: 
         fz = max(0.0, min(1.0, (z - (head_z - 0.020)) / 0.030)) * max(0.0, min(1.0, (eye_z + 0.055 - z) / 0.025))
         fy = max(0.0, min(1.0, (eye_y + 0.058 - y) / 0.034))
         fx = max(0.0, min(1.0, (0.075 - abs(x)) / 0.025))
-        w = fz * fy * fx * eye_fade * mouth_fade * 0.44
+        w = fz * fy * fx * eye_fade * mouth_fade * 0.72
         if w < 0.03:
             continue
         hit, _, _, dist = bvh_face.find_nearest(Vector((x, y, z)))
@@ -387,7 +399,7 @@ def bake_one_hero(slug_key: str, species_dir: Path, out_dir: Path, max_delta_m: 
     def face_oval_weight(p: Vector) -> float:
         x, y, z = p.x, p.y, p.z
         # Clean front face oval including nose, cheeks, forehead center, chin & lips (excludes eyes & hairline)
-        if z < head_z - 0.030 or z > eye_z + 0.072 or y > eye_y + 0.068 or abs(x) > 0.082:
+        if z < head_z - 0.030 or z > eye_z + 0.062 or y > eye_y + 0.068 or abs(x) > 0.082:
             return 0.0
         # Soft exclusion inside eye sockets so Master 3D eyes remain razor sharp
         e_dx = abs(abs(x) - eye_sep)
@@ -395,7 +407,7 @@ def bake_one_hero(slug_key: str, species_dir: Path, out_dir: Path, max_delta_m: 
         if e_dx < 0.020 and e_dz < 0.014 and y < eye_y + 0.026:
             return 0.0
         e_fade = min(1.0, max(0.0, math.hypot(max(0.0, e_dx - 0.016), max(0.0, e_dz - 0.011)) / 0.014))
-        fz = min(1.0, (z - (head_z - 0.030)) / 0.028) * min(1.0, (eye_z + 0.072 - z) / 0.024)
+        fz = min(1.0, (z - (head_z - 0.030)) / 0.028) * min(1.0, (eye_z + 0.062 - z) / 0.024)
         fy = min(1.0, (eye_y + 0.068 - y) / 0.032)
         fx = min(1.0, (0.082 - abs(x)) / 0.026)
         return max(0.0, min(1.0, fz * fy * fx * e_fade)) * 0.78
@@ -428,7 +440,7 @@ def bake_one_hero(slug_key: str, species_dir: Path, out_dir: Path, max_delta_m: 
                     c = 1.0 - a - b
                     if a < -0.02 or b < -0.02 or c < -0.02:
                         continue
-                    wa = a * w0 + b * w1 + c * w2
+                    wa = max(0.0, min(1.0, a * w0 + b * w1 + c * w2))
                     if wa <= overlay[py, px, 3] or wa < 0.02:
                         continue
                     wp = p0 * a + p1 * b + p2 * c
@@ -439,10 +451,9 @@ def bake_one_hero(slug_key: str, species_dir: Path, out_dir: Path, max_delta_m: 
                     tuv0, tuv1, tuv2 = tri_uvs[fi]
                     ba, bb, bc = barycentric(hit, tv0, tv1, tv2)
                     col = sample_bilinear(base_np, ba * tuv0[0] + bb * tuv1[0] + bc * tuv2[0], ba * tuv0[1] + bb * tuv1[1] + bc * tuv2[1])
-                    px_lum = float(0.299 * col[0] + 0.587 * col[1] + 0.114 * col[2])
-                    # Delight specular glare & suppress dark hair/shadow blotches strictly
-                    if px_lum < skin_lum * 0.56:
+                    if is_non_skin_sample(wp, col):
                         continue
+                    px_lum = float(0.299 * col[0] + 0.587 * col[1] + 0.114 * col[2])
                     if px_lum > skin_lum * 1.18:
                         col = skin_med * 0.55 + col * 0.45
                     # Soft tone-compress around hero skin median for uniform, non-seamed blending
@@ -450,7 +461,7 @@ def bake_one_hero(slug_key: str, species_dir: Path, out_dir: Path, max_delta_m: 
                     overlay[py, px, :3] = col
                     overlay[py, px, 3] = wa
 
-    # Build UV-space face-oval cap mask (excludes eye sockets) so 4-pass inpaint fills hair-exclusion holes cleanly
+    # Build UV-space face-oval cap mask (excludes eye sockets) so 6-pass inpaint fills hair-exclusion holes cleanly
     inpaint_cap = np.zeros((tex_sz, tex_sz), dtype=np.float32)
     for poly in body_obj.data.polygons:
         if poly.material_index != skin_mat_idx:
@@ -477,12 +488,12 @@ def bake_one_hero(slug_key: str, species_dir: Path, out_dir: Path, max_delta_m: 
                     b = ((y2 - y0) * (px - x2) + (x0 - x2) * (py - y2)) / denom
                     c = 1.0 - a - b
                     if a >= -0.02 and b >= -0.02 and c >= -0.02:
-                        wa = a * w0 + b * w1 + c * w2
+                        wa = max(0.0, min(1.0, a * w0 + b * w1 + c * w2))
                         if wa > inpaint_cap[py, px]:
                             inpaint_cap[py, px] = wa
 
-    # 4-pass alpha-aware neighbor inpaint/dilation inside the face oval (zero-padded, no border wrap)
-    for _ in range(4):
+    # 6-pass alpha-aware neighbor inpaint/dilation inside the face oval (zero-padded, no border wrap)
+    for _ in range(6):
         filled = overlay[:, :, 3] > 0.04
         padded_m = np.pad(filled, ((1, 1), (1, 1)), mode="constant", constant_values=False)
         padded_rgb = np.pad(overlay[:, :, :3], ((1, 1), (1, 1), (0, 0)), mode="constant", constant_values=0.0)
@@ -526,7 +537,7 @@ def bake_one_hero(slug_key: str, species_dir: Path, out_dir: Path, max_delta_m: 
         tmp_png = Path(tf.name)
     try:
         save_rgba_png(overlay, tmp_png)
-        subprocess.run(["cwebp", "-quiet", "-q", "96", "-alpha_q", "98", str(tmp_png), "-o", str(albedo_webp)], check=True)
+        subprocess.run(["cwebp", "-quiet", "-q", "98", "-alpha_q", "99", str(tmp_png), "-o", str(albedo_webp)], check=True)
     finally:
         if tmp_png.exists():
             tmp_png.unlink()

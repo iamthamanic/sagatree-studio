@@ -111,13 +111,13 @@ try {
       const mag = Math.hypot(dx, dy, dz);
       if (mag > maxMag) maxMag = mag;
     }
-    assert.ok(maxMag > 0.001 && maxMag <= 0.006, `${slug} max face delta out of bounds: ${maxMag}`);
+    assert.ok(maxMag > 0.001 && maxMag <= 0.0105, `${slug} max face delta out of bounds: ${maxMag}`);
     const wb = fs.readFileSync(wPath);
     assert.ok(wb.byteLength >= 100, `${slug} albedo WebP too small (${wb.byteLength} B)`);
     assert.equal(wb.subarray(0, 4).toString('ascii'), 'RIFF');
     assert.equal(wb.subarray(8, 12).toString('ascii'), 'WEBP');
   }
-  console.log('✓ Brenna & Selino hero face deltas (<= 6 mm, 13,872 verts, unique indices) & WebP albedos verified');
+  console.log('✓ Brenna & Selino hero face deltas (<= 10.5 mm, 13,872 verts, unique indices) & WebP albedos verified');
 
   // 3. Master VRMs intact
   for (const variant of ['masculine', 'feminine', 'neutral']) {

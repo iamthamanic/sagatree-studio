@@ -258,6 +258,7 @@ try {
   };
   legacyMira.creator_style.hair.highlightColor = '#E3B078';
   legacyMira.creator_style.hair.highlightStrength = 0.22;
+  legacyMira.morph.body.build = -0.06;
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-mira-kelisan', legacyMira), true);
 
   const legacyOren = structuredClone(oren.avatar);
