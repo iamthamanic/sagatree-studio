@@ -1,9 +1,9 @@
 # Composition Gate — host-structured-error-logs-1558
 
-- HEAD_SHA: 3a6c9e31cff8889ca0427e333fafe79d7d84c84a
+- HEAD_SHA: 5a626bb6416ae9633bc32f7890caaadc5a9a3afd
 - BASE_SHA: c6d4cb24c3f1f632bf0d600b5fd460f401463ae1
 - Date: 2026-12-31
-- HOP_DIGEST: 70d4990acf9df9ffc3953f694fb51790a063fe22cbc75444e1937563f6331ccc
+- HOP_DIGEST: c8d338ece380d9e1eb409d3e3d3b4398a56e0f203e676faae18b702396386ea8
 - Acceptance tier: host-integration
 - Deferred integration: None (100% local-first diagnostic logging per `#673` & `#1558`)
 - Verdict: CLEAR
@@ -31,6 +31,7 @@ Implements Issue `#1558`: local structured JSONL host error logging (`SAGATREE_D
 | `Codex P2 (#1578 .env)` | medium | `package.json` | `logs:errors` did not load `.env` like `host:dev`, missing custom `SAGATREE_DATA_DIR`. | done (`3a6c9e31c`): `node --env-file-if-exists=.env scripts/read-host-logs.mjs` + regression test. |
 | `Codex P2 (#1578 stderr fallback)` | medium | `host-error-logger.ts` | Write-failure stderr fallback discarded original exception's redacted `errorName`/`errorMessage`/`stack`. | done (`3a6c9e31c`): hoisted `normalized` before FS `try/catch` and emitted alongside `writeError`. |
 | `CI gitleaks (#1578)` | medium | `host-error-logs.test.ts` | Synthetic secret-shaped test literals triggered `gitleaks v8.30.1`. | done (`3a6c9e31c`): constructed test inputs dynamically on clean branch `feat/host-structured-error-logs-1558-v2`. |
+| `Codex P2 (#1579 linear redaction)` | medium | `host-error-logger.ts` | Unanchored/unbounded regexes caused quadratic backtracking on long alphanumeric strings (~1s for 16k). | done (5a626bb64): left-anchored & bounded email/URL/prefix/PEM regexes + fast substring guards (1.02ms on 50k inputs). |
 
 ## Skip reason
 n/a
