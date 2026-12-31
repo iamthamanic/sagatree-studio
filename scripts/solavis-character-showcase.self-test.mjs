@@ -141,8 +141,28 @@ async function main() {
     assert.equal(resolveModularShowcaseGlbUrl(bad, 'high'), bad, `must not rewrite ${bad}`);
   }
 
-  // 3. Validate reversible MeshPhysicalMaterial showcase upgrades & Lite bypass.
+  // 3. Validate Solavis-Only boundary, tier resolver & reversible MeshPhysicalMaterial upgrades.
+  const solavisIndexSrc = readText('src/infrastructure/solavis-engine/index.ts');
+  for (const sym of [
+    'applySolavisShowcaseMaterials',
+    'restoreSolavisShowcaseMaterials',
+    'disposeSolavisShowcaseMaterialResources',
+  ]) {
+    assert.ok(solavisIndexSrc.includes(sym), `solavis-engine/index.ts must export ${sym}`);
+  }
+  const adapterSrc = readText('src/infrastructure/character/avatar/avatar-showcase-materials.ts');
+  assert.ok(adapterSrc.includes("from '../../solavis-engine'"), 'adapter must import from solavis-engine barrel');
+  assert.ok(!adapterSrc.includes('new THREE.MeshPhysicalMaterial'), 'adapter must delegate material construction to Solavis');
+
+  const runtimeSrc = readText('src/infrastructure/character/avatar/character-studio-runtime.ts');
+  const engineInitIdx = runtimeSrc.indexOf('this.solavisEngine = createSolavisRenderer(');
+  const tierInitIdx = runtimeSrc.indexOf(
+    'this.showcaseTier = resolveShowcaseTierForStudio(this.solavisEngine.getQualityTier(), this.controlMode)',
+  );
+  assert.ok(engineInitIdx > 0 && tierInitIdx > engineInitIdx, 'solavisEngine must initialize before showcaseTier');
+
   const {
+    resolveShowcaseTierForStudio,
     classifyShowcaseSurfaceKind,
     applyShowcaseMaterialsToRoot,
     restoreShowcaseMaterialsFromRoot,
@@ -151,6 +171,11 @@ async function main() {
     'src/infrastructure/character/avatar/avatar-showcase-materials.ts',
     'avatar-showcase-materials.mjs',
   );
+
+  for (const tier of ['high', 'balanced', 'lite']) {
+    assert.equal(resolveShowcaseTierForStudio(tier, 'editor'), tier, `editor must mirror engineTier=${tier}`);
+    assert.equal(resolveShowcaseTierForStudio(tier, 'live'), 'lite', `live must force lite for engineTier=${tier}`);
+  }
 
   const fabricMat = new THREE.MeshStandardMaterial({ name: 'Mat_mira-petrol-coat', roughness: 0.85, metalness: 0 });
   const leatherMat = new THREE.MeshStandardMaterial({ name: 'Mat_mira-boots', roughness: 0.65, metalness: 0 });

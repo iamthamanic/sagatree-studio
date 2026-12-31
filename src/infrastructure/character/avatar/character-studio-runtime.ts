@@ -166,7 +166,11 @@ export class CharacterStudioRuntime {
     this.onToggleableOutfitsChange = onToggleableOutfitsChange;
     this.controlMode = options?.controlMode ?? 'editor';
     this.themeMode = options?.themeMode ?? 'dark';
-    this.showcaseTier = resolveShowcaseTierForStudio(this.controlMode);
+    this.solavisEngine = createSolavisRenderer({
+      canvas, antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance',
+    });
+    this.renderer = this.solavisEngine.renderer;
+    this.showcaseTier = resolveShowcaseTierForStudio(this.solavisEngine.getQualityTier(), this.controlMode);
     this.rigidEquipmentRuntime = new AvatarRigidEquipmentRuntime(() => null, {
       onAttached: (r, url) => { applyShowcaseMaterialsToRoot(r, url, this.showcaseTier); },
       onDetached: (r) => { restoreShowcaseMaterialsFromRoot(r); },
@@ -204,10 +208,6 @@ export class CharacterStudioRuntime {
       this.idlePoseRuntime.setPrefersReducedMotion(reduced);
     }
     this.modularTraitsRuntime.setShowcaseEnabled(this.showcaseTier !== 'lite');
-    this.solavisEngine = createSolavisRenderer({
-      canvas, antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance',
-    });
-    this.renderer = this.solavisEngine.renderer;
     const isLiteShowcase = this.showcaseTier === 'lite';
     const dprCap = isLiteShowcase ? 1 : this.solavisEngine.getQualityProfile().maxPixelRatio;
     applyMtoonProfileToRenderer(this.renderer, this.styleProfile, undefined, dprCap, isLiteShowcase ? false : undefined);

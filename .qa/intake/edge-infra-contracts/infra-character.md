@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `dc4fd6f530da3d3a9ac480b195d42356619d2df49d2920540a055ca552193474`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `383a7681ec2ad17af01922fc9429d9a07a472146e98633caab3af68f22c6b744`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -7156,35 +7156,31 @@ export class AvatarSecondaryMotionRuntime {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-showcase-materials.ts:20
+### src/infrastructure/character/avatar/avatar-showcase-materials.ts:16
 
 ```ts
 export function resolveShowcaseTierForStudio(
+  engineTier: SolavisQualityTier,
   controlMode: 'editor' | 'live',
 ): SolavisQualityTier {
-  if (controlMode === 'live') return 'lite';
-  return resolveSolavisQualityTier({
-    requested: 'high',
-    userOverride: readSolavisQualityPreference(),
-    mobileDevice: detectMobileDeviceSignals(),
-  });
+  return controlMode === 'live' ? 'lite' : engineTier;
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-showcase-materials.ts:81
+### src/infrastructure/character/avatar/avatar-showcase-materials.ts:33
 
 ```ts
 export function classifyShowcaseSurfaceKind(
   assetUrl: string | undefined,
   mat: THREE.Material,
-): ShowcaseSurfaceKind {
+): SolavisShowcaseSurfaceKind {
   if (isMeshyHairMaterial(mat)) return 'hair';
   const name = mat.name ?? '';
   if (/lining_/i.test(name)) return 'fabric';
   if (mat instanceof THREE.MeshStandardMaterial && mat.metalness >= 0.45 && !mat.metalnessMap) {
     return 'metal';
   }
-  // Check explicit material name first so straps/grips inside armor/weapon GLBs don't turn metallic.
+  // Check explicit material name first so straps/grips inside armor/weapon GLBs stay non-metallic.
   if (FABRIC_RE.test(name)) return 'fabric';
   if (LEATHER_RE.test(name)) return 'leather';
   if (METAL_RE.test(name)) return 'metal';
@@ -7196,7 +7192,7 @@ export function classifyShowcaseSurfaceKind(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-showcase-materials.ts:200
+### src/infrastructure/character/avatar/avatar-showcase-materials.ts:54
 
 ```ts
 export function applyShowcaseMaterialsToRoot(
@@ -7204,126 +7200,29 @@ export function applyShowcaseMaterialsToRoot(
   assetUrl: string | undefined,
   qualityTier: SolavisQualityTier,
 ): number {
-  restoreShowcaseMaterialsFromRoot(root);
-  if (qualityTier === 'lite') return 0;
-
-  const isShowcaseTier = qualityTier === 'high';
-  const entries: SwapEntry[] = [];
-  const matCache = new Map<THREE.Material, { mat: THREE.MeshPhysicalMaterial; owned: THREE.Texture[] }>();
-  const runeMapCache = new Map<THREE.Texture, THREE.CanvasTexture | null>();
-
-  root.traverse((obj) => {
-    if (!(obj instanceof THREE.Mesh)) return;
-    const isArray = Array.isArray(obj.material);
-    const mats = isArray ? (obj.material as THREE.Material[]) : [obj.material];
-    for (let i = 0; i < mats.length; i += 1) {
-      const orig = mats[i];
-      if (!(orig instanceof THREE.MeshStandardMaterial)) continue;
-      if (orig.transparent || orig.alphaTest > 0) continue;
-      const ud = orig.userData as { solavisHair?: unknown; solavisOutline?: boolean } | undefined;
-      if (ud?.solavisOutline || ud?.solavisHair) continue;
-      const kind = classifyShowcaseSurfaceKind(assetUrl, orig);
-      if (kind === 'default') continue;
-
-      let cached = matCache.get(orig);
-      if (!cached) {
-        const next = new THREE.MeshPhysicalMaterial();
-        const owned: THREE.Texture[] = [];
-        copyStandardPropsToPhysical(orig, next);
-
-        if (kind === 'fabric') {
-          next.sheen = isShowcaseTier ? 0.45 : 0.34;
-          next.sheenRoughness = 0.72;
-          next.sheenColor = new THREE.Color('#efe7dc');
-          next.envMapIntensity = 0.85;
-          if (!next.roughnessMap) next.roughness = 0.82;
-          if (isShowcaseTier) attachFabricWeaveDetail(next);
-        } else if (kind === 'leather') {
-          next.envMapIntensity = 0.92;
-          next.clearcoat = 0.08;
-          next.clearcoatRoughness = 0.56;
-          if (!next.roughnessMap) next.roughness = 0.54;
-        } else if (kind === 'metal') {
-          next.envMapIntensity = isShowcaseTier ? 1.18 : 1.15;
-          if (!next.metalnessMap) next.metalness = Math.max(next.metalness, 0.78);
-          if (!next.roughnessMap) next.roughness = Math.min(next.roughness, 0.36);
-          if (assetUrl && RUNE_CRYSTAL_RE.test(assetUrl) && next.map) {
-            let runeMap = runeMapCache.get(next.map);
-            if (runeMap === undefined) {
-              runeMap = createTurquoiseCrystalEmissiveMap(next.map);
-              runeMapCache.set(next.map, runeMap);
-            }
-            if (runeMap) {
-              owned.push(runeMap);
-              next.emissive.set('#18D8D0');
-              next.emissiveMap = runeMap;
-              next.emissiveIntensity = isShowcaseTier ? 1.65 : 1.15;
-            }
-          }
-        } else if (kind === 'hair') {
-          next.anisotropy = isShowcaseTier ? 0.55 : 0.32;
-          next.anisotropyRotation = Math.PI * 0.5;
-          next.sheen = 0.28;
-          next.sheenRoughness = 0.62;
-          next.sheenColor = new THREE.Color('#d8cab8');
-          next.envMapIntensity = 0.96;
-          if (!next.roughnessMap) next.roughness = 0.68;
-          next.side = THREE.DoubleSide;
-        }
-
-        next.needsUpdate = true;
-        cached = { mat: next, owned };
-        matCache.set(orig, cached);
-      }
-
-      if (isArray) (obj.material as THREE.Material[])[i] = cached.mat;
-      else obj.material = cached.mat;
-      entries.push({
-        mesh: obj,
-        slotIndex: isArray ? i : -1,
-        original: orig,
-        created: cached.mat,
-        ownedTextures: cached.owned,
-      });
-    }
+  return applySolavisShowcaseMaterials(root, {
+    qualityTier,
+    classifySurface: (mat) => classifyShowcaseSurfaceKind(assetUrl, mat),
+    enableEmissiveAccent: Boolean(assetUrl && RUNE_CRYSTAL_RE.test(assetUrl)),
+    emissiveAccentHex: '#18D8D0',
+    emissiveAccentMatcher: isTurquoiseCrystal,
   });
-
-  if (entries.length > 0) rootSwaps.set(root, entries);
-  return entries.length;
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-showcase-materials.ts:293
+### src/infrastructure/character/avatar/avatar-showcase-materials.ts:68
 
 ```ts
 export function restoreShowcaseMaterialsFromRoot(root: THREE.Object3D): void {
-  const entries = rootSwaps.get(root);
-  if (!entries || entries.length === 0) return;
-  const matsToDispose = new Set<THREE.MeshPhysicalMaterial>();
-  const texToDispose = new Set<THREE.Texture>();
-  for (const e of entries) {
-    if (e.slotIndex >= 0 && Array.isArray(e.mesh.material)) {
-      e.mesh.material[e.slotIndex] = e.original;
-    } else {
-      e.mesh.material = e.original;
-    }
-    matsToDispose.add(e.created);
-    for (const t of e.ownedTextures) texToDispose.add(t);
-  }
-  rootSwaps.delete(root);
-  for (const t of texToDispose) t.dispose();
-  for (const m of matsToDispose) m.dispose();
+  restoreSolavisShowcaseMaterials(root);
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-showcase-materials.ts:312
+### src/infrastructure/character/avatar/avatar-showcase-materials.ts:72
 
 ```ts
 export function disposeSharedShowcaseMaterialResources(): void {
-  if (sharedWeaveTexture) {
-    sharedWeaveTexture.dispose();
-    sharedWeaveTexture = null;
-  }
+  disposeSolavisShowcaseMaterialResources();
 }
 ```
 
@@ -10131,7 +10030,11 @@ export class CharacterStudioRuntime {
     this.onToggleableOutfitsChange = onToggleableOutfitsChange;
     this.controlMode = options?.controlMode ?? 'editor';
     this.themeMode = options?.themeMode ?? 'dark';
-    this.showcaseTier = resolveShowcaseTierForStudio(this.controlMode);
+    this.solavisEngine = createSolavisRenderer({
+      canvas, antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance',
+    });
+    this.renderer = this.solavisEngine.renderer;
+    this.showcaseTier = resolveShowcaseTierForStudio(this.solavisEngine.getQualityTier(), this.controlMode);
     this.rigidEquipmentRuntime = new AvatarRigidEquipmentRuntime(() => null, {
       onAttached: (r, url) => { applyShowcaseMaterialsToRoot(r, url, this.showcaseTier); },
       onDetached: (r) => { restoreShowcaseMaterialsFromRoot(r); },
@@ -10169,10 +10072,6 @@ export class CharacterStudioRuntime {
       this.idlePoseRuntime.setPrefersReducedMotion(reduced);
     }
     this.modularTraitsRuntime.setShowcaseEnabled(this.showcaseTier !== 'lite');
-    this.solavisEngine = createSolavisRenderer({
-      canvas, antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance',
-    });
-    this.renderer = this.solavisEngine.renderer;
     const isLiteShowcase = this.showcaseTier === 'lite';
     const dprCap = isLiteShowcase ? 1 : this.solavisEngine.getQualityProfile().maxPixelRatio;
     applyMtoonProfileToRenderer(this.renderer, this.styleProfile, undefined, dprCap, isLiteShowcase ? false : undefined);
@@ -18209,7 +18108,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/avatar-piercing-runtime.ts` | `fb68014224327c48e846d1a046b0625231b1e485c7292ada96d125ac58a1b545` |
 | `src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts` | `191905f4e431712f14d7624592a55516c4b77a6995fb4541d4f4f5ce74761be3` |
 | `src/infrastructure/character/avatar/avatar-secondary-motion-runtime.ts` | `7e5afb11b23b4ba327d1c7eb5769b24e98ec9cc4184dd2926a1a0a3b9f6da279` |
-| `src/infrastructure/character/avatar/avatar-showcase-materials.ts` | `f9571f70863a42cc769cd11e21a20a95b54c70f2ce244cf5e3dfd8bc4eb0120f` |
+| `src/infrastructure/character/avatar/avatar-showcase-materials.ts` | `49a607ea7f306e9f217d737fdb5c0fd334439e5dfc33a9d8b0c8bbe1354af241` |
 | `src/infrastructure/character/avatar/avatar-skinned-wearable-runtime.ts` | `c8d73799025eb41c19deb58a717945068070783d3a0f43d11c2d6b4e985ee156` |
 | `src/infrastructure/character/avatar/avatar-structure-scanner.ts` | `9b824439400cd99d35ecca9cabb9f1b945870a7b28feaf1d999f9ea85c41d6c1` |
 | `src/infrastructure/character/avatar/base-body-catalog.ts` | `b2ddcc05a3b83c54312ea0eb669deff02b0f058a41b5c1f6b833c48475f9f499` |
@@ -18224,7 +18123,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/character-studio-manifest.ts` | `af5409910fb6f8a18ea2f5928dca2366b7574c19b7087aa2230add5989dfe77f` |
 | `src/infrastructure/character/avatar/character-studio-model-helpers.ts` | `eea9be2edbd84fc129b60a25b0b54883344f71da3e9a7cb1d1df401db61f1ac2` |
 | `src/infrastructure/character/avatar/character-studio-postfx.ts` | `2bb5948a67cb9070fc99c49ba0b3efb7a9cf7c1adfb8d56961f522b77624c531` |
-| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `fbadc3de3c00824b08634377fc52e4bcf782943d883f31189fefb23f6f57fcb5` |
+| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `91a09937bff6494156eb533c4ef56b14254a12800be7aad41171a248029fa5fe` |
 | `src/infrastructure/character/avatar/character-studio-scene-ops.ts` | `354bd90deb6ab8c68e58af9fc51d3755e183e4b0b2c9108c057955f81e8f1d6c` |
 | `src/infrastructure/character/avatar/character-studio-solavis-actors.ts` | `251557505c834e2bf1ab607070d9d0b03718f312af0af82af9474dff7904766d` |
 | `src/infrastructure/character/avatar/character-studio-solavis-look.ts` | `6b8c108910a69d4ab2e204ce5bdf9c8a92736ce8722cb2478f000ca426a3f46c` |
@@ -18326,7 +18225,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/solavis-engine/ibl.ts` | `46eea1dace144237097514f14aef5c75159e4cbbb35d10b6cc8ad11c63a9b9d7` |
 | `src/infrastructure/solavis-engine/impostor-shaders.ts` | `0a8cab134f281c7f45a2e78baf3cfa1a7f105d07ca0d23a10ea100e2a663d7cd` |
 | `src/infrastructure/solavis-engine/impostor.ts` | `8c55cb1671c142c68231f21a52f165bc2cd8d314441c59ae1faf8e940c19cde6` |
-| `src/infrastructure/solavis-engine/index.ts` | `ad0aa0d0539fec64136c6c0e1b52168d8a6209f38dd6e3afd1b95726034ac511` |
+| `src/infrastructure/solavis-engine/index.ts` | `5c65da90263d879e01ac0d6ae0988c73b8842fe9679617f8419964e14be6394c` |
 | `src/infrastructure/solavis-engine/moods.ts` | `3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621` |
 | `src/infrastructure/solavis-engine/outline.ts` | `2e2b671d43bef02b1877e52bf3a947448dd43629f6537251b031fd4739f1a47b` |
 | `src/infrastructure/solavis-engine/pbr.ts` | `4237e1d60acf9f86b497526de1d0f1288b47d8684350fdd441dda12d50fd6f8a` |
@@ -18335,6 +18234,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/solavis-engine/quality.ts` | `691a7d12e7aacf89f7d65fc178febcd14d7886fc57c4cd0c2f52c2ab85134ced` |
 | `src/infrastructure/solavis-engine/shadows-helpers.ts` | `0530fb293d96ebdf420d5ce215046143ed170e6135d3301d119e5998e78758f6` |
 | `src/infrastructure/solavis-engine/shadows.ts` | `13ef415b92fe3d51dbc4eb61d789b0e3eb97470a0fdfdbdb98f91e19b7a4f950` |
+| `src/infrastructure/solavis-engine/showcase-materials.ts` | `d5e729bb74a5fdc796d93674a94e41354d6cc332d3d4f9a361c70c2cc7976d99` |
 | `src/infrastructure/solavis-engine/soft-toon.ts` | `d2bc1b67060727ab16f9b8adc682fcfa269172fe6c0365223f518a863f3d6e9d` |
 | `src/infrastructure/solavis-engine/stage.ts` | `f37155eded3c88a26c409a66d833cb29754455f2ac189bc1f2294850b3e65470` |
 | `src/infrastructure/solavis-engine/telemetry.ts` | `2c3124831598ad28c56e179226d4af57fb129ff3280d394cb471570fa027d662` |

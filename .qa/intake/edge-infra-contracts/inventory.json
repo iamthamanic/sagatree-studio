@@ -30416,7 +30416,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-showcase-materials.ts",
-            "sha256": "f9571f70863a42cc769cd11e21a20a95b54c70f2ce244cf5e3dfd8bc4eb0120f"
+            "sha256": "49a607ea7f306e9f217d737fdb5c0fd334439e5dfc33a9d8b0c8bbe1354af241"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-skinned-wearable-runtime.ts",
@@ -30476,7 +30476,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-            "sha256": "fbadc3de3c00824b08634377fc52e4bcf782943d883f31189fefb23f6f57fcb5"
+            "sha256": "91a09937bff6494156eb533c4ef56b14254a12800be7aad41171a248029fa5fe"
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-scene-ops.ts",
@@ -30884,7 +30884,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "ad0aa0d0539fec64136c6c0e1b52168d8a6209f38dd6e3afd1b95726034ac511"
+            "sha256": "5c65da90263d879e01ac0d6ae0988c73b8842fe9679617f8419964e14be6394c"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -30917,6 +30917,10 @@
           {
             "path": "src/infrastructure/solavis-engine/shadows.ts",
             "sha256": "13ef415b92fe3d51dbc4eb61d789b0e3eb97470a0fdfdbdb98f91e19b7a4f950"
+          },
+          {
+            "path": "src/infrastructure/solavis-engine/showcase-materials.ts",
+            "sha256": "d5e729bb74a5fdc796d93674a94e41354d6cc332d3d4f9a361c70c2cc7976d99"
           },
           {
             "path": "src/infrastructure/solavis-engine/soft-toon.ts",
@@ -30988,7 +30992,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "dc4fd6f530da3d3a9ac480b195d42356619d2df49d2920540a055ca552193474",
+      "sourceContractSha256": "383a7681ec2ad17af01922fc9429d9a07a472146e98633caab3af68f22c6b744",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -32722,56 +32726,38 @@
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-showcase-materials.ts",
-          "line": 20,
-          "endLine": 29,
+          "line": 16,
+          "endLine": 21,
           "name": "resolveShowcaseTierForStudio"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-showcase-materials.ts",
-          "line": 52,
-          "endLine": 79,
-          "name": "getOrCreateFabricWeaveNormalMap"
+          "line": 30,
+          "endLine": 31,
+          "name": "isTurquoiseCrystal"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-showcase-materials.ts",
-          "line": 81,
-          "endLine": 100,
+          "line": 33,
+          "endLine": 52,
           "name": "classifyShowcaseSurfaceKind"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-showcase-materials.ts",
-          "line": 102,
-          "endLine": 135,
-          "name": "copyStandardPropsToPhysical"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/avatar-showcase-materials.ts",
-          "line": 137,
-          "endLine": 146,
-          "name": "attachFabricWeaveDetail"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/avatar-showcase-materials.ts",
-          "line": 148,
-          "endLine": 198,
-          "name": "createTurquoiseCrystalEmissiveMap"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/avatar-showcase-materials.ts",
-          "line": 200,
-          "endLine": 291,
+          "line": 54,
+          "endLine": 66,
           "name": "applyShowcaseMaterialsToRoot"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-showcase-materials.ts",
-          "line": 293,
-          "endLine": 310,
+          "line": 68,
+          "endLine": 70,
           "name": "restoreShowcaseMaterialsFromRoot"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-showcase-materials.ts",
-          "line": 312,
-          "endLine": 317,
+          "line": 72,
+          "endLine": 74,
           "name": "disposeSharedShowcaseMaterialResources"
         },
         {
@@ -41812,7 +41798,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "ad0aa0d0539fec64136c6c0e1b52168d8a6209f38dd6e3afd1b95726034ac511"
+            "sha256": "5c65da90263d879e01ac0d6ae0988c73b8842fe9679617f8419964e14be6394c"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -41845,6 +41831,10 @@
           {
             "path": "src/infrastructure/solavis-engine/shadows.ts",
             "sha256": "13ef415b92fe3d51dbc4eb61d789b0e3eb97470a0fdfdbdb98f91e19b7a4f950"
+          },
+          {
+            "path": "src/infrastructure/solavis-engine/showcase-materials.ts",
+            "sha256": "d5e729bb74a5fdc796d93674a94e41354d6cc332d3d4f9a361c70c2cc7976d99"
           },
           {
             "path": "src/infrastructure/solavis-engine/soft-toon.ts",
@@ -42244,7 +42234,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "b3d6a8d18d75fffb9c8d32353c8a5f471c8b8b6c73bdfabe6615313d262d7461",
+      "sourceContractSha256": "ea3b94f8c3f0095d3fa5da98cecac83f8d4b2f70dfc6d50ceb44ba1962ae681f",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

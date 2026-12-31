@@ -1215,7 +1215,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "ad0aa0d0539fec64136c6c0e1b52168d8a6209f38dd6e3afd1b95726034ac511"
+      "sha256": "5c65da90263d879e01ac0d6ae0988c73b8842fe9679617f8419964e14be6394c"
     },
     {
       "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -1248,6 +1248,10 @@
     {
       "path": "src/infrastructure/solavis-engine/shadows.ts",
       "sha256": "13ef415b92fe3d51dbc4eb61d789b0e3eb97470a0fdfdbdb98f91e19b7a4f950"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/showcase-materials.ts",
+      "sha256": "d5e729bb74a5fdc796d93674a94e41354d6cc332d3d4f9a361c70c2cc7976d99"
     },
     {
       "path": "src/infrastructure/solavis-engine/soft-toon.ts",
@@ -8138,6 +8142,30 @@
       "line": 63,
       "endLine": 68,
       "text": "interface PatchedMaterialRecord {\n  readonly prevOnBeforeCompile: THREE.Material['onBeforeCompile'];\n  readonly prevCacheKey: THREE.Material['customProgramCacheKey'];\n  readonly wrappedOnBeforeCompile: THREE.Material['onBeforeCompile'];\n  readonly wrappedCacheKey: THREE.Material['customProgramCacheKey'];\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisShowcaseSurfaceKind",
+      "path": "src/infrastructure/solavis-engine/showcase-materials.ts",
+      "line": 12,
+      "endLine": 12,
+      "text": "export type SolavisShowcaseSurfaceKind = 'fabric' | 'leather' | 'metal' | 'hair' | 'default';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisShowcaseMaterialOptions",
+      "path": "src/infrastructure/solavis-engine/showcase-materials.ts",
+      "line": 14,
+      "endLine": 21,
+      "text": "export interface SolavisShowcaseMaterialOptions {\n  readonly classifySurface: (mat: THREE.Material) => SolavisShowcaseSurfaceKind;\n  readonly qualityTier: SolavisQualityTier;\n  readonly enableEmissiveAccent?: boolean;\n  readonly emissiveAccentHex?: string;\n  readonly emissiveAccentIntensity?: number;\n  readonly emissiveAccentMatcher?: (r: number, g: number, b: number) => boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SwapEntry",
+      "path": "src/infrastructure/solavis-engine/showcase-materials.ts",
+      "line": 23,
+      "endLine": 29,
+      "text": "interface SwapEntry {\n  readonly mesh: THREE.Mesh;\n  readonly slotIndex: number;\n  readonly original: THREE.Material;\n  readonly created: THREE.MeshPhysicalMaterial;\n  readonly ownedTextures: THREE.Texture[];\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
