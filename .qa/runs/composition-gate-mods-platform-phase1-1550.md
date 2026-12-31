@@ -1,8 +1,8 @@
 # Composition Gate — mods-platform-phase1-1550
 
-- HEAD_SHA: f9147bb075dc57dbda173f244c083432aab3952f
+- HEAD_SHA: 00004860b0f227bd9b685f09d09cc7b791259a3c
 - BASE_SHA: c81821c662ff00ff49dabe5080d5c59f532c932c
-- HOP_DIGEST: 5e1e010017fae315955c3382c2a07bf341f09564cb7ba43b7891ca452ba34748
+- HOP_DIGEST: d7557ebc5c6c81f29f231e30089a510c57dcac37279ff885fd0ca6c848c9c1df
 - Date: 2026-12-31
 - Verdict: CLEAR
 - Acceptance tier: full-host-e2e
@@ -36,3 +36,4 @@ n/a
 - Alle 7 neuen `/api/v1/mods*`- und `/api/v1/sagas/:sagaProjectId/mods*`-Routen sind in `server/src/http/route-security-policy.ts` registriert.
 - Commit `081e1a382` behebt alle 4 Codex-P2-Findings auf PR #1587: ungenutzten `X-SagaTree-Mod-Filename`-Header entfernt (CORS-Preflight), frisches `filteredItemByKey`-Lookup im Carousel-Pfad (`LookLibraryBrowser.tsx`), `validationGenRef`-Guard in `ModImportDialog.tsx` und Akzeptanz sicherer leerer ZIP-Verzeichniseinträge (`data/`) in `stmod-archive.ts` inkl. Regressionstests in `scripts/mods-stmod-contract.self-test.mjs`.
 - Commit `f9147bb07` behebt beide Codex-P1-Findings auf PR #1587: `inflateRawSync` auf `min(uncompressedSize, STMOD_MAX_ENTRY_BYTES, remainingBudget)` begrenzt + Überlappungsprüfung (`seenDataRanges`) + Fail-Fast `break` in `stmod-archive.ts`, Rate-Limit auf `POST /api/v1/mods/validate`, sowie widersprüchliche `bg-primary`/`hover:bg-primary/90`-Overrides in `ModLibraryCard.tsx` und `LookLibraryCard.tsx` entfernt.
+- Commit `00004860b` behebt die 2 Folge-Findings aus Codex-Runde 3: `crc-mismatch` nutzt `break` statt `continue` in `stmod-archive.ts` (Regressionstest in `scripts/mods-stmod-contract.self-test.mjs`), und `handleConfirmImport` in `ModImportDialog.tsx` prüft `validationGenRef.current`, damit späte Import-Abschlüsse keinen neu geöffneten Dialog schließen oder überschreiben.
