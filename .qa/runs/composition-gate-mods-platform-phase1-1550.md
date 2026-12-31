@@ -1,6 +1,6 @@
 # Composition Gate — mods-platform-phase1-1550
 
-- HEAD_SHA: 553b435e2dfdd3f204870dc588e90aedb1e76d5e
+- HEAD_SHA: 243ebd52cfcd578bd6cffbe2f378213b5646ea40
 - BASE_SHA: efb63d97972c5b0965ad7c6d063f61547d901d5c
 - HOP_DIGEST: d7557ebc5c6c81f29f231e30089a510c57dcac37279ff885fd0ca6c848c9c1df
 - Date: 2026-12-31
@@ -38,3 +38,4 @@ n/a
 - Commit `f9147bb07` behebt beide Codex-P1-Findings auf PR #1587: `inflateRawSync` auf `min(uncompressedSize, STMOD_MAX_ENTRY_BYTES, remainingBudget)` begrenzt + Überlappungsprüfung (`seenDataRanges`) + Fail-Fast `break` in `stmod-archive.ts`, Rate-Limit auf `POST /api/v1/mods/validate`, sowie widersprüchliche `bg-primary`/`hover:bg-primary/90`-Overrides in `ModLibraryCard.tsx` und `LookLibraryCard.tsx` entfernt.
 - Commit `00004860b` behebt die 2 Folge-Findings aus Codex-Runde 3: `crc-mismatch` nutzt `break` statt `continue` in `stmod-archive.ts` (Regressionstest in `scripts/mods-stmod-contract.self-test.mjs`), und `handleConfirmImport` in `ModImportDialog.tsx` prüft `validationGenRef.current`, damit späte Import-Abschlüsse keinen neu geöffneten Dialog schließen oder überschreiben.
 - Commit `4ff534baf` sperrt Dateiauswahl und Drag-&-Drop in `ModImportDialog.tsx` während eines aktiven Imports (`isImporting`), damit ein Dateiwechsel das `isImporting`-Flag nicht blockieren kann; anschließend sauber mit `origin/main` (`efb63d979`) gemerged (`553b435e2`).
+- Commit `243ebd52c` invalidiert laufende Listen-Reads (`requestIdRef`) in `useModLibrary.ts` nach erfolgreichem Import, Toggle oder Löschen, damit ältere Antworten keinen Mutationsstand überschreiben.
