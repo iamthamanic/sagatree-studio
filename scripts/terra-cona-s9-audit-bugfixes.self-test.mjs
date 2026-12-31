@@ -137,7 +137,7 @@ assert.ok(
   '#atlas-layers-drawer header uses shrink-0',
 );
 assert.ok(
-  /isTopDownLabel\s*\?\s*t\('editors\.atlas\.cameraTopDown'\)\s*:\s*t\('editors\.atlas\.cameraSatellite'\)/.test(wsSrc),
+  wsSrc.includes("t('editors.atlas.cameraTopDown')") && !wsSrc.includes("t('editors.atlas.cameraSatellite')"),
   'interior camera toggle never shows Satellit',
 );
 assert.ok(

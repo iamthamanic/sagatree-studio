@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `c8d095291ecd79dad4b51cc105dd9c294a914a5d841725879c349a98e2c331da`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `6fd731461615ab380bcce21573f32695af997ee6ff76762f94d29003df9ac123`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -46,14 +46,14 @@ None in the reviewed source.
 
 ### fetch: url
 
-`src/infrastructure/world/city-blueprint/city-blueprint-loader.ts:133` — dynamic-expression.
+`src/infrastructure/world/city-blueprint/city-blueprint-loader.ts:135` — dynamic-expression.
 
 Exact call/query chain:
 ```ts
 fetch(url, { signal, credentials: 'same-origin' })
 ```
 
-Enclosing operation: `src/infrastructure/world/city-blueprint/city-blueprint-loader.ts:132`; complete request/default/result/error logic is in the declarations below and the snapshot.
+Enclosing operation: `src/infrastructure/world/city-blueprint/city-blueprint-loader.ts:134`; complete request/default/result/error logic is in the declarations below and the snapshot.
 
 ## Complete public declarations and facade operation contracts
 
@@ -2062,6 +2062,10 @@ export class AtlasThreeCityBlueprintLayer {
     this.clearWorldNodes();
   }
 
+  getEditOverrideRevision(): number {
+    return this.loader.getEditOverrideRevision();
+  }
+
   async sync(input: AtlasThreeTerraConaSyncInput): Promise<boolean> {
     if (this.disposed) return false;
     const isPlayerView = input.isPlayerView ?? true;
@@ -2155,7 +2159,7 @@ export class AtlasThreeCityBlueprintLayer {
       return changed;
     }
 
-    const loadKey = `${target.slug}:${input.mapScale}:${input.presetId}:${isPlayerView ? 'player' : 'gm'}:${editsFp}:${baseTerrainRevKey}`;
+    const loadKey = `${target.slug}:${input.mapScale}:${input.presetId}:${isPlayerView ? 'player' : 'gm'}:${editsFp}:${baseTerrainRevKey}:${this.loader.getEditOverrideRevision()}`;
     if (!viewerChanged && loadKey === this.activeLoadKey && this.activeDetailGroup) {
       return changed;
     }
@@ -2167,10 +2171,12 @@ export class AtlasThreeCityBlueprintLayer {
     this.activeLoadKey = loadKey;
 
     try {
-      const bp = await this.loader.loadBlueprintByFile(target.blueprintFile, {
-        signal: controller.signal,
-        isPlayerView,
-      });
+      const bp =
+        this.loader.getEditedBlueprint(target.slug, { isPlayerView }) ??
+        (await this.loader.loadBlueprintByFile(target.blueprintFile, {
+          signal: controller.signal,
+          isPlayerView,
+        }));
       if (this.disposed || token !== this.activeLoadToken || controller.signal.aborted) {
         return changed;
       }
@@ -21955,7 +21961,7 @@ export class AtlasThreeTerraConaLayer {
     const metaFp = fingerprintTerraConaBuildingEdits(input.buildingEdits);
     const spanBucket = Math.round(input.span / 20);
     const syncKey = input.enabled
-      ? `${input.mapScale}:${mapStyle}:${lod}:${input.presetId}:${input.settlementCapital ?? ''}:${input.activeBlueprintSlug ?? ''}:${input.isPlayerView === false ? 'gm' : 'pl'}:${terrainRev}:${geomFp}:${spanBucket}:${Math.round(input.cameraX / 12)}:${Math.round(input.cameraZ / 12)}`
+      ? `${input.mapScale}:${mapStyle}:${lod}:${input.presetId}:${input.settlementCapital ?? ''}:${input.activeBlueprintSlug ?? ''}:${input.isPlayerView === false ? 'gm' : 'pl'}:${terrainRev}:${geomFp}:${this.cityBlueprint.getEditOverrideRevision()}:${spanBucket}:${Math.round(input.cameraX / 12)}:${Math.round(input.cameraZ / 12)}`
       : 'disabled';
     if (syncKey === this.lastSyncKey && this.enabled === input.enabled && this.lastLod === lod) {
       if (metaFp !== this.lastMetadataFp) {
@@ -27059,6 +27065,8 @@ export class CityBlueprintLoader {
   private catalogIndexCache: CityBlueprintCatalogIndex | null = null;
   private settlementsIndexCache: CityBlueprintSettlementsCatalogIndex | null = null;
   private readonly blueprintCache = new Map<string, CityBlueprintV1>();
+  private editedBlueprints = new Map<string, CityBlueprintV1>();
+  private editOverrideRevision = 0;
   private readonly inflightBlueprints = new Map<string, InflightEntry<CityBlueprintV1>>();
   private inflightCatalog: InflightEntry<CityBlueprintCatalogIndex> | null = null;
   private inflightSettlements: InflightEntry<CityBlueprintSettlementsCatalogIndex> | null = null;
@@ -27204,6 +27212,32 @@ export class CityBlueprintLoader {
     return projectCityBlueprintSettlementsIndexForViewer(rawIndex, { isPlayerView });
   }
 
+  setEditedBlueprints(edits: Readonly<Record<string, CityBlueprintV1>>): void {
+    const entries = Object.entries(edits);
+    let same = entries.length === this.editedBlueprints.size;
+    if (same) {
+      for (const [slug, bp] of entries) {
+        if (this.editedBlueprints.get(slug) !== bp) { same = false; break; }
+      }
+    }
+    if (same) return;
+    this.editedBlueprints = new Map(entries);
+    this.editOverrideRevision += 1;
+  }
+
+  getEditedBlueprint(
+    slug: string,
+    opts: { readonly isPlayerView: boolean },
+  ): CityBlueprintV1 | null {
+    const edited = this.editedBlueprints.get(slug);
+    if (!edited) return null;
+    return projectCityBlueprintForViewer(edited, { isPlayerView: opts.isPlayerView });
+  }
+
+  getEditOverrideRevision(): number {
+    return this.editOverrideRevision;
+  }
+
   getCachedBlueprint(
     relFile: string,
     opts: { readonly isPlayerView: boolean },
@@ -27292,13 +27326,17 @@ export class CityBlueprintLoader {
     }
     this.inflightBlueprints.clear();
     this.blueprintCache.clear();
+    if (this.editedBlueprints.size > 0) {
+      this.editedBlueprints.clear();
+      this.editOverrideRevision += 1;
+    }
     this.catalogIndexCache = null;
     this.settlementsIndexCache = null;
   }
 }
 ```
 
-### src/infrastructure/world/city-blueprint/city-blueprint-loader.ts:302
+### src/infrastructure/world/city-blueprint/city-blueprint-loader.ts:334
 
 ```ts
 export const cityBlueprintLoader = new CityBlueprintLoader();
@@ -28126,7 +28164,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/solavis-engine/world-terrain-contours.ts` | `ad63c301e36dee50c74eab287161b58bbe4cafa74c7f8c8fcaad551952882268` |
 | `src/infrastructure/solavis-engine/world-terrain-live-sculpt.ts` | `22e688d79d7eaa2a0c3173a60411b5ecb15d34cc5ceb7eaa7e21ce51e0bf4787` |
 | `src/infrastructure/solavis-engine/world-terrain-scree.ts` | `686870c2aea01b112e74ad16e8f4fb58d2cf45b87fb89a2b205da19819a858ce` |
-| `src/infrastructure/solavis-engine/world-third-person-actor.ts` | `fe68debf0cf4b41cc7501fc287d019cc3e4fe0b80a065dae4aef7cc2669947b9` |
+| `src/infrastructure/solavis-engine/world-third-person-actor.ts` | `d321f5e152bd0d13874b2cb51806a0abfa77da97ecf0352b533041a760b296f3` |
 | `src/infrastructure/solavis-engine/world-zone-prop-preview.ts` | `7c55aa737647074263c95a859c9c30c894484cff3bad4f12cd41b4017e2a22e2` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-camera.ts` | `dd6241e785bdbde6276b261fef7c56eaef13500075f413169a8fadd767ae7cc3` |
 | `src/infrastructure/world/atlas-r01b-three-poc/r01b-poc-harness.ts` | `7cb604c899852fcf48364b031180e8c2c4acae92f779e68cc2416e58686e536a` |
@@ -28135,7 +28173,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-atmosphere.ts` | `6abf158acfc1dd090d1bc996c5558a9a9f40e23a097e19fea72e406b199efbc1` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera-ops.ts` | `1f29206506488ab2efe8ba5b3d1a873595c116175d51713754a29a2b86602328` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `40f4f23c6caa729b40b9dfeb415d8bf9ce7588b5ef512f03a25098dce529c4ee` |
-| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts` | `3845fa4013c2976c06dd88503e0c6bf0c49d46faa01df322c7f6b91c2b6822c3` |
+| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts` | `e5a3c3c2cb825a3293273e4202e3365b88f40ff2219b58115f103c6ced7bcba5` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts` | `ed3ea0b3d0b38ff10b67d5a42c40974c12cf6db62e13595e49ad96501d6f9826` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts` | `b9acc08c07fb6c6fa68c81c60a18822660f63d45318ee55ee8975aee4dc7b0f8` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts` | `54c5597effa8fc8928ca153d7783bd68815152a4044dd96828abf93533ba1731` |
@@ -28191,7 +28229,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-picking.ts` | `9d1295a5b17057f1e53b64804abdfb3d9df77376b63865102cb4230aad72d771` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts` | `e1ab8e12044dc407346aa261f511269b5dfbb75837985e1c5ea7bc87dac8181c` |
 | `src/infrastructure/world/atlas-three/atlas-three-terra-cona-world-foliage.ts` | `639a781d592aeea638a50a8d957429e27996c96519d850e5df91b191a88037fa` |
-| `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `cce8a2b68695826a6ed9794d44fafd3cde14039ca1b5c782a442a430b6f54f49` |
+| `src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts` | `fd0a6b27739e203711054cf450f073391a5f4bf48ce61ba627931af7f67c5c4a` |
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts` | `67d82e773af69bc95989500da6177c64e7826a4a7423c26879bc14c517504b1d` |
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-brush.ts` | `a5664fd76b31e075da7edef5bce92435ad31bdaac7a628d5f05361dbbfba1abe` |
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `be03667aba674b02667341dd7eb1a1ab482d9601fd3d4d106b69d3fdb5368f1b` |
@@ -28209,7 +28247,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab2b05749c410b9782213cf2a9d4373c37f26aa9e2247764294054cdc96ff83e` |
 | `src/infrastructure/world/atlas-three/index.ts` | `11bde234f21ea9d5e07861f3d14d25eeff0c08ecaf512aa0b2f2bba7811a08e3` |
 | `src/infrastructure/world/atlas-three/pbr-textures.ts` | `7351e77ee88dfd221e6cd8834a2564aa34d0e809962002c5a3489eadda7a60e4` |
-| `src/infrastructure/world/city-blueprint/city-blueprint-loader.ts` | `47cb6daa4f62f0c8f84b914cde6174aff69273608ee107e08846b4a0be1b29d3` |
+| `src/infrastructure/world/city-blueprint/city-blueprint-loader.ts` | `a105cfecb0ab62b344691318e1519c3013bfd20918f9e203f39f423f3d9f2aa1` |
 | `src/infrastructure/world/city-blueprint/index.ts` | `59f9c8905eb8f20619b87d17eb410d424a353fe8002bfae9289d1128f64d5efd` |
 | `src/infrastructure/world/host-world-adapter.ts` | `8fbaad8d6d4ec9cc42070444441fae94fb20af020cdada2125a705877ea4e1f1` |
 | `src/infrastructure/world/host-world-ports.contract.ts` | `9d11c1085646775f6c6eb5bdc29baa7ed40af0245354589bd767d4f80da1d582` |

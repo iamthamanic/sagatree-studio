@@ -240,6 +240,9 @@ export type DragSession =
       readonly startPy: number;
       readonly startYaw: number;
       readonly startPitch: number;
+      lastPx?: number;
+      lastPy?: number;
+      readonly thirdPerson?: boolean;
     }
   | {
       readonly kind: 'compass';

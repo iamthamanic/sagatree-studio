@@ -225,4 +225,36 @@ assert.ok(readText('src/infrastructure/world/atlas-three/atlas-three-camera-ops.
 assert.ok(readText('src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts').includes('-v26'));
 assert.ok(readText('src/app/world/atlas/unified/atlasThreePointerDown.ts').indexOf("move-terra-cona-building") === -1 || !readText('src/app/world/atlas/unified/atlasThreePointerDown.ts').includes("if (ev.button === 0 && canPickTc) {\n          if ("));
 
+// 11) Edited blueprint overrides: revision bump, Zero-Spoiler GM vs player projection & cleanup
+const loaderMod = await bundleFile('src/infrastructure/world/city-blueprint/city-blueprint-loader.ts', 'loader.mjs');
+const loaderInst = new loaderMod.CityBlueprintLoader();
+const rev0 = loaderInst.getEditOverrideRevision();
+const { blueprint: editedBp } = cb.addManualLandmark(dornellBp, { x: 1000, y: 1000, name: 'Secret Guild', gmOnly: true });
+loaderInst.setEditedBlueprints({ '16-dornell': editedBp });
+assert.equal(loaderInst.getEditOverrideRevision(), rev0 + 1, 'setEditedBlueprints must bump override revision');
+loaderInst.setEditedBlueprints({ '16-dornell': editedBp });
+assert.equal(loaderInst.getEditOverrideRevision(), rev0 + 1, 'identical override map must not bump revision');
+const gmOver = loaderInst.getEditedBlueprint('16-dornell', { isPlayerView: false });
+const plOver = loaderInst.getEditedBlueprint('16-dornell', { isPlayerView: true });
+assert.ok(gmOver?.landmarks.some((l) => l.name === 'Secret Guild'), 'GM view must see edited gmOnly landmark');
+assert.ok(!plOver?.landmarks.some((l) => l.name === 'Secret Guild'), 'Player view must redact edited gmOnly landmark');
+loaderInst.clearCache();
+assert.equal(loaderInst.getEditedBlueprint('16-dornell', { isPlayerView: false }), null, 'clearCache must clear overrides');
+assert.equal(loaderInst.getEditOverrideRevision(), rev0 + 2, 'clearCache clearing overrides must bump revision');
+
+// 12) Third-Person pointer drag routes to orbitByDelta & stale avatar load errors keep current VRM
+const moveUpSrc = readText('src/app/world/atlas/unified/atlasThreePointerMoveUp.ts');
+assert.ok(
+  moveUpSrc.includes('if (drag.thirdPerson || rt.isThirdPersonActive())') &&
+    moveUpSrc.includes('rt.orbitByDelta(-ddx * 0.006, ddy * 0.005)'),
+  'Spaziergang drag must route through rt.orbitByDelta',
+);
+const catchIdx = tpActorSrc.indexOf('} catch {');
+const guardIdx = tpActorSrc.indexOf('if (this.disposed || token !== this.loadToken) return false;', catchIdx);
+const clearIdx = tpActorSrc.indexOf('this.clearVrm();', catchIdx);
+assert.ok(
+  catchIdx > 0 && guardIdx > catchIdx && clearIdx > guardIdx,
+  'world-third-person-actor catch block must check disposed/token BEFORE clearVrm()',
+);
+
 console.log('atlas-unified-world-cities-ux-thirdperson self-test PASSED');

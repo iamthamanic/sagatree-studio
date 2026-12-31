@@ -182,6 +182,10 @@ export class AtlasThreeCityBlueprintLayer {
     this.clearWorldNodes();
   }
 
+  getEditOverrideRevision(): number {
+    return this.loader.getEditOverrideRevision();
+  }
+
   async sync(input: AtlasThreeTerraConaSyncInput): Promise<boolean> {
     if (this.disposed) return false;
     const isPlayerView = input.isPlayerView ?? true;
@@ -275,7 +279,7 @@ export class AtlasThreeCityBlueprintLayer {
       return changed;
     }
 
-    const loadKey = `${target.slug}:${input.mapScale}:${input.presetId}:${isPlayerView ? 'player' : 'gm'}:${editsFp}:${baseTerrainRevKey}`;
+    const loadKey = `${target.slug}:${input.mapScale}:${input.presetId}:${isPlayerView ? 'player' : 'gm'}:${editsFp}:${baseTerrainRevKey}:${this.loader.getEditOverrideRevision()}`;
     if (!viewerChanged && loadKey === this.activeLoadKey && this.activeDetailGroup) {
       return changed;
     }
@@ -287,10 +291,12 @@ export class AtlasThreeCityBlueprintLayer {
     this.activeLoadKey = loadKey;
 
     try {
-      const bp = await this.loader.loadBlueprintByFile(target.blueprintFile, {
-        signal: controller.signal,
-        isPlayerView,
-      });
+      const bp =
+        this.loader.getEditedBlueprint(target.slug, { isPlayerView }) ??
+        (await this.loader.loadBlueprintByFile(target.blueprintFile, {
+          signal: controller.signal,
+          isPlayerView,
+        }));
       if (this.disposed || token !== this.activeLoadToken || controller.signal.aborted) {
         return changed;
       }

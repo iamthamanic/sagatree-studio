@@ -216,9 +216,9 @@ export class SolavisThirdPersonActor {
       this.onLoaded?.();
       return true;
     } catch {
-      // Clear stale VRM before showing silhouette fallback so models never overlap.
+      if (this.disposed || token !== this.loadToken) return false;
       this.clearVrm();
-      if (!this.disposed && token === this.loadToken && this.fallbackGroup) {
+      if (this.fallbackGroup) {
         this.fallbackGroup.visible = true;
       }
       return false;

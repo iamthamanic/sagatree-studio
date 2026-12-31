@@ -1499,7 +1499,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/world-third-person-actor.ts",
-      "sha256": "fe68debf0cf4b41cc7501fc287d019cc3e4fe0b80a065dae4aef7cc2669947b9"
+      "sha256": "d321f5e152bd0d13874b2cb51806a0abfa77da97ecf0352b533041a760b296f3"
     },
     {
       "path": "src/infrastructure/solavis-engine/world-zone-prop-preview.ts",

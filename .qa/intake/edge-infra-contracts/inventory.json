@@ -30980,7 +30980,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/world-third-person-actor.ts",
-            "sha256": "fe68debf0cf4b41cc7501fc287d019cc3e4fe0b80a065dae4aef7cc2669947b9"
+            "sha256": "d321f5e152bd0d13874b2cb51806a0abfa77da97ecf0352b533041a760b296f3"
           },
           {
             "path": "src/infrastructure/solavis-engine/world-zone-prop-preview.ts",
@@ -31012,7 +31012,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "266f1823ba685e961c33fef47c98d0aa2f8b6e56c9f24c0ba833b0fc74274d93",
+      "sourceContractSha256": "135b791682f0ddfc315119b92282c2c21b1049fcd9dab193f2536b7e4c3400fb",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -41942,7 +41942,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/world-third-person-actor.ts",
-            "sha256": "fe68debf0cf4b41cc7501fc287d019cc3e4fe0b80a065dae4aef7cc2669947b9"
+            "sha256": "d321f5e152bd0d13874b2cb51806a0abfa77da97ecf0352b533041a760b296f3"
           },
           {
             "path": "src/infrastructure/solavis-engine/world-zone-prop-preview.ts",
@@ -41978,7 +41978,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-            "sha256": "3845fa4013c2976c06dd88503e0c6bf0c49d46faa01df322c7f6b91c2b6822c3"
+            "sha256": "e5a3c3c2cb825a3293273e4202e3365b88f40ff2219b58115f103c6ced7bcba5"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts",
@@ -42202,7 +42202,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terra-cona.ts",
-            "sha256": "cce8a2b68695826a6ed9794d44fafd3cde14039ca1b5c782a442a430b6f54f49"
+            "sha256": "fd0a6b27739e203711054cf450f073391a5f4bf48ce61ba627931af7f67c5c4a"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts",
@@ -42274,7 +42274,7 @@
           },
           {
             "path": "src/infrastructure/world/city-blueprint/city-blueprint-loader.ts",
-            "sha256": "47cb6daa4f62f0c8f84b914cde6174aff69273608ee107e08846b4a0be1b29d3"
+            "sha256": "a105cfecb0ab62b344691318e1519c3013bfd20918f9e203f39f423f3d9f2aa1"
           },
           {
             "path": "src/infrastructure/world/city-blueprint/index.ts",
@@ -42318,7 +42318,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "c8d095291ecd79dad4b51cc105dd9c294a914a5d841725879c349a98e2c331da",
+      "sourceContractSha256": "6fd731461615ab380bcce21573f32695af997ee6ff76762f94d29003df9ac123",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -42330,8 +42330,8 @@
           "kind": "fetch",
           "name": null,
           "path": "src/infrastructure/world/city-blueprint/city-blueprint-loader.ts",
-          "line": 133,
-          "endLine": 133,
+          "line": 135,
+          "endLine": 135,
           "resolution": "dynamic-expression",
           "expression": "fetch(url, { signal, credentials: 'same-origin' })",
           "chain": "fetch(url, { signal, credentials: 'same-origin' })",
@@ -42341,8 +42341,8 @@
           ],
           "enclosingOperation": {
             "path": "src/infrastructure/world/city-blueprint/city-blueprint-loader.ts",
-            "line": 132,
-            "endLine": 138,
+            "line": 134,
+            "endLine": 140,
             "text": "private async fetchJson(url: string, signal: AbortSignal): Promise<unknown> {\n    const response = await fetch(url, { signal, credentials: 'same-origin' });\n    if (!response.ok) {\n      throw new Error(`Failed to fetch CityBlueprint asset (${response.status}): ${url}`);\n    }\n    return response.json();\n  }"
           }
         }
@@ -42358,8 +42358,8 @@
           "kind": "fetch",
           "name": null,
           "path": "src/infrastructure/world/city-blueprint/city-blueprint-loader.ts",
-          "line": 133,
-          "endLine": 133,
+          "line": 135,
+          "endLine": 135,
           "resolution": "dynamic-expression",
           "expression": "fetch(url, { signal, credentials: 'same-origin' })",
           "chain": "fetch(url, { signal, credentials: 'same-origin' })",
@@ -42369,8 +42369,8 @@
           ],
           "enclosingOperation": {
             "path": "src/infrastructure/world/city-blueprint/city-blueprint-loader.ts",
-            "line": 132,
-            "endLine": 138,
+            "line": 134,
+            "endLine": 140,
             "text": "private async fetchJson(url: string, signal: AbortSignal): Promise<unknown> {\n    const response = await fetch(url, { signal, credentials: 'same-origin' });\n    if (!response.ok) {\n      throw new Error(`Failed to fetch CityBlueprint asset (${response.status}): ${url}`);\n    }\n    return response.json();\n  }"
           }
         }
@@ -42893,97 +42893,103 @@
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
           "line": 185,
-          "endLine": 422,
+          "endLine": 187,
+          "name": "getEditOverrideRevision"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
+          "line": 189,
+          "endLine": 428,
           "name": "sync"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-          "line": 424,
-          "endLine": 426,
+          "line": 430,
+          "endLine": 432,
           "name": "handleContextRestored"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-          "line": 435,
-          "endLine": 453,
+          "line": 441,
+          "endLine": 459,
           "name": "pickBuildingWithDistance"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-          "line": 455,
-          "endLine": 457,
+          "line": 461,
+          "endLine": 463,
           "name": "pickBuilding"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-          "line": 459,
-          "endLine": 475,
+          "line": 465,
+          "endLine": 481,
           "name": "listRenderedBuildings"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-          "line": 477,
-          "endLine": 504,
+          "line": 483,
+          "endLine": 510,
           "name": "getBuildingHitById"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-          "line": 506,
-          "endLine": 508,
+          "line": 512,
+          "endLine": 514,
           "name": "getActiveCapitalName"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-          "line": 510,
-          "endLine": 512,
+          "line": 516,
+          "endLine": 518,
           "name": "getActiveAnchor"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-          "line": 514,
-          "endLine": 516,
+          "line": 520,
+          "endLine": 522,
           "name": "getActiveSettlementTransform"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-          "line": 518,
-          "endLine": 528,
+          "line": 524,
+          "endLine": 534,
           "name": "getActiveCityCollisionData"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-          "line": 530,
-          "endLine": 556,
+          "line": 536,
+          "endLine": 562,
           "name": "snapWorldPointToActiveStreet"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-          "line": 558,
-          "endLine": 560,
+          "line": 564,
+          "endLine": 566,
           "name": "getMountedInstanceCount"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-          "line": 562,
-          "endLine": 564,
+          "line": 568,
+          "endLine": 570,
           "name": "getMountedRoadCount"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-          "line": 566,
-          "endLine": 568,
+          "line": 572,
+          "endLine": 574,
           "name": "getMountedTreeCount"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-          "line": 570,
-          "endLine": 581,
+          "line": 576,
+          "endLine": 587,
           "name": "getStats"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts",
-          "line": 583,
-          "endLine": 591,
+          "line": 589,
+          "endLine": 597,
           "name": "dispose"
         },
         {
@@ -47320,56 +47326,74 @@
         },
         {
           "path": "src/infrastructure/world/city-blueprint/city-blueprint-loader.ts",
-          "line": 90,
-          "endLine": 93,
+          "line": 92,
+          "endLine": 95,
           "name": "cleanup"
         },
         {
           "path": "src/infrastructure/world/city-blueprint/city-blueprint-loader.ts",
-          "line": 94,
-          "endLine": 103,
+          "line": 96,
+          "endLine": 105,
           "name": "onAbort"
         },
         {
           "path": "src/infrastructure/world/city-blueprint/city-blueprint-loader.ts",
-          "line": 140,
-          "endLine": 167,
+          "line": 142,
+          "endLine": 169,
           "name": "loadCatalogIndex"
         },
         {
           "path": "src/infrastructure/world/city-blueprint/city-blueprint-loader.ts",
-          "line": 169,
-          "endLine": 207,
+          "line": 171,
+          "endLine": 209,
           "name": "loadSettlementsIndex"
         },
         {
           "path": "src/infrastructure/world/city-blueprint/city-blueprint-loader.ts",
-          "line": 209,
-          "endLine": 218,
+          "line": 211,
+          "endLine": 222,
+          "name": "setEditedBlueprints"
+        },
+        {
+          "path": "src/infrastructure/world/city-blueprint/city-blueprint-loader.ts",
+          "line": 224,
+          "endLine": 231,
+          "name": "getEditedBlueprint"
+        },
+        {
+          "path": "src/infrastructure/world/city-blueprint/city-blueprint-loader.ts",
+          "line": 233,
+          "endLine": 235,
+          "name": "getEditOverrideRevision"
+        },
+        {
+          "path": "src/infrastructure/world/city-blueprint/city-blueprint-loader.ts",
+          "line": 237,
+          "endLine": 246,
           "name": "getCachedBlueprint"
         },
         {
           "path": "src/infrastructure/world/city-blueprint/city-blueprint-loader.ts",
-          "line": 220,
-          "endLine": 260,
+          "line": 248,
+          "endLine": 288,
           "name": "loadBlueprintByFile"
         },
         {
           "path": "src/infrastructure/world/city-blueprint/city-blueprint-loader.ts",
-          "line": 262,
-          "endLine": 281,
+          "line": 290,
+          "endLine": 309,
           "name": "loadBlueprintBySlug"
         },
         {
           "path": "src/infrastructure/world/city-blueprint/city-blueprint-loader.ts",
-          "line": 283,
-          "endLine": 285,
+          "line": 311,
+          "endLine": 313,
           "name": "getCacheSize"
         },
         {
           "path": "src/infrastructure/world/city-blueprint/city-blueprint-loader.ts",
-          "line": 287,
-          "endLine": 299,
+          "line": 315,
+          "endLine": 331,
           "name": "clearCache"
         },
         {

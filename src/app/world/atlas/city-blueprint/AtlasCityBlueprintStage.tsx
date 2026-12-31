@@ -4,10 +4,12 @@
  * pinned UnifiedAtlasEditor.tsx.
  * Location: src/app/world/atlas/city-blueprint/AtlasCityBlueprintStage.tsx
  */
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { AtlasGraphicsPresetId, AtlasMapScale } from '../../../../domains/world/atlas';
 import type { CityBlueprintV1 } from '../../../../domains/world/city-blueprint';
+import { terraConaBlueprintPlaceBySlug } from '../../../../domains/world/terra-cona';
 import type { TerraConaBuildingPickHit } from '../../../../infrastructure/world/atlas-three';
+import { cityBlueprintLoader } from '../../../../infrastructure/world/city-blueprint';
 import { CityBlueprint3dPanel } from './CityBlueprint3dPanel';
 import { CityBlueprintPanel } from './CityBlueprintPanel';
 
@@ -33,7 +35,21 @@ export function AtlasCityBlueprintStage(props: {
   // Hoist blueprint edits & custom-generated cities above conditional mode mounts
   // so switching between Stadtplan 2D, 3D-Stadt, Split, and Welt-3D never discards user work.
   const [editedBySlug, setEditedBySlug] = useState<Record<string, CityBlueprintV1>>({});
-  const hideContinent = props.blueprintMode || Boolean(props.city3dMode);
+  useEffect(() => {
+    cityBlueprintLoader.setEditedBlueprints(editedBySlug);
+  }, [editedBySlug]);
+  useEffect(() => () => {
+    cityBlueprintLoader.setEditedBlueprints({});
+  }, []);
+  const isCustomEditedSlug = Boolean(
+    props.initialSlug &&
+      props.initialSlug in editedBySlug &&
+      !terraConaBlueprintPlaceBySlug(props.initialSlug),
+  );
+  const showCustomCity3dInSplit = Boolean(
+    props.splitView && !props.blueprintMode && !props.city3dMode && isCustomEditedSlug,
+  );
+  const hideContinent = props.blueprintMode || Boolean(props.city3dMode) || showCustomCity3dInSplit;
 
   // Keep the Continent 3D scene mounted at a single stable DOM position across
   // 3D <-> Split <-> Stadtplan 2D <-> 3D-Stadt <-> Draufsicht so WebGL state, camera
@@ -89,25 +105,43 @@ export function AtlasCityBlueprintStage(props: {
           />
         </div>
       ) : props.splitView ? (
-        <div className="flex min-h-0 min-w-0 flex-1 border-b border-border lg:border-b-0 lg:border-r">
-          {props.showBlueprintSplit && props.mapScale !== 'interior' ? (
-            <CityBlueprintPanel
-              compact
-              initialSlug={props.initialSlug}
-              originWorld={props.originWorld}
-              canEdit={props.canEdit}
-              forcedPlayerView={props.playerView}
-              editedBySlug={editedBySlug}
-              onEditedBySlugChange={setEditedBySlug}
-              onActiveSlugChange={props.onActiveSlugChange}
-              expanded2d={false}
-              onToggleExpand2d={props.onToggleExpand2d}
-              onEnterTerraConaBuilding={props.onEnterTerraConaBuilding}
-            />
-          ) : (
-            props.splitFallback
-          )}
-        </div>
+        <>
+          <div className="flex min-h-0 min-w-0 flex-1 border-b border-border lg:border-b-0 lg:border-r">
+            {props.showBlueprintSplit && props.mapScale !== 'interior' ? (
+              <CityBlueprintPanel
+                compact
+                initialSlug={props.initialSlug}
+                originWorld={props.originWorld}
+                canEdit={props.canEdit}
+                forcedPlayerView={props.playerView}
+                editedBySlug={editedBySlug}
+                onEditedBySlugChange={setEditedBySlug}
+                onActiveSlugChange={props.onActiveSlugChange}
+                expanded2d={false}
+                onToggleExpand2d={props.onToggleExpand2d}
+                onEnterTerraConaBuilding={props.onEnterTerraConaBuilding}
+              />
+            ) : (
+              props.splitFallback
+            )}
+          </div>
+          {showCustomCity3dInSplit ? (
+            <div key="custom-city3d" className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+              <CityBlueprint3dPanel
+                initialSlug={props.initialSlug}
+                originWorld={props.originWorld}
+                canEdit={props.canEdit}
+                forcedPlayerView={props.playerView}
+                graphicsPresetId={props.graphicsPresetId}
+                editedBySlug={editedBySlug}
+                onEditedBySlugChange={setEditedBySlug}
+                toolbarLead={props.toolbarLead}
+                onActiveSlugChange={props.onActiveSlugChange}
+                onEnterTerraConaBuilding={props.onEnterTerraConaBuilding}
+              />
+            </div>
+          ) : null}
+        </>
       ) : null}
       <div className={hideContinent ? 'hidden' : 'flex min-h-0 min-w-0 flex-1'}>
         {props.children}

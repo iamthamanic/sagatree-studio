@@ -161,6 +161,9 @@ export function runAtlasThreePointerDown(
           startPy: py,
           startYaw: cur.yawRad,
           startPitch: cur.pitchRad,
+          lastPx: px,
+          lastPy: py,
+          thirdPerson: true,
         };
         canvas.setPointerCapture(ev.pointerId);
         return;
