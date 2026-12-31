@@ -160,6 +160,18 @@
       "status": "cleared"
     },
     {
+      "id": "avatar-meshy75-hero-showcase-lod0",
+      "match": "^public/assets/avatars/showcase/((traits/hair/(mira-hair|brenna-hair)|wearables/modular/(top/(mira-corset-top|brenna-doublet)|outerwear/(mira-petrol-coat|brenna-chestplate)|belt/mira-belt|bottom/(mira-trousers-beltless|brenna-trousers)|boots/(mira-boots|brenna-boots)))/feminine\\.glb|(traits/hair/(oren-hair|selino-hair)|wearables/modular/(top/(oren-shirt|selino-tunic)|outerwear/(oren-brigandine|selino-coat)|gloves/oren-gloves|belt/selino-sash|bottom/(oren-trousers|selino-trousers)|boots/(oren-boots|selino-boots)))/masculine\\.glb)$",
+      "source": "Meshy 7.5 commercial generation fitted at Desktop LOD0 Showcase quality (18.5-25k tris, 2K BaseColor+Normal, 1K ORM, WebP+Meshopt) via scripts/blender/fit_modular_garment.py --quality showcase (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": false,
+      "status": "cleared"
+    },
+    {
       "id": "avatar-meshy75-hero-wearables-and-hair",
       "match": "^public/assets/avatars/((wearables/modular/(top/(mira-corset-top|oren-shirt|brenna-doublet|selino-tunic)|outerwear/(mira-petrol-coat|oren-brigandine|brenna-chestplate|selino-coat)|gloves/oren-gloves|belt/(mira-belt|selino-sash)|bottom/(mira-trousers|mira-trousers-beltless|oren-trousers|brenna-trousers|selino-trousers)|boots/(mira-boots|oren-boots|brenna-boots|selino-boots))|traits/hair/(buzz-undercut|dwarf-braids|topknot|mira-hair|oren-hair|brenna-hair|selino-hair))/(masculine|feminine|neutral)\\.glb$|equipment/(mira-dagger|oren-shortsword|brenna-runehammer|brenna-runegauntlet|selino-amulet|selino-satchel|traveler-backpack)\\.glb$|traits/hair/short/feminine\\.glb$|species/hero-faces/(mira-kelisan|oren-vandark|brenna-steelsong|selino-drae)-face-(albedo\\.webp|delta\\.json)$)",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",

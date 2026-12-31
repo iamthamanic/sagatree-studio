@@ -770,28 +770,24 @@ export function drawEyeTexture(
   }
   ctx.restore();
 
-  // Soft upper-eyelid ambient occlusion shadow across top ~38% of the eyeball
-  // (flipY = false -> Blender +Z top maps to smaller canvas y).
+  // Soft upper-eyelid AO across top iris third + wet lower tearline sheen (flipY=false).
   const lidTop = Math.max(0, cy - irisR * 1.65);
-  const lidGrad = ctx.createLinearGradient(0, lidTop, 0, cy + irisR * 0.12);
+  const lidGrad = ctx.createLinearGradient(0, lidTop, 0, cy + irisR * 0.14);
   lidGrad.addColorStop(0, 'rgba(8, 6, 10, 0)');
-  lidGrad.addColorStop(0.28, 'rgba(8, 6, 10, 0.62)');
-  lidGrad.addColorStop(0.60, 'rgba(10, 8, 12, 0.28)');
+  lidGrad.addColorStop(0.28, 'rgba(8, 6, 10, 0.68)');
+  lidGrad.addColorStop(0.62, 'rgba(10, 8, 12, 0.30)');
   lidGrad.addColorStop(1, 'rgba(10, 8, 12, 0)');
   ctx.fillStyle = lidGrad;
-  ctx.fillRect(0, lidTop, EYE_SIZE, cy + irisR * 0.12 - lidTop);
-
-  // Crisp Golden-Ref dual specular catchlight (kept subtle & optical over physical clearcoat).
+  ctx.fillRect(0, lidTop, EYE_SIZE, cy + irisR * 0.14 - lidTop);
   if (pupilType !== 'blind') {
-    ctx.save();
+    const tearGrad = ctx.createRadialGradient(cx, cy + irisR * 0.86, irisR * 0.04, cx, cy + irisR * 0.86, irisR * 0.40);
+    tearGrad.addColorStop(0, 'rgba(255, 248, 244, 0.24)');
+    tearGrad.addColorStop(1, 'rgba(255, 248, 244, 0)');
+    ctx.fillStyle = tearGrad;
+    ctx.beginPath(); ctx.arc(cx, cy + irisR * 0.86, irisR * 0.40, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(255, 252, 246, 0.90)';
-    ctx.beginPath();
-    ctx.arc(cx + irisR * 0.28, cy - irisR * 0.26, irisR * 0.13, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(cx + irisR * 0.28, cy - irisR * 0.26, irisR * 0.12, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(255, 250, 242, 0.62)';
-    ctx.beginPath();
-    ctx.arc(cx - irisR * 0.22, cy + irisR * 0.24, irisR * 0.06, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    ctx.beginPath(); ctx.arc(cx - irisR * 0.22, cy + irisR * 0.24, irisR * 0.06, 0, Math.PI * 2); ctx.fill();
   }
 }
