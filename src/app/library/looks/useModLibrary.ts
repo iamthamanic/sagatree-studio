@@ -74,18 +74,24 @@ export function useModLibrary(options: UseModLibraryOptions = {}): UseModLibrary
 
   const refresh = useCallback(() => setReloadToken((n) => n + 1), []);
 
+  const invalidatePendingReads = useCallback(() => {
+    requestIdRef.current += 1;
+    setIsLoading(false);
+  }, []);
+
   const toggleModEnabled = useCallback(
     async (modId: string, nextEnabled: boolean): Promise<boolean> => {
       if (!canMutate) return false;
       try {
         const updated = await setInstalledModEnabled(modId, nextEnabled);
+        invalidatePendingReads();
         setInstalledMods((prev) => prev.map((entry) => (entry.id === modId ? updated : entry)));
         return true;
       } catch {
         return false;
       }
     },
-    [canMutate],
+    [canMutate, invalidatePendingReads],
   );
 
   const removeMod = useCallback(
@@ -94,6 +100,7 @@ export function useModLibrary(options: UseModLibraryOptions = {}): UseModLibrary
       try {
         const deleted = await deleteInstalledMod(modId);
         if (deleted) {
+          invalidatePendingReads();
           setInstalledMods((prev) => prev.filter((entry) => entry.id !== modId));
         }
         return deleted;
@@ -101,7 +108,7 @@ export function useModLibrary(options: UseModLibraryOptions = {}): UseModLibrary
         return false;
       }
     },
-    [canMutate],
+    [canMutate, invalidatePendingReads],
   );
 
   const validateFile = useCallback(async (file: File): Promise<StmodValidationPreview> => {
@@ -111,13 +118,14 @@ export function useModLibrary(options: UseModLibraryOptions = {}): UseModLibrary
   const importFile = useCallback(
     async (file: File): Promise<InstalledModRecord> => {
       const saved = await importStmodFile(file);
+      invalidatePendingReads();
       setInstalledMods((prev) => {
         const without = prev.filter((entry) => entry.id !== saved.id);
         return [saved, ...without];
       });
       return saved;
     },
-    [],
+    [invalidatePendingReads],
   );
 
   return {
