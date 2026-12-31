@@ -6,6 +6,7 @@
  * Pipeline for commands: validate → authenticate → authorize → execute.
  */
 import { Hono } from 'hono';
+import { routePath } from 'hono/route';
 import type { createHealthUseCase } from '../application/health/index.ts';
 import type { TransportUseCase } from '../application/transport/index.ts';
 import type { createAiProviderCredentialsUseCases } from '../application/ai-provider-credentials/index.ts';
@@ -130,9 +131,22 @@ export type HostApiDeps = {
   readonly rulesets?: RulesetPorts | null;
   readonly userProfile?: UserProfilePorts | null;
   readonly lorekeeper?: LorekeeperPorts | null;
+  readonly errorLogger?: HostErrorLogger | null;
 };
 
+import {
+  elapsedMsSince,
+  resolveOrCreateRequestId,
+  sanitizeRouteForLog,
+  type HostErrorLogger,
+} from '../http/host-error-logger.ts';
 import { readBoundedRequestText } from '../http/request-security.ts';
+
+type RequestLogContext = {
+  readonly requestId: string;
+  readonly startNs: bigint;
+  logged: boolean;
+};
 
 const MAX_CORE_JSON_BYTES = 128 * 1024;
 
@@ -161,14 +175,49 @@ async function readJsonSafe(c: {
  */
 export function createHostApi(deps: HostApiDeps): Hono {
   const app = new Hono();
+  const requestContexts = new WeakMap<Request, RequestLogContext>();
+
+  const getOrCreateRequestContext = (raw: Request, headerValue?: string): RequestLogContext => {
+    let ctx = requestContexts.get(raw);
+    if (!ctx) {
+      ctx = {
+        requestId: resolveOrCreateRequestId(headerValue),
+        startNs: process.hrtime.bigint(),
+        logged: false,
+      };
+      requestContexts.set(raw, ctx);
+    }
+    return ctx;
+  };
+
+  const resolvePattern = (rawPattern: string, fallbackPath: string): string =>
+    sanitizeRouteForLog(rawPattern && rawPattern !== '*' ? rawPattern : fallbackPath);
+
+  const safeSetHeader = (
+    c: {
+      res: Response;
+      header: (name: string, value: string) => void;
+    },
+    name: string,
+    value: string,
+  ): void => {
+    if (c.res.status < 200 || c.res.status > 599 || c.res.bodyUsed) return;
+    try {
+      c.header(name, value);
+    } catch {
+      // Immutable or synthetic responses cannot accept mutated headers.
+    }
+  };
 
   app.use('*', async (c, next) => {
+    const ctx = getOrCreateRequestContext(c.req.raw, c.req.header('x-request-id'));
     await next();
-    c.header('X-Content-Type-Options', 'nosniff');
-    c.header('X-Frame-Options', 'DENY');
-    c.header('Referrer-Policy', 'no-referrer');
-    c.header('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
-    c.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    safeSetHeader(c, 'X-Request-Id', ctx.requestId);
+    safeSetHeader(c, 'X-Content-Type-Options', 'nosniff');
+    safeSetHeader(c, 'X-Frame-Options', 'DENY');
+    safeSetHeader(c, 'Referrer-Policy', 'no-referrer');
+    safeSetHeader(c, 'Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+    safeSetHeader(c, 'Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     const path = c.req.path;
     if (
       path === '/api/whoami' ||
@@ -181,12 +230,41 @@ export function createHostApi(deps: HostApiDeps): Hono {
       path.startsWith('/api/v1/homebrew/')
     ) {
       if (!c.res.headers.has('cache-control')) {
-        c.header('Cache-Control', 'no-store');
+        safeSetHeader(c, 'Cache-Control', 'no-store');
       }
+    }
+    const isHealthProbe503 = path.replace(/\/+$/, '') === '/health' && c.res.status === 503;
+    if (c.res.status >= 500 && !ctx.logged && !isHealthProbe503) {
+      ctx.logged = true;
+      deps.errorLogger?.logError({
+        source: 'hono-5xx',
+        requestId: ctx.requestId,
+        method: c.req.method,
+        route: resolvePattern(routePath(c), path),
+        status: c.res.status,
+        durationMs: elapsedMsSince(ctx.startNs),
+        error: new Error(`HTTP ${c.res.status}`),
+      });
     }
   });
 
-  app.onError((_err, c) => c.json({ error: 'internal-error' }, 500));
+  app.onError((err, c) => {
+    const ctx = getOrCreateRequestContext(c.req.raw, c.req.header('x-request-id'));
+    ctx.logged = true;
+    deps.errorLogger?.logError({
+      source: 'hono-onError',
+      requestId: ctx.requestId,
+      method: c.req.method,
+      route: resolvePattern(routePath(c), c.req.path),
+      status: 500,
+      durationMs: elapsedMsSince(ctx.startNs),
+      error: err,
+    });
+    return c.json({ error: 'internal-error', requestId: ctx.requestId }, 500, {
+      'X-Request-Id': ctx.requestId,
+      'Cache-Control': 'no-store',
+    });
+  });
 
   app.get('/health', (c) => {
     const actor = deps.identity.resolveSoloActor();

@@ -2,14 +2,16 @@
  * Host process entry — loads composition root; no ambient service locator.
  * Location: server/src/bootstrap/main.ts
  */
+import { realpathSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createHost } from './create-host.ts';
+import { redactLogSecret } from '../http/host-error-logger.ts';
 
-function redact(message: string): string {
-  return message.replace(/(?:token|key|secret|password)=[^\s]+/gi, '$1=[redacted]');
-}
+export const redactStartupError = redactLogSecret;
 
 function failStart(error: string, code = 1): never {
-  console.error(JSON.stringify({ ready: false, error: redact(error) }));
+  console.error(JSON.stringify({ ready: false, error: redactStartupError(error) }));
   process.exit(code);
 }
 
@@ -33,7 +35,7 @@ async function main(): Promise<void> {
       process.exit(0);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      console.error(JSON.stringify({ event: 'shutdown-error', error: redact(message) }));
+      console.error(JSON.stringify({ event: 'shutdown-error', error: redactStartupError(message) }));
       process.exit(1);
     }
   };
@@ -61,7 +63,18 @@ async function main(): Promise<void> {
   );
 }
 
-void main().catch((err) => {
-  const message = err instanceof Error ? err.message : String(err);
-  failStart(message);
-});
+function isDirectExecution(): boolean {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(resolve(process.argv[1]));
+  } catch {
+    return fileURLToPath(import.meta.url) === resolve(process.argv[1]);
+  }
+}
+
+if (isDirectExecution()) {
+  void main().catch((err) => {
+    const message = err instanceof Error ? err.message : String(err);
+    failStart(message);
+  });
+}
