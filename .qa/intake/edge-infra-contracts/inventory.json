@@ -30851,6 +30851,18 @@
             "sha256": "adadaf398c16468564993a360a25b9be57636127711d8a5cf81c3d6d1771e178"
           },
           {
+            "path": "src/infrastructure/solavis-engine/cloth-capsule-colliders.ts",
+            "sha256": "90af3361a99f5cc859f47d7b02cb20c1332df0675c9c5e16d8e09921ea8b2e4b"
+          },
+          {
+            "path": "src/infrastructure/solavis-engine/cloth-xpbd-solver.ts",
+            "sha256": "8dedf5144f55375c4c33dd1c3fd050c29911198a7b419a55535dcc506ad6c73c"
+          },
+          {
+            "path": "src/infrastructure/solavis-engine/cloth-xpbd-topology.ts",
+            "sha256": "d8e6bfc601f1397c686c04a024b44dadc492b47176c8872386adce702fe3452a"
+          },
+          {
             "path": "src/infrastructure/solavis-engine/cloud-shadows.ts",
             "sha256": "919a10bd4ef32560068791689bfa97794451dc837d96d8132e6f6fbbaa9cf152"
           },
@@ -30888,7 +30900,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "194c938312b4b88bbb852d4d1f3cf9bb13a43656b3f67591e303b26ba1edf8b1"
+            "sha256": "241ae1b1b5051a3bdccbabebe1b92291191926a00c9f6b95927620f1d620312c"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -31012,7 +31024,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "135b791682f0ddfc315119b92282c2c21b1049fcd9dab193f2536b7e4c3400fb",
+      "sourceContractSha256": "4464123427309327141c364659ffc94e9a4c5282cff15e549c65244acd589e05",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -41813,6 +41825,18 @@
             "sha256": "adadaf398c16468564993a360a25b9be57636127711d8a5cf81c3d6d1771e178"
           },
           {
+            "path": "src/infrastructure/solavis-engine/cloth-capsule-colliders.ts",
+            "sha256": "90af3361a99f5cc859f47d7b02cb20c1332df0675c9c5e16d8e09921ea8b2e4b"
+          },
+          {
+            "path": "src/infrastructure/solavis-engine/cloth-xpbd-solver.ts",
+            "sha256": "8dedf5144f55375c4c33dd1c3fd050c29911198a7b419a55535dcc506ad6c73c"
+          },
+          {
+            "path": "src/infrastructure/solavis-engine/cloth-xpbd-topology.ts",
+            "sha256": "d8e6bfc601f1397c686c04a024b44dadc492b47176c8872386adce702fe3452a"
+          },
+          {
             "path": "src/infrastructure/solavis-engine/cloud-shadows.ts",
             "sha256": "919a10bd4ef32560068791689bfa97794451dc837d96d8132e6f6fbbaa9cf152"
           },
@@ -41850,7 +41874,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "194c938312b4b88bbb852d4d1f3cf9bb13a43656b3f67591e303b26ba1edf8b1"
+            "sha256": "241ae1b1b5051a3bdccbabebe1b92291191926a00c9f6b95927620f1d620312c"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -42318,7 +42342,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "aadc2bcaa08d47346b9996bc0628eda8cb35832b0082ed1d7118a719e0653414",
+      "sourceContractSha256": "6768b1d41226e88d8ab73d2159fde4bfd22749ed54382d197a69945c1bf7fa9b",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

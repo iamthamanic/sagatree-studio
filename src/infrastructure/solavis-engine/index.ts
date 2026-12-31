@@ -428,3 +428,28 @@ export {
   SolavisThirdPersonActor,
   type SolavisThirdPersonAvatarId,
 } from './world-third-person-actor';
+
+export {
+  SOLAVIS_HUMANOID_CLOTH_CAPSULE_SPECS,
+  SolavisClothCapsuleRig,
+  computeCapsulePenetrationDepth,
+  projectPointOutsideCapsule,
+  type SolavisClothCapsule,
+  type SolavisClothCapsuleId,
+  type SolavisClothCapsuleRigOptions,
+  type SolavisClothCapsuleSpec,
+} from './cloth-capsule-colliders';
+
+export {
+  DEFAULT_SOLAVIS_CLOTH_CONFIG,
+  SOLAVIS_CLOTH_MAXDIST_ATTRIBUTE,
+  SolavisHybridClothSolver,
+  extractSolavisClothMaxDistanceMask,
+  resolveSolavisClothTierMode,
+  type SolavisClothConfig,
+  type SolavisClothSimulationStats,
+  type SolavisClothSolverOptions,
+  type SolavisClothSpringBoneManagerLike,
+  type SolavisClothStepInput,
+  type SolavisClothTierMode,
+} from './cloth-xpbd-solver';
