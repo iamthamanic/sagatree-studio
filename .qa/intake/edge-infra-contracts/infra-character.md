@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `5d642201810a1f219bc93197b99d71327a61d581242ffb13daa2c8e3fddcbe1b`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `5a0f5f280079b8b02e53929559a2472d63646946e75201b131cec576cf2e3b16`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -10917,7 +10917,7 @@ export class CharacterStudioRuntime {
   getFaceAnchorsManifest(): SagaTreeFaceAnchorsManifestV1 | null { return this.liveActCharacterFaceDebug.getManifest(); }
   isFaceMappingAuthoringActive(): boolean { return this.faceMappingAuthoringActive; }
   getFaceMappingCanvasElement(): HTMLCanvasElement { return this.renderer.domElement; }
-  isPortraitReady(): boolean { return !this.disposed && Boolean(this.currentRoot); }
+  isPortraitReady(): boolean { return !this.disposed && Boolean(this.currentRoot) && this.modelContainer.visible; }
   isInspectMode(): boolean { return this.inspectMode; }
   resetLiveActPose(): void { this.liveActAvatarOutput?.resetLiveActPose(); }
   setLiveActRigDebugEnabled(enabled: boolean): void { if (!this.disposed) this.liveActRigDebug.setEnabled(enabled); }
@@ -18749,7 +18749,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/character-studio-manifest.ts` | `af5409910fb6f8a18ea2f5928dca2366b7574c19b7087aa2230add5989dfe77f` |
 | `src/infrastructure/character/avatar/character-studio-model-helpers.ts` | `eea9be2edbd84fc129b60a25b0b54883344f71da3e9a7cb1d1df401db61f1ac2` |
 | `src/infrastructure/character/avatar/character-studio-postfx.ts` | `b70c4984dabf1312c67f1a19d8605f69adcc01f4e061403319fb41cd41a75fb6` |
-| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `05b49c8ceaccab47ed892c9e8a66cfd8faa8f7f548966e1414abdafae02fd595` |
+| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `3a83703c4a0c1ce914983be72783ef7fbf2e9c542cb3e6dec39585847a5c4860` |
 | `src/infrastructure/character/avatar/character-studio-scene-ops.ts` | `354bd90deb6ab8c68e58af9fc51d3755e183e4b0b2c9108c057955f81e8f1d6c` |
 | `src/infrastructure/character/avatar/character-studio-solavis-actors.ts` | `251557505c834e2bf1ab607070d9d0b03718f312af0af82af9474dff7904766d` |
 | `src/infrastructure/character/avatar/character-studio-solavis-look.ts` | `6b8c108910a69d4ab2e204ce5bdf9c8a92736ce8722cb2478f000ca426a3f46c` |
@@ -18855,13 +18855,13 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/solavis-engine/impostor-shaders.ts` | `0a8cab134f281c7f45a2e78baf3cfa1a7f105d07ca0d23a10ea100e2a663d7cd` |
 | `src/infrastructure/solavis-engine/impostor.ts` | `8c55cb1671c142c68231f21a52f165bc2cd8d314441c59ae1faf8e940c19cde6` |
 | `src/infrastructure/solavis-engine/index.ts` | `ddec97eb71e4da5cd1063149998a8e4b35e0d34f7bcd3afcf08f680fe9bef013` |
-| `src/infrastructure/solavis-engine/layered-garment-hide-mask.ts` | `1618cedf90a291ba4a5203f8e8f3f4008e1a6e0dd75677d75994743f559d0216` |
+| `src/infrastructure/solavis-engine/layered-garment-hide-mask.ts` | `b03bf51fbcec64b55767eff80276d753d5b5fea22af6f02b0aab55e58debf19d` |
 | `src/infrastructure/solavis-engine/moods.ts` | `3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621` |
 | `src/infrastructure/solavis-engine/outline.ts` | `2e2b671d43bef02b1877e52bf3a947448dd43629f6537251b031fd4739f1a47b` |
 | `src/infrastructure/solavis-engine/pbr.ts` | `4237e1d60acf9f86b497526de1d0f1288b47d8684350fdd441dda12d50fd6f8a` |
-| `src/infrastructure/solavis-engine/postfx-emissive-bloom.ts` | `2266b4304087abe1e22cb2fbf5201ab476f3c5fdd1cc68226a3fff58e18f5f8c` |
+| `src/infrastructure/solavis-engine/postfx-emissive-bloom.ts` | `b9578dc1f327b1a32358548ea6014fd6d98306a522150648d51def4ddfbdb118` |
 | `src/infrastructure/solavis-engine/postfx-grading.ts` | `d665bcc95e10d32ae8bc752ecb29809990ce7c0f1e48499cc5dd4548e8a6aa7f` |
-| `src/infrastructure/solavis-engine/postfx.ts` | `b4362fbee2a83dee8309b46acc735b532637d6c7511989920c248708d6e50238` |
+| `src/infrastructure/solavis-engine/postfx.ts` | `743713eb9054790dd7ec289e8b2379502f5ef5c99a2ff5bb211bc41a3c163df8` |
 | `src/infrastructure/solavis-engine/quality.ts` | `691a7d12e7aacf89f7d65fc178febcd14d7886fc57c4cd0c2f52c2ab85134ced` |
 | `src/infrastructure/solavis-engine/shadows-helpers.ts` | `0530fb293d96ebdf420d5ce215046143ed170e6135d3301d119e5998e78758f6` |
 | `src/infrastructure/solavis-engine/shadows.ts` | `13ef415b92fe3d51dbc4eb61d789b0e3eb97470a0fdfdbdb98f91e19b7a4f950` |

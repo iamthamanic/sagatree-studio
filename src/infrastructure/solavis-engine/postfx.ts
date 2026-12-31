@@ -567,12 +567,13 @@ export class SolavisPostFxPipeline {
         this.additiveBloomPass.enabled = false;
         return;
       }
-      const bloomTex = this.emissiveBuffer.render(this.scene);
-      if (!bloomTex) {
+      const bloomResult = this.emissiveBuffer.render(this.scene);
+      if (!bloomResult || this.lastBloomParams.strength <= 0) {
         this.additiveBloomPass.enabled = false;
         return;
       }
-      this.additiveBloomPass.uniforms.tEmissiveBloom.value = bloomTex;
+      this.additiveBloomPass.uniforms.tEmissiveBloom.value = bloomResult.bloomTexture;
+      this.additiveBloomPass.uniforms.tEmissiveBase.value = bloomResult.baseTexture;
       this.additiveBloomPass.uniforms.uIntensity.value = 1.0;
       this.additiveBloomPass.enabled = true;
     };

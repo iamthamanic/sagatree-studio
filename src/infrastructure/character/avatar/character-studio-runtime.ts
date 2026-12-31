@@ -449,7 +449,7 @@ export class CharacterStudioRuntime {
   getFaceAnchorsManifest(): SagaTreeFaceAnchorsManifestV1 | null { return this.liveActCharacterFaceDebug.getManifest(); }
   isFaceMappingAuthoringActive(): boolean { return this.faceMappingAuthoringActive; }
   getFaceMappingCanvasElement(): HTMLCanvasElement { return this.renderer.domElement; }
-  isPortraitReady(): boolean { return !this.disposed && Boolean(this.currentRoot); }
+  isPortraitReady(): boolean { return !this.disposed && Boolean(this.currentRoot) && this.modelContainer.visible; }
   isInspectMode(): boolean { return this.inspectMode; }
   resetLiveActPose(): void { this.liveActAvatarOutput?.resetLiveActPose(); }
   setLiveActRigDebugEnabled(enabled: boolean): void { if (!this.disposed) this.liveActRigDebug.setEnabled(enabled); }

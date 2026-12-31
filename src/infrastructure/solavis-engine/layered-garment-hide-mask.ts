@@ -645,9 +645,7 @@ export class SolavisLayeredGarmentHideMaskController {
           state.lastKey = 'none';
           state.lastHiddenCount = 0;
         }
-        if (!mesh.parent) {
-          this.meshStates.delete(mesh);
-        }
+        this.meshStates.delete(mesh);
       }
     }
 

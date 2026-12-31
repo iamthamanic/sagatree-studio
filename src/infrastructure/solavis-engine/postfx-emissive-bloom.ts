@@ -18,6 +18,7 @@ export const SOLAVIS_ADDITIVE_BLOOM_SHADER = {
   uniforms: {
     tDiffuse: { value: null as THREE.Texture | null },
     tEmissiveBloom: { value: null as THREE.Texture | null },
+    tEmissiveBase: { value: null as THREE.Texture | null },
     uIntensity: { value: 1.0 },
   },
   vertexShader: /* glsl */ `
@@ -30,15 +31,24 @@ export const SOLAVIS_ADDITIVE_BLOOM_SHADER = {
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse;
     uniform sampler2D tEmissiveBloom;
+    uniform sampler2D tEmissiveBase;
     uniform float uIntensity;
     varying vec2 vUv;
     void main() {
       vec4 base = texture2D(tDiffuse, vUv);
-      vec3 bloom = texture2D(tEmissiveBloom, vUv).rgb * uIntensity;
-      gl_FragColor = vec4(base.rgb + bloom, base.a);
+      vec3 bloomOnly = max(
+        vec3(0.0),
+        texture2D(tEmissiveBloom, vUv).rgb - texture2D(tEmissiveBase, vUv).rgb
+      );
+      gl_FragColor = vec4(base.rgb + bloomOnly * uIntensity, base.a);
     }
   `,
 };
+
+export interface SolavisEmissiveBloomResult {
+  readonly bloomTexture: THREE.Texture;
+  readonly baseTexture: THREE.Texture;
+}
 
 function isObjectChainVisible(obj: THREE.Object3D): boolean {
   let cur: THREE.Object3D | null = obj;
@@ -81,6 +91,7 @@ export class SolavisEmissiveBloomBuffer {
   private composer: EffectComposer | null = null;
   private renderPass: RenderPass | null = null;
   private bloomPass: UnrealBloomPass | null = null;
+  private baseRt: THREE.WebGLRenderTarget | null = null;
   private width = 0;
   private height = 0;
 
@@ -117,6 +128,7 @@ export class SolavisEmissiveBloomBuffer {
         comp.addPass(this.renderPass);
         comp.addPass(this.bloomPass);
         this.composer = comp;
+        this.baseRt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType });
         this.width = w;
         this.height = h;
       } catch {
@@ -129,6 +141,7 @@ export class SolavisEmissiveBloomBuffer {
       this.height = h;
       this.composer.renderTarget1.setSize(w, h);
       this.composer.renderTarget2.setSize(w, h);
+      this.baseRt?.setSize(w, h);
       this.bloomPass?.setSize(w, h);
     }
     if (this.renderPass) this.renderPass.camera = camera;
@@ -144,10 +157,11 @@ export class SolavisEmissiveBloomBuffer {
    * Render scene with all lights, environment IBL, and Solavis hair Kajiya-Kay specular
    * temporarily zeroed so ONLY genuine emissive > 1.0 pixels enter the bloom mip chain.
    */
-  render(scene: THREE.Scene): THREE.Texture | null {
-    if (!this.composer) return null;
+  render(scene: THREE.Scene): SolavisEmissiveBloomResult | null {
+    if (!this.composer || !this.baseRt || !this.renderPass) return null;
     const savedEnv = scene.environment;
     const savedBg = scene.background;
+    const savedTarget = this.renderer.getRenderTarget();
     const savedLights: Array<{ light: THREE.Light; intensity: number }> = [];
     const savedHairUniforms: Array<{
       highlight: { value: number };
@@ -190,9 +204,16 @@ export class SolavisEmissiveBloomBuffer {
     scene.environment = null;
     scene.background = null;
     try {
+      this.renderer.setRenderTarget(this.baseRt);
+      this.renderer.clear();
+      this.renderer.render(scene, this.renderPass.camera);
       this.composer.render();
-      return this.composer.readBuffer.texture;
+      return {
+        bloomTexture: this.composer.readBuffer.texture,
+        baseTexture: this.baseRt.texture,
+      };
     } finally {
+      this.renderer.setRenderTarget(savedTarget);
       scene.environment = savedEnv;
       scene.background = savedBg;
       for (const entry of savedLights) {
@@ -216,6 +237,10 @@ export class SolavisEmissiveBloomBuffer {
     if (this.renderPass) {
       this.renderPass.dispose?.();
       this.renderPass = null;
+    }
+    if (this.baseRt) {
+      this.baseRt.dispose();
+      this.baseRt = null;
     }
     if (this.composer) {
       this.composer.dispose();

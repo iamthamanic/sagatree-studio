@@ -1239,7 +1239,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
-      "sha256": "1618cedf90a291ba4a5203f8e8f3f4008e1a6e0dd75677d75994743f559d0216"
+      "sha256": "b03bf51fbcec64b55767eff80276d753d5b5fea22af6f02b0aab55e58debf19d"
     },
     {
       "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -1255,7 +1255,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/postfx-emissive-bloom.ts",
-      "sha256": "2266b4304087abe1e22cb2fbf5201ab476f3c5fdd1cc68226a3fff58e18f5f8c"
+      "sha256": "b9578dc1f327b1a32358548ea6014fd6d98306a522150648d51def4ddfbdb118"
     },
     {
       "path": "src/infrastructure/solavis-engine/postfx-grading.ts",
@@ -1263,7 +1263,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/postfx.ts",
-      "sha256": "b4362fbee2a83dee8309b46acc735b532637d6c7511989920c248708d6e50238"
+      "sha256": "743713eb9054790dd7ec289e8b2379502f5ef5c99a2ff5bb211bc41a3c163df8"
     },
     {
       "path": "src/infrastructure/solavis-engine/quality.ts",
@@ -8234,6 +8234,14 @@
       "line": 427,
       "endLine": 433,
       "text": "export interface SolavisMaterialSnapshot {\n  readonly material: THREE.Material;\n  readonly color: THREE.Color | null;\n  readonly roughness: number | null;\n  readonly metalness: number | null;\n  readonly envMapIntensity: number | null;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisEmissiveBloomResult",
+      "path": "src/infrastructure/solavis-engine/postfx-emissive-bloom.ts",
+      "line": 48,
+      "endLine": 51,
+      "text": "export interface SolavisEmissiveBloomResult {\n  readonly bloomTexture: THREE.Texture;\n  readonly baseTexture: THREE.Texture;\n}"
     },
     {
       "kind": "InterfaceDeclaration",

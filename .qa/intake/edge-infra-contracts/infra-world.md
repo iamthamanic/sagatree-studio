@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `8ef9304b9d83b0ee74951c94d3411d0789a170e2490eacc69dd3063e5c14bb36`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `9d868d6e5a9f7054dd6d08032976b1d3a926927c435de4fd11161bd653c72c05`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -27135,13 +27135,13 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/solavis-engine/impostor-shaders.ts` | `0a8cab134f281c7f45a2e78baf3cfa1a7f105d07ca0d23a10ea100e2a663d7cd` |
 | `src/infrastructure/solavis-engine/impostor.ts` | `8c55cb1671c142c68231f21a52f165bc2cd8d314441c59ae1faf8e940c19cde6` |
 | `src/infrastructure/solavis-engine/index.ts` | `ddec97eb71e4da5cd1063149998a8e4b35e0d34f7bcd3afcf08f680fe9bef013` |
-| `src/infrastructure/solavis-engine/layered-garment-hide-mask.ts` | `1618cedf90a291ba4a5203f8e8f3f4008e1a6e0dd75677d75994743f559d0216` |
+| `src/infrastructure/solavis-engine/layered-garment-hide-mask.ts` | `b03bf51fbcec64b55767eff80276d753d5b5fea22af6f02b0aab55e58debf19d` |
 | `src/infrastructure/solavis-engine/moods.ts` | `3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621` |
 | `src/infrastructure/solavis-engine/outline.ts` | `2e2b671d43bef02b1877e52bf3a947448dd43629f6537251b031fd4739f1a47b` |
 | `src/infrastructure/solavis-engine/pbr.ts` | `4237e1d60acf9f86b497526de1d0f1288b47d8684350fdd441dda12d50fd6f8a` |
-| `src/infrastructure/solavis-engine/postfx-emissive-bloom.ts` | `2266b4304087abe1e22cb2fbf5201ab476f3c5fdd1cc68226a3fff58e18f5f8c` |
+| `src/infrastructure/solavis-engine/postfx-emissive-bloom.ts` | `b9578dc1f327b1a32358548ea6014fd6d98306a522150648d51def4ddfbdb118` |
 | `src/infrastructure/solavis-engine/postfx-grading.ts` | `d665bcc95e10d32ae8bc752ecb29809990ce7c0f1e48499cc5dd4548e8a6aa7f` |
-| `src/infrastructure/solavis-engine/postfx.ts` | `b4362fbee2a83dee8309b46acc735b532637d6c7511989920c248708d6e50238` |
+| `src/infrastructure/solavis-engine/postfx.ts` | `743713eb9054790dd7ec289e8b2379502f5ef5c99a2ff5bb211bc41a3c163df8` |
 | `src/infrastructure/solavis-engine/quality.ts` | `691a7d12e7aacf89f7d65fc178febcd14d7886fc57c4cd0c2f52c2ab85134ced` |
 | `src/infrastructure/solavis-engine/shadows-helpers.ts` | `0530fb293d96ebdf420d5ce215046143ed170e6135d3301d119e5998e78758f6` |
 | `src/infrastructure/solavis-engine/shadows.ts` | `13ef415b92fe3d51dbc4eb61d789b0e3eb97470a0fdfdbdb98f91e19b7a4f950` |

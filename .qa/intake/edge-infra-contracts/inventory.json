@@ -30490,7 +30490,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-            "sha256": "05b49c8ceaccab47ed892c9e8a66cfd8faa8f7f548966e1414abdafae02fd595"
+            "sha256": "3a83703c4a0c1ce914983be72783ef7fbf2e9c542cb3e6dec39585847a5c4860"
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-scene-ops.ts",
@@ -30914,7 +30914,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
-            "sha256": "1618cedf90a291ba4a5203f8e8f3f4008e1a6e0dd75677d75994743f559d0216"
+            "sha256": "b03bf51fbcec64b55767eff80276d753d5b5fea22af6f02b0aab55e58debf19d"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -30930,7 +30930,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/postfx-emissive-bloom.ts",
-            "sha256": "2266b4304087abe1e22cb2fbf5201ab476f3c5fdd1cc68226a3fff58e18f5f8c"
+            "sha256": "b9578dc1f327b1a32358548ea6014fd6d98306a522150648d51def4ddfbdb118"
           },
           {
             "path": "src/infrastructure/solavis-engine/postfx-grading.ts",
@@ -30938,7 +30938,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/postfx.ts",
-            "sha256": "b4362fbee2a83dee8309b46acc735b532637d6c7511989920c248708d6e50238"
+            "sha256": "743713eb9054790dd7ec289e8b2379502f5ef5c99a2ff5bb211bc41a3c163df8"
           },
           {
             "path": "src/infrastructure/solavis-engine/quality.ts",
@@ -31034,7 +31034,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "5d642201810a1f219bc93197b99d71327a61d581242ffb13daa2c8e3fddcbe1b",
+      "sourceContractSha256": "5a0f5f280079b8b02e53929559a2472d63646946e75201b131cec576cf2e3b16",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -42031,7 +42031,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
-            "sha256": "1618cedf90a291ba4a5203f8e8f3f4008e1a6e0dd75677d75994743f559d0216"
+            "sha256": "b03bf51fbcec64b55767eff80276d753d5b5fea22af6f02b0aab55e58debf19d"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -42047,7 +42047,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/postfx-emissive-bloom.ts",
-            "sha256": "2266b4304087abe1e22cb2fbf5201ab476f3c5fdd1cc68226a3fff58e18f5f8c"
+            "sha256": "b9578dc1f327b1a32358548ea6014fd6d98306a522150648d51def4ddfbdb118"
           },
           {
             "path": "src/infrastructure/solavis-engine/postfx-grading.ts",
@@ -42055,7 +42055,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/postfx.ts",
-            "sha256": "b4362fbee2a83dee8309b46acc735b532637d6c7511989920c248708d6e50238"
+            "sha256": "743713eb9054790dd7ec289e8b2379502f5ef5c99a2ff5bb211bc41a3c163df8"
           },
           {
             "path": "src/infrastructure/solavis-engine/quality.ts",
@@ -42483,7 +42483,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "8ef9304b9d83b0ee74951c94d3411d0789a170e2490eacc69dd3063e5c14bb36",
+      "sourceContractSha256": "9d868d6e5a9f7054dd6d08032976b1d3a926927c435de4fd11161bd653c72c05",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
