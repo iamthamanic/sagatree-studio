@@ -383,11 +383,15 @@
     },
     {
       "path": "src/domains/items/packs/index.ts",
-      "sha256": "d851952181c448d93ac61a51e2f4d02d89253447ef74ca93ff1048590bfff43d"
+      "sha256": "6c3277a688e4efe73ab6c1c3cd18b6707d8e07824d41fc5d30e24cbd581eae29"
     },
     {
       "path": "src/domains/items/packs/scifi-basic.ts",
       "sha256": "c23c12957c30563e47f98e972d8e3225cc74ddc1e8f714af1001be8c01586be3"
+    },
+    {
+      "path": "src/domains/items/packs/terra-cona-starter.ts",
+      "sha256": "ddc0265da09b611eb87d0c9b661e410cd1c29e357472e9f9a3be057060a4c4d6"
     },
     {
       "path": "src/domains/items/taxonomy.ts",
