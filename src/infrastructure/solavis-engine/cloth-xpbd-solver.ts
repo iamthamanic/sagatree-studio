@@ -139,6 +139,7 @@ export function extractSolavisClothMaxDistanceMask(
   }
   const attr =
     geometry.getAttribute(SOLAVIS_CLOTH_MAXDIST_ATTRIBUTE)
+    ?? geometry.getAttribute(SOLAVIS_CLOTH_MAXDIST_ATTRIBUTE.toLowerCase())
     ?? (allowVertexColorMask ? geometry.getAttribute('color') : undefined);
   if (attr) {
     for (let i = 0; i < vertCount; i += 1) {

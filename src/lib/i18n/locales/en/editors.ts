@@ -878,6 +878,7 @@ export const editorsEn = {
   'character.stage.outfit.armor': 'Armor / Outfit',
   'character.stage.outfit.casual': 'Casual',
   'character.stage.outfit.base_underwear': 'Base (underwear)',
+  'character.stage.showWeapons': 'Show weapons',
   'character.stage.outfitNoToggleHint': 'No toggleable armor or clothing meshes equipped — base view active.',
   'atlas.back': 'Back',
   'atlas.metaTitle': 'Title',

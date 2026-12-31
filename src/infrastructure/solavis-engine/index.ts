@@ -439,3 +439,10 @@ export {
   type SolavisClothStepInput,
   type SolavisClothTierMode,
 } from './cloth-xpbd-solver';
+
+export {
+  SolavisLayeredGarmentHideMaskController,
+  type SolavisGarmentLayerInput,
+  type SolavisGarmentLayerSlot,
+  type SolavisLayeredGarmentHideStats,
+} from './layered-garment-hide-mask';

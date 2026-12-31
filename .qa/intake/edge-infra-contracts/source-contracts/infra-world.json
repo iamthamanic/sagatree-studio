@@ -1191,7 +1191,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/cloth-xpbd-solver.ts",
-      "sha256": "8dedf5144f55375c4c33dd1c3fd050c29911198a7b419a55535dcc506ad6c73c"
+      "sha256": "0a565c4c2ff3ccf1b329eaab82b9354a556c059b1719a4974f535eafb82321f0"
     },
     {
       "path": "src/infrastructure/solavis-engine/cloth-xpbd-topology.ts",
@@ -1215,7 +1215,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/hair-material.ts",
-      "sha256": "8e9c2767718783574275b571867509cd50eb7933268c52ac3f1206395fb1582b"
+      "sha256": "c4fb11b7122bbe5ab5f54382948d075b029b40e31a433cd8d2c84c73eab6c548"
     },
     {
       "path": "src/infrastructure/solavis-engine/hero-face-transfer.ts",
@@ -1235,7 +1235,11 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "52e385269c787959323ef1ad51eb1c84ab07b9526f8b433c1f8a302b26b7685b"
+      "sha256": "ddec97eb71e4da5cd1063149998a8e4b35e0d34f7bcd3afcf08f680fe9bef013"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
+      "sha256": "b03bf51fbcec64b55767eff80276d753d5b5fea22af6f02b0aab55e58debf19d"
     },
     {
       "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -1250,12 +1254,16 @@
       "sha256": "4237e1d60acf9f86b497526de1d0f1288b47d8684350fdd441dda12d50fd6f8a"
     },
     {
+      "path": "src/infrastructure/solavis-engine/postfx-emissive-bloom.ts",
+      "sha256": "b9578dc1f327b1a32358548ea6014fd6d98306a522150648d51def4ddfbdb118"
+    },
+    {
       "path": "src/infrastructure/solavis-engine/postfx-grading.ts",
       "sha256": "d665bcc95e10d32ae8bc752ecb29809990ce7c0f1e48499cc5dd4548e8a6aa7f"
     },
     {
       "path": "src/infrastructure/solavis-engine/postfx.ts",
-      "sha256": "4dbaed1aa0046236fd51493b8b58cb0690abb9d3a6eac916b514d8f20c89af41"
+      "sha256": "743713eb9054790dd7ec289e8b2379502f5ef5c99a2ff5bb211bc41a3c163df8"
     },
     {
       "path": "src/infrastructure/solavis-engine/quality.ts",
@@ -1271,7 +1279,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/showcase-materials.ts",
-      "sha256": "d5e729bb74a5fdc796d93674a94e41354d6cc332d3d4f9a361c70c2cc7976d99"
+      "sha256": "4a02d429434336359a020430c21588355c1f7658b1cc238526a384d876998c68"
     },
     {
       "path": "src/infrastructure/solavis-engine/soft-toon.ts",
@@ -8037,6 +8045,54 @@
     },
     {
       "kind": "TypeAliasDeclaration",
+      "name": "SolavisGarmentLayerSlot",
+      "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
+      "line": 14,
+      "endLine": 14,
+      "text": "export type SolavisGarmentLayerSlot = 'top' | 'bottom' | 'outerwear' | 'gloves' | 'boots';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisGarmentLayerInput",
+      "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
+      "line": 16,
+      "endLine": 20,
+      "text": "export interface SolavisGarmentLayerInput {\n  readonly slot: SolavisGarmentLayerSlot;\n  readonly assetUrl: string;\n  readonly root: THREE.Object3D;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisLayeredGarmentHideStats",
+      "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
+      "line": 22,
+      "endLine": 26,
+      "text": "export interface SolavisLayeredGarmentHideStats {\n  readonly maskedMeshes: number;\n  readonly hiddenTriangles: number;\n  readonly totalTriangles: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "OcclusionRule",
+      "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
+      "line": 28,
+      "endLine": 37,
+      "text": "interface OcclusionRule {\n  readonly upper: SolavisGarmentLayerSlot;\n  readonly lower: SolavisGarmentLayerSlot;\n  readonly maxOutwardDist: number;\n  readonly maxInwardDist: number;\n  readonly inwardOriginOffset: number;\n  readonly outwardOriginOffset: number;\n  readonly minNormalDot: number;\n  readonly openFrontPreserved: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "MeshIndexState",
+      "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
+      "line": 86,
+      "endLine": 93,
+      "text": "interface MeshIndexState {\n  readonly mesh: THREE.Mesh;\n  readonly originalIndex: THREE.BufferAttribute;\n  readonly workingIndex: THREE.BufferAttribute;\n  readonly totalTriangles: number;\n  lastKey: string;\n  lastHiddenCount: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "UpperTriSoup",
+      "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
+      "line": 95,
+      "endLine": 108,
+      "text": "interface UpperTriSoup {\n  /** Packed vertices [x0,y0,z0, x1,y1,z1, x2,y2,z2] per triangle (9 floats). */\n  readonly tris: Float32Array;\n  /** Packed unit face normals [nx,ny,nz] per triangle (3 floats). */\n  readonly normals: Float32Array;\n  readonly triCount: number;\n  readonly grid: Map<string, number[]>;\n  readonly minX: number;\n  readonly maxX: number;\n  readonly minY: number;\n  readonly maxY: number;\n  readonly minZ: number;\n  readonly maxZ: number;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
       "name": "SolavisMoodId",
       "path": "src/infrastructure/solavis-engine/moods.ts",
       "line": 19,
@@ -8181,6 +8237,14 @@
     },
     {
       "kind": "InterfaceDeclaration",
+      "name": "SolavisEmissiveBloomResult",
+      "path": "src/infrastructure/solavis-engine/postfx-emissive-bloom.ts",
+      "line": 48,
+      "endLine": 51,
+      "text": "export interface SolavisEmissiveBloomResult {\n  readonly bloomTexture: THREE.Texture;\n  readonly baseTexture: THREE.Texture;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
       "name": "SolavisColorGradingParams",
       "path": "src/infrastructure/solavis-engine/postfx-grading.ts",
       "line": 18,
@@ -8191,33 +8255,33 @@
       "kind": "InterfaceDeclaration",
       "name": "WebGL2SamplesContext",
       "path": "src/infrastructure/solavis-engine/postfx.ts",
-      "line": 32,
-      "endLine": 42,
+      "line": 37,
+      "endLine": 47,
       "text": "interface WebGL2SamplesContext {\n  readonly MAX_SAMPLES?: number;\n  readonly RENDERBUFFER?: number;\n  readonly RGBA16F?: number;\n  readonly SAMPLES?: number;\n  readonly NO_ERROR?: number;\n  getParameter?: (pname: number) => unknown;\n  getExtension?: (name: string) => unknown;\n  getInternalformatParameter?: (target: number, internalformat: number, pname: number) => unknown;\n  getError?: () => number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisBloomParams",
       "path": "src/infrastructure/solavis-engine/postfx.ts",
-      "line": 44,
-      "endLine": 48,
+      "line": 49,
+      "endLine": 53,
       "text": "export interface SolavisBloomParams {\n  readonly strength: number;\n  readonly radius: number;\n  readonly threshold: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisContactAoParams",
       "path": "src/infrastructure/solavis-engine/postfx.ts",
-      "line": 50,
-      "endLine": 55,
+      "line": 55,
+      "endLine": 60,
       "text": "export interface SolavisContactAoParams {\n  readonly enabled: boolean;\n  readonly blendIntensity: number;\n  readonly radius: number;\n  readonly halfRes?: boolean;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisPostFxOptions",
       "path": "src/infrastructure/solavis-engine/postfx.ts",
-      "line": 57,
-      "endLine": 61,
-      "text": "export interface SolavisPostFxOptions {\n  readonly preserveRendererInfo?: boolean;\n  readonly defaultBloom?: SolavisBloomParams;\n  readonly qualityTier?: SolavisQualityTier;\n}"
+      "line": 62,
+      "endLine": 68,
+      "text": "export interface SolavisPostFxOptions {\n  readonly preserveRendererInfo?: boolean;\n  readonly defaultBloom?: SolavisBloomParams;\n  readonly qualityTier?: SolavisQualityTier;\n  /** When true, only active HDR emissive (>1.0) materials bloom; specular hair/skin/metal never blooms. */\n  readonly selectiveEmissiveOnly?: boolean;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",

@@ -20,20 +20,23 @@ type EulerXYZ = readonly [number, number, number];
 type PoseOffsets = Readonly<Partial<Record<SagaTreeHumanoidBoneId, EulerXYZ>>>;
 
 const POSE_DEFINITIONS: Readonly<Record<AvatarIdlePoseId, PoseOffsets>> = {
+  // VRM 1.0 normalized space (+Y up, +Z forward, +X left): LowerArm +X straightens down; -X raises forward.
   relaxed: {
-    // Upright plumb-line neutral stance: Ear -> Shoulder -> Hip -> Ankle aligned,
-    // arms resting naturally beside torso with relaxed straight-down forearms (no forward scoop).
     hips: [0.0, 0.02, 0.008],
     spine: [0.0, -0.008, -0.004],
     chest: [-0.006, -0.012, -0.004],
     neck: [0.0, 0.0, 0.0],
     head: [0.006, -0.01, 0.0],
-    leftUpperArm: [0.0, 0.01, -0.64],
-    leftLowerArm: [0.01, 0.02, -0.01],
-    rightUpperArm: [0.0, -0.01, 0.64],
-    rightLowerArm: [0.01, -0.02, 0.01],
+    leftUpperArm: [0.06, 0.04, -0.52],
+    leftLowerArm: [0.36, 0.08, 0.0],
+    leftHand: [0.0, 0.0, 0.0],
+    rightUpperArm: [0.06, -0.04, 0.52],
+    rightLowerArm: [0.36, -0.08, 0.0],
+    rightHand: [0.0, 0.0, 0.0],
     leftUpperLeg: [0.0, 0.01, 0.016],
+    leftLowerLeg: [0.02, 0.0, 0.0],
     rightUpperLeg: [0.0, -0.01, -0.016],
+    rightLowerLeg: [0.02, 0.0, 0.0],
   },
   proud: {
     hips: [0.0, -0.06, 0.0],
@@ -41,49 +44,67 @@ const POSE_DEFINITIONS: Readonly<Record<AvatarIdlePoseId, PoseOffsets>> = {
     chest: [-0.08, 0.05, 0.0],
     neck: [0.03, 0.0, 0.0],
     head: [-0.05, 0.04, 0.0],
-    leftUpperArm: [0.10, 0.16, -0.66],
-    leftLowerArm: [-0.64, 0.18, -0.22],
-    rightUpperArm: [0.10, -0.16, 0.66],
-    rightLowerArm: [-0.64, -0.18, 0.22],
+    leftUpperArm: [0.10, 0.14, -0.46],
+    leftLowerArm: [-0.22, -0.08, 0.0],
+    leftHand: [0.0, 0.04, 0.0],
+    rightUpperArm: [0.10, -0.14, 0.46],
+    rightLowerArm: [-0.22, 0.08, 0.0],
+    rightHand: [0.0, -0.04, 0.0],
     leftUpperLeg: [-0.03, 0.0, 0.04],
+    leftLowerLeg: [0.03, 0.0, 0.0],
     rightUpperLeg: [-0.03, 0.0, -0.04],
+    rightLowerLeg: [0.03, 0.0, 0.0],
   },
   combat_ready: {
-    hips: [0.1, -0.22, 0.0],
-    spine: [0.12, 0.08, 0.0],
-    chest: [0.08, 0.14, 0.0],
-    head: [-0.14, 0.1, 0.0],
-    leftUpperArm: [-0.55, 0.28, -0.52],
-    leftLowerArm: [-1.1, 0.18, -0.12],
-    rightUpperArm: [-0.68, -0.22, 0.56],
-    rightLowerArm: [-1.18, -0.16, 0.14],
-    leftUpperLeg: [-0.26, 0.0, 0.06],
-    rightUpperLeg: [0.18, 0.0, -0.06],
+    hips: [0.08, -0.22, 0.0],
+    spine: [0.10, 0.08, 0.0],
+    chest: [0.06, 0.14, 0.0],
+    neck: [-0.06, -0.08, 0.0],
+    head: [-0.08, 0.08, 0.0],
+    leftUpperArm: [-0.24, 0.06, -0.40],
+    leftLowerArm: [-0.72, -0.14, 0.0],
+    leftHand: [0.0, 0.06, 0.0],
+    rightUpperArm: [-0.18, -0.08, 0.42],
+    rightLowerArm: [-0.78, 0.14, 0.0],
+    rightHand: [0.0, -0.06, 0.0],
+    leftUpperLeg: [-0.28, 0.0, 0.06],
+    leftLowerLeg: [0.34, 0.0, 0.0],
+    rightUpperLeg: [0.16, 0.0, -0.06],
+    rightLowerLeg: [0.18, 0.0, 0.0],
   },
   stealth: {
-    hips: [0.24, 0.14, 0.0],
-    spine: [0.22, -0.05, 0.0],
-    chest: [0.18, -0.08, 0.0],
-    neck: [-0.16, 0.0, 0.0],
-    head: [-0.22, -0.06, 0.0],
-    leftUpperArm: [-0.34, 0.16, -0.48],
-    leftLowerArm: [-0.78, 0.1, -0.1],
-    rightUpperArm: [0.22, -0.16, 0.44],
-    rightLowerArm: [-0.64, -0.12, 0.08],
-    leftUpperLeg: [-0.34, 0.0, 0.06],
-    rightUpperLeg: [-0.16, 0.0, -0.06],
+    hips: [0.22, 0.14, 0.0],
+    spine: [0.20, -0.05, 0.0],
+    chest: [0.16, -0.08, 0.0],
+    neck: [-0.14, 0.0, 0.0],
+    head: [-0.20, -0.06, 0.0],
+    leftUpperArm: [0.12, 0.12, -0.44],
+    leftLowerArm: [-0.46, -0.06, 0.0],
+    leftHand: [0.0, 0.04, 0.0],
+    rightUpperArm: [0.16, -0.12, 0.42],
+    rightLowerArm: [-0.52, 0.06, 0.0],
+    rightHand: [0.0, -0.04, 0.0],
+    leftUpperLeg: [-0.42, 0.0, 0.06],
+    leftLowerLeg: [0.52, 0.0, 0.0],
+    rightUpperLeg: [-0.18, 0.0, -0.06],
+    rightLowerLeg: [0.32, 0.0, 0.0],
   },
   arcane: {
     hips: [0.0, 0.12, 0.0],
     spine: [-0.04, -0.04, 0.0],
     chest: [-0.08, -0.08, 0.0],
+    neck: [0.02, 0.0, 0.0],
     head: [-0.03, 0.06, 0.02],
-    leftUpperArm: [-0.82, 0.24, -0.32],
-    leftLowerArm: [-0.88, 0.12, -0.18],
-    rightUpperArm: [-0.42, -0.2, 0.42],
-    rightLowerArm: [-0.94, -0.12, 0.16],
+    leftUpperArm: [-0.42, 0.12, -0.32],
+    leftLowerArm: [-0.54, -0.10, 0.0],
+    leftHand: [-0.12, 0.04, 0.0],
+    rightUpperArm: [-0.20, -0.12, 0.36],
+    rightLowerArm: [-0.62, 0.12, 0.0],
+    rightHand: [-0.10, -0.04, 0.0],
     leftUpperLeg: [-0.04, 0.0, 0.03],
+    leftLowerLeg: [0.04, 0.0, 0.0],
     rightUpperLeg: [0.05, 0.0, -0.03],
+    rightLowerLeg: [0.04, 0.0, 0.0],
   },
 };
 
@@ -95,11 +116,45 @@ const POSED_BONES: readonly SagaTreeHumanoidBoneId[] = [
   'head',
   'leftUpperArm',
   'leftLowerArm',
+  'leftHand',
   'rightUpperArm',
   'rightLowerArm',
+  'rightHand',
   'leftUpperLeg',
+  'leftLowerLeg',
   'rightUpperLeg',
+  'rightLowerLeg',
 ];
+
+const FINGER_NAMES = ['Thumb', 'Index', 'Middle', 'Ring', 'Little'] as const;
+const THUMB_SEGMENTS = ['Metacarpal', 'Proximal', 'Distal'] as const;
+const OTHER_SEGMENTS = ['Proximal', 'Intermediate', 'Distal'] as const;
+type FingerName = (typeof FINGER_NAMES)[number];
+type FingerSeg = 'Metacarpal' | 'Proximal' | 'Intermediate' | 'Distal';
+
+interface FingerBoneEntry {
+  node: THREE.Object3D;
+  restQuat: THREE.Quaternion;
+  localCurlAxis: THREE.Vector3;
+  side: 'left' | 'right';
+  finger: FingerName;
+  seg: FingerSeg;
+}
+
+function getSegmentsForFinger(finger: FingerName): readonly FingerSeg[] {
+  return finger === 'Thumb' ? THUMB_SEGMENTS : OTHER_SEGMENTS;
+}
+
+function getBoneWorldPos(node: THREE.Object3D | null | undefined, out: THREE.Vector3): boolean {
+  if (!node) return false;
+  node.getWorldPosition(out);
+  return true;
+}
+
+export interface HeldWeaponGripInput {
+  readonly mainHand: { readonly held: boolean; readonly gripRadiusM?: number };
+  readonly offHand: { readonly held: boolean; readonly gripRadiusM?: number };
+}
 
 interface BoundBone {
   node: THREE.Object3D;
@@ -130,17 +185,22 @@ function findBoneNode(
     if (node) return node;
   }
   const sourceName = rigAnalysis?.rig.bones[boneId];
-  if (!sourceName) return null;
+  const candidateNames = sourceName ? [sourceName, boneId] : [boneId];
   let found: THREE.Object3D | null = null;
   root.traverse((obj) => {
-    if (!found && obj.name === sourceName) found = obj;
+    if (!found && candidateNames.includes(obj.name)) found = obj;
   });
   return found;
 }
 
 export class AvatarIdlePoseRuntime {
   private readonly bones = new Map<SagaTreeHumanoidBoneId, BoundBone>();
+  private readonly fingerBones: FingerBoneEntry[] = [];
   private readonly blinkTargets: BlinkTarget[] = [];
+  private heldWeapons: HeldWeaponGripInput = {
+    mainHand: { held: false },
+    offHand: { held: false },
+  };
   private vrm?: VRM;
   private activePose: AvatarIdlePoseId = 'relaxed';
   private prefersReducedMotion = false;
@@ -172,6 +232,114 @@ export class AvatarIdlePoseRuntime {
         restQuat: node.quaternion.clone(),
         currentOffset: new THREE.Quaternion(),
       });
+    }
+    root.updateWorldMatrix(true, true);
+    this.fingerBones.length = 0;
+    const pHand = new THREE.Vector3();
+    const pIndex = new THREE.Vector3();
+    const pMid = new THREE.Vector3();
+    const pLittle = new THREE.Vector3();
+    const handFwd = new THREE.Vector3();
+    const radToUln = new THREE.Vector3();
+    const palmInward = new THREE.Vector3();
+    const pCur = new THREE.Vector3();
+    const pNext = new THREE.Vector3();
+    const boneDir = new THREE.Vector3();
+    const targetDir = new THREE.Vector3();
+    const curlAxisWorld = new THREE.Vector3();
+    const boneWorldQuat = new THREE.Quaternion();
+    const fallbackAxis = new THREE.Vector3(0, 0, 1);
+
+    for (const side of ['left', 'right'] as const) {
+      const handNode = findBoneNode(root, vrm, rigAnalysis, `${side}Hand` as SagaTreeHumanoidBoneId);
+      const idxNode = findBoneNode(root, vrm, rigAnalysis, `${side}IndexProximal` as SagaTreeHumanoidBoneId);
+      const midNode = findBoneNode(root, vrm, rigAnalysis, `${side}MiddleProximal` as SagaTreeHumanoidBoneId);
+      const litNode = findBoneNode(root, vrm, rigAnalysis, `${side}LittleProximal` as SagaTreeHumanoidBoneId);
+
+      const hasFrame =
+        getBoneWorldPos(handNode, pHand) &&
+        getBoneWorldPos(idxNode, pIndex) &&
+        getBoneWorldPos(midNode, pMid) &&
+        getBoneWorldPos(litNode, pLittle);
+
+      if (hasFrame) {
+        handFwd.subVectors(pMid, pHand).normalize();
+        radToUln.subVectors(pLittle, pIndex).normalize();
+        palmInward.crossVectors(handFwd, radToUln);
+        if (palmInward.lengthSq() > 1e-8) {
+          palmInward.normalize();
+        } else {
+          palmInward.set(side === 'right' ? 1 : -1, 0, 0);
+        }
+        // Always point inward toward torso/palm regardless of hand chirality.
+        if (palmInward.x * (side === 'right' ? 1 : -1) < 0) {
+          palmInward.negate();
+        }
+      } else {
+        handFwd.set(0, 0, 1);
+        radToUln.set(0, -1, 0);
+        palmInward.set(side === 'right' ? 1 : -1, 0, 0);
+      }
+
+      for (const finger of FINGER_NAMES) {
+        const segs = getSegmentsForFinger(finger);
+        const segNodes: Array<THREE.Object3D | null> = segs.map((seg) =>
+          findBoneNode(root, vrm, rigAnalysis, `${side}${finger}${seg}` as SagaTreeHumanoidBoneId),
+        );
+        for (let si = 0; si < segs.length; si += 1) {
+          const seg = segs[si];
+          const node = segNodes[si];
+          if (!seg || !node) continue;
+
+          node.getWorldPosition(pCur);
+          node.getWorldQuaternion(boneWorldQuat);
+
+          const nextNode = si + 1 < segNodes.length ? segNodes[si + 1] : null;
+          if (nextNode) {
+            nextNode.getWorldPosition(pNext);
+            boneDir.subVectors(pNext, pCur);
+          } else {
+            boneDir.copy(handFwd);
+          }
+          if (boneDir.lengthSq() > 1e-8) boneDir.normalize();
+          else boneDir.copy(handFwd);
+
+          if (finger === 'Thumb') {
+            if (seg === 'Distal') {
+              targetDir
+                .copy(palmInward)
+                .multiplyScalar(0.7)
+                .addScaledVector(radToUln, -0.7);
+            } else {
+              targetDir
+                .copy(pMid)
+                .addScaledVector(palmInward, 0.038)
+                .sub(pCur);
+            }
+          } else {
+            targetDir.copy(palmInward);
+          }
+          if (targetDir.lengthSq() > 1e-8) targetDir.normalize();
+          else targetDir.copy(palmInward);
+
+          curlAxisWorld.crossVectors(boneDir, targetDir);
+          if (curlAxisWorld.lengthSq() > 1e-8) {
+            curlAxisWorld.normalize();
+          } else {
+            curlAxisWorld.copy(fallbackAxis);
+          }
+          const localCurlAxis = curlAxisWorld.clone().applyQuaternion(boneWorldQuat.clone().invert()).normalize();
+
+          this.fingerBones.push({
+            node,
+            restQuat: node.quaternion.clone(),
+            localCurlAxis,
+            side,
+            finger,
+            seg,
+          });
+        }
+      }
     }
     root.traverse((obj) => {
       if (!(obj instanceof THREE.Mesh)) return;
@@ -211,6 +379,40 @@ export class AvatarIdlePoseRuntime {
     this.prefersReducedMotion = reduced;
   }
 
+  setHeldWeapons(state: HeldWeaponGripInput): void {
+    this.heldWeapons = state;
+    this.applyFingerGrips();
+  }
+
+  getBoundFingerBoneCount(): number {
+    return this.fingerBones.length;
+  }
+
+  private applyFingerGrips(): void {
+    for (const fb of this.fingerBones) {
+      const hand = fb.side === 'right' ? this.heldWeapons.mainHand : this.heldWeapons.offHand;
+      if (!hand.held) {
+        fb.node.quaternion.copy(fb.restQuat);
+        continue;
+      }
+      // Calibrate finger curl inversely to grip radius so fingers wrap tightly around the shaft without piercing.
+      const radiusM = Math.max(0.011, Math.min(0.026, hand.gripRadiusM ?? 0.016));
+      const tightness = Math.max(0.78, Math.min(1.08, 1.0 - (radiusM - 0.016) * 14));
+      let curlAngle: number;
+      if (fb.finger === 'Thumb') {
+        const base = fb.seg === 'Metacarpal' ? 0.58 : fb.seg === 'Proximal' ? 0.62 : 0.72;
+        curlAngle = base * tightness;
+      } else {
+        const fScale =
+          fb.finger === 'Little' ? 1.10 : fb.finger === 'Ring' ? 1.05 : fb.finger === 'Middle' ? 1.0 : 0.95;
+        const segCurl = fb.seg === 'Proximal' ? 1.28 : fb.seg === 'Intermediate' ? 1.38 : 0.85;
+        curlAngle = segCurl * tightness * fScale;
+      }
+      this.tmpQuat.setFromAxisAngle(fb.localCurlAxis, curlAngle);
+      fb.node.quaternion.copy(fb.restQuat).multiply(this.tmpQuat);
+    }
+  }
+
   /** Snap the current idle pose immediately (used in tests and reduced-motion mode). */
   applyImmediate(): void {
     const def = POSE_DEFINITIONS[this.activePose];
@@ -224,6 +426,7 @@ export class AvatarIdlePoseRuntime {
       }
       entry.node.quaternion.copy(entry.restQuat).multiply(entry.currentOffset);
     }
+    this.applyFingerGrips();
     this.setBlinkWeight(0);
   }
 
@@ -287,6 +490,7 @@ export class AvatarIdlePoseRuntime {
       this.tmpQuat.copy(entry.restQuat).multiply(entry.currentOffset);
       entry.node.quaternion.copy(this.tmpQuat);
     }
+    this.applyFingerGrips();
 
     if (this.forceEyesClosed) {
       this.setBlinkWeight(1);
@@ -347,6 +551,9 @@ export class AvatarIdlePoseRuntime {
       entry.node.quaternion.copy(entry.restQuat);
       entry.currentOffset.copy(this.identity);
     }
+    for (const fb of this.fingerBones) {
+      fb.node.quaternion.copy(fb.restQuat);
+    }
     if (clearBlink && this.idleBlinkActive) {
       this.setBlinkWeight(0);
       this.idleBlinkActive = false;
@@ -356,6 +563,8 @@ export class AvatarIdlePoseRuntime {
   unbind(): void {
     this.restoreRest();
     this.bones.clear();
+    this.fingerBones.length = 0;
+    this.heldWeapons = { mainHand: { held: false }, offHand: { held: false } };
     this.blinkTargets.length = 0;
     this.vrm = undefined;
     this.wasYielded = false;
