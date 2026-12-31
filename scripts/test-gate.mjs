@@ -2759,8 +2759,16 @@ function checkLookProfilePersistence() {
 }
 
 function checkLookLibrary() {
-  console.log('Look Library browser (#343): Bibliothek › Looks UI + routes + filter domain...');
+  console.log('Look Library browser (#343): Bibliothek › Mods UI + routes + filter domain...');
   execFileSync(process.execPath, ['scripts/look-library-check.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+}
+
+function checkModsStmodContract() {
+  console.log('Mods .stmod contract (#1550 Phase 1): manifest, path-traversal, extension fail-closed, HTTP...');
+  execFileSync(process.execPath, ['scripts/mods-stmod-contract.self-test.mjs'], {
     cwd: root,
     stdio: 'inherit',
   });
@@ -4489,6 +4497,7 @@ checkMediaOptimizerProviderOutput();
 checkMediaOptimizerGoldenQa();
 checkLookProfilePersistence();
 checkLookLibrary();
+checkModsStmodContract();
 checkLookWorldCapabilityStubs();
 checkAdvancedLookContract();
 checkAdvancedLookAdaptionUx();

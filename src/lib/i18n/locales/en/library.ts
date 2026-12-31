@@ -6,12 +6,12 @@ import type { libraryDe } from '../de/library';
 
 export const libraryEn = {
   'title': 'Library',
-  'subtitle': 'Manage your characters, NPCs & creatures, sagas, worlds, items, and looks',
+  'subtitle': 'Manage your characters, NPCs & creatures, sagas, worlds, items, and mods',
   'tabs.characters': 'Characters',
   'tabs.adventures': 'Sagas',
   'tabs.worlds': 'Worlds',
   'tabs.items': 'Items',
-  'tabs.looks': 'Looks',
+  'tabs.looks': 'Mods',
   'tabs.npcs': 'NPCs & Creatures',
   'tabs.homebrew': 'Homebrew',
   'search.placeholder': 'Search your library...',

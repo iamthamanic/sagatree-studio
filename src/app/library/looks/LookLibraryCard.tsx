@@ -62,7 +62,7 @@ export function LookLibraryCard({
 
   return (
     <article
-      className="relative flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4"
+      className="relative flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-[#C48828] dark:hover:border-[#DBA038]"
       data-look-library-card={look.profile.id}
     >
       <div className="absolute right-3 top-3 z-10">
@@ -102,16 +102,24 @@ export function LookLibraryCard({
         <p className="text-sm text-muted-foreground">
           {lookStyleFamilyLabel(look.current.source)} · v{look.profile.currentVersion}
         </p>
-        <Badge variant={isArchived ? 'secondary' : 'default'}>
-          {lookStatusLabel(look.status)}
-        </Badge>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge
+            variant="outline"
+            className="border-primary/50 text-[11px] text-primary shadow-none dark:border-[var(--chart-3)]/50 dark:text-[var(--chart-3)]"
+          >
+            {t('libraryItems.mods.kind.look')}
+          </Badge>
+          <Badge variant={isArchived ? 'secondary' : 'default'} className="shadow-none">
+            {lookStatusLabel(look.status)}
+          </Badge>
+        </div>
       </div>
 
       {canMutate ? (
         <Button
           type="button"
           size="sm"
-          className="min-h-11 w-full bg-cyan-600 text-white hover:bg-cyan-500"
+          className="h-11 min-h-11 w-full"
           onClick={() => onEdit(look.profile.id)}
           data-look-action="edit"
         >

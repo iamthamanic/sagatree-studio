@@ -20,7 +20,7 @@ export const LIBRARY_TAB_PATH_SEGMENTS: Record<LibraryTabId, string> = {
   adventures: 'sagas',
   worlds: 'worlds',
   items: 'items',
-  looks: 'looks',
+  looks: 'mods',
   homebrew: 'homebrew',
 };
 
@@ -38,6 +38,7 @@ const LIBRARY_TAB_ALIASES: Record<string, LibraryTabId> = {
   welten: 'worlds',
   items: 'items',
   looks: 'looks',
+  mods: 'looks',
   homebrew: 'homebrew',
 };
 

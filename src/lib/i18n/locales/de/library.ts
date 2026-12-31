@@ -5,12 +5,12 @@
 
 export const libraryDe = {
   'title': 'Meine Bibliothek',
-  'subtitle': 'Verwalte deine Charaktere, NPCs & Kreaturen, Sagas, Welten, Gegenstände und Looks',
+  'subtitle': 'Verwalte deine Charaktere, NPCs & Kreaturen, Sagas, Welten, Gegenstände und Mods',
   'tabs.characters': 'Charaktere',
   'tabs.adventures': 'Sagas',
   'tabs.worlds': 'Welten',
   'tabs.items': 'Items',
-  'tabs.looks': 'Looks',
+  'tabs.looks': 'Mods',
   'tabs.npcs': 'NPCs & Kreaturen',
   'tabs.homebrew': 'Homebrew',
   'search.placeholder': 'Suche in deiner Bibliothek...',
