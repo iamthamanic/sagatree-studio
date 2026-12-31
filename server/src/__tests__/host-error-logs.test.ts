@@ -233,6 +233,22 @@ test('redactLogSecret, redactStartupError (main.ts regex fix) and redactLogMessa
   }
 });
 
+test('redactLogSecret handles long adversarial inputs in linear time without blocking event loop', () => {
+  const inputs = [
+    'a'.repeat(50_000),
+    `${'a'.repeat(40_000)}@example.com`,
+    'http://a:'.repeat(4_000),
+    'token=' + 'x'.repeat(30_000),
+  ];
+  const started = performance.now();
+  for (const input of inputs) {
+    const out = redactLogSecret(input);
+    assert.ok(typeof out === 'string');
+  }
+  const elapsedMs = performance.now() - started;
+  assert.ok(elapsedMs < 250, `expected linear-time redaction (<250ms), took ${elapsedMs.toFixed(1)}ms`);
+});
+
 test('resolveOrCreateRequestId preserves safe IDs and rejects invalid/injection values', () => {
   assert.equal(resolveOrCreateRequestId('req_abc-123.45'), 'req_abc-123.45');
   assert.equal(resolveOrCreateRequestId(['  req_array-01  ', 'ignored']), 'req_array-01');

@@ -90,11 +90,14 @@ function stripControls(text: string, singleLine: boolean): string {
  * Redacts credentials, headers, quoted/JSON/prefixed key=value secrets, URL creds, and emails.
  */
 export function redactLogSecret(text: string): string {
-  return text
-    .replace(
-      /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g,
+  let out = text;
+  if (out.includes('PRIVATE KEY')) {
+    out = out.replace(
+      /-----BEGIN [A-Z0-9 ]{0,32}PRIVATE KEY-----[\s\S]{0,16384}?-----END [A-Z0-9 ]{0,32}PRIVATE KEY-----/g,
       '[redacted-pem-key]',
-    )
+    );
+  }
+  out = out
     .replace(/\b(Bearer|Basic|Digest|Token|ApiKey|NTLM)\s+[^\s,;'"`}\]]+/gi, '$1 [redacted]')
     .replace(/"(authorization|cookie|set-cookie)"\s*:\s*"(?:\\.|[^"\\])*"/gi, '"$1":"[redacted]"')
     .replace(/\b(authorization|cookie|set-cookie)\s*:\s*[^\r\n]+/gi, '$1: [redacted]')
@@ -102,15 +105,26 @@ export function redactLogSecret(text: string): string {
       /\b(?:sk-[A-Za-z0-9_-]{8,}|sk_live_[A-Za-z0-9_-]{8,}|rk_live_[A-Za-z0-9_-]{8,}|msy_[A-Za-z0-9_-]{6,}|st_mcp_[A-Za-z0-9_-]+|gh[pousr]_[A-Za-z0-9_-]{8,}|github_pat_[A-Za-z0-9_-]{8,}|(?:AKIA|ASIA)[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{20,}|xox[baprs]-[0-9A-Za-z-]+|hf_[A-Za-z0-9]{16,}|gsk_[A-Za-z0-9]{16,}|glpat-[A-Za-z0-9_-]{12,}|npm_[A-Za-z0-9]{16,})\b/g,
       '[redacted]',
     )
-    .replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g, '[redacted]')
-    .replace(/([a-z][a-z0-9+.-]*:\/\/)[^/\s:@]*:[^/\s@]+@/gi, '$1[redacted]@')
-    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[redacted-email]')
+    .replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g, '[redacted]');
+  if (out.includes('://')) {
+    out = out.replace(
+      /(?<![a-z0-9+.-])([a-z][a-z0-9+.-]{0,20}:\/\/)[^/\s:@]{0,128}:[^/\s@]{1,256}@/gi,
+      '$1[redacted]@',
+    );
+  }
+  if (out.includes('@')) {
+    out = out.replace(
+      /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,24}\b/g,
+      '[redacted-email]',
+    );
+  }
+  return out
     .replace(
-      /"([A-Za-z0-9_.-]*(?:token|api[_-]?key|apikey|key|secret|password|passwd|cookie))"\s*:\s*"(?!\[redacted\])(?:\\.|[^"\\])*"/gi,
+      /"([A-Za-z0-9_.-]{0,64}(?:token|api[_-]?key|apikey|key|secret|password|passwd|cookie))"\s*:\s*"(?!\[redacted\])(?:\\.|[^"\\])*"/gi,
       '"$1":"[redacted]"',
     )
     .replace(
-      /\b([A-Za-z0-9_.-]*(?:token|api[_-]?key|apikey|key|secret|password|passwd|cookie))\s*([:=])\s*(?!\[redacted\])(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s&;"',}\]]+)/gi,
+      /\b([A-Za-z0-9_.-]{0,64}(?:token|api[_-]?key|apikey|key|secret|password|passwd|cookie))\s*([:=])\s*(?!\[redacted\])(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s&;"',}\]]+)/gi,
       '$1$2[redacted]',
     );
 }
