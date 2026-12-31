@@ -31,6 +31,9 @@ services:
       SAGATREE_AUTH_BASE_URL: ${SAGATREE_AUTH_BASE_URL:-http://127.0.0.1:8787}
       SAGATREE_BETTER_AUTH_SECRET: ${SAGATREE_BETTER_AUTH_SECRET:?set SAGATREE_BETTER_AUTH_SECRET (>=32 chars)}
       SAGATREE_AUTH_TRUSTED_ORIGINS: ${SAGATREE_AUTH_TRUSTED_ORIGINS:-}
+      # Reverse proxy body limit (#1546): deploy with Caddyfile.host.example (max_size 24MB) or Nginx client_max_body_size 24m.
+      SAGATREE_TRUST_PROXY: ${SAGATREE_TRUST_PROXY:-0}
+      SAGATREE_TRUST_PROXY_HOPS: ${SAGATREE_TRUST_PROXY_HOPS:-1}
       # Profile markers (ops / diagnostics only — not authorization).
       SAGATREE_COMPOSE_PROFILE_AI: ${SAGATREE_COMPOSE_PROFILE_AI:-0}
       SAGATREE_COMPOSE_PROFILE_MEDIA: ${SAGATREE_COMPOSE_PROFILE_MEDIA:-0}

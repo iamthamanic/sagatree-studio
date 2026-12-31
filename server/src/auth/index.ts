@@ -10,9 +10,18 @@ export {
   validateCookieAuthConfig,
   assertCookieAuthSecret,
   generateAuthSecret,
+  DEFAULT_MIN_PASSWORD_LENGTH,
+  DEMO_MIN_PASSWORD_LENGTH,
+  resolveMinPasswordLength,
   type CookieAuthProfileConfig,
   type HostBetterAuth,
 } from './cookie-profile.ts';
+export {
+  createAuthRateLimitStore,
+  AUTH_RATE_WINDOW_MS,
+  type AuthRateLimitStore,
+  type RateLimitDecision,
+} from './auth-rate-limit-store.ts';
 export {
   wrapCookieAuthHandler,
   stripSessionBearerFields,
