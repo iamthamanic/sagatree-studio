@@ -27,10 +27,21 @@ import {
   Copy,
   Folders,
   Scales,
+  Gauge,
 } from '@phosphor-icons/react';
 import { useAuth } from '../../lib/auth-context';
 import { useLocale, type Locale } from '../../lib/i18n';
 import { useTheme } from '../../lib/theme-provider';
+import {
+  detectMobileDeviceSignals,
+  detectPrefersReducedMotion,
+  getSolavisQualityProfile,
+  isMobileOrLowMemoryDevice,
+  readSolavisQualityPreference,
+  resolveSolavisQualityTier,
+  writeSolavisQualityPreference,
+  type SolavisQualityPreference,
+} from '../../lib/graphics-quality';
 import { toast } from 'sonner';
 import {
   pathForSettingsTab,
@@ -65,6 +76,28 @@ export function Profile() {
   const [aiSubTab, setAiSubTab] = useState<AiSubTab>('organize');
   const [userIdCopied, setUserIdCopied] = useState(false);
   const [licensesOpen, setLicensesOpen] = useState(false);
+  const [graphicsPref, setGraphicsPref] = useState<SolavisQualityPreference>(() =>
+    readSolavisQualityPreference(),
+  );
+  const mobileSignals = detectMobileDeviceSignals();
+  const isMobileDetected = isMobileOrLowMemoryDevice(mobileSignals);
+  const resolvedGraphicsTier = resolveSolavisQualityTier({
+    requested: 'high',
+    userOverride: graphicsPref,
+    prefersReducedMotion: detectPrefersReducedMotion(),
+    mobileDevice: mobileSignals,
+  });
+  const resolvedGraphicsProfile = getSolavisQualityProfile(resolvedGraphicsTier);
+  const handleSelectGraphicsPref = (next: SolavisQualityPreference) => {
+    setGraphicsPref(next);
+    writeSolavisQualityPreference(next);
+  };
+  const graphicsTierLabel = (tier: SolavisQualityPreference): string => {
+    if (tier === 'auto') return t('shellHub.profile.graphicsQualityAuto');
+    if (tier === 'lite') return t('shellHub.profile.graphicsQualityLite');
+    if (tier === 'balanced') return t('shellHub.profile.graphicsQualityBalanced');
+    return t('shellHub.profile.graphicsQualityHigh');
+  };
 
   // Keep tab + URL in sync (`/settings/ai`, legacy `/profile`, bare `/settings`).
   useEffect(() => {
@@ -297,6 +330,84 @@ export function Profile() {
                     onCheckedChange={(checked) => setTheme(checked ? 'dark' : 'light')}
                     aria-label={t('shell.login.darkModeToggle')}
                   />
+                </div>
+                <Separator />
+                <div className="space-y-3" data-graphics-quality-settings="">
+                  <div className="flex items-start gap-2.5">
+                    <Gauge className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium md:text-base">
+                        {t('shellHub.profile.graphicsQualityLabel')}
+                      </p>
+                      <p className="text-xs text-muted-foreground md:text-sm">
+                        {t('shellHub.profile.graphicsQualityDescription')}
+                      </p>
+                    </div>
+                  </div>
+                  <div
+                    role="radiogroup"
+                    aria-label={t('shellHub.profile.graphicsQualityLabel')}
+                    className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+                  >
+                    {(
+                      [
+                        { id: 'auto', descKey: 'shellHub.profile.graphicsQualityAutoDesc' },
+                        { id: 'lite', descKey: 'shellHub.profile.graphicsQualityLiteDesc' },
+                        { id: 'balanced', descKey: 'shellHub.profile.graphicsQualityBalancedDesc' },
+                        { id: 'high', descKey: 'shellHub.profile.graphicsQualityHighDesc' },
+                      ] as const
+                    ).map((option) => {
+                      const active = graphicsPref === option.id;
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          data-graphics-quality-option={option.id}
+                          onClick={() => handleSelectGraphicsPref(option.id)}
+                          className={
+                            active
+                              ? 'flex min-h-11 w-full flex-col items-start justify-center rounded-md border border-primary bg-primary px-3 py-2 text-left text-primary-foreground transition-colors'
+                              : 'flex min-h-11 w-full flex-col items-start justify-center rounded-md border border-border bg-background px-3 py-2 text-left text-foreground transition-colors hover:border-[#DBA038]'
+                          }
+                        >
+                          <span className="text-sm font-semibold leading-tight">
+                            {graphicsTierLabel(option.id)}
+                          </span>
+                          <span
+                            className={
+                              active
+                                ? 'mt-0.5 text-xs text-primary-foreground/85'
+                                : 'mt-0.5 text-xs text-muted-foreground'
+                            }
+                          >
+                            {t(option.descKey)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="space-y-1 rounded-md border border-border bg-background px-3 py-2">
+                    <p
+                      className="font-mono text-xs leading-relaxed text-muted-foreground"
+                      data-graphics-quality-resolved={resolvedGraphicsTier}
+                    >
+                      {t('shellHub.profile.graphicsQualityActive', {
+                        tier: graphicsTierLabel(resolvedGraphicsTier),
+                        dpr: String(resolvedGraphicsProfile.maxPixelRatio),
+                        vram: String(resolvedGraphicsProfile.vramBudgetMb),
+                      })}
+                    </p>
+                    {isMobileDetected && graphicsPref === 'auto' ? (
+                      <p
+                        className="font-mono text-xs leading-relaxed text-primary"
+                        data-graphics-quality-mobile-detected=""
+                      >
+                        {t('shellHub.profile.graphicsQualityMobileDetected')}
+                      </p>
+                    ) : null}
+                  </div>
                 </div>
                 <Separator />
                 <div className="flex items-center justify-between gap-3 opacity-70">

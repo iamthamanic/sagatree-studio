@@ -6,13 +6,16 @@
  * Overview RPC is preferred for worldProfileId + GM flag. On cold miss / timeout,
  * fall back to the project row so Karte is not blanked by a hub refresh failure.
  */
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Button } from '../../shared/ui/button';
 import { projectService } from '../../infrastructure/project/project-service';
 import { useLocale } from '../../lib/i18n';
 import { useSagaOverview } from './hooks/useSagaOverview';
-import { WorldAtlasWorkbench } from '../world';
 import { pathForLibraryTab } from '../shell';
+
+const WorldAtlasWorkbench = lazy(() =>
+  import('../world').then((m) => ({ default: m.WorldAtlasWorkbench })),
+);
 
 export type SagaWorldMapPanelProps = {
   readonly sagaPublicId: string;
@@ -114,13 +117,21 @@ export function SagaWorldMapPanel({ sagaPublicId, onNavigate }: SagaWorldMapPane
       className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col"
       data-saga-world-map
     >
-      <WorldAtlasWorkbench
-        worldProfileId={worldProfileId}
-        canEdit={canEdit}
-        playerView={!canEdit}
-        sagaPublicId={sagaPublicId}
-        title={t('sagaSession.project.worldMap.title')}
-      />
+      <Suspense
+        fallback={
+          <div className="flex h-full min-h-[16rem] items-center justify-center text-sm text-muted-foreground">
+            {t('shellHub.loading.view')}
+          </div>
+        }
+      >
+        <WorldAtlasWorkbench
+          worldProfileId={worldProfileId}
+          canEdit={canEdit}
+          playerView={!canEdit}
+          sagaPublicId={sagaPublicId}
+          title={t('sagaSession.project.worldMap.title')}
+        />
+      </Suspense>
     </div>
   );
 }

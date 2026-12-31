@@ -32,6 +32,7 @@ import {
   type LobbySeatVideoMode,
 } from './LobbyDeviceBar';
 import { SessionInviteShareButton } from './SessionInviteShareButton';
+import { SessionLanJoinCard } from './SessionLanJoinCard';
 
 type SessionLobbyScreenProps = {
   sagaPublicId: string;
@@ -587,6 +588,10 @@ export function SessionLobbyScreen({
                 {enterCtaLabel}
               </Button>
             </div>
+
+            {model.selfRole === 'gamemaster' ? (
+              <SessionLanJoinCard sessionId={model.summary.sessionId} />
+            ) : null}
           </>
         ) : (
           <section className="rounded-lg border border-border bg-card/40 p-4">

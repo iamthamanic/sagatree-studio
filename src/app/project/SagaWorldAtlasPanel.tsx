@@ -5,7 +5,7 @@
  * Same WorldAtlasWorkbench as Library / Welt→Karte (no legacy tile editor).
  * Orte/Lore bindings stay in a side Sheet for reveal control.
  */
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   CircleNotch,
   MapTrifold as MapIcon,
@@ -19,8 +19,11 @@ import {
   SheetHeader,
   SheetTitle,
 } from '../../shared/ui/sheet';
-import { WorldAtlasWorkbench } from '../world';
 import { pathForLibraryTab } from '../shell';
+
+const WorldAtlasWorkbench = lazy(() =>
+  import('../world').then((m) => ({ default: m.WorldAtlasWorkbench })),
+);
 import {
   hasSagaPermission,
   type SagaRevealStatus,
@@ -265,13 +268,21 @@ export function SagaWorldAtlasPanel({
         className="flex min-h-[24rem] min-w-0 w-full flex-1 flex-col rounded-lg border border-border/60 bg-muted/20 p-2 sm:p-3"
         data-saga-world-atlas-canvas
       >
-        <WorldAtlasWorkbench
-          worldProfileId={worldProfileId}
-          canEdit={isGm}
-          playerView={!isGm}
-          sagaPublicId={sagaPublicId}
-          title={t('sagaSession.project.worldAtlas.workbenchTitle')}
-        />
+        <Suspense
+          fallback={
+            <div className="flex h-full min-h-[16rem] items-center justify-center text-sm text-muted-foreground">
+              {t('shellHub.loading.view')}
+            </div>
+          }
+        >
+          <WorldAtlasWorkbench
+            worldProfileId={worldProfileId}
+            canEdit={isGm}
+            playerView={!isGm}
+            sagaPublicId={sagaPublicId}
+            title={t('sagaSession.project.worldAtlas.workbenchTitle')}
+          />
+        </Suspense>
       </div>
 
       <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
