@@ -186,8 +186,8 @@ try {
     assert.ok(Math.abs(teethMesh.geometry.attributes.position.getX(0) - 0.004 * s) < eps, `teeth x @ ${s}`);
     assert.ok(Math.abs(tongueMesh.geometry.attributes.position.getX(0) - 0.003 * s) < eps, `tongue x @ ${s}`);
     assert.ok(Math.abs(tusksMesh.geometry.attributes.position.getX(0) - (0.015 + 0.002 * s)) < eps, `orcTusks x @ ${s}`);
-    assert.ok(Math.abs(eyeLMesh.geometry.attributes.position.getX(0) - (0.03 + 0.002 * s)) < eps, `eyeL x @ ${s}`);
-    assert.ok(Math.abs(eyeRMesh.geometry.attributes.position.getX(0) - (-0.03 - 0.002 * s)) < eps, `eyeR x @ ${s}`);
+    assert.ok(Math.abs(eyeLMesh.geometry.attributes.position.getX(0) - 0.03) < eps, `skinned eyeL mesh must stay untouched @ ${s}`);
+    assert.ok(Math.abs(eyeRMesh.geometry.attributes.position.getX(0) - (-0.03)) < eps, `skinned eyeR mesh must stay untouched @ ${s}`);
     assert.ok(Math.abs(eyeBoneL.position.x - (0.03 + 0.002 * s)) < eps, `eyeBoneL x @ ${s}`);
     assert.ok(Math.abs(eyeBoneR.position.x - (-0.03 - 0.002 * s)) < eps, `eyeBoneR x @ ${s}`);
     assert.ok(Math.abs(browMesh.geometry.attributes.position.getX(0) - (0.002 + 0.01 * s)) < eps, `brow x @ ${s}`);
@@ -203,6 +203,12 @@ try {
   checkScale(1.0);
   ctrl.unregisterEyebrowRoot(browRoot);
   assert.ok(Math.abs(browMesh.geometry.attributes.position.getX(0) - 0.002) < 1e-5, 'unregisterEyebrowRoot must restore');
+  // Also verify unskinned fallback (no eye bones bound) translates eyeball vertex buffer directly
+  ctrl.bind(root);
+  ctrl.applyUrl('/assets/avatars/species/hero-faces/mira-kelisan-face-delta.json');
+  await new Promise((r) => setTimeout(r, 15));
+  assert.ok(Math.abs(eyeLMesh.geometry.attributes.position.getX(0) - (0.03 + 0.002)) < 1e-5, 'unskinned eyeL mesh must move');
+  assert.ok(Math.abs(eyeRMesh.geometry.attributes.position.getX(0) - (-0.03 - 0.002)) < 1e-5, 'unskinned eyeR mesh must move');
   ctrl.dispose();
   assert.equal(skinMesh.geometry.attributes.position.getX(0), 0, 'dispose must restore Skin');
 } finally {

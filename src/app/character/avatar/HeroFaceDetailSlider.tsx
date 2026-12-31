@@ -67,20 +67,25 @@ export function HeroFaceDetailSlider({
       </div>
       <div className="flex min-h-11 items-center gap-3">
         <span className="w-8 font-mono text-[11px] text-muted-foreground">0%</span>
-        <input
-          id="avatar-hero-face-detail-slider"
-          type="range"
-          min={0}
-          max={100}
-          step={1}
-          value={pct}
-          disabled={disabled}
-          data-testid="avatar-hero-face-detail-slider"
-          aria-label={t('editors.character.avatar.heroFaceDetail.label')}
-          className="h-2 w-full cursor-pointer appearance-none rounded-full bg-muted accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
-          onPointerDown={() => onFocusFace?.()}
-          onChange={(e) => onChange(Math.max(0, Math.min(1, Number(e.target.value) / 100)))}
-        />
+        <div className="relative flex min-h-11 w-full items-center">
+          <div className="pointer-events-none h-2 w-full rounded-full bg-muted">
+            <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+          </div>
+          <input
+            id="avatar-hero-face-detail-slider"
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={pct}
+            disabled={disabled}
+            data-testid="avatar-hero-face-detail-slider"
+            aria-label={t('editors.character.avatar.heroFaceDetail.label')}
+            className="absolute inset-0 h-11 min-h-11 w-full cursor-pointer appearance-none bg-transparent accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:rounded disabled:opacity-50"
+            onPointerDown={() => onFocusFace?.()}
+            onChange={(e) => onChange(Math.max(0, Math.min(1, Number(e.target.value) / 100)))}
+          />
+        </div>
         <span className="w-10 text-right font-mono text-[11px] text-muted-foreground">100%</span>
       </div>
     </div>

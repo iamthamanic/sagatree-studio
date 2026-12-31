@@ -544,21 +544,32 @@ def transfer_companion_deltas(
     """
     kd_skin = cKDTree(v_slider)
 
-    def knn_transfer(prim_pos: np.ndarray, k: int = 4, sigma: float = 0.010, gain: float = 1.0) -> np.ndarray:
+    def knn_transfer(
+        prim_pos: np.ndarray,
+        k: int = 4,
+        sigma: float = 0.010,
+        gain: float = 1.0,
+        exact_boundary_m: float = 0.0,
+    ) -> np.ndarray:
         dists, idxs = kd_skin.query(prim_pos, k=k)
         w = np.exp(-(dists ** 2) / max(1e-8, 2.0 * sigma * sigma))
         w_sum = np.maximum(1e-8, w.sum(axis=1, keepdims=True))
         w_norm = w / w_sum
         transferred = (skin_residual[idxs] * w_norm[:, :, None]).sum(axis=1)
+        if exact_boundary_m > 0.0:
+            # Copy exact Skin residual on coincident seam vertices so 0.000 mm cracks appear
+            shared = dists[:, 0] <= exact_boundary_m
+            if shared.any():
+                transferred[shared] = skin_residual[idxs[shared, 0]]
         return (transferred * gain).astype(np.float32)
 
     companion: Dict[str, List[float]] = {}
     eye_offsets: Dict[str, List[float]] = {}
 
-    # Lips: direct k-NN boundary-consistent transfer so outer border matches Skin with 0 gap
+    # Lips: copy exact residual at shared Skin/Lips boundary (<= 0.15 mm); k-NN on interior lips
     if "lips" in master.primitives:
         lp = eval_primitive_positions(master.primitives["lips"], w_star)
-        ld = knn_transfer(lp, k=4, sigma=0.008, gain=1.0)
+        ld = knn_transfer(lp, k=4, sigma=0.008, gain=1.0, exact_boundary_m=0.00015)
         companion["lips"] = sparse_delta_tuples(ld, eps_m=0.00004)
 
     # Eyelashes: tight k-NN from eyelid skin vertices so blink/close stays exact

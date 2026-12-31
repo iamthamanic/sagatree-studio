@@ -89,20 +89,37 @@ def main() -> None:
                 worst_arkit_flips = flips
                 worst_arkit_name = ch
 
-        # Check eye blink closure: vertical eye-opening delta between neutral and full blink
-        s_blink_l = apply_sparse(eval_primitive_positions(skin, w_star, {"eyeBlinkLeft": 1.0}), payload["deltas"], 1.0)
-        s_blink_r = apply_sparse(eval_primitive_positions(skin, w_star, {"eyeBlinkRight": 1.0}), payload["deltas"], 1.0)
-        # Measure motion of upper-lid vertices (max downward displacement around left/right eye)
-        el_c = eval_primitive_positions(eye_l, w_star).mean(axis=0) + np.array(eye_offs.get("left", [0, 0, 0, 1])[:3], dtype=np.float32)
-        er_c = eval_primitive_positions(eye_r, w_star).mean(axis=0) + np.array(eye_offs.get("right", [0, 0, 0, 1])[:3], dtype=np.float32)
-        el_mask = (np.abs(skin_rest[:, 0] - el_c[0]) < 0.022) & (np.abs(skin_rest[:, 1] - el_c[1]) < 0.018) & (skin_rest[:, 2] > el_c[2] - 0.005)
-        er_mask = (np.abs(skin_rest[:, 0] - er_c[0]) < 0.022) & (np.abs(skin_rest[:, 1] - er_c[1]) < 0.018) & (skin_rest[:, 2] > er_c[2] - 0.005)
-        blink_move_l_mm = float(np.linalg.norm(s_blink_l[el_mask] - skin_rest[el_mask], axis=1).max() * 1000.0)
-        blink_move_r_mm = float(np.linalg.norm(s_blink_r[er_mask] - skin_rest[er_mask], axis=1).max() * 1000.0)
-        # Verify residual did NOT distort blink closure (ratio vs pure slider blink >= 0.90)
+        # Measure actual upper-to-lower eyelid vertical gap in the FULLY DEFORMED blink pose
         s_blink_l_sl = eval_primitive_positions(skin, w_star, {"eyeBlinkLeft": 1.0})
-        blink_sl_mm = float(np.linalg.norm(s_blink_l_sl[el_mask] - skin_rest_sl[el_mask], axis=1).max() * 1000.0)
-        blink_ratio = round(blink_move_l_mm / max(1e-4, blink_sl_mm), 3)
+        s_blink_r_sl = eval_primitive_positions(skin, w_star, {"eyeBlinkRight": 1.0})
+        s_blink_l = apply_sparse(s_blink_l_sl, payload["deltas"], 1.0)
+        s_blink_r = apply_sparse(s_blink_r_sl, payload["deltas"], 1.0)
+
+        def measure_blink_gap_mm(rest_sl, blink_sl, blink_fit, eye_prim, eye_off_key, blink_key):
+            ec = eval_primitive_positions(eye_prim, w_star).mean(axis=0) + np.array(eye_offs.get(eye_off_key, [0, 0, 0, 1])[:3], dtype=np.float32)
+            band = (np.abs(rest_sl[:, 0] - ec[0]) < 0.015) & (np.abs(rest_sl[:, 1] - ec[1]) < 0.016) & (rest_sl[:, 2] > ec[2] - 0.002)
+            # Upper-lid moving vertices drop substantially during eyeBlink=1.0
+            dy = blink_sl[:, 1] - rest_sl[:, 1]
+            upper_idx = np.where(band & (dy < -0.003))[0]
+            if len(upper_idx) == 0:
+                return 0.0, 0.0
+            # Find matching lower-lid rim vertices closest in X beneath the eye center
+            lower_cand = np.where(band & (rest_sl[:, 1] < ec[1]) & (np.abs(dy) < 0.0025))[0]
+            if len(lower_cand) == 0:
+                return 0.0, 0.0
+            # Compare minimum vertical lid opening (upper_y - lower_y) in fully deformed blink pose
+            gap_sl = float(np.median(blink_sl[upper_idx, 1]) - np.median(blink_sl[lower_cand, 1])) * 1000.0
+            gap_fit = float(np.median(blink_fit[upper_idx, 1]) - np.median(blink_fit[lower_cand, 1])) * 1000.0
+            return round(gap_fit, 3), round(gap_fit - gap_sl, 3)
+
+        blink_gap_l_mm, blink_gap_delta_l_mm = measure_blink_gap_mm(skin_rest_sl, s_blink_l_sl, s_blink_l, eye_l, "left", "eyeBlinkLeft")
+        blink_gap_r_mm, blink_gap_delta_r_mm = measure_blink_gap_mm(skin_rest_sl, s_blink_r_sl, s_blink_r, eye_r, "right", "eyeBlinkRight")
+        worst_blink_gap_delta_mm = max(abs(blink_gap_delta_l_mm), abs(blink_gap_delta_r_mm))
+        # Also verify exact Skin/Lips shared seam vertices have 0.000 mm separation after residuals
+        from scipy.spatial import cKDTree
+        d_seam, nn_seam = cKDTree(skin_rest_sl).query(lips_rest_sl, k=1)
+        shared_lip = d_seam <= 0.00015
+        lip_seam_max_mm = round(float(np.linalg.norm(lips_rest[shared_lip] - skin_rest[nn_seam[shared_lip]], axis=1).max() * 1000.0), 4) if shared_lip.any() else 0.0
 
         # Check neutral lip gap: compare height span of inner lip boundary vs pure Master
         lip_span_base = float(lips_rest_sl[:, 1].max() - lips_rest_sl[:, 1].min()) * 1000.0
@@ -140,7 +157,8 @@ def main() -> None:
             topo_ok
             and neutral_flips == 0
             and worst_arkit_flips == 0
-            and blink_ratio >= 0.90
+            and worst_blink_gap_delta_mm <= 0.6
+            and lip_seam_max_mm <= 0.05
             and abs(lip_span_delta_mm) <= 3.0
             and gaze_ok
             and (tusk_min_clear_mm is None or tusk_min_clear_mm >= -0.5)
@@ -154,9 +172,11 @@ def main() -> None:
             "arkitChannelsChecked": len(ARKIT_52_NAMES),
             "worstArkitFlips": worst_arkit_flips,
             "worstArkitChannel": worst_arkit_name,
-            "blinkMoveLeftMm": round(blink_move_l_mm, 2),
-            "blinkMoveRightMm": round(blink_move_r_mm, 2),
-            "blinkPreservationRatio": blink_ratio,
+            "blinkGapLeftMm": blink_gap_l_mm,
+            "blinkGapRightMm": blink_gap_r_mm,
+            "blinkGapDeltaLeftMm": blink_gap_delta_l_mm,
+            "blinkGapDeltaRightMm": blink_gap_delta_r_mm,
+            "lipSeamMaxMm": lip_seam_max_mm,
             "lipSpanDeltaMm": lip_span_delta_mm,
             "gaze8DirectionsOk": gaze_ok,
             "tuskClearanceDeltaMm": tusk_min_clear_mm,

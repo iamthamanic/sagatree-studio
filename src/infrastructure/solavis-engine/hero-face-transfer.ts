@@ -462,12 +462,19 @@ export class SolavisHeroFaceController {
       state.mesh.geometry.computeBoundingSphere();
     }
 
-    // Synchronously shift eyeballs & eye bone rest positions without touching LiveAct rotations
+    // Apply eye translation ONCE: via the driving bone on skinned rigs (avoids double-offsetting
+    // bone-weighted eyeball vertices), or directly to the mesh buffer when no bone is bound.
     for (const side of ['left', 'right'] as const) {
       const off = payload.eyeOffsets?.[side];
       const ox = off ? off[0] * s : 0;
       const oy = off ? off[1] * s : 0;
       const oz = off ? off[2] * s : 0;
+      const eb = this.eyeBones[side];
+      if (eb) {
+        eb.node.position.set(eb.basePos.x + ox, eb.basePos.y + oy, eb.basePos.z + oz);
+        eb.appliedOffset.set(ox, oy, oz);
+        continue;
+      }
       const em = this.eyeMeshes[side];
       if (em) {
         const ePos = em.mesh.geometry.attributes.position as THREE.BufferAttribute;
@@ -484,11 +491,6 @@ export class SolavisHeroFaceController {
           ePos.needsUpdate = true;
           em.mesh.geometry.computeBoundingSphere();
         }
-      }
-      const eb = this.eyeBones[side];
-      if (eb) {
-        eb.node.position.set(eb.basePos.x + ox, eb.basePos.y + oy, eb.basePos.z + oz);
-        eb.appliedOffset.set(ox, oy, oz);
       }
     }
 
