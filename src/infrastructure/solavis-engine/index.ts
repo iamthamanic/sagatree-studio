@@ -406,3 +406,11 @@ export {
   type SolavisTerrainBoundsXZ,
   type SolavisTerrainSkirtVertexMeta,
 } from './world-terrain-live-sculpt';
+
+export {
+  applySolavisShowcaseMaterials,
+  disposeSolavisShowcaseMaterialResources,
+  restoreSolavisShowcaseMaterials,
+  type SolavisShowcaseMaterialOptions,
+  type SolavisShowcaseSurfaceKind,
+} from './showcase-materials';

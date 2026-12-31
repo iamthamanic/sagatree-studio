@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode, type RefObject } from 'react';
 import { ArrowClockwise } from '@phosphor-icons/react';
 import { Button } from '../../../shared/ui/button';
+import { useTheme } from '../../../lib/theme-provider';
 import type { CharacterAvatarDto } from '../../../domains/character/domain/character.entity';
 import {
   isLegacySpeciesModelUrl,
@@ -162,6 +163,24 @@ export function AvatarCanvas({
   const speciesIdRef = useRef(speciesId);
   speciesIdRef.current = speciesId;
   const modelUrl = resolveAvatarModelUrl(effectiveAvatar);
+  const { theme } = useTheme();
+  const [systemPrefersLight, setSystemPrefersLight] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? Boolean(window.matchMedia?.('(prefers-color-scheme: light)').matches) : false,
+  );
+  useEffect(() => {
+    if (theme !== 'system' || typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: light)');
+    const onChange = () => setSystemPrefersLight(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, [theme]);
+  const resolvedThemeMode: 'dark' | 'light' =
+    theme === 'light' ? 'light' : theme === 'dark' ? 'dark' : systemPrefersLight ? 'light' : 'dark';
+  const themeModeRef = useRef<'dark' | 'light'>(resolvedThemeMode);
+  themeModeRef.current = resolvedThemeMode;
+  const controlModeRef = useRef<'editor' | 'live'>(controlMode);
+  controlModeRef.current = controlMode;
   const showEditorControls = controlMode === 'editor';
   const showMtoonToggle = showEditorControls && !hideMtoonToggle;
 
@@ -218,15 +237,17 @@ export function AvatarCanvas({
       handleCameraFrameChange,
       (hasOutfits) => setHasToggleableOutfits(hasOutfits),
       (event) => onModularTraitLoadStateRef.current?.(event),
+      { controlMode: controlModeRef.current, themeMode: themeModeRef.current },
     );
     runtimeRef.current = runtime;
-    runtime.setEquippedArmorOutfitId(equippedArmorOutfitId);
     if (studioRuntimeRef) studioRuntimeRef.current = runtime;
 
     const win = typeof window !== 'undefined' ? (window as unknown as Record<string, unknown>) : null;
+    const prevTelemetry = win ? win.__SAGA_STUDIO_TELEMETRY__ : undefined;
     const telemetryFn = () => ({
       telemetry: runtime.getTelemetrySnapshot(),
       look: runtime.getSolavisLookState(),
+      showcase: runtime.getShowcaseRuntimeInfo(),
     });
     if (win) {
       win.__SAGA_STUDIO_TELEMETRY__ = telemetryFn;
@@ -250,7 +271,8 @@ export function AvatarCanvas({
 
     return () => {
       if (win && win.__SAGA_STUDIO_TELEMETRY__ === telemetryFn) {
-        delete win.__SAGA_STUDIO_TELEMETRY__;
+        if (prevTelemetry === undefined) delete win.__SAGA_STUDIO_TELEMETRY__;
+        else win.__SAGA_STUDIO_TELEMETRY__ = prevTelemetry;
       }
       if (captureApiRef) captureApiRef.current = null;
       runtime.dispose();
@@ -301,6 +323,10 @@ export function AvatarCanvas({
   }, [modelUrl, reloadAttempt]);
 
   useEffect(() => {
+    runtimeRef.current?.setThemeMode(resolvedThemeMode);
+  }, [resolvedThemeMode]);
+
+  useEffect(() => {
     runtimeRef.current?.setEquippedArmorOutfitId(equippedArmorOutfitId);
   }, [equippedArmorOutfitId]);
 
@@ -333,7 +359,7 @@ export function AvatarCanvas({
   return (
     <div className={className ?? 'relative flex w-full flex-col gap-2'}>
       <div
-        className="relative aspect-[4/5] max-h-[min(60vh,560px)] w-full overflow-hidden rounded-lg border border-border bg-[#09111F] shadow-inner @[768px]/editor:sticky @[768px]/editor:top-0 @[768px]/editor:z-10 @[768px]/editor:max-h-[min(52vh,480px)]"
+        className="relative aspect-[4/5] max-h-[min(60vh,560px)] w-full overflow-hidden rounded-lg border border-border bg-[#ECE8DF] shadow-inner dark:bg-[#0A1120] @[768px]/editor:sticky @[768px]/editor:top-0 @[768px]/editor:z-10 @[768px]/editor:max-h-[min(52vh,480px)]"
         data-avatar-canvas-viewport="true"
       >
         <canvas

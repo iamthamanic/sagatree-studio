@@ -29422,6 +29422,7 @@
         "src/infrastructure/character/avatar/avatar-piercing-runtime.ts",
         "src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts",
         "src/infrastructure/character/avatar/avatar-secondary-motion-runtime.ts",
+        "src/infrastructure/character/avatar/avatar-showcase-materials.ts",
         "src/infrastructure/character/avatar/avatar-skinned-wearable-runtime.ts",
         "src/infrastructure/character/avatar/avatar-structure-scanner.ts",
         "src/infrastructure/character/avatar/base-body-catalog.ts",
@@ -30347,7 +30348,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
-            "sha256": "ab2f23f5c1c8c36cb128a062a289e8976670c7fc8f250a4798c1d1a7959fdad9"
+            "sha256": "5d9435702177dc2a8f8cacef430c87ea23d956cc396238a736ad75d8ad3ce917"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-decals.ts",
@@ -30371,7 +30372,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts",
-            "sha256": "88b7c4b32a1bba4a670d5ca5134b6db1852c425f2170b1cbf0ef57c689d23521"
+            "sha256": "42367f62d8c2eb79016197704971b0b1b9bdbf036ad952774abdc44519b066d5"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
@@ -30379,7 +30380,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-sss.ts",
-            "sha256": "d91bf97b6c5336af013327908741f9c5c45b7af39a7264924d66e5bd74b9c257"
+            "sha256": "46c8028cd5e2399941181e6c13e7f3d5579ed8183d66d9635b7266cdbaa68db7"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-face-tracking-runtime.ts",
@@ -30399,7 +30400,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-            "sha256": "21220fb2b484aa7cf323cd8f6fca24eca739c2252059f5f4b9ef51cb0a0e6475"
+            "sha256": "5b009acd3ee0c1bdd7d841baf9977cbf8f44d19808d0b4387d597aaa1796adf5"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts",
@@ -30411,11 +30412,15 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts",
-            "sha256": "74de57dfb4cc7fb24fa3f07dd5e4723e48b242e692677243a0799dbed69ff93a"
+            "sha256": "191905f4e431712f14d7624592a55516c4b77a6995fb4541d4f4f5ce74761be3"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-secondary-motion-runtime.ts",
             "sha256": "7e5afb11b23b4ba327d1c7eb5769b24e98ec9cc4184dd2926a1a0a3b9f6da279"
+          },
+          {
+            "path": "src/infrastructure/character/avatar/avatar-showcase-materials.ts",
+            "sha256": "49a607ea7f306e9f217d737fdb5c0fd334439e5dfc33a9d8b0c8bbe1354af241"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-skinned-wearable-runtime.ts",
@@ -30459,7 +30464,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-lighting.ts",
-            "sha256": "05c4e3114936a65e0657cef6d322fe61195ce80a080ba33f20e5ec5927fe1e4d"
+            "sha256": "226263364c49ef1904302d983008027223f4b6360747f22b91f723eb88649044"
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-manifest.ts",
@@ -30471,15 +30476,15 @@
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-postfx.ts",
-            "sha256": "39e07c08e374cebab4c9563767888af3935c760c76a5b41895e008e77dac461f"
+            "sha256": "2bb5948a67cb9070fc99c49ba0b3efb7a9cf7c1adfb8d56961f522b77624c531"
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-            "sha256": "1fecf4d2f70e96d02e6ea27ad1ddb2cba486f86fc50fe52e8debe42b578f441e"
+            "sha256": "91a09937bff6494156eb533c4ef56b14254a12800be7aad41171a248029fa5fe"
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-scene-ops.ts",
-            "sha256": "d2fd23f0a66e9761df4f4923f195255f94d870554a4755bdeb69839ad0619a53"
+            "sha256": "354bd90deb6ab8c68e58af9fc51d3755e183e4b0b2c9108c057955f81e8f1d6c"
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-solavis-actors.ts",
@@ -30507,7 +30512,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/mtoon-style-applier.ts",
-            "sha256": "289491e17370501c2885e4f2bb334ac2f3e6cc69a9118f45b8b4e25c4cc51e42"
+            "sha256": "7dc222a1d19977723ddb477e6f9a5818c9b5858a26dae127aca1f2ff9804effb"
           },
           {
             "path": "src/infrastructure/character/avatar/rig-analyzer.ts",
@@ -30523,7 +30528,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-            "sha256": "ab81b023c8b9abb7a202f5a6349148fa21e62b003d34b2fde6eefb60b0c52b48"
+            "sha256": "e4a6c777ff25b413e79aec1d3398832f547cb6787aaddc5ad7fb932b46389a22"
           },
           {
             "path": "src/infrastructure/character/avatar/trait-lifecycle-three-adapter.ts",
@@ -30883,7 +30888,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "585ccb3a556b8bbc9496b42b7dc052bd703e107536add143037eb397f62877bd"
+            "sha256": "165f75a4cf24882e7053790026732e782303071116a6c92ef10fa4fa7b6d025c"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -30916,6 +30921,10 @@
           {
             "path": "src/infrastructure/solavis-engine/shadows.ts",
             "sha256": "13ef415b92fe3d51dbc4eb61d789b0e3eb97470a0fdfdbdb98f91e19b7a4f950"
+          },
+          {
+            "path": "src/infrastructure/solavis-engine/showcase-materials.ts",
+            "sha256": "d5e729bb74a5fdc796d93674a94e41354d6cc332d3d4f9a361c70c2cc7976d99"
           },
           {
             "path": "src/infrastructure/solavis-engine/soft-toon.ts",
@@ -30995,7 +31004,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "fc080bc1d784d0e678ae394ce85ceb8af62c1f3c4767f62003373797d10cc6e8",
+      "sourceContractSha256": "6ab1af6bbcba0bf556e31d436ec7c31594e1e2ccba9e3168ea0f06a12dcd4cb9",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -31007,8 +31016,8 @@
           "kind": "fetch",
           "name": null,
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 120,
-          "endLine": 120,
+          "line": 122,
+          "endLine": 122,
           "resolution": "dynamic-expression",
           "expression": "fetch(url, { method: 'GET', credentials: 'same-origin', signal })",
           "chain": "fetch(url, { method: 'GET', credentials: 'same-origin', signal })",
@@ -31018,8 +31027,8 @@
           ],
           "enclosingOperation": {
             "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-            "line": 118,
-            "endLine": 146,
+            "line": 120,
+            "endLine": 148,
             "text": "async function fetchGlbArrayBuffer(url: string, signal: AbortSignal): Promise<ArrayBuffer> {\n  if (signal.aborted) throw new DOMException('Aborted', 'AbortError');\n  const res = await fetch(url, { method: 'GET', credentials: 'same-origin', signal });\n  if (signal.aborted) {\n    void res.body?.cancel().catch(() => undefined);\n    throw new DOMException('Aborted', 'AbortError');\n  }\n  if (!res.ok) {\n    void res.body?.cancel().catch(() => undefined);\n    throw new Error(`HTTP ${res.status}`);\n  }\n  const ct = (res.headers.get('content-type') ?? '').toLowerCase();\n  if (ct.includes('text/html') || ct.includes('application/xhtml')) {\n    void res.body?.cancel().catch(() => undefined);\n    throw new Error('Ungültiges Dateiformat (HTML statt GLB)');\n  }\n  const buf = await res.arrayBuffer();\n  if (signal.aborted) {\n    throw new DOMException('Aborted', 'AbortError');\n  }\n  if (buf.byteLength < 12) {\n    throw new Error('Ungültiges Dateiformat (GLB zu kurz)');\n  }\n  const magic = new DataView(buf).getUint32(0, true);\n  if (magic !== 0x46546c67) {\n    throw new Error('Ungültiges Dateiformat (kein glTF-Header)');\n  }\n  return buf;\n}"
           }
         },
@@ -31178,8 +31187,8 @@
           "kind": "fetch",
           "name": null,
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 120,
-          "endLine": 120,
+          "line": 122,
+          "endLine": 122,
           "resolution": "dynamic-expression",
           "expression": "fetch(url, { method: 'GET', credentials: 'same-origin', signal })",
           "chain": "fetch(url, { method: 'GET', credentials: 'same-origin', signal })",
@@ -31189,8 +31198,8 @@
           ],
           "enclosingOperation": {
             "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-            "line": 118,
-            "endLine": 146,
+            "line": 120,
+            "endLine": 148,
             "text": "async function fetchGlbArrayBuffer(url: string, signal: AbortSignal): Promise<ArrayBuffer> {\n  if (signal.aborted) throw new DOMException('Aborted', 'AbortError');\n  const res = await fetch(url, { method: 'GET', credentials: 'same-origin', signal });\n  if (signal.aborted) {\n    void res.body?.cancel().catch(() => undefined);\n    throw new DOMException('Aborted', 'AbortError');\n  }\n  if (!res.ok) {\n    void res.body?.cancel().catch(() => undefined);\n    throw new Error(`HTTP ${res.status}`);\n  }\n  const ct = (res.headers.get('content-type') ?? '').toLowerCase();\n  if (ct.includes('text/html') || ct.includes('application/xhtml')) {\n    void res.body?.cancel().catch(() => undefined);\n    throw new Error('Ungültiges Dateiformat (HTML statt GLB)');\n  }\n  const buf = await res.arrayBuffer();\n  if (signal.aborted) {\n    throw new DOMException('Aborted', 'AbortError');\n  }\n  if (buf.byteLength < 12) {\n    throw new Error('Ungültiges Dateiformat (GLB zu kurz)');\n  }\n  const magic = new DataView(buf).getUint32(0, true);\n  if (magic !== 0x46546c67) {\n    throw new Error('Ungültiges Dateiformat (kein glTF-Header)');\n  }\n  return buf;\n}"
           }
         },
@@ -31560,7 +31569,7 @@
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
           "line": 566,
-          "endLine": 797,
+          "endLine": 793,
           "name": "drawEyeTexture"
         },
         {
@@ -31920,61 +31929,61 @@
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts",
           "line": 52,
-          "endLine": 108,
+          "endLine": 109,
           "name": "drawSkinRoughnessMap"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts",
-          "line": 111,
-          "endLine": 155,
+          "line": 112,
+          "endLine": 156,
           "name": "drawSkinAoMap"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts",
-          "line": 158,
-          "endLine": 244,
+          "line": 159,
+          "endLine": 245,
           "name": "drawSkinNormalMap"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts",
-          "line": 247,
-          "endLine": 266,
+          "line": 248,
+          "endLine": 267,
           "name": "drawLipNormalMap"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts",
-          "line": 268,
-          "endLine": 299,
+          "line": 269,
+          "endLine": 300,
           "name": "drawHairGradient"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts",
-          "line": 301,
-          "endLine": 379,
+          "line": 302,
+          "endLine": 380,
           "name": "applySkinPbrToMaterials"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts",
-          "line": 381,
-          "endLine": 445,
+          "line": 382,
+          "endLine": 446,
           "name": "applyLipPbrToMaterials"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts",
-          "line": 447,
-          "endLine": 478,
+          "line": 448,
+          "endLine": 479,
           "name": "applyEyePbrToMaterials"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts",
-          "line": 480,
-          "endLine": 488,
+          "line": 481,
+          "endLine": 489,
           "name": "isCanvasImageSource"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts",
-          "line": 490,
-          "endLine": 509,
+          "line": 491,
+          "endLine": 510,
           "name": "applyNailPbrToMaterials"
         },
         {
@@ -32058,13 +32067,13 @@
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-sss.ts",
           "line": 40,
-          "endLine": 89,
+          "endLine": 91,
           "name": "attachSkinSubsurfaceShader"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-sss.ts",
-          "line": 91,
-          "endLine": 106,
+          "line": 93,
+          "endLine": 108,
           "name": "updateSkinSssUniforms"
         },
         {
@@ -32327,116 +32336,122 @@
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 50,
-          "endLine": 58,
+          "line": 52,
+          "endLine": 60,
           "name": "isExcludedSubtreeName"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 60,
-          "endLine": 67,
+          "line": 62,
+          "endLine": 69,
           "name": "isInsideExcludedSubtree"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 69,
-          "endLine": 101,
+          "line": 71,
+          "endLine": 103,
           "name": "disposeObject3DGpu"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 103,
-          "endLine": 109,
+          "line": 105,
+          "endLine": 111,
           "name": "disposeCloneSkeletons"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 111,
-          "endLine": 116,
+          "line": 113,
+          "endLine": 118,
           "name": "isAbortError"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 118,
-          "endLine": 146,
+          "line": 120,
+          "endLine": 148,
           "name": "fetchGlbArrayBuffer"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 160,
-          "endLine": 165,
+          "line": 162,
+          "endLine": 167,
           "name": "slotKeyToTraitGroupId"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 212,
-          "endLine": 247,
+          "line": 216,
+          "endLine": 251,
           "name": "bindAvatar"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 249,
-          "endLine": 275,
+          "line": 253,
+          "endLine": 279,
           "name": "unbind"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 278,
-          "endLine": 288,
+          "line": 281,
+          "endLine": 283,
+          "name": "setShowcaseEnabled"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
+          "line": 286,
+          "endLine": 296,
           "name": "clearSlotDesiredUrl"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 328,
-          "endLine": 340,
+          "line": 336,
+          "endLine": 348,
           "name": "dispose"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 342,
-          "endLine": 347,
+          "line": 350,
+          "endLine": 355,
           "name": "hasToggleableOutfitMeshes"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 349,
-          "endLine": 355,
+          "line": 357,
+          "endLine": 363,
           "name": "setViewportOutfitMode"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 360,
-          "endLine": 374,
+          "line": 368,
+          "endLine": 382,
           "name": "beginFaceMappingBaseFaceCapture"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 376,
-          "endLine": 627,
+          "line": 384,
+          "endLine": 654,
           "name": "syncDesiredTraits"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 411,
-          "endLine": 420,
+          "line": 419,
+          "endLine": 428,
           "name": "addSlot"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 629,
-          "endLine": 629,
+          "line": 656,
+          "endLine": 656,
           "name": "syncHornStyle"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 630,
-          "endLine": 635,
+          "line": 657,
+          "endLine": 662,
           "name": "syncMorphState"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 637,
-          "endLine": 650,
+          "line": 664,
+          "endLine": 677,
           "name": "syncBodyMaskAndVisibility"
         },
         {
@@ -32621,50 +32636,50 @@
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts",
-          "line": 34,
-          "endLine": 59,
+          "line": 39,
+          "endLine": 64,
           "name": "disposeObject3DGpuResources"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts",
-          "line": 79,
-          "endLine": 81,
+          "line": 90,
+          "endLine": 92,
           "name": "getGroup"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts",
-          "line": 87,
-          "endLine": 97,
+          "line": 98,
+          "endLine": 108,
           "name": "beginFaceMappingBaseFaceCapture"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts",
-          "line": 103,
-          "endLine": 115,
+          "line": 114,
+          "endLine": 126,
           "name": "attachSyntheticForFaceMappingCaptureTest"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts",
-          "line": 117,
-          "endLine": 119,
+          "line": 128,
+          "endLine": 130,
           "name": "setUrlResolver"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts",
-          "line": 121,
-          "endLine": 130,
+          "line": 132,
+          "endLine": 141,
           "name": "bindAvatar"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts",
-          "line": 135,
-          "endLine": 154,
+          "line": 146,
+          "endLine": 165,
           "name": "applyVisuals"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts",
-          "line": 156,
-          "endLine": 164,
+          "line": 167,
+          "endLine": 176,
           "name": "dispose"
         },
         {
@@ -32720,6 +32735,42 @@
           "line": 262,
           "endLine": 265,
           "name": "dispose"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-showcase-materials.ts",
+          "line": 16,
+          "endLine": 21,
+          "name": "resolveShowcaseTierForStudio"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-showcase-materials.ts",
+          "line": 30,
+          "endLine": 31,
+          "name": "isTurquoiseCrystal"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-showcase-materials.ts",
+          "line": 33,
+          "endLine": 52,
+          "name": "classifyShowcaseSurfaceKind"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-showcase-materials.ts",
+          "line": 54,
+          "endLine": 66,
+          "name": "applyShowcaseMaterialsToRoot"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-showcase-materials.ts",
+          "line": 68,
+          "endLine": 70,
+          "name": "restoreShowcaseMaterialsFromRoot"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-showcase-materials.ts",
+          "line": 72,
+          "endLine": 74,
+          "name": "disposeSharedShowcaseMaterialResources"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-skinned-wearable-runtime.ts",
@@ -33216,19 +33267,19 @@
         {
           "path": "src/infrastructure/character/avatar/character-studio-lighting.ts",
           "line": 187,
-          "endLine": 232,
+          "endLine": 234,
           "name": "createStudioFloorAndRing"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-lighting.ts",
-          "line": 234,
-          "endLine": 310,
+          "line": 236,
+          "endLine": 342,
           "name": "applyStudioLightingRig"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-lighting.ts",
-          "line": 245,
-          "endLine": 252,
+          "line": 253,
+          "endLine": 260,
           "name": "applyBgAndFog"
         },
         {
@@ -33426,475 +33477,487 @@
         {
           "path": "src/infrastructure/character/avatar/character-studio-postfx.ts",
           "line": 91,
-          "endLine": 112,
+          "endLine": 114,
           "name": "sync"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-postfx.ts",
-          "line": 114,
-          "endLine": 116,
+          "line": 116,
+          "endLine": 118,
           "name": "render"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-postfx.ts",
-          "line": 118,
-          "endLine": 121,
+          "line": 120,
+          "endLine": 123,
           "name": "handleContextLost"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-postfx.ts",
-          "line": 123,
-          "endLine": 126,
+          "line": 125,
+          "endLine": 128,
           "name": "handleContextRestored"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-postfx.ts",
-          "line": 128,
-          "endLine": 131,
+          "line": 130,
+          "endLine": 133,
           "name": "dispose"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 314,
-          "endLine": 314,
+          "line": 280,
+          "endLine": 280,
           "name": "getImplicitHeightMeters"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 329,
-          "endLine": 372,
+          "line": 295,
+          "endLine": 338,
           "name": "loadModel"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 435,
-          "endLine": 438,
+          "line": 401,
+          "endLine": 404,
           "name": "setRuntimeOverlays"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 405,
+          "endLine": 405,
+          "name": "setRigidEquipmentUrlResolver"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 406,
+          "endLine": 406,
+          "name": "applyRigidEquipmentVisuals"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 407,
+          "endLine": 407,
+          "name": "setSkinnedWearableUrlResolver"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 408,
+          "endLine": 408,
+          "name": "applySkinnedWearableVisuals"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 409,
+          "endLine": 409,
+          "name": "getRigidEquipmentRuntime"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 410,
+          "endLine": 410,
+          "name": "getSkinnedWearableRuntime"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 411,
+          "endLine": 411,
+          "name": "getLastRigAnalysis"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 412,
+          "endLine": 412,
+          "name": "getTraitLifecycle"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 413,
+          "endLine": 413,
+          "name": "getStyleCompatibility"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 414,
+          "endLine": 414,
+          "name": "getStyleProfile"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 415,
+          "endLine": 415,
+          "name": "isMtoonStyleEnabled"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 416,
+          "endLine": 416,
+          "name": "getLookRuntime"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 417,
+          "endLine": 417,
+          "name": "getLastLookApplyResult"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 418,
+          "endLine": 418,
+          "name": "getAnimationRuntime"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 419,
+          "endLine": 419,
+          "name": "getLightingMode"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 420,
+          "endLine": 420,
+          "name": "getShowcaseRuntimeInfo"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 421,
+          "endLine": 421,
+          "name": "getTelemetrySnapshot"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 421,
+          "endLine": 421,
+          "name": "getSolavisLookState"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 422,
+          "endLine": 422,
+          "name": "getIdlePose"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 423,
+          "endLine": 423,
+          "name": "hasToggleableOutfitMeshes"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 424,
+          "endLine": 424,
+          "name": "getFacialRuntime"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 425,
+          "endLine": 425,
+          "name": "playAnimation"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 426,
+          "endLine": 426,
+          "name": "setFacialWeight"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 427,
+          "endLine": 427,
+          "name": "resetFacialToNeutral"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 428,
+          "endLine": 428,
+          "name": "getLiveActAvatarCapabilities"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 429,
+          "endLine": 429,
+          "name": "hasLiveActSkeleton"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 430,
+          "endLine": 430,
+          "name": "hasLiveActCharacterFaceMapping"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 431,
+          "endLine": 431,
+          "name": "getLiveActCharacterFaceDebugHandle"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 432,
+          "endLine": 432,
+          "name": "getFaceAnchorsManifest"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 433,
+          "endLine": 433,
+          "name": "isFaceMappingAuthoringActive"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 434,
+          "endLine": 434,
+          "name": "getFaceMappingCanvasElement"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 435,
+          "endLine": 435,
+          "name": "isPortraitReady"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 436,
+          "endLine": 436,
+          "name": "isInspectMode"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 437,
+          "endLine": 437,
+          "name": "resetLiveActPose"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 438,
+          "endLine": 438,
+          "name": "setLiveActRigDebugEnabled"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
           "line": 439,
           "endLine": 439,
-          "name": "setRigidEquipmentUrlResolver"
+          "name": "setLiveActCharacterFaceDebugEnabled"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
           "line": 440,
           "endLine": 440,
-          "name": "applyRigidEquipmentVisuals"
+          "name": "bindFaceAnchorsManifestSession"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
           "line": 441,
           "endLine": 441,
-          "name": "setSkinnedWearableUrlResolver"
+          "name": "getLiveActAvatarOutput"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
           "line": 442,
           "endLine": 442,
-          "name": "applySkinnedWearableVisuals"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 443,
-          "endLine": 443,
-          "name": "getRigidEquipmentRuntime"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 444,
-          "endLine": 444,
-          "name": "getSkinnedWearableRuntime"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 445,
-          "endLine": 445,
-          "name": "getLastRigAnalysis"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 446,
-          "endLine": 446,
-          "name": "getTraitLifecycle"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 447,
-          "endLine": 447,
-          "name": "getStyleCompatibility"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 448,
-          "endLine": 448,
-          "name": "getStyleProfile"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 449,
-          "endLine": 449,
-          "name": "isMtoonStyleEnabled"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 450,
-          "endLine": 450,
-          "name": "getLookRuntime"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 451,
-          "endLine": 451,
-          "name": "getLastLookApplyResult"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 452,
-          "endLine": 452,
-          "name": "getAnimationRuntime"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 453,
-          "endLine": 453,
-          "name": "getLightingMode"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 454,
-          "endLine": 454,
-          "name": "getTelemetrySnapshot"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 454,
-          "endLine": 454,
-          "name": "getSolavisLookState"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 455,
-          "endLine": 455,
-          "name": "getIdlePose"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 456,
-          "endLine": 456,
-          "name": "hasToggleableOutfitMeshes"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 457,
-          "endLine": 457,
-          "name": "getFacialRuntime"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 458,
-          "endLine": 458,
-          "name": "playAnimation"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 459,
-          "endLine": 459,
-          "name": "setFacialWeight"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 460,
-          "endLine": 460,
-          "name": "resetFacialToNeutral"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 461,
-          "endLine": 461,
-          "name": "getLiveActAvatarCapabilities"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 462,
-          "endLine": 462,
-          "name": "hasLiveActSkeleton"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 463,
-          "endLine": 463,
-          "name": "hasLiveActCharacterFaceMapping"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 464,
-          "endLine": 464,
-          "name": "getLiveActCharacterFaceDebugHandle"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 465,
-          "endLine": 465,
-          "name": "getFaceAnchorsManifest"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 466,
-          "endLine": 466,
-          "name": "isFaceMappingAuthoringActive"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 467,
-          "endLine": 467,
-          "name": "getFaceMappingCanvasElement"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 468,
-          "endLine": 468,
-          "name": "isPortraitReady"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 469,
-          "endLine": 469,
-          "name": "isInspectMode"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 470,
-          "endLine": 470,
-          "name": "resetLiveActPose"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 471,
-          "endLine": 471,
-          "name": "setLiveActRigDebugEnabled"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 472,
-          "endLine": 472,
-          "name": "setLiveActCharacterFaceDebugEnabled"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 473,
-          "endLine": 473,
-          "name": "bindFaceAnchorsManifestSession"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 474,
-          "endLine": 474,
-          "name": "getLiveActAvatarOutput"
-        },
-        {
-          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 475,
-          "endLine": 475,
           "name": "setLiveActDriveActive"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 478,
-          "endLine": 482,
+          "line": 445,
+          "endLine": 449,
           "name": "setMtoonStyleEnabled"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 484,
-          "endLine": 497,
+          "line": 451,
+          "endLine": 464,
           "name": "retryModularTraitLoad"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 506,
-          "endLine": 528,
+          "line": 473,
+          "endLine": 495,
           "name": "applyLookProfile"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 530,
-          "endLine": 546,
+          "line": 497,
+          "endLine": 513,
           "name": "restorePbrNeutralLook"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 548,
-          "endLine": 552,
+          "line": 515,
+          "endLine": 519,
           "name": "setPrefersReducedMotion"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 554,
-          "endLine": 559,
+          "line": 521,
+          "endLine": 526,
           "name": "setLightingMode"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 565,
-          "endLine": 574,
+          "line": 528,
+          "endLine": 533,
+          "name": "setThemeMode"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
+          "line": 539,
+          "endLine": 548,
           "name": "setIdlePose"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 576,
-          "endLine": 587,
+          "line": 550,
+          "endLine": 561,
           "name": "setEquippedArmorOutfitId"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 589,
-          "endLine": 594,
+          "line": 563,
+          "endLine": 568,
           "name": "setViewportOutfitMode"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 604,
-          "endLine": 616,
+          "line": 578,
+          "endLine": 590,
           "name": "animateCameraToFrame"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 623,
-          "endLine": 641,
+          "line": 597,
+          "endLine": 615,
           "name": "setFaceMappingAuthoringActive"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 643,
-          "endLine": 647,
+          "line": 617,
+          "endLine": 621,
           "name": "setOrbitControlsEnabled"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 649,
-          "endLine": 651,
+          "line": 623,
+          "endLine": 625,
           "name": "dollyFaceMappingCamera"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 652,
-          "endLine": 654,
+          "line": 626,
+          "endLine": 628,
           "name": "panFaceMappingCamera"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 655,
-          "endLine": 659,
+          "line": 629,
+          "endLine": 633,
           "name": "resolveFaceMappingFaceWidthWorld"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 660,
-          "endLine": 666,
+          "line": 634,
+          "endLine": 640,
           "name": "raycastFaceMappingAtCanvas"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 667,
-          "endLine": 669,
+          "line": 641,
+          "endLine": 643,
           "name": "listFaceMappingRaycastCandidatesAtCanvas"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 670,
-          "endLine": 672,
+          "line": 644,
+          "endLine": 646,
           "name": "projectWorldToFaceMappingCanvas"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 673,
-          "endLine": 675,
+          "line": 647,
+          "endLine": 649,
           "name": "evaluateFaceMappingBindingWorld"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 676,
-          "endLine": 682,
+          "line": 650,
+          "endLine": 656,
           "name": "applyFaceMappingAutoCameraState"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 693,
-          "endLine": 707,
+          "line": 667,
+          "endLine": 681,
           "name": "withFaceMappingBaseFaceCapture"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 709,
-          "endLine": 715,
+          "line": 683,
+          "endLine": 689,
           "name": "captureFaceMappingAutoFrame"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 717,
-          "endLine": 730,
+          "line": 691,
+          "endLine": 704,
           "name": "applyFaceTrackingDrive"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 732,
-          "endLine": 735,
+          "line": 706,
+          "endLine": 709,
           "name": "resetFaceTrackingPose"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 737,
-          "endLine": 737,
+          "line": 711,
+          "endLine": 711,
           "name": "setEyesClosedPreview"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 738,
-          "endLine": 743,
+          "line": 712,
+          "endLine": 717,
           "name": "setInspectMode"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 746,
-          "endLine": 762,
+          "line": 720,
+          "endLine": 736,
           "name": "applyCameraFrame"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 764,
-          "endLine": 770,
+          "line": 738,
+          "endLine": 744,
           "name": "resetCamera"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 772,
-          "endLine": 787,
+          "line": 746,
+          "endLine": 761,
           "name": "capturePortraitDataUrl"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 800,
-          "endLine": 845,
+          "line": 774,
+          "endLine": 822,
           "name": "applyAppearance"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 847,
-          "endLine": 853,
+          "line": 824,
+          "endLine": 830,
           "name": "renderNow"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 855,
-          "endLine": 871,
+          "line": 832,
+          "endLine": 848,
           "name": "applyMorphState"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 959,
-          "endLine": 989,
+          "line": 936,
+          "endLine": 966,
           "name": "dispose"
         },
         {
@@ -33948,25 +34011,25 @@
         {
           "path": "src/infrastructure/character/avatar/character-studio-scene-ops.ts",
           "line": 193,
-          "endLine": 215,
+          "endLine": 217,
           "name": "renderStudioFrame"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-scene-ops.ts",
-          "line": 217,
-          "endLine": 241,
+          "line": 219,
+          "endLine": 243,
           "name": "attachStudioContextLossHandlers"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-scene-ops.ts",
-          "line": 225,
-          "endLine": 228,
+          "line": 227,
+          "endLine": 230,
           "name": "onLost"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-scene-ops.ts",
-          "line": 229,
-          "endLine": 234,
+          "line": 231,
+          "endLine": 236,
           "name": "onRestored"
         },
         {
@@ -34290,73 +34353,73 @@
         {
           "path": "src/infrastructure/character/avatar/mtoon-style-applier.ts",
           "line": 68,
-          "endLine": 80,
+          "endLine": 84,
           "name": "configureCharacterShadowFrustum"
         },
         {
           "path": "src/infrastructure/character/avatar/mtoon-style-applier.ts",
-          "line": 82,
-          "endLine": 103,
+          "line": 86,
+          "endLine": 107,
           "name": "createMtoonStyleLights"
         },
         {
           "path": "src/infrastructure/character/avatar/mtoon-style-applier.ts",
-          "line": 105,
-          "endLine": 117,
+          "line": 109,
+          "endLine": 127,
           "name": "applyMtoonProfileToRenderer"
         },
         {
           "path": "src/infrastructure/character/avatar/mtoon-style-applier.ts",
-          "line": 119,
-          "endLine": 146,
+          "line": 129,
+          "endLine": 161,
           "name": "applyMtoonProfileToScene"
         },
         {
           "path": "src/infrastructure/character/avatar/mtoon-style-applier.ts",
-          "line": 148,
-          "endLine": 233,
+          "line": 163,
+          "endLine": 248,
           "name": "applyMtoonClassToMaterial"
         },
         {
           "path": "src/infrastructure/character/avatar/mtoon-style-applier.ts",
-          "line": 238,
-          "endLine": 245,
+          "line": 253,
+          "endLine": 260,
           "name": "isInsideCc03Subtree"
         },
         {
           "path": "src/infrastructure/character/avatar/mtoon-style-applier.ts",
-          "line": 247,
-          "endLine": 251,
+          "line": 262,
+          "endLine": 266,
           "name": "isExactSkinMaterial"
         },
         {
           "path": "src/infrastructure/character/avatar/mtoon-style-applier.ts",
-          "line": 253,
-          "endLine": 308,
+          "line": 268,
+          "endLine": 323,
           "name": "applyMtoonProfileToModel"
         },
         {
           "path": "src/infrastructure/character/avatar/mtoon-style-applier.ts",
-          "line": 311,
-          "endLine": 313,
+          "line": 326,
+          "endLine": 328,
           "name": "capturePortraitFromRenderer"
         },
         {
           "path": "src/infrastructure/character/avatar/mtoon-style-applier.ts",
-          "line": 341,
-          "endLine": 411,
+          "line": 356,
+          "endLine": 426,
           "name": "captureMaterialStyleSnapshots"
         },
         {
           "path": "src/infrastructure/character/avatar/mtoon-style-applier.ts",
-          "line": 413,
-          "endLine": 494,
+          "line": 428,
+          "endLine": 509,
           "name": "restoreMaterialStyleSnapshots"
         },
         {
           "path": "src/infrastructure/character/avatar/mtoon-style-applier.ts",
-          "line": 497,
-          "endLine": 513,
+          "line": 512,
+          "endLine": 528,
           "name": "applyNeutralPreviewLights"
         },
         {
@@ -34433,74 +34496,86 @@
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 168,
-          "endLine": 179,
+          "line": 187,
+          "endLine": 197,
+          "name": "resolveModularShowcaseGlbUrl"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
+          "line": 199,
+          "endLine": 203,
+          "name": "isShowcaseModularGlbUrl"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
+          "line": 221,
+          "endLine": 232,
           "name": "resolveModularBodyVariantFromModelUrl"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 181,
-          "endLine": 186,
+          "line": 234,
+          "endLine": 239,
           "name": "hasModular3dAsset"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 188,
-          "endLine": 266,
+          "line": 241,
+          "endLine": 319,
           "name": "resolveModularTraitAssetSpec"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 268,
-          "endLine": 281,
+          "line": 321,
+          "endLine": 334,
           "name": "resolveModularHornAssetSpec"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 292,
-          "endLine": 312,
+          "line": 345,
+          "endLine": 365,
           "name": "resolveModularWardrobePieceSpec"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 314,
-          "endLine": 324,
+          "line": 367,
+          "endLine": 377,
           "name": "resolveModularTraitGlbUrl"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 330,
-          "endLine": 371,
+          "line": 383,
+          "endLine": 424,
           "name": "resolveInventoryArmorOutfitId"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 373,
-          "endLine": 404,
+          "line": 426,
+          "endLine": 457,
           "name": "listAllShippedModularAssetSpecs"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 406,
-          "endLine": 413,
+          "line": 459,
+          "endLine": 466,
           "name": "toTraitAssetKey"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 415,
-          "endLine": 424,
+          "line": 468,
+          "endLine": 477,
           "name": "parseTraitAssetKey"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 428,
-          "endLine": 432,
+          "line": 481,
+          "endLine": 485,
           "name": "resolveTraitThumbnailUrl"
         },
         {
           "path": "src/infrastructure/character/avatar/trait-asset-allowlist.ts",
-          "line": 434,
-          "endLine": 439,
+          "line": 487,
+          "endLine": 492,
           "name": "resolveTraitDisplayName"
         },
         {
@@ -36834,7 +36909,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/mtoon-style-applier.ts",
-            "sha256": "289491e17370501c2885e4f2bb334ac2f3e6cc69a9118f45b8b4e25c4cc51e42"
+            "sha256": "7dc222a1d19977723ddb477e6f9a5818c9b5858a26dae127aca1f2ff9804effb"
           },
           {
             "path": "src/infrastructure/character/avatar/toonlab-compatibility-spike.ts",
@@ -36914,7 +36989,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-look.json",
-      "sourceContractSha256": "e6466b1ebccaf3331874d7a8ff37b37dfdaf7bdd2b0b5666bf527e4e2ebf8727",
+      "sourceContractSha256": "927aad6fb5cb228c3a663e96fe53e58e1b8506de971a8966b319c4c102bb4e1e",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -41748,7 +41823,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "585ccb3a556b8bbc9496b42b7dc052bd703e107536add143037eb397f62877bd"
+            "sha256": "165f75a4cf24882e7053790026732e782303071116a6c92ef10fa4fa7b6d025c"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -41781,6 +41856,10 @@
           {
             "path": "src/infrastructure/solavis-engine/shadows.ts",
             "sha256": "13ef415b92fe3d51dbc4eb61d789b0e3eb97470a0fdfdbdb98f91e19b7a4f950"
+          },
+          {
+            "path": "src/infrastructure/solavis-engine/showcase-materials.ts",
+            "sha256": "d5e729bb74a5fdc796d93674a94e41354d6cc332d3d4f9a361c70c2cc7976d99"
           },
           {
             "path": "src/infrastructure/solavis-engine/soft-toon.ts",
@@ -42192,7 +42271,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "cb68b1e400369f27cef26d998f0959fae61b641bba34c00d449691c3275c5475",
+      "sourceContractSha256": "66d2dd2865580a49f6acff504ccd5f6c7b89114b044d804f5a0b30b179ba9520",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
