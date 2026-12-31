@@ -11,10 +11,18 @@
  *  - 0 console errors, 0 page errors, 0 HTTP 4xx/5xx responses
  */
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openTerraConaAtlas3d } from './helpers/atlas-host';
 
 const HOST = process.env.SAGATREE_BROWSER_E2E_HOST === '1';
+
+async function waitPresetsDialogClosed(page: Page, dialog: Locator): Promise<void> {
+  await expect(dialog).toBeHidden({ timeout: 10_000 });
+  await expect(page.locator('[data-slot="dialog-overlay"]')).toHaveCount(0, { timeout: 10_000 });
+  await expect
+    .poll(() => page.evaluate(() => getComputedStyle(document.body).pointerEvents), { timeout: 5_000 })
+    .not.toBe('none');
+}
 
 test.describe.serial('CityBlueprintV1 — 2D Stadtplan, Split, Preset-Picker, Zero-Spoiler & SVG Export', () => {
   test.skip(!HOST, 'Requires SAGATREE_BROWSER_E2E_HOST=1');
@@ -99,6 +107,7 @@ test.describe.serial('CityBlueprintV1 — 2D Stadtplan, Split, Preset-Picker, Ze
     await expect(dialog.locator('[data-city-blueprint-preset-card]')).toHaveCount(23);
     await dialog.locator('[data-city-blueprint-preset-card="12-durgai"]').click();
     await expect(canvas).toHaveAttribute('data-city-blueprint-slug', '12-durgai', { timeout: 20_000 });
+    await waitPresetsDialogClosed(page, dialog);
 
     // Generate a custom world-agnostic procedural city
     await page.locator('[data-city-blueprint-open-presets]').first().click();
@@ -106,12 +115,14 @@ test.describe.serial('CityBlueprintV1 — 2D Stadtplan, Split, Preset-Picker, Ze
     await dialog.locator('[data-city-blueprint-custom-name]').fill('Eisenbrück');
     await dialog.locator('[data-city-blueprint-custom-generate]').click();
     await expect(canvas).toHaveAttribute('data-city-blueprint-slug', 'eisenbr-ck', { timeout: 10_000 });
+    await waitPresetsDialogClosed(page, dialog);
 
     // Switch back to Dornell for Zero-Spoiler, SVG export & +Haus snap tests
     await page.locator('[data-city-blueprint-open-presets]').first().click();
     await expect(dialog).toBeVisible({ timeout: 10_000 });
     await dialog.locator('[data-city-blueprint-preset-card="16-dornell"]').click();
     await expect(canvas).toHaveAttribute('data-city-blueprint-slug', '16-dornell', { timeout: 20_000 });
+    await waitPresetsDialogClosed(page, dialog);
 
     // 5) GM / Spieler Zero-Spoiler check
     const legend = page.locator('[data-city-blueprint-legend]').first();
