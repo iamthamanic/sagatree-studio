@@ -10,7 +10,7 @@ import { AvatarMeshyGeneratingOverlay } from '../avatar/AvatarMeshyGeneratingOve
 import { AvatarMeshyPanel } from '../avatar/AvatarMeshyPanel';
 import { AvatarModularGenerateProgress } from '../avatar/AvatarModularGenerateProgress';
 import { AvatarSourceSelector } from '../avatar/AvatarSourceSelector';
-import { AvatarSpeciesTemplatePicker } from '../avatar/AvatarSpeciesTemplatePicker';
+import { AlienBodyBaseSelector } from '../avatar/AlienBodyBaseSelector';
 import { HumanLiveActMeshVariantSelect } from '../avatar/HumanLiveActMeshVariantSelect';
 import { AvatarTraitPanels } from '../avatar/AvatarTraitPanels';
 import type { TraitGroupLoadState } from '../avatar/TraitCardPicker';
@@ -214,13 +214,13 @@ export function CharacterEditor() {
     headStyle, ears, hairStyle, hairColor, skinTone, clothing, accessory,
     portraitUrl, importedModelUrl, setImportedModelUrl, avatarSource, meshyUi, setMeshyUi,
     setSagaTreeDirty, avatarMorph, creatorStyle, handleCreatorStyleChange,
-    starterWardrobeIds, templateWarningsDe, modularGenerateResult, uploading,
+    starterWardrobeIds, avatarBodyFamily, templateWarningsDe, modularGenerateResult, uploading,
     portraitPreviewUrl, portraitIntakeStatus, portraitIntakeStatusLabelDe, portraitIntakeCanRetry,
     retryPortraitOptimize, abortPortraitOptimize, fileInputRef, avatarCanvasRef, portraitCaptureRef,
     currentAvatar, avatarForPersist, editorSurfaces, morphCapabilities, sourceCapabilitySummary,
-    appearanceEditable, selectedTemplateSpeciesId, effectiveTemplateSpeciesId,
+    appearanceEditable, effectiveTemplateSpeciesId,
     humanMeshVariant, setHumanMeshVariant, speciesFallbackNoticeDe,
-    applyImportOriginalKeep, applyBodyConversion, applySpeciesTemplate, applyAppearancePreset,
+    applyImportOriginalKeep, applyBodyConversion, applyAlienBodyFamily, applyAppearancePreset,
     requestAvatarSourceChange, handleMeshySuccess, handleMorphChange, handleFaceMorphPatch, handleBaseTraitChange,
     setHairColorDirty, setSkinToneDirty, commitFaceAnchors, hydrateAvatarFromAppearance,
     handleImageUpload, handleGeneratePortrait, handleAvatarRuntimeReady, handleAvatarRuntimeError,
@@ -760,15 +760,15 @@ export function CharacterEditor() {
               </div>
             ) : null}
             <AvatarSourceSelector value={avatarSource} capabilitySummary={sourceCapabilitySummary} disabled={saving} onSelect={requestAvatarSourceChange} />
-            {avatarSource === 'sagatree' ? (
-              <AvatarSpeciesTemplatePicker
-                selectedSpeciesId={selectedTemplateSpeciesId} onSelect={applySpeciesTemplate} disabled={saving} warningsDe={templateWarningsDe}
-                humanMeshSlot={showAvatarDevTools ? <HumanLiveActMeshVariantSelect value={humanMeshVariant} onChange={setHumanMeshVariant} disabled={saving} devToolsEnabled={showAvatarDevTools} /> : null}
-              />
-            ) : null}
+            {avatarSource === 'sagatree' && templateWarningsDe.length > 0 ? <ul className="space-y-1 rounded-md border border-accent/40 bg-accent/10 px-3 py-2 text-xs text-foreground" role="status" aria-live="polite" data-template-warnings="true">{templateWarningsDe.map((warning) => <li key={warning}>{warning}</li>)}</ul> : null}
             {avatarSource === 'import' ? <AvatarImportPanel characterId={savedCharacterId} onKeepOriginal={applyImportOriginalKeep} onConverted={applyBodyConversion} /> : null}
             {avatarSource === 'meshy' ? <AvatarMeshyPanel characterId={savedCharacterId} onJobChange={setMeshyUi} onSuccess={handleMeshySuccess} /> : null}
             {modularGenerateResult ? <AvatarModularGenerateProgress stages={modularGenerateResult.stages} headlineDe={modularGenerateResult.headlineDe} detailDe={modularGenerateResult.detailDe} /> : null}
+            {showAvatarDevTools && avatarSource === 'sagatree' && effectiveTemplateSpeciesId === 'human' ? (
+              <div className="rounded-md border border-border/80 bg-card/60 p-2.5" data-testid="human-mesh-variant-slot">
+                <HumanLiveActMeshVariantSelect value={humanMeshVariant} onChange={setHumanMeshVariant} disabled={saving} devToolsEnabled={showAvatarDevTools} />
+              </div>
+            ) : null}
             {showAvatarDevTools ? <BaseBodyMorphFixture /> : null}
             <CharacterStageStatsSummary
               showIdentityPills={Boolean(essence?.label || archetype?.label)} essenceProfile={essenceProfile} essenceLabel={essence?.label}
@@ -818,7 +818,7 @@ export function CharacterEditor() {
 
               <TabsContent value="info" className="space-y-6">
                 <div className="space-y-2"><Label id="species-label">{t('editors.character.speciesLabel')}</Label><SpeciesCarousel selectedRace={characterRace} onSelect={applyRacePreset} labelledBy="species-label" /></div>
-                <SpeciesTraitsPanel species={characterRace} traitInstances={speciesTraitInstances} speciesProfileName={speciesProfileName} speciesBodyDescription={speciesBodyDescription} validationAttempted={validationAttempted} onTraitInstancesChange={setSpeciesTraitInstances} onSpeciesProfileNameChange={setSpeciesProfileName} onSpeciesBodyDescriptionChange={setSpeciesBodyDescription} />
+                <SpeciesTraitsPanel species={characterRace} traitInstances={speciesTraitInstances} speciesProfileName={speciesProfileName} speciesBodyDescription={speciesBodyDescription} validationAttempted={validationAttempted} onTraitInstancesChange={setSpeciesTraitInstances} onSpeciesProfileNameChange={setSpeciesProfileName} onSpeciesBodyDescriptionChange={setSpeciesBodyDescription} alienBodyBaseSlot={characterRace === 'alien' && avatarSource === 'sagatree' ? <AlienBodyBaseSelector value={avatarBodyFamily ?? 'standard'} onChange={applyAlienBodyFamily} disabled={saving} /> : null} />
               </TabsContent>
 
               <TabsContent value="values" className="space-y-6">

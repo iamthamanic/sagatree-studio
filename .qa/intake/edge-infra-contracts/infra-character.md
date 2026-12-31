@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `5dcf528cd813bd3b98a36708dcff11cebc27e477cf13ee189f11cfee88014826`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `3feff9ba50e07d390df2389c07ff026b9b2ef7260f329beb7cc39f24bc94e287`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -17662,7 +17662,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/generation/types.ts` | `2ec5ffd3bd6cbbb70fe2073c1352745b18c14c34bb750308094908b71c5ec201` |
 | `src/domains/character/avatar/identity-transfer-v1.ts` | `c35cf3acf1c11934ba067d6fb65509bc71a40ce3a270299e1928f06264a321ab` |
 | `src/domains/character/avatar/import-original-flow-v1.ts` | `da4ad959cfab4ecbc6cab718ff582a37c5a828778aa8350a6f6d8e7c22c14e60` |
-| `src/domains/character/avatar/index.ts` | `83983b5b2e98ac4c147e4de9b81197ee81f9d9a0ebe2563ce1e5880fbabe64fd` |
+| `src/domains/character/avatar/index.ts` | `f7faa8053719861a6352d04afaac502ef7f0a1cd45e1a883f3eb13ecf85b9f40` |
 | `src/domains/character/avatar/inventory-avatar-bridge.ts` | `7eb5b722714fe3e3ed651ce13af6e59bfe16c31022c1e24b5021fa41ae647500` |
 | `src/domains/character/avatar/item-avatar-fit-defaults.ts` | `fc92309fabedece2358d84418e0e1782bbec44c876a60f5440dffa0f1bb8e1cc` |
 | `src/domains/character/avatar/liveact-golden-reference-avatar-v1.ts` | `e15fba59900d4225d2bd9db53e753eef9b6e12d1e0b7bcf287ce7d1967510566` |
@@ -17682,7 +17682,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/saga-human-canonical-v1.ts` | `49b2e32ee2d84739adea7c3709946b9110a9aa4508c4de5be8ced02c123cbf1d` |
 | `src/domains/character/avatar/shared-avatar-surface.ts` | `38389f5af9aa5640c970eea4814a095a88947ae0409f518fba1130df677bf876` |
 | `src/domains/character/avatar/skinned-wearable-plan.ts` | `97d99a7f7b1a026abcd7ac4ca25e656d2101ec6b61ca6cfa398e39bab7ffa028` |
-| `src/domains/character/avatar/species-template-ingress-v1.ts` | `7d23775f3ea96683f6f369e8d06e000d8df1f8811226eddc61642d6f2c5dd3cd` |
+| `src/domains/character/avatar/species-template-ingress-v1.ts` | `647c6b3d96756a7a800fc9d548cf3da4eddd88da669f8d1d73687564cfdd2710` |
 | `src/domains/character/avatar/species-template-models-v1.ts` | `56cf153be50c1a92ac8731695cf261a5d047350919ce1149dddebd3576480474` |
 | `src/domains/character/avatar/species-template-pack-v1.ts` | `e67e69b747215bc11b3a36239224f899e6033ae93cb09b8e098c5d3b6b18d2fb` |
 | `src/domains/character/avatar/starter-outfit-stats.ts` | `e10dd4a751eef283d5fa8f8c04baa996240b78be9b9c820048a79750fe79116f` |
