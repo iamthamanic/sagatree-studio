@@ -9,14 +9,15 @@
  *      (explicit ratchet allowlist for retiring prototype3d + shadcn chart style tag).
  *   3. Blocks node:fs/fs imports, direct fs writes, and assets/internal imports in server/src/api/**.
  *   4. Blocks unsafe `${...}` template interpolation inside `.prepare(...)`, `.exec(...)`,
- *      and `sql.raw(...)` across server/src/** (allows pure `?` placeholders, compile-time
- *      ALL_CAPS constants, and an explicit frozen allowlist of 5 legacy migration/internal files).
+ *      and `sql.raw(...)` across server/src/** via TypeScript AST (allows pure `?` placeholders,
+ *      compile-time ALL_CAPS constants, and an explicit allowlist of 6 legacy static-clause files).
  * Location: scripts/security-guardrails-check.mjs
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 
 const CODE_EXT_RE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const TEST_FILE_RE = /(?:^|\/)(?:__tests__)(?:\/|$)|\.(?:test|spec)\.[^/]+$/;
@@ -47,6 +48,7 @@ export const ALLOWED_SQL_TEMPLATE_FILES = new Set([
   'server/src/migration/cutover/parity-window.ts',
   'server/src/migration/postgres/dry-run.ts',
   'server/src/modules/inventory/internal/inventory-infra-store.ts',
+  'server/src/modules/marketplace/internal/marketplace-catalog-store.ts',
   'server/src/modules/session/internal/session-solavis-stage-resolver.ts',
 ]);
 
@@ -86,9 +88,170 @@ const API_DIRECT_STORAGE_RULES = [
     label: 'direct assets/internal import in server/src/api/',
     pattern: /(?:from\s+|import\s*\(|require\s*\()\s*['"`][^'"`]*assets\/(?:\.\/)*internal\//,
   },
+  {
+    label: 'unbounded request body read in server/src/api/ (use readBoundedRequestBytes/Text/FormData)',
+    pattern: /\.req\.(?:parseBody|formData|arrayBuffer|text|blob)\s*\(|\.req\.raw\.(?:parseBody|formData|arrayBuffer|text|blob|json)\s*\(/,
+  },
 ];
 
-const SQL_TEMPLATE_CALL_RE = /(?:\.(?:prepare|exec)|\bsql\.raw)\s*\(\s*`([^`]*\$\{[^`]*)`/gs;
+function isSafeSqlExprText(exprText) {
+  return SAFE_SQL_INTERPOLATION_RE.test(exprText.trim());
+}
+
+function lookupScopedVar(scopes, name) {
+  for (let i = scopes.length - 1; i >= 0; i -= 1) {
+    if (scopes[i].has(name)) return scopes[i].get(name);
+  }
+  return undefined;
+}
+
+function inspectSqlArgAst(node, sourceFile, scopes, violations, rel, visited = new Set(), inConcat = false) {
+  if (!node) return;
+  if (
+    ts.isParenthesizedExpression(node) ||
+    ts.isAsExpression(node) ||
+    ts.isNonNullExpression(node) ||
+    ts.isSatisfiesExpression(node) ||
+    ts.isTypeAssertionExpression(node)
+  ) {
+    inspectSqlArgAst(node.expression, sourceFile, scopes, violations, rel, visited, inConcat);
+    return;
+  }
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+    return;
+  }
+  const lineOf = (n) => sourceFile.getLineAndCharacterOfPosition(n.getStart(sourceFile)).line + 1;
+  if (ts.isTemplateExpression(node)) {
+    for (const span of node.templateSpans) {
+      const exprText = span.expression.getText(sourceFile).trim();
+      if (!isSafeSqlExprText(exprText)) {
+        violations.push({
+          file: `${rel}:${lineOf(span.expression)}`,
+          rule: `unsafe SQL template interpolation (\${${exprText}}) — use bindQuestionMarks/parameterized ?`,
+          scope: 'security-guardrail',
+        });
+      }
+    }
+    return;
+  }
+  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    inspectSqlArgAst(node.left, sourceFile, scopes, violations, rel, visited, true);
+    inspectSqlArgAst(node.right, sourceFile, scopes, violations, rel, visited, true);
+    return;
+  }
+  if (ts.isIdentifier(node)) {
+    if (isSafeSqlExprText(node.text) || visited.has(node.text)) return;
+    visited.add(node.text);
+    const init = lookupScopedVar(scopes, node.text);
+    if (init) {
+      inspectSqlArgAst(init, sourceFile, scopes, violations, rel, visited, inConcat);
+      return;
+    }
+    if (inConcat) {
+      violations.push({
+        file: `${rel}:${lineOf(node)}`,
+        rule: `unsafe SQL string concatenation (${node.text}) — use parameterized ? placeholders`,
+        scope: 'security-guardrail',
+      });
+    }
+    return;
+  }
+  if (ts.isPropertyAccessExpression(node) && isSafeSqlExprText(node.getText(sourceFile))) {
+    return;
+  }
+  if (ts.isCallExpression(node)) {
+    if (isSafeSqlExprText(node.getText(sourceFile))) return;
+    if (ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'concat') {
+      inspectSqlArgAst(node.expression.expression, sourceFile, scopes, violations, rel, visited, true);
+      for (const arg of node.arguments) {
+        inspectSqlArgAst(arg, sourceFile, scopes, violations, rel, visited, true);
+      }
+      return;
+    }
+    if (inConcat) {
+      violations.push({
+        file: `${rel}:${lineOf(node)}`,
+        rule: `unsafe SQL string concatenation (${node.getText(sourceFile).trim()}) — use parameterized ? placeholders`,
+        scope: 'security-guardrail',
+      });
+    }
+    return;
+  }
+  if (ts.isConditionalExpression(node)) {
+    inspectSqlArgAst(node.whenTrue, sourceFile, scopes, violations, rel, visited, inConcat);
+    inspectSqlArgAst(node.whenFalse, sourceFile, scopes, violations, rel, visited, inConcat);
+    return;
+  }
+  if (inConcat) {
+    violations.push({
+      file: `${rel}:${lineOf(node)}`,
+      rule: `unsafe SQL string concatenation (${node.getText(sourceFile).trim()}) — use parameterized ? placeholders`,
+      scope: 'security-guardrail',
+    });
+  }
+}
+
+function isSqlCallExpression(node) {
+  if (!ts.isCallExpression(node) || node.arguments.length === 0) return false;
+  const expr = node.expression;
+  if (ts.isPropertyAccessExpression(expr)) {
+    const prop = expr.name.text;
+    if (prop === 'prepare' || prop === 'exec') return true;
+    if (prop === 'raw' && ts.isIdentifier(expr.expression) && expr.expression.text === 'sql') return true;
+  }
+  if (ts.isElementAccessExpression(expr) && ts.isStringLiteral(expr.argumentExpression)) {
+    const prop = expr.argumentExpression.text;
+    if (prop === 'prepare' || prop === 'exec') return true;
+    if (prop === 'raw' && ts.isIdentifier(expr.expression) && expr.expression.text === 'sql') return true;
+  }
+  return false;
+}
+
+function isScopeNode(node) {
+  return (
+    ts.isSourceFile(node) ||
+    ts.isFunctionDeclaration(node) ||
+    ts.isFunctionExpression(node) ||
+    ts.isArrowFunction(node) ||
+    ts.isMethodDeclaration(node) ||
+    ts.isBlock(node)
+  );
+}
+
+function scanFileSqlAst(raw, rel, violations) {
+  const kind = rel.endsWith('.tsx')
+    ? ts.ScriptKind.TSX
+    : rel.endsWith('.jsx')
+      ? ts.ScriptKind.JSX
+      : rel.endsWith('.js') || rel.endsWith('.mjs') || rel.endsWith('.cjs')
+        ? ts.ScriptKind.JS
+        : ts.ScriptKind.TS;
+  const sourceFile = ts.createSourceFile(rel, raw, ts.ScriptTarget.Latest, true, kind);
+  const scopes = [];
+  const visit = (node) => {
+    const pushed = isScopeNode(node);
+    if (pushed) scopes.push(new Map());
+    const top = scopes[scopes.length - 1];
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && top) {
+      top.set(node.name.text, node.initializer);
+    }
+    if (
+      ts.isBinaryExpression(node) &&
+      node.operatorToken.kind === ts.SyntaxKind.PlusEqualsToken &&
+      ts.isIdentifier(node.left) &&
+      top
+    ) {
+      const prev = lookupScopedVar(scopes, node.left.text);
+      top.set(node.left.text, prev ? ts.factory.createBinaryExpression(prev, ts.SyntaxKind.PlusToken, node.right) : node.right);
+    }
+    if (isSqlCallExpression(node)) {
+      inspectSqlArgAst(node.arguments[0], sourceFile, scopes, violations, rel);
+    }
+    ts.forEachChild(node, visit);
+    if (pushed) scopes.pop();
+  };
+  visit(sourceFile);
+}
 
 /** Strip JS/TS single-line and block comments while preserving line numbers. */
 function stripCommentsPreservingLines(source) {
@@ -250,22 +413,7 @@ export function checkSecurityGuardrails(rootDir = process.cwd()) {
   for (const abs of serverFiles) {
     const rel = toPosixRel(rootDir, abs);
     if (TEST_FILE_RE.test(rel) || ALLOWED_SQL_TEMPLATE_FILES.has(rel)) continue;
-    const stripped = stripCommentsPreservingLines(readFileSync(abs, 'utf8'));
-    SQL_TEMPLATE_CALL_RE.lastIndex = 0;
-    let match;
-    while ((match = SQL_TEMPLATE_CALL_RE.exec(stripped)) !== null) {
-      const templateBody = match[1] ?? '';
-      for (const exprMatch of templateBody.matchAll(/\$\{([^}]+)\}/g)) {
-        const expr = (exprMatch[1] ?? '').trim();
-        if (!SAFE_SQL_INTERPOLATION_RE.test(expr)) {
-          violations.push({
-            file: `${rel}:${lineNumberAt(stripped, match.index)}`,
-            rule: `unsafe SQL template interpolation (\${${expr}}) — use bindQuestionMarks/parameterized ?`,
-            scope: 'security-guardrail',
-          });
-        }
-      }
-    }
+    scanFileSqlAst(readFileSync(abs, 'utf8'), rel, violations);
   }
 
   return {

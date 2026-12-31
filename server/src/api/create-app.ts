@@ -27,6 +27,7 @@ import type { SagaInfraPorts } from '../application/saga-infra/index.ts';
 import type { AssetPorts } from '../assets/index.ts';
 import type { LobbyReadyHub, RealtimeSessionRooms, RuntimeStreamHub } from '../realtime/index.ts';
 import { actorToWhoamiDto } from '../auth/session.ts';
+import type { AuthRateLimitStore } from '../auth/index.ts';
 import { authDenyStatus, transportStatus } from './errors.ts';
 import { mountAiHttpRoutes } from './ai-routes.ts';
 import { mountAssetHttpRoutes } from './asset-routes.ts';
@@ -118,6 +119,8 @@ export type HostApiDeps = {
   readonly sessionInfra?: SessionInfraPorts | null;
   /** FE-HOST-04 project / saga overview product HTTP. */
   readonly projectInfra?: ProjectInfraPorts | null;
+  /** Persistent SQLite rate-limit store reused by HTTP routes (#1546). */
+  readonly rateLimitStore?: AuthRateLimitStore | null;
   /** FE-HOST-13 saga-definition authoring HTTP. */
   readonly sagaInfra?: SagaInfraPorts | null;
   /** FE-HOST-06 local assets publish/get. */
@@ -592,6 +595,7 @@ export function createHostApi(deps: HostApiDeps): Hono {
     project: deps.project,
     world: deps.world,
     look: deps.look,
+    rateLimitStore: deps.rateLimitStore,
   });
 
   mountAssetHttpRoutes(app, {

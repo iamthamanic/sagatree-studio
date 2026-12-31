@@ -9,7 +9,16 @@ import type { Hono } from 'hono';
 import type { Actor, IdentityPorts } from '../modules/identity/index.ts';
 import type { AssetPorts } from '../assets/index.ts';
 import { DEFAULT_ASSET_MAX_BYTES } from '../assets/index.ts';
+import {
+  readBoundedFormData,
+  readBoundedRequestBytes,
+  readBoundedRequestText,
+  type BoundedBodyRequest,
+} from '../http/request-security.ts';
 import { authDenyStatus } from './errors.ts';
+
+const ASSET_MULTIPART_MAX_BYTES = DEFAULT_ASSET_MAX_BYTES + 1024 * 1024;
+const ASSET_JSON_MAX_BYTES = Math.ceil((DEFAULT_ASSET_MAX_BYTES * 4) / 3) + 64 * 1024;
 
 export type AssetHttpDeps = {
   readonly identity: IdentityPorts;
@@ -144,56 +153,65 @@ function decodeBase64Bytes(value: string): Uint8Array | null {
 }
 
 async function readPublishBytes(
-  c: { req: { header: (name: string) => string | undefined; parseBody: () => Promise<Record<string, unknown>>; json: () => Promise<unknown>; arrayBuffer: () => Promise<ArrayBuffer> } },
+  c: { req: BoundedBodyRequest },
 ): Promise<
   | { ok: true; bytes: Uint8Array; contentType: string; purpose: string | null; assetId: string | null }
   | { ok: false; status: number; error: string }
 > {
   const contentTypeHeader = (c.req.header('content-type') ?? '').toLowerCase();
-  const declaredLen = c.req.header('content-length');
-  if (declaredLen && /^\d+$/.test(declaredLen.trim())) {
-    const n = Number.parseInt(declaredLen.trim(), 10);
-    // Allow base64 + multipart envelope overhead over the 16 MiB store cap, but block huge bodies early.
-    if (Number.isFinite(n) && n > DEFAULT_ASSET_MAX_BYTES * 2) {
-      return { ok: false, status: 413, error: 'bytes-too-large' };
-    }
-  }
 
   if (contentTypeHeader.includes('multipart/form-data')) {
-    let body: Record<string, unknown>;
-    try {
-      body = await c.req.parseBody();
-    } catch {
-      return { ok: false, status: 400, error: 'invalid-multipart' };
+    const bounded = await readBoundedFormData(c.req, ASSET_MULTIPART_MAX_BYTES, 'bytes-too-large');
+    if (!bounded.ok) {
+      return {
+        ok: false,
+        status: bounded.status,
+        error: bounded.status === 413 ? 'bytes-too-large' : 'invalid-multipart',
+      };
     }
-    const file = body.file ?? body.bytes ?? body.asset;
+    const form = bounded.formData;
+    const file = form.get('file') ?? form.get('bytes') ?? form.get('asset');
     if (!file || typeof file !== 'object' || !('arrayBuffer' in file)) {
       return { ok: false, status: 400, error: 'missing-file' };
     }
     const blob = file as File;
     const bytes = new Uint8Array(await blob.arrayBuffer());
     if (bytes.byteLength === 0) return { ok: false, status: 400, error: 'empty-bytes' };
+    if (bytes.byteLength > DEFAULT_ASSET_MAX_BYTES) {
+      return { ok: false, status: 413, error: 'bytes-too-large' };
+    }
+    const rawContentType = form.get('contentType');
     const declared =
       typeof blob.type === 'string' && blob.type.trim().length > 0
         ? blob.type.split(';', 1)[0]!.trim().toLowerCase()
-        : typeof body.contentType === 'string' && body.contentType.trim().length > 0
-          ? body.contentType.split(';', 1)[0]!.trim().toLowerCase()
+        : typeof rawContentType === 'string' && rawContentType.trim().length > 0
+          ? rawContentType.split(';', 1)[0]!.trim().toLowerCase()
           : 'application/octet-stream';
+    const rawPurpose = form.get('purpose');
     const purpose =
-      typeof body.purpose === 'string' && body.purpose.trim().length > 0
-        ? body.purpose.trim()
+      typeof rawPurpose === 'string' && rawPurpose.trim().length > 0
+        ? rawPurpose.trim()
         : null;
+    const rawAssetId = form.get('assetId');
     const assetId =
-      typeof body.assetId === 'string' && body.assetId.trim().length > 0
-        ? body.assetId.trim()
+      typeof rawAssetId === 'string' && rawAssetId.trim().length > 0
+        ? rawAssetId.trim()
         : null;
     return { ok: true, bytes, contentType: declared, purpose, assetId };
   }
 
   if (contentTypeHeader.includes('application/json')) {
+    const bounded = await readBoundedRequestText(c.req, ASSET_JSON_MAX_BYTES, 'bytes-too-large');
+    if (!bounded.ok) {
+      return {
+        ok: false,
+        status: bounded.status,
+        error: bounded.status === 413 ? 'bytes-too-large' : 'invalid-json',
+      };
+    }
     let parsed: unknown;
     try {
-      parsed = await c.req.json();
+      parsed = JSON.parse(bounded.text);
     } catch {
       return { ok: false, status: 400, error: 'invalid-json' };
     }
@@ -210,6 +228,9 @@ async function readPublishBytes(
     if (!b64) return { ok: false, status: 400, error: 'missing-bytes' };
     const bytes = decodeBase64Bytes(b64);
     if (!bytes) return { ok: false, status: 400, error: 'invalid-bytes' };
+    if (bytes.byteLength > DEFAULT_ASSET_MAX_BYTES) {
+      return { ok: false, status: 413, error: 'bytes-too-large' };
+    }
     const declared =
       typeof record.contentType === 'string' && record.contentType.trim().length > 0
         ? record.contentType.split(';', 1)[0]!.trim().toLowerCase()
@@ -225,17 +246,19 @@ async function readPublishBytes(
     return { ok: true, bytes, contentType: declared, purpose, assetId };
   }
 
-  // Raw body with Content-Type (optional fallback for tests).
-  try {
-    const buf = await c.req.arrayBuffer();
-    const bytes = new Uint8Array(buf);
-    if (bytes.byteLength === 0) return { ok: false, status: 400, error: 'empty-bytes' };
-    const declared =
-      contentTypeHeader.split(';')[0]?.trim() || 'application/octet-stream';
-    return { ok: true, bytes, contentType: declared, purpose: null, assetId: null };
-  } catch {
-    return { ok: false, status: 400, error: 'invalid-body' };
+  // Raw binary upload with stream-enforced byte cap (works without Content-Length).
+  const bounded = await readBoundedRequestBytes(c.req, DEFAULT_ASSET_MAX_BYTES, 'bytes-too-large');
+  if (!bounded.ok) {
+    return {
+      ok: false,
+      status: bounded.status,
+      error: bounded.status === 413 ? 'bytes-too-large' : 'invalid-body',
+    };
   }
+  if (bounded.bytes.byteLength === 0) return { ok: false, status: 400, error: 'empty-bytes' };
+  const declared =
+    contentTypeHeader.split(';')[0]?.trim() || 'application/octet-stream';
+  return { ok: true, bytes: bounded.bytes, contentType: declared, purpose: null, assetId: null };
 }
 
 /**
