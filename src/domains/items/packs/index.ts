@@ -14,6 +14,11 @@ import {
 import { CONTEXT_PACKS } from './context-packs';
 import { FANTASY_BASIC_DEFINITIONS, FANTASY_BASIC_PACK } from './fantasy-basic';
 import { SCIFI_BASIC_DEFINITIONS, SCIFI_BASIC_PACK } from './scifi-basic';
+import {
+  TERRA_CONA_STARTER_DEFINITIONS,
+  TERRA_CONA_STARTER_PACK,
+  TERRA_CONA_STARTER_PACK_ID,
+} from './terra-cona-starter';
 
 export { builtinDefinitionIdToIconKey } from './build-standard-item';
 
@@ -32,17 +37,19 @@ export const BASE_PACKS: readonly ItemPack[] = Object.freeze([
   CONTEMPORARY_BASIC_PACK,
 ]);
 
-/** All packs (base + context). */
+/** All packs (base + starter + context). */
 export const ALL_ITEM_PACKS: readonly ItemPack[] = Object.freeze([
   ...BASE_PACKS,
+  TERRA_CONA_STARTER_PACK,
   ...CONTEXT_PACKS,
 ]);
 
-/** All builtin-standard definitions from the three base packs (120). */
+/** All builtin-standard definitions from the three base packs (120) + Terra Cona starter (26). */
 export const BUILTIN_STANDARD_DEFINITIONS: readonly ItemDefinition[] = Object.freeze([
   ...FANTASY_BASIC_DEFINITIONS,
   ...SCIFI_BASIC_DEFINITIONS,
   ...CONTEMPORARY_BASIC_DEFINITIONS,
+  ...TERRA_CONA_STARTER_DEFINITIONS,
 ]);
 
 const DEFINITION_BY_ID: ReadonlyMap<string, ItemDefinition> = new Map(
@@ -161,4 +168,7 @@ export {
   FANTASY_BASIC_PACK,
   SCIFI_BASIC_DEFINITIONS,
   SCIFI_BASIC_PACK,
+  TERRA_CONA_STARTER_DEFINITIONS,
+  TERRA_CONA_STARTER_PACK,
+  TERRA_CONA_STARTER_PACK_ID,
 };
