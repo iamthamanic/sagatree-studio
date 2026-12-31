@@ -34,7 +34,7 @@ export function projectCityBlueprintForViewer(
     : bp.landmarks.map((lm) => ({ ...lm }));
 
   const lots = options.isPlayerView
-    ? bp.lots.filter((lot) => lot.gmOnly !== true).map((lot) => ({ ...lot }))
+    ? bp.lots.filter((lot) => lot.gmOnly !== true && lot.role !== 'secret').map((lot) => ({ ...lot }))
     : bp.lots.map((lot) => ({ ...lot }));
 
   return {

@@ -40579,6 +40579,9 @@
         "src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts",
         "src/infrastructure/world/atlas-three/atlas-three-city-ground-palettes.ts",
         "src/infrastructure/world/atlas-three/atlas-three-city-ground-streets.ts",
+        "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+        "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+        "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
         "src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts",
         "src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts",
         "src/infrastructure/world/atlas-three/atlas-three-gizmo.ts",
@@ -41143,6 +41146,10 @@
             "sha256": "9a9f41ab38cd303d477b3f8125e0ab29c898429c8112b9a49dadb0796bda0c72"
           },
           {
+            "path": "src/domains/world/city-blueprint/city-3d-compiler.ts",
+            "sha256": "f365622771502ffecfab18d00da3194bf5bfdafeafc53f49ea54ed05538ba71b"
+          },
+          {
             "path": "src/domains/world/city-blueprint/city-placement-rules.ts",
             "sha256": "a751d98b24a8756300d8f148081ad6dd4298af56675934994f7d83d5f6d56bcf"
           },
@@ -41152,11 +41159,11 @@
           },
           {
             "path": "src/domains/world/city-blueprint/index.ts",
-            "sha256": "40e4da198f461d653c7d0d88b8564cd7521d81a863ce7e026f5fb33ff661e846"
+            "sha256": "0a5bb9ba12986e046e2148895a0b3c60b6344068311e45690efb941b0a5b99d8"
           },
           {
             "path": "src/domains/world/city-blueprint/projection.ts",
-            "sha256": "29509db0227f574b88b7a2dc09f4567deb6c7d149963779f78206c5c885d77e8"
+            "sha256": "ba842bd7d8b8506c807eeb756c892e0b4fca5002232e9321fb08c958ceea76a1"
           },
           {
             "path": "src/domains/world/city-blueprint/types.ts",
@@ -41264,7 +41271,7 @@
           },
           {
             "path": "src/domains/world/terra-cona/index.ts",
-            "sha256": "5d293c53aac9fe53ed3a93a000523142b4b652a88f6a8879f966f7b0ad98d6c9"
+            "sha256": "1e0c28468a123f0480ede42cafcb3f2e139743152bb6272040e1aae6539a51fd"
           },
           {
             "path": "src/domains/world/terra-cona/role-placement.ts",
@@ -41289,6 +41296,10 @@
           {
             "path": "src/domains/world/terra-cona/terra-cona-cartography-lod.ts",
             "sha256": "6afa30bfc94bdb27a2c6d85ab65c569407925aea9fac93d9ec6c8a785f6c9f23"
+          },
+          {
+            "path": "src/domains/world/terra-cona/terra-cona-city-3d-assets.ts",
+            "sha256": "824d255de7087811d1d404ee90e2dae621f0ff151e7661e7be523eaf18ae4c53"
           },
           {
             "path": "src/domains/world/terra-cona/terra-cona-city-blueprint-places-data.ts",
@@ -41643,6 +41654,18 @@
             "sha256": "9311bcf0c1a37c4faa2ab1fea81ce44be68ea9dac3680e613b265f0702d0d099"
           },
           {
+            "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+            "sha256": "d74dc5ddb53cde1ce578e8e472300560c21527dd2ba1f13e249f26281287ed16"
+          },
+          {
+            "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+            "sha256": "77a7103cf1fb68902aa994a269be228101b02bf46d03310bf5ed0739da4d7a77"
+          },
+          {
+            "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+            "sha256": "815af7c88450467b06324cea61694810eada7221c84d7a026c8cc4601f5dcdf1"
+          },
+          {
             "path": "src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts",
             "sha256": "ef6d75f1a280982e97864b341ef7f520136660109a8953b6e5897f77899d9269"
           },
@@ -41880,7 +41903,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/index.ts",
-            "sha256": "6507690637811aead5f87d262d6e000333448032f0ee40fa4c7f910568800319"
+            "sha256": "11bde234f21ea9d5e07861f3d14d25eeff0c08ecaf512aa0b2f2bba7811a08e3"
           },
           {
             "path": "src/infrastructure/world/atlas-three/pbr-textures.ts",
@@ -41932,7 +41955,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "0d2630f9f12877879f922c8b33fc3e15a357d10bdc3ab772ebaad1264e8d2e59",
+      "sourceContractSha256": "ccabbfc333a1770c9df80c5c463a9dbf888589c99a2d929dfcd6d35ee89845d2",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -42893,6 +42916,234 @@
           "line": 446,
           "endLine": 475,
           "name": "mountCityFoundationPlinths"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+          "line": 91,
+          "endLine": 95,
+          "name": "createConfiguredLoader"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+          "line": 97,
+          "endLine": 178,
+          "name": "loadUnitAsset"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+          "line": 180,
+          "endLine": 187,
+          "name": "disposeUnitAsset"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+          "line": 195,
+          "endLine": 220,
+          "name": "get"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+          "line": 222,
+          "endLine": 227,
+          "name": "dispose"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+          "line": 230,
+          "endLine": 263,
+          "name": "buildHitRecord"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+          "line": 265,
+          "endLine": 295,
+          "name": "buildLotHitRecord"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+          "line": 297,
+          "endLine": 610,
+          "name": "mountCompiledCityAssets"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+          "line": 216,
+          "endLine": 243,
+          "name": "setPreset"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+          "line": 245,
+          "endLine": 294,
+          "name": "loadBlueprint"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+          "line": 296,
+          "endLine": 326,
+          "name": "setCameraPreset"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+          "line": 328,
+          "endLine": 352,
+          "name": "setCameraAngles"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+          "line": 354,
+          "endLine": 364,
+          "name": "focusBlueprintPoint"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+          "line": 366,
+          "endLine": 390,
+          "name": "getStats"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+          "line": 392,
+          "endLine": 408,
+          "name": "resize"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+          "line": 472,
+          "endLine": 542,
+          "name": "tick"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+          "line": 547,
+          "endLine": 553,
+          "name": "onPointerDown"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+          "line": 554,
+          "endLine": 574,
+          "name": "onPointerMove"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+          "line": 575,
+          "endLine": 581,
+          "name": "onPointerUp"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+          "line": 582,
+          "endLine": 587,
+          "name": "onPointerCancel"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+          "line": 588,
+          "endLine": 591,
+          "name": "onBlur"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+          "line": 592,
+          "endLine": 597,
+          "name": "onWheel"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+          "line": 598,
+          "endLine": 598,
+          "name": "onCtxMenu"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+          "line": 600,
+          "endLine": 615,
+          "name": "onKeyDown"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+          "line": 616,
+          "endLine": 616,
+          "name": "onKeyUp"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+          "line": 656,
+          "endLine": 669,
+          "name": "dispose"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+          "line": 32,
+          "endLine": 54,
+          "name": "createMicroNoiseTexture"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+          "line": 56,
+          "endLine": 92,
+          "name": "createWaterRippleNormalTexture"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+          "line": 94,
+          "endLine": 154,
+          "name": "createWaterDepthColorTexture"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+          "line": 156,
+          "endLine": 221,
+          "name": "buildTerrainGeometry"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+          "line": 223,
+          "endLine": 272,
+          "name": "buildPlazaGeometry"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+          "line": 236,
+          "endLine": 243,
+          "name": "push"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+          "line": 274,
+          "endLine": 316,
+          "name": "buildQuayWallsGeometry"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+          "line": 280,
+          "endLine": 291,
+          "name": "pushQuad"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+          "line": 318,
+          "endLine": 348,
+          "name": "createMasonryCurtainGeometry"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+          "line": 350,
+          "endLine": 440,
+          "name": "buildCityWallsGroup"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+          "line": 442,
+          "endLine": 447,
+          "name": "wallColorForStyle"
+        },
+        {
+          "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+          "line": 449,
+          "endLine": 621,
+          "name": "buildCompiledCityTerrainGroup"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts",

@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  ArrowLeft, ArrowRight, Compass, DownloadSimple, Eye, EyeSlash,
+  ArrowLeft, ArrowRight, Buildings, Compass, DownloadSimple, Eye, EyeSlash,
   GridFour, HouseLine, MapPin, SlidersHorizontal,
 } from '@phosphor-icons/react';
 import {
@@ -42,18 +42,12 @@ export function CityBlueprintPanel(props: {
   readonly onEditedBySlugChange?: (updater: (prev: Record<string, CityBlueprintV1>) => Record<string, CityBlueprintV1>) => void;
   readonly toolbarLead?: ReactNode;
   readonly onActiveSlugChange?: (slug: string) => void;
+  readonly onOpen3dCity?: (slug: string) => void;
   readonly onEnterTerraConaBuilding?: (hit: TerraConaBuildingPickHit) => void;
 }) {
   const {
-    initialSlug = '16-dornell',
-    originWorld = 'Terra Cona',
-    canEdit,
-    forcedPlayerView,
-    compact = false,
-    editedBySlug: controlledEdits,
-    onEditedBySlugChange,
-    toolbarLead,
-    onActiveSlugChange,
+    initialSlug = '16-dornell', originWorld = 'Terra Cona', canEdit, forcedPlayerView, compact = false,
+    editedBySlug: controlledEdits, onEditedBySlugChange, toolbarLead, onActiveSlugChange, onOpen3dCity,
     onEnterTerraConaBuilding,
   } = props;
   const { t } = useLocale();
@@ -127,6 +121,23 @@ export function CityBlueprintPanel(props: {
     [forcedPlayerView],
   );
 
+  const applyLocalBlueprint = useCallback((bp: CityBlueprintV1, slug: string, nextRealmSlug?: string) => {
+    setBaseBp(bp);
+    setActiveSlug(slug);
+    if (nextRealmSlug) setRealmSlug(nextRealmSlug);
+    setSelection(null);
+    setLastSnapText(null);
+    const half = Math.round((bp.bounds.width || 1000) * 0.5);
+    setHoverCoord({ x: half, y: half });
+  }, []);
+
+  const findPlace = (list: readonly CityBlueprintCapitalIndexEntry[], slug: string, fallback = false) => {
+    const cap = list.find((c) => c.slug === slug) ?? list.find((c) => c.settlements?.some((s) => s.slug === slug)) ?? (fallback ? list.find((c) => c.slug === '16-dornell') ?? list[0] : undefined);
+    if (!cap) return null;
+    const sett = cap.settlements?.find((s) => s.slug === slug);
+    return { cap, file: sett ? sett.file : cap.file, slug: sett ? sett.slug : cap.slug };
+  };
+
   useEffect(() => {
     const ac = new AbortController();
     const targetSlug = bootSlugRef.current;
@@ -136,23 +147,9 @@ export function CityBlueprintPanel(props: {
         if (ac.signal.aborted) return;
         setCapitals(cat.cities);
         const existingCustom = editedBySlugRef.current[targetSlug];
-        if (existingCustom) {
-          setBaseBp(existingCustom);
-          setActiveSlug(targetSlug);
-          if (existingCustom.realmSlug) setRealmSlug(existingCustom.realmSlug);
-          const half = Math.round((existingCustom.bounds.width || 1000) * 0.5);
-          setHoverCoord({ x: half, y: half });
-          setLoading(false);
-          return;
-        }
-        const cap =
-          cat.cities.find((c) => c.slug === targetSlug) ??
-          cat.cities.find((c) => c.settlements?.some((s) => s.slug === targetSlug)) ??
-          cat.cities.find((c) => c.slug === '16-dornell') ??
-          cat.cities[0];
-        if (!cap) return;
-        const sett = cap.settlements?.find((s) => s.slug === targetSlug);
-        loadPlace(sett ? sett.file : cap.file, sett ? sett.slug : cap.slug, cap.slug, ac.signal);
+        if (existingCustom) { applyLocalBlueprint(existingCustom, targetSlug, existingCustom.realmSlug); setLoading(false); return; }
+        const hit = findPlace(cat.cities, targetSlug, true);
+        if (hit) loadPlace(hit.file, hit.slug, hit.cap.slug, ac.signal);
       })
       .catch((err: unknown) => {
         if (ac.signal.aborted) return;
@@ -160,7 +157,19 @@ export function CityBlueprintPanel(props: {
         setLoading(false);
       });
     return () => { ac.abort(); activeLoadAcRef.current?.abort(); };
-  }, [forcedPlayerView, loadPlace]);
+  }, [applyLocalBlueprint, forcedPlayerView, loadPlace]);
+
+  // Keep Split 2D panel synced when initialSlug prop actually changes (never override modal-internal switching).
+  const prevInitialSlugRef = useRef(initialSlug);
+  useEffect(() => {
+    if (prevInitialSlugRef.current === initialSlug) return;
+    prevInitialSlugRef.current = initialSlug;
+    if (!initialSlug || initialSlug === activeSlug || capitals.length === 0) return;
+    const edited = editedBySlugRef.current[initialSlug];
+    if (edited) { applyLocalBlueprint(edited, initialSlug, edited.realmSlug); return; }
+    const hit = findPlace(capitals, initialSlug);
+    if (hit) loadPlace(hit.file, hit.slug, hit.cap.slug);
+  }, [initialSlug, activeSlug, capitals, applyLocalBlueprint, loadPlace]);
 
   const rawActiveBp = editedBySlug[activeSlug] ?? baseBp;
   const visibleBp = useMemo(
@@ -180,18 +189,9 @@ export function CityBlueprintPanel(props: {
     }
   }, [effectivePlayerView, selection, visibleBp]);
 
-  const activeRealmCap = useMemo(
-    () => capitals.find((c) => c.slug === realmSlug) ?? capitals[0] ?? null,
-    [capitals, realmSlug],
-  );
-  const mediumSetts = useMemo(
-    () => (activeRealmCap?.settlements ?? []).filter((s) => s.tier === 'medium'),
-    [activeRealmCap],
-  );
-  const smallSetts = useMemo(
-    () => (activeRealmCap?.settlements ?? []).filter((s) => s.tier === 'small'),
-    [activeRealmCap],
-  );
+  const activeRealmCap = useMemo(() => capitals.find((c) => c.slug === realmSlug) ?? capitals[0] ?? null, [capitals, realmSlug]);
+  const mediumSetts = useMemo(() => (activeRealmCap?.settlements ?? []).filter((s) => s.tier === 'medium'), [activeRealmCap]);
+  const smallSetts = useMemo(() => (activeRealmCap?.settlements ?? []).filter((s) => s.tier === 'small'), [activeRealmCap]);
 
   const stepCapital = (delta: -1 | 1) => {
     if (capitals.length === 0) return;
@@ -283,6 +283,12 @@ export function CityBlueprintPanel(props: {
             <GridFour className="size-4" aria-hidden />
             {t('editors.atlas.cityBlueprint.presetsButton')}
           </Button>
+          {onOpen3dCity ? (
+            <Button type="button" variant="default" data-city-blueprint-open-3d-city className="min-h-11 gap-1 px-2.5 text-xs font-semibold" onClick={() => onOpen3dCity(activeSlug)}>
+              <Buildings className="size-4" aria-hidden />
+              {t('editors.atlas.open3dCity')}
+            </Button>
+          ) : null}
         </div>
 
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
@@ -347,16 +353,8 @@ export function CityBlueprintPanel(props: {
           </div>
 
           <Button
-            type="button"
-            variant="outline"
-            data-city-blueprint-export-svg
-            disabled={!visibleBp}
-            className="min-h-11 gap-1 px-2.5 text-xs"
-            onClick={() => {
-              if (visibleBp) {
-                downloadCityBlueprintSvg(visibleBp, { theme: mapTheme, isPlayerView: effectivePlayerView, layers });
-              }
-            }}
+            type="button" variant="outline" data-city-blueprint-export-svg disabled={!visibleBp} className="min-h-11 gap-1 px-2.5 text-xs"
+            onClick={() => { if (visibleBp) downloadCityBlueprintSvg(visibleBp, { theme: mapTheme, isPlayerView: effectivePlayerView, layers }); }}
           >
             <DownloadSimple className="size-4" aria-hidden />
             {t('editors.atlas.cityBlueprint.exportSvg')}
@@ -462,23 +460,13 @@ export function CityBlueprintPanel(props: {
       </div>
 
       <CityBlueprintPresetPicker
-        open={presetsOpen}
-        onOpenChange={setPresetsOpen}
-        activeSlug={activeSlug}
-        originWorld={originWorld}
-        isPlayerView={effectivePlayerView}
-        canCreateCustom={canEdit && !effectivePlayerView}
+        open={presetsOpen} onOpenChange={setPresetsOpen} activeSlug={activeSlug} originWorld={originWorld}
+        isPlayerView={effectivePlayerView} canCreateCustom={canEdit && !effectivePlayerView}
         onSelectTemplate={(entry) => loadPlace(entry.file, entry.slug, entry.realmSlug)}
         onCreateFromBlueprint={(bp) => {
-          activeLoadAcRef.current?.abort();
-          setBaseBp(bp);
-          setActiveSlug(bp.slug);
+          activeLoadAcRef.current?.abort(); applyLocalBlueprint(bp, bp.slug);
           updateEditedBySlug((prev) => ({ ...prev, [bp.slug]: bp }));
-          setSelection(null);
-          setLastSnapText(null);
-          setLoading(false);
-          setErrorMsg(null);
-          setResetSignal((n) => n + 1);
+          setLoading(false); setErrorMsg(null); setResetSignal((n) => n + 1);
           onActiveSlugChangeRef.current?.(bp.slug);
         }}
       />

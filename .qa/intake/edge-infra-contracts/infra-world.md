@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `0d2630f9f12877879f922c8b33fc3e15a357d10bdc3ab772ebaad1264e8d2e59`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `ccabbfc333a1770c9df80c5c463a9dbf888589c99a2d929dfcd6d35ee89845d2`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -4181,6 +4181,1219 @@ export function mountCityFoundationPlinths(args: {
   mesh.computeBoundingSphere();
   group.add(mesh);
   return mesh;
+}
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts:65
+
+```ts
+export type City3dHitRecord = {
+  readonly kind: 'landmark' | 'lot' | 'bridge';
+  readonly hit: TerraConaBuildingPickHit;
+};
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts:70
+
+```ts
+export type MountedCity3dAssets = {
+  readonly group: THREE.Group;
+  readonly pickableMeshes: THREE.InstancedMesh[];
+  readonly bridgesPlaced: number;
+  readonly landmarksPlaced: number;
+  readonly lotsPlaced: number;
+  readonly treesPlaced: number;
+  readonly missingAssets: readonly string[];
+  readonly dispose: () => void;
+};
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts:189
+
+```ts
+export class City3dAssetCache {
+  private readonly loader = createConfiguredLoader();
+  private readonly cache = new Map<string, UnitAsset>();
+  private readonly inflight = new Map<string, Promise<UnitAsset | null>>();
+  private disposed = false;
+
+  get(assetId: string, tier: 'game' | 'lod1'): Promise<UnitAsset | null> {
+    if (this.disposed) return Promise.resolve(null);
+    const key = `${tier}:${assetId}`;
+    const existing = this.cache.get(key);
+    if (existing) return Promise.resolve(existing);
+    const pending = this.inflight.get(key);
+    if (pending) return pending;
+
+    const p = loadUnitAsset(this.loader, assetId, tier)
+      .then((asset) => {
+        this.inflight.delete(key);
+        if (!asset) return null;
+        if (this.disposed) {
+          disposeUnitAsset(asset);
+          return null;
+        }
+        this.cache.set(key, asset);
+        return asset;
+      })
+      .catch(() => {
+        this.inflight.delete(key);
+        return null;
+      });
+    this.inflight.set(key, p);
+    return p;
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    for (const asset of this.cache.values()) disposeUnitAsset(asset);
+    this.cache.clear();
+    this.inflight.clear();
+  }
+}
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts:297
+
+```ts
+export async function mountCompiledCityAssets(args: {
+  readonly compiled: CompiledCity3dScene;
+  readonly assetCache: City3dAssetCache;
+  readonly pbrMapCache: AtlasThreePbrMapCache;
+  readonly maxLots: number;
+  readonly lodGameInnerRadiusM: number;
+  readonly isCancelled: () => boolean;
+}): Promise<MountedCity3dAssets> {
+  const { compiled, assetCache, pbrMapCache, maxLots, lodGameInnerRadiusM, isCancelled } = args;
+  const assetSet = resolveCompiledCityAssetSet(compiled);
+  const group = new THREE.Group();
+  group.name = `city3d:assets:${compiled.slug}`;
+  const pickableMeshes: THREE.InstancedMesh[] = [];
+  const missingAssets = new Set<string>();
+  const dummy = new THREE.Object3D();
+  const colorTmp = new THREE.Color();
+
+  // Resolve asset IDs deterministically
+  const lmItems = compiled.landmarks.map((lm, i) => ({
+    lm,
+    assetId: assetSet.resolveLandmarkAssetId(lm, i),
+  }));
+  const activeLots = [...compiled.lots]
+    .sort((a, b) => a.distFromCenter - b.distFromCenter)
+    .slice(0, maxLots);
+  const lotItems = activeLots.map((lot, i) => ({
+    lot,
+    assetId: assetSet.resolveLotAssetId(lot, i),
+    tier: (lot.distFromCenter <= lodGameInnerRadiusM ? 'game' : 'lod1') as 'game' | 'lod1',
+  }));
+
+  // Batch load unique assets in parallel
+  const needed = new Map<string, { assetId: string; tier: 'game' | 'lod1' }>();
+  if (compiled.bridges.length > 0) {
+    needed.set(`game:${assetSet.bridgeAssetId}`, { assetId: assetSet.bridgeAssetId, tier: 'game' });
+  }
+  for (const item of lmItems) {
+    needed.set(`game:${item.assetId}`, { assetId: item.assetId, tier: 'game' });
+  }
+  for (const item of lotItems) {
+    needed.set(`${item.tier}:${item.assetId}`, { assetId: item.assetId, tier: item.tier });
+  }
+
+  const loaded = new Map<string, UnitAsset>();
+  await Promise.all(
+    [...needed.entries()].map(async ([key, req]) => {
+      const asset = await assetCache.get(req.assetId, req.tier);
+      if (asset) loaded.set(key, asset);
+      else missingAssets.add(req.assetId);
+    }),
+  );
+
+  if (isCancelled()) {
+    return {
+      group,
+      pickableMeshes: [],
+      bridgesPlaced: 0,
+      landmarksPlaced: 0,
+      lotsPlaced: 0,
+      treesPlaced: 0,
+      missingAssets: [...missingAssets],
+      dispose: () => {},
+    };
+  }
+
+  const plinthGeo = createChamferedPlinthGeometry();
+  const cobble = pbrMapCache.loadSet('cobble');
+  const plinthMat = new THREE.MeshStandardMaterial({
+    color: resolveCityPlinthColorHex(assetSet.realm.stylePack),
+    map: cobble?.diff ?? undefined,
+    roughness: 0.92,
+    metalness: 0.04,
+  });
+
+  // 1) Bridges — ALL compiled water-spanning bridges with solid dry abutments
+  let bridgesPlaced = 0;
+  const bridgeAsset = loaded.get(`game:${assetSet.bridgeAssetId}`);
+  const abutmentPlacements: Array<{ x: number; y: number; z: number; rotY: number; w: number; d: number }> = [];
+  if (bridgeAsset && compiled.bridges.length > 0) {
+    const orientYaw = bridgeAsset.sizeX >= bridgeAsset.sizeZ ? 0 : Math.PI * 0.5;
+    const longDim = Math.max(bridgeAsset.sizeX, bridgeAsset.sizeZ);
+    const shortDim = Math.max(0.15, Math.min(bridgeAsset.sizeX, bridgeAsset.sizeZ));
+    const bridgeYDim = Math.max(0.15, bridgeAsset.sizeY);
+    for (const part of bridgeAsset.parts) {
+      const mesh = new THREE.InstancedMesh(part.geometry, part.material, compiled.bridges.length);
+      mesh.name = `city3d:bridges:${assetSet.bridgeAssetId}`;
+      mesh.userData.isSharedAssetGeo = true;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      compiled.bridges.forEach((b: CompiledCity3dBridge, i: number) => {
+        const spanS = (b.lenM * 1.12) / longDim;
+        const widthS = (b.widthM * 1.15) / shortDim;
+        const heightS = Math.min(18, Math.max(8, b.lenM * 0.11)) / bridgeYDim;
+        dummy.position.set(b.wx, compiled.heightfield.waterLevel - 0.6, b.wz);
+        dummy.rotation.set(0, b.rotY + orientYaw, 0);
+        if (orientYaw === 0) dummy.scale.set(spanS, heightS, widthS);
+        else dummy.scale.set(widthS, heightS, spanS);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
+      group.add(mesh);
+    }
+    for (const b of compiled.bridges) {
+      const hx = Math.cos(b.rotY) * (b.lenM * 0.54);
+      const hz = -Math.sin(b.rotY) * (b.lenM * 0.54);
+      abutmentPlacements.push(
+        { x: b.wx + hx, y: b.deckY, z: b.wz + hz, rotY: b.rotY, w: b.widthM * 0.72, d: 6.5 },
+        { x: b.wx - hx, y: b.deckY, z: b.wz - hz, rotY: b.rotY, w: b.widthM * 0.72, d: 6.5 },
+      );
+    }
+    bridgesPlaced = compiled.bridges.length;
+  }
+
+  // 2) Landmarks — ALL visible landmarks using real textured Meshy GLBs
+  const lmByAsset = new Map<string, Array<{ lm: CompiledCity3dLandmark; assetId: string }>>();
+  for (const item of lmItems) {
+    if (!loaded.has(`game:${item.assetId}`)) continue;
+    const list = lmByAsset.get(item.assetId) ?? [];
+    list.push(item);
+    lmByAsset.set(item.assetId, list);
+  }
+  const plinthEntries: Array<{ x: number; y: number; z: number; rotY: number; sx: number; sz: number; d: number }> = [];
+  let landmarksPlaced = 0;
+  for (const [assetId, list] of lmByAsset.entries()) {
+    const asset = loaded.get(`game:${assetId}`)!;
+    const hits = list.map((entry) => buildHitRecord(compiled, assetSet.realm.name, assetId, entry.lm));
+    asset.parts.forEach((part, pIdx) => {
+      const mesh = new THREE.InstancedMesh(part.geometry, part.material, list.length);
+      mesh.name = `city3d:landmarks:${assetId}:${pIdx}`;
+      mesh.userData.isSharedAssetGeo = true;
+      mesh.userData.city3dHits = hits;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      list.forEach((entry, i) => {
+        const lm = entry.lm;
+        const safeX = Math.max(0.25, asset.sizeX);
+        const safeZ = Math.max(0.25, asset.sizeZ);
+        const safeY = Math.max(0.15, asset.sizeY);
+        const targetW = lm.wM * 1.08;
+        const targetD = lm.dM * 1.08;
+        const sx = targetW / safeX;
+        const sz = targetD / safeZ;
+        const avgSpan = (targetW + targetD) * 0.5;
+        const clampedWorldH = Math.max(16, Math.min(62, avgSpan * asset.sizeY * 1.05));
+        const sy = clampedWorldH / safeY;
+        dummy.position.set(lm.wx, lm.groundY - 0.35, lm.wz);
+        dummy.rotation.set(0, lm.rotY, 0);
+        dummy.scale.set(sx, sy, sz);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
+      group.add(mesh);
+      pickableMeshes.push(mesh);
+    });
+    for (const entry of list) {
+      const lm = entry.lm;
+      plinthEntries.push({
+        x: lm.wx, y: lm.groundY, z: lm.wz, rotY: lm.rotY,
+        sx: Math.max(lm.wM, lm.dM) * 0.78, sz: Math.max(lm.wM, lm.dM) * 0.78, d: 4.5,
+      });
+      landmarksPlaced += 1;
+    }
+  }
+
+  // 3) Lots — Instanced real Meshy GLBs with `game` inner / `lod1` outer
+  const lotGroups = new Map<string, Array<{ lot: CompiledCity3dLot; assetId: string; tier: 'game' | 'lod1' }>>();
+  for (const item of lotItems) {
+    const key = `${item.tier}:${item.assetId}`;
+    if (!loaded.has(key)) continue;
+    const list = lotGroups.get(key) ?? [];
+    list.push(item);
+    lotGroups.set(key, list);
+  }
+  let lotsPlaced = 0;
+  for (const [key, list] of lotGroups.entries()) {
+    const asset = loaded.get(key)!;
+    const hits = list.map((entry) => buildLotHitRecord(compiled, assetSet.realm.name, entry.assetId, entry.lot));
+    asset.parts.forEach((part, pIdx) => {
+      const mesh = new THREE.InstancedMesh(part.geometry, part.material, list.length);
+      mesh.name = `city3d:lots:${key}:${pIdx}`;
+      mesh.userData.isSharedAssetGeo = true;
+      mesh.userData.city3dHits = hits;
+      mesh.castShadow = list[0]!.tier === 'game';
+      mesh.receiveShadow = true;
+      list.forEach((entry, i) => {
+        const lot = entry.lot;
+        const safeX = Math.max(0.25, asset.sizeX);
+        const safeZ = Math.max(0.25, asset.sizeZ);
+        const safeY = Math.max(0.25, asset.sizeY);
+        const baseScale = Math.min((lot.wM * 0.94) / safeX, (lot.dM * 0.94) / safeZ);
+        const maxRatio = 1.45;
+        const sx = Math.min(baseScale * maxRatio, (lot.wM * 0.94) / safeX);
+        const sz = Math.min(baseScale * maxRatio, (lot.dM * 0.94) / safeZ);
+        const targetH = Math.max(7.5, lot.floors * 4.0);
+        const footMean = (sx * safeX + sz * safeZ) * 0.5;
+        const sy = Math.max(footMean * 0.72, Math.min(footMean * 1.45, targetH / safeY));
+        dummy.position.set(lot.wx, lot.groundY - 0.35, lot.wz);
+        dummy.rotation.set(0, lot.rotY, 0);
+        dummy.scale.set(sx, sy, sz);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+        colorTmp.setHex(
+          resolveBlueprintInstanceTintHex(assetSet.realm, lot.role, lot.styleZone, false, lot.id),
+        );
+        mesh.setColorAt(i, colorTmp);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.computeBoundingSphere();
+      group.add(mesh);
+      pickableMeshes.push(mesh);
+    });
+    for (const entry of list) {
+      const lot = entry.lot;
+      plinthEntries.push({
+        x: lot.wx, y: lot.groundY, z: lot.wz, rotY: lot.rotY,
+        sx: lot.wM * 0.7, sz: lot.dM * 0.7, d: 3.2,
+      });
+      lotsPlaced += 1;
+    }
+  }
+
+  // Unified foundation plinths + bridge abutment pads
+  const totalPlinths = plinthEntries.length + abutmentPlacements.length;
+  if (totalPlinths > 0) {
+    const pMesh = new THREE.InstancedMesh(plinthGeo, plinthMat, totalPlinths);
+    pMesh.name = 'city3d:plinths';
+    pMesh.receiveShadow = true;
+    let idx = 0;
+    for (const p of plinthEntries) {
+      dummy.position.set(p.x, p.y - 0.05, p.z);
+      dummy.rotation.set(0, p.rotY, 0);
+      dummy.scale.set(p.sx, p.d, p.sz);
+      dummy.updateMatrix();
+      pMesh.setMatrixAt(idx++, dummy.matrix);
+    }
+    for (const a of abutmentPlacements) {
+      dummy.position.set(a.x, a.y + 0.25, a.z);
+      dummy.rotation.set(0, a.rotY, 0);
+      // Local X runs along the bridge span; Z spans the bridge width.
+      dummy.scale.set(a.d, 6.2, a.w);
+      dummy.updateMatrix();
+      pMesh.setMatrixAt(idx++, dummy.matrix);
+    }
+    pMesh.instanceMatrix.needsUpdate = true;
+    pMesh.computeBoundingSphere();
+    group.add(pMesh);
+  }
+
+  // 4) Real foliage-card park & island trees
+  let treesPlaced = 0;
+  let trunkGeo: THREE.BufferGeometry | null = null;
+  let barkMat: THREE.MeshStandardMaterial | null = null;
+  let crownGeo: THREE.BufferGeometry | null = null;
+  let crownMat: THREE.MeshStandardMaterial | null = null;
+  if (compiled.trees.length > 0) {
+    const treeKind = resolveBlueprintParkTreeKind(assetSet.realm, 0);
+    trunkGeo = buildBranchedTreeTrunk(treeKind);
+    barkMat = createBarkMaterial(pbrMapCache);
+    crownGeo = buildFoliageCardCrown(treeKind);
+    crownMat = createFoliageMaterial(treeKind, TREE_TINTS[treeKind]);
+    const trunkMesh = new THREE.InstancedMesh(trunkGeo, barkMat, compiled.trees.length);
+    const crownMesh = new THREE.InstancedMesh(crownGeo, crownMat, compiled.trees.length);
+    trunkMesh.name = 'city3d:trees-trunk';
+    crownMesh.name = 'city3d:trees-crown';
+    trunkMesh.castShadow = true;
+    crownMesh.castShadow = true;
+    crownMesh.receiveShadow = true;
+    compiled.trees.forEach((t, i) => {
+      const s = t.scale * 4.8;
+      dummy.position.set(t.wx, t.groundY - 0.2, t.wz);
+      dummy.rotation.set(0, t.rotY, 0);
+      dummy.scale.set(s, s, s);
+      dummy.updateMatrix();
+      trunkMesh.setMatrixAt(i, dummy.matrix);
+      crownMesh.setMatrixAt(i, dummy.matrix);
+    });
+    trunkMesh.instanceMatrix.needsUpdate = true;
+    crownMesh.instanceMatrix.needsUpdate = true;
+    trunkMesh.computeBoundingSphere();
+    crownMesh.computeBoundingSphere();
+    group.add(trunkMesh, crownMesh);
+    treesPlaced = compiled.trees.length;
+  }
+
+  return {
+    group,
+    pickableMeshes,
+    bridgesPlaced,
+    landmarksPlaced,
+    lotsPlaced,
+    treesPlaced,
+    missingAssets: [...missingAssets],
+    dispose: () => {
+      group.traverse((obj) => {
+        if (obj instanceof THREE.InstancedMesh) {
+          obj.dispose();
+        }
+      });
+      // Dispose owned geometries/materials ONLY; NEVER dispose textures owned by pbrMapCache or foliageTexCache.
+      plinthGeo.dispose();
+      plinthMat.dispose();
+      trunkGeo?.dispose();
+      barkMat?.dispose();
+      crownGeo?.dispose();
+      crownMat?.dispose();
+      group.clear();
+    },
+  };
+}
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts:43
+
+```ts
+export type City3dCameraPreset = 'overview' | 'bridge' | 'center';
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts:45
+
+```ts
+export type City3dProjectedPin = {
+  readonly id: string;
+  readonly pin: number;
+  readonly name: string;
+  readonly role: string;
+  readonly district: string;
+  readonly gmOnly: boolean;
+  readonly x: number;
+  readonly y: number;
+  readonly visible: boolean;
+};
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts:57
+
+```ts
+export type City3dRuntimeStats = {
+  readonly slug: string;
+  readonly name: string;
+  readonly resolution: number;
+  readonly widthM: number;
+  readonly heightM: number;
+  readonly lakeCells: number;
+  readonly canalCells: number;
+  readonly islandCells: number;
+  readonly streets: number;
+  readonly plazas: number;
+  readonly bridgesCompiled: number;
+  readonly bridgesPlaced: number;
+  readonly landmarksCompiled: number;
+  readonly landmarksPlaced: number;
+  readonly lotsCompiled: number;
+  readonly lotsPlaced: number;
+  readonly treesPlaced: number;
+  readonly missingAssets: readonly string[];
+  readonly ready: boolean;
+};
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts:79
+
+```ts
+export type City3dRuntimeOptions = {
+  readonly canvas: HTMLCanvasElement;
+  readonly presetId?: AtlasGraphicsPresetId;
+  readonly onProjectedPins?: (pins: readonly City3dProjectedPin[]) => void;
+  readonly onPickBuilding?: (hit: TerraConaBuildingPickHit | null) => void;
+  readonly onStats?: (stats: City3dRuntimeStats) => void;
+};
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts:99
+
+```ts
+export class AtlasThreeCitySceneRuntime {
+  private readonly engine: SolavisEngine;
+  private readonly renderer: THREE.WebGLRenderer;
+  private readonly scene = new THREE.Scene();
+  private readonly camera: THREE.PerspectiveCamera;
+  private readonly sunVector = new THREE.Vector3(1100, 1450, 880).normalize();
+  private csm: SolavisCsmController;
+  private readonly hemiLight: THREE.HemisphereLight;
+  private readonly ibl: SolavisHdriIblController;
+  private readonly dynRes: SolavisDynamicResolutionController;
+  private readonly pbrMapCache = new AtlasThreePbrMapCache(4);
+  private readonly assetCache = new City3dAssetCache();
+  private readonly raycaster = new THREE.Raycaster();
+  private readonly ptrNdc = new THREE.Vector2();
+  private readonly projVec = new THREE.Vector3();
+
+  private presetId: AtlasGraphicsPresetId;
+  private lastBlueprint: CityBlueprintV1 | null = null;
+  private lastIsPlayerView = true;
+  private terrainResult: CompiledCityTerrainResult | null = null;
+  private mountedAssets: MountedCity3dAssets | null = null;
+  private compiled: CompiledCity3dScene | null = null;
+  private loadSeq = 0;
+  private ready = false;
+  private disposed = false;
+  private rafId = 0;
+  private startMs = performance.now();
+  private lastFrameMs = performance.now();
+  private lastRenderMs = 0;
+  private renderDirty = true;
+  private lastPinMs = 0;
+
+  // Orbit camera state
+  private target = new THREE.Vector3(0, 3, 0);
+  private distance = 1950;
+  private yaw = 0;
+  private pitch = 1.18; // ~68° top-down match with 2D blueprint
+  private desiredTarget = new THREE.Vector3(0, 3, 0);
+  private desiredDistance = 1950;
+  private desiredYaw = 0;
+  private desiredPitch = 1.18;
+
+  // Input state
+  private dragMode: 'none' | 'pan' | 'orbit' = 'none';
+  private dragMoved = false;
+  private lastPtrX = 0;
+  private lastPtrY = 0;
+  private readonly pressedKeys = new Set<string>();
+  private readonly onProjectedPins?: (pins: readonly City3dProjectedPin[]) => void;
+  private readonly onPickBuilding?: (hit: TerraConaBuildingPickHit | null) => void;
+  private readonly onStats?: (stats: City3dRuntimeStats) => void;
+
+  constructor(options: City3dRuntimeOptions) {
+    this.presetId = options.presetId ?? 'balanced';
+    this.onProjectedPins = options.onProjectedPins;
+    this.onPickBuilding = options.onPickBuilding;
+    this.onStats = options.onStats;
+
+    const tier = TIER_BY_PRESET[this.presetId];
+    this.engine = createSolavisRenderer({
+      canvas: options.canvas,
+      qualityTier: tier,
+      toneMappingExposure: 1.04,
+      preserveDrawingBuffer: true,
+    });
+    this.renderer = this.engine.renderer;
+    this.scene.background = new THREE.Color('#7ca3c4');
+    this.scene.fog = new THREE.FogExp2('#9ab6cb', 0.00018);
+
+    this.camera = new THREE.PerspectiveCamera(44, 1, 12, 16000);
+    this.hemiLight = new THREE.HemisphereLight('#d6e8ff', '#6c6252', 0.92);
+    this.scene.add(this.hemiLight);
+
+    this.csm = new SolavisCsmController({
+      camera: this.camera,
+      parent: this.scene,
+      qualityTier: tier,
+      isSoftwareWebGl: this.engine.isSoftwareWebGl(),
+      lightDirection: this.sunVector.clone().negate(),
+      lightColor: '#fff2da',
+      lightIntensity: 2.45,
+      maxFar: 3200,
+      followExtent: 1600,
+      shadowMapSize: tier === 'high' ? 2048 : 1024,
+      cascades: tier === 'high' ? 3 : tier === 'balanced' ? 2 : 1,
+    });
+    for (const light of this.csm.getLights()) {
+      light.castShadow = !this.engine.isSoftwareWebGl() && tier !== 'lite';
+    }
+
+    const fallbackTarget = createSolavisGroundBounceEnvTarget(this.renderer, {
+      skyZenith: '#5f94c9',
+      skyHorizon: '#cadbe8',
+      biomeTintHex: '#7b8868',
+      timeOfDay: 'day',
+      sunDirection: [0.55, 0.72, 0.42],
+    });
+    this.scene.environment = fallbackTarget.texture;
+    this.ibl = createSolavisHdriIblController({
+      hdriUrl: '/assets/atlas/env/puresky_1k.hdr',
+      fallbackEnvMap: fallbackTarget.texture,
+      fallbackEnvTarget: fallbackTarget,
+    });
+    this.ibl.loadHdri(this.renderer, this.scene);
+
+    this.dynRes = new SolavisDynamicResolutionController(this.renderer, {
+      qualityTier: tier,
+      minScale: 0.7,
+      targetFrameTimeMs: 20,
+      isSoftwareWebGl: this.engine.isSoftwareWebGl(),
+    });
+
+    this.bindEvents(options.canvas);
+    this.resize(options.canvas.clientWidth || 1280, options.canvas.clientHeight || 720);
+    this.startLoop();
+  }
+
+  setPreset(presetId: AtlasGraphicsPresetId): void {
+    if (presetId === this.presetId) return;
+    this.presetId = presetId;
+    const tier = TIER_BY_PRESET[presetId];
+    this.engine.setQualityTier(tier);
+    this.dynRes.setQualityTier(tier);
+    this.csm.dispose();
+    this.csm = new SolavisCsmController({
+      camera: this.camera,
+      parent: this.scene,
+      qualityTier: tier,
+      isSoftwareWebGl: this.engine.isSoftwareWebGl(),
+      lightDirection: this.sunVector.clone().negate(),
+      lightColor: '#fff2da',
+      lightIntensity: 2.45,
+      maxFar: 3200,
+      followExtent: 1600,
+      shadowMapSize: tier === 'high' ? 2048 : 1024,
+      cascades: tier === 'high' ? 3 : tier === 'balanced' ? 2 : 1,
+    });
+    for (const light of this.csm.getLights()) {
+      light.castShadow = !this.engine.isSoftwareWebGl() && tier !== 'lite';
+    }
+    this.renderDirty = true;
+    if (this.lastBlueprint) {
+      void this.loadBlueprint(this.lastBlueprint, this.lastIsPlayerView);
+    }
+  }
+
+  async loadBlueprint(bp: CityBlueprintV1, isPlayerView: boolean): Promise<void> {
+    this.lastBlueprint = bp;
+    this.lastIsPlayerView = isPlayerView;
+    const seq = ++this.loadSeq;
+    this.ready = false;
+    this.renderDirty = true;
+    this.onProjectedPins?.([]);
+    const budget = BUDGET_BY_PRESET[this.presetId];
+    const isSoftware = this.engine.isSoftwareWebGl();
+    const maxLots = isSoftware ? Math.min(1200, budget.lots) : budget.lots;
+    const compiled = compileCityBlueprintTo3d(bp, {
+      resolution: 512,
+      isPlayerView,
+      maxLots,
+    });
+    this.compiled = compiled;
+    this.clearSceneLayers();
+
+    // Pass projected `compiled` (NEVER raw `bp`) so gmOnly assets never leak into style inference.
+    const assetSet = resolveCompiledCityAssetSet(compiled);
+    this.terrainResult = buildCompiledCityTerrainGroup({
+      compiled,
+      stylePack: assetSet.realm.stylePack,
+      wallStyle: assetSet.wallStyle,
+      maxTerrainMeshRes: isSoftware ? Math.min(192, budget.terrain) : budget.terrain,
+      pbrMapCache: this.pbrMapCache,
+    });
+    this.scene.add(this.terrainResult.group);
+    this.setCameraPreset('overview', true);
+    this.renderDirty = true;
+    this.emitStats();
+
+    const mounted = await mountCompiledCityAssets({
+      compiled,
+      assetCache: this.assetCache,
+      pbrMapCache: this.pbrMapCache,
+      maxLots,
+      lodGameInnerRadiusM: isSoftware ? 320 : budget.innerR,
+      isCancelled: () => this.disposed || seq !== this.loadSeq,
+    });
+    if (this.disposed || seq !== this.loadSeq) {
+      mounted.dispose();
+      return;
+    }
+    this.mountedAssets = mounted;
+    this.scene.add(mounted.group);
+    this.ready = true;
+    this.renderDirty = true;
+    this.emitStats();
+  }
+
+  setCameraPreset(preset: City3dCameraPreset, instant = false): void {
+    const c = this.compiled;
+    if (!c) return;
+    if (preset === 'overview') {
+      const span = Math.max(c.heightfield.widthM, c.heightfield.heightM);
+      this.desiredTarget.set(0, c.heightfield.baseUrbanY, 0);
+      this.desiredDistance = span * 1.32;
+      this.desiredYaw = 0;
+      this.desiredPitch = 1.28; // High bird's-eye closely matching 2D North-up orientation
+    } else if (preset === 'bridge' && c.bridges.length > 0) {
+      const b = c.bridges[0]!;
+      this.desiredTarget.set(b.wx, c.heightfield.waterLevel + 4, b.wz);
+      this.desiredDistance = Math.max(150, b.lenM * 2.15);
+      this.desiredYaw = b.rotY + 0.55;
+      this.desiredPitch = 0.44;
+    } else if (c.landmarks.length > 0) {
+      const lm = c.landmarks[0]!;
+      this.desiredTarget.set(lm.wx, lm.groundY + 14, lm.wz);
+      this.desiredDistance = 260;
+      this.desiredYaw = 0.65;
+      this.desiredPitch = 0.46;
+    }
+    if (instant) {
+      this.target.copy(this.desiredTarget);
+      this.distance = this.desiredDistance;
+      this.yaw = this.desiredYaw;
+      this.pitch = this.desiredPitch;
+      this.applyCamera();
+    }
+    this.renderDirty = true;
+  }
+
+  setCameraAngles(params: {
+    readonly targetX?: number;
+    readonly targetY?: number;
+    readonly targetZ?: number;
+    readonly distance?: number;
+    readonly yaw?: number;
+    readonly pitch?: number;
+  }): void {
+    if (typeof params.targetX === 'number') { this.target.x = params.targetX; this.desiredTarget.x = params.targetX; }
+    if (typeof params.targetY === 'number') { this.target.y = params.targetY; this.desiredTarget.y = params.targetY; }
+    if (typeof params.targetZ === 'number') { this.target.z = params.targetZ; this.desiredTarget.z = params.targetZ; }
+    if (typeof params.distance === 'number') {
+      const d = Math.max(60, Math.min(4800, params.distance));
+      this.distance = d;
+      this.desiredDistance = d;
+    }
+    if (typeof params.yaw === 'number') { this.yaw = params.yaw; this.desiredYaw = params.yaw; }
+    if (typeof params.pitch === 'number') {
+      const p = Math.max(0.22, Math.min(1.48, params.pitch));
+      this.pitch = p;
+      this.desiredPitch = p;
+    }
+    this.applyCamera();
+    this.renderDirty = true;
+  }
+
+  focusBlueprintPoint(bx: number, by: number, distance = 220, pitch = 0.52): void {
+    const c = this.compiled;
+    if (!c) return;
+    const wx = (bx - c.boundsWidthCu * 0.5) * c.heightfield.metersPerCu;
+    const wz = (by - c.boundsHeightCu * 0.5) * c.heightfield.metersPerCu;
+    const wy = c.heightfield.sampleHeight(wx, wz);
+    this.desiredTarget.set(wx, Math.max(c.heightfield.waterLevel, wy) + 6, wz);
+    this.desiredDistance = Math.max(60, Math.min(3500, distance));
+    this.desiredPitch = Math.max(0.22, Math.min(1.48, pitch));
+    this.renderDirty = true;
+  }
+
+  getStats(): City3dRuntimeStats | null {
+    const c = this.compiled;
+    if (!c) return null;
+    return {
+      slug: c.slug,
+      name: c.name,
+      resolution: c.heightfield.resolution,
+      widthM: c.heightfield.widthM,
+      heightM: c.heightfield.heightM,
+      lakeCells: c.heightfield.lakeCells,
+      canalCells: c.heightfield.canalCells,
+      islandCells: c.heightfield.islandCells,
+      streets: c.streets.length,
+      plazas: c.plazas.length,
+      bridgesCompiled: c.bridges.length,
+      bridgesPlaced: this.mountedAssets?.bridgesPlaced ?? 0,
+      landmarksCompiled: c.landmarks.length,
+      landmarksPlaced: this.mountedAssets?.landmarksPlaced ?? 0,
+      lotsCompiled: c.lots.length,
+      lotsPlaced: this.mountedAssets?.lotsPlaced ?? 0,
+      treesPlaced: this.mountedAssets?.treesPlaced ?? 0,
+      missingAssets: this.mountedAssets?.missingAssets ?? [],
+      ready: this.ready,
+    };
+  }
+
+  resize(width: number, height: number): void {
+    if (this.disposed) return;
+    const w = Math.max(1, Math.round(width));
+    const h = Math.max(1, Math.round(height));
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h, false);
+    this.renderDirty = true;
+    // Repaint synchronously so Split/resize never shows a cleared blank WebGL frame.
+    if (this.compiled && !this.engine.isContextLost()) {
+      this.applyCamera();
+      this.renderer.render(this.scene, this.camera);
+      this.renderDirty = false;
+      this.lastRenderMs = performance.now();
+      this.projectPins(this.lastRenderMs);
+    }
+  }
+
+  private clearSceneLayers(): void {
+    if (this.mountedAssets) {
+      this.scene.remove(this.mountedAssets.group);
+      this.mountedAssets.dispose();
+      this.mountedAssets = null;
+    }
+    if (this.terrainResult) {
+      this.scene.remove(this.terrainResult.group);
+      this.terrainResult.dispose();
+      this.terrainResult = null;
+    }
+  }
+
+  private emitStats(): void {
+    const s = this.getStats();
+    if (s) this.onStats?.(s);
+  }
+
+  private applyCamera(): void {
+    const cp = Math.cos(this.pitch);
+    const sp = Math.sin(this.pitch);
+    const sy = Math.sin(this.yaw);
+    const cy = Math.cos(this.yaw);
+    this.camera.position.set(
+      this.target.x + sy * cp * this.distance,
+      this.target.y + sp * this.distance,
+      this.target.z + cy * cp * this.distance,
+    );
+    this.camera.lookAt(this.target);
+  }
+
+  private projectPins(nowMs: number): void {
+    if (!this.onProjectedPins || !this.compiled || nowMs - this.lastPinMs < 60) return;
+    this.lastPinMs = nowMs;
+    const w = this.renderer.domElement.clientWidth || 1;
+    const h = this.renderer.domElement.clientHeight || 1;
+    const out: City3dProjectedPin[] = [];
+    for (const lm of this.compiled.landmarks) {
+      this.projVec.set(lm.wx, lm.groundY + 26, lm.wz).project(this.camera);
+      const visible =
+        this.projVec.z >= -1 &&
+        this.projVec.z <= 1 &&
+        this.projVec.x >= -1.04 &&
+        this.projVec.x <= 1.04 &&
+        this.projVec.y >= -1.04 &&
+        this.projVec.y <= 1.04;
+      out.push({
+        id: lm.id,
+        pin: lm.pin,
+        name: lm.name,
+        role: lm.role,
+        district: lm.district,
+        gmOnly: lm.gmOnly,
+        x: (this.projVec.x * 0.5 + 0.5) * w,
+        y: (-this.projVec.y * 0.5 + 0.5) * h,
+        visible,
+      });
+    }
+    this.onProjectedPins(out);
+  }
+
+  private startLoop(): void {
+    const tick = (nowMs: number): void => {
+      if (this.disposed) return;
+      this.rafId = requestAnimationFrame(tick);
+      const rawDt = Math.max(0.001, (nowMs - this.lastFrameMs) * 0.001);
+      this.lastFrameMs = nowMs;
+      const elapsedSec = (nowMs - this.startMs) * 0.001;
+
+      stepSolavisClampedDelta(rawDt, (dt) => {
+        const moveSpeed = this.distance * 0.65 * dt;
+        const forwardX = -Math.sin(this.yaw);
+        const forwardZ = -Math.cos(this.yaw);
+        const rightX = Math.cos(this.yaw);
+        const rightZ = -Math.sin(this.yaw);
+        if (this.pressedKeys.has('KeyW') || this.pressedKeys.has('ArrowUp')) {
+          this.desiredTarget.x += forwardX * moveSpeed;
+          this.desiredTarget.z += forwardZ * moveSpeed;
+        }
+        if (this.pressedKeys.has('KeyS') || this.pressedKeys.has('ArrowDown')) {
+          this.desiredTarget.x -= forwardX * moveSpeed;
+          this.desiredTarget.z -= forwardZ * moveSpeed;
+        }
+        if (this.pressedKeys.has('KeyA') || this.pressedKeys.has('ArrowLeft')) {
+          this.desiredTarget.x -= rightX * moveSpeed;
+          this.desiredTarget.z -= rightZ * moveSpeed;
+        }
+        if (this.pressedKeys.has('KeyD') || this.pressedKeys.has('ArrowRight')) {
+          this.desiredTarget.x += rightX * moveSpeed;
+          this.desiredTarget.z += rightZ * moveSpeed;
+        }
+      });
+
+      const dt = Math.min(0.1, rawDt);
+      const cameraMoving =
+        this.dragMode !== 'none' ||
+        this.pressedKeys.size > 0 ||
+        this.target.distanceToSquared(this.desiredTarget) > 0.04 ||
+        Math.abs(this.distance - this.desiredDistance) > 0.25 ||
+        Math.abs(this.yaw - this.desiredYaw) > 0.004 ||
+        Math.abs(this.pitch - this.desiredPitch) > 0.004;
+
+      if (this.engine.isSoftwareWebGl() && !this.renderDirty && !cameraMoving) {
+        return;
+      }
+
+      const damp = this.engine.isSoftwareWebGl() ? 1 : 1 - Math.exp(-dt * 9);
+      this.target.lerp(this.desiredTarget, damp);
+      if (this.compiled) {
+        const hw = this.compiled.heightfield.widthM * 0.65;
+        const hh = this.compiled.heightfield.heightM * 0.65;
+        this.desiredTarget.x = Math.max(-hw, Math.min(hw, this.desiredTarget.x));
+        this.desiredTarget.z = Math.max(-hh, Math.min(hh, this.desiredTarget.z));
+        this.target.x = Math.max(-hw, Math.min(hw, this.target.x));
+        this.target.z = Math.max(-hh, Math.min(hh, this.target.z));
+      }
+      this.distance += (this.desiredDistance - this.distance) * damp;
+      this.yaw += (this.desiredYaw - this.yaw) * damp;
+      this.pitch += (this.desiredPitch - this.pitch) * damp;
+      this.applyCamera();
+
+      this.csm.update(this.target);
+      this.terrainResult?.updateWater(elapsedSec);
+      syncNatureShaderUniforms(elapsedSec, this.sunVector, 0xfff2da, 0.14);
+
+      if (!this.engine.isSoftwareWebGl()) {
+        this.dynRes.recordFrame(dt * 1000);
+      }
+      this.renderer.render(this.scene, this.camera);
+      this.renderDirty = false;
+      this.lastRenderMs = performance.now();
+      this.projectPins(this.lastRenderMs);
+    };
+    this.rafId = requestAnimationFrame(tick);
+  }
+
+  private bindEvents(canvas: HTMLCanvasElement): void {
+    const onPointerDown = (e: PointerEvent): void => {
+      this.dragMoved = false;
+      this.lastPtrX = e.clientX;
+      this.lastPtrY = e.clientY;
+      this.dragMode = e.button === 2 || e.shiftKey || e.altKey ? 'orbit' : 'pan';
+      canvas.setPointerCapture?.(e.pointerId);
+    };
+    const onPointerMove = (e: PointerEvent): void => {
+      if (this.dragMode === 'none') return;
+      const dx = e.clientX - this.lastPtrX;
+      const dy = e.clientY - this.lastPtrY;
+      this.lastPtrX = e.clientX;
+      this.lastPtrY = e.clientY;
+      if (Math.hypot(dx, dy) > 1.5) this.dragMoved = true;
+      if (this.dragMode === 'orbit') {
+        this.desiredYaw -= dx * 0.006;
+        this.desiredPitch = Math.max(0.22, Math.min(1.48, this.desiredPitch + dy * 0.005));
+      } else {
+        const panScale = this.distance * 0.0014;
+        const rx = Math.cos(this.yaw);
+        const rz = -Math.sin(this.yaw);
+        const fx = -Math.sin(this.yaw);
+        const fz = -Math.cos(this.yaw);
+        this.desiredTarget.x -= rx * dx * panScale - fx * dy * panScale;
+        this.desiredTarget.z -= rz * dx * panScale - fz * dy * panScale;
+      }
+      this.renderDirty = true;
+    };
+    const onPointerUp = (e: PointerEvent): void => {
+      if (!this.dragMoved && this.dragMode === 'pan') this.pickAt(canvas, e.clientX, e.clientY);
+      this.dragMode = 'none';
+      if (canvas.hasPointerCapture?.(e.pointerId)) {
+        canvas.releasePointerCapture(e.pointerId);
+      }
+    };
+    const onPointerCancel = (e: PointerEvent): void => {
+      this.dragMode = 'none';
+      if (canvas.hasPointerCapture?.(e.pointerId)) {
+        canvas.releasePointerCapture(e.pointerId);
+      }
+    };
+    const onBlur = (): void => {
+      this.dragMode = 'none';
+      this.pressedKeys.clear();
+    };
+    const onWheel = (e: WheelEvent): void => {
+      e.preventDefault();
+      const factor = Math.exp(Math.sign(e.deltaY) * Math.min(0.25, Math.abs(e.deltaY) * 0.002));
+      this.desiredDistance = Math.max(60, Math.min(4800, this.desiredDistance * factor));
+      this.renderDirty = true;
+    };
+    const onCtxMenu = (e: MouseEvent): void => e.preventDefault();
+    const NAV_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (!NAV_KEYS.has(e.code) || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (
+        t instanceof HTMLInputElement ||
+        t instanceof HTMLTextAreaElement ||
+        t instanceof HTMLSelectElement ||
+        t?.isContentEditable ||
+        t?.closest?.('[role="dialog"], [data-city-blueprint-modal], [data-city-blueprint-panel]') ||
+        document.querySelector('[role="dialog"], [data-city-blueprint-modal]')
+      ) {
+        return;
+      }
+      this.pressedKeys.add(e.code);
+      this.renderDirty = true;
+    };
+    const onKeyUp = (e: KeyboardEvent): void => { this.pressedKeys.delete(e.code); };
+    canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('pointermove', onPointerMove);
+    canvas.addEventListener('pointerup', onPointerUp);
+    canvas.addEventListener('pointercancel', onPointerCancel);
+    canvas.addEventListener('lostpointercapture', onPointerCancel);
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    canvas.addEventListener('contextmenu', onCtxMenu);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    this.cleanupListeners = () => {
+      canvas.removeEventListener('pointerdown', onPointerDown);
+      canvas.removeEventListener('pointermove', onPointerMove);
+      canvas.removeEventListener('pointerup', onPointerUp);
+      canvas.removeEventListener('pointercancel', onPointerCancel);
+      canvas.removeEventListener('lostpointercapture', onPointerCancel);
+      canvas.removeEventListener('wheel', onWheel);
+      canvas.removeEventListener('contextmenu', onCtxMenu);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }
+
+  private cleanupListeners: () => void = () => {};
+
+  private pickAt(canvas: HTMLCanvasElement, clientX: number, clientY: number): void {
+    if (!this.onPickBuilding || !this.mountedAssets || this.mountedAssets.pickableMeshes.length === 0) return;
+    const rect = canvas.getBoundingClientRect();
+    this.ptrNdc.set(((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1, -((clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1);
+    this.raycaster.setFromCamera(this.ptrNdc, this.camera);
+    const hits = this.raycaster.intersectObjects(this.mountedAssets.pickableMeshes, false);
+    if (hits.length === 0) { this.onPickBuilding(null); return; }
+    const first = hits[0]!;
+    const list = first.object.userData.city3dHits as readonly TerraConaBuildingPickHit[] | undefined;
+    const hit = list && typeof first.instanceId === 'number' ? list[first.instanceId] ?? null : null;
+    this.onPickBuilding(hit);
+  }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.loadSeq += 1;
+    cancelAnimationFrame(this.rafId);
+    this.cleanupListeners();
+    this.clearSceneLayers();
+    this.assetCache.dispose();
+    this.pbrMapCache.dispose();
+    this.csm.dispose();
+    this.ibl.dispose(this.scene);
+    this.dynRes.dispose();
+    this.engine.dispose();
+  }
+}
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts:26
+
+```ts
+export type CompiledCityTerrainResult = {
+  readonly group: THREE.Group;
+  readonly updateWater: (elapsedSec: number) => void;
+  readonly dispose: () => void;
+};
+```
+
+### src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts:449
+
+```ts
+export function buildCompiledCityTerrainGroup(args: {
+  readonly compiled: CompiledCity3dScene;
+  readonly stylePack: TerraConaStylePackId;
+  readonly wallStyle: 'stone' | 'basalt' | 'kremlin' | 'sandstone';
+  readonly maxTerrainMeshRes: number;
+  readonly pbrMapCache: AtlasThreePbrMapCache;
+}): CompiledCityTerrainResult {
+  const { compiled, stylePack, wallStyle, maxTerrainMeshRes, pbrMapCache } = args;
+  const hf = compiled.heightfield;
+  const group = new THREE.Group();
+  group.name = `city3d:terrain-root:${compiled.slug}`;
+
+  // 1) Carved high-res terrain mesh
+  const grainTex = createMicroNoiseTexture(128);
+  const terrainGeo = buildTerrainGeometry(hf, stylePack, maxTerrainMeshRes);
+  const terrainMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    map: grainTex,
+    roughness: 0.94,
+    metalness: 0.01,
+    envMapIntensity: 0.65,
+  });
+  const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+  terrainMesh.name = 'city3d:terrain-mesh';
+  terrainMesh.receiveShadow = true;
+  group.add(terrainMesh);
+
+  // 2) Depth-shaded animated water plane spanning the full blueprint + soft outer sea apron
+  const waterDepthTex = createWaterDepthColorTexture(hf);
+  const rippleNormalTex = createWaterRippleNormalTexture(128);
+  const waterGeo = new THREE.PlaneGeometry(hf.widthM, hf.heightM, 1, 1);
+  waterGeo.rotateX(-Math.PI / 2);
+  const waterMat = new THREE.MeshStandardMaterial({
+    map: waterDepthTex,
+    normalMap: rippleNormalTex,
+    normalScale: new THREE.Vector2(0.32, 0.32),
+    roughness: 0.22,
+    metalness: 0.1,
+    envMapIntensity: 0.65,
+  });
+  const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+  waterMesh.name = 'city3d:water-mesh';
+  waterMesh.position.y = hf.waterLevel;
+  waterMesh.receiveShadow = true;
+  group.add(waterMesh);
+
+  // Seamless outer ocean plane placed well below y=0 (zero Z-fighting with lake/canal water)
+  const outerWaterGeo = new THREE.PlaneGeometry(18000, 18000, 1, 1);
+  outerWaterGeo.rotateX(-Math.PI / 2);
+  const outerWaterMat = new THREE.MeshStandardMaterial({
+    color: 0x0f3f63,
+    roughness: 0.34,
+    metalness: 0.06,
+    envMapIntensity: 0.42,
+  });
+  const outerWaterMesh = new THREE.Mesh(outerWaterGeo, outerWaterMat);
+  outerWaterMesh.name = 'city3d:outer-water-plane';
+  outerWaterMesh.position.y = hf.waterLevel - 1.4;
+  group.add(outerWaterMesh);
+
+  // 3) Dry-clipped PBR streets
+  const cobble = pbrMapCache.loadSet('cobble');
+  const streetGeo = buildMergedTerrainConformingRibbons({
+    ribbons: compiled.streets.map((st) => ({ worldPoints: st.points, widthWu: st.widthM })),
+    anchorX: 0,
+    anchorZ: 0,
+    sampleY: hf.sampleHeight,
+    centerYOffset: 0.22,
+    curbYOffset: 0.16,
+    skirtDrop: 0.45,
+    maxSegWu: 9.0,
+    uvTileRate: 0.09,
+    clipWaterY: hf.waterLevel + 0.15,
+  });
+  if (streetGeo) {
+    const streetMat = new THREE.MeshStandardMaterial({
+      color: 0xc2b39c,
+      map: cobble?.diff ?? undefined,
+      normalMap: cobble?.nor ?? undefined,
+      roughnessMap: cobble?.rough ?? undefined,
+      normalScale: cobble ? new THREE.Vector2(0.8, 0.8) : undefined,
+      roughness: 0.92,
+      metalness: 0.02,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+    const streetMesh = new THREE.Mesh(streetGeo, streetMat);
+    streetMesh.name = 'city3d:streets';
+    streetMesh.receiveShadow = true;
+    group.add(streetMesh);
+  }
+
+  // 4) Tessellated terrain-conforming plazas
+  if (compiled.plazas.length > 0) {
+    const plazaMat = new THREE.MeshStandardMaterial({
+      color: 0xe3d9c8,
+      map: cobble?.diff ?? undefined,
+      normalMap: cobble?.nor ?? undefined,
+      roughnessMap: cobble?.rough ?? undefined,
+      normalScale: cobble ? new THREE.Vector2(0.65, 0.65) : undefined,
+      roughness: 0.88,
+      metalness: 0.02,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -3,
+    });
+    for (const p of compiled.plazas) {
+      const pGeo = buildPlazaGeometry(p, hf.sampleHeight);
+      const pMesh = new THREE.Mesh(pGeo, plazaMat);
+      pMesh.name = `city3d:plaza:${p.id}`;
+      pMesh.receiveShadow = true;
+      group.add(pMesh);
+    }
+  }
+
+  // 5) Stone quay walls along carved canals & lakes
+  const quayGeo = buildQuayWallsGeometry(compiled.quaySegments);
+  if (quayGeo) {
+    const quayMat = new THREE.MeshStandardMaterial({
+      color: resolveCityPlinthColorHex(stylePack),
+      map: cobble?.diff ?? undefined,
+      normalMap: cobble?.nor ?? undefined,
+      roughness: 0.9,
+      metalness: 0.04,
+    });
+    const quayMesh = new THREE.Mesh(quayGeo, quayMat);
+    quayMesh.name = 'city3d:quay-walls';
+    quayMesh.castShadow = true;
+    quayMesh.receiveShadow = true;
+    group.add(quayMesh);
+  }
+
+  // 6) Masonry city walls, bastions & twin gate towers
+  const wallsGrp = buildCityWallsGroup(
+    compiled.walls,
+    hf.sampleHeight,
+    wallColorForStyle(wallStyle),
+    pbrMapCache,
+  );
+  if (wallsGrp) group.add(wallsGrp);
+
+  return {
+    group,
+    updateWater: (elapsedSec: number) => {
+      rippleNormalTex.offset.x = (elapsedSec * 0.022) % 1;
+      rippleNormalTex.offset.y = (elapsedSec * 0.015) % 1;
+    },
+    dispose: () => {
+      // Dispose owned geometries, materials, and the 3 procedural textures ONLY;
+      // NEVER dispose shared cobble/rock textures owned by pbrMapCache.
+      const geos = new Set<THREE.BufferGeometry>();
+      const mats = new Set<THREE.Material>();
+      group.traverse((obj) => {
+        if (obj instanceof THREE.Mesh || obj instanceof THREE.InstancedMesh) {
+          geos.add(obj.geometry);
+          const m = obj.material;
+          if (Array.isArray(m)) m.forEach((mm) => mats.add(mm));
+          else if (m) mats.add(m);
+        }
+        if (obj instanceof THREE.InstancedMesh) {
+          obj.dispose();
+        }
+      });
+      for (const g of geos) g.dispose();
+      for (const m of mats) m.dispose();
+      grainTex.dispose();
+      waterDepthTex.dispose();
+      rippleNormalTex.dispose();
+      group.clear();
+    },
+  };
 }
 ```
 
@@ -25533,10 +26746,11 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/atlas/world-rules/road-network.ts` | `bcad747ce521bec8b9284493b55ede2353a2f993b19d590dad4c04f1fc19affc` |
 | `src/domains/world/atlas/world-rules/types.ts` | `776d1b1f4ea4844f4340ae7e855d7b3a294c08187959d3df98de73c1995bad99` |
 | `src/domains/world/city-blueprint/auto-layout.ts` | `9a9f41ab38cd303d477b3f8125e0ab29c898429c8112b9a49dadb0796bda0c72` |
+| `src/domains/world/city-blueprint/city-3d-compiler.ts` | `f365622771502ffecfab18d00da3194bf5bfdafeafc53f49ea54ed05538ba71b` |
 | `src/domains/world/city-blueprint/city-placement-rules.ts` | `a751d98b24a8756300d8f148081ad6dd4298af56675934994f7d83d5f6d56bcf` |
 | `src/domains/world/city-blueprint/codec.ts` | `11118343d96358f7b0546de54ca5bf5e85cacad993646646ee6838711a0b73ef` |
-| `src/domains/world/city-blueprint/index.ts` | `40e4da198f461d653c7d0d88b8564cd7521d81a863ce7e026f5fb33ff661e846` |
-| `src/domains/world/city-blueprint/projection.ts` | `29509db0227f574b88b7a2dc09f4567deb6c7d149963779f78206c5c885d77e8` |
+| `src/domains/world/city-blueprint/index.ts` | `0a5bb9ba12986e046e2148895a0b3c60b6344068311e45690efb941b0a5b99d8` |
+| `src/domains/world/city-blueprint/projection.ts` | `ba842bd7d8b8506c807eeb756c892e0b4fca5002232e9321fb08c958ceea76a1` |
 | `src/domains/world/city-blueprint/types.ts` | `3e95a874d1df0fbe6079800e8d5bdddb31f689ce98b307c3aa3bb2c5d757a2ac` |
 | `src/domains/world/contracts/world.types.ts` | `4b6487f5cdae56080d017a1c6b6b1c2ec0bd7f8fd1691b04702f9a77f965f125` |
 | `src/domains/world/hierarchy/create-plan.ts` | `6fefab23a8f62fb9a6ebe716c3f44704fa7ab5466b8d5fe0de904920f5aee38e` |
@@ -25563,13 +26777,14 @@ All backend operations are included in the public declarations above.
 | `src/domains/world/setting-presets.ts` | `af31857974932a356b42100f213f8775caa3fc0fae0b322bef034564b3c67612` |
 | `src/domains/world/terra-cona/constants.ts` | `fe753234cf29a6f5c388bca5be17d376335f60d93e6dcaf99a8c2ec3d550bc0d` |
 | `src/domains/world/terra-cona/hierarchy-plan.ts` | `d7775ff9d2870348ce8e610de7f62ccd3f8e15a76050aa5da9d6e2c0ead9ba72` |
-| `src/domains/world/terra-cona/index.ts` | `5d293c53aac9fe53ed3a93a000523142b4b652a88f6a8879f966f7b0ad98d6c9` |
+| `src/domains/world/terra-cona/index.ts` | `1e0c28468a123f0480ede42cafcb3f2e139743152bb6272040e1aae6539a51fd` |
 | `src/domains/world/terra-cona/role-placement.ts` | `5d22c5eddfd0d428a7bfc956bc8c706b686424228cb032cb3175ff9f4d33e243` |
 | `src/domains/world/terra-cona/terra-cona-asset-metadata.ts` | `c8cd97742ddbb047a6884c905404fd06473082c6b1d369ef126dd21afbf773f4` |
 | `src/domains/world/terra-cona/terra-cona-blueprint-asset-mapper.ts` | `298787625e76c010441a06e5881228ffaee1ede43b9dfadc952971345d3ec9dc` |
 | `src/domains/world/terra-cona/terra-cona-building-interior.ts` | `3af6dd8715ba5acf82c1ab421039751ed394d70120ec4c1f586c9489502ff33a` |
 | `src/domains/world/terra-cona/terra-cona-canonical-world.ts` | `bf014eb518dc851815e68c151f833ab9f37ac6e4fcdc1840c1c8cbb5c9ec06bb` |
 | `src/domains/world/terra-cona/terra-cona-cartography-lod.ts` | `6afa30bfc94bdb27a2c6d85ab65c569407925aea9fac93d9ec6c8a785f6c9f23` |
+| `src/domains/world/terra-cona/terra-cona-city-3d-assets.ts` | `824d255de7087811d1d404ee90e2dae621f0ff151e7661e7be523eaf18ae4c53` |
 | `src/domains/world/terra-cona/terra-cona-city-blueprint-places-data.ts` | `290abb55b7bf422064a02c70f4ca25e87feb6e78e5c3a98833a5f56c5e48c234` |
 | `src/domains/world/terra-cona/terra-cona-city-blueprint-places.ts` | `07ce0557a99ffb88a41ceaf6c5c58aee8080ec734697e45d1d9238a4e532727b` |
 | `src/domains/world/terra-cona/terra-cona-heightfield-migration.ts` | `ee0bfcb135c8a3b606d0d9efa3e35c8861798e5fc9bec28e8d940e5c434a0ddf` |
@@ -25658,6 +26873,9 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts` | `0522ec5e0b1f832334bba07234d172497f3fed1c782ec4555194345cc0932c83` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-ground-palettes.ts` | `044cb45875242f80b7c82444481425aa61ef1d1ff1b932d0026255acba2f8751` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-ground-streets.ts` | `9311bcf0c1a37c4faa2ab1fea81ce44be68ea9dac3680e613b265f0702d0d099` |
+| `src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts` | `d74dc5ddb53cde1ce578e8e472300560c21527dd2ba1f13e249f26281287ed16` |
+| `src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts` | `77a7103cf1fb68902aa994a269be228101b02bf46d03310bf5ed0739da4d7a77` |
+| `src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts` | `815af7c88450467b06324cea61694810eada7221c84d7a026c8cc4601f5dcdf1` |
 | `src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts` | `ef6d75f1a280982e97864b341ef7f520136660109a8953b6e5897f77899d9269` |
 | `src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts` | `cc9d63ae65187b447478e700fdb2b88f75750e396d07bb5240fa303a141b4879` |
 | `src/infrastructure/world/atlas-three/atlas-three-gizmo.ts` | `20967e6c7c3d8a17dd5410a9e6ac8186c4e3b48d56aa6e1475103f09a97428c2` |
@@ -25717,7 +26935,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts` | `2efcfdab70f5f06d6892d562c4f2d6c2998b0881a75840c87455f44456614933` |
 | `src/infrastructure/world/atlas-three/atlas-three-zone-prop-preview.ts` | `1dd925c90d1ea8e6540a7dd5c118278ad88daf411ccf818220e78d133fd4b359` |
 | `src/infrastructure/world/atlas-three/atlas-unified-input.ts` | `ab0b8b75470742020a6bf335045118e981e831fb9a6d0358dec7148e89b63bb9` |
-| `src/infrastructure/world/atlas-three/index.ts` | `6507690637811aead5f87d262d6e000333448032f0ee40fa4c7f910568800319` |
+| `src/infrastructure/world/atlas-three/index.ts` | `11bde234f21ea9d5e07861f3d14d25eeff0c08ecaf512aa0b2f2bba7811a08e3` |
 | `src/infrastructure/world/atlas-three/pbr-textures.ts` | `7351e77ee88dfd221e6cd8834a2564aa34d0e809962002c5a3489eadda7a60e4` |
 | `src/infrastructure/world/city-blueprint/city-blueprint-loader.ts` | `47cb6daa4f62f0c8f84b914cde6174aff69273608ee107e08846b4a0be1b29d3` |
 | `src/infrastructure/world/city-blueprint/index.ts` | `59f9c8905eb8f20619b87d17eb410d424a353fe8002bfae9289d1128f64d5efd` |
