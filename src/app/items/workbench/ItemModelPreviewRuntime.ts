@@ -8,6 +8,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import {
+  applySolavisTextureBudget,
   createSolavisNeutralStudioIbl,
   createSolavisRenderer,
   disposeSolavisObject3DGpuResources,
@@ -22,12 +23,12 @@ export type ItemModelPreviewState =
 
 type StateListener = (state: ItemModelPreviewState) => void;
 
-function prepareModel(root: THREE.Object3D): void {
+function prepareModel(root: THREE.Object3D, enableShadows: boolean): void {
   root.traverse((object) => {
     object.frustumCulled = false;
     if (!(object instanceof THREE.Mesh)) return;
-    object.castShadow = true;
-    object.receiveShadow = true;
+    object.castShadow = enableShadows;
+    object.receiveShadow = enableShadows;
   });
 }
 
@@ -89,12 +90,10 @@ export class ItemModelPreviewRuntime {
     this.solavisEngine = createSolavisRenderer({
       canvas,
       qualityTier: 'high',
-      antialias: true,
       alpha: true,
       powerPreference: 'high-performance',
       preserveDrawingBuffer: true,
       toneMappingExposure: 1,
-      maxPixelRatio: 2,
       onContextLost: () => {
         if (!this.disposed) this.studioIbl?.handleContextLost();
       },
@@ -162,7 +161,12 @@ export class ItemModelPreviewRuntime {
     try {
       const gltf = await this.loader.loadAsync(url);
       const root = gltf.scene;
-      prepareModel(root);
+      prepareModel(root, this.renderer.shadowMap.enabled);
+      const qualityProfile = this.solavisEngine.getQualityProfile();
+      applySolavisTextureBudget(root, {
+        maxTextureSize: qualityProfile.maxTextureSize,
+        vramBudgetMb: qualityProfile.vramBudgetMb,
+      });
       centerModel(root);
 
       if (this.disposed || version !== this.loadVersion) {
@@ -236,7 +240,10 @@ export class ItemModelPreviewRuntime {
     const canvas = this.renderer.domElement;
     const width = Math.max(1, Math.round(canvas.clientWidth));
     const height = Math.max(1, Math.round(canvas.clientHeight));
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    const pixelRatio = Math.min(
+      window.devicePixelRatio || 1,
+      this.solavisEngine.getQualityProfile().maxPixelRatio,
+    );
     const targetWidth = Math.round(width * pixelRatio);
     const targetHeight = Math.round(height * pixelRatio);
     if (canvas.width !== targetWidth || canvas.height !== targetHeight) {
