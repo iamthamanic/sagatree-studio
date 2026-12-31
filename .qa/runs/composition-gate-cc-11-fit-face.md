@@ -1,6 +1,6 @@
 # Composition Gate — cc-11-fit-face
 
-- HEAD_SHA: 816ab6fda9865d8834062b4e435dcc9bed091401
+- HEAD_SHA: 6251fe773172ec66e47647b0e1078c4cf45faf34
 - BASE_SHA: cb6b9542b470f3e442eefa2c71b2ab83a0b195b0
 - Date: 2026-12-31
 - Verdict: CLEAR
