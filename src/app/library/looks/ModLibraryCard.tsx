@@ -101,10 +101,8 @@ export function ModLibraryCard({
             disabled={busy}
             aria-pressed={mod.enabled}
             className={cn(
-              'h-11 min-h-11 flex-1 gap-1.5 shadow-none',
-              mod.enabled
-                ? 'bg-primary text-primary-foreground hover:bg-primary/90'
-                : 'hover:border-[#C48828] dark:hover:border-[#DBA038]',
+              'h-11 min-h-11 flex-1 gap-1.5',
+              !mod.enabled && 'shadow-none hover:border-[#C48828] dark:hover:border-[#DBA038]',
             )}
             onClick={() => onToggleEnabled(mod.id, !mod.enabled)}
             data-mod-action="toggle"

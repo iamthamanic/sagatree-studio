@@ -177,6 +177,7 @@ export function mountModsHttpRoutes(app: Hono, deps: ModsHttpDeps): void {
   app.post('/api/v1/mods/validate', async (c) => {
     const auth = await resolveModsActor(deps, c.req.raw.headers, false);
     if (!auth.ok) return c.json({ error: auth.error }, auth.status as 401);
+    if (!checkWriteRateLimit(auth.actor.actorId)) return c.json({ error: 'rate-limited' }, 429);
     if (!mods) return c.json({ error: 'store-unavailable' }, 503);
     const body = await readModPackageBytes(c.req);
     if (!body.ok) return c.json({ error: body.error }, body.status);

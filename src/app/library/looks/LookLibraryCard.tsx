@@ -119,7 +119,7 @@ export function LookLibraryCard({
         <Button
           type="button"
           size="sm"
-          className="h-11 min-h-11 w-full bg-primary text-primary-foreground shadow-none hover:bg-primary/90"
+          className="h-11 min-h-11 w-full"
           onClick={() => onEdit(look.profile.id)}
           data-look-action="edit"
         >

@@ -153,6 +153,7 @@ function extractZipEntries(buf: Buffer):
   }
 
   const files = new Map<string, Buffer>();
+  const seenDataRanges: Array<[number, number]> = [];
   const issues: ModValidationIssue[] = [];
   let cursor = cdOffset;
   let totalUncompressed = 0;
@@ -218,17 +219,18 @@ function extractZipEntries(buf: Buffer):
       issues.push({ code: 'entry-too-large', path: rawName, message: `Datei überschreitet Einzel-Limit (${STMOD_MAX_ENTRY_BYTES} Bytes).`, severity: 'error' });
       continue;
     }
-    if (totalUncompressed + uncompressedSize > STMOD_MAX_UNCOMPRESSED_BYTES) {
+    const remainingBudget = STMOD_MAX_UNCOMPRESSED_BYTES - totalUncompressed;
+    if (uncompressedSize > remainingBudget) {
       issues.push({ code: 'archive-uncompressed-too-large', path: rawName, message: `Gesamtgröße überschreitet ${STMOD_MAX_UNCOMPRESSED_BYTES} Bytes.`, severity: 'error' });
-      continue;
+      break;
     }
     if (compressedSize > 0 && uncompressedSize / compressedSize > STMOD_MAX_COMPRESSION_RATIO) {
       issues.push({ code: 'compression-ratio-exceeded', path: rawName, message: 'Kompressionsrate überschreitet Sicherheitslimit (ZIP-Bomb-Schutz).', severity: 'error' });
-      continue;
+      break;
     }
     if (localHeaderOffset + 30 > buf.byteLength || buf.readUInt32LE(localHeaderOffset) !== SIG_LOCAL_FILE_HEADER) {
       issues.push({ code: 'corrupt-zip', path: rawName, message: 'Lokaler ZIP-Header fehlt oder beschädigt.', severity: 'error' });
-      continue;
+      break;
     }
     const localNameLen = buf.readUInt16LE(localHeaderOffset + 26);
     const localExtraLen = buf.readUInt16LE(localHeaderOffset + 28);
@@ -236,28 +238,36 @@ function extractZipEntries(buf: Buffer):
     const dataEnd = dataStart + compressedSize;
     if (dataEnd > buf.byteLength || dataEnd > cdOffset) {
       issues.push({ code: 'corrupt-zip', path: rawName, message: 'Komprimierte Dateidaten außerhalb der Archivgrenzen.', severity: 'error' });
-      continue;
+      break;
+    }
+    if (compressedSize > 0 && seenDataRanges.some(([s, e]) => dataStart < e && dataEnd > s)) {
+      issues.push({ code: 'overlapping-zip-entry', path: rawName, message: 'Überlappende ZIP-Dateieinträge werden abgelehnt.', severity: 'error' });
+      break;
+    }
+    if (compressedSize > 0) {
+      seenDataRanges.push([dataStart, dataEnd]);
     }
 
     const compressedSlice = buf.subarray(dataStart, dataEnd);
+    const maxAllowed = Math.min(uncompressedSize, STMOD_MAX_ENTRY_BYTES, remainingBudget);
     let content: Buffer;
     try {
       content =
         method === 0
           ? Buffer.from(compressedSlice)
-          : inflateRawSync(compressedSlice, { maxOutputLength: STMOD_MAX_ENTRY_BYTES });
+          : inflateRawSync(compressedSlice, { maxOutputLength: Math.max(1, maxAllowed) });
     } catch {
       issues.push({ code: 'zip-inflate-failed', path: rawName, message: 'Datei konnte nicht sicher entpackt werden (Größenlimit oder defekt).', severity: 'error' });
-      continue;
+      break;
     }
 
     if (content.byteLength !== uncompressedSize) {
       issues.push({ code: 'size-mismatch', path: rawName, message: 'Entpackte Dateigröße stimmt nicht mit Header überein.', severity: 'error' });
-      continue;
+      break;
     }
-    if (totalUncompressed + content.byteLength > STMOD_MAX_UNCOMPRESSED_BYTES) {
+    if (content.byteLength > remainingBudget) {
       issues.push({ code: 'archive-uncompressed-too-large', path: rawName, message: 'Entpacktes Gesamtlimit überschritten.', severity: 'error' });
-      continue;
+      break;
     }
     if (crc32(content) !== expectedCrc) {
       issues.push({ code: 'crc-mismatch', path: rawName, message: 'CRC-Prüfsumme stimmt nicht überein.', severity: 'error' });

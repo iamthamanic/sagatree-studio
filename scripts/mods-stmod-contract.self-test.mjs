@@ -222,6 +222,39 @@ const parsedOversize = modsHost.parseAndValidateStmodBytes(oversize, { forPhase1
 assert.equal(parsedOversize.ok, false, 'oversized archive must fail closed');
 assert.ok(parsedOversize.preview.issues.some((i) => i.code === 'archive-too-large'));
 
+// Overlapping ZIP central-directory entries & inflated size > declared size must fail fast
+const bombSource = modsHost.buildStmodZipBuffer({ 'a.txt': Buffer.from('0123456789abcdef'.repeat(40)) });
+const bombBuf = Buffer.from(bombSource);
+const cdStart = bombBuf.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+const eocdStart = bombBuf.indexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+const firstCd = bombBuf.subarray(cdStart, eocdStart);
+const fakeCd = Buffer.from(firstCd);
+fakeCd.writeUInt32LE(1, 24); // claim uncompressedSize=1 while actual stream inflates to 640
+const parsedSizeLie = modsHost.parseAndValidateStmodBytes(
+  Buffer.concat([bombBuf.subarray(0, cdStart), fakeCd, bombBuf.subarray(eocdStart)]),
+  { forPhase1Import: true },
+);
+assert.equal(parsedSizeLie.ok, false, 'under-declared uncompressed size must fail closed');
+assert.ok(parsedSizeLie.preview.issues.some((i) => i.code === 'zip-inflate-failed'));
+
+const overlapSource = modsHost.buildStmodZipBuffer({ 'a.txt': 'overlap-test-payload-0123456789' });
+const overlapBuf = Buffer.from(overlapSource);
+const oCdStart = overlapBuf.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+const oEocdStart = overlapBuf.indexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+const oFirstCd = overlapBuf.subarray(oCdStart, oEocdStart);
+const dupCd = Buffer.from(oFirstCd);
+dupCd.write('b.txt', 46, 'utf8');
+const dupEocd = Buffer.from(overlapBuf.subarray(oEocdStart));
+dupEocd.writeUInt16LE(2, 8);
+dupEocd.writeUInt16LE(2, 10);
+dupEocd.writeUInt32LE(oFirstCd.byteLength + dupCd.byteLength, 12);
+const parsedOverlap = modsHost.parseAndValidateStmodBytes(
+  Buffer.concat([overlapBuf.subarray(0, oCdStart), oFirstCd, dupCd, dupEocd]),
+  { forPhase1Import: true },
+);
+assert.equal(parsedOverlap.ok, false, 'overlapping ZIP data ranges must fail closed');
+assert.ok(parsedOverlap.preview.issues.some((i) => i.code === 'overlapping-zip-entry'));
+
 // 6. Real SQLite persistence + owner isolation + createHost HTTP roundtrip
 const work = mkdtempSync(join(tmpdir(), 'stmod-test-'));
 const dataDir = join(work, 'data');
