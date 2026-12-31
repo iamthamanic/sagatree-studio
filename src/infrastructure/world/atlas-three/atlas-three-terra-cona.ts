@@ -17,7 +17,7 @@ import {
 } from '../../../domains/world/terra-cona';
 import {
   HEAVY_FABRIC_ASSET_IDS, boundsOverlapCircle, collectTextures, dequantizeGeometryToFloat32, disposeMaterialList, evictUnusedTerraConaAssets, disposeRawGltfScene, findNearestTerraConaCityHub,
-  mergeRawParts, normalizeMergedAssetParts, resolveVisibleTerraConaRealms, tuneStandardMaterial,
+  mergeRawParts, normalizeMergedAssetPartsWithExtents, resolveVisibleTerraConaRealms, tuneStandardMaterial,
   type AtlasThreeTerraConaDirtyBounds, type AtlasThreeTerraConaStats, type AtlasThreeTerraConaSyncInput,
   type LoadedAsset, type RawPart, type ResolvedRenderItem,
   type TerraConaBuildingPickHit, type TerraConaCityHubInfo,
@@ -310,7 +310,7 @@ export class AtlasThreeTerraConaLayer {
     const metaFp = fingerprintTerraConaBuildingEdits(input.buildingEdits);
     const spanBucket = Math.round(input.span / 20);
     const syncKey = input.enabled
-      ? `${input.mapScale}:${mapStyle}:${lod}:${input.presetId}:${input.settlementCapital ?? ''}:${input.activeBlueprintSlug ?? ''}:${input.isPlayerView === false ? 'gm' : 'pl'}:${terrainRev}:${geomFp}:${spanBucket}:${Math.round(input.cameraX / 12)}:${Math.round(input.cameraZ / 12)}`
+      ? `${input.mapScale}:${mapStyle}:${lod}:${input.presetId}:${input.settlementCapital ?? ''}:${input.activeBlueprintSlug ?? ''}:${input.isPlayerView === false ? 'gm' : 'pl'}:${terrainRev}:${geomFp}:${this.cityBlueprint.getEditOverrideRevision()}:${spanBucket}:${Math.round(input.cameraX / 12)}:${Math.round(input.cameraZ / 12)}`
       : 'disabled';
     if (syncKey === this.lastSyncKey && this.enabled === input.enabled && this.lastLod === lod) {
       if (metaFp !== this.lastMetadataFp) {
@@ -883,11 +883,8 @@ export class AtlasThreeTerraConaLayer {
         disposeMaterialList(rawMatsToDispose, false);
         if (merged.length === 0) return null;
 
-        const maxHorizRadius = normalizeMergedAssetParts(merged, def.role);
-        const asset: LoadedAsset = {
-          parts: merged,
-          maxHorizRadius,
-        };
+        const ext = normalizeMergedAssetPartsWithExtents(merged, def.role);
+        const asset: LoadedAsset = { parts: merged, maxHorizRadius: ext.maxHorizRadius, extentX: ext.extentX, extentY: ext.extentY, extentZ: ext.extentZ };
         this.cache.set(cacheKey, asset);
         return asset;
       })
@@ -923,6 +920,8 @@ export class AtlasThreeTerraConaLayer {
     private syncRegionalForests(input: AtlasThreeTerraConaSyncInput, mapStyle: TerraConaMapStyle, terrainRev: string): number {
     return syncTerraConaRegionalForests(this.mountCtx(), input, mapStyle, terrainRev);
   }
+
+  getActiveCityCollisionData() { return this.cityBlueprint.getActiveCityCollisionData(); }
 
   private clearCities(keepCityBlueprint = false): void {
     this.disposeForests();

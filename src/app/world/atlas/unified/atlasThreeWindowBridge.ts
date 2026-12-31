@@ -70,7 +70,11 @@ export interface AtlasThreeWindowBridge {
     } | null;
     ids: string[];
     terraCona: ReturnType<AtlasThreeRuntime['getTerraConaStats']> & { mapStyle: TerraConaMapStyle };
+    thirdPerson: ReturnType<AtlasThreeRuntime['getThirdPersonSnapshot']> | null;
   };
+  enterThirdPerson: (avatarId?: 'feminine' | 'masculine' | 'neutral') => ReturnType<AtlasThreeRuntime['getThirdPersonSnapshot']> | null;
+  exitThirdPerson: () => ReturnType<AtlasThreeRuntime['getThirdPersonSnapshot']> | null;
+  setThirdPersonInput: (input: { readonly forward: number; readonly right: number; readonly sprint: boolean }) => void;
   setCameraMode: (m: AtlasThreeCameraMode) => void;
   setYaw: (rad: number) => void;
   setView: (next: Partial<AtlasThreeCameraView>, animate?: boolean) => void;

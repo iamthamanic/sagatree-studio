@@ -153,6 +153,21 @@ export function runAtlasThreePointerDown(
       const py = ev.clientY - rect.top;
       const cur = rt.getTargetView();
 
+      // Third-Person (`Spaziergang`): left-drag anywhere rotates chase camera smoothly around the hero.
+      if (rt.isThirdPersonActive()) {
+        dragRef.current = {
+          kind: 'orbit',
+          startPx: px,
+          startPy: py,
+          startYaw: cur.yawRad,
+          startPitch: cur.pitchRad,
+          lastPx: px,
+          lastPy: py,
+          thirdPerson: true,
+        };
+        canvas.setPointerCapture(ev.pointerId);
+        return;
+      }
       // Right-click or Alt+drag smoothly orbits from anywhere; Shift+drag orbits when not actively authoring.
       if (ev.button === 2 || ev.altKey || (ev.shiftKey && (!canEdit || activeTool === 'hand'))) {
         dragRef.current = {
@@ -175,42 +190,8 @@ export function runAtlasThreePointerDown(
               (tcStats.cityBlueprint?.loadedLots ?? 0) > 0 ||
               (tcStats.cityBlueprint?.worldSettlementNodes ?? 0) > 0),
         );
+        // `Ansicht` (`hand`) NEVER drags or mutates buildings — read-only click selection + pan only.
         if (ev.button === 0 && canPickTc) {
-          if (
-            canEdit &&
-            !isPlayerViewRef.current &&
-            !placingAssetIdRef.current &&
-            !movingBuildingIdRef.current
-          ) {
-            const directHit = rt.pickTerraConaBuildingAtScreen(px, py);
-            if (directHit) {
-              const bt = rt.getTerraConaBuildingCanvasTransform(directHit.buildingId);
-              const planeY = bt ? bt.canvasY + 0.6 : directHit.worldY;
-              const startPt = rt.pickWorldPointAtScreen(px, py) ?? rt.screenToGround(px, py, planeY);
-              if (startPt) {
-                dragRef.current = {
-                  kind: 'move-terra-cona-building',
-                  buildingId: directHit.buildingId,
-                  hit: directHit,
-                  planeY,
-                  startCanvasX: startPt.x,
-                  startCanvasZ: startPt.z,
-                  startPx: px,
-                  startPy: py,
-                  dragActivated: false,
-                  origWorldX: directHit.worldX,
-                  origWorldZ: directHit.worldZ,
-                  origRotationRad: directHit.rotationRad,
-                  curWorldX: directHit.worldX,
-                  curWorldZ: directHit.worldZ,
-                  curRotationRad: directHit.rotationRad,
-                  axisLock: null,
-                };
-                canvas.setPointerCapture(ev.pointerId);
-                return;
-              }
-            }
-          }
           terraConaClickDownRef.current = { px, py, pointerId: ev.pointerId };
         }
         dragRef.current = {

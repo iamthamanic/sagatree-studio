@@ -17,6 +17,7 @@ import { hasRuntimeSharedWorldTerrain } from './atlas-three-runtime-scene-sync';
 import type { AtlasThreeTerraConaLayer } from './atlas-three-terra-cona';
 import type { AtlasThreeRuntimeConfig, AtlasThreeLightingMode } from './atlas-three-runtime-shaders';
 import type { AtlasThreeRuntimeFx } from './atlas-three-runtime-fx';
+import type { AtlasThreeThirdPersonController } from './atlas-three-third-person';
 import type { RuntimeFlight } from './atlas-three-runtime-viewport';
 
 export type RuntimeTickContext = {
@@ -26,6 +27,7 @@ export type RuntimeTickContext = {
   readonly camera: THREE.PerspectiveCamera | THREE.OrthographicCamera;
   readonly multiMap: AtlasThreeMultiMapGraph;
   readonly fx: AtlasThreeRuntimeFx;
+  readonly thirdPerson: AtlasThreeThirdPersonController;
   readonly sun: THREE.DirectionalLight;
   readonly lightingCache: { readonly lastShadowHalf: number };
   readonly lightingMode: AtlasThreeLightingMode;
@@ -162,7 +164,9 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
         ctx.terraConaEnabled && ctx.mapScale === 'world' && ctx.terraConaMapStyle === 'political';
       const isIndoor = Boolean(ctx.look === 'indoor' || ctx.deepIndoorFocus);
       const isTopDown = ctx.view.mode === 'ortho-topdown';
+      const tpActive = ctx.thirdPerson.isActive();
       const needsFullRate =
+        (tpActive && (!ctx.fx.isSoftwareWebGl() || ctx.thirdPerson.hasActiveInput())) ||
         cameraActive ||
         resized ||
         ctx.renderDirty ||
@@ -179,7 +183,37 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
         return;
       }
       ctx.renderDirty = false;
-      ctx.lastIdleRenderMs = now;
+
+      if (tpActive) {
+        const col = ctx.terraCona?.getActiveCityCollisionData() ?? {
+          obstacleObbs: [],
+          bridgeDecks: [],
+          waterLevel: 0,
+        };
+        const sampleY = (x: number, z: number) =>
+          hasSharedTerrain && ctx.multiMap.worldTerrain.getSource()
+            ? ctx.multiMap.worldTerrain.sampleElevation(x, z)
+            : sampleTerraConaReliefElevation(x, z);
+        const walked = ctx.thirdPerson.step({
+          dtSec,
+          sampleGroundY: sampleY,
+          waterLevel: col.waterLevel,
+          obstacleObbs: col.obstacleObbs,
+          bridgeDecks: col.bridgeDecks,
+        });
+        if (walked) {
+          // Keep proximity LOD & terrain chunks centered on the walking hero.
+          ctx.view = {
+            ...ctx.view,
+            x: walked.x,
+            z: walked.z,
+            y: walked.y,
+            yawRad: walked.cameraYawRad,
+            span: 14,
+          };
+          ctx.targetView = { ...ctx.view };
+        }
+      }
 
       ctx.ensureScene(dtSec);
       ctx.syncCameraAndLighting(w, h, (now - ctx.startTime) * 0.001);
@@ -255,5 +289,7 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
         }
       }
       ctx.lastRenderAtMs = now;
+      ctx.lastIdleRenderMs =
+        typeof performance !== 'undefined' ? Math.max(now, performance.now()) : now;
       ctx.emitProjectedPins(w, h);
 }

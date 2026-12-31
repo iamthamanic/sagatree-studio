@@ -52,7 +52,7 @@ test.describe.serial('CityBlueprintV1 — 2D Stadtplan, Split, Preset-Picker, Ze
       }
     });
 
-    // 1) Switch 3D -> Stadtplan 2D
+    // 1) Switch 3D -> Stadtplan (Split mode with live 3D + 2D Stadtplan)
     const bpToggle = page.locator('[data-atlas-city-blueprint-toggle]').first();
     await expect(bpToggle).toBeVisible({ timeout: 20_000 });
     expect((await bpToggle.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
@@ -63,6 +63,13 @@ test.describe.serial('CityBlueprintV1 — 2D Stadtplan, Split, Preset-Picker, Ze
     await expect(canvas).toHaveAttribute('data-city-blueprint-slug', '16-dornell', { timeout: 20_000 });
     await expect(canvas).toHaveAttribute('data-city-blueprint-lots', '3200');
     await expect(canvas).toHaveAttribute('data-city-blueprint-landmarks', '16');
+    await expect(page.locator('canvas[aria-label="Interaktive Three.js 3D-Weltkarte"]').first()).toBeVisible({
+      timeout: 30_000,
+    });
+
+    // 2) Expand to fullscreen 2D Stadtplan so screenshots avoid SwiftShader WebGL contention
+    await page.locator('[data-city-blueprint-expand-2d]').first().click();
+    await expect(canvas).toBeVisible({ timeout: 15_000 });
 
     // Wait one animation frame for Retina Canvas2D paint & verify Pergament vs Nacht change pixels
     await page.waitForTimeout(250);
@@ -75,16 +82,6 @@ test.describe.serial('CityBlueprintV1 — 2D Stadtplan, Split, Preset-Picker, Ze
     expect(Buffer.compare(parchmentShot, darkShot), 'Nacht theme must repaint Canvas2D').not.toBe(0);
     await page.screenshot({ path: testInfo.outputPath('city-blueprint-dornell-dark.png'), fullPage: false, animations: 'disabled', timeout: 60_000 });
     await page.locator('[data-city-blueprint-theme="parchment"]').first().click();
-
-    // 2) Verify Split mode shows BOTH 2D CityBlueprint canvas and 3D WebGL canvas
-    await page.locator('[data-atlas-split-toggle]').first().click();
-    await expect(page.locator('[data-city-blueprint-canvas]').first()).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator('canvas[aria-label="Interaktive Three.js 3D-Weltkarte"]').first()).toBeVisible({
-      timeout: 30_000,
-    });
-    await page.screenshot({ path: testInfo.outputPath('city-blueprint-split-view.png'), fullPage: false, animations: 'disabled', timeout: 60_000 });
-    await page.locator('[data-atlas-city-blueprint-toggle]').first().click();
-    await expect(canvas).toBeVisible({ timeout: 15_000 });
 
     // 3) Orte im Reich (1 + 3 + 5) quick switcher
     const switcher = page.locator('[data-city-blueprint-realm-switcher]').first();
@@ -169,11 +166,13 @@ test.describe.serial('CityBlueprintV1 — 2D Stadtplan, Split, Preset-Picker, Ze
     await expect(canvas).toHaveAttribute('data-city-blueprint-lots', String(lotsBefore + 1));
     await expect(page.locator('[data-city-blueprint-snap-info]').first()).toBeVisible({ timeout: 5_000 });
 
-    // Regression P1: edits must survive Stadtplan 2D -> 3D -> Stadtplan 2D mode switch
+    // Regression P1: edits must survive Stadtplan -> 3D -> Stadtplan mode switch
     await page.locator('[data-atlas-mode-3d]').first().click();
     await expect(page.locator('canvas[aria-label="Interaktive Three.js 3D-Weltkarte"]').first()).toBeVisible({ timeout: 20_000 });
     await page.locator('[data-atlas-city-blueprint-toggle]').first().click();
     await expect(canvas).toHaveAttribute('data-city-blueprint-lots', String(lotsBefore + 1), { timeout: 15_000 });
+    await page.locator('[data-city-blueprint-expand-2d]').first().click();
+    await expect(canvas).toBeVisible({ timeout: 15_000 });
 
     // 8) Mobile 390x844 check: zero horizontal overflow & touch target height >= 44px (incl. layer checkboxes!)
     await page.setViewportSize({ width: 390, height: 844 });
@@ -190,7 +189,7 @@ test.describe.serial('CityBlueprintV1 — 2D Stadtplan, Split, Preset-Picker, Ze
     for (let i = 0; i < labelCount; i += 1) {
       expect((await layerLabels.nth(i).boundingBox())?.height ?? 0, `Layer label ${i} >= 44px`).toBeGreaterThanOrEqual(44);
     }
-    await page.getByRole('button', { name: 'Stadtplan 2D' }).last().click();
+    await page.getByRole('button', { name: 'Stadtplan' }).last().click();
     await page.screenshot({ path: testInfo.outputPath('city-blueprint-mobile.png'), fullPage: false, animations: 'disabled', timeout: 60_000 });
 
     // 9) Back to desktop 3D once at the very end: DE -> EN -> DE switch & Hierarchy Blueprint Modal (>= 44px)
@@ -203,7 +202,7 @@ test.describe.serial('CityBlueprintV1 — 2D Stadtplan, Split, Preset-Picker, Ze
     await langBtn.click({ timeout: 45_000 });
     await expect(page.getByRole('button', { name: 'Layers', exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('button', { name: 'Tools', exact: true })).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator('[data-atlas-city-blueprint-toggle]').first()).toContainText('2D City Plan');
+    await expect(page.locator('[data-atlas-city-blueprint-toggle]').first()).toContainText('City Plan');
     await langBtn.click({ timeout: 45_000 });
     await expect(page.getByRole('button', { name: 'Ebenen', exact: true })).toBeVisible({ timeout: 15_000 });
 

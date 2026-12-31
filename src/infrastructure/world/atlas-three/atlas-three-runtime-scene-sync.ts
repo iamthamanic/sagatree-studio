@@ -18,7 +18,7 @@ import {
   type AtlasWorldScenePlan,
   type UnifiedCanvasDoc,
 } from '../../../domains/world/atlas';
-import type { TerraConaMapStyle } from '../../../domains/world/terra-cona';
+import { sampleTerraConaReliefElevation, type TerraConaMapStyle } from '../../../domains/world/terra-cona';
 import { buildAtlasThreeCameraRig, type AtlasThreeCameraView } from './atlas-three-camera';
 import { projectAtlasThreePins } from './atlas-three-camera-ops';
 import type { AtlasThreeRainSystem } from './atlas-three-atmosphere';
@@ -53,6 +53,7 @@ import {
 import { sampleHeightfield } from '../../../domains/world/atlas';
 import { sampleTerraConaBaseElevation } from '../../../domains/world/terra-cona';
 import type { AtlasThreeTerraConaLayer } from './atlas-three-terra-cona';
+import type { AtlasThreeThirdPersonController } from './atlas-three-third-person';
 import type {
   AtlasThreeLightingMode,
   AtlasThreeProjectedPin,
@@ -68,6 +69,7 @@ export type RuntimeSceneSyncContext = {
   readonly midDetailGroup: THREE.Group;
   readonly nearDetailGroup: THREE.Group;
   readonly multiMap: AtlasThreeMultiMapGraph;
+  readonly thirdPerson: AtlasThreeThirdPersonController;
   readonly envRig: AtlasThreeEnvironmentRig;
   readonly hemi: THREE.HemisphereLight;
   readonly sun: THREE.DirectionalLight;
@@ -538,6 +540,44 @@ export function syncRuntimeActiveCamera(
     const hasSharedTerrain = hasRuntimeSharedWorldTerrain(ctx);
     const sampledY =
       hasSharedTerrain ? ctx.multiMap.getActiveEditorElevationY(ctx.view.x, ctx.view.z) : 0;
+    if (ctx.thirdPerson.isActive()) {
+      const tpCam =
+        ctx.camera instanceof THREE.PerspectiveCamera
+          ? ctx.camera
+          : new THREE.PerspectiveCamera();
+      tpCam.fov = 52;
+      tpCam.aspect = aspect;
+      tpCam.near = 0.2;
+      tpCam.far = 4200;
+      ctx.camera = tpCam;
+      const sampleTpY = (x: number, z: number) =>
+        hasSharedTerrain && ctx.multiMap.worldTerrain.getSource()
+          ? ctx.multiMap.getActiveEditorElevationY(x, z)
+          : sampleTerraConaReliefElevation(x, z);
+      ctx.thirdPerson.applyChaseCamera(
+        tpCam,
+        sampleTpY,
+        ctx.terraCona?.getActiveCityCollisionData().obstacleObbs ?? [],
+      );
+      tpCam.updateProjectionMatrix();
+      tpCam.updateMatrixWorld(true);
+      const tpState = ctx.thirdPerson.getState()!;
+      ctx.groundPlane.constant = -tpState.y;
+      return {
+        rig: {
+          eye: [tpCam.position.x, tpCam.position.y, tpCam.position.z],
+          at: [tpState.x, tpState.y + 1.0, tpState.z],
+          up: [0, 1, 0],
+          distance: tpState.cameraDist,
+          near: 0.2,
+          far: 4200,
+          perspective: true,
+          fovYDeg: 52,
+          halfHeight: 14,
+          halfWidth: 14 * aspect,
+        },
+      };
+    }
     const activeY =
       ctx.zoomAnchor && Number.isFinite(ctx.view.y) ? ctx.view.y! : sampledY;
     ctx.groundPlane.constant = -activeY;

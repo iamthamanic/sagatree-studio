@@ -26,6 +26,10 @@ import {
   terraConaMapZ,
 } from '../../../domains/world/terra-cona';
 import {
+  SOLAVIS_CITY_GROUND_FRAGMENT_DECL_GLSL,
+  SOLAVIS_CITY_GROUND_VERTEX_ASSIGN_GLSL,
+  SOLAVIS_CITY_GROUND_VERTEX_DECL_GLSL,
+  buildSolavisCityGroundFragmentGlsl,
   buildSolavisTerrainContourGlsl,
   buildSolavisTerrainScreeGlsl,
 } from '../../solavis-engine';
@@ -105,6 +109,7 @@ varying vec3 vAtlasVertColor;
 varying vec2 vAtlasWpW;
 attribute vec3 aTerrainBake;
 varying vec3 vAtlasBake;
+${SOLAVIS_CITY_GROUND_VERTEX_DECL_GLSL}
 float atlasVHash2(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
 }
@@ -128,6 +133,7 @@ vAtlasWorldNormal = normalize(mat3(modelMatrix) * objectNormal);
 vec2 atlasVwarp = vec2(atlasVVNoise(atlasWp.xz * 0.015 + vec2(1.3, 4.7)), atlasVVNoise(atlasWp.xz * 0.015 + vec2(6.2, -3.1))) - 0.5;
 vAtlasWpW = atlasWp.xz + atlasVwarp * 22.0;
 vAtlasBake = aTerrainBake;
+${SOLAVIS_CITY_GROUND_VERTEX_ASSIGN_GLSL}
 #ifdef USE_COLOR
 vAtlasVertColor = color.rgb;
 #else
@@ -145,6 +151,7 @@ varying vec3 vAtlasWorldNormal;
 varying vec3 vAtlasVertColor;
 varying vec2 vAtlasWpW;
 varying vec3 vAtlasBake;
+${SOLAVIS_CITY_GROUND_FRAGMENT_DECL_GLSL}
 ${terraCona ? `uniform float uTerraConaActive;
 uniform float uTerraConaSpan;
 uniform vec4 uTerraConaCityHub;
@@ -381,6 +388,8 @@ ${buildSolavisTerrainContourGlsl()}`,
         float districtVar = 0.92 + 0.14 * mid + 0.06 * (fine - 0.5);
         pbrGround = mix(pbrGround, cobbleCol * districtVar, cityMask * 0.92);
       }
+      // Per-vertex carved city ground cobblestone / street / park / waterbed (0 extra samplers!)
+      ${buildSolavisCityGroundFragmentGlsl()}
 
       // Subtle biome-tinted atmospheric haze (#1429 #10 light, softened so it never washes out plains)
       float hazeDist = length(vAtlasWorldPos.xz - cameraPosition.xz);
@@ -608,7 +617,7 @@ if (all(greaterThan(atlasFallbackHeightBounds.zw, vec2(0.0)))) {
     }
   };
   mat.customProgramCacheKey = () =>
-    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v25`;
+    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v26`;
   mat.needsUpdate = true;
   return mat;
 }

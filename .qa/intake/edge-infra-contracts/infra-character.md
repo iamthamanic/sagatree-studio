@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `c9a15eaad4ca6b0792884675a41e0151c2ea8bb10bfcc8168f91a29c525c343e`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `527b553706c8ca80740aea73a52783799ab5b023470efc07a71ed7376719e66f`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -5498,6 +5498,7 @@ export class AvatarIdlePoseRuntime {
     const targetDir = new THREE.Vector3();
     const curlAxisWorld = new THREE.Vector3();
     const boneWorldQuat = new THREE.Quaternion();
+    const poseWorldQuat = new THREE.Quaternion();
 
     for (const side of ['left', 'right'] as const) {
       // Finger bones in Master VRMs are raw bones (outside the 21 normalized humanBones), so always
@@ -5595,11 +5596,22 @@ export class AvatarIdlePoseRuntime {
             if (curlAxisWorld.lengthSq() > 1e-8) curlAxisWorld.normalize();
             else curlAxisWorld.copy(radToUln).multiplyScalar(-inwardSign);
           }
-          const localCurlAxis = curlAxisWorld.clone().applyQuaternion(boneWorldQuat.clone().invert()).normalize();
+          // Pose normalized finger bone when mapped so vrm.update(delta) preserves the grip
+          // on fully mapped VRMs (e.g. VRoid); fall back to raw bone on unmapped Master VRMs.
+          const boneId = `${side}${finger}${seg}` as SagaTreeHumanoidBoneId;
+          const poseNode = findBoneNode(root, vrm, rigAnalysis, boneId, false) ?? node;
+          let localCurlAxis: THREE.Vector3;
+          if (poseNode !== node) {
+            poseNode.updateWorldMatrix(true, false);
+            poseNode.getWorldQuaternion(poseWorldQuat);
+            localCurlAxis = curlAxisWorld.clone().applyQuaternion(poseWorldQuat.invert()).normalize();
+          } else {
+            localCurlAxis = curlAxisWorld.clone().applyQuaternion(boneWorldQuat.clone().invert()).normalize();
+          }
 
           this.fingerBones.push({
-            node,
-            restQuat: node.quaternion.clone(),
+            node: poseNode,
+            restQuat: poseNode.quaternion.clone(),
             localCurlAxis,
             side,
             finger,
@@ -18747,7 +18759,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/avatar-face-tracking-runtime.ts` | `2ae2bbe97985692d1339549ca5730e4fc11c7ff66446dded468ee91abe276e91` |
 | `src/infrastructure/character/avatar/avatar-facial-runtime.ts` | `ba34da83b2659525ffa523f9302b475682141d9908e4e962ba11395eebce2eec` |
 | `src/infrastructure/character/avatar/avatar-horn-style-runtime.ts` | `b1c5db5d04886545a606887e17a340c50fd8063b714c99e0c1e982286eeae9b1` |
-| `src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts` | `1cf61d0bf07fff593a697668ba6dd8130bb44cea42b9add1b11b381f53f062f8` |
+| `src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts` | `a1073636676ed9f65e5b856c5448a00fd3fce5ddc331adcfed59fcbf9b404361` |
 | `src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts` | `3e21754555b8b0f9f7e7b6ad6677c95b0200a0fce58b5b206f812815dbee2107` |
 | `src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts` | `a7003eca3a3fcf4f1360272a43cc25ba00bd4341919075d8378dfdc58c766866` |
 | `src/infrastructure/character/avatar/avatar-piercing-runtime.ts` | `fb68014224327c48e846d1a046b0625231b1e485c7292ada96d125ac58a1b545` |
@@ -18873,7 +18885,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/solavis-engine/ibl.ts` | `46eea1dace144237097514f14aef5c75159e4cbbb35d10b6cc8ad11c63a9b9d7` |
 | `src/infrastructure/solavis-engine/impostor-shaders.ts` | `0a8cab134f281c7f45a2e78baf3cfa1a7f105d07ca0d23a10ea100e2a663d7cd` |
 | `src/infrastructure/solavis-engine/impostor.ts` | `8c55cb1671c142c68231f21a52f165bc2cd8d314441c59ae1faf8e940c19cde6` |
-| `src/infrastructure/solavis-engine/index.ts` | `ddec97eb71e4da5cd1063149998a8e4b35e0d34f7bcd3afcf08f680fe9bef013` |
+| `src/infrastructure/solavis-engine/index.ts` | `8feca6f47a098e40cfbeb33891db9de3f0dc8a9d9124a8756aea4b23e2a97019` |
 | `src/infrastructure/solavis-engine/layered-garment-hide-mask.ts` | `b03bf51fbcec64b55767eff80276d753d5b5fea22af6f02b0aab55e58debf19d` |
 | `src/infrastructure/solavis-engine/moods.ts` | `3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621` |
 | `src/infrastructure/solavis-engine/outline.ts` | `2e2b671d43bef02b1877e52bf3a947448dd43629f6537251b031fd4739f1a47b` |
@@ -18890,6 +18902,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/solavis-engine/telemetry.ts` | `2c3124831598ad28c56e179226d4af57fb129ff3280d394cb471570fa027d662` |
 | `src/infrastructure/solavis-engine/vfx-pool.ts` | `d8ee9d5380a941544c5e6899384aa0dfba346fda68ccd3040014a57f744e6d3d` |
 | `src/infrastructure/solavis-engine/world-atmosphere.ts` | `71fbc6d3b2edb114320dff1eb61fe61a7d2e20dc0bcff3e7559d8baa1990a0cb` |
+| `src/infrastructure/solavis-engine/world-city-surface-shader.ts` | `5971a5fe05fbea349498081feb9d8b1da62eecbf989bfedf557985ed38543bc3` |
 | `src/infrastructure/solavis-engine/world-focus-rug.ts` | `aaf83f646f4781b29d2074f01b1fac7f93f364272cee27c90b3bc9b59851fb48` |
 | `src/infrastructure/solavis-engine/world-impostor-forest.ts` | `b23bcf88a7d0152647567da32a42d288ab12bbfed8a628a3a049e7ced5dfdddb` |
 | `src/infrastructure/solavis-engine/world-road-spline-preview.ts` | `decfe9cc867ace4fc79e2be4d28c8561b68355246af8c242f905f344dac75fb2` |
@@ -18897,6 +18910,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/solavis-engine/world-terrain-contours.ts` | `ad63c301e36dee50c74eab287161b58bbe4cafa74c7f8c8fcaad551952882268` |
 | `src/infrastructure/solavis-engine/world-terrain-live-sculpt.ts` | `22e688d79d7eaa2a0c3173a60411b5ecb15d34cc5ceb7eaa7e21ce51e0bf4787` |
 | `src/infrastructure/solavis-engine/world-terrain-scree.ts` | `686870c2aea01b112e74ad16e8f4fb58d2cf45b87fb89a2b205da19819a858ce` |
+| `src/infrastructure/solavis-engine/world-third-person-actor.ts` | `d321f5e152bd0d13874b2cb51806a0abfa77da97ecf0352b533041a760b296f3` |
 | `src/infrastructure/solavis-engine/world-zone-prop-preview.ts` | `7c55aa737647074263c95a859c9c30c894484cff3bad4f12cd41b4017e2a22e2` |
 | `src/lib/authenticatedUser.ts` | `1f43db6ca10752b282e52649876cac78400672cfb998ec41a3ee77c23e93617b` |
 | `src/lib/entityCache.ts` | `02b7a3d41ae651c6562d4523a1c94a395608aa13785f0849cfc9acd834aecd61` |

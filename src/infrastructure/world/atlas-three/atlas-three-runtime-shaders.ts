@@ -3,7 +3,10 @@
  * and procedural textures/environment helpers extracted from atlas-three-runtime.ts.
  */
 import * as THREE from 'three';
-import { createSolavisEquirectangularEnvMap } from '../../solavis-engine';
+import {
+  buildSolavisCityWaterDepthGlsl,
+  createSolavisEquirectangularEnvMap,
+} from '../../solavis-engine';
 import type {
   AtlasGraphicsPresetId,
   AtlasWorldScenePlan,
@@ -230,6 +233,7 @@ uniform float uCloudShadowZoomFade;
 uniform float uCloudShadowSoftness;
 uniform vec3 uCloudShadowTint;
 varying vec3 vWorld;
+${buildSolavisCityWaterDepthGlsl()}
 
 float wave(vec2 p) {
   return sin(p.x * 0.93 - p.y * 0.58 + uTime * 0.52) * 0.20
@@ -372,9 +376,10 @@ void main() {
     float outside = max(max(max(-huv.x, huv.x - 1.0), max(-huv.y, huv.y - 1.0)), 0.0);
     float outsideFade = 1.0 - smoothstep(0.0, 0.05, outside);
     vec3 htSample = texture2D(uWorldHeightTex, huvClamped).rgb;
-    float hNorm = htSample.r;
+    vec2 cityH = solavisSampleCityWaterHeight(vWorld.xz, htSample.rg);
+    float hNorm = cityH.x;
     // Signed coastline distance packed into G channel (#1498 S2): < 0 = sea, 0 = shore, ±24 wu
-    float coastDistWu = (htSample.g - 0.5) * 48.0;
+    float coastDistWu = (cityH.y - 0.5) * 48.0;
     float seaDistWu = max(0.0, -coastDistWu);
     float bedH = mix(uHeightMin, uHeightMax, hNorm);
     float edgeProx = min(min(huvClamped.x, 1.0 - huvClamped.x), min(huvClamped.y, 1.0 - huvClamped.y));

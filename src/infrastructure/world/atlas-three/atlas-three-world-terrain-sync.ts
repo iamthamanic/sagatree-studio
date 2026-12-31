@@ -31,6 +31,7 @@ import {
   worldBoundsToDirtyPixelRect,
   type TerrainHeightTexBakeStats,
 } from './atlas-three-terrain-bake';
+import { getActiveCityWorldCarver } from './atlas-three-city-world-carver-state';
 import {
   HEIGHT_TEX_MAX,
   HEIGHT_TEX_MIN,
@@ -260,6 +261,15 @@ export function syncWorldTerrainChunks(
       ctx.applyStreamingBudget(input.streamingBudget);
     }
     const activeBudget = input.streamingBudget ?? ctx.streamingBudget;
+    const activeCarver = getActiveCityWorldCarver();
+    const boostCityLod =
+      activeCarver !== null &&
+      ctx.presetId !== 'lite' &&
+      input.camera.span <= 210 &&
+      input.camera.focusWorld.x >= activeCarver.boundsMinX - 80 &&
+      input.camera.focusWorld.x <= activeCarver.boundsMaxX + 80 &&
+      input.camera.focusWorld.y >= activeCarver.boundsMinZ - 80 &&
+      input.camera.focusWorld.y <= activeCarver.boundsMaxZ + 80;
     const effectiveConfig: Partial<AtlasWorldTerrainChunkPlanConfig> & {
       readonly maxActiveRegions?: number;
     } = {
@@ -272,6 +282,18 @@ export function syncWorldTerrainChunks(
           }
         : {}),
       ...(input.config ?? {}),
+      ...(boostCityLod
+        ? {
+            maxLodLevel: Math.max(
+              activeBudget?.maxTerrainLod ?? 5,
+              ctx.presetId === 'high' ? 7 : 6,
+            ),
+            chunkResolution: Math.max(
+              activeBudget?.terrainChunkResolution ?? 32,
+              ctx.presetId === 'high' ? 48 : 36,
+            ),
+          }
+        : {}),
     };
     ctx.incrementalSyncCount += 1;
 
@@ -311,7 +333,7 @@ export function syncWorldTerrainChunks(
     for (const [id, node] of [...ctx.chunks.entries()]) {
       const evicted = !wantedIds.has(id);
       const fullRevisionFlush = node.revisionKey !== planRevision && !keepUnmodifiedChunks;
-      const dirtyEvictFlush = ctx.dirtyChunkInvalidations.has(id) && !preserveCache;
+      const dirtyEvictFlush = ctx.dirtyChunkInvalidations.has(id);
       if (fullRevisionFlush || (evicted && dirtyEvictFlush)) {
         ctx.disposeChunkNode(node);
         ctx.chunks.delete(id);

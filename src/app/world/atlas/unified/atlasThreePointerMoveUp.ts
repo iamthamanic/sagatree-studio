@@ -265,19 +265,16 @@ export function runAtlasThreePointerMove(
       }
 
       if (drag.kind === 'orbit') {
-        const dx = px - drag.startPx;
-        const dy = py - drag.startPy;
+        if (drag.thirdPerson || rt.isThirdPersonActive()) {
+          const ddx = px - (drag.lastPx ?? drag.startPx), ddy = py - (drag.lastPy ?? drag.startPy);
+          drag.lastPx = px; drag.lastPy = py;
+          if (ddx !== 0 || ddy !== 0) rt.orbitByDelta(-ddx * 0.006, ddy * 0.005);
+          return;
+        }
+        const dx = px - drag.startPx, dy = py - drag.startPy;
         const nextMode = cameraMode === 'ortho-topdown' ? 'diorama-oblique' : cameraMode;
         if (nextMode !== cameraMode) setCameraMode(nextMode);
-        rt.setView(
-          {
-            mode: nextMode,
-            yawRad: drag.startYaw - dx * 0.006,
-            pitchRad: drag.startPitch + dy * 0.005,
-          },
-          false,
-          { manualPitch: true },
-        );
+        rt.setView({ mode: nextMode, yawRad: drag.startYaw - dx * 0.006, pitchRad: drag.startPitch + dy * 0.005 }, false, { manualPitch: true });
         return;
       }
 

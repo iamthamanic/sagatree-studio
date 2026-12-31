@@ -1,9 +1,10 @@
 /**
- * UnifiedAtlas3dSurfaceControls — 3D / Split / Draufsicht mode toggle and graphics
- * preset selector extracted from UnifiedAtlasEditor.tsx.
+ * UnifiedAtlas3dSurfaceControls — Simplified 2-mode (`3D` | `Stadtplan`) view switcher
+ * and graphics preset selector extracted from UnifiedAtlasEditor.tsx.
+ * Location: src/app/world/atlas/unified/UnifiedAtlas3dSurfaceControls.tsx
  */
 import type { ReactNode } from 'react';
-import { Buildings, Columns, Cube, MapTrifold } from '@phosphor-icons/react';
+import { Cube, MapTrifold } from '@phosphor-icons/react';
 import {
   Select,
   SelectContent,
@@ -38,6 +39,7 @@ export function UnifiedAtlas3dSurfaceControls(props: {
   const { t } = useLocale();
   const is3dActive =
     !props.splitView && !props.topDownSurface && !props.cityBlueprintActive && !props.city3dActive;
+  const isCityPlanActive = Boolean(props.cityBlueprintActive || props.splitView);
   const hasCityBlueprint = Boolean(props.showCityBlueprintToggle && props.onSelectCityBlueprint);
   const presetLabel = (id: AtlasGraphicsPresetId) =>
     id === 'high'
@@ -57,7 +59,7 @@ export function UnifiedAtlas3dSurfaceControls(props: {
             type="button"
             data-atlas-mode-3d
             aria-pressed={is3dActive}
-            className={`flex min-h-11 items-center gap-1 rounded-md px-2 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary @[84rem]/atlas-stage:px-2.5 @[84rem]/atlas-stage:text-xs ${
+            className={`flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-md px-2 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary @[84rem]/atlas-stage:px-2.5 @[84rem]/atlas-stage:text-xs ${
               is3dActive
                 ? 'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground'
                 : 'text-foreground/80 hover:bg-accent hover:text-accent-foreground'
@@ -67,55 +69,36 @@ export function UnifiedAtlas3dSurfaceControls(props: {
             <Cube className="size-3.5 shrink-0" weight="regular" aria-hidden />
             <span>{t('editors.atlas.view3d')}</span>
           </button>
-          {props.canEdit ? (
+          {hasCityBlueprint && props.onSelectCityBlueprint ? (
+            <button
+              type="button"
+              data-atlas-city-blueprint-toggle
+              aria-pressed={isCityPlanActive}
+              className={`flex min-h-11 min-w-11 items-center justify-center gap-1 whitespace-nowrap rounded-md px-2 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary @[84rem]/atlas-stage:px-2.5 @[84rem]/atlas-stage:text-xs ${
+                isCityPlanActive
+                  ? 'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground'
+                  : 'text-foreground/80 hover:bg-accent hover:text-accent-foreground'
+              }`}
+              onClick={props.onSelectCityBlueprint}
+            >
+              <MapTrifold className="size-3.5 shrink-0" weight="regular" aria-hidden />
+              <span>{t('editors.atlas.cityPlan')}</span>
+            </button>
+          ) : props.canEdit ? (
             <button
               type="button"
               data-atlas-split-toggle
               aria-pressed={props.splitView}
-              className={`flex min-h-11 items-center gap-1 rounded-md px-2 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary @[84rem]/atlas-stage:px-2.5 @[84rem]/atlas-stage:text-xs ${
+              className={`flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-md px-2 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary @[84rem]/atlas-stage:px-2.5 @[84rem]/atlas-stage:text-xs ${
                 props.splitView
                   ? 'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground'
                   : 'text-foreground/80 hover:bg-accent hover:text-accent-foreground'
               }`}
               onClick={props.onToggleSplit}
             >
-              <Columns className="size-3.5 shrink-0" weight="regular" aria-hidden />
+              <MapTrifold className="size-3.5 shrink-0" weight="regular" aria-hidden />
               <span>{t('editors.atlas.viewSplit')}</span>
             </button>
-          ) : null}
-          {hasCityBlueprint && props.onSelectCityBlueprint ? (
-            <>
-              {props.onSelectCity3d ? (
-                <button
-                  type="button"
-                  data-atlas-city-3d-toggle
-                  aria-pressed={Boolean(props.city3dActive)}
-                  className={`flex min-h-11 items-center gap-1 whitespace-nowrap rounded-md px-2 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary @[84rem]/atlas-stage:px-2.5 @[84rem]/atlas-stage:text-xs ${
-                    props.city3dActive
-                      ? 'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground'
-                      : 'text-foreground/80 hover:bg-accent hover:text-accent-foreground'
-                  }`}
-                  onClick={props.onSelectCity3d}
-                >
-                  <Buildings className="size-3.5 shrink-0" weight="regular" aria-hidden />
-                  <span>{t('editors.atlas.viewCity3d')}</span>
-                </button>
-              ) : null}
-              <button
-                type="button"
-                data-atlas-city-blueprint-toggle
-                aria-pressed={Boolean(props.cityBlueprintActive)}
-                className={`flex min-h-11 items-center gap-1 whitespace-nowrap rounded-md px-2 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary @[84rem]/atlas-stage:px-2.5 @[84rem]/atlas-stage:text-xs ${
-                  props.cityBlueprintActive
-                    ? 'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground'
-                    : 'text-foreground/80 hover:bg-accent hover:text-accent-foreground'
-                }`}
-                onClick={props.onSelectCityBlueprint}
-              >
-                <MapTrifold className="size-3.5 shrink-0" weight="regular" aria-hidden />
-                <span>{t('editors.atlas.cityPlan2d')}</span>
-              </button>
-            </>
           ) : null}
           {props.canEdit && (props.isLiteFallback || !hasCityBlueprint) ? (
             <button

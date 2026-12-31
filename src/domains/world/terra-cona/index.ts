@@ -248,6 +248,7 @@ export {
   listTerraConaBlueprintPlaces,
   listTerraConaBlueprintPlacesByRealm,
   makeCityBlueprintBuildingId,
+  resolveTerraConaCityUnderCamera,
   terraConaBlueprintPlaceBySlug,
   terraConaCapitalBlueprintByCapitalName,
   type TerraConaBlueprintPlace,
@@ -313,3 +314,10 @@ export {
   resolveTerraConaRealmForBlueprint,
   type City3dAssetResolverInput,
 } from './terra-cona-city-3d-assets';
+
+export {
+  planCleanSettlementLayout,
+  type CleanSettlementLayout,
+  type SettlementBuildingSlot,
+  type SettlementStreetSegment,
+} from './terra-cona-settlement-layout';

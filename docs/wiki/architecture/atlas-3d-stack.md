@@ -1,6 +1,6 @@
 ---
 title: Atlas 3D Stack & Terra Cona Slices
-updated: 2026-12-29
+updated: 2026-12-31
 status: active
 sources:
   - docs/architecture/atlas-v2-architecture.md
@@ -181,3 +181,20 @@ World-agnostic city/settlement blueprint system covering all **207 Terra Cona pl
 - **HalfFloat precision & zero-flicker GPU updates (Solavis-Only):** `heightTex` upgraded to `Uint16Array` + `THREE.HalfFloatType` (`RGBA16F`, `HEIGHT_TEX_MIN/MAX = -120..450`, `FALLBACK_HEIGHT_TOLERANCE = 0.6`), keeping dual `Uint8Array | Uint16Array` parity in `atlas-three-terrain-bake.ts`. Reusable GPU helpers live in `src/infrastructure/solavis-engine/world-terrain-live-sculpt.ts` (consumed by `atlas-three-world-terrain-live-sculpt.ts`) to mutate affected chunk `position`, `normal`, `color`, and `skirtMeta` vertices plus `heightTex` R channel in-place during active drags while preserving `revisionKey` (`chunkDisposeCount === 0` mid-drag), merging only `heightfield` on `pointerup` so concurrent edits (e.g. `Delete`) survive.
 - **Stable raycasting, live height HUD & contours (Solavis-Only):** `resolveSculptGroundPoint` uses live `pickWorldPointAtScreen` (`hitKind === 'terrain'`) falling back to `anchorElevation` (never `y = 0`), and stationary hold anchors `(lastGroundX, lastGroundZ)`. Bottom taskbar (`[data-atlas-hud-coords]`) shows `X · Z · H +... m`, `AtlasThreeSculptCursorBadge.tsx` renders live height + `Δ` / flatten target near the cursor, and `src/infrastructure/solavis-engine/world-terrain-contours.ts` generates zero-sampler anti-aliased `fwidth(wy)` `10 m` minor / `50 m` major contour GLSL consumed by `atlas-three-terrain-shader.ts` (`-v25`, controlled by `[data-atlas-sculpt-contours-toggle]`).
 - **Verification:** `scripts/atlas-sculpt-mountains-contours.self-test.mjs` + `e2e/atlas-sculpt-mountains-contours.spec.ts`.
+
+## Unified World Cities, Cobblestone Ground, UX Overhaul & Third-Person Walk (`Spaziergang`)
+- **1:1 Blueprint cities inside the single unified world map (no `3D-Stadt` tab):**
+  - `src/domains/world/city-blueprint/city-world-carver.ts` carves local lakes, dry islands, canals, parks, streets, and plazas directly into Terra Cona world coordinates with organic radial feathering, `sampleBaseElevation` deep-water guard (zero ghost underwater streets/foam bars), and 3-pass sloped banks — preserving all continent relief and user `deltaMode` edits.
+  - `atlas-three-city-world-carver-state.ts` publishes a `256×256` HalfFloat `uCityWaterHeightTex` with a 2-pass Chamfer signed distance-to-shore in G and carved-water-only blend weight in B, flowing directly through the ONE animated Solavis water shader (`src/infrastructure/solavis-engine/world-city-surface-shader.ts`).
+  - `aCitySurface` vertex attribute blends tiled CC0 cobblestone city ground, darker contrasted streets, grass parks, and damp waterbeds with **0 extra terrain samplers** (terrain shader cache key `-v26`).
+  - `city-world-obb-layout.ts` enforces strict SAT OBB zero-overlap placement and proportional landmark scaling (no double-scaled Triumphbogen). Proximity LOD streams capitals at `<= 180 WE` (`210/135` hysteresis), stripping self-emitted `:cv<N>` from `loadKey` to prevent rebuild loops.
+  - `src/domains/world/terra-cona/terra-cona-settlement-layout.ts` replaces clumped secondary settlements (`Moraport`, `Kuusi`, etc.) with deterministic main-street + plaza + coast-oriented spaced village layouts.
+- **Simplified Top-Bar, Werkzeuge Clarity & MacBook Touchpad Rotation:**
+  - `UnifiedAtlas3dSurfaceControls.tsx`: strictly 2 view modes (`3D | Stadtplan`; clicking `Stadtplan` auto-detects the city under camera via `resolveTerraConaCityUnderCamera` and opens Split 2D + 3D with a `2D Vollbild` toggle).
+  - `AtlasThreeTopHud.tsx`: strictly 3 camera modes (`Übersicht | Draufsicht | Spaziergang`).
+  - `AtlasThreeToolsSections.tsx` / `AtlasThreeWorkstation.tsx`: distinct `Maus-Modus` (`Ansicht` read-only) separated from softer `Bereiche` tabs with `scroll-pt-44` so scrolled/focused controls never clip under the sticky header.
+  - `atlas-unified-input.ts`: Safari `gesturestart`/`gesturechange` twist-to-yaw, `Alt+wheel` orbit, macOS `Shift+wheel` fix, `ctrlKey+wheel` pinch-zoom, and localized compass-dial tooltip.
+- **Third-Person `Spaziergang` (Solavis-Only, `#1552` compliant):**
+  - `src/infrastructure/solavis-engine/world-third-person-actor.ts` loads canonical 55-Bone VRM + lightweight LOD1 Mira wearables via `MeshoptDecoder` (zero `showcase/` URLs), auto-grounds boots, hides `Underwear_Base`/`Orc_Tusks`, and drives procedural Idle/Walk/Run animation.
+  - `src/domains/world/atlas/atlas-third-person.ts` + `atlas-three-third-person.ts` scale actor to street proportions (`radius: 0.22`, `heightScale: 0.42`, `dist: 3.4`), follow terrain + bridge deck heights, slide softly along building OBBs, block deep water, pull chase camera clear of wall OBBs, and bind `WASD`/Arrows (`ev.code` + `ev.key`), `Shift` sprint, `V` toggle, and `Esc` exit.
+- **Verification:** `scripts/atlas-unified-world-cities-ux-thirdperson.self-test.mjs`, `e2e/atlas-blueprint-3d-city.spec.ts`, and `e2e/atlas-unified-world-ux-thirdperson.spec.ts`.

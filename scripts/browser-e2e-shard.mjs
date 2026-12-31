@@ -31,6 +31,7 @@ export const SPEC_WEIGHT_SECONDS = Object.freeze({
   'character-editor.spec.ts': 320,
   'cc-11-s1-modular-mira-oren.spec.ts': 300,
   'atlas-blueprint-3d-city.spec.ts': 240,
+  'atlas-unified-world-ux-thirdperson.spec.ts': 200,
   'atlas-sculpt-mountains-contours.spec.ts': 180,
   'cc-06-hair-fix-ui-prototype.spec.ts': 240,
   'atlas-p0-terrain-persistence.spec.ts': 240,

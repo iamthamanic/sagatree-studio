@@ -35,6 +35,9 @@ type LoadedAssetPart = {
 type LoadedAsset = {
   readonly parts: readonly LoadedAssetPart[];
   readonly maxHorizRadius: number;
+  readonly extentX?: number;
+  readonly extentY?: number;
+  readonly extentZ?: number;
 };
 
 export type TerraConaCityHubInfo = {
@@ -452,10 +455,15 @@ export function disposeRawGltfScene(scene: THREE.Object3D): void {
   disposeMaterialList(rawMatsToDispose, true);
 }
 
-export function normalizeMergedAssetParts(
+export function normalizeMergedAssetPartsWithExtents(
   merged: readonly LoadedAssetPart[],
   role: string,
-): number {
+): {
+  readonly maxHorizRadius: number;
+  readonly extentX: number;
+  readonly extentY: number;
+  readonly extentZ: number;
+} {
   const box = new THREE.Box3();
   for (const part of merged) {
     part.geometry.computeBoundingBox();
@@ -475,7 +483,19 @@ export function normalizeMergedAssetParts(
     part.geometry.computeBoundingBox();
     part.geometry.computeBoundingSphere();
   }
-  return Math.hypot(size.x, size.z) * 0.5 * scale;
+  return {
+    maxHorizRadius: Math.hypot(size.x, size.z) * 0.5 * scale,
+    extentX: size.x * scale,
+    extentY: size.y * scale,
+    extentZ: size.z * scale,
+  };
+}
+
+export function normalizeMergedAssetParts(
+  merged: readonly LoadedAssetPart[],
+  role: string,
+): number {
+  return normalizeMergedAssetPartsWithExtents(merged, role).maxHorizRadius;
 }
 
 export function resolveVisibleTerraConaRealms(input: AtlasThreeTerraConaSyncInput): TerraConaRealm[] {

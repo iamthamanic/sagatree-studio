@@ -551,6 +551,10 @@ export class AtlasThreeRuntimeFx {
     );
   }
 
+  isSoftwareWebGl(): boolean {
+    return this.softwareWebGl;
+  }
+
   hasActiveAmbientAnimation(params: {
     readonly presetId: AtlasGraphicsPresetId;
     readonly political: boolean;

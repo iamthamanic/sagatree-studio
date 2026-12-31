@@ -42,6 +42,7 @@ import type { AtlasThreeMultiMapGraph } from './atlas-three-multimap';
 import type { AtlasThreeReferenceImageLayer } from './atlas-three-reference-image';
 import type { AtlasThreeScenePlan } from './atlas-three-scene';
 import { syncNatureShaderUniforms } from './atlas-three-nature-kit';
+import { syncActiveCityWaterHeightTexture } from './atlas-three-city-world-carver-state';
 import {
   INDOOR_LIGHTING,
   OUTDOOR_LIGHTING,
@@ -414,6 +415,24 @@ export function syncAtlasThreeLightingAndSurfaces(params: SyncLightingParams): {
   }
   if (hasWorldMaps) {
     multiMap.syncWaterUniforms(waterMat);
+  }
+  const cityWater = syncActiveCityWaterHeightTexture(
+    Number(waterMat.uniforms.uHeightMin?.value ?? -120),
+    Number(waterMat.uniforms.uHeightMax?.value ?? 450),
+  );
+  if (waterMat.uniforms.uCityWaterActive) {
+    waterMat.uniforms.uCityWaterActive.value = cityWater.active ? 1.0 : 0.0;
+  }
+  if (waterMat.uniforms.uCityWaterHeightTex) {
+    waterMat.uniforms.uCityWaterHeightTex.value = cityWater.active ? cityWater.texture : null;
+  }
+  if (waterMat.uniforms.uCityWaterBounds) {
+    waterMat.uniforms.uCityWaterBounds.value.set(
+      cityWater.bounds[0],
+      cityWater.bounds[1],
+      cityWater.bounds[2],
+      cityWater.bounds[3],
+    );
   }
 
   // Gentle rising chimney smoke animation
