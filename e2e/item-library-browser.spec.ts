@@ -130,6 +130,58 @@ test('library items tab lists catalog with search, filters, and create navigatio
   });
 });
 
+test('library items filters Terra Cona starter pack in dark and light themes', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+
+  await page.route('**/rest/v1/inventory_item_definitions*', async (route) => {
+    if (route.request().method() === 'GET') {
+      await json(route, []);
+      return;
+    }
+    await route.fallback();
+  });
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await ensureLoggedIn(page);
+  await openItemsTab(page);
+
+  await page.getByLabel('Pack hinzufügen').click();
+  await page.getByRole('option', { name: 'Terra Cona · Helden-Starterpack' }).click();
+
+  await expect(page.getByText('26 von 146 Gegenständen').first()).toBeVisible();
+  await expect(page.getByText('Salzwege-Mantel').first()).toBeVisible();
+  await expect(page.getByText('Runen-Kriegshammer').first()).toBeVisible();
+  await expect(page.getByText('Leder-Reiserucksack').first()).toBeVisible();
+  await expect(page.locator('[data-item-3d-chip]').first()).toBeVisible();
+  await expect(page.locator('[data-item-dyeable-chip]').first()).toBeVisible();
+
+  await page.screenshot({
+    path: path.join(EVIDENCE_DIR, '05-items-terra-cona-dark.png'),
+    fullPage: true,
+  });
+
+  await page.evaluate(() => {
+    window.localStorage.setItem('sagatree-theme', 'light');
+    document.documentElement.classList.remove('dark');
+    document.documentElement.classList.add('light');
+  });
+  await page.waitForTimeout(150);
+  await page.screenshot({
+    path: path.join(EVIDENCE_DIR, '05b-items-terra-cona-light.png'),
+    fullPage: true,
+  });
+
+  await page.evaluate(() => {
+    window.localStorage.setItem('sagatree-theme', 'dark');
+    document.documentElement.classList.remove('light');
+    document.documentElement.classList.add('dark');
+  });
+  await page.getByRole('button', { name: 'Filter zurücksetzen' }).first().click();
+  await expect(page.getByText('146 Gegenstände').first()).toBeVisible();
+});
+
 test('library items grid persists on mobile and search-empty stays actionable', async ({
   page,
 }) => {
