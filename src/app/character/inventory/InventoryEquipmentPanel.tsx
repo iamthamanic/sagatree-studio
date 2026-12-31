@@ -1,5 +1,5 @@
 /**
- * InventoryEquipmentPanel — eight equipment destinations with desktop paper-doll
+ * InventoryEquipmentPanel — 13 equipment destinations with desktop paper-doll
  * and mobile list. Domain fail-closed: only declared equipSlots (incl. feet).
  * Location: src/app/character/inventory/InventoryEquipmentPanel.tsx
  */
@@ -72,10 +72,10 @@ type PendingEquip = {
 const INSTANCE_DRAG_MIME = 'application/x-inventory-instance-id';
 
 /** Desktop paper-doll column order (13 slots balanced around figure). */
-type SideAnchorSlot = Exclude<EquipmentSlot, 'feet' | 'head' | 'mainHand' | 'offHand'>;
+type SideAnchorSlot = Exclude<EquipmentSlot, 'feet' | 'head'>;
 
-const PAPER_DOLL_LEFT: readonly SideAnchorSlot[] = ['torsoInner', 'torsoOuter', 'hands', 'belt', 'legs'];
-const PAPER_DOLL_RIGHT: readonly SideAnchorSlot[] = ['back', 'accessory1', 'accessory2', 'special'];
+const PAPER_DOLL_LEFT: readonly SideAnchorSlot[] = ['torsoInner', 'torsoOuter', 'hands', 'mainHand', 'belt', 'legs'];
+const PAPER_DOLL_RIGHT: readonly SideAnchorSlot[] = ['back', 'offHand', 'accessory1', 'accessory2', 'special'];
 
 function applyEquipResult(
   result: InventoryOperationResult,
@@ -476,7 +476,7 @@ export function InventoryEquipmentPanel({
         role="list"
         aria-label="Ausrüstung am Körper"
       >
-        <div className="relative grid min-h-[20rem] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-x-2 pt-12 pb-12 lg:min-h-0 lg:flex-1">
+        <div className="relative grid min-h-[20rem] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-x-2 pt-12 pb-12">
           <SlotColumn
             slots={PAPER_DOLL_LEFT}
             side="left"
@@ -485,7 +485,7 @@ export function InventoryEquipmentPanel({
           <div className="relative flex justify-center self-stretch py-1">
             {/* Exact PNG aspect (460×1455) so hotspot % align with body parts */}
             <div
-              className="relative z-[1] h-[18rem]"
+              className="relative z-[1] h-[21rem] self-center"
               style={{ aspectRatio: '460 / 1455' }}
               data-equipment-paper-doll-frame="true"
             >
@@ -505,19 +505,6 @@ export function InventoryEquipmentPanel({
                 onDragOverSlot={setDragOverSlot}
                 onDropOnSlot={handleDropOnSlot}
               />
-              {/* Haupthand / Nebenhand — neben den Händen */}
-              <div
-                className="absolute top-[46%] right-full z-[3] mr-1 -translate-y-1/2"
-                data-equipment-slot-anchor="mainHand"
-              >
-                {renderSlot('mainHand')}
-              </div>
-              <div
-                className="absolute top-[46%] left-full z-[3] ml-1 -translate-y-1/2"
-                data-equipment-slot-anchor="offHand"
-              >
-                {renderSlot('offHand')}
-              </div>
               {/* Füße-Kachel mittig unter den Stiefeln */}
               <div
                 className="absolute left-1/2 top-[100%] z-[3] mt-1 -translate-x-1/2"
