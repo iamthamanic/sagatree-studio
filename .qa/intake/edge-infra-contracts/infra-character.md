@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `3feff9ba50e07d390df2389c07ff026b9b2ef7260f329beb7cc39f24bc94e287`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `0e2fc02842f4c3e57fffb18e05691e7117fc40025dca0eb1b4f99fc56fa4e8e2`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -6199,7 +6199,7 @@ export function reconcileWardrobeVisibilityAndMasks(args: {
   for (const entry of activeModular) {
     const slot = slotFromModularSlotKey(entry.slotKey);
     if (slot === 'bottom') setMorphWeight(entry.root, 'sd_tuck_boots', tuck.sd_tuck_boots);
-    if (slot === 'top') setMorphWeight(entry.root, 'sd_tuck_outerwear', tuck.sd_tuck_outerwear);
+    if (slot === 'top' || slot === 'belt') setMorphWeight(entry.root, 'sd_tuck_outerwear', tuck.sd_tuck_outerwear);
     if (slot === 'outerwear') setMorphWeight(entry.root, 'sd_tuck_gloves', tuck.sd_tuck_gloves);
   }
 
@@ -17670,7 +17670,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/modular-generate-decomposition-v1.ts` | `3c152565d112e155022b4817d58256d4bb2e81332c1719f8847a7460a52a00a5` |
 | `src/domains/character/avatar/modular-generate-flow-v1.ts` | `26ff65f437d4563b11e335fe07ef611261fd68a79c7cdd1c8df7fc00999bed26` |
 | `src/domains/character/avatar/modular-glb-contract-v1.ts` | `03f700ffb59f1b00f4d5cef92083845a6795269b9af757c3c17589e3f09b1731` |
-| `src/domains/character/avatar/modular-wardrobe-contract.ts` | `7dc2c0aca6d63d7af5034dc8e96386b0bcbe48b1e776122f579a7257c51a0772` |
+| `src/domains/character/avatar/modular-wardrobe-contract.ts` | `3001181117357ac5f2a21c05a5c4604c4dddbb9873091c8ba2e94f085e432021` |
 | `src/domains/character/avatar/morph-contract.ts` | `5b630c4d4cd2017b12102827785bcec22a909957d448c613008dffc1a6e0668b` |
 | `src/domains/character/avatar/morph-sculptor-catalog.ts` | `d2b14ffaff9c449d8347dd32fd2a758e633d885f74926e383c5d5cead2491749` |
 | `src/domains/character/avatar/mtoon-profile.ts` | `cfefa9d2592ff8a3152b3cf096413423f64a2dfe27916dbd72eb5d44f06385be` |
@@ -17849,7 +17849,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/avatar-horn-style-runtime.ts` | `b1c5db5d04886545a606887e17a340c50fd8063b714c99e0c1e982286eeae9b1` |
 | `src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts` | `f0bbadab542531e11f7c8b30619c0635cd3abcce24ef23a0f6a88450d2d38883` |
 | `src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts` | `21220fb2b484aa7cf323cd8f6fca24eca739c2252059f5f4b9ef51cb0a0e6475` |
-| `src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts` | `9e548972524d040c592eb03321aa3494ec8e56fe5ab5582003a671900ea4ce6e` |
+| `src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts` | `a7003eca3a3fcf4f1360272a43cc25ba00bd4341919075d8378dfdc58c766866` |
 | `src/infrastructure/character/avatar/avatar-piercing-runtime.ts` | `fb68014224327c48e846d1a046b0625231b1e485c7292ada96d125ac58a1b545` |
 | `src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts` | `74de57dfb4cc7fb24fa3f07dd5e4723e48b242e692677243a0799dbed69ff93a` |
 | `src/infrastructure/character/avatar/avatar-secondary-motion-runtime.ts` | `7e5afb11b23b4ba327d1c7eb5769b24e98ec9cc4184dd2926a1a0a3b9f6da279` |
