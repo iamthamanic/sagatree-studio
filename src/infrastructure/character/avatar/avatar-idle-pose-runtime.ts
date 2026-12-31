@@ -257,6 +257,7 @@ export class AvatarIdlePoseRuntime {
     const targetDir = new THREE.Vector3();
     const curlAxisWorld = new THREE.Vector3();
     const boneWorldQuat = new THREE.Quaternion();
+    const poseWorldQuat = new THREE.Quaternion();
 
     for (const side of ['left', 'right'] as const) {
       // Finger bones in Master VRMs are raw bones (outside the 21 normalized humanBones), so always
@@ -354,11 +355,22 @@ export class AvatarIdlePoseRuntime {
             if (curlAxisWorld.lengthSq() > 1e-8) curlAxisWorld.normalize();
             else curlAxisWorld.copy(radToUln).multiplyScalar(-inwardSign);
           }
-          const localCurlAxis = curlAxisWorld.clone().applyQuaternion(boneWorldQuat.clone().invert()).normalize();
+          // Pose normalized finger bone when mapped so vrm.update(delta) preserves the grip
+          // on fully mapped VRMs (e.g. VRoid); fall back to raw bone on unmapped Master VRMs.
+          const boneId = `${side}${finger}${seg}` as SagaTreeHumanoidBoneId;
+          const poseNode = findBoneNode(root, vrm, rigAnalysis, boneId, false) ?? node;
+          let localCurlAxis: THREE.Vector3;
+          if (poseNode !== node) {
+            poseNode.updateWorldMatrix(true, false);
+            poseNode.getWorldQuaternion(poseWorldQuat);
+            localCurlAxis = curlAxisWorld.clone().applyQuaternion(poseWorldQuat.invert()).normalize();
+          } else {
+            localCurlAxis = curlAxisWorld.clone().applyQuaternion(boneWorldQuat.clone().invert()).normalize();
+          }
 
           this.fingerBones.push({
-            node,
-            restQuat: node.quaternion.clone(),
+            node: poseNode,
+            restQuat: poseNode.quaternion.clone(),
             localCurlAxis,
             side,
             finger,

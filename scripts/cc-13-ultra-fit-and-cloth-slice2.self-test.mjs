@@ -432,9 +432,6 @@ try {
       humanoid: {
         getRawBoneNode: (nm) => aPose.rawByName[nm] ?? null,
         getNormalizedBoneNode: (nm) => {
-          if (/Thumb|Index|Middle|Ring|Little/.test(nm)) {
-            throw new Error(`must never request normalized finger node ${nm} during grip bind`);
-          }
           // Displaced normalized hand mimics VRM T-pose offset: palm frame must ignore it completely.
           if (nm === 'rightHand') return displacedNormR;
           if (nm === 'leftHand') return displacedNormL;
@@ -471,6 +468,76 @@ try {
     assert.ok(rCur.x > rRest.x + 0.01);
     poseA.dispose?.();
     poseBase.dispose?.();
+
+    // Mapped VRM (VRoid-like): raw bones drive palm-frame measurement; normalized finger bone receives the pose
+    // and persists through VRMHumanoidRig.update() (simulated below).
+    const mappedRig = makeHandRig('apose');
+    const normRoot = new THREE.Object3D();
+    normRoot.name = 'VRMHumanoidRig';
+    mappedRig.rigRoot.add(normRoot);
+    const normFingerNodes = {};
+    const fingerRigState = [];
+    mappedRig.rigRoot.updateWorldMatrix(true, true);
+    for (const side of ['left', 'right']) {
+      for (const [f, segs] of [['Thumb', ['Metacarpal', 'Proximal', 'Distal']], ['Index', ['Proximal', 'Intermediate', 'Distal']], ['Middle', ['Proximal', 'Intermediate', 'Distal']], ['Ring', ['Proximal', 'Intermediate', 'Distal']], ['Little', ['Proximal', 'Intermediate', 'Distal']]]) {
+        for (const s of segs) {
+          const id = `${side}${f}${s}`;
+          const n = new THREE.Object3D();
+          n.name = `Normalized_${id}`;
+          normRoot.add(n);
+          normFingerNodes[id] = n;
+          const raw = mappedRig.rawByName[id];
+          if (raw) {
+            const parentWorldQuat = new THREE.Quaternion();
+            raw.parent?.getWorldQuaternion(parentWorldQuat);
+            const invParentWorldQuat = parentWorldQuat.clone().invert();
+            fingerRigState.push({
+              raw,
+              norm: n,
+              parentWorldQuat,
+              invParentWorldQuat,
+              rawRestQuat: raw.quaternion.clone(),
+            });
+          }
+        }
+      }
+    }
+    const vrmUpdate = () => {
+      for (const st of fingerRigState) {
+        st.raw.quaternion
+          .copy(st.norm.quaternion)
+          .multiply(st.parentWorldQuat)
+          .premultiply(st.invParentWorldQuat)
+          .multiply(st.rawRestQuat);
+      }
+      mappedRig.rigRoot.updateWorldMatrix(true, true);
+    };
+    const mockVrmMapped = {
+      humanoid: {
+        getRawBoneNode: (nm) => mappedRig.rawByName[nm] ?? null,
+        getNormalizedBoneNode: (nm) => normFingerNodes[nm] ?? null,
+      },
+    };
+    const poseMapped = new mod.AvatarIdlePoseRuntime();
+    poseMapped.bind(mappedRig.rigRoot, mockVrmMapped, undefined);
+    assert.equal(poseMapped.getBoundFingerBoneCount(), 30);
+    const lMappedRest = mappedRig.rawByName.leftMiddleDistal.getWorldPosition(new THREE.Vector3()).clone();
+    const rMappedRest = mappedRig.rawByName.rightMiddleDistal.getWorldPosition(new THREE.Vector3()).clone();
+    poseMapped.setHeldWeapons({ mainHand: { held: true, gripRadiusM: 0.015 }, offHand: { held: true, gripRadiusM: 0.015 } });
+    assert.ok(normFingerNodes.rightMiddleProximal.quaternion.angleTo(new THREE.Quaternion()) > 0.2, 'mapped VRM must curl normalized finger bone');
+    assert.equal(mappedRig.rawByName.rightMiddleProximal.quaternion.angleTo(new THREE.Quaternion()), 0, 'mapped VRM must not mutate raw finger bone directly');
+    vrmUpdate();
+    const lMappedHeld = mappedRig.rawByName.leftMiddleDistal.getWorldPosition(new THREE.Vector3());
+    const rMappedHeld = mappedRig.rawByName.rightMiddleDistal.getWorldPosition(new THREE.Vector3());
+    assert.ok(lMappedHeld.x < lMappedRest.x - 0.01, `mapped VRM left finger must stay flexed inward after vrm.update(): ${lMappedHeld.x} vs ${lMappedRest.x}`);
+    assert.ok(rMappedHeld.x > rMappedRest.x + 0.01, `mapped VRM right finger must stay flexed inward after vrm.update(): ${rMappedHeld.x} vs ${rMappedRest.x}`);
+    poseMapped.setHeldWeapons({ mainHand: { held: false }, offHand: { held: false } });
+    vrmUpdate();
+    const lMappedReleased = mappedRig.rawByName.leftMiddleDistal.getWorldPosition(new THREE.Vector3());
+    const rMappedReleased = mappedRig.rawByName.rightMiddleDistal.getWorldPosition(new THREE.Vector3());
+    assert.ok(lMappedReleased.distanceTo(lMappedRest) < 1e-5, `mapped VRM left finger must restore rest after release: ${lMappedReleased.distanceTo(lMappedRest)}`);
+    assert.ok(rMappedReleased.distanceTo(rMappedRest) < 1e-5, `mapped VRM right finger must restore rest after release: ${rMappedReleased.distanceTo(rMappedRest)}`);
+    poseMapped.dispose?.();
 
     const tPose = makeHandRig('tpose');
     const mockVrmT = {
