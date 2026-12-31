@@ -9,19 +9,30 @@ import {
   fingerprintTerraConaBuildingEdits,
   fingerprintTerraConaGeometryEdits,
   type TerraConaBuildingOverride,
+  type ThirdPersonBridgeDeck,
 } from '../../../domains/world/atlas';
 import {
-  getTerraConaAssetPhysicalMeta,
+  TERRA_CONA_RELIEF_WATER_LEVEL,
   listTerraConaBlueprintPlaces,
+  resolveTerraConaCityUnderCamera,
+  sampleTerraConaReliefElevation,
   terraConaBlueprintPlaceBySlug,
   terraConaCapitalBlueprintByCapitalName,
   type TerraConaBlueprintPlace,
   type TerraConaBlueprintPlaceTier,
 } from '../../../domains/world/terra-cona';
+import { blueprintItemToPickHit as toPickHit } from './atlas-three-city-blueprint-unified';
 import {
+  compileCityWorldCarver,
   snapBuildingToNearestStreet,
   type CityBlueprintV1,
+  type OrientedBox2D,
 } from '../../../domains/world/city-blueprint';
+import {
+  applyActiveCityCarverToElevation,
+  getActiveCityWorldCarverRevision,
+  setActiveCityWorldCarver,
+} from './atlas-three-city-world-carver-state';
 import { cityBlueprintLoader, type CityBlueprintLoader } from '../city-blueprint';
 import { AtlasThreeCityBlueprintMaterialKit } from './atlas-three-city-blueprint-materials';
 import {
@@ -52,43 +63,6 @@ export type AtlasThreeCityBlueprintStats = {
   readonly isPlayerView: boolean;
 };
 
-function toPickHit(item: ResolvedRenderItem, y: number): TerraConaBuildingPickHit {
-  const meta = getTerraConaAssetPhysicalMeta(item.assetId);
-  return {
-    capital: item.capital,
-    realm: item.realm,
-    buildingId: item.id,
-    assetId: item.assetId,
-    landmark: item.landmark,
-    kind: item.kind,
-    ...(item.siteName ? { siteName: item.siteName } : {}),
-    ...(item.customName ? { customName: item.customName } : {}),
-    ...(item.gmNote ? { gmNote: item.gmNote } : {}),
-    rotationRad: item.rotationRad,
-    scale: item.scale,
-    ...(item.scaleX !== undefined ? { scaleX: item.scaleX } : {}),
-    ...(item.scaleZ !== undefined ? { scaleZ: item.scaleZ } : {}),
-    isCustom: item.isCustom,
-    hasOverride: item.hasOverride,
-    worldX: item.worldX,
-    worldY: y,
-    worldZ: item.worldZ,
-    radiusWu: item.footprintRadius * Math.max(0.55, item.scale) * Math.max(item.scaleX ?? 1, item.scaleZ ?? 1),
-    widthM: item.widthM ?? meta.widthM,
-    depthM: item.depthM ?? meta.depthM,
-    heightM: item.heightM ?? meta.heightM,
-    archetype: item.archetype ?? meta.archetype,
-    roofStyle: item.roofStyle ?? meta.roofStyle,
-    defaultBasement: item.defaultBasement ?? meta.defaultBasement,
-    ...(item.interiorUpperFloors !== undefined ? { interiorUpperFloors: item.interiorUpperFloors } : {}),
-    ...(item.interiorHasCellar !== undefined ? { interiorHasCellar: item.interiorHasCellar } : {}),
-    ...(item.interiorHasSecretDungeon !== undefined ? { interiorHasSecretDungeon: item.interiorHasSecretDungeon } : {}),
-    ...(item.interiorDungeonTheme !== undefined ? { interiorDungeonTheme: item.interiorDungeonTheme } : {}),
-    ...(item.interiorSeedOffset !== undefined ? { interiorSeedOffset: item.interiorSeedOffset } : {}),
-    ...(item.interiorSecretForPlayers !== undefined ? { interiorSecretForPlayers: item.interiorSecretForPlayers } : {}),
-  };
-}
-
 export class AtlasThreeCityBlueprintLayer {
   readonly group = new THREE.Group();
   private readonly materials: AtlasThreeCityBlueprintMaterialKit;
@@ -107,6 +81,8 @@ export class AtlasThreeCityBlueprintLayer {
   private activeAnchor: { x: number; z: number; radius: number } | null = null;
   private activeBlueprint: CityBlueprintV1 | null = null;
   private activeCanonicalDiameter = 0;
+  private activeObstacleObbs: readonly OrientedBox2D[] = [];
+  private activeBridgeDecks: readonly ThirdPersonBridgeDeck[] = [];
   private activeSettlementTransform: {
     readonly capital: string;
     readonly worldAnchorX: number;
@@ -147,29 +123,17 @@ export class AtlasThreeCityBlueprintLayer {
     if (input.mapScale === 'settlement' && input.settlementCapital) {
       return terraConaCapitalBlueprintByCapitalName(input.settlementCapital) ?? null;
     }
-    if (input.mapScale === 'world' && input.span <= 300) {
-      const places = listTerraConaBlueprintPlaces();
-      let best: TerraConaBlueprintPlace | null = null;
-      let bestScore = Infinity;
-      for (const place of places) {
-        if (place.tier !== 'capital' && input.span > 145) continue;
-        const dx = place.x - input.cameraX;
-        const dz = place.z - input.cameraZ;
-        const dist = Math.hypot(dx, dz);
-        if (dist > (place.tier === 'capital' ? 85 : 42)) continue;
-        // Prefer capitals inside their full metropolitan radius so edge lots don't flip to neighboring towns.
-        const score = place.tier === 'capital' && dist <= Math.max(46, place.worldRadiusWu * 1.15) ? dist * 0.45 : dist;
-        if (score < bestScore) {
-          bestScore = score;
-          best = place;
-        }
-      }
-      return best;
+    if (input.mapScale === 'world') {
+      // Unified proximity LOD: stream full 1:1 blueprint city seamlessly at `<= 180 WE` (hysteresis 210/135).
+      return resolveTerraConaCityUnderCamera(input.cameraX, input.cameraZ, input.span, {
+        maxCapitalSpan: this.activePlace?.tier === 'capital' ? 210 : 180,
+        maxSecondarySpan: this.activePlace && this.activePlace.tier !== 'capital' ? 135 : 110,
+      });
     }
     return null;
   }
 
-  private clearDetail(): void {
+  private clearDetail(clearCarver = true): void {
     this.activeLoadController?.abort();
     this.activeLoadController = null;
     if (this.activeDetailGroup) {
@@ -185,7 +149,12 @@ export class AtlasThreeCityBlueprintLayer {
     this.activeAnchor = null;
     this.activeBlueprint = null;
     this.activeCanonicalDiameter = 0;
+    this.activeObstacleObbs = [];
+    this.activeBridgeDecks = [];
     this.activeSettlementTransform = null;
+    if (clearCarver) {
+      setActiveCityWorldCarver(null);
+    }
     this.activeLoadKey = null;
     this.loadedLots = 0;
     this.loadedLandmarks = 0;
@@ -229,6 +198,8 @@ export class AtlasThreeCityBlueprintLayer {
 
     let changed = false;
 
+    // Strip self-emitted `:cv<N>` suffix so publishing a city carver never invalidates its own loadKey.
+    const baseTerrainRevKey = (input.terrainRevisionKey ?? '').replace(/:cv\d+$/, '');
     // 1) Resolve active city detail target first so world settlement clusters can exclude it
     const editsFp = `${fingerprintTerraConaGeometryEdits(input.buildingEdits)}:${fingerprintTerraConaBuildingEdits(input.buildingEdits)}`;
     const resolvedTarget = this.resolveTargetPlace(input);
@@ -258,7 +229,7 @@ export class AtlasThreeCityBlueprintLayer {
           changed = true;
         }
       } else {
-        const key = `${Math.round(input.cameraX / 36)}:${Math.round(input.cameraZ / 36)}:${Math.round(input.span / 32)}:${target?.slug ?? ''}:${isPlayerView ? 'pl' : 'gm'}:${editsFp}:${input.terrainRevisionKey ?? ''}`;
+        const key = `${Math.round(input.cameraX / 36)}:${Math.round(input.cameraZ / 36)}:${Math.round(input.span / 32)}:${target?.slug ?? ''}:${isPlayerView ? 'pl' : 'gm'}:${editsFp}:${baseTerrainRevKey}`;
         if (key !== this.worldNodesKey) {
           const token = ++this.worldNodesToken;
           const built = await buildWorldMeshySettlementsGroup({
@@ -304,12 +275,12 @@ export class AtlasThreeCityBlueprintLayer {
       return changed;
     }
 
-    const loadKey = `${target.slug}:${input.mapScale}:${input.presetId}:${isPlayerView ? 'player' : 'gm'}:${editsFp}:${input.terrainRevisionKey ?? ''}`;
+    const loadKey = `${target.slug}:${input.mapScale}:${input.presetId}:${isPlayerView ? 'player' : 'gm'}:${editsFp}:${baseTerrainRevKey}`;
     if (!viewerChanged && loadKey === this.activeLoadKey && this.activeDetailGroup) {
       return changed;
     }
 
-    this.clearDetail();
+    this.clearDetail(this.activePlace?.slug !== target.slug);
     const token = ++this.activeLoadToken;
     const controller = new AbortController();
     this.activeLoadController = controller;
@@ -351,6 +322,32 @@ export class AtlasThreeCityBlueprintLayer {
           }
         : null;
 
+      // Compile local terrain carving using UNCARVED base elevation (zero double-blending!).
+      if (!isSettlementMode) {
+        const baseUrbanY = Math.max(
+          TERRA_CONA_RELIEF_WATER_LEVEL + 1.0,
+          sampleTerraConaReliefElevation(target.x, target.z),
+        );
+        setActiveCityWorldCarver(
+          compileCityWorldCarver({
+            bp,
+            anchorX,
+            anchorZ,
+            worldDiameter,
+            baseUrbanY,
+            waterLevel: TERRA_CONA_RELIEF_WATER_LEVEL,
+            resolution: 256,
+            sampleBaseElevation: sampleTerraConaReliefElevation,
+          }),
+        );
+      }
+
+      const terrainHasCarver = (input.terrainRevisionKey ?? '').endsWith(`:cv${getActiveCityWorldCarverRevision()}`);
+      const carvedSampleY =
+        !isSettlementMode && (!this.glbProvider || !terrainHasCarver)
+          ? (wx: number, wz: number): number => applyActiveCityCarverToElevation(sampleY(wx, wz), wx, wz)
+          : sampleY;
+
       const prebuiltPlan = planCityBlueprintMeshyAssets({
         bp,
         place: target,
@@ -361,7 +358,8 @@ export class AtlasThreeCityBlueprintLayer {
         overrides,
         isPlayerView,
         settlementTransform,
-        sampleY,
+        sampleY: carvedSampleY,
+        getCachedAsset: this.glbProvider?.getCachedAsset,
       });
 
       let hadMissingAsset = false;
@@ -381,7 +379,7 @@ export class AtlasThreeCityBlueprintLayer {
         anchorX,
         anchorZ,
         worldDiameter,
-        sampleY,
+        sampleY: carvedSampleY,
         materials: this.materials,
         isPlayerView,
         overrides,
@@ -397,6 +395,8 @@ export class AtlasThreeCityBlueprintLayer {
       this.activeAnchor = { x: anchorX, z: anchorZ, radius: worldDiameter * 0.5 };
       this.activeBlueprint = bp;
       this.activeCanonicalDiameter = canonicalDiameter;
+      this.activeObstacleObbs = prebuiltPlan.obstacleObbs;
+      this.activeBridgeDecks = prebuiltPlan.bridgeDecks;
       this.activeSettlementTransform = settlementTransform
         ? { capital: target.capitalName, ...settlementTransform }
         : null;
@@ -447,7 +447,7 @@ export class AtlasThreeCityBlueprintLayer {
       const item = meta?.[hit.instanceId];
       if (!item) continue;
       const y = this.sampleItemGroundY(item, detailSet.has(obj), hit.point.y);
-      return { hit: toPickHit(item, y), distance: hit.distance };
+      return { hit: toPickHit(item, y, this.lastPlayerView), distance: hit.distance };
     }
     return null;
   }
@@ -468,7 +468,7 @@ export class AtlasThreeCityBlueprintLayer {
         if (seen.has(item.id)) continue;
         seen.add(item.id);
         const y = this.sampleItemGroundY(item, true, 1);
-        out.push(toPickHit(item, y));
+        out.push(toPickHit(item, y, this.lastPlayerView));
       }
     }
     return out;
@@ -482,7 +482,7 @@ export class AtlasThreeCityBlueprintLayer {
       if (!meta) continue;
       for (const item of meta) {
         if (item.id === buildingId) {
-          return toPickHit(item, this.sampleItemGroundY(item, true, 1));
+          return toPickHit(item, this.sampleItemGroundY(item, true, 1), this.lastPlayerView);
         }
       }
     }
@@ -491,13 +491,13 @@ export class AtlasThreeCityBlueprintLayer {
       if (!meta) continue;
       for (const item of meta) {
         if (item.id === buildingId) {
-          return toPickHit(item, this.sampleItemGroundY(item, false, 1));
+          return toPickHit(item, this.sampleItemGroundY(item, false, 1), this.lastPlayerView);
         }
       }
     }
     for (const item of this.allDetailItems) {
       if (item.id === buildingId) {
-        return toPickHit(item, this.sampleItemGroundY(item, true, 1));
+        return toPickHit(item, this.sampleItemGroundY(item, true, 1), this.lastPlayerView);
       }
     }
     return null;
@@ -513,6 +513,18 @@ export class AtlasThreeCityBlueprintLayer {
 
   getActiveSettlementTransform() {
     return this.activeSettlementTransform;
+  }
+
+  getActiveCityCollisionData(): {
+    readonly obstacleObbs: readonly OrientedBox2D[];
+    readonly bridgeDecks: readonly ThirdPersonBridgeDeck[];
+    readonly waterLevel: number;
+  } {
+    return {
+      obstacleObbs: this.activeObstacleObbs,
+      bridgeDecks: this.activeBridgeDecks,
+      waterLevel: TERRA_CONA_RELIEF_WATER_LEVEL,
+    };
   }
 
   snapWorldPointToActiveStreet(worldX: number, worldZ: number): {

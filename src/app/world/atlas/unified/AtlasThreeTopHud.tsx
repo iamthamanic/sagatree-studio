@@ -3,7 +3,7 @@
  * camera mode switcher) extracted from AtlasThreeWorkstation.tsx.
  */
 import type { ReactNode } from 'react';
-import { ArrowLeft, ArrowUUpLeft, Compass, Cube, Eye, PencilSimple } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowUUpLeft, Compass, Cube, PencilSimple, PersonSimpleWalk } from '@phosphor-icons/react';
 import type { AtlasMapScale, AtlasZoomLayerState } from '../../../../domains/world/atlas';
 import type { AtlasThreeCameraMode } from '../../../../infrastructure/world/atlas-three';
 import { useLocale } from '../../../../lib/i18n';
@@ -27,10 +27,10 @@ export function AtlasThreeTopHud(props: {
   readonly terraConaEnabled: boolean;
   readonly cameraMode: AtlasThreeCameraMode;
   readonly onSwitchCameraMode: (mode: AtlasThreeCameraMode) => void;
+  readonly thirdPersonActive?: boolean;
+  readonly onToggleThirdPerson?: () => void;
 }) {
   const { t } = useLocale();
-  const isTopDownLabel =
-    props.mapScale === 'interior' || (props.terraConaEnabled && props.mapScale === 'world');
   return (
     <div
       className={`pointer-events-none order-3 ${
@@ -108,33 +108,46 @@ export function AtlasThreeTopHud(props: {
             >
               {(
                 [
-                  { id: 'diorama-oblique', label: t('editors.atlas.cameraDiorama'), Icon: Cube },
-                  {
-                    id: 'ortho-topdown',
-                    label: isTopDownLabel
-                      ? t('editors.atlas.cameraTopDown')
-                      : t('editors.atlas.cameraSatellite'),
-                    Icon: Compass,
-                  },
-                  { id: 'perspective', label: t('editors.atlas.cameraPerspective'), Icon: Eye },
+                  { id: 'diorama-oblique', label: t('editors.atlas.cameraOverview'), Icon: Cube },
+                  { id: 'ortho-topdown', label: t('editors.atlas.cameraTopDown'), Icon: Compass },
                 ] as const
-              ).map(({ id, label, Icon }) => (
+              ).map(({ id, label, Icon }) => {
+                const active = !props.thirdPersonActive && props.cameraMode === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    data-atlas-camera-mode={id}
+                    aria-pressed={active}
+                    className={`flex min-h-11 min-w-11 items-center justify-center gap-1 whitespace-nowrap rounded-md px-1.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary @[84rem]/atlas-stage:px-2 @[84rem]/atlas-stage:text-xs ${
+                      active
+                        ? 'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground'
+                        : 'text-foreground/80 hover:bg-accent hover:text-accent-foreground'
+                    }`}
+                    onClick={() => props.onSwitchCameraMode(id)}
+                  >
+                    <Icon className="size-3.5 shrink-0" weight="regular" aria-hidden />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+              {props.onToggleThirdPerson ? (
                 <button
-                  key={id}
                   type="button"
-                  data-atlas-camera-mode={id}
-                  aria-pressed={props.cameraMode === id}
+                  data-atlas-camera-mode="third-person"
+                  aria-pressed={Boolean(props.thirdPersonActive)}
+                  title={`${t('editors.atlas.cameraWalk')} (V)`}
                   className={`flex min-h-11 min-w-11 items-center justify-center gap-1 whitespace-nowrap rounded-md px-1.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary @[84rem]/atlas-stage:px-2 @[84rem]/atlas-stage:text-xs ${
-                    props.cameraMode === id
+                    props.thirdPersonActive
                       ? 'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground'
                       : 'text-foreground/80 hover:bg-accent hover:text-accent-foreground'
                   }`}
-                  onClick={() => props.onSwitchCameraMode(id)}
+                  onClick={props.onToggleThirdPerson}
                 >
-                  <Icon className="size-3.5 shrink-0" weight="regular" aria-hidden />
-                  <span>{label}</span>
+                  <PersonSimpleWalk className="size-3.5 shrink-0" weight="regular" aria-hidden />
+                  <span>{t('editors.atlas.cameraWalk')}</span>
                 </button>
-              ))}
+              ) : null}
             </div>
           </>
         ) : null}

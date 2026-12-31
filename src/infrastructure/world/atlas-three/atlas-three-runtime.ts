@@ -22,6 +22,8 @@ import {
   type AtlasThreeRuntimeConfig, type AtlasThreeStyleMode,
 } from './atlas-three-runtime-shaders';
 import { AtlasThreeRuntimeFx } from './atlas-three-runtime-fx';
+import { AtlasThreeThirdPersonController } from './atlas-three-third-person';
+import { disposeActiveCityWaterHeightTexture } from './atlas-three-city-world-carver-state';
 import { createAtlasThreeEnvironmentRig, disposeAtlasThreeEnvironmentRig, type AtlasThreeEnvironmentRig } from './atlas-three-environment-rig';
 import { type AtlasThreeScatterTierMesh, type AtlasThreeSmokePuff, type AtlasThreeTorchLight } from './atlas-three-single-scene-builder';
 import { updateAtlasThreeSelectionGizmo } from './atlas-three-gizmo';
@@ -125,6 +127,7 @@ export class AtlasThreeRuntime {
   private readonly smokePuffs: AtlasThreeSmokePuff[] = [];
   private readonly torchLights: AtlasThreeTorchLight[] = [];
   private readonly fx: AtlasThreeRuntimeFx;
+  private readonly thirdPerson: AtlasThreeThirdPersonController;
   private readonly pickables: THREE.Mesh[] = [];
   private readonly interiorPbrCache = new AtlasThreePbrMapCache(4);
   private readonly interiorPbrMaterials = new Map<AtlasThreeSurfaceKey, THREE.MeshStandardMaterial>();
@@ -255,6 +258,7 @@ export class AtlasThreeRuntime {
     this.fx = new AtlasThreeRuntimeFx(this.renderer, this.scene, this.envRig, () => {
       this.renderDirty = true;
     });
+    this.thirdPerson = new AtlasThreeThirdPersonController(this.scene, () => { this.renderDirty = true; });
     this.sun.castShadow = true;
     this.scene.add(
       this.envRig.skyDome,
@@ -351,7 +355,7 @@ export class AtlasThreeRuntime {
     return {
       config: s.config, renderer: s.renderer, scene: s.scene, root: s.root,
       midDetailGroup: s.midDetailGroup, nearDetailGroup: s.nearDetailGroup,
-      multiMap: s.multiMap, envRig: s.envRig, fx: s.fx, hemi: s.hemi, sun: s.sun, fill: s.fill,
+      multiMap: s.multiMap, thirdPerson: s.thirdPerson, envRig: s.envRig, fx: s.fx, hemi: s.hemi, sun: s.sun, fill: s.fill,
       rainSystem: s.rainSystem, referenceImageLayer: s.referenceImageLayer,
       lightingCache: s.lightingCache, groundPlane: s.groundPlane,
       editPlane: s.editPlane, editPlaneNormal: s.editPlaneNormal, raycaster: s.raycaster,
@@ -534,12 +538,29 @@ export class AtlasThreeRuntime {
 
 
   panByScreenDelta(deltaPxX: number, deltaPxY: number): AtlasThreeCameraView {
+    if (this.thirdPerson.isActive()) { this.thirdPerson.orbitCamera(-deltaPxX * 0.006, -deltaPxY * 0.004); this.renderDirty = true; return { ...this.view }; }
     return panRuntimeByScreenDelta(this.ctx(), deltaPxX, deltaPxY);
   }
 
   orbitByDelta(deltaYawRad: number, deltaPitchRad: number): AtlasThreeCameraView {
+    if (this.thirdPerson.isActive()) { this.thirdPerson.orbitCamera(deltaYawRad, deltaPitchRad); this.renderDirty = true; return { ...this.view }; }
     return orbitRuntimeByDelta(this.ctx(), deltaYawRad, deltaPitchRad);
   }
+  enterThirdPerson(avatarId?: 'feminine' | 'masculine' | 'neutral') {
+    const col = this.terraCona?.getActiveCityCollisionData() ?? { obstacleObbs: [], bridgeDecks: [], waterLevel: 0 };
+    const st = this.thirdPerson.enter({ worldX: this.view.x, worldZ: this.view.z, initialYawRad: this.view.yawRad, avatarId, sampleGroundY: (x, z) => this.sampleTerrainElevation(x, z), waterLevel: col.waterLevel, obstacleObbs: col.obstacleObbs, bridgeDecks: col.bridgeDecks });
+    this.view = { ...this.view, mode: 'perspective', x: st.x, z: st.z, y: st.y, span: 14 };
+    this.targetView = { ...this.view }; this.renderDirty = true; return this.thirdPerson.getSnapshot();
+  }
+  exitThirdPerson() {
+    const last = this.thirdPerson.exit();
+    if (last) { this.view = { ...this.view, mode: 'diorama-oblique', x: last.x, z: last.z, y: last.y, span: 28, yawRad: last.yawRad, pitchRad: 0.78 }; this.targetView = { ...this.view }; }
+    this.renderDirty = true; return this.thirdPerson.getSnapshot();
+  }
+  setThirdPersonAvatar(id: 'feminine' | 'masculine' | 'neutral'): void { this.thirdPerson.setAvatar(id); this.renderDirty = true; }
+  setThirdPersonInput(input: { readonly forward: number; readonly right: number; readonly sprint: boolean }): void { this.thirdPerson.setInput(input); if (input.forward !== 0 || input.right !== 0) this.renderDirty = true; }
+  isThirdPersonActive(): boolean { return this.thirdPerson.isActive(); }
+  getThirdPersonSnapshot() { return this.thirdPerson.getSnapshot(); }
 
   getMultiMapStats(): AtlasThreeMultiMapStats {
     const stats = this.multiMap.getStats();
@@ -574,6 +595,7 @@ export class AtlasThreeRuntime {
   }
 
   zoomAtScreen(deltaY: number, px: number, py: number): AtlasThreeCameraView {
+    if (this.thirdPerson.isActive()) { this.thirdPerson.zoomDistance(deltaY); this.renderDirty = true; return { ...this.view }; }
     const clampedDelta = Math.max(-240, Math.min(240, Number.isFinite(deltaY) ? deltaY : 0));
     const factor = Math.exp(clampedDelta * 0.00125);
     return this.zoomByFactorAtScreen(factor, px, py);
@@ -898,6 +920,8 @@ export class AtlasThreeRuntime {
     this.interiorPbrMaterials.clear();
     this.interiorPbrCache.dispose();
     this.fx.dispose();
+    this.thirdPerson.dispose();
+    disposeActiveCityWaterHeightTexture();
     this.materialKit.dispose();
     disposeAtlasThreeEnvironmentRig(this.envRig);
     if (this.sun.shadow.map) {

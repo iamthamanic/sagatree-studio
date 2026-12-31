@@ -414,3 +414,17 @@ export {
   type SolavisShowcaseMaterialOptions,
   type SolavisShowcaseSurfaceKind,
 } from './showcase-materials';
+
+export {
+  SOLAVIS_CITY_GROUND_FRAGMENT_DECL_GLSL,
+  SOLAVIS_CITY_GROUND_VERTEX_ASSIGN_GLSL,
+  SOLAVIS_CITY_GROUND_VERTEX_DECL_GLSL,
+  buildSolavisCityGroundFragmentGlsl,
+  buildSolavisCityWaterDepthGlsl,
+} from './world-city-surface-shader';
+
+export {
+  SOLAVIS_THIRD_PERSON_AVATAR_URLS,
+  SolavisThirdPersonActor,
+  type SolavisThirdPersonAvatarId,
+} from './world-third-person-actor';

@@ -26,6 +26,7 @@ export function AtlasCityBlueprintStage(props: {
   readonly splitFallback: ReactNode;
   readonly onActiveSlugChange?: (slug: string) => void;
   readonly onOpen3dCity?: (slug: string) => void;
+  readonly onToggleExpand2d?: () => void;
   readonly onEnterTerraConaBuilding?: (hit: TerraConaBuildingPickHit) => void;
   readonly children: ReactNode;
 }) {
@@ -82,7 +83,8 @@ export function AtlasCityBlueprintStage(props: {
             onEditedBySlugChange={setEditedBySlug}
             toolbarLead={props.toolbarLead}
             onActiveSlugChange={props.onActiveSlugChange}
-            onOpen3dCity={props.onOpen3dCity}
+            expanded2d
+            onToggleExpand2d={props.onToggleExpand2d}
             onEnterTerraConaBuilding={props.onEnterTerraConaBuilding}
           />
         </div>
@@ -98,7 +100,8 @@ export function AtlasCityBlueprintStage(props: {
               editedBySlug={editedBySlug}
               onEditedBySlugChange={setEditedBySlug}
               onActiveSlugChange={props.onActiveSlugChange}
-              onOpen3dCity={props.onOpen3dCity}
+              expanded2d={false}
+              onToggleExpand2d={props.onToggleExpand2d}
               onEnterTerraConaBuilding={props.onEnterTerraConaBuilding}
             />
           ) : (

@@ -60,6 +60,9 @@ export function dispatchAtlasThreeKeydown(
   if (isAtlasCityBlueprintSurfaceActive(targetEl)) {
     return;
   }
+  if (ctx.runtimeRef.current?.isThirdPersonActive()) {
+    return;
+  }
   const meta = ev.metaKey || ev.ctrlKey;
   const k = ev.key.toLowerCase();
   if (meta && k === 'z') {

@@ -5,6 +5,7 @@
 import type { MutableRefObject } from 'react';
 import { GridFour, Magnet } from '@phosphor-icons/react';
 import type { AtlasThreeRuntime } from '../../../../infrastructure/world/atlas-three';
+import { useLocale } from '../../../../lib/i18n';
 import type { DragSession } from './atlasThreeWorkstationTypes';
 
 export function AtlasThreeBottomTaskbar(props: {
@@ -21,6 +22,7 @@ export function AtlasThreeBottomTaskbar(props: {
   readonly dragRef: MutableRefObject<DragSession | null>;
 }) {
   const { runtimeRef, dragRef } = props;
+  const { t } = useLocale();
   return (
     <div
       className="pointer-events-auto absolute bottom-16 left-1/2 z-[6] flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-xl border border-border/90 bg-card/92 px-2 py-1 shadow-xl backdrop-blur-md sm:bottom-3"
@@ -106,8 +108,8 @@ export function AtlasThreeBottomTaskbar(props: {
       <button
         type="button"
         data-atlas-compass-dial
-        title="Ziehen: Karte drehen · Klick: Norden (0°)"
-        aria-label={`Kartendrehung ${props.hudYawDeg} Grad — Klick für Norden`}
+        title={t('editors.atlas.compassTouchpadTooltip')}
+        aria-label={t('editors.atlas.compassAria', { deg: props.hudYawDeg })}
         className="relative ml-0.5 flex size-11 shrink-0 cursor-grab items-center justify-center rounded-full border border-muted-foreground/60 text-[10px] font-bold text-foreground transition-colors hover:border-accent hover:text-accent active:cursor-grabbing"
         onPointerDown={(ev) => {
           const cur = runtimeRef.current?.getTargetView();

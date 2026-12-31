@@ -146,7 +146,7 @@ export function solveAtlasThreeZoomByFactor(params: {
     }
   }
 
-  const minSpan = hasWorldMaps ? 0.08 : 16;
+  const minSpan = hasWorldMaps ? 0.08 : 6;
   const maxSpan = terraConaEnabled && mapScale === 'world' ? 3600 : 2400;
   const safeFactor = Math.max(0.45, Math.min(2.2, Number.isFinite(factor) ? factor : 1));
   const nextSpan = Math.max(minSpan, Math.min(maxSpan, targetView.span * safeFactor));

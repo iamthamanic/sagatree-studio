@@ -45,7 +45,7 @@ for (const icon of ['ArrowFatUp', 'ArrowFatDown', 'Waves', 'Equals']) {
   assert.ok(wbSrc.includes(icon), `AtlasThreeWorldbuildingPanels missing sculpt icon ${icon}`);
 }
 const hudSrc = readFileSync(join(root, 'src/app/world/atlas/unified/AtlasThreeTopHud.tsx'), 'utf8');
-for (const icon of ['Cube', 'Compass', 'Eye']) {
+for (const icon of ['Cube', 'Compass', 'PersonSimpleWalk']) {
   assert.ok(hudSrc.includes(icon), `AtlasThreeTopHud missing camera icon ${icon}`);
 }
 const treeSrc = readFileSync(join(root, 'src/app/world/atlas/unified/TerraConaHierarchyTree.tsx'), 'utf8');
@@ -106,8 +106,8 @@ for (const k of [
     `Expected translated EN value for ${k} (got identical "${deMod.editorsDe[k]}")`,
   );
 }
-assert.equal(deMod.editorsDe['atlas.cameraDiorama'], 'Diorama');
-assert.equal(enMod.editorsEn['atlas.cameraDiorama'], 'Diorama');
+assert.equal(deMod.editorsDe['atlas.cameraDiorama'], 'Übersicht');
+assert.equal(enMod.editorsEn['atlas.cameraDiorama'], 'Overview');
 
 console.log(
   `Atlas Slice 4 self-test PASSED: ${slice4Files.length} files within LOC caps, zero lucide-react, ` +

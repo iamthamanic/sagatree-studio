@@ -1407,7 +1407,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "165f75a4cf24882e7053790026732e782303071116a6c92ef10fa4fa7b6d025c"
+      "sha256": "194c938312b4b88bbb852d4d1f3cf9bb13a43656b3f67591e303b26ba1edf8b1"
     },
     {
       "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -1466,6 +1466,10 @@
       "sha256": "71fbc6d3b2edb114320dff1eb61fe61a7d2e20dc0bcff3e7559d8baa1990a0cb"
     },
     {
+      "path": "src/infrastructure/solavis-engine/world-city-surface-shader.ts",
+      "sha256": "5971a5fe05fbea349498081feb9d8b1da62eecbf989bfedf557985ed38543bc3"
+    },
+    {
       "path": "src/infrastructure/solavis-engine/world-focus-rug.ts",
       "sha256": "aaf83f646f4781b29d2074f01b1fac7f93f364272cee27c90b3bc9b59851fb48"
     },
@@ -1492,6 +1496,10 @@
     {
       "path": "src/infrastructure/solavis-engine/world-terrain-scree.ts",
       "sha256": "686870c2aea01b112e74ad16e8f4fb58d2cf45b87fb89a2b205da19819a858ce"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/world-third-person-actor.ts",
+      "sha256": "fe68debf0cf4b41cc7501fc287d019cc3e4fe0b80a065dae4aef7cc2669947b9"
     },
     {
       "path": "src/infrastructure/solavis-engine/world-zone-prop-preview.ts",
@@ -10294,6 +10302,14 @@
       "line": 7,
       "endLine": 14,
       "text": "export type SolavisTerrainScreeConfig = {\n  readonly slopeOnsetStart: number;\n  readonly slopeOnsetEnd: number;\n  readonly slopeFadeStart: number;\n  readonly slopeFadeEnd: number;\n  readonly rockBlendRatio: number;\n  readonly layerWeight: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisThirdPersonAvatarId",
+      "path": "src/infrastructure/solavis-engine/world-third-person-actor.ts",
+      "line": 18,
+      "endLine": 18,
+      "text": "export type SolavisThirdPersonAvatarId = 'feminine' | 'masculine' | 'neutral';"
     },
     {
       "kind": "TypeAliasDeclaration",

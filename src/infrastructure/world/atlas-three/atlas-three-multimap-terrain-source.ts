@@ -15,11 +15,53 @@ import {
 } from '../../../domains/world/atlas';
 import type { AtlasThreeWorldTerrain } from './atlas-three-world-terrain';
 import {
+  applyActiveCityCarverToElevation,
+  getActiveCityWorldCarver,
+  getActiveCityWorldCarverRevision,
+  sampleActiveCityMicroDetailMask,
+} from './atlas-three-city-world-carver-state';
+import {
   hfBiomeKey,
   hfElevationKey,
   hfVersionKey,
   type AtlasThreeWorldMapSource,
 } from './atlas-three-multimap-helpers';
+
+const lastCarverBoundsByTerrain = new WeakMap<
+  AtlasThreeWorldTerrain,
+  AtlasWorldTerrainBounds | null
+>();
+
+function unionBounds(
+  a: AtlasWorldTerrainBounds | null,
+  b: AtlasWorldTerrainBounds | null,
+): AtlasWorldTerrainBounds | null {
+  if (!a) return b;
+  if (!b) return a;
+  return {
+    minX: Math.min(a.minX, b.minX),
+    minZ: Math.min(a.minZ, b.minZ),
+    maxX: Math.max(a.maxX, b.maxX),
+    maxZ: Math.max(a.maxZ, b.maxZ),
+  };
+}
+
+export function wrapTerraConaSourceWithActiveCityCarver(
+  base: AtlasWorldHeightfieldSource,
+  carverRev: number,
+): AtlasWorldHeightfieldSource {
+  if (!base.baseRelief) return base;
+  return {
+    ...base,
+    revisionKey: `${base.revisionKey}:cv${carverRev}`,
+    baseRelief: {
+      ...base.baseRelief,
+      sampleElevation: (x: number, z: number) =>
+        applyActiveCityCarverToElevation(base.baseRelief!.sampleElevation(x, z), x, z),
+      sampleMicroDetailMask: (x: number, z: number) => sampleActiveCityMicroDetailMask(x, z),
+    },
+  };
+}
 
 export type MultiMapTerrainSourceContext = {
   lastTerrainSourceKey: string;
@@ -40,15 +82,36 @@ export type MultiMapTerrainSourceContext = {
     sources: ReadonlyMap<string, AtlasThreeWorldMapSource>,
   ): void {
     if (ctx.terraConaHeightfieldOverride) {
-      const key = `tc:${ctx.terraConaHeightfieldOverride.revisionKey}`;
+      const carverRev = getActiveCityWorldCarverRevision();
+      const base = ctx.terraConaHeightfieldOverride;
+      const key = `tc:${base.revisionKey}:cv${carverRev}`;
       if (ctx.lastTerrainSourceKey !== key) {
+        const overrideChanged = !ctx.lastTerrainSourceKey.startsWith(`tc:${base.revisionKey}:`);
+        const activeCarver = getActiveCityWorldCarver();
+        const nextBounds: AtlasWorldTerrainBounds | null = activeCarver
+          ? {
+              minX: activeCarver.boundsMinX - 12,
+              minZ: activeCarver.boundsMinZ - 12,
+              maxX: activeCarver.boundsMaxX + 12,
+              maxZ: activeCarver.boundsMaxZ + 12,
+            }
+          : null;
+        const prevCarverBounds = lastCarverBoundsByTerrain.get(ctx.worldTerrain) ?? null;
+        const dirtyBounds = overrideChanged ? null : unionBounds(prevCarverBounds, nextBounds);
+        lastCarverBoundsByTerrain.set(ctx.worldTerrain, nextBounds);
         ctx.lastTerrainSourceKey = key;
         ctx.lastRootId = scenePlan.rootMapId ?? 'terra-cona-root';
         ctx.lastSiblingSignature = '';
         ctx.lastHeightfieldsByMapId.clear();
         ctx.lastOverlayMetaByMapId.clear();
-        ctx.worldTerrain.invalidateMaterial();
-        ctx.worldTerrain.setSource(ctx.terraConaHeightfieldOverride);
+        const wrappedSource = wrapTerraConaSourceWithActiveCityCarver(base, carverRev);
+        // Only invalidate shader material on initial Terra Cona mount / override switch — never on carver streaming.
+        if (overrideChanged) {
+          ctx.worldTerrain.invalidateMaterial();
+          ctx.worldTerrain.setSource(wrappedSource);
+        } else {
+          ctx.worldTerrain.setSource(wrappedSource, dirtyBounds, { preserveCache: true });
+        }
       }
       return;
     }

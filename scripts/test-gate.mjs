@@ -5421,10 +5421,19 @@ function checkHb01To03HomebrewEditor() {
 }
 
 function checkAtlasCityPlacementAndVolcano() {
-  console.log('Atlas Slice 2 placement & volcano: 0 wet/slope lots, 0 street overlaps, 0 dry bridges, noise-modulated Fusai (-v25)...');
+  console.log('Atlas Slice 2 placement & volcano: 0 wet/slope lots, 0 street overlaps, 0 dry bridges, noise-modulated Fusai (-v26)...');
   execFileSync(
     process.execPath,
     ['scripts/atlas-city-placement-and-volcano.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+  console.log('Atlas unified world cities, carving, OBB layout, Moraport, touchpad & Third-Person...');
+  execFileSync(
+    process.execPath,
+    ['scripts/atlas-unified-world-cities-ux-thirdperson.self-test.mjs'],
     {
       cwd: root,
       stdio: 'inherit',

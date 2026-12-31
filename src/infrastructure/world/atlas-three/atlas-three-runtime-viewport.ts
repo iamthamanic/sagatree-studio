@@ -157,7 +157,7 @@ export function orbitRuntimeByDelta(
       ...ctx.targetView,
       mode: nextMode,
       yawRad: ctx.targetView.yawRad + deltaYawRad,
-      pitchRad: clampAtlasThreePitch(nextMode, ctx.targetView.pitchRad + deltaPitchRad),
+      pitchRad: clampAtlasThreePitch(nextMode, ctx.targetView.pitchRad + deltaPitchRad, ctx.targetView.span),
     };
     ctx.renderDirty = true;
     return { ...ctx.targetView };
@@ -176,7 +176,7 @@ export function applyRuntimeView(
     ctx.zoomAnchor = null;
     const targetMode: AtlasThreeCameraMode = next.mode ?? ctx.targetView.mode;
     const hasSharedTerrain = hasSharedTerrainForViewport(ctx);
-    const minSpan = hasSharedTerrain || opts?.preserveMinSpan ? 0.08 : 16;
+    const minSpan = hasSharedTerrain || opts?.preserveMinSpan ? 0.08 : 6;
     const maxSpan = hasSharedTerrain ? 3600 : 2400;
     const rawSpan =
       next.span !== undefined && Number.isFinite(next.span) ? next.span : ctx.targetView.span;
@@ -188,7 +188,7 @@ export function applyRuntimeView(
     }
     const pitch =
       next.pitchRad !== undefined && Number.isFinite(next.pitchRad)
-        ? clampAtlasThreePitch(targetMode, next.pitchRad)
+        ? clampAtlasThreePitch(targetMode, next.pitchRad, nextSpan)
         : next.mode || !ctx.manualPitchOverride
           ? autoAtlasThreePitchForSpan(targetMode, nextSpan)
           : ctx.targetView.pitchRad;

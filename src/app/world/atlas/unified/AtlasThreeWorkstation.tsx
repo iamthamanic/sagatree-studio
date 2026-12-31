@@ -33,6 +33,7 @@ import { useAtlasThreeNavDerived } from './useAtlasThreeNavDerived';
 import { useAtlasThreeFocusOps } from './atlasThreeFocusOps';
 import { useAtlasThreeInspectorData } from './useAtlasThreeInspectorData';
 import { useAtlasThreeCameraControls } from './useAtlasThreeCameraControls';
+import { useAtlasThirdPersonControls } from './useAtlasThirdPersonControls'; import { AtlasThirdPersonHud } from './AtlasThirdPersonHud';
 import { mountAtlasThreeRuntime } from './atlasThreeMountBridge';
 import { useAtlasThreeSpatialState } from './useAtlasThreeSpatialState';
 import { useAtlasThreeRuntimeEffects } from './useAtlasThreeRuntimeEffects';
@@ -505,6 +506,7 @@ export function AtlasThreeWorkstation({
     onNavSelect,
     triggerSmoothLevelTransition,
   });
+  const tp = useAtlasThirdPersonControls(runtimeRef);
 
   useEffect(() => {
     const stage = stageRef.current ?? canvasRef.current;
@@ -614,23 +616,18 @@ export function AtlasThreeWorkstation({
           aria-label="Interaktive Three.js 3D-Weltkarte"
           onContextMenu={(e) => e.preventDefault()}
           onPointerDown={(ev) => {
+            if (runtimeRef.current?.isThirdPersonActive()) { handlePointerDown(ev); return; }
             if (activeToolRef.current === 'road' && road.handleCanvasPointerDown(ev)) return;
             if ((activeToolRef.current === 'zone' || activeToolRef.current === 'prop') && zoneProps.handleCanvasPointerDown(ev)) return;
             if (activeToolRef.current === 'eraser' && canvasRef.current && runtimeRef.current) {
               const r = canvasRef.current.getBoundingClientRect();
-              const px = ev.clientX - r.left; const py = ev.clientY - r.top;
-              if (!runtimeRef.current.pickCanonicalId(px, py) && road.tryEraseRoadAtScreen(px, py)) return;
+              if (!runtimeRef.current.pickCanonicalId(ev.clientX - r.left, ev.clientY - r.top) && road.tryEraseRoadAtScreen(ev.clientX - r.left, ev.clientY - r.top)) return;
             }
             handlePointerDown(ev);
           }}
-          onPointerMove={(ev) => {
-            if (activeToolRef.current === 'road' && road.handleCanvasPointerMove(ev)) return;
-            if ((activeToolRef.current === 'zone' || activeToolRef.current === 'prop') && zoneProps.handleCanvasPointerMove(ev)) return;
-            handlePointerMove(ev);
-          }}
+          onPointerMove={(ev) => { if (runtimeRef.current?.isThirdPersonActive()) { handlePointerMove(ev); return; } if (activeToolRef.current === 'road' && road.handleCanvasPointerMove(ev)) return; if ((activeToolRef.current === 'zone' || activeToolRef.current === 'prop') && zoneProps.handleCanvasPointerMove(ev)) return; handlePointerMove(ev); }}
           onPointerUp={handlePointerUp}
-          onDoubleClick={(ev) => {
-            if (activeToolRef.current === 'road' && road.handleCanvasDoubleClick()) return;
+          onDoubleClick={(ev) => { if (runtimeRef.current?.isThirdPersonActive()) return; if (activeToolRef.current === 'road' && road.handleCanvasDoubleClick()) return;
             if (activeToolRef.current === 'zone' && zoneProps.handleCanvasDoubleClick()) return;
             const rt = runtimeRef.current;
             const canvas = canvasRef.current;
@@ -758,7 +755,8 @@ export function AtlasThreeWorkstation({
           mapScale={mapScale}
           terraConaEnabled={terraConaEnabled}
           cameraMode={cameraMode}
-          onSwitchCameraMode={switchCameraMode}
+          onSwitchCameraMode={(m) => { tp.exitThirdPerson(); switchCameraMode(m); }}
+          thirdPersonActive={tp.thirdPersonActive} onToggleThirdPerson={tp.toggleThirdPerson}
         />
 
         <div
@@ -834,7 +832,7 @@ export function AtlasThreeWorkstation({
               <div
                 ref={toolsScrollRef}
                 data-atlas-tools-scroll
-                className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
+                className="min-h-0 flex-1 scroll-pt-44 overflow-x-hidden overflow-y-auto"
               >
                 <AtlasThreeToolsSections
                   interiorContextBar={
@@ -949,7 +947,8 @@ export function AtlasThreeWorkstation({
         </div>
       </div>
 
-      {!(stageSize.w > 0 && stageSize.w < 640 && (toolsOpen || layersOpen)) ? (
+      {tp.thirdPersonActive ? <AtlasThirdPersonHud avatarId={tp.avatarId} onSelectAvatar={tp.selectAvatar} onExit={tp.exitThirdPerson} /> : null}
+      {!(stageSize.w > 0 && stageSize.w < 640 && (toolsOpen || layersOpen || tp.thirdPersonActive)) ? (
         <AtlasThreeBottomTaskbar
           hudCoords={hudCoords}
           hudYawDeg={hudYawDeg}
