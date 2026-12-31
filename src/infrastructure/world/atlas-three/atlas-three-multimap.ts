@@ -275,7 +275,13 @@ export class AtlasThreeMultiMapGraph {
       const key = `tc:${override.revisionKey}:cv${carverRev}`;
       if (this.lastTerrainSourceKey !== key || !this.worldTerrain.getSource()) {
         this.ensureSharedWorldTerrainSource(
-          { entries: [], rootMapId: 'terra-cona-root' } as unknown as AtlasWorldScenePlan,
+          {
+            rootMapId: 'terra-cona-root',
+            activeEditorMapId: null,
+            entries: [],
+            excluded: [],
+            budget: { maxActiveMaps: 0, activeCount: 0, candidateCount: 0 },
+          },
           new Map(),
         );
       }

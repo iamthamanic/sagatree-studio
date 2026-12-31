@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `6fd731461615ab380bcce21573f32695af997ee6ff76762f94d29003df9ac123`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `8f3305df8b54cfa06300de44ac4067cac71ba41ea93f7dac294d107e4f55231b`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -10356,7 +10356,13 @@ export class AtlasThreeMultiMapGraph {
       const key = `tc:${override.revisionKey}:cv${carverRev}`;
       if (this.lastTerrainSourceKey !== key || !this.worldTerrain.getSource()) {
         this.ensureSharedWorldTerrainSource(
-          { entries: [], rootMapId: 'terra-cona-root' } as unknown as AtlasWorldScenePlan,
+          {
+            rootMapId: 'terra-cona-root',
+            activeEditorMapId: null,
+            entries: [],
+            excluded: [],
+            budget: { maxActiveMaps: 0, activeCount: 0, candidateCount: 0 },
+          },
           new Map(),
         );
       }
@@ -28196,7 +28202,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-multimap-helpers.ts` | `206cc4fcea33e1ab96f3e7898d3b97c3c7db76189444a86f5e5432d55e4f7543` |
 | `src/infrastructure/world/atlas-three/atlas-three-multimap-sync.ts` | `da41b0ed37ead2e099eee784c0de85bd1c9ac673965127a3e1106fba4d0b210b` |
 | `src/infrastructure/world/atlas-three/atlas-three-multimap-terrain-source.ts` | `aaab684c97d81d99e74381e64d31ca464f64d90dc79489b76be830ffb0e256ae` |
-| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `9e0623f036a4ebb3c2d7c24735d95309f12f8e61f858c1ea8bd4317aa543a920` |
+| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `678c503e2b20abb468b7edf69be7ad315ecf2da990b94b0b89c0e71cf82e9878` |
 | `src/infrastructure/world/atlas-three/atlas-three-nahzoom-fx.ts` | `819c75ba2d6b0b3eb87ae968c88c8625f9ece08db8089af80274e44ed0b5eddf` |
 | `src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts` | `3bf19a85f1ac972c2093fc16cfb0e66160fa251de7da5dc18357ed0def678d7e` |
 | `src/infrastructure/world/atlas-three/atlas-three-night-lights.ts` | `28b38d3e176f1be8481cad9af67c99e6dc80dd4060475d2b2d56fe35c4315c57` |
