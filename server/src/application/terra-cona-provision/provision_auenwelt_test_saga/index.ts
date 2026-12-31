@@ -352,14 +352,16 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
                         k === 'instanceId' ||
                         k === 'definitionId' ||
                         k === 'quantity' ||
-                        k === 'customName',
+                        k === 'customName' ||
+                        (k === 'notes' && exp.notes !== undefined),
                     );
                     return (
                       onlyFrozenKeys &&
                       raw.instanceId === exp.instanceId &&
                       raw.definitionId === exp.definitionId &&
                       raw.quantity === exp.quantity &&
-                      raw.customName === exp.customName
+                      raw.customName === exp.customName &&
+                      (exp.notes === undefined || raw.notes === exp.notes)
                     );
                   });
                 })();

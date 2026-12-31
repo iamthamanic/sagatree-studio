@@ -445,6 +445,61 @@ try {
     'Pre-S3 quickSlots assignment MUST NOT be overwritten during backfill',
   );
 
+  // Positive + negative Codex P2 tests for Brenna's historical notes field
+  const brennaPreS3 = JSON.parse(brennaRow.sheet_json);
+  delete brennaPreS3.appearance;
+  brennaPreS3.inventory_v2 = {
+    schemaVersion: 1,
+    instances: {
+      'brenna-item-hammer': { instanceId: 'brenna-item-hammer', definitionId: 'builtin.fantasy.warhammer', quantity: 1, customName: 'Hammer' },
+      'brenna-item-tongs': { instanceId: 'brenna-item-tongs', definitionId: 'builtin.fantasy.craftsman-tools', quantity: 1, customName: 'Zange' },
+      'brenna-item-bracer': { instanceId: 'brenna-item-bracer', definitionId: 'builtin.fantasy.gemstone', quantity: 1, customName: 'Runen-Armschutz „Stimmgabel“', notes: 'Mit türkisem Kristall' },
+      'brenna-item-repair': { instanceId: 'brenna-item-repair', definitionId: 'builtin.fantasy.craftsman-tools', quantity: 1, customName: 'Reparaturset' },
+    },
+    containers: {},
+    equipment: {},
+    baseSlots: ['brenna-item-hammer', 'brenna-item-tongs', 'brenna-item-bracer', 'brenna-item-repair', ...Array.from({ length: 16 }, () => null)],
+    quickSlots: [null, null, null, null],
+    legacyOverflow: [],
+  };
+  db.prepare(`UPDATE characters SET sheet_json = ?, inventory_json = ?, inventory_schema_version = 2 WHERE id = ?`).run(
+    JSON.stringify(brennaPreS3),
+    JSON.stringify(brennaPreS3.inventory_v2),
+    brennaRow.id,
+  );
+  const reprovBrenna = provision(O, { dryRun: false, fixtureDir });
+  assert(reprovBrenna.ok, `reprovision Brenna pre-S3 upgrade: ${reprovBrenna.ok ? '' : reprovBrenna.error}`);
+  const brennaUpgraded = JSON.parse(db.prepare(`SELECT inventory_json FROM characters WHERE id = ?`).get(brennaRow.id).inventory_json);
+  assert(
+    brennaUpgraded.equipment?.special === 'brenna-item-bracer',
+    'Unmodified pre-S3 Brenna (with historical notes) MUST upgrade cleanly to S3 13-slot equipped inventory',
+  );
+
+  const brennaModifiedNotes = {
+    ...brennaPreS3.inventory_v2,
+    instances: {
+      ...brennaPreS3.inventory_v2.instances,
+      'brenna-item-bracer': { ...brennaPreS3.inventory_v2.instances['brenna-item-bracer'], notes: 'Eigene Notiz' },
+    },
+  };
+  db.prepare(`UPDATE characters SET sheet_json = ?, inventory_json = ?, inventory_schema_version = 2 WHERE id = ?`).run(
+    JSON.stringify(brennaPreS3),
+    JSON.stringify(brennaModifiedNotes),
+    brennaRow.id,
+  );
+  const reprovBrennaNotes = provision(O, { dryRun: false, fixtureDir });
+  assert(reprovBrennaNotes.ok, `reprovision Brenna modified notes: ${reprovBrennaNotes.ok ? '' : reprovBrennaNotes.error}`);
+  const brennaAfterNotes = JSON.parse(db.prepare(`SELECT inventory_json FROM characters WHERE id = ?`).get(brennaRow.id).inventory_json);
+  assert(
+    brennaAfterNotes.instances?.['brenna-item-bracer']?.notes === 'Eigene Notiz',
+    'Pre-S3 Brenna with modified notes MUST NOT be overwritten during backfill',
+  );
+  db.prepare(`UPDATE characters SET sheet_json = ?, inventory_json = ?, inventory_schema_version = 2 WHERE id = ?`).run(
+    brennaRow.sheet_json,
+    JSON.stringify(JSON.parse(brennaRow.sheet_json).inventory_v2),
+    brennaRow.id,
+  );
+
   db.prepare(`UPDATE characters SET sheet_json = ?, inventory_json = ?, inventory_schema_version = 2 WHERE id = ?`).run(
     miraRow.sheet_json,
     JSON.stringify(JSON.parse(miraRow.sheet_json).inventory_v2),

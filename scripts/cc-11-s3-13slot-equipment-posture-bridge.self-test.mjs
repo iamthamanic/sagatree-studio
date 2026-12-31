@@ -237,6 +237,15 @@ try {
   assert.ok(Array.isArray(selinoSatchelSlots), 'selino satchel container must be a slot array');
   assert.equal(selinoSatchelSlots.length, 4, 'selino satchel container must have 4 slots');
   assert.equal(selinoSatchelSlots[0], 'selino-item-folder', 'selino folder must start inside satchel');
+  // Host allowlist exact 1:1 parity with FE hero catalog
+  const hostShape = await import(
+    pathToFileURL(path.join(root, 'server/src/modules/inventory/internal/inventory-v2-shape.ts')).href
+  );
+  const feHeroIds = new Set(m.listHeroModularItemDefinitions().map((d) => d.id));
+  assert.equal(hostShape.HOST_BUILTIN_HERO_DEFINITION_IDS.size, feHeroIds.size, 'host/FE hero.* count parity');
+  for (const id of feHeroIds) {
+    assert.equal(hostShape.HOST_BUILTIN_HERO_DEFINITION_IDS.has(id), true, `missing host allowlist id: ${id}`);
+  }
   const heroFullLookup = (id) => lookup(id) ?? m.getBuiltinStandardDefinition(id);
   for (const [heroName, bundle] of [['mira', mira], ['oren', oren], ['brenna', brenna], ['selino', selino]]) {
     assert.equal(m.isInventoryV2State(bundle.inventoryV2), true, `${heroName} inventoryV2 must pass isInventoryV2State`);

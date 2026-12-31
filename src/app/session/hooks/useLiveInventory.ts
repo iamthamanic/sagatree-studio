@@ -6,13 +6,36 @@
  */
 import { useState } from 'react';
 import { useLocale } from '../../../lib/i18n';
-import type { ItemDefinition } from '../../../domains/character/inventory-v2';
+import { syncWardrobeFromEquipmentDiff } from '../../../domains/character/avatar';
+import type { CharacterVm } from '../../../domains/character/contracts/character.views';
+import type { CharacterAppearanceDto } from '../../../domains/character/domain/character.entity';
+import type { InventoryState, ItemDefinition } from '../../../domains/character/inventory-v2';
 import {
   getCoreItemDefinition,
   lookupWithHeroModularCatalog,
 } from '../../../domains/character/inventory-v2';
 
 const coreAndHeroLookup = lookupWithHeroModularCatalog(getCoreItemDefinition);
+
+function buildSyncedAppearancePatch(
+  character: CharacterVm,
+  prevInv: InventoryState,
+  nextInv: InventoryState,
+): CharacterAppearanceDto | undefined {
+  const prevAvatar = character.appearance?.avatar;
+  const prevStyle = prevAvatar?.creator_style;
+  if (!prevAvatar || !prevStyle) return undefined;
+  const diff = syncWardrobeFromEquipmentDiff(prevStyle.wardrobe, prevInv, nextInv);
+  if (!diff.changed) return undefined;
+  const { wardrobe: _, ...restStyle } = prevStyle;
+  const nextStyle = diff.nextWardrobe ? { ...restStyle, wardrobe: diff.nextWardrobe } : restStyle;
+  const { personal_look_profile_id, ...restAppearance } = character.appearance;
+  return {
+    ...restAppearance,
+    ...(personal_look_profile_id !== undefined ? { personal_look_profile_id } : {}),
+    avatar: { ...prevAvatar, creator_style: nextStyle },
+  };
+}
 import {
   applyLiveInventoryCommand,
   assertLiveInventoryAccess,
@@ -69,12 +92,24 @@ export function useLiveInventory(input: {
         setError(applied.reason);
         return false;
       }
+      const sourceAppearance = buildSyncedAppearancePatch(
+        source,
+        source.inventoryV2,
+        applied.sourceState,
+      );
       await characterService.updateCharacter(command.characterId, {
         inventory_v2: applied.sourceState,
+        ...(sourceAppearance ? { appearance: sourceAppearance } : {}),
       });
-      if (applied.targetState && command.targetCharacterId) {
+      if (applied.targetState && command.targetCharacterId && target) {
+        const targetAppearance = buildSyncedAppearancePatch(
+          target,
+          target.inventoryV2,
+          applied.targetState,
+        );
         await characterService.updateCharacter(command.targetCharacterId, {
           inventory_v2: applied.targetState,
+          ...(targetAppearance ? { appearance: targetAppearance } : {}),
         });
       }
       if (input.sessionId) {
