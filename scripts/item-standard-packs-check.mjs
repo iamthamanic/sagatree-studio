@@ -5,7 +5,7 @@
  * Location: scripts/item-standard-packs-check.mjs
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -289,7 +289,10 @@ equal(items.CONTEMPORARY_BASIC_DEFINITIONS.length, 40, 'Contemporary definitions
 equal(items.FANTASY_BASIC_PACK.definitionIds.length, 40, 'Fantasy pack ids = 40');
 equal(items.SCIFI_BASIC_PACK.definitionIds.length, 40, 'Sci-Fi pack ids = 40');
 equal(items.CONTEMPORARY_BASIC_PACK.definitionIds.length, 40, 'Contemporary pack ids = 40');
-equal(items.listBuiltinStandardDefinitions().length, 120, '120 builtin-standard defs total');
+equal(items.listBuiltinStandardDefinitions().length, 146, '146 builtin-standard defs total (120 base + 26 Terra Cona)');
+equal(items.TERRA_CONA_STARTER_DEFINITIONS.length, 26, 'Terra Cona starter definitions = 26');
+equal(items.TERRA_CONA_STARTER_PACK.definitionIds.length, 26, 'Terra Cona pack ids = 26');
+equal(items.TERRA_CONA_STARTER_PACK.id, 'builtin:terra-cona-starter', 'Terra Cona pack id stable');
 
 equal(items.FANTASY_BASIC_PACK.id, 'builtin:fantasy-basic', 'fantasy pack id stable');
 equal(items.SCIFI_BASIC_PACK.id, 'builtin:scifi-basic', 'scifi pack id stable');
@@ -298,6 +301,12 @@ equal(items.CONTEMPORARY_BASIC_PACK.id, 'builtin:contemporary-basic', 'contempor
 section('3 · unique ids, origin, scope, metadata');
 
 {
+  const baseDefs = [
+    ...items.FANTASY_BASIC_DEFINITIONS,
+    ...items.SCIFI_BASIC_DEFINITIONS,
+    ...items.CONTEMPORARY_BASIC_DEFINITIONS,
+  ];
+  const baseIds = new Set(baseDefs.map((d) => d.id));
   const all = items.listBuiltinStandardDefinitions();
   const ids = all.map((d) => d.id);
   equal(new Set(ids).size, ids.length, 'all definition ids unique');
@@ -315,9 +324,11 @@ section('3 · unique ids, origin, scope, metadata');
       `${def.id}: valid interactionKind`,
     );
     check(def.id.startsWith('builtin.'), `${def.id}: builtin. prefix`);
-    const expectedIcon = def.id.replace(/\./g, '-');
-    check(def.iconKey === expectedIcon, `${def.id}: iconKey=${expectedIcon}`);
-    check(!def.assetKey, `${def.id}: no Meshy assetKey on builtin-standard`);
+    if (baseIds.has(def.id)) {
+      const expectedIcon = def.id.replace(/\./g, '-');
+      check(def.iconKey === expectedIcon, `${def.id}: iconKey=${expectedIcon}`);
+      check(!def.assetKey, `${def.id}: no Meshy assetKey on base builtin-standard`);
+    }
     const meta = items.validateItemDefinitionMetadata(def);
     check(meta.ok, `${def.id}: metadata valid${meta.ok ? '' : `: ${meta.errors?.join('; ')}`}`);
     if (def.basedOnDefinitionId) {
@@ -467,7 +478,52 @@ section('7 · narrative-only items remain mechanic-free');
   }
 }
 
-section('8 · test-gate wiring');
+section('8 · Terra Cona starter pack (26 hero items)');
+
+{
+  const starterDefs = items.TERRA_CONA_STARTER_DEFINITIONS;
+  equal(starterDefs.length, 26, 'Terra Cona starter has 26 items');
+  const seenAssetKeys = new Set();
+  for (const def of starterDefs) {
+    check(def.id.startsWith('builtin.terra-cona.'), `${def.id}: builtin.terra-cona. prefix`);
+    check(
+      typeof def.assetKey === 'string' &&
+        (def.assetKey.startsWith('wearable:') || def.assetKey.startsWith('item:')),
+      `${def.id}: assetKey starts with wearable: or item:`,
+    );
+    check(!seenAssetKeys.has(def.assetKey), `${def.id}: unique assetKey ${def.assetKey}`);
+    seenAssetKeys.add(def.assetKey);
+    check(items.hasItem3dAssetReference(def) === true, `${def.id}: hasItem3dAssetReference=true`);
+    check(
+      typeof def.iconKey === 'string' &&
+        existsSync(join(root, `public/assets/items/${def.iconKey}.svg`)),
+      `${def.id}: icon SVG exists (${def.iconKey})`,
+    );
+    check(
+      typeof def.wearableSlot === 'string' && items.ITEM_WEARABLE_SLOTS.includes(def.wearableSlot),
+      `${def.id}: valid wearableSlot`,
+    );
+    check(def.isRuleTemplate === false, `${def.id}: isRuleTemplate=false`);
+    const meta = items.validateItemDefinitionMetadata(def);
+    check(meta.ok, `${def.id}: metadata valid${meta.ok ? '' : `: ${meta.errors?.join('; ')}`}`);
+  }
+  equal(
+    items.getBuiltinStandardDefinition('builtin.terra-cona.selino-satchel')?.containerCapacity,
+    8,
+    'Zoll-Umhängetasche capacity=8',
+  );
+  equal(
+    items.getBuiltinStandardDefinition('builtin.terra-cona.traveler-backpack')?.containerCapacity,
+    12,
+    'Leder-Reiserucksack capacity=12',
+  );
+  check(
+    items.listItemPacks().some((p) => p.id === 'builtin:terra-cona-starter'),
+    'ALL_ITEM_PACKS includes builtin:terra-cona-starter',
+  );
+}
+
+section('9 · test-gate wiring');
 
 {
   const gate = read('scripts/test-gate.mjs');
@@ -482,4 +538,4 @@ if (failures > 0) {
   process.exit(1);
 }
 
-console.log('item-standard-packs-check: OK (#137) — 40/40/40 packs, unique ids, origin=builtin-standard');
+console.log('item-standard-packs-check: OK (#137 + Terra Cona) — 40/40/40 + 26 packs, unique ids, origin=builtin-standard');
