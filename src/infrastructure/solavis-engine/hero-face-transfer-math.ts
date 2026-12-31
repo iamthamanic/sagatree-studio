@@ -150,19 +150,40 @@ export function parseSolavisHeroFaceDelta(raw: unknown): SolavisHeroFaceDeltaPay
   const deltas = parseSparseTuples(raw.deltas, vertexCount, MAX_HERO_FACE_DELTA_MAG);
   if (!deltas) return null;
 
-  const formatVersion = raw.formatVersion === 2 ? 2 : 1;
-  const masterVersion =
-    typeof raw.masterVersion === 'string' && /^[a-z0-9-]+$/i.test(raw.masterVersion)
-      ? raw.masterVersion
-      : undefined;
-  const topologyHash =
-    typeof raw.topologyHash === 'string' && TOPOLOGY_HASH_RE.test(raw.topologyHash)
-      ? raw.topologyHash
-      : undefined;
+  let formatVersion: 1 | 2;
+  if (raw.formatVersion === undefined || raw.formatVersion === 1) {
+    formatVersion = 1;
+  } else if (raw.formatVersion === 2) {
+    formatVersion = 2;
+  } else {
+    return null;
+  }
+
+  let masterVersion: string | undefined;
+  if (raw.masterVersion !== undefined) {
+    if (typeof raw.masterVersion !== 'string' || !/^[a-z0-9-]+$/i.test(raw.masterVersion)) {
+      return null;
+    }
+    masterVersion = raw.masterVersion;
+  }
+  let topologyHash: string | undefined;
+  if (raw.topologyHash !== undefined) {
+    if (typeof raw.topologyHash !== 'string' || !TOPOLOGY_HASH_RE.test(raw.topologyHash)) {
+      return null;
+    }
+    topologyHash = raw.topologyHash;
+  }
+  if (formatVersion === 2 && (!masterVersion || !topologyHash)) {
+    return null;
+  }
 
   let companionDeltas: Partial<Record<SolavisHeroFaceCompanionKey, readonly number[]>> | undefined;
   if (raw.companionDeltas !== undefined) {
     if (!isPlainRecord(raw.companionDeltas)) return null;
+    const allowedSet = new Set<string>(ALLOWED_COMPANION_KEYS);
+    for (const k of Object.keys(raw.companionDeltas)) {
+      if (!allowedSet.has(k)) return null;
+    }
     companionDeltas = {};
     for (const key of ALLOWED_COMPANION_KEYS) {
       if (!Object.hasOwn(raw.companionDeltas, key)) continue;

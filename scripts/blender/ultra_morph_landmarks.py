@@ -31,12 +31,19 @@ MP_INNER_LIP_LOWER = [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308]
 MP_JAW_OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109]
 MP_CHEEK_SAMPLES = [116, 117, 118, 123, 205, 345, 346, 347, 352, 425, 10, 151, 9]
 
-# Robust core anchors for Stage 1 similarity alignment (hair/beard/tusk free)
+# Robust core anchors for Stage 1 similarity alignment (hair/beard/tusk free; includes chin & brow-bridge for scale)
 MP_ALIGN_ANCHORS = sorted(set(
-    [33, 133, 362, 263, 168, 6, 197, 195, 5, 4, 1, 2, 98, 327, 61, 291, 0, 17, 152]
+    [33, 133, 362, 263, 168, 6, 197, 195, 5, 4, 1, 2, 98, 327, 61, 291, 0, 17, 152, 172, 397, 151]
     + MP_LEFT_EYE_UPPER + MP_LEFT_EYE_LOWER + MP_RIGHT_EYE_UPPER + MP_RIGHT_EYE_LOWER
     + MP_NOSE_BRIDGE
 ))
+
+# Disjoint independent held-out checkpoints fixed BEFORE Stage 1 alignment (never used in align or Stage 2/3 train!)
+MP_FIXED_HOLDOUT = sorted(set(
+    [116, 117, 118, 123, 205, 187, 207, 214, 138, 150, 149, 176, 148,
+     345, 346, 347, 352, 425, 411, 427, 434, 367, 379, 378, 400, 377,
+     67, 103, 109, 297, 332, 338, 108, 337, 9, 8]
+) - set(MP_ALIGN_ANCHORS))
 
 # Weighted landmark priorities for Stage 2 & Stage 3
 LANDMARK_PRIORITY_WEIGHTS: Dict[int, float] = {}
@@ -144,6 +151,30 @@ def subdivide_head_with_uv(
     return out
 
 
+def compute_bust_head_frame(rv: np.ndarray) -> Tuple[np.ndarray, float]:
+    """
+    Compute (center, half_span) directly from an isolated head-bust GLB without any full-body
+    height normalization. Handles both wide shoulder busts (e.g. Oren: x_span > y_span) and
+    tight neck-up busts (Mira, Brenna, Selino).
+    """
+    bmin = rv.min(axis=0)
+    bmax = rv.max(axis=0)
+    span = bmax - bmin
+    cx = float(0.5 * (bmin[0] + bmax[0]))
+    cz = float(0.5 * (bmin[2] + bmax[2]))
+    y_span = float(span[1])
+    x_span = float(span[0])
+    if x_span > y_span * 0.98:
+        # Wide shoulder bust (e.g. Oren): frame upper head region cleanly
+        cy = float(bmax[1] - 0.34 * y_span)
+        hs = 0.44 * y_span
+    else:
+        # Neck-up bust (e.g. Mira, Brenna, Selino): frame head above lower neck edge
+        cy = float(bmax[1] - 0.42 * y_span)
+        hs = 0.56 * y_span
+    return np.array([cx, cy, cz], dtype=np.float32), float(hs)
+
+
 def render_ortho_head(
     mesh: trimesh.Trimesh,
     tex_rgb: Optional[np.ndarray],
@@ -165,8 +196,11 @@ def render_ortho_head(
         crop = (np.abs(fc[:, 0] - center[0]) <= half_span) & (np.abs(fc[:, 1] - center[1]) <= half_span)
         if crop.sum() > 0:
             cf = faces[crop]
-            med_edge = float(np.median(np.linalg.norm(verts[cf[:, 0]] - verts[cf[:, 1]], axis=1)))
-            if med_edge > 0.006:
+            e01 = np.linalg.norm(verts[cf[:, 0]] - verts[cf[:, 1]], axis=1)
+            e12 = np.linalg.norm(verts[cf[:, 1]] - verts[cf[:, 2]], axis=1)
+            e20 = np.linalg.norm(verts[cf[:, 2]] - verts[cf[:, 0]], axis=1)
+            med_edge = float(np.median(np.concatenate([e01, e12, e20])))
+            if med_edge > 0.006 * max(1.0, half_span / 0.145):
                 mesh_hi = subdivide_head_with_uv(mesh, center, half_span, passes=2)
                 verts = np.asarray(mesh_hi.vertices, dtype=np.float32)
                 faces = np.asarray(mesh_hi.faces, dtype=np.int32)
@@ -267,11 +301,11 @@ def _raycast_2d_ortho(
             pts[ri] = locs[k]
             normals[ri] = nrm
             valid[ri] = True
-    # Depth-consistency guard: drop rays that shot past the face plane onto the back of the head/neck
+    # Depth-consistency guard scaled to view half_span (0.145m master -> ~98mm; unnormalized bust -> proportional)
     if valid.any():
         z_vals = pts[valid, 2]
         z_hi = float(np.percentile(z_vals, 85))
-        too_deep = valid & (pts[:, 2] < z_hi - 0.095)
+        too_deep = valid & (pts[:, 2] < z_hi - half_span * 0.72)
         valid[too_deep] = False
     return pts, valid, normals
 
@@ -335,9 +369,10 @@ def detect_multiview_landmarks(
         arr = np.stack(per_view_pts[li], axis=0)
         n_arr = np.stack(per_view_nrm[li], axis=0)
         med = np.median(arr, axis=0)
-        # Reject extreme view outliers (> 12 mm from median)
+        # Reject extreme view outliers scaled to view half_span
         dists = np.linalg.norm(arr - med[None, :], axis=1)
-        keep = dists <= max(0.012, float(np.median(dists)) * 2.5)
+        out_lim = max(0.012, half_span * 0.085)
+        keep = dists <= max(out_lim, float(np.median(dists)) * 2.5)
         out_pts[li] = arr[keep].mean(axis=0)
         nm = n_arr[keep].mean(axis=0)
         nl = float(np.linalg.norm(nm))
@@ -484,11 +519,21 @@ def separate_reference_skin_mask(
     # Chroma distance (a, b) separates hair/beard/ivory tusks cleanly even on green orc skin!
     d_ab = np.linalg.norm(tri_lab[:, 1:] - skin_lab[None, 1:], axis=1)
     d_l = np.abs(tri_lab[:, 0] - skin_lab[0])
-    # Slightly more permissive luminance tolerance for nostril/lid shadows, strict chroma for hair/tusks/clothes
-    is_skin_color = (d_ab <= 24.0) & (tri_lab[:, 0] >= max(35.0, skin_lab[0] * 0.45)) & (d_l <= 95.0)
-    # Also exclude very bright narrow protruding lower-lip tusks (Selino)
+    # Keep lips cleanly inside skin mask (pink/brownish/greenish lip tones deviate slightly in a/b)
     lip_y = float(aligned_lm.pts_3d[13, 1]) if aligned_lm.valid[13] else float(nose_tip[1] - 0.04)
     lip_z = float(aligned_lm.pts_3d[13, 2]) if aligned_lm.valid[13] else float(nose_tip[2] - 0.01)
+    in_lip_box = (
+        (tri_centers[:, 1] >= lip_y - 0.022)
+        & (tri_centers[:, 1] <= lip_y + 0.022)
+        & (np.abs(tri_centers[:, 0]) <= 0.036)
+        & (tri_centers[:, 2] >= lip_z - 0.022)
+    )
+    is_skin_color = (
+        ((d_ab <= 24.0) | (in_lip_box & (d_ab <= 36.0)))
+        & (tri_lab[:, 0] >= max(35.0, skin_lab[0] * 0.45))
+        & (d_l <= 95.0)
+    )
+    # Also exclude very bright narrow protruding lower-lip tusks (Selino)
     is_tusk_candidate = (
         (tri_centers[:, 1] < lip_y + 0.012)
         & (tri_centers[:, 1] > chin[1])

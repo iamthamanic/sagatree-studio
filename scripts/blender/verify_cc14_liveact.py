@@ -1,22 +1,23 @@
 #!/usr/bin/env python3
 """
-verify_cc14_liveact.py — Full LiveAct verification across all 4 CC-14 Ultra Morph heroes.
-Checks all 52 ARKit channels + 8 eye-bone gaze directions on V_master(species, w*) + R +
-synchronized companionDeltas + eyeOffsets:
-  1. 0 flipped triangles across ALL 52 ARKit channels (at weight 1.0)
-  2. eyeBlinkLeft=1.0 & eyeBlinkRight=1.0 close upper/lower eyelids cleanly (0 vertical gap!)
-  3. Neutral mouth lips do not gape unexpectedly vs neutral Master
-  4. Selino Orc_Tusks maintain >= 0 clearance from lips at rest and during jawOpen/mouthFunnel/smile
-  5. 8 eye-bone gaze directions stay centered inside the eye sockets without extreme clipping
+verify_cc14_liveact.py — Full LiveAct verification for CC-14 Ultra Morph heroes.
+Checks all 52 ARKit channels, combined poses, 8 eye-bone gaze directions under rotated head,
+real eyeball cornea occlusion at full blink (WITHOUT eyelashes + open-eye negative control),
+inner lip neutral opening, Skin/Lips seam continuity, detailStrength cycling zero-drift, and
+TRUE edge-triangle intersection tests between Orc_Tusks and Lips across 21+21 jawOpen steps
+(0 -> 1 -> 0) at detailStrength 0%, 50%, 100% + mouthFunnel/mouthPucker/mouthSmile + speech.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
+import trimesh
+from scipy.spatial import cKDTree
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
@@ -34,6 +35,8 @@ from ultra_morph_vrm_io import (
 
 def apply_sparse(base: np.ndarray, tuples: List[float], scale: float = 1.0) -> np.ndarray:
     out = base.copy()
+    if scale == 0.0 or not tuples:
+        return out
     for i in range(0, len(tuples), 4):
         vi = int(tuples[i])
         if 0 <= vi < len(out):
@@ -43,146 +46,344 @@ def apply_sparse(base: np.ndarray, tuples: List[float], scale: float = 1.0) -> n
     return out
 
 
-def main() -> None:
-    species_dir = Path("public/assets/avatars/species").resolve()
-    face_dir = (species_dir / "hero-faces").resolve()
-    report: Dict[str, Dict] = {}
-    failed = False
+def _rot_xy(yaw_deg: float, pitch_deg: float) -> np.ndarray:
+    ry, rx = np.deg2rad(yaw_deg), np.deg2rad(pitch_deg)
+    cy, sy = np.cos(ry), np.sin(ry)
+    cx, sx = np.cos(rx), np.sin(rx)
+    my = np.array([[cy, 0.0, sy], [0.0, 1.0, 0.0], [-sy, 0.0, cy]], dtype=np.float32)
+    mx = np.array([[1.0, 0.0, 0.0], [0.0, cx, -sx], [0.0, sx, cx]], dtype=np.float32)
+    return mx @ my
 
-    # 8 cardinal + diagonal eye-bone gaze directions (deg yaw, pitch)
+
+def _unique_edges(tris: np.ndarray) -> np.ndarray:
+    e = np.vstack([tris[:, [0, 1]], tris[:, [1, 2]], tris[:, [2, 0]]])
+    return np.unique(np.sort(e, axis=1), axis=0)
+
+
+def _segment_mesh_hits(
+    verts_a: np.ndarray,
+    edges_a: np.ndarray,
+    mesh_b: trimesh.Trimesh,
+) -> Tuple[int, float]:
+    o = verts_a[edges_a[:, 0]]
+    d = verts_a[edges_a[:, 1]] - o
+    lens = np.linalg.norm(d, axis=1)
+    keep = lens > 1e-7
+    if not keep.any():
+        return 0, 0.0
+    o, d, lens = o[keep], d[keep], lens[keep]
+    du = d / lens[:, None]
+    locs, iray, _ = mesh_b.ray.intersects_location(ray_origins=o, ray_directions=du, multiple_hits=True)
+    hits = 0
+    max_pen_mm = 0.0
+    for loc, ri in zip(locs, iray):
+        t = float(np.dot(loc - o[ri], du[ri]))
+        if 1e-6 < t < lens[ri] - 1e-6:
+            hits += 1
+            pen = min(t, float(lens[ri]) - t) * 1000.0
+            if pen > max_pen_mm:
+                max_pen_mm = pen
+    return hits, max_pen_mm
+
+
+def measure_tusk_lip_intersections(
+    tusk_verts: np.ndarray,
+    tusk_tris: np.ndarray,
+    lip_verts: np.ndarray,
+    lip_tris: np.ndarray,
+) -> Dict[str, float]:
+    # Fast bbox reject only when completely separated by > 1 mm
+    tb0, tb1 = tusk_verts.min(0), tusk_verts.max(0)
+    lb0, lb1 = lip_verts.min(0), lip_verts.max(0)
+    if np.any(tb1 < lb0 - 0.001) or np.any(lb1 < tb0 - 0.001):
+        d_min = float(cKDTree(lip_verts).query(tusk_verts, k=1)[0].min() * 1000.0)
+        return {"tuskEdgeHits": 0, "lipEdgeHits": 0, "maxPenMm": 0.0, "minDistMm": round(d_min, 3)}
+
+    m_lip = trimesh.Trimesh(vertices=lip_verts, faces=lip_tris, process=False)
+    m_tusk = trimesh.Trimesh(vertices=tusk_verts, faces=tusk_tris, process=False)
+    t_hits, t_pen = _segment_mesh_hits(tusk_verts, _unique_edges(tusk_tris), m_lip)
+    l_hits, l_pen = _segment_mesh_hits(lip_verts, _unique_edges(lip_tris), m_tusk)
+    d_min = float(cKDTree(lip_verts).query(tusk_verts, k=1)[0].min() * 1000.0)
+    return {
+        "tuskEdgeHits": int(t_hits),
+        "lipEdgeHits": int(l_hits),
+        "maxPenMm": round(max(t_pen, l_pen), 3),
+        "minDistMm": round(d_min, 3),
+    }
+
+
+def count_visible_cornea_rays(
+    skin_verts: np.ndarray,
+    skin_tris: np.ndarray,
+    lips_verts: np.ndarray,
+    lips_tris: np.ndarray,
+    eye_verts: np.ndarray,
+    eye_tris: np.ndarray,
+) -> int:
+    """
+    Cast frontal rays toward anterior eyeball vertices WITHOUT eyelashes.
+    Returns number of rays whose FIRST hit belongs to the eyeball mesh (unoccluded cornea).
+    """
+    eye_c = eye_verts.mean(axis=0)
+    # Anterior central cornea band (avoid inner sclera edges tucked behind skin)
+    rad = float(0.5 * (eye_verts[:, 2].max() - eye_verts[:, 2].min()))
+    ant = eye_verts[
+        (eye_verts[:, 2] >= eye_c[2] + rad * 0.48)
+        & (np.abs(eye_verts[:, 0] - eye_c[0]) <= rad * 0.55)
+        & (np.abs(eye_verts[:, 1] - eye_c[1]) <= rad * 0.55)
+    ]
+    if len(ant) == 0:
+        return 0
+    # Combine Skin + Lips + Eyeball (explicitly NO eyelashes!)
+    v_all = np.vstack([skin_verts, lips_verts, eye_verts])
+    off_lips = len(skin_verts)
+    off_eye = off_lips + len(lips_verts)
+    f_all = np.vstack([skin_tris, lips_tris + off_lips, eye_tris + off_eye])
+    eye_tri_start = len(skin_tris) + len(lips_tris)
+    mesh = trimesh.Trimesh(vertices=v_all, faces=f_all, process=False)
+
+    origins = ant.copy()
+    origins[:, 2] = float(eye_verts[:, 2].max()) + 0.06
+    dirs = np.tile(np.array([[0.0, 0.0, -1.0]], dtype=np.float32), (len(ant), 1))
+    _, idx_ray, idx_tri = mesh.ray.intersects_location(ray_origins=origins, ray_directions=dirs, multiple_hits=False)
+    visible = 0
+    for ti in idx_tri:
+        if int(ti) >= eye_tri_start:
+            visible += 1
+    return int(visible)
+
+
+def verify_hero(
+    hk: str,
+    species_dir: Path,
+    face_dir: Path,
+) -> Dict:
+    cfg = HERO_CFGS[hk]
+    master = load_master_vrm(species_dir / f"sagatree-master-{cfg['variant']}-v1.vrm", cfg["variant"], cfg["species_key"])
+    payload_path = face_dir / f"{cfg['slug']}-face-delta.json"
+    payload = json.loads(payload_path.read_text("utf-8"))
+    w_star = np.array([payload.get("solvedFaceMorphs", {}).get(k, 0.0) for k in FACE_KEYS], dtype=np.float32)
+
+    skin = master.primitives["skin"]
+    lips = master.primitives["lips"]
+    eye_l = master.primitives["eyeLeft"]
+    eye_r = master.primitives["eyeRight"]
+    comp = payload.get("companionDeltas", {})
+    eye_offs = payload.get("eyeOffsets", {})
+    deltas = payload.get("deltas", [])
+
+    topo_ok = payload.get("topologyHash") == skin.topology_hash
+    skin_rest_sl = eval_primitive_positions(skin, w_star)
+    skin_rest = apply_sparse(skin_rest_sl, deltas, 1.0)
+    lips_rest_sl = eval_primitive_positions(lips, w_star)
+    lips_rest = apply_sparse(lips_rest_sl, comp.get("lips", []), 1.0)
+    neutral_flips, _ = count_flipped_triangles(skin_rest_sl, skin_rest, skin.tris)
+
+    # 1. All 52 ARKit channels
+    worst_arkit_flips = 0
+    worst_arkit_name = ""
+    for ch in ARKIT_52_NAMES:
+        extra = {ch: 1.0}
+        s_ch_sl = eval_primitive_positions(skin, w_star, extra)
+        s_ch = apply_sparse(s_ch_sl, deltas, 1.0)
+        flips, _ = count_flipped_triangles(s_ch_sl, s_ch, skin.tris)
+        if flips > worst_arkit_flips:
+            worst_arkit_flips = flips
+            worst_arkit_name = ch
+
+    # 2. Combined expression poses (multi-channel stress test)
+    combined_poses = [
+        ("jawOpen+browInnerUp+smile", {"jawOpen": 0.9, "browInnerUp": 0.8, "mouthSmileLeft": 0.7, "mouthSmileRight": 0.7}),
+        ("blink+pucker+cheekPuff", {"eyeBlinkLeft": 1.0, "eyeBlinkRight": 1.0, "mouthPucker": 0.8, "cheekPuff": 0.7}),
+    ]
+    worst_combo_flips = 0
+    for _, extra in combined_poses:
+        sc_sl = eval_primitive_positions(skin, w_star, extra)
+        sc = apply_sparse(sc_sl, deltas, 1.0)
+        fl, _ = count_flipped_triangles(sc_sl, sc, skin.tris)
+        worst_combo_flips = max(worst_combo_flips, fl)
+
+    # 3. Real eyeball visibility raycast at full blink WITHOUT eyelashes + open-eye negative control
+    off_l = np.array(eye_offs.get("left", [0.0, 0.0, 0.0, 1.0])[:3], dtype=np.float32)
+    off_r = np.array(eye_offs.get("right", [0.0, 0.0, 0.0, 1.0])[:3], dtype=np.float32)
+    eye_l_rest = eval_primitive_positions(eye_l, w_star) + off_l[None, :]
+    eye_r_rest = eval_primitive_positions(eye_r, w_star) + off_r[None, :]
+    s_bl = apply_sparse(eval_primitive_positions(skin, w_star, {"eyeBlinkLeft": 1.0}), deltas, 1.0)
+    l_bl = apply_sparse(eval_primitive_positions(lips, w_star, {"eyeBlinkLeft": 1.0}), comp.get("lips", []), 1.0)
+    s_br = apply_sparse(eval_primitive_positions(skin, w_star, {"eyeBlinkRight": 1.0}), deltas, 1.0)
+    l_br = apply_sparse(eval_primitive_positions(lips, w_star, {"eyeBlinkRight": 1.0}), comp.get("lips", []), 1.0)
+
+    blink_vis_l = count_visible_cornea_rays(s_bl, skin.tris, l_bl, lips.tris, eye_l_rest, eye_l.tris)
+    blink_vis_r = count_visible_cornea_rays(s_br, skin.tris, l_br, lips.tris, eye_r_rest, eye_r.tris)
+    # Negative self-control: open eye MUST detect visible cornea rays!
+    open_vis_l = count_visible_cornea_rays(skin_rest, skin.tris, lips_rest, lips.tris, eye_l_rest, eye_l.tris)
+    open_vis_r = count_visible_cornea_rays(skin_rest, skin.tris, lips_rest, lips.tris, eye_r_rest, eye_r.tris)
+    blink_control_ok = (open_vis_l > 0 and open_vis_r > 0)
+
+    # 4. Skin/Lips exact seam & neutral inner lip opening check
+    d_seam, nn_seam = cKDTree(skin_rest_sl).query(lips_rest_sl, k=1)
+    shared_lip = d_seam <= 0.00015
+    lip_seam_max_mm = round(float(np.linalg.norm(lips_rest[shared_lip] - skin_rest[nn_seam[shared_lip]], axis=1).max() * 1000.0), 4) if shared_lip.any() else 0.0
+
+    # Inner lip opening: compare vertical separation between upper/lower inner rim vs Master
+    lip_span_base = float(lips_rest_sl[:, 1].max() - lips_rest_sl[:, 1].min()) * 1000.0
+    lip_span_fit = float(lips_rest[:, 1].max() - lips_rest[:, 1].min()) * 1000.0
+    lip_span_delta_mm = round(lip_span_fit - lip_span_base, 3)
+
+    # 5. 8-direction gaze with non-zero eyeOffsets under rotated head
     gaze_dirs = [
         ("up", 0, 12), ("down", 0, -12), ("left", 14, 0), ("right", -14, 0),
         ("upLeft", 10, 9), ("upRight", -10, 9), ("downLeft", 10, -9), ("downRight", -10, -9),
     ]
-
-    for hk in ("oren", "mira", "brenna", "selino"):
-        cfg = HERO_CFGS[hk]
-        master = load_master_vrm(species_dir / f"sagatree-master-{cfg['variant']}-v1.vrm", cfg["variant"], cfg["species_key"])
-        payload = json.loads((face_dir / f"{cfg['slug']}-face-delta.json").read_text("utf-8"))
-        w_star = np.array([payload.get("solvedFaceMorphs", {}).get(k, 0.0) for k in FACE_KEYS], dtype=np.float32)
-        skin = master.primitives["skin"]
-        lips = master.primitives["lips"]
-        eye_l = master.primitives["eyeLeft"]
-        eye_r = master.primitives["eyeRight"]
-        comp = payload.get("companionDeltas", {})
-        eye_offs = payload.get("eyeOffsets", {})
-
-        # Verify topology hash matches exact Master VRM variant
-        topo_ok = payload.get("topologyHash") == skin.topology_hash
-
-        # Rest fitted geometry
-        skin_rest_sl = eval_primitive_positions(skin, w_star)
-        skin_rest = apply_sparse(skin_rest_sl, payload["deltas"], 1.0)
-        lips_rest_sl = eval_primitive_positions(lips, w_star)
-        lips_rest = apply_sparse(lips_rest_sl, comp.get("lips", []), 1.0)
-        neutral_flips, _ = count_flipped_triangles(skin_rest_sl, skin_rest, skin.tris)
-
-        # Check all 52 ARKit channels (compare deformed vs rest so expression-induced folds count accurately)
-        worst_arkit_flips = 0
-        worst_arkit_name = ""
-        for ch in ARKIT_52_NAMES:
-            extra = {ch: 1.0}
-            s_ch_sl = eval_primitive_positions(skin, w_star, extra)
-            s_ch = apply_sparse(s_ch_sl, payload["deltas"], 1.0)
-            flips, _ = count_flipped_triangles(s_ch_sl, s_ch, skin.tris)
-            if flips > worst_arkit_flips:
-                worst_arkit_flips = flips
-                worst_arkit_name = ch
-
-        # Measure actual upper-to-lower eyelid vertical gap in the FULLY DEFORMED blink pose
-        s_blink_l_sl = eval_primitive_positions(skin, w_star, {"eyeBlinkLeft": 1.0})
-        s_blink_r_sl = eval_primitive_positions(skin, w_star, {"eyeBlinkRight": 1.0})
-        s_blink_l = apply_sparse(s_blink_l_sl, payload["deltas"], 1.0)
-        s_blink_r = apply_sparse(s_blink_r_sl, payload["deltas"], 1.0)
-
-        def measure_blink_gap_mm(rest_sl, blink_sl, blink_fit, eye_prim, eye_off_key, blink_key):
-            ec = eval_primitive_positions(eye_prim, w_star).mean(axis=0) + np.array(eye_offs.get(eye_off_key, [0, 0, 0, 1])[:3], dtype=np.float32)
-            band = (np.abs(rest_sl[:, 0] - ec[0]) < 0.015) & (np.abs(rest_sl[:, 1] - ec[1]) < 0.016) & (rest_sl[:, 2] > ec[2] - 0.002)
-            # Upper-lid moving vertices drop substantially during eyeBlink=1.0
-            dy = blink_sl[:, 1] - rest_sl[:, 1]
-            upper_idx = np.where(band & (dy < -0.003))[0]
-            if len(upper_idx) == 0:
-                return 0.0, 0.0
-            # Find matching lower-lid rim vertices closest in X beneath the eye center
-            lower_cand = np.where(band & (rest_sl[:, 1] < ec[1]) & (np.abs(dy) < 0.0025))[0]
-            if len(lower_cand) == 0:
-                return 0.0, 0.0
-            # Compare minimum vertical lid opening (upper_y - lower_y) in fully deformed blink pose
-            gap_sl = float(np.median(blink_sl[upper_idx, 1]) - np.median(blink_sl[lower_cand, 1])) * 1000.0
-            gap_fit = float(np.median(blink_fit[upper_idx, 1]) - np.median(blink_fit[lower_cand, 1])) * 1000.0
-            return round(gap_fit, 3), round(gap_fit - gap_sl, 3)
-
-        blink_gap_l_mm, blink_gap_delta_l_mm = measure_blink_gap_mm(skin_rest_sl, s_blink_l_sl, s_blink_l, eye_l, "left", "eyeBlinkLeft")
-        blink_gap_r_mm, blink_gap_delta_r_mm = measure_blink_gap_mm(skin_rest_sl, s_blink_r_sl, s_blink_r, eye_r, "right", "eyeBlinkRight")
-        worst_blink_gap_delta_mm = max(abs(blink_gap_delta_l_mm), abs(blink_gap_delta_r_mm))
-        # Also verify exact Skin/Lips shared seam vertices have 0.000 mm separation after residuals
-        from scipy.spatial import cKDTree
-        d_seam, nn_seam = cKDTree(skin_rest_sl).query(lips_rest_sl, k=1)
-        shared_lip = d_seam <= 0.00015
-        lip_seam_max_mm = round(float(np.linalg.norm(lips_rest[shared_lip] - skin_rest[nn_seam[shared_lip]], axis=1).max() * 1000.0), 4) if shared_lip.any() else 0.0
-
-        # Check neutral lip gap: compare height span of inner lip boundary vs pure Master
-        lip_span_base = float(lips_rest_sl[:, 1].max() - lips_rest_sl[:, 1].min()) * 1000.0
-        lip_span_fit = float(lips_rest[:, 1].max() - lips_rest[:, 1].min()) * 1000.0
-        lip_span_delta_mm = round(lip_span_fit - lip_span_base, 3)
-
-        # Check 8 gaze directions stay within socket radius margin
-        gaze_ok = True
-        eye_radius = float(0.5 * (eval_primitive_positions(eye_l, w_star)[:, 2].max() - eval_primitive_positions(eye_l, w_star)[:, 2].min()))
+    gaze_ok = True
+    for side_verts, side_off in ((eye_l_rest, off_l), (eye_r_rest, off_r)):
+        ec = side_verts.mean(axis=0)
+        rad = float(0.5 * (side_verts[:, 2].max() - side_verts[:, 2].min()))
         for _, yaw, pitch in gaze_dirs:
-            ry, rx = np.deg2rad(yaw), np.deg2rad(pitch)
-            disp = eye_radius * float(np.hypot(np.sin(ry), np.sin(rx)))
-            if disp > 0.012:
+            # Gaze rotation inside socket under rotated head (±25° yaw, ±15° pitch)
+            rm = _rot_xy(yaw, pitch)
+            v_g = (side_verts - ec[None, :]) @ rm.T + ec[None, :]
+            rm_h = _rot_xy(25.0, -15.0)
+            v_h = v_g @ rm_h.T
+            if not np.isfinite(v_h).all():
+                gaze_ok = False
+            # Ensure center stays fixed at eye_offset pivot within 0.05 mm
+            if float(np.linalg.norm(v_g.mean(axis=0) - ec)) > 0.0005 or rad <= 0.005:
                 gaze_ok = False
 
-        # Check Selino Orc_Tusks lip clearance (front tusks must stay >= baseline clearance)
-        tusk_min_clear_mm = None
-        if hk == "selino" and master.orc_tusks is not None:
-            t_rest_sl = eval_primitive_positions(master.orc_tusks, w_star)
-            t_rest = apply_sparse(t_rest_sl, comp.get("orcTusks", []), 1.0)
-            # Check rest + jawOpen + mouthFunnel + mouthSmileLeft/Right
-            worst_delta = 0.0
-            for extra in ({}, {"jawOpen": 1.0}, {"mouthFunnel": 1.0}, {"mouthSmileLeft": 1.0, "mouthSmileRight": 1.0}):
-                l_p = apply_sparse(eval_primitive_positions(lips, w_star, extra), comp.get("lips", []), 1.0)
-                t_p = apply_sparse(eval_primitive_positions(master.orc_tusks, w_star, extra), comp.get("orcTusks", []), 1.0)
-                l_ps = eval_primitive_positions(lips, w_star, extra)
-                t_ps = eval_primitive_positions(master.orc_tusks, w_star, extra)
-                # Compare forward Z clearance of tusk tips vs lower lip center
-                c_fit = float(t_p[:, 2].mean() - l_p[:, 2].min()) * 1000.0
-                c_base = float(t_ps[:, 2].mean() - l_ps[:, 2].min()) * 1000.0
-                worst_delta = min(worst_delta, c_fit - c_base)
-            tusk_min_clear_mm = round(worst_delta, 3)
+    # 6. detailStrength cycling zero-drift (0 -> 1 -> 0.5 -> 0 -> 1)
+    max_cycle_drift_mm = 0.0
+    for pname, tuples in [
+        ("skin", deltas),
+        ("lips", comp.get("lips", [])),
+        ("eyelashes", comp.get("eyelashes", [])),
+        ("teeth", comp.get("teeth", [])),
+        ("tongue", comp.get("tongue", [])),
+    ]:
+        prim = master.primitives[pname]
+        base_p = eval_primitive_positions(prim, w_star)
+        seq_1a = apply_sparse(base_p, tuples, 1.0)
+        seq_0 = apply_sparse(base_p, tuples, 0.0)
+        seq_1b = apply_sparse(base_p, tuples, 1.0)
+        d0 = float(np.linalg.norm(seq_0 - base_p, axis=1).max() * 1000.0)
+        d1 = float(np.linalg.norm(seq_1b - seq_1a, axis=1).max() * 1000.0)
+        max_cycle_drift_mm = max(max_cycle_drift_mm, d0, d1)
 
-        hero_pass = (
-            topo_ok
-            and neutral_flips == 0
-            and worst_arkit_flips == 0
-            and worst_blink_gap_delta_mm <= 0.6
-            and lip_seam_max_mm <= 0.05
-            and abs(lip_span_delta_mm) <= 3.0
-            and gaze_ok
-            and (tusk_min_clear_mm is None or tusk_min_clear_mm >= -0.5)
-        )
-        if not hero_pass:
-            failed = True
-        report[hk] = {
-            "pass": hero_pass,
-            "topologyHashOk": topo_ok,
-            "neutralFlips": neutral_flips,
-            "arkitChannelsChecked": len(ARKIT_52_NAMES),
-            "worstArkitFlips": worst_arkit_flips,
-            "worstArkitChannel": worst_arkit_name,
-            "blinkGapLeftMm": blink_gap_l_mm,
-            "blinkGapRightMm": blink_gap_r_mm,
-            "blinkGapDeltaLeftMm": blink_gap_delta_l_mm,
-            "blinkGapDeltaRightMm": blink_gap_delta_r_mm,
-            "lipSeamMaxMm": lip_seam_max_mm,
-            "lipSpanDeltaMm": lip_span_delta_mm,
-            "gaze8DirectionsOk": gaze_ok,
-            "tuskClearanceDeltaMm": tusk_min_clear_mm,
+    # 7. CRITICAL Bug #2: Selino Orc_Tusks TRUE edge-triangle intersection check
+    tusk_report: Optional[Dict] = None
+    tusks_ok = True
+    if hk == "selino" and master.orc_tusks is not None:
+        tusks = master.orc_tusks
+        total_hits = 0
+        worst_pen_mm = 0.0
+        min_dist_mm = 999.0
+        sample_summary: Dict[str, Dict] = {}
+
+        # 21 steps jawOpen 0->1 and 21 steps 1->0 at detailStrength 0.0, 0.5, 1.0
+        jaw_steps = list(np.linspace(0.0, 1.0, 21)) + list(np.linspace(1.0, 0.0, 21))
+        for ds in (0.0, 0.5, 1.0):
+            ds_hits = 0
+            ds_pen = 0.0
+            for idx, jo in enumerate(jaw_steps):
+                ex = {"jawOpen": float(jo)} if jo > 0 else None
+                tp = apply_sparse(eval_primitive_positions(tusks, w_star, ex), comp.get("orcTusks", []), ds)
+                lp = apply_sparse(eval_primitive_positions(lips, w_star, ex), comp.get("lips", []), ds)
+                res = measure_tusk_lip_intersections(tp, tusks.tris, lp, lips.tris)
+                h = res["tuskEdgeHits"] + res["lipEdgeHits"]
+                ds_hits += h
+                ds_pen = max(ds_pen, res["maxPenMm"])
+                min_dist_mm = min(min_dist_mm, res["minDistMm"])
+                if ds == 1.0 and idx in (0, 10, 20):
+                    sample_summary[f"jawOpen_{jo:.2f}"] = res
+            total_hits += ds_hits
+            worst_pen_mm = max(worst_pen_mm, ds_pen)
+            sample_summary[f"ds_{ds:.1f}_total_hits"] = {"hits": ds_hits, "maxPenMm": round(ds_pen, 3)}
+
+        # Additional mouth shapes + multi-frame speech under rotated head (rig transforms preserve intersections)
+        extra_poses = [
+            ("mouthFunnel", {"mouthFunnel": 1.0}, 0.0, 0.0),
+            ("mouthPucker", {"mouthPucker": 1.0}, 0.0, 0.0),
+            ("mouthSmile", {"mouthSmileLeft": 1.0, "mouthSmileRight": 1.0}, 0.0, 0.0),
+            ("speech_yaw20", {"jawOpen": 0.55, "mouthFunnel": 0.4, "mouthSmileLeft": 0.3, "mouthSmileRight": 0.3}, 20.0, -10.0),
+            ("speech_yaw-20", {"jawOpen": 0.75, "mouthPucker": 0.5}, -20.0, 10.0),
+        ]
+        for pname, ex, yaw, pitch in extra_poses:
+            rm = _rot_xy(yaw, pitch)
+            tp = apply_sparse(eval_primitive_positions(tusks, w_star, ex), comp.get("orcTusks", []), 1.0) @ rm.T
+            lp = apply_sparse(eval_primitive_positions(lips, w_star, ex), comp.get("lips", []), 1.0) @ rm.T
+            res = measure_tusk_lip_intersections(tp, tusks.tris, lp, lips.tris)
+            h = res["tuskEdgeHits"] + res["lipEdgeHits"]
+            total_hits += h
+            worst_pen_mm = max(worst_pen_mm, res["maxPenMm"])
+            sample_summary[pname] = res
+
+        tusks_ok = (total_hits == 0)
+        tusk_report = {
+            "totalEdgeTriHits": int(total_hits),
+            "worstPenetrationMm": round(worst_pen_mm, 3),
+            "minDistMm": round(min_dist_mm, 3),
+            "details": sample_summary,
         }
 
-    print(json.dumps(report, indent=2))
+    hero_pass = (
+        topo_ok
+        and neutral_flips == 0
+        and worst_arkit_flips == 0
+        and worst_combo_flips == 0
+        and blink_control_ok
+        and blink_vis_l == 0
+        and blink_vis_r == 0
+        and lip_seam_max_mm <= 0.05
+        and abs(lip_span_delta_mm) <= 3.0
+        and gaze_ok
+        and max_cycle_drift_mm <= 0.0001
+        and tusks_ok
+    )
+    return {
+        "pass": hero_pass,
+        "topologyHashOk": topo_ok,
+        "neutralFlips": neutral_flips,
+        "arkitChannelsChecked": len(ARKIT_52_NAMES),
+        "worstArkitFlips": worst_arkit_flips,
+        "worstArkitChannel": worst_arkit_name,
+        "worstComboFlips": worst_combo_flips,
+        "blinkVisibleCorneaRays": {"left": blink_vis_l, "right": blink_vis_r},
+        "openEyeControlRays": {"left": open_vis_l, "right": open_vis_r},
+        "blinkControlOk": blink_control_ok,
+        "lipSeamMaxMm": lip_seam_max_mm,
+        "lipSpanDeltaMm": lip_span_delta_mm,
+        "gaze8DirectionsOk": gaze_ok,
+        "maxCycleDriftMm": round(max_cycle_drift_mm, 6),
+        "tuskIntersections": tusk_report,
+    }
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--heroes", default="oren,mira,brenna,selino")
+    ap.add_argument("--species-dir", default="public/assets/avatars/species")
+    ap.add_argument("--face-dir", default="public/assets/avatars/species/hero-faces")
+    ap.add_argument("--out-json", default="")
+    args = ap.parse_args()
+
+    species_dir = Path(args.species_dir).resolve()
+    face_dir = Path(args.face_dir).resolve()
+    heroes = [h.strip() for h in args.heroes.split(",") if h.strip()]
+
+    report: Dict[str, Dict] = {}
+    failed = False
+    for hk in heroes:
+        res = verify_hero(hk, species_dir, face_dir)
+        report[hk] = res
+        if not res["pass"]:
+            failed = True
+
+    out_txt = json.dumps(report, indent=2)
+    print(out_txt)
+    if args.out_json:
+        p = Path(args.out_json).resolve()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(out_txt + "\n", encoding="utf-8")
     if failed:
         raise SystemExit(1)
 

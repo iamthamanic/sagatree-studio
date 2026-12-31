@@ -38,6 +38,9 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from ultra_morph_landmarks import (
     LANDMARK_PRIORITY_WEIGHTS,
+    MP_FIXED_HOLDOUT,
+    MP_INNER_LIP_LOWER,
+    MP_INNER_LIP_UPPER,
     MP_LEFT_BROW,
     MP_LEFT_EYE_LOWER,
     MP_LEFT_EYE_UPPER,
@@ -51,6 +54,7 @@ from ultra_morph_landmarks import (
     MP_JAW_OVAL,
     DetectedFaceLandmarks,
     align_head_irls,
+    compute_bust_head_frame,
     detect_multiview_landmarks,
     load_glb_with_texture,
     separate_reference_skin_mask,
@@ -108,9 +112,12 @@ HERO_CFGS: Dict[str, Dict] = {
 }
 
 DEFAULT_MODEL_PATH = Path("public/mediapipe/models/face_landmarker.task")
+HEAD_BUST_CACHE_DIR = Path("/tmp/cc14-headbust-cache")
 EYE_LANDMARKS_LEFT = sorted(set(MP_LEFT_EYE_UPPER + MP_LEFT_EYE_LOWER))
 EYE_LANDMARKS_RIGHT = sorted(set(MP_RIGHT_EYE_UPPER + MP_RIGHT_EYE_LOWER))
-LIP_LANDMARKS = sorted(set(MP_OUTER_LIP_UPPER + MP_OUTER_LIP_LOWER))
+LIP_UPPER_LANDMARKS = sorted(set(MP_OUTER_LIP_UPPER + MP_INNER_LIP_UPPER))
+LIP_LOWER_LANDMARKS = sorted(set(MP_OUTER_LIP_LOWER + MP_INNER_LIP_LOWER))
+LIP_LANDMARKS = sorted(set(LIP_UPPER_LANDMARKS + LIP_LOWER_LANDMARKS))
 CONTOUR_LANDMARKS = sorted(set(
     EYE_LANDMARKS_LEFT + EYE_LANDMARKS_RIGHT
     + MP_LEFT_BROW + MP_RIGHT_BROW
@@ -167,28 +174,50 @@ def build_head_submesh(
     return sub_mesh, uniq_v, g2l
 
 
-def _split_train_holdout(indices: List[int], holdout_ratio: float = 0.15) -> Tuple[List[int], List[int]]:
-    """Deterministic 85/15 split keeping core corners/nose tip in train for alignment stability."""
-    pinned = {33, 133, 362, 263, 1, 4, 61, 291, 0, 17, 152}
-    train: List[int] = []
-    holdout: List[int] = []
-    for k, idx in enumerate(sorted(indices)):
-        if idx in pinned:
-            train.append(idx)
-        elif (k % 7) == 3 and len(holdout) < max(6, int(len(indices) * holdout_ratio)):
-            holdout.append(idx)
-        else:
-            train.append(idx)
+def _split_train_holdout(indices: List[int]) -> Tuple[List[int], List[int]]:
+    """Use fixed independent held-out checkpoints disjoint from MP_ALIGN_ANCHORS and training."""
+    holdout_set = set(MP_FIXED_HOLDOUT)
+    train = [i for i in sorted(indices) if i not in holdout_set]
+    holdout = [i for i in sorted(indices) if i in holdout_set]
     return train, holdout
 
 
 def compute_median_edge_mm(mesh: trimesh.Trimesh) -> float:
+    """Compute true median edge length across ALL 3 edges of every triangle (in mm)."""
     f = np.asarray(mesh.faces, dtype=np.int32)
     if len(f) == 0:
         return 0.0
     v = np.asarray(mesh.vertices, dtype=np.float32)
-    el = np.linalg.norm(v[f[:, 0]] - v[f[:, 1]], axis=1)
-    return float(np.median(el) * 1000.0)
+    e01 = np.linalg.norm(v[f[:, 0]] - v[f[:, 1]], axis=1)
+    e12 = np.linalg.norm(v[f[:, 1]] - v[f[:, 2]], axis=1)
+    e20 = np.linalg.norm(v[f[:, 2]] - v[f[:, 0]], axis=1)
+    return float(np.median(np.concatenate([e01, e12, e20])) * 1000.0)
+
+
+def _sample_surface_area_uniform(
+    verts: np.ndarray,
+    faces: np.ndarray,
+    n_samples: int,
+    rng: np.random.Generator,
+) -> np.ndarray:
+    """Reproducible area-uniform point sampling on a triangle mesh."""
+    if len(faces) == 0:
+        return np.zeros((0, 3), dtype=np.float32)
+    v0 = verts[faces[:, 0]]
+    v1 = verts[faces[:, 1]]
+    v2 = verts[faces[:, 2]]
+    areas = 0.5 * np.linalg.norm(np.cross(v1 - v0, v2 - v0), axis=1)
+    total = float(areas.sum())
+    if total <= 1e-12:
+        return verts[faces[:, 0][:n_samples]].astype(np.float32)
+    probs = areas / total
+    tri_idx = rng.choice(len(faces), size=n_samples, replace=True, p=probs)
+    r1 = np.sqrt(rng.random(n_samples, dtype=np.float32))
+    r2 = rng.random(n_samples, dtype=np.float32)
+    a = (1.0 - r1)[:, None]
+    b = (r1 * (1.0 - r2))[:, None]
+    c = (r1 * r2)[:, None]
+    return (a * v0[tri_idx] + b * v1[tri_idx] + c * v2[tri_idx]).astype(np.float32)
 
 
 def solve_39_sliders(
@@ -239,19 +268,15 @@ def solve_39_sliders(
     surf_vidx = surf_candidates[::step]
     kd_ref_skin = cKDTree(ref_skin_pts)
 
-    bound_lim = 0.58 if coarse_macro_mode else 1.0
-    eff_reg = 0.0085 if coarse_macro_mode else reg_weight
-    axis_scale = np.array([2.8, 2.8, 0.55], dtype=np.float64) if coarse_macro_mode else np.array([1.0, 1.0, 1.0], dtype=np.float64)
-    surf_gain = 0.22 if coarse_macro_mode else 0.85
+    # Option B (full-body coarse refs): lift old ±0.35 clamp -> allow ±0.90 driven by 2D landmarks
+    # with light L2 regularization + mild collinearity damping on (faceLength, jawHeight, chin).
+    bound_lim = 0.90 if coarse_macro_mode else 1.0
+    eff_reg = 0.0045 if coarse_macro_mode else reg_weight
+    axis_scale = np.array([2.2, 2.2, 0.70], dtype=np.float64) if coarse_macro_mode else np.array([1.0, 1.0, 1.0], dtype=np.float64)
+    surf_gain = 0.18 if coarse_macro_mode else 0.85
 
     lb = np.full(len(FACE_KEYS), -bound_lim, dtype=np.float64)
     ub = np.full(len(FACE_KEYS), bound_lim, dtype=np.float64)
-    # Keep fine eye/lip/nose-bridge sculpt sliders moderate on coarse refs so sculpted relief never flattens
-    if coarse_macro_mode:
-        for guard_k in ("upperEyelid", "upperLipSize", "lowerLipSize", "lipFullness", "noseHump", "noseBridge", "browHeight", "cheekbones", "foreheadSlope"):
-            if guard_k in FACE_KEYS:
-                ki = FACE_KEYS.index(guard_k)
-                lb[ki], ub[ki] = -0.35, 0.35
     x0 = np.zeros(len(FACE_KEYS), dtype=np.float64)
     for ek, ev in preserve_ear_sliders.items():
         if ek in FACE_KEYS:
@@ -259,6 +284,7 @@ def solve_39_sliders(
             x0[ki] = ev
             lb[ki] = ev - 1e-4
             ub[ki] = ev + 1e-4
+    collin_idx = [FACE_KEYS.index(k) for k in ("faceLength", "jawHeight", "chin") if k in FACE_KEYS]
 
     pos_lm = skin_prim.pos_deltas[:, lm_vidx, :].astype(np.float64)
     neg_lm = skin_prim.neg_deltas[:, lm_vidx, :].astype(np.float64)
@@ -289,7 +315,9 @@ def solve_39_sliders(
         p_sf = base_surf + (wp * pos_surf + wn * neg_surf).sum(axis=0)
         r_sf = ((p_sf - surf_targets) * surf_valid_w[:, None]).ravel()
         r_reg = eff_reg * w
-        return np.concatenate([r_lm, r_sf, r_reg])
+        # Mild extra damping on collinear vertical-length sliders so they don't all saturate together
+        r_collin = np.array([0.008 * w[ci] for ci in collin_idx], dtype=np.float64)
+        return np.concatenate([r_lm, r_sf, r_reg, r_collin])
 
     res1 = least_squares(
         residual, x0=x0, bounds=(lb, ub), method="trf", loss="huber", f_scale=0.0022, max_nfev=35
@@ -310,11 +338,10 @@ def solve_39_sliders(
         if float(dist) <= 0.005:
             ho_ids.append(i)
             ho_vidx_list.append(int(vi))
-    if ho_ids:
-        solved_verts = eval_primitive_positions(skin_prim, w_star)
-        ho_err_mm = float(np.linalg.norm(solved_verts[ho_vidx_list] - ref_lm_aligned.pts_3d[ho_ids], axis=1).mean() * 1000.0)
-    else:
-        ho_err_mm = 0.0
+    if len(ho_ids) < 8:
+        raise RuntimeError(f"UNVOLLSTÄNDIG: only {len(ho_ids)} valid independent held-out checkpoints in Stage 2 (need >= 8)")
+    solved_verts = eval_primitive_positions(skin_prim, w_star)
+    ho_err_mm = float(np.linalg.norm(solved_verts[ho_vidx_list] - ref_lm_aligned.pts_3d[ho_ids], axis=1).mean() * 1000.0)
 
     solved_dict: Dict[str, float] = {}
     for ki, key in enumerate(FACE_KEYS):
@@ -349,9 +376,21 @@ def run_stage3_nricp(
     )
     sub_verts = np.asarray(sub_mesh.vertices, dtype=np.float32)
 
-    # Explicit anatomical contour landmarks ONLY (separate upper/lower lids & lips, brow, nose, jaw)
+    # Explicit anatomical contour landmarks with strict upper/lower lip separation
     contour_set = set(CONTOUR_LANDMARKS)
+    lip_upper_set = set(LIP_UPPER_LANDMARKS)
+    lip_lower_set = set(LIP_LOWER_LANDMARKS)
+    # Estimate horizontal lip seam Y from inner mouth corners (78, 308) or outer corners (61, 291)
+    seam_pts = [master_lm_on_slider.pts_3d[i, 1] for i in (78, 308, 61, 291) if master_lm_on_slider.valid[i]]
+    lip_seam_y = float(np.median(seam_pts)) if seam_pts else float(eye_y - 0.068)
+    upper_lip_mask = sub_verts[:, 1] >= lip_seam_y - 0.001
+    lower_lip_mask = sub_verts[:, 1] <= lip_seam_y + 0.001
     kd_sub = cKDTree(sub_verts)
+    kd_upper = cKDTree(sub_verts[upper_lip_mask]) if upper_lip_mask.any() else kd_sub
+    idx_upper = np.where(upper_lip_mask)[0]
+    kd_lower = cKDTree(sub_verts[lower_lip_mask]) if lower_lip_mask.any() else kd_sub
+    idx_lower = np.where(lower_lip_mask)[0]
+
     src_lm_idx: List[int] = []
     dst_lm_pos: List[np.ndarray] = []
     seen_src = set()
@@ -360,14 +399,23 @@ def run_stage3_nricp(
             continue
         if not (master_lm_on_slider.valid[li] and ref_lm_aligned.valid[li]):
             continue
-        dist, vi = kd_sub.query(master_lm_on_slider.pts_3d[li], k=1)
-        if float(dist) > 0.005 or int(vi) in seen_src:
+        pt_m = master_lm_on_slider.pts_3d[li]
+        if li in lip_upper_set and li not in lip_lower_set and upper_lip_mask.any():
+            dist, loc_i = kd_upper.query(pt_m, k=1)
+            vi = int(idx_upper[int(loc_i)])
+        elif li in lip_lower_set and li not in lip_upper_set and lower_lip_mask.any():
+            dist, loc_i = kd_lower.query(pt_m, k=1)
+            vi = int(idx_lower[int(loc_i)])
+        else:
+            dist, vi_raw = kd_sub.query(pt_m, k=1)
+            vi = int(vi_raw)
+        if float(dist) > 0.005 or vi in seen_src:
             continue
         # Reject absurd cross-feature jumps (> 18 mm)
-        if float(np.linalg.norm(ref_lm_aligned.pts_3d[li] - sub_verts[int(vi)])) > 0.018:
+        if float(np.linalg.norm(ref_lm_aligned.pts_3d[li] - sub_verts[vi])) > 0.018:
             continue
-        seen_src.add(int(vi))
-        src_lm_idx.append(int(vi))
+        seen_src.add(vi)
+        src_lm_idx.append(vi)
         dst_lm_pos.append(ref_lm_aligned.pts_3d[li].astype(np.float64))
 
     src_arr = np.array(src_lm_idx, dtype=np.int64) if src_lm_idx else None
@@ -416,25 +464,41 @@ def run_stage3_nricp(
 
     delta_sub = raw_delta_sub * border_w[:, None]
     if coarse_macro_mode:
-        # Preserve sculpted eyelid, lip & nostril core relief from flattening onto 12-15 mm facets
+        # Option B (coarse full-body refs >= 4 mm): protect eyelid opening & smooth cheek skin
+        # from inward facet indentation (no slit eyes, no dented cheeks!)
         eye_sep = 0.030
         e_dx = np.abs(np.abs(sub_verts[:, 0]) - eye_sep)
         e_dy = np.abs(sub_verts[:, 1] - eye_y)
-        eye_protect = np.clip((np.hypot(e_dx / 0.022, e_dy / 0.015) - 0.65) / 0.70, 0.15, 1.0)
+        eye_zone = np.hypot(e_dx / 0.025, e_dy / 0.018) < 1.15
+        eye_protect = np.clip((np.hypot(e_dx / 0.024, e_dy / 0.017) - 0.65) / 0.65, 0.0, 1.0)
         lip_dy = np.abs(sub_verts[:, 1] - (eye_y - 0.068))
         lip_dx = np.abs(sub_verts[:, 0])
-        lip_protect = np.clip((np.hypot(lip_dx / 0.030, lip_dy / 0.018) - 0.65) / 0.70, 0.12, 1.0)
-        nose_dy = np.abs(sub_verts[:, 1] - (eye_y - 0.036))
-        nose_dx = np.abs(sub_verts[:, 0])
-        nose_protect = np.clip((np.hypot(nose_dx / 0.018, nose_dy / 0.018) - 0.65) / 0.70, 0.25, 1.0)
-        detail_keep = np.minimum(np.minimum(eye_protect, lip_protect), nose_protect).astype(np.float32)
-        # Keep XY macro silhouette shifts stronger than Z depth flattening inside fine feature cores
-        delta_sub[:, 0] *= np.clip(detail_keep * 0.65 + 0.35, 0.0, 1.0)
-        delta_sub[:, 1] *= np.clip(detail_keep * 0.65 + 0.35, 0.0, 1.0)
+        lip_protect = np.clip((np.hypot(lip_dx / 0.030, lip_dy / 0.018) - 0.65) / 0.65, 0.15, 1.0)
+        cheek_zone = (
+            (np.abs(sub_verts[:, 0]) >= 0.024)
+            & (np.abs(sub_verts[:, 0]) <= 0.078)
+            & (sub_verts[:, 1] >= eye_y - 0.062)
+            & (sub_verts[:, 1] <= eye_y - 0.012)
+        )
+        # Block coarse inward Z indentation on eyelid rims & cheeks; keep smooth outward silhouette shifts
+        delta_sub[eye_zone, 0] *= 0.15
+        delta_sub[eye_zone, 1] *= 0.0
+        delta_sub[eye_zone, 2] = np.maximum(delta_sub[eye_zone, 2], 0.0) * 0.25
+        delta_sub[cheek_zone, 2] = np.maximum(delta_sub[cheek_zone, 2], -0.0012)
+        detail_keep = np.minimum(eye_protect, lip_protect).astype(np.float32)
         delta_sub[:, 2] *= detail_keep
-        cap = 0.008
+        cap = 0.0075
     else:
-        cap = 0.022
+        # Option A (fine-nricp high-res head busts): keep eyelid vertical opening protected against collapse
+        # while allowing full crisp contour adaptation across nose, cheeks, brows, jaw, chin & lips.
+        eye_sep = 0.030
+        e_dx = np.abs(np.abs(sub_verts[:, 0]) - eye_sep)
+        e_dy = np.abs(sub_verts[:, 1] - eye_y)
+        in_lid_core = np.hypot(e_dx / 0.019, e_dy / 0.012) < 1.0
+        # Prevent upper/lower lids from squeezing inward vertically toward each other
+        lid_y_scale = np.where(in_lid_core, 0.35, 1.0).astype(np.float32)
+        delta_sub[:, 1] *= lid_y_scale
+        cap = 0.020
     mags = np.linalg.norm(delta_sub, axis=1, keepdims=True)
     delta_sub = np.where(mags > cap, delta_sub * (cap / np.maximum(1e-8, mags)), delta_sub)
 
@@ -488,20 +552,44 @@ def run_stage3_nricp(
             v_fit = v_slider + full_residual
             flips, flip_tris = count_flipped_triangles(v_slider, v_fit, skin_prim.tris)
 
-    # Symmetric point-to-surface bidirectional error over the active fitted face zone (border_w > 0.7)
+    # Reproducible area-weighted bidirectional point-to-triangle distance (50/50 direction weight)
+    rng_eval = np.random.default_rng(1593)
+    fit_sub_verts = v_fit[l2g]
+    active_tris_mask = (border_w[sub_mesh.faces] > 0.7).all(axis=1)
+    active_fit_faces = sub_mesh.faces[active_tris_mask] if active_tris_mask.any() else sub_mesh.faces
+    n_eval = 8000
+    pts_f2r = _sample_surface_area_uniform(fit_sub_verts, active_fit_faces, n_eval, rng_eval)
+    _, d_f2r, _ = trimesh.proximity.closest_point(ref_skin_mesh, pts_f2r)
+
+    fit_sub_mesh = trimesh.Trimesh(vertices=fit_sub_verts, faces=sub_mesh.faces, process=False)
     ref_verts_eval = np.asarray(ref_skin_mesh.vertices, dtype=np.float32)
-    eval_mask = border_w > 0.7
-    eval_fit = v_fit[l2g][eval_mask] if eval_mask.any() else v_fit[l2g]
-    _, d_f2r, _ = trimesh.proximity.closest_point(ref_skin_mesh, eval_fit)
-    fit_sub_mesh = trimesh.Trimesh(vertices=v_fit[l2g], faces=sub_mesh.faces, process=False)
-    # Match ref vertices whose nearest v_slider vertex lies inside the active fitted zone (border_w > 0.7)
+    ref_faces_eval = np.asarray(ref_skin_mesh.faces, dtype=np.int32)
     _, nn_sl = kd_sub.query(ref_verts_eval, k=1)
-    ref_env_mask = border_w[nn_sl] > 0.7
-    eval_ref = ref_verts_eval[ref_env_mask] if ref_env_mask.any() else ref_verts_eval
-    _, d_r2f, _ = trimesh.proximity.closest_point(fit_sub_mesh, eval_ref)
+    ref_tri_active = (border_w[nn_sl[ref_faces_eval]] > 0.7).all(axis=1)
+    active_ref_faces = ref_faces_eval[ref_tri_active] if ref_tri_active.any() else ref_faces_eval
+    pts_r2f = _sample_surface_area_uniform(ref_verts_eval, active_ref_faces, n_eval, rng_eval)
+    _, d_r2f, _ = trimesh.proximity.closest_point(fit_sub_mesh, pts_r2f)
+
+    # Equal 50/50 direction weight because both directions have exactly n_eval area-uniform samples
     bidir_mm = np.concatenate([d_f2r, d_r2f]) * 1000.0
 
-    # Held-out checkpoint error on v_fit strictly for skin-matched checkpoints
+    # Regional area-weighted mean error map (in mm) over active fitted samples
+    def _region_mm(mask: np.ndarray) -> float:
+        return round(float(d_f2r[mask].mean() * 1000.0), 3) if mask.any() else -1.0
+
+    fx, fy, fz = pts_f2r[:, 0], pts_f2r[:, 1], pts_f2r[:, 2]
+    chin_y_est = float(ref_lm_aligned.pts_3d[152, 1]) if ref_lm_aligned.valid[152] else float(eye_y - 0.110)
+    lip_mid_y = float(eye_y - 0.068)
+    regions_mm = {
+        "forehead": _region_mm((fy >= eye_y + 0.025) & (fy <= eye_y + 0.068) & (np.abs(fx) <= 0.062) & (fz >= eye_z - 0.015)),
+        "eyelids": _region_mm((np.abs(fy - eye_y) <= 0.018) & (np.abs(np.abs(fx) - 0.030) <= 0.022) & (fz >= eye_z - 0.015)),
+        "nose": _region_mm((fy >= eye_y - 0.052) & (fy <= eye_y + 0.008) & (np.abs(fx) <= 0.022) & (fz >= eye_z - 0.010)),
+        "lips": _region_mm((fy >= lip_mid_y - 0.016) & (fy <= lip_mid_y + 0.016) & (np.abs(fx) <= 0.036) & (fz >= eye_z - 0.015)),
+        "cheeks": _region_mm((fy >= eye_y - 0.062) & (fy <= eye_y - 0.012) & (np.abs(fx) >= 0.024) & (np.abs(fx) <= 0.078)),
+        "jaw_chin": _region_mm((fy <= lip_mid_y - 0.010) & (fy >= chin_y_est - 0.018) & (np.abs(fx) <= 0.068)),
+    }
+
+    # Independent held-out checkpoint error (fail closed — never return 0.0 mm for an empty set!)
     kd_slider = cKDTree(v_slider)
     ho_ids: List[int] = []
     ho_vidx: List[int] = []
@@ -512,19 +600,22 @@ def run_stage3_nricp(
         if float(dist) <= 0.005:
             ho_ids.append(i)
             ho_vidx.append(int(vi))
-    if ho_ids:
-        ho_mm = float(np.linalg.norm(v_fit[ho_vidx] - ref_lm_aligned.pts_3d[ho_ids], axis=1).mean() * 1000.0)
-    else:
-        ho_mm = 0.0
+    if len(ho_ids) < 8:
+        raise RuntimeError(f"UNVOLLSTÄNDIG: only {len(ho_ids)} valid independent held-out checkpoints in Stage 3 (need >= 8)")
+    ho_mm = float(np.linalg.norm(v_fit[ho_vidx] - ref_lm_aligned.pts_3d[ho_ids], axis=1).mean() * 1000.0)
 
     metrics = {
+        "metricType": "area-weighted-bidirectional-p2t",
         "meanErrorMm": round(float(bidir_mm.mean()), 3),
         "p95ErrorMm": round(float(np.percentile(bidir_mm, 95)), 3),
         "maxErrorMm": round(float(bidir_mm.max()), 3),
         "heldOutErrorMm": round(ho_mm, 3),
+        "heldOutCount": len(ho_ids),
+        "heldOutStatus": "OK",
         "flippedTriangles": int(flips),
         "skinToRefMeanMm": round(float(d_f2r.mean() * 1000.0), 3),
         "refToSkinMeanMm": round(float(d_r2f.mean() * 1000.0), 3),
+        "regions": regions_mm,
         "anchorCount": len(src_lm_idx),
         "activeResidualVerts": int((np.linalg.norm(full_residual, axis=1) > 0.00005).sum()),
     }
@@ -590,12 +681,22 @@ def transfer_companion_deltas(
             cd = np.broadcast_to((lip_skin_shift * 0.85)[None, :], cp.shape).copy()
             companion[cname] = sparse_delta_tuples(cd, eps_m=0.00004)
 
-    # Orc_Tusks: conservative lower-jaw follow clamped to maintain zero lip penetration
+    # Orc_Tusks: rigidly follow lower-lip canine cluster; clamp Z >= 0 so tusks never retract into Lips
     if master.orc_tusks is not None:
         tp = eval_primitive_positions(master.orc_tusks, w_star)
-        lower_shift = lip_skin_shift.copy()
-        lower_shift[2] = max(lower_shift[2], 0.0)  # never recess tusks back into lower lip/teeth
-        td = np.broadcast_to((lower_shift * 0.75)[None, :], tp.shape).copy()
+        td = np.zeros_like(tp)
+        if "lips" in master.primitives:
+            lp = eval_primitive_positions(master.primitives["lips"], w_star)
+            ld = knn_transfer(lp, k=4, sigma=0.008, gain=1.0, exact_boundary_m=0.00015)
+            for sign_x in (1.0, -1.0):
+                t_side = np.where(tp[:, 0] * sign_x >= 0.0)[0]
+                l_side = np.where((lp[:, 0] * sign_x >= 0.012) & (lp[:, 0] * sign_x <= 0.032))[0]
+                if len(t_side) == 0:
+                    continue
+                sh = np.median(ld[l_side], axis=0) if len(l_side) >= 3 else lip_skin_shift.copy()
+                sh = sh.copy()
+                sh[2] = max(float(sh[2]), 0.0)
+                td[t_side] = sh[None, :]
         companion["orcTusks"] = sparse_delta_tuples(td, eps_m=0.00004)
 
     # Eyeballs: rigid translation from surrounding anterior socket skin vertices
@@ -892,9 +993,16 @@ def run_synthetic_self_test(species_dir: Path, model_path: Path) -> None:
     print("  [PASS] Synthetic blind recovery verified!")
 
 
-def solve_hero(hero_key: str, species_dir: Path, out_dir: Path, model_path: Path) -> Dict:
+def solve_hero(
+    hero_key: str,
+    species_dir: Path,
+    out_dir: Path,
+    model_path: Path,
+    input_mode: str = "full-body",
+    head_bust_dir: Path = HEAD_BUST_CACHE_DIR,
+) -> Dict:
     cfg = HERO_CFGS[hero_key]
-    print(f"\n=== [CC-14 Ultra Morph] {cfg['slug']} ({cfg['variant']}, species={cfg['species_key']}) ===")
+    print(f"\n=== [CC-14 Ultra Morph | {input_mode}] {cfg['slug']} ({cfg['variant']}, species={cfg['species_key']}) ===")
     vrm_path = species_dir / f"sagatree-master-{cfg['variant']}-v1.vrm"
     master = load_master_vrm(vrm_path, cfg["variant"], cfg["species_key"])
     skin = master.primitives["skin"]
@@ -904,25 +1012,36 @@ def solve_hero(hero_key: str, species_dir: Path, out_dir: Path, model_path: Path
     eye_z = float(0.5 * (master.left_eye_bone_world[2] + master.right_eye_bone_world[2]))
     m_head_center = np.array([0.0, eye_y - 0.015, eye_z - 0.02], dtype=np.float32)
 
-    # Load full Meshy reference GLB and pre-normalize height roughly for head framing
-    ref_mesh_raw, ref_tex = load_glb_with_texture(cfg["glb"])
-    rv = np.asarray(ref_mesh_raw.vertices, dtype=np.float32).copy()
-    r_ymin, r_ymax = float(rv[:, 1].min()), float(rv[:, 1].max())
-    b_ymin, b_ymax = float(base_skin[:, 1].min()), float(base_skin[:, 1].max())
-    rough_s = (b_ymax - b_ymin) / max(1e-4, r_ymax - r_ymin)
-    r_xc = 0.5 * float(rv[:, 0].min() + rv[:, 0].max())
-    rv[:, 0] = (rv[:, 0] - r_xc) * rough_s
-    rv[:, 1] = (rv[:, 1] - r_ymin) * rough_s + b_ymin
-    rv[:, 2] = rv[:, 2] * rough_s
-    ref_mesh = ref_mesh_raw.copy()
-    ref_mesh.vertices = rv
+    if input_mode == "head-bust":
+        glb_path = head_bust_dir / f"{hero_key}-head-bust-65k.glb"
+        if not glb_path.exists():
+            glb_path = head_bust_dir / f"{hero_key}-head-bust-meshy75.glb"
+        ref_mesh_raw, ref_tex = load_glb_with_texture(glb_path)
+        rv = np.asarray(ref_mesh_raw.vertices, dtype=np.float32).copy()
+        ref_mesh = ref_mesh_raw.copy()
+        ref_mesh.vertices = rv
+        # NO full-body height normalization on isolated head busts!
+        ref_center, ref_half = compute_bust_head_frame(rv)
+        print(f"  [Stage 1] Head-bust framing (no full-body norm): glb={glb_path.name} center={ref_center.round(3).tolist()} half={ref_half:.3f}")
+    else:
+        ref_mesh_raw, ref_tex = load_glb_with_texture(cfg["glb"])
+        rv = np.asarray(ref_mesh_raw.vertices, dtype=np.float32).copy()
+        r_ymin, r_ymax = float(rv[:, 1].min()), float(rv[:, 1].max())
+        b_ymin, b_ymax = float(base_skin[:, 1].min()), float(base_skin[:, 1].max())
+        rough_s = (b_ymax - b_ymin) / max(1e-4, r_ymax - r_ymin)
+        r_xc = 0.5 * float(rv[:, 0].min() + rv[:, 0].max())
+        rv[:, 0] = (rv[:, 0] - r_xc) * rough_s
+        rv[:, 1] = (rv[:, 1] - r_ymin) * rough_s + b_ymin
+        rv[:, 2] = rv[:, 2] * rough_s
+        ref_mesh = ref_mesh_raw.copy()
+        ref_mesh.vertices = rv
+        total_h = b_ymax - b_ymin
+        hy_lo = b_ymax - total_h * 0.19
+        hy_hi = b_ymax + total_h * 0.015
+        ref_center = np.array([0.0, 0.5 * (hy_lo + hy_hi), 0.0], dtype=np.float32)
+        ref_half = 0.5 * (hy_hi - hy_lo) * 1.15
 
     # Stage 1: Multi-view MediaPipe-478 landmark detection on Reference & combined Master head
-    total_h = b_ymax - b_ymin
-    hy_lo = b_ymax - total_h * 0.19
-    hy_hi = b_ymax + total_h * 0.015
-    ref_center = np.array([0.0, 0.5 * (hy_lo + hy_hi), 0.0], dtype=np.float32)
-    ref_half = 0.5 * (hy_hi - hy_lo) * 1.15
     cv0, cf0, _ = build_combined_head_mesh(master, np.zeros(len(FACE_KEYS), dtype=np.float32))
     master_mesh_sp = trimesh.Trimesh(vertices=cv0, faces=cf0, process=False)
 
@@ -950,14 +1069,14 @@ def solve_hero(hero_key: str, species_dir: Path, out_dir: Path, model_path: Path
     rg2l = np.full(len(rv_aligned), -1, dtype=np.int32)
     rg2l[uniq_rv] = np.arange(len(uniq_rv), dtype=np.int32)
     ref_skin_mesh = trimesh.Trimesh(vertices=rv_aligned[uniq_rv], faces=rg2l[ref_skin_faces], process=False)
-    # Detect source mesh resolution -> auto-select fine high-res vs detail-preserving macro mode
+    # Detect source mesh resolution across ALL 3 edges per triangle
     ref_median_edge_mm = compute_median_edge_mm(ref_skin_mesh)
-    coarse_mode = ref_median_edge_mm >= 6.0
-    print(f"  [Stage 1] Separated ref skin: {len(ref_skin_faces)} tris, median_edge={ref_median_edge_mm:.2f} mm, mode={'macro-preserve' if coarse_mode else 'fine-nricp'}, rgb={skin_rgb01.round(3).tolist()}")
+    coarse_mode = (input_mode != "head-bust") and (ref_median_edge_mm >= 4.0)
+    print(f"  [Stage 1] Separated ref skin: {len(ref_skin_faces)} tris, median_3edge={ref_median_edge_mm:.2f} mm, mode={'macro-preserve' if coarse_mode else 'fine-nricp'}, rgb={skin_rgb01.round(3).tolist()}")
 
-    # Deterministic 85/15 landmark train/held-out split
+    # Fixed independent held-out checkpoints disjoint from MP_ALIGN_ANCHORS & training
     common_lms = [i for i in range(468) if m_lm.valid[i] and r_lm_aligned.valid[i]]
-    train_ids, holdout_ids = _split_train_holdout(common_lms, holdout_ratio=0.15)
+    train_ids, holdout_ids = _split_train_holdout(common_lms)
 
     # Stage 2: Joint 39-slider parametric solve
     print(f"  [Stage 2] Solving 39 face sliders jointly (train={len(train_ids)}, holdout={len(holdout_ids)})...")
@@ -981,6 +1100,7 @@ def solve_hero(hero_key: str, species_dir: Path, out_dir: Path, model_path: Path
     s3_metrics["stage2HoldoutErrorMm"] = round(s2_holdout_mm, 3)
     s3_metrics["alignScale"] = round(scale, 5)
     s3_metrics["refMedianEdgeMm"] = round(ref_median_edge_mm, 2)
+    s3_metrics["inputMode"] = input_mode
     s3_metrics["fitMode"] = "macro-preserve" if coarse_mode else "fine-nricp"
     print(f"  [Stage 3] Metrics: {json.dumps(s3_metrics)}")
 
@@ -1033,6 +1153,8 @@ def main() -> None:
     p.add_argument("--species-dir", default="public/assets/avatars/species")
     p.add_argument("--out-dir", default="public/assets/avatars/species/hero-faces")
     p.add_argument("--model", default=str(DEFAULT_MODEL_PATH))
+    p.add_argument("--input-mode", choices=("full-body", "head-bust"), default="full-body")
+    p.add_argument("--head-bust-dir", default=str(HEAD_BUST_CACHE_DIR))
     p.add_argument("--summary-json", default="")
     p.add_argument("--self-test-synthetic", action="store_true")
     args = p.parse_args()
@@ -1040,6 +1162,7 @@ def main() -> None:
     species_dir = Path(args.species_dir).resolve()
     out_dir = Path(args.out_dir).resolve()
     model_path = Path(args.model).resolve()
+    head_bust_dir = Path(args.head_bust_dir).resolve()
 
     if args.self_test_synthetic:
         run_synthetic_self_test(species_dir, model_path)
@@ -1047,7 +1170,7 @@ def main() -> None:
 
     results = []
     for h in [x.strip() for x in args.heroes.split(",") if x.strip()]:
-        results.append(solve_hero(h, species_dir, out_dir, model_path))
+        results.append(solve_hero(h, species_dir, out_dir, model_path, input_mode=args.input_mode, head_bust_dir=head_bust_dir))
 
     if args.summary_json:
         sp = Path(args.summary_json).resolve()

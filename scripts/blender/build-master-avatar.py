@@ -1486,13 +1486,12 @@ def build_orc_tusks(
         p0_orc = orc_sk.data[anchor_i].co.copy()
         # Tucked cleanly inside mouth behind closed lips on Basis
         tuck_base = p0 + Vector((0.0, 0.018, -0.006))
-        # On sd_species_orc, root seats INSIDE the mouth seam between lower/upper lip so tusks
-        # NEVER pierce the chin skin below the lower lip — curving cleanly forward & up past the upper lip.
-        orc_root_x = sign_x * max(0.016, min(0.026, abs(p0_orc.x) + 0.003))
+        # Seat tusk anterior to the lower lip canine line so tusks never clip Lips during jawOpen/morphs.
+        orc_root_x = sign_x * max(0.0195, min(0.0295, abs(p0_orc.x) + 0.0065))
         orc_root = Vector((
             orc_root_x,
-            lip_orc_min_y + 0.005,
-            lip_orc_mid_z + 0.001,
+            lip_orc_min_y - 0.004,
+            lip_orc_mid_z - 0.008,
         ))
         ring_verts = []
         for r in range(rings):

@@ -215,7 +215,106 @@ try {
   globalThis.fetch = origFetch;
 }
 
-// 3. Domain contract validation for heroFaceDetailStrength
+// 3. Strict V2 & V1 payload validation tests (Bug #3)
+const baseV2 = {
+  formatVersion: 2,
+  masterVersion: 'cc01-master1',
+  topologyHash: '0123456789abcdef',
+  vertexCount: 3,
+  deltas: [0, 0.005, 0, 0],
+};
+assert.ok(parseSolavisHeroFaceDelta(baseV2), 'valid V2 payload must parse');
+assert.equal(parseSolavisHeroFaceDelta({ ...baseV2, formatVersion: 0 }), null, 'formatVersion 0 rejected');
+assert.equal(parseSolavisHeroFaceDelta({ ...baseV2, formatVersion: 3 }), null, 'formatVersion 3 rejected');
+assert.equal(parseSolavisHeroFaceDelta({ ...baseV2, formatVersion: '2' }), null, 'formatVersion string rejected');
+assert.equal(parseSolavisHeroFaceDelta({ ...baseV2, formatVersion: null }), null, 'formatVersion null rejected');
+assert.equal(parseSolavisHeroFaceDelta({ ...baseV2, topologyHash: undefined }), null, 'V2 missing topologyHash rejected');
+assert.equal(parseSolavisHeroFaceDelta({ ...baseV2, topologyHash: 'bad' }), null, 'V2 short topologyHash rejected');
+assert.equal(parseSolavisHeroFaceDelta({ ...baseV2, topologyHash: '0123456789ABCDEF' }), null, 'V2 uppercase topologyHash rejected');
+assert.equal(parseSolavisHeroFaceDelta({ ...baseV2, masterVersion: undefined }), null, 'V2 missing masterVersion rejected');
+assert.equal(parseSolavisHeroFaceDelta({ ...baseV2, masterVersion: 'bad version!' }), null, 'V2 invalid masterVersion rejected');
+assert.equal(parseSolavisHeroFaceDelta({ ...baseV2, companionDeltas: { unknownPart: [0, 0.001, 0, 0] } }), null, 'unknown companion key rejected');
+assert.ok(parseSolavisHeroFaceDelta({ vertexCount: 3, deltas: [0, 0.005, 0, 0] }), 'legacy V1 (omitted formatVersion) stays accepted');
+assert.ok(parseSolavisHeroFaceDelta({ formatVersion: 1, vertexCount: 3, deltas: [0, 0.005, 0, 0] }), 'legacy V1 (formatVersion: 1) stays accepted');
+assert.equal(parseSolavisHeroFaceDelta({ formatVersion: 1, vertexCount: 3, deltas: [], topologyHash: 'bad' }), null, 'V1 invalid topologyHash rejected');
+assert.equal(parseSolavisHeroFaceDelta({ formatVersion: 1, vertexCount: 3, deltas: [], masterVersion: 'bad!' }), null, 'V1 invalid masterVersion rejected');
+
+// Atomic fail-closed rejection: zero partial state on Skin/Lips/Eyes/Tusks/Eyebrows
+{
+  const aRoot = new THREE.Group();
+  const aIdx = [0, 1, 2];
+  const aSkin = makeMesh('Body_Base_Skin', 'Skin', [0, 1.6, 0.1, 0.02, 1.6, 0.1, -0.02, 1.6, 0.1], aIdx);
+  const aLips = makeMesh('Body_Base_Lips', 'Lips', [0, 1.54, 0.1], [0, 0, 0]);
+  const aTusks = makeMesh('Orc_Tusks', 'Tusks', [0.015, 1.53, 0.11], [0, 0, 0]);
+  const aEyeBoneL = new THREE.Object3D();
+  aEyeBoneL.position.set(0.03, 1.62, 0.08);
+  const aBrowRoot = new THREE.Group();
+  aBrowRoot.name = 'cc03-eyebrows-thick';
+  const aBrowMesh = makeMesh('Brow_Mesh', 'Eyebrow_Mat', [0.002, 1.601, 0.101], [0, 0, 0]);
+  aBrowRoot.add(aBrowMesh);
+  aRoot.add(aSkin, aLips, aTusks);
+  const aHash = computeMeshTopologyHash(3, aIdx);
+
+  const aCtrl = new SolavisHeroFaceController();
+  aCtrl.bind(aRoot, { left: aEyeBoneL });
+  aCtrl.registerEyebrowRoot(aBrowRoot);
+
+  const prevFetch = globalThis.fetch;
+  try {
+    // First apply a valid payload
+    globalThis.fetch = async () => new Response(JSON.stringify({
+      formatVersion: 2, masterVersion: 'cc01-master1', topologyHash: aHash, vertexCount: 3,
+      deltas: [0, 0.01, 0, 0], companionDeltas: { lips: [0, 0.005, 0, 0], orcTusks: [0, 0.002, 0, 0] },
+      eyeOffsets: { left: [0.002, 0, 0, 1], right: [-0.002, 0, 0, 1] },
+    }), { status: 200, headers: { 'content-type': 'application/json' } });
+    aCtrl.applyUrl('/assets/avatars/species/hero-faces/mira-kelisan-face-delta.json');
+    await new Promise((r) => setTimeout(r, 15));
+    assert.ok(Math.abs(aSkin.geometry.attributes.position.getX(0) - 0.01) < 1e-5, 'valid V2 applied');
+
+    // Out-of-bounds companion index (lips only has 1 vert, tuple targets index 5!) -> must fail closed and restore ALL parts
+    globalThis.fetch = async () => new Response(JSON.stringify({
+      formatVersion: 2, masterVersion: 'cc01-master1', topologyHash: aHash, vertexCount: 3,
+      deltas: [0, 0.02, 0, 0], companionDeltas: { lips: [5, 0.005, 0, 0] },
+      eyeOffsets: { left: [0.004, 0, 0, 1], right: [-0.004, 0, 0, 1] },
+    }), { status: 200, headers: { 'content-type': 'application/json' } });
+    aCtrl.applyUrl('/assets/avatars/species/hero-faces/selino-drae-face-delta.json');
+    await new Promise((r) => setTimeout(r, 15));
+    assert.ok(Math.abs(aSkin.geometry.attributes.position.getX(0)) < 1e-6, 'OOB companion must restore Skin');
+    assert.ok(Math.abs(aLips.geometry.attributes.position.getX(0)) < 1e-6, 'OOB companion must restore Lips');
+    assert.ok(Math.abs(aTusks.geometry.attributes.position.getX(0) - 0.015) < 1e-6, 'OOB companion must restore Orc_Tusks');
+    assert.ok(Math.abs(aEyeBoneL.position.x - 0.03) < 1e-6, 'OOB companion must restore eyeBoneL');
+    assert.ok(Math.abs(aBrowMesh.geometry.attributes.position.getX(0) - 0.002) < 1e-6, 'OOB companion must restore eyebrow');
+
+    // Wrong masterVersion on V2 -> must reject cleanly
+    globalThis.fetch = async () => new Response(JSON.stringify({
+      formatVersion: 2, masterVersion: 'cc99-future', topologyHash: aHash, vertexCount: 3,
+      deltas: [0, 0.01, 0, 0],
+    }), { status: 200, headers: { 'content-type': 'application/json' } });
+    aCtrl.applyUrl('/assets/avatars/species/hero-faces/brenna-steelsong-face-delta.json');
+    await new Promise((r) => setTimeout(r, 15));
+    assert.equal(aSkin.geometry.attributes.position.getX(0), 0, 'wrong masterVersion must NOT mutate Skin');
+
+    // Master lacking original index (skinTopologyHash === null) must reject V2 even if vertexCount matches
+    const noIdxRoot = new THREE.Group();
+    const noIdxSkin = makeMesh('Body_Base_Skin', 'Skin', [0, 1.6, 0.1, 0.02, 1.6, 0.1, -0.02, 1.6, 0.1]);
+    noIdxRoot.add(noIdxSkin);
+    const noIdxCtrl = new SolavisHeroFaceController();
+    noIdxCtrl.bind(noIdxRoot);
+    globalThis.fetch = async () => new Response(JSON.stringify({
+      formatVersion: 2, masterVersion: 'cc01-master1', topologyHash: aHash, vertexCount: 3,
+      deltas: [0, 0.01, 0, 0],
+    }), { status: 200, headers: { 'content-type': 'application/json' } });
+    noIdxCtrl.applyUrl('/assets/avatars/species/hero-faces/oren-vandark-face-delta.json');
+    await new Promise((r) => setTimeout(r, 15));
+    assert.equal(noIdxSkin.geometry.attributes.position.getX(0), 0, 'missing Master index must reject V2');
+    noIdxCtrl.dispose();
+  } finally {
+    globalThis.fetch = prevFetch;
+    aCtrl.dispose();
+  }
+}
+
+// 4. Domain contract validation for heroFaceDetailStrength
 const withHero = validateAvatarCreatorStyle({ heroFacePresetId: 'mira-kelisan', heroFaceDetailStrength: 1.7 });
 assert.equal(withHero.heroFaceDetailStrength, 1, 'clamps > 1 to 1');
 const withZero = validateAvatarCreatorStyle({ heroFacePresetId: 'mira-kelisan', heroFaceDetailStrength: -0.4 });

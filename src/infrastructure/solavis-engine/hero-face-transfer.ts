@@ -411,14 +411,41 @@ export class SolavisHeroFaceController {
   private applyPayload(url: string, payload: SolavisHeroFaceDeltaPayload): void {
     if (!this.mesh || !this.basePositions) return;
     const pos = this.mesh.geometry.attributes.position as THREE.BufferAttribute;
-    // Fail-closed topology integrity check: never mutate mismatched vertex count or index order
+    // Fail-closed atomic validation: reject BEFORE mutating any mesh, bone, or eyebrow buffer
     if (pos.count !== payload.vertexCount || this.basePositions.length !== pos.count * 3) {
       this.restore();
       return;
     }
-    if (payload.topologyHash && payload.topologyHash !== this.skinTopologyHash) {
+    if (payload.formatVersion === 2) {
+      if (
+        !this.skinTopologyHash ||
+        payload.masterVersion !== 'cc01-master1' ||
+        payload.topologyHash !== this.skinTopologyHash
+      ) {
+        this.restore();
+        return;
+      }
+    } else if (payload.topologyHash && (!this.skinTopologyHash || payload.topologyHash !== this.skinTopologyHash)) {
       this.restore();
       return;
+    }
+    if (payload.companionDeltas) {
+      for (const [key, state] of this.companions) {
+        const tuples = payload.companionDeltas[key];
+        if (!tuples) continue;
+        const cPos = state.mesh.geometry.attributes.position as THREE.BufferAttribute;
+        if (cPos.array.length !== state.basePositions.length) {
+          this.restore();
+          return;
+        }
+        for (let i = 0; i < tuples.length; i += 4) {
+          const vi = tuples[i];
+          if (!Number.isInteger(vi) || vi < 0 || vi >= cPos.count) {
+            this.restore();
+            return;
+          }
+        }
+      }
     }
 
     const s = this.detailStrength;
