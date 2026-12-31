@@ -159,9 +159,11 @@ try {
   );
   const mainSw = dualVis.find((v) => v.primarySlot === 'mainHand');
   const offSw = dualVis.find((v) => v.primarySlot === 'offHand');
-  assert.equal(offSw.transform.rotationEuler[0], mainSw.transform.rotationEuler[0]);
-  assert.equal(offSw.transform.rotationEuler[1], -mainSw.transform.rotationEuler[1]);
-  assert.equal(offSw.transform.rotationEuler[2], -mainSw.transform.rotationEuler[2]);
+  const wrapRad = (rad) => Math.atan2(Math.sin(rad), Math.cos(rad));
+  assert.equal(offSw.transform.position[0], -mainSw.transform.position[0]);
+  assert.ok(Math.abs(offSw.transform.rotationEuler[0] - wrapRad(mainSw.transform.rotationEuler[0] - Math.PI)) < 1e-6);
+  assert.ok(Math.abs(offSw.transform.rotationEuler[1] - mainSw.transform.rotationEuler[1]) < 1e-6);
+  assert.ok(Math.abs(offSw.transform.rotationEuler[2] - wrapRad(mainSw.transform.rotationEuler[2] + Math.PI)) < 1e-6);
   assert.equal(
     m.resolveInventoryArmorOutfitId({ id: 'hero.clothing.mira-petrol-coat', name: 'Salzwege-Mantel (Mira)', category: 'clothing' }),
     null,

@@ -311,7 +311,7 @@ export class AvatarRigidEquipmentRuntime {
     const clone = template.clone(true);
     clone.name = `rigid-${op.instanceId}`;
     clone.position.set(op.position[0], op.position[1], op.position[2]);
-    clone.rotation.set(op.rotationEuler[0], op.rotationEuler[1], op.rotationEuler[2]);
+    clone.rotation.set(op.rotationEuler[0], op.rotationEuler[1], op.rotationEuler[2], 'XYZ');
     clone.scale.set(op.scale[0], op.scale[1], op.scale[2]);
     if (this.isWeaponInstance(op.instanceId)) {
       clone.visible = this.weaponsVisible;

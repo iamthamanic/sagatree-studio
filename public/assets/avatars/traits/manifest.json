@@ -3,7 +3,7 @@
   "license": "CC0-1.0 + Meshy-Generated-Commercial",
   "meshyCreditsUsed": 0,
   "count": 231,
-  "totalBytes": 181011540,
+  "totalBytes": 181173532,
   "assets": [
     {
       "id": "beard-braided",
@@ -2467,9 +2467,9 @@
       "variant": "feminine",
       "label": "Zwergenstiefel (Brenna)",
       "path": "/assets/avatars/wearables/modular/boots/brenna-boots/feminine.glb",
-      "bytes": 1670764,
-      "verts": 9869,
-      "shapeKeys": 20,
+      "bytes": 1682868,
+      "verts": 9874,
+      "shapeKeys": 17,
       "hideRegions": [
         "feet"
       ],
@@ -2490,9 +2490,9 @@
       "variant": "masculine",
       "label": "Zwergenstiefel (Brenna)",
       "path": "/assets/avatars/wearables/modular/boots/brenna-boots/masculine.glb",
-      "bytes": 1673716,
-      "verts": 9882,
-      "shapeKeys": 18,
+      "bytes": 1700428,
+      "verts": 9897,
+      "shapeKeys": 17,
       "hideRegions": [
         "feet"
       ],
@@ -2513,9 +2513,9 @@
       "variant": "neutral",
       "label": "Zwergenstiefel (Brenna)",
       "path": "/assets/avatars/wearables/modular/boots/brenna-boots/neutral.glb",
-      "bytes": 1674692,
-      "verts": 9877,
-      "shapeKeys": 19,
+      "bytes": 1696720,
+      "verts": 9887,
+      "shapeKeys": 17,
       "hideRegions": [
         "feet"
       ],
@@ -2536,9 +2536,9 @@
       "variant": "feminine",
       "label": "Schnürstiefel (Mira)",
       "path": "/assets/avatars/wearables/modular/boots/mira-boots/feminine.glb",
-      "bytes": 1693276,
-      "verts": 10378,
-      "shapeKeys": 17,
+      "bytes": 1721212,
+      "verts": 10342,
+      "shapeKeys": 18,
       "hideRegions": [
         "feet"
       ],
@@ -2559,8 +2559,8 @@
       "variant": "masculine",
       "label": "Schnürstiefel (Mira)",
       "path": "/assets/avatars/wearables/modular/boots/mira-boots/masculine.glb",
-      "bytes": 1688640,
-      "verts": 10385,
+      "bytes": 1727096,
+      "verts": 10374,
       "shapeKeys": 17,
       "hideRegions": [
         "feet"
@@ -2582,9 +2582,9 @@
       "variant": "neutral",
       "label": "Schnürstiefel (Mira)",
       "path": "/assets/avatars/wearables/modular/boots/mira-boots/neutral.glb",
-      "bytes": 1696836,
-      "verts": 10373,
-      "shapeKeys": 17,
+      "bytes": 1730464,
+      "verts": 10346,
+      "shapeKeys": 18,
       "hideRegions": [
         "feet"
       ],
@@ -2605,8 +2605,8 @@
       "variant": "feminine",
       "label": "Schnallenstiefel (Oren)",
       "path": "/assets/avatars/wearables/modular/boots/oren-boots/feminine.glb",
-      "bytes": 1989828,
-      "verts": 12262,
+      "bytes": 2006032,
+      "verts": 12290,
       "shapeKeys": 17,
       "hideRegions": [
         "feet"
@@ -2628,8 +2628,8 @@
       "variant": "masculine",
       "label": "Schnallenstiefel (Oren)",
       "path": "/assets/avatars/wearables/modular/boots/oren-boots/masculine.glb",
-      "bytes": 2028296,
-      "verts": 12259,
+      "bytes": 2046212,
+      "verts": 12260,
       "shapeKeys": 17,
       "hideRegions": [
         "feet"
@@ -2651,8 +2651,8 @@
       "variant": "neutral",
       "label": "Schnallenstiefel (Oren)",
       "path": "/assets/avatars/wearables/modular/boots/oren-boots/neutral.glb",
-      "bytes": 2014308,
-      "verts": 12308,
+      "bytes": 2031956,
+      "verts": 12294,
       "shapeKeys": 17,
       "hideRegions": [
         "feet"
@@ -2674,8 +2674,8 @@
       "variant": "feminine",
       "label": "Gesandten-Stiefel (Selino)",
       "path": "/assets/avatars/wearables/modular/boots/selino-boots/feminine.glb",
-      "bytes": 1243156,
-      "verts": 6937,
+      "bytes": 1257668,
+      "verts": 6944,
       "shapeKeys": 22,
       "hideRegions": [
         "feet"
@@ -2697,9 +2697,9 @@
       "variant": "masculine",
       "label": "Gesandten-Stiefel (Selino)",
       "path": "/assets/avatars/wearables/modular/boots/selino-boots/masculine.glb",
-      "bytes": 1228688,
-      "verts": 6930,
-      "shapeKeys": 17,
+      "bytes": 1242120,
+      "verts": 6938,
+      "shapeKeys": 18,
       "hideRegions": [
         "feet"
       ],
@@ -2720,9 +2720,9 @@
       "variant": "neutral",
       "label": "Gesandten-Stiefel (Selino)",
       "path": "/assets/avatars/wearables/modular/boots/selino-boots/neutral.glb",
-      "bytes": 1231760,
-      "verts": 6930,
-      "shapeKeys": 18,
+      "bytes": 1252968,
+      "verts": 6934,
+      "shapeKeys": 21,
       "hideRegions": [
         "feet"
       ],
@@ -3226,8 +3226,8 @@
       "variant": "feminine",
       "label": "Salzwege-Mantel (Mira)",
       "path": "/assets/avatars/wearables/modular/outerwear/mira-petrol-coat/feminine.glb",
-      "bytes": 2389048,
-      "verts": 7461,
+      "bytes": 2377636,
+      "verts": 7452,
       "shapeKeys": 71,
       "hideRegions": [
         "arms"
@@ -3249,8 +3249,8 @@
       "variant": "masculine",
       "label": "Salzwege-Mantel (Mira)",
       "path": "/assets/avatars/wearables/modular/outerwear/mira-petrol-coat/masculine.glb",
-      "bytes": 2309188,
-      "verts": 7451,
+      "bytes": 2298040,
+      "verts": 7449,
       "shapeKeys": 73,
       "hideRegions": [
         "arms"
@@ -3272,8 +3272,8 @@
       "variant": "neutral",
       "label": "Salzwege-Mantel (Mira)",
       "path": "/assets/avatars/wearables/modular/outerwear/mira-petrol-coat/neutral.glb",
-      "bytes": 2336024,
-      "verts": 7462,
+      "bytes": 2323352,
+      "verts": 7448,
       "shapeKeys": 71,
       "hideRegions": [
         "arms"
@@ -3367,8 +3367,8 @@
       "variant": "feminine",
       "label": "Gesandten-Mantel (Selino)",
       "path": "/assets/avatars/wearables/modular/outerwear/selino-coat/feminine.glb",
-      "bytes": 2161032,
-      "verts": 7662,
+      "bytes": 2158400,
+      "verts": 7660,
       "shapeKeys": 75,
       "hideRegions": [
         "arms"
@@ -3390,8 +3390,8 @@
       "variant": "masculine",
       "label": "Gesandten-Mantel (Selino)",
       "path": "/assets/avatars/wearables/modular/outerwear/selino-coat/masculine.glb",
-      "bytes": 2173496,
-      "verts": 7708,
+      "bytes": 2166580,
+      "verts": 7684,
       "shapeKeys": 75,
       "hideRegions": [
         "arms"
@@ -3413,8 +3413,8 @@
       "variant": "neutral",
       "label": "Gesandten-Mantel (Selino)",
       "path": "/assets/avatars/wearables/modular/outerwear/selino-coat/neutral.glb",
-      "bytes": 2160436,
-      "verts": 7690,
+      "bytes": 2158580,
+      "verts": 7672,
       "shapeKeys": 75,
       "hideRegions": [
         "arms"
@@ -3574,8 +3574,8 @@
       "variant": "feminine",
       "label": "Leinenhemd (Oren)",
       "path": "/assets/avatars/wearables/modular/top/oren-shirt/feminine.glb",
-      "bytes": 1928872,
-      "verts": 6076,
+      "bytes": 1930176,
+      "verts": 6083,
       "shapeKeys": 64,
       "hideRegions": [
         "torso"
@@ -3597,8 +3597,8 @@
       "variant": "masculine",
       "label": "Leinenhemd (Oren)",
       "path": "/assets/avatars/wearables/modular/top/oren-shirt/masculine.glb",
-      "bytes": 1904256,
-      "verts": 6075,
+      "bytes": 1896460,
+      "verts": 6077,
       "shapeKeys": 65,
       "hideRegions": [
         "torso"
@@ -3620,8 +3620,8 @@
       "variant": "neutral",
       "label": "Leinenhemd (Oren)",
       "path": "/assets/avatars/wearables/modular/top/oren-shirt/neutral.glb",
-      "bytes": 1924024,
-      "verts": 6073,
+      "bytes": 1916892,
+      "verts": 6071,
       "shapeKeys": 64,
       "hideRegions": [
         "torso"
@@ -3643,8 +3643,8 @@
       "variant": "feminine",
       "label": "Leinentunika (Selino)",
       "path": "/assets/avatars/wearables/modular/top/selino-tunic/feminine.glb",
-      "bytes": 2059576,
-      "verts": 6555,
+      "bytes": 2043516,
+      "verts": 6545,
       "shapeKeys": 67,
       "hideRegions": [
         "torso"
@@ -3666,8 +3666,8 @@
       "variant": "masculine",
       "label": "Leinentunika (Selino)",
       "path": "/assets/avatars/wearables/modular/top/selino-tunic/masculine.glb",
-      "bytes": 2074144,
-      "verts": 6549,
+      "bytes": 2060736,
+      "verts": 6534,
       "shapeKeys": 68,
       "hideRegions": [
         "torso"
@@ -3689,8 +3689,8 @@
       "variant": "neutral",
       "label": "Leinentunika (Selino)",
       "path": "/assets/avatars/wearables/modular/top/selino-tunic/neutral.glb",
-      "bytes": 2058760,
-      "verts": 6551,
+      "bytes": 2048696,
+      "verts": 6549,
       "shapeKeys": 68,
       "hideRegions": [
         "torso"

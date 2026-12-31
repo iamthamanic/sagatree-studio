@@ -49,18 +49,18 @@ const RIGID_ANCHOR_BY_SLUG: Readonly<Partial<Record<string, SagaTreeHumanoidAnch
 /** Calibrated local attachment transforms in raw VRM bone space (meters, Euler XYZ rad). */
 export const RIGID_EQUIPMENT_TRANSFORMS: Readonly<Record<string, AvatarEquipmentLocalTransform>> = {
   'mira-dagger': {
-    position: [-0.004, 0.068, 0.024],
-    rotationEuler: [-3.1416, 0.0, -1.885],
+    position: [-0.020, 0.081, 0.001],
+    rotationEuler: [3.0517, 0.7934, -1.6063],
     scale: [1, 1, 1],
   },
   'oren-shortsword': {
-    position: [-0.004, 0.068, 0.024],
-    rotationEuler: [-3.1416, 0.0, -1.885],
+    position: [-0.027, 0.105, 0.004],
+    rotationEuler: [3.0681, 0.6746, -1.6268],
     scale: [1, 1, 1],
   },
   'brenna-runehammer': {
-    position: [-0.004, 0.068, 0.024],
-    rotationEuler: [-3.1416, 0.0, -1.885],
+    position: [-0.020, 0.086, 0.005],
+    rotationEuler: [3.0517, 0.7934, -1.6063],
     scale: [1, 1, 1],
   },
   'brenna-runegauntlet': {
@@ -90,6 +90,10 @@ const ALLOWED_EQUIPMENT_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const ALLOWED_RIGID_EQUIPMENT_SLUGS: ReadonlySet<string> = new Set(
   Object.values(RIGID_EQUIPMENT_GLB_SLUG_BY_DEF_ID),
 );
+
+function wrapRad(rad: number): number {
+  return Math.atan2(Math.sin(rad), Math.cos(rad));
+}
 
 function ownGet<T>(record: Readonly<Record<string, T>> | undefined, key: string): T | undefined {
   if (!record || !Object.prototype.hasOwnProperty.call(record, key)) return undefined;
@@ -190,11 +194,12 @@ export function projectInventoryToRigidVisuals(
     const transform =
       equipSlot === 'offHand' && resolvedAnchor === 'leftHand'
         ? {
+            // Exact det=+1 left-hand mirror: M_x * R_xyz * diag(1,1,-1) keeps shaft (+Y) & edge (+X) aligned.
             position: [-baseTransform.position[0], baseTransform.position[1], baseTransform.position[2]] as const,
             rotationEuler: [
-              baseTransform.rotationEuler[0],
-              -baseTransform.rotationEuler[1],
-              -baseTransform.rotationEuler[2],
+              wrapRad(baseTransform.rotationEuler[0] - Math.PI),
+              baseTransform.rotationEuler[1],
+              wrapRad(baseTransform.rotationEuler[2] + Math.PI),
             ] as const,
             scale: baseTransform.scale,
           }

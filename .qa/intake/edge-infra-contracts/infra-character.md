@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `5a0f5f280079b8b02e53929559a2472d63646946e75201b131cec576cf2e3b16`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `c9a15eaad4ca6b0792884675a41e0151c2ea8bb10bfcc8168f91a29c525c343e`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -5438,7 +5438,7 @@ export interface HeldWeaponGripInput {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts:196
+### src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts:203
 
 ```ts
 export class AvatarIdlePoseRuntime {
@@ -5485,25 +5485,30 @@ export class AvatarIdlePoseRuntime {
     this.fingerBones.length = 0;
     const pHand = new THREE.Vector3();
     const pIndex = new THREE.Vector3();
+    const pIdxMid = new THREE.Vector3();
     const pMid = new THREE.Vector3();
     const pLittle = new THREE.Vector3();
     const handFwd = new THREE.Vector3();
     const radToUln = new THREE.Vector3();
     const palmInward = new THREE.Vector3();
     const pCur = new THREE.Vector3();
+    const pPrev = new THREE.Vector3();
     const pNext = new THREE.Vector3();
     const boneDir = new THREE.Vector3();
     const targetDir = new THREE.Vector3();
     const curlAxisWorld = new THREE.Vector3();
     const boneWorldQuat = new THREE.Quaternion();
-    const fallbackAxis = new THREE.Vector3(0, 0, 1);
 
     for (const side of ['left', 'right'] as const) {
-      const handNode = findBoneNode(root, vrm, rigAnalysis, `${side}Hand` as SagaTreeHumanoidBoneId);
-      const idxNode = findBoneNode(root, vrm, rigAnalysis, `${side}IndexProximal` as SagaTreeHumanoidBoneId);
-      const midNode = findBoneNode(root, vrm, rigAnalysis, `${side}MiddleProximal` as SagaTreeHumanoidBoneId);
-      const litNode = findBoneNode(root, vrm, rigAnalysis, `${side}LittleProximal` as SagaTreeHumanoidBoneId);
+      // Finger bones in Master VRMs are raw bones (outside the 21 normalized humanBones), so always
+      // compute the palm frame from the RAW hand bone — never mix normalized T-pose with raw A-pose.
+      const handNode = findBoneNode(root, vrm, rigAnalysis, `${side}Hand` as SagaTreeHumanoidBoneId, true);
+      const idxNode = findBoneNode(root, vrm, rigAnalysis, `${side}IndexProximal` as SagaTreeHumanoidBoneId, true);
+      const idxMidNode = findBoneNode(root, vrm, rigAnalysis, `${side}IndexIntermediate` as SagaTreeHumanoidBoneId, true);
+      const midNode = findBoneNode(root, vrm, rigAnalysis, `${side}MiddleProximal` as SagaTreeHumanoidBoneId, true);
+      const litNode = findBoneNode(root, vrm, rigAnalysis, `${side}LittleProximal` as SagaTreeHumanoidBoneId, true);
 
+      const inwardSign = side === 'right' ? 1 : -1;
       const hasFrame =
         getBoneWorldPos(handNode, pHand) &&
         getBoneWorldPos(idxNode, pIndex) &&
@@ -5511,28 +5516,32 @@ export class AvatarIdlePoseRuntime {
         getBoneWorldPos(litNode, pLittle);
 
       if (hasFrame) {
-        handFwd.subVectors(pMid, pHand).normalize();
-        radToUln.subVectors(pLittle, pIndex).normalize();
-        palmInward.crossVectors(handFwd, radToUln);
+        handFwd.subVectors(pMid, pHand);
+        if (handFwd.lengthSq() > 1e-8) handFwd.normalize();
+        else handFwd.set(0, -1, 0);
+        radToUln.subVectors(pLittle, pIndex);
+        if (radToUln.lengthSq() > 1e-8) radToUln.normalize();
+        else radToUln.set(0, 0, -1);
+        // Right-hand rule per side gives the anatomical palmar normal independent of world pose.
+        if (side === 'right') palmInward.crossVectors(handFwd, radToUln);
+        else palmInward.crossVectors(radToUln, handFwd);
         if (palmInward.lengthSq() > 1e-8) {
           palmInward.normalize();
         } else {
-          palmInward.set(side === 'right' ? 1 : -1, 0, 0);
-        }
-        // Always point inward toward torso/palm regardless of hand chirality.
-        if (palmInward.x * (side === 'right' ? 1 : -1) < 0) {
-          palmInward.negate();
+          palmInward.set(inwardSign, 0, 0);
         }
       } else {
-        handFwd.set(0, 0, 1);
-        radToUln.set(0, -1, 0);
-        palmInward.set(side === 'right' ? 1 : -1, 0, 0);
+        handFwd.set(0, -1, 0);
+        radToUln.set(0, 0, -1);
+        palmInward.set(inwardSign, 0, 0);
       }
+
+      const hasIdxMid = getBoneWorldPos(idxMidNode, pIdxMid);
 
       for (const finger of FINGER_NAMES) {
         const segs = getSegmentsForFinger(finger);
         const segNodes: Array<THREE.Object3D | null> = segs.map((seg) =>
-          findBoneNode(root, vrm, rigAnalysis, `${side}${finger}${seg}` as SagaTreeHumanoidBoneId),
+          findBoneNode(root, vrm, rigAnalysis, `${side}${finger}${seg}` as SagaTreeHumanoidBoneId, true),
         );
         for (let si = 0; si < segs.length; si += 1) {
           const seg = segs[si];
@@ -5543,9 +5552,13 @@ export class AvatarIdlePoseRuntime {
           node.getWorldQuaternion(boneWorldQuat);
 
           const nextNode = si + 1 < segNodes.length ? segNodes[si + 1] : null;
+          const prevNode = si > 0 ? segNodes[si - 1] : null;
           if (nextNode) {
             nextNode.getWorldPosition(pNext);
             boneDir.subVectors(pNext, pCur);
+          } else if (prevNode) {
+            prevNode.getWorldPosition(pPrev);
+            boneDir.subVectors(pCur, pPrev);
           } else {
             boneDir.copy(handFwd);
           }
@@ -5553,16 +5566,16 @@ export class AvatarIdlePoseRuntime {
           else boneDir.copy(handFwd);
 
           if (finger === 'Thumb') {
-            if (seg === 'Distal') {
+            // Aim thumb across the front of the curled index finger so it closes outside the grip.
+            if (hasIdxMid || hasFrame) {
+              const anchor = hasIdxMid ? pIdxMid : pMid;
               targetDir
-                .copy(palmInward)
-                .multiplyScalar(0.7)
-                .addScaledVector(radToUln, -0.7);
-            } else {
-              targetDir
-                .copy(pMid)
-                .addScaledVector(palmInward, 0.038)
+                .copy(anchor)
+                .addScaledVector(palmInward, 0.024)
+                .addScaledVector(handFwd, 0.012)
                 .sub(pCur);
+            } else {
+              targetDir.copy(palmInward);
             }
           } else {
             targetDir.copy(palmInward);
@@ -5573,8 +5586,14 @@ export class AvatarIdlePoseRuntime {
           curlAxisWorld.crossVectors(boneDir, targetDir);
           if (curlAxisWorld.lengthSq() > 1e-8) {
             curlAxisWorld.normalize();
+          } else if (finger === 'Thumb') {
+            curlAxisWorld.copy(handFwd).multiplyScalar(-inwardSign);
+            if (curlAxisWorld.lengthSq() > 1e-8) curlAxisWorld.normalize();
+            else curlAxisWorld.set(0, 1, 0);
           } else {
-            curlAxisWorld.copy(fallbackAxis);
+            curlAxisWorld.crossVectors(handFwd, palmInward);
+            if (curlAxisWorld.lengthSq() > 1e-8) curlAxisWorld.normalize();
+            else curlAxisWorld.copy(radToUln).multiplyScalar(-inwardSign);
           }
           const localCurlAxis = curlAxisWorld.clone().applyQuaternion(boneWorldQuat.clone().invert()).normalize();
 
@@ -5643,17 +5662,17 @@ export class AvatarIdlePoseRuntime {
         fb.node.quaternion.copy(fb.restQuat);
         continue;
       }
-      // Calibrate finger curl inversely to grip radius so fingers wrap tightly around the shaft without piercing.
+      // Calibrate anatomical flexion inversely to handle radius so fingers close cleanly without overlapping.
       const radiusM = Math.max(0.011, Math.min(0.026, hand.gripRadiusM ?? 0.016));
-      const tightness = Math.max(0.78, Math.min(1.08, 1.0 - (radiusM - 0.016) * 14));
+      const tightness = Math.max(0.80, Math.min(1.04, 1.0 - (radiusM - 0.016) * 12));
       let curlAngle: number;
       if (fb.finger === 'Thumb') {
-        const base = fb.seg === 'Metacarpal' ? 0.58 : fb.seg === 'Proximal' ? 0.62 : 0.72;
+        const base = fb.seg === 'Metacarpal' ? 0.38 : fb.seg === 'Proximal' ? 0.44 : 0.36;
         curlAngle = base * tightness;
       } else {
         const fScale =
-          fb.finger === 'Little' ? 1.10 : fb.finger === 'Ring' ? 1.05 : fb.finger === 'Middle' ? 1.0 : 0.95;
-        const segCurl = fb.seg === 'Proximal' ? 1.28 : fb.seg === 'Intermediate' ? 1.38 : 0.85;
+          fb.finger === 'Little' ? 1.06 : fb.finger === 'Ring' ? 1.02 : fb.finger === 'Middle' ? 1.0 : 0.96;
+        const segCurl = fb.seg === 'Proximal' ? 0.96 : fb.seg === 'Intermediate' ? 1.04 : 0.56;
         curlAngle = segCurl * tightness * fScale;
       }
       this.tmpQuat.setFromAxisAngle(fb.localCurlAxis, curlAngle);
@@ -7518,7 +7537,7 @@ export class AvatarRigidEquipmentRuntime {
     const clone = template.clone(true);
     clone.name = `rigid-${op.instanceId}`;
     clone.position.set(op.position[0], op.position[1], op.position[2]);
-    clone.rotation.set(op.rotationEuler[0], op.rotationEuler[1], op.rotationEuler[2]);
+    clone.rotation.set(op.rotationEuler[0], op.rotationEuler[1], op.rotationEuler[2], 'XYZ');
     clone.scale.set(op.scale[0], op.scale[1], op.scale[2]);
     if (this.isWeaponInstance(op.instanceId)) {
       clone.visible = this.weaponsVisible;
@@ -18541,7 +18560,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/identity-transfer-v1.ts` | `c35cf3acf1c11934ba067d6fb65509bc71a40ce3a270299e1928f06264a321ab` |
 | `src/domains/character/avatar/import-original-flow-v1.ts` | `da4ad959cfab4ecbc6cab718ff582a37c5a828778aa8350a6f6d8e7c22c14e60` |
 | `src/domains/character/avatar/index.ts` | `f7faa8053719861a6352d04afaac502ef7f0a1cd45e1a883f3eb13ecf85b9f40` |
-| `src/domains/character/avatar/inventory-avatar-bridge.ts` | `a61413a5e7b2929feaa0f4c20b34ea724a64cbaa04ca260aecefa38319b8a0e7` |
+| `src/domains/character/avatar/inventory-avatar-bridge.ts` | `0eb67931b62b033771c56dd519c40cdee4513b52753b6028b891f0249a12b271` |
 | `src/domains/character/avatar/item-avatar-fit-defaults.ts` | `fc92309fabedece2358d84418e0e1782bbec44c876a60f5440dffa0f1bb8e1cc` |
 | `src/domains/character/avatar/liveact-golden-reference-avatar-v1.ts` | `e15fba59900d4225d2bd9db53e753eef9b6e12d1e0b7bcf287ce7d1967510566` |
 | `src/domains/character/avatar/meshy-avatar-job.ts` | `43ee0bed91a257d0b7e585ec047f59ec9bf62b64491951f1b86ebe331861545e` |
@@ -18728,11 +18747,11 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/avatar-face-tracking-runtime.ts` | `2ae2bbe97985692d1339549ca5730e4fc11c7ff66446dded468ee91abe276e91` |
 | `src/infrastructure/character/avatar/avatar-facial-runtime.ts` | `ba34da83b2659525ffa523f9302b475682141d9908e4e962ba11395eebce2eec` |
 | `src/infrastructure/character/avatar/avatar-horn-style-runtime.ts` | `b1c5db5d04886545a606887e17a340c50fd8063b714c99e0c1e982286eeae9b1` |
-| `src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts` | `a2ddb4fda77c410415276bf0663de2f1b0d0182279e2512d80f5615d972ead58` |
+| `src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts` | `1cf61d0bf07fff593a697668ba6dd8130bb44cea42b9add1b11b381f53f062f8` |
 | `src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts` | `3e21754555b8b0f9f7e7b6ad6677c95b0200a0fce58b5b206f812815dbee2107` |
 | `src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts` | `a7003eca3a3fcf4f1360272a43cc25ba00bd4341919075d8378dfdc58c766866` |
 | `src/infrastructure/character/avatar/avatar-piercing-runtime.ts` | `fb68014224327c48e846d1a046b0625231b1e485c7292ada96d125ac58a1b545` |
-| `src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts` | `70bb4e467d22787065df6d9fc7f89d5956b618679945e392f2a0e0cea61ef312` |
+| `src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts` | `20fc36187227725328dfd1142ebbce9c42f83b5ff8b20bfbdcbeb31c9e409d34` |
 | `src/infrastructure/character/avatar/avatar-secondary-motion-runtime.ts` | `7e5afb11b23b4ba327d1c7eb5769b24e98ec9cc4184dd2926a1a0a3b9f6da279` |
 | `src/infrastructure/character/avatar/avatar-showcase-materials.ts` | `49a607ea7f306e9f217d737fdb5c0fd334439e5dfc33a9d8b0c8bbe1354af241` |
 | `src/infrastructure/character/avatar/avatar-skinned-wearable-runtime.ts` | `c8d73799025eb41c19deb58a717945068070783d3a0f43d11c2d6b4e985ee156` |

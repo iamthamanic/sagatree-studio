@@ -123,9 +123,11 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "hide_regions": ["arms"],
         "rim_cap": True,
         "has_sleeves": True,
-        "short_sleeve": True,
-        "sleeve_len_mult": 0.88,
-        "hide_arm_segment": (-0.12, 0.72),
+        "short_sleeve": False,
+        "sleeve_two_segment": True,
+        "sleeve_forearm_frac": 0.48,
+        "sleeve_len_mult": 0.96,
+        "hide_arm_segment": (-0.12, 1.32),
         "tuck_key": "sd_tuck_gloves",
         "clearance": 0.015,
         "fit_pad": 0.068,
@@ -398,6 +400,7 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "hide_regions": ["torso"],
         "rim_cap": True,
         "has_sleeves": True,
+        "sleeve_two_segment": True,
         "sleeve_align_to_hand": True,
         "sleeve_len_mult": 0.90,
         "tuck_key": "sd_tuck_outerwear",
@@ -423,6 +426,7 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "rim_cap": True,
         "strip_mannequin_center": True,
         "has_sleeves": True,
+        "sleeve_two_segment": True,
         "sleeve_len_mult": 0.92,
         "sleeve_align_to_hand": True,
         "tuck_key": "sd_tuck_gloves",
@@ -520,6 +524,7 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "hide_regions": ["torso"],
         "rim_cap": True,
         "has_sleeves": True,
+        "sleeve_two_segment": True,
         "sleeve_align_to_hand": True,
         "sleeve_len_mult": 0.90,
         "hide_arm_segment": (-0.14, 1.72),
@@ -1222,12 +1227,24 @@ def align_sleeves_to_arms(
     hd_r: Vector,
     cfg: Dict,
 ) -> None:
-    """Smooth C1 3D shoulder-pivot sleeve alignment onto Master upperArm -> lowerArm -> hand."""
+    """Smooth C1 shoulder->elbow->wrist sleeve alignment onto Master arm chain (1- or 2-segment)."""
     sleeve_len_mult = float(cfg.get("sleeve_len_mult", 0.90))
+    align_to_hand = bool(cfg.get("sleeve_align_to_hand", False))
+    two_segment = bool(cfg.get("sleeve_two_segment", False))
+    forearm_frac = max(0.0, min(1.0, float(cfg.get("sleeve_forearm_frac", 0.48))))
+
     for sign, piv_u, piv_l, piv_h in ((1.0, ua_l, la_l, hd_l), (-1.0, ua_r, la_r, hd_r)):
+        upper_vec = piv_l - piv_u
+        lower_vec = piv_h - piv_l
+        if upper_vec.length < 0.04 or lower_vec.length < 0.04:
+            continue
+        upper_dir = upper_vec.normalized()
+        lower_dir = lower_vec.normalized()
+        # Keep cuff_pts Z-floor aligned with deformation gate so coat skirts never skew cur_dir.
+        z_floor = (hips.z + 0.08) if align_to_hand else max(hips.z + 0.16, piv_l.z - 0.11)
         sl_mask = (
             (co_s[:, 0] * sign > abs(piv_u.x) * 0.92)
-            & (co_s[:, 2] > hips.z + 0.09)
+            & (co_s[:, 2] > z_floor)
             & (co_s[:, 2] < piv_u.z + 0.09)
         )
         if int(sl_mask.sum()) < 35:
@@ -1243,33 +1260,55 @@ def align_sleeves_to_arms(
             float(cuff_pts[:, 1].mean()) - piv_u.y,
             float(cuff_pts[:, 2].mean()) - piv_u.z,
         ))
-        upper_vec = piv_l - piv_u
-        if cur_dir.length < 0.04 or upper_vec.length < 0.04:
+        if cur_dir.length < 0.04:
             continue
         rel_x = co_s[:, 0] * sign
-        # Strict shoulder-based height gate so short sleeves NEVER pull lower waist/peplum hems!
-        # Full-length coat sleeves (`sleeve_align_to_hand`) extend cleanly below elbow outside hips.
-        align_to_hand = bool(cfg.get("sleeve_align_to_hand", False))
-        z_floor = (hips.z + 0.08) if align_to_hand else max(hips.z + 0.18, piv_l.z - 0.06)
-        wx = np.array([smoothstep(abs(piv_u.x) * (0.98 if align_to_hand else 0.90), abs(piv_u.x) * 1.18, float(x)) for x in rel_x], dtype=np.float32)
+        wx = np.array([smoothstep(abs(piv_u.x) * (0.98 if align_to_hand else 0.94), abs(piv_u.x) * 1.18, float(x)) for x in rel_x], dtype=np.float32)
         wz_lo = np.array([smoothstep(z_floor, z_floor + 0.05, float(z)) for z in co_s[:, 2]], dtype=np.float32)
         wz_hi = np.array([1.0 - smoothstep(piv_u.z + 0.04, piv_u.z + 0.13, float(z)) for z in co_s[:, 2]], dtype=np.float32)
         w = wx * wz_lo * wz_hi
         active = w > 0.002
-        if active.any():
-            vecs = co_s[active] - piv_np[None, :]
-            if align_to_hand:
-                hand_vec = piv_h - piv_u
-                if hand_vec.length < 0.04:
-                    continue
-                target_dir = hand_vec.normalized()
-                target_len = hand_vec.length * sleeve_len_mult
-            else:
-                target_dir = upper_vec.normalized()
-                target_len = upper_vec.length * sleeve_len_mult
-            co_s[active] = piv_np[None, :] + rodrigues_batch(vecs, cur_dir, target_dir, w[active])
-            s_len = max(0.72, min(1.22, target_len / max(0.05, cur_dir.length)))
-            co_s[active] = piv_np[None, :] + (co_s[active] - piv_np[None, :]) * (1.0 + (s_len - 1.0) * w[active][:, None])
+        if not active.any():
+            continue
+
+        vecs = co_s[active] - piv_np[None, :]
+        if two_segment:
+            target_dir = upper_dir
+            target_len = (
+                (upper_vec.length + lower_vec.length) * sleeve_len_mult
+                if align_to_hand
+                else upper_vec.length + lower_vec.length * forearm_frac
+            )
+        elif align_to_hand:
+            hand_vec = piv_h - piv_u
+            if hand_vec.length < 0.04:
+                continue
+            target_dir = hand_vec.normalized()
+            target_len = hand_vec.length * sleeve_len_mult
+        else:
+            target_dir = upper_dir
+            target_len = upper_vec.length * sleeve_len_mult
+        co_s[active] = piv_np[None, :] + rodrigues_batch(vecs, cur_dir, target_dir, w[active])
+        s_len = max(0.72, min(1.32, target_len / max(0.05, cur_dir.length)))
+        co_s[active] = piv_np[None, :] + (co_s[active] - piv_np[None, :]) * (1.0 + (s_len - 1.0) * w[active][:, None])
+
+        if two_segment:
+            # Second-segment C1 Rodrigues bend around elbow pivot `piv_l` onto `lower_dir` (forearm).
+            piv_l_np = np.array(piv_l[:], dtype=np.float32)
+            ud_np = np.array(upper_dir[:], dtype=np.float32)
+            rel_el = co_s - piv_l_np[None, :]
+            s_el = rel_el @ ud_np
+            perp_el = np.linalg.norm(rel_el - s_el[:, None] * ud_np[None, :], axis=1)
+            w_rad = np.array([1.0 - smoothstep(0.095, 0.145, float(d)) for d in perp_el], dtype=np.float32)
+            w_el = np.array([smoothstep(-0.045, 0.045, float(s)) for s in s_el], dtype=np.float32) * w * w_rad
+            el_active = w_el > 0.002
+            if el_active.any():
+                co_s[el_active] = piv_l_np[None, :] + rodrigues_batch(
+                    co_s[el_active] - piv_l_np[None, :],
+                    upper_dir,
+                    lower_dir,
+                    w_el[el_active],
+                )
 
 
 def align_top(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, body_pts: np.ndarray, cfg: Dict) -> None:
@@ -1524,6 +1563,89 @@ def align_trousers(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, b
     fit_with_layered_cage(obj, bvh, min_clearance=float(cfg.get("clearance", LAYER_EASE_M["bottom"])))
 
 
+def taper_boot_upper_shaft(
+    co: np.ndarray,
+    rig: bpy.types.Object,
+    body_pts: np.ndarray,
+    cfg: Dict,
+    sides: Sequence[float] = (1.0, -1.0),
+) -> None:
+    """Shape-preserving scalar radial taper + recenter over the upper boot shaft so laces stay crisp."""
+    ft_l = bone_pos(rig, "leftFoot")
+    ft_r = bone_pos(rig, "rightFoot")
+    shaft_ease = float(cfg.get("shaft_ease_m", 0.011))
+    slices = 10
+    for sign in sides:
+        z_ank = float(ft_l.z if sign > 0 else ft_r.z) + 0.04
+        side_mask = co[:, 0] * sign > 0.005
+        if int(side_mask.sum()) < 30:
+            continue
+        z_vals = co[side_mask, 2]
+        finite_z = z_vals[np.isfinite(z_vals)]
+        if len(finite_z) == 0:
+            continue
+        z_top = float(finite_z.max())
+        if not math.isfinite(z_top) or z_top <= z_ank + 0.06:
+            continue
+        zs = np.linspace(z_ank, z_top, slices)
+        leg_cx = np.full(slices, np.nan, dtype=np.float32)
+        leg_cy = np.full(slices, np.nan, dtype=np.float32)
+        leg_r = np.full(slices, np.nan, dtype=np.float32)
+        boot_cx = np.full(slices, np.nan, dtype=np.float32)
+        boot_cy = np.full(slices, np.nan, dtype=np.float32)
+        boot_r = np.full(slices, np.nan, dtype=np.float32)
+        band_h = max(0.022, (z_top - z_ank) / slices * 1.15)
+        leg_side = body_pts[body_pts[:, 0] * sign > 0.01]
+        boot_side = co[side_mask]
+        for k, zc in enumerate(zs):
+            lr_pts = leg_side[np.abs(leg_side[:, 2] - zc) < band_h]
+            br_pts = boot_side[np.abs(boot_side[:, 2] - zc) < band_h]
+            if len(lr_pts) >= 6:
+                lc = lr_pts[:, :2].mean(axis=0)
+                leg_cx[k], leg_cy[k] = float(lc[0]), float(lc[1])
+                leg_r[k] = float(np.percentile(np.linalg.norm(lr_pts[:, :2] - lc, axis=1), 90))
+            if len(br_pts) >= 6:
+                bc = br_pts[:, :2].mean(axis=0)
+                boot_cx[k], boot_cy[k] = float(bc[0]), float(bc[1])
+                boot_r[k] = float(np.percentile(np.linalg.norm(br_pts[:, :2] - bc, axis=1), 90))
+        valid = np.isfinite(leg_r) & np.isfinite(boot_r)
+        if int(valid.sum()) < 2:
+            continue
+        zv = zs[valid]
+        lcx = np.interp(zs, zv, leg_cx[valid])
+        lcy = np.interp(zs, zv, leg_cy[valid])
+        lr = np.interp(zs, zv, leg_r[valid])
+        bcx = np.interp(zs, zv, boot_cx[valid])
+        bcy = np.interp(zs, zv, boot_cy[valid])
+        br = np.interp(zs, zv, boot_r[valid])
+        # 3-tap smooth across slices to reduce high-frequency shaft ripple.
+        for arr in (lcx, lcy, lr, bcx, bcy, br):
+            padded = np.pad(arr, 1, mode="edge")
+            arr[:] = (padded[:-2] + 2.0 * padded[1:-1] + padded[2:]) * 0.25
+
+        idx_all = np.where(side_mask & (co[:, 2] > z_ank))[0]
+        if len(idx_all) == 0:
+            continue
+        vz = co[idx_all, 2]
+        t_frac = np.clip((vz - z_ank) / max(1e-4, z_top - z_ank), 0.0, 1.0)
+        ramp = np.array([smoothstep(0.32, 0.88, float(tf)) for tf in t_frac], dtype=np.float32)
+        v_lcx = np.interp(vz, zs, lcx)
+        v_lcy = np.interp(vz, zs, lcy)
+        v_lr = np.interp(vz, zs, lr)
+        v_bcx = np.interp(vz, zs, bcx)
+        v_bcy = np.interp(vz, zs, bcy)
+        v_br = np.interp(vz, zs, br)
+        target_r = v_lr + shaft_ease
+        s_raw = np.clip(target_r / np.maximum(0.025, v_br), 0.62, 1.0)
+        s_rad = 1.0 + (s_raw - 1.0) * ramp
+        dx = co[idx_all, 0] - v_bcx
+        dy = co[idx_all, 1] - v_bcy
+        cx_t = v_bcx + (v_lcx - v_bcx) * ramp
+        cy_t = v_bcy + (v_lcy - v_bcy) * ramp
+        co[idx_all, 0] = cx_t + dx * s_rad
+        co[idx_all, 1] = cy_t + dy * s_rad
+
+
 def align_boots(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, body_pts: np.ndarray, cfg: Dict) -> None:
     ll_l = bone_pos(rig, "leftLowerLeg")
     ft_l = bone_pos(rig, "leftFoot")
@@ -1555,6 +1677,7 @@ def align_boots(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, body
         # Align heel (+Y) flush to Master heel so zero sole overhangs behind heel!
         co[:, 1] = (co[:, 1] - y_max) * sy + tgt_ymax
         co[:, 2] = (co[:, 2] - z_min) * sz + target_z_bot
+        taper_boot_upper_shaft(co, rig, body_pts, cfg, sides=(1.0,))
         for i, v in enumerate(obj.data.vertices):
             v.co = Vector((float(co[i, 0]), float(co[i, 1]), float(co[i, 2])))
         obj.data.update()
@@ -1586,6 +1709,8 @@ def align_boots(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, body
         mask = co[:, 0] * sign > 0.005
         if mask.any():
             co[mask, 0] += target_xc - float(co[mask, 0].mean())
+
+    taper_boot_upper_shaft(co, rig, body_pts, cfg, sides=(1.0, -1.0))
 
     for i, v in enumerate(obj.data.vertices):
         v.co = Vector((float(co[i, 0]), float(co[i, 1]), float(co[i, 2])))

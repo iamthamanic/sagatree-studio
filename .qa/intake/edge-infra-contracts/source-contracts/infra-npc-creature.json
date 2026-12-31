@@ -55,7 +55,7 @@
     },
     {
       "path": "src/domains/character/avatar/inventory-avatar-bridge.ts",
-      "sha256": "a61413a5e7b2929feaa0f4c20b34ea724a64cbaa04ca260aecefa38319b8a0e7"
+      "sha256": "0eb67931b62b033771c56dd519c40cdee4513b52753b6028b891f0249a12b271"
     },
     {
       "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
