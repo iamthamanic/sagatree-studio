@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `00a577a1129a245ec966023bf4497512ab4c3513b7b3d0f92d9d231035006a8b`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `5b501e48df95ca685445c0820c785fb2eca393d8e40615505cdf8ad855636dbc`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -25417,7 +25417,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/items/packs/build-standard-item.ts` | `2a1e5d1be8c243ca648cc0d93a182cddaac5fb95f1b69bfcd16defeca9e19127` |
 | `src/domains/items/packs/contemporary-basic.ts` | `784cedfa4648b1e8392efdb96b5323c0b56f27439ca6b987e97e2704cfbefffe` |
 | `src/domains/items/packs/context-packs.ts` | `768e1cf834ea03ecb0b6b3e2335da8e4356682da34bf045df5ba18a1dd9df6fb` |
-| `src/domains/items/packs/core-snapshots.ts` | `780e826ef426caab88f9efbf625b66ff46e2fee910a77b6a75ed5c9eca9f9107` |
+| `src/domains/items/packs/core-snapshots.ts` | `2d57884388dd3e79b8e181173f37ca8e29c1489b87129d6d582af3c2b4af42f4` |
 | `src/domains/items/packs/fantasy-basic.ts` | `afc389722e734df2bfe7d756387eb221a2d7137c4d9acea0244c291c436e43d5` |
 | `src/domains/items/packs/index.ts` | `d851952181c448d93ac61a51e2f4d02d89253447ef74ca93ff1048590bfff43d` |
 | `src/domains/items/packs/scifi-basic.ts` | `c23c12957c30563e47f98e972d8e3225cc74ddc1e8f714af1001be8c01586be3` |

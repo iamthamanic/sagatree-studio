@@ -363,7 +363,7 @@
     },
     {
       "path": "src/domains/items/packs/core-snapshots.ts",
-      "sha256": "780e826ef426caab88f9efbf625b66ff46e2fee910a77b6a75ed5c9eca9f9107"
+      "sha256": "2d57884388dd3e79b8e181173f37ca8e29c1489b87129d6d582af3c2b4af42f4"
     },
     {
       "path": "src/domains/items/packs/fantasy-basic.ts",

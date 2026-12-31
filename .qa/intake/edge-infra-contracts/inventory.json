@@ -30135,7 +30135,7 @@
           },
           {
             "path": "src/domains/items/packs/core-snapshots.ts",
-            "sha256": "780e826ef426caab88f9efbf625b66ff46e2fee910a77b6a75ed5c9eca9f9107"
+            "sha256": "2d57884388dd3e79b8e181173f37ca8e29c1489b87129d6d582af3c2b4af42f4"
           },
           {
             "path": "src/domains/items/packs/fantasy-basic.ts",
@@ -30983,7 +30983,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "b0ec6d70aead080fde05e1bcf49fdafa109692b866d5cdce21f0a87e0698f29b",
+      "sourceContractSha256": "9b27a3325d2d5d81dcd551aa2157805e81a62abc442e6a7e5dd28adc049e16d0",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -35884,7 +35884,7 @@
           },
           {
             "path": "src/domains/items/packs/core-snapshots.ts",
-            "sha256": "780e826ef426caab88f9efbf625b66ff46e2fee910a77b6a75ed5c9eca9f9107"
+            "sha256": "2d57884388dd3e79b8e181173f37ca8e29c1489b87129d6d582af3c2b4af42f4"
           },
           {
             "path": "src/domains/items/packs/fantasy-basic.ts",
@@ -36148,7 +36148,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-inventory.json",
-      "sourceContractSha256": "ec0f52921ddb1a2c994b7078706b1dbb0bbaf89293afb5cb370e16d13d6202a7",
+      "sourceContractSha256": "18c04eee69789efd30dead0baea00771dc714d671b45635ce6e3f5f3d83c6476",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -37896,7 +37896,7 @@
           },
           {
             "path": "src/domains/items/packs/core-snapshots.ts",
-            "sha256": "780e826ef426caab88f9efbf625b66ff46e2fee910a77b6a75ed5c9eca9f9107"
+            "sha256": "2d57884388dd3e79b8e181173f37ca8e29c1489b87129d6d582af3c2b4af42f4"
           },
           {
             "path": "src/domains/items/packs/fantasy-basic.ts",
@@ -38148,7 +38148,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-npc-creature.json",
-      "sourceContractSha256": "d5071dd28d336e8f35f7c5d876f0d80f95174250ae696e9414d99844dac224b7",
+      "sourceContractSha256": "98d4219ade16f50eb2f0803f58483d3dbadf376702285ba50c7e614a7af72521",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -40880,7 +40880,7 @@
           },
           {
             "path": "src/domains/items/packs/core-snapshots.ts",
-            "sha256": "780e826ef426caab88f9efbf625b66ff46e2fee910a77b6a75ed5c9eca9f9107"
+            "sha256": "2d57884388dd3e79b8e181173f37ca8e29c1489b87129d6d582af3c2b4af42f4"
           },
           {
             "path": "src/domains/items/packs/fantasy-basic.ts",
@@ -42132,7 +42132,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "00a577a1129a245ec966023bf4497512ab4c3513b7b3d0f92d9d231035006a8b",
+      "sourceContractSha256": "5b501e48df95ca685445c0820c785fb2eca393d8e40615505cdf8ad855636dbc",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

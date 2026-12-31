@@ -246,6 +246,10 @@ try {
   for (const id of feHeroIds) {
     assert.equal(hostShape.HOST_BUILTIN_HERO_DEFINITION_IDS.has(id), true, `missing host allowlist id: ${id}`);
   }
+  // Standard container snapshots keep equipSlots in sync with Core archetypes
+  assert.deepEqual(m.getBuiltinStandardDefinition('builtin.fantasy.belt-pouch')?.equipSlots, ['belt']);
+  assert.deepEqual(m.getBuiltinStandardDefinition('builtin.fantasy.backpack')?.equipSlots, ['back']);
+  assert.deepEqual(m.getBuiltinStandardDefinition('builtin.contemporary.backpack')?.equipSlots, ['back']);
   const heroFullLookup = (id) => lookup(id) ?? m.getBuiltinStandardDefinition(id);
   for (const [heroName, bundle] of [['mira', mira], ['oren', oren], ['brenna', brenna], ['selino', selino]]) {
     assert.equal(m.isInventoryV2State(bundle.inventoryV2), true, `${heroName} inventoryV2 must pass isInventoryV2State`);

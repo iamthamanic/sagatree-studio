@@ -230,6 +230,7 @@ export const CORE_MECHANIC_SNAPSHOTS: Readonly<Record<string, CoreMechanicSnapsh
       load: 0 as ItemLoad,
       cost: 1 as ItemCost,
       stackLimit: 1,
+      equipSlots: ['belt'] as EquipmentSlot[],
       containerCapacity: 2,
     }),
     'core.container.bag': Object.freeze({
@@ -237,6 +238,7 @@ export const CORE_MECHANIC_SNAPSHOTS: Readonly<Record<string, CoreMechanicSnapsh
       load: 1 as ItemLoad,
       cost: 1 as ItemCost,
       stackLimit: 1,
+      equipSlots: ['back'] as EquipmentSlot[],
       containerCapacity: 4,
     }),
     'core.container.backpack': Object.freeze({
@@ -244,6 +246,7 @@ export const CORE_MECHANIC_SNAPSHOTS: Readonly<Record<string, CoreMechanicSnapsh
       load: 1 as ItemLoad,
       cost: 2 as ItemCost,
       stackLimit: 1,
+      equipSlots: ['back'] as EquipmentSlot[],
       containerCapacity: 6,
     }),
     'core.container.transport': Object.freeze({
