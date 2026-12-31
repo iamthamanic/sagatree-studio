@@ -42,6 +42,7 @@ import { mountSagaDefinitionHttpRoutes } from './saga-definition-routes.ts';
 import { mountLorekeeperHttpRoutes } from './lorekeeper-routes.ts';
 import { mountMcpHttpRoutes } from './mcp-routes.ts';
 import { mountHomebrewHttpRoutes } from './homebrew-routes.ts';
+import { mountOpsLanHttpRoutes } from './ops-lan-routes.ts';
 import type { MarketplacePorts } from '../modules/marketplace/index.ts';
 import type { RulesetPorts } from '../modules/rulesets/index.ts';
 import type { UserProfilePorts } from '../modules/user-profile/index.ts';
@@ -557,6 +558,7 @@ export function createHostApi(deps: HostApiDeps): Hono {
   mountSessionHttpRoutes(app, {
     identity: deps.identity,
     hostMode: deps.hostMode,
+    ops: deps.ops,
     sessionInfra: deps.sessionInfra,
     permissions: deps.permissions,
     character: deps.character,
@@ -568,6 +570,14 @@ export function createHostApi(deps: HostApiDeps): Hono {
     lobbyReady: deps.lobbyReady,
     realtime: deps.realtime ?? null,
     runtimeStream: deps.runtimeStream ?? null,
+  });
+
+  mountOpsLanHttpRoutes(app, {
+    identity: deps.identity,
+    hostMode: deps.hostMode,
+    ops: deps.ops,
+    sessionInfra: deps.sessionInfra,
+    permissions: deps.permissions,
   });
 
   mountWorldAtlasHttpRoutes(app, {
