@@ -1,7 +1,7 @@
 # Composition Gate — host-structured-error-logs-1558
 
-- HEAD_SHA: 1d09c300c21307de54001381ccd96ecba7fa3207
-- BASE_SHA: 686662e3510298eb50db2e7e69e3f5d2fe239655
+- HEAD_SHA: dddad3cd650eecd20868fb68fb2592d609974f89
+- BASE_SHA: cb6b9542b470f3e442eefa2c71b2ab83a0b195b0
 - Date: 2026-12-31
 - HOP_DIGEST: c8d338ece380d9e1eb409d3e3d3b4398a56e0f203e676faae18b702396386ea8
 - Acceptance tier: host-integration
@@ -37,7 +37,7 @@ Implements Issue `#1558`: local structured JSONL host error logging (`SAGATREE_D
 n/a
 
 ## Notes
-- `node --experimental-strip-types --test server/src/__tests__/host-error-logs.test.ts`: PASS (8/8)
+- `node --experimental-strip-types --test server/src/__tests__/host-error-logs.test.ts`: PASS (9/9)
 - `node --experimental-strip-types --test server/src/__tests__/security-guardrails.test.ts`: PASS (13/13)
 - `node --test scripts/comment-hygiene-diff-check.self-test.mjs && node scripts/comment-hygiene-diff-check.mjs`: PASS (5/5, 0 warnings)
 - `node --experimental-strip-types scripts/mig-010-host-skeleton.self-test.mjs`: PASS
