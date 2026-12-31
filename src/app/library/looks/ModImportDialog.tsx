@@ -66,6 +66,7 @@ export function ModImportDialog({
   };
 
   const inspectFile = async (file: File) => {
+    if (isImporting) return;
     const gen = ++validationGenRef.current;
     setSelectedFile(file);
     setPreview(null);
@@ -92,6 +93,7 @@ export function ModImportDialog({
   const handleDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     setIsDragging(false);
+    if (isImporting) return;
     const file = event.dataTransfer.files?.[0];
     if (file) void inspectFile(file);
   };
@@ -135,7 +137,7 @@ export function ModImportDialog({
           <div
             onDragOver={(event) => {
               event.preventDefault();
-              setIsDragging(true);
+              if (!isImporting) setIsDragging(true);
             }}
             onDragLeave={() => setIsDragging(false)}
             onDrop={handleDrop}
@@ -151,6 +153,7 @@ export function ModImportDialog({
             <input
               ref={inputRef}
               type="file"
+              disabled={isImporting}
               accept=".stmod,.zip,.json,application/json,application/zip,application/octet-stream"
               className="sr-only"
               data-mod-import-input
@@ -162,6 +165,7 @@ export function ModImportDialog({
             <Button
               type="button"
               variant="outline"
+              disabled={isImporting}
               className="h-11 min-h-11 shadow-none hover:border-[#C48828] dark:hover:border-[#DBA038]"
               onClick={() => inputRef.current?.click()}
               data-mod-import-choose
