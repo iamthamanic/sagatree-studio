@@ -7,7 +7,10 @@
  */
 
 import type { AvatarEquipmentVisual } from './equipment-visual-contract';
-import type { CanonicalBodyFamilyId } from './canonical-body-families-v1';
+import {
+  isCanonicalBodyFamilyId,
+  type CanonicalBodyFamilyId,
+} from './canonical-body-families-v1';
 import type { BaseBodySpeciesId } from './base-body-contract';
 import { getBaseBodySpeciesPreset } from './base-body-contract';
 import type { SagaTreeAvatarMorphStateV1 } from './morph-contract';
@@ -158,6 +161,74 @@ export function projectTemplateBasicOutfitVisuals(input: {
     });
   }
   return visuals;
+}
+
+export interface AlienBodyFamilyOverrideResultV1 {
+  bodyFamily: CanonicalBodyFamilyId;
+  morphState: SagaTreeAvatarMorphStateV1;
+  starterWardrobeIds: readonly StarterWearableId[];
+  warningsDe: readonly string[];
+}
+
+const ALIEN_BODY_FAMILY_SOURCE_SPECIES: Record<CanonicalBodyFamilyId, BaseBodySpeciesId> = {
+  standard: 'alien',
+  compact: 'dwarf',
+  heavy: 'orc',
+};
+
+/**
+ * Override the 3D body-base proportions of a custom Alien character without UI
+ * species→family hardcoding. Preserves face, colors, and trait slots while
+ * re-evaluating starter-wardrobe fit for the target family.
+ */
+export function applyAlienBodyFamilyOverride(input: {
+  currentMorph: SagaTreeAvatarMorphStateV1;
+  bodyFamily: CanonicalBodyFamilyId;
+}): AlienBodyFamilyOverrideResultV1 {
+  if (
+    !isCanonicalBodyFamilyId(input.bodyFamily) ||
+    !Object.hasOwn(ALIEN_BODY_FAMILY_SOURCE_SPECIES, input.bodyFamily)
+  ) {
+    throw new RangeError(`Unsupported canonical body family: ${String(input.bodyFamily)}`);
+  }
+  const sourceSpecies = ALIEN_BODY_FAMILY_SOURCE_SPECIES[input.bodyFamily];
+  const templateBody = createSpeciesTemplateV1(sourceSpecies).morphState.body;
+  const morphState: SagaTreeAvatarMorphStateV1 = {
+    ...input.currentMorph,
+    body: { ...templateBody },
+    face: { ...input.currentMorph.face },
+    colors: { ...input.currentMorph.colors },
+    traits: {
+      markings: [...input.currentMorph.traits.markings],
+      scars: [...input.currentMorph.traits.scars],
+      cybernetics: [...input.currentMorph.traits.cybernetics],
+    },
+  };
+  const warningsDe: string[] = [];
+  const starterWardrobeIds: StarterWearableId[] = [];
+
+  for (const wearableId of DEFAULT_TEMPLATE_BASIC_OUTFIT_IDS) {
+    const fit = resolveStarterWearableFit({
+      wearableId,
+      bodyFamily: input.bodyFamily,
+      morph: morphState,
+    });
+    if (fit.status === 'ready') {
+      starterWardrobeIds.push(wearableId);
+      continue;
+    }
+    warningsDe.push(
+      fit.messageDe ??
+        `${wearableId} passt nicht zur Body Family ${input.bodyFamily} — nicht still gerendert.`,
+    );
+  }
+
+  return {
+    bodyFamily: input.bodyFamily,
+    morphState,
+    starterWardrobeIds,
+    warningsDe,
+  };
 }
 
 /** Picker items for UI — thin re-export so app never imports pack internals for mapping. */

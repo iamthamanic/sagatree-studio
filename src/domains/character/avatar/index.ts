@@ -912,12 +912,14 @@ export {
 export {
   DEFAULT_TEMPLATE_BASIC_OUTFIT_IDS,
   SPECIES_TEMPLATE_INGRESS_CONTRACT_VERSION,
+  applyAlienBodyFamilyOverride,
   applySpeciesTemplateIngress,
   assertTemplateCreatorFlowInvariants,
   listTemplateCreatorPickerItems,
   parseSpeciesTemplatePersistenceId,
   projectTemplateBasicOutfitVisuals,
   speciesTemplatePersistenceId,
+  type AlienBodyFamilyOverrideResultV1,
   type SpeciesTemplateEditorSeedV1,
 } from './species-template-ingress-v1';
 export {

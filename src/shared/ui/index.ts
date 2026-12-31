@@ -14,6 +14,7 @@ export * from './AttributeD20Icon';
 export * from './AttributeDerivedConnector';
 export * from './icons/SagaTreeIcons';
 export * from './icons/AbilityIcon';
+export * from './icons/SpeciesTraitIcons';
 export { QrCodeSvg, type QrCodeSvgProps } from './QrCodeSvg';
 export { encodeQrMatrix, type QrMatrix } from './qr-encoder';
 export { ImageWithFallback } from './figma/ImageWithFallback';
