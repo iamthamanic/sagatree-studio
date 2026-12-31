@@ -5435,6 +5435,20 @@ function checkSecurityGuardrailsSuite() {
   );
 }
 
+function checkCommentHygieneDiff() {
+  console.log('Comment hygiene diff check (#1547): self-test + advisory warning on newly added lines...');
+  execFileSync(
+    process.execPath,
+    ['--test', 'scripts/comment-hygiene-diff-check.self-test.mjs'],
+    { cwd: root, stdio: 'inherit' },
+  );
+  execFileSync(
+    process.execPath,
+    ['scripts/comment-hygiene-diff-check.mjs'],
+    { cwd: root, stdio: 'inherit' },
+  );
+}
+
 function checkLanQrJoinAndMobileLite() {
   console.log('LAN QR join & mobile lite (#1552): RFC-1918 filter, GM routes, QR encoder & lite quality profile...');
   execFileSync(
@@ -5477,6 +5491,7 @@ checkCc04CharacterEffects();
 checkHardeningS3WebglDispose();
 checkHardeningS4UxAnd404();
 checkSecurityGuardrailsSuite();
+checkCommentHygieneDiff();
 checkLanQrJoinAndMobileLite();
 checkMobilePerformanceBudget();
 checkCityBlueprintV1();
