@@ -1,7 +1,7 @@
 # Composition Gate — mods-platform-phase1-1550
 
-- HEAD_SHA: 00004860b0f227bd9b685f09d09cc7b791259a3c
-- BASE_SHA: c81821c662ff00ff49dabe5080d5c59f532c932c
+- HEAD_SHA: 553b435e2dfdd3f204870dc588e90aedb1e76d5e
+- BASE_SHA: efb63d97972c5b0965ad7c6d063f61547d901d5c
 - HOP_DIGEST: d7557ebc5c6c81f29f231e30089a510c57dcac37279ff885fd0ca6c848c9c1df
 - Date: 2026-12-31
 - Verdict: CLEAR
@@ -37,3 +37,4 @@ n/a
 - Commit `081e1a382` behebt alle 4 Codex-P2-Findings auf PR #1587: ungenutzten `X-SagaTree-Mod-Filename`-Header entfernt (CORS-Preflight), frisches `filteredItemByKey`-Lookup im Carousel-Pfad (`LookLibraryBrowser.tsx`), `validationGenRef`-Guard in `ModImportDialog.tsx` und Akzeptanz sicherer leerer ZIP-Verzeichniseinträge (`data/`) in `stmod-archive.ts` inkl. Regressionstests in `scripts/mods-stmod-contract.self-test.mjs`.
 - Commit `f9147bb07` behebt beide Codex-P1-Findings auf PR #1587: `inflateRawSync` auf `min(uncompressedSize, STMOD_MAX_ENTRY_BYTES, remainingBudget)` begrenzt + Überlappungsprüfung (`seenDataRanges`) + Fail-Fast `break` in `stmod-archive.ts`, Rate-Limit auf `POST /api/v1/mods/validate`, sowie widersprüchliche `bg-primary`/`hover:bg-primary/90`-Overrides in `ModLibraryCard.tsx` und `LookLibraryCard.tsx` entfernt.
 - Commit `00004860b` behebt die 2 Folge-Findings aus Codex-Runde 3: `crc-mismatch` nutzt `break` statt `continue` in `stmod-archive.ts` (Regressionstest in `scripts/mods-stmod-contract.self-test.mjs`), und `handleConfirmImport` in `ModImportDialog.tsx` prüft `validationGenRef.current`, damit späte Import-Abschlüsse keinen neu geöffneten Dialog schließen oder überschreiben.
+- Commit `4ff534baf` sperrt Dateiauswahl und Drag-&-Drop in `ModImportDialog.tsx` während eines aktiven Imports (`isImporting`), damit ein Dateiwechsel das `isImporting`-Flag nicht blockieren kann; anschließend sauber mit `origin/main` (`efb63d979`) gemerged (`553b435e2`).
