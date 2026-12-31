@@ -1,7 +1,7 @@
 # Composition Gate — CC-11 Slice 3 (#1518)
 
-- HEAD_SHA: 13ac3f9df07b2731371afb88721ef9eedef9f8bb
-- BASE_SHA: ff701912ab8e0c1bc27bd4d543ec7b95fb49197e
+- HEAD_SHA: 33ef450c48eaa78636a339211767bc29ed545944
+- BASE_SHA: d564be2e00fe80aeddfdf27451b8ee13f0818fc4
 - Date: 2026-12-30
 - Verdict: CLEAR
 - Acceptance tier: real-product-e2e
