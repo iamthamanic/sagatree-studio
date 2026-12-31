@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ATLAS_ATMOSPHERE_BUDGETS,
+  ATLAS_SCULPT_STRENGTH_PRESETS,
   ATLAS_TOKEN_DEFAULT_RADIUS,
   defaultAtlasAtmosphereState,
   normalizeAtlasAtmosphere,
@@ -19,6 +20,7 @@ import {
   type UnifiedCanvasDoc,
 } from '../../../../domains/world/atlas';
 import type { AtlasThreeLightingMode } from '../../../../infrastructure/world/atlas-three';
+import type { AtlasSculptCursorBadgeState } from './AtlasThreeSculptCursorBadge';
 
 export function useAtlasThreeToolState({
   doc,
@@ -82,7 +84,9 @@ export function useAtlasThreeToolState({
   const [hideRoofs, setHideRoofs] = useState(false);
   const [sculptMode, setSculptMode] = useState<AtlasTerrainSculptMode>('raise');
   const [sculptRadius, setSculptRadius] = useState(64);
-  const [sculptStrength, setSculptStrength] = useState(3.2);
+  const [sculptStrength, setSculptStrength] = useState<number>(ATLAS_SCULPT_STRENGTH_PRESETS.normal);
+  const [showContourLines, setShowContourLines] = useState(true);
+  const [sculptCursorBadge, setSculptCursorBadge] = useState<AtlasSculptCursorBadgeState | null>(null);
   const [flattenPlateauRatio, setFlattenPlateauRatio] = useState(0.5);
   const [biomeMode, setBiomeMode] = useState<'mask' | 'stroke'>('mask');
   const [biomeMaskId, setBiomeMaskId] = useState<AtlasTerrainBiomeId>('wald');
@@ -124,6 +128,10 @@ export function useAtlasThreeToolState({
     setSculptRadius,
     sculptStrength,
     setSculptStrength,
+    showContourLines,
+    setShowContourLines,
+    sculptCursorBadge,
+    setSculptCursorBadge,
     flattenPlateauRatio,
     setFlattenPlateauRatio,
     biomeMode,

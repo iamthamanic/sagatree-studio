@@ -10,8 +10,8 @@ export const ATLAS_HEIGHTFIELD_FORMAT = 'sagatree-atlas-heightfield-v1' as const
 export const ATLAS_HEIGHTFIELD_VERSION = 1 as const;
 
 /** Absolute height clamp (world units). Extreme values rejected on parse. */
-export const ATLAS_HEIGHT_MIN = -80;
-export const ATLAS_HEIGHT_MAX = 120;
+export const ATLAS_HEIGHT_MIN = -120;
+export const ATLAS_HEIGHT_MAX = 450;
 export const ATLAS_HEIGHTFIELD_MAX_CELLS = 128 * 128;
 /** Cover product 0–1000 frame (PRODUCT_WORLD_RECT) with one sheet. */
 export const ATLAS_HEIGHTFIELD_DEFAULT_CELL = 20;
@@ -21,6 +21,14 @@ export const ATLAS_HEIGHTFIELD_MAP_EXTENT = 1000;
 export const ATLAS_HEIGHTFIELD_BIOME_MAX_CODE = 7;
 
 export type AtlasHeightBrushMode = 'raise' | 'lower' | 'smooth' | 'flatten';
+
+export type AtlasSculptStrengthPresetId = 'fine' | 'normal' | 'mountain';
+
+export const ATLAS_SCULPT_STRENGTH_PRESETS: Readonly<Record<AtlasSculptStrengthPresetId, number>> = {
+  fine: 1.5,
+  normal: 6.0,
+  mountain: 22.0,
+};
 
 export type AtlasHeightfieldAssetRef = {
   readonly kind: 'inline' | 'host-asset';

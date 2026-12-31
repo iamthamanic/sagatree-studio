@@ -498,7 +498,7 @@ export function applyAtlasTerrainSculptDab(
     x: input.x,
     z: input.y,
     radius: Math.max(12, Math.min(420, input.radius)),
-    strength: Math.max(0.2, Math.min(18, input.strength)),
+    strength: Math.max(0.2, Math.min(48, input.strength)),
     targetHeight,
     ...(input.op === 'flatten' && input.plateauRatio !== undefined
       ? { plateauRatio: input.plateauRatio }

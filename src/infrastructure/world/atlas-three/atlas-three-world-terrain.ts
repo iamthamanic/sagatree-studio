@@ -57,6 +57,10 @@ import {
   type WorldTerrainSyncContext,
   type WorldTerrainSyncInput,
 } from './atlas-three-world-terrain-sync';
+import {
+  patchHeightTexRChannelInPlace,
+  updateWorldTerrainChunksInPlace,
+} from './atlas-three-world-terrain-live-sculpt';
 
 export {
   buildTerrainChunkGeometry,
@@ -78,6 +82,9 @@ export class AtlasThreeWorldTerrain {
   private lastActiveRegionIds: readonly string[] = [];
   private incrementalSyncCount = 0;
   private dirtyRemeshCount = 0;
+  private chunkDisposeCount = 0;
+  private liveInPlaceUpdateCount = 0;
+  private readonly contourLinesUniform = { value: 0 };
   private readonly stitchSignatures = new Map<string, string>();
   private readonly dirtyChunkInvalidations = new Set<string>();
   private lastDirtyBounds: {
@@ -247,6 +254,38 @@ export class AtlasThreeWorldTerrain {
   setTerraConaLighting(sunDir: THREE.Vector3, rimHex: string | number): void {
     this.terraConaUniforms.sunDir.value.copy(sunDir).normalize();
     this.terraConaUniforms.rimColor.value.set(rimHex);
+  }
+
+  setContourLinesEnabled(enabled: boolean): void {
+    this.contourLinesUniform.value = enabled ? 1 : 0;
+  }
+
+  applyLiveSculptInPlace(
+    source: AtlasWorldHeightfieldSource,
+    dirtyWorldBounds: AtlasWorldTerrainBounds,
+  ): number {
+    if (this.disposed || this.chunks.size === 0 || this.catalog) return 0;
+    const prevRevKey = this.source?.revisionKey ?? source.revisionKey;
+    const liveSource: AtlasWorldHeightfieldSource =
+      prevRevKey === source.revisionKey ? source : { ...source, revisionKey: prevRevKey };
+    this.source = liveSource;
+    if (liveSource.regionId) this.regionSources.set(liveSource.regionId, liveSource);
+    const updated = updateWorldTerrainChunksInPlace({
+      chunks: this.chunks,
+      resolveSourceForChunk: (node) => this.resolveSourceForChunk(node.descriptor),
+      dirtyWorldBounds,
+    });
+    if (updated > 0) {
+      this.tileCache.invalidateByWorldBounds(dirtyWorldBounds, 0);
+      this.liveInPlaceUpdateCount += updated;
+      patchHeightTexRChannelInPlace({
+        heightTex: this.heightTex,
+        heightTexBounds: this.heightTexBounds,
+        dirtyWorldBounds,
+        sample: (wx, wz) => applyUrbanCoreTerracing(liveSource, wx, wz, sampleWorldHeight(liveSource, wx, wz)),
+      });
+    }
+    return updated;
   }
 
   private ensureTerraConaPbrMaps(onReady?: () => void): void {
@@ -479,6 +518,7 @@ export class AtlasThreeWorldTerrain {
         undefined,
         this.presetId,
         this.terraConaUniforms.active.value > 0.5 ? this.terraConaUniforms : undefined,
+        this.contourLinesUniform,
       );
       if (this.enhancedMaterial !== base) {
         this.cloneRegistry?.register(base, this.enhancedMaterial);
@@ -537,6 +577,7 @@ export class AtlasThreeWorldTerrain {
       disposeChunkNode: (n) => s.disposeChunkNode(n),
       disposeChunkMaterial: (n) => s.disposeChunkMaterial(n),
       enhanceMaterial: enhanceWorldTerrainMaterial,
+      contourLinesUniform: s.contourLinesUniform,
       syncFallbackMasks: () => s.syncFallbackMasks(),
       dirtyChunkInvalidations: s.dirtyChunkInvalidations,
       get dirtyRemeshCount() { return s.dirtyRemeshCount; }, set dirtyRemeshCount(v) { s.dirtyRemeshCount = v; },
@@ -553,7 +594,8 @@ export class AtlasThreeWorldTerrain {
   getStats(): AtlasThreeWorldTerrainStats {
     return buildTerrainStats(
       this.chunks, this.lastPlan, this.lastActiveRegionIds, this.catalog, this.source,
-      this.incrementalSyncCount, this.dirtyRemeshCount, this.tileCache,
+      this.incrementalSyncCount, this.dirtyRemeshCount,
+      this.chunkDisposeCount, this.liveInPlaceUpdateCount, this.tileCache,
     );
   }
 
@@ -561,6 +603,7 @@ export class AtlasThreeWorldTerrain {
   dispose(): void { disposeTerrain(this.createLifecycleContext()); }
 
   private disposeChunkNode(node: TerrainChunkNode): void {
+    this.chunkDisposeCount += 1;
     this.rootGroup.remove(node.mesh);
     node.geometry.dispose();
     this.disposeChunkMaterial(node);

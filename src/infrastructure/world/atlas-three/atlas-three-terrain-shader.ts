@@ -25,7 +25,10 @@ import {
   terraConaMapX,
   terraConaMapZ,
 } from '../../../domains/world/terra-cona';
-import { buildSolavisTerrainScreeGlsl } from '../../solavis-engine';
+import {
+  buildSolavisTerrainContourGlsl,
+  buildSolavisTerrainScreeGlsl,
+} from '../../solavis-engine';
 import {
   FALLBACK_HEIGHT_TOLERANCE,
   HEIGHT_TEX_MAX,
@@ -49,10 +52,12 @@ export function enhanceWorldTerrainMaterial(
   fallbackMask?: TerrainFallbackMask,
   presetId: AtlasGraphicsPresetId = 'balanced',
   terraCona?: TerraConaTerrainUniforms,
+  contourLinesUniform?: { value: number },
 ): THREE.MeshStandardMaterial {
   const mat = base.clone();
   mat.vertexColors = true;
   const enableDetailShader = resolveAtlasMaterialQualityTier(presetId).enableTerrainDetailShader;
+  const effectiveContourUniform = contourLinesUniform ?? { value: 0 };
   if (terraCona) {
     // Clear inherited base grass maps so Terra Cona binds its own multi-layer PBR albedo,
     // normal & roughness uniforms cleanly within the 16-unit WebGL2 fragment sampler budget
@@ -67,10 +72,8 @@ export function enhanceWorldTerrainMaterial(
   }
   mat.roughness = 0.88;
   mat.metalness = 0.0;
-  if (!enableDetailShader && !fallbackMask && !terraCona) {
-    return mat;
-  }
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uContourLines = effectiveContourUniform;
     if (terraCona) {
       shader.uniforms.uTerraConaActive = terraCona.active;
       shader.uniforms.uTerraConaSpan = terraCona.span;
@@ -136,6 +139,7 @@ vAtlasVertColor = vec3(1.0);
         .replace(
           '#include <common>',
           `#include <common>
+uniform float uContourLines;
 varying vec3 vAtlasWorldPos;
 varying vec3 vAtlasWorldNormal;
 varying vec3 vAtlasVertColor;
@@ -197,7 +201,8 @@ vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
   vec3 sz = texture2D(tex, wpos.xy * freq).rgb;
   return sx * w.x + sy * w.y + sz * w.z;
 }
-${buildSolavisTerrainScreeGlsl()}`,
+${buildSolavisTerrainScreeGlsl()}
+${buildSolavisTerrainContourGlsl()}`,
         )
         .replace(
           '#include <color_fragment>',
@@ -414,6 +419,8 @@ ${buildSolavisTerrainScreeGlsl()}`,
     diffuseColor.rgb *= clamp(1.0 + grain, 0.74, 1.24);
   }
   }` : ''}
+  float contourRawFw = fwidth(wy);
+  diffuseColor.rgb = solavisApplyTerrainContours(diffuseColor.rgb, wy, contourRawFw, uContourLines);
 }`,
         )
         .replace(
@@ -518,7 +525,7 @@ ${enableDetailShader && terraCona ? `{
   }
 }` : ''}`,
         );
-    } else if (fallbackMask) {
+    } else {
       shader.vertexShader = shader.vertexShader
         .replace(
           '#include <common>',
@@ -532,11 +539,21 @@ vec4 atlasWp = modelMatrix * vec4(transformed, 1.0);
 vAtlasWorldPos = atlasWp.xyz;`,
         );
 
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <common>',
-        `#include <common>
-varying vec3 vAtlasWorldPos;`,
-      );
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+uniform float uContourLines;
+varying vec3 vAtlasWorldPos;
+${buildSolavisTerrainContourGlsl()}`,
+        )
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+float wyC = vAtlasWorldPos.y;
+float contourRawFwL = fwidth(wyC);
+diffuseColor.rgb = solavisApplyTerrainContours(diffuseColor.rgb, wyC, contourRawFwL, uContourLines);`,
+        );
     }
     if (fallbackMask) {
       shader.uniforms.atlasFallbackCount = fallbackMask.count;
@@ -591,7 +608,7 @@ if (all(greaterThan(atlasFallbackHeightBounds.zw, vec2(0.0)))) {
     }
   };
   mat.customProgramCacheKey = () =>
-    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v24`;
+    `${enableDetailShader ? 'atlas-world-terrain-triscale' : 'atlas-world-terrain-lite'}${fallbackMask ? '-masked' : ''}${terraCona ? '-tc' : ''}-v25`;
   mat.needsUpdate = true;
   return mat;
 }

@@ -58,7 +58,7 @@ const terrainShader = fs.readFileSync(
 const customSamplers = terrainShader.match(/uniform\s+sampler2D\s+\w+\s*;/g) ?? [];
 assert.equal(customSamplers.length, 10, `expected 9 Terra Cona + 1 fallback sampler2D, got ${customSamplers.length}`);
 assert.ok(terrainShader.includes('uTerraConaCityGroundTint'), 'terrain shader must bind uTerraConaCityGroundTint');
-assert.ok(terrainShader.includes('-v24'), 'terrain shader cache key must be -v24');
+assert.ok(terrainShader.includes('-v25'), 'terrain shader cache key must be -v25');
 
 // 2) Bundle modules
 const cacheDir = path.join(root, 'node_modules/.cache/atlas-city-ground-s1-test');

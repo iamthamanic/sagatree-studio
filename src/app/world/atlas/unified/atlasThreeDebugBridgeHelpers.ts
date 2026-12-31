@@ -86,6 +86,8 @@ export function buildAtlasHeightfieldSummary(
       fingerprint: heightfieldContentFingerprint(null),
       dirtyRemeshCount: terrainStats?.dirtyRemeshCount ?? 0,
       chunkCount: terrainStats?.chunkCount ?? 0,
+      chunkDisposeCount: terrainStats?.chunkDisposeCount ?? 0,
+      liveInPlaceUpdateCount: terrainStats?.liveInPlaceUpdateCount ?? 0,
     };
   }
   let nonZeroHeights = 0;
@@ -122,6 +124,8 @@ export function buildAtlasHeightfieldSummary(
     fingerprint: heightfieldContentFingerprint(hf),
     dirtyRemeshCount: terrainStats?.dirtyRemeshCount ?? 0,
     chunkCount: terrainStats?.chunkCount ?? 0,
+    chunkDisposeCount: terrainStats?.chunkDisposeCount ?? 0,
+    liveInPlaceUpdateCount: terrainStats?.liveInPlaceUpdateCount ?? 0,
   };
 }
 

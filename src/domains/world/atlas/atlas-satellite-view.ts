@@ -7,6 +7,7 @@
  * Governs calibrated ground-span presets (1000m / 200m / 30m), top-down fog/water/shadow/grid
  * render profiles over the SAME canonical 3D world scene, and cross-mode feature/AuthZ parity.
  */
+import { ATLAS_HEIGHT_MAX } from './atlas-heightfield';
 import type { AtlasMapScale } from './atlas-map-pins';
 
 export type AtlasSatelliteCameraMode = 'ortho-topdown' | 'diorama-oblique' | 'perspective';
@@ -182,11 +183,11 @@ export function resolveAtlasSatelliteRenderProfile(
   const shadowHalf = clampNumber(rawShadowHalf, 1.4, shadowCap);
   const sunDist = isTopDown
     ? Math.max(18, shadowHalf * 2.1, maxElev * 3 + 40)
-    : Math.max(12, shadowHalf * 2.1);
+    : Math.max(12, shadowHalf * 2.1, maxElev * 2.6 + 40);
   const shadowNear = Math.max(0.5, sunDist * 0.08);
   const shadowFar = isTopDown
     ? Math.max(80, sunDist * 3.2 + maxElev * 2)
-    : Math.max(40, sunDist * 3.0);
+    : Math.max(40, sunDist * 3.0 + maxElev * 2);
   const shadowNormalBias = clampNumber(shadowHalf * 0.0007, 0.002, 0.028);
 
   const baseGridY = input.mapScale === 'world' ? 2.2 : 0.72;
@@ -194,7 +195,7 @@ export function resolveAtlasSatelliteRenderProfile(
   const rawGridY = isTopDown
     ? Math.max(baseGridY, focusElev + focusClearance, maxElev + 0.65)
     : Math.max(baseGridY, focusElev + (input.mapScale === 'world' ? 0.6 : 0.35));
-  const gridElevationY = clampNumber(rawGridY, baseGridY, 120);
+  const gridElevationY = clampNumber(rawGridY, baseGridY, ATLAS_HEIGHT_MAX + 5);
 
   return {
     isTopDown,
