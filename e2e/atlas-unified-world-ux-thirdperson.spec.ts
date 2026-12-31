@@ -15,6 +15,7 @@ test.describe.serial('Atlas Unified World, UX Overhaul & Third-Person Walk', () 
   test('captures & verifies Dornell, Kapontano->Stadtplan, Moraport, Spaziergang, Top-Bar & Werkzeuge (Dark & Light)', async ({
     page,
   }, testInfo) => {
+    const captureAllShots = !process.env.CI;
     await page.setViewportSize({ width: 1440, height: 900 });
     const consoleErrors: string[] = [];
     const badResponses: string[] = [];
@@ -53,7 +54,7 @@ test.describe.serial('Atlas Unified World, UX Overhaul & Third-Person Walk', () 
         timeout: 60_000,
       })
       .toBe('16-dornell');
-    await page.waitForTimeout(2200);
+    await page.waitForTimeout(800);
     await page.screenshot({ path: testInfo.outputPath('01-dornell-3d-overview-dark.png'), animations: 'disabled', timeout: 90_000 });
 
     await page.evaluate(() => {
@@ -61,8 +62,10 @@ test.describe.serial('Atlas Unified World, UX Overhaul & Third-Person Walk', () 
       if (!st) return;
       window.__sagatreeAtlas?.setView({ x: st.camera.x, z: st.camera.z + 6, span: 14, pitchRad: 0.36, yawRad: 0.35 }, false);
     });
-    await page.waitForTimeout(1800);
-    await page.screenshot({ path: testInfo.outputPath('02-dornell-3d-street-dark.png'), animations: 'disabled', timeout: 90_000 });
+    await page.waitForTimeout(600);
+    if (captureAllShots) {
+      await page.screenshot({ path: testInfo.outputPath('02-dornell-3d-street-dark.png'), animations: 'disabled', timeout: 90_000 });
+    }
 
     // 3) Third-Person `Spaziergang` directly on Dornell street
     await page.locator('[data-atlas-camera-mode="third-person"]').first().click();
@@ -111,8 +114,11 @@ test.describe.serial('Atlas Unified World, UX Overhaul & Third-Person Walk', () 
       await page.keyboard.up('ShiftLeft');
     }
     expect(movedDist, `WASD walk must move actor cleanly (moved ${movedDist.toFixed(2)} wu)`).toBeGreaterThan(0.5);
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: testInfo.outputPath('04-dornell-spaziergang-walked.png'), animations: 'disabled', timeout: 90_000 });
+    if (captureAllShots) {
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)));
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: testInfo.outputPath('04-dornell-spaziergang-walked.png'), animations: 'disabled', timeout: 90_000 });
+    }
 
     await page.keyboard.press('Escape');
     await expect(page.locator('[data-atlas-third-person-hud]')).toHaveCount(0);
@@ -121,7 +127,9 @@ test.describe.serial('Atlas Unified World, UX Overhaul & Third-Person Walk', () 
     await page.getByRole('button', { name: 'Werkzeuge', exact: true }).click({ timeout: 30_000 });
     await expect(page.locator('[data-atlas-drawer-sticky-header]').first()).toBeVisible();
     await page.waitForTimeout(500);
-    await page.screenshot({ path: testInfo.outputPath('05-topbar-werkzeuge-dark.png'), animations: 'disabled', timeout: 90_000 });
+    if (captureAllShots) {
+      await page.screenshot({ path: testInfo.outputPath('05-topbar-werkzeuge-dark.png'), animations: 'disabled', timeout: 90_000 });
+    }
 
     // Toggle Light Theme (`Warmes Papier`) deterministically (matches atlas-tools-drawer-ux.spec.ts)
     const setThemeMode = async (mode: 'dark' | 'light') => {
@@ -130,7 +138,7 @@ test.describe.serial('Atlas Unified World, UX Overhaul & Third-Person Walk', () 
         document.documentElement.classList.remove('dark', 'light');
         document.documentElement.classList.add(m);
       }, mode);
-      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)));
     };
     await setThemeMode('light');
     await page.waitForTimeout(400);
@@ -145,8 +153,10 @@ test.describe.serial('Atlas Unified World, UX Overhaul & Third-Person Walk', () 
         timeout: 45_000,
       })
       .toBe('fon-moraport');
-    await page.waitForTimeout(1500);
-    await page.screenshot({ path: testInfo.outputPath('07-moraport-clean-layout.png'), animations: 'disabled', timeout: 90_000 });
+    await page.waitForTimeout(500);
+    if (captureAllShots) {
+      await page.screenshot({ path: testInfo.outputPath('07-moraport-clean-layout.png'), animations: 'disabled', timeout: 90_000 });
+    }
 
     // 6) Kapontano -> click `Stadtplan` -> auto-detects `18-kapontano` in Split!
     await page.evaluate(() => window.__sagatreeAtlas?.focusTerraConaBlueprintPlace('18-kapontano', 80));
@@ -155,13 +165,15 @@ test.describe.serial('Atlas Unified World, UX Overhaul & Third-Person Walk', () 
         timeout: 45_000,
       })
       .toBe('18-kapontano');
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(400);
     await page.locator('[data-atlas-city-blueprint-toggle]').first().click();
     const bp2d = page.locator('[data-city-blueprint-canvas]').first();
     await expect(bp2d).toBeVisible({ timeout: 25_000 });
     await expect(bp2d).toHaveAttribute('data-city-blueprint-slug', '18-kapontano', { timeout: 20_000 });
-    await page.waitForTimeout(800);
-    await page.screenshot({ path: testInfo.outputPath('08-kapontano-auto-stadtplan-split.png'), animations: 'disabled', timeout: 90_000 });
+    if (captureAllShots) {
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: testInfo.outputPath('08-kapontano-auto-stadtplan-split.png'), animations: 'disabled', timeout: 90_000 });
+    }
 
     expect(showcaseRequests, 'Zero showcase/ GLB requests allowed (#1552)').toEqual([]);
     expect(badResponses, `HTTP >=400 responses: ${badResponses.join('; ')}`).toEqual([]);
