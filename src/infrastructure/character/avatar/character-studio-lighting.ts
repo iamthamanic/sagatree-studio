@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 import type { AvatarLightingModeId } from '../../../domains/character/avatar';
-import { SolavisSceneIblCache } from '../../solavis-engine';
+import { SolavisSceneIblCache, type SolavisQualityTier } from '../../solavis-engine';
 import type { MtoonStyleLights } from './mtoon-style-applier';
 
 interface StudioIblPalette {
@@ -23,43 +23,43 @@ interface StudioIblPalette {
 
 const STUDIO_IBL_PALETTES: Readonly<Record<AvatarLightingModeId, StudioIblPalette>> = {
   daylight: {
-    domeTop: '#243044',
-    domeBottom: '#101620',
+    domeTop: '#2D3D56',
+    domeBottom: '#121A28',
     keyColor: '#FFF9F0',
-    keyMult: 2.35,
+    keyMult: 2.55,
     fillColor: '#CFE2FF',
-    fillMult: 1.25,
+    fillMult: 1.38,
     rimColor: '#B8DEFF',
-    rimMult: 1.85,
+    rimMult: 2.05,
     catchColor: '#FFFFFF',
-    catchMult: 3.8,
-    envIntensity: 0.78,
+    catchMult: 4.1,
+    envIntensity: 1.05,
   },
   tavern: {
     domeTop: '#2A1D13',
     domeBottom: '#0E0906',
     keyColor: '#FFD29A',
-    keyMult: 2.3,
-    fillColor: '#8A5634',
-    fillMult: 1.05,
+    keyMult: 2.45,
+    fillColor: '#9C633B',
+    fillMult: 1.15,
     rimColor: '#F59E0B',
-    rimMult: 2.1,
+    rimMult: 2.25,
     catchColor: '#FFE4BA',
-    catchMult: 3.4,
-    envIntensity: 0.65,
+    catchMult: 3.6,
+    envIntensity: 0.88,
   },
   cyberpunk_neon: {
     domeTop: '#161136',
     domeBottom: '#070616',
     keyColor: '#44EEFF',
-    keyMult: 2.4,
+    keyMult: 2.55,
     fillColor: '#FF4D8D',
-    fillMult: 1.65,
+    fillMult: 1.75,
     rimColor: '#C084FC',
-    rimMult: 2.45,
+    rimMult: 2.55,
     catchColor: '#B8F7FF',
-    catchMult: 4.0,
-    envIntensity: 0.85,
+    catchMult: 4.2,
+    envIntensity: 1.05,
   },
 };
 
@@ -187,9 +187,10 @@ function createContactShadowTexture(): THREE.CanvasTexture | null {
 export function createStudioFloorAndRing(scene: THREE.Scene): {
   floorMaterial: THREE.MeshStandardMaterial;
   floorRingMaterial: THREE.MeshBasicMaterial;
+  contactShadowMaterial?: THREE.MeshBasicMaterial;
 } {
   const floorMaterial = new THREE.MeshStandardMaterial({
-    color: '#111C2E',
+    color: '#101A2C',
     roughness: 0.82,
     metalness: 0.12,
     envMapIntensity: 0.35,
@@ -200,15 +201,16 @@ export function createStudioFloorAndRing(scene: THREE.Scene): {
   floor.receiveShadow = true;
   scene.add(floor);
 
+  let contactShadowMaterial: THREE.MeshBasicMaterial | undefined;
   const shadowTex = createContactShadowTexture();
   if (shadowTex) {
-    const contactMat = new THREE.MeshBasicMaterial({
+    contactShadowMaterial = new THREE.MeshBasicMaterial({
       map: shadowTex,
       transparent: true,
-      opacity: 0.48,
+      opacity: 0.52,
       depthWrite: false,
     });
-    const contactShadow = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.78), contactMat);
+    const contactShadow = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.78), contactShadowMaterial);
     contactShadow.name = 'studio-contact-shadow';
     contactShadow.rotation.x = -Math.PI / 2;
     contactShadow.position.y = 0.003;
@@ -217,7 +219,7 @@ export function createStudioFloorAndRing(scene: THREE.Scene): {
   }
 
   const floorRingMaterial = new THREE.MeshBasicMaterial({
-    color: '#3B82F6',
+    color: '#097D92',
     transparent: true,
     opacity: 0.28,
     side: THREE.DoubleSide,
@@ -228,20 +230,26 @@ export function createStudioFloorAndRing(scene: THREE.Scene): {
   ring.position.y = 0.006;
   scene.add(ring);
 
-  return { floorMaterial, floorRingMaterial };
+  return { floorMaterial, floorRingMaterial, contactShadowMaterial };
 }
 
 export function applyStudioLightingRig(args: {
   mode: AvatarLightingModeId;
+  themeMode?: 'dark' | 'light';
+  qualityTier?: SolavisQualityTier;
   scene: THREE.Scene;
   renderer: THREE.WebGLRenderer;
   styleLights: MtoonStyleLights;
   iblManager?: StudioEnvironmentIblManager;
   floorMaterial?: THREE.MeshStandardMaterial;
   floorRingMaterial?: THREE.MeshBasicMaterial;
+  contactShadowMaterial?: THREE.MeshBasicMaterial;
   bgColorScratch: THREE.Color;
   fogScratch: THREE.Fog;
 }): void {
+  const isLite = args.qualityTier === 'lite';
+  const isLightTheme = args.themeMode === 'light';
+  const envMult = isLite ? 0.74 : 1.0;
   const applyBgAndFog = (hex: string, near: number, far: number) => {
     args.bgColorScratch.set(hex);
     args.scene.background = args.bgColorScratch;
@@ -254,57 +262,81 @@ export function applyStudioLightingRig(args: {
     applyBgAndFog('#19110B', 7, 22);
     args.styleLights.hemisphere.color.set('#E2B57B');
     args.styleLights.hemisphere.groundColor.set('#2B190E');
-    args.styleLights.hemisphere.intensity = 0.48;
+    args.styleLights.hemisphere.intensity = 0.52;
     args.styleLights.key.color.set('#FFBA70');
-    args.styleLights.key.intensity = 1.85;
-    args.styleLights.key.position.set(2.4, 3.1, 2.2);
-    args.styleLights.fill.color.set('#8C5D3D');
-    args.styleLights.fill.intensity = 0.55;
-    args.styleLights.fill.position.set(-2.4, 2.1, 2.2);
+    args.styleLights.key.intensity = 1.92;
+    args.styleLights.key.position.set(2.2, 3.2, 2.8);
+    args.styleLights.fill.color.set('#966341');
+    args.styleLights.fill.intensity = 0.62;
+    args.styleLights.fill.position.set(-2.5, 2.1, 2.4);
     args.styleLights.rim.color.set('#F59E0B');
-    args.styleLights.rim.intensity = 1.2;
-    args.styleLights.rim.position.set(-2.2, 2.6, -3.2);
+    args.styleLights.rim.intensity = 1.32;
+    args.styleLights.rim.position.set(-2.0, 2.7, -3.2);
     args.floorMaterial?.color.set('#1F150E');
     args.floorRingMaterial?.color.set('#DBA038');
-    args.renderer.toneMappingExposure = 1.02;
-    args.iblManager?.apply(args.scene, 'tavern', STUDIO_IBL_PALETTES.tavern.envIntensity);
+    if (args.contactShadowMaterial) args.contactShadowMaterial.opacity = 0.56;
+    args.renderer.toneMappingExposure = 1.08;
+    args.iblManager?.apply(args.scene, 'tavern', STUDIO_IBL_PALETTES.tavern.envIntensity * envMult);
     return;
   }
   if (args.mode === 'cyberpunk_neon') {
     applyBgAndFog('#070614', 6, 20);
     args.styleLights.hemisphere.color.set('#4338CA');
     args.styleLights.hemisphere.groundColor.set('#180828');
-    args.styleLights.hemisphere.intensity = 0.55;
+    args.styleLights.hemisphere.intensity = 0.58;
     args.styleLights.key.color.set('#22D3EE');
-    args.styleLights.key.intensity = 1.8;
-    args.styleLights.key.position.set(-2.6, 2.8, 2.5);
+    args.styleLights.key.intensity = 1.88;
+    args.styleLights.key.position.set(-2.4, 3.0, 2.8);
     args.styleLights.fill.color.set('#F43F5E');
-    args.styleLights.fill.intensity = 0.95;
-    args.styleLights.fill.position.set(2.4, 2.1, 2.2);
+    args.styleLights.fill.intensity = 0.98;
+    args.styleLights.fill.position.set(2.5, 2.1, 2.4);
     args.styleLights.rim.color.set('#E879F9');
-    args.styleLights.rim.intensity = 1.75;
+    args.styleLights.rim.intensity = 1.82;
     args.styleLights.rim.position.set(2.2, 2.6, -3.2);
     args.floorMaterial?.color.set('#0B0A1F');
     args.floorRingMaterial?.color.set('#22D3EE');
-    args.renderer.toneMappingExposure = 1.08;
-    args.iblManager?.apply(args.scene, 'cyberpunk_neon', STUDIO_IBL_PALETTES.cyberpunk_neon.envIntensity);
+    if (args.contactShadowMaterial) args.contactShadowMaterial.opacity = 0.58;
+    args.renderer.toneMappingExposure = 1.12;
+    args.iblManager?.apply(args.scene, 'cyberpunk_neon', STUDIO_IBL_PALETTES.cyberpunk_neon.envIntensity * envMult);
     return;
   }
-  applyBgAndFog('#0B1322', 8, 24);
+  if (isLightTheme) {
+    applyBgAndFog('#ECE8DF', 9, 26);
+    args.styleLights.hemisphere.color.set('#FAF6EE');
+    args.styleLights.hemisphere.groundColor.set('#CFC6B6');
+    args.styleLights.hemisphere.intensity = 0.62;
+    args.styleLights.key.color.set('#FFF6EA');
+    args.styleLights.key.intensity = 1.52;
+    args.styleLights.key.position.set(2.2, 3.2, 3.4);
+    args.styleLights.fill.color.set('#C8D9EE');
+    args.styleLights.fill.intensity = 0.72;
+    args.styleLights.fill.position.set(-2.5, 2.1, 2.7);
+    args.styleLights.rim.color.set('#FFF4DF');
+    args.styleLights.rim.intensity = 0.84;
+    args.styleLights.rim.position.set(-2.0, 2.7, -3.2);
+    args.floorMaterial?.color.set('#E2DDD1');
+    args.floorRingMaterial?.color.set('#0A7385');
+    if (args.contactShadowMaterial) args.contactShadowMaterial.opacity = 0.36;
+    args.renderer.toneMappingExposure = 1.04;
+    args.iblManager?.apply(args.scene, 'daylight', STUDIO_IBL_PALETTES.daylight.envIntensity * (isLite ? 0.68 : 0.78));
+    return;
+  }
+  applyBgAndFog('#0A1120', 8, 24);
   args.styleLights.hemisphere.color.set('#E8F0FA');
-  args.styleLights.hemisphere.groundColor.set('#222A38');
-  args.styleLights.hemisphere.intensity = 0.78;
+  args.styleLights.hemisphere.groundColor.set('#1C2434');
+  args.styleLights.hemisphere.intensity = 0.82;
   args.styleLights.key.color.set('#FFF5E8');
-  args.styleLights.key.intensity = 1.62;
-  args.styleLights.key.position.set(1.9, 2.7, 4.2);
-  args.styleLights.fill.color.set('#C2D6EE');
-  args.styleLights.fill.intensity = 0.86;
-  args.styleLights.fill.position.set(-2.3, 2.0, 2.8);
-  args.styleLights.rim.color.set('#C8E4FF');
-  args.styleLights.rim.intensity = 0.95;
-  args.styleLights.rim.position.set(-1.9, 2.7, -3.2);
-  args.floorMaterial?.color.set('#10192A');
+  args.styleLights.key.intensity = 1.82;
+  args.styleLights.key.position.set(2.2, 3.2, 3.4);
+  args.styleLights.fill.color.set('#C2D8F2');
+  args.styleLights.fill.intensity = 0.88;
+  args.styleLights.fill.position.set(-2.5, 2.1, 2.7);
+  args.styleLights.rim.color.set('#CBE6FF');
+  args.styleLights.rim.intensity = 1.15;
+  args.styleLights.rim.position.set(-2.0, 2.7, -3.2);
+  args.floorMaterial?.color.set('#101A2C');
   args.floorRingMaterial?.color.set('#097D92');
-  args.renderer.toneMappingExposure = 1.0;
-  args.iblManager?.apply(args.scene, 'daylight', STUDIO_IBL_PALETTES.daylight.envIntensity);
+  if (args.contactShadowMaterial) args.contactShadowMaterial.opacity = 0.52;
+  args.renderer.toneMappingExposure = 1.10;
+  args.iblManager?.apply(args.scene, 'daylight', STUDIO_IBL_PALETTES.daylight.envIntensity * envMult);
 }

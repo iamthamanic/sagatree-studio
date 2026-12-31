@@ -392,3 +392,11 @@ export {
   type SolavisZonePreviewLot,
   type SolavisZonePropPreviewSpec,
 } from './world-zone-prop-preview';
+
+export {
+  applySolavisShowcaseMaterials,
+  disposeSolavisShowcaseMaterialResources,
+  restoreSolavisShowcaseMaterials,
+  type SolavisShowcaseMaterialOptions,
+  type SolavisShowcaseSurfaceKind,
+} from './showcase-materials';

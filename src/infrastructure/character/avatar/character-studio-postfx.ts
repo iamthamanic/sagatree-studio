@@ -92,6 +92,7 @@ export class CharacterStudioPostFx implements LookPostFxController {
     readonly camera: THREE.Camera;
     readonly mode: AvatarLightingModeId;
     readonly prefersReducedMotion: boolean;
+    readonly qualityAllowsPostFx?: boolean;
     readonly width: number;
     readonly height: number;
   }): void {
@@ -101,6 +102,7 @@ export class CharacterStudioPostFx implements LookPostFxController {
       !this.contextLost &&
       !this.softwareRenderer &&
       !params.prefersReducedMotion &&
+      params.qualityAllowsPostFx !== false &&
       this.explicitEnabled;
     this.pipeline.sync({
       enabled,

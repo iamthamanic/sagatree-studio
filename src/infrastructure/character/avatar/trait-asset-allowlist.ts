@@ -149,6 +149,59 @@ const VALID_VARIANTS = new Set<ModularBodyVariant>(['masculine', 'feminine', 'ne
 const ALLOWED_GLB_URL_RE =
   /^\/assets\/avatars\/(traits\/(hair|beard|eyebrows|head-props|cyberware)|wearables\/(outfits|modular\/(top|outerwear|gloves|belt|bottom|boots)))\/[a-z0-9-]+\/(masculine|feminine|neutral)\.glb$/;
 
+/**
+ * Exact 23 canonical hero modular pieces shipped at LOD0 Showcase (24-32k tris, 2K Base+Normal, 1K ORM, WebP+Meshopt).
+ * Only these `(categoryPath/id/variant)` pairs resolve under `/assets/avatars/showcase/`; all other traits,
+ * cross-worn variants, and mobile `lite` sessions stay strictly on LOD1 with zero 404 probes.
+ */
+export const SHOWCASE_HERO_MODULAR_PATHS: ReadonlySet<string> = new Set([
+  // Mira Kelisan (feminine, 6 pieces)
+  'traits/hair/mira-hair/feminine.glb',
+  'wearables/modular/top/mira-corset-top/feminine.glb',
+  'wearables/modular/outerwear/mira-petrol-coat/feminine.glb',
+  'wearables/modular/belt/mira-belt/feminine.glb',
+  'wearables/modular/bottom/mira-trousers-beltless/feminine.glb',
+  'wearables/modular/boots/mira-boots/feminine.glb',
+  // Oren Vandark (masculine, 6 pieces)
+  'traits/hair/oren-hair/masculine.glb',
+  'wearables/modular/top/oren-shirt/masculine.glb',
+  'wearables/modular/outerwear/oren-brigandine/masculine.glb',
+  'wearables/modular/gloves/oren-gloves/masculine.glb',
+  'wearables/modular/bottom/oren-trousers/masculine.glb',
+  'wearables/modular/boots/oren-boots/masculine.glb',
+  // Brenna Steelsong (feminine, 5 pieces)
+  'traits/hair/brenna-hair/feminine.glb',
+  'wearables/modular/top/brenna-doublet/feminine.glb',
+  'wearables/modular/outerwear/brenna-chestplate/feminine.glb',
+  'wearables/modular/bottom/brenna-trousers/feminine.glb',
+  'wearables/modular/boots/brenna-boots/feminine.glb',
+  // Selino Drae (masculine, 6 pieces)
+  'traits/hair/selino-hair/masculine.glb',
+  'wearables/modular/top/selino-tunic/masculine.glb',
+  'wearables/modular/outerwear/selino-coat/masculine.glb',
+  'wearables/modular/belt/selino-sash/masculine.glb',
+  'wearables/modular/bottom/selino-trousers/masculine.glb',
+  'wearables/modular/boots/selino-boots/masculine.glb',
+]);
+
+export function resolveModularShowcaseGlbUrl(
+  baseLod1Url: string,
+  qualityTier: 'high' | 'balanced' | 'lite',
+): string {
+  if (qualityTier === 'lite') return baseLod1Url;
+  const prefix = '/assets/avatars/';
+  if (!baseLod1Url.startsWith(prefix)) return baseLod1Url;
+  const rel = baseLod1Url.slice(prefix.length);
+  if (!SHOWCASE_HERO_MODULAR_PATHS.has(rel)) return baseLod1Url;
+  return `${prefix}showcase/${rel}`;
+}
+
+export function isShowcaseModularGlbUrl(url: string): boolean {
+  const prefix = '/assets/avatars/showcase/';
+  if (!url.startsWith(prefix)) return false;
+  return SHOWCASE_HERO_MODULAR_PATHS.has(url.slice(prefix.length));
+}
+
 const NON_ARMOR_CATEGORIES = new Set([
   'weapon',
   'consumable',

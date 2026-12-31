@@ -61,7 +61,7 @@ export function drawSkinRoughnessMap(
     const px = i % PBR_SKIN_SIZE;
     const py = Math.floor(i / PBR_SKIN_SIZE);
     const grain = (hash2D(px * 0.5, py * 0.5) - 0.5) * 0.04;
-    const v = Math.max(0, Math.min(255, Math.round((0.63 + grain) * 255)));
+    const v = Math.max(0, Math.min(255, Math.round((0.66 + grain) * 255)));
     const p = i * 4;
     d[p] = v;
     d[p + 1] = v;
@@ -78,24 +78,25 @@ export function drawSkinRoughnessMap(
       const fy = Math.floor(fIdx / PBR_FACE_SIZE) / PBR_FACE_SIZE;
       const feather = uvFeather[i] / 255;
 
-      let r = 0.62;
+      // Calibrated cheek roughness (0.58) vs T-zone forehead/nose (0.45) vs eyelids/lips (0.35-0.36).
+      let r = 0.58;
       const dxMid = Math.abs(fx - 0.5);
       const fhMask = smoothstep01(1 - dxMid / 0.24) * smoothstep01(1 - Math.abs(fy - 0.29) / 0.14);
       const noseMask = smoothstep01(1 - dxMid / 0.075) * smoothstep01(1 - Math.abs(fy - 0.50) / 0.14);
-      const tZone = Math.max(fhMask * 0.72, noseMask * 0.9);
-      r = r * (1 - tZone) + 0.43 * tZone;
+      const tZone = Math.max(fhMask * 0.78, noseMask * 0.92);
+      r = r * (1 - tZone) + 0.45 * tZone;
 
       for (const side of [-1, 1]) {
         const edx = (fx - (0.5 + side * 0.132)) / 0.075;
         const edy = (fy - 0.432) / 0.045;
         const eyeMask = smoothstep01(1 - Math.sqrt(edx * edx + edy * edy));
-        r = r * (1 - eyeMask) + 0.34 * eyeMask;
+        r = r * (1 - eyeMask) + 0.36 * eyeMask;
       }
 
       const ldx = (fx - 0.5) / 0.12;
       const ldy = (fy - 0.67) / 0.045;
       const lipMask = smoothstep01(1 - Math.sqrt(ldx * ldx + ldy * ldy));
-      r = r * (1 - lipMask) + 0.34 * lipMask;
+      r = r * (1 - lipMask) + 0.35 * lipMask;
 
       const p = i * 4;
       const finalV = Math.max(0, Math.min(255, Math.round(((d[p] / 255) * (1 - feather) + r * feather) * 255)));
@@ -351,19 +352,19 @@ export function applySkinPbrToMaterials(args: {
     if (m.normalScale && args.activeNormal) {
       const mAmp = Math.max(0, Math.min(1, args.muscleIntensity ?? 0));
       const nStrength = baseline?.originalNormalMap
-        ? (args.isPbrMode ? 0.65 + mAmp * 0.25 : 0.14 + mAmp * 0.42)
-        : (args.isPbrMode ? 0.30 + mAmp * 0.30 : 0.10 + mAmp * 0.32);
+        ? (args.isPbrMode ? 0.65 + mAmp * 0.25 : 0.18 + mAmp * 0.42)
+        : (args.isPbrMode ? 0.24 + mAmp * 0.28 : 0.18 + mAmp * 0.26);
       m.normalScale.set(nStrength, nStrength);
     }
     if ('aoMapIntensity' in m && aoTex) {
       m.aoMapIntensity = baseline?.originalAoMap ? 0.72 : 0.62;
     }
     if ('sheen' in m) {
-      m.sheen = Math.max(0, (args.isPbrMode ? 0.30 : 0.20) * (1 - metallic));
+      m.sheen = Math.max(0, (args.isPbrMode ? 0.34 : 0.22) * (1 - metallic));
     }
     if ('sheenRoughness' in m) m.sheenRoughness = 0.68;
     if (m.sheenColor) m.sheenColor.copy(sheenColor);
-    if ('envMapIntensity' in m) m.envMapIntensity = args.isPbrMode ? 0.88 : 0.76;
+    if ('envMapIntensity' in m) m.envMapIntensity = args.isPbrMode ? 0.94 : 0.82;
     attachSkinSubsurfaceShader(mat);
     updateSkinSssUniforms(mat, args.baseRgb, metallic, args.isPbrMode);
 
@@ -435,9 +436,9 @@ export function applyLipPbrToMaterials(
       m.color.copy(naturalColor);
       if (m.shadeColorFactor) m.shadeColorFactor.copy(naturalColor).multiplyScalar(0.84);
       if ('metalness' in m) m.metalness = 0;
-      if ('roughness' in m) m.roughness = isPbrMode ? 0.44 : 0.60;
-      if ('clearcoat' in m) m.clearcoat = isPbrMode ? 0.08 : 0.0;
-      if ('clearcoatRoughness' in m) m.clearcoatRoughness = 0.42;
+      if ('roughness' in m) m.roughness = isPbrMode ? 0.36 : 0.44;
+      if ('clearcoat' in m) m.clearcoat = isPbrMode ? 0.14 : 0.05;
+      if ('clearcoatRoughness' in m) m.clearcoatRoughness = 0.34;
     }
     if ('envMapIntensity' in m) m.envMapIntensity = activeLipLayers.length > 0 ? 1.05 : 0.72;
     if (defineChanged) mat.needsUpdate = true;
@@ -464,8 +465,8 @@ export function applyEyePbrToMaterials(
     if ('metalness' in m) m.metalness = 0.0;
     if ('ior' in m) m.ior = 1.45;
     if ('clearcoat' in m) m.clearcoat = 1.0;
-    if ('clearcoatRoughness' in m) m.clearcoatRoughness = isPbrMode ? 0.025 : 0.032;
-    if ('envMapIntensity' in m) m.envMapIntensity = isPbrMode ? 1.4 : 1.25;
+    if ('clearcoatRoughness' in m) m.clearcoatRoughness = 0.04;
+    if ('envMapIntensity' in m) m.envMapIntensity = isPbrMode ? 1.45 : 1.32;
     if (glow > 0.01) {
       m.emissive?.set(irisHex);
       m.emissiveIntensity = glow * 1.4;

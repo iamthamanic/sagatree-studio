@@ -66,10 +66,14 @@ export function detectHasMtoonMaterials(root: THREE.Object3D): boolean {
 }
 
 function configureCharacterShadowFrustum(key: THREE.DirectionalLight, mapSize: number, bias: number): void {
-  key.shadow.mapSize.set(mapSize, mapSize);
+  if (key.shadow.mapSize.x !== mapSize || key.shadow.mapSize.y !== mapSize) {
+    key.shadow.mapSize.set(mapSize, mapSize);
+    key.shadow.map?.dispose();
+    key.shadow.map = null;
+  }
   key.shadow.bias = bias;
-  key.shadow.normalBias = 0.038;
-  key.shadow.radius = 5.5;
+  key.shadow.normalBias = 0.018;
+  key.shadow.radius = 3.5;
   key.shadow.camera.left = -1.35;
   key.shadow.camera.right = 1.35;
   key.shadow.camera.top = 2.3;
@@ -106,14 +110,20 @@ export function applyMtoonProfileToRenderer(
   renderer: THREE.WebGLRenderer,
   profile: SagaTreeMToonProfileV1 = createSagaTreeMToonProfileV1(),
   performancePreset: MtoonPerformancePreset = resolveMtoonPerformancePreset(),
+  maxPixelRatioOverride?: number,
+  shadowEnabledOverride?: boolean,
 ): void {
   const perf = profile.performance[performancePreset];
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = profile.light.exposure;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, perf.maxPixelRatio));
+  renderer.shadowMap.enabled = shadowEnabledOverride ?? renderer.shadowMap.enabled;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const dprCap =
+    typeof maxPixelRatioOverride === 'number' && Number.isFinite(maxPixelRatioOverride)
+      ? Math.min(perf.maxPixelRatio, maxPixelRatioOverride)
+      : perf.maxPixelRatio;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Math.max(0.5, dprCap)));
 }
 
 export function applyMtoonProfileToScene(
@@ -121,6 +131,7 @@ export function applyMtoonProfileToScene(
   lights: MtoonStyleLights,
   profile: SagaTreeMToonProfileV1 = createSagaTreeMToonProfileV1(),
   performancePreset: MtoonPerformancePreset = resolveMtoonPerformancePreset(),
+  shadowMapSizeOverride?: number,
 ): void {
   const perf = profile.performance[performancePreset];
   const light = profile.light;
@@ -134,7 +145,11 @@ export function applyMtoonProfileToScene(
   lights.key.color.set(light.keyColor);
   lights.key.intensity = light.keyIntensity;
   lights.key.position.set(...light.keyPosition);
-  configureCharacterShadowFrustum(lights.key, perf.shadowMapSize, light.shadowBias);
+  const shadowSize =
+    typeof shadowMapSizeOverride === 'number' && Number.isFinite(shadowMapSizeOverride)
+      ? shadowMapSizeOverride
+      : perf.shadowMapSize;
+  configureCharacterShadowFrustum(lights.key, shadowSize, -0.0003);
 
   lights.fill.color.set(light.fillColor);
   lights.fill.intensity = light.fillIntensity * perf.rimIntensityScale;
