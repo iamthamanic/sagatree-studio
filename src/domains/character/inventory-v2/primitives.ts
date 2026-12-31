@@ -31,34 +31,60 @@ export type ItemDefinitionScope = 'core' | 'world' | 'personal';
 export type InventoryItemType =
   | 'weapon'
   | 'armor'
+  | 'clothing'
   | 'shield'
   | 'tool'
   | 'consumable'
   | 'container'
   | 'misc';
 
-/** The eight named equipment positions (incl. feet / Schuhe). */
+/** The 13 canonical equipment positions (CC-11 Slice 3, matches ITEM_WEARABLE_SLOTS). */
 export type EquipmentSlot =
   | 'head'
-  | 'body'
-  | 'accessory1'
-  | 'accessory2'
+  | 'torsoInner'
+  | 'torsoOuter'
+  | 'hands'
+  | 'belt'
+  | 'legs'
+  | 'feet'
+  | 'back'
   | 'mainHand'
   | 'offHand'
-  | 'special'
-  | 'feet';
+  | 'accessory1'
+  | 'accessory2'
+  | 'special';
 
 /** Single source of truth for equipment-slot iteration order. */
 export const EQUIPMENT_SLOTS: readonly EquipmentSlot[] = [
   'head',
-  'body',
-  'accessory1',
-  'accessory2',
+  'torsoInner',
+  'torsoOuter',
+  'hands',
+  'belt',
+  'legs',
+  'feet',
+  'back',
   'mainHand',
   'offHand',
+  'accessory1',
+  'accessory2',
   'special',
-  'feet',
 ];
+
+/** Lossless legacy slot aliases migrated transparently onto canonical 13-slot keys. */
+export const LEGACY_EQUIPMENT_SLOT_MAP = {
+  body: 'torsoOuter',
+} as const satisfies Readonly<Record<string, EquipmentSlot>>;
+
+/** Resolve a canonical or legacy equipment slot key, returning null for unknown/unsafe values. */
+export function normalizeEquipmentSlot(value: unknown): EquipmentSlot | null {
+  if (typeof value !== 'string') return null;
+  if ((EQUIPMENT_SLOTS as readonly string[]).includes(value)) return value as EquipmentSlot;
+  if (Object.prototype.hasOwnProperty.call(LEGACY_EQUIPMENT_SLOT_MAP, value)) {
+    return LEGACY_EQUIPMENT_SLOT_MAP[value as keyof typeof LEGACY_EQUIPMENT_SLOT_MAP];
+  }
+  return null;
+}
 
 /** The two hand references a two-handed item occupies. */
 export const HAND_SLOTS: readonly EquipmentSlot[] = ['mainHand', 'offHand'];
@@ -74,11 +100,12 @@ export const INVENTORY_V2_SCHEMA_VERSION = 1;
 
 /**
  * Deterministic base-grid sort order by type.
- * weapon → armor → shield → tool → consumable → container → misc
+ * weapon → armor → clothing → shield → tool → consumable → container → misc
  */
 export const SORT_TYPE_ORDER: readonly InventoryItemType[] = [
   'weapon',
   'armor',
+  'clothing',
   'shield',
   'tool',
   'consumable',

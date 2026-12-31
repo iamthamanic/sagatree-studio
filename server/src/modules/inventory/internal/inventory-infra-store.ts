@@ -12,6 +12,7 @@
 import { randomUUID } from 'node:crypto';
 import type { HostDatabase } from '../../../persistence/open-database.ts';
 import {
+  HOST_BUILTIN_HERO_DEFINITION_IDS,
   collectDefinitionIds,
   isHostInventoryV2State,
 } from './inventory-v2-shape.ts';
@@ -189,13 +190,7 @@ function normalizeCatalogOrigins(
 
 /** Host mirror of FE InventoryItemType — keep aligned with domains/character/inventory-v2. */
 const HOST_ITEM_TYPES = new Set([
-  'weapon',
-  'armor',
-  'shield',
-  'tool',
-  'consumable',
-  'container',
-  'misc',
+  'weapon', 'armor', 'clothing', 'shield', 'tool', 'consumable', 'container', 'misc',
 ]);
 
 function isIntegerInRange(value: unknown, min: number, max: number): boolean {
@@ -800,7 +795,8 @@ export class InventoryInfraStore {
    */
   #visibleDefinitionIds(actorId: string, ids: readonly string[]): Set<string> | null {
     const visible = new Set<string>();
-    if (ids.length === 0) return visible;
+    const dbIds = ids.filter((id) => (HOST_BUILTIN_HERO_DEFINITION_IDS.has(id) ? (visible.add(id), false) : true));
+    if (dbIds.length === 0) return visible;
     try {
       const rows = this.#db
         .prepare(
@@ -810,7 +806,7 @@ export class InventoryInfraStore {
            JOIN json_each(?) AS wanted ON wanted.value = d.id
            WHERE d.status = 'active'`,
         )
-        .all(JSON.stringify(ids)) as Array<{
+        .all(JSON.stringify(dbIds)) as Array<{
         id: unknown;
         origin: unknown;
         owner_user_id: unknown;

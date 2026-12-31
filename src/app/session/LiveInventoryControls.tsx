@@ -9,7 +9,7 @@ import { useLocale } from '../../lib/i18n';
 import { Button } from '../../shared/ui/button';
 import { Input } from '../../shared/ui/input';
 import { Label } from '../../shared/ui/label';
-import type { EquipmentSlot } from '../../domains/character/inventory-v2';
+import { EQUIPMENT_SLOTS, type EquipmentSlot } from '../../domains/character/inventory-v2';
 import type { LiveSessionAccess } from '../../domains/session/contracts/live-session-access';
 import { useLiveInventory } from './hooks/useLiveInventory';
 
@@ -123,18 +123,7 @@ export function LiveInventoryControls({
           value={slot}
           onChange={(e) => setSlot(e.target.value as EquipmentSlot)}
         >
-          {(
-            [
-              'mainHand',
-              'offHand',
-              'head',
-              'body',
-              'feet',
-              'accessory1',
-              'accessory2',
-              'special',
-            ] as const
-          ).map((s) => (
+          {EQUIPMENT_SLOTS.map((s) => (
             <option key={s} value={s}>
               {s}
             </option>

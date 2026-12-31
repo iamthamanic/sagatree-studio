@@ -13,7 +13,7 @@ import type {
   RigidEquipmentAttachOp,
   SagaTreeHumanoidAnchorId,
 } from '../../../domains/character/avatar';
-import { planRigidEquipmentAttaches } from '../../../domains/character/avatar';
+import { planRigidEquipmentAttaches, resolveBuiltinEquipmentGlbUrl } from '../../../domains/character/avatar';
 import type { AvatarRigAnalysisResult } from '../../../domains/character/avatar';
 import { parseItemModel3dAssetKey } from '../../../domains/items/model3d-assets';
 import { normalizeSafeUrl } from '../../../domains/character/use-cases/avatar-presets';
@@ -201,7 +201,8 @@ export class AvatarRigidEquipmentRuntime {
       this.cache.delete(op.assetKey);
       this.cache.set(op.assetKey, template);
     } else {
-      const url = await this.resolveUrl(op.assetKey);
+      const resolved = await this.resolveUrl(op.assetKey);
+      const url = resolved && resolved.trim() ? resolved : resolveBuiltinEquipmentGlbUrl(op.assetKey);
       if (this.disposed || generation !== this.generation || this.loadTokens.get(op.instanceId) !== token) {
         return;
       }

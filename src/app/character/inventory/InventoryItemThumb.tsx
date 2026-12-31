@@ -26,18 +26,24 @@ import typeMisc from '../../../assets/inventory/items/misc.png';
 
 const SLOT_ICONS: Record<EquipmentSlot, string> = {
   head: slotHead,
-  body: slotBody,
-  accessory1: slotAccessory1,
-  accessory2: slotAccessory2,
+  torsoInner: slotBody,
+  torsoOuter: slotBody,
+  hands: slotMainHand,
+  belt: slotSpecial,
+  legs: slotBody,
+  feet: slotFeet,
+  back: slotBody,
   mainHand: slotMainHand,
   offHand: slotOffHand,
+  accessory1: slotAccessory1,
+  accessory2: slotAccessory2,
   special: slotSpecial,
-  feet: slotFeet,
 };
 
 const TYPE_ICONS: Record<InventoryItemType, string> = {
   weapon: typeWeapon,
   armor: typeArmor,
+  clothing: typeArmor,
   shield: typeShield,
   tool: typeTool,
   consumable: typeConsumable,

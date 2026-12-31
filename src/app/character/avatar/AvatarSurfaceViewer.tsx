@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, type MutableRefObject, type RefObject } fr
 import type { CharacterAvatarDto } from '../../../domains/character/domain/character.entity';
 import type { LiveActCapabilitiesV1 } from '../../../domains/character/liveact';
 import type {
+  AvatarEquipmentVisual,
   AvatarRigAnalysisResult,
   SagaTreeFaceAnchorsManifestV1,
 } from '../../../domains/character/avatar';
@@ -56,8 +57,10 @@ interface AvatarSurfaceViewerProps {
   onFaceAnchorsCommitted?: (manifest: SagaTreeFaceAnchorsManifestV1) => void;
   /** Active species id driving `sd_species_*` morphs on canonical CC-01 master rigs. */
   speciesId?: string | null;
-  /** CC-03: Equipped armor outfit id derived from Inventory v2 `body` slot. */
+  /** CC-03: Equipped armor outfit id derived from Inventory v2 `torsoOuter` / legacy `body` slot. */
   equippedArmorOutfitId?: string | null;
+  /** CC-11 S3: Rigid socket equipment visuals projected from Inventory v2. */
+  rigidEquipmentVisuals?: readonly AvatarEquipmentVisual[];
   /** CC-03 follow-up: live GLB load/error state events from AvatarModularTraitsRuntime. */
   onModularTraitLoadState?: (event: ModularTraitLoadStateEvent) => void;
 }
@@ -95,6 +98,7 @@ export function AvatarSurfaceViewer({
   onFaceAnchorsCommitted,
   speciesId = null,
   equippedArmorOutfitId = null,
+  rigidEquipmentVisuals,
   onModularTraitLoadState,
 }: AvatarSurfaceViewerProps) {
   const [webGlAvailable, setWebGlAvailable] = useState(true);
@@ -333,6 +337,7 @@ export function AvatarSurfaceViewer({
             avatar={avatar}
             speciesId={speciesId}
             equippedArmorOutfitId={equippedArmorOutfitId}
+            rigidEquipmentVisuals={rigidEquipmentVisuals}
             onModularTraitLoadState={onModularTraitLoadState}
             canvasRef={canvasRef}
             captureApiRef={captureApiRef}
@@ -446,6 +451,7 @@ export function AvatarSurfaceViewer({
           avatar={show3d && avatar ? avatar : null}
           speciesId={speciesId}
           equippedArmorOutfitId={equippedArmorOutfitId}
+          rigidEquipmentVisuals={rigidEquipmentVisuals}
           onModularTraitLoadState={onModularTraitLoadState}
           displayName={view.displayName}
           liveAct={liveAct}

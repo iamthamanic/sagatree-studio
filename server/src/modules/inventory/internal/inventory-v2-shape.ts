@@ -77,3 +77,34 @@ export function collectDefinitionIds(state: Readonly<Record<string, unknown>>): 
   }
   return [...ids];
 }
+
+/** Canonical built-in CC-11 hero definition IDs (mirror of FE HERO_MODULAR_ITEM_DEFINITIONS). */
+export const HOST_BUILTIN_HERO_DEFINITION_IDS: ReadonlySet<string> = new Set([
+  'hero.clothing.mira-corset-top',
+  'hero.clothing.mira-petrol-coat',
+  'hero.clothing.mira-belt',
+  'hero.clothing.mira-trousers-beltless',
+  'hero.clothing.mira-trousers',
+  'hero.clothing.mira-boots',
+  'hero.clothing.oren-shirt',
+  'hero.armor.oren-brigandine',
+  'hero.clothing.oren-gloves',
+  'hero.clothing.oren-trousers',
+  'hero.clothing.oren-boots',
+  'hero.clothing.brenna-doublet',
+  'hero.armor.brenna-chestplate',
+  'hero.clothing.brenna-trousers',
+  'hero.clothing.brenna-boots',
+  'hero.clothing.selino-tunic',
+  'hero.clothing.selino-coat',
+  'hero.clothing.selino-sash',
+  'hero.clothing.selino-trousers',
+  'hero.clothing.selino-boots',
+  'hero.weapon.mira-dagger',
+  'hero.weapon.oren-shortsword',
+  'hero.weapon.brenna-runehammer',
+  'hero.special.brenna-runegauntlet',
+  'hero.accessory.selino-amulet',
+  'hero.container.selino-satchel',
+  'hero.container.traveler-backpack',
+]);

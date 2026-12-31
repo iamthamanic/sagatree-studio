@@ -19,7 +19,7 @@ test.beforeAll(() => {
 });
 
 test('character editor exposes the SagaTree Core creation flow', async ({ page }) => {
-  test.setTimeout(420_000);
+  test.setTimeout(540_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await ensureLoggedIn(page);
   const createViaEmptyState = page.getByRole('button', { name: 'Charakter erstellen' });

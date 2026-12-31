@@ -34,6 +34,7 @@ import {
   useTraitApplyController,
   type TraitGroupLoadState,
 } from './TraitCardPicker';
+import type { EquipmentSlot } from '../../../domains/character/inventory-v2';
 import { AvatarFitRangeNotice } from './AvatarFitRangeNotice';
 
 interface AvatarTraitPanelsProps {
@@ -53,6 +54,9 @@ interface AvatarTraitPanelsProps {
   omitHairSection?: boolean;
   wardrobe?: AvatarModularWardrobeV1;
   onWardrobeChange?: (next: AvatarModularWardrobeV1 | undefined) => void;
+  inventoryControlledSlots?: readonly import('../../../domains/character/avatar').ModularWardrobeSlot[];
+  hiddenEquipmentSlots?: readonly EquipmentSlot[];
+  onToggleSlotVisibility?: (slot: EquipmentSlot) => void;
   onFaceMorphChange?: (patch: Partial<Record<AvatarMorphFaceKey, number>>) => void;
   onFocusRegion?: (region: 'face' | 'full') => void;
 }
@@ -128,6 +132,9 @@ export function AvatarTraitPanels({
   omitHairSection = false,
   wardrobe,
   onWardrobeChange,
+  inventoryControlledSlots,
+  hiddenEquipmentSlots,
+  onToggleSlotVisibility,
   onFaceMorphChange,
   onFocusRegion,
 }: AvatarTraitPanelsProps) {
@@ -238,6 +245,9 @@ export function AvatarTraitPanels({
                 <AvatarModularWardrobeSection
                   wardrobe={wardrobe}
                   onChange={onWardrobeChange}
+                  inventoryControlledSlots={inventoryControlledSlots}
+                  hiddenEquipmentSlots={hiddenEquipmentSlots}
+                  onToggleSlotVisibility={onToggleSlotVisibility}
                   disabled={disabled}
                 />
               </div>
