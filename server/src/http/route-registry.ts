@@ -33,6 +33,12 @@ export {
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AuthRateLimitStore } from '../auth/index.ts';
 import { isTrustProxyEnabled } from './request-security.ts';
+import {
+  elapsedMsSince,
+  resolveOrCreateRequestId,
+  sanitizeRouteForLog,
+  type HostErrorLogger,
+} from './host-error-logger.ts';
 import { getRequestListener } from '@hono/node-server';
 import type { createHealthUseCase } from '../application/health/index.ts';
 import type { TransportUseCase } from '../application/transport/index.ts';
@@ -155,6 +161,7 @@ export type RouteRegistryDeps = {
   readonly lorekeeper?: import('../modules/lorekeeper/index.ts').LorekeeperPorts | null;
   /** Persistent SQLite rate-limit store reused by HTTP routes (#1546). */
   readonly rateLimitStore?: AuthRateLimitStore | null;
+  readonly errorLogger?: HostErrorLogger | null;
 };
 
 function applySecurityHeaders(res: ServerResponse, options: { readonly hsts: boolean; readonly noStore?: boolean }): void {
@@ -260,11 +267,19 @@ export function createRouteHandler(deps: RouteRegistryDeps) {
     userProfile: deps.userProfile,
     lorekeeper: deps.lorekeeper,
     rateLimitStore: deps.rateLimitStore,
+    errorLogger: deps.errorLogger,
   });
   const honoListener = getRequestListener(app.fetch, { overrideGlobalObjects: false });
 
   return async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     let corsOrigin: string | null = null;
+    let errorLogged = false;
+    const requestId = resolveOrCreateRequestId(req.headers['x-request-id']);
+    const startNs = process.hrtime.bigint();
+    req.headers['x-request-id'] = requestId;
+    if (!res.headersSent) {
+      res.setHeader('X-Request-Id', requestId);
+    }
     try {
       corsOrigin = corsOriginFor(req, trustedOrigins);
       let pathname: string;
@@ -287,15 +302,47 @@ export function createRouteHandler(deps: RouteRegistryDeps) {
       applySecurityHeaders(res, { hsts: enableHsts, noStore: isAuthPath });
 
       if (deps.authHandlerRef.current && isAuthPath) {
+        const logAuth5xxIfNeeded = () => {
+          if (errorLogged || res.statusCode < 500) return;
+          errorLogged = true;
+          deps.errorLogger?.logError({
+            source: 'route-registry',
+            requestId,
+            method,
+            route: sanitizeRouteForLog(pathname),
+            status: res.statusCode,
+            durationMs: elapsedMsSince(startNs),
+            error: new Error(`HTTP ${res.statusCode}`),
+          });
+        };
+        if (typeof res.once === 'function') {
+          res.once('finish', logAuth5xxIfNeeded);
+        }
         if (corsOrigin) applyCredentialedCorsHeaders(res, corsOrigin);
         await Promise.resolve(deps.authHandlerRef.current(req, res));
+        logAuth5xxIfNeeded();
         return;
       }
 
       if (corsOrigin) applyCredentialedCorsHeaders(res, corsOrigin);
       await Promise.resolve(honoListener(req, res));
-    } catch {
-      sendJson(res, 500, { error: 'internal-error' }, corsOrigin, isHttpsRequest(req));
+    } catch (err) {
+      errorLogged = true;
+      deps.errorLogger?.logError({
+        source: 'route-registry',
+        requestId,
+        method: req.method ?? 'UNKNOWN',
+        route: sanitizeRouteForLog(req.url ?? '/'),
+        status: 500,
+        durationMs: elapsedMsSince(startNs),
+        error: err,
+      });
+      try {
+        if (!res.headersSent) res.setHeader('X-Request-Id', requestId);
+        sendJson(res, 500, { error: 'internal-error', requestId }, corsOrigin, isHttpsRequest(req));
+      } catch {
+        // Response socket may already be closed or errored.
+      }
     }
   };
 }

@@ -5498,6 +5498,18 @@ function checkMobilePerformanceBudget() {
   );
 }
 
+function checkHostErrorLogsSuite() {
+  console.log('Host Error Logs (#1558): request-id, secret redaction, JSONL rotation & read-only CLI...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', '--test', 'server/src/__tests__/host-error-logs.test.ts'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 checkMpU01PlaytableShell();
 checkMpU02DiceUi();
 checkMpU03CombatUi();
@@ -5514,6 +5526,7 @@ checkSecurityGuardrailsSuite();
 checkCommentHygieneDiff();
 checkLanQrJoinAndMobileLite();
 checkMobilePerformanceBudget();
+checkHostErrorLogsSuite();
 checkCityBlueprintV1();
 checkCityBlueprintAtlas3d();
 checkAtlasBlueprint3dCityCompiler();

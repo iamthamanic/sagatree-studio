@@ -2,6 +2,11 @@
 
 Append-only chronological record. Tags: `ingest`, `decision`, `fix`, `lint`.
 
+## [2026-12-31] feat | Local Host structured error logs, request-ID & read-only CLI (#1558)
+- Updated: `server/src/http/host-error-logger.ts`, `server/src/bootstrap/{main,create-host-lifecycle,create-host}.ts`, `server/src/api/create-app.ts`, `server/src/http/route-registry.ts`, `scripts/{read-host-logs,test-gate}.mjs`, `server/src/__tests__/host-error-logs.test.ts`, `package.json`, `docs/wiki/pitfalls/ci-and-testing.md`
+- Source: branch `feat/host-structured-error-logs-1558-v2` (`#1558`)
+- Note: Added local-only JSONL structured error logging (`SAGATREE_DATA_DIR/logs/host-errors.jsonl`, `0o700`/`0o600`, `O_NOFOLLOW`, `5 MiB × 3` rotation), `X-Request-Id` propagation across Hono/route-registry/http-server error boundaries (zero `node:fs` inside `server/src/api/**`), shared linear-time `redactLogSecret()` fixing the `main.ts` `$1=[redacted]` regex bug, and read-only `npm run logs:errors` CLI with `--env-file-if-exists=.env` and `--since`/`--request`/`--limit`/`--json`/`--stack`.
+
 ## [2026-12-31] feat | Deterministic Generic Blueprint-to-3D-City Compiler (`3D-Stadt`, Slice 2)
 - Updated: `src/domains/world/city-blueprint/{city-3d-compiler,index}.ts`, `src/domains/world/terra-cona/{terra-cona-city-3d-assets,index}.ts`, `src/infrastructure/world/atlas-three/atlas-three-city-scene-{terrain,assets,runtime}.ts`, `src/infrastructure/world/atlas-three/index.ts`, `src/app/world/atlas/city-blueprint/{CityBlueprint3dCanvas,CityBlueprint3dPanel,AtlasCityBlueprintStage,CityBlueprintPanel,CityBlueprintModal,index}.tsx`, `src/app/world/atlas/unified/{UnifiedAtlas3dSurfaceControls,UnifiedAtlasEditor,atlasThreeKeyboard}.tsx`, `src/lib/i18n/locales/{de,en}/editors.ts`, `scripts/{atlas-blueprint-3d-city-compiler.self-test,test-gate}.mjs`, `e2e/atlas-blueprint-3d-city.spec.ts`, `docs/wiki/architecture/atlas-3d-stack.md`
 - Source: branch `feat/atlas-blueprint-3d-city-compiler` (follows PR `#1559` `ff701912a`)
