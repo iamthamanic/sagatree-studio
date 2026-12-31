@@ -185,13 +185,25 @@ function extractZipEntries(buf: Buffer):
       issues.push({ code: 'encrypted-zip-entry', path: rawName, message: 'Verschlüsselte ZIP-Einträge werden abgelehnt.', severity: 'error' });
       continue;
     }
-    if (!isSafeModRelativePath(rawName)) {
-      issues.push({ code: 'unsafe-path', path: rawName, message: `Unsicherer Archivpfad abgelehnt: ${rawName}`, severity: 'error' });
-      continue;
-    }
     const unixMode = (externalAttr >>> 16) & S_IFMT;
     if (unixMode === S_IFLNK) {
       issues.push({ code: 'symlink-forbidden', path: rawName, message: 'Symbolische Links sind in .stmod verboten.', severity: 'error' });
+      continue;
+    }
+    if (rawName.endsWith('/')) {
+      const dirPath = rawName.slice(0, -1);
+      if (!dirPath || !isSafeModRelativePath(dirPath)) {
+        issues.push({ code: 'unsafe-path', path: rawName, message: `Unsicherer Archivpfad abgelehnt: ${rawName}`, severity: 'error' });
+        continue;
+      }
+      if (uncompressedSize !== 0 || compressedSize !== 0) {
+        issues.push({ code: 'corrupt-zip', path: rawName, message: 'Verzeichniseintrag darf keine Dateidaten enthalten.', severity: 'error' });
+        continue;
+      }
+      continue;
+    }
+    if (!isSafeModRelativePath(rawName)) {
+      issues.push({ code: 'unsafe-path', path: rawName, message: `Unsicherer Archivpfad abgelehnt: ${rawName}`, severity: 'error' });
       continue;
     }
     if (files.has(rawName)) {
@@ -473,14 +485,16 @@ export function buildStmodZipBuffer(files: Readonly<Record<string, Uint8Array | 
   for (const [rawName, rawValue] of Object.entries(files)) {
     const nameBuf = Buffer.from(rawName, 'utf8');
     const dataBuf = typeof rawValue === 'string' ? Buffer.from(rawValue, 'utf8') : Buffer.from(rawValue);
-    const compressed = deflateRawSync(dataBuf);
+    const isDirEntry = rawName.endsWith('/') && dataBuf.byteLength === 0;
+    const method = isDirEntry ? 0 : 8;
+    const compressed = isDirEntry ? Buffer.alloc(0) : deflateRawSync(dataBuf);
     const checksum = crc32(dataBuf);
 
     const localHeader = Buffer.alloc(30);
     localHeader.writeUInt32LE(SIG_LOCAL_FILE_HEADER, 0);
     localHeader.writeUInt16LE(20, 4);
     localHeader.writeUInt16LE(0, 6);
-    localHeader.writeUInt16LE(8, 8);
+    localHeader.writeUInt16LE(method, 8);
     localHeader.writeUInt16LE(0, 10);
     localHeader.writeUInt16LE(0, 12);
     localHeader.writeUInt32LE(checksum, 14);
@@ -496,7 +510,7 @@ export function buildStmodZipBuffer(files: Readonly<Record<string, Uint8Array | 
     centralHeader.writeUInt16LE(20, 4);
     centralHeader.writeUInt16LE(20, 6);
     centralHeader.writeUInt16LE(0, 8);
-    centralHeader.writeUInt16LE(8, 10);
+    centralHeader.writeUInt16LE(method, 10);
     centralHeader.writeUInt16LE(0, 12);
     centralHeader.writeUInt16LE(0, 14);
     centralHeader.writeUInt32LE(checksum, 16);

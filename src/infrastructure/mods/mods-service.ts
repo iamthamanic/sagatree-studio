@@ -106,7 +106,6 @@ function buildFileRequestBody(file: File): { body: BodyInit; headers: Record<str
     body: file,
     headers: {
       'Content-Type': contentType,
-      'X-SagaTree-Mod-Filename': encodeURIComponent(file.name.slice(0, 180)),
     },
   };
 }

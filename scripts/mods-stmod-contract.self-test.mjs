@@ -164,6 +164,27 @@ const validZip = modsHost.buildStmodZipBuffer({
 const parsedValid = modsHost.parseAndValidateStmodBytes(validZip, { forPhase1Import: true });
 assert.equal(parsedValid.ok, true, 'valid .stmod ZIP must pass');
 
+const nestedDirZip = modsHost.buildStmodZipBuffer({
+  'manifest.json': JSON.stringify({
+    ...baseManifest,
+    entrypoints: { rules: 'data/rules.json' },
+    fileHashes: { 'data/rules.json': sha256(rulesJson) },
+  }),
+  'data/': '',
+  'data/rules.json': rulesJson,
+});
+const parsedNestedDir = modsHost.parseAndValidateStmodBytes(nestedDirZip, { forPhase1Import: true });
+assert.equal(parsedNestedDir.ok, true, 'ZIP with safe directory entry data/ must pass');
+
+const unsafeDirZip = modsHost.buildStmodZipBuffer({
+  'manifest.json': JSON.stringify(baseManifest),
+  'rules.json': rulesJson,
+  '../evil/': '',
+});
+const parsedUnsafeDir = modsHost.parseAndValidateStmodBytes(unsafeDirZip, { forPhase1Import: true });
+assert.equal(parsedUnsafeDir.ok, false, 'ZIP with unsafe traversal directory entry must fail closed');
+assert.ok(parsedUnsafeDir.preview.issues.some((i) => i.code === 'unsafe-path'));
+
 const traversalZip = modsHost.buildStmodZipBuffer({
   'manifest.json': JSON.stringify(baseManifest),
   'rules.json': rulesJson,

@@ -41,6 +41,7 @@ export function ModImportDialog({
 }: ModImportDialogProps) {
   const { t } = useLocale();
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const validationGenRef = useRef(0);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<StmodValidationPreview | null>(null);
   const [isValidating, setIsValidating] = useState(false);
@@ -49,6 +50,7 @@ export function ModImportDialog({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const reset = () => {
+    validationGenRef.current += 1;
     setSelectedFile(null);
     setPreview(null);
     setIsValidating(false);
@@ -64,21 +66,26 @@ export function ModImportDialog({
   };
 
   const inspectFile = async (file: File) => {
+    const gen = ++validationGenRef.current;
     setSelectedFile(file);
     setPreview(null);
     setErrorMessage(null);
     setIsValidating(true);
     try {
       const result = await onValidate(file);
+      if (gen !== validationGenRef.current) return;
       setPreview(result);
     } catch (err) {
+      if (gen !== validationGenRef.current) return;
       if (err instanceof ModsApiError && err.preview) {
         setPreview(err.preview);
       } else {
         setErrorMessage(t('libraryItems.mods.import.importFailed'));
       }
     } finally {
-      setIsValidating(false);
+      if (gen === validationGenRef.current) {
+        setIsValidating(false);
+      }
     }
   };
 

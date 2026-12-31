@@ -111,6 +111,7 @@ export function LookLibraryBrowser({
   const combinedError = library.error || mods.error;
   const hasAny = allItems.length > 0;
   const showResults = !isLoading && filteredItems.length > 0;
+  const filteredItemByKey = new Map(filteredItems.map((entry) => [entry.key, entry]));
   const countLabel =
     filteredItems.length === 1
       ? t('libraryItems.mods.browser.countOne', { count: filteredItems.length })
@@ -288,12 +289,14 @@ export function LookLibraryBrowser({
             storageKey={LOOK_LIBRARY_VIEW_MODE_STORAGE_KEY}
             items={filteredItems}
             getId={(item) => item.key}
-            onOpenItem={(item) => {
+            onOpenItem={(staleItem) => {
+              const item = filteredItemByKey.get(staleItem.key) ?? staleItem;
               if (item.lookRecord) onEditLook(item.lookRecord.profile.id);
             }}
             toolbarLeft={countLabel}
-            renderItem={(item) =>
-              item.installedMod ? (
+            renderItem={(staleItem) => {
+              const item = filteredItemByKey.get(staleItem.key) ?? staleItem;
+              return item.installedMod ? (
                 <ModLibraryCard
                   mod={item.installedMod}
                   canMutate={canMutate}
@@ -309,8 +312,8 @@ export function LookLibraryBrowser({
                   onDuplicate={handleDuplicate}
                   onArchive={handleArchive}
                 />
-              ) : null
-            }
+              ) : null;
+            }}
           />
         </div>
       ) : null}
