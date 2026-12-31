@@ -98,20 +98,26 @@ export function ModImportDialog({
 
   const handleConfirmImport = async () => {
     if (!selectedFile || !preview?.ok) return;
+    const gen = validationGenRef.current;
     setIsImporting(true);
     setErrorMessage(null);
     try {
       const saved = await onImport(selectedFile);
       onImported(saved);
-      handleOpenChange(false);
+      if (gen === validationGenRef.current) {
+        handleOpenChange(false);
+      }
     } catch (err) {
+      if (gen !== validationGenRef.current) return;
       if (err instanceof ModsApiError && err.preview) {
         setPreview(err.preview);
       } else {
         setErrorMessage(t('libraryItems.mods.import.importFailed'));
       }
     } finally {
-      setIsImporting(false);
+      if (gen === validationGenRef.current) {
+        setIsImporting(false);
+      }
     }
   };
 

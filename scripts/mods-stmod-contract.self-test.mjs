@@ -255,6 +255,17 @@ const parsedOverlap = modsHost.parseAndValidateStmodBytes(
 assert.equal(parsedOverlap.ok, false, 'overlapping ZIP data ranges must fail closed');
 assert.ok(parsedOverlap.preview.issues.some((i) => i.code === 'overlapping-zip-entry'));
 
+// CRC mismatch stops extraction immediately after the first invalid entry
+const crcSource = modsHost.buildStmodZipBuffer({ 'first.txt': 'hello world', 'second.txt': 'second payload' });
+const crcBuf = Buffer.from(crcSource);
+const cCd1 = crcBuf.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+const cCd2 = crcBuf.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]), cCd1 + 4);
+crcBuf.writeUInt32LE((crcBuf.readUInt32LE(cCd1 + 16) ^ 0xffffffff) >>> 0, cCd1 + 16);
+crcBuf.writeUInt32LE((crcBuf.readUInt32LE(cCd2 + 16) ^ 0xffffffff) >>> 0, cCd2 + 16);
+const parsedCrc = modsHost.parseAndValidateStmodBytes(crcBuf, { forPhase1Import: true });
+assert.equal(parsedCrc.ok, false, 'CRC mismatch must fail closed');
+assert.equal(parsedCrc.preview.issues.filter((i) => i.code === 'crc-mismatch').length, 1, 'must stop after first CRC mismatch');
+
 // 6. Real SQLite persistence + owner isolation + createHost HTTP roundtrip
 const work = mkdtempSync(join(tmpdir(), 'stmod-test-'));
 const dataDir = join(work, 'data');

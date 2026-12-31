@@ -271,7 +271,7 @@ function extractZipEntries(buf: Buffer):
     }
     if (crc32(content) !== expectedCrc) {
       issues.push({ code: 'crc-mismatch', path: rawName, message: 'CRC-Prüfsumme stimmt nicht überein.', severity: 'error' });
-      continue;
+      break;
     }
 
     totalUncompressed += content.byteLength;
