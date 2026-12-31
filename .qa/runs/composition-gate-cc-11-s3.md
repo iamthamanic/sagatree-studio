@@ -1,7 +1,7 @@
 # Composition Gate — CC-11 Slice 3 (#1518)
 
-- HEAD_SHA: c0091208a94ca6f3cee1f2786d7e15e7358674ce
-- BASE_SHA: d564be2e00fe80aeddfdf27451b8ee13f0818fc4
+- HEAD_SHA: 49821798545f7861a913dd8d9db771aea55158ce
+- BASE_SHA: b2e74e17b033f2a6d604c65760765febea6934d5
 - Date: 2026-12-30
 - Verdict: CLEAR
 - Acceptance tier: real-product-e2e
@@ -35,7 +35,7 @@ A player equips, unequips, or opens containers across the 13-slot Inventory v2 m
 - `scripts/inventory-{v2-domain,core-catalog,equipment-ui,legacy-migration}-check.mjs`: PASS
 - `scripts/item-{domain-taxonomy,standard-packs,workbench,library-browser}-check.mjs`: PASS (PR `#1553` compatibility)
 - `scripts/i18n-02-parity-drift-check.self-test.mjs`: PASS (4613 DE/EN keys)
-- `scripts/stack-migration-{issue-contracts,rpc-callers,edge-source-contracts,edge-contracts,contract-validation.test}.mjs` + `scripts/atlas-product-fail-closed.test.mjs`: PASS (42/42 + 6/6, 0 stale; `mig-002.json` re-pinned to `c68b1ce66d5dff54869d33bfc088cd90ed932b3d60e4e89a52009899913ff4ec`)
+- `scripts/stack-migration-{issue-contracts,rpc-callers,edge-source-contracts,edge-contracts,contract-validation.test}.mjs` + `scripts/atlas-product-fail-closed.test.mjs`: PASS (42/42 + 6/6, 0 stale; `mig-002.json` re-pinned to `2ebbc7318ed6e2ed3d96a7d16fce9033f18c21662cd1391630c683b7880e4e3a`)
 - E2E shard alignment fixes (`c0091208a`): explicit legacy CC-03 outfits override modular/starter inventory wardrobe in `useInventoryAvatarBridge.ts` + `CharacterEditor.tsx` (batch-safe `latestWardrobeRef`); aligned `cc-11-s1` (`mira-trousers-beltless` + `mira-belt`, Eye toggles), `cc-11-s2` (unequip via slot menuitem before cross-wear, Eye toggle for gloves), `cc-08b` (Oren `absDefinition` inherited visibility `86 -> 76`), and `terra-cona-4-heroes` (`5/20 -> 4/20` baseSlots; Dolch starts equipped in `mainHand`). `lint`, `typecheck`, `architecture-boundary-check`, `cc-11-s3` self-test, and contracts PASS (0 stale).
 - Codex P2 round-5 fix (`13ac3f9df`): `CORE_MECHANIC_SNAPSHOTS` pouch/bag/backpack entries synced with `equipSlots: ['belt']` / `['back']` (`item-standard-packs-check`, `inventory-core-catalog-check`, `inventory-v2-domain-check`, `cc-11-s3-13slot-equipment-posture-bridge.self-test` PASS; contracts 0 stale).
 - Codex P2 round-4 fixes (`e12942472`): `HOST_BUILTIN_HERO_DEFINITION_IDS` (27 canonical `hero.*` IDs, 1:1 parity test) allowlisted in `InventoryInfraStore.#visibleDefinitionIds` (`inventory-infra-store.ts` 844 LOC <= 848 ratchet; `mig-303` verifies `hero.clothing.oren-shirt` accepted and unknown `hero.*` denied); `useLiveInventory.ts` syncs `creator_style.wardrobe` via `syncWardrobeFromEquipmentDiff` on live-session equip/unequip; `matchesUnmodifiedPreS3StarterSet` accepts frozen `notes` (`Mit türkisem Kristall` on Brenna) while rejecting added/modified `notes` (+ positive/negative tests in `auenwelt-provision.self-test.mjs`).
