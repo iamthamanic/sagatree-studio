@@ -509,11 +509,11 @@ export class AtlasThreeCitySceneRuntime {
         Math.abs(this.yaw - this.desiredYaw) > 0.004 ||
         Math.abs(this.pitch - this.desiredPitch) > 0.004;
 
-      if (this.engine.isSoftwareWebGl() && !this.renderDirty && !cameraMoving && nowMs - this.lastRenderMs < 1500) {
+      if (this.engine.isSoftwareWebGl() && !this.renderDirty && !cameraMoving) {
         return;
       }
 
-      const damp = 1 - Math.exp(-dt * 9);
+      const damp = this.engine.isSoftwareWebGl() ? 1 : 1 - Math.exp(-dt * 9);
       this.target.lerp(this.desiredTarget, damp);
       if (this.compiled) {
         const hw = this.compiled.heightfield.widthM * 0.65;

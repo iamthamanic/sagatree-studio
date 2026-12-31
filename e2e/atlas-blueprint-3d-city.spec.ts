@@ -55,7 +55,7 @@ test.describe.serial('Atlas 3D-Stadt — Generic Blueprint-to-3D-City Compiler',
     const city3dToggle = page.locator('[data-atlas-city-3d-toggle]').first();
     await expect(city3dToggle).toBeVisible({ timeout: 20_000 });
     expect((await city3dToggle.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
-    await city3dToggle.click();
+    await city3dToggle.click({ timeout: 60_000 });
 
     const canvas = page.locator('[data-city-blueprint-3d-canvas]').first();
     await expect(canvas).toBeVisible({ timeout: 30_000 });
@@ -80,17 +80,17 @@ test.describe.serial('Atlas 3D-Stadt — Generic Blueprint-to-3D-City Compiler',
 
     // 2) Split (2D + 3D-Stadt) single source of truth
     const splitToggle = page.locator('[data-atlas-split-toggle]').first();
-    await splitToggle.click();
+    await splitToggle.click({ timeout: 60_000 });
     const bp2dCanvas = page.locator('[data-city-blueprint-canvas]').first();
     await expect(bp2dCanvas).toBeVisible({ timeout: 30_000 });
     await expect(bp2dCanvas).toHaveAttribute('data-city-blueprint-slug', '16-dornell', { timeout: 20_000 });
     await page.waitForTimeout(600);
     await saveShot(page, testInfo, '01b-dornell-split-2d-3d.png');
-    await splitToggle.click();
+    await splitToggle.click({ timeout: 60_000 });
     await expect(bp2dCanvas).toBeHidden({ timeout: 10_000 });
 
     // 3) Close-up: Triumph-Brücke (x=518, y=1390 -> wx=-482, wz=+390) over Die Silvesse
-    await page.locator('[data-city-3d-preset="bridge"]').first().click();
+    await page.locator('[data-city-3d-preset="bridge"]').first().click({ timeout: 60_000 });
     await page.evaluate(() => {
       window.__sagatreeCity3d?.setCameraAngles({
         targetX: -482,

@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `2a71542b9aff8df989b3d666ea6d3147dabed5390deffeafab484c9564aec83b`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `ccabbfc333a1770c9df80c5c463a9dbf888589c99a2d929dfcd6d35ee89845d2`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -5048,11 +5048,11 @@ export class AtlasThreeCitySceneRuntime {
         Math.abs(this.yaw - this.desiredYaw) > 0.004 ||
         Math.abs(this.pitch - this.desiredPitch) > 0.004;
 
-      if (this.engine.isSoftwareWebGl() && !this.renderDirty && !cameraMoving && nowMs - this.lastRenderMs < 1500) {
+      if (this.engine.isSoftwareWebGl() && !this.renderDirty && !cameraMoving) {
         return;
       }
 
-      const damp = 1 - Math.exp(-dt * 9);
+      const damp = this.engine.isSoftwareWebGl() ? 1 : 1 - Math.exp(-dt * 9);
       this.target.lerp(this.desiredTarget, damp);
       if (this.compiled) {
         const hw = this.compiled.heightfield.widthM * 0.65;
@@ -26874,7 +26874,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-city-ground-palettes.ts` | `044cb45875242f80b7c82444481425aa61ef1d1ff1b932d0026255acba2f8751` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-ground-streets.ts` | `9311bcf0c1a37c4faa2ab1fea81ce44be68ea9dac3680e613b265f0702d0d099` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts` | `d74dc5ddb53cde1ce578e8e472300560c21527dd2ba1f13e249f26281287ed16` |
-| `src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts` | `bdc56acfc6532bec38b5cfbb17a6279c17f36ca744442e411bad15d21c29f223` |
+| `src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts` | `77a7103cf1fb68902aa994a269be228101b02bf46d03310bf5ed0739da4d7a77` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts` | `815af7c88450467b06324cea61694810eada7221c84d7a026c8cc4601f5dcdf1` |
 | `src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts` | `ef6d75f1a280982e97864b341ef7f520136660109a8953b6e5897f77899d9269` |
 | `src/infrastructure/world/atlas-three/atlas-three-environment-rig.ts` | `cc9d63ae65187b447478e700fdb2b88f75750e396d07bb5240fa303a141b4879` |

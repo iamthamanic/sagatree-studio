@@ -41659,7 +41659,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
-            "sha256": "bdc56acfc6532bec38b5cfbb17a6279c17f36ca744442e411bad15d21c29f223"
+            "sha256": "77a7103cf1fb68902aa994a269be228101b02bf46d03310bf5ed0739da4d7a77"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
@@ -41955,7 +41955,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "2a71542b9aff8df989b3d666ea6d3147dabed5390deffeafab484c9564aec83b",
+      "sourceContractSha256": "ccabbfc333a1770c9df80c5c463a9dbf888589c99a2d929dfcd6d35ee89845d2",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
