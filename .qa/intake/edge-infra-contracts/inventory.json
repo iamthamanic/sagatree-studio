@@ -30843,7 +30843,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/engine.ts",
-            "sha256": "3f6487fba820e2f62dd09ef867bb6ec3c83565495569d99a949f518006a639e9"
+            "sha256": "f792ca9a010d84594c8ef2a960421e0e1f83360ae570c80c8ac3a993c3745ba5"
           },
           {
             "path": "src/infrastructure/solavis-engine/hair-material.ts",
@@ -30867,7 +30867,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "ff30438b9295c10e9cc6f661bfd83050a928bd3f00031bae8792f44f74b93216"
+            "sha256": "ad0aa0d0539fec64136c6c0e1b52168d8a6209f38dd6e3afd1b95726034ac511"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -30879,7 +30879,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/pbr.ts",
-            "sha256": "36b01235edd46b04aaf2bb4fa332c5d9b6c152db5a935ca1cceadf7895fa0fbf"
+            "sha256": "4237e1d60acf9f86b497526de1d0f1288b47d8684350fdd441dda12d50fd6f8a"
           },
           {
             "path": "src/infrastructure/solavis-engine/postfx-grading.ts",
@@ -30891,7 +30891,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/quality.ts",
-            "sha256": "d119293f5868e87ac38b3192d844bf65e9e906d26af79da63ab4f3c4f9692d0f"
+            "sha256": "691a7d12e7aacf89f7d65fc178febcd14d7886fc57c4cd0c2f52c2ab85134ced"
           },
           {
             "path": "src/infrastructure/solavis-engine/shadows-helpers.ts",
@@ -30971,7 +30971,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "eeb6ea9286cf2cca50b37ba57f37cc2aa53869b444eafe5f469f6d33a0828b65",
+      "sourceContractSha256": "05ad33715f70f0ad627165e761699b8719207d802c783d315e4497e6710bd9ce",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -41499,7 +41499,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/engine.ts",
-            "sha256": "3f6487fba820e2f62dd09ef867bb6ec3c83565495569d99a949f518006a639e9"
+            "sha256": "f792ca9a010d84594c8ef2a960421e0e1f83360ae570c80c8ac3a993c3745ba5"
           },
           {
             "path": "src/infrastructure/solavis-engine/hair-material.ts",
@@ -41523,7 +41523,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "ff30438b9295c10e9cc6f661bfd83050a928bd3f00031bae8792f44f74b93216"
+            "sha256": "ad0aa0d0539fec64136c6c0e1b52168d8a6209f38dd6e3afd1b95726034ac511"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -41535,7 +41535,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/pbr.ts",
-            "sha256": "36b01235edd46b04aaf2bb4fa332c5d9b6c152db5a935ca1cceadf7895fa0fbf"
+            "sha256": "4237e1d60acf9f86b497526de1d0f1288b47d8684350fdd441dda12d50fd6f8a"
           },
           {
             "path": "src/infrastructure/solavis-engine/postfx-grading.ts",
@@ -41547,7 +41547,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/quality.ts",
-            "sha256": "d119293f5868e87ac38b3192d844bf65e9e906d26af79da63ab4f3c4f9692d0f"
+            "sha256": "691a7d12e7aacf89f7d65fc178febcd14d7886fc57c4cd0c2f52c2ab85134ced"
           },
           {
             "path": "src/infrastructure/solavis-engine/shadows-helpers.ts",
@@ -41955,7 +41955,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "6f6c37bb6d096603dd187ceac343bc0b1756744a5d91c9eebd6a895f059085e3",
+      "sourceContractSha256": "2a71542b9aff8df989b3d666ea6d3147dabed5390deffeafab484c9564aec83b",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

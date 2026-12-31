@@ -6,11 +6,18 @@
  * External callers must consume Solavis Engine exclusively through this barrel.
  */
 export {
+  SOLAVIS_QUALITY_PREFERENCE_STORAGE_KEY,
   SOLAVIS_QUALITY_PROFILES,
+  detectMobileDeviceSignals,
   detectPrefersReducedMotion,
   detectSoftwareWebGlRenderer,
   getSolavisQualityProfile,
+  isMobileOrLowMemoryDevice,
+  readSolavisQualityPreference,
   resolveSolavisQualityTier,
+  writeSolavisQualityPreference,
+  type MobileDeviceSignals,
+  type SolavisQualityPreference,
   type SolavisQualityProfile,
   type SolavisQualityTier,
 } from './quality';
@@ -138,11 +145,18 @@ export {
 
 export {
   SolavisTextureCache,
+  applySolavisTextureBudget,
   captureSolavisMaterialSnapshots,
   disposeSolavisObject3DGpuResources,
+  enforceSolavisTextureMaxSize,
+  estimateSolavisTextureBytes,
   normalizeSolavisImportedMaterials,
   restoreSolavisMaterialSnapshots,
   type SolavisMaterialSnapshot,
+  type SolavisTextureBudgetReport,
+  type SolavisTextureCacheOptions,
+  type SolavisTextureDownscaler,
+  type SolavisTextureImageLike,
 } from './pbr';
 
 export {

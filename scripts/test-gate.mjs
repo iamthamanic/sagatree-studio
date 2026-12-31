@@ -5439,6 +5439,35 @@ function checkSecurityGuardrailsSuite() {
   );
 }
 
+function checkLanQrJoinAndMobileLite() {
+  console.log('LAN QR join & mobile lite (#1552): RFC-1918 filter, GM routes, QR encoder & lite quality profile...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/lan-qr-join-and-mobile-lite.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
+function checkMobilePerformanceBudget() {
+  console.log('Mobile performance budget (#1552): building current production bundle...');
+  execFileSync('npm', ['run', 'build'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+  console.log('Mobile performance budget (#1552): checking preload purity, chunk ceilings & lite defaults...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/mobile-performance-budget-check.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 checkMpU01PlaytableShell();
 checkMpU02DiceUi();
 checkMpU03CombatUi();
@@ -5452,6 +5481,8 @@ checkCc04CharacterEffects();
 checkHardeningS3WebglDispose();
 checkHardeningS4UxAnd404();
 checkSecurityGuardrailsSuite();
+checkLanQrJoinAndMobileLite();
+checkMobilePerformanceBudget();
 checkCityBlueprintV1();
 checkCityBlueprintAtlas3d();
 checkAtlasBlueprint3dCityCompiler();

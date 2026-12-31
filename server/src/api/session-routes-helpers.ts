@@ -29,6 +29,7 @@ export const SESSION_JOIN_RATE_WINDOW_SECONDS = 60;
 export type SessionHttpDeps = {
   readonly identity: IdentityPorts;
   readonly hostMode?: 'solo' | 'remote';
+  readonly ops?: import('../modules/ops/index.ts').OpsPorts | null;
   readonly sessionInfra?: SessionInfraPorts | null;
   /** Policy Service for defense-in-depth role projection on runtime routes (MP-A01 / #1352). */
   readonly permissions?: PermissionsPorts | null;

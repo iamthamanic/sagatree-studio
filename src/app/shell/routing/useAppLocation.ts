@@ -97,6 +97,7 @@ export function useAppLocation() {
     route.kind === 'npc-creature-edit' ? route.definitionId : null;
   const worldPublicId = route.kind === 'world-atlas' ? route.worldPublicId : null;
   const homebrewPackPublicId = route.kind === 'homebrew-edit' ? route.packPublicId : null;
+  const initialJoinCode = route.kind === 'session-join-code' ? route.joinCode : null;
   const sagaPublicId =
     route.kind === 'saga-section'
     || route.kind === 'session-phase'
@@ -241,6 +242,7 @@ export function useAppLocation() {
     npcCreatureDefinitionId,
     worldPublicId,
     homebrewPackPublicId,
+    initialJoinCode,
     sagaPublicId,
     sessionPublicId,
     characterPublicId,
