@@ -1,11 +1,11 @@
 # Composition Gate — solavis-showcase
 
-- HEAD_SHA: 1ef810cb89851f9a0f3c2c1d13629037b02c10c9
-- BASE_SHA: d77d1ca3877fff73405dc5adac6e12d692b557b4
+- HEAD_SHA: 682d57046dd92e833e6c030971f76cdb2a79e0ce
+- BASE_SHA: 4d664f366732bb7cfab4ed8a863318442f4e84a4
 - Date: 2026-12-31
 - Verdict: CLEAR
 - Acceptance tier: product-e2e-and-visual-verified
-- Deferred integration: none (remaining Low/Info items documented transparently in PR summary: intentional `softwareWebGl` vs `showcaseTier` split for headless Desktop E2E, `disposeSharedShowcaseMaterialResources` singleton retention, non-chaining `onBeforeCompile` when applied prior to `soft-toon.ts`, `controlMode` mount-time binding, `fit_modular_garment.py` non-atomic export writes)
+- Deferred integration: none (remaining Low/Info items documented transparently in PR summary: `disposeSharedShowcaseMaterialResources` singleton retention, `controlMode` mount-time binding, `fit_modular_garment.py` non-atomic export writes)
 
 ## Event
 A user opens one of the 4 canonical Terra Cona heroes (`Mira Kelisan`, `Oren Vandark`, `Brenna Steelsong`, `Selino Drae`) in the Desktop Character Editor (`Dark` or `Light` theme) or on Mobile (`390×844` `Lite`), or switches `mtoonStyleEnabled` / lighting mode / `system` theme.
@@ -28,6 +28,8 @@ A user opens one of the 4 canonical Terra Cona heroes (`Mira Kelisan`, `Oren Van
 | shader: weave normal space mismatch & `METAL_RE` precedence | flag | `avatar-showcase-materials.ts` | Initial `onBeforeCompile` mixed tangent-space weave into view-space `normal`; `assetUrl` regex beat material name. | done: kept baked 2K normal pure (tileable weave only when unmapped with `repeat(18,18)`), checked material name before URL, copied full `MeshStandardMaterial` flags, cached `runeMap`, skipped transparent/cutout meshes. |
 | budget: `applyAppearance` reset `shadowMapSize` to `2048` on `lite` | flag | `character-studio-runtime.ts` / `mtoon-style-applier.ts` | `applyAppearance()` called `applyMtoonProfileToScene` without `shadowMapSizeOverride`; `applyMtoonProfileToRenderer` forced `shadowMap.enabled = true`. | done: threaded `showcaseTier` through `resize()`, `applyAppearance()`, `applyMtoonProfileToRenderer()`, and `renderStudioFrame()` (`qualityAllowsPostFx`), and disposed `shadow.map` on resize. |
 | security: `--manifest` path containment & `PROVENANCE.md` preservation | flag | `scripts/blender/compact-cc03-glbs.mjs` | Added `--manifest` without containment check; hardcoded `writeProvenance` template omitted showcase line. | done: enforced `realpath` containment + `.json`/`.glb` file checks and dynamic showcase bullet preservation. |
+| boundary: Solavis-Only rule (`Codex P1`) | flag | `src/infrastructure/solavis-engine/showcase-materials.ts` → `avatar-showcase-materials.ts` | Reusable `MeshPhysicalMaterial` factory lived under `infrastructure/character/avatar/`. | done: moved factory into `solavis-engine/showcase-materials.ts` (exported via `solavis-engine/index.ts`); character adapter keeps only regex classification & delegation. |
+| budget: software-WebGL tier ordering (`Codex P2`) | flag | `character-studio-runtime.ts` / `avatar-showcase-materials.ts` | `showcaseTier` resolved before `createSolavisRenderer()` without `isSoftwareWebGl`. | done: construct `this.solavisEngine` first, derive `showcaseTier` from `this.solavisEngine.getQualityTier()` with `controlMode === 'live'` forced to `'lite'`; verified in SwiftShader E2E (`qualityTier: 'lite'`, `showcaseTier: 'lite'`, `0` showcase fetches, `23/23` served HTTP 200 glTF magic). |
 
 ## Skip reason
 n/a
@@ -35,5 +37,5 @@ n/a
 ## Notes
 - `public/assets/avatars/showcase/`: `23` GLBs (`77.69 MiB` / `81,463,232 B`, max single `oren-brigandine/masculine.glb` `5,028.7 KiB <= 5 MiB`, `EXT_texture_webp` + `EXT_meshopt_compression`, `0` new Meshy credits). `LOD1` `traits/manifest.json` unchanged at `231` GLBs.
 - `docs/licensing/asset-inventory.json`: `1,031` files (`cleared=612`, `uncleared=0`).
-- `.qa/intake/edge-infra-contracts/` regenerated (`0 stale`); `.qa/evidence/stack-migration-prep/completion/mig-002.json` re-pinned to `inventory.json` SHA-256 `70973ba3b3349320dddf905ffa3578e1bcfdcfc061e0adff8fe7502a87bafce5`.
-- Local gates passed: `lint`, `typecheck`, `vite build`, `architecture-boundary`, `comment-hygiene`, `i18n`, `licensing`, `solavis-character-showcase`, `solavis-06`, `cc-03`, `cc-09a`, `cc-09b`, `cc-10a`, `cc-10b`, `cc-11-s1`, `cc-11-s2`, `cc-11-s3`, Mobile `Lite` E2E (`1/1`), `cc-11-s3` E2E (`5/5`).
+- `.qa/intake/edge-infra-contracts/` regenerated (`0 stale`); `.qa/evidence/stack-migration-prep/completion/mig-002.json` re-pinned to `inventory.json` SHA-256 `0fbe6cd2969a89d8264c3ead0f57fb35030c6b6ee45df7d5c8831520a3b7d09e`.
+- Local gates passed: `lint`, `typecheck`, `vite build`, `architecture-boundary`, `comment-hygiene`, `i18n`, `licensing`, `solavis-01-engine`, `solavis-06-soft-toon-outline`, `solavis-character-showcase`, `cc-03`, `cc-11-s3`, `solavis-character-showcase.spec.ts` (`2/2`, `4.6m`: Desktop SwiftShader `lite` guard + `23/23` HTTP 200 glTF magic + Mobile `Lite` `390×844`).
