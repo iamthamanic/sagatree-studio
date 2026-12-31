@@ -741,6 +741,14 @@ function checkTerraConaCanonicalWorld() {
   );
   execFileSync(
     process.execPath,
+    ['scripts/atlas-sculpt-mountains-contours.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+  execFileSync(
+    process.execPath,
     ['scripts/terra-cona-s6-zero-boxes.self-test.mjs'],
     {
       cwd: root,
@@ -5404,7 +5412,7 @@ function checkHb01To03HomebrewEditor() {
 }
 
 function checkAtlasCityPlacementAndVolcano() {
-  console.log('Atlas Slice 2 placement & volcano: 0 wet/slope lots, 0 street overlaps, 0 dry bridges, noise-modulated Fusai (-v24)...');
+  console.log('Atlas Slice 2 placement & volcano: 0 wet/slope lots, 0 street overlaps, 0 dry bridges, noise-modulated Fusai (-v25)...');
   execFileSync(
     process.execPath,
     ['scripts/atlas-city-placement-and-volcano.self-test.mjs'],

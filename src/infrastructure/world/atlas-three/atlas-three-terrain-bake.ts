@@ -8,6 +8,8 @@
  * `B`=horizon/hillshade relief, `A`=255) — ZERO extra `sampler2D` units, ~0 ms render overhead.
  */
 
+import { DataUtils } from 'three';
+
 export const TERRAIN_BAKE_COAST_MAX_WU = 24;
 export const TERRAIN_BAKE_CHUNK_COAST_MAX_WU = 18;
 export const TERRAIN_BAKE_HORIZON_RADIUS_CELLS = 4;
@@ -293,7 +295,7 @@ export function worldBoundsToDirtyPixelRect(params: {
  *   within `TERRAIN_BAKE_COAST_MAX_WU` — guaranteeing **bit-exact parity** with a full bake!)
  */
 export function bakeWorldHeightTexDerivedChannels(params: {
-  readonly rgba: Uint8Array;
+  readonly rgba: Uint8Array | Uint16Array;
   readonly width: number;
   readonly height: number;
   readonly heightMin: number;
@@ -304,6 +306,7 @@ export function bakeWorldHeightTexDerivedChannels(params: {
   readonly dirtyRect?: TerrainPixelRect | null;
 }): TerrainHeightTexBakeStats {
   const { rgba, width, height, heightMin, heightMax } = params;
+  const isHalf = rgba instanceof Uint16Array;
   const waterLevel = finiteOr(params.waterLevel, 0);
   const stepX = Math.max(1e-3, finiteOr(params.stepX, 1));
   const stepZ = Math.max(1e-3, finiteOr(params.stepZ, 1));
@@ -347,6 +350,13 @@ export function bakeWorldHeightTexDerivedChannels(params: {
   const subCount = subW * subH;
   const inv255 = 1 / 255;
   const hRange = heightMax - heightMin;
+  const readNorm = (idx: number): number =>
+    isHalf ? DataUtils.fromHalfFloat(rgba[idx] ?? 0) : (rgba[idx] ?? 0) * inv255;
+  const writeChannel = (idx: number, norm01: number): void => {
+    const clamped = Number.isFinite(norm01) ? Math.max(0, Math.min(1, norm01)) : 0;
+    rgba[idx] = isHalf ? DataUtils.toHalfFloat(clamped) : Math.round(clamped * 255);
+  };
+  const alphaValue = isHalf ? DataUtils.toHalfFloat(1) : 255;
 
   const scratch = ensureScratch(subCount);
   const hBuf = scratch.h;
@@ -360,7 +370,7 @@ export function bakeWorldHeightTexDerivedChannels(params: {
     const sRowOff = sr * subW;
     for (let sc = 0; sc < subW; sc += 1) {
       const col = computeRect.minCol + sc;
-      const hNorm = (rgba[(rowOff + col) * 4] ?? 0) * inv255;
+      const hNorm = readNorm((rowOff + col) * 4);
       const h = heightMin + hNorm * hRange;
       const si = sRowOff + sc;
       hBuf[si] = h;
@@ -384,7 +394,7 @@ export function bakeWorldHeightTexDerivedChannels(params: {
   const readFullH = (c: number, r: number): number => {
     const cc = Math.max(0, Math.min(width - 1, c));
     const rr = Math.max(0, Math.min(height - 1, r));
-    return heightMin + (rgba[(rr * width + cc) * 4] ?? 0) * inv255 * hRange;
+    return heightMin + readNorm((rr * width + cc) * 4) * hRange;
   };
 
   let rebakedPixels = 0;
@@ -403,7 +413,7 @@ export function bakeWorldHeightTexDerivedChannels(params: {
           : rawDist <= -BIG * 0.5
             ? -1
             : Math.max(-1, Math.min(1, rawDist * invMax));
-      const gByte = Math.max(0, Math.min(255, Math.round((distNorm * 0.5 + 0.5) * 255)));
+      const gNorm = distNorm * 0.5 + 0.5;
 
       // Anisotropic slope sampled from full rgba so zero normal seam occurs at writeRect edges
       const hL = readFullH(col - 1, row);
@@ -414,12 +424,12 @@ export function bakeWorldHeightTexDerivedChannels(params: {
       const nz = (hU - hD) * inv2StepZ;
       const nLen = Math.hypot(nx, 1, nz) || 1;
       const ndl = Math.max(0, (nx / nLen) * sx + (1 / nLen) * sy + (nz / nLen) * sz);
-      const bByte = Math.max(0, Math.min(255, Math.round((0.5 + 0.5 * ndl) * 255)));
+      const bNorm = 0.5 + 0.5 * ndl;
 
       const off = (rowOff + col) * 4;
-      rgba[off + 1] = gByte;
-      rgba[off + 2] = bByte;
-      rgba[off + 3] = 255;
+      writeChannel(off + 1, gNorm);
+      writeChannel(off + 2, bNorm);
+      rgba[off + 3] = alphaValue;
       rebakedPixels += 1;
     }
   }

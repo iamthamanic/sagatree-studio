@@ -7,7 +7,7 @@
  * Synthetic Satellite (ortho-topdown), and Perspective exploration cameras over
  * the exact same canonical Three.js scene.
  */
-import { resolveAtlasSatelliteRenderProfile } from '../../../domains/world/atlas';
+import { ATLAS_HEIGHT_MAX, resolveAtlasSatelliteRenderProfile } from '../../../domains/world/atlas';
 
 export type AtlasThreeCameraMode = 'ortho-topdown' | 'diorama-oblique' | 'perspective';
 
@@ -281,9 +281,10 @@ export function buildAtlasThreeCameraRig(
   const targetY = Number.isFinite(view.y) ? view.y! : 0;
   const at: readonly [number, number, number] = [view.x, targetY, view.z];
   const topdown = view.mode === 'ortho-topdown';
-  // Pure geometric eye placement (zero non-linear eyeLift kink!) so pitch & projection stay 100% consistent
+  // Ensure top-down orthographic eye stays well above max mountain peaks (+450 m) so summits never clip.
+  const topdownEyeY = Math.max(targetY + distance, targetY + ATLAS_HEIGHT_MAX + 220);
   const eye: readonly [number, number, number] = topdown
-    ? [view.x, targetY + distance, view.z]
+    ? [view.x, topdownEyeY, view.z]
     : [
         view.x + forward[0] * Math.cos(pitch) * distance,
         targetY + Math.sin(pitch) * distance,

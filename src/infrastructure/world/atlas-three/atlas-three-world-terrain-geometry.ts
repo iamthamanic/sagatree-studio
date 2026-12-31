@@ -4,6 +4,8 @@
  */
 import * as THREE from 'three';
 import {
+  ATLAS_HEIGHT_MAX,
+  ATLAS_HEIGHT_MIN,
   ATLAS_STREAMING_PRESET_BUDGETS,
   sampleWorldBiomeBlend,
   sampleWorldChunkHeightGrid,
@@ -23,9 +25,16 @@ import { bakeTerrainChunkSurfaceChannels } from './atlas-three-terrain-bake';
 import type { AtlasThreeTileCacheStats } from './atlas-three-tile-cache';
 
 export const HEIGHT_TEX_RES = 512;
-export const HEIGHT_TEX_MIN = -16;
-export const HEIGHT_TEX_MAX = 72;
-export const FALLBACK_HEIGHT_TOLERANCE = (HEIGHT_TEX_MAX - HEIGHT_TEX_MIN) / 255 * 1.5;
+export const HEIGHT_TEX_MIN = ATLAS_HEIGHT_MIN;
+export const HEIGHT_TEX_MAX = ATLAS_HEIGHT_MAX;
+export const FALLBACK_HEIGHT_TOLERANCE = 0.6;
+
+export type TerrainSkirtVertexMeta = {
+  readonly srcIdx: number;
+  readonly botIdx: number;
+  readonly drop: number;
+  readonly edgeTint: number;
+};
 
 const MAX_FALLBACK_REFINEMENTS = Math.max(
   ...Object.values(ATLAS_STREAMING_PRESET_BUDGETS).map((budget) => budget.maxTerrainChunks),
@@ -94,6 +103,8 @@ export type AtlasThreeWorldTerrainStats = {
   readonly liveGeometryCount: number;
   readonly incrementalSyncCount: number;
   readonly dirtyRemeshCount: number;
+  readonly chunkDisposeCount: number;
+  readonly liveInPlaceUpdateCount: number;
   readonly activeRegionIds: readonly string[];
   readonly chunks: readonly AtlasTerrainChunkDescriptor[];
   readonly cache: AtlasThreeTileCacheStats;
@@ -248,17 +259,20 @@ export function buildTerrainChunkGeometry(
 
   // Append downward skirts along chunk borders using copied surface normals
   // so skirts hide T-junction cracks without bleeding vertical normals into chunk edges!
+  const skirtMeta: TerrainSkirtVertexMeta[] = [];
   const appendSkirtEdge = (edgeIndices: readonly number[], drop: number) => {
     const baseStart = positions.length / 3;
+    const edgeTint = drop > SKIRT_DROP_INTERNAL + 0.01 ? 0.35 : 0.94;
     for (let k = 0; k < edgeIndices.length; k += 1) {
       const srcIdx = edgeIndices[k]!;
       const p3 = srcIdx * 3;
       const p2 = srcIdx * 2;
+      const botIdx = baseStart + k;
+      skirtMeta.push({ srcIdx, botIdx, drop, edgeTint });
       positions.push(positions[p3]!, positions[p3 + 1]! - drop, positions[p3 + 2]!);
       normals.push(normals[p3]!, normals[p3 + 1]!, normals[p3 + 2]!);
       uvs.push(uvs[p2]!, uvs[p2 + 1]!);
       // Deep ocean-edge skirts match bathymetry tint so the HF AABB never reads as a plate.
-      const edgeTint = drop > SKIRT_DROP_INTERNAL + 0.01 ? 0.35 : 0.94;
       colors.push(colors[p3]! * edgeTint, colors[p3 + 1]! * edgeTint, colors[p3 + 2]! * edgeTint);
       bakes.push(bakes[p3]!, bakes[p3 + 1]!, bakes[p3 + 2]!);
     }
@@ -313,6 +327,8 @@ export function buildTerrainChunkGeometry(
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setAttribute('aTerrainBake', new THREE.Float32BufferAttribute(bakes, 3));
   geometry.setIndex(index);
+  geometry.userData.skirtMeta = skirtMeta;
+  geometry.userData.stitch = stitch ?? null;
   geometry.computeBoundingSphere();
   return { geometry, triangleCount: index.length / 3 };
 }
@@ -323,7 +339,9 @@ function sampleFallbackHeight(
   worldZ: number,
 ): number | null {
   const data = mask.heightTexture.value?.image.data;
-  if (!(data instanceof Uint8Array)) return null;
+  const isHalf = data instanceof Uint16Array;
+  const isByte = data instanceof Uint8Array;
+  if (!isHalf && !isByte) return null;
   const bounds = mask.heightBounds.value;
   const texelX = (worldX - bounds.x) / bounds.z * HEIGHT_TEX_RES - 0.5;
   const texelZ = (worldZ - bounds.y) / bounds.w * HEIGHT_TEX_RES - 0.5;
@@ -332,7 +350,8 @@ function sampleFallbackHeight(
   const read = (sampleCol: number, sampleRow: number): number => {
     const clampedCol = THREE.MathUtils.clamp(sampleCol, 0, HEIGHT_TEX_RES - 1);
     const clampedRow = THREE.MathUtils.clamp(sampleRow, 0, HEIGHT_TEX_RES - 1);
-    return data[(clampedRow * HEIGHT_TEX_RES + clampedCol) * 4]! / 255;
+    const raw = data[(clampedRow * HEIGHT_TEX_RES + clampedCol) * 4] ?? 0;
+    return isHalf ? THREE.DataUtils.fromHalfFloat(raw) : raw / 255;
   };
   const north = THREE.MathUtils.lerp(read(col, row), read(col + 1, row), texelX - col);
   const south = THREE.MathUtils.lerp(read(col, row + 1), read(col + 1, row + 1), texelX - col);

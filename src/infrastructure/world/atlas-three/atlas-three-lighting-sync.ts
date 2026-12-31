@@ -179,12 +179,13 @@ export function syncAtlasThreeLightingAndSurfaces(params: SyncLightingParams): {
   let focusElevation = 0;
   let maxTerrainElevation = 0;
 
-  if (!indoor && (isTopDownMode || showGrid)) {
+  if (!indoor && (isTopDownMode || showGrid || hasWorldMaps)) {
     if (hasWorldMaps) {
+      const wtStats = multiMap.worldTerrain.getStats();
       const revKey = multiMap.worldTerrain.getRevisionKey() ?? '';
       const halfSample = isTopDownMode ? Math.max(10, view.span * Math.max(1, aspect) * 0.5) : 0;
       const posBucket = Math.max(0.5, view.span * 0.02);
-      const elevCacheKey = `${revKey}|${isTopDownMode ? 1 : 0}|${Math.round(view.x / posBucket)}|${Math.round(view.z / posBucket)}|${Math.round(halfSample * 2)}`;
+      const elevCacheKey = `${revKey}|${wtStats.liveInPlaceUpdateCount}|${isTopDownMode ? 1 : 0}|${Math.round(view.x / posBucket)}|${Math.round(view.z / posBucket)}|${Math.round(halfSample * 2)}`;
       if (elevCacheKey !== cache.cachedWorldElevKey) {
         const rawFocus = multiMap.worldTerrain.sampleElevation(view.x, view.z);
         const safeFocus = Number.isFinite(rawFocus) ? rawFocus : 0;

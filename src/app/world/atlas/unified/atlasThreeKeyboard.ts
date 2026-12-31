@@ -12,7 +12,8 @@ import {
 import type { AtlasThreeRuntime, TerraConaBuildingPickHit } from '../../../../infrastructure/world/atlas-three';
 import type { TerraConaBuildingEditPatch } from '../TerraConaBuildingInspector';
 import type { AtlasThreeToolId, DragSession } from './atlasThreeWorkstationTypes';
-import { rotateTerraConaBuildingStep, stopContinuousHeightSculpt } from './atlasThreeInteractiveTools';
+import { cancelHeightSculptDrag, rotateTerraConaBuildingStep, stopContinuousHeightSculpt } from './atlasThreeInteractiveTools';
+import type { AtlasSculptCursorBadgeState } from './AtlasThreeSculptCursorBadge';
 
 export function isAtlasCityBlueprintSurfaceActive(targetEl: HTMLElement | null): boolean {
   return Boolean(
@@ -48,6 +49,7 @@ export function dispatchAtlasThreeKeydown(
     readonly setTool: Dispatch<SetStateAction<AtlasThreeToolId>>;
     readonly setShowGrid: Dispatch<SetStateAction<boolean>>;
     readonly setSnapEnabled: Dispatch<SetStateAction<boolean>>;
+    readonly setSculptCursorBadge?: (badge: AtlasSculptCursorBadgeState | null) => void;
   },
 ): void {
   const targetEl = ev.target as HTMLElement | null;
@@ -75,19 +77,28 @@ export function dispatchAtlasThreeKeydown(
   }
   if (ev.key === 'Escape') {
     const activeDrag = ctx.dragRef.current;
-    stopContinuousHeightSculpt(activeDrag);
-    ctx.runtimeRef.current?.setTerrainBrushPreview(null);
-    if (
-      activeDrag &&
-      (activeDrag.kind === 'move-terra-cona-building' ||
-        activeDrag.kind === 'move-object' ||
-        activeDrag.kind === 'move-token' ||
-        activeDrag.kind === 'rotate-object' ||
-        activeDrag.kind === 'scale-object' ||
-        activeDrag.kind === 'height' ||
-        activeDrag.kind === 'biome')
-    ) {
-      ctx.onCancelEditBatchRef.current?.();
+    if (activeDrag?.kind === 'height') {
+      cancelHeightSculptDrag({
+        drag: activeDrag,
+        rt: ctx.runtimeRef.current,
+        docRef: ctx.docRef,
+        onCancelEditBatchRef: ctx.onCancelEditBatchRef,
+        setSculptCursorBadge: ctx.setSculptCursorBadge,
+      });
+    } else {
+      stopContinuousHeightSculpt(activeDrag);
+      ctx.runtimeRef.current?.setTerrainBrushPreview(null);
+      if (
+        activeDrag &&
+        (activeDrag.kind === 'move-terra-cona-building' ||
+          activeDrag.kind === 'move-object' ||
+          activeDrag.kind === 'move-token' ||
+          activeDrag.kind === 'rotate-object' ||
+          activeDrag.kind === 'scale-object' ||
+          activeDrag.kind === 'biome')
+      ) {
+        ctx.onCancelEditBatchRef.current?.();
+      }
     }
     ctx.dragRef.current = null;
     ctx.runtimeRef.current?.setActiveGizmoAxis(null);

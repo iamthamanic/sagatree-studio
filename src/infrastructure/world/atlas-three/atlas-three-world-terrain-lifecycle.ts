@@ -424,6 +424,8 @@ export function buildTerrainStats(
   source: AtlasWorldHeightfieldSource | null,
   incrementalSyncCount: number,
   dirtyRemeshCount: number,
+  chunkDisposeCount: number,
+  liveInPlaceUpdateCount: number,
   tileCache: AtlasThreeTerrainTileCache,
 ): AtlasThreeWorldTerrainStats {
     let totalTriangles = 0;
@@ -440,6 +442,8 @@ export function buildTerrainStats(
       liveGeometryCount: chunks.size,
       incrementalSyncCount,
       dirtyRemeshCount,
+      chunkDisposeCount,
+      liveInPlaceUpdateCount,
       activeRegionIds: lastActiveRegionIds,
       chunks: lastPlan?.chunks ?? [],
       cache: tileCache.getStats(),

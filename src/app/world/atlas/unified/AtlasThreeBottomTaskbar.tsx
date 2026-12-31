@@ -30,7 +30,8 @@ export function AtlasThreeBottomTaskbar(props: {
     >
       <button
         type="button"
-        className="hidden min-h-9 items-center whitespace-nowrap border-r border-border/80 pr-2.5 font-mono text-[11px] tabular-nums text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
+        data-atlas-hud-coords
+        className="hidden min-h-11 items-center whitespace-nowrap border-r border-border/80 pr-2.5 font-mono text-[11px] tabular-nums text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
         title={props.scaleHud.detailTitleDe}
         onClick={() => runtimeRef.current?.resetCamera()}
       >

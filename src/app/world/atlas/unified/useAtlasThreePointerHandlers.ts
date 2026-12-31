@@ -35,7 +35,9 @@ import {
   runAtlasThreePointerMove,
   runAtlasThreePointerUp,
 } from './atlasThreePointerMoveUp';
+import type { AtlasSculptCursorBadgeState } from './AtlasThreeSculptCursorBadge';
 import {
+  cancelHeightSculptDrag,
   showLiveTerrainBrush,
   stopContinuousHeightSculpt,
 } from './atlasThreeInteractiveTools';
@@ -46,6 +48,8 @@ export type AtlasThreeToolStateSnapshot = {
   readonly sculptMode: AtlasTerrainSculptMode;
   readonly sculptRadius: number;
   readonly sculptStrength: number;
+  readonly showContourLines: boolean;
+  readonly setSculptCursorBadge: (badge: AtlasSculptCursorBadgeState | null) => void;
   readonly flattenPlateauRatio: number;
   readonly biomeMode: 'mask' | 'stroke';
   readonly biomeMaskId: AtlasTerrainBiomeId;
@@ -145,9 +149,18 @@ export function useAtlasThreePointerHandlers(deps: {
   useEffect(() => {
     const rt = deps.runtimeRef.current;
     if (!rt) return;
-    if (deps.activeTool !== 'height' || !deps.canEdit || deps.isPlayerViewRef.current) {
-      stopContinuousHeightSculpt(deps.dragRef.current);
-      rt.setTerrainBrushPreview(null);
+    const heightActive = deps.activeTool === 'height' && deps.canEdit && !deps.isPlayerViewRef.current;
+    rt.setTerrainContourLines(heightActive && ts.showContourLines);
+    if (!heightActive) {
+      const activeDrag = deps.dragRef.current;
+      if (activeDrag?.kind === 'height') {
+        cancelHeightSculptDrag({ drag: activeDrag, rt, docRef: deps.docRef, onCancelEditBatchRef: deps.onCancelEditBatchRef, setSculptCursorBadge: ts.setSculptCursorBadge });
+        deps.dragRef.current = null;
+      } else {
+        rt.setTerrainBrushPreview(null);
+        ts.setSculptCursorBadge(null);
+      }
+      lastSculptHoverRef.current = null;
       return;
     }
     const hover = lastSculptHoverRef.current;
@@ -164,12 +177,19 @@ export function useAtlasThreePointerHandlers(deps: {
         active: deps.dragRef.current?.kind === 'height',
       });
     }
-  }, [deps.activeTool, deps.canEdit, ts.sculptMode, ts.sculptRadius, ts.sculptStrength]);
+  }, [deps.activeTool, deps.canEdit, ts.sculptMode, ts.sculptRadius, ts.sculptStrength, ts.showContourLines, ts.setSculptCursorBadge]);
 
   useEffect(() => {
     return () => {
-      stopContinuousHeightSculpt(deps.dragRef.current);
-      deps.runtimeRef.current?.setTerrainBrushPreview(null);
+      const activeDrag = deps.dragRef.current;
+      if (activeDrag?.kind === 'height') {
+        cancelHeightSculptDrag({ drag: activeDrag, rt: deps.runtimeRef.current, docRef: deps.docRef, onCancelEditBatchRef: deps.onCancelEditBatchRef, setSculptCursorBadge: ts.setSculptCursorBadge });
+        deps.dragRef.current = null;
+      } else {
+        stopContinuousHeightSculpt(activeDrag);
+        deps.runtimeRef.current?.setTerrainBrushPreview(null);
+      }
+      deps.runtimeRef.current?.setTerrainContourLines(false);
     };
   }, []);
 
@@ -194,7 +214,10 @@ export function useAtlasThreePointerHandlers(deps: {
         terraConaClickDownRef: deps.terraConaClickDownRef,
         lastSculptHoverRef,
         onBeginEditBatchRef: deps.onBeginEditBatchRef,
+        onCancelEditBatchRef: deps.onCancelEditBatchRef,
         onCommitDocRef: deps.onCommitDocRef,
+        setHudCoords: deps.setHudCoords,
+        setSculptCursorBadge: ts.setSculptCursorBadge,
         findSpatialEntityForFeature: deps.findSpatialEntityForFeature,
         setSelectedId: deps.setSelectedId,
         setMovingBuildingId: deps.setMovingBuildingId,
@@ -227,7 +250,7 @@ export function useAtlasThreePointerHandlers(deps: {
       ts.biomeWidth, ts.flattenPlateauRatio, ts.fogRevealRadius, ts.prefabAngleDeg,
       ts.prefabSeed, ts.prefabVariantId, ts.sculptMode, ts.sculptRadius, ts.sculptStrength,
       ts.selectedPrefabId, ts.stampSize, ts.tokenKind, ts.tokenLabel, ts.tokenRadius,
-      ts.tokenRefId, ts.tokenSecret,
+      ts.tokenRefId, ts.tokenSecret, deps.setHudCoords, ts.setSculptCursorBadge,
     ],
   );
 
@@ -255,6 +278,8 @@ export function useAtlasThreePointerHandlers(deps: {
         focusIntentRef: deps.focusIntentRef,
         onCommitDocRef: deps.onCommitDocRef,
         onBeginEditBatchRef: deps.onBeginEditBatchRef,
+        onCancelEditBatchRef: deps.onCancelEditBatchRef,
+        setSculptCursorBadge: ts.setSculptCursorBadge,
         lastSculptHoverRef,
         setSelectedId: deps.setSelectedId,
         setSelectedTerraConaBuilding: deps.setSelectedTerraConaBuilding,
@@ -285,7 +310,7 @@ export function useAtlasThreePointerHandlers(deps: {
       ts.biomeMaskId, ts.biomeMaskRadius, ts.biomeMaskStrength, ts.flattenPlateauRatio,
       ts.fogRevealRadius, ts.prefabAngleDeg, ts.prefabSeed, ts.prefabVariantId,
       ts.sculptMode, ts.sculptRadius, ts.sculptStrength, ts.selectedPrefabId,
-      ts.stampSize, ts.tokenRadius,
+      ts.stampSize, ts.tokenRadius, ts.setSculptCursorBadge,
     ],
   );
 
@@ -308,6 +333,7 @@ export function useAtlasThreePointerHandlers(deps: {
         onCommitDocRef: deps.onCommitDocRef,
         onCommitEditBatchRef: deps.onCommitEditBatchRef,
         onCancelEditBatchRef: deps.onCancelEditBatchRef,
+        setSculptCursorBadge: ts.setSculptCursorBadge,
         handlePlaceCustomTerraConaBuildingRef: deps.handlePlaceCustomTerraConaBuildingRef,
         handleUpdateTerraConaBuildingRef: deps.handleUpdateTerraConaBuildingRef,
         openToolsForBuildingInspectorRef: deps.openToolsForBuildingInspectorRef,
@@ -319,7 +345,7 @@ export function useAtlasThreePointerHandlers(deps: {
         setSelectedId: deps.setSelectedId,
         setSelectedTerraConaBuilding: deps.setSelectedTerraConaBuilding,
       }),
-    [ts.conformRoadOnPaint, deps.sanitizeTerraConaHitForView],
+    [ts.conformRoadOnPaint, deps.sanitizeTerraConaHitForView, ts.setSculptCursorBadge],
   );
 
   const handlePointerCancel = useCallback(
@@ -328,11 +354,14 @@ export function useAtlasThreePointerHandlers(deps: {
         runtimeRef: deps.runtimeRef,
         canvasRef: deps.canvasRef,
         dragRef: deps.dragRef,
+        docRef: deps.docRef,
+        terraConaEnabledRef: deps.terraConaEnabledRef,
         terraConaClickDownRef: deps.terraConaClickDownRef,
         onCancelEditBatchRef: deps.onCancelEditBatchRef,
+        setSculptCursorBadge: ts.setSculptCursorBadge,
         setDragBoundaryBreach: deps.setDragBoundaryBreach,
       }),
-    [],
+    [ts.setSculptCursorBadge],
   );
 
   return { handlePointerDown, handlePointerMove, handlePointerUp, handlePointerCancel };

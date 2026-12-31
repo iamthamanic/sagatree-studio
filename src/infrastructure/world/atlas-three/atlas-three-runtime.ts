@@ -39,7 +39,7 @@ import {
 import {
   applyRuntimeLodTierVisibility, applyRuntimeScaleQualityHints, applyRuntimeSceneState, applyRuntimeStreamingAuthScope,
   applyRuntimeStyleToMaterials, applyRuntimeTerraConaPresentation, applyRuntimeTerraConaWorldOverride, applyRuntimeWorldSceneGraph,
-  computeRuntimeEffectiveLodSpan, resolveRuntimeMaterial, updateRuntimeStreamingAuthScopeKey, type RuntimeStateSceneInput,
+  applyRuntimeLiveTerrainSculpt, computeRuntimeEffectiveLodSpan, resolveRuntimeMaterial, updateRuntimeStreamingAuthScopeKey, type RuntimeStateSceneInput,
 } from './atlas-three-runtime-state';
 import {
   applyRuntimeView,
@@ -465,6 +465,8 @@ export class AtlasThreeRuntime {
   getTerrainWaterLevel(): number | null { const wt = hasRuntimeSharedWorldTerrain({ worldMaps: this.worldMaps, terraConaEnabled: this.terraConaEnabled, mapScale: this.mapScale, look: this.look, deepIndoorFocus: this.deepIndoorFocus }) ? this.multiMap.worldTerrain.getSource() : null; if (wt) return wt.waterLevel; const hf = this.doc?.heightfield && !this.doc.heightfield.biomeOnly ? this.doc.heightfield : null; if (hf) return hf.waterLevel; return this.terraConaEnabled && this.mapScale === 'world' ? 0 : null; }
   snapTerraConaWorldPointToStreet(worldX: number, worldZ: number) { return this.terraCona?.snapWorldPointToActiveStreet(worldX, worldZ) ?? null; }
   setTerrainBrushPreview(spec: AtlasThreeTerrainBrushSpec | null): void { setRuntimeTerrainBrushPreview(this.ctx(), spec); }
+  setTerrainContourLines(enabled: boolean): void { this.multiMap.setTerrainContourLines(enabled); this.renderDirty = true; }
+  applyLiveTerrainSculpt(hf: import('../../../domains/world/atlas').AtlasHeightfield, dirtyBounds: import('../../../domains/world/atlas').AtlasWorldTerrainBounds): number { return applyRuntimeLiveTerrainSculpt(this.ctx(), hf, dirtyBounds); }
   setRoadSplinePreview(spec: AtlasThreeRoadSplinePreviewSpec | null): void { setRuntimeRoadSplinePreview(this.ctx(), spec); }
   setZonePropPreview(spec: AtlasThreeZonePropPreviewSpec | null): void { setRuntimeZonePropPreview(this.ctx(), spec); }
 
@@ -874,10 +876,7 @@ export class AtlasThreeRuntime {
   setAudioMuted(muted: boolean): void { this.fx.setAudioMuted(muted); }
   setAudioMasterVolume(volume: number): void { this.fx.setAudioMasterVolume(volume); } getAudioState() { return this.fx.getAudioState(); }
   applySolavisStage(stage: import('../../solavis-engine').SolavisStageSnapshot): void { this.fx.applySolavisStage(stage, this.camera); }
-  dispose(): void {
-    if (this.disposed) return;
-    this.disposed = true;
-    window.cancelAnimationFrame(this.rafId);
+  dispose(): void { if (this.disposed) return; this.disposed = true; window.cancelAnimationFrame(this.rafId);
     this.config.canvas.removeEventListener('webglcontextlost', this.onContextLostListener);
     this.config.canvas.removeEventListener('webglcontextrestored', this.onContextRestoredListener);
     this.rainSystem.dispose();

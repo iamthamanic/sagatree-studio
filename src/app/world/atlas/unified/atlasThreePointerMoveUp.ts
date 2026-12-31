@@ -31,11 +31,11 @@ import type {
 import type { TerraConaBuildingEditPatch } from '../TerraConaBuildingInspector';
 import type { AtlasSpatialContainmentAdapter } from './useSpatialEditPreferences';
 import { clamp, type AtlasThreeToolId, type DragSession } from './atlasThreeWorkstationTypes';
+import type { AtlasSculptCursorBadgeState } from './AtlasThreeSculptCursorBadge';
 import {
-  showLiveTerrainBrush,
-  stepHeightSculptMove,
-  stepTerraConaBuildingDrag,
-  stopContinuousHeightSculpt,
+  cancelHeightSculptDrag, finishHeightSculptDrag, formatAtlasHudCoordsWithHeight,
+  makeTerrainBrushElevationSampler, resolveSculptGroundPoint, showLiveTerrainBrush,
+  stepHeightSculptMove, stepTerraConaBuildingDrag, stopContinuousHeightSculpt,
 } from './atlasThreeInteractiveTools';
 
 export interface AtlasThreePointerMoveCtx {
@@ -58,8 +58,10 @@ export interface AtlasThreePointerMoveCtx {
   readonly spatialContainmentRef: MutableRefObject<AtlasSpatialContainmentAdapter | null>;
   readonly focusSeqRef: MutableRefObject<number>;
   readonly focusIntentRef: MutableRefObject<AtlasWorldFocusIntent | null>;
-  readonly onCommitDocRef: MutableRefObject<(next: UnifiedCanvasDoc, recordHistory?: boolean) => void>;
+  readonly onCommitDocRef: MutableRefObject<((next: UnifiedCanvasDoc, recordHistory?: boolean) => void) | undefined>;
   readonly onBeginEditBatchRef: MutableRefObject<(() => void) | undefined>;
+  readonly onCancelEditBatchRef?: MutableRefObject<(() => void) | undefined>;
+  readonly setSculptCursorBadge?: (badge: AtlasSculptCursorBadgeState | null) => void;
   readonly lastSculptHoverRef: MutableRefObject<{ x: number; z: number; px: number; py: number } | null>;
   readonly setSelectedId: Dispatch<SetStateAction<string | null>>;
   readonly setSelectedTerraConaBuilding: Dispatch<SetStateAction<TerraConaBuildingPickHit | null>>;
@@ -159,10 +161,17 @@ export function runAtlasThreePointerMove(
         activeTool !== 'height' && activeFloorPlaneY !== undefined
           ? (rt.screenToGround(px, py, activeFloorPlaneY) ?? ground)
           : ground;
-      if (hudGround) {
-        setHudCoords(`X ${hudGround.x.toFixed(1)} · Z ${hudGround.z.toFixed(1)}`);
-      }
       const drag = dragRef.current;
+      const isTcH = terraConaEnabledRef.current && mapScaleRef.current === 'world';
+      const skipHudPick = drag?.kind === 'pan' || drag?.kind === 'orbit';
+      const pickedHud = !skipHudPick && (isTcH || activeTool === 'height') ? rt.pickWorldPointAtScreen(px, py) : null;
+      const terrainHudPt = pickedHud && pickedHud.hitKind === 'terrain' ? { x: pickedHud.x, z: pickedHud.z } : null;
+      const cachedSampler = !skipHudPick && (terrainHudPt || hudGround || activeTool === 'height') ? makeTerrainBrushElevationSampler(isTcH, docRef) : null;
+      const waterLevelHud = cachedSampler ? rt.getTerrainWaterLevel() : null;
+      if (cachedSampler && (terrainHudPt || hudGround)) {
+        const ptH = terrainHudPt ?? hudGround!;
+        setHudCoords(formatAtlasHudCoordsWithHeight(ptH.x, ptH.z, cachedSampler(ptH.x, ptH.z), waterLevelHud));
+      }
       if (!drag) {
         if (activeTool === 'stamp' && canEdit && hudGround) {
           const effectiveSnap = ev.shiftKey ? !snapEnabledRef.current : snapEnabledRef.current;
@@ -227,18 +236,15 @@ export function runAtlasThreePointerMove(
         } else {
           rt.setPlacementPreview(null);
         }
-        const isTcWorld = terraConaEnabledRef.current && mapScaleRef.current === 'world';
-        const brushGround = activeTool === 'height' ? (ground ?? (isTcWorld ? rt.screenToGround(px, py, 0) : null)) : null;
+        const brushGround = activeTool === 'height' ? (terrainHudPt ?? ground ?? (isTcH ? rt.screenToGround(px, py, 0) : null)) : null;
         if (activeTool === 'height' && canEdit && !isPlayerViewRef.current && brushGround) {
+          const mode = ev.shiftKey ? 'lower' : sculptMode;
           lastSculptHoverRef.current = { x: brushGround.x, z: brushGround.z, px, py };
-          showLiveTerrainBrush({
-            rt, isTerraConaWorld: isTcWorld, docRef, x: brushGround.x, z: brushGround.z,
-            radius: sculptRadius, strength: sculptStrength,
-            mode: ev.shiftKey ? 'lower' : sculptMode, active: false,
-          });
-        } else {
-          rt.setTerrainBrushPreview(null);
-        }
+          const hElev = cachedSampler ? cachedSampler(brushGround.x, brushGround.z) : 0;
+          const waterY = waterLevelHud ?? 0;
+          ctx.setSculptCursorBadge?.({ px, py, stageW: canvas.clientWidth || 640, stageH: canvas.clientHeight || 480, heightM: hElev - waterY, deltaM: null, mode, targetHeightM: null, active: false });
+          showLiveTerrainBrush({ rt, isTerraConaWorld: isTcH, docRef, x: brushGround.x, z: brushGround.z, radius: sculptRadius, strength: sculptStrength, mode, active: false });
+        } else { rt.setTerrainBrushPreview(null); ctx.setSculptCursorBadge?.(null); }
         const pickToolOk = activeToolRef.current === 'hand' || activeToolRef.current === 'select';
         const tcStats = rt.getTerraConaStats();
         const hasPickable = tcStats.visibleCities > 0 || tcStats.visibleSites > 0 || tcStats.customBuildingCount > 0 || (tcStats.cityBlueprint?.loadedLots ?? 0) > 0 || (tcStats.cityBlueprint?.worldSettlementNodes ?? 0) > 0;
@@ -498,11 +504,9 @@ export function runAtlasThreePointerMove(
       }
 
       if (drag.kind === 'height') {
-        const isTerraConaWorld = terraConaEnabledRef.current && mapScaleRef.current === 'world';
-        stepHeightSculptMove(drag, px, py, ev.shiftKey, ground, {
-          rt, dragRef, docRef, canEditRef, isPlayerViewRef, isTerraConaWorld,
-          onCommitDocRef, sculptMode, sculptRadius, sculptStrength, flattenPlateauRatio,
-        });
+        const isTerraConaWorld = drag.isTerraConaWorld;
+        const hitPt = resolveSculptGroundPoint(rt, px, py, drag.anchorElevation);
+        stepHeightSculptMove(drag, px, py, ev.shiftKey, hitPt, { rt, canvas, dragRef, docRef, canEditRef, isPlayerViewRef, isTerraConaWorld, onCommitDocRef, onCancelEditBatchRef: ctx.onCancelEditBatchRef, sculptMode, sculptRadius, sculptStrength, flattenPlateauRatio, setHudCoords, setSculptCursorBadge: ctx.setSculptCursorBadge });
         return;
       }
 
@@ -573,9 +577,10 @@ export interface AtlasThreePointerUpCtx {
   readonly selectedTerraConaBuildingRef: MutableRefObject<TerraConaBuildingPickHit | null>;
   readonly spatialContainmentRef: MutableRefObject<AtlasSpatialContainmentAdapter | null>;
   readonly dispatchSpatialIntentRef: MutableRefObject<(intent: SpatialEditIntent) => void>;
-  readonly onCommitDocRef: MutableRefObject<(next: UnifiedCanvasDoc, recordHistory?: boolean) => void>;
+  readonly onCommitDocRef: MutableRefObject<((next: UnifiedCanvasDoc, recordHistory?: boolean) => void) | undefined>;
   readonly onCommitEditBatchRef: MutableRefObject<(() => void) | undefined>;
   readonly onCancelEditBatchRef: MutableRefObject<(() => void) | undefined>;
+  readonly setSculptCursorBadge?: (badge: AtlasSculptCursorBadgeState | null) => void;
   readonly handlePlaceCustomTerraConaBuildingRef: MutableRefObject<
     (assetId: string, worldX: number, worldZ: number) => void
   >;
@@ -700,14 +705,12 @@ export function runAtlasThreePointerUp(
       try { canvasRef.current?.releasePointerCapture(ev.pointerId); } catch { /* ignore */ }
       return;
     }
-    const isEditDrag =
-      drag.kind === 'move-object' ||
-      drag.kind === 'move-token' ||
-      (drag.kind === 'move-terra-cona-building' && drag.dragActivated) ||
-      drag.kind === 'rotate-object' ||
-      drag.kind === 'scale-object' ||
-      drag.kind === 'height' ||
-      drag.kind === 'biome';
+    if (drag.kind === 'height') {
+      if (canEditRef.current && !isPlayerViewRef.current) finishHeightSculptDrag({ drag, rt: runtimeRef.current, docRef, onCommitDocRef, onCommitEditBatchRef, setSculptCursorBadge: ctx.setSculptCursorBadge });
+      else cancelHeightSculptDrag({ drag, rt: runtimeRef.current, docRef, isTerraConaWorld: terraConaEnabledRef.current, onCancelEditBatchRef, setSculptCursorBadge: ctx.setSculptCursorBadge });
+      dragRef.current = null; try { canvasRef.current?.releasePointerCapture(ev.pointerId); } catch { /* ignore */ } return;
+    }
+    const isEditDrag = drag.kind === 'move-object' || drag.kind === 'move-token' || (drag.kind === 'move-terra-cona-building' && drag.dragActivated) || drag.kind === 'rotate-object' || drag.kind === 'scale-object' || drag.kind === 'biome';
     if (isEditDrag && canEditRef.current && !isPlayerViewRef.current) {
       if (
         drag.kind === 'biome' &&
@@ -797,53 +800,23 @@ export interface AtlasThreePointerCancelCtx {
   readonly runtimeRef: MutableRefObject<AtlasThreeRuntime | null>;
   readonly canvasRef: MutableRefObject<HTMLCanvasElement | null>;
   readonly dragRef: MutableRefObject<DragSession | null>;
+  readonly docRef: MutableRefObject<UnifiedCanvasDoc>;
+  readonly terraConaEnabledRef: MutableRefObject<boolean>;
   readonly terraConaClickDownRef: MutableRefObject<{ px: number; py: number; pointerId: number } | null>;
   readonly onCancelEditBatchRef: MutableRefObject<(() => void) | undefined>;
-  readonly setDragBoundaryBreach: Dispatch<
-    SetStateAction<{
-      readonly entityLabelDe: string;
-      readonly carrierLabelDe: string;
-    } | null>
-  >;
+  readonly setSculptCursorBadge?: (badge: AtlasSculptCursorBadgeState | null) => void;
+  readonly setDragBoundaryBreach: Dispatch<SetStateAction<{ readonly entityLabelDe: string; readonly carrierLabelDe: string; } | null>>;
 }
 
-export function runAtlasThreePointerCancel(
-  ev: ReactPointerEvent<HTMLCanvasElement>,
-  ctx: AtlasThreePointerCancelCtx,
-): void {
-  const {
-    runtimeRef,
-    canvasRef,
-    dragRef,
-    terraConaClickDownRef,
-    onCancelEditBatchRef,
-    setDragBoundaryBreach,
-  } = ctx;
-  const inner = (ev: ReactPointerEvent<HTMLCanvasElement>) => {
-    const drag = dragRef.current;
-    if (!drag) return;
-    stopContinuousHeightSculpt(drag);
-    runtimeRef.current?.setTerrainBrushPreview(null);
-    setDragBoundaryBreach(null);
-    runtimeRef.current?.setActiveGizmoAxis(null);
-    if (
-      drag.kind === 'move-terra-cona-building' ||
-      drag.kind === 'move-object' ||
-      drag.kind === 'move-token' ||
-      drag.kind === 'rotate-object' ||
-      drag.kind === 'scale-object' ||
-      drag.kind === 'height' ||
-      drag.kind === 'biome'
-    ) {
-      onCancelEditBatchRef.current?.();
-    }
-    terraConaClickDownRef.current = null;
-    dragRef.current = null;
-    try {
-      canvasRef.current?.releasePointerCapture(ev.pointerId);
-    } catch {
-      /* ignore */
-    }
-};
-  inner(ev);
+export function runAtlasThreePointerCancel(ev: ReactPointerEvent<HTMLCanvasElement>, ctx: AtlasThreePointerCancelCtx): void {
+  const { runtimeRef, canvasRef, dragRef, docRef, terraConaEnabledRef, terraConaClickDownRef, onCancelEditBatchRef, setDragBoundaryBreach } = ctx;
+  const drag = dragRef.current;
+  if (!drag) return;
+  if (drag.kind === 'height') { cancelHeightSculptDrag({ drag, rt: runtimeRef.current, docRef, isTerraConaWorld: terraConaEnabledRef.current, onCancelEditBatchRef, setSculptCursorBadge: ctx.setSculptCursorBadge }); }
+  else {
+    stopContinuousHeightSculpt(drag); runtimeRef.current?.setTerrainBrushPreview(null);
+    if (drag.kind === 'move-terra-cona-building' || drag.kind === 'move-object' || drag.kind === 'move-token' || drag.kind === 'rotate-object' || drag.kind === 'scale-object' || drag.kind === 'biome') onCancelEditBatchRef.current?.();
+  }
+  setDragBoundaryBreach(null); runtimeRef.current?.setActiveGizmoAxis(null); terraConaClickDownRef.current = null; dragRef.current = null;
+  try { canvasRef.current?.releasePointerCapture(ev.pointerId); } catch { /* ignore */ }
 }
