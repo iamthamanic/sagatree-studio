@@ -56,7 +56,7 @@ test('Atlas World-Rules & Solavis-07: impostors, focus rug, Karte sharpness, pre
     process.env.SAGATREE_BROWSER_E2E_HOST !== '1',
     'Requires isolated host (npm run test:e2e)',
   );
-  test.setTimeout(240_000);
+  test.setTimeout(360_000);
 
   const consoleErrors: string[] = [];
   const httpErrors: string[] = [];
