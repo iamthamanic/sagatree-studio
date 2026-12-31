@@ -95,7 +95,8 @@ test('Terra Cona Library shows exactly the 4 canonical heroes with v0.1 abilitie
   await page.screenshot({ path: path.join(OUT_DIR, 'tc-4-heroes-mira-abilities.png') });
 
   await page.getByRole('tab', { name: /^(Inventar|Inventory)$/i }).click();
-  await expect(page.getByText(/Inventar\s*5\s*\/\s*20|Inventory\s*5\s*\/\s*20/i).first()).toBeVisible({
+  // 4/20 in baseSlots; Dolch (mira-item-dagger) starts equipped in mainHand since CC-11 S3.
+  await expect(page.getByText(/Inventar\s*4\s*\/\s*20|Inventory\s*4\s*\/\s*20/i).first()).toBeVisible({
     timeout: 15_000,
   });
   for (const itemName of ['Dolch', 'Karte', 'Gürteltasche', 'Kompass', 'Edelstein']) {

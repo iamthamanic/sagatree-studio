@@ -17,6 +17,7 @@ import type {
 export const INVENTORY_TYPE_LABELS: Record<InventoryItemType, string> = {
   weapon: 'Waffe',
   armor: 'Rüstung',
+  clothing: 'Kleidung',
   shield: 'Schild',
   tool: 'Werkzeug',
   consumable: 'Verbrauch',
@@ -96,28 +97,38 @@ export const INVENTORY_CONTEXT_FILTER_OPTIONS: ReadonlyArray<{
 ];
 
 
-/** Equipment slot labels for Ausrüstung panel (#111 + feet paper-doll). */
+/** Equipment slot labels for 13-slot Ausrüstung panel (CC-11 Slice 3). */
 export const EQUIPMENT_SLOT_LABELS: Record<EquipmentSlot, string> = {
   head: 'Kopf',
-  body: 'Körper',
-  accessory1: 'Accessoire 1',
-  accessory2: 'Accessoire 2',
+  torsoInner: 'Oberteil',
+  torsoOuter: 'Rüstung / Mantel',
+  hands: 'Hände',
+  belt: 'Gürtel',
+  legs: 'Beine',
+  feet: 'Füße',
+  back: 'Rücken',
   mainHand: 'Haupthand',
   offHand: 'Nebenhand',
+  accessory1: 'Hals / Amulett',
+  accessory2: 'Ring / Talisman',
   special: 'Spezial',
-  feet: 'Füße',
 };
 
 /** Empty-slot category hints shown under equipment labels. */
 export const EQUIPMENT_SLOT_CATEGORY_HINTS: Record<EquipmentSlot, string> = {
   head: 'Kopfbedeckung',
-  body: 'Rüstung',
-  accessory1: 'Handgelenk · Armband',
-  accessory2: 'Handgelenk · Ring',
+  torsoInner: 'Hemd / Tunika',
+  torsoOuter: 'Rüstung / Mantel',
+  hands: 'Handschuhe',
+  belt: 'Gürtel / Schärpe',
+  legs: 'Hose / Beinschutz',
+  feet: 'Schuhe / Fußschutz',
+  back: 'Rucksack / Tasche / Umhang',
   mainHand: 'Waffe / Werkzeug',
   offHand: 'Waffe / Schild',
-  special: 'Gerät / Fokus / Modul',
-  feet: 'Schuhe / Fußschutz',
+  accessory1: 'Amulett / Kette',
+  accessory2: 'Ring / Talisman',
+  special: 'Gerät / Armschutz / Fokus',
 };
 
 /**
@@ -126,16 +137,18 @@ export const EQUIPMENT_SLOT_CATEGORY_HINTS: Record<EquipmentSlot, string> = {
  */
 export const EQUIPMENT_SLOT_HELP: Record<EquipmentSlot, string> = {
   head: 'Kopfbedeckung und Helme: Helm, Hut, Haube, Stirnband, Maske, Visier oder ähnlicher Kopfschutz.',
-  body: 'Körperrüstung und Kleidung mit Schutzfunktion: Panzer, Weste, Mantel, Robe, Harnisch.',
-  accessory1:
-    'Schmuck und Kleingerät am Handgelenk oder als Accessoire: Armband, Reif, Amulett, Kommunikationsmittel.',
-  accessory2:
-    'Zweites Accessoire: Ring, Armband, Anhänger, kleines Kommunikations- oder Magiegerät.',
+  torsoInner: 'Innere Kleidungsschicht: Hemd, Tunika, Korsett-Oberteil, Wams oder Gambeson.',
+  torsoOuter: 'Äußere Schicht / Rüstung: Panzer, Brigandine, Brustplatte, Mantel, Robe oder Jacke.',
+  hands: 'Handschutz: Handschuhe, Stulpenhandschuhe, Panzerhandschuhe oder Bandagen.',
+  belt: 'Gürtel und Hüftschicht: Ledergürtel, Schärpe, Waffengurt oder kleine Gürteltasche.',
+  legs: 'Beinkleid und Beinschutz: Hose, Lederhose, Beinschienen oder Rock.',
+  feet: 'Fußbekleidung und Fußschutz: Schuhe, Stiefel, Sandalen, Panzerstiefel.',
+  back: 'Rücken & Tragwerk: Rucksack, Umhängetasche, Behälter (mit Zusatzplätzen) oder Umhang.',
   mainHand: 'Was die Haupthand führt: einhändige Waffe, Werkzeug, Stab oder Fokus.',
   offHand: 'Nebenhand: Schild, Parierwaffe, zweite Waffe, Laterne oder ähnliches.',
-  special:
-    'Ein Spezialgerät oder Fokus (kein Helm/Rüstung/Waffe): Scanner, Cyberdeck, Ritualfokus, Artefakt, Modul.',
-  feet: 'Fußbekleidung und Fußschutz: Schuhe, Stiefel, Sandalen, Panzerstiefel.',
+  accessory1: 'Hals- & Brustschmuck: Amulett, Kette, Medaillon oder Talisman.',
+  accessory2: 'Zweites Accessoire: Ring, Armband, Siegel oder kleiner Talisman.',
+  special: 'Ein Spezialgerät, Armschutz oder Fokus: Runen-Armschutz, Cyberdeck, Ritualfokus oder Artefakt.',
 };
 
 /** Exact UI copy when equip displacement needs more free base slots than available. */
@@ -155,6 +168,7 @@ export const INVENTORY_TYPE_FILTER_OPTIONS: ReadonlyArray<{
   { value: 'all', label: 'Alle' },
   { value: 'weapon', label: 'Waffen' },
   { value: 'armor', label: 'Rüstung' },
+  { value: 'clothing', label: 'Kleidung' },
   { value: 'shield', label: 'Schilde' },
   { value: 'tool', label: 'Werkzeuge' },
   { value: 'consumable', label: 'Verbrauch' },
@@ -173,6 +187,7 @@ export function isInventoryItemType(value: string): value is InventoryItemType {
   return (
     value === 'weapon' ||
     value === 'armor' ||
+    value === 'clothing' ||
     value === 'shield' ||
     value === 'tool' ||
     value === 'consumable' ||

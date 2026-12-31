@@ -29,8 +29,10 @@ export {
   EQUIPMENT_SLOTS,
   HAND_SLOTS,
   INVENTORY_V2_SCHEMA_VERSION,
+  LEGACY_EQUIPMENT_SLOT_MAP,
   QUICK_SLOT_COUNT,
   SORT_TYPE_ORDER,
+  normalizeEquipmentSlot,
 } from './primitives';
 
 export type { ItemDefinition } from '../../items/definition';

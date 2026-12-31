@@ -23,6 +23,7 @@ import {
   EQUIPMENT_SLOTS,
   HAND_SLOTS,
   INVENTORY_V2_SCHEMA_VERSION,
+  LEGACY_EQUIPMENT_SLOT_MAP,
   QUICK_SLOT_COUNT,
 } from './types';
 
@@ -302,6 +303,46 @@ export function calculateTotalLoad(state: InventoryState, lookup: ItemDefinition
     total += definition.load * instance.quantity;
   }
   return total;
+}
+
+/**
+ * Lossless read-time migration for legacy equipment slot keys (e.g. `body` -> `torsoOuter`).
+ * Moves a legacy reference onto its canonical slot when free, or spills it to the first
+ * free base slot (or `legacyOverflow`) if the canonical slot already holds another item.
+ */
+export function migrateLegacyEquipmentSlots(state: InventoryState): InventoryState {
+  const next = cloneInventory(state);
+  const equipmentRecord = next.equipment as Record<string, string | undefined>;
+  for (const [legacyKey, targetSlot] of Object.entries(LEGACY_EQUIPMENT_SLOT_MAP)) {
+    const legacyRef = Object.prototype.hasOwnProperty.call(equipmentRecord, legacyKey)
+      ? equipmentRecord[legacyKey]
+      : undefined;
+    if (typeof legacyRef !== 'string' || !legacyRef) {
+      if (Object.prototype.hasOwnProperty.call(equipmentRecord, legacyKey)) {
+        delete equipmentRecord[legacyKey];
+      }
+      continue;
+    }
+    const existingTarget = equipmentRecord[targetSlot];
+    if (!existingTarget) {
+      equipmentRecord[targetSlot] = legacyRef;
+    } else if (existingTarget !== legacyRef) {
+      const alreadyPlaced =
+        next.baseSlots.includes(legacyRef) ||
+        Object.values(next.containers).some((slots) => slots.includes(legacyRef)) ||
+        next.legacyOverflow.includes(legacyRef);
+      if (!alreadyPlaced) {
+        const freeBaseIdx = next.baseSlots.indexOf(null);
+        if (freeBaseIdx !== -1) {
+          next.baseSlots[freeBaseIdx] = legacyRef;
+        } else {
+          next.legacyOverflow.push(legacyRef);
+        }
+      }
+    }
+    delete equipmentRecord[legacyKey];
+  }
+  return next;
 }
 
 /**

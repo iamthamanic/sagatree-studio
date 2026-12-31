@@ -127,10 +127,12 @@ function previewAdd(
   };
 }
 
-function thumbSlot(definition: ItemDefinition): 'mainHand' | 'body' | 'special' {
+function thumbSlot(definition: ItemDefinition): 'mainHand' | 'torsoOuter' | 'special' {
   const first = definition.equipSlots?.[0];
   if (first === 'mainHand' || first === 'offHand') return 'mainHand';
-  if (first === 'body' || first === 'head' || first === 'feet') return 'body';
+  if (first === 'torsoOuter' || first === 'torsoInner' || first === 'legs' || first === 'head' || first === 'feet' || first === 'back') {
+    return 'torsoOuter';
+  }
   return 'special';
 }
 

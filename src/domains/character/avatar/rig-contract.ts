@@ -35,6 +35,8 @@ export const SAGA_TREE_HUMANOID_ANCHORS = [
   'chest',
   'back',
   'hips',
+  'leftLowerArm',
+  'rightLowerArm',
   'leftHand',
   'rightHand',
   'leftFoot',

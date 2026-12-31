@@ -9,6 +9,7 @@ import {
   HEIGHT_METERS_DEFAULT,
   ageYearsToMorphWeight,
   clampHeightMeters,
+  resolveEffectiveBodyMorphWeights,
   resolveFacePresetTargetWeights,
   type AvatarFaceTriangleStateV1,
   type AvatarRigAnalysisResult,
@@ -331,14 +332,12 @@ export function applyMorphStateToRoot(args: {
     Boolean(args.suppressBodyHeight) &&
     typeof args.morph.heightMeters === 'number' &&
     Number.isFinite(args.morph.heightMeters);
-  for (const [key, value] of Object.entries(args.morph.body)) {
-    if (typeof value === 'number' && Number.isFinite(value)) {
-      // Avoid double scaling only when uniform stature heightMeters replaces sd_body_height on modelContainer.scale.
-      bipolar.set(
-        `sd_body_${key}`,
-        key === 'height' && suppressHeightMorph ? 0 : Math.max(-1, Math.min(1, value)),
-      );
-    }
+  for (const [key, value] of resolveEffectiveBodyMorphWeights(args.morph.body, args.speciesId)) {
+    // Avoid double scaling only when uniform stature heightMeters replaces sd_body_height on modelContainer.scale.
+    bipolar.set(
+      `sd_body_${key}`,
+      key === 'height' && suppressHeightMorph ? 0 : value,
+    );
   }
   for (const [key, value] of Object.entries(args.morph.face)) {
     if (typeof value === 'number' && Number.isFinite(value)) {

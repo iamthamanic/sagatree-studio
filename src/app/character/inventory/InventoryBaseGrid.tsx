@@ -65,8 +65,10 @@ function matchesFilter(
 function thumbSlot(definition: ItemDefinition | undefined): EquipmentSlot {
   const first = definition?.equipSlots?.[0];
   if (first === 'mainHand' || first === 'offHand') return 'mainHand';
-  if (first === 'body' || first === 'head' || first === 'feet') return 'body';
-  return 'special';
+  if (first === 'torsoOuter' || first === 'torsoInner' || first === 'legs' || first === 'head' || first === 'feet') {
+    return first;
+  }
+  return first ?? 'special';
 }
 
 /**

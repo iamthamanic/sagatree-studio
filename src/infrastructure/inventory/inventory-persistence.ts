@@ -7,8 +7,8 @@
 import type { ItemDto } from '../../domains/character/domain/character.entity';
 import {
   bindPendingDefinitions,
-  cloneInventory,
   isInventoryV2State,
+  migrateLegacyEquipmentSlots,
   migrateLegacyInventory,
 } from '../../domains/character/inventory-v2';
 import type {
@@ -40,7 +40,7 @@ export function readCharacterInventory(
 ): CharacterInventoryRead {
   if (dto.inventory_schema_version === 2 && isInventoryV2State(dto.inventory_v2)) {
     return {
-      state: cloneInventory(dto.inventory_v2),
+      state: migrateLegacyEquipmentSlots(dto.inventory_v2),
       authoritativeV2: true,
       legacyFallback: false,
     };

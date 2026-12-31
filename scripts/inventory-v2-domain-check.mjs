@@ -129,7 +129,7 @@ define({
 });
 define({ id: 'core:shield', name: 'Schild', type: 'shield', load: 1, cost: 2, protection: 1, equipSlots: ['offHand'] });
 define({ id: 'core:helm', name: 'Helm', type: 'armor', load: 1, cost: 2, protection: 1, equipSlots: ['head'] });
-define({ id: 'core:leather-armor', name: 'Lederrüstung', type: 'armor', load: 2, cost: 3, protection: 2, equipSlots: ['body'] });
+define({ id: 'core:leather-armor', name: 'Lederrüstung', type: 'armor', load: 2, cost: 3, protection: 2, equipSlots: ['torsoOuter'] });
 define({ id: 'core:amulet', name: 'Amulett', type: 'misc', load: 0, cost: 1, equipSlots: ['accessory1', 'accessory2'] });
 define({ id: 'core:rope', name: 'Seil', type: 'tool', load: 1, cost: 1 });
 define({ id: 'core:torch', name: 'Fackel', type: 'tool', load: 0, cost: 1, stackLimit: 5 });
@@ -533,7 +533,7 @@ section('6 · Traglast über alle Orte, Zweihand nur einmal');
   state.legacyOverflow = ['rope-overflow'];
 
   let composed = expectOk(inv.moveIntoContainer(state, lookup, rationId, backpackId, 0), 'Rationen in Rucksack');
-  composed = expectOk(inv.equipItem(composed, lookup, armorId, 'body', 3), 'Rüstung anlegen');
+  composed = expectOk(inv.equipItem(composed, lookup, armorId, 'torsoOuter', 3), 'Rüstung anlegen');
   composed = expectOk(inv.equipItem(composed, lookup, greatswordId, 'mainHand', 3), 'Zweihänder ausrüsten');
 
   equal(composed.equipment.mainHand, greatswordId, 'Zweihänder belegt die Haupthand');
@@ -637,7 +637,7 @@ section('7 · Zweihand-Konflikt: Verdrängung & atomarer Rollback');
   const ropeOnly = inv.createEmptyInventory();
   const plainRopeId = place(ropeOnly, 'core:rope', 0);
   expectError(
-    inv.equipItem(ropeOnly, lookup, plainRopeId, 'body', 3),
+    inv.equipItem(ropeOnly, lookup, plainRopeId, 'torsoOuter', 3),
     'NOT_EQUIPPABLE',
     'nicht ausrüstbarer Gegenstand wird abgewiesen',
   );
@@ -900,7 +900,7 @@ section('12 · Invariantenprüfung & Normalisierung');
   const wrongSlot = inv.createEmptyInventory();
   const helmId = place(wrongSlot, 'core:helm', 0);
   wrongSlot.baseSlots[0] = null;
-  wrongSlot.equipment = { body: helmId };
+  wrongSlot.equipment = { torsoOuter: helmId };
   check(codesFor(wrongSlot).includes('INCOMPATIBLE_EQUIPMENT'), 'unpassender Ausrüstungs-Slot wird erkannt');
 
   const straySlot = inv.cloneInventory(valid);
@@ -936,7 +936,7 @@ section('12 · Invariantenprüfung & Normalisierung');
     },
     baseSlots: ['a', 'a', 'geist', null],
     containers: { c: ['b', 'a', 'geist'], nichtbehaelter: ['d'] },
-    equipment: { body: 'd', mainHand: 'f', pocket: 'a' },
+    equipment: { torsoOuter: 'd', mainHand: 'f', pocket: 'a' },
     quickSlots: ['b', 'geist'],
     legacyOverflow: ['geist', 'a'],
   };

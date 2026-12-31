@@ -171,6 +171,32 @@ try {
   const badShape = inventory.putOwnedInventory(owner, pc.value.id, { instances: {} });
   assert(badShape.ok === false && badShape.error === 'invalid-inventory', 'reject bad v2 shape');
 
+  // --- Built-in hero.* definitions visible without DB rows; unknown hero.* denied ---
+  const heroStarterOk = inventory.putOwnedInventory(
+    owner,
+    pc.value.id,
+    emptyV2({
+      instances: {
+        'starter-top': { instanceId: 'starter-top', definitionId: 'hero.clothing.oren-shirt', quantity: 1 },
+      },
+      equipment: { torsoInner: 'starter-top' },
+    }),
+  );
+  assert(heroStarterOk.ok === true, `hero.* starter def must succeed: ${heroStarterOk.ok ? '' : heroStarterOk.error}`);
+  const heroUnknownDeny = inventory.putOwnedInventory(
+    owner,
+    pc.value.id,
+    emptyV2({
+      instances: {
+        bad: { instanceId: 'bad', definitionId: 'hero.clothing.nonexistent', quantity: 1 },
+      },
+    }),
+  );
+  assert(
+    heroUnknownDeny.ok === false && heroUnknownDeny.error === 'definition-not-visible',
+    'unknown hero.* def must be rejected with definition-not-visible',
+  );
+
   // --- Fall 2: thumbnail/model shapes retained ---
   assert(ITEM_THUMBNAIL_PUBLIC_ACTIVATION_AUTHORIZED === true, 'CUT-16 thumbnail activated');
   assert(ITEM_MODEL3D_PUBLIC_ACTIVATION_AUTHORIZED === true, 'CUT-17 model3d activated');
