@@ -42,7 +42,6 @@ const models = read('src/domains/character/avatar/species-template-models-v1.ts'
 const hook = read('src/app/character/edit/useCharacterAvatarEditor.ts');
 const editor = read('src/app/character/edit/CharacterEditor.tsx');
 const ui = read('src/app/character/avatar/HumanLiveActMeshVariantSelect.tsx');
-const picker = read('src/app/character/avatar/AvatarSpeciesTemplatePicker.tsx');
 const aliases = read('src/domains/character/liveact/liveact-channel-target-aliases.ts');
 const vrmOut = read('src/infrastructure/character/liveact/vrm-liveact-avatar-output.ts');
 const retarget = read('src/domains/character/liveact/liveact-retarget-profile.ts');
@@ -69,9 +68,9 @@ check(
 );
 check(/LIVEACT_GOLDEN_REFERENCE_AVATAR_ID/.test(hook), 'hook wires reference');
 check(/avatarForPersist/.test(hook), 'persist strips reference URL');
-check(/human-mesh-variant-slot/.test(picker), 'picker hosts human mesh slot above grid');
+check(/human-mesh-variant-slot/.test(editor), 'editor hosts human mesh slot in dev tools');
 check(/HumanLiveActMeshVariantSelect/.test(editor), 'editor hosts select');
-check(/humanMeshSlot/.test(editor), 'editor passes humanMeshSlot');
+check(/showAvatarDevTools && avatarSource === 'sagatree' && effectiveTemplateSpeciesId === 'human'/.test(editor), 'editor gates human mesh select');
 check(/hintDe/.test(ui), 'UI renders variant hint');
 check(/Nur für LiveAct-Diagnose/.test(domain), 'diagnostic hint');
 check(/Mensch — Mesh-Vorlage/.test(ui), 'visible mesh template label');

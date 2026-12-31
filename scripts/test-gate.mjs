@@ -5377,6 +5377,14 @@ function checkHb01To03HomebrewEditor() {
       stdio: 'inherit',
     },
   );
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/species-trait-icons-b2-opt.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
 }
 
 function checkAtlasCityPlacementAndVolcano() {

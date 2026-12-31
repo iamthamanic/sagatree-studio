@@ -115,7 +115,8 @@ export type CharacterAvatarEditorApi = {
   avatarForPersist: ReturnType<typeof createCharacterStudioAvatar>;
   applyImportOriginalKeep: (seed: ImportOriginalKeepSeedV1) => void;
   applyBodyConversion: (result: BodyConversionResultV1) => void;
-  applySpeciesTemplate: (speciesId: BaseBodySpeciesId) => void;
+  applySpeciesTemplate: (speciesId: BaseBodySpeciesId, options?: { syncRace?: boolean }) => void;
+  applyAlienBodyFamily: (family: CanonicalBodyFamilyId) => void;
   applyAppearancePreset: (race: string) => void;
   requestAvatarSourceChange: (next: AvatarSource) => void;
   handleMeshySuccess: (payload: {
