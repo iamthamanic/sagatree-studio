@@ -51,6 +51,16 @@ export const SPEC_WEIGHT_SECONDS = Object.freeze({
   'hardening-s4-ux-journey.spec.ts': 120,
   'stabilization-live-blockers-and-i18n.spec.ts': 90,
   'mp-1479-timer-optimistic-board.spec.ts': 90,
+  'cc-09b-terra-cona-4-starter-outfits.spec.ts': 240,
+  'cc-11-s1-modular-mira-oren.spec.ts': 220,
+  'cc-11-s2-modular-brenna-selino.spec.ts': 220,
+  'cc-11-s3-13slot-equipment-posture-bridge.spec.ts': 240,
+  'cc-03-modular-hair-outfits-cyberware.spec.ts': 220,
+  'cc-07b-anatomy-muscle-sculptor.spec.ts': 150,
+  'cc-08b-muscle-visibility-bra-i18n.spec.ts': 150,
+  'cc-05a-full-sculptor-and-metrics.spec.ts': 130,
+  'atlas-spline-roads.spec.ts': 200,
+  'terra-cona-terrain-sculpt.spec.ts': 180,
 });
 
 export function parseShardSpec(raw) {

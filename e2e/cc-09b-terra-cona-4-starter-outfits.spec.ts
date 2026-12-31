@@ -117,10 +117,12 @@ async function openHeroByName(page: Page, targetName: string) {
   return canvas;
 }
 
-test('CC-09B all 4 Terra Cona heroes render starter outfits dressed & undressed cleanly', async ({
-  page,
-}) => {
-  test.setTimeout(360_000);
+async function runHeroBatch(
+  page: Page,
+  heroes: ReadonlyArray<(typeof HEROES)[number]>,
+  includeLibrary: boolean,
+) {
+  test.setTimeout(240_000);
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
   const httpErrors: string[] = [];
@@ -146,28 +148,30 @@ test('CC-09B all 4 Terra Cona heroes render starter outfits dressed & undressed 
     }
   });
 
-  // Library screenshot
-  await page.goto('/library/player-characters', { waitUntil: 'domcontentloaded' });
-  for (const hero of HEROES) {
-    await expect(page.getByText(hero.name).first()).toBeVisible({ timeout: 30_000 });
+  if (includeLibrary) {
+    // Library screenshot
+    await page.goto('/library/player-characters', { waitUntil: 'domcontentloaded' });
+    for (const hero of HEROES) {
+      await expect(page.getByText(hero.name).first()).toBeVisible({ timeout: 30_000 });
+    }
+    await expect
+      .poll(
+        async () =>
+          page.evaluate((slugs) => {
+            const imgs = Array.from(document.querySelectorAll('img')).filter(
+              (i) => i.complete && i.naturalWidth > 0,
+            );
+            return slugs.every((slug) =>
+              imgs.some((i) => i.src.includes(`/portraits/${slug}.webp`)),
+            );
+          }, HEROES.map((h) => h.slug)),
+        { timeout: 15_000 },
+      )
+      .toBe(true);
+    await page.screenshot({ path: path.join(OUT_DIR, 'library-4-heroes.png') });
   }
-  await expect
-    .poll(
-      async () =>
-        page.evaluate((slugs) => {
-          const imgs = Array.from(document.querySelectorAll('img')).filter(
-            (i) => i.complete && i.naturalWidth > 0,
-          );
-          return slugs.every((slug) =>
-            imgs.some((i) => i.src.includes(`/portraits/${slug}.webp`)),
-          );
-        }, HEROES.map((h) => h.slug)),
-      { timeout: 15_000 },
-    )
-    .toBe(true);
-  await page.screenshot({ path: path.join(OUT_DIR, 'library-4-heroes.png') });
 
-  for (const hero of HEROES) {
+  for (const hero of heroes) {
     const canvas = await openHeroByName(page, hero.name);
     await expect
       .poll(() => assetOk.has(hero.outfitUrl), { timeout: 20_000 })
@@ -216,4 +220,12 @@ test('CC-09B all 4 Terra Cona heroes render starter outfits dressed & undressed 
     expect(consoleErrors, `${hero.name} consoleErrors: ${consoleErrors.join('\n')}`).toEqual([]);
     expect(httpErrors, `${hero.name} httpErrors: ${httpErrors.join('\n')}`).toEqual([]);
   }
+}
+
+test('CC-09B Terra Cona starter outfits (Library, Mira & Oren)', async ({ page }) => {
+  await runHeroBatch(page, HEROES.slice(0, 2), true);
+});
+
+test('CC-09B Terra Cona starter outfits (Brenna & Selino)', async ({ page }) => {
+  await runHeroBatch(page, HEROES.slice(2, 4), false);
 });
