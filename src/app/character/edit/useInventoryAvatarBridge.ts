@@ -49,6 +49,7 @@ export interface UseInventoryAvatarBridgeArgs {
   setItemCatalogLookup: Dispatch<SetStateAction<ItemDefinitionLookup | null>>;
   handleInventoryChange: (next: InventoryState) => void;
   handleCreatorStyleChange: (updater: (prev: AvatarCreatorStyleV1) => AvatarCreatorStyleV1) => void;
+  onClearLegacyClothing?: () => void;
 }
 
 export interface InventoryAvatarBridgeResult {
@@ -72,6 +73,7 @@ export function useInventoryAvatarBridge({
   setItemCatalogLookup,
   handleInventoryChange,
   handleCreatorStyleChange,
+  onClearLegacyClothing,
 }: UseInventoryAvatarBridgeArgs): InventoryAvatarBridgeResult {
   const attemptedCatalogKeyRef = useRef<string | null>(null);
   const prevScopeRef = useRef<{ userId: string; charId: string | null }>({ userId: '', charId: null });
@@ -167,10 +169,15 @@ export function useInventoryAvatarBridge({
   );
 
   const stageAvatar = useMemo(() => {
-    const mergedWardrobe = normalizeModularWardrobe({
-      ...(creatorStyle.wardrobe ?? {}),
-      ...(inventoryModularWardrobe ?? {}),
-    });
+    const hasExplicitLegacyOutfit = Boolean(
+      currentAvatar.traits?.clothing && currentAvatar.traits.clothing !== 'none',
+    );
+    const mergedWardrobe = hasExplicitLegacyOutfit
+      ? undefined
+      : normalizeModularWardrobe({
+          ...(creatorStyle.wardrobe ?? {}),
+          ...(inventoryModularWardrobe ?? {}),
+        });
     const hidden = new Set(hiddenEquipmentSlots ?? []);
     if (mergedWardrobe) {
       for (const [equipSlot, modularSlot] of WEARABLE_SLOT_MAP) {
@@ -200,14 +207,19 @@ export function useInventoryAvatarBridge({
   );
 
   const latestInventoryRef = useRef(inventoryV2);
+  const latestWardrobeRef = useRef(creatorStyle.wardrobe);
   useEffect(() => {
     latestInventoryRef.current = inventoryV2;
   }, [inventoryV2]);
+  useEffect(() => {
+    latestWardrobeRef.current = creatorStyle.wardrobe;
+  }, [creatorStyle.wardrobe]);
 
   const handleInventoryChangeSynced = useCallback(
     (next: InventoryState) => {
       const prevInv = latestInventoryRef.current;
       latestInventoryRef.current = next;
+      const syncCheck = syncWardrobeFromEquipmentDiff(latestWardrobeRef.current, prevInv, next);
       handleInventoryChange(next);
       handleCreatorStyleChange((prev) => {
         const diff = syncWardrobeFromEquipmentDiff(prev.wardrobe, prevInv, next);
@@ -215,8 +227,9 @@ export function useInventoryAvatarBridge({
         const { wardrobe: _, ...rest } = prev;
         return diff.nextWardrobe ? { ...rest, wardrobe: diff.nextWardrobe } : rest;
       });
+      if (syncCheck.changed) onClearLegacyClothing?.();
     },
-    [handleCreatorStyleChange, handleInventoryChange],
+    [handleCreatorStyleChange, handleInventoryChange, onClearLegacyClothing],
   );
 
   return {

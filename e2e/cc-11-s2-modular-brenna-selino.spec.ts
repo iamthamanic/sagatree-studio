@@ -25,6 +25,7 @@ const HEROES = [
     name: 'Brenna Steelsong',
     slug: 'brenna-steelsong',
     crossSlot: 'outerwear',
+    crossEquipSlot: 'torsoOuter',
     crossPiece: 'mira-petrol-coat',
     crossUrl: '/assets/avatars/wearables/modular/outerwear/mira-petrol-coat/feminine.glb',
     restorePiece: 'brenna-chestplate',
@@ -43,6 +44,7 @@ const HEROES = [
     name: 'Selino Drae',
     slug: 'selino-drae',
     crossSlot: 'boots',
+    crossEquipSlot: 'feet',
     crossPiece: 'oren-boots',
     crossUrl: '/assets/avatars/wearables/modular/boots/oren-boots/masculine.glb',
     restorePiece: 'selino-boots',
@@ -258,7 +260,14 @@ test('CC-11 Slice 2 Brenna & Selino Modular Wardrobe, Cross-Wear, Oren Casual & 
     await orbitHorizontally(page, 380);
     await frameFull(page);
 
-    // Live Cross-Wear verification (do NOT save!)
+    // Live Cross-Wear verification (unequip inventory slot first so Look slot unlocks; do NOT save!)
+    await page.getByRole('tab', { name: /Inventar|Inventory/i }).click();
+    const equipSlotEl = page.locator(`[data-equipment-slot="${hero.crossEquipSlot}"]`).first();
+    await equipSlotEl.scrollIntoViewIfNeeded();
+    await equipSlotEl.hover();
+    await equipSlotEl.locator('button[aria-label$="Aktionen"]').click();
+    await page.getByRole('menuitem', { name: /Ablegen ins Inventar/i }).click();
+    await page.getByRole('tab', { name: /^Look$/i }).click();
     const crossBtn = page.locator(`[data-testid="modular-wardrobe-slot-${hero.crossSlot}"] button[data-piece-id="${hero.crossPiece}"]`);
     await crossBtn.scrollIntoViewIfNeeded();
     await expect(crossBtn).toBeVisible({ timeout: 10_000 });
@@ -379,7 +388,7 @@ test('CC-11 Slice 2 Brenna & Selino Modular Wardrobe, Cross-Wear, Oren Casual & 
   await expect(restoreArmorBtn).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
   await page.waitForTimeout(450);
   await flushFrames(page);
-  const noGlovesBtn = page.locator('[data-testid="modular-wardrobe-slot-gloves"] button[data-piece-id="none"]');
+  const noGlovesBtn = page.locator('[data-testid="modular-wardrobe-eye-hands"]');
   await noGlovesBtn.scrollIntoViewIfNeeded();
   await expect(noGlovesBtn).toBeVisible({ timeout: 10_000 });
   await noGlovesBtn.click();

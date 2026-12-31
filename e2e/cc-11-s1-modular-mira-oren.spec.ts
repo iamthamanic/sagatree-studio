@@ -25,7 +25,8 @@ const HEROES = [
       '/assets/avatars/traits/hair/mira-hair/feminine.glb',
       '/assets/avatars/wearables/modular/top/mira-corset-top/feminine.glb',
       '/assets/avatars/wearables/modular/outerwear/mira-petrol-coat/feminine.glb',
-      '/assets/avatars/wearables/modular/bottom/mira-trousers/feminine.glb',
+      '/assets/avatars/wearables/modular/bottom/mira-trousers-beltless/feminine.glb',
+      '/assets/avatars/wearables/modular/belt/mira-belt/feminine.glb',
       '/assets/avatars/wearables/modular/boots/mira-boots/feminine.glb',
       '/assets/avatars/species/hero-faces/mira-kelisan-face-delta.json',
       '/assets/avatars/species/hero-faces/mira-kelisan-face-albedo.webp',
@@ -257,29 +258,31 @@ test('CC-11 Slice 1 Mira & Oren Modular Wardrobe Desktop + Mobile Visual QA & Li
     await orbitHorizontally(page, 380);
     await frameFull(page);
 
-    // Modular layer swap proof on Mira (do NOT save changes)
+    // Modular layer hide/restore proof on Mira (inventory-controlled Eye toggles; do NOT save)
     if (hero.slug === 'mira-kelisan') {
-      const outerwearNone = page.locator('[data-testid="modular-wardrobe-slot-outerwear"] [data-piece-id="none"]');
-      await outerwearNone.scrollIntoViewIfNeeded();
-      await outerwearNone.click();
-      await expect(outerwearNone).toHaveAttribute('aria-pressed', 'true');
+      const outerwearEye = page.locator('[data-testid="modular-wardrobe-eye-torsoOuter"]');
+      await outerwearEye.scrollIntoViewIfNeeded();
+      await outerwearEye.click();
+      await expect(outerwearEye).toHaveAttribute('aria-pressed', 'true');
       await page.waitForTimeout(600);
       await waitForReadyCanvas(page);
       const noCoatBuf = await canvas.screenshot({ path: path.join(OUT_DIR, 'e2e-mira-no-coat-corset.png') });
-      expect(await measurePngDiffRatio(page, dressedBuf, noCoatBuf), 'unequipping coat reveals corset').toBeGreaterThan(0.012);
+      expect(await measurePngDiffRatio(page, dressedBuf, noCoatBuf), 'hiding coat reveals corset').toBeGreaterThan(0.012);
 
-      const bootsNone = page.locator('[data-testid="modular-wardrobe-slot-boots"] [data-piece-id="none"]');
-      await bootsNone.scrollIntoViewIfNeeded();
-      await bootsNone.click();
-      await expect(bootsNone).toHaveAttribute('aria-pressed', 'true');
+      const bootsEye = page.locator('[data-testid="modular-wardrobe-eye-feet"]');
+      await bootsEye.scrollIntoViewIfNeeded();
+      await bootsEye.click();
+      await expect(bootsEye).toHaveAttribute('aria-pressed', 'true');
       await page.waitForTimeout(600);
       await waitForReadyCanvas(page);
       const noBootsBuf = await canvas.screenshot({ path: path.join(OUT_DIR, 'e2e-mira-no-boots-feet.png') });
-      expect(await measurePngDiffRatio(page, noCoatBuf, noBootsBuf), 'unequipping boots untucks trousers & shows feet').toBeGreaterThan(0.006);
+      expect(await measurePngDiffRatio(page, noCoatBuf, noBootsBuf), 'hiding boots untucks trousers & shows feet').toBeGreaterThan(0.006);
 
-      // Re-equip coat & boots before basis/mobile/portrait
-      await page.locator('[data-testid="modular-wardrobe-slot-outerwear"] [data-piece-id="mira-petrol-coat"]').click();
-      await page.locator('[data-testid="modular-wardrobe-slot-boots"] [data-piece-id="mira-boots"]').click();
+      // Restore coat & boots before basis/mobile/portrait
+      await outerwearEye.click();
+      await expect(outerwearEye).toHaveAttribute('aria-pressed', 'false');
+      await bootsEye.click();
+      await expect(bootsEye).toHaveAttribute('aria-pressed', 'false');
       await page.waitForTimeout(900);
       await waitForReadyCanvas(page);
     }
