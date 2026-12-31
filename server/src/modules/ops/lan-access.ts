@@ -396,6 +396,14 @@ export function createLanAccessPorts(deps: {
         selectedIp = match.address;
       }
 
+      const protocol = normalizeProtocol(opts.frontendProtocol);
+      if (trustedOriginSet && selectedIp) {
+        const candidateOrigin = formatOrigin(protocol, selectedIp, port).toLowerCase();
+        if (!trustedOriginSet.has(candidateOrigin)) {
+          return { ok: false, error: 'LAN_ORIGIN_NOT_TRUSTED' };
+        }
+      }
+
       const currentMs = now();
       pruneStaleGrants(grantsByCode, currentMs);
       const prior = activeBySession.get(sessionId);
@@ -405,13 +413,6 @@ export function createLanAccessPorts(deps: {
 
       const code = generateLanCode();
       const ttlMinutes = clampTtlMinutes(opts.ttlMinutes);
-      const protocol = normalizeProtocol(opts.frontendProtocol);
-      if (trustedOriginSet && selectedIp) {
-        const candidateOrigin = formatOrigin(protocol, selectedIp, port).toLowerCase();
-        if (!trustedOriginSet.has(candidateOrigin)) {
-          return { ok: false, error: 'LAN_ORIGIN_NOT_TRUSTED' };
-        }
-      }
       const grant: ActiveGrant = {
         sessionId,
         code,
@@ -479,7 +480,9 @@ export function createLanAccessPorts(deps: {
         return { kind: 'revoked', sessionId: grant.sessionId };
       }
       if (now() >= grant.expiresAtMs) {
-        activeBySession.delete(grant.sessionId);
+        if (activeBySession.get(grant.sessionId) === grant) {
+          activeBySession.delete(grant.sessionId);
+        }
         return { kind: 'expired', sessionId: grant.sessionId };
       }
       return {

@@ -383,18 +383,49 @@ async function testHostLanJoinRoutes() {
     assert.equal(httpsOpen.ok, true);
     assert.match(httpsOpen.status.joinUrl, /^https:\/\/192\.168\.178\.42\/join\/[A-Z2-9]{8}$/);
 
-    // Untrusted advertised origin must fail closed with LAN_ORIGIN_NOT_TRUSTED
-    const untrustedLan = createLanAccessPorts({
+    // Untrusted advertised origin must fail closed WITHOUT revoking an already active grant
+    let clockMs = nowMs;
+    const multiIfaces = () => ({
+      en0: [{ address: '192.168.178.42', netmask: '255.255.255.0', family: 'IPv4', mac: '00:00:00:00:00:00', internal: false, cidr: '192.168.178.42/24' }],
+      en1: [{ address: '10.0.0.7', netmask: '255.0.0.0', family: 'IPv4', mac: '00:00:00:00:00:00', internal: false, cidr: '10.0.0.7/8' }],
+    });
+    const trustedLan = createLanAccessPorts({
       defaultPort: 3004,
       bindHost: '0.0.0.0',
-      trustedOrigins: ['http://localhost:3004'],
-      now: () => nowMs,
-      getNetworkInterfaces: fakeIfaces,
+      trustedOrigins: ['http://192.168.178.42:3004'],
+      now: () => clockMs,
+      getNetworkInterfaces: multiIfaces,
     });
+    const firstGrant = trustedLan.open('sess-origin-test', { canonicalJoinCode: 'CANON1', frontendPort: 3004, frontendProtocol: 'http', ttlMinutes: 5 });
+    assert.equal(firstGrant.ok, true);
     assert.deepEqual(
-      untrustedLan.open(sessionId, { canonicalJoinCode: 'CANON1', frontendPort: 3004, frontendProtocol: 'http' }),
+      trustedLan.open('sess-origin-test', {
+        canonicalJoinCode: 'CANON1',
+        preferredIp: '10.0.0.7',
+        frontendPort: 3004,
+        frontendProtocol: 'http',
+      }),
       { ok: false, error: 'LAN_ORIGIN_NOT_TRUSTED' },
     );
+    // Original grant must remain active after failed replacement!
+    assert.equal(trustedLan.resolveCode(firstGrant.status.joinCode).kind, 'active');
+
+    // Resolving an old expired code must NOT delete a newer active grant for the same session!
+    clockMs += 6 * 60_000;
+    const secondGrant = trustedLan.open('sess-origin-test', { canonicalJoinCode: 'CANON1', frontendPort: 3004, frontendProtocol: 'http', ttlMinutes: 5 });
+    assert.equal(secondGrant.ok, true);
+    assert.equal(trustedLan.resolveCode(firstGrant.status.joinCode).kind, 'revoked');
+    // Simulate natural expiry without revocation: create fresh session whose first grant expires naturally
+    const expLan = createLanAccessPorts({ defaultPort: 3004, bindHost: '0.0.0.0', now: () => clockMs, getNetworkInterfaces: multiIfaces });
+    const g1 = expLan.open('sess-exp-race', { canonicalJoinCode: 'CANON2', ttlMinutes: 5 });
+    clockMs += 6 * 60_000;
+    assert.equal(expLan.getStatus('sess-exp-race').status, 'local-only');
+    const g2 = expLan.open('sess-exp-race', { canonicalJoinCode: 'CANON2', ttlMinutes: 5 });
+    assert.equal(expLan.resolveCode(g1.status.joinCode).kind, 'expired');
+    assert.equal(expLan.getStatus('sess-exp-race').status, 'lan-open');
+    assert.equal(expLan.getStatus('sess-exp-race').joinCode, g2.status.joinCode);
+    assert.equal(expLan.close('sess-exp-race').status, 'local-only');
+    assert.equal(expLan.resolveCode(g2.status.joinCode).kind, 'revoked');
 
     const lanAccess = createLanAccessPorts({
       defaultPort: 3004,

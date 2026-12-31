@@ -494,6 +494,43 @@ export function SessionLanJoinCard({ sessionId }: SessionLanJoinCardProps) {
               ) : null}
             </div>
           ) : null}
+          {availableIps.length > 1 && !isListenerBlocked ? (
+            <div className="flex flex-col gap-1">
+              <label
+                htmlFor="lan-join-ip-select-local"
+                className="text-[0.7rem] font-semibold uppercase tracking-wide text-muted-foreground"
+              >
+                {t('sagaSession.session.lanJoin.interfaceLabel')}
+              </label>
+              <Select
+                value={selectedIp}
+                onValueChange={(nextIp) => setSelectedIp(nextIp)}
+                disabled={busy !== null}
+              >
+                <SelectTrigger
+                  id="lan-join-ip-select-local"
+                  className="min-h-11 w-full bg-background font-mono text-xs"
+                  data-lan-join-ip-select=""
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {availableIps.map((candidate) => (
+                    <SelectItem key={candidate.address} value={candidate.address}>
+                      <SelectItemText>
+                        <span className="font-mono text-xs">
+                          {candidate.address} · {candidate.interfaceName}
+                          {candidate.virtual
+                            ? ` ${t('sagaSession.session.lanJoin.interfaceVirtual')}`
+                            : ''}
+                        </span>
+                      </SelectItemText>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-muted-foreground">
               {t('sagaSession.session.lanJoin.localOnlyHint')}
