@@ -1,7 +1,7 @@
 # Composition Gate — host-structured-error-logs-1558
 
-- HEAD_SHA: dddad3cd650eecd20868fb68fb2592d609974f89
-- BASE_SHA: cb6b9542b470f3e442eefa2c71b2ab83a0b195b0
+- HEAD_SHA: 0f85f491518402c061f1aca36d671cf0831b45b1
+- BASE_SHA: d77d1ca3877fff73405dc5adac6e12d692b557b4
 - Date: 2026-12-31
 - HOP_DIGEST: c8d338ece380d9e1eb409d3e3d3b4398a56e0f203e676faae18b702396386ea8
 - Acceptance tier: host-integration
