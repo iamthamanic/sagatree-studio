@@ -117,7 +117,7 @@ export function AtlasThreeWorkstation({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const runtimeRef = useRef<AtlasThreeRuntime | null>(null);
   const dragRef = useRef<DragSession | null>(null);
-  const docRef = useRef(doc); if (dragRef.current?.kind !== 'height') docRef.current = doc;
+  const docRef = useSyncedRef(doc);
   const isPlayerViewRef = useSyncedRef(isPlayerView);
   const terraConaEnabledRef = useSyncedRef(terraConaEnabled);
   const mapScaleRef = useSyncedRef(mapScale);

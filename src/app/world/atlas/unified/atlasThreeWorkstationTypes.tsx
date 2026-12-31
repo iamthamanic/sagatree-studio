@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import type {
   AtlasAtmosphereState,
   AtlasGraphicsPresetId,
+  AtlasHeightfield,
   AtlasMapPin,
   AtlasMapScale,
   AtlasPrefabPreviewKind,
@@ -329,8 +330,8 @@ export type DragSession =
     }
   | {
       readonly kind: 'height';
-      readonly initialDoc: UnifiedCanvasDoc;
-      workingDoc: UnifiedCanvasDoc;
+      readonly initialHeightfield: AtlasHeightfield | undefined;
+      workingHeightfield: AtlasHeightfield | undefined;
       readonly isTerraConaWorld: boolean;
       readonly startElevation: number;
       readonly targetHeight?: number;

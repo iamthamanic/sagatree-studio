@@ -326,14 +326,14 @@ export function runAtlasThreePointerDown(
                 ? sampleHeightfield(docRef.current.heightfield, sculptPt.x, sculptPt.z)
                 : 0
             : undefined;
-        const initialDoc = docRef.current;
-        const startElev = makeTerrainBrushElevationSampler(isTerraConaWorld, docRef)(sculptPt.x, sculptPt.z);
+        const initialHf = docRef.current.heightfield;
+        const startElev = makeTerrainBrushElevationSampler(isTerraConaWorld, docRef, initialHf)(sculptPt.x, sculptPt.z);
         lastSculptHoverRef.current = { x: sculptPt.x, z: sculptPt.z, px, py };
         stopContinuousHeightSculpt(dragRef.current);
         const hDrag: Extract<DragSession, { kind: 'height' }> = {
           kind: 'height',
-          initialDoc,
-          workingDoc: initialDoc,
+          initialHeightfield: initialHf,
+          workingHeightfield: initialHf,
           isTerraConaWorld,
           startElevation: startElev,
           targetHeight: lockedTarget,

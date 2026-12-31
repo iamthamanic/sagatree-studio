@@ -392,3 +392,17 @@ export {
   type SolavisZonePreviewLot,
   type SolavisZonePropPreviewSpec,
 } from './world-zone-prop-preview';
+
+export {
+  DEFAULT_SOLAVIS_TERRAIN_CONTOUR_CONFIG,
+  buildSolavisTerrainContourGlsl,
+  type SolavisTerrainContourConfig,
+} from './world-terrain-contours';
+
+export {
+  markSolavisTerrainGeometryUpdated,
+  patchSolavisHeightTexRChannelInPlace,
+  updateSolavisTerrainSkirtsInPlace,
+  type SolavisTerrainBoundsXZ,
+  type SolavisTerrainSkirtVertexMeta,
+} from './world-terrain-live-sculpt';

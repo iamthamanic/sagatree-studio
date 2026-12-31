@@ -25,7 +25,10 @@ import {
   terraConaMapX,
   terraConaMapZ,
 } from '../../../domains/world/terra-cona';
-import { buildSolavisTerrainScreeGlsl } from '../../solavis-engine';
+import {
+  buildSolavisTerrainContourGlsl,
+  buildSolavisTerrainScreeGlsl,
+} from '../../solavis-engine';
 import {
   FALLBACK_HEIGHT_TOLERANCE,
   HEIGHT_TEX_MAX,
@@ -198,7 +201,8 @@ vec3 sampleTriplanar(sampler2D tex, vec3 wpos, vec3 wnorm, float freq) {
   vec3 sz = texture2D(tex, wpos.xy * freq).rgb;
   return sx * w.x + sy * w.y + sz * w.z;
 }
-${buildSolavisTerrainScreeGlsl()}`,
+${buildSolavisTerrainScreeGlsl()}
+${buildSolavisTerrainContourGlsl()}`,
         )
         .replace(
           '#include <color_fragment>',
@@ -416,20 +420,7 @@ ${buildSolavisTerrainScreeGlsl()}`,
   }
   }` : ''}
   float contourRawFw = fwidth(wy);
-  if (uContourLines > 0.5 && wy > 0.05) {
-    float contourSlopeGate = smoothstep(0.002, 0.02, contourRawFw);
-    float fw = max(contourRawFw, 0.001);
-    float minorDist = abs(fract(wy / 10.0 + 0.5) - 0.5) * 10.0;
-    float majorDist = abs(fract(wy / 50.0 + 0.5) - 0.5) * 50.0;
-    float minorFade = 1.0 - smoothstep(1.8, 4.5, contourRawFw);
-    float majorFade = 1.0 - smoothstep(9.0, 22.0, contourRawFw);
-    float minorLine = (1.0 - smoothstep(fw * 0.45, fw * 1.35, minorDist)) * minorFade;
-    float majorLine = (1.0 - smoothstep(fw * 0.85, fw * 2.15, majorDist)) * majorFade;
-    float surfLum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-    vec3 contourInk = surfLum < 0.22 ? vec3(0.92, 0.86, 0.72) : vec3(0.08, 0.10, 0.12);
-    float contourAlpha = max(minorLine * 0.34, majorLine * 0.72) * contourSlopeGate * clamp(uContourLines, 0.0, 1.0);
-    diffuseColor.rgb = mix(diffuseColor.rgb, contourInk, contourAlpha);
-  }
+  diffuseColor.rgb = solavisApplyTerrainContours(diffuseColor.rgb, wy, contourRawFw, uContourLines);
 }`,
         )
         .replace(
@@ -553,27 +544,15 @@ vAtlasWorldPos = atlasWp.xyz;`,
           '#include <common>',
           `#include <common>
 uniform float uContourLines;
-varying vec3 vAtlasWorldPos;`,
+varying vec3 vAtlasWorldPos;
+${buildSolavisTerrainContourGlsl()}`,
         )
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
 float wyC = vAtlasWorldPos.y;
 float contourRawFwL = fwidth(wyC);
-if (uContourLines > 0.5 && wyC > 0.05) {
-  float contourSlopeGateL = smoothstep(0.002, 0.02, contourRawFwL);
-  float fw = max(contourRawFwL, 0.001);
-  float minorDist = abs(fract(wyC / 10.0 + 0.5) - 0.5) * 10.0;
-  float majorDist = abs(fract(wyC / 50.0 + 0.5) - 0.5) * 50.0;
-  float minorFadeL = 1.0 - smoothstep(1.8, 4.5, contourRawFwL);
-  float majorFadeL = 1.0 - smoothstep(9.0, 22.0, contourRawFwL);
-  float minorLine = (1.0 - smoothstep(fw * 0.45, fw * 1.35, minorDist)) * minorFadeL;
-  float majorLine = (1.0 - smoothstep(fw * 0.85, fw * 2.15, majorDist)) * majorFadeL;
-  float surfLum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-  vec3 contourInk = surfLum < 0.22 ? vec3(0.92, 0.86, 0.72) : vec3(0.08, 0.10, 0.12);
-  float contourAlpha = max(minorLine * 0.34, majorLine * 0.72) * contourSlopeGateL * clamp(uContourLines, 0.0, 1.0);
-  diffuseColor.rgb = mix(diffuseColor.rgb, contourInk, contourAlpha);
-}`,
+diffuseColor.rgb = solavisApplyTerrainContours(diffuseColor.rgb, wyC, contourRawFwL, uContourLines);`,
         );
     }
     if (fallbackMask) {

@@ -8,6 +8,7 @@ import type { MutableRefObject } from 'react';
 import {
   applyAtlasTerrainSculptDab,
   sampleHeightfield,
+  type AtlasHeightfield,
   type AtlasTerrainSculptMode,
   type UnifiedCanvasDoc,
 } from '../../../../domains/world/atlas';
@@ -57,8 +58,10 @@ export function resolveSculptGroundPoint(
 export function makeTerrainBrushElevationSampler(
   isTerraConaWorld: boolean,
   docRef: MutableRefObject<UnifiedCanvasDoc>,
+  overrideHeightfield?: AtlasHeightfield | null,
 ): (wx: number, wz: number) => number {
-  const userHf = docRef.current.heightfield;
+  const userHf =
+    overrideHeightfield !== undefined ? overrideHeightfield : docRef.current.heightfield;
   if (isTerraConaWorld) {
     if (!userHf || userHf.biomeOnly) return (wx, wz) => sampleTerraConaBaseElevation(wx, wz);
     const eff = isLegacyTerraConaHeightfield(userHf)
@@ -81,6 +84,7 @@ export function showLiveTerrainBrush(args: {
   readonly strength: number;
   readonly mode: AtlasTerrainSculptMode;
   readonly active: boolean;
+  readonly overrideHeightfield?: AtlasHeightfield | null;
 }): void {
   const effectiveRadius = args.isTerraConaWorld ? args.radius : Math.min(180, args.radius);
   args.rt.setTerrainBrushPreview({
@@ -90,7 +94,11 @@ export function showLiveTerrainBrush(args: {
     strength: args.strength,
     mode: args.mode,
     active: args.active,
-    sampleY: makeTerrainBrushElevationSampler(args.isTerraConaWorld, args.docRef),
+    sampleY: makeTerrainBrushElevationSampler(
+      args.isTerraConaWorld,
+      args.docRef,
+      args.overrideHeightfield,
+    ),
   });
 }
 
@@ -128,7 +136,11 @@ function updateSculptReadouts(
   py: number,
   op: AtlasTerrainSculptMode,
 ): void {
-  const sampler = makeTerrainBrushElevationSampler(ctx.isTerraConaWorld, ctx.docRef);
+  const sampler = makeTerrainBrushElevationSampler(
+    ctx.isTerraConaWorld,
+    ctx.docRef,
+    drag.workingHeightfield ?? null,
+  );
   const waterLevel = ctx.rt.getTerrainWaterLevel() ?? 0;
   const elev = sampler(x, z);
   drag.anchorElevation = elev;
@@ -160,18 +172,15 @@ export function applySingleHeightDabInPlace(
     0.2,
     Math.min(48, ctx.sculptStrength * Math.max(0.35, strengthScale)),
   );
-  const curDoc = drag.workingDoc;
-  const baseDoc =
-    ctx.isTerraConaWorld && isLegacyTerraConaHeightfield(curDoc.heightfield)
-      ? {
-          ...curDoc,
-          heightfield:
-            migrateLegacyTerraConaHeightfield(
-              curDoc.heightfield,
-              emptyTerraConaDeltaHeightfield(),
-            ) ?? undefined,
-        }
-      : curDoc;
+  const curDoc = ctx.docRef.current;
+  const curHf = drag.workingHeightfield;
+  const baseDoc: UnifiedCanvasDoc = {
+    ...curDoc,
+    heightfield:
+      ctx.isTerraConaWorld && isLegacyTerraConaHeightfield(curHf)
+        ? (migrateLegacyTerraConaHeightfield(curHf, emptyTerraConaDeltaHeightfield()) ?? undefined)
+        : curHf,
+  };
   const next = applyAtlasTerrainSculptDab(baseDoc, {
     x,
     y: z,
@@ -188,8 +197,13 @@ export function applySingleHeightDabInPlace(
       ? { targetHeight: drag.targetHeight, plateauRatio: ctx.flattenPlateauRatio }
       : {}),
   });
-  drag.workingDoc = next;
-  ctx.docRef.current = next;
+  drag.workingHeightfield = next.heightfield;
+  const mergedNext: UnifiedCanvasDoc = {
+    ...ctx.docRef.current,
+    heightfield: next.heightfield,
+    demoSeed: false,
+  };
+  ctx.docRef.current = mergedNext;
   const dirtyBounds = {
     minX: x - effectiveRadius,
     maxX: x + effectiveRadius,
@@ -203,7 +217,7 @@ export function applySingleHeightDabInPlace(
   const updated = next.heightfield ? ctx.rt.applyLiveTerrainSculpt(next.heightfield, dirtyBounds) : 0;
   // Never trigger React full-doc remesh mid-drag on Terra Cona chunked terrain.
   if (updated === 0 && !ctx.isTerraConaWorld) {
-    ctx.onCommitDocRef.current?.(next, false);
+    ctx.onCommitDocRef.current?.(mergedNext, false);
   }
   if (!skipReadout) {
     updateSculptReadouts(ctx, drag, x, z, drag.lastPx, drag.lastPy, op);
@@ -250,6 +264,7 @@ export function startContinuousHeightSculpt(
       strength: ctx.sculptStrength,
       mode: op,
       active: true,
+      overrideHeightfield: drag.workingHeightfield ?? null,
     });
   };
   drag.rafId = window.requestAnimationFrame(tick);
@@ -314,6 +329,7 @@ export function stepHeightSculptMove(
     strength: ctx.sculptStrength,
     mode: op,
     active: true,
+    overrideHeightfield: drag.workingHeightfield ?? null,
   });
 }
 
@@ -326,10 +342,15 @@ export function finishHeightSculptDrag(args: {
   readonly setSculptCursorBadge?: (badge: AtlasSculptCursorBadgeState | null) => void;
 }): void {
   stopContinuousHeightSculpt(args.drag);
-  args.docRef.current = args.drag.workingDoc;
+  const committedDoc: UnifiedCanvasDoc = {
+    ...args.docRef.current,
+    heightfield: args.drag.workingHeightfield,
+    demoSeed: false,
+  };
+  args.docRef.current = committedDoc;
   const hasBatch = Boolean(args.onCommitEditBatchRef.current);
-  // Single commit on pointerup drives one React update + incremental SDF/AO/shadow rebake.
-  args.onCommitDocRef.current?.(args.drag.workingDoc, !hasBatch);
+  // Single commit on pointerup merges only heightfield so concurrent edits survive.
+  args.onCommitDocRef.current?.(committedDoc, !hasBatch);
   args.onCommitEditBatchRef.current?.();
   args.setSculptCursorBadge?.(null);
 }
@@ -343,9 +364,12 @@ export function cancelHeightSculptDrag(args: {
   readonly setSculptCursorBadge?: (badge: AtlasSculptCursorBadgeState | null) => void;
 }): void {
   stopContinuousHeightSculpt(args.drag);
-  args.docRef.current = args.drag.initialDoc;
+  args.docRef.current = {
+    ...args.docRef.current,
+    heightfield: args.drag.initialHeightfield,
+  };
   const revertHf =
-    args.drag.initialDoc.heightfield ??
+    args.drag.initialHeightfield ??
     (args.drag.isTerraConaWorld ? emptyTerraConaDeltaHeightfield() : null);
   if (revertHf && args.rt) {
     args.rt.applyLiveTerrainSculpt(revertHf, {

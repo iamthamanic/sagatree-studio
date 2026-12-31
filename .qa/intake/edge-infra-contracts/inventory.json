@@ -30867,7 +30867,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "ad0aa0d0539fec64136c6c0e1b52168d8a6209f38dd6e3afd1b95726034ac511"
+            "sha256": "585ccb3a556b8bbc9496b42b7dc052bd703e107536add143037eb397f62877bd"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -30938,6 +30938,14 @@
             "sha256": "1c64ab8ef13d29f272fb89ba0ccbb2ba513fcb3977836e670d472b9cc1317354"
           },
           {
+            "path": "src/infrastructure/solavis-engine/world-terrain-contours.ts",
+            "sha256": "ad63c301e36dee50c74eab287161b58bbe4cafa74c7f8c8fcaad551952882268"
+          },
+          {
+            "path": "src/infrastructure/solavis-engine/world-terrain-live-sculpt.ts",
+            "sha256": "22e688d79d7eaa2a0c3173a60411b5ecb15d34cc5ceb7eaa7e21ce51e0bf4787"
+          },
+          {
             "path": "src/infrastructure/solavis-engine/world-terrain-scree.ts",
             "sha256": "686870c2aea01b112e74ad16e8f4fb58d2cf45b87fb89a2b205da19819a858ce"
           },
@@ -30971,7 +30979,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "000ff45e4bc41cc5f35f44992b0efb128fee37b0cf97bd1da0bf9d244eecc25d",
+      "sourceContractSha256": "d4514598a13f499c6e0210ea5d4b7c671b7fc370a7ffe935996f2d490d0f27ef",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -41524,7 +41532,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "ad0aa0d0539fec64136c6c0e1b52168d8a6209f38dd6e3afd1b95726034ac511"
+            "sha256": "585ccb3a556b8bbc9496b42b7dc052bd703e107536add143037eb397f62877bd"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -41593,6 +41601,14 @@
           {
             "path": "src/infrastructure/solavis-engine/world-roads.ts",
             "sha256": "1c64ab8ef13d29f272fb89ba0ccbb2ba513fcb3977836e670d472b9cc1317354"
+          },
+          {
+            "path": "src/infrastructure/solavis-engine/world-terrain-contours.ts",
+            "sha256": "ad63c301e36dee50c74eab287161b58bbe4cafa74c7f8c8fcaad551952882268"
+          },
+          {
+            "path": "src/infrastructure/solavis-engine/world-terrain-live-sculpt.ts",
+            "sha256": "22e688d79d7eaa2a0c3173a60411b5ecb15d34cc5ceb7eaa7e21ce51e0bf4787"
           },
           {
             "path": "src/infrastructure/solavis-engine/world-terrain-scree.ts",
@@ -41860,7 +41876,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts",
-            "sha256": "c52b40f54bf3ae73e547a45999bcc9acd05e019a9dc640cb42b384ff6ee01f82"
+            "sha256": "0f9fda9fe0a882e6d16f9e4a31d76270dccf469fbf4e1ad5ad1c844f7f278501"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts",
@@ -41888,7 +41904,7 @@
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain-live-sculpt.ts",
-            "sha256": "91dcf17990caa515b450b684cf3e4e3cbe3dc97fa347996bc098385dc13ad6be"
+            "sha256": "1274758323acd23c3bc25a625bc85320b9648c1c119fd62470ae4ad37ebd1a4a"
           },
           {
             "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts",
@@ -41960,7 +41976,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "e73168665dedae4fbcf4c93ddc12fcda595ae73bd0d0b0bdc5d5d4f38aa16747",
+      "sourceContractSha256": "cb0a8725ff1c5723bb0d856472481b1eb32357aaff7c18777839f4f279451e2c",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -46110,8 +46126,8 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts",
-          "line": 47,
-          "endLine": 635,
+          "line": 50,
+          "endLine": 614,
           "name": "enhanceWorldTerrainMaterial"
         },
         {
@@ -46350,32 +46366,32 @@
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain-live-sculpt.ts",
-          "line": 33,
-          "endLine": 40,
+          "line": 34,
+          "endLine": 41,
           "name": "boundsOverlap"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain-live-sculpt.ts",
-          "line": 47,
-          "endLine": 89,
+          "line": 44,
+          "endLine": 56,
           "name": "patchHeightTexRChannelInPlace"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain-live-sculpt.ts",
-          "line": 95,
-          "endLine": 256,
+          "line": 62,
+          "endLine": 192,
           "name": "updateWorldTerrainChunksInPlace"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain-live-sculpt.ts",
-          "line": 152,
-          "endLine": 159,
+          "line": 116,
+          "endLine": 121,
           "name": "hAt"
         },
         {
           "path": "src/infrastructure/world/atlas-three/atlas-three-world-terrain-live-sculpt.ts",
-          "line": 198,
-          "endLine": 212,
+          "line": 157,
+          "endLine": 171,
           "name": "blendPair"
         },
         {

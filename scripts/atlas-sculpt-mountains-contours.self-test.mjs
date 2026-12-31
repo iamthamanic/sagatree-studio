@@ -28,7 +28,7 @@ try {
         export * from './src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts';
         export * from './src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts';
         export * from './src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts';
-        export { formatAtlasHudCoordsWithHeight } from './src/app/world/atlas/unified/atlasThreeInteractiveTools.ts';
+        export { finishHeightSculptDrag, formatAtlasHudCoordsWithHeight } from './src/app/world/atlas/unified/atlasThreeInteractiveTools.ts';
         import * as THREE from 'three';
         export { THREE };
       `,
@@ -58,6 +58,7 @@ try {
     createAtlasWorldHeightfieldSource,
     emptyAtlasHeightfield,
     enhanceWorldTerrainMaterial,
+    finishHeightSculptDrag,
     formatAtlasHudCoordsWithHeight,
     parseAtlasHeightfield,
     resolveAtlasSatelliteRenderProfile,
@@ -269,8 +270,7 @@ try {
   matDetail.onBeforeCompile(fakeShaderDetail, {});
   assert.equal(fakeShaderDetail.uniforms.uContourLines, contourUniform);
   assert.match(fakeShaderDetail.fragmentShader, /fwidth\(wy\)/);
-  assert.match(fakeShaderDetail.fragmentShader, /contourSlopeGate/);
-  assert.match(fakeShaderDetail.fragmentShader, /contourInk/);
+  assert.match(fakeShaderDetail.fragmentShader, /solavisApplyTerrainContours/);
   assert.match(matDetail.customProgramCacheKey(), /-v\d+$/);
 
   const matLite = enhanceWorldTerrainMaterial(new THREE.MeshStandardMaterial(), undefined, 'lite', undefined, contourUniform);
@@ -278,9 +278,34 @@ try {
   matLite.onBeforeCompile(fakeShaderLite, {});
   assert.equal(fakeShaderLite.uniforms.uContourLines, contourUniform);
   assert.match(fakeShaderLite.fragmentShader, /fwidth\(wyC?\)/);
-  assert.match(fakeShaderLite.fragmentShader, /contourSlopeGateL/);
+  assert.match(fakeShaderLite.fragmentShader, /solavisApplyTerrainContours/);
   matDetail.dispose();
   matLite.dispose();
+
+  // 7) Concurrent edit preservation: deleting an object mid-drag must survive finishHeightSculptDrag
+  let committedConcurrent = null;
+  const docWithConcurrentDelete = { ...doc, objects: [] };
+  const docRefConcurrent = { current: docWithConcurrentDelete };
+  finishHeightSculptDrag({
+    drag: {
+      kind: 'height',
+      initialHeightfield: emptyAtlasHeightfield({ cols: 16, rows: 16, cellSize: 20, originX: 0, originZ: 0 }),
+      workingHeightfield: doc.heightfield,
+      isTerraConaWorld: false,
+      startElevation: 0,
+      anchorElevation: 0,
+      dirtyMinX: 0, dirtyMaxX: 160, dirtyMinZ: 0, dirtyMaxZ: 160,
+      lastPx: 0, lastPy: 0, shiftKey: false, lastGroundX: 0, lastGroundZ: 0,
+      lastDabAt: 0, rafId: null,
+    },
+    rt: null,
+    docRef: docRefConcurrent,
+    onCommitDocRef: { current: (next) => { committedConcurrent = next; } },
+    onCommitEditBatchRef: { current: undefined },
+  });
+  assert.ok(committedConcurrent, 'finishHeightSculptDrag must commit once');
+  assert.equal(committedConcurrent.objects.length, 0, 'concurrent deletion during sculpt must be preserved');
+  assert.equal(committedConcurrent.heightfield, doc.heightfield, 'sculpted heightfield must be committed');
 
   console.log('atlas-sculpt-mountains-contours.self-test: OK', {
     maxRaised: Math.round(maxRaised * 10) / 10,

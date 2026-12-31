@@ -199,18 +199,18 @@ const tavernB = buildTerraConaBuildingInteriorDoc({
 });
 assert.notDeepEqual(tavernA.doc.walls, tavernB.doc.walls, 'Different building seeds must yield varied wall layouts');
 
-// 4) AtlasThreeTerrainBrushOverlay across all 4 modes + strength scaling (0.5..10) + dispose()
+// 4) AtlasThreeTerrainBrushOverlay across all 4 modes + strength scaling (0.5..30) + dispose()
 const brush = new AtlasThreeTerrainBrushOverlay();
 const flatY = (x, z) => Math.sin(x * 0.05) * 2 + Math.cos(z * 0.05) * 2;
 for (const mode of ['raise', 'lower', 'flatten', 'smooth']) {
-  brush.update({ x: 120, z: -80, radius: 48, strength: 3.2, mode, active: mode === 'raise' }, flatY);
+  brush.update({ x: 120, z: -80, radius: 48, strength: 6.0, mode, active: mode === 'raise' }, flatY);
   assert.equal(brush.group.visible, true, `brush visible for mode=${mode}`);
 }
 brush.update({ x: 120, z: -80, radius: 48, strength: 1.5, mode: 'raise' }, flatY);
 const lowOp = brush.group.children[0].material.opacity;
-brush.update({ x: 120, z: -80, radius: 48, strength: 9.0, mode: 'raise' }, flatY);
+brush.update({ x: 120, z: -80, radius: 48, strength: 22.0, mode: 'raise' }, flatY);
 const highOp = brush.group.children[0].material.opacity;
-assert.ok(highOp > lowOp + 0.1, `strength indicator opacity must scale across 0.5..10 (low=${lowOp}, high=${highOp})`);
+assert.ok(highOp > lowOp + 0.1, `strength indicator opacity must scale across 0.5..30 (low=${lowOp}, high=${highOp})`);
 brush.hide();
 assert.equal(brush.group.visible, false, 'brush hidden after hide()');
 brush.dispose();
