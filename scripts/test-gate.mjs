@@ -5243,6 +5243,18 @@ function checkCityBlueprintAtlas3d() {
   );
 }
 
+function checkAtlasBlueprint3dCityCompiler() {
+  console.log('Atlas 3D City Compiler: 512x512 carving, islands, bridges, zero boxes, 23 capitals...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/atlas-blueprint-3d-city-compiler.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 function checkAtlasSlice2ZeroBoxes() {
   console.log('Atlas Slice 2: zero-box Meshy cities, 54 physical metas & 0 cross-culture leaks...');
   execFileSync(
@@ -5504,6 +5516,7 @@ checkLanQrJoinAndMobileLite();
 checkMobilePerformanceBudget();
 checkCityBlueprintV1();
 checkCityBlueprintAtlas3d();
+checkAtlasBlueprint3dCityCompiler();
 checkAtlasSlice2ZeroBoxes();
 checkAtlasSlice3();
 checkAtlasSlice4();

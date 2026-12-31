@@ -56,6 +56,18 @@
       "sha256": "9311bcf0c1a37c4faa2ab1fea81ce44be68ea9dac3680e613b265f0702d0d099"
     },
     {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "sha256": "d74dc5ddb53cde1ce578e8e472300560c21527dd2ba1f13e249f26281287ed16"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "sha256": "77a7103cf1fb68902aa994a269be228101b02bf46d03310bf5ed0739da4d7a77"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "sha256": "815af7c88450467b06324cea61694810eada7221c84d7a026c8cc4601f5dcdf1"
+    },
+    {
       "path": "src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts",
       "sha256": "ef6d75f1a280982e97864b341ef7f520136660109a8953b6e5897f77899d9269"
     },
@@ -293,7 +305,7 @@
     },
     {
       "path": "src/infrastructure/world/atlas-three/index.ts",
-      "sha256": "6507690637811aead5f87d262d6e000333448032f0ee40fa4c7f910568800319"
+      "sha256": "11bde234f21ea9d5e07861f3d14d25eeff0c08ecaf512aa0b2f2bba7811a08e3"
     },
     {
       "path": "src/infrastructure/world/atlas-three/pbr-textures.ts",
@@ -826,6 +838,10 @@
       "sha256": "9a9f41ab38cd303d477b3f8125e0ab29c898429c8112b9a49dadb0796bda0c72"
     },
     {
+      "path": "src/domains/world/city-blueprint/city-3d-compiler.ts",
+      "sha256": "f365622771502ffecfab18d00da3194bf5bfdafeafc53f49ea54ed05538ba71b"
+    },
+    {
       "path": "src/domains/world/city-blueprint/city-placement-rules.ts",
       "sha256": "a751d98b24a8756300d8f148081ad6dd4298af56675934994f7d83d5f6d56bcf"
     },
@@ -835,11 +851,11 @@
     },
     {
       "path": "src/domains/world/city-blueprint/index.ts",
-      "sha256": "40e4da198f461d653c7d0d88b8564cd7521d81a863ce7e026f5fb33ff661e846"
+      "sha256": "0a5bb9ba12986e046e2148895a0b3c60b6344068311e45690efb941b0a5b99d8"
     },
     {
       "path": "src/domains/world/city-blueprint/projection.ts",
-      "sha256": "29509db0227f574b88b7a2dc09f4567deb6c7d149963779f78206c5c885d77e8"
+      "sha256": "ba842bd7d8b8506c807eeb756c892e0b4fca5002232e9321fb08c958ceea76a1"
     },
     {
       "path": "src/domains/world/city-blueprint/types.ts",
@@ -947,7 +963,7 @@
     },
     {
       "path": "src/domains/world/terra-cona/index.ts",
-      "sha256": "5d293c53aac9fe53ed3a93a000523142b4b652a88f6a8879f966f7b0ad98d6c9"
+      "sha256": "1e0c28468a123f0480ede42cafcb3f2e139743152bb6272040e1aae6539a51fd"
     },
     {
       "path": "src/domains/world/terra-cona/role-placement.ts",
@@ -972,6 +988,10 @@
     {
       "path": "src/domains/world/terra-cona/terra-cona-cartography-lod.ts",
       "sha256": "6afa30bfc94bdb27a2c6d85ab65c569407925aea9fac93d9ec6c8a785f6c9f23"
+    },
+    {
+      "path": "src/domains/world/terra-cona/terra-cona-city-3d-assets.ts",
+      "sha256": "824d255de7087811d1d404ee90e2dae621f0ff151e7661e7be523eaf18ae4c53"
     },
     {
       "path": "src/domains/world/terra-cona/terra-cona-city-blueprint-places-data.ts",
@@ -5201,6 +5221,110 @@
     },
     {
       "kind": "TypeAliasDeclaration",
+      "name": "City3dWaterMaskCode",
+      "path": "src/domains/world/city-blueprint/city-3d-compiler.ts",
+      "line": 25,
+      "endLine": 25,
+      "text": "export type City3dWaterMaskCode = 0 | 1 | 2 | 3;"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "City3dSurfaceMaskCode",
+      "path": "src/domains/world/city-blueprint/city-3d-compiler.ts",
+      "line": 27,
+      "endLine": 27,
+      "text": "export type City3dSurfaceMaskCode = 0 | 1 | 2 | 3 | 4;"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "CompiledCity3dHeightfield",
+      "path": "src/domains/world/city-blueprint/city-3d-compiler.ts",
+      "line": 29,
+      "endLine": 45,
+      "text": "export type CompiledCity3dHeightfield = {\n  readonly resolution: number;\n  readonly widthM: number;\n  readonly heightM: number;\n  readonly metersPerCu: number;\n  readonly waterLevel: number;\n  readonly baseUrbanY: number;\n  readonly heights: Float32Array;\n  readonly waterMask: Uint8Array;\n  readonly surfaceMask: Uint8Array;\n  readonly lakeCells: number;\n  readonly canalCells: number;\n  readonly islandCells: number;\n  readonly waterCells: number;\n  readonly sampleHeight: (wx: number, wz: number) => number;\n  readonly sampleWaterMask: (wx: number, wz: number) => City3dWaterMaskCode;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "CompiledCity3dStreet",
+      "path": "src/domains/world/city-blueprint/city-3d-compiler.ts",
+      "line": 47,
+      "endLine": 53,
+      "text": "export type CompiledCity3dStreet = {\n  readonly id: string;\n  readonly name: string;\n  readonly kind: string;\n  readonly widthM: number;\n  readonly points: ReadonlyArray<readonly [number, number]>;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "CompiledCity3dPlaza",
+      "path": "src/domains/world/city-blueprint/city-3d-compiler.ts",
+      "line": 55,
+      "endLine": 64,
+      "text": "export type CompiledCity3dPlaza = {\n  readonly id: string;\n  readonly name?: string;\n  readonly cx: number;\n  readonly cz: number;\n  readonly rx: number;\n  readonly rz: number;\n  readonly rotY: number;\n  readonly groundY: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "CompiledCity3dBridge",
+      "path": "src/domains/world/city-blueprint/city-3d-compiler.ts",
+      "line": 66,
+      "endLine": 77,
+      "text": "export type CompiledCity3dBridge = {\n  readonly id: string;\n  readonly name: string;\n  readonly wx: number;\n  readonly wz: number;\n  readonly rotY: number;\n  readonly lenM: number;\n  readonly widthM: number;\n  readonly deckY: number;\n  readonly spansWater: boolean;\n  readonly abutmentsDry: boolean;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "CompiledCity3dQuaySegment",
+      "path": "src/domains/world/city-blueprint/city-3d-compiler.ts",
+      "line": 79,
+      "endLine": 87,
+      "text": "export type CompiledCity3dQuaySegment = {\n  readonly ax: number;\n  readonly az: number;\n  readonly bx: number;\n  readonly bz: number;\n  readonly topY: number;\n  readonly bottomY: number;\n  readonly kind: 'canal' | 'lake';\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "CompiledCity3dWall",
+      "path": "src/domains/world/city-blueprint/city-3d-compiler.ts",
+      "line": 89,
+      "endLine": 95,
+      "text": "export type CompiledCity3dWall = {\n  readonly id: string;\n  readonly name?: string;\n  readonly points: ReadonlyArray<readonly [number, number]>;\n  readonly gates: ReadonlyArray<{ readonly wx: number; readonly wz: number; readonly rotY: number; readonly name?: string }>;\n  readonly towers: ReadonlyArray<readonly [number, number]>;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "CompiledCity3dLandmark",
+      "path": "src/domains/world/city-blueprint/city-3d-compiler.ts",
+      "line": 97,
+      "endLine": 113,
+      "text": "export type CompiledCity3dLandmark = {\n  readonly id: string;\n  readonly pin: number;\n  readonly name: string;\n  readonly role: string;\n  readonly district: string;\n  readonly wx: number;\n  readonly wz: number;\n  readonly wM: number;\n  readonly dM: number;\n  readonly rotY: number;\n  readonly groundY: number;\n  readonly rawGlb?: string;\n  readonly gmOnly: boolean;\n  readonly note: string;\n  readonly manual: boolean;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "CompiledCity3dLot",
+      "path": "src/domains/world/city-blueprint/city-3d-compiler.ts",
+      "line": 115,
+      "endLine": 130,
+      "text": "export type CompiledCity3dLot = {\n  readonly id: string;\n  readonly wx: number;\n  readonly wz: number;\n  readonly wM: number;\n  readonly dM: number;\n  readonly rotY: number;\n  readonly groundY: number;\n  readonly floors: number;\n  readonly role: string;\n  readonly styleZone?: string;\n  readonly district: string;\n  readonly rawGlb?: string;\n  readonly manual: boolean;\n  readonly distFromCenter: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "CompiledCity3dTree",
+      "path": "src/domains/world/city-blueprint/city-3d-compiler.ts",
+      "line": 132,
+      "endLine": 140,
+      "text": "export type CompiledCity3dTree = {\n  readonly wx: number;\n  readonly wz: number;\n  readonly groundY: number;\n  readonly scale: number;\n  readonly rotY: number;\n  readonly seed: number;\n  readonly location: 'park' | 'island';\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "CompiledCity3dScene",
+      "path": "src/domains/world/city-blueprint/city-3d-compiler.ts",
+      "line": 142,
+      "endLine": 169,
+      "text": "export type CompiledCity3dScene = {\n  readonly slug: string;\n  readonly name: string;\n  readonly realm?: string;\n  readonly isCapital: boolean;\n  readonly isPlayerView: boolean;\n  readonly boundsWidthCu: number;\n  readonly boundsHeightCu: number;\n  readonly heightfield: CompiledCity3dHeightfield;\n  readonly streets: readonly CompiledCity3dStreet[];\n  readonly plazas: readonly CompiledCity3dPlaza[];\n  readonly bridges: readonly CompiledCity3dBridge[];\n  readonly quaySegments: readonly CompiledCity3dQuaySegment[];\n  readonly walls: readonly CompiledCity3dWall[];\n  readonly landmarks: readonly CompiledCity3dLandmark[];\n  readonly lots: readonly CompiledCity3dLot[];\n  readonly trees: readonly CompiledCity3dTree[];\n  readonly stats: {\n    readonly totalInputLots: number;\n    readonly droppedWaterLots: number;\n    readonly droppedStreetLots: number;\n    readonly droppedLandmarkLots: number;\n    readonly droppedOverlapLots: number;\n    readonly visibleLandmarks: number;\n    readonly lotsInWater: number;\n    readonly lotsOnStreets: number;\n  };\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "Seg2D",
+      "path": "src/domains/world/city-blueprint/city-3d-compiler.ts",
+      "line": 171,
+      "endLine": 182,
+      "text": "type Seg2D = {\n  readonly ax: number;\n  readonly az: number;\n  readonly bx: number;\n  readonly bz: number;\n  readonly minX: number;\n  readonly maxX: number;\n  readonly minZ: number;\n  readonly maxZ: number;\n  readonly halfW: number;\n  readonly lenSq: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
       "name": "Seg2D",
       "path": "src/domains/world/city-blueprint/city-placement-rules.ts",
       "line": 25,
@@ -6414,6 +6538,14 @@
       "line": 63,
       "endLine": 74,
       "text": "export type TerraConaOverlayWeights = {\n  readonly tier: TerraConaCartographyTier;\n  readonly stateFillAlpha: number;\n  readonly stateBorderAlpha: number;\n  readonly stateBorderWidth: number;\n  readonly riverAlpha: number;\n  readonly riverWidthScale: number;\n  readonly roadAlpha: number;\n  readonly roadWidthScale: number;\n  readonly capitalStampAlpha: number;\n  readonly burgStampAlpha: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "City3dAssetResolverInput",
+      "path": "src/domains/world/terra-cona/terra-cona-city-3d-assets.ts",
+      "line": 24,
+      "endLine": 30,
+      "text": "export type City3dAssetResolverInput = {\n  readonly slug: string;\n  readonly name: string;\n  readonly realm?: string;\n  readonly landmarks: ReadonlyArray<{ readonly glb?: string; readonly rawGlb?: string }>;\n  readonly lots: ReadonlyArray<{ readonly glb?: string; readonly rawGlb?: string }>;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -8942,6 +9074,214 @@
       "module": "../../../domains/world/city-blueprint",
       "resolvedPath": "src/domains/world/city-blueprint/index.ts",
       "expression": "import type {\n  CityBlueprintLot,\n  CityBlueprintPlaza,\n  CityBlueprintPoint2D,\n  CityBlueprintStreet,\n  CityBlueprintV1,\n} from '../../../domains/world/city-blueprint';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 11,
+      "endLine": 11,
+      "module": "three",
+      "resolvedPath": null,
+      "expression": "import * as THREE from 'three';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 12,
+      "endLine": 12,
+      "module": "three/addons/loaders/GLTFLoader.js",
+      "resolvedPath": null,
+      "expression": "import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 13,
+      "endLine": 13,
+      "module": "three/addons/libs/meshopt_decoder.module.js",
+      "resolvedPath": null,
+      "expression": "import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 14,
+      "endLine": 19,
+      "module": "../../../domains/world/city-blueprint",
+      "resolvedPath": "src/domains/world/city-blueprint/index.ts",
+      "expression": "import type {\n  CompiledCity3dBridge,\n  CompiledCity3dLandmark,\n  CompiledCity3dLot,\n  CompiledCity3dScene,\n} from '../../../domains/world/city-blueprint';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 20,
+      "endLine": 27,
+      "module": "../../../domains/world/terra-cona",
+      "resolvedPath": "src/domains/world/terra-cona/index.ts",
+      "expression": "import {\n  TERRA_CONA_ASSET_BY_ID,\n  makeCityBlueprintBuildingId,\n  resolveBlueprintInstanceTintHex,\n  resolveBlueprintParkTreeKind,\n  resolveCompiledCityAssetSet,\n  type TerraConaTreeKind,\n} from '../../../domains/world/terra-cona';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 28,
+      "endLine": 30,
+      "module": "../../solavis-engine",
+      "resolvedPath": "src/infrastructure/solavis-engine/index.ts",
+      "expression": "import {\n  normalizeSolavisImportedMaterials,\n} from '../../solavis-engine';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 31,
+      "endLine": 31,
+      "module": "./atlas-three-pbr-maps",
+      "resolvedPath": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
+      "expression": "import type { AtlasThreePbrMapCache } from './atlas-three-pbr-maps';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 32,
+      "endLine": 35,
+      "module": "./atlas-three-city-ground-streets",
+      "resolvedPath": "src/infrastructure/world/atlas-three/atlas-three-city-ground-streets.ts",
+      "expression": "import {\n  createChamferedPlinthGeometry,\n  resolveCityPlinthColorHex,\n} from './atlas-three-city-ground-streets';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 36,
+      "endLine": 41,
+      "module": "./atlas-three-nature-kit",
+      "resolvedPath": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
+      "expression": "import {\n  buildBranchedTreeTrunk,\n  buildFoliageCardCrown,\n  createBarkMaterial,\n  createFoliageMaterial,\n} from './atlas-three-nature-kit';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 42,
+      "endLine": 49,
+      "module": "./atlas-three-terra-cona-types",
+      "resolvedPath": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts",
+      "expression": "import {\n  dequantizeGeometryToFloat32,\n  disposeMaterialList,\n  disposeRawGltfScene,\n  mergeRawParts,\n  type RawPart,\n  type TerraConaBuildingPickHit,\n} from './atlas-three-terra-cona-types';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 11,
+      "endLine": 11,
+      "module": "three",
+      "resolvedPath": null,
+      "expression": "import * as THREE from 'three';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 12,
+      "endLine": 15,
+      "module": "../../../domains/world/city-blueprint",
+      "resolvedPath": "src/domains/world/city-blueprint/index.ts",
+      "expression": "import {\n  compileCityBlueprintTo3d,\n  type CompiledCity3dScene,\n} from '../../../domains/world/city-blueprint';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 16,
+      "endLine": 16,
+      "module": "../../../domains/world/city-blueprint",
+      "resolvedPath": "src/domains/world/city-blueprint/index.ts",
+      "expression": "import type { CityBlueprintV1 } from '../../../domains/world/city-blueprint';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 17,
+      "endLine": 17,
+      "module": "../../../domains/world/atlas",
+      "resolvedPath": "src/domains/world/atlas/index.ts",
+      "expression": "import type { AtlasGraphicsPresetId } from '../../../domains/world/atlas';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 18,
+      "endLine": 18,
+      "module": "../../../domains/world/terra-cona",
+      "resolvedPath": "src/domains/world/terra-cona/index.ts",
+      "expression": "import { resolveCompiledCityAssetSet } from '../../../domains/world/terra-cona';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 19,
+      "endLine": 29,
+      "module": "../../solavis-engine",
+      "resolvedPath": "src/infrastructure/solavis-engine/index.ts",
+      "expression": "import {\n  SolavisCsmController,\n  SolavisDynamicResolutionController,\n  createSolavisGroundBounceEnvTarget,\n  createSolavisHdriIblController,\n  createSolavisRenderer,\n  stepSolavisClampedDelta,\n  type SolavisEngine,\n  type SolavisHdriIblController,\n  type SolavisQualityTier,\n} from '../../solavis-engine';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 30,
+      "endLine": 30,
+      "module": "./atlas-three-pbr-maps",
+      "resolvedPath": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
+      "expression": "import { AtlasThreePbrMapCache } from './atlas-three-pbr-maps';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 31,
+      "endLine": 31,
+      "module": "./atlas-three-nature-kit",
+      "resolvedPath": "src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts",
+      "expression": "import { syncNatureShaderUniforms } from './atlas-three-nature-kit';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 32,
+      "endLine": 36,
+      "module": "./atlas-three-city-scene-assets",
+      "resolvedPath": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "expression": "import {\n  City3dAssetCache,\n  mountCompiledCityAssets,\n  type MountedCity3dAssets,\n} from './atlas-three-city-scene-assets';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 37,
+      "endLine": 40,
+      "module": "./atlas-three-city-scene-terrain",
+      "resolvedPath": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "expression": "import {\n  buildCompiledCityTerrainGroup,\n  type CompiledCityTerrainResult,\n} from './atlas-three-city-scene-terrain';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 41,
+      "endLine": 41,
+      "module": "./atlas-three-terra-cona-types",
+      "resolvedPath": "src/infrastructure/world/atlas-three/atlas-three-terra-cona-types.ts",
+      "expression": "import type { TerraConaBuildingPickHit } from './atlas-three-terra-cona-types';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "line": 10,
+      "endLine": 10,
+      "module": "three",
+      "resolvedPath": null,
+      "expression": "import * as THREE from 'three';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "line": 11,
+      "endLine": 17,
+      "module": "../../../domains/world/city-blueprint",
+      "resolvedPath": "src/domains/world/city-blueprint/index.ts",
+      "expression": "import type {\n  CompiledCity3dHeightfield,\n  CompiledCity3dPlaza,\n  CompiledCity3dQuaySegment,\n  CompiledCity3dScene,\n  CompiledCity3dWall,\n} from '../../../domains/world/city-blueprint';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "line": 18,
+      "endLine": 18,
+      "module": "../../../domains/world/terra-cona",
+      "resolvedPath": "src/domains/world/terra-cona/index.ts",
+      "expression": "import type { TerraConaStylePackId } from '../../../domains/world/terra-cona';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "line": 19,
+      "endLine": 19,
+      "module": "./atlas-three-pbr-maps",
+      "resolvedPath": "src/infrastructure/world/atlas-three/atlas-three-pbr-maps.ts",
+      "expression": "import type { AtlasThreePbrMapCache } from './atlas-three-pbr-maps';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "line": 20,
+      "endLine": 24,
+      "module": "./atlas-three-city-ground-streets",
+      "resolvedPath": "src/infrastructure/world/atlas-three/atlas-three-city-ground-streets.ts",
+      "expression": "import {\n  buildMergedTerrainConformingRibbons,\n  resolveCityGroundTintHex,\n  resolveCityPlinthColorHex,\n} from './atlas-three-city-ground-streets';"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts",
@@ -12468,6 +12808,72 @@
       "line": 446,
       "endLine": 475,
       "text": "export function mountCityFoundationPlinths(args: {\n  readonly group: THREE.Group;\n  readonly name: string;\n  readonly plinthGeo: THREE.BufferGeometry;\n  readonly plinthMat: THREE.Material;\n  readonly placements: readonly PlinthPlacement[];\n}): THREE.InstancedMesh | null {\n  const { group, name, plinthGeo, plinthMat, placements } = args;\n  if (placements.length === 0) return null;\n  const mesh = new THREE.InstancedMesh(plinthGeo, plinthMat, placements.length);\n  mesh.name = name;\n  mesh.userData.isBlueprintSharedGeo = true;\n  mesh.castShadow = false;\n  mesh.receiveShadow = true;\n  const dummy = new THREE.Object3D();\n  for (let i = 0; i < placements.length; i += 1) {\n    const p = placements[i]!;\n    const r = Math.max(0.65, p.radiusWu * 1.18);\n    const d = Math.max(1.8, p.depthWu);\n    dummy.position.set(p.x, p.y - 0.01, p.z);\n    dummy.rotation.set(0, p.rotationRad, 0);\n    dummy.scale.set(r * (p.scaleX ?? 1), d, r * (p.scaleZ ?? 1));\n    dummy.updateMatrix();\n    mesh.setMatrixAt(i, dummy.matrix);\n  }\n  mesh.instanceMatrix.needsUpdate = true;\n  mesh.computeBoundingSphere();\n  group.add(mesh);\n  return mesh;\n}"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 65,
+      "endLine": 68,
+      "text": "export type City3dHitRecord = {\n  readonly kind: 'landmark' | 'lot' | 'bridge';\n  readonly hit: TerraConaBuildingPickHit;\n};"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 70,
+      "endLine": 79,
+      "text": "export type MountedCity3dAssets = {\n  readonly group: THREE.Group;\n  readonly pickableMeshes: THREE.InstancedMesh[];\n  readonly bridgesPlaced: number;\n  readonly landmarksPlaced: number;\n  readonly lotsPlaced: number;\n  readonly treesPlaced: number;\n  readonly missingAssets: readonly string[];\n  readonly dispose: () => void;\n};"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 189,
+      "endLine": 228,
+      "text": "export class City3dAssetCache {\n  private readonly loader = createConfiguredLoader();\n  private readonly cache = new Map<string, UnitAsset>();\n  private readonly inflight = new Map<string, Promise<UnitAsset | null>>();\n  private disposed = false;\n\n  get(assetId: string, tier: 'game' | 'lod1'): Promise<UnitAsset | null> {\n    if (this.disposed) return Promise.resolve(null);\n    const key = `${tier}:${assetId}`;\n    const existing = this.cache.get(key);\n    if (existing) return Promise.resolve(existing);\n    const pending = this.inflight.get(key);\n    if (pending) return pending;\n\n    const p = loadUnitAsset(this.loader, assetId, tier)\n      .then((asset) => {\n        this.inflight.delete(key);\n        if (!asset) return null;\n        if (this.disposed) {\n          disposeUnitAsset(asset);\n          return null;\n        }\n        this.cache.set(key, asset);\n        return asset;\n      })\n      .catch(() => {\n        this.inflight.delete(key);\n        return null;\n      });\n    this.inflight.set(key, p);\n    return p;\n  }\n\n  dispose(): void {\n    this.disposed = true;\n    for (const asset of this.cache.values()) disposeUnitAsset(asset);\n    this.cache.clear();\n    this.inflight.clear();\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 297,
+      "endLine": 610,
+      "text": "export async function mountCompiledCityAssets(args: {\n  readonly compiled: CompiledCity3dScene;\n  readonly assetCache: City3dAssetCache;\n  readonly pbrMapCache: AtlasThreePbrMapCache;\n  readonly maxLots: number;\n  readonly lodGameInnerRadiusM: number;\n  readonly isCancelled: () => boolean;\n}): Promise<MountedCity3dAssets> {\n  const { compiled, assetCache, pbrMapCache, maxLots, lodGameInnerRadiusM, isCancelled } = args;\n  const assetSet = resolveCompiledCityAssetSet(compiled);\n  const group = new THREE.Group();\n  group.name = `city3d:assets:${compiled.slug}`;\n  const pickableMeshes: THREE.InstancedMesh[] = [];\n  const missingAssets = new Set<string>();\n  const dummy = new THREE.Object3D();\n  const colorTmp = new THREE.Color();\n\n  // Resolve asset IDs deterministically\n  const lmItems = compiled.landmarks.map((lm, i) => ({\n    lm,\n    assetId: assetSet.resolveLandmarkAssetId(lm, i),\n  }));\n  const activeLots = [...compiled.lots]\n    .sort((a, b) => a.distFromCenter - b.distFromCenter)\n    .slice(0, maxLots);\n  const lotItems = activeLots.map((lot, i) => ({\n    lot,\n    assetId: assetSet.resolveLotAssetId(lot, i),\n    tier: (lot.distFromCenter <= lodGameInnerRadiusM ? 'game' : 'lod1') as 'game' | 'lod1',\n  }));\n\n  // Batch load unique assets in parallel\n  const needed = new Map<string, { assetId: string; tier: 'game' | 'lod1' }>();\n  if (compiled.bridges.length > 0) {\n    needed.set(`game:${assetSet.bridgeAssetId}`, { assetId: assetSet.bridgeAssetId, tier: 'game' });\n  }\n  for (const item of lmItems) {\n    needed.set(`game:${item.assetId}`, { assetId: item.assetId, tier: 'game' });\n  }\n  for (const item of lotItems) {\n    needed.set(`${item.tier}:${item.assetId}`, { assetId: item.assetId, tier: item.tier });\n  }\n\n  const loaded = new Map<string, UnitAsset>();\n  await Promise.all(\n    [...needed.entries()].map(async ([key, req]) => {\n      const asset = await assetCache.get(req.assetId, req.tier);\n      if (asset) loaded.set(key, asset);\n      else missingAssets.add(req.assetId);\n    }),\n  );\n\n  if (isCancelled()) {\n    return {\n      group,\n      pickableMeshes: [],\n      bridgesPlaced: 0,\n      landmarksPlaced: 0,\n      lotsPlaced: 0,\n      treesPlaced: 0,\n      missingAssets: [...missingAssets],\n      dispose: () => {},\n    };\n  }\n\n  const plinthGeo = createChamferedPlinthGeometry();\n  const cobble = pbrMapCache.loadSet('cobble');\n  const plinthMat = new THREE.MeshStandardMaterial({\n    color: resolveCityPlinthColorHex(assetSet.realm.stylePack),\n    map: cobble?.diff ?? undefined,\n    roughness: 0.92,\n    metalness: 0.04,\n  });\n\n  // 1) Bridges — ALL compiled water-spanning bridges with solid dry abutments\n  let bridgesPlaced = 0;\n  const bridgeAsset = loaded.get(`game:${assetSet.bridgeAssetId}`);\n  const abutmentPlacements: Array<{ x: number; y: number; z: number; rotY: number; w: number; d: number }> = [];\n  if (bridgeAsset && compiled.bridges.length > 0) {\n    const orientYaw = bridgeAsset.sizeX >= bridgeAsset.sizeZ ? 0 : Math.PI * 0.5;\n    const longDim = Math.max(bridgeAsset.sizeX, bridgeAsset.sizeZ);\n    const shortDim = Math.max(0.15, Math.min(bridgeAsset.sizeX, bridgeAsset.sizeZ));\n    const bridgeYDim = Math.max(0.15, bridgeAsset.sizeY);\n    for (const part of bridgeAsset.parts) {\n      const mesh = new THREE.InstancedMesh(part.geometry, part.material, compiled.bridges.length);\n      mesh.name = `city3d:bridges:${assetSet.bridgeAssetId}`;\n      mesh.userData.isSharedAssetGeo = true;\n      mesh.castShadow = true;\n      mesh.receiveShadow = true;\n      compiled.bridges.forEach((b: CompiledCity3dBridge, i: number) => {\n        const spanS = (b.lenM * 1.12) / longDim;\n        const widthS = (b.widthM * 1.15) / shortDim;\n        const heightS = Math.min(18, Math.max(8, b.lenM * 0.11)) / bridgeYDim;\n        dummy.position.set(b.wx, compiled.heightfield.waterLevel - 0.6, b.wz);\n        dummy.rotation.set(0, b.rotY + orientYaw, 0);\n        if (orientYaw === 0) dummy.scale.set(spanS, heightS, widthS);\n        else dummy.scale.set(widthS, heightS, spanS);\n        dummy.updateMatrix();\n        mesh.setMatrixAt(i, dummy.matrix);\n      });\n      mesh.instanceMatrix.needsUpdate = true;\n      mesh.computeBoundingSphere();\n      group.add(mesh);\n    }\n    for (const b of compiled.bridges) {\n      const hx = Math.cos(b.rotY) * (b.lenM * 0.54);\n      const hz = -Math.sin(b.rotY) * (b.lenM * 0.54);\n      abutmentPlacements.push(\n        { x: b.wx + hx, y: b.deckY, z: b.wz + hz, rotY: b.rotY, w: b.widthM * 0.72, d: 6.5 },\n        { x: b.wx - hx, y: b.deckY, z: b.wz - hz, rotY: b.rotY, w: b.widthM * 0.72, d: 6.5 },\n      );\n    }\n    bridgesPlaced = compiled.bridges.length;\n  }\n\n  // 2) Landmarks — ALL visible landmarks using real textured Meshy GLBs\n  const lmByAsset = new Map<string, Array<{ lm: CompiledCity3dLandmark; assetId: string }>>();\n  for (const item of lmItems) {\n    if (!loaded.has(`game:${item.assetId}`)) continue;\n    const list = lmByAsset.get(item.assetId) ?? [];\n    list.push(item);\n    lmByAsset.set(item.assetId, list);\n  }\n  const plinthEntries: Array<{ x: number; y: number; z: number; rotY: number; sx: number; sz: number; d: number }> = [];\n  let landmarksPlaced = 0;\n  for (const [assetId, list] of lmByAsset.entries()) {\n    const asset = loaded.get(`game:${assetId}`)!;\n    const hits = list.map((entry) => buildHitRecord(compiled, assetSet.realm.name, assetId, entry.lm));\n    asset.parts.forEach((part, pIdx) => {\n      const mesh = new THREE.InstancedMesh(part.geometry, part.material, list.length);\n      mesh.name = `city3d:landmarks:${assetId}:${pIdx}`;\n      mesh.userData.isSharedAssetGeo = true;\n      mesh.userData.city3dHits = hits;\n      mesh.castShadow = true;\n      mesh.receiveShadow = true;\n      list.forEach((entry, i) => {\n        const lm = entry.lm;\n        const safeX = Math.max(0.25, asset.sizeX);\n        const safeZ = Math.max(0.25, asset.sizeZ);\n        const safeY = Math.max(0.15, asset.sizeY);\n        const targetW = lm.wM * 1.08;\n        const targetD = lm.dM * 1.08;\n        const sx = targetW / safeX;\n        const sz = targetD / safeZ;\n        const avgSpan = (targetW + targetD) * 0.5;\n        const clampedWorldH = Math.max(16, Math.min(62, avgSpan * asset.sizeY * 1.05));\n        const sy = clampedWorldH / safeY;\n        dummy.position.set(lm.wx, lm.groundY - 0.35, lm.wz);\n        dummy.rotation.set(0, lm.rotY, 0);\n        dummy.scale.set(sx, sy, sz);\n        dummy.updateMatrix();\n        mesh.setMatrixAt(i, dummy.matrix);\n      });\n      mesh.instanceMatrix.needsUpdate = true;\n      mesh.computeBoundingSphere();\n      group.add(mesh);\n      pickableMeshes.push(mesh);\n    });\n    for (const entry of list) {\n      const lm = entry.lm;\n      plinthEntries.push({\n        x: lm.wx, y: lm.groundY, z: lm.wz, rotY: lm.rotY,\n        sx: Math.max(lm.wM, lm.dM) * 0.78, sz: Math.max(lm.wM, lm.dM) * 0.78, d: 4.5,\n      });\n      landmarksPlaced += 1;\n    }\n  }\n\n  // 3) Lots — Instanced real Meshy GLBs with `game` inner / `lod1` outer\n  const lotGroups = new Map<string, Array<{ lot: CompiledCity3dLot; assetId: string; tier: 'game' | 'lod1' }>>();\n  for (const item of lotItems) {\n    const key = `${item.tier}:${item.assetId}`;\n    if (!loaded.has(key)) continue;\n    const list = lotGroups.get(key) ?? [];\n    list.push(item);\n    lotGroups.set(key, list);\n  }\n  let lotsPlaced = 0;\n  for (const [key, list] of lotGroups.entries()) {\n    const asset = loaded.get(key)!;\n    const hits = list.map((entry) => buildLotHitRecord(compiled, assetSet.realm.name, entry.assetId, entry.lot));\n    asset.parts.forEach((part, pIdx) => {\n      const mesh = new THREE.InstancedMesh(part.geometry, part.material, list.length);\n      mesh.name = `city3d:lots:${key}:${pIdx}`;\n      mesh.userData.isSharedAssetGeo = true;\n      mesh.userData.city3dHits = hits;\n      mesh.castShadow = list[0]!.tier === 'game';\n      mesh.receiveShadow = true;\n      list.forEach((entry, i) => {\n        const lot = entry.lot;\n        const safeX = Math.max(0.25, asset.sizeX);\n        const safeZ = Math.max(0.25, asset.sizeZ);\n        const safeY = Math.max(0.25, asset.sizeY);\n        const baseScale = Math.min((lot.wM * 0.94) / safeX, (lot.dM * 0.94) / safeZ);\n        const maxRatio = 1.45;\n        const sx = Math.min(baseScale * maxRatio, (lot.wM * 0.94) / safeX);\n        const sz = Math.min(baseScale * maxRatio, (lot.dM * 0.94) / safeZ);\n        const targetH = Math.max(7.5, lot.floors * 4.0);\n        const footMean = (sx * safeX + sz * safeZ) * 0.5;\n        const sy = Math.max(footMean * 0.72, Math.min(footMean * 1.45, targetH / safeY));\n        dummy.position.set(lot.wx, lot.groundY - 0.35, lot.wz);\n        dummy.rotation.set(0, lot.rotY, 0);\n        dummy.scale.set(sx, sy, sz);\n        dummy.updateMatrix();\n        mesh.setMatrixAt(i, dummy.matrix);\n        colorTmp.setHex(\n          resolveBlueprintInstanceTintHex(assetSet.realm, lot.role, lot.styleZone, false, lot.id),\n        );\n        mesh.setColorAt(i, colorTmp);\n      });\n      mesh.instanceMatrix.needsUpdate = true;\n      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;\n      mesh.computeBoundingSphere();\n      group.add(mesh);\n      pickableMeshes.push(mesh);\n    });\n    for (const entry of list) {\n      const lot = entry.lot;\n      plinthEntries.push({\n        x: lot.wx, y: lot.groundY, z: lot.wz, rotY: lot.rotY,\n        sx: lot.wM * 0.7, sz: lot.dM * 0.7, d: 3.2,\n      });\n      lotsPlaced += 1;\n    }\n  }\n\n  // Unified foundation plinths + bridge abutment pads\n  const totalPlinths = plinthEntries.length + abutmentPlacements.length;\n  if (totalPlinths > 0) {\n    const pMesh = new THREE.InstancedMesh(plinthGeo, plinthMat, totalPlinths);\n    pMesh.name = 'city3d:plinths';\n    pMesh.receiveShadow = true;\n    let idx = 0;\n    for (const p of plinthEntries) {\n      dummy.position.set(p.x, p.y - 0.05, p.z);\n      dummy.rotation.set(0, p.rotY, 0);\n      dummy.scale.set(p.sx, p.d, p.sz);\n      dummy.updateMatrix();\n      pMesh.setMatrixAt(idx++, dummy.matrix);\n    }\n    for (const a of abutmentPlacements) {\n      dummy.position.set(a.x, a.y + 0.25, a.z);\n      dummy.rotation.set(0, a.rotY, 0);\n      // Local X runs along the bridge span; Z spans the bridge width.\n      dummy.scale.set(a.d, 6.2, a.w);\n      dummy.updateMatrix();\n      pMesh.setMatrixAt(idx++, dummy.matrix);\n    }\n    pMesh.instanceMatrix.needsUpdate = true;\n    pMesh.computeBoundingSphere();\n    group.add(pMesh);\n  }\n\n  // 4) Real foliage-card park & island trees\n  let treesPlaced = 0;\n  let trunkGeo: THREE.BufferGeometry | null = null;\n  let barkMat: THREE.MeshStandardMaterial | null = null;\n  let crownGeo: THREE.BufferGeometry | null = null;\n  let crownMat: THREE.MeshStandardMaterial | null = null;\n  if (compiled.trees.length > 0) {\n    const treeKind = resolveBlueprintParkTreeKind(assetSet.realm, 0);\n    trunkGeo = buildBranchedTreeTrunk(treeKind);\n    barkMat = createBarkMaterial(pbrMapCache);\n    crownGeo = buildFoliageCardCrown(treeKind);\n    crownMat = createFoliageMaterial(treeKind, TREE_TINTS[treeKind]);\n    const trunkMesh = new THREE.InstancedMesh(trunkGeo, barkMat, compiled.trees.length);\n    const crownMesh = new THREE.InstancedMesh(crownGeo, crownMat, compiled.trees.length);\n    trunkMesh.name = 'city3d:trees-trunk';\n    crownMesh.name = 'city3d:trees-crown';\n    trunkMesh.castShadow = true;\n    crownMesh.castShadow = true;\n    crownMesh.receiveShadow = true;\n    compiled.trees.forEach((t, i) => {\n      const s = t.scale * 4.8;\n      dummy.position.set(t.wx, t.groundY - 0.2, t.wz);\n      dummy.rotation.set(0, t.rotY, 0);\n      dummy.scale.set(s, s, s);\n      dummy.updateMatrix();\n      trunkMesh.setMatrixAt(i, dummy.matrix);\n      crownMesh.setMatrixAt(i, dummy.matrix);\n    });\n    trunkMesh.instanceMatrix.needsUpdate = true;\n    crownMesh.instanceMatrix.needsUpdate = true;\n    trunkMesh.computeBoundingSphere();\n    crownMesh.computeBoundingSphere();\n    group.add(trunkMesh, crownMesh);\n    treesPlaced = compiled.trees.length;\n  }\n\n  return {\n    group,\n    pickableMeshes,\n    bridgesPlaced,\n    landmarksPlaced,\n    lotsPlaced,\n    treesPlaced,\n    missingAssets: [...missingAssets],\n    dispose: () => {\n      group.traverse((obj) => {\n        if (obj instanceof THREE.InstancedMesh) {\n          obj.dispose();\n        }\n      });\n      // Dispose owned geometries/materials ONLY; NEVER dispose textures owned by pbrMapCache or foliageTexCache.\n      plinthGeo.dispose();\n      plinthMat.dispose();\n      trunkGeo?.dispose();\n      barkMat?.dispose();\n      crownGeo?.dispose();\n      crownMat?.dispose();\n      group.clear();\n    },\n  };\n}"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 43,
+      "endLine": 43,
+      "text": "export type City3dCameraPreset = 'overview' | 'bridge' | 'center';"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 45,
+      "endLine": 55,
+      "text": "export type City3dProjectedPin = {\n  readonly id: string;\n  readonly pin: number;\n  readonly name: string;\n  readonly role: string;\n  readonly district: string;\n  readonly gmOnly: boolean;\n  readonly x: number;\n  readonly y: number;\n  readonly visible: boolean;\n};"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 57,
+      "endLine": 77,
+      "text": "export type City3dRuntimeStats = {\n  readonly slug: string;\n  readonly name: string;\n  readonly resolution: number;\n  readonly widthM: number;\n  readonly heightM: number;\n  readonly lakeCells: number;\n  readonly canalCells: number;\n  readonly islandCells: number;\n  readonly streets: number;\n  readonly plazas: number;\n  readonly bridgesCompiled: number;\n  readonly bridgesPlaced: number;\n  readonly landmarksCompiled: number;\n  readonly landmarksPlaced: number;\n  readonly lotsCompiled: number;\n  readonly lotsPlaced: number;\n  readonly treesPlaced: number;\n  readonly missingAssets: readonly string[];\n  readonly ready: boolean;\n};"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 79,
+      "endLine": 85,
+      "text": "export type City3dRuntimeOptions = {\n  readonly canvas: HTMLCanvasElement;\n  readonly presetId?: AtlasGraphicsPresetId;\n  readonly onProjectedPins?: (pins: readonly City3dProjectedPin[]) => void;\n  readonly onPickBuilding?: (hit: TerraConaBuildingPickHit | null) => void;\n  readonly onStats?: (stats: City3dRuntimeStats) => void;\n};"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 99,
+      "endLine": 670,
+      "text": "export class AtlasThreeCitySceneRuntime {\n  private readonly engine: SolavisEngine;\n  private readonly renderer: THREE.WebGLRenderer;\n  private readonly scene = new THREE.Scene();\n  private readonly camera: THREE.PerspectiveCamera;\n  private readonly sunVector = new THREE.Vector3(1100, 1450, 880).normalize();\n  private csm: SolavisCsmController;\n  private readonly hemiLight: THREE.HemisphereLight;\n  private readonly ibl: SolavisHdriIblController;\n  private readonly dynRes: SolavisDynamicResolutionController;\n  private readonly pbrMapCache = new AtlasThreePbrMapCache(4);\n  private readonly assetCache = new City3dAssetCache();\n  private readonly raycaster = new THREE.Raycaster();\n  private readonly ptrNdc = new THREE.Vector2();\n  private readonly projVec = new THREE.Vector3();\n\n  private presetId: AtlasGraphicsPresetId;\n  private lastBlueprint: CityBlueprintV1 | null = null;\n  private lastIsPlayerView = true;\n  private terrainResult: CompiledCityTerrainResult | null = null;\n  private mountedAssets: MountedCity3dAssets | null = null;\n  private compiled: CompiledCity3dScene | null = null;\n  private loadSeq = 0;\n  private ready = false;\n  private disposed = false;\n  private rafId = 0;\n  private startMs = performance.now();\n  private lastFrameMs = performance.now();\n  private lastRenderMs = 0;\n  private renderDirty = true;\n  private lastPinMs = 0;\n\n  // Orbit camera state\n  private target = new THREE.Vector3(0, 3, 0);\n  private distance = 1950;\n  private yaw = 0;\n  private pitch = 1.18; // ~68° top-down match with 2D blueprint\n  private desiredTarget = new THREE.Vector3(0, 3, 0);\n  private desiredDistance = 1950;\n  private desiredYaw = 0;\n  private desiredPitch = 1.18;\n\n  // Input state\n  private dragMode: 'none' | 'pan' | 'orbit' = 'none';\n  private dragMoved = false;\n  private lastPtrX = 0;\n  private lastPtrY = 0;\n  private readonly pressedKeys = new Set<string>();\n  private readonly onProjectedPins?: (pins: readonly City3dProjectedPin[]) => void;\n  private readonly onPickBuilding?: (hit: TerraConaBuildingPickHit | null) => void;\n  private readonly onStats?: (stats: City3dRuntimeStats) => void;\n\n  constructor(options: City3dRuntimeOptions) {\n    this.presetId = options.presetId ?? 'balanced';\n    this.onProjectedPins = options.onProjectedPins;\n    this.onPickBuilding = options.onPickBuilding;\n    this.onStats = options.onStats;\n\n    const tier = TIER_BY_PRESET[this.presetId];\n    this.engine = createSolavisRenderer({\n      canvas: options.canvas,\n      qualityTier: tier,\n      toneMappingExposure: 1.04,\n      preserveDrawingBuffer: true,\n    });\n    this.renderer = this.engine.renderer;\n    this.scene.background = new THREE.Color('#7ca3c4');\n    this.scene.fog = new THREE.FogExp2('#9ab6cb', 0.00018);\n\n    this.camera = new THREE.PerspectiveCamera(44, 1, 12, 16000);\n    this.hemiLight = new THREE.HemisphereLight('#d6e8ff', '#6c6252', 0.92);\n    this.scene.add(this.hemiLight);\n\n    this.csm = new SolavisCsmController({\n      camera: this.camera,\n      parent: this.scene,\n      qualityTier: tier,\n      isSoftwareWebGl: this.engine.isSoftwareWebGl(),\n      lightDirection: this.sunVector.clone().negate(),\n      lightColor: '#fff2da',\n      lightIntensity: 2.45,\n      maxFar: 3200,\n      followExtent: 1600,\n      shadowMapSize: tier === 'high' ? 2048 : 1024,\n      cascades: tier === 'high' ? 3 : tier === 'balanced' ? 2 : 1,\n    });\n    for (const light of this.csm.getLights()) {\n      light.castShadow = !this.engine.isSoftwareWebGl() && tier !== 'lite';\n    }\n\n    const fallbackTarget = createSolavisGroundBounceEnvTarget(this.renderer, {\n      skyZenith: '#5f94c9',\n      skyHorizon: '#cadbe8',\n      biomeTintHex: '#7b8868',\n      timeOfDay: 'day',\n      sunDirection: [0.55, 0.72, 0.42],\n    });\n    this.scene.environment = fallbackTarget.texture;\n    this.ibl = createSolavisHdriIblController({\n      hdriUrl: '/assets/atlas/env/puresky_1k.hdr',\n      fallbackEnvMap: fallbackTarget.texture,\n      fallbackEnvTarget: fallbackTarget,\n    });\n    this.ibl.loadHdri(this.renderer, this.scene);\n\n    this.dynRes = new SolavisDynamicResolutionController(this.renderer, {\n      qualityTier: tier,\n      minScale: 0.7,\n      targetFrameTimeMs: 20,\n      isSoftwareWebGl: this.engine.isSoftwareWebGl(),\n    });\n\n    this.bindEvents(options.canvas);\n    this.resize(options.canvas.clientWidth || 1280, options.canvas.clientHeight || 720);\n    this.startLoop();\n  }\n\n  setPreset(presetId: AtlasGraphicsPresetId): void {\n    if (presetId === this.presetId) return;\n    this.presetId = presetId;\n    const tier = TIER_BY_PRESET[presetId];\n    this.engine.setQualityTier(tier);\n    this.dynRes.setQualityTier(tier);\n    this.csm.dispose();\n    this.csm = new SolavisCsmController({\n      camera: this.camera,\n      parent: this.scene,\n      qualityTier: tier,\n      isSoftwareWebGl: this.engine.isSoftwareWebGl(),\n      lightDirection: this.sunVector.clone().negate(),\n      lightColor: '#fff2da',\n      lightIntensity: 2.45,\n      maxFar: 3200,\n      followExtent: 1600,\n      shadowMapSize: tier === 'high' ? 2048 : 1024,\n      cascades: tier === 'high' ? 3 : tier === 'balanced' ? 2 : 1,\n    });\n    for (const light of this.csm.getLights()) {\n      light.castShadow = !this.engine.isSoftwareWebGl() && tier !== 'lite';\n    }\n    this.renderDirty = true;\n    if (this.lastBlueprint) {\n      void this.loadBlueprint(this.lastBlueprint, this.lastIsPlayerView);\n    }\n  }\n\n  async loadBlueprint(bp: CityBlueprintV1, isPlayerView: boolean): Promise<void> {\n    this.lastBlueprint = bp;\n    this.lastIsPlayerView = isPlayerView;\n    const seq = ++this.loadSeq;\n    this.ready = false;\n    this.renderDirty = true;\n    this.onProjectedPins?.([]);\n    const budget = BUDGET_BY_PRESET[this.presetId];\n    const isSoftware = this.engine.isSoftwareWebGl();\n    const maxLots = isSoftware ? Math.min(1200, budget.lots) : budget.lots;\n    const compiled = compileCityBlueprintTo3d(bp, {\n      resolution: 512,\n      isPlayerView,\n      maxLots,\n    });\n    this.compiled = compiled;\n    this.clearSceneLayers();\n\n    // Pass projected `compiled` (NEVER raw `bp`) so gmOnly assets never leak into style inference.\n    const assetSet = resolveCompiledCityAssetSet(compiled);\n    this.terrainResult = buildCompiledCityTerrainGroup({\n      compiled,\n      stylePack: assetSet.realm.stylePack,\n      wallStyle: assetSet.wallStyle,\n      maxTerrainMeshRes: isSoftware ? Math.min(192, budget.terrain) : budget.terrain,\n      pbrMapCache: this.pbrMapCache,\n    });\n    this.scene.add(this.terrainResult.group);\n    this.setCameraPreset('overview', true);\n    this.renderDirty = true;\n    this.emitStats();\n\n    const mounted = await mountCompiledCityAssets({\n      compiled,\n      assetCache: this.assetCache,\n      pbrMapCache: this.pbrMapCache,\n      maxLots,\n      lodGameInnerRadiusM: isSoftware ? 320 : budget.innerR,\n      isCancelled: () => this.disposed || seq !== this.loadSeq,\n    });\n    if (this.disposed || seq !== this.loadSeq) {\n      mounted.dispose();\n      return;\n    }\n    this.mountedAssets = mounted;\n    this.scene.add(mounted.group);\n    this.ready = true;\n    this.renderDirty = true;\n    this.emitStats();\n  }\n\n  setCameraPreset(preset: City3dCameraPreset, instant = false): void {\n    const c = this.compiled;\n    if (!c) return;\n    if (preset === 'overview') {\n      const span = Math.max(c.heightfield.widthM, c.heightfield.heightM);\n      this.desiredTarget.set(0, c.heightfield.baseUrbanY, 0);\n      this.desiredDistance = span * 1.32;\n      this.desiredYaw = 0;\n      this.desiredPitch = 1.28; // High bird's-eye closely matching 2D North-up orientation\n    } else if (preset === 'bridge' && c.bridges.length > 0) {\n      const b = c.bridges[0]!;\n      this.desiredTarget.set(b.wx, c.heightfield.waterLevel + 4, b.wz);\n      this.desiredDistance = Math.max(150, b.lenM * 2.15);\n      this.desiredYaw = b.rotY + 0.55;\n      this.desiredPitch = 0.44;\n    } else if (c.landmarks.length > 0) {\n      const lm = c.landmarks[0]!;\n      this.desiredTarget.set(lm.wx, lm.groundY + 14, lm.wz);\n      this.desiredDistance = 260;\n      this.desiredYaw = 0.65;\n      this.desiredPitch = 0.46;\n    }\n    if (instant) {\n      this.target.copy(this.desiredTarget);\n      this.distance = this.desiredDistance;\n      this.yaw = this.desiredYaw;\n      this.pitch = this.desiredPitch;\n      this.applyCamera();\n    }\n    this.renderDirty = true;\n  }\n\n  setCameraAngles(params: {\n    readonly targetX?: number;\n    readonly targetY?: number;\n    readonly targetZ?: number;\n    readonly distance?: number;\n    readonly yaw?: number;\n    readonly pitch?: number;\n  }): void {\n    if (typeof params.targetX === 'number') { this.target.x = params.targetX; this.desiredTarget.x = params.targetX; }\n    if (typeof params.targetY === 'number') { this.target.y = params.targetY; this.desiredTarget.y = params.targetY; }\n    if (typeof params.targetZ === 'number') { this.target.z = params.targetZ; this.desiredTarget.z = params.targetZ; }\n    if (typeof params.distance === 'number') {\n      const d = Math.max(60, Math.min(4800, params.distance));\n      this.distance = d;\n      this.desiredDistance = d;\n    }\n    if (typeof params.yaw === 'number') { this.yaw = params.yaw; this.desiredYaw = params.yaw; }\n    if (typeof params.pitch === 'number') {\n      const p = Math.max(0.22, Math.min(1.48, params.pitch));\n      this.pitch = p;\n      this.desiredPitch = p;\n    }\n    this.applyCamera();\n    this.renderDirty = true;\n  }\n\n  focusBlueprintPoint(bx: number, by: number, distance = 220, pitch = 0.52): void {\n    const c = this.compiled;\n    if (!c) return;\n    const wx = (bx - c.boundsWidthCu * 0.5) * c.heightfield.metersPerCu;\n    const wz = (by - c.boundsHeightCu * 0.5) * c.heightfield.metersPerCu;\n    const wy = c.heightfield.sampleHeight(wx, wz);\n    this.desiredTarget.set(wx, Math.max(c.heightfield.waterLevel, wy) + 6, wz);\n    this.desiredDistance = Math.max(60, Math.min(3500, distance));\n    this.desiredPitch = Math.max(0.22, Math.min(1.48, pitch));\n    this.renderDirty = true;\n  }\n\n  getStats(): City3dRuntimeStats | null {\n    const c = this.compiled;\n    if (!c) return null;\n    return {\n      slug: c.slug,\n      name: c.name,\n      resolution: c.heightfield.resolution,\n      widthM: c.heightfield.widthM,\n      heightM: c.heightfield.heightM,\n      lakeCells: c.heightfield.lakeCells,\n      canalCells: c.heightfield.canalCells,\n      islandCells: c.heightfield.islandCells,\n      streets: c.streets.length,\n      plazas: c.plazas.length,\n      bridgesCompiled: c.bridges.length,\n      bridgesPlaced: this.mountedAssets?.bridgesPlaced ?? 0,\n      landmarksCompiled: c.landmarks.length,\n      landmarksPlaced: this.mountedAssets?.landmarksPlaced ?? 0,\n      lotsCompiled: c.lots.length,\n      lotsPlaced: this.mountedAssets?.lotsPlaced ?? 0,\n      treesPlaced: this.mountedAssets?.treesPlaced ?? 0,\n      missingAssets: this.mountedAssets?.missingAssets ?? [],\n      ready: this.ready,\n    };\n  }\n\n  resize(width: number, height: number): void {\n    if (this.disposed) return;\n    const w = Math.max(1, Math.round(width));\n    const h = Math.max(1, Math.round(height));\n    this.camera.aspect = w / h;\n    this.camera.updateProjectionMatrix();\n    this.renderer.setSize(w, h, false);\n    this.renderDirty = true;\n    // Repaint synchronously so Split/resize never shows a cleared blank WebGL frame.\n    if (this.compiled && !this.engine.isContextLost()) {\n      this.applyCamera();\n      this.renderer.render(this.scene, this.camera);\n      this.renderDirty = false;\n      this.lastRenderMs = performance.now();\n      this.projectPins(this.lastRenderMs);\n    }\n  }\n\n  private clearSceneLayers(): void {\n    if (this.mountedAssets) {\n      this.scene.remove(this.mountedAssets.group);\n      this.mountedAssets.dispose();\n      this.mountedAssets = null;\n    }\n    if (this.terrainResult) {\n      this.scene.remove(this.terrainResult.group);\n      this.terrainResult.dispose();\n      this.terrainResult = null;\n    }\n  }\n\n  private emitStats(): void {\n    const s = this.getStats();\n    if (s) this.onStats?.(s);\n  }\n\n  private applyCamera(): void {\n    const cp = Math.cos(this.pitch);\n    const sp = Math.sin(this.pitch);\n    const sy = Math.sin(this.yaw);\n    const cy = Math.cos(this.yaw);\n    this.camera.position.set(\n      this.target.x + sy * cp * this.distance,\n      this.target.y + sp * this.distance,\n      this.target.z + cy * cp * this.distance,\n    );\n    this.camera.lookAt(this.target);\n  }\n\n  private projectPins(nowMs: number): void {\n    if (!this.onProjectedPins || !this.compiled || nowMs - this.lastPinMs < 60) return;\n    this.lastPinMs = nowMs;\n    const w = this.renderer.domElement.clientWidth || 1;\n    const h = this.renderer.domElement.clientHeight || 1;\n    const out: City3dProjectedPin[] = [];\n    for (const lm of this.compiled.landmarks) {\n      this.projVec.set(lm.wx, lm.groundY + 26, lm.wz).project(this.camera);\n      const visible =\n        this.projVec.z >= -1 &&\n        this.projVec.z <= 1 &&\n        this.projVec.x >= -1.04 &&\n        this.projVec.x <= 1.04 &&\n        this.projVec.y >= -1.04 &&\n        this.projVec.y <= 1.04;\n      out.push({\n        id: lm.id,\n        pin: lm.pin,\n        name: lm.name,\n        role: lm.role,\n        district: lm.district,\n        gmOnly: lm.gmOnly,\n        x: (this.projVec.x * 0.5 + 0.5) * w,\n        y: (-this.projVec.y * 0.5 + 0.5) * h,\n        visible,\n      });\n    }\n    this.onProjectedPins(out);\n  }\n\n  private startLoop(): void {\n    const tick = (nowMs: number): void => {\n      if (this.disposed) return;\n      this.rafId = requestAnimationFrame(tick);\n      const rawDt = Math.max(0.001, (nowMs - this.lastFrameMs) * 0.001);\n      this.lastFrameMs = nowMs;\n      const elapsedSec = (nowMs - this.startMs) * 0.001;\n\n      stepSolavisClampedDelta(rawDt, (dt) => {\n        const moveSpeed = this.distance * 0.65 * dt;\n        const forwardX = -Math.sin(this.yaw);\n        const forwardZ = -Math.cos(this.yaw);\n        const rightX = Math.cos(this.yaw);\n        const rightZ = -Math.sin(this.yaw);\n        if (this.pressedKeys.has('KeyW') || this.pressedKeys.has('ArrowUp')) {\n          this.desiredTarget.x += forwardX * moveSpeed;\n          this.desiredTarget.z += forwardZ * moveSpeed;\n        }\n        if (this.pressedKeys.has('KeyS') || this.pressedKeys.has('ArrowDown')) {\n          this.desiredTarget.x -= forwardX * moveSpeed;\n          this.desiredTarget.z -= forwardZ * moveSpeed;\n        }\n        if (this.pressedKeys.has('KeyA') || this.pressedKeys.has('ArrowLeft')) {\n          this.desiredTarget.x -= rightX * moveSpeed;\n          this.desiredTarget.z -= rightZ * moveSpeed;\n        }\n        if (this.pressedKeys.has('KeyD') || this.pressedKeys.has('ArrowRight')) {\n          this.desiredTarget.x += rightX * moveSpeed;\n          this.desiredTarget.z += rightZ * moveSpeed;\n        }\n      });\n\n      const dt = Math.min(0.1, rawDt);\n      const cameraMoving =\n        this.dragMode !== 'none' ||\n        this.pressedKeys.size > 0 ||\n        this.target.distanceToSquared(this.desiredTarget) > 0.04 ||\n        Math.abs(this.distance - this.desiredDistance) > 0.25 ||\n        Math.abs(this.yaw - this.desiredYaw) > 0.004 ||\n        Math.abs(this.pitch - this.desiredPitch) > 0.004;\n\n      if (this.engine.isSoftwareWebGl() && !this.renderDirty && !cameraMoving) {\n        return;\n      }\n\n      const damp = this.engine.isSoftwareWebGl() ? 1 : 1 - Math.exp(-dt * 9);\n      this.target.lerp(this.desiredTarget, damp);\n      if (this.compiled) {\n        const hw = this.compiled.heightfield.widthM * 0.65;\n        const hh = this.compiled.heightfield.heightM * 0.65;\n        this.desiredTarget.x = Math.max(-hw, Math.min(hw, this.desiredTarget.x));\n        this.desiredTarget.z = Math.max(-hh, Math.min(hh, this.desiredTarget.z));\n        this.target.x = Math.max(-hw, Math.min(hw, this.target.x));\n        this.target.z = Math.max(-hh, Math.min(hh, this.target.z));\n      }\n      this.distance += (this.desiredDistance - this.distance) * damp;\n      this.yaw += (this.desiredYaw - this.yaw) * damp;\n      this.pitch += (this.desiredPitch - this.pitch) * damp;\n      this.applyCamera();\n\n      this.csm.update(this.target);\n      this.terrainResult?.updateWater(elapsedSec);\n      syncNatureShaderUniforms(elapsedSec, this.sunVector, 0xfff2da, 0.14);\n\n      if (!this.engine.isSoftwareWebGl()) {\n        this.dynRes.recordFrame(dt * 1000);\n      }\n      this.renderer.render(this.scene, this.camera);\n      this.renderDirty = false;\n      this.lastRenderMs = performance.now();\n      this.projectPins(this.lastRenderMs);\n    };\n    this.rafId = requestAnimationFrame(tick);\n  }\n\n  private bindEvents(canvas: HTMLCanvasElement): void {\n    const onPointerDown = (e: PointerEvent): void => {\n      this.dragMoved = false;\n      this.lastPtrX = e.clientX;\n      this.lastPtrY = e.clientY;\n      this.dragMode = e.button === 2 || e.shiftKey || e.altKey ? 'orbit' : 'pan';\n      canvas.setPointerCapture?.(e.pointerId);\n    };\n    const onPointerMove = (e: PointerEvent): void => {\n      if (this.dragMode === 'none') return;\n      const dx = e.clientX - this.lastPtrX;\n      const dy = e.clientY - this.lastPtrY;\n      this.lastPtrX = e.clientX;\n      this.lastPtrY = e.clientY;\n      if (Math.hypot(dx, dy) > 1.5) this.dragMoved = true;\n      if (this.dragMode === 'orbit') {\n        this.desiredYaw -= dx * 0.006;\n        this.desiredPitch = Math.max(0.22, Math.min(1.48, this.desiredPitch + dy * 0.005));\n      } else {\n        const panScale = this.distance * 0.0014;\n        const rx = Math.cos(this.yaw);\n        const rz = -Math.sin(this.yaw);\n        const fx = -Math.sin(this.yaw);\n        const fz = -Math.cos(this.yaw);\n        this.desiredTarget.x -= rx * dx * panScale - fx * dy * panScale;\n        this.desiredTarget.z -= rz * dx * panScale - fz * dy * panScale;\n      }\n      this.renderDirty = true;\n    };\n    const onPointerUp = (e: PointerEvent): void => {\n      if (!this.dragMoved && this.dragMode === 'pan') this.pickAt(canvas, e.clientX, e.clientY);\n      this.dragMode = 'none';\n      if (canvas.hasPointerCapture?.(e.pointerId)) {\n        canvas.releasePointerCapture(e.pointerId);\n      }\n    };\n    const onPointerCancel = (e: PointerEvent): void => {\n      this.dragMode = 'none';\n      if (canvas.hasPointerCapture?.(e.pointerId)) {\n        canvas.releasePointerCapture(e.pointerId);\n      }\n    };\n    const onBlur = (): void => {\n      this.dragMode = 'none';\n      this.pressedKeys.clear();\n    };\n    const onWheel = (e: WheelEvent): void => {\n      e.preventDefault();\n      const factor = Math.exp(Math.sign(e.deltaY) * Math.min(0.25, Math.abs(e.deltaY) * 0.002));\n      this.desiredDistance = Math.max(60, Math.min(4800, this.desiredDistance * factor));\n      this.renderDirty = true;\n    };\n    const onCtxMenu = (e: MouseEvent): void => e.preventDefault();\n    const NAV_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);\n    const onKeyDown = (e: KeyboardEvent): void => {\n      if (!NAV_KEYS.has(e.code) || e.metaKey || e.ctrlKey || e.altKey) return;\n      const t = e.target as HTMLElement | null;\n      if (\n        t instanceof HTMLInputElement ||\n        t instanceof HTMLTextAreaElement ||\n        t instanceof HTMLSelectElement ||\n        t?.isContentEditable ||\n        t?.closest?.('[role=\"dialog\"], [data-city-blueprint-modal], [data-city-blueprint-panel]') ||\n        document.querySelector('[role=\"dialog\"], [data-city-blueprint-modal]')\n      ) {\n        return;\n      }\n      this.pressedKeys.add(e.code);\n      this.renderDirty = true;\n    };\n    const onKeyUp = (e: KeyboardEvent): void => { this.pressedKeys.delete(e.code); };\n    canvas.addEventListener('pointerdown', onPointerDown);\n    canvas.addEventListener('pointermove', onPointerMove);\n    canvas.addEventListener('pointerup', onPointerUp);\n    canvas.addEventListener('pointercancel', onPointerCancel);\n    canvas.addEventListener('lostpointercapture', onPointerCancel);\n    canvas.addEventListener('wheel', onWheel, { passive: false });\n    canvas.addEventListener('contextmenu', onCtxMenu);\n    window.addEventListener('keydown', onKeyDown);\n    window.addEventListener('keyup', onKeyUp);\n    window.addEventListener('blur', onBlur);\n    this.cleanupListeners = () => {\n      canvas.removeEventListener('pointerdown', onPointerDown);\n      canvas.removeEventListener('pointermove', onPointerMove);\n      canvas.removeEventListener('pointerup', onPointerUp);\n      canvas.removeEventListener('pointercancel', onPointerCancel);\n      canvas.removeEventListener('lostpointercapture', onPointerCancel);\n      canvas.removeEventListener('wheel', onWheel);\n      canvas.removeEventListener('contextmenu', onCtxMenu);\n      window.removeEventListener('keydown', onKeyDown);\n      window.removeEventListener('keyup', onKeyUp);\n      window.removeEventListener('blur', onBlur);\n    };\n  }\n\n  private cleanupListeners: () => void = () => {};\n\n  private pickAt(canvas: HTMLCanvasElement, clientX: number, clientY: number): void {\n    if (!this.onPickBuilding || !this.mountedAssets || this.mountedAssets.pickableMeshes.length === 0) return;\n    const rect = canvas.getBoundingClientRect();\n    this.ptrNdc.set(((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1, -((clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1);\n    this.raycaster.setFromCamera(this.ptrNdc, this.camera);\n    const hits = this.raycaster.intersectObjects(this.mountedAssets.pickableMeshes, false);\n    if (hits.length === 0) { this.onPickBuilding(null); return; }\n    const first = hits[0]!;\n    const list = first.object.userData.city3dHits as readonly TerraConaBuildingPickHit[] | undefined;\n    const hit = list && typeof first.instanceId === 'number' ? list[first.instanceId] ?? null : null;\n    this.onPickBuilding(hit);\n  }\n\n  dispose(): void {\n    if (this.disposed) return;\n    this.disposed = true;\n    this.loadSeq += 1;\n    cancelAnimationFrame(this.rafId);\n    this.cleanupListeners();\n    this.clearSceneLayers();\n    this.assetCache.dispose();\n    this.pbrMapCache.dispose();\n    this.csm.dispose();\n    this.ibl.dispose(this.scene);\n    this.dynRes.dispose();\n    this.engine.dispose();\n  }\n}"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "line": 26,
+      "endLine": 30,
+      "text": "export type CompiledCityTerrainResult = {\n  readonly group: THREE.Group;\n  readonly updateWater: (elapsedSec: number) => void;\n  readonly dispose: () => void;\n};"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "line": 449,
+      "endLine": 621,
+      "text": "export function buildCompiledCityTerrainGroup(args: {\n  readonly compiled: CompiledCity3dScene;\n  readonly stylePack: TerraConaStylePackId;\n  readonly wallStyle: 'stone' | 'basalt' | 'kremlin' | 'sandstone';\n  readonly maxTerrainMeshRes: number;\n  readonly pbrMapCache: AtlasThreePbrMapCache;\n}): CompiledCityTerrainResult {\n  const { compiled, stylePack, wallStyle, maxTerrainMeshRes, pbrMapCache } = args;\n  const hf = compiled.heightfield;\n  const group = new THREE.Group();\n  group.name = `city3d:terrain-root:${compiled.slug}`;\n\n  // 1) Carved high-res terrain mesh\n  const grainTex = createMicroNoiseTexture(128);\n  const terrainGeo = buildTerrainGeometry(hf, stylePack, maxTerrainMeshRes);\n  const terrainMat = new THREE.MeshStandardMaterial({\n    vertexColors: true,\n    map: grainTex,\n    roughness: 0.94,\n    metalness: 0.01,\n    envMapIntensity: 0.65,\n  });\n  const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);\n  terrainMesh.name = 'city3d:terrain-mesh';\n  terrainMesh.receiveShadow = true;\n  group.add(terrainMesh);\n\n  // 2) Depth-shaded animated water plane spanning the full blueprint + soft outer sea apron\n  const waterDepthTex = createWaterDepthColorTexture(hf);\n  const rippleNormalTex = createWaterRippleNormalTexture(128);\n  const waterGeo = new THREE.PlaneGeometry(hf.widthM, hf.heightM, 1, 1);\n  waterGeo.rotateX(-Math.PI / 2);\n  const waterMat = new THREE.MeshStandardMaterial({\n    map: waterDepthTex,\n    normalMap: rippleNormalTex,\n    normalScale: new THREE.Vector2(0.32, 0.32),\n    roughness: 0.22,\n    metalness: 0.1,\n    envMapIntensity: 0.65,\n  });\n  const waterMesh = new THREE.Mesh(waterGeo, waterMat);\n  waterMesh.name = 'city3d:water-mesh';\n  waterMesh.position.y = hf.waterLevel;\n  waterMesh.receiveShadow = true;\n  group.add(waterMesh);\n\n  // Seamless outer ocean plane placed well below y=0 (zero Z-fighting with lake/canal water)\n  const outerWaterGeo = new THREE.PlaneGeometry(18000, 18000, 1, 1);\n  outerWaterGeo.rotateX(-Math.PI / 2);\n  const outerWaterMat = new THREE.MeshStandardMaterial({\n    color: 0x0f3f63,\n    roughness: 0.34,\n    metalness: 0.06,\n    envMapIntensity: 0.42,\n  });\n  const outerWaterMesh = new THREE.Mesh(outerWaterGeo, outerWaterMat);\n  outerWaterMesh.name = 'city3d:outer-water-plane';\n  outerWaterMesh.position.y = hf.waterLevel - 1.4;\n  group.add(outerWaterMesh);\n\n  // 3) Dry-clipped PBR streets\n  const cobble = pbrMapCache.loadSet('cobble');\n  const streetGeo = buildMergedTerrainConformingRibbons({\n    ribbons: compiled.streets.map((st) => ({ worldPoints: st.points, widthWu: st.widthM })),\n    anchorX: 0,\n    anchorZ: 0,\n    sampleY: hf.sampleHeight,\n    centerYOffset: 0.22,\n    curbYOffset: 0.16,\n    skirtDrop: 0.45,\n    maxSegWu: 9.0,\n    uvTileRate: 0.09,\n    clipWaterY: hf.waterLevel + 0.15,\n  });\n  if (streetGeo) {\n    const streetMat = new THREE.MeshStandardMaterial({\n      color: 0xc2b39c,\n      map: cobble?.diff ?? undefined,\n      normalMap: cobble?.nor ?? undefined,\n      roughnessMap: cobble?.rough ?? undefined,\n      normalScale: cobble ? new THREE.Vector2(0.8, 0.8) : undefined,\n      roughness: 0.92,\n      metalness: 0.02,\n      polygonOffset: true,\n      polygonOffsetFactor: -2,\n      polygonOffsetUnits: -2,\n    });\n    const streetMesh = new THREE.Mesh(streetGeo, streetMat);\n    streetMesh.name = 'city3d:streets';\n    streetMesh.receiveShadow = true;\n    group.add(streetMesh);\n  }\n\n  // 4) Tessellated terrain-conforming plazas\n  if (compiled.plazas.length > 0) {\n    const plazaMat = new THREE.MeshStandardMaterial({\n      color: 0xe3d9c8,\n      map: cobble?.diff ?? undefined,\n      normalMap: cobble?.nor ?? undefined,\n      roughnessMap: cobble?.rough ?? undefined,\n      normalScale: cobble ? new THREE.Vector2(0.65, 0.65) : undefined,\n      roughness: 0.88,\n      metalness: 0.02,\n      polygonOffset: true,\n      polygonOffsetFactor: -3,\n      polygonOffsetUnits: -3,\n    });\n    for (const p of compiled.plazas) {\n      const pGeo = buildPlazaGeometry(p, hf.sampleHeight);\n      const pMesh = new THREE.Mesh(pGeo, plazaMat);\n      pMesh.name = `city3d:plaza:${p.id}`;\n      pMesh.receiveShadow = true;\n      group.add(pMesh);\n    }\n  }\n\n  // 5) Stone quay walls along carved canals & lakes\n  const quayGeo = buildQuayWallsGeometry(compiled.quaySegments);\n  if (quayGeo) {\n    const quayMat = new THREE.MeshStandardMaterial({\n      color: resolveCityPlinthColorHex(stylePack),\n      map: cobble?.diff ?? undefined,\n      normalMap: cobble?.nor ?? undefined,\n      roughness: 0.9,\n      metalness: 0.04,\n    });\n    const quayMesh = new THREE.Mesh(quayGeo, quayMat);\n    quayMesh.name = 'city3d:quay-walls';\n    quayMesh.castShadow = true;\n    quayMesh.receiveShadow = true;\n    group.add(quayMesh);\n  }\n\n  // 6) Masonry city walls, bastions & twin gate towers\n  const wallsGrp = buildCityWallsGroup(\n    compiled.walls,\n    hf.sampleHeight,\n    wallColorForStyle(wallStyle),\n    pbrMapCache,\n  );\n  if (wallsGrp) group.add(wallsGrp);\n\n  return {\n    group,\n    updateWater: (elapsedSec: number) => {\n      rippleNormalTex.offset.x = (elapsedSec * 0.022) % 1;\n      rippleNormalTex.offset.y = (elapsedSec * 0.015) % 1;\n    },\n    dispose: () => {\n      // Dispose owned geometries, materials, and the 3 procedural textures ONLY;\n      // NEVER dispose shared cobble/rock textures owned by pbrMapCache.\n      const geos = new Set<THREE.BufferGeometry>();\n      const mats = new Set<THREE.Material>();\n      group.traverse((obj) => {\n        if (obj instanceof THREE.Mesh || obj instanceof THREE.InstancedMesh) {\n          geos.add(obj.geometry);\n          const m = obj.material;\n          if (Array.isArray(m)) m.forEach((mm) => mats.add(mm));\n          else if (m) mats.add(m);\n        }\n        if (obj instanceof THREE.InstancedMesh) {\n          obj.dispose();\n        }\n      });\n      for (const g of geos) g.dispose();\n      for (const m of mats) m.dispose();\n      grainTex.dispose();\n      waterDepthTex.dispose();\n      rippleNormalTex.dispose();\n      group.clear();\n    },\n  };\n}"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts",
@@ -16168,6 +16574,489 @@
       "endLine": 475,
       "name": "mountCityFoundationPlinths",
       "text": "export function mountCityFoundationPlinths(args: {\n  readonly group: THREE.Group;\n  readonly name: string;\n  readonly plinthGeo: THREE.BufferGeometry;\n  readonly plinthMat: THREE.Material;\n  readonly placements: readonly PlinthPlacement[];\n}): THREE.InstancedMesh | null {\n  const { group, name, plinthGeo, plinthMat, placements } = args;\n  if (placements.length === 0) return null;\n  const mesh = new THREE.InstancedMesh(plinthGeo, plinthMat, placements.length);\n  mesh.name = name;\n  mesh.userData.isBlueprintSharedGeo = true;\n  mesh.castShadow = false;\n  mesh.receiveShadow = true;\n  const dummy = new THREE.Object3D();\n  for (let i = 0; i < placements.length; i += 1) {\n    const p = placements[i]!;\n    const r = Math.max(0.65, p.radiusWu * 1.18);\n    const d = Math.max(1.8, p.depthWu);\n    dummy.position.set(p.x, p.y - 0.01, p.z);\n    dummy.rotation.set(0, p.rotationRad, 0);\n    dummy.scale.set(r * (p.scaleX ?? 1), d, r * (p.scaleZ ?? 1));\n    dummy.updateMatrix();\n    mesh.setMatrixAt(i, dummy.matrix);\n  }\n  mesh.instanceMatrix.needsUpdate = true;\n  mesh.computeBoundingSphere();\n  group.add(mesh);\n  return mesh;\n}"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 91,
+      "endLine": 95,
+      "name": "createConfiguredLoader",
+      "text": "function createConfiguredLoader(): GLTFLoader {\n  const loader = new GLTFLoader();\n  loader.setMeshoptDecoder(MeshoptDecoder);\n  return loader;\n}"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 97,
+      "endLine": 178,
+      "name": "loadUnitAsset",
+      "text": "async function loadUnitAsset(\n  loader: GLTFLoader,\n  assetId: string,\n  tier: 'game' | 'lod1',\n): Promise<UnitAsset | null> {\n  const def = TERRA_CONA_ASSET_BY_ID.get(assetId);\n  if (!def) return null;\n  const url = tier === 'lod1' ? def.lod1Url : def.gameUrl;\n  await MeshoptDecoder.ready;\n\n  const gltf = await new Promise<{ scene: THREE.Group } | null>((resolve) => {\n    loader.load(\n      url,\n      (res) => resolve(res),\n      undefined,\n      () => resolve(null),\n    );\n  });\n  if (!gltf) return null;\n\n  normalizeSolavisImportedMaterials(gltf.scene);\n  gltf.scene.updateMatrixWorld(true);\n  const rawParts: RawPart[] = [];\n  gltf.scene.traverse((obj) => {\n    if (!(obj instanceof THREE.Mesh)) return;\n    const g = obj.geometry.clone();\n    dequantizeGeometryToFloat32(g);\n    g.applyMatrix4(obj.matrixWorld);\n    if (!g.getAttribute('normal')) g.computeVertexNormals();\n    if (!g.getAttribute('uv')) {\n      const c = g.getAttribute('position').count;\n      g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(c * 2), 2));\n    }\n    const sourceMat = Array.isArray(obj.material) ? obj.material[0] : obj.material;\n    if (sourceMat) {\n      rawParts.push({ geometry: g, sourceMat });\n    } else {\n      g.dispose();\n    }\n  });\n  const merged = mergeRawParts(rawParts);\n  // Dispose raw geometries & raw materials ONLY AFTER mergeRawParts clones them; keep transferred textures alive.\n  const rawGeos: THREE.BufferGeometry[] = [];\n  const rawMats: THREE.Material[] = [];\n  gltf.scene.traverse((obj) => {\n    if (!(obj instanceof THREE.Mesh)) return;\n    rawGeos.push(obj.geometry);\n    if (Array.isArray(obj.material)) rawMats.push(...obj.material);\n    else if (obj.material) rawMats.push(obj.material);\n  });\n  for (const g of rawGeos) g.dispose();\n  disposeMaterialList(rawMats, false);\n  if (merged.length === 0) {\n    disposeRawGltfScene(gltf.scene);\n    return null;\n  }\n  const box = new THREE.Box3();\n  for (const part of merged) {\n    part.geometry.computeBoundingBox();\n    if (part.geometry.boundingBox) box.union(part.geometry.boundingBox);\n  }\n  const size = new THREE.Vector3();\n  const center = new THREE.Vector3();\n  box.getSize(size);\n  box.getCenter(center);\n  const horizMax = Math.max(size.x, size.z, 0.001);\n  const invScale = 1 / horizMax;\n  for (const part of merged) {\n    part.geometry.translate(-center.x, -box.min.y, -center.z);\n    part.geometry.scale(invScale, invScale, invScale);\n    part.geometry.computeBoundingBox();\n    part.geometry.computeBoundingSphere();\n  }\n  return {\n    assetId,\n    parts: merged,\n    sizeX: Math.max(0.05, size.x * invScale),\n    sizeY: Math.max(0.05, size.y * invScale),\n    sizeZ: Math.max(0.05, size.z * invScale),\n    horizMax: 1,\n  };\n}"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 107,
+      "endLine": 114,
+      "name": "callback",
+      "text": "(resolve) => {\n    loader.load(\n      url,\n      (res) => resolve(res),\n      undefined,\n      () => resolve(null),\n    );\n  }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 110,
+      "endLine": 110,
+      "name": "callback",
+      "text": "(res) => resolve(res)"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 112,
+      "endLine": 112,
+      "name": "callback",
+      "text": "() => resolve(null)"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 120,
+      "endLine": 136,
+      "name": "callback",
+      "text": "(obj) => {\n    if (!(obj instanceof THREE.Mesh)) return;\n    const g = obj.geometry.clone();\n    dequantizeGeometryToFloat32(g);\n    g.applyMatrix4(obj.matrixWorld);\n    if (!g.getAttribute('normal')) g.computeVertexNormals();\n    if (!g.getAttribute('uv')) {\n      const c = g.getAttribute('position').count;\n      g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(c * 2), 2));\n    }\n    const sourceMat = Array.isArray(obj.material) ? obj.material[0] : obj.material;\n    if (sourceMat) {\n      rawParts.push({ geometry: g, sourceMat });\n    } else {\n      g.dispose();\n    }\n  }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 141,
+      "endLine": 146,
+      "name": "callback",
+      "text": "(obj) => {\n    if (!(obj instanceof THREE.Mesh)) return;\n    rawGeos.push(obj.geometry);\n    if (Array.isArray(obj.material)) rawMats.push(...obj.material);\n    else if (obj.material) rawMats.push(obj.material);\n  }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 180,
+      "endLine": 187,
+      "name": "disposeUnitAsset",
+      "text": "function disposeUnitAsset(asset: UnitAsset): void {\n  const matSet = new Set<THREE.Material>();\n  for (const part of asset.parts) {\n    part.geometry.dispose();\n    matSet.add(part.material);\n  }\n  disposeMaterialList([...matSet], true);\n}"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 195,
+      "endLine": 220,
+      "name": "get",
+      "text": "get(assetId: string, tier: 'game' | 'lod1'): Promise<UnitAsset | null> {\n    if (this.disposed) return Promise.resolve(null);\n    const key = `${tier}:${assetId}`;\n    const existing = this.cache.get(key);\n    if (existing) return Promise.resolve(existing);\n    const pending = this.inflight.get(key);\n    if (pending) return pending;\n\n    const p = loadUnitAsset(this.loader, assetId, tier)\n      .then((asset) => {\n        this.inflight.delete(key);\n        if (!asset) return null;\n        if (this.disposed) {\n          disposeUnitAsset(asset);\n          return null;\n        }\n        this.cache.set(key, asset);\n        return asset;\n      })\n      .catch(() => {\n        this.inflight.delete(key);\n        return null;\n      });\n    this.inflight.set(key, p);\n    return p;\n  }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 204,
+      "endLine": 213,
+      "name": "callback",
+      "text": "(asset) => {\n        this.inflight.delete(key);\n        if (!asset) return null;\n        if (this.disposed) {\n          disposeUnitAsset(asset);\n          return null;\n        }\n        this.cache.set(key, asset);\n        return asset;\n      }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 214,
+      "endLine": 217,
+      "name": "callback",
+      "text": "() => {\n        this.inflight.delete(key);\n        return null;\n      }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 222,
+      "endLine": 227,
+      "name": "dispose",
+      "text": "dispose(): void {\n    this.disposed = true;\n    for (const asset of this.cache.values()) disposeUnitAsset(asset);\n    this.cache.clear();\n    this.inflight.clear();\n  }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 230,
+      "endLine": 263,
+      "name": "buildHitRecord",
+      "text": "function buildHitRecord(\n  compiled: CompiledCity3dScene,\n  realmName: string,\n  assetId: string,\n  lm: CompiledCity3dLandmark,\n): TerraConaBuildingPickHit {\n  const def = TERRA_CONA_ASSET_BY_ID.get(assetId);\n  const isSecret = lm.gmOnly || lm.role === 'secret';\n  return {\n    capital: compiled.name,\n    realm: realmName,\n    buildingId: makeCityBlueprintBuildingId(compiled.slug, lm.id),\n    assetId,\n    landmark: true,\n    kind: compiled.isCapital ? 'capital_building' : 'secondary_town',\n    siteName: lm.name,\n    gmNote: isSecret ? lm.note : undefined,\n    rotationRad: lm.rotY,\n    scale: 1,\n    isCustom: false,\n    hasOverride: false,\n    worldX: lm.wx,\n    worldY: lm.groundY,\n    worldZ: lm.wz,\n    radiusWu: Math.max(lm.wM, lm.dM) * 0.55,\n    widthM: Math.round(lm.wM),\n    depthM: Math.round(lm.dM),\n    heightM: def?.heightM ?? 20,\n    archetype: def?.archetype,\n    roofStyle: def?.roofStyle,\n    defaultBasement: def?.defaultBasement ?? true,\n    ...(isSecret ? { interiorSecretForPlayers: true } : {}),\n  };\n}"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 265,
+      "endLine": 295,
+      "name": "buildLotHitRecord",
+      "text": "function buildLotHitRecord(\n  compiled: CompiledCity3dScene,\n  realmName: string,\n  assetId: string,\n  lot: CompiledCity3dLot,\n): TerraConaBuildingPickHit {\n  const def = TERRA_CONA_ASSET_BY_ID.get(assetId);\n  return {\n    capital: compiled.name,\n    realm: realmName,\n    buildingId: makeCityBlueprintBuildingId(compiled.slug, lot.id),\n    assetId,\n    landmark: false,\n    kind: compiled.isCapital ? 'capital_building' : 'secondary_town',\n    siteName: `${lot.district} · ${lot.role}`,\n    rotationRad: lot.rotY,\n    scale: 1,\n    isCustom: false,\n    hasOverride: false,\n    worldX: lot.wx,\n    worldY: lot.groundY,\n    worldZ: lot.wz,\n    radiusWu: Math.max(lot.wM, lot.dM) * 0.55,\n    widthM: Math.round(lot.wM),\n    depthM: Math.round(lot.dM),\n    heightM: Math.max(4, lot.floors * 3.8),\n    archetype: def?.archetype,\n    roofStyle: def?.roofStyle,\n    defaultBasement: def?.defaultBasement ?? false,\n  };\n}"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 297,
+      "endLine": 610,
+      "name": "mountCompiledCityAssets",
+      "text": "export async function mountCompiledCityAssets(args: {\n  readonly compiled: CompiledCity3dScene;\n  readonly assetCache: City3dAssetCache;\n  readonly pbrMapCache: AtlasThreePbrMapCache;\n  readonly maxLots: number;\n  readonly lodGameInnerRadiusM: number;\n  readonly isCancelled: () => boolean;\n}): Promise<MountedCity3dAssets> {\n  const { compiled, assetCache, pbrMapCache, maxLots, lodGameInnerRadiusM, isCancelled } = args;\n  const assetSet = resolveCompiledCityAssetSet(compiled);\n  const group = new THREE.Group();\n  group.name = `city3d:assets:${compiled.slug}`;\n  const pickableMeshes: THREE.InstancedMesh[] = [];\n  const missingAssets = new Set<string>();\n  const dummy = new THREE.Object3D();\n  const colorTmp = new THREE.Color();\n\n  // Resolve asset IDs deterministically\n  const lmItems = compiled.landmarks.map((lm, i) => ({\n    lm,\n    assetId: assetSet.resolveLandmarkAssetId(lm, i),\n  }));\n  const activeLots = [...compiled.lots]\n    .sort((a, b) => a.distFromCenter - b.distFromCenter)\n    .slice(0, maxLots);\n  const lotItems = activeLots.map((lot, i) => ({\n    lot,\n    assetId: assetSet.resolveLotAssetId(lot, i),\n    tier: (lot.distFromCenter <= lodGameInnerRadiusM ? 'game' : 'lod1') as 'game' | 'lod1',\n  }));\n\n  // Batch load unique assets in parallel\n  const needed = new Map<string, { assetId: string; tier: 'game' | 'lod1' }>();\n  if (compiled.bridges.length > 0) {\n    needed.set(`game:${assetSet.bridgeAssetId}`, { assetId: assetSet.bridgeAssetId, tier: 'game' });\n  }\n  for (const item of lmItems) {\n    needed.set(`game:${item.assetId}`, { assetId: item.assetId, tier: 'game' });\n  }\n  for (const item of lotItems) {\n    needed.set(`${item.tier}:${item.assetId}`, { assetId: item.assetId, tier: item.tier });\n  }\n\n  const loaded = new Map<string, UnitAsset>();\n  await Promise.all(\n    [...needed.entries()].map(async ([key, req]) => {\n      const asset = await assetCache.get(req.assetId, req.tier);\n      if (asset) loaded.set(key, asset);\n      else missingAssets.add(req.assetId);\n    }),\n  );\n\n  if (isCancelled()) {\n    return {\n      group,\n      pickableMeshes: [],\n      bridgesPlaced: 0,\n      landmarksPlaced: 0,\n      lotsPlaced: 0,\n      treesPlaced: 0,\n      missingAssets: [...missingAssets],\n      dispose: () => {},\n    };\n  }\n\n  const plinthGeo = createChamferedPlinthGeometry();\n  const cobble = pbrMapCache.loadSet('cobble');\n  const plinthMat = new THREE.MeshStandardMaterial({\n    color: resolveCityPlinthColorHex(assetSet.realm.stylePack),\n    map: cobble?.diff ?? undefined,\n    roughness: 0.92,\n    metalness: 0.04,\n  });\n\n  // 1) Bridges — ALL compiled water-spanning bridges with solid dry abutments\n  let bridgesPlaced = 0;\n  const bridgeAsset = loaded.get(`game:${assetSet.bridgeAssetId}`);\n  const abutmentPlacements: Array<{ x: number; y: number; z: number; rotY: number; w: number; d: number }> = [];\n  if (bridgeAsset && compiled.bridges.length > 0) {\n    const orientYaw = bridgeAsset.sizeX >= bridgeAsset.sizeZ ? 0 : Math.PI * 0.5;\n    const longDim = Math.max(bridgeAsset.sizeX, bridgeAsset.sizeZ);\n    const shortDim = Math.max(0.15, Math.min(bridgeAsset.sizeX, bridgeAsset.sizeZ));\n    const bridgeYDim = Math.max(0.15, bridgeAsset.sizeY);\n    for (const part of bridgeAsset.parts) {\n      const mesh = new THREE.InstancedMesh(part.geometry, part.material, compiled.bridges.length);\n      mesh.name = `city3d:bridges:${assetSet.bridgeAssetId}`;\n      mesh.userData.isSharedAssetGeo = true;\n      mesh.castShadow = true;\n      mesh.receiveShadow = true;\n      compiled.bridges.forEach((b: CompiledCity3dBridge, i: number) => {\n        const spanS = (b.lenM * 1.12) / longDim;\n        const widthS = (b.widthM * 1.15) / shortDim;\n        const heightS = Math.min(18, Math.max(8, b.lenM * 0.11)) / bridgeYDim;\n        dummy.position.set(b.wx, compiled.heightfield.waterLevel - 0.6, b.wz);\n        dummy.rotation.set(0, b.rotY + orientYaw, 0);\n        if (orientYaw === 0) dummy.scale.set(spanS, heightS, widthS);\n        else dummy.scale.set(widthS, heightS, spanS);\n        dummy.updateMatrix();\n        mesh.setMatrixAt(i, dummy.matrix);\n      });\n      mesh.instanceMatrix.needsUpdate = true;\n      mesh.computeBoundingSphere();\n      group.add(mesh);\n    }\n    for (const b of compiled.bridges) {\n      const hx = Math.cos(b.rotY) * (b.lenM * 0.54);\n      const hz = -Math.sin(b.rotY) * (b.lenM * 0.54);\n      abutmentPlacements.push(\n        { x: b.wx + hx, y: b.deckY, z: b.wz + hz, rotY: b.rotY, w: b.widthM * 0.72, d: 6.5 },\n        { x: b.wx - hx, y: b.deckY, z: b.wz - hz, rotY: b.rotY, w: b.widthM * 0.72, d: 6.5 },\n      );\n    }\n    bridgesPlaced = compiled.bridges.length;\n  }\n\n  // 2) Landmarks — ALL visible landmarks using real textured Meshy GLBs\n  const lmByAsset = new Map<string, Array<{ lm: CompiledCity3dLandmark; assetId: string }>>();\n  for (const item of lmItems) {\n    if (!loaded.has(`game:${item.assetId}`)) continue;\n    const list = lmByAsset.get(item.assetId) ?? [];\n    list.push(item);\n    lmByAsset.set(item.assetId, list);\n  }\n  const plinthEntries: Array<{ x: number; y: number; z: number; rotY: number; sx: number; sz: number; d: number }> = [];\n  let landmarksPlaced = 0;\n  for (const [assetId, list] of lmByAsset.entries()) {\n    const asset = loaded.get(`game:${assetId}`)!;\n    const hits = list.map((entry) => buildHitRecord(compiled, assetSet.realm.name, assetId, entry.lm));\n    asset.parts.forEach((part, pIdx) => {\n      const mesh = new THREE.InstancedMesh(part.geometry, part.material, list.length);\n      mesh.name = `city3d:landmarks:${assetId}:${pIdx}`;\n      mesh.userData.isSharedAssetGeo = true;\n      mesh.userData.city3dHits = hits;\n      mesh.castShadow = true;\n      mesh.receiveShadow = true;\n      list.forEach((entry, i) => {\n        const lm = entry.lm;\n        const safeX = Math.max(0.25, asset.sizeX);\n        const safeZ = Math.max(0.25, asset.sizeZ);\n        const safeY = Math.max(0.15, asset.sizeY);\n        const targetW = lm.wM * 1.08;\n        const targetD = lm.dM * 1.08;\n        const sx = targetW / safeX;\n        const sz = targetD / safeZ;\n        const avgSpan = (targetW + targetD) * 0.5;\n        const clampedWorldH = Math.max(16, Math.min(62, avgSpan * asset.sizeY * 1.05));\n        const sy = clampedWorldH / safeY;\n        dummy.position.set(lm.wx, lm.groundY - 0.35, lm.wz);\n        dummy.rotation.set(0, lm.rotY, 0);\n        dummy.scale.set(sx, sy, sz);\n        dummy.updateMatrix();\n        mesh.setMatrixAt(i, dummy.matrix);\n      });\n      mesh.instanceMatrix.needsUpdate = true;\n      mesh.computeBoundingSphere();\n      group.add(mesh);\n      pickableMeshes.push(mesh);\n    });\n    for (const entry of list) {\n      const lm = entry.lm;\n      plinthEntries.push({\n        x: lm.wx, y: lm.groundY, z: lm.wz, rotY: lm.rotY,\n        sx: Math.max(lm.wM, lm.dM) * 0.78, sz: Math.max(lm.wM, lm.dM) * 0.78, d: 4.5,\n      });\n      landmarksPlaced += 1;\n    }\n  }\n\n  // 3) Lots — Instanced real Meshy GLBs with `game` inner / `lod1` outer\n  const lotGroups = new Map<string, Array<{ lot: CompiledCity3dLot; assetId: string; tier: 'game' | 'lod1' }>>();\n  for (const item of lotItems) {\n    const key = `${item.tier}:${item.assetId}`;\n    if (!loaded.has(key)) continue;\n    const list = lotGroups.get(key) ?? [];\n    list.push(item);\n    lotGroups.set(key, list);\n  }\n  let lotsPlaced = 0;\n  for (const [key, list] of lotGroups.entries()) {\n    const asset = loaded.get(key)!;\n    const hits = list.map((entry) => buildLotHitRecord(compiled, assetSet.realm.name, entry.assetId, entry.lot));\n    asset.parts.forEach((part, pIdx) => {\n      const mesh = new THREE.InstancedMesh(part.geometry, part.material, list.length);\n      mesh.name = `city3d:lots:${key}:${pIdx}`;\n      mesh.userData.isSharedAssetGeo = true;\n      mesh.userData.city3dHits = hits;\n      mesh.castShadow = list[0]!.tier === 'game';\n      mesh.receiveShadow = true;\n      list.forEach((entry, i) => {\n        const lot = entry.lot;\n        const safeX = Math.max(0.25, asset.sizeX);\n        const safeZ = Math.max(0.25, asset.sizeZ);\n        const safeY = Math.max(0.25, asset.sizeY);\n        const baseScale = Math.min((lot.wM * 0.94) / safeX, (lot.dM * 0.94) / safeZ);\n        const maxRatio = 1.45;\n        const sx = Math.min(baseScale * maxRatio, (lot.wM * 0.94) / safeX);\n        const sz = Math.min(baseScale * maxRatio, (lot.dM * 0.94) / safeZ);\n        const targetH = Math.max(7.5, lot.floors * 4.0);\n        const footMean = (sx * safeX + sz * safeZ) * 0.5;\n        const sy = Math.max(footMean * 0.72, Math.min(footMean * 1.45, targetH / safeY));\n        dummy.position.set(lot.wx, lot.groundY - 0.35, lot.wz);\n        dummy.rotation.set(0, lot.rotY, 0);\n        dummy.scale.set(sx, sy, sz);\n        dummy.updateMatrix();\n        mesh.setMatrixAt(i, dummy.matrix);\n        colorTmp.setHex(\n          resolveBlueprintInstanceTintHex(assetSet.realm, lot.role, lot.styleZone, false, lot.id),\n        );\n        mesh.setColorAt(i, colorTmp);\n      });\n      mesh.instanceMatrix.needsUpdate = true;\n      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;\n      mesh.computeBoundingSphere();\n      group.add(mesh);\n      pickableMeshes.push(mesh);\n    });\n    for (const entry of list) {\n      const lot = entry.lot;\n      plinthEntries.push({\n        x: lot.wx, y: lot.groundY, z: lot.wz, rotY: lot.rotY,\n        sx: lot.wM * 0.7, sz: lot.dM * 0.7, d: 3.2,\n      });\n      lotsPlaced += 1;\n    }\n  }\n\n  // Unified foundation plinths + bridge abutment pads\n  const totalPlinths = plinthEntries.length + abutmentPlacements.length;\n  if (totalPlinths > 0) {\n    const pMesh = new THREE.InstancedMesh(plinthGeo, plinthMat, totalPlinths);\n    pMesh.name = 'city3d:plinths';\n    pMesh.receiveShadow = true;\n    let idx = 0;\n    for (const p of plinthEntries) {\n      dummy.position.set(p.x, p.y - 0.05, p.z);\n      dummy.rotation.set(0, p.rotY, 0);\n      dummy.scale.set(p.sx, p.d, p.sz);\n      dummy.updateMatrix();\n      pMesh.setMatrixAt(idx++, dummy.matrix);\n    }\n    for (const a of abutmentPlacements) {\n      dummy.position.set(a.x, a.y + 0.25, a.z);\n      dummy.rotation.set(0, a.rotY, 0);\n      // Local X runs along the bridge span; Z spans the bridge width.\n      dummy.scale.set(a.d, 6.2, a.w);\n      dummy.updateMatrix();\n      pMesh.setMatrixAt(idx++, dummy.matrix);\n    }\n    pMesh.instanceMatrix.needsUpdate = true;\n    pMesh.computeBoundingSphere();\n    group.add(pMesh);\n  }\n\n  // 4) Real foliage-card park & island trees\n  let treesPlaced = 0;\n  let trunkGeo: THREE.BufferGeometry | null = null;\n  let barkMat: THREE.MeshStandardMaterial | null = null;\n  let crownGeo: THREE.BufferGeometry | null = null;\n  let crownMat: THREE.MeshStandardMaterial | null = null;\n  if (compiled.trees.length > 0) {\n    const treeKind = resolveBlueprintParkTreeKind(assetSet.realm, 0);\n    trunkGeo = buildBranchedTreeTrunk(treeKind);\n    barkMat = createBarkMaterial(pbrMapCache);\n    crownGeo = buildFoliageCardCrown(treeKind);\n    crownMat = createFoliageMaterial(treeKind, TREE_TINTS[treeKind]);\n    const trunkMesh = new THREE.InstancedMesh(trunkGeo, barkMat, compiled.trees.length);\n    const crownMesh = new THREE.InstancedMesh(crownGeo, crownMat, compiled.trees.length);\n    trunkMesh.name = 'city3d:trees-trunk';\n    crownMesh.name = 'city3d:trees-crown';\n    trunkMesh.castShadow = true;\n    crownMesh.castShadow = true;\n    crownMesh.receiveShadow = true;\n    compiled.trees.forEach((t, i) => {\n      const s = t.scale * 4.8;\n      dummy.position.set(t.wx, t.groundY - 0.2, t.wz);\n      dummy.rotation.set(0, t.rotY, 0);\n      dummy.scale.set(s, s, s);\n      dummy.updateMatrix();\n      trunkMesh.setMatrixAt(i, dummy.matrix);\n      crownMesh.setMatrixAt(i, dummy.matrix);\n    });\n    trunkMesh.instanceMatrix.needsUpdate = true;\n    crownMesh.instanceMatrix.needsUpdate = true;\n    trunkMesh.computeBoundingSphere();\n    crownMesh.computeBoundingSphere();\n    group.add(trunkMesh, crownMesh);\n    treesPlaced = compiled.trees.length;\n  }\n\n  return {\n    group,\n    pickableMeshes,\n    bridgesPlaced,\n    landmarksPlaced,\n    lotsPlaced,\n    treesPlaced,\n    missingAssets: [...missingAssets],\n    dispose: () => {\n      group.traverse((obj) => {\n        if (obj instanceof THREE.InstancedMesh) {\n          obj.dispose();\n        }\n      });\n      // Dispose owned geometries/materials ONLY; NEVER dispose textures owned by pbrMapCache or foliageTexCache.\n      plinthGeo.dispose();\n      plinthMat.dispose();\n      trunkGeo?.dispose();\n      barkMat?.dispose();\n      crownGeo?.dispose();\n      crownMat?.dispose();\n      group.clear();\n    },\n  };\n}"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 315,
+      "endLine": 318,
+      "name": "callback",
+      "text": "(lm, i) => ({\n    lm,\n    assetId: assetSet.resolveLandmarkAssetId(lm, i),\n  })"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 320,
+      "endLine": 320,
+      "name": "callback",
+      "text": "(a, b) => a.distFromCenter - b.distFromCenter"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 322,
+      "endLine": 326,
+      "name": "callback",
+      "text": "(lot, i) => ({\n    lot,\n    assetId: assetSet.resolveLotAssetId(lot, i),\n    tier: (lot.distFromCenter <= lodGameInnerRadiusM ? 'game' : 'lod1') as 'game' | 'lod1',\n  })"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 342,
+      "endLine": 346,
+      "name": "callback",
+      "text": "async ([key, req]) => {\n      const asset = await assetCache.get(req.assetId, req.tier);\n      if (asset) loaded.set(key, asset);\n      else missingAssets.add(req.assetId);\n    }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 358,
+      "endLine": 358,
+      "name": "callback",
+      "text": "() => {}"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 386,
+      "endLine": 396,
+      "name": "callback",
+      "text": "(b: CompiledCity3dBridge, i: number) => {\n        const spanS = (b.lenM * 1.12) / longDim;\n        const widthS = (b.widthM * 1.15) / shortDim;\n        const heightS = Math.min(18, Math.max(8, b.lenM * 0.11)) / bridgeYDim;\n        dummy.position.set(b.wx, compiled.heightfield.waterLevel - 0.6, b.wz);\n        dummy.rotation.set(0, b.rotY + orientYaw, 0);\n        if (orientYaw === 0) dummy.scale.set(spanS, heightS, widthS);\n        else dummy.scale.set(widthS, heightS, spanS);\n        dummy.updateMatrix();\n        mesh.setMatrixAt(i, dummy.matrix);\n      }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 424,
+      "endLine": 424,
+      "name": "callback",
+      "text": "(entry) => buildHitRecord(compiled, assetSet.realm.name, assetId, entry.lm)"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 425,
+      "endLine": 454,
+      "name": "callback",
+      "text": "(part, pIdx) => {\n      const mesh = new THREE.InstancedMesh(part.geometry, part.material, list.length);\n      mesh.name = `city3d:landmarks:${assetId}:${pIdx}`;\n      mesh.userData.isSharedAssetGeo = true;\n      mesh.userData.city3dHits = hits;\n      mesh.castShadow = true;\n      mesh.receiveShadow = true;\n      list.forEach((entry, i) => {\n        const lm = entry.lm;\n        const safeX = Math.max(0.25, asset.sizeX);\n        const safeZ = Math.max(0.25, asset.sizeZ);\n        const safeY = Math.max(0.15, asset.sizeY);\n        const targetW = lm.wM * 1.08;\n        const targetD = lm.dM * 1.08;\n        const sx = targetW / safeX;\n        const sz = targetD / safeZ;\n        const avgSpan = (targetW + targetD) * 0.5;\n        const clampedWorldH = Math.max(16, Math.min(62, avgSpan * asset.sizeY * 1.05));\n        const sy = clampedWorldH / safeY;\n        dummy.position.set(lm.wx, lm.groundY - 0.35, lm.wz);\n        dummy.rotation.set(0, lm.rotY, 0);\n        dummy.scale.set(sx, sy, sz);\n        dummy.updateMatrix();\n        mesh.setMatrixAt(i, dummy.matrix);\n      });\n      mesh.instanceMatrix.needsUpdate = true;\n      mesh.computeBoundingSphere();\n      group.add(mesh);\n      pickableMeshes.push(mesh);\n    }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 432,
+      "endLine": 449,
+      "name": "callback",
+      "text": "(entry, i) => {\n        const lm = entry.lm;\n        const safeX = Math.max(0.25, asset.sizeX);\n        const safeZ = Math.max(0.25, asset.sizeZ);\n        const safeY = Math.max(0.15, asset.sizeY);\n        const targetW = lm.wM * 1.08;\n        const targetD = lm.dM * 1.08;\n        const sx = targetW / safeX;\n        const sz = targetD / safeZ;\n        const avgSpan = (targetW + targetD) * 0.5;\n        const clampedWorldH = Math.max(16, Math.min(62, avgSpan * asset.sizeY * 1.05));\n        const sy = clampedWorldH / safeY;\n        dummy.position.set(lm.wx, lm.groundY - 0.35, lm.wz);\n        dummy.rotation.set(0, lm.rotY, 0);\n        dummy.scale.set(sx, sy, sz);\n        dummy.updateMatrix();\n        mesh.setMatrixAt(i, dummy.matrix);\n      }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 477,
+      "endLine": 477,
+      "name": "callback",
+      "text": "(entry) => buildLotHitRecord(compiled, assetSet.realm.name, entry.assetId, entry.lot)"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 478,
+      "endLine": 512,
+      "name": "callback",
+      "text": "(part, pIdx) => {\n      const mesh = new THREE.InstancedMesh(part.geometry, part.material, list.length);\n      mesh.name = `city3d:lots:${key}:${pIdx}`;\n      mesh.userData.isSharedAssetGeo = true;\n      mesh.userData.city3dHits = hits;\n      mesh.castShadow = list[0]!.tier === 'game';\n      mesh.receiveShadow = true;\n      list.forEach((entry, i) => {\n        const lot = entry.lot;\n        const safeX = Math.max(0.25, asset.sizeX);\n        const safeZ = Math.max(0.25, asset.sizeZ);\n        const safeY = Math.max(0.25, asset.sizeY);\n        const baseScale = Math.min((lot.wM * 0.94) / safeX, (lot.dM * 0.94) / safeZ);\n        const maxRatio = 1.45;\n        const sx = Math.min(baseScale * maxRatio, (lot.wM * 0.94) / safeX);\n        const sz = Math.min(baseScale * maxRatio, (lot.dM * 0.94) / safeZ);\n        const targetH = Math.max(7.5, lot.floors * 4.0);\n        const footMean = (sx * safeX + sz * safeZ) * 0.5;\n        const sy = Math.max(footMean * 0.72, Math.min(footMean * 1.45, targetH / safeY));\n        dummy.position.set(lot.wx, lot.groundY - 0.35, lot.wz);\n        dummy.rotation.set(0, lot.rotY, 0);\n        dummy.scale.set(sx, sy, sz);\n        dummy.updateMatrix();\n        mesh.setMatrixAt(i, dummy.matrix);\n        colorTmp.setHex(\n          resolveBlueprintInstanceTintHex(assetSet.realm, lot.role, lot.styleZone, false, lot.id),\n        );\n        mesh.setColorAt(i, colorTmp);\n      });\n      mesh.instanceMatrix.needsUpdate = true;\n      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;\n      mesh.computeBoundingSphere();\n      group.add(mesh);\n      pickableMeshes.push(mesh);\n    }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 485,
+      "endLine": 506,
+      "name": "callback",
+      "text": "(entry, i) => {\n        const lot = entry.lot;\n        const safeX = Math.max(0.25, asset.sizeX);\n        const safeZ = Math.max(0.25, asset.sizeZ);\n        const safeY = Math.max(0.25, asset.sizeY);\n        const baseScale = Math.min((lot.wM * 0.94) / safeX, (lot.dM * 0.94) / safeZ);\n        const maxRatio = 1.45;\n        const sx = Math.min(baseScale * maxRatio, (lot.wM * 0.94) / safeX);\n        const sz = Math.min(baseScale * maxRatio, (lot.dM * 0.94) / safeZ);\n        const targetH = Math.max(7.5, lot.floors * 4.0);\n        const footMean = (sx * safeX + sz * safeZ) * 0.5;\n        const sy = Math.max(footMean * 0.72, Math.min(footMean * 1.45, targetH / safeY));\n        dummy.position.set(lot.wx, lot.groundY - 0.35, lot.wz);\n        dummy.rotation.set(0, lot.rotY, 0);\n        dummy.scale.set(sx, sy, sz);\n        dummy.updateMatrix();\n        mesh.setMatrixAt(i, dummy.matrix);\n        colorTmp.setHex(\n          resolveBlueprintInstanceTintHex(assetSet.realm, lot.role, lot.styleZone, false, lot.id),\n        );\n        mesh.setColorAt(i, colorTmp);\n      }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 569,
+      "endLine": 577,
+      "name": "callback",
+      "text": "(t, i) => {\n      const s = t.scale * 4.8;\n      dummy.position.set(t.wx, t.groundY - 0.2, t.wz);\n      dummy.rotation.set(0, t.rotY, 0);\n      dummy.scale.set(s, s, s);\n      dummy.updateMatrix();\n      trunkMesh.setMatrixAt(i, dummy.matrix);\n      crownMesh.setMatrixAt(i, dummy.matrix);\n    }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 594,
+      "endLine": 608,
+      "name": "callback",
+      "text": "() => {\n      group.traverse((obj) => {\n        if (obj instanceof THREE.InstancedMesh) {\n          obj.dispose();\n        }\n      });\n      // Dispose owned geometries/materials ONLY; NEVER dispose textures owned by pbrMapCache or foliageTexCache.\n      plinthGeo.dispose();\n      plinthMat.dispose();\n      trunkGeo?.dispose();\n      barkMat?.dispose();\n      crownGeo?.dispose();\n      crownMat?.dispose();\n      group.clear();\n    }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-assets.ts",
+      "line": 595,
+      "endLine": 599,
+      "name": "callback",
+      "text": "(obj) => {\n        if (obj instanceof THREE.InstancedMesh) {\n          obj.dispose();\n        }\n      }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 216,
+      "endLine": 243,
+      "name": "setPreset",
+      "text": "setPreset(presetId: AtlasGraphicsPresetId): void {\n    if (presetId === this.presetId) return;\n    this.presetId = presetId;\n    const tier = TIER_BY_PRESET[presetId];\n    this.engine.setQualityTier(tier);\n    this.dynRes.setQualityTier(tier);\n    this.csm.dispose();\n    this.csm = new SolavisCsmController({\n      camera: this.camera,\n      parent: this.scene,\n      qualityTier: tier,\n      isSoftwareWebGl: this.engine.isSoftwareWebGl(),\n      lightDirection: this.sunVector.clone().negate(),\n      lightColor: '#fff2da',\n      lightIntensity: 2.45,\n      maxFar: 3200,\n      followExtent: 1600,\n      shadowMapSize: tier === 'high' ? 2048 : 1024,\n      cascades: tier === 'high' ? 3 : tier === 'balanced' ? 2 : 1,\n    });\n    for (const light of this.csm.getLights()) {\n      light.castShadow = !this.engine.isSoftwareWebGl() && tier !== 'lite';\n    }\n    this.renderDirty = true;\n    if (this.lastBlueprint) {\n      void this.loadBlueprint(this.lastBlueprint, this.lastIsPlayerView);\n    }\n  }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 245,
+      "endLine": 294,
+      "name": "loadBlueprint",
+      "text": "async loadBlueprint(bp: CityBlueprintV1, isPlayerView: boolean): Promise<void> {\n    this.lastBlueprint = bp;\n    this.lastIsPlayerView = isPlayerView;\n    const seq = ++this.loadSeq;\n    this.ready = false;\n    this.renderDirty = true;\n    this.onProjectedPins?.([]);\n    const budget = BUDGET_BY_PRESET[this.presetId];\n    const isSoftware = this.engine.isSoftwareWebGl();\n    const maxLots = isSoftware ? Math.min(1200, budget.lots) : budget.lots;\n    const compiled = compileCityBlueprintTo3d(bp, {\n      resolution: 512,\n      isPlayerView,\n      maxLots,\n    });\n    this.compiled = compiled;\n    this.clearSceneLayers();\n\n    // Pass projected `compiled` (NEVER raw `bp`) so gmOnly assets never leak into style inference.\n    const assetSet = resolveCompiledCityAssetSet(compiled);\n    this.terrainResult = buildCompiledCityTerrainGroup({\n      compiled,\n      stylePack: assetSet.realm.stylePack,\n      wallStyle: assetSet.wallStyle,\n      maxTerrainMeshRes: isSoftware ? Math.min(192, budget.terrain) : budget.terrain,\n      pbrMapCache: this.pbrMapCache,\n    });\n    this.scene.add(this.terrainResult.group);\n    this.setCameraPreset('overview', true);\n    this.renderDirty = true;\n    this.emitStats();\n\n    const mounted = await mountCompiledCityAssets({\n      compiled,\n      assetCache: this.assetCache,\n      pbrMapCache: this.pbrMapCache,\n      maxLots,\n      lodGameInnerRadiusM: isSoftware ? 320 : budget.innerR,\n      isCancelled: () => this.disposed || seq !== this.loadSeq,\n    });\n    if (this.disposed || seq !== this.loadSeq) {\n      mounted.dispose();\n      return;\n    }\n    this.mountedAssets = mounted;\n    this.scene.add(mounted.group);\n    this.ready = true;\n    this.renderDirty = true;\n    this.emitStats();\n  }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 283,
+      "endLine": 283,
+      "name": "callback",
+      "text": "() => this.disposed || seq !== this.loadSeq"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 296,
+      "endLine": 326,
+      "name": "setCameraPreset",
+      "text": "setCameraPreset(preset: City3dCameraPreset, instant = false): void {\n    const c = this.compiled;\n    if (!c) return;\n    if (preset === 'overview') {\n      const span = Math.max(c.heightfield.widthM, c.heightfield.heightM);\n      this.desiredTarget.set(0, c.heightfield.baseUrbanY, 0);\n      this.desiredDistance = span * 1.32;\n      this.desiredYaw = 0;\n      this.desiredPitch = 1.28; // High bird's-eye closely matching 2D North-up orientation\n    } else if (preset === 'bridge' && c.bridges.length > 0) {\n      const b = c.bridges[0]!;\n      this.desiredTarget.set(b.wx, c.heightfield.waterLevel + 4, b.wz);\n      this.desiredDistance = Math.max(150, b.lenM * 2.15);\n      this.desiredYaw = b.rotY + 0.55;\n      this.desiredPitch = 0.44;\n    } else if (c.landmarks.length > 0) {\n      const lm = c.landmarks[0]!;\n      this.desiredTarget.set(lm.wx, lm.groundY + 14, lm.wz);\n      this.desiredDistance = 260;\n      this.desiredYaw = 0.65;\n      this.desiredPitch = 0.46;\n    }\n    if (instant) {\n      this.target.copy(this.desiredTarget);\n      this.distance = this.desiredDistance;\n      this.yaw = this.desiredYaw;\n      this.pitch = this.desiredPitch;\n      this.applyCamera();\n    }\n    this.renderDirty = true;\n  }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 328,
+      "endLine": 352,
+      "name": "setCameraAngles",
+      "text": "setCameraAngles(params: {\n    readonly targetX?: number;\n    readonly targetY?: number;\n    readonly targetZ?: number;\n    readonly distance?: number;\n    readonly yaw?: number;\n    readonly pitch?: number;\n  }): void {\n    if (typeof params.targetX === 'number') { this.target.x = params.targetX; this.desiredTarget.x = params.targetX; }\n    if (typeof params.targetY === 'number') { this.target.y = params.targetY; this.desiredTarget.y = params.targetY; }\n    if (typeof params.targetZ === 'number') { this.target.z = params.targetZ; this.desiredTarget.z = params.targetZ; }\n    if (typeof params.distance === 'number') {\n      const d = Math.max(60, Math.min(4800, params.distance));\n      this.distance = d;\n      this.desiredDistance = d;\n    }\n    if (typeof params.yaw === 'number') { this.yaw = params.yaw; this.desiredYaw = params.yaw; }\n    if (typeof params.pitch === 'number') {\n      const p = Math.max(0.22, Math.min(1.48, params.pitch));\n      this.pitch = p;\n      this.desiredPitch = p;\n    }\n    this.applyCamera();\n    this.renderDirty = true;\n  }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 354,
+      "endLine": 364,
+      "name": "focusBlueprintPoint",
+      "text": "focusBlueprintPoint(bx: number, by: number, distance = 220, pitch = 0.52): void {\n    const c = this.compiled;\n    if (!c) return;\n    const wx = (bx - c.boundsWidthCu * 0.5) * c.heightfield.metersPerCu;\n    const wz = (by - c.boundsHeightCu * 0.5) * c.heightfield.metersPerCu;\n    const wy = c.heightfield.sampleHeight(wx, wz);\n    this.desiredTarget.set(wx, Math.max(c.heightfield.waterLevel, wy) + 6, wz);\n    this.desiredDistance = Math.max(60, Math.min(3500, distance));\n    this.desiredPitch = Math.max(0.22, Math.min(1.48, pitch));\n    this.renderDirty = true;\n  }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 366,
+      "endLine": 390,
+      "name": "getStats",
+      "text": "getStats(): City3dRuntimeStats | null {\n    const c = this.compiled;\n    if (!c) return null;\n    return {\n      slug: c.slug,\n      name: c.name,\n      resolution: c.heightfield.resolution,\n      widthM: c.heightfield.widthM,\n      heightM: c.heightfield.heightM,\n      lakeCells: c.heightfield.lakeCells,\n      canalCells: c.heightfield.canalCells,\n      islandCells: c.heightfield.islandCells,\n      streets: c.streets.length,\n      plazas: c.plazas.length,\n      bridgesCompiled: c.bridges.length,\n      bridgesPlaced: this.mountedAssets?.bridgesPlaced ?? 0,\n      landmarksCompiled: c.landmarks.length,\n      landmarksPlaced: this.mountedAssets?.landmarksPlaced ?? 0,\n      lotsCompiled: c.lots.length,\n      lotsPlaced: this.mountedAssets?.lotsPlaced ?? 0,\n      treesPlaced: this.mountedAssets?.treesPlaced ?? 0,\n      missingAssets: this.mountedAssets?.missingAssets ?? [],\n      ready: this.ready,\n    };\n  }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 392,
+      "endLine": 408,
+      "name": "resize",
+      "text": "resize(width: number, height: number): void {\n    if (this.disposed) return;\n    const w = Math.max(1, Math.round(width));\n    const h = Math.max(1, Math.round(height));\n    this.camera.aspect = w / h;\n    this.camera.updateProjectionMatrix();\n    this.renderer.setSize(w, h, false);\n    this.renderDirty = true;\n    // Repaint synchronously so Split/resize never shows a cleared blank WebGL frame.\n    if (this.compiled && !this.engine.isContextLost()) {\n      this.applyCamera();\n      this.renderer.render(this.scene, this.camera);\n      this.renderDirty = false;\n      this.lastRenderMs = performance.now();\n      this.projectPins(this.lastRenderMs);\n    }\n  }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 472,
+      "endLine": 542,
+      "name": "tick",
+      "text": "(nowMs: number): void => {\n      if (this.disposed) return;\n      this.rafId = requestAnimationFrame(tick);\n      const rawDt = Math.max(0.001, (nowMs - this.lastFrameMs) * 0.001);\n      this.lastFrameMs = nowMs;\n      const elapsedSec = (nowMs - this.startMs) * 0.001;\n\n      stepSolavisClampedDelta(rawDt, (dt) => {\n        const moveSpeed = this.distance * 0.65 * dt;\n        const forwardX = -Math.sin(this.yaw);\n        const forwardZ = -Math.cos(this.yaw);\n        const rightX = Math.cos(this.yaw);\n        const rightZ = -Math.sin(this.yaw);\n        if (this.pressedKeys.has('KeyW') || this.pressedKeys.has('ArrowUp')) {\n          this.desiredTarget.x += forwardX * moveSpeed;\n          this.desiredTarget.z += forwardZ * moveSpeed;\n        }\n        if (this.pressedKeys.has('KeyS') || this.pressedKeys.has('ArrowDown')) {\n          this.desiredTarget.x -= forwardX * moveSpeed;\n          this.desiredTarget.z -= forwardZ * moveSpeed;\n        }\n        if (this.pressedKeys.has('KeyA') || this.pressedKeys.has('ArrowLeft')) {\n          this.desiredTarget.x -= rightX * moveSpeed;\n          this.desiredTarget.z -= rightZ * moveSpeed;\n        }\n        if (this.pressedKeys.has('KeyD') || this.pressedKeys.has('ArrowRight')) {\n          this.desiredTarget.x += rightX * moveSpeed;\n          this.desiredTarget.z += rightZ * moveSpeed;\n        }\n      });\n\n      const dt = Math.min(0.1, rawDt);\n      const cameraMoving =\n        this.dragMode !== 'none' ||\n        this.pressedKeys.size > 0 ||\n        this.target.distanceToSquared(this.desiredTarget) > 0.04 ||\n        Math.abs(this.distance - this.desiredDistance) > 0.25 ||\n        Math.abs(this.yaw - this.desiredYaw) > 0.004 ||\n        Math.abs(this.pitch - this.desiredPitch) > 0.004;\n\n      if (this.engine.isSoftwareWebGl() && !this.renderDirty && !cameraMoving) {\n        return;\n      }\n\n      const damp = this.engine.isSoftwareWebGl() ? 1 : 1 - Math.exp(-dt * 9);\n      this.target.lerp(this.desiredTarget, damp);\n      if (this.compiled) {\n        const hw = this.compiled.heightfield.widthM * 0.65;\n        const hh = this.compiled.heightfield.heightM * 0.65;\n        this.desiredTarget.x = Math.max(-hw, Math.min(hw, this.desiredTarget.x));\n        this.desiredTarget.z = Math.max(-hh, Math.min(hh, this.desiredTarget.z));\n        this.target.x = Math.max(-hw, Math.min(hw, this.target.x));\n        this.target.z = Math.max(-hh, Math.min(hh, this.target.z));\n      }\n      this.distance += (this.desiredDistance - this.distance) * damp;\n      this.yaw += (this.desiredYaw - this.yaw) * damp;\n      this.pitch += (this.desiredPitch - this.pitch) * damp;\n      this.applyCamera();\n\n      this.csm.update(this.target);\n      this.terrainResult?.updateWater(elapsedSec);\n      syncNatureShaderUniforms(elapsedSec, this.sunVector, 0xfff2da, 0.14);\n\n      if (!this.engine.isSoftwareWebGl()) {\n        this.dynRes.recordFrame(dt * 1000);\n      }\n      this.renderer.render(this.scene, this.camera);\n      this.renderDirty = false;\n      this.lastRenderMs = performance.now();\n      this.projectPins(this.lastRenderMs);\n    }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 479,
+      "endLine": 501,
+      "name": "callback",
+      "text": "(dt) => {\n        const moveSpeed = this.distance * 0.65 * dt;\n        const forwardX = -Math.sin(this.yaw);\n        const forwardZ = -Math.cos(this.yaw);\n        const rightX = Math.cos(this.yaw);\n        const rightZ = -Math.sin(this.yaw);\n        if (this.pressedKeys.has('KeyW') || this.pressedKeys.has('ArrowUp')) {\n          this.desiredTarget.x += forwardX * moveSpeed;\n          this.desiredTarget.z += forwardZ * moveSpeed;\n        }\n        if (this.pressedKeys.has('KeyS') || this.pressedKeys.has('ArrowDown')) {\n          this.desiredTarget.x -= forwardX * moveSpeed;\n          this.desiredTarget.z -= forwardZ * moveSpeed;\n        }\n        if (this.pressedKeys.has('KeyA') || this.pressedKeys.has('ArrowLeft')) {\n          this.desiredTarget.x -= rightX * moveSpeed;\n          this.desiredTarget.z -= rightZ * moveSpeed;\n        }\n        if (this.pressedKeys.has('KeyD') || this.pressedKeys.has('ArrowRight')) {\n          this.desiredTarget.x += rightX * moveSpeed;\n          this.desiredTarget.z += rightZ * moveSpeed;\n        }\n      }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 547,
+      "endLine": 553,
+      "name": "onPointerDown",
+      "text": "(e: PointerEvent): void => {\n      this.dragMoved = false;\n      this.lastPtrX = e.clientX;\n      this.lastPtrY = e.clientY;\n      this.dragMode = e.button === 2 || e.shiftKey || e.altKey ? 'orbit' : 'pan';\n      canvas.setPointerCapture?.(e.pointerId);\n    }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 554,
+      "endLine": 574,
+      "name": "onPointerMove",
+      "text": "(e: PointerEvent): void => {\n      if (this.dragMode === 'none') return;\n      const dx = e.clientX - this.lastPtrX;\n      const dy = e.clientY - this.lastPtrY;\n      this.lastPtrX = e.clientX;\n      this.lastPtrY = e.clientY;\n      if (Math.hypot(dx, dy) > 1.5) this.dragMoved = true;\n      if (this.dragMode === 'orbit') {\n        this.desiredYaw -= dx * 0.006;\n        this.desiredPitch = Math.max(0.22, Math.min(1.48, this.desiredPitch + dy * 0.005));\n      } else {\n        const panScale = this.distance * 0.0014;\n        const rx = Math.cos(this.yaw);\n        const rz = -Math.sin(this.yaw);\n        const fx = -Math.sin(this.yaw);\n        const fz = -Math.cos(this.yaw);\n        this.desiredTarget.x -= rx * dx * panScale - fx * dy * panScale;\n        this.desiredTarget.z -= rz * dx * panScale - fz * dy * panScale;\n      }\n      this.renderDirty = true;\n    }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 575,
+      "endLine": 581,
+      "name": "onPointerUp",
+      "text": "(e: PointerEvent): void => {\n      if (!this.dragMoved && this.dragMode === 'pan') this.pickAt(canvas, e.clientX, e.clientY);\n      this.dragMode = 'none';\n      if (canvas.hasPointerCapture?.(e.pointerId)) {\n        canvas.releasePointerCapture(e.pointerId);\n      }\n    }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 582,
+      "endLine": 587,
+      "name": "onPointerCancel",
+      "text": "(e: PointerEvent): void => {\n      this.dragMode = 'none';\n      if (canvas.hasPointerCapture?.(e.pointerId)) {\n        canvas.releasePointerCapture(e.pointerId);\n      }\n    }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 588,
+      "endLine": 591,
+      "name": "onBlur",
+      "text": "(): void => {\n      this.dragMode = 'none';\n      this.pressedKeys.clear();\n    }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 592,
+      "endLine": 597,
+      "name": "onWheel",
+      "text": "(e: WheelEvent): void => {\n      e.preventDefault();\n      const factor = Math.exp(Math.sign(e.deltaY) * Math.min(0.25, Math.abs(e.deltaY) * 0.002));\n      this.desiredDistance = Math.max(60, Math.min(4800, this.desiredDistance * factor));\n      this.renderDirty = true;\n    }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 598,
+      "endLine": 598,
+      "name": "onCtxMenu",
+      "text": "(e: MouseEvent): void => e.preventDefault()"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 600,
+      "endLine": 615,
+      "name": "onKeyDown",
+      "text": "(e: KeyboardEvent): void => {\n      if (!NAV_KEYS.has(e.code) || e.metaKey || e.ctrlKey || e.altKey) return;\n      const t = e.target as HTMLElement | null;\n      if (\n        t instanceof HTMLInputElement ||\n        t instanceof HTMLTextAreaElement ||\n        t instanceof HTMLSelectElement ||\n        t?.isContentEditable ||\n        t?.closest?.('[role=\"dialog\"], [data-city-blueprint-modal], [data-city-blueprint-panel]') ||\n        document.querySelector('[role=\"dialog\"], [data-city-blueprint-modal]')\n      ) {\n        return;\n      }\n      this.pressedKeys.add(e.code);\n      this.renderDirty = true;\n    }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 616,
+      "endLine": 616,
+      "name": "onKeyUp",
+      "text": "(e: KeyboardEvent): void => { this.pressedKeys.delete(e.code); }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 627,
+      "endLine": 638,
+      "name": "callback",
+      "text": "() => {\n      canvas.removeEventListener('pointerdown', onPointerDown);\n      canvas.removeEventListener('pointermove', onPointerMove);\n      canvas.removeEventListener('pointerup', onPointerUp);\n      canvas.removeEventListener('pointercancel', onPointerCancel);\n      canvas.removeEventListener('lostpointercapture', onPointerCancel);\n      canvas.removeEventListener('wheel', onWheel);\n      canvas.removeEventListener('contextmenu', onCtxMenu);\n      window.removeEventListener('keydown', onKeyDown);\n      window.removeEventListener('keyup', onKeyUp);\n      window.removeEventListener('blur', onBlur);\n    }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 641,
+      "endLine": 641,
+      "name": "callback",
+      "text": "() => {}"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-runtime.ts",
+      "line": 656,
+      "endLine": 669,
+      "name": "dispose",
+      "text": "dispose(): void {\n    if (this.disposed) return;\n    this.disposed = true;\n    this.loadSeq += 1;\n    cancelAnimationFrame(this.rafId);\n    this.cleanupListeners();\n    this.clearSceneLayers();\n    this.assetCache.dispose();\n    this.pbrMapCache.dispose();\n    this.csm.dispose();\n    this.ibl.dispose(this.scene);\n    this.dynRes.dispose();\n    this.engine.dispose();\n  }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "line": 32,
+      "endLine": 54,
+      "name": "createMicroNoiseTexture",
+      "text": "function createMicroNoiseTexture(size = 128): THREE.DataTexture {\n  const data = new Uint8Array(size * size * 4);\n  for (let y = 0; y < size; y += 1) {\n    for (let x = 0; x < size; x += 1) {\n      const h = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;\n      const frac = h - Math.floor(h);\n      const wave = 0.5 + 0.5 * Math.sin(x * 0.29 + Math.cos(y * 0.27) * 1.4);\n      const v = Math.round(188 + (frac * 0.55 + wave * 0.45) * 52);\n      const i = (y * size + x) * 4;\n      data[i] = v;\n      data[i + 1] = v;\n      data[i + 2] = v;\n      data[i + 3] = 255;\n    }\n  }\n  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);\n  tex.wrapS = THREE.RepeatWrapping;\n  tex.wrapT = THREE.RepeatWrapping;\n  tex.repeat.set(36, 36);\n  tex.colorSpace = THREE.SRGBColorSpace;\n  tex.needsUpdate = true;\n  return tex;\n}"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "line": 56,
+      "endLine": 92,
+      "name": "createWaterRippleNormalTexture",
+      "text": "function createWaterRippleNormalTexture(size = 128): THREE.DataTexture {\n  const heights = new Float32Array(size * size);\n  for (let y = 0; y < size; y += 1) {\n    for (let x = 0; x < size; x += 1) {\n      const u = (x / size) * Math.PI * 2;\n      const v = (y / size) * Math.PI * 2;\n      heights[y * size + x] =\n        Math.sin(u * 3 + Math.cos(v * 2)) * 0.35 +\n        Math.cos(v * 5 - Math.sin(u * 4)) * 0.28 +\n        Math.sin((u + v) * 6) * 0.16;\n    }\n  }\n  const data = new Uint8Array(size * size * 4);\n  for (let y = 0; y < size; y += 1) {\n    const ym = (y - 1 + size) % size;\n    const yp = (y + 1) % size;\n    for (let x = 0; x < size; x += 1) {\n      const xm = (x - 1 + size) % size;\n      const xp = (x + 1) % size;\n      const dx = (heights[y * size + xp]! - heights[y * size + xm]!) * 0.45;\n      const dz = (heights[yp * size + x]! - heights[ym * size + x]!) * 0.45;\n      const len = Math.hypot(dx, dz, 1);\n      const i = (y * size + x) * 4;\n      data[i] = Math.round((-dx / len * 0.5 + 0.5) * 255);\n      data[i + 1] = Math.round((-dz / len * 0.5 + 0.5) * 255);\n      data[i + 2] = Math.round((1 / len * 0.5 + 0.5) * 255);\n      data[i + 3] = 255;\n    }\n  }\n  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);\n  tex.wrapS = THREE.RepeatWrapping;\n  tex.wrapT = THREE.RepeatWrapping;\n  tex.repeat.set(22, 22);\n  tex.colorSpace = THREE.NoColorSpace;\n  tex.needsUpdate = true;\n  return tex;\n}"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "line": 94,
+      "endLine": 154,
+      "name": "createWaterDepthColorTexture",
+      "text": "function createWaterDepthColorTexture(hf: CompiledCity3dHeightfield): THREE.DataTexture {\n  const texSize = 256;\n  const res = hf.resolution;\n  const data = new Uint8Array(texSize * texSize * 4);\n  const shallow = new THREE.Color('#2ea6b5');\n  const mid = new THREE.Color('#1a6f92');\n  const deep = new THREE.Color('#0f3f63');\n  const foam = new THREE.Color('#c8e8ec');\n  const tmp = new THREE.Color();\n\n  for (let ty = 0; ty < texSize; ty += 1) {\n    const sy = Math.min(res - 1, Math.round((ty / (texSize - 1)) * (res - 1)));\n    for (let tx = 0; tx < texSize; tx += 1) {\n      const sx = Math.min(res - 1, Math.round((tx / (texSize - 1)) * (res - 1)));\n      const idx = sy * res + sx;\n      const h = hf.heights[idx]!;\n      const depth = Math.max(0, hf.waterLevel - h);\n\n      // Detect shoreline adjacency across a small neighborhood for crisp foam rim.\n      let nearDry = false;\n      const step = Math.max(1, Math.round(res / 140));\n      outer: for (let dy = -step; dy <= step; dy += step) {\n        const ny = sy + dy;\n        if (ny < 0 || ny >= res) continue;\n        for (let dx = -step; dx <= step; dx += step) {\n          const nx = sx + dx;\n          if (nx < 0 || nx >= res) continue;\n          const m = hf.waterMask[ny * res + nx]!;\n          if (m === 0 || m === 3) {\n            nearDry = true;\n            break outer;\n          }\n        }\n      }\n\n      const dT = Math.min(1, depth / 4.8);\n      if (dT < 0.45) {\n        tmp.copy(shallow).lerp(mid, dT / 0.45);\n      } else {\n        tmp.copy(mid).lerp(deep, (dT - 0.45) / 0.55);\n      }\n      if (nearDry && depth < 2.9) {\n        tmp.lerp(foam, 0.36);\n      }\n      const outI = (ty * texSize + tx) * 4;\n      data[outI] = Math.round(tmp.r * 255);\n      data[outI + 1] = Math.round(tmp.g * 255);\n      data[outI + 2] = Math.round(tmp.b * 255);\n      data[outI + 3] = 255;\n    }\n  }\n  const tex = new THREE.DataTexture(data, texSize, texSize, THREE.RGBAFormat);\n  tex.colorSpace = THREE.SRGBColorSpace;\n  tex.magFilter = THREE.LinearFilter;\n  tex.minFilter = THREE.LinearFilter;\n  tex.wrapS = THREE.ClampToEdgeWrapping;\n  tex.wrapT = THREE.ClampToEdgeWrapping;\n  tex.flipY = true;\n  tex.needsUpdate = true;\n  return tex;\n}"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "line": 156,
+      "endLine": 221,
+      "name": "buildTerrainGeometry",
+      "text": "function buildTerrainGeometry(\n  hf: CompiledCity3dHeightfield,\n  stylePack: TerraConaStylePackId,\n  maxMeshRes: number,\n): THREE.BufferGeometry {\n  const srcRes = hf.resolution;\n  const meshRes = Math.min(srcRes, Math.max(128, maxMeshRes));\n  const segs = meshRes - 1;\n  const geo = new THREE.PlaneGeometry(hf.widthM, hf.heightM, segs, segs);\n  geo.rotateX(-Math.PI / 2);\n\n  const pos = geo.getAttribute('position') as THREE.BufferAttribute;\n  const colors = new Float32Array(pos.count * 3);\n  const halfW = hf.widthM * 0.5;\n  const halfH = hf.heightM * 0.5;\n\n  const urbanBase = new THREE.Color(resolveCityGroundTintHex(stylePack));\n  urbanBase.lerp(new THREE.Color('#a69984'), 0.35).multiplyScalar(0.8);\n  const parkCol = new THREE.Color('#476e37');\n  const islandCol = new THREE.Color('#4f783d');\n  const cliffCol = new THREE.Color('#666055');\n  const shoreCol = new THREE.Color('#b6a27b');\n  const bedCol = new THREE.Color('#244652');\n  const tmp = new THREE.Color();\n\n  for (let i = 0; i < pos.count; i += 1) {\n    const wx = pos.getX(i);\n    const wz = pos.getZ(i);\n    const y = hf.sampleHeight(wx, wz);\n    pos.setY(i, y);\n\n    const gx = Math.max(0, Math.min(srcRes - 1, Math.round(((wx + halfW) / hf.widthM) * (srcRes - 1))));\n    const gz = Math.max(0, Math.min(srcRes - 1, Math.round(((wz + halfH) / hf.heightM) * (srcRes - 1))));\n    const cIdx = gz * srcRes + gx;\n    const wm = hf.waterMask[cIdx]!;\n    const sm = hf.surfaceMask[cIdx]!;\n\n    // Micro organic tint variation (zero flat plastic patches)\n    const n = (Math.sin(wx * 0.08 + wz * 0.06) * 0.5 + Math.cos(wx * 0.19 - wz * 0.17) * 0.5) * 0.045;\n    if (sm === 4 || wm === 1 || wm === 2) {\n      tmp.copy(bedCol);\n    } else if (wm === 3) {\n      tmp.copy(islandCol);\n    } else if (sm === 1) {\n      tmp.copy(parkCol);\n    } else if (sm === 2) {\n      tmp.copy(cliffCol);\n    } else if (sm === 3) {\n      tmp.copy(shoreCol);\n    } else {\n      tmp.copy(urbanBase);\n    }\n    const rH = Math.max(0, Math.min(1, (y - hf.baseUrbanY) / 14));\n    if (rH > 0.15 && wm !== 1 && wm !== 2) {\n      tmp.lerp(cliffCol, (rH - 0.15) * 0.55);\n    }\n    colors[i * 3] = Math.max(0, Math.min(1, tmp.r + n));\n    colors[i * 3 + 1] = Math.max(0, Math.min(1, tmp.g + n));\n    colors[i * 3 + 2] = Math.max(0, Math.min(1, tmp.b + n * 0.8));\n  }\n\n  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));\n  geo.computeVertexNormals();\n  geo.computeBoundingSphere();\n  return geo;\n}"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "line": 223,
+      "endLine": 272,
+      "name": "buildPlazaGeometry",
+      "text": "function buildPlazaGeometry(\n  plaza: CompiledCity3dPlaza,\n  sampleY: (wx: number, wz: number) => number,\n): THREE.BufferGeometry {\n  const rings = Math.max(4, Math.ceil(Math.max(plaza.rx, plaza.rz) / 8));\n  const segs = 28;\n  const cosR = Math.cos(plaza.rotY);\n  const sinR = Math.sin(plaza.rotY);\n  const pos: number[] = [];\n  const norm: number[] = [];\n  const uvs: number[] = [];\n  const indices: number[] = [];\n\n  const push = (dx: number, dz: number): void => {\n    const wx = plaza.cx + dx * cosR + dz * sinR;\n    const wz = plaza.cz - dx * sinR + dz * cosR;\n    const y = sampleY(wx, wz) + 0.11;\n    pos.push(wx, y, wz);\n    norm.push(0, 1, 0);\n    uvs.push(wx * 0.08, wz * 0.08);\n  };\n  push(0, 0);\n  for (let ri = 1; ri <= rings; ri += 1) {\n    const f = ri / rings;\n    for (let si = 0; si < segs; si += 1) {\n      const a = (si / segs) * Math.PI * 2;\n      push(Math.cos(a) * plaza.rx * f, Math.sin(a) * plaza.rz * f);\n    }\n  }\n  for (let si = 0; si < segs; si += 1) {\n    const n = (si + 1) % segs;\n    indices.push(0, 1 + n, 1 + si);\n  }\n  for (let ri = 1; ri < rings; ri += 1) {\n    const inner = 1 + (ri - 1) * segs;\n    const outer = inner + segs;\n    for (let si = 0; si < segs; si += 1) {\n      const n = (si + 1) % segs;\n      indices.push(inner + si, inner + n, outer + si);\n      indices.push(inner + n, outer + n, outer + si);\n    }\n  }\n  const geo = new THREE.BufferGeometry();\n  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));\n  geo.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));\n  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));\n  geo.setIndex(indices);\n  geo.computeBoundingSphere();\n  return geo;\n}"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "line": 236,
+      "endLine": 243,
+      "name": "push",
+      "text": "(dx: number, dz: number): void => {\n    const wx = plaza.cx + dx * cosR + dz * sinR;\n    const wz = plaza.cz - dx * sinR + dz * cosR;\n    const y = sampleY(wx, wz) + 0.11;\n    pos.push(wx, y, wz);\n    norm.push(0, 1, 0);\n    uvs.push(wx * 0.08, wz * 0.08);\n  }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "line": 274,
+      "endLine": 316,
+      "name": "buildQuayWallsGeometry",
+      "text": "function buildQuayWallsGeometry(segments: readonly CompiledCity3dQuaySegment[]): THREE.BufferGeometry | null {\n  if (segments.length === 0) return null;\n  const pos: number[] = [];\n  const uvs: number[] = [];\n  const indices: number[] = [];\n  const thickness = 2.5;\n  const pushQuad = (\n    x0: number, y0: number, z0: number,\n    x1: number, y1: number, z1: number,\n    x2: number, y2: number, z2: number,\n    x3: number, y3: number, z3: number,\n    u: number, v: number,\n  ): void => {\n    const base = pos.length / 3;\n    pos.push(x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3);\n    uvs.push(0, 0, u, 0, u, v, 0, v);\n    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);\n  };\n\n  for (const s of segments) {\n    const dx = s.bx - s.ax;\n    const dz = s.bz - s.az;\n    const len = Math.hypot(dx, dz);\n    if (len < 0.5) continue;\n    const nx = (-dz / len) * thickness;\n    const nz = (dx / len) * thickness;\n    const yTop = s.topY + 0.34;\n    const yBot = s.bottomY - 0.8;\n    const u = len * 0.14;\n    // Duplicate vertices per face for crisp 90-degree coping normals with outward winding\n    pushQuad(s.ax, yBot, s.az, s.ax, yTop, s.az, s.bx, yTop, s.bz, s.bx, yBot, s.bz, u, 1);\n    pushQuad(s.ax, yTop, s.az, s.ax + nx, yTop, s.az + nz, s.bx + nx, yTop, s.bz + nz, s.bx, yTop, s.bz, u, 0.35);\n    pushQuad(s.bx + nx, yBot, s.bz + nz, s.bx + nx, yTop, s.bz + nz, s.ax + nx, yTop, s.az + nz, s.ax + nx, yBot, s.az + nz, u, 1);\n  }\n  if (pos.length === 0) return null;\n  const geo = new THREE.BufferGeometry();\n  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));\n  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));\n  geo.setIndex(indices);\n  geo.computeVertexNormals();\n  geo.computeBoundingSphere();\n  return geo;\n}"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "line": 280,
+      "endLine": 291,
+      "name": "pushQuad",
+      "text": "(\n    x0: number, y0: number, z0: number,\n    x1: number, y1: number, z1: number,\n    x2: number, y2: number, z2: number,\n    x3: number, y3: number, z3: number,\n    u: number, v: number,\n  ): void => {\n    const base = pos.length / 3;\n    pos.push(x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3);\n    uvs.push(0, 0, u, 0, u, v, 0, v);\n    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);\n  }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "line": 318,
+      "endLine": 348,
+      "name": "createMasonryCurtainGeometry",
+      "text": "function createMasonryCurtainGeometry(): THREE.BufferGeometry {\n  // Unit battered stone wall curtain (wider base z=±0.58, narrower parapet top z=±0.42, x=±0.5, y=±0.5).\n  const p = new Float32Array([\n    -0.5, -0.5,  0.58,   0.5, -0.5,  0.58,   0.5,  0.5,  0.42,  -0.5,  0.5,  0.42, // front\n     0.5, -0.5, -0.58,  -0.5, -0.5, -0.58,  -0.5,  0.5, -0.42,   0.5,  0.5, -0.42, // back\n    -0.5,  0.5,  0.42,   0.5,  0.5,  0.42,   0.5,  0.5, -0.42,  -0.5,  0.5, -0.42, // top parapet\n    -0.5, -0.5, -0.58,  -0.5, -0.5,  0.58,  -0.5,  0.5,  0.42,  -0.5,  0.5, -0.42, // left end\n     0.5, -0.5,  0.58,   0.5, -0.5, -0.58,   0.5,  0.5, -0.42,   0.5,  0.5,  0.42, // right end\n  ]);\n  const uv = new Float32Array([\n    0, 0, 1, 0, 1, 1, 0, 1,\n    0, 0, 1, 0, 1, 1, 0, 1,\n    0, 0, 1, 0, 1, 0.3, 0, 0.3,\n    0, 0, 0.3, 0, 0.3, 1, 0, 1,\n    0, 0, 0.3, 0, 0.3, 1, 0, 1,\n  ]);\n  const idx = [\n    0, 1, 2, 0, 2, 3,\n    4, 5, 6, 4, 6, 7,\n    8, 9, 10, 8, 10, 11,\n    12, 13, 14, 12, 14, 15,\n    16, 17, 18, 16, 18, 19,\n  ];\n  const geo = new THREE.BufferGeometry();\n  geo.setAttribute('position', new THREE.BufferAttribute(p, 3));\n  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));\n  geo.setIndex(idx);\n  geo.computeVertexNormals();\n  geo.computeBoundingSphere();\n  return geo;\n}"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "line": 350,
+      "endLine": 440,
+      "name": "buildCityWallsGroup",
+      "text": "function buildCityWallsGroup(\n  walls: readonly CompiledCity3dWall[],\n  sampleY: (wx: number, wz: number) => number,\n  wallColorHex: number,\n  pbrMapCache: AtlasThreePbrMapCache,\n): THREE.Group | null {\n  if (walls.length === 0) return null;\n  const grp = new THREE.Group();\n  grp.name = 'city3d:walls';\n  const rock = pbrMapCache.loadSet('rock');\n  const mat = new THREE.MeshStandardMaterial({\n    color: wallColorHex,\n    map: rock?.diff ?? undefined,\n    normalMap: rock?.nor ?? undefined,\n    roughnessMap: rock?.rough ?? undefined,\n    normalScale: rock ? new THREE.Vector2(0.7, 0.7) : undefined,\n    roughness: 0.9,\n    metalness: 0.04,\n  });\n  const wallH = 14.5;\n  const wallW = 9.0;\n\n  const towerPositions: Array<{ wx: number; wz: number; r: number; h: number }> = [];\n  const segMatrices: THREE.Matrix4[] = [];\n  const dummy = new THREE.Object3D();\n\n  for (const w of walls) {\n    for (let i = 0; i < w.points.length - 1; i += 1) {\n      const a = w.points[i]!;\n      const b = w.points[i + 1]!;\n      const dx = b[0] - a[0];\n      const dz = b[1] - a[1];\n      const len = Math.hypot(dx, dz);\n      if (len < 1) continue;\n      const mx = (a[0] + b[0]) * 0.5;\n      const mz = (a[1] + b[1]) * 0.5;\n      const gy = Math.min(sampleY(a[0], a[1]), sampleY(b[0], b[1]), sampleY(mx, mz));\n      if (gy < 0.2) continue;\n      dummy.position.set(mx, gy + wallH * 0.5 - 1.2, mz);\n      dummy.rotation.set(0, -Math.atan2(dz, dx), 0);\n      dummy.scale.set(len + 1.2, wallH, wallW);\n      dummy.updateMatrix();\n      segMatrices.push(dummy.matrix.clone());\n    }\n    for (const [tx, tz] of w.towers) {\n      towerPositions.push({ wx: tx, wz: tz, r: 4.8, h: wallH + 4.8 });\n    }\n    for (const g of w.gates) {\n      const ox = Math.cos(g.rotY) * 8.2;\n      const oz = -Math.sin(g.rotY) * 8.2;\n      towerPositions.push({ wx: g.wx + ox, wz: g.wz + oz, r: 5.4, h: wallH + 7.2 });\n      towerPositions.push({ wx: g.wx - ox, wz: g.wz - oz, r: 5.4, h: wallH + 7.2 });\n    }\n  }\n\n  if (segMatrices.length > 0) {\n    const segGeo = createMasonryCurtainGeometry();\n    const segMesh = new THREE.InstancedMesh(segGeo, mat, segMatrices.length);\n    segMesh.name = 'city3d:wall-curtains';\n    segMesh.castShadow = true;\n    segMesh.receiveShadow = true;\n    for (let i = 0; i < segMatrices.length; i += 1) {\n      segMesh.setMatrixAt(i, segMatrices[i]!);\n    }\n    segMesh.instanceMatrix.needsUpdate = true;\n    segMesh.computeBoundingSphere();\n    grp.add(segMesh);\n  }\n\n  if (towerPositions.length > 0) {\n    const towGeo = new THREE.CylinderGeometry(0.86, 1.0, 1, 10, 1);\n    const towMesh = new THREE.InstancedMesh(towGeo, mat, towerPositions.length);\n    towMesh.name = 'city3d:wall-towers';\n    towMesh.castShadow = true;\n    towMesh.receiveShadow = true;\n    for (let i = 0; i < towerPositions.length; i += 1) {\n      const t = towerPositions[i]!;\n      const gy = sampleY(t.wx, t.wz);\n      dummy.position.set(t.wx, gy + t.h * 0.5 - 1.5, t.wz);\n      dummy.rotation.set(0, 0, 0);\n      dummy.scale.set(t.r, t.h, t.r);\n      dummy.updateMatrix();\n      towMesh.setMatrixAt(i, dummy.matrix);\n    }\n    towMesh.instanceMatrix.needsUpdate = true;\n    towMesh.computeBoundingSphere();\n    grp.add(towMesh);\n  }\n\n  return grp;\n}"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "line": 442,
+      "endLine": 447,
+      "name": "wallColorForStyle",
+      "text": "function wallColorForStyle(wallStyle: 'stone' | 'basalt' | 'kremlin' | 'sandstone'): number {\n  if (wallStyle === 'basalt') return 0x5c6068;\n  if (wallStyle === 'kremlin') return 0xb25c4b;\n  if (wallStyle === 'sandstone') return 0xd4bb92;\n  return 0xc9bfb0;\n}"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "line": 449,
+      "endLine": 621,
+      "name": "buildCompiledCityTerrainGroup",
+      "text": "export function buildCompiledCityTerrainGroup(args: {\n  readonly compiled: CompiledCity3dScene;\n  readonly stylePack: TerraConaStylePackId;\n  readonly wallStyle: 'stone' | 'basalt' | 'kremlin' | 'sandstone';\n  readonly maxTerrainMeshRes: number;\n  readonly pbrMapCache: AtlasThreePbrMapCache;\n}): CompiledCityTerrainResult {\n  const { compiled, stylePack, wallStyle, maxTerrainMeshRes, pbrMapCache } = args;\n  const hf = compiled.heightfield;\n  const group = new THREE.Group();\n  group.name = `city3d:terrain-root:${compiled.slug}`;\n\n  // 1) Carved high-res terrain mesh\n  const grainTex = createMicroNoiseTexture(128);\n  const terrainGeo = buildTerrainGeometry(hf, stylePack, maxTerrainMeshRes);\n  const terrainMat = new THREE.MeshStandardMaterial({\n    vertexColors: true,\n    map: grainTex,\n    roughness: 0.94,\n    metalness: 0.01,\n    envMapIntensity: 0.65,\n  });\n  const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);\n  terrainMesh.name = 'city3d:terrain-mesh';\n  terrainMesh.receiveShadow = true;\n  group.add(terrainMesh);\n\n  // 2) Depth-shaded animated water plane spanning the full blueprint + soft outer sea apron\n  const waterDepthTex = createWaterDepthColorTexture(hf);\n  const rippleNormalTex = createWaterRippleNormalTexture(128);\n  const waterGeo = new THREE.PlaneGeometry(hf.widthM, hf.heightM, 1, 1);\n  waterGeo.rotateX(-Math.PI / 2);\n  const waterMat = new THREE.MeshStandardMaterial({\n    map: waterDepthTex,\n    normalMap: rippleNormalTex,\n    normalScale: new THREE.Vector2(0.32, 0.32),\n    roughness: 0.22,\n    metalness: 0.1,\n    envMapIntensity: 0.65,\n  });\n  const waterMesh = new THREE.Mesh(waterGeo, waterMat);\n  waterMesh.name = 'city3d:water-mesh';\n  waterMesh.position.y = hf.waterLevel;\n  waterMesh.receiveShadow = true;\n  group.add(waterMesh);\n\n  // Seamless outer ocean plane placed well below y=0 (zero Z-fighting with lake/canal water)\n  const outerWaterGeo = new THREE.PlaneGeometry(18000, 18000, 1, 1);\n  outerWaterGeo.rotateX(-Math.PI / 2);\n  const outerWaterMat = new THREE.MeshStandardMaterial({\n    color: 0x0f3f63,\n    roughness: 0.34,\n    metalness: 0.06,\n    envMapIntensity: 0.42,\n  });\n  const outerWaterMesh = new THREE.Mesh(outerWaterGeo, outerWaterMat);\n  outerWaterMesh.name = 'city3d:outer-water-plane';\n  outerWaterMesh.position.y = hf.waterLevel - 1.4;\n  group.add(outerWaterMesh);\n\n  // 3) Dry-clipped PBR streets\n  const cobble = pbrMapCache.loadSet('cobble');\n  const streetGeo = buildMergedTerrainConformingRibbons({\n    ribbons: compiled.streets.map((st) => ({ worldPoints: st.points, widthWu: st.widthM })),\n    anchorX: 0,\n    anchorZ: 0,\n    sampleY: hf.sampleHeight,\n    centerYOffset: 0.22,\n    curbYOffset: 0.16,\n    skirtDrop: 0.45,\n    maxSegWu: 9.0,\n    uvTileRate: 0.09,\n    clipWaterY: hf.waterLevel + 0.15,\n  });\n  if (streetGeo) {\n    const streetMat = new THREE.MeshStandardMaterial({\n      color: 0xc2b39c,\n      map: cobble?.diff ?? undefined,\n      normalMap: cobble?.nor ?? undefined,\n      roughnessMap: cobble?.rough ?? undefined,\n      normalScale: cobble ? new THREE.Vector2(0.8, 0.8) : undefined,\n      roughness: 0.92,\n      metalness: 0.02,\n      polygonOffset: true,\n      polygonOffsetFactor: -2,\n      polygonOffsetUnits: -2,\n    });\n    const streetMesh = new THREE.Mesh(streetGeo, streetMat);\n    streetMesh.name = 'city3d:streets';\n    streetMesh.receiveShadow = true;\n    group.add(streetMesh);\n  }\n\n  // 4) Tessellated terrain-conforming plazas\n  if (compiled.plazas.length > 0) {\n    const plazaMat = new THREE.MeshStandardMaterial({\n      color: 0xe3d9c8,\n      map: cobble?.diff ?? undefined,\n      normalMap: cobble?.nor ?? undefined,\n      roughnessMap: cobble?.rough ?? undefined,\n      normalScale: cobble ? new THREE.Vector2(0.65, 0.65) : undefined,\n      roughness: 0.88,\n      metalness: 0.02,\n      polygonOffset: true,\n      polygonOffsetFactor: -3,\n      polygonOffsetUnits: -3,\n    });\n    for (const p of compiled.plazas) {\n      const pGeo = buildPlazaGeometry(p, hf.sampleHeight);\n      const pMesh = new THREE.Mesh(pGeo, plazaMat);\n      pMesh.name = `city3d:plaza:${p.id}`;\n      pMesh.receiveShadow = true;\n      group.add(pMesh);\n    }\n  }\n\n  // 5) Stone quay walls along carved canals & lakes\n  const quayGeo = buildQuayWallsGeometry(compiled.quaySegments);\n  if (quayGeo) {\n    const quayMat = new THREE.MeshStandardMaterial({\n      color: resolveCityPlinthColorHex(stylePack),\n      map: cobble?.diff ?? undefined,\n      normalMap: cobble?.nor ?? undefined,\n      roughness: 0.9,\n      metalness: 0.04,\n    });\n    const quayMesh = new THREE.Mesh(quayGeo, quayMat);\n    quayMesh.name = 'city3d:quay-walls';\n    quayMesh.castShadow = true;\n    quayMesh.receiveShadow = true;\n    group.add(quayMesh);\n  }\n\n  // 6) Masonry city walls, bastions & twin gate towers\n  const wallsGrp = buildCityWallsGroup(\n    compiled.walls,\n    hf.sampleHeight,\n    wallColorForStyle(wallStyle),\n    pbrMapCache,\n  );\n  if (wallsGrp) group.add(wallsGrp);\n\n  return {\n    group,\n    updateWater: (elapsedSec: number) => {\n      rippleNormalTex.offset.x = (elapsedSec * 0.022) % 1;\n      rippleNormalTex.offset.y = (elapsedSec * 0.015) % 1;\n    },\n    dispose: () => {\n      // Dispose owned geometries, materials, and the 3 procedural textures ONLY;\n      // NEVER dispose shared cobble/rock textures owned by pbrMapCache.\n      const geos = new Set<THREE.BufferGeometry>();\n      const mats = new Set<THREE.Material>();\n      group.traverse((obj) => {\n        if (obj instanceof THREE.Mesh || obj instanceof THREE.InstancedMesh) {\n          geos.add(obj.geometry);\n          const m = obj.material;\n          if (Array.isArray(m)) m.forEach((mm) => mats.add(mm));\n          else if (m) mats.add(m);\n        }\n        if (obj instanceof THREE.InstancedMesh) {\n          obj.dispose();\n        }\n      });\n      for (const g of geos) g.dispose();\n      for (const m of mats) m.dispose();\n      grainTex.dispose();\n      waterDepthTex.dispose();\n      rippleNormalTex.dispose();\n      group.clear();\n    },\n  };\n}"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "line": 512,
+      "endLine": 512,
+      "name": "callback",
+      "text": "(st) => ({ worldPoints: st.points, widthWu: st.widthM })"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "line": 593,
+      "endLine": 596,
+      "name": "callback",
+      "text": "(elapsedSec: number) => {\n      rippleNormalTex.offset.x = (elapsedSec * 0.022) % 1;\n      rippleNormalTex.offset.y = (elapsedSec * 0.015) % 1;\n    }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "line": 597,
+      "endLine": 619,
+      "name": "callback",
+      "text": "() => {\n      // Dispose owned geometries, materials, and the 3 procedural textures ONLY;\n      // NEVER dispose shared cobble/rock textures owned by pbrMapCache.\n      const geos = new Set<THREE.BufferGeometry>();\n      const mats = new Set<THREE.Material>();\n      group.traverse((obj) => {\n        if (obj instanceof THREE.Mesh || obj instanceof THREE.InstancedMesh) {\n          geos.add(obj.geometry);\n          const m = obj.material;\n          if (Array.isArray(m)) m.forEach((mm) => mats.add(mm));\n          else if (m) mats.add(m);\n        }\n        if (obj instanceof THREE.InstancedMesh) {\n          obj.dispose();\n        }\n      });\n      for (const g of geos) g.dispose();\n      for (const m of mats) m.dispose();\n      grainTex.dispose();\n      waterDepthTex.dispose();\n      rippleNormalTex.dispose();\n      group.clear();\n    }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "line": 602,
+      "endLine": 612,
+      "name": "callback",
+      "text": "(obj) => {\n        if (obj instanceof THREE.Mesh || obj instanceof THREE.InstancedMesh) {\n          geos.add(obj.geometry);\n          const m = obj.material;\n          if (Array.isArray(m)) m.forEach((mm) => mats.add(mm));\n          else if (m) mats.add(m);\n        }\n        if (obj instanceof THREE.InstancedMesh) {\n          obj.dispose();\n        }\n      }"
+    },
+    {
+      "path": "src/infrastructure/world/atlas-three/atlas-three-city-scene-terrain.ts",
+      "line": 606,
+      "endLine": 606,
+      "name": "callback",
+      "text": "(mm) => mats.add(mm)"
     },
     {
       "path": "src/infrastructure/world/atlas-three/atlas-three-csm-clouds.ts",
