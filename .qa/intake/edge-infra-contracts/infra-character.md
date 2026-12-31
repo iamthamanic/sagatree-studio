@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `1d69759b72a383fa712c95d566a5a2dbc5bdc717eb1877862167084c70ff5c76`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `05ad33715f70f0ad627165e761699b8719207d802c783d315e4497e6710bd9ce`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -17965,10 +17965,10 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/solavis-engine/ibl.ts` | `46eea1dace144237097514f14aef5c75159e4cbbb35d10b6cc8ad11c63a9b9d7` |
 | `src/infrastructure/solavis-engine/impostor-shaders.ts` | `0a8cab134f281c7f45a2e78baf3cfa1a7f105d07ca0d23a10ea100e2a663d7cd` |
 | `src/infrastructure/solavis-engine/impostor.ts` | `8c55cb1671c142c68231f21a52f165bc2cd8d314441c59ae1faf8e940c19cde6` |
-| `src/infrastructure/solavis-engine/index.ts` | `bb0a3bf96afdd884d4482b203d5ff6eba43fbb2f2748cd62fede1ebafae4ef95` |
+| `src/infrastructure/solavis-engine/index.ts` | `ad0aa0d0539fec64136c6c0e1b52168d8a6209f38dd6e3afd1b95726034ac511` |
 | `src/infrastructure/solavis-engine/moods.ts` | `3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621` |
 | `src/infrastructure/solavis-engine/outline.ts` | `2e2b671d43bef02b1877e52bf3a947448dd43629f6537251b031fd4739f1a47b` |
-| `src/infrastructure/solavis-engine/pbr.ts` | `36b01235edd46b04aaf2bb4fa332c5d9b6c152db5a935ca1cceadf7895fa0fbf` |
+| `src/infrastructure/solavis-engine/pbr.ts` | `4237e1d60acf9f86b497526de1d0f1288b47d8684350fdd441dda12d50fd6f8a` |
 | `src/infrastructure/solavis-engine/postfx-grading.ts` | `d665bcc95e10d32ae8bc752ecb29809990ce7c0f1e48499cc5dd4548e8a6aa7f` |
 | `src/infrastructure/solavis-engine/postfx.ts` | `4dbaed1aa0046236fd51493b8b58cb0690abb9d3a6eac916b514d8f20c89af41` |
 | `src/infrastructure/solavis-engine/quality.ts` | `691a7d12e7aacf89f7d65fc178febcd14d7886fc57c4cd0c2f52c2ab85134ced` |

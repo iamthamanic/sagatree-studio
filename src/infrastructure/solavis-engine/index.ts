@@ -145,11 +145,18 @@ export {
 
 export {
   SolavisTextureCache,
+  applySolavisTextureBudget,
   captureSolavisMaterialSnapshots,
   disposeSolavisObject3DGpuResources,
+  enforceSolavisTextureMaxSize,
+  estimateSolavisTextureBytes,
   normalizeSolavisImportedMaterials,
   restoreSolavisMaterialSnapshots,
   type SolavisMaterialSnapshot,
+  type SolavisTextureBudgetReport,
+  type SolavisTextureCacheOptions,
+  type SolavisTextureDownscaler,
+  type SolavisTextureImageLike,
 } from './pbr';
 
 export {

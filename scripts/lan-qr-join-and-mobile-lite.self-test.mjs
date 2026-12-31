@@ -8,10 +8,11 @@
  * Run with: node --experimental-strip-types scripts/lan-qr-join-and-mobile-lite.self-test.mjs
  */
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as THREE from 'three';
 
 import { openHostDatabase } from '../server/src/persistence/open-database.ts';
 import { runMigrations } from '../server/src/persistence/migration-runner.ts';
@@ -37,6 +38,12 @@ import {
   isMobileOrLowMemoryDevice,
   resolveSolavisQualityTier,
 } from '../src/infrastructure/solavis-engine/quality.ts';
+import {
+  SolavisTextureCache,
+  applySolavisTextureBudget,
+  enforceSolavisTextureMaxSize,
+  estimateSolavisTextureBytes,
+} from '../src/infrastructure/solavis-engine/pbr.ts';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MIGRATIONS_DIR = join(REPO_ROOT, 'server/migrations');
@@ -610,8 +617,101 @@ async function testHostLanJoinRoutes() {
   }
 }
 
+function testTextureBudgetEnforcement() {
+  const makeTexture = (width, height) => {
+    const tex = new THREE.Texture();
+    tex.image = { width, height };
+    return tex;
+  };
+  const mockDownscale = (_image, targetWidth, targetHeight) => ({
+    width: targetWidth,
+    height: targetHeight,
+  });
+
+  // 1. Clamp oversized 2048x2048 texture down to Lite maxTextureSize (1024)
+  const oversized = makeTexture(2048, 2048);
+  const clamped = enforceSolavisTextureMaxSize(
+    oversized,
+    SOLAVIS_QUALITY_PROFILES.lite.maxTextureSize,
+    mockDownscale,
+  );
+  assert.equal(clamped, true);
+  assert.equal(oversized.image.width, 1024);
+  assert.equal(oversized.image.height, 1024);
+  assert.equal(
+    enforceSolavisTextureMaxSize(oversized, SOLAVIS_QUALITY_PROFILES.lite.maxTextureSize, mockDownscale),
+    false,
+  );
+
+  // 2. applySolavisTextureBudget downscales + evicts secondary slots & disposes when over VRAM budget
+  const albedo = makeTexture(2048, 2048);
+  const normal = makeTexture(2048, 2048);
+  const ao = makeTexture(2048, 2048);
+  let aoDisposed = 0;
+  let normalDisposed = 0;
+  ao.addEventListener('dispose', () => { aoDisposed += 1; });
+  normal.addEventListener('dispose', () => { normalDisposed += 1; });
+  const mat = new THREE.MeshStandardMaterial({ map: albedo, normalMap: normal, aoMap: ao });
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat);
+
+  // Tight 0.5 MB budget forces progressive downscale to 256px AND secondary-slot eviction
+  const report = applySolavisTextureBudget(mesh, {
+    maxTextureSize: SOLAVIS_QUALITY_PROFILES.lite.maxTextureSize,
+    vramBudgetMb: 0.5,
+    downscaleImage: mockDownscale,
+  });
+  assert.ok(report.downscaledCount >= 3, `expected >= 3 downscales, got ${report.downscaledCount}`);
+  assert.ok(report.evictedTextureCount >= 1, `expected >= 1 evicted texture, got ${report.evictedTextureCount}`);
+  assert.equal(mat.aoMap, null, 'secondary aoMap should be evicted first under tight VRAM budget');
+  assert.equal(aoDisposed, 1, 'evicted aoMap must be disposed');
+  assert.ok(report.estimatedBytes <= report.budgetBytes, `estimated ${report.estimatedBytes} > budget ${report.budgetBytes}`);
+  assert.ok(normalDisposed >= 0);
+
+  // 3. SolavisTextureCache clamps maxTextureSize and evicts LRU entries exceeding vramBudgetMb
+  let firstDisposed = 0;
+  let secondDisposed = 0;
+  const cache = new SolavisTextureCache({
+    maxTextureSize: 1024,
+    vramBudgetMb: 6, // 6 MB budget; each 1024x1024 RGBA+mips texture ≈ 5.33 MB
+    downscaleImage: mockDownscale,
+  });
+  const t1 = cache.getOrCreate('t1', () => {
+    const tex = makeTexture(2048, 2048);
+    tex.addEventListener('dispose', () => { firstDisposed += 1; });
+    return tex;
+  });
+  assert.equal(t1.image.width, 1024, 'cache must clamp oversized texture to maxTextureSize');
+  assert.equal(t1.image.height, 1024);
+  assert.equal(cache.size, 1);
+  assert.equal(cache.getEstimatedBytes(), estimateSolavisTextureBytes(t1));
+
+  const t2 = cache.getOrCreate('t2', () => {
+    const tex = makeTexture(1024, 1024);
+    tex.addEventListener('dispose', () => { secondDisposed += 1; });
+    return tex;
+  });
+  assert.equal(cache.size, 1, 'LRU eviction should drop t1 so t2 fits within 6 MB budget');
+  assert.equal(firstDisposed, 1, 'evicted LRU texture must be disposed');
+  assert.equal(secondDisposed, 0);
+  assert.equal(cache.has('t1'), false);
+  assert.equal(cache.get('t2'), t2);
+  cache.disposeAll();
+  assert.equal(secondDisposed, 1);
+  assert.equal(cache.getEstimatedBytes(), 0);
+
+  // 4. Static wiring check on ItemModelPreviewRuntime.ts
+  const runtimeSrc = readFileSync(join(REPO_ROOT, 'src/app/items/workbench/ItemModelPreviewRuntime.ts'), 'utf8');
+  assert.ok(runtimeSrc.includes('applySolavisTextureBudget('), 'ItemModelPreviewRuntime must invoke applySolavisTextureBudget');
+  assert.ok(runtimeSrc.includes('qualityProfile.maxTextureSize'), 'ItemModelPreviewRuntime must apply qualityProfile.maxTextureSize');
+  assert.ok(runtimeSrc.includes('qualityProfile.vramBudgetMb'), 'ItemModelPreviewRuntime must apply qualityProfile.vramBudgetMb');
+  assert.ok(runtimeSrc.includes('this.solavisEngine.getQualityProfile().maxPixelRatio'), 'ItemModelPreviewRuntime.resize must use resolved maxPixelRatio');
+
+  console.log('✓ Lite texture max-size clamping, VRAM budget eviction, SolavisTextureCache LRU & ItemModelPreviewRuntime wiring');
+}
+
 testLanIpFilterAndPriority();
 testQrEncoder();
 testMobileLiteProfile();
+testTextureBudgetEnforcement();
 await testHostLanJoinRoutes();
 console.log('lan-qr-join-and-mobile-lite self-test passed.');

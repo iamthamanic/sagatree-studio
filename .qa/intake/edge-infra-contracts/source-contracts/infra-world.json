@@ -1195,7 +1195,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "bb0a3bf96afdd884d4482b203d5ff6eba43fbb2f2748cd62fede1ebafae4ef95"
+      "sha256": "ad0aa0d0539fec64136c6c0e1b52168d8a6209f38dd6e3afd1b95726034ac511"
     },
     {
       "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -1207,7 +1207,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/pbr.ts",
-      "sha256": "36b01235edd46b04aaf2bb4fa332c5d9b6c152db5a935ca1cceadf7895fa0fbf"
+      "sha256": "4237e1d60acf9f86b497526de1d0f1288b47d8684350fdd441dda12d50fd6f8a"
     },
     {
       "path": "src/infrastructure/solavis-engine/postfx-grading.ts",
@@ -7849,10 +7849,50 @@
     },
     {
       "kind": "InterfaceDeclaration",
+      "name": "SolavisTextureImageLike",
+      "path": "src/infrastructure/solavis-engine/pbr.ts",
+      "line": 8,
+      "endLine": 15,
+      "text": "export interface SolavisTextureImageLike {\n  readonly width?: number;\n  readonly height?: number;\n  readonly naturalWidth?: number;\n  readonly naturalHeight?: number;\n  readonly videoWidth?: number;\n  readonly videoHeight?: number;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisTextureDownscaler",
+      "path": "src/infrastructure/solavis-engine/pbr.ts",
+      "line": 17,
+      "endLine": 21,
+      "text": "export type SolavisTextureDownscaler = (\n  image: unknown,\n  targetWidth: number,\n  targetHeight: number,\n) => unknown;"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisTextureCacheOptions",
+      "path": "src/infrastructure/solavis-engine/pbr.ts",
+      "line": 23,
+      "endLine": 27,
+      "text": "export interface SolavisTextureCacheOptions {\n  readonly vramBudgetMb?: number;\n  readonly maxTextureSize?: number;\n  readonly downscaleImage?: SolavisTextureDownscaler;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisTextureBudgetReport",
+      "path": "src/infrastructure/solavis-engine/pbr.ts",
+      "line": 29,
+      "endLine": 34,
+      "text": "export interface SolavisTextureBudgetReport {\n  readonly estimatedBytes: number;\n  readonly budgetBytes: number;\n  readonly downscaledCount: number;\n  readonly evictedTextureCount: number;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "BudgetedTextureSlot",
+      "path": "src/infrastructure/solavis-engine/pbr.ts",
+      "line": 54,
+      "endLine": 54,
+      "text": "type BudgetedTextureSlot = (typeof BUDGETED_TEXTURE_SLOTS)[number];"
+    },
+    {
+      "kind": "InterfaceDeclaration",
       "name": "SolavisMaterialSnapshot",
       "path": "src/infrastructure/solavis-engine/pbr.ts",
-      "line": 110,
-      "endLine": 116,
+      "line": 427,
+      "endLine": 433,
       "text": "export interface SolavisMaterialSnapshot {\n  readonly material: THREE.Material;\n  readonly color: THREE.Color | null;\n  readonly roughness: number | null;\n  readonly metalness: number | null;\n  readonly envMapIntensity: number | null;\n}"
     },
     {
