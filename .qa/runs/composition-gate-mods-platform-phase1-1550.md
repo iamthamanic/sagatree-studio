@@ -1,8 +1,8 @@
 # Composition Gate — mods-platform-phase1-1550
 
-- HEAD_SHA: b310f847f1297a09766587b43144bcc58381378f
+- HEAD_SHA: 081e1a382d12c5527b2cb428d33165656774bbb1
 - BASE_SHA: c81821c662ff00ff49dabe5080d5c59f532c932c
-- HOP_DIGEST: b996d74f7c0a94e9e17aa572066b176dedcf371e23be222a17b22cd90a08f6c4
+- HOP_DIGEST: 12330a6245d3249fe624db230995b72085840775ac97a225cdc706414e01a121
 - Date: 2026-12-31
 - Verdict: CLEAR
 - Acceptance tier: full-host-e2e
@@ -34,3 +34,4 @@ n/a
 ## Notes
 - `scripts/mods-stmod-contract.self-test.mjs`, `scripts/look-library-check.mjs`, `scripts/mig-304-look-adapter.self-test.mjs`, `scripts/cut-07-look-versions.self-test.mjs`, `scripts/mig-011-sqlite-schema.self-test.mjs`, `server/src/__tests__/security-guardrails.test.ts` (13/13), `e2e/mods-library.spec.ts` und `e2e/i18n-swarm-en-audit.spec.ts` (`inScope=0`) sind grün.
 - Alle 7 neuen `/api/v1/mods*`- und `/api/v1/sagas/:sagaProjectId/mods*`-Routen sind in `server/src/http/route-security-policy.ts` registriert.
+- Commit `081e1a382` behebt alle 4 Codex-P2-Findings auf PR #1587: ungenutzten `X-SagaTree-Mod-Filename`-Header entfernt (CORS-Preflight), frisches `filteredItemByKey`-Lookup im Carousel-Pfad (`LookLibraryBrowser.tsx`), `validationGenRef`-Guard in `ModImportDialog.tsx` und Akzeptanz sicherer leerer ZIP-Verzeichniseinträge (`data/`) in `stmod-archive.ts` inkl. Regressionstests in `scripts/mods-stmod-contract.self-test.mjs`.
