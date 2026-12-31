@@ -164,6 +164,22 @@ export function HomebrewEntryEditorPane({
         </div>
 
         <div className="space-y-1.5">
+          <Label htmlFor="hb-entry-visual-description">{t('homebrew.editor.visualDescriptionLabel')}</Label>
+          <Textarea
+            id="hb-entry-visual-description"
+            data-homebrew-entry-visual-input
+            rows={2}
+            maxLength={2000}
+            value={entry.visualDescription ?? ''}
+            placeholder={t('homebrew.editor.visualDescriptionPlaceholder')}
+            onChange={(e) => patch((prev) => ({ ...prev, visualDescription: e.target.value }))}
+          />
+          <p className="text-[11px] text-muted-foreground">
+            {t('homebrew.editor.visualDescriptionHint')}
+          </p>
+        </div>
+
+        <div className="space-y-1.5">
           <Label htmlFor="hb-entry-narrative">{t('homebrew.editor.narrativeLabel')}</Label>
           <Textarea
             id="hb-entry-narrative"

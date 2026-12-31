@@ -122,7 +122,7 @@ export function HomebrewPackEditorScreen({
                   className={
                     active
                       ? 'min-h-11 rounded-md border border-primary bg-primary px-2 text-sm font-semibold text-primary-foreground'
-                      : 'min-h-11 rounded-md border border-transparent px-2 text-sm font-medium text-muted-foreground hover:border-accent/40 hover:text-accent'
+                      : 'min-h-11 rounded-md border border-transparent px-2 text-sm font-medium text-muted-foreground hover:border-accent/40 hover:bg-accent/10 hover:text-[#7F5109] dark:hover:text-accent'
                   }
                 >
                   {t(`homebrew.tabs.${pane}`)}

@@ -310,6 +310,74 @@ const previewPaneSrc = readFileSync(join(hbUiDir, 'HomebrewPreviewPane.tsx'), 'u
 assert(previewPaneSrc.includes('lg:sticky') && previewPaneSrc.includes('lg:max-h-[calc(100vh-2rem)]'), 'HomebrewPreviewPane uses desktop sticky sidebar');
 const detailDialogSrc = readFileSync(join(hbUiDir, 'HomebrewCatalogDetailDialog.tsx'), 'utf8');
 assert(detailDialogSrc.includes('data-homebrew-detail-copy-template'), 'HomebrewCatalogDetailDialog exposes copy-as-template CTA');
+assert(detailDialogSrc.includes('data-homebrew-detail-tab="appearance"'), 'HomebrewCatalogDetailDialog has appearance tab');
+assert(detailDialogSrc.includes('data-homebrew-detail-tab="rules"'), 'HomebrewCatalogDetailDialog has rules tab');
+
+// 5c. Regression: AbilityEmblem archetype inner octagon uses opaque base surface (no yellow-on-yellow hover washout)
+const abilityIconSrc = readFileSync(join(root, 'src/shared/ui/icons/AbilityIcon.tsx'), 'utf8');
+assert(
+  abilityIconSrc.includes("const innerBaseBg = selected ? 'bg-primary' : locked ? 'bg-muted' : 'bg-secondary';"),
+  'AbilityEmblem archetype inner octagon must stay opaque so outer hover gold border never bleeds through',
+);
+assert(
+  !/bg-secondary group-hover:bg-accent\/15/.test(abilityIconSrc),
+  'AbilityEmblem must not replace opaque inner bg-secondary with translucent hover bg',
+);
+
+// 5d. §11.2 rank tiers, all 25 §11.4 guided profiles & 155/155 vivid appearance descriptions (DE & EN)
+const guided = await import('../src/domains/rules/sagatree/abilities/guided-profiles.ts');
+const appearances = await import('../src/domains/rules/sagatree/abilities/appearance-descriptions.ts');
+assert(guided.SAGATREE_ABILITY_RANK_TIERS.length === 5, 'Expected 5 §11.2 ability rank tiers');
+assert(guided.SAGATREE_ABILITY_RANK_TIERS[2].minimumLevel === 9, 'Rank III minLevel 9');
+assert(guided.SAGATREE_ABILITY_RANK_TIERS[2].minimumLowerSourceAbilities === 2, 'Rank III minLower 2');
+assert(guided.SAGATREE_ABILITY_RANK_TIERS[3].minimumLevel === 13, 'Rank IV minLevel 13');
+assert(guided.SAGATREE_ABILITY_RANK_TIERS[3].minimumLowerSourceAbilities === 3, 'Rank IV minLower 3');
+assert(guided.SAGATREE_ABILITY_RANK_TIERS[4].minimumLevel === 17, 'Rank V minLevel 17');
+assert(guided.SAGATREE_ABILITY_RANK_TIERS[4].minimumLowerSourceAbilities === 4, 'Rank V minLower 4');
+assert(guided.SAGATREE_GUIDED_COMBINATIONS.length === 25, 'Expected all 25 §11.4 guided combinations');
+assert(guided.getGuidedProfileCombination('kämpfer', 'gebunden')?.titleDe === 'Paktchampion', 'Kämpfer × Gebunden = Paktchampion');
+assert(guided.getGuidedProfileCombination('kämpfer', 'mental')?.titleDe === 'Psionischer Duellant', 'Kämpfer × Mental = Psionischer Duellant');
+assert(guided.getGuidedProfileCombination('diplomat', 'gebunden')?.titleDe === 'Gesandter', 'Diplomat × Gebunden = Gesandter');
+assert(guided.getGuidedProfileCombination('rebell', 'mental')?.titleDe === 'Illusionist / Infiltrator', 'Rebell × Mental = Illusionist / Infiltrator');
+
+const allCoreIds = [
+  ...hb.SAGATREE_CORE_CATALOG_V01.fixedCoreAbilities.map((a) => a.id),
+  ...hb.SAGATREE_CORE_CATALOG_V01.entries.map((a) => a.id),
+];
+assert(allCoreIds.length === 155, 'Expected 155 Core ability IDs for appearance coverage');
+for (const id of allCoreIds) {
+  const de = appearances.getCoreAbilityAppearance(id, 'de');
+  const en = appearances.getCoreAbilityAppearance(id, 'en');
+  assert(de && de.length >= 40, `Missing vivid DE appearance for ${id}`);
+  assert(en && en.length >= 40, `Missing vivid EN appearance for ${id}`);
+  assert(!de.includes('unveränderter mechanischer Effekt'), `Boilerplate DE appearance forbidden for ${id}`);
+}
+assert(
+  appearances.getCoreAbilityAppearance('f-break', 'de')?.includes('Schild oder Deckung'),
+  'Durchbruch appearance describes breaking shield/cover',
+);
+
+// 5e. visualDescription validation (accepts valid, rejects script injection & > 2000 chars)
+const withBadVisual = {
+  ...pack,
+  entries: [
+    {
+      ...pack.entries[0],
+      visualDescription: '<script>alert(1)</script>',
+    },
+  ],
+};
+assert(!hb.validateHomebrewPack(withBadVisual).ok, 'visualDescription must reject script tags');
+const withLongVisual = {
+  ...pack,
+  entries: [
+    {
+      ...pack.entries[0],
+      visualDescription: 'x'.repeat(2001),
+    },
+  ],
+};
+assert(!hb.validateHomebrewPack(withLongVisual).ok, 'visualDescription must reject > 2000 chars');
 
 // 6. Real SQLite + Hono HTTP security, IDOR, V1 immutability & saga release tests
 const work = mkdtempSync(join(tmpdir(), 'hb01-'));

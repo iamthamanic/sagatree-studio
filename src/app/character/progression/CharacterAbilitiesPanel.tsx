@@ -13,11 +13,25 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Compass,
+  GitBranch,
   MagnifyingGlass,
   ShieldCheck,
   Sparkle,
+  SquaresFour,
   X,
 } from '@phosphor-icons/react';
+import {
+  SAGATREE_CORE_CATALOG_V01,
+  type HomebrewEntry,
+} from '../../../domains/homebrew';
+import type { SagaTreeAbilityActionType } from '../../../domains/rules/sagatree/abilities';
+import { getCoreAbilityAppearance } from '../../../domains/rules/sagatree/abilities/appearance-descriptions';
+import {
+  AbilitySkillTree,
+  HomebrewCatalogDetailDialog,
+  type SkillTreeFixedCoreMeta,
+  type SkillTreeNodeData,
+} from '../../library';
 import type {
   SagaTreeArchetypeKey,
   SagaTreeEssenceKey,
@@ -89,6 +103,21 @@ interface CharacterAbilitiesPanelProps {
   onApplyRecommendedPath: () => void;
 }
 
+function mapActionToHomebrew(action: SagaTreeAbilityActionType): SkillTreeNodeData['actionType'] {
+  switch (action) {
+    case 'Passiv':
+      return 'passive';
+    case 'Reaktion':
+      return 'reaction';
+    case 'Hauptaktion':
+      return 'main';
+    case 'Bewegung':
+      return 'move';
+    case 'Erkundungsaktion':
+      return 'exploration';
+  }
+}
+
 export function CharacterAbilitiesPanel({
   archetype,
   essence,
@@ -101,13 +130,17 @@ export function CharacterAbilitiesPanel({
   onChoiceChange,
   onApplyRecommendedPath,
 }: CharacterAbilitiesPanelProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const hasBuildPool = Boolean(archetype || essence);
   const [searchQuery, setSearchQuery] = useState('');
   const [sourceFilter, setSourceFilter] = useState<'pool' | 'all' | SagaTreeAbilitySourceKey>(
     hasBuildPool ? 'pool' : 'all',
   );
   const [rankFilter, setRankFilter] = useState<'all' | '1' | '2' | '3' | '4' | '5'>('all');
+  const [catalogView, setCatalogView] = useState<'skilltree' | 'cards'>(
+    hasBuildPool ? 'skilltree' : 'cards',
+  );
+  const [inspectedEntry, setInspectedEntry] = useState<HomebrewEntry | null>(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   useEffect(() => {
@@ -184,6 +217,70 @@ export function CharacterAbilitiesPanel({
   }, [hasBuildPool, poolAbilities, rankFilter, searchQuery, setting, sourceFilter]);
 
   const remainingCount = Math.max(0, filteredCatalog.length - visibleCount);
+
+  const homebrewCatalogById = useMemo(() => {
+    const map = new Map<string, HomebrewEntry>();
+    for (const entry of SAGATREE_CORE_CATALOG_V01.entries) {
+      map.set(entry.id, entry);
+    }
+    return map;
+  }, []);
+
+  const skillTreeItems = useMemo<readonly SkillTreeNodeData[]>(() => {
+    return poolAbilities.map((ability) => {
+      const variant = getAbilityVariant(ability, setting);
+      return {
+        id: ability.id,
+        name: ability.name,
+        variantName: variant.name,
+        source: ability.source,
+        sourceType: ability.sourceType,
+        rank: ability.rank,
+        minimumLevel: ability.minimumLevel,
+        minimumLowerSourceAbilities: ability.minimumLowerSourceAbilities,
+        signature: ability.signature,
+        actionType: mapActionToHomebrew(ability.actionType),
+        limitLabel: ability.limit,
+        checkShort: ability.check?.resistance ?? undefined,
+        effectShort: ability.params?.damage ? String(ability.params.damage) : undefined,
+        appearanceLine: getCoreAbilityAppearance(ability.id, locale) ?? ability.effect,
+      };
+    });
+  }, [locale, poolAbilities, setting]);
+
+  const skillTreeFixedCore = useMemo<Readonly<Record<string, SkillTreeFixedCoreMeta>>>(() => {
+    if (!archetype || !coreAbility) return {};
+    return {
+      [archetype]: {
+        id: coreAbility.id,
+        name: coreAbility.name,
+        source: coreAbility.source,
+        effect: coreAbility.effect,
+      },
+    };
+  }, [archetype, coreAbility]);
+
+  const skillTreeLockedReasons = useMemo(() => {
+    const reasons = new Map<string, string>();
+    const highestSlot = unlockedLevels[unlockedLevels.length - 1];
+    for (const ability of poolAbilities) {
+      if (selectedIdsSet.has(ability.id)) continue;
+      if (level < ability.minimumLevel) {
+        reasons.set(ability.id, t('editors.character.abilities.minLevel', { level: ability.minimumLevel }));
+        continue;
+      }
+      if (highestSlot !== undefined) {
+        const elig = slotEligibilities.get(highestSlot)?.get(ability.id);
+        if (elig && !elig.eligible && elig.reason === 'rank-prerequisites') {
+          reasons.set(
+            ability.id,
+            `${elig.currentLowerCount ?? 0}/${elig.requiredLowerCount ?? ability.minimumLowerSourceAbilities}`,
+          );
+        }
+      }
+    }
+    return reasons;
+  }, [level, poolAbilities, selectedIdsSet, slotEligibilities, t, unlockedLevels]);
 
   return (
     <div className="@container/controls w-full min-w-0 space-y-6" data-testid="character-abilities-panel">
@@ -453,6 +550,42 @@ export function CharacterAbilitiesPanel({
               total: SAGATREE_SELECTABLE_ABILITIES.length,
             })}
           </h4>
+          {hasBuildPool ? (
+            <div
+              role="group"
+              aria-label={t('homebrew.catalog.viewSwitchAria')}
+              className="inline-flex rounded-lg border border-border bg-muted p-0.5"
+            >
+              <button
+                type="button"
+                aria-pressed={catalogView === 'skilltree'}
+                data-testid="ability-catalog-view-skilltree"
+                onClick={() => setCatalogView('skilltree')}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  catalogView === 'skilltree'
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-transparent text-muted-foreground hover:border-accent/40 hover:bg-accent/10 hover:text-[#7F5109] dark:hover:text-accent'
+                }`}
+              >
+                <GitBranch className="size-4" aria-hidden />
+                {t('homebrew.catalog.viewSkilltree')}
+              </button>
+              <button
+                type="button"
+                aria-pressed={catalogView === 'cards'}
+                data-testid="ability-catalog-view-cards"
+                onClick={() => setCatalogView('cards')}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  catalogView === 'cards'
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-transparent text-muted-foreground hover:border-accent/40 hover:bg-accent/10 hover:text-[#7F5109] dark:hover:text-accent'
+                }`}
+              >
+                <SquaresFour className="size-4" aria-hidden />
+                {t('homebrew.catalog.viewCards')}
+              </button>
+            </div>
+          ) : null}
         </div>
 
         <div className="grid grid-cols-1 gap-2.5 @[680px]/controls:grid-cols-[minmax(0,1fr)_12rem_9rem]">
@@ -473,7 +606,11 @@ export function CharacterAbilitiesPanel({
           </div>
           <Select
             value={sourceFilter}
-            onValueChange={(v) => setSourceFilter(v as typeof sourceFilter)}
+            onValueChange={(v) => {
+              const next = v as typeof sourceFilter;
+              setSourceFilter(next);
+              if (next === 'all') setCatalogView('cards');
+            }}
           >
             <SelectTrigger
               data-testid="ability-filter-source"
@@ -517,6 +654,23 @@ export function CharacterAbilitiesPanel({
           </Select>
         </div>
 
+        {catalogView === 'skilltree' && hasBuildPool ? (
+          <AbilitySkillTree
+            items={skillTreeItems}
+            fixedCoreByArchetype={skillTreeFixedCore}
+            archetype={archetype}
+            essence={essence ?? null}
+            hideSourcePickers
+            learnedIds={selectedIdsSet}
+            characterLevel={level}
+            lockedReasons={skillTreeLockedReasons}
+            searchQuery={searchQuery}
+            onSelectAbility={(node) => {
+              const found = homebrewCatalogById.get(node.id);
+              if (found) setInspectedEntry(found);
+            }}
+          />
+        ) : (
         <div className="space-y-2.5" data-testid="ability-catalog-list">
           {filteredCatalog.length === 0 ? (
             <p className="rounded-lg border border-dashed border-border bg-muted/20 px-4 py-6 text-center text-sm text-muted-foreground">
@@ -551,7 +705,15 @@ export function CharacterAbilitiesPanel({
             </div>
           ) : null}
         </div>
+        )}
       </section>
+
+      <HomebrewCatalogDetailDialog
+        entry={inspectedEntry}
+        onOpenChange={(open) => {
+          if (!open) setInspectedEntry(null);
+        }}
+      />
     </div>
   );
 }

@@ -47,6 +47,8 @@ export function buildGeisterjaegerEntries(): readonly HomebrewEntry[] {
   const wolfsbiss: HomebrewEntry = {
     ...wolfsbissBase,
     icon: 'paw-print',
+    visualDescription:
+      'Kalte Nebelfäden ballen sich zu einem silbergrauen Wolfsschädel mit glühenden Bernsteinaugen. Er schnellt lautlos über den Boden auf das Ziel zu, verbeißt sich einen Herzschlag lang in dessen Schatten und zerstiebt in feinem Frost.',
     cost: {
       ...wolfsbissBase.cost,
       actionType: 'main',
@@ -82,6 +84,8 @@ export function buildGeisterjaegerEntries(): readonly HomebrewEntry[] {
     origin: {
       kind: 'original',
     },
+    visualDescription:
+      'Die Figur kniet tief über den feuchten Boden, wischt Laub beiseite und liest im schwachen Mondschein selbst blasse Krallenabdrücke und geknickte Halme sicher ab.',
     narrativeText:
       'Spezialisierung für Tierfährten bei Nacht. Gibt situativ +2 auf passende Überleben-Proben (höchstens eine Spezialisierung pro Probe).',
     failureText: 'Situative Bedingung trifft nicht zu: reguläre Probe ohne +2.',
@@ -161,6 +165,8 @@ export function buildGeisterjaegerEntries(): readonly HomebrewEntry[] {
     origin: {
       kind: 'original',
     },
+    visualDescription:
+      'Eine geschwärzte Silberscheibe mit fein eingravierter Mondsichel hängt schwer an einem Lederband. Bei Aktivierung zieht sich fahler Raureif über die Gravur, bevor das Geisterbild des Wolfs hervorbricht.',
     narrativeText:
       'Angelegtes Accessoire als Fokus für Wolfsbiss. Verbraucht denselben Szenen-Zähler wie Wolfsbiss — kein zusätzlicher Einsatz und kein versteckter Zahlenbonus.',
     failureText: 'Nur nutzbar, wenn Wolfsbiss erlernt wurde und das Weltprofil Magie ≥ 1 erlaubt.',

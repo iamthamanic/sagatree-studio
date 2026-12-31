@@ -106,7 +106,7 @@ export function HomebrewRuleSequenceForm({
                 className={`flex min-h-11 flex-col items-center justify-center gap-1 rounded-md border px-1.5 py-1.5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   dimmed
                     ? 'cursor-not-allowed border-border/50 bg-muted/40 text-muted-foreground/60'
-                    : 'border-border bg-secondary/40 text-foreground hover:border-accent hover:text-accent'
+                    : 'border-border bg-secondary/40 text-foreground hover:border-accent hover:bg-accent/10 hover:text-[#7F5109] dark:hover:text-accent'
                 }`}
               >
                 <span className="inline-flex items-center gap-1">

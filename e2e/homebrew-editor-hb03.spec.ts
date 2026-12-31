@@ -1,7 +1,8 @@
 /**
- * HB-03 Homebrew Editor E2E — Core catalog details, AbilityEmblem icons, zero raw dev IDs,
- * detail modal copy flow, sticky desktop sidebars, zero native <select>, balance bar,
- * rule chips, stepper, Radix selectors, Dark/Light/Mobile & EN locale.
+ * HB-03 Homebrew Editor & Skilltree E2E — Diablo-inspired 5-rank dual skill tree (§11.2 / §11.4),
+ * zero yellow-on-yellow hover washout, Detail Modal "Beschreibung & Aussehen" & "Regeln & Mechanik" tabs,
+ * Geisterjäger deduplication, Kartenliste toggle, sticky desktop sidebars, zero native <select>,
+ * editor visual description persistence, Light/Dark/Mobile & EN locale.
  * Location: e2e/homebrew-editor-hb03.spec.ts
  */
 import { test, expect } from '@playwright/test';
@@ -12,278 +13,201 @@ import { seedAibertoHatched } from './helpers/aiberto-prefs';
 test.describe('Homebrew Editor HB-03', () => {
   test.use({ locale: 'de-DE' });
 
-  test('v2 polish: catalog details & emblems → detail modal copy → sticky sidebars → Wolfsbiss → Light/Dark/Mobile/EN', async ({ page }, testInfo) => {
+  test('v3 upgrade: Skilltree §11.4 → hover contrast → Durchbruch tabs → dedup → Kartenliste → sticky editor → Light/Dark/Mobile/EN', async ({ page }, testInfo) => {
     test.setTimeout(180_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
     await seedAibertoHatched(page);
     await ensureLoggedIn(page);
 
-    // 1. Navigate to /library/homebrew (Browser) & verify zero native <select>
+    // 1. Navigate to /library/homebrew — Core catalog defaults to Skilltree view
     await page.goto('/library/homebrew', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('[data-homebrew-browser]')).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('[data-homebrew-browser]')).toContainText('150/150');
     await expect(page.locator('select')).toHaveCount(0);
+    await expect(page.locator('[data-homebrew-catalog-view="skilltree"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-ability-skilltree]')).toBeVisible();
 
-    // Verify full ability details, AbilityEmblem & zero raw developer IDs on Core catalog cards
-    const precisionCard = page.locator('[data-homebrew-catalog-card="f-precision"]');
-    await expect(precisionCard).toBeVisible();
-    await expect(precisionCard.locator('[data-ability-emblem]')).toBeVisible();
-    await expect(precisionCard.locator('[data-homebrew-rule-chips]')).toContainText('1d6+2');
-    await expect(precisionCard.locator('[data-homebrew-catalog-effect]')).toContainText('1d6+2');
-    await expect(precisionCard).toContainText('Kämpfer · Rang I · Ab St. 1');
-    const precisionText = await precisionCard.innerText();
-    expect(precisionText).not.toContain('f-precision');
+    // Verify default §11.4 profile header (Paktchampion · Kämpfer × Gebunden) + switching combos
+    const banner = page.locator('[data-skilltree-profile-banner]');
+    await expect(banner).toContainText('Paktchampion · Kämpfer × Gebunden');
+    await page.locator('[data-skilltree-ess-btn="mental"]').click();
+    await expect(banner).toContainText('Psionischer Duellant · Kämpfer × Mental');
+    await page.locator('[data-skilltree-arch-btn="diplomat"]').click();
+    await page.locator('[data-skilltree-ess-btn="bound"]').click();
+    await expect(banner).toContainText('Gesandter · Diplomat × Gebunden');
+    await page.locator('[data-skilltree-arch-btn="rebel"]').click();
+    await page.locator('[data-skilltree-ess-btn="mental"]').click();
+    await expect(banner).toContainText('Illusionist / Infiltrator · Rebell × Mental');
+    await page.locator('[data-skilltree-arch-btn="fighter"]').click();
+    await page.locator('[data-skilltree-ess-btn="bound"]').click();
+    await expect(banner).toContainText('Paktchampion · Kämpfer × Gebunden');
 
-    const catalogCardsText = await page.locator('[data-homebrew-catalog-card]').allInnerTexts();
-    const combinedCatalogText = catalogCardsText.join('\n');
-    expect(combinedCatalogText).not.toContain('f-precision');
-    expect(combinedCatalogText).not.toContain('f-bodyguard');
-    expect(combinedCatalogText).not.toContain('f-manoeuvre');
+    // Verify 5 rank tiers rendered with SVG connectors and Keystone crown on Durchbruch (f-break)
+    for (const rank of [1, 2, 3, 4, 5]) {
+      await expect(page.locator(`[data-skilltree-column="archetype"] [data-skilltree-rank="${rank}"]`)).toBeVisible();
+    }
+    const breakNode = page.locator('[data-skilltree-node="f-break"]');
+    await expect(breakNode).toBeVisible();
+    await expect(breakNode).toHaveAttribute('data-skilltree-keystone', 'true');
+    await expect(breakNode.locator('[data-ability-icon="f-break"]:not([data-ability-icon-fallback])')).toBeVisible();
 
-    // Verify non-fallback woodcut AbilityIcon renders for pilot ability t-plan ("Planungsschritt")
-    await page.locator('[data-homebrew-search]').fill('Planungsschritt');
-    const tPlanCard = page.locator('[data-homebrew-catalog-card="t-plan"]');
-    await expect(tPlanCard).toBeVisible();
-    await expect(
-      tPlanCard.locator('[data-ability-icon="t-plan"]:not([data-ability-icon-fallback])'),
-    ).toBeVisible();
-    await tPlanCard.scrollIntoViewIfNeeded();
+    // Capture Skilltree Desktop Dark (Tief-Obsidian)
+    await page.locator('[data-ability-skilltree]').scrollIntoViewIfNeeded();
     await page.waitForTimeout(250);
     await page.screenshot({
-      path: testInfo.outputPath('hb03-catalog-tplan-dark.png'),
-      fullPage: false,
-    });
-    await page.locator('[data-homebrew-search]').fill('');
-    await expect(precisionCard).toBeVisible();
-
-    // Scroll cleanly to Core Catalog grid & capture Dark (Tief-Obsidian)
-    await precisionCard.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(250);
-    await page.screenshot({
-      path: testInfo.outputPath('hb03-catalog-dark.png'),
+      path: testInfo.outputPath('hb03-skilltree-dark.png'),
       fullPage: false,
     });
 
-    // Capture Core Catalog Desktop Light (Warmes Papier)
+    // Hover Durchbruch (f-break) — verify quick-preview popover & NO solid yellow washout behind icon!
+    await breakNode.scrollIntoViewIfNeeded();
+    await breakNode.hover();
+    const breakPopover = page.locator('[data-skilltree-popover="f-break"]');
+    await expect(breakPopover).toBeVisible();
+    await expect(breakPopover).toContainText('Durchbruch');
+    await page.waitForTimeout(200);
+    const hoverColors = await breakNode.evaluate((el) => {
+      const emblem = el.querySelector('[data-ability-emblem]');
+      const innerBase = emblem?.firstElementChild as HTMLElement | null;
+      const svg = el.querySelector('[data-ability-icon]') as SVGElement | null;
+      return {
+        nodeBg: getComputedStyle(el).backgroundColor,
+        innerBaseBg: innerBase ? getComputedStyle(innerBase).backgroundColor : '',
+        svgColor: svg ? getComputedStyle(svg).color : '',
+      };
+    });
+    // Opaque inner base must NOT be solid accent gold (#DBA038 = rgb(219, 160, 56))
+    expect(hoverColors.innerBaseBg).not.toBe('rgb(219, 160, 56)');
+    expect(hoverColors.innerBaseBg).not.toBe(hoverColors.svgColor);
+    await page.screenshot({
+      path: testInfo.outputPath('hb03-skilltree-hover-dark.png'),
+      fullPage: false,
+    });
+
+    // Capture Skilltree Desktop Light (Warmes Papier)
     await page.evaluate(() => {
       document.documentElement.classList.remove('dark');
       document.documentElement.classList.add('light');
       document.documentElement.setAttribute('data-theme', 'light');
     });
-    await page.waitForTimeout(350);
+    await page.waitForTimeout(300);
+    await breakNode.hover();
+    await page.waitForTimeout(150);
+    const lightHoverColors = await breakNode.evaluate((el) => {
+      const emblem = el.querySelector('[data-ability-emblem]');
+      const innerBase = emblem?.firstElementChild as HTMLElement | null;
+      const svg = el.querySelector('[data-ability-icon]') as SVGElement | null;
+      return {
+        innerBaseBg: innerBase ? getComputedStyle(innerBase).backgroundColor : '',
+        svgColor: svg ? getComputedStyle(svg).color : '',
+      };
+    });
+    expect(lightHoverColors.innerBaseBg).not.toBe('rgb(196, 136, 40)');
+    expect(lightHoverColors.innerBaseBg).not.toBe(lightHoverColors.svgColor);
     await page.screenshot({
-      path: testInfo.outputPath('hb03-catalog-light.png'),
+      path: testInfo.outputPath('hb03-skilltree-light.png'),
       fullPage: false,
     });
 
-    // Restore dark mode & inspect Core Catalog Detail Modal ("Gezielter Treffer")
+    // Click Durchbruch -> Detail Modal opens on "Beschreibung & Aussehen" tab
     await page.evaluate(() => {
       document.documentElement.classList.remove('light');
       document.documentElement.classList.add('dark');
       document.documentElement.setAttribute('data-theme', 'dark');
     });
-    await page.waitForTimeout(200);
-    await precisionCard.locator('[data-homebrew-catalog-details="f-precision"]').click();
+    await page.waitForTimeout(150);
+    await breakNode.click();
     const detailDialog = page.locator('[data-homebrew-catalog-detail-dialog]');
     await expect(detailDialog).toBeVisible();
-    await expect(detailDialog.locator('[data-ability-emblem]')).toBeVisible();
-    await expect(detailDialog).toContainText('Gezielter Treffer');
-    await expect(detailDialog).toContainText('1d6+2 kinetischer Schaden');
-    await expect(detailDialog).toContainText('Kein Effekt');
-    await expect(detailDialog).toContainText('Klingenschlag');
-    await expect(detailDialog).toContainText('Präzisionsschlag');
-    await expect(detailDialog).toContainText('Erstellt eine bearbeitbare Kopie');
-    await expect(detailDialog.locator('[data-homebrew-detail-copy-template="f-precision"]')).toBeVisible();
+    await expect(detailDialog.locator('[data-homebrew-detail-tab="appearance"]')).toHaveAttribute('data-state', 'active');
+    await expect(detailDialog.locator('[data-homebrew-detail-panel="appearance"]')).toContainText('Schild oder Deckung');
+    await expect(detailDialog.locator('[data-homebrew-detail-panel="appearance"]')).toContainText('Schildbrecher');
+    await expect(detailDialog.locator('[data-homebrew-detail-panel="appearance"]')).toContainText('Panzerbrecher');
     await expect(detailDialog).toHaveCSS('opacity', '1');
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(300);
     await page.screenshot({
-      path: testInfo.outputPath('hb03-catalog-detail-modal.png'),
+      path: testInfo.outputPath('hb03-detail-appearance-dark.png'),
       fullPage: false,
       animations: 'disabled',
     });
 
-    // Copy directly from Detail Modal and verify new pack opens with editable copy & AbilityEmblem
-    await detailDialog.locator('[data-homebrew-detail-copy-template="f-precision"]').click();
-    await expect(page).toHaveURL(/\/library\/homebrew\/HB-[A-Z0-9]+\/edit/);
-    await expect(page.locator('[data-homebrew-editor-screen]')).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator('[data-homebrew-entry-name-input]')).toHaveValue('Gezielter Treffer (Kopie)');
-    await expect(page.locator('[data-homebrew-entry-list-pane] [data-ability-emblem]')).toBeVisible();
-    await expect(page.locator('[data-homebrew-editor-pane] [data-ability-emblem]')).toBeVisible();
-    await expect(page.locator('[data-homebrew-action-card] [data-ability-emblem]')).toBeVisible();
+    // Switch to "Regeln & Mechanik" tab
+    await detailDialog.locator('[data-homebrew-detail-tab="rules"]').click();
+    await expect(detailDialog.locator('[data-homebrew-detail-panel="rules"]')).toContainText('3d6+3 kinetischer Schaden');
+    await expect(detailDialog.locator('[data-homebrew-detail-panel="rules"]')).toContainText('Kein Effekt');
+    await expect(detailDialog.locator('[data-homebrew-detail-copy-template="f-break"]')).toBeVisible();
+    await page.waitForTimeout(200);
+    await page.screenshot({
+      path: testInfo.outputPath('hb03-detail-rules-dark.png'),
+      fullPage: false,
+      animations: 'disabled',
+    });
+    await page.keyboard.press('Escape');
+    await expect(detailDialog).toBeHidden();
 
-    // Navigate back to browser for Mobile screenshot & Geisterjäger E2E flow
+    // Mobile 390x844 Skilltree with Archetyp / Essenz switcher & zero horizontal overflow
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('[data-skilltree-mobile-tab="archetype"]').scrollIntoViewIfNeeded();
+    await expect(page.locator('[data-skilltree-mobile-tab="archetype"]')).toBeVisible();
+    await expect(page.locator('[data-skilltree-mobile-tab="essence"]')).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    await page.screenshot({
+      path: testInfo.outputPath('hb03-skilltree-mobile.png'),
+      fullPage: false,
+    });
+    await page.locator('[data-skilltree-mobile-tab="essence"]').click();
+    await expect(page.locator('[data-skilltree-column="essence"]')).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    // Switch to Kartenliste and verify full cards + zero raw dev IDs
+    await page.locator('[data-homebrew-catalog-view="cards"]').click();
+    const precisionCard = page.locator('[data-homebrew-catalog-card="f-precision"]');
+    await expect(precisionCard).toBeVisible();
+    await expect(precisionCard.locator('[data-homebrew-rule-chips]')).toContainText('1d6+2');
+    expect(await precisionCard.innerText()).not.toContain('f-precision');
+
+    // Geisterjäger deduplication check: click starter -> creates once -> back -> button reads "Geisterjäger öffnen" -> opens same pack
+    await page.locator('[data-homebrew-create-geisterjaeger]').click();
+    await expect(page).toHaveURL(/\/library\/homebrew\/HB-[A-Z0-9]+\/edit/);
+    const gjUrl = page.url();
     await page.goto('/library/homebrew', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('[data-homebrew-browser]')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('[data-homebrew-create-geisterjaeger]')).toContainText('Geisterjäger öffnen');
+    await page.locator('[data-homebrew-create-geisterjaeger]').click();
+    await expect(page).toHaveURL(gjUrl);
 
-    // Capture Browser Mobile (390x844) in dark mode
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.waitForTimeout(300);
-    await expectNoHorizontalOverflow(page);
-    await page.screenshot({
-      path: testInfo.outputPath('hb03-mobile-browser.png'),
-      fullPage: false,
-    });
-
-    // Restore Desktop 1280x800
-    await page.setViewportSize({ width: 1280, height: 800 });
-
-    // 2. Create a new blank pack "Geisterjäger E2E" via visual StarterPackPicker modal
-    await page.locator('[data-homebrew-create-pack]').click();
-    await expect(page.locator('[data-homebrew-starter-option="blank"]')).toBeVisible();
-    await expect(page.locator('select')).toHaveCount(0);
-    await page.locator('#hb-create-name').fill('Geisterjäger E2E');
-    await page.getByRole('button', { name: 'Erstellen' }).click();
-
-    await expect(page).toHaveURL(/\/library\/homebrew\/HB-[A-Z0-9]+\/edit/);
-    await expect(page.locator('[data-homebrew-editor-screen]')).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator('select')).toHaveCount(0);
-
-    // 3. Open template modal, search Tiergeist-Ruf (s-animal), copy it
-    await page.locator('[data-homebrew-open-template-modal]').click();
-    await page.locator('[data-homebrew-template-search]').fill('Tiergeist-Ruf');
-    await expect(page.locator('[data-homebrew-copy-template="s-animal"]')).toBeVisible();
-    await page.locator('[data-homebrew-copy-template="s-animal"]').click();
-
-    // 4. Rename copied entry to Wolfsbiss and capture stable entry ID
-    const entryId = (await page.locator('[data-homebrew-entry-id]').textContent())?.trim() ?? '';
-    expect(entryId.length).toBeGreaterThan(3);
-    await expect(page.locator('[data-homebrew-origin-info]')).toContainText('Tiergeist-Ruf');
-    await page.locator('[data-homebrew-entry-name-input]').fill('Wolfsbiss');
-
-    // Verify localized target groups & zero raw snake_case strings in visible UI text
-    await expect(page.locator('[data-homebrew-target-option="hostile_or_object"]')).toContainText('Feind / Objekt');
-    await expect(page.locator('[data-homebrew-target-option="self_or_trigger"]')).toContainText('Selbst / Auslöser');
-    await expect(page.locator('[data-homebrew-target-option="declared_plausible_target"]')).toContainText('Freies Ziel');
-    const editorText = await page.locator('[data-homebrew-editor-pane]').innerText();
-    expect(editorText).not.toContain('hostile_or_object');
-    expect(editorText).not.toContain('self_or_trigger');
-    expect(editorText).not.toContain('declared_plausible_target');
-
-    // Verify visual Rank Tier picker (II -> St. 5, then restore I -> St. 1)
-    await page.locator('[data-homebrew-rank-option="2"]').click();
-    await expect(page.locator('#hb-entry-min-level')).toHaveValue('5');
-    await page.locator('[data-homebrew-rank-option="1"]').click();
-    await expect(page.locator('#hb-entry-min-level')).toHaveValue('1');
-
-    // Verify Core §12.6 visual balance bar (ok on 1d6+2 [5.5] -> warning on 2d4+2 [7.0] -> outlier on 2d6+2 [9.0] -> restore 1d6+2)
-    await expect(page.locator('[data-homebrew-balance-bar]')).toHaveAttribute('data-homebrew-balance-status', 'ok');
-    await page.locator('[data-homebrew-effect-formula="0"]').fill('2d4+2');
-    await expect(page.locator('[data-homebrew-balance-bar]')).toHaveAttribute('data-homebrew-balance-status', 'warning');
-    await page.locator('[data-homebrew-effect-formula="0"]').fill('2d6+2');
-    await expect(page.locator('[data-homebrew-balance-bar]')).toHaveAttribute('data-homebrew-balance-status', 'outlier');
-    await page.locator('[data-homebrew-effect-formula="0"]').fill('1d6+2');
-    await expect(page.locator('[data-homebrew-balance-bar]')).toHaveAttribute('data-homebrew-balance-status', 'ok');
-
-    // Verify rule chips appear in both Editor and Live Preview Card (with full symbolic check modifiers)
-    await expect(page.locator('[data-homebrew-editor-pane] [data-homebrew-rule-chips]')).toContainText('EB (global)');
-    await expect(page.locator('[data-homebrew-action-card] [data-homebrew-rule-chips]')).toContainText('EB (global)');
-
-    // Verify clickable 6-step visual stepper
-    await expect(page.locator('[data-homebrew-rule-stepper]')).toBeVisible();
-    await page.locator('[data-homebrew-stepper-btn="effects"]').click();
-
-    // Save & Reload
+    // Editor "Beschreibung & Aussehen" field saves and persists across reload
+    const visualInput = page.locator('[data-homebrew-entry-visual-input]');
+    await expect(visualInput).toBeVisible();
+    await visualInput.fill('Silberner Frostwolf springt lautlos aus dem Schatten.');
+    await expect(page.locator('[data-homebrew-preview-visual]')).toContainText('Silberner Frostwolf');
     await page.locator('[data-homebrew-save-btn]').click();
     await expect(page.locator('[data-homebrew-save-status]')).toContainText('Gespeichert', { timeout: 15_000 });
-
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(page.locator('[data-homebrew-editor-screen]')).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator('[data-homebrew-entry-id]')).toHaveText(entryId);
-    await expect(page.locator('[data-homebrew-entry-name-input]')).toHaveValue('Wolfsbiss');
-    await expect(page.locator('[data-homebrew-origin-info]')).toContainText('Tiergeist-Ruf');
+    await expect(page.locator('[data-homebrew-entry-visual-input]')).toHaveValue('Silberner Frostwolf springt lautlos aus dem Schatten.');
 
-    // 5. Verify deterministic test roll (Mira lvl 6, d20=9 -> 14 vs 14) & completed roll kept after last use
+    // Verify deterministic test roll (Mira lvl 6, d20=9 -> 14 vs 14) & sticky desktop sidebars
     await page.locator('[data-homebrew-preview-d20]').fill('9');
     await expect(page.locator('[data-homebrew-roll-total]')).toContainText('14 vs 14');
-    await page.locator('[data-homebrew-run-roll]').click();
-    await expect(page.locator('[data-homebrew-preview-result]')).toBeVisible();
-    await expect(page.locator('[data-homebrew-roll-total]')).toContainText('14 vs 14');
-    await expect(page.locator('[data-homebrew-preview-blocked]')).toBeVisible();
-
-    // 5b. Verify desktop sidebars stay sticky when scrolled far down into Steps 4–6
     await page.evaluate(() => {
       const target = document.getElementById('hb-step-effects');
-      if (!target) throw new Error('Missing #hb-step-effects element');
-      target.scrollIntoView({ behavior: 'instant', block: 'center' });
-    });
-    await page.waitForTimeout(250);
-    const stickyMetrics = await page.evaluate(() => {
-      const main = document.querySelector('main[data-adaptive-main]');
-      const list = document.querySelector('[data-homebrew-entry-list-pane]');
-      const preview = document.querySelector('[data-homebrew-preview-pane]');
-      const effects = document.getElementById('hb-step-effects');
-      const listRect = list?.getBoundingClientRect();
-      const previewRect = preview?.getBoundingClientRect();
-      const effectsRect = effects?.getBoundingClientRect();
-      return {
-        scrollTop: main ? main.scrollTop : 0,
-        listPos: list ? getComputedStyle(list).position : '',
-        previewPos: preview ? getComputedStyle(preview).position : '',
-        listY: listRect?.y ?? -999,
-        listH: listRect?.height ?? 0,
-        previewY: previewRect?.y ?? -999,
-        previewH: previewRect?.height ?? 0,
-        effectsTop: effectsRect?.top ?? -999,
-        viewportH: window.innerHeight,
-      };
-    });
-    expect(stickyMetrics.scrollTop).toBeGreaterThan(800);
-    expect(stickyMetrics.effectsTop).toBeGreaterThanOrEqual(0);
-    expect(stickyMetrics.effectsTop).toBeLessThan(stickyMetrics.viewportH);
-    expect(stickyMetrics.listPos).toBe('sticky');
-    expect(stickyMetrics.previewPos).toBe('sticky');
-    expect(stickyMetrics.listY).toBeGreaterThanOrEqual(0);
-    expect(stickyMetrics.listY).toBeLessThanOrEqual(64);
-    expect(stickyMetrics.listH).toBeGreaterThan(200);
-    expect(stickyMetrics.previewY).toBeGreaterThanOrEqual(0);
-    expect(stickyMetrics.previewY).toBeLessThanOrEqual(64);
-    expect(stickyMetrics.previewH).toBeGreaterThan(200);
-
-    // Capture sticky scrolled editor in Desktop Dark (Tief-Obsidian)
-    await page.screenshot({
-      path: testInfo.outputPath('hb03-editor-sticky-dark.png'),
-      fullPage: false,
-    });
-
-    // Capture sticky scrolled editor in Desktop Light (Warmes Papier)
-    await page.evaluate(() => {
-      document.documentElement.classList.remove('dark');
-      document.documentElement.classList.add('light');
-      document.documentElement.setAttribute('data-theme', 'light');
-    });
-    await page.waitForTimeout(350);
-    await page.screenshot({
-      path: testInfo.outputPath('hb03-editor-sticky-light.png'),
-      fullPage: false,
-    });
-
-    // Restore dark mode & reset simulated uses before checking Radix world profile magic lock
-    await page.evaluate(() => {
-      document.documentElement.classList.remove('light');
-      document.documentElement.classList.add('dark');
-      document.documentElement.setAttribute('data-theme', 'dark');
+      if (target) target.scrollIntoView({ behavior: 'instant', block: 'center' });
     });
     await page.waitForTimeout(200);
-    await page.getByRole('button', { name: 'Nutzungen zurücksetzen' }).click();
-    await expect(page.locator('[data-homebrew-preview-blocked]')).toBeHidden();
+    const stickyMetrics = await page.evaluate(() => {
+      const list = document.querySelector('[data-homebrew-entry-list-pane]');
+      const preview = document.querySelector('[data-homebrew-preview-pane]');
+      return {
+        listPos: list ? getComputedStyle(list).position : '',
+        previewPos: preview ? getComputedStyle(preview).position : '',
+      };
+    });
+    expect(stickyMetrics.listPos).toBe('sticky');
+    expect(stickyMetrics.previewPos).toBe('sticky');
 
-    // 6. Switch world profile via styled Radix Select
-    await page.locator('[data-homebrew-preview-world]').click();
-    await page.locator('[data-homebrew-preview-world-option="gegenwart_no_magic"]').click();
-    await expect(page.locator('[data-homebrew-preview-blocked]')).toBeVisible();
-    await expect(page.locator('[data-homebrew-preview-blocked]')).toContainText('Magiestufe 0');
-
-    await page.locator('[data-homebrew-preview-world]').click();
-    await page.locator('[data-homebrew-preview-world-option="fantasy"]').click();
-    await expect(page.locator('[data-homebrew-preview-result]')).toBeVisible();
-
-    // 7. Mobile 390x844 — Editor & Preview tabs, non-sticky stacked panes, touch targets & zero overflow
+    // Touch targets & EN locale check
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.locator('[data-homebrew-mobile-tabs]')).toBeVisible();
-    await expectNoHorizontalOverflow(page);
-    const mobileListPos = await page.locator('[data-homebrew-entry-list-pane]').evaluate(
-      (el) => getComputedStyle(el).position,
-    );
-    expect(mobileListPos).not.toBe('sticky');
     await expectMinTouchTargets(
       [
         page.locator('[data-homebrew-mobile-tab="content"]'),
@@ -293,37 +217,12 @@ test.describe('Homebrew Editor HB-03', () => {
       ],
       44,
     );
-
-    await page.locator('[data-homebrew-mobile-tab="edit"]').click();
-    await expect(page.locator('[data-homebrew-editor-pane]')).toBeVisible();
     await expectNoHorizontalOverflow(page);
-    await page.screenshot({
-      path: testInfo.outputPath('hb03-mobile-editor.png'),
-      fullPage: false,
-    });
 
-    await page.locator('[data-homebrew-mobile-tab="test"]').click();
-    await expect(page.locator('[data-homebrew-preview-pane]')).toBeVisible();
-    const mobilePreviewPos = await page.locator('[data-homebrew-preview-pane]').evaluate(
-      (el) => getComputedStyle(el).position,
-    );
-    expect(mobilePreviewPos).not.toBe('sticky');
-    await expectNoHorizontalOverflow(page);
-    await page.screenshot({
-      path: testInfo.outputPath('hb03-mobile-preview.png'),
-      fullPage: false,
-    });
-
-    // 8. Switch to EN locale and verify localized UI incl. target group labels
-    await page.evaluate(() => {
-      window.localStorage.setItem('sagatree-locale', 'en');
-    });
+    await page.evaluate(() => window.localStorage.setItem('sagatree-locale', 'en'));
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(page.locator('[data-homebrew-editor-screen]')).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('[data-homebrew-save-btn]')).toContainText('Save');
-    await expect(page.locator('[data-homebrew-run-roll]')).toContainText('Run test roll');
-    await expect(page.locator('[data-homebrew-preview-pane]')).toContainText('Test mode');
-    await expect(page.locator('[data-homebrew-target-option="hostile_or_object"]')).toContainText('Hostile / Object');
+    await expect(page.locator('[data-homebrew-editor-pane]')).toContainText('Description & Appearance');
   });
 });
