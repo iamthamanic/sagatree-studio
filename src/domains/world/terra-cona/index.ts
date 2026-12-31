@@ -307,3 +307,9 @@ export {
   getTerraConaWorldRoadNetwork,
   resolveTerraConaTreeKind,
 } from './terra-cona-world-rules';
+
+export {
+  resolveCompiledCityAssetSet,
+  resolveTerraConaRealmForBlueprint,
+  type City3dAssetResolverInput,
+} from './terra-cona-city-3d-assets';

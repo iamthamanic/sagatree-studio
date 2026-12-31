@@ -16,9 +16,9 @@ import { rotateTerraConaBuildingStep, stopContinuousHeightSculpt } from './atlas
 
 export function isAtlasCityBlueprintSurfaceActive(targetEl: HTMLElement | null): boolean {
   return Boolean(
-    targetEl?.closest?.('[role="dialog"], [data-city-blueprint-modal], [data-city-blueprint-panel]') ||
+    targetEl?.closest?.('[role="dialog"], [data-city-blueprint-modal], [data-city-blueprint-panel], [data-city-blueprint-3d-panel]') ||
       (typeof document !== 'undefined' &&
-        document.querySelector('[data-city-blueprint-modal], [data-atlas-city-blueprint-mode="true"]')),
+        document.querySelector('[data-city-blueprint-modal], [data-atlas-city-blueprint-mode="true"], [data-atlas-city-3d-mode="true"]')),
   );
 }
 

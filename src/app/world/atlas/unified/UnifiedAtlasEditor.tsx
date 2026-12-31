@@ -236,7 +236,7 @@ export function UnifiedAtlasEditor({
   const [splitView, setSplitView] = useState(false);
   const [topDownSurface, setTopDownSurface] = useState(false);
   const [cityBlueprintMode, setCityBlueprintMode] = useState(false);
-  const [cityBlueprintSlug, setCityBlueprintSlug] = useState('16-dornell');
+  const [city3dMode, setCity3dMode] = useState(false); const [cityBlueprintSlug, setCityBlueprintSlug] = useState('16-dornell');
   const surfaceMode = surfaceModeProp ?? localSurfaceMode;
   const setSurfaceMode = useCallback(
     (mode: '3d' | '2d') => {
@@ -611,12 +611,12 @@ export function UnifiedAtlasEditor({
     const surfaceControls = (
       <UnifiedAtlas3dSurfaceControls
         canEdit={canEdit} isLiteFallback={isLiteFallback} splitView={splitView} topDownSurface={topDownSurface}
-        cityBlueprintActive={cityBlueprintMode} showCityBlueprintToggle={isTerraConaBp && mapScale !== 'interior'}
-        graphicsPresetId={graphicsPresetId}
-        onSelect3d={() => { setCityBlueprintMode(false); setSplitView(false); setTopDownSurface(false); }}
+        cityBlueprintActive={cityBlueprintMode} city3dActive={city3dMode} showCityBlueprintToggle={isTerraConaBp && mapScale !== 'interior'} graphicsPresetId={graphicsPresetId}
+        onSelect3d={() => { setCityBlueprintMode(false); setCity3dMode(false); setSplitView(false); setTopDownSurface(false); }}
         onToggleSplit={() => { setCityBlueprintMode(false); setTopDownSurface(false); setSplitView((v) => !v); }}
-        onSelectCityBlueprint={() => { setSplitView(false); setTopDownSurface(false); setCityBlueprintMode(true); }}
-        onSelectTopDown={() => { setCityBlueprintMode(false); if (isLiteFallback) { setSplitView(false); setTopDownSurface(false); setSurfaceMode('2d'); return; } setSplitView(false); setTopDownSurface(true); }}
+        onSelectCity3d={() => { setCityBlueprintMode(false); setSplitView(false); setTopDownSurface(false); setCity3dMode(true); }}
+        onSelectCityBlueprint={() => { setCity3dMode(false); setSplitView(false); setTopDownSurface(false); setCityBlueprintMode(true); }}
+        onSelectTopDown={() => { setCityBlueprintMode(false); setCity3dMode(false); if (isLiteFallback) { setSplitView(false); setTopDownSurface(false); setSurfaceMode('2d'); return; } setSplitView(false); setTopDownSurface(true); }}
         onGraphicsPresetChange={setGraphicsPresetId} surfaceActions={surfaceActions}
       />
     );
@@ -625,10 +625,10 @@ export function UnifiedAtlasEditor({
       <div
         className="relative flex h-full min-h-0 w-full min-w-0 flex-col pb-[max(0.5rem,env(safe-area-inset-bottom))]"
         data-unified-atlas-editor data-atlas-demo="false" data-atlas-world-starter={isWorldStarter ? 'true' : undefined}
-        data-atlas-proto-exact="true" data-atlas-surface-mode="3d" data-atlas-city-blueprint-mode={cityBlueprintMode ? 'true' : undefined}
+        data-atlas-proto-exact="true" data-atlas-surface-mode="3d" data-atlas-city-blueprint-mode={cityBlueprintMode ? 'true' : undefined} data-atlas-city-3d-mode={city3dMode ? 'true' : undefined}
         data-atlas-split-view={splitView ? 'true' : undefined} data-atlas-surface-class="workstation"
       >
-        {isLiteFallback && !cityBlueprintMode ? (
+        {isLiteFallback && !cityBlueprintMode && !city3dMode ? (
           <div className="pointer-events-none absolute left-1/2 top-3 z-[3] flex -translate-x-1/2 items-center gap-2">
             <div className="pointer-events-auto rounded-lg border border-border bg-card/95 p-1 shadow">{surfaceControls}</div>
           </div>
@@ -639,10 +639,10 @@ export function UnifiedAtlasEditor({
           </p>
         ) : null}
         <AtlasCityBlueprintStage
-          blueprintMode={cityBlueprintMode} splitView={splitView} showBlueprintSplit={isTerraConaBp}
+          blueprintMode={cityBlueprintMode} city3dMode={city3dMode} splitView={splitView} showBlueprintSplit={isTerraConaBp} graphicsPresetId={graphicsPresetId}
           canEdit={canEdit} playerView={playerView} mapScale={mapScale} initialSlug={cityBlueprintSlug}
           originWorld={isTerraConaBp ? 'Terra Cona' : (mapTitle ?? 'Custom World')} toolbarLead={surfaceControls}
-          onActiveSlugChange={setCityBlueprintSlug} onEnterTerraConaBuilding={onEnterTerraConaBuilding}
+          onActiveSlugChange={setCityBlueprintSlug} onOpen3dCity={(slug) => { setCityBlueprintSlug(slug); setCityBlueprintMode(false); setSplitView(false); setTopDownSurface(false); setCity3dMode(true); }} onEnterTerraConaBuilding={onEnterTerraConaBuilding}
           splitFallback={
             <AtlasSplit2dCanvas
               doc={filterDocForActiveFloor(forges.lodAwareDisplayDoc, forges.activeFloorLevel, 'active-only')}

@@ -9,3 +9,4 @@ export * from './codec.ts';
 export * from './projection.ts';
 export * from './auto-layout.ts';
 export * from './city-placement-rules.ts';
+export * from './city-3d-compiler.ts';
