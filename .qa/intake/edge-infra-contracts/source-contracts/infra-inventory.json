@@ -63,7 +63,7 @@
     },
     {
       "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
-      "sha256": "7dc2c0aca6d63d7af5034dc8e96386b0bcbe48b1e776122f579a7257c51a0772"
+      "sha256": "3001181117357ac5f2a21c05a5c4604c4dddbb9873091c8ba2e94f085e432021"
     },
     {
       "path": "src/domains/character/avatar/morph-contract.ts",

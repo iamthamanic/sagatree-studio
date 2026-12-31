@@ -156,7 +156,7 @@ const MIRA_KELISAN_APPEARANCE: ReferenceCharacterAppearance = {
     morph: {
       contractVersion: 'SagaTreeAvatarMorphV1',
       body: {
-        build: -0.06,
+        build: -0.18,
         muscularity: 0.18,
         muscleDefinition: 0.28,
         absDefinition: 0.36,
@@ -561,6 +561,7 @@ const LEGACY_SLICE_SHA256: Readonly<Record<string, readonly string[]>> = Object.
     '1949057a92387d7cb7fb7d8fa3d4a7ba4cdc5a024338227fe9761b2e8cc7d9b7', // Slice 4 (CC-09B)
     '61609ededdb85288bfd134b368c8f70b016248480102116db7f96cb1b8728dda', // Slice 5 (CC-10A)
     'd6ce36340823512869b8ed97feffe9b12faa9f33f002b100334c327d203f0757', // Slice 6 (CC-11 S1/S2)
+    '3aaa0d6036e4daeeeb0b159786edc5c9374ab2913afba921d8746b433f4a6a65', // Slice 7 (CC-11 S3)
   ]),
   'tc-ch-oren-vandark': Object.freeze([
     '427d0150736b3d326f58ebb51f3103172e7edd78da5a266b5fe932cb5a6685e8', // Slice 2
