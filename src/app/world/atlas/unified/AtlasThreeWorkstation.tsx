@@ -786,13 +786,13 @@ export function AtlasThreeWorkstation({
           {toolsOpen ? (
             <aside
               id="atlas-tools-drawer"
-              className="pointer-events-auto absolute right-0 top-full mt-2 flex min-h-0 w-[min(21rem,calc(100cqw-1.5rem))] max-w-[calc(100cqw-1.5rem)] flex-col overflow-hidden rounded-xl border border-border bg-card"
+              className="pointer-events-auto z-50 flex min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card max-sm:fixed max-sm:inset-x-3 max-sm:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] max-sm:max-h-[min(28rem,calc(100dvh-7rem))] sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-[min(21rem,calc(100cqw-1.5rem))] sm:max-w-[calc(100cqw-1.5rem)]"
               style={
-                stageSize.h > 0
+                stageSize.h > 0 && stageSize.w >= 640
                   ? {
                       maxHeight: Math.max(
                         120,
-                        stageSize.h - (stageSize.w < 640 ? 72 : stageSize.w < 1088 ? 204 : 144),
+                        stageSize.h - (stageSize.w < 1088 ? 204 : 144),
                       ),
                     }
                   : undefined
@@ -832,7 +832,7 @@ export function AtlasThreeWorkstation({
               <div
                 ref={toolsScrollRef}
                 data-atlas-tools-scroll
-                className="min-h-0 flex-1 scroll-pt-44 overflow-x-hidden overflow-y-auto"
+                className="min-h-0 flex-1 scroll-pt-44 scroll-pb-6 overflow-x-hidden overflow-y-auto"
               >
                 <AtlasThreeToolsSections
                   interiorContextBar={

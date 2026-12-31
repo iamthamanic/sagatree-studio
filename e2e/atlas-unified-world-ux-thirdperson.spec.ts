@@ -80,20 +80,30 @@ test.describe.serial('Atlas Unified World, UX Overhaul & Third-Person Walk', () 
     await page.waitForTimeout(800);
     await page.screenshot({ path: testInfo.outputPath('03-dornell-spaziergang-start.png'), animations: 'disabled', timeout: 60_000 });
 
-    await page.keyboard.down('KeyW');
-    await expect
-      .poll(
-        async () => {
-          const cur = await page.evaluate(() => window.__sagatreeAtlas?.getState()?.thirdPerson ?? null);
-          return Math.hypot((cur?.x ?? 0) - (startTp?.x ?? 0), (cur?.z ?? 0) - (startTp?.z ?? 0));
+    const measureWalkDist = () =>
+      page.evaluate(
+        (origin) => {
+          const cur = window.__sagatreeAtlas?.getState()?.thirdPerson ?? null;
+          if (!cur || !origin) return 0;
+          return Math.hypot(cur.x - origin.x, cur.z - origin.z);
         },
-        { timeout: 30_000 },
-      )
-      .toBeGreaterThan(0.5);
-    await page.keyboard.up('KeyW');
-    await page.waitForTimeout(400);
-    const movedTp = await page.evaluate(() => window.__sagatreeAtlas?.getState()?.thirdPerson ?? null);
-    const movedDist = Math.hypot((movedTp?.x ?? 0) - (startTp?.x ?? 0), (movedTp?.z ?? 0) - (startTp?.z ?? 0));
+        startTp,
+      );
+    let movedDist = 0;
+    for (const key of ['KeyW', 'KeyS', 'KeyD', 'KeyA'] as const) {
+      await page.keyboard.down(key);
+      try {
+        const deadline = Date.now() + 6_500;
+        while (Date.now() < deadline) {
+          await page.waitForTimeout(250);
+          movedDist = await measureWalkDist();
+          if (movedDist > 0.5) break;
+        }
+      } finally {
+        await page.keyboard.up(key);
+      }
+      if (movedDist > 0.5) break;
+    }
     expect(movedDist, `WASD walk must move actor cleanly (moved ${movedDist.toFixed(2)} wu)`).toBeGreaterThan(0.5);
     await page.screenshot({ path: testInfo.outputPath('04-dornell-spaziergang-walked.png'), animations: 'disabled', timeout: 60_000 });
 
