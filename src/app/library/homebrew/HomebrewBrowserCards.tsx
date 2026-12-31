@@ -36,7 +36,7 @@ export function HomebrewPackCard({
   return (
     <div
       data-homebrew-pack-card={pack.publicId}
-      className="flex min-w-0 flex-col justify-between gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-accent"
+      className="flex min-w-0 flex-col justify-between gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-accent hover:bg-accent/10"
     >
       <div className="flex min-w-0 items-start gap-3">
         <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-md border border-primary/35 bg-primary/10 text-primary">
@@ -119,7 +119,7 @@ export function HomebrewCatalogCard({
   return (
     <article
       data-homebrew-catalog-card={entry.id}
-      className="group flex min-w-0 flex-col justify-between gap-3 rounded-lg border border-border bg-card p-3.5 transition-colors hover:border-accent"
+      className="group flex min-w-0 flex-col justify-between gap-3 rounded-lg border border-border bg-card p-3.5 transition-colors hover:border-accent hover:bg-accent/10"
     >
       <button
         type="button"
@@ -129,7 +129,7 @@ export function HomebrewCatalogCard({
         <div className="flex min-w-0 items-start gap-3">
           <HomebrewEntryIconSlot entry={entry} size="md" />
           <div className="min-w-0 flex-1 space-y-1">
-            <h4 className="break-words text-base font-bold leading-tight text-foreground transition-colors group-hover:text-accent">
+            <h4 className="break-words text-base font-bold leading-tight text-foreground transition-colors group-hover:text-[#7F5109] dark:group-hover:text-accent">
               {entry.name}
             </h4>
             <p className="text-xs font-medium text-muted-foreground">

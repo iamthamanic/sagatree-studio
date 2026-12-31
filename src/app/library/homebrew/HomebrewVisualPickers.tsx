@@ -41,13 +41,13 @@ const RANK_OPTIONS = [1, 2, 3, 4, 5] as const;
 function cardClasses(active: boolean): string {
   return active
     ? 'border-primary bg-primary text-primary-foreground'
-    : 'border-border bg-secondary/40 text-foreground hover:border-accent hover:text-accent';
+    : 'border-border bg-secondary/40 text-foreground hover:border-accent hover:bg-accent/10 hover:text-[#7F5109] dark:hover:text-accent';
 }
 
 function pillClasses(active: boolean): string {
   return active
     ? 'border-primary bg-primary text-primary-foreground'
-    : 'border-border bg-card text-foreground hover:border-accent hover:text-accent';
+    : 'border-border bg-card text-foreground hover:border-accent hover:bg-accent/10 hover:text-[#7F5109] dark:hover:text-accent';
 }
 
 const ENTRY_KIND_OPTIONS: ReadonlyArray<{

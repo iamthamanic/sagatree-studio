@@ -274,6 +274,8 @@ export interface HomebrewEntry {
   readonly fixedCore?: boolean;
   readonly readOnlyBuiltin: boolean;
   readonly origin: HomebrewEntryOrigin;
+  /** Optional vivid scene-oriented visual appearance shown in the "Beschreibung & Aussehen" tab. */
+  readonly visualDescription?: string;
   readonly narrativeText: string;
   readonly failureText: string;
   readonly scalingText: string;

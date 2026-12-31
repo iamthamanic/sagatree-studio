@@ -149,12 +149,12 @@ export function AbilityEmblem({
   const pipCount = clampAbilityRankPips(rank);
   const hasLabel = Boolean(ariaLabel);
 
-  // High-contrast theme-safe glyph colors: Light `#0A7385` / `#8A5A0B` hover, Dark `#5CD0E3` / `#DBA038` hover.
+  // High-contrast theme-safe glyph colors: Light `#0A7385` / `#7F5109` hover, Dark `#5CD0E3` / `#DBA038` hover.
   const iconColorClass = selected
     ? 'text-primary-foreground'
     : locked
       ? 'text-muted-foreground opacity-70'
-      : 'text-primary dark:text-[#5CD0E3] group-hover:text-[#8A5A0B] dark:group-hover:text-accent group-focus-visible:text-[#8A5A0B] dark:group-focus-visible:text-accent';
+      : 'text-primary dark:text-[#5CD0E3] group-hover:text-[#7F5109] dark:group-hover:text-accent group-focus-visible:text-[#7F5109] dark:group-focus-visible:text-accent';
 
   const sizeClass =
     size === 'sm' ? 'h-9 w-9 min-h-9 min-w-9 shrink-0' : 'h-11 w-11 min-h-11 min-w-11 shrink-0';
@@ -195,11 +195,12 @@ export function AbilityEmblem({
       : locked
         ? 'bg-border/70'
         : 'bg-border group-hover:bg-accent group-focus-visible:bg-accent';
-    const innerBg = selected
-      ? 'bg-primary'
-      : locked
-        ? 'bg-muted/40'
-        : 'bg-secondary group-hover:bg-accent/15 group-focus-visible:bg-accent/15';
+    // Keep inner base surface opaque so outer hover gold border never bleeds through.
+    const innerBaseBg = selected ? 'bg-primary' : locked ? 'bg-muted' : 'bg-secondary';
+    const innerTintBg =
+      !selected && !locked
+        ? 'group-hover:bg-accent/10 group-focus-visible:bg-accent/10'
+        : '';
 
     return (
       <span
@@ -219,14 +220,18 @@ export function AbilityEmblem({
       >
         <span
           style={OCTAGON_INNER_CLIP_STYLE}
-          className={cn(
-            'relative flex h-full w-full items-center justify-center transition-colors',
-            innerBg,
-            iconColorClass,
-          )}
+          className={cn('relative flex h-full w-full items-center justify-center', innerBaseBg)}
         >
-          <AbilityIcon abilityId={abilityId} className={iconSizeClass} />
-          {pips}
+          <span
+            className={cn(
+              'relative flex h-full w-full items-center justify-center transition-colors',
+              innerTintBg,
+              iconColorClass,
+            )}
+          >
+            <AbilityIcon abilityId={abilityId} className={iconSizeClass} />
+            {pips}
+          </span>
         </span>
       </span>
     );
@@ -238,12 +243,12 @@ export function AbilityEmblem({
         ? 'rounded-[10px] border border-primary bg-primary'
         : locked
           ? 'rounded-[10px] border border-border/70 bg-muted/40'
-          : 'rounded-[10px] border border-primary bg-primary/15 group-hover:border-accent group-hover:bg-accent/15 group-focus-visible:border-accent group-focus-visible:bg-accent/15'
+          : 'rounded-[10px] border border-primary bg-primary/15 group-hover:border-accent group-hover:bg-accent/10 group-focus-visible:border-accent group-focus-visible:bg-accent/10'
       : selected
         ? 'rounded-md border border-primary bg-primary'
         : locked
           ? 'rounded-md border border-border/70 bg-muted/40'
-          : 'rounded-md border border-border bg-secondary group-hover:border-accent group-hover:bg-accent/15 group-focus-visible:border-accent group-focus-visible:bg-accent/15';
+          : 'rounded-md border border-border bg-secondary group-hover:border-accent group-hover:bg-accent/10 group-focus-visible:border-accent group-focus-visible:bg-accent/10';
 
   return (
     <span

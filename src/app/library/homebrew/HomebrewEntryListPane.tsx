@@ -272,7 +272,7 @@ export function HomebrewEntryListPane({
                 className={`rounded-lg border p-2.5 transition-colors ${
                   selected
                     ? 'border-primary bg-primary/15'
-                    : 'border-border bg-secondary/40 hover:border-accent'
+                    : 'border-border bg-secondary/40 hover:border-accent hover:bg-accent/10'
                 }`}
               >
                 <button
