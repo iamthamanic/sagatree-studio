@@ -23,6 +23,11 @@ const MAX_CACHED_GLBS = 8;
 
 export type ResolveRigidEquipmentUrl = (assetKey: string) => string | null | Promise<string | null>;
 
+export interface RigidEquipmentCallbacks {
+  readonly onAttached?: (root: THREE.Object3D, assetUrl: string) => void;
+  readonly onDetached?: (root: THREE.Object3D) => void;
+}
+
 interface AttachedEntry {
   instanceId: string;
   cacheKey?: string;
@@ -63,16 +68,22 @@ export class AvatarRigidEquipmentRuntime {
   private readonly loader = new GLTFLoader();
   private readonly attached = new Map<string, AttachedEntry>();
   private readonly cache = new Map<string, THREE.Object3D>();
+  private readonly assetUrls = new Map<string, string>();
   private readonly loadTokens = new Map<string, number>();
   private generation = 0;
   private avatarRoot: THREE.Object3D | null = null;
   private analysis: AvatarRigAnalysisResult | null = null;
   private resolveUrl: ResolveRigidEquipmentUrl;
+  private readonly callbacks: RigidEquipmentCallbacks;
   private disposed = false;
 
-  constructor(resolveUrl: ResolveRigidEquipmentUrl = () => null) {
+  constructor(
+    resolveUrl: ResolveRigidEquipmentUrl = () => null,
+    callbacks: RigidEquipmentCallbacks = {},
+  ) {
     this.group.name = 'saga-rigid-equipment';
     this.resolveUrl = resolveUrl;
+    this.callbacks = callbacks;
     this.loader.setMeshoptDecoder(MeshoptDecoder);
   }
 
@@ -160,6 +171,7 @@ export class AvatarRigidEquipmentRuntime {
     this.clearAll(true);
     for (const template of this.cache.values()) disposeObject3DGpuResources(template);
     this.cache.clear();
+    this.assetUrls.clear();
     this.group.removeFromParent();
   }
 
@@ -196,6 +208,7 @@ export class AvatarRigidEquipmentRuntime {
     if (!anchorObj) return;
 
     let template = this.cache.get(op.assetKey);
+    let resolvedUrl = this.assetUrls.get(op.assetKey) ?? '';
     if (template) {
       // Refresh LRU order on cache hit
       this.cache.delete(op.assetKey);
@@ -208,6 +221,7 @@ export class AvatarRigidEquipmentRuntime {
       }
       const safe = url ? normalizeSafeUrl(url) : undefined;
       if (!safe) return;
+      resolvedUrl = safe;
       try {
         const gltf = await this.loader.loadAsync(safe);
         if (this.disposed || generation !== this.generation || this.loadTokens.get(op.instanceId) !== token) {
@@ -216,6 +230,7 @@ export class AvatarRigidEquipmentRuntime {
         }
         template = gltf.scene;
         this.cache.set(op.assetKey, template);
+        this.assetUrls.set(op.assetKey, safe);
         if (this.cache.size > MAX_CACHED_GLBS) {
           const liveKeys = new Set<string>();
           for (const entry of this.attached.values()) {
@@ -225,6 +240,7 @@ export class AvatarRigidEquipmentRuntime {
             if (this.cache.size <= MAX_CACHED_GLBS) break;
             if (key === op.assetKey || liveKeys.has(key)) continue;
             this.cache.delete(key);
+            this.assetUrls.delete(key);
             disposeObject3DGpuResources(val);
           }
         }
@@ -247,6 +263,7 @@ export class AvatarRigidEquipmentRuntime {
     anchorObj.add(clone);
 
     const hideTargets = this.applyHideRegions(op.hideRegions);
+    this.callbacks.onAttached?.(clone, resolvedUrl);
     this.attached.set(op.instanceId, {
       instanceId: op.instanceId,
       cacheKey: op.assetKey,
@@ -275,6 +292,7 @@ export class AvatarRigidEquipmentRuntime {
   private detach(instanceId: string): void {
     const entry = this.attached.get(instanceId);
     if (!entry) return;
+    this.callbacks.onDetached?.(entry.root);
     for (const target of entry.hideTargets) {
       target.visible = true;
     }

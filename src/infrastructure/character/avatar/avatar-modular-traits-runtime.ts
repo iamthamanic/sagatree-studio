@@ -20,6 +20,7 @@ import {
 } from '../../solavis-engine';
 import {
   resolveModularHornAssetSpec,
+  resolveModularShowcaseGlbUrl,
   resolveModularTraitAssetSpec,
   resolveModularTraitGlbUrl,
   type ModularAssetLayerKind,
@@ -37,6 +38,7 @@ type MorphSnapshot = {
 
 interface MountedSlot {
   slotKey: string;
+  desiredUrl: string;
   assetUrl: string;
   pieceId?: string;
   layerKind: ModularAssetLayerKind;
@@ -184,6 +186,7 @@ export class AvatarModularTraitsRuntime {
   private readonly mounted = new Map<string, MountedSlot>();
   private readonly activeDesiredUrls = new Map<string, string>();
   private readonly failedUrls = new Map<string, string>();
+  private readonly failedShowcaseUrls = new Set<string>();
   private readonly slotAbortControllers = new Map<string, AbortController>();
   private readonly slotLoadEntries = new Map<string, SlotLoadEntry>();
   private readonly lastEmittedGroupStatus = new Map<AvatarTraitGroupId, 'idle' | 'loading' | 'error'>();
@@ -195,6 +198,7 @@ export class AvatarModularTraitsRuntime {
   private underwearMeshes: THREE.Mesh[] = [];
   private bodyVariant: ModularBodyVariant = 'masculine';
   private outfitMode: AvatarViewportOutfitMode = 'armor';
+  private showcaseEnabled = false;
   private captureDepth = 0;
   private readonly templateFetchControllers = new Set<AbortController>();
   private generation = 0;
@@ -272,6 +276,10 @@ export class AvatarModularTraitsRuntime {
     if (!this.disposed) {
       this.emitAllIdle();
     }
+  }
+
+  setShowcaseEnabled(enabled: boolean): void {
+    this.showcaseEnabled = enabled;
   }
 
   /** Clear cached desired/failed URLs for a trait group so the next sync re-attempts loading. */
@@ -441,8 +449,14 @@ export class AvatarModularTraitsRuntime {
       }
     }
 
+    const resolvedDesired = desired.map((item) => {
+      const showcaseUrl = this.showcaseEnabled ? resolveModularShowcaseGlbUrl(item.url, 'high') : item.url;
+      const useUrl = showcaseUrl !== item.url && !this.failedShowcaseUrls.has(showcaseUrl) ? showcaseUrl : item.url;
+      return { ...item, lod1Url: item.url, url: useUrl };
+    });
+
     // Per-slot reconciliation: changing slot B never aborts slot A.
-    const desiredByKey = new Map(desired.map((d) => [d.slotKey, d]));
+    const desiredByKey = new Map(resolvedDesired.map((d) => [d.slotKey, d]));
     let removedOrChanged = false;
     for (const existingKey of [...this.mounted.keys()]) {
       if (!desiredByKey.has(existingKey)) {
@@ -485,14 +499,14 @@ export class AvatarModularTraitsRuntime {
       }
       // Clear stale error/loading if desired URL matches what is already mounted.
       const mountedSlot = this.mounted.get(key);
-      if (mountedSlot && mountedSlot.assetUrl === nextItem.url && this.slotLoadEntries.has(key)) {
+      if (mountedSlot && (mountedSlot.desiredUrl === nextItem.url || mountedSlot.assetUrl === nextItem.url) && this.slotLoadEntries.has(key)) {
         this.setSlotEntry(key, null);
       }
     }
 
-    const toLoad = desired.filter((d) => {
+    const toLoad = resolvedDesired.filter((d) => {
       const prev = this.mounted.get(d.slotKey);
-      if (prev && prev.assetUrl === d.url) return false;
+      if (prev && (prev.desiredUrl === d.url || prev.assetUrl === d.url)) return false;
       if (this.failedUrls.get(d.slotKey) === d.url) return false;
       const existingAc = this.slotAbortControllers.get(d.slotKey);
       if (this.activeDesiredUrls.get(d.slotKey) === d.url && existingAc && !existingAc.signal.aborted) {
@@ -523,7 +537,19 @@ export class AvatarModularTraitsRuntime {
     await Promise.all(
       slotRuns.map(async ({ item, ac }) => {
         try {
-          const template = await this.loadTemplate(item.url);
+          let loadedUrl = item.url;
+          let template: THREE.Object3D;
+          try {
+            template = await this.loadTemplate(item.url);
+          } catch (showcaseErr) {
+            if (isAbortError(showcaseErr) || this.disposed || gen !== this.generation || ac.signal.aborted || item.lod1Url === item.url) {
+              throw showcaseErr;
+            }
+            console.warn('[CC-12] Showcase LOD0 fallback to LOD1:', item.url, showcaseErr);
+            this.failedShowcaseUrls.add(item.url);
+            loadedUrl = item.lod1Url;
+            template = await this.loadTemplate(item.lod1Url);
+          }
           if (
             this.disposed ||
             gen !== this.generation ||
@@ -571,7 +597,8 @@ export class AvatarModularTraitsRuntime {
           );
           const slot: MountedSlot = {
             slotKey: item.slotKey,
-            assetUrl: item.url,
+            desiredUrl: item.url,
+            assetUrl: loadedUrl,
             pieceId: item.spec.id,
             layerKind: item.spec.layerKind,
             isClothingOrArmor,
@@ -583,7 +610,7 @@ export class AvatarModularTraitsRuntime {
           this.mounted.set(item.slotKey, slot);
           this.applyMorphToRoot(clone, this.lastMorph, this.lastSpeciesId, this.lastFaceTriangle);
           // Snapshot pristine material state BEFORE hair shader / horn tint / MToon mutates it.
-          this.callbacks.onSlotMounted?.(clone, item.spec.layerKind, item.url);
+          this.callbacks.onSlotMounted?.(clone, item.spec.layerKind, loadedUrl);
           applyHornStyleToSlot(clone, this.lastHornStyle);
           if (item.spec.layerKind === 'hair' || item.spec.layerKind === 'beard' || item.spec.layerKind === 'eyebrows') {
             this.callbacks.onHairRootMounted?.(clone);

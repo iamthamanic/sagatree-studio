@@ -3,20 +3,11 @@
  * Location: src/infrastructure/character/avatar/character-studio-runtime.ts
  */
 import * as THREE from 'three';
-import { createSolavisRenderer, stepSolavisClampedDelta, type SolavisEngine } from '../../solavis-engine';
+import { createSolavisRenderer, stepSolavisClampedDelta, type SolavisEngine, type SolavisQualityTier } from '../../solavis-engine';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRM, VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
-import {
-  resolveEffectiveAvatarPiercings, resolveEffectiveTraits, validateAvatarCreatorStyle,
-  type AvatarEquipmentVisual,
-  type AvatarIdlePoseId,
-  type AvatarLightingModeId,
-  type AvatarRigAnalysisResult,
-  type AvatarTraitGroupId,
-  type AvatarViewportOutfitMode,
-  type RuntimeTraitOverlay,
-} from '../../../domains/character/avatar';
+import { resolveEffectiveAvatarPiercings, resolveEffectiveTraits, validateAvatarCreatorStyle, type AvatarEquipmentVisual, type AvatarIdlePoseId, type AvatarLightingModeId, type AvatarRigAnalysisResult, type AvatarTraitGroupId, type AvatarViewportOutfitMode, type RuntimeTraitOverlay } from '../../../domains/character/avatar';
 import { AvatarCreatorShaderRuntime } from './avatar-creator-shader-runtime';
 import { extractMuscleWeightsFromBody, inferMasterVariantFromUrl } from './avatar-creator-shader-muscle';
 import { AvatarIdlePoseRuntime } from './avatar-idle-pose-runtime'; import { CharacterStudioSolavisActorsBridge } from './character-studio-solavis-actors'; import { AvatarPiercingRuntime } from './avatar-piercing-runtime';
@@ -28,23 +19,8 @@ import type { CharacterAvatarDto } from '../../../domains/character/domain/chara
 import type { AvatarAssetManifest } from './avatar-asset-manifests';
 import { createTraitLifecycleThreeAdapter, type TraitLifecycleThreeAdapter } from './trait-lifecycle-three-adapter';
 import { analyzeAvatarRigFromObject3D } from './rig-analyzer';
-import {
-  applyMtoonProfileToModel,
-  applyMtoonProfileToRenderer,
-  applyMtoonProfileToScene,
-  applyNeutralPreviewLights,
-  captureMaterialStyleSnapshots,
-  capturePortraitFromRenderer,
-  createMtoonStyleLights,
-  restoreMaterialStyleSnapshots,
-  type MaterialStyleSnapshot,
-  type MtoonStyleLights,
-} from './mtoon-style-applier';
-import {
-  createSagaTreeMToonProfileV1,
-  type MtoonStyleCompatibility,
-  type SagaTreeMToonProfileV1,
-} from '../../../domains/character/avatar/mtoon-profile';
+import { applyMtoonProfileToModel, applyMtoonProfileToRenderer, applyMtoonProfileToScene, applyNeutralPreviewLights, captureMaterialStyleSnapshots, capturePortraitFromRenderer, createMtoonStyleLights, restoreMaterialStyleSnapshots, type MaterialStyleSnapshot, type MtoonStyleLights } from './mtoon-style-applier';
+import { createSagaTreeMToonProfileV1, type MtoonStyleCompatibility, type SagaTreeMToonProfileV1 } from '../../../domains/character/avatar/mtoon-profile';
 import { AvatarAnimationRuntime, type AvatarAnimationRuntimeState } from './avatar-animation-runtime';
 import type { AvatarAnimationActionId } from '../../../domains/character/avatar/animation-contract';
 import { AvatarFacialRuntime, type AvatarFacialRuntimeState } from './avatar-facial-runtime';
@@ -67,44 +43,13 @@ import type {
   SagaTreeFaceAnchorsManifestV1,
 } from '../../../domains/character/avatar/face-anchor-contract';
 import type { FaceMappingRaycastCandidateV1, FaceMappingRaycastHitV1 } from './face-mapping-raycast';
+import { applyShowcaseMaterialsToRoot, resolveShowcaseTierForStudio, restoreShowcaseMaterialsFromRoot } from './avatar-showcase-materials';
 import { AvatarRigidEquipmentRuntime, type ResolveRigidEquipmentUrl } from './avatar-rigid-equipment-runtime';
 import { AvatarSkinnedWearableRuntime, type ResolveSkinnedWearableUrl } from './avatar-skinned-wearable-runtime';
-import {
-  applyMorphStateToRoot,
-  hideOrcTusksIfNonOrc,
-  applyStudioLookProfileHelper,
-  applyViewportOutfitVisibilityToRoot,
-  assertAvatarModelResponseIsNotHtml,
-  AvatarModelPrecheckError,
-  clothingTint,
-  computeAvatarStatureScale, getSpeciesStatureScale,
-  fetchAndPrepareAvatarModel,
-  includesHint,
-  isAbortError,
-  isFirstPartyMasterModelUrl,
-  resolveHumanoidBones,
-} from './character-studio-model-helpers';
+import { applyMorphStateToRoot, hideOrcTusksIfNonOrc, applyStudioLookProfileHelper, applyViewportOutfitVisibilityToRoot, assertAvatarModelResponseIsNotHtml, AvatarModelPrecheckError, clothingTint, computeAvatarStatureScale, getSpeciesStatureScale, fetchAndPrepareAvatarModel, includesHint, isAbortError, isFirstPartyMasterModelUrl, resolveHumanoidBones } from './character-studio-model-helpers';
 import { applyStudioLightingRig, createStudioFloorAndRing, StudioEnvironmentIblManager } from './character-studio-lighting';
-import {
-  applyFaceMappingOrbitLimits,
-  applyStudioOrbitLimits,
-  dollyCameraForFaceMapping,
-  fitFullBodyCamera,
-  fitRegionCamera,
-  panCameraForFaceMapping,
-  resizeStudioRenderer,
-  type AvatarCameraFrameId,
-} from './character-studio-camera';
-import {
-  beginExcludedMarkerCapture,
-  captureCanvasFrameFromRenderer,
-  evaluateBindingWorld,
-  fetchFaceAnchorsManifestForModel,
-  listRaycastCandidatesAtCanvas,
-  projectWorldPointToCanvas,
-  raycastFaceMappingAtCanvasHelper,
-  resolveFaceWidthWorldHelper,
-} from './character-studio-face-mapping';
+import { applyFaceMappingOrbitLimits, applyStudioOrbitLimits, dollyCameraForFaceMapping, fitFullBodyCamera, fitRegionCamera, panCameraForFaceMapping, resizeStudioRenderer, type AvatarCameraFrameId } from './character-studio-camera';
+import { beginExcludedMarkerCapture, captureCanvasFrameFromRenderer, evaluateBindingWorld, fetchFaceAnchorsManifestForModel, listRaycastCandidatesAtCanvas, projectWorldPointToCanvas, raycastFaceMappingAtCanvasHelper, resolveFaceWidthWorldHelper } from './character-studio-face-mapping';
 import { applyFaceTrackingDriveHelper, applyStudioCameraFrameHelper, attachStudioContextLossHandlers, disposeStudioSceneResources, emptyLookApplyResult, isLookApplySupported, renderStudioFrame, restorePbrNeutralLookHelper, stepCameraTween, withPreservedPortraitCamera } from './character-studio-scene-ops';
 
 export type { LiveActCharacterFaceDebugHandle, FaceMappingRaycastHitV1, AvatarCameraFrameId };
@@ -163,8 +108,11 @@ export class CharacterStudioRuntime {
   private readonly creatorShaderRuntime = new AvatarCreatorShaderRuntime();
   private readonly idlePoseRuntime = new AvatarIdlePoseRuntime();
   private readonly modularTraitsRuntime: AvatarModularTraitsRuntime;
-  private readonly rigidEquipmentRuntime = new AvatarRigidEquipmentRuntime(); private readonly piercingRuntime = new AvatarPiercingRuntime();
+  private readonly rigidEquipmentRuntime: AvatarRigidEquipmentRuntime; private readonly piercingRuntime = new AvatarPiercingRuntime();
   private readonly skinnedWearableRuntime = new AvatarSkinnedWearableRuntime();
+  private readonly controlMode: 'editor' | 'live';
+  private themeMode: 'dark' | 'light';
+  private readonly showcaseTier: SolavisQualityTier;
   private equippedArmorOutfitId: string | null = null;
   private readonly onToggleableOutfitsChange?: (hasOutfits: boolean) => void;
   private lightingMode: AvatarLightingModeId = 'daylight';
@@ -173,6 +121,7 @@ export class CharacterStudioRuntime {
   private prefersReducedMotion = false;
   private floorMaterial?: THREE.MeshStandardMaterial;
   private floorRingMaterial?: THREE.MeshBasicMaterial;
+  private contactShadowMaterial?: THREE.MeshBasicMaterial;
   private readonly bgColorScratch = new THREE.Color('#0B1424');
   private readonly fogScratch = new THREE.Fog('#0B1424', 8, 24);
   private isModelLoading = false;
@@ -211,11 +160,20 @@ export class CharacterStudioRuntime {
     onCameraFrameChange?: (frame: AvatarCameraFrameId, inspectMode: boolean) => void,
     onToggleableOutfitsChange?: (hasOutfits: boolean) => void,
     private readonly onModularTraitLoadState?: (event: ModularTraitLoadStateEvent) => void,
+    options?: { readonly controlMode?: 'editor' | 'live'; readonly themeMode?: 'dark' | 'light' },
   ) {
     this.onCameraFrameChange = onCameraFrameChange;
     this.onToggleableOutfitsChange = onToggleableOutfitsChange;
+    this.controlMode = options?.controlMode ?? 'editor';
+    this.themeMode = options?.themeMode ?? 'dark';
+    this.showcaseTier = resolveShowcaseTierForStudio(this.controlMode);
+    this.rigidEquipmentRuntime = new AvatarRigidEquipmentRuntime(() => null, {
+      onAttached: (r, url) => { applyShowcaseMaterialsToRoot(r, url, this.showcaseTier); },
+      onDetached: (r) => { restoreShowcaseMaterialsFromRoot(r); },
+    });
     this.modularTraitsRuntime = new AvatarModularTraitsRuntime({
       onSlotMounted: (slotRoot, _layerKind, assetUrl) => {
+        applyShowcaseMaterialsToRoot(slotRoot, assetUrl, this.showcaseTier);
         this.cc03MaterialSnapshots.set(slotRoot, captureMaterialStyleSnapshots(slotRoot));
         if (this.mtoonStyleEnabled && this.currentAvatar) applyMtoonProfileToModel({ root: slotRoot, profile: this.styleProfile, isImportModel: false, colors: {} });
         if (assetUrl) this.secondaryMotion.registerSlot(slotRoot, assetUrl); this.solavisLook.attachSlot(slotRoot, this.lookOpts());
@@ -225,6 +183,7 @@ export class CharacterStudioRuntime {
         this.secondaryMotion.unregisterSlot(slotRoot); this.solavisLook.detachSlot(slotRoot);
         const snaps = this.cc03MaterialSnapshots.get(slotRoot);
         if (snaps) { restoreMaterialStyleSnapshots(snaps); this.cc03MaterialSnapshots.delete(slotRoot); }
+        restoreShowcaseMaterialsFromRoot(slotRoot);
       },
       onSlotLoadStateChange: (event) => this.onModularTraitLoadState?.(event),
       onHairRootMounted: (hairRoot) => { this.creatorShaderRuntime.registerAdditionalMaterials(hairRoot); this.solavisLook.syncVisibility(); this.renderNow(); },
@@ -244,11 +203,14 @@ export class CharacterStudioRuntime {
       this.animationRuntime.setPrefersReducedMotion(reduced);
       this.idlePoseRuntime.setPrefersReducedMotion(reduced);
     }
+    this.modularTraitsRuntime.setShowcaseEnabled(this.showcaseTier !== 'lite');
     this.solavisEngine = createSolavisRenderer({
       canvas, antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance',
     });
     this.renderer = this.solavisEngine.renderer;
-    applyMtoonProfileToRenderer(this.renderer, this.styleProfile);
+    const isLiteShowcase = this.showcaseTier === 'lite';
+    const dprCap = isLiteShowcase ? 1 : this.solavisEngine.getQualityProfile().maxPixelRatio;
+    applyMtoonProfileToRenderer(this.renderer, this.styleProfile, undefined, dprCap, isLiteShowcase ? false : undefined);
     this.iblManager = new StudioEnvironmentIblManager(this.renderer);
     this.postFx = new CharacterStudioPostFx(this.renderer, this.scene); this.secondaryMotion.attachVfxToScene(this.scene);
     this.detachContextLoss = attachStudioContextLossHandlers({ canvas, scene: this.scene, iblManager: this.iblManager, postFx: this.postFx, getLightingMode: () => this.lightingMode, onRestored: () => this.renderNow() });
@@ -265,12 +227,13 @@ export class CharacterStudioRuntime {
     this.traitLifecycle = createTraitLifecycleThreeAdapter(this.overlaysGroup);
     this.styleLights = createMtoonStyleLights(this.styleProfile);
     this.scene.add(this.styleLights.hemisphere, this.styleLights.key, this.styleLights.fill, this.styleLights.rim);
-    applyMtoonProfileToScene(this.scene, this.styleLights, this.styleProfile);
+    applyMtoonProfileToScene(this.scene, this.styleLights, this.styleProfile, undefined, this.showcaseTier === 'high' ? 2048 : 1024);
     this.solavisEngine.applySoftwareShadowGuard(this.styleLights.key);
-    this.iblManager.apply(this.scene, this.lightingMode);
     const floor = createStudioFloorAndRing(this.scene);
     this.floorMaterial = floor.floorMaterial;
     this.floorRingMaterial = floor.floorRingMaterial;
+    this.contactShadowMaterial = floor.contactShadowMaterial;
+    this.applyLightingRig(this.lightingMode);
     this.camera.position.set(0, 1.2, 4.2);
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.enableDamping = true;
@@ -284,7 +247,10 @@ export class CharacterStudioRuntime {
     this.renderer.setAnimationLoop(this.tickFrame);
   }
 
-  private resize(): void { resizeStudioRenderer(this.renderer, this.camera, this.solavisEngine.getQualityProfile().maxPixelRatio); }
+  private resize(): void {
+    const cap = this.showcaseTier === 'lite' ? 1 : this.solavisEngine.getQualityProfile().maxPixelRatio;
+    resizeStudioRenderer(this.renderer, this.camera, cap);
+  }
 
   private readonly tickFrame = (): void => {
     if (this.disposed || (!this.cameraTween && !this.solavisEngine.shouldRenderContinuousFrame())) return;
@@ -297,7 +263,7 @@ export class CharacterStudioRuntime {
     });
     this.controls.update();
     this.resize();
-    renderStudioFrame({ renderer: this.renderer, scene: this.scene, camera: this.camera, postFx: this.postFx, mode: this.lightingMode, prefersReducedMotion: this.prefersReducedMotion, look: this.solavisLook });
+    renderStudioFrame({ renderer: this.renderer, scene: this.scene, camera: this.camera, postFx: this.postFx, mode: this.lightingMode, prefersReducedMotion: this.prefersReducedMotion, qualityAllowsPostFx: this.showcaseTier !== 'lite' && this.solavisEngine.getQualityProfile().enablePostFx, look: this.solavisLook });
   };
 
   private shouldYieldIdlePose(includeActiveAction = true): boolean {
@@ -451,6 +417,7 @@ export class CharacterStudioRuntime {
   getLastLookApplyResult(): LookRuntimeApplyResult | null { return this.lastLookApply; }
   getAnimationRuntime(): AvatarAnimationRuntime { return this.animationRuntime; }
   getLightingMode(): AvatarLightingModeId { return this.lightingMode; }
+  getShowcaseRuntimeInfo() { return { qualityTier: this.solavisEngine.getQualityTier(), showcaseTier: this.showcaseTier, controlMode: this.controlMode, themeMode: this.themeMode, pixelRatio: this.renderer.getPixelRatio(), shadowMapSize: this.styleLights.key.shadow.mapSize.x, postFxEnabled: this.postFx.isEnabled() }; }
   getTelemetrySnapshot() { return this.solavisLook.getTelemetrySnapshot(); } getSolavisLookState() { return this.solavisLook.getState(); } private lookOpts() { return { enabled: this.mtoonStyleEnabled, lightingMode: this.lightingMode, qualityTier: this.solavisEngine.getQualityTier() }; }
   getIdlePose(): AvatarIdlePoseId { return this.idlePoseRuntime.getPose(); }
   hasToggleableOutfitMeshes(): boolean { return this.hasToggleableOutfits; }
@@ -558,8 +525,15 @@ export class CharacterStudioRuntime {
     this.renderNow();
   }
 
+  setThemeMode(themeMode: 'dark' | 'light'): void {
+    if (this.disposed || this.themeMode === themeMode) return;
+    this.themeMode = themeMode;
+    this.applyLightingRig(this.lightingMode);
+    this.renderNow();
+  }
+
   private applyLightingRig(mode: AvatarLightingModeId): void {
-    applyStudioLightingRig({ mode, scene: this.scene, renderer: this.renderer, styleLights: this.styleLights, iblManager: this.iblManager, floorMaterial: this.floorMaterial, floorRingMaterial: this.floorRingMaterial, bgColorScratch: this.bgColorScratch, fogScratch: this.fogScratch });
+    applyStudioLightingRig({ mode, themeMode: this.themeMode, qualityTier: this.showcaseTier, scene: this.scene, renderer: this.renderer, styleLights: this.styleLights, iblManager: this.iblManager, floorMaterial: this.floorMaterial, floorRingMaterial: this.floorRingMaterial, contactShadowMaterial: this.contactShadowMaterial, bgColorScratch: this.bgColorScratch, fogScratch: this.fogScratch });
   }
 
   setIdlePose(poseId: AvatarIdlePoseId): void {
@@ -818,8 +792,8 @@ export class CharacterStudioRuntime {
     const isFirstPartyMaster = this.loadedModelIsFirstPartyMaster;
     const isImportModel = Boolean(avatar.model_url) && !isFirstPartyMaster;
     if (this.mtoonStyleEnabled) {
-      applyMtoonProfileToScene(this.scene, this.styleLights, this.styleProfile);
-    this.solavisEngine.applySoftwareShadowGuard(this.styleLights.key);
+      applyMtoonProfileToScene(this.scene, this.styleLights, this.styleProfile, undefined, this.showcaseTier === 'high' ? 2048 : 1024);
+      this.solavisEngine.applySoftwareShadowGuard(this.styleLights.key);
       const compat = applyMtoonProfileToModel({
         root,
         profile: this.styleProfile,
@@ -829,10 +803,13 @@ export class CharacterStudioRuntime {
       this.styleCompatibility = isFirstPartyMaster ? { ...compat, noticeDe: null } : compat;
       this.applyLightingRig(this.lightingMode);
     } else {
-      applyNeutralPreviewLights(this.scene, this.styleLights);
-      this.renderer.toneMappingExposure = 0.98;
-      if (this.lightingMode !== 'daylight') this.applyLightingRig(this.lightingMode);
-      else this.iblManager.apply(this.scene, 'daylight', 0.75);
+      if (this.lightingMode !== 'daylight' || this.themeMode === 'light') {
+        this.applyLightingRig(this.lightingMode);
+      } else {
+        applyNeutralPreviewLights(this.scene, this.styleLights);
+        this.renderer.toneMappingExposure = 0.98;
+        this.iblManager.apply(this.scene, 'daylight', 0.75);
+      }
       this.styleCompatibility = { path: 'pbr-fallback', noticeDe: null };
     }
     if (isFirstPartyMaster) this.applyCreatorStyle(avatar);
@@ -848,7 +825,7 @@ export class CharacterStudioRuntime {
     if (this.disposed) return;
     this.resize();
     this.controls.update();
-    renderStudioFrame({ renderer: this.renderer, scene: this.scene, camera: this.camera, postFx: this.postFx, mode: this.lightingMode, prefersReducedMotion: this.prefersReducedMotion, look: this.solavisLook });
+    renderStudioFrame({ renderer: this.renderer, scene: this.scene, camera: this.camera, postFx: this.postFx, mode: this.lightingMode, prefersReducedMotion: this.prefersReducedMotion, qualityAllowsPostFx: this.showcaseTier !== 'lite' && this.solavisEngine.getQualityProfile().enablePostFx, look: this.solavisLook });
     this.solavisEngine.noteRenderedFrame();
   }
 

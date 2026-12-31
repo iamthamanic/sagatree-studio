@@ -197,6 +197,7 @@ export function renderStudioFrame(args: {
   postFx: CharacterStudioPostFx;
   mode: AvatarLightingModeId;
   prefersReducedMotion: boolean;
+  qualityAllowsPostFx?: boolean;
   look?: CharacterStudioSolavisLookController;
 }): void {
   const el = args.renderer.domElement;
@@ -205,6 +206,7 @@ export function renderStudioFrame(args: {
     camera: args.camera,
     mode: args.mode,
     prefersReducedMotion: args.prefersReducedMotion,
+    qualityAllowsPostFx: args.qualityAllowsPostFx,
     width: el.clientWidth > 0 ? el.clientWidth : Math.floor((el.width || 0) / dpr),
     height: el.clientHeight > 0 ? el.clientHeight : Math.floor((el.height || 0) / dpr),
   });

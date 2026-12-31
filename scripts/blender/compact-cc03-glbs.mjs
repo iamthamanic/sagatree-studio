@@ -429,6 +429,17 @@ function writeProvenance(manifest) {
     })
     .join('\n');
 
+  const equipLine =
+    '- **Rigid Socket Equipment (CC-11 Slice 3 / `fit_rigid_equipment.py`):** 7 Meshopt-compressed `Meshy-Generated-Commercial` GLBs under `public/assets/avatars/equipment/` (`mira-dagger.glb`, `oren-shortsword.glb`, `brenna-runehammer.glb`, `brenna-runegauntlet.glb`, `selino-amulet.glb`, `selino-satchel.glb`, `traveler-backpack.glb`).';
+  const showcaseManifestPath = path.join(ROOT, 'public/assets/avatars/showcase/manifest.json');
+  let showcaseLine = '';
+  if (fs.existsSync(showcaseManifestPath)) {
+    const sm = JSON.parse(fs.readFileSync(showcaseManifestPath, 'utf8'));
+    const maxEntry = (sm.assets ?? []).reduce((a, b) => (b.bytes > (a?.bytes ?? 0) ? b : a), null);
+    const maxInfo = maxEntry ? `${maxEntry.id}/${maxEntry.variant}.glb` : 'n/a';
+    const maxKib = maxEntry ? (maxEntry.bytes / 1024).toFixed(1) : '0';
+    showcaseLine = `\n- **Desktop LOD0 Showcase Pack (\`fit_modular_garment.py --quality showcase\`):** ${sm.count} canonical hero Meshopt+WebP \`Meshy-Generated-Commercial\` GLBs under \`public/assets/avatars/showcase/\` (\`${(sm.totalBytes / 1048576).toFixed(2)} MiB\` / \`${sm.totalBytes.toLocaleString('en-US')} B\` total, max single \`${maxInfo}\` \`${maxKib} KiB\` <= \`5 MiB\`, \`18.5–25k\` tris, \`2048×2048\` BaseColor+Normal + \`1024×1024\` ORM, \`0\` new Meshy credits; loaded strictly in Desktop Editor non-\`lite\` mode with silent \`LOD1\` fallback).`;
+  }
   const md = `# SagaTree Modular Avatar Traits & Wearables — Provenance
 
 - **Licenses:** \`CC0-1.0\` (community base packs & legacy props) + \`Meshy-Generated-Commercial\` (canonical Terra Cona Meshy-7.5 modular pieces & hair fitted via \`scripts/blender/fit_modular_garment.py\`)
@@ -436,7 +447,7 @@ function writeProvenance(manifest) {
 - **Generator script:** \`scripts/blender/prepare-cc03-textures.py\` + \`scripts/blender/build-avatar-content-pack.py\` + \`scripts/blender/fit_modular_garment.py\` + \`scripts/blender/compact-cc03-glbs.mjs\`
 - **Total assets:** \`${manifest.assets.length}\` GLBs (\`${(manifest.totalBytes / (1024 * 1024)).toFixed(2)} MiB\` / \`${manifest.totalBytes} B\` total after \`EXT_meshopt_compression\`)
 - **Dynamic Asset Counts:** \`${cc0HairCount}\` CC0-1.0 hair GLBs + \`${meshyHairCount}\` Meshy-7.5 hero hair GLBs; \`${cc0OutfitCount}\` CC0-1.0 outfit GLBs + \`${meshyOutfitCount}\` legacy Meshy-7.5 outfit GLBs; \`${meshyModularCount}\` Meshy-7.5 single-piece modular wardrobe GLBs (\`top\`, \`outerwear\`, \`gloves\`, \`belt\`, \`bottom\`, \`boots\`) with inward-turned lining rims, conditional tuck-in shape keys, and exact \`13,872\`-vertex \`bodyHideMask\` bitsets.
-- **Rigid Socket Equipment (CC-11 Slice 3 / \`fit_rigid_equipment.py\`):** 7 Meshopt-compressed \`Meshy-Generated-Commercial\` GLBs under \`public/assets/avatars/equipment/\` (\`mira-dagger.glb\`, \`oren-shortsword.glb\`, \`brenna-runehammer.glb\`, \`brenna-runegauntlet.glb\`, \`selino-amulet.glb\`, \`selino-satchel.glb\`, \`traveler-backpack.glb\`).
+${equipLine}${showcaseLine}
 - **#1429 #26 HDR Emissive Seams:** \`void-cloak\` (\`Void_Seam_HDR\`, \`4.20\`) and all 5 cyberware props (\`optic-implant\` \`4.80\`, \`jaw-plate\` \`3.65\`, \`cranial-ports\` \`4.12\`, \`hud-lens\` \`3.14\`, \`neural-lace\` \`3.80\`) ship \`KHR_materials_emissive_strength >= 3.0\` for selective HDR bloom.
 
 ## Source Packs (CC0-1.0 verified per \`.mhclo\` header)
@@ -457,17 +468,34 @@ ${rows}
 }
 
 async function main() {
+  const args = process.argv.slice(2);
+  const avatarsRoot = fs.realpathSync(path.join(ROOT, 'public/assets/avatars'));
+  const allowedRoot = avatarsRoot + path.sep;
+  let manifestPath = MANIFEST_PATH;
+  const manifestFlagIdx = args.indexOf('--manifest');
+  if (manifestFlagIdx >= 0) {
+    const rawManifestArg = args[manifestFlagIdx + 1];
+    if (!rawManifestArg || rawManifestArg.startsWith('-')) {
+      throw new Error('--manifest requires a relative path inside public/assets/avatars/');
+    }
+    const resolvedManifest = fs.realpathSync(path.resolve(ROOT, rawManifestArg));
+    if (!resolvedManifest.startsWith(allowedRoot) || !resolvedManifest.endsWith('.json') || !fs.statSync(resolvedManifest).isFile()) {
+      throw new Error(`--manifest path escapes public/assets/avatars/ or is not a JSON file: ${rawManifestArg}`);
+    }
+    manifestPath = resolvedManifest;
+  }
+  const isDefaultManifest = path.resolve(manifestPath) === path.resolve(MANIFEST_PATH);
+  const skipProvenance = args.includes('--no-provenance') || !isDefaultManifest;
   await MeshoptEncoder.ready;
-  const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'));
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   const before = manifest.assets.reduce((s, a) => s + a.bytes, 0);
   let after = 0;
   let maxSingle = 0;
-  const allowedRoot = fs.realpathSync(path.join(ROOT, 'public/assets/avatars')) + path.sep;
   for (const entry of manifest.assets) {
     const abs = path.resolve(ROOT, 'public', entry.path.replace(/^\/+/, ''));
     const real = fs.realpathSync(abs);
-    if (!real.startsWith(allowedRoot)) {
-      throw new Error(`Manifest path escapes public/assets/avatars/: ${entry.path}`);
+    if (!real.startsWith(allowedRoot) || !real.endsWith('.glb') || !fs.statSync(real).isFile()) {
+      throw new Error(`Manifest path escapes public/assets/avatars/ or is not a GLB file: ${entry.path}`);
     }
     const nextBytes = compactGlb(real);
     entry.bytes = nextBytes;
@@ -476,12 +504,15 @@ async function main() {
   }
   manifest.totalBytes = after;
   manifest.compression = 'EXT_meshopt_compression';
-  writeFileAtomic(MANIFEST_PATH, Buffer.from(JSON.stringify(manifest, null, 2) + '\n', 'utf8'));
-  writeProvenance(manifest);
+  writeFileAtomic(manifestPath, Buffer.from(JSON.stringify(manifest, null, 2) + '\n', 'utf8'));
+  if (!skipProvenance) {
+    writeProvenance(manifest);
+  }
   console.log(
-    `Compacted ${manifest.count} GLBs: ${(before / 1048576).toFixed(2)} MB -> ${(after / 1048576).toFixed(2)} MB (max single: ${(maxSingle / 1024).toFixed(0)} KB)`,
+    `Compacted ${manifest.assets.length} GLBs: ${(before / 1048576).toFixed(2)} MB -> ${(after / 1048576).toFixed(2)} MB (max single: ${(maxSingle / 1024).toFixed(0)} KB)`,
   );
 
+  if (!isDefaultManifest || args.includes('--no-provenance')) return;
   // Also compact rigid socket equipment GLBs (CC-11 Slice 3 / #1518) when present.
   const equipDir = path.join(ROOT, 'public/assets/avatars/equipment');
   if (fs.existsSync(equipDir)) {
