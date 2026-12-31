@@ -43,11 +43,13 @@ import { mountSagaDefinitionHttpRoutes } from './saga-definition-routes.ts';
 import { mountLorekeeperHttpRoutes } from './lorekeeper-routes.ts';
 import { mountMcpHttpRoutes } from './mcp-routes.ts';
 import { mountHomebrewHttpRoutes } from './homebrew-routes.ts';
+import { mountModsHttpRoutes } from './mods-routes.ts';
 import { mountOpsLanHttpRoutes } from './ops-lan-routes.ts';
 import type { MarketplacePorts } from '../modules/marketplace/index.ts';
 import type { RulesetPorts } from '../modules/rulesets/index.ts';
 import type { UserProfilePorts } from '../modules/user-profile/index.ts';
 import type { LorekeeperPorts } from '../modules/lorekeeper/index.ts';
+import type { ModsPorts } from '../modules/mods/index.ts';
 
 export type HostApiDeps = {
   readonly health: ReturnType<typeof createHealthUseCase>;
@@ -131,6 +133,7 @@ export type HostApiDeps = {
   readonly rulesets?: RulesetPorts | null;
   readonly userProfile?: UserProfilePorts | null;
   readonly lorekeeper?: LorekeeperPorts | null;
+  readonly mods?: ModsPorts | null;
   readonly errorLogger?: HostErrorLogger | null;
 };
 
@@ -730,6 +733,12 @@ export function createHostApi(deps: HostApiDeps): Hono {
     identity: deps.identity,
     hostMode: deps.hostMode,
     rulesets: deps.rulesets,
+  });
+
+  mountModsHttpRoutes(app, {
+    identity: deps.identity,
+    hostMode: deps.hostMode,
+    mods: deps.mods,
   });
 
   app.notFound((c) => c.json({ error: 'not-found' }, 404));

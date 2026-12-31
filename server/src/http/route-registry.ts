@@ -159,6 +159,7 @@ export type RouteRegistryDeps = {
   readonly rulesets?: RulesetPorts | null;
   readonly userProfile?: UserProfilePorts | null;
   readonly lorekeeper?: import('../modules/lorekeeper/index.ts').LorekeeperPorts | null;
+  readonly mods?: import('../modules/mods/index.ts').ModsPorts | null;
   /** Persistent SQLite rate-limit store reused by HTTP routes (#1546). */
   readonly rateLimitStore?: AuthRateLimitStore | null;
   readonly errorLogger?: HostErrorLogger | null;
@@ -266,6 +267,7 @@ export function createRouteHandler(deps: RouteRegistryDeps) {
     rulesets: deps.rulesets,
     userProfile: deps.userProfile,
     lorekeeper: deps.lorekeeper,
+    mods: deps.mods,
     rateLimitStore: deps.rateLimitStore,
     errorLogger: deps.errorLogger,
   });

@@ -1,0 +1,326 @@
+#!/usr/bin/env node
+/**
+ * mods-stmod-contract.self-test — Issue #1550 Phase 1 contract & security verification.
+ * Location: scripts/mods-stmod-contract.self-test.mjs
+ *
+ * Covers:
+ *   - Pure domain manifest schema validation (look, rules, assets, bundle)
+ *   - Path-traversal & unsafe path rejection
+ *   - Fail-closed Phase 1 extension/script blocking
+ *   - Lossless LookProfile (`LK-*`) → `.stmod` manifest adapter
+ *   - Host ZIP/JSON `.stmod` parser (SHA-256 verification, traversal, symlink, duplicate, size cap)
+ *   - Real SQLite + createHost HTTP roundtrip, owner isolation, and unauthenticated 401 fail-closed
+ */
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const root = new URL('..', import.meta.url).pathname;
+
+function sha256(content) {
+  return createHash('sha256').update(content).digest('hex');
+}
+
+const modsDomain = await import(pathToFileURL(join(root, 'src/domains/mods/index.ts')).href);
+const modsHost = await import(pathToFileURL(join(root, 'server/src/modules/mods/index.ts')).href);
+const persistence = await import(pathToFileURL(join(root, 'server/src/persistence/index.ts')).href);
+const hostMod = await import(pathToFileURL(join(root, 'server/src/bootstrap/create-host.ts')).href);
+
+const dummyHash = 'a'.repeat(64);
+const baseManifest = {
+  schemaVersion: 1,
+  id: 'stmod.test.rules-pack',
+  name: 'Test Regelpaket',
+  kind: 'rules',
+  version: '1.2.3',
+  sagatreeApi: '^1.0.0',
+  author: 'SagaTree Test',
+  license: 'CC0-1.0',
+  provenance: 'original',
+  description: 'Ein kleines Regel-Testpaket.',
+  dependencies: [],
+  entrypoints: { rules: 'rules.json' },
+  sha256: dummyHash,
+};
+
+// 1. Pure domain manifest validation
+for (const kind of ['look', 'rules', 'assets', 'bundle']) {
+  const res = modsDomain.validateModManifestV1({
+    ...baseManifest,
+    id: `stmod.test.${kind}`,
+    kind,
+    entrypoints:
+      kind === 'look'
+        ? { look: 'look.json' }
+        : kind === 'rules'
+          ? { rules: 'rules.json' }
+          : kind === 'assets'
+            ? { assets: ['assets/cloak.glb'] }
+            : { look: 'look.json', rules: 'rules.json' },
+  });
+  assert.equal(res.ok, true, `kind=${kind} must validate in schema mode`);
+}
+
+// Phase 1 import gate allows look & rules, rejects assets & bundle cleanly
+assert.equal(
+  modsDomain.validateModManifestV1(baseManifest, { forPhase1Import: true }).ok,
+  true,
+  'rules allowed for Phase 1 import',
+);
+assert.equal(
+  modsDomain.validateModManifestV1(
+    { ...baseManifest, kind: 'assets', entrypoints: { assets: ['assets/a.glb'] } },
+    { forPhase1Import: true },
+  ).ok,
+  false,
+  'assets deferred for Phase 1 import',
+);
+
+// 2. Fail-closed extension & script entrypoint checks
+const extRes = modsDomain.validateModManifestV1({
+  ...baseManifest,
+  kind: 'extension',
+  entrypoints: { script: 'index.js' },
+});
+assert.equal(extRes.ok, false, 'extension must fail closed');
+assert.ok(extRes.issues.some((i) => i.code === 'extension-disabled-phase1'));
+assert.ok(extRes.issues.some((i) => i.code === 'script-entrypoint-disabled-phase1'));
+
+const scriptOnLook = modsDomain.validateModManifestV1({
+  ...baseManifest,
+  kind: 'look',
+  entrypoints: { look: 'look.json', script: 'sneaky.js' },
+});
+assert.equal(scriptOnLook.ok, false, 'script entrypoint on look must fail closed');
+assert.ok(scriptOnLook.issues.some((i) => i.code === 'script-entrypoint-disabled-phase1'));
+
+// 3. Path traversal & invalid field checks
+for (const unsafe of [
+  '../evil.json',
+  'a/../../evil.json',
+  '/etc/passwd',
+  'C:\\evil.json',
+  'dir\\file.json',
+  'a/./b.json',
+  'https://evil.test/x.json',
+  'bad\u0000name.json',
+  'trailing/',
+]) {
+  assert.equal(modsDomain.isSafeModRelativePath(unsafe), false, `must reject unsafe path: ${unsafe}`);
+}
+assert.equal(modsDomain.isSafeModRelativePath('rules/core.json'), true);
+assert.equal(modsDomain.isValidSemver('1.0.0'), true);
+assert.equal(modsDomain.isValidSemver('v1.0'), false);
+assert.equal(modsDomain.isValidModId('Bad Upper'), false);
+
+// 4. Lossless LookProfile (`LK-*`) adapter
+const sampleLook = {
+  profile: {
+    id: 'look-profile-123',
+    publicId: 'LK-ABC12',
+    currentVersion: 3,
+    ownerScope: 'system',
+    ownerId: null,
+  },
+  status: 'active',
+  current: {
+    profileId: 'look-profile-123',
+    version: 3,
+    source: 'manual',
+    displayName: 'Dornell Nebel',
+    references: [],
+    capabilities: ['character', 'lighting'],
+    executionModes: ['realtime'],
+    createdAtIso: '2026-12-30T00:00:00.000Z',
+  },
+};
+const adaptedManifest = modsDomain.adaptLookProfileToModManifest(sampleLook);
+assert.equal(adaptedManifest.kind, 'look');
+assert.equal(adaptedManifest.provenance, 'converted-look');
+assert.equal(adaptedManifest.version, '3.0.0');
+assert.equal(
+  modsDomain.validateModManifestV1(adaptedManifest, { forPhase1Import: true }).ok,
+  true,
+  'adapted LookProfile manifest must validate cleanly',
+);
+const adaptedItem = modsDomain.adaptLookProfileToLibraryMod(sampleLook);
+assert.equal(adaptedItem.publicId, 'LK-ABC12');
+assert.equal(adaptedItem.source, 'look-profile');
+assert.equal(adaptedItem.enabled, true);
+
+// 5. Archive parser security checks
+const rulesJson = JSON.stringify({ rules: [{ id: 'r1', label: 'Nachtkampf' }] });
+const validZip = modsHost.buildStmodZipBuffer({
+  'manifest.json': JSON.stringify({
+    ...baseManifest,
+    fileHashes: { 'rules.json': sha256(rulesJson) },
+  }),
+  'rules.json': rulesJson,
+});
+const parsedValid = modsHost.parseAndValidateStmodBytes(validZip, { forPhase1Import: true });
+assert.equal(parsedValid.ok, true, 'valid .stmod ZIP must pass');
+
+const traversalZip = modsHost.buildStmodZipBuffer({
+  'manifest.json': JSON.stringify(baseManifest),
+  'rules.json': rulesJson,
+  '../escape.txt': 'evil',
+});
+const parsedTraversal = modsHost.parseAndValidateStmodBytes(traversalZip, { forPhase1Import: true });
+assert.equal(parsedTraversal.ok, false, 'ZIP with ../ traversal must fail closed');
+assert.ok(parsedTraversal.preview.issues.some((i) => i.code === 'unsafe-path'));
+
+const badHashZip = modsHost.buildStmodZipBuffer({
+  'manifest.json': JSON.stringify({
+    ...baseManifest,
+    fileHashes: { 'rules.json': '0'.repeat(64) },
+  }),
+  'rules.json': rulesJson,
+});
+const parsedBadHash = modsHost.parseAndValidateStmodBytes(badHashZip, { forPhase1Import: true });
+assert.equal(parsedBadHash.ok, false, 'ZIP with SHA-256 mismatch must fail closed');
+assert.ok(parsedBadHash.preview.issues.some((i) => i.code === 'file-hash-mismatch'));
+
+const extZip = modsHost.buildStmodZipBuffer({
+  'manifest.json': JSON.stringify({
+    ...baseManifest,
+    kind: 'extension',
+    entrypoints: { script: 'main.js' },
+  }),
+  'main.js': 'console.log(1)',
+});
+const parsedExt = modsHost.parseAndValidateStmodBytes(extZip, { forPhase1Import: true });
+assert.equal(parsedExt.ok, false, 'extension ZIP must fail closed');
+assert.ok(parsedExt.preview.issues.some((i) => i.code === 'extension-disabled-phase1'));
+
+const oversize = new Uint8Array(modsDomain.STMOD_MAX_ARCHIVE_BYTES + 1);
+const parsedOversize = modsHost.parseAndValidateStmodBytes(oversize, { forPhase1Import: true });
+assert.equal(parsedOversize.ok, false, 'oversized archive must fail closed');
+assert.ok(parsedOversize.preview.issues.some((i) => i.code === 'archive-too-large'));
+
+// 6. Real SQLite persistence + owner isolation + createHost HTTP roundtrip
+const work = mkdtempSync(join(tmpdir(), 'stmod-test-'));
+const dataDir = join(work, 'data');
+mkdirSync(dataDir, { recursive: true });
+try {
+  assert.equal(persistence.TABLE_OWNERSHIP.installed_mods, 'mods');
+  assert.equal(persistence.TABLE_OWNERSHIP.mod_saga_activations, 'mods');
+
+  const boot = persistence.bootstrapHostPersistence({
+    dataDir,
+    migrationsDir: join(root, 'server/migrations'),
+  });
+  assert.equal(boot.ok, true, boot.ok ? '' : boot.error);
+
+  const owner = { kind: 'remote-account', actorId: 'owner-1', sessionId: 's1', email: null };
+  const stranger = { kind: 'remote-account', actorId: 'stranger-2', sessionId: 's2', email: null };
+  const modsPorts = modsHost.createModsPorts({
+    db: boot.db,
+    authorize: (_op, actor) => ({
+      allow: actor.actorId === 'owner-1',
+      reason: actor.actorId === 'owner-1' ? 'owner' : 'denied',
+    }),
+  });
+
+  const imported = modsPorts.importPackage(owner, validZip);
+  assert.equal(imported.ok, true, 'owner importPackage must succeed');
+  const modId = imported.value.id;
+
+  const ownerList = modsPorts.listMods(owner);
+  assert.equal(ownerList.ok && ownerList.value.length === 1, true);
+  const strangerList = modsPorts.listMods(stranger);
+  assert.equal(strangerList.ok && strangerList.value.length === 0, true, 'owner isolation on list');
+
+  assert.equal(modsPorts.setModEnabled(stranger, modId, false).error, 'not-authorized');
+  assert.equal(modsPorts.deleteMod(stranger, modId).error, 'not-authorized');
+  assert.equal(
+    modsPorts.setSagaModActivation(stranger, 'saga-1', modId, true).error,
+    'not-authorized',
+  );
+
+  const toggled = modsPorts.setModEnabled(owner, modId, false);
+  assert.equal(toggled.ok && toggled.value.enabled === false && toggled.value.status === 'disabled', true);
+
+  const activated = modsPorts.setSagaModActivation(owner, 'saga-1', modId, true);
+  assert.equal(activated.ok && activated.value.enabled === true, true);
+  const sagaList = modsPorts.listSagaActivations(owner, 'saga-1');
+  assert.equal(sagaList.ok && sagaList.value.length === 1, true);
+
+  const extRejected = modsPorts.importPackage(owner, extZip);
+  assert.equal(extRejected.ok, false);
+  assert.equal(extRejected.error, 'validation-failed');
+
+  assert.equal(modsPorts.deleteMod(owner, modId).ok, true);
+  boot.db.close();
+
+  // Live createHost HTTP check (solo loopback)
+  const port = await new Promise((resolve, reject) => {
+    const srv = createServer();
+    srv.listen(0, '127.0.0.1', () => {
+      const addr = srv.address();
+      srv.close(() => resolve(typeof addr === 'object' && addr ? addr.port : 0));
+    });
+    srv.on('error', reject);
+  });
+  const hostDataDir = join(work, 'host-data');
+  mkdirSync(hostDataDir, { recursive: true });
+  const host = hostMod.createHost({
+    SAGATREE_DATA_DIR: hostDataDir,
+    SAGATREE_HOST_MODE: 'solo',
+    SAGATREE_PORT: String(port),
+    SAGATREE_HOST: '127.0.0.1',
+  });
+  assert.ok(!('error' in host), 'createHost must succeed');
+  await host.start();
+  try {
+    const base = `http://127.0.0.1:${port}`;
+    const list0 = await fetch(`${base}/api/v1/mods`);
+    assert.equal(list0.status, 200, 'GET /api/v1/mods solo loopback');
+    assert.equal((await list0.json()).mods.length, 0);
+
+    const valExt = await fetch(`${base}/api/v1/mods/validate`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/octet-stream' },
+      body: extZip,
+    });
+    assert.equal(valExt.status, 200);
+    assert.equal((await valExt.json()).preview.ok, false, 'extension preview must fail closed');
+
+    const impExt = await fetch(`${base}/api/v1/mods/import`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/octet-stream' },
+      body: extZip,
+    });
+    assert.equal(impExt.status, 422, 'extension import must return 422');
+
+    const impOk = await fetch(`${base}/api/v1/mods/import`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/octet-stream' },
+      body: validZip,
+    });
+    assert.equal(impOk.status, 201, 'valid ZIP import must return 201');
+    const createdModId = (await impOk.json()).mod.id;
+
+    const patchRes = await fetch(`${base}/api/v1/mods/${encodeURIComponent(createdModId)}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ enabled: false }),
+    });
+    assert.equal(patchRes.status, 200);
+    assert.equal((await patchRes.json()).mod.enabled, false);
+
+    const delRes = await fetch(`${base}/api/v1/mods/${encodeURIComponent(createdModId)}`, {
+      method: 'DELETE',
+    });
+    assert.equal(delRes.status, 200);
+  } finally {
+    await host.stop();
+  }
+} finally {
+  rmSync(work, { recursive: true, force: true });
+}
+
+console.log('mods-stmod-contract.self-test: PASS');

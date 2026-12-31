@@ -81,8 +81,8 @@ section('2 · Library composes Looks slice');
       || /label:\s*['"]Looks['"]/.test(library)
       || (/id:\s*['"]looks['"]/.test(library)
         && /library\.tabs\./.test(library)
-        && /'tabs\.looks':\s*['"]Looks['"]/.test(libraryDe)),
-    'Looks tab label',
+        && /'tabs\.looks':\s*['"]Mods['"]/.test(libraryDe)),
+    'Mods tab label (formerly Looks)',
   );
   check(/canMutateLooks/.test(library), 'Library exposes canMutateLooks gate');
   check(/onNavigateToLookCreate/.test(library), 'Library receives look create nav');
@@ -126,8 +126,8 @@ section('5 · UI contract / read-only gating');
   const card = read('src/app/library/looks/LookLibraryCard.tsx');
   const browserDe = withDe(browser);
   check(/Look erstellen/.test(browserDe), 'primary CTA copy');
-  check(/Looks suchen/.test(browserDe), 'search placeholder/label');
-  check(/Noch keine Looks/.test(browserDe), 'empty copy');
+  check(/Mods suchen/.test(browserDe), 'search placeholder/label');
+  check(/Noch keine Mods/.test(browserDe), 'empty copy');
   check(/data-look-library-browser/.test(browser), 'browser data hook');
   check(/data-look-library-search/.test(browser), 'search data hook');
   check(/data-look-library-loading/.test(browser), 'loading data hook');

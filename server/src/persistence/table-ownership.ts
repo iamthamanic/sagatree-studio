@@ -19,7 +19,8 @@ export type HostModuleId =
   | 'rulesets'
   | 'ai'
   | 'user-profile'
-  | 'lorekeeper';
+  | 'lorekeeper'
+  | 'mods';
 
 /** Every persisted table in the approved bootstrap catalog maps to exactly one module. */
 export const TABLE_OWNERSHIP: Readonly<Record<string, HostModuleId>> = Object.freeze({
@@ -92,6 +93,8 @@ export const TABLE_OWNERSHIP: Readonly<Record<string, HostModuleId>> = Object.fr
   lore_ai_proposals: 'lorekeeper',
   auth_ip_rate_limits: 'identity',
   auth_account_lockouts: 'identity',
+  installed_mods: 'mods',
+  mod_saga_activations: 'mods',
 });
 
 export function owningModuleForTable(table: string): HostModuleId | null {

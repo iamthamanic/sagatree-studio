@@ -2,6 +2,11 @@
 
 Append-only chronological record. Tags: `ingest`, `decision`, `fix`, `lint`.
 
+## [2026-12-31] feat | Unified `.stmod` mod format & `Looks → Mods` (Issue #1550 Phase 1)
+- Updated: `src/domains/mods/*`, `src/infrastructure/mods/*`, `server/migrations/0046_mods_registry.sql`, `server/src/persistence/table-ownership.ts`, `server/src/modules/mods/*`, `server/src/api/mods-routes.ts`, `server/src/{api/create-app,http/route-registry,http/route-security-policy,bootstrap/create-host,bootstrap/create-host-lifecycle}.ts`, `src/app/shell/routing/library-routes.ts`, `src/app/library/looks/*`, `src/lib/i18n/locales/{de,en}/{library,libraryItems}.ts`, `scripts/{mods-stmod-contract.self-test,look-library-check,test-gate}.mjs`, `e2e/mods-library.spec.ts`
+- Source: branch `feat/mods-platform-phase1-stmod-1550` (`#1550`)
+- Note: Added pure `SagaTreeModManifestV1` schema with strict path-traversal/size/SHA-256 checks and fail-closed Phase 1 `extension` rejection, lossless `LookProfile` (`LK-*`) adapter, zero-dependency Node `zlib` `.stmod` ZIP/JSON archive parser, owner-scoped SQLite `mods` host module (`installed_mods`, `mod_saga_activations`) with 7 policy-covered HTTP routes, and renamed Bibliothek `Looks → Mods` (`/library/mods`, legacy `/library/looks` alias preserved) with filter pills, Phase-3 sandbox notice, compact mod cards, and live `.stmod` import preview dialog.
+
 ## [2026-12-31] feat | Local Host structured error logs, request-ID & read-only CLI (#1558)
 - Updated: `server/src/http/host-error-logger.ts`, `server/src/bootstrap/{main,create-host-lifecycle,create-host}.ts`, `server/src/api/create-app.ts`, `server/src/http/route-registry.ts`, `scripts/{read-host-logs,test-gate}.mjs`, `server/src/__tests__/host-error-logs.test.ts`, `package.json`, `docs/wiki/pitfalls/ci-and-testing.md`
 - Source: branch `feat/host-structured-error-logs-1558-v2` (`#1558`)

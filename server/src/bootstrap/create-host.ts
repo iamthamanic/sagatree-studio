@@ -90,6 +90,7 @@ import {
   createLorekeeperPortsStub,
   type LorekeeperPorts,
 } from '../modules/lorekeeper/index.ts';
+import { createModsPorts, createModsPortsStub, type ModsPorts } from '../modules/mods/index.ts';
 import {
   createSessionInfraPorts,
   type SessionInfraPorts,
@@ -428,6 +429,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
     const lorekeeper: LorekeeperPorts = db
       ? createLorekeeperPorts({ db, project, world })
       : createLorekeeperPortsStub();
+    const mods: ModsPorts = db ? createModsPorts({ db, authorize: permissions.authorize }) : createModsPortsStub();
     const saga: SagaPorts = db
       ? createSagaPorts({
           db,
@@ -669,6 +671,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       rulesets,
       userProfile,
       lorekeeper,
+      mods,
       rateLimitStore: createAuthRateLimitStore({ db }),
       errorLogger,
     });
@@ -688,6 +691,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       inventory,
       marketplace,
       lorekeeper,
+      mods,
       sessionInfra: sessionInfraPorts,
       npcCreature,
       userProfile,
