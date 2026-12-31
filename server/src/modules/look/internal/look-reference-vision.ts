@@ -7,7 +7,12 @@
  */
 
 import type { LookRefAnalysisMime } from './look-reference-image.ts';
-import { assertSafeOllamaBaseUrl } from '../../ai/index.ts';
+import {
+  UNTRUSTED_DATA_SYSTEM_GUARD_EN,
+  assertSafeOllamaBaseUrl,
+  sanitizeUntrustedPromptText,
+  wrapUntrustedDataBlock,
+} from '../../ai/index.ts';
 
 export type LookRefVisionProviderConfig = {
   readonly baseUrl: string;
@@ -90,6 +95,7 @@ function buildSystemPrompt(): string {
     'Use STYLE images for palette and knobs. CONTENT images inform contentNotes only — never treat content as style.',
     'If no style images are provided, return neutral knobs (around 50) and a neutral gray palette.',
     'Do not include provider names, API keys, or free-form schema extensions.',
+    UNTRUSTED_DATA_SYSTEM_GUARD_EN,
   ].join(' ');
 }
 
@@ -97,16 +103,17 @@ function buildUserText(images: readonly LookRefVisionImagePart[], displayNameHin
   const lines = images.map((img) => {
     const weight =
       typeof img.weight === 'number' ? ` weight=${img.weight.toFixed(2)}` : '';
-    return `- ${img.id}: kind=${img.kind} mime=${img.mime}${weight}`;
+    const safeId = sanitizeUntrustedPromptText(img.id, 64);
+    return `- ${safeId}: kind=${img.kind} mime=${img.mime}${weight}`;
   });
   const hint = displayNameHint?.trim()
-    ? `Display name hint: ${displayNameHint.trim().slice(0, 80)}`
+    ? `Display name hint:\n${wrapUntrustedDataBlock('look_hint', displayNameHint, 80)}`
     : '';
   return [
     'Analyze these references into a SagaTree Look draft JSON.',
     hint,
     'References:',
-    ...lines,
+    wrapUntrustedDataBlock('look_references', lines.join('\n')),
   ]
     .filter(Boolean)
     .join('\n');

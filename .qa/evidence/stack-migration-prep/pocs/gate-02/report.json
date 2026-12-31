@@ -575,7 +575,7 @@
     },
     {
       "path": "scripts/stack-migration-pocs/gate-02-03/README.md",
-      "sha256": "e4eee8395dfb58b10e9ea976f97e7cb7938c1660b3048b87e137d8698b91803c"
+      "sha256": "9059f99caefb64c97e25037bef10d35657213756518f755db47516dd6248b518"
     },
     {
       "path": ".qa/design/gates/GATE-02-better-auth-colyseus.md",

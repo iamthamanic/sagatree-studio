@@ -31,6 +31,7 @@ export {
   type RouteSecurityPolicy,
 } from './route-security-policy.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { AuthRateLimitStore } from '../auth/index.ts';
 import { isTrustProxyEnabled } from './request-security.ts';
 import { getRequestListener } from '@hono/node-server';
 import type { createHealthUseCase } from '../application/health/index.ts';
@@ -152,6 +153,8 @@ export type RouteRegistryDeps = {
   readonly rulesets?: RulesetPorts | null;
   readonly userProfile?: UserProfilePorts | null;
   readonly lorekeeper?: import('../modules/lorekeeper/index.ts').LorekeeperPorts | null;
+  /** Persistent SQLite rate-limit store reused by HTTP routes (#1546). */
+  readonly rateLimitStore?: AuthRateLimitStore | null;
 };
 
 function applySecurityHeaders(res: ServerResponse, options: { readonly hsts: boolean; readonly noStore?: boolean }): void {
@@ -256,6 +259,7 @@ export function createRouteHandler(deps: RouteRegistryDeps) {
     rulesets: deps.rulesets,
     userProfile: deps.userProfile,
     lorekeeper: deps.lorekeeper,
+    rateLimitStore: deps.rateLimitStore,
   });
   const honoListener = getRequestListener(app.fetch, { overrideGlobalObjects: false });
 

@@ -7,7 +7,7 @@
  */
 
 /** CUT-14: public host route activation authorized with validated policies + tests. */
-import { assertSafeOllamaBaseUrl } from '../../ai/index.ts';
+import { UNTRUSTED_DATA_SYSTEM_GUARD_DE, assertSafeOllamaBaseUrl, sanitizeUntrustedPromptText, wrapUntrustedDataBlock } from '../../ai/index.ts';
 
 export const SESSION_RECAP_PUBLIC_ACTIVATION_AUTHORIZED = true as const;
 
@@ -563,20 +563,16 @@ export function buildSessionRecapPrompt(input: {
   highlightLines: readonly SessionRecapPromptLine[];
 }): SessionRecapPrompt {
   const safe = filterSpoilerSafeHighlightLines(input.highlightLines).slice(0, 20);
-  const saga = (input.sagaTitle ?? '').trim() || 'Saga';
-  const session = input.sessionName.trim() || 'Episode';
-  const events =
-    safe.length === 0
-      ? '- (Keine freigegebenen Ereignisse — schreibe eine kurze neutrale Episodennotiz.)'
-      : safe.map((l) => `- [${l.kind}] ${l.summary.trim()}`).join('\n');
+  const saga = sanitizeUntrustedPromptText((input.sagaTitle ?? '').trim() || 'Saga', 160);
+  const session = sanitizeUntrustedPromptText(input.sessionName.trim() || 'Episode', 160);
+  const events = safe.length === 0
+    ? '- (Keine freigegebenen Ereignisse — schreibe eine kurze neutrale Episodennotiz.)'
+    : safe.map((l) => `- [${sanitizeUntrustedPromptText(l.kind, 40)}] ${sanitizeUntrustedPromptText(l.summary, 400)}`).join('\n');
 
   return {
     version: SESSION_RECAP_PROMPT_VERSION,
-    system:
-      'Du bist Spielleiter-Assistent für ein Pen&Paper. Schreibe auf Deutsch eine kurze Episoden-Zusammenfassung (max. 180 Wörter) für Spieler. ' +
-      'Nur aus den gelieferten freigegebenen Ereignissen. Keine Spoiler, keine GM-Geheimnisse, keine Erfindung neuer Plot-Twists. ' +
-      'Ton: atmosphärisch, klar, ohne Meta (kein „als KI“).',
-    user: `Saga: ${saga}\nEpisode: ${session}\n\nFreigegebene Ereignisse:\n${events}\n\nSchreibe die Zusammenfassung als Fließtext.`,
+    system: 'Du bist Spielleiter-Assistent für ein Pen&Paper. Schreibe auf Deutsch eine kurze Episoden-Zusammenfassung (max. 180 Wörter) für Spieler. Nur aus den gelieferten freigegebenen Ereignissen. Keine Spoiler, keine GM-Geheimnisse, keine Erfindung neuer Plot-Twists. Ton: atmosphärisch, klar, ohne Meta (kein „als KI“). ' + UNTRUSTED_DATA_SYSTEM_GUARD_DE,
+    user: `Saga:\n${wrapUntrustedDataBlock('saga_title', saga, 160)}\nEpisode:\n${wrapUntrustedDataBlock('session_name', session, 160)}\n\nFreigegebene Ereignisse:\n${wrapUntrustedDataBlock('session_events', events)}\n\nSchreibe die Zusammenfassung als Fließtext.`,
     eventCount: safe.length,
   };
 }
