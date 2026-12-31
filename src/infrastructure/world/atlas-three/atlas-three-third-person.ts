@@ -39,6 +39,7 @@ export type AtlasThreeThirdPersonSnapshot = {
 export class AtlasThreeThirdPersonController {
   private readonly scene: THREE.Scene;
   private readonly onDirty?: () => void;
+  private readonly softwareWebGl: boolean;
   private actor: SolavisThirdPersonActor | null = null;
   private state: ThirdPersonWalkState | null = null;
   private active = false;
@@ -48,9 +49,10 @@ export class AtlasThreeThirdPersonController {
   private readonly chaseCamEye = new THREE.Vector3();
   private disposed = false;
 
-  constructor(scene: THREE.Scene, onDirty?: () => void) {
+  constructor(scene: THREE.Scene, onDirty?: () => void, softwareWebGl = false) {
     this.scene = scene;
     this.onDirty = onDirty;
+    this.softwareWebGl = softwareWebGl;
   }
 
   hasActiveInput(): boolean {
@@ -126,7 +128,20 @@ export class AtlasThreeThirdPersonController {
     this.input = { forward: 0, right: 0, sprint: false };
 
     if (!this.actor) {
-      this.actor = new SolavisThirdPersonActor({ actorHeightScale: 0.42, onLoaded: this.onDirty });
+      const stripActorShadows = (): void => {
+        if (!this.softwareWebGl || !this.actor) return;
+        this.actor.group.traverse((obj) => {
+          if (obj instanceof THREE.Mesh) obj.castShadow = false;
+        });
+      };
+      this.actor = new SolavisThirdPersonActor({
+        actorHeightScale: 0.42,
+        onLoaded: () => {
+          stripActorShadows();
+          this.onDirty?.();
+        },
+      });
+      stripActorShadows();
       this.scene.add(this.actor.group);
     }
     this.actor.group.visible = true;

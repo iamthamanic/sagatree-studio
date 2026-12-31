@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `6768b1d41226e88d8ab73d2159fde4bfd22749ed54382d197a69945c1bf7fa9b`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `04c8f79bfd3035f3e1a67156f065ca8f3683cd71be7d51e75a9cf92545215a30`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -14289,7 +14289,6 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
         return;
       }
       ctx.renderDirty = false;
-      ctx.lastIdleRenderMs = now;
 
       if (tpActive) {
         const col = ctx.terraCona?.getActiveCityCollisionData() ?? {
@@ -14396,6 +14395,8 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
         }
       }
       ctx.lastRenderAtMs = now;
+      ctx.lastIdleRenderMs =
+        typeof performance !== 'undefined' ? Math.max(now, performance.now()) : now;
       ctx.emitProjectedPins(w, h);
 }
 ```
@@ -17260,7 +17261,7 @@ export class AtlasThreeRuntime {
     this.fx = new AtlasThreeRuntimeFx(this.renderer, this.scene, this.envRig, () => {
       this.renderDirty = true;
     });
-    this.thirdPerson = new AtlasThreeThirdPersonController(this.scene, () => { this.renderDirty = true; });
+    this.thirdPerson = new AtlasThreeThirdPersonController(this.scene, () => { this.renderDirty = true; }, this.fx.isSoftwareWebGl());
     this.sun.castShadow = true;
     this.scene.add(
       this.envRig.skyDome,
@@ -23793,6 +23794,7 @@ export type AtlasThreeThirdPersonSnapshot = {
 export class AtlasThreeThirdPersonController {
   private readonly scene: THREE.Scene;
   private readonly onDirty?: () => void;
+  private readonly softwareWebGl: boolean;
   private actor: SolavisThirdPersonActor | null = null;
   private state: ThirdPersonWalkState | null = null;
   private active = false;
@@ -23802,9 +23804,10 @@ export class AtlasThreeThirdPersonController {
   private readonly chaseCamEye = new THREE.Vector3();
   private disposed = false;
 
-  constructor(scene: THREE.Scene, onDirty?: () => void) {
+  constructor(scene: THREE.Scene, onDirty?: () => void, softwareWebGl = false) {
     this.scene = scene;
     this.onDirty = onDirty;
+    this.softwareWebGl = softwareWebGl;
   }
 
   hasActiveInput(): boolean {
@@ -23880,7 +23883,20 @@ export class AtlasThreeThirdPersonController {
     this.input = { forward: 0, right: 0, sprint: false };
 
     if (!this.actor) {
-      this.actor = new SolavisThirdPersonActor({ actorHeightScale: 0.42, onLoaded: this.onDirty });
+      const stripActorShadows = (): void => {
+        if (!this.softwareWebGl || !this.actor) return;
+        this.actor.group.traverse((obj) => {
+          if (obj instanceof THREE.Mesh) obj.castShadow = false;
+        });
+      };
+      this.actor = new SolavisThirdPersonActor({
+        actorHeightScale: 0.42,
+        onLoaded: () => {
+          stripActorShadows();
+          this.onDirty?.();
+        },
+      });
+      stripActorShadows();
       this.scene.add(this.actor.group);
     }
     this.actor.group.visible = true;
@@ -28221,14 +28237,14 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-reference-image.ts` | `1dd7572092f31656faa561c2c391a03b35350a8a3f44acee317c2044ed7dcc15` |
 | `src/infrastructure/world/atlas-three/atlas-three-road-spline-preview.ts` | `7488ddaae4d017f5e42c08765fa6a088b22bf3350d4bb688abb47f3646f7f1bb` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-fx.ts` | `fba8c122f4b4013ecdf2f16d4ccd697549c4f23273b30c16747f35904f07e94c` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts` | `4f4088a846451b1415d9825289cb9051b57c1e329075ac1353bb37ba0ea51435` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime-loop.ts` | `2af488fe170330ad35ea1ead56a372bf36b59fbbf352178a9525980a18d6cae1` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-scene-sync.ts` | `5035f6b8951863a9d1d427e3440b2634a041ec3576934b323844ac51923ce875` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-shaders.ts` | `701e7341ea10a1518e978cfe3b425eadb49681406d6d568ee0ee465b4beaf2ca` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-state.ts` | `492f4fec2918da91c4c5e915008d5e2230123a115f5b472ee9575987f94828e7` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-stats.ts` | `60239709d70ec53d1cd5b6155d768d105c8dd002b44bed46b2008f63c3a66d3b` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-terra-cona.ts` | `8058af8e9ede8c51114e7ef160106b8c39534e854b8d1e0b066c60111c1bffa8` |
 | `src/infrastructure/world/atlas-three/atlas-three-runtime-viewport.ts` | `de506b0dd112bed8767928b983924714a005b903243ac52e1dccd0843e8439b4` |
-| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `9d401d88ed87827eb38e87483d77032e8e6f48e8249445f38225d315c9d473f9` |
+| `src/infrastructure/world/atlas-three/atlas-three-runtime.ts` | `b2023cc7fa7d0ea7dfef2f8b8486ea353dacaa19194b0a2f5e1ec107e975a224` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-props.ts` | `ccef12ec8861bce8d9e040420598db55fa9f79bfa9bff9089add129676dd9254` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-scatter.ts` | `835a0ddd8b1f058bb1ce644b98c5e3439a8db447edda10c746cbf71245d4a1d8` |
 | `src/infrastructure/world/atlas-three/atlas-three-scene-surfaces.ts` | `f8bfa42e968984627fd5150845d9483a240779222c05e8d296ee5e30064b2837` |
@@ -28245,7 +28261,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-bake.ts` | `67d82e773af69bc95989500da6177c64e7826a4a7423c26879bc14c517504b1d` |
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-brush.ts` | `a5664fd76b31e075da7edef5bce92435ad31bdaac7a628d5f05361dbbfba1abe` |
 | `src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts` | `be03667aba674b02667341dd7eb1a1ab482d9601fd3d4d106b69d3fdb5368f1b` |
-| `src/infrastructure/world/atlas-three/atlas-three-third-person.ts` | `cb0fd023ebef4ce2bdbd899de22cf477a5849b9a8a87360dcff38831be09ee58` |
+| `src/infrastructure/world/atlas-three/atlas-three-third-person.ts` | `99b55e634d377ea25ba4d1e0601116baaaa820b65afd9953f94485f0203b240d` |
 | `src/infrastructure/world/atlas-three/atlas-three-tile-cache.ts` | `fd8e7399abff1b6e19ccad4f399ed7fb9739de95b4070b36d1014c5c2f506a29` |
 | `src/infrastructure/world/atlas-three/atlas-three-view-curves.ts` | `7a19fc4f985aafeb5c4495c6701be8c2b28956cf388c0709debbb565b3de5007` |
 | `src/infrastructure/world/atlas-three/atlas-three-volcano-landmark.ts` | `37de52f8d7561115a6b804d77ffa4cce99db4d40ff8332e58ac49533fcdbc730` |

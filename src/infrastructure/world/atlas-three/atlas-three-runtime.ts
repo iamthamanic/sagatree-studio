@@ -258,7 +258,7 @@ export class AtlasThreeRuntime {
     this.fx = new AtlasThreeRuntimeFx(this.renderer, this.scene, this.envRig, () => {
       this.renderDirty = true;
     });
-    this.thirdPerson = new AtlasThreeThirdPersonController(this.scene, () => { this.renderDirty = true; });
+    this.thirdPerson = new AtlasThreeThirdPersonController(this.scene, () => { this.renderDirty = true; }, this.fx.isSoftwareWebGl());
     this.sun.castShadow = true;
     this.scene.add(
       this.envRig.skyDome,

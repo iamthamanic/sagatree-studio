@@ -183,7 +183,6 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
         return;
       }
       ctx.renderDirty = false;
-      ctx.lastIdleRenderMs = now;
 
       if (tpActive) {
         const col = ctx.terraCona?.getActiveCityCollisionData() ?? {
@@ -290,5 +289,7 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
         }
       }
       ctx.lastRenderAtMs = now;
+      ctx.lastIdleRenderMs =
+        typeof performance !== 'undefined' ? Math.max(now, performance.now()) : now;
       ctx.emitProjectedPins(w, h);
 }

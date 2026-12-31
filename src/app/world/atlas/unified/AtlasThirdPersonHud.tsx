@@ -24,7 +24,7 @@ export function AtlasThirdPersonHud(props: {
       data-atlas-third-person-hud
       role="region"
       aria-label={t('editors.atlas.cameraWalk')}
-      className="pointer-events-auto absolute bottom-24 left-1/2 z-20 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-xl border border-border bg-card/95 px-2.5 py-1.5 text-foreground backdrop-blur-sm sm:bottom-20"
+      className="pointer-events-auto absolute bottom-24 left-1/2 z-20 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-xl border border-border bg-card px-2.5 py-1.5 text-foreground sm:bottom-20"
     >
       <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
         <PersonSimpleWalk className="size-4 shrink-0 text-primary" weight="regular" aria-hidden />
