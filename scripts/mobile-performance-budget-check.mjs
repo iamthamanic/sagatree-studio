@@ -106,10 +106,20 @@ function checkBuildBundleBudgets() {
   const entryChunkName = scriptMatch[1];
 
   const jsAssets = readdirSync(ASSETS_DIR).filter((name) => name.endsWith('.js'));
+  const jsAssetSources = new Map(
+    jsAssets.map((name) => [name, readFileSync(join(ASSETS_DIR, name), 'utf8')]),
+  );
   const findChunk = (regex, label) => {
     const found = jsAssets.find((name) => regex.test(name));
     assert.ok(found, `Expected chunk ${label} missing in build/assets/`);
     return found;
+  };
+
+  const findChunkByMarker = (marker, label) => {
+    for (const [name, content] of jsAssetSources.entries()) {
+      if (content.includes(marker)) return name;
+    }
+    assert.ok(false, `Expected chunk containing ${label} (${marker}) missing in build/assets/`);
   };
 
   const measureChunk = (chunkName, budget, label) => {
@@ -126,7 +136,7 @@ function checkBuildBundleBudgets() {
     console.log(
       `✓ ${label} (${chunkName}): raw ${formatKb(buf.length)} / ${formatKb(budget.maxRaw)}, gzip ${formatKb(gz)} / ${formatKb(budget.maxGzip)}`,
     );
-    return buf.toString('utf8');
+    return jsAssetSources.get(chunkName) ?? buf.toString('utf8');
   };
 
   measureChunk(entryChunkName, BUDGETS.entryIndex, 'entryIndex');
@@ -134,15 +144,29 @@ function checkBuildBundleBudgets() {
   measureChunk(threeChunk, BUDGETS.three, 'three');
   const threeVrmChunk = findChunk(/^three-vrm-[A-Za-z0-9_-]+\.js$/, 'three-vrm-*.js');
   measureChunk(threeVrmChunk, BUDGETS.threeVrm, 'threeVrm');
-  const sessionChunk = findChunk(/^session-[A-Za-z0-9_-]+\.js$/, 'session-*.js');
+  const sessionChunk = findChunkByMarker('data-session-lan-join-card', 'session');
+  assert.notEqual(sessionChunk, entryChunkName, 'session chunk must stay lazy-split from entry chunk');
   measureChunk(sessionChunk, BUDGETS.session, 'session');
 
-  const profileChunk = findChunk(/^profile-[A-Za-z0-9_-]+\.js$/, 'profile-*.js');
+  const profileChunk = findChunkByMarker('data-graphics-quality-settings', 'profile');
+  assert.notEqual(profileChunk, entryChunkName, 'profile chunk must stay lazy-split from entry chunk');
   const profileSrc = measureChunk(profileChunk, BUDGETS.profile, 'profile');
   assert.equal(/WebGLRenderer|EffectComposer|PCFSoftShadowMap/.test(profileSrc), false, 'profile chunk must not contain Three.js renderer code');
-  assert.ok(/quality-[A-Za-z0-9_-]+\.js/.test(profileSrc), 'profile chunk should consume lightweight quality-*.js');
 
-  const projectChunk = findChunk(/^project-[A-Za-z0-9_-]+\.js$/, 'project-*.js');
+  const qualityChunk = findChunkByMarker('sagatree:graphics-quality', 'graphics-quality');
+  const qualitySrc = jsAssetSources.get(qualityChunk) ?? '';
+  assert.equal(
+    /WebGLRenderer|EffectComposer|PCFSoftShadowMap/.test(qualitySrc),
+    false,
+    `graphics-quality chunk (${qualityChunk}) must not contain Three.js renderer code`,
+  );
+  assert.ok(
+    profileSrc.includes(qualityChunk) || profileSrc.includes('sagatree:graphics-quality'),
+    `profile chunk (${profileChunk}) should consume lightweight graphics-quality chunk (${qualityChunk})`,
+  );
+
+  const projectChunk = findChunkByMarker('data-saga-overview', 'project');
+  assert.notEqual(projectChunk, entryChunkName, 'project chunk must stay lazy-split from entry chunk');
   const projectSrc = measureChunk(projectChunk, BUDGETS.project, 'project');
   const projectStaticImports = [
     ...projectSrc.matchAll(/import(?:\{[^}]*\}|\*\s+as\s+\w+|\w+)?\s*(?:from)?\s*["']\.\/([^"']+\.js)["']/g),
