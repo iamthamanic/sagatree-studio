@@ -72,9 +72,9 @@ try {
   }
   console.log('✓ 231/231 modular GLBs exist and are within size budgets (CC0 <= 700 KiB, Meshy <= 3 MiB)');
 
-  // 3. All 51 outfits carry body/species morph targets + full PBR maps
+  // 3. All 39 CC0 outfits carry body/species morph targets + full PBR maps (12 CC-10 whole-body hero outfits retired in CC-11 S3)
   const outfitGlbs = walkFiles(path.join(avatarsRoot, 'wearables/outfits'), '.glb');
-  assert.equal(outfitGlbs.length, 51, `expected 51 outfit GLBs, got ${outfitGlbs.length}`);
+  assert.equal(outfitGlbs.length, 39, `expected 39 outfit GLBs, got ${outfitGlbs.length}`);
   let checkedOutfitMats = 0;
   for (const f of outfitGlbs) {
     const isMeshy = meshyPathSet.has(f);
@@ -100,8 +100,8 @@ try {
       assert.ok(mat.occlusionTexture, `${path.relative(root, f)} ${mat.name} missing occlusionTexture`);
     }
   }
-  assert.ok(checkedOutfitMats >= 85, `expected >= 85 Outfit_* PBR materials, checked ${checkedOutfitMats}`);
-  console.log(`✓ 51/51 outfit GLBs carry 53–85 shape keys & ${checkedOutfitMats} Outfit_* materials have normal+ORM+AO`);
+  assert.ok(checkedOutfitMats >= 75, `expected >= 75 Outfit_* PBR materials, checked ${checkedOutfitMats}`);
+  console.log(`✓ 39/39 outfit GLBs carry 53–85 shape keys & ${checkedOutfitMats} Outfit_* materials have normal+ORM+AO`);
 
   // 4. All 93 hair/beard/eyebrow GLBs carry normal+ORM+AO; 18 eyebrows opaque
   const hairGlbs = walkFiles(path.join(avatarsRoot, 'traits/hair'), '.glb');
@@ -225,7 +225,6 @@ try {
   const expectedOutfits = [
     'none', 'robe', 'armor', 'leather', 'noble', 'ranger-cloak', 'monk-wraps',
     'casual', 'flight-suit', 'corpo-suit', 'street-synth', 'marine-armor', 'lab-coat', 'void-cloak',
-    'mira-coat', 'oren-brigandine', 'brenna-cuirass', 'selino-diplomat',
   ];
   for (const oid of expectedOutfits) {
     const stat = mod.getStarterOutfitGearStat(oid);
@@ -253,7 +252,7 @@ try {
     /removeMountedSlot[\s\S]{0,180}slot\.layerKind === 'eyebrows'/,
     'removeMountedSlot must unmount eyebrows from creatorShaderRuntime',
   );
-  console.log('✓ STARTER_OUTFIT_GEAR_STATS (18/18 + prototype guards), eyebrow validation & unmount cleanup');
+  console.log('✓ STARTER_OUTFIT_GEAR_STATS (14/14 + prototype guards), eyebrow validation & unmount cleanup');
   console.log('PASS: cc-05c-3d-hair-eyebrows-outfits.self-test (7/7)');
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });

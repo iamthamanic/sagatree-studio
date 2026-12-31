@@ -46,9 +46,9 @@ const EXPECTED = Object.freeze([
   { id: 'core.weapon.heavy-ranged', name: 'Schwere Fernkampfwaffe', type: 'weapon', load: 2, cost: 4, stackLimit: 1, damage: 'd10+3', damageType: 'Kinetisch', equipSlots: ['mainHand', 'offHand'], twoHanded: true },
   { id: 'core.weapon.armor-piercing', name: 'Durchdringungswaffe', type: 'weapon', load: 2, cost: 4, stackLimit: 1, damage: 'd8+2', damageType: 'Kinetisch', equipSlots: ['mainHand', 'offHand'], twoHanded: true, traits: ['Durchdringung 1'] },
   // armor & shield
-  { id: 'core.armor.light', name: 'Leichte Rüstung', type: 'armor', load: 1, cost: 2, stackLimit: 1, protection: 1, equipSlots: ['body'], requirements: { minimumStrength: 1 } },
-  { id: 'core.armor.medium', name: 'Mittlere Rüstung', type: 'armor', load: 2, cost: 3, stackLimit: 1, protection: 2, equipSlots: ['body'], requirements: { minimumStrength: 2 } },
-  { id: 'core.armor.heavy', name: 'Schwere Rüstung', type: 'armor', load: 3, cost: 4, stackLimit: 1, protection: 3, equipSlots: ['body'], requirements: { minimumStrength: 4 } },
+  { id: 'core.armor.light', name: 'Leichte Rüstung', type: 'armor', load: 1, cost: 2, stackLimit: 1, protection: 1, equipSlots: ['torsoOuter'], requirements: { minimumStrength: 1 } },
+  { id: 'core.armor.medium', name: 'Mittlere Rüstung', type: 'armor', load: 2, cost: 3, stackLimit: 1, protection: 2, equipSlots: ['torsoOuter'], requirements: { minimumStrength: 2 } },
+  { id: 'core.armor.heavy', name: 'Schwere Rüstung', type: 'armor', load: 3, cost: 4, stackLimit: 1, protection: 3, equipSlots: ['torsoOuter'], requirements: { minimumStrength: 4 } },
   { id: 'core.shield.standard', name: 'Schild', type: 'shield', load: 1, cost: 2, stackLimit: 1, equipSlots: ['mainHand', 'offHand'], traits: ['+1 Verteidigung', '1 Hand'] },
   // tools
   { id: 'core.tool.medical', name: 'Medizinisches Set', type: 'tool', load: 1, cost: 2, stackLimit: 1 },
@@ -66,9 +66,9 @@ const EXPECTED = Object.freeze([
   { id: 'core.consumable.energy', name: 'Energie- / Betriebsmittel', type: 'consumable', load: 0, cost: 1, stackLimit: 5 },
   { id: 'core.consumable.general', name: 'Allgemeiner Verbrauch', type: 'consumable', load: 0, cost: 1, stackLimit: 5 },
   // containers
-  { id: 'core.container.pouch', name: 'Gürteltasche', type: 'container', load: 0, cost: 1, stackLimit: 1, containerCapacity: 2 },
-  { id: 'core.container.bag', name: 'Tasche', type: 'container', load: 1, cost: 1, stackLimit: 1, containerCapacity: 4 },
-  { id: 'core.container.backpack', name: 'Rucksack', type: 'container', load: 1, cost: 2, stackLimit: 1, containerCapacity: 6 },
+  { id: 'core.container.pouch', name: 'Gürteltasche', type: 'container', load: 0, cost: 1, stackLimit: 1, equipSlots: ['belt'], containerCapacity: 2 },
+  { id: 'core.container.bag', name: 'Tasche', type: 'container', load: 1, cost: 1, stackLimit: 1, equipSlots: ['back'], containerCapacity: 4 },
+  { id: 'core.container.backpack', name: 'Rucksack', type: 'container', load: 1, cost: 2, stackLimit: 1, equipSlots: ['back'], containerCapacity: 6 },
   { id: 'core.container.transport', name: 'Transportbehälter', type: 'container', load: 2, cost: 2, stackLimit: 1, containerCapacity: 10 },
   // misc
   { id: 'core.misc.light-source', name: 'Lichtquelle', type: 'misc', load: 0, cost: 1, stackLimit: 3 },
@@ -169,7 +169,7 @@ section('2 · Schema gegen #106-Grenzen');
     }
     if (definition.type === 'armor') {
       check([1, 2, 3].includes(definition.protection), `${definition.id}: Schutz 1–3`);
-      check(definition.equipSlots?.includes('body'), `${definition.id}: Körper-Slot`);
+      check(definition.equipSlots?.includes('torsoOuter'), `${definition.id}: Torso-Außen-Slot`);
       check([1, 2, 4].includes(definition.requirements?.minimumStrength), `${definition.id}: Mindeststärke`);
     }
     if (definition.type === 'container') {

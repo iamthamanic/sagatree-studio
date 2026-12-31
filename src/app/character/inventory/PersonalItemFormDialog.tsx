@@ -195,7 +195,11 @@ function buildDraftPayload(form: ReturnType<typeof emptyDraft>): ItemDefinitionD
   if (form.type === 'armor') {
     draft.protection = form.protection;
     draft.requirements = { minimumStrength: form.minimumStrength };
-    draft.equipSlots = ['body'];
+    draft.equipSlots = ['torsoOuter'];
+  }
+
+  if (form.type === 'clothing') {
+    draft.equipSlots = ['torsoInner'];
   }
 
   if (form.type === 'shield') {
@@ -590,7 +594,7 @@ export function PersonalItemFormDialog({
                   </Select>
                 </div>
                 <p className="text-xs text-muted-foreground sm:col-span-2">
-                  Ausrüstungsslot ist fest auf Körper (body).
+                  Ausrüstungsslot ist fest auf Rüstung / Mantel (torsoOuter).
                 </p>
               </div>
             )}

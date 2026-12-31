@@ -5187,6 +5187,14 @@ function checkCc04CharacterEffects() {
   );
   execFileSync(
     process.execPath,
+    ['scripts/cc-11-s3-13slot-equipment-posture-bridge.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+  execFileSync(
+    process.execPath,
     ['scripts/cc-10b-meshy75-brenna-selino.self-test.mjs'],
     {
       cwd: root,

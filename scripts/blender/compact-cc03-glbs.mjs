@@ -435,7 +435,8 @@ function writeProvenance(manifest) {
 - **Meshy credits used (CC-03 base pack):** \`0\` (canonical Terra Cona heroes use pre-generated Meshy-7.5 assets marked \`provenance: "meshy-generated"\`: \`${meshyHairCount}\` hair GLBs + \`${meshyModularCount}\` modular wardrobe GLBs + \`${meshyOutfitCount}\` legacy outfit GLBs)
 - **Generator script:** \`scripts/blender/prepare-cc03-textures.py\` + \`scripts/blender/build-avatar-content-pack.py\` + \`scripts/blender/fit_modular_garment.py\` + \`scripts/blender/compact-cc03-glbs.mjs\`
 - **Total assets:** \`${manifest.assets.length}\` GLBs (\`${(manifest.totalBytes / (1024 * 1024)).toFixed(2)} MiB\` / \`${manifest.totalBytes} B\` total after \`EXT_meshopt_compression\`)
-- **Dynamic Asset Counts:** \`${cc0HairCount}\` CC0-1.0 hair GLBs + \`${meshyHairCount}\` Meshy-7.5 hero hair GLBs; \`${cc0OutfitCount}\` CC0-1.0 outfit GLBs + \`${meshyOutfitCount}\` legacy Meshy-7.5 outfit GLBs; \`${meshyModularCount}\` Meshy-7.5 single-piece modular wardrobe GLBs (\`top\`, \`outerwear\`, \`gloves\`, \`bottom\`, \`boots\`) with inward-turned lining rims, conditional tuck-in shape keys, and exact \`13,872\`-vertex \`bodyHideMask\` bitsets.
+- **Dynamic Asset Counts:** \`${cc0HairCount}\` CC0-1.0 hair GLBs + \`${meshyHairCount}\` Meshy-7.5 hero hair GLBs; \`${cc0OutfitCount}\` CC0-1.0 outfit GLBs + \`${meshyOutfitCount}\` legacy Meshy-7.5 outfit GLBs; \`${meshyModularCount}\` Meshy-7.5 single-piece modular wardrobe GLBs (\`top\`, \`outerwear\`, \`gloves\`, \`belt\`, \`bottom\`, \`boots\`) with inward-turned lining rims, conditional tuck-in shape keys, and exact \`13,872\`-vertex \`bodyHideMask\` bitsets.
+- **Rigid Socket Equipment (CC-11 Slice 3 / \`fit_rigid_equipment.py\`):** 7 Meshopt-compressed \`Meshy-Generated-Commercial\` GLBs under \`public/assets/avatars/equipment/\` (\`mira-dagger.glb\`, \`oren-shortsword.glb\`, \`brenna-runehammer.glb\`, \`brenna-runegauntlet.glb\`, \`selino-amulet.glb\`, \`selino-satchel.glb\`, \`traveler-backpack.glb\`).
 - **#1429 #26 HDR Emissive Seams:** \`void-cloak\` (\`Void_Seam_HDR\`, \`4.20\`) and all 5 cyberware props (\`optic-implant\` \`4.80\`, \`jaw-plate\` \`3.65\`, \`cranial-ports\` \`4.12\`, \`hud-lens\` \`3.14\`, \`neural-lace\` \`3.80\`) ship \`KHR_materials_emissive_strength >= 3.0\` for selective HDR bloom.
 
 ## Source Packs (CC0-1.0 verified per \`.mhclo\` header)
@@ -480,6 +481,28 @@ async function main() {
   console.log(
     `Compacted ${manifest.count} GLBs: ${(before / 1048576).toFixed(2)} MB -> ${(after / 1048576).toFixed(2)} MB (max single: ${(maxSingle / 1024).toFixed(0)} KB)`,
   );
+
+  // Also compact rigid socket equipment GLBs (CC-11 Slice 3 / #1518) when present.
+  const equipDir = path.join(ROOT, 'public/assets/avatars/equipment');
+  if (fs.existsSync(equipDir)) {
+    const allowedEquipRoot = fs.realpathSync(equipDir) + path.sep;
+    const equipFiles = fs.readdirSync(equipDir).filter((f) => f.endsWith('.glb')).sort();
+    let eqBefore = 0;
+    let eqAfter = 0;
+    let compactedCount = 0;
+    for (const file of equipFiles) {
+      const real = fs.realpathSync(path.join(equipDir, file));
+      if (!real.startsWith(allowedEquipRoot) || !fs.statSync(real).isFile()) continue;
+      eqBefore += fs.statSync(real).size;
+      eqAfter += compactGlb(real);
+      compactedCount += 1;
+    }
+    if (compactedCount > 0) {
+      console.log(
+        `Compacted ${compactedCount} rigid equipment GLBs: ${(eqBefore / 1048576).toFixed(2)} MB -> ${(eqAfter / 1048576).toFixed(2)} MB`,
+      );
+    }
+  }
 }
 
 main().catch((err) => {

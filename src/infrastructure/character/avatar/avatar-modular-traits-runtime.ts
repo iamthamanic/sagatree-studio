@@ -9,7 +9,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import type { AvatarFaceTriangleStateV1, AvatarHornStyleV1, AvatarModularWardrobeV1, AvatarTraitGroupId, AvatarViewportOutfitMode, EquipmentHideRegion } from '../../../domains/character/avatar';
-import { isLegacyHornEarsTraitId, resolveFacePresetTargetWeights } from '../../../domains/character/avatar';
+import { isLegacyHornEarsTraitId, resolveEffectiveBodyMorphWeights, resolveFacePresetTargetWeights } from '../../../domains/character/avatar';
 import { applyHornStyleToSlot, attachHornPivotToClone, disposeHornClonedMaterials, prepareHornCloneMaterials } from './avatar-horn-style-runtime';
 import { applyFacePresetWeightsToMesh } from './character-studio-model-helpers';
 import { applyModularLayerRenderOrder, buildDesiredModularWardrobeItems, isModularSlotKey, reconcileWardrobeVisibilityAndMasks } from './avatar-modular-wardrobe-helpers';
@@ -792,10 +792,8 @@ export class AvatarModularTraitsRuntime {
   private applyMorphToRoot(root: THREE.Object3D, morph: MorphSnapshot, speciesId: string | null, faceTriangle?: AvatarFaceTriangleStateV1): void {
     const presetWeights = resolveFacePresetTargetWeights(faceTriangle);
     const bipolar = new Map<string, number>(); const noH = typeof morph.heightMeters === 'number' && Number.isFinite(morph.heightMeters);
-    for (const [key, value] of Object.entries(morph.body)) {
-      if (typeof value === 'number' && Number.isFinite(value)) {
-        bipolar.set(`sd_body_${key}`, key === 'height' && noH ? 0 : Math.max(-1, Math.min(1, value)));
-      }
+    for (const [key, value] of resolveEffectiveBodyMorphWeights(morph.body, speciesId)) {
+      bipolar.set(`sd_body_${key}`, key === 'height' && noH ? 0 : value);
     }
     for (const [key, value] of Object.entries(morph.face)) {
       if (typeof value === 'number' && Number.isFinite(value)) {

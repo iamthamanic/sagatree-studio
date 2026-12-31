@@ -355,7 +355,7 @@
   "supportingSourceFiles": [
     {
       "path": "src/domains/character/inventory-v2/primitives.ts",
-      "sha256": "7fd8dd5bddc63580ede1b8e0d6c89c146531ba7751128b664bf731c405343c86"
+      "sha256": "7b86d9aadbc7c89dca6633dce3ad034d6981193b0000de644a1b99942af52143"
     },
     {
       "path": "src/domains/items/definition.ts",
@@ -379,7 +379,7 @@
     },
     {
       "path": "src/domains/items/packs/core-snapshots.ts",
-      "sha256": "440e4fe239eedb982555c2e4aa82ea45ae3d687cb26e057516c1b36feccbc19e"
+      "sha256": "2d57884388dd3e79b8e181173f37ca8e29c1489b87129d6d582af3c2b4af42f4"
     },
     {
       "path": "src/domains/items/packs/fantasy-basic.ts",
@@ -1324,31 +1324,31 @@
       "name": "InventoryItemType",
       "path": "src/domains/character/inventory-v2/primitives.ts",
       "line": 31,
-      "endLine": 38,
-      "text": "export type InventoryItemType =\n  | 'weapon'\n  | 'armor'\n  | 'shield'\n  | 'tool'\n  | 'consumable'\n  | 'container'\n  | 'misc';"
+      "endLine": 39,
+      "text": "export type InventoryItemType =\n  | 'weapon'\n  | 'armor'\n  | 'clothing'\n  | 'shield'\n  | 'tool'\n  | 'consumable'\n  | 'container'\n  | 'misc';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "EquipmentSlot",
       "path": "src/domains/character/inventory-v2/primitives.ts",
-      "line": 41,
-      "endLine": 49,
-      "text": "export type EquipmentSlot =\n  | 'head'\n  | 'body'\n  | 'accessory1'\n  | 'accessory2'\n  | 'mainHand'\n  | 'offHand'\n  | 'special'\n  | 'feet';"
+      "line": 42,
+      "endLine": 55,
+      "text": "export type EquipmentSlot =\n  | 'head'\n  | 'torsoInner'\n  | 'torsoOuter'\n  | 'hands'\n  | 'belt'\n  | 'legs'\n  | 'feet'\n  | 'back'\n  | 'mainHand'\n  | 'offHand'\n  | 'accessory1'\n  | 'accessory2'\n  | 'special';"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "ItemMechanics",
       "path": "src/domains/character/inventory-v2/primitives.ts",
-      "line": 90,
-      "endLine": 95,
+      "line": 117,
+      "endLine": 122,
       "text": "export interface ItemMechanics {\n  damage?: string;\n  damageType?: string;\n  protection?: ItemProtection;\n  traits?: string[];\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "ItemRequirements",
       "path": "src/domains/character/inventory-v2/primitives.ts",
-      "line": 98,
-      "endLine": 100,
+      "line": 125,
+      "endLine": 127,
       "text": "export interface ItemRequirements {\n  minimumStrength?: MinimumStrength;\n}"
     },
     {

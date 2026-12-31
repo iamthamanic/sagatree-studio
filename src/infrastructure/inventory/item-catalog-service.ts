@@ -5,8 +5,10 @@
 import {
   createDefinitionLookup,
   getCoreItemDefinition,
+  getHeroModularItemDefinition,
   isDefinitionVisible,
   listCoreItemDefinitions,
+  listHeroModularItemDefinitions,
   parseItemDefinition,
   resolveEffectiveWorldProfileId as resolveEffectiveWorldProfileIdFromBinding,
 } from '../../domains/character/inventory-v2';
@@ -215,6 +217,8 @@ export async function loadCharacterItemCatalog(
     if (builtin) return builtin;
     const core = getCoreItemDefinition(definitionId);
     if (core) return core;
+    const heroModular = getHeroModularItemDefinition(definitionId);
+    if (heroModular) return heroModular;
     const match = records.find((record) => record.definition.id === definitionId);
     return match?.definition;
   };
@@ -230,11 +234,11 @@ export async function loadCharacterItemCatalog(
 
   const baseLookup = createDefinitionLookup(records, context);
   const lookup: ItemDefinitionLookup = (definitionId) =>
-    baseLookup(definitionId) ?? getBuiltinStandardDefinition(definitionId);
+    baseLookup(definitionId) ?? getBuiltinStandardDefinition(definitionId) ?? getHeroModularItemDefinition(definitionId);
 
   return {
     effectiveWorldProfileId,
-    addable: [...composed.definitions],
+    addable: [...composed.definitions, ...listHeroModularItemDefinitions()],
     lookup,
     records,
   };

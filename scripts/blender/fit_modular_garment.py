@@ -425,6 +425,83 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "lining_rgb": (0.08, 0.06, 0.05),
         "top_below_knee": -0.010,
     },
+    # Slice 3 (#1518): complete 20 modular garments (beltless trousers, belts/sash, Oren shirt)
+    "mira-trousers-beltless": {
+        "src": MIRA_SRC / "mira-trousers-beltless-meshy75.glb",
+        "slot": "bottom",
+        "category": "modular-bottom",
+        "label": "Lederhose ohne Gürtel (Mira)",
+        "out_rel": "wearables/modular/bottom/mira-trousers-beltless/{variant}.glb",
+        "max_tris": 9200,
+        "mat_mode": "outfit",
+        "double_sided": True,
+        "cover_underwear": True,
+        "hide_regions": ["legs"],
+        "rim_cap": True,
+        "tuck_key": "sd_tuck_boots",
+        "clearance": 0.009,
+        "lining_rgb": (0.08, 0.07, 0.07),
+        "waist_above_hips": 0.105,
+        "hem_above_ankle": 0.025,
+    },
+    "mira-belt": {
+        "src": MIRA_SRC / "mira-belt-meshy75.glb",
+        "slot": "belt",
+        "category": "modular-belt",
+        "label": "Leder-Gürtel (Mira)",
+        "out_rel": "wearables/modular/belt/mira-belt/{variant}.glb",
+        "max_tris": 6200,
+        "mat_mode": "outfit",
+        "double_sided": True,
+        "cover_underwear": False,
+        "hide_regions": [],
+        "rim_cap": False,
+        "clearance": 0.011,
+        "belt_height_above_hips": 0.075,
+        "belt_band_frac": (0.0, 1.0),
+        "belt_target_height": 0.044,
+        "belt_pad": 0.022,
+    },
+    "oren-shirt": {
+        "src": PARTY_SRC / "oren-shirt-meshy75.glb",
+        "slot": "top",
+        "category": "modular-top",
+        "label": "Leinenhemd (Oren)",
+        "out_rel": "wearables/modular/top/oren-shirt/{variant}.glb",
+        "max_tris": 8200,
+        "mat_mode": "outfit",
+        "double_sided": True,
+        "cover_underwear": True,
+        "hide_regions": ["torso"],
+        "rim_cap": True,
+        "has_sleeves": True,
+        "sleeve_align_to_hand": True,
+        "sleeve_len_mult": 0.90,
+        "tuck_key": "sd_tuck_outerwear",
+        "tuck_sleeves": True,
+        "clearance": 0.005,
+        "lining_rgb": (0.14, 0.14, 0.16),
+        "top_neck_offset": 0.012,
+        "bottom_hip_offset": -0.025,
+    },
+    "selino-sash": {
+        "src": PARTY_SRC / "selino-sash-meshy75.glb",
+        "slot": "belt",
+        "category": "modular-belt",
+        "label": "Olivgrüne Schärpe (Selino)",
+        "out_rel": "wearables/modular/belt/selino-sash/{variant}.glb",
+        "max_tris": 7200,
+        "mat_mode": "outfit",
+        "double_sided": True,
+        "cover_underwear": False,
+        "hide_regions": [],
+        "rim_cap": False,
+        "clearance": 0.018,
+        "belt_height_above_hips": 0.080,
+        "belt_band_frac": (0.68, 1.0),
+        "belt_target_height": 0.115,
+        "belt_pad": 0.044,
+    },
 }
 
 MORPH_TRANSFER_PREFIXES = (
@@ -1133,6 +1210,55 @@ def align_outerwear(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, 
     push_outside_body(obj, bvh, min_clearance=cfg.get("clearance", 0.013))
 
 
+def align_belt(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, body_pts: np.ndarray, cfg: Dict) -> None:
+    """Wrap belt/sash around waist/hip ring measured from torso/pelvis core (excluding arms)."""
+    hips = bone_pos(rig, "hips")
+    ul_l = bone_pos(rig, "leftUpperLeg")
+    z_center = hips.z + float(cfg.get("belt_height_above_hips", 0.075))
+    target_band_h = float(cfg.get("belt_target_height", 0.05))
+    pad = float(cfg.get("belt_pad", 0.036))
+
+    waist_pts = body_pts[
+        (body_pts[:, 2] >= z_center - 0.045)
+        & (body_pts[:, 2] <= z_center + 0.045)
+        & (np.abs(body_pts[:, 0]) < max(0.14, abs(ul_l.x) * 2.05))
+    ]
+    if len(waist_pts) < 20:
+        waist_pts = body_pts[np.abs(body_pts[:, 0]) < 0.22]
+    t_w = float(waist_pts[:, 0].max() - waist_pts[:, 0].min()) + pad
+    t_y_min, t_y_max = float(waist_pts[:, 1].min()), float(waist_pts[:, 1].max())
+    t_d = (t_y_max - t_y_min) + pad
+    t_yc = 0.5 * (t_y_min + t_y_max)
+
+    co = np.array([v.co[:] for v in obj.data.vertices], dtype=np.float32)
+    z_min, z_max = float(co[:, 2].min()), float(co[:, 2].max())
+    z_span = max(1e-4, z_max - z_min)
+    lo_f, hi_f = cfg.get("belt_band_frac", (0.0, 1.0))
+    band_lo = z_min + float(lo_f) * z_span
+    band_hi = z_min + float(hi_f) * z_span
+    band_mask = (co[:, 2] >= band_lo) & (co[:, 2] <= band_hi)
+    band_pts = co[band_mask] if band_mask.sum() >= 20 else co
+
+    bx_c = 0.5 * float(band_pts[:, 0].min() + band_pts[:, 0].max())
+    by_c = 0.5 * float(band_pts[:, 1].min() + band_pts[:, 1].max())
+    bz_c = 0.5 * float(band_pts[:, 2].min() + band_pts[:, 2].max())
+    bw = max(1e-4, float(band_pts[:, 0].max() - band_pts[:, 0].min()))
+    bd = max(1e-4, float(band_pts[:, 1].max() - band_pts[:, 1].min()))
+    bh = max(1e-4, float(band_pts[:, 2].max() - band_pts[:, 2].min()))
+
+    sx = t_w / bw
+    sy = t_d / bd
+    sz = max(min(sx, sy) * 0.72, min(max(sx, sy) * 1.25, target_band_h / bh))
+    co[:, 0] = (co[:, 0] - bx_c) * sx
+    co[:, 1] = (co[:, 1] - by_c) * sy + t_yc
+    co[:, 2] = (co[:, 2] - bz_c) * sz + z_center
+
+    for i, v in enumerate(obj.data.vertices):
+        v.co = Vector((float(co[i, 0]), float(co[i, 1]), float(co[i, 2])))
+    obj.data.update()
+    push_outside_body(obj, bvh, min_clearance=float(cfg.get("clearance", 0.016)))
+
+
 def align_trousers(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, body_pts: np.ndarray, cfg: Dict) -> None:
     hips = bone_pos(rig, "hips")
     ul_l = bone_pos(rig, "leftUpperLeg")
@@ -1484,6 +1610,8 @@ def transfer_weights_and_morphs(
             allowed_substrings = ("UpperLeg", "LowerLeg", "Foot", "Toes")
         elif slot == "bottom":
             allowed_substrings = ("hips", "spine", "UpperLeg", "LowerLeg", "Foot")
+        elif slot == "belt":
+            allowed_substrings = ("hips", "spine", "UpperLeg")
         elif slot == "gloves":
             allowed_substrings = ("LowerArm", "Hand", "Thumb", "Index", "Middle", "Ring", "Little")
         elif slot == "top":
@@ -1638,7 +1766,7 @@ def compute_slot_body_hide_mask(
     cfg: Dict,
 ) -> Optional[Dict]:
     slot = cfg["slot"]
-    if slot == "hair":
+    if slot in ("hair", "belt"):
         return None
     n = len(vrm_skin_pos)
     bm = bmesh.new()
@@ -1884,6 +2012,8 @@ def main() -> None:
                     align_outerwear(piece_obj, rig_obj, bvh, body_pts, cfg)
                 elif slot == "bottom":
                     align_trousers(piece_obj, rig_obj, bvh, body_pts, cfg)
+                elif slot == "belt":
+                    align_belt(piece_obj, rig_obj, bvh, body_pts, cfg)
                 elif slot == "boots":
                     align_boots(piece_obj, rig_obj, bvh, body_pts, cfg)
                 elif slot == "gloves":

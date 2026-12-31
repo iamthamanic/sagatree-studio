@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-inventory.json](source-contracts/infra-inventory.json) (SHA-256 `61751318fe80d0ca9ac4c7fe7214c314a18b13cc206355ca4322fda81efd6a6a`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-inventory.json](source-contracts/infra-inventory.json) (SHA-256 `18c04eee69789efd30dead0baea00771dc714d671b45635ce6e3f5f3d83c6476`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -59,14 +59,14 @@ getAuthenticatedUserId()
 Enclosing operation: `src/infrastructure/inventory/inventory-persistence.ts:110`; complete request/default/result/error logic is in the declarations below and the snapshot.
 ### auth-helper: session identity
 
-`src/infrastructure/inventory/item-catalog-service.ts:403` — dynamic-expression.
+`src/infrastructure/inventory/item-catalog-service.ts:407` — dynamic-expression.
 
 Exact call/query chain:
 ```ts
 getAuthenticatedUserId()
 ```
 
-Enclosing operation: `src/infrastructure/inventory/item-catalog-service.ts:390`; complete request/default/result/error logic is in the declarations below and the snapshot.
+Enclosing operation: `src/infrastructure/inventory/item-catalog-service.ts:394`; complete request/default/result/error logic is in the declarations below and the snapshot.
 ### fetch: `${base}/api/v1/items/model3d`
 
 `src/infrastructure/inventory/item-model3d-service.ts:102` — dynamic-expression.
@@ -228,7 +228,7 @@ export function readCharacterInventory(
 ): CharacterInventoryRead {
   if (dto.inventory_schema_version === 2 && isInventoryV2State(dto.inventory_v2)) {
     return {
-      state: cloneInventory(dto.inventory_v2),
+      state: migrateLegacyEquipmentSlots(dto.inventory_v2),
       authoritativeV2: true,
       legacyFallback: false,
     };
@@ -312,7 +312,7 @@ export function migrationDefinitionId(fingerprint: string): string {
 }
 ```
 
-### src/infrastructure/inventory/item-catalog-service.ts:48
+### src/infrastructure/inventory/item-catalog-service.ts:50
 
 ```ts
 export type ForkDefinitionTarget =
@@ -320,13 +320,13 @@ export type ForkDefinitionTarget =
   | { scope: 'world'; worldProfileId: string };
 ```
 
-### src/infrastructure/inventory/item-catalog-service.ts:53
+### src/infrastructure/inventory/item-catalog-service.ts:55
 
 ```ts
 export type ItemDefinitionDraft = ItemDefinitionWriteDraft;
 ```
 
-### src/infrastructure/inventory/item-catalog-service.ts:123
+### src/infrastructure/inventory/item-catalog-service.ts:125
 
 ```ts
 export async function resolveEffectiveWorldProfileId(characterId: string): Promise<string | null> {
@@ -365,7 +365,7 @@ export async function resolveEffectiveWorldProfileId(characterId: string): Promi
 }
 ```
 
-### src/infrastructure/inventory/item-catalog-service.ts:170
+### src/infrastructure/inventory/item-catalog-service.ts:172
 
 ```ts
 export interface CharacterItemCatalog {
@@ -376,7 +376,7 @@ export interface CharacterItemCatalog {
 }
 ```
 
-### src/infrastructure/inventory/item-catalog-service.ts:177
+### src/infrastructure/inventory/item-catalog-service.ts:179
 
 ```ts
 export interface LibraryItemCatalog {
@@ -385,7 +385,7 @@ export interface LibraryItemCatalog {
 }
 ```
 
-### src/infrastructure/inventory/item-catalog-service.ts:182
+### src/infrastructure/inventory/item-catalog-service.ts:184
 
 ```ts
 export async function loadCharacterItemCatalog(
@@ -424,6 +424,8 @@ export async function loadCharacterItemCatalog(
     if (builtin) return builtin;
     const core = getCoreItemDefinition(definitionId);
     if (core) return core;
+    const heroModular = getHeroModularItemDefinition(definitionId);
+    if (heroModular) return heroModular;
     const match = records.find((record) => record.definition.id === definitionId);
     return match?.definition;
   };
@@ -439,18 +441,18 @@ export async function loadCharacterItemCatalog(
 
   const baseLookup = createDefinitionLookup(records, context);
   const lookup: ItemDefinitionLookup = (definitionId) =>
-    baseLookup(definitionId) ?? getBuiltinStandardDefinition(definitionId);
+    baseLookup(definitionId) ?? getBuiltinStandardDefinition(definitionId) ?? getHeroModularItemDefinition(definitionId);
 
   return {
     effectiveWorldProfileId,
-    addable: [...composed.definitions],
+    addable: [...composed.definitions, ...listHeroModularItemDefinitions()],
     lookup,
     records,
   };
 }
 ```
 
-### src/infrastructure/inventory/item-catalog-service.ts:243
+### src/infrastructure/inventory/item-catalog-service.ts:247
 
 ```ts
 export async function loadLibraryItemCatalog(): Promise<LibraryItemCatalog> {
@@ -478,7 +480,7 @@ export async function loadLibraryItemCatalog(): Promise<LibraryItemCatalog> {
 }
 ```
 
-### src/infrastructure/inventory/item-catalog-service.ts:267
+### src/infrastructure/inventory/item-catalog-service.ts:271
 
 ```ts
 export async function loadWorldProfileItemCatalog(
@@ -496,7 +498,7 @@ export async function loadWorldProfileItemCatalog(
 }
 ```
 
-### src/infrastructure/inventory/item-catalog-service.ts:281
+### src/infrastructure/inventory/item-catalog-service.ts:285
 
 ```ts
 export async function getItemDefinitionById(definitionId: string): Promise<{
@@ -515,7 +517,7 @@ export async function getItemDefinitionById(definitionId: string): Promise<{
 }
 ```
 
-### src/infrastructure/inventory/item-catalog-service.ts:314
+### src/infrastructure/inventory/item-catalog-service.ts:318
 
 ```ts
 export async function createPersonalDefinition(
@@ -526,7 +528,7 @@ export async function createPersonalDefinition(
 }
 ```
 
-### src/infrastructure/inventory/item-catalog-service.ts:321
+### src/infrastructure/inventory/item-catalog-service.ts:325
 
 ```ts
 export async function createWorldDefinition(
@@ -538,7 +540,7 @@ export async function createWorldDefinition(
 }
 ```
 
-### src/infrastructure/inventory/item-catalog-service.ts:329
+### src/infrastructure/inventory/item-catalog-service.ts:333
 
 ```ts
 export async function updateDefinition(
@@ -561,7 +563,7 @@ export async function updateDefinition(
 }
 ```
 
-### src/infrastructure/inventory/item-catalog-service.ts:348
+### src/infrastructure/inventory/item-catalog-service.ts:352
 
 ```ts
 export async function archiveDefinition(definitionId: string): Promise<CatalogDefinitionRecord> {
@@ -573,7 +575,7 @@ export async function archiveDefinition(definitionId: string): Promise<CatalogDe
 }
 ```
 
-### src/infrastructure/inventory/item-catalog-service.ts:356
+### src/infrastructure/inventory/item-catalog-service.ts:360
 
 ```ts
 export async function restoreDefinition(definitionId: string): Promise<CatalogDefinitionRecord> {
@@ -585,7 +587,7 @@ export async function restoreDefinition(definitionId: string): Promise<CatalogDe
 }
 ```
 
-### src/infrastructure/inventory/item-catalog-service.ts:364
+### src/infrastructure/inventory/item-catalog-service.ts:368
 
 ```ts
 export async function forkDefinition(
@@ -611,7 +613,7 @@ export async function forkDefinition(
 }
 ```
 
-### src/infrastructure/inventory/item-catalog-service.ts:390
+### src/infrastructure/inventory/item-catalog-service.ts:394
 
 ```ts
 export async function assertWritableInventoryV2(
@@ -1017,24 +1019,30 @@ async function invokeHost(body: Record<string, unknown>): Promise<FunctionRespon
 
 | Path | SHA-256 |
 |---|---|
+| `src/domains/character/avatar/base-body-contract.ts` | `d2715d053f03ebe68a72cc2c96ce3911af07d11ee82d09f58d9eaeb8c4234333` |
 | `src/domains/character/avatar/creator-style-catalog.ts` | `4bb6a399f518a7b4c8e9debe954f18428ac612a3ccebf71987aab729c0c07a37` |
-| `src/domains/character/avatar/creator-style-contract.ts` | `7638d5eaec2a8dbd79530e5ce660282b3b3a85dd9f6dc4e64cb606f11e2cb6f4` |
+| `src/domains/character/avatar/creator-style-contract.ts` | `24747032a4fbf250ed426b1fcd8b6ee0580d535c4249678d11a0500569324076` |
+| `src/domains/character/avatar/equipment-visual-contract.ts` | `fe87ab08eee117b3dbaa88cc03cd8fa4221b6b5e809a519c5da88223e411bcce` |
 | `src/domains/character/avatar/face-anchor-contract.ts` | `e302f0b6ab5827217a8bd30aa0a77fa8b0147c429b32a48b15c312f4cd778b5a` |
-| `src/domains/character/avatar/modular-wardrobe-contract.ts` | `d5092330132063913d5d7a3a6427d617623d9a636f63307bf42dbcd85f6cf887` |
+| `src/domains/character/avatar/fit-range-contract.ts` | `a81ded1d49b3b35da6e0efe4f68bf3c4bbc822d382612da141741734fb622775` |
+| `src/domains/character/avatar/inventory-avatar-bridge.ts` | `7eb5b722714fe3e3ed651ce13af6e59bfe16c31022c1e24b5021fa41ae647500` |
+| `src/domains/character/avatar/modular-wardrobe-contract.ts` | `7dc2c0aca6d63d7af5034dc8e96386b0bcbe48b1e776122f579a7257c51a0772` |
 | `src/domains/character/avatar/morph-contract.ts` | `5b630c4d4cd2017b12102827785bcec22a909957d448c613008dffc1a6e0668b` |
 | `src/domains/character/avatar/morph-sculptor-catalog.ts` | `d2b14ffaff9c449d8347dd32fd2a758e633d885f74926e383c5d5cead2491749` |
 | `src/domains/character/avatar/piercing-contract.ts` | `620a108c2b0ecbf63ba885d593690065bf00e2e1ec72cb18830f6b39653ee455` |
+| `src/domains/character/avatar/rig-contract.ts` | `8fdf89af0d124517928f96b037d865833c2636911cc67590fa684a5a3104bcbb` |
 | `src/domains/character/domain/character.entity.ts` | `2c6031358c3628cb43a7d2b1c26937a2b09751e5f1b88942c545a14459a8e0e4` |
 | `src/domains/character/domain/sagatree-profile.entity.ts` | `9f8865fb212aa85ab894613996fdc37eab3056544528f76dd0784af825f67ec4` |
-| `src/domains/character/inventory-v2/catalog.ts` | `bc68247ee55962c499575ed847797d65192791a8dea5a543824871b001a5ee90` |
-| `src/domains/character/inventory-v2/core-catalog.ts` | `d3822381e8fdc3a4cee8dccdd2202fd9d1124d76e4cec1bac4f270b26e7c12ed` |
-| `src/domains/character/inventory-v2/index.ts` | `893781b8449f0db869c064c184d56c6d412aefae61c122645cddae2d19673ba0` |
-| `src/domains/character/inventory-v2/migrate-legacy.ts` | `25dbe6979d3f16380078fcedfbe9dc132a93bfece2474b868181a636189bf11c` |
+| `src/domains/character/inventory-v2/catalog.ts` | `60d8dcc83bf535993ce4e7a515db45dc1326e238a6d7405eb02f937b994a4ed9` |
+| `src/domains/character/inventory-v2/core-catalog.ts` | `9af9481e0768ba85b95aad21926f1ac132e461fcf43b0a00dea9fe1ef300452b` |
+| `src/domains/character/inventory-v2/hero-modular-catalog.ts` | `c267cc497d74077174705a9393988400705e73215078b1fa0e652d61c775317d` |
+| `src/domains/character/inventory-v2/index.ts` | `19057539453468dd0a36440cadb39cfcd4b3879f817da4a2da747bf5069a0764` |
+| `src/domains/character/inventory-v2/migrate-legacy.ts` | `f0a0058affc819a4a5ce6cead392567b872584a86de661ad0c2b2bf4974f41b6` |
 | `src/domains/character/inventory-v2/operations.ts` | `a2e704b8a6c9d0f734d0c2f8db4fd5fcd7f419ddf2468ad7ac210d5c4d5c62d9` |
-| `src/domains/character/inventory-v2/primitives.ts` | `7fd8dd5bddc63580ede1b8e0d6c89c146531ba7751128b664bf731c405343c86` |
-| `src/domains/character/inventory-v2/state.ts` | `c78ffa8a34d754fcfa444f587d1ae8457b1cfbbbea8d80e205f5b964b05de775` |
-| `src/domains/character/inventory-v2/types.ts` | `ac4780f56499b209346e1be76ed06c1a81bbbc78843ff5d74a9bd96f83fc8643` |
-| `src/domains/character/inventory-v2/validation.ts` | `d893ca4d051be6075a44e42b6be1bba2d72366bdac267b5625b723a39318609f` |
+| `src/domains/character/inventory-v2/primitives.ts` | `7b86d9aadbc7c89dca6633dce3ad034d6981193b0000de644a1b99942af52143` |
+| `src/domains/character/inventory-v2/state.ts` | `ae78277b9feed71056ce0b42132456fd42665ad3998fd347b09f0f444fb2026d` |
+| `src/domains/character/inventory-v2/types.ts` | `24e3be0b0c5937966984f8585686c09dc93767e7c00fc4af24f0b0377b972cd5` |
+| `src/domains/character/inventory-v2/validation.ts` | `5bbaf60a343688c5fe13c5a3a152c1cb818cb748f29aeb25014498c1ca8ead02` |
 | `src/domains/items/assets.ts` | `531258cd09a5e29affafb2d52d7154400cd17a19a7e4a0e1f05dffa26461ae24` |
 | `src/domains/items/definition.ts` | `d32629e228c9fc2644fed22dead05cbfa3f3137b7c01175fb80ca43b29dc9c17` |
 | `src/domains/items/fork.ts` | `6440d39ce6dd7b350936e7683b31094b5699c16d8375c8b53758053394660e38` |
@@ -1042,12 +1050,12 @@ async function invokeHost(body: Record<string, unknown>): Promise<FunctionRespon
 | `src/domains/items/index.ts` | `0799d418f1b494a5ab4ef485bd30e2f447c918bf9f0d2b0bf156d687149dd0e4` |
 | `src/domains/items/library-query.ts` | `57f4db7917e453ce007afac8b34a32d821f254d0673e33f01f9ff10b71642580` |
 | `src/domains/items/model3d-assets.ts` | `389043b61b7b9cea94ccc7e2c14a871b6e755d3bf428a205b3a3a278fe5fef2c` |
-| `src/domains/items/normalize.ts` | `3e7dace9320faeeddc31796e18eaa2ff3e7680845a02e128dc7412b9b2e4ee63` |
+| `src/domains/items/normalize.ts` | `fb2f502996447402758c8258e29d042eaacd8f65e9f2603482c0210ebc1d8d04` |
 | `src/domains/items/pack.ts` | `3214e2a3cbe1db088fb0eaca3d52503911f3c3601c6b01ed08bb75ef2707d975` |
 | `src/domains/items/packs/build-standard-item.ts` | `2a1e5d1be8c243ca648cc0d93a182cddaac5fb95f1b69bfcd16defeca9e19127` |
 | `src/domains/items/packs/contemporary-basic.ts` | `784cedfa4648b1e8392efdb96b5323c0b56f27439ca6b987e97e2704cfbefffe` |
 | `src/domains/items/packs/context-packs.ts` | `768e1cf834ea03ecb0b6b3e2335da8e4356682da34bf045df5ba18a1dd9df6fb` |
-| `src/domains/items/packs/core-snapshots.ts` | `440e4fe239eedb982555c2e4aa82ea45ae3d687cb26e057516c1b36feccbc19e` |
+| `src/domains/items/packs/core-snapshots.ts` | `2d57884388dd3e79b8e181173f37ca8e29c1489b87129d6d582af3c2b4af42f4` |
 | `src/domains/items/packs/fantasy-basic.ts` | `afc389722e734df2bfe7d756387eb221a2d7137c4d9acea0244c291c436e43d5` |
 | `src/domains/items/packs/index.ts` | `d851952181c448d93ac61a51e2f4d02d89253447ef74ca93ff1048590bfff43d` |
 | `src/domains/items/packs/scifi-basic.ts` | `c23c12957c30563e47f98e972d8e3225cc74ddc1e8f714af1001be8c01586be3` |
@@ -1087,8 +1095,8 @@ async function invokeHost(body: Record<string, unknown>): Promise<FunctionRespon
 | `src/infrastructure/host/host-session-http.ts` | `f0e603ecf93151669c7b809cb63aea3d0a98ed2ca17ae8f2768a5444bb9cab56` |
 | `src/infrastructure/inventory/host-inventory-adapter.ts` | `705ee213e4ffa49ea7b0d89583a01b5ae78bcd6a990464dd5104d88abc83b6b2` |
 | `src/infrastructure/inventory/host-inventory-ports.contract.ts` | `cca3f64ca3e2aead63b30f1c4b62aeae27cdf9dbd41f6f7791294f8d722cb915` |
-| `src/infrastructure/inventory/inventory-persistence.ts` | `f62a29cc17219f2c455155f3f0a0e3fe14ca6838ac3d43df7fa19f3578773357` |
-| `src/infrastructure/inventory/item-catalog-service.ts` | `d4dd71a5bad8a8599c7f239d6f84bce2d52f795b8ca30073f6d69a69d1bef9a5` |
+| `src/infrastructure/inventory/inventory-persistence.ts` | `5f2a560d1538ab72f24fb4a6742709444b8a0a13a26cc0a301b735569cc958b8` |
+| `src/infrastructure/inventory/item-catalog-service.ts` | `736b6c08aba7a76c02cf2528f108d3faa718c0a962e6c21e5377c072db010f32` |
 | `src/infrastructure/inventory/item-catalog.persistence.ts` | `a68903ba909af8030e81d28555a65798800c9a32a790a4281e96f52b1550c566` |
 | `src/infrastructure/inventory/item-model3d-service.ts` | `78ea9163f36e15ce80fa6fb6da215f097c88b46d9bcae3bc78e5e3652d71cfe7` |
 | `src/infrastructure/inventory/item-thumbnail-service.ts` | `5725377b8fcb3ff8b95ecaab949c561aab4837fe7d5b966c305a9c6ca9eb6a2f` |

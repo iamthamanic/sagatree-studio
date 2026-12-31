@@ -34,18 +34,6 @@ const VARIANTS = ['masculine', 'feminine', 'neutral'];
 const MAX_GLB_BYTES = 700 * 1024; // <= 700 KB per CC0 asset after EXT_meshopt_compression
 const MAX_MESHY_GLB_BYTES = 3 * 1024 * 1024; // <= 3 MiB per meshy-generated hero asset
 const ALLOWED_MESHY_PATHS = new Set([
-  '/assets/avatars/wearables/outfits/mira-coat/feminine.glb',
-  '/assets/avatars/wearables/outfits/mira-coat/masculine.glb',
-  '/assets/avatars/wearables/outfits/mira-coat/neutral.glb',
-  '/assets/avatars/wearables/outfits/oren-brigandine/feminine.glb',
-  '/assets/avatars/wearables/outfits/oren-brigandine/masculine.glb',
-  '/assets/avatars/wearables/outfits/oren-brigandine/neutral.glb',
-  '/assets/avatars/wearables/outfits/brenna-cuirass/feminine.glb',
-  '/assets/avatars/wearables/outfits/brenna-cuirass/masculine.glb',
-  '/assets/avatars/wearables/outfits/brenna-cuirass/neutral.glb',
-  '/assets/avatars/wearables/outfits/selino-diplomat/feminine.glb',
-  '/assets/avatars/wearables/outfits/selino-diplomat/masculine.glb',
-  '/assets/avatars/wearables/outfits/selino-diplomat/neutral.glb',
   '/assets/avatars/traits/hair/short/feminine.glb',
   '/assets/avatars/traits/hair/buzz-undercut/feminine.glb',
   '/assets/avatars/traits/hair/buzz-undercut/masculine.glb',
@@ -68,12 +56,21 @@ const ALLOWED_MESHY_PATHS = new Set([
   '/assets/avatars/wearables/modular/outerwear/mira-petrol-coat/feminine.glb',
   '/assets/avatars/wearables/modular/outerwear/mira-petrol-coat/masculine.glb',
   '/assets/avatars/wearables/modular/outerwear/mira-petrol-coat/neutral.glb',
+  '/assets/avatars/wearables/modular/belt/mira-belt/feminine.glb',
+  '/assets/avatars/wearables/modular/belt/mira-belt/masculine.glb',
+  '/assets/avatars/wearables/modular/belt/mira-belt/neutral.glb',
+  '/assets/avatars/wearables/modular/bottom/mira-trousers-beltless/feminine.glb',
+  '/assets/avatars/wearables/modular/bottom/mira-trousers-beltless/masculine.glb',
+  '/assets/avatars/wearables/modular/bottom/mira-trousers-beltless/neutral.glb',
   '/assets/avatars/wearables/modular/bottom/mira-trousers/feminine.glb',
   '/assets/avatars/wearables/modular/bottom/mira-trousers/masculine.glb',
   '/assets/avatars/wearables/modular/bottom/mira-trousers/neutral.glb',
   '/assets/avatars/wearables/modular/boots/mira-boots/feminine.glb',
   '/assets/avatars/wearables/modular/boots/mira-boots/masculine.glb',
   '/assets/avatars/wearables/modular/boots/mira-boots/neutral.glb',
+  '/assets/avatars/wearables/modular/top/oren-shirt/feminine.glb',
+  '/assets/avatars/wearables/modular/top/oren-shirt/masculine.glb',
+  '/assets/avatars/wearables/modular/top/oren-shirt/neutral.glb',
   '/assets/avatars/wearables/modular/outerwear/oren-brigandine/feminine.glb',
   '/assets/avatars/wearables/modular/outerwear/oren-brigandine/masculine.glb',
   '/assets/avatars/wearables/modular/outerwear/oren-brigandine/neutral.glb',
@@ -110,6 +107,9 @@ const ALLOWED_MESHY_PATHS = new Set([
   '/assets/avatars/wearables/modular/outerwear/selino-coat/feminine.glb',
   '/assets/avatars/wearables/modular/outerwear/selino-coat/masculine.glb',
   '/assets/avatars/wearables/modular/outerwear/selino-coat/neutral.glb',
+  '/assets/avatars/wearables/modular/belt/selino-sash/feminine.glb',
+  '/assets/avatars/wearables/modular/belt/selino-sash/masculine.glb',
+  '/assets/avatars/wearables/modular/belt/selino-sash/neutral.glb',
   '/assets/avatars/wearables/modular/bottom/selino-trousers/feminine.glb',
   '/assets/avatars/wearables/modular/bottom/selino-trousers/masculine.glb',
   '/assets/avatars/wearables/modular/bottom/selino-trousers/neutral.glb',
@@ -443,15 +443,15 @@ assert.match(studioSrc, /cc03MaterialSnapshots/, 'studio runtime must track cc03
 assert.match(studioSrc, /retryModularTraitLoad/, 'studio runtime must expose retryModularTraitLoad');
 
 // 3) Personal/World custom item catalog lookup wired into CharacterEditor
-const editorSrc = fs.readFileSync(
-  path.join(ROOT, 'src/app/character/edit/CharacterEditor.tsx'),
-  'utf8',
-);
+const editorSrc =
+  fs.readFileSync(path.join(ROOT, 'src/app/character/edit/CharacterEditor.tsx'), 'utf8') +
+  '\n' +
+  fs.readFileSync(path.join(ROOT, 'src/app/character/edit/useInventoryAvatarBridge.ts'), 'utf8');
 assert.match(editorSrc, /loadCharacterItemCatalog/, 'CharacterEditor must lazily load character item catalog');
 assert.match(editorSrc, /onCatalogLookupChange/, 'CharacterEditor must sync lookup from CharacterInventoryV2Panel');
 assert.match(
   editorSrc,
-  /itemCatalogLookup\?\.\(inst\.definitionId\)\s*\?\?\s*getCoreItemDefinition/,
+  /itemCatalogLookup\?\.\(inst\.definitionId\)\s*\?\?\s*(?:getCoreItemDefinition|coreAndHeroLookup)/,
   'equippedArmorOutfitId must check custom catalog lookup before core fallback',
 );
 

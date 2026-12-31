@@ -956,8 +956,8 @@
         "agent-done"
       ],
       "bodyFile": ".qa/design/migration-issues/stack-migration-mig-302.md",
-      "sha256": "f7f9b090be7c54194ecaa205f2ec7f0b98653fd3169744c3352d09342c79ae9b",
-      "payloadSha256": "5c42abbc73629cb6f79218050f961c845dd424530aed5c7280e149ddaafeb63b"
+      "sha256": "d39d12c866898ea007c6eef8443031a1d1fa89e03b5a84f8aa68090d28429e74",
+      "payloadSha256": "95132dad5bab5a2e8a80f28407f642effbe5b423254106f68707ba8cb5461593"
     },
     {
       "localId": "MIG-303",
@@ -970,8 +970,8 @@
         "agent-done"
       ],
       "bodyFile": ".qa/design/migration-issues/stack-migration-mig-303.md",
-      "sha256": "de5bd1ba6f65b1781109377c234cb5f5e26110d7bca26e879521ca2f3128eda1",
-      "payloadSha256": "8d2c5bacc4e10e2a24a7063a331a111c9f01b1d9e7734a68fdf95f4975c46d82"
+      "sha256": "80ab034f04d62dee785e0b0027507882048d4b0e837af7d0c3df1bce4e851345",
+      "payloadSha256": "0e4eaa09f57c1f63217905911aea51b9c02dfc740d28d492774407489f7a08bc"
     },
     {
       "localId": "MIG-304",
@@ -1026,8 +1026,8 @@
         "agent-done"
       ],
       "bodyFile": ".qa/design/migration-issues/stack-migration-mig-307.md",
-      "sha256": "99dcee272c7c3bc6fc32879c7e1d9bbc8a61d615cd0210b00895bfb24815f826",
-      "payloadSha256": "2be0cdc6889d41ac6285c0e50d3977d7a7681af7f43427fc48380862bf861173"
+      "sha256": "39fa5b86344b7caf089ce1ddc9cc52918b0fd551f8bbb39490139171583a8463",
+      "payloadSha256": "0366bc3eda20eada64f8c619ede8013dd00a8ebc1ab0c11b6897cdd0c0923fd8"
     },
     {
       "localId": "MIG-308",

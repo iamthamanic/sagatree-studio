@@ -37,7 +37,7 @@ import type {
   ItemTechLevel,
   ItemWearableSlot,
 } from '../../items';
-import { EQUIPMENT_SLOTS } from './types';
+import { normalizeEquipmentSlot } from './primitives';
 import type {
   EquipmentSlot,
   InventoryItemType,
@@ -209,6 +209,7 @@ function compareDefinitions(a: ItemDefinition, b: ItemDefinition): number {
 const ITEM_TYPES: readonly InventoryItemType[] = [
   'weapon',
   'armor',
+  'clothing',
   'shield',
   'tool',
   'consumable',
@@ -411,10 +412,12 @@ function isIntegerInRange(value: unknown, min: number, max: number): boolean {
 
 function readEquipSlots(value: unknown): EquipmentSlot[] | null {
   if (!Array.isArray(value)) return null;
-  const slots = value.filter((slot): slot is EquipmentSlot =>
-    typeof slot === 'string' && (EQUIPMENT_SLOTS as readonly string[]).includes(slot),
-  );
-  return slots.length > 0 ? slots : null;
+  const seen = new Set<EquipmentSlot>();
+  for (const raw of value) {
+    const slot = normalizeEquipmentSlot(raw);
+    if (slot) seen.add(slot);
+  }
+  return seen.size > 0 ? [...seen] : null;
 }
 
 /**

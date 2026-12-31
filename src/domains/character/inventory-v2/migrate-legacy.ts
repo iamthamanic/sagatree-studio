@@ -311,5 +311,14 @@ export function isInventoryV2State(value: unknown): value is InventoryState {
     if (typeof instance.definitionId !== 'string' || !instance.definitionId) return false;
     if (!Number.isInteger(instance.quantity) || instance.quantity < 1) return false;
   }
+  for (const slots of Object.values(candidate.containers)) {
+    if (!Array.isArray(slots)) return false;
+    for (const entry of slots) {
+      if (entry !== null && typeof entry !== 'string') return false;
+    }
+  }
+  for (const ref of Object.values(candidate.equipment)) {
+    if (ref !== undefined && typeof ref !== 'string') return false;
+  }
   return true;
 }

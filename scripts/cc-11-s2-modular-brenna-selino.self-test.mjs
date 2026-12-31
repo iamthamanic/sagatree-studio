@@ -116,7 +116,7 @@ try {
     bundle: true, platform: 'node', format: 'esm', outfile: domOut, logLevel: 'silent',
   });
   const dom = await import(pathToFileURL(domOut).href);
-  assert.equal(dom.MODULAR_WARDROBE_PIECES.length, 16, 'expected 16 modular wardrobe pieces across 4 heroes');
+  assert.equal(dom.MODULAR_WARDROBE_PIECES.length, 20, 'expected 20 modular wardrobe pieces across 4 heroes (CC-11 S3)');
   for (const piece of dom.MODULAR_WARDROBE_PIECES) {
     assert.equal('labelDe' in piece, false, `${piece.id} must not hardcode labelDe`);
     assert.equal('labelEn' in piece, false, `${piece.id} must not hardcode labelEn`);
@@ -225,6 +225,7 @@ try {
   assert.deepEqual(selino.creator_style.wardrobe, {
     top: 'selino-tunic',
     outerwear: 'selino-coat',
+    belt: 'selino-sash',
     bottom: 'selino-trousers',
     boots: 'selino-boots',
   });
@@ -233,10 +234,20 @@ try {
   const brennaCC10B = structuredClone(brenna);
   delete brennaCC10B.creator_style.wardrobe;
   brennaCC10B.traits.hair = 'dwarf-braids';
+  brennaCC10B.traits.clothing = 'brenna-cuirass';
+  brennaCC10B.morph.body = {
+    build: 0.34, muscularity: 0.44, muscleDefinition: 0.52, shoulderWidth: 0.28,
+    chestMuscle: 0.32, absDefinition: 0.34, upperArmMuscle: 0.42, forearmMuscle: 0.48,
+  };
   assert.equal(ref.isUnmodifiedLegacyReferenceAvatar('tc-ch-brenna-steelsong', brennaCC10B), true, 'CC-10B Brenna backfill');
   const selinoCC10B = structuredClone(selino);
   delete selinoCC10B.creator_style.wardrobe;
   selinoCC10B.traits.hair = 'topknot';
+  selinoCC10B.traits.clothing = 'selino-diplomat';
+  selinoCC10B.morph.body = {
+    build: 0.28, muscularity: 0.48, muscleDefinition: 0.5, shoulderWidth: 0.34,
+    chestMuscle: 0.28, absDefinition: 0.38, upperArmMuscle: 0.44, backMuscle: 0.4,
+  };
   assert.equal(ref.isUnmodifiedLegacyReferenceAvatar('tc-ch-selino-drae', selinoCC10B), true, 'CC-10B Selino backfill');
   const edited = structuredClone(brennaCC10B);
   edited.colors.eyes = '#112233';
