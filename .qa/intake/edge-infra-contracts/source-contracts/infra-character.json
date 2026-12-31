@@ -1370,6 +1370,18 @@
       "sha256": "adadaf398c16468564993a360a25b9be57636127711d8a5cf81c3d6d1771e178"
     },
     {
+      "path": "src/infrastructure/solavis-engine/cloth-capsule-colliders.ts",
+      "sha256": "90af3361a99f5cc859f47d7b02cb20c1332df0675c9c5e16d8e09921ea8b2e4b"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/cloth-xpbd-solver.ts",
+      "sha256": "42399ef93233dc9b252917b307d8cc7e1718518e8acb253e70bb0288491d50e5"
+    },
+    {
+      "path": "src/infrastructure/solavis-engine/cloth-xpbd-topology.ts",
+      "sha256": "d8e6bfc601f1397c686c04a024b44dadc492b47176c8872386adce702fe3452a"
+    },
+    {
       "path": "src/infrastructure/solavis-engine/cloud-shadows.ts",
       "sha256": "919a10bd4ef32560068791689bfa97794451dc837d96d8132e6f6fbbaa9cf152"
     },
@@ -1407,7 +1419,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "165f75a4cf24882e7053790026732e782303071116a6c92ef10fa4fa7b6d025c"
+      "sha256": "52e385269c787959323ef1ad51eb1c84ab07b9526f8b433c1f8a302b26b7685b"
     },
     {
       "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -9350,6 +9362,118 @@
       "line": 142,
       "endLine": 145,
       "text": "type MaterialWithLodScalars = THREE.Material & {\n  envMapIntensity?: number;\n  roughness?: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisClothCapsuleId",
+      "path": "src/infrastructure/solavis-engine/cloth-capsule-colliders.ts",
+      "line": 10,
+      "endLine": 23,
+      "text": "export type SolavisClothCapsuleId =\n  | 'pelvis'\n  | 'spine'\n  | 'chest'\n  | 'leftUpperLeg'\n  | 'leftLowerLeg'\n  | 'leftKnee'\n  | 'rightUpperLeg'\n  | 'rightLowerLeg'\n  | 'rightKnee'\n  | 'leftUpperArm'\n  | 'leftLowerArm'\n  | 'rightUpperArm'\n  | 'rightLowerArm';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisClothCapsuleSpec",
+      "path": "src/infrastructure/solavis-engine/cloth-capsule-colliders.ts",
+      "line": 25,
+      "endLine": 35,
+      "text": "export interface SolavisClothCapsuleSpec {\n  readonly id: SolavisClothCapsuleId;\n  readonly startBone: string;\n  readonly endBone: string | null;\n  readonly radiusAt170Cm: number;\n  readonly minRadiusM: number;\n  readonly maxRadiusM: number;\n  readonly startOffsetLocal?: readonly [number, number, number];\n  readonly endOffsetLocal?: readonly [number, number, number];\n  readonly isJointSphere?: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisClothCapsule",
+      "path": "src/infrastructure/solavis-engine/cloth-capsule-colliders.ts",
+      "line": 37,
+      "endLine": 47,
+      "text": "export interface SolavisClothCapsule {\n  readonly id: SolavisClothCapsuleId;\n  ax: number;\n  ay: number;\n  az: number;\n  bx: number;\n  by: number;\n  bz: number;\n  radius: number;\n  active: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisClothCapsuleRigOptions",
+      "path": "src/infrastructure/solavis-engine/cloth-capsule-colliders.ts",
+      "line": 49,
+      "endLine": 54,
+      "text": "export interface SolavisClothCapsuleRigOptions {\n  readonly radiusMarginM?: number;\n  readonly heightScaleOverride?: number;\n  readonly includeArms?: boolean;\n  readonly customSpecs?: readonly SolavisClothCapsuleSpec[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "BoundCapsuleEntry",
+      "path": "src/infrastructure/solavis-engine/cloth-capsule-colliders.ts",
+      "line": 84,
+      "endLine": 91,
+      "text": "interface BoundCapsuleEntry {\n  readonly capsule: SolavisClothCapsule;\n  readonly spec: SolavisClothCapsuleSpec;\n  readonly baseRadius: number;\n  readonly bindScale: number;\n  readonly startNode: THREE.Object3D;\n  readonly endNode: THREE.Object3D | null;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ClosestHit",
+      "path": "src/infrastructure/solavis-engine/cloth-capsule-colliders.ts",
+      "line": 101,
+      "endLine": 114,
+      "text": "interface ClosestHit {\n  cx: number;\n  cy: number;\n  cz: number;\n  dx: number;\n  dy: number;\n  dz: number;\n  abx: number;\n  aby: number;\n  abz: number;\n  abLenSq: number;\n  distSq: number;\n  effRadius: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "BoneLookup",
+      "path": "src/infrastructure/solavis-engine/cloth-capsule-colliders.ts",
+      "line": 230,
+      "endLine": 233,
+      "text": "interface BoneLookup {\n  exact: Map<string, THREE.Object3D>;\n  lower: Map<string, THREE.Object3D>;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisClothTierMode",
+      "path": "src/infrastructure/solavis-engine/cloth-xpbd-solver.ts",
+      "line": 30,
+      "endLine": 30,
+      "text": "export type SolavisClothTierMode = 'xpbd' | 'lite-spring' | 'frozen';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisClothConfig",
+      "path": "src/infrastructure/solavis-engine/cloth-xpbd-solver.ts",
+      "line": 32,
+      "endLine": 50,
+      "text": "export interface SolavisClothConfig {\n  readonly maxDistanceScaleM: number;\n  readonly backstopRadiusM: number;\n  readonly backstopDistanceM: number;\n  readonly gravity: readonly [number, number, number];\n  readonly wind: readonly [number, number, number];\n  readonly damping: number;\n  readonly drag: number;\n  readonly animDriveStiffness: number;\n  readonly distanceCompliance: number;\n  readonly bendingCompliance: number;\n  readonly tetherStiffness: number;\n  readonly tetherMaxStretch: number;\n  readonly substepsHigh: number;\n  readonly substepsBalanced: number;\n  readonly colliderMarginM: number;\n  readonly teleportResetDistanceM: number;\n  readonly maxSimHandles: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisClothSpringBoneManagerLike",
+      "path": "src/infrastructure/solavis-engine/cloth-xpbd-solver.ts",
+      "line": 72,
+      "endLine": 75,
+      "text": "export interface SolavisClothSpringBoneManagerLike {\n  update(delta: number): void;\n  reset?(): void;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisClothSolverOptions",
+      "path": "src/infrastructure/solavis-engine/cloth-xpbd-solver.ts",
+      "line": 77,
+      "endLine": 82,
+      "text": "export interface SolavisClothSolverOptions {\n  readonly config?: Partial<SolavisClothConfig>;\n  readonly maxDistanceMask?: Float32Array;\n  readonly allowVertexColorMask?: boolean;\n  readonly springBoneManager?: SolavisClothSpringBoneManagerLike;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisClothStepInput",
+      "path": "src/infrastructure/solavis-engine/cloth-xpbd-solver.ts",
+      "line": 84,
+      "endLine": 94,
+      "text": "export interface SolavisClothStepInput {\n  readonly dtSec: number;\n  readonly quality: SolavisQualityTier;\n  readonly prefersReducedMotion: boolean;\n  readonly capsules?: readonly SolavisClothCapsule[];\n  readonly wind?: readonly [number, number, number];\n  readonly animTargetPositions?: Float32Array;\n  readonly animTargetNormals?: Float32Array;\n  readonly applyToGeometry?: boolean;\n  readonly skipSkeletonUpdate?: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisClothSimulationStats",
+      "path": "src/infrastructure/solavis-engine/cloth-xpbd-solver.ts",
+      "line": 96,
+      "endLine": 107,
+      "text": "export interface SolavisClothSimulationStats {\n  mode: SolavisClothTierMode;\n  simNodeCount: number;\n  pinnedRenderVertCount: number;\n  freeRenderVertCount: number;\n  distanceConstraintCount: number;\n  bendingConstraintCount: number;\n  tetherConstraintCount: number;\n  lastStepMs: number;\n  capsuleCollisionsResolved: number;\n  backstopsResolved: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisClothHandleTopology",
+      "path": "src/infrastructure/solavis-engine/cloth-xpbd-topology.ts",
+      "line": 12,
+      "endLine": 29,
+      "text": "export interface SolavisClothHandleTopology {\n  readonly nodeCount: number;\n  readonly repVerts: Int32Array;\n  readonly vertToNode: Int32Array;\n  readonly nodeRestPos: Float32Array;\n  readonly nodeRestNorm: Float32Array;\n  readonly nodeMask: Float32Array;\n  readonly pinnedVerts: Int32Array;\n  readonly freeVerts: Int32Array;\n  readonly distPairs: Int32Array;\n  readonly distRest: Float32Array;\n  readonly bendPairs: Int32Array;\n  readonly bendRest: Float32Array;\n  readonly tetherPairs: Int32Array;\n  readonly tetherMaxLen: Float32Array;\n  readonly transferIdx: Int32Array;\n  readonly transferW: Float32Array;\n}"
     },
     {
       "kind": "InterfaceDeclaration",

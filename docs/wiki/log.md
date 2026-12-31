@@ -2,6 +2,11 @@
 
 Append-only chronological record. Tags: `ingest`, `decision`, `fix`, `lint`.
 
+## [2026-12-31] feat | CC-12 Slice 1 — Solavis Hybrid XPBD Cloth Solver & 55-Bone Capsule Colliders (#1588)
+- Updated: `src/infrastructure/solavis-engine/{cloth-capsule-colliders,cloth-xpbd-topology,cloth-xpbd-solver,index}.ts`, `scripts/{solavis-cloth-physics.self-test,test-gate}.mjs`, `docs/wiki/architecture/solavis-engine.md`
+- Source: branch `feat/cc-12-solavis-hybrid-cloth-1588` (`Part of #1588`)
+- Note: Added zero-alloc 55-bone VRM-1.0 humanoid capsule collider rig (`13` stature-scaled capsules incl. knee spheres, deterministic centerline fallback) and hybrid UE5 Chaos Cloth / RAGE XPBD handle-cage solver (`Max Distance === 0` pinned `0 mm` drift, Distance/Bending/Tether constraints, O(1) Backstop sphere, Anim Drive, teleport auto-reset, `high`/`balanced` XPBD vs `lite` spring + `VRMSpringBone` fallback vs `frozen` reduced-motion). Isolated cleanly off `origin/main` while CC-11 Option-B polish awaits approval; Slice 2 (Blender `Max Distance` mask export + runtime swap) follows after Option B merges.
+
 ## [2026-12-31] feat | Unified `.stmod` mod format & `Looks → Mods` (Issue #1550 Phase 1)
 - Updated: `src/domains/mods/*`, `src/infrastructure/mods/*`, `server/migrations/0046_mods_registry.sql`, `server/src/persistence/table-ownership.ts`, `server/src/modules/mods/*`, `server/src/api/mods-routes.ts`, `server/src/{api/create-app,http/route-registry,http/route-security-policy,bootstrap/create-host,bootstrap/create-host-lifecycle}.ts`, `src/app/shell/routing/library-routes.ts`, `src/app/library/looks/*`, `src/lib/i18n/locales/{de,en}/{library,libraryItems}.ts`, `scripts/{mods-stmod-contract.self-test,look-library-check,test-gate}.mjs`, `e2e/mods-library.spec.ts`
 - Source: branch `feat/mods-platform-phase1-stmod-1550` (`#1550`)

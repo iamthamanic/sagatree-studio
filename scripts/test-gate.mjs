@@ -3118,6 +3118,14 @@ function checkSolavisGraphicsBuildingBlocks() {
   });
 }
 
+function checkSolavisClothPhysics() {
+  console.log('Solavis Hybrid Cloth Physics (CC-12 Slice 1, #1588): checking XPBD handle-cage, 55-bone capsules, Backstop & 16k-vert benchmark...');
+  execFileSync(process.execPath, ['scripts/solavis-cloth-physics.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+}
+
 function checkStabilizationHighBlockers() {
   console.log('Stabilization High-Blockers & Solavis Governance: checking F-01/F-02/F-04/F-06/F-07/F-08 and boundaries...');
   execFileSync(process.execPath, ['scripts/stabilization-high-blockers.self-test.mjs'], {
@@ -4725,6 +4733,7 @@ checkSolavisActorsLodVfx();
 checkSolavisHairMsaaLod();
 checkSolavisSoftToonOutline();
 checkSolavisGraphicsBuildingBlocks();
+checkSolavisClothPhysics();
 checkStabilizationHighBlockers();
 checkAvatarTraitLifecycle();
 checkAvatarModularTraits();
