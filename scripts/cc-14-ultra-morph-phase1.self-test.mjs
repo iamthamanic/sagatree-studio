@@ -1,0 +1,221 @@
+#!/usr/bin/env node
+/**
+ * cc-14-ultra-morph-phase1.self-test.mjs — Deterministic verification for Issue #1593:
+ * 1. Dual-32-bit topologyHash parity against actual Master VRM `Body_Base` Skin index buffers
+ * 2. All 4 hero face v2 delta JSONs + delighted WebP (> 20 KB, 0 flipped triangles)
+ * 3. SolavisHeroFaceController fail-closed topologyHash mismatch guard + detailStrength (0/0.5/1.0)
+ *    synchronization across Skin, Lips, Eyelashes, Teeth, Tongue, Orc_Tusks, Eye_Left/Right,
+ *    eye bones, and mounted cc03-eyebrows-* roots
+ * 4. validateAvatarCreatorStyle clamping of heroFaceDetailStrength
+ * 5. reference-character-avatars.ts solved 39-slider profiles + preserved CC-13 legacy hashes
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import esbuild from 'esbuild';
+import * as THREE from 'three';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+const cacheRoot = path.join(ROOT, 'node_modules/.cache');
+fs.mkdirSync(cacheRoot, { recursive: true });
+const tmpDir = fs.mkdtempSync(path.join(cacheRoot, 'cc14-self-test-'));
+
+async function loadBundled(entryRel) {
+  const outFile = path.join(tmpDir, `${path.basename(entryRel).replace(/[^a-z0-9]/gi, '_')}.mjs`);
+  await esbuild.build({
+    entryPoints: [path.join(ROOT, entryRel)],
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    outfile: outFile,
+    external: ['three', 'three/*'],
+  });
+  return import(pathToFileURL(outFile).href);
+}
+
+function readVrmSkinIndices(vrmPath) {
+  const raw = fs.readFileSync(vrmPath);
+  const jlen = raw.readUInt32LE(12);
+  const gltf = JSON.parse(raw.subarray(20, 20 + jlen).toString('utf8'));
+  const binOff = 20 + jlen + 8;
+  const body = gltf.meshes.find((m) => /Body_Base/i.test(m.name ?? ''));
+  const prim = body.primitives[0];
+  const vc = gltf.accessors[prim.attributes.POSITION].count;
+  const ia = gltf.accessors[prim.indices];
+  const bv = gltf.bufferViews[ia.bufferView];
+  const off = binOff + (bv.byteOffset ?? 0) + (ia.byteOffset ?? 0);
+  const count = ia.count;
+  const indices = new Uint32Array(count);
+  for (let i = 0; i < count; i += 1) {
+    indices[i] = ia.componentType === 5123 ? raw.readUInt16LE(off + i * 2) : raw.readUInt32LE(off + i * 4);
+  }
+  return { vc, indices };
+}
+
+function makeMesh(name, matName, positions, indices) {
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
+  if (indices) geom.setIndex(new THREE.BufferAttribute(new Uint32Array(indices), 1));
+  geom.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({ name: matName });
+  const mesh = new THREE.Mesh(geom, mat);
+  mesh.name = name;
+  return mesh;
+}
+
+const solavis = await loadBundled('src/infrastructure/solavis-engine/index.ts');
+const domain = await loadBundled('src/domains/character/avatar/creator-style-contract.ts');
+const refs = await loadBundled(
+  'server/src/application/terra-cona-provision/provision_auenwelt_test_saga/reference-character-avatars.ts',
+);
+
+const { SolavisHeroFaceController, computeMeshTopologyHash, parseSolavisHeroFaceDelta } = solavis;
+const { validateAvatarCreatorStyle } = domain;
+
+// 1. Validate all 4 v2 hero face payloads & exact Master VRM topologyHash parity
+const heroes = [
+  { slug: 'mira-kelisan', variant: 'feminine', sourceId: 'tc-ch-mira-kelisan' },
+  { slug: 'oren-vandark', variant: 'masculine', sourceId: 'tc-ch-oren-vandark' },
+  { slug: 'brenna-steelsong', variant: 'feminine', sourceId: 'tc-ch-brenna-steelsong' },
+  { slug: 'selino-drae', variant: 'masculine', sourceId: 'tc-ch-selino-drae' },
+];
+const vrmHashes = new Map();
+for (const variant of ['feminine', 'masculine']) {
+  const { vc, indices } = readVrmSkinIndices(
+    path.join(ROOT, `public/assets/avatars/species/sagatree-master-${variant}-v1.vrm`),
+  );
+  vrmHashes.set(variant, computeMeshTopologyHash(vc, indices));
+}
+assert.notEqual(vrmHashes.get('feminine'), vrmHashes.get('masculine'), 'feminine and masculine hashes must differ');
+
+for (const h of heroes) {
+  const jsonPath = path.join(ROOT, `public/assets/avatars/species/hero-faces/${h.slug}-face-delta.json`);
+  const webpPath = path.join(ROOT, `public/assets/avatars/species/hero-faces/${h.slug}-face-albedo.webp`);
+  const raw = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+  const parsed = parseSolavisHeroFaceDelta(raw);
+  assert.ok(parsed, `${h.slug}: payload must parse cleanly`);
+  assert.equal(parsed.formatVersion, 2, `${h.slug}: expected formatVersion 2`);
+  assert.equal(parsed.masterVersion, 'cc01-master1', `${h.slug}: expected masterVersion cc01-master1`);
+  assert.equal(parsed.topologyHash, vrmHashes.get(h.variant), `${h.slug}: topologyHash mismatch vs ${h.variant} Master`);
+  assert.equal(raw.metrics?.flippedTriangles, 0, `${h.slug}: must have 0 flipped triangles`);
+  assert.ok(parsed.companionDeltas?.lips && parsed.companionDeltas.lips.length > 0, `${h.slug}: missing lips companion deltas`);
+  assert.ok(parsed.eyeOffsets?.left && parsed.eyeOffsets?.right, `${h.slug}: missing eyeOffsets`);
+  assert.ok(Object.keys(raw.solvedFaceMorphs ?? {}).length >= 15, `${h.slug}: expected solved 39-slider dict`);
+  const webpSize = fs.statSync(webpPath).size;
+  assert.ok(webpSize > 20480, `${h.slug}: face albedo WebP too small (${webpSize} B)`);
+
+  const refApp = refs.buildReferenceCharacterAppearance(h.sourceId);
+  assert.ok(refApp, `${h.sourceId}: missing reference appearance`);
+  assert.ok(Object.keys(refApp.avatar.morph.face).length >= 15, `${h.sourceId}: expected solved face morphs`);
+}
+
+// 2. Test SolavisHeroFaceController fail-closed topologyHash + synchronized detailStrength (0 / 0.5 / 1.0)
+const root = new THREE.Group();
+const skinIdx = [0, 1, 2];
+const skinMesh = makeMesh('Body_Base_Skin', 'Skin', [0, 1.6, 0.1, 0.02, 1.6, 0.1, -0.02, 1.6, 0.1], skinIdx);
+const lipsMesh = makeMesh('Body_Base_Lips', 'Lips', [0, 1.54, 0.1], [0, 0, 0]);
+const lashMesh = makeMesh('Body_Base_Eyelashes', 'Eyelashes', [0.02, 1.62, 0.1], [0, 0, 0]);
+const teethMesh = makeMesh('Body_Base_Teeth', 'Teeth', [0, 1.54, 0.09], [0, 0, 0]);
+const tongueMesh = makeMesh('Body_Base_Tongue', 'Tongue', [0, 1.54, 0.08], [0, 0, 0]);
+const tusksMesh = makeMesh('Orc_Tusks', 'Tusks', [0.015, 1.53, 0.11], [0, 0, 0]);
+const eyeLMesh = makeMesh('Body_Base_Eye_Left', 'Eye_Left', [0.03, 1.62, 0.08], [0, 0, 0]);
+const eyeRMesh = makeMesh('Body_Base_Eye_Right', 'Eye_Right', [-0.03, 1.62, 0.08], [0, 0, 0]);
+root.add(skinMesh, lipsMesh, lashMesh, teethMesh, tongueMesh, tusksMesh, eyeLMesh, eyeRMesh);
+
+const eyeBoneL = new THREE.Object3D();
+eyeBoneL.position.set(0.03, 1.62, 0.08);
+const eyeBoneR = new THREE.Object3D();
+eyeBoneR.position.set(-0.03, 1.62, 0.08);
+
+const browRoot = new THREE.Group();
+browRoot.name = 'cc03-eyebrows-thick';
+const browMesh = makeMesh('Brow_Mesh', 'Eyebrow_Mat', [0.002, 1.601, 0.101], [0, 0, 0]);
+browRoot.add(browMesh);
+
+const validHash = computeMeshTopologyHash(3, skinIdx);
+const makePayload = (hash) => ({
+  formatVersion: 2,
+  masterVersion: 'cc01-master1',
+  topologyHash: hash,
+  vertexCount: 3,
+  deltas: [0, 0.01, 0.004, 0.002],
+  companionDeltas: {
+    lips: [0, 0.006, 0.002, 0],
+    eyelashes: [0, 0.005, 0.001, 0],
+    teeth: [0, 0.004, 0, 0],
+    tongue: [0, 0.003, 0, 0],
+    orcTusks: [0, 0.002, 0, 0.001],
+  },
+  eyeOffsets: {
+    left: [0.002, -0.001, 0.001, 1],
+    right: [-0.002, -0.001, 0.001, 1],
+  },
+});
+
+const ctrl = new SolavisHeroFaceController();
+ctrl.bind(root, { left: eyeBoneL, right: eyeBoneR });
+ctrl.registerEyebrowRoot(browRoot);
+
+const origFetch = globalThis.fetch;
+try {
+  // 2a. Fail-closed mismatch: wrong topologyHash must leave every mesh & bone untouched
+  globalThis.fetch = async () => new Response(JSON.stringify(makePayload('deadbeefdeadbeef')), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  });
+  ctrl.applyUrl('/assets/avatars/species/hero-faces/oren-vandark-face-delta.json');
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(skinMesh.geometry.attributes.position.getX(0), 0, 'mismatched topologyHash must NOT mutate Skin');
+  assert.equal(eyeBoneL.position.x, 0.03, 'mismatched topologyHash must NOT move eyeBoneL');
+
+  // 2b. Valid payload: verify 1.0 -> 0.5 -> 0.0 linear scaling across ALL parts + eyebrows + eye bones
+  globalThis.fetch = async () => new Response(JSON.stringify(makePayload(validHash)), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  });
+  ctrl.applyUrl('/assets/avatars/species/hero-faces/mira-kelisan-face-delta.json');
+  await new Promise((r) => setTimeout(r, 15));
+
+  const checkScale = (s) => {
+    const eps = 1e-5;
+    assert.ok(Math.abs(skinMesh.geometry.attributes.position.getX(0) - 0.01 * s) < eps, `skin x @ ${s}`);
+    assert.ok(Math.abs(lipsMesh.geometry.attributes.position.getX(0) - 0.006 * s) < eps, `lips x @ ${s}`);
+    assert.ok(Math.abs(lashMesh.geometry.attributes.position.getX(0) - (0.02 + 0.005 * s)) < eps, `eyelashes x @ ${s}`);
+    assert.ok(Math.abs(teethMesh.geometry.attributes.position.getX(0) - 0.004 * s) < eps, `teeth x @ ${s}`);
+    assert.ok(Math.abs(tongueMesh.geometry.attributes.position.getX(0) - 0.003 * s) < eps, `tongue x @ ${s}`);
+    assert.ok(Math.abs(tusksMesh.geometry.attributes.position.getX(0) - (0.015 + 0.002 * s)) < eps, `orcTusks x @ ${s}`);
+    assert.ok(Math.abs(eyeLMesh.geometry.attributes.position.getX(0) - (0.03 + 0.002 * s)) < eps, `eyeL x @ ${s}`);
+    assert.ok(Math.abs(eyeRMesh.geometry.attributes.position.getX(0) - (-0.03 - 0.002 * s)) < eps, `eyeR x @ ${s}`);
+    assert.ok(Math.abs(eyeBoneL.position.x - (0.03 + 0.002 * s)) < eps, `eyeBoneL x @ ${s}`);
+    assert.ok(Math.abs(eyeBoneR.position.x - (-0.03 - 0.002 * s)) < eps, `eyeBoneR x @ ${s}`);
+    assert.ok(Math.abs(browMesh.geometry.attributes.position.getX(0) - (0.002 + 0.01 * s)) < eps, `brow x @ ${s}`);
+  };
+  checkScale(1.0);
+  ctrl.setDetailStrength(0.5);
+  checkScale(0.5);
+  ctrl.setDetailStrength(0.0);
+  checkScale(0.0);
+
+  // Restore after unregistering eyebrow root
+  ctrl.setDetailStrength(1.0);
+  checkScale(1.0);
+  ctrl.unregisterEyebrowRoot(browRoot);
+  assert.ok(Math.abs(browMesh.geometry.attributes.position.getX(0) - 0.002) < 1e-5, 'unregisterEyebrowRoot must restore');
+  ctrl.dispose();
+  assert.equal(skinMesh.geometry.attributes.position.getX(0), 0, 'dispose must restore Skin');
+} finally {
+  globalThis.fetch = origFetch;
+}
+
+// 3. Domain contract validation for heroFaceDetailStrength
+const withHero = validateAvatarCreatorStyle({ heroFacePresetId: 'mira-kelisan', heroFaceDetailStrength: 1.7 });
+assert.equal(withHero.heroFaceDetailStrength, 1, 'clamps > 1 to 1');
+const withZero = validateAvatarCreatorStyle({ heroFacePresetId: 'mira-kelisan', heroFaceDetailStrength: -0.4 });
+assert.equal(withZero.heroFaceDetailStrength, 0, 'clamps < 0 to 0');
+const withoutHero = validateAvatarCreatorStyle({ heroFaceDetailStrength: 0.4 });
+assert.equal(withoutHero.heroFaceDetailStrength, undefined, 'drops detailStrength when no heroFacePresetId');
+
+fs.rmSync(tmpDir, { recursive: true, force: true });
+console.log('cc-14-ultra-morph-phase1.self-test: PASS (4 heroes, topologyHash parity, multi-part sync, detailStrength 0/0.5/1, domain clamp)');

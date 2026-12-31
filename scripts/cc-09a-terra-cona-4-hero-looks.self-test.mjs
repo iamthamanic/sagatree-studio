@@ -266,6 +266,7 @@ try {
   delete legacyOren.creator_style.wardrobe;
   legacyOren.traits.clothing = 'none';
   legacyOren.traits.hair = 'short';
+  legacyOren.morph.face = { browHeight: -0.16, lipFullness: -0.28, mouthWidth: -0.12, eyeSize: 0.1, jawWidth: 0.18, cheekbones: 0.14, noseWidth: -0.14 };
   legacyOren.morph.body = {
     build: 0.06, muscularity: 0.36, muscleDefinition: 0.62, chestMuscle: 0.72,
     absDefinition: 0.78, shoulderMuscle: 0.52, upperArmMuscle: 0.48, thighMuscle: 0.42,
@@ -277,6 +278,7 @@ try {
   delete legacyBrenna.creator_style.wardrobe;
   legacyBrenna.traits.clothing = 'none';
   legacyBrenna.traits.hair = 'short';
+  legacyBrenna.morph.face = { browHeight: -0.1, jawWidth: 0.16, cheekbones: 0.2, noseWidth: 0.1, lipFullness: -0.12 };
   legacyBrenna.morph.body = {
     build: 0.34, muscularity: 0.44, muscleDefinition: 0.52, shoulderWidth: 0.28,
     chestMuscle: 0.32, absDefinition: 0.34, upperArmMuscle: 0.42, forearmMuscle: 0.48,
@@ -290,11 +292,11 @@ try {
   delete legacySelino.creator_style.wardrobe;
   legacySelino.traits.clothing = 'none';
   legacySelino.traits.hair = 'short';
+  legacySelino.morph.face = { browHeight: -0.22, jawWidth: 0.32, chinPrognathism: 0.24, cheekbones: 0.2, lipFullness: -0.18, earPoint: 0.65 };
   legacySelino.morph.body = {
     build: 0.28, muscularity: 0.48, muscleDefinition: 0.5, shoulderWidth: 0.34,
     chestMuscle: 0.48, absDefinition: 0.38, upperArmMuscle: 0.44, backMuscle: 0.4,
   };
-  legacySelino.morph.face.earPoint = 0.65;
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-selino-drae', legacySelino), true);
 
   for (const badId of ['__proto__', 'constructor', 'toString']) {

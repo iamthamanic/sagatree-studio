@@ -331,13 +331,17 @@ try {
   assert.equal(oren.traits.hair, 'oren-hair');
   assert.equal(oren.creator_style.wardrobe.gloves, 'oren-gloves');
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-mira-kelisan', mira), false);
+  const miraLegacyFace = { browHeight: -0.14, lipFullness: -0.22, mouthWidth: -0.12, eyeSize: 0.16, eyeShape: 0.18, jawWidth: -0.14, cheekbones: 0.16, noseWidth: -0.16, earPoint: 0.92, earSize: 0.28, earFlare: 0.22 };
+  const orenLegacyFace = { browHeight: -0.16, lipFullness: -0.28, mouthWidth: -0.12, eyeSize: 0.1, jawWidth: 0.18, cheekbones: 0.14, noseWidth: -0.14 };
   const miraCc10a = structuredClone(mira);
   delete miraCc10a.creator_style.wardrobe;
   miraCc10a.traits.hair = 'short';
   miraCc10a.traits.clothing = 'mira-coat';
+  miraCc10a.morph.face = structuredClone(miraLegacyFace);
   miraCc10a.morph.body.build = -0.06;
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-mira-kelisan', miraCc10a), true, 'CC-10A Mira backfill');
   const miraS7 = structuredClone(mira);
+  miraS7.morph.face = structuredClone(miraLegacyFace);
   miraS7.morph.body.build = -0.06;
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-mira-kelisan', miraS7), true, 'CC-11 S3 (Slice-7) Mira backfill');
   const miraS7Edited = structuredClone(miraS7);
@@ -347,6 +351,7 @@ try {
   delete orenCc10a.creator_style.wardrobe;
   orenCc10a.traits.hair = 'buzz-undercut';
   orenCc10a.traits.clothing = 'oren-brigandine';
+  orenCc10a.morph.face = structuredClone(orenLegacyFace);
   orenCc10a.morph.body = {
     build: 0.06, muscularity: 0.36, muscleDefinition: 0.62, chestMuscle: 0.42,
     absDefinition: 0.78, shoulderMuscle: 0.52, upperArmMuscle: 0.48, thighMuscle: 0.42,

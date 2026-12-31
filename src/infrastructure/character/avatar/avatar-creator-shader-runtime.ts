@@ -159,14 +159,13 @@ export class AvatarCreatorShaderRuntime {
     const before = this.hairSwaps.has(root);
     upgradeSculptedHairRoot(root, this.hairSwaps, { mood: this.hairMood, softToonEnabled: this.hairSoftToon });
     if (this.hairSwaps.has(root) || before) this.upgradedHairRoots.add(root);
-    let addedHairTex = false;
-    let addedBeard = false;
-    let addedEyebrow = false;
+    let addedHairTex = false; let addedBeard = false; let addedEyebrow = false; let hasEyebrow = false;
     root.traverse((obj) => {
       if (!(obj instanceof THREE.Mesh)) return;
       for (const mat of materialsOf(obj)) {
         const mName = mat.name ?? '';
         if (isEyebrowMaterialName(mName)) {
+          hasEyebrow = true;
           if (!this.eyebrowMaterials.includes(mat)) {
             this.eyebrowMaterials.push(mat);
             addedEyebrow = true;
@@ -187,6 +186,7 @@ export class AvatarCreatorShaderRuntime {
         }
       }
     });
+    if (hasEyebrow) this.heroFace.registerEyebrowRoot(root);
     if ((addedHairTex || addedBeard || addedEyebrow) && this.lastStyleInput) {
       if (addedHairTex) this.lastHairKey = '';
       if (addedBeard) this.lastBeardKey = '';
@@ -210,8 +210,7 @@ export class AvatarCreatorShaderRuntime {
         this.baselineMap.delete(m);
       }
     }
-    restoreSculptedHairRoot(root, this.hairSwaps);
-    this.upgradedHairRoots.delete(root);
+    restoreSculptedHairRoot(root, this.hairSwaps); this.heroFace.unregisterEyebrowRoot(root); this.upgradedHairRoots.delete(root);
     if (mats.size === 0) return;
     this.hairMaterials = this.hairMaterials.filter((m) => !mats.has(m));
     this.beardMaterials = this.beardMaterials.filter((m) => !mats.has(m));
@@ -268,7 +267,8 @@ export class AvatarCreatorShaderRuntime {
   bind(root: THREE.Object3D, vrm?: VRM): void {
     if (this.disposed) return;
     this.unbind();
-    this.heroFace.bind(root);
+    const hum = vrm?.humanoid as { getRawBoneNode?: (n: string) => THREE.Object3D | null } | undefined;
+    this.heroFace.bind(root, { left: hum?.getRawBoneNode?.('leftEye'), right: hum?.getRawBoneNode?.('rightEye') });
 
     const skinMeshes: THREE.Mesh[] = [];
     const upgradeMap = new Map<THREE.Material, THREE.MeshPhysicalMaterial>();
@@ -452,10 +452,11 @@ export class AvatarCreatorShaderRuntime {
     const bodyTattooLayers = style.skinLayers.filter((l) => l.enabled && isBodyTattooLayer(l));
     if (this.skinMaterials.length > 0 && bodyTattooLayers.length > 0) this.bodyTattoos.ensureLoaded(() => { if (!this.disposed) { this.lastSkinKey = ''; this.onAsyncTextureReady?.(); } });
     const bodyTattoosReady = bodyTattooLayers.length > 0 && this.bodyTattoos.hasReadyMask();
-    const heroFaceImg = this.skinMaterials.length > 0 ? this.heroFace.syncPreset(style.heroFacePresetId, () => { if (!this.disposed) { this.lastSkinKey = ''; this.onAsyncTextureReady?.(); } }) : null;
+    const heroDetail = style.heroFaceDetailStrength ?? 1;
+    const heroFaceImg = this.skinMaterials.length > 0 ? this.heroFace.syncPreset(style.heroFacePresetId, () => { if (!this.disposed) { this.lastSkinKey = ''; this.onAsyncTextureReady?.(); } }, heroDetail) : null;
     const faceLayers = style.skinLayers.filter((l) => l.kind !== 'makeup_lips' && !isBodyTattooLayer(l));
     const hasUndercutStubble = isUndercutHairTraitId(input.hairTraitId);
-    const skinKey = JSON.stringify([safeSkinHex, style.skin.metallic, effectiveWrinkles, style.heroFacePresetId ?? '', Boolean(heroFaceImg), hasUndercutStubble ? safeHairHex : '', faceLayers, bodyTattooLayers, bodyTattoosReady, isPbrMode, muscleReady ? muscle.cacheKey : 'nom']);
+    const skinKey = JSON.stringify([safeSkinHex, style.skin.metallic, effectiveWrinkles, style.heroFacePresetId ?? '', Math.round(heroDetail * 100), Boolean(heroFaceImg), hasUndercutStubble ? safeHairHex : '', faceLayers, bodyTattooLayers, bodyTattoosReady, isPbrMode, muscleReady ? muscle.cacheKey : 'nom']);
     if (this.skinMaterials.length > 0 && skinKey !== this.lastSkinKey) {
       this.lastSkinKey = skinKey;
       this.skinRedrawCount += 1;
@@ -471,7 +472,7 @@ export class AvatarCreatorShaderRuntime {
         if (sCtx && seCtx && fCtx && feCtx) {
           sCtx.fillStyle = safeSkinHex;
           sCtx.fillRect(0, 0, SKIN_SIZE, SKIN_SIZE);
-          if (heroFaceImg) sCtx.drawImage(heroFaceImg, 0, 0, SKIN_SIZE, SKIN_SIZE);
+          if (heroFaceImg) { sCtx.globalAlpha = Math.max(0, Math.min(1, heroDetail)); sCtx.drawImage(heroFaceImg, 0, 0, SKIN_SIZE, SKIN_SIZE); sCtx.globalAlpha = 1; }
           fCtx.clearRect(0, 0, FACE_SIZE, FACE_SIZE); feCtx.clearRect(0, 0, FACE_SIZE, FACE_SIZE);
 
           drawSoftRealFaceShading(fCtx, baseRgb);

@@ -19,8 +19,10 @@ sources:
   - branch feat/cc-06-hair-fix-ui-and-1-figure-style-prototype
   - branch feat/solavis-character-showcase-realism
   - branch feat/cc-13-ultra-fit-1592
+  - branch feat/cc-14-ultra-morph-phase1-1593
   - Issue #1588
   - Issue #1592
+  - Issue #1593
 ---
 
 # Character Creator (CC-01..06) & LiveAct Pipeline
@@ -260,6 +262,16 @@ Each asset is built for `masculine`, `feminine`, and `neutral`. Follow-ups (`#14
   - **15-Bone 3-DOF Grip (`avatar-idle-pose-runtime.ts`, `verify_cc13_geometry_gates.py`):** Measured the `68.12°` diagonal palm grip axis from `right-hand-dagger-grip-meshy75.glb` (`dot=0.9955`), exported `ANATOMICAL_GRIP_JOINTS` (staggered `Index→Little` flexion + true 3-DOF `ThumbMetacarpal` CMC saddle opposition `[-0.55, 0.75, -0.5]`, `ThumbProximal: 0.82`, `ThumbDistal: 0.76`), computed orthonormal `(localFlexAxis, localAbductAxis, localTwistAxis)` from the raw hand palm frame with mirrored left-hand twist sign, and synced the analytical fist-pose LBS refiner in `fit_modular_garment.py` (`oren-gloves` passes `gate2` `130/130` & `gate4` `40/40`).
   - **Weapon Transforms, Exact `offHand` Mirror & `>= 4 mm` Guard Gate (`inventory-avatar-bridge.ts`, `verify_cc13_geometry_gates.py`):** Recalibrated `mira-dagger` (`10.82 mm` guard clearance), `oren-shortsword` (`27.13 mm` R / `27.39 mm` L at physical crossguard `z = 0.065`), and `brenna-runehammer` (`98.53–100.51 mm` head clearance at `z = 0.200`, `0` skin/bone guard hits) in explicit Three.js intrinsic `XYZ` (`Rx @ Ry @ Rz`) matching `avatar-rigid-equipment-runtime.ts`; fixed the pre-existing `offHand` Euler mirror bug (`[rx-π, ry, rz+π]` flipped diagonal weapons ~145°) to the exact `det=+1` Master VRM `D=diag(-1,1,1)` conjugation (`[-px, py, pz]`, `[rx, -ry, -rz]`, `0.00 mm` R/L parity); added fail-closed BVH `minGuardClearMm >= 4.0` assertion across `relaxed`, `combat_ready`, and `stealth` to Gate 5 (`34/34 PASS`, `348/348 OVERALL: PASS`).
   - **Mira `2c` Open V-Neckline Keyhole Fix (`fit_modular_garment.py`):** Removed the unnecessary `strip_front_chest_plug` cut on `mira-petrol-coat` (raw Meshy coat already has a clean gold-piped V-opening) and excluded open-front V-chest skin (`y < -0.02, |x| < min(0.125, 0.72 * |ua.x|)`) from the shoulder-cap force-hide block (previously hid 64 front collarbone/chest vertices exposing the gold back lining behind a jagged keyhole). Re-baked & compacted `oren-gloves` + `mira-petrol-coat` (`lite` + canonical `showcase` `23/23` GLBs `77.64 MiB` / `81.41 MB`, max `4980 KB`; Gate 5 covers `relaxed`, `combat_ready`, and `stealth`).
+## CC-14 Ultra Morph Phase 1 — 3-Stage Face Solver & Multi-Part Solavis Sync (`feat/cc-14-ultra-morph-phase1-1593`, `#1593`)
+- **3-Stage Solver (`scripts/blender/{ultra_morph_vrm_io,ultra_morph_landmarks,ultra_morph_face_solver,bake_hero_face}.py`, isolated venv `~/.cache/sagatree-cc14-venv`):**
+  - Stage 1: Multi-view MediaPipe-478 raycast on combined Master head (`Skin`+`Lips`+`Eyes`+`Teeth`+`Eyelashes` preventing mouth-gap depth leaks) & 2× UV-subdivided textured Meshy-7.5 reference heads, CIELAB skin/tusk separation (green-skinned orc Selino safe), and IRLS Umeyama similarity alignment (`det(R)=+1`).
+  - Stage 2: Joint 39-slider bipolar solve via `scipy.optimize.least_squares` (Huber loss, L2 reg, 15% deterministic held-out checkpoints); solved values persisted in `reference-character-avatars.ts` with CC-13 SHA-256 digests frozen in `LEGACY_SLICE_SHA256`.
+  - Stage 3: Anatomically guided `trimesh.registration.nricp_amberg` on the largest connected front-face skin component → pure residual `R = V_fit - V_slider` (zero double-add!), fail-closed `0` flipped triangles, synchronous `companionDeltas` (`lips`, `eyelashes`, `teeth`, `tongue`, `orcTusks`) + `eyeOffsets`, and bilateral-smoothed delighted `1024×1024` RGBA face albedo WebP (`0.0%` black blotches, `25.2–28.6 KB`).
+- **Honest Resolution-Aware Metrics:**
+  - High-res synthetic blind recovery (`refMedianEdge < 6 mm`): `0.518 mm` mean, `1.366 mm` P95, `0` flips (`v_fit -> v_gt = 0.856 mm`).
+  - Full-body Meshy-7.5 refs (`10.32–13.25 mm` median head edge) automatically use `macro-preserve` mode so Master's sculpted eyelids/lips/nostrils are never flattened onto coarse facets: `oren 2.731 mm` (`P95 7.735 mm`), `mira 3.148 mm` (`P95 11.456 mm`), `brenna 3.675 mm` (`P95 14.520 mm`), `selino 2.711 mm` (`P95 6.739 mm`), all `0` flipped triangles.
+- **Solavis Multi-Part Sync & `"Individuelle Form"` Slider:** `hero-face-transfer-math.ts` + `hero-face-transfer.ts` (`SolavisHeroFaceController` v2 via `index.ts`) enforce synchronous dual-32-bit `topologyHash` parity (fail-closed even when missing index buffer), `setDetailStrength(0..1)` (`HeroFaceDetailSlider.tsx`, DE/EN i18n), and synchronized `Lips`/`Eyelashes`/`Teeth`/`Tongue`/`Orc_Tusks`/`Eye_Left`/`Eye_Right`/eye-bone/`cc03-eyebrows-*` updates.
+- **LiveAct & Self-Test:** `scripts/blender/verify_cc14_liveact.py` passes all `4 × 52 = 208` ARKit channel checks (`0` flips, `blinkPreservationRatio = 1.0`, `lipSpanDeltaMm = 0.20–0.64 mm`, `gaze8DirectionsOk = true`, Selino `tuskClearanceDeltaMm = 0.0 mm`). Registered `scripts/cc-14-ultra-morph-phase1.self-test.mjs` in `scripts/test-gate.mjs`.
 
 ## LiveAct Face Tracking
 - **Gaze contract:** `gazeMode: "bones"` — canonical `leftEye` / `rightEye` LookAt bones handle 8 `eyeLook*` channels; remaining 44 unique ARKit channels bind across 46 VRM 1.0 expressions (2 preset `blinkLeft`/`blinkRight` mirroring `eyeBlinkLeft`/`eyeBlinkRight` + 44 custom).

@@ -231,10 +231,13 @@ try {
   });
   assert.equal(ref.isUnmodifiedLegacyReferenceAvatar('tc-ch-brenna-steelsong', brenna), false);
   assert.equal(ref.isUnmodifiedLegacyReferenceAvatar('tc-ch-selino-drae', selino), false);
+  const brennaLegacyFace = { browHeight: -0.1, jawWidth: 0.16, cheekbones: 0.2, noseWidth: 0.1, lipFullness: -0.12 };
+  const selinoLegacyFace = { browHeight: -0.22, jawWidth: 0.32, chinPrognathism: 0.24, cheekbones: 0.2, lipFullness: -0.18, earPoint: 0.55 };
   const brennaCC10B = structuredClone(brenna);
   delete brennaCC10B.creator_style.wardrobe;
   brennaCC10B.traits.hair = 'dwarf-braids';
   brennaCC10B.traits.clothing = 'brenna-cuirass';
+  brennaCC10B.morph.face = structuredClone(brennaLegacyFace);
   brennaCC10B.morph.body = {
     build: 0.34, muscularity: 0.44, muscleDefinition: 0.52, shoulderWidth: 0.28,
     chestMuscle: 0.32, absDefinition: 0.34, upperArmMuscle: 0.42, forearmMuscle: 0.48,
@@ -244,6 +247,7 @@ try {
   delete selinoCC10B.creator_style.wardrobe;
   selinoCC10B.traits.hair = 'topknot';
   selinoCC10B.traits.clothing = 'selino-diplomat';
+  selinoCC10B.morph.face = structuredClone(selinoLegacyFace);
   selinoCC10B.morph.body = {
     build: 0.28, muscularity: 0.48, muscleDefinition: 0.5, shoulderWidth: 0.34,
     chestMuscle: 0.28, absDefinition: 0.38, upperArmMuscle: 0.44, backMuscle: 0.4,

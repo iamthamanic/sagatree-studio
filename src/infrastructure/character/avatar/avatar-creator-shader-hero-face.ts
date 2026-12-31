@@ -32,19 +32,30 @@ export class AvatarHeroFaceRuntime {
   private activePresetId: HeroFacePresetId | null = null;
   private disposed = false;
 
-  bind(root: Object3D | null): void {
-    this.deltaController.bind(root);
+  bind(root: Object3D | null, eyeBoneNodes?: { left?: Object3D | null; right?: Object3D | null }): void {
+    this.deltaController.bind(root, eyeBoneNodes);
+  }
+
+  registerEyebrowRoot(root: Object3D): void {
+    this.deltaController.registerEyebrowRoot(root);
+  }
+
+  unregisterEyebrowRoot(root: Object3D): void {
+    this.deltaController.unregisterEyebrowRoot(root);
   }
 
   /**
    * Ensure delta JSON and feathered albedo WebP are fetched & applied for `presetId`.
-   * Returns the ready albedo `HTMLImageElement` if decoded, or `null` while loading / unset.
+   * Scales residual geometry & returned albedo by `detailStrength` (`0..1`).
    */
   syncPreset(
     presetId: HeroFacePresetId | undefined,
     onReady?: () => void,
+    detailStrength = 1,
   ): HTMLImageElement | null {
     if (this.disposed) return null;
+    const clampedStrength = Number.isFinite(detailStrength) ? Math.max(0, Math.min(1, detailStrength)) : 1;
+    this.deltaController.setDetailStrength(clampedStrength);
     const next = presetId && isHeroFacePresetId(presetId) ? presetId : null;
     if (!next) {
       if (this.activePresetId !== null) {
@@ -57,6 +68,7 @@ export class AvatarHeroFaceRuntime {
     this.deltaController.applyUrl(resolveHeroFaceDeltaUrl(next), () => {
       if (!this.disposed && this.activePresetId === next) onReady?.();
     });
+    if (clampedStrength <= 1e-4) return null;
     return this.ensureAlbedoImage(resolveHeroFaceAlbedoUrl(next), next, onReady);
   }
 

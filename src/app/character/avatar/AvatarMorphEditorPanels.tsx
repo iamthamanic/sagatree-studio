@@ -44,6 +44,7 @@ import { MORPH_LABEL_I18N_KEYS, MORPH_REGION_I18N_KEYS } from './morph-i18n-keys
 import { AvatarFaceTrianglePicker } from './AvatarFaceTrianglePicker';
 import { AvatarMuscleVisibilityControls } from './AvatarMuscleVisibilityControls';
 import { DndHeightAndAgeControls } from './DndHeightAndAgeControls';
+import { HeroFaceDetailSlider } from './HeroFaceDetailSlider';
 import { MorphRegionAccordion, MorphUnitToggle, type MorphUnitMode } from './MorphSliderField';
 import { Button } from '../../../shared/ui/button';
 import { Label } from '../../../shared/ui/label';
@@ -64,6 +65,9 @@ interface AvatarMorphEditorPanelsProps {
   implicitHeightMeters?: number;
   faceTriangle?: AvatarFaceTriangleStateV1;
   onFaceTriangleChange?: (next: AvatarFaceTriangleStateV1) => void;
+  heroFaceActive?: boolean;
+  heroFaceDetailStrength?: number;
+  onHeroFaceDetailStrengthChange?: (next: number) => void;
   muscleVisibility?: AvatarMuscleVisibilityMapV1;
   onMuscleVisibilityChange?: (next: AvatarMuscleVisibilityMapV1 | undefined) => void;
   masterVariant?: 'masculine' | 'feminine' | 'neutral' | null;
@@ -142,6 +146,9 @@ export function AvatarMorphEditorPanels({
   implicitHeightMeters,
   faceTriangle,
   onFaceTriangleChange,
+  heroFaceActive = false,
+  heroFaceDetailStrength = 1,
+  onHeroFaceDetailStrengthChange,
   muscleVisibility,
   onMuscleVisibilityChange,
   masterVariant = null,
@@ -664,6 +671,9 @@ export function AvatarMorphEditorPanels({
               ) : null}
             </div>
           </div>
+          {heroFaceActive && onHeroFaceDetailStrengthChange ? (
+            <HeroFaceDetailSlider value={heroFaceDetailStrength} disabled={disabled} onChange={onHeroFaceDetailStrengthChange} onFocusFace={() => onFocusRegion?.('face')} />
+          ) : null}
           {faceTriangle && onFaceTriangleChange && allFacePresetsAvailable ? (
             <AvatarFaceTrianglePicker
               triangle={faceTriangle}

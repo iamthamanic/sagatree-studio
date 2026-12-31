@@ -219,18 +219,22 @@ try {
     build: 0.28, muscularity: 0.48, muscleDefinition: 0.5, shoulderWidth: 0.34,
     chestMuscle: 0.28, absDefinition: 0.38, upperArmMuscle: 0.44, backMuscle: 0.4,
   };
+  const brennaLegacyFace = { browHeight: -0.1, jawWidth: 0.16, cheekbones: 0.2, noseWidth: 0.1, lipFullness: -0.12 };
+  const selinoLegacyFace = { browHeight: -0.22, jawWidth: 0.32, chinPrognathism: 0.24, cheekbones: 0.2, lipFullness: -0.18, earPoint: 0.55 };
   const brennaS4 = structuredClone(brenna);
   delete brennaS4.creator_style.heroFacePresetId;
   delete brennaS4.creator_style.wardrobe;
   brennaS4.traits.hair = 'dwarf-braids';
   brennaS4.traits.clothing = 'brenna-cuirass';
   brennaS4.morph.body = structuredClone(brennaLegacyBody);
+  brennaS4.morph.face = structuredClone(brennaLegacyFace);
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-brenna-steelsong', brennaS4), true, 'Slice-4 Brenna backfill');
   const brennaS5 = structuredClone(brenna);
   delete brennaS5.creator_style.wardrobe;
   brennaS5.traits.hair = 'dwarf-braids';
   brennaS5.traits.clothing = 'brenna-cuirass';
   brennaS5.morph.body = structuredClone(brennaLegacyBody);
+  brennaS5.morph.face = structuredClone(brennaLegacyFace);
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-brenna-steelsong', brennaS5), true, 'Slice-5 CC-10B Brenna backfill');
   const brennaEdited = structuredClone(brennaS4);
   brennaEdited.colors.eyes = '#112233';
@@ -241,12 +245,14 @@ try {
   selinoS4.traits.hair = 'topknot';
   selinoS4.traits.clothing = 'selino-diplomat';
   selinoS4.morph.body = structuredClone(selinoLegacyBody);
+  selinoS4.morph.face = structuredClone(selinoLegacyFace);
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-selino-drae', selinoS4), true, 'Slice-4 Selino backfill');
   const selinoS5 = structuredClone(selino);
   delete selinoS5.creator_style.wardrobe;
   selinoS5.traits.hair = 'topknot';
   selinoS5.traits.clothing = 'selino-diplomat';
   selinoS5.morph.body = structuredClone(selinoLegacyBody);
+  selinoS5.morph.face = structuredClone(selinoLegacyFace);
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-selino-drae', selinoS5), true, 'Slice-5 CC-10B Selino backfill');
   const selinoEdited = structuredClone(selinoS4);
   selinoEdited.colors.eyes = '#112233';

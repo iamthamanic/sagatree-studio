@@ -150,11 +150,14 @@ try {
   assert.equal(mira.creator_style.heroFacePresetId, 'mira-kelisan');
   assert.equal(oren.creator_style.heroFacePresetId, 'oren-vandark');
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-mira-kelisan', mira), false);
+  const miraLegacyFace = { browHeight: -0.14, lipFullness: -0.22, mouthWidth: -0.12, eyeSize: 0.16, eyeShape: 0.18, jawWidth: -0.14, cheekbones: 0.16, noseWidth: -0.16, earPoint: 0.92, earSize: 0.28, earFlare: 0.22 };
+  const orenLegacyFace = { browHeight: -0.16, lipFullness: -0.28, mouthWidth: -0.12, eyeSize: 0.1, jawWidth: 0.18, cheekbones: 0.14, noseWidth: -0.14 };
   const miraS4 = structuredClone(mira);
   delete miraS4.creator_style.heroFacePresetId;
   delete miraS4.creator_style.wardrobe;
   miraS4.traits.hair = 'short';
   miraS4.traits.clothing = 'mira-coat';
+  miraS4.morph.face = structuredClone(miraLegacyFace);
   miraS4.morph.body.build = -0.06;
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-mira-kelisan', miraS4), true, 'Slice-4 Mira backfill');
   const orenS4 = structuredClone(oren);
@@ -162,6 +165,7 @@ try {
   delete orenS4.creator_style.wardrobe;
   orenS4.traits.hair = 'buzz-undercut';
   orenS4.traits.clothing = 'oren-brigandine';
+  orenS4.morph.face = structuredClone(orenLegacyFace);
   orenS4.morph.body = {
     build: 0.06, muscularity: 0.36, muscleDefinition: 0.62, chestMuscle: 0.42,
     absDefinition: 0.78, shoulderMuscle: 0.52, upperArmMuscle: 0.48, thighMuscle: 0.42,
@@ -171,12 +175,14 @@ try {
   delete miraS5.creator_style.wardrobe;
   miraS5.traits.hair = 'short';
   miraS5.traits.clothing = 'mira-coat';
+  miraS5.morph.face = structuredClone(miraLegacyFace);
   miraS5.morph.body.build = -0.06;
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-mira-kelisan', miraS5), true, 'Slice-5 (CC-10A) Mira backfill');
   const orenS5 = structuredClone(oren);
   delete orenS5.creator_style.wardrobe;
   orenS5.traits.hair = 'buzz-undercut';
   orenS5.traits.clothing = 'oren-brigandine';
+  orenS5.morph.face = structuredClone(orenLegacyFace);
   orenS5.morph.body = {
     build: 0.06, muscularity: 0.36, muscleDefinition: 0.62, chestMuscle: 0.42,
     absDefinition: 0.78, shoulderMuscle: 0.52, upperArmMuscle: 0.48, thighMuscle: 0.42,

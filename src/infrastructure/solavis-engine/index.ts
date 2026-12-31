@@ -366,8 +366,12 @@ export {
 
 export {
   SolavisHeroFaceController,
+  computeMeshTopologyHash,
+  isAllowedHeroFaceDeltaUrl,
   parseSolavisHeroFaceDelta,
+  type SolavisHeroFaceCompanionKey,
   type SolavisHeroFaceDeltaPayload,
+  type SolavisHeroFaceEyeOffsets,
 } from './hero-face-transfer';
 
 export {
