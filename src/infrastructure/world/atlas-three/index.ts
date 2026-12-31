@@ -152,6 +152,14 @@ export {
 } from './atlas-three-city-blueprint-meshes';
 
 export {
+  AtlasThreeCitySceneRuntime,
+  type City3dCameraPreset,
+  type City3dProjectedPin,
+  type City3dRuntimeOptions,
+  type City3dRuntimeStats,
+} from './atlas-three-city-scene-runtime';
+
+export {
   ATLAS_CC0_PBR_KINDS,
   AtlasThreePbrMapCache,
   type AtlasCc0PbrKind,

@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  ArrowLeft, ArrowRight, Compass, DownloadSimple, Eye, EyeSlash,
+  ArrowLeft, ArrowRight, Buildings, Compass, DownloadSimple, Eye, EyeSlash,
   GridFour, HouseLine, MapPin, SlidersHorizontal,
 } from '@phosphor-icons/react';
 import {
@@ -42,6 +42,7 @@ export function CityBlueprintPanel(props: {
   readonly onEditedBySlugChange?: (updater: (prev: Record<string, CityBlueprintV1>) => Record<string, CityBlueprintV1>) => void;
   readonly toolbarLead?: ReactNode;
   readonly onActiveSlugChange?: (slug: string) => void;
+  readonly onOpen3dCity?: (slug: string) => void;
   readonly onEnterTerraConaBuilding?: (hit: TerraConaBuildingPickHit) => void;
 }) {
   const {
@@ -54,6 +55,7 @@ export function CityBlueprintPanel(props: {
     onEditedBySlugChange,
     toolbarLead,
     onActiveSlugChange,
+    onOpen3dCity,
     onEnterTerraConaBuilding,
   } = props;
   const { t } = useLocale();
@@ -161,6 +163,29 @@ export function CityBlueprintPanel(props: {
       });
     return () => { ac.abort(); activeLoadAcRef.current?.abort(); };
   }, [forcedPlayerView, loadPlace]);
+
+  // Keep Split 2D panel synced when initialSlug prop actually changes (never override modal-internal switching).
+  const prevInitialSlugRef = useRef(initialSlug);
+  useEffect(() => {
+    if (prevInitialSlugRef.current === initialSlug) return;
+    prevInitialSlugRef.current = initialSlug;
+    if (!initialSlug || initialSlug === activeSlug || capitals.length === 0) return;
+    const edited = editedBySlugRef.current[initialSlug];
+    if (edited) {
+      setBaseBp(edited);
+      setActiveSlug(initialSlug);
+      if (edited.realmSlug) setRealmSlug(edited.realmSlug);
+      setSelection(null);
+      setLastSnapText(null);
+      return;
+    }
+    const cap =
+      capitals.find((c) => c.slug === initialSlug) ??
+      capitals.find((c) => c.settlements?.some((s) => s.slug === initialSlug));
+    if (!cap) return;
+    const sett = cap.settlements?.find((s) => s.slug === initialSlug);
+    loadPlace(sett ? sett.file : cap.file, sett ? sett.slug : cap.slug, cap.slug);
+  }, [initialSlug, activeSlug, capitals, loadPlace]);
 
   const rawActiveBp = editedBySlug[activeSlug] ?? baseBp;
   const visibleBp = useMemo(
@@ -283,6 +308,12 @@ export function CityBlueprintPanel(props: {
             <GridFour className="size-4" aria-hidden />
             {t('editors.atlas.cityBlueprint.presetsButton')}
           </Button>
+          {onOpen3dCity ? (
+            <Button type="button" variant="default" data-city-blueprint-open-3d-city className="min-h-11 gap-1 px-2.5 text-xs font-semibold" onClick={() => onOpen3dCity(activeSlug)}>
+              <Buildings className="size-4" aria-hidden />
+              {t('editors.atlas.open3dCity')}
+            </Button>
+          ) : null}
         </div>
 
         <div className="ml-auto flex flex-wrap items-center gap-1.5">

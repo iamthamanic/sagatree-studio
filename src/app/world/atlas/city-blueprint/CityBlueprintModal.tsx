@@ -27,6 +27,7 @@ export type CityBlueprintModalProps = {
   readonly forcedPlayerView: boolean;
   readonly onClose: () => void;
   readonly onCenterIn3d: (slug: string) => void;
+  readonly onOpen3dCity?: (slug: string) => void;
   readonly onEnterTerraConaBuilding?: (hit: TerraConaBuildingPickHit) => void;
 };
 
@@ -36,6 +37,7 @@ export function CityBlueprintModal({
   forcedPlayerView,
   onClose,
   onCenterIn3d,
+  onOpen3dCity,
   onEnterTerraConaBuilding,
 }: CityBlueprintModalProps) {
   const { t } = useLocale();
@@ -76,6 +78,14 @@ export function CityBlueprintModal({
               editedBySlug={editedBySlug}
               onEditedBySlugChange={setEditedBySlug}
               onActiveSlugChange={setActiveSlug}
+              onOpen3dCity={
+                onOpen3dCity
+                  ? (nextSlug) => {
+                      onClose();
+                      onOpen3dCity(nextSlug);
+                    }
+                  : undefined
+              }
               onEnterTerraConaBuilding={
                 onEnterTerraConaBuilding
                   ? (hit) => {
