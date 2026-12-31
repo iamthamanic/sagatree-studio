@@ -1,16 +1,16 @@
 /**
- * reference-character-avatars — Starter appearance profiles (CC-09B removable outfits over base underwear) for the 4 canonical Terra Cona heroes.
+ * reference-character-avatars — Starter appearance profiles (CC-11 modular single-piece wardrobe for all 4 heroes) for the 4 canonical Terra Cona heroes.
  * Location: server/src/application/terra-cona-provision/provision_auenwelt_test_saga/reference-character-avatars.ts
  *
- * All 4 heroes wear their removable CC-09B starter outfits over clean base underwear bodies,
+ * All 4 heroes wear removable modular single-piece garments (`creator_style.wardrobe`) over clean base underwear bodies,
  * with zero baked weapons or items. Exact palette matches the `v4 clean` turnaround references:
- * - Mira Kelisan (`tc-ch-mira-kelisan`): Elf, F, 168 cm, hair #C88A52, eyes #5B3A24, skin #E0AF92, elf ears, `mira-coat`
- * - Oren Vandark (`tc-ch-oren-vandark`): Human, M, 180 cm, hair #2A1F1A, eyes #5A3B26, skin #DEA98B, `oren-brigandine`
- * - Brenna Steelsong (`tc-ch-brenna-steelsong`): Dwarf, F, 137 cm, hair #261C18 + #7E4FB0, eyes #536C47, skin #E8AB8B, freckles, `brenna-cuirass`
- * - Selino Drae (`tc-ch-selino-drae`): Orc, M, 198 cm, hair #261E20, eyes #BB802E, skin #92915B, orc ears, `selino-diplomat`
+ * - Mira Kelisan (`tc-ch-mira-kelisan`): Elf, F, 168 cm, hair #C88A52, eyes #5B3A24, skin #E0AF92, elf ears, `mira-hair` + modular wardrobe
+ * - Oren Vandark (`tc-ch-oren-vandark`): Human, M, 180 cm, hair #2A1F1A, eyes #5A3B26, skin #DEA98B, `oren-hair` + modular wardrobe
+ * - Brenna Steelsong (`tc-ch-brenna-steelsong`): Dwarf, F, 137 cm, hair #261C18 + #7E4FB0, eyes #536C47, skin #E8AB8B, freckles, `brenna-hair` + modular wardrobe
+ * - Selino Drae (`tc-ch-selino-drae`): Orc, M, 198 cm, hair #261E20, eyes #BB802E, skin #92915B, orc ears, `selino-hair` + modular wardrobe
  *
  * Zero edits to existing user-customized avatars: provisioner only seeds on create or backfills
- * when `sheet.appearance.avatar` is missing or matches an exact unmodified Slice-2, Slice-3, or Slice-4 (CC-09B) starter snapshot.
+ * when `sheet.appearance.avatar` is missing or matches an exact unmodified Slice-2, Slice-3, Slice-4 (CC-09B), or Slice-5 (CC-10A/CC-10B) starter snapshot.
  */
 
 export interface ReferenceSkinLayer {
@@ -110,6 +110,13 @@ export interface ReferenceCharacterAppearance {
         readonly eyebrowColor: string;
       };
       readonly skinLayers: readonly ReferenceSkinLayer[];
+      readonly wardrobe?: {
+        readonly top?: string;
+        readonly outerwear?: string;
+        readonly gloves?: string;
+        readonly bottom?: string;
+        readonly boots?: string;
+      };
     };
   };
 }
@@ -118,7 +125,7 @@ const MIRA_KELISAN_APPEARANCE: ReferenceCharacterAppearance = {
   body_size: 48,
   height: 168,
   face_features: 'Elfe mit kupferblondem seitlich gescheiteltem Kurzhaar, schlanken spitzen Ohren und braunen Augen',
-  hair_style: 'short',
+  hair_style: 'mira-hair',
   hair_color: '#C88A52',
   skin_tone: '#E0AF92',
   clothing: 'mira-coat',
@@ -138,7 +145,7 @@ const MIRA_KELISAN_APPEARANCE: ReferenceCharacterAppearance = {
     traits: {
       head: 'default',
       ears: 'elf-long',
-      hair: 'short',
+      hair: 'mira-hair',
       clothing: 'mira-coat',
       accessory: 'none',
     },
@@ -198,6 +205,12 @@ const MIRA_KELISAN_APPEARANCE: ReferenceCharacterAppearance = {
         eyebrowColor: '#8B5A32',
       },
       skinLayers: [],
+      wardrobe: {
+        top: 'mira-corset-top',
+        outerwear: 'mira-petrol-coat',
+        bottom: 'mira-trousers',
+        boots: 'mira-boots',
+      },
     },
   },
 };
@@ -206,7 +219,7 @@ const OREN_VANDARK_APPEARANCE: ReferenceCharacterAppearance = {
   body_size: 54,
   height: 180,
   face_features: 'Mensch mit dunkelbraunem Fauxhawk, markanten Brauen, warmen braunen Augen, glatt rasiert',
-  hair_style: 'buzz-undercut',
+  hair_style: 'oren-hair',
   hair_color: '#2A1F1A',
   skin_tone: '#DEA98B',
   clothing: 'oren-brigandine',
@@ -226,7 +239,7 @@ const OREN_VANDARK_APPEARANCE: ReferenceCharacterAppearance = {
     traits: {
       head: 'default',
       ears: 'none',
-      hair: 'buzz-undercut',
+      hair: 'oren-hair',
       clothing: 'oren-brigandine',
       accessory: 'none',
     },
@@ -284,6 +297,12 @@ const OREN_VANDARK_APPEARANCE: ReferenceCharacterAppearance = {
         eyebrowColor: '#2A1F1A',
       },
       skinLayers: [],
+      wardrobe: {
+        outerwear: 'oren-brigandine',
+        gloves: 'oren-gloves',
+        bottom: 'oren-trousers',
+        boots: 'oren-boots',
+      },
     },
   },
 };
@@ -292,7 +311,7 @@ const BRENNA_STEELSONG_APPEARANCE: ReferenceCharacterAppearance = {
   body_size: 62,
   height: 137,
   face_features: 'Zwergin (137 cm) mit dunkelbraunen Zöpfen, lila Strähnen, grünen Augen, Sommersprossen und Runentattoos an Armen und Hals',
-  hair_style: 'dwarf-braids',
+  hair_style: 'brenna-hair',
   hair_color: '#261C18',
   skin_tone: '#E8AB8B',
   clothing: 'brenna-cuirass',
@@ -312,7 +331,7 @@ const BRENNA_STEELSONG_APPEARANCE: ReferenceCharacterAppearance = {
     traits: {
       head: 'default',
       ears: 'none',
-      hair: 'dwarf-braids',
+      hair: 'brenna-hair',
       clothing: 'brenna-cuirass',
       accessory: 'none',
     },
@@ -392,6 +411,12 @@ const BRENNA_STEELSONG_APPEARANCE: ReferenceCharacterAppearance = {
           rotationDeg: 0,
         },
       ],
+      wardrobe: {
+        top: 'brenna-doublet',
+        outerwear: 'brenna-chestplate',
+        bottom: 'brenna-trousers',
+        boots: 'brenna-boots',
+      },
     },
   },
 };
@@ -400,7 +425,7 @@ const SELINO_DRAE_APPEARANCE: ReferenceCharacterAppearance = {
   body_size: 68,
   height: 198,
   face_features: 'Ork (198 cm) mit olivgrüner Haut, bernsteinfarbenen Augen, kurzen Hauern und schwarzem Topknot',
-  hair_style: 'topknot',
+  hair_style: 'selino-hair',
   hair_color: '#261E20',
   skin_tone: '#92915B',
   clothing: 'selino-diplomat',
@@ -420,7 +445,7 @@ const SELINO_DRAE_APPEARANCE: ReferenceCharacterAppearance = {
     traits: {
       head: 'default',
       ears: 'orc-pointed',
-      hair: 'topknot',
+      hair: 'selino-hair',
       clothing: 'selino-diplomat',
       accessory: 'none',
     },
@@ -477,6 +502,12 @@ const SELINO_DRAE_APPEARANCE: ReferenceCharacterAppearance = {
         eyebrowColor: '#261E20',
       },
       skinLayers: [],
+      wardrobe: {
+        top: 'selino-tunic',
+        outerwear: 'selino-coat',
+        bottom: 'selino-trousers',
+        boots: 'selino-boots',
+      },
     },
   },
 };
@@ -524,21 +555,25 @@ const LEGACY_SLICE_SHA256: Readonly<Record<string, readonly string[]>> = Object.
     '0fa7465d73c8b9f9b6060c897c7818b610fe8e315fe3d563fdd53bacdafd0cdd', // Slice 2
     '42667bd122b64b8933fd95785c3b71ba7b3202744f40946a5f905b6e68754720', // Slice 3
     '1949057a92387d7cb7fb7d8fa3d4a7ba4cdc5a024338227fe9761b2e8cc7d9b7', // Slice 4 (CC-09B)
+    '61609ededdb85288bfd134b368c8f70b016248480102116db7f96cb1b8728dda', // Slice 5 (CC-10A)
   ]),
   'tc-ch-oren-vandark': Object.freeze([
     '427d0150736b3d326f58ebb51f3103172e7edd78da5a266b5fe932cb5a6685e8', // Slice 2
     '3c4fd18a29f5be1b9b9665a627c11e5ea34531c41d29f6f4ddbfe0f2e9364627', // Slice 3
     'fd33b1f74a2b93fe041d0f29ba73ad9fdce88095e8a37eacc23273cd8f0980b4', // Slice 4 (CC-09B)
+    '71dfc384930da641493d997a5cb5e3e90f87fae05464011a610293c83f2a95b7', // Slice 5 (CC-10A)
   ]),
   'tc-ch-brenna-steelsong': Object.freeze([
     '500d3cf62423a1a30b58f64d06254ba330fcfdd96d5286a3a4ea9b0b781b57ca', // Slice 2
     '67c11f1e2fe08eed598002d5a615e6c5691c3e7c52da61e5b9f13bae2997939f', // Slice 3
     '37b619a81586ebb961c06a21bf3ba93fbcbc819d98bd94a9a4e4b5f97467309b', // Slice 4 (CC-09B)
+    'e4724e198ea074176e9ee10a02494ea72fbe5d5f401c5bb417b653d341516d57', // Slice 5 (CC-10B)
   ]),
   'tc-ch-selino-drae': Object.freeze([
     '729ba099178a5fcea30cfd19c268c68735f80d360f2c8bb8c2ff4d3c4f1bcdef', // Slice 2
     '16da6c6eff36ca7fd0ea2f069f4d94625bf2c7578eb27f1c04b3b220405ed6ed', // Slice 3
     'e535d35e2095edc630310717bcfd8e5324f78352dc908e957f394307ba60be2c', // Slice 4 (CC-09B)
+    '9e0b6c9638ac283a2e00eaa5c827f64d78760f140b2e5a4ed8623407fa90f4d2', // Slice 5 (CC-10B)
   ]),
 });
 
@@ -547,7 +582,7 @@ export function isUnmodifiedLegacyReferenceAvatar(
   existingAvatar: unknown,
 ): boolean {
   if (!Object.prototype.hasOwnProperty.call(LEGACY_SLICE_SHA256, sourceId)) return false;
-  if (!existingAvatar || typeof existingAvatar !== 'object') return false;
+  if (!existingAvatar || typeof existingAvatar !== 'object' || Array.isArray(existingAvatar)) return false;
   const digest = sha256Hex(canonicalJson(existingAvatar));
   return LEGACY_SLICE_SHA256[sourceId].includes(digest);
 }

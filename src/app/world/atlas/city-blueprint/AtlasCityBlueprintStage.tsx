@@ -29,27 +29,26 @@ export function AtlasCityBlueprintStage(props: {
   // so switching between Stadtplan 2D, Split, and 3D never discards user work.
   const [editedBySlug, setEditedBySlug] = useState<Record<string, CityBlueprintV1>>({});
 
-  if (props.blueprintMode) {
-    return (
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        <CityBlueprintPanel
-          initialSlug={props.initialSlug}
-          originWorld={props.originWorld}
-          canEdit={props.canEdit}
-          forcedPlayerView={props.playerView}
-          editedBySlug={editedBySlug}
-          onEditedBySlugChange={setEditedBySlug}
-          toolbarLead={props.toolbarLead}
-          onActiveSlugChange={props.onActiveSlugChange}
-          onEnterTerraConaBuilding={props.onEnterTerraConaBuilding}
-        />
-      </div>
-    );
-  }
-
+  // Keep the 3D scene mounted at a single stable DOM position across
+  // 3D <-> Split <-> Stadtplan 2D <-> Draufsicht so WebGL state, camera framing,
+  // and terrain chunks survive mode switches without teardown/remount flashes.
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
-      {props.splitView ? (
+      {props.blueprintMode ? (
+        <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+          <CityBlueprintPanel
+            initialSlug={props.initialSlug}
+            originWorld={props.originWorld}
+            canEdit={props.canEdit}
+            forcedPlayerView={props.playerView}
+            editedBySlug={editedBySlug}
+            onEditedBySlugChange={setEditedBySlug}
+            toolbarLead={props.toolbarLead}
+            onActiveSlugChange={props.onActiveSlugChange}
+            onEnterTerraConaBuilding={props.onEnterTerraConaBuilding}
+          />
+        </div>
+      ) : props.splitView ? (
         <div className="flex min-h-0 min-w-0 flex-1 border-b border-border lg:border-b-0 lg:border-r">
           {props.showBlueprintSplit && props.mapScale !== 'interior' ? (
             <CityBlueprintPanel
@@ -68,7 +67,9 @@ export function AtlasCityBlueprintStage(props: {
           )}
         </div>
       ) : null}
-      <div className="flex min-h-0 min-w-0 flex-1">{props.children}</div>
+      <div className={props.blueprintMode ? 'hidden' : 'flex min-h-0 min-w-0 flex-1'}>
+        {props.children}
+      </div>
     </div>
   );
 }

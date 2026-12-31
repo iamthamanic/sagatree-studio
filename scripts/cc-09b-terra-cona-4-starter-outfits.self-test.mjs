@@ -151,6 +151,11 @@ try {
     assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar(spec.heroId, app.avatar), false);
     const slice3 = structuredClone(app.avatar);
     delete slice3.creator_style.heroFacePresetId;
+    delete slice3.creator_style.wardrobe;
+    if (spec.heroId === 'tc-ch-mira-kelisan') slice3.traits.hair = 'short';
+    if (spec.heroId === 'tc-ch-oren-vandark') slice3.traits.hair = 'buzz-undercut';
+    if (spec.heroId === 'tc-ch-brenna-steelsong') slice3.traits.hair = 'dwarf-braids';
+    if (spec.heroId === 'tc-ch-selino-drae') slice3.traits.hair = 'topknot';
     slice3.traits.clothing = 'none';
     assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar(spec.heroId, slice3), true, `Slice-3 signature must match for ${spec.heroId}`);
     const customized = structuredClone(slice3);

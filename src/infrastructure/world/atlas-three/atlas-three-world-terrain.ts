@@ -173,7 +173,7 @@ export class AtlasThreeWorldTerrain {
     this.forceFullRemesh = true;
   }
 
-  setAuthScope(authScopeKey: string, force = false): number {
+  setAuthScope(authScopeKey: string, force = false, clearSources = false): number {
     const prevScope = this.tileCache.getStats().authScopeKey;
     if (!force && prevScope === authScopeKey) return 0;
     const purged = this.tileCache.setAuthScope(authScopeKey, force);
@@ -184,9 +184,22 @@ export class AtlasThreeWorldTerrain {
     this.stitchSignatures.clear();
     this.dirtyChunkInvalidations.clear();
     this.disposeEnhancedMaterial();
+    if (this.heightTex) {
+      this.heightTex.dispose();
+      this.heightTex = null;
+    }
+    this.fallbackHeightTexture.value = null;
+    this.fallbackHeightBounds.value.set(0, 0, 0, 0);
+    if (clearSources) {
+      this.source = null;
+      this.catalog = null;
+      this.regionSources.clear();
+      this.lastActiveRegionIds = [];
+    }
     this.lastPlan = null;
     this.lastDirtyBounds = null;
     this.heightTexRevision = '';
+    this.heightTexBounds = null;
     this.preserveNonDirtyOnRevisionChange = false;
     this.preserveCacheOnNextSync = false;
     this.forceFullRemesh = true;
@@ -197,6 +210,9 @@ export class AtlasThreeWorldTerrain {
     if (this.heightTex) this.heightTex.needsUpdate = true;
     if (this.terraConaTexture) this.terraConaTexture.needsUpdate = true;
     if (this.terraConaPoliticalTex) this.terraConaPoliticalTex.needsUpdate = true;
+    this.placeholderWhiteTex.needsUpdate = true;
+    this.placeholderNormalTex.needsUpdate = true;
+    this.pbrMapCache.handleContextRestored();
   }
 
   hasTerraConaTexture(): boolean {
@@ -234,19 +250,26 @@ export class AtlasThreeWorldTerrain {
   }
 
   private ensureTerraConaPbrMaps(onReady?: () => void): void {
-    if (this.pbrMapsRequested) return;
+    if (this.disposed || this.pbrMapsRequested) return;
     if (!resolveAtlasMaterialQualityTier(this.presetId).enableTerrainDetailShader) return;
     this.pbrMapsRequested = true;
     const kinds = ['grass', 'forest', 'sand', 'rock', 'cobble'] as const;
     let remaining = kinds.length;
+    let allAssigned = false;
+    let readyFired = false;
     const token = this.terraConaLoadToken;
-    const markReady = (): void => {
-      if (this.disposed || token !== this.terraConaLoadToken) return;
-      remaining -= 1;
-      if (remaining <= 0) {
+    const maybeComplete = (): void => {
+      if (this.disposed || token !== this.terraConaLoadToken || readyFired) return;
+      if (remaining <= 0 && allAssigned) {
+        readyFired = true;
         this.terraConaUniforms.pbrReady.value = 1;
         onReady?.();
       }
+    };
+    const markReady = (): void => {
+      if (this.disposed || token !== this.terraConaLoadToken) return;
+      remaining -= 1;
+      maybeComplete();
     };
     const grass = this.pbrMapCache.loadSet('grass', markReady);
     const forest = this.pbrMapCache.loadSet('forest', markReady);
@@ -262,6 +285,8 @@ export class AtlasThreeWorldTerrain {
     this.terraConaUniforms.pbrGroundNor.value = grass.nor;
     this.terraConaUniforms.pbrRockNor.value = rock.nor;
     this.terraConaUniforms.pbrGroundRough.value = grass.rough;
+    allAssigned = true;
+    maybeComplete();
   }
 
   setTerraConaEnabled(enabled: boolean, onTextureReady?: () => void): void {
@@ -399,6 +424,48 @@ export class AtlasThreeWorldTerrain {
     this.heightTexWaterLevel = state.heightTexWaterLevel;
   }
 
+  private ensureHeightTexture(): void {
+    if (this.heightTex) return;
+    if (this.catalog && this.source) {
+      const catalog = this.catalog;
+      const primarySource = this.source;
+      let minX = primarySource.worldBounds.minX;
+      let minZ = primarySource.worldBounds.minZ;
+      let maxX = primarySource.worldBounds.maxX;
+      let maxZ = primarySource.worldBounds.maxZ;
+      for (const src of this.regionSources.values()) {
+        if (src.worldBounds.minX < minX) minX = src.worldBounds.minX;
+        if (src.worldBounds.minZ < minZ) minZ = src.worldBounds.minZ;
+        if (src.worldBounds.maxX > maxX) maxX = src.worldBounds.maxX;
+        if (src.worldBounds.maxZ > maxZ) maxZ = src.worldBounds.maxZ;
+      }
+      this.rebuildHeightTextureFromBounds(
+        { minX, minZ, maxX, maxZ },
+        catalog.revisionKey,
+        (wx, wz) => {
+          let src = primarySource;
+          for (const candidate of this.regionSources.values()) {
+            const b = candidate.worldBounds;
+            if (wx >= b.minX && wx <= b.maxX && wz >= b.minZ && wz <= b.maxZ) {
+              src = candidate;
+              break;
+            }
+          }
+          return applyUrbanCoreTerracing(src, wx, wz, sampleCatalogWorldHeight(catalog, wx, wz));
+        },
+        { waterLevel: catalog.waterLevel ?? primarySource.waterLevel },
+      );
+    } else if (this.source) {
+      const source = this.source;
+      this.rebuildHeightTextureFromBounds(
+        source.worldBounds,
+        source.revisionKey,
+        (wx, wz) => applyUrbanCoreTerracing(source, wx, wz, sampleWorldHeight(source, wx, wz)),
+        { waterLevel: source.waterLevel },
+      );
+    }
+  }
+
   private resolveSourceForChunk(desc: AtlasTerrainChunkDescriptor): AtlasWorldHeightfieldSource | null {
     return desc.regionId ? (this.regionSources.get(desc.regionId) ?? this.source) : this.source;
   }
@@ -464,6 +531,7 @@ export class AtlasThreeWorldTerrain {
       fallbackHeightTexture: s.fallbackHeightTexture, fallbackHeightBounds: s.fallbackHeightBounds,
       applyStreamingBudget: (b) => s.applyStreamingBudget(b),
       setAuthScope: (k, f) => s.setAuthScope(k, f),
+      ensureHeightTexture: () => s.ensureHeightTexture(),
       resolveSourceForChunk: (d) => s.resolveSourceForChunk(d),
       resolveChunkMaterial: () => s.resolveChunkMaterial(),
       disposeChunkNode: (n) => s.disposeChunkNode(n),

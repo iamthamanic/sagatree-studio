@@ -14,7 +14,7 @@ import {
   type AssetPorts,
 } from '../assets/index.ts';
 import { authDenyStatus } from './errors.ts';
-import { readBoundedRequestText } from '../http/request-security.ts';
+import { readBoundedFormData, readBoundedRequestText, type BoundedBodyRequest } from '../http/request-security.ts';
 
 export type WorldAtlasHttpDeps = {
   readonly identity: IdentityPorts;
@@ -239,42 +239,31 @@ function sniffAzgaarMime(bytes: Uint8Array): string | null {
 }
 
 async function readWorldAssetBytes(c: {
-  req: {
-    header: (name: string) => string | undefined;
-    parseBody: () => Promise<Record<string, unknown>>;
-  };
+  req: BoundedBodyRequest;
 }): Promise<
   | { ok: true; bytes: Uint8Array; contentType: string; purpose: string }
   | { ok: false; status: number; error: string }
 > {
-  const contentTypeHeader = (c.req.header('content-type') ?? '').toLowerCase();
-  if (!contentTypeHeader.includes('multipart/form-data')) {
-    return { ok: false, status: 400, error: 'invalid-multipart' };
+  const bounded = await readBoundedFormData(c.req, AZGAAR_MAX_BYTES + 1024 * 1024, 'bytes-too-large');
+  if (!bounded.ok) {
+    return {
+      ok: false,
+      status: bounded.status,
+      error: bounded.status === 413 ? 'bytes-too-large' : 'invalid-multipart',
+    };
   }
-  const contentLengthRaw = c.req.header('content-length');
-  if (contentLengthRaw !== undefined) {
-    const contentLength = Number.parseInt(contentLengthRaw, 10);
-    // Hard ceiling slightly above max Azgaar payload (16 MB) to guard multipart buffering.
-    if (Number.isFinite(contentLength) && contentLength > AZGAAR_MAX_BYTES + 1024 * 1024) {
-      return { ok: false, status: 413, error: 'bytes-too-large' };
-    }
-  }
-  let body: Record<string, unknown>;
-  try {
-    body = await c.req.parseBody();
-  } catch {
-    return { ok: false, status: 400, error: 'invalid-multipart' };
-  }
-  const file = body.file ?? body.bytes ?? body.asset;
+  const form = bounded.formData;
+  const file = form.get('file') ?? form.get('bytes') ?? form.get('asset');
   if (!file || typeof file !== 'object' || !('arrayBuffer' in file)) {
     return { ok: false, status: 400, error: 'missing-file' };
   }
   const blob = file as File;
   const bytes = new Uint8Array(await blob.arrayBuffer());
   if (bytes.byteLength === 0) return { ok: false, status: 400, error: 'empty-bytes' };
+  const rawPurpose = form.get('purpose');
   const purpose =
-    typeof body.purpose === 'string' && body.purpose.trim().length > 0
-      ? body.purpose.trim()
+    typeof rawPurpose === 'string' && rawPurpose.trim().length > 0
+      ? rawPurpose.trim()
       : '';
   if (
     purpose !== MAP_PIN_PURPOSE &&
@@ -283,11 +272,12 @@ async function readWorldAssetBytes(c: {
   ) {
     return { ok: false, status: 400, error: 'invalid-purpose' };
   }
+  const rawContentType = form.get('contentType');
   const declared =
     typeof blob.type === 'string' && blob.type.trim().length > 0
       ? blob.type.trim().toLowerCase()
-      : typeof body.contentType === 'string'
-        ? body.contentType.trim().toLowerCase()
+      : typeof rawContentType === 'string'
+        ? rawContentType.trim().toLowerCase()
         : 'application/octet-stream';
   return { ok: true, bytes, contentType: declared, purpose };
 }

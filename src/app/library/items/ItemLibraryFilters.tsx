@@ -5,18 +5,22 @@
  */
 import type { ReactNode } from 'react';
 import {
-  X
+  SlidersHorizontal,
+  X,
 } from '@phosphor-icons/react';
 import {
   ITEM_CONTEXTS,
+  ITEM_INTERACTION_KINDS,
   ITEM_KIND_KEYS,
   ITEM_SETTING_TAGS,
-  listBaseItemPacks,
-  listContextItemPacks,
+  ITEM_WEARABLE_SLOTS,
+  listItemPacks,
   type ItemContext,
+  type ItemInteractionKind,
   type ItemKindKey,
   type ItemLibraryFilters as ItemLibraryFiltersState,
   type ItemSettingTag,
+  type ItemWearableSlot,
   type LibraryItemSource,
 } from '../../../domains/items';
 import { Badge } from '../../../shared/ui/badge';
@@ -29,13 +33,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../../../shared/ui/select';
+import { cn } from '../../../shared/ui/utils';
 import { useLocale } from '../../../lib/i18n';
 
 const SOURCE_OPTIONS: readonly LibraryItemSource[] = [
-  'core',
   'standard',
   'personal',
   'world',
+  'core',
 ];
 
 export interface ItemLibraryFiltersProps {
@@ -102,11 +107,13 @@ export function ItemLibraryFiltersBar({
   showReset,
 }: ItemLibraryFiltersProps) {
   const { t } = useLocale();
-  const packs = [...listBaseItemPacks(), ...listContextItemPacks()];
+  const packs = listItemPacks();
 
   const kindLabel = t('libraryItems.items.filters.kind');
+  const slotLabel = t('libraryItems.items.filters.slot');
   const settingLabel = t('libraryItems.items.filters.setting');
   const contextLabel = t('libraryItems.items.filters.context');
+  const interactionLabel = t('libraryItems.items.filters.interaction');
   const sourceLabel = t('libraryItems.items.filters.source');
   const packLabel = t('libraryItems.items.filters.pack');
 
@@ -116,6 +123,15 @@ export function ItemLibraryFiltersBar({
       label: `${kindLabel}: ${t(`libraryItems.items.kind.${kind}`)}`,
       remove: () =>
         onChange({ ...filters, kinds: filters.kinds.filter((k) => k !== kind) }),
+    })),
+    ...filters.wearableSlots.map((slot) => ({
+      key: `slot:${slot}`,
+      label: `${slotLabel}: ${t(`libraryItems.items.slot.${slot}`)}`,
+      remove: () =>
+        onChange({
+          ...filters,
+          wearableSlots: filters.wearableSlots.filter((s) => s !== slot),
+        }),
     })),
     ...filters.settings.map((setting) => ({
       key: `setting:${setting}`,
@@ -133,6 +149,15 @@ export function ItemLibraryFiltersBar({
         onChange({
           ...filters,
           contexts: filters.contexts.filter((c) => c !== context),
+        }),
+    })),
+    ...filters.interactions.map((interaction) => ({
+      key: `interaction:${interaction}`,
+      label: `${interactionLabel}: ${t(`libraryItems.items.interaction.${interaction}`)}`,
+      remove: () =>
+        onChange({
+          ...filters,
+          interactions: filters.interactions.filter((entry) => entry !== interaction),
         }),
     })),
     ...filters.sources.map((source) => ({
@@ -156,6 +181,15 @@ export function ItemLibraryFiltersBar({
           }),
       };
     }),
+    ...(filters.includeRuleTemplates
+      ? [
+          {
+            key: 'templates:on',
+            label: t('libraryItems.items.filters.ruleTemplatesChip'),
+            remove: () => onChange({ ...filters, includeRuleTemplates: false }),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -178,6 +212,27 @@ export function ItemLibraryFiltersBar({
             <SelectItem key={kind} value={kind}>
               {t(`libraryItems.items.kind.${kind}`)}
               {filters.kinds.includes(kind) ? ' ✓' : ''}
+            </SelectItem>
+          ))}
+        </FilterSelect>
+
+        <FilterSelect
+          id="item-library-filter-slot"
+          label={slotLabel}
+          placeholder={t('libraryItems.items.filters.slotPlaceholder')}
+          addAriaLabel={t('libraryItems.common.addFilterAria', { label: slotLabel })}
+          selectKey={`slot:${filters.wearableSlots.join(',')}`}
+          onPick={(value) =>
+            onChange({
+              ...filters,
+              wearableSlots: toggleValue(filters.wearableSlots, value as ItemWearableSlot),
+            })
+          }
+        >
+          {ITEM_WEARABLE_SLOTS.map((slot) => (
+            <SelectItem key={slot} value={slot}>
+              {t(`libraryItems.items.slot.${slot}`)}
+              {filters.wearableSlots.includes(slot) ? ' ✓' : ''}
             </SelectItem>
           ))}
         </FilterSelect>
@@ -225,6 +280,27 @@ export function ItemLibraryFiltersBar({
         </FilterSelect>
 
         <FilterSelect
+          id="item-library-filter-interaction"
+          label={interactionLabel}
+          placeholder={t('libraryItems.items.filters.interactionPlaceholder')}
+          addAriaLabel={t('libraryItems.common.addFilterAria', { label: interactionLabel })}
+          selectKey={`interaction:${filters.interactions.join(',')}`}
+          onPick={(value) =>
+            onChange({
+              ...filters,
+              interactions: toggleValue(filters.interactions, value as ItemInteractionKind),
+            })
+          }
+        >
+          {ITEM_INTERACTION_KINDS.map((interaction) => (
+            <SelectItem key={interaction} value={interaction}>
+              {t(`libraryItems.items.interaction.${interaction}`)}
+              {filters.interactions.includes(interaction) ? ' ✓' : ''}
+            </SelectItem>
+          ))}
+        </FilterSelect>
+
+        <FilterSelect
           id="item-library-filter-source"
           label={sourceLabel}
           placeholder={t('libraryItems.items.filters.sourcePlaceholder')}
@@ -265,6 +341,30 @@ export function ItemLibraryFiltersBar({
             </SelectItem>
           ))}
         </FilterSelect>
+
+        <div className="flex items-end">
+          <Button
+            type="button"
+            variant={filters.includeRuleTemplates ? 'default' : 'outline'}
+            className={cn(
+              'h-11 min-h-11 gap-2 whitespace-nowrap shadow-none',
+              filters.includeRuleTemplates
+                ? 'border border-primary bg-primary text-primary-foreground hover:border-primary hover:bg-primary/90 hover:text-primary-foreground'
+                : 'border-border hover:border-accent hover:text-accent',
+            )}
+            aria-pressed={filters.includeRuleTemplates}
+            data-item-library-toggle-templates
+            onClick={() =>
+              onChange({
+                ...filters,
+                includeRuleTemplates: !filters.includeRuleTemplates,
+              })
+            }
+          >
+            <SlidersHorizontal className="size-4 shrink-0" aria-hidden="true" />
+            <span>{t('libraryItems.items.filters.toggleRuleTemplates')}</span>
+          </Button>
+        </div>
       </div>
 
       {chips.length > 0 || showReset ? (

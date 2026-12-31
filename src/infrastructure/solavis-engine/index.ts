@@ -347,6 +347,7 @@ export {
   parseSolavisBodyHideMask,
   type SolavisBodyHideMaskPayload,
   type SolavisBodyMaskRegion,
+  type SolavisUnderwearHideZones,
 } from './body-hide-mask';
 
 export {

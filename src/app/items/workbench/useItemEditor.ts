@@ -257,6 +257,22 @@ export function useItemEditor({
     });
   };
 
+  const selectRuleTemplate = (template: ItemDefinition) => {
+    suppressPickerUntilRef.current = Date.now() + 1200;
+    entryTypeChosenRef.current = true;
+    flushSync(() => {
+      setTypePickerOpenState(false);
+      setPendingTypeEntry(null);
+      const next = formFromDefinition(template, { availability: 'personal' });
+      next.name = '';
+      setForm(next);
+      setBaseline(serializeForm(next));
+      setMode('create');
+      setDefinition(null);
+      setArchived(false);
+    });
+  };
+
   const requestTypeChange = (entry: WorkbenchTypeEntry) => {
     if (mode === 'landing') {
       selectTypeEntry(entry);
@@ -392,10 +408,11 @@ export function useItemEditor({
       setSaveError(payload);
       return;
     }
-    // Preserve thumbnail/icon/3d keys set outside the form (Edge upload/Meshy).
+    // Preserve thumbnail/icon/3d/equivalence keys set outside the form (Edge upload/Meshy/fork).
     if (definition?.assetKey) payload.assetKey = definition.assetKey;
     if (definition?.iconKey) payload.iconKey = definition.iconKey;
     if (definition?.model3d) payload.model3d = definition.model3d;
+    if (definition?.equivalenceGroupId) payload.equivalenceGroupId = definition.equivalenceGroupId;
     setSaving(true);
     setSaveError('');
     try {
@@ -562,6 +579,7 @@ export function useItemEditor({
     requestKindChange,
     confirmPendingTypeChange,
     selectTypeEntry,
+    selectRuleTemplate,
     handleSave,
     ensureDraftId,
     handleFork,

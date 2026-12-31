@@ -25,6 +25,7 @@ import {
   sampleTerraConaCombinedElevation,
 } from '../../../../domains/world/terra-cona';
 import type { AtlasThreeRuntime } from '../../../../infrastructure/world/atlas-three';
+import { isAtlasCityBlueprintSurfaceActive } from './atlasThreeKeyboard';
 import { uid, type AtlasThreeToolId } from './atlasThreeWorkstationTypes';
 
 export type AtlasThreeRoadSplineController = {
@@ -187,6 +188,7 @@ export function useAtlasThreeRoadSpline(input: {
     if (activeTool !== 'road' || !canEdit || isPlayerView) return;
     const onKey = (ev: KeyboardEvent): void => {
       if (ev.defaultPrevented) return;
+      if (isAtlasCityBlueprintSurfaceActive(ev.target as HTMLElement | null)) return;
       if ((ev.target as HTMLElement | null)?.closest('input,textarea,select,button,[contenteditable="true"],[role="dialog"],[role="listbox"],[role="menu"],[role="slider"]')) return;
       if (ev.key === 'Escape') {
         cancelDraft();

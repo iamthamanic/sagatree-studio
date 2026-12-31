@@ -161,9 +161,9 @@
     },
     {
       "id": "avatar-meshy75-hero-wearables-and-hair",
-      "match": "^public/assets/avatars/((wearables/outfits/(mira-coat|oren-brigandine|brenna-cuirass|selino-diplomat)|traits/hair/(buzz-undercut|dwarf-braids|topknot))/(masculine|feminine|neutral)\\.glb$|traits/hair/short/feminine\\.glb$|species/hero-faces/(mira-kelisan|oren-vandark|brenna-steelsong|selino-drae)-face-(albedo\\.webp|delta\\.json)$)",
-      "source": "Meshy 7.5 commercial generation transferred onto SagaTree CC0-1.0 master VRMs via scripts/blender/transfer_meshy_hero.py",
-      "creator": "Meshy 7.5 / SagaTree Transfer Pipeline",
+      "match": "^public/assets/avatars/((wearables/outfits/(mira-coat|oren-brigandine|brenna-cuirass|selino-diplomat)|wearables/modular/(top/(mira-corset-top|brenna-doublet|selino-tunic)|outerwear/(mira-petrol-coat|oren-brigandine|brenna-chestplate|selino-coat)|gloves/oren-gloves|bottom/(mira-trousers|oren-trousers|brenna-trousers|selino-trousers)|boots/(mira-boots|oren-boots|brenna-boots|selino-boots))|traits/hair/(buzz-undercut|dwarf-braids|topknot|mira-hair|oren-hair|brenna-hair|selino-hair))/(masculine|feminine|neutral)\\.glb$|traits/hair/short/feminine\\.glb$|species/hero-faces/(mira-kelisan|oren-vandark|brenna-steelsong|selino-drae)-face-(albedo\\.webp|delta\\.json)$)",
+      "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py and scripts/blender/bake_hero_face.py (legacy CC-10 outfits pending Slice 3 cleanup)",
+      "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
       "evidence": "public/assets/avatars/traits/PROVENANCE.md",
       "redistributable": true,
@@ -173,7 +173,7 @@
     },
     {
       "id": "avatar-thumbs-portraits-meshy75",
-      "match": "^public/assets/avatars/thumbs/portraits/(mira-kelisan|oren-vandark|brenna-steelsong|selino-drae)\\.webp$",
+      "match": "^public/assets/avatars/thumbs/(portraits/(mira-kelisan|oren-vandark|brenna-steelsong|selino-drae)|hair/(mira-hair|oren-hair|brenna-hair|selino-hair))\\.webp$",
       "source": "Rendered live in SagaTree Solavis renderer from Meshy 7.5 transferred hero characters (Mira Kelisan, Oren Vandark, Brenna Steelsong, Selino Drae)",
       "creator": "Meshy 7.5 / SagaTree Transfer Pipeline",
       "license": "Meshy-Generated-Commercial",

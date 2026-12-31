@@ -12,10 +12,21 @@ import type { ProjectInfraPorts } from '../application/project-infra/index.ts';
 import type { ProjectPorts, ProvisionedProject } from '../modules/project/index.ts';
 import type { WorldPorts } from '../modules/world/index.ts';
 import type { LookProfilePorts } from '../modules/look/index.ts';
+import {
+  AUTH_RATE_WINDOW_MS,
+  createAuthRateLimitStore,
+  type AuthRateLimitStore,
+} from '../auth/index.ts';
 import { authDenyStatus } from './errors.ts';
-import { readBoundedRequestText } from '../http/request-security.ts';
+import {
+  readBoundedRequestText,
+  resolveClientIpFromHeaders,
+} from '../http/request-security.ts';
 
 const MAX_PROJECT_BODY_BYTES = 512 * 1024;
+export const PROJECT_JOIN_RATE_LIMIT_PER_ACTOR = 10;
+export const PROJECT_JOIN_RATE_LIMIT_PER_IP = 20;
+export const PROJECT_JOIN_RATE_WINDOW_MS = AUTH_RATE_WINDOW_MS;
 
 export type ProjectHttpDeps = {
   readonly identity: IdentityPorts;
@@ -25,6 +36,8 @@ export type ProjectHttpDeps = {
   readonly project?: ProjectPorts | null;
   readonly world?: WorldPorts | null;
   readonly look?: LookProfilePorts | null;
+  /** Persistent SQLite rate-limit store for POST /api/v1/projects/join (#1546). */
+  readonly rateLimitStore?: AuthRateLimitStore | null;
 };
 
 function normalizeHostname(hostname: string): string {
@@ -430,6 +443,8 @@ export function mountProjectHttpRoutes(app: Hono, deps: ProjectHttpDeps): void {
 
   if (!infra) return;
 
+  const joinRateLimitStore = deps.rateLimitStore ?? createAuthRateLimitStore();
+
   app.post('/api/v1/projects/ensure-starter', async (c) => {
     const parsed = await readJsonSafe(c);
     if (!parsed.ok) return c.json({ error: parsed.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_PAYLOAD' }, parsed.status);
@@ -464,12 +479,54 @@ export function mountProjectHttpRoutes(app: Hono, deps: ProjectHttpDeps): void {
   });
 
   app.post('/api/v1/projects/join', async (c) => {
+    const nowMs = Date.now();
+    const envIncoming = (
+      c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined
+    )?.incoming;
+    const clientIp = resolveClientIpFromHeaders(
+      c.req.raw.headers,
+      envIncoming?.socket?.remoteAddress ?? null,
+    );
+    let ipLimit;
+    try {
+      ipLimit = joinRateLimitStore.checkAndConsumeBucket(
+        'project-join-ip',
+        clientIp,
+        PROJECT_JOIN_RATE_LIMIT_PER_IP,
+        PROJECT_JOIN_RATE_WINDOW_MS,
+        nowMs,
+      );
+    } catch {
+      return c.json({ error: 'THROTTLE_UNAVAILABLE' }, 503);
+    }
+    if (!ipLimit.allowed) {
+      return c.json({ error: 'RATE_LIMITED' }, 429, {
+        'Retry-After': String(ipLimit.retryAfterSec),
+      });
+    }
     const parsed = await readJsonSafe(c);
     if (!parsed.ok) return c.json({ error: parsed.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_PAYLOAD' }, parsed.status);
     const body = asRecord(parsed.body);
     const actorResult = await resolveProjectActor(deps, c.req.raw.headers, false, parsed.body);
     if (!actorResult.ok) {
       return c.json({ error: actorResult.error }, actorResult.status);
+    }
+    let actorLimit;
+    try {
+      actorLimit = joinRateLimitStore.checkAndConsumeBucket(
+        'project-join-actor',
+        actorResult.actor.actorId,
+        PROJECT_JOIN_RATE_LIMIT_PER_ACTOR,
+        PROJECT_JOIN_RATE_WINDOW_MS,
+        nowMs,
+      );
+    } catch {
+      return c.json({ error: 'THROTTLE_UNAVAILABLE' }, 503);
+    }
+    if (!actorLimit.allowed) {
+      return c.json({ error: 'RATE_LIMITED' }, 429, {
+        'Retry-After': String(actorLimit.retryAfterSec),
+      });
     }
     if (typeof body.code !== 'string' || !body.code.trim()) {
       return c.json({ error: '22023' }, 422);

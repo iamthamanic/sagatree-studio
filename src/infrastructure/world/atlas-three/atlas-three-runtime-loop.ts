@@ -13,6 +13,7 @@ import {
 import type { AtlasThreeZoomAnchor } from './atlas-three-camera-ops';
 import { stepAtlasThreeTerraConaSync } from './atlas-three-lighting-sync';
 import type { AtlasThreeMultiMapGraph } from './atlas-three-multimap';
+import { hasRuntimeSharedWorldTerrain } from './atlas-three-runtime-scene-sync';
 import type { AtlasThreeTerraConaLayer } from './atlas-three-terra-cona';
 import type { AtlasThreeRuntimeConfig, AtlasThreeLightingMode } from './atlas-three-runtime-shaders';
 import type { AtlasThreeRuntimeFx } from './atlas-three-runtime-fx';
@@ -68,6 +69,8 @@ export type RuntimeTickContext = {
   flight: RuntimeFlight | null;
 };
 
+const hiddenCanvases = new WeakSet<HTMLCanvasElement>();
+
 export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
   const IDLE_RENDER_INTERVAL_MS = 250;
       if (ctx.contextLost || !ctx.doc) return;
@@ -77,8 +80,17 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
 
       const w = ctx.config.canvas.clientWidth;
       const h = ctx.config.canvas.clientHeight;
-      if (w < 8 || h < 8) return;
+      if (w < 8 || h < 8) {
+        hiddenCanvases.add(ctx.config.canvas);
+        return;
+      }
       let resized = false;
+      if (hiddenCanvases.delete(ctx.config.canvas)) {
+        // Returning from hidden state (e.g. Stadtplan 2D -> 3D/Draufsicht): force immediate
+        // scene check & redraw on the very first visible frame (backing buffer checked below).
+        resized = true;
+        ctx.renderDirty = true;
+      }
       const dpr = ctx.renderer.getPixelRatio();
       if (
         ctx.config.canvas.width !== Math.floor(w * dpr) ||
@@ -87,6 +99,8 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
         ctx.renderer.setSize(w, h, false);
         resized = true;
       }
+
+      const hasSharedTerrain = hasRuntimeSharedWorldTerrain(ctx);
 
       let cameraActive = false;
       if (ctx.flight) {
@@ -111,7 +125,7 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
               targetNdcY: ctx.zoomAnchor.targetNdcY,
               aspect,
               sampleFocusElevation:
-                ctx.worldMaps.length > 0
+                hasSharedTerrain
                   ? (wx: number, wz: number) => ctx.multiMap.getActiveEditorElevationY(wx, wz)
                   : undefined,
             }
@@ -181,7 +195,7 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
         terraConaBuildingEdits: ctx.terraConaBuildingEdits,
         terraConaMapStyle: ctx.terraConaMapStyle,
         isPlayerView: ctx.isPlayerView ?? true,
-        hasWorldMaps: ctx.worldMaps.length > 0,
+        hasWorldMaps: hasSharedTerrain,
         multiMap: ctx.multiMap,
         sampleReliefElevation: (x, z) => sampleTerraConaReliefElevation(x, z),
         ensureTerraConaLayer: () => ctx.ensureTerraConaLayer(),
@@ -217,9 +231,9 @@ export function stepRuntimeFrame(ctx: RuntimeTickContext, now: number): void {
         sun: ctx.sun,
         focusX: ctx.view.x,
         focusZ: ctx.view.z,
-        terrainRevKey: ctx.worldMaps.length > 0 ? (ctx.multiMap.worldTerrain.getRevisionKey() ?? '') : '',
+        terrainRevKey: hasSharedTerrain ? (ctx.multiMap.worldTerrain.getRevisionKey() ?? '') : '',
         sampleGroundY:
-          ctx.worldMaps.length > 0
+          hasSharedTerrain
             ? (x, z) => {
                 const e = ctx.multiMap.worldTerrain.sampleElevation(x, z);
                 return Number.isFinite(e) ? e : sampleTerraConaReliefElevation(x, z);

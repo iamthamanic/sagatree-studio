@@ -8,10 +8,11 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import type { AvatarFaceTriangleStateV1, AvatarHornStyleV1, AvatarTraitGroupId, AvatarViewportOutfitMode, EquipmentHideRegion } from '../../../domains/character/avatar';
+import type { AvatarFaceTriangleStateV1, AvatarHornStyleV1, AvatarModularWardrobeV1, AvatarTraitGroupId, AvatarViewportOutfitMode, EquipmentHideRegion } from '../../../domains/character/avatar';
 import { isLegacyHornEarsTraitId, resolveFacePresetTargetWeights } from '../../../domains/character/avatar';
 import { applyHornStyleToSlot, attachHornPivotToClone, disposeHornClonedMaterials, prepareHornCloneMaterials } from './avatar-horn-style-runtime';
 import { applyFacePresetWeightsToMesh } from './character-studio-model-helpers';
+import { applyModularLayerRenderOrder, buildDesiredModularWardrobeItems, isModularSlotKey, reconcileWardrobeVisibilityAndMasks } from './avatar-modular-wardrobe-helpers';
 import {
   SolavisBodyHideMaskController,
   parseSolavisBodyHideMask,
@@ -37,8 +38,10 @@ type MorphSnapshot = {
 interface MountedSlot {
   slotKey: string;
   assetUrl: string;
+  pieceId?: string;
   layerKind: ModularAssetLayerKind;
   isClothingOrArmor: boolean;
+  isArmor?: boolean;
   hideRegions: readonly EquipmentHideRegion[];
   bodyHideMask: SolavisBodyHideMaskPayload | null;
   root: THREE.Object3D;
@@ -155,7 +158,7 @@ const MODULAR_TRAIT_GROUP_IDS: readonly AvatarTraitGroupId[] = [
 ];
 
 function slotKeyToTraitGroupId(slotKey: string): AvatarTraitGroupId | null {
-  if (slotKey === 'inv-armor') return 'clothing';
+  if (slotKey === 'inv-armor' || isModularSlotKey(slotKey)) return 'clothing';
   if (slotKey === 'horns') return 'ears';
   if (slotKey === 'beard' || slotKey === 'eyebrows') return 'hair';
   return slotKey === 'hair' || slotKey === 'ears' || slotKey === 'clothing' || slotKey === 'accessory' ? slotKey : null;
@@ -273,7 +276,7 @@ export class AvatarModularTraitsRuntime {
 
   /** Clear cached desired/failed URLs for a trait group so the next sync re-attempts loading. */
   clearSlotDesiredUrl(groupId: AvatarTraitGroupId): void {
-    const keys = groupId === 'clothing' ? [groupId, 'inv-armor'] : groupId === 'hair' ? [groupId, 'beard', 'eyebrows'] : [groupId];
+    const keys = groupId === 'clothing' ? [groupId, 'inv-armor', 'mod-top', 'mod-outerwear', 'mod-gloves', 'mod-bottom', 'mod-boots'] : groupId === 'hair' ? [groupId, 'beard', 'eyebrows'] : [groupId];
     for (const key of keys) {
       this.slotAbortControllers.get(key)?.abort();
       this.slotAbortControllers.delete(key);
@@ -293,7 +296,7 @@ export class AvatarModularTraitsRuntime {
 
   private emitGroupStatus(groupId: AvatarTraitGroupId): void {
     if (this.disposed) return;
-    const keys = groupId === 'clothing' ? ['inv-armor', 'clothing'] : groupId === 'hair' ? ['hair', 'beard', 'eyebrows'] : [groupId];
+    const keys = groupId === 'clothing' ? ['inv-armor', 'clothing', 'mod-top', 'mod-outerwear', 'mod-gloves', 'mod-bottom', 'mod-boots'] : groupId === 'hair' ? ['hair', 'beard', 'eyebrows'] : [groupId];
     let errorEntry: { status: 'error'; traitId: string; message: string } | null = null;
     let loadingEntry: { status: 'loading'; traitId: string } | null = null;
     for (const key of keys) {
@@ -375,6 +378,7 @@ export class AvatarModularTraitsRuntime {
     beardTraitId?: string | null; eyebrowTraitId?: string | null;
     hornTraitId?: string | null;
     equippedArmorOutfitId?: string | null;
+    wardrobe?: AvatarModularWardrobeV1;
     enabled: boolean;
   }): Promise<void> {
     if (this.disposed || !this.avatarRoot || !this.hostSkeleton) return;
@@ -423,15 +427,18 @@ export class AvatarModularTraitsRuntime {
     if (!isLegacyHornEarsTraitId(input.traits.ears)) addSlot('ears', 'ears', input.traits.ears);
     addSlot('accessory', 'accessory', input.traits.accessory);
 
-    const traitOutfitId = input.traits.clothing;
+    const modularDesired = buildDesiredModularWardrobeItems(input.wardrobe, this.bodyVariant);
     const invArmorId = input.equippedArmorOutfitId ?? null;
     if (invArmorId) {
       addSlot('inv-armor', 'clothing', invArmorId);
+    }
+    if (modularDesired.length > 0) {
+      desired.push(...modularDesired);
+    } else {
+      const traitOutfitId = input.traits.clothing;
       if (traitOutfitId && traitOutfitId !== invArmorId) {
         addSlot('clothing', 'clothing', traitOutfitId);
       }
-    } else if (traitOutfitId) {
-      addSlot('clothing', 'clothing', traitOutfitId);
     }
 
     // Per-slot reconciliation: changing slot B never aborts slot A.
@@ -548,13 +555,14 @@ export class AvatarModularTraitsRuntime {
             return;
           }
 
-          const isClothingOrArmor = item.slotKey === 'clothing' || item.slotKey === 'inv-armor';
+          const isClothingOrArmor = item.slotKey === 'clothing' || item.slotKey === 'inv-armor' || isModularSlotKey(item.slotKey);
           // Avoid 1-frame flash before syncBodyMaskAndVisibility / during active capture
           if (this.captureDepth > 0 || (isClothingOrArmor && this.outfitMode === 'base_underwear')) {
             clone.visible = false;
           }
 
           if (item.slotKey === 'horns') { attachHornPivotToClone(clone, this.hostBonesByName.get('head')); prepareHornCloneMaterials(clone); }
+          applyModularLayerRenderOrder(clone, item.spec.layerKind);
           this.unmountSlotKey(item.slotKey);
           this.avatarRoot.add(clone);
           const resolvedHideRegions = item.spec.hideRegionsByVariant?.[this.bodyVariant] ?? item.spec.hideRegions;
@@ -564,8 +572,10 @@ export class AvatarModularTraitsRuntime {
           const slot: MountedSlot = {
             slotKey: item.slotKey,
             assetUrl: item.url,
+            pieceId: item.spec.id,
             layerKind: item.spec.layerKind,
             isClothingOrArmor,
+            isArmor: item.spec.isArmor === true,
             hideRegions: resolvedHideRegions,
             bodyHideMask,
             root: clone,
@@ -626,44 +636,17 @@ export class AvatarModularTraitsRuntime {
 
   syncBodyMaskAndVisibility(): void {
     if (!this.avatarRoot || this.captureDepth > 0) return;
-    const invArmor = this.mounted.get('inv-armor') ?? null;
-    const clothing = this.mounted.get('clothing') ?? null;
-
-    let activeGarment: MountedSlot | null = null;
-    if (this.outfitMode === 'base_underwear') {
-      if (invArmor) invArmor.root.visible = false;
-      if (clothing) clothing.root.visible = false;
-      activeGarment = null;
-    } else if (this.outfitMode === 'casual') {
-      if (invArmor) invArmor.root.visible = false;
-      if (clothing) {
-        const showClothing = clothing.layerKind !== 'armor';
-        clothing.root.visible = showClothing;
-        activeGarment = showClothing ? clothing : null;
-      }
-    } else {
-      if (invArmor) {
-        invArmor.root.visible = true;
-        if (clothing) clothing.root.visible = false;
-        activeGarment = invArmor;
-      } else if (clothing) {
-        clothing.root.visible = true;
-        activeGarment = clothing;
-      }
-    }
-
     // Ensure non-clothing modular traits stay visible outside capture
     for (const slot of this.mounted.values()) {
       if (!slot.isClothingOrArmor) {
         slot.root.visible = true;
       }
     }
-
-    this.bodyMaskController.apply({
-      regions: activeGarment ? activeGarment.hideRegions : [],
-      mask: activeGarment?.bodyHideMask ?? null,
-      cacheKey: activeGarment?.assetUrl,
+    const { regions, masks, cacheKey, underwearZones } = reconcileWardrobeVisibilityAndMasks({
+      mounted: this.mounted,
+      outfitMode: this.outfitMode,
     });
+    this.bodyMaskController.apply({ regions, masks, cacheKey, underwearZones });
   }
 
   private restoreBodyAndUnderwear(): void {

@@ -158,6 +158,7 @@ import {
   type HostDatabase,
 } from '../persistence/index.ts';
 import {
+  createAuthRateLimitStore,
   createCookieAuthProfile,
   wrapCookieAuthHandler,
   attachSessionWebSocket,
@@ -663,6 +664,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       rulesets,
       userProfile,
       lorekeeper,
+      rateLimitStore: createAuthRateLimitStore({ db }),
     });
 
     return {
@@ -700,6 +702,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
             secret: config.auth.secret,
             trustedOrigins: config.auth.trustedOrigins,
             cookieSecure: config.auth.cookieSecure,
+            allowDemoPasswords: env.SAGATREE_ALLOW_DEMO_PASSWORDS === '1',
           });
           if (!created.ok) {
             throw new Error(created.error);
