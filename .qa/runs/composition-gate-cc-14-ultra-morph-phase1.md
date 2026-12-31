@@ -1,7 +1,7 @@
 # Composition Gate — cc-14-ultra-morph-phase1
 
-- HEAD_SHA: b4b25d90005428fcbc6b5ae550145dbb98c1c2a7
-- BASE_SHA: 8c3c91b27f26e8324c611fdbb69420f2fc186a52
+- HEAD_SHA: ec6a9bdd7a1af9e2ff48230604abac8011d0a9e6
+- BASE_SHA: 55f77da8f87d4c6081c1593146a76b72c8b28d4b
 - HOP_DIGEST: 3b1b12e1bd9acf87cb9e60ba707d508b919de7de1b375541e004b8c1d638a8ac
 - Date: 2026-12-31
 - Verdict: CLEAR
