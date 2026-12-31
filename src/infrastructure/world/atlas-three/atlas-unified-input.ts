@@ -18,6 +18,7 @@ export type NormalizedWheelInput = {
   readonly deltaMode: number;
   readonly ctrlKey: boolean;
   readonly shiftKey: boolean;
+  readonly altKey?: boolean;
   readonly metaKey: boolean;
   readonly clientX: number;
   readonly clientY: number;
@@ -92,12 +93,22 @@ export function classifyUnifiedWheelGesture(ev: NormalizedWheelInput): UnifiedWh
     };
   }
 
-  // 2) Shift + Wheel/Trackpad → Orbit camera
-  if (ev.shiftKey) {
+  // 2) Option/Alt + Two-Finger Swipe/Wheel (Chrome & Safari) OR Shift + Wheel → Orbit camera
+  if (ev.altKey) {
     return {
       kind: 'orbit',
-      deltaYawRad: -(dx !== 0 ? dx : dy) * 0.0045,
-      deltaPitchRad: (dx !== 0 ? dy : 0) * 0.0035,
+      deltaYawRad: -dx * 0.0052,
+      deltaPitchRad: -dy * 0.0044,
+    };
+  }
+  if (ev.shiftKey) {
+    // macOS turns Shift+vertical wheel into horizontal deltaX; map smoothly to yaw/pitch orbit.
+    const yawSrc = Math.abs(dx) > 0.01 ? dx : dy;
+    const pitchSrc = Math.abs(dx) > 0.01 && Math.abs(dy) > 0.01 ? dy : 0;
+    return {
+      kind: 'orbit',
+      deltaYawRad: -yawSrc * 0.0045,
+      deltaPitchRad: -pitchSrc * 0.0035,
     };
   }
 
@@ -135,12 +146,27 @@ export function classifyUnifiedWheelGesture(ev: NormalizedWheelInput): UnifiedWh
   };
 }
 
-/** Safari WebKit non-standard GestureEvent shape for trackpad pinch (E3). */
+/** Safari WebKit non-standard GestureEvent shape for trackpad pinch & two-finger twist (E3). */
 export type SafariGestureEventLike = Event & {
   readonly scale?: number;
+  readonly rotation?: number;
   readonly clientX?: number;
   readonly clientY?: number;
 };
+
+/**
+ * Convert Safari `gesturechange` two-finger twist angle (degrees) into camera yaw radians.
+ */
+export function safariGestureRotationToYawDelta(
+  prevRotationDeg: number,
+  nextRotationDeg: number,
+): number {
+  const safePrev = Number.isFinite(prevRotationDeg) ? prevRotationDeg : 0;
+  const safeNext = Number.isFinite(nextRotationDeg) ? nextRotationDeg : safePrev;
+  const deltaDeg = safeNext - safePrev;
+  if (Math.abs(deltaDeg) < 0.05) return 0;
+  return -(Math.max(-25, Math.min(25, deltaDeg)) * Math.PI) / 180;
+}
 
 /**
  * Convert Safari `gesturechange` scale ratio relative to previous scale into a
@@ -169,6 +195,7 @@ export function bindAtlasUnifiedInput(
   callbacks: AtlasUnifiedInputCallbacks,
 ): () => void {
   let lastSafariScale = 1;
+  let lastSafariRotation = 0;
 
   const onWheel = (ev: WheelEvent) => {
     ev.preventDefault();
@@ -181,6 +208,7 @@ export function bindAtlasUnifiedInput(
       deltaMode: ev.deltaMode,
       ctrlKey: ev.ctrlKey,
       shiftKey: ev.shiftKey,
+      altKey: ev.altKey,
       metaKey: ev.metaKey,
       clientX: px,
       clientY: py,
@@ -200,6 +228,8 @@ export function bindAtlasUnifiedInput(
     const ev = raw as SafariGestureEventLike;
     ev.preventDefault();
     lastSafariScale = typeof ev.scale === 'number' && Number.isFinite(ev.scale) ? ev.scale : 1;
+    lastSafariRotation =
+      typeof ev.rotation === 'number' && Number.isFinite(ev.rotation) ? ev.rotation : 0;
   };
 
   const onGestureChange = (raw: Event) => {
@@ -208,16 +238,27 @@ export function bindAtlasUnifiedInput(
     const nextScale = typeof ev.scale === 'number' && Number.isFinite(ev.scale) ? ev.scale : lastSafariScale;
     const zoomDelta = safariGestureScaleToZoomDelta(lastSafariScale, nextScale);
     lastSafariScale = nextScale;
-    if (Math.abs(zoomDelta) < 0.01) return;
-    const rect = element.getBoundingClientRect();
-    const px = typeof ev.clientX === 'number' ? ev.clientX - rect.left : rect.width / 2;
-    const py = typeof ev.clientY === 'number' ? ev.clientY - rect.top : rect.height / 2;
-    callbacks.onZoomAtScreen(zoomDelta, px, py);
+    if (Math.abs(zoomDelta) >= 0.01) {
+      const rect = element.getBoundingClientRect();
+      const px = typeof ev.clientX === 'number' ? ev.clientX - rect.left : rect.width / 2;
+      const py = typeof ev.clientY === 'number' ? ev.clientY - rect.top : rect.height / 2;
+      callbacks.onZoomAtScreen(zoomDelta, px, py);
+    }
+    const nextRot =
+      typeof ev.rotation === 'number' && Number.isFinite(ev.rotation)
+        ? ev.rotation
+        : lastSafariRotation;
+    const yawDelta = safariGestureRotationToYawDelta(lastSafariRotation, nextRot);
+    lastSafariRotation = nextRot;
+    if (Math.abs(yawDelta) > 0.0005) {
+      callbacks.onOrbitByDelta(yawDelta, 0);
+    }
   };
 
   const onGestureEnd = (ev: Event) => {
     ev.preventDefault();
     lastSafariScale = 1;
+    lastSafariRotation = 0;
   };
 
   element.addEventListener('wheel', onWheel, { passive: false });

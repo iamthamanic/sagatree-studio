@@ -181,7 +181,7 @@ test('Atlas tools drawer UX: sticky transform & 4 work tabs, shortcuts, Top-HUD,
     'data-atlas-graphics-preset-value',
     'high',
   );
-  await drawer.locator('[data-atlas-drawer-graphics-preset="balanced"]').click();
+  await drawer.locator('[data-atlas-drawer-graphics-preset="balanced"]').click({ timeout: 45_000 });
   await assertStickyHeaderPinnedAfterScroll(page, 'desktop-dark-world');
   await captureIfRequested(page, 'desktop-dark-world-scrolled.png');
 

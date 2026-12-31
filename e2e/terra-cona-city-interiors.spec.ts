@@ -22,6 +22,7 @@ type BuildingHit = {
   readonly worldY: number;
   readonly worldZ: number;
   readonly radiusWu: number;
+  readonly defaultBasement?: boolean;
 };
 
 type TerraAtlasBridge = {
@@ -130,7 +131,11 @@ test('Terra Cona city interiors: click building, lazy on-demand multi-floor + ce
   await page.evaluate(() => {
     const b = (window as TerraAtlasWindow).__sagatreeAtlas;
     const list = b?.listTerraConaBuildings('Dornell') ?? [];
-    const target = list.find((item) => item.landmark) ?? list[0];
+    const target =
+      list.find((item) => item.landmark && item.defaultBasement) ??
+      list.find((item) => item.defaultBasement) ??
+      list.find((item) => item.landmark) ??
+      list[0];
     if (b && target) {
       b.setView(
         {
@@ -154,7 +159,11 @@ test('Terra Cona city interiors: click building, lazy on-demand multi-floor + ce
   const projected = await page.evaluate(() => {
     const b = (window as TerraAtlasWindow).__sagatreeAtlas;
     const list = b?.listTerraConaBuildings('Dornell') ?? [];
-    for (const item of list) {
+    const ordered = [
+      ...list.filter((item) => item.defaultBasement),
+      ...list.filter((item) => !item.defaultBasement),
+    ];
+    for (const item of ordered) {
       const p = b?.projectTerraConaBuildingToScreen(item.buildingId);
       if (p && p.visible && p.px > 80 && p.py > 80) {
         return { buildingId: item.buildingId, px: p.px, py: p.py };

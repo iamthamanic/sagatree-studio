@@ -1,22 +1,7 @@
 /**
  * atlas-world-terrain-chunks — Shared Chunked World Heightfield & Visumaxx LOD Contract.
  * Location: src/domains/world/atlas/atlas-world-terrain-chunks.ts
- *
  * Pure domain — NO React, NO Three.js, NO DOM, NO Host SDK (BR-005).
- *
- * Implements the Google-Maps / GTA / RDR2 "ONE World, ONE Ground" architecture:
- *  - Each terrain *region* owns an authoritative heightfield over its own world AABB
- *    (not a hard-coded `[0..1000]` plate). Continents rise above `waterLevel`; ocean floor
- *    sits below — one continuous physical coastline per region.
- *  - Multi-region composition lives in `atlas-world-terrain-regions.ts` (Option A) and
- *    calls this planner per active region.
- *  - Subdivided lazily via a camera-driven quadtree into fixed-resolution chunks
- *    (`L<lod>:<gx>:<gz>`, optionally prefixed `R<regionId>:`), so only frustum-relevant
- *    chunks exist in RAM/GPU and coarse base chunks remain present (keep-coarse).
- *  - Localized fine relief overlays (e.g. Dornhain canonical hills) blend seamlessly into
- *    the same continuous height sampler rather than spawning separate floating island meshes.
- *  - Exposes a clean, renderer-independent `AtlasTerrainChunkDescriptor` contract so
- *    Visumaxx can run GPU culling & LOD directly on the exact same chunk layout later.
  */
 import type { AtlasWorldCameraState } from './atlas-world-camera';
 import {
@@ -76,6 +61,7 @@ export type AtlasWorldBaseRelief = {
   readonly sampleElevation: (x: number, z: number) => number;
   readonly sampleBiomeCode: (x: number, z: number) => number;
   readonly defaultOceanElevation: number;
+  readonly sampleMicroDetailMask?: (x: number, z: number) => number;
 };
 
 /** Single authoritative heightfield source for one terrain region (or legacy world root). */
@@ -368,10 +354,10 @@ export function sampleWorldHeight(
     h = deep * (1 - smoothEdge) + h * smoothEdge;
   }
 
-  // Subtle multi-octave relief strictly inland above shoreline (never shifts physical coastline!)
+  // Subtle multi-octave relief inland above shoreline (suppressed inside carved city zones).
   if (options?.includeMicroDetail !== false && h > source.waterLevel + 0.6) {
-    const inlandFade = smoothstep(source.waterLevel + 0.6, source.waterLevel + 4.5, h);
-    h += fbmMicroDetail(worldX, worldZ, source.detailSeed) * 1.15 * inlandFade;
+    const cityMask = source.baseRelief?.sampleMicroDetailMask ? Math.max(0, Math.min(1, source.baseRelief.sampleMicroDetailMask(worldX, worldZ))) : 1;
+    if (cityMask > 0.001) h += fbmMicroDetail(worldX, worldZ, source.detailSeed) * 1.15 * smoothstep(source.waterLevel + 0.6, source.waterLevel + 4.5, h) * cityMask;
   }
 
   // Seamlessly blend localized high-resolution overlays (e.g. Dornhain hills) onto the SAME ground

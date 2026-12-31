@@ -300,6 +300,48 @@ export function listTerraConaBlueprintPlacesByRealm(
   return ensureCatalog().filter((p) => p.realmId === realmId);
 }
 
+/**
+ * Single canonical camera-to-city resolver shared by proximity 3D streaming
+ * and `Stadtplan` auto-detection (e.g. camera over Kapontano -> `18-kapontano`).
+ */
+export function resolveTerraConaCityUnderCamera(
+  cameraX: number,
+  cameraZ: number,
+  span: number,
+  options?: {
+    readonly maxCapitalSpan?: number;
+    readonly maxSecondarySpan?: number;
+    readonly capitalReachWu?: number;
+    readonly secondaryReachWu?: number;
+  },
+): TerraConaBlueprintPlace | null {
+  const maxCapSpan = options?.maxCapitalSpan ?? 240;
+  const maxSecSpan = options?.maxSecondarySpan ?? 145;
+  if (span > Math.max(maxCapSpan, maxSecSpan)) return null;
+  const capReach = options?.capitalReachWu ?? 88;
+  const secReach = options?.secondaryReachWu ?? 42;
+  const places = ensureCatalog();
+  let best: TerraConaBlueprintPlace | null = null;
+  let bestScore = Infinity;
+  for (const place of places) {
+    if (place.tier === 'capital' && span > maxCapSpan) continue;
+    if (place.tier !== 'capital' && span > maxSecSpan) continue;
+    const dist = Math.hypot(place.x - cameraX, place.z - cameraZ);
+    const limit = place.tier === 'capital' ? Math.max(capReach, place.worldRadiusWu * 1.45) : secReach;
+    if (dist > limit) continue;
+    // Prefer capitals within their metropolitan radius so edge lots never flip to adjacent villages.
+    const score =
+      place.tier === 'capital' && dist <= Math.max(46, place.worldRadiusWu * 1.2)
+        ? dist * 0.42
+        : dist;
+    if (score < bestScore) {
+      bestScore = score;
+      best = place;
+    }
+  }
+  return best;
+}
+
 function sanitizeIdPart(raw: string): string {
   const cleaned = raw
     .trim()

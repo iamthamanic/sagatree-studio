@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  ArrowLeft, ArrowRight, Buildings, Compass, DownloadSimple, Eye, EyeSlash,
+  ArrowLeft, ArrowRight, ArrowsInSimple, ArrowsOutSimple, Buildings, Compass, DownloadSimple, Eye, EyeSlash,
   GridFour, HouseLine, MapPin, SlidersHorizontal,
 } from '@phosphor-icons/react';
 import {
@@ -44,11 +44,13 @@ export function CityBlueprintPanel(props: {
   readonly onActiveSlugChange?: (slug: string) => void;
   readonly onOpen3dCity?: (slug: string) => void;
   readonly onEnterTerraConaBuilding?: (hit: TerraConaBuildingPickHit) => void;
+  readonly expanded2d?: boolean;
+  readonly onToggleExpand2d?: () => void;
 }) {
   const {
     initialSlug = '16-dornell', originWorld = 'Terra Cona', canEdit, forcedPlayerView, compact = false,
     editedBySlug: controlledEdits, onEditedBySlugChange, toolbarLead, onActiveSlugChange, onOpen3dCity,
-    onEnterTerraConaBuilding,
+    onEnterTerraConaBuilding, expanded2d = false, onToggleExpand2d,
   } = props;
   const { t } = useLocale();
 
@@ -269,20 +271,33 @@ export function CityBlueprintPanel(props: {
     >
       <header className="flex flex-wrap items-center gap-1.5 border-b border-border bg-card px-2 py-1.5">
         {toolbarLead}
-        <div className="flex min-w-0 items-center gap-1">
-          <button type="button" className="flex min-h-11 min-w-11 items-center justify-center rounded-md border border-border bg-background text-foreground hover:border-accent hover:text-accent" aria-label="Vorherige Hauptstadt" onClick={() => stepCapital(-1)}>
+        <div className="flex min-w-0 flex-wrap items-center gap-1">
+          <button type="button" className="flex min-h-11 min-w-11 items-center justify-center rounded-md border border-border bg-background text-foreground hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="Vorherige Hauptstadt" onClick={() => stepCapital(-1)}>
             <ArrowLeft className="size-4" aria-hidden />
           </button>
           <select aria-label="Hauptstadt wählen" value={realmSlug} onChange={(e) => { const next = capitals.find((c) => c.slug === e.target.value); if (next) loadPlace(next.file, next.slug, next.slug); }} className="h-11 max-w-[13rem] truncate rounded-md border border-border bg-background px-2 text-xs font-bold text-foreground hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
             {capitals.map((c) => (<option key={c.slug} value={c.slug}>{String(c.number).padStart(2, '0')} {c.name}</option>))}
           </select>
-          <button type="button" className="flex min-h-11 min-w-11 items-center justify-center rounded-md border border-border bg-background text-foreground hover:border-accent hover:text-accent" aria-label="Nächste Hauptstadt" onClick={() => stepCapital(1)}>
+          <button type="button" className="flex min-h-11 min-w-11 items-center justify-center rounded-md border border-border bg-background text-foreground hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="Nächste Hauptstadt" onClick={() => stepCapital(1)}>
             <ArrowRight className="size-4" aria-hidden />
           </button>
           <Button type="button" variant="outline" data-city-blueprint-open-presets className="min-h-11 gap-1 px-2.5 text-xs" onClick={() => setPresetsOpen(true)}>
             <GridFour className="size-4" aria-hidden />
             {t('editors.atlas.cityBlueprint.presetsButton')}
           </Button>
+          {onToggleExpand2d ? (
+            <Button
+              type="button"
+              variant="outline"
+              data-city-blueprint-expand-2d
+              aria-pressed={expanded2d}
+              className="min-h-11 gap-1 px-2.5 text-xs"
+              onClick={onToggleExpand2d}
+            >
+              {expanded2d ? <ArrowsInSimple className="size-4" aria-hidden /> : <ArrowsOutSimple className="size-4" aria-hidden />}
+              {expanded2d ? t('editors.atlas.cityBlueprint.splitMode') : t('editors.atlas.cityBlueprint.expand2d')}
+            </Button>
+          ) : null}
           {onOpen3dCity ? (
             <Button type="button" variant="default" data-city-blueprint-open-3d-city className="min-h-11 gap-1 px-2.5 text-xs font-semibold" onClick={() => onOpen3dCity(activeSlug)}>
               <Buildings className="size-4" aria-hidden />

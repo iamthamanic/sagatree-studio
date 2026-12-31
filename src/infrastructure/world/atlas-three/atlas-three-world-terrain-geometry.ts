@@ -21,6 +21,7 @@ import {
 } from '../../../domains/world/terra-cona';
 import { blendTerrainVertexColor, terrainColorAt } from './atlas-three-scene';
 import { applyUrbanCoreTerracing } from './atlas-three-city-ground-palettes';
+import { sampleActiveCitySurfaceWeights } from './atlas-three-city-world-carver-state';
 import { bakeTerrainChunkSurfaceChannels } from './atlas-three-terrain-bake';
 import type { AtlasThreeTileCacheStats } from './atlas-three-tile-cache';
 
@@ -150,6 +151,8 @@ export function buildTerrainChunkGeometry(
   const uvs: number[] = [];
   const colors: number[] = [];
   const bakes: number[] = [];
+  const citySurfaces: number[] = [];
+  const citySurfaceScratch: [number, number, number, number] = [0, 0, 0, 0];
 
   const hAt = (c: number, r: number): number => {
     if (c >= 0 && c <= res && r >= 0 && r <= res) {
@@ -205,6 +208,8 @@ export function buildTerrainChunkGeometry(
       colors.push(col.r, col.g, col.b);
       const bIdx = (r * stride + c) * 3;
       bakes.push(chunkBake[bIdx]!, chunkBake[bIdx + 1]!, chunkBake[bIdx + 2]!);
+      sampleActiveCitySurfaceWeights(wx, wz, citySurfaceScratch);
+      citySurfaces.push(citySurfaceScratch[0], citySurfaceScratch[1], citySurfaceScratch[2], citySurfaceScratch[3]);
     }
   }
 
@@ -275,6 +280,8 @@ export function buildTerrainChunkGeometry(
       // Deep ocean-edge skirts match bathymetry tint so the HF AABB never reads as a plate.
       colors.push(colors[p3]! * edgeTint, colors[p3 + 1]! * edgeTint, colors[p3 + 2]! * edgeTint);
       bakes.push(bakes[p3]!, bakes[p3 + 1]!, bakes[p3 + 2]!);
+      const p4 = srcIdx * 4;
+      citySurfaces.push(citySurfaces[p4]!, citySurfaces[p4 + 1]!, citySurfaces[p4 + 2]!, citySurfaces[p4 + 3]!);
     }
     for (let k = 0; k + 1 < edgeIndices.length; k += 1) {
       const top0 = edgeIndices[k]!;
@@ -326,6 +333,7 @@ export function buildTerrainChunkGeometry(
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setAttribute('aTerrainBake', new THREE.Float32BufferAttribute(bakes, 3));
+  geometry.setAttribute('aCitySurface', new THREE.Float32BufferAttribute(citySurfaces, 4));
   geometry.setIndex(index);
   geometry.userData.skirtMeta = skirtMeta;
   geometry.userData.stitch = stitch ?? null;

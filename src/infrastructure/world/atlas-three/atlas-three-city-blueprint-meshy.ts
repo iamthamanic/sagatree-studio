@@ -10,14 +10,12 @@ import {
   TERRA_CONA_REALMS,
   TERRA_CONA_RELIEF_WATER_LEVEL,
   getTerraConaAssetPhysicalMeta,
-  listTerraConaBlueprintPlaces,
   makeCityBlueprintBuildingId,
   resolveBlueprintInfraAssets,
   resolveBlueprintInstanceTintHex,
   resolveBlueprintLandmarkAssetId,
   resolveBlueprintLotAssetId,
   resolveBlueprintParkTreeKind,
-  resolveSettlementClusterAssets,
   sampleTerraConaReliefElevation,
   type TerraConaBlueprintPlace,
   type TerraConaRealm,
@@ -28,17 +26,21 @@ import {
   CITY_STREET_CLEARANCE_WU,
   CITY_WATER_MARGIN_WU,
   buildCityPlacementExclusionIndex,
+  computeRealisticAssetScale,
   findDryLandmarkSpot,
-  footprintsOverlapOBB,
+  isArchGateAssetId,
+  obbsOverlapStrict,
   placeAndAlignResidentialLot,
   validateBridgeOverRenderedWater,
   type CityBlueprintPoint2D,
   type CityBlueprintV1,
-  type OrientedFootprint2D,
+  type OrientedBox2D,
 } from '../../../domains/world/city-blueprint';
+import type { ThirdPersonBridgeDeck } from '../../../domains/world/atlas';
 import type { AtlasThreeCityBlueprintMaterialKit } from './atlas-three-city-blueprint-materials';
 import { mountCityFoundationPlinths, type PlinthPlacement } from './atlas-three-city-ground-streets';
 import type { LoadedAsset, ResolvedRenderItem } from './atlas-three-terra-cona-types';
+import { buildCleanWorldSettlementsGroup } from './atlas-three-city-blueprint-unified';
 
 const DEG2RAD = Math.PI / 180;
 const MAX_PARK_TREES_MESHY = 1100;
@@ -48,7 +50,6 @@ const OPEN_ARCH_NO_PLINTH = new Set([
   'medit-aqueduct-segment', 'infra-city-bridge-arch', 'infra-quay-wall-stone',
 ]);
 const DRY_LAND_MIN_Y = TERRA_CONA_RELIEF_WATER_LEVEL + 0.14;
-const REALM_BY_NAME_STYLE = new Map(TERRA_CONA_REALMS.map((r) => [r.name, r.stylePack]));
 
 export type CityBlueprintTreeResources = {
   readonly trunkGeo: THREE.BufferGeometry;
@@ -92,6 +93,8 @@ export type CityBlueprintMeshyPlan = {
   readonly gates: Array<{ assetId: string; wx: number; wz: number; rotRad: number; scale: number }>;
   readonly quays: Array<{ assetId: string; wx: number; wz: number; rotRad: number; scale: number }>;
   readonly preloadPairs: PlannedBlueprintAssetPair[];
+  readonly obstacleObbs: readonly OrientedBox2D[];
+  readonly bridgeDecks: readonly ThirdPersonBridgeDeck[];
 };
 
 function toWorld(
@@ -182,6 +185,7 @@ export function planCityBlueprintMeshyAssets(args: {
   readonly isPlayerView: boolean;
   readonly settlementTransform?: BlueprintSettlementTransform | null;
   readonly sampleY?: (wx: number, wz: number) => number;
+  readonly getCachedAsset?: (assetId: string, lod: 'game' | 'lod1') => LoadedAsset | null;
 }): CityBlueprintMeshyPlan {
   const { bp, place, anchorX, anchorZ, worldDiameter: rawWorldDiameter, presetId, overrides, isPlayerView, settlementTransform } = args;
   const worldDiameter = Number.isFinite(rawWorldDiameter) && rawWorldDiameter > 0 ? rawWorldDiameter : 62;
@@ -194,7 +198,11 @@ export function planCityBlueprintMeshyAssets(args: {
   const toCanvas = (ewx: number, ewz: number): readonly [number, number] =>
     tr ? [tr.canvasAnchorX + (ewx - tr.worldAnchorX) * tr.cityScale, tr.canvasAnchorZ + (ewz - tr.worldAnchorZ) * tr.cityScale] : [ewx, ewz];
   const exclusionIndex = buildCityPlacementExclusionIndex({ bp, anchorX: evalAnchorX, anchorZ: evalAnchorZ, worldDiameter: evalDiam });
-  const cityHouseScale = Math.max(0.86, Math.min(1.08, evalDiam / 62));
+  const getActualExtent = (assetId: string, lod: 'game' | 'lod1') => {
+    const cached = args.getCachedAsset?.(assetId, lod);
+    if (!cached || cached.extentX === undefined || cached.extentY === undefined || cached.extentZ === undefined) return null;
+    return { extentX: cached.extentX, extentY: cached.extentY, extentZ: cached.extentZ };
+  };
 
   const allItems: ResolvedRenderItem[] = [];
   const mountedLandmarks: RenderEntry[] = [];
@@ -210,7 +218,8 @@ export function planCityBlueprintMeshyAssets(args: {
 
   // Landmarks (Zero-Spoiler double guard; legacyId uses raw unfiltered index so Player View never shifts)
   let visibleLandmarkCount = 0;
-  const occupied: Array<{ x: number; z: number; r: number }> = [];
+  const obstacleObbs: OrientedBox2D[] = [];
+  const placedOBBs: OrientedBox2D[] = [];
   bp.landmarks.forEach((lm, rawIdx) => {
     if (isPlayerView && (lm.gmOnly === true || lm.role === 'secret')) return;
     visibleLandmarkCount += 1;
@@ -228,11 +237,16 @@ export function planCityBlueprintMeshyAssets(args: {
     const lw = Math.max(0.45, lm.w * evalUnitPerCu); const ld = Math.max(0.45, lm.d * evalUnitPerCu);
     const rotRad = ov?.rotationRad !== undefined ? ov.rotationRad : -lm.rot * DEG2RAD;
     const scale = typeof ov?.scale === 'number' && Number.isFinite(ov.scale) && ov.scale > 0 ? ov.scale : 1;
-    const targetScale = Math.max(1.15, Math.min(3.1, Math.max(lw, ld) * 0.62)) * scale;
+    const sized = computeRealisticAssetScale({
+      assetId, isLandmark: true, targetWidthWu: lw, targetDepthWu: ld,
+      worldDiameter: evalDiam, actualExtent: getActualExtent(assetId, 'game'), overrideScale: scale,
+    });
+    const targetScale = sized.scale;
+    const isGate = isArchGateAssetId(assetId);
     const dryLm = hasExplicitPos ? { wx, wz } : findDryLandmarkSpot({
-      index: exclusionIndex, rawX: wx, rawZ: wz, rotRad, halfW: lw * 0.42, halfD: ld * 0.42,
+      index: exclusionIndex, rawX: wx, rawZ: wz, rotRad, halfW: sized.halfW, halfD: sized.halfD,
       sampleY, dryMinY: DRY_LAND_MIN_Y, waterMarginWu: CITY_WATER_MARGIN_WU * 0.85,
-      streetClearanceWu: 0.08, maxSlope: CITY_MAX_FOOTPRINT_SLOPE + 0.12,
+      streetClearanceWu: isGate ? 0.0 : 0.08, maxSlope: CITY_MAX_FOOTPRINT_SLOPE + 0.12,
     });
     const mwx = dryLm ? dryLm.wx : wx; const mwz = dryLm ? dryLm.wz : wz;
     const [mcx, mcz] = toCanvas(mwx, mwz);
@@ -242,18 +256,28 @@ export function planCityBlueprintMeshyAssets(args: {
       customName: ov?.customName ?? lm.name,
       ...(isPlayerView ? {} : { gmNote: ov?.gmNote ?? lm.note }),
       worldX: mwx, worldZ: mwz, localX: mcx - anchorX, localZ: mcz - anchorZ,
-      rotationRad: rotRad, scale, ...(ov?.scaleX !== undefined ? { scaleX: ov.scaleX } : {}), ...(ov?.scaleZ !== undefined ? { scaleZ: ov.scaleZ } : {}), footprintRadius: Math.max(lw, ld) * 0.55,
+      rotationRad: rotRad, scale, ...(ov?.scaleX !== undefined ? { scaleX: ov.scaleX } : {}), ...(ov?.scaleZ !== undefined ? { scaleZ: ov.scaleZ } : {}), footprintRadius: Math.max(sized.halfW, sized.halfD),
       isCustom: lm.manual === true, hasOverride: Boolean(ov), capital: place.capitalName, realm: place.realmName,
-      ...(isPlayerView ? {} : lm.gmOnly ? { interiorSecretForPlayers: true } : {}),
-      ...(ov?.interiorUpperFloors !== undefined ? { interiorUpperFloors: ov.interiorUpperFloors } : {}),
-      ...(ov?.interiorHasCellar !== undefined ? { interiorHasCellar: ov.interiorHasCellar } : {}),
-      ...(ov?.interiorHasSecretDungeon !== undefined ? { interiorHasSecretDungeon: ov.interiorHasSecretDungeon } : {}),
-      ...(ov?.interiorDungeonTheme !== undefined ? { interiorDungeonTheme: ov.interiorDungeonTheme } : {}),
-      ...(ov?.interiorSeedOffset !== undefined ? { interiorSeedOffset: ov.interiorSeedOffset } : {}),
-      ...(ov?.interiorSecretForPlayers !== undefined ? { interiorSecretForPlayers: ov.interiorSecretForPlayers } : {}),
+      ...(isPlayerView
+        ? {}
+        : {
+            ...(lm.gmOnly ? { interiorSecretForPlayers: true } : {}),
+            ...(ov?.interiorUpperFloors !== undefined ? { interiorUpperFloors: ov.interiorUpperFloors } : {}),
+            ...(ov?.interiorHasCellar !== undefined ? { interiorHasCellar: ov.interiorHasCellar } : {}),
+            ...(ov?.interiorHasSecretDungeon !== undefined ? { interiorHasSecretDungeon: ov.interiorHasSecretDungeon } : {}),
+            ...(ov?.interiorDungeonTheme !== undefined ? { interiorDungeonTheme: ov.interiorDungeonTheme } : {}),
+            ...(ov?.interiorSeedOffset !== undefined ? { interiorSeedOffset: ov.interiorSeedOffset } : {}),
+            ...(ov?.interiorSecretForPlayers !== undefined ? { interiorSecretForPlayers: ov.interiorSecretForPlayers } : {}),
+          }),
     });
     allItems.push(item);
     if (dryLm) {
+      const lmObb: OrientedBox2D = {
+        id, wx: mwx, wz: mwz, rotRad,
+        halfW: sized.halfW * (ov?.scaleX ?? 1),
+        halfD: sized.halfD * (ov?.scaleZ ?? 1),
+        isLandmark: true,
+      };
       mountedLandmarks.push({
         item, lod: 'game', tintHex: resolveBlueprintInstanceTintHex(realm, lm.role, undefined, true, id),
         castShadow: true, targetScale, baseCustomName: lm.name,
@@ -261,27 +285,23 @@ export function planCityBlueprintMeshyAssets(args: {
         ...(!isPlayerView && lm.gmOnly ? { baseSecretForPlayers: true } : {}),
       });
       addPair(assetId, 'game');
-      occupied.push({ x: mwx, z: mwz, r: Math.max(1.5, targetScale * 1.08) });
+      placedOBBs.push(lmObb);
+      if (!isGate) obstacleObbs.push(lmObb);
     }
   });
 
-  // Lots: strict water/canal/lake/slope/street/plaza exclusion + street-parallel dense wall-to-wall OBB packing
+  // Lots: strict water/canal/lake/slope/street/plaza exclusion + zero-overlap SAT OBB packing
   const lotCap = presetId === 'high' ? 540 : presetId === 'lite' ? 140 : 340;
   const gameLotCap = presetId === 'high' ? 128 : presetId === 'lite' ? 24 : 72;
-  const placedOBBs: OrientedFootprint2D[] = [];
-  const canPlaceOBB = (x: number, z: number, obb: OrientedFootprint2D): boolean => {
-    for (const o of occupied) {
-      const dx = x - o.x; const dz = z - o.z;
-      if (dx * dx + dz * dz < o.r * o.r) return false;
-    }
+  const canPlaceOBB = (obb: OrientedBox2D): boolean => {
     for (const p of placedOBBs) {
-      if (footprintsOverlapOBB(obb, p, 0.72, 0.80)) return false;
+      if (obbsOverlapStrict(obb, p, 0.08)) return false;
     }
     return true;
   };
 
   let visibleLotCount = 0;
-  const candidateLots: Array<{ item: ResolvedRenderItem; distSq: number; idx: number; styleZone?: string; role: string; targetScale: number; baseCustomName?: string; baseGmNote?: string; baseSecretForPlayers?: boolean; obb: OrientedFootprint2D | null; edgeKind: 'street' | 'canal' | 'free'; edgeDist: number; forcePos: boolean }> = [];
+  const candidateLots: Array<{ item: ResolvedRenderItem; distSq: number; idx: number; styleZone?: string; role: string; targetScale: number; baseCustomName?: string; baseGmNote?: string; baseSecretForPlayers?: boolean; obb: OrientedBox2D | null; edgeKind: 'street' | 'canal' | 'free'; edgeDist: number; forcePos: boolean }> = [];
   bp.lots.forEach((lot, idx) => {
     if (isPlayerView && lot.gmOnly === true) return;
     const id = makeCityBlueprintBuildingId(place.slug, lot.id);
@@ -295,9 +315,15 @@ export function planCityBlueprintMeshyAssets(args: {
     const assetId = ov?.assetId ?? resolveBlueprintLotAssetId(realm, lot, idx);
     const scale = typeof ov?.scale === 'number' && Number.isFinite(ov.scale) && ov.scale > 0 ? ov.scale : 1;
     const rawFloors = Number.isFinite(lot.floors) ? (lot.floors as number) : 2;
-    const floorFactor = 0.92 + (Math.max(1, Math.min(5, rawFloors)) - 2) * 0.045;
-    const targetScale = Math.max(0.80, Math.min(1.18, cityHouseScale * floorFactor)) * scale;
-    const halfW = Math.max(0.45, targetScale * 0.95); const halfD = Math.max(0.45, targetScale * 0.82);
+    const sized = computeRealisticAssetScale({
+      assetId, isLandmark: false,
+      targetWidthWu: Math.max(0.4, lot.w * evalUnitPerCu),
+      targetDepthWu: Math.max(0.4, lot.d * evalUnitPerCu),
+      floors: rawFloors, worldDiameter: evalDiam,
+      actualExtent: getActualExtent(assetId, 'lod1'), overrideScale: scale,
+    });
+    const targetScale = sized.scale;
+    const halfW = sized.halfW; const halfD = sized.halfD;
     const fallbackRot = hasExplicitRot ? ov!.rotationRad! : -lot.rot * DEG2RAD;
     const placed = hasExplicitPos ? { wx, wz, rotRad: fallbackRot, edgeKind: 'free' as const, edgeKey: 'ov', distAlongEdge: 0, edgeDist: 0 }
       : placeAndAlignResidentialLot({
@@ -317,13 +343,17 @@ export function planCityBlueprintMeshyAssets(args: {
       worldX: mwx, worldZ: mwz, localX: lx, localZ: lz, rotationRad: rotRad, scale, ...(ov?.scaleX !== undefined ? { scaleX: ov.scaleX } : {}), ...(ov?.scaleZ !== undefined ? { scaleZ: ov.scaleZ } : {}),
       footprintRadius: Math.max(halfW, halfD),
       isCustom: lot.manual === true, hasOverride: Boolean(ov), capital: place.capitalName, realm: place.realmName,
-      ...(isPlayerView ? {} : lot.gmOnly ? { interiorSecretForPlayers: true } : {}),
-      ...(ov?.interiorUpperFloors !== undefined ? { interiorUpperFloors: ov.interiorUpperFloors } : {}),
-      ...(ov?.interiorHasCellar !== undefined ? { interiorHasCellar: ov.interiorHasCellar } : {}),
-      ...(ov?.interiorHasSecretDungeon !== undefined ? { interiorHasSecretDungeon: ov.interiorHasSecretDungeon } : {}),
-      ...(ov?.interiorDungeonTheme !== undefined ? { interiorDungeonTheme: ov.interiorDungeonTheme } : {}),
-      ...(ov?.interiorSeedOffset !== undefined ? { interiorSeedOffset: ov.interiorSeedOffset } : {}),
-      ...(ov?.interiorSecretForPlayers !== undefined ? { interiorSecretForPlayers: ov.interiorSecretForPlayers } : {}),
+      ...(isPlayerView
+        ? {}
+        : {
+            ...(lot.gmOnly ? { interiorSecretForPlayers: true } : {}),
+            ...(ov?.interiorUpperFloors !== undefined ? { interiorUpperFloors: ov.interiorUpperFloors } : {}),
+            ...(ov?.interiorHasCellar !== undefined ? { interiorHasCellar: ov.interiorHasCellar } : {}),
+            ...(ov?.interiorHasSecretDungeon !== undefined ? { interiorHasSecretDungeon: ov.interiorHasSecretDungeon } : {}),
+            ...(ov?.interiorDungeonTheme !== undefined ? { interiorDungeonTheme: ov.interiorDungeonTheme } : {}),
+            ...(ov?.interiorSeedOffset !== undefined ? { interiorSeedOffset: ov.interiorSeedOffset } : {}),
+            ...(ov?.interiorSecretForPlayers !== undefined ? { interiorSecretForPlayers: ov.interiorSecretForPlayers } : {}),
+          }),
     });
     allItems.push(item);
     candidateLots.push({
@@ -331,7 +361,7 @@ export function planCityBlueprintMeshyAssets(args: {
       baseCustomName: lot.name ?? `${lot.district} · ${lot.id}`,
       ...(isPlayerView || !lot.note ? {} : { baseGmNote: lot.note }),
       ...(!isPlayerView && lot.gmOnly ? { baseSecretForPlayers: true } : {}),
-      obb: placed ? { wx: mwx, wz: mwz, rotRad, halfW, halfD } : null,
+      obb: placed ? { id, wx: mwx, wz: mwz, rotRad, halfW, halfD } : null,
       edgeKind: placed ? placed.edgeKind : 'free',
       edgeDist: placed ? placed.edgeDist : Infinity,
       forcePos: hasExplicitPos || lot.manual === true,
@@ -350,13 +380,14 @@ export function planCityBlueprintMeshyAssets(args: {
     });
   const chosenLots: Array<{ c: typeof candidateLots[number]; forced: boolean }> = [];
   for (const c of forcedLots) {
-    if (c.obb) placedOBBs.push(c.obb);
+    if (c.obb) { placedOBBs.push(c.obb); obstacleObbs.push(c.obb); }
     chosenLots.push({ c, forced: true });
   }
   for (const c of restLots) {
     if (chosenLots.length >= lotCap) break;
-    if (!c.obb || !canPlaceOBB(c.obb.wx, c.obb.wz, c.obb)) continue;
+    if (!c.obb || !canPlaceOBB(c.obb)) continue;
     placedOBBs.push(c.obb);
+    obstacleObbs.push(c.obb);
     chosenLots.push({ c, forced: false });
   }
   const gamePickSet = new Set(
@@ -376,6 +407,7 @@ export function planCityBlueprintMeshyAssets(args: {
 
   // Bridges strictly over rendered water (wet midpoint + dry abutments), dry gates & dry canal quays
   const bridges: CityBlueprintMeshyPlan['bridges'] = [];
+  const bridgeDecks: ThirdPersonBridgeDeck[] = [];
   for (const br of bp.bridges.slice(0, 18)) {
     const valid = validateBridgeOverRenderedWater({
       bridge: br, bp, anchorX: evalAnchorX, anchorZ: evalAnchorZ, worldDiameter: evalDiam, index: exclusionIndex,
@@ -388,6 +420,12 @@ export function planCityBlueprintMeshyAssets(args: {
       assetId: infra.bridgeAssetId, wx: bwx, wz: bwz, rotRad: valid.rotRad,
       scale: Math.max(0.55, Math.min(1.45, valid.spanWu * 0.34)), deckY: valid.deckY,
     });
+    bridgeDecks.push({
+      wx: bwx, wz: bwz, rotRad: valid.rotRad,
+      halfLen: Math.max(1.4, valid.spanWu * 0.55),
+      halfWidth: Math.max(0.85, br.width * evalUnitPerCu * 0.55),
+      deckY: valid.deckY + 0.12,
+    });
   }
 
   const gates: CityBlueprintMeshyPlan['gates'] = [];
@@ -395,7 +433,14 @@ export function planCityBlueprintMeshyAssets(args: {
     for (const gt of wall.gates ?? []) {
       const p = toWorld(gt.x, gt.y, bp, evalAnchorX, evalAnchorZ, evalDiam);
       const gy = sampleY(p.wx, p.wz);
-      if (!(Number.isFinite(gy) && gy > DRY_LAND_MIN_Y)) continue;
+      const gPad = 1.2;
+      const gAllDry =
+        Number.isFinite(gy) && gy > DRY_LAND_MIN_Y &&
+        sampleY(p.wx + gPad, p.wz) > DRY_LAND_MIN_Y &&
+        sampleY(p.wx - gPad, p.wz) > DRY_LAND_MIN_Y &&
+        sampleY(p.wx, p.wz + gPad) > DRY_LAND_MIN_Y &&
+        sampleY(p.wx, p.wz - gPad) > DRY_LAND_MIN_Y;
+      if (!gAllDry) continue;
       if (mountedLandmarks.some((lm) => lm.item.assetId === infra.gateAssetId && Math.hypot(lm.item.worldX - p.wx, lm.item.worldZ - p.wz) < 4.8)) continue;
       const [gwx, gwz] = toCanvas(p.wx, p.wz);
       addPair(infra.gateAssetId, 'game');
@@ -432,6 +477,8 @@ export function planCityBlueprintMeshyAssets(args: {
     gates,
     quays,
     preloadPairs,
+    obstacleObbs,
+    bridgeDecks,
   };
 }
 
@@ -629,165 +676,11 @@ export function mountCityBlueprintMeshyDetail(args: {
 }
 
 /**
- * Mounts nearby secondary settlements (69 medium + 115 small) as authentic miniature Meshy GLB
- * clusters with soft contact shadows — zero cubes, zero floating yellow rings.
+ * Mounts nearby secondary settlements (69 medium + 115 small) using clean street/plaza/harbor
+ * layouts with strict SAT spacing (Moraport, Kuusi, etc.).
  */
-export async function buildWorldMeshySettlementsGroup(args: {
-  readonly cameraX: number;
-  readonly cameraZ: number;
-  readonly span: number;
-  readonly sampleY: (wx: number, wz: number) => number;
-  readonly materials: AtlasThreeCityBlueprintMaterialKit;
-  readonly glbProvider: CityBlueprintGlbProvider;
-  readonly excludeSlug?: string | null;
-  readonly overrides?: Readonly<Record<string, TerraConaBuildingOverride>>;
-  readonly isPlayerView?: boolean;
-}): Promise<{
-  readonly group: THREE.Group;
-  readonly pickableMeshes: THREE.InstancedMesh[];
-  readonly instanceCount: number;
-  readonly hadMissingAsset: boolean;
-}> {
-  const { cameraX, cameraZ, span, sampleY, materials, glbProvider, excludeSlug, overrides, isPlayerView = true } = args;
-  const reach = Math.max(125, span * 1.45);
-  const reachSq = reach * reach;
-  const visible = listTerraConaBlueprintPlaces().filter((p) => {
-    if (p.slug === excludeSlug) return false;
-    const dx = p.x - cameraX;
-    const dz = p.z - cameraZ;
-    return dx * dx + dz * dz <= reachSq;
-  });
-
-  const group = new THREE.Group();
-  group.name = 'atlas3:city-bp-world-settlements';
-  if (visible.length === 0) return { group, pickableMeshes: [], instanceCount: 0, hadMissingAsset: false };
-
-  type ClusterEntry = { item: ResolvedRenderItem; scale: number; tintHex: number; baseCustomName: string };
-  const byAsset = new Map<string, ClusterEntry[]>();
-  const neededAssets = new Set<string>();
-  const shadowMatrices: THREE.Matrix4[] = []; const plinths: PlinthPlacement[] = [];
-  const dummy = new THREE.Object3D();
-
-  for (const place of visible) {
-    const realm = realmForPlace(place);
-    const isCap = place.tier === 'capital';
-    const assets = isCap
-      ? [...realm.landmarkIds.slice(0, 1), ...resolveSettlementClusterAssets(realm, 'medium')]
-      : resolveSettlementClusterAssets(realm, place.tier as 'medium' | 'small');
-    const count = isCap ? 7 : place.tier === 'medium' ? 4 : 2;
-    for (let i = 0; i < count; i += 1) {
-      const id = makeCityBlueprintBuildingId(place.slug, `lm-${i + 1}`);
-      const ov = overrides && Object.hasOwn(overrides, id) ? overrides[id] : undefined;
-      if (ov?.deleted === true) continue;
-      const assetId = ov?.assetId ?? assets[i % assets.length]!;
-      neededAssets.add(assetId);
-      const angle = (i / count) * Math.PI * 2 + (place.realmId * 0.45);
-      const dist = i === 0 ? 0 : isCap ? 5.2 + (i % 2) * 2.8 : place.tier === 'medium' ? 2.4 : 1.7;
-      const rawWx = place.x + Math.cos(angle) * dist;
-      const rawWz = place.z + Math.sin(angle) * dist;
-      const dryOffset = sampleY(rawWx, rawWz) > DRY_LAND_MIN_Y;
-      const baseWx = dryOffset ? rawWx : place.x;
-      const baseWz = dryOffset ? rawWz : place.z;
-      const wx = ov?.x !== undefined ? ov.x : baseWx;
-      const wz = ov?.z !== undefined ? ov.z : baseWz;
-      const ovScale = typeof ov?.scale === 'number' && Number.isFinite(ov.scale) && ov.scale > 0 ? ov.scale : 1;
-      const baseScale = i === 0 && isCap ? 1.55 : isCap ? 0.92 : i === 0 && place.tier === 'medium' ? 0.85 : 0.62;
-      const scale = baseScale * ovScale;
-      const rotRad = typeof ov?.rotationRad === 'number' && Number.isFinite(ov.rotationRad) ? ov.rotationRad : angle + Math.PI * 0.5;
-      const baseCustomName =
-        i === 0 ? `${place.name} (${isCap ? 'Hauptstadt' : place.tier === 'medium' ? 'Mittelstadt' : 'Dorf'})` : `${place.name} · Haus #${i}`;
-      const item = buildItemWithMeta({
-        id,
-        assetId,
-        landmark: i === 0 && (isCap || place.tier === 'medium'),
-        kind: isCap ? 'capital_building' : 'secondary_town',
-        siteName: place.name,
-        customName: ov?.customName ?? baseCustomName,
-        ...(isPlayerView ? {} : ov?.gmNote ? { gmNote: ov.gmNote } : {}),
-        worldX: wx,
-        worldZ: wz,
-        localX: wx,
-        localZ: wz,
-        rotationRad: rotRad,
-        scale: ovScale, ...(ov?.scaleX !== undefined ? { scaleX: ov.scaleX } : {}), ...(ov?.scaleZ !== undefined ? { scaleZ: ov.scaleZ } : {}),
-        footprintRadius: 1.8 * scale,
-        isCustom: false,
-        hasOverride: Boolean(ov),
-        capital: place.capitalName,
-        realm: place.realmName,
-        ...(ov?.interiorUpperFloors !== undefined ? { interiorUpperFloors: ov.interiorUpperFloors } : {}),
-        ...(ov?.interiorHasCellar !== undefined ? { interiorHasCellar: ov.interiorHasCellar } : {}),
-        ...(ov?.interiorHasSecretDungeon !== undefined ? { interiorHasSecretDungeon: ov.interiorHasSecretDungeon } : {}),
-        ...(ov?.interiorDungeonTheme !== undefined ? { interiorDungeonTheme: ov.interiorDungeonTheme } : {}),
-        ...(ov?.interiorSeedOffset !== undefined ? { interiorSeedOffset: ov.interiorSeedOffset } : {}),
-        ...(ov?.interiorSecretForPlayers !== undefined ? { interiorSecretForPlayers: ov.interiorSecretForPlayers } : {}),
-      });
-      const list = byAsset.get(assetId) ?? [];
-      list.push({ item, scale, tintHex: resolveBlueprintInstanceTintHex(realm, 'residential', undefined, i === 0, item.id), baseCustomName });
-      byAsset.set(assetId, list);
-    }
-  }
-
-  const loadedResults = await Promise.all([...neededAssets].map((id) => glbProvider.loadAsset(id, 'lod1')));
-  const hadMissingAsset = loadedResults.some((res) => res === null);
-
-  const pickableMeshes: THREE.InstancedMesh[] = [];
-  const color = new THREE.Color();
-  let instanceCount = 0;
-  for (const [assetId, list] of byAsset) {
-    const loaded = glbProvider.getCachedAsset(assetId, 'lod1');
-    if (!loaded) continue;
-    for (const part of loaded.parts) {
-      const inst = new THREE.InstancedMesh(part.geometry, part.material, list.length);
-      inst.castShadow = false;
-      inst.receiveShadow = true;
-      inst.name = `atlas3:city-bp-settlement-meshy:${assetId}`;
-      inst.userData.terraConaAssetId = assetId;
-      inst.userData.terraConaCacheKey = `${assetId}:lod1`;
-      inst.userData.terraConaAssetRadius = loaded.maxHorizRadius;
-      inst.userData.terraConaInstances = list.map((e) => e.item);
-      inst.userData.terraConaBaseDefaults = list.map((e) => ({
-        customName: e.baseCustomName,
-        gmNote: undefined,
-      }));
-      list.forEach((e, idx) => {
-        const gy = groundBuildingY(e.item.worldX, e.item.worldZ, e.item.footprintRadius, sampleY);
-        dummy.position.set(e.item.worldX, gy, e.item.worldZ);
-        dummy.rotation.set(0, e.item.rotationRad, 0);
-        const sx = e.item.scaleX ?? 1; const sz = e.item.scaleZ ?? 1;
-        dummy.scale.set(e.scale * sx, e.scale, e.scale * sz);
-        dummy.updateMatrix();
-        inst.setMatrixAt(idx, dummy.matrix);
-        color.setHex(e.tintHex);
-        inst.setColorAt(idx, color);
-        if (part === loaded.parts[0]) {
-          const sr = Math.max(1.1, loaded.maxHorizRadius * e.scale * 2.1);
-          dummy.position.set(e.item.worldX, gy + 0.04, e.item.worldZ); dummy.scale.set(sr * sx, 1, sr * sz); dummy.updateMatrix();
-          shadowMatrices.push(dummy.matrix.clone());
-          plinths.push({ x: e.item.worldX, y: gy, z: e.item.worldZ, rotationRad: e.item.rotationRad, radiusWu: Math.max(0.55, loaded.maxHorizRadius * e.scale * 1.1), depthWu: 1.9, scaleX: sx, scaleZ: sz, stylePack: REALM_BY_NAME_STYLE.get(e.item.realm) ?? 'euro-civic' });
-        }
-      });
-      inst.instanceMatrix.needsUpdate = true;
-      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-      inst.computeBoundingSphere();
-      group.add(inst);
-      pickableMeshes.push(inst);
-    }
-    instanceCount += list.length;
-  }
-
-  if (shadowMatrices.length > 0) {
-    const shadows = new THREE.InstancedMesh(materials.contactShadowGeo, materials.contactShadowMat, shadowMatrices.length);
-    shadows.userData.isBlueprintSharedGeo = true; shadows.renderOrder = 1; shadows.name = 'atlas3:city-bp-settlement-shadows';
-    shadowMatrices.forEach((m, i) => shadows.setMatrixAt(i, m));
-    shadows.instanceMatrix.needsUpdate = true; shadows.computeBoundingSphere(); group.add(shadows);
-  }
-  const plinthsByStyle = new Map<string, PlinthPlacement[]>();
-  for (const p of plinths) { const sp = p.stylePack ?? 'euro-civic'; const l = plinthsByStyle.get(sp) ?? []; l.push(p); plinthsByStyle.set(sp, l); }
-  for (const [sp, list] of plinthsByStyle) {
-    mountCityFoundationPlinths({ group, name: `atlas3:city-bp-settlement-plinths:${sp}`, plinthGeo: materials.unitPlinthGeo, plinthMat: materials.getPlinthMaterial(sp), placements: list });
-  }
-
-  group.updateMatrixWorld(true);
-  return { group, pickableMeshes, instanceCount, hadMissingAsset };
+export async function buildWorldMeshySettlementsGroup(
+  args: Parameters<typeof buildCleanWorldSettlementsGroup>[0],
+): ReturnType<typeof buildCleanWorldSettlementsGroup> {
+  return buildCleanWorldSettlementsGroup(args);
 }

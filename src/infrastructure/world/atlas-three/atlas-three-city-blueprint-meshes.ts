@@ -35,6 +35,7 @@ import {
   type CityBlueprintGlbProvider,
   type CityBlueprintMeshyPlan,
 } from './atlas-three-city-blueprint-meshy';
+import { getActiveCityWorldCarver } from './atlas-three-city-world-carver-state';
 import type { ResolvedRenderItem } from './atlas-three-terra-cona-types';
 
 const UV_TILE_RATE = 0.28;
@@ -332,8 +333,10 @@ export function buildCityBlueprintDetailGroup(args: {
     }
   }
 
-  // 2) Merged terrain-conforming canals (culture-tuned water, 1 draw call per city)
-  if (bp.water.canals.length > 0) {
+  // 2) Canals use the ONE animated Solavis water shader through the carved riverbed whenever
+  // a local CityWorldCarver is active (headless/non-carved fallback keeps the ribbon).
+  const hasCarvedWater = getActiveCityWorldCarver()?.slug === place.slug;
+  if (!hasCarvedWater && bp.water.canals.length > 0) {
     const canalGeo = buildMergedTerrainConformingRibbons({
       ribbons: convertBlueprintPolylineRibbons(bp.water.canals, bp, anchorX, anchorZ, worldDiameter, 0.68, 0.35),
       anchorX,

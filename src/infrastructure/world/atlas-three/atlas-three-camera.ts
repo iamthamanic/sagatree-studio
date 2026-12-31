@@ -50,10 +50,16 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-export function clampAtlasThreePitch(mode: AtlasThreeCameraMode, pitch: number): number {
+export function clampAtlasThreePitch(
+  mode: AtlasThreeCameraMode,
+  pitch: number,
+  span?: number,
+): number {
   if (mode === 'ortho-topdown') return Math.PI / 2;
-  if (mode === 'diorama-oblique') return clamp(pitch, 0.52, 1.38);
-  return clamp(pitch, 0.34, 1.42);
+  // Allow street-level low grazing pitch when zoomed inside a city (`span < 40`)
+  const nearGround = span !== undefined && Number.isFinite(span) && span < 40;
+  if (mode === 'diorama-oblique') return clamp(pitch, nearGround ? 0.18 : 0.52, 1.38);
+  return clamp(pitch, nearGround ? 0.18 : 0.34, 1.42);
 }
 
 export function defaultAtlasThreePitch(mode: AtlasThreeCameraMode): number {

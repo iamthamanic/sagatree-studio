@@ -178,17 +178,21 @@ export function AtlasThreeToolsSections({
       role="region"
       aria-label={t('editors.atlas.tools3dAria')}
     >
-      {/* Sticky opaque Transform Bar + 4 Logical Workspace Tabs */}
+      {/* Sticky opaque Transform Bar (`Maus-Modus`) + visually distinct 4 sub-tabs (`Bereiche`) */}
       <div
         className="sticky top-0 z-20 space-y-2 border-b border-border bg-card px-2.5 py-2"
         data-atlas-drawer-sticky-header
       >
-        <div
-          className="grid grid-cols-5 gap-1"
-          role="toolbar"
-          aria-label={t('editors.atlas.transformBarAria')}
-          data-atlas-transform-bar
-        >
+        <div className="space-y-1">
+          <p className="px-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            {t('editors.atlas.mouseModeLabel')}
+          </p>
+          <div
+            className="grid grid-cols-5 gap-1"
+            role="toolbar"
+            aria-label={t('editors.atlas.transformBarAria')}
+            data-atlas-transform-bar
+          >
           {transformTools.map(({ id, label, hint, Icon, editOnly }) => {
             const active = activeTool === id;
             const disabled = editOnly && (!canEdit || isPlayerView);
@@ -218,45 +222,51 @@ export function AtlasThreeToolsSections({
               </button>
             );
           })}
+          </div>
         </div>
 
-        <div
-          className="grid grid-cols-4 gap-1"
-          role="tablist"
-          aria-orientation="horizontal"
-          aria-label={t('editors.atlas.drawerTabsAria')}
-          data-atlas-tools-tablist
-        >
-          {tabs.map(({ id, label, shortLabel, Icon }) => {
-            const selected = activeTab === id;
-            return (
-              <button
-                key={id}
-                ref={(el) => {
-                  tabRefs.current[id] = el;
-                }}
-                type="button"
-                role="tab"
-                id={`atlas-drawer-tab-${id}`}
-                data-atlas-drawer-tab={id}
-                title={label}
-                aria-label={label}
-                aria-selected={selected}
-                aria-controls={`atlas-drawer-tabpanel-${id}`}
-                tabIndex={selected ? 0 : -1}
-                className={`flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md border px-0.5 text-[10px] font-semibold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                  selected
-                    ? 'border-primary bg-primary text-primary-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
-                    : 'border-border bg-background text-foreground hover:border-accent'
-                }`}
-                onClick={() => selectTab(id)}
-                onKeyDown={(ev) => handleTabKeyDown(id, ev)}
-              >
-                <Icon className="size-4 shrink-0" weight="regular" aria-hidden />
-                <span className="w-full max-w-full truncate text-center">{shortLabel}</span>
-              </button>
-            );
-          })}
+        <div className="space-y-1 border-t border-border/80 pt-2">
+          <p className="px-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            {t('editors.atlas.drawerSectionsLabel')}
+          </p>
+          <div
+            className="grid grid-cols-4 gap-1 rounded-lg bg-background p-0.5"
+            role="tablist"
+            aria-orientation="horizontal"
+            aria-label={t('editors.atlas.drawerTabsAria')}
+            data-atlas-tools-tablist
+          >
+            {tabs.map(({ id, label, shortLabel, Icon }) => {
+              const selected = activeTab === id;
+              return (
+                <button
+                  key={id}
+                  ref={(el) => {
+                    tabRefs.current[id] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`atlas-drawer-tab-${id}`}
+                  data-atlas-drawer-tab={id}
+                  title={label}
+                  aria-label={label}
+                  aria-selected={selected}
+                  aria-controls={`atlas-drawer-tabpanel-${id}`}
+                  tabIndex={selected ? 0 : -1}
+                  className={`flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md border px-0.5 text-[10px] font-semibold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                    selected
+                      ? 'border-primary bg-primary/20 text-foreground hover:border-accent hover:bg-accent hover:text-accent-foreground'
+                      : 'border-transparent bg-transparent text-muted-foreground hover:border-border hover:bg-accent/15 hover:text-foreground'
+                  }`}
+                  onClick={() => selectTab(id)}
+                  onKeyDown={(ev) => handleTabKeyDown(id, ev)}
+                >
+                  <Icon className="size-4 shrink-0" weight="regular" aria-hidden />
+                  <span className="w-full max-w-full truncate text-center">{shortLabel}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 

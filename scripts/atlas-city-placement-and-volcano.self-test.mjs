@@ -22,7 +22,7 @@ const shaderSrc = fs.readFileSync(
   path.join(root, 'src/infrastructure/world/atlas-three/atlas-three-terrain-shader.ts'),
   'utf8',
 );
-assert.ok(/-v25`/.test(shaderSrc), 'terrain shader customProgramCacheKey must use -v25');
+assert.ok(/-v26`/.test(shaderSrc), 'terrain shader customProgramCacheKey must use -v26');
 assert.ok(/\bfusaiNoiseL\b/.test(shaderSrc) && /\bfusaiNoise\b/.test(shaderSrc) && /\bfusaiNoiseR\b/.test(shaderSrc), 'Fusai mask must be noise-modulated in lite, detail, and roughness paths');
 assert.ok(!shaderSrc.includes('smoothstep(${FUSAI_R0}, ${FUSAI_R1}, length(wp - vec2(${FUSAI_X}, ${FUSAI_Z})))'), 'Fusai lite/detail mask must not be a pure unwarped circle');
 assert.ok(!shaderSrc.includes('smoothstep(${FUSAI_R0}, ${FUSAI_R1}, length(vAtlasWorldPos.xz - vec2(${FUSAI_X}, ${FUSAI_Z})))'), 'Fusai roughness mask must not be a pure unwarped circle');
@@ -85,12 +85,14 @@ try {
     });
     const dryMinY = mod.TERRA_CONA_RELIEF_WATER_LEVEL + 0.14;
 
+    const obbById = new Map((plan.obstacleObbs ?? []).map((o) => [o.id, o]));
     for (const entry of plan.mountedLots) {
       const it = entry.item;
       const wx = place.x + it.localX;
       const wz = place.z + it.localZ;
-      const halfW = Math.max(0.45, entry.targetScale * 0.95);
-      const halfD = Math.max(0.45, entry.targetScale * 0.82);
+      const obb = obbById.get(it.id);
+      const halfW = obb ? obb.halfW : Math.max(0.45, entry.item.footprintRadius);
+      const halfD = obb ? obb.halfD : Math.max(0.45, entry.item.footprintRadius);
       const ev = mod.evaluateBuildingFootprint({
         index, wx, wz, rotRad: it.rotationRad, halfW, halfD,
         sampleY: sampleTerraced,
@@ -109,8 +111,9 @@ try {
       const wx = place.x + it.localX;
       const wz = place.z + it.localZ;
       const lm = lmById.get(it.id);
-      const halfW = Math.max(0.45, (lm?.w ?? 10) * unitPerCu) * 0.42;
-      const halfD = Math.max(0.45, (lm?.d ?? 10) * unitPerCu) * 0.42;
+      const obb = obbById.get(it.id);
+      const halfW = obb ? obb.halfW : Math.max(0.45, (lm?.w ?? 10) * unitPerCu) * 0.42;
+      const halfD = obb ? obb.halfD : Math.max(0.45, (lm?.d ?? 10) * unitPerCu) * 0.42;
       const ev = mod.evaluateBuildingFootprint({
         index, wx, wz, rotRad: it.rotationRad, halfW, halfD,
         sampleY: sampleTerraced,

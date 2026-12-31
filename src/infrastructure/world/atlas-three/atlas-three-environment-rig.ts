@@ -107,6 +107,9 @@ export function createAtlasThreeEnvironmentRig(): AtlasThreeEnvironmentRig {
       uCloudShadowZoomFade: { value: 0.0 },
       uCloudShadowSoftness: { value: 1.05 },
       uCloudShadowTint: { value: new THREE.Color('#b8cae0') },
+      uCityWaterHeightTex: { value: null },
+      uCityWaterActive: { value: 0.0 },
+      uCityWaterBounds: { value: new THREE.Vector4(0, 0, 0, 0) },
     },
   });
   const oceanGeo = new THREE.PlaneGeometry(36000, 36000, 1, 1);

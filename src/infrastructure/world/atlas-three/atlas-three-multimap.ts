@@ -35,7 +35,11 @@ import {
   type AtlasThreeMultiMapStats,
   type AtlasThreeWorldMapSource,
 } from './atlas-three-multimap-helpers';
-import { syncSharedWorldTerrainSource } from './atlas-three-multimap-terrain-source';
+import {
+  syncSharedWorldTerrainSource,
+  wrapTerraConaSourceWithActiveCityCarver,
+} from './atlas-three-multimap-terrain-source';
+import { getActiveCityWorldCarverRevision } from './atlas-three-city-world-carver-state';
 import {
   syncMultiMapGroups,
   type AtlasThreeMultiMapSyncInput,
@@ -90,9 +94,14 @@ export class AtlasThreeMultiMapGraph {
         prevUserHf && nextUserHf
           ? computeHeightfieldDirtyWorldBounds(prevUserHf, nextUserHf)
           : null;
-      this.lastTerrainSourceKey = `tc:${source.revisionKey}`;
-      // Live 60 FPS sculpt/biome update: dirty-chunk remesh WITHOUT recompiling shader material!
-      this.worldTerrain.setSource(source, dirtyBounds, { preserveCache: false });
+      const carverRev = getActiveCityWorldCarverRevision();
+      this.lastTerrainSourceKey = `tc:${source.revisionKey}:cv${carverRev}`;
+      // Live 60 FPS sculpt/biome update: preserve active city carver & skip shader recompile.
+      this.worldTerrain.setSource(
+        wrapTerraConaSourceWithActiveCityCarver(source, carverRev),
+        dirtyBounds,
+        { preserveCache: false },
+      );
       return;
     }
     this.lastTerrainSourceKey = '';
@@ -262,11 +271,20 @@ export class AtlasThreeMultiMapGraph {
     // Wait for caller to re-apply override after a scope purge instead of using a cleared override.
     const override = this.terraConaHeightfieldOverride;
     if (override) {
-      const key = `tc:${override.revisionKey}`;
+      const carverRev = getActiveCityWorldCarverRevision();
+      const key = `tc:${override.revisionKey}:cv${carverRev}`;
       if (this.lastTerrainSourceKey !== key || !this.worldTerrain.getSource()) {
-        this.lastTerrainSourceKey = key;
-        this.worldTerrain.invalidateMaterial();
-        this.worldTerrain.setSource(override);
+        if (!this.worldTerrain.getSource()) this.lastTerrainSourceKey = '';
+        this.ensureSharedWorldTerrainSource(
+          {
+            rootMapId: 'terra-cona-root',
+            activeEditorMapId: null,
+            entries: [],
+            excluded: [],
+            budget: { maxActiveMaps: 0, activeCount: 0, candidateCount: 0 },
+          },
+          new Map(),
+        );
       }
     }
     const hasSharedTerrain = Boolean(this.worldTerrain.getSource());

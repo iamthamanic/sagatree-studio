@@ -92,6 +92,7 @@ import { UnifiedAtlasInspector2d } from './UnifiedAtlasInspector2d';
 import { UnifiedAtlasLayersChrome2d } from './UnifiedAtlasLayersChrome2d';
 import { UnifiedAtlas3dSurfaceControls } from './UnifiedAtlas3dSurfaceControls';
 import { AtlasCityBlueprintStage } from '../city-blueprint';
+import { resolveTerraConaCityUnderCamera } from '../../../../domains/world/terra-cona';
 import { mergeWebglRuntimeIntoCanvasDoc } from './unifiedAtlasWebglPersist';
 import {
   UnifiedAtlasToolRail2d,
@@ -613,9 +614,19 @@ export function UnifiedAtlasEditor({
         canEdit={canEdit} isLiteFallback={isLiteFallback} splitView={splitView} topDownSurface={topDownSurface}
         cityBlueprintActive={cityBlueprintMode} city3dActive={city3dMode} showCityBlueprintToggle={isTerraConaBp && mapScale !== 'interior'} graphicsPresetId={graphicsPresetId}
         onSelect3d={() => { setCityBlueprintMode(false); setCity3dMode(false); setSplitView(false); setTopDownSurface(false); }}
-        onToggleSplit={() => { setCityBlueprintMode(false); setTopDownSurface(false); setSplitView((v) => !v); }}
-        onSelectCity3d={() => { setCityBlueprintMode(false); setSplitView(false); setTopDownSurface(false); setCity3dMode(true); }}
-        onSelectCityBlueprint={() => { setCity3dMode(false); setSplitView(false); setTopDownSurface(false); setCityBlueprintMode(true); }}
+        onToggleSplit={() => { setCityBlueprintMode(false); setCity3dMode(false); setTopDownSurface(false); setSplitView((v) => !v); }}
+        onSelectCityBlueprint={() => {
+          // Auto-detect the city under the current 3D camera (e.g. Kapontano -> `18-kapontano`)!
+          if (sharedWorldCamera) {
+            const detected = resolveTerraConaCityUnderCamera(
+              sharedWorldCamera.focusWorld.x,
+              sharedWorldCamera.focusWorld.y,
+              sharedWorldCamera.span,
+            );
+            if (detected) setCityBlueprintSlug(detected.slug);
+          }
+          setCity3dMode(false); setTopDownSurface(false); setCityBlueprintMode(false); setSplitView(true);
+        }}
         onSelectTopDown={() => { setCityBlueprintMode(false); setCity3dMode(false); if (isLiteFallback) { setSplitView(false); setTopDownSurface(false); setSurfaceMode('2d'); return; } setSplitView(false); setTopDownSurface(true); }}
         onGraphicsPresetChange={setGraphicsPresetId} surfaceActions={surfaceActions}
       />
@@ -642,7 +653,9 @@ export function UnifiedAtlasEditor({
           blueprintMode={cityBlueprintMode} city3dMode={city3dMode} splitView={splitView} showBlueprintSplit={isTerraConaBp} graphicsPresetId={graphicsPresetId}
           canEdit={canEdit} playerView={playerView} mapScale={mapScale} initialSlug={cityBlueprintSlug}
           originWorld={isTerraConaBp ? 'Terra Cona' : (mapTitle ?? 'Custom World')} toolbarLead={surfaceControls}
-          onActiveSlugChange={setCityBlueprintSlug} onOpen3dCity={(slug) => { setCityBlueprintSlug(slug); setCityBlueprintMode(false); setSplitView(false); setTopDownSurface(false); setCity3dMode(true); }} onEnterTerraConaBuilding={onEnterTerraConaBuilding}
+          onActiveSlugChange={setCityBlueprintSlug}
+          onToggleExpand2d={() => { const next = !cityBlueprintMode; setCity3dMode(false); setCityBlueprintMode(next); setSplitView(!next); }}
+          onEnterTerraConaBuilding={onEnterTerraConaBuilding}
           splitFallback={
             <AtlasSplit2dCanvas
               doc={filterDocForActiveFloor(forges.lodAwareDisplayDoc, forges.activeFloorLevel, 'active-only')}

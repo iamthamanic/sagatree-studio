@@ -26,6 +26,7 @@ import {
   type AtlasThreeProjectedPin,
 } from '../../../../infrastructure/world/atlas-three';
 import type { AtlasPortalTransitionState } from './AtlasPortalTransitionOverlay';
+import { sanitizeTerraConaHitForViewPure } from './atlasThreeTerraConaEdits';
 import {
   buildAtlasHeightfieldSummary,
   buildAtlasPlayStateSummary,
@@ -180,8 +181,12 @@ export function createAtlasThreeWindowBridge(deps: AtlasThreeBridgeDeps): AtlasT
         editMode: deps.isChildDocumentEditModeRef.current ? 'document-edit' : 'world-focus',
         unlocatedNotice: deps.unlocatedFocusNoticeRef.current,
         ids: rt?.getRenderedIds() ?? [],
+        thirdPerson: rt?.getThirdPersonSnapshot() ?? null,
       };
     },
+    enterThirdPerson: (avatarId) => rt?.enterThirdPerson(avatarId) ?? null,
+    exitThirdPerson: () => rt?.exitThirdPerson() ?? null,
+    setThirdPersonInput: (input) => rt?.setThirdPersonInput(input),
     setCameraMode: (m) => {
       deps.setCameraMode(m);
       const nextCam = switchWorldCameraProjection(rt.getWorldCameraState(), m, {
@@ -203,7 +208,12 @@ export function createAtlasThreeWindowBridge(deps: AtlasThreeBridgeDeps): AtlasT
       rt?.projectWorldPointToScreen(x, z, y) ?? { px: 0, py: 0, visible: false },
     projectFeatureIdToScreen: (featureId) => rt?.projectFeatureIdToScreen(featureId) ?? null,
     pickWorldPointAtScreen: (px, py) => rt?.pickWorldPointAtScreen(px, py) ?? null,
-    listTerraConaBuildings: (capital) => rt?.listTerraConaBuildings(capital) ?? [],
+    listTerraConaBuildings: (capital) => {
+      const allowGm = !deps.isPlayerViewRef.current;
+      return (rt?.listTerraConaBuildings(capital) ?? [])
+        .map((hit) => sanitizeTerraConaHitForViewPure(hit, allowGm))
+        .filter((h): h is NonNullable<typeof h> => h !== null);
+    },
     focusTerraConaBlueprintPlace: (slug, span) => {
       const place = terraConaBlueprintPlaceBySlug(slug);
       if (!place || !rt) return false;

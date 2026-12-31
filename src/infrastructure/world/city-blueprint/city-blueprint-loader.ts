@@ -61,6 +61,8 @@ export class CityBlueprintLoader {
   private catalogIndexCache: CityBlueprintCatalogIndex | null = null;
   private settlementsIndexCache: CityBlueprintSettlementsCatalogIndex | null = null;
   private readonly blueprintCache = new Map<string, CityBlueprintV1>();
+  private editedBlueprints = new Map<string, CityBlueprintV1>();
+  private editOverrideRevision = 0;
   private readonly inflightBlueprints = new Map<string, InflightEntry<CityBlueprintV1>>();
   private inflightCatalog: InflightEntry<CityBlueprintCatalogIndex> | null = null;
   private inflightSettlements: InflightEntry<CityBlueprintSettlementsCatalogIndex> | null = null;
@@ -206,6 +208,32 @@ export class CityBlueprintLoader {
     return projectCityBlueprintSettlementsIndexForViewer(rawIndex, { isPlayerView });
   }
 
+  setEditedBlueprints(edits: Readonly<Record<string, CityBlueprintV1>>): void {
+    const entries = Object.entries(edits);
+    let same = entries.length === this.editedBlueprints.size;
+    if (same) {
+      for (const [slug, bp] of entries) {
+        if (this.editedBlueprints.get(slug) !== bp) { same = false; break; }
+      }
+    }
+    if (same) return;
+    this.editedBlueprints = new Map(entries);
+    this.editOverrideRevision += 1;
+  }
+
+  getEditedBlueprint(
+    slug: string,
+    opts: { readonly isPlayerView: boolean },
+  ): CityBlueprintV1 | null {
+    const edited = this.editedBlueprints.get(slug);
+    if (!edited) return null;
+    return projectCityBlueprintForViewer(edited, { isPlayerView: opts.isPlayerView });
+  }
+
+  getEditOverrideRevision(): number {
+    return this.editOverrideRevision;
+  }
+
   getCachedBlueprint(
     relFile: string,
     opts: { readonly isPlayerView: boolean },
@@ -294,6 +322,10 @@ export class CityBlueprintLoader {
     }
     this.inflightBlueprints.clear();
     this.blueprintCache.clear();
+    if (this.editedBlueprints.size > 0) {
+      this.editedBlueprints.clear();
+      this.editOverrideRevision += 1;
+    }
     this.catalogIndexCache = null;
     this.settlementsIndexCache = null;
   }
