@@ -33,6 +33,7 @@ export type ModularAssetLayerKind =
   | 'modular-top'
   | 'modular-outerwear'
   | 'modular-gloves'
+  | 'modular-belt'
   | 'modular-bottom'
   | 'modular-boots';
 
@@ -118,10 +119,6 @@ const OUTFIT_SPECS: Readonly<
   'marine-armor': { hideRegions: ['torso', 'legs', 'feet'], isArmor: true },
   'lab-coat': { hideRegions: ['torso', 'arms', 'legs', 'feet'] },
   'void-cloak': { hideRegions: ['torso', 'legs', 'feet'] },
-  'mira-coat': { hideRegions: ['legs', 'feet'] },
-  'oren-brigandine': { hideRegions: ['torso', 'arms', 'legs', 'feet'] },
-  'brenna-cuirass': { hideRegions: ['torso', 'legs', 'feet'] },
-  'selino-diplomat': { hideRegions: ['legs', 'feet'] },
 };
 
 const HEAD_PROP_IDS = ['horns-curved', 'horns-small', 'horns-ram', 'antennae'] as const;
@@ -150,7 +147,7 @@ export const MODULAR_TRAIT_3D_GROUPS: readonly AvatarTraitGroupId[] = [
 
 const VALID_VARIANTS = new Set<ModularBodyVariant>(['masculine', 'feminine', 'neutral']);
 const ALLOWED_GLB_URL_RE =
-  /^\/assets\/avatars\/(traits\/(hair|beard|eyebrows|head-props|cyberware)|wearables\/(outfits|modular\/(top|outerwear|gloves|bottom|boots)))\/[a-z0-9-]+\/(masculine|feminine|neutral)\.glb$/;
+  /^\/assets\/avatars\/(traits\/(hair|beard|eyebrows|head-props|cyberware)|wearables\/(outfits|modular\/(top|outerwear|gloves|belt|bottom|boots)))\/[a-z0-9-]+\/(masculine|feminine|neutral)\.glb$/;
 
 const NON_ARMOR_CATEGORIES = new Set([
   'weapon',
@@ -287,6 +284,7 @@ const MODULAR_HIDE_REGIONS_BY_SLOT: Readonly<Record<ModularWardrobeSlot, readonl
   top: ['torso'],
   outerwear: ['arms'],
   gloves: ['hands'],
+  belt: [],
   bottom: ['legs'],
   boots: ['feet'],
 };
@@ -339,6 +337,7 @@ export function resolveInventoryArmorOutfitId(item: {
   if (cat && NON_ARMOR_CATEGORIES.has(cat)) return null;
 
   const exactId = (item.id ?? '').trim().toLowerCase();
+  if (exactId.startsWith('hero.')) return null;
   if (exactId && Object.prototype.hasOwnProperty.call(CORE_ARMOR_ID_MAP, exactId)) {
     return CORE_ARMOR_ID_MAP[exactId];
   }

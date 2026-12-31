@@ -5179,6 +5179,14 @@ function checkCc04CharacterEffects() {
   );
   execFileSync(
     process.execPath,
+    ['scripts/cc-11-s3-13slot-equipment-posture-bridge.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+  execFileSync(
+    process.execPath,
     ['scripts/cc-10b-meshy75-brenna-selino.self-test.mjs'],
     {
       cwd: root,
@@ -5228,6 +5236,18 @@ function checkCityBlueprintAtlas3d() {
   execFileSync(
     process.execPath,
     ['scripts/city-blueprint-atlas-3d.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
+function checkAtlasBlueprint3dCityCompiler() {
+  console.log('Atlas 3D City Compiler: 512x512 carving, islands, bridges, zero boxes, 23 capitals...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/atlas-blueprint-3d-city-compiler.self-test.mjs'],
     {
       cwd: root,
       stdio: 'inherit',
@@ -5365,6 +5385,14 @@ function checkHb01To03HomebrewEditor() {
       stdio: 'inherit',
     },
   );
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/species-trait-icons-b2-opt.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
 }
 
 function checkAtlasCityPlacementAndVolcano() {
@@ -5403,11 +5431,78 @@ function checkAtlasZonePlannerStylesStretchProps() {
   );
 }
 
+function checkAtlasP0TerrainPersistence() {
+  console.log('Atlas P0 terrain persistence: setSource/setCatalog non-destructive release, auth-scope override reapply & standalone Terra Cona terrain...');
+  execFileSync(
+    process.execPath,
+    ['scripts/atlas-p0-terrain-persistence.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 function checkSecurityGuardrailsSuite() {
   console.log('Security Guardrails (#1494): static checks, route policy, IDOR/role ignore, persistent auth lockout & validatedUpload...');
   execFileSync(
     process.execPath,
     ['--experimental-strip-types', '--test', 'server/src/__tests__/security-guardrails.test.ts'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
+function checkCommentHygieneDiff() {
+  console.log('Comment hygiene diff check (#1547): self-test + advisory warning on newly added lines...');
+  execFileSync(
+    process.execPath,
+    ['--test', 'scripts/comment-hygiene-diff-check.self-test.mjs'],
+    { cwd: root, stdio: 'inherit' },
+  );
+  execFileSync(
+    process.execPath,
+    ['scripts/comment-hygiene-diff-check.mjs'],
+    { cwd: root, stdio: 'inherit' },
+  );
+}
+
+function checkLanQrJoinAndMobileLite() {
+  console.log('LAN QR join & mobile lite (#1552): RFC-1918 filter, GM routes, QR encoder & lite quality profile...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/lan-qr-join-and-mobile-lite.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
+function checkMobilePerformanceBudget() {
+  console.log('Mobile performance budget (#1552): building current production bundle...');
+  execFileSync('npm', ['run', 'build'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+  console.log('Mobile performance budget (#1552): checking preload purity, chunk ceilings & lite defaults...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/mobile-performance-budget-check.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
+function checkHostErrorLogsSuite() {
+  console.log('Host Error Logs (#1558): request-id, secret redaction, JSONL rotation & read-only CLI...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', '--test', 'server/src/__tests__/host-error-logs.test.ts'],
     {
       cwd: root,
       stdio: 'inherit',
@@ -5428,8 +5523,13 @@ checkCc04CharacterEffects();
 checkHardeningS3WebglDispose();
 checkHardeningS4UxAnd404();
 checkSecurityGuardrailsSuite();
+checkCommentHygieneDiff();
+checkLanQrJoinAndMobileLite();
+checkMobilePerformanceBudget();
+checkHostErrorLogsSuite();
 checkCityBlueprintV1();
 checkCityBlueprintAtlas3d();
+checkAtlasBlueprint3dCityCompiler();
 checkAtlasSlice2ZeroBoxes();
 checkAtlasSlice3();
 checkAtlasSlice4();
@@ -5440,6 +5540,7 @@ checkAtlasRegionalArchitectureKit();
 checkAtlasCityPlacementAndVolcano();
 checkAtlasSplineRoadsSnapPreview();
 checkAtlasZonePlannerStylesStretchProps();
+checkAtlasP0TerrainPersistence();
 checkCityBlueprintUi();
 checkLore01LorekeeperUpgrade();
 checkLorekeeperUxOverhaul();

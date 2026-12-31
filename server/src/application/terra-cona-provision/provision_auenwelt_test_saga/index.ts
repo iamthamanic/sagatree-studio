@@ -31,7 +31,10 @@ import {
 } from './crosswalk.ts';
 import { syncPlacesAndMaps } from './provision-canvas-sync.ts';
 import { syncLoreAndContent } from './provision-content-sync.ts';
-import { buildCanonicalHeroSeedBundle } from './canonical-hero-sheets.ts';
+import {
+  buildCanonicalHeroSeedBundle,
+  FROZEN_PRE_S3_STARTER_ITEMS,
+} from './canonical-hero-sheets.ts';
 import { softDeleteUnmodifiedObsoleteFixtureCharacters } from './obsolete-pregen-cleanup.ts';
 import {
   buildReferenceCharacterAppearance,
@@ -304,8 +307,73 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
                 const invSchema = Number(storedRaw.inventory_schema_version ?? 0);
                 const sheetHasInvV2 =
                   isRecord(parsed.inventory_v2) && isRecord(parsed.inventory_v2.instances);
+                let authoritativeInvObj: Record<string, unknown> | undefined;
+                if (!invColumnEmpty) {
+                  try {
+                    const parsedCol: unknown = JSON.parse(rawInv);
+                    authoritativeInvObj = isRecord(parsedCol) ? parsedCol : undefined;
+                  } catch {
+                    authoritativeInvObj = undefined;
+                  }
+                } else {
+                  authoritativeInvObj = isRecord(parsed.inventory_v2) ? parsed.inventory_v2 : undefined;
+                }
+                const existingInvObj = authoritativeInvObj;
+                const existingEqEmpty =
+                  !existingInvObj ||
+                  !isRecord(existingInvObj.equipment) ||
+                  Object.keys(existingInvObj.equipment).length === 0;
+                const existingContainersEmpty =
+                  !existingInvObj ||
+                  !isRecord(existingInvObj.containers) ||
+                  Object.keys(existingInvObj.containers).length === 0;
+                const existingOverflowEmpty =
+                  !existingInvObj ||
+                  !Array.isArray(existingInvObj.legacyOverflow) ||
+                  existingInvObj.legacyOverflow.length === 0;
+                const existingQuickSlotsEmpty =
+                  !existingInvObj ||
+                  !Array.isArray(existingInvObj.quickSlots) ||
+                  existingInvObj.quickSlots.every((slot) => slot === null);
+                const matchesUnmodifiedPreS3StarterSet = (() => {
+                  if (!heroBundle || !existingInvObj || !isRecord(existingInvObj.instances)) return false;
+                  const frozen = Object.prototype.hasOwnProperty.call(FROZEN_PRE_S3_STARTER_ITEMS, ch.id)
+                    ? FROZEN_PRE_S3_STARTER_ITEMS[ch.id as keyof typeof FROZEN_PRE_S3_STARTER_ITEMS]
+                    : undefined;
+                  if (!frozen || frozen.length === 0) return false;
+                  const actualEntries = Object.entries(existingInvObj.instances);
+                  if (actualEntries.length !== frozen.length) return false;
+                  const expectedById = new Map(frozen.map((inst) => [inst.instanceId, inst]));
+                  return actualEntries.every(([id, raw]) => {
+                    const exp = expectedById.get(id);
+                    if (!exp || !isRecord(raw)) return false;
+                    const onlyFrozenKeys = Object.keys(raw).every(
+                      (k) =>
+                        k === 'instanceId' ||
+                        k === 'definitionId' ||
+                        k === 'quantity' ||
+                        k === 'customName' ||
+                        (k === 'notes' && exp.notes !== undefined),
+                    );
+                    return (
+                      onlyFrozenKeys &&
+                      raw.instanceId === exp.instanceId &&
+                      raw.definitionId === exp.definitionId &&
+                      raw.quantity === exp.quantity &&
+                      raw.customName === exp.customName &&
+                      (exp.notes === undefined || raw.notes === exp.notes)
+                    );
+                  });
+                })();
                 const shouldSeedInv =
-                  Boolean(heroBundle) && invSchema < 2 && invColumnEmpty && !sheetHasInvV2;
+                  Boolean(heroBundle) &&
+                  ((invSchema < 2 && invColumnEmpty && !sheetHasInvV2) ||
+                    (needsAvatarBackfill &&
+                      existingEqEmpty &&
+                      existingContainersEmpty &&
+                      existingOverflowEmpty &&
+                      existingQuickSlotsEmpty &&
+                      matchesUnmodifiedPreS3StarterSet));
 
                 if (needsAvatarBackfill || needsSheetBackfill || shouldSeedInv) {
                   const nextSheet: Record<string, unknown> = {

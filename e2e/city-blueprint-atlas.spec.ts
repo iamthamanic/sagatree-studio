@@ -58,14 +58,14 @@ test.describe.serial('CityBlueprintV1 — 2D Stadtplan, Split, Preset-Picker, Ze
 
     // Wait one animation frame for Retina Canvas2D paint & verify Pergament vs Nacht change pixels
     await page.waitForTimeout(250);
-    const parchmentShot = await canvas.screenshot();
-    await page.screenshot({ path: testInfo.outputPath('city-blueprint-dornell-parchment.png') });
+    const parchmentShot = await canvas.screenshot({ animations: 'disabled', timeout: 60_000 });
+    await page.screenshot({ path: testInfo.outputPath('city-blueprint-dornell-parchment.png'), fullPage: false, animations: 'disabled', timeout: 60_000 });
 
     await page.locator('[data-city-blueprint-theme="dark"]').first().click();
     await page.waitForTimeout(250);
-    const darkShot = await canvas.screenshot();
+    const darkShot = await canvas.screenshot({ animations: 'disabled', timeout: 60_000 });
     expect(Buffer.compare(parchmentShot, darkShot), 'Nacht theme must repaint Canvas2D').not.toBe(0);
-    await page.screenshot({ path: testInfo.outputPath('city-blueprint-dornell-dark.png') });
+    await page.screenshot({ path: testInfo.outputPath('city-blueprint-dornell-dark.png'), fullPage: false, animations: 'disabled', timeout: 60_000 });
     await page.locator('[data-city-blueprint-theme="parchment"]').first().click();
 
     // 2) Verify Split mode shows BOTH 2D CityBlueprint canvas and 3D WebGL canvas
@@ -74,7 +74,7 @@ test.describe.serial('CityBlueprintV1 — 2D Stadtplan, Split, Preset-Picker, Ze
     await expect(page.locator('canvas[aria-label="Interaktive Three.js 3D-Weltkarte"]').first()).toBeVisible({
       timeout: 30_000,
     });
-    await page.screenshot({ path: testInfo.outputPath('city-blueprint-split-view.png') });
+    await page.screenshot({ path: testInfo.outputPath('city-blueprint-split-view.png'), fullPage: false, animations: 'disabled', timeout: 60_000 });
     await page.locator('[data-atlas-city-blueprint-toggle]').first().click();
     await expect(canvas).toBeVisible({ timeout: 15_000 });
 
@@ -180,7 +180,7 @@ test.describe.serial('CityBlueprintV1 — 2D Stadtplan, Split, Preset-Picker, Ze
       expect((await layerLabels.nth(i).boundingBox())?.height ?? 0, `Layer label ${i} >= 44px`).toBeGreaterThanOrEqual(44);
     }
     await page.getByRole('button', { name: 'Stadtplan 2D' }).last().click();
-    await page.screenshot({ path: testInfo.outputPath('city-blueprint-mobile.png') });
+    await page.screenshot({ path: testInfo.outputPath('city-blueprint-mobile.png'), fullPage: false, animations: 'disabled', timeout: 60_000 });
 
     // 9) Back to desktop 3D once at the very end: DE -> EN -> DE switch & Hierarchy Blueprint Modal (>= 44px)
     await page.setViewportSize({ width: 1280, height: 800 });

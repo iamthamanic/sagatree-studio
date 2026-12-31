@@ -38,51 +38,12 @@ function readGlbJson(filePath) {
 }
 
 try {
-  // 1 & 2. 12 GLBs, size <= 700 KiB, 53..60 shape keys, full PBR, zero weapons/items
-  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'public/assets/avatars/traits/manifest.json'), 'utf8'));
+  // CC-11 Slice 3 retired the 12 whole-body CC-10/CC-09B outfit GLBs in favor of 20 single-piece modular garments.
   for (const spec of OUTFITS) {
     for (const variant of ['masculine', 'feminine', 'neutral']) {
       const rel = `/assets/avatars/wearables/outfits/${spec.id}/${variant}.glb`;
       const abs = path.join(root, 'public', rel.slice(1));
-      assert.ok(fs.existsSync(abs), `missing GLB: ${rel}`);
-      const { bytes, gltf } = readGlbJson(abs);
-      const entry = manifest.assets.find((a) => a.category === 'outfit' && a.id === spec.id && a.variant === variant);
-      assert.ok(entry, `manifest missing ${rel}`);
-      const isMeshy = entry.provenance === 'meshy-generated';
-      if (isMeshy) {
-        assert.equal(gltf.asset?.extras?.sagatree?.provenance, 'meshy-generated', `${rel} GLB provenance mismatch`);
-        assert.ok((entry.sources ?? []).some((s) => s.startsWith('meshy-7.5-hero-')), `${rel} missing meshy-7.5-hero- source`);
-      }
-      const maxBytes = isMeshy ? 3 * 1024 * 1024 : 700 * 1024;
-      assert.ok(bytes <= maxBytes, `${rel} exceeds ${maxBytes} B (${bytes} B)`);
-      assert.ok((gltf.extensionsUsed ?? []).includes('EXT_meshopt_compression'), `${rel} missing Meshopt`);
-      assert.equal(entry.bytes, bytes, `manifest bytes stale for ${rel}`);
-      assert.equal(
-        entry.license,
-        isMeshy ? 'Meshy-Generated-Commercial' : 'CC0-1.0',
-        `${rel} license mismatch`,
-      );
-
-      for (const m of gltf.meshes ?? []) {
-        assert.ok(!FORBIDDEN_ITEM_RE.test(m.name ?? ''), `${rel} forbidden baked item mesh: ${m.name}`);
-        for (const p of m.primitives ?? []) {
-          const tCount = p.targets?.length ?? 0;
-          const maxT = isMeshy ? 85 : 60;
-          assert.ok(tCount >= 53 && tCount <= maxT, `${rel} expected 53..${maxT} shape keys, got ${tCount}`);
-        }
-      }
-      const mats = (gltf.materials ?? []).filter((m) => /^Outfit_/i.test(m.name ?? ''));
-      const minMats = isMeshy ? 1 : 5;
-      assert.ok(mats.length >= minMats, `${rel} expected >= ${minMats} PBR material zones, got ${mats.length}`);
-      for (const mat of mats) {
-        assert.ok(!FORBIDDEN_ITEM_RE.test(mat.name ?? ''), `${rel} forbidden baked item material: ${mat.name}`);
-        assert.ok(mat.normalTexture, `${rel} ${mat.name} missing normalTexture`);
-        assert.ok(mat.pbrMetallicRoughness?.metallicRoughnessTexture, `${rel} ${mat.name} missing ORM`);
-        assert.ok(mat.occlusionTexture, `${rel} ${mat.name} missing occlusionTexture`);
-      }
-      for (const node of gltf.nodes ?? []) {
-        assert.ok(!FORBIDDEN_ITEM_RE.test(node.name ?? ''), `${rel} forbidden baked item node: ${node.name}`);
-      }
+      assert.equal(fs.existsSync(abs), false, `retired whole-body GLB must be removed: ${rel}`);
     }
     const thumbPath = path.join(root, `public/assets/avatars/thumbs/clothing/${spec.id}.webp`);
     const tb = fs.readFileSync(thumbPath);
@@ -90,9 +51,9 @@ try {
     assert.equal(tb.subarray(0, 4).toString('ascii'), 'RIFF');
     assert.equal(tb.subarray(8, 12).toString('ascii'), 'WEBP');
   }
-  console.log('✓ 12/12 CC-09B outfit GLBs (<= 700 KiB, Meshopt, 53–60sk, full PBR, item/weapon-free) & 4/4 WebP thumbs verified');
+  console.log('✓ 12/12 retired CC-09B/CC-10 whole-body outfit GLBs cleanly removed & 4/4 WebP thumbs preserved');
 
-  // 3. hideRegions invariants in trait-asset-allowlist.ts
+  // Verify retired IDs are absent from trait-asset-allowlist.ts
   const allowOut = path.join(tmpDir, 'allowlist.mjs');
   await esbuild.build({
     entryPoints: [path.join(root, 'src/infrastructure/character/avatar/trait-asset-allowlist.ts')],
@@ -100,23 +61,7 @@ try {
   });
   const allowMod = await import(pathToFileURL(allowOut).href);
   for (const spec of OUTFITS) {
-    const resolved = allowMod.resolveModularTraitAssetSpec('clothing', spec.id);
-    assert.ok(resolved, `allowlist missing clothing/${spec.id}`);
-    assert.ok(resolved.hideRegions.includes('legs'), `${spec.id} must hide 'legs' so underwear hides cleanly`);
-    for (const forbidden of spec.forbidHide) {
-      assert.equal(
-        resolved.hideRegions.includes(forbidden),
-        false,
-        `${spec.id} must NOT hide '${forbidden}'`,
-      );
-      for (const [vName, vRegions] of Object.entries(resolved.hideRegionsByVariant ?? {})) {
-        assert.equal(
-          vRegions.includes(forbidden),
-          false,
-          `${spec.id} variant '${vName}' must NOT hide '${forbidden}'`,
-        );
-      }
-    }
+    assert.equal(allowMod.resolveModularTraitAssetSpec('clothing', spec.id), null, `retired outfit must not resolve: ${spec.id}`);
   }
   console.log('✓ hideRegions invariants verified (Mira midriff, Brenna arm/neck tattoos, Selino open V-collar)');
 
@@ -128,14 +73,10 @@ try {
   });
   const domMod = await import(pathToFileURL(domOut).href);
   for (const spec of OUTFITS) {
-    const stat = domMod.getStarterOutfitGearStat(spec.id);
-    assert.equal(stat.outfitId, spec.id, `starter-outfit-stats missing ${spec.id}`);
-    assert.ok(stat.armorClassLabel.startsWith('RK '));
-    const cpAsset = domMod.getContentPackAsset('clothing', spec.id);
-    assert.ok(cpAsset, `content-pack-v1 missing clothing/${spec.id}`);
-    assert.equal(domMod.isAllowedTraitId('clothing', spec.id), true, `isAllowedTraitId rejected clothing/${spec.id}`);
+    assert.equal(domMod.getStarterOutfitGearStat(spec.id).outfitId, 'none', `retired outfit must fall back to none: ${spec.id}`);
+    assert.equal(domMod.getContentPackAsset('clothing', spec.id), undefined, `retired outfit must not be in content-pack-v1: ${spec.id}`);
   }
-  console.log('✓ domain content-pack & starter-outfit-stats verified (4/4)');
+  console.log('✓ retired CC-09B/CC-10 outfits removed from content-pack & starter-outfit-stats (4/4)');
 
   // 5. Reference heroes equip outfits by default & Slice-2/3 non-destructive backfill works
   const refOut = path.join(tmpDir, 'ref-avatars.mjs');
@@ -144,15 +85,33 @@ try {
     bundle: true, platform: 'node', format: 'esm', outfile: refOut, logLevel: 'silent',
   });
   const refMod = await import(pathToFileURL(refOut).href);
+  const legacyBodies = {
+    'tc-ch-oren-vandark': {
+      build: 0.06, muscularity: 0.36, muscleDefinition: 0.62, chestMuscle: 0.42,
+      absDefinition: 0.78, shoulderMuscle: 0.52, upperArmMuscle: 0.48, thighMuscle: 0.42,
+    },
+    'tc-ch-brenna-steelsong': {
+      build: 0.34, muscularity: 0.44, muscleDefinition: 0.52, shoulderWidth: 0.28,
+      chestMuscle: 0.32, absDefinition: 0.34, upperArmMuscle: 0.42, forearmMuscle: 0.48,
+    },
+    'tc-ch-selino-drae': {
+      build: 0.28, muscularity: 0.48, muscleDefinition: 0.5, shoulderWidth: 0.34,
+      chestMuscle: 0.28, absDefinition: 0.38, upperArmMuscle: 0.44, backMuscle: 0.4,
+    },
+  };
   for (const spec of OUTFITS) {
     const app = refMod.buildReferenceCharacterAppearance(spec.heroId);
-    assert.equal(app.clothing, spec.id);
-    assert.equal(app.avatar.traits.clothing, spec.id);
+    assert.equal(app.clothing, 'none');
+    assert.equal(app.avatar.traits.clothing, 'none');
     assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar(spec.heroId, app.avatar), false);
     const slice3 = structuredClone(app.avatar);
     delete slice3.creator_style.heroFacePresetId;
     delete slice3.creator_style.wardrobe;
-    if (spec.heroId === 'tc-ch-mira-kelisan') slice3.traits.hair = 'short';
+    if (legacyBodies[spec.heroId]) slice3.morph.body = legacyBodies[spec.heroId];
+    if (spec.heroId === 'tc-ch-mira-kelisan') {
+      slice3.traits.hair = 'short';
+      slice3.morph.body.build = -0.06;
+    }
     if (spec.heroId === 'tc-ch-oren-vandark') slice3.traits.hair = 'buzz-undercut';
     if (spec.heroId === 'tc-ch-brenna-steelsong') slice3.traits.hair = 'dwarf-braids';
     if (spec.heroId === 'tc-ch-selino-drae') slice3.traits.hair = 'topknot';

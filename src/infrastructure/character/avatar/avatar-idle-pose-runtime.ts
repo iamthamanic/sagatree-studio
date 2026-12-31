@@ -21,18 +21,19 @@ type PoseOffsets = Readonly<Partial<Record<SagaTreeHumanoidBoneId, EulerXYZ>>>;
 
 const POSE_DEFINITIONS: Readonly<Record<AvatarIdlePoseId, PoseOffsets>> = {
   relaxed: {
-    hips: [0.0, 0.05, 0.012],
-    spine: [0.018, -0.018, -0.008],
-    chest: [-0.018, -0.032, -0.006],
-    head: [0.012, -0.025, 0.0],
-    // MPFB2 VRM rest pose sits in ~42° A-pose. -0.58/+0.58 rad lowers arms naturally along
-    // the torso with smooth deltoids and zero inward shoulder pinch or thigh clipping.
-    leftUpperArm: [0.02, 0.04, -0.62],
-    leftLowerArm: [-0.06, 0.14, -0.04],
-    rightUpperArm: [0.02, -0.04, 0.62],
-    rightLowerArm: [-0.06, -0.14, 0.04],
-    leftUpperLeg: [-0.02, 0.02, 0.025],
-    rightUpperLeg: [0.02, -0.02, -0.02],
+    // Upright plumb-line neutral stance: Ear -> Shoulder -> Hip -> Ankle aligned,
+    // arms resting naturally beside torso with relaxed straight-down forearms (no forward scoop).
+    hips: [0.0, 0.02, 0.008],
+    spine: [0.0, -0.008, -0.004],
+    chest: [-0.006, -0.012, -0.004],
+    neck: [0.0, 0.0, 0.0],
+    head: [0.006, -0.01, 0.0],
+    leftUpperArm: [0.0, 0.01, -0.64],
+    leftLowerArm: [0.01, 0.02, -0.01],
+    rightUpperArm: [0.0, -0.01, 0.64],
+    rightLowerArm: [0.01, -0.02, 0.01],
+    leftUpperLeg: [0.0, 0.01, 0.016],
+    rightUpperLeg: [0.0, -0.01, -0.016],
   },
   proud: {
     hips: [0.0, -0.06, 0.0],

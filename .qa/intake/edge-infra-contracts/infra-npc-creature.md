@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-npc-creature.json](source-contracts/infra-npc-creature.json) (SHA-256 `fdd76094d70d83f4e6b7b12cdc59b075ec337a904e56ea8ab1c5b06e3e2bbbe8`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-npc-creature.json](source-contracts/infra-npc-creature.json) (SHA-256 `980d3e0c79a29f335db14117e8e47b18f5022613f3f07eed926e84892d2736b6`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -885,14 +885,50 @@ All backend operations are included in the public declarations above.
 
 | Path | SHA-256 |
 |---|---|
+| `src/domains/character/avatar/base-body-contract.ts` | `d2715d053f03ebe68a72cc2c96ce3911af07d11ee82d09f58d9eaeb8c4234333` |
 | `src/domains/character/avatar/creator-style-catalog.ts` | `4bb6a399f518a7b4c8e9debe954f18428ac612a3ccebf71987aab729c0c07a37` |
-| `src/domains/character/avatar/creator-style-contract.ts` | `7638d5eaec2a8dbd79530e5ce660282b3b3a85dd9f6dc4e64cb606f11e2cb6f4` |
+| `src/domains/character/avatar/creator-style-contract.ts` | `24747032a4fbf250ed426b1fcd8b6ee0580d535c4249678d11a0500569324076` |
+| `src/domains/character/avatar/equipment-visual-contract.ts` | `fe87ab08eee117b3dbaa88cc03cd8fa4221b6b5e809a519c5da88223e411bcce` |
 | `src/domains/character/avatar/face-anchor-contract.ts` | `e302f0b6ab5827217a8bd30aa0a77fa8b0147c429b32a48b15c312f4cd778b5a` |
-| `src/domains/character/avatar/modular-wardrobe-contract.ts` | `d5092330132063913d5d7a3a6427d617623d9a636f63307bf42dbcd85f6cf887` |
+| `src/domains/character/avatar/fit-range-contract.ts` | `a81ded1d49b3b35da6e0efe4f68bf3c4bbc822d382612da141741734fb622775` |
+| `src/domains/character/avatar/inventory-avatar-bridge.ts` | `7eb5b722714fe3e3ed651ce13af6e59bfe16c31022c1e24b5021fa41ae647500` |
+| `src/domains/character/avatar/modular-wardrobe-contract.ts` | `3001181117357ac5f2a21c05a5c4604c4dddbb9873091c8ba2e94f085e432021` |
 | `src/domains/character/avatar/morph-contract.ts` | `5b630c4d4cd2017b12102827785bcec22a909957d448c613008dffc1a6e0668b` |
 | `src/domains/character/avatar/morph-sculptor-catalog.ts` | `d2b14ffaff9c449d8347dd32fd2a758e633d885f74926e383c5d5cead2491749` |
 | `src/domains/character/avatar/piercing-contract.ts` | `620a108c2b0ecbf63ba885d593690065bf00e2e1ec72cb18830f6b39653ee455` |
+| `src/domains/character/avatar/rig-contract.ts` | `8fdf89af0d124517928f96b037d865833c2636911cc67590fa684a5a3104bcbb` |
 | `src/domains/character/domain/character.entity.ts` | `2c6031358c3628cb43a7d2b1c26937a2b09751e5f1b88942c545a14459a8e0e4` |
+| `src/domains/character/inventory-v2/catalog.ts` | `60d8dcc83bf535993ce4e7a515db45dc1326e238a6d7405eb02f937b994a4ed9` |
+| `src/domains/character/inventory-v2/core-catalog.ts` | `9af9481e0768ba85b95aad21926f1ac132e461fcf43b0a00dea9fe1ef300452b` |
+| `src/domains/character/inventory-v2/hero-modular-catalog.ts` | `c267cc497d74077174705a9393988400705e73215078b1fa0e652d61c775317d` |
+| `src/domains/character/inventory-v2/index.ts` | `19057539453468dd0a36440cadb39cfcd4b3879f817da4a2da747bf5069a0764` |
+| `src/domains/character/inventory-v2/migrate-legacy.ts` | `f0a0058affc819a4a5ce6cead392567b872584a86de661ad0c2b2bf4974f41b6` |
+| `src/domains/character/inventory-v2/operations.ts` | `a2e704b8a6c9d0f734d0c2f8db4fd5fcd7f419ddf2468ad7ac210d5c4d5c62d9` |
+| `src/domains/character/inventory-v2/primitives.ts` | `7b86d9aadbc7c89dca6633dce3ad034d6981193b0000de644a1b99942af52143` |
+| `src/domains/character/inventory-v2/state.ts` | `ae78277b9feed71056ce0b42132456fd42665ad3998fd347b09f0f444fb2026d` |
+| `src/domains/character/inventory-v2/types.ts` | `24e3be0b0c5937966984f8585686c09dc93767e7c00fc4af24f0b0377b972cd5` |
+| `src/domains/character/inventory-v2/validation.ts` | `5bbaf60a343688c5fe13c5a3a152c1cb818cb748f29aeb25014498c1ca8ead02` |
+| `src/domains/items/assets.ts` | `531258cd09a5e29affafb2d52d7154400cd17a19a7e4a0e1f05dffa26461ae24` |
+| `src/domains/items/definition.ts` | `d32629e228c9fc2644fed22dead05cbfa3f3137b7c01175fb80ca43b29dc9c17` |
+| `src/domains/items/fork.ts` | `6440d39ce6dd7b350936e7683b31094b5699c16d8375c8b53758053394660e38` |
+| `src/domains/items/icon-assets.ts` | `afa9813b79e9cbd36e56c0ab1b378a07e055f531cac8091ccdb93f45230c0079` |
+| `src/domains/items/index.ts` | `554c17a0e8e0674e038f7653823490e6fd10295c75ce27e371b6606991dc23d1` |
+| `src/domains/items/library-query.ts` | `57f4db7917e453ce007afac8b34a32d821f254d0673e33f01f9ff10b71642580` |
+| `src/domains/items/model3d-assets.ts` | `389043b61b7b9cea94ccc7e2c14a871b6e755d3bf428a205b3a3a278fe5fef2c` |
+| `src/domains/items/normalize.ts` | `fb2f502996447402758c8258e29d042eaacd8f65e9f2603482c0210ebc1d8d04` |
+| `src/domains/items/pack.ts` | `3214e2a3cbe1db088fb0eaca3d52503911f3c3601c6b01ed08bb75ef2707d975` |
+| `src/domains/items/packs/build-standard-item.ts` | `2a1e5d1be8c243ca648cc0d93a182cddaac5fb95f1b69bfcd16defeca9e19127` |
+| `src/domains/items/packs/contemporary-basic.ts` | `784cedfa4648b1e8392efdb96b5323c0b56f27439ca6b987e97e2704cfbefffe` |
+| `src/domains/items/packs/context-packs.ts` | `768e1cf834ea03ecb0b6b3e2335da8e4356682da34bf045df5ba18a1dd9df6fb` |
+| `src/domains/items/packs/core-snapshots.ts` | `2d57884388dd3e79b8e181173f37ca8e29c1489b87129d6d582af3c2b4af42f4` |
+| `src/domains/items/packs/fantasy-basic.ts` | `afc389722e734df2bfe7d756387eb221a2d7137c4d9acea0244c291c436e43d5` |
+| `src/domains/items/packs/index.ts` | `6c3277a688e4efe73ab6c1c3cd18b6707d8e07824d41fc5d30e24cbd581eae29` |
+| `src/domains/items/packs/scifi-basic.ts` | `c23c12957c30563e47f98e972d8e3225cc74ddc1e8f714af1001be8c01586be3` |
+| `src/domains/items/packs/terra-cona-starter.ts` | `ddc0265da09b611eb87d0c9b661e410cd1c29e357472e9f9a3be057060a4c4d6` |
+| `src/domains/items/payload.ts` | `cca377861fecbee054a248d6df16baa630a1cedc496fac0fd34b0dc58e575efc` |
+| `src/domains/items/taxonomy.ts` | `bcb214621ad07ec084ad6eae6a3f204a0388a4514d013d31a7ad77e2fd02510b` |
+| `src/domains/items/validate.ts` | `9f0ec890c76e5d0207463ded01fe9d007370b374eaed35155003093f30eb6928` |
+| `src/domains/items/world-catalog.ts` | `fc39966cc6290f6c59bfdef799cd9e972e7799978299b8fe83a6a8b4b1162941` |
 | `src/domains/npc-creature/contracts.ts` | `0939d59a22bc21b04d1de19429f8d3541f4f3df22a2fb14b7b7db8bb8ff9738f` |
 | `src/domains/npc-creature/controller-assignment.ts` | `0c572faa9709ff00fbb5c1a183271b4c4f53a664ad0f2db2d87bd69c7694c37a` |
 | `src/domains/npc-creature/core-catalog.ts` | `ab597ca223259ec07cdb0c954dc647d296d255bd744e0033737028b0546df6ba` |
@@ -917,6 +953,12 @@ All backend operations are included in the public declarations above.
 | `src/domains/npc-creature/world-catalog.ts` | `6f87522e1d00aa2ed1b9e1e0310d47f8bb25506fc33d6bee9048f98705ddba2f` |
 | `src/domains/rules/sagatree/attribute-progression/index.ts` | `1f7ef073a45fd01150c4a90c7b711953f9e0c9efe4ba235bb2cf93e5b6523ae3` |
 | `src/domains/rules/sagatree/character-creation/index.ts` | `9e032fe110c4665ec6744e0750d07c57a5d6b083fb292b2bd6441e21db7cdb07` |
+| `src/domains/rules/sagatree/items/carry-capacity.ts` | `1ea1910d07cbfcbbe5373a78a9256e79a746273f16a3c2e2e82693f1a17037df` |
+| `src/domains/rules/sagatree/items/index.ts` | `ab296a0e5462aecb9c94a1e5b530a1afac2b1556d793c09eab631cad6bd62822` |
+| `src/domains/rules/sagatree/items/resource-affordability.ts` | `ed42c8faa66a711bd8c7be240df38530bb2d02fff435d1f3aa200538f9388a09` |
+| `src/domains/rules/sagatree/items/tool-rules.ts` | `3026c3797388370309b0ea33d1366969abc05b803654cf99c68c4eff42832f18` |
+| `src/domains/rules/sagatree/items/types.ts` | `af76e6a5ebcec4a5e8acc3d3fd6461abfe083065c025080ef0b2ca851fdc6ff2` |
+| `src/domains/rules/sagatree/items/validators.ts` | `257732bceab776a0afc34f01340eb7e47a94b5c9d984ebf3fff8e0bb7c8ff543` |
 | `src/domains/rules/sagatree/npc-creature-power/benchmarks.ts` | `d102fe585bfec2eb44e556fc133d67086fb9915da4ba65497c83869fa82eb54d` |
 | `src/domains/rules/sagatree/npc-creature-power/combat-roles.ts` | `28a1ddccaf3a34292e919a768bac20a226e9a4fbb423f17ab7c3cf70be27f512` |
 | `src/domains/rules/sagatree/npc-creature-power/compute.ts` | `8085e6151a610bc1465cf129ea22845850042d6cff3c93aa052055039ead49f8` |

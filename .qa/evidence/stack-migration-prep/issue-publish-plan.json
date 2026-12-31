@@ -956,8 +956,8 @@
         "agent-done"
       ],
       "bodyFile": ".qa/design/migration-issues/stack-migration-mig-302.md",
-      "sha256": "a7411fd6301e976f05605b685b2f73ea7f7e882725efd0753e77e90f663950b4",
-      "payloadSha256": "09c46d4b24d675cb8b9546518a1405def1f386f0bb4c92909ed6cb2b11d7b438"
+      "sha256": "8e33397b280a3bef31a74e00c22167b108e4ab00eff7f0ab1e95ef2edad9fb21",
+      "payloadSha256": "e75627714d6b55462c1ce24517d31f1adc07669f023d6512db1380889a5b745d"
     },
     {
       "localId": "MIG-303",
@@ -970,8 +970,8 @@
         "agent-done"
       ],
       "bodyFile": ".qa/design/migration-issues/stack-migration-mig-303.md",
-      "sha256": "81a3fd59d6d4b7c624e65ed2727b9618b69f2be1b246ada9cc84b49ef78acbea",
-      "payloadSha256": "aa197d8e1c0cfdf7133101ac47b6b2ac4fa8048a826e6c000e2451ee679dc4db"
+      "sha256": "76b74a8fe90b5361b82f69486ebc4a77ba800a36254d5d1d35cf55dbe5241e15",
+      "payloadSha256": "8dbec25abbf02704c27e6b779527bc7850c4908900a99d98d35bfd5daf77bca3"
     },
     {
       "localId": "MIG-304",
@@ -1026,8 +1026,8 @@
         "agent-done"
       ],
       "bodyFile": ".qa/design/migration-issues/stack-migration-mig-307.md",
-      "sha256": "99dcee272c7c3bc6fc32879c7e1d9bbc8a61d615cd0210b00895bfb24815f826",
-      "payloadSha256": "2be0cdc6889d41ac6285c0e50d3977d7a7681af7f43427fc48380862bf861173"
+      "sha256": "2ca69078d007cb981d2cf51c41d75cd269977acd523a8a633ab78b0dc73a0cb2",
+      "payloadSha256": "aeecad8f25c3018469f992ab713a43f109b1af2e849a29e7bdd50fcd14d94d5f"
     },
     {
       "localId": "MIG-308",
@@ -1110,8 +1110,8 @@
         "agent-done"
       ],
       "bodyFile": ".qa/design/migration-issues/stack-migration-mig-313.md",
-      "sha256": "5943d8cc8ba2e8fea637f811a277c1f4da0569a816d1fefb936b635e0266c132",
-      "payloadSha256": "1b629c0fbbe934343da064f7905583e3990ca3f3651fea355e090dbac5a1f73c"
+      "sha256": "19479e5a58385717c03b1ca3a84283efc112b714e47b717dcd032ac2bace481c",
+      "payloadSha256": "8a65de1758011d37f2d9983450fd5f5c989eabb1322f0b22d26b5b09f78e8fb8"
     },
     {
       "localId": "MIG-501",

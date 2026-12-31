@@ -5,7 +5,8 @@
  * Self-contained (`node --experimental-strip-types`-safe; mirrors FE domain SoT at
  * `src/domains/character/use-cases/dornhain-pregen-sheets.ts`).
  *
- * All 4 heroes start on base underwear bodies; weapons and items live separately in `inventory_v2`.
+ * All 4 heroes are equipped in the 13-slot `inventory_v2.equipment` model with modular clothing,
+ * weapons, devices, amulet, and Selino's `back`-slot container (CC-11 Slice 3 / #1518).
  */
 import { AUENWELT_PACKAGE_ID, AUENWELT_SAGA_SLUG } from './constants.ts';
 import { buildReferenceCharacterAppearance } from './reference-character-avatars.ts';
@@ -24,6 +25,8 @@ export type CanonicalHeroStarterItem = {
   readonly notes?: string;
 };
 
+export type HostInventoryContainerState = readonly (string | null)[];
+
 export type HostInventoryV2State = {
   readonly schemaVersion: 1;
   readonly instances: Readonly<
@@ -38,8 +41,8 @@ export type HostInventoryV2State = {
       }
     >
   >;
-  readonly containers: Readonly<Record<string, never>>;
-  readonly equipment: Readonly<Record<string, never>>;
+  readonly containers: Readonly<Record<string, HostInventoryContainerState>>;
+  readonly equipment: Readonly<Partial<Record<string, string>>>;
   readonly baseSlots: readonly (string | null)[];
   readonly quickSlots: readonly (string | null)[];
   readonly legacyOverflow: readonly string[];
@@ -88,6 +91,8 @@ type HeroSpec = {
   readonly speciesTraitInstances: readonly Readonly<Record<string, unknown>>[];
   readonly level1EssenceAbilityId: string;
   readonly items: readonly CanonicalHeroStarterItem[];
+  readonly equippedItems: readonly (CanonicalHeroStarterItem & { readonly slot: string })[];
+  readonly containerSeeds?: Readonly<Record<string, HostInventoryContainerState>>;
 };
 
 const ALL_SKILLS = [
@@ -125,7 +130,11 @@ function buildFinalSkills(spec: HeroSpec): Record<string, number> {
   return map;
 }
 
-function buildInventoryV2(items: readonly CanonicalHeroStarterItem[]): HostInventoryV2State {
+function buildInventoryV2(
+  items: readonly CanonicalHeroStarterItem[],
+  equippedItems: readonly (CanonicalHeroStarterItem & { readonly slot: string })[],
+  containerSeeds?: Readonly<Record<string, HostInventoryContainerState>>,
+): HostInventoryV2State {
   const instances: Record<
     string,
     {
@@ -136,8 +145,20 @@ function buildInventoryV2(items: readonly CanonicalHeroStarterItem[]): HostInven
       readonly notes?: string;
     }
   > = {};
+  const equipment: Record<string, string> = {};
+  const containers: Record<string, HostInventoryContainerState> = {};
+  for (const [cid, slots] of Object.entries(containerSeeds ?? {})) {
+    containers[cid] = [...slots];
+  }
+  const insideContainer = new Set<string>();
+  for (const slots of Object.values(containers)) {
+    for (const id of slots) {
+      if (id) insideContainer.add(id);
+    }
+  }
   const baseSlots: (string | null)[] = Array.from({ length: 20 }, () => null);
-  items.forEach((item, index) => {
+  let slotCursor = 0;
+  for (const item of items) {
     instances[item.instanceId] = {
       instanceId: item.instanceId,
       definitionId: item.definitionId,
@@ -145,13 +166,25 @@ function buildInventoryV2(items: readonly CanonicalHeroStarterItem[]): HostInven
       customName: item.customName,
       ...(item.notes ? { notes: item.notes } : {}),
     };
-    if (index < 20) baseSlots[index] = item.instanceId;
-  });
+    if (!insideContainer.has(item.instanceId) && slotCursor < 20) {
+      baseSlots[slotCursor++] = item.instanceId;
+    }
+  }
+  for (const item of equippedItems) {
+    instances[item.instanceId] = {
+      instanceId: item.instanceId,
+      definitionId: item.definitionId,
+      quantity: item.quantity,
+      customName: item.customName,
+      ...(item.notes ? { notes: item.notes } : {}),
+    };
+    equipment[item.slot] = item.instanceId;
+  }
   return {
     schemaVersion: 1,
     instances,
-    containers: {},
-    equipment: {},
+    containers,
+    equipment,
     baseSlots,
     quickSlots: [null, null, null, null],
     legacyOverflow: [],
@@ -194,12 +227,22 @@ const CANONICAL_HERO_SPECS: readonly HeroSpec[] = [
     ],
     level1EssenceAbilityId: 'm-pulse',
     items: [
-      { instanceId: 'mira-item-dagger', definitionId: 'builtin.fantasy.dagger', customName: 'Dolch', quantity: 1 },
       { instanceId: 'mira-item-map', definitionId: 'builtin.fantasy.map', customName: 'Kartenrolle', quantity: 1 },
       { instanceId: 'mira-item-pouch', definitionId: 'builtin.fantasy.belt-pouch', customName: 'Gürteltasche', quantity: 1 },
       { instanceId: 'mira-item-nav', definitionId: 'builtin.fantasy.compass', customName: 'Navigationsbesteck', quantity: 1 },
       { instanceId: 'mira-item-focus', definitionId: 'builtin.fantasy.gemstone', customName: 'Psi-Fokus', quantity: 1 },
     ],
+    equippedItems: [
+      { instanceId: 'mira-eq-top', definitionId: 'hero.clothing.mira-corset-top', customName: 'Korsett-Oberteil (Mira)', quantity: 1, slot: 'torsoInner' },
+      { instanceId: 'mira-eq-outer', definitionId: 'hero.clothing.mira-petrol-coat', customName: 'Salzwege-Mantel (Mira)', quantity: 1, slot: 'torsoOuter' },
+      { instanceId: 'mira-eq-belt', definitionId: 'hero.clothing.mira-belt', customName: 'Leder-Gürtel (Mira)', quantity: 1, slot: 'belt' },
+      { instanceId: 'mira-eq-legs', definitionId: 'hero.clothing.mira-trousers-beltless', customName: 'Lederhose ohne Gürtel (Mira)', quantity: 1, slot: 'legs' },
+      { instanceId: 'mira-eq-feet', definitionId: 'hero.clothing.mira-boots', customName: 'Schnürstiefel (Mira)', quantity: 1, slot: 'feet' },
+      { instanceId: 'mira-item-dagger', definitionId: 'hero.weapon.mira-dagger', customName: 'Dolch', quantity: 1, slot: 'mainHand' },
+    ],
+    containerSeeds: {
+      'mira-item-pouch': [null, null],
+    },
   },
   {
     sourceId: 'tc-ch-oren-vandark',
@@ -237,9 +280,16 @@ const CANONICAL_HERO_SPECS: readonly HeroSpec[] = [
     ],
     level1EssenceAbilityId: 'p-burstmove',
     items: [
-      { instanceId: 'oren-item-sword-1', definitionId: 'builtin.fantasy.shortsword', customName: 'Kurzschwert (Hauptwaffe)', quantity: 1 },
-      { instanceId: 'oren-item-sword-2', definitionId: 'builtin.fantasy.shortsword', customName: 'Kurzschwert (Nebenhand)', quantity: 1 },
       { instanceId: 'oren-item-medkit', definitionId: 'builtin.fantasy.healer-kit', customName: 'Medizinisches Set', quantity: 1 },
+    ],
+    equippedItems: [
+      { instanceId: 'oren-eq-top', definitionId: 'hero.clothing.oren-shirt', customName: 'Leinenhemd (Oren)', quantity: 1, slot: 'torsoInner' },
+      { instanceId: 'oren-eq-outer', definitionId: 'hero.armor.oren-brigandine', customName: 'Schatten-Brigandine (Oren)', quantity: 1, slot: 'torsoOuter' },
+      { instanceId: 'oren-eq-hands', definitionId: 'hero.clothing.oren-gloves', customName: 'Stulpenhandschuhe (Oren)', quantity: 1, slot: 'hands' },
+      { instanceId: 'oren-eq-legs', definitionId: 'hero.clothing.oren-trousers', customName: 'Streunerhose (Oren)', quantity: 1, slot: 'legs' },
+      { instanceId: 'oren-eq-feet', definitionId: 'hero.clothing.oren-boots', customName: 'Schnallenstiefel (Oren)', quantity: 1, slot: 'feet' },
+      { instanceId: 'oren-item-sword-1', definitionId: 'hero.weapon.oren-shortsword', customName: 'Kurzschwert (Hauptwaffe)', quantity: 1, slot: 'mainHand' },
+      { instanceId: 'oren-item-sword-2', definitionId: 'hero.weapon.oren-shortsword', customName: 'Kurzschwert (Nebenhand)', quantity: 1, slot: 'offHand' },
     ],
   },
   {
@@ -277,16 +327,16 @@ const CANONICAL_HERO_SPECS: readonly HeroSpec[] = [
     ],
     level1EssenceAbilityId: 'x-scan',
     items: [
-      { instanceId: 'brenna-item-hammer', definitionId: 'builtin.fantasy.warhammer', customName: 'Hammer', quantity: 1 },
       { instanceId: 'brenna-item-tongs', definitionId: 'builtin.fantasy.craftsman-tools', customName: 'Zange', quantity: 1 },
-      {
-        instanceId: 'brenna-item-bracer',
-        definitionId: 'builtin.fantasy.gemstone',
-        customName: 'Runen-Armschutz „Stimmgabel“',
-        quantity: 1,
-        notes: 'Mit türkisem Kristall',
-      },
       { instanceId: 'brenna-item-repair', definitionId: 'builtin.fantasy.craftsman-tools', customName: 'Reparaturset', quantity: 1 },
+    ],
+    equippedItems: [
+      { instanceId: 'brenna-eq-top', definitionId: 'hero.clothing.brenna-doublet', customName: 'Schmiede-Wams (Brenna)', quantity: 1, slot: 'torsoInner' },
+      { instanceId: 'brenna-eq-outer', definitionId: 'hero.armor.brenna-chestplate', customName: 'Schmiede-Brustpanzer (Brenna)', quantity: 1, slot: 'torsoOuter' },
+      { instanceId: 'brenna-eq-legs', definitionId: 'hero.clothing.brenna-trousers', customName: 'Lederhose (Brenna)', quantity: 1, slot: 'legs' },
+      { instanceId: 'brenna-eq-feet', definitionId: 'hero.clothing.brenna-boots', customName: 'Zwergenstiefel (Brenna)', quantity: 1, slot: 'feet' },
+      { instanceId: 'brenna-item-hammer', definitionId: 'hero.weapon.brenna-runehammer', customName: 'Runenhammer', quantity: 1, slot: 'mainHand' },
+      { instanceId: 'brenna-item-bracer', definitionId: 'hero.special.brenna-runegauntlet', customName: 'Runen-Armschutz „Stimmgabel“', quantity: 1, notes: 'Mit türkisem Kristall', slot: 'special' },
     ],
   },
   {
@@ -324,16 +374,56 @@ const CANONICAL_HERO_SPECS: readonly HeroSpec[] = [
     ],
     level1EssenceAbilityId: 'b-guard',
     items: [
-      { instanceId: 'selino-item-amulet', definitionId: 'builtin.fantasy.gemstone', customName: 'Flussknoten-Amulett', quantity: 1 },
       { instanceId: 'selino-item-folder', definitionId: 'builtin.fantasy.writing-kit', customName: 'Vertragsmappe / Ledermappe', quantity: 1 },
       { instanceId: 'selino-item-medkit', definitionId: 'builtin.fantasy.healer-kit', customName: 'Medizinisches Set', quantity: 1 },
     ],
+    equippedItems: [
+      { instanceId: 'selino-eq-top', definitionId: 'hero.clothing.selino-tunic', customName: 'Leinentunika (Selino)', quantity: 1, slot: 'torsoInner' },
+      { instanceId: 'selino-eq-outer', definitionId: 'hero.clothing.selino-coat', customName: 'Gesandten-Mantel (Selino)', quantity: 1, slot: 'torsoOuter' },
+      { instanceId: 'selino-eq-belt', definitionId: 'hero.clothing.selino-sash', customName: 'Olivgrüne Schärpe (Selino)', quantity: 1, slot: 'belt' },
+      { instanceId: 'selino-eq-legs', definitionId: 'hero.clothing.selino-trousers', customName: 'Gesandten-Hose (Selino)', quantity: 1, slot: 'legs' },
+      { instanceId: 'selino-eq-feet', definitionId: 'hero.clothing.selino-boots', customName: 'Gesandten-Stiefel (Selino)', quantity: 1, slot: 'feet' },
+      { instanceId: 'selino-item-amulet', definitionId: 'hero.accessory.selino-amulet', customName: 'Flussknoten-Amulett', quantity: 1, slot: 'accessory1' },
+      { instanceId: 'selino-item-satchel', definitionId: 'hero.container.selino-satchel', customName: 'Umhängetasche (Selino)', quantity: 1, slot: 'back' },
+    ],
+    containerSeeds: {
+      'selino-item-satchel': ['selino-item-folder', null, null, null],
+    },
   },
 ];
 
 export const CANONICAL_HERO_SOURCE_IDS: readonly CanonicalHeroSourceId[] = CANONICAL_HERO_SPECS.map(
   (s) => s.sourceId,
 );
+
+/** Frozen pre-CC-11-S3 starter item sets (from origin/main before 13-slot equip migration). */
+export const FROZEN_PRE_S3_STARTER_ITEMS: Readonly<
+  Record<CanonicalHeroSourceId, readonly CanonicalHeroStarterItem[]>
+> = {
+  'tc-ch-mira-kelisan': [
+    { instanceId: 'mira-item-dagger', definitionId: 'builtin.fantasy.dagger', customName: 'Dolch', quantity: 1 },
+    { instanceId: 'mira-item-map', definitionId: 'builtin.fantasy.map', customName: 'Kartenrolle', quantity: 1 },
+    { instanceId: 'mira-item-pouch', definitionId: 'builtin.fantasy.belt-pouch', customName: 'Gürteltasche', quantity: 1 },
+    { instanceId: 'mira-item-nav', definitionId: 'builtin.fantasy.compass', customName: 'Navigationsbesteck', quantity: 1 },
+    { instanceId: 'mira-item-focus', definitionId: 'builtin.fantasy.gemstone', customName: 'Psi-Fokus', quantity: 1 },
+  ],
+  'tc-ch-oren-vandark': [
+    { instanceId: 'oren-item-sword-1', definitionId: 'builtin.fantasy.shortsword', customName: 'Kurzschwert (Hauptwaffe)', quantity: 1 },
+    { instanceId: 'oren-item-sword-2', definitionId: 'builtin.fantasy.shortsword', customName: 'Kurzschwert (Nebenhand)', quantity: 1 },
+    { instanceId: 'oren-item-medkit', definitionId: 'builtin.fantasy.healer-kit', customName: 'Medizinisches Set', quantity: 1 },
+  ],
+  'tc-ch-brenna-steelsong': [
+    { instanceId: 'brenna-item-hammer', definitionId: 'builtin.fantasy.warhammer', customName: 'Hammer', quantity: 1 },
+    { instanceId: 'brenna-item-tongs', definitionId: 'builtin.fantasy.craftsman-tools', customName: 'Zange', quantity: 1 },
+    { instanceId: 'brenna-item-bracer', definitionId: 'builtin.fantasy.gemstone', customName: 'Runen-Armschutz „Stimmgabel“', quantity: 1, notes: 'Mit türkisem Kristall' },
+    { instanceId: 'brenna-item-repair', definitionId: 'builtin.fantasy.craftsman-tools', customName: 'Reparaturset', quantity: 1 },
+  ],
+  'tc-ch-selino-drae': [
+    { instanceId: 'selino-item-amulet', definitionId: 'builtin.fantasy.gemstone', customName: 'Flussknoten-Amulett', quantity: 1 },
+    { instanceId: 'selino-item-folder', definitionId: 'builtin.fantasy.writing-kit', customName: 'Vertragsmappe / Ledermappe', quantity: 1 },
+    { instanceId: 'selino-item-medkit', definitionId: 'builtin.fantasy.healer-kit', customName: 'Medizinisches Set', quantity: 1 },
+  ],
+};
 
 export function buildCanonicalHeroSeedBundle(
   sourceId: string,
@@ -342,7 +432,7 @@ export function buildCanonicalHeroSeedBundle(
   const spec = CANONICAL_HERO_SPECS.find((row) => row.sourceId === sourceId);
   if (!spec) return undefined;
 
-  const inventoryV2 = buildInventoryV2(spec.items);
+  const inventoryV2 = buildInventoryV2(spec.items, spec.equippedItems, spec.containerSeeds);
   const freeSkillRanks = buildEmptySkillMap();
   for (const [k, v] of Object.entries(spec.freeSkillRanks)) freeSkillRanks[k] = v;
   const skills = buildFinalSkills(spec);

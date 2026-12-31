@@ -90,9 +90,12 @@ test('CC-01: all 7 species, 3 genders, 23+1 live bipolar morphs, age, and LiveAc
     ['alien', '07-species-alien.png', 0.3],
   ];
 
+  // Duplicate left-column species template picker must remain removed (Single Source of Truth).
+  await expect(page.locator('[data-avatar-template-picker]')).toHaveCount(0);
+
   let humanPixels: number[] = [];
   for (const [speciesId, fileName, minDiff] of speciesShots) {
-    await page.locator(`[data-species-template="${speciesId}"]`).click();
+    await page.locator(`[data-species-dot="${speciesId}"]`).click();
     await waitForReadyCanvas(page);
     await expect(page.getByTestId('avatar-species-fallback-badge')).toHaveCount(0);
     await viewport.screenshot({ path: path.join(EVIDENCE, fileName) });
@@ -109,7 +112,7 @@ test('CC-01: all 7 species, 3 genders, 23+1 live bipolar morphs, age, and LiveAc
   }
 
   // Capture feminine & neutral (diverse) human silhouettes and verify distinct renders.
-  await page.locator('[data-species-template="human"]').click();
+  await page.locator('[data-species-dot="human"]').click();
   await waitForReadyCanvas(page);
   const malePixels = await sampleCanvasBytes(canvas);
 

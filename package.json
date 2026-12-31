@@ -108,6 +108,7 @@
     "build:rulebook-index": "node scripts/build-rulebook-index.mjs",
     "desktop:dev": "tauri dev",
     "desktop:build": "tauri build",
-    "desktop:self-test": "node scripts/desktop-product-tauri.self-test.mjs"
+    "desktop:self-test": "node scripts/desktop-product-tauri.self-test.mjs",
+    "logs:errors": "node --env-file-if-exists=.env scripts/read-host-logs.mjs"
   }
 }

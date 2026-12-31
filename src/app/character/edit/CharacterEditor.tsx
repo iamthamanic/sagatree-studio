@@ -10,7 +10,7 @@ import { AvatarMeshyGeneratingOverlay } from '../avatar/AvatarMeshyGeneratingOve
 import { AvatarMeshyPanel } from '../avatar/AvatarMeshyPanel';
 import { AvatarModularGenerateProgress } from '../avatar/AvatarModularGenerateProgress';
 import { AvatarSourceSelector } from '../avatar/AvatarSourceSelector';
-import { AvatarSpeciesTemplatePicker } from '../avatar/AvatarSpeciesTemplatePicker';
+import { AlienBodyBaseSelector } from '../avatar/AlienBodyBaseSelector';
 import { HumanLiveActMeshVariantSelect } from '../avatar/HumanLiveActMeshVariantSelect';
 import { AvatarTraitPanels } from '../avatar/AvatarTraitPanels';
 import type { TraitGroupLoadState } from '../avatar/TraitCardPicker';
@@ -18,7 +18,7 @@ import { AvatarCreatorStylePanels } from '../avatar/AvatarCreatorStylePanels';
 import { BaseBodyMorphFixture } from '../avatar/BaseBodyMorphFixture';
 import { AvatarMorphEditorPanels } from '../avatar/AvatarMorphEditorPanels';
 import { isLegacyHornEarsTraitId, isMeshyAvatarJobBusy, normalizeModularWardrobe, type AvatarRigAnalysisResult, type AvatarTraitGroupId } from '../../../domains/character/avatar';
-import { useCharacterAvatarEditor } from './useCharacterAvatarEditor'; import { useCharacterAbilityBuild } from './useCharacterAbilityBuild';
+import { useCharacterAvatarEditor } from './useCharacterAvatarEditor'; import { useCharacterAbilityBuild } from './useCharacterAbilityBuild'; import { useInventoryAvatarBridge } from './useInventoryAvatarBridge';
 import { characterService } from '../../../infrastructure/character/character-service';
 import type {
   CharacterAttributesDto,
@@ -45,11 +45,9 @@ import {
   CharacterStatisticsPanel,
   CharacterTraitEditor,
 } from '../progression';
-import { getCoreItemDefinition, type ItemDefinitionLookup } from '../../../domains/character/inventory-v2';
-import { resolveInventoryArmorOutfitId } from '../../../infrastructure/character/avatar/trait-asset-allowlist';
+import type { ItemDefinitionLookup } from '../../../domains/character/inventory-v2';
 import { materializeAvatarSaveExport } from '../../../infrastructure/character/avatar/character-avatar-export-service';
 import { resolveAvatarModelUrl } from '../../../infrastructure/character/avatar/avatar-asset-manifests';
-import { loadCharacterItemCatalog } from '../../../infrastructure/inventory/item-catalog-service';
 import { getAuthenticatedUserId } from '../../../lib/authenticatedUser'; import { useAuth } from '../../../lib/auth-context';
 import { takeCharacterEditorBootstrap, clearCharacterEditorBootstrap } from '../shared/characterEditorBootstrap';
 import type { NpcPromotionPlan } from '../../../domains/npc-creature';
@@ -216,13 +214,13 @@ export function CharacterEditor() {
     headStyle, ears, hairStyle, hairColor, skinTone, clothing, accessory,
     portraitUrl, importedModelUrl, setImportedModelUrl, avatarSource, meshyUi, setMeshyUi,
     setSagaTreeDirty, avatarMorph, creatorStyle, handleCreatorStyleChange,
-    starterWardrobeIds, templateWarningsDe, modularGenerateResult, uploading,
+    starterWardrobeIds, avatarBodyFamily, templateWarningsDe, modularGenerateResult, uploading,
     portraitPreviewUrl, portraitIntakeStatus, portraitIntakeStatusLabelDe, portraitIntakeCanRetry,
     retryPortraitOptimize, abortPortraitOptimize, fileInputRef, avatarCanvasRef, portraitCaptureRef,
     currentAvatar, avatarForPersist, editorSurfaces, morphCapabilities, sourceCapabilitySummary,
-    appearanceEditable, selectedTemplateSpeciesId, effectiveTemplateSpeciesId,
+    appearanceEditable, effectiveTemplateSpeciesId,
     humanMeshVariant, setHumanMeshVariant, speciesFallbackNoticeDe,
-    applyImportOriginalKeep, applyBodyConversion, applySpeciesTemplate, applyAppearancePreset,
+    applyImportOriginalKeep, applyBodyConversion, applyAlienBodyFamily, applyAppearancePreset,
     requestAvatarSourceChange, handleMeshySuccess, handleMorphChange, handleFaceMorphPatch, handleBaseTraitChange,
     setHairColorDirty, setSkinToneDirty, commitFaceAnchors, hydrateAvatarFromAppearance,
     handleImageUpload, handleGeneratePortrait, handleAvatarRuntimeReady, handleAvatarRuntimeError,
@@ -235,7 +233,6 @@ export function CharacterEditor() {
   const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
   const [modularTraitLoadStates, setModularTraitLoadStates] = useState<Partial<Record<AvatarTraitGroupId, TraitGroupLoadState>>>({});
   const [itemCatalogLookup, setItemCatalogLookup] = useState<ItemDefinitionLookup | null>(null);
-  const attemptedCatalogKeyRef = useRef<string | null>(null);
   const prevCatalogScopeRef = useRef<{ userId: string; charId: string | null }>({ userId: '', charId: null });
   const resolvedAvatarModelUrl = importedModelUrl ?? currentAvatar.model_url;
   useEffect(() => { setAvatarLoadFailed(false); }, [resolvedAvatarModelUrl]);
@@ -288,39 +285,16 @@ export function CharacterEditor() {
     if (prev.userId !== editorUserId || prev.charId !== savedCharacterId) {
       setItemCatalogLookup(null);
       setModularTraitLoadStates({});
-      attemptedCatalogKeyRef.current = null;
     }
   }, [editorUserId, savedCharacterId]);
 
-  const equippedBodyDefId = useMemo(() => {
-    const bodyInstanceId = inventoryV2?.equipment?.body;
-    return bodyInstanceId ? inventoryV2.instances?.[bodyInstanceId]?.definitionId : undefined;
-  }, [inventoryV2]);
-
-  useEffect(() => {
-    if (!editorUserId || !equippedBodyDefId) return;
-    if (getCoreItemDefinition(equippedBodyDefId) || itemCatalogLookup?.(equippedBodyDefId)) return;
-    const fetchKey = `${editorUserId}:${savedCharacterId ?? ''}:${equippedBodyDefId}`;
-    if (attemptedCatalogKeyRef.current === fetchKey) return;
-    attemptedCatalogKeyRef.current = fetchKey;
-    let cancelled = false;
-    let settled = false;
-    void loadCharacterItemCatalog(savedCharacterId, editorUserId)
-      .then((next) => { settled = true; if (!cancelled) setItemCatalogLookup(() => next.lookup); })
-      .catch(() => { settled = true; });
-    return () => {
-      cancelled = true;
-      if (!settled && attemptedCatalogKeyRef.current === fetchKey) attemptedCatalogKeyRef.current = null;
-    };
-  }, [editorUserId, savedCharacterId, equippedBodyDefId, itemCatalogLookup]);
-
-  const equippedArmorOutfitId = useMemo(() => {
-    const bodyInstanceId = inventoryV2?.equipment?.body;
-    const inst = bodyInstanceId ? inventoryV2?.instances?.[bodyInstanceId] : undefined;
-    if (!inst) return null;
-    const def = itemCatalogLookup?.(inst.definitionId) ?? getCoreItemDefinition(inst.definitionId);
-    return resolveInventoryArmorOutfitId({ id: inst.definitionId, name: def?.name, category: def?.type });
-  }, [inventoryV2, itemCatalogLookup]);
+  const {
+    hiddenEquipmentSlots, inventoryControlledWardrobeSlots, unmaskedWardrobe, equippedArmorOutfitId, rigidEquipmentVisuals,
+    stageAvatar, toggleHiddenEquipmentSlot, handleInventoryChangeSynced,
+  } = useInventoryAvatarBridge({
+    editorUserId, savedCharacterId, inventoryV2, currentAvatar, creatorStyle,
+    itemCatalogLookup, setItemCatalogLookup, handleInventoryChange, handleCreatorStyleChange, onClearLegacyClothing: () => { if (clothing !== 'none') handleBaseTraitChange('clothing', 'none'); },
+  });
   const movement = overloaded ? 6 : 9;
   const experienceBonus = getSagaTreeExperienceBonus(characterLevel);
   const health = 12 + 2 * attributes.endurance + 2 * experienceBonus;
@@ -772,7 +746,7 @@ export function CharacterEditor() {
               <AvatarSurfaceViewer
                 surface="sheet"
                 surfaceRef={{ characterId: savedCharacterId ?? 'draft', displayName: characterName.trim() || t('editors.character.fallbackName'), portraitUrl: portraitUrl || undefined, modelUrl: importedModelUrl ?? currentAvatar.model_url }}
-                avatar={currentAvatar} speciesId={effectiveTemplateSpeciesId} equippedArmorOutfitId={equippedArmorOutfitId}
+                avatar={stageAvatar} speciesId={effectiveTemplateSpeciesId} equippedArmorOutfitId={equippedArmorOutfitId} rigidEquipmentVisuals={rigidEquipmentVisuals}
                 onModularTraitLoadState={(event) => setModularTraitLoadStates((prev) => ({ ...prev, [event.groupId]: mapModularTraitLoadStateEvent(event) }))}
                 canvasRef={avatarCanvasRef} captureApiRef={portraitCaptureRef} studioRuntimeRef={studioRuntimeRef}
                 onRuntimeReady={() => { setAvatarLoadFailed(false); setLookRuntimeReady(true); handleAvatarRuntimeReady(); }}
@@ -786,15 +760,15 @@ export function CharacterEditor() {
               </div>
             ) : null}
             <AvatarSourceSelector value={avatarSource} capabilitySummary={sourceCapabilitySummary} disabled={saving} onSelect={requestAvatarSourceChange} />
-            {avatarSource === 'sagatree' ? (
-              <AvatarSpeciesTemplatePicker
-                selectedSpeciesId={selectedTemplateSpeciesId} onSelect={applySpeciesTemplate} disabled={saving} warningsDe={templateWarningsDe}
-                humanMeshSlot={showAvatarDevTools ? <HumanLiveActMeshVariantSelect value={humanMeshVariant} onChange={setHumanMeshVariant} disabled={saving} devToolsEnabled={showAvatarDevTools} /> : null}
-              />
-            ) : null}
+            {avatarSource === 'sagatree' && templateWarningsDe.length > 0 ? <ul className="space-y-1 rounded-md border border-accent/40 bg-accent/10 px-3 py-2 text-xs text-foreground" role="status" aria-live="polite" data-template-warnings="true">{templateWarningsDe.map((warning) => <li key={warning}>{warning}</li>)}</ul> : null}
             {avatarSource === 'import' ? <AvatarImportPanel characterId={savedCharacterId} onKeepOriginal={applyImportOriginalKeep} onConverted={applyBodyConversion} /> : null}
             {avatarSource === 'meshy' ? <AvatarMeshyPanel characterId={savedCharacterId} onJobChange={setMeshyUi} onSuccess={handleMeshySuccess} /> : null}
             {modularGenerateResult ? <AvatarModularGenerateProgress stages={modularGenerateResult.stages} headlineDe={modularGenerateResult.headlineDe} detailDe={modularGenerateResult.detailDe} /> : null}
+            {showAvatarDevTools && avatarSource === 'sagatree' && effectiveTemplateSpeciesId === 'human' ? (
+              <div className="rounded-md border border-border/80 bg-card/60 p-2.5" data-testid="human-mesh-variant-slot">
+                <HumanLiveActMeshVariantSelect value={humanMeshVariant} onChange={setHumanMeshVariant} disabled={saving} devToolsEnabled={showAvatarDevTools} />
+              </div>
+            ) : null}
             {showAvatarDevTools ? <BaseBodyMorphFixture /> : null}
             <CharacterStageStatsSummary
               showIdentityPills={Boolean(essence?.label || archetype?.label)} essenceProfile={essenceProfile} essenceLabel={essence?.label}
@@ -844,7 +818,7 @@ export function CharacterEditor() {
 
               <TabsContent value="info" className="space-y-6">
                 <div className="space-y-2"><Label id="species-label">{t('editors.character.speciesLabel')}</Label><SpeciesCarousel selectedRace={characterRace} onSelect={applyRacePreset} labelledBy="species-label" /></div>
-                <SpeciesTraitsPanel species={characterRace} traitInstances={speciesTraitInstances} speciesProfileName={speciesProfileName} speciesBodyDescription={speciesBodyDescription} validationAttempted={validationAttempted} onTraitInstancesChange={setSpeciesTraitInstances} onSpeciesProfileNameChange={setSpeciesProfileName} onSpeciesBodyDescriptionChange={setSpeciesBodyDescription} />
+                <SpeciesTraitsPanel species={characterRace} traitInstances={speciesTraitInstances} speciesProfileName={speciesProfileName} speciesBodyDescription={speciesBodyDescription} validationAttempted={validationAttempted} onTraitInstancesChange={setSpeciesTraitInstances} onSpeciesProfileNameChange={setSpeciesProfileName} onSpeciesBodyDescriptionChange={setSpeciesBodyDescription} alienBodyBaseSlot={characterRace === 'alien' && avatarSource === 'sagatree' ? <AlienBodyBaseSelector value={avatarBodyFamily ?? 'standard'} onChange={applyAlienBodyFamily} disabled={saving} /> : null} />
               </TabsContent>
 
               <TabsContent value="values" className="space-y-6">
@@ -935,7 +909,7 @@ export function CharacterEditor() {
                     supportedOnCurrentModel={Boolean(resolvedAvatarModelUrl?.startsWith('/assets/avatars/species/sagatree-master-'))} disabled={saving} />
                 ) : null}
                 {editorSurfaces.surfaces.traits ? (
-                  <AvatarTraitPanels selection={{ head: headStyle, ears, hair: hairStyle, clothing, accessory }} beardTraitId={creatorStyle.hair.beardTraitId ?? 'none'} eyebrowTraitId={creatorStyle.hair.eyebrowTraitId ?? 'none'} hairColor={hairColor} onHairColorChange={setHairColorDirty} disabled={saving} morph={avatarMorph} runtimeLoadStates={modularTraitLoadStates} onBaseTraitChange={(g, id) => { if (g === 'clothing' && creatorStyle.wardrobe) handleCreatorStyleChange((prev) => { const { wardrobe: _, ...rest } = prev; return rest; }); handleBaseTraitChange(g, id); }} omitHairSection={editorSurfaces.surfaces.colors && editorSurfaces.surfaces.traits} wardrobe={creatorStyle.wardrobe} onWardrobeChange={(nextW) => { const normalized = normalizeModularWardrobe(nextW); handleCreatorStyleChange((prev) => { const { wardrobe: _, ...rest } = prev; return normalized ? { ...rest, wardrobe: normalized } : rest; }); if (!normalized && clothing !== 'none') handleBaseTraitChange('clothing', 'none'); }} onFaceMorphChange={handleFaceMorphPatch} onFocusRegion={(r) => studioRuntimeRef.current?.animateCameraToFrame(r)}
+                  <AvatarTraitPanels selection={{ head: headStyle, ears, hair: hairStyle, clothing, accessory }} beardTraitId={creatorStyle.hair.beardTraitId ?? 'none'} eyebrowTraitId={creatorStyle.hair.eyebrowTraitId ?? 'none'} hairColor={hairColor} onHairColorChange={setHairColorDirty} disabled={saving} morph={avatarMorph} runtimeLoadStates={modularTraitLoadStates} onBaseTraitChange={(g, id) => { if (g === 'clothing' && creatorStyle.wardrobe) handleCreatorStyleChange((prev) => { const { wardrobe: _, ...rest } = prev; return rest; }); handleBaseTraitChange(g, id); }} omitHairSection={editorSurfaces.surfaces.colors && editorSurfaces.surfaces.traits} wardrobe={unmaskedWardrobe} inventoryControlledSlots={inventoryControlledWardrobeSlots} hiddenEquipmentSlots={hiddenEquipmentSlots} onToggleSlotVisibility={toggleHiddenEquipmentSlot} onWardrobeChange={(nextW) => { const normalized = normalizeModularWardrobe(nextW); handleCreatorStyleChange((prev) => { const { wardrobe: _, ...rest } = prev; return normalized ? { ...rest, wardrobe: normalized } : rest; }); if (clothing !== 'none') handleBaseTraitChange('clothing', 'none'); }} onFaceMorphChange={handleFaceMorphPatch} onFocusRegion={(r) => studioRuntimeRef.current?.animateCameraToFrame(r)}
                     onBeardTraitChange={(nb) => handleCreatorStyleChange((prev) => ({ ...prev, hair: { ...prev.hair, beardTraitId: nb === 'none' ? undefined : nb } }))} onEyebrowTraitChange={(ne) => handleCreatorStyleChange((prev) => ({ ...prev, hair: { ...prev.hair, eyebrowTraitId: ne === 'none' ? undefined : ne } }))}
                     onRetryTrait={(g, id) => { const isFaceHair = g === 'hair' && /^(eyebrow-|beard-|goatee$|stubble-cyber$|mustache-thin$)/.test(id); if (!isFaceHair) handleBaseTraitChange(g, id); studioRuntimeRef.current?.retryModularTraitLoad(g, isFaceHair ? undefined : id); }} />
                 ) : null}
@@ -944,7 +918,7 @@ export function CharacterEditor() {
               <TabsContent value="inventory">
                 {editorUserId ? (
                   <CharacterInventoryV2Panel
-                    state={inventoryV2} onChange={handleInventoryChange} strength={attributes.strength}
+                    state={inventoryV2} onChange={handleInventoryChangeSynced} strength={attributes.strength}
                     characterId={savedCharacterId} userId={editorUserId} onLoadInfoChange={setInventoryLoadInfo}
                     onCatalogLookupChange={(lookup) => setItemCatalogLookup(() => lookup)}
                     resources={abstractResources.current} onResourcesChange={handleResourcesChange}

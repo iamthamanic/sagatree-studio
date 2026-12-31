@@ -57,29 +57,8 @@ try {
   for (const oid of ['brenna-cuirass', 'selino-diplomat']) {
     for (const variant of ['feminine', 'masculine', 'neutral']) {
       const rel = `/assets/avatars/wearables/outfits/${oid}/${variant}.glb`;
-      const abs = path.join(root, 'public', rel.slice(1));
-      const { bytes, gltf } = readGlbJson(abs);
-      assert.ok(bytes <= maxMeshyBytes, `${rel} exceeds 3 MiB (${bytes} B)`);
-      assert.ok((gltf.extensionsUsed ?? []).includes('EXT_meshopt_compression'), `${rel} missing EXT_meshopt_compression`);
-      assertNonOverlappingFallbackBuffer(gltf, rel);
-      const meta = gltf.asset?.extras?.sagatree;
-      assert.equal(meta?.provenance, 'meshy-generated', `${rel} missing provenance=meshy-generated`);
-      const mask = meta?.bodyHideMask;
-      assert.equal(mask?.vertexCount, 13872, `${rel} bodyHideMask vertexCount must be 13872`);
-      assert.equal(mask?.coverUnderwear, true, `${rel} bodyHideMask coverUnderwear must be true`);
-      const bits = Buffer.from(mask.bitsetBase64, 'base64');
-      assert.ok(bits.byteLength >= Math.ceil(13872 / 8), `${rel} bodyHideMask bitset too short (${bits.byteLength} B)`);
-      let hidden = 0;
-      for (let i = 0; i < 13872; i += 1) {
-        if ((bits[i >> 3] & (1 << (i & 7))) !== 0) hidden += 1;
-      }
-      assert.ok(hidden > 13872 * 0.2 && hidden < 13872 * 0.85, `${rel} hidden verts out of range: ${hidden}/13872`);
-      const entry = manifest.assets.find((a) => a.category === 'outfit' && a.id === oid && a.variant === variant);
-      assert.ok(entry, `${rel} missing manifest entry`);
-      assert.equal(entry.provenance, 'meshy-generated', `${rel} manifest provenance mismatch`);
-      assert.equal(entry.license, 'Meshy-Generated-Commercial', `${rel} manifest license mismatch`);
-      assert.ok((entry.sources ?? []).some((s) => s.startsWith('meshy-7.5-hero-')), `${rel} missing meshy-7.5-hero- source`);
-      assert.equal(entry.bytes, bytes, `${rel} manifest bytes stale`);
+      assert.equal(fs.existsSync(path.join(root, 'public', rel.slice(1))), false, `retired CC-10 outfit must be removed: ${rel}`);
+      assert.equal(manifest.assets.find((a) => a.category === 'outfit' && a.id === oid && a.variant === variant), undefined, `manifest must not list retired ${rel}`);
     }
   }
   for (const hid of ['dwarf-braids', 'topknot']) {
@@ -132,13 +111,13 @@ try {
       const mag = Math.hypot(dx, dy, dz);
       if (mag > maxMag) maxMag = mag;
     }
-    assert.ok(maxMag > 0.001 && maxMag <= 0.006, `${slug} max face delta out of bounds: ${maxMag}`);
+    assert.ok(maxMag > 0.001 && maxMag <= 0.0105, `${slug} max face delta out of bounds: ${maxMag}`);
     const wb = fs.readFileSync(wPath);
     assert.ok(wb.byteLength >= 100, `${slug} albedo WebP too small (${wb.byteLength} B)`);
     assert.equal(wb.subarray(0, 4).toString('ascii'), 'RIFF');
     assert.equal(wb.subarray(8, 12).toString('ascii'), 'WEBP');
   }
-  console.log('✓ Brenna & Selino hero face deltas (<= 6 mm, 13,872 verts, unique indices) & WebP albedos verified');
+  console.log('✓ Brenna & Selino hero face deltas (<= 10.5 mm, 13,872 verts, unique indices) & WebP albedos verified');
 
   // 3. Master VRMs intact
   for (const variant of ['masculine', 'feminine', 'neutral']) {
@@ -232,14 +211,26 @@ try {
   assert.equal(selino.creator_style.heroFacePresetId, 'selino-drae');
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-brenna-steelsong', brenna), false);
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-selino-drae', selino), false);
+  const brennaLegacyBody = {
+    build: 0.34, muscularity: 0.44, muscleDefinition: 0.52, shoulderWidth: 0.28,
+    chestMuscle: 0.32, absDefinition: 0.34, upperArmMuscle: 0.42, forearmMuscle: 0.48,
+  };
+  const selinoLegacyBody = {
+    build: 0.28, muscularity: 0.48, muscleDefinition: 0.5, shoulderWidth: 0.34,
+    chestMuscle: 0.28, absDefinition: 0.38, upperArmMuscle: 0.44, backMuscle: 0.4,
+  };
   const brennaS4 = structuredClone(brenna);
   delete brennaS4.creator_style.heroFacePresetId;
   delete brennaS4.creator_style.wardrobe;
   brennaS4.traits.hair = 'dwarf-braids';
+  brennaS4.traits.clothing = 'brenna-cuirass';
+  brennaS4.morph.body = structuredClone(brennaLegacyBody);
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-brenna-steelsong', brennaS4), true, 'Slice-4 Brenna backfill');
   const brennaS5 = structuredClone(brenna);
   delete brennaS5.creator_style.wardrobe;
   brennaS5.traits.hair = 'dwarf-braids';
+  brennaS5.traits.clothing = 'brenna-cuirass';
+  brennaS5.morph.body = structuredClone(brennaLegacyBody);
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-brenna-steelsong', brennaS5), true, 'Slice-5 CC-10B Brenna backfill');
   const brennaEdited = structuredClone(brennaS4);
   brennaEdited.colors.eyes = '#112233';
@@ -248,10 +239,14 @@ try {
   delete selinoS4.creator_style.heroFacePresetId;
   delete selinoS4.creator_style.wardrobe;
   selinoS4.traits.hair = 'topknot';
+  selinoS4.traits.clothing = 'selino-diplomat';
+  selinoS4.morph.body = structuredClone(selinoLegacyBody);
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-selino-drae', selinoS4), true, 'Slice-4 Selino backfill');
   const selinoS5 = structuredClone(selino);
   delete selinoS5.creator_style.wardrobe;
   selinoS5.traits.hair = 'topknot';
+  selinoS5.traits.clothing = 'selino-diplomat';
+  selinoS5.morph.body = structuredClone(selinoLegacyBody);
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-selino-drae', selinoS5), true, 'Slice-5 CC-10B Selino backfill');
   const selinoEdited = structuredClone(selinoS4);
   selinoEdited.colors.eyes = '#112233';

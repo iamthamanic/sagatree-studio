@@ -20,6 +20,8 @@ import {
   calculateTotalLoad,
   coreCatalogRecords,
   createDefinitionLookup,
+  heroModularCatalogRecords,
+  lookupWithHeroModularCatalog,
   mergeStacks,
   moveBaseSlot,
   selectCatalogDefinitions,
@@ -76,12 +78,12 @@ const emptyLookup: ItemDefinitionLookup = () => undefined;
 
 /** Core-only catalog when Personal/World rows cannot be loaded (offline / CI). */
 function coreOnlyCatalog(userId: string): CharacterItemCatalog {
-  const records = coreCatalogRecords();
+  const records = [...coreCatalogRecords(), ...heroModularCatalogRecords()];
   const context = { userId, effectiveWorldProfileId: null as string | null };
   return {
     effectiveWorldProfileId: null,
     addable: selectCatalogDefinitions(records, context),
-    lookup: createDefinitionLookup(records, context),
+    lookup: lookupWithHeroModularCatalog(createDefinitionLookup(records, context)),
     records,
   };
 }
@@ -447,7 +449,7 @@ export function CharacterInventoryV2Panel({
 
   const equipmentBlock = (
     <aside
-      className={`${panelShellClass} w-full lg:w-96 lg:shrink-0`}
+      className={`${panelShellClass} w-full @[760px]/controls:w-96 @[760px]/controls:shrink-0`}
       data-inventory-panel="ausruestung"
     >
       <InventoryEquipmentPanel
@@ -456,6 +458,10 @@ export function CharacterInventoryV2Panel({
         strength={strength}
         onApplyResult={apply}
         onRefuse={refuse}
+        onOpenContainer={(containerInstanceId) => {
+          setMode({ kind: 'idle' });
+          setOpenContainerInstanceId(containerInstanceId);
+        }}
       />
     </aside>
   );
@@ -549,7 +555,7 @@ export function CharacterInventoryV2Panel({
           {toolbar}
           {modeBanner}
           {catalogErrorBanner}
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-stretch">
+          <div className="flex flex-col gap-5 @[760px]/controls:flex-row @[760px]/controls:items-stretch">
             {baseGridBlock}
             {equipmentBlock}
           </div>

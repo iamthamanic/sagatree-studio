@@ -63,9 +63,12 @@ assert(/AbortController|abort\(/.test(bridge), 'probeHostActor is bounded by abo
 const cookieProfile = readFileSync(join(root, 'server/src/auth/cookie-profile.ts'), 'utf8');
 assert(
   /minPasswordLength:/.test(cookieProfile) &&
+    /resolveMinPasswordLength\(\)/.test(cookieProfile) &&
+    /DEFAULT_MIN_PASSWORD_LENGTH\s*=\s*12/.test(cookieProfile) &&
+    /allowDemoPasswords/.test(cookieProfile) &&
     /SAGATREE_ALLOW_DEMO_PASSWORDS/.test(cookieProfile) &&
-    /:\s*4/.test(cookieProfile),
-  'host minPasswordLength gates DEV demo 1234 (prod floor 8)',
+    !/process\.env\.NODE_ENV/.test(cookieProfile),
+  'host minPasswordLength enforces 12 chars independent of NODE_ENV (demo flag only)',
 );
 const viteCfg = readFileSync(join(root, 'vite.config.ts'), 'utf8');
 assert(/proxy[\s\S]*['"]\/api['"]/.test(viteCfg), 'vite proxies /api to host for first-party cookies');
@@ -205,9 +208,22 @@ try {
   const placeCount = Array.isArray(places.json?.places) ? places.json.places.length : 0;
   assert(placeCount >= 2, `Terra Cona places ≥2 (got ${placeCount})`);
 
+  // Password floor (12 chars) is enforced even when NODE_ENV is unset (#1546).
+  for (const shortPw of ['1234', '11charspass']) {
+    const shortRes = await httpJson(baseURL, '/api/auth/sign-up/email', {
+      method: 'POST',
+      headers: { Origin: baseURL },
+      body: { email: `short-${shortPw.length}@fehost07.test`, password: shortPw, name: 'short' },
+    });
+    assert(
+      shortRes.res.status === 400,
+      `short password (${shortPw.length}) rejected (got ${shortRes.res.status})`,
+    );
+  }
+
   // Second remote user also gets an owned Terra Cona copy (no solo-link required).
   const email2 = 'player@fehost07.test';
-  const password2 = '1234';
+  const password2 = `Pl-${randomBytes(12).toString('base64url')}`;
   const signUp2 = await httpJson(baseURL, '/api/auth/sign-up/email', {
     method: 'POST',
     headers: { Origin: baseURL },

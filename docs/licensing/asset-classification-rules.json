@@ -161,8 +161,8 @@
     },
     {
       "id": "avatar-meshy75-hero-wearables-and-hair",
-      "match": "^public/assets/avatars/((wearables/outfits/(mira-coat|oren-brigandine|brenna-cuirass|selino-diplomat)|wearables/modular/(top/(mira-corset-top|brenna-doublet|selino-tunic)|outerwear/(mira-petrol-coat|oren-brigandine|brenna-chestplate|selino-coat)|gloves/oren-gloves|bottom/(mira-trousers|oren-trousers|brenna-trousers|selino-trousers)|boots/(mira-boots|oren-boots|brenna-boots|selino-boots))|traits/hair/(buzz-undercut|dwarf-braids|topknot|mira-hair|oren-hair|brenna-hair|selino-hair))/(masculine|feminine|neutral)\\.glb$|traits/hair/short/feminine\\.glb$|species/hero-faces/(mira-kelisan|oren-vandark|brenna-steelsong|selino-drae)-face-(albedo\\.webp|delta\\.json)$)",
-      "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py and scripts/blender/bake_hero_face.py (legacy CC-10 outfits pending Slice 3 cleanup)",
+      "match": "^public/assets/avatars/((wearables/modular/(top/(mira-corset-top|oren-shirt|brenna-doublet|selino-tunic)|outerwear/(mira-petrol-coat|oren-brigandine|brenna-chestplate|selino-coat)|gloves/oren-gloves|belt/(mira-belt|selino-sash)|bottom/(mira-trousers|mira-trousers-beltless|oren-trousers|brenna-trousers|selino-trousers)|boots/(mira-boots|oren-boots|brenna-boots|selino-boots))|traits/hair/(buzz-undercut|dwarf-braids|topknot|mira-hair|oren-hair|brenna-hair|selino-hair))/(masculine|feminine|neutral)\\.glb$|equipment/(mira-dagger|oren-shortsword|brenna-runehammer|brenna-runegauntlet|selino-amulet|selino-satchel|traveler-backpack)\\.glb$|traits/hair/short/feminine\\.glb$|species/hero-faces/(mira-kelisan|oren-vandark|brenna-steelsong|selino-drae)-face-(albedo\\.webp|delta\\.json)$)",
+      "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
       "evidence": "public/assets/avatars/traits/PROVENANCE.md",

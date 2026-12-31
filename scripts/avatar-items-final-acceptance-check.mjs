@@ -237,7 +237,7 @@ check(skinned.mapFitToSkinnedUiStatus('incompatible') === 'nicht kompatibel', 'i
 const missingProj = equip.projectInventoryEquipmentVisuals({
   inventory: {
     ...inventory,
-    equipment: { body: 'iTunic' },
+    equipment: { torsoOuter: 'iTunic' },
     instances: { iTunic: inventory.instances.iTunic },
   },
   definitions: new Map(),

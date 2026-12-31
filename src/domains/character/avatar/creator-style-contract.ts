@@ -8,6 +8,8 @@ import type { AvatarMorphFaceKey } from './morph-contract';
 import type { CharacterAvatarDto } from '../domain/character.entity';
 import { validateAvatarPiercings, type AvatarPiercingItemV1 } from './piercing-contract';
 import { normalizeModularWardrobe, type AvatarModularWardrobeV1 } from './modular-wardrobe-contract';
+import { normalizeHiddenEquipmentSlots } from './inventory-avatar-bridge';
+import type { EquipmentSlot } from '../inventory-v2/primitives';
 import {
   isCyberwareSeamPatternId,
   isEyebrowTraitId,
@@ -282,10 +284,9 @@ export interface AvatarCreatorStyleV1 {
   hair: AvatarHairShaderV1;
   horns?: AvatarHornStyleV1;
   piercings?: readonly AvatarPiercingItemV1[];
-  /** Optional baked Meshy-7.5 / artist hero face preset (Shrinkwrap delta + feathered albedo). */
   heroFacePresetId?: HeroFacePresetId;
-  /** Optional CC-11 modular single-piece wardrobe slots (`top`, `outerwear`, `gloves`, `bottom`, `boots`). */
   wardrobe?: AvatarModularWardrobeV1;
+  hiddenEquipmentSlots?: readonly EquipmentSlot[];
 }
 
 const HEX_RE = /^#[0-9A-Fa-f]{6}$/;
@@ -778,17 +779,13 @@ export function validateAvatarCreatorStyle(input: unknown): AvatarCreatorStyleV1
   const piercings = hasPiercingsArray ? validateAvatarPiercings(raw.piercings) : undefined;
   const heroFacePresetId = isHeroFacePresetId(raw.heroFacePresetId) ? raw.heroFacePresetId : undefined;
   const wardrobe = normalizeModularWardrobe(raw.wardrobe);
+  const hiddenEquipmentSlots = normalizeHiddenEquipmentSlots(raw.hiddenEquipmentSlots);
   return {
     contractVersion: CREATOR_STYLE_CONTRACT_VERSION,
-    faceTriangle,
-    skin,
-    eyes,
-    skinLayers,
-    hair,
-    ...(horns ? { horns } : {}),
-    ...(hasPiercingsArray ? { piercings } : {}),
-    ...(heroFacePresetId ? { heroFacePresetId } : {}),
-    ...(wardrobe ? { wardrobe } : {}),
+    faceTriangle, skin, eyes, skinLayers, hair,
+    ...(horns ? { horns } : {}), ...(hasPiercingsArray ? { piercings } : {}),
+    ...(heroFacePresetId ? { heroFacePresetId } : {}), ...(wardrobe ? { wardrobe } : {}),
+    ...(hiddenEquipmentSlots ? { hiddenEquipmentSlots } : {}),
   };
 }
 

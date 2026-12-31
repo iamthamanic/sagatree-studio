@@ -29,7 +29,7 @@ assert.ok(atlasRuntime.includes('this.worldSources.clear();'), 'AtlasThreeRuntim
 assert.ok(solavisEngineSrc.includes('scene.environment = null;'), 'SolavisEngine IBL clears scene.environment');
 assert.ok(atlasRuntime.includes('this.sun.shadow.map.dispose();'), 'AtlasThreeRuntime disposes sun shadow map');
 assert.ok(atlasRuntime.includes('this.solavisEngine.dispose({ forceContextLoss: true });') && solavisEngineSrc.includes('this.renderer.forceContextLoss();'), 'AtlasThreeRuntime calls forceContextLoss() via SolavisEngine');
-assert.ok(atlasRuntime.includes('this.multiMap.releaseSceneResources();'), 'AtlasThreeRuntime uses releaseSceneResources() on mode switch');
+assert.match(atlasRuntime, /(?:this|ctx)\.multiMap\.releaseSceneResources\(\);/, 'AtlasThreeRuntime uses releaseSceneResources() on mode switch');
 
 // 2. AtlasThreeWorldTerrain + MultiMap
 const worldTerrain = (read('src/infrastructure/world/atlas-three/atlas-three-world-terrain.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-world-terrain-geometry.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-world-terrain-sync.ts') + '\n' + read('src/infrastructure/world/atlas-three/atlas-three-world-terrain-lifecycle.ts'));

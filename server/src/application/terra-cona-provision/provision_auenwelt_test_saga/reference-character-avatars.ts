@@ -114,6 +114,7 @@ export interface ReferenceCharacterAppearance {
         readonly top?: string;
         readonly outerwear?: string;
         readonly gloves?: string;
+        readonly belt?: string;
         readonly bottom?: string;
         readonly boots?: string;
       };
@@ -128,7 +129,7 @@ const MIRA_KELISAN_APPEARANCE: ReferenceCharacterAppearance = {
   hair_style: 'mira-hair',
   hair_color: '#C88A52',
   skin_tone: '#E0AF92',
-  clothing: 'mira-coat',
+  clothing: 'none',
   gender_reading: 'feminine-read',
   avatar: {
     schema_version: 1,
@@ -146,7 +147,7 @@ const MIRA_KELISAN_APPEARANCE: ReferenceCharacterAppearance = {
       head: 'default',
       ears: 'elf-long',
       hair: 'mira-hair',
-      clothing: 'mira-coat',
+      clothing: 'none',
       accessory: 'none',
     },
     colors: { hair: '#C88A52', skin: '#E0AF92', eyes: '#5B3A24' },
@@ -155,7 +156,7 @@ const MIRA_KELISAN_APPEARANCE: ReferenceCharacterAppearance = {
     morph: {
       contractVersion: 'SagaTreeAvatarMorphV1',
       body: {
-        build: -0.06,
+        build: -0.18,
         muscularity: 0.18,
         muscleDefinition: 0.28,
         absDefinition: 0.36,
@@ -208,7 +209,8 @@ const MIRA_KELISAN_APPEARANCE: ReferenceCharacterAppearance = {
       wardrobe: {
         top: 'mira-corset-top',
         outerwear: 'mira-petrol-coat',
-        bottom: 'mira-trousers',
+        belt: 'mira-belt',
+        bottom: 'mira-trousers-beltless',
         boots: 'mira-boots',
       },
     },
@@ -222,7 +224,7 @@ const OREN_VANDARK_APPEARANCE: ReferenceCharacterAppearance = {
   hair_style: 'oren-hair',
   hair_color: '#2A1F1A',
   skin_tone: '#DEA98B',
-  clothing: 'oren-brigandine',
+  clothing: 'none',
   gender_reading: 'masculine-read',
   avatar: {
     schema_version: 1,
@@ -240,7 +242,7 @@ const OREN_VANDARK_APPEARANCE: ReferenceCharacterAppearance = {
       head: 'default',
       ears: 'none',
       hair: 'oren-hair',
-      clothing: 'oren-brigandine',
+      clothing: 'none',
       accessory: 'none',
     },
     colors: { hair: '#2A1F1A', skin: '#DEA98B', eyes: '#5A3B26' },
@@ -250,13 +252,13 @@ const OREN_VANDARK_APPEARANCE: ReferenceCharacterAppearance = {
       contractVersion: 'SagaTreeAvatarMorphV1',
       body: {
         build: 0.06,
-        muscularity: 0.36,
-        muscleDefinition: 0.62,
-        chestMuscle: 0.42,
-        absDefinition: 0.78,
-        shoulderMuscle: 0.52,
-        upperArmMuscle: 0.48,
-        thighMuscle: 0.42,
+        muscularity: 0.3,
+        muscleDefinition: 0.56,
+        chestMuscle: 0.32,
+        absDefinition: 0.62,
+        shoulderMuscle: 0.38,
+        upperArmMuscle: 0.36,
+        thighMuscle: 0.34,
       },
       face: {
         browHeight: -0.16,
@@ -298,6 +300,7 @@ const OREN_VANDARK_APPEARANCE: ReferenceCharacterAppearance = {
       },
       skinLayers: [],
       wardrobe: {
+        top: 'oren-shirt',
         outerwear: 'oren-brigandine',
         gloves: 'oren-gloves',
         bottom: 'oren-trousers',
@@ -314,7 +317,7 @@ const BRENNA_STEELSONG_APPEARANCE: ReferenceCharacterAppearance = {
   hair_style: 'brenna-hair',
   hair_color: '#261C18',
   skin_tone: '#E8AB8B',
-  clothing: 'brenna-cuirass',
+  clothing: 'none',
   gender_reading: 'feminine-read',
   avatar: {
     schema_version: 1,
@@ -332,7 +335,7 @@ const BRENNA_STEELSONG_APPEARANCE: ReferenceCharacterAppearance = {
       head: 'default',
       ears: 'none',
       hair: 'brenna-hair',
-      clothing: 'brenna-cuirass',
+      clothing: 'none',
       accessory: 'none',
     },
     colors: { hair: '#261C18', skin: '#E8AB8B', eyes: '#536C47' },
@@ -341,14 +344,14 @@ const BRENNA_STEELSONG_APPEARANCE: ReferenceCharacterAppearance = {
     morph: {
       contractVersion: 'SagaTreeAvatarMorphV1',
       body: {
-        build: 0.34,
-        muscularity: 0.44,
-        muscleDefinition: 0.52,
-        shoulderWidth: 0.28,
-        chestMuscle: 0.32,
-        absDefinition: 0.34,
-        upperArmMuscle: 0.42,
-        forearmMuscle: 0.48,
+        build: 0.24,
+        muscularity: 0.32,
+        muscleDefinition: 0.48,
+        shoulderWidth: 0.2,
+        chestMuscle: 0.24,
+        absDefinition: 0.28,
+        upperArmMuscle: 0.34,
+        forearmMuscle: 0.38,
       },
       face: {
         browHeight: -0.1,
@@ -428,7 +431,7 @@ const SELINO_DRAE_APPEARANCE: ReferenceCharacterAppearance = {
   hair_style: 'selino-hair',
   hair_color: '#261E20',
   skin_tone: '#92915B',
-  clothing: 'selino-diplomat',
+  clothing: 'none',
   gender_reading: 'masculine-read',
   avatar: {
     schema_version: 1,
@@ -446,7 +449,7 @@ const SELINO_DRAE_APPEARANCE: ReferenceCharacterAppearance = {
       head: 'default',
       ears: 'orc-pointed',
       hair: 'selino-hair',
-      clothing: 'selino-diplomat',
+      clothing: 'none',
       accessory: 'none',
     },
     colors: { hair: '#261E20', skin: '#92915B', eyes: '#BB802E' },
@@ -455,14 +458,14 @@ const SELINO_DRAE_APPEARANCE: ReferenceCharacterAppearance = {
     morph: {
       contractVersion: 'SagaTreeAvatarMorphV1',
       body: {
-        build: 0.28,
-        muscularity: 0.48,
-        muscleDefinition: 0.5,
-        shoulderWidth: 0.34,
-        chestMuscle: 0.28,
-        absDefinition: 0.38,
-        upperArmMuscle: 0.44,
-        backMuscle: 0.4,
+        build: 0.2,
+        muscularity: 0.34,
+        muscleDefinition: 0.46,
+        shoulderWidth: 0.24,
+        chestMuscle: 0.22,
+        absDefinition: 0.28,
+        upperArmMuscle: 0.32,
+        backMuscle: 0.26,
       },
       face: {
         browHeight: -0.22,
@@ -505,6 +508,7 @@ const SELINO_DRAE_APPEARANCE: ReferenceCharacterAppearance = {
       wardrobe: {
         top: 'selino-tunic',
         outerwear: 'selino-coat',
+        belt: 'selino-sash',
         bottom: 'selino-trousers',
         boots: 'selino-boots',
       },
@@ -556,24 +560,29 @@ const LEGACY_SLICE_SHA256: Readonly<Record<string, readonly string[]>> = Object.
     '42667bd122b64b8933fd95785c3b71ba7b3202744f40946a5f905b6e68754720', // Slice 3
     '1949057a92387d7cb7fb7d8fa3d4a7ba4cdc5a024338227fe9761b2e8cc7d9b7', // Slice 4 (CC-09B)
     '61609ededdb85288bfd134b368c8f70b016248480102116db7f96cb1b8728dda', // Slice 5 (CC-10A)
+    'd6ce36340823512869b8ed97feffe9b12faa9f33f002b100334c327d203f0757', // Slice 6 (CC-11 S1/S2)
+    '3aaa0d6036e4daeeeb0b159786edc5c9374ab2913afba921d8746b433f4a6a65', // Slice 7 (CC-11 S3)
   ]),
   'tc-ch-oren-vandark': Object.freeze([
     '427d0150736b3d326f58ebb51f3103172e7edd78da5a266b5fe932cb5a6685e8', // Slice 2
     '3c4fd18a29f5be1b9b9665a627c11e5ea34531c41d29f6f4ddbfe0f2e9364627', // Slice 3
     'fd33b1f74a2b93fe041d0f29ba73ad9fdce88095e8a37eacc23273cd8f0980b4', // Slice 4 (CC-09B)
     '71dfc384930da641493d997a5cb5e3e90f87fae05464011a610293c83f2a95b7', // Slice 5 (CC-10A)
+    '20adec3ba05c8b96069a7c9b591294a9e51924062e18a3c3af2b66f6ce82dd4d', // Slice 6 (CC-11 S1/S2)
   ]),
   'tc-ch-brenna-steelsong': Object.freeze([
     '500d3cf62423a1a30b58f64d06254ba330fcfdd96d5286a3a4ea9b0b781b57ca', // Slice 2
     '67c11f1e2fe08eed598002d5a615e6c5691c3e7c52da61e5b9f13bae2997939f', // Slice 3
     '37b619a81586ebb961c06a21bf3ba93fbcbc819d98bd94a9a4e4b5f97467309b', // Slice 4 (CC-09B)
     'e4724e198ea074176e9ee10a02494ea72fbe5d5f401c5bb417b653d341516d57', // Slice 5 (CC-10B)
+    'd177b7e81479edae13804d70e45525c70af393b1b2cc5100d3d1fe7c30561db9', // Slice 6 (CC-11 S1/S2)
   ]),
   'tc-ch-selino-drae': Object.freeze([
     '729ba099178a5fcea30cfd19c268c68735f80d360f2c8bb8c2ff4d3c4f1bcdef', // Slice 2
     '16da6c6eff36ca7fd0ea2f069f4d94625bf2c7578eb27f1c04b3b220405ed6ed', // Slice 3
     'e535d35e2095edc630310717bcfd8e5324f78352dc908e957f394307ba60be2c', // Slice 4 (CC-09B)
     '9e0b6c9638ac283a2e00eaa5c827f64d78760f140b2e5a4ed8623407fa90f4d2', // Slice 5 (CC-10B)
+    '13e3f06e09ab9d87046a7452e07748e1c890012b5b52b27c5f9872dab4658309', // Slice 6 (CC-11 S1/S2)
   ]),
 });
 

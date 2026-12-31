@@ -11,6 +11,7 @@ export const MODULAR_WARDROBE_SLOTS = [
   'top',
   'outerwear',
   'gloves',
+  'belt',
   'bottom',
   'boots',
 ] as const;
@@ -38,8 +39,11 @@ export const MODULAR_TUCK_MORPHS = {
 export type ModularWardrobeLabelKey =
   | 'editors.character.avatar.modularWardrobe.piece.miraCorsetTop'
   | 'editors.character.avatar.modularWardrobe.piece.miraPetrolCoat'
+  | 'editors.character.avatar.modularWardrobe.piece.miraBelt'
+  | 'editors.character.avatar.modularWardrobe.piece.miraTrousersBeltless'
   | 'editors.character.avatar.modularWardrobe.piece.miraTrousers'
   | 'editors.character.avatar.modularWardrobe.piece.miraBoots'
+  | 'editors.character.avatar.modularWardrobe.piece.orenShirt'
   | 'editors.character.avatar.modularWardrobe.piece.orenBrigandine'
   | 'editors.character.avatar.modularWardrobe.piece.orenGloves'
   | 'editors.character.avatar.modularWardrobe.piece.orenTrousers'
@@ -50,6 +54,7 @@ export type ModularWardrobeLabelKey =
   | 'editors.character.avatar.modularWardrobe.piece.brennaBoots'
   | 'editors.character.avatar.modularWardrobe.piece.selinoTunic'
   | 'editors.character.avatar.modularWardrobe.piece.selinoCoat'
+  | 'editors.character.avatar.modularWardrobe.piece.selinoSash'
   | 'editors.character.avatar.modularWardrobe.piece.selinoTrousers'
   | 'editors.character.avatar.modularWardrobe.piece.selinoBoots';
 
@@ -157,6 +162,30 @@ export const MODULAR_WARDROBE_PIECES: readonly ModularWardrobePieceMeta[] = [
     labelKey: 'editors.character.avatar.modularWardrobe.piece.selinoBoots',
     heroOwner: 'selino-drae',
   },
+  {
+    id: 'mira-belt',
+    slot: 'belt',
+    labelKey: 'editors.character.avatar.modularWardrobe.piece.miraBelt',
+    heroOwner: 'mira-kelisan',
+  },
+  {
+    id: 'mira-trousers-beltless',
+    slot: 'bottom',
+    labelKey: 'editors.character.avatar.modularWardrobe.piece.miraTrousersBeltless',
+    heroOwner: 'mira-kelisan',
+  },
+  {
+    id: 'oren-shirt',
+    slot: 'top',
+    labelKey: 'editors.character.avatar.modularWardrobe.piece.orenShirt',
+    heroOwner: 'oren-vandark',
+  },
+  {
+    id: 'selino-sash',
+    slot: 'belt',
+    labelKey: 'editors.character.avatar.modularWardrobe.piece.selinoSash',
+    heroOwner: 'selino-drae',
+  },
 ] as const;
 
 const PIECE_BY_ID = new Map<string, ModularWardrobePieceMeta>(
@@ -167,6 +196,7 @@ export const MODULAR_WARDROBE_PIECE_IDS: Readonly<Record<ModularWardrobeSlot, re
   top: MODULAR_WARDROBE_PIECES.filter((p) => p.slot === 'top').map((p) => p.id),
   outerwear: MODULAR_WARDROBE_PIECES.filter((p) => p.slot === 'outerwear').map((p) => p.id),
   gloves: MODULAR_WARDROBE_PIECES.filter((p) => p.slot === 'gloves').map((p) => p.id),
+  belt: MODULAR_WARDROBE_PIECES.filter((p) => p.slot === 'belt').map((p) => p.id),
   bottom: MODULAR_WARDROBE_PIECES.filter((p) => p.slot === 'bottom').map((p) => p.id),
   boots: MODULAR_WARDROBE_PIECES.filter((p) => p.slot === 'boots').map((p) => p.id),
 };
@@ -175,6 +205,7 @@ export interface AvatarModularWardrobeV1 {
   top?: string | null;
   outerwear?: string | null;
   gloves?: string | null;
+  belt?: string | null;
   bottom?: string | null;
   boots?: string | null;
 }
@@ -237,7 +268,7 @@ export interface ResolvedModularTuckMorphs {
 /**
  * Resolve conditional tuck-in shape-key weights strictly from the currently visible modular slots:
  * - `sd_tuck_boots` active on `bottom` iff `boots` is equipped
- * - `sd_tuck_outerwear` active on `top` iff `outerwear` is equipped
+ * - `sd_tuck_outerwear` active on `top` and `belt` iff `outerwear` is equipped
  * - `sd_tuck_gloves` active on `outerwear` iff `gloves` is equipped
  */
 export function resolveModularWardrobeTuckMorphs(

@@ -153,11 +153,13 @@ import {
   type RealtimeFanoutMessage,
 } from '../realtime/index.ts';
 import { createRouteHandler, sendJson } from '../http/route-registry.ts';
+import { createHostErrorLogger, handleHttpServerFallbackError } from '../http/host-error-logger.ts';
 import {
   bootstrapHostPersistence,
   type HostDatabase,
 } from '../persistence/index.ts';
 import {
+  createAuthRateLimitStore,
   createCookieAuthProfile,
   wrapCookieAuthHandler,
   attachSessionWebSocket,
@@ -479,6 +481,9 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       acceptMutations: () => acceptingMutations,
       dataDirFingerprint,
       authEnabled: Boolean(config.auth),
+      defaultPort: config.port,
+      bindHost: config.host,
+      trustedOrigins: config.auth?.trustedOrigins,
     });
     const health = createHealthUseCase(ops);
     const transport = createTransportUseCase({
@@ -619,6 +624,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       world,
     });
 
+    const errorLogger = createHostErrorLogger({ dataDir: config.dataDir });
     const handler = createRouteHandler({
       health,
       ops,
@@ -663,6 +669,8 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       rulesets,
       userProfile,
       lorekeeper,
+      rateLimitStore: createAuthRateLimitStore({ db }),
+      errorLogger,
     });
 
     return {
@@ -700,6 +708,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
             secret: config.auth.secret,
             trustedOrigins: config.auth.trustedOrigins,
             cookieSecure: config.auth.cookieSecure,
+            allowDemoPasswords: env.SAGATREE_ALLOW_DEMO_PASSWORDS === '1',
           });
           if (!created.ok) {
             throw new Error(created.error);
@@ -723,8 +732,8 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
         }
 
         server = createServer((req, res) => {
-          void Promise.resolve(handler(req, res)).catch(() => {
-            sendJson(res, 500, { error: 'internal-error' });
+          void Promise.resolve(handler(req, res)).catch((err) => {
+            handleHttpServerFallbackError(errorLogger, req, res, err, sendJson);
           });
         });
 

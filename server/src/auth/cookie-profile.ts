@@ -18,11 +18,22 @@ export type CookieAuthProfileConfig = {
   readonly trustedOrigins: readonly string[];
   /** When true, Set-Cookie uses Secure (required for HTTPS baseURL). */
   readonly cookieSecure: boolean;
+  /** DEV/E2E only: when explicitly true, lowers password floor from 12 to 4 chars. */
+  readonly allowDemoPasswords?: boolean;
 };
 
 export type HostBetterAuth = ReturnType<typeof betterAuth>;
 
 const MIN_SECRET_BYTES = 32;
+export const DEFAULT_MIN_PASSWORD_LENGTH = 12;
+export const DEMO_MIN_PASSWORD_LENGTH = 4;
+
+/** Enforces 12 chars regardless of NODE_ENV; only explicit demo flag lowers it. */
+export function resolveMinPasswordLength(env: NodeJS.ProcessEnv = process.env): number {
+  return env.SAGATREE_ALLOW_DEMO_PASSWORDS === '1'
+    ? DEMO_MIN_PASSWORD_LENGTH
+    : DEFAULT_MIN_PASSWORD_LENGTH;
+}
 
 export function assertCookieAuthSecret(secret: string): string | null {
   const trimmed = secret.trim();
@@ -81,16 +92,15 @@ export async function createCookieAuthProfile(
     baseURL: config.baseURL,
     secret: config.secret,
     trustedOrigins: [...config.trustedOrigins],
-    // DEV / explicit demo flag: accept documented `admin`/`player1` + `1234`.
-    // Production hosts keep a stronger floor unless SAGATREE_ALLOW_DEMO_PASSWORDS=1.
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: false,
       minPasswordLength:
-        process.env.NODE_ENV === 'production' &&
-        process.env.SAGATREE_ALLOW_DEMO_PASSWORDS !== '1'
-          ? 8
-          : 4,
+        config.allowDemoPasswords !== undefined
+          ? config.allowDemoPasswords
+            ? DEMO_MIN_PASSWORD_LENGTH
+            : DEFAULT_MIN_PASSWORD_LENGTH
+          : resolveMinPasswordLength(),
     },
     session: { cookieCache: { enabled: false } },
     advanced: {

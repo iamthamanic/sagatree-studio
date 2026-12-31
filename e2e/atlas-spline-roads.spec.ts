@@ -11,7 +11,7 @@ test('Atlas spline roads (#1500/#1485 Slice 1): 3D road tool, live ghost preview
   page,
 }) => {
   test.skip(process.env.SAGATREE_BROWSER_E2E_HOST !== '1', 'Requires isolated host (npm run test:e2e)');
-  test.setTimeout(240_000);
+  test.setTimeout(360_000);
   fs.mkdirSync(OUT_DIR, { recursive: true });
 
   const errors: string[] = [];

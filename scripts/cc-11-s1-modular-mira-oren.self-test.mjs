@@ -38,9 +38,8 @@ try {
     const src = fs.readFileSync(path.join(blenderDir, name), 'utf8');
     assert.doesNotMatch(src, /def\s+segment_meshy_hero\b/, `${name} must not define segment_meshy_hero`);
   }
-  const stub = fs.readFileSync(path.join(blenderDir, 'transfer_meshy_hero.py'), 'utf8');
-  assert.match(stub, /retired/i, 'transfer_meshy_hero.py must remain a retirement stub');
-  console.log('✓ Zero active segment_meshy_hero / RGB slicing in scripts/blender/');
+  assert.equal(fs.existsSync(path.join(blenderDir, 'transfer_meshy_hero.py')), false, 'retired transfer_meshy_hero.py removed in CC-11 S3');
+  console.log('✓ Zero active segment_meshy_hero / RGB slicing / transfer_meshy_hero.py in scripts/blender/');
 
   // 2. All 30 modular GLBs
   const MAX_BYTES = 2.5 * 1024 * 1024;
@@ -335,10 +334,23 @@ try {
   const miraCc10a = structuredClone(mira);
   delete miraCc10a.creator_style.wardrobe;
   miraCc10a.traits.hair = 'short';
+  miraCc10a.traits.clothing = 'mira-coat';
+  miraCc10a.morph.body.build = -0.06;
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-mira-kelisan', miraCc10a), true, 'CC-10A Mira backfill');
+  const miraS7 = structuredClone(mira);
+  miraS7.morph.body.build = -0.06;
+  assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-mira-kelisan', miraS7), true, 'CC-11 S3 (Slice-7) Mira backfill');
+  const miraS7Edited = structuredClone(miraS7);
+  miraS7Edited.colors.eyes = '#112233';
+  assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-mira-kelisan', miraS7Edited), false, 'mutated Slice-7 Mira must not backfill');
   const orenCc10a = structuredClone(oren);
   delete orenCc10a.creator_style.wardrobe;
   orenCc10a.traits.hair = 'buzz-undercut';
+  orenCc10a.traits.clothing = 'oren-brigandine';
+  orenCc10a.morph.body = {
+    build: 0.06, muscularity: 0.36, muscleDefinition: 0.62, chestMuscle: 0.42,
+    absDefinition: 0.78, shoulderMuscle: 0.52, upperArmMuscle: 0.48, thighMuscle: 0.42,
+  };
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-oren-vandark', orenCc10a), true, 'CC-10A Oren backfill');
   console.log('✓ Mira & Oren modular starter profiles & non-destructive CC-10A backfill verified');
 

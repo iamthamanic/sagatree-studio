@@ -55,6 +55,8 @@ export function resolveModularRenderOrder(layerKind: ModularAssetLayerKind): num
       return MODULAR_LAYER_PRIORITY.top;
     case 'modular-bottom':
       return MODULAR_LAYER_PRIORITY.bottom;
+    case 'modular-belt':
+      return MODULAR_LAYER_PRIORITY.belt;
     case 'modular-outerwear':
       return MODULAR_LAYER_PRIORITY.outerwear;
     case 'modular-gloves':
@@ -174,7 +176,7 @@ export function reconcileWardrobeVisibilityAndMasks(args: {
   for (const entry of activeModular) {
     const slot = slotFromModularSlotKey(entry.slotKey);
     if (slot === 'bottom') setMorphWeight(entry.root, 'sd_tuck_boots', tuck.sd_tuck_boots);
-    if (slot === 'top') setMorphWeight(entry.root, 'sd_tuck_outerwear', tuck.sd_tuck_outerwear);
+    if (slot === 'top' || slot === 'belt') setMorphWeight(entry.root, 'sd_tuck_outerwear', tuck.sd_tuck_outerwear);
     if (slot === 'outerwear') setMorphWeight(entry.root, 'sd_tuck_gloves', tuck.sd_tuck_gloves);
   }
 

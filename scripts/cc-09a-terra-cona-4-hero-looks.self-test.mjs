@@ -219,20 +219,24 @@ try {
   const selino = refMod.buildReferenceCharacterAppearance('tc-ch-selino-drae');
 
   assert.equal(mira.avatar.traits.hair, 'mira-hair');
-  assert.equal(mira.avatar.traits.clothing, 'mira-coat');
+  assert.equal(mira.avatar.traits.clothing, 'none');
   assert.equal(mira.avatar.creator_style.wardrobe.outerwear, 'mira-petrol-coat');
+  assert.equal(mira.avatar.creator_style.wardrobe.belt, 'mira-belt');
+  assert.equal(mira.avatar.creator_style.wardrobe.bottom, 'mira-trousers-beltless');
   assert.equal(oren.avatar.traits.hair, 'oren-hair');
-  assert.equal(oren.avatar.traits.clothing, 'oren-brigandine');
+  assert.equal(oren.avatar.traits.clothing, 'none');
+  assert.equal(oren.avatar.creator_style.wardrobe.top, 'oren-shirt');
   assert.equal(oren.avatar.creator_style.wardrobe.outerwear, 'oren-brigandine');
   assert.equal(brenna.avatar.traits.hair, 'brenna-hair');
-  assert.equal(brenna.avatar.traits.clothing, 'brenna-cuirass');
+  assert.equal(brenna.avatar.traits.clothing, 'none');
   assert.equal(brenna.avatar.creator_style.wardrobe.outerwear, 'brenna-chestplate');
   assert.equal(brenna.avatar.creator_style.hair.highlightColor, '#7E4FB0');
   assert.ok(brenna.avatar.creator_style.skinLayers.some((l) => l.kind === 'freckles' && l.enabled));
   assert.ok(brenna.avatar.creator_style.skinLayers.some((l) => l.kind === 'rune_tattoo' && l.patternId === 'dwarven-arms-neck' && l.enabled));
   assert.equal(selino.avatar.traits.hair, 'selino-hair');
-  assert.equal(selino.avatar.traits.clothing, 'selino-diplomat');
+  assert.equal(selino.avatar.traits.clothing, 'none');
   assert.equal(selino.avatar.creator_style.wardrobe.outerwear, 'selino-coat');
+  assert.equal(selino.avatar.creator_style.wardrobe.belt, 'selino-sash');
 
   // Current Slice-4 avatars must NOT match legacy Slice-2/3 signatures
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-brenna-steelsong', brenna.avatar), false);
@@ -254,6 +258,7 @@ try {
   };
   legacyMira.creator_style.hair.highlightColor = '#E3B078';
   legacyMira.creator_style.hair.highlightStrength = 0.22;
+  legacyMira.morph.body.build = -0.06;
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-mira-kelisan', legacyMira), true);
 
   const legacyOren = structuredClone(oren.avatar);
@@ -261,7 +266,10 @@ try {
   delete legacyOren.creator_style.wardrobe;
   legacyOren.traits.clothing = 'none';
   legacyOren.traits.hair = 'short';
-  legacyOren.morph.body.chestMuscle = 0.72;
+  legacyOren.morph.body = {
+    build: 0.06, muscularity: 0.36, muscleDefinition: 0.62, chestMuscle: 0.72,
+    absDefinition: 0.78, shoulderMuscle: 0.52, upperArmMuscle: 0.48, thighMuscle: 0.42,
+  };
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-oren-vandark', legacyOren), true);
 
   const legacyBrenna = structuredClone(brenna.avatar);
@@ -269,6 +277,10 @@ try {
   delete legacyBrenna.creator_style.wardrobe;
   legacyBrenna.traits.clothing = 'none';
   legacyBrenna.traits.hair = 'short';
+  legacyBrenna.morph.body = {
+    build: 0.34, muscularity: 0.44, muscleDefinition: 0.52, shoulderWidth: 0.28,
+    chestMuscle: 0.32, absDefinition: 0.34, upperArmMuscle: 0.42, forearmMuscle: 0.48,
+  };
   legacyBrenna.creator_style.hair.highlightStrength = 0.48;
   legacyBrenna.creator_style.skinLayers = legacyBrenna.creator_style.skinLayers.filter((l) => l.id === 'brenna-freckles');
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-brenna-steelsong', legacyBrenna), true);
@@ -278,7 +290,10 @@ try {
   delete legacySelino.creator_style.wardrobe;
   legacySelino.traits.clothing = 'none';
   legacySelino.traits.hair = 'short';
-  legacySelino.morph.body.chestMuscle = 0.48;
+  legacySelino.morph.body = {
+    build: 0.28, muscularity: 0.48, muscleDefinition: 0.5, shoulderWidth: 0.34,
+    chestMuscle: 0.48, absDefinition: 0.38, upperArmMuscle: 0.44, backMuscle: 0.4,
+  };
   legacySelino.morph.face.earPoint = 0.65;
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-selino-drae', legacySelino), true);
 

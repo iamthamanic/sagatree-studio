@@ -19,8 +19,7 @@ import type { NpcCreaturePorts } from '../../modules/npc-creature/index.ts';
 import type { WorldPorts } from '../../modules/world/index.ts';
 import type { SessionPorts } from '../../modules/session/index.ts';
 import {
-  consumeAibertoAskRateLimit,
-  createAibertoRateLimitStore,
+  consumeAibertoAskRateLimit, createAibertoRateLimitStore, hasActionChainBypassAttempt,
   loadRulebookHostApi,
   type AibertoRateLimitStore,
   type RulebookHostApi,
@@ -484,7 +483,7 @@ export function createAibertoToolsUseCases(deps: AibertoToolsDeps): AibertoTools
           toolId,
         };
       }
-      if (hasForbiddenKeyRecursive(input.args)) {
+      if (hasForbiddenKeyRecursive(input.args) || hasActionChainBypassAttempt(input.args)) {
         return {
           status: 'error',
           code: 'INVALID_ARGS',

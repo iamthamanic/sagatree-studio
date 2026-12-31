@@ -3,6 +3,8 @@
  * Location: src/app/world/atlas/city-blueprint/index.ts
  */
 export { AtlasCityBlueprintStage } from './AtlasCityBlueprintStage';
+export { CityBlueprint3dCanvas } from './CityBlueprint3dCanvas';
+export { CityBlueprint3dPanel } from './CityBlueprint3dPanel';
 export { CityBlueprintCanvas2d, type CityBlueprintSelectionHit } from './CityBlueprintCanvas2d';
 export { CityBlueprintModal, type CityBlueprintModalProps } from './CityBlueprintModal';
 export { CityBlueprintPanel } from './CityBlueprintPanel';

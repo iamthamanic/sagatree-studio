@@ -1,5 +1,5 @@
 /**
- * InventoryEquipmentPanel — eight equipment destinations with desktop paper-doll
+ * InventoryEquipmentPanel — 13 equipment destinations with desktop paper-doll
  * and mobile list. Domain fail-closed: only declared equipSlots (incl. feet).
  * Location: src/app/character/inventory/InventoryEquipmentPanel.tsx
  */
@@ -60,6 +60,7 @@ export interface InventoryEquipmentPanelProps {
   strength: number;
   onApplyResult: (next: InventoryState) => void;
   onRefuse: (reason: string) => void;
+  onOpenContainer?: (containerInstanceId: string) => void;
 }
 
 type PendingEquip = {
@@ -70,23 +71,11 @@ type PendingEquip = {
 
 const INSTANCE_DRAG_MIME = 'application/x-inventory-instance-id';
 
-/** Desktop paper-doll column order (anatomical, left / right of figure). */
-type SideAnchorSlot = Exclude<EquipmentSlot, 'feet' | 'head' | 'mainHand' | 'offHand'>;
+/** Desktop paper-doll column order (13 slots balanced around figure). */
+type SideAnchorSlot = Exclude<EquipmentSlot, 'feet' | 'head'>;
 
-const PAPER_DOLL_LEFT: readonly SideAnchorSlot[] = ['body', 'accessory1'];
-const PAPER_DOLL_RIGHT: readonly SideAnchorSlot[] = ['special', 'accessory2'];
-
-/**
- * Vertical anchors (% of paper-doll frame) for remaining side-column tiles.
- * head / feet / hands are pinned to the figure (above / below / beside).
- * Spezial sits on the right at body/armor height, above Nebenhand.
- */
-const SLOT_ANCHORS: Record<SideAnchorSlot, { side: 'left' | 'right'; top: string }> = {
-  body: { side: 'left', top: '14%' },
-  special: { side: 'right', top: '14%' },
-  accessory1: { side: 'left', top: '54%' },
-  accessory2: { side: 'right', top: '54%' },
-};
+const PAPER_DOLL_LEFT: readonly SideAnchorSlot[] = ['torsoInner', 'torsoOuter', 'hands', 'mainHand', 'belt', 'legs'];
+const PAPER_DOLL_RIGHT: readonly SideAnchorSlot[] = ['back', 'offHand', 'accessory1', 'accessory2', 'special'];
 
 function applyEquipResult(
   result: InventoryOperationResult,
@@ -121,6 +110,7 @@ type SlotTileProps = {
   onHover: (slot: EquipmentSlot | null) => void;
   onDropOnSlot: (event: DragEvent<HTMLElement>, slot: EquipmentSlot) => void;
   onUnequip: (slot: EquipmentSlot) => void;
+  onOpenContainer?: (containerInstanceId: string) => void;
 };
 
 /**
@@ -138,10 +128,15 @@ function EquipmentSlotTile({
   onHover,
   onDropOnSlot,
   onUnequip,
+  onOpenContainer,
 }: SlotTileProps) {
   const instanceId = state.equipment[slot] ?? null;
   const instance = instanceId ? state.instances[instanceId] : undefined;
   const definition = instance ? lookup(instance.definitionId) : undefined;
+  const isContainer = Boolean(instanceId && definition?.type === 'container');
+  const containerSlots = isContainer && instanceId ? (state.containers[instanceId] ?? []) : [];
+  const containerUsed = containerSlots.filter((id) => id !== null).length;
+  const containerCap = containerSlots.length;
   const twoHandedPair =
     instanceId !== null &&
     isTwoHandedHandPair(state, instanceId, lookup) &&
@@ -236,6 +231,14 @@ function EquipmentSlotTile({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              {isContainer && onOpenContainer && (
+                <DropdownMenuItem
+                  data-equipment-open-container={slot}
+                  onSelect={() => onOpenContainer(instanceId)}
+                >
+                  Öffnen ({containerUsed}/{containerCap})
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onSelect={() => onUnequip(slot)}>
                 Ablegen ins Inventar
               </DropdownMenuItem>
@@ -243,6 +246,23 @@ function EquipmentSlotTile({
           </DropdownMenu>
         )}
       </div>
+      {isContainer && instanceId && onOpenContainer && (
+        <button
+          type="button"
+          data-equipment-container-badge={slot}
+          aria-label={`${EQUIPMENT_SLOT_LABELS[slot]} öffnen (${containerUsed}/${containerCap})`}
+          title={`${EQUIPMENT_SLOT_LABELS[slot]} öffnen (${containerUsed}/${containerCap})`}
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpenContainer(instanceId);
+          }}
+        >
+          <span className="rounded border border-primary/50 bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-foreground hover:bg-primary/25">
+            {containerUsed}/{containerCap}
+          </span>
+        </button>
+      )}
       <div className="flex w-[3.75rem] items-center justify-center gap-0.5">
         <p
           className={[
@@ -288,23 +308,21 @@ function SlotColumn({
   renderSlot: (slot: EquipmentSlot) => ReactNode;
 }) {
   return (
-    <div className="relative min-h-0 min-w-0 self-stretch">
-      {slots.map((slot) => {
-        const anchor = SLOT_ANCHORS[slot];
-        return (
-          <div
-            key={slot}
-            className={[
-              'absolute w-[3.75rem]',
-              side === 'left' ? 'right-0' : 'left-0',
-            ].join(' ')}
-            style={{ top: anchor.top }}
-            data-equipment-slot-anchor={slot}
-          >
-            {renderSlot(slot)}
-          </div>
-        );
-      })}
+    <div
+      className={[
+        'flex min-h-0 min-w-0 flex-col justify-between gap-2 py-1 self-stretch',
+        side === 'left' ? 'items-end' : 'items-start',
+      ].join(' ')}
+    >
+      {slots.map((slot) => (
+        <div
+          key={slot}
+          className="w-[3.75rem]"
+          data-equipment-slot-anchor={slot}
+        >
+          {renderSlot(slot)}
+        </div>
+      ))}
     </div>
   );
 }
@@ -315,6 +333,7 @@ export function InventoryEquipmentPanel({
   strength,
   onApplyResult,
   onRefuse,
+  onOpenContainer,
 }: InventoryEquipmentPanelProps) {
   const [pendingEquip, setPendingEquip] = useState<PendingEquip | null>(null);
   const [dragOverSlot, setDragOverSlot] = useState<EquipmentSlot | null>(null);
@@ -437,6 +456,7 @@ export function InventoryEquipmentPanel({
       onHover={setHoverSlot}
       onDropOnSlot={handleDropOnSlot}
       onUnequip={handleUnequip}
+      onOpenContainer={onOpenContainer}
     />
   );
 
@@ -456,7 +476,7 @@ export function InventoryEquipmentPanel({
         role="list"
         aria-label="Ausrüstung am Körper"
       >
-        <div className="relative grid min-h-[20rem] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-x-2 pt-12 pb-12 lg:min-h-0 lg:flex-1">
+        <div className="relative grid min-h-[20rem] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-x-2 pt-12 pb-12">
           <SlotColumn
             slots={PAPER_DOLL_LEFT}
             side="left"
@@ -465,7 +485,7 @@ export function InventoryEquipmentPanel({
           <div className="relative flex justify-center self-stretch py-1">
             {/* Exact PNG aspect (460×1455) so hotspot % align with body parts */}
             <div
-              className="relative z-[1] h-[18rem]"
+              className="relative z-[1] h-[21rem] self-center"
               style={{ aspectRatio: '460 / 1455' }}
               data-equipment-paper-doll-frame="true"
             >
@@ -485,19 +505,6 @@ export function InventoryEquipmentPanel({
                 onDragOverSlot={setDragOverSlot}
                 onDropOnSlot={handleDropOnSlot}
               />
-              {/* Haupthand / Nebenhand — neben den Händen */}
-              <div
-                className="absolute top-[46%] right-full z-[3] mr-1 -translate-y-1/2"
-                data-equipment-slot-anchor="mainHand"
-              >
-                {renderSlot('mainHand')}
-              </div>
-              <div
-                className="absolute top-[46%] left-full z-[3] ml-1 -translate-y-1/2"
-                data-equipment-slot-anchor="offHand"
-              >
-                {renderSlot('offHand')}
-              </div>
               {/* Füße-Kachel mittig unter den Stiefeln */}
               <div
                 className="absolute left-1/2 top-[100%] z-[3] mt-1 -translate-x-1/2"

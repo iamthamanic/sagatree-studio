@@ -22,17 +22,18 @@ const HOTSPOTS: ReadonlyArray<{
   radius: string;
   z: number;
 }> = [
-  { id: 'body', slot: 'body', top: '16%', left: '36%', width: '28%', height: '18%', radius: '42% / 30%', z: 1 },
-  // Spezial — Markierung als Gürtel rund um die Hüfte (Kachel bleibt rechts oben)
-  { id: 'special', slot: 'special', top: '35%', left: '30%', width: '40%', height: '6%', radius: '9999px', z: 3 },
+  { id: 'torsoOuter', slot: 'torsoOuter', top: '16%', left: '34%', width: '32%', height: '18%', radius: '40% / 28%', z: 1 },
+  { id: 'torsoInner', slot: 'torsoInner', top: '19%', left: '39%', width: '22%', height: '12%', radius: '38%', z: 2 },
+  { id: 'back', slot: 'back', top: '15%', left: '25%', width: '12%', height: '16%', radius: '0.5rem', z: 2 },
+  { id: 'belt', slot: 'belt', top: '35%', left: '30%', width: '40%', height: '5.5%', radius: '9999px', z: 3 },
+  { id: 'legs', slot: 'legs', top: '42%', left: '31%', width: '38%', height: '38%', radius: '0.75rem', z: 1 },
   { id: 'head', slot: 'head', top: '2%', left: '37%', width: '26%', height: '10%', radius: '50%', z: 5 },
-  // Handgelenke — knapp über den Händen (äußere Armenden)
-  { id: 'accessory1', slot: 'accessory1', top: '39.5%', left: '4%', width: '12%', height: '3.5%', radius: '9999px', z: 7 },
+  { id: 'accessory1', slot: 'accessory1', top: '13%', left: '42%', width: '16%', height: '4%', radius: '9999px', z: 6 },
+  { id: 'special', slot: 'special', top: '33%', left: '4%', width: '13%', height: '5.5%', radius: '9999px', z: 7 },
   { id: 'accessory2', slot: 'accessory2', top: '39.5%', left: '84%', width: '12%', height: '3.5%', radius: '9999px', z: 7 },
-  // Hände — PNG-Tinte der Handflächen (~3–16% / ~84–97%), nicht Hüfte
+  { id: 'hands', slot: 'hands', top: '39%', left: '4%', width: '13%', height: '4%', radius: '0.55rem', z: 7 },
   { id: 'mainHand', slot: 'mainHand', top: '43.5%', left: '3%', width: '13%', height: '7.5%', radius: '0.55rem', z: 6 },
   { id: 'offHand', slot: 'offHand', top: '43.5%', left: '84%', width: '13%', height: '7.5%', radius: '0.55rem', z: 6 },
-  // Beide Stiefel (PNG: weit außen, nicht in der Mitte)
   { id: 'feet-left', slot: 'feet', top: '85%', left: '8%', width: '22%', height: '14%', radius: '0.45rem', z: 5 },
   { id: 'feet-right', slot: 'feet', top: '85%', left: '70%', width: '22%', height: '14%', radius: '0.45rem', z: 5 },
 ];

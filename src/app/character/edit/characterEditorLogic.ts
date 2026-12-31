@@ -228,7 +228,9 @@ export function resolveEquippedArmorOutfitIdFromInventory(
   inventoryV2: InventoryState | undefined,
   itemCatalogLookup: ItemDefinitionLookup | null,
 ): string | null {
-  const bodyInstanceId = inventoryV2?.equipment?.body;
+  const bodyInstanceId =
+    inventoryV2?.equipment?.torsoOuter ??
+    (inventoryV2?.equipment as Record<string, string | undefined> | undefined)?.body;
   if (!bodyInstanceId) return null;
   const inst = inventoryV2.instances?.[bodyInstanceId];
   if (!inst) return null;

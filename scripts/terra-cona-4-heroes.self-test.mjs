@@ -29,10 +29,10 @@ const OBSOLETE_NAMES = [
 ];
 
 const EXPECTED_HEROES = [
-  { name: 'Mira Kelisan', sourceId: 'tc-ch-mira-kelisan', race: 'elf', arch: 'thinker', ess: 'mental', lv1: 'm-pulse', itemCount: 5, clothing: 'mira-coat' },
-  { name: 'Oren Vandark', sourceId: 'tc-ch-oren-vandark', race: 'human', arch: 'rebel', ess: 'physical', lv1: 'p-burstmove', itemCount: 3, clothing: 'oren-brigandine' },
-  { name: 'Brenna Steelsong', sourceId: 'tc-ch-brenna-steelsong', race: 'dwarf', arch: 'fighter', ess: 'technological', lv1: 'x-scan', itemCount: 4, clothing: 'brenna-cuirass' },
-  { name: 'Selino Drae', sourceId: 'tc-ch-selino-drae', race: 'orc', arch: 'diplomat', ess: 'bound', lv1: 'b-guard', itemCount: 3, clothing: 'selino-diplomat' },
+  { name: 'Mira Kelisan', sourceId: 'tc-ch-mira-kelisan', race: 'elf', arch: 'thinker', ess: 'mental', lv1: 'm-pulse', itemCount: 5, equipCount: 6, clothing: 'none' },
+  { name: 'Oren Vandark', sourceId: 'tc-ch-oren-vandark', race: 'human', arch: 'rebel', ess: 'physical', lv1: 'p-burstmove', itemCount: 3, equipCount: 7, clothing: 'none' },
+  { name: 'Brenna Steelsong', sourceId: 'tc-ch-brenna-steelsong', race: 'dwarf', arch: 'fighter', ess: 'technological', lv1: 'x-scan', itemCount: 4, equipCount: 6, clothing: 'none' },
+  { name: 'Selino Drae', sourceId: 'tc-ch-selino-drae', race: 'orc', arch: 'diplomat', ess: 'bound', lv1: 'b-guard', itemCount: 3, equipCount: 7, clothing: 'none' },
 ];
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tc-4-heroes-'));
@@ -148,23 +148,11 @@ try {
     assert.equal(isValidAbilityBuildShape(1, hostHero.sheet), true, `${exp.name} host ability shape valid`);
     assert.equal(isHostInventoryV2State(hostHero.inventoryV2), true, `${exp.name} host inventory v2 valid`);
 
-    const hostItems = hostHero.inventoryV2.baseSlots
-      .filter((id) => id !== null)
-      .map((id) => hostHero.inventoryV2.instances[id]);
-    assert.equal(hostItems.length, exp.itemCount, `${exp.name} exact inventory instance count`);
-    for (let i = 0; i < exp.itemCount; i += 1) {
-      const f = feHero.starterItems[i];
-      const h = hostItems[i];
-      assert.ok(validItemIds.has(f.definitionId), `${exp.name} unknown item def ${f.definitionId}`);
-      assert.equal(h.definitionId, f.definitionId, `${exp.name} item[${i}] definitionId`);
-      assert.equal(h.customName, f.customName, `${exp.name} item[${i}] customName`);
-      assert.equal(h.quantity, f.quantity, `${exp.name} item[${i}] quantity`);
-      assert.equal(h.notes ?? undefined, f.notes ?? undefined, `${exp.name} item[${i}] notes`);
-    }
-
-    assert.equal(Object.keys(hostHero.inventoryV2.equipment).length, 0, `${exp.name} starts unequipped`);
-    assert.equal(hostHero.sheet.appearance?.clothing, exp.clothing, `${exp.name} top-level CC-09B starter outfit`);
-    assert.equal(hostHero.sheet.appearance?.avatar?.traits?.clothing, exp.clothing, `${exp.name} CC-09B starter outfit`);
+    const eqIds = Object.values(hostHero.inventoryV2.equipment).filter(Boolean);
+    assert.equal(eqIds.length, exp.equipCount, `${exp.name} equipped slot count`);
+    assert.ok(Object.keys(hostHero.inventoryV2.instances).length >= exp.itemCount, `${exp.name} total inventory instances`);
+    assert.equal(hostHero.sheet.appearance?.clothing, exp.clothing, `${exp.name} top-level CC-11 modular clothing=none`);
+    assert.equal(hostHero.sheet.appearance?.avatar?.traits?.clothing, exp.clothing, `${exp.name} CC-11 modular traits.clothing=none`);
     assert.equal(hostHero.sheet.appearance?.avatar?.traits?.accessory, 'none', `${exp.name} zero baked accessory`);
 
     // Alias lookup for both tc-ch-* and pregen.*

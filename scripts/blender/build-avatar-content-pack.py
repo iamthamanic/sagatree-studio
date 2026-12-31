@@ -57,7 +57,7 @@ rename_rig_to_vrm_and_add_eyes = _bma.rename_rig_to_vrm_and_add_eyes
 
 # CC-10A Policy: Procedural Python hero outfit/hair art builders (terra_cona_outfit_builder.py,
 # hair_card_builder.py, hair_strand_builder.py, bake_hair_card_atlas.py) are removed.
-# Hero outfits & hairstyles use Meshy/artist GLBs transferred via scripts/blender/transfer_meshy_hero.py.
+# Hero outfits & hairstyles use modular Meshy/artist GLBs fitted via scripts/blender/fit_modular_garment.py & fit_rigid_equipment.py.
 
 # Shape keys transferred onto skinned outfits so ALL 27 body morphs + 6 species deform live (60 keys)
 OUTFIT_MORPH_KEYS: Tuple[str, ...] = (
@@ -2051,10 +2051,10 @@ def build_for_variant(
     head_ctx = build_head_kdtree(human, lm)
     head_preset_keys = collect_head_preset_morph_keys(human)
 
-    # CC-10A: procedural scalp-cap rebuild retired (use transfer_meshy_hero.py for hero hair).
+    # CC-11: procedural scalp-cap rebuild retired (use fit_modular_garment.py for modular hero assets).
     if export_scalp_caps_dir is not None:
         raise SystemExit(
-            "--export-scalp-caps-only was retired in CC-10A; hero hair now uses transfer_meshy_hero.py."
+            "--export-scalp-caps-only was retired; hero hair uses modular artist/Meshy GLBs."
         )
 
     def fit_mhclo(rel_path: str, asset_type: str) -> Tuple[bpy.types.Object, Dict[str, str]]:
@@ -2088,7 +2088,7 @@ def build_for_variant(
                 if only_ids is not None and oid not in only_ids:
                     continue
                 if spec.get("terra_cona_procedural"):
-                    print(f"  [skip] {oid}/{variant}: procedural Terra Cona outfit retired in CC-10A (use scripts/blender/transfer_meshy_hero.py)")
+                    print(f"  [skip] {oid}/{variant}: procedural Terra Cona outfit retired (use scripts/blender/fit_modular_garment.py)")
                     continue
                 mhclos = spec.get(f"mhclo_{variant}", spec["mhclo"])
                 parts: List[bpy.types.Object] = []
@@ -2171,7 +2171,7 @@ def build_for_variant(
                 and strand_tex is not None
             )
             if use_hair_cards or use_sculpt_proto:
-                print(f"  [skip] hair/{hid}/{variant}: procedural hair builder retired in CC-10A (use scripts/blender/transfer_meshy_hero.py)")
+                print(f"  [skip] hair/{hid}/{variant}: procedural hair builder retired (use modular artist/Meshy hair GLBs)")
                 continue
             else:
                 mrel = spec["mhclo"]
@@ -2239,7 +2239,7 @@ def build_for_variant(
                 and strand_tex is not None
             )
             if use_beard_cards or use_sculpt_proto:
-                print(f"  [skip] beard/{bid}/{variant}: procedural beard builder retired in CC-10A (use scripts/blender/transfer_meshy_hero.py)")
+                print(f"  [skip] beard/{bid}/{variant}: procedural beard builder retired (use modular artist/Meshy beard GLBs)")
                 continue
             else:
                 mrel = spec["mhclo"]

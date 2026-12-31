@@ -2,6 +2,9 @@
  * character/avatar domain — public API for SagaTree avatar core contracts.
  * Location: src/domains/character/avatar/index.ts
  */
+export { resolveEffectiveBodyMorphWeights } from './body-morph-balance';
+export { INVENTORY_AVATAR_BRIDGE_CONTRACT_VERSION, RIGID_EQUIPMENT_TRANSFORMS, normalizeHiddenEquipmentSlots,
+  projectInventoryToModularWardrobe, projectInventoryToRigidVisuals, resolveBuiltinEquipmentGlbUrl, syncWardrobeFromEquipmentDiff } from './inventory-avatar-bridge';
 export type {
   AvatarCoreStatus,
   AvatarTraitFormat,
@@ -912,12 +915,14 @@ export {
 export {
   DEFAULT_TEMPLATE_BASIC_OUTFIT_IDS,
   SPECIES_TEMPLATE_INGRESS_CONTRACT_VERSION,
+  applyAlienBodyFamilyOverride,
   applySpeciesTemplateIngress,
   assertTemplateCreatorFlowInvariants,
   listTemplateCreatorPickerItems,
   parseSpeciesTemplatePersistenceId,
   projectTemplateBasicOutfitVisuals,
   speciesTemplatePersistenceId,
+  type AlienBodyFamilyOverrideResultV1,
   type SpeciesTemplateEditorSeedV1,
 } from './species-template-ingress-v1';
 export {

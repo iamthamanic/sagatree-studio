@@ -75,7 +75,7 @@ export function SpeciesCarousel({ selectedRace, onSelect, labelledBy = 'species-
   });
 
   return (
-    <div className="relative px-0 py-2 md:py-4" role="radiogroup" aria-labelledby={labelledBy}>
+    <div className="relative px-0 py-2 md:py-4" role="radiogroup" aria-labelledby={labelledBy} data-species-carousel="true">
       <style>{`
         ${carouselCss}
         .species-banner-flag-wrap {
@@ -142,6 +142,7 @@ export function SpeciesCarousel({ selectedRace, onSelect, labelledBy = 'species-
                 <div className={getCardClassName()}>
                     <Card
                       role="radio"
+                      data-species-option={option.value}
                       aria-label={speciesLabel(option.value, option.label)}
                       aria-checked={isSelected && isCenter}
                       tabIndex={isCenter ? 0 : -1}
@@ -228,6 +229,7 @@ export function SpeciesCarousel({ selectedRace, onSelect, labelledBy = 'species-
             <button
               key={option.value}
               type="button"
+              data-species-dot={option.value}
               className={getDotClassName(index)}
               onClick={() => handleCardClick(index)}
               aria-label={t('editors.character.species.show', { label: speciesLabel(option.value, option.label) })}

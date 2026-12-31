@@ -201,17 +201,12 @@ try {
     assert(row.level === 1, `${row.name} starts at level 1`);
     assert(row.inventory_schema_version === 2, `${row.name} inventory_schema_version=2`);
     assert(sheet.sagatreeProfile?.abilityCatalogVersion === 'v0.1-playtest', `${row.name} ability catalog v0.1`);
-    const expectedClothing = new Map([
-      ['Mira Kelisan', 'mira-coat'],
-      ['Oren Vandark', 'oren-brigandine'],
-      ['Brenna Steelsong', 'brenna-cuirass'],
-      ['Selino Drae', 'selino-diplomat'],
-    ]).get(row.name);
-    assert(sheet.appearance?.clothing === expectedClothing, `${row.name} top-level CC-09B starter outfit`);
-    assert(sheet.appearance?.avatar?.traits?.clothing === expectedClothing, `${row.name} CC-09B starter outfit`);
+    assert(sheet.appearance?.clothing === 'none', `${row.name} top-level clothing=none (CC-11 modular)`);
+    assert(sheet.appearance?.avatar?.traits?.clothing === 'none', `${row.name} traits.clothing=none (CC-11 modular)`);
     assert(sheet.appearance?.avatar?.traits?.accessory === 'none', `${row.name} zero baked accessories`);
     const inv = JSON.parse(row.inventory_json);
     assert(inv.schemaVersion === 1 && Object.keys(inv.instances).length >= 3, `${row.name} separate starter items`);
+    assert(Object.keys(inv.equipment).length >= 6, `${row.name} genuinely equipped in 13-slot inventory_v2`);
     if (row.name === 'Mira Kelisan') {
       assert(sheet.race === 'elf', 'Mira Kelisan race elf');
       assert(sheet.appearance?.gender_reading === 'feminine-read', 'Mira Kelisan feminine-read');
@@ -277,6 +272,10 @@ try {
   brennaSlice3.appearance.clothing = 'none';
   brennaSlice3.appearance.avatar.traits.clothing = 'none';
   brennaSlice3.appearance.avatar.traits.hair = 'dwarf-braids';
+  brennaSlice3.appearance.avatar.morph.body = {
+    build: 0.34, muscularity: 0.44, muscleDefinition: 0.52, shoulderWidth: 0.28,
+    chestMuscle: 0.32, absDefinition: 0.34, upperArmMuscle: 0.42, forearmMuscle: 0.48,
+  };
   delete brennaSlice3.appearance.avatar.creator_style.heroFacePresetId;
   delete brennaSlice3.appearance.avatar.creator_style.wardrobe;
   db.prepare(`UPDATE characters SET sheet_json = ? WHERE id = ?`).run(JSON.stringify(brennaSlice3), brennaRow.id);
@@ -292,14 +291,225 @@ try {
   const brennaAfter = JSON.parse(db.prepare(`SELECT sheet_json FROM characters WHERE id = ?`).get(brennaRow.id).sheet_json);
   const selinoAfter = JSON.parse(db.prepare(`SELECT sheet_json FROM characters WHERE id = ?`).get(selinoRow.id).sheet_json);
   assert(
-    brennaAfter.appearance?.clothing === 'brenna-cuirass' && brennaAfter.appearance?.avatar?.traits?.clothing === 'brenna-cuirass',
-    'Unmodified Slice-3 Brenna Steelsong upgrades to brenna-cuirass',
+    brennaAfter.appearance?.clothing === 'none' && brennaAfter.appearance?.avatar?.creator_style?.wardrobe?.outerwear === 'brenna-chestplate',
+    'Unmodified Slice-3 Brenna Steelsong upgrades to CC-11 modular wardrobe',
   );
   assert(
     selinoAfter.appearance?.avatar?.traits?.clothing === 'none' && selinoAfter.appearance?.avatar?.colors?.hair === '#112233',
     'User-edited Slice-3 Selino Drae is NOT overwritten on re-provision',
   );
   db.prepare(`UPDATE characters SET sheet_json = ? WHERE id = ?`).run(selinoRow.sheet_json, selinoRow.id);
+
+  // H2 negative tests: emptied inventory_v2 or edited starter item must NOT be overwritten on avatar backfill.
+  const miraEmptyInv = JSON.parse(miraRow.sheet_json);
+  delete miraEmptyInv.appearance;
+  miraEmptyInv.inventory_v2 = {
+    schemaVersion: 1,
+    instances: {},
+    containers: {},
+    equipment: {},
+    baseSlots: Array.from({ length: 20 }, () => null),
+    quickSlots: [null, null, null, null],
+    legacyOverflow: [],
+  };
+  const miraEmptyInvJson = JSON.stringify(miraEmptyInv.inventory_v2);
+  db.prepare(`UPDATE characters SET sheet_json = ?, inventory_json = ?, inventory_schema_version = 2 WHERE id = ?`).run(
+    JSON.stringify(miraEmptyInv),
+    miraEmptyInvJson,
+    miraRow.id,
+  );
+  const orenEditedInv = JSON.parse(orenRow.sheet_json);
+  delete orenEditedInv.appearance;
+  orenEditedInv.inventory_v2 = {
+    schemaVersion: 1,
+    instances: {
+      'oren-item-medkit': {
+        instanceId: 'oren-item-medkit',
+        definitionId: 'builtin.fantasy.healer-kit',
+        quantity: 2,
+        customName: 'Mein Medkit',
+      },
+    },
+    containers: {},
+    equipment: {},
+    baseSlots: ['oren-item-medkit', ...Array.from({ length: 19 }, () => null)],
+    quickSlots: [null, null, null, null],
+    legacyOverflow: [],
+  };
+  const orenEditedInvJson = JSON.stringify(orenEditedInv.inventory_v2);
+  db.prepare(`UPDATE characters SET sheet_json = ?, inventory_json = ?, inventory_schema_version = 2 WHERE id = ?`).run(
+    JSON.stringify(orenEditedInv),
+    orenEditedInvJson,
+    orenRow.id,
+  );
+  const reprovH2 = provision(O, { dryRun: false, fixtureDir });
+  assert(reprovH2.ok, `reprovision H2 negative check: ${reprovH2.ok ? '' : reprovH2.error}`);
+  const miraAfterH2 = db.prepare(`SELECT inventory_json FROM characters WHERE id = ?`).get(miraRow.id);
+  const orenAfterH2 = db.prepare(`SELECT inventory_json FROM characters WHERE id = ?`).get(orenRow.id);
+  assert(
+    Object.keys(JSON.parse(miraAfterH2.inventory_json).instances).length === 0,
+    'Emptied inventory_v2 on Mira MUST NOT be overwritten during avatar backfill',
+  );
+  assert(
+    JSON.parse(orenAfterH2.inventory_json).instances['oren-item-medkit']?.customName === 'Mein Medkit',
+    'Edited starter item on Oren MUST NOT be overwritten during avatar backfill',
+  );
+
+  // Positive Codex P2 test: unmodified pre-S3 Mira (exact 5 frozen builtin.fantasy.* items + empty equipment) upgrades to S3 13-slot gear.
+  const miraPreS3 = JSON.parse(miraRow.sheet_json);
+  delete miraPreS3.appearance;
+  miraPreS3.inventory_v2 = {
+    schemaVersion: 1,
+    instances: {
+      'mira-item-dagger': { instanceId: 'mira-item-dagger', definitionId: 'builtin.fantasy.dagger', quantity: 1, customName: 'Dolch' },
+      'mira-item-map': { instanceId: 'mira-item-map', definitionId: 'builtin.fantasy.map', quantity: 1, customName: 'Kartenrolle' },
+      'mira-item-pouch': { instanceId: 'mira-item-pouch', definitionId: 'builtin.fantasy.belt-pouch', quantity: 1, customName: 'Gürteltasche' },
+      'mira-item-nav': { instanceId: 'mira-item-nav', definitionId: 'builtin.fantasy.compass', quantity: 1, customName: 'Navigationsbesteck' },
+      'mira-item-focus': { instanceId: 'mira-item-focus', definitionId: 'builtin.fantasy.gemstone', quantity: 1, customName: 'Psi-Fokus' },
+    },
+    containers: {},
+    equipment: {},
+    baseSlots: ['mira-item-dagger', 'mira-item-map', 'mira-item-pouch', 'mira-item-nav', 'mira-item-focus', ...Array.from({ length: 15 }, () => null)],
+    quickSlots: [null, null, null, null],
+    legacyOverflow: [],
+  };
+  db.prepare(`UPDATE characters SET sheet_json = ?, inventory_json = ?, inventory_schema_version = 2 WHERE id = ?`).run(
+    JSON.stringify(miraPreS3),
+    JSON.stringify(miraPreS3.inventory_v2),
+    miraRow.id,
+  );
+  const reprovPreS3 = provision(O, { dryRun: false, fixtureDir });
+  assert(reprovPreS3.ok, `reprovision pre-S3 upgrade: ${reprovPreS3.ok ? '' : reprovPreS3.error}`);
+  const miraUpgraded = JSON.parse(db.prepare(`SELECT inventory_json FROM characters WHERE id = ?`).get(miraRow.id).inventory_json);
+  assert(
+    miraUpgraded.equipment?.torsoOuter === 'mira-eq-outer' && miraUpgraded.equipment?.mainHand === 'mira-item-dagger',
+    'Unmodified pre-S3 Mira MUST upgrade cleanly to S3 13-slot equipped inventory',
+  );
+
+  // Negative Codex P1 test: modified authoritative `inventory_json` column must NOT be overwritten even if sheet_json.inventory_v2 still holds pre-S3 items.
+  const miraDivergedCol = {
+    ...miraPreS3.inventory_v2,
+    instances: {
+      ...miraPreS3.inventory_v2.instances,
+      'mira-item-dagger': { ...miraPreS3.inventory_v2.instances['mira-item-dagger'], customName: 'Geänderter Dolch' },
+    },
+  };
+  db.prepare(`UPDATE characters SET sheet_json = ?, inventory_json = ?, inventory_schema_version = 2 WHERE id = ?`).run(
+    JSON.stringify(miraPreS3),
+    JSON.stringify(miraDivergedCol),
+    miraRow.id,
+  );
+  const reprovDiverged = provision(O, { dryRun: false, fixtureDir });
+  assert(reprovDiverged.ok, `reprovision diverged col check: ${reprovDiverged.ok ? '' : reprovDiverged.error}`);
+  const miraAfterDiverged = JSON.parse(db.prepare(`SELECT inventory_json FROM characters WHERE id = ?`).get(miraRow.id).inventory_json);
+  assert(
+    miraAfterDiverged.instances?.['mira-item-dagger']?.customName === 'Geänderter Dolch',
+    'Authoritative inventory_json edits MUST NOT be overwritten during pre-S3 backfill',
+  );
+
+  // Negative Codex P2 tests: customized instance `state` or assigned `quickSlots` MUST block pre-S3 overwrite.
+  const miraWithState = {
+    ...miraPreS3.inventory_v2,
+    instances: {
+      ...miraPreS3.inventory_v2.instances,
+      'mira-item-dagger': { ...miraPreS3.inventory_v2.instances['mira-item-dagger'], state: 'damaged' },
+    },
+  };
+  db.prepare(`UPDATE characters SET sheet_json = ?, inventory_json = ?, inventory_schema_version = 2 WHERE id = ?`).run(
+    JSON.stringify(miraPreS3),
+    JSON.stringify(miraWithState),
+    miraRow.id,
+  );
+  const reprovState = provision(O, { dryRun: false, fixtureDir });
+  assert(reprovState.ok, `reprovision state check: ${reprovState.ok ? '' : reprovState.error}`);
+  const miraAfterState = JSON.parse(db.prepare(`SELECT inventory_json FROM characters WHERE id = ?`).get(miraRow.id).inventory_json);
+  assert(
+    miraAfterState.instances?.['mira-item-dagger']?.state === 'damaged',
+    'Pre-S3 instance state customization MUST NOT be overwritten during backfill',
+  );
+
+  const miraWithQuick = {
+    ...miraPreS3.inventory_v2,
+    quickSlots: ['mira-item-dagger', null, null, null],
+  };
+  db.prepare(`UPDATE characters SET sheet_json = ?, inventory_json = ?, inventory_schema_version = 2 WHERE id = ?`).run(
+    JSON.stringify(miraPreS3),
+    JSON.stringify(miraWithQuick),
+    miraRow.id,
+  );
+  const reprovQuick = provision(O, { dryRun: false, fixtureDir });
+  assert(reprovQuick.ok, `reprovision quickSlots check: ${reprovQuick.ok ? '' : reprovQuick.error}`);
+  const miraAfterQuick = JSON.parse(db.prepare(`SELECT inventory_json FROM characters WHERE id = ?`).get(miraRow.id).inventory_json);
+  assert(
+    miraAfterQuick.quickSlots?.[0] === 'mira-item-dagger',
+    'Pre-S3 quickSlots assignment MUST NOT be overwritten during backfill',
+  );
+
+  // Positive + negative Codex P2 tests for Brenna's historical notes field
+  const brennaPreS3 = JSON.parse(brennaRow.sheet_json);
+  delete brennaPreS3.appearance;
+  brennaPreS3.inventory_v2 = {
+    schemaVersion: 1,
+    instances: {
+      'brenna-item-hammer': { instanceId: 'brenna-item-hammer', definitionId: 'builtin.fantasy.warhammer', quantity: 1, customName: 'Hammer' },
+      'brenna-item-tongs': { instanceId: 'brenna-item-tongs', definitionId: 'builtin.fantasy.craftsman-tools', quantity: 1, customName: 'Zange' },
+      'brenna-item-bracer': { instanceId: 'brenna-item-bracer', definitionId: 'builtin.fantasy.gemstone', quantity: 1, customName: 'Runen-Armschutz „Stimmgabel“', notes: 'Mit türkisem Kristall' },
+      'brenna-item-repair': { instanceId: 'brenna-item-repair', definitionId: 'builtin.fantasy.craftsman-tools', quantity: 1, customName: 'Reparaturset' },
+    },
+    containers: {},
+    equipment: {},
+    baseSlots: ['brenna-item-hammer', 'brenna-item-tongs', 'brenna-item-bracer', 'brenna-item-repair', ...Array.from({ length: 16 }, () => null)],
+    quickSlots: [null, null, null, null],
+    legacyOverflow: [],
+  };
+  db.prepare(`UPDATE characters SET sheet_json = ?, inventory_json = ?, inventory_schema_version = 2 WHERE id = ?`).run(
+    JSON.stringify(brennaPreS3),
+    JSON.stringify(brennaPreS3.inventory_v2),
+    brennaRow.id,
+  );
+  const reprovBrenna = provision(O, { dryRun: false, fixtureDir });
+  assert(reprovBrenna.ok, `reprovision Brenna pre-S3 upgrade: ${reprovBrenna.ok ? '' : reprovBrenna.error}`);
+  const brennaUpgraded = JSON.parse(db.prepare(`SELECT inventory_json FROM characters WHERE id = ?`).get(brennaRow.id).inventory_json);
+  assert(
+    brennaUpgraded.equipment?.special === 'brenna-item-bracer',
+    'Unmodified pre-S3 Brenna (with historical notes) MUST upgrade cleanly to S3 13-slot equipped inventory',
+  );
+
+  const brennaModifiedNotes = {
+    ...brennaPreS3.inventory_v2,
+    instances: {
+      ...brennaPreS3.inventory_v2.instances,
+      'brenna-item-bracer': { ...brennaPreS3.inventory_v2.instances['brenna-item-bracer'], notes: 'Eigene Notiz' },
+    },
+  };
+  db.prepare(`UPDATE characters SET sheet_json = ?, inventory_json = ?, inventory_schema_version = 2 WHERE id = ?`).run(
+    JSON.stringify(brennaPreS3),
+    JSON.stringify(brennaModifiedNotes),
+    brennaRow.id,
+  );
+  const reprovBrennaNotes = provision(O, { dryRun: false, fixtureDir });
+  assert(reprovBrennaNotes.ok, `reprovision Brenna modified notes: ${reprovBrennaNotes.ok ? '' : reprovBrennaNotes.error}`);
+  const brennaAfterNotes = JSON.parse(db.prepare(`SELECT inventory_json FROM characters WHERE id = ?`).get(brennaRow.id).inventory_json);
+  assert(
+    brennaAfterNotes.instances?.['brenna-item-bracer']?.notes === 'Eigene Notiz',
+    'Pre-S3 Brenna with modified notes MUST NOT be overwritten during backfill',
+  );
+  db.prepare(`UPDATE characters SET sheet_json = ?, inventory_json = ?, inventory_schema_version = 2 WHERE id = ?`).run(
+    brennaRow.sheet_json,
+    JSON.stringify(JSON.parse(brennaRow.sheet_json).inventory_v2),
+    brennaRow.id,
+  );
+
+  db.prepare(`UPDATE characters SET sheet_json = ?, inventory_json = ?, inventory_schema_version = 2 WHERE id = ?`).run(
+    miraRow.sheet_json,
+    JSON.stringify(JSON.parse(miraRow.sheet_json).inventory_v2),
+    miraRow.id,
+  );
+  db.prepare(`UPDATE characters SET sheet_json = ?, inventory_json = ?, inventory_schema_version = 2 WHERE id = ?`).run(
+    orenRow.sheet_json,
+    JSON.stringify(JSON.parse(orenRow.sheet_json).inventory_v2),
+    orenRow.id,
+  );
 
   // Verify safe obsolete-default cleanup NEVER removes user-created or user-edited legacy characters.
   db.prepare(

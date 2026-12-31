@@ -77,8 +77,8 @@ requireMatch(container, /from ['"].*domains\/character\/inventory-v2/, 'Containe
 section('3 · Panel-Verdrahtung');
 requireMatch(panel, /InventoryEquipmentPanel/, 'Panel rendert EquipmentPanel');
 requireMatch(panel, /InventoryContainerPanel/, 'Panel rendert ContainerPanel');
-requireMatch(panel, /lg:flex-row/, 'Layout flex-col lg:flex-row');
-requireMatch(panel, /lg:w-96/, 'Aside lg:w-96 for paper-doll');
+requireMatch(panel, /@\[760px\]\/controls:flex-row/, 'Layout flex-col @[760px]/controls:flex-row');
+requireMatch(panel, /@\[760px\]\/controls:w-96/, 'Aside @[760px]/controls:w-96 for paper-doll');
 requireMatch(panel, /openContainerInstanceId/, 'Container open state');
 rejectMatch(panel, /InventoryQuickSlotsBar/, 'Schnellzugriff-UI entfernt');
 rejectMatch(allNew, /Schnellzugriff zuweisen/, 'Kein Schnellzugriff-Menü');

@@ -3,7 +3,7 @@
   "license": "CC0-1.0 + Meshy-Generated-Commercial",
   "meshyCreditsUsed": 0,
   "count": 231,
-  "totalBytes": 196479428,
+  "totalBytes": 181813880,
   "assets": [
     {
       "id": "beard-braided",
@@ -932,7 +932,7 @@
       "variant": "feminine",
       "label": "Flechtzöpfe (Brenna)",
       "path": "/assets/avatars/traits/hair/brenna-hair/feminine.glb",
-      "bytes": 1472248,
+      "bytes": 1472272,
       "verts": 7844,
       "shapeKeys": 22,
       "hideRegions": [],
@@ -952,7 +952,7 @@
       "variant": "masculine",
       "label": "Flechtzöpfe (Brenna)",
       "path": "/assets/avatars/traits/hair/brenna-hair/masculine.glb",
-      "bytes": 1484876,
+      "bytes": 1484900,
       "verts": 7865,
       "shapeKeys": 22,
       "hideRegions": [],
@@ -972,7 +972,7 @@
       "variant": "neutral",
       "label": "Flechtzöpfe (Brenna)",
       "path": "/assets/avatars/traits/hair/brenna-hair/neutral.glb",
-      "bytes": 1478400,
+      "bytes": 1478424,
       "verts": 7869,
       "shapeKeys": 22,
       "hideRegions": [],
@@ -1313,8 +1313,8 @@
       "variant": "feminine",
       "label": "Kurzhaar (Mira)",
       "path": "/assets/avatars/traits/hair/mira-hair/feminine.glb",
-      "bytes": 1518736,
-      "verts": 7853,
+      "bytes": 1541020,
+      "verts": 7823,
       "shapeKeys": 22,
       "hideRegions": [],
       "sources": [
@@ -1333,8 +1333,8 @@
       "variant": "masculine",
       "label": "Kurzhaar (Mira)",
       "path": "/assets/avatars/traits/hair/mira-hair/masculine.glb",
-      "bytes": 1511164,
-      "verts": 7863,
+      "bytes": 1529068,
+      "verts": 7875,
       "shapeKeys": 22,
       "hideRegions": [],
       "sources": [
@@ -1353,8 +1353,8 @@
       "variant": "neutral",
       "label": "Kurzhaar (Mira)",
       "path": "/assets/avatars/traits/hair/mira-hair/neutral.glb",
-      "bytes": 1512604,
-      "verts": 7850,
+      "bytes": 1539128,
+      "verts": 7853,
       "shapeKeys": 22,
       "hideRegions": [],
       "sources": [
@@ -1427,8 +1427,8 @@
       "variant": "feminine",
       "label": "Fauxhawk (Oren)",
       "path": "/assets/avatars/traits/hair/oren-hair/feminine.glb",
-      "bytes": 1452364,
-      "verts": 7878,
+      "bytes": 1450764,
+      "verts": 7781,
       "shapeKeys": 22,
       "hideRegions": [],
       "sources": [
@@ -1447,9 +1447,9 @@
       "variant": "masculine",
       "label": "Fauxhawk (Oren)",
       "path": "/assets/avatars/traits/hair/oren-hair/masculine.glb",
-      "bytes": 1458840,
-      "verts": 7880,
-      "shapeKeys": 22,
+      "bytes": 1445356,
+      "verts": 7813,
+      "shapeKeys": 21,
       "hideRegions": [],
       "sources": [
         "meshy-7.5-modular-oren-hair"
@@ -1467,9 +1467,9 @@
       "variant": "neutral",
       "label": "Fauxhawk (Oren)",
       "path": "/assets/avatars/traits/hair/oren-hair/neutral.glb",
-      "bytes": 1465768,
-      "verts": 7927,
-      "shapeKeys": 22,
+      "bytes": 1444072,
+      "verts": 7787,
+      "shapeKeys": 21,
       "hideRegions": [],
       "sources": [
         "meshy-7.5-modular-oren-hair"
@@ -2324,6 +2324,126 @@
       "license": "CC0-1.0"
     },
     {
+      "id": "mira-belt",
+      "category": "modular-belt",
+      "variant": "feminine",
+      "label": "Leder-Gürtel (Mira)",
+      "path": "/assets/avatars/wearables/modular/belt/mira-belt/feminine.glb",
+      "bytes": 1143616,
+      "verts": 5501,
+      "shapeKeys": 28,
+      "hideRegions": [],
+      "sources": [
+        "meshy-7.5-modular-mira-belt"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "mira-belt",
+      "category": "modular-belt",
+      "variant": "masculine",
+      "label": "Leder-Gürtel (Mira)",
+      "path": "/assets/avatars/wearables/modular/belt/mira-belt/masculine.glb",
+      "bytes": 1151584,
+      "verts": 5588,
+      "shapeKeys": 29,
+      "hideRegions": [],
+      "sources": [
+        "meshy-7.5-modular-mira-belt"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "mira-belt",
+      "category": "modular-belt",
+      "variant": "neutral",
+      "label": "Leder-Gürtel (Mira)",
+      "path": "/assets/avatars/wearables/modular/belt/mira-belt/neutral.glb",
+      "bytes": 1148948,
+      "verts": 5566,
+      "shapeKeys": 28,
+      "hideRegions": [],
+      "sources": [
+        "meshy-7.5-modular-mira-belt"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "selino-sash",
+      "category": "modular-belt",
+      "variant": "feminine",
+      "label": "Olivgrüne Schärpe (Selino)",
+      "path": "/assets/avatars/wearables/modular/belt/selino-sash/feminine.glb",
+      "bytes": 1327424,
+      "verts": 5835,
+      "shapeKeys": 39,
+      "hideRegions": [],
+      "sources": [
+        "meshy-7.5-modular-selino-sash"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "selino-sash",
+      "category": "modular-belt",
+      "variant": "masculine",
+      "label": "Olivgrüne Schärpe (Selino)",
+      "path": "/assets/avatars/wearables/modular/belt/selino-sash/masculine.glb",
+      "bytes": 1380332,
+      "verts": 5840,
+      "shapeKeys": 46,
+      "hideRegions": [],
+      "sources": [
+        "meshy-7.5-modular-selino-sash"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "selino-sash",
+      "category": "modular-belt",
+      "variant": "neutral",
+      "label": "Olivgrüne Schärpe (Selino)",
+      "path": "/assets/avatars/wearables/modular/belt/selino-sash/neutral.glb",
+      "bytes": 1364772,
+      "verts": 5838,
+      "shapeKeys": 43,
+      "hideRegions": [],
+      "sources": [
+        "meshy-7.5-modular-selino-sash"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
       "id": "brenna-boots",
       "category": "modular-boots",
       "variant": "feminine",
@@ -2720,6 +2840,72 @@
       "provenance": "meshy-generated"
     },
     {
+      "id": "mira-trousers-beltless",
+      "category": "modular-bottom",
+      "variant": "feminine",
+      "label": "Lederhose ohne Gürtel (Mira)",
+      "path": "/assets/avatars/wearables/modular/bottom/mira-trousers-beltless/feminine.glb",
+      "bytes": 1609328,
+      "verts": 6653,
+      "shapeKeys": 43,
+      "hideRegions": [
+        "legs"
+      ],
+      "sources": [
+        "meshy-7.5-modular-mira-trousers-beltless"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "mira-trousers-beltless",
+      "category": "modular-bottom",
+      "variant": "masculine",
+      "label": "Lederhose ohne Gürtel (Mira)",
+      "path": "/assets/avatars/wearables/modular/bottom/mira-trousers-beltless/masculine.glb",
+      "bytes": 1593240,
+      "verts": 6651,
+      "shapeKeys": 45,
+      "hideRegions": [
+        "legs"
+      ],
+      "sources": [
+        "meshy-7.5-modular-mira-trousers-beltless"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "mira-trousers-beltless",
+      "category": "modular-bottom",
+      "variant": "neutral",
+      "label": "Lederhose ohne Gürtel (Mira)",
+      "path": "/assets/avatars/wearables/modular/bottom/mira-trousers-beltless/neutral.glb",
+      "bytes": 1607548,
+      "verts": 6651,
+      "shapeKeys": 44,
+      "hideRegions": [
+        "legs"
+      ],
+      "sources": [
+        "meshy-7.5-modular-mira-trousers-beltless"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
       "id": "oren-trousers",
       "category": "modular-bottom",
       "variant": "feminine",
@@ -2857,8 +3043,8 @@
       "variant": "feminine",
       "label": "Stulpenhandschuhe (Oren)",
       "path": "/assets/avatars/wearables/modular/gloves/oren-gloves/feminine.glb",
-      "bytes": 1662532,
-      "verts": 9236,
+      "bytes": 1679340,
+      "verts": 9282,
       "shapeKeys": 36,
       "hideRegions": [
         "hands"
@@ -2879,8 +3065,8 @@
       "variant": "masculine",
       "label": "Stulpenhandschuhe (Oren)",
       "path": "/assets/avatars/wearables/modular/gloves/oren-gloves/masculine.glb",
-      "bytes": 1620244,
-      "verts": 9278,
+      "bytes": 1628312,
+      "verts": 9319,
       "shapeKeys": 36,
       "hideRegions": [
         "hands"
@@ -2901,8 +3087,8 @@
       "variant": "neutral",
       "label": "Stulpenhandschuhe (Oren)",
       "path": "/assets/avatars/wearables/modular/gloves/oren-gloves/neutral.glb",
-      "bytes": 1641832,
-      "verts": 9271,
+      "bytes": 1662372,
+      "verts": 9321,
       "shapeKeys": 36,
       "hideRegions": [
         "hands"
@@ -2923,8 +3109,8 @@
       "variant": "feminine",
       "label": "Schmiede-Brustpanzer (Brenna)",
       "path": "/assets/avatars/wearables/modular/outerwear/brenna-chestplate/feminine.glb",
-      "bytes": 2440112,
-      "verts": 6639,
+      "bytes": 2437544,
+      "verts": 6605,
       "shapeKeys": 59,
       "hideRegions": [
         "torso"
@@ -2945,8 +3131,8 @@
       "variant": "masculine",
       "label": "Schmiede-Brustpanzer (Brenna)",
       "path": "/assets/avatars/wearables/modular/outerwear/brenna-chestplate/masculine.glb",
-      "bytes": 2511576,
-      "verts": 6648,
+      "bytes": 2513728,
+      "verts": 6616,
       "shapeKeys": 61,
       "hideRegions": [
         "torso"
@@ -2967,9 +3153,9 @@
       "variant": "neutral",
       "label": "Schmiede-Brustpanzer (Brenna)",
       "path": "/assets/avatars/wearables/modular/outerwear/brenna-chestplate/neutral.glb",
-      "bytes": 2487776,
-      "verts": 6651,
-      "shapeKeys": 60,
+      "bytes": 2483344,
+      "verts": 6634,
+      "shapeKeys": 61,
       "hideRegions": [
         "torso"
       ],
@@ -3055,9 +3241,9 @@
       "variant": "feminine",
       "label": "Schatten-Brigandine (Oren)",
       "path": "/assets/avatars/wearables/modular/outerwear/oren-brigandine/feminine.glb",
-      "bytes": 2516232,
-      "verts": 7171,
-      "shapeKeys": 75,
+      "bytes": 2469100,
+      "verts": 7076,
+      "shapeKeys": 69,
       "hideRegions": [
         "torso",
         "arms"
@@ -3078,9 +3264,9 @@
       "variant": "masculine",
       "label": "Schatten-Brigandine (Oren)",
       "path": "/assets/avatars/wearables/modular/outerwear/oren-brigandine/masculine.glb",
-      "bytes": 2533376,
-      "verts": 7257,
-      "shapeKeys": 72,
+      "bytes": 2512848,
+      "verts": 7184,
+      "shapeKeys": 69,
       "hideRegions": [
         "torso",
         "arms"
@@ -3101,9 +3287,9 @@
       "variant": "neutral",
       "label": "Schatten-Brigandine (Oren)",
       "path": "/assets/avatars/wearables/modular/outerwear/oren-brigandine/neutral.glb",
-      "bytes": 2533612,
-      "verts": 7231,
-      "shapeKeys": 72,
+      "bytes": 2515404,
+      "verts": 7152,
+      "shapeKeys": 69,
       "hideRegions": [
         "torso",
         "arms"
@@ -3190,8 +3376,8 @@
       "variant": "feminine",
       "label": "Schmiede-Wams (Brenna)",
       "path": "/assets/avatars/wearables/modular/top/brenna-doublet/feminine.glb",
-      "bytes": 2261040,
-      "verts": 6698,
+      "bytes": 2265584,
+      "verts": 6710,
       "shapeKeys": 59,
       "hideRegions": [
         "torso"
@@ -3212,8 +3398,8 @@
       "variant": "masculine",
       "label": "Schmiede-Wams (Brenna)",
       "path": "/assets/avatars/wearables/modular/top/brenna-doublet/masculine.glb",
-      "bytes": 2302312,
-      "verts": 6722,
+      "bytes": 2303000,
+      "verts": 6740,
       "shapeKeys": 60,
       "hideRegions": [
         "torso"
@@ -3234,8 +3420,8 @@
       "variant": "neutral",
       "label": "Schmiede-Wams (Brenna)",
       "path": "/assets/avatars/wearables/modular/top/brenna-doublet/neutral.glb",
-      "bytes": 2283112,
-      "verts": 6720,
+      "bytes": 2287956,
+      "verts": 6741,
       "shapeKeys": 59,
       "hideRegions": [
         "torso"
@@ -3256,9 +3442,9 @@
       "variant": "feminine",
       "label": "Korsett-Oberteil (Mira)",
       "path": "/assets/avatars/wearables/modular/top/mira-corset-top/feminine.glb",
-      "bytes": 2536112,
-      "verts": 7914,
-      "shapeKeys": 50,
+      "bytes": 2363372,
+      "verts": 7028,
+      "shapeKeys": 53,
       "hideRegions": [
         "torso"
       ],
@@ -3278,9 +3464,9 @@
       "variant": "masculine",
       "label": "Korsett-Oberteil (Mira)",
       "path": "/assets/avatars/wearables/modular/top/mira-corset-top/masculine.glb",
-      "bytes": 2545392,
-      "verts": 7907,
-      "shapeKeys": 50,
+      "bytes": 2391920,
+      "verts": 7017,
+      "shapeKeys": 56,
       "hideRegions": [
         "torso"
       ],
@@ -3300,9 +3486,9 @@
       "variant": "neutral",
       "label": "Korsett-Oberteil (Mira)",
       "path": "/assets/avatars/wearables/modular/top/mira-corset-top/neutral.glb",
-      "bytes": 2556232,
-      "verts": 7968,
-      "shapeKeys": 49,
+      "bytes": 2403744,
+      "verts": 7056,
+      "shapeKeys": 56,
       "hideRegions": [
         "torso"
       ],
@@ -3317,14 +3503,80 @@
       "provenance": "meshy-generated"
     },
     {
+      "id": "oren-shirt",
+      "category": "modular-top",
+      "variant": "feminine",
+      "label": "Leinenhemd (Oren)",
+      "path": "/assets/avatars/wearables/modular/top/oren-shirt/feminine.glb",
+      "bytes": 1932216,
+      "verts": 6087,
+      "shapeKeys": 64,
+      "hideRegions": [
+        "torso"
+      ],
+      "sources": [
+        "meshy-7.5-modular-oren-shirt"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "oren-shirt",
+      "category": "modular-top",
+      "variant": "masculine",
+      "label": "Leinenhemd (Oren)",
+      "path": "/assets/avatars/wearables/modular/top/oren-shirt/masculine.glb",
+      "bytes": 1909684,
+      "verts": 6093,
+      "shapeKeys": 65,
+      "hideRegions": [
+        "torso"
+      ],
+      "sources": [
+        "meshy-7.5-modular-oren-shirt"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "oren-shirt",
+      "category": "modular-top",
+      "variant": "neutral",
+      "label": "Leinenhemd (Oren)",
+      "path": "/assets/avatars/wearables/modular/top/oren-shirt/neutral.glb",
+      "bytes": 1922852,
+      "verts": 6092,
+      "shapeKeys": 64,
+      "hideRegions": [
+        "torso"
+      ],
+      "sources": [
+        "meshy-7.5-modular-oren-shirt"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
       "id": "selino-tunic",
       "category": "modular-top",
       "variant": "feminine",
       "label": "Leinentunika (Selino)",
       "path": "/assets/avatars/wearables/modular/top/selino-tunic/feminine.glb",
-      "bytes": 2300464,
-      "verts": 6404,
-      "shapeKeys": 63,
+      "bytes": 2082140,
+      "verts": 6623,
+      "shapeKeys": 68,
       "hideRegions": [
         "torso"
       ],
@@ -3344,9 +3596,9 @@
       "variant": "masculine",
       "label": "Leinentunika (Selino)",
       "path": "/assets/avatars/wearables/modular/top/selino-tunic/masculine.glb",
-      "bytes": 2334068,
-      "verts": 6460,
-      "shapeKeys": 63,
+      "bytes": 2093424,
+      "verts": 6583,
+      "shapeKeys": 68,
       "hideRegions": [
         "torso"
       ],
@@ -3366,9 +3618,9 @@
       "variant": "neutral",
       "label": "Leinentunika (Selino)",
       "path": "/assets/avatars/wearables/modular/top/selino-tunic/neutral.glb",
-      "bytes": 2327172,
-      "verts": 6442,
-      "shapeKeys": 63,
+      "bytes": 2066816,
+      "verts": 6578,
+      "shapeKeys": 68,
       "hideRegions": [
         "torso"
       ],
@@ -3453,75 +3705,6 @@
         "culturalibre"
       ],
       "license": "CC0-1.0"
-    },
-    {
-      "id": "brenna-cuirass",
-      "category": "outfit",
-      "variant": "feminine",
-      "label": "Schmiede-Kürass (Brenna)",
-      "path": "/assets/avatars/wearables/outfits/brenna-cuirass/feminine.glb",
-      "bytes": 2752828,
-      "verts": 9861,
-      "shapeKeys": 67,
-      "hideRegions": [
-        "torso",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "meshy-7.5-hero-brenna-steelsong"
-      ],
-      "authors": [
-        "Meshy 7.5 / SagaTree Transfer Pipeline"
-      ],
-      "license": "Meshy-Generated-Commercial",
-      "provenance": "meshy-generated"
-    },
-    {
-      "id": "brenna-cuirass",
-      "category": "outfit",
-      "variant": "masculine",
-      "label": "Schmiede-Kürass (Brenna)",
-      "path": "/assets/avatars/wearables/outfits/brenna-cuirass/masculine.glb",
-      "bytes": 2808764,
-      "verts": 9966,
-      "shapeKeys": 67,
-      "hideRegions": [
-        "torso",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "meshy-7.5-hero-brenna-steelsong"
-      ],
-      "authors": [
-        "Meshy 7.5 / SagaTree Transfer Pipeline"
-      ],
-      "license": "Meshy-Generated-Commercial",
-      "provenance": "meshy-generated"
-    },
-    {
-      "id": "brenna-cuirass",
-      "category": "outfit",
-      "variant": "neutral",
-      "label": "Schmiede-Kürass (Brenna)",
-      "path": "/assets/avatars/wearables/outfits/brenna-cuirass/neutral.glb",
-      "bytes": 2787316,
-      "verts": 9893,
-      "shapeKeys": 67,
-      "hideRegions": [
-        "torso",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "meshy-7.5-hero-brenna-steelsong"
-      ],
-      "authors": [
-        "Meshy 7.5 / SagaTree Transfer Pipeline"
-      ],
-      "license": "Meshy-Generated-Commercial",
-      "provenance": "meshy-generated"
     },
     {
       "id": "casual",
@@ -3960,72 +4143,6 @@
       "license": "CC0-1.0"
     },
     {
-      "id": "mira-coat",
-      "category": "outfit",
-      "variant": "feminine",
-      "label": "Salzwege-Mantel (Mira)",
-      "path": "/assets/avatars/wearables/outfits/mira-coat/feminine.glb",
-      "bytes": 2504000,
-      "verts": 8731,
-      "shapeKeys": 78,
-      "hideRegions": [
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "meshy-7.5-hero-mira-kelisan"
-      ],
-      "authors": [
-        "Meshy 7.5 / SagaTree Transfer Pipeline"
-      ],
-      "license": "Meshy-Generated-Commercial",
-      "provenance": "meshy-generated"
-    },
-    {
-      "id": "mira-coat",
-      "category": "outfit",
-      "variant": "masculine",
-      "label": "Salzwege-Mantel (Mira)",
-      "path": "/assets/avatars/wearables/outfits/mira-coat/masculine.glb",
-      "bytes": 2526348,
-      "verts": 8816,
-      "shapeKeys": 78,
-      "hideRegions": [
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "meshy-7.5-hero-mira-kelisan"
-      ],
-      "authors": [
-        "Meshy 7.5 / SagaTree Transfer Pipeline"
-      ],
-      "license": "Meshy-Generated-Commercial",
-      "provenance": "meshy-generated"
-    },
-    {
-      "id": "mira-coat",
-      "category": "outfit",
-      "variant": "neutral",
-      "label": "Salzwege-Mantel (Mira)",
-      "path": "/assets/avatars/wearables/outfits/mira-coat/neutral.glb",
-      "bytes": 2516152,
-      "verts": 8754,
-      "shapeKeys": 78,
-      "hideRegions": [
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "meshy-7.5-hero-mira-kelisan"
-      ],
-      "authors": [
-        "Meshy 7.5 / SagaTree Transfer Pipeline"
-      ],
-      "license": "Meshy-Generated-Commercial",
-      "provenance": "meshy-generated"
-    },
-    {
       "id": "monk-wraps",
       "category": "outfit",
       "variant": "feminine",
@@ -4162,78 +4279,6 @@
       "license": "CC0-1.0"
     },
     {
-      "id": "oren-brigandine",
-      "category": "outfit",
-      "variant": "feminine",
-      "label": "Schatten-Brigandine (Oren)",
-      "path": "/assets/avatars/wearables/outfits/oren-brigandine/feminine.glb",
-      "bytes": 2863508,
-      "verts": 10417,
-      "shapeKeys": 78,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "meshy-7.5-hero-oren-vandark"
-      ],
-      "authors": [
-        "Meshy 7.5 / SagaTree Transfer Pipeline"
-      ],
-      "license": "Meshy-Generated-Commercial",
-      "provenance": "meshy-generated"
-    },
-    {
-      "id": "oren-brigandine",
-      "category": "outfit",
-      "variant": "masculine",
-      "label": "Schatten-Brigandine (Oren)",
-      "path": "/assets/avatars/wearables/outfits/oren-brigandine/masculine.glb",
-      "bytes": 2860472,
-      "verts": 10446,
-      "shapeKeys": 78,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "meshy-7.5-hero-oren-vandark"
-      ],
-      "authors": [
-        "Meshy 7.5 / SagaTree Transfer Pipeline"
-      ],
-      "license": "Meshy-Generated-Commercial",
-      "provenance": "meshy-generated"
-    },
-    {
-      "id": "oren-brigandine",
-      "category": "outfit",
-      "variant": "neutral",
-      "label": "Schatten-Brigandine (Oren)",
-      "path": "/assets/avatars/wearables/outfits/oren-brigandine/neutral.glb",
-      "bytes": 2882588,
-      "verts": 10437,
-      "shapeKeys": 78,
-      "hideRegions": [
-        "torso",
-        "arms",
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "meshy-7.5-hero-oren-vandark"
-      ],
-      "authors": [
-        "Meshy 7.5 / SagaTree Transfer Pipeline"
-      ],
-      "license": "Meshy-Generated-Commercial",
-      "provenance": "meshy-generated"
-    },
-    {
       "id": "ranger-cloak",
       "category": "outfit",
       "variant": "feminine",
@@ -4367,72 +4412,6 @@
         "Donitz"
       ],
       "license": "CC0-1.0"
-    },
-    {
-      "id": "selino-diplomat",
-      "category": "outfit",
-      "variant": "feminine",
-      "label": "Gesandten-Mantel (Selino)",
-      "path": "/assets/avatars/wearables/outfits/selino-diplomat/feminine.glb",
-      "bytes": 2361912,
-      "verts": 8651,
-      "shapeKeys": 74,
-      "hideRegions": [
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "meshy-7.5-hero-selino-drae"
-      ],
-      "authors": [
-        "Meshy 7.5 / SagaTree Transfer Pipeline"
-      ],
-      "license": "Meshy-Generated-Commercial",
-      "provenance": "meshy-generated"
-    },
-    {
-      "id": "selino-diplomat",
-      "category": "outfit",
-      "variant": "masculine",
-      "label": "Gesandten-Mantel (Selino)",
-      "path": "/assets/avatars/wearables/outfits/selino-diplomat/masculine.glb",
-      "bytes": 2330040,
-      "verts": 8651,
-      "shapeKeys": 74,
-      "hideRegions": [
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "meshy-7.5-hero-selino-drae"
-      ],
-      "authors": [
-        "Meshy 7.5 / SagaTree Transfer Pipeline"
-      ],
-      "license": "Meshy-Generated-Commercial",
-      "provenance": "meshy-generated"
-    },
-    {
-      "id": "selino-diplomat",
-      "category": "outfit",
-      "variant": "neutral",
-      "label": "Gesandten-Mantel (Selino)",
-      "path": "/assets/avatars/wearables/outfits/selino-diplomat/neutral.glb",
-      "bytes": 2359920,
-      "verts": 8673,
-      "shapeKeys": 74,
-      "hideRegions": [
-        "legs",
-        "feet"
-      ],
-      "sources": [
-        "meshy-7.5-hero-selino-drae"
-      ],
-      "authors": [
-        "Meshy 7.5 / SagaTree Transfer Pipeline"
-      ],
-      "license": "Meshy-Generated-Commercial",
-      "provenance": "meshy-generated"
     },
     {
       "id": "street-synth",

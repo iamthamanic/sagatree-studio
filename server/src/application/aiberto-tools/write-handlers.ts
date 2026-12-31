@@ -13,7 +13,10 @@
  */
 import type { Actor } from '../../modules/identity/index.ts';
 import { actorIdsForGovernance } from '../../modules/permissions/index.ts';
-import { consumeAibertoAskRateLimit } from '../../modules/ai/index.ts';
+import {
+  consumeAibertoAskRateLimit,
+  hasActionChainBypassAttempt,
+} from '../../modules/ai/index.ts';
 import { getAibertoToolDef, isAibertoToolId, type AibertoToolId } from './registry.ts';
 import {
   hasForbiddenKeyRecursive,
@@ -180,7 +183,17 @@ export function createAibertoWriteHandlers(deps: WriteHandlersDeps) {
             toolId,
           };
         }
+        // Strip top-level client confirmation claims (AIB-07 SCN-014); reject nested or action-chain bypasses.
         args = deps.stripElevatedArgs(input.args);
+        if (hasActionChainBypassAttempt(args)) {
+          return {
+            status: 'error',
+            code: 'INVALID_ARGS',
+            message: 'Ungültige reservierte Schlüssel in den Argumenten.',
+            httpStatus: 400,
+            toolId,
+          };
+        }
       }
 
       if (toolId === 'inventory.add') {

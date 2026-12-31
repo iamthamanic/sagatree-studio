@@ -39,8 +39,10 @@ export {
   EQUIPMENT_SLOTS,
   HAND_SLOTS,
   INVENTORY_V2_SCHEMA_VERSION,
+  LEGACY_EQUIPMENT_SLOT_MAP,
   QUICK_SLOT_COUNT,
   SORT_TYPE_ORDER,
+  normalizeEquipmentSlot,
 } from './types';
 
 /**
@@ -71,6 +73,7 @@ export {
   isSameStackFamily,
   isTwoHandedHandPair,
   listPlacements,
+  migrateLegacyEquipmentSlots,
 } from './state';
 
 export type { SplitDestination } from './operations';
@@ -111,6 +114,17 @@ export {
   resolveEffectiveWorldProfileId,
   selectCatalogDefinitions,
 } from './catalog';
+
+export {
+  HERO_MODULAR_CATALOG_SIZE,
+  MODULAR_PIECE_ID_BY_DEF_ID,
+  RIGID_EQUIPMENT_GLB_SLUG_BY_DEF_ID,
+  createStarterCharacterInventory,
+  getHeroModularItemDefinition,
+  heroModularCatalogRecords,
+  listHeroModularItemDefinitions,
+  lookupWithHeroModularCatalog,
+} from './hero-modular-catalog';
 
 export {
   CORE_CATALOG_SIZE,
