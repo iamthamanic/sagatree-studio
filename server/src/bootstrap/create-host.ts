@@ -153,6 +153,7 @@ import {
   type RealtimeFanoutMessage,
 } from '../realtime/index.ts';
 import { createRouteHandler, sendJson } from '../http/route-registry.ts';
+import { createHostErrorLogger, handleHttpServerFallbackError } from '../http/host-error-logger.ts';
 import {
   bootstrapHostPersistence,
   type HostDatabase,
@@ -623,6 +624,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       world,
     });
 
+    const errorLogger = createHostErrorLogger({ dataDir: config.dataDir });
     const handler = createRouteHandler({
       health,
       ops,
@@ -668,6 +670,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       userProfile,
       lorekeeper,
       rateLimitStore: createAuthRateLimitStore({ db }),
+      errorLogger,
     });
 
     return {
@@ -729,8 +732,8 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
         }
 
         server = createServer((req, res) => {
-          void Promise.resolve(handler(req, res)).catch(() => {
-            sendJson(res, 500, { error: 'internal-error' });
+          void Promise.resolve(handler(req, res)).catch((err) => {
+            handleHttpServerFallbackError(errorLogger, req, res, err, sendJson);
           });
         });
 
