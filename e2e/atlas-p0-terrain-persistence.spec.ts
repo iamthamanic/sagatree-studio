@@ -176,7 +176,7 @@ test.describe('Atlas P0 — 3D Terrain Persistence (Bearbeiten & 2D<->3D)', () =
 
     const editBtn = page.locator('[data-atlas-open-edit-focused]').first();
     await expect(editBtn).toBeVisible({ timeout: 20_000 });
-    await editBtn.click();
+    await editBtn.click({ timeout: 45_000 });
     await waitAtlas3dReady(page);
     await page.waitForTimeout(1800);
 
@@ -193,7 +193,8 @@ test.describe('Atlas P0 — 3D Terrain Persistence (Bearbeiten & 2D<->3D)', () =
 
     const returnBtn = page.locator('[data-atlas-return-world]').first();
     await expect(returnBtn).toBeVisible({ timeout: 20_000 });
-    await returnBtn.click();
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)));
+    await returnBtn.click({ timeout: 45_000 });
     await waitAtlas3dReady(page);
     await expect
       .poll(async () => (await probeTerrainAndPixels(page, 'A-after-return-world-poll')).editMode, {

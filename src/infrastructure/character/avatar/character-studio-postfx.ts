@@ -17,9 +17,9 @@ import {
 export { detectSoftwareWebGlRenderer };
 
 const BLOOM_TUNING: Record<AvatarLightingModeId, SolavisBloomParams> = {
-  cyberpunk_neon: { strength: 0.42, radius: 0.36, threshold: 0.94 },
-  tavern: { strength: 0.28, radius: 0.34, threshold: 0.98 },
-  daylight: { strength: 0.18, radius: 0.30, threshold: 1.02 },
+  cyberpunk_neon: { strength: 0.34, radius: 0.34, threshold: 1.02 },
+  tavern: { strength: 0.22, radius: 0.30, threshold: 1.05 },
+  daylight: { strength: 0.16, radius: 0.26, threshold: 1.05 },
 };
 
 export class CharacterStudioPostFx implements LookPostFxController {
@@ -42,6 +42,7 @@ export class CharacterStudioPostFx implements LookPostFxController {
     this.pipeline = new SolavisPostFxPipeline(renderer, scene, {
       defaultBloom: BLOOM_TUNING.daylight,
       preserveRendererInfo: true,
+      selectiveEmissiveOnly: true,
     });
   }
 

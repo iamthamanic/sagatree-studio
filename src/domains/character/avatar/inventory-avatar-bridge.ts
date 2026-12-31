@@ -42,36 +42,40 @@ const RIGID_ANCHOR_BY_SLOT: Readonly<Partial<Record<EquipmentSlot, SagaTreeHuman
   special: 'leftLowerArm',
 };
 
-/** Calibrated local attachment transforms in VRM normalized bone space (meters, Euler XYZ rad). */
+const RIGID_ANCHOR_BY_SLUG: Readonly<Partial<Record<string, SagaTreeHumanoidAnchorId>>> = {
+  'selino-satchel': 'hips',
+};
+
+/** Calibrated local attachment transforms in raw VRM bone space (meters, Euler XYZ rad). */
 export const RIGID_EQUIPMENT_TRANSFORMS: Readonly<Record<string, AvatarEquipmentLocalTransform>> = {
   'mira-dagger': {
-    position: [0.0, 0.07, 0.01],
-    rotationEuler: [-0.324, -0.4631, -0.7695],
+    position: [-0.004, 0.068, 0.024],
+    rotationEuler: [-3.1416, 0.0, -1.885],
     scale: [1, 1, 1],
   },
   'oren-shortsword': {
-    position: [0.0, 0.07, 0.01],
-    rotationEuler: [-0.3689, -0.4212, -1.1429],
+    position: [-0.004, 0.068, 0.024],
+    rotationEuler: [-3.1416, 0.0, -1.885],
     scale: [1, 1, 1],
   },
   'brenna-runehammer': {
-    position: [0.0, 0.07, 0.01],
-    rotationEuler: [-0.4924, -0.2833, -1.5877],
+    position: [-0.004, 0.068, 0.024],
+    rotationEuler: [-3.1416, 0.0, -1.885],
     scale: [1, 1, 1],
   },
   'brenna-runegauntlet': {
-    position: [0.0, 0.11, 0.0],
-    rotationEuler: [0.0, 0.0, 0.0],
-    scale: [1, 1, 1],
+    position: [-0.029, 0.100, -0.016],
+    rotationEuler: [3.1416, 1.5708, 0.0],
+    scale: [1.10, 1.04, 1.58],
   },
   'selino-amulet': {
-    position: [0.0, 0.08, 0.13],
-    rotationEuler: [0.0, 0.0, 0.0],
+    position: [0.0, 0.2495, 0.1211],
+    rotationEuler: [-0.1412, 0.0, 0.0],
     scale: [1, 1, 1],
   },
   'selino-satchel': {
-    position: [0.11, -0.14, -0.11],
-    rotationEuler: [0.0, Math.PI, 0.0],
+    position: [-0.240, -0.070, -0.032],
+    rotationEuler: [-2.5501, -1.3614, -3.1416],
     scale: [1, 1, 1],
   },
   'traveler-backpack': {
@@ -177,13 +181,14 @@ export function projectInventoryToRigidVisuals(
     if (!defId) continue;
     const slug = ownGet(RIGID_EQUIPMENT_GLB_SLUG_BY_DEF_ID, defId);
     if (!slug) continue;
+    const resolvedAnchor = ownGet(RIGID_ANCHOR_BY_SLUG, slug) ?? anchor;
     const baseTransform = ownGet(RIGID_EQUIPMENT_TRANSFORMS, slug) ?? {
       position: [0, 0, 0] as readonly [number, number, number],
       rotationEuler: [0, 0, 0] as readonly [number, number, number],
       scale: [1, 1, 1] as readonly [number, number, number],
     };
     const transform =
-      equipSlot === 'offHand' && anchor === 'leftHand'
+      equipSlot === 'offHand' && resolvedAnchor === 'leftHand'
         ? {
             position: [-baseTransform.position[0], baseTransform.position[1], baseTransform.position[2]] as const,
             rotationEuler: [
@@ -200,7 +205,7 @@ export function projectInventoryToRigidVisuals(
       bindingId: `builtin:${slug}`,
       assetKey: `model3d:builtin/${slug}`,
       attachment: 'rigid',
-      anchor,
+      anchor: resolvedAnchor,
       slots: [equipSlot],
       primarySlot: equipSlot,
       transform,

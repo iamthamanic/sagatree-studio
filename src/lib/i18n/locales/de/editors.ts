@@ -889,6 +889,7 @@ export const editorsDe = {
   'character.stage.outfit.armor': 'Rüstung / Outfit',
   'character.stage.outfit.casual': 'Alltag',
   'character.stage.outfit.base_underwear': 'Basis (Unterwäsche)',
+  'character.stage.showWeapons': 'Waffen anzeigen',
   'character.stage.outfitNoToggleHint': 'Aktuell sind keine ausblendbaren Rüstungs- oder Kleidungs-Meshes angelegt — Basis-Ansicht aktiv.',
   'atlas.back': 'Zurück',
   'atlas.metaTitle': 'Titel',

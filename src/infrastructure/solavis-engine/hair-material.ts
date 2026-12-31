@@ -330,8 +330,8 @@ export function createSolavisHairMaterial(
   const material = new THREE.MeshStandardMaterial({
     name: `solavis-${slot}-material`,
     color: new THREE.Color(params.baseColor ?? DEFAULT_BASE_COLOR[slot]),
-    roughness: clampRange(params.roughness ?? 0.52, 0.08, 1.0, 0.52),
-    metalness: clampUnit(params.metalness ?? 0.04, 0.04),
+    roughness: clampRange(params.roughness ?? 0.72, 0.08, 1.0, 0.72),
+    metalness: clampUnit(params.metalness ?? 0.02, 0.02),
     map: maps?.map ?? null,
     normalMap: maps?.normalMap ?? null,
     roughnessMap: maps?.roughnessMap ?? null,
@@ -365,7 +365,7 @@ export function createSolavisHairMaterial(
       value: new THREE.Color(params.highlightColor ?? DEFAULT_HIGHLIGHT_COLOR[slot]),
     },
     uHairHighlightStrength: {
-      value: clampRange(params.highlightStrength ?? 0.36, 0, 2, 0.36),
+      value: clampRange(params.highlightStrength ?? 0.18, 0, 2, 0.18),
     },
     uHairGraying: { value: clampUnit(params.graying ?? 0, 0) },
     uHairRootAoStrength: { value: clampRange(params.rootAoStrength ?? 0.38, 0, 0.85, 0.38) },

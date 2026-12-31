@@ -208,21 +208,22 @@ export function applySolavisShowcaseMaterials(
         copyStandardPropsToPhysical(orig, next);
 
         if (kind === 'fabric') {
-          next.sheen = isShowcaseTier ? 0.45 : 0.34;
-          next.sheenRoughness = 0.72;
-          next.sheenColor = new THREE.Color('#efe7dc');
-          next.envMapIntensity = 0.85;
-          if (!next.roughnessMap) next.roughness = 0.82;
+          next.sheen = isShowcaseTier ? 0.12 : 0.08;
+          next.sheenRoughness = 0.88;
+          next.sheenColor = new THREE.Color('#6e635c');
+          next.envMapIntensity = 0.48;
+          next.roughness = next.roughnessMap ? Math.max(next.roughness, 0.94) : 0.86;
           if (isShowcaseTier) attachFabricWeaveDetail(next);
         } else if (kind === 'leather') {
-          next.envMapIntensity = 0.92;
-          next.clearcoat = 0.08;
-          next.clearcoatRoughness = 0.56;
-          if (!next.roughnessMap) next.roughness = 0.54;
+          next.envMapIntensity = 0.78;
+          next.clearcoat = 0.05;
+          next.clearcoatRoughness = 0.64;
+          if (!next.roughnessMap) next.roughness = 0.58;
         } else if (kind === 'metal') {
-          next.envMapIntensity = isShowcaseTier ? 1.18 : 1.15;
+          next.envMapIntensity = isShowcaseTier ? 0.92 : 0.86;
+          next.clearcoat = 0;
           if (!next.metalnessMap) next.metalness = Math.max(next.metalness, 0.78);
-          if (!next.roughnessMap) next.roughness = Math.min(next.roughness, 0.36);
+          next.roughness = next.roughnessMap ? Math.max(next.roughness, 0.30) : Math.max(Math.min(next.roughness, 0.42), 0.32);
           if (options.enableEmissiveAccent && next.map) {
             let accentMap = accentMapCache.get(next.map);
             if (accentMap === undefined) {
@@ -241,13 +242,13 @@ export function applySolavisShowcaseMaterials(
             }
           }
         } else if (kind === 'hair') {
-          next.anisotropy = isShowcaseTier ? 0.55 : 0.32;
+          next.anisotropy = isShowcaseTier ? 0.28 : 0.18;
           next.anisotropyRotation = Math.PI * 0.5;
-          next.sheen = 0.28;
-          next.sheenRoughness = 0.62;
-          next.sheenColor = new THREE.Color('#d8cab8');
-          next.envMapIntensity = 0.96;
-          if (!next.roughnessMap) next.roughness = 0.68;
+          next.sheen = 0.10;
+          next.sheenRoughness = 0.82;
+          next.sheenColor = new THREE.Color('#a89b8d');
+          next.envMapIntensity = 0.48;
+          next.roughness = next.roughnessMap ? Math.max(next.roughness, 0.72) : 0.74;
           next.side = THREE.DoubleSide;
         }
 

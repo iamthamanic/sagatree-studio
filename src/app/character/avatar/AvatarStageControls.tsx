@@ -6,7 +6,7 @@
  * and >=44px touch targets.
  */
 
-import { Flame, Lightning, PersonArmsSpread, Sun, TShirt } from '@phosphor-icons/react';
+import { Flame, Lightning, PersonArmsSpread, Sun, Sword, TShirt } from '@phosphor-icons/react';
 import {
   AVATAR_IDLE_POSES,
   AVATAR_LIGHTING_MODES,
@@ -25,6 +25,8 @@ interface AvatarStageControlsProps {
   onIdlePoseChange: (pose: AvatarIdlePoseId) => void;
   outfitMode: AvatarViewportOutfitMode;
   onOutfitModeChange: (mode: AvatarViewportOutfitMode) => void;
+  showWeapons?: boolean;
+  onShowWeaponsChange?: (visible: boolean) => void;
   hasToggleableOutfits?: boolean;
   disabled?: boolean;
 }
@@ -65,6 +67,8 @@ export function AvatarStageControls({
   onIdlePoseChange,
   outfitMode,
   onOutfitModeChange,
+  showWeapons = true,
+  onShowWeaponsChange,
   hasToggleableOutfits = true,
   disabled,
 }: AvatarStageControlsProps) {
@@ -153,6 +157,21 @@ export function AvatarStageControls({
               </Button>
             );
           })}
+          {onShowWeaponsChange ? (
+            <Button
+              type="button"
+              variant={showWeapons ? 'default' : 'outline'}
+              size="sm"
+              disabled={disabled}
+              aria-pressed={showWeapons}
+              data-testid="avatar-show-weapons-toggle"
+              className="min-h-11 gap-1.5 px-2.5 text-xs"
+              onClick={() => onShowWeaponsChange(!showWeapons)}
+            >
+              <Sword className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span>{t('editors.character.stage.showWeapons')}</span>
+            </Button>
+          ) : null}
         </div>
         {!hasToggleableOutfits && outfitMode !== 'armor' ? (
           <p className="text-[11px] text-muted-foreground" role="status" data-testid="avatar-outfit-toggle-hint">

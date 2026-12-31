@@ -20,6 +20,11 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import type { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {
+  SolavisEmissiveBloomBuffer,
+  createSolavisAdditiveBloomPass,
+  hasActiveHdrEmissive,
+} from './postfx-emissive-bloom';
+import {
   createSolavisColorGradingPass,
   createSolavisFxaaPass,
   disposeSolavisShaderPass,
@@ -58,6 +63,8 @@ export interface SolavisPostFxOptions {
   readonly preserveRendererInfo?: boolean;
   readonly defaultBloom?: SolavisBloomParams;
   readonly qualityTier?: SolavisQualityTier;
+  /** When true, only active HDR emissive (>1.0) materials bloom; specular hair/skin/metal never blooms. */
+  readonly selectiveEmissiveOnly?: boolean;
 }
 
 const DEFAULT_BLOOM: SolavisBloomParams = {
@@ -169,6 +176,10 @@ export class SolavisPostFxPipeline {
   private isSoftwareWebGl: boolean;
   private readonly preserveRendererInfo: boolean;
   private readonly defaultBloom: SolavisBloomParams;
+  private readonly selectiveEmissiveOnly: boolean;
+  private emissiveBuffer: SolavisEmissiveBloomBuffer | null = null;
+  private additiveBloomPass: ShaderPass | null = null;
+  private lastBloomParams: SolavisBloomParams = DEFAULT_BLOOM;
 
   constructor(
     private readonly renderer: THREE.WebGLRenderer,
@@ -177,7 +188,9 @@ export class SolavisPostFxPipeline {
   ) {
     this.preserveRendererInfo = options.preserveRendererInfo ?? false;
     this.defaultBloom = options.defaultBloom ?? DEFAULT_BLOOM;
+    this.lastBloomParams = this.defaultBloom;
     this.qualityTier = options.qualityTier ?? 'high';
+    this.selectiveEmissiveOnly = options.selectiveEmissiveOnly ?? false;
     this.isSoftwareWebGl = detectSoftwareWebGlRenderer(renderer);
   }
 
@@ -210,6 +223,7 @@ export class SolavisPostFxPipeline {
     if (this.gtaoPass) this.gtaoPass.enabled = false;
     if (this.gradingPass) this.gradingPass.enabled = false;
     if (this.fxaaPass) this.fxaaPass.enabled = false;
+    if (this.additiveBloomPass) this.additiveBloomPass.enabled = false;
   }
 
   private resolveGtaoDimensions(physW: number, physH: number, halfRes: boolean): [number, number] {
@@ -371,9 +385,15 @@ export class SolavisPostFxPipeline {
             this.defaultBloom.radius,
             this.defaultBloom.threshold,
           );
+          this.bloomPass.enabled = !this.selectiveEmissiveOnly;
           this.outputPass = new OutputPass();
           composer.addPass(this.renderPass);
           composer.addPass(this.bloomPass);
+          if (this.selectiveEmissiveOnly) {
+            this.additiveBloomPass = createSolavisAdditiveBloomPass();
+            this.emissiveBuffer = new SolavisEmissiveBloomBuffer(this.renderer);
+            composer.addPass(this.additiveBloomPass);
+          }
           composer.addPass(this.outputPass);
           this.physWidth = physW;
           this.physHeight = physH;
@@ -507,9 +527,11 @@ export class SolavisPostFxPipeline {
       this.disable();
       return false;
     }
+    this.lastBloomParams = params.bloom;
     this.bloomPass.strength = params.bloom.strength;
     this.bloomPass.radius = params.bloom.radius;
     this.bloomPass.threshold = params.bloom.threshold;
+    this.bloomPass.enabled = !this.selectiveEmissiveOnly;
     if (params.contactAo) {
       this.ensureGtaoPass(params.camera, this.physWidth, this.physHeight, params.contactAo);
     } else if (this.gtaoPass) {
@@ -523,8 +545,41 @@ export class SolavisPostFxPipeline {
 
   render(): boolean {
     if (!this.active || this.contextLost || this.disposed || !this.composer) return false;
+    const prepareSelectiveBloom = (): void => {
+      if (!this.selectiveEmissiveOnly || !this.additiveBloomPass || !this.emissiveBuffer || !this.renderPass?.camera) {
+        if (this.additiveBloomPass) this.additiveBloomPass.enabled = false;
+        return;
+      }
+      if (!hasActiveHdrEmissive(this.scene)) {
+        this.additiveBloomPass.enabled = false;
+        return;
+      }
+      const tex = this.emissiveBuffer.ensure(
+        this.scene,
+        this.renderPass.camera,
+        this.physWidth,
+        this.physHeight,
+        this.lastBloomParams.strength,
+        this.lastBloomParams.radius,
+        Math.max(1.0, this.lastBloomParams.threshold),
+      );
+      if (!tex) {
+        this.additiveBloomPass.enabled = false;
+        return;
+      }
+      const bloomResult = this.emissiveBuffer.render(this.scene);
+      if (!bloomResult || this.lastBloomParams.strength <= 0) {
+        this.additiveBloomPass.enabled = false;
+        return;
+      }
+      this.additiveBloomPass.uniforms.tEmissiveBloom.value = bloomResult.bloomTexture;
+      this.additiveBloomPass.uniforms.tEmissiveBase.value = bloomResult.baseTexture;
+      this.additiveBloomPass.uniforms.uIntensity.value = 1.0;
+      this.additiveBloomPass.enabled = true;
+    };
     const exec = (): void => {
       try {
+        prepareSelectiveBloom();
         this.composer?.render();
         if (this.msaaNeedsCheck) {
           this.msaaNeedsCheck = false;
@@ -594,6 +649,14 @@ export class SolavisPostFxPipeline {
     if (this.fxaaPass) {
       disposeSolavisShaderPass(this.fxaaPass);
       this.fxaaPass = null;
+    }
+    if (this.additiveBloomPass) {
+      disposeSolavisShaderPass(this.additiveBloomPass);
+      this.additiveBloomPass = null;
+    }
+    if (this.emissiveBuffer) {
+      this.emissiveBuffer.dispose();
+      this.emissiveBuffer = null;
     }
     if (this.bloomPass) {
       (this.bloomPass as UnrealBloomPass & { materialHighPassFilter?: THREE.Material })

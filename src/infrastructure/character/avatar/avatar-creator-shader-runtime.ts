@@ -27,6 +27,7 @@ import { applyHairBuckets, restoreSculptedHairRoot, upgradeSculptedHairRoot, typ
 import { AvatarMuscleReliefCache, resolveMuscleRegionIntensities, type MasterVariantId, type MuscleRegionIntensities, type MuscleSliderWeights } from './avatar-creator-shader-muscle';
 import { AvatarBodyTattooCache, isBodyTattooLayer } from './avatar-creator-shader-body-tattoos';
 import { AvatarHeroFaceRuntime } from './avatar-creator-shader-hero-face';
+import { buildUndercutStubbleMask, compositeUndercutStubble, isUndercutHairTraitId } from './avatar-creator-shader-stubble';
 import type { AvatarLightingModeId } from '../../../domains/character/avatar';
 import {
   buildFaceUvLut,
@@ -73,9 +74,8 @@ export class AvatarCreatorShaderRuntime {
   private baselineMap = new Map<THREE.Material, MaterialBaseline>();
   private physicalSwaps: PhysicalMaterialSwap[] = [];
 
-  private uvLut: Int32Array | null = null;
-  private uvFeather: Uint8Array | null = null;
-  private coveredTexels: Int32Array | null = null;
+  private uvLut: Int32Array | null = null; private uvFeather: Uint8Array | null = null; private coveredTexels: Int32Array | null = null;
+  private stubbleMask: { texels: Int32Array; alpha: Uint8Array } | null = null;
   private skinEmissiveImageData: ImageData | null = null;
 
   private skinAlbedoCanvas: HTMLCanvasElement | null = null;
@@ -137,7 +137,7 @@ export class AvatarCreatorShaderRuntime {
   private readonly muscleRelief = new AvatarMuscleReliefCache();
   private readonly bodyTattoos = new AvatarBodyTattooCache();
   private readonly heroFace = new AvatarHeroFaceRuntime();
-  private lastStyleInput: { style: AvatarCreatorStyleV1; skinColorHex: string; hairColorHex: string; age: number; renderMode?: 'mtoon' | 'pbr'; muscleWeights?: Partial<MuscleSliderWeights>; masterVariant?: MasterVariantId | null; } | null = null;
+  private lastStyleInput: { style: AvatarCreatorStyleV1; skinColorHex: string; hairColorHex: string; hairTraitId?: string | null; age: number; renderMode?: 'mtoon' | 'pbr'; muscleWeights?: Partial<MuscleSliderWeights>; masterVariant?: MasterVariantId | null; } | null = null;
 
   /**
    * Register materials from a dynamically mounted modular hair/beard mesh (CC-03)
@@ -341,10 +341,9 @@ export class AvatarCreatorShaderRuntime {
         maxHeadY,
       );
       if (hasCoverage) {
-        this.uvLut = lut;
-        this.uvFeather = feather;
-        this.coveredTexels = coveredTexels;
+        this.uvLut = lut; this.uvFeather = feather; this.coveredTexels = coveredTexels;
       }
+      this.stubbleMask = buildUndercutStubbleMask(skinMeshes, headBoneWorld, maxHeadY);
     }
   }
 
@@ -429,6 +428,7 @@ export class AvatarCreatorShaderRuntime {
     style: AvatarCreatorStyleV1;
     skinColorHex: string;
     hairColorHex: string;
+    hairTraitId?: string | null;
     age: number;
     renderMode?: 'mtoon' | 'pbr';
     muscleWeights?: Partial<MuscleSliderWeights>;
@@ -454,7 +454,8 @@ export class AvatarCreatorShaderRuntime {
     const bodyTattoosReady = bodyTattooLayers.length > 0 && this.bodyTattoos.hasReadyMask();
     const heroFaceImg = this.skinMaterials.length > 0 ? this.heroFace.syncPreset(style.heroFacePresetId, () => { if (!this.disposed) { this.lastSkinKey = ''; this.onAsyncTextureReady?.(); } }) : null;
     const faceLayers = style.skinLayers.filter((l) => l.kind !== 'makeup_lips' && !isBodyTattooLayer(l));
-    const skinKey = JSON.stringify([safeSkinHex, style.skin.metallic, effectiveWrinkles, style.heroFacePresetId ?? '', Boolean(heroFaceImg), faceLayers, bodyTattooLayers, bodyTattoosReady, isPbrMode, muscleReady ? muscle.cacheKey : 'nom']);
+    const hasUndercutStubble = isUndercutHairTraitId(input.hairTraitId);
+    const skinKey = JSON.stringify([safeSkinHex, style.skin.metallic, effectiveWrinkles, style.heroFacePresetId ?? '', Boolean(heroFaceImg), hasUndercutStubble ? safeHairHex : '', faceLayers, bodyTattooLayers, bodyTattoosReady, isPbrMode, muscleReady ? muscle.cacheKey : 'nom']);
     if (this.skinMaterials.length > 0 && skinKey !== this.lastSkinKey) {
       this.lastSkinKey = skinKey;
       this.skinRedrawCount += 1;
@@ -535,6 +536,7 @@ export class AvatarCreatorShaderRuntime {
 
           if (muscleReady && muscle.maxActive >= 0.01) this.muscleRelief.compositeOntoSkinAlbedo(sCtx, SKIN_SIZE, baseRgb, muscle, isPbrMode);
           if (bodyTattoosReady) this.bodyTattoos.compositeOntoSkinAlbedo(sCtx, SKIN_SIZE, baseRgb, bodyTattooLayers);
+          if (hasUndercutStubble && this.stubbleMask) compositeUndercutStubble(sCtx, this.stubbleMask, baseRgb, safeHairHex);
           this.skinAlbedoTex = this.ensureTexture('skinAlbedo', skinCanvas, THREE.SRGBColorSpace);
           this.skinAlbedoTex.needsUpdate = true;
           if (hasEmissive) {
@@ -759,9 +761,7 @@ export class AvatarCreatorShaderRuntime {
     this.hairMaterials = [];
     this.beardMaterials = [];
     this.eyebrowMaterials = [];
-    this.uvLut = null;
-    this.uvFeather = null;
-    this.coveredTexels = null;
+    this.uvLut = null; this.uvFeather = null; this.coveredTexels = null; this.stubbleMask = null;
     this.skinEmissiveImageData = null;
     this.skinPbrStaticReady = false;
     this.lipNormalReady = false;

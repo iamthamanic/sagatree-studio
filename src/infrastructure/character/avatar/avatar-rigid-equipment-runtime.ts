@@ -23,9 +23,20 @@ const MAX_CACHED_GLBS = 8;
 
 export type ResolveRigidEquipmentUrl = (assetKey: string) => string | null | Promise<string | null>;
 
+export interface HeldWeaponHandState {
+  readonly held: boolean;
+  readonly gripRadiusM?: number;
+}
+
+export interface HeldWeaponState {
+  readonly mainHand: HeldWeaponHandState;
+  readonly offHand: HeldWeaponHandState;
+}
+
 export interface RigidEquipmentCallbacks {
   readonly onAttached?: (root: THREE.Object3D, assetUrl: string) => void;
   readonly onDetached?: (root: THREE.Object3D) => void;
+  readonly onHeldWeaponsChange?: (state: HeldWeaponState) => void;
 }
 
 interface AttachedEntry {
@@ -68,6 +79,7 @@ export class AvatarRigidEquipmentRuntime {
   private readonly loader = new GLTFLoader();
   private readonly attached = new Map<string, AttachedEntry>();
   private readonly cache = new Map<string, THREE.Object3D>();
+  private readonly gripRadii = new Map<string, number>();
   private readonly assetUrls = new Map<string, string>();
   private readonly loadTokens = new Map<string, number>();
   private generation = 0;
@@ -75,6 +87,7 @@ export class AvatarRigidEquipmentRuntime {
   private analysis: AvatarRigAnalysisResult | null = null;
   private resolveUrl: ResolveRigidEquipmentUrl;
   private readonly callbacks: RigidEquipmentCallbacks;
+  private weaponsVisible = true;
   private disposed = false;
 
   constructor(
@@ -89,6 +102,39 @@ export class AvatarRigidEquipmentRuntime {
 
   getGroup(): THREE.Group {
     return this.group;
+  }
+
+  /** Toggle visibility of `mainHand:` / `offHand:` weapons without mutating Inventory state. */
+  setWeaponsVisible(visible: boolean): void {
+    this.weaponsVisible = visible;
+    for (const entry of this.attached.values()) {
+      if (this.isWeaponInstance(entry.instanceId)) {
+        entry.root.visible = visible;
+      }
+    }
+    this.callbacks.onHeldWeaponsChange?.(this.getHeldWeaponState());
+  }
+
+  getWeaponsVisible(): boolean {
+    return this.weaponsVisible;
+  }
+
+  getHeldWeaponState(): HeldWeaponState {
+    if (!this.weaponsVisible) {
+      return { mainHand: { held: false }, offHand: { held: false } };
+    }
+    let mainHand: HeldWeaponHandState = { held: false };
+    let offHand: HeldWeaponHandState = { held: false };
+    for (const [id, entry] of this.attached.entries()) {
+      const radius = entry.cacheKey ? this.gripRadii.get(entry.cacheKey) : undefined;
+      if (id.startsWith('mainHand:')) mainHand = { held: true, gripRadiusM: radius };
+      else if (id.startsWith('offHand:')) offHand = { held: true, gripRadiusM: radius };
+    }
+    return { mainHand, offHand };
+  }
+
+  private isWeaponInstance(instanceId: string): boolean {
+    return instanceId.startsWith('mainHand:') || instanceId.startsWith('offHand:');
   }
 
   /**
@@ -229,6 +275,13 @@ export class AvatarRigidEquipmentRuntime {
           return;
         }
         template = gltf.scene;
+        const gripRadius = (
+          (gltf.asset?.extras as { sagatree?: { gripAnchor?: { radiusM?: number } } } | undefined)
+            ?.sagatree?.gripAnchor?.radiusM
+        );
+        if (typeof gripRadius === 'number' && Number.isFinite(gripRadius) && gripRadius > 0) {
+          this.gripRadii.set(op.assetKey, gripRadius);
+        }
         this.cache.set(op.assetKey, template);
         this.assetUrls.set(op.assetKey, safe);
         if (this.cache.size > MAX_CACHED_GLBS) {
@@ -260,6 +313,9 @@ export class AvatarRigidEquipmentRuntime {
     clone.position.set(op.position[0], op.position[1], op.position[2]);
     clone.rotation.set(op.rotationEuler[0], op.rotationEuler[1], op.rotationEuler[2]);
     clone.scale.set(op.scale[0], op.scale[1], op.scale[2]);
+    if (this.isWeaponInstance(op.instanceId)) {
+      clone.visible = this.weaponsVisible;
+    }
     anchorObj.add(clone);
 
     const hideTargets = this.applyHideRegions(op.hideRegions);
@@ -271,6 +327,9 @@ export class AvatarRigidEquipmentRuntime {
       hideTargets,
       generation,
     });
+    if (this.isWeaponInstance(op.instanceId)) {
+      this.callbacks.onHeldWeaponsChange?.(this.getHeldWeaponState());
+    }
   }
 
   private applyHideRegions(regions: readonly string[]): THREE.Object3D[] {
@@ -299,6 +358,9 @@ export class AvatarRigidEquipmentRuntime {
     entry.root.removeFromParent();
     // Do NOT dispose geometries/materials here: `.clone(true)` shares GPU buffers with `this.cache`.
     this.attached.delete(instanceId);
+    if (this.isWeaponInstance(instanceId)) {
+      this.callbacks.onHeldWeaponsChange?.(this.getHeldWeaponState());
+    }
   }
 
   private clearAll(restoreHide: boolean): void {

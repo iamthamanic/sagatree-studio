@@ -202,13 +202,13 @@ async function main() {
   assert.equal(upgradedCount, 4, 'expected 4 showcase material upgrades');
   assert.equal(applyShowcaseMaterialsToRoot(root, '/assets/avatars/showcase/', 'high'), 4, 're-apply must be idempotent');
   assert.ok(mFabric.material instanceof THREE.MeshPhysicalMaterial, 'fabric upgraded');
-  assert.ok(mFabric.material.sheen >= 0.35 && mFabric.material.sheen <= 0.55, 'fabric sheen range');
+  assert.ok(mFabric.material.sheen >= 0.05 && mFabric.material.sheen <= 0.25, 'fabric sheen range (CC-13 matte)');
   assert.ok(mLeather.material instanceof THREE.MeshPhysicalMaterial, 'leather upgraded');
   assert.ok(mLeather.material.roughness >= 0.48 && mLeather.material.roughness <= 0.62, 'leather roughness range');
   assert.ok(mMetal.material instanceof THREE.MeshPhysicalMaterial, 'metal upgraded');
-  assert.ok(mMetal.material.envMapIntensity >= 1.15 && mMetal.material.envMapIntensity <= 1.35, 'metal envMapIntensity');
+  assert.ok(mMetal.material.envMapIntensity >= 0.80 && mMetal.material.envMapIntensity <= 1.05, 'metal envMapIntensity (CC-13 bloom-safe)');
   assert.ok(mHair.material instanceof THREE.MeshPhysicalMaterial, 'hair upgraded');
-  assert.ok(mHair.material.anisotropy > 0.4, 'hair anisotropy enabled');
+  assert.ok(mHair.material.anisotropy >= 0.15 && mHair.material.anisotropy <= 0.35, 'hair anisotropy enabled (CC-13 bloom-safe)');
 
   // Non-metal strap sub-material inside a weapon/armor URL must classify as leather, not metal.
   const strapMat = new THREE.MeshStandardMaterial({ name: 'Leather_Strap', roughness: 0.62, metalness: 0 });

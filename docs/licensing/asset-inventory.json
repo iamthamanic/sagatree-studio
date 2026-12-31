@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-31T08:49:29.792Z",
+  "generated_at": "2026-12-31T20:04:39.261Z",
   "rules_version": 1,
-  "count": 1031,
+  "count": 1058,
   "assets": [
     {
       "path": "assets/item-icon-style-refs/style-ref-potion.png",
@@ -3307,7 +3307,7 @@
     },
     {
       "path": "public/assets/avatars/equipment/brenna-runegauntlet.glb",
-      "sha256": "7afeffe6d3830e7a62e2d72c710d5bd59b6214911a8432bffc4f596fa31041ba",
+      "sha256": "ce8b56462c9d9e7852874d7c2c9670e4a2714eeb1ac8f5cc2bb3f99e631fe51a",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3320,7 +3320,7 @@
     },
     {
       "path": "public/assets/avatars/equipment/brenna-runehammer.glb",
-      "sha256": "0fa74d659faf01d0ba2f8f0e04dc591d86ae8e465a5ad6282a1e52bdab973b10",
+      "sha256": "462691ec9750bf1323d82295005edcd5e1b9980076cb0b82c7d28b5768a8309e",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3333,7 +3333,7 @@
     },
     {
       "path": "public/assets/avatars/equipment/mira-dagger.glb",
-      "sha256": "ab3cb7f960d89b1fdd6727a2c3159bc5fc5b0ee113678c3aaa8f4e9c9df99962",
+      "sha256": "a467b63321a43e0036869bd545766e5815d20e8d5c574377b40bc188b112e66e",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3346,7 +3346,7 @@
     },
     {
       "path": "public/assets/avatars/equipment/oren-shortsword.glb",
-      "sha256": "7dd2e9b9365ebbdaf057bc19a7b94b2f59b04b7184123cab4f99dc897d050c1c",
+      "sha256": "1c68c232081173a15511c28bb7e6b74f4264059e1dbf6b3339cca235bfa447d6",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3359,7 +3359,7 @@
     },
     {
       "path": "public/assets/avatars/equipment/selino-amulet.glb",
-      "sha256": "5414cb7129318bfdc3e34fbf16da1918da740ebb5a5d0f4767a5f4724ca71417",
+      "sha256": "c267f3f63abefb76f2bd19931df04465cd55920f19a745974e9aa3b1395bf640",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3372,7 +3372,7 @@
     },
     {
       "path": "public/assets/avatars/equipment/selino-satchel.glb",
-      "sha256": "4ce9d8bb9762c550ce9d2725b7906b9dd5d4e2c0ac3c47eeb0e4a6af662efe9d",
+      "sha256": "57df0c232d9c425241cebf92d4b5a2c84d62e3e017f720c7f14f36bb3cf8f9d1",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3385,7 +3385,7 @@
     },
     {
       "path": "public/assets/avatars/equipment/traveler-backpack.glb",
-      "sha256": "1118d443ca7163241aa66caed441b983b8e96e511f73b869830c2c27181e60d8",
+      "sha256": "973d94ce5fabf262603c83f1d57f616b123e511bf3035c482321326299c0c11a",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3398,7 +3398,7 @@
     },
     {
       "path": "public/assets/avatars/showcase/traits/hair/brenna-hair/feminine.glb",
-      "sha256": "851279158e23beebd4d4352ee24e09461272fbdb86c00b15db32617ab3cd1a9b",
+      "sha256": "24eae05b7bc07842a77a9edc191ad24df1e4d8b8318e499d4b69f81d1f0d18d6",
       "source": "Meshy 7.5 commercial generation fitted at Desktop LOD0 Showcase quality (18.5-25k tris, 2K BaseColor+Normal, 1K ORM, WebP+Meshopt) via scripts/blender/fit_modular_garment.py --quality showcase (0 new Meshy calls)",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3411,7 +3411,7 @@
     },
     {
       "path": "public/assets/avatars/showcase/traits/hair/mira-hair/feminine.glb",
-      "sha256": "ddae44888e1811e8cc5ced94369f4a7adc999f8233e33e7bb7a8888511fd434e",
+      "sha256": "8906ffce34ea03ebcba561307d7d2983ae6a6ef73703cbb505af15c0d765d5e0",
       "source": "Meshy 7.5 commercial generation fitted at Desktop LOD0 Showcase quality (18.5-25k tris, 2K BaseColor+Normal, 1K ORM, WebP+Meshopt) via scripts/blender/fit_modular_garment.py --quality showcase (0 new Meshy calls)",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3424,7 +3424,7 @@
     },
     {
       "path": "public/assets/avatars/showcase/traits/hair/oren-hair/masculine.glb",
-      "sha256": "cef2c38426dde27c3f633130345ad42d57ca8ccb9271efff4bd4a4b8f59bf7b2",
+      "sha256": "1cf473ada31cb6ab4ed6b4d7e29d62018d807889cfe725bca508e1c5a03fab57",
       "source": "Meshy 7.5 commercial generation fitted at Desktop LOD0 Showcase quality (18.5-25k tris, 2K BaseColor+Normal, 1K ORM, WebP+Meshopt) via scripts/blender/fit_modular_garment.py --quality showcase (0 new Meshy calls)",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3437,7 +3437,7 @@
     },
     {
       "path": "public/assets/avatars/showcase/traits/hair/selino-hair/masculine.glb",
-      "sha256": "a0c6e70c4e674d6aee66162b35da973b0aed7bcbea0e41433fcddebdb3aa9d3c",
+      "sha256": "e0754119c2bf49055537813d7a7a260787e73db57da44db4af770a5170941dfb",
       "source": "Meshy 7.5 commercial generation fitted at Desktop LOD0 Showcase quality (18.5-25k tris, 2K BaseColor+Normal, 1K ORM, WebP+Meshopt) via scripts/blender/fit_modular_garment.py --quality showcase (0 new Meshy calls)",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3450,7 +3450,7 @@
     },
     {
       "path": "public/assets/avatars/showcase/wearables/modular/belt/mira-belt/feminine.glb",
-      "sha256": "4e2f2049a72e106222085ddb23c0ad0cad40a14d44017983a2787c8e24704bc5",
+      "sha256": "65fc1f3742e6fd14a0af0c5f955adceb2012db7452a3d6d54a6a92aab3153124",
       "source": "Meshy 7.5 commercial generation fitted at Desktop LOD0 Showcase quality (18.5-25k tris, 2K BaseColor+Normal, 1K ORM, WebP+Meshopt) via scripts/blender/fit_modular_garment.py --quality showcase (0 new Meshy calls)",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3463,7 +3463,7 @@
     },
     {
       "path": "public/assets/avatars/showcase/wearables/modular/belt/selino-sash/masculine.glb",
-      "sha256": "0c7ccfeb7db91cc6ac031cf0444534161c60ca2f3f66a1073bf91e587a3c3bd2",
+      "sha256": "306e1dbda4587476030631aed5c78c5522fd9d04dc0b3241c86c3057be63a163",
       "source": "Meshy 7.5 commercial generation fitted at Desktop LOD0 Showcase quality (18.5-25k tris, 2K BaseColor+Normal, 1K ORM, WebP+Meshopt) via scripts/blender/fit_modular_garment.py --quality showcase (0 new Meshy calls)",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3476,7 +3476,7 @@
     },
     {
       "path": "public/assets/avatars/showcase/wearables/modular/boots/brenna-boots/feminine.glb",
-      "sha256": "55b0e5b0bde052b0b3360a34a9ee4becd4feb0555097a02f90ef10968e9b74b9",
+      "sha256": "4eea7222d66c060482276b05789d3169739caf5192bfd1c2e043e70b9e6d10ea",
       "source": "Meshy 7.5 commercial generation fitted at Desktop LOD0 Showcase quality (18.5-25k tris, 2K BaseColor+Normal, 1K ORM, WebP+Meshopt) via scripts/blender/fit_modular_garment.py --quality showcase (0 new Meshy calls)",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3489,7 +3489,7 @@
     },
     {
       "path": "public/assets/avatars/showcase/wearables/modular/boots/mira-boots/feminine.glb",
-      "sha256": "c100955407e221391f00b087cca9f2cc22e04c0933f46917a815f856cb202528",
+      "sha256": "8acb3fd3963c0924e7948ea1ff441cc2bdc15081682fb2ce9173d3e9e7c2af21",
       "source": "Meshy 7.5 commercial generation fitted at Desktop LOD0 Showcase quality (18.5-25k tris, 2K BaseColor+Normal, 1K ORM, WebP+Meshopt) via scripts/blender/fit_modular_garment.py --quality showcase (0 new Meshy calls)",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3502,7 +3502,7 @@
     },
     {
       "path": "public/assets/avatars/showcase/wearables/modular/boots/oren-boots/masculine.glb",
-      "sha256": "de61906fff4e2d631d02187589bc2eec8b3b9eec9e7efe824388e5c574253fd8",
+      "sha256": "3816de2fb23d2e57212b6d73ecb31a0a6ea1ba2bcee4580572d81781c8e6e66f",
       "source": "Meshy 7.5 commercial generation fitted at Desktop LOD0 Showcase quality (18.5-25k tris, 2K BaseColor+Normal, 1K ORM, WebP+Meshopt) via scripts/blender/fit_modular_garment.py --quality showcase (0 new Meshy calls)",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3515,7 +3515,7 @@
     },
     {
       "path": "public/assets/avatars/showcase/wearables/modular/boots/selino-boots/masculine.glb",
-      "sha256": "4c0508cd5e8c6583c878946e7b726eb895fae24aa0c079aa413e7cda257f17ff",
+      "sha256": "0ab5b0a6efcc7a98d34d1318f1204232b070c9b698082e53572dca8ee6b44c84",
       "source": "Meshy 7.5 commercial generation fitted at Desktop LOD0 Showcase quality (18.5-25k tris, 2K BaseColor+Normal, 1K ORM, WebP+Meshopt) via scripts/blender/fit_modular_garment.py --quality showcase (0 new Meshy calls)",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3528,7 +3528,7 @@
     },
     {
       "path": "public/assets/avatars/showcase/wearables/modular/bottom/brenna-trousers/feminine.glb",
-      "sha256": "fc49ac189293b3881ca236719c4c3d17b714dad73d87a835ca8fb400e6fe2c46",
+      "sha256": "1594bf4be0337eb60712b7b78f3b77eb2be97824b411499971bd30b3166dfb43",
       "source": "Meshy 7.5 commercial generation fitted at Desktop LOD0 Showcase quality (18.5-25k tris, 2K BaseColor+Normal, 1K ORM, WebP+Meshopt) via scripts/blender/fit_modular_garment.py --quality showcase (0 new Meshy calls)",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3541,7 +3541,7 @@
     },
     {
       "path": "public/assets/avatars/showcase/wearables/modular/bottom/mira-trousers-beltless/feminine.glb",
-      "sha256": "fa4ad52da1b788520adfe6aefb28f3749f554f78c738fa17db69b521b5e8c806",
+      "sha256": "08787daeb31ef5dbc83a4d2bc2663b796f726b69f2994336468d815459769b63",
       "source": "Meshy 7.5 commercial generation fitted at Desktop LOD0 Showcase quality (18.5-25k tris, 2K BaseColor+Normal, 1K ORM, WebP+Meshopt) via scripts/blender/fit_modular_garment.py --quality showcase (0 new Meshy calls)",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3554,7 +3554,7 @@
     },
     {
       "path": "public/assets/avatars/showcase/wearables/modular/bottom/oren-trousers/masculine.glb",
-      "sha256": "074ca1e0e35f1730565ea146b281d8d63c808110a2509798e8c75f48de586e63",
+      "sha256": "c62ad82d159b3ee3a95dbed510119b37f39ac6077fc17ed3311c19fac2aa3187",
       "source": "Meshy 7.5 commercial generation fitted at Desktop LOD0 Showcase quality (18.5-25k tris, 2K BaseColor+Normal, 1K ORM, WebP+Meshopt) via scripts/blender/fit_modular_garment.py --quality showcase (0 new Meshy calls)",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3567,7 +3567,7 @@
     },
     {
       "path": "public/assets/avatars/showcase/wearables/modular/bottom/selino-trousers/masculine.glb",
-      "sha256": "5f6cb0473f2f7ca70fe100bd25f1b8bef272102f6bc404cb4cc7d8230e5502dc",
+      "sha256": "f74e86de5e0ee3a8ea18987a5ad0fbb616364dcc1ffab39e730093e20e10d6b7",
       "source": "Meshy 7.5 commercial generation fitted at Desktop LOD0 Showcase quality (18.5-25k tris, 2K BaseColor+Normal, 1K ORM, WebP+Meshopt) via scripts/blender/fit_modular_garment.py --quality showcase (0 new Meshy calls)",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3580,7 +3580,7 @@
     },
     {
       "path": "public/assets/avatars/showcase/wearables/modular/gloves/oren-gloves/masculine.glb",
-      "sha256": "aed3aac600e561655452e75902a3a1bf0e925a1fdfb44d87c80f55bf783e0666",
+      "sha256": "9c191492e0e84ef98113f7f5ccc75990ba39353c3a1d28579691ffc4a77221ba",
       "source": "Meshy 7.5 commercial generation fitted at Desktop LOD0 Showcase quality (18.5-25k tris, 2K BaseColor+Normal, 1K ORM, WebP+Meshopt) via scripts/blender/fit_modular_garment.py --quality showcase (0 new Meshy calls)",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3593,7 +3593,7 @@
     },
     {
       "path": "public/assets/avatars/showcase/wearables/modular/outerwear/brenna-chestplate/feminine.glb",
-      "sha256": "247bdc7960cc837a701829e9369845e255646400eaf71381b2d2a441f94d4306",
+      "sha256": "ab9fd428060e866bcbf27fdbd546dbca6b2c96fcf6ac41fa16b09e66f08cf727",
       "source": "Meshy 7.5 commercial generation fitted at Desktop LOD0 Showcase quality (18.5-25k tris, 2K BaseColor+Normal, 1K ORM, WebP+Meshopt) via scripts/blender/fit_modular_garment.py --quality showcase (0 new Meshy calls)",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3606,7 +3606,7 @@
     },
     {
       "path": "public/assets/avatars/showcase/wearables/modular/outerwear/mira-petrol-coat/feminine.glb",
-      "sha256": "00e2ec33ef0c3dd18012df4299f56dd41dffb4aff2d9f4c5d41788624b4ece6a",
+      "sha256": "273ed948f34a6b04751f8007587e42680554d8ee73f9bc42b9a1429df219d2bf",
       "source": "Meshy 7.5 commercial generation fitted at Desktop LOD0 Showcase quality (18.5-25k tris, 2K BaseColor+Normal, 1K ORM, WebP+Meshopt) via scripts/blender/fit_modular_garment.py --quality showcase (0 new Meshy calls)",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3619,7 +3619,7 @@
     },
     {
       "path": "public/assets/avatars/showcase/wearables/modular/outerwear/oren-brigandine/masculine.glb",
-      "sha256": "25a4348979bada43ed1620723c31eb7a5e0ee376767ac51f070b89ac8e7d8b7a",
+      "sha256": "48ccf7c2fbb8c76bea210a53dcffd875afb0b78e43a520bbb7a31e706892342d",
       "source": "Meshy 7.5 commercial generation fitted at Desktop LOD0 Showcase quality (18.5-25k tris, 2K BaseColor+Normal, 1K ORM, WebP+Meshopt) via scripts/blender/fit_modular_garment.py --quality showcase (0 new Meshy calls)",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3632,7 +3632,7 @@
     },
     {
       "path": "public/assets/avatars/showcase/wearables/modular/outerwear/selino-coat/masculine.glb",
-      "sha256": "5a88edd7d4c784a508e676d78f42b6a9ecfad9ecdeea95ceb46cb240ddb85c7b",
+      "sha256": "333ae081b3bd087c6049576b6d0646a6389916a00758115bab16f88019ce2cad",
       "source": "Meshy 7.5 commercial generation fitted at Desktop LOD0 Showcase quality (18.5-25k tris, 2K BaseColor+Normal, 1K ORM, WebP+Meshopt) via scripts/blender/fit_modular_garment.py --quality showcase (0 new Meshy calls)",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3645,7 +3645,7 @@
     },
     {
       "path": "public/assets/avatars/showcase/wearables/modular/top/brenna-doublet/feminine.glb",
-      "sha256": "ca2453c1206a2d414bfe635c6cffbedb441cbffea6d99d53e37ee845970d1dd8",
+      "sha256": "5effe8f2df259dfa29cdd862867c3f1f1902b375af473fb00eb0b3bc7713d590",
       "source": "Meshy 7.5 commercial generation fitted at Desktop LOD0 Showcase quality (18.5-25k tris, 2K BaseColor+Normal, 1K ORM, WebP+Meshopt) via scripts/blender/fit_modular_garment.py --quality showcase (0 new Meshy calls)",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3658,7 +3658,7 @@
     },
     {
       "path": "public/assets/avatars/showcase/wearables/modular/top/mira-corset-top/feminine.glb",
-      "sha256": "6dcaa243adffc931beea941d728b0a26c4f1f33e7998697d7aaa1ce76fba5b58",
+      "sha256": "d5bb76b59f56f569e482208ad4e7634fe566c580d986b712396a49e9f6cb637b",
       "source": "Meshy 7.5 commercial generation fitted at Desktop LOD0 Showcase quality (18.5-25k tris, 2K BaseColor+Normal, 1K ORM, WebP+Meshopt) via scripts/blender/fit_modular_garment.py --quality showcase (0 new Meshy calls)",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3671,7 +3671,7 @@
     },
     {
       "path": "public/assets/avatars/showcase/wearables/modular/top/oren-shirt/masculine.glb",
-      "sha256": "8c411d1e766d92e3ba32fb9db90ed739b29201c245b330975a17cd552291cc53",
+      "sha256": "79594ccb13ec2c065e243547689744b2b2a70bac0b9e8082cd2718a08737c887",
       "source": "Meshy 7.5 commercial generation fitted at Desktop LOD0 Showcase quality (18.5-25k tris, 2K BaseColor+Normal, 1K ORM, WebP+Meshopt) via scripts/blender/fit_modular_garment.py --quality showcase (0 new Meshy calls)",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3684,7 +3684,7 @@
     },
     {
       "path": "public/assets/avatars/showcase/wearables/modular/top/selino-tunic/masculine.glb",
-      "sha256": "dc6eafc036bd6871cdae1a58749124bfe49df6efa922caf9efe64454f3be8dfa",
+      "sha256": "07befe1071143c91c5031a94edc90346b356aceeabed740b5b371e955a156fe5",
       "source": "Meshy 7.5 commercial generation fitted at Desktop LOD0 Showcase quality (18.5-25k tris, 2K BaseColor+Normal, 1K ORM, WebP+Meshopt) via scripts/blender/fit_modular_garment.py --quality showcase (0 new Meshy calls)",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -5855,7 +5855,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/brenna-hair/feminine.glb",
-      "sha256": "cfa5026a98d54a8e9929530e664a9ea6d3f3ec17120d57b0d161a4823c251171",
+      "sha256": "f28a0393ddaf2882bb02af04229b81c99bbb5aa98e2c3e0c01150723e99210cb",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -5868,7 +5868,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/brenna-hair/masculine.glb",
-      "sha256": "a20f9b5ca882a6c49af2a3b6a1bcdc4ff013bb88688ae9edf030257e5046cce5",
+      "sha256": "2e5e20104034ea64caf43d378df7476bb5530b270361e82c3080691b24c1a1a8",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -5881,7 +5881,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/brenna-hair/neutral.glb",
-      "sha256": "63cc8fa79c5e0211210436347208ae969d60e2a386914258aa747784099aed8f",
+      "sha256": "2ab490de1ea6171c70477ceefe47fbbc265749410cf627e39c53bd40441404fe",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -6128,7 +6128,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/mira-hair/feminine.glb",
-      "sha256": "53806de4e1a7cde0ef8f154d83c09890506781424e3a3d99c9030c6276965fee",
+      "sha256": "93e2d8a11768bbc51e488b4eeadea9f4c58ebf9216ecdc4e106eb5f72ce7a048",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -6141,7 +6141,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/mira-hair/masculine.glb",
-      "sha256": "f02da2ba1697e6f9ddd6beefa971d05c1cb42e5ae4e9e205d2b8950f7f335a5e",
+      "sha256": "1f5d922853a4dff47cb096b715ef853d34e1056fc39333a725253ab85c5133ca",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -6154,7 +6154,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/mira-hair/neutral.glb",
-      "sha256": "b26153101d5af3374043f1002d82f9fc0e062e75bf754e737c713c4e7a290034",
+      "sha256": "351bfda2b8ac77a7462bccb9721c1b5e3285364697aa553af0c3873cd94fd34e",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -6206,7 +6206,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/oren-hair/feminine.glb",
-      "sha256": "7f7f6505bc48faae16488d3b9eae9b7cd05cc5bc50927c55e5e57e074e0af6f0",
+      "sha256": "07ede7361de8604f3ed2d360c543dc92d34cc089c320672dd070f3911b1a3212",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -6219,7 +6219,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/oren-hair/masculine.glb",
-      "sha256": "9e7785710586fd68d78a673994e528fa65f8626661dcf50719558f8de02f8d8f",
+      "sha256": "5cbf1a7b349d7a2a436e032b719adb63ca37a09dd8514d725efcca82200535c8",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -6232,7 +6232,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/oren-hair/neutral.glb",
-      "sha256": "05b10cc99cd42956282fb39fe8992a534075ce3857c1b96f70483552240b25c6",
+      "sha256": "dec9f1bcdc6bc98f2522738253eeb88ef8807ac7c537a99bab3d3ebe514ab06e",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -6284,7 +6284,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/selino-hair/feminine.glb",
-      "sha256": "9ba3b78f2b7763873b78f1d193e0cc468d7bf56b72ac74cfcd5ce03a0661e359",
+      "sha256": "95f8763eda668aecba97b47de10173fe3b628ec1bb4a4a6ef0f4b1f37fc95dca",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -6297,7 +6297,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/selino-hair/masculine.glb",
-      "sha256": "5e267ce3fa2834963c7fe5e243499b3259506124fae8164dfd7ae9356b3ca250",
+      "sha256": "5a8b5e9798e8158804c0e8c55f3f5f744ca733c86bf6f90c51b9dc7eac77e672",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -6310,7 +6310,7 @@
     },
     {
       "path": "public/assets/avatars/traits/hair/selino-hair/neutral.glb",
-      "sha256": "5a2cfc35f88462d3232f91b3c46b1964ade295677dcb8a5e691aa45997271b30",
+      "sha256": "3aa503710faf9eca4774c3d703917d2cd1c377cb334fb21e33f44b3454e9fc56",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -6869,7 +6869,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/belt/mira-belt/feminine.glb",
-      "sha256": "f64d022190247efa2419fc774485974963aaa203cd461a5dac5a2f41c5c8e93b",
+      "sha256": "25d218f99b4b1414f2b2fb3f0bfd4f0e4fd6bc8c2ab6c2d75cee80500111e857",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -6882,7 +6882,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/belt/mira-belt/masculine.glb",
-      "sha256": "82d397291ecda79b514487be5a1378774dc693d7ca75f03744a67ab4bca558d0",
+      "sha256": "6996a46da4eb11bb56d2e96de757c0dfd49c311cc53f1a23cfcf5ea9d1c0da93",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -6895,7 +6895,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/belt/mira-belt/neutral.glb",
-      "sha256": "f1761c4818115c4a65cb341d4f0118e63fe77953ab66ff743a5cc9f237bac12c",
+      "sha256": "b2dc33b457a2db442b73fd2c8bedcd3db6b17bd83025c7cfcc2e8aaa5394955f",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -6908,7 +6908,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/belt/selino-sash/feminine.glb",
-      "sha256": "539300fa27831161af4b9cabf6d026d6e3f48a3ccdbc31c759efbbf8ad218e1d",
+      "sha256": "a5d035b179de76654f6c4a915561d8b686603779ea0e03f775fe948f05487747",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -6921,7 +6921,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/belt/selino-sash/masculine.glb",
-      "sha256": "69b8da652e1bdda33f78144dad6ee2d705a43e755aa387ebb5224879802db41a",
+      "sha256": "13a3cd2a9bf4bdb9105458256057665c1897b816cdb9bf6cc72e3b8b32cc76a3",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -6934,7 +6934,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/belt/selino-sash/neutral.glb",
-      "sha256": "a378111904444a8eac7d3a07555eaa6fb1786b10991f880d9010c05e1c7d6ad6",
+      "sha256": "700a1009c8b1ccaa3fae59fff4d8488a57530f2218fb2b78f3822a835a86eb92",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -6947,7 +6947,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/boots/brenna-boots/feminine.glb",
-      "sha256": "4af720c1265d9b87ee0e55f499355bb63c4cb5ad50d8c34fef5803ee19d24009",
+      "sha256": "32a0a08def4132fbf03e3ac7c6882296c01aa43a562a009b7396d6c6bf91837c",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -6960,7 +6960,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/boots/brenna-boots/masculine.glb",
-      "sha256": "747cc410a7424a37b4a3e6a2b21e9cc23d68f372571b214555cd3a6667cd641c",
+      "sha256": "f84d15709854d7fd84afe0a683e3bc29b04dc0c4e1d84efb470b330ed6f4f97d",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -6973,7 +6973,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/boots/brenna-boots/neutral.glb",
-      "sha256": "36deac6b4702c8617bbfa4f82d593104b789e786f93a548767d61419d7144fe1",
+      "sha256": "dcf83865acdba184252a0ff64c37bd0b71f7ac4fe6ed9eda6f0a3a6322fe754a",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -6986,7 +6986,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/boots/mira-boots/feminine.glb",
-      "sha256": "f96ef1aeeaf9ac20a37ac3d3d6f21ed416870a9b52b72de07175a0940667ba61",
+      "sha256": "4615007911d895e7f12770af9b3865240ae581c0cabd77bfbb5ebb6b25fd5f03",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -6999,7 +6999,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/boots/mira-boots/masculine.glb",
-      "sha256": "8672f312edefdb6934d04435f3428f493cd2ff6a8296a38b648857da8ef2019c",
+      "sha256": "6953ea0947894835d5913ccf249ba6589a4b5b55781a2e643a0c07fc39100b62",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7012,7 +7012,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/boots/mira-boots/neutral.glb",
-      "sha256": "10bf1a026106a895defd001bec2c2e0c6e97853267a4f01207f016c950368827",
+      "sha256": "728440892669e9c89559eec6c982bc43e50527f7bcb16b1447b275bdb1709fc4",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7025,7 +7025,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/boots/oren-boots/feminine.glb",
-      "sha256": "2255b35f911359bc00114a1c82cba092df2326bb347893aaa51d9c003538aeec",
+      "sha256": "d0d6a6616a608fe60aee602d2b2534b49875c9bf4d70e9b30ad7d75d553ff551",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7038,7 +7038,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/boots/oren-boots/masculine.glb",
-      "sha256": "f99aa6c8f5250ae5ade33a6e42d8051c1bee41074dc1e140007f41471e2c3442",
+      "sha256": "225f11dd91184d7b11b1003b6e17ef94e07d25ee5d80d1b1ae7d49400ea320fd",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7051,7 +7051,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/boots/oren-boots/neutral.glb",
-      "sha256": "79948c796554c441e8a87519e237aedeffd3862cf36169219f9a41090c20736d",
+      "sha256": "cc3ca1df1560c68a335e9d540d73705964a95102dbca438adae593e5a8ed5725",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7064,7 +7064,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/boots/selino-boots/feminine.glb",
-      "sha256": "7f7e51bd5b2330e04263b264971c2659ae676ee44d5ae08e496074934944b2d7",
+      "sha256": "0c60ff88db9ace06f8e6b2a11b21cdcdd26d259c89428be3532944e82eaedbb3",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7077,7 +7077,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/boots/selino-boots/masculine.glb",
-      "sha256": "e77a66d895411bc21c69c30b128a60b954a02f6a307d2c148ad7fb16f6b0f27c",
+      "sha256": "67d7164fc61d6632c228013e835c2b884e8282874917fc556736b1832ce9d04b",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7090,7 +7090,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/boots/selino-boots/neutral.glb",
-      "sha256": "eef2ea3001caf410fb753bdb5f8709179e3dc30619e43e4c1121eb96143bcc89",
+      "sha256": "ea91468dbd8a89433135802aed95cf2aefe5b4bc2e8cae1a592f35999ef17aea",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7103,7 +7103,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/bottom/brenna-trousers/feminine.glb",
-      "sha256": "f072a2a9274539853ad5a3ddea8ac985ae1e5249e65e1b0fc0e6e1ff741dfa19",
+      "sha256": "a2ca7e0931e11bca3bfb42a4ea3f62cda9b3934336ab029df83fa7bdd079978b",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7116,7 +7116,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/bottom/brenna-trousers/masculine.glb",
-      "sha256": "b0c6a6866bf2a885da046f9c9a7a83c80e0b74d76485aece275509a2486a9fdc",
+      "sha256": "537e214bd3c63001e1b90685983edbb3b73fff38c5e360701a78ca8afeeb9efc",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7129,7 +7129,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/bottom/brenna-trousers/neutral.glb",
-      "sha256": "cb78864e1168bfd78843fd7f0e35ac337b5c553abc5df804fb58840f6a8dc50f",
+      "sha256": "0a60bc850717834d4a6391da06b05f12e8d98f2fc914bc26bcb9685f3617cdcf",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7142,7 +7142,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/bottom/mira-trousers-beltless/feminine.glb",
-      "sha256": "ad60e72bead5e90be9cf27631e8be9fae5882ca977e0c226fd67b0554010546a",
+      "sha256": "aa7297ecce533deb9afa475f3228cf0f9471e674a774f980734149efd8b85165",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7155,7 +7155,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/bottom/mira-trousers-beltless/masculine.glb",
-      "sha256": "435334192a3529beb9e54fed1a58a30ab1d231485e302571d6ac4ab5cc23f963",
+      "sha256": "62b559e48a27fe01a2e836930ef54e619ff12158be0bbeda769434ef84266887",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7168,7 +7168,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/bottom/mira-trousers-beltless/neutral.glb",
-      "sha256": "49754fa01090ac5980feea875f7da4b14dbd683c3377de0b5ec12153d8c8d532",
+      "sha256": "f17e0c12ebeae5511179fe17a108d72c3ac30b46dcfc9224c7ec7472e52a6920",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7181,7 +7181,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/bottom/mira-trousers/feminine.glb",
-      "sha256": "9149154d20e050e71df93b21ca6bb4892f24f2224f9c981ffcb4ec5a03207e41",
+      "sha256": "93f35e0ba7cd14da987c2a0f2137e8f1724264871527ff266befaa60ba454234",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7194,7 +7194,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/bottom/mira-trousers/masculine.glb",
-      "sha256": "7b7108d5f4648ed7c8c44e84ebb82743f11be289bae473fe68d6bfa7d179e410",
+      "sha256": "30788f7b69b8a0be17a084932e4f37d7496a25f594067c7ae8196117a4b76065",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7207,7 +7207,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/bottom/mira-trousers/neutral.glb",
-      "sha256": "f3bca5b43ba2318aba9f911b158a516e4c1b46e3eb2e88636dc608401c4fae58",
+      "sha256": "b7802a4d2f542fe41b126073b133202936aa1c17d6cc070eb1ac8c2a9fe30fe9",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7220,7 +7220,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/bottom/oren-trousers/feminine.glb",
-      "sha256": "7081aa34ac16d62ab91f1aaee10ce9a818f89ed38a9d8f1a6b7b4a0034aaea7d",
+      "sha256": "3a2abdf590edc9dfe9800ad9f72f6a8e4084a95209b656896a2702c06cac8d01",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7233,7 +7233,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/bottom/oren-trousers/masculine.glb",
-      "sha256": "bb20f5b1a43585d62ad2d2c0d7d7839efb0033a728bb6914ca71eccca186b694",
+      "sha256": "be328676bb5c59293dfdfb8604e2f700c26e63aecff6f3320a125c74722d0016",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7246,7 +7246,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/bottom/oren-trousers/neutral.glb",
-      "sha256": "66ea3c433d9ea302252a5a55bde5dc98df471fd0e50639fea386d6f3df43c469",
+      "sha256": "20f2404a659beee89269fa2cfc2a776bfa5f56569586a8b33f713238b608c67c",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7259,7 +7259,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/bottom/selino-trousers/feminine.glb",
-      "sha256": "7fde26cbd44cef1f74898d46e84d2e7bc9fc6239f3562cb7b844591d468358be",
+      "sha256": "b8935fb03fd144aa917d1e11041308d47bb131093b4aef8eec6fede7b252ab4e",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7272,7 +7272,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/bottom/selino-trousers/masculine.glb",
-      "sha256": "94392e4b72bf1b37d3146cabe46cb76534fcb0a32f7cf86fe8b1d9da67a53d22",
+      "sha256": "9f1bca5517462782aea36fd4d5d41ba0db53f9ecbae6ba2bac01bc5ee74bce5d",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7285,7 +7285,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/bottom/selino-trousers/neutral.glb",
-      "sha256": "ef8b4d3c59f3ae6346a58bb318c339a610594ad28d00b9c6b5e2a9a159e578d3",
+      "sha256": "5197832d133776775a938a32f428d55715c60245d987cd44cbd4f3ac34b6c311",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7298,7 +7298,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/gloves/oren-gloves/feminine.glb",
-      "sha256": "ce5e70a4da1e2feccceeea19481c721e6888b6a8e5a0ba54b7c66927461cc793",
+      "sha256": "6758ec02a91b80a4d596b69eb43973eca464fd46e2928c962abe37426d0ca222",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7311,7 +7311,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/gloves/oren-gloves/masculine.glb",
-      "sha256": "78872990b18bf41cae3ea2c7a1aa45a5429beb0fc63791b99582ac4852b1db89",
+      "sha256": "640fa94555a3306118d79120e33da386c5dde3302158eb69a5654eb0f89a9ffa",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7324,7 +7324,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/gloves/oren-gloves/neutral.glb",
-      "sha256": "4cbc7b6b5029f0a47aded84a02ac4769d64536655c9f101d4929949d76c82b8d",
+      "sha256": "944ab74763c3eb347b58a0ccb64da871795f1bdbd60729ff3e4c13676f261691",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7337,7 +7337,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/outerwear/brenna-chestplate/feminine.glb",
-      "sha256": "82e8c3e120b3633959c4cc535266d854f9855aa55e66b2aebb7adcf27d23ed84",
+      "sha256": "9eda5f7038312b2a72b2ccacf08fe2290d5385ca482b6be78bf2533a83681e64",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7350,7 +7350,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/outerwear/brenna-chestplate/masculine.glb",
-      "sha256": "ef72e97ec9c6fee0925ee95c0bdeebb9c5225d96342f665d4844379fd9342b26",
+      "sha256": "5a75d2a702e78a80f25a2adc6781a596df1dd372f1f7075fa9dcdecbdd275cd9",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7363,7 +7363,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/outerwear/brenna-chestplate/neutral.glb",
-      "sha256": "8d4789bbdef645d7b6cf274b107d912aefc2ae9c9de5bd0c6f6c155b6e605627",
+      "sha256": "06f7299f4b78a64fcb3904aab78797d2eadf7d81c92c9e671088b66b32fde6b0",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7376,7 +7376,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/outerwear/mira-petrol-coat/feminine.glb",
-      "sha256": "4af67084cdfae4f1b89df08a34ee270f66160486b33da618e183c813fea921ac",
+      "sha256": "ab8a497686d0ad32421ee436293c9ab0f56de21c25dde79e0d81b28a57363c86",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7389,7 +7389,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/outerwear/mira-petrol-coat/masculine.glb",
-      "sha256": "c45db4ec8b0426920b845e55391f70729fd48a89d3ce80fcea4a21c691d42833",
+      "sha256": "4dc797e108864bf0345b3e60b8ce83818f82fcf476c9577bc10838ef3cae7e57",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7402,7 +7402,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/outerwear/mira-petrol-coat/neutral.glb",
-      "sha256": "2a9ccca28cc3fedb5811c40647a021b4744f4ad376d45744c8d14d6936e9d857",
+      "sha256": "ea983b475130f8001d3454b606e52abc831b4bfb8a89c3442881b00e864849d1",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7415,7 +7415,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/outerwear/oren-brigandine/feminine.glb",
-      "sha256": "3dc894b33ef5fbcc694cf3207f53bf65ec9a8c8667c9dc29b7db60cc7786e483",
+      "sha256": "4183d6c651d2d8038c72ba7d54839aa461f42b607c934ee63241826fe096c1cc",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7428,7 +7428,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/outerwear/oren-brigandine/masculine.glb",
-      "sha256": "eda0e82898cfaaecab2566d64505f3b9ad278661bad82df1d3df89792b5d76fe",
+      "sha256": "03ae7fca5eee6f9df994180540e0bbb12f42d8498f907d3bc667b4cc242c2154",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7441,7 +7441,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/outerwear/oren-brigandine/neutral.glb",
-      "sha256": "32945dbc5e60328046eac3e65e6c64fb52bf29936c5f41d9ab1340cb6225e8b8",
+      "sha256": "01d7f593a2031c1311e91e925fc49e4923c9a521dc54e0880d64a3d582eb3b36",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7454,7 +7454,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/outerwear/selino-coat/feminine.glb",
-      "sha256": "6f1e9fd231ea6d3c19e505a22e6541359ebfe382b55ab306806dbdcf2ab32185",
+      "sha256": "4c0eeeb2f23812614a13f8260a2152d7f22cf49ce54ac119ae5dcbee467d65be",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7467,7 +7467,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/outerwear/selino-coat/masculine.glb",
-      "sha256": "f52feb1320c5edf019a4aaf79af1e1a4cd245ad2351d59e511e691acb22a4f09",
+      "sha256": "700eaf636e3d63230c26a7a3c6097d9988992a8552ee63ae0a1f345eef2c7865",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7480,7 +7480,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/outerwear/selino-coat/neutral.glb",
-      "sha256": "7aa5610e379ebdab66eb2fb4f8300859f2c41227ce503c8b20ae1ed439b60be9",
+      "sha256": "3e3c9829f5fadd5a3d6ce087846c89abb48b48839f92b9c93f2f10499758f3cb",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7493,7 +7493,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/top/brenna-doublet/feminine.glb",
-      "sha256": "cd48222ae0ea72d2c3671e8745b3ce2b65a112e6ee2db09b0d7b75f231cb1416",
+      "sha256": "91b4cb17bd22a2fa623f239f663eb68ec21972984b990d46a5b41bdcbe282cb7",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7506,7 +7506,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/top/brenna-doublet/masculine.glb",
-      "sha256": "ab90107c4bf7683ea38b64e1af4e1dceabdcbba3e8747959bcd0fa699bbe1823",
+      "sha256": "7a44016d40a8f7971fbca697a652afb0c827e90b9d5da1beb300ee6645dda4ca",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7519,7 +7519,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/top/brenna-doublet/neutral.glb",
-      "sha256": "7430bfe3cf0c9ca40d62b3fffc261e850bc1864a66e3a1cb71760c81fe896ad7",
+      "sha256": "0157ac20a744a9db0ecc9ec905e2cc339cbebadc4212aee9781f10b9abd85f77",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7532,7 +7532,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/top/mira-corset-top/feminine.glb",
-      "sha256": "4b311e767d91fa5d49e4362cde2eeea8c07edea27428349a3ee0a28ac02eb2bb",
+      "sha256": "45619e9f88ee28aa40f3da6d78e95d5e106f32fda712e19439d24aa2e033f822",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7545,7 +7545,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/top/mira-corset-top/masculine.glb",
-      "sha256": "614fa88aace1446ce6f62ab8756a41a17129a875bdc6fe7ca81f092077d3c48b",
+      "sha256": "89d920368ed5a9cffebfe9b7f86c6f454563caf5559625b15c093555e0d98e8c",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7558,7 +7558,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/top/mira-corset-top/neutral.glb",
-      "sha256": "787cdbb8d8adedf877926abc5903ba7e62602b4a3d1900746551b8e583467df7",
+      "sha256": "3bf68087eaf7ad0c64577747da2f477b4d7d72ec935d4d17d1b5b2c249223cbe",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7571,7 +7571,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/top/oren-shirt/feminine.glb",
-      "sha256": "d2b3f8d9c2824cf54eb19bba40a75ef7e482fc76d30efb1bbf4e347a09e76ec3",
+      "sha256": "9a31d04ffa2c99d2d83a6889f23fd44175808abbc1e238bf334db4d158ad39ad",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7584,7 +7584,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/top/oren-shirt/masculine.glb",
-      "sha256": "c2c18121c0518c877a33b52c7879b132c012eb2fcae238cff7c629695979ad88",
+      "sha256": "98b0a3f46504469804f642903454fecbf4a30d1e60b77b692799bb661b5bc457",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7597,7 +7597,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/top/oren-shirt/neutral.glb",
-      "sha256": "179e91cdd1b1b347cde9722643cb6d6b53a387ba3d520b5fffa2192b5027e7a8",
+      "sha256": "c5fbe31eeba0dd9e479045e6c955e464fd451824888c920172eb7f5c397047fe",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7610,7 +7610,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/top/selino-tunic/feminine.glb",
-      "sha256": "f1476d7b4d0ba5bd88578a43794a2ed9e23a5d83d37a9373c049462f3100fa41",
+      "sha256": "113b36b430f0c75b65c27f3ab8fef32926a0559a7f5c7244509f6ef400ebcfa5",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7623,7 +7623,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/top/selino-tunic/masculine.glb",
-      "sha256": "64cfae8928ba40d9014ef54ebc83310fe09074fb981bcde802df23edf98ee0cd",
+      "sha256": "16edf6d9cbadc7f139b5c1ac933cc237b0a82c8e8ccd38b187a10c0a07283542",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -7636,7 +7636,7 @@
     },
     {
       "path": "public/assets/avatars/wearables/modular/top/selino-tunic/neutral.glb",
-      "sha256": "3a74671792ffef7fa1ae509f8c3fac0941acc97feb68054be203368e99d135f2",
+      "sha256": "ddc4d6a889bd1dd22fce98c62dd68cf0b8298281e8eb2ae2c93a4828a6084684",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -12456,6 +12456,357 @@
       "runtime_required": true,
       "status": "owner_pending",
       "rule_id": "item-svg-icons"
+    },
+    {
+      "path": "public/assets/items/heroes/brenna-boots.webp",
+      "sha256": "03fc826fc1e96dea8315fe3e965c1b30f2bf0748b0648b7de10de399a3228e91",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/brenna-chestplate.webp",
+      "sha256": "60d5291fc9823156a54ff7d20e37802a133882d9be8db6ee6fd28cce670aba15",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/brenna-doublet.webp",
+      "sha256": "12a28ddb6210337144a6c5fc23a9259c6ed656ee13b44843a8878b7bf65f32b8",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/brenna-runegauntlet.webp",
+      "sha256": "3fed2beb4bc37da78b44f388c38edac885b7e1e4103bc25a8b0d14df2d6aacc3",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/brenna-runehammer.webp",
+      "sha256": "9a38ef95d48e750f60a0fd1ea2df4b481e99e2a672db1ad22e5007e892c159cb",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/brenna-trousers.webp",
+      "sha256": "11fd21df8813b2c1fc1015e8af8dd61183b0fdca59aadd2dfdc051f6d3075d20",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/mira-belt.webp",
+      "sha256": "ea5d6c7f647918b5c3797c8dc137df33c5eb80f8a12eb98122444697f1858df9",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/mira-boots.webp",
+      "sha256": "8fc8fb3c5d3a57f6d02f8059703b560bc968fdc63245e77db05fdbd4244f4a11",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/mira-corset-top.webp",
+      "sha256": "58af63e412dc7bcabe1501e364b766ce9dbb51332ddb9971c3e2f72c0b9596ea",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/mira-dagger.webp",
+      "sha256": "777ce24c494250796704c522d32f432fdbbe2dbb74066605d821944b4040eeac",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/mira-petrol-coat.webp",
+      "sha256": "a034b965e41d46739fcd6f80b1b317c76e383a1effeff515a984f27f0bb6c6b1",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/mira-trousers-beltless.webp",
+      "sha256": "2298e0f34036e21bd5062afddd75fcc3e8ea77e16227d6b8b7f8fb2a347b57f0",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/mira-trousers.webp",
+      "sha256": "156bc82b19cc202cab4405e370991533e6b4df44b1cfb7e916ea9f6ae56d514d",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/oren-boots.webp",
+      "sha256": "83d93fefad73c4fb5ed6202e4d954f0feb8697f48daf5951e9e8c1553fa5c32a",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/oren-brigandine.webp",
+      "sha256": "3a7a1b33eb82883de82a79ea03ffa1a97bbcfdb4dea4646ce48cc9d691e902e1",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/oren-gloves.webp",
+      "sha256": "125e01b8576a7428ad498c87c61eb3f9d22601de6f1f4157a96f64ec11146a98",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/oren-shirt.webp",
+      "sha256": "c1a0283cad32ebd91ff02656eaa9d3492780824a23c63e5eadf3ffe8c37c9bd1",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/oren-shortsword.webp",
+      "sha256": "18a8d4266d219b331f077f6e7e350ab7f7977ae7e8ddb85f13241c3d9ee62737",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/oren-trousers.webp",
+      "sha256": "ca01b06c5437cbddf91695412322b62866f791552f50c436f8a71a3e591af78e",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/selino-amulet.webp",
+      "sha256": "4ffa881e93b063f63017e4fe4080d50f33885fd22a4aa494e3bec9f9499622c3",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/selino-boots.webp",
+      "sha256": "0718b726d400a00d9132729be68aa5b11d9b81048f195c5b0338a886ace0122f",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/selino-coat.webp",
+      "sha256": "af8154e09d19a7310e33beaedac813712273b716e04f2e2e582ab6b5fff219a4",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/selino-sash.webp",
+      "sha256": "7cb6a52ccc63c1d4f5e8f2e89012d4a2864680b22040276d5042cc0bb5e3b3ab",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/selino-satchel.webp",
+      "sha256": "809693193033920f15ae2b8f908f7be7de289fb5d7afe82f69e5a1cf4aa2d050",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/selino-trousers.webp",
+      "sha256": "ba098fb5df7c94f8967e9c76ad92dae0e8e7d436a834e0f7b8264bea8a708c89",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/selino-tunic.webp",
+      "sha256": "e0ed789f9a1018f9e840d1f45cc5d2611f4670b7a8d5b06c7b50f8b5bedf276f",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
+    },
+    {
+      "path": "public/assets/items/heroes/traveler-backpack.webp",
+      "sha256": "9621de51759a9512825650fd41df667c92fb4a2481a28f88d42479d57e3a17b0",
+      "source": "256x256 transparent WebP thumbnails rendered locally from existing Meshy-7.5 hero modular & rigid equipment GLBs via scripts/blender/build_hero_item_thumbs.py (0 new Meshy calls)",
+      "creator": "Meshy 7.5 / SagaTree CC-13 Fit Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/avatars/traits/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared",
+      "rule_id": "hero-3d-item-thumbnails-webp"
     },
     {
       "path": "public/assets/items/iron-longsword.svg",
