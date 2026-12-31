@@ -126,8 +126,8 @@ export class AtlasThreeCityBlueprintLayer {
     if (input.mapScale === 'world') {
       // Unified proximity LOD: stream full 1:1 blueprint city seamlessly at `<= 180 WE` (hysteresis 210/135).
       return resolveTerraConaCityUnderCamera(input.cameraX, input.cameraZ, input.span, {
-        maxCapitalSpan: this.activePlace?.tier === 'capital' ? 210 : 180,
-        maxSecondarySpan: this.activePlace && this.activePlace.tier !== 'capital' ? 135 : 110,
+        maxCapitalSpan: this.activePlace?.tier === 'capital' ? 300 : 260,
+        maxSecondarySpan: this.activePlace && this.activePlace.tier !== 'capital' ? 145 : 120,
       });
     }
     return null;

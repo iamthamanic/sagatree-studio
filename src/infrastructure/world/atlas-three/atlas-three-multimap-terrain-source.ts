@@ -105,9 +105,11 @@ export type MultiMapTerrainSourceContext = {
         ctx.lastHeightfieldsByMapId.clear();
         ctx.lastOverlayMetaByMapId.clear();
         const wrappedSource = wrapTerraConaSourceWithActiveCityCarver(base, carverRev);
-        // Only invalidate shader material on initial Terra Cona mount / override switch — never on carver streaming.
-        if (overrideChanged) {
+        const wasAlreadyTerraCona = ctx.lastTerrainSourceKey.startsWith('tc:');
+        if (!wasAlreadyTerraCona) {
           ctx.worldTerrain.invalidateMaterial();
+          ctx.worldTerrain.setSource(wrappedSource);
+        } else if (overrideChanged) {
           ctx.worldTerrain.setSource(wrappedSource);
         } else {
           ctx.worldTerrain.setSource(wrappedSource, dirtyBounds, { preserveCache: true });

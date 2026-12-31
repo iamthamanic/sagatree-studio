@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `8f3305df8b54cfa06300de44ac4067cac71ba41ea93f7dac294d107e4f55231b`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `aadc2bcaa08d47346b9996bc0628eda8cb35832b0082ed1d7118a719e0653414`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -2006,8 +2006,8 @@ export class AtlasThreeCityBlueprintLayer {
     if (input.mapScale === 'world') {
       // Unified proximity LOD: stream full 1:1 blueprint city seamlessly at `<= 180 WE` (hysteresis 210/135).
       return resolveTerraConaCityUnderCamera(input.cameraX, input.cameraZ, input.span, {
-        maxCapitalSpan: this.activePlace?.tier === 'capital' ? 210 : 180,
-        maxSecondarySpan: this.activePlace && this.activePlace.tier !== 'capital' ? 135 : 110,
+        maxCapitalSpan: this.activePlace?.tier === 'capital' ? 300 : 260,
+        maxSecondarySpan: this.activePlace && this.activePlace.tier !== 'capital' ? 145 : 120,
       });
     }
     return null;
@@ -9910,9 +9910,11 @@ export function syncSharedWorldTerrainSource(
         ctx.lastHeightfieldsByMapId.clear();
         ctx.lastOverlayMetaByMapId.clear();
         const wrappedSource = wrapTerraConaSourceWithActiveCityCarver(base, carverRev);
-        // Only invalidate shader material on initial Terra Cona mount / override switch — never on carver streaming.
-        if (overrideChanged) {
+        const wasAlreadyTerraCona = ctx.lastTerrainSourceKey.startsWith('tc:');
+        if (!wasAlreadyTerraCona) {
           ctx.worldTerrain.invalidateMaterial();
+          ctx.worldTerrain.setSource(wrappedSource);
+        } else if (overrideChanged) {
           ctx.worldTerrain.setSource(wrappedSource);
         } else {
           ctx.worldTerrain.setSource(wrappedSource, dirtyBounds, { preserveCache: true });
@@ -10355,6 +10357,7 @@ export class AtlasThreeMultiMapGraph {
       const carverRev = getActiveCityWorldCarverRevision();
       const key = `tc:${override.revisionKey}:cv${carverRev}`;
       if (this.lastTerrainSourceKey !== key || !this.worldTerrain.getSource()) {
+        if (!this.worldTerrain.getSource()) this.lastTerrainSourceKey = '';
         this.ensureSharedWorldTerrainSource(
           {
             rootMapId: 'terra-cona-root',
@@ -28179,7 +28182,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-atmosphere.ts` | `6abf158acfc1dd090d1bc996c5558a9a9f40e23a097e19fea72e406b199efbc1` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera-ops.ts` | `1f29206506488ab2efe8ba5b3d1a873595c116175d51713754a29a2b86602328` |
 | `src/infrastructure/world/atlas-three/atlas-three-camera.ts` | `40f4f23c6caa729b40b9dfeb415d8bf9ce7588b5ef512f03a25098dce529c4ee` |
-| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts` | `e5a3c3c2cb825a3293273e4202e3365b88f40ff2219b58115f103c6ced7bcba5` |
+| `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-layer.ts` | `89a37a9471dfa11e05cedafc1d8bdb49cbcadab245f9be8afe8c7fd2af9999b9` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-materials.ts` | `ed3ea0b3d0b38ff10b67d5a42c40974c12cf6db62e13595e49ad96501d6f9826` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshes.ts` | `b9acc08c07fb6c6fa68c81c60a18822660f63d45318ee55ee8975aee4dc7b0f8` |
 | `src/infrastructure/world/atlas-three/atlas-three-city-blueprint-meshy.ts` | `54c5597effa8fc8928ca153d7783bd68815152a4044dd96828abf93533ba1731` |
@@ -28201,8 +28204,8 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/world/atlas-three/atlas-three-mist-layer.ts` | `c15949eae9eac7a443f6fd90761329c3e287b7e5b56026ffe308c284d1437e4e` |
 | `src/infrastructure/world/atlas-three/atlas-three-multimap-helpers.ts` | `206cc4fcea33e1ab96f3e7898d3b97c3c7db76189444a86f5e5432d55e4f7543` |
 | `src/infrastructure/world/atlas-three/atlas-three-multimap-sync.ts` | `da41b0ed37ead2e099eee784c0de85bd1c9ac673965127a3e1106fba4d0b210b` |
-| `src/infrastructure/world/atlas-three/atlas-three-multimap-terrain-source.ts` | `aaab684c97d81d99e74381e64d31ca464f64d90dc79489b76be830ffb0e256ae` |
-| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `678c503e2b20abb468b7edf69be7ad315ecf2da990b94b0b89c0e71cf82e9878` |
+| `src/infrastructure/world/atlas-three/atlas-three-multimap-terrain-source.ts` | `09067622d1585dd830f0d01eeb105c6ae93e03c811f49335059a2a3c71a08a29` |
+| `src/infrastructure/world/atlas-three/atlas-three-multimap.ts` | `dc892fd188c60bdf2af8ea5104cb37311d47591f95a8be46d67183c7bfa1901b` |
 | `src/infrastructure/world/atlas-three/atlas-three-nahzoom-fx.ts` | `819c75ba2d6b0b3eb87ae968c88c8625f9ece08db8089af80274e44ed0b5eddf` |
 | `src/infrastructure/world/atlas-three/atlas-three-nature-kit.ts` | `3bf19a85f1ac972c2093fc16cfb0e66160fa251de7da5dc18357ed0def678d7e` |
 | `src/infrastructure/world/atlas-three/atlas-three-night-lights.ts` | `28b38d3e176f1be8481cad9af67c99e6dc80dd4060475d2b2d56fe35c4315c57` |

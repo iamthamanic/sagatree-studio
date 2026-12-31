@@ -250,6 +250,15 @@ export function HomebrewPreviewPane({
 
           <HomebrewRuleChips entry={entry} compact />
 
+          {entry.visualDescription?.trim() ? (
+            <p
+              className="rounded border border-border/70 bg-card/70 px-2.5 py-2 text-xs italic leading-relaxed text-foreground/90"
+              data-homebrew-preview-visual
+            >
+              {entry.visualDescription.trim()}
+            </p>
+          ) : null}
+
           {entry.narrativeText ? (
             <p className="text-xs leading-relaxed text-muted-foreground">{entry.narrativeText}</p>
           ) : null}

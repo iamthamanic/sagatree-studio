@@ -69,6 +69,19 @@ function validateEntryRuntimeShape(
     ok = false;
   }
 
+  if (raw.visualDescription !== undefined) {
+    if (typeof raw.visualDescription !== 'string' || raw.visualDescription.length > 2000) {
+      issues.push({
+        path: `${entryPath}.visualDescription`,
+        entryId: typeof raw.id === 'string' ? raw.id : undefined,
+        code: 'malformed_entry_shape',
+        message: 'Entry field "visualDescription" must be a string up to 2000 characters.',
+        severity: 'error',
+      });
+      ok = false;
+    }
+  }
+
   for (const field of ['trigger', 'cost', 'target', 'check', 'duration', 'gates', 'origin'] as const) {
     if (!isPlainRecord(raw[field])) {
       issues.push({

@@ -274,6 +274,7 @@ export class AtlasThreeMultiMapGraph {
       const carverRev = getActiveCityWorldCarverRevision();
       const key = `tc:${override.revisionKey}:cv${carverRev}`;
       if (this.lastTerrainSourceKey !== key || !this.worldTerrain.getSource()) {
+        if (!this.worldTerrain.getSource()) this.lastTerrainSourceKey = '';
         this.ensureSharedWorldTerrainSource(
           {
             rootMapId: 'terra-cona-root',
