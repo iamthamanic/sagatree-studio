@@ -99,6 +99,10 @@ test('CE-01: new character without gender, divers, male, female, and all fallbac
     }
   }
 
+  // No duplicate left-column species template picker or Alien body-base selector on default Human.
+  await expect(page.locator('[data-avatar-template-picker]')).toHaveCount(0);
+  await expect(page.getByTestId('alien-body-base-selector')).toHaveCount(0);
+
   // 3) All 6 non-human species now resolve natively on the CC-01 master rig (no fallback badge!).
   for (const [speciesId, shotName] of [
     ['elf', '03-elf-native.png'],
@@ -108,9 +112,20 @@ test('CE-01: new character without gender, divers, male, female, and all fallbac
     ['cyborg', null],
     ['alien', null],
   ] as const) {
-    await page.locator(`[data-species-template="${speciesId}"]`).click();
+    await page.locator(`[data-species-dot="${speciesId}"]`).click();
     await waitForCanvasReady(page);
     await expect(page.getByTestId('avatar-species-fallback-badge')).toHaveCount(0);
+    if (speciesId === 'alien') {
+      const baseSelector = page.getByTestId('alien-body-base-selector');
+      await expect(baseSelector).toBeVisible();
+      for (const family of ['compact', 'heavy', 'standard'] as const) {
+        const optionBtn = baseSelector.locator(`[data-alien-body-base="${family}"]`);
+        await optionBtn.click();
+        await expect(optionBtn).toHaveAttribute('aria-checked', 'true');
+      }
+    } else {
+      await expect(page.getByTestId('alien-body-base-selector')).toHaveCount(0);
+    }
     if (shotName) {
       await page.screenshot({
         path: path.join(EVIDENCE, shotName),
@@ -119,13 +134,45 @@ test('CE-01: new character without gender, divers, male, female, and all fallbac
     }
   }
 
-  // Switching back to Mensch clears the fallback badge and keeps dev tools hidden.
-  await page.locator('[data-species-template="human"]').click();
+  // Switching back to Mensch clears the fallback badge, hides Alien selector, and keeps dev tools hidden.
+  await page.locator('[data-species-dot="human"]').click();
   await waitForCanvasReady(page);
+  await expect(page.getByTestId('alien-body-base-selector')).toHaveCount(0);
   await expect(page.getByTestId('avatar-species-fallback-badge')).toHaveCount(0);
   await expect(page.getByTestId('base-body-morph-fixture')).toHaveCount(0);
   await expect(page.getByTestId('human-liveact-mesh-variant-select')).toHaveCount(0);
   await expect(page.getByTestId('human-mesh-variant-slot')).toHaveCount(0);
+
+  // Verify custom B2-Opt species trait icons & sub-option dropdown icons (trigger + open list).
+  expect(await page.locator('[data-species-trait-icon]').count()).toBeGreaterThan(0);
+  await expect(page.locator('[data-species-trait-icon-fallback="true"]')).toHaveCount(0);
+  const sharpenedSenseBtn = page.getByRole('button', { name: /Geschärfter Sinn/i }).first();
+  await sharpenedSenseBtn.click();
+  const subOptionTrigger = page.getByRole('combobox', { name: /Geschärfter Sinn:/i }).first();
+  await expect(subOptionTrigger).toBeVisible();
+  await subOptionTrigger.click();
+  const openListEmblems = page.locator('[role="listbox"] [data-species-trait-option-emblem]');
+  expect(await openListEmblems.count()).toBeGreaterThan(0);
+  await page.getByRole('option', { name: /Sehen/i }).click();
+  const triggerEmblem = subOptionTrigger.locator('[data-species-trait-option-emblem]');
+  await expect(triggerEmblem).toHaveCount(1);
+  // Re-open dropdown and verify SelectTrigger CSS does NOT rotate/shrink/desaturate the trait icon.
+  // Use the trigger's DOM id because Radix marks background controls aria-hidden while the listbox is open.
+  const triggerId = await subOptionTrigger.getAttribute('id');
+  expect(triggerId).toBeTruthy();
+  const triggerById = page.locator(`#${triggerId}`);
+  await subOptionTrigger.click();
+  await expect(triggerById).toHaveAttribute('data-state', 'open');
+  const triggerSvg = triggerById.locator('[data-species-trait-option-emblem] svg');
+  const svgStyles = await triggerSvg.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    return { transform: cs.transform, width: rect.width, height: rect.height };
+  });
+  expect(svgStyles.transform, 'selected trait icon in open SelectTrigger must not rotate').toBe('none');
+  expect(svgStyles.width, 'selected trait icon must stay >= 17.5px wide').toBeGreaterThanOrEqual(17.5);
+  expect(svgStyles.height, 'selected trait icon must stay >= 17.5px high').toBeGreaterThanOrEqual(17.5);
+  await page.keyboard.press('Escape');
 
   expect(pageErrors, `unexpected page errors: ${pageErrors.join('\n')}`).toEqual([]);
   expect(consoleErrors, `unexpected console errors: ${consoleErrors.join('\n')}`).toEqual([]);
@@ -153,9 +200,13 @@ test('CE-01: ?devAvatarTools=1 enables dev tools with themed Select, rejects HTM
   // Dev fixture is now visible (collapsed by default).
   await expect(page.getByTestId('base-body-morph-fixture')).toBeVisible({ timeout: 15_000 });
 
-  // Selecting Mensch shows the themed Radix Select (not native <select>).
-  await page.locator('[data-species-template="human"]').click();
+  // Human is default: themed Radix Select is immediately visible under dev tools (no picker click needed).
   const variantSelect = page.getByTestId('human-liveact-mesh-variant-select');
+  await expect(variantSelect).toBeVisible({ timeout: 15_000 });
+  // Switching to Elf hides the Human-only variant select; switching back to Human restores it.
+  await page.locator('[data-species-dot="elf"]').click();
+  await expect(variantSelect).toHaveCount(0);
+  await page.locator('[data-species-dot="human"]').click();
   await expect(variantSelect).toBeVisible({ timeout: 15_000 });
   const tagName = await variantSelect.evaluate((el) => el.tagName.toLowerCase());
   expect(tagName).not.toBe('select');
