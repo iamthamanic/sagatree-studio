@@ -3,7 +3,7 @@
  * Saga create → /sagas/new; resume → saga overview (#489).
  * Location: src/app/dashboard/Dashboard.tsx
  */
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import {
   BookOpen,
   BookBookmark,
@@ -13,10 +13,13 @@ import {
 } from '@phosphor-icons/react';
 import { Button } from '../../shared/ui/button';
 import { AdaptivePage } from '../../shared/ui/adaptive';
-import { CreateCharacterEntryDialog } from '../character';
 import { useProjectSummaries } from '../project';
 import { pathForSagaList, pathForSagaNew, pathForSagaSection } from '../shell';
 import { useLocale } from '../../lib/i18n';
+
+const CreateCharacterEntryDialog = lazy(() =>
+  import('../character').then((m) => ({ default: m.CreateCharacterEntryDialog })),
+);
 
 interface DashboardProps {
   onNavigate: (view: string) => void;
@@ -141,11 +144,15 @@ export function Dashboard({ onNavigate }: DashboardProps) {
         </div>
       </div>
 
-      <CreateCharacterEntryDialog
-        open={createCharacterOpen}
-        onOpenChange={setCreateCharacterOpen}
-        onNavigateToEditor={() => onNavigate('character-editor')}
-      />
+      {createCharacterOpen ? (
+        <Suspense fallback={null}>
+          <CreateCharacterEntryDialog
+            open={createCharacterOpen}
+            onOpenChange={setCreateCharacterOpen}
+            onNavigateToEditor={() => onNavigate('character-editor')}
+          />
+        </Suspense>
+      ) : null}
     </AdaptivePage>
   );
 }

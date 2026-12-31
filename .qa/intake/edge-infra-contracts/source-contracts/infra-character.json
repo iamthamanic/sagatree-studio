@@ -1363,7 +1363,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/engine.ts",
-      "sha256": "3f6487fba820e2f62dd09ef867bb6ec3c83565495569d99a949f518006a639e9"
+      "sha256": "f792ca9a010d84594c8ef2a960421e0e1f83360ae570c80c8ac3a993c3745ba5"
     },
     {
       "path": "src/infrastructure/solavis-engine/hair-material.ts",
@@ -1387,7 +1387,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "ff30438b9295c10e9cc6f661bfd83050a928bd3f00031bae8792f44f74b93216"
+      "sha256": "ad0aa0d0539fec64136c6c0e1b52168d8a6209f38dd6e3afd1b95726034ac511"
     },
     {
       "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -1399,7 +1399,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/pbr.ts",
-      "sha256": "36b01235edd46b04aaf2bb4fa332c5d9b6c152db5a935ca1cceadf7895fa0fbf"
+      "sha256": "4237e1d60acf9f86b497526de1d0f1288b47d8684350fdd441dda12d50fd6f8a"
     },
     {
       "path": "src/infrastructure/solavis-engine/postfx-grading.ts",
@@ -1411,7 +1411,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/quality.ts",
-      "sha256": "d119293f5868e87ac38b3192d844bf65e9e906d26af79da63ab4f3c4f9692d0f"
+      "sha256": "691a7d12e7aacf89f7d65fc178febcd14d7886fc57c4cd0c2f52c2ab85134ced"
     },
     {
       "path": "src/infrastructure/solavis-engine/shadows-helpers.ts",
@@ -9427,9 +9427,9 @@
       "kind": "InterfaceDeclaration",
       "name": "SolavisEngineConfig",
       "path": "src/infrastructure/solavis-engine/engine.ts",
-      "line": 20,
-      "endLine": 33,
-      "text": "export interface SolavisEngineConfig {\n  readonly canvas?: HTMLCanvasElement;\n  readonly qualityTier?: SolavisQualityTier;\n  readonly antialias?: boolean;\n  readonly alpha?: boolean;\n  readonly preserveDrawingBuffer?: boolean;\n  readonly powerPreference?: WebGLPowerPreference;\n  readonly shadowMapEnabled?: boolean;\n  readonly shadowMapType?: THREE.ShadowMapType;\n  readonly toneMappingExposure?: number;\n  readonly maxPixelRatio?: number;\n  readonly onContextLost?: (event: Event) => void;\n  readonly onContextRestored?: (event: Event) => void;\n}"
+      "line": 22,
+      "endLine": 37,
+      "text": "export interface SolavisEngineConfig {\n  readonly canvas?: HTMLCanvasElement;\n  readonly qualityTier?: SolavisQualityTier;\n  /** When true, bypass saved user graphics preference & mobile auto-detection (software WebGL guard still applies). */\n  readonly forceQualityTier?: boolean;\n  readonly antialias?: boolean;\n  readonly alpha?: boolean;\n  readonly preserveDrawingBuffer?: boolean;\n  readonly powerPreference?: WebGLPowerPreference;\n  readonly shadowMapEnabled?: boolean;\n  readonly shadowMapType?: THREE.ShadowMapType;\n  readonly toneMappingExposure?: number;\n  readonly maxPixelRatio?: number;\n  readonly onContextLost?: (event: Event) => void;\n  readonly onContextRestored?: (event: Event) => void;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -9665,10 +9665,50 @@
     },
     {
       "kind": "InterfaceDeclaration",
+      "name": "SolavisTextureImageLike",
+      "path": "src/infrastructure/solavis-engine/pbr.ts",
+      "line": 8,
+      "endLine": 15,
+      "text": "export interface SolavisTextureImageLike {\n  readonly width?: number;\n  readonly height?: number;\n  readonly naturalWidth?: number;\n  readonly naturalHeight?: number;\n  readonly videoWidth?: number;\n  readonly videoHeight?: number;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisTextureDownscaler",
+      "path": "src/infrastructure/solavis-engine/pbr.ts",
+      "line": 17,
+      "endLine": 21,
+      "text": "export type SolavisTextureDownscaler = (\n  image: unknown,\n  targetWidth: number,\n  targetHeight: number,\n) => unknown;"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisTextureCacheOptions",
+      "path": "src/infrastructure/solavis-engine/pbr.ts",
+      "line": 23,
+      "endLine": 27,
+      "text": "export interface SolavisTextureCacheOptions {\n  readonly vramBudgetMb?: number;\n  readonly maxTextureSize?: number;\n  readonly downscaleImage?: SolavisTextureDownscaler;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisTextureBudgetReport",
+      "path": "src/infrastructure/solavis-engine/pbr.ts",
+      "line": 29,
+      "endLine": 34,
+      "text": "export interface SolavisTextureBudgetReport {\n  readonly estimatedBytes: number;\n  readonly budgetBytes: number;\n  readonly downscaledCount: number;\n  readonly evictedTextureCount: number;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "BudgetedTextureSlot",
+      "path": "src/infrastructure/solavis-engine/pbr.ts",
+      "line": 54,
+      "endLine": 54,
+      "text": "type BudgetedTextureSlot = (typeof BUDGETED_TEXTURE_SLOTS)[number];"
+    },
+    {
+      "kind": "InterfaceDeclaration",
       "name": "SolavisMaterialSnapshot",
       "path": "src/infrastructure/solavis-engine/pbr.ts",
-      "line": 110,
-      "endLine": 116,
+      "line": 427,
+      "endLine": 433,
       "text": "export interface SolavisMaterialSnapshot {\n  readonly material: THREE.Material;\n  readonly color: THREE.Color | null;\n  readonly roughness: number | null;\n  readonly metalness: number | null;\n  readonly envMapIntensity: number | null;\n}"
     },
     {
@@ -9720,12 +9760,28 @@
       "text": "export type SolavisQualityTier = 'high' | 'balanced' | 'lite';"
     },
     {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisQualityPreference",
+      "path": "src/infrastructure/solavis-engine/quality.ts",
+      "line": 9,
+      "endLine": 9,
+      "text": "export type SolavisQualityPreference = 'auto' | SolavisQualityTier;"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "MobileDeviceSignals",
+      "path": "src/infrastructure/solavis-engine/quality.ts",
+      "line": 13,
+      "endLine": 20,
+      "text": "export interface MobileDeviceSignals {\n  readonly viewportWidth?: number;\n  readonly coarsePointer?: boolean;\n  readonly maxTouchPoints?: number;\n  readonly deviceMemoryGb?: number;\n  readonly hardwareConcurrency?: number;\n  readonly saveData?: boolean;\n}"
+    },
+    {
       "kind": "InterfaceDeclaration",
       "name": "SolavisQualityProfile",
       "path": "src/infrastructure/solavis-engine/quality.ts",
-      "line": 10,
-      "endLine": 19,
-      "text": "export interface SolavisQualityProfile {\n  readonly tier: SolavisQualityTier;\n  readonly labelDe: string;\n  readonly maxPixelRatio: number;\n  readonly antialias: boolean;\n  readonly shadowMapSize: number;\n  readonly enablePostFx: boolean;\n  readonly enableNearGtao: boolean;\n  readonly enableSecondaryMotion: boolean;\n}"
+      "line": 22,
+      "endLine": 34,
+      "text": "export interface SolavisQualityProfile {\n  readonly tier: SolavisQualityTier;\n  readonly labelDe: string;\n  readonly maxPixelRatio: number;\n  readonly antialias: boolean;\n  readonly shadowMapSize: number;\n  readonly enableShadowCascades: boolean;\n  readonly enablePostFx: boolean;\n  readonly enableNearGtao: boolean;\n  readonly enableSecondaryMotion: boolean;\n  readonly maxTextureSize: number;\n  readonly vramBudgetMb: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",

@@ -128,6 +128,7 @@ function AppShell() {
     navigateToSessionPhase,
     worldPublicId,
     homebrewPackPublicId,
+    initialJoinCode,
   } = useAppLocation();
 
   const handleNavigate = (view: string) => {
@@ -236,6 +237,7 @@ function AppShell() {
         return (
           <LazyView>
             <SessionJoin
+              initialJoinCode={initialJoinCode ?? undefined}
               onBack={() => handleNavigate('dashboard')}
               onJoinAsGM={(sessionId, meta) => {
                 const decision = resolveCanonicalLobbyEntry({

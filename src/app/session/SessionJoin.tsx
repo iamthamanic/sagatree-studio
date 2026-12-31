@@ -55,6 +55,7 @@ export type SessionJoinSurfaceMeta = {
 };
 
 interface SessionJoinProps {
+  initialJoinCode?: string;
   onBack: () => void;
   onJoinAsGM: (sessionId: string, meta?: SessionJoinSurfaceMeta) => void;
   onJoinAsPlayer: (sessionId: string, code: string, meta?: SessionJoinSurfaceMeta) => void;
@@ -63,29 +64,33 @@ interface SessionJoinProps {
 
 function readSessionJoinSearch() {
   if (typeof window === 'undefined') {
-    return { projectId: '', sagaPublicId: '', intentJoin: false };
+    return { projectId: '', sagaPublicId: '', intentJoin: false, code: '' };
   }
   const params = new URLSearchParams(window.location.search);
   const intent = (params.get('intent') || '').toLowerCase();
+  const code = (params.get('code') || '').trim().toUpperCase();
   return {
     projectId: params.get('project_id') || params.get('adventure_id') || '',
     sagaPublicId: (params.get('saga') || params.get('saga_public_id') || '').trim().toUpperCase(),
-    intentJoin: intent === 'join' || intent === 'participant' || intent === 'teilnehmen',
+    intentJoin: intent === 'join' || intent === 'participant' || intent === 'teilnehmen' || code.length > 0,
+    code,
   };
 }
 
 export function SessionJoin({
+  initialJoinCode,
   onBack,
   onJoinAsGM,
   onJoinAsPlayer,
   onNavigateToCharacterEditor,
 }: SessionJoinProps) {
   const initialSearch = readSessionJoinSearch();
-  const [sessionCode, setSessionCode] = useState('');
+  const prefilledCode = (initialJoinCode || initialSearch.code || '').trim().toUpperCase();
+  const [sessionCode, setSessionCode] = useState(prefilledCode);
   const [selectedProjectId, setSelectedProjectId] = useState(initialSearch.projectId);
   const [sagaPublicId, setSagaPublicId] = useState(initialSearch.sagaPublicId);
   const [activeTab, setActiveTab] = useState<SessionJoinTab>(
-    initialSearch.intentJoin ? 'join' : 'create',
+    initialSearch.intentJoin || prefilledCode.length > 0 ? 'join' : 'create',
   );
   const [isCreating, setIsCreating] = useState(false);
   const [isJoining, setIsJoining] = useState(false);
@@ -132,8 +137,14 @@ export function SessionJoin({
       setSessionNameDirty(false);
     }
     if (next.sagaPublicId) setSagaPublicId(next.sagaPublicId);
-    if (next.intentJoin) setActiveTab('join');
-  }, []);
+    const nextCode = (initialJoinCode || next.code || '').trim().toUpperCase();
+    if (nextCode) {
+      setSessionCode(nextCode);
+      setActiveTab('join');
+    } else if (next.intentJoin) {
+      setActiveTab('join');
+    }
+  }, [initialJoinCode]);
 
   useEffect(() => {
     if (selectedProjectId || gmProjects.length === 0) return;
@@ -259,8 +270,13 @@ export function SessionJoin({
         });
       }
     } catch (err) {
-      const message =
+      const raw =
         err instanceof Error ? err.message : t('sagaSession.session.join.joinError');
+      const message = raw.includes('LAN_JOIN_REVOKED')
+        ? t('sagaSession.session.lanJoin.errorRevoked')
+        : raw.includes('LAN_JOIN_EXPIRED')
+          ? t('sagaSession.session.lanJoin.errorExpired')
+          : raw;
       toast.error(message);
     } finally {
       setIsJoining(false);
@@ -427,7 +443,7 @@ export function SessionJoin({
                     placeholder={t('sagaSession.session.join.codePlaceholder')}
                     value={sessionCode}
                     onChange={(e) => setSessionCode(e.target.value.toUpperCase())}
-                    maxLength={6}
+                    maxLength={12}
                     className="text-lg md:text-xl text-center font-mono tracking-wider"
                   />
                   <p className="text-xs text-muted-foreground">
