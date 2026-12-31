@@ -1,0 +1,528 @@
+{
+  "version": 1,
+  "qualityTier": "showcase",
+  "assets": [
+    {
+      "id": "brenna-hair",
+      "category": "hair",
+      "variant": "feminine",
+      "label": "Flechtzöpfe (Brenna)",
+      "path": "/assets/avatars/showcase/traits/hair/brenna-hair/feminine.glb",
+      "bytes": 2937152,
+      "verts": 16321,
+      "shapeKeys": 22,
+      "hideRegions": [],
+      "qualityTier": "showcase",
+      "sources": [
+        "meshy-7.5-modular-brenna-hair"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "mira-hair",
+      "category": "hair",
+      "variant": "feminine",
+      "label": "Kurzhaar (Mira)",
+      "path": "/assets/avatars/showcase/traits/hair/mira-hair/feminine.glb",
+      "bytes": 3034224,
+      "verts": 16720,
+      "shapeKeys": 22,
+      "hideRegions": [],
+      "qualityTier": "showcase",
+      "sources": [
+        "meshy-7.5-modular-mira-hair"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "oren-hair",
+      "category": "hair",
+      "variant": "masculine",
+      "label": "Fauxhawk (Oren)",
+      "path": "/assets/avatars/showcase/traits/hair/oren-hair/masculine.glb",
+      "bytes": 2967120,
+      "verts": 16808,
+      "shapeKeys": 21,
+      "hideRegions": [],
+      "qualityTier": "showcase",
+      "sources": [
+        "meshy-7.5-modular-oren-hair"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "selino-hair",
+      "category": "hair",
+      "variant": "masculine",
+      "label": "Topknot (Selino)",
+      "path": "/assets/avatars/showcase/traits/hair/selino-hair/masculine.glb",
+      "bytes": 2324524,
+      "verts": 13962,
+      "shapeKeys": 22,
+      "hideRegions": [],
+      "qualityTier": "showcase",
+      "sources": [
+        "meshy-7.5-modular-selino-hair"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "mira-belt",
+      "category": "modular-belt",
+      "variant": "feminine",
+      "label": "Leder-Gürtel (Mira)",
+      "path": "/assets/avatars/showcase/wearables/modular/belt/mira-belt/feminine.glb",
+      "bytes": 2684084,
+      "verts": 14266,
+      "shapeKeys": 28,
+      "hideRegions": [],
+      "qualityTier": "showcase",
+      "sources": [
+        "meshy-7.5-modular-mira-belt"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "selino-sash",
+      "category": "modular-belt",
+      "variant": "masculine",
+      "label": "Olivgrüne Schärpe (Selino)",
+      "path": "/assets/avatars/showcase/wearables/modular/belt/selino-sash/masculine.glb",
+      "bytes": 3029220,
+      "verts": 14147,
+      "shapeKeys": 46,
+      "hideRegions": [],
+      "qualityTier": "showcase",
+      "sources": [
+        "meshy-7.5-modular-selino-sash"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "brenna-boots",
+      "category": "modular-boots",
+      "variant": "feminine",
+      "label": "Zwergenstiefel (Brenna)",
+      "path": "/assets/avatars/showcase/wearables/modular/boots/brenna-boots/feminine.glb",
+      "bytes": 3256600,
+      "verts": 17175,
+      "shapeKeys": 19,
+      "hideRegions": [
+        "feet"
+      ],
+      "qualityTier": "showcase",
+      "sources": [
+        "meshy-7.5-modular-brenna-boots"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "mira-boots",
+      "category": "modular-boots",
+      "variant": "feminine",
+      "label": "Schnürstiefel (Mira)",
+      "path": "/assets/avatars/showcase/wearables/modular/boots/mira-boots/feminine.glb",
+      "bytes": 3169896,
+      "verts": 17243,
+      "shapeKeys": 22,
+      "hideRegions": [
+        "feet"
+      ],
+      "qualityTier": "showcase",
+      "sources": [
+        "meshy-7.5-modular-mira-boots"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "oren-boots",
+      "category": "modular-boots",
+      "variant": "masculine",
+      "label": "Schnallenstiefel (Oren)",
+      "path": "/assets/avatars/showcase/wearables/modular/boots/oren-boots/masculine.glb",
+      "bytes": 3842276,
+      "verts": 22453,
+      "shapeKeys": 17,
+      "hideRegions": [
+        "feet"
+      ],
+      "qualityTier": "showcase",
+      "sources": [
+        "meshy-7.5-modular-oren-boots"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "selino-boots",
+      "category": "modular-boots",
+      "variant": "masculine",
+      "label": "Gesandten-Stiefel (Selino)",
+      "path": "/assets/avatars/showcase/wearables/modular/boots/selino-boots/masculine.glb",
+      "bytes": 2545056,
+      "verts": 13382,
+      "shapeKeys": 19,
+      "hideRegions": [
+        "feet"
+      ],
+      "qualityTier": "showcase",
+      "sources": [
+        "meshy-7.5-modular-selino-boots"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "brenna-trousers",
+      "category": "modular-bottom",
+      "variant": "feminine",
+      "label": "Lederhose (Brenna)",
+      "path": "/assets/avatars/showcase/wearables/modular/bottom/brenna-trousers/feminine.glb",
+      "bytes": 3427676,
+      "verts": 12264,
+      "shapeKeys": 44,
+      "hideRegions": [
+        "legs"
+      ],
+      "qualityTier": "showcase",
+      "sources": [
+        "meshy-7.5-modular-brenna-trousers"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "mira-trousers-beltless",
+      "category": "modular-bottom",
+      "variant": "feminine",
+      "label": "Lederhose ohne Gürtel (Mira)",
+      "path": "/assets/avatars/showcase/wearables/modular/bottom/mira-trousers-beltless/feminine.glb",
+      "bytes": 2951192,
+      "verts": 12592,
+      "shapeKeys": 43,
+      "hideRegions": [
+        "legs"
+      ],
+      "qualityTier": "showcase",
+      "sources": [
+        "meshy-7.5-modular-mira-trousers-beltless"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "oren-trousers",
+      "category": "modular-bottom",
+      "variant": "masculine",
+      "label": "Streunerhose (Oren)",
+      "path": "/assets/avatars/showcase/wearables/modular/bottom/oren-trousers/masculine.glb",
+      "bytes": 3342512,
+      "verts": 12974,
+      "shapeKeys": 45,
+      "hideRegions": [
+        "legs"
+      ],
+      "qualityTier": "showcase",
+      "sources": [
+        "meshy-7.5-modular-oren-trousers"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "selino-trousers",
+      "category": "modular-bottom",
+      "variant": "masculine",
+      "label": "Gesandten-Hose (Selino)",
+      "path": "/assets/avatars/showcase/wearables/modular/bottom/selino-trousers/masculine.glb",
+      "bytes": 2925336,
+      "verts": 12896,
+      "shapeKeys": 45,
+      "hideRegions": [
+        "legs"
+      ],
+      "qualityTier": "showcase",
+      "sources": [
+        "meshy-7.5-modular-selino-trousers"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "oren-gloves",
+      "category": "modular-gloves",
+      "variant": "masculine",
+      "label": "Stulpenhandschuhe (Oren)",
+      "path": "/assets/avatars/showcase/wearables/modular/gloves/oren-gloves/masculine.glb",
+      "bytes": 3125968,
+      "verts": 18323,
+      "shapeKeys": 36,
+      "hideRegions": [
+        "hands"
+      ],
+      "qualityTier": "showcase",
+      "sources": [
+        "meshy-7.5-modular-oren-gloves"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "brenna-chestplate",
+      "category": "modular-outerwear",
+      "variant": "feminine",
+      "label": "Schmiede-Brustpanzer (Brenna)",
+      "path": "/assets/avatars/showcase/wearables/modular/outerwear/brenna-chestplate/feminine.glb",
+      "bytes": 5117248,
+      "verts": 15306,
+      "shapeKeys": 59,
+      "hideRegions": [
+        "torso"
+      ],
+      "qualityTier": "showcase",
+      "sources": [
+        "meshy-7.5-modular-brenna-chestplate"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "mira-petrol-coat",
+      "category": "modular-outerwear",
+      "variant": "feminine",
+      "label": "Salzwege-Mantel (Mira)",
+      "path": "/assets/avatars/showcase/wearables/modular/outerwear/mira-petrol-coat/feminine.glb",
+      "bytes": 4649808,
+      "verts": 15462,
+      "shapeKeys": 71,
+      "hideRegions": [
+        "arms"
+      ],
+      "qualityTier": "showcase",
+      "sources": [
+        "meshy-7.5-modular-mira-petrol-coat"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "oren-brigandine",
+      "category": "modular-outerwear",
+      "variant": "masculine",
+      "label": "Schatten-Brigandine (Oren)",
+      "path": "/assets/avatars/showcase/wearables/modular/outerwear/oren-brigandine/masculine.glb",
+      "bytes": 5149352,
+      "verts": 16089,
+      "shapeKeys": 69,
+      "hideRegions": [
+        "torso",
+        "arms"
+      ],
+      "qualityTier": "showcase",
+      "sources": [
+        "meshy-7.5-modular-oren-brigandine"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "selino-coat",
+      "category": "modular-outerwear",
+      "variant": "masculine",
+      "label": "Gesandten-Mantel (Selino)",
+      "path": "/assets/avatars/showcase/wearables/modular/outerwear/selino-coat/masculine.glb",
+      "bytes": 4501088,
+      "verts": 16535,
+      "shapeKeys": 75,
+      "hideRegions": [
+        "arms"
+      ],
+      "qualityTier": "showcase",
+      "sources": [
+        "meshy-7.5-modular-selino-coat"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "brenna-doublet",
+      "category": "modular-top",
+      "variant": "feminine",
+      "label": "Schmiede-Wams (Brenna)",
+      "path": "/assets/avatars/showcase/wearables/modular/top/brenna-doublet/feminine.glb",
+      "bytes": 4412848,
+      "verts": 13424,
+      "shapeKeys": 59,
+      "hideRegions": [
+        "torso"
+      ],
+      "qualityTier": "showcase",
+      "sources": [
+        "meshy-7.5-modular-brenna-doublet"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "mira-corset-top",
+      "category": "modular-top",
+      "variant": "feminine",
+      "label": "Korsett-Oberteil (Mira)",
+      "path": "/assets/avatars/showcase/wearables/modular/top/mira-corset-top/feminine.glb",
+      "bytes": 4474648,
+      "verts": 14110,
+      "shapeKeys": 53,
+      "hideRegions": [
+        "torso"
+      ],
+      "qualityTier": "showcase",
+      "sources": [
+        "meshy-7.5-modular-mira-corset-top"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "oren-shirt",
+      "category": "modular-top",
+      "variant": "masculine",
+      "label": "Leinenhemd (Oren)",
+      "path": "/assets/avatars/showcase/wearables/modular/top/oren-shirt/masculine.glb",
+      "bytes": 3680080,
+      "verts": 12330,
+      "shapeKeys": 65,
+      "hideRegions": [
+        "torso"
+      ],
+      "qualityTier": "showcase",
+      "sources": [
+        "meshy-7.5-modular-oren-shirt"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    },
+    {
+      "id": "selino-tunic",
+      "category": "modular-top",
+      "variant": "masculine",
+      "label": "Leinentunika (Selino)",
+      "path": "/assets/avatars/showcase/wearables/modular/top/selino-tunic/masculine.glb",
+      "bytes": 3915324,
+      "verts": 12774,
+      "shapeKeys": 68,
+      "hideRegions": [
+        "torso"
+      ],
+      "qualityTier": "showcase",
+      "sources": [
+        "meshy-7.5-modular-selino-tunic"
+      ],
+      "authors": [
+        "Meshy 7.5",
+        "SagaTree CC-11 Fit Pipeline"
+      ],
+      "license": "Meshy-Generated-Commercial",
+      "provenance": "meshy-generated"
+    }
+  ],
+  "license": "Meshy-Generated-Commercial",
+  "count": 23,
+  "totalBytes": 81463232,
+  "compression": "EXT_meshopt_compression"
+}

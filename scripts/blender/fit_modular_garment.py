@@ -173,6 +173,7 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "label": "Schatten-Brigandine (Oren)",
         "out_rel": "wearables/modular/outerwear/oren-brigandine/{variant}.glb",
         "max_tris": 7600,
+        "showcase_max_tris": 21500,
         "mat_mode": "outfit",
         "double_sided": True,
         "cover_underwear": True,
@@ -286,6 +287,7 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "label": "Schmiede-Brustpanzer (Brenna)",
         "out_rel": "wearables/modular/outerwear/brenna-chestplate/{variant}.glb",
         "max_tris": 5400,
+        "showcase_max_tris": 18500,
         "mat_mode": "outfit",
         "double_sided": True,
         "cover_underwear": True,
@@ -535,6 +537,12 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--out-root", default="public/assets/avatars")
     p.add_argument("--tex-size", type=int, default=1024)
     p.add_argument("--tex-quality", type=int, default=84)
+    p.add_argument(
+        "--quality",
+        choices=("lite", "showcase"),
+        default="lite",
+        help="lite = compact LOD1 (default, <=10k tris, 1K JPEG); showcase = desktop LOD0 (24-32k tris, 2K Base+Normal, 1K ORM, WebP).",
+    )
     return p.parse_args(argv)
 
 
@@ -565,6 +573,24 @@ def resize_np_bilinear(arr: np.ndarray, out_h: int, out_w: int) -> np.ndarray:
     top = arr[y0[:, None], x0[None, :]] * (1 - wx) + arr[y0[:, None], x1[None, :]] * wx
     bot = arr[y1[:, None], x0[None, :]] * (1 - wx) + arr[y1[:, None], x1[None, :]] * wx
     return (top * (1 - wy) + bot * wy).astype(np.float32)
+
+
+def save_np_png(rgb: np.ndarray, out_path: Path, colorspace: str = "sRGB") -> Path:
+    h, w = rgb.shape[:2]
+    rgba = np.ones((h, w, 4), dtype=np.float32)
+    rgba[:, :, :3] = np.clip(rgb, 0.0, 1.0)
+    rgba = rgba[::-1]
+    img = bpy.data.images.new(out_path.name, width=w, height=h, alpha=False)
+    try:
+        img.colorspace_settings.name = colorspace
+        img.pixels.foreach_set(rgba.ravel())
+        img.filepath_raw = str(out_path)
+        img.file_format = "PNG"
+        img.save()
+        return out_path
+    finally:
+        if img.name in bpy.data.images:
+            bpy.data.images.remove(img)
 
 
 def save_np_jpeg(rgb: np.ndarray, out_path: Path, quality: int = 80, colorspace: str = "sRGB") -> Path:
@@ -625,6 +651,7 @@ def calibrate_piece_textures(
     out_dir: Path,
     tex_size: int,
     tex_quality: int,
+    quality_tier: str = "lite",
 ) -> Dict[str, Path]:
     mat = obj.data.materials[0]
     bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
@@ -658,8 +685,9 @@ def calibrate_piece_textures(
 
     if mat_mode == "hair":
         is_brass = (r > 0.52) & (g > 0.40) & (b < g * 0.72) & ((r - b) > 0.16)
-        rough = np.where(is_brass, 0.30, np.clip(raw_rough, 0.65, 0.78))
-        metal = np.where(is_brass, 0.86, 0.0)
+        hair_lo, hair_hi = (0.62, 0.76) if quality_tier == "showcase" else (0.65, 0.78)
+        rough = np.where(is_brass, 0.28 if quality_tier == "showcase" else 0.30, np.clip(raw_rough, hair_lo, hair_hi))
+        metal = np.where(is_brass, 0.88 if quality_tier == "showcase" else 0.86, 0.0)
     else:
         is_metal = (raw_metal > 0.38) | (
             (r > 0.50) & (g > 0.40) & (b < g * 0.74) & ((r - b) > 0.16)
@@ -672,15 +700,30 @@ def calibrate_piece_textures(
             & (b < g * 0.89)
             & ((r - b) > 0.04)
         )
-        rough = np.clip(raw_rough, 0.80, 0.92)  # Cloth default: matte!
-        metal = np.zeros_like(raw_metal)
-        rough = np.where(is_leather, np.clip(raw_rough, 0.58, 0.72), rough)
-        metal = np.where(is_leather, np.minimum(raw_metal, 0.05), metal)
-        rough = np.where(is_metal, np.clip(raw_rough * 0.72, 0.24, 0.44), rough)
-        metal = np.where(is_metal, np.clip(np.maximum(raw_metal, 0.74), 0.72, 0.92), metal)
+        if quality_tier == "showcase":
+            rough = np.clip(raw_rough, 0.76, 0.90)  # Matte woven cloth (sheen adds soft grazing light)
+            metal = np.zeros_like(raw_metal)
+            rough = np.where(is_leather, np.clip(raw_rough, 0.48, 0.62), rough)
+            metal = np.where(is_leather, np.minimum(raw_metal, 0.04), metal)
+            rough = np.where(is_metal, np.clip(raw_rough * 0.68, 0.20, 0.40), rough)
+            metal = np.where(is_metal, np.clip(np.maximum(raw_metal, 0.78), 0.76, 0.96), metal)
+        else:
+            rough = np.clip(raw_rough, 0.80, 0.92)  # Cloth default: matte!
+            metal = np.zeros_like(raw_metal)
+            rough = np.where(is_leather, np.clip(raw_rough, 0.58, 0.72), rough)
+            metal = np.where(is_leather, np.minimum(raw_metal, 0.05), metal)
+            rough = np.where(is_metal, np.clip(raw_rough * 0.72, 0.24, 0.44), rough)
+            metal = np.where(is_metal, np.clip(np.maximum(raw_metal, 0.74), 0.72, 0.92), metal)
 
     orm = np.dstack([ao, rough, metal])
     out_dir.mkdir(parents=True, exist_ok=True)
+    if quality_tier == "showcase":
+        orm_sz = min(1024, tex_size)
+        return {
+            "base": save_np_png(base_sz, out_dir / "base.png", colorspace="sRGB"),
+            "normal": save_np_png(nrm_sz, out_dir / "normal.png", colorspace="Non-Color"),
+            "orm": save_np_png(resize_np_bilinear(orm, orm_sz, orm_sz), out_dir / "orm.png", colorspace="Non-Color"),
+        }
     aux_sz = min(512, tex_size)
     return {
         "base": save_np_jpeg(base_sz, out_dir / "base.jpg", quality=min(tex_quality, 80), colorspace="sRGB"),
@@ -1975,7 +2018,13 @@ def compute_slot_body_hide_mask(
     }
 
 
-def export_part_glb(rig: bpy.types.Object, obj: bpy.types.Object, out_path: Path, meta: Dict) -> Tuple[int, int]:
+def export_part_glb(
+    rig: bpy.types.Object,
+    obj: bpy.types.Object,
+    out_path: Path,
+    meta: Dict,
+    quality_tier: str = "lite",
+) -> Tuple[int, int]:
     check_co = np.array([v.co[:] for v in obj.data.vertices], dtype=np.float32)
     if not np.isfinite(check_co).all():
         raise RuntimeError(f"Non-finite vertex coordinates in {obj.name}")
@@ -1984,6 +2033,11 @@ def export_part_glb(rig: bpy.types.Object, obj: bpy.types.Object, out_path: Path
     rig.select_set(True)
     obj.select_set(True)
     bpy.context.view_layer.objects.active = rig
+    img_kwargs = (
+        {"export_image_format": "WEBP", "export_image_quality": 86, "export_image_webp_fallback": False}
+        if quality_tier == "showcase"
+        else {"export_image_format": "JPEG", "export_jpeg_quality": 78}
+    )
     bpy.ops.export_scene.gltf(
         filepath=str(out_path),
         export_format="GLB",
@@ -1998,8 +2052,7 @@ def export_part_glb(rig: bpy.types.Object, obj: bpy.types.Object, out_path: Path
         export_morph_normal=False,
         export_morph_tangent=False,
         export_extras=True,
-        export_image_format="JPEG",
-        export_jpeg_quality=78,
+        **img_kwargs,
     )
     raw = out_path.read_bytes()
     jlen = struct.unpack_from("<I", raw, 12)[0]
@@ -2026,21 +2079,33 @@ def export_part_glb(rig: bpy.types.Object, obj: bpy.types.Object, out_path: Path
     return len(out), int(gltf["accessors"][pos_acc]["count"])
 
 
-def update_manifest_entries(manifest_path: Path, new_entries: List[Dict]) -> None:
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+def update_manifest_entries(manifest_path: Path, new_entries: List[Dict], quality_tier: str = "lite") -> None:
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    else:
+        manifest = {"version": 1, "qualityTier": quality_tier, "assets": []}
     by_key = {(e["category"], e["id"], e["variant"]): e for e in manifest["assets"]}
     for e in new_entries:
         by_key[(e["category"], e["id"], e["variant"])] = e
     assets = sorted(by_key.values(), key=lambda x: (x["category"], x["id"], x["variant"]))
-    manifest["license"] = "CC0-1.0 + Meshy-Generated-Commercial"
+    manifest["license"] = (
+        "Meshy-Generated-Commercial"
+        if quality_tier == "showcase"
+        else "CC0-1.0 + Meshy-Generated-Commercial"
+    )
+    if quality_tier == "showcase":
+        manifest["qualityTier"] = "showcase"
     manifest["assets"] = assets
     manifest["count"] = len(assets)
     manifest["totalBytes"] = sum(e["bytes"] for e in assets)
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 
 def main() -> None:
     args = parse_args()
+    quality_tier: str = args.quality
+    effective_tex_size = 2048 if quality_tier == "showcase" and args.tex_size == 1024 else args.tex_size
     pieces = [p.strip() for p in args.pieces.split(",") if p.strip()]
     variants = [v.strip() for v in args.variants.split(",") if v.strip()]
     allowed_variants = {"feminine", "masculine", "neutral"}
@@ -2049,7 +2114,11 @@ def main() -> None:
             raise ValueError(f"Unsupported variant: {v}")
     out_root = Path(args.out_root).resolve()
     species_dir = out_root / "species"
-    manifest_path = out_root / "traits" / "manifest.json"
+    manifest_path = (
+        out_root / "showcase" / "manifest.json"
+        if quality_tier == "showcase"
+        else out_root / "traits" / "manifest.json"
+    )
     new_entries: List[Dict] = []
 
     with tempfile.TemporaryDirectory(prefix="sagatree-cc11-fit-") as td:
@@ -2083,7 +2152,14 @@ def main() -> None:
                     bmesh.ops.remove_doubles(wm_pre, verts=wm_pre.verts, dist=0.002)
                     raw_open_count = sum(1 for e in wm_pre.edges if len(e.link_faces) == 1)
                     wm_pre.free()
-                tex = calibrate_piece_textures(piece_obj, cfg["mat_mode"], td_path / slug / variant, args.tex_size, args.tex_quality)
+                tex = calibrate_piece_textures(
+                    piece_obj,
+                    cfg["mat_mode"],
+                    td_path / slug / variant,
+                    effective_tex_size,
+                    args.tex_quality,
+                    quality_tier=quality_tier,
+                )
 
                 if cfg.get("auto_orient_boot_to_neg_y"):
                     orient_single_boot_to_neg_y(piece_obj)
@@ -2112,7 +2188,13 @@ def main() -> None:
                     print(f"    [open-front] stripped {stripped_faces} recessed mannequin center faces")
 
                 rim_count = 0
-                decimate_object(piece_obj, int(cfg["max_tris"]))
+                if quality_tier == "showcase":
+                    # align_gloves/align_boots mirror BEFORE decimate_object, so apply the full pair cap directly.
+                    # Keeps hero sculpt detail (20-25k tris) with 71-morph WebP+Meshopt GLBs <= 5 MiB each / <= 85 MB total.
+                    target_max_tris = int(cfg.get("showcase_max_tris", 25000 if cfg["slot"] == "outerwear" else 22000))
+                else:
+                    target_max_tris = int(cfg["max_tris"])
+                decimate_object(piece_obj, target_max_tris)
                 if slot not in ("hair", "belt"):
                     post_pushed = push_outside_body(piece_obj, bvh, min_clearance=max(0.006, float(cfg.get("clearance", 0.006))))
                     if post_pushed > 0:
@@ -2156,7 +2238,12 @@ def main() -> None:
                 n_sk = transfer_weights_and_morphs(piece_obj, body_obj, rig_obj, slot)
                 body_mask = compute_slot_body_hide_mask(vrm_skin_pos, body_obj, piece_obj, rig_obj, cfg, vrm_adj=vrm_adj)
 
-                out_path = (out_root / cfg["out_rel"].format(variant=variant)).resolve()
+                out_rel = (
+                    f"showcase/{cfg['out_rel'].format(variant=variant)}"
+                    if quality_tier == "showcase"
+                    else cfg["out_rel"].format(variant=variant)
+                )
+                out_path = (out_root / out_rel).resolve()
                 if not out_path.is_relative_to(out_root):
                     raise ValueError(f"Output path escapes out_root: {out_path}")
                 meta = {
@@ -2165,6 +2252,7 @@ def main() -> None:
                     "slot": slot,
                     "bodyFamily": "standard",
                     "provenance": "meshy-generated",
+                    "qualityTier": quality_tier,
                     "hideRegions": cfg["hide_regions"],
                     **({"bodyHideMask": body_mask} if body_mask is not None else {}),
                     **({"tuckKey": cfg["tuck_key"]} if cfg.get("tuck_key") else {}),
@@ -2173,26 +2261,27 @@ def main() -> None:
                     "strippedCenterFaces": stripped_faces,
                     "watertight": rim_count == 0 and stripped_faces == 0,
                 }
-                size_bytes, pos_count = export_part_glb(rig_obj, piece_obj, out_path, meta)
-                print(f"  [export] {slug}/{variant}: {size_bytes / 1024:.1f} KiB, {pos_count}v, {n_sk}sk -> {out_path}")
+                size_bytes, pos_count = export_part_glb(rig_obj, piece_obj, out_path, meta, quality_tier=quality_tier)
+                print(f"  [export:{quality_tier}] {slug}/{variant}: {size_bytes / 1024:.1f} KiB, {pos_count}v, {n_sk}sk -> {out_path}")
                 new_entries.append({
                     "id": slug,
                     "category": cfg["category"],
                     "variant": variant,
                     "label": cfg["label"],
-                    "path": f"/assets/avatars/{cfg['out_rel'].format(variant=variant)}",
+                    "path": f"/assets/avatars/{out_rel}",
                     "bytes": size_bytes,
                     "verts": pos_count,
                     "shapeKeys": n_sk,
                     "hideRegions": cfg["hide_regions"],
+                    "qualityTier": quality_tier,
                     "sources": [f"meshy-7.5-modular-{slug}"],
                     "authors": ["Meshy 7.5", "SagaTree CC-11 Fit Pipeline"],
                     "license": "Meshy-Generated-Commercial",
                     "provenance": "meshy-generated",
                 })
 
-    update_manifest_entries(manifest_path, new_entries)
-    print(f"\n[CC-11] Updated manifest with {len(new_entries)} entries.")
+    update_manifest_entries(manifest_path, new_entries, quality_tier=quality_tier)
+    print(f"\n[CC-11:{quality_tier}] Updated {manifest_path.name} with {len(new_entries)} entries.")
 
 
 if __name__ == "__main__":

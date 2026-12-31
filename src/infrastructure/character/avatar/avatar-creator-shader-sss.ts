@@ -66,14 +66,16 @@ export function attachSkinSubsurfaceShader(mat: THREE.Material): void {
         `
         // CC-04 #1429 #6/#9: soft backlit subsurface scatter + view-dependent Fresnel skin rim
         // Assumes styleLights.key remains directionalLights[0] in scene traversal order.
-        float sagaNoV = clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0);
+        vec3 sagaN = length(normal) > 1e-4 ? normalize(normal) : vec3(0.0, 0.0, 1.0);
+        vec3 sagaV = length(vViewPosition) > 1e-4 ? normalize(vViewPosition) : vec3(0.0, 0.0, 1.0);
+        float sagaNoV = clamp(abs(dot(sagaN, sagaV)), 0.0, 1.0);
         float sagaInvNoV = 1.0 - sagaNoV;
         float sagaFresnel = sagaInvNoV * sagaInvNoV * sagaInvNoV;
         float sagaBackWarm = 0.0;
         #if NUM_DIR_LIGHTS > 0
-          vec3 sagaKeyDir = normalize(directionalLights[0].direction);
-          float sagaWrap = clamp((dot(normalize(normal), sagaKeyDir) + 0.45) / 1.45, 0.0, 1.0);
-          float sagaBackDot = max(1e-4, dot(normalize(vViewPosition), -sagaKeyDir));
+          vec3 sagaKeyDir = length(directionalLights[0].direction) > 1e-4 ? normalize(directionalLights[0].direction) : vec3(0.0, 1.0, 0.0);
+          float sagaWrap = clamp((dot(sagaN, sagaKeyDir) + 0.45) / 1.45, 0.0, 1.0);
+          float sagaBackDot = max(1e-4, dot(sagaV, -sagaKeyDir));
           float sagaBack = pow(sagaBackDot, 2.2);
           sagaBackWarm = (sagaFresnel * 0.65 + sagaBack * 0.55) * (0.35 + 0.65 * (1.0 - sagaWrap));
         #else
@@ -101,6 +103,6 @@ export function updateSkinSssUniforms(
   const lum = (0.2126 * baseRgb[0] + 0.7152 * baseRgb[1] + 0.0722 * baseRgb[2]) / 255;
   const rimScale = 0.45 + 0.55 * Math.min(1, lum / 0.55);
   uniforms.uSagaSssColor.value.copy(computeSkinSubsurfaceColor(baseRgb));
-  uniforms.uSagaSssStrength.value = (isPbrMode ? 0.32 : 0.16) * dielec;
-  uniforms.uSagaRimStrength.value = (isPbrMode ? 0.13 : 0.06) * dielec * rimScale;
+  uniforms.uSagaSssStrength.value = (isPbrMode ? 0.36 : 0.20) * dielec;
+  uniforms.uSagaRimStrength.value = (isPbrMode ? 0.14 : 0.07) * dielec * rimScale;
 }
