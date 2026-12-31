@@ -435,7 +435,49 @@ function makeCoatGeometry(segX, segY, width = 0.56, yTop = 1.05, yBot = 0.42, z 
   ilSolver.reset();
   assert.equal(ilGeo.getAttribute('position').getZ(2), 0);
   ilSolver.dispose();
-  console.log('✓ 7) Seam continuity, UV-seam position welding & InterleavedBufferAttribute safety');
+
+  // Codex P2 #5110765588: per-render-vertex Max Distance enforced AFTER cage transfer
+  const mdGeo = new THREE.BufferGeometry();
+  mdGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
+    0, 1.0, 0,
+    0.005, 0.99, 0,
+    0.01, 0.99, 0,
+    0, 0.98, 0,
+  ]), 3));
+  mdGeo.setAttribute(SOLAVIS_CLOTH_MAXDIST_ATTRIBUTE, new THREE.BufferAttribute(new Float32Array([0, 0.001, 1, 1]), 1));
+  mdGeo.setIndex([0, 1, 2, 1, 3, 2]);
+  const mdSolver = new SolavisHybridClothSolver(mdGeo, {
+    config: { maxDistanceScaleM: 0.18, backstopRadiusM: 0, maxSimHandles: 8 },
+  });
+  for (let i = 0; i < 40; i += 1) {
+    mdSolver.step({ dtSec: 1 / 60, quality: 'high', prefersReducedMotion: false, wind: [0, 0, 35] });
+  }
+  const mdPos = mdGeo.getAttribute('position');
+  const v1Disp = Math.hypot(mdPos.getX(1) - 0.005, mdPos.getY(1) - 0.99, mdPos.getZ(1));
+  assert.ok(v1Disp <= 0.00018 + 1e-6, `per-vertex Max Distance violated after cage transfer: disp=${v1Disp}`);
+  mdSolver.dispose();
+
+  // Codex P2 #5110765604: non-unit scale (2x) preserves constraint rest lengths with 0 contraction
+  const { geom: scGeo, restPos: scRest } = makeCoatGeometry(4, 4, 0.5, 1.0, 0.4, 0.1);
+  const scMesh = new THREE.Mesh(scGeo, new THREE.MeshBasicMaterial());
+  scMesh.scale.setScalar(2.0);
+  scMesh.updateMatrixWorld(true);
+  const scSolver = new SolavisHybridClothSolver(scMesh, {
+    config: { gravity: [0, 0, 0], wind: [0, 0, 0], backstopRadiusM: 0, maxDistanceScaleM: 0.5 },
+  });
+  for (let i = 0; i < 60; i += 1) {
+    scSolver.step({ dtSec: 1 / 60, quality: 'high', prefersReducedMotion: false });
+  }
+  const scPos = scGeo.getAttribute('position');
+  let maxContract = 0;
+  for (let i = 0; i < scPos.count; i += 1) {
+    const d = Math.hypot(scPos.getX(i) - scRest[i * 3], scPos.getY(i) - scRest[i * 3 + 1], scPos.getZ(i) - scRest[i * 3 + 2]);
+    if (d > maxContract) maxContract = d;
+  }
+  assert.ok(maxContract < 1e-4, `scaled 2x stationary mesh contracted: maxContract=${maxContract}`);
+  scSolver.dispose();
+
+  console.log('✓ 7) Seam continuity, UV-seam welding, InterleavedBufferAttribute, post-transfer MaxDist & 2x scale parity');
 }
 
 // 8) Input hardening, frozen config, small/large handle limits & allowVertexColorMask opt-in

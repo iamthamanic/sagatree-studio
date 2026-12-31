@@ -1375,7 +1375,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/cloth-xpbd-solver.ts",
-      "sha256": "42399ef93233dc9b252917b307d8cc7e1718518e8acb253e70bb0288491d50e5"
+      "sha256": "8dedf5144f55375c4c33dd1c3fd050c29911198a7b419a55535dcc506ad6c73c"
     },
     {
       "path": "src/infrastructure/solavis-engine/cloth-xpbd-topology.ts",

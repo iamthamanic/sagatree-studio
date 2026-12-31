@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `fdf046289b92477db258854b34af26bfcc50781d71aaf3c3f5aff5ef47dc1e4d`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `5f74bc1f82f11f01f1cf853a3e9e66a4ea100a89739a253f8f37939315342293`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -27123,7 +27123,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/solavis-engine/canvas-mask-compositor.ts` | `5a6460b61ae4f94b41a101f45077a9f9fa0d33a2ef01f0a641ce2178def26bb1` |
 | `src/infrastructure/solavis-engine/character-lod.ts` | `adadaf398c16468564993a360a25b9be57636127711d8a5cf81c3d6d1771e178` |
 | `src/infrastructure/solavis-engine/cloth-capsule-colliders.ts` | `90af3361a99f5cc859f47d7b02cb20c1332df0675c9c5e16d8e09921ea8b2e4b` |
-| `src/infrastructure/solavis-engine/cloth-xpbd-solver.ts` | `42399ef93233dc9b252917b307d8cc7e1718518e8acb253e70bb0288491d50e5` |
+| `src/infrastructure/solavis-engine/cloth-xpbd-solver.ts` | `8dedf5144f55375c4c33dd1c3fd050c29911198a7b419a55535dcc506ad6c73c` |
 | `src/infrastructure/solavis-engine/cloth-xpbd-topology.ts` | `d8e6bfc601f1397c686c04a024b44dadc492b47176c8872386adce702fe3452a` |
 | `src/infrastructure/solavis-engine/cloud-shadows.ts` | `919a10bd4ef32560068791689bfa97794451dc837d96d8132e6f6fbbaa9cf152` |
 | `src/infrastructure/solavis-engine/director.ts` | `9b98009252b32aca54db7669ab538493d6476df01abd08ebf1c842d0095f1671` |

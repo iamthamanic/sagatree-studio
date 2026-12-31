@@ -197,6 +197,8 @@ export class SolavisHybridClothSolver {
   private readonly freeVerts: Int32Array;
   private readonly nodeInvMass: Float32Array;
   private readonly nodeMaxDistM: Float32Array;
+  private readonly nodeScale: Float32Array;
+  private readonly freeVertMaxDistM: Float32Array;
   private readonly simPos: Float32Array;
   private readonly simPrevPos: Float32Array;
   private readonly simVel: Float32Array;
@@ -248,7 +250,8 @@ export class SolavisHybridClothSolver {
     if (!this.posAttr || this.posAttr.count === 0) {
       this.restPositions = emptyF; this.nodeCount = 0; this.repVerts = emptyI;
       this.pinnedVerts = emptyI; this.freeVerts = emptyI; this.nodeInvMass = emptyF;
-      this.nodeMaxDistM = emptyF; this.simPos = emptyF; this.simPrevPos = emptyF;
+      this.nodeMaxDistM = emptyF; this.nodeScale = emptyF; this.freeVertMaxDistM = emptyF;
+      this.simPos = emptyF; this.simPrevPos = emptyF;
       this.simVel = emptyF; this.animPos = emptyF; this.animPrevPos = emptyF;
       this.animNorm = emptyF; this.nodeRestNorm = emptyF; this.nodeBlendMat = emptyF;
       this.nodeInvMat = emptyF; this.nodeDispLocal = emptyF; this.distPairs = emptyI;
@@ -298,9 +301,14 @@ export class SolavisHybridClothSolver {
     this.freeVerts = topo.freeVerts;
     this.nodeInvMass = new Float32Array(this.nodeCount);
     this.nodeMaxDistM = new Float32Array(this.nodeCount);
+    this.nodeScale = new Float32Array(this.nodeCount).fill(1);
     for (let i = 0; i < this.nodeCount; i += 1) {
       this.nodeInvMass[i] = topo.nodeMask[i] > PIN_EPS ? 1 : 0;
       this.nodeMaxDistM[i] = topo.nodeMask[i] * this.config.maxDistanceScaleM;
+    }
+    this.freeVertMaxDistM = new Float32Array(this.freeVerts.length);
+    for (let i = 0; i < this.freeVerts.length; i += 1) {
+      this.freeVertMaxDistM[i] = mask[this.freeVerts[i]] * this.config.maxDistanceScaleM;
     }
     this.simPos = new Float32Array(topo.nodeRestPos);
     this.simPrevPos = new Float32Array(topo.nodeRestPos);
@@ -426,13 +434,6 @@ export class SolavisHybridClothSolver {
             this.nodeBlendMat[mo + r * 3 + 2] = b0 * bindM[8] + b1 * bindM[9] + b2 * bindM[10];
           }
           invertRowMajor3x3Into(this.nodeBlendMat, mo, this.nodeInvMat, mo);
-          const nx = this.nodeBlendMat[mo] * rnx + this.nodeBlendMat[mo + 1] * rny + this.nodeBlendMat[mo + 2] * rnz;
-          const ny = this.nodeBlendMat[mo + 3] * rnx + this.nodeBlendMat[mo + 4] * rny + this.nodeBlendMat[mo + 5] * rnz;
-          const nz = this.nodeBlendMat[mo + 6] * rnx + this.nodeBlendMat[mo + 7] * rny + this.nodeBlendMat[mo + 8] * rnz;
-          const nl = Math.hypot(nx, ny, nz);
-          if (Number.isFinite(nl) && nl > 1e-6) {
-            this.animNorm[no] = nx / nl; this.animNorm[no + 1] = ny / nl; this.animNorm[no + 2] = nz / nl;
-          }
           wroteMat = true;
         }
       } else if (mw) {
@@ -443,17 +444,25 @@ export class SolavisHybridClothSolver {
         this.nodeBlendMat[mo + 3] = mw[1]; this.nodeBlendMat[mo + 4] = mw[5]; this.nodeBlendMat[mo + 5] = mw[9];
         this.nodeBlendMat[mo + 6] = mw[2]; this.nodeBlendMat[mo + 7] = mw[6]; this.nodeBlendMat[mo + 8] = mw[10];
         invertRowMajor3x3Into(this.nodeBlendMat, mo, this.nodeInvMat, mo);
-        const nx = mw[0] * rnx + mw[4] * rny + mw[8] * rnz;
-        const ny = mw[1] * rnx + mw[5] * rny + mw[9] * rnz;
-        const nz = mw[2] * rnx + mw[6] * rny + mw[10] * rnz;
+        wroteMat = true;
+      }
+
+      if (wroteMat) {
+        const bm = this.nodeBlendMat;
+        const c0 = Math.hypot(bm[mo], bm[mo + 3], bm[mo + 6]);
+        const c1 = Math.hypot(bm[mo + 1], bm[mo + 4], bm[mo + 7]);
+        const c2 = Math.hypot(bm[mo + 2], bm[mo + 5], bm[mo + 8]);
+        const avgS = (c0 + c1 + c2) / 3;
+        this.nodeScale[i] = Number.isFinite(avgS) && avgS > 1e-4 ? avgS : 1;
+        const nx = bm[mo] * rnx + bm[mo + 1] * rny + bm[mo + 2] * rnz;
+        const ny = bm[mo + 3] * rnx + bm[mo + 4] * rny + bm[mo + 5] * rnz;
+        const nz = bm[mo + 6] * rnx + bm[mo + 7] * rny + bm[mo + 8] * rnz;
         const nl = Math.hypot(nx, ny, nz);
         if (Number.isFinite(nl) && nl > 1e-6) {
           this.animNorm[no] = nx / nl; this.animNorm[no + 1] = ny / nl; this.animNorm[no + 2] = nz / nl;
         }
-        wroteMat = true;
-      }
-
-      if (!wroteMat) {
+      } else {
+        this.nodeScale[i] = 1;
         this.nodeInvMat[mo] = 1; this.nodeInvMat[mo + 1] = 0; this.nodeInvMat[mo + 2] = 0;
         this.nodeInvMat[mo + 3] = 0; this.nodeInvMat[mo + 4] = 1; this.nodeInvMat[mo + 5] = 0;
         this.nodeInvMat[mo + 6] = 0; this.nodeInvMat[mo + 7] = 0; this.nodeInvMat[mo + 8] = 1;
@@ -503,7 +512,8 @@ export class SolavisHybridClothSolver {
       const dz = pos[ob + 2] - pos[oa + 2];
       const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (len < 1e-7) continue;
-      const dLambda = (-(len - rest[i]) - alpha * lambda[i]) / (wSum + alpha);
+      const targetRest = rest[i] * 0.5 * (this.nodeScale[a] + this.nodeScale[b]);
+      const dLambda = (-(len - targetRest) - alpha * lambda[i]) / (wSum + alpha);
       lambda[i] += dLambda;
       const invLen = dLambda / len;
       if (wA > 0) { pos[oa] -= dx * invLen * wA; pos[oa + 1] -= dy * invLen * wA; pos[oa + 2] -= dz * invLen * wA; }
@@ -516,10 +526,11 @@ export class SolavisHybridClothSolver {
     const stiff = this.config.tetherStiffness;
     // Invariant: pairs[2*i] is always free node, pairs[2*i+1] is pinned anchor.
     for (let i = 0; i < maxLens.length; i += 1) {
-      const fo = pairs[i * 2] * 3; const po = pairs[i * 2 + 1] * 3;
+      const fn = pairs[i * 2]; const pn = pairs[i * 2 + 1];
+      const fo = fn * 3; const po = pn * 3;
       const dx = pos[fo] - pos[po]; const dy = pos[fo + 1] - pos[po + 1]; const dz = pos[fo + 2] - pos[po + 2];
       const dSq = dx * dx + dy * dy + dz * dz;
-      const maxL = maxLens[i];
+      const maxL = maxLens[i] * 0.5 * (this.nodeScale[fn] + this.nodeScale[pn]);
       if (dSq <= maxL * maxL || dSq < 1e-12) continue;
       const dist = Math.sqrt(dSq);
       const corr = ((dist - maxL) / dist) * stiff;
@@ -601,29 +612,29 @@ export class SolavisHybridClothSolver {
       dispL[o + 1] = invM[mo + 3] * wx + invM[mo + 4] * wy + invM[mo + 5] * wz;
       dispL[o + 2] = invM[mo + 6] * wx + invM[mo + 7] * wy + invM[mo + 8] * wz;
     }
-    const rest = this.restPositions; const fv = this.freeVerts;
-    const tIdx = this.transferIdx; const tW = this.transferW;
-    if (this.fastFloat32Pos && this.posAttr.array instanceof Float32Array) {
-      const arr = this.posAttr.array;
-      for (let i = 0; i < fv.length; i += 1) {
-        const vo = fv[i] * 3; const to = i * 3;
-        const h0 = tIdx[to] * 3, h1 = tIdx[to + 1] * 3, h2 = tIdx[to + 2] * 3;
-        const w0 = tW[to], w1 = tW[to + 1], w2 = tW[to + 2];
-        arr[vo] = rest[vo] + dispL[h0] * w0 + dispL[h1] * w1 + dispL[h2] * w2;
-        arr[vo + 1] = rest[vo + 1] + dispL[h0 + 1] * w0 + dispL[h1 + 1] * w1 + dispL[h2 + 1] * w2;
-        arr[vo + 2] = rest[vo + 2] + dispL[h0 + 2] * w0 + dispL[h1 + 2] * w1 + dispL[h2 + 2] * w2;
+    const rest = this.restPositions; const fv = this.freeVerts; const fvMax = this.freeVertMaxDistM;
+    const tIdx = this.transferIdx; const tW = this.transferW; const nScale = this.nodeScale;
+    const fast = this.fastFloat32Pos && this.posAttr.array instanceof Float32Array;
+    const arr = fast ? (this.posAttr.array as Float32Array) : null;
+    for (let i = 0; i < fv.length; i += 1) {
+      const vi = fv[i]; const vo = vi * 3; const to = i * 3;
+      const n0 = tIdx[to], n1 = tIdx[to + 1], n2 = tIdx[to + 2];
+      const h0 = n0 * 3, h1 = n1 * 3, h2 = n2 * 3;
+      const w0 = tW[to], w1 = tW[to + 1], w2 = tW[to + 2];
+      let dx = dispL[h0] * w0 + dispL[h1] * w1 + dispL[h2] * w2;
+      let dy = dispL[h0 + 1] * w0 + dispL[h1 + 1] * w1 + dispL[h2 + 1] * w2;
+      let dz = dispL[h0 + 2] * w0 + dispL[h1 + 2] * w1 + dispL[h2 + 2] * w2;
+      const sc = nScale[n0] * w0 + nScale[n1] * w1 + nScale[n2] * w2;
+      const maxDL = fvMax[i] / (sc > 1e-4 ? sc : 1);
+      const dSq = dx * dx + dy * dy + dz * dz;
+      if (dSq > maxDL * maxDL && dSq > 1e-16) {
+        const k = maxDL / Math.sqrt(dSq);
+        dx *= k; dy *= k; dz *= k;
       }
-    } else {
-      for (let i = 0; i < fv.length; i += 1) {
-        const vi = fv[i]; const vo = vi * 3; const to = i * 3;
-        const h0 = tIdx[to] * 3, h1 = tIdx[to + 1] * 3, h2 = tIdx[to + 2] * 3;
-        const w0 = tW[to], w1 = tW[to + 1], w2 = tW[to + 2];
-        this.posAttr.setXYZ(
-          vi,
-          rest[vo] + dispL[h0] * w0 + dispL[h1] * w1 + dispL[h2] * w2,
-          rest[vo + 1] + dispL[h0 + 1] * w0 + dispL[h1 + 1] * w1 + dispL[h2 + 1] * w2,
-          rest[vo + 2] + dispL[h0 + 2] * w0 + dispL[h1 + 2] * w1 + dispL[h2 + 2] * w2,
-        );
+      if (arr) {
+        arr[vo] = rest[vo] + dx; arr[vo + 1] = rest[vo + 1] + dy; arr[vo + 2] = rest[vo + 2] + dz;
+      } else {
+        this.posAttr.setXYZ(vi, rest[vo] + dx, rest[vo + 1] + dy, rest[vo + 2] + dz);
       }
     }
     this.posAttr.needsUpdate = true;
