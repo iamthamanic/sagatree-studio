@@ -331,6 +331,10 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
                   !existingInvObj ||
                   !Array.isArray(existingInvObj.legacyOverflow) ||
                   existingInvObj.legacyOverflow.length === 0;
+                const existingQuickSlotsEmpty =
+                  !existingInvObj ||
+                  !Array.isArray(existingInvObj.quickSlots) ||
+                  existingInvObj.quickSlots.every((slot) => slot === null);
                 const matchesUnmodifiedPreS3StarterSet = (() => {
                   if (!heroBundle || !existingInvObj || !isRecord(existingInvObj.instances)) return false;
                   const frozen = Object.prototype.hasOwnProperty.call(FROZEN_PRE_S3_STARTER_ITEMS, ch.id)
@@ -343,7 +347,15 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
                   return actualEntries.every(([id, raw]) => {
                     const exp = expectedById.get(id);
                     if (!exp || !isRecord(raw)) return false;
+                    const onlyFrozenKeys = Object.keys(raw).every(
+                      (k) =>
+                        k === 'instanceId' ||
+                        k === 'definitionId' ||
+                        k === 'quantity' ||
+                        k === 'customName',
+                    );
                     return (
+                      onlyFrozenKeys &&
                       raw.instanceId === exp.instanceId &&
                       raw.definitionId === exp.definitionId &&
                       raw.quantity === exp.quantity &&
@@ -358,6 +370,7 @@ export function provisionAuenweltTestSagaUseCase(deps: { readonly db: HostDataba
                       existingEqEmpty &&
                       existingContainersEmpty &&
                       existingOverflowEmpty &&
+                      existingQuickSlotsEmpty &&
                       matchesUnmodifiedPreS3StarterSet));
 
                 if (needsAvatarBackfill || needsSheetBackfill || shouldSeedInv) {

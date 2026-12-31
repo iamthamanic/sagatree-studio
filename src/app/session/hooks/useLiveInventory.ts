@@ -7,7 +7,12 @@
 import { useState } from 'react';
 import { useLocale } from '../../../lib/i18n';
 import type { ItemDefinition } from '../../../domains/character/inventory-v2';
-import { getCoreItemDefinition } from '../../../domains/character/inventory-v2';
+import {
+  getCoreItemDefinition,
+  lookupWithHeroModularCatalog,
+} from '../../../domains/character/inventory-v2';
+
+const coreAndHeroLookup = lookupWithHeroModularCatalog(getCoreItemDefinition);
 import {
   applyLiveInventoryCommand,
   assertLiveInventoryAccess,
@@ -47,11 +52,11 @@ export function useLiveInventory(input: {
       if (!resolvedDefinition && command.instanceId) {
         const inst = source.inventoryV2.instances[command.instanceId];
         if (inst) {
-          resolvedDefinition = getCoreItemDefinition(inst.definitionId) ?? null;
+          resolvedDefinition = coreAndHeroLookup(inst.definitionId) ?? null;
         }
       }
       if (!resolvedDefinition && command.definitionId) {
-        resolvedDefinition = getCoreItemDefinition(command.definitionId) ?? null;
+        resolvedDefinition = coreAndHeroLookup(command.definitionId) ?? null;
       }
       const applied = applyLiveInventoryCommand({
         command,

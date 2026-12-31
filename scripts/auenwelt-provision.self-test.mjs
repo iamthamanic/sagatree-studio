@@ -407,6 +407,44 @@ try {
     'Authoritative inventory_json edits MUST NOT be overwritten during pre-S3 backfill',
   );
 
+  // Negative Codex P2 tests: customized instance `state` or assigned `quickSlots` MUST block pre-S3 overwrite.
+  const miraWithState = {
+    ...miraPreS3.inventory_v2,
+    instances: {
+      ...miraPreS3.inventory_v2.instances,
+      'mira-item-dagger': { ...miraPreS3.inventory_v2.instances['mira-item-dagger'], state: 'damaged' },
+    },
+  };
+  db.prepare(`UPDATE characters SET sheet_json = ?, inventory_json = ?, inventory_schema_version = 2 WHERE id = ?`).run(
+    JSON.stringify(miraPreS3),
+    JSON.stringify(miraWithState),
+    miraRow.id,
+  );
+  const reprovState = provision(O, { dryRun: false, fixtureDir });
+  assert(reprovState.ok, `reprovision state check: ${reprovState.ok ? '' : reprovState.error}`);
+  const miraAfterState = JSON.parse(db.prepare(`SELECT inventory_json FROM characters WHERE id = ?`).get(miraRow.id).inventory_json);
+  assert(
+    miraAfterState.instances?.['mira-item-dagger']?.state === 'damaged',
+    'Pre-S3 instance state customization MUST NOT be overwritten during backfill',
+  );
+
+  const miraWithQuick = {
+    ...miraPreS3.inventory_v2,
+    quickSlots: ['mira-item-dagger', null, null, null],
+  };
+  db.prepare(`UPDATE characters SET sheet_json = ?, inventory_json = ?, inventory_schema_version = 2 WHERE id = ?`).run(
+    JSON.stringify(miraPreS3),
+    JSON.stringify(miraWithQuick),
+    miraRow.id,
+  );
+  const reprovQuick = provision(O, { dryRun: false, fixtureDir });
+  assert(reprovQuick.ok, `reprovision quickSlots check: ${reprovQuick.ok ? '' : reprovQuick.error}`);
+  const miraAfterQuick = JSON.parse(db.prepare(`SELECT inventory_json FROM characters WHERE id = ?`).get(miraRow.id).inventory_json);
+  assert(
+    miraAfterQuick.quickSlots?.[0] === 'mira-item-dagger',
+    'Pre-S3 quickSlots assignment MUST NOT be overwritten during backfill',
+  );
+
   db.prepare(`UPDATE characters SET sheet_json = ?, inventory_json = ?, inventory_schema_version = 2 WHERE id = ?`).run(
     miraRow.sheet_json,
     JSON.stringify(JSON.parse(miraRow.sheet_json).inventory_v2),
