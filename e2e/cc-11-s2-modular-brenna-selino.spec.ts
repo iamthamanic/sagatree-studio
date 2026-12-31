@@ -205,8 +205,7 @@ async function measurePngDiffRatio(page: Page, a: Buffer, b: Buffer): Promise<nu
   );
 }
 
-test('CC-11 Slice 2 Brenna & Selino Modular Wardrobe, Cross-Wear, Oren Casual & LiveAct', async ({ page }) => {
-  test.setTimeout(360_000);
+async function setupHeroMonitors(page: Page) {
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
   const nestingWarnings: string[] = [];
@@ -239,7 +238,14 @@ test('CC-11 Slice 2 Brenna & Selino Modular Wardrobe, Cross-Wear, Oren Casual & 
     }
   });
 
-  for (const hero of HEROES) {
+  return { pageErrors, consoleErrors, nestingWarnings, httpErrors, assetOk };
+}
+
+for (const hero of HEROES) {
+  test(`CC-11 Slice 2 ${hero.name} Modular Wardrobe, Cross-Wear & LiveAct`, async ({ page }) => {
+    test.setTimeout(240_000);
+    const { pageErrors, consoleErrors, nestingWarnings, httpErrors, assetOk } = await setupHeroMonitors(page);
+
     await page.setViewportSize({ width: 1440, height: 960 });
     const canvas = await openHeroByName(page, hero.name);
     for (const req of hero.requiredAssets) {
@@ -367,9 +373,18 @@ test('CC-11 Slice 2 Brenna & Selino Modular Wardrobe, Cross-Wear, Oren Casual & 
       });
     }
     expect(await measurePngDiffRatio(page, faceNeutralBuf, faceLiveBuf), `${hero.name} LiveAct must visibly deform face`).toBeGreaterThan(0.01);
-  }
 
-  // Oren carry-forward checks: `gloves` toggle + `casual` hides `oren-brigandine` (`isArmor: true`)
+    expect(pageErrors, `pageErrors: ${pageErrors.join('\n')}`).toEqual([]);
+    expect(consoleErrors, `consoleErrors: ${consoleErrors.join('\n')}`).toEqual([]);
+    expect(nestingWarnings, `DOM nesting warnings: ${nestingWarnings.join('\n')}`).toEqual([]);
+    expect(httpErrors, `httpErrors: ${httpErrors.join('\n')}`).toEqual([]);
+  });
+}
+
+test('CC-11 Slice 2 Oren Casual armor hide & gloves eye toggle', async ({ page }) => {
+  test.setTimeout(180_000);
+  const { pageErrors, consoleErrors, nestingWarnings, httpErrors } = await setupHeroMonitors(page);
+
   await page.setViewportSize({ width: 1440, height: 960 });
   const orenCanvas = await openHeroByName(page, 'Oren Vandark');
   await frameFull(page);

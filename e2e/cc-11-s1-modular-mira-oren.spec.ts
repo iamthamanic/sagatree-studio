@@ -199,45 +199,45 @@ async function measurePngDiffRatio(page: Page, a: Buffer, b: Buffer): Promise<nu
   );
 }
 
-test('CC-11 Slice 1 Mira & Oren Modular Wardrobe Desktop + Mobile Visual QA & LiveAct', async ({ page }) => {
-  test.setTimeout(360_000);
-  const pageErrors: string[] = [];
-  const consoleErrors: string[] = [];
-  const nestingWarnings: string[] = [];
-  const httpErrors: string[] = [];
-  const assetOk = new Set<string>();
+for (const hero of HEROES) {
+  test(`CC-11 Slice 1 ${hero.name} Modular Wardrobe Desktop + Mobile Visual QA & LiveAct`, async ({ page }) => {
+    test.setTimeout(240_000);
+    const pageErrors: string[] = [];
+    const consoleErrors: string[] = [];
+    const nestingWarnings: string[] = [];
+    const httpErrors: string[] = [];
+    const assetOk = new Set<string>();
 
-  await page.addInitScript(() => {
-    (window as unknown as Record<string, unknown>).__SAGA_ENABLE_LIVEACT_E2E__ = true;
-  });
-  await ensureLoggedIn(page);
-  page.on('pageerror', (e) => pageErrors.push(e.message));
-  page.on('console', (m) => {
-    const text = m.text();
-    const locUrl = m.location()?.url ?? '';
-    if (m.type() === 'error' && !locUrl.endsWith('/favicon.ico') && !locUrl.includes('/mediapipe/wasm/')) {
-      consoleErrors.push(`${text}${locUrl ? ` (${locUrl})` : ''}`);
-    }
-    if (text.includes('validateDOMNesting') || text.includes('cannot be a descendant of <button>')) {
-      nestingWarnings.push(text);
-    }
-  });
-  page.on('response', (res) => {
-    const url = res.url();
-    let pathname = '';
-    try {
-      pathname = new URL(url).pathname;
-    } catch {
-      pathname = url;
-    }
-    if (res.status() >= 400 && pathname !== '/favicon.ico' && !pathname.startsWith('/mediapipe/wasm/')) {
-      httpErrors.push(`${res.status()} ${url}`);
-    } else if (res.status() === 200 || res.status() === 304) {
-      assetOk.add(pathname);
-    }
-  });
+    await page.addInitScript(() => {
+      (window as unknown as Record<string, unknown>).__SAGA_ENABLE_LIVEACT_E2E__ = true;
+    });
+    await ensureLoggedIn(page);
+    page.on('pageerror', (e) => pageErrors.push(e.message));
+    page.on('console', (m) => {
+      const text = m.text();
+      const locUrl = m.location()?.url ?? '';
+      if (m.type() === 'error' && !locUrl.endsWith('/favicon.ico') && !locUrl.includes('/mediapipe/wasm/')) {
+        consoleErrors.push(`${text}${locUrl ? ` (${locUrl})` : ''}`);
+      }
+      if (text.includes('validateDOMNesting') || text.includes('cannot be a descendant of <button>')) {
+        nestingWarnings.push(text);
+      }
+    });
+    page.on('response', (res) => {
+      const url = res.url();
+      let pathname = '';
+      try {
+        pathname = new URL(url).pathname;
+      } catch {
+        pathname = url;
+      }
+      if (res.status() >= 400 && pathname !== '/favicon.ico' && !pathname.startsWith('/mediapipe/wasm/')) {
+        httpErrors.push(`${res.status()} ${url}`);
+      } else if (res.status() === 200 || res.status() === 304) {
+        assetOk.add(pathname);
+      }
+    });
 
-  for (const hero of HEROES) {
     await page.setViewportSize({ width: 1440, height: 960 });
     const canvas = await openHeroByName(page, hero.name);
     for (const req of hero.requiredAssets) {
@@ -361,10 +361,10 @@ test('CC-11 Slice 1 Mira & Oren Modular Wardrobe Desktop + Mobile Visual QA & Li
       });
     }
     expect(await measurePngDiffRatio(page, faceBuf, liveBuf)).toBeGreaterThan(0.01);
-  }
 
-  expect(pageErrors, `pageErrors: ${pageErrors.join('\n')}`).toEqual([]);
-  expect(consoleErrors, `consoleErrors: ${consoleErrors.join('\n')}`).toEqual([]);
-  expect(nestingWarnings, `DOM nesting warnings: ${nestingWarnings.join('\n')}`).toEqual([]);
-  expect(httpErrors, `httpErrors: ${httpErrors.join('\n')}`).toEqual([]);
-});
+    expect(pageErrors, `pageErrors: ${pageErrors.join('\n')}`).toEqual([]);
+    expect(consoleErrors, `consoleErrors: ${consoleErrors.join('\n')}`).toEqual([]);
+    expect(nestingWarnings, `DOM nesting warnings: ${nestingWarnings.join('\n')}`).toEqual([]);
+    expect(httpErrors, `httpErrors: ${httpErrors.join('\n')}`).toEqual([]);
+  });
+}

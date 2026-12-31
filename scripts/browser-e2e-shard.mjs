@@ -25,7 +25,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
  * Playwright `--list` and weighted by `Math.max(10, testCount * 12)`.
  */
 export const SPEC_WEIGHT_SECONDS = Object.freeze({
-  'character-editor.spec.ts': 240,
+  'character-editor.spec.ts': 320,
   'validate-character-editor-rules-ux.spec.ts': 160,
   'cc-07-golden-ref-mira-oren.spec.ts': 120,
   'cc-06-hair-fix-ui-prototype.spec.ts': 240,
@@ -57,8 +57,8 @@ export const SPEC_WEIGHT_SECONDS = Object.freeze({
   'stabilization-live-blockers-and-i18n.spec.ts': 90,
   'mp-1479-timer-optimistic-board.spec.ts': 90,
   'cc-09b-terra-cona-4-starter-outfits.spec.ts': 240,
-  'cc-11-s1-modular-mira-oren.spec.ts': 220,
-  'cc-11-s2-modular-brenna-selino.spec.ts': 220,
+  'cc-11-s1-modular-mira-oren.spec.ts': 300,
+  'cc-11-s2-modular-brenna-selino.spec.ts': 320,
   'cc-11-s3-13slot-equipment-posture-bridge.spec.ts': 320,
   'cc-03-modular-hair-outfits-cyberware.spec.ts': 220,
   'cc-07b-anatomy-muscle-sculptor.spec.ts': 150,
