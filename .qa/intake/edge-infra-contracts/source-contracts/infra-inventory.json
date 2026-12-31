@@ -59,7 +59,7 @@
     },
     {
       "path": "src/domains/character/avatar/inventory-avatar-bridge.ts",
-      "sha256": "7eb5b722714fe3e3ed651ce13af6e59bfe16c31022c1e24b5021fa41ae647500"
+      "sha256": "a61413a5e7b2929feaa0f4c20b34ea724a64cbaa04ca260aecefa38319b8a0e7"
     },
     {
       "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
@@ -99,7 +99,7 @@
     },
     {
       "path": "src/domains/character/inventory-v2/hero-modular-catalog.ts",
-      "sha256": "c267cc497d74077174705a9393988400705e73215078b1fa0e652d61c775317d"
+      "sha256": "5090f310d58536d13db0bd9040283fc28baae5fb91180f3837af3d58b3043975"
     },
     {
       "path": "src/domains/character/inventory-v2/index.ts",

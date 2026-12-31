@@ -15,8 +15,11 @@ import { applyFacePresetWeightsToMesh } from './character-studio-model-helpers';
 import { applyModularLayerRenderOrder, buildDesiredModularWardrobeItems, isModularSlotKey, reconcileWardrobeVisibilityAndMasks } from './avatar-modular-wardrobe-helpers';
 import {
   SolavisBodyHideMaskController,
+  SolavisLayeredGarmentHideMaskController,
   parseSolavisBodyHideMask,
   type SolavisBodyHideMaskPayload,
+  type SolavisGarmentLayerInput,
+  type SolavisGarmentLayerSlot,
 } from '../../solavis-engine';
 import {
   resolveModularHornAssetSpec,
@@ -195,6 +198,7 @@ export class AvatarModularTraitsRuntime {
   private hostSkeleton: THREE.Skeleton | null = null;
   private hostBonesByName = new Map<string, THREE.Bone>();
   private bodyMaskController = new SolavisBodyHideMaskController();
+  private layeredMaskController = new SolavisLayeredGarmentHideMaskController();
   private underwearMeshes: THREE.Mesh[] = [];
   private bodyVariant: ModularBodyVariant = 'masculine';
   private outfitMode: AvatarViewportOutfitMode = 'armor';
@@ -265,6 +269,7 @@ export class AvatarModularTraitsRuntime {
     this.failedUrls.clear();
     this.slotLoadEntries.clear();
     this.bodyMaskController.reset();
+    this.layeredMaskController.reset();
     this.underwearMeshes = [];
     this.hostSkeleton = null;
     this.hostBonesByName.clear();
@@ -674,10 +679,33 @@ export class AvatarModularTraitsRuntime {
       outfitMode: this.outfitMode,
     });
     this.bodyMaskController.apply({ regions, masks, cacheKey, underwearZones });
+    if (this.outfitMode === 'armor') {
+      const layerMap: Readonly<Partial<Record<ModularAssetLayerKind, SolavisGarmentLayerSlot>>> = {
+        'modular-top': 'top',
+        'modular-bottom': 'bottom',
+        'modular-outerwear': 'outerwear',
+        'modular-gloves': 'gloves',
+        'modular-boots': 'boots',
+      };
+      const layers: SolavisGarmentLayerInput[] = [];
+      for (const slot of this.mounted.values()) {
+        const layerSlot = layerMap[slot.layerKind];
+        if (!layerSlot || !slot.root.visible) continue;
+        layers.push({ slot: layerSlot, assetUrl: slot.assetUrl, root: slot.root });
+      }
+      this.layeredMaskController.apply(layers);
+    } else {
+      this.layeredMaskController.restore();
+    }
+  }
+
+  getLayeredGarmentMaskStats() {
+    return this.layeredMaskController.getStats();
   }
 
   private restoreBodyAndUnderwear(): void {
     this.bodyMaskController.restore();
+    this.layeredMaskController.restore();
   }
 
   /**

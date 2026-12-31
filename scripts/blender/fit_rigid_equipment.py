@@ -41,8 +41,9 @@ RIGID_ITEMS: Dict[str, Dict] = {
         "max_tris": 6500,
         "target_height": 0.34,
         "pivot_mode": "grip",
-        "grip_z_frac": 0.16,
-        "min_roughness": 0.30,
+        "grip_z_range": (0.06, 0.22),
+        "grip_z_frac": 0.145,
+        "min_roughness": 0.32,
         "max_roughness": 0.85,
         "clamp_metal": 0.85,
     },
@@ -54,10 +55,11 @@ RIGID_ITEMS: Dict[str, Dict] = {
         "max_tris": 7000,
         "target_height": 0.64,
         "pivot_mode": "grip",
-        "grip_z_frac": 0.18,
-        "min_roughness": 0.28,
+        "grip_z_range": (0.14, 0.33),
+        "grip_z_frac": 0.235,
+        "min_roughness": 0.32,
         "max_roughness": 0.86,
-        "clamp_metal": 0.88,
+        "clamp_metal": 0.86,
     },
     "brenna-runehammer": {
         "src": PARTY_SRC / "brenna-runehammer-meshy75.glb",
@@ -65,12 +67,13 @@ RIGID_ITEMS: Dict[str, Dict] = {
         "slot": "mainHand",
         "label": "Runenhammer (Brenna)",
         "max_tris": 8200,
-        "target_height": 0.62,
+        "target_height": 0.58,
         "pivot_mode": "grip",
-        "grip_z_frac": 0.28,
-        "min_roughness": 0.32,
+        "grip_z_range": (0.18, 0.42),
+        "grip_z_frac": 0.29,
+        "min_roughness": 0.34,
         "max_roughness": 0.88,
-        "clamp_metal": 0.85,
+        "clamp_metal": 0.84,
     },
     "brenna-runegauntlet": {
         "src": PARTY_SRC / "brenna-runegauntlet-meshy75.glb",
@@ -78,9 +81,9 @@ RIGID_ITEMS: Dict[str, Dict] = {
         "slot": "special",
         "label": "Runen-Armschutz (Brenna)",
         "max_tris": 8200,
-        "target_height": 0.22,
+        "target_height": 0.19,
         "pivot_mode": "center",
-        "min_roughness": 0.34,
+        "min_roughness": 0.36,
         "max_roughness": 0.86,
         "clamp_metal": 0.82,
     },
@@ -90,21 +93,21 @@ RIGID_ITEMS: Dict[str, Dict] = {
         "slot": "accessory1",
         "label": "Flussknoten-Amulett (Selino)",
         "max_tris": 6500,
-        "target_height": 0.22,
+        "target_height": 0.20,
         "pivot_mode": "top_center",
-        "min_roughness": 0.30,
+        "min_roughness": 0.34,
         "max_roughness": 0.88,
-        "clamp_metal": 0.88,
+        "clamp_metal": 0.86,
     },
     "selino-satchel": {
         "src": PARTY_SRC / "selino-satchel-meshy75.glb",
-        "anchor": "back",
+        "anchor": "hips",
         "slot": "back",
         "label": "Umhängetasche (Selino)",
         "max_tris": 7600,
-        "target_height": 0.28,
+        "target_height": 0.24,
         "pivot_mode": "back_panel",
-        "min_roughness": 0.56,
+        "min_roughness": 0.62,
         "max_roughness": 0.90,
         "clamp_metal": 0.72,
     },
@@ -116,7 +119,7 @@ RIGID_ITEMS: Dict[str, Dict] = {
         "max_tris": 8500,
         "target_height": 0.44,
         "pivot_mode": "back_panel",
-        "min_roughness": 0.62,
+        "min_roughness": 0.64,
         "max_roughness": 0.94,
         "clamp_metal": 0.68,
     },
@@ -303,7 +306,7 @@ def make_pbr_material(name: str, tex: Dict[str, Optional[Path]]) -> bpy.types.Ma
     return mat
 
 
-def normalize_transform(obj: bpy.types.Object, cfg: Dict) -> None:
+def normalize_transform(obj: bpy.types.Object, cfg: Dict) -> Optional[Dict]:
     co = np.array([v.co[:] for v in obj.data.vertices], dtype=np.float32)
     z_min, z_max = float(co[:, 2].min()), float(co[:, 2].max())
     x_min, x_max = float(co[:, 0].min()), float(co[:, 0].max())
@@ -313,16 +316,34 @@ def normalize_transform(obj: bpy.types.Object, cfg: Dict) -> None:
     cx = 0.5 * (x_min + x_max)
     cy = 0.5 * (y_min + y_max)
     mode = cfg["pivot_mode"]
+    grip_meta: Optional[Dict] = None
     if mode == "grip":
         pz = z_min + float(cfg.get("grip_z_frac", 0.2)) * h
+        lo_f, hi_f = cfg.get("grip_z_range", (0.10, 0.28))
+        g_band = co[(co[:, 2] >= z_min + lo_f * h) & (co[:, 2] <= z_min + hi_f * h)]
+        if len(g_band) >= 16:
+            # Anchor X/Y strictly to the actual handle centerline (immune to curved blades or heavy hammer heads).
+            cx = float(np.median(g_band[:, 0]))
+            cy = float(np.median(g_band[:, 1]))
+            radii = np.hypot(g_band[:, 0] - cx, g_band[:, 1] - cy) * scale
+            radius_m = float(np.clip(np.median(radii), 0.011, 0.026))
+        else:
+            radius_m = 0.016
         py = cy
+        grip_meta = {
+            "origin": [0.0, 0.0, 0.0],
+            "shaftAxis": [0.0, 1.0, 0.0],
+            "forwardAxis": [0.0, 0.0, 1.0],
+            "radiusM": round(radius_m, 4),
+            "lengthM": round(float(cfg["target_height"]), 4),
+        }
     elif mode == "top_center":
         pz = z_max
         py = cy
     elif mode == "back_panel":
         pz = 0.5 * (z_min + z_max)
-        # Blender Z-up: -Y is front (faces torso for backpack/satchel); put front face near y=0
-        py = y_min
+        # Blender Z-up: +Y is back (faces torso for backpack/satchel); put inner panel near y=0
+        py = y_max
     else:
         pz = 0.5 * (z_min + z_max)
         py = cy
@@ -333,6 +354,7 @@ def normalize_transform(obj: bpy.types.Object, cfg: Dict) -> None:
     for i, v in enumerate(obj.data.vertices):
         v.co = Vector((float(co[i, 0]), float(co[i, 1]), float(co[i, 2])))
     obj.data.update()
+    return grip_meta
 
 
 def decimate(obj: bpy.types.Object, max_tris: int) -> None:
@@ -402,7 +424,7 @@ def main() -> None:
             obj = import_single_mesh(src)
             obj.name = f"Equip_{slug}"
             tex = calibrate_textures(obj, cfg, td_path / slug, args.tex_size, args.tex_quality)
-            normalize_transform(obj, cfg)
+            grip_meta = normalize_transform(obj, cfg)
             decimate(obj, int(cfg["max_tris"]))
             mat = make_pbr_material(f"Mat_Equip_{slug}", tex)
             obj.data.materials.clear()
@@ -418,6 +440,7 @@ def main() -> None:
                 "provenance": "meshy-generated",
                 "displayName": cfg["label"],
                 "source": f"meshy-7.5-modular-{slug}",
+                **({"gripAnchor": grip_meta} if grip_meta is not None else {}),
             }
             out_path = out_dir / f"{slug}.glb"
             sz, vc = export_glb_with_meta(obj, out_path, meta)

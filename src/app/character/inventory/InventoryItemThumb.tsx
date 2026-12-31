@@ -62,8 +62,19 @@ function bundledItemIconPngSrc(iconKey: string | undefined): string | null {
   return ITEM_ICON_MODULES[key] ?? null;
 }
 
-/** Prefer static public SVG (`/assets/items/{slug}.svg`), then legacy bundled PNG. */
+const HERO_THUMB_SLUG_RE = /^hero-thumb:([a-z0-9]+(?:-[a-z0-9]+)*)$/;
+
+/** Resolve allowlisted 256×256 WebP preview thumbnails for CC-13 hero items. */
+function resolveHeroItemThumbSrc(iconKey: string | undefined): string | null {
+  if (!iconKey) return null;
+  const match = HERO_THUMB_SLUG_RE.exec(iconKey.trim());
+  return match ? `/assets/items/heroes/${match[1]}.webp` : null;
+}
+
+/** Prefer hero WebP thumbnail, then static public SVG (`/assets/items/{slug}.svg`), then legacy bundled PNG. */
 function itemIconSrc(iconKey: string | undefined): string | null {
+  const hero = resolveHeroItemThumbSrc(iconKey);
+  if (hero) return hero;
   const svg = buildItemIconPublicSrc(iconKey ?? '');
   if (svg) return svg;
   return bundledItemIconPngSrc(iconKey);

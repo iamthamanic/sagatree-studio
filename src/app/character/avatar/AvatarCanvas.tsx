@@ -147,6 +147,7 @@ export function AvatarCanvas({
   const [lightingMode, setLightingMode] = useState<AvatarLightingModeId>('daylight');
   const [idlePose, setIdlePose] = useState<AvatarIdlePoseId>('relaxed');
   const [outfitMode, setOutfitMode] = useState<AvatarViewportOutfitMode>('armor');
+  const [showWeapons, setShowWeapons] = useState(true);
   const [hasToggleableOutfits, setHasToggleableOutfits] = useState(true);
   const manifest = getAvatarAssetManifest(avatar.preset);
   const manifestRef = useRef(manifest);
@@ -162,6 +163,8 @@ export function AvatarCanvas({
   avatarRef.current = effectiveAvatar;
   const speciesIdRef = useRef(speciesId);
   speciesIdRef.current = speciesId;
+  const rigidVisualsRef = useRef(rigidEquipmentVisuals);
+  rigidVisualsRef.current = rigidEquipmentVisuals;
   const modelUrl = resolveAvatarModelUrl(effectiveAvatar);
   const { theme } = useTheme();
   const [systemPrefersLight, setSystemPrefersLight] = useState<boolean>(() =>
@@ -315,7 +318,7 @@ export function AvatarCanvas({
 
     setRigAnalysis(null);
     onRigAnalysisRef.current?.(null);
-    void runtime.loadModel(modelUrl, avatarRef.current, manifestRef.current);
+    void runtime.loadModel(modelUrl, avatarRef.current, manifestRef.current, rigidVisualsRef.current);
     runtime.applyMorphState(avatarRef.current.morph ?? { body: {}, face: {}, age: 0 }, speciesIdRef.current);
     setInspectMode(false);
     setActiveFrame(initialCameraFrameRef.current);
@@ -458,6 +461,11 @@ export function AvatarCanvas({
             setOutfitMode(mode);
             runtimeRef.current?.setViewportOutfitMode(mode);
             setHasToggleableOutfits(runtimeRef.current?.hasToggleableOutfitMeshes() ?? false);
+          }}
+          showWeapons={showWeapons}
+          onShowWeaponsChange={(visible) => {
+            setShowWeapons(visible);
+            runtimeRef.current?.setShowWeapons(visible);
           }}
           hasToggleableOutfits={hasToggleableOutfits}
           disabled={runtimeState.status !== 'ready'}
