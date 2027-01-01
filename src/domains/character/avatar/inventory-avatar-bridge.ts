@@ -49,8 +49,8 @@ const RIGID_ANCHOR_BY_SLUG: Readonly<Partial<Record<string, SagaTreeHumanoidAnch
 /** Calibrated local attachment transforms in raw VRM bone space (meters, Euler XYZ rad). */
 export const RIGID_EQUIPMENT_TRANSFORMS: Readonly<Record<string, AvatarEquipmentLocalTransform>> = {
   'mira-dagger': {
-    position: [-0.020, 0.081, 0.001],
-    rotationEuler: [3.0517, 0.7934, -1.6063],
+    position: [-0.0346, 0.0864, 0.0086],
+    rotationEuler: [-2.2781, 0.2814, -0.8919],
     scale: [1, 1, 1],
   },
   'oren-shortsword': {

@@ -345,6 +345,7 @@ export class AvatarModularTraitsRuntime {
     this.templateFetchControllers.clear();
     this.unbind();
     this.bodyMaskController.dispose();
+    this.layeredMaskController.dispose();
     this.inFlight.clear();
     for (const template of this.cache.values()) {
       disposeObject3DGpu(template);
@@ -664,6 +665,7 @@ export class AvatarModularTraitsRuntime {
     this.lastFaceTriangle = faceTriangle;
     if (this.disposed) return;
     for (const slot of this.mounted.values()) this.applyMorphToRoot(slot.root, morph, this.lastSpeciesId, this.lastFaceTriangle);
+    if (this.captureDepth === 0) this.syncBodyMaskAndVisibility();
   }
 
   syncBodyMaskAndVisibility(): void {
@@ -909,6 +911,7 @@ export class AvatarModularTraitsRuntime {
   }
 
   private removeMountedSlot(slot: MountedSlot): void {
+    this.layeredMaskController.releaseRoot(slot.root);
     if (slot.layerKind === 'hair' || slot.layerKind === 'beard' || slot.layerKind === 'eyebrows') {
       this.callbacks.onHairRootUnmounted?.(slot.root);
     }

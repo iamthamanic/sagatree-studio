@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `527b553706c8ca80740aea73a52783799ab5b023470efc07a71ed7376719e66f`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `2ccd06ca4711d1712004fb4beee14db21122a10db15b11613d8d5d54c2205983`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -625,6 +625,7 @@ export class AvatarClothPhysicsRuntime {
       const origGeo = obj.geometry;
       const clonedGeo = origGeo.clone();
       obj.geometry = clonedGeo;
+      (obj.userData as Record<string, unknown>).solavisClothOwnedGeometry = clonedGeo;
       const solver = new SolavisHybridClothSolver(obj, {
         maxDistanceMask: mask,
         config: {
@@ -650,6 +651,7 @@ export class AvatarClothPhysicsRuntime {
     if (!existing) return;
     for (const b of existing.bindings) {
       b.solver.dispose();
+      delete (b.mesh.userData as Record<string, unknown>).solavisClothOwnedGeometry;
       b.mesh.geometry = b.originalGeometry;
       b.clonedGeometry.dispose();
     }
@@ -5683,7 +5685,7 @@ export class AvatarIdlePoseRuntime {
         curlAngle = base * tightness;
       } else {
         const fScale =
-          fb.finger === 'Little' ? 1.06 : fb.finger === 'Ring' ? 1.02 : fb.finger === 'Middle' ? 1.0 : 0.96;
+          fb.finger === 'Little' ? 1.06 : fb.finger === 'Ring' ? 1.02 : fb.finger === 'Middle' ? 1.0 : 1.02;
         const segCurl = fb.seg === 'Proximal' ? 0.96 : fb.seg === 'Intermediate' ? 1.04 : 0.56;
         curlAngle = segCurl * tightness * fScale;
       }
@@ -6044,6 +6046,7 @@ export class AvatarModularTraitsRuntime {
     this.templateFetchControllers.clear();
     this.unbind();
     this.bodyMaskController.dispose();
+    this.layeredMaskController.dispose();
     this.inFlight.clear();
     for (const template of this.cache.values()) {
       disposeObject3DGpu(template);
@@ -6363,6 +6366,7 @@ export class AvatarModularTraitsRuntime {
     this.lastFaceTriangle = faceTriangle;
     if (this.disposed) return;
     for (const slot of this.mounted.values()) this.applyMorphToRoot(slot.root, morph, this.lastSpeciesId, this.lastFaceTriangle);
+    if (this.captureDepth === 0) this.syncBodyMaskAndVisibility();
   }
 
   syncBodyMaskAndVisibility(): void {
@@ -6608,6 +6612,7 @@ export class AvatarModularTraitsRuntime {
   }
 
   private removeMountedSlot(slot: MountedSlot): void {
+    this.layeredMaskController.releaseRoot(slot.root);
     if (slot.layerKind === 'hair' || slot.layerKind === 'beard' || slot.layerKind === 'eyebrows') {
       this.callbacks.onHairRootUnmounted?.(slot.root);
     }
@@ -18572,7 +18577,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/identity-transfer-v1.ts` | `c35cf3acf1c11934ba067d6fb65509bc71a40ce3a270299e1928f06264a321ab` |
 | `src/domains/character/avatar/import-original-flow-v1.ts` | `da4ad959cfab4ecbc6cab718ff582a37c5a828778aa8350a6f6d8e7c22c14e60` |
 | `src/domains/character/avatar/index.ts` | `f7faa8053719861a6352d04afaac502ef7f0a1cd45e1a883f3eb13ecf85b9f40` |
-| `src/domains/character/avatar/inventory-avatar-bridge.ts` | `0eb67931b62b033771c56dd519c40cdee4513b52753b6028b891f0249a12b271` |
+| `src/domains/character/avatar/inventory-avatar-bridge.ts` | `e9e38598645c969ed2518355566bc15d7a637bd83b6f6dcd0c140ffa995c96ba` |
 | `src/domains/character/avatar/item-avatar-fit-defaults.ts` | `fc92309fabedece2358d84418e0e1782bbec44c876a60f5440dffa0f1bb8e1cc` |
 | `src/domains/character/avatar/liveact-golden-reference-avatar-v1.ts` | `e15fba59900d4225d2bd9db53e753eef9b6e12d1e0b7bcf287ce7d1967510566` |
 | `src/domains/character/avatar/meshy-avatar-job.ts` | `43ee0bed91a257d0b7e585ec047f59ec9bf62b64491951f1b86ebe331861545e` |
@@ -18744,7 +18749,7 @@ async function invokeHostCharacterLore(
 | `src/domains/session/media/media-plane-contract.ts` | `7cba204291a86a1159b961048280899541f95c102abad8e2c8f61e7662ba8c1b` |
 | `src/infrastructure/character/avatar/avatar-animation-runtime.ts` | `89675e644b5905e6b63f2fe0c13ae24c4733d9312d3853ce97f11d0b675bfc70` |
 | `src/infrastructure/character/avatar/avatar-asset-manifests.ts` | `c0e4474978e3a23da83aaac0fd67ce67662f853dd41f90fb64f27032379258b9` |
-| `src/infrastructure/character/avatar/avatar-cloth-physics-runtime.ts` | `d5d2d02a3cc6cc047df4412e63cf343e917de40b235ac69617f21d8314cd8108` |
+| `src/infrastructure/character/avatar/avatar-cloth-physics-runtime.ts` | `bcd98577f43a537b5040fb26eb43ab3e6cf60bd088716c14a3bc18848ce0d7f3` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts` | `afbde90ccf42e3e597a6d5faa332166f472a4fe2adc3fa785d724ea715f79f63` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts` | `5d9435702177dc2a8f8cacef430c87ea23d956cc396238a736ad75d8ad3ce917` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-decals.ts` | `bb370bcc5b409b9dd4d579e4e68f806c0a75c7a2783bec384d59691ca21c46af` |
@@ -18759,8 +18764,8 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/avatar-face-tracking-runtime.ts` | `2ae2bbe97985692d1339549ca5730e4fc11c7ff66446dded468ee91abe276e91` |
 | `src/infrastructure/character/avatar/avatar-facial-runtime.ts` | `ba34da83b2659525ffa523f9302b475682141d9908e4e962ba11395eebce2eec` |
 | `src/infrastructure/character/avatar/avatar-horn-style-runtime.ts` | `b1c5db5d04886545a606887e17a340c50fd8063b714c99e0c1e982286eeae9b1` |
-| `src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts` | `a1073636676ed9f65e5b856c5448a00fd3fce5ddc331adcfed59fcbf9b404361` |
-| `src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts` | `3e21754555b8b0f9f7e7b6ad6677c95b0200a0fce58b5b206f812815dbee2107` |
+| `src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts` | `a0bcb8d37928bf7e177fb9dde3b96c476e9bf0b91473f57094544d5293d6355e` |
+| `src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts` | `8da79074c5aa8e05de3516259d42f65a4c93e56c481c83a56543c8bd2795c742` |
 | `src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts` | `a7003eca3a3fcf4f1360272a43cc25ba00bd4341919075d8378dfdc58c766866` |
 | `src/infrastructure/character/avatar/avatar-piercing-runtime.ts` | `fb68014224327c48e846d1a046b0625231b1e485c7292ada96d125ac58a1b545` |
 | `src/infrastructure/character/avatar/avatar-rigid-equipment-runtime.ts` | `20fc36187227725328dfd1142ebbce9c42f83b5ff8b20bfbdcbeb31c9e409d34` |
@@ -18874,8 +18879,8 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/solavis-engine/canvas-mask-compositor.ts` | `5a6460b61ae4f94b41a101f45077a9f9fa0d33a2ef01f0a641ce2178def26bb1` |
 | `src/infrastructure/solavis-engine/character-lod.ts` | `adadaf398c16468564993a360a25b9be57636127711d8a5cf81c3d6d1771e178` |
 | `src/infrastructure/solavis-engine/cloth-capsule-colliders.ts` | `90af3361a99f5cc859f47d7b02cb20c1332df0675c9c5e16d8e09921ea8b2e4b` |
-| `src/infrastructure/solavis-engine/cloth-xpbd-solver.ts` | `0a565c4c2ff3ccf1b329eaab82b9354a556c059b1719a4974f535eafb82321f0` |
-| `src/infrastructure/solavis-engine/cloth-xpbd-topology.ts` | `d8e6bfc601f1397c686c04a024b44dadc492b47176c8872386adce702fe3452a` |
+| `src/infrastructure/solavis-engine/cloth-xpbd-solver.ts` | `9154c995ab1f0da3016fbe660e0da4e8e63350329b785a9e0cab2d37b5b19acc` |
+| `src/infrastructure/solavis-engine/cloth-xpbd-topology.ts` | `4c55e48f5ffac86c0ea1927413e21f45fd14ecb53d7f7d728d6715e0bce82070` |
 | `src/infrastructure/solavis-engine/cloud-shadows.ts` | `919a10bd4ef32560068791689bfa97794451dc837d96d8132e6f6fbbaa9cf152` |
 | `src/infrastructure/solavis-engine/director.ts` | `9b98009252b32aca54db7669ab538493d6476df01abd08ebf1c842d0095f1671` |
 | `src/infrastructure/solavis-engine/dynamic-resolution.ts` | `a73782e93ecfcab9d4ebdc0f4c50de136124dc2e8a0d65eb6f5274634a33c721` |
@@ -18886,7 +18891,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/solavis-engine/impostor-shaders.ts` | `0a8cab134f281c7f45a2e78baf3cfa1a7f105d07ca0d23a10ea100e2a663d7cd` |
 | `src/infrastructure/solavis-engine/impostor.ts` | `8c55cb1671c142c68231f21a52f165bc2cd8d314441c59ae1faf8e940c19cde6` |
 | `src/infrastructure/solavis-engine/index.ts` | `8feca6f47a098e40cfbeb33891db9de3f0dc8a9d9124a8756aea4b23e2a97019` |
-| `src/infrastructure/solavis-engine/layered-garment-hide-mask.ts` | `b03bf51fbcec64b55767eff80276d753d5b5fea22af6f02b0aab55e58debf19d` |
+| `src/infrastructure/solavis-engine/layered-garment-hide-mask.ts` | `7489154d90ffb87d94e7b17d84ec3f48511edc08579588ceb57fbedf1028ab70` |
 | `src/infrastructure/solavis-engine/moods.ts` | `3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621` |
 | `src/infrastructure/solavis-engine/outline.ts` | `2e2b671d43bef02b1877e52bf3a947448dd43629f6537251b031fd4739f1a47b` |
 | `src/infrastructure/solavis-engine/pbr.ts` | `4237e1d60acf9f86b497526de1d0f1288b47d8684350fdd441dda12d50fd6f8a` |
@@ -18896,7 +18901,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/solavis-engine/quality.ts` | `691a7d12e7aacf89f7d65fc178febcd14d7886fc57c4cd0c2f52c2ab85134ced` |
 | `src/infrastructure/solavis-engine/shadows-helpers.ts` | `0530fb293d96ebdf420d5ce215046143ed170e6135d3301d119e5998e78758f6` |
 | `src/infrastructure/solavis-engine/shadows.ts` | `13ef415b92fe3d51dbc4eb61d789b0e3eb97470a0fdfdbdb98f91e19b7a4f950` |
-| `src/infrastructure/solavis-engine/showcase-materials.ts` | `4a02d429434336359a020430c21588355c1f7658b1cc238526a384d876998c68` |
+| `src/infrastructure/solavis-engine/showcase-materials.ts` | `cc6b412b68f5542934e3471a76903815d1f88838f05dc10ed4c0a87a66abb133` |
 | `src/infrastructure/solavis-engine/soft-toon.ts` | `d2bc1b67060727ab16f9b8adc682fcfa269172fe6c0365223f518a863f3d6e9d` |
 | `src/infrastructure/solavis-engine/stage.ts` | `f37155eded3c88a26c409a66d833cb29754455f2ac189bc1f2294850b3e65470` |
 | `src/infrastructure/solavis-engine/telemetry.ts` | `2c3124831598ad28c56e179226d4af57fb129ff3280d394cb471570fa027d662` |

@@ -10,6 +10,7 @@
  * Zero React, zero `src/app/**`, zero `server/**` imports.
  */
 import * as THREE from 'three';
+import { computeSolavisMorphSignature, evaluateSolavisMorphedRest } from './cloth-xpbd-topology';
 
 export type SolavisGarmentLayerSlot = 'top' | 'bottom' | 'outerwear' | 'gloves' | 'boots';
 
@@ -85,6 +86,9 @@ const EPS = 1e-6;
 
 interface MeshIndexState {
   readonly mesh: THREE.Mesh;
+  readonly sourceGeometry: THREE.BufferGeometry;
+  readonly ownedGeometry: THREE.BufferGeometry | null;
+  readonly activeGeometry: THREE.BufferGeometry;
   readonly originalIndex: THREE.BufferAttribute;
   readonly workingIndex: THREE.BufferAttribute;
   readonly totalTriangles: number;
@@ -114,13 +118,29 @@ function cellKey(ix: number, iy: number, iz: number): string {
 function collectMeshes(root: THREE.Object3D): THREE.Mesh[] {
   const out: THREE.Mesh[] = [];
   root.traverse((obj) => {
-    if (!(obj instanceof THREE.Mesh)) return;
+    if (!obj.visible || !(obj instanceof THREE.Mesh)) return;
     if ((obj.userData as { solavisOutline?: boolean } | undefined)?.solavisOutline) return;
     const pos = obj.geometry.getAttribute('position');
     if (!pos || pos.count < 3) return;
     out.push(obj);
   });
   return out;
+}
+
+function readPristineBasePositions(geom: THREE.BufferGeometry): Float32Array {
+  const pos = geom.getAttribute('position');
+  const expectedLen = pos.count * 3;
+  const cached = (geom.userData as { solavisRestPositions?: unknown } | undefined)?.solavisRestPositions;
+  if (cached instanceof Float32Array && cached.length === expectedLen) {
+    return cached;
+  }
+  const basePos = new Float32Array(expectedLen);
+  for (let i = 0; i < pos.count; i += 1) {
+    basePos[i * 3] = pos.getX(i);
+    basePos[i * 3 + 1] = pos.getY(i);
+    basePos[i * 3 + 2] = pos.getZ(i);
+  }
+  return basePos;
 }
 
 function getBindMatrix(mesh: THREE.Mesh, root: THREE.Object3D): THREE.Matrix4 {
@@ -169,14 +189,18 @@ function buildUpperTriSoup(upperRoots: readonly THREE.Object3D[]): UpperTriSoup 
       const pos = mesh.geometry.getAttribute('position');
       const idx = mesh.geometry.getIndex();
       const mat = getBindMatrix(mesh, root);
-      const triCount = idx ? Math.floor(idx.count / 3) : Math.floor(pos.count / 3);
+      const vCount = pos.count;
+      const basePos = readPristineBasePositions(mesh.geometry);
+      const morphedPos = new Float32Array(vCount * 3);
+      evaluateSolavisMorphedRest(basePos, mesh, morphedPos);
+      const triCount = idx ? Math.floor(idx.count / 3) : Math.floor(vCount / 3);
       for (let t = 0; t < triCount; t += 1) {
         const i0 = idx ? idx.getX(t * 3) : t * 3;
         const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
         const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
-        p0.fromBufferAttribute(pos, i0).applyMatrix4(mat);
-        p1.fromBufferAttribute(pos, i1).applyMatrix4(mat);
-        p2.fromBufferAttribute(pos, i2).applyMatrix4(mat);
+        p0.set(morphedPos[i0 * 3], morphedPos[i0 * 3 + 1], morphedPos[i0 * 3 + 2]).applyMatrix4(mat);
+        p1.set(morphedPos[i1 * 3], morphedPos[i1 * 3 + 1], morphedPos[i1 * 3 + 2]).applyMatrix4(mat);
+        p2.set(morphedPos[i2 * 3], morphedPos[i2 * 3 + 1], morphedPos[i2 * 3 + 2]).applyMatrix4(mat);
         e1.subVectors(p1, p0);
         e2.subVectors(p2, p0);
         fn.crossVectors(e1, e2);
@@ -392,13 +416,38 @@ export class SolavisLayeredGarmentHideMaskController {
   private readonly cache = new Map<string, Uint16Array | Uint32Array>();
   private disposed = false;
 
+  private releaseState(state: MeshIndexState): void {
+    if (state.ownedGeometry) {
+      if (state.mesh.geometry === state.ownedGeometry) {
+        state.mesh.geometry = state.sourceGeometry;
+      }
+      state.ownedGeometry.dispose();
+    } else if (state.lastKey !== 'none' && state.mesh.geometry === state.activeGeometry) {
+      state.activeGeometry.setIndex(state.originalIndex);
+      state.activeGeometry.setDrawRange(0, Infinity);
+    }
+    state.lastKey = 'none';
+    state.lastHiddenCount = 0;
+  }
+
   private getOrCreateState(mesh: THREE.Mesh): MeshIndexState | null {
     const existing = this.meshStates.get(mesh);
-    if (existing) return existing;
-    const geom = mesh.geometry;
-    const pos = geom.getAttribute('position');
+    if (existing && mesh.geometry === existing.activeGeometry) return existing;
+    if (existing) {
+      this.releaseState(existing);
+      this.meshStates.delete(mesh);
+    }
+    const sourceGeom = mesh.geometry;
+    const pos = sourceGeom.getAttribute('position');
     if (!pos || pos.count < 3) return null;
-    let orig = geom.getIndex();
+    const clothOwned =
+      (mesh.userData as { solavisClothOwnedGeometry?: THREE.BufferGeometry } | undefined)
+        ?.solavisClothOwnedGeometry === sourceGeom;
+    // Clone non-cloth geometries so shared LRU template geometries are never mutated.
+    const ownedGeom = clothOwned ? null : sourceGeom.clone();
+    const activeGeom = ownedGeom ?? sourceGeom;
+    if (ownedGeom) mesh.geometry = ownedGeom;
+    let orig = activeGeom.getIndex();
     if (!orig) {
       const seq =
         pos.count > 65535
@@ -406,7 +455,7 @@ export class SolavisLayeredGarmentHideMaskController {
           : new Uint16Array(pos.count);
       for (let i = 0; i < pos.count; i += 1) seq[i] = i;
       orig = new THREE.BufferAttribute(seq, 1);
-      geom.setIndex(orig);
+      activeGeom.setIndex(orig);
     }
     const workArr =
       orig.array instanceof Uint32Array
@@ -415,6 +464,9 @@ export class SolavisLayeredGarmentHideMaskController {
     workArr.set(orig.array as Uint16Array | Uint32Array);
     const state: MeshIndexState = {
       mesh,
+      sourceGeometry: sourceGeom,
+      ownedGeometry: ownedGeom,
+      activeGeometry: activeGeom,
       originalIndex: orig,
       workingIndex: new THREE.BufferAttribute(workArr, 1),
       totalTriangles: Math.floor(orig.count / 3),
@@ -442,10 +494,13 @@ export class SolavisLayeredGarmentHideMaskController {
     const pos = lowerMesh.geometry.getAttribute('position');
     const vertCount = pos.count;
     const mat = getBindMatrix(lowerMesh, lowerRoot);
+    const basePos = readPristineBasePositions(state.sourceGeometry);
+    const morphedPos = new Float32Array(vertCount * 3);
+    evaluateSolavisMorphedRest(basePos, lowerMesh, morphedPos);
     const worldPos = new Float32Array(vertCount * 3);
     const tmp = new THREE.Vector3();
     for (let i = 0; i < vertCount; i += 1) {
-      tmp.fromBufferAttribute(pos, i).applyMatrix4(mat);
+      tmp.set(morphedPos[i * 3], morphedPos[i * 3 + 1], morphedPos[i * 3 + 2]).applyMatrix4(mat);
       worldPos[i * 3] = tmp.x;
       worldPos[i * 3 + 1] = tmp.y;
       worldPos[i * 3 + 2] = tmp.z;
@@ -574,8 +629,14 @@ export class SolavisLayeredGarmentHideMaskController {
     const activeLowerMeshes = new Set<THREE.Mesh>();
     const soupCache = new Map<string, UpperTriSoup>();
 
+    const rootSignature = (item: SolavisGarmentLayerInput): string => {
+      const ms = collectMeshes(item.root);
+      const part = ms.map((m) => `${m.geometry.uuid}:${computeSolavisMorphSignature(m)}`).join('|');
+      return `${item.assetUrl}@${part}`;
+    };
+
     const getSoup = (slot: SolavisGarmentLayerSlot, items: readonly SolavisGarmentLayerInput[]): UpperTriSoup => {
-      const key = `${slot}:${items.map((it) => it.assetUrl).sort().join('|')}`;
+      const key = `${slot}:${items.map(rootSignature).sort().join('|')}`;
       const hit = soupCache.get(key);
       if (hit) return hit;
       const built = buildUpperTriSoup(items.map((it) => it.root));
@@ -593,6 +654,19 @@ export class SolavisLayeredGarmentHideMaskController {
       rulesByLower.set(rule.lower, list);
     }
 
+    // Restore & release removed/unoccluded meshes FIRST before mutating any new active mesh state.
+    for (const [lowerSlot] of rulesByLower.entries()) {
+      for (const lowerItem of bySlot.get(lowerSlot) ?? []) {
+        for (const mesh of collectMeshes(lowerItem.root)) activeLowerMeshes.add(mesh);
+      }
+    }
+    for (const [mesh, state] of [...this.meshStates.entries()]) {
+      if (!activeLowerMeshes.has(mesh)) {
+        this.releaseState(state);
+        this.meshStates.delete(mesh);
+      }
+    }
+
     let maskedMeshes = 0;
     let hiddenTriangles = 0;
     let totalTriangles = 0;
@@ -600,7 +674,7 @@ export class SolavisLayeredGarmentHideMaskController {
     for (const [lowerSlot, ruleEntries] of rulesByLower.entries()) {
       const lowerItems = bySlot.get(lowerSlot) ?? [];
       const upperKeyPart = ruleEntries
-        .map((re) => `${re.rule.upper}=[${re.upperItems.map((u) => u.assetUrl).sort().join(',')}]`)
+        .map((re) => `${re.rule.upper}=[${re.upperItems.map(rootSignature).sort().join(',')}]`)
         .join(';');
 
       for (const lowerItem of lowerItems) {
@@ -609,11 +683,15 @@ export class SolavisLayeredGarmentHideMaskController {
           const mesh = meshes[mi];
           const state = this.getOrCreateState(mesh);
           if (!state) continue;
-          activeLowerMeshes.add(mesh);
-          const cacheKey = `${lowerItem.assetUrl}#${mi}<<${upperKeyPart}`;
+          const lowerMorphSig = computeSolavisMorphSignature(mesh);
+          const cacheKey = `${lowerItem.assetUrl}#${mi}@${state.sourceGeometry.uuid}:${lowerMorphSig}<<${upperKeyPart}`;
           if (state.lastKey !== cacheKey) {
             let masked = this.cache.get(cacheKey);
-            if (!masked) {
+            if (masked) {
+              // Refresh LRU recency.
+              this.cache.delete(cacheKey);
+              this.cache.set(cacheKey, masked);
+            } else {
               const builtRules = ruleEntries.map((re) => ({
                 rule: re.rule,
                 soup: getSoup(re.rule.upper, re.upperItems),
@@ -624,8 +702,8 @@ export class SolavisLayeredGarmentHideMaskController {
             const dst = state.workingIndex.array as Uint16Array | Uint32Array;
             dst.set(masked);
             state.workingIndex.needsUpdate = true;
-            mesh.geometry.setIndex(state.workingIndex);
-            mesh.geometry.setDrawRange(0, masked.length);
+            state.activeGeometry.setIndex(state.workingIndex);
+            state.activeGeometry.setDrawRange(0, masked.length);
             state.lastKey = cacheKey;
             state.lastHiddenCount = state.totalTriangles - Math.floor(masked.length / 3);
           }
@@ -636,20 +714,19 @@ export class SolavisLayeredGarmentHideMaskController {
       }
     }
 
-    // Restore any previously masked meshes no longer occluded or removed from the active set.
+    return { maskedMeshes, hiddenTriangles, totalTriangles };
+  }
+
+  /** Restore and release tracked lower-layer meshes belonging to an unmounted slot root. */
+  releaseRoot(root: THREE.Object3D): void {
+    const owned = new Set<THREE.Object3D>();
+    root.traverse((obj) => owned.add(obj));
     for (const [mesh, state] of [...this.meshStates.entries()]) {
-      if (!activeLowerMeshes.has(mesh)) {
-        if (state.lastKey !== 'none') {
-          mesh.geometry.setIndex(state.originalIndex);
-          mesh.geometry.setDrawRange(0, Infinity);
-          state.lastKey = 'none';
-          state.lastHiddenCount = 0;
-        }
+      if (owned.has(mesh)) {
+        this.releaseState(state);
         this.meshStates.delete(mesh);
       }
     }
-
-    return { maskedMeshes, hiddenTriangles, totalTriangles };
   }
 
   getStats(): SolavisLayeredGarmentHideStats {
@@ -667,16 +744,13 @@ export class SolavisLayeredGarmentHideMaskController {
 
   restore(): void {
     for (const state of this.meshStates.values()) {
-      state.mesh.geometry.setIndex(state.originalIndex);
-      state.mesh.geometry.setDrawRange(0, Infinity);
-      state.lastKey = 'none';
-      state.lastHiddenCount = 0;
+      this.releaseState(state);
     }
+    this.meshStates.clear();
   }
 
   reset(): void {
     this.restore();
-    this.meshStates.clear();
     this.cache.clear();
   }
 

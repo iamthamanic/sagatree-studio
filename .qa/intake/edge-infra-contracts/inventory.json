@@ -29658,7 +29658,7 @@
           },
           {
             "path": "src/domains/character/avatar/inventory-avatar-bridge.ts",
-            "sha256": "0eb67931b62b033771c56dd519c40cdee4513b52753b6028b891f0249a12b271"
+            "sha256": "e9e38598645c969ed2518355566bc15d7a637bd83b6f6dcd0c140ffa995c96ba"
           },
           {
             "path": "src/domains/character/avatar/item-avatar-fit-defaults.ts",
@@ -30346,7 +30346,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-cloth-physics-runtime.ts",
-            "sha256": "d5d2d02a3cc6cc047df4412e63cf343e917de40b235ac69617f21d8314cd8108"
+            "sha256": "bcd98577f43a537b5040fb26eb43ab3e6cf60bd088716c14a3bc18848ce0d7f3"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts",
@@ -30406,11 +30406,11 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts",
-            "sha256": "a1073636676ed9f65e5b856c5448a00fd3fce5ddc331adcfed59fcbf9b404361"
+            "sha256": "a0bcb8d37928bf7e177fb9dde3b96c476e9bf0b91473f57094544d5293d6355e"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-            "sha256": "3e21754555b8b0f9f7e7b6ad6677c95b0200a0fce58b5b206f812815dbee2107"
+            "sha256": "8da79074c5aa8e05de3516259d42f65a4c93e56c481c83a56543c8bd2795c742"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-modular-wardrobe-helpers.ts",
@@ -30866,11 +30866,11 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/cloth-xpbd-solver.ts",
-            "sha256": "0a565c4c2ff3ccf1b329eaab82b9354a556c059b1719a4974f535eafb82321f0"
+            "sha256": "9154c995ab1f0da3016fbe660e0da4e8e63350329b785a9e0cab2d37b5b19acc"
           },
           {
             "path": "src/infrastructure/solavis-engine/cloth-xpbd-topology.ts",
-            "sha256": "d8e6bfc601f1397c686c04a024b44dadc492b47176c8872386adce702fe3452a"
+            "sha256": "4c55e48f5ffac86c0ea1927413e21f45fd14ecb53d7f7d728d6715e0bce82070"
           },
           {
             "path": "src/infrastructure/solavis-engine/cloud-shadows.ts",
@@ -30914,7 +30914,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
-            "sha256": "b03bf51fbcec64b55767eff80276d753d5b5fea22af6f02b0aab55e58debf19d"
+            "sha256": "7489154d90ffb87d94e7b17d84ec3f48511edc08579588ceb57fbedf1028ab70"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -30954,7 +30954,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/showcase-materials.ts",
-            "sha256": "4a02d429434336359a020430c21588355c1f7658b1cc238526a384d876998c68"
+            "sha256": "cc6b412b68f5542934e3471a76903815d1f88838f05dc10ed4c0a87a66abb133"
           },
           {
             "path": "src/infrastructure/solavis-engine/soft-toon.ts",
@@ -31042,7 +31042,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "527b553706c8ca80740aea73a52783799ab5b023470efc07a71ed7376719e66f",
+      "sourceContractSha256": "2ccd06ca4711d1712004fb4beee14db21122a10db15b11613d8d5d54c2205983",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -31553,49 +31553,49 @@
         {
           "path": "src/infrastructure/character/avatar/avatar-cloth-physics-runtime.ts",
           "line": 83,
-          "endLine": 127,
+          "endLine": 128,
           "name": "registerSlot"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-cloth-physics-runtime.ts",
-          "line": 129,
-          "endLine": 138,
+          "line": 130,
+          "endLine": 140,
           "name": "unregisterSlot"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-cloth-physics-runtime.ts",
-          "line": 140,
-          "endLine": 142,
+          "line": 142,
+          "endLine": 144,
           "name": "hasSlot"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-cloth-physics-runtime.ts",
-          "line": 144,
-          "endLine": 180,
+          "line": 146,
+          "endLine": 182,
           "name": "update"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-cloth-physics-runtime.ts",
-          "line": 182,
-          "endLine": 188,
+          "line": 184,
+          "endLine": 190,
           "name": "resetAll"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-cloth-physics-runtime.ts",
-          "line": 190,
-          "endLine": 202,
+          "line": 192,
+          "endLine": 204,
           "name": "getStats"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-cloth-physics-runtime.ts",
-          "line": 204,
-          "endLine": 213,
+          "line": 206,
+          "endLine": 215,
           "name": "unbind"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-cloth-physics-runtime.ts",
-          "line": 215,
-          "endLine": 218,
+          "line": 217,
+          "endLine": 220,
           "name": "dispose"
         },
         {
@@ -32555,61 +32555,61 @@
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
           "line": 341,
-          "endLine": 353,
+          "endLine": 354,
           "name": "dispose"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 355,
-          "endLine": 360,
+          "line": 356,
+          "endLine": 361,
           "name": "hasToggleableOutfitMeshes"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 362,
-          "endLine": 368,
+          "line": 363,
+          "endLine": 369,
           "name": "setViewportOutfitMode"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 373,
-          "endLine": 387,
+          "line": 374,
+          "endLine": 388,
           "name": "beginFaceMappingBaseFaceCapture"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 389,
-          "endLine": 659,
+          "line": 390,
+          "endLine": 660,
           "name": "syncDesiredTraits"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 424,
-          "endLine": 433,
+          "line": 425,
+          "endLine": 434,
           "name": "addSlot"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 661,
-          "endLine": 661,
+          "line": 662,
+          "endLine": 662,
           "name": "syncHornStyle"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 662,
-          "endLine": 667,
+          "line": 663,
+          "endLine": 669,
           "name": "syncMorphState"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 669,
-          "endLine": 700,
+          "line": 671,
+          "endLine": 702,
           "name": "syncBodyMaskAndVisibility"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-modular-traits-runtime.ts",
-          "line": 702,
-          "endLine": 704,
+          "line": 704,
+          "endLine": 706,
           "name": "getLayeredGarmentMaskStats"
         },
         {
@@ -36051,7 +36051,7 @@
           },
           {
             "path": "src/domains/character/avatar/inventory-avatar-bridge.ts",
-            "sha256": "0eb67931b62b033771c56dd519c40cdee4513b52753b6028b891f0249a12b271"
+            "sha256": "e9e38598645c969ed2518355566bc15d7a637bd83b6f6dcd0c140ffa995c96ba"
           },
           {
             "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
@@ -36439,7 +36439,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-inventory.json",
-      "sourceContractSha256": "f8cbac0fa8d2c3229a2eea040657abe24d4fc5cc5c532159e8452fbcde810a11",
+      "sourceContractSha256": "568b1fae0228124cf06689058e87053ff9221b01b07017d71aec0094a6b1f6da",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -38071,7 +38071,7 @@
           },
           {
             "path": "src/domains/character/avatar/inventory-avatar-bridge.ts",
-            "sha256": "0eb67931b62b033771c56dd519c40cdee4513b52753b6028b891f0249a12b271"
+            "sha256": "e9e38598645c969ed2518355566bc15d7a637bd83b6f6dcd0c140ffa995c96ba"
           },
           {
             "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
@@ -38443,7 +38443,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-npc-creature.json",
-      "sourceContractSha256": "4506c5dfa97a14438f6c1361db6184293995165e50718a8f1801d58799acb214",
+      "sourceContractSha256": "322e852dd5193d5f5e8d36e913831456387035b0a35098ef64886c90eea97c60",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -42010,11 +42010,11 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/cloth-xpbd-solver.ts",
-            "sha256": "0a565c4c2ff3ccf1b329eaab82b9354a556c059b1719a4974f535eafb82321f0"
+            "sha256": "9154c995ab1f0da3016fbe660e0da4e8e63350329b785a9e0cab2d37b5b19acc"
           },
           {
             "path": "src/infrastructure/solavis-engine/cloth-xpbd-topology.ts",
-            "sha256": "d8e6bfc601f1397c686c04a024b44dadc492b47176c8872386adce702fe3452a"
+            "sha256": "4c55e48f5ffac86c0ea1927413e21f45fd14ecb53d7f7d728d6715e0bce82070"
           },
           {
             "path": "src/infrastructure/solavis-engine/cloud-shadows.ts",
@@ -42058,7 +42058,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
-            "sha256": "b03bf51fbcec64b55767eff80276d753d5b5fea22af6f02b0aab55e58debf19d"
+            "sha256": "7489154d90ffb87d94e7b17d84ec3f48511edc08579588ceb57fbedf1028ab70"
           },
           {
             "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -42098,7 +42098,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/showcase-materials.ts",
-            "sha256": "4a02d429434336359a020430c21588355c1f7658b1cc238526a384d876998c68"
+            "sha256": "cc6b412b68f5542934e3471a76903815d1f88838f05dc10ed4c0a87a66abb133"
           },
           {
             "path": "src/infrastructure/solavis-engine/soft-toon.ts",
@@ -42530,7 +42530,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "86b143740e7f09da5042915a3607db92abcee0639bb106cbf6e910b6150d284b",
+      "sourceContractSha256": "72f15915a9c1b0a468b6dd58ff9214221349e2aac9b51d23585d78ab633a8708",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

@@ -208,7 +208,8 @@ async function main() {
   assert.ok(mMetal.material instanceof THREE.MeshPhysicalMaterial, 'metal upgraded');
   assert.ok(mMetal.material.envMapIntensity >= 0.80 && mMetal.material.envMapIntensity <= 1.05, 'metal envMapIntensity (CC-13 bloom-safe)');
   assert.ok(mHair.material instanceof THREE.MeshPhysicalMaterial, 'hair upgraded');
-  assert.ok(mHair.material.anisotropy >= 0.15 && mHair.material.anisotropy <= 0.35, 'hair anisotropy enabled (CC-13 bloom-safe)');
+  assert.equal(mHair.material.anisotropy, 0, 'hair anisotropy disabled (CC-13 glare-free matte)');
+  assert.ok(mHair.material.specularIntensity <= 0.25 && mHair.material.envMapIntensity <= 0.35, 'hair specular/env clamped (CC-13 glare-free)');
 
   // Non-metal strap sub-material inside a weapon/armor URL must classify as leather, not metal.
   const strapMat = new THREE.MeshStandardMaterial({ name: 'Leather_Strap', roughness: 0.62, metalness: 0 });

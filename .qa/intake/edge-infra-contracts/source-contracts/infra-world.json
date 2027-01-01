@@ -1219,11 +1219,11 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/cloth-xpbd-solver.ts",
-      "sha256": "0a565c4c2ff3ccf1b329eaab82b9354a556c059b1719a4974f535eafb82321f0"
+      "sha256": "9154c995ab1f0da3016fbe660e0da4e8e63350329b785a9e0cab2d37b5b19acc"
     },
     {
       "path": "src/infrastructure/solavis-engine/cloth-xpbd-topology.ts",
-      "sha256": "d8e6bfc601f1397c686c04a024b44dadc492b47176c8872386adce702fe3452a"
+      "sha256": "4c55e48f5ffac86c0ea1927413e21f45fd14ecb53d7f7d728d6715e0bce82070"
     },
     {
       "path": "src/infrastructure/solavis-engine/cloud-shadows.ts",
@@ -1267,7 +1267,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
-      "sha256": "b03bf51fbcec64b55767eff80276d753d5b5fea22af6f02b0aab55e58debf19d"
+      "sha256": "7489154d90ffb87d94e7b17d84ec3f48511edc08579588ceb57fbedf1028ab70"
     },
     {
       "path": "src/infrastructure/solavis-engine/moods.ts",
@@ -1307,7 +1307,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/showcase-materials.ts",
-      "sha256": "4a02d429434336359a020430c21588355c1f7658b1cc238526a384d876998c68"
+      "sha256": "cc6b412b68f5542934e3471a76903815d1f88838f05dc10ed4c0a87a66abb133"
     },
     {
       "path": "src/infrastructure/solavis-engine/soft-toon.ts",
@@ -7859,57 +7859,65 @@
       "kind": "TypeAliasDeclaration",
       "name": "SolavisClothTierMode",
       "path": "src/infrastructure/solavis-engine/cloth-xpbd-solver.ts",
-      "line": 30,
-      "endLine": 30,
+      "line": 36,
+      "endLine": 36,
       "text": "export type SolavisClothTierMode = 'xpbd' | 'lite-spring' | 'frozen';"
     },
     {
-      "kind": "InterfaceDeclaration",
+      "kind": "TypeAliasDeclaration",
       "name": "SolavisClothConfig",
       "path": "src/infrastructure/solavis-engine/cloth-xpbd-solver.ts",
-      "line": 32,
-      "endLine": 50,
-      "text": "export interface SolavisClothConfig {\n  readonly maxDistanceScaleM: number;\n  readonly backstopRadiusM: number;\n  readonly backstopDistanceM: number;\n  readonly gravity: readonly [number, number, number];\n  readonly wind: readonly [number, number, number];\n  readonly damping: number;\n  readonly drag: number;\n  readonly animDriveStiffness: number;\n  readonly distanceCompliance: number;\n  readonly bendingCompliance: number;\n  readonly tetherStiffness: number;\n  readonly tetherMaxStretch: number;\n  readonly substepsHigh: number;\n  readonly substepsBalanced: number;\n  readonly colliderMarginM: number;\n  readonly teleportResetDistanceM: number;\n  readonly maxSimHandles: number;\n}"
+      "line": 37,
+      "endLine": 37,
+      "text": "export type SolavisClothConfig = SolavisClothConfigLike;"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisClothSpringBoneManagerLike",
       "path": "src/infrastructure/solavis-engine/cloth-xpbd-solver.ts",
-      "line": 72,
-      "endLine": 75,
+      "line": 59,
+      "endLine": 62,
       "text": "export interface SolavisClothSpringBoneManagerLike {\n  update(delta: number): void;\n  reset?(): void;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisClothSolverOptions",
       "path": "src/infrastructure/solavis-engine/cloth-xpbd-solver.ts",
-      "line": 77,
-      "endLine": 82,
+      "line": 64,
+      "endLine": 69,
       "text": "export interface SolavisClothSolverOptions {\n  readonly config?: Partial<SolavisClothConfig>;\n  readonly maxDistanceMask?: Float32Array;\n  readonly allowVertexColorMask?: boolean;\n  readonly springBoneManager?: SolavisClothSpringBoneManagerLike;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisClothStepInput",
       "path": "src/infrastructure/solavis-engine/cloth-xpbd-solver.ts",
-      "line": 84,
-      "endLine": 94,
+      "line": 71,
+      "endLine": 81,
       "text": "export interface SolavisClothStepInput {\n  readonly dtSec: number;\n  readonly quality: SolavisQualityTier;\n  readonly prefersReducedMotion: boolean;\n  readonly capsules?: readonly SolavisClothCapsule[];\n  readonly wind?: readonly [number, number, number];\n  readonly animTargetPositions?: Float32Array;\n  readonly animTargetNormals?: Float32Array;\n  readonly applyToGeometry?: boolean;\n  readonly skipSkeletonUpdate?: boolean;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisClothSimulationStats",
       "path": "src/infrastructure/solavis-engine/cloth-xpbd-solver.ts",
-      "line": 96,
-      "endLine": 107,
+      "line": 83,
+      "endLine": 94,
       "text": "export interface SolavisClothSimulationStats {\n  mode: SolavisClothTierMode;\n  simNodeCount: number;\n  pinnedRenderVertCount: number;\n  freeRenderVertCount: number;\n  distanceConstraintCount: number;\n  bendingConstraintCount: number;\n  tetherConstraintCount: number;\n  lastStepMs: number;\n  capsuleCollisionsResolved: number;\n  backstopsResolved: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisClothHandleTopology",
       "path": "src/infrastructure/solavis-engine/cloth-xpbd-topology.ts",
-      "line": 12,
-      "endLine": 29,
+      "line": 14,
+      "endLine": 31,
       "text": "export interface SolavisClothHandleTopology {\n  readonly nodeCount: number;\n  readonly repVerts: Int32Array;\n  readonly vertToNode: Int32Array;\n  readonly nodeRestPos: Float32Array;\n  readonly nodeRestNorm: Float32Array;\n  readonly nodeMask: Float32Array;\n  readonly pinnedVerts: Int32Array;\n  readonly freeVerts: Int32Array;\n  readonly distPairs: Int32Array;\n  readonly distRest: Float32Array;\n  readonly bendPairs: Int32Array;\n  readonly bendRest: Float32Array;\n  readonly tetherPairs: Int32Array;\n  readonly tetherMaxLen: Float32Array;\n  readonly transferIdx: Int32Array;\n  readonly transferW: Float32Array;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisClothConfigLike",
+      "path": "src/infrastructure/solavis-engine/cloth-xpbd-topology.ts",
+      "line": 440,
+      "endLine": 458,
+      "text": "export interface SolavisClothConfigLike {\n  readonly maxDistanceScaleM: number;\n  readonly backstopRadiusM: number;\n  readonly backstopDistanceM: number;\n  readonly gravity: readonly [number, number, number];\n  readonly wind: readonly [number, number, number];\n  readonly damping: number;\n  readonly drag: number;\n  readonly animDriveStiffness: number;\n  readonly distanceCompliance: number;\n  readonly bendingCompliance: number;\n  readonly tetherStiffness: number;\n  readonly tetherMaxStretch: number;\n  readonly substepsHigh: number;\n  readonly substepsBalanced: number;\n  readonly colliderMarginM: number;\n  readonly teleportResetDistanceM: number;\n  readonly maxSimHandles: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
@@ -8163,48 +8171,48 @@
       "kind": "TypeAliasDeclaration",
       "name": "SolavisGarmentLayerSlot",
       "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
-      "line": 14,
-      "endLine": 14,
+      "line": 15,
+      "endLine": 15,
       "text": "export type SolavisGarmentLayerSlot = 'top' | 'bottom' | 'outerwear' | 'gloves' | 'boots';"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisGarmentLayerInput",
       "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
-      "line": 16,
-      "endLine": 20,
+      "line": 17,
+      "endLine": 21,
       "text": "export interface SolavisGarmentLayerInput {\n  readonly slot: SolavisGarmentLayerSlot;\n  readonly assetUrl: string;\n  readonly root: THREE.Object3D;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisLayeredGarmentHideStats",
       "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
-      "line": 22,
-      "endLine": 26,
+      "line": 23,
+      "endLine": 27,
       "text": "export interface SolavisLayeredGarmentHideStats {\n  readonly maskedMeshes: number;\n  readonly hiddenTriangles: number;\n  readonly totalTriangles: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "OcclusionRule",
       "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
-      "line": 28,
-      "endLine": 37,
+      "line": 29,
+      "endLine": 38,
       "text": "interface OcclusionRule {\n  readonly upper: SolavisGarmentLayerSlot;\n  readonly lower: SolavisGarmentLayerSlot;\n  readonly maxOutwardDist: number;\n  readonly maxInwardDist: number;\n  readonly inwardOriginOffset: number;\n  readonly outwardOriginOffset: number;\n  readonly minNormalDot: number;\n  readonly openFrontPreserved: boolean;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "MeshIndexState",
       "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
-      "line": 86,
-      "endLine": 93,
-      "text": "interface MeshIndexState {\n  readonly mesh: THREE.Mesh;\n  readonly originalIndex: THREE.BufferAttribute;\n  readonly workingIndex: THREE.BufferAttribute;\n  readonly totalTriangles: number;\n  lastKey: string;\n  lastHiddenCount: number;\n}"
+      "line": 87,
+      "endLine": 97,
+      "text": "interface MeshIndexState {\n  readonly mesh: THREE.Mesh;\n  readonly sourceGeometry: THREE.BufferGeometry;\n  readonly ownedGeometry: THREE.BufferGeometry | null;\n  readonly activeGeometry: THREE.BufferGeometry;\n  readonly originalIndex: THREE.BufferAttribute;\n  readonly workingIndex: THREE.BufferAttribute;\n  readonly totalTriangles: number;\n  lastKey: string;\n  lastHiddenCount: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "UpperTriSoup",
       "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
-      "line": 95,
-      "endLine": 108,
+      "line": 99,
+      "endLine": 112,
       "text": "interface UpperTriSoup {\n  /** Packed vertices [x0,y0,z0, x1,y1,z1, x2,y2,z2] per triangle (9 floats). */\n  readonly tris: Float32Array;\n  /** Packed unit face normals [nx,ny,nz] per triangle (3 floats). */\n  readonly normals: Float32Array;\n  readonly triCount: number;\n  readonly grid: Map<string, number[]>;\n  readonly minX: number;\n  readonly maxX: number;\n  readonly minY: number;\n  readonly maxY: number;\n  readonly minZ: number;\n  readonly maxZ: number;\n}"
     },
     {

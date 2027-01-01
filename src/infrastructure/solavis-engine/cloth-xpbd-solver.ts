@@ -19,35 +19,22 @@ import {
 import type { SolavisQualityTier } from './quality';
 import {
   SOLAVIS_CLOTH_PIN_EPS,
+  type SolavisClothConfigLike,
+  applyPreMatrixToNodeBlendMat,
   buildSolavisClothHandleTopology,
   clampFinite,
+  computeDetachedSkinPreMatrix,
+  computeSolavisMorphSignature,
+  evaluateSolavisMorphedRest,
   invertRowMajor3x3Into,
-  sanitizeMaxSimHandles,
-  sanitizeVec3,
+  mergeSolavisClothConfig,
+  recomputeSolavisPairRestLengths,
+  updateSolavisNodeRestNormals,
 } from './cloth-xpbd-topology';
 
 export const SOLAVIS_CLOTH_MAXDIST_ATTRIBUTE = '_SAGATREE_CLOTH_MAXDIST';
 export type SolavisClothTierMode = 'xpbd' | 'lite-spring' | 'frozen';
-
-export interface SolavisClothConfig {
-  readonly maxDistanceScaleM: number;
-  readonly backstopRadiusM: number;
-  readonly backstopDistanceM: number;
-  readonly gravity: readonly [number, number, number];
-  readonly wind: readonly [number, number, number];
-  readonly damping: number;
-  readonly drag: number;
-  readonly animDriveStiffness: number;
-  readonly distanceCompliance: number;
-  readonly bendingCompliance: number;
-  readonly tetherStiffness: number;
-  readonly tetherMaxStretch: number;
-  readonly substepsHigh: number;
-  readonly substepsBalanced: number;
-  readonly colliderMarginM: number;
-  readonly teleportResetDistanceM: number;
-  readonly maxSimHandles: number;
-}
+export type SolavisClothConfig = SolavisClothConfigLike;
 
 export const DEFAULT_SOLAVIS_CLOTH_CONFIG: SolavisClothConfig = Object.freeze({
   maxDistanceScaleM: 0.18,
@@ -157,27 +144,7 @@ function nowMs(): number {
 }
 
 function mergeConfig(partial?: Partial<SolavisClothConfig>): SolavisClothConfig {
-  const d = DEFAULT_SOLAVIS_CLOTH_CONFIG;
-  if (!partial) return d;
-  return Object.freeze({
-    maxDistanceScaleM: clampFinite(partial.maxDistanceScaleM, d.maxDistanceScaleM, 0, 5),
-    backstopRadiusM: clampFinite(partial.backstopRadiusM, d.backstopRadiusM, 0, 1),
-    backstopDistanceM: clampFinite(partial.backstopDistanceM, d.backstopDistanceM, -0.5, 0.5),
-    gravity: sanitizeVec3(partial.gravity, d.gravity),
-    wind: sanitizeVec3(partial.wind, d.wind),
-    damping: clampFinite(partial.damping, d.damping, 0, 1),
-    drag: clampFinite(partial.drag, d.drag, 0, 1),
-    animDriveStiffness: clampFinite(partial.animDriveStiffness, d.animDriveStiffness, 0, 1),
-    distanceCompliance: clampFinite(partial.distanceCompliance, d.distanceCompliance, 0, 1),
-    bendingCompliance: clampFinite(partial.bendingCompliance, d.bendingCompliance, 0, 1),
-    tetherStiffness: clampFinite(partial.tetherStiffness, d.tetherStiffness, 0, 1),
-    tetherMaxStretch: clampFinite(partial.tetherMaxStretch, d.tetherMaxStretch, 1, 2),
-    substepsHigh: Math.floor(clampFinite(partial.substepsHigh, d.substepsHigh, 1, 16)),
-    substepsBalanced: Math.floor(clampFinite(partial.substepsBalanced, d.substepsBalanced, 1, 16)),
-    colliderMarginM: clampFinite(partial.colliderMarginM, d.colliderMarginM, 0, 0.2),
-    teleportResetDistanceM: clampFinite(partial.teleportResetDistanceM, d.teleportResetDistanceM, 0.05, 50),
-    maxSimHandles: sanitizeMaxSimHandles(partial.maxSimHandles),
-  });
+  return mergeSolavisClothConfig(DEFAULT_SOLAVIS_CLOTH_CONFIG, partial);
 }
 
 function getComp(attr: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, i: number, k: number): number {
@@ -192,6 +159,8 @@ export class SolavisHybridClothSolver {
   private readonly config: SolavisClothConfig;
   private readonly springBoneManager?: SolavisClothSpringBoneManagerLike;
   private readonly restPositions: Float32Array;
+  private readonly morphedRest: Float32Array;
+  private lastMorphSig = '';
   private readonly nodeCount: number;
   private readonly repVerts: Int32Array;
   private readonly pinnedVerts: Int32Array;
@@ -249,7 +218,7 @@ export class SolavisHybridClothSolver {
     const emptyI = new Int32Array(0);
     const emptyF = new Float32Array(0);
     if (!this.posAttr || this.posAttr.count === 0) {
-      this.restPositions = emptyF; this.nodeCount = 0; this.repVerts = emptyI;
+      this.restPositions = emptyF; this.morphedRest = emptyF; this.nodeCount = 0; this.repVerts = emptyI;
       this.pinnedVerts = emptyI; this.freeVerts = emptyI; this.nodeInvMass = emptyF;
       this.nodeMaxDistM = emptyF; this.nodeScale = emptyF; this.freeVertMaxDistM = emptyF;
       this.simPos = emptyF; this.simPrevPos = emptyF;
@@ -271,29 +240,28 @@ export class SolavisHybridClothSolver {
       this.restPositions[o + 1] = this.posAttr.getY(i);
       this.restPositions[o + 2] = this.posAttr.getZ(i);
     }
+    this.geometry.userData = { ...(this.geometry.userData ?? {}), solavisRestPositions: this.restPositions };
+    this.morphedRest = new Float32Array(this.restPositions);
+    this.lastMorphSig = computeSolavisMorphSignature(this.mesh);
+    if (this.lastMorphSig) evaluateSolavisMorphedRest(this.restPositions, this.mesh, this.morphedRest);
     const normAttr = this.geometry.getAttribute('normal');
     const restNorm = new Float32Array(vCount * 3);
     if (normAttr) {
       for (let i = 0; i < vCount; i += 1) {
         const o = i * 3;
-        restNorm[o] = normAttr.getX(i);
-        restNorm[o + 1] = normAttr.getY(i);
-        restNorm[o + 2] = normAttr.getZ(i);
+        restNorm[o] = normAttr.getX(i); restNorm[o + 1] = normAttr.getY(i); restNorm[o + 2] = normAttr.getZ(i);
       }
     } else {
       for (let i = 0; i < vCount; i += 1) restNorm[i * 3 + 2] = 1;
     }
-
     const indexAttr = this.geometry.getIndex();
     const indices = indexAttr ? indexAttr.array : null;
     const triCount = indices ? Math.floor(indices.length / 3) : Math.floor(vCount / 3);
     const mask = extractSolavisClothMaxDistanceMask(
-      this.geometry,
-      options.maxDistanceMask,
-      Boolean(options.allowVertexColorMask),
+      this.geometry, options.maxDistanceMask, Boolean(options.allowVertexColorMask),
     );
     const topo = buildSolavisClothHandleTopology(
-      this.restPositions, restNorm, indices, triCount, mask, this.config.maxSimHandles,
+      this.morphedRest, restNorm, indices, triCount, mask, this.config.maxSimHandles,
     );
 
     this.nodeCount = topo.nodeCount;
@@ -362,6 +330,16 @@ export class SolavisHybridClothSolver {
     skipSkeletonUpdate = false,
   ): boolean {
     const n = this.nodeCount;
+    const morphSig = computeSolavisMorphSignature(this.mesh);
+    const morphChanged = morphSig !== this.lastMorphSig;
+    if (morphChanged) {
+      evaluateSolavisMorphedRest(this.restPositions, this.mesh, this.morphedRest);
+      updateSolavisNodeRestNormals(this.morphedRest, this.geometry.getIndex()?.array ?? null, this.repVerts, this.nodeRestNorm);
+      recomputeSolavisPairRestLengths(this.morphedRest, this.repVerts, this.distPairs, this.distRest, 1);
+      recomputeSolavisPairRestLengths(this.morphedRest, this.repVerts, this.bendPairs, this.bendRest, 1);
+      recomputeSolavisPairRestLengths(this.morphedRest, this.repVerts, this.tetherPairs, this.tetherMaxLen, this.config.tetherMaxStretch);
+      this.lastMorphSig = morphSig;
+    }
     this.animPrevPos.set(this.animPos);
     let maxPinJumpSq = 0;
 
@@ -378,31 +356,36 @@ export class SolavisHybridClothSolver {
     const boneMats = skinned?.skeleton?.boneMatrices ?? null;
     const bindM = skinned?.bindMatrix?.elements ?? null;
     const canSkin = Boolean(skinned && skinIdxAttr && skinWAttr && boneMats && bindM && boneMats.length >= 16);
+    const detachedPre = canSkin && skinned ? new Float32Array(16) : null;
+    const isDetached = Boolean(skinned && detachedPre && computeDetachedSkinPreMatrix(skinned, detachedPre));
     const mw = !skinned && this.mesh ? this.mesh.matrixWorld.elements : null;
+    const hasExtPos = Boolean(animTargetPositions);
 
     for (let i = 0; i < n; i += 1) {
       const vi = this.repVerts[i];
       const vo = vi * 3;
       const no = i * 3;
       const mo = i * 9;
-      const rx = this.restPositions[vo];
-      const ry = this.restPositions[vo + 1];
-      const rz = this.restPositions[vo + 2];
+      const rx = this.morphedRest[vo];
+      const ry = this.morphedRest[vo + 1];
+      const rz = this.morphedRest[vo + 2];
       let tx = rx; let ty = ry; let tz = rz;
       let rnx = this.nodeRestNorm[no];
       let rny = this.nodeRestNorm[no + 1];
       let rnz = this.nodeRestNorm[no + 2];
       let wroteMat = false;
+      let extValid = false;
 
-      if (animTargetPositions && animTargetPositions.length > vo + 2) {
+      if (hasExtPos && animTargetPositions && animTargetPositions.length > vo + 2) {
         const px = animTargetPositions[vo];
         const py = animTargetPositions[vo + 1];
         const pz = animTargetPositions[vo + 2];
         if (Number.isFinite(px) && Number.isFinite(py) && Number.isFinite(pz)) {
-          tx = px; ty = py; tz = pz;
+          tx = px; ty = py; tz = pz; extValid = true;
         }
-      } else if (canSkin && skinIdxAttr && skinWAttr && boneMats && bindM) {
-        // Transform rest pos into skeleton bind space once via mesh.bindMatrix
+      }
+      if (canSkin && skinIdxAttr && skinWAttr && boneMats && bindM) {
+        // Transform morphed rest pos into skeleton bind space via mesh.bindMatrix
         const bx = bindM[0] * rx + bindM[4] * ry + bindM[8] * rz + bindM[12];
         const by = bindM[1] * rx + bindM[5] * ry + bindM[9] * rz + bindM[13];
         const bz = bindM[2] * rx + bindM[6] * ry + bindM[10] * rz + bindM[14];
@@ -416,17 +399,26 @@ export class SolavisHybridClothSolver {
           if (!Number.isInteger(b) || b < 0) continue;
           const m = b * 16;
           if (m + 15 >= boneMats.length) continue;
-          sx += (boneMats[m] * bx + boneMats[m + 4] * by + boneMats[m + 8] * bz + boneMats[m + 12]) * w;
-          sy += (boneMats[m + 1] * bx + boneMats[m + 5] * by + boneMats[m + 9] * bz + boneMats[m + 13]) * w;
-          sz += (boneMats[m + 2] * bx + boneMats[m + 6] * by + boneMats[m + 10] * bz + boneMats[m + 14]) * w;
+          if (!extValid) {
+            sx += (boneMats[m] * bx + boneMats[m + 4] * by + boneMats[m + 8] * bz + boneMats[m + 12]) * w;
+            sy += (boneMats[m + 1] * bx + boneMats[m + 5] * by + boneMats[m + 9] * bz + boneMats[m + 13]) * w;
+            sz += (boneMats[m + 2] * bx + boneMats[m + 6] * by + boneMats[m + 10] * bz + boneMats[m + 14]) * w;
+          }
           bm[0] += boneMats[m] * w; bm[1] += boneMats[m + 4] * w; bm[2] += boneMats[m + 8] * w;
           bm[3] += boneMats[m + 1] * w; bm[4] += boneMats[m + 5] * w; bm[5] += boneMats[m + 9] * w;
           bm[6] += boneMats[m + 2] * w; bm[7] += boneMats[m + 6] * w; bm[8] += boneMats[m + 10] * w;
           wSum += w;
         }
-        if (wSum > 1e-5 && Number.isFinite(sx) && Number.isFinite(sy) && Number.isFinite(sz)) {
+        if (wSum > 1e-5 && (extValid || (Number.isFinite(sx) && Number.isFinite(sy) && Number.isFinite(sz)))) {
           const iw = 1 / wSum;
-          tx = sx * iw; ty = sy * iw; tz = sz * iw;
+          if (!extValid) {
+            const sxn = sx * iw; const syn = sy * iw; const szn = sz * iw;
+            if (isDetached && detachedPre) {
+              tx = detachedPre[0] * sxn + detachedPre[4] * syn + detachedPre[8] * szn + detachedPre[12];
+              ty = detachedPre[1] * sxn + detachedPre[5] * syn + detachedPre[9] * szn + detachedPre[13];
+              tz = detachedPre[2] * sxn + detachedPre[6] * syn + detachedPre[10] * szn + detachedPre[14];
+            } else { tx = sxn; ty = syn; tz = szn; }
+          }
           // Multiply blended bone upper-3x3 by bindMatrix upper-3x3 for world->bindLocal disp inversion
           for (let r = 0; r < 3; r += 1) {
             const b0 = bm[r * 3] * iw, b1 = bm[r * 3 + 1] * iw, b2 = bm[r * 3 + 2] * iw;
@@ -434,13 +426,16 @@ export class SolavisHybridClothSolver {
             this.nodeBlendMat[mo + r * 3 + 1] = b0 * bindM[4] + b1 * bindM[5] + b2 * bindM[6];
             this.nodeBlendMat[mo + r * 3 + 2] = b0 * bindM[8] + b1 * bindM[9] + b2 * bindM[10];
           }
+          if (isDetached && detachedPre) applyPreMatrixToNodeBlendMat(detachedPre, this.nodeBlendMat, mo);
           invertRowMajor3x3Into(this.nodeBlendMat, mo, this.nodeInvMat, mo);
           wroteMat = true;
         }
       } else if (mw) {
-        tx = mw[0] * rx + mw[4] * ry + mw[8] * rz + mw[12];
-        ty = mw[1] * rx + mw[5] * ry + mw[9] * rz + mw[13];
-        tz = mw[2] * rx + mw[6] * ry + mw[10] * rz + mw[14];
+        if (!extValid) {
+          tx = mw[0] * rx + mw[4] * ry + mw[8] * rz + mw[12];
+          ty = mw[1] * rx + mw[5] * ry + mw[9] * rz + mw[13];
+          tz = mw[2] * rx + mw[6] * ry + mw[10] * rz + mw[14];
+        }
         this.nodeBlendMat[mo] = mw[0]; this.nodeBlendMat[mo + 1] = mw[4]; this.nodeBlendMat[mo + 2] = mw[8];
         this.nodeBlendMat[mo + 3] = mw[1]; this.nodeBlendMat[mo + 4] = mw[5]; this.nodeBlendMat[mo + 5] = mw[9];
         this.nodeBlendMat[mo + 6] = mw[2]; this.nodeBlendMat[mo + 7] = mw[6]; this.nodeBlendMat[mo + 8] = mw[10];
@@ -489,7 +484,7 @@ export class SolavisHybridClothSolver {
     }
 
     const lim = this.config.teleportResetDistanceM;
-    return maxPinJumpSq > lim * lim;
+    return morphChanged || maxPinJumpSq > lim * lim;
   }
 
   private solveDistanceConstraints(
@@ -767,6 +762,8 @@ export class SolavisHybridClothSolver {
 
   getSimNodePositions(): Float32Array { return this.simPos; }
   getSimNodeAnimPositions(): Float32Array { return this.animPos; }
+  getDistRestLengths(): Float32Array { return this.distRest; }
+  getTetherMaxLengths(): Float32Array { return this.tetherMaxLen; }
   getFreeRenderVertexIndices(): Int32Array { return this.freeVerts; }
   getPinnedRenderVertexIndices(): Int32Array { return this.pinnedVerts; }
 
@@ -785,9 +782,8 @@ export class SolavisHybridClothSolver {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    delete (this.geometry.userData as Record<string, unknown> | undefined)?.solavisRestPositions;
     this.restoreRestPositions();
-    this.simVel.fill(0);
-    this.distLambda.fill(0);
-    this.bendLambda.fill(0);
+    this.simVel.fill(0); this.distLambda.fill(0); this.bendLambda.fill(0);
   }
 }

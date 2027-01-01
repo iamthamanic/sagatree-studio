@@ -106,6 +106,7 @@ export class AvatarClothPhysicsRuntime {
       const origGeo = obj.geometry;
       const clonedGeo = origGeo.clone();
       obj.geometry = clonedGeo;
+      (obj.userData as Record<string, unknown>).solavisClothOwnedGeometry = clonedGeo;
       const solver = new SolavisHybridClothSolver(obj, {
         maxDistanceMask: mask,
         config: {
@@ -131,6 +132,7 @@ export class AvatarClothPhysicsRuntime {
     if (!existing) return;
     for (const b of existing.bindings) {
       b.solver.dispose();
+      delete (b.mesh.userData as Record<string, unknown>).solavisClothOwnedGeometry;
       b.mesh.geometry = b.originalGeometry;
       b.clonedGeometry.dispose();
     }
