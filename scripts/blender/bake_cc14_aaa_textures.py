@@ -274,7 +274,7 @@ def bake_hero(hero_key: str, work_dir: Path, res: int = 2048) -> None:
         p.use_smooth = True
 
     # Tightened rays prevent opposite-lip/throat overshoot while covering wide elf ears
-    _bake_pass(joined, joined, sources, "NORMAL", work_dir / f"{slug}-raw-skin-normal.png", res=res, colorspace="Non-Color", samples=10, cage_ext=0.014, max_ray=0.028)
+    _bake_pass(joined, joined, sources, "NORMAL", work_dir / f"{slug}-raw-skin-normal.png", res=res, colorspace="Non-Color", samples=16, cage_ext=0.014, max_ray=0.028)
     _bake_pass(joined, joined, sources, "DIFFUSE", work_dir / f"{slug}-raw-skin-albedo.png", res=res, colorspace="sRGB", samples=6, pass_filter={"COLOR"}, cage_ext=0.014, max_ray=0.028)
     _bake_pass(joined, joined, sources, "ROUGHNESS", work_dir / f"{slug}-raw-skin-rough.png", res=res, colorspace="Non-Color", samples=6, cage_ext=0.014, max_ray=0.028)
     _bake_pass(joined, joined, sources, "AO", work_dir / f"{slug}-raw-skin-ao.png", res=res, colorspace="Non-Color", samples=10, ao_dist=0.014, cage_ext=0.014, max_ray=0.028)

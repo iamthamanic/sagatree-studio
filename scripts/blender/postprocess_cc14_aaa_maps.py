@@ -94,7 +94,8 @@ def _rgb01_to_lab(rgb01: np.ndarray) -> np.ndarray:
     return lab
 
 
-def _clean_normal(raw_nrm: np.ndarray, valid_mask: np.ndarray, crevice_min_z: float = 0.28) -> np.ndarray:
+def _clean_normal(raw_nrm: np.ndarray, valid_mask: np.ndarray) -> np.ndarray:
+    """Backface/grazing-only guard: keep 100% of front-facing normals (nz >= 0.20) untouched."""
     nrm_f = raw_nrm[:, :, :3].astype(np.float32)
     hit = (raw_nrm[:, :, 3] > 24)
     miss = valid_mask & (~hit)
@@ -102,10 +103,10 @@ def _clean_normal(raw_nrm: np.ndarray, valid_mask: np.ndarray, crevice_min_z: fl
         nrm_f[miss] = np.array([128.0, 128.0, 255.0], dtype=np.float32)
     nv = (nrm_f / 127.5) - 1.0
     nv /= np.maximum(1e-6, np.linalg.norm(nv, axis=2, keepdims=True))
-    keep = np.clip((nv[:, :, 2] - 0.14) / max(0.10, crevice_min_z + 0.14), 0.0, 1.0)
+    keep = np.clip((nv[:, :, 2] + 0.05) / 0.25, 0.0, 1.0)
     nv[:, :, 0] *= keep
     nv[:, :, 1] *= keep
-    nv[:, :, 2] = np.maximum(nv[:, :, 2], 0.34)
+    nv[:, :, 2] = np.maximum(nv[:, :, 2], 0.20)
     nv /= np.maximum(1e-6, np.linalg.norm(nv, axis=2, keepdims=True))
     return (nv * 0.5 + 0.5) * 255.0
 
@@ -400,7 +401,7 @@ def process_hero(hero_key: str, work_dir: Path, res: int = 2048) -> Dict:
     s_alpha = np.clip(skin_mask * s_hit.astype(np.float32) * hair_keep, 0.0, 1.0)
     # Full smooth lower-neck fade so ZERO dark bust-cut / jawline band can show in 45° 3/4!
     s_alpha *= (1.0 - 0.96 * lower_neck_mask)
-    s_nrm_c = _clean_normal(skin_nrm, combined_mask > 0.04, crevice_min_z=0.30)
+    s_nrm_c = _clean_normal(skin_nrm, combined_mask > 0.04)
     s_ao_f = np.where(skin_ao[:, :, 3] > 24, np.clip((skin_ao[:, :, 0].astype(np.float32) / 255.0) * 0.72 + 0.28, 0.38, 1.0), 1.0)
     s_ao_f = s_ao_f * (1.0 - lower_neck_mask) + 1.0 * lower_neck_mask
     s_ao_f = s_ao_f * (1.0 - ear_mask) + np.maximum(s_ao_f, 0.78) * ear_mask
@@ -440,12 +441,11 @@ def process_hero(hero_key: str, work_dir: Path, res: int = 2048) -> Dict:
     final_alpha = np.clip(np.maximum(s_alpha, lips_mask), 0.0, 1.0)
     final_alpha = np.where((skin_mask > 0.65) & (hair_zone_mask < 0.08) & (lower_neck_mask < 0.15) & (s_hit > 0), np.maximum(final_alpha, skin_mask), final_alpha)
     nrm_src = s_nrm_c
-    # Soften extreme normal spikes inside lips, ears, inpainted eye-slit pixels ONLY & smile corners
+    # Preserve baked ear concha/helix, lip contour & nasolabial depth; soften only tiny residuals
     neutral = np.array([128.0, 128.0, 255.0], dtype=np.float32)[None, None, :]
-    nrm_src = nrm_src * (1.0 - 0.78 * lm_w) + neutral * (0.78 * lm_w)
-    nrm_src = nrm_src * (1.0 - 0.55 * ear_mask[:, :, None]) + neutral * (0.55 * ear_mask[:, :, None])
-    nrm_src = nrm_src * (1.0 - 0.60 * eb_w) + neutral * (0.60 * eb_w)
-    nrm_src = nrm_src * (1.0 - 0.55 * mouth_corner_mask[:, :, None]) + neutral * (0.55 * mouth_corner_mask[:, :, None])
+    nrm_src = nrm_src * (1.0 - 0.22 * lm_w) + neutral * (0.22 * lm_w)
+    nrm_src = nrm_src * (1.0 - 0.35 * eb_w) + neutral * (0.35 * eb_w)
+    nrm_src = nrm_src * (1.0 - 0.12 * mouth_corner_mask[:, :, None]) + neutral * (0.12 * mouth_corner_mask[:, :, None])
     # Flatten normals cleanly at lower neck cut (ZERO dark collar line!)
     nrm_src = nrm_src * (1.0 - lower_neck_mask[:, :, None]) + neutral * lower_neck_mask[:, :, None]
     nrm_blend = neutral * (1.0 - final_alpha[:, :, None]) + nrm_src * final_alpha[:, :, None]
@@ -471,7 +471,8 @@ def process_hero(hero_key: str, work_dir: Path, res: int = 2048) -> Dict:
     p_nrm = OUT_DIR / f"{slug}-face-normal.webp"
     p_rgh = OUT_DIR / f"{slug}-face-roughness.webp"
     Image.fromarray(out_alb_rgba, mode="RGBA").save(p_alb, format="WEBP", quality=94, method=5)
-    Image.fromarray(out_nrm_rgb, mode="RGB").save(p_nrm, format="WEBP", quality=96, method=5)
+    # Lossless WebP prevents 4:2:0 chroma subsampling from smearing tangent-space X/Y pore normals
+    Image.fromarray(out_nrm_rgb, mode="RGB").save(p_nrm, format="WEBP", lossless=True, quality=100, method=6)
     Image.fromarray(out_orm_rgb, mode="RGB").save(p_rgh, format="WEBP", quality=95, method=5)
 
     payload["normalMapUrl"] = f"/assets/avatars/species/hero-faces/{slug}-face-normal.webp"
@@ -481,7 +482,21 @@ def process_hero(hero_key: str, work_dir: Path, res: int = 2048) -> Dict:
     payload_path.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
 
     active_n = final_alpha > 0.5
+    active_raw_n = active_n & (s_hit > 0)
+    raw_nz = (skin_nrm[:, :, 2].astype(np.float32) / 127.5) - 1.0
+    active_front_n = active_raw_n & (raw_nz >= 0.20)
     mean_b = float(out_nrm_rgb[active_n, 2].mean()) if active_n.any() else 255.0
+    if active_front_n.any():
+        n_xy_raw_all = float(np.hypot(skin_nrm[active_raw_n, 0].astype(np.float32) - 128.0, skin_nrm[active_raw_n, 1].astype(np.float32) - 128.0).mean())
+        n_xy_raw = float(np.hypot(skin_nrm[active_front_n, 0].astype(np.float32) - 128.0, skin_nrm[active_front_n, 1].astype(np.float32) - 128.0).mean())
+        n_xy_fin = float(np.hypot(out_nrm_rgb[active_front_n, 0].astype(np.float32) - 128.0, out_nrm_rgb[active_front_n, 1].astype(np.float32) - 128.0).mean())
+        n_ret_pct = round((n_xy_fin / max(1e-4, n_xy_raw)) * 100.0, 2)
+        n_backface_pct = round(float((raw_nz[active_raw_n] < 0.0).mean() * 100.0), 2)
+        dx_mask = active_front_n[:, :-1] & active_front_n[:, 1:]
+        n_gx_raw = float(np.abs(np.diff(skin_nrm[:, :, 0].astype(np.float32), axis=1))[dx_mask].mean()) if dx_mask.any() else 0.0
+        n_gx_fin = float(np.abs(np.diff(out_nrm_rgb[:, :, 0].astype(np.float32), axis=1))[dx_mask].mean()) if dx_mask.any() else 0.0
+    else:
+        n_xy_raw_all, n_xy_raw, n_xy_fin, n_ret_pct, n_backface_pct, n_gx_raw, n_gx_fin = 0.0, 0.0, 0.0, 100.0, 0.0, 0.0, 0.0
     out_lum = (
         0.299 * out_alb_rgba[:, :, 0].astype(np.float32)
         + 0.587 * out_alb_rgba[:, :, 1].astype(np.float32)
@@ -494,6 +509,13 @@ def process_hero(hero_key: str, work_dir: Path, res: int = 2048) -> Dict:
         "normalBytes": p_nrm.stat().st_size,
         "roughnessBytes": p_rgh.stat().st_size,
         "normalMeanBlue": round(mean_b, 1),
+        "normalXyRawAllMean": round(n_xy_raw_all, 2),
+        "normalXyFrontRawMean": round(n_xy_raw, 2),
+        "normalXyFrontFinalMean": round(n_xy_fin, 2),
+        "normalSignalRetentionPct": n_ret_pct,
+        "normalBackfaceClampedPct": n_backface_pct,
+        "normalGradDxRaw": round(n_gx_raw, 3),
+        "normalGradDxFinal": round(n_gx_fin, 3),
         "activeMaskPct": round(float((final_alpha > 0.2).mean() * 100.0), 2),
         "roughMean": round(float(rgh_out[active_n].mean()), 3) if active_n.any() else 0.58,
         "aoMean": round(float(ao_out[active_n].mean()), 3) if active_n.any() else 1.0,
@@ -505,6 +527,8 @@ def process_hero(hero_key: str, work_dir: Path, res: int = 2048) -> Dict:
     print(json.dumps(stats))
     if mean_b < 220.0:
         raise RuntimeError(f"{slug}: invalid tangent-space normal map mean_b={mean_b:.1f}")
+    if n_ret_pct < 75.0:
+        raise RuntimeError(f"{slug}: normal-map signal retention dropped to {n_ret_pct}% (< 75%)")
     return stats
 
 
