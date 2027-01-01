@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-01T10:59:50.339Z",
+  "generated_at": "2027-01-01T12:58:00.603Z",
   "rules_version": 1,
   "count": 1066,
   "assets": [
@@ -3697,7 +3697,7 @@
     },
     {
       "path": "public/assets/avatars/species/hero-faces/brenna-steelsong-face-albedo.webp",
-      "sha256": "990b10d15b1295bd2fa1bf198675bf2091bb12a6d1a0c2030e5de879bd3ca05d",
+      "sha256": "424ced13f94c331a83a276317f01c750d18d5d5c40f4e9f808fb19930a03e07d",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3710,7 +3710,7 @@
     },
     {
       "path": "public/assets/avatars/species/hero-faces/brenna-steelsong-face-delta.json",
-      "sha256": "51d29a10ab8a7fb592865246477ff87c9460dc013f5419afe2af1f547e87d807",
+      "sha256": "bfe9148fa36e4b810b7b6a71e92b15259dd1d94656e9250e29f5b8d61623c303",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3723,7 +3723,7 @@
     },
     {
       "path": "public/assets/avatars/species/hero-faces/brenna-steelsong-face-normal.webp",
-      "sha256": "d84979a24124f47e9cf3af326d8f8688c55983d2a30f4aa75ce7b0a7521e6a9c",
+      "sha256": "3529cb00af329785bf1f3b9096b4241b7b2f1ba03cdf2120a47f3adfe5491d72",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3736,7 +3736,7 @@
     },
     {
       "path": "public/assets/avatars/species/hero-faces/brenna-steelsong-face-roughness.webp",
-      "sha256": "bfb5928670e00de046906544875f97483847d96e0f9bd6b94e27a9bcb2c41216",
+      "sha256": "0b69b443dedc01066466a13fec35a4422af61a60db49cd52239f0ff915011463",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3749,7 +3749,7 @@
     },
     {
       "path": "public/assets/avatars/species/hero-faces/mira-kelisan-face-albedo.webp",
-      "sha256": "5c7a35a99c6f9d9b3edbfe980d9e706d744455375c3f8c00817d0b4755ceed37",
+      "sha256": "0c07df6e59446c81c68ca39bc906cd65119c23ab00a136d282bd4620cf189ce3",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3762,7 +3762,7 @@
     },
     {
       "path": "public/assets/avatars/species/hero-faces/mira-kelisan-face-delta.json",
-      "sha256": "d67cae949008a8dcef06784736882a467e82d8595ef19444b00aa25b32558df3",
+      "sha256": "9d186a4ee06d5a51e219311ca33e679bf501a19a34c8b6313cdfb1eab421f154",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3775,7 +3775,7 @@
     },
     {
       "path": "public/assets/avatars/species/hero-faces/mira-kelisan-face-normal.webp",
-      "sha256": "b0b40929178b70b7bfd8a593a92d0a676de03caece823182447386d48ad6355f",
+      "sha256": "d60e1b1ace336862a0af99e15777abf8aa1ee4182a8379797219e0a4c88d8909",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3788,7 +3788,7 @@
     },
     {
       "path": "public/assets/avatars/species/hero-faces/mira-kelisan-face-roughness.webp",
-      "sha256": "5fcaf808acca81090b31bfc860803a5d72bb1c1812228e1dd774043df1daaac5",
+      "sha256": "70ba14748d8d6204268a206b048b32e5b2a6d157791de399d30b08a4dec3e433",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3801,7 +3801,7 @@
     },
     {
       "path": "public/assets/avatars/species/hero-faces/oren-vandark-face-albedo.webp",
-      "sha256": "27a2edaaf63d7b80015d65ef9b1cd2b8d17cd7b4927f8b6186b80fd676e1aee1",
+      "sha256": "693a3bb8fe400bd706bc2977efc7412a515567153825e79f0a9808d18998b736",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3814,7 +3814,7 @@
     },
     {
       "path": "public/assets/avatars/species/hero-faces/oren-vandark-face-delta.json",
-      "sha256": "4ad0d69f4a017a06619229c6b0da766f600d324fdd16d9335efd2400220563ab",
+      "sha256": "ec15cbfaf30a549985d5e01a42be3bfdb2df2f435f0431cadb371e1992c6775d",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3827,7 +3827,7 @@
     },
     {
       "path": "public/assets/avatars/species/hero-faces/oren-vandark-face-normal.webp",
-      "sha256": "1169f0ece545923af7de6e17a54865f1ceb20fb8c1285c99e04b205f7d06754e",
+      "sha256": "fe4cd5f817ec94472fad7e54d06d2f3939c7dda362863d657af1279b8bce1cc1",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3840,7 +3840,7 @@
     },
     {
       "path": "public/assets/avatars/species/hero-faces/oren-vandark-face-roughness.webp",
-      "sha256": "560da032284edfe2a2e9a236adc45d4dd6548888fc37493da4f0718ca228db71",
+      "sha256": "2768459f07065522ded91fcf6eaba538e79920c2eeeb09b76d4f70cf07934e2a",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3853,7 +3853,7 @@
     },
     {
       "path": "public/assets/avatars/species/hero-faces/selino-drae-face-albedo.webp",
-      "sha256": "33674c3864d13647d758b8234495d844e45951a93fe736c915bd83c6de0044e6",
+      "sha256": "1042420f1d09151ab4e8c64ab7f703fa75deb1b20f5d9bb990662fac87d973ec",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3866,7 +3866,7 @@
     },
     {
       "path": "public/assets/avatars/species/hero-faces/selino-drae-face-delta.json",
-      "sha256": "bf2200f1e0c6e2facedb4677c03298e39add87a479892895b476dd3262b2e4cc",
+      "sha256": "b4881d6bd9f42bc8ae4448a15b0366ab2a04b03ad5a447d1cd91f0e6ae8471cb",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3879,7 +3879,7 @@
     },
     {
       "path": "public/assets/avatars/species/hero-faces/selino-drae-face-normal.webp",
-      "sha256": "57842da62d9ad05a3a0a031c2a62b28bbc731db3c0a709f28d01fd34d71bb7cc",
+      "sha256": "feb3eb33cffce2e26f0f29621958ce9a08702f4f69a7d08094bf8847e7f66172",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -3892,7 +3892,7 @@
     },
     {
       "path": "public/assets/avatars/species/hero-faces/selino-drae-face-roughness.webp",
-      "sha256": "b8cfeeae897854d2a8ca16b8639507734e441be8ab6fa54822511fd8423b1840",
+      "sha256": "58ea37b36546d94c4353389c57b55a59c62a7ac1a9e1bfac0d869c54a8641c5d",
       "source": "Meshy 7.5 commercial generation fitted onto SagaTree CC0-1.0 master VRMs via scripts/blender/fit_modular_garment.py, scripts/blender/fit_rigid_equipment.py, and scripts/blender/bake_hero_face.py",
       "creator": "Meshy 7.5 / SagaTree CC-11 Fit Pipeline",
       "license": "Meshy-Generated-Commercial",

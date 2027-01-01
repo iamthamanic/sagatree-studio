@@ -186,8 +186,8 @@ def make_aaa_skin_mat(name: str, base_hex: str, albedo_webp: Path, normal_webp: 
     nt.links.new(mix_ao.outputs[2], bsdf.inputs["Base Color"])
 
     mr_rgh = nt.nodes.new("ShaderNodeMapRange")
-    mr_rgh.inputs["To Min"].default_value = 0.34 if is_lips else 0.38
-    mr_rgh.inputs["To Max"].default_value = 0.56 if is_lips else 0.72
+    mr_rgh.inputs["To Min"].default_value = 0.46 if is_lips else 0.38
+    mr_rgh.inputs["To Max"].default_value = 0.62 if is_lips else 0.72
     nt.links.new(sep_orm.outputs["Green"], mr_rgh.inputs["Value"])
     nt.links.new(mr_rgh.outputs["Result"], bsdf.inputs["Roughness"])
 
@@ -195,12 +195,12 @@ def make_aaa_skin_mat(name: str, base_hex: str, albedo_webp: Path, normal_webp: 
     img_nrm.colorspace_settings.name = "Non-Color"
     tex_nrm = nt.nodes.new("ShaderNodeTexImage"); tex_nrm.image = img_nrm
     nmap = nt.nodes.new("ShaderNodeNormalMap"); nmap.space = "TANGENT"
-    nmap.inputs["Strength"].default_value = 0.85 if is_lips else 1.05
+    nmap.inputs["Strength"].default_value = 0.45 if is_lips else 1.05
     nt.links.new(tex_nrm.outputs["Color"], nmap.inputs["Color"])
     nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
 
     if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.52 if is_lips else 0.44
+        bsdf.inputs["Specular IOR Level"].default_value = 0.38 if is_lips else 0.44
     if "Subsurface Weight" in bsdf.inputs:
         bsdf.inputs["Subsurface Weight"].default_value = 0.18 if is_lips else 0.22
     if "Subsurface Scale" in bsdf.inputs:
@@ -208,9 +208,9 @@ def make_aaa_skin_mat(name: str, base_hex: str, albedo_webp: Path, normal_webp: 
     if "Subsurface Radius" in bsdf.inputs:
         bsdf.inputs["Subsurface Radius"].default_value = (1.0, 0.38, 0.22)
     if "Coat Weight" in bsdf.inputs:
-        bsdf.inputs["Coat Weight"].default_value = 0.12 if is_lips else 0.03
+        bsdf.inputs["Coat Weight"].default_value = 0.02 if is_lips else 0.03
     if "Coat Roughness" in bsdf.inputs:
-        bsdf.inputs["Coat Roughness"].default_value = 0.34 if is_lips else 0.54
+        bsdf.inputs["Coat Roughness"].default_value = 0.48 if is_lips else 0.54
     return mat
 
 
@@ -394,15 +394,15 @@ def load_master_hero(hero_key: str, payload: dict, extra_arkit: Optional[dict] =
                     mix = nt.nodes.new("ShaderNodeMix")
                     mix.data_type = "RGBA"
                     mix.blend_type = "MULTIPLY"
-                    mix.inputs[0].default_value = 0.65
+                    mix.inputs[0].default_value = 0.90
                     mix.inputs[7].default_value = hex_to_rgba(meta["lash_hex"])
                     nt.links.new(src_sock, mix.inputs[6])
                     nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
-                    bsdf.inputs["Roughness"].default_value = 0.72
+                    bsdf.inputs["Roughness"].default_value = 0.68
                 if hasattr(emb_mat, "blend_method"):
                     emb_mat.blend_method = "CLIP"
                 if hasattr(emb_mat, "alpha_threshold"):
-                    emb_mat.alpha_threshold = 0.35
+                    emb_mat.alpha_threshold = 0.25
             else:
                 o.data.materials.clear(); o.data.materials.append(mat_lash)
         elif "teeth" in mname:

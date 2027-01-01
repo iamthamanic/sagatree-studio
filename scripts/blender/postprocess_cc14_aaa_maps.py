@@ -173,18 +173,27 @@ def build_uv_masks(
         in_selino_fade = (y >= eye_y + 0.008) & (y <= fhead_y + 0.024) & (np.abs(x) > 0.055) & outer_comp
         hw = np.where(in_selino_fade, 0.25, hw).astype(np.float32)
 
-    # Movable upper/lower eyelid mask (eyeBlink > 2.8 mm + strict eye-slit band) -> never hits eyebrows!
+    # Strictly limit blink cleanup to movable eyelid pocket BELOW the brow crease & upper lash root
+    eye_offs = payload.get("eyeOffsets", {})
+    eye_l_y = float(eval_primitive_positions(master.primitives["eyeLeft"], w_star)[:, 1].mean()) + float(
+        eye_offs.get("left", [0.0, 0.0, 0.0])[1]
+    )
+    eye_r_y = float(eval_primitive_positions(master.primitives["eyeRight"], w_star)[:, 1].mean()) + float(
+        eye_offs.get("right", [0.0, 0.0, 0.0])[1]
+    )
+    actual_eye_y = 0.5 * (eye_l_y + eye_r_y)
     blink_move = np.linalg.norm(v_blink - v_neut, axis=1) > 0.0028
     in_eye_slit_rim = (
-        (np.abs(np.abs(x) - eye_sep) <= 0.022)
-        & (y >= eye_y - 0.007)
-        & (y <= eye_y + 0.009)
+        (np.abs(np.abs(x) - eye_sep) <= 0.020)
+        & (y >= actual_eye_y - 0.005)
+        & (y <= actual_eye_y + 0.0025)
         & (z >= eye_z - 0.012)
     )
+    lid_top_cap = 0.0075 if (meta_is_elf or hero_key == "brenna") else 0.0055
     in_lid_band = (
         (np.abs(np.abs(x) - eye_sep) <= 0.023)
-        & (y >= eye_y - 0.009)
-        & (y <= eye_y + 0.011)
+        & (y >= actual_eye_y - 0.009)
+        & (y <= actual_eye_y + lid_top_cap)
         & (z >= eye_z - 0.012)
     )
     blink_v = np.where((blink_move | in_eye_slit_rim) & in_lid_band & outer_comp, 1.0, 0.0).astype(np.float32)
@@ -231,9 +240,8 @@ def build_uv_masks(
         ev = float(ear_v[tri].mean())
         if ev > 0.01:
             cv2.fillConvexPoly(ear_mask, pts, ev)
-        bv = float(blink_v[tri].max())
-        if bv > 0.5:
-            cv2.fillConvexPoly(eyelid_blink_mask, pts, 1.0)
+        if float(blink_v[tri].sum()) >= 2.0:
+            cv2.fillConvexPoly(eyelid_blink_mask, pts, float(blink_v[tri].mean()))
         uv_lid = float(upper_lid_sample_v[tri].mean())
         if uv_lid > 0.1:
             cv2.fillConvexPoly(upper_lid_sample_mask, pts, uv_lid)
@@ -249,10 +257,9 @@ def build_uv_masks(
 
     skin_mask = cv2.GaussianBlur(skin_mask, (0, 0), sigmaX=10.0, sigmaY=10.0)
     hair_zone_mask = cv2.GaussianBlur(hair_zone_mask, (0, 0), sigmaX=6.5, sigmaY=6.5)
-    lower_neck_mask = cv2.GaussianBlur(lower_neck_mask, (0, 0), sigmaX=12.0, sigmaY=12.0)
+    lower_neck_mask = cv2.GaussianBlur(lower_neck_mask, (0, 0), sigmaX=15.0, sigmaY=15.0)
     ear_mask = cv2.GaussianBlur(ear_mask, (0, 0), sigmaX=4.0, sigmaY=4.0)
-    eyelid_blink_mask = cv2.dilate((eyelid_blink_mask > 0.5).astype(np.uint8), np.ones((3, 3), np.uint8)).astype(np.float32)
-    eyelid_blink_mask = cv2.GaussianBlur(eyelid_blink_mask, (0, 0), sigmaX=2.5, sigmaY=2.5)
+    eyelid_blink_mask = cv2.GaussianBlur(eyelid_blink_mask, (0, 0), sigmaX=1.8, sigmaY=1.8)
     mouth_corner_mask = cv2.GaussianBlur(mouth_corner_mask, (0, 0), sigmaX=6.0, sigmaY=6.0)
     lips_mask = cv2.GaussianBlur(lips_mask, (0, 0), sigmaX=3.0, sigmaY=3.0)
     return (
@@ -389,7 +396,7 @@ def process_hero(hero_key: str, work_dir: Path, res: int = 2048) -> Dict:
     s_ao_f = s_ao_f * (1.0 - 0.55 * lips_mask) + np.maximum(s_ao_f, 0.72) * (0.55 * lips_mask)
     s_rgh_f = np.clip(0.38 + 0.30 * np.clip(((skin_rgh[:, :, 1].astype(np.float32) / 255.0) - 0.25) / 0.55, 0.0, 1.0), 0.38, 0.68)
     s_rgh_f = s_rgh_f * (1.0 - eyelid_blink_mask) + 0.48 * eyelid_blink_mask
-    s_rgh_f = s_rgh_f * (1.0 - 0.50 * lips_mask) + np.clip(s_rgh_f, 0.40, 0.52) * (0.50 * lips_mask)
+    s_rgh_f = s_rgh_f * (1.0 - 0.50 * lips_mask) + np.clip(s_rgh_f, 0.48, 0.58) * (0.50 * lips_mask)
 
     # --- Composite from continuous joined Skin+Lips bake (ZERO dark mouth ring!) ---
     if hero_key == "selino":
@@ -401,9 +408,21 @@ def process_hero(hero_key: str, work_dir: Path, res: int = 2048) -> Dict:
             su8 = np.clip(s_f * 255.0 + 0.5, 0, 255).astype(np.uint8)
             su8 = cv2.inpaint(su8, s_tusk.astype(np.uint8), inpaintRadius=10, flags=cv2.INPAINT_TELEA)
             s_f = su8.astype(np.float32) / 255.0
+    # Pull baked specular highlight spikes on lips down toward median lip luminance (fixes Oren lip spot)
+    lip_valid = (lips_mask > 0.35) & (s_hit > 0)
+    if lip_valid.any():
+        cur_lum = 0.299 * s_f[:, :, 0] + 0.587 * s_f[:, :, 1] + 0.114 * s_f[:, :, 2]
+        lip_med_lum = float(np.median(cur_lum[lip_valid]))
+        hi_cap = lip_med_lum * 1.05
+        hi_tgt = lip_med_lum * 1.02
+        hi_mask = (lips_mask > 0.20) & (cur_lum > hi_cap)
+        if hi_mask.any():
+            gain_lip = np.where(hi_mask, hi_tgt / np.maximum(1e-4, cur_lum), 1.0)
+            bl_lip = np.clip(lips_mask, 0.0, 1.0)
+            s_f = np.clip(s_f * ((1.0 - bl_lip) + gain_lip * bl_lip)[:, :, None], 0.0, 1.0)
     # Soft bilateral denoise on lips region inside joined bake keeps lip contour crisp & blotch-free
-    lip_soft_u8 = cv2.bilateralFilter(np.clip(s_f * 255.0 + 0.5, 0, 255).astype(np.uint8), d=7, sigmaColor=18, sigmaSpace=9).astype(np.float32) / 255.0
-    lm_w = (lips_mask * 0.72)[:, :, None]
+    lip_soft_u8 = cv2.bilateralFilter(np.clip(s_f * 255.0 + 0.5, 0, 255).astype(np.uint8), d=11, sigmaColor=28, sigmaSpace=14).astype(np.float32) / 255.0
+    lm_w = (lips_mask * 0.85)[:, :, None]
     out_alb_f = s_f * (1.0 - lm_w) + lip_soft_u8 * lm_w
     # Keep BOTH face mouth oval and bottom-right lip strip fully opaque from the joined bake
     final_alpha = np.clip(np.maximum(s_alpha, lips_mask), 0.0, 1.0)
@@ -411,7 +430,7 @@ def process_hero(hero_key: str, work_dir: Path, res: int = 2048) -> Dict:
     nrm_src = s_nrm_c
     # Soften extreme normal spikes inside lips, ears, movable eyelids & smile corners
     neutral = np.array([128.0, 128.0, 255.0], dtype=np.float32)[None, None, :]
-    nrm_src = nrm_src * (1.0 - 0.35 * lm_w) + neutral * (0.35 * lm_w)
+    nrm_src = nrm_src * (1.0 - 0.78 * lm_w) + neutral * (0.78 * lm_w)
     nrm_src = nrm_src * (1.0 - 0.55 * ear_mask[:, :, None]) + neutral * (0.55 * ear_mask[:, :, None])
     nrm_src = nrm_src * (1.0 - 0.82 * eb_w) + neutral * (0.82 * eb_w)
     nrm_src = nrm_src * (1.0 - 0.55 * mouth_corner_mask[:, :, None]) + neutral * (0.55 * mouth_corner_mask[:, :, None])

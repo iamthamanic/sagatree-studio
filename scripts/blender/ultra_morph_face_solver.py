@@ -673,14 +673,32 @@ def run_stage3_nricp(
                 if nbs:
                     nxt[lv] = 0.55 * delta_sub[lv] + 0.45 * delta_sub[nbs].mean(axis=0)
             delta_sub = nxt
-        jaw_mask = (sub_verts[:, 1] <= lip_seam_y - 0.034) & (sub_verts[:, 1] >= head_bone[1] - 0.075)
+        jaw_mask = (
+            (np.abs(sub_verts[:, 0]) >= 0.034)
+            & (sub_verts[:, 1] <= lip_seam_y - 0.015)
+            & (sub_verts[:, 1] >= head_bone[1] - 0.076)
+            & (sub_verts[:, 2] >= eye_z - 0.095)
+        )
         jaw_idx = np.where(jaw_mask)[0]
-        for _ in range(4):
+        for _ in range(10):
             nxt = delta_sub.copy()
             for lv in jaw_idx.tolist():
                 nbs = adj[lv]
                 if nbs:
-                    nxt[lv] = 0.55 * delta_sub[lv] + 0.45 * delta_sub[nbs].mean(axis=0)
+                    nxt[lv] = 0.50 * delta_sub[lv] + 0.50 * delta_sub[nbs].mean(axis=0)
+            delta_sub = nxt
+        ear_smooth_mask = (
+            (np.abs(sub_verts[:, 0]) > 0.064)
+            & (sub_verts[:, 1] >= eye_y - 0.045)
+            & (sub_verts[:, 1] <= eye_y + 0.068)
+        )
+        ear_s_idx = np.where(ear_smooth_mask)[0]
+        for _ in range(5):
+            nxt = delta_sub.copy()
+            for lv in ear_s_idx.tolist():
+                nbs = adj[lv]
+                if nbs:
+                    nxt[lv] = 0.60 * delta_sub[lv] + 0.40 * delta_sub[nbs].mean(axis=0)
             delta_sub = nxt
         lo_lip_cap = (
             (np.abs(sub_verts[:, 0]) <= 0.036)
