@@ -318,8 +318,8 @@
       "variant": "masculine",
       "label": "Stulpenhandschuhe (Oren)",
       "path": "/assets/avatars/showcase/wearables/modular/gloves/oren-gloves/masculine.glb",
-      "bytes": 3113820,
-      "verts": 18241,
+      "bytes": 3113968,
+      "verts": 18316,
       "shapeKeys": 36,
       "hideRegions": [
         "hands"
@@ -364,8 +364,8 @@
       "variant": "feminine",
       "label": "Salzwege-Mantel (Mira)",
       "path": "/assets/avatars/showcase/wearables/modular/outerwear/mira-petrol-coat/feminine.glb",
-      "bytes": 4598320,
-      "verts": 15460,
+      "bytes": 4608824,
+      "verts": 15470,
       "shapeKeys": 73,
       "hideRegions": [
         "arms"
@@ -523,6 +523,6 @@
   ],
   "license": "Meshy-Generated-Commercial",
   "count": 23,
-  "totalBytes": 81402512,
+  "totalBytes": 81413164,
   "compression": "EXT_meshopt_compression"
 }

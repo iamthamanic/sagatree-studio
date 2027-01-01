@@ -114,7 +114,7 @@ try {
       contents: `
         export * from './src/infrastructure/solavis-engine/index.ts';
         export { AvatarClothPhysicsRuntime } from './src/infrastructure/character/avatar/avatar-cloth-physics-runtime.ts';
-        export { AvatarIdlePoseRuntime } from './src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts';
+        export { AvatarIdlePoseRuntime, ANATOMICAL_GRIP_JOINTS } from './src/infrastructure/character/avatar/avatar-idle-pose-runtime.ts';
         export { RIGID_EQUIPMENT_TRANSFORMS, projectInventoryToRigidVisuals } from './src/domains/character/avatar/inventory-avatar-bridge.ts';
         export { createEmptyInventory } from './src/domains/character/inventory-v2/index.ts';
       `,
@@ -257,7 +257,9 @@ try {
     'utf8',
   );
   assert.match(idlePoseSrc, /THUMB_SEGMENTS\s*=\s*\['Metacarpal',\s*'Proximal',\s*'Distal'\]/, 'ThumbMetacarpal must be bound for 30/30 finger grip');
-  assert.match(idlePoseSrc, /localCurlAxis/, 'finger curl must use geometry-derived localCurlAxis');
+  assert.match(idlePoseSrc, /localFlexAxis/, 'finger grip must use geometry-derived localFlexAxis');
+  assert.match(idlePoseSrc, /localAbductAxis/, 'finger grip must use geometry-derived localAbductAxis');
+  assert.match(idlePoseSrc, /localTwistAxis/, 'finger grip must use geometry-derived localTwistAxis');
   const satInv = mod.createEmptyInventory();
   satInv.instances.s1 = { instanceId: 's1', definitionId: 'hero.container.selino-satchel', quantity: 1 };
   satInv.equipment = { back: 's1' };
@@ -582,8 +584,107 @@ try {
     poseT.dispose?.();
   }
 
-  // offHand mirror produces exact det=+1 left-hand rotation preserving shaft (+Y) & edge (+X) across all 3 weapons
+  // 15-bone anatomical grip invariants: 15 joints, 3-DOF ThumbMetacarpal CMC, staggered Index->Little curl,
+  // plus runtime behavioral verification of left/right twist mirroring, gripRadiusM tightening & Mira 2c hide-mask.
   {
+    const joints = mod.ANATOMICAL_GRIP_JOINTS;
+    assert.equal(Object.keys(joints).length, 15, 'ANATOMICAL_GRIP_JOINTS must define exactly 15 finger joints');
+    const [cmcF, cmcA, cmcT] = joints.ThumbMetacarpal;
+    assert.ok(Math.abs(cmcF) > 0.2 && Math.abs(cmcA) > 0.3 && Math.abs(cmcT) > 0.2, 'ThumbMetacarpal must carry 3-DOF CMC saddle opposition');
+    assert.ok(
+      joints.IndexProximal[0] < joints.MiddleProximal[0] &&
+        joints.MiddleProximal[0] < joints.RingProximal[0] &&
+        joints.RingProximal[0] < joints.LittleProximal[0],
+      'Proximal flexion must stagger progressively from Index to Little',
+    );
+    assert.ok(
+      joints.IndexIntermediate[0] < joints.MiddleIntermediate[0] &&
+        joints.MiddleIntermediate[0] < joints.RingIntermediate[0] &&
+        joints.RingIntermediate[0] < joints.LittleIntermediate[0],
+      'Intermediate flexion must stagger progressively from Index to Little',
+    );
+    assert.ok(
+      joints.IndexDistal[0] < joints.MiddleDistal[0] &&
+        joints.MiddleDistal[0] < joints.RingDistal[0] &&
+        joints.RingDistal[0] < joints.LittleDistal[0],
+      'Distal flexion must stagger progressively from Index to Little',
+    );
+
+    const buildGripRig = () => {
+      const rigRoot = new THREE.Group();
+      const rawByName = {};
+      const mk = (name, parent, pos) => {
+        const n = new THREE.Object3D();
+        n.name = name;
+        n.position.set(...pos);
+        parent.add(n);
+        rawByName[name] = n;
+        return n;
+      };
+      const hips = mk('hips', rigRoot, [0, 1.0, 0]);
+      for (const side of ['left', 'right']) {
+        const sx = side === 'left' ? 1 : -1;
+        const hand = mk(`${side}Hand`, hips, [sx * 0.65, 0.45, 0]);
+        const th0 = mk(`${side}ThumbMetacarpal`, hand, [sx * 0.02, -0.01, 0.03]);
+        const th1 = mk(`${side}ThumbProximal`, th0, [sx * 0.03, -0.01, 0.02]);
+        mk(`${side}ThumbDistal`, th1, [sx * 0.025, -0.005, 0.015]);
+        for (const [f, zOff] of [['Index', 0.028], ['Middle', 0.008], ['Ring', -0.012], ['Little', -0.03]]) {
+          const p = mk(`${side}${f}Proximal`, hand, [sx * 0.08, 0, zOff]);
+          const m = mk(`${side}${f}Intermediate`, p, [sx * 0.04, 0, 0]);
+          mk(`${side}${f}Distal`, m, [sx * 0.028, 0, 0]);
+        }
+      }
+      rigRoot.updateWorldMatrix(true, true);
+      return { rigRoot, rawByName };
+    };
+    const gRig = buildGripRig();
+    const gVrm = { humanoid: { getRawBoneNode: (n) => gRig.rawByName[n] ?? null, getNormalizedBoneNode: () => null } };
+    const gPose = new mod.AvatarIdlePoseRuntime();
+    gPose.bind(gRig.rigRoot, gVrm, undefined);
+    assert.equal(gPose.getBoundFingerBoneCount(), 30, 'expected all 30 finger bones bound on synthetic grip rig');
+    gPose.setHeldWeapons({ mainHand: { held: true, gripRadiusM: 0.012 }, offHand: { held: true, gripRadiusM: 0.012 } });
+    const qThinR = gRig.rawByName.rightThumbMetacarpal.quaternion.clone();
+    const qThinL = gRig.rawByName.leftThumbMetacarpal.quaternion.clone();
+    const qThinIdxR = gRig.rawByName.rightIndexProximal.quaternion.clone();
+    // Verify 3-DOF CMC twist/opposition produces mirrored X rotation parity between right & left hands.
+    const rMatCmc = new THREE.Matrix4().makeRotationFromQuaternion(qThinR);
+    const lMatCmc = new THREE.Matrix4().makeRotationFromQuaternion(qThinL);
+    const mirrorD = new THREE.Matrix4().makeScale(-1, 1, 1);
+    const expectedL = mirrorD.clone().multiply(rMatCmc).multiply(mirrorD);
+    let cmcDiff = 0;
+    for (let i = 0; i < 16; i += 1) cmcDiff = Math.max(cmcDiff, Math.abs(lMatCmc.elements[i] - expectedL.elements[i]));
+    assert.ok(cmcDiff < 1e-4, `left/right ThumbMetacarpal CMC twist mirror mismatch (${cmcDiff.toFixed(6)})`);
+    assert.ok(Math.abs(qThinR.angleTo(new THREE.Quaternion())) > 0.8, 'ThumbMetacarpal CMC must apply substantial 3-DOF rotation');
+
+    gPose.setHeldWeapons({ mainHand: { held: true, gripRadiusM: 0.024 }, offHand: { held: true, gripRadiusM: 0.024 } });
+    const qThickR = gRig.rawByName.rightThumbMetacarpal.quaternion.clone();
+    const qThickIdxR = gRig.rawByName.rightIndexProximal.quaternion.clone();
+    const idQ = new THREE.Quaternion();
+    assert.ok(qThinIdxR.angleTo(idQ) > qThickIdxR.angleTo(idQ) + 0.08, 'thin gripRadiusM must flex Index tighter than thick shaft');
+    assert.ok(qThinR.angleTo(idQ) > qThickR.angleTo(idQ) + 0.05, 'thin gripRadiusM must apply tighter thumb CMC opposition than thick shaft');
+    gPose.dispose?.();
+
+    // Mira 2c open-front V-chest hide-mask regression check (no jagged keyhole force-hide).
+    const { json: miraCoatJson } = decodeGlb('public/assets/avatars/wearables/modular/outerwear/mira-petrol-coat/feminine.glb', false);
+    const miraMask = miraCoatJson.asset?.extras?.sagatree?.bodyHideMask;
+    assert.ok(miraMask?.bitsetBase64 && miraMask.vertexCount === 13872, 'mira-petrol-coat must carry 13872-vert bodyHideMask');
+    const maskBuf = Buffer.from(miraMask.bitsetBase64, 'base64');
+    let hiddenBits = 0;
+    for (const byte of maskBuf) {
+      let b = byte;
+      while (b) { hiddenBits += b & 1; b >>= 1; }
+    }
+    assert.ok(hiddenBits > 1000 && hiddenBits < 1600, `mira-petrol-coat hidden verts out of expected open-front range: ${hiddenBits}`);
+    const fitSrc = fs.readFileSync(path.join(root, 'scripts/blender/fit_modular_garment.py'), 'utf8');
+    assert.match(fitSrc, /min\(0\.125,\s*abs\(ua_l\.x\)\s*\*\s*0\.72\)/, 'in_open_v_chest must be capped at min(0.125, 0.72 * |ua_l.x|)');
+    assert.doesNotMatch(fitSrc, /def strip_front_chest_plug\(/, 'dead strip_front_chest_plug helper must be removed');
+    assert.match(fitSrc, /def load_anatomical_grip_joints\(/, 'fit_modular_garment.py must parse ANATOMICAL_GRIP_JOINTS from TS source');
+  }
+
+  // offHand mirror produces exact det=+1 left-hand rotation matching Master VRM raw bone frame (D = diag(-1, 1, 1)):
+  // R_left_local = diag(-1,1,1) * R_right_local * diag(-1,1,1), verified against exact Euler (rx, -ry, -rz).
+  {
+    const D = new THREE.Matrix4().makeScale(-1, 1, 1);
     for (const defId of ['hero.weapon.mira-dagger', 'hero.weapon.oren-shortsword', 'hero.weapon.brenna-runehammer']) {
       const dualInv = mod.createEmptyInventory();
       dualInv.instances.w1 = { instanceId: 'w1', definitionId: defId, quantity: 1 };
@@ -594,18 +695,34 @@ try {
       const oh = dualVis.find((v) => v.primarySlot === 'offHand');
       assert.ok(mh && oh);
       assert.equal(oh.transform.position[0], -mh.transform.position[0]);
+      assert.equal(oh.transform.position[1], mh.transform.position[1]);
+      assert.equal(oh.transform.position[2], mh.transform.position[2]);
       const rMat = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...mh.transform.rotationEuler, 'XYZ'));
       const lMat = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...oh.transform.rotationEuler, 'XYZ'));
-      const rx = new THREE.Vector3(), ry = new THREE.Vector3(), rz = new THREE.Vector3();
-      const lx = new THREE.Vector3(), ly = new THREE.Vector3(), lz = new THREE.Vector3();
-      rMat.extractBasis(rx, ry, rz);
-      lMat.extractBasis(lx, ly, lz);
-      assert.ok(Math.abs(lx.x + rx.x) < 1e-3 && Math.abs(lx.y - rx.y) < 1e-3 && Math.abs(lx.z - rx.z) < 1e-3, `${defId} offHand +X edge must mirror across X`);
-      assert.ok(Math.abs(ly.x + ry.x) < 1e-3 && Math.abs(ly.y - ry.y) < 1e-3 && Math.abs(ly.z - ry.z) < 1e-3, `${defId} offHand +Y shaft must mirror across X`);
+      const expectedL = D.clone().multiply(rMat).multiply(D);
+      for (let i = 0; i < 16; i += 1) {
+        assert.ok(Math.abs(lMat.elements[i] - expectedL.elements[i]) < 1e-4, `${defId} offHand mirror mismatch at element ${i}`);
+      }
       assert.ok(Math.abs(lMat.determinant() - 1) < 1e-4);
+      const shaft = new THREE.Vector3(0, 1, 0).applyMatrix4(rMat);
+      assert.ok(
+        shaft.x > 0.55 && shaft.y > 0.35 && shaft.z > 0.45,
+        `${defId} intrinsic XYZ shaft axis off diagonal palm (${shaft.x.toFixed(3)}, ${shaft.y.toFixed(3)}, ${shaft.z.toFixed(3)})`,
+      );
     }
+    const verifySrc = fs.readFileSync(path.join(root, 'scripts/blender/verify_cc13_geometry_gates.py'), 'utf8');
+    assert.match(
+      verifySrc,
+      /Matrix\.Rotation\(rx,\s*4,\s*"X"\)\s*@\s*Matrix\.Rotation\(ry,\s*4,\s*"Y"\)\s*@\s*Matrix\.Rotation\(rz,\s*4,\s*"Z"\)/,
+      'compute_weapon_matrix must compose Three.js intrinsic XYZ as Rx @ Ry @ Rz',
+    );
+    assert.doesNotMatch(
+      verifySrc,
+      /Euler\(\(rx,\s*ry,\s*rz\),\s*"XYZ"\)/,
+      'compute_weapon_matrix must not use Blender extrinsic Euler("XYZ")',
+    );
   }
-  console.log('✓ 8) CC-13 hotfix regressions verified (3/4 sleeve LowerArm, tapered boots, raw-hand A/T-pose grip, offHand mirror)');
+  console.log('✓ 8) CC-13 hotfix regressions verified (3/4 sleeve LowerArm, tapered boots, 15-bone CMC grip, exact offHand mirror)');
 
   // 9. Gate 6: Real-GLB XPBD cloth morph-sync (<= 0.1 mm), hide-mask cache invalidation & real-GLB perf benchmark
   {

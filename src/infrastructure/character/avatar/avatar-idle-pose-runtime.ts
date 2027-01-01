@@ -130,15 +130,46 @@ const FINGER_NAMES = ['Thumb', 'Index', 'Middle', 'Ring', 'Little'] as const;
 const THUMB_SEGMENTS = ['Metacarpal', 'Proximal', 'Distal'] as const;
 const OTHER_SEGMENTS = ['Proximal', 'Intermediate', 'Distal'] as const;
 type FingerName = (typeof FINGER_NAMES)[number];
-type FingerSeg = 'Metacarpal' | 'Proximal' | 'Intermediate' | 'Distal';
+type ThumbSeg = (typeof THUMB_SEGMENTS)[number];
+type OtherSeg = (typeof OTHER_SEGMENTS)[number];
+type NonThumbFinger = Exclude<FingerName, 'Thumb'>;
+type FingerSeg = ThumbSeg | OtherSeg;
+export type AnatomicalGripJointKey = `Thumb${ThumbSeg}` | `${NonThumbFinger}${OtherSeg}`;
+type JointTuple = readonly [number, number, number];
+
+/**
+ * Calibrated 15-bone anatomical weapon grip `(flex, abduct, twist)` in radians,
+ * solved against `right-hand-dagger-grip-meshy75.glb` (68.12° diagonal palm axis,
+ * staggered Index→Little curl, ThumbMetacarpal CMC saddle opposition over IndexIntermediate).
+ */
+export const ANATOMICAL_GRIP_JOINTS: Readonly<Record<AnatomicalGripJointKey, JointTuple>> = {
+  ThumbMetacarpal: [-0.55, 0.75, -0.5],
+  ThumbProximal: [0.82, 0.0, 0.0],
+  ThumbDistal: [0.76, 0.0, 0.0],
+  IndexProximal: [1.02, -0.06, 0.0],
+  IndexIntermediate: [1.16, 0.0, 0.0],
+  IndexDistal: [0.68, 0.0, 0.0],
+  MiddleProximal: [1.12, -0.02, 0.0],
+  MiddleIntermediate: [1.22, 0.0, 0.0],
+  MiddleDistal: [0.72, 0.0, 0.0],
+  RingProximal: [1.2, 0.03, 0.0],
+  RingIntermediate: [1.26, 0.0, 0.0],
+  RingDistal: [0.76, 0.0, 0.0],
+  LittleProximal: [1.28, 0.06, 0.0],
+  LittleIntermediate: [1.32, 0.0, 0.0],
+  LittleDistal: [0.8, 0.0, 0.0],
+};
 
 interface FingerBoneEntry {
   node: THREE.Object3D;
   restQuat: THREE.Quaternion;
-  localCurlAxis: THREE.Vector3;
+  localFlexAxis: THREE.Vector3;
+  localAbductAxis: THREE.Vector3;
+  localTwistAxis: THREE.Vector3;
   side: 'left' | 'right';
   finger: FingerName;
   seg: FingerSeg;
+  jointKey: AnatomicalGripJointKey;
 }
 
 function getSegmentsForFinger(finger: FingerName): readonly FingerSeg[] {
@@ -221,6 +252,8 @@ export class AvatarIdlePoseRuntime {
   private forceEyesClosed = false;
   private readonly tmpEuler = new THREE.Euler(0, 0, 0, 'YXZ');
   private readonly tmpQuat = new THREE.Quaternion();
+  private readonly tmpQuatAbd = new THREE.Quaternion();
+  private readonly tmpQuatTw = new THREE.Quaternion();
   private readonly identity = new THREE.Quaternion();
   private readonly targetPoseQuat = new THREE.Quaternion();
 
@@ -244,18 +277,19 @@ export class AvatarIdlePoseRuntime {
     this.fingerBones.length = 0;
     const pHand = new THREE.Vector3();
     const pIndex = new THREE.Vector3();
-    const pIdxMid = new THREE.Vector3();
     const pMid = new THREE.Vector3();
     const pLittle = new THREE.Vector3();
     const handFwd = new THREE.Vector3();
     const radToUln = new THREE.Vector3();
+    const radOrtho = new THREE.Vector3();
     const palmInward = new THREE.Vector3();
     const pCur = new THREE.Vector3();
     const pPrev = new THREE.Vector3();
     const pNext = new THREE.Vector3();
     const boneDir = new THREE.Vector3();
-    const targetDir = new THREE.Vector3();
-    const curlAxisWorld = new THREE.Vector3();
+    const flexWorld = new THREE.Vector3();
+    const abductWorld = new THREE.Vector3();
+    const abductCross = new THREE.Vector3();
     const boneWorldQuat = new THREE.Quaternion();
     const poseWorldQuat = new THREE.Quaternion();
 
@@ -264,7 +298,6 @@ export class AvatarIdlePoseRuntime {
       // compute the palm frame from the RAW hand bone — never mix normalized T-pose with raw A-pose.
       const handNode = findBoneNode(root, vrm, rigAnalysis, `${side}Hand` as SagaTreeHumanoidBoneId, true);
       const idxNode = findBoneNode(root, vrm, rigAnalysis, `${side}IndexProximal` as SagaTreeHumanoidBoneId, true);
-      const idxMidNode = findBoneNode(root, vrm, rigAnalysis, `${side}IndexIntermediate` as SagaTreeHumanoidBoneId, true);
       const midNode = findBoneNode(root, vrm, rigAnalysis, `${side}MiddleProximal` as SagaTreeHumanoidBoneId, true);
       const litNode = findBoneNode(root, vrm, rigAnalysis, `${side}LittleProximal` as SagaTreeHumanoidBoneId, true);
 
@@ -282,21 +315,19 @@ export class AvatarIdlePoseRuntime {
         radToUln.subVectors(pLittle, pIndex);
         if (radToUln.lengthSq() > 1e-8) radToUln.normalize();
         else radToUln.set(0, 0, -1);
+        radOrtho.copy(radToUln).addScaledVector(handFwd, -radToUln.dot(handFwd));
+        if (radOrtho.lengthSq() > 1e-8) radOrtho.normalize();
+        else radOrtho.copy(radToUln);
         // Right-hand rule per side gives the anatomical palmar normal independent of world pose.
-        if (side === 'right') palmInward.crossVectors(handFwd, radToUln);
-        else palmInward.crossVectors(radToUln, handFwd);
-        if (palmInward.lengthSq() > 1e-8) {
-          palmInward.normalize();
-        } else {
-          palmInward.set(inwardSign, 0, 0);
-        }
+        if (side === 'right') palmInward.crossVectors(handFwd, radOrtho);
+        else palmInward.crossVectors(radOrtho, handFwd);
+        if (palmInward.lengthSq() > 1e-8) palmInward.normalize();
+        else palmInward.set(inwardSign, 0, 0);
       } else {
         handFwd.set(0, -1, 0);
-        radToUln.set(0, 0, -1);
+        radOrtho.set(0, 0, -1);
         palmInward.set(inwardSign, 0, 0);
       }
-
-      const hasIdxMid = getBoneWorldPos(idxMidNode, pIdxMid);
 
       for (const finger of FINGER_NAMES) {
         const segs = getSegmentsForFinger(finger);
@@ -325,56 +356,50 @@ export class AvatarIdlePoseRuntime {
           if (boneDir.lengthSq() > 1e-8) boneDir.normalize();
           else boneDir.copy(handFwd);
 
-          if (finger === 'Thumb') {
-            // Aim thumb across the front of the curled index finger so it closes outside the grip.
-            if (hasIdxMid || hasFrame) {
-              const anchor = hasIdxMid ? pIdxMid : pMid;
-              targetDir
-                .copy(anchor)
-                .addScaledVector(palmInward, 0.024)
-                .addScaledVector(handFwd, 0.012)
-                .sub(pCur);
-            } else {
-              targetDir.copy(palmInward);
-            }
+          // Orthonormal anatomical triad (flex into palm, abduct radial->ulnar, twist along bone).
+          flexWorld.crossVectors(boneDir, palmInward);
+          if (flexWorld.lengthSq() > 1e-8) {
+            flexWorld.normalize();
           } else {
-            targetDir.copy(palmInward);
+            flexWorld.copy(radOrtho).multiplyScalar(-inwardSign);
+            if (flexWorld.lengthSq() > 1e-8) flexWorld.normalize();
+            else flexWorld.set(0, 1, 0);
           }
-          if (targetDir.lengthSq() > 1e-8) targetDir.normalize();
-          else targetDir.copy(palmInward);
+          abductWorld.copy(palmInward).addScaledVector(boneDir, -palmInward.dot(boneDir));
+          if (abductWorld.lengthSq() > 1e-8) {
+            abductWorld.normalize();
+          } else {
+            abductWorld.crossVectors(boneDir, flexWorld);
+            if (abductWorld.lengthSq() > 1e-8) abductWorld.normalize();
+            else abductWorld.copy(palmInward);
+          }
+          abductCross.crossVectors(abductWorld, boneDir);
+          if (abductCross.dot(radOrtho) < 0) abductWorld.negate();
 
-          curlAxisWorld.crossVectors(boneDir, targetDir);
-          if (curlAxisWorld.lengthSq() > 1e-8) {
-            curlAxisWorld.normalize();
-          } else if (finger === 'Thumb') {
-            curlAxisWorld.copy(handFwd).multiplyScalar(-inwardSign);
-            if (curlAxisWorld.lengthSq() > 1e-8) curlAxisWorld.normalize();
-            else curlAxisWorld.set(0, 1, 0);
-          } else {
-            curlAxisWorld.crossVectors(handFwd, palmInward);
-            if (curlAxisWorld.lengthSq() > 1e-8) curlAxisWorld.normalize();
-            else curlAxisWorld.copy(radToUln).multiplyScalar(-inwardSign);
-          }
           // Pose normalized finger bone when mapped so vrm.update(delta) preserves the grip
           // on fully mapped VRMs (e.g. VRoid); fall back to raw bone on unmapped Master VRMs.
           const boneId = `${side}${finger}${seg}` as SagaTreeHumanoidBoneId;
           const poseNode = findBoneNode(root, vrm, rigAnalysis, boneId, false) ?? node;
-          let localCurlAxis: THREE.Vector3;
+          let invQuat: THREE.Quaternion;
           if (poseNode !== node) {
             poseNode.updateWorldMatrix(true, false);
             poseNode.getWorldQuaternion(poseWorldQuat);
-            localCurlAxis = curlAxisWorld.clone().applyQuaternion(poseWorldQuat.invert()).normalize();
+            invQuat = poseWorldQuat.invert();
           } else {
-            localCurlAxis = curlAxisWorld.clone().applyQuaternion(boneWorldQuat.clone().invert()).normalize();
+            invQuat = boneWorldQuat.clone().invert();
           }
 
+          const jointKey = `${finger}${seg}` as AnatomicalGripJointKey;
           this.fingerBones.push({
             node: poseNode,
             restQuat: poseNode.quaternion.clone(),
-            localCurlAxis,
+            localFlexAxis: flexWorld.clone().applyQuaternion(invQuat).normalize(),
+            localAbductAxis: abductWorld.clone().applyQuaternion(invQuat).normalize(),
+            localTwistAxis: boneDir.clone().applyQuaternion(invQuat).normalize(),
             side,
             finger,
             seg,
+            jointKey,
           });
         }
       }
@@ -433,21 +458,21 @@ export class AvatarIdlePoseRuntime {
         fb.node.quaternion.copy(fb.restQuat);
         continue;
       }
-      // Calibrate anatomical flexion inversely to handle radius so fingers close cleanly without overlapping.
+      // Calibrate flexion inversely to handle radius; ease thumb CMC abduction identically.
       const radiusM = Math.max(0.011, Math.min(0.026, hand.gripRadiusM ?? 0.016));
-      const tightness = Math.max(0.80, Math.min(1.04, 1.0 - (radiusM - 0.016) * 12));
-      let curlAngle: number;
-      if (fb.finger === 'Thumb') {
-        const base = fb.seg === 'Metacarpal' ? 0.38 : fb.seg === 'Proximal' ? 0.44 : 0.36;
-        curlAngle = base * tightness;
-      } else {
-        const fScale =
-          fb.finger === 'Little' ? 1.06 : fb.finger === 'Ring' ? 1.02 : fb.finger === 'Middle' ? 1.0 : 1.02;
-        const segCurl = fb.seg === 'Proximal' ? 0.96 : fb.seg === 'Intermediate' ? 1.04 : 0.56;
-        curlAngle = segCurl * tightness * fScale;
-      }
-      this.tmpQuat.setFromAxisAngle(fb.localCurlAxis, curlAngle);
-      fb.node.quaternion.copy(fb.restQuat).multiply(this.tmpQuat);
+      const tightness = Math.max(0.8, Math.min(1.04, 1.0 - (radiusM - 0.016) * 12));
+      const [flex, abduct, twist] = ANATOMICAL_GRIP_JOINTS[fb.jointKey];
+      const abdScale = fb.finger === 'Thumb' ? tightness : 1.0;
+      const twSigned = fb.side === 'left' ? -twist : twist;
+      // Local order matches solver & verifier: q_abd * q_tw * q_flex.
+      this.tmpQuat.setFromAxisAngle(fb.localFlexAxis, flex * tightness);
+      this.tmpQuatTw.setFromAxisAngle(fb.localTwistAxis, twSigned);
+      this.tmpQuatAbd.setFromAxisAngle(fb.localAbductAxis, abduct * abdScale);
+      fb.node.quaternion
+        .copy(fb.restQuat)
+        .multiply(this.tmpQuatAbd)
+        .multiply(this.tmpQuatTw)
+        .multiply(this.tmpQuat);
     }
   }
 

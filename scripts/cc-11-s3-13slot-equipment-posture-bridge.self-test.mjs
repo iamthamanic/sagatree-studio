@@ -161,9 +161,12 @@ try {
   const offSw = dualVis.find((v) => v.primarySlot === 'offHand');
   const wrapRad = (rad) => Math.atan2(Math.sin(rad), Math.cos(rad));
   assert.equal(offSw.transform.position[0], -mainSw.transform.position[0]);
-  assert.ok(Math.abs(offSw.transform.rotationEuler[0] - wrapRad(mainSw.transform.rotationEuler[0] - Math.PI)) < 1e-6);
-  assert.ok(Math.abs(offSw.transform.rotationEuler[1] - mainSw.transform.rotationEuler[1]) < 1e-6);
-  assert.ok(Math.abs(offSw.transform.rotationEuler[2] - wrapRad(mainSw.transform.rotationEuler[2] + Math.PI)) < 1e-6);
+  assert.equal(offSw.transform.position[1], mainSw.transform.position[1]);
+  assert.equal(offSw.transform.position[2], mainSw.transform.position[2]);
+  assert.deepEqual(offSw.transform.scale, mainSw.transform.scale);
+  assert.ok(Math.abs(offSw.transform.rotationEuler[0] - wrapRad(mainSw.transform.rotationEuler[0])) < 1e-6);
+  assert.ok(Math.abs(offSw.transform.rotationEuler[1] - wrapRad(-mainSw.transform.rotationEuler[1])) < 1e-6);
+  assert.ok(Math.abs(offSw.transform.rotationEuler[2] - wrapRad(-mainSw.transform.rotationEuler[2])) < 1e-6);
   assert.equal(
     m.resolveInventoryArmorOutfitId({ id: 'hero.clothing.mira-petrol-coat', name: 'Salzwege-Mantel (Mira)', category: 'clothing' }),
     null,
