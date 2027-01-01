@@ -384,7 +384,27 @@ def load_master_hero(hero_key: str, payload: dict, extra_arkit: Optional[dict] =
             o.data.materials.clear(); o.data.materials.append(mat_lips)
         elif "eyelash" in mname:
             apply_morphs_and_residual(o, meta["species"], face_dict, comp.get("eyelashes", []), extra_arkit)
-            o.data.materials.clear(); o.data.materials.append(mat_lash)
+            # Keep Master VRM's embedded alpha-strand Eyelashes material (alphaMode: MASK) & tint Base Color
+            emb_mat = o.data.materials[0] if o.data.materials else None
+            if emb_mat and emb_mat.use_nodes:
+                nt = emb_mat.node_tree
+                bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+                if bsdf and bsdf.inputs["Base Color"].links:
+                    src_sock = bsdf.inputs["Base Color"].links[0].from_socket
+                    mix = nt.nodes.new("ShaderNodeMix")
+                    mix.data_type = "RGBA"
+                    mix.blend_type = "MULTIPLY"
+                    mix.inputs[0].default_value = 0.65
+                    mix.inputs[7].default_value = hex_to_rgba(meta["lash_hex"])
+                    nt.links.new(src_sock, mix.inputs[6])
+                    nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+                    bsdf.inputs["Roughness"].default_value = 0.72
+                if hasattr(emb_mat, "blend_method"):
+                    emb_mat.blend_method = "CLIP"
+                if hasattr(emb_mat, "alpha_threshold"):
+                    emb_mat.alpha_threshold = 0.35
+            else:
+                o.data.materials.clear(); o.data.materials.append(mat_lash)
         elif "teeth" in mname:
             apply_morphs_and_residual(o, meta["species"], face_dict, comp.get("teeth", []), extra_arkit)
             o.data.materials.clear(); o.data.materials.append(mat_teeth)

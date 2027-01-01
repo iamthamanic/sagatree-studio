@@ -50,7 +50,7 @@ HERO_META = {
         "de_thresh": 14.0,
         "l_drop": 7.0,
         "keep_above_eye_offset": 0.032,
-        "min_y_below_chin": 0.038,
+        "min_y_below_chin": 0.068,
         "cloth_sim": None,
         "showcase_max_tris": 11500,
         "lite_max_tris": 6800,
@@ -217,11 +217,13 @@ def _separate_hair_from_bust(
     # Protect ears (wide elf ears on Mira, orc ears on Selino, round ears on Oren/Brenna)
     d_skin_e = np.linalg.norm(p_lab - skin_lab[None, :], axis=1)
     l_drop = skin_lab[0] - p_lab[:, 0]
+    ear_y_start = eye_y_bl + (0.048 if meta["slug"] == "mira-hair" else 0.058)
+    ear_x_min = 0.068 if meta["slug"] == "mira-hair" else 0.064
     in_ear_box = (
-        (np.abs(cx) > 0.054)
+        (np.abs(cx) > ear_x_min)
         & (cz >= eye_z_bl - 0.044)
         & (cz <= eye_z_bl + 0.066)
-        & (cy >= eye_y_bl + 0.012)
+        & (cy >= ear_y_start)
         & (cy <= eye_y_bl + 0.145)
         & (d_skin_e < 26.0)
     )
@@ -231,25 +233,34 @@ def _separate_hair_from_bust(
     # Hair color rule: strongly distinct from skin AND darker OR vivid copper-red (Mira!)
     is_copper_hair = (p_lab[:, 1] > skin_lab[1] + 9.0) & (p_lab[:, 0] < skin_lab[0] - 4.0)
     is_hair_col = ((d_skin_e > meta["de_thresh"]) & (l_drop > meta["l_drop"])) | is_copper_hair
-    # Include full buzzed/undercut sides & back scalp smoothly (Oren/Selino)
+    extra_exclude = np.zeros(n_polys, dtype=bool)
     if meta["slug"] == "oren-hair":
+        # Strictly color-gated undercut fade; exclude jaw, earlobes & neck completely!
         is_hair_col = (
-            is_hair_col
-            | ((cy > eye_y_bl + 0.048) & (cz > chin_z_bl + 0.044))
-            | ((cz > fhead_z_bl + 0.004) & (d_skin_e > 9.0))
+            ((d_skin_e > 14.0) & (l_drop > 7.5))
+            | ((cz > eye_z_bl - 0.008) & (cy > eye_y_bl + 0.055) & (d_skin_e > 10.5) & (l_drop > 5.0))
+            | ((cz > fhead_z_bl + 0.004) & (d_skin_e > 9.5) & (l_drop > 4.5))
         )
-    if meta["slug"] == "selino-hair":
-        is_hair_col = (
-            ((d_skin_e > 12.0) & (l_drop > 6.0) & (cz > eye_z_bl + 0.010))
-            | ((cz > fhead_z_bl + 0.014) & (cy > eye_y_bl + 0.035))
+        extra_exclude = (cz < eye_z_bl - 0.020) & (cy < eye_y_bl + 0.125)
+    elif meta["slug"] == "mira-hair":
+        # Strict geometric protruding elf-ear pinna exclusion (hair flows right up to ear base!)
+        extra_exclude = (
+            (np.abs(cx) > 0.082)
+            & (cz >= eye_z_bl - 0.032)
+            & (cz <= eye_z_bl + 0.066)
+            & (cy >= eye_y_bl + 0.048)
+            & (cy <= eye_y_bl + 0.145)
         )
+    elif meta["slug"] == "selino-hair":
+        # 3D hair strictly on true dark topknot & upper crown (soft stubble fade lives on skin map!)
+        is_hair_col = (d_skin_e > 17.5) & (l_drop > 11.5) & (cz > eye_z_bl + 0.032)
 
-    keep = is_hair_col & (~in_face_box) & (~in_ear_box) & (~below_hair)
-    allowed_close = (~in_face_box) & (~in_ear_box) & (~below_hair)
+    keep = is_hair_col & (~in_face_box) & (~in_ear_box) & (~below_hair) & (~extra_exclude)
+    allowed_close = (~in_face_box) & (~in_ear_box) & (~below_hair) & (~extra_exclude)
     print(f"  [hair-mask] {meta['slug']}: initial {int(keep.sum())}/{n_polys} tris ({keep.mean()*100:.1f}%)")
     assert keep.sum() > 2000, f"{meta['slug']}: hair mask too small ({keep.sum()} tris)"
 
-    # Delete non-hair faces cleanly via bmesh + 6 iterations of morphological hole-closing
+    # Hole-closing (6 passes) + boundary spike pruning (3 passes) via bmesh
     bm = bmesh.new()
     bm.from_mesh(mesh)
     bm.faces.ensure_lookup_table()
@@ -270,31 +281,65 @@ def _separate_hair_from_bust(
         if not to_add:
             break
         keep_b[to_add] = True
-    print(f"  [hair-mask] {meta['slug']}: after hole-close {int(keep_b.sum())}/{n_polys} tris ({keep_b.mean()*100:.1f}%)")
+    for _sp in range(3):
+        to_drop = []
+        for fi in range(n_polys):
+            if not keep_b[fi]:
+                continue
+            adj_kept = 0
+            for e in bm.faces[fi].edges:
+                for lf in e.link_faces:
+                    if lf.index != fi and keep_b[lf.index]:
+                        adj_kept += 1
+                        break
+            if adj_kept <= 1:
+                to_drop.append(fi)
+        if not to_drop:
+            break
+        keep_b[to_drop] = False
+    print(f"  [hair-mask] {meta['slug']}: after hole-close+prune {int(keep_b.sum())}/{n_polys} tris ({keep_b.mean()*100:.1f}%)")
     to_del = [bm.faces[i] for i in range(n_polys) if not keep_b[i]]
     bmesh.ops.delete(bm, geom=to_del, context="FACES")
     bm.verts.ensure_lookup_table()
 
-    # Keep only large connected hair islands (>= 2% of largest island)
-    visited = set()
-    comps = []
+    # 3D-welded connected components (0.5 mm quantized vertex keys) so UV-seam splits never discard hair shells
+    total_before_comp = len(bm.faces)
+    bm.verts.index_update()
+    bm.faces.index_update()
+    bm.verts.ensure_lookup_table()
+    bm.faces.ensure_lookup_table()
+    vkey = [
+        (int(round(v.co.x * 2000.0)), int(round(v.co.y * 2000.0)), int(round(v.co.z * 2000.0)))
+        for v in bm.verts
+    ]
+    key_to_faces: Dict[Tuple[int, int, int], List[int]] = {}
+    f_keys: List[Tuple[Tuple[int, int, int], ...]] = []
     for f in bm.faces:
-        if f.index in visited:
+        ks = tuple({vkey[v.index] for v in f.verts})
+        f_keys.append(ks)
+        fi = f.index
+        for k in ks:
+            key_to_faces.setdefault(k, []).append(fi)
+    visited = [False] * total_before_comp
+    comps: List[List[bmesh.types.BMFace]] = []
+    faces_list = list(bm.faces)
+    for fi in range(total_before_comp):
+        if visited[fi]:
             continue
-        stack = [f]
-        visited.add(f.index)
-        comp = []
+        stack = [fi]
+        visited[fi] = True
+        comp: List[bmesh.types.BMFace] = []
         while stack:
             cur = stack.pop()
-            comp.append(cur)
-            for e in cur.edges:
-                for lf in e.link_faces:
-                    if lf.index not in visited:
-                        visited.add(lf.index)
-                        stack.append(lf)
+            comp.append(faces_list[cur])
+            for k in f_keys[cur]:
+                for nf in key_to_faces[k]:
+                    if not visited[nf]:
+                        visited[nf] = True
+                        stack.append(nf)
         comps.append(comp)
     comps.sort(key=len, reverse=True)
-    min_sz = max(120, int(len(comps[0]) * 0.02))
+    min_sz = max(500, int(len(comps[0]) * 0.04))
     speckle_faces = [f for c in comps[1:] if len(c) < min_sz for f in c]
     if speckle_faces:
         bmesh.ops.delete(bm, geom=speckle_faces, context="FACES")
@@ -303,6 +348,22 @@ def _separate_hair_from_bust(
     orphan_v = [v for v in bm.verts if not v.link_faces]
     if orphan_v:
         bmesh.ops.delete(bm, geom=orphan_v, context="VERTS")
+
+    bm.verts.ensure_lookup_table()
+    bm.faces.ensure_lookup_table()
+    xs = [v.co.x for v in bm.verts]
+    ys = [v.co.y for v in bm.verts]
+    zs = [v.co.z for v in bm.verts]
+    kept_n = len(bm.faces)
+    print(
+        f"  [hair-comp] {meta['slug']}: {len(comps)} welded comps (top={[len(c) for c in comps[:5]]}), "
+        f"kept {kept_n}/{total_before_comp} ({kept_n/max(1,total_before_comp)*100:.1f}%), "
+        f"spanX={max(xs)-min(xs):.3f} spanY={max(ys)-min(ys):.3f} spanZ={max(zs)-min(zs):.3f}"
+    )
+    assert kept_n >= int(total_before_comp * 0.70), (
+        f"{meta['slug']}: component prune dropped too many faces ({kept_n}/{total_before_comp})"
+    )
+    assert (max(xs) - min(xs)) >= 0.11, f"{meta['slug']}: hair X span too narrow ({max(xs)-min(xs):.3f} m)"
 
     bm.to_mesh(mesh)
     bm.free()
@@ -365,19 +426,33 @@ def _decimate_hair(hair_hi: bpy.types.Object, max_tris: int) -> bpy.types.Object
     bpy.context.scene.collection.objects.link(obj)
     obj.data.materials.clear()
 
-    tri_cnt = len(obj.data.polygons)
-    if tri_cnt > max_tris:
+    # Weld ONLY coincident UV-seam duplicates (0.01 mm) on the decimation copy so hair_hi stays untouched
+    bm_pre = bmesh.new()
+    bm_pre.from_mesh(obj.data)
+    bmesh.ops.remove_doubles(bm_pre, verts=bm_pre.verts, dist=0.00001)
+    bmesh.ops.dissolve_degenerate(bm_pre, dist=0.00001, edges=bm_pre.edges)
+    bm_pre.to_mesh(obj.data)
+    bm_pre.free()
+    obj.data.update()
+
+    for _dec_pass in range(3):
+        tri_cnt = len(obj.data.polygons)
+        if tri_cnt <= int(max_tris * 1.05):
+            break
         mod = obj.modifiers.new("Dec", type="DECIMATE")
-        mod.ratio = max(0.005, float(max_tris) / float(tri_cnt))
+        mod.ratio = max(0.003, float(max_tris) / float(tri_cnt))
         mod.use_collapse_triangulate = True
         bpy.ops.object.select_all(action="DESELECT")
         obj.select_set(True)
         bpy.context.view_layer.objects.active = obj
         bpy.ops.object.modifier_apply(modifier=mod.name)
+        if len(obj.data.polygons) >= int(tri_cnt * 0.98):
+            break
 
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     bmesh.ops.triangulate(bm, faces=bm.faces)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.00001)
     bm.to_mesh(obj.data)
     bm.free()
     for p in obj.data.polygons:
@@ -390,8 +465,9 @@ def _fit_hair_to_scalp(
     obj: bpy.types.Object,
     cranium_pts_bl: np.ndarray,
     align_meta: dict,
+    hero_key: str = "",
 ) -> None:
-    """Smooth 20-iter Laplacian scalp-clearance push applied IN-PLACE strictly AFTER UV+texture baking."""
+    """Smooth 20-iter Laplacian scalp-clearance push + triangle chord-sag guard + boundary loop smooth."""
     eye_z_bl = float(align_meta["eyeY"])
     eye_y_bl = -float(align_meta["eyeZ"])
     head_center = Vector((0.0, eye_y_bl + 0.088, eye_z_bl + 0.018))
@@ -414,9 +490,13 @@ def _fit_hair_to_scalp(
     rlen = np.maximum(1e-4, np.linalg.norm(rad, axis=1, keepdims=True))
     normals = rad / rlen
 
-    # Clearance ramps smoothly: 1.4 mm front forehead hairline -> 4.5 mm crown/sides/back
+    # Clearance ramps smoothly: 3.0 mm front hairline -> 5.5 mm crown/sides/back (zero temple chord-sag!)
     t_clear = np.clip((pos[:, 1] - (eye_y_bl + 0.034)) / 0.021, 0.0, 1.0)
-    clearance = (0.0014 * (1.0 - t_clear) + 0.0045 * t_clear).astype(np.float32)
+    clearance = (0.0030 * (1.0 - t_clear) + 0.0055 * t_clear).astype(np.float32)
+    border_ids = {v.index for e in bm.edges if e.is_boundary for v in e.verts}
+    if hero_key == "selino":
+        for bi in border_ids:
+            clearance[bi] = 0.0012
 
     def _compute_pen(p_arr: np.ndarray, clr_arr: np.ndarray) -> np.ndarray:
         pen = np.zeros(len(p_arr), dtype=np.float32)
@@ -456,25 +536,72 @@ def _fit_hair_to_scalp(
     if np.any(need_fix):
         pos[need_fix] += normals[need_fix] * (pen_final[need_fix] + 0.0005)[:, None]
 
-    # Gentle 0.6 mm tuck strictly on front forehead boundary verts respecting >= 0.8 mm clearance
-    border_ids = {v.index for e in bm.edges if e.is_boundary for v in e.verts}
-    for i in border_ids:
-        if pos[i, 1] < eye_y_bl + 0.032:
-            cand = pos[i] - normals[i] * 0.0006
-            cv = Vector((float(cand[0]), float(cand[1]), float(cand[2])))
-            nv = Vector((float(normals[i, 0]), float(normals[i, 1]), float(normals[i, 2])))
-            worst = max((qv - cv).dot(nv) for qv, _, _ in kd.find_n(cv, 6))
-            if worst <= -0.0008:
-                pos[i] = cand
+    # Triangle-midpoint chord-sag clearance pass eliminates flat-triangle temple skin slits
+    extra_push = np.zeros(n_v, dtype=np.float32)
+    for f in bm.faces:
+        vs = [v.index for v in f.verts]
+        if len(vs) < 3:
+            continue
+        mid = pos[vs].mean(axis=0)
+        if mid[1] < eye_y_bl + 0.025:
+            continue
+        mv = Vector((float(mid[0]), float(mid[1]), float(mid[2])))
+        m_rad = mv - head_center
+        if m_rad.length < 1e-4:
+            continue
+        mn = m_rad.normalized()
+        qv, _, _ = kd.find(mv)
+        pen_mid = (qv - mv).dot(mn) + 0.0018
+        if pen_mid > 0.0:
+            boost = float(pen_mid) + 0.0008
+            for vi in vs:
+                if boost > extra_push[vi]:
+                    extra_push[vi] = boost
+    if np.any(extra_push > 0.0):
+        sm_extra = extra_push.copy()
+        for _ in range(4):
+            nxt = sm_extra.copy()
+            for i in range(n_v):
+                nbs = adj[i]
+                if nbs:
+                    nxt[i] = 0.45 * sm_extra[i] + 0.55 * (sum(sm_extra[j] for j in nbs) / len(nbs))
+            sm_extra = np.maximum(nxt, extra_push)
+        pos += normals * sm_extra[:, None]
+
+    # Gentle tangential smoothing on TRUE exterior boundary edges only (mesh is welded manifold)
+    b_adj: Dict[int, List[int]] = {}
+    b_edge_count = 0
+    for e in bm.edges:
+        if e.is_boundary:
+            b_edge_count += 1
+            a, b = e.verts[0].index, e.verts[1].index
+            b_adj.setdefault(a, []).append(b)
+            b_adj.setdefault(b, []).append(a)
+    for _ in range(2):
+        updates = {}
+        for bi, nbs in b_adj.items():
+            if len(nbs) >= 2:
+                avg = pos[nbs].mean(axis=0)
+                delta = avg - pos[bi]
+                # Tangential only so radial scalp clearance stays intact
+                delta = delta - np.dot(delta, normals[bi]) * normals[bi]
+                updates[bi] = pos[bi] + 0.30 * delta
+        for bi, np_pos in updates.items():
+            pos[bi] = np_pos
 
     for i, v in enumerate(bm.verts):
         v.co = Vector((float(pos[i, 0]), float(pos[i, 1]), float(pos[i, 2])))
+    n_f = len(bm.faces)
     bm.to_mesh(obj.data)
     bm.free()
     for p in obj.data.polygons:
         p.use_smooth = True
     obj.data.update()
-    print(f"  [scalp-fit] max_push={float(push.max())*1000:.2f} mm, verts_pushed={int((raw_push > 1e-4).sum())}/{n_v}")
+    print(
+        f"  [scalp-fit] verts={n_v} tris={n_f} boundary_edges={b_edge_count} "
+        f"max_push={float(push.max())*1000:.2f} mm, chord_fix={int((extra_push > 0).sum())}, "
+        f"verts_pushed={int((raw_push > 1e-4).sum())}/{n_v}"
+    )
 
 
 def _unwrap_smart_uv(obj: bpy.types.Object) -> None:
@@ -900,8 +1027,8 @@ def extract_hero_hair(hero_key: str, work_dir: Path) -> None:
     tex_lite = _bake_hair_textures(hair_lite, hair_hi, tex_dir / "lite", res_alb=1024, res_orm=512, fallback_rgb=fb_rgb)
 
     # Apply smooth scalp-clearance push strictly AFTER baking (0.0 mm bake gap -> 0% black missed rays!)
-    _fit_hair_to_scalp(hair_show, cranium_pts_bl, align_meta)
-    _fit_hair_to_scalp(hair_lite, cranium_pts_bl, align_meta)
+    _fit_hair_to_scalp(hair_show, cranium_pts_bl, align_meta, hero_key=hero_key)
+    _fit_hair_to_scalp(hair_lite, cranium_pts_bl, align_meta, hero_key=hero_key)
 
     # Save unpacked Showcase preview GLB for Blender EEVEE sheet rendering (zero EXT_meshopt issues!)
     unpacked_dir = work_dir / "hair-unpacked"

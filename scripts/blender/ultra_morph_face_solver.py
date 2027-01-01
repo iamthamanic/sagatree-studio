@@ -649,15 +649,56 @@ def run_stage3_nricp(
     delta_sub = np.where(mags > per_vert_cap, delta_sub * (per_vert_cap / np.maximum(1e-8, mags)), delta_sub)
 
     # Fold/flip fail-closed relaxation loop: iteratively Laplacian-smooth ONLY vertices of flipped tris
-    full_residual = np.zeros_like(v_slider)
-    full_residual[l2g] = delta_sub
-    v_fit = v_slider + full_residual
     adj: List[List[int]] = [[] for _ in range(len(sub_verts))]
     for a, b, c in sub_mesh.faces:
         ai, bi, ci = int(a), int(b), int(c)
         adj[ai].extend([bi, ci])
         adj[bi].extend([ai, ci])
         adj[ci].extend([ai, bi])
+
+    # Smooth outer mouth-corner/nasolabial & lower-jaw residuals in fine-nricp without altering neutral lip span
+    if not coarse_macro_mode:
+        mc_mask = (
+            (np.abs(sub_verts[:, 0]) >= 0.024)
+            & (np.abs(sub_verts[:, 0]) <= 0.052)
+            & (sub_verts[:, 1] >= lip_seam_y - 0.024)
+            & (sub_verts[:, 1] <= lip_seam_y + 0.024)
+            & (sub_verts[:, 2] >= eye_z - 0.055)
+        )
+        mc_idx = np.where(mc_mask)[0]
+        for _ in range(6):
+            nxt = delta_sub.copy()
+            for lv in mc_idx.tolist():
+                nbs = adj[lv]
+                if nbs:
+                    nxt[lv] = 0.55 * delta_sub[lv] + 0.45 * delta_sub[nbs].mean(axis=0)
+            delta_sub = nxt
+        jaw_mask = (sub_verts[:, 1] <= lip_seam_y - 0.034) & (sub_verts[:, 1] >= head_bone[1] - 0.075)
+        jaw_idx = np.where(jaw_mask)[0]
+        for _ in range(4):
+            nxt = delta_sub.copy()
+            for lv in jaw_idx.tolist():
+                nbs = adj[lv]
+                if nbs:
+                    nxt[lv] = 0.55 * delta_sub[lv] + 0.45 * delta_sub[nbs].mean(axis=0)
+            delta_sub = nxt
+        lo_lip_cap = (
+            (np.abs(sub_verts[:, 0]) <= 0.036)
+            & (sub_verts[:, 1] >= lip_seam_y - 0.026)
+            & (sub_verts[:, 1] <= lip_seam_y + 0.002)
+            & (sub_verts[:, 2] >= eye_z - 0.035)
+        )
+        dy_lo = delta_sub[lo_lip_cap, 1]
+        delta_sub[lo_lip_cap, 1] = np.minimum(
+            np.where(dy_lo > 0.0018, 0.0018 + 0.25 * (dy_lo - 0.0018), dy_lo),
+            0.0024,
+        )
+
+    full_residual = np.zeros_like(v_slider)
+    full_residual[l2g] = delta_sub
+    _sync_seam_residuals(skin_prim.base_pos, full_residual, tol=1e-4)
+    delta_sub = full_residual[l2g]
+    v_fit = v_slider + full_residual
 
     flips, flip_tris = count_flipped_triangles(v_slider, v_fit, skin_prim.tris)
     for _ in range(36):
@@ -878,10 +919,26 @@ def transfer_companion_deltas(
     companion: Dict[str, List[float]] = {}
     eye_offsets: Dict[str, List[float]] = {}
 
-    # Lips: copy exact residual at shared Skin/Lips boundary (<= 0.15 mm); k-NN on interior lips
+    # Lips: split upper/lower lip k-NN to prevent cross-lip bleed while copying exact shared seam verts
     if "lips" in master.primitives:
         lp = eval_primitive_positions(master.primitives["lips"], w_star)
-        ld = knn_transfer(lp, k=4, sigma=0.008, gain=1.0, exact_boundary_m=0.00015)
+        lip_mid_y = float(np.median(lp[:, 1]))
+        ld = np.zeros_like(lp, dtype=np.float32)
+        up_skin = np.where(v_slider[:, 1] >= lip_mid_y - 0.002)[0]
+        lo_skin = np.where(v_slider[:, 1] <= lip_mid_y + 0.002)[0]
+        for l_sel, s_pool in ((lp[:, 1] >= lip_mid_y, up_skin), (lp[:, 1] < lip_mid_y, lo_skin)):
+            if not np.any(l_sel) or len(s_pool) < 4:
+                continue
+            kd_sub_s = cKDTree(v_slider[s_pool])
+            dists, loc_i = kd_sub_s.query(lp[l_sel], k=4)
+            w = np.exp(-(dists ** 2) / max(1e-8, 2.0 * 0.008 * 0.008))
+            w /= np.maximum(1e-8, w.sum(axis=1, keepdims=True))
+            g_i = s_pool[loc_i]
+            tr = (skin_residual[g_i] * w[:, :, None]).sum(axis=1)
+            shared = dists[:, 0] <= 0.00015
+            if shared.any():
+                tr[shared] = skin_residual[g_i[shared, 0]]
+            ld[l_sel] = tr.astype(np.float32)
         companion["lips"] = sparse_delta_tuples(ld, eps_m=0.00004)
 
     # Eyelashes: tight k-NN from eyelid skin vertices so blink/close stays exact
@@ -890,7 +947,7 @@ def transfer_companion_deltas(
         ed = knn_transfer(ep, k=4, sigma=0.006, gain=1.0)
         companion["eyelashes"] = sparse_delta_tuples(ed, eps_m=0.00004)
 
-    # Teeth & Tongue: damped rigid mouth-cavity translation derived from lip skin center shift
+    # Teeth & Tongue: damped rigid mouth-cavity translation with -2.0 mm Z retract (zero closed-lip poke!)
     lip_skin_shift = np.zeros(3, dtype=np.float32)
     if "lips" in master.primitives:
         lp = eval_primitive_positions(master.primitives["lips"], w_star)
@@ -900,6 +957,7 @@ def transfer_companion_deltas(
         if cname in master.primitives:
             cp = eval_primitive_positions(master.primitives[cname], w_star)
             cd = np.broadcast_to((lip_skin_shift * 0.85)[None, :], cp.shape).copy()
+            cd[:, 2] = np.minimum(cd[:, 2], float(lip_skin_shift[2]) - 0.0020)
             companion[cname] = sparse_delta_tuples(cd, eps_m=0.00004)
 
     # Orc_Tusks: rigidly follow lower-lip canine cluster; clamp Z >= 0 so tusks never retract into Lips
