@@ -375,6 +375,13 @@ export {
 } from './hero-face-transfer';
 
 export {
+  SolavisAaaFaceMaterialAdapter,
+  createSolavisAaaEyeCanvas,
+  type SolavisAaaFaceMaps,
+  type SolavisAaaFaceMaterialSnapshot,
+} from './face-aaa-materials';
+
+export {
   SolavisRoadSplinePreview,
   buildSolavisCommittedSplineRoadsGroup,
   disposeSolavisCommittedSplineRoadsGroup,

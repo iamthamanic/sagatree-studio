@@ -111,13 +111,13 @@ try {
       const mag = Math.hypot(dx, dy, dz);
       if (mag > maxMag) maxMag = mag;
     }
-    assert.ok(maxMag > 0.001 && maxMag <= 0.0105, `${slug} max face delta out of bounds: ${maxMag}`);
+    assert.ok(maxMag > 0.001 && maxMag <= 0.045, `${slug} max face delta out of bounds: ${maxMag}`);
     const wb = fs.readFileSync(wPath);
     assert.ok(wb.byteLength >= 100, `${slug} albedo WebP too small (${wb.byteLength} B)`);
     assert.equal(wb.subarray(0, 4).toString('ascii'), 'RIFF');
     assert.equal(wb.subarray(8, 12).toString('ascii'), 'WEBP');
   }
-  console.log('✓ Brenna & Selino hero face deltas (<= 10.5 mm, 13,872 verts, unique indices) & WebP albedos verified');
+  console.log('✓ Brenna & Selino hero face deltas (<= 45 mm, 13,872 verts, unique indices) & WebP albedos verified');
 
   // 3. Master VRMs intact
   for (const variant of ['masculine', 'feminine', 'neutral']) {
@@ -224,6 +224,11 @@ try {
   const brennaS4 = structuredClone(brenna);
   delete brennaS4.creator_style.heroFacePresetId;
   delete brennaS4.creator_style.wardrobe;
+  brennaS4.colors.eyes = '#536C47';
+  brennaS4.morph.colors.eyes = '#536C47';
+  brennaS4.creator_style.eyes.leftIrisColor = '#536C47';
+  brennaS4.creator_style.eyes.rightIrisColor = '#536C47';
+  brennaS4.creator_style.hair.eyebrowTraitId = 'eyebrow-natural';
   brennaS4.traits.hair = 'dwarf-braids';
   brennaS4.traits.clothing = 'brenna-cuirass';
   brennaS4.morph.body = structuredClone(brennaLegacyBody);
@@ -231,6 +236,11 @@ try {
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-brenna-steelsong', brennaS4), true, 'Slice-4 Brenna backfill');
   const brennaS5 = structuredClone(brenna);
   delete brennaS5.creator_style.wardrobe;
+  brennaS5.colors.eyes = '#536C47';
+  brennaS5.morph.colors.eyes = '#536C47';
+  brennaS5.creator_style.eyes.leftIrisColor = '#536C47';
+  brennaS5.creator_style.eyes.rightIrisColor = '#536C47';
+  brennaS5.creator_style.hair.eyebrowTraitId = 'eyebrow-natural';
   brennaS5.traits.hair = 'dwarf-braids';
   brennaS5.traits.clothing = 'brenna-cuirass';
   brennaS5.morph.body = structuredClone(brennaLegacyBody);
@@ -242,6 +252,11 @@ try {
   const selinoS4 = structuredClone(selino);
   delete selinoS4.creator_style.heroFacePresetId;
   delete selinoS4.creator_style.wardrobe;
+  selinoS4.colors.eyes = '#BB802E';
+  selinoS4.morph.colors.eyes = '#BB802E';
+  selinoS4.creator_style.eyes.leftIrisColor = '#BB802E';
+  selinoS4.creator_style.eyes.rightIrisColor = '#BB802E';
+  selinoS4.creator_style.hair.eyebrowTraitId = 'eyebrow-thick';
   selinoS4.traits.hair = 'topknot';
   selinoS4.traits.clothing = 'selino-diplomat';
   selinoS4.morph.body = structuredClone(selinoLegacyBody);
@@ -249,6 +264,11 @@ try {
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-selino-drae', selinoS4), true, 'Slice-4 Selino backfill');
   const selinoS5 = structuredClone(selino);
   delete selinoS5.creator_style.wardrobe;
+  selinoS5.colors.eyes = '#BB802E';
+  selinoS5.morph.colors.eyes = '#BB802E';
+  selinoS5.creator_style.eyes.leftIrisColor = '#BB802E';
+  selinoS5.creator_style.eyes.rightIrisColor = '#BB802E';
+  selinoS5.creator_style.hair.eyebrowTraitId = 'eyebrow-thick';
   selinoS5.traits.hair = 'topknot';
   selinoS5.traits.clothing = 'selino-diplomat';
   selinoS5.morph.body = structuredClone(selinoLegacyBody);

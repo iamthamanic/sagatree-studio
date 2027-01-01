@@ -1,0 +1,379 @@
+#!/usr/bin/env python3
+"""
+postprocess_cc14_aaa_maps.py — Postprocesses joined Blender Cycles 2K Skin+Lips passes into
+production glTF/Three.js `flipY=false` WebP textures for ALL 4 heroes (Oren, Mira, Brenna, Selino):
+  - {slug}-face-albedo.webp (2048x2048 RGBA, natural eyebrows, crisp blotch-free lips, clean neck!)
+  - {slug}-face-normal.webp (2048x2048 RGB tangent-space OpenGL +Y, zero collar/crevice artifacts)
+  - {slug}-face-roughness.webp (2048x2048 RGB ORM: R=crevice AO, G=zone roughness 0.38-0.68, B=0)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections import deque
+from pathlib import Path
+from typing import Dict
+
+import cv2
+import numpy as np
+from PIL import Image
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from ultra_morph_vrm_io import FACE_KEYS, eval_primitive_positions, load_master_vrm
+
+SPECIES_DIR = Path("public/assets/avatars/species").resolve()
+OUT_DIR = (SPECIES_DIR / "hero-faces").resolve()
+
+HERO_META = {
+    "oren": {"slug": "oren-vandark", "variant": "masculine", "species": None, "skin_hex": "#DEA98B"},
+    "mira": {"slug": "mira-kelisan", "variant": "feminine", "species": "sd_species_elf", "skin_hex": "#E0AF92"},
+    "brenna": {"slug": "brenna-steelsong", "variant": "feminine", "species": "sd_species_dwarf", "skin_hex": "#E8AB8B"},
+    "selino": {"slug": "selino-drae", "variant": "masculine", "species": "sd_species_orc", "skin_hex": "#92915B"},
+}
+
+
+def _hex_to_rgb01(hex_str: str) -> np.ndarray:
+    h = hex_str.lstrip("#")
+    return np.array([int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)], dtype=np.float32) / 255.0
+
+
+def _apply_sparse_deltas(base_pos: np.ndarray, tuples: list) -> np.ndarray:
+    out = base_pos.copy()
+    for i in range(0, len(tuples), 4):
+        vi = int(tuples[i])
+        if 0 <= vi < len(out):
+            out[vi, 0] += float(tuples[i + 1])
+            out[vi, 1] += float(tuples[i + 2])
+            out[vi, 2] += float(tuples[i + 3])
+    return out
+
+
+def _largest_head_component_mask(tris: np.ndarray, v_pos: np.ndarray, chin_y: float) -> np.ndarray:
+    head_verts = np.where(v_pos[:, 1] >= chin_y - 0.06)[0]
+    head_set = set(int(v) for v in head_verts.tolist())
+    adj: Dict[int, list] = {}
+    for a, b, c in tris:
+        ai, bi, ci = int(a), int(b), int(c)
+        if ai in head_set and bi in head_set and ci in head_set:
+            adj.setdefault(ai, []).extend((bi, ci))
+            adj.setdefault(bi, []).extend((ai, ci))
+            adj.setdefault(ci, []).extend((ai, bi))
+    visited = set()
+    best_comp: list = []
+    for start in adj:
+        if start in visited:
+            continue
+        q = deque([start])
+        visited.add(start)
+        comp = []
+        while q:
+            u = q.popleft()
+            comp.append(u)
+            for nb in adj.get(u, ()):
+                if nb not in visited:
+                    visited.add(nb)
+                    q.append(nb)
+        if len(comp) > len(best_comp):
+            best_comp = comp
+    keep = np.zeros(len(v_pos), dtype=bool)
+    if best_comp:
+        keep[np.array(best_comp, dtype=np.int32)] = True
+    return keep
+
+
+def _rgb01_to_lab(rgb01: np.ndarray) -> np.ndarray:
+    rgb_u8 = np.clip(rgb01 * 255.0 + 0.5, 0, 255).astype(np.uint8)
+    lab = cv2.cvtColor(rgb_u8, cv2.COLOR_RGB2LAB).astype(np.float32)
+    lab[:, :, 0] *= (100.0 / 255.0)
+    lab[:, :, 1] -= 128.0
+    lab[:, :, 2] -= 128.0
+    return lab
+
+
+def _clean_normal(raw_nrm: np.ndarray, valid_mask: np.ndarray, crevice_min_z: float = 0.28) -> np.ndarray:
+    nrm_f = raw_nrm[:, :, :3].astype(np.float32)
+    hit = (raw_nrm[:, :, 3] > 24)
+    miss = valid_mask & (~hit)
+    if miss.any():
+        nrm_f[miss] = np.array([128.0, 128.0, 255.0], dtype=np.float32)
+    nv = (nrm_f / 127.5) - 1.0
+    nv /= np.maximum(1e-6, np.linalg.norm(nv, axis=2, keepdims=True))
+    keep = np.clip((nv[:, :, 2] - 0.14) / max(0.10, crevice_min_z + 0.14), 0.0, 1.0)
+    nv[:, :, 0] *= keep
+    nv[:, :, 1] *= keep
+    nv[:, :, 2] = np.maximum(nv[:, :, 2], 0.34)
+    nv /= np.maximum(1e-6, np.linalg.norm(nv, axis=2, keepdims=True))
+    return (nv * 0.5 + 0.5) * 255.0
+
+
+def build_uv_masks(
+    master,
+    w_star: np.ndarray,
+    payload: dict,
+    align_meta: dict,
+    tex_size: int = 2048,
+    meta_is_elf: bool = False,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Return (skin_mask, lips_mask, hair_zone_mask, lower_neck_mask, ear_mask) in glTF flipY=false UV space."""
+    skin = master.primitives["skin"]
+    lips = master.primitives["lips"]
+    v_skin = _apply_sparse_deltas(eval_primitive_positions(skin, w_star), payload.get("deltas", []))
+    uv_skin = skin.base_uv
+    eye_y = float(align_meta["eyeY"])
+    eye_z = float(align_meta["eyeZ"])
+    chin_y = float(align_meta["chinY"])
+    fhead_y = float(align_meta["foreheadY"])
+
+    outer_comp = _largest_head_component_mask(skin.tris, v_skin, chin_y)
+    x, y, z = v_skin[:, 0], v_skin[:, 1], v_skin[:, 2]
+
+    # Slanted jawline neck-fade: rises toward the side of neck behind the jaw to eliminate dark collar band!
+    y_jaw_cut = (chin_y + 0.002) + np.maximum(0.0, (eye_z - 0.012) - z) * 0.42
+    w_lo = np.clip((y - y_jaw_cut) / 0.036, 0.0, 1.0)
+    w_hi = np.clip(((fhead_y + 0.022) - y) / 0.022, 0.0, 1.0)
+    w_z = np.clip((z - (eye_z - 0.115)) / 0.038, 0.0, 1.0)
+    # Keep wide-flared elf/orc ears at 1.0 without dragging temple hair behind round ears!
+    ear_x_min = 0.060 if meta_is_elf else 0.072
+    is_ear = (np.abs(x) > ear_x_min) & (y >= eye_y - 0.042) & (y <= eye_y + 0.064)
+    vw = (w_lo * w_hi * w_z).astype(np.float32)
+    vw = vw * vw * (3.0 - 2.0 * vw)
+    vw = np.where(is_ear & outer_comp, 1.0, vw)
+    vw = np.where(outer_comp, vw, 0.0)
+
+    # Lower neck zone where normal/AO MUST flatten to neutral so zero bust-edge seam ever renders
+    neck_flat_v = np.where((y < y_jaw_cut + 0.012) & outer_comp, 1.0, 0.0).astype(np.float32)
+    ear_v = np.where(is_ear & outer_comp, 1.0, 0.0).astype(np.float32)
+
+    # Hair suppression zone (never touches eyebrows, lashes, or lips; also suppresses dark sub-jaw collar)
+    el_c = np.array(align_meta["eyeLeftCenter"], dtype=np.float32)
+    er_c = np.array(align_meta["eyeRightCenter"], dtype=np.float32)
+    eye_sep = 0.5 * abs(float(el_c[0] - er_c[0]))
+    in_brow_protect = (
+        (y >= eye_y + 0.008)
+        & (y <= eye_y + 0.038)
+        & (np.abs(np.abs(x) - eye_sep) <= 0.026)
+        & (z >= eye_z - 0.015)
+    )
+    in_hair_zone = (
+        (y > eye_y + 0.026)
+        | (np.abs(x) > 0.056)
+        | (z < eye_z - 0.036)
+        | (y < y_jaw_cut + 0.028)
+    ) & outer_comp
+    hw = np.where(in_hair_zone & (~in_brow_protect), 1.0, 0.0).astype(np.float32)
+
+    skin_mask = np.zeros((tex_size, tex_size), dtype=np.float32)
+    hair_zone_mask = np.zeros((tex_size, tex_size), dtype=np.float32)
+    lower_neck_mask = np.zeros((tex_size, tex_size), dtype=np.float32)
+    ear_mask = np.zeros((tex_size, tex_size), dtype=np.float32)
+    for tri in skin.tris:
+        ws = vw[tri]
+        if ws.max() < 0.02:
+            continue
+        pts = np.stack([uv_skin[tri, 0] * (tex_size - 1), uv_skin[tri, 1] * (tex_size - 1)], axis=-1).astype(np.int32)
+        cv2.fillConvexPoly(skin_mask, pts, float(ws.mean()))
+        hv = float(hw[tri].mean())
+        if hv > 0.01:
+            cv2.fillConvexPoly(hair_zone_mask, pts, hv)
+        nv = float(neck_flat_v[tri].mean())
+        if nv > 0.01:
+            cv2.fillConvexPoly(lower_neck_mask, pts, nv)
+        ev = float(ear_v[tri].mean())
+        if ev > 0.01:
+            cv2.fillConvexPoly(ear_mask, pts, ev)
+
+    lips_mask = np.zeros((tex_size, tex_size), dtype=np.float32)
+    uv_lips = lips.base_uv
+    for tri in lips.tris:
+        pts = np.stack([uv_lips[tri, 0] * (tex_size - 1), uv_lips[tri, 1] * (tex_size - 1)], axis=-1).astype(np.int32)
+        cv2.fillConvexPoly(lips_mask, pts, 1.0)
+
+    skin_mask = cv2.GaussianBlur(skin_mask, (0, 0), sigmaX=10.0, sigmaY=10.0)
+    hair_zone_mask = cv2.GaussianBlur(hair_zone_mask, (0, 0), sigmaX=6.5, sigmaY=6.5)
+    lower_neck_mask = cv2.GaussianBlur(lower_neck_mask, (0, 0), sigmaX=12.0, sigmaY=12.0)
+    ear_mask = cv2.GaussianBlur(ear_mask, (0, 0), sigmaX=4.0, sigmaY=4.0)
+    lips_mask = cv2.GaussianBlur(lips_mask, (0, 0), sigmaX=3.0, sigmaY=3.0)
+    return (
+        np.clip(skin_mask, 0.0, 1.0),
+        np.clip(lips_mask, 0.0, 1.0),
+        np.clip(hair_zone_mask, 0.0, 1.0),
+        np.clip(lower_neck_mask, 0.0, 1.0),
+        np.clip(ear_mask, 0.0, 1.0),
+    )
+
+
+def process_hero(hero_key: str, work_dir: Path, res: int = 2048) -> Dict:
+    meta = HERO_META[hero_key]
+    slug = meta["slug"]
+    payload_path = work_dir / f"{slug}-face-delta.json"
+    payload = json.loads(payload_path.read_text("utf-8"))
+    align_meta = json.loads((work_dir / f"{hero_key}-align.json").read_text("utf-8"))
+    w_star = np.array([payload.get("solvedFaceMorphs", {}).get(k, 0.0) for k in FACE_KEYS], dtype=np.float32)
+    master = load_master_vrm(SPECIES_DIR / f"sagatree-master-{meta['variant']}-v1.vrm", meta["variant"], meta["species"])
+
+    def load_raw(kind: str, suffix: str) -> np.ndarray:
+        arr = np.array(Image.open(work_dir / f"{slug}-raw-{kind}-{suffix}.png").convert("RGBA")).copy()
+        if arr.shape[0] != res:
+            arr = cv2.resize(arr, (res, res), interpolation=cv2.INTER_AREA)
+        return arr
+
+    skin_alb = load_raw("skin", "albedo")
+    skin_nrm = load_raw("skin", "normal")
+    skin_rgh = load_raw("skin", "rough")
+    skin_ao = load_raw("skin", "ao")
+
+    skin_mask, lips_mask, hair_zone_mask, lower_neck_mask, ear_mask = build_uv_masks(
+        master, w_star, payload, align_meta, tex_size=res, meta_is_elf=(hero_key == "mira")
+    )
+    skin_rgb = np.array(align_meta["skinRgb01"], dtype=np.float32)
+    target_skin_rgb = _hex_to_rgb01(meta["skin_hex"])
+    combined_mask = np.maximum(skin_mask, lips_mask)
+
+    # --- Process joined SKIN+LIPS bake cleanly ---
+    s_hit = (skin_alb[:, :, 3] > 24).astype(np.uint8)
+    s_inp = ((combined_mask > 0.05) & (s_hit == 0)).astype(np.uint8)
+    s_rgb = skin_alb[:, :, :3].copy()
+    if s_inp.any():
+        s_rgb = cv2.inpaint(s_rgb, s_inp, inpaintRadius=5, flags=cv2.INPAINT_TELEA)
+    s_f = s_rgb.astype(np.float32) / 255.0
+    s_lum = 0.299 * s_f[:, :, 0] + 0.587 * s_f[:, :, 1] + 0.114 * s_f[:, :, 2]
+    over = np.clip((s_lum - 0.92) / 0.12, 0.0, 1.0)
+    s_f *= (1.0 - 0.10 * over[:, :, None])
+
+    s_lab = _rgb01_to_lab(s_f)
+    ref_lab = _rgb01_to_lab(skin_rgb[None, None, :])[0, 0, :]
+    delta_e = np.linalg.norm(s_lab - ref_lab[None, None, :], axis=2)
+    l_diff = ref_lab[0] - s_lab[:, :, 0]
+    hair_prob = np.clip((delta_e - 17.0) / 14.0, 0.0, 1.0) * np.clip((l_diff - 9.0) / 14.0, 0.0, 1.0)
+    hair_sup = cv2.GaussianBlur(np.clip(hair_prob * hair_zone_mask, 0.0, 1.0), (0, 0), sigmaX=5.0, sigmaY=5.0)
+    hair_keep = 1.0 - np.clip(hair_sup * 1.15, 0.0, 1.0)
+
+    # Clean dark hair/shadow mud baked onto the back rim of ears (keep natural ear cartilage!)
+    ear_mud = (ear_mask > 0.15) & ((s_lab[:, :, 0] < ref_lab[0] - 8.5) | (delta_e > 16.0))
+    if ear_mud.any():
+        ear_mud_f = cv2.GaussianBlur(ear_mud.astype(np.float32) * ear_mask, (0, 0), sigmaX=4.0, sigmaY=4.0)
+        ear_blend = np.clip(ear_mud_f * 1.15, 0.0, 1.0)[:, :, None]
+        s_f = s_f * (1.0 - ear_blend) + target_skin_rgb[None, None, :] * ear_blend
+
+    # Anti-dead-black lift on occluded nostril/ear creases ONLY
+    too_dark = (s_lum < 0.06) & (skin_mask > 0.2) & (hair_keep > 0.3)
+    if too_dark.any():
+        s_f[too_dark] = skin_rgb * 0.38
+
+    # Outer-perimeter skin-tone harmonization -> eliminates sharp vertical pre-ear tone step!
+    clean_cheek = (
+        (skin_mask > 0.80)
+        & (hair_zone_mask < 0.05)
+        & (lower_neck_mask < 0.05)
+        & (lips_mask < 0.05)
+        & (ear_mask < 0.05)
+        & (s_hit > 0)
+    )
+    if clean_cheek.any():
+        baked_skin_rgb = np.median(s_f[clean_cheek], axis=0)
+        gain = np.clip(target_skin_rgb / np.maximum(0.15, baked_skin_rgb), 0.78, 1.25)
+        harm_w = (np.clip(1.0 - (skin_mask - 0.15) / 0.70, 0.0, 1.0) * 0.85 + 0.15)[:, :, None]
+        s_f = np.clip(s_f * ((1.0 - harm_w) + gain[None, None, :] * harm_w), 0.0, 1.0)
+
+    s_alpha = np.clip(skin_mask * s_hit.astype(np.float32) * hair_keep, 0.0, 1.0)
+    # Full smooth lower-neck fade so ZERO dark bust-cut / jawline band can show in 45° 3/4!
+    s_alpha *= (1.0 - 0.96 * lower_neck_mask)
+    s_nrm_c = _clean_normal(skin_nrm, combined_mask > 0.04, crevice_min_z=0.30)
+    s_ao_f = np.where(skin_ao[:, :, 3] > 24, np.clip((skin_ao[:, :, 0].astype(np.float32) / 255.0) * 0.72 + 0.28, 0.38, 1.0), 1.0)
+    s_ao_f = s_ao_f * (1.0 - lower_neck_mask) + 1.0 * lower_neck_mask
+    s_ao_f = s_ao_f * (1.0 - ear_mask) + np.maximum(s_ao_f, 0.78) * ear_mask
+    s_ao_f = s_ao_f * (1.0 - 0.55 * lips_mask) + np.maximum(s_ao_f, 0.72) * (0.55 * lips_mask)
+    s_rgh_f = np.clip(0.38 + 0.30 * np.clip(((skin_rgh[:, :, 1].astype(np.float32) / 255.0) - 0.25) / 0.55, 0.0, 1.0), 0.38, 0.68)
+    s_rgh_f = s_rgh_f * (1.0 - 0.50 * lips_mask) + np.clip(s_rgh_f, 0.40, 0.52) * (0.50 * lips_mask)
+
+    # --- Composite from continuous joined Skin+Lips bake (ZERO dark mouth ring!) ---
+    if hero_key == "selino":
+        # Remove painted 2D ivory tusks from Selino's lower lip (real 3D Orc_Tusks replace them!)
+        s_lab_post = _rgb01_to_lab(s_f)
+        lip_near = cv2.dilate((lips_mask > 0.05).astype(np.uint8), np.ones((27, 27), np.uint8)) > 0
+        s_tusk = (s_lab_post[:, :, 0] > ref_lab[0] + 12.0) & (s_lab_post[:, :, 1] > ref_lab[1] - 1.5) & lip_near
+        if s_tusk.any():
+            su8 = np.clip(s_f * 255.0 + 0.5, 0, 255).astype(np.uint8)
+            su8 = cv2.inpaint(su8, s_tusk.astype(np.uint8), inpaintRadius=10, flags=cv2.INPAINT_TELEA)
+            s_f = su8.astype(np.float32) / 255.0
+    # Soft bilateral denoise on lips region inside joined bake keeps lip contour crisp & blotch-free
+    lip_soft_u8 = cv2.bilateralFilter(np.clip(s_f * 255.0 + 0.5, 0, 255).astype(np.uint8), d=7, sigmaColor=18, sigmaSpace=9).astype(np.float32) / 255.0
+    lm_w = (lips_mask * 0.72)[:, :, None]
+    out_alb_f = s_f * (1.0 - lm_w) + lip_soft_u8 * lm_w
+    # Keep BOTH face mouth oval and bottom-right lip strip fully opaque from the joined bake
+    final_alpha = np.clip(np.maximum(s_alpha, lips_mask), 0.0, 1.0)
+    final_alpha = np.where((skin_mask > 0.65) & (hair_zone_mask < 0.08) & (lower_neck_mask < 0.15) & (s_hit > 0), np.maximum(final_alpha, skin_mask), final_alpha)
+    nrm_src = s_nrm_c
+    # Soften extreme normal spikes inside lips and ears for clean natural shading
+    neutral = np.array([128.0, 128.0, 255.0], dtype=np.float32)[None, None, :]
+    nrm_src = nrm_src * (1.0 - 0.35 * lm_w) + neutral * (0.35 * lm_w)
+    nrm_src = nrm_src * (1.0 - 0.55 * ear_mask[:, :, None]) + neutral * (0.55 * ear_mask[:, :, None])
+    # Flatten normals cleanly at lower neck cut (ZERO dark collar line!)
+    nrm_src = nrm_src * (1.0 - lower_neck_mask[:, :, None]) + neutral * lower_neck_mask[:, :, None]
+    nrm_blend = neutral * (1.0 - final_alpha[:, :, None]) + nrm_src * final_alpha[:, :, None]
+    nv = (nrm_blend / 127.5) - 1.0
+    nv /= np.maximum(1e-6, np.linalg.norm(nv, axis=2, keepdims=True))
+    out_nrm_rgb = np.clip((nv * 0.5 + 0.5) * 255.0 + 0.5, 0, 255).astype(np.uint8)
+
+    ao_out = 1.0 * (1.0 - final_alpha) + s_ao_f * final_alpha
+    rgh_out = 0.58 * (1.0 - final_alpha) + s_rgh_f * final_alpha
+
+    out_alb_rgba = np.dstack([
+        np.clip(out_alb_f * 255.0 + 0.5, 0, 255).astype(np.uint8),
+        np.clip(final_alpha * 255.0 + 0.5, 0, 255).astype(np.uint8),
+    ])
+    out_orm_rgb = np.dstack([
+        np.clip(ao_out * 255.0 + 0.5, 0, 255).astype(np.uint8),
+        np.clip(rgh_out * 255.0 + 0.5, 0, 255).astype(np.uint8),
+        np.zeros((res, res), dtype=np.uint8),
+    ])
+
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    p_alb = OUT_DIR / f"{slug}-face-albedo.webp"
+    p_nrm = OUT_DIR / f"{slug}-face-normal.webp"
+    p_rgh = OUT_DIR / f"{slug}-face-roughness.webp"
+    Image.fromarray(out_alb_rgba, mode="RGBA").save(p_alb, format="WEBP", quality=94, method=5)
+    Image.fromarray(out_nrm_rgb, mode="RGB").save(p_nrm, format="WEBP", quality=96, method=5)
+    Image.fromarray(out_orm_rgb, mode="RGB").save(p_rgh, format="WEBP", quality=95, method=5)
+
+    payload["normalMapUrl"] = f"/assets/avatars/species/hero-faces/{slug}-face-normal.webp"
+    payload["roughnessMapUrl"] = f"/assets/avatars/species/hero-faces/{slug}-face-roughness.webp"
+    out_json = OUT_DIR / f"{slug}-face-delta.json"
+    out_json.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
+    payload_path.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
+
+    active_n = final_alpha > 0.5
+    mean_b = float(out_nrm_rgb[active_n, 2].mean()) if active_n.any() else 255.0
+    stats = {
+        "hero": hero_key,
+        "albedoBytes": p_alb.stat().st_size,
+        "normalBytes": p_nrm.stat().st_size,
+        "roughnessBytes": p_rgh.stat().st_size,
+        "normalMeanBlue": round(mean_b, 1),
+        "activeMaskPct": round(float((final_alpha > 0.2).mean() * 100.0), 2),
+        "roughMean": round(float(rgh_out[active_n].mean()), 3) if active_n.any() else 0.58,
+        "aoMean": round(float(ao_out[active_n].mean()), 3) if active_n.any() else 1.0,
+    }
+    print(json.dumps(stats))
+    if mean_b < 220.0:
+        raise RuntimeError(f"{slug}: invalid tangent-space normal map mean_b={mean_b:.1f}")
+    return stats
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--heroes", default="oren,mira,brenna,selino")
+    ap.add_argument("--work-dir", default="/tmp/cc14-aaa-all4")
+    ap.add_argument("--res", type=int, default=2048)
+    args = ap.parse_args()
+    wd = Path(args.work_dir).resolve()
+    for hk in [h.strip() for h in args.heroes.split(",") if h.strip()]:
+        process_hero(hk, work_dir=wd, res=args.res)
+
+
+if __name__ == "__main__":
+    main()

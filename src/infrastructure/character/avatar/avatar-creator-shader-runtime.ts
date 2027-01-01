@@ -26,7 +26,7 @@ import {
 import { applyHairBuckets, restoreSculptedHairRoot, upgradeSculptedHairRoot, type SolavisHairSwapEntry } from './avatar-creator-shader-hair';
 import { AvatarMuscleReliefCache, resolveMuscleRegionIntensities, type MasterVariantId, type MuscleRegionIntensities, type MuscleSliderWeights } from './avatar-creator-shader-muscle';
 import { AvatarBodyTattooCache, isBodyTattooLayer } from './avatar-creator-shader-body-tattoos';
-import { AvatarHeroFaceRuntime } from './avatar-creator-shader-hero-face';
+import { AvatarHeroFaceRuntime, applyHeroFaceLipMaterials, drawHeroFaceLipCanvas } from './avatar-creator-shader-hero-face';
 import { buildUndercutStubbleMask, compositeUndercutStubble, isUndercutHairTraitId } from './avatar-creator-shader-stubble';
 import type { AvatarLightingModeId } from '../../../domains/character/avatar';
 import {
@@ -567,23 +567,27 @@ export class AvatarCreatorShaderRuntime {
       });
     }
 
-    // 2. Natural skin-derived lips + vertical micro-crease normal + pattern albedo + metallic
+    // 2. Natural skin-derived lips (uses baked 2K hero-face albedo directly when active & un-overridden)
     const lipLayers = style.skinLayers.filter((l) => l.enabled && l.kind === 'makeup_lips');
-    const lipsKey = `${safeSkinHex}|${input.renderMode ?? 'mtoon'}|${JSON.stringify(lipLayers)}`;
+    const useHeroFaceLips = Boolean(heroFaceImg && heroDetail > 0.01 && lipLayers.length === 0);
+    const lipsKey = `${safeSkinHex}|${input.renderMode ?? 'mtoon'}|${useHeroFaceLips ? `${style.heroFacePresetId}:${Math.round(heroDetail * 100)}` : 'proc'}|${JSON.stringify(lipLayers)}`;
     if (this.lipMaterials.length > 0 && lipsKey !== this.lastLipsKey) {
-      this.lastLipsKey = lipsKey;
-      this.lipRedrawCount += 1;
-      this.ensureLipNormalMap();
+      this.lastLipsKey = lipsKey; this.lipRedrawCount += 1; this.ensureLipNormalMap();
       for (const l of lipLayers) this.resolveCustomImage(l.customDataUrl);
-      const needsLipTex = lipLayers.some((l) => l.opacity > 0.01 && ((l.patternId && l.patternId !== 'solid') || Boolean(l.customDataUrl)));
-      if (needsLipTex) {
+      if (useHeroFaceLips || lipLayers.some((l) => l.opacity > 0.01 && ((l.patternId && l.patternId !== 'solid') || Boolean(l.customDataUrl)))) {
         const lipCanvas = this.ensureCanvas('lipAlbedo', LIP_ALBEDO_SIZE);
         const lCtx = lipCanvas?.getContext('2d');
-        if (lipCanvas && lCtx) { drawLipAlbedoTexture(lCtx, baseRgb, lipLayers, this.customImages); this.lipAlbedoTex = this.ensureTexture('lipAlbedo', lipCanvas, THREE.SRGBColorSpace); this.lipAlbedoTex.needsUpdate = true; }
+        if (lipCanvas && lCtx) {
+          if (useHeroFaceLips && heroFaceImg) drawHeroFaceLipCanvas(lCtx, LIP_ALBEDO_SIZE, safeSkinHex, heroFaceImg, heroDetail);
+          else drawLipAlbedoTexture(lCtx, baseRgb, lipLayers, this.customImages);
+          this.lipAlbedoTex = this.ensureTexture('lipAlbedo', lipCanvas, THREE.SRGBColorSpace);
+          this.lipAlbedoTex.needsUpdate = true;
+        }
       }
     }
     if (this.lipMaterials.length > 0) {
-      applyLipPbrToMaterials(this.lipMaterials, baseRgb, lipLayers, this.lipNormalTex, isPbrMode, this.lipAlbedoTex);
+      if (useHeroFaceLips && this.lipAlbedoTex) applyHeroFaceLipMaterials(this.lipMaterials, this.lipAlbedoTex);
+      else applyLipPbrToMaterials(this.lipMaterials, baseRgb, lipLayers, this.lipNormalTex, isPbrMode, this.lipAlbedoTex);
     }
 
     // 2b. Natural translucent fingernails / toenails
@@ -613,45 +617,27 @@ export class AvatarCreatorShaderRuntime {
       const leftCanvas = this.ensureCanvas('eyeLeft', EYE_SIZE);
       const ctx = leftCanvas?.getContext('2d');
       if (leftCanvas && ctx) {
-        drawEyeTexture(
-          ctx,
-          EYE_LEFT_UV_CENTER.u,
-          EYE_LEFT_UV_CENTER.v,
-          leftIris,
-          style.eyes.pupilType,
-          scleraHex,
-          style.eyes.emissiveGlow,
-        );
+        drawEyeTexture(ctx, EYE_LEFT_UV_CENTER.u, EYE_LEFT_UV_CENTER.v, leftIris, style.eyes.pupilType, scleraHex, style.eyes.emissiveGlow);
         this.eyeLeftTex = this.ensureTexture('eyeLeft', leftCanvas, THREE.SRGBColorSpace);
         this.eyeLeftTex.needsUpdate = true;
       }
     }
-    if (this.eyeLeftMaterials.length > 0 && this.eyeLeftTex) {
-      applyEyePbrToMaterials(this.eyeLeftMaterials, this.eyeLeftTex, leftIris, style.eyes.emissiveGlow, isPbrMode);
-    }
+    if (this.eyeLeftMaterials.length > 0 && this.eyeLeftTex) applyEyePbrToMaterials(this.eyeLeftMaterials, this.eyeLeftTex, leftIris, style.eyes.emissiveGlow, isPbrMode);
 
     if (this.eyeRightMaterials.length > 0 && eyeRightKey !== this.lastEyeRightKey) {
-      this.lastEyeRightKey = eyeRightKey;
-      this.eyeRedrawCount += 1;
+      this.lastEyeRightKey = eyeRightKey; this.eyeRedrawCount += 1;
       const rightCanvas = this.ensureCanvas('eyeRight', EYE_SIZE);
       const ctx = rightCanvas?.getContext('2d');
       if (rightCanvas && ctx) {
-        drawEyeTexture(
-          ctx,
-          EYE_RIGHT_UV_CENTER.u,
-          EYE_RIGHT_UV_CENTER.v,
-          rightIris,
-          style.eyes.pupilType,
-          scleraHex,
-          style.eyes.emissiveGlow,
-        );
+        drawEyeTexture(ctx, EYE_RIGHT_UV_CENTER.u, EYE_RIGHT_UV_CENTER.v, rightIris, style.eyes.pupilType, scleraHex, style.eyes.emissiveGlow);
         this.eyeRightTex = this.ensureTexture('eyeRight', rightCanvas, THREE.SRGBColorSpace);
         this.eyeRightTex.needsUpdate = true;
       }
     }
-    if (this.eyeRightMaterials.length > 0 && this.eyeRightTex) {
-      applyEyePbrToMaterials(this.eyeRightMaterials, this.eyeRightTex, rightIris, style.eyes.emissiveGlow, isPbrMode);
-    }
+    if (this.eyeRightMaterials.length > 0 && this.eyeRightTex) applyEyePbrToMaterials(this.eyeRightMaterials, this.eyeRightTex, rightIris, style.eyes.emissiveGlow, isPbrMode);
+
+    // Apply optional 2K baked hero-face PBR overrides (normal/ORM/sheen/cornea) AFTER procedural defaults
+    this.heroFace.applyAaaMaterialOverrides();
 
     // 4. 3-Color Hair Shader (modular CC-03 hair/beard meshes)
     this.applyHairOnly(style, safeHairHex);

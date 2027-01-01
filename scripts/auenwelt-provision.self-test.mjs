@@ -272,6 +272,11 @@ try {
   brennaSlice3.appearance.clothing = 'none';
   brennaSlice3.appearance.avatar.traits.clothing = 'none';
   brennaSlice3.appearance.avatar.traits.hair = 'dwarf-braids';
+  brennaSlice3.appearance.avatar.colors.eyes = '#536C47';
+  brennaSlice3.appearance.avatar.morph.colors.eyes = '#536C47';
+  brennaSlice3.appearance.avatar.creator_style.eyes.leftIrisColor = '#536C47';
+  brennaSlice3.appearance.avatar.creator_style.eyes.rightIrisColor = '#536C47';
+  brennaSlice3.appearance.avatar.creator_style.hair.eyebrowTraitId = 'eyebrow-natural';
   brennaSlice3.appearance.avatar.morph.body = {
     build: 0.34, muscularity: 0.44, muscleDefinition: 0.52, shoulderWidth: 0.28,
     chestMuscle: 0.32, absDefinition: 0.34, upperArmMuscle: 0.42, forearmMuscle: 0.48,

@@ -235,6 +235,11 @@ try {
   const selinoLegacyFace = { browHeight: -0.22, jawWidth: 0.32, chinPrognathism: 0.24, cheekbones: 0.2, lipFullness: -0.18, earPoint: 0.55 };
   const brennaCC10B = structuredClone(brenna);
   delete brennaCC10B.creator_style.wardrobe;
+  brennaCC10B.colors.eyes = '#536C47';
+  brennaCC10B.morph.colors.eyes = '#536C47';
+  brennaCC10B.creator_style.eyes.leftIrisColor = '#536C47';
+  brennaCC10B.creator_style.eyes.rightIrisColor = '#536C47';
+  brennaCC10B.creator_style.hair.eyebrowTraitId = 'eyebrow-natural';
   brennaCC10B.traits.hair = 'dwarf-braids';
   brennaCC10B.traits.clothing = 'brenna-cuirass';
   brennaCC10B.morph.face = structuredClone(brennaLegacyFace);
@@ -245,6 +250,11 @@ try {
   assert.equal(ref.isUnmodifiedLegacyReferenceAvatar('tc-ch-brenna-steelsong', brennaCC10B), true, 'CC-10B Brenna backfill');
   const selinoCC10B = structuredClone(selino);
   delete selinoCC10B.creator_style.wardrobe;
+  selinoCC10B.colors.eyes = '#BB802E';
+  selinoCC10B.morph.colors.eyes = '#BB802E';
+  selinoCC10B.creator_style.eyes.leftIrisColor = '#BB802E';
+  selinoCC10B.creator_style.eyes.rightIrisColor = '#BB802E';
+  selinoCC10B.creator_style.hair.eyebrowTraitId = 'eyebrow-thick';
   selinoCC10B.traits.hair = 'topknot';
   selinoCC10B.traits.clothing = 'selino-diplomat';
   selinoCC10B.morph.face = structuredClone(selinoLegacyFace);

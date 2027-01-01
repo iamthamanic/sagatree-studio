@@ -249,6 +249,11 @@ try {
   const legacyMira = structuredClone(mira.avatar);
   delete legacyMira.creator_style.heroFacePresetId;
   delete legacyMira.creator_style.wardrobe;
+  legacyMira.colors.eyes = '#5B3A24';
+  legacyMira.morph.colors.eyes = '#5B3A24';
+  legacyMira.creator_style.eyes.leftIrisColor = '#5B3A24';
+  legacyMira.creator_style.eyes.rightIrisColor = '#5B3A24';
+  legacyMira.creator_style.hair.eyebrowTraitId = 'eyebrow-arched';
   legacyMira.traits.hair = 'short';
   legacyMira.traits.clothing = 'none';
   legacyMira.morph.face = {
@@ -264,6 +269,11 @@ try {
   const legacyOren = structuredClone(oren.avatar);
   delete legacyOren.creator_style.heroFacePresetId;
   delete legacyOren.creator_style.wardrobe;
+  legacyOren.colors.eyes = '#5A3B26';
+  legacyOren.morph.colors.eyes = '#5A3B26';
+  legacyOren.creator_style.eyes.leftIrisColor = '#5A3B26';
+  legacyOren.creator_style.eyes.rightIrisColor = '#5A3B26';
+  legacyOren.creator_style.hair.eyebrowTraitId = 'eyebrow-thick';
   legacyOren.traits.clothing = 'none';
   legacyOren.traits.hair = 'short';
   legacyOren.morph.face = { browHeight: -0.16, lipFullness: -0.28, mouthWidth: -0.12, eyeSize: 0.1, jawWidth: 0.18, cheekbones: 0.14, noseWidth: -0.14 };
@@ -276,6 +286,11 @@ try {
   const legacyBrenna = structuredClone(brenna.avatar);
   delete legacyBrenna.creator_style.heroFacePresetId;
   delete legacyBrenna.creator_style.wardrobe;
+  legacyBrenna.colors.eyes = '#536C47';
+  legacyBrenna.morph.colors.eyes = '#536C47';
+  legacyBrenna.creator_style.eyes.leftIrisColor = '#536C47';
+  legacyBrenna.creator_style.eyes.rightIrisColor = '#536C47';
+  legacyBrenna.creator_style.hair.eyebrowTraitId = 'eyebrow-natural';
   legacyBrenna.traits.clothing = 'none';
   legacyBrenna.traits.hair = 'short';
   legacyBrenna.morph.face = { browHeight: -0.1, jawWidth: 0.16, cheekbones: 0.2, noseWidth: 0.1, lipFullness: -0.12 };
@@ -290,6 +305,11 @@ try {
   const legacySelino = structuredClone(selino.avatar);
   delete legacySelino.creator_style.heroFacePresetId;
   delete legacySelino.creator_style.wardrobe;
+  legacySelino.colors.eyes = '#BB802E';
+  legacySelino.morph.colors.eyes = '#BB802E';
+  legacySelino.creator_style.eyes.leftIrisColor = '#BB802E';
+  legacySelino.creator_style.eyes.rightIrisColor = '#BB802E';
+  legacySelino.creator_style.hair.eyebrowTraitId = 'eyebrow-thick';
   legacySelino.traits.clothing = 'none';
   legacySelino.traits.hair = 'short';
   legacySelino.morph.face = { browHeight: -0.22, jawWidth: 0.32, chinPrognathism: 0.24, cheekbones: 0.2, lipFullness: -0.18, earPoint: 0.65 };

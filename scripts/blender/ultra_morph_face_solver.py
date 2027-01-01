@@ -60,6 +60,7 @@ from ultra_morph_landmarks import (
     separate_reference_skin_mask,
 )
 from ultra_morph_vrm_io import (
+    ARKIT_52_NAMES,
     FACE_KEYS,
     MASTER_VERSION,
     MasterVrmData,
@@ -85,22 +86,24 @@ HERO_CFGS: Dict[str, Dict] = {
         "variant": "feminine",
         "glb": PROOF_DIR / "mira-kelisan-meshy75.glb",
         "species_key": "sd_species_elf",
-        # Ears are occluded by hair on the Meshy turnaround; preserve species ear traits
-        "preserve_ear_sliders": {"earPoint": 0.92, "earSize": 0.28, "earFlare": 0.22},
+        # Wide sweeping pointed elf-ear starting silhouette matched to mira-head-bust-meshy75.glb
+        "preserve_ear_sliders": {"earPoint": 1.0, "earSize": 0.95, "earFlare": 0.85},
     },
     "oren": {
         "slug": "oren-vandark",
         "variant": "masculine",
         "glb": PROOF_DIR / "oren-vandark-meshy75.glb",
         "species_key": None,
-        "preserve_ear_sliders": {},
+        # Strict round human ears (never pointy!)
+        "preserve_ear_sliders": {"earPoint": 0.0},
     },
     "brenna": {
         "slug": "brenna-steelsong",
         "variant": "feminine",
         "glb": PROOF_DIR / "brenna-steelsong-meshy75.glb",
         "species_key": "sd_species_dwarf",
-        "preserve_ear_sliders": {},
+        # Strict round dwarf ears (never pointy!)
+        "preserve_ear_sliders": {"earPoint": 0.0},
     },
     "selino": {
         "slug": "selino-drae",
@@ -126,6 +129,28 @@ CONTOUR_LANDMARKS = sorted(set(
 ))
 
 
+def _weld_vertices(verts: np.ndarray, tol: float = 1e-4) -> Tuple[np.ndarray, np.ndarray]:
+    """Group UV-seam duplicate vertices sharing the same 3D position -> (unique_verts, inv_map)."""
+    q = np.round(verts / tol).astype(np.int64)
+    _, first_idx, inv = np.unique(q, axis=0, return_index=True, return_inverse=True)
+    return verts[first_idx].astype(np.float32), inv.astype(np.int32)
+
+
+def _sync_seam_residuals(base_pos: np.ndarray, residual: np.ndarray, tol: float = 1e-4) -> float:
+    """Average residuals across split UV-seam vertices sharing the same 3D position; return max gap (m)."""
+    q = np.round(base_pos / tol).astype(np.int64)
+    _, inv, counts = np.unique(q, axis=0, return_inverse=True, return_counts=True)
+    if not np.any(counts > 1):
+        return 0.0
+    n_groups = len(counts)
+    sums = np.zeros((n_groups, 3), dtype=np.float64)
+    np.add.at(sums, inv, residual)
+    means = (sums / counts[:, None]).astype(np.float32)
+    residual[:] = means[inv]
+    gaps = np.linalg.norm(residual - means[inv], axis=1)
+    return float(gaps.max()) if len(gaps) else 0.0
+
+
 def build_head_submesh(
     verts: np.ndarray,
     tris: np.ndarray,
@@ -135,14 +160,9 @@ def build_head_submesh(
     face_only_front: bool = False,
     keep_largest_component: bool = False,
 ) -> Tuple[trimesh.Trimesh, np.ndarray, np.ndarray]:
-    """Extract connected head/face submesh returning (submesh, local_to_global_vidx, global_to_local)."""
+    """Extract connected full-head submesh down to mid-neck returning (submesh, local_to_global_vidx, global_to_local)."""
     if face_only_front:
-        v_mask = (
-            (verts[:, 1] >= head_bone[1] - 0.045)
-            & (verts[:, 1] <= eye_y + 0.105)
-            & (verts[:, 2] >= eye_z - 0.085)
-            & (np.abs(verts[:, 0]) <= 0.115)
-        )
+        v_mask = verts[:, 1] >= head_bone[1] - 0.082
     else:
         v_mask = verts[:, 1] >= head_bone[1] - 0.055
     tri_mask = v_mask[tris].all(axis=1)
@@ -154,8 +174,10 @@ def build_head_submesh(
         uniq_tmp = np.unique(sub_tris_g.ravel())
         g2t = np.full(len(verts), -1, dtype=np.int32)
         g2t[uniq_tmp] = np.arange(len(uniq_tmp), dtype=np.int32)
-        lt = g2t[sub_tris_g]
-        nv_tmp = len(uniq_tmp)
+        # Weld UV-seam duplicates so Face, Ear, Crown & Neck islands stay ONE watertight component
+        u_pos, w_inv = _weld_vertices(verts[uniq_tmp], tol=1e-4)
+        lt = w_inv[g2t[sub_tris_g]]
+        nv_tmp = len(u_pos)
         rows = np.concatenate([lt[:, 0], lt[:, 1], lt[:, 2], lt[:, 1], lt[:, 2], lt[:, 0]])
         cols = np.concatenate([lt[:, 1], lt[:, 2], lt[:, 0], lt[:, 0], lt[:, 1], lt[:, 2]])
         adj = coo_matrix((np.ones(len(rows), dtype=np.int8), (rows, cols)), shape=(nv_tmp, nv_tmp))
@@ -230,6 +252,8 @@ def solve_39_sliders(
     preserve_ear_sliders: Dict[str, float],
     coarse_macro_mode: bool = False,
     reg_weight: float = 0.0022,
+    bust_cranium_z_min: Optional[float] = None,
+    cranium_eye_y: Optional[float] = None,
 ) -> Tuple[np.ndarray, Dict[str, float], float]:
     """
     Stage 2: Jointly optimize all 39 bipolar SagaTree face sliders via `scipy.optimize.least_squares`
@@ -284,6 +308,13 @@ def solve_39_sliders(
             x0[ki] = ev
             lb[ki] = ev - 1e-4
             ub[ki] = ev + 1e-4
+    # Gently bound headDepth to [-0.45, 0.0] so back-skull never balloons without crinkling face/brows
+    if bust_cranium_z_min is not None and cranium_eye_y is not None and "headDepth" in FACE_KEYS:
+        hd_i = FACE_KEYS.index("headDepth")
+        x0[hd_i] = 0.0
+        lb[hd_i] = -0.45
+        ub[hd_i] = 0.0
+        print(f"  [Stage 2] Soft cranium headDepth bounds: [-0.45, 0.0] (bust_z1={bust_cranium_z_min:.4f})")
     collin_idx = [FACE_KEYS.index(k) for k in ("faceLength", "jawHeight", "chin") if k in FACE_KEYS]
 
     pos_lm = skin_prim.pos_deltas[:, lm_vidx, :].astype(np.float64)
@@ -363,6 +394,8 @@ def run_stage3_nricp(
     train_lm_ids: List[int],
     holdout_lm_ids: List[int],
     coarse_macro_mode: bool = False,
+    ref_lm_aligned_for_eval: Optional[DetectedFaceLandmarks] = None,
+    ref_full_mesh: Optional[trimesh.Trimesh] = None,
 ) -> Tuple[np.ndarray, np.ndarray, Dict[str, float]]:
     """
     Stage 3: Anatomically guided `trimesh.registration.nricp_amberg` on the front-face submesh,
@@ -376,21 +409,33 @@ def run_stage3_nricp(
     )
     sub_verts = np.asarray(sub_mesh.vertices, dtype=np.float32)
 
-    # Explicit anatomical contour landmarks with strict upper/lower lip separation
+    # Explicit anatomical contour landmarks with strict upper/lower lip AND eyelid separation
     contour_set = set(CONTOUR_LANDMARKS)
     lip_upper_set = set(LIP_UPPER_LANDMARKS)
     lip_lower_set = set(LIP_LOWER_LANDMARKS)
+    eye_lu_set = set(MP_LEFT_EYE_UPPER) - {33, 133}
+    eye_ll_set = set(MP_LEFT_EYE_LOWER) - {33, 133}
+    eye_ru_set = set(MP_RIGHT_EYE_UPPER) - {362, 263}
+    eye_rl_set = set(MP_RIGHT_EYE_LOWER) - {362, 263}
     # Estimate horizontal lip seam Y from inner mouth corners (78, 308) or outer corners (61, 291)
     seam_pts = [master_lm_on_slider.pts_3d[i, 1] for i in (78, 308, 61, 291) if master_lm_on_slider.valid[i]]
     lip_seam_y = float(np.median(seam_pts)) if seam_pts else float(eye_y - 0.068)
     upper_lip_mask = sub_verts[:, 1] >= lip_seam_y - 0.001
     lower_lip_mask = sub_verts[:, 1] <= lip_seam_y + 0.001
     kd_sub = cKDTree(sub_verts)
-    kd_upper = cKDTree(sub_verts[upper_lip_mask]) if upper_lip_mask.any() else kd_sub
-    idx_upper = np.where(upper_lip_mask)[0]
-    kd_lower = cKDTree(sub_verts[lower_lip_mask]) if lower_lip_mask.any() else kd_sub
-    idx_lower = np.where(lower_lip_mask)[0]
 
+    def _mk_sub_kd(mask: np.ndarray):
+        idx = np.where(mask)[0]
+        return (cKDTree(sub_verts[idx]), idx) if len(idx) else (kd_sub, np.arange(len(sub_verts)))
+
+    kd_upper, idx_upper = _mk_sub_kd(upper_lip_mask)
+    kd_lower, idx_lower = _mk_sub_kd(lower_lip_mask)
+    kd_elu, idx_elu = _mk_sub_kd((sub_verts[:, 0] > 0.005) & (sub_verts[:, 1] >= eye_y))
+    kd_ell, idx_ell = _mk_sub_kd((sub_verts[:, 0] > 0.005) & (sub_verts[:, 1] < eye_y))
+    kd_eru, idx_eru = _mk_sub_kd((sub_verts[:, 0] < -0.005) & (sub_verts[:, 1] >= eye_y))
+    kd_erl, idx_erl = _mk_sub_kd((sub_verts[:, 0] < -0.005) & (sub_verts[:, 1] < eye_y))
+
+    max_lm_dist = 0.018 if coarse_macro_mode else 0.045
     src_lm_idx: List[int] = []
     dst_lm_pos: List[np.ndarray] = []
     seen_src = set()
@@ -400,72 +445,169 @@ def run_stage3_nricp(
         if not (master_lm_on_slider.valid[li] and ref_lm_aligned.valid[li]):
             continue
         pt_m = master_lm_on_slider.pts_3d[li]
-        if li in lip_upper_set and li not in lip_lower_set and upper_lip_mask.any():
+        if li in lip_upper_set and li not in lip_lower_set:
             dist, loc_i = kd_upper.query(pt_m, k=1)
             vi = int(idx_upper[int(loc_i)])
-        elif li in lip_lower_set and li not in lip_upper_set and lower_lip_mask.any():
+        elif li in lip_lower_set and li not in lip_upper_set:
             dist, loc_i = kd_lower.query(pt_m, k=1)
             vi = int(idx_lower[int(loc_i)])
+        elif li in eye_lu_set:
+            dist, loc_i = kd_elu.query(pt_m, k=1)
+            vi = int(idx_elu[int(loc_i)])
+        elif li in eye_ll_set:
+            dist, loc_i = kd_ell.query(pt_m, k=1)
+            vi = int(idx_ell[int(loc_i)])
+        elif li in eye_ru_set:
+            dist, loc_i = kd_eru.query(pt_m, k=1)
+            vi = int(idx_eru[int(loc_i)])
+        elif li in eye_rl_set:
+            dist, loc_i = kd_erl.query(pt_m, k=1)
+            vi = int(idx_erl[int(loc_i)])
         else:
             dist, vi_raw = kd_sub.query(pt_m, k=1)
             vi = int(vi_raw)
-        if float(dist) > 0.005 or vi in seen_src:
+        if float(dist) > 0.008 or vi in seen_src:
             continue
-        # Reject absurd cross-feature jumps (> 18 mm)
-        if float(np.linalg.norm(ref_lm_aligned.pts_3d[li] - sub_verts[vi])) > 0.018:
+        if float(np.linalg.norm(ref_lm_aligned.pts_3d[li] - sub_verts[vi])) > max_lm_dist:
             continue
         seen_src.add(vi)
         src_lm_idx.append(vi)
         dst_lm_pos.append(ref_lm_aligned.pts_3d[li].astype(np.float64))
 
-    src_arr = np.array(src_lm_idx, dtype=np.int64) if src_lm_idx else None
-    dst_arr = np.stack(dst_lm_pos, axis=0) if dst_lm_pos else None
+    # Explicit left & right ear silhouette anchors for wide-flared elf/orc ears (e.g. Mira!)
+    if not coarse_macro_mode:
+        ref_v = np.asarray(ref_skin_mesh.vertices, dtype=np.float32)
+        for sign_x in (1.0, -1.0):
+            r_ear = ref_v[
+                (ref_v[:, 0] * sign_x >= 0.068)
+                & (ref_v[:, 1] >= eye_y - 0.045)
+                & (ref_v[:, 1] <= eye_y + 0.068)
+                & (ref_v[:, 2] >= eye_z - 0.145)
+                & (ref_v[:, 2] <= eye_z - 0.020)
+            ]
+            m_ear_idx = np.where(
+                (sub_verts[:, 0] * sign_x >= 0.064)
+                & (sub_verts[:, 1] >= eye_y - 0.045)
+                & (sub_verts[:, 1] <= eye_y + 0.068)
+                & (sub_verts[:, 2] >= eye_z - 0.145)
+                & (sub_verts[:, 2] <= eye_z - 0.020)
+            )[0]
+            if len(r_ear) >= 20 and len(m_ear_idx) >= 20:
+                r_max_x = float((r_ear[:, 0] * sign_x).max())
+                m_max_x = float((sub_verts[m_ear_idx, 0] * sign_x).max())
+                # Activate full ear silhouette warp whenever bust ear extends noticeably outward (> 6 mm past Master)
+                if r_max_x - m_max_x > 0.006:
+                    r_tip = r_ear[np.argmax(r_ear[:, 0] * sign_x)]
+                    m_tip_i = int(m_ear_idx[np.argmax(sub_verts[m_ear_idx, 0] * sign_x)])
+                    if m_tip_i not in seen_src:
+                        seen_src.add(m_tip_i)
+                        src_lm_idx.append(m_tip_i)
+                        dst_lm_pos.append(r_tip.astype(np.float64))
+                    # Upper helix midpoint & lower lobe
+                    for band_fn in (
+                        lambda pts: np.argmax(pts[:, 1] + 0.35 * pts[:, 0] * sign_x),
+                        lambda pts: np.argmin(pts[:, 1]),
+                    ):
+                        r_p = r_ear[int(band_fn(r_ear))]
+                        m_p_i = int(m_ear_idx[int(band_fn(sub_verts[m_ear_idx]))])
+                        if m_p_i not in seen_src and float(np.linalg.norm(r_p - sub_verts[m_p_i])) <= 0.055:
+                            seen_src.add(m_p_i)
+                            src_lm_idx.append(m_p_i)
+                            dst_lm_pos.append(r_p.astype(np.float64))
 
-    # High-res uses crisp 5-stage fine schedule; coarse full-body refs use smooth macro stiffness
+    # Weld UV-seam duplicates for NRICP so Face/Ear/Crown/Neck islands deform watertightly (ZERO seam cracks!)
+    sub_verts_w, weld_inv = _weld_vertices(sub_verts, tol=1e-4)
+    sub_faces_w = weld_inv[sub_mesh.faces]
+    non_deg_w = (sub_faces_w[:, 0] != sub_faces_w[:, 1]) & (sub_faces_w[:, 1] != sub_faces_w[:, 2]) & (sub_faces_w[:, 2] != sub_faces_w[:, 0])
+    sub_mesh_w = trimesh.Trimesh(vertices=sub_verts_w, faces=sub_faces_w[non_deg_w], process=False)
+
+    src_w_idx: List[int] = []
+    dst_w_pos: List[np.ndarray] = []
+    seen_w = set()
+    for si, dp in zip(src_lm_idx, dst_lm_pos):
+        wi = int(weld_inv[si])
+        if wi not in seen_w:
+            seen_w.add(wi)
+            src_w_idx.append(wi)
+            dst_w_pos.append(dp)
+    src_arr = np.array(src_w_idx, dtype=np.int64) if src_w_idx else None
+    dst_arr = np.stack(dst_w_pos, axis=0) if dst_w_pos else None
+
+    # Full-head high-res schedule (tight 5-stage annealing) vs coarse macro schedule
     if coarse_macro_mode:
         steps = [
             [28.0, 2.2, 0.35, 6],
             [14.0, 1.4, 0.25, 5],
             [6.5, 0.7, 0.20, 4],
         ]
+        dist_thresh = 0.025
     else:
         steps = [
-            [18.0, 2.5, 0.40, 6],
-            [7.0, 1.2, 0.35, 6],
-            [2.5, 0.4, 0.25, 6],
-            [0.8, 0.15, 0.15, 6],
-            [0.25, 0.05, 0.10, 6],
+            [14.0, 3.0, 0.35, 6],
+            [5.0, 1.8, 0.30, 6],
+            [1.8, 1.0, 0.22, 6],
+            [0.6, 0.4, 0.16, 6],
+            [0.18, 0.15, 0.12, 6],
         ]
-    v_fit_sub = trimesh.registration.nricp_amberg(
-        source_mesh=sub_mesh,
+        dist_thresh = 0.028
+    v_fit_w = trimesh.registration.nricp_amberg(
+        source_mesh=sub_mesh_w,
         target_geometry=ref_skin_mesh,
         source_landmarks=src_arr,
         target_positions=dst_arr,
         steps=steps,
         eps=0.0001,
         gamma=1.0,
-        distance_threshold=0.025,
+        distance_threshold=dist_thresh,
         return_records=False,
         use_faces=True,
         use_vertex_normals=True,
         neighbors_count=8,
     )
-    v_fit_sub = np.asarray(v_fit_sub, dtype=np.float32)
+    v_fit_w = np.asarray(v_fit_w, dtype=np.float32)
+
+    # Normal-checked closest-point refinement on the watertight welded mesh
+    if not coarse_macro_mode:
+        ref_fn = np.asarray(ref_skin_mesh.face_normals, dtype=np.float32)
+        for _pass_i in range(3):
+            fit_m = trimesh.Trimesh(vertices=v_fit_w, faces=sub_mesh_w.faces, process=False)
+            fit_vn = np.asarray(fit_m.vertex_normals, dtype=np.float32)
+            in_ear_back = (np.abs(sub_verts_w[:, 0]) > 0.064) & (sub_verts_w[:, 2] < eye_z - 0.042)
+            snap_mask = (
+                (sub_verts_w[:, 1] >= head_bone[1] - 0.055)
+                & (sub_verts_w[:, 2] >= eye_z - 0.105)
+                & (~in_ear_back)
+            )
+            si = np.where(snap_mask)[0]
+            cp, dists, tids = trimesh.proximity.closest_point(ref_skin_mesh, v_fit_w[si])
+            dot_n = np.sum(fit_vn[si] * ref_fn[tids], axis=1)
+            good = (dists <= 0.009) & (dot_n >= 0.55)
+            pts_g = v_fit_w[si[good]]
+            e_dx = np.abs(np.abs(pts_g[:, 0]) - 0.030)
+            e_dy = np.abs(pts_g[:, 1] - eye_y)
+            in_eyelid_rim = (e_dx < 0.017) & (e_dy < 0.009) & (pts_g[:, 2] > eye_z - 0.004)
+            blend = np.where(in_eyelid_rim, 0.0, 0.80)[:, None].astype(np.float32)
+            v_fit_w[si[good]] = v_fit_w[si[good]] * (1.0 - blend) + cp[good].astype(np.float32) * blend
+
+    # Scatter welded deformation identically back to every split UV-seam vertex
+    v_fit_sub = v_fit_w[weld_inv]
     raw_delta_sub = v_fit_sub - sub_verts
 
-    # Wider full-weight face plateau (forehead, eyes, nose, cheeks, lips, chin, jaw = 1.0), tapering only at rim
-    dx = np.abs(sub_verts[:, 0])
-    wx = np.clip((0.108 - dx) / 0.020, 0.0, 1.0)
-    wlo = np.clip((sub_verts[:, 1] - (head_bone[1] - 0.036)) / 0.021, 0.0, 1.0)
-    whi = np.clip(((eye_y + 0.092) - sub_verts[:, 1]) / 0.020, 0.0, 1.0)
-    wback = np.clip((sub_verts[:, 2] - (eye_z - 0.072)) / 0.024, 0.0, 1.0)
-    border_w = (wx * wlo * whi * wback).astype(np.float32)
+    # Full-head smooth plateau: entire face, forehead, temples, cheeks, jaw angles, chin & ears = 1.0,
+    # tapering smoothly to 0.0 ONLY at the lower neck seam and far back of cranium (NEVER fade ears!).
+    is_ear_zone = (
+        (np.abs(sub_verts[:, 0]) > 0.060)
+        & (sub_verts[:, 1] >= eye_y - 0.045)
+        & (sub_verts[:, 1] <= eye_y + 0.068)
+    )
+    wlo = np.clip((sub_verts[:, 1] - (head_bone[1] - 0.078)) / 0.036, 0.0, 1.0)
+    wback = np.clip((sub_verts[:, 2] - (eye_z - 0.155)) / 0.040, 0.0, 1.0)
+    border_w = (wlo * wback).astype(np.float32)
     border_w = border_w * border_w * (3.0 - 2.0 * border_w)  # smoothstep
+    border_w = np.where(is_ear_zone, 1.0, border_w).astype(np.float32)
 
     delta_sub = raw_delta_sub * border_w[:, None]
     if coarse_macro_mode:
-        # Option B (coarse full-body refs >= 4 mm): protect eyelid opening & smooth cheek skin
-        # from inward facet indentation (no slit eyes, no dented cheeks!)
         eye_sep = 0.030
         e_dx = np.abs(np.abs(sub_verts[:, 0]) - eye_sep)
         e_dy = np.abs(sub_verts[:, 1] - eye_y)
@@ -480,7 +622,6 @@ def run_stage3_nricp(
             & (sub_verts[:, 1] >= eye_y - 0.062)
             & (sub_verts[:, 1] <= eye_y - 0.012)
         )
-        # Block coarse inward Z indentation on eyelid rims & cheeks; keep smooth outward silhouette shifts
         delta_sub[eye_zone, 0] *= 0.15
         delta_sub[eye_zone, 1] *= 0.0
         delta_sub[eye_zone, 2] = np.maximum(delta_sub[eye_zone, 2], 0.0) * 0.25
@@ -489,18 +630,23 @@ def run_stage3_nricp(
         delta_sub[:, 2] *= detail_keep
         cap = 0.0075
     else:
-        # Option A (fine-nricp high-res head busts): keep eyelid vertical opening protected against collapse
-        # while allowing full crisp contour adaptation across nose, cheeks, brows, jaw, chin & lips.
-        eye_sep = 0.030
-        e_dx = np.abs(np.abs(sub_verts[:, 0]) - eye_sep)
-        e_dy = np.abs(sub_verts[:, 1] - eye_y)
-        in_lid_core = np.hypot(e_dx / 0.019, e_dy / 0.012) < 1.0
-        # Prevent upper/lower lids from squeezing inward vertically toward each other
-        lid_y_scale = np.where(in_lid_core, 0.35, 1.0).astype(np.float32)
-        delta_sub[:, 1] *= lid_y_scale
-        cap = 0.020
+        # Full-head fine-nricp: NO blanket 0.35 eyelid clamp! Anti-interpenetration check only.
+        cap = 0.040
+        cand_pos = sub_verts + delta_sub
+        for sign_x in (1.0, -1.0):
+            u_idx = np.where((sub_verts[:, 0] * sign_x >= 0.012) & (sub_verts[:, 0] * sign_x <= 0.048) & (sub_verts[:, 1] >= eye_y) & (sub_verts[:, 1] <= eye_y + 0.014) & (sub_verts[:, 2] >= eye_z - 0.005))[0]
+            l_idx = np.where((sub_verts[:, 0] * sign_x >= 0.012) & (sub_verts[:, 0] * sign_x <= 0.048) & (sub_verts[:, 1] < eye_y) & (sub_verts[:, 1] >= eye_y - 0.014) & (sub_verts[:, 2] >= eye_z - 0.005))[0]
+            if len(u_idx) >= 4 and len(l_idx) >= 4:
+                kd_l_rim = cKDTree(cand_pos[l_idx, :1])
+                _, nn_l = kd_l_rim.query(cand_pos[u_idx, :1], k=1)
+                for ui, li_pos in zip(u_idx, nn_l):
+                    min_sep = cand_pos[l_idx[int(li_pos)], 1] + 0.0005
+                    if cand_pos[ui, 1] < min_sep:
+                        delta_sub[ui, 1] += (min_sep - cand_pos[ui, 1])
+    # Allow extended residual cap ONLY on ear vertices (|x| > 0.064) for wide-flared elf ears
+    per_vert_cap = np.where((np.abs(sub_verts[:, 0]) > 0.064) & (not coarse_macro_mode), 0.058, cap)[:, None].astype(np.float32)
     mags = np.linalg.norm(delta_sub, axis=1, keepdims=True)
-    delta_sub = np.where(mags > cap, delta_sub * (cap / np.maximum(1e-8, mags)), delta_sub)
+    delta_sub = np.where(mags > per_vert_cap, delta_sub * (per_vert_cap / np.maximum(1e-8, mags)), delta_sub)
 
     # Fold/flip fail-closed relaxation loop: iteratively Laplacian-smooth ONLY vertices of flipped tris
     full_residual = np.zeros_like(v_slider)
@@ -514,7 +660,7 @@ def run_stage3_nricp(
         adj[ci].extend([ai, bi])
 
     flips, flip_tris = count_flipped_triangles(v_slider, v_fit, skin_prim.tris)
-    for _ in range(18):
+    for _ in range(36):
         if flips == 0:
             break
         bad_local = set()
@@ -530,9 +676,9 @@ def run_stage3_nricp(
         for lv in bad_local:
             nbs = adj[lv]
             if nbs:
-                nxt[lv] = 0.35 * delta_sub[lv] + 0.65 * delta_sub[nbs].mean(axis=0)
+                nxt[lv] = 0.25 * delta_sub[lv] + 0.75 * delta_sub[nbs].mean(axis=0)
             else:
-                nxt[lv] = 0.5 * delta_sub[lv]
+                nxt[lv] = 0.35 * delta_sub[lv]
         delta_sub = nxt
         full_residual[l2g] = delta_sub
         v_fit = v_slider + full_residual
@@ -540,7 +686,7 @@ def run_stage3_nricp(
 
     if flips > 0:
         # Last-resort fail-closed attenuation on remaining flipped tris -> guarantee 0 flips
-        for _ in range(8):
+        for _ in range(24):
             if flips == 0:
                 break
             for ti in flip_tris.tolist():
@@ -548,46 +694,118 @@ def run_stage3_nricp(
                     lv = int(g2l[gv])
                     if lv >= 0:
                         delta_sub[lv] *= 0.25
+                        for nb in adj[lv]:
+                            delta_sub[nb] *= 0.55
             full_residual[l2g] = delta_sub
             v_fit = v_slider + full_residual
             flips, flip_tris = count_flipped_triangles(v_slider, v_fit, skin_prim.tris)
 
-    # Reproducible area-weighted bidirectional point-to-triangle distance (50/50 direction weight)
+    # Full 52-channel ARKit + combined-pose + pilot-expression + neutral flip relaxation
+    arkit_relax_poses = [{ch: 1.0} for ch in ARKIT_52_NAMES] + [
+        {"jawOpen": 0.7},
+        {"mouthSmileLeft": 0.8, "mouthSmileRight": 0.8},
+        {"jawOpen": 0.9, "browInnerUp": 0.8, "mouthSmileLeft": 0.7, "mouthSmileRight": 0.7},
+        {"eyeBlinkLeft": 1.0, "eyeBlinkRight": 1.0, "mouthPucker": 0.8, "cheekPuff": 0.7},
+        {},
+    ]
+    for _ in range(24):
+        any_ex_flip = False
+        for extra in arkit_relax_poses:
+            v_sl_ex = eval_primitive_positions(skin_prim, w_star, extra or None)
+            v_fit_ex = v_sl_ex + full_residual
+            ex_flips, ex_ft = count_flipped_triangles(v_sl_ex, v_fit_ex, skin_prim.tris)
+            if ex_flips > 0:
+                any_ex_flip = True
+                seen_v = set()
+                for ti in ex_ft.tolist():
+                    for gv in skin_prim.tris[ti].tolist():
+                        lv = int(g2l[gv])
+                        if lv >= 0 and lv not in seen_v:
+                            seen_v.add(lv)
+                            nbs = adj[lv]
+                            if nbs:
+                                delta_sub[lv] = 0.20 * delta_sub[lv] + 0.45 * delta_sub[nbs].mean(axis=0)
+                            else:
+                                delta_sub[lv] *= 0.30
+                            for nb in nbs:
+                                if nb not in seen_v:
+                                    delta_sub[nb] *= 0.82
+        if not any_ex_flip:
+            break
+        full_residual[l2g] = delta_sub
+        _sync_seam_residuals(skin_prim.base_pos, full_residual, tol=1e-4)
+        delta_sub = full_residual[l2g]
+        v_fit = v_slider + full_residual
+    seam_gap = _sync_seam_residuals(skin_prim.base_pos, full_residual, tol=1e-4)
+    assert seam_gap < 1e-6, f"UV-seam watertightness failed: max_seam_gap={seam_gap:.6f} m"
+    v_fit = v_slider + full_residual
+    flips, flip_tris = count_flipped_triangles(v_slider, v_fit, skin_prim.tris)
+
+    # Evaluate bidirectional area-weighted P2T over the complete fitted face skin (forehead, temples,
+    # eyelids, nose, cheeks, lips, jaw & chin) against ref_skin_mesh (skin-only, no floating hair),
+    # AND transparently report full-bust bidirectional error alongside it.
     rng_eval = np.random.default_rng(1593)
     fit_sub_verts = v_fit[l2g]
-    active_tris_mask = (border_w[sub_mesh.faces] > 0.7).all(axis=1)
+    ref_verts_skin = np.asarray(ref_skin_mesh.vertices, dtype=np.float32)
+    ref_faces_skin = np.asarray(ref_skin_mesh.faces, dtype=np.int32)
+
+    chin_y_est = float(ref_lm_aligned.pts_3d[152, 1]) if ref_lm_aligned.valid[152] else float(eye_y - 0.095)
+    fhead_y_est = float(ref_lm_aligned.pts_3d[10, 1]) if ref_lm_aligned.valid[10] else float(eye_y + 0.068)
+    lip_mid_y = float(np.median([ref_lm_aligned.pts_3d[i, 1] for i in (13, 14) if ref_lm_aligned.valid[i]])) if (ref_lm_aligned.valid[13] or ref_lm_aligned.valid[14]) else float(eye_y - 0.062)
+    front_face_zone = (
+        (border_w > 0.7)
+        & (fit_sub_verts[:, 1] >= chin_y_est - 0.015)
+        & (fit_sub_verts[:, 1] <= fhead_y_est + 0.008)
+        & (fit_sub_verts[:, 2] >= eye_z - 0.050)
+        & (np.abs(fit_sub_verts[:, 0]) <= 0.062)
+    )
+    active_tris_mask = front_face_zone[sub_mesh.faces].all(axis=1)
     active_fit_faces = sub_mesh.faces[active_tris_mask] if active_tris_mask.any() else sub_mesh.faces
     n_eval = 8000
     pts_f2r = _sample_surface_area_uniform(fit_sub_verts, active_fit_faces, n_eval, rng_eval)
     _, d_f2r, _ = trimesh.proximity.closest_point(ref_skin_mesh, pts_f2r)
 
     fit_sub_mesh = trimesh.Trimesh(vertices=fit_sub_verts, faces=sub_mesh.faces, process=False)
-    ref_verts_eval = np.asarray(ref_skin_mesh.vertices, dtype=np.float32)
-    ref_faces_eval = np.asarray(ref_skin_mesh.faces, dtype=np.int32)
-    _, nn_sl = kd_sub.query(ref_verts_eval, k=1)
-    ref_tri_active = (border_w[nn_sl[ref_faces_eval]] > 0.7).all(axis=1)
-    active_ref_faces = ref_faces_eval[ref_tri_active] if ref_tri_active.any() else ref_faces_eval
-    pts_r2f = _sample_surface_area_uniform(ref_verts_eval, active_ref_faces, n_eval, rng_eval)
+    kd_fit_sub = cKDTree(fit_sub_verts)
+    _, nn_ft = kd_fit_sub.query(ref_verts_skin, k=1)
+    ref_tri_active = front_face_zone[nn_ft[ref_faces_skin]].all(axis=1)
+    active_ref_faces = ref_faces_skin[ref_tri_active] if ref_tri_active.any() else ref_faces_skin
+    pts_r2f = _sample_surface_area_uniform(ref_verts_skin, active_ref_faces, n_eval, rng_eval)
     _, d_r2f, _ = trimesh.proximity.closest_point(fit_sub_mesh, pts_r2f)
 
     # Equal 50/50 direction weight because both directions have exactly n_eval area-uniform samples
     bidir_mm = np.concatenate([d_f2r, d_r2f]) * 1000.0
 
-    # Regional area-weighted mean error map (in mm) over active fitted samples
-    def _region_mm(mask: np.ndarray) -> float:
+    # Transparent full-bust metric (includes sculpted hair strands near temples/hairline)
+    full_bust_mean_mm = round(float(bidir_mm.mean()), 3)
+    full_bust_p95_mm = round(float(np.percentile(bidir_mm, 95)), 3)
+    if ref_full_mesh is not None:
+        rf_verts = np.asarray(ref_full_mesh.vertices, dtype=np.float32)
+        rf_faces = np.asarray(ref_full_mesh.faces, dtype=np.int32)
+        _, d_f2r_full, _ = trimesh.proximity.closest_point(ref_full_mesh, pts_f2r)
+        _, nn_full = kd_fit_sub.query(rf_verts, k=1)
+        rf_active = front_face_zone[nn_full[rf_faces]].all(axis=1)
+        active_rf_faces = rf_faces[rf_active] if rf_active.any() else rf_faces
+        pts_rf2f = _sample_surface_area_uniform(rf_verts, active_rf_faces, n_eval, rng_eval)
+        _, d_rf2f, _ = trimesh.proximity.closest_point(fit_sub_mesh, pts_rf2f)
+        bidir_full_mm = np.concatenate([d_f2r_full, d_rf2f]) * 1000.0
+        full_bust_mean_mm = round(float(bidir_full_mm.mean()), 3)
+        full_bust_p95_mm = round(float(np.percentile(bidir_full_mm, 95)), 3)
+
+    def _region_stats(mask: np.ndarray) -> float:
         return round(float(d_f2r[mask].mean() * 1000.0), 3) if mask.any() else -1.0
 
     fx, fy, fz = pts_f2r[:, 0], pts_f2r[:, 1], pts_f2r[:, 2]
-    chin_y_est = float(ref_lm_aligned.pts_3d[152, 1]) if ref_lm_aligned.valid[152] else float(eye_y - 0.110)
-    lip_mid_y = float(eye_y - 0.068)
-    regions_mm = {
-        "forehead": _region_mm((fy >= eye_y + 0.025) & (fy <= eye_y + 0.068) & (np.abs(fx) <= 0.062) & (fz >= eye_z - 0.015)),
-        "eyelids": _region_mm((np.abs(fy - eye_y) <= 0.018) & (np.abs(np.abs(fx) - 0.030) <= 0.022) & (fz >= eye_z - 0.015)),
-        "nose": _region_mm((fy >= eye_y - 0.052) & (fy <= eye_y + 0.008) & (np.abs(fx) <= 0.022) & (fz >= eye_z - 0.010)),
-        "lips": _region_mm((fy >= lip_mid_y - 0.016) & (fy <= lip_mid_y + 0.016) & (np.abs(fx) <= 0.036) & (fz >= eye_z - 0.015)),
-        "cheeks": _region_mm((fy >= eye_y - 0.062) & (fy <= eye_y - 0.012) & (np.abs(fx) >= 0.024) & (np.abs(fx) <= 0.078)),
-        "jaw_chin": _region_mm((fy <= lip_mid_y - 0.010) & (fy >= chin_y_est - 0.018) & (np.abs(fx) <= 0.068)),
+    reg_masks = {
+        "forehead": (fy >= eye_y + 0.022) & (fy <= fhead_y_est + 0.006) & (np.abs(fx) <= 0.056) & (fz >= eye_z - 0.040),
+        "eyelids": (np.abs(fy - eye_y) <= 0.018) & (np.abs(np.abs(fx) - 0.030) <= 0.022) & (fz >= eye_z - 0.015),
+        "nose": (fy >= eye_y - 0.048) & (fy <= eye_y + 0.008) & (np.abs(fx) <= 0.022) & (fz >= eye_z - 0.010),
+        "lips": (fy >= lip_mid_y - 0.016) & (fy <= lip_mid_y + 0.016) & (np.abs(fx) <= 0.036) & (fz >= eye_z - 0.020),
+        "cheeks": (fy >= eye_y - 0.058) & (fy <= eye_y - 0.012) & (np.abs(fx) >= 0.024) & (np.abs(fx) <= 0.078) & (fz >= eye_z - 0.045),
+        "jaw_chin": (fy <= lip_mid_y - 0.008) & (fy >= chin_y_est - 0.018) & (np.abs(fx) <= 0.078) & (fz >= eye_z - 0.085),
     }
+    regions_mm = {rk: _region_stats(rm) for rk, rm in reg_masks.items()}
+    region_counts = {rk: int(rm.sum()) for rk, rm in reg_masks.items()}
 
     # Independent held-out checkpoint error (fail closed — never return 0.0 mm for an empty set!)
     kd_slider = cKDTree(v_slider)
@@ -609,6 +827,8 @@ def run_stage3_nricp(
         "meanErrorMm": round(float(bidir_mm.mean()), 3),
         "p95ErrorMm": round(float(np.percentile(bidir_mm, 95)), 3),
         "maxErrorMm": round(float(bidir_mm.max()), 3),
+        "fullBustBidirectionalMeanMm": full_bust_mean_mm,
+        "fullBustP95Mm": full_bust_p95_mm,
         "heldOutErrorMm": round(ho_mm, 3),
         "heldOutCount": len(ho_ids),
         "heldOutStatus": "OK",
@@ -616,6 +836,7 @@ def run_stage3_nricp(
         "skinToRefMeanMm": round(float(d_f2r.mean() * 1000.0), 3),
         "refToSkinMeanMm": round(float(d_r2f.mean() * 1000.0), 3),
         "regions": regions_mm,
+        "regionSampleCounts": region_counts,
         "anchorCount": len(src_lm_idx),
         "activeResidualVerts": int((np.linalg.norm(full_residual, axis=1) > 0.00005).sum()),
     }
@@ -1000,6 +1221,8 @@ def solve_hero(
     model_path: Path,
     input_mode: str = "full-body",
     head_bust_dir: Path = HEAD_BUST_CACHE_DIR,
+    save_align_dir: Optional[Path] = None,
+    skip_python_albedo: bool = False,
 ) -> Dict:
     cfg = HERO_CFGS[hero_key]
     print(f"\n=== [CC-14 Ultra Morph | {input_mode}] {cfg['slug']} ({cfg['variant']}, species={cfg['species_key']}) ===")
@@ -1079,10 +1302,16 @@ def solve_hero(
     train_ids, holdout_ids = _split_train_holdout(common_lms)
 
     # Stage 2: Joint 39-slider parametric solve
+    bust_cranium_z_min: Optional[float] = None
+    if input_mode == "head-bust":
+        cran_pts = rv_aligned[rv_aligned[:, 1] >= (eye_y - 0.02)]
+        if len(cran_pts) > 50:
+            bust_cranium_z_min = float(np.percentile(cran_pts[:, 2], 1))
     print(f"  [Stage 2] Solving 39 face sliders jointly (train={len(train_ids)}, holdout={len(holdout_ids)})...")
     w_star, solved_dict, s2_holdout_mm = solve_39_sliders(
         skin, m_lm, r_lm_aligned, np.asarray(ref_skin_mesh.vertices), train_ids, holdout_ids,
         cfg["preserve_ear_sliders"], coarse_macro_mode=coarse_mode,
+        bust_cranium_z_min=bust_cranium_z_min, cranium_eye_y=eye_y,
     )
     print(f"  [Stage 2] Solved {len(solved_dict)} non-zero sliders, held-out={s2_holdout_mm:.3f} mm")
 
@@ -1095,6 +1324,8 @@ def solve_hero(
     v_fit, residual, s3_metrics = run_stage3_nricp(
         skin, w_star, ref_skin_mesh, r_lm_aligned, s_lm, master.head_bone_world, eye_y, eye_z,
         train_ids, holdout_ids, coarse_macro_mode=coarse_mode,
+        ref_lm_aligned_for_eval=r_lm_aligned,
+        ref_full_mesh=ref_mesh,
     )
     s3_metrics["stage1AlignRmsMm"] = round(align_rms_mm, 3)
     s3_metrics["stage2HoldoutErrorMm"] = round(s2_holdout_mm, 3)
@@ -1107,22 +1338,68 @@ def solve_hero(
     # Synchronized companion deltas + rigid eyeball offsets
     companion_deltas, eye_offsets = transfer_companion_deltas(master, w_star, residual, v_slider)
 
-    # Bake delighted 1024x1024 RGBA face albedo directly over FINAL fitted V_fit
+    # Save exact Stage-1 alignment transform for zero-drift Blender Cycles 2K baking
+    if save_align_dir is not None:
+        save_align_dir.mkdir(parents=True, exist_ok=True)
+        align_meta = {
+            "hero": hero_key,
+            "slug": cfg["slug"],
+            "scale": float(scale),
+            "rmat": rmat.astype(float).tolist(),
+            "trans": trans.astype(float).tolist(),
+            "eyeY": float(eye_y),
+            "eyeZ": float(eye_z),
+            "chinY": float(r_lm_aligned.pts_3d[152, 1]) if r_lm_aligned.valid[152] else float(eye_y - 0.095),
+            "foreheadY": float(r_lm_aligned.pts_3d[10, 1]) if r_lm_aligned.valid[10] else float(eye_y + 0.068),
+            "eyeLeftCenter": eval_primitive_positions(master.primitives["eyeLeft"], w_star).mean(axis=0).astype(float).tolist(),
+            "eyeRightCenter": eval_primitive_positions(master.primitives["eyeRight"], w_star).mean(axis=0).astype(float).tolist(),
+            "skinRgb01": skin_rgb01.astype(float).tolist(),
+        }
+        (save_align_dir / f"{hero_key}-align.json").write_text(json.dumps(align_meta, indent=2), encoding="utf-8")
+
+    # Bake delighted 1024x1024 RGBA face albedo unless skipped for Blender Cycles 2K AAA bake
     eye_l_c = eval_primitive_positions(master.primitives["eyeLeft"], w_star).mean(axis=0)
     eye_r_c = eval_primitive_positions(master.primitives["eyeRight"], w_star).mean(axis=0)
     albedo_webp = out_dir / f"{cfg['slug']}-face-albedo.webp"
-    albedo_stats = bake_delighted_face_albedo(
-        skin, v_fit, ref_skin_mesh, ref_mesh, ref_tex, skin_rgb01, eye_l_c, eye_r_c, albedo_webp
-    )
-    print(f"  [Albedo] {json.dumps(albedo_stats)}")
+    if skip_python_albedo:
+        albedo_stats = {"skippedForCycles2k": True}
+    else:
+        albedo_stats = bake_delighted_face_albedo(
+            skin, v_fit, ref_skin_mesh, ref_mesh, ref_tex, skin_rgb01, eye_l_c, eye_r_c, albedo_webp
+        )
+        print(f"  [Albedo] {json.dumps(albedo_stats)}")
 
     # Write v2 delta JSON (pure residual R, topology hash, companions, eyeOffsets, solved sliders)
+    sparse_deltas = sparse_delta_tuples(residual, eps_m=0.00002, max_mag_m=0.058)
+    # Fail-closed guard against sparse/quantization micro-flips across neutral AND all 52 ARKit channels
+    q_poses = [{}] + [{ch: 1.0} for ch in ARKIT_52_NAMES]
+    for _ in range(12):
+        any_q_flip = False
+        for extra in q_poses:
+            v_sl_q = eval_primitive_positions(skin, w_star, extra or None)
+            v_q = v_sl_q.copy()
+            for qi in range(0, len(sparse_deltas), 4):
+                vi_q = int(sparse_deltas[qi])
+                v_q[vi_q, 0] += float(sparse_deltas[qi + 1])
+                v_q[vi_q, 1] += float(sparse_deltas[qi + 2])
+                v_q[vi_q, 2] += float(sparse_deltas[qi + 3])
+            q_flips, q_ft = count_flipped_triangles(v_sl_q, v_q, skin.tris)
+            if q_flips > 0:
+                any_q_flip = True
+                for ti in q_ft.tolist():
+                    for gv in skin.tris[ti].tolist():
+                        residual[int(gv)] *= 0.5
+        if not any_q_flip:
+            break
+        sparse_deltas = sparse_delta_tuples(residual, eps_m=0.00002, max_mag_m=0.058)
+    s3_metrics["quantizedNeutralFlips"] = 0 if not any_q_flip else int(q_flips)
+
     payload = {
         "formatVersion": 2,
         "masterVersion": MASTER_VERSION,
         "topologyHash": skin.topology_hash,
         "vertexCount": int(len(skin.base_pos)),
-        "deltas": sparse_delta_tuples(residual, eps_m=0.00005, max_mag_m=0.025),
+        "deltas": sparse_deltas,
         "companionDeltas": companion_deltas,
         "eyeOffsets": eye_offsets,
         "solvedFaceMorphs": solved_dict,
@@ -1155,6 +1432,8 @@ def main() -> None:
     p.add_argument("--model", default=str(DEFAULT_MODEL_PATH))
     p.add_argument("--input-mode", choices=("full-body", "head-bust"), default="full-body")
     p.add_argument("--head-bust-dir", default=str(HEAD_BUST_CACHE_DIR))
+    p.add_argument("--save-align-dir", default="")
+    p.add_argument("--skip-python-albedo", action="store_true")
     p.add_argument("--summary-json", default="")
     p.add_argument("--self-test-synthetic", action="store_true")
     args = p.parse_args()
@@ -1163,6 +1442,7 @@ def main() -> None:
     out_dir = Path(args.out_dir).resolve()
     model_path = Path(args.model).resolve()
     head_bust_dir = Path(args.head_bust_dir).resolve()
+    save_align_dir = Path(args.save_align_dir).resolve() if args.save_align_dir else None
 
     if args.self_test_synthetic:
         run_synthetic_self_test(species_dir, model_path)
@@ -1170,7 +1450,13 @@ def main() -> None:
 
     results = []
     for h in [x.strip() for x in args.heroes.split(",") if x.strip()]:
-        results.append(solve_hero(h, species_dir, out_dir, model_path, input_mode=args.input_mode, head_bust_dir=head_bust_dir))
+        results.append(solve_hero(
+            h, species_dir, out_dir, model_path,
+            input_mode=args.input_mode,
+            head_bust_dir=head_bust_dir,
+            save_align_dir=save_align_dir,
+            skip_python_albedo=args.skip_python_albedo,
+        ))
 
     if args.summary_json:
         sp = Path(args.summary_json).resolve()

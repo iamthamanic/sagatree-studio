@@ -8,6 +8,7 @@
  * and ALL 217 shape keys (including all 52 ARKit LiveAct expressions).
  */
 import * as THREE from 'three';
+import { SolavisAaaFaceMaterialAdapter } from './face-aaa-materials';
 import {
   MAX_HERO_FACE_BYTES,
   buildEyebrowKnnBindings,
@@ -120,6 +121,11 @@ export class SolavisHeroFaceController {
   private readonly failedUrls = new Set<string>();
   private readonly inFlight = new Map<string, Promise<SolavisHeroFaceDeltaPayload | null>>();
   private readonly fetchControllers = new Map<string, AbortController>();
+  private readonly aaaAdapter = new SolavisAaaFaceMaterialAdapter();
+  private readonly pbrTextureCache = new Map<string, THREE.Texture>();
+  private readonly pbrTextureInFlight = new Set<string>();
+  private readonly textureLoader = new THREE.TextureLoader();
+  private activeOnReady: (() => void) | null = null;
   private loadToken = 0;
   private disposed = false;
 
@@ -269,6 +275,7 @@ export class SolavisHeroFaceController {
       return;
     }
     this.activeUrl = url;
+    this.activeOnReady = onReady ?? null;
     if (this.appliedUrl === url) return;
     const cached = this.cache.get(url);
     if (cached) {
@@ -524,6 +531,59 @@ export class SolavisHeroFaceController {
     this.applyEyebrows(url, payload, s);
     this.appliedUrl = url;
     this.appliedPayload = payload;
+    this.ensurePbrTexture(payload.normalMapUrl, url);
+    this.ensurePbrTexture(payload.roughnessMapUrl, url);
+    this.applyAaaMaterialOverrides();
+  }
+
+  private ensurePbrTexture(texUrl: string | undefined, ownerUrl: string): void {
+    if (!texUrl || this.disposed || this.pbrTextureCache.has(texUrl) || this.pbrTextureInFlight.has(texUrl) || this.failedUrls.has(texUrl)) {
+      return;
+    }
+    this.pbrTextureInFlight.add(texUrl);
+    const token = this.loadToken;
+    this.textureLoader.load(
+      texUrl,
+      (tex) => {
+        this.pbrTextureInFlight.delete(texUrl);
+        if (this.disposed) {
+          tex.dispose();
+          return;
+        }
+        tex.colorSpace = THREE.NoColorSpace;
+        tex.flipY = false;
+        tex.generateMipmaps = true;
+        tex.needsUpdate = true;
+        this.pbrTextureCache.set(texUrl, tex);
+        if (this.activeUrl === ownerUrl && token === this.loadToken) {
+          this.applyAaaMaterialOverrides();
+          this.activeOnReady?.();
+        }
+      },
+      undefined,
+      () => {
+        this.pbrTextureInFlight.delete(texUrl);
+        this.failedUrls.add(texUrl);
+      },
+    );
+  }
+
+  applyAaaMaterialOverrides(): void {
+    if (this.disposed || !this.appliedPayload) return;
+    const normalMap = this.appliedPayload.normalMapUrl
+      ? (this.pbrTextureCache.get(this.appliedPayload.normalMapUrl) ?? null)
+      : null;
+    const roughnessMap = this.appliedPayload.roughnessMapUrl
+      ? (this.pbrTextureCache.get(this.appliedPayload.roughnessMapUrl) ?? null)
+      : null;
+    this.aaaAdapter.apply(
+      this.mesh,
+      this.companions.get('lips')?.mesh ?? null,
+      [this.eyeMeshes.left?.mesh ?? null, this.eyeMeshes.right?.mesh ?? null],
+      { normalMap, roughnessMap, detailStrength: this.detailStrength },
+      this.companions.get('teeth')?.mesh ?? null,
+      this.companions.get('tongue')?.mesh ?? null,
+    );
   }
 
   restore(): void {
@@ -563,6 +623,7 @@ export class SolavisHeroFaceController {
         }
       }
     }
+    this.aaaAdapter.restore();
     this.appliedUrl = null;
     this.appliedPayload = null;
   }
@@ -570,6 +631,7 @@ export class SolavisHeroFaceController {
   reset(): void {
     this.loadToken += 1;
     this.activeUrl = null;
+    this.activeOnReady = null;
     for (const ac of this.fetchControllers.values()) ac.abort();
     this.fetchControllers.clear();
     this.restore();
@@ -579,6 +641,10 @@ export class SolavisHeroFaceController {
   dispose(): void {
     this.disposed = true;
     this.reset();
+    this.aaaAdapter.dispose();
+    for (const tex of this.pbrTextureCache.values()) tex.dispose();
+    this.pbrTextureCache.clear();
+    this.pbrTextureInFlight.clear();
     this.mesh = null;
     this.basePositions = null;
     this.baseNormals = null;

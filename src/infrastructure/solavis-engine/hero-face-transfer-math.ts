@@ -19,6 +19,8 @@ export interface SolavisHeroFaceDeltaPayload {
   readonly topologyHash?: string;
   readonly companionDeltas?: Readonly<Partial<Record<SolavisHeroFaceCompanionKey, readonly number[]>>>;
   readonly eyeOffsets?: SolavisHeroFaceEyeOffsets;
+  readonly normalMapUrl?: string;
+  readonly roughnessMapUrl?: string;
 }
 
 export interface EyebrowKnnBinding {
@@ -28,7 +30,7 @@ export interface EyebrowKnnBinding {
 }
 
 export const MAX_HERO_FACE_VERTS = 131_072;
-export const MAX_HERO_FACE_DELTA_MAG = 0.035;
+export const MAX_HERO_FACE_DELTA_MAG = 0.045;
 export const MAX_HERO_FACE_EYE_OFFSET_MAG = 0.012;
 export const MAX_HERO_FACE_BYTES = 1024 * 1024;
 const ALLOWED_COMPANION_KEYS: readonly SolavisHeroFaceCompanionKey[] = [
@@ -40,6 +42,16 @@ const ALLOWED_COMPANION_KEYS: readonly SolavisHeroFaceCompanionKey[] = [
 ];
 const TOPOLOGY_HASH_RE = /^[0-9a-f]{16}$/;
 const ALLOWED_HERO_FACE_URL_RE = /^\/assets\/avatars\/species\/hero-faces\/[a-z0-9-]+-face-delta\.json$/;
+const ALLOWED_HERO_FACE_NORMAL_URL_RE = /^\/assets\/avatars\/species\/hero-faces\/[a-z0-9-]+-face-normal\.webp$/;
+const ALLOWED_HERO_FACE_ROUGHNESS_URL_RE = /^\/assets\/avatars\/species\/hero-faces\/[a-z0-9-]+-face-roughness\.webp$/;
+
+export function isAllowedHeroFaceNormalUrl(url: string): boolean {
+  return typeof url === 'string' && ALLOWED_HERO_FACE_NORMAL_URL_RE.test(url);
+}
+
+export function isAllowedHeroFaceRoughnessUrl(url: string): boolean {
+  return typeof url === 'string' && ALLOWED_HERO_FACE_ROUGHNESS_URL_RE.test(url);
+}
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -202,6 +214,22 @@ export function parseSolavisHeroFaceDelta(raw: unknown): SolavisHeroFaceDeltaPay
     eyeOffsets = { left, right };
   }
 
+  let normalMapUrl: string | undefined;
+  if (raw.normalMapUrl !== undefined) {
+    if (typeof raw.normalMapUrl !== 'string' || !isAllowedHeroFaceNormalUrl(raw.normalMapUrl)) {
+      return null;
+    }
+    normalMapUrl = raw.normalMapUrl;
+  }
+
+  let roughnessMapUrl: string | undefined;
+  if (raw.roughnessMapUrl !== undefined) {
+    if (typeof raw.roughnessMapUrl !== 'string' || !isAllowedHeroFaceRoughnessUrl(raw.roughnessMapUrl)) {
+      return null;
+    }
+    roughnessMapUrl = raw.roughnessMapUrl;
+  }
+
   return {
     vertexCount,
     deltas,
@@ -210,6 +238,8 @@ export function parseSolavisHeroFaceDelta(raw: unknown): SolavisHeroFaceDeltaPay
     ...(topologyHash ? { topologyHash } : {}),
     ...(companionDeltas ? { companionDeltas } : {}),
     ...(eyeOffsets ? { eyeOffsets } : {}),
+    ...(normalMapUrl ? { normalMapUrl } : {}),
+    ...(roughnessMapUrl ? { roughnessMapUrl } : {}),
   };
 }
 

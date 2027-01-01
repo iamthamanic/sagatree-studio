@@ -322,5 +322,101 @@ assert.equal(withZero.heroFaceDetailStrength, 0, 'clamps < 0 to 0');
 const withoutHero = validateAvatarCreatorStyle({ heroFaceDetailStrength: 0.4 });
 assert.equal(withoutHero.heroFaceDetailStrength, undefined, 'drops detailStrength when no heroFacePresetId');
 
+// 5. AAA 2K PBR map URL validation + SolavisAaaFaceMaterialAdapter zero-drift cycling & restore
+const { SolavisAaaFaceMaterialAdapter, createSolavisAaaEyeCanvas } = solavis;
+assert.equal(typeof createSolavisAaaEyeCanvas, 'function', 'Solavis barrel must export createSolavisAaaEyeCanvas');
+assert.equal(createSolavisAaaEyeCanvas('#5A3B26'), null, 'node environment without document returns null cleanly');
+
+const validPbrRaw = {
+  formatVersion: 2,
+  masterVersion: 'cc01-master1',
+  topologyHash: validHash,
+  vertexCount: 3,
+  deltas: [0, 0.01, 0, 0],
+  normalMapUrl: '/assets/avatars/species/hero-faces/oren-vandark-face-normal.webp',
+  roughnessMapUrl: '/assets/avatars/species/hero-faces/oren-vandark-face-roughness.webp',
+};
+const parsedPbr = parseSolavisHeroFaceDelta(validPbrRaw);
+assert.equal(parsedPbr?.normalMapUrl, validPbrRaw.normalMapUrl, 'valid normalMapUrl accepted');
+assert.equal(parsedPbr?.roughnessMapUrl, validPbrRaw.roughnessMapUrl, 'valid roughnessMapUrl accepted');
+assert.equal(
+  parseSolavisHeroFaceDelta({ ...validPbrRaw, normalMapUrl: 'https://evil.example/n.webp' }),
+  null,
+  'external normalMapUrl rejected',
+);
+assert.equal(
+  parseSolavisHeroFaceDelta({ ...validPbrRaw, roughnessMapUrl: '/assets/avatars/species/hero-faces/../bad-face-roughness.webp' }),
+  null,
+  'path-traversal roughnessMapUrl rejected',
+);
+assert.equal(
+  parseSolavisHeroFaceDelta({ ...validPbrRaw, normalMapUrl: '/assets/avatars/species/hero-faces/oren-vandark-face-albedo.webp' }),
+  null,
+  'wrong-suffix normalMapUrl rejected',
+);
+
+// Verify ALL 4 heroes' v2 JSONs carry valid 2K normal/roughness URLs pointing to real WebPs
+for (const slug of ['oren-vandark', 'mira-kelisan', 'brenna-steelsong', 'selino-drae']) {
+  const j = JSON.parse(fs.readFileSync(path.join(ROOT, `public/assets/avatars/species/hero-faces/${slug}-face-delta.json`), 'utf8'));
+  const p = parseSolavisHeroFaceDelta(j);
+  assert.ok(p?.normalMapUrl && p?.roughnessMapUrl, `${slug}: expected 2K normalMapUrl & roughnessMapUrl`);
+  assert.ok(fs.statSync(path.join(ROOT, 'public', p.normalMapUrl.slice(1))).size > 15000, `${slug}: normal WebP exists`);
+  assert.ok(fs.statSync(path.join(ROOT, 'public', p.roughnessMapUrl.slice(1))).size > 15000, `${slug}: roughness WebP exists`);
+}
+
+// Adapter detailStrength cycling 0 -> 1 -> 0.5 -> 0 -> 1 zero-drift & restore (incl. Teeth/Tongue enamel!)
+{
+  const adapter = new SolavisAaaFaceMaterialAdapter();
+  const skinMat = new THREE.MeshPhysicalMaterial({ name: 'Skin', roughness: 0.72, sheen: 0.0, clearcoat: 0.0 });
+  const lipsMat = new THREE.MeshPhysicalMaterial({ name: 'Lips', roughness: 0.65, sheen: 0.0, clearcoat: 0.0 });
+  const eyeMat = new THREE.MeshPhysicalMaterial({ name: 'Eye_Left', roughness: 0.45, clearcoat: 0.0 });
+  const teethMat = new THREE.MeshPhysicalMaterial({ name: 'Teeth', color: '#222222', roughness: 0.85, clearcoat: 0.0 });
+  const tongueMat = new THREE.MeshPhysicalMaterial({ name: 'Tongue', color: '#111111', roughness: 0.9, clearcoat: 0.0 });
+  const sMesh = new THREE.Mesh(new THREE.BufferGeometry(), skinMat);
+  const lMesh = new THREE.Mesh(new THREE.BufferGeometry(), lipsMat);
+  const eMesh = new THREE.Mesh(new THREE.BufferGeometry(), eyeMat);
+  const tMesh = new THREE.Mesh(new THREE.BufferGeometry(), teethMat);
+  const tgMesh = new THREE.Mesh(new THREE.BufferGeometry(), tongueMat);
+  const dummyN = new THREE.Texture();
+  const dummyR = new THREE.Texture();
+
+  adapter.apply(sMesh, lMesh, [eMesh], { normalMap: dummyN, roughnessMap: dummyR, detailStrength: 0 }, tMesh, tgMesh);
+  assert.equal(skinMat.normalMap, null, '0% leaves original normalMap');
+  assert.equal(skinMat.roughness, 0.72, '0% leaves original roughness');
+  assert.equal(teethMat.color.getHexString(), '222222', '0% leaves original teeth color');
+
+  adapter.apply(sMesh, lMesh, [eMesh], { normalMap: dummyN, roughnessMap: dummyR, detailStrength: 1.0 }, tMesh, tgMesh);
+  assert.equal(skinMat.normalMap, dummyN, '100% binds 2K normalMap');
+  assert.equal(lipsMat.normalMap, dummyN, '100% binds 2K normalMap to Lips');
+  assert.equal(lipsMat.roughnessMap, dummyR, '100% binds 2K ORM to Lips');
+  assert.ok(Math.abs(skinMat.normalScale.x - 1.0) < 1e-5, '100% skin normalScale=1');
+  assert.ok(Math.abs(lipsMat.normalScale.x - 0.85) < 1e-5, '100% lips normalScale=0.85');
+  assert.equal(eyeMat.clearcoat, 1.0, '100% eye cornea clearcoat=1');
+  assert.equal(teethMat.color.getHexString(), 'eae5dc', '100% bright ivory enamel Teeth');
+  assert.equal(tongueMat.color.getHexString(), '9a5656', '100% natural muted Tongue');
+
+  adapter.apply(sMesh, lMesh, [eMesh], { normalMap: dummyN, roughnessMap: dummyR, detailStrength: 0.5 }, tMesh, tgMesh);
+  assert.ok(Math.abs(skinMat.normalScale.x - 0.5) < 1e-5, '50% skin normalScale=0.5');
+  assert.ok(Math.abs(lipsMat.normalScale.x - 0.425) < 1e-5, '50% lips normalScale=0.425');
+
+  adapter.apply(sMesh, lMesh, [eMesh], { normalMap: dummyN, roughnessMap: dummyR, detailStrength: 0 }, tMesh, tgMesh);
+  assert.equal(skinMat.normalMap, null, 'cycle back to 0% restores normalMap');
+  assert.equal(skinMat.roughness, 0.72, 'cycle back to 0% restores skin roughness');
+  assert.equal(lipsMat.roughness, 0.65, 'cycle back to 0% restores lips roughness');
+  assert.equal(eyeMat.clearcoat, 0.0, 'cycle back to 0% restores eye clearcoat');
+  assert.equal(teethMat.color.getHexString(), '222222', 'cycle back to 0% restores teeth color');
+  assert.equal(tongueMat.color.getHexString(), '111111', 'cycle back to 0% restores tongue color');
+
+  adapter.apply(sMesh, lMesh, [eMesh], { normalMap: dummyN, roughnessMap: dummyR, detailStrength: 1.0 }, tMesh, tgMesh);
+  assert.ok(Math.abs(skinMat.normalScale.x - 1.0) < 1e-5, 'cycle back to 100% zero-drift');
+  adapter.dispose();
+  assert.equal(skinMat.normalMap, null, 'dispose restores Skin');
+  assert.equal(lipsMat.normalMap, null, 'dispose restores Lips');
+  assert.equal(eyeMat.roughness, 0.45, 'dispose restores Eye');
+  assert.equal(teethMat.color.getHexString(), '222222', 'dispose restores Teeth');
+  dummyN.dispose();
+  dummyR.dispose();
+}
+
 fs.rmSync(tmpDir, { recursive: true, force: true });
-console.log('cc-14-ultra-morph-phase1.self-test: PASS (4 heroes, topologyHash parity, multi-part sync, detailStrength 0/0.5/1, domain clamp)');
+console.log('cc-14-ultra-morph-phase1.self-test: PASS (4 heroes, topologyHash parity, multi-part sync, AAA 2K PBR adapter, detailStrength 0/0.5/1, domain clamp)');

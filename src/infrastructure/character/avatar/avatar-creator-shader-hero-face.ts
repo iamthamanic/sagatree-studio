@@ -7,9 +7,35 @@
  * albedo overlay (`/assets/avatars/species/hero-faces/<slug>-face-albedo.webp`) strictly for
  * allowlisted `HeroFacePresetId` slugs.
  */
-import type { Object3D } from 'three';
+import type { Material, MeshStandardMaterial, Object3D, Texture } from 'three';
 import { isHeroFacePresetId, type HeroFacePresetId } from '../../../domains/character/avatar';
 import { SolavisHeroFaceController } from '../../solavis-engine';
+
+export function drawHeroFaceLipCanvas(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  safeSkinHex: string,
+  heroFaceImg: HTMLImageElement,
+  heroDetail: number,
+): void {
+  ctx.fillStyle = safeSkinHex;
+  ctx.fillRect(0, 0, size, size);
+  ctx.globalAlpha = Math.max(0, Math.min(1, heroDetail));
+  ctx.drawImage(heroFaceImg, 0, 0, size, size);
+  ctx.globalAlpha = 1;
+}
+
+export function applyHeroFaceLipMaterials(lipMaterials: readonly Material[], lipAlbedoTex: Texture): void {
+  for (const mat of lipMaterials) {
+    const m = mat as MeshStandardMaterial & { shadeMultiplyTexture?: Texture | null };
+    if (m.color) m.color.set('#ffffff');
+    m.map = lipAlbedoTex;
+    if ('shadeMultiplyTexture' in m) m.shadeMultiplyTexture = lipAlbedoTex;
+    m.roughness = 0.42;
+    m.metalness = 0;
+    m.needsUpdate = true;
+  }
+}
 
 export function resolveHeroFaceDeltaUrl(presetId: HeroFacePresetId): string {
   if (!isHeroFacePresetId(presetId)) {
@@ -42,6 +68,10 @@ export class AvatarHeroFaceRuntime {
 
   unregisterEyebrowRoot(root: Object3D): void {
     this.deltaController.unregisterEyebrowRoot(root);
+  }
+
+  applyAaaMaterialOverrides(): void {
+    this.deltaController.applyAaaMaterialOverrides();
   }
 
   /**

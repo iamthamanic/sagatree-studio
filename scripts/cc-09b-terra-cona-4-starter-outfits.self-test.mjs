@@ -115,6 +115,19 @@ try {
     delete slice3.creator_style.wardrobe;
     if (legacyBodies[spec.heroId]) slice3.morph.body = legacyBodies[spec.heroId];
     if (legacyFaces[spec.heroId]) slice3.morph.face = legacyFaces[spec.heroId];
+    const legacyEyes = {
+      'tc-ch-mira-kelisan': ['#5B3A24', 'eyebrow-arched'],
+      'tc-ch-oren-vandark': ['#5A3B26', 'eyebrow-thick'],
+      'tc-ch-brenna-steelsong': ['#536C47', 'eyebrow-natural'],
+      'tc-ch-selino-drae': ['#BB802E', 'eyebrow-thick'],
+    }[spec.heroId];
+    if (legacyEyes) {
+      slice3.colors.eyes = legacyEyes[0];
+      slice3.morph.colors.eyes = legacyEyes[0];
+      slice3.creator_style.eyes.leftIrisColor = legacyEyes[0];
+      slice3.creator_style.eyes.rightIrisColor = legacyEyes[0];
+      slice3.creator_style.hair.eyebrowTraitId = legacyEyes[1];
+    }
     if (spec.heroId === 'tc-ch-mira-kelisan') {
       slice3.traits.hair = 'short';
       slice3.morph.body.build = -0.06;

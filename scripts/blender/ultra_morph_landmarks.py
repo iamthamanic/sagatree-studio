@@ -478,19 +478,21 @@ def separate_reference_skin_mask(
     forehead_top = aligned_lm.pts_3d[10] if aligned_lm.valid[10] else brow_pts.max(axis=0)
 
     face_h = max(0.08, float(forehead_top[1] - chin[1]))
-    x_half = max(0.065, float(np.abs(jaw_pts[:, 0]).max()) * 1.18) if len(jaw_pts) else 0.09
-    y_lo = float(chin[1] - face_h * 0.14)
-    y_hi = float(forehead_top[1] + face_h * 0.24)
-    z_lo = float(jaw_pts[:, 2].min() - face_h * 0.20) if len(jaw_pts) else float(nose_tip[2] - 0.12)
-    z_hi = float(nose_tip[2] + face_h * 0.22)
+    jaw_max_x = float(np.abs(jaw_pts[:, 0]).max()) if len(jaw_pts) else 0.075
+    x_half = max(0.115, jaw_max_x * 2.35)
+    y_lo = float(chin[1] - face_h * 0.24)
+    y_hi = float(forehead_top[1] + face_h * 0.36)
+    z_lo = float(jaw_pts[:, 2].min() - face_h * 0.65) if len(jaw_pts) else float(nose_tip[2] - 0.18)
+    z_hi = float(nose_tip[2] + face_h * 0.24)
 
+    in_ear_x = np.abs(tri_centers[:, 0]) > jaw_max_x * 0.96
     spatial = (
         (np.abs(tri_centers[:, 0]) <= x_half)
         & (tri_centers[:, 1] >= y_lo)
         & (tri_centers[:, 1] <= y_hi)
         & (tri_centers[:, 2] >= z_lo)
         & (tri_centers[:, 2] <= z_hi)
-        & (tri_normals[:, 2] > -0.25)
+        & ((tri_normals[:, 2] > -0.60) | (in_ear_x & (tri_normals[:, 2] > -0.85)))
     )
 
     if ref_tex is None or not hasattr(ref_mesh.visual, "uv") or ref_mesh.visual.uv is None:
@@ -519,19 +521,26 @@ def separate_reference_skin_mask(
     # Chroma distance (a, b) separates hair/beard/ivory tusks cleanly even on green orc skin!
     d_ab = np.linalg.norm(tri_lab[:, 1:] - skin_lab[None, 1:], axis=1)
     d_l = np.abs(tri_lab[:, 0] - skin_lab[0])
-    # Keep lips cleanly inside skin mask (pink/brownish/greenish lip tones deviate slightly in a/b)
+    # Keep lips & eyebrows cleanly inside the skin surface (never punch eyebrow holes in the bust mesh!)
     lip_y = float(aligned_lm.pts_3d[13, 1]) if aligned_lm.valid[13] else float(nose_tip[1] - 0.04)
     lip_z = float(aligned_lm.pts_3d[13, 2]) if aligned_lm.valid[13] else float(nose_tip[2] - 0.01)
+    eye_y_est = float(np.median([aligned_lm.pts_3d[i, 1] for i in (33, 133, 362, 263) if aligned_lm.valid[i]])) if (aligned_lm.valid[33] or aligned_lm.valid[362]) else float(nose_tip[1] + 0.03)
     in_lip_box = (
         (tri_centers[:, 1] >= lip_y - 0.022)
         & (tri_centers[:, 1] <= lip_y + 0.022)
-        & (np.abs(tri_centers[:, 0]) <= 0.036)
-        & (tri_centers[:, 2] >= lip_z - 0.022)
+        & (np.abs(tri_centers[:, 0]) <= 0.038)
+        & (tri_centers[:, 2] >= lip_z - 0.024)
+    )
+    in_brow_box = (
+        (tri_centers[:, 1] >= eye_y_est - 0.008)
+        & (tri_centers[:, 1] <= eye_y_est + 0.032)
+        & (np.abs(tri_centers[:, 0]) <= 0.056)
+        & (tri_centers[:, 2] >= lip_z - 0.025)
     )
     is_skin_color = (
-        ((d_ab <= 24.0) | (in_lip_box & (d_ab <= 36.0)))
-        & (tri_lab[:, 0] >= max(35.0, skin_lab[0] * 0.45))
-        & (d_l <= 95.0)
+        ((d_ab <= 28.0) & (tri_lab[:, 0] >= max(30.0, skin_lab[0] * 0.42)) & (d_l <= 105.0))
+        | (in_lip_box & (d_ab <= 40.0) & (tri_lab[:, 0] >= 25.0))
+        | in_brow_box
     )
     # Also exclude very bright narrow protruding lower-lip tusks (Selino)
     is_tusk_candidate = (

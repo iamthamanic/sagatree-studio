@@ -1,0 +1,965 @@
+#!/usr/bin/env python3
+"""
+extract_headbust_hair.py — Extracts exact hairstyles directly from the 4 full 44-64 MB
+Meshy-7.5 head busts (0 Meshy credits!), aligned to each hero's AAA-warped Master head.
+Decimates cleanly (Showcase <= 16k tris w/ 2K Albedo+Normal+1K ORM; Lite <= 8k tris w/ 1K),
+enforces matte hair roughness (>= 0.72, metallic=0.0), skins 100% to the `Head` bone with
+transferred `HAIR_MORPH_PREFIXES` shape keys (weights=0), embeds `_SAGATREE_CLOTH_MAXDIST`
+on `brenna-hair` showcase, and writes CC-11/CC-13 contract-compliant GLBs + unpacked previews.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import struct
+import sys
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+import bmesh
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+from mathutils.kdtree import KDTree
+
+REPO_ROOT = Path("/Users/halteverbotsocialmacpro/Desktop/arsvivai/2-DEV-PROJEKTE/sagatree-wt-cc-14-ultra-morph")
+SPECIES_DIR = REPO_ROOT / "public/assets/avatars/species"
+BUST_DIR = Path("/Users/halteverbotsocialmacpro/.gemini/antigravity/brain/c014bff3-c177-49c7-b3e8-08de1e4bb9e9/scratch/meshy-head-busts")
+OUT_ROOT = REPO_ROOT / "public/assets/avatars"
+
+HERO_META = {
+    "mira": {
+        "slug": "mira-hair",
+        "primary_variant": "feminine",
+        "species": "sd_species_elf",
+        "delta_slug": "mira-kelisan",
+        "de_thresh": 14.0,
+        "l_drop": 6.0,
+        "keep_above_eye_offset": 0.022,
+        "min_y_below_chin": -0.028,
+        "cloth_sim": None,
+        "showcase_max_tris": 12000,
+        "lite_max_tris": 7200,
+    },
+    "oren": {
+        "slug": "oren-hair",
+        "primary_variant": "masculine",
+        "species": None,
+        "delta_slug": "oren-vandark",
+        "de_thresh": 14.0,
+        "l_drop": 7.0,
+        "keep_above_eye_offset": 0.032,
+        "min_y_below_chin": 0.038,
+        "cloth_sim": None,
+        "showcase_max_tris": 11500,
+        "lite_max_tris": 6800,
+    },
+    "brenna": {
+        "slug": "brenna-hair",
+        "primary_variant": "feminine",
+        "species": "sd_species_dwarf",
+        "delta_slug": "brenna-steelsong",
+        "de_thresh": 14.0,
+        "l_drop": 7.0,
+        "keep_above_eye_offset": 0.028,
+        "min_y_below_chin": -0.022,
+        "cloth_sim": {"enabled": True, "kind": "braid", "maxDistanceScaleM": 0.05},
+        "showcase_max_tris": 12000,
+        "lite_max_tris": 7200,
+    },
+    "selino": {
+        "slug": "selino-hair",
+        "primary_variant": "masculine",
+        "species": "sd_species_orc",
+        "delta_slug": "selino-drae",
+        "de_thresh": 16.0,
+        "l_drop": 8.0,
+        "keep_above_eye_offset": 0.036,
+        "min_y_below_chin": 0.055,
+        "cloth_sim": None,
+        "showcase_max_tris": 11000,
+        "lite_max_tris": 6600,
+    },
+}
+
+HAIR_MORPH_PREFIXES = (
+    "sd_species_",
+    "sd_face_preset_",
+    "sd_body_headSize",
+    "sd_face_forehead",
+    "sd_face_headDepth",
+)
+
+C_GLTF_TO_BL = np.array([
+    [1.0, 0.0, 0.0],
+    [0.0, 0.0, -1.0],
+    [0.0, 1.0, 0.0],
+], dtype=np.float64)
+
+
+def _srgb_to_lab(rgb01: np.ndarray) -> np.ndarray:
+    """Fast vectorized sRGB [0..1] -> CIELAB (L:0..100, a/b:-128..127)."""
+    c = np.clip(rgb01, 0.0, 1.0)
+    lin = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    x = lin[:, 0] * 0.4124564 + lin[:, 1] * 0.3575761 + lin[:, 2] * 0.1804375
+    y = lin[:, 0] * 0.2126729 + lin[:, 1] * 0.7151522 + lin[:, 2] * 0.0721750
+    z = lin[:, 0] * 0.0193339 + lin[:, 1] * 0.1191920 + lin[:, 2] * 0.9503041
+    xn, yn, zn = x / 0.95047, y / 1.0, z / 1.08883
+    eps = 0.008856
+    def f(t):
+        return np.where(t > eps, np.cbrt(t), 7.787 * t + 16.0 / 116.0)
+    fx, fy, fz = f(xn), f(yn), f(zn)
+    L = 116.0 * fy - 16.0
+    a = 500.0 * (fx - fy)
+    b = 200.0 * (fy - fz)
+    return np.stack([L, a, b], axis=-1).astype(np.float32)
+
+
+def _align_matrix_bl(align_meta: dict) -> Matrix:
+    s = float(align_meta["scale"])
+    rg = np.array(align_meta["rmat"], dtype=np.float64)
+    tg = np.array(align_meta["trans"], dtype=np.float64)
+    r_bl = C_GLTF_TO_BL @ rg @ C_GLTF_TO_BL.T
+    t_bl = C_GLTF_TO_BL @ tg
+    m = Matrix.Identity(4)
+    for r in range(3):
+        for c in range(3):
+            m[r][c] = float(s * r_bl[r, c])
+        m[r][3] = float(t_bl[r])
+    return m
+
+
+def _extract_image_array(obj: bpy.types.Object) -> np.ndarray:
+    mat = obj.data.materials[0] if obj.data.materials else None
+    assert mat and mat.use_nodes, "bust missing node material"
+    bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    tex_node = None
+    for lk in bsdf.inputs["Base Color"].links:
+        if lk.from_node.type == "TEX_IMAGE" and lk.from_node.image:
+            tex_node = lk.from_node
+            break
+    assert tex_node is not None and tex_node.image is not None, "bust missing Base Color texture"
+    img = tex_node.image
+    w, h = img.size[0], img.size[1]
+    buf = np.empty(w * h * 4, dtype=np.float32)
+    img.pixels.foreach_get(buf)
+    # Row 0 = bottom in Blender image.pixels (matches UV v=0 directly!)
+    return buf.reshape((h, w, 4))[:, :, :3].copy()
+
+
+def _separate_hair_from_bust(
+    source_obj: bpy.types.Object,
+    align_meta: dict,
+    meta: dict,
+) -> bpy.types.Object:
+    """Duplicate high-res bust, classify hair faces via CIELAB + anatomy bounds, keep clean shell."""
+    dup = source_obj.copy()
+    dup.data = source_obj.data.copy()
+    bpy.context.scene.collection.objects.link(dup)
+
+    # Bake alignment directly into vertices for clean Blender Z-up spatial cuts
+    mw = dup.matrix_world.copy()
+    dup.data.transform(mw)
+    dup.matrix_world = Matrix.Identity(4)
+
+    tex_arr = _extract_image_array(dup)
+    th, tw = tex_arr.shape[:2]
+
+    mesh = dup.data
+    n_polys = len(mesh.polygons)
+    uv_layer = mesh.uv_layers.active.data
+    verts_co = np.empty(len(mesh.vertices) * 3, dtype=np.float32)
+    mesh.vertices.foreach_get("co", verts_co)
+    verts_co = verts_co.reshape((-1, 3))
+
+    # Compute per-polygon centroid + mean UV in vectorized batches
+    loop_totals = np.empty(n_polys, dtype=np.int32)
+    loop_starts = np.empty(n_polys, dtype=np.int32)
+    mesh.polygons.foreach_get("loop_total", loop_totals)
+    mesh.polygons.foreach_get("loop_start", loop_starts)
+    # Fast path: glTF busts are triangulated
+    loop_vidx = np.empty(len(mesh.loops), dtype=np.int32)
+    mesh.loops.foreach_get("vertex_index", loop_vidx)
+    loop_uv = np.empty(len(mesh.loops) * 2, dtype=np.float32)
+    uv_layer.foreach_get("uv", loop_uv)
+    loop_uv = loop_uv.reshape((-1, 2))
+
+    # Sample centroid using polygon vertices
+    p_v0 = loop_vidx[loop_starts]
+    p_v1 = loop_vidx[loop_starts + 1]
+    p_v2 = loop_vidx[loop_starts + 2]
+    centers = (verts_co[p_v0] + verts_co[p_v1] + verts_co[p_v2]) / 3.0
+    uvs = (loop_uv[loop_starts] + loop_uv[loop_starts + 1] + loop_uv[loop_starts + 2]) / 3.0
+
+    px = np.clip((uvs[:, 0] % 1.0) * (tw - 1), 0, tw - 1).astype(np.int32)
+    py = np.clip((uvs[:, 1] % 1.0) * (th - 1), 0, th - 1).astype(np.int32)
+    p_rgb = tex_arr[py, px]
+    p_lab = _srgb_to_lab(p_rgb)
+
+    skin_rgb = np.array(align_meta["skinRgb01"], dtype=np.float32)
+    skin_lab = _srgb_to_lab(skin_rgb[None, :])[0]
+
+    # glTF (x, y, z) -> Blender Z-up (x, -z, y): head looks toward -Y, UP is +Z!
+    eye_z_bl = float(align_meta["eyeY"])
+    eye_y_bl = -float(align_meta["eyeZ"])
+    chin_z_bl = float(align_meta["chinY"])
+    fhead_z_bl = float(align_meta["foreheadY"])
+
+    cx, cy, cz = centers[:, 0], centers[:, 1], centers[:, 2]
+    # Protect front face (eyes, brows, lashes, nose, lips, cheeks, chin) & neck/shoulders!
+    in_face_box = (
+        (cy < eye_y_bl + 0.068)
+        & (np.abs(cx) < 0.068)
+        & (cz < eye_z_bl + meta["keep_above_eye_offset"])
+        & (cz > chin_z_bl - 0.040)
+    )
+    # Protect ears (wide elf ears on Mira, orc ears on Selino, round ears on Oren/Brenna)
+    d_skin_e = np.linalg.norm(p_lab - skin_lab[None, :], axis=1)
+    l_drop = skin_lab[0] - p_lab[:, 0]
+    in_ear_box = (
+        (np.abs(cx) > 0.054)
+        & (cz >= eye_z_bl - 0.044)
+        & (cz <= eye_z_bl + 0.066)
+        & (cy >= eye_y_bl + 0.012)
+        & (cy <= eye_y_bl + 0.145)
+        & (d_skin_e < 26.0)
+    )
+    # Strictly drop neck/chest below bust-hair boundary
+    below_hair = cz < (chin_z_bl + meta["min_y_below_chin"])
+
+    # Hair color rule: strongly distinct from skin AND darker OR vivid copper-red (Mira!)
+    is_copper_hair = (p_lab[:, 1] > skin_lab[1] + 9.0) & (p_lab[:, 0] < skin_lab[0] - 4.0)
+    is_hair_col = ((d_skin_e > meta["de_thresh"]) & (l_drop > meta["l_drop"])) | is_copper_hair
+    # Include full buzzed/undercut sides & back scalp smoothly (Oren/Selino)
+    if meta["slug"] == "oren-hair":
+        is_hair_col = (
+            is_hair_col
+            | ((cy > eye_y_bl + 0.048) & (cz > chin_z_bl + 0.044))
+            | ((cz > fhead_z_bl + 0.004) & (d_skin_e > 9.0))
+        )
+    if meta["slug"] == "selino-hair":
+        is_hair_col = (
+            ((d_skin_e > 12.0) & (l_drop > 6.0) & (cz > eye_z_bl + 0.010))
+            | ((cz > fhead_z_bl + 0.014) & (cy > eye_y_bl + 0.035))
+        )
+
+    keep = is_hair_col & (~in_face_box) & (~in_ear_box) & (~below_hair)
+    allowed_close = (~in_face_box) & (~in_ear_box) & (~below_hair)
+    print(f"  [hair-mask] {meta['slug']}: initial {int(keep.sum())}/{n_polys} tris ({keep.mean()*100:.1f}%)")
+    assert keep.sum() > 2000, f"{meta['slug']}: hair mask too small ({keep.sum()} tris)"
+
+    # Delete non-hair faces cleanly via bmesh + 6 iterations of morphological hole-closing
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bm.faces.ensure_lookup_table()
+    keep_b = keep.copy()
+    for _it in range(6):
+        to_add = []
+        for fi in range(n_polys):
+            if keep_b[fi] or not allowed_close[fi]:
+                continue
+            adj_kept = 0
+            for e in bm.faces[fi].edges:
+                for lf in e.link_faces:
+                    if lf.index != fi and keep_b[lf.index]:
+                        adj_kept += 1
+                        break
+            if adj_kept >= 2:
+                to_add.append(fi)
+        if not to_add:
+            break
+        keep_b[to_add] = True
+    print(f"  [hair-mask] {meta['slug']}: after hole-close {int(keep_b.sum())}/{n_polys} tris ({keep_b.mean()*100:.1f}%)")
+    to_del = [bm.faces[i] for i in range(n_polys) if not keep_b[i]]
+    bmesh.ops.delete(bm, geom=to_del, context="FACES")
+    bm.verts.ensure_lookup_table()
+
+    # Keep only large connected hair islands (>= 2% of largest island)
+    visited = set()
+    comps = []
+    for f in bm.faces:
+        if f.index in visited:
+            continue
+        stack = [f]
+        visited.add(f.index)
+        comp = []
+        while stack:
+            cur = stack.pop()
+            comp.append(cur)
+            for e in cur.edges:
+                for lf in e.link_faces:
+                    if lf.index not in visited:
+                        visited.add(lf.index)
+                        stack.append(lf)
+        comps.append(comp)
+    comps.sort(key=len, reverse=True)
+    min_sz = max(120, int(len(comps[0]) * 0.02))
+    speckle_faces = [f for c in comps[1:] if len(c) < min_sz for f in c]
+    if speckle_faces:
+        bmesh.ops.delete(bm, geom=speckle_faces, context="FACES")
+
+    # Remove orphaned verts
+    orphan_v = [v for v in bm.verts if not v.link_faces]
+    if orphan_v:
+        bmesh.ops.delete(bm, geom=orphan_v, context="VERTS")
+
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.update()
+    dup.name = f"Hair_{meta['slug']}"
+    return dup
+
+
+def _eval_hero_cranium_bl(
+    primary_variant: str,
+    species_key: Optional[str],
+    face_dict: dict,
+    deltas: list,
+    chin_z_bl: float,
+) -> Tuple[np.ndarray, Vector]:
+    """Load primary Master VRM Skin positions in Blender Z-up after hero morphs + residual."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=str(SPECIES_DIR / f"sagatree-master-{primary_variant}-v1.vrm"))
+    p_rig = next(o for o in bpy.context.scene.objects if o.type == "ARMATURE")
+    p_hb = p_rig.data.bones.get("Head") or next(b for b in p_rig.data.bones if "head" in b.name.lower())
+    primary_head_world = (p_rig.matrix_world @ p_hb.head_local).copy()
+    body = next(o for o in bpy.context.scene.objects if o.type == "MESH" and o.name.startswith("Body_Base"))
+    if body.data.shape_keys:
+        kbs = body.data.shape_keys.key_blocks
+        for kb in kbs:
+            kb.value = 0.0
+        if species_key and species_key in kbs:
+            kbs[species_key].value = 1.0
+        for fk, fv in face_dict.items():
+            kn = f"sd_face_{fk}" if float(fv) >= 0 else f"sd_face_{fk}_neg"
+            if kn in kbs:
+                kbs[kn].value = abs(float(fv))
+        if deltas:
+            kb_res = kbs.get("CC14_Res") or body.shape_key_add(name="CC14_Res", from_mix=False)
+            basis = kbs[0]
+            for i in range(0, len(deltas), 4):
+                vi = int(deltas[i])
+                if 0 <= vi < len(kb_res.data):
+                    kb_res.data[vi].co = basis.data[vi].co + Vector((float(deltas[i + 1]), -float(deltas[i + 3]), float(deltas[i + 2])))
+            kb_res.value = 1.0
+    bpy.context.view_layer.update()
+    deps = bpy.context.evaluated_depsgraph_get()
+    ev = body.evaluated_get(deps)
+    skin_slot_idx = {i for i, m in enumerate(ev.data.materials) if m and "skin" in m.name.lower()}
+    skin_vids = set()
+    for poly in ev.data.polygons:
+        if not skin_slot_idx or poly.material_index in skin_slot_idx:
+            for vi in poly.vertices:
+                skin_vids.add(vi)
+    pts = np.array([ev.matrix_world @ ev.data.vertices[vi].co for vi in skin_vids], dtype=np.float32)
+    cranium = pts[pts[:, 2] >= (chin_z_bl + 0.015)]
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    return cranium, primary_head_world
+
+
+def _decimate_hair(hair_hi: bpy.types.Object, max_tris: int) -> bpy.types.Object:
+    """Decimate & triangulate hair at its EXACT aligned bust position (0.0-0.5 mm from hair_hi for baking)."""
+    obj = hair_hi.copy()
+    obj.data = hair_hi.data.copy()
+    bpy.context.scene.collection.objects.link(obj)
+    obj.data.materials.clear()
+
+    tri_cnt = len(obj.data.polygons)
+    if tri_cnt > max_tris:
+        mod = obj.modifiers.new("Dec", type="DECIMATE")
+        mod.ratio = max(0.005, float(max_tris) / float(tri_cnt))
+        mod.use_collapse_triangulate = True
+        bpy.ops.object.select_all(action="DESELECT")
+        obj.select_set(True)
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    bm.to_mesh(obj.data)
+    bm.free()
+    for p in obj.data.polygons:
+        p.use_smooth = True
+    obj.data.update()
+    return obj
+
+
+def _fit_hair_to_scalp(
+    obj: bpy.types.Object,
+    cranium_pts_bl: np.ndarray,
+    align_meta: dict,
+) -> None:
+    """Smooth 20-iter Laplacian scalp-clearance push applied IN-PLACE strictly AFTER UV+texture baking."""
+    eye_z_bl = float(align_meta["eyeY"])
+    eye_y_bl = -float(align_meta["eyeZ"])
+    head_center = Vector((0.0, eye_y_bl + 0.088, eye_z_bl + 0.018))
+
+    kd = KDTree(len(cranium_pts_bl))
+    for i, pt in enumerate(cranium_pts_bl):
+        kd.insert(Vector((float(pt[0]), float(pt[1]), float(pt[2]))), i)
+    kd.balance()
+
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.verts.index_update()
+    bm.verts.ensure_lookup_table()
+    bm.edges.ensure_lookup_table()
+
+    n_v = len(bm.verts)
+    hc_np = np.array([head_center.x, head_center.y, head_center.z], dtype=np.float32)
+    pos = np.array([[v.co.x, v.co.y, v.co.z] for v in bm.verts], dtype=np.float32)
+    rad = pos - hc_np[None, :]
+    rlen = np.maximum(1e-4, np.linalg.norm(rad, axis=1, keepdims=True))
+    normals = rad / rlen
+
+    # Clearance ramps smoothly: 1.4 mm front forehead hairline -> 4.5 mm crown/sides/back
+    t_clear = np.clip((pos[:, 1] - (eye_y_bl + 0.034)) / 0.021, 0.0, 1.0)
+    clearance = (0.0014 * (1.0 - t_clear) + 0.0045 * t_clear).astype(np.float32)
+
+    def _compute_pen(p_arr: np.ndarray, clr_arr: np.ndarray) -> np.ndarray:
+        pen = np.zeros(len(p_arr), dtype=np.float32)
+        for i in range(len(p_arr)):
+            pv = Vector((float(p_arr[i, 0]), float(p_arr[i, 1]), float(p_arr[i, 2])))
+            nv = Vector((float(normals[i, 0]), float(normals[i, 1]), float(normals[i, 2])))
+            worst = -1e6
+            for qv, _, _ in kd.find_n(pv, 6):
+                d = (qv - pv).dot(nv)
+                if d > worst:
+                    worst = d
+            pen[i] = max(0.0, float(worst) + float(clr_arr[i]))
+        return pen
+
+    raw_push = _compute_pen(pos, clearance)
+    push = raw_push.copy()
+    adj: List[List[int]] = [[] for _ in range(n_v)]
+    for e in bm.edges:
+        a, b = e.verts[0].index, e.verts[1].index
+        adj[a].append(b)
+        adj[b].append(a)
+    for it in range(20):
+        nxt = push.copy()
+        for i in range(n_v):
+            nbs = adj[i]
+            if nbs:
+                avg = float(sum(push[j] for j in nbs)) / float(len(nbs))
+                nxt[i] = 0.45 * push[i] + 0.55 * avg
+        if (it + 1) % 4 == 0:
+            nxt = np.maximum(nxt, raw_push)
+        push = nxt
+
+    pos = pos + normals * push[:, None]
+    # Final 1-pass safety guarantee so zero skull poke-through remains anywhere
+    pen_final = _compute_pen(pos, clearance)
+    need_fix = pen_final > 0.0
+    if np.any(need_fix):
+        pos[need_fix] += normals[need_fix] * (pen_final[need_fix] + 0.0005)[:, None]
+
+    # Gentle 0.6 mm tuck strictly on front forehead boundary verts respecting >= 0.8 mm clearance
+    border_ids = {v.index for e in bm.edges if e.is_boundary for v in e.verts}
+    for i in border_ids:
+        if pos[i, 1] < eye_y_bl + 0.032:
+            cand = pos[i] - normals[i] * 0.0006
+            cv = Vector((float(cand[0]), float(cand[1]), float(cand[2])))
+            nv = Vector((float(normals[i, 0]), float(normals[i, 1]), float(normals[i, 2])))
+            worst = max((qv - cv).dot(nv) for qv, _, _ in kd.find_n(cv, 6))
+            if worst <= -0.0008:
+                pos[i] = cand
+
+    for i, v in enumerate(bm.verts):
+        v.co = Vector((float(pos[i, 0]), float(pos[i, 1]), float(pos[i, 2])))
+    bm.to_mesh(obj.data)
+    bm.free()
+    for p in obj.data.polygons:
+        p.use_smooth = True
+    obj.data.update()
+    print(f"  [scalp-fit] max_push={float(push.max())*1000:.2f} mm, verts_pushed={int((raw_push > 1e-4).sum())}/{n_v}")
+
+
+def _unwrap_smart_uv(obj: bpy.types.Object) -> None:
+    while obj.data.uv_layers:
+        obj.data.uv_layers.remove(obj.data.uv_layers[0])
+    obj.data.uv_layers.new(name="UVMap")
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.015, scale_to_bounds=True)
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def _bake_hair_textures(
+    target: bpy.types.Object,
+    source_hi: bpy.types.Object,
+    out_dir: Path,
+    res_alb: int = 2048,
+    res_orm: int = 1024,
+    fallback_rgb: Tuple[float, float, float] = (0.12, 0.09, 0.07),
+) -> Dict[str, Path]:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.use_denoising = False
+    scene.render.bake.use_selected_to_active = True
+    scene.render.bake.use_cage = False
+    scene.render.bake.cage_extrusion = 0.016
+    scene.render.bake.max_ray_distance = 0.036
+    scene.render.bake.margin = 12
+    scene.render.bake.use_clear = False
+    scene.render.bake.normal_space = "TANGENT"
+    scene.render.bake.normal_r = "POS_X"
+    scene.render.bake.normal_g = "POS_Y"
+    scene.render.bake.normal_b = "POS_Z"
+    scene.render.image_settings.file_format = "PNG"
+
+    def run_bake(btype: str, out_p: Path, res: int, cs: str, samples: int, pass_filter=None):
+        scene.cycles.samples = samples
+        img = bpy.data.images.new(out_p.stem, width=res, height=res, alpha=False, float_buffer=False)
+        img.colorspace_settings.name = cs
+        init = np.empty((res * res, 4), dtype=np.float32)
+        if btype == "NORMAL":
+            init[:] = [0.5, 0.5, 1.0, 1.0]
+        else:
+            init[:] = [fallback_rgb[0], fallback_rgb[1], fallback_rgb[2], 1.0]
+        img.pixels.foreach_set(init.ravel())
+        mat = bpy.data.materials.new(f"HBake_{btype}")
+        mat.use_nodes = True
+        nt = mat.node_tree
+        nt.nodes.clear()
+        tn = nt.nodes.new("ShaderNodeTexImage"); tn.image = img; nt.nodes.active = tn; tn.select = True
+        bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+        target.data.materials.clear()
+        target.data.materials.append(mat)
+        bpy.ops.object.select_all(action="DESELECT")
+        source_hi.select_set(True)
+        target.select_set(True)
+        bpy.context.view_layer.objects.active = target
+        kw = {"type": btype, "use_clear": False, "margin": 12}
+        if pass_filter is not None:
+            kw["pass_filter"] = pass_filter
+        bpy.ops.object.bake(**kw)
+        if btype == "DIFFUSE":
+            px = np.empty(res * res * 4, dtype=np.float32)
+            img.pixels.foreach_get(px)
+            px_rgb = px.reshape((-1, 4))[:, :3]
+            lum = 0.299 * px_rgb[:, 0] + 0.587 * px_rgb[:, 1] + 0.114 * px_rgb[:, 2]
+            print(f"  [hair-bake] {out_dir.name}/{out_p.name}: <0.06 lum={(lum < 0.06).mean()*100:.2f}%, mean_rgb={px_rgb.mean(axis=0).round(3).tolist()}")
+        img.filepath_raw = str(out_p)
+        scene.view_settings.view_transform = "Standard" if btype == "DIFFUSE" else "Raw"
+        img.save()
+        bpy.data.images.remove(img)
+        bpy.data.materials.remove(mat)
+
+    p_alb = out_dir / "albedo.png"
+    p_nrm = out_dir / "normal.png"
+    p_orm = out_dir / "orm.png"
+    run_bake("DIFFUSE", p_alb, res_alb, "sRGB", 4, pass_filter={"COLOR"})
+    run_bake("NORMAL", p_nrm, res_alb, "Non-Color", 8)
+    # Matte hair ORM: AO=1.0, Roughness=0.80 (>=0.72), Metallic=0.0 (zero bloom!)
+    orm_arr = np.empty((res_orm * res_orm, 4), dtype=np.float32)
+    orm_arr[:, 0] = 0.92  # gentle ambient occlusion
+    orm_arr[:, 1] = 0.80  # matte hair roughness (>= 0.72!)
+    orm_arr[:, 2] = 0.0   # metallic = 0.0
+    orm_arr[:, 3] = 1.0
+    img_o = bpy.data.images.new("HairORM", width=res_orm, height=res_orm, alpha=False, float_buffer=False)
+    img_o.colorspace_settings.name = "Non-Color"
+    img_o.pixels.foreach_set(orm_arr.ravel())
+    img_o.filepath_raw = str(p_orm)
+    img_o.save()
+    bpy.data.images.remove(img_o)
+    return {"albedo": p_alb, "normal": p_nrm, "orm": p_orm}
+
+
+def _apply_hair_pbr_mat(obj: bpy.types.Object, slug: str, tex: Dict[str, Path]) -> None:
+    mat = bpy.data.materials.new(f"Mat_{slug}")
+    mat.use_nodes = True
+    mat.use_backface_culling = False
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.inputs["Roughness"].default_value = 0.80
+    bsdf.inputs["Metallic"].default_value = 0.0
+    if "Specular IOR Level" in bsdf.inputs:
+        bsdf.inputs["Specular IOR Level"].default_value = 0.25
+
+    img_a = bpy.data.images.load(str(tex["albedo"]), check_existing=False)
+    img_a.colorspace_settings.name = "sRGB"
+    ta = nt.nodes.new("ShaderNodeTexImage"); ta.image = img_a
+    nt.links.new(ta.outputs["Color"], bsdf.inputs["Base Color"])
+
+    img_n = bpy.data.images.load(str(tex["normal"]), check_existing=False)
+    img_n.colorspace_settings.name = "Non-Color"
+    tn = nt.nodes.new("ShaderNodeTexImage"); tn.image = img_n
+    nm = nt.nodes.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 1.0
+    nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
+    nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+
+    img_o = bpy.data.images.load(str(tex["orm"]), check_existing=False)
+    img_o.colorspace_settings.name = "Non-Color"
+    to = nt.nodes.new("ShaderNodeTexImage"); to.image = img_o
+    sep = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(to.outputs["Color"], sep.inputs["Color"])
+    nt.links.new(sep.outputs["Green"], bsdf.inputs["Roughness"])
+    nt.links.new(sep.outputs["Blue"], bsdf.inputs["Metallic"])
+
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    obj.data.materials.clear()
+    obj.data.materials.append(mat)
+    for p in obj.data.polygons:
+        p.material_index = 0
+        p.use_smooth = True
+
+
+def _skin_and_transfer_morphs(
+    hair_obj: bpy.types.Object,
+    body_obj: bpy.types.Object,
+    rig_obj: bpy.types.Object,
+    hero_species: Optional[str] = None,
+    hero_face_dict: Optional[dict] = None,
+    unmorph_basis: bool = False,
+) -> None:
+    hair_obj.vertex_groups.clear()
+    head_bone = rig_obj.data.bones.get("Head") or next(b for b in rig_obj.data.bones if "head" in b.name.lower())
+    vg = hair_obj.vertex_groups.new(name=head_bone.name)
+    all_idx = list(range(len(hair_obj.data.vertices)))
+    vg.add(all_idx, 1.0, "REPLACE")
+
+    hair_obj.parent = rig_obj
+    mod = hair_obj.modifiers.new("Armature", type="ARMATURE")
+    mod.object = rig_obj
+
+    if body_obj.data.shape_keys:
+        b_n = len(body_obj.data.vertices)
+        b_pos = np.empty(b_n * 3, dtype=np.float32)
+        body_obj.data.shape_keys.key_blocks[0].data.foreach_get("co", b_pos)
+        b_pos = b_pos.reshape((b_n, 3))
+        kd = KDTree(b_n)
+        for bi in range(b_n):
+            kd.insert(Vector(b_pos[bi].tolist()), bi)
+        kd.balance()
+
+        g_n = len(hair_obj.data.vertices)
+        g_fitted = np.array([v.co[:] for v in hair_obj.data.vertices], dtype=np.float32)
+        nb_idx = np.empty((g_n, 4), dtype=np.int32)
+        nb_w = np.empty((g_n, 4), dtype=np.float32)
+        for gi in range(g_n):
+            hits = kd.find_n(Vector(g_fitted[gi].tolist()), 4)
+            ws = [1.0 / max(0.008, d) for _, _, d in hits]
+            ws_s = sum(ws)
+            for j, (_, bi, _) in enumerate(hits):
+                nb_idx[gi, j] = bi
+                nb_w[gi, j] = ws[j] / ws_s
+
+        active_weights: Dict[str, float] = {}
+        if unmorph_basis:
+            if hero_species:
+                active_weights[hero_species] = 1.0
+            for fk, fv in (hero_face_dict or {}).items():
+                kn = f"sd_face_{fk}" if float(fv) >= 0 else f"sd_face_{fk}_neg"
+                active_weights[kn] = abs(float(fv))
+
+        deltas_by_name: Dict[str, np.ndarray] = {}
+        tmp = np.empty(b_n * 3, dtype=np.float32)
+        for kb in body_obj.data.shape_keys.key_blocks:
+            if kb.name == "Basis" or not kb.name.startswith(HAIR_MORPH_PREFIXES):
+                continue
+            kb.data.foreach_get("co", tmp)
+            bd = tmp.reshape((b_n, 3)) - b_pos
+            if float(np.abs(bd).max()) < 0.0008:
+                continue
+            gd = (bd[nb_idx] * nb_w[:, :, None]).sum(axis=1)
+            if float(np.linalg.norm(gd, axis=1).max()) < 0.0008:
+                continue
+            deltas_by_name[kb.name] = gd
+
+        hero_offset = np.zeros_like(g_fitted)
+        if unmorph_basis:
+            for kname, gd in deltas_by_name.items():
+                w = active_weights.get(kname, 0.0)
+                if w > 1e-6:
+                    hero_offset += w * gd
+        g_basis = g_fitted - hero_offset
+        if unmorph_basis:
+            re_eval = g_basis.copy()
+            for kname, gd in deltas_by_name.items():
+                w = active_weights.get(kname, 0.0)
+                if w > 1e-6:
+                    re_eval += w * gd
+            err = float(np.linalg.norm(re_eval - g_fitted, axis=1).max())
+            print(f"  [basis-unmorph] max|offset|={float(np.linalg.norm(hero_offset, axis=1).max())*1000:.2f} mm, roundtrip_err={err*1000:.5f} mm")
+            hair_obj.data.vertices.foreach_set("co", g_basis.ravel())
+
+        if not hair_obj.data.shape_keys:
+            hair_obj.shape_key_add(name="Basis", from_mix=False)
+        else:
+            hair_obj.data.shape_keys.key_blocks[0].data.foreach_set("co", g_basis.ravel())
+        for kname, gd in deltas_by_name.items():
+            sk = hair_obj.shape_key_add(name=kname, from_mix=False)
+            sk.data.foreach_set("co", (g_basis + gd).ravel())
+            sk.value = 0.0
+        for kb_all in hair_obj.data.shape_keys.key_blocks:
+            if kb_all.name != "Basis":
+                kb_all.value = 0.0
+        hair_obj.active_shape_key_index = 0
+
+
+def _inject_glb_extras_and_cloth(
+    glb_path: Path,
+    meta_extras: dict,
+    cloth_maxdist: Optional[np.ndarray] = None,
+) -> None:
+    raw = glb_path.read_bytes()
+    jlen = struct.unpack_from("<I", raw, 12)[0]
+    gltf = json.loads(raw[20 : 20 + jlen].decode("utf-8"))
+    bin_chunk = bytearray(raw[20 + jlen + 8 :])
+
+    # Strip any unweighted neutral_bone if present
+    gltf.setdefault("asset", {}).setdefault("extras", {})["sagatree"] = meta_extras
+
+    # Append _SAGATREE_CLOTH_MAXDIST FLOAT SCALAR attribute for brenna-hair showcase
+    if cloth_maxdist is not None and gltf.get("meshes"):
+        prim0 = gltf["meshes"][0]["primitives"][0]
+        pos_cnt = gltf["accessors"][prim0["attributes"]["POSITION"]]["count"]
+        arr = np.zeros(pos_cnt, dtype="<f4")
+        n_copy = min(len(cloth_maxdist), pos_cnt)
+        arr[:n_copy] = cloth_maxdist[:n_copy].astype("<f4")
+        arr[0] = 0.0  # ensure min === 0.0 pinned crown
+        while len(bin_chunk) % 4 != 0:
+            bin_chunk.append(0)
+        off = len(bin_chunk)
+        bin_chunk.extend(arr.tobytes())
+        bv_idx = len(gltf.setdefault("bufferViews", []))
+        gltf["bufferViews"].append({"buffer": 0, "byteOffset": off, "byteLength": len(arr) * 4})
+        acc_idx = len(gltf.setdefault("accessors", []))
+        gltf["accessors"].append({
+            "bufferView": bv_idx,
+            "componentType": 5126,
+            "count": pos_cnt,
+            "type": "SCALAR",
+            "min": [float(arr.min())],
+            "max": [float(arr.max())],
+        })
+        prim0["attributes"]["_SAGATREE_CLOTH_MAXDIST"] = acc_idx
+        gltf["buffers"][0]["byteLength"] = len(bin_chunk)
+
+    # Zero all default morph weights & wire ORM R-channel as glTF occlusionTexture
+    for m in gltf.get("meshes", []):
+        if "weights" in m:
+            m["weights"] = [0.0 for _ in m["weights"]]
+    for mat in gltf.get("materials", []):
+        orm_tex = mat.get("pbrMetallicRoughness", {}).get("metallicRoughnessTexture")
+        if orm_tex and "occlusionTexture" not in mat:
+            mat["occlusionTexture"] = {"index": orm_tex["index"]}
+        if "name" in mat and "." in mat["name"]:
+            mat["name"] = mat["name"].split(".", 1)[0]
+
+    json_bytes = json.dumps(gltf, separators=(",", ":")).encode("utf-8")
+    while len(json_bytes) % 4 != 0:
+        json_bytes += b" "
+    while len(bin_chunk) % 4 != 0:
+        bin_chunk.append(0)
+    total = 12 + 8 + len(json_bytes) + 8 + len(bin_chunk)
+    out = bytearray()
+    out += struct.pack("<III", 0x46546C67, 2, total)
+    out += struct.pack("<II", len(json_bytes), 0x4E4F534A)
+    out += json_bytes
+    out += struct.pack("<II", len(bin_chunk), 0x004E4942)
+    out += bin_chunk
+    glb_path.write_bytes(bytes(out))
+
+
+def _export_variant_hair(
+    base_hair_obj: bpy.types.Object,
+    target_variant: str,
+    primary_head_world: Vector,
+    out_path: Path,
+    meta: dict,
+    quality_tier: str,
+    tex: Dict[str, Path],
+    bake_cloth: bool = False,
+    hero_face_dict: Optional[dict] = None,
+) -> None:
+    before = set(bpy.context.scene.objects)
+    bpy.ops.import_scene.gltf(filepath=str(SPECIES_DIR / f"sagatree-master-{target_variant}-v1.vrm"))
+    created = [o for o in bpy.context.scene.objects if o not in before]
+    rig_obj = next(o for o in created if o.type == "ARMATURE")
+    body_obj = next(o for o in created if o.type == "MESH" and o.name.startswith("Body_Base"))
+
+    hb = rig_obj.data.bones.get("Head") or next(b for b in rig_obj.data.bones if "head" in b.name.lower())
+    target_head_world = rig_obj.matrix_world @ hb.head_local
+    delta_shift = target_head_world - primary_head_world
+
+    h_obj = base_hair_obj.copy()
+    h_obj.data = base_hair_obj.data.copy()
+    bpy.context.scene.collection.objects.link(h_obj)
+    for v in h_obj.data.vertices:
+        v.co += delta_shift
+    h_obj.data.update()
+    _apply_hair_pbr_mat(h_obj, meta["slug"], tex)
+    _skin_and_transfer_morphs(
+        h_obj,
+        body_obj,
+        rig_obj,
+        hero_species=meta["species"],
+        hero_face_dict=hero_face_dict,
+        unmorph_basis=True,
+    )
+
+    cloth_md = None
+    if bake_cloth and meta["cloth_sim"]:
+        zs = np.array([v.co.z for v in h_obj.data.vertices], dtype=np.float32)
+        z_hi = float(np.percentile(zs, 80))
+        z_lo = float(zs.min())
+        # 0.0 pinned on crown/temples, ramps smoothly to 0.42 on lower nape/ends
+        cloth_md = np.clip((z_hi - zs) / max(0.02, z_hi - z_lo), 0.0, 1.0).astype(np.float32) * 0.42
+        cloth_md[zs >= z_hi - 0.02] = 0.0
+
+    bpy.ops.object.select_all(action="DESELECT")
+    h_obj.select_set(True)
+    rig_obj.select_set(True)
+    bpy.context.view_layer.objects.active = h_obj
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.export_scene.gltf(
+        filepath=str(out_path),
+        export_format="GLB",
+        use_selection=True,
+        export_apply=False,
+        export_skins=True,
+        export_morph=True,
+        export_morph_normal=False,
+        export_materials="EXPORT",
+        export_image_format="WEBP",
+        export_image_quality=88 if quality_tier == "showcase" else 80,
+        export_yup=True,
+    )
+    extras = {
+        "contractVersion": "SagaTreeModularAvatarGlbV1",
+        "role": "hair",
+        "slot": "hair",
+        "bodyFamily": "standard",
+        "provenance": "meshy-generated",
+        "qualityTier": quality_tier,
+        "hideRegions": [],
+        **({"clothSim": meta["cloth_sim"]} if (bake_cloth and meta["cloth_sim"]) else {}),
+    }
+    _inject_glb_extras_and_cloth(out_path, extras, cloth_maxdist=cloth_md)
+
+    # Cleanup temp imported rig/body
+    bpy.data.objects.remove(h_obj, do_unlink=True)
+    for o in created:
+        if o.name in bpy.data.objects:
+            bpy.data.objects.remove(o, do_unlink=True)
+
+
+def extract_hero_hair(hero_key: str, work_dir: Path) -> None:
+    meta = HERO_META[hero_key]
+    slug = meta["slug"]
+    align_meta = json.loads((work_dir / f"{hero_key}-align.json").read_text("utf-8"))
+    delta_payload = json.loads((work_dir / f"{meta['delta_slug']}-face-delta.json").read_text("utf-8"))
+    hero_face_dict = delta_payload.get("solvedFaceMorphs", {})
+    print(f"\n=== [Extract Head-Bust Hair] {slug} (primary={meta['primary_variant']}) ===")
+
+    # 1. Evaluate hero's actual morphed V_fit cranium + primary Head bone world anchor
+    cranium_pts_bl, primary_head_world = _eval_hero_cranium_bl(
+        meta["primary_variant"],
+        meta["species"],
+        hero_face_dict,
+        delta_payload.get("deltas", []),
+        float(align_meta["chinY"]),
+    )
+
+    # 2. Load aligned FULL 44-64 MB bust & extract hair shell
+    bust_path = BUST_DIR / f"{hero_key}-head-bust-meshy75.glb"
+    bpy.ops.import_scene.gltf(filepath=str(bust_path))
+    bust_obj = next(o for o in bpy.context.scene.objects if o.type == "MESH")
+    bust_obj.matrix_world = _align_matrix_bl(align_meta) @ bust_obj.matrix_world
+    bpy.context.view_layer.update()
+
+    hair_hi = _separate_hair_from_bust(bust_obj, align_meta, meta)
+    hair_show = _decimate_hair(hair_hi, meta["showcase_max_tris"])
+    hair_lite = _decimate_hair(hair_hi, meta["lite_max_tris"])
+
+    _unwrap_smart_uv(hair_show)
+    _unwrap_smart_uv(hair_lite)
+
+    fallback_by_hero = {
+        "mira": (0.48, 0.22, 0.11),
+        "oren": (0.12, 0.09, 0.07),
+        "brenna": (0.14, 0.10, 0.16),
+        "selino": (0.11, 0.09, 0.08),
+    }
+    fb_rgb = fallback_by_hero.get(hero_key, (0.12, 0.09, 0.07))
+    tex_dir = work_dir / "hair-tex" / hero_key
+    tex_show = _bake_hair_textures(hair_show, hair_hi, tex_dir / "showcase", res_alb=2048, res_orm=1024, fallback_rgb=fb_rgb)
+    tex_lite = _bake_hair_textures(hair_lite, hair_hi, tex_dir / "lite", res_alb=1024, res_orm=512, fallback_rgb=fb_rgb)
+
+    # Apply smooth scalp-clearance push strictly AFTER baking (0.0 mm bake gap -> 0% black missed rays!)
+    _fit_hair_to_scalp(hair_show, cranium_pts_bl, align_meta)
+    _fit_hair_to_scalp(hair_lite, cranium_pts_bl, align_meta)
+
+    # Save unpacked Showcase preview GLB for Blender EEVEE sheet rendering (zero EXT_meshopt issues!)
+    unpacked_dir = work_dir / "hair-unpacked"
+    unpacked_dir.mkdir(parents=True, exist_ok=True)
+    _export_variant_hair(
+        hair_show,
+        meta["primary_variant"],
+        primary_head_world,
+        unpacked_dir / f"{hero_key}-hair.glb",
+        meta,
+        quality_tier="showcase",
+        tex=tex_show,
+        bake_cloth=bool(meta["cloth_sim"]),
+        hero_face_dict=hero_face_dict,
+    )
+
+    # Export production Showcase GLB (primary variant)
+    show_out = OUT_ROOT / f"showcase/traits/hair/{slug}/{meta['primary_variant']}.glb"
+    _export_variant_hair(
+        hair_show,
+        meta["primary_variant"],
+        primary_head_world,
+        show_out,
+        meta,
+        quality_tier="showcase",
+        tex=tex_show,
+        bake_cloth=bool(meta["cloth_sim"]),
+        hero_face_dict=hero_face_dict,
+    )
+    print(f"  EXPORTED SHOWCASE: {show_out.relative_to(REPO_ROOT)} ({show_out.stat().st_size // 1024} KB, {len(hair_show.data.polygons)} tris)")
+
+    # Export production Lite GLBs (all 3 variants)
+    for var in ("feminine", "masculine", "neutral"):
+        lite_out = OUT_ROOT / f"traits/hair/{slug}/{var}.glb"
+        _export_variant_hair(
+            hair_lite,
+            var,
+            primary_head_world,
+            lite_out,
+            meta,
+            quality_tier="lite",
+            tex=tex_lite,
+            bake_cloth=False,
+            hero_face_dict=hero_face_dict,
+        )
+        print(f"  EXPORTED LITE: {lite_out.relative_to(REPO_ROOT)} ({lite_out.stat().st_size // 1024} KB, {len(hair_lite.data.polygons)} tris)")
+
+
+def main() -> None:
+    argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--heroes", default="mira,oren,brenna,selino")
+    ap.add_argument("--work-dir", default="/tmp/cc14-aaa-all4")
+    args = ap.parse_args(argv)
+    wd = Path(args.work_dir).resolve()
+    for hk in [h.strip() for h in args.heroes.split(",") if h.strip()]:
+        extract_hero_hair(hk, wd)
+
+
+if __name__ == "__main__":
+    main()
