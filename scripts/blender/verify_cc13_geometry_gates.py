@@ -18,8 +18,9 @@ Hard Gates (ANY violation -> EXIT 1):
      Master fingertip bones in rest & combat_ready; finger cross-section ratio >= 70% in combat_ready.
   5. Anatomical Weapon Grip Gate (mira-dagger, oren-shortsword R&L, brenna-runehammer): >= 3 of 4
      fingers within <= 6 mm of grip cylinder surface (no axis pierce), thumb opposes over grip,
-     0 intersections between crossguard/pommel and hand/finger mesh, Brenna dwarf finger proportions
-     within [0.88, 1.12].
+     0 intersections between crossguard/pommel and hand/finger mesh, fail-closed BVH guard clearance
+     minGuardClearMm >= 4.0 mm across relaxed, combat_ready, and stealth, Brenna dwarf finger
+     proportions within [0.88, 1.12].
 
 Usage:
   /Applications/Blender.app/Contents/MacOS/Blender --background --python \
@@ -186,6 +187,19 @@ def parse_pose_definitions() -> Dict[str, Dict[str, Tuple[float, float, float]]]
     return out
 
 
+def parse_anatomical_grip_joints() -> Dict[str, Tuple[float, float, float]]:
+    text = IDLE_POSE_TS.read_text(encoding="utf-8")
+    m = re.search(r"export const ANATOMICAL_GRIP_JOINTS[^=]*=\s*\{(.*?)\n\};", text, re.S)
+    if not m:
+        raise RuntimeError("Failed to parse ANATOMICAL_GRIP_JOINTS from avatar-idle-pose-runtime.ts")
+    out: Dict[str, Tuple[float, float, float]] = {}
+    for jm in re.finditer(r"(\w+):\s*\[\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\]", m.group(1)):
+        out[jm.group(1)] = (float(jm.group(2)), float(jm.group(3)), float(jm.group(4)))
+    if len(out) != 15:
+        raise RuntimeError(f"Expected 15 ANATOMICAL_GRIP_JOINTS entries, got {len(out)}")
+    return out
+
+
 def parse_rigid_transforms() -> Dict[str, Dict]:
     text = BRIDGE_TS.read_text(encoding="utf-8")
     m = re.search(r"export const RIGID_EQUIPMENT_TRANSFORMS[^=]*=\s*\{(.*?)\n\};", text, re.S)
@@ -320,15 +334,14 @@ def compute_vrm_pose_quats_in_blender(
         pb.rotation_quaternion = rest_w.inverted() @ q_bl_delta @ rest_w
     bpy.context.view_layer.update()
 
-    # Apply 30-bone weapon grip curl matching `avatar-idle-pose-runtime.ts`
-    # Precompute all curl axes once at posed-hand rest BEFORE mutating any finger bone.
+    # Apply calibrated 15-bone 3-DOF anatomical grip matching `avatar-idle-pose-runtime.ts`.
+    grip_joints = parse_anatomical_grip_joints()
     for side, hand_key in (("right", "mainHand"), ("left", "offHand")):
         grip_r = held_weapons.get(hand_key)
         if grip_r is None:
             continue
         hand_pb = rig.pose.bones.get(f"{side}Hand")
         idx_pb = rig.pose.bones.get(f"{side}IndexProximal")
-        idx_mid_pb = rig.pose.bones.get(f"{side}IndexIntermediate")
         mid_pb = rig.pose.bones.get(f"{side}MiddleProximal")
         lit_pb = rig.pose.bones.get(f"{side}LittleProximal")
         if not (hand_pb and idx_pb and mid_pb and lit_pb):
@@ -337,12 +350,13 @@ def compute_vrm_pose_quats_in_blender(
         p_idx = rig.matrix_world @ idx_pb.head
         p_mid = rig.matrix_world @ mid_pb.head
         p_lit = rig.matrix_world @ lit_pb.head
-        p_idx_mid = (rig.matrix_world @ idx_mid_pb.head) if idx_mid_pb else p_mid
         hand_fwd = (p_mid - p_hand)
         hand_fwd = hand_fwd.normalized() if hand_fwd.length > 1e-4 else Vector((0, 0, -1))
         rad_to_uln = (p_lit - p_idx)
         rad_to_uln = rad_to_uln.normalized() if rad_to_uln.length > 1e-4 else Vector((0, 1, 0))
-        palm_in = hand_fwd.cross(rad_to_uln) if side == "right" else rad_to_uln.cross(hand_fwd)
+        rad_ortho = rad_to_uln - hand_fwd * rad_to_uln.dot(hand_fwd)
+        rad_ortho = rad_ortho.normalized() if rad_ortho.length > 1e-4 else rad_to_uln
+        palm_in = hand_fwd.cross(rad_ortho) if side == "right" else rad_ortho.cross(hand_fwd)
         if palm_in.length > 1e-4:
             palm_in.normalize()
         else:
@@ -351,7 +365,7 @@ def compute_vrm_pose_quats_in_blender(
         radius_m = max(0.011, min(0.026, grip_r))
         tightness = max(0.80, min(1.04, 1.0 - (radius_m - 0.016) * 12.0))
 
-        pending_curls: List[Tuple[bpy.types.PoseBone, Vector, float]] = []
+        pending_quats: List[Tuple[bpy.types.PoseBone, Quaternion]] = []
         for finger in FINGER_NAMES:
             segs = THUMB_SEGS if finger == "Thumb" else OTHER_SEGS
             pbs = [rig.pose.bones.get(f"{side}{finger}{seg}") for seg in segs]
@@ -366,26 +380,30 @@ def compute_vrm_pose_quats_in_blender(
                 else:
                     bone_dir = hand_fwd
                 bone_dir = bone_dir.normalized() if bone_dir.length > 1e-4 else hand_fwd
-                if finger == "Thumb":
-                    target = (p_idx_mid + palm_in * 0.024 + hand_fwd * 0.012) - p_cur
-                    target = target.normalized() if target.length > 1e-4 else palm_in
-                    base = 0.38 if seg == "Metacarpal" else (0.44 if seg == "Proximal" else 0.36)
-                    ang = base * tightness
+                flex_w = bone_dir.cross(palm_in)
+                if flex_w.length > 1e-4:
+                    flex_w.normalize()
                 else:
-                    target = palm_in
-                    f_scale = 1.06 if finger == "Little" else (1.02 if finger == "Ring" else (1.0 if finger == "Middle" else 1.02))
-                    seg_curl = 0.96 if seg == "Proximal" else (1.04 if seg == "Intermediate" else 0.56)
-                    ang = seg_curl * tightness * f_scale
-                axis_w = bone_dir.cross(target)
-                if axis_w.length > 1e-4:
-                    axis_w.normalize()
+                    flex_w = (-rad_ortho if side == "right" else rad_ortho).normalized()
+                abd_w = palm_in - bone_dir * palm_in.dot(bone_dir)
+                if abd_w.length > 1e-4:
+                    abd_w.normalize()
                 else:
-                    axis_w = hand_fwd.cross(palm_in).normalized()
+                    abd_w = bone_dir.cross(flex_w).normalized()
+                if abd_w.cross(bone_dir).dot(rad_ortho) < 0:
+                    abd_w = -abd_w
                 cur_w_q = (rig.matrix_world @ pb.matrix).to_3x3().to_quaternion()
-                local_axis = (cur_w_q.inverted() @ axis_w).normalized()
-                pending_curls.append((pb, local_axis, ang))
-        for pb, local_axis, ang in pending_curls:
-            pb.rotation_quaternion = Quaternion(local_axis, ang)
+                qi = cur_w_q.inverted()
+                lf = (qi @ flex_w).normalized()
+                la = (qi @ abd_w).normalized()
+                lt = (qi @ bone_dir).normalized()
+                flex, abduct, twist = grip_joints[f"{finger}{seg}"]
+                abd_scale = tightness if finger == "Thumb" else 1.0
+                tw_s = -twist if side == "left" else twist
+                q_delta = Quaternion(la, abduct * abd_scale) @ Quaternion(lt, tw_s) @ Quaternion(lf, flex * tightness)
+                pending_quats.append((pb, q_delta))
+        for pb, q_delta in pending_quats:
+            pb.rotation_quaternion = q_delta
         bpy.context.view_layer.update()
     bpy.ops.object.mode_set(mode="OBJECT")
 
@@ -562,7 +580,7 @@ def compute_weapon_matrix(
     sx, sy, sz = transform["scale"]
     if mirror_offhand:
         px = -px
-        rx, ry, rz = wrap_rad(rx - math.pi), ry, wrap_rad(rz + math.pi)
+        rx, ry, rz = wrap_rad(rx), wrap_rad(-ry), wrap_rad(-rz)
     # Build Three.js local transform in VRM space (Euler XYZ, matches avatar-rigid-equipment-runtime.ts)
     m_rot_vrm = Euler((rx, ry, rz), "XYZ").to_matrix().to_4x4()
     m_sc_vrm = Matrix.Diagonal((sx, sy, sz, 1.0))
@@ -1103,7 +1121,7 @@ def main() -> None:
                                     pass_gate("gate4_glove_finger_fidelity", rec)
 
                     # --- GATE 5: Anatomical Weapon Grip ---
-                    if pose_id in ("relaxed", "combat_ready") and weapons:
+                    if pose_id in ("relaxed", "combat_ready", "stealth") and weapons:
                         for slot_key, bone_name, wslug, w_obj, grip_meta in weapons:
                             xform = rigid_xforms.get(wslug)
                             if not xform:
@@ -1119,8 +1137,12 @@ def main() -> None:
                             wt = [(lt.vertices[0], lt.vertices[1], lt.vertices[2]) for lt in w_obj.data.loop_triangles]
                             side = "right" if "right" in bone_name else "left"
                             grip_r = float(grip_meta.get("radiusM", 0.016))
-                            # In weapon Blender-imported space, glTF +Y shaft maps to Blender +Z (VRM_TO_BL @ (0,1,0) = (0,0,1))
-                            # Crossguard sits around Blender Z >= 0.048 (mira-dagger ~0.055, oren-shortsword ~0.075)
+                            # Unified per-weapon guard/pommel Z-bounds (glTF +Y shaft maps to Blender +Z):
+                            # mira-dagger crossguard flares at 0.042, oren-shortsword at 0.065, brenna-runehammer head at 0.200.
+                            gz_lo, gz_hi = {
+                                "brenna-runehammer": (-0.090, 0.200),
+                                "oren-shortsword": (-0.065, 0.065),
+                            }.get(wslug, (-0.045, 0.042))
                             p_g0 = w_mat @ Vector((0, 0, -0.065))
                             p_g1 = w_mat @ Vector((0, 0, 0.065))
                             g_axis = (p_g1 - p_g0).normalized()
@@ -1166,13 +1188,7 @@ def main() -> None:
                                     for ht in hits:
                                         p_hit = ph + (pt - ph).normalized() * (ht / 1000.0)
                                         local_hit = w_inv @ p_hit
-                                        if wslug == "brenna-runehammer":
-                                            is_guard = local_hit.z > 0.16 or local_hit.z < -0.09
-                                        elif wslug == "oren-shortsword":
-                                            is_guard = local_hit.z > 0.065 or local_hit.z < -0.065
-                                        else:
-                                            is_guard = local_hit.z > 0.042 or local_hit.z < -0.045
-                                        if is_guard:
+                                        if local_hit.z > gz_hi or local_hit.z < gz_lo:
                                             guard_hits += 1
                             # Also check actual hand/palm skin vertices against crossguard/pommel surface
                             skin_guard_hits = 0
@@ -1181,29 +1197,49 @@ def main() -> None:
                                 if (p - hand_p).length > 0.11 and (p - mid_prox_p).length > 0.09:
                                     continue
                                 lp = w_inv @ p
-                                if wslug == "brenna-runehammer":
-                                    if not (lp.z > 0.16 or lp.z < -0.09):
-                                        continue
-                                elif wslug == "oren-shortsword":
-                                    if not (lp.z > 0.065 or lp.z < -0.065):
-                                        continue
-                                else:
-                                    if not (lp.z > 0.042 or lp.z < -0.045):
-                                        continue
+                                if not (lp.z > gz_hi or lp.z < gz_lo):
+                                    continue
                                 loc, nrm, _, dist = bvh_w.find_nearest(p, 0.012)
                                 if loc is not None and nrm is not None and (p - loc).dot(nrm) < -0.001:
                                     skin_guard_hits += 1
+                            # Fail-closed 3D BVH upper-guard clearance (>= 4.0 mm) against hand/finger skin.
+                            sx, sy, sz = (float(c) for c in xform["scale"])
+                            raw_wco = [
+                                Vector((p.x * sx, p.y * sy, p.z * sz))
+                                for p in (w_obj.matrix_world @ v.co for v in w_obj.data.vertices)
+                            ]
+                            g_tris = [
+                                (a, b, c)
+                                for a, b, c in wt
+                                if raw_wco[a].z > gz_hi or raw_wco[b].z > gz_hi or raw_wco[c].z > gz_hi
+                            ]
+                            bvh_g = BVHTree.FromPolygons([Vector(v.tolist()) for v in wv], g_tris) if g_tris else None
+                            min_guard_clear_mm: Optional[float] = None
+                            if bvh_g:
+                                for vi in range(len(pose_body_v)):
+                                    p = Vector(pose_body_v[vi].tolist())
+                                    if (p - hand_p).length > 0.14 and (p - mid_prox_p).length > 0.12:
+                                        continue
+                                    loc, _, _, dist = bvh_g.find_nearest(p, 0.25)
+                                    if loc is not None:
+                                        d_mm = dist * 1000.0
+                                        if min_guard_clear_mm is None or d_mm < min_guard_clear_mm:
+                                            min_guard_clear_mm = d_mm
                             # Thumb opposition check: distal thumb tip stays near grip / index middle phalanx
                             thumb_tip = rig.matrix_world @ rig.pose.bones[f"{side}ThumbDistal"].tail
-                            idx_mid = rig.matrix_world @ rig.pose.bones[f"{side}IndexIntermediate"].head
+                            idx_mid = 0.5 * (
+                                (rig.matrix_world @ rig.pose.bones[f"{side}IndexIntermediate"].head)
+                                + (rig.matrix_world @ rig.pose.bones[f"{side}IndexIntermediate"].tail)
+                            )
                             s_th = (thumb_tip - p_g0).dot(g_axis)
                             th_clamped = p_g0 + g_axis * max(0.0, min((p_g1 - p_g0).length, s_th))
                             thumb_grip_err_mm = abs((thumb_tip - th_clamped).length - grip_r) * 1000.0
                             thumb_idx_mm = (thumb_tip - idx_mid).length * 1000.0
                             thumb_ok = min(thumb_grip_err_mm, thumb_idx_mm) <= 22.0
                             skin_guard_ok = (skin_guard_hits == 0)
+                            guard_clear_ok = (min_guard_clear_mm is not None and min_guard_clear_mm >= 4.0)
 
-                            ok = wrapped >= 3 and guard_hits == 0 and thumb_ok and skin_guard_ok
+                            ok = wrapped >= 3 and guard_hits == 0 and thumb_ok and skin_guard_ok and guard_clear_ok
                             rec = {
                                 "hero": hero,
                                 "tier": tier,
@@ -1214,11 +1250,13 @@ def main() -> None:
                                 "fingerSurfaceErrMm": finger_dists,
                                 "guardIntersections": guard_hits,
                                 "skinGuardHits": skin_guard_hits,
+                                "minGuardClearMm": round(min_guard_clear_mm, 2) if min_guard_clear_mm is not None else 0.0,
                                 "thumbGripErrMm": round(thumb_grip_err_mm, 2),
                                 "thumbIdxMm": round(thumb_idx_mm, 2),
                             }
                             if not ok:
-                                fail_gate("gate5_anatomical_weapon_grip", f"{hero}/{tier}/{pose_id}/{wslug}({slot_key}): wrapped={wrapped}/4 (>=3), guardHits={guard_hits} (skin={skin_guard_hits}), thumbOk={thumb_ok} ({thumb_grip_err_mm:.1f}/{thumb_idx_mm:.1f}mm), dists={finger_dists}", rec)
+                                clear_str = f"{min_guard_clear_mm:.2f}mm" if min_guard_clear_mm is not None else "MISSING"
+                                fail_gate("gate5_anatomical_weapon_grip", f"{hero}/{tier}/{pose_id}/{wslug}({slot_key}): wrapped={wrapped}/4 (>=3), guardHits={guard_hits} (skin={skin_guard_hits}), guardClear={clear_str} (>=4.0), thumbOk={thumb_ok} ({thumb_grip_err_mm:.1f}/{thumb_idx_mm:.1f}mm), dists={finger_dists}", rec)
                             else:
                                 pass_gate("gate5_anatomical_weapon_grip", rec)
 

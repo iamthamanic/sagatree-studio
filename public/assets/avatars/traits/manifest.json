@@ -3,7 +3,7 @@
   "license": "CC0-1.0 + Meshy-Generated-Commercial",
   "meshyCreditsUsed": 0,
   "count": 231,
-  "totalBytes": 182194372,
+  "totalBytes": 182198684,
   "assets": [
     {
       "id": "beard-braided",
@@ -3088,7 +3088,7 @@
       "variant": "feminine",
       "label": "Stulpenhandschuhe (Oren)",
       "path": "/assets/avatars/wearables/modular/gloves/oren-gloves/feminine.glb",
-      "bytes": 1667692,
+      "bytes": 1668088,
       "verts": 9221,
       "shapeKeys": 36,
       "hideRegions": [
@@ -3111,7 +3111,7 @@
       "variant": "masculine",
       "label": "Stulpenhandschuhe (Oren)",
       "path": "/assets/avatars/wearables/modular/gloves/oren-gloves/masculine.glb",
-      "bytes": 1620372,
+      "bytes": 1620424,
       "verts": 9228,
       "shapeKeys": 36,
       "hideRegions": [
@@ -3134,7 +3134,7 @@
       "variant": "neutral",
       "label": "Stulpenhandschuhe (Oren)",
       "path": "/assets/avatars/wearables/modular/gloves/oren-gloves/neutral.glb",
-      "bytes": 1655972,
+      "bytes": 1656104,
       "verts": 9241,
       "shapeKeys": 36,
       "hideRegions": [
@@ -3226,8 +3226,8 @@
       "variant": "feminine",
       "label": "Salzwege-Mantel (Mira)",
       "path": "/assets/avatars/wearables/modular/outerwear/mira-petrol-coat/feminine.glb",
-      "bytes": 2390744,
-      "verts": 7455,
+      "bytes": 2392944,
+      "verts": 7469,
       "shapeKeys": 73,
       "hideRegions": [
         "arms"
@@ -3249,8 +3249,8 @@
       "variant": "masculine",
       "label": "Salzwege-Mantel (Mira)",
       "path": "/assets/avatars/wearables/modular/outerwear/mira-petrol-coat/masculine.glb",
-      "bytes": 2335176,
-      "verts": 7457,
+      "bytes": 2336440,
+      "verts": 7464,
       "shapeKeys": 74,
       "hideRegions": [
         "arms"
@@ -3272,8 +3272,8 @@
       "variant": "neutral",
       "label": "Salzwege-Mantel (Mira)",
       "path": "/assets/avatars/wearables/modular/outerwear/mira-petrol-coat/neutral.glb",
-      "bytes": 2350100,
-      "verts": 7467,
+      "bytes": 2350368,
+      "verts": 7473,
       "shapeKeys": 72,
       "hideRegions": [
         "arms"

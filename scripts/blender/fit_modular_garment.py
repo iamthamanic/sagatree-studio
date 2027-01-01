@@ -28,6 +28,7 @@ import heapq
 import json
 import math
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -137,7 +138,6 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "collar_above_neck": 0.038,
         "hem_above_knee": 0.02,
         "open_front": True,
-        "strip_front_chest_plug": {"x_top": 0.030, "x_bot": 0.056, "z_min_below_neck": 0.112, "z_max_below_neck": 0.005},
         "cloth_sim": {"kind": "coat", "maxDistanceScaleM": 0.16},
     },
     "mira-trousers": {
@@ -2612,37 +2612,26 @@ def strip_mannequin_center_panel(
     return len(to_del)
 
 
-def strip_front_chest_plug(
-    obj: bpy.types.Object,
-    rig: bpy.types.Object,
-    plug_cfg: Dict,
-    bvh: Optional[BVHTree] = None,
-) -> int:
-    """Remove Meshy's V-shaped flat mannequin chest fill spanning an open coat front without cutting the collar ring."""
-    neck_z = bone_pos(rig, "neck").z
-    x_top = float(plug_cfg.get("x_top", plug_cfg.get("x_half", 0.030)))
-    x_bot = float(plug_cfg.get("x_bot", plug_cfg.get("x_half", 0.056)))
-    z_lo = neck_z - float(plug_cfg.get("z_min_below_neck", 0.112))
-    z_hi = neck_z - float(plug_cfg.get("z_max_below_neck", 0.005))
-    z_span = max(1e-4, z_hi - z_lo)
-    bm = bmesh.new()
-    bm.from_mesh(obj.data)
-    bm.faces.ensure_lookup_table()
-    to_del = []
-    for f in bm.faces:
-        c = f.calc_center_median()
-        if c.y >= -0.04 or not (z_lo <= c.z <= z_hi):
-            continue
-        t_v = max(0.0, min(1.0, (z_hi - c.z) / z_span))
-        x_half_z = x_top + (x_bot - x_top) * t_v
-        if abs(c.x) < x_half_z:
-            to_del.append(f)
-    if to_del:
-        bmesh.ops.delete(bm, geom=to_del, context="FACES")
-        bm.to_mesh(obj.data)
-        obj.data.update()
-    bm.free()
-    return len(to_del)
+def load_anatomical_grip_joints() -> Dict[str, Tuple[float, float, float]]:
+    """Parse canonical 15-bone ANATOMICAL_GRIP_JOINTS from avatar-idle-pose-runtime.ts."""
+    idle_ts = (
+        Path(__file__).resolve().parents[2]
+        / "src"
+        / "infrastructure"
+        / "character"
+        / "avatar"
+        / "avatar-idle-pose-runtime.ts"
+    )
+    text = idle_ts.read_text(encoding="utf-8")
+    m = re.search(r"export const ANATOMICAL_GRIP_JOINTS[^=]*=\s*\{(.*?)\n\};", text, re.S)
+    if not m:
+        raise RuntimeError(f"Failed to parse ANATOMICAL_GRIP_JOINTS from {idle_ts}")
+    out: Dict[str, Tuple[float, float, float]] = {}
+    for jm in re.finditer(r"(\w+):\s*\[\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\]", m.group(1)):
+        out[jm.group(1)] = (float(jm.group(2)), float(jm.group(3)), float(jm.group(4)))
+    if len(out) != 15:
+        raise RuntimeError(f"Expected 15 ANATOMICAL_GRIP_JOINTS entries, got {len(out)}")
+    return out
 
 
 def bake_tuck_shapekey(
@@ -3439,7 +3428,10 @@ def assign_finger_isolated_glove_weights(
         for cid, acc in post_updates.items():
             c_w[cid] = acc
 
-    # Analytical fist-pose LBS edge-stretch refinement (touches only violating edges > 2.02x)
+    # Analytical 15-bone fist-pose LBS edge-stretch refinement parsed from ANATOMICAL_GRIP_JOINTS
+    # in avatar-idle-pose-runtime.ts (touches only violating edges > 2.02x).
+    anatomical_grip_joints = load_anatomical_grip_joints()
+    grip_tightness = max(0.80, min(1.04, 1.0 - (0.0175 - 0.016) * 12.0))
     id_aff = np.eye(3, 4, dtype=np.float32)
     bone_delta: Dict[str, np.ndarray] = {}
     for side in ("left", "right"):
@@ -3447,7 +3439,6 @@ def assign_finger_isolated_glove_weights(
         bone_delta[f"{side}Hand"] = id_aff
         hand_b = rig.data.bones.get(f"{side}Hand")
         idx_b = rig.data.bones.get(f"{side}IndexProximal")
-        idx_m_b = rig.data.bones.get(f"{side}IndexIntermediate")
         mid_b = rig.data.bones.get(f"{side}MiddleProximal")
         lit_b = rig.data.bones.get(f"{side}LittleProximal")
         if not (hand_b and idx_b and mid_b and lit_b):
@@ -3456,12 +3447,13 @@ def assign_finger_isolated_glove_weights(
         p_idx = rig.matrix_world @ idx_b.head_local
         p_mid = rig.matrix_world @ mid_b.head_local
         p_lit = rig.matrix_world @ lit_b.head_local
-        p_idx_mid = (rig.matrix_world @ idx_m_b.head_local) if idx_m_b else p_mid
         hf = p_mid - p_hand
         hf = hf.normalized() if hf.length > 1e-4 else Vector((0, 0, -1))
         ru = p_lit - p_idx
         ru = ru.normalized() if ru.length > 1e-4 else Vector((0, 1, 0))
-        palm_in = hf.cross(ru) if side == "right" else ru.cross(hf)
+        rad_ortho = ru - hf * ru.dot(hf)
+        rad_ortho = rad_ortho.normalized() if rad_ortho.length > 1e-4 else ru
+        palm_in = hf.cross(rad_ortho) if side == "right" else rad_ortho.cross(hf)
         palm_in = palm_in.normalized() if palm_in.length > 1e-4 else Vector((-1 if side == "right" else 1, 0, 0))
         for fn in finger_names:
             segs = thumb_segs if fn == "Thumb" else other_segs
@@ -3478,18 +3470,17 @@ def assign_finger_isolated_glove_weights(
                 else:
                     bdir = hf
                 bdir = bdir.normalized() if bdir.length > 1e-4 else hf
-                if fn == "Thumb":
-                    tgt = (p_idx_mid + palm_in * 0.024 + hf * 0.012) - head
-                    tgt = tgt.normalized() if tgt.length > 1e-4 else palm_in
-                    ang = 0.38 if seg == "Metacarpal" else (0.44 if seg == "Proximal" else 0.36)
-                else:
-                    tgt = palm_in
-                    f_sc = 1.06 if fn == "Little" else (1.02 if fn == "Ring" else (1.0 if fn == "Middle" else 1.02))
-                    seg_c = 0.96 if seg == "Proximal" else (1.04 if seg == "Intermediate" else 0.56)
-                    ang = seg_c * f_sc
-                ax_w = bdir.cross(tgt)
-                ax_w = ax_w.normalized() if ax_w.length > 1e-4 else hf.cross(palm_in).normalized()
-                d_loc = Matrix.Translation(head) @ Quaternion(ax_w, ang).to_matrix().to_4x4() @ Matrix.Translation(-head)
+                flex_w = bdir.cross(palm_in)
+                flex_w = flex_w.normalized() if flex_w.length > 1e-4 else (-rad_ortho if side == "right" else rad_ortho).normalized()
+                abd_w = palm_in - bdir * palm_in.dot(bdir)
+                abd_w = abd_w.normalized() if abd_w.length > 1e-4 else bdir.cross(flex_w).normalized()
+                if abd_w.cross(bdir).dot(rad_ortho) < 0:
+                    abd_w = -abd_w
+                flex, abduct, twist = anatomical_grip_joints[f"{fn}{seg}"]
+                abd_sc = grip_tightness if fn == "Thumb" else 1.0
+                tw_s = -twist if side == "left" else twist
+                q_w = Quaternion(abd_w, abduct * abd_sc) @ Quaternion(bdir, tw_s) @ Quaternion(flex_w, flex * grip_tightness)
+                d_loc = Matrix.Translation(head) @ q_w.to_matrix().to_4x4() @ Matrix.Translation(-head)
                 d_cur = d_parent @ d_loc
                 d_parent = d_cur
                 bone_delta[f"{side}{fn}{seg}"] = np.array(d_cur[:3], dtype=np.float32)
@@ -4282,8 +4273,21 @@ def compute_slot_body_hide_mask(
                 continue
             raw_hidden[i] = True
         elif slot == "outerwear":
-            # Force-hide shoulder/acromion skin directly under sleeved coat caps ABOVE open_front skip
-            if cfg.get("has_sleeves") and z >= ua_l.z - 0.04 and z <= neck_z - 0.018 and abs(x) >= abs(sh_l.x) * 0.65 and abs(x) <= abs(ua_l.x) * 1.28:
+            # Force-hide shoulder/acromion skin directly under sleeved coat caps ABOVE open_front skip,
+            # while never hiding visible front collarbone/chest skin inside open-front V-necklines.
+            in_open_v_chest = (
+                bool(cfg.get("open_front"))
+                and y < -0.02
+                and abs(x) < min(0.125, abs(ua_l.x) * 0.72)
+            )
+            if (
+                not in_open_v_chest
+                and cfg.get("has_sleeves")
+                and z >= ua_l.z - 0.04
+                and z <= neck_z - 0.018
+                and abs(x) >= abs(sh_l.x) * 0.65
+                and abs(x) <= abs(ua_l.x) * 1.28
+            ):
                 if ray_hits(ray_orig, bn, 0.14) or ray_hits(p + Vector((0.0, 0.0, -0.015)), Vector((0.0, 0.0, 1.0)), 0.125):
                     arm_forced[i] = True
                     raw_hidden[i] = True
@@ -4586,11 +4590,6 @@ def main() -> None:
                 if cfg.get("strip_mannequin_center"):
                     stripped_faces = strip_mannequin_center_panel(piece_obj, rig=rig_obj, cfg=cfg, bvh=bvh)
                     print(f"    [open-front] stripped {stripped_faces} recessed mannequin center faces")
-                if cfg.get("strip_front_chest_plug"):
-                    plug_stripped = strip_front_chest_plug(piece_obj, rig_obj, cfg["strip_front_chest_plug"], bvh=bvh)
-                    stripped_faces += plug_stripped
-                    if plug_stripped > 0:
-                        print(f"    [chest-plug] stripped {plug_stripped} front-center mannequin plug faces")
                 if cfg.get("has_sleeves"):
                     cuff_stripped = strip_sleeve_end_caps(piece_obj, rig_obj, cfg)
                     stripped_faces += cuff_stripped
