@@ -137,6 +137,7 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "collar_above_neck": 0.038,
         "hem_above_knee": 0.02,
         "open_front": True,
+        "strip_front_chest_plug": {"x_top": 0.030, "x_bot": 0.056, "z_min_below_neck": 0.112, "z_max_below_neck": 0.005},
         "cloth_sim": {"kind": "coat", "maxDistanceScaleM": 0.16},
     },
     "mira-trousers": {
@@ -152,6 +153,7 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "hide_regions": ["legs"],
         "rim_cap": True,
         "tuck_key": "sd_tuck_boots",
+        "boot_tuck_top_offset": -0.006,
         "clearance": 0.009,
         "lining_rgb": (0.08, 0.07, 0.06),
         "waist_above_hips": 0.115,
@@ -248,6 +250,7 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "hide_regions": ["legs"],
         "rim_cap": True,
         "tuck_key": "sd_tuck_boots",
+        "boot_tuck_top_offset": -0.006,
         "clearance": 0.009,
         "lining_rgb": (0.07, 0.07, 0.07),
         "waist_above_hips": 0.110,
@@ -350,6 +353,7 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "hide_regions": ["legs"],
         "rim_cap": True,
         "tuck_key": "sd_tuck_boots",
+        "boot_tuck_top_offset": -0.020,
         "clearance": 0.009,
         "lining_rgb": (0.08, 0.07, 0.07),
         "waist_above_hips": 0.110,
@@ -430,8 +434,9 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "strip_mannequin_center": True,
         "has_sleeves": True,
         "sleeve_two_segment": True,
-        "sleeve_len_mult": 0.92,
+        "sleeve_len_mult": 0.86,
         "sleeve_align_to_hand": True,
+        "sleeve_flared_bell": True,
         "tuck_key": "sd_tuck_gloves",
         "clearance": 0.012,
         "fit_pad": 0.082,
@@ -454,6 +459,7 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "hide_regions": ["legs"],
         "rim_cap": True,
         "tuck_key": "sd_tuck_boots",
+        "boot_tuck_top_offset": 0.004,
         "clearance": 0.009,
         "lining_rgb": (0.07, 0.07, 0.07),
         "waist_above_hips": 0.110,
@@ -489,6 +495,7 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "hide_regions": ["legs"],
         "rim_cap": True,
         "tuck_key": "sd_tuck_boots",
+        "boot_tuck_top_offset": -0.006,
         "clearance": 0.009,
         "lining_rgb": (0.08, 0.07, 0.07),
         "waist_above_hips": 0.105,
@@ -1100,6 +1107,7 @@ def fit_with_layered_cage(
     mask_fn=None,
     smooth_iters: int = 22,
     max_shift: float = 0.026,
+    weight_fn=None,
 ) -> int:
     """
     Form-preserving Harmonic/Laplacian Cage Displacement (replaces destructive per-vertex push).
@@ -1120,12 +1128,15 @@ def fit_with_layered_cage(
         p = v.co
         if mask_fn is not None and not mask_fn(p):
             continue
+        w_v = float(weight_fn(p)) if weight_fn is not None else 1.0
+        if w_v <= 0.001:
+            continue
         loc, nrm, _, _ = bvh.find_nearest(p)
         if loc is None or nrm is None:
             continue
         signed = (p - loc).dot(nrm)
         if signed < min_clearance:
-            push_len = min(max_shift, min_clearance - signed)
+            push_len = min(max_shift, min_clearance - signed) * w_v
             cid = vert_to_cluster[i]
             if push_len > need_mag[cid]:
                 need_mag[cid] = push_len
@@ -1378,8 +1389,9 @@ def align_sleeves_to_arms(
     align_to_hand = bool(cfg.get("sleeve_align_to_hand", False))
     two_segment = bool(cfg.get("sleeve_two_segment", False))
     short_sleeve = bool(cfg.get("short_sleeve", False))
+    flared_bell = bool(cfg.get("sleeve_flared_bell", False))
     forearm_frac = max(0.0, min(1.0, float(cfg.get("sleeve_forearm_frac", 0.48))))
-    min_ease = float(cfg.get("sleeve_radial_ease", 0.015 if cfg.get("slot") == "outerwear" else 0.011))
+    min_ease = float(cfg.get("sleeve_radial_ease", 0.020 if flared_bell else (0.015 if cfg.get("slot") == "outerwear" else 0.011)))
 
     full_sleeve_mask = np.zeros(len(co_s), dtype=bool)
     v2c: Optional[List[int]] = None
@@ -1436,7 +1448,18 @@ def align_sleeves_to_arms(
             s1 = min(1.0, (bi + 0.6) / (n_bins - 1))
             bm = (proj_s >= s0) & (proj_s <= s1)
             if int(bm.sum()) >= 5:
-                c_src_raw[bi] = sl_pts[bm].mean(axis=0)
+                pts_bi = sl_pts[bm]
+                if flared_bell:
+                    # For hanging bell cuffs (e.g. Selino's robe), track the upper arm-bore axis rather
+                    # than the full hanging-drape mean so the upper sleeve roof never dips into the arm.
+                    m_x = float(pts_bi[:, 0].mean())
+                    y_lo = float(np.percentile(pts_bi[:, 1], 8))
+                    y_hi = float(np.percentile(pts_bi[:, 1], 92))
+                    z_top = float(np.percentile(pts_bi[:, 2], 95))
+                    r_bore = max(0.056, 0.044 + min_ease)
+                    c_src_raw[bi] = np.array([m_x, 0.5 * (y_lo + y_hi), max(float(pts_bi[:, 2].mean()), z_top - r_bore)], dtype=np.float32)
+                else:
+                    c_src_raw[bi] = pts_bi.mean(axis=0)
                 valid_b[bi] = True
         if int(valid_b.sum()) < 2:
             continue
@@ -1525,8 +1548,10 @@ def align_sleeves_to_arms(
             rad_vec = off_np - td_np * axial_comp
             rad_len = float(np.linalg.norm(rad_vec))
             req_r = float(np.interp(sk, s_grid, r_arm)) + min_ease
-            if sk >= 0.06 and rad_len > 1e-4 and rad_len < req_r:
-                rad_ratios[k] = min(1.85, req_r / rad_len)
+            if sk >= 0.08 and rad_len > 1e-4 and rad_len < req_r:
+                raw_ratio = min(1.45, req_r / rad_len)
+                ramp_sk = smoothstep(0.08, 0.28, sk)
+                rad_ratios[k] = 1.0 + (raw_ratio - 1.0) * ramp_sk
             out_pts[k] = cd_k + off_np
 
         # Smooth radial expansion factor smoothly across welded sleeve topology
@@ -1538,14 +1563,14 @@ def align_sleeves_to_arms(
                 cid_seen.add(cid)
                 if rad_ratios[k] > cid_ratio[cid]:
                     cid_ratio[cid] = rad_ratios[k]
-            for _ in range(5):
+            for _ in range(10):
                 nxt = cid_ratio.copy()
                 for cid in cid_seen:
                     nbs = [nb for nb in adj[cid] if nb in cid_seen]
                     if not nbs:
                         continue
                     avg = float(cid_ratio[nbs].mean())
-                    nxt[cid] = max(cid_ratio[cid] * 0.90, cid_ratio[cid] * 0.55 + avg * 0.45)
+                    nxt[cid] = max(cid_ratio[cid] * 0.88, cid_ratio[cid] * 0.50 + avg * 0.50)
                 cid_ratio = nxt
             for k, vi in enumerate(sl_idx):
                 rr = float(cid_ratio[v2c[int(vi)]])
@@ -1568,12 +1593,41 @@ def align_sleeves_to_arms(
                 rad_v = off_np - td_k * ax
                 out_pts[k] = cd_k + td_k * ax + rad_v * rr
 
-        # Smoothly blend armhole root [0, 0.16] into stationary shoulder so seam never tears
+        # Smoothly blend armhole root [0, 0.28] into stationary shoulder so seam never buckles or tears
         for k, vi in enumerate(sl_idx):
-            blend = smoothstep(0.0, 0.18, float(proj_s[k]))
+            blend = smoothstep(0.0, 0.28, float(proj_s[k]))
             co_s[vi] = co_s[vi] * (1.0 - blend) + out_pts[k] * blend
 
-        # Final distal cuff recentering onto C_dst so forearm bone sits dead-center inside cuff (<= 6 mm)
+        # Gentle Laplacian fairing inside armhole seam transition ring (0.02..0.32) to eliminate shoulder folds
+        if v2c is not None and adj is not None:
+            sl_cid_pos: Dict[int, List[int]] = {}
+            for k, vi in enumerate(sl_idx):
+                sk = float(proj_s[k])
+                if 0.02 <= sk <= 0.34:
+                    sl_cid_pos.setdefault(v2c[int(vi)], []).append(int(vi))
+            if len(sl_cid_pos) >= 8:
+                sl_c_set = set(sl_cid_pos.keys())
+                all_sl_cids: Dict[int, List[int]] = {}
+                for vi in sl_idx:
+                    all_sl_cids.setdefault(v2c[int(vi)], []).append(int(vi))
+                all_sl_set = set(all_sl_cids.keys())
+                for _ in range(14):
+                    updates_f: Dict[int, np.ndarray] = {}
+                    for cid, vis in sl_cid_pos.items():
+                        nbs = [nb for nb in adj[cid] if nb in all_sl_set]
+                        if len(nbs) < 2:
+                            continue
+                        cur_p = co_s[vis].mean(axis=0)
+                        nb_p = np.mean([co_s[all_sl_cids[nb]].mean(axis=0) for nb in nbs], axis=0)
+                        sk_avg = float(np.mean([proj_s[np.searchsorted(sl_idx, v)] for v in vis]))
+                        t_ring = max(0.0, min(1.0, (sk_avg - 0.02) / 0.30))
+                        wf = 0.34 * math.sin(math.pi * t_ring)
+                        if wf > 0.01:
+                            updates_f[cid] = (nb_p - cur_p) * wf
+                    for cid, dv in updates_f.items():
+                        co_s[sl_cid_pos[cid]] += dv
+
+        # Final distal cuff recentering onto C_dst so forearm bone sits inside the cuff bore
         if not short_sleeve:
             end_c = dst_pts[-1]
             end_t = dst_tans[-1]
@@ -1581,8 +1635,19 @@ def align_sleeves_to_arms(
             s_end = rel_end @ end_t
             cuff_band = np.abs(s_end) <= 0.032
             if int(cuff_band.sum()) >= 8:
-                cc = co_s[sl_idx[cuff_band]].mean(axis=0)
-                perp_err = (cc - end_c) - end_t * float(np.dot(cc - end_c, end_t))
+                cuff_pts = co_s[sl_idx[cuff_band]]
+                if flared_bell:
+                    # Center upper hemisphere Y midpoint onto bone and keep roof >= 50 mm above bone.
+                    upper = cuff_pts[cuff_pts[:, 2] >= end_c[2] - 0.02]
+                    ref_pts = upper if len(upper) >= 6 else cuff_pts
+                    cc_y = 0.5 * (float(np.percentile(ref_pts[:, 1], 8)) + float(np.percentile(ref_pts[:, 1], 92)))
+                    z_roof = float(np.percentile(cuff_pts[:, 2], 95))
+                    dz_lift = max(0.0, (float(end_c[2]) + 0.052) - z_roof)
+                    shift_v = np.array([0.0, cc_y - float(end_c[1]), -dz_lift], dtype=np.float32)
+                    perp_err = shift_v - end_t * float(np.dot(shift_v, end_t))
+                else:
+                    cc = cuff_pts.mean(axis=0)
+                    perp_err = (cc - end_c) - end_t * float(np.dot(cc - end_c, end_t))
                 for k, vi in enumerate(sl_idx):
                     w_cuff = smoothstep(-0.10, -0.005, float(s_end[k]))
                     if w_cuff > 0.001:
@@ -1684,6 +1749,8 @@ def recenter_sleeve_cuffs(obj: bpy.types.Object, rig: bpy.types.Object, cfg: Dic
     """Recenter non-short sleeve distal cuffs onto the exact forearm bone centerline (<= 3 mm)."""
     if not cfg.get("has_sleeves") or cfg.get("short_sleeve", False):
         return
+    flared_bell = bool(cfg.get("sleeve_flared_bell", False))
+    perp_max = 0.14
     co = np.array([v.co[:] for v in obj.data.vertices], dtype=np.float32)
     if len(co) == 0:
         return
@@ -1699,27 +1766,11 @@ def recenter_sleeve_cuffs(obj: bpy.types.Object, rig: bpy.types.Object, cfg: Dic
         rel = co - la_np[None, :]
         s_all = rel @ au
         perp = np.linalg.norm(rel - s_all[:, None] * au[None, :], axis=1)
-        side_mask = (co[:, 0] * sign > abs(ua.x) * 0.85) & (perp <= 0.14)
-        tube_mask = side_mask & (s_all >= 0.05) & (s_all <= arm_len * 1.12)
-        if int(tube_mask.sum()) < 12:
-            continue
-        s_max = float(np.percentile(s_all[tube_mask], 98))
-        cuff_mask = tube_mask & (s_all >= s_max - 0.030) & (s_all <= arm_len * 1.12)
-        if int(cuff_mask.sum()) < 8:
-            continue
-        cc = co[cuff_mask].mean(axis=0)
-        off = cc - la_np
-        perp_err = off - au * float(np.dot(off, au))
+        side_mask = (co[:, 0] * sign > abs(ua.x) * 0.85) & (perp <= perp_max)
         shift_idx = np.where(side_mask & (s_all >= 0.0) & (s_all <= arm_len * 1.18))[0]
-        s_hi = max(0.03, s_max - 0.025)
-        len_scale = (arm_len * 0.985) / s_max if s_max > arm_len * 0.995 else 1.0
+        # Apply minimum forearm radial clearance BEFORE measuring/recentering cuff_mask so expansion never introduces a post-center offset.
         for vi in shift_idx:
             sv = float(s_all[vi])
-            w = smoothstep(0.0, s_hi, sv)
-            if w > 0.001:
-                co[vi] -= perp_err * w
-                if len_scale < 1.0:
-                    co[vi] -= au * (sv * (1.0 - len_scale))
             if 0.01 <= sv <= arm_len + 0.03:
                 rel_v = co[vi] - la_np
                 sv_n = float(np.dot(rel_v, au))
@@ -1728,6 +1779,42 @@ def recenter_sleeve_cuffs(obj: bpy.types.Object, rig: bpy.types.Object, cfg: Dic
                 if 0.018 <= r_len < 0.042:
                     w_exp = smoothstep(0.0, 0.04, sv_n)
                     co[vi] += (rad_v / r_len) * ((0.042 - r_len) * w_exp)
+        rel = co - la_np[None, :]
+        s_all = rel @ au
+        perp = np.linalg.norm(rel - s_all[:, None] * au[None, :], axis=1)
+        side_mask = (co[:, 0] * sign > abs(ua.x) * 0.85) & (perp <= perp_max)
+        tube_mask = side_mask & (s_all >= 0.05) & (s_all <= arm_len * 1.15)
+        if int(tube_mask.sum()) < 12:
+            continue
+        s_max = float(np.percentile(s_all[tube_mask], 98))
+        cuff_mask = tube_mask & (s_all >= s_max - 0.025) & (s_all <= s_max + 0.005)
+        if int(cuff_mask.sum()) < 8:
+            continue
+        cuff_pts = co[cuff_mask]
+        if flared_bell:
+            cc_all = cuff_pts.mean(axis=0)
+            bone_at_cuff = la_np + au * float(np.dot(cc_all - la_np, au))
+            off = cc_all - bone_at_cuff
+            perp_err = off - au * float(np.dot(off, au))
+            z_roof_after = float(np.percentile(cuff_pts[:, 2], 95)) - float(perp_err[2])
+            min_roof = float(bone_at_cuff[2]) + 0.030
+            if z_roof_after < min_roof:
+                perp_err[2] -= (min_roof - z_roof_after)
+                perp_err = perp_err - au * float(np.dot(perp_err, au))
+        else:
+            cc = cuff_pts.mean(axis=0)
+            off = cc - la_np
+            perp_err = off - au * float(np.dot(off, au))
+        shift_idx = np.where(side_mask & (s_all >= 0.0) & (s_all <= arm_len * 1.18))[0]
+        s_hi = max(0.03, s_max - 0.045)
+        len_scale = (arm_len * 0.985) / s_max if s_max > arm_len * 0.995 else 1.0
+        for vi in shift_idx:
+            sv = float(s_all[vi])
+            w = smoothstep(0.0, s_hi, sv)
+            if w > 0.001:
+                co[vi] -= perp_err * w
+                if len_scale < 1.0:
+                    co[vi] -= au * (sv * (1.0 - len_scale))
     for i, v in enumerate(obj.data.vertices):
         v.co = Vector((float(co[i, 0]), float(co[i, 1]), float(co[i, 2])))
     obj.data.update()
@@ -1962,19 +2049,26 @@ def align_outerwear(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, 
         ),
     )
     if cfg.get("has_sleeves"):
-        # Focused shoulder-cap clearance pass so acromion/deltoid skin never pokes through embroidery.
+        # Smooth-weighted shoulder-cap clearance pass (no binary box ridge!) so caps stay round and crisp.
         sh_l = bone_pos(rig, "leftShoulder")
+        x_in = abs(sh_l.x) * 0.60
+        x_out = abs(ua_l.x) * 1.25
+        z_lo = ua_l.z - 0.03
+
+        def _shoulder_w(p: Vector) -> float:
+            ax = abs(p.x)
+            wz = smoothstep(z_lo - 0.06, z_lo + 0.02, p.z)
+            win = smoothstep(x_in - 0.04, x_in + 0.04, ax)
+            wout = 1.0 - smoothstep(x_out - 0.04, x_out + 0.06, ax)
+            return wz * win * wout
+
         fit_with_layered_cage(
             obj,
             bvh,
-            min_clearance=max(0.020, float(cfg.get("clearance", 0.014))),
-            mask_fn=lambda p: (
-                p.z >= ua_l.z - 0.03
-                and abs(p.x) >= abs(sh_l.x) * 0.60
-                and abs(p.x) <= abs(ua_l.x) * 1.25
-            ),
-            smooth_iters=20,
-            max_shift=0.032,
+            min_clearance=max(0.015, float(cfg.get("clearance", 0.014))),
+            weight_fn=_shoulder_w,
+            smooth_iters=36,
+            max_shift=0.016,
         )
 
 
@@ -2299,29 +2393,64 @@ def align_gloves(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, cfg
     co[:, 1] = (co[:, 1] - w_cy) * s
     co[:, 2] = (co[:, 2] - wrist_z) * s
 
-    q = src_wrist_to_tip.normalized().rotation_difference(dst_axis)
-    rot_m = np.array(q.to_matrix(), dtype=np.float32)
-    co = co @ rot_m.T
+    # Exact orthonormal 3D hand frame mapping: (wrist->4-fingers, index->little spread, palm normal)
+    # Replaces the noisy roll heuristic so all 4 fingers & thumb land coaxially on the Master bones.
+    li_p = bone_pos(rig, "leftIndexProximal") if "leftIndexProximal" in rig.data.bones else (hd_l + Vector((0, -0.02, -0.08)))
+    ll_p = bone_pos(rig, "leftLittleProximal") if "leftLittleProximal" in rig.data.bones else (hd_l + Vector((0, 0.04, -0.08)))
+    dst_fwd = (mid_tip - hd_l).normalized()
+    dst_sp_raw = ll_p - li_p
+    dst_sp_raw -= dst_fwd * dst_sp_raw.dot(dst_fwd)
+    dst_spread = dst_sp_raw.normalized() if dst_sp_raw.length > 1e-5 else Vector((0.0, 1.0, 0.0))
+    dst_palm = dst_fwd.cross(dst_spread).normalized()
 
-    # Check thumb roll alignment around dst_axis (small 1D roll to match thumb_p direction)
-    palm_band = (co[:, 2] < 0.01) & (np.linalg.norm(co, axis=1) < dst_hand_vec.length * 0.70)
-    if palm_band.sum() > 20:
-        # Project distal-ish thumb bulge perpendicular to dst_axis
-        ax = np.array(dst_axis[:], dtype=np.float32)
-        p_pts = co[palm_band]
-        perp = p_pts - (p_pts @ ax)[:, None] * ax[None, :]
-        norms = np.linalg.norm(perp, axis=1)
-        top_p = perp[norms > np.percentile(norms, 85)]
-        if len(top_p) > 5:
-            cur_th = Vector(top_p.mean(axis=0).tolist())
-            t_raw = thumb_p - hd_l
-            tgt_th = t_raw - dst_axis * t_raw.dot(dst_axis)
-            if cur_th.length > 0.005 and tgt_th.length > 0.005:
-                ang = math.atan2(cur_th.cross(tgt_th).dot(dst_axis), cur_th.dot(tgt_th))
-                # Snap cleanly within small roll offset (keeps natural hand orientation)
-                roll = max(-math.pi, min(math.pi, ang))
-                q_roll = Matrix.Rotation(roll, 3, dst_axis)
-                co = co @ np.array(q_roll, dtype=np.float32).T
+    # On raw glove (already mirrored to left): 4 fingers lie at z_frac < 0.14 (-0.42 below wrist 0.56),
+    # thumb sticks out at z_frac 0.18..0.38 (-0.38..-0.18 below wrist 0.56).
+    fg_pts = co[co[:, 2] < -0.42 * s * z_span]
+    if len(fg_pts) < 30:
+        fg_pts = co[co[:, 2] < float(np.percentile(co[:, 2], 14))]
+    src_fwd_v = Vector(fg_pts.mean(axis=0).tolist()).normalized() if len(fg_pts) >= 10 else src_wrist_to_tip.normalized()
+    # 2D PCA across distal 4-finger tips (projected perpendicular to src_fwd_v) gives exact spread axis.
+    sf_np = np.array(src_fwd_v[:], dtype=np.float32)
+    fg_perp = fg_pts - (fg_pts @ sf_np)[:, None] * sf_np[None, :]
+    cov = np.cov(fg_perp.T)
+    eigvals, eigvecs = np.linalg.eigh(cov)
+    src_sp_np = eigvecs[:, int(np.argmax(eigvals))]
+    src_spread = Vector(src_sp_np.tolist())
+    src_spread -= src_fwd_v * src_spread.dot(src_fwd_v)
+    src_spread = src_spread.normalized() if src_spread.length > 1e-5 else Vector((-1.0, 0.0, 0.0))
+
+    # Orient src_spread AWAY from the thumb bulge (so thumb lies on the Index side, negative src_spread!).
+    th_zone = co[(co[:, 2] > -0.38 * s * z_span) & (co[:, 2] < -0.18 * s * z_span)]
+    if len(th_zone) >= 20:
+        t_perp = th_zone - (th_zone @ sf_np)[:, None] * sf_np[None, :]
+        t_lat = t_perp @ np.array(src_spread[:], dtype=np.float32)
+        p_lo, p_hi = float(np.percentile(t_lat, 5)), float(np.percentile(t_lat, 95))
+        # Thumb creates the widest asymmetric excursion away from the 4-finger centerline.
+        if abs(p_hi) > abs(p_lo):
+            src_spread = -src_spread
+        th_side_pts = th_zone[(t_perp @ np.array(src_spread[:], dtype=np.float32)) < float(np.percentile(t_perp @ np.array(src_spread[:], dtype=np.float32), 18))]
+        src_palm = src_fwd_v.cross(src_spread).normalized()
+        # Match palm-normal sign against thumb excursion relative to the 4-finger plane center.
+        if len(th_side_pts) >= 5:
+            th_rel = Vector(th_side_pts.mean(axis=0).tolist()) - Vector(fg_pts.mean(axis=0).tolist())
+            dst_th_rel = (thumb_p - hd_l)
+            src_th_sign = 1.0 if th_rel.dot(src_palm) >= 0.0 else -1.0
+            dst_th_sign = 1.0 if dst_th_rel.dot(dst_palm) >= 0.0 else -1.0
+            if src_th_sign != dst_th_sign:
+                src_palm = -src_palm
+                src_spread = -src_spread
+    else:
+        src_palm = src_fwd_v.cross(src_spread).normalized()
+
+    # Right-handed rotation matrix mapping (src_fwd_v, src_spread, src_palm) -> (dst_fwd, dst_spread, dst_palm)
+    src_b = np.column_stack([src_fwd_v[:], src_spread[:], src_palm[:]]).astype(np.float32)
+    dst_b = np.column_stack([dst_fwd[:], dst_spread[:], dst_palm[:]]).astype(np.float32)
+    if np.linalg.det(src_b) < 0.0:
+        src_b[:, 2] *= -1.0
+    if np.linalg.det(dst_b) < 0.0:
+        dst_b[:, 2] *= -1.0
+    rot_frame = dst_b @ src_b.T
+    co = co @ rot_frame.T
 
     # Anchor wrist centroid strictly onto Master leftHand bone!
     co[:, 0] += hd_l.x
@@ -2352,7 +2481,7 @@ def align_gloves(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, cfg
         hf_np = np.array(hand_fwd[:], dtype=np.float32)
         rel_hd = co - hd_np[None, :]
         dist_fwd = rel_hd @ hf_np
-        # Assign vertices beyond each finger's base knuckle (proximal head) to nearest chain segment
+        # Assign vertices beyond each finger's base knuckle cleanly to nearest chain segment
         best_f = np.full(len(co), -1, dtype=np.int32)
         best_d = np.full(len(co), 1e9, dtype=np.float32)
         best_s = np.zeros(len(co), dtype=np.float32)
@@ -2362,13 +2491,12 @@ def align_gloves(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, cfg
             rel_f = co - bh_np[None, :]
             sf = rel_f @ bu_np
             # Thumb starts closer to the wrist than the 4 knuckles
-            s_min = -0.008 if fname == "Thumb" else -0.006
-            s_clamped = np.clip(sf, 0.0, blen * 1.35)
+            s_min = -0.008 if fname == "Thumb" else -0.010
+            s_clamped = np.clip(sf, 0.0, blen * 1.45)
             perp = np.linalg.norm(rel_f - s_clamped[:, None] * bu_np[None, :], axis=1)
-            valid = (sf >= s_min) & (perp <= 0.032)
-            # Also require vertices of non-thumb fingers to lie distal to the knuckle band
+            valid = (sf >= s_min) & (perp <= (0.044 if fname != "Thumb" else 0.042))
             if fname != "Thumb":
-                valid &= dist_fwd >= (bh - hd_l).dot(hand_fwd) - 0.014
+                valid &= dist_fwd >= (bh - hd_l).dot(hand_fwd) - 0.016
             better = valid & (perp < best_d)
             best_f[better] = fi
             best_d[better] = perp[better]
@@ -2484,6 +2612,39 @@ def strip_mannequin_center_panel(
     return len(to_del)
 
 
+def strip_front_chest_plug(
+    obj: bpy.types.Object,
+    rig: bpy.types.Object,
+    plug_cfg: Dict,
+    bvh: Optional[BVHTree] = None,
+) -> int:
+    """Remove Meshy's V-shaped flat mannequin chest fill spanning an open coat front without cutting the collar ring."""
+    neck_z = bone_pos(rig, "neck").z
+    x_top = float(plug_cfg.get("x_top", plug_cfg.get("x_half", 0.030)))
+    x_bot = float(plug_cfg.get("x_bot", plug_cfg.get("x_half", 0.056)))
+    z_lo = neck_z - float(plug_cfg.get("z_min_below_neck", 0.112))
+    z_hi = neck_z - float(plug_cfg.get("z_max_below_neck", 0.005))
+    z_span = max(1e-4, z_hi - z_lo)
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.faces.ensure_lookup_table()
+    to_del = []
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if c.y >= -0.04 or not (z_lo <= c.z <= z_hi):
+            continue
+        t_v = max(0.0, min(1.0, (z_hi - c.z) / z_span))
+        x_half_z = x_top + (x_bot - x_top) * t_v
+        if abs(c.x) < x_half_z:
+            to_del.append(f)
+    if to_del:
+        bmesh.ops.delete(bm, geom=to_del, context="FACES")
+        bm.to_mesh(obj.data)
+        obj.data.update()
+    bm.free()
+    return len(to_del)
+
+
 def bake_tuck_shapekey(
     obj: bpy.types.Object,
     rig: bpy.types.Object,
@@ -2491,6 +2652,7 @@ def bake_tuck_shapekey(
     bvh: Optional[BVHTree] = None,
     tuck_sleeves: bool = False,
     slot: str = "top",
+    boot_tuck_top_offset: float = -0.020,
 ) -> None:
     if not tuck_key:
         return
@@ -2507,12 +2669,16 @@ def bake_tuck_shapekey(
         knee_z = ll_l.z
         ankle_z = ft_l.z
         leg_span = max(0.05, knee_z - ankle_z)
+        # Keep trousers 100% full width down to `z_start` (flush with the boot top rim),
+        # then tuck crisply inside the boot shaft over 12 mm so zero fabric pokes through boot lacing.
+        z_start = knee_z + boot_tuck_top_offset
+        z_full = z_start - 0.012
         lift_target_z = ankle_z + 0.075
         for i in range(len(co)):
             x, y, z = float(co[i, 0]), float(co[i, 1]), float(co[i, 2])
-            if z >= knee_z + 0.022:
+            if z >= z_start:
                 continue
-            w = smoothstep(knee_z + 0.022, knee_z - 0.016, z)
+            w = smoothstep(z_start, z_full, z)
             knee_p = ll_l if x >= 0.0 else ll_r
             ank_p = ft_l if x >= 0.0 else ft_r
             t_leg = max(0.0, min(1.0, (knee_z - z) / leg_span))
@@ -3117,6 +3283,22 @@ def assign_finger_isolated_glove_weights(
                 c_is_mid_ring[cid] = True
                 break
 
+    c_is_webbing = [False] * c_count
+    c_is_finger_shaft = [False] * c_count
+    for cid in range(c_count):
+        own_w = c_owner[cid]
+        if own_w is None:
+            continue
+        _si_w, bh_w, bt_w = chain_lookup[own_w]
+        ax_w = bt_w - bh_w
+        ln_w = max(1e-4, ax_w.length)
+        cp_w = Vector((float(c_pos[cid, 0]), float(c_pos[cid, 1]), float(c_pos[cid, 2])))
+        sf_frac = (cp_w - bh_w).dot(ax_w / ln_w) / ln_w
+        if sf_frac <= 0.22:
+            c_is_webbing[cid] = True
+        else:
+            c_is_finger_shaft[cid] = True
+
     def _allowed(k: str, cid: int) -> bool:
         own_t = c_owner[cid]
         side_c = "left" if float(c_pos[cid, 0]) >= 0.0 else "right"
@@ -3125,6 +3307,9 @@ def assign_finger_isolated_glove_weights(
         if own_t is not None:
             if "LowerArm" in k:
                 return False
+            if c_is_finger_shaft[cid]:
+                # Strict per-finger chain isolation beyond the webbing so fingers curl cleanly without merging.
+                return k.startswith(f"{own_t[0]}{own_t[1]}")
             if own_t[1] == "Thumb":
                 if any(fn in k for fn in non_thumb_names):
                     return False
@@ -3205,13 +3390,15 @@ def assign_finger_isolated_glove_weights(
     for cid in all_cids:
         c_w[cid] = _prune_glove_top4(c_w[cid], cid) or c_w[cid]
 
-    # Unconstrained webbing cliff harmonization (skips locked fingertips & mid-finger rings)
+    # Unconstrained webbing cliff harmonization (strictly confined to palm + inter-finger webbing <= 22%!)
     for _ in range(45):
         hot_post: Set[int] = set()
         for cid in all_cids:
+            if c_is_finger_shaft[cid]:
+                continue
             w0 = c_w[cid]
             for nb in adj[cid]:
-                if nb <= cid:
+                if nb <= cid or c_is_finger_shaft[nb]:
                     continue
                 w1 = c_w[nb]
                 keys = set(w0.keys()) | set(w1.keys())
@@ -3223,7 +3410,7 @@ def assign_finger_isolated_glove_weights(
             break
         post_updates: Dict[int, Dict[str, float]] = {}
         for cid in hot_post:
-            if c_is_tip_locked[cid] or c_is_mid_ring[cid]:
+            if c_is_tip_locked[cid] or c_is_mid_ring[cid] or c_is_finger_shaft[cid]:
                 continue
             nws = c_nb_weights[cid]
             if not nws:
@@ -3496,7 +3683,7 @@ def transfer_weights_and_morphs(
             # Symmetric cross-midline pelvis blend prevents hard leftUpperLeg/rightUpperLeg tears across x=0!
             # Loose coats & sashes (outerwear/belt) use a wider skirt blend so hems never rip >2.2x in stealth/combat.
             if slot in ("outerwear", "bottom", "belt") and hips_vg is not None:
-                mid_w = 0.18 if slot in ("outerwear", "belt") else 0.11
+                mid_w = 0.18 if slot in ("outerwear", "belt") else 0.21
                 if abs(v.co.x) < mid_w:
                     leg_blend = smoothstep(0.0, mid_w, abs(v.co.x))
                     if slot in ("outerwear", "belt"):
@@ -3595,16 +3782,41 @@ def transfer_weights_and_morphs(
                     keep_indices.discard(gi_c)
                     allowed_bone_heads = [pair for pair in allowed_bone_heads if pair[0] != gi_c]
 
+            flared_bell_w = bool(cfg and cfg.get("sleeve_flared_bell", False))
+            ua_z_raw = bone_pos(rig, "leftUpperArm").z
+            la_l_w = bone_pos(rig, "leftLowerArm") if flared_bell_w else None
+            hd_l_w = bone_pos(rig, "leftHand") if flared_bell_w else None
+            la_r_w = bone_pos(rig, "rightLowerArm") if flared_bell_w else None
+            hd_r_w = bone_pos(rig, "rightHand") if flared_bell_w else None
+            lower_arm_only_l = {gi for gi in keep_indices if obj.vertex_groups[gi].name == "leftLowerArm"} if flared_bell_w else set()
+            lower_arm_only_r = {gi for gi in keep_indices if obj.vertex_groups[gi].name == "rightLowerArm"} if flared_bell_w else set()
+            knee_z_bottom = bone_pos(rig, "leftLowerLeg").z if slot == "bottom" and "leftLowerLeg" in rig.data.bones else -1e9
             c_allowed_gi: List[Set[int]] = []
             for cid in range(c_count):
                 cx = abs(float(c_pos[cid, 0]))
                 cz = float(c_pos[cid, 2])
-                if slot == "outerwear" and has_sleeves and cx > ua_x_cut and cz > hips_z_cut and arm_only_indices:
+                if flared_bell_w and cx > ua_x_raw * 1.15 and cz > hips_z_cut and la_l_w is not None and hd_l_w is not None and la_r_w is not None and hd_r_w is not None:
+                    sgn_c = 1.0 if float(c_pos[cid, 0]) >= 0.0 else -1.0
+                    la_c = la_l_w if sgn_c > 0 else la_r_w
+                    hd_c = hd_l_w if sgn_c > 0 else hd_r_w
+                    av_c = hd_c - la_c
+                    al_c = max(1e-4, av_c.length)
+                    p_c = Vector((float(c_pos[cid, 0]), float(c_pos[cid, 1]), float(c_pos[cid, 2])))
+                    t_c = (p_c - la_c).dot(av_c / al_c) / al_c
+                    only_la = lower_arm_only_l if sgn_c > 0 else lower_arm_only_r
+                    if t_c >= 0.56 and only_la:
+                        # Keep distal flared cuff 100% on LowerArm so sharp elbow bends never drift the cuff off-axis.
+                        c_allowed_gi.append(only_la)
+                        continue
+                if slot == "outerwear" and has_sleeves and cx > ua_x_cut and cz > (ua_z_raw - 0.06 if flared_bell_w else hips_z_cut) and arm_only_indices:
                     c_allowed_gi.append(arm_only_indices & keep_indices)
                 elif slot in ("top", "outerwear") and short_sleeve and no_lower_arm_indices:
                     c_allowed_gi.append(no_lower_arm_indices & keep_indices)
                 elif slot in ("top", "outerwear") and cx < ua_x_raw * 0.72 and no_lower_arm_indices:
                     # Strictly forbid LowerArm/Hand/Finger inside torso while letting UpperArm fade smoothly across the armpit seam
+                    c_allowed_gi.append(no_lower_arm_indices & keep_indices)
+                elif flared_bell_w and cx < ua_x_raw * 1.28 and cz < hips_z_cut + 0.14 and no_lower_arm_indices:
+                    # Keep drooping bell-sleeve armpit web off LowerArm so hips<->LowerArm edges never rip > 2.2x.
                     c_allowed_gi.append(no_lower_arm_indices & keep_indices)
                 else:
                     c_allowed_gi.append(keep_indices)
@@ -3624,6 +3836,52 @@ def transfer_weights_and_morphs(
                 nw_sum = sum(w for _, w in raw_nw)
                 c_nb_weights[cid] = [(nb, w / nw_sum) for nb, w in raw_nw]
 
+            # Smoothly fade hips/spine into UpperLeg across the mid-thigh BEFORE Jacobi passes on trousers
+            # so hips never bleeds down into knee bends and zero binary cutoff cliff forms at crotch or knee.
+            if slot == "bottom":
+                hips_gi_pre = hips_vg.index if hips_vg is not None else -1
+                spine_vg_pre = obj.vertex_groups.get("spine")
+                spine_gi_pre = spine_vg_pre.index if spine_vg_pre is not None else -1
+                lul_vg = obj.vertex_groups.get("leftUpperLeg")
+                rul_vg = obj.vertex_groups.get("rightUpperLeg")
+                lll_vg = obj.vertex_groups.get("leftLowerLeg")
+                rll_vg = obj.vertex_groups.get("rightLowerLeg")
+                lul_gi = lul_vg.index if lul_vg is not None else -1
+                rul_gi = rul_vg.index if rul_vg is not None else -1
+                lll_gi = lll_vg.index if lll_vg is not None else -1
+                rll_gi = rll_vg.index if rll_vg is not None else -1
+                for cid in range(c_count):
+                    cz = float(c_pos[cid, 2])
+                    if cz > knee_z_bottom + 0.12:
+                        removed_ll = 0.0
+                        for g_ll in (lll_gi, rll_gi):
+                            if g_ll >= 0 and g_ll in c_w[cid]:
+                                removed_ll += c_w[cid].pop(g_ll)
+                        if removed_ll > 1e-5:
+                            if hips_gi_pre >= 0 and hips_gi_pre in keep_indices:
+                                c_w[cid][hips_gi_pre] = c_w[cid].get(hips_gi_pre, 0.0) + removed_ll
+                            else:
+                                tgt_leg = lul_gi if float(c_pos[cid, 0]) >= 0.0 else rul_gi
+                                if tgt_leg >= 0 and tgt_leg in keep_indices:
+                                    c_w[cid][tgt_leg] = c_w[cid].get(tgt_leg, 0.0) + removed_ll
+                    if cz >= knee_z_bottom + 0.10:
+                        continue
+                    keep_hs = smoothstep(knee_z_bottom + 0.02, knee_z_bottom + 0.10, cz)
+                    removed_w = 0.0
+                    for g_rem in (hips_gi_pre, spine_gi_pre):
+                        if g_rem >= 0 and g_rem in c_w[cid]:
+                            old_v = c_w[cid][g_rem]
+                            new_v = old_v * keep_hs
+                            removed_w += old_v - new_v
+                            if new_v > 1e-5:
+                                c_w[cid][g_rem] = new_v
+                            else:
+                                c_w[cid].pop(g_rem, None)
+                    if removed_w > 1e-5:
+                        tgt_leg = lul_gi if float(c_pos[cid, 0]) >= 0.0 else rul_gi
+                        if tgt_leg >= 0 and tgt_leg in keep_indices:
+                            c_w[cid][tgt_leg] = c_w[cid].get(tgt_leg, 0.0) + removed_w
+
             # 30 inverse-distance weighted Jacobi passes (respecting per-region bone isolation)
             for _ in range(30):
                 nxt_cw: List[Dict[int, float]] = [{} for _ in range(c_count)]
@@ -3641,8 +3899,9 @@ def transfer_weights_and_morphs(
                     nxt_cw[cid] = acc or c_w[cid]
                 c_w = nxt_cw
 
-            # 60 targeted spatial-gradient Jacobi passes on edges with ||dw||_1 / L_edge > 2.6
-            for _ in range(60):
+            hot_passes = 100 if flared_bell_w else 60
+            hot_thresh = 1.7 if flared_bell_w else 2.6
+            for _ in range(hot_passes):
                 hot: Set[int] = set()
                 for cid in range(c_count):
                     w0 = c_w[cid]
@@ -3652,7 +3911,7 @@ def transfer_weights_and_morphs(
                         w1 = c_w[nb]
                         keys = set(w0.keys()) | set(w1.keys())
                         l1 = sum(abs(w0.get(k, 0.0) - w1.get(k, 0.0)) for k in keys)
-                        if l1 / max(0.002, _cluster_dist(cid, nb)) > 2.6:
+                        if l1 / max(0.002, _cluster_dist(cid, nb)) > hot_thresh:
                             hot.add(cid)
                             hot.add(nb)
                 if not hot:
@@ -3686,8 +3945,9 @@ def transfer_weights_and_morphs(
             for cid in range(c_count):
                 c_w[cid] = _prune_top4(c_w[cid], c_allowed_gi[cid])
 
-            # 25 post-top-4 harmonization Jacobi passes strictly on edges with ||dw||_1 / L_edge > 2.8
-            for _ in range(25):
+            post_passes = 50 if flared_bell_w else 25
+            post_thresh = 1.8 if flared_bell_w else 2.8
+            for _ in range(post_passes):
                 hot_post: Set[int] = set()
                 for cid in range(c_count):
                     w0 = c_w[cid]
@@ -3697,7 +3957,7 @@ def transfer_weights_and_morphs(
                         w1 = c_w[nb]
                         keys = set(w0.keys()) | set(w1.keys())
                         l1 = sum(abs(w0.get(k, 0.0) - w1.get(k, 0.0)) for k in keys)
-                        if l1 / max(0.002, _cluster_dist(cid, nb)) > 2.8:
+                        if l1 / max(0.002, _cluster_dist(cid, nb)) > post_thresh:
                             hot_post.add(cid)
                             hot_post.add(nb)
                 if not hot_post:
@@ -3767,6 +4027,25 @@ def transfer_weights_and_morphs(
         kd.insert(wp, i)
     kd.balance()
 
+    # For sleeved outerwear/top, build an arm-only KDTree so torso/ribcage species morphs (e.g. Orc)
+    # never drag wide hanging sleeve cuffs sideways or backward.
+    use_arm_morph_kd = bool(cfg and cfg.get("has_sleeves")) and slot in ("top", "outerwear")
+    ua_x_m = abs(bone_pos(rig, "leftUpperArm").x) if use_arm_morph_kd else 0.0
+    hips_z_m = bone_pos(rig, "hips").z if use_arm_morph_kd else 0.0
+    kd_arm: Dict[float, KDTree] = {}
+    if use_arm_morph_kd:
+        for sign in (1.0, -1.0):
+            arm_pts_idx = [
+                (i, b_world[i]) for i in range(b_n)
+                if b_world[i].x * sign > ua_x_m * 0.85 and b_world[i].z > hips_z_m + 0.06
+            ]
+            if len(arm_pts_idx) >= 12:
+                kt = KDTree(len(arm_pts_idx))
+                for bi, wp in arm_pts_idx:
+                    kt.insert(wp, bi)
+                kt.balance()
+                kd_arm[sign] = kt
+
     g_n = len(obj.data.vertices)
     g_base = np.array([v.co[:] for v in obj.data.vertices], dtype=np.float32)
     # Precompute 6 nearest body vertices & inverse-distance weights
@@ -3774,7 +4053,11 @@ def transfer_weights_and_morphs(
     nb_idx = np.empty((g_n, k), dtype=np.int32)
     nb_w = np.empty((g_n, k), dtype=np.float32)
     for gi in range(g_n):
-        hits = kd.find_n(Vector((float(g_base[gi, 0]), float(g_base[gi, 1]), float(g_base[gi, 2]))), k)
+        gx, gy, gz = float(g_base[gi, 0]), float(g_base[gi, 1]), float(g_base[gi, 2])
+        p_g = Vector((gx, gy, gz))
+        sign_g = 1.0 if gx >= 0.0 else -1.0
+        tree = kd_arm[sign_g] if (use_arm_morph_kd and abs(gx) > ua_x_m * 0.92 and gz > hips_z_m + 0.08 and sign_g in kd_arm) else kd
+        hits = tree.find_n(p_g, k)
         ws = [1.0 / max(0.008, d) for _, _, d in hits]
         ws_sum = sum(ws)
         for j, (_, bi, _) in enumerate(hits):
@@ -4303,6 +4586,11 @@ def main() -> None:
                 if cfg.get("strip_mannequin_center"):
                     stripped_faces = strip_mannequin_center_panel(piece_obj, rig=rig_obj, cfg=cfg, bvh=bvh)
                     print(f"    [open-front] stripped {stripped_faces} recessed mannequin center faces")
+                if cfg.get("strip_front_chest_plug"):
+                    plug_stripped = strip_front_chest_plug(piece_obj, rig_obj, cfg["strip_front_chest_plug"], bvh=bvh)
+                    stripped_faces += plug_stripped
+                    if plug_stripped > 0:
+                        print(f"    [chest-plug] stripped {plug_stripped} front-center mannequin plug faces")
                 if cfg.get("has_sleeves"):
                     cuff_stripped = strip_sleeve_end_caps(piece_obj, rig_obj, cfg)
                     stripped_faces += cuff_stripped
@@ -4319,11 +4607,16 @@ def main() -> None:
                     target_max_tris = int(cfg["max_tris"])
                 decimate_object(piece_obj, target_max_tris)
                 if cfg.get("has_sleeves"):
+                    recenter_sleeve_cuffs(piece_obj, rig_obj, cfg)
                     bore_stripped = strip_arm_axis_bore_faces(piece_obj, rig_obj, cfg)
                     stripped_faces += bore_stripped
                     if bore_stripped > 0:
                         print(f"    [bore-open] stripped {bore_stripped} post-decimation forearm bore faces")
                     recenter_sleeve_cuffs(piece_obj, rig_obj, cfg)
+                    bore_safety = strip_arm_axis_bore_faces(piece_obj, rig_obj, cfg)
+                    if bore_safety > 0:
+                        stripped_faces += bore_safety
+                        print(f"    [bore-safety] stripped {bore_safety} post-recenter forearm bore faces")
                 if slot == "boots":
                     min_z_after = min(v.co.z for v in piece_obj.data.vertices)
                     if abs(min_z_after) > 1e-5:
@@ -4364,6 +4657,7 @@ def main() -> None:
                         bvh=bvh,
                         tuck_sleeves=bool(cfg.get("tuck_sleeves", False)),
                         slot=slot,
+                        boot_tuck_top_offset=float(cfg.get("boot_tuck_top_offset", -0.020)),
                     )
 
                 n_sk = transfer_weights_and_morphs(piece_obj, body_obj, rig_obj, slot, cfg=cfg)

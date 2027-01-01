@@ -226,7 +226,7 @@
       "variant": "feminine",
       "label": "Lederhose (Brenna)",
       "path": "/assets/avatars/showcase/wearables/modular/bottom/brenna-trousers/feminine.glb",
-      "bytes": 3488376,
+      "bytes": 3479124,
       "verts": 12264,
       "shapeKeys": 44,
       "hideRegions": [
@@ -249,7 +249,7 @@
       "variant": "feminine",
       "label": "Lederhose ohne Gürtel (Mira)",
       "path": "/assets/avatars/showcase/wearables/modular/bottom/mira-trousers-beltless/feminine.glb",
-      "bytes": 2996020,
+      "bytes": 2984120,
       "verts": 12592,
       "shapeKeys": 44,
       "hideRegions": [
@@ -272,7 +272,7 @@
       "variant": "masculine",
       "label": "Streunerhose (Oren)",
       "path": "/assets/avatars/showcase/wearables/modular/bottom/oren-trousers/masculine.glb",
-      "bytes": 3386812,
+      "bytes": 3380620,
       "verts": 12974,
       "shapeKeys": 45,
       "hideRegions": [
@@ -295,7 +295,7 @@
       "variant": "masculine",
       "label": "Gesandten-Hose (Selino)",
       "path": "/assets/avatars/showcase/wearables/modular/bottom/selino-trousers/masculine.glb",
-      "bytes": 2984780,
+      "bytes": 2977372,
       "verts": 12896,
       "shapeKeys": 45,
       "hideRegions": [
@@ -318,7 +318,7 @@
       "variant": "masculine",
       "label": "Stulpenhandschuhe (Oren)",
       "path": "/assets/avatars/showcase/wearables/modular/gloves/oren-gloves/masculine.glb",
-      "bytes": 3142268,
+      "bytes": 3113820,
       "verts": 18241,
       "shapeKeys": 36,
       "hideRegions": [
@@ -364,7 +364,7 @@
       "variant": "feminine",
       "label": "Salzwege-Mantel (Mira)",
       "path": "/assets/avatars/showcase/wearables/modular/outerwear/mira-petrol-coat/feminine.glb",
-      "bytes": 4620164,
+      "bytes": 4598320,
       "verts": 15460,
       "shapeKeys": 73,
       "hideRegions": [
@@ -411,7 +411,7 @@
       "variant": "masculine",
       "label": "Gesandten-Mantel (Selino)",
       "path": "/assets/avatars/showcase/wearables/modular/outerwear/selino-coat/masculine.glb",
-      "bytes": 4532716,
+      "bytes": 4497992,
       "verts": 16545,
       "shapeKeys": 75,
       "hideRegions": [
@@ -503,7 +503,7 @@
       "variant": "masculine",
       "label": "Leinentunika (Selino)",
       "path": "/assets/avatars/showcase/wearables/modular/top/selino-tunic/masculine.glb",
-      "bytes": 3876472,
+      "bytes": 3874584,
       "verts": 12774,
       "shapeKeys": 68,
       "hideRegions": [
@@ -523,6 +523,6 @@
   ],
   "license": "Meshy-Generated-Commercial",
   "count": 23,
-  "totalBytes": 81524168,
+  "totalBytes": 81402512,
   "compression": "EXT_meshopt_compression"
 }

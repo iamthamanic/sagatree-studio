@@ -3,7 +3,7 @@
   "license": "CC0-1.0 + Meshy-Generated-Commercial",
   "meshyCreditsUsed": 0,
   "count": 231,
-  "totalBytes": 182317528,
+  "totalBytes": 182194372,
   "assets": [
     {
       "id": "beard-braided",
@@ -2743,7 +2743,7 @@
       "variant": "feminine",
       "label": "Lederhose (Brenna)",
       "path": "/assets/avatars/wearables/modular/bottom/brenna-trousers/feminine.glb",
-      "bytes": 1676796,
+      "bytes": 1676860,
       "verts": 6321,
       "shapeKeys": 44,
       "hideRegions": [
@@ -2766,7 +2766,7 @@
       "variant": "masculine",
       "label": "Lederhose (Brenna)",
       "path": "/assets/avatars/wearables/modular/bottom/brenna-trousers/masculine.glb",
-      "bytes": 1668424,
+      "bytes": 1670692,
       "verts": 6325,
       "shapeKeys": 44,
       "hideRegions": [
@@ -2789,7 +2789,7 @@
       "variant": "neutral",
       "label": "Lederhose (Brenna)",
       "path": "/assets/avatars/wearables/modular/bottom/brenna-trousers/neutral.glb",
-      "bytes": 1676920,
+      "bytes": 1677936,
       "verts": 6323,
       "shapeKeys": 43,
       "hideRegions": [
@@ -2812,7 +2812,7 @@
       "variant": "feminine",
       "label": "Lederhose (Mira)",
       "path": "/assets/avatars/wearables/modular/bottom/mira-trousers/feminine.glb",
-      "bytes": 1738036,
+      "bytes": 1767792,
       "verts": 7027,
       "shapeKeys": 44,
       "hideRegions": [
@@ -2835,7 +2835,7 @@
       "variant": "masculine",
       "label": "Lederhose (Mira)",
       "path": "/assets/avatars/wearables/modular/bottom/mira-trousers/masculine.glb",
-      "bytes": 1721104,
+      "bytes": 1750988,
       "verts": 7021,
       "shapeKeys": 45,
       "hideRegions": [
@@ -2858,7 +2858,7 @@
       "variant": "neutral",
       "label": "Lederhose (Mira)",
       "path": "/assets/avatars/wearables/modular/bottom/mira-trousers/neutral.glb",
-      "bytes": 1732704,
+      "bytes": 1763020,
       "verts": 7024,
       "shapeKeys": 45,
       "hideRegions": [
@@ -2881,7 +2881,7 @@
       "variant": "feminine",
       "label": "Lederhose ohne Gürtel (Mira)",
       "path": "/assets/avatars/wearables/modular/bottom/mira-trousers-beltless/feminine.glb",
-      "bytes": 1632484,
+      "bytes": 1625432,
       "verts": 6623,
       "shapeKeys": 43,
       "hideRegions": [
@@ -2904,7 +2904,7 @@
       "variant": "masculine",
       "label": "Lederhose ohne Gürtel (Mira)",
       "path": "/assets/avatars/wearables/modular/bottom/mira-trousers-beltless/masculine.glb",
-      "bytes": 1606376,
+      "bytes": 1602268,
       "verts": 6628,
       "shapeKeys": 45,
       "hideRegions": [
@@ -2927,7 +2927,7 @@
       "variant": "neutral",
       "label": "Lederhose ohne Gürtel (Mira)",
       "path": "/assets/avatars/wearables/modular/bottom/mira-trousers-beltless/neutral.glb",
-      "bytes": 1619516,
+      "bytes": 1614076,
       "verts": 6638,
       "shapeKeys": 44,
       "hideRegions": [
@@ -2950,7 +2950,7 @@
       "variant": "feminine",
       "label": "Streunerhose (Oren)",
       "path": "/assets/avatars/wearables/modular/bottom/oren-trousers/feminine.glb",
-      "bytes": 1751608,
+      "bytes": 1743556,
       "verts": 6767,
       "shapeKeys": 43,
       "hideRegions": [
@@ -2973,7 +2973,7 @@
       "variant": "masculine",
       "label": "Streunerhose (Oren)",
       "path": "/assets/avatars/wearables/modular/bottom/oren-trousers/masculine.glb",
-      "bytes": 1740296,
+      "bytes": 1736136,
       "verts": 6777,
       "shapeKeys": 45,
       "hideRegions": [
@@ -2996,7 +2996,7 @@
       "variant": "neutral",
       "label": "Streunerhose (Oren)",
       "path": "/assets/avatars/wearables/modular/bottom/oren-trousers/neutral.glb",
-      "bytes": 1745756,
+      "bytes": 1740224,
       "verts": 6769,
       "shapeKeys": 44,
       "hideRegions": [
@@ -3019,7 +3019,7 @@
       "variant": "feminine",
       "label": "Gesandten-Hose (Selino)",
       "path": "/assets/avatars/wearables/modular/bottom/selino-trousers/feminine.glb",
-      "bytes": 1559756,
+      "bytes": 1553668,
       "verts": 6226,
       "shapeKeys": 43,
       "hideRegions": [
@@ -3042,7 +3042,7 @@
       "variant": "masculine",
       "label": "Gesandten-Hose (Selino)",
       "path": "/assets/avatars/wearables/modular/bottom/selino-trousers/masculine.glb",
-      "bytes": 1526748,
+      "bytes": 1521828,
       "verts": 6230,
       "shapeKeys": 45,
       "hideRegions": [
@@ -3065,7 +3065,7 @@
       "variant": "neutral",
       "label": "Gesandten-Hose (Selino)",
       "path": "/assets/avatars/wearables/modular/bottom/selino-trousers/neutral.glb",
-      "bytes": 1558060,
+      "bytes": 1552360,
       "verts": 6226,
       "shapeKeys": 44,
       "hideRegions": [
@@ -3088,8 +3088,8 @@
       "variant": "feminine",
       "label": "Stulpenhandschuhe (Oren)",
       "path": "/assets/avatars/wearables/modular/gloves/oren-gloves/feminine.glb",
-      "bytes": 1686720,
-      "verts": 9191,
+      "bytes": 1667692,
+      "verts": 9221,
       "shapeKeys": 36,
       "hideRegions": [
         "hands"
@@ -3111,8 +3111,8 @@
       "variant": "masculine",
       "label": "Stulpenhandschuhe (Oren)",
       "path": "/assets/avatars/wearables/modular/gloves/oren-gloves/masculine.glb",
-      "bytes": 1632784,
-      "verts": 9187,
+      "bytes": 1620372,
+      "verts": 9228,
       "shapeKeys": 36,
       "hideRegions": [
         "hands"
@@ -3134,8 +3134,8 @@
       "variant": "neutral",
       "label": "Stulpenhandschuhe (Oren)",
       "path": "/assets/avatars/wearables/modular/gloves/oren-gloves/neutral.glb",
-      "bytes": 1662176,
-      "verts": 9178,
+      "bytes": 1655972,
+      "verts": 9241,
       "shapeKeys": 36,
       "hideRegions": [
         "hands"
@@ -3226,8 +3226,8 @@
       "variant": "feminine",
       "label": "Salzwege-Mantel (Mira)",
       "path": "/assets/avatars/wearables/modular/outerwear/mira-petrol-coat/feminine.glb",
-      "bytes": 2393952,
-      "verts": 7412,
+      "bytes": 2390744,
+      "verts": 7455,
       "shapeKeys": 73,
       "hideRegions": [
         "arms"
@@ -3249,8 +3249,8 @@
       "variant": "masculine",
       "label": "Salzwege-Mantel (Mira)",
       "path": "/assets/avatars/wearables/modular/outerwear/mira-petrol-coat/masculine.glb",
-      "bytes": 2339292,
-      "verts": 7432,
+      "bytes": 2335176,
+      "verts": 7457,
       "shapeKeys": 74,
       "hideRegions": [
         "arms"
@@ -3272,8 +3272,8 @@
       "variant": "neutral",
       "label": "Salzwege-Mantel (Mira)",
       "path": "/assets/avatars/wearables/modular/outerwear/mira-petrol-coat/neutral.glb",
-      "bytes": 2352800,
-      "verts": 7425,
+      "bytes": 2350100,
+      "verts": 7467,
       "shapeKeys": 72,
       "hideRegions": [
         "arms"
@@ -3367,8 +3367,8 @@
       "variant": "feminine",
       "label": "Gesandten-Mantel (Selino)",
       "path": "/assets/avatars/wearables/modular/outerwear/selino-coat/feminine.glb",
-      "bytes": 2245384,
-      "verts": 7653,
+      "bytes": 2207476,
+      "verts": 7728,
       "shapeKeys": 75,
       "hideRegions": [
         "arms"
@@ -3390,8 +3390,8 @@
       "variant": "masculine",
       "label": "Gesandten-Mantel (Selino)",
       "path": "/assets/avatars/wearables/modular/outerwear/selino-coat/masculine.glb",
-      "bytes": 2219808,
-      "verts": 7680,
+      "bytes": 2204492,
+      "verts": 7725,
       "shapeKeys": 75,
       "hideRegions": [
         "arms"
@@ -3413,8 +3413,8 @@
       "variant": "neutral",
       "label": "Gesandten-Mantel (Selino)",
       "path": "/assets/avatars/wearables/modular/outerwear/selino-coat/neutral.glb",
-      "bytes": 2225848,
-      "verts": 7648,
+      "bytes": 2194744,
+      "verts": 7706,
       "shapeKeys": 75,
       "hideRegions": [
         "arms"
@@ -3643,8 +3643,8 @@
       "variant": "feminine",
       "label": "Leinentunika (Selino)",
       "path": "/assets/avatars/wearables/modular/top/selino-tunic/feminine.glb",
-      "bytes": 2079268,
-      "verts": 6545,
+      "bytes": 2075796,
+      "verts": 6542,
       "shapeKeys": 67,
       "hideRegions": [
         "torso"
@@ -3666,8 +3666,8 @@
       "variant": "masculine",
       "label": "Leinentunika (Selino)",
       "path": "/assets/avatars/wearables/modular/top/selino-tunic/masculine.glb",
-      "bytes": 2082672,
-      "verts": 6547,
+      "bytes": 2067816,
+      "verts": 6542,
       "shapeKeys": 68,
       "hideRegions": [
         "torso"
@@ -3689,8 +3689,8 @@
       "variant": "neutral",
       "label": "Leinentunika (Selino)",
       "path": "/assets/avatars/wearables/modular/top/selino-tunic/neutral.glb",
-      "bytes": 2088044,
-      "verts": 6560,
+      "bytes": 2072960,
+      "verts": 6558,
       "shapeKeys": 68,
       "hideRegions": [
         "torso"

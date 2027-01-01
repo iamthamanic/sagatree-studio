@@ -2,6 +2,11 @@
 
 Append-only chronological record. Tags: `ingest`, `decision`, `fix`, `lint`.
 
+## [2027-01-01] fix | CC-13 Visual Hard-Fail Polish (PR #1599: Oren Gloves, Selino Bell Cuffs, Mira Shoulders/Collar, Boot Tuck & Cameras)
+- Updated: `scripts/blender/fit_modular_garment.py`, `public/assets/avatars/**` (`lite` + `23` canonical `showcase` GLBs compacted to `77.63 MiB`, max `4980 KB`), `docs/wiki/architecture/character-cc-pipeline.md`
+- Source: branch `fix/cc-13-geometry-fit-grip-cloth` (PR `#1599`, visual review of `cc13-geometry-gate-review.png`)
+- Note: Fixed all 5 visual hard fails while preserving `340/340 OVERALL: PASS` (`gate1` `96/96`, `gate2` `130/130`, `gate3` `48/48`, `gate4` `40/40`, `gate5` `26/26`): exact orthonormal 3D hand-frame + per-finger isolation for curled `oren-gloves` fists (`4a`/`4b`), `sleeve_flared_bell` upper-bore centering + pre-center radial floor + arm-only species morph transfer + distal `LowerArm` lock on `selino-coat` (`4d`), smooth `weight_fn` shoulder-cap clearance + 14-pass armhole fairing + V-shaped `strip_front_chest_plug()` on `mira-petrol-coat` (`2c`), per-trouser `boot_tuck_top_offset` rim-flush 12 mm tuck (`3a`/`3d`) + crotch-safe `mid_w=0.21` smooth thigh fade on `bottom`, and unobstructed `1b`/`1d`/`3d` review camera framing. Hard stop before merge for owner sign-off.
+
 ## [2027-01-01] fix | CC-13 Fundamental 3D Geometry Gates (Gates 1–6: Sleeves, Weights, Boots, Gloves, Grip & Cloth Morph-Sync)
 - Updated: `scripts/blender/{fit_modular_garment,verify_cc13_geometry_gates}.py`, `scripts/blender/decode-glb-meshopt.mjs`, `public/assets/avatars/**`, `src/domains/character/avatar/inventory-avatar-bridge.ts`, `src/infrastructure/character/avatar/{avatar-cloth-physics-runtime,avatar-idle-pose-runtime,avatar-modular-traits-runtime}.ts`, `src/infrastructure/solavis-engine/{cloth-xpbd-topology,cloth-xpbd-solver,layered-garment-hide-mask,showcase-materials}.ts`, `scripts/{cc-13-ultra-fit-and-cloth-slice2,solavis-cloth-physics,solavis-character-showcase}.self-test.mjs`, `docs/wiki/architecture/character-cc-pipeline.md`
 - Source: branch `fix/cc-13-geometry-fit-grip-cloth` (follows PR `#1598` `e50ed2013`)
