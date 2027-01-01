@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `052bc44ee4b92118ae4adb72e642915dc2e241e426cab70602dec5cc205fe54e`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `84985ce16184775ad87931c7ffb218f547d0f0cbc23e8bedcf62360b9536ce7c`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -2121,6 +2121,40 @@ export function applyHairBuckets(
 ### src/infrastructure/character/avatar/avatar-creator-shader-hero-face.ts:14
 
 ```ts
+export function drawHeroFaceLipCanvas(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  safeSkinHex: string,
+  heroFaceImg: HTMLImageElement,
+  heroDetail: number,
+): void {
+  ctx.fillStyle = safeSkinHex;
+  ctx.fillRect(0, 0, size, size);
+  ctx.globalAlpha = Math.max(0, Math.min(1, heroDetail));
+  ctx.drawImage(heroFaceImg, 0, 0, size, size);
+  ctx.globalAlpha = 1;
+}
+```
+
+### src/infrastructure/character/avatar/avatar-creator-shader-hero-face.ts:28
+
+```ts
+export function applyHeroFaceLipMaterials(lipMaterials: readonly Material[], lipAlbedoTex: Texture): void {
+  for (const mat of lipMaterials) {
+    const m = mat as MeshStandardMaterial & { shadeMultiplyTexture?: Texture | null };
+    if (m.color) m.color.set('#ffffff');
+    m.map = lipAlbedoTex;
+    if ('shadeMultiplyTexture' in m) m.shadeMultiplyTexture = lipAlbedoTex;
+    m.roughness = 0.42;
+    m.metalness = 0;
+    m.needsUpdate = true;
+  }
+}
+```
+
+### src/infrastructure/character/avatar/avatar-creator-shader-hero-face.ts:40
+
+```ts
 export function resolveHeroFaceDeltaUrl(presetId: HeroFacePresetId): string {
   if (!isHeroFacePresetId(presetId)) {
     throw new Error(`Unsupported heroFacePresetId: ${String(presetId)}`);
@@ -2129,7 +2163,7 @@ export function resolveHeroFaceDeltaUrl(presetId: HeroFacePresetId): string {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-hero-face.ts:21
+### src/infrastructure/character/avatar/avatar-creator-shader-hero-face.ts:47
 
 ```ts
 export function resolveHeroFaceAlbedoUrl(presetId: HeroFacePresetId): string {
@@ -2140,7 +2174,7 @@ export function resolveHeroFaceAlbedoUrl(presetId: HeroFacePresetId): string {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-hero-face.ts:28
+### src/infrastructure/character/avatar/avatar-creator-shader-hero-face.ts:54
 
 ```ts
 export class AvatarHeroFaceRuntime {
@@ -2150,19 +2184,34 @@ export class AvatarHeroFaceRuntime {
   private activePresetId: HeroFacePresetId | null = null;
   private disposed = false;
 
-  bind(root: Object3D | null): void {
-    this.deltaController.bind(root);
+  bind(root: Object3D | null, eyeBoneNodes?: { left?: Object3D | null; right?: Object3D | null }): void {
+    this.deltaController.bind(root, eyeBoneNodes);
+  }
+
+  registerEyebrowRoot(root: Object3D): void {
+    this.deltaController.registerEyebrowRoot(root);
+  }
+
+  unregisterEyebrowRoot(root: Object3D): void {
+    this.deltaController.unregisterEyebrowRoot(root);
+  }
+
+  applyAaaMaterialOverrides(): void {
+    this.deltaController.applyAaaMaterialOverrides();
   }
 
   /**
    * Ensure delta JSON and feathered albedo WebP are fetched & applied for `presetId`.
-   * Returns the ready albedo `HTMLImageElement` if decoded, or `null` while loading / unset.
+   * Scales residual geometry & returned albedo by `detailStrength` (`0..1`).
    */
   syncPreset(
     presetId: HeroFacePresetId | undefined,
     onReady?: () => void,
+    detailStrength = 1,
   ): HTMLImageElement | null {
     if (this.disposed) return null;
+    const clampedStrength = Number.isFinite(detailStrength) ? Math.max(0, Math.min(1, detailStrength)) : 1;
+    this.deltaController.setDetailStrength(clampedStrength);
     const next = presetId && isHeroFacePresetId(presetId) ? presetId : null;
     if (!next) {
       if (this.activePresetId !== null) {
@@ -2175,6 +2224,7 @@ export class AvatarHeroFaceRuntime {
     this.deltaController.applyUrl(resolveHeroFaceDeltaUrl(next), () => {
       if (!this.disposed && this.activePresetId === next) onReady?.();
     });
+    if (clampedStrength <= 1e-4) return null;
     return this.ensureAlbedoImage(resolveHeroFaceAlbedoUrl(next), next, onReady);
   }
 
@@ -3670,14 +3720,13 @@ export class AvatarCreatorShaderRuntime {
     const before = this.hairSwaps.has(root);
     upgradeSculptedHairRoot(root, this.hairSwaps, { mood: this.hairMood, softToonEnabled: this.hairSoftToon });
     if (this.hairSwaps.has(root) || before) this.upgradedHairRoots.add(root);
-    let addedHairTex = false;
-    let addedBeard = false;
-    let addedEyebrow = false;
+    let addedHairTex = false; let addedBeard = false; let addedEyebrow = false; let hasEyebrow = false;
     root.traverse((obj) => {
       if (!(obj instanceof THREE.Mesh)) return;
       for (const mat of materialsOf(obj)) {
         const mName = mat.name ?? '';
         if (isEyebrowMaterialName(mName)) {
+          hasEyebrow = true;
           if (!this.eyebrowMaterials.includes(mat)) {
             this.eyebrowMaterials.push(mat);
             addedEyebrow = true;
@@ -3698,6 +3747,7 @@ export class AvatarCreatorShaderRuntime {
         }
       }
     });
+    if (hasEyebrow) this.heroFace.registerEyebrowRoot(root);
     if ((addedHairTex || addedBeard || addedEyebrow) && this.lastStyleInput) {
       if (addedHairTex) this.lastHairKey = '';
       if (addedBeard) this.lastBeardKey = '';
@@ -3721,8 +3771,7 @@ export class AvatarCreatorShaderRuntime {
         this.baselineMap.delete(m);
       }
     }
-    restoreSculptedHairRoot(root, this.hairSwaps);
-    this.upgradedHairRoots.delete(root);
+    restoreSculptedHairRoot(root, this.hairSwaps); this.heroFace.unregisterEyebrowRoot(root); this.upgradedHairRoots.delete(root);
     if (mats.size === 0) return;
     this.hairMaterials = this.hairMaterials.filter((m) => !mats.has(m));
     this.beardMaterials = this.beardMaterials.filter((m) => !mats.has(m));
@@ -3779,7 +3828,8 @@ export class AvatarCreatorShaderRuntime {
   bind(root: THREE.Object3D, vrm?: VRM): void {
     if (this.disposed) return;
     this.unbind();
-    this.heroFace.bind(root);
+    const hum = vrm?.humanoid as { getRawBoneNode?: (n: string) => THREE.Object3D | null } | undefined;
+    this.heroFace.bind(root, { left: hum?.getRawBoneNode?.('leftEye'), right: hum?.getRawBoneNode?.('rightEye') });
 
     const skinMeshes: THREE.Mesh[] = [];
     const upgradeMap = new Map<THREE.Material, THREE.MeshPhysicalMaterial>();
@@ -3963,10 +4013,11 @@ export class AvatarCreatorShaderRuntime {
     const bodyTattooLayers = style.skinLayers.filter((l) => l.enabled && isBodyTattooLayer(l));
     if (this.skinMaterials.length > 0 && bodyTattooLayers.length > 0) this.bodyTattoos.ensureLoaded(() => { if (!this.disposed) { this.lastSkinKey = ''; this.onAsyncTextureReady?.(); } });
     const bodyTattoosReady = bodyTattooLayers.length > 0 && this.bodyTattoos.hasReadyMask();
-    const heroFaceImg = this.skinMaterials.length > 0 ? this.heroFace.syncPreset(style.heroFacePresetId, () => { if (!this.disposed) { this.lastSkinKey = ''; this.onAsyncTextureReady?.(); } }) : null;
+    const heroDetail = style.heroFaceDetailStrength ?? 1;
+    const heroFaceImg = this.skinMaterials.length > 0 ? this.heroFace.syncPreset(style.heroFacePresetId, () => { if (!this.disposed) { this.lastSkinKey = ''; this.onAsyncTextureReady?.(); } }, heroDetail) : null;
     const faceLayers = style.skinLayers.filter((l) => l.kind !== 'makeup_lips' && !isBodyTattooLayer(l));
     const hasUndercutStubble = isUndercutHairTraitId(input.hairTraitId);
-    const skinKey = JSON.stringify([safeSkinHex, style.skin.metallic, effectiveWrinkles, style.heroFacePresetId ?? '', Boolean(heroFaceImg), hasUndercutStubble ? safeHairHex : '', faceLayers, bodyTattooLayers, bodyTattoosReady, isPbrMode, muscleReady ? muscle.cacheKey : 'nom']);
+    const skinKey = JSON.stringify([safeSkinHex, style.skin.metallic, effectiveWrinkles, style.heroFacePresetId ?? '', Math.round(heroDetail * 100), Boolean(heroFaceImg), hasUndercutStubble ? safeHairHex : '', faceLayers, bodyTattooLayers, bodyTattoosReady, isPbrMode, muscleReady ? muscle.cacheKey : 'nom']);
     if (this.skinMaterials.length > 0 && skinKey !== this.lastSkinKey) {
       this.lastSkinKey = skinKey;
       this.skinRedrawCount += 1;
@@ -3982,7 +4033,7 @@ export class AvatarCreatorShaderRuntime {
         if (sCtx && seCtx && fCtx && feCtx) {
           sCtx.fillStyle = safeSkinHex;
           sCtx.fillRect(0, 0, SKIN_SIZE, SKIN_SIZE);
-          if (heroFaceImg) sCtx.drawImage(heroFaceImg, 0, 0, SKIN_SIZE, SKIN_SIZE);
+          if (heroFaceImg) { sCtx.globalAlpha = Math.max(0, Math.min(1, heroDetail)); sCtx.drawImage(heroFaceImg, 0, 0, SKIN_SIZE, SKIN_SIZE); sCtx.globalAlpha = 1; }
           fCtx.clearRect(0, 0, FACE_SIZE, FACE_SIZE); feCtx.clearRect(0, 0, FACE_SIZE, FACE_SIZE);
 
           drawSoftRealFaceShading(fCtx, baseRgb);
@@ -4077,23 +4128,27 @@ export class AvatarCreatorShaderRuntime {
       });
     }
 
-    // 2. Natural skin-derived lips + vertical micro-crease normal + pattern albedo + metallic
+    // 2. Natural skin-derived lips (uses baked 2K hero-face albedo directly when active & un-overridden)
     const lipLayers = style.skinLayers.filter((l) => l.enabled && l.kind === 'makeup_lips');
-    const lipsKey = `${safeSkinHex}|${input.renderMode ?? 'mtoon'}|${JSON.stringify(lipLayers)}`;
+    const useHeroFaceLips = Boolean(heroFaceImg && heroDetail > 0.01 && lipLayers.length === 0);
+    const lipsKey = `${safeSkinHex}|${input.renderMode ?? 'mtoon'}|${useHeroFaceLips ? `${style.heroFacePresetId}:${Math.round(heroDetail * 100)}` : 'proc'}|${JSON.stringify(lipLayers)}`;
     if (this.lipMaterials.length > 0 && lipsKey !== this.lastLipsKey) {
-      this.lastLipsKey = lipsKey;
-      this.lipRedrawCount += 1;
-      this.ensureLipNormalMap();
+      this.lastLipsKey = lipsKey; this.lipRedrawCount += 1; this.ensureLipNormalMap();
       for (const l of lipLayers) this.resolveCustomImage(l.customDataUrl);
-      const needsLipTex = lipLayers.some((l) => l.opacity > 0.01 && ((l.patternId && l.patternId !== 'solid') || Boolean(l.customDataUrl)));
-      if (needsLipTex) {
+      if (useHeroFaceLips || lipLayers.some((l) => l.opacity > 0.01 && ((l.patternId && l.patternId !== 'solid') || Boolean(l.customDataUrl)))) {
         const lipCanvas = this.ensureCanvas('lipAlbedo', LIP_ALBEDO_SIZE);
         const lCtx = lipCanvas?.getContext('2d');
-        if (lipCanvas && lCtx) { drawLipAlbedoTexture(lCtx, baseRgb, lipLayers, this.customImages); this.lipAlbedoTex = this.ensureTexture('lipAlbedo', lipCanvas, THREE.SRGBColorSpace); this.lipAlbedoTex.needsUpdate = true; }
+        if (lipCanvas && lCtx) {
+          if (useHeroFaceLips && heroFaceImg) drawHeroFaceLipCanvas(lCtx, LIP_ALBEDO_SIZE, safeSkinHex, heroFaceImg, heroDetail);
+          else drawLipAlbedoTexture(lCtx, baseRgb, lipLayers, this.customImages);
+          this.lipAlbedoTex = this.ensureTexture('lipAlbedo', lipCanvas, THREE.SRGBColorSpace);
+          this.lipAlbedoTex.needsUpdate = true;
+        }
       }
     }
     if (this.lipMaterials.length > 0) {
-      applyLipPbrToMaterials(this.lipMaterials, baseRgb, lipLayers, this.lipNormalTex, isPbrMode, this.lipAlbedoTex);
+      if (useHeroFaceLips && this.lipAlbedoTex) applyHeroFaceLipMaterials(this.lipMaterials, this.lipAlbedoTex);
+      else applyLipPbrToMaterials(this.lipMaterials, baseRgb, lipLayers, this.lipNormalTex, isPbrMode, this.lipAlbedoTex);
     }
 
     // 2b. Natural translucent fingernails / toenails
@@ -4123,45 +4178,27 @@ export class AvatarCreatorShaderRuntime {
       const leftCanvas = this.ensureCanvas('eyeLeft', EYE_SIZE);
       const ctx = leftCanvas?.getContext('2d');
       if (leftCanvas && ctx) {
-        drawEyeTexture(
-          ctx,
-          EYE_LEFT_UV_CENTER.u,
-          EYE_LEFT_UV_CENTER.v,
-          leftIris,
-          style.eyes.pupilType,
-          scleraHex,
-          style.eyes.emissiveGlow,
-        );
+        drawEyeTexture(ctx, EYE_LEFT_UV_CENTER.u, EYE_LEFT_UV_CENTER.v, leftIris, style.eyes.pupilType, scleraHex, style.eyes.emissiveGlow);
         this.eyeLeftTex = this.ensureTexture('eyeLeft', leftCanvas, THREE.SRGBColorSpace);
         this.eyeLeftTex.needsUpdate = true;
       }
     }
-    if (this.eyeLeftMaterials.length > 0 && this.eyeLeftTex) {
-      applyEyePbrToMaterials(this.eyeLeftMaterials, this.eyeLeftTex, leftIris, style.eyes.emissiveGlow, isPbrMode);
-    }
+    if (this.eyeLeftMaterials.length > 0 && this.eyeLeftTex) applyEyePbrToMaterials(this.eyeLeftMaterials, this.eyeLeftTex, leftIris, style.eyes.emissiveGlow, isPbrMode);
 
     if (this.eyeRightMaterials.length > 0 && eyeRightKey !== this.lastEyeRightKey) {
-      this.lastEyeRightKey = eyeRightKey;
-      this.eyeRedrawCount += 1;
+      this.lastEyeRightKey = eyeRightKey; this.eyeRedrawCount += 1;
       const rightCanvas = this.ensureCanvas('eyeRight', EYE_SIZE);
       const ctx = rightCanvas?.getContext('2d');
       if (rightCanvas && ctx) {
-        drawEyeTexture(
-          ctx,
-          EYE_RIGHT_UV_CENTER.u,
-          EYE_RIGHT_UV_CENTER.v,
-          rightIris,
-          style.eyes.pupilType,
-          scleraHex,
-          style.eyes.emissiveGlow,
-        );
+        drawEyeTexture(ctx, EYE_RIGHT_UV_CENTER.u, EYE_RIGHT_UV_CENTER.v, rightIris, style.eyes.pupilType, scleraHex, style.eyes.emissiveGlow);
         this.eyeRightTex = this.ensureTexture('eyeRight', rightCanvas, THREE.SRGBColorSpace);
         this.eyeRightTex.needsUpdate = true;
       }
     }
-    if (this.eyeRightMaterials.length > 0 && this.eyeRightTex) {
-      applyEyePbrToMaterials(this.eyeRightMaterials, this.eyeRightTex, rightIris, style.eyes.emissiveGlow, isPbrMode);
-    }
+    if (this.eyeRightMaterials.length > 0 && this.eyeRightTex) applyEyePbrToMaterials(this.eyeRightMaterials, this.eyeRightTex, rightIris, style.eyes.emissiveGlow, isPbrMode);
+
+    // Apply optional 2K baked hero-face PBR overrides (normal/ORM/sheen/cornea) AFTER procedural defaults
+    this.heroFace.applyAaaMaterialOverrides();
 
     // 4. 3-Color Hair Shader (modular CC-03 hair/beard meshes)
     this.applyHairOnly(style, safeHairHex);
@@ -12250,22 +12287,28 @@ export interface FaceAnchorRuntimeSnapshotV1 {
 }
 ```
 
-### src/infrastructure/character/avatar/face-anchor-runtime.ts:44
+### src/infrastructure/character/avatar/face-anchor-runtime.ts:78
 
 ```ts
 export function buildFaceAnchorNodeIndex(root: THREE.Object3D): ReadonlyMap<string, THREE.Object3D> {
   const map = new Map<string, THREE.Object3D>();
   root.traverse((object) => {
-    if (!(object instanceof THREE.Mesh)) return;
+    if (isExcludedWearableOrOutline(object)) return;
     const name = object.name.trim();
     if (!name || map.has(name)) return;
-    map.set(name, object);
+    if (object instanceof THREE.Mesh) {
+      map.set(name, object);
+      return;
+    }
+    if (object instanceof THREE.Group && directMeshChildren(object).length > 0) {
+      map.set(name, object);
+    }
   });
   return map;
 }
 ```
 
-### src/infrastructure/character/avatar/face-anchor-runtime.ts:151
+### src/infrastructure/character/avatar/face-anchor-runtime.ts:210
 
 ```ts
 export function evaluateFaceAnchorWorldPosition(
@@ -12279,17 +12322,18 @@ export function evaluateFaceAnchorWorldPosition(
     return { status: 'unavailable', anchorId };
   }
 
-  const mesh = resolveMeshForBinding(nodeIndex, binding);
-  if (!mesh) {
+  const resolved = resolveMeshForBinding(nodeIndex, binding);
+  if (!resolved) {
     return { status: 'unavailable', anchorId };
   }
 
+  const { mesh, primitiveIndex } = resolved;
   const geometry = mesh.geometry;
   if (!geometry) {
     return { status: 'unavailable', anchorId };
   }
 
-  const indices = triangleVertexIndices(geometry, binding.primitiveIndex, binding.triangleIndex);
+  const indices = triangleVertexIndices(mesh, primitiveIndex, binding.triangleIndex);
   if (!indices) {
     return { status: 'unavailable', anchorId };
   }
@@ -12318,7 +12362,7 @@ export function evaluateFaceAnchorWorldPosition(
 }
 ```
 
-### src/infrastructure/character/avatar/face-anchor-runtime.ts:200
+### src/infrastructure/character/avatar/face-anchor-runtime.ts:260
 
 ```ts
 export function evaluateFaceAnchorsManifest(
@@ -18574,7 +18618,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/composition-contract-v2.ts` | `cc0380a11897fbbec3f7d3fabb7050c4d5ed236e223718e24411aaa7f580b930` |
 | `src/domains/character/avatar/content-pack-v1.ts` | `27dbaacc73fa22bfa53de82b413ae7ea9b44ce42e21b3231747a085e1244934b` |
 | `src/domains/character/avatar/creator-style-catalog.ts` | `4bb6a399f518a7b4c8e9debe954f18428ac612a3ccebf71987aab729c0c07a37` |
-| `src/domains/character/avatar/creator-style-contract.ts` | `24747032a4fbf250ed426b1fcd8b6ee0580d535c4249678d11a0500569324076` |
+| `src/domains/character/avatar/creator-style-contract.ts` | `db431c6a8296e3b2ac71ac24f7b4236dd74e28f060191854a66f9ee60c9319cd` |
 | `src/domains/character/avatar/custom-creature-flow-v1.ts` | `96ce926dd9ef900abf22e268827ad07726111afa6c9051ba118cead980c8cbda` |
 | `src/domains/character/avatar/custom-rig-decision-v1.ts` | `2e55886058007be9d24275f1de43025cc97fab5d0fb8e257dcabfc93483bc790` |
 | `src/domains/character/avatar/editor-surface-resolver-v1.ts` | `f4e882a343eccf7568912b7919d100f9e55231d31c6129f2395e021b8f15ac18` |
@@ -18776,11 +18820,11 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts` | `5d9435702177dc2a8f8cacef430c87ea23d956cc396238a736ad75d8ad3ce917` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-decals.ts` | `bb370bcc5b409b9dd4d579e4e68f806c0a75c7a2783bec384d59691ca21c46af` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-hair.ts` | `03f7ad632221075643219b589c53621a280cc52c52d5cf12723bdcaa0a634655` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-hero-face.ts` | `177ff2dd31b7a1af2459f47756ca6925616ebb788e5b00ab9256694035356eb4` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-hero-face.ts` | `0bfc8b788f2684df702025d3806ebad29c02f863699ffdcf0fd990f2580e60b0` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-materials.ts` | `5d986368f20f70b035a2cfee91dd894a5ec0a6935abe4e26a96b9a2b0336b2f4` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts` | `def82edf8404fdafea88955d3e04b1155f9ceca09e6e56975333ccf6e606319c` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts` | `42367f62d8c2eb79016197704971b0b1b9bdbf036ad952774abdc44519b066d5` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts` | `caaeed367de6825761c7beebe6ae1056fc1ea092bde956811bceacfb1c684a2c` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts` | `a49b06b3a0214be8393b613458761d315a217fe463f796302cccb4011c2d0c18` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-sss.ts` | `46c8028cd5e2399941181e6c13e7f3d5579ed8183d66d9635b7266cdbaa68db7` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-stubble.ts` | `c81643b81dd879ea71b2700e05b1855f1af4095cb84f6f726a942f8a48033d79` |
 | `src/infrastructure/character/avatar/avatar-face-tracking-runtime.ts` | `2ae2bbe97985692d1339549ca5730e4fc11c7ff66446dded468ee91abe276e91` |
@@ -18811,7 +18855,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/character-studio-scene-ops.ts` | `354bd90deb6ab8c68e58af9fc51d3755e183e4b0b2c9108c057955f81e8f1d6c` |
 | `src/infrastructure/character/avatar/character-studio-solavis-actors.ts` | `251557505c834e2bf1ab607070d9d0b03718f312af0af82af9474dff7904766d` |
 | `src/infrastructure/character/avatar/character-studio-solavis-look.ts` | `6b8c108910a69d4ab2e204ce5bdf9c8a92736ce8722cb2478f000ca426a3f46c` |
-| `src/infrastructure/character/avatar/face-anchor-runtime.ts` | `1cf63b090e45babe137a93244a2d3653afb7c723940487235e77b728c72575b0` |
+| `src/infrastructure/character/avatar/face-anchor-runtime.ts` | `cbf8232fe4c3f79c5c9aed202abb45f0417a70d09e66dcbdfce27d98e4ebbaec` |
 | `src/infrastructure/character/avatar/face-mapping-auto-pipeline.ts` | `a122b68f6bdd7430a27645a648ad0c964c6978a3f291983d21327d2f23ae3002` |
 | `src/infrastructure/character/avatar/face-mapping-base-face-capture-visibility.ts` | `1c0db64fe1cf71890d86428b7c8d1102402ee7c117df09a53bfee0e2e887c516` |
 | `src/infrastructure/character/avatar/face-mapping-raycast.ts` | `b5539da8ede65e334c68db68ed526c788253725773e06c4b992246b5ed322bc6` |
@@ -18907,12 +18951,14 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/solavis-engine/director.ts` | `9b98009252b32aca54db7669ab538493d6476df01abd08ebf1c842d0095f1671` |
 | `src/infrastructure/solavis-engine/dynamic-resolution.ts` | `a73782e93ecfcab9d4ebdc0f4c50de136124dc2e8a0d65eb6f5274634a33c721` |
 | `src/infrastructure/solavis-engine/engine.ts` | `f792ca9a010d84594c8ef2a960421e0e1f83360ae570c80c8ac3a993c3745ba5` |
+| `src/infrastructure/solavis-engine/face-aaa-materials.ts` | `519a89c1a39cf774763e9d9c225fc87a66ec6727ff210e467b53ebb1e1f426ea` |
 | `src/infrastructure/solavis-engine/hair-material.ts` | `c4fb11b7122bbe5ab5f54382948d075b029b40e31a433cd8d2c84c73eab6c548` |
-| `src/infrastructure/solavis-engine/hero-face-transfer.ts` | `8aee257a5a47c9034c379c9d952c90da068662d9eb47efbba2888ff1aa0b8428` |
+| `src/infrastructure/solavis-engine/hero-face-transfer-math.ts` | `674b666415bad41e6f17946224a105b9077d4176e5de717902ab46a20361e34c` |
+| `src/infrastructure/solavis-engine/hero-face-transfer.ts` | `60f440d8ce545bdb4d349a0d794c129057b6dcf02d7f2131c4cc0a90835b8fe7` |
 | `src/infrastructure/solavis-engine/ibl.ts` | `46eea1dace144237097514f14aef5c75159e4cbbb35d10b6cc8ad11c63a9b9d7` |
 | `src/infrastructure/solavis-engine/impostor-shaders.ts` | `0a8cab134f281c7f45a2e78baf3cfa1a7f105d07ca0d23a10ea100e2a663d7cd` |
 | `src/infrastructure/solavis-engine/impostor.ts` | `8c55cb1671c142c68231f21a52f165bc2cd8d314441c59ae1faf8e940c19cde6` |
-| `src/infrastructure/solavis-engine/index.ts` | `8feca6f47a098e40cfbeb33891db9de3f0dc8a9d9124a8756aea4b23e2a97019` |
+| `src/infrastructure/solavis-engine/index.ts` | `3937f7b777d2b2ed7c06e30a9844656c13f6375288b24147067ca2a92878349c` |
 | `src/infrastructure/solavis-engine/layered-garment-hide-mask.ts` | `7489154d90ffb87d94e7b17d84ec3f48511edc08579588ceb57fbedf1028ab70` |
 | `src/infrastructure/solavis-engine/moods.ts` | `3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621` |
 | `src/infrastructure/solavis-engine/outline.ts` | `2e2b671d43bef02b1877e52bf3a947448dd43629f6537251b031fd4739f1a47b` |

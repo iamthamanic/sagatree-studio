@@ -1071,7 +1071,7 @@ def extract_hero_hair(hero_key: str, work_dir: Path) -> None:
             meta,
             quality_tier="lite",
             tex=tex_lite,
-            bake_cloth=False,
+            bake_cloth=bool(meta["cloth_sim"]),
             hero_face_dict=hero_face_dict,
         )
         print(f"  EXPORTED LITE: {lite_out.relative_to(REPO_ROOT)} ({lite_out.stat().st_size // 1024} KB, {len(hair_lite.data.polygons)} tris)")

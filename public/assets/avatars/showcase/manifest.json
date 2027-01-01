@@ -8,7 +8,7 @@
       "variant": "feminine",
       "label": "Flechtzöpfe (Brenna)",
       "path": "/assets/avatars/showcase/traits/hair/brenna-hair/feminine.glb",
-      "bytes": 2216156,
+      "bytes": 2216920,
       "verts": 16319,
       "shapeKeys": 22,
       "hideRegions": [],
@@ -523,6 +523,6 @@
   ],
   "license": "Meshy-Generated-Commercial",
   "count": 23,
-  "totalBytes": 78726664,
+  "totalBytes": 78727428,
   "compression": "EXT_meshopt_compression"
 }
