@@ -377,8 +377,10 @@ export {
 export {
   SolavisAaaFaceMaterialAdapter,
   createSolavisAaaEyeCanvas,
+  getSolavisHeroEyeProfile,
   type SolavisAaaFaceMaps,
   type SolavisAaaFaceMaterialSnapshot,
+  type SolavisHeroEyeProfile,
 } from './face-aaa-materials';
 
 export {

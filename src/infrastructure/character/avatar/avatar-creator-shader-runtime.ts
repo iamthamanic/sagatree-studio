@@ -27,6 +27,7 @@ import { applyHairBuckets, restoreSculptedHairRoot, upgradeSculptedHairRoot, typ
 import { AvatarMuscleReliefCache, resolveMuscleRegionIntensities, type MasterVariantId, type MuscleRegionIntensities, type MuscleSliderWeights } from './avatar-creator-shader-muscle';
 import { AvatarBodyTattooCache, isBodyTattooLayer } from './avatar-creator-shader-body-tattoos';
 import { AvatarHeroFaceRuntime, applyHeroFaceLipMaterials, drawHeroFaceLipCanvas } from './avatar-creator-shader-hero-face';
+import { getSolavisHeroEyeProfile } from '../../solavis-engine';
 import { buildUndercutStubbleMask, compositeUndercutStubble, isUndercutHairTraitId } from './avatar-creator-shader-stubble';
 import type { AvatarLightingModeId } from '../../../domains/character/avatar';
 import {
@@ -601,15 +602,17 @@ export class AvatarCreatorShaderRuntime {
     }
 
     // 3. Eye Studio v2 (512×512 iris fibers + upper-lid AO + clearcoat cornea with live IBL catchlights)
-    const scleraHex = EYE_SCLERA_HEX[style.eyes.scleraColor];
-    const uiLeftIris = sanitizeColorHex(style.eyes.leftIrisColor, '#3B9AD9');
+    const eyeProfile = getSolavisHeroEyeProfile(style.heroFacePresetId);
+    const scleraHex = eyeProfile ? eyeProfile.scleraHex : EYE_SCLERA_HEX[style.eyes.scleraColor];
+    const uiLeftIris = sanitizeColorHex(style.eyes.leftIrisColor, eyeProfile?.irisHex ?? '#3B9AD9');
     const uiRightIris = style.eyes.heterochromia
       ? sanitizeColorHex(style.eyes.rightIrisColor, uiLeftIris)
       : uiLeftIris;
     const leftIris = uiRightIris;
     const rightIris = uiLeftIris;
-    const eyeLeftKey = `${leftIris}|${style.eyes.pupilType}|${scleraHex}|${style.eyes.emissiveGlow}`;
-    const eyeRightKey = `${rightIris}|${style.eyes.pupilType}|${scleraHex}|${style.eyes.emissiveGlow}`;
+    const profileKey = eyeProfile ? `${eyeProfile.irisRadiusRatio}|${eyeProfile.pupilRadiusRatio}|${eyeProfile.lidAoStrength}` : 'std';
+    const eyeLeftKey = `${leftIris}|${style.eyes.pupilType}|${scleraHex}|${style.eyes.emissiveGlow}|${profileKey}`;
+    const eyeRightKey = `${rightIris}|${style.eyes.pupilType}|${scleraHex}|${style.eyes.emissiveGlow}|${profileKey}`;
 
     if (this.eyeLeftMaterials.length > 0 && eyeLeftKey !== this.lastEyeLeftKey) {
       this.lastEyeLeftKey = eyeLeftKey;
@@ -617,7 +620,7 @@ export class AvatarCreatorShaderRuntime {
       const leftCanvas = this.ensureCanvas('eyeLeft', EYE_SIZE);
       const ctx = leftCanvas?.getContext('2d');
       if (leftCanvas && ctx) {
-        drawEyeTexture(ctx, EYE_LEFT_UV_CENTER.u, EYE_LEFT_UV_CENTER.v, leftIris, style.eyes.pupilType, scleraHex, style.eyes.emissiveGlow);
+        drawEyeTexture(ctx, EYE_LEFT_UV_CENTER.u, EYE_LEFT_UV_CENTER.v, leftIris, style.eyes.pupilType, scleraHex, style.eyes.emissiveGlow, eyeProfile);
         this.eyeLeftTex = this.ensureTexture('eyeLeft', leftCanvas, THREE.SRGBColorSpace);
         this.eyeLeftTex.needsUpdate = true;
       }
@@ -629,7 +632,7 @@ export class AvatarCreatorShaderRuntime {
       const rightCanvas = this.ensureCanvas('eyeRight', EYE_SIZE);
       const ctx = rightCanvas?.getContext('2d');
       if (rightCanvas && ctx) {
-        drawEyeTexture(ctx, EYE_RIGHT_UV_CENTER.u, EYE_RIGHT_UV_CENTER.v, rightIris, style.eyes.pupilType, scleraHex, style.eyes.emissiveGlow);
+        drawEyeTexture(ctx, EYE_RIGHT_UV_CENTER.u, EYE_RIGHT_UV_CENTER.v, rightIris, style.eyes.pupilType, scleraHex, style.eyes.emissiveGlow, eyeProfile);
         this.eyeRightTex = this.ensureTexture('eyeRight', rightCanvas, THREE.SRGBColorSpace);
         this.eyeRightTex.needsUpdate = true;
       }

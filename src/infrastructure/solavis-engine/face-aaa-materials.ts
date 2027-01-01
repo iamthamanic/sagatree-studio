@@ -27,6 +27,36 @@ function hexToRgb(hex: string): [number, number, number] {
   ];
 }
 
+export interface SolavisHeroEyeProfile {
+  readonly irisHex: string;
+  readonly scleraHex: string;
+  readonly irisRadiusRatio: number;
+  readonly pupilRadiusRatio: number;
+  readonly lidAoStrength: number;
+}
+
+const HERO_EYE_PROFILES: Readonly<Record<string, SolavisHeroEyeProfile>> = {
+  'mira-kelisan': {
+    irisHex: '#5C3B22',
+    scleraHex: '#EFECE6',
+    irisRadiusRatio: 0.168,
+    pupilRadiusRatio: 0.068,
+    lidAoStrength: 0.42,
+  },
+  'oren-vandark': {
+    irisHex: '#382216',
+    scleraHex: '#F0ECE6',
+    irisRadiusRatio: 0.150,
+    pupilRadiusRatio: 0.062,
+    lidAoStrength: 0.34,
+  },
+};
+
+export function getSolavisHeroEyeProfile(presetId?: string | null): SolavisHeroEyeProfile | null {
+  if (!presetId) return null;
+  return HERO_EYE_PROFILES[presetId] ?? null;
+}
+
 export interface SolavisAaaFaceMaterialSnapshot {
   material: THREE.MeshStandardMaterial;
   colorHex: number | null;
@@ -201,7 +231,7 @@ export class SolavisAaaFaceMaterialAdapter {
       const snap = this.snapshots.get(mat)!;
       if (maps.normalMap) {
         mat.normalMap = maps.normalMap;
-        const ns = isLips ? 0.85 * s : 1.0 * s;
+        const ns = isLips ? 0.48 * s : 1.0 * s;
         if (mat.normalScale) mat.normalScale.set(ns, ns);
       } else {
         mat.normalMap = snap.normalMap;
@@ -210,21 +240,21 @@ export class SolavisAaaFaceMaterialAdapter {
       if (maps.roughnessMap) {
         mat.roughnessMap = maps.roughnessMap;
         mat.aoMap = maps.roughnessMap;
-        mat.aoMapIntensity = (isLips ? 0.55 : 0.72) * s;
+        mat.aoMapIntensity = (isLips ? 0.50 : 0.72) * s;
         mat.roughness = isLips ? 0.92 : 1.0;
       } else {
         mat.roughnessMap = snap.roughnessMap;
         mat.aoMap = snap.aoMap;
         mat.aoMapIntensity = snap.aoMapIntensity;
-        mat.roughness = isLips ? 0.42 : snap.roughness;
+        mat.roughness = isLips ? 0.46 : snap.roughness;
       }
       mat.metalness = 0;
       const phys = mat as THREE.MeshPhysicalMaterial;
       if ('sheen' in phys) phys.sheen = isLips ? 0.08 * s : 0.22 * s;
       if ('sheenRoughness' in phys) phys.sheenRoughness = isLips ? 0.65 : 0.74;
-      if ('clearcoat' in phys) phys.clearcoat = isLips ? 0.14 * s : 0.04 * s;
-      if ('clearcoatRoughness' in phys) phys.clearcoatRoughness = isLips ? 0.36 : 0.55;
-      if ('specularIntensity' in phys) phys.specularIntensity = isLips ? 0.62 : 0.52;
+      if ('clearcoat' in phys) phys.clearcoat = isLips ? 0.04 * s : 0.03 * s;
+      if ('clearcoatRoughness' in phys) phys.clearcoatRoughness = isLips ? 0.46 : 0.54;
+      if ('specularIntensity' in phys) phys.specularIntensity = isLips ? 0.42 : 0.44;
       mat.needsUpdate = true;
     };
 
@@ -235,12 +265,12 @@ export class SolavisAaaFaceMaterialAdapter {
       if (!em || !(em.material instanceof THREE.MeshStandardMaterial)) continue;
       const mat = em.material;
       this.ensureSnapshot(mat);
-      mat.roughness = 0.14;
+      mat.roughness = 0.04;
       mat.metalness = 0;
-      mat.envMapIntensity = 1.32;
+      mat.envMapIntensity = 0.42;
       const phys = mat as THREE.MeshPhysicalMaterial;
       if ('clearcoat' in phys) phys.clearcoat = 1.0;
-      if ('clearcoatRoughness' in phys) phys.clearcoatRoughness = 0.04;
+      if ('clearcoatRoughness' in phys) phys.clearcoatRoughness = 0.03;
       mat.needsUpdate = true;
     }
 

@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `84985ce16184775ad87931c7ffb218f547d0f0cbc23e8bedcf62360b9536ce7c`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `9d058242c558cf828a3a25a8415e27015f1e934926c8ca54a87d89b7604164d4`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -1400,10 +1400,12 @@ export function drawEyeTexture(
   pupilType: AvatarCreatorStyleV1['eyes']['pupilType'],
   scleraHex: string,
   emissiveGlow: number,
+  eyeProfile?: { readonly irisRadiusRatio: number; readonly pupilRadiusRatio: number; readonly lidAoStrength: number } | null,
 ): void {
   const cx = centerU * EYE_SIZE;
   const cy = centerV * EYE_SIZE;
-  const irisR = EYE_SIZE * 0.171;
+  const irisR = EYE_SIZE * (eyeProfile ? eyeProfile.irisRadiusRatio : 0.171);
+  const pupilR = eyeProfile ? EYE_SIZE * eyeProfile.pupilRadiusRatio : irisR * 0.44;
   const irisRgb = hexToRgb(irisHex);
   const scleraRgb = hexToRgb(scleraHex);
   const scleraLum = (0.2126 * scleraRgb[0] + 0.7152 * scleraRgb[1] + 0.0722 * scleraRgb[2]) / 255;
@@ -1588,23 +1590,24 @@ export function drawEyeTexture(
     ctx.fill();
   } else {
     // Soft feathered pupil depth
-    const pGrad = ctx.createRadialGradient(cx, cy, irisR * 0.24, cx, cy, irisR * 0.44);
+    const pGrad = ctx.createRadialGradient(cx, cy, pupilR * 0.54, cx, cy, pupilR);
     pGrad.addColorStop(0, '#040508');
     pGrad.addColorStop(0.76, '#07090F');
     pGrad.addColorStop(1, 'rgba(7, 9, 15, 0)');
     ctx.fillStyle = pGrad;
     ctx.beginPath();
-    ctx.arc(cx, cy, irisR * 0.44, 0, Math.PI * 2);
+    ctx.arc(cx, cy, pupilR, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
 
   // Soft upper-eyelid AO across top iris third + wet lower tearline sheen (flipY=false).
   const lidTop = Math.max(0, cy - irisR * 1.65);
+  const lidPeak = eyeProfile ? Math.min(0.85, eyeProfile.lidAoStrength * 1.48) : 0.68;
   const lidGrad = ctx.createLinearGradient(0, lidTop, 0, cy + irisR * 0.14);
   lidGrad.addColorStop(0, 'rgba(8, 6, 10, 0)');
-  lidGrad.addColorStop(0.28, 'rgba(8, 6, 10, 0.68)');
-  lidGrad.addColorStop(0.62, 'rgba(10, 8, 12, 0.30)');
+  lidGrad.addColorStop(0.28, `rgba(8, 6, 10, ${lidPeak.toFixed(3)})`);
+  lidGrad.addColorStop(0.62, `rgba(10, 8, 12, ${(lidPeak * 0.46).toFixed(3)})`);
   lidGrad.addColorStop(1, 'rgba(10, 8, 12, 0)');
   ctx.fillStyle = lidGrad;
   ctx.fillRect(0, lidTop, EYE_SIZE, cy + irisR * 0.14 - lidTop);
@@ -3620,7 +3623,7 @@ export function applyNailPbrToMaterials(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts:65
+### src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts:66
 
 ```ts
 export class AvatarCreatorShaderRuntime {
@@ -4162,15 +4165,17 @@ export class AvatarCreatorShaderRuntime {
     }
 
     // 3. Eye Studio v2 (512×512 iris fibers + upper-lid AO + clearcoat cornea with live IBL catchlights)
-    const scleraHex = EYE_SCLERA_HEX[style.eyes.scleraColor];
-    const uiLeftIris = sanitizeColorHex(style.eyes.leftIrisColor, '#3B9AD9');
+    const eyeProfile = getSolavisHeroEyeProfile(style.heroFacePresetId);
+    const scleraHex = eyeProfile ? eyeProfile.scleraHex : EYE_SCLERA_HEX[style.eyes.scleraColor];
+    const uiLeftIris = sanitizeColorHex(style.eyes.leftIrisColor, eyeProfile?.irisHex ?? '#3B9AD9');
     const uiRightIris = style.eyes.heterochromia
       ? sanitizeColorHex(style.eyes.rightIrisColor, uiLeftIris)
       : uiLeftIris;
     const leftIris = uiRightIris;
     const rightIris = uiLeftIris;
-    const eyeLeftKey = `${leftIris}|${style.eyes.pupilType}|${scleraHex}|${style.eyes.emissiveGlow}`;
-    const eyeRightKey = `${rightIris}|${style.eyes.pupilType}|${scleraHex}|${style.eyes.emissiveGlow}`;
+    const profileKey = eyeProfile ? `${eyeProfile.irisRadiusRatio}|${eyeProfile.pupilRadiusRatio}|${eyeProfile.lidAoStrength}` : 'std';
+    const eyeLeftKey = `${leftIris}|${style.eyes.pupilType}|${scleraHex}|${style.eyes.emissiveGlow}|${profileKey}`;
+    const eyeRightKey = `${rightIris}|${style.eyes.pupilType}|${scleraHex}|${style.eyes.emissiveGlow}|${profileKey}`;
 
     if (this.eyeLeftMaterials.length > 0 && eyeLeftKey !== this.lastEyeLeftKey) {
       this.lastEyeLeftKey = eyeLeftKey;
@@ -4178,7 +4183,7 @@ export class AvatarCreatorShaderRuntime {
       const leftCanvas = this.ensureCanvas('eyeLeft', EYE_SIZE);
       const ctx = leftCanvas?.getContext('2d');
       if (leftCanvas && ctx) {
-        drawEyeTexture(ctx, EYE_LEFT_UV_CENTER.u, EYE_LEFT_UV_CENTER.v, leftIris, style.eyes.pupilType, scleraHex, style.eyes.emissiveGlow);
+        drawEyeTexture(ctx, EYE_LEFT_UV_CENTER.u, EYE_LEFT_UV_CENTER.v, leftIris, style.eyes.pupilType, scleraHex, style.eyes.emissiveGlow, eyeProfile);
         this.eyeLeftTex = this.ensureTexture('eyeLeft', leftCanvas, THREE.SRGBColorSpace);
         this.eyeLeftTex.needsUpdate = true;
       }
@@ -4190,7 +4195,7 @@ export class AvatarCreatorShaderRuntime {
       const rightCanvas = this.ensureCanvas('eyeRight', EYE_SIZE);
       const ctx = rightCanvas?.getContext('2d');
       if (rightCanvas && ctx) {
-        drawEyeTexture(ctx, EYE_RIGHT_UV_CENTER.u, EYE_RIGHT_UV_CENTER.v, rightIris, style.eyes.pupilType, scleraHex, style.eyes.emissiveGlow);
+        drawEyeTexture(ctx, EYE_RIGHT_UV_CENTER.u, EYE_RIGHT_UV_CENTER.v, rightIris, style.eyes.pupilType, scleraHex, style.eyes.emissiveGlow, eyeProfile);
         this.eyeRightTex = this.ensureTexture('eyeRight', rightCanvas, THREE.SRGBColorSpace);
         this.eyeRightTex.needsUpdate = true;
       }
@@ -18817,14 +18822,14 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/avatar-asset-manifests.ts` | `c0e4474978e3a23da83aaac0fd67ce67662f853dd41f90fb64f27032379258b9` |
 | `src/infrastructure/character/avatar/avatar-cloth-physics-runtime.ts` | `bcd98577f43a537b5040fb26eb43ab3e6cf60bd088716c14a3bc18848ce0d7f3` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts` | `afbde90ccf42e3e597a6d5faa332166f472a4fe2adc3fa785d724ea715f79f63` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts` | `5d9435702177dc2a8f8cacef430c87ea23d956cc396238a736ad75d8ad3ce917` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts` | `170c807e2be73c6f771816537ea21747f8a5f8837533e32f5bd94dcb494fb3e8` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-decals.ts` | `bb370bcc5b409b9dd4d579e4e68f806c0a75c7a2783bec384d59691ca21c46af` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-hair.ts` | `03f7ad632221075643219b589c53621a280cc52c52d5cf12723bdcaa0a634655` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-hero-face.ts` | `0bfc8b788f2684df702025d3806ebad29c02f863699ffdcf0fd990f2580e60b0` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-materials.ts` | `5d986368f20f70b035a2cfee91dd894a5ec0a6935abe4e26a96b9a2b0336b2f4` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts` | `def82edf8404fdafea88955d3e04b1155f9ceca09e6e56975333ccf6e606319c` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts` | `42367f62d8c2eb79016197704971b0b1b9bdbf036ad952774abdc44519b066d5` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts` | `a49b06b3a0214be8393b613458761d315a217fe463f796302cccb4011c2d0c18` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts` | `69b90f2850d5e5eb3518adecc50a9060c7f2a6b4e947e5a682300994fe231ad4` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-sss.ts` | `46c8028cd5e2399941181e6c13e7f3d5579ed8183d66d9635b7266cdbaa68db7` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-stubble.ts` | `c81643b81dd879ea71b2700e05b1855f1af4095cb84f6f726a942f8a48033d79` |
 | `src/infrastructure/character/avatar/avatar-face-tracking-runtime.ts` | `2ae2bbe97985692d1339549ca5730e4fc11c7ff66446dded468ee91abe276e91` |
@@ -18951,14 +18956,14 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/solavis-engine/director.ts` | `9b98009252b32aca54db7669ab538493d6476df01abd08ebf1c842d0095f1671` |
 | `src/infrastructure/solavis-engine/dynamic-resolution.ts` | `a73782e93ecfcab9d4ebdc0f4c50de136124dc2e8a0d65eb6f5274634a33c721` |
 | `src/infrastructure/solavis-engine/engine.ts` | `f792ca9a010d84594c8ef2a960421e0e1f83360ae570c80c8ac3a993c3745ba5` |
-| `src/infrastructure/solavis-engine/face-aaa-materials.ts` | `519a89c1a39cf774763e9d9c225fc87a66ec6727ff210e467b53ebb1e1f426ea` |
+| `src/infrastructure/solavis-engine/face-aaa-materials.ts` | `552471ef636b1f3adfb32f41abe53208808b1c7900f4e4f72e38f74b0aa9a139` |
 | `src/infrastructure/solavis-engine/hair-material.ts` | `c4fb11b7122bbe5ab5f54382948d075b029b40e31a433cd8d2c84c73eab6c548` |
 | `src/infrastructure/solavis-engine/hero-face-transfer-math.ts` | `674b666415bad41e6f17946224a105b9077d4176e5de717902ab46a20361e34c` |
 | `src/infrastructure/solavis-engine/hero-face-transfer.ts` | `60f440d8ce545bdb4d349a0d794c129057b6dcf02d7f2131c4cc0a90835b8fe7` |
 | `src/infrastructure/solavis-engine/ibl.ts` | `46eea1dace144237097514f14aef5c75159e4cbbb35d10b6cc8ad11c63a9b9d7` |
 | `src/infrastructure/solavis-engine/impostor-shaders.ts` | `0a8cab134f281c7f45a2e78baf3cfa1a7f105d07ca0d23a10ea100e2a663d7cd` |
 | `src/infrastructure/solavis-engine/impostor.ts` | `8c55cb1671c142c68231f21a52f165bc2cd8d314441c59ae1faf8e940c19cde6` |
-| `src/infrastructure/solavis-engine/index.ts` | `3937f7b777d2b2ed7c06e30a9844656c13f6375288b24147067ca2a92878349c` |
+| `src/infrastructure/solavis-engine/index.ts` | `97bf7a64652edde9f743788036e5085e2c3d56483907fd4656b40ae28eb3b207` |
 | `src/infrastructure/solavis-engine/layered-garment-hide-mask.ts` | `7489154d90ffb87d94e7b17d84ec3f48511edc08579588ceb57fbedf1028ab70` |
 | `src/infrastructure/solavis-engine/moods.ts` | `3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621` |
 | `src/infrastructure/solavis-engine/outline.ts` | `2e2b671d43bef02b1877e52bf3a947448dd43629f6537251b031fd4739f1a47b` |

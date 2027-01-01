@@ -479,7 +479,7 @@ def separate_reference_skin_mask(
 
     face_h = max(0.08, float(forehead_top[1] - chin[1]))
     jaw_max_x = float(np.abs(jaw_pts[:, 0]).max()) if len(jaw_pts) else 0.075
-    x_half = max(0.115, jaw_max_x * 2.35)
+    x_half = max(0.130, jaw_max_x * 2.50)
     y_lo = float(chin[1] - face_h * 0.24)
     y_hi = float(forehead_top[1] + face_h * 0.36)
     z_lo = float(jaw_pts[:, 2].min() - face_h * 0.65) if len(jaw_pts) else float(nose_tip[2] - 0.18)

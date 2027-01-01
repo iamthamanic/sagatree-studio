@@ -245,10 +245,10 @@ def _separate_hair_from_bust(
     elif meta["slug"] == "mira-hair":
         # Strict geometric protruding elf-ear pinna exclusion (hair flows right up to ear base!)
         extra_exclude = (
-            (np.abs(cx) > 0.082)
+            (np.abs(cx) > 0.078)
             & (cz >= eye_z_bl - 0.032)
             & (cz <= eye_z_bl + 0.066)
-            & (cy >= eye_y_bl + 0.048)
+            & (cy >= eye_y_bl + 0.045)
             & (cy <= eye_y_bl + 0.145)
         )
     elif meta["slug"] == "selino-hair":
@@ -413,8 +413,9 @@ def _eval_hero_cranium_bl(
         if not skin_slot_idx or poly.material_index in skin_slot_idx:
             for vi in poly.vertices:
                 skin_vids.add(vi)
+    # Exclude outward-flared ear pinnae (|x| > 0.076 near ear height) so scalp-fit never blasts hair into puff-wings!
     pts = np.array([ev.matrix_world @ ev.data.vertices[vi].co for vi in skin_vids], dtype=np.float32)
-    cranium = pts[pts[:, 2] >= (chin_z_bl + 0.015)]
+    cranium = pts[(pts[:, 2] >= (chin_z_bl + 0.015)) & (np.abs(pts[:, 0]) <= 0.076)]
     bpy.ops.wm.read_factory_settings(use_empty=True)
     return cranium, primary_head_world
 
@@ -508,7 +509,7 @@ def _fit_hair_to_scalp(
                 d = (qv - pv).dot(nv)
                 if d > worst:
                     worst = d
-            pen[i] = max(0.0, float(worst) + float(clr_arr[i]))
+            pen[i] = min(0.008, max(0.0, float(worst) + float(clr_arr[i])))
         return pen
 
     raw_push = _compute_pen(pos, clearance)
@@ -534,7 +535,7 @@ def _fit_hair_to_scalp(
     pen_final = _compute_pen(pos, clearance)
     need_fix = pen_final > 0.0
     if np.any(need_fix):
-        pos[need_fix] += normals[need_fix] * (pen_final[need_fix] + 0.0005)[:, None]
+        pos[need_fix] += normals[need_fix] * np.minimum(0.008, pen_final[need_fix] + 0.0005)[:, None]
 
     # Triangle-midpoint chord-sag clearance pass eliminates flat-triangle temple skin slits
     extra_push = np.zeros(n_v, dtype=np.float32)
@@ -670,6 +671,28 @@ def _bake_hair_textures(
         if pass_filter is not None:
             kw["pass_filter"] = pass_filter
         bpy.ops.object.bake(**kw)
+        if btype == "NORMAL":
+            px = np.empty(res * res * 4, dtype=np.float32)
+            img.pixels.foreach_get(px)
+            arr = px.reshape((res, res, 4))
+            nx = arr[:, :, 0] * 2.0 - 1.0
+            ny = arr[:, :, 1] * 2.0 - 1.0
+            nz = np.maximum(0.05, arr[:, :, 2] * 2.0 - 1.0)
+            # Mild pure-NumPy 3x3 Gaussian blend on tangent XY to eliminate strand speckles
+            def _gauss3(ch: np.ndarray) -> np.ndarray:
+                p = np.pad(ch, 1, mode="edge")
+                return (
+                    4.0 * p[1:-1, 1:-1]
+                    + 2.0 * (p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:])
+                    + (p[:-2, :-2] + p[:-2, 2:] + p[2:, :-2] + p[2:, 2:])
+                ) / 16.0
+            s_nx = _gauss3(nx)
+            s_ny = _gauss3(ny)
+            nlen = np.maximum(1e-6, np.sqrt(s_nx * s_nx + s_ny * s_ny + nz * nz))
+            arr[:, :, 0] = (s_nx / nlen) * 0.5 + 0.5
+            arr[:, :, 1] = (s_ny / nlen) * 0.5 + 0.5
+            arr[:, :, 2] = (nz / nlen) * 0.5 + 0.5
+            img.pixels.foreach_set(arr.ravel())
         if btype == "DIFFUSE":
             px = np.empty(res * res * 4, dtype=np.float32)
             img.pixels.foreach_get(px)

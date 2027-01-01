@@ -1243,7 +1243,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/face-aaa-materials.ts",
-      "sha256": "519a89c1a39cf774763e9d9c225fc87a66ec6727ff210e467b53ebb1e1f426ea"
+      "sha256": "552471ef636b1f3adfb32f41abe53208808b1c7900f4e4f72e38f74b0aa9a139"
     },
     {
       "path": "src/infrastructure/solavis-engine/hair-material.ts",
@@ -1271,7 +1271,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "3937f7b777d2b2ed7c06e30a9844656c13f6375288b24147067ca2a92878349c"
+      "sha256": "97bf7a64652edde9f743788036e5085e2c3d56483907fd4656b40ae28eb3b207"
     },
     {
       "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
@@ -8041,18 +8041,26 @@
     },
     {
       "kind": "InterfaceDeclaration",
-      "name": "SolavisAaaFaceMaterialSnapshot",
+      "name": "SolavisHeroEyeProfile",
       "path": "src/infrastructure/solavis-engine/face-aaa-materials.ts",
       "line": 30,
-      "endLine": 47,
+      "endLine": 36,
+      "text": "export interface SolavisHeroEyeProfile {\n  readonly irisHex: string;\n  readonly scleraHex: string;\n  readonly irisRadiusRatio: number;\n  readonly pupilRadiusRatio: number;\n  readonly lidAoStrength: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisAaaFaceMaterialSnapshot",
+      "path": "src/infrastructure/solavis-engine/face-aaa-materials.ts",
+      "line": 60,
+      "endLine": 77,
       "text": "export interface SolavisAaaFaceMaterialSnapshot {\n  material: THREE.MeshStandardMaterial;\n  colorHex: number | null;\n  normalMap: THREE.Texture | null;\n  normalScaleX: number;\n  normalScaleY: number;\n  roughnessMap: THREE.Texture | null;\n  aoMap: THREE.Texture | null;\n  aoMapIntensity: number;\n  roughness: number;\n  metalness: number;\n  envMapIntensity: number;\n  sheen: number;\n  sheenRoughness: number;\n  clearcoat: number;\n  clearcoatRoughness: number;\n  specularIntensity: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisAaaFaceMaps",
       "path": "src/infrastructure/solavis-engine/face-aaa-materials.ts",
-      "line": 49,
-      "endLine": 53,
+      "line": 79,
+      "endLine": 83,
       "text": "export interface SolavisAaaFaceMaps {\n  readonly normalMap?: THREE.Texture | null;\n  readonly roughnessMap?: THREE.Texture | null;\n  readonly detailStrength: number;\n}"
     },
     {

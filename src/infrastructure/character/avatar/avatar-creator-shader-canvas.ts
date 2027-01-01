@@ -571,10 +571,12 @@ export function drawEyeTexture(
   pupilType: AvatarCreatorStyleV1['eyes']['pupilType'],
   scleraHex: string,
   emissiveGlow: number,
+  eyeProfile?: { readonly irisRadiusRatio: number; readonly pupilRadiusRatio: number; readonly lidAoStrength: number } | null,
 ): void {
   const cx = centerU * EYE_SIZE;
   const cy = centerV * EYE_SIZE;
-  const irisR = EYE_SIZE * 0.171;
+  const irisR = EYE_SIZE * (eyeProfile ? eyeProfile.irisRadiusRatio : 0.171);
+  const pupilR = eyeProfile ? EYE_SIZE * eyeProfile.pupilRadiusRatio : irisR * 0.44;
   const irisRgb = hexToRgb(irisHex);
   const scleraRgb = hexToRgb(scleraHex);
   const scleraLum = (0.2126 * scleraRgb[0] + 0.7152 * scleraRgb[1] + 0.0722 * scleraRgb[2]) / 255;
@@ -759,23 +761,24 @@ export function drawEyeTexture(
     ctx.fill();
   } else {
     // Soft feathered pupil depth
-    const pGrad = ctx.createRadialGradient(cx, cy, irisR * 0.24, cx, cy, irisR * 0.44);
+    const pGrad = ctx.createRadialGradient(cx, cy, pupilR * 0.54, cx, cy, pupilR);
     pGrad.addColorStop(0, '#040508');
     pGrad.addColorStop(0.76, '#07090F');
     pGrad.addColorStop(1, 'rgba(7, 9, 15, 0)');
     ctx.fillStyle = pGrad;
     ctx.beginPath();
-    ctx.arc(cx, cy, irisR * 0.44, 0, Math.PI * 2);
+    ctx.arc(cx, cy, pupilR, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
 
   // Soft upper-eyelid AO across top iris third + wet lower tearline sheen (flipY=false).
   const lidTop = Math.max(0, cy - irisR * 1.65);
+  const lidPeak = eyeProfile ? Math.min(0.85, eyeProfile.lidAoStrength * 1.48) : 0.68;
   const lidGrad = ctx.createLinearGradient(0, lidTop, 0, cy + irisR * 0.14);
   lidGrad.addColorStop(0, 'rgba(8, 6, 10, 0)');
-  lidGrad.addColorStop(0.28, 'rgba(8, 6, 10, 0.68)');
-  lidGrad.addColorStop(0.62, 'rgba(10, 8, 12, 0.30)');
+  lidGrad.addColorStop(0.28, `rgba(8, 6, 10, ${lidPeak.toFixed(3)})`);
+  lidGrad.addColorStop(0.62, `rgba(10, 8, 12, ${(lidPeak * 0.46).toFixed(3)})`);
   lidGrad.addColorStop(1, 'rgba(10, 8, 12, 0)');
   ctx.fillStyle = lidGrad;
   ctx.fillRect(0, lidTop, EYE_SIZE, cy + irisR * 0.14 - lidTop);

@@ -323,9 +323,16 @@ const withoutHero = validateAvatarCreatorStyle({ heroFaceDetailStrength: 0.4 });
 assert.equal(withoutHero.heroFaceDetailStrength, undefined, 'drops detailStrength when no heroFacePresetId');
 
 // 5. AAA 2K PBR map URL validation + SolavisAaaFaceMaterialAdapter zero-drift cycling & restore
-const { SolavisAaaFaceMaterialAdapter, createSolavisAaaEyeCanvas } = solavis;
+const { SolavisAaaFaceMaterialAdapter, createSolavisAaaEyeCanvas, getSolavisHeroEyeProfile } = solavis;
 assert.equal(typeof createSolavisAaaEyeCanvas, 'function', 'Solavis barrel must export createSolavisAaaEyeCanvas');
 assert.equal(createSolavisAaaEyeCanvas('#5A3B26'), null, 'node environment without document returns null cleanly');
+const miraEye = getSolavisHeroEyeProfile('mira-kelisan');
+const orenEye = getSolavisHeroEyeProfile('oren-vandark');
+assert.equal(miraEye?.irisHex, '#5C3B22', 'Mira calibrated irisHex');
+assert.equal(miraEye?.irisRadiusRatio, 0.168, 'Mira calibrated irisRadiusRatio');
+assert.equal(orenEye?.irisHex, '#382216', 'Oren calibrated irisHex');
+assert.equal(orenEye?.irisRadiusRatio, 0.150, 'Oren calibrated irisRadiusRatio');
+assert.equal(getSolavisHeroEyeProfile('unknown'), null, 'unknown preset returns null eye profile');
 
 const validPbrRaw = {
   formatVersion: 2,
@@ -390,14 +397,14 @@ for (const slug of ['oren-vandark', 'mira-kelisan', 'brenna-steelsong', 'selino-
   assert.equal(lipsMat.normalMap, dummyN, '100% binds 2K normalMap to Lips');
   assert.equal(lipsMat.roughnessMap, dummyR, '100% binds 2K ORM to Lips');
   assert.ok(Math.abs(skinMat.normalScale.x - 1.0) < 1e-5, '100% skin normalScale=1');
-  assert.ok(Math.abs(lipsMat.normalScale.x - 0.85) < 1e-5, '100% lips normalScale=0.85');
+  assert.ok(Math.abs(lipsMat.normalScale.x - 0.48) < 1e-5, '100% lips normalScale=0.48');
   assert.equal(eyeMat.clearcoat, 1.0, '100% eye cornea clearcoat=1');
   assert.equal(teethMat.color.getHexString(), 'eae5dc', '100% bright ivory enamel Teeth');
   assert.equal(tongueMat.color.getHexString(), '9a5656', '100% natural muted Tongue');
 
   adapter.apply(sMesh, lMesh, [eMesh], { normalMap: dummyN, roughnessMap: dummyR, detailStrength: 0.5 }, tMesh, tgMesh);
   assert.ok(Math.abs(skinMat.normalScale.x - 0.5) < 1e-5, '50% skin normalScale=0.5');
-  assert.ok(Math.abs(lipsMat.normalScale.x - 0.425) < 1e-5, '50% lips normalScale=0.425');
+  assert.ok(Math.abs(lipsMat.normalScale.x - 0.24) < 1e-5, '50% lips normalScale=0.24');
 
   adapter.apply(sMesh, lMesh, [eMesh], { normalMap: dummyN, roughnessMap: dummyR, detailStrength: 0 }, tMesh, tgMesh);
   assert.equal(skinMat.normalMap, null, 'cycle back to 0% restores normalMap');

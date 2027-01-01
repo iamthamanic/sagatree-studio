@@ -358,32 +358,44 @@ def process_hero(hero_key: str, work_dir: Path, res: int = 2048) -> Dict:
         harm_w = (np.clip(1.0 - (skin_mask - 0.15) / 0.70, 0.0, 1.0) * 0.85 + 0.15)[:, :, None]
         s_f = np.clip(s_f * ((1.0 - harm_w) + gain[None, None, :] * harm_w), 0.0, 1.0)
 
-    # Paint smooth clean eyelid skin over movable upper/lower blink UVs using skin-only pixels
-    lid_sample = (
-        (upper_lid_sample_mask > 0.4)
-        & (s_hit > 0)
-        & (s_lab[:, :, 0] >= ref_lab[0] - 10.0)
-        & (delta_e < 16.0)
-    )
-    if int(lid_sample.sum()) >= 100:
-        lid_base_rgb = 0.50 * np.median(s_f[lid_sample], axis=0) + 0.50 * cheek_skin_rgb
+    # Pixel-accurate eye-slit inpainting ONLY (keeps 100% of lid fold, lash line, lid shadow & brows!)
+    s_raw_lum = 0.299 * s_f[:, :, 0] + 0.587 * s_f[:, :, 1] + 0.114 * s_f[:, :, 2]
+    eb_zone = (eyelid_blink_mask > 0.25) & (s_hit > 0)
+    d_ab_eb = np.linalg.norm(s_lab[:, :, 1:] - ref_lab[1:], axis=2)
+    l_r_eb = s_lab[:, :, 0] - ref_lab[0]
+    chroma_eb = np.sqrt(s_lab[:, :, 1] ** 2 + s_lab[:, :, 2] ** 2)
+    is_sclera_px = eb_zone & (l_r_eb > 4.0) & (chroma_eb < 18.0)
+    is_iris_blob_px = eb_zone & (l_r_eb < -18.0) & ((d_ab_eb > 5.0) | (l_r_eb < -30.0))
+    eyeball_px = (is_sclera_px | is_iris_blob_px).astype(np.uint8)
+    eyeball_dil = cv2.dilate(eyeball_px, np.ones((3, 3), np.uint8), iterations=1)
+    eb_inpaint_mask = ((eyeball_dil > 0) & (eyelid_blink_mask > 0.10) & (s_hit > 0)).astype(np.uint8)
+    if eb_inpaint_mask.any():
+        s_u8 = np.clip(s_f * 255.0 + 0.5, 0, 255).astype(np.uint8)
+        s_inp_u8 = cv2.inpaint(s_u8, eb_inpaint_mask, inpaintRadius=7, flags=cv2.INPAINT_TELEA)
+        eb_inpaint_w = cv2.GaussianBlur(eb_inpaint_mask.astype(np.float32), (0, 0), sigmaX=1.6, sigmaY=1.6)
+        eb_inpaint_w = np.clip(eb_inpaint_w, 0.0, 1.0)
+        s_f = s_f * (1.0 - eb_inpaint_w[:, :, None]) + (s_inp_u8.astype(np.float32) / 255.0) * eb_inpaint_w[:, :, None]
     else:
-        lid_base_rgb = cheek_skin_rgb.copy()
-    lid_base_rgb = lid_base_rgb * 0.94
-    cheek_lum = float(0.299 * cheek_skin_rgb[0] + 0.587 * cheek_skin_rgb[1] + 0.114 * cheek_skin_rgb[2])
-    base_lum = float(0.299 * lid_base_rgb[0] + 0.587 * lid_base_rgb[1] + 0.114 * lid_base_rgb[2])
-    if base_lum < 0.85 * cheek_lum:
-        lid_base_rgb = np.clip(lid_base_rgb * ((0.88 * cheek_lum) / max(1e-4, base_lum)), 0.0, 1.0)
-        base_lum = float(0.299 * lid_base_rgb[0] + 0.587 * lid_base_rgb[1] + 0.114 * lid_base_rgb[2])
-    s_soft_lid = cv2.GaussianBlur(s_f, (0, 0), sigmaX=18.0, sigmaY=18.0)
-    lid_clean = lid_base_rgb[None, None, :] * 0.85 + s_soft_lid * 0.15
-    lid_lum = 0.299 * lid_clean[:, :, 0] + 0.587 * lid_clean[:, :, 1] + 0.114 * lid_clean[:, :, 2]
-    lid_lo = max(0.08, base_lum * 0.82)
-    lid_hi = min(0.95, base_lum * 1.12)
-    lid_scale = np.clip(lid_lum, lid_lo, lid_hi) / np.maximum(1e-4, lid_lum)
-    lid_clean = np.clip(lid_clean * lid_scale[:, :, None], 0.0, 1.0)
-    eb_w = eyelid_blink_mask[:, :, None]
-    s_f = s_f * (1.0 - eb_w) + lid_clean * eb_w
+        eb_inpaint_w = np.zeros_like(eyelid_blink_mask)
+    # Record crease/brow ring contrast retention (strictly outside inpainted eyeball pixels)
+    crease_ring = (
+        (cv2.dilate((eyelid_blink_mask > 0.10).astype(np.uint8), np.ones((29, 29), np.uint8)) > 0)
+        & (eb_inpaint_mask == 0)
+        & (s_hit > 0)
+    )
+    if int(crease_ring.sum()) >= 50:
+        raw_p = np.percentile(s_raw_lum[crease_ring], [10, 90])
+        s_cur_lum = 0.299 * s_f[:, :, 0] + 0.587 * s_f[:, :, 1] + 0.114 * s_f[:, :, 2]
+        fin_p = np.percentile(s_cur_lum[crease_ring], [10, 90])
+        raw_contrast = max(1e-4, float(raw_p[1] - raw_p[0]))
+        fin_contrast = float(fin_p[1] - fin_p[0])
+        crease_retention_pct = round((fin_contrast / raw_contrast) * 100.0, 2)
+    else:
+        crease_retention_pct = 100.0
+    if crease_retention_pct < 80.0:
+        raise RuntimeError(f"{slug}: eyelid crease/brow contrast retention dropped to {crease_retention_pct}% (< 80%)")
+    eb_w = eb_inpaint_w[:, :, None]
+    lid_base_rgb = cheek_skin_rgb.copy()
 
     s_alpha = np.clip(skin_mask * s_hit.astype(np.float32) * hair_keep, 0.0, 1.0)
     # Full smooth lower-neck fade so ZERO dark bust-cut / jawline band can show in 45° 3/4!
@@ -392,10 +404,10 @@ def process_hero(hero_key: str, work_dir: Path, res: int = 2048) -> Dict:
     s_ao_f = np.where(skin_ao[:, :, 3] > 24, np.clip((skin_ao[:, :, 0].astype(np.float32) / 255.0) * 0.72 + 0.28, 0.38, 1.0), 1.0)
     s_ao_f = s_ao_f * (1.0 - lower_neck_mask) + 1.0 * lower_neck_mask
     s_ao_f = s_ao_f * (1.0 - ear_mask) + np.maximum(s_ao_f, 0.78) * ear_mask
-    s_ao_f = s_ao_f * (1.0 - eyelid_blink_mask) + np.maximum(s_ao_f, 0.86) * eyelid_blink_mask
+    s_ao_f = s_ao_f * (1.0 - eb_inpaint_w) + np.maximum(s_ao_f, 0.84) * eb_inpaint_w
     s_ao_f = s_ao_f * (1.0 - 0.55 * lips_mask) + np.maximum(s_ao_f, 0.72) * (0.55 * lips_mask)
     s_rgh_f = np.clip(0.38 + 0.30 * np.clip(((skin_rgh[:, :, 1].astype(np.float32) / 255.0) - 0.25) / 0.55, 0.0, 1.0), 0.38, 0.68)
-    s_rgh_f = s_rgh_f * (1.0 - eyelid_blink_mask) + 0.48 * eyelid_blink_mask
+    s_rgh_f = s_rgh_f * (1.0 - eb_inpaint_w) + 0.48 * eb_inpaint_w
     s_rgh_f = s_rgh_f * (1.0 - 0.50 * lips_mask) + np.clip(s_rgh_f, 0.48, 0.58) * (0.50 * lips_mask)
 
     # --- Composite from continuous joined Skin+Lips bake (ZERO dark mouth ring!) ---
@@ -428,11 +440,11 @@ def process_hero(hero_key: str, work_dir: Path, res: int = 2048) -> Dict:
     final_alpha = np.clip(np.maximum(s_alpha, lips_mask), 0.0, 1.0)
     final_alpha = np.where((skin_mask > 0.65) & (hair_zone_mask < 0.08) & (lower_neck_mask < 0.15) & (s_hit > 0), np.maximum(final_alpha, skin_mask), final_alpha)
     nrm_src = s_nrm_c
-    # Soften extreme normal spikes inside lips, ears, movable eyelids & smile corners
+    # Soften extreme normal spikes inside lips, ears, inpainted eye-slit pixels ONLY & smile corners
     neutral = np.array([128.0, 128.0, 255.0], dtype=np.float32)[None, None, :]
     nrm_src = nrm_src * (1.0 - 0.78 * lm_w) + neutral * (0.78 * lm_w)
     nrm_src = nrm_src * (1.0 - 0.55 * ear_mask[:, :, None]) + neutral * (0.55 * ear_mask[:, :, None])
-    nrm_src = nrm_src * (1.0 - 0.82 * eb_w) + neutral * (0.82 * eb_w)
+    nrm_src = nrm_src * (1.0 - 0.60 * eb_w) + neutral * (0.60 * eb_w)
     nrm_src = nrm_src * (1.0 - 0.55 * mouth_corner_mask[:, :, None]) + neutral * (0.55 * mouth_corner_mask[:, :, None])
     # Flatten normals cleanly at lower neck cut (ZERO dark collar line!)
     nrm_src = nrm_src * (1.0 - lower_neck_mask[:, :, None]) + neutral * lower_neck_mask[:, :, None]
@@ -486,6 +498,8 @@ def process_hero(hero_key: str, work_dir: Path, res: int = 2048) -> Dict:
         "roughMean": round(float(rgh_out[active_n].mean()), 3) if active_n.any() else 0.58,
         "aoMean": round(float(ao_out[active_n].mean()), 3) if active_n.any() else 1.0,
         "lidBaseRgb": [round(float(x), 3) for x in lid_base_rgb],
+        "eyeballInpaintPx": int(eb_inpaint_mask.sum()),
+        "eyelidCreaseContrastRetentionPct": crease_retention_pct,
         "darkPxLt018": dark_px,
     }
     print(json.dumps(stats))

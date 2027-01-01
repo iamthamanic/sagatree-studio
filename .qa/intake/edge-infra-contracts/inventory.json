@@ -30354,7 +30354,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
-            "sha256": "5d9435702177dc2a8f8cacef430c87ea23d956cc396238a736ad75d8ad3ce917"
+            "sha256": "170c807e2be73c6f771816537ea21747f8a5f8837533e32f5bd94dcb494fb3e8"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-decals.ts",
@@ -30382,7 +30382,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-            "sha256": "a49b06b3a0214be8393b613458761d315a217fe463f796302cccb4011c2d0c18"
+            "sha256": "69b90f2850d5e5eb3518adecc50a9060c7f2a6b4e947e5a682300994fe231ad4"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-sss.ts",
@@ -30890,7 +30890,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/face-aaa-materials.ts",
-            "sha256": "519a89c1a39cf774763e9d9c225fc87a66ec6727ff210e467b53ebb1e1f426ea"
+            "sha256": "552471ef636b1f3adfb32f41abe53208808b1c7900f4e4f72e38f74b0aa9a139"
           },
           {
             "path": "src/infrastructure/solavis-engine/hair-material.ts",
@@ -30918,7 +30918,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "3937f7b777d2b2ed7c06e30a9844656c13f6375288b24147067ca2a92878349c"
+            "sha256": "97bf7a64652edde9f743788036e5085e2c3d56483907fd4656b40ae28eb3b207"
           },
           {
             "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
@@ -31050,7 +31050,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "84985ce16184775ad87931c7ffb218f547d0f0cbc23e8bedcf62360b9536ce7c",
+      "sourceContractSha256": "9d058242c558cf828a3a25a8415e27015f1e934926c8ca54a87d89b7604164d4",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -31681,7 +31681,7 @@
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
           "line": 566,
-          "endLine": 793,
+          "endLine": 796,
           "name": "drawEyeTexture"
         },
         {
@@ -32130,74 +32130,74 @@
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 106,
-          "endLine": 106,
+          "line": 107,
+          "endLine": 107,
           "name": "setOnAsyncTextureReady"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 151,
-          "endLine": 155,
+          "line": 152,
+          "endLine": 156,
           "name": "setHairLook"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 157,
-          "endLine": 196,
+          "line": 158,
+          "endLine": 197,
           "name": "registerAdditionalMaterials"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 199,
-          "endLine": 218,
+          "line": 200,
+          "endLine": 219,
           "name": "unregisterAdditionalRoot"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 267,
-          "endLine": 348,
+          "line": 268,
+          "endLine": 349,
           "name": "bind"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 275,
-          "endLine": 279,
+          "line": 276,
+          "endLine": 280,
           "name": "registerBaseline"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 427,
-          "endLine": 644,
+          "line": 428,
+          "endLine": 647,
           "name": "applyStyle"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 647,
-          "endLine": 651,
+          "line": 650,
+          "endLine": 654,
           "name": "invalidateHairDirtyKeys"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 654,
-          "endLine": 661,
+          "line": 657,
+          "endLine": 664,
           "name": "invalidateDirtyKeys"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 664,
-          "endLine": 672,
+          "line": 667,
+          "endLine": 675,
           "name": "getDebugRedrawCounts"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 720,
-          "endLine": 765,
+          "line": 723,
+          "endLine": 768,
           "name": "unbind"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 774,
-          "endLine": 784,
+          "line": 777,
+          "endLine": 787,
           "name": "dispose"
         },
         {
@@ -42090,7 +42090,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/face-aaa-materials.ts",
-            "sha256": "519a89c1a39cf774763e9d9c225fc87a66ec6727ff210e467b53ebb1e1f426ea"
+            "sha256": "552471ef636b1f3adfb32f41abe53208808b1c7900f4e4f72e38f74b0aa9a139"
           },
           {
             "path": "src/infrastructure/solavis-engine/hair-material.ts",
@@ -42118,7 +42118,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "3937f7b777d2b2ed7c06e30a9844656c13f6375288b24147067ca2a92878349c"
+            "sha256": "97bf7a64652edde9f743788036e5085e2c3d56483907fd4656b40ae28eb3b207"
           },
           {
             "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
@@ -42594,7 +42594,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "5511f9f5820c10446302afa29f6c939168fdca9e5f6f5268733bb2e6ae66218b",
+      "sourceContractSha256": "d575e05133b1832dddd28aa0b25a447a6f525f2b01ea243851a926744d888d66",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

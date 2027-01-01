@@ -474,52 +474,110 @@ def run_stage3_nricp(
         src_lm_idx.append(vi)
         dst_lm_pos.append(ref_lm_aligned.pts_3d[li].astype(np.float64))
 
-    # Explicit left & right ear silhouette anchors for wide-flared elf/orc ears (e.g. Mira!)
-    if not coarse_macro_mode:
-        ref_v = np.asarray(ref_skin_mesh.vertices, dtype=np.float32)
-        for sign_x in (1.0, -1.0):
-            r_ear = ref_v[
-                (ref_v[:, 0] * sign_x >= 0.068)
-                & (ref_v[:, 1] >= eye_y - 0.045)
-                & (ref_v[:, 1] <= eye_y + 0.068)
-                & (ref_v[:, 2] >= eye_z - 0.145)
-                & (ref_v[:, 2] <= eye_z - 0.020)
-            ]
-            m_ear_idx = np.where(
-                (sub_verts[:, 0] * sign_x >= 0.064)
-                & (sub_verts[:, 1] >= eye_y - 0.045)
-                & (sub_verts[:, 1] <= eye_y + 0.068)
-                & (sub_verts[:, 2] >= eye_z - 0.145)
-                & (sub_verts[:, 2] <= eye_z - 0.020)
-            )[0]
-            if len(r_ear) >= 20 and len(m_ear_idx) >= 20:
-                r_max_x = float((r_ear[:, 0] * sign_x).max())
-                m_max_x = float((sub_verts[m_ear_idx, 0] * sign_x).max())
-                # Activate full ear silhouette warp whenever bust ear extends noticeably outward (> 6 mm past Master)
-                if r_max_x - m_max_x > 0.006:
-                    r_tip = r_ear[np.argmax(r_ear[:, 0] * sign_x)]
-                    m_tip_i = int(m_ear_idx[np.argmax(sub_verts[m_ear_idx, 0] * sign_x)])
-                    if m_tip_i not in seen_src:
-                        seen_src.add(m_tip_i)
-                        src_lm_idx.append(m_tip_i)
-                        dst_lm_pos.append(r_tip.astype(np.float64))
-                    # Upper helix midpoint & lower lobe
-                    for band_fn in (
-                        lambda pts: np.argmax(pts[:, 1] + 0.35 * pts[:, 0] * sign_x),
-                        lambda pts: np.argmin(pts[:, 1]),
-                    ):
-                        r_p = r_ear[int(band_fn(r_ear))]
-                        m_p_i = int(m_ear_idx[int(band_fn(sub_verts[m_ear_idx]))])
-                        if m_p_i not in seen_src and float(np.linalg.norm(r_p - sub_verts[m_p_i])) <= 0.055:
-                            seen_src.add(m_p_i)
-                            src_lm_idx.append(m_p_i)
-                            dst_lm_pos.append(r_p.astype(np.float64))
-
     # Weld UV-seam duplicates for NRICP so Face/Ear/Crown/Neck islands deform watertightly (ZERO seam cracks!)
     sub_verts_w, weld_inv = _weld_vertices(sub_verts, tol=1e-4)
     sub_faces_w = weld_inv[sub_mesh.faces]
     non_deg_w = (sub_faces_w[:, 0] != sub_faces_w[:, 1]) & (sub_faces_w[:, 1] != sub_faces_w[:, 2]) & (sub_faces_w[:, 2] != sub_faces_w[:, 0])
-    sub_mesh_w = trimesh.Trimesh(vertices=sub_verts_w, faces=sub_faces_w[non_deg_w], process=False)
+    sub_verts_w_pre = sub_verts_w.copy()
+
+    def _smooth01(x: np.ndarray) -> np.ndarray:
+        xc = np.clip(x, 0.0, 1.0)
+        return (xc * xc * (3.0 - 2.0 * xc)).astype(np.float32)
+
+    # Single hair-safe conformal 3D ear-swing pre-warp + axial silhouette anchors (NEVER grab temple/hair!)
+    if not coarse_macro_mode:
+        ref_v_pre = np.asarray(ref_skin_mesh.vertices, dtype=np.float32)
+        for sign_x in (1.0, -1.0):
+            # Restrict target ear strictly outside temple (|x|>=0.078) & below scalp/hair (y<=eye_y+0.032)
+            r_ear_p = ref_v_pre[
+                (ref_v_pre[:, 0] * sign_x >= 0.078)
+                & (ref_v_pre[:, 1] >= eye_y - 0.042)
+                & (ref_v_pre[:, 1] <= eye_y + 0.032)
+                & (ref_v_pre[:, 2] >= eye_z - 0.145)
+                & (ref_v_pre[:, 2] <= eye_z - 0.025)
+            ]
+            m_ear_w_mask = (
+                (sub_verts_w[:, 0] * sign_x >= 0.068)
+                & (sub_verts_w[:, 1] >= eye_y - 0.042)
+                & (sub_verts_w[:, 1] <= eye_y + 0.062)
+                & (sub_verts_w[:, 2] >= eye_z - 0.145)
+                & (sub_verts_w[:, 2] <= eye_z - 0.020)
+            )
+            m_ear_w_idx = np.where(m_ear_w_mask)[0]
+            if len(r_ear_p) < 20 or len(m_ear_w_idx) < 20:
+                continue
+            r_max_x = float((r_ear_p[:, 0] * sign_x).max())
+            m_max_x = float((sub_verts_w[m_ear_w_idx, 0] * sign_x).max())
+            if r_max_x - m_max_x <= 0.008:
+                continue
+            # Conformal 3D similarity map rotating Master's true vertical apex -> Bust's outward/back apex
+            p0 = np.array([sign_x * 0.068, eye_y - 0.010, eye_z - 0.066], dtype=np.float32)
+            m_apex_loc = int(
+                np.argmax(
+                    (sub_verts_w[m_ear_w_idx, 1] - p0[1])
+                    + 0.65 * (sub_verts_w[m_ear_w_idx, 0] * sign_x - 0.068)
+                )
+            )
+            m_apex = sub_verts_w[m_ear_w_idx[m_apex_loc]]
+            r_apex = r_ear_p[int(np.argmax(r_ear_p[:, 0] * sign_x))]
+            v_m = (m_apex - p0).astype(np.float64)
+            v_r = (r_apex - p0).astype(np.float64)
+            len_m = float(np.linalg.norm(v_m))
+            len_r = float(np.linalg.norm(v_r))
+            if len_m < 1e-4 or len_r < 1e-4:
+                continue
+            u_m = v_m / len_m
+            u_r = v_r / len_r
+            s_iso = float(np.clip(len_r / len_m, 0.65, 1.35))
+            axis = np.cross(u_m, u_r)
+            sin_a = float(np.linalg.norm(axis))
+            cos_a = float(np.clip(np.dot(u_m, u_r), -1.0, 1.0))
+            if sin_a > 1e-5:
+                k_vec = axis / sin_a
+                K = np.array([
+                    [0.0, -k_vec[2], k_vec[1]],
+                    [k_vec[2], 0.0, -k_vec[0]],
+                    [-k_vec[1], k_vec[0], 0.0],
+                ], dtype=np.float64)
+                R_sim = np.eye(3, dtype=np.float64) + sin_a * K + (1.0 - cos_a) * (K @ K)
+            else:
+                R_sim = np.eye(3, dtype=np.float64)
+            g_y = _smooth01((sub_verts_w[:, 1] - (eye_y - 0.048)) / 0.014) * _smooth01(((eye_y + 0.068) - sub_verts_w[:, 1]) / 0.014)
+            g_z = _smooth01((sub_verts_w[:, 2] - (eye_z - 0.155)) / 0.016) * _smooth01(((eye_z - 0.018) - sub_verts_w[:, 2]) / 0.014)
+            w_ear = _smooth01((sub_verts_w[:, 0] * sign_x - 0.064) / 0.012) * g_y * g_z
+            q_rot = p0[None, :] + (s_iso * ((sub_verts_w.astype(np.float64) - p0[None, :]) @ R_sim.T)).astype(np.float32)
+            sub_verts_w_pre = sub_verts_w_pre * (1.0 - w_ear[:, None]) + q_rot * w_ear[:, None]
+            # Anchor rotated Master apex -> r_apex + 4 outer-edge points along target axis u_r
+            m_ear_sub_idx = np.where(
+                (sub_verts[:, 0] * sign_x >= 0.068)
+                & (sub_verts[:, 1] >= eye_y - 0.042)
+                & (sub_verts[:, 1] <= eye_y + 0.062)
+                & (sub_verts[:, 2] >= eye_z - 0.145)
+                & (sub_verts[:, 2] <= eye_z - 0.020)
+            )[0]
+            if len(m_ear_sub_idx) >= 20:
+                m_pts_pre = sub_verts_w_pre[weld_inv[m_ear_sub_idx]]
+                m_pts_orig = sub_verts_w[weld_inv[m_ear_sub_idx]]
+                mi_apex = int(m_ear_sub_idx[int(np.argmin(np.linalg.norm(m_pts_orig - m_apex[None, :], axis=1)))])
+                if mi_apex not in seen_src:
+                    seen_src.add(mi_apex)
+                    src_lm_idx.append(mi_apex)
+                    dst_lm_pos.append(r_apex.astype(np.float64))
+                r_proj = (r_ear_p - p0[None, :]) @ u_r.astype(np.float32)
+                m_proj = (m_pts_pre - p0[None, :]) @ u_r.astype(np.float32)
+                for frac in (0.25, 0.45, 0.65, 0.85):
+                    target_d = frac * len_r
+                    r_band = r_ear_p[np.abs(r_proj - target_d) <= 0.006]
+                    m_band_loc = np.where(np.abs(m_proj - target_d) <= 0.006)[0]
+                    if len(r_band) >= 4 and len(m_band_loc) >= 1:
+                        rp = r_band[np.argmax(r_band[:, 0] * sign_x)]
+                        mi = int(m_ear_sub_idx[m_band_loc[np.argmax(m_pts_pre[m_band_loc, 0] * sign_x)]])
+                        if mi not in seen_src and float(np.linalg.norm(rp - sub_verts_w_pre[weld_inv[mi]])) <= 0.045:
+                            seen_src.add(mi)
+                            src_lm_idx.append(mi)
+                            dst_lm_pos.append(rp.astype(np.float64))
+
+    sub_mesh_w = trimesh.Trimesh(vertices=sub_verts_w_pre, faces=sub_faces_w[non_deg_w], process=False)
 
     src_w_idx: List[int] = []
     dst_w_pos: List[np.ndarray] = []
@@ -549,7 +607,7 @@ def run_stage3_nricp(
             [0.6, 0.4, 0.16, 6],
             [0.18, 0.15, 0.12, 6],
         ]
-        dist_thresh = 0.028
+        dist_thresh = 0.032
     v_fit_w = trimesh.registration.nricp_amberg(
         source_mesh=sub_mesh_w,
         target_geometry=ref_skin_mesh,
@@ -566,19 +624,19 @@ def run_stage3_nricp(
     )
     v_fit_w = np.asarray(v_fit_w, dtype=np.float32)
 
-    # Normal-checked closest-point refinement on the watertight welded mesh
+    # Normal-checked closest-point refinement on the watertight welded mesh (smooth C1 jaw/ear ramp!)
     if not coarse_macro_mode:
         ref_fn = np.asarray(ref_skin_mesh.face_normals, dtype=np.float32)
+        w_sy = _smooth01((sub_verts_w[:, 1] - (head_bone[1] - 0.070)) / 0.032)
+        w_sz = _smooth01((sub_verts_w[:, 2] - (eye_z - 0.125)) / 0.038)
+        w_is_ear = _smooth01((np.abs(sub_verts_w[:, 0]) - 0.058) / 0.010)
+        in_ear_back = (np.abs(sub_verts_w[:, 0]) > 0.064) & (sub_verts_w[:, 2] < eye_z - 0.042)
+        snap_w_all = np.maximum(w_sy * w_sz, w_is_ear)
+        snap_w_all = np.where(in_ear_back, 0.0, snap_w_all).astype(np.float32)
+        si = np.where(snap_w_all > 0.02)[0]
         for _pass_i in range(3):
             fit_m = trimesh.Trimesh(vertices=v_fit_w, faces=sub_mesh_w.faces, process=False)
             fit_vn = np.asarray(fit_m.vertex_normals, dtype=np.float32)
-            in_ear_back = (np.abs(sub_verts_w[:, 0]) > 0.064) & (sub_verts_w[:, 2] < eye_z - 0.042)
-            snap_mask = (
-                (sub_verts_w[:, 1] >= head_bone[1] - 0.055)
-                & (sub_verts_w[:, 2] >= eye_z - 0.105)
-                & (~in_ear_back)
-            )
-            si = np.where(snap_mask)[0]
             cp, dists, tids = trimesh.proximity.closest_point(ref_skin_mesh, v_fit_w[si])
             dot_n = np.sum(fit_vn[si] * ref_fn[tids], axis=1)
             good = (dists <= 0.009) & (dot_n >= 0.55)
@@ -586,24 +644,28 @@ def run_stage3_nricp(
             e_dx = np.abs(np.abs(pts_g[:, 0]) - 0.030)
             e_dy = np.abs(pts_g[:, 1] - eye_y)
             in_eyelid_rim = (e_dx < 0.017) & (e_dy < 0.009) & (pts_g[:, 2] > eye_z - 0.004)
-            blend = np.where(in_eyelid_rim, 0.0, 0.80)[:, None].astype(np.float32)
+            blend = (np.where(in_eyelid_rim, 0.0, 0.80) * snap_w_all[si[good]])[:, None].astype(np.float32)
             v_fit_w[si[good]] = v_fit_w[si[good]] * (1.0 - blend) + cp[good].astype(np.float32) * blend
 
     # Scatter welded deformation identically back to every split UV-seam vertex
     v_fit_sub = v_fit_w[weld_inv]
     raw_delta_sub = v_fit_sub - sub_verts
 
-    # Full-head smooth plateau: entire face, forehead, temples, cheeks, jaw angles, chin & ears = 1.0,
-    # tapering smoothly to 0.0 ONLY at the lower neck seam and far back of cranium (NEVER fade ears!).
+    # Full-head smooth plateau: face, forehead, temples, cheeks, jaw angles, chin & ears = 1.0,
+    # tapering smoothly to 0.0 at lower neck seam, back cranium & hair-covered top scalp (no flat mesa!).
     is_ear_zone = (
-        (np.abs(sub_verts[:, 0]) > 0.060)
+        (np.abs(sub_verts[:, 0]) > 0.068)
         & (sub_verts[:, 1] >= eye_y - 0.045)
-        & (sub_verts[:, 1] <= eye_y + 0.068)
+        & (
+            (sub_verts[:, 1] <= eye_y + 0.048)
+            | ((np.abs(sub_verts[:, 0]) > 0.074) & (sub_verts[:, 1] <= eye_y + 0.064))
+        )
+        & (sub_verts[:, 2] >= eye_z - 0.145)
     )
-    wlo = np.clip((sub_verts[:, 1] - (head_bone[1] - 0.078)) / 0.036, 0.0, 1.0)
-    wback = np.clip((sub_verts[:, 2] - (eye_z - 0.155)) / 0.040, 0.0, 1.0)
-    border_w = (wlo * wback).astype(np.float32)
-    border_w = border_w * border_w * (3.0 - 2.0 * border_w)  # smoothstep
+    wlo = _smooth01((sub_verts[:, 1] - (head_bone[1] - 0.078)) / 0.036)
+    wtop = _smooth01(((eye_y + 0.088) - sub_verts[:, 1]) / 0.028)
+    wback = _smooth01((sub_verts[:, 2] - (eye_z - 0.120)) / 0.034)
+    border_w = (wlo * wtop * wback).astype(np.float32)
     border_w = np.where(is_ear_zone, 1.0, border_w).astype(np.float32)
 
     delta_sub = raw_delta_sub * border_w[:, None]
@@ -644,7 +706,7 @@ def run_stage3_nricp(
                     if cand_pos[ui, 1] < min_sep:
                         delta_sub[ui, 1] += (min_sep - cand_pos[ui, 1])
     # Allow extended residual cap ONLY on ear vertices (|x| > 0.064) for wide-flared elf ears
-    per_vert_cap = np.where((np.abs(sub_verts[:, 0]) > 0.064) & (not coarse_macro_mode), 0.058, cap)[:, None].astype(np.float32)
+    per_vert_cap = np.where((np.abs(sub_verts[:, 0]) > 0.064) & (not coarse_macro_mode), 0.062, cap)[:, None].astype(np.float32)
     mags = np.linalg.norm(delta_sub, axis=1, keepdims=True)
     delta_sub = np.where(mags > per_vert_cap, delta_sub * (per_vert_cap / np.maximum(1e-8, mags)), delta_sub)
 
@@ -687,18 +749,21 @@ def run_stage3_nricp(
                 if nbs:
                     nxt[lv] = 0.50 * delta_sub[lv] + 0.50 * delta_sub[nbs].mean(axis=0)
             delta_sub = nxt
+        ear_max_x_m = max(0.075, float(np.abs(sub_verts[:, 0]).max()))
+        ear_t_norm = np.clip((np.abs(sub_verts[:, 0]) - 0.064) / max(0.010, ear_max_x_m - 0.064), 0.0, 1.0)
         ear_smooth_mask = (
             (np.abs(sub_verts[:, 0]) > 0.064)
+            & (ear_t_norm < 0.85)
             & (sub_verts[:, 1] >= eye_y - 0.045)
             & (sub_verts[:, 1] <= eye_y + 0.068)
         )
         ear_s_idx = np.where(ear_smooth_mask)[0]
-        for _ in range(5):
+        for _ in range(3):
             nxt = delta_sub.copy()
             for lv in ear_s_idx.tolist():
                 nbs = adj[lv]
                 if nbs:
-                    nxt[lv] = 0.60 * delta_sub[lv] + 0.40 * delta_sub[nbs].mean(axis=0)
+                    nxt[lv] = 0.70 * delta_sub[lv] + 0.30 * delta_sub[nbs].mean(axis=0)
             delta_sub = nxt
         lo_lip_cap = (
             (np.abs(sub_verts[:, 0]) <= 0.036)
@@ -937,26 +1002,51 @@ def transfer_companion_deltas(
     companion: Dict[str, List[float]] = {}
     eye_offsets: Dict[str, List[float]] = {}
 
-    # Lips: split upper/lower lip k-NN to prevent cross-lip bleed while copying exact shared seam verts
+    # Lips: continuous smooth k-NN (zero lip_mid_y cliff!) + interior Laplacian smooth + flip relaxation
     if "lips" in master.primitives:
-        lp = eval_primitive_positions(master.primitives["lips"], w_star)
-        lip_mid_y = float(np.median(lp[:, 1]))
-        ld = np.zeros_like(lp, dtype=np.float32)
-        up_skin = np.where(v_slider[:, 1] >= lip_mid_y - 0.002)[0]
-        lo_skin = np.where(v_slider[:, 1] <= lip_mid_y + 0.002)[0]
-        for l_sel, s_pool in ((lp[:, 1] >= lip_mid_y, up_skin), (lp[:, 1] < lip_mid_y, lo_skin)):
-            if not np.any(l_sel) or len(s_pool) < 4:
-                continue
-            kd_sub_s = cKDTree(v_slider[s_pool])
-            dists, loc_i = kd_sub_s.query(lp[l_sel], k=4)
-            w = np.exp(-(dists ** 2) / max(1e-8, 2.0 * 0.008 * 0.008))
-            w /= np.maximum(1e-8, w.sum(axis=1, keepdims=True))
-            g_i = s_pool[loc_i]
-            tr = (skin_residual[g_i] * w[:, :, None]).sum(axis=1)
-            shared = dists[:, 0] <= 0.00015
-            if shared.any():
-                tr[shared] = skin_residual[g_i[shared, 0]]
-            ld[l_sel] = tr.astype(np.float32)
+        lips_prim = master.primitives["lips"]
+        lp = eval_primitive_positions(lips_prim, w_star)
+        dists, idxs = kd_skin.query(lp, k=8)
+        w = np.exp(-(dists ** 2) / max(1e-8, 2.0 * 0.014 * 0.014))
+        w /= np.maximum(1e-8, w.sum(axis=1, keepdims=True))
+        ld = (skin_residual[idxs] * w[:, :, None]).sum(axis=1).astype(np.float32)
+        shared = dists[:, 0] <= 0.00015
+        if shared.any():
+            ld[shared] = skin_residual[idxs[shared, 0]]
+        lip_adj: List[List[int]] = [[] for _ in range(len(lp))]
+        for a, b, c in lips_prim.tris:
+            ai, bi, ci = int(a), int(b), int(c)
+            lip_adj[ai].extend([bi, ci])
+            lip_adj[bi].extend([ai, ci])
+            lip_adj[ci].extend([ai, bi])
+        interior_idx = np.where(~shared)[0].tolist()
+        for _ in range(6):
+            nxt = ld.copy()
+            for vi in interior_idx:
+                nbs = lip_adj[vi]
+                if nbs:
+                    nxt[vi] = 0.55 * ld[vi] + 0.45 * ld[nbs].mean(axis=0)
+            ld = nxt
+        lip_flips, lip_flip_tris = count_flipped_triangles(lp, lp + ld, lips_prim.tris)
+        for _ in range(24):
+            if lip_flips == 0:
+                break
+            bad_v = set()
+            for ti in lip_flip_tris.tolist():
+                for gv in lips_prim.tris[ti].tolist():
+                    bad_v.add(gv)
+                    bad_v.update(lip_adj[gv])
+            nxt = ld.copy()
+            for vi in bad_v:
+                if shared[vi]:
+                    continue
+                nbs = lip_adj[vi]
+                if nbs:
+                    nxt[vi] = 0.35 * ld[vi] + 0.65 * ld[nbs].mean(axis=0)
+            ld = nxt
+            lip_flips, lip_flip_tris = count_flipped_triangles(lp, lp + ld, lips_prim.tris)
+        if lip_flips != 0:
+            raise RuntimeError(f"Lips flip relaxation failed: {lip_flips} flipped triangles remain")
         companion["lips"] = sparse_delta_tuples(ld, eps_m=0.00004)
 
     # Eyelashes: tight k-NN from eyelid skin vertices so blink/close stays exact

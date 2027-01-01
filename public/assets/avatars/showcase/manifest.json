@@ -29,7 +29,7 @@
       "variant": "feminine",
       "label": "Kurzhaar (Mira)",
       "path": "/assets/avatars/showcase/traits/hair/mira-hair/feminine.glb",
-      "bytes": 2348632,
+      "bytes": 2271300,
       "verts": 16722,
       "shapeKeys": 22,
       "hideRegions": [],
@@ -50,7 +50,7 @@
       "variant": "masculine",
       "label": "Fauxhawk (Oren)",
       "path": "/assets/avatars/showcase/traits/hair/oren-hair/masculine.glb",
-      "bytes": 2168256,
+      "bytes": 2120200,
       "verts": 16815,
       "shapeKeys": 21,
       "hideRegions": [],
@@ -523,6 +523,6 @@
   ],
   "license": "Meshy-Generated-Commercial",
   "count": 23,
-  "totalBytes": 78727428,
+  "totalBytes": 78602040,
   "compression": "EXT_meshopt_compression"
 }
