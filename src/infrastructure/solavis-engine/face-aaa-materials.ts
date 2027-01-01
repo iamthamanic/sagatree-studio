@@ -39,9 +39,9 @@ const HERO_EYE_PROFILES: Readonly<Record<string, SolavisHeroEyeProfile>> = {
   'mira-kelisan': {
     irisHex: '#5C3B22',
     scleraHex: '#EFECE6',
-    irisRadiusRatio: 0.168,
-    pupilRadiusRatio: 0.068,
-    lidAoStrength: 0.42,
+    irisRadiusRatio: 0.184,
+    pupilRadiusRatio: 0.074,
+    lidAoStrength: 0.48,
   },
   'oren-vandark': {
     irisHex: '#382216',

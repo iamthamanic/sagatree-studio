@@ -26,7 +26,9 @@ import {
 import { applyHairBuckets, restoreSculptedHairRoot, upgradeSculptedHairRoot, type SolavisHairSwapEntry } from './avatar-creator-shader-hair';
 import { AvatarMuscleReliefCache, resolveMuscleRegionIntensities, type MasterVariantId, type MuscleRegionIntensities, type MuscleSliderWeights } from './avatar-creator-shader-muscle';
 import { AvatarBodyTattooCache, isBodyTattooLayer } from './avatar-creator-shader-body-tattoos';
-import { AvatarHeroFaceRuntime, applyHeroFaceLipMaterials, drawHeroFaceLipCanvas } from './avatar-creator-shader-hero-face';
+import { AvatarHeroFaceRuntime, applyHeroFaceLipMaterials } from './avatar-creator-shader-hero-face';
+import { projectFaceLayers } from './avatar-creator-face-projection';
+import { composeHeroSurface, genericShadingWeight } from './avatar-creator-hero-surface';
 import { getSolavisHeroEyeProfile } from '../../solavis-engine';
 import { buildUndercutStubbleMask, compositeUndercutStubble, isUndercutHairTraitId } from './avatar-creator-shader-stubble';
 import type { AvatarLightingModeId } from '../../../domains/character/avatar';
@@ -77,6 +79,7 @@ export class AvatarCreatorShaderRuntime {
 
   private uvLut: Int32Array | null = null; private uvFeather: Uint8Array | null = null; private coveredTexels: Int32Array | null = null;
   private stubbleMask: { texels: Int32Array; alpha: Uint8Array } | null = null;
+  private heroSurfaceContext: CanvasRenderingContext2D | null = null;
   private skinEmissiveImageData: ImageData | null = null;
 
   private skinAlbedoCanvas: HTMLCanvasElement | null = null;
@@ -453,11 +456,11 @@ export class AvatarCreatorShaderRuntime {
     const bodyTattooLayers = style.skinLayers.filter((l) => l.enabled && isBodyTattooLayer(l));
     if (this.skinMaterials.length > 0 && bodyTattooLayers.length > 0) this.bodyTattoos.ensureLoaded(() => { if (!this.disposed) { this.lastSkinKey = ''; this.onAsyncTextureReady?.(); } });
     const bodyTattoosReady = bodyTattooLayers.length > 0 && this.bodyTattoos.hasReadyMask();
-    const heroDetail = style.heroFaceDetailStrength ?? 1;
+    const heroDetail = 1 - genericShadingWeight(true, style.heroFaceDetailStrength ?? 1);
     const heroFaceImg = this.skinMaterials.length > 0 ? this.heroFace.syncPreset(style.heroFacePresetId, () => { if (!this.disposed) { this.lastSkinKey = ''; this.onAsyncTextureReady?.(); } }, heroDetail) : null;
     const faceLayers = style.skinLayers.filter((l) => l.kind !== 'makeup_lips' && !isBodyTattooLayer(l));
     const hasUndercutStubble = isUndercutHairTraitId(input.hairTraitId);
-    const skinKey = JSON.stringify([safeSkinHex, style.skin.metallic, effectiveWrinkles, style.heroFacePresetId ?? '', Math.round(heroDetail * 100), Boolean(heroFaceImg), hasUndercutStubble ? safeHairHex : '', faceLayers, bodyTattooLayers, bodyTattoosReady, isPbrMode, muscleReady ? muscle.cacheKey : 'nom']);
+    const skinKey = JSON.stringify([safeSkinHex, style.skin.metallic, effectiveWrinkles, style.heroFacePresetId ?? '', heroDetail, Boolean(heroFaceImg), hasUndercutStubble ? safeHairHex : '', faceLayers, bodyTattooLayers, bodyTattoosReady, isPbrMode, muscleReady ? muscle.cacheKey : 'nom']);
     if (this.skinMaterials.length > 0 && skinKey !== this.lastSkinKey) {
       this.lastSkinKey = skinKey;
       this.skinRedrawCount += 1;
@@ -473,10 +476,26 @@ export class AvatarCreatorShaderRuntime {
         if (sCtx && seCtx && fCtx && feCtx) {
           sCtx.fillStyle = safeSkinHex;
           sCtx.fillRect(0, 0, SKIN_SIZE, SKIN_SIZE);
-          if (heroFaceImg) { sCtx.globalAlpha = Math.max(0, Math.min(1, heroDetail)); sCtx.drawImage(heroFaceImg, 0, 0, SKIN_SIZE, SKIN_SIZE); sCtx.globalAlpha = 1; }
+          const applyBodyLayers = () => {
+            if (muscleReady && muscle.maxActive >= 0.01) this.muscleRelief.compositeOntoSkinAlbedo(sCtx, SKIN_SIZE, baseRgb, muscle, isPbrMode);
+            if (bodyTattoosReady) this.bodyTattoos.compositeOntoSkinAlbedo(sCtx, SKIN_SIZE, baseRgb, bodyTattooLayers);
+          };
+          if (heroFaceImg) applyBodyLayers();
+          const surface = heroFaceImg ? composeHeroSurface(
+            skinCanvas, heroFaceImg, style.heroFacePresetId, baseRgb, heroDetail,
+            this.heroSurfaceContext, createOffscreenCanvas,
+          ) : null;
+          this.heroSurfaceContext = surface;
+          if (heroFaceImg && !surface) {
+            sCtx.globalAlpha = heroDetail;
+            sCtx.drawImage(heroFaceImg, 0, 0, SKIN_SIZE, SKIN_SIZE);
+            sCtx.globalAlpha = 1;
+          }
           fCtx.clearRect(0, 0, FACE_SIZE, FACE_SIZE); feCtx.clearRect(0, 0, FACE_SIZE, FACE_SIZE);
 
-          drawSoftRealFaceShading(fCtx, baseRgb);
+          fCtx.globalAlpha = genericShadingWeight(Boolean(heroFaceImg), heroDetail);
+          if (fCtx.globalAlpha > 0) drawSoftRealFaceShading(fCtx, baseRgb);
+          fCtx.globalAlpha = 1;
           drawWrinkles(fCtx, effectiveWrinkles, baseRgb);
 
           let hasEmissive = false;
@@ -488,58 +507,13 @@ export class AvatarCreatorShaderRuntime {
           }
           this.lastSkinHasEmissive = hasEmissive;
 
-          if (this.uvLut && this.uvFeather && this.coveredTexels) {
-            const skinImg = sCtx.getImageData(0, 0, SKIN_SIZE, SKIN_SIZE);
-            const faceImg = fCtx.getImageData(0, 0, FACE_SIZE, FACE_SIZE);
-            const sd = skinImg.data;
-            const fd = faceImg.data;
-            const feImg = hasEmissive ? feCtx.getImageData(0, 0, FACE_SIZE, FACE_SIZE) : null;
-            if (hasEmissive) {
-              if (!this.skinEmissiveImageData) {
-                this.skinEmissiveImageData = seCtx.createImageData(SKIN_SIZE, SKIN_SIZE);
-              } else {
-                this.skinEmissiveImageData.data.fill(0);
-              }
-            }
-            const sed = hasEmissive && this.skinEmissiveImageData ? this.skinEmissiveImageData.data : null;
-
-            for (let k = 0; k < this.coveredTexels.length; k += 1) {
-              const i = this.coveredTexels[k];
-              const fIdx = this.uvLut[i];
-              if (fIdx < 0) continue;
-              const feather = this.uvFeather[i] / 255;
-              const p = i * 4;
-              const fp = fIdx * 4;
-              const fa = (fd[fp + 3] / 255) * feather;
-              if (fa > 0.004) {
-                sd[p] = Math.round(sd[p] * (1 - fa) + fd[fp] * fa);
-                sd[p + 1] = Math.round(sd[p + 1] * (1 - fa) + fd[fp + 1] * fa);
-                sd[p + 2] = Math.round(sd[p + 2] * (1 - fa) + fd[fp + 2] * fa);
-              }
-              if (feImg && sed) {
-                const ea = (feImg.data[fp + 3] / 255) * feather;
-                if (ea > 0.004) {
-                  sed[p] = Math.round(feImg.data[fp] * ea);
-                  sed[p + 1] = Math.round(feImg.data[fp + 1] * ea);
-                  sed[p + 2] = Math.round(feImg.data[fp + 2] * ea);
-                  sed[p + 3] = 255;
-                }
-              }
-            }
-            sCtx.putImageData(skinImg, 0, 0);
-            if (hasEmissive && this.skinEmissiveImageData) {
-              seCtx.putImageData(this.skinEmissiveImageData, 0, 0);
-            } else {
-              seCtx.clearRect(0, 0, SKIN_SIZE, SKIN_SIZE);
-            }
-          } else {
-            seCtx.clearRect(0, 0, SKIN_SIZE, SKIN_SIZE);
-          }
-
-          if (muscleReady && muscle.maxActive >= 0.01) this.muscleRelief.compositeOntoSkinAlbedo(sCtx, SKIN_SIZE, baseRgb, muscle, isPbrMode);
-          if (bodyTattoosReady) this.bodyTattoos.compositeOntoSkinAlbedo(sCtx, SKIN_SIZE, baseRgb, bodyTattooLayers);
-          if (hasUndercutStubble && this.stubbleMask) compositeUndercutStubble(sCtx, this.stubbleMask, baseRgb, safeHairHex);
-          this.skinAlbedoTex = this.ensureTexture('skinAlbedo', skinCanvas, THREE.SRGBColorSpace);
+          this.skinEmissiveImageData = projectFaceLayers(
+            sCtx, seCtx, fCtx, feCtx, hasEmissive, surface,
+            this.uvLut, this.uvFeather, this.coveredTexels, this.skinEmissiveImageData,
+          );
+          if (!heroFaceImg) applyBodyLayers();
+          if (hasUndercutStubble && this.stubbleMask) compositeUndercutStubble(surface ?? sCtx, this.stubbleMask, baseRgb, safeHairHex);
+          this.skinAlbedoTex = this.ensureTexture('skinAlbedo', surface?.canvas ?? skinCanvas, THREE.SRGBColorSpace);
           this.skinAlbedoTex.needsUpdate = true;
           if (hasEmissive) {
             this.skinEmissiveTex = this.ensureTexture('skinEmissive', skinEmCanvas, THREE.SRGBColorSpace);
@@ -569,25 +543,24 @@ export class AvatarCreatorShaderRuntime {
     }
 
     // 2. Natural skin-derived lips (uses baked 2K hero-face albedo directly when active & un-overridden)
-    const lipLayers = style.skinLayers.filter((l) => l.enabled && l.kind === 'makeup_lips');
+    const lipLayers = style.skinLayers.filter((l) => l.enabled && l.kind === 'makeup_lips' && l.opacity > 0.01);
     const useHeroFaceLips = Boolean(heroFaceImg && heroDetail > 0.01 && lipLayers.length === 0);
-    const lipsKey = `${safeSkinHex}|${input.renderMode ?? 'mtoon'}|${useHeroFaceLips ? `${style.heroFacePresetId}:${Math.round(heroDetail * 100)}` : 'proc'}|${JSON.stringify(lipLayers)}`;
+    const lipsKey = `${safeSkinHex}|${input.renderMode ?? 'mtoon'}|${useHeroFaceLips ? `${style.heroFacePresetId}:${heroDetail}` : 'proc'}|${JSON.stringify(lipLayers)}`;
     if (this.lipMaterials.length > 0 && lipsKey !== this.lastLipsKey) {
       this.lastLipsKey = lipsKey; this.lipRedrawCount += 1; this.ensureLipNormalMap();
       for (const l of lipLayers) this.resolveCustomImage(l.customDataUrl);
-      if (useHeroFaceLips || lipLayers.some((l) => l.opacity > 0.01 && ((l.patternId && l.patternId !== 'solid') || Boolean(l.customDataUrl)))) {
+      if (!useHeroFaceLips && lipLayers.some((l) => (l.patternId && l.patternId !== 'solid') || Boolean(l.customDataUrl))) {
         const lipCanvas = this.ensureCanvas('lipAlbedo', LIP_ALBEDO_SIZE);
         const lCtx = lipCanvas?.getContext('2d');
         if (lipCanvas && lCtx) {
-          if (useHeroFaceLips && heroFaceImg) drawHeroFaceLipCanvas(lCtx, LIP_ALBEDO_SIZE, safeSkinHex, heroFaceImg, heroDetail);
-          else drawLipAlbedoTexture(lCtx, baseRgb, lipLayers, this.customImages);
+          drawLipAlbedoTexture(lCtx, baseRgb, lipLayers, this.customImages);
           this.lipAlbedoTex = this.ensureTexture('lipAlbedo', lipCanvas, THREE.SRGBColorSpace);
           this.lipAlbedoTex.needsUpdate = true;
         }
       }
     }
     if (this.lipMaterials.length > 0) {
-      if (useHeroFaceLips && this.lipAlbedoTex) applyHeroFaceLipMaterials(this.lipMaterials, this.lipAlbedoTex);
+      if (useHeroFaceLips && this.skinAlbedoTex) applyHeroFaceLipMaterials(this.lipMaterials, this.skinAlbedoTex);
       else applyLipPbrToMaterials(this.lipMaterials, baseRgb, lipLayers, this.lipNormalTex, isPbrMode, this.lipAlbedoTex);
     }
 
@@ -709,6 +682,11 @@ export class AvatarCreatorShaderRuntime {
     colorSpace: THREE.ColorSpace,
   ): THREE.CanvasTexture {
     const key = `${slot}Tex` as const;
+    const previous = this[key];
+    if (previous && previous.image !== canvas) {
+      previous.dispose();
+      this[key] = null;
+    }
     if (!this[key]) {
       const tex = new THREE.CanvasTexture(canvas);
       tex.flipY = false;
@@ -753,6 +731,7 @@ export class AvatarCreatorShaderRuntime {
     this.eyebrowMaterials = [];
     this.uvLut = null; this.uvFeather = null; this.coveredTexels = null; this.stubbleMask = null;
     this.skinEmissiveImageData = null;
+    this.heroSurfaceContext = null;
     this.skinPbrStaticReady = false;
     this.lipNormalReady = false;
     this.lastSkinWrinkleNormalKey = '';

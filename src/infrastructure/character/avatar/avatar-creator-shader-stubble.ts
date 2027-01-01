@@ -157,7 +157,8 @@ export function compositeUndercutStubble(
   baseRgb: [number, number, number],
   hairHex: string,
 ): void {
-  const img = ctx.getImageData(0, 0, SKIN_SIZE, SKIN_SIZE);
+  const size = ctx.canvas.width;
+  const img = ctx.getImageData(0, 0, size, size);
   const d = img.data;
   const r = parseInt(hairHex.slice(1, 3), 16) || 40;
   const g = parseInt(hairHex.slice(3, 5), 16) || 36;
@@ -171,10 +172,13 @@ export function compositeUndercutStubble(
     const py = Math.floor(idx / SKIN_SIZE);
     const grain = 0.72 + 0.44 * hash2d(px * 1.15, py * 1.15);
     const a = Math.min(0.28, (mask.alpha[k] / 255) * 0.28 * grain);
-    const p = idx * 4;
-    d[p] = Math.round(d[p] * (1 - a) + skinShift[0] * a);
-    d[p + 1] = Math.round(d[p + 1] * (1 - a) + skinShift[1] * a);
-    d[p + 2] = Math.round(d[p + 2] * (1 - a) + skinShift[2] * a);
+    const scale = size / SKIN_SIZE;
+    for (let y = Math.round(py * scale); y < Math.round((py + 1) * scale); y++) {
+      for (let x = Math.round(px * scale); x < Math.round((px + 1) * scale); x++) {
+        const p = (y * size + x) * 4;
+        for (let c = 0; c < 3; c++) d[p + c] = Math.round(d[p + c] * (1 - a) + skinShift[c] * a);
+      }
+    }
   }
   ctx.putImageData(img, 0, 0);
 }
