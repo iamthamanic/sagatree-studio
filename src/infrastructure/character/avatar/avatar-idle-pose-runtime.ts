@@ -442,7 +442,7 @@ export class AvatarIdlePoseRuntime {
         curlAngle = base * tightness;
       } else {
         const fScale =
-          fb.finger === 'Little' ? 1.06 : fb.finger === 'Ring' ? 1.02 : fb.finger === 'Middle' ? 1.0 : 0.96;
+          fb.finger === 'Little' ? 1.06 : fb.finger === 'Ring' ? 1.02 : fb.finger === 'Middle' ? 1.0 : 1.02;
         const segCurl = fb.seg === 'Proximal' ? 0.96 : fb.seg === 'Intermediate' ? 1.04 : 0.56;
         curlAngle = segCurl * tightness * fScale;
       }

@@ -357,7 +357,11 @@ function makeCoatGeometry(segX, segY, width = 0.56, yTop = 1.05, yBot = 0.42, z 
     mesh.add(rig.rootObj);
     rig.rootObj.updateMatrixWorld(true);
     mesh.updateMatrixWorld(true);
-    const bindMat = new THREE.Matrix4().makeTranslation(0.15, 0.05, -0.1);
+    const bindMat = new THREE.Matrix4().compose(
+      new THREE.Vector3(0.15, 0.05, -0.1),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(0.18, -0.27, 0.35)),
+      new THREE.Vector3(1, 1, 1),
+    );
     mesh.bind(skel, bindMat);
     mesh.skeleton.update();
 
@@ -613,4 +617,110 @@ function makeCoatGeometry(segX, segY, width = 0.56, yTop = 1.05, yBot = 0.42, z 
   console.log('✓ 11) Boundary purity, zero any, < 800 LOC & idempotent dispose()');
 }
 
-console.log('solavis-cloth-physics.self-test: PASS (11/11 groups)');
+// 12) External animTargetPositions preserves non-identity nodeInvMat & bindMatrix parity
+{
+  const rig = makeHumanoidRig(1.68, true);
+  rig.rootObj.rotation.y = Math.PI * 0.5;
+  rig.rootObj.position.set(-0.6, 0.0, 0.8);
+  const { geom, restPos } = makeCoatGeometry(4, 4, 0.4, 1.0, 0.5, 0.12);
+  const vCount = geom.getAttribute('position').count;
+  const boneList = Object.values(rig.bones);
+  const hipsIdx = boneList.indexOf(rig.bones.hips);
+  const skinIdx = new Uint16Array(vCount * 4);
+  const skinW = new Float32Array(vCount * 4);
+  for (let i = 0; i < vCount; i += 1) {
+    skinIdx[i * 4] = hipsIdx;
+    skinW[i * 4] = 1;
+  }
+  geom.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIdx, 4));
+  geom.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinW, 4));
+  const skel = new THREE.Skeleton(boneList);
+  const mesh = new THREE.SkinnedMesh(geom, new THREE.MeshBasicMaterial());
+  mesh.add(rig.rootObj);
+  rig.rootObj.updateMatrixWorld(true);
+  mesh.updateMatrixWorld(true);
+  const bindMat = new THREE.Matrix4().compose(
+    new THREE.Vector3(0.12, -0.04, 0.08),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.22, 0.31, 0.42)),
+    new THREE.Vector3(1, 1, 1),
+  );
+  mesh.bind(skel, bindMat);
+  mesh.skeleton.update();
+
+  const boneM = new THREE.Matrix4().fromArray(mesh.skeleton.boneMatrices, hipsIdx * 16);
+  const extAnim = new Float32Array(vCount * 3);
+  const tv = new THREE.Vector3();
+  for (let i = 0; i < vCount; i += 1) {
+    tv.set(restPos[i * 3], restPos[i * 3 + 1], restPos[i * 3 + 2]).applyMatrix4(bindMat).applyMatrix4(boneM);
+    extAnim[i * 3] = tv.x;
+    extAnim[i * 3 + 1] = tv.y;
+    extAnim[i * 3 + 2] = tv.z;
+  }
+  const solver = new SolavisHybridClothSolver(mesh, {
+    config: { backstopRadiusM: 0, maxDistanceScaleM: 0.3, gravity: [0, 0, 0] },
+  });
+  solver.step({
+    dtSec: 1 / 60,
+    quality: 'high',
+    prefersReducedMotion: false,
+    animTargetPositions: extAnim,
+    wind: [0, 0, 16],
+  });
+  const free = solver.getFreeRenderVertexIndices();
+  const vi = free[0];
+  const posAttr = geom.getAttribute('position');
+  const reSkinnedWorld = new THREE.Vector3(posAttr.getX(vi), posAttr.getY(vi), posAttr.getZ(vi))
+    .applyMatrix4(bindMat)
+    .applyMatrix4(boneM);
+  const baseWorld = new THREE.Vector3(extAnim[vi * 3], extAnim[vi * 3 + 1], extAnim[vi * 3 + 2]);
+  assert.ok(
+    reSkinnedWorld.z > baseWorld.z + 1e-4,
+    `ext animTargetPositions must preserve non-identity nodeInvMat/bindMatrix parity: z=${reSkinnedWorld.z} vs ${baseWorld.z}`,
+  );
+  assert.ok(
+    Math.abs(reSkinnedWorld.x - baseWorld.x) < 1e-4,
+    `ext animTargetPositions wind +Z leaked into world X: dx=${reSkinnedWorld.x - baseWorld.x}`,
+  );
+  solver.dispose();
+  // Also verify DetachedBindMode parity (matrixWorld !== bindMatrix)
+  const detachedMesh = new THREE.SkinnedMesh(geom, new THREE.MeshBasicMaterial());
+  detachedMesh.bindMode = THREE.DetachedBindMode;
+  detachedMesh.position.set(0.4, -0.2, 0.3);
+  detachedMesh.rotation.set(0.15, 0.6, -0.1);
+  detachedMesh.updateMatrixWorld(true);
+  detachedMesh.bind(skel, bindMat);
+  detachedMesh.skeleton.update();
+  const detachedSolver = new SolavisHybridClothSolver(detachedMesh, {
+    config: { backstopRadiusM: 0, maxDistanceScaleM: 0.3, gravity: [0, 0, 0] },
+  });
+  detachedSolver.step({ dtSec: 1 / 60, quality: 'high', prefersReducedMotion: false, wind: [0, 0, 16] });
+  const preM = new THREE.Matrix4().multiplyMatrices(detachedMesh.matrixWorld, detachedMesh.bindMatrixInverse);
+  const detPosAttr = geom.getAttribute('position');
+  const dFree = detachedSolver.getFreeRenderVertexIndices()[0];
+  const dBaseWorld = new THREE.Vector3(restPos[dFree * 3], restPos[dFree * 3 + 1], restPos[dFree * 3 + 2])
+    .applyMatrix4(bindMat).applyMatrix4(boneM).applyMatrix4(preM);
+  const dSkinnedWorld = new THREE.Vector3(detPosAttr.getX(dFree), detPosAttr.getY(dFree), detPosAttr.getZ(dFree))
+    .applyMatrix4(bindMat).applyMatrix4(boneM).applyMatrix4(preM);
+  assert.ok(dSkinnedWorld.z > dBaseWorld.z + 1e-4, `DetachedBindMode wind +Z failed: ${dSkinnedWorld.z} vs ${dBaseWorld.z}`);
+  const dSimPos = detachedSolver.getSimNodePositions();
+  const dSimAnim = detachedSolver.getSimNodeAnimPositions();
+  let dirCos = -1;
+  for (let ni = 0; ni < dSimAnim.length / 3; ni += 1) {
+    if (Math.hypot(dSimAnim[ni * 3] - dBaseWorld.x, dSimAnim[ni * 3 + 1] - dBaseWorld.y, dSimAnim[ni * 3 + 2] - dBaseWorld.z) < 1e-4) {
+      const sdx = dSimPos[ni * 3] - dSimAnim[ni * 3];
+      const sdy = dSimPos[ni * 3 + 1] - dSimAnim[ni * 3 + 1];
+      const sdz = dSimPos[ni * 3 + 2] - dSimAnim[ni * 3 + 2];
+      const wdx = dSkinnedWorld.x - dBaseWorld.x;
+      const wdy = dSkinnedWorld.y - dBaseWorld.y;
+      const wdz = dSkinnedWorld.z - dBaseWorld.z;
+      const denom = Math.hypot(sdx, sdy, sdz) * Math.hypot(wdx, wdy, wdz);
+      dirCos = denom > 1e-12 ? (sdx * wdx + sdy * wdy + sdz * wdz) / denom : 1;
+      break;
+    }
+  }
+  assert.ok(dirCos > 0.999, `DetachedBindMode world-space direction parity cos=${dirCos}`);
+  detachedSolver.dispose();
+  console.log('✓ 12) External animTargetPositions & DetachedBindMode preserve rotated bindMatrix/nodeInvMat parity');
+}
+
+console.log('solavis-cloth-physics.self-test: PASS (12/12 groups)');

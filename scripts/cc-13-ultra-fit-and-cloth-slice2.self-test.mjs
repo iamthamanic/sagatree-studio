@@ -281,28 +281,51 @@ try {
     const bin = buf.subarray(20 + jsonLen + 8);
     const getAttr = (accIdx, normalizedWeight = false) => {
       const acc = json.accessors[accIdx];
-      const bv = json.bufferViews[acc.bufferView];
-      const ext = bv.extensions?.EXT_meshopt_compression;
-      let bytes;
-      if (ext) {
-        const src = new Uint8Array(bin.buffer, bin.byteOffset + (ext.byteOffset || 0), ext.byteLength);
-        bytes = new Uint8Array(ext.count * ext.byteStride);
-        MeshoptDecoder.decodeGltfBuffer(bytes, ext.count, ext.byteStride, src, ext.mode, ext.filter || 'NONE');
-      } else {
-        bytes = new Uint8Array(bin.buffer, bin.byteOffset + (bv.byteOffset || 0), bv.byteLength);
-      }
       const nComp = acc.type === 'SCALAR' ? 1 : acc.type === 'VEC2' ? 2 : acc.type === 'VEC3' ? 3 : 4;
-      const off = acc.byteOffset || 0;
-      const slice = bytes.subarray(off);
-      const copy = new Uint8Array(slice.length);
-      copy.set(slice);
-      if (acc.componentType === 5126) return { arr: new Float32Array(copy.buffer, 0, acc.count * nComp), count: acc.count };
-      if (acc.componentType === 5123) {
-        const u16 = new Uint16Array(copy.buffer, 0, acc.count * nComp);
-        return { arr: normalizedWeight ? Float32Array.from(u16, (v) => v / 65535) : u16, count: acc.count };
+      const decodeView = (bvIdx, count, componentType, byteOffset = 0, components = 1) => {
+        const bv = json.bufferViews[bvIdx];
+        const ext = bv.extensions?.EXT_meshopt_compression;
+        let bytes;
+        if (ext) {
+          const src = new Uint8Array(bin.buffer, bin.byteOffset + (ext.byteOffset || 0), ext.byteLength);
+          bytes = new Uint8Array(ext.count * ext.byteStride);
+          MeshoptDecoder.decodeGltfBuffer(bytes, ext.count, ext.byteStride, src, ext.mode, ext.filter || 'NONE');
+        } else {
+          bytes = new Uint8Array(bin.buffer, bin.byteOffset + (bv.byteOffset || 0), bv.byteLength);
+        }
+        const slice = bytes.subarray(byteOffset);
+        const copy = new Uint8Array(slice.length);
+        copy.set(slice);
+        if (componentType === 5126) return new Float32Array(copy.buffer, 0, count * components);
+        if (componentType === 5125) return new Uint32Array(copy.buffer, 0, count * components);
+        if (componentType === 5123) {
+          const u16 = new Uint16Array(copy.buffer, 0, count * components);
+          return normalizedWeight ? Float32Array.from(u16, (v) => v / 65535) : u16;
+        }
+        const u8 = new Uint8Array(copy.buffer, 0, count * components);
+        return normalizedWeight ? Float32Array.from(u8, (v) => v / 255) : u8;
+      };
+      let arr;
+      if (acc.bufferView !== undefined) {
+        arr = decodeView(acc.bufferView, acc.count, acc.componentType, acc.byteOffset || 0, nComp);
+      } else {
+        arr = acc.componentType === 5126
+          ? new Float32Array(acc.count * nComp)
+          : acc.componentType === 5125
+            ? new Uint32Array(acc.count * nComp)
+            : acc.componentType === 5123
+              ? new Uint16Array(acc.count * nComp)
+              : new Uint8Array(acc.count * nComp);
       }
-      const u8 = new Uint8Array(copy.buffer, 0, acc.count * nComp);
-      return { arr: normalizedWeight ? Float32Array.from(u8, (v) => v / 255) : u8, count: acc.count };
+      if (acc.sparse) {
+        const idxArr = decodeView(acc.sparse.indices.bufferView, acc.sparse.count, acc.sparse.indices.componentType, acc.sparse.indices.byteOffset || 0, 1);
+        const valArr = decodeView(acc.sparse.values.bufferView, acc.sparse.count, acc.componentType, acc.sparse.values.byteOffset || 0, nComp);
+        for (let si = 0; si < acc.sparse.count; si += 1) {
+          const targetIdx = idxArr[si] * nComp;
+          for (let c = 0; c < nComp; c += 1) arr[targetIdx + c] = valArr[si * nComp + c];
+        }
+      }
+      return { arr, count: acc.count };
     };
     return { json, getAttr };
   };
@@ -584,7 +607,295 @@ try {
   }
   console.log('✓ 8) CC-13 hotfix regressions verified (3/4 sleeve LowerArm, tapered boots, raw-hand A/T-pose grip, offHand mirror)');
 
-  console.log('\ncc-13-ultra-fit-and-cloth-slice2.self-test: PASS (8/8 groups)');
+  // 9. Gate 6: Real-GLB XPBD cloth morph-sync (<= 0.1 mm), hide-mask cache invalidation & real-GLB perf benchmark
+  {
+    const loadClothSkinnedMesh = (rel, morphWeights) => {
+      const { json, getAttr } = decodeGlb(rel, true);
+      const meshDef = json.meshes[0];
+      const prim = meshDef.primitives[0];
+      const geo = new THREE.BufferGeometry();
+      const pos = getAttr(prim.attributes.POSITION);
+      geo.setAttribute('position', new THREE.BufferAttribute(pos.arr, 3));
+      if (prim.attributes.NORMAL !== undefined) {
+        geo.setAttribute('normal', new THREE.BufferAttribute(getAttr(prim.attributes.NORMAL).arr, 3));
+      }
+      if (prim.indices !== undefined) {
+        geo.setIndex(new THREE.BufferAttribute(getAttr(prim.indices).arr, 1));
+      }
+      if (prim.attributes._SAGATREE_CLOTH_MAXDIST !== undefined) {
+        geo.setAttribute('_sagatree_cloth_maxdist', new THREE.BufferAttribute(getAttr(prim.attributes._SAGATREE_CLOTH_MAXDIST).arr, 1));
+      }
+      const jointCount = json.skins?.[0]?.joints?.length ?? 1;
+      if (prim.attributes.JOINTS_0 !== undefined && prim.attributes.WEIGHTS_0 !== undefined) {
+        geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Uint16Array.from(getAttr(prim.attributes.JOINTS_0).arr), 4));
+        geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(getAttr(prim.attributes.WEIGHTS_0, true).arr, 4));
+      }
+      const targetNames = meshDef.extras?.targetNames ?? [];
+      const targets = prim.targets ?? [];
+      const morphPosAttrs = [];
+      const dict = {};
+      const infl = [];
+      targets.forEach((tgt, idx) => {
+        if (tgt.POSITION === undefined) return;
+        const tAttr = getAttr(tgt.POSITION);
+        morphPosAttrs.push(new THREE.BufferAttribute(tAttr.arr, 3));
+        const nm = targetNames[idx] ?? `morph_${idx}`;
+        dict[nm] = morphPosAttrs.length - 1;
+        infl.push(morphWeights[nm] ?? 0);
+      });
+      if (morphPosAttrs.length > 0) {
+        geo.morphAttributes.position = morphPosAttrs;
+        geo.morphTargetsRelative = true;
+      }
+      const bones = [];
+      const rootBone = new THREE.Bone();
+      rootBone.name = 'Root';
+      for (let bi = 0; bi < jointCount; bi += 1) {
+        const b = new THREE.Bone();
+        b.name = json.nodes[json.skins?.[0]?.joints?.[bi] ?? 0]?.name ?? `b_${bi}`;
+        rootBone.add(b);
+        bones.push(b);
+      }
+      const mesh = new THREE.SkinnedMesh(geo, new THREE.MeshBasicMaterial());
+      mesh.add(rootBone);
+      mesh.updateMatrixWorld(true);
+      mesh.bind(new THREE.Skeleton(bones));
+      if (morphPosAttrs.length > 0) {
+        mesh.morphTargetDictionary = dict;
+        mesh.morphTargetInfluences = infl;
+      }
+      return { mesh, dict, basePos: pos.arr.slice() };
+    };
+
+    const clothHeroSpecs = [
+      { rel: 'public/assets/avatars/wearables/modular/outerwear/selino-coat/masculine.glb', morphs: { sd_species_orc: 0.85 } },
+      { rel: 'public/assets/avatars/showcase/wearables/modular/outerwear/selino-coat/masculine.glb', morphs: { sd_species_orc: 0.85 } },
+      { rel: 'public/assets/avatars/wearables/modular/belt/selino-sash/masculine.glb', morphs: { sd_species_orc: 0.85 } },
+      { rel: 'public/assets/avatars/showcase/wearables/modular/belt/selino-sash/masculine.glb', morphs: { sd_species_orc: 0.85 } },
+      { rel: 'public/assets/avatars/wearables/modular/outerwear/oren-brigandine/masculine.glb', morphs: { sd_body_build: 0.35 } },
+      { rel: 'public/assets/avatars/showcase/wearables/modular/outerwear/oren-brigandine/masculine.glb', morphs: { sd_body_build: 0.35 } },
+      { rel: 'public/assets/avatars/wearables/modular/outerwear/mira-petrol-coat/feminine.glb', morphs: { sd_species_elf: 0.85, sd_body_build_neg: 0.18 } },
+      { rel: 'public/assets/avatars/showcase/wearables/modular/outerwear/mira-petrol-coat/feminine.glb', morphs: { sd_species_elf: 0.85, sd_body_build_neg: 0.18 } },
+      { rel: 'public/assets/avatars/traits/hair/brenna-hair/feminine.glb', morphs: { sd_species_dwarf: 0.85 } },
+      { rel: 'public/assets/avatars/showcase/traits/hair/brenna-hair/feminine.glb', morphs: { sd_species_dwarf: 0.85 } },
+    ];
+
+    let maxMorphSyncMm = 0;
+    for (const spec of clothHeroSpecs) {
+      const { mesh, dict, basePos } = loadClothSkinnedMesh(spec.rel, {});
+      const slotRoot = new THREE.Group();
+      slotRoot.userData = { sagatree: { clothSim: { enabled: true, maxDistanceScaleM: 0.16 } } };
+      slotRoot.add(mesh);
+
+      const solver = new mod.SolavisHybridClothSolver(mesh, { config: { backstopRadiusM: 0, maxDistanceScaleM: 0.16, animDriveStiffness: 1.0 } });
+      solver.step({ dtSec: 1 / 60, quality: 'high', prefersReducedMotion: false });
+      const distBefore = solver.getDistRestLengths().slice();
+      const tetherBefore = solver.getTetherMaxLengths().slice();
+      const simAnimBefore = solver.getSimNodeAnimPositions().slice();
+      const simVertMap = [];
+      for (let ni = 0; ni < simAnimBefore.length / 3; ni += 1) {
+        const ax = simAnimBefore[ni * 3];
+        const ay = simAnimBefore[ni * 3 + 1];
+        const az = simAnimBefore[ni * 3 + 2];
+        let bestVi = -1;
+        let bestD = Infinity;
+        for (let vi = 0; vi < basePos.length / 3; vi += 1) {
+          const d = Math.hypot(basePos[vi * 3] - ax, basePos[vi * 3 + 1] - ay, basePos[vi * 3 + 2] - az);
+          if (d < bestD) { bestD = d; bestVi = vi; }
+        }
+        assert.ok(bestVi >= 0 && bestD < 1e-4, `${spec.rel} could not map sim node ${ni} to un-morphed rest vertex`);
+        simVertMap.push(bestVi);
+      }
+
+      // Apply real hero morph targets dynamically after bind (Gate 6 morph-sync invariant)
+      let appliedAny = false;
+      for (const [k, v] of Object.entries(spec.morphs)) {
+        if (k in dict && mesh.morphTargetInfluences) {
+          mesh.morphTargetInfluences[dict[k]] = v;
+          appliedAny = true;
+        }
+      }
+      assert.ok(appliedAny, `${spec.rel} must carry at least one tested hero morph`);
+      solver.step({ dtSec: 1 / 60, quality: 'high', prefersReducedMotion: false });
+
+      // Compute exact expected morphed rest position from base + morph deltas
+      const expected = new Float32Array(basePos);
+      const mpAttrs = mesh.geometry.morphAttributes.position ?? [];
+      if (mesh.morphTargetInfluences) {
+        for (let mi = 0; mi < mpAttrs.length; mi += 1) {
+          const w = mesh.morphTargetInfluences[mi];
+          if (!w) continue;
+          const a = mpAttrs[mi].array;
+          for (let j = 0; j < expected.length; j += 1) expected[j] += a[j] * w;
+        }
+      }
+      const simAnimAfter = solver.getSimNodeAnimPositions();
+      const simPosAfter = solver.getSimNodePositions();
+      let maxDeltaFromBaseMm = 0;
+      let checkedPinned = 0;
+      for (let ni = 0; ni < simVertMap.length; ni += 1) {
+        const vi = simVertMap[ni];
+        const o = ni * 3;
+        const vo = vi * 3;
+        const errMm = Math.hypot(
+          simAnimAfter[o] - expected[vo],
+          simAnimAfter[o + 1] - expected[vo + 1],
+          simAnimAfter[o + 2] - expected[vo + 2],
+        ) * 1000;
+        if (errMm > maxMorphSyncMm) maxMorphSyncMm = errMm;
+        const dm = Math.hypot(
+          expected[vo] - basePos[vo],
+          expected[vo + 1] - basePos[vo + 1],
+          expected[vo + 2] - basePos[vo + 2],
+        ) * 1000;
+        if (dm > maxDeltaFromBaseMm) maxDeltaFromBaseMm = dm;
+        if (Math.hypot(simPosAfter[o] - simAnimAfter[o], simPosAfter[o + 1] - simAnimAfter[o + 1], simPosAfter[o + 2] - simAnimAfter[o + 2]) < 1e-6) {
+          checkedPinned += 1;
+        }
+      }
+      assert.ok(checkedPinned > 0, `${spec.rel} expected pinned handles`);
+      assert.ok(maxDeltaFromBaseMm > 1.0, `${spec.rel} expected non-trivial morph delta (>1 mm), got ${maxDeltaFromBaseMm.toFixed(2)} mm`);
+      // Verify geometry.attributes.position was NOT double-morphed
+      const pAttrCheck = mesh.geometry.getAttribute('position');
+      for (const ni of solver.getPinnedRenderVertexIndices().slice(0, 8)) {
+        const dPos = Math.hypot(pAttrCheck.getX(ni) - basePos[ni * 3], pAttrCheck.getY(ni) - basePos[ni * 3 + 1], pAttrCheck.getZ(ni) - basePos[ni * 3 + 2]);
+        assert.ok(dPos < 1e-5, `${spec.rel} pinned vertex ${ni} double-morphed in position buffer: ${dPos}`);
+      }
+      // Verify XPBD distance/tether rest lengths actually recomputed on morph update
+      const distAfter = solver.getDistRestLengths();
+      const tetherAfter = solver.getTetherMaxLengths();
+      let maxRestChange = 0;
+      for (let k = 0; k < Math.min(distBefore.length, distAfter.length); k += 1) {
+        maxRestChange = Math.max(maxRestChange, Math.abs(distAfter[k] - distBefore[k]));
+      }
+      for (let k = 0; k < Math.min(tetherBefore.length, tetherAfter.length); k += 1) {
+        maxRestChange = Math.max(maxRestChange, Math.abs(tetherAfter[k] - tetherBefore[k]));
+      }
+      assert.ok(maxRestChange > 1e-5, `${spec.rel} XPBD rest lengths did not recompute on morph update`);
+      solver.dispose();
+    }
+    assert.ok(maxMorphSyncMm <= 0.1, `Gate 6 cloth morph-sync offset ${maxMorphSyncMm.toFixed(4)} mm exceeds 0.1 mm`);
+
+    // Real-GLB cloth perf benchmark on selino-coat (showcase + lite)
+    const highBudgetMs = process.env.CI ? 10.0 : 3.5;
+    const liteBudgetMs = process.env.CI ? 2.5 : 0.8;
+    const benchPerf = (rel, quality) => {
+      const { mesh } = loadClothSkinnedMesh(rel, { sd_species_orc: 0.85 });
+      const solver = new mod.SolavisHybridClothSolver(mesh, { config: { maxDistanceScaleM: 0.18 } });
+      for (let w = 0; w < 5; w += 1) solver.step({ dtSec: 1 / 60, quality, prefersReducedMotion: false });
+      const samples = [];
+      for (let f = 0; f < 30; f += 1) {
+        samples.push(solver.step({ dtSec: 1 / 60, quality, prefersReducedMotion: false }).lastStepMs);
+      }
+      samples.sort((a, b) => a - b);
+      solver.dispose();
+      return samples[Math.floor(samples.length / 2)] ?? 0;
+    };
+    const realHighMs = benchPerf('public/assets/avatars/showcase/wearables/modular/outerwear/selino-coat/masculine.glb', 'high');
+    const realLiteMs = benchPerf('public/assets/avatars/wearables/modular/outerwear/selino-coat/masculine.glb', 'lite');
+    assert.ok(realHighMs <= highBudgetMs, `real-GLB high cloth median ${realHighMs.toFixed(3)} ms > ${highBudgetMs} ms`);
+    assert.ok(realLiteMs <= liteBudgetMs, `real-GLB lite cloth median ${realLiteMs.toFixed(3)} ms > ${liteBudgetMs} ms`);
+
+    // Hide-mask cache invalidation on morph change, LOD switch & asset swap
+    const layered = new mod.SolavisLayeredGarmentHideMaskController();
+    const makeMorphBox = (w, h, d, morphOffsetX) => {
+      const rootG = new THREE.Group();
+      const geo = new THREE.BoxGeometry(w, h, d, 4, 4, 4);
+      const posA = geo.getAttribute('position');
+      const delta = new Float32Array(posA.count * 3);
+      for (let i = 0; i < posA.count; i += 1) delta[i * 3] = morphOffsetX;
+      geo.morphAttributes.position = [new THREE.BufferAttribute(delta, 3)];
+      geo.morphTargetsRelative = true;
+      const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial());
+      m.morphTargetDictionary = { shiftX: 0 };
+      m.morphTargetInfluences = [0];
+      rootG.add(m);
+      return { root: rootG, mesh: m };
+    };
+    const topL = makeMorphBox(0.30, 0.30, 0.16, 0.0);
+    const outL = makeMorphBox(0.36, 0.36, 0.22, 0.55); // morph shifts outer box completely clear of top!
+    const stBase = layered.apply([
+      { slot: 'top', assetUrl: 'top-lite.glb', root: topL.root },
+      { slot: 'outerwear', assetUrl: 'out-lite.glb', root: outL.root },
+    ]);
+    assert.ok(stBase.hiddenTriangles > 0, 'baseline overlap must hide occluded top tris');
+    // (a) Morph change must invalidate cache and reveal un-occluded top tris
+    outL.mesh.morphTargetInfluences[0] = 1.0;
+    const stMorph = layered.apply([
+      { slot: 'top', assetUrl: 'top-lite.glb', root: topL.root },
+      { slot: 'outerwear', assetUrl: 'out-lite.glb', root: outL.root },
+    ]);
+    assert.equal(stMorph.hiddenTriangles, 0, `morph shift must invalidate hide-mask cache, got hidden=${stMorph.hiddenTriangles}`);
+    // (b) LOD switch (new geometry UUID) must recompute cleanly
+    const outLod = makeMorphBox(0.36, 0.36, 0.22, 0.0);
+    const stLod = layered.apply([
+      { slot: 'top', assetUrl: 'top-lite.glb', root: topL.root },
+      { slot: 'outerwear', assetUrl: 'out-lite.glb', root: outLod.root },
+    ]);
+    assert.ok(stLod.hiddenTriangles > 0, 'LOD geometry swap must invalidate hide-mask cache');
+    // (c) Lower-layer morph invalidation (top shifts clear of outerwear)
+    const topShift = makeMorphBox(0.30, 0.30, 0.16, 0.55);
+    const outStatic = makeMorphBox(0.36, 0.36, 0.22, 0.0);
+    const stTopBase = layered.apply([
+      { slot: 'top', assetUrl: 'top-shift.glb', root: topShift.root },
+      { slot: 'outerwear', assetUrl: 'out-static.glb', root: outStatic.root },
+    ]);
+    assert.ok(stTopBase.hiddenTriangles > 0, 'lower-layer baseline must hide occluded tris');
+    topShift.mesh.morphTargetInfluences[0] = 1.0;
+    const stTopMorph = layered.apply([
+      { slot: 'top', assetUrl: 'top-shift.glb', root: topShift.root },
+      { slot: 'outerwear', assetUrl: 'out-static.glb', root: outStatic.root },
+    ]);
+    assert.equal(stTopMorph.hiddenTriangles, 0, 'lower-layer morph shift must invalidate hide-mask cache');
+    // (d) Isolated assetUrl-only swap (same geometry UUID)
+    const stUrlSwap = layered.apply([
+      { slot: 'top', assetUrl: 'top-shift-v2.glb', root: topShift.root },
+      { slot: 'outerwear', assetUrl: 'out-static-v2.glb', root: outStatic.root },
+    ]);
+    assert.equal(stUrlSwap.hiddenTriangles, 0, 'isolated assetUrl swap must preserve unoccluded state');
+    // (e) Shared template geometry is never mutated & live cloth displacements are ignored when solavisRestPositions is set
+    const sharedTemplateGeo = new THREE.BoxGeometry(0.30, 0.30, 0.16, 2, 2, 2);
+    const origIdxUuid = sharedTemplateGeo.getIndex().uuid;
+    const cloneA = new THREE.Group();
+    const meshA = new THREE.Mesh(sharedTemplateGeo, new THREE.MeshStandardMaterial());
+    cloneA.add(meshA);
+    const cloneB = new THREE.Group();
+    const meshB = new THREE.Mesh(sharedTemplateGeo, new THREE.MeshStandardMaterial());
+    cloneB.add(meshB);
+    layered.apply([
+      { slot: 'top', assetUrl: 'shared-top.glb', root: cloneA },
+      { slot: 'outerwear', assetUrl: 'out-static.glb', root: outStatic.root },
+    ]);
+    assert.equal(sharedTemplateGeo.getIndex().uuid, origIdxUuid, 'shared template index must never be mutated');
+    assert.equal(sharedTemplateGeo.drawRange.count, Infinity, 'shared template drawRange must stay Infinity');
+    layered.releaseRoot(cloneA);
+    assert.equal(meshA.geometry, sharedTemplateGeo, 'releaseRoot must restore original source geometry');
+    // (f) Simulated position perturbation must be ignored when solavisRestPositions holds un-simulated rest
+    const clothLowerGeo = new THREE.BoxGeometry(0.30, 0.30, 0.16, 2, 2, 2);
+    const pLow = clothLowerGeo.getAttribute('position');
+    const savedRest = new Float32Array(pLow.count * 3);
+    for (let i = 0; i < pLow.count; i += 1) {
+      savedRest[i * 3] = pLow.getX(i); savedRest[i * 3 + 1] = pLow.getY(i); savedRest[i * 3 + 2] = pLow.getZ(i);
+      pLow.setX(i, pLow.getX(i) + 2.0); // simulate huge live cloth shift
+    }
+    clothLowerGeo.userData = { solavisRestPositions: savedRest };
+    const clothLowerRoot = new THREE.Group();
+    const clothLowerMesh = new THREE.Mesh(clothLowerGeo, new THREE.MeshStandardMaterial());
+    clothLowerMesh.userData = { solavisClothOwnedGeometry: clothLowerGeo };
+    clothLowerRoot.add(clothLowerMesh);
+    const stClothRest = layered.apply([
+      { slot: 'top', assetUrl: 'cloth-top.glb', root: clothLowerRoot },
+      { slot: 'outerwear', assetUrl: 'out-static.glb', root: outStatic.root },
+    ]);
+    assert.ok(stClothRest.hiddenTriangles > 0, 'hide-mask must read solavisRestPositions instead of live cloth position');
+    layered.restore();
+    assert.equal(topL.mesh.geometry.drawRange.count, Infinity);
+    assert.equal(clothLowerGeo.drawRange.count, Infinity);
+    layered.dispose();
+    console.log(`✓ 9) Gate 6 real-GLB cloth morph-sync (${maxMorphSyncMm.toFixed(4)}mm <= 0.1mm), hide-mask isolation/invalidation & perf (high=${realHighMs.toFixed(3)}ms, lite=${realLiteMs.toFixed(3)}ms)`);
+  }
+
+  console.log('\ncc-13-ultra-fit-and-cloth-slice2.self-test: PASS (9/9 groups)');
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 }

@@ -242,13 +242,14 @@ export function applySolavisShowcaseMaterials(
             }
           }
         } else if (kind === 'hair') {
-          next.anisotropy = isShowcaseTier ? 0.28 : 0.18;
-          next.anisotropyRotation = Math.PI * 0.5;
-          next.sheen = 0.10;
-          next.sheenRoughness = 0.82;
-          next.sheenColor = new THREE.Color('#a89b8d');
-          next.envMapIntensity = 0.48;
-          next.roughness = next.roughnessMap ? Math.max(next.roughness, 0.72) : 0.74;
+          next.anisotropy = 0;
+          next.specularIntensity = 0.22;
+          next.sheen = 0.04;
+          next.sheenRoughness = 0.92;
+          next.sheenColor = new THREE.Color('#8e8277');
+          next.envMapIntensity = 0.30;
+          next.roughness = next.roughnessMap ? Math.max(next.roughness, 0.95) : 0.78;
+          if (!next.metalnessMap) next.metalness = 0;
           next.side = THREE.DoubleSide;
         }
 

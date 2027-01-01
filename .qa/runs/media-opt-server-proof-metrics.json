@@ -1,7 +1,7 @@
 {
   "decision": "deno-adapter",
   "runtime": "deno",
-  "generatedAt": "2026-12-29T06:02:57.371Z",
+  "generatedAt": "2027-01-01T00:34:21.891Z",
   "notesDe": [
     "Produktive Storage-/Auth-Services wurden in diesem Proof nicht verändert.",
     "Metriken stammen aus dem Deno-Testlauf (stdout summary + decision doc)."

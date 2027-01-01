@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `86b143740e7f09da5042915a3607db92abcee0639bb106cbf6e910b6150d284b`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-world.json](source-contracts/infra-world.json) (SHA-256 `72f15915a9c1b0a468b6dd58ff9214221349e2aac9b51d23585d78ab633a8708`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -28158,8 +28158,8 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/solavis-engine/canvas-mask-compositor.ts` | `5a6460b61ae4f94b41a101f45077a9f9fa0d33a2ef01f0a641ce2178def26bb1` |
 | `src/infrastructure/solavis-engine/character-lod.ts` | `adadaf398c16468564993a360a25b9be57636127711d8a5cf81c3d6d1771e178` |
 | `src/infrastructure/solavis-engine/cloth-capsule-colliders.ts` | `90af3361a99f5cc859f47d7b02cb20c1332df0675c9c5e16d8e09921ea8b2e4b` |
-| `src/infrastructure/solavis-engine/cloth-xpbd-solver.ts` | `0a565c4c2ff3ccf1b329eaab82b9354a556c059b1719a4974f535eafb82321f0` |
-| `src/infrastructure/solavis-engine/cloth-xpbd-topology.ts` | `d8e6bfc601f1397c686c04a024b44dadc492b47176c8872386adce702fe3452a` |
+| `src/infrastructure/solavis-engine/cloth-xpbd-solver.ts` | `9154c995ab1f0da3016fbe660e0da4e8e63350329b785a9e0cab2d37b5b19acc` |
+| `src/infrastructure/solavis-engine/cloth-xpbd-topology.ts` | `4c55e48f5ffac86c0ea1927413e21f45fd14ecb53d7f7d728d6715e0bce82070` |
 | `src/infrastructure/solavis-engine/cloud-shadows.ts` | `919a10bd4ef32560068791689bfa97794451dc837d96d8132e6f6fbbaa9cf152` |
 | `src/infrastructure/solavis-engine/director.ts` | `9b98009252b32aca54db7669ab538493d6476df01abd08ebf1c842d0095f1671` |
 | `src/infrastructure/solavis-engine/dynamic-resolution.ts` | `a73782e93ecfcab9d4ebdc0f4c50de136124dc2e8a0d65eb6f5274634a33c721` |
@@ -28170,7 +28170,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/solavis-engine/impostor-shaders.ts` | `0a8cab134f281c7f45a2e78baf3cfa1a7f105d07ca0d23a10ea100e2a663d7cd` |
 | `src/infrastructure/solavis-engine/impostor.ts` | `8c55cb1671c142c68231f21a52f165bc2cd8d314441c59ae1faf8e940c19cde6` |
 | `src/infrastructure/solavis-engine/index.ts` | `8feca6f47a098e40cfbeb33891db9de3f0dc8a9d9124a8756aea4b23e2a97019` |
-| `src/infrastructure/solavis-engine/layered-garment-hide-mask.ts` | `b03bf51fbcec64b55767eff80276d753d5b5fea22af6f02b0aab55e58debf19d` |
+| `src/infrastructure/solavis-engine/layered-garment-hide-mask.ts` | `7489154d90ffb87d94e7b17d84ec3f48511edc08579588ceb57fbedf1028ab70` |
 | `src/infrastructure/solavis-engine/moods.ts` | `3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621` |
 | `src/infrastructure/solavis-engine/outline.ts` | `2e2b671d43bef02b1877e52bf3a947448dd43629f6537251b031fd4739f1a47b` |
 | `src/infrastructure/solavis-engine/pbr.ts` | `4237e1d60acf9f86b497526de1d0f1288b47d8684350fdd441dda12d50fd6f8a` |
@@ -28180,7 +28180,7 @@ All backend operations are included in the public declarations above.
 | `src/infrastructure/solavis-engine/quality.ts` | `691a7d12e7aacf89f7d65fc178febcd14d7886fc57c4cd0c2f52c2ab85134ced` |
 | `src/infrastructure/solavis-engine/shadows-helpers.ts` | `0530fb293d96ebdf420d5ce215046143ed170e6135d3301d119e5998e78758f6` |
 | `src/infrastructure/solavis-engine/shadows.ts` | `13ef415b92fe3d51dbc4eb61d789b0e3eb97470a0fdfdbdb98f91e19b7a4f950` |
-| `src/infrastructure/solavis-engine/showcase-materials.ts` | `4a02d429434336359a020430c21588355c1f7658b1cc238526a384d876998c68` |
+| `src/infrastructure/solavis-engine/showcase-materials.ts` | `cc6b412b68f5542934e3471a76903815d1f88838f05dc10ed4c0a87a66abb133` |
 | `src/infrastructure/solavis-engine/soft-toon.ts` | `d2bc1b67060727ab16f9b8adc682fcfa269172fe6c0365223f518a863f3d6e9d` |
 | `src/infrastructure/solavis-engine/stage.ts` | `f37155eded3c88a26c409a66d833cb29754455f2ac189bc1f2294850b3e65470` |
 | `src/infrastructure/solavis-engine/telemetry.ts` | `2c3124831598ad28c56e179226d4af57fb129ff3280d394cb471570fa027d662` |

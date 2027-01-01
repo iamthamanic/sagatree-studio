@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import heapq
 import json
 import math
 import os
@@ -32,13 +33,14 @@ import struct
 import subprocess
 import sys
 import tempfile
+from collections import deque
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Set, Tuple
 
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
@@ -129,7 +131,7 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "sleeve_len_mult": 0.96,
         "hide_arm_segment": (-0.12, 1.32),
         "tuck_key": "sd_tuck_gloves",
-        "clearance": 0.015,
+        "clearance": 0.019,
         "fit_pad": 0.068,
         "lining_rgb": (0.12, 0.09, 0.06),
         "collar_above_neck": 0.038,
@@ -204,7 +206,8 @@ MODULAR_PIECES: Dict[str, Dict] = {
         "rim_cap": True,
         "has_sleeves": True,
         "short_sleeve": True,
-        "sleeve_len_mult": 0.72,
+        "sleeve_len_mult": 0.64,
+        "sleeve_radial_ease": 0.020,
         "hide_arm_segment": (-0.14, 0.65),
         "tuck_key": "sd_tuck_gloves",
         "clearance": 0.014,
@@ -731,9 +734,9 @@ def calibrate_piece_textures(
 
     if mat_mode == "hair":
         is_brass = (r > 0.52) & (g > 0.40) & (b < g * 0.72) & ((r - b) > 0.16)
-        hair_lo, hair_hi = (0.62, 0.76) if quality_tier == "showcase" else (0.65, 0.78)
-        rough = np.where(is_brass, 0.28 if quality_tier == "showcase" else 0.30, np.clip(raw_rough, hair_lo, hair_hi))
-        metal = np.where(is_brass, 0.88 if quality_tier == "showcase" else 0.86, 0.0)
+        hair_lo, hair_hi = 0.74, 0.86
+        rough = np.where(is_brass, 0.30, np.clip(raw_rough, hair_lo, hair_hi))
+        metal = np.where(is_brass, 0.86, 0.0)
     else:
         is_metal = (raw_metal > 0.38) | (
             (r > 0.50) & (g > 0.38) & (b < g * 0.76) & ((r - b) > 0.14)
@@ -788,7 +791,7 @@ def calibrate_piece_textures(
     }
 
 
-def make_gltf_pbr_material(name: str, tex: Dict[str, Path], double_sided: bool) -> bpy.types.Material:
+def make_gltf_pbr_material(name: str, tex: Dict[str, Path], double_sided: bool, mat_mode: str = "outfit") -> bpy.types.Material:
     mat = bpy.data.materials.new(name=name)
     mat.use_nodes = True
     mat.use_backface_culling = not double_sided
@@ -824,7 +827,7 @@ def make_gltf_pbr_material(name: str, tex: Dict[str, Path], double_sided: bool) 
 
     # Also route Red (AO) via glTF Settings node if available, else keep clean Base Color.
     if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.35
+        bsdf.inputs["Specular IOR Level"].default_value = 0.22 if mat_mode == "hair" else 0.35
     return mat
 
 
@@ -1216,6 +1219,142 @@ def align_hair(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, body_
     fit_with_layered_cage(obj, bvh, min_clearance=0.003, mask_fn=lambda p: p.z >= head_h.z - 0.025, smooth_iters=14, max_shift=0.018)
 
 
+def _eval_arm_polyline(
+    piv_u: Vector,
+    piv_l: Vector,
+    piv_h: Vector,
+    short_sleeve: bool,
+    align_to_hand: bool,
+    two_segment: bool,
+    sleeve_len_mult: float,
+    forearm_frac: float,
+    n_samples: int = 32,
+) -> Tuple[np.ndarray, np.ndarray, float]:
+    """Build C1-filleted Master arm centerline polyline `C_dst(s)` and unit tangents `T_dst(s)`."""
+    upper_vec = piv_l - piv_u
+    lower_vec = piv_h - piv_l
+    u_len = max(1e-4, upper_vec.length)
+    l_len = max(1e-4, lower_vec.length)
+    u_dir = upper_vec / u_len
+    l_dir = lower_vec / l_len
+
+    if short_sleeve:
+        end_p = piv_u + u_dir * (u_len * sleeve_len_mult)
+        ts = np.linspace(0.0, 1.0, n_samples, dtype=np.float32)
+        pts = np.array([(piv_u + (end_p - piv_u) * float(t))[:] for t in ts], dtype=np.float32)
+        tans = np.repeat(np.array(u_dir[:], dtype=np.float32)[None, :], n_samples, axis=0)
+        return pts, tans, float((end_p - piv_u).length)
+
+    if two_segment or align_to_hand:
+        target_fore = (
+            max(0.04, (u_len + l_len) * sleeve_len_mult - u_len)
+            if align_to_hand
+            else l_len * forearm_frac
+        )
+        target_fore = max(0.04, min(l_len * 0.96, target_fore))
+        fillet_r = min(0.045, u_len * 0.22, target_fore * 0.45)
+        p_a = piv_l - u_dir * fillet_r
+        p_b = piv_l + l_dir * fillet_r
+        end_p = piv_l + l_dir * target_fore
+        # Sample piecewise C1 polyline: ua -> p_a, quadratic Bezier(p_a, piv_l, p_b), p_b -> end_p
+        raw_pts: List[Vector] = []
+        for k in range(10):
+            raw_pts.append(piv_u.lerp(p_a, k / 9.0))
+        for k in range(1, 12):
+            bt = k / 11.0
+            omt = 1.0 - bt
+            raw_pts.append(p_a * (omt * omt) + piv_l * (2.0 * omt * bt) + p_b * (bt * bt))
+        for k in range(1, 11):
+            raw_pts.append(p_b.lerp(end_p, k / 10.0))
+        arr = np.array([p[:] for p in raw_pts], dtype=np.float32)
+        seg_l = np.linalg.norm(arr[1:] - arr[:-1], axis=1)
+        arc = np.concatenate(([0.0], np.cumsum(seg_l)))
+        total_len = float(arc[-1])
+        u_arc = np.linspace(0.0, total_len, n_samples)
+        pts = np.column_stack([
+            np.interp(u_arc, arc, arr[:, 0]),
+            np.interp(u_arc, arc, arr[:, 1]),
+            np.interp(u_arc, arc, arr[:, 2]),
+        ]).astype(np.float32)
+        tans = np.zeros_like(pts)
+        tans[0] = pts[1] - pts[0]
+        tans[-1] = pts[-1] - pts[-2]
+        if n_samples > 2:
+            tans[1:-1] = pts[2:] - pts[:-2]
+        norms = np.maximum(1e-6, np.linalg.norm(tans, axis=1))
+        tans /= norms[:, None]
+        return pts, tans, total_len
+
+    # Fallback straight shoulder->hand
+    end_p = piv_u.lerp(piv_h, sleeve_len_mult)
+    dir_v = (end_p - piv_u).normalized()
+    ts = np.linspace(0.0, 1.0, n_samples, dtype=np.float32)
+    pts = np.array([(piv_u + (end_p - piv_u) * float(t))[:] for t in ts], dtype=np.float32)
+    tans = np.repeat(np.array(dir_v[:], dtype=np.float32)[None, :], n_samples, axis=0)
+    return pts, tans, float((end_p - piv_u).length)
+
+
+def _segment_sleeve_geodesic(
+    co_s: np.ndarray,
+    v2c: List[int],
+    adj: List[List[int]],
+    c_count: int,
+    hips: Vector,
+    ua: Vector,
+    la: Vector,
+    sign: float,
+    align_to_hand: bool,
+) -> np.ndarray:
+    """Geodesic BFS from the distal sleeve tip back to the armhole crease (never grabs coat skirts)."""
+    c_sum = np.zeros((c_count, 3), dtype=np.float32)
+    c_cnt = np.zeros(c_count, dtype=np.int32)
+    for vi, cid in enumerate(v2c):
+        c_sum[cid] += co_s[vi]
+        c_cnt[cid] += 1
+    c_pos = c_sum / np.maximum(1, c_cnt)[:, None]
+
+    # Eligible sleeve zone excludes coat skirts (low Z close to torso midline) and head/neck.
+    z_floor = (hips.z + 0.08) if align_to_hand else max(hips.z + 0.14, la.z - 0.14)
+    z_ceil = ua.z + 0.12
+    x_gate = abs(ua.x) * 0.78
+    cand = (c_pos[:, 0] * sign >= x_gate) & (c_pos[:, 2] >= z_floor) & (c_pos[:, 2] <= z_ceil)
+    cand_ids = np.where(cand)[0]
+    if len(cand_ids) < 12:
+        return np.zeros(len(co_s), dtype=bool)
+
+    # Start BFS from the distal-most cluster (max outward X*sign in candidate arm zone)
+    tip_order = cand_ids[np.argsort(c_pos[cand_ids, 0] * sign)[::-1]]
+    seed = int(tip_order[0])
+    # Collect all connected clusters inside the outer sleeve gate (handles split UV/rim pieces)
+    seed_x = float(c_pos[seed, 0] * sign)
+    visited: Set[int] = set()
+    q: deque[int] = deque()
+    for cid in tip_order:
+        if float(c_pos[cid, 0] * sign) >= max(abs(ua.x) * 1.12, seed_x - 0.07):
+            visited.add(int(cid))
+            q.append(int(cid))
+    if not q:
+        visited.add(seed)
+        q.append(seed)
+    while q:
+        u = q.popleft()
+        for nb in adj[u]:
+            if nb in visited or not cand[nb]:
+                continue
+            visited.add(nb)
+            q.append(nb)
+
+    # Reject any cluster falling inside the skirt zone far below the armhole near the torso wall
+    sleeve_c = np.zeros(c_count, dtype=bool)
+    for cid in visited:
+        p = c_pos[cid]
+        if float(p[2]) < ua.z - 0.14 and abs(float(p[0])) < abs(ua.x) * 0.92:
+            continue
+        sleeve_c[cid] = True
+
+    return np.array([sleeve_c[cid] for cid in v2c], dtype=bool)
+
+
 def align_sleeves_to_arms(
     co_s: np.ndarray,
     hips: Vector,
@@ -1226,89 +1365,230 @@ def align_sleeves_to_arms(
     la_r: Vector,
     hd_r: Vector,
     cfg: Dict,
-) -> None:
-    """Smooth C1 shoulder->elbow->wrist sleeve alignment onto Master arm chain (1- or 2-segment)."""
+    obj: Optional[bpy.types.Object] = None,
+    body_pts: Optional[np.ndarray] = None,
+) -> np.ndarray:
+    """
+    Skeleton-driven tubular cross-section arm-fitting with parallel-transport frames.
+    Transports every sleeve cross-section concentrically onto the C1 Master `upperArm -> lowerArm -> hand`
+    polyline and enforces real radial arm clearance >= r_arm(s) + ease (0 bone intersections, centered cuff).
+    Returns a boolean per-vertex sleeve mask for exact downstream weight isolation.
+    """
     sleeve_len_mult = float(cfg.get("sleeve_len_mult", 0.90))
     align_to_hand = bool(cfg.get("sleeve_align_to_hand", False))
     two_segment = bool(cfg.get("sleeve_two_segment", False))
+    short_sleeve = bool(cfg.get("short_sleeve", False))
     forearm_frac = max(0.0, min(1.0, float(cfg.get("sleeve_forearm_frac", 0.48))))
+    min_ease = float(cfg.get("sleeve_radial_ease", 0.015 if cfg.get("slot") == "outerwear" else 0.011))
+
+    full_sleeve_mask = np.zeros(len(co_s), dtype=bool)
+    v2c: Optional[List[int]] = None
+    adj: Optional[List[List[int]]] = None
+    c_count = 0
+    if obj is not None:
+        v2c, adj, c_count = build_welded_adjacency(obj)
 
     for sign, piv_u, piv_l, piv_h in ((1.0, ua_l, la_l, hd_l), (-1.0, ua_r, la_r, hd_r)):
         upper_vec = piv_l - piv_u
         lower_vec = piv_h - piv_l
         if upper_vec.length < 0.04 or lower_vec.length < 0.04:
             continue
-        upper_dir = upper_vec.normalized()
-        lower_dir = lower_vec.normalized()
-        # Keep cuff_pts Z-floor aligned with deformation gate so coat skirts never skew cur_dir.
-        z_floor = (hips.z + 0.08) if align_to_hand else max(hips.z + 0.16, piv_l.z - 0.11)
-        sl_mask = (
-            (co_s[:, 0] * sign > abs(piv_u.x) * 0.92)
-            & (co_s[:, 2] > z_floor)
-            & (co_s[:, 2] < piv_u.z + 0.09)
-        )
-        if int(sl_mask.sum()) < 35:
-            continue
-        piv_np = np.array(piv_u[:], dtype=np.float32)
-        sl_pts = co_s[sl_mask]
-        dists = np.linalg.norm(sl_pts - piv_np[None, :], axis=1)
-        cuff_pts = sl_pts[dists >= np.percentile(dists, 82)]
-        if len(cuff_pts) < 5:
-            continue
-        cur_dir = Vector((
-            float(cuff_pts[:, 0].mean()) - piv_u.x,
-            float(cuff_pts[:, 1].mean()) - piv_u.y,
-            float(cuff_pts[:, 2].mean()) - piv_u.z,
-        ))
-        if cur_dir.length < 0.04:
-            continue
-        rel_x = co_s[:, 0] * sign
-        wx = np.array([smoothstep(abs(piv_u.x) * (0.98 if align_to_hand else 0.94), abs(piv_u.x) * 1.18, float(x)) for x in rel_x], dtype=np.float32)
-        wz_lo = np.array([smoothstep(z_floor, z_floor + 0.05, float(z)) for z in co_s[:, 2]], dtype=np.float32)
-        wz_hi = np.array([1.0 - smoothstep(piv_u.z + 0.04, piv_u.z + 0.13, float(z)) for z in co_s[:, 2]], dtype=np.float32)
-        w = wx * wz_lo * wz_hi
-        active = w > 0.002
-        if not active.any():
-            continue
 
-        vecs = co_s[active] - piv_np[None, :]
-        if two_segment:
-            target_dir = upper_dir
-            target_len = (
-                (upper_vec.length + lower_vec.length) * sleeve_len_mult
-                if align_to_hand
-                else upper_vec.length + lower_vec.length * forearm_frac
-            )
-        elif align_to_hand:
-            hand_vec = piv_h - piv_u
-            if hand_vec.length < 0.04:
-                continue
-            target_dir = hand_vec.normalized()
-            target_len = hand_vec.length * sleeve_len_mult
+        if v2c is not None and adj is not None and c_count > 0:
+            sl_mask = _segment_sleeve_geodesic(co_s, v2c, adj, c_count, hips, piv_u, piv_l, sign, align_to_hand)
         else:
-            target_dir = upper_dir
-            target_len = upper_vec.length * sleeve_len_mult
-        co_s[active] = piv_np[None, :] + rodrigues_batch(vecs, cur_dir, target_dir, w[active])
-        s_len = max(0.72, min(1.32, target_len / max(0.05, cur_dir.length)))
-        co_s[active] = piv_np[None, :] + (co_s[active] - piv_np[None, :]) * (1.0 + (s_len - 1.0) * w[active][:, None])
+            z_floor = (hips.z + 0.08) if align_to_hand else max(hips.z + 0.14, piv_l.z - 0.14)
+            sl_mask = (
+                (co_s[:, 0] * sign > abs(piv_u.x) * 0.85)
+                & (co_s[:, 2] > z_floor)
+                & (co_s[:, 2] < piv_u.z + 0.11)
+            )
+        sl_idx = np.where(sl_mask)[0]
+        if len(sl_idx) < 35:
+            continue
+        full_sleeve_mask |= sl_mask
+        sl_pts = co_s[sl_idx]
 
-        if two_segment:
-            # Second-segment C1 Rodrigues bend around elbow pivot `piv_l` onto `lower_dir` (forearm).
-            piv_l_np = np.array(piv_l[:], dtype=np.float32)
-            ud_np = np.array(upper_dir[:], dtype=np.float32)
-            rel_el = co_s - piv_l_np[None, :]
-            s_el = rel_el @ ud_np
-            perp_el = np.linalg.norm(rel_el - s_el[:, None] * ud_np[None, :], axis=1)
-            w_rad = np.array([1.0 - smoothstep(0.095, 0.145, float(d)) for d in perp_el], dtype=np.float32)
-            w_el = np.array([smoothstep(-0.045, 0.045, float(s)) for s in s_el], dtype=np.float32) * w * w_rad
-            el_active = w_el > 0.002
-            if el_active.any():
-                co_s[el_active] = piv_l_np[None, :] + rodrigues_batch(
-                    co_s[el_active] - piv_l_np[None, :],
-                    upper_dir,
-                    lower_dir,
-                    w_el[el_active],
-                )
+        # Estimate principal sleeve axis from shoulder opening (inner end) to distal cuff (outer end)
+        rel_x = sl_pts[:, 0] * sign
+        x_lo = float(np.percentile(rel_x, 8))
+        x_hi = float(np.percentile(rel_x, 94))
+        prox_pts = sl_pts[rel_x <= x_lo + 0.045]
+        dist_pts = sl_pts[rel_x >= x_hi - 0.045]
+        if len(prox_pts) < 5 or len(dist_pts) < 5:
+            continue
+        src_start = prox_pts.mean(axis=0)
+        # Keep start anchored near shoulder height while using the real sleeve mouth centroid for Y/Z
+        src_end = dist_pts.mean(axis=0)
+        src_vec = src_end - src_start
+        src_len = float(np.linalg.norm(src_vec))
+        if src_len < 0.045:
+            continue
+        src_axis = src_vec / src_len
+
+        # Compute smoothed 3D source sleeve centerline C_src(s) in N_BINS along src_axis
+        n_bins = 18
+        proj_s = np.clip(((sl_pts - src_start[None, :]) @ src_axis) / src_len, 0.0, 1.0)
+        c_src_raw = np.zeros((n_bins, 3), dtype=np.float32)
+        valid_b = np.zeros(n_bins, dtype=bool)
+        for bi in range(n_bins):
+            s0 = max(0.0, (bi - 0.6) / (n_bins - 1))
+            s1 = min(1.0, (bi + 0.6) / (n_bins - 1))
+            bm = (proj_s >= s0) & (proj_s <= s1)
+            if int(bm.sum()) >= 5:
+                c_src_raw[bi] = sl_pts[bm].mean(axis=0)
+                valid_b[bi] = True
+        if int(valid_b.sum()) < 2:
+            continue
+        s_grid = np.linspace(0.0, 1.0, n_bins, dtype=np.float32)
+        v_s = s_grid[valid_b]
+        c_src = np.column_stack([
+            np.interp(s_grid, v_s, c_src_raw[valid_b, 0]),
+            np.interp(s_grid, v_s, c_src_raw[valid_b, 1]),
+            np.interp(s_grid, v_s, c_src_raw[valid_b, 2]),
+        ]).astype(np.float32)
+        # 3-tap binomial smooth (2 passes) for C1 centerline
+        for _ in range(2):
+            for ch in range(3):
+                pad = np.pad(c_src[:, ch], 1, mode="edge")
+                c_src[:, ch] = (pad[:-2] + 2.0 * pad[1:-1] + pad[2:]) * 0.25
+
+        # Compute source tangents T_src(s)
+        t_src = np.zeros_like(c_src)
+        t_src[0] = c_src[1] - c_src[0]
+        t_src[-1] = c_src[-1] - c_src[-2]
+        t_src[1:-1] = c_src[2:] - c_src[:-2]
+        t_src /= np.maximum(1e-6, np.linalg.norm(t_src, axis=1))[:, None]
+
+        # Build target C1 Master arm centerline C_dst(s), T_dst(s)
+        dst_pts, dst_tans, _dst_len = _eval_arm_polyline(
+            piv_u, piv_l, piv_h,
+            short_sleeve=short_sleeve,
+            align_to_hand=align_to_hand,
+            two_segment=two_segment,
+            sleeve_len_mult=sleeve_len_mult,
+            forearm_frac=forearm_frac,
+            n_samples=n_bins,
+        )
+
+        # Measure real Master arm skin radius r_arm(s) around each target centerline station
+        r_arm = np.full(n_bins, 0.044 if short_sleeve else 0.038, dtype=np.float32)
+        if body_pts is not None and len(body_pts) > 50:
+            arm_skin = body_pts[body_pts[:, 0] * sign > abs(piv_u.x) * 0.72]
+            if len(arm_skin) > 20:
+                for bi in range(n_bins):
+                    cp = dst_pts[bi]
+                    tv = dst_tans[bi]
+                    rel = arm_skin - cp[None, :]
+                    ax_d = rel @ tv
+                    perp_d = np.linalg.norm(rel - ax_d[:, None] * tv[None, :], axis=1)
+                    band = (np.abs(ax_d) < 0.035) & (perp_d < 0.095)
+                    if int(band.sum()) >= 6:
+                        r_arm[bi] = float(np.percentile(perp_d[band], 92))
+                pad_r = np.pad(r_arm, 1, mode="edge")
+                r_arm = (pad_r[:-2] + 2.0 * pad_r[1:-1] + pad_r[2:]) * 0.25
+
+        # Parallel-transport every vertex cross-section concentrically onto C_dst(s)
+        out_pts = np.empty_like(sl_pts)
+        rad_ratios = np.ones(len(sl_idx), dtype=np.float32)
+        for k in range(len(sl_idx)):
+            sk = float(proj_s[k])
+            cs_k = np.array([
+                float(np.interp(sk, s_grid, c_src[:, 0])),
+                float(np.interp(sk, s_grid, c_src[:, 1])),
+                float(np.interp(sk, s_grid, c_src[:, 2])),
+            ], dtype=np.float32)
+            ts_k = Vector((
+                float(np.interp(sk, s_grid, t_src[:, 0])),
+                float(np.interp(sk, s_grid, t_src[:, 1])),
+                float(np.interp(sk, s_grid, t_src[:, 2])),
+            ))
+            ts_k = ts_k.normalized() if ts_k.length > 1e-5 else Vector(src_axis.tolist())
+            cd_k = np.array([
+                float(np.interp(sk, s_grid, dst_pts[:, 0])),
+                float(np.interp(sk, s_grid, dst_pts[:, 1])),
+                float(np.interp(sk, s_grid, dst_pts[:, 2])),
+            ], dtype=np.float32)
+            td_k = Vector((
+                float(np.interp(sk, s_grid, dst_tans[:, 0])),
+                float(np.interp(sk, s_grid, dst_tans[:, 1])),
+                float(np.interp(sk, s_grid, dst_tans[:, 2])),
+            ))
+            td_k = td_k.normalized() if td_k.length > 1e-5 else ts_k
+            q = ts_k.rotation_difference(td_k)
+            off_src = Vector((sl_pts[k] - cs_k).tolist())
+            off_dst = q @ off_src
+            # Enforce minimum radial clearance strictly around the bone centerline (no arm poke-through!)
+            td_np = np.array(td_k[:], dtype=np.float32)
+            off_np = np.array(off_dst[:], dtype=np.float32)
+            axial_comp = float(np.dot(off_np, td_np))
+            rad_vec = off_np - td_np * axial_comp
+            rad_len = float(np.linalg.norm(rad_vec))
+            req_r = float(np.interp(sk, s_grid, r_arm)) + min_ease
+            if sk >= 0.06 and rad_len > 1e-4 and rad_len < req_r:
+                rad_ratios[k] = min(1.85, req_r / rad_len)
+            out_pts[k] = cd_k + off_np
+
+        # Smooth radial expansion factor smoothly across welded sleeve topology
+        if v2c is not None and adj is not None and (rad_ratios > 1.001).any():
+            cid_ratio = np.ones(c_count, dtype=np.float32)
+            cid_seen: Set[int] = set()
+            for k, vi in enumerate(sl_idx):
+                cid = v2c[int(vi)]
+                cid_seen.add(cid)
+                if rad_ratios[k] > cid_ratio[cid]:
+                    cid_ratio[cid] = rad_ratios[k]
+            for _ in range(5):
+                nxt = cid_ratio.copy()
+                for cid in cid_seen:
+                    nbs = [nb for nb in adj[cid] if nb in cid_seen]
+                    if not nbs:
+                        continue
+                    avg = float(cid_ratio[nbs].mean())
+                    nxt[cid] = max(cid_ratio[cid] * 0.90, cid_ratio[cid] * 0.55 + avg * 0.45)
+                cid_ratio = nxt
+            for k, vi in enumerate(sl_idx):
+                rr = float(cid_ratio[v2c[int(vi)]])
+                if rr <= 1.001:
+                    continue
+                sk = float(proj_s[k])
+                cd_k = np.array([
+                    float(np.interp(sk, s_grid, dst_pts[:, 0])),
+                    float(np.interp(sk, s_grid, dst_pts[:, 1])),
+                    float(np.interp(sk, s_grid, dst_pts[:, 2])),
+                ], dtype=np.float32)
+                td_k = np.array([
+                    float(np.interp(sk, s_grid, dst_tans[:, 0])),
+                    float(np.interp(sk, s_grid, dst_tans[:, 1])),
+                    float(np.interp(sk, s_grid, dst_tans[:, 2])),
+                ], dtype=np.float32)
+                td_k /= max(1e-6, float(np.linalg.norm(td_k)))
+                off_np = out_pts[k] - cd_k
+                ax = float(np.dot(off_np, td_k))
+                rad_v = off_np - td_k * ax
+                out_pts[k] = cd_k + td_k * ax + rad_v * rr
+
+        # Smoothly blend armhole root [0, 0.16] into stationary shoulder so seam never tears
+        for k, vi in enumerate(sl_idx):
+            blend = smoothstep(0.0, 0.18, float(proj_s[k]))
+            co_s[vi] = co_s[vi] * (1.0 - blend) + out_pts[k] * blend
+
+        # Final distal cuff recentering onto C_dst so forearm bone sits dead-center inside cuff (<= 6 mm)
+        if not short_sleeve:
+            end_c = dst_pts[-1]
+            end_t = dst_tans[-1]
+            rel_end = co_s[sl_idx] - end_c[None, :]
+            s_end = rel_end @ end_t
+            cuff_band = np.abs(s_end) <= 0.032
+            if int(cuff_band.sum()) >= 8:
+                cc = co_s[sl_idx[cuff_band]].mean(axis=0)
+                perp_err = (cc - end_c) - end_t * float(np.dot(cc - end_c, end_t))
+                for k, vi in enumerate(sl_idx):
+                    w_cuff = smoothstep(-0.10, -0.005, float(s_end[k]))
+                    if w_cuff > 0.001:
+                        co_s[vi] -= perp_err * w_cuff
+
+    return full_sleeve_mask
 
 
 def align_top(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, body_pts: np.ndarray, cfg: Dict) -> None:
@@ -1359,7 +1639,10 @@ def align_top(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, body_p
                 sx_adj = max(0.84, min(1.22, (t_w + 0.018) / gx_span))
                 co_s[:, 0] *= sx_adj
                 co_s[:, 1] = (co_s[:, 1] - gy_c) * sy_adj + t_yc - 0.002
-        align_sleeves_to_arms(co_s, hips, ua_l, la_l, hd_l, ua_r, la_r, hd_r, cfg)
+        for i, v in enumerate(obj.data.vertices):
+            v.co = Vector((float(co_s[i, 0]), float(co_s[i, 1]), float(co_s[i, 2])))
+        obj.data.update()
+        align_sleeves_to_arms(co_s, hips, ua_l, la_l, hd_l, ua_r, la_r, hd_r, cfg, obj=obj, body_pts=body_pts)
         co = co_s
     else:
         sx = max(sz * 0.80, min(sz * 1.25, t_w / max(1e-4, x_max - x_min)))
@@ -1385,7 +1668,222 @@ def align_top(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, body_p
     for i, v in enumerate(obj.data.vertices):
         v.co = Vector((float(co[i, 0]), float(co[i, 1]), float(co[i, 2])))
     obj.data.update()
-    fit_with_layered_cage(obj, bvh, min_clearance=float(cfg.get("clearance", LAYER_EASE_M["top"])))
+    fit_with_layered_cage(
+        obj,
+        bvh,
+        min_clearance=float(cfg.get("clearance", LAYER_EASE_M["top"])),
+        mask_fn=(
+            (lambda p: abs(p.x) <= abs(ua_l.x) * 1.05 or p.z <= hips.z + 0.08)
+            if cfg.get("has_sleeves")
+            else None
+        ),
+    )
+
+
+def recenter_sleeve_cuffs(obj: bpy.types.Object, rig: bpy.types.Object, cfg: Dict) -> None:
+    """Recenter non-short sleeve distal cuffs onto the exact forearm bone centerline (<= 3 mm)."""
+    if not cfg.get("has_sleeves") or cfg.get("short_sleeve", False):
+        return
+    co = np.array([v.co[:] for v in obj.data.vertices], dtype=np.float32)
+    if len(co) == 0:
+        return
+    for sign, side in ((1.0, "left"), (-1.0, "right")):
+        ua = bone_pos(rig, f"{side}UpperArm")
+        la = bone_pos(rig, f"{side}LowerArm")
+        hd = bone_pos(rig, f"{side}Hand")
+        arm_dir = hd - la
+        arm_len = max(0.05, arm_dir.length)
+        arm_u = arm_dir / arm_len
+        au = np.array(arm_u[:], dtype=np.float32)
+        la_np = np.array(la[:], dtype=np.float32)
+        rel = co - la_np[None, :]
+        s_all = rel @ au
+        perp = np.linalg.norm(rel - s_all[:, None] * au[None, :], axis=1)
+        side_mask = (co[:, 0] * sign > abs(ua.x) * 0.85) & (perp <= 0.14)
+        tube_mask = side_mask & (s_all >= 0.05) & (s_all <= arm_len * 1.12)
+        if int(tube_mask.sum()) < 12:
+            continue
+        s_max = float(np.percentile(s_all[tube_mask], 98))
+        cuff_mask = tube_mask & (s_all >= s_max - 0.030) & (s_all <= arm_len * 1.12)
+        if int(cuff_mask.sum()) < 8:
+            continue
+        cc = co[cuff_mask].mean(axis=0)
+        off = cc - la_np
+        perp_err = off - au * float(np.dot(off, au))
+        shift_idx = np.where(side_mask & (s_all >= 0.0) & (s_all <= arm_len * 1.18))[0]
+        s_hi = max(0.03, s_max - 0.025)
+        len_scale = (arm_len * 0.985) / s_max if s_max > arm_len * 0.995 else 1.0
+        for vi in shift_idx:
+            sv = float(s_all[vi])
+            w = smoothstep(0.0, s_hi, sv)
+            if w > 0.001:
+                co[vi] -= perp_err * w
+                if len_scale < 1.0:
+                    co[vi] -= au * (sv * (1.0 - len_scale))
+            if 0.01 <= sv <= arm_len + 0.03:
+                rel_v = co[vi] - la_np
+                sv_n = float(np.dot(rel_v, au))
+                rad_v = rel_v - au * sv_n
+                r_len = float(np.linalg.norm(rad_v))
+                if 0.018 <= r_len < 0.042:
+                    w_exp = smoothstep(0.0, 0.04, sv_n)
+                    co[vi] += (rad_v / r_len) * ((0.042 - r_len) * w_exp)
+    for i, v in enumerate(obj.data.vertices):
+        v.co = Vector((float(co[i, 0]), float(co[i, 1]), float(co[i, 2])))
+    obj.data.update()
+
+
+def strip_sleeve_end_caps(obj: bpy.types.Object, rig: bpy.types.Object, cfg: Dict) -> int:
+    """
+    Remove Meshy 7.5's solid mannequin-wrist stump cap faces blocking the distal sleeve opening
+    so the real forearm exits through a genuine hollow cuff (zero procedural geometry added).
+    """
+    if not cfg.get("has_sleeves"):
+        return 0
+    short_sleeve = bool(cfg.get("short_sleeve", False))
+    align_to_hand = bool(cfg.get("sleeve_align_to_hand", False))
+    two_segment = bool(cfg.get("sleeve_two_segment", False))
+    sleeve_len_mult = float(cfg.get("sleeve_len_mult", 0.90))
+    forearm_frac = max(0.0, min(1.0, float(cfg.get("sleeve_forearm_frac", 0.48))))
+
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.faces.ensure_lookup_table()
+    bm.normal_update()
+    to_remove: Set[bmesh.types.BMFace] = set()
+
+    for sign in (1.0, -1.0):
+        side = "left" if sign > 0 else "right"
+        ua = bone_pos(rig, f"{side}UpperArm")
+        la = bone_pos(rig, f"{side}LowerArm")
+        hd = bone_pos(rig, f"{side}Hand")
+        pts, tans, _ = _eval_arm_polyline(
+            ua, la, hd,
+            short_sleeve=short_sleeve,
+            align_to_hand=align_to_hand,
+            two_segment=two_segment,
+            sleeve_len_mult=sleeve_len_mult,
+            forearm_frac=forearm_frac,
+            n_samples=16,
+        )
+        end_p = Vector(pts[-1].tolist())
+        end_t = Vector(tans[-1].tolist()).normalized()
+        # Collect vertices belonging to the distal cuff region
+        sleeve_verts = [
+            v for v in bm.verts
+            if (v.co.x * sign > abs(ua.x) * 0.80) and (v.co - end_p).length < 0.16
+        ]
+        if len(sleeve_verts) < 12:
+            continue
+        s_vals = [(v.co - end_p).dot(end_t) for v in sleeve_verts]
+        s_max = float(np.percentile(s_vals, 98))
+        # Estimate hollow tube radius around the sleeve just behind the tip
+        band_r = [
+            (v.co - (end_p + end_t * (v.co - end_p).dot(end_t))).length
+            for v in sleeve_verts
+            if s_max - 0.085 <= (v.co - end_p).dot(end_t) <= s_max - 0.025
+        ]
+        tube_r = float(np.median(band_r)) if len(band_r) >= 8 else 0.055
+        cut_r = min(0.034, tube_r * 0.72)
+        cut_s = s_max - 0.025
+
+        for f in bm.faces:
+            fc = f.calc_center_median()
+            if fc.x * sign <= abs(ua.x) * 0.80 or (fc - end_p).length > 0.16:
+                continue
+            fs = (fc - end_p).dot(end_t)
+            fr = (fc - (end_p + end_t * fs)).length
+            # Only strip genuine transverse end-cap/diaphragm faces (never outer flared cuff walls!)
+            if abs(f.normal.dot(end_t)) < 0.50:
+                continue
+            if fs >= cut_s and fr <= cut_r:
+                to_remove.add(f)
+            elif (not short_sleeve) and abs(fs) <= 0.12 and fr <= 0.022:
+                to_remove.add(f)
+            elif short_sleeve and abs(fs) <= 0.055 and fr <= 0.022:
+                to_remove.add(f)
+
+    removed = len(to_remove)
+    if removed > 0:
+        bmesh.ops.delete(bm, geom=list(to_remove), context="FACES")
+        bm.to_mesh(obj.data)
+        obj.data.update()
+    bm.free()
+    return removed
+
+
+def strip_arm_axis_bore_faces(obj: bpy.types.Object, rig: bpy.types.Object, cfg: Dict) -> int:
+    """Remove only stray central forearm-bore triangles (<= 18 mm) and tight wrist-end caps (>= 85%)."""
+    if not cfg.get("has_sleeves") or cfg.get("short_sleeve", False):
+        return 0
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.faces.ensure_lookup_table()
+    bm.normal_update()
+    to_remove: Set[bmesh.types.BMFace] = set()
+    for side in ("left", "right"):
+        la = bone_pos(rig, f"{side}LowerArm")
+        hd = bone_pos(rig, f"{side}Hand")
+        arm_dir = hd - la
+        arm_len = arm_dir.length
+        if arm_len < 0.04:
+            continue
+        arm_u = arm_dir / arm_len
+        p0 = la + arm_u * 0.02
+        ref_up = Vector((0.0, 0.0, 1.0)) if abs(arm_u.z) < 0.9 else Vector((0.0, 1.0, 0.0))
+        oa = arm_u.cross(ref_up).normalized()
+        ob = arm_u.cross(oa).normalized()
+        wrist_rays = [p0 + oa * 0.008, p0 - oa * 0.008, p0 + ob * 0.008, p0 - ob * 0.008]
+        for f in bm.faces:
+            fc = f.calc_center_median()
+            fs = (fc - la).dot(arm_u)
+            if 0.01 <= fs <= arm_len + 0.01:
+                fr = (fc - (la + arm_u * fs)).length
+                if fr <= 0.018:
+                    to_remove.add(f)
+                    continue
+                if fs >= 0.02 and fr <= 0.032 and len(f.verts) >= 3:
+                    rad_vecs = [(v.co - la) - arm_u * (v.co - la).dot(arm_u) for v in f.verts]
+                    if any(rad_vecs[a].dot(rad_vecs[b]) < -0.0004 for a in range(len(rad_vecs)) for b in range(a + 1, len(rad_vecs))):
+                        to_remove.add(f)
+                        continue
+            if len(f.verts) >= 3:
+                v0 = f.verts[0].co
+                removed_f = False
+                for i in range(1, len(f.verts) - 1):
+                    hit = mathutils_intersect_ray_tri(v0, f.verts[i].co, f.verts[i + 1].co, arm_u, p0)
+                    if hit is not None:
+                        hs = (hit - la).dot(arm_u)
+                        if 0.02 <= hs <= arm_len:
+                            to_remove.add(f)
+                            removed_f = True
+                            break
+                if removed_f:
+                    continue
+                # Tight ±8 mm 4-ray cross ONLY at the wrist end (>= 85%) — never touches 3/4 cuffs!
+                for wr in wrist_rays:
+                    for i in range(1, len(f.verts) - 1):
+                        hit = mathutils_intersect_ray_tri(v0, f.verts[i].co, f.verts[i + 1].co, arm_u, wr)
+                        if hit is not None:
+                            hs = (hit - la).dot(arm_u)
+                            if arm_len * 0.85 <= hs <= arm_len:
+                                to_remove.add(f)
+                                removed_f = True
+                                break
+                    if removed_f:
+                        break
+    removed = len(to_remove)
+    if removed > 0:
+        bmesh.ops.delete(bm, geom=list(to_remove), context="FACES")
+        bm.to_mesh(obj.data)
+        obj.data.update()
+    bm.free()
+    return removed
+
+
+def mathutils_intersect_ray_tri(v0: Vector, v1: Vector, v2: Vector, ray_dir: Vector, ray_orig: Vector) -> Optional[Vector]:
+    from mathutils.geometry import intersect_ray_tri
+    return intersect_ray_tri(v0, v1, v2, ray_dir, ray_orig, True)
 
 
 def align_outerwear(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, body_pts: np.ndarray, cfg: Dict) -> None:
@@ -1443,14 +1941,41 @@ def align_outerwear(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, 
             co_s[:, 0] *= sx_adj
             co_s[:, 1] = (co_s[:, 1] - gy_c) * sy_adj + t_yc - 0.002
 
-    # Smooth C1 3D shoulder-pivot sleeve alignment onto exact Master upperArm -> lowerArm vector
+    # Skeleton-driven parallel-transport cross-section sleeve alignment onto Master arm chain
     if cfg.get("has_sleeves"):
-        align_sleeves_to_arms(co_s, hips, ua_l, la_l, hd_l, ua_r, la_r, hd_r, cfg)
+        for i, v in enumerate(obj.data.vertices):
+            v.co = Vector((float(co_s[i, 0]), float(co_s[i, 1]), float(co_s[i, 2])))
+        obj.data.update()
+        align_sleeves_to_arms(co_s, hips, ua_l, la_l, hd_l, ua_r, la_r, hd_r, cfg, obj=obj, body_pts=body_pts)
 
     for i, v in enumerate(obj.data.vertices):
         v.co = Vector((float(co_s[i, 0]), float(co_s[i, 1]), float(co_s[i, 2])))
     obj.data.update()
-    fit_with_layered_cage(obj, bvh, min_clearance=float(cfg.get("clearance", LAYER_EASE_M["outerwear"])))
+    fit_with_layered_cage(
+        obj,
+        bvh,
+        min_clearance=float(cfg.get("clearance", LAYER_EASE_M["outerwear"])),
+        mask_fn=(
+            (lambda p: abs(p.x) <= abs(ua_l.x) * 1.05 or p.z <= hips.z + 0.08)
+            if cfg.get("has_sleeves")
+            else None
+        ),
+    )
+    if cfg.get("has_sleeves"):
+        # Focused shoulder-cap clearance pass so acromion/deltoid skin never pokes through embroidery.
+        sh_l = bone_pos(rig, "leftShoulder")
+        fit_with_layered_cage(
+            obj,
+            bvh,
+            min_clearance=max(0.020, float(cfg.get("clearance", 0.014))),
+            mask_fn=lambda p: (
+                p.z >= ua_l.z - 0.03
+                and abs(p.x) >= abs(sh_l.x) * 0.60
+                and abs(p.x) <= abs(ua_l.x) * 1.25
+            ),
+            smooth_iters=20,
+            max_shift=0.032,
+        )
 
 
 def align_belt(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, body_pts: np.ndarray, cfg: Dict) -> None:
@@ -1684,10 +2209,10 @@ def align_boots(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, body
         fit_with_layered_cage(
             obj,
             bvh,
-            min_clearance=float(cfg.get("clearance", LAYER_EASE_M["boots"])),
+            min_clearance=max(0.012, float(cfg.get("clearance", LAYER_EASE_M["boots"]))),
             mask_fn=lambda p: p.x >= 0.0,
             smooth_iters=26,
-            max_shift=0.022,
+            max_shift=0.024,
         )
         mirror_mesh_pair_on_x(obj)
         min_z_after = min(v.co.z for v in obj.data.vertices)
@@ -1718,9 +2243,9 @@ def align_boots(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, body
     fit_with_layered_cage(
         obj,
         bvh,
-        min_clearance=float(cfg.get("clearance", LAYER_EASE_M["boots"])),
+        min_clearance=max(0.012, float(cfg.get("clearance", LAYER_EASE_M["boots"]))),
         smooth_iters=26,
-        max_shift=0.022,
+        max_shift=0.024,
     )
     min_z_after = min(v.co.z for v in obj.data.vertices)
     for v in obj.data.vertices:
@@ -1803,16 +2328,109 @@ def align_gloves(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, cfg
     co[:, 1] += hd_l.y
     co[:, 2] += hd_l.z
 
+    # Per-finger skeleton alignment: map each glove finger onto its exact Master finger chain
+    # (Thumb, Index, Middle, Ring, Little) so all 5 fingertips sit within <= 4 mm of the bone tips.
+    finger_defs = (
+        ("Thumb", ("leftThumbMetacarpal", "leftThumbProximal", "leftThumbDistal")),
+        ("Index", ("leftIndexProximal", "leftIndexIntermediate", "leftIndexDistal")),
+        ("Middle", ("leftMiddleProximal", "leftMiddleIntermediate", "leftMiddleDistal")),
+        ("Ring", ("leftRingProximal", "leftRingIntermediate", "leftRingDistal")),
+        ("Little", ("leftLittleProximal", "leftLittleIntermediate", "leftLittleDistal")),
+    )
+    chains: List[Tuple[str, Vector, Vector, Vector, float]] = []
+    for fname, bnames in finger_defs:
+        if all(bn in rig.data.bones for bn in bnames):
+            bh = bone_pos(rig, bnames[0])
+            bt = bone_pos(rig, bnames[-1], tail=True)
+            bdir = bt - bh
+            if bdir.length > 0.015:
+                chains.append((fname, bh, bt, bdir.normalized(), bdir.length))
+
+    if len(chains) == 5:
+        hand_fwd = (mid_tip - hd_l).normalized()
+        hd_np = np.array(hd_l[:], dtype=np.float32)
+        hf_np = np.array(hand_fwd[:], dtype=np.float32)
+        rel_hd = co - hd_np[None, :]
+        dist_fwd = rel_hd @ hf_np
+        # Assign vertices beyond each finger's base knuckle (proximal head) to nearest chain segment
+        best_f = np.full(len(co), -1, dtype=np.int32)
+        best_d = np.full(len(co), 1e9, dtype=np.float32)
+        best_s = np.zeros(len(co), dtype=np.float32)
+        for fi, (fname, bh, bt, bu, blen) in enumerate(chains):
+            bh_np = np.array(bh[:], dtype=np.float32)
+            bu_np = np.array(bu[:], dtype=np.float32)
+            rel_f = co - bh_np[None, :]
+            sf = rel_f @ bu_np
+            # Thumb starts closer to the wrist than the 4 knuckles
+            s_min = -0.008 if fname == "Thumb" else -0.006
+            s_clamped = np.clip(sf, 0.0, blen * 1.35)
+            perp = np.linalg.norm(rel_f - s_clamped[:, None] * bu_np[None, :], axis=1)
+            valid = (sf >= s_min) & (perp <= 0.032)
+            # Also require vertices of non-thumb fingers to lie distal to the knuckle band
+            if fname != "Thumb":
+                valid &= dist_fwd >= (bh - hd_l).dot(hand_fwd) - 0.014
+            better = valid & (perp < best_d)
+            best_f[better] = fi
+            best_d[better] = perp[better]
+            best_s[better] = sf[better]
+
+        new_co = co.copy()
+        for fi, (fname, bh, bt, bu, blen) in enumerate(chains):
+            f_idx = np.where(best_f == fi)[0]
+            if len(f_idx) < 10:
+                continue
+            pts = co[f_idx]
+            sf = best_s[f_idx]
+            s_max = float(np.percentile(sf, 99))
+            if s_max < blen * 0.45:
+                continue
+            # Use the actual extreme tip region (top 6%) so glove tip lands strictly at bt + 1 mm
+            tip_mask = sf >= s_max * 0.94
+            base_mask = sf <= max(0.012, s_max * 0.18)
+            if int(tip_mask.sum()) < 2 or int(base_mask.sum()) < 2:
+                continue
+            src_base = pts[base_mask].mean(axis=0)
+            src_tip = pts[tip_mask].mean(axis=0)
+            src_vec = Vector((src_tip - src_base).tolist())
+            if src_vec.length < 0.015:
+                continue
+            # Target tip extends strictly 1 mm beyond bone tail so fingertip skin stays covered
+            tgt_base = bh.lerp(bt, 0.05)
+            tgt_tip = bt + bu * 0.001
+            tgt_vec = tgt_tip - tgt_base
+            q_f = src_vec.normalized().rotation_difference(tgt_vec.normalized())
+            s_len = max(0.70, min(1.65, tgt_vec.length / max(0.015, src_vec.length)))
+            rot_f = np.array(q_f.to_matrix(), dtype=np.float32)
+            tgt_b_np = np.array(tgt_base[:], dtype=np.float32)
+            bu_np = np.array(bu[:], dtype=np.float32)
+            # Blend smoothly at finger base (w=0 at knuckle, w=1 by 24% finger length)
+            for k, vi in enumerate(f_idx):
+                w = smoothstep(-0.005, blen * 0.24, float(sf[k]))
+                if w <= 0.001:
+                    continue
+                local_v = pts[k] - src_base
+                aligned = (rot_f @ local_v)
+                ax = float(np.dot(aligned, bu_np))
+                rad_v = aligned - bu_np * ax
+                r_len = float(np.linalg.norm(rad_v))
+                # Radial floor (6.5 mm) keeps finger tube aligned, stopping 10 mm before distal dome cap
+                if r_len > 1e-4 and r_len < 0.0065 and ax > 0.004 and ax * s_len < tgt_vec.length - 0.010:
+                    rad_v = rad_v * (0.0065 / r_len)
+                dst_p = tgt_b_np + bu_np * (ax * s_len) + rad_v
+                new_co[vi] = pts[k] * (1.0 - w) + dst_p * w
+        co = new_co
+
     for i, v in enumerate(obj.data.vertices):
         v.co = Vector((float(co[i, 0]), float(co[i, 1]), float(co[i, 2])))
     obj.data.update()
+    tip_pts = [bt for _, _, bt, _, _ in chains]
     fit_with_layered_cage(
         obj,
         bvh,
-        min_clearance=float(cfg.get("clearance", LAYER_EASE_M["gloves"])),
-        mask_fn=lambda p: p.x > 0.20,
-        smooth_iters=16,
-        max_shift=0.016,
+        min_clearance=0.0045,
+        mask_fn=lambda p: p.x > 0.20 and all((p - tp).length >= 0.025 for tp in tip_pts),
+        smooth_iters=10,
+        max_shift=0.008,
     )
     mirror_mesh_pair_on_x(obj)
 
@@ -1821,7 +2439,12 @@ def align_gloves(obj: bpy.types.Object, rig: bpy.types.Object, bvh: BVHTree, cfg
 # Conditional tuck-in shape keys + bone-isolated weights + morph transfer
 # ---------------------------------------------------------------------------
 
-def strip_mannequin_center_panel(obj: bpy.types.Object) -> int:
+def strip_mannequin_center_panel(
+    obj: bpy.types.Object,
+    rig: Optional[bpy.types.Object] = None,
+    cfg: Optional[Dict] = None,
+    bvh: Optional[BVHTree] = None,
+) -> int:
     """Remove Meshy's dark recessed mannequin torso bridge strictly behind open-front coat lapels."""
     co = np.array([v.co[:] for v in obj.data.vertices], dtype=np.float32)
     if len(co) == 0:
@@ -1834,12 +2457,21 @@ def strip_mannequin_center_panel(obj: bpy.types.Object) -> int:
         return 0
     lapel_y = float(np.percentile(chest_front[:, 1], 10))
     y_cut = lapel_y + 0.008
+    open_front_chest = bool(cfg and cfg.get("open_front") and rig is not None)
+    hips_z = bone_pos(rig, "hips").z if open_front_chest and rig is not None else -1e9
+    neck_z = bone_pos(rig, "neck").z if open_front_chest and rig is not None else -1e9
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     bm.faces.ensure_lookup_table()
     to_del = []
     for f in bm.faces:
         c = f.calc_center_median()
+        if open_front_chest and bvh is not None:
+            if abs(c.x) < 0.085 and c.y < -0.04 and hips_z + 0.16 <= c.z <= neck_z - 0.005:
+                loc, nrm, _, _ = bvh.find_nearest(c)
+                if loc is not None and nrm is not None and (c - loc).dot(nrm) <= 0.004:
+                    to_del.append(f)
+                    continue
         if c.z >= z_max - 0.08 * z_span:
             continue
         if abs(c.x) < 0.086 and c.y < 0.04 and c.y > y_cut:
@@ -1878,9 +2510,9 @@ def bake_tuck_shapekey(
         lift_target_z = ankle_z + 0.075
         for i in range(len(co)):
             x, y, z = float(co[i, 0]), float(co[i, 1]), float(co[i, 2])
-            if z >= knee_z + 0.005:
+            if z >= knee_z + 0.022:
                 continue
-            w = smoothstep(knee_z + 0.005, knee_z - 0.055, z)
+            w = smoothstep(knee_z + 0.022, knee_z - 0.016, z)
             knee_p = ll_l if x >= 0.0 else ll_r
             ank_p = ft_l if x >= 0.0 else ft_r
             t_leg = max(0.0, min(1.0, (knee_z - z) / leg_span))
@@ -1889,8 +2521,8 @@ def bake_tuck_shapekey(
             dx = x - cx
             dy = y - cy
             rad = math.hypot(dx, dy)
-            if rad > 0.012:
-                shrink = max(0.0, rad - 0.012) * 0.85 * w
+            if rad > 0.002:
+                shrink = (rad - 0.002) * 0.995 * w
                 co[i, 0] -= (dx / rad) * shrink
                 co[i, 1] -= (dy / rad) * shrink
             if z < lift_target_z:
@@ -2031,7 +2663,9 @@ def assign_bone_axis_sleeve_weights(
         sh, ua, la, hd = (sh_l, ua_l, la_l, hd_l) if p.x >= 0.0 else (sh_r, ua_r, la_r, hd_r)
         t_ua, d_ua = project_param_on_segment(p, ua, la)
         t_la, d_la = project_param_on_segment(p, la, hd)
-        if min(d_ua, d_la) > 0.16:
+        min_arm_d = min(d_ua, d_la)
+        dist_mix = 1.0 - smoothstep(0.09, 0.18, min_arm_d)
+        if dist_mix <= 1e-4:
             continue
         # Signed distance along arm past elbow toward wrist.
         la_dir = (hd - la).normalized() if (hd - la).length > 1e-5 else Vector((1.0 if p.x >= 0 else -1.0, 0.0, 0.0))
@@ -2053,8 +2687,8 @@ def assign_bone_axis_sleeve_weights(
         if not short_sleeve:
             raw[f"{side_prefix}LowerArm"] = max(0.0, w_lower - w_hand)
             raw[f"{side_prefix}Hand"] = w_hand
-        # Smooth seam from torso weights into sleeve across [0.78, 0.98] * ua_x
-        sleeve_mix = smoothstep(ua_x_gate, abs(ua_l.x) * 0.98, abs(p.x))
+        # Smooth seam from torso weights into sleeve across [0.78, 0.98] * ua_x with radial falloff
+        sleeve_mix = smoothstep(ua_x_gate, abs(ua_l.x) * 0.98, abs(p.x)) * dist_mix
         existing: Dict[str, float] = {}
         for g in v.groups:
             gn = obj.vertex_groups[g.group].name
@@ -2119,8 +2753,8 @@ def assign_bone_axis_sleeve_weights(
     # Write top-4 normalized weights back (strictly 0% LowerArm/Hand when short_sleeve=True).
     for vi in sleeve_vids:
         v = obj.data.vertices[vi]
-        for g in list(v.groups):
-            obj.vertex_groups[g.group].remove([vi])
+        for gi in [int(g.group) for g in v.groups]:
+            obj.vertex_groups[gi].remove([vi])
         wdict = c_weights[v2c[vi]]
         items = [
             (k, val)
@@ -2210,6 +2844,535 @@ def bake_cloth_max_distance_mask(
     return mask
 
 
+def assign_finger_isolated_glove_weights(
+    obj: bpy.types.Object,
+    rig: bpy.types.Object,
+) -> None:
+    """
+    Finger-isolated bone-axis skinning for gloves:
+    cuff/wrist -> LowerArm/Hand; palm -> Hand; Thumb & tip-locked finger zones strictly isolated
+    to their own 3-bone chain, with smooth non-thumb webbing across Meshy's fused inter-finger wall
+    to keep LBS edge stretch <= 2.2x.
+    """
+    finger_names = ("Thumb", "Index", "Middle", "Ring", "Little")
+    thumb_segs = ("Metacarpal", "Proximal", "Distal")
+    other_segs = ("Proximal", "Intermediate", "Distal")
+
+    # Ensure clean vertex groups for left/right LowerArm, Hand, and all 30 finger bones
+    for vg in list(obj.vertex_groups):
+        obj.vertex_groups.remove(vg)
+    vg_map: Dict[str, bpy.types.VertexGroup] = {}
+    for side in ("left", "right"):
+        for bn in (f"{side}LowerArm", f"{side}Hand"):
+            if bn in rig.data.bones:
+                vg_map[bn] = obj.vertex_groups.new(name=bn)
+        for fn in finger_names:
+            for seg in (thumb_segs if fn == "Thumb" else other_segs):
+                bn = f"{side}{fn}{seg}"
+                if bn in rig.data.bones:
+                    vg_map[bn] = obj.vertex_groups.new(name=bn)
+
+    side_data = {}
+    for side in ("left", "right"):
+        la = bone_pos(rig, f"{side}LowerArm")
+        hd = bone_pos(rig, f"{side}Hand")
+        mid_tip = bone_pos(rig, f"{side}MiddleDistal", tail=True) if f"{side}MiddleDistal" in rig.data.bones else (hd + (hd - la).normalized() * 0.16)
+        hand_fwd = (mid_tip - hd).normalized()
+        chains = []
+        for fn in finger_names:
+            segs = thumb_segs if fn == "Thumb" else other_segs
+            bnames = [f"{side}{fn}{s}" for s in segs]
+            if all(bn in rig.data.bones for bn in bnames):
+                seg_info = []
+                for bn in bnames:
+                    bh = bone_pos(rig, bn)
+                    bt = bone_pos(rig, bn, tail=True)
+                    seg_info.append((bn, bh, bt))
+                chains.append((fn, seg_info, seg_info[0][1], seg_info[-1][2]))
+        side_data[side] = (la, hd, hand_fwd, chains)
+
+    min_knuckle_fwd_by_side: Dict[str, float] = {}
+    for side in ("left", "right"):
+        _la, hd, hand_fwd, chains = side_data[side]
+        min_knuckle_fwd_by_side[side] = min(
+            ((bh - hd).dot(hand_fwd) for fn, _si, bh, _bt in chains if fn != "Thumb"),
+            default=0.045,
+        )
+
+    # Build welded cluster graph & centroids first for multi-source geodesic Dijkstra finger ownership
+    v2c, adj, c_count = build_welded_adjacency(obj)
+    c_pos_sum = np.zeros((c_count, 3), dtype=np.float32)
+    c_cnt = [0] * c_count
+    for v in obj.data.vertices:
+        cid = v2c[v.index]
+        c_cnt[cid] += 1
+        c_pos_sum[cid, 0] += v.co.x
+        c_pos_sum[cid, 1] += v.co.y
+        c_pos_sum[cid, 2] += v.co.z
+    c_pos = c_pos_sum / np.maximum(1, np.array(c_cnt, dtype=np.float32))[:, None]
+
+    def _glove_nb_dist(a: int, b: int) -> float:
+        dx = float(c_pos[b, 0] - c_pos[a, 0])
+        dy = float(c_pos[b, 1] - c_pos[a, 1])
+        dz = float(c_pos[b, 2] - c_pos[a, 2])
+        return math.sqrt(dx * dx + dy * dy + dz * dz)
+
+    c_owner: List[Optional[Tuple[str, str]]] = [None] * c_count
+    chain_lookup: Dict[Tuple[str, str], Tuple[List[Tuple[str, Vector, Vector]], Vector, Vector]] = {}
+    c_palm_s = np.zeros(c_count, dtype=np.float32)
+    thumb_geom_by_side: Dict[str, Tuple[Vector, Vector, float]] = {}
+
+    def _seg_dist(pt: Vector, a: Vector, b: Vector) -> Tuple[float, float, float]:
+        ax = b - a
+        ln = max(1e-5, ax.length)
+        u = ax / ln
+        s = (pt - a).dot(u)
+        sc = max(0.0, min(ln, s))
+        return s, ln, (pt - (a + u * sc)).length
+
+    for side, sign in (("left", 1.0), ("right", -1.0)):
+        _la, hd, hand_fwd, chains = side_data[side]
+        min_knuckle = min_knuckle_fwd_by_side[side]
+        four_chains = []
+        thumb_chain = None
+        index_chain = None
+        for fn, seg_info, bh, bt in chains:
+            chain_lookup[(side, fn)] = (seg_info, bh, bt)
+            if fn == "Thumb":
+                thumb_chain = (bh, bt)
+                t_dir = (bt - bh).normalized() if (bt - bh).length > 1e-5 else hand_fwd
+                thumb_geom_by_side[side] = (bh, t_dir, max(1e-4, (bt - bh).length))
+            else:
+                four_chains.append((fn, seg_info, bh, bt))
+                if fn == "Index":
+                    index_chain = (bh, bt)
+
+        side_cids = [cid for cid in range(c_count) if float(c_pos[cid, 0]) * sign >= 0.0]
+        # 1. Tight Thumb cylinder ownership (prevents Thumb from flooding palm / Index wall)
+        for cid in side_cids:
+            cp = Vector((float(c_pos[cid, 0]), float(c_pos[cid, 1]), float(c_pos[cid, 2])))
+            c_palm_s[cid] = (cp - hd).dot(hand_fwd)
+            if thumb_chain is not None:
+                s_th, th_len, perp_th = _seg_dist(cp, thumb_chain[0], thumb_chain[1])
+                if 0.010 <= s_th <= th_len * 1.25 and perp_th <= 0.036:
+                    ix_d = _seg_dist(cp, index_chain[0], index_chain[1])[2] if index_chain is not None else 1e9
+                    if perp_th < ix_d * 0.85:
+                        c_owner[cid] = (side, "Thumb")
+
+        # 2. 4-finger geodesic Dijkstra strictly for Index/Middle/Ring/Little
+        eligible_4: Set[int] = {
+            cid for cid in side_cids
+            if c_owner[cid] is None and float(c_palm_s[cid]) > min_knuckle - 0.012
+        }
+        best_dist: Dict[int, float] = {}
+        pq: List[Tuple[float, int, str]] = []
+        tail_pts_4 = [(fn, bt) for fn, _si, _bh, bt in four_chains]
+        for fn, bt in tail_pts_4:
+            if not eligible_4:
+                continue
+            nearest_cid = min(
+                eligible_4,
+                key=lambda cid: (Vector((float(c_pos[cid, 0]), float(c_pos[cid, 1]), float(c_pos[cid, 2]))) - bt).length,
+            )
+            seeds = {nearest_cid}
+            for cid in eligible_4:
+                cp = Vector((float(c_pos[cid, 0]), float(c_pos[cid, 1]), float(c_pos[cid, 2])))
+                if (cp - bt).length <= 0.012:
+                    nearest_fn = min(tail_pts_4, key=lambda pair: (cp - pair[1]).length)[0]
+                    if nearest_fn == fn:
+                        seeds.add(cid)
+            for sc in seeds:
+                best_dist[sc] = 0.0
+                c_owner[sc] = (side, fn)
+                heapq.heappush(pq, (0.0, sc, fn))
+
+        while pq:
+            d_cur, u, fn_cur = heapq.heappop(pq)
+            if d_cur > best_dist.get(u, 1e9) + 1e-9:
+                continue
+            for nb in adj[u]:
+                if nb not in eligible_4:
+                    continue
+                nd = d_cur + _glove_nb_dist(u, nb)
+                if nd < best_dist.get(nb, 1e9):
+                    best_dist[nb] = nd
+                    c_owner[nb] = (side, fn_cur)
+                    heapq.heappush(pq, (nd, nb, fn_cur))
+
+        # Fallback only for tiny disconnected islands inside the 4-finger eligible zone
+        for cid in eligible_4:
+            if c_owner[cid] is not None:
+                continue
+            cp = Vector((float(c_pos[cid, 0]), float(c_pos[cid, 1]), float(c_pos[cid, 2])))
+            best_fn_fb = None
+            best_d_fb = 1e9
+            for fn, _si, bh, bt in four_chains:
+                f_axis = bt - bh
+                f_len = max(1e-4, f_axis.length)
+                fu = f_axis / f_len
+                s_cl = max(0.0, min(f_len * 1.45, (cp - bh).dot(fu)))
+                d = (cp - (bh + fu * s_cl)).length
+                if d < best_d_fb:
+                    best_d_fb = d
+                    best_fn_fb = fn
+            if best_fn_fb is not None:
+                c_owner[cid] = (side, best_fn_fb)
+
+    # 3. Per-vertex initial weights strictly on each finger's OWN 3-bone chain
+    c_w: List[Dict[str, float]] = [{} for _ in range(c_count)]
+    for v in obj.data.vertices:
+        cid = v2c[v.index]
+        p = v.co
+        side = "left" if p.x >= 0.0 else "right"
+        _la, hd, hand_fwd, _chains = side_data[side]
+        s_palm = (p - hd).dot(hand_fwd)
+        own = c_owner[cid]
+        weights: Dict[str, float] = {}
+        if own is None:
+            if s_palm <= 0.016:
+                w_hand = smoothstep(-0.035, 0.016, s_palm)
+                weights[f"{side}LowerArm"] = 1.0 - w_hand
+                weights[f"{side}Hand"] = w_hand
+            else:
+                weights[f"{side}Hand"] = 1.0
+        else:
+            seg_info, best_bh, best_bt = chain_lookup[own]
+            f_axis = best_bt - best_bh
+            f_len = max(1e-4, f_axis.length)
+            fu = f_axis / f_len
+            sf = (p - best_bh).dot(fu)
+            if own[1] == "Thumb":
+                w_finger = smoothstep(0.010, 0.032, sf)
+                blend_r = 0.012
+            else:
+                w_finger = smoothstep(-0.010, 0.016, sf)
+                blend_r = 0.011
+            if w_finger < 0.999:
+                weights[f"{side}Hand"] = 1.0 - w_finger
+            b0_n, _b0_h, _ = seg_info[0]
+            b1_n, b1_h, _ = seg_info[1]
+            b2_n, b2_h, _ = seg_info[2]
+            j01 = (b1_h - best_bh).dot(fu)
+            j12 = (b2_h - best_bh).dot(fu)
+            w_to_1 = smoothstep(j01 - blend_r, j01 + blend_r, sf)
+            w_to_2 = smoothstep(j12 - blend_r, j12 + blend_r, sf)
+            weights[b0_n] = weights.get(b0_n, 0.0) + w_finger * (1.0 - w_to_1)
+            weights[b1_n] = weights.get(b1_n, 0.0) + w_finger * (w_to_1 * (1.0 - w_to_2))
+            weights[b2_n] = weights.get(b2_n, 0.0) + w_finger * w_to_2
+        for k, val in weights.items():
+            c_w[cid][k] = c_w[cid].get(k, 0.0) + val
+
+    for cid in range(c_count):
+        cnt = max(1, c_cnt[cid])
+        for k in list(c_w[cid].keys()):
+            c_w[cid][k] /= cnt
+
+    # 4. Precompute neighbor weights, tip locks & mid/distal Hand exclusion locks
+    c_nb_weights: List[List[Tuple[int, float]]] = [[] for _ in range(c_count)]
+    c_is_tip_locked = [False] * c_count
+    c_is_mid_ring = [False] * c_count
+    c_no_hand = [False] * c_count
+    c_palm_allows_thumb = [False] * c_count
+    non_thumb_names = ("Index", "Middle", "Ring", "Little")
+
+    for cid in range(c_count):
+        nbs = adj[cid]
+        if nbs:
+            raw_nw = [(nb, 1.0 / max(0.0015, _glove_nb_dist(cid, nb))) for nb in nbs]
+            nw_sum = sum(w for _, w in raw_nw)
+            c_nb_weights[cid] = [(nb, w / nw_sum) for nb, w in raw_nw]
+        cp = Vector((float(c_pos[cid, 0]), float(c_pos[cid, 1]), float(c_pos[cid, 2])))
+        own = c_owner[cid]
+        if own is not None:
+            _si, bh, bt = chain_lookup[own]
+            max_td = 0.022 if own[1] == "Thumb" else 0.015
+            if (cp - bt).length <= max_td:
+                c_is_tip_locked[cid] = True
+            f_axis = bt - bh
+            f_len = max(1e-4, f_axis.length)
+            if (cp - bh).dot(f_axis / f_len) > 0.30 * f_len:
+                c_no_hand[cid] = True
+        else:
+            side_c = "left" if float(c_pos[cid, 0]) >= 0.0 else "right"
+            tg = thumb_geom_by_side.get(side_c)
+            if tg is not None:
+                th_h, th_u, th_len = tg
+                s_th, _ln, perp_th = _seg_dist(cp, th_h, th_h + th_u * th_len)
+                if s_th >= 0.004 and perp_th <= 0.032:
+                    c_palm_allows_thumb[cid] = True
+        side_m = "left" if float(c_pos[cid, 0]) >= 0.0 else "right"
+        for fn in finger_names:
+            cl = chain_lookup.get((side_m, fn))
+            if cl is None:
+                continue
+            _bn, mh, mt = cl[0][1]
+            fd = mt - mh
+            fl = fd.length
+            if fl < 1e-4:
+                continue
+            fu = fd / fl
+            rel = cp - mh
+            sp = rel.dot(fu)
+            if 0.05 * fl <= sp <= 0.95 * fl and (rel - fu * sp).length <= 0.020:
+                c_is_mid_ring[cid] = True
+                break
+
+    def _allowed(k: str, cid: int) -> bool:
+        own_t = c_owner[cid]
+        side_c = "left" if float(c_pos[cid, 0]) >= 0.0 else "right"
+        if c_is_tip_locked[cid] and own_t is not None:
+            return k.startswith(f"{own_t[0]}{own_t[1]}")
+        if own_t is not None:
+            if "LowerArm" in k:
+                return False
+            if own_t[1] == "Thumb":
+                if any(fn in k for fn in non_thumb_names):
+                    return False
+            else:
+                if "Thumb" in k:
+                    return False
+            if c_no_hand[cid] and k == f"{side_c}Hand":
+                return False
+            return True
+        if float(c_palm_s[cid]) <= min_knuckle_fwd_by_side[side_c] - 0.035:
+            if "Thumb" in k:
+                return c_palm_allows_thumb[cid]
+            if any(fn in k for fn in non_thumb_names):
+                return False
+        return True
+
+    def _smooth_step(cids: List[int], self_alpha: float) -> Dict[int, Dict[str, float]]:
+        out: Dict[int, Dict[str, float]] = {}
+        for cid in cids:
+            nws = c_nb_weights[cid]
+            if not nws:
+                out[cid] = c_w[cid]
+                continue
+            acc: Dict[str, float] = {
+                k: val * self_alpha for k, val in c_w[cid].items() if _allowed(k, cid)
+            }
+            nb_acc: Dict[str, float] = {}
+            used_w = 0.0
+            for nb, nw in nws:
+                for k, val in c_w[nb].items():
+                    if not _allowed(k, cid):
+                        continue
+                    nb_acc[k] = nb_acc.get(k, 0.0) + val * nw
+                    used_w += val * nw
+            if used_w > 1e-6:
+                sc = (1.0 - self_alpha) / used_w
+                for k, val in nb_acc.items():
+                    acc[k] = acc.get(k, 0.0) + val * sc
+            else:
+                acc = dict(c_w[cid])
+            out[cid] = acc
+        return out
+
+    all_cids = list(range(c_count))
+    for _ in range(15):
+        updates = _smooth_step(all_cids, 0.45)
+        for cid, acc in updates.items():
+            c_w[cid] = acc
+
+    for _ in range(35):
+        hot: Set[int] = set()
+        for cid in all_cids:
+            w0 = c_w[cid]
+            for nb in adj[cid]:
+                if nb <= cid:
+                    continue
+                w1 = c_w[nb]
+                keys = set(w0.keys()) | set(w1.keys())
+                l1 = sum(abs(w0.get(k, 0.0) - w1.get(k, 0.0)) for k in keys)
+                if l1 / max(0.002, _glove_nb_dist(cid, nb)) > 1.9:
+                    hot.add(cid)
+                    hot.add(nb)
+        if not hot:
+            break
+        updates = _smooth_step(list(hot), 0.35)
+        for cid, acc in updates.items():
+            c_w[cid] = acc
+
+    def _prune_glove_top4(wd: Dict[str, float], cid: int) -> Dict[str, float]:
+        items = sorted(
+            [(k, val) for k, val in wd.items() if val > 1e-4 and k in vg_map and _allowed(k, cid)],
+            key=lambda pair: pair[1],
+            reverse=True,
+        )[:4]
+        ws = sum(val for _, val in items)
+        return {k: val / ws for k, val in items} if ws > 1e-6 else {}
+
+    for cid in all_cids:
+        c_w[cid] = _prune_glove_top4(c_w[cid], cid) or c_w[cid]
+
+    # Unconstrained webbing cliff harmonization (skips locked fingertips & mid-finger rings)
+    for _ in range(45):
+        hot_post: Set[int] = set()
+        for cid in all_cids:
+            w0 = c_w[cid]
+            for nb in adj[cid]:
+                if nb <= cid:
+                    continue
+                w1 = c_w[nb]
+                keys = set(w0.keys()) | set(w1.keys())
+                l1 = sum(abs(w0.get(k, 0.0) - w1.get(k, 0.0)) for k in keys)
+                if l1 / max(0.002, _glove_nb_dist(cid, nb)) > 2.3:
+                    hot_post.add(cid)
+                    hot_post.add(nb)
+        if not hot_post:
+            break
+        post_updates: Dict[int, Dict[str, float]] = {}
+        for cid in hot_post:
+            if c_is_tip_locked[cid] or c_is_mid_ring[cid]:
+                continue
+            nws = c_nb_weights[cid]
+            if not nws:
+                continue
+            acc: Dict[str, float] = {k: val * 0.40 for k, val in c_w[cid].items() if k in vg_map}
+            nb_acc: Dict[str, float] = {}
+            used_w = 0.0
+            for nb, nw in nws:
+                for k, val in c_w[nb].items():
+                    if k not in vg_map:
+                        continue
+                    nb_acc[k] = nb_acc.get(k, 0.0) + val * nw
+                    used_w += val * nw
+            if used_w > 1e-6:
+                sc = 0.60 / used_w
+                for k, val in nb_acc.items():
+                    acc[k] = acc.get(k, 0.0) + val * sc
+                items = sorted(
+                    [(k, val) for k, val in acc.items() if val > 1e-4],
+                    key=lambda pair: pair[1],
+                    reverse=True,
+                )[:4]
+                ws = sum(val for _, val in items)
+                if ws > 1e-6:
+                    post_updates[cid] = {k: val / ws for k, val in items}
+        for cid, acc in post_updates.items():
+            c_w[cid] = acc
+
+    # Analytical fist-pose LBS edge-stretch refinement (touches only violating edges > 2.02x)
+    id_aff = np.eye(3, 4, dtype=np.float32)
+    bone_delta: Dict[str, np.ndarray] = {}
+    for side in ("left", "right"):
+        bone_delta[f"{side}LowerArm"] = id_aff
+        bone_delta[f"{side}Hand"] = id_aff
+        hand_b = rig.data.bones.get(f"{side}Hand")
+        idx_b = rig.data.bones.get(f"{side}IndexProximal")
+        idx_m_b = rig.data.bones.get(f"{side}IndexIntermediate")
+        mid_b = rig.data.bones.get(f"{side}MiddleProximal")
+        lit_b = rig.data.bones.get(f"{side}LittleProximal")
+        if not (hand_b and idx_b and mid_b and lit_b):
+            continue
+        p_hand = rig.matrix_world @ hand_b.head_local
+        p_idx = rig.matrix_world @ idx_b.head_local
+        p_mid = rig.matrix_world @ mid_b.head_local
+        p_lit = rig.matrix_world @ lit_b.head_local
+        p_idx_mid = (rig.matrix_world @ idx_m_b.head_local) if idx_m_b else p_mid
+        hf = p_mid - p_hand
+        hf = hf.normalized() if hf.length > 1e-4 else Vector((0, 0, -1))
+        ru = p_lit - p_idx
+        ru = ru.normalized() if ru.length > 1e-4 else Vector((0, 1, 0))
+        palm_in = hf.cross(ru) if side == "right" else ru.cross(hf)
+        palm_in = palm_in.normalized() if palm_in.length > 1e-4 else Vector((-1 if side == "right" else 1, 0, 0))
+        for fn in finger_names:
+            segs = thumb_segs if fn == "Thumb" else other_segs
+            bs = [rig.data.bones.get(f"{side}{fn}{seg}") for seg in segs]
+            d_parent = Matrix.Identity(4)
+            for si, (seg, bone) in enumerate(zip(segs, bs)):
+                if bone is None:
+                    continue
+                head = rig.matrix_world @ bone.head_local
+                if si + 1 < len(bs) and bs[si + 1] is not None:
+                    bdir = (rig.matrix_world @ bs[si + 1].head_local) - head
+                elif si > 0 and bs[si - 1] is not None:
+                    bdir = head - (rig.matrix_world @ bs[si - 1].head_local)
+                else:
+                    bdir = hf
+                bdir = bdir.normalized() if bdir.length > 1e-4 else hf
+                if fn == "Thumb":
+                    tgt = (p_idx_mid + palm_in * 0.024 + hf * 0.012) - head
+                    tgt = tgt.normalized() if tgt.length > 1e-4 else palm_in
+                    ang = 0.38 if seg == "Metacarpal" else (0.44 if seg == "Proximal" else 0.36)
+                else:
+                    tgt = palm_in
+                    f_sc = 1.06 if fn == "Little" else (1.02 if fn == "Ring" else (1.0 if fn == "Middle" else 1.02))
+                    seg_c = 0.96 if seg == "Proximal" else (1.04 if seg == "Intermediate" else 0.56)
+                    ang = seg_c * f_sc
+                ax_w = bdir.cross(tgt)
+                ax_w = ax_w.normalized() if ax_w.length > 1e-4 else hf.cross(palm_in).normalized()
+                d_loc = Matrix.Translation(head) @ Quaternion(ax_w, ang).to_matrix().to_4x4() @ Matrix.Translation(-head)
+                d_cur = d_parent @ d_loc
+                d_parent = d_cur
+                bone_delta[f"{side}{fn}{seg}"] = np.array(d_cur[:3], dtype=np.float32)
+
+    edges_chk = [(cid, nb, _glove_nb_dist(cid, nb)) for cid in all_cids for nb in adj[cid] if nb > cid]
+    edges_chk = [(a, b, d) for a, b, d in edges_chk if d > 0.0015]
+    for _ in range(20):
+        p_def = np.zeros_like(c_pos)
+        for cid in all_cids:
+            cp = c_pos[cid]
+            acc_p = np.zeros(3, dtype=np.float32)
+            wsum_p = 0.0
+            for k, val in c_w[cid].items():
+                dm = bone_delta.get(k)
+                if dm is None:
+                    continue
+                acc_p += (dm[:, :3] @ cp + dm[:, 3]) * val
+                wsum_p += val
+            p_def[cid] = (acc_p / wsum_p) if wsum_p > 1e-6 else cp
+        relax_t: Dict[int, List[Dict[str, float]]] = {}
+        for a, b, rlen in edges_chk:
+            d_def = float(np.linalg.norm(p_def[b] - p_def[a]))
+            if d_def / rlen <= 2.02:
+                continue
+            w0, w1 = c_w[a], c_w[b]
+            keys = set(w0.keys()) | set(w1.keys())
+            avg = {k: 0.5 * (w0.get(k, 0.0) + w1.get(k, 0.0)) for k in keys}
+            top4 = sorted(
+                [(k, val) for k, val in avg.items() if val > 1e-4 and k in vg_map],
+                key=lambda pair: pair[1],
+                reverse=True,
+            )[:4]
+            sw = sum(val for _, val in top4)
+            if sw <= 1e-6:
+                continue
+            w_sh = {k: val / sw for k, val in top4}
+            if not c_is_tip_locked[a]:
+                relax_t.setdefault(a, []).append(w_sh)
+            if not c_is_tip_locked[b]:
+                relax_t.setdefault(b, []).append(w_sh)
+        if not relax_t:
+            break
+        for cid, targets in relax_t.items():
+            merged: Dict[str, float] = {}
+            inv_n = 1.0 / len(targets)
+            for t in targets:
+                for k, val in t.items():
+                    merged[k] = merged.get(k, 0.0) + val * inv_n
+            cur = c_w[cid]
+            blended = {k: 0.45 * cur.get(k, 0.0) + 0.55 * merged.get(k, 0.0) for k in set(cur.keys()) | set(merged.keys())}
+            top4 = sorted(
+                [(k, val) for k, val in blended.items() if val > 1e-4 and k in vg_map],
+                key=lambda pair: pair[1],
+                reverse=True,
+            )[:4]
+            sw = sum(val for _, val in top4)
+            if sw > 1e-6:
+                c_w[cid] = {k: val / sw for k, val in top4}
+
+    # Prune to top-4 normalized weights
+    for v in obj.data.vertices:
+        items = [(k, val) for k, val in c_w[v2c[v.index]].items() if val > 1e-4 and k in vg_map]
+        items.sort(key=lambda pair: pair[1], reverse=True)
+        items = items[:4]
+        wsum = sum(val for _, val in items)
+        if wsum > 1e-6:
+            for k, val in items:
+                vg_map[k].add([v.index], val / wsum, "REPLACE")
+
+
 def transfer_weights_and_morphs(
     obj: bpy.types.Object,
     body_obj: bpy.types.Object,
@@ -2225,8 +3388,15 @@ def transfer_weights_and_morphs(
         # Rigid clean head skinning (zero neck/shoulder pulling on hairstyles)
         vg = obj.vertex_groups.new(name="head")
         vg.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
+    elif slot == "gloves":
+        assign_finger_isolated_glove_weights(obj, rig)
     else:
-        # Allowed bone groups per slot (prevents sleeves pulling hips or boots pulling opposite leg)
+        has_sleeves = bool(cfg and cfg.get("has_sleeves"))
+        short_sleeve = bool(cfg and cfg.get("short_sleeve", False))
+        # Strict bone-domain isolation per slot:
+        # - NEVER allow Hand or finger bones on top/outerwear
+        # - NEVER allow LowerArm on short_sleeve or sleeveless garments
+        # - NEVER allow UpperArm on sleeveless garments (fixes 53x brenna-chestplate spikes!)
         allowed_substrings: Tuple[str, ...]
         if slot == "boots":
             allowed_substrings = ("UpperLeg", "LowerLeg", "Foot", "Toes")
@@ -2234,15 +3404,32 @@ def transfer_weights_and_morphs(
             allowed_substrings = ("hips", "spine", "UpperLeg", "LowerLeg", "Foot")
         elif slot == "belt":
             allowed_substrings = ("hips", "spine", "UpperLeg")
-        elif slot == "gloves":
-            allowed_substrings = ("LowerArm", "Hand", "Thumb", "Index", "Middle", "Ring", "Little")
         elif slot == "top":
-            allowed_substrings = ("hips", "spine", "chest", "upperChest", "neck", "Shoulder", "UpperArm", "LowerArm", "Hand")
-        else:
-            allowed_substrings = (
-                "hips", "spine", "chest", "upperChest", "neck",
-                "Shoulder", "UpperArm", "LowerArm", "Hand", "UpperLeg", "LowerLeg",
-            )
+            if has_sleeves and not short_sleeve:
+                allowed_substrings = ("hips", "spine", "chest", "upperChest", "neck", "Shoulder", "UpperArm", "LowerArm")
+            elif has_sleeves and short_sleeve:
+                allowed_substrings = ("hips", "spine", "chest", "upperChest", "neck", "Shoulder", "UpperArm")
+            else:
+                allowed_substrings = ("hips", "spine", "chest", "upperChest", "neck", "Shoulder")
+        else:  # outerwear
+            if has_sleeves and not short_sleeve:
+                allowed_substrings = (
+                    "hips", "spine", "chest", "upperChest", "neck",
+                    "Shoulder", "UpperArm", "LowerArm", "UpperLeg", "LowerLeg",
+                )
+            elif has_sleeves and short_sleeve:
+                allowed_substrings = (
+                    "hips", "spine", "chest", "upperChest", "neck",
+                    "Shoulder", "UpperArm", "UpperLeg", "LowerLeg",
+                )
+            elif cfg and cfg.get("sleeveless") and not cfg.get("cloth_sim"):
+                # Rigid sleeveless cuirass stays strictly on torso bones (eliminates 5.32x midline stealth tear)
+                allowed_substrings = ("hips", "spine", "chest", "upperChest", "neck", "Shoulder")
+            else:
+                allowed_substrings = (
+                    "hips", "spine", "chest", "upperChest", "neck",
+                    "Shoulder", "UpperLeg", "LowerLeg",
+                )
         bpy.ops.object.select_all(action="DESELECT")
         obj.select_set(True)
         bpy.context.view_layer.objects.active = obj
@@ -2260,12 +3447,21 @@ def transfer_weights_and_morphs(
         # Capture plain (group_idx, weight) tuples BEFORE mutating vertex groups!
         keep_indices: Set[int] = set()
         arm_only_indices: Set[int] = set()
+        torso_only_indices: Set[int] = set()
+        no_lower_arm_indices: Set[int] = set()
         for vg in obj.vertex_groups:
             if any(sub in vg.name for sub in allowed_substrings):
                 keep_indices.add(vg.index)
-            if slot == "outerwear" and any(sub in vg.name for sub in ("Shoulder", "UpperArm", "LowerArm", "Hand")):
-                arm_only_indices.add(vg.index)
-        ua_x_cut = abs(bone_pos(rig, "leftUpperArm").x) * 1.12
+                if not any(sub in vg.name for sub in ("LowerArm", "Hand", "Thumb", "Index", "Middle", "Ring", "Little")):
+                    no_lower_arm_indices.add(vg.index)
+                if not any(sub in vg.name for sub in ("UpperArm", "LowerArm", "Hand")):
+                    torso_only_indices.add(vg.index)
+            if slot == "outerwear" and has_sleeves and any(sub in vg.name for sub in ("Shoulder", "UpperArm", "LowerArm")):
+                if vg.index in keep_indices:
+                    arm_only_indices.add(vg.index)
+        ua_x_raw = abs(bone_pos(rig, "leftUpperArm").x)
+        ua_x_cut = ua_x_raw * 1.12
+        torso_x_cut = ua_x_raw * 0.78
         hips_z_cut = bone_pos(rig, "hips").z + 0.08
         allowed_bone_heads = [
             (vg.index, bone_pos(rig, vg.name))
@@ -2277,15 +3473,69 @@ def transfer_weights_and_morphs(
             for vg in obj.vertex_groups
             if vg.index in arm_only_indices and vg.name in rig.data.bones
         ]
+        torso_bone_heads = [
+            (vg.index, bone_pos(rig, vg.name))
+            for vg in obj.vertex_groups
+            if vg.index in torso_only_indices and vg.name in rig.data.bones
+        ]
+        hips_vg = obj.vertex_groups.get("hips")
         for v in obj.data.vertices:
             all_groups = [(int(g.group), float(g.weight)) for g in v.groups]
-            if slot == "outerwear" and abs(v.co.x) > ua_x_cut and v.co.z > hips_z_cut and arm_only_indices:
+            if slot == "outerwear" and has_sleeves and abs(v.co.x) > ua_x_cut and v.co.z > hips_z_cut and arm_only_indices:
                 allowed_v = arm_only_indices
                 fb_bones = arm_bone_heads or allowed_bone_heads
+            elif slot in ("top", "outerwear") and abs(v.co.x) < torso_x_cut and torso_only_indices:
+                # Strictly forbid UpperArm/LowerArm/Hand leaks on torso core vertices!
+                allowed_v = torso_only_indices
+                fb_bones = torso_bone_heads or allowed_bone_heads
             else:
                 allowed_v = keep_indices
                 fb_bones = allowed_bone_heads
             kept = [(gi, gw) for gi, gw in all_groups if gi in allowed_v and gw > 1e-4]
+
+            # Symmetric cross-midline pelvis blend prevents hard leftUpperLeg/rightUpperLeg tears across x=0!
+            # Loose coats & sashes (outerwear/belt) use a wider skirt blend so hems never rip >2.2x in stealth/combat.
+            if slot in ("outerwear", "bottom", "belt") and hips_vg is not None:
+                mid_w = 0.18 if slot in ("outerwear", "belt") else 0.11
+                if abs(v.co.x) < mid_w:
+                    leg_blend = smoothstep(0.0, mid_w, abs(v.co.x))
+                    if slot in ("outerwear", "belt"):
+                        leg_blend *= 0.25
+                    hips_add = 0.0
+                    blended: List[Tuple[int, float]] = []
+                    for gi, gw in kept:
+                        gn = obj.vertex_groups[gi].name
+                        if "UpperLeg" in gn or "LowerLeg" in gn:
+                            blended.append((gi, gw * leg_blend))
+                            hips_add += gw * (1.0 - leg_blend)
+                        else:
+                            blended.append((gi, gw))
+                    if hips_add > 1e-4:
+                        merged_m: Dict[int, float] = {}
+                        for gi, gw in blended:
+                            if gw > 1e-4:
+                                merged_m[gi] = merged_m.get(gi, 0.0) + gw
+                        merged_m[hips_vg.index] = merged_m.get(hips_vg.index, 0.0) + hips_add
+                        kept = list(merged_m.items())
+                elif slot in ("outerwear", "belt"):
+                    # Soften outer coat skirt/sash leg pull so adjacent pleats never stretch >2.2x
+                    hips_add = 0.0
+                    blended = []
+                    for gi, gw in kept:
+                        gn = obj.vertex_groups[gi].name
+                        if "UpperLeg" in gn or "LowerLeg" in gn:
+                            blended.append((gi, gw * 0.25))
+                            hips_add += gw * 0.75
+                        else:
+                            blended.append((gi, gw))
+                    if hips_add > 1e-4:
+                        merged_m = {}
+                        for gi, gw in blended:
+                            if gw > 1e-4:
+                                merged_m[gi] = merged_m.get(gi, 0.0) + gw
+                        merged_m[hips_vg.index] = merged_m.get(hips_vg.index, 0.0) + hips_add
+                        kept = list(merged_m.items())
+
             kept.sort(key=lambda pair: pair[1], reverse=True)
             kept = kept[:4]
             wsum = sum(gw for _, gw in kept)
@@ -2299,8 +3549,203 @@ def transfer_weights_and_morphs(
             for gi, gw in kept:
                 obj.vertex_groups[gi].add([v.index], gw / wsum, "REPLACE")
 
-        if cfg and cfg.get("has_sleeves") and slot in ("top", "outerwear"):
-            assign_bone_axis_sleeve_weights(obj, rig, short_sleeve=bool(cfg.get("short_sleeve", False)))
+        if has_sleeves and slot in ("top", "outerwear"):
+            assign_bone_axis_sleeve_weights(obj, rig, short_sleeve=short_sleeve)
+
+        # Inverse-distance weighted spatial-gradient Jacobi smoothing (LBS stretch ~ ||dw||_1 / L_edge)
+        if slot in ("top", "outerwear", "bottom", "belt"):
+            v2c, adj, c_count = build_welded_adjacency(obj)
+            c_w: List[Dict[int, float]] = [{} for _ in range(c_count)]
+            c_pos_sum = np.zeros((c_count, 3), dtype=np.float32)
+            c_cnt = [0] * c_count
+            for v in obj.data.vertices:
+                cid = v2c[v.index]
+                c_cnt[cid] += 1
+                c_pos_sum[cid, 0] += v.co.x
+                c_pos_sum[cid, 1] += v.co.y
+                c_pos_sum[cid, 2] += v.co.z
+                for g in v.groups:
+                    if g.weight > 1e-4 and int(g.group) in keep_indices:
+                        c_w[cid][int(g.group)] = c_w[cid].get(int(g.group), 0.0) + float(g.weight)
+            c_pos = c_pos_sum / np.maximum(1, np.array(c_cnt, dtype=np.float32))[:, None]
+            for cid in range(c_count):
+                cnt = max(1, c_cnt[cid])
+                for gi in list(c_w[cid].keys()):
+                    c_w[cid][gi] /= cnt
+
+            # Collapse redundant middle `chest` into 50% `spine` + 50% `upperChest` on top/outerwear
+            # so torso uses 3 bones and slot 4 stays permanently free for UpperArm/Shoulder/UpperLeg
+            if slot in ("top", "outerwear"):
+                vg_chest = obj.vertex_groups.get("chest")
+                vg_spine = obj.vertex_groups.get("spine")
+                vg_uchest = obj.vertex_groups.get("upperChest")
+                if (
+                    vg_chest is not None
+                    and vg_spine is not None
+                    and vg_uchest is not None
+                    and vg_spine.index in keep_indices
+                    and vg_uchest.index in keep_indices
+                ):
+                    gi_c, gi_s, gi_u = vg_chest.index, vg_spine.index, vg_uchest.index
+                    for cid in range(c_count):
+                        cw_val = c_w[cid].pop(gi_c, 0.0)
+                        if cw_val > 0.0:
+                            c_w[cid][gi_s] = c_w[cid].get(gi_s, 0.0) + cw_val * 0.5
+                            c_w[cid][gi_u] = c_w[cid].get(gi_u, 0.0) + cw_val * 0.5
+                    keep_indices.discard(gi_c)
+                    allowed_bone_heads = [pair for pair in allowed_bone_heads if pair[0] != gi_c]
+
+            c_allowed_gi: List[Set[int]] = []
+            for cid in range(c_count):
+                cx = abs(float(c_pos[cid, 0]))
+                cz = float(c_pos[cid, 2])
+                if slot == "outerwear" and has_sleeves and cx > ua_x_cut and cz > hips_z_cut and arm_only_indices:
+                    c_allowed_gi.append(arm_only_indices & keep_indices)
+                elif slot in ("top", "outerwear") and short_sleeve and no_lower_arm_indices:
+                    c_allowed_gi.append(no_lower_arm_indices & keep_indices)
+                elif slot in ("top", "outerwear") and cx < ua_x_raw * 0.72 and no_lower_arm_indices:
+                    # Strictly forbid LowerArm/Hand/Finger inside torso while letting UpperArm fade smoothly across the armpit seam
+                    c_allowed_gi.append(no_lower_arm_indices & keep_indices)
+                else:
+                    c_allowed_gi.append(keep_indices)
+
+            def _cluster_dist(a: int, b: int) -> float:
+                dx = float(c_pos[b, 0] - c_pos[a, 0])
+                dy = float(c_pos[b, 1] - c_pos[a, 1])
+                dz = float(c_pos[b, 2] - c_pos[a, 2])
+                return math.sqrt(dx * dx + dy * dy + dz * dz)
+
+            c_nb_weights: List[List[Tuple[int, float]]] = [[] for _ in range(c_count)]
+            for cid in range(c_count):
+                nbs = adj[cid]
+                if not nbs:
+                    continue
+                raw_nw = [(nb, 1.0 / max(0.0015, _cluster_dist(cid, nb))) for nb in nbs]
+                nw_sum = sum(w for _, w in raw_nw)
+                c_nb_weights[cid] = [(nb, w / nw_sum) for nb, w in raw_nw]
+
+            # 30 inverse-distance weighted Jacobi passes (respecting per-region bone isolation)
+            for _ in range(30):
+                nxt_cw: List[Dict[int, float]] = [{} for _ in range(c_count)]
+                for cid in range(c_count):
+                    nws = c_nb_weights[cid]
+                    if not nws:
+                        nxt_cw[cid] = c_w[cid]
+                        continue
+                    allow_c = c_allowed_gi[cid]
+                    acc: Dict[int, float] = {gi: gw * 0.45 for gi, gw in c_w[cid].items() if gi in allow_c}
+                    for nb, nw in nws:
+                        for gi, gw in c_w[nb].items():
+                            if gi in allow_c:
+                                acc[gi] = acc.get(gi, 0.0) + gw * (0.55 * nw)
+                    nxt_cw[cid] = acc or c_w[cid]
+                c_w = nxt_cw
+
+            # 60 targeted spatial-gradient Jacobi passes on edges with ||dw||_1 / L_edge > 2.6
+            for _ in range(60):
+                hot: Set[int] = set()
+                for cid in range(c_count):
+                    w0 = c_w[cid]
+                    for nb in adj[cid]:
+                        if nb <= cid:
+                            continue
+                        w1 = c_w[nb]
+                        keys = set(w0.keys()) | set(w1.keys())
+                        l1 = sum(abs(w0.get(k, 0.0) - w1.get(k, 0.0)) for k in keys)
+                        if l1 / max(0.002, _cluster_dist(cid, nb)) > 2.6:
+                            hot.add(cid)
+                            hot.add(nb)
+                if not hot:
+                    break
+                updates: Dict[int, Dict[int, float]] = {}
+                for cid in hot:
+                    nws = c_nb_weights[cid]
+                    if not nws:
+                        continue
+                    allow_c = c_allowed_gi[cid]
+                    acc = {gi: gw * 0.40 for gi, gw in c_w[cid].items() if gi in allow_c}
+                    for nb, nw in nws:
+                        for gi, gw in c_w[nb].items():
+                            if gi in allow_c:
+                                acc[gi] = acc.get(gi, 0.0) + gw * (0.60 * nw)
+                    if acc:
+                        updates[cid] = acc
+                for cid, acc in updates.items():
+                    c_w[cid] = acc
+
+            def _prune_top4(wd: Dict[int, float], allow_set: Set[int]) -> Dict[int, float]:
+                items = sorted(
+                    [(gi, gw) for gi, gw in wd.items() if gi in allow_set and gw > 1e-4],
+                    key=lambda pair: pair[1],
+                    reverse=True,
+                )[:4]
+                ws = sum(gw for _, gw in items)
+                return {gi: gw / ws for gi, gw in items} if ws > 1e-6 else {}
+
+            # Quantize to top-4 normalized bones
+            for cid in range(c_count):
+                c_w[cid] = _prune_top4(c_w[cid], c_allowed_gi[cid])
+
+            # 25 post-top-4 harmonization Jacobi passes strictly on edges with ||dw||_1 / L_edge > 2.8
+            for _ in range(25):
+                hot_post: Set[int] = set()
+                for cid in range(c_count):
+                    w0 = c_w[cid]
+                    for nb in adj[cid]:
+                        if nb <= cid:
+                            continue
+                        w1 = c_w[nb]
+                        keys = set(w0.keys()) | set(w1.keys())
+                        l1 = sum(abs(w0.get(k, 0.0) - w1.get(k, 0.0)) for k in keys)
+                        if l1 / max(0.002, _cluster_dist(cid, nb)) > 2.8:
+                            hot_post.add(cid)
+                            hot_post.add(nb)
+                if not hot_post:
+                    break
+                post_updates: Dict[int, Dict[int, float]] = {}
+                for cid in hot_post:
+                    nws = c_nb_weights[cid]
+                    if not nws:
+                        continue
+                    allow_c = c_allowed_gi[cid]
+                    acc = {gi: gw * 0.45 for gi, gw in c_w[cid].items() if gi in allow_c}
+                    for nb, nw in nws:
+                        for gi, gw in c_w[nb].items():
+                            if gi in allow_c:
+                                acc[gi] = acc.get(gi, 0.0) + gw * (0.55 * nw)
+                    pruned = _prune_top4(acc, allow_c)
+                    if pruned:
+                        post_updates[cid] = pruned
+                for cid, acc in post_updates.items():
+                    c_w[cid] = acc
+            knee_z_bottom = bone_pos(rig, "leftLowerLeg").z if slot == "bottom" and "leftLowerLeg" in rig.data.bones else -1e9
+            hips_gi_bottom = hips_vg.index if (slot == "bottom" and hips_vg is not None) else -1
+            for v in obj.data.vertices:
+                # Snapshot group indices before mutating live VertexGroupElement proxies
+                for gi in [int(g.group) for g in v.groups]:
+                    obj.vertex_groups[gi].remove([v.index])
+                cid_v = v2c[v.index]
+                allow_v = c_allowed_gi[cid_v]
+                w_dict = dict(c_w[cid_v])
+                if hips_gi_bottom >= 0 and hips_gi_bottom in w_dict and v.co.z < knee_z_bottom + 0.04:
+                    keep_f = smoothstep(knee_z_bottom - 0.04, knee_z_bottom + 0.04, v.co.z)
+                    w_dict[hips_gi_bottom] *= keep_f
+                items = [
+                    (gi, gw)
+                    for gi, gw in w_dict.items()
+                    if gi in allow_v and gw > 1e-4
+                ]
+                items.sort(key=lambda pair: pair[1], reverse=True)
+                items = items[:4]
+                wsum = sum(gw for _, gw in items)
+                if wsum <= 1e-6:
+                    fb_list = [pair for pair in allowed_bone_heads if v.co.z >= knee_z_bottom - 0.04 or pair[0] != hips_gi_bottom] or allowed_bone_heads
+                    if fb_list:
+                        nearest_gi, _ = min(fb_list, key=lambda pair: (v.co - pair[1]).length)
+                        obj.vertex_groups[nearest_gi].add([v.index], 1.0, "REPLACE")
+                    continue
+                for gi, gw in items:
+                    obj.vertex_groups[gi].add([v.index], gw / wsum, "REPLACE")
 
     # Add Armature modifier AFTER Data Transfer is applied
     arm_mod = obj.modifiers.new(name="Armature", type="ARMATURE")
@@ -2454,6 +3899,8 @@ def compute_slot_body_hide_mask(
     raw_hidden = [False] * n
     arm_forced = [False] * n
     arm_seg_cfg = cfg.get("hide_arm_segment")
+    sh_l = bone_pos(rig, "leftShoulder")
+    boot_top_z = max((float(v.co.z) for v in garment_obj.data.vertices), default=knee_z - 0.02) if slot == "boots" and len(garment_obj.data.vertices) > 0 else knee_z - 0.02
 
     def sleeve_arm_x(slot_name: str) -> float:
         sleeve_mult = float(cfg.get("sleeve_len_mult", 0.90 if slot_name == "outerwear" else 0.65))
@@ -2467,8 +3914,14 @@ def compute_slot_body_hide_mask(
     for i in range(n):
         x, y, z = float(vrm_skin_pos[i, 0]), float(vrm_skin_pos[i, 1]), float(vrm_skin_pos[i, 2])
         p = Vector((x, y, z))
-        # Never hide head/face/neck above collarbone (clears high scarf/collar rims cleanly)
-        if z >= neck_z - 0.036:
+        # Never hide head/face/neck above collarbone; allow sleeved coat outer shoulder caps up to neck_z - 0.018
+        is_outer_sh_cap = (
+            slot == "outerwear"
+            and bool(cfg.get("has_sleeves"))
+            and abs(x) >= abs(sh_l.x) * 0.65
+            and abs(x) <= abs(ua_l.x) * 1.28
+        )
+        if z >= (neck_z - 0.018 if is_outer_sh_cap else neck_z - 0.036):
             continue
         if arm_seg_cfg is not None:
             seg_min, seg_max = float(arm_seg_cfg[0]), float(arm_seg_cfg[1])
@@ -2498,14 +3951,18 @@ def compute_slot_body_hide_mask(
         bn = body_norms[bi]
         ray_orig = p - bn * 0.005
         if slot == "boots":
-            if z > knee_z + 0.02:
+            if z > boot_top_z - 0.008:
                 continue
             if z <= 0.14:
                 loc, _, _, dist = bvh.find_nearest(p)
                 if loc is not None and dist < 0.18:
                     raw_hidden[i] = True
-            elif z <= knee_z - 0.035 and ray_hits(ray_orig, bn, 0.085):
+            elif ray_hits(ray_orig, bn, 0.090) or ray_hits(p + bn * 0.014, -bn, 0.045):
                 raw_hidden[i] = True
+            else:
+                loc, _, _, dist = bvh.find_nearest(p)
+                if loc is not None and dist < 0.045 and (loc - p).dot(bn) > -0.006:
+                    raw_hidden[i] = True
         elif slot == "bottom":
             if z > hips_z + 0.085 or z < 0.060:
                 continue
@@ -2542,6 +3999,12 @@ def compute_slot_body_hide_mask(
                 continue
             raw_hidden[i] = True
         elif slot == "outerwear":
+            # Force-hide shoulder/acromion skin directly under sleeved coat caps ABOVE open_front skip
+            if cfg.get("has_sleeves") and z >= ua_l.z - 0.04 and z <= neck_z - 0.018 and abs(x) >= abs(sh_l.x) * 0.65 and abs(x) <= abs(ua_l.x) * 1.28:
+                if ray_hits(ray_orig, bn, 0.14) or ray_hits(p + Vector((0.0, 0.0, -0.015)), Vector((0.0, 0.0, 1.0)), 0.125):
+                    arm_forced[i] = True
+                    raw_hidden[i] = True
+                    continue
             # Open-front coats keep front torso unhidden so inner top/corset & neckline show cleanly!
             if cfg.get("open_front") and abs(x) < 0.125 and y < 0.0 and z > hips_z - 0.05:
                 continue
@@ -2838,8 +4301,14 @@ def main() -> None:
 
                 stripped_faces = 0
                 if cfg.get("strip_mannequin_center"):
-                    stripped_faces = strip_mannequin_center_panel(piece_obj)
+                    stripped_faces = strip_mannequin_center_panel(piece_obj, rig=rig_obj, cfg=cfg, bvh=bvh)
                     print(f"    [open-front] stripped {stripped_faces} recessed mannequin center faces")
+                if cfg.get("has_sleeves"):
+                    cuff_stripped = strip_sleeve_end_caps(piece_obj, rig_obj, cfg)
+                    stripped_faces += cuff_stripped
+                    if cuff_stripped > 0:
+                        print(f"    [cuff-open] stripped {cuff_stripped} solid Meshy wrist/sleeve end-cap faces")
+                    recenter_sleeve_cuffs(piece_obj, rig_obj, cfg)
 
                 rim_count = 0
                 if quality_tier == "showcase":
@@ -2849,6 +4318,12 @@ def main() -> None:
                 else:
                     target_max_tris = int(cfg["max_tris"])
                 decimate_object(piece_obj, target_max_tris)
+                if cfg.get("has_sleeves"):
+                    bore_stripped = strip_arm_axis_bore_faces(piece_obj, rig_obj, cfg)
+                    stripped_faces += bore_stripped
+                    if bore_stripped > 0:
+                        print(f"    [bore-open] stripped {bore_stripped} post-decimation forearm bore faces")
+                    recenter_sleeve_cuffs(piece_obj, rig_obj, cfg)
                 if slot == "boots":
                     min_z_after = min(v.co.z for v in piece_obj.data.vertices)
                     if abs(min_z_after) > 1e-5:
@@ -2856,7 +4331,12 @@ def main() -> None:
                             v.co.z -= min_z_after
                         piece_obj.data.update()
 
-                main_mat = make_gltf_pbr_material(f"Mat_{slug}", tex, double_sided=bool(cfg.get("double_sided", True)))
+                main_mat = make_gltf_pbr_material(
+                    f"Mat_{slug}",
+                    tex,
+                    double_sided=bool(cfg.get("double_sided", True)),
+                    mat_mode=str(cfg.get("mat_mode", "outfit")),
+                )
                 piece_obj.data.materials.clear()
                 piece_obj.data.materials.append(main_mat)
                 for p in piece_obj.data.polygons:

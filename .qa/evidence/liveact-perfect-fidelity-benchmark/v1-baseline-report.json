@@ -461,5 +461,5 @@
     "Dense contour / iris runtime NOT_MEASURED until #445/#446",
     "Camera→avatar latency NOT_MEASURED without acquisition timestamp (except latency fixture)"
   ],
-  "measuredAt": "2026-12-29T06:01:06.661Z"
+  "measuredAt": "2027-01-01T00:36:56.128Z"
 }

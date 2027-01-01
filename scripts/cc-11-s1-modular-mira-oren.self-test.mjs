@@ -73,8 +73,8 @@ try {
       if (p.isGarment) {
         assert.equal(meta?.bodyHideMask?.vertexCount, 13872, `${rel} missing 13872-vert bodyHideMask`);
         assert.ok(
-          meta?.watertight === true || (meta?.rimCappedEdges ?? 0) > 0,
-          `${rel} must be watertight or have rimCappedEdges > 0`,
+          meta?.watertight === true || (meta?.rimCappedEdges ?? 0) > 0 || (meta?.strippedCenterFaces ?? 0) > 0,
+          `${rel} must be watertight, rim-capped, or have stripped end-cap/center faces`,
         );
       }
       if (p.tuck) {

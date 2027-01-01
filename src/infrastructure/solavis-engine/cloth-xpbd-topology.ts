@@ -4,6 +4,8 @@
  *
  * Zero React, zero `src/app/**`, zero `server/**` imports.
  */
+import * as THREE from 'three';
+
 export const SOLAVIS_CLOTH_PIN_EPS = 1e-4;
 const PIN_EPS = SOLAVIS_CLOTH_PIN_EPS;
 const MIN_SIM_HANDLES = 8;
@@ -432,4 +434,224 @@ export function buildSolavisClothHandleTopology(
     tetherMaxLen: Float32Array.from(tetherRestList),
     transferIdx, transferW,
   };
+}
+
+/** Merge partial config into frozen validated `SolavisClothConfig`. */
+export interface SolavisClothConfigLike {
+  readonly maxDistanceScaleM: number;
+  readonly backstopRadiusM: number;
+  readonly backstopDistanceM: number;
+  readonly gravity: readonly [number, number, number];
+  readonly wind: readonly [number, number, number];
+  readonly damping: number;
+  readonly drag: number;
+  readonly animDriveStiffness: number;
+  readonly distanceCompliance: number;
+  readonly bendingCompliance: number;
+  readonly tetherStiffness: number;
+  readonly tetherMaxStretch: number;
+  readonly substepsHigh: number;
+  readonly substepsBalanced: number;
+  readonly colliderMarginM: number;
+  readonly teleportResetDistanceM: number;
+  readonly maxSimHandles: number;
+}
+
+export function mergeSolavisClothConfig(
+  d: SolavisClothConfigLike,
+  partial?: Partial<SolavisClothConfigLike>,
+): SolavisClothConfigLike {
+  if (!partial) return d;
+  return Object.freeze({
+    maxDistanceScaleM: clampFinite(partial.maxDistanceScaleM, d.maxDistanceScaleM, 0, 5),
+    backstopRadiusM: clampFinite(partial.backstopRadiusM, d.backstopRadiusM, 0, 1),
+    backstopDistanceM: clampFinite(partial.backstopDistanceM, d.backstopDistanceM, -0.5, 0.5),
+    gravity: sanitizeVec3(partial.gravity, d.gravity),
+    wind: sanitizeVec3(partial.wind, d.wind),
+    damping: clampFinite(partial.damping, d.damping, 0, 1),
+    drag: clampFinite(partial.drag, d.drag, 0, 1),
+    animDriveStiffness: clampFinite(partial.animDriveStiffness, d.animDriveStiffness, 0, 1),
+    distanceCompliance: clampFinite(partial.distanceCompliance, d.distanceCompliance, 0, 1),
+    bendingCompliance: clampFinite(partial.bendingCompliance, d.bendingCompliance, 0, 1),
+    tetherStiffness: clampFinite(partial.tetherStiffness, d.tetherStiffness, 0, 1),
+    tetherMaxStretch: clampFinite(partial.tetherMaxStretch, d.tetherMaxStretch, 1, 2),
+    substepsHigh: Math.floor(clampFinite(partial.substepsHigh, d.substepsHigh, 1, 16)),
+    substepsBalanced: Math.floor(clampFinite(partial.substepsBalanced, d.substepsBalanced, 1, 16)),
+    colliderMarginM: clampFinite(partial.colliderMarginM, d.colliderMarginM, 0, 0.2),
+    teleportResetDistanceM: clampFinite(partial.teleportResetDistanceM, d.teleportResetDistanceM, 0.05, 50),
+    maxSimHandles: sanitizeMaxSimHandles(partial.maxSimHandles),
+  });
+}
+
+/** Deterministic quantized signature of active morph target influences on a mesh. */
+export function computeSolavisMorphSignature(mesh: THREE.Mesh | null): string {
+  if (!mesh) return '';
+  const infl = mesh.morphTargetInfluences;
+  const targets = mesh.geometry?.morphAttributes?.position;
+  if (!infl || !targets || targets.length === 0) return '';
+  const n = Math.min(infl.length, targets.length);
+  let sig = '';
+  for (let i = 0; i < n; i += 1) {
+    const w = infl[i];
+    if (typeof w === 'number' && Number.isFinite(w) && Math.abs(w) > 1e-4) {
+      sig += `${i}:${Math.round(w * 1000)},`;
+    }
+  }
+  return sig;
+}
+
+/** Evaluate morphed rest-space vertex positions (zero-alloc into `out`). */
+export function evaluateSolavisMorphedRest(
+  rest: Float32Array,
+  mesh: THREE.Mesh | null,
+  out: Float32Array,
+): boolean {
+  out.set(rest);
+  if (!mesh) return false;
+  const infl = mesh.morphTargetInfluences;
+  const targets = mesh.geometry?.morphAttributes?.position;
+  if (!infl || !targets || targets.length === 0) return false;
+  const relative = mesh.geometry.morphTargetsRelative !== false;
+  const vCount = Math.floor(rest.length / 3);
+  const n = Math.min(infl.length, targets.length);
+  let anyActive = false;
+  let wSum = 0;
+  if (!relative) {
+    for (let k = 0; k < n; k += 1) {
+      const w = infl[k];
+      if (typeof w === 'number' && Number.isFinite(w) && Math.abs(w) > 1e-5) wSum += w;
+    }
+    if (wSum > 0) {
+      const baseW = 1 - wSum;
+      for (let i = 0; i < out.length; i += 1) out[i] *= baseW;
+    }
+  }
+  for (let k = 0; k < n; k += 1) {
+    const w = infl[k];
+    if (typeof w !== 'number' || !Number.isFinite(w) || Math.abs(w) <= 1e-5) continue;
+    const attr = targets[k];
+    if (!attr) continue;
+    anyActive = true;
+    const count = Math.min(vCount, attr.count);
+    const isFast =
+      !(attr instanceof THREE.InterleavedBufferAttribute)
+      && attr.array instanceof Float32Array
+      && !attr.normalized
+      && attr.itemSize === 3;
+    if (isFast) {
+      const src = attr.array as Float32Array;
+      const len = count * 3;
+      for (let i = 0; i < len; i += 1) out[i] += src[i] * w;
+    } else {
+      for (let i = 0; i < count; i += 1) {
+        const o = i * 3;
+        out[o] += attr.getX(i) * w;
+        out[o + 1] += attr.getY(i) * w;
+        out[o + 2] += attr.getZ(i) * w;
+      }
+    }
+  }
+  return anyActive;
+}
+
+/** Recompute XPBD constraint rest lengths from morphed representative vertex positions. */
+export function recomputeSolavisPairRestLengths(
+  morphedRest: Float32Array,
+  repVerts: Int32Array,
+  pairs: Int32Array,
+  outLen: Float32Array,
+  scale = 1,
+): void {
+  for (let i = 0; i < outLen.length; i += 1) {
+    const oa = repVerts[pairs[i * 2]] * 3;
+    const ob = repVerts[pairs[i * 2 + 1]] * 3;
+    const d = Math.hypot(
+      morphedRest[ob] - morphedRest[oa],
+      morphedRest[ob + 1] - morphedRest[oa + 1],
+      morphedRest[ob + 2] - morphedRest[oa + 2],
+    );
+    outLen[i] = d * scale;
+  }
+}
+
+/** Recompute per-node rest normals from morphed vertex positions and mesh indices. */
+export function updateSolavisNodeRestNormals(
+  morphedRest: Float32Array,
+  indices: ArrayLike<number> | null,
+  repVerts: Int32Array,
+  outNodeNorm: Float32Array,
+): void {
+  const vCount = Math.floor(morphedRest.length / 3);
+  if (vCount === 0 || repVerts.length === 0) return;
+  const vNorm = new Float32Array(vCount * 3);
+  const triCount = indices ? Math.floor(indices.length / 3) : Math.floor(vCount / 3);
+  for (let t = 0; t < triCount; t += 1) {
+    const i0 = indices ? indices[t * 3] : t * 3;
+    const i1 = indices ? indices[t * 3 + 1] : t * 3 + 1;
+    const i2 = indices ? indices[t * 3 + 2] : t * 3 + 2;
+    const o0 = i0 * 3; const o1 = i1 * 3; const o2 = i2 * 3;
+    const e1x = morphedRest[o1] - morphedRest[o0];
+    const e1y = morphedRest[o1 + 1] - morphedRest[o0 + 1];
+    const e1z = morphedRest[o1 + 2] - morphedRest[o0 + 2];
+    const e2x = morphedRest[o2] - morphedRest[o0];
+    const e2y = morphedRest[o2 + 1] - morphedRest[o0 + 1];
+    const e2z = morphedRest[o2 + 2] - morphedRest[o0 + 2];
+    const nx = e1y * e2z - e1z * e2y;
+    const ny = e1z * e2x - e1x * e2z;
+    const nz = e1x * e2y - e1y * e2x;
+    vNorm[o0] += nx; vNorm[o0 + 1] += ny; vNorm[o0 + 2] += nz;
+    vNorm[o1] += nx; vNorm[o1 + 1] += ny; vNorm[o1 + 2] += nz;
+    vNorm[o2] += nx; vNorm[o2 + 1] += ny; vNorm[o2 + 2] += nz;
+  }
+  for (let i = 0; i < repVerts.length; i += 1) {
+    const vo = repVerts[i] * 3;
+    const no = i * 3;
+    const l = Math.hypot(vNorm[vo], vNorm[vo + 1], vNorm[vo + 2]);
+    if (l > 1e-6) {
+      outNodeNorm[no] = vNorm[vo] / l;
+      outNodeNorm[no + 1] = vNorm[vo + 1] / l;
+      outNodeNorm[no + 2] = vNorm[vo + 2] / l;
+    }
+  }
+}
+
+/** Pre-multiply column-major `matrixWorld * bindMatrixInverse` into a reusable 16-float buffer. */
+export function computeDetachedSkinPreMatrix(
+  skinned: THREE.SkinnedMesh,
+  outMat16: Float32Array,
+): boolean {
+  if (skinned.bindMode !== THREE.DetachedBindMode) return false;
+  const mw = skinned.matrixWorld.elements;
+  const bi = skinned.bindMatrixInverse.elements;
+  for (let col = 0; col < 4; col += 1) {
+    const c = col * 4;
+    for (let row = 0; row < 4; row += 1) {
+      outMat16[c + row] =
+        mw[row] * bi[c]
+        + mw[4 + row] * bi[c + 1]
+        + mw[8 + row] * bi[c + 2]
+        + mw[12 + row] * bi[c + 3];
+    }
+  }
+  return true;
+}
+
+/** Transform a single row-major 3x3 nodeBlendMat by a column-major 4x4 pre-matrix. */
+export function applyPreMatrixToNodeBlendMat(
+  pre: Float32Array,
+  mat: Float32Array,
+  mo: number,
+): void {
+  const m00 = mat[mo]; const m01 = mat[mo + 1]; const m02 = mat[mo + 2];
+  const m10 = mat[mo + 3]; const m11 = mat[mo + 4]; const m12 = mat[mo + 5];
+  const m20 = mat[mo + 6]; const m21 = mat[mo + 7]; const m22 = mat[mo + 8];
+  mat[mo] = pre[0] * m00 + pre[4] * m10 + pre[8] * m20;
+  mat[mo + 1] = pre[0] * m01 + pre[4] * m11 + pre[8] * m21;
+  mat[mo + 2] = pre[0] * m02 + pre[4] * m12 + pre[8] * m22;
+  mat[mo + 3] = pre[1] * m00 + pre[5] * m10 + pre[9] * m20;
+  mat[mo + 4] = pre[1] * m01 + pre[5] * m11 + pre[9] * m21;
+  mat[mo + 5] = pre[1] * m02 + pre[5] * m12 + pre[9] * m22;
+  mat[mo + 6] = pre[2] * m00 + pre[6] * m10 + pre[10] * m20;
+  mat[mo + 7] = pre[2] * m01 + pre[6] * m11 + pre[10] * m21;
+  mat[mo + 8] = pre[2] * m02 + pre[6] * m12 + pre[10] * m22;
 }
