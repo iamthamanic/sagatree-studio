@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `1259bc806ad5eb8a6c8e12189c6a22899e95fe74b075a21c505ae37e1f421f66`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `052bc44ee4b92118ae4adb72e642915dc2e241e426cab70602dec5cc205fe54e`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -18599,7 +18599,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/identity-transfer-v1.ts` | `c35cf3acf1c11934ba067d6fb65509bc71a40ce3a270299e1928f06264a321ab` |
 | `src/domains/character/avatar/import-original-flow-v1.ts` | `da4ad959cfab4ecbc6cab718ff582a37c5a828778aa8350a6f6d8e7c22c14e60` |
 | `src/domains/character/avatar/index.ts` | `f7faa8053719861a6352d04afaac502ef7f0a1cd45e1a883f3eb13ecf85b9f40` |
-| `src/domains/character/avatar/inventory-avatar-bridge.ts` | `77c3b0854fffa761bf1403819263452e6489042105bf559f9da134a5861d5238` |
+| `src/domains/character/avatar/inventory-avatar-bridge.ts` | `5539751173395591eac645ff6db40abb4329bb759886519d818d86dd644f4f84` |
 | `src/domains/character/avatar/item-avatar-fit-defaults.ts` | `fc92309fabedece2358d84418e0e1782bbec44c876a60f5440dffa0f1bb8e1cc` |
 | `src/domains/character/avatar/liveact-golden-reference-avatar-v1.ts` | `e15fba59900d4225d2bd9db53e753eef9b6e12d1e0b7bcf287ce7d1967510566` |
 | `src/domains/character/avatar/meshy-avatar-job.ts` | `43ee0bed91a257d0b7e585ec047f59ec9bf62b64491951f1b86ebe331861545e` |

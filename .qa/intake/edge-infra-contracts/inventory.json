@@ -29658,7 +29658,7 @@
           },
           {
             "path": "src/domains/character/avatar/inventory-avatar-bridge.ts",
-            "sha256": "77c3b0854fffa761bf1403819263452e6489042105bf559f9da134a5861d5238"
+            "sha256": "5539751173395591eac645ff6db40abb4329bb759886519d818d86dd644f4f84"
           },
           {
             "path": "src/domains/character/avatar/item-avatar-fit-defaults.ts",
@@ -31042,7 +31042,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "1259bc806ad5eb8a6c8e12189c6a22899e95fe74b075a21c505ae37e1f421f66",
+      "sourceContractSha256": "052bc44ee4b92118ae4adb72e642915dc2e241e426cab70602dec5cc205fe54e",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -36051,7 +36051,7 @@
           },
           {
             "path": "src/domains/character/avatar/inventory-avatar-bridge.ts",
-            "sha256": "77c3b0854fffa761bf1403819263452e6489042105bf559f9da134a5861d5238"
+            "sha256": "5539751173395591eac645ff6db40abb4329bb759886519d818d86dd644f4f84"
           },
           {
             "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
@@ -36439,7 +36439,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-inventory.json",
-      "sourceContractSha256": "2b534dab8261c3423ee5bafa697bef34b52b1ba3530f8e986764098d6447dff7",
+      "sourceContractSha256": "17cbc78bf721aa07960aeb6f0fb388fd0767cc15c033b18def2c9f6a468fbacb",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -38071,7 +38071,7 @@
           },
           {
             "path": "src/domains/character/avatar/inventory-avatar-bridge.ts",
-            "sha256": "77c3b0854fffa761bf1403819263452e6489042105bf559f9da134a5861d5238"
+            "sha256": "5539751173395591eac645ff6db40abb4329bb759886519d818d86dd644f4f84"
           },
           {
             "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
@@ -38443,7 +38443,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-npc-creature.json",
-      "sourceContractSha256": "f6ee8dc39f9a8d0c84bd8f0da4afb45408bc296a1f0904bf849a5a949c495b60",
+      "sourceContractSha256": "184755c3f9b755f9adbfe2eeea1c2bab5f7f93da454d45ea50180c7aca494297",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

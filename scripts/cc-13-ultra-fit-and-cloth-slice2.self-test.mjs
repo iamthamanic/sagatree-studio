@@ -704,7 +704,23 @@ try {
         assert.ok(Math.abs(lMat.elements[i] - expectedL.elements[i]) < 1e-4, `${defId} offHand mirror mismatch at element ${i}`);
       }
       assert.ok(Math.abs(lMat.determinant() - 1) < 1e-4);
+      const shaft = new THREE.Vector3(0, 1, 0).applyMatrix4(rMat);
+      assert.ok(
+        shaft.x > 0.55 && shaft.y > 0.35 && shaft.z > 0.45,
+        `${defId} intrinsic XYZ shaft axis off diagonal palm (${shaft.x.toFixed(3)}, ${shaft.y.toFixed(3)}, ${shaft.z.toFixed(3)})`,
+      );
     }
+    const verifySrc = fs.readFileSync(path.join(root, 'scripts/blender/verify_cc13_geometry_gates.py'), 'utf8');
+    assert.match(
+      verifySrc,
+      /Matrix\.Rotation\(rx,\s*4,\s*"X"\)\s*@\s*Matrix\.Rotation\(ry,\s*4,\s*"Y"\)\s*@\s*Matrix\.Rotation\(rz,\s*4,\s*"Z"\)/,
+      'compute_weapon_matrix must compose Three.js intrinsic XYZ as Rx @ Ry @ Rz',
+    );
+    assert.doesNotMatch(
+      verifySrc,
+      /Euler\(\(rx,\s*ry,\s*rz\),\s*"XYZ"\)/,
+      'compute_weapon_matrix must not use Blender extrinsic Euler("XYZ")',
+    );
   }
   console.log('✓ 8) CC-13 hotfix regressions verified (3/4 sleeve LowerArm, tapered boots, 15-bone CMC grip, exact offHand mirror)');
 

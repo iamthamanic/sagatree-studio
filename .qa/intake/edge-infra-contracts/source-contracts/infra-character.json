@@ -503,7 +503,7 @@
     },
     {
       "path": "src/domains/character/avatar/inventory-avatar-bridge.ts",
-      "sha256": "77c3b0854fffa761bf1403819263452e6489042105bf559f9da134a5861d5238"
+      "sha256": "5539751173395591eac645ff6db40abb4329bb759886519d818d86dd644f4f84"
     },
     {
       "path": "src/domains/character/avatar/item-avatar-fit-defaults.ts",

@@ -46,21 +46,21 @@ const RIGID_ANCHOR_BY_SLUG: Readonly<Partial<Record<string, SagaTreeHumanoidAnch
   'selino-satchel': 'hips',
 };
 
-/** Calibrated local attachment transforms in raw VRM bone space (meters, Euler XYZ rad). */
+/** Calibrated local attachment transforms in raw VRM bone space (meters, intrinsic Three.js Euler XYZ = Rx * Ry * Rz). */
 export const RIGID_EQUIPMENT_TRANSFORMS: Readonly<Record<string, AvatarEquipmentLocalTransform>> = {
   'mira-dagger': {
     position: [-0.0163, 0.0878, 0.0211],
-    rotationEuler: [0.7196, -0.3794, -1.2592],
+    rotationEuler: [-0.09, -0.7934, -1.1527],
     scale: [1, 1, 1],
   },
   'oren-shortsword': {
     position: [-0.0212, 0.1177, 0.0241],
-    rotationEuler: [0.6002, -0.3367, -1.2126],
+    rotationEuler: [-0.0735, -0.6745, -1.1333],
     scale: [1, 1, 1],
   },
   'brenna-runehammer': {
     position: [-0.0606, 0.065, -0.0201],
-    rotationEuler: [0.7297, -0.3562, -1.2872],
+    rotationEuler: [-0.0899, -0.7934, -1.1876],
     scale: [1, 1, 1],
   },
   'brenna-runegauntlet': {

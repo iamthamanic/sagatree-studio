@@ -581,8 +581,13 @@ def compute_weapon_matrix(
     if mirror_offhand:
         px = -px
         rx, ry, rz = wrap_rad(rx), wrap_rad(-ry), wrap_rad(-rz)
-    # Build Three.js local transform in VRM space (Euler XYZ, matches avatar-rigid-equipment-runtime.ts)
-    m_rot_vrm = Euler((rx, ry, rz), "XYZ").to_matrix().to_4x4()
+    # Compose Three.js intrinsic Euler XYZ = Rx(rx) @ Ry(ry) @ Rz(rz)
+    # (Blender Euler("XYZ") is extrinsic Rz @ Ry @ Rx, which disagrees by ~23-32 deg).
+    m_rot_vrm = (
+        Matrix.Rotation(rx, 4, "X")
+        @ Matrix.Rotation(ry, 4, "Y")
+        @ Matrix.Rotation(rz, 4, "Z")
+    )
     m_sc_vrm = Matrix.Diagonal((sx, sy, sz, 1.0))
     m_tr_vrm = Matrix.Translation((px, py, pz))
     m_local_vrm = m_tr_vrm @ m_rot_vrm @ m_sc_vrm
