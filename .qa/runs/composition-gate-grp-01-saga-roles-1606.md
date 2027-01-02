@@ -1,8 +1,8 @@
 # Composition Gate — grp-01-saga-roles-1606
 
-- HEAD_SHA: e77c55aa33b09722c623b7e006def67fa16f5c74
+- HEAD_SHA: 13869e525dec394adf9b00a77368ca5c92b299ca
 - BASE_SHA: d5fc87ce59c07243569ee2c0167bac48e6ff51ca
-- HOP_DIGEST: 716bc4c7b01c3f9a8cae9d7d8f72caa914812249976779db4490505a3cb416d1
+- HOP_DIGEST: e1a2f5d8cb821bbc32e2fe8c42c650c6b62f9d98cb70a902c3521365bfe74477
 - Date: 2027-01-02
 - Verdict: CLEAR
 - Acceptance tier: full-host-e2e
@@ -38,4 +38,5 @@ n/a
 - Focused tests all green: `grp-01-saga-roles-and-host-gm.self-test.mjs`, `rpc-session-access`, `rpc-session-lifecycle`, `rpc-saga-projections`, `mig-023`, `mig-311`, `fe-host-02-session-http`, `mp-a02-runtime-sse-stream`, `session-invite-share-entry-check`, `session-lobby-preflight-check`, `session-prepare-recap-check`, `live-session-role-capability-contract-check`, `server/src/__tests__/security-guardrails.test.ts` (13/13), `architecture-boundary-check`, `comment-hygiene-diff-check` (0 warnings), `npm run typecheck`, `npm run lint`, `npm run build`, `check:stack-migration-prep` (90/57/25/13, 0 stale; 42/42 + 6/6).
 - Codex round-2 fixes verified: `invited_role` threaded through HTTP invite resolve/join (`session_invites`), authoritative `selfRole`/`isProjectGm` on session detail/list & UI loaders (`co_gm`/`spectator`), migration `0047` owner upgrade when no active GM exists.
 - Codex round-3 fixes verified: `syncProjectMemberSessionWriteAccess` upserts `session_members(can_write=1)` on promotion + `#ensureRuntimeSeed` seeds active `gm`/`co_gm` + `joinSessionByCode` preserves GM writer access; `resolveSessionInvite` checks `session_members` for target session; `leavePlaySession` revokes spectator `session_members` even without a `session_players` row.
+- Codex round-4 fixes verified: `hydrateSessionRecapGenerateStoreFromDb` + `generateSessionRecap` authorize active `gm`/`co_gm` `project_members` (denying stale `gm_user_id` 403); `decideLobbyEnterLive` returns `viewer-live` and `SessionLobbyScreen` navigates spectators to `/live/viewer`.
 - Browser E2E `e2e/grp-01-saga-roles.spec.ts` PASS (14.9s); Dark/Light Desktop (`1440×900`) & Mobile (`390×844`) screenshots visually inspected.
