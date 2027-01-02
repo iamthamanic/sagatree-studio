@@ -90,4 +90,8 @@ Die vollständigen `requiredPieceIds`-Zuordnungen stehen typisiert und testgesic
 
 Es wurden **0 bezahlte Meshy-Aufrufe** ausgeführt. Vor dem Start von Stufe B benötigt der Agent Bens ausdrückliche Entscheidung:
 1. **Preis-/Qualitäts-Option:** `A` (420 Cr), **`B` (630 Cr, empfohlen)**, `C` (840 Cr) oder `D` (693 Cr, Image-First für die 7 Hero-Teile).
-2. **Prozedurale Einsparung:** Sollen die 3 einfachen Innen-/Bodenplatten (`euro-wall-interior-partition`, `euro-floor-timber-2x2`, `euro-floor-stone-2x2`) kostenlos prozedural in Blender erzeugt werden (−45 bis −90 Credits Basis)?
+2. **Einsparung einfacher Platten:** Sollen die 3 einfachen Innen-/Bodenplatten (`euro-wall-interior-partition`, `euro-floor-timber-2x2`, `euro-floor-stone-2x2`) über handmodellierte CC0-3D-Artist-Packs statt Meshy bezogen werden (−45 bis −90 Credits Basis)? *(Hinweis: Prozedurale Blender-Python-Geometrie ist gemäß `AGENTS.md` ausgeschlossen.)*
+
+## 5. Wave 1 Euro-Pilot Ingest (`euro-dornell-pilot-v1`, 0 neue Meshy-Calls)
+
+Alle **8 fertigen Meshy-7.5 Euro-Pilot-Bauteile** wurden über [`scripts/blender/fit_modular_kit_piece.py`](../../scripts/blender/fit_modular_kit_piece.py) normiert (`maxErr = 0.0000 mm`, matte PBR-Kalibrierung, Dual-LOD) und mit [`scripts/blender/compact-bbb-glbs.mjs`](../../scripts/blender/compact-bbb-glbs.mjs) Meshopt-komprimiert (`public/assets/bbb/euro-pilot/`, `16` GLBs, `7,46 MiB`, `gltf-validator` `0` Fehler, Lizenzstatus `cleared` / `Meshy-Generated-Commercial`). Details stehen in [`public/assets/bbb/euro-pilot/PROVENANCE.md`](../../public/assets/bbb/euro-pilot/PROVENANCE.md) und den beiden Pilot-Blueprints in [`src/domains/bbb/euro-pilot-blueprints.ts`](../../src/domains/bbb/euro-pilot-blueprints.ts).

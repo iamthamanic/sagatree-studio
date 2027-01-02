@@ -10,3 +10,4 @@ export * from './garment-blueprint';
 export * from './validate';
 export * from './euro-dornell-kit-bom';
 export * from './euro-dornell-buildings';
+export * from './euro-pilot-blueprints';

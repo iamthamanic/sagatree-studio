@@ -232,6 +232,18 @@
       "status": "cleared"
     },
     {
+      "id": "bbb-euro-pilot-meshy75",
+      "match": "^public/assets/bbb/euro-pilot/(lod0|lod1)/[a-z0-9-]+\\.glb$",
+      "source": "Meshy 7.5 commercial generation normalized onto SagaTree BBB 2.0x3.0m grid via scripts/blender/fit_modular_kit_piece.py + EXT_meshopt_compression (0 new Meshy credits in PR)",
+      "creator": "Meshy 7.5 / SagaTree BBB Wave 1 Pipeline",
+      "license": "Meshy-Generated-Commercial",
+      "evidence": "public/assets/bbb/euro-pilot/PROVENANCE.md",
+      "redistributable": true,
+      "attribution_required": false,
+      "runtime_required": true,
+      "status": "cleared"
+    },
+    {
       "id": "atlas-pbr-ground-cc0",
       "match": "^public/assets/atlas/pbr/[a-z0-9_-]+\\.webp$",
       "source": "Poly Haven CC0-1.0 PBR Textures (512px WebP conversions) & SagaTree original alpha foliage sheets",

@@ -36,4 +36,8 @@
 - **Out-of-scope (F-xx/B-xx auth/SQL/rate-limit/cookies):** No backend routes, cookies, SQL, or HTML/Markdown rendering added.
 
 ## Implementation Notes
-- Pending execution.
+- Rebased `feat/bbb-engine-1569-wave1-contract` cleanly onto `origin/main` (`d5fc87ce5`); zero character/avatar/face/hair files modified.
+- Normalized all 8 Meshy-7.5 pilot GLBs (`fit_modular_kit_piece.py`, `maxErr=0.0000 mm`, matte PBR) and compressed with `EXT_meshopt_compression` (`compact-bbb-glbs.mjs`, `16` GLBs, `7.46 MiB`, `gltf-validator` `0` errors).
+- Registered `bbb-euro-pilot-meshy75` rule in `docs/licensing/asset-classification-rules.json` and regenerated inventory (`1074` files, `uncleared=0`).
+- Added `src/domains/bbb/euro-pilot-blueprints.ts` (`DORNELL_PILOT_TOWNHOUSE_V1` `47` pcs, `DORNELL_PILOT_CANAL_WAREHOUSE_V1` `72` pcs) and domain-agnostic `src/infrastructure/solavis-engine/bbb-building-compiler.ts` (exported solely via `index.ts`; `p95=2.609 ms`, 500-piece stress `1.420 ms < 30 ms`).
+- Verified visually via 5-panel studio render `bbb-wave1-euro-pilot-review.png` (8-piece lineup unclipped + front 3/4 + rear 3/4 + corner seam close-up + cutaway staircase interior; 0 gaps, 0 Z-fighting).

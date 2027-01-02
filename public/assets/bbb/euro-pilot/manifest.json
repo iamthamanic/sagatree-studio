@@ -1,0 +1,808 @@
+{
+  "schemaVersion": "SagaTreeBbbKitManifestV1",
+  "kitId": "euro-dornell-pilot-v1",
+  "compression": "EXT_meshopt_compression",
+  "license": "Meshy-Generated-Commercial",
+  "pieceCount": 8,
+  "totalGlbFiles": 16,
+  "totalBytes": 7826716,
+  "pieces": [
+    {
+      "pieceId": "euro-corner-pillar-03x3",
+      "kitId": "euro-dornell-pilot-v1",
+      "category": "corner_pier",
+      "nominalSizeM": [
+        0.3,
+        3,
+        0.3
+      ],
+      "footprintUnits": [
+        1,
+        1,
+        1
+      ],
+      "pivotRule": "bottom_center",
+      "measuredMaxErrorMm": 0,
+      "lod0Path": "/assets/bbb/euro-pilot/lod0/euro-corner-pillar-03x3.glb",
+      "lod1Path": "/assets/bbb/euro-pilot/lod1/euro-corner-pillar-03x3.glb",
+      "lod0Bytes": 491124,
+      "lod1Bytes": 462560,
+      "lod0Tris": 1799,
+      "lod1Tris": 805,
+      "sockets": [
+        {
+          "id": "edge_a",
+          "kind": "corner_outer",
+          "position": [
+            0,
+            1.5,
+            -0.15
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        {
+          "id": "edge_b",
+          "kind": "corner_outer",
+          "position": [
+            0.15,
+            1.5,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "top",
+          "kind": "wall_top",
+          "position": [
+            0,
+            3,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "id": "bottom",
+          "kind": "wall_bottom",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        }
+      ],
+      "materialZones": [
+        {
+          "zoneId": "timber",
+          "preset": "timber_wood",
+          "defaultHex": "#5B4634"
+        },
+        {
+          "zoneId": "stone_base",
+          "preset": "plaster_stone",
+          "defaultHex": "#9A968F"
+        }
+      ],
+      "materialCalibration": {
+        "preset": "civic_mixed",
+        "minRoughness": 0.65,
+        "maxRoughness": 0.92,
+        "maxMetallic": 0.25,
+        "mode": "textured_orm",
+        "clampedRoughnessMin": 0.6499999761581421,
+        "clampedRoughnessMax": 0.8352155685424805,
+        "clampedMetallicMax": 0.25
+      },
+      "provenance": "meshy-generated",
+      "license": "Meshy-Generated-Commercial"
+    },
+    {
+      "pieceId": "euro-gable-timber-4x2",
+      "kitId": "euro-dornell-pilot-v1",
+      "category": "roof_gable",
+      "nominalSizeM": [
+        4,
+        2,
+        0.25
+      ],
+      "footprintUnits": [
+        2,
+        1,
+        1
+      ],
+      "pivotRule": "bottom_center_front_flush",
+      "measuredMaxErrorMm": 0,
+      "lod0Path": "/assets/bbb/euro-pilot/lod0/euro-gable-timber-4x2.glb",
+      "lod1Path": "/assets/bbb/euro-pilot/lod1/euro-gable-timber-4x2.glb",
+      "lod0Bytes": 445440,
+      "lod1Bytes": 377060,
+      "lod0Tris": 3200,
+      "lod1Tris": 1085,
+      "sockets": [
+        {
+          "id": "bottom",
+          "kind": "wall_bottom",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        },
+        {
+          "id": "ridge",
+          "kind": "roof_ridge",
+          "position": [
+            0,
+            2,
+            -0.125
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "materialZones": [
+        {
+          "zoneId": "plaster",
+          "preset": "plaster_stone",
+          "defaultHex": "#E3DAC8"
+        },
+        {
+          "zoneId": "timber",
+          "preset": "timber_wood",
+          "defaultHex": "#5B4634"
+        }
+      ],
+      "materialCalibration": {
+        "preset": "civic_mixed",
+        "minRoughness": 0.65,
+        "maxRoughness": 0.92,
+        "maxMetallic": 0.25,
+        "mode": "textured_orm",
+        "clampedRoughnessMin": 0.6499999761581421,
+        "clampedRoughnessMax": 0.8352941870689392,
+        "clampedMetallicMax": 0.1098039299249649
+      },
+      "provenance": "meshy-generated",
+      "license": "Meshy-Generated-Commercial"
+    },
+    {
+      "pieceId": "euro-plinth-2x1",
+      "kitId": "euro-dornell-pilot-v1",
+      "category": "floor_stair",
+      "nominalSizeM": [
+        2,
+        1,
+        0.3
+      ],
+      "footprintUnits": [
+        1,
+        1,
+        1
+      ],
+      "pivotRule": "bottom_center_front_flush",
+      "measuredMaxErrorMm": 0,
+      "lod0Path": "/assets/bbb/euro-pilot/lod0/euro-plinth-2x1.glb",
+      "lod1Path": "/assets/bbb/euro-pilot/lod1/euro-plinth-2x1.glb",
+      "lod0Bytes": 512704,
+      "lod1Bytes": 472956,
+      "lod0Tris": 2400,
+      "lod1Tris": 958,
+      "sockets": [
+        {
+          "id": "left",
+          "kind": "wall_left",
+          "position": [
+            -1,
+            0.5,
+            0
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "right",
+          "kind": "wall_right",
+          "position": [
+            1,
+            0.5,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "top",
+          "kind": "wall_top",
+          "position": [
+            0,
+            1,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "id": "bottom",
+          "kind": "wall_bottom",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        }
+      ],
+      "materialZones": [
+        {
+          "zoneId": "ashlar",
+          "preset": "plaster_stone",
+          "defaultHex": "#9A968F"
+        }
+      ],
+      "materialCalibration": {
+        "preset": "plaster_stone",
+        "minRoughness": 0.78,
+        "maxRoughness": 0.94,
+        "maxMetallic": 0.05,
+        "mode": "textured_orm",
+        "clampedRoughnessMin": 0.7799999713897705,
+        "clampedRoughnessMax": 0.7799999713897705,
+        "clampedMetallicMax": 0.05000000074505806
+      },
+      "provenance": "meshy-generated",
+      "license": "Meshy-Generated-Commercial"
+    },
+    {
+      "pieceId": "euro-roof-slope-2x2",
+      "kitId": "euro-dornell-pilot-v1",
+      "category": "roof_gable",
+      "nominalSizeM": [
+        2,
+        2,
+        2
+      ],
+      "footprintUnits": [
+        1,
+        1,
+        1
+      ],
+      "pivotRule": "bottom_center",
+      "measuredMaxErrorMm": 0,
+      "lod0Path": "/assets/bbb/euro-pilot/lod0/euro-roof-slope-2x2.glb",
+      "lod1Path": "/assets/bbb/euro-pilot/lod1/euro-roof-slope-2x2.glb",
+      "lod0Bytes": 623076,
+      "lod1Bytes": 568848,
+      "lod0Tris": 2800,
+      "lod1Tris": 1241,
+      "sockets": [
+        {
+          "id": "eave",
+          "kind": "roof_eave",
+          "position": [
+            0,
+            0,
+            1
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        },
+        {
+          "id": "ridge",
+          "kind": "roof_ridge",
+          "position": [
+            0,
+            2,
+            -1
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "id": "left",
+          "kind": "wall_left",
+          "position": [
+            -1,
+            1,
+            0
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "right",
+          "kind": "wall_right",
+          "position": [
+            1,
+            1,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ]
+        }
+      ],
+      "materialZones": [
+        {
+          "zoneId": "tiles",
+          "preset": "brick_masonry",
+          "defaultHex": "#A65B3F"
+        }
+      ],
+      "materialCalibration": {
+        "preset": "brick_masonry",
+        "minRoughness": 0.76,
+        "maxRoughness": 0.94,
+        "maxMetallic": 0.05,
+        "mode": "textured_orm",
+        "clampedRoughnessMin": 0.7599999904632568,
+        "clampedRoughnessMax": 0.8390828967094421,
+        "clampedMetallicMax": 0.05000000074505806
+      },
+      "provenance": "meshy-generated",
+      "license": "Meshy-Generated-Commercial"
+    },
+    {
+      "pieceId": "euro-staircase-wood-2x3",
+      "kitId": "euro-dornell-pilot-v1",
+      "category": "floor_stair",
+      "nominalSizeM": [
+        2,
+        3,
+        3
+      ],
+      "footprintUnits": [
+        1,
+        1,
+        2
+      ],
+      "pivotRule": "bottom_center",
+      "measuredMaxErrorMm": 0,
+      "lod0Path": "/assets/bbb/euro-pilot/lod0/euro-staircase-wood-2x3.glb",
+      "lod1Path": "/assets/bbb/euro-pilot/lod1/euro-staircase-wood-2x3.glb",
+      "lod0Bytes": 582924,
+      "lod1Bytes": 522020,
+      "lod0Tris": 3399,
+      "lod1Tris": 1444,
+      "sockets": [
+        {
+          "id": "bottom_step",
+          "kind": "stair_connect",
+          "position": [
+            0,
+            0,
+            1.5
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "id": "top_landing",
+          "kind": "stair_connect",
+          "position": [
+            0,
+            3,
+            -1.5
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        }
+      ],
+      "materialZones": [
+        {
+          "zoneId": "timber",
+          "preset": "timber_wood",
+          "defaultHex": "#6A4E37"
+        }
+      ],
+      "materialCalibration": {
+        "preset": "timber_wood",
+        "minRoughness": 0.68,
+        "maxRoughness": 0.88,
+        "maxMetallic": 0.08,
+        "mode": "textured_orm",
+        "clampedRoughnessMin": 0.6800000071525574,
+        "clampedRoughnessMax": 0.8253333568572998,
+        "clampedMetallicMax": 0.07999999821186066
+      },
+      "provenance": "meshy-generated",
+      "license": "Meshy-Generated-Commercial"
+    },
+    {
+      "pieceId": "euro-wall-timber-door-2x3",
+      "kitId": "euro-dornell-pilot-v1",
+      "category": "wall",
+      "nominalSizeM": [
+        2,
+        3,
+        0.25
+      ],
+      "footprintUnits": [
+        1,
+        1,
+        1
+      ],
+      "pivotRule": "bottom_center_front_flush",
+      "measuredMaxErrorMm": 0,
+      "lod0Path": "/assets/bbb/euro-pilot/lod0/euro-wall-timber-door-2x3.glb",
+      "lod1Path": "/assets/bbb/euro-pilot/lod1/euro-wall-timber-door-2x3.glb",
+      "lod0Bytes": 497440,
+      "lod1Bytes": 423364,
+      "lod0Tris": 3400,
+      "lod1Tris": 1058,
+      "sockets": [
+        {
+          "id": "left",
+          "kind": "wall_left",
+          "position": [
+            -1,
+            1.5,
+            0
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "right",
+          "kind": "wall_right",
+          "position": [
+            1,
+            1.5,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "top",
+          "kind": "wall_top",
+          "position": [
+            0,
+            3,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "id": "bottom",
+          "kind": "wall_bottom",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        },
+        {
+          "id": "door",
+          "kind": "opening_frame",
+          "position": [
+            0,
+            1.15,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        }
+      ],
+      "materialZones": [
+        {
+          "zoneId": "plaster",
+          "preset": "plaster_stone",
+          "defaultHex": "#E3DAC8"
+        },
+        {
+          "zoneId": "door",
+          "preset": "timber_wood",
+          "defaultHex": "#4A3423"
+        }
+      ],
+      "materialCalibration": {
+        "preset": "civic_mixed",
+        "minRoughness": 0.65,
+        "maxRoughness": 0.92,
+        "maxMetallic": 0.25,
+        "mode": "textured_orm",
+        "clampedRoughnessMin": 0.6499999761581421,
+        "clampedRoughnessMax": 0.7785812616348267,
+        "clampedMetallicMax": 0.25
+      },
+      "provenance": "meshy-generated",
+      "license": "Meshy-Generated-Commercial"
+    },
+    {
+      "pieceId": "euro-wall-timber-solid-2x3",
+      "kitId": "euro-dornell-pilot-v1",
+      "category": "wall",
+      "nominalSizeM": [
+        2,
+        3,
+        0.25
+      ],
+      "footprintUnits": [
+        1,
+        1,
+        1
+      ],
+      "pivotRule": "bottom_center_front_flush",
+      "measuredMaxErrorMm": 0,
+      "lod0Path": "/assets/bbb/euro-pilot/lod0/euro-wall-timber-solid-2x3.glb",
+      "lod1Path": "/assets/bbb/euro-pilot/lod1/euro-wall-timber-solid-2x3.glb",
+      "lod0Bytes": 562828,
+      "lod1Bytes": 507820,
+      "lod0Tris": 2400,
+      "lod1Tris": 802,
+      "sockets": [
+        {
+          "id": "left",
+          "kind": "wall_left",
+          "position": [
+            -1,
+            1.5,
+            0
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "right",
+          "kind": "wall_right",
+          "position": [
+            1,
+            1.5,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "top",
+          "kind": "wall_top",
+          "position": [
+            0,
+            3,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "id": "bottom",
+          "kind": "wall_bottom",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        }
+      ],
+      "materialZones": [
+        {
+          "zoneId": "plaster",
+          "preset": "plaster_stone",
+          "defaultHex": "#E3DAC8"
+        },
+        {
+          "zoneId": "timber",
+          "preset": "timber_wood",
+          "defaultHex": "#5B4634"
+        }
+      ],
+      "materialCalibration": {
+        "preset": "civic_mixed",
+        "minRoughness": 0.65,
+        "maxRoughness": 0.92,
+        "maxMetallic": 0.25,
+        "mode": "textured_orm",
+        "clampedRoughnessMin": 0.6499999761581421,
+        "clampedRoughnessMax": 0.7405312061309814,
+        "clampedMetallicMax": 0.25
+      },
+      "provenance": "meshy-generated",
+      "license": "Meshy-Generated-Commercial"
+    },
+    {
+      "pieceId": "euro-wall-timber-window-2x3",
+      "kitId": "euro-dornell-pilot-v1",
+      "category": "wall",
+      "nominalSizeM": [
+        2,
+        3,
+        0.25
+      ],
+      "footprintUnits": [
+        1,
+        1,
+        1
+      ],
+      "pivotRule": "bottom_center_front_flush",
+      "measuredMaxErrorMm": 0,
+      "lod0Path": "/assets/bbb/euro-pilot/lod0/euro-wall-timber-window-2x3.glb",
+      "lod1Path": "/assets/bbb/euro-pilot/lod1/euro-wall-timber-window-2x3.glb",
+      "lod0Bytes": 423708,
+      "lod1Bytes": 352844,
+      "lod0Tris": 3200,
+      "lod1Tris": 1088,
+      "sockets": [
+        {
+          "id": "left",
+          "kind": "wall_left",
+          "position": [
+            -1,
+            1.5,
+            0
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "right",
+          "kind": "wall_right",
+          "position": [
+            1,
+            1.5,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "top",
+          "kind": "wall_top",
+          "position": [
+            0,
+            3,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "id": "bottom",
+          "kind": "wall_bottom",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        },
+        {
+          "id": "window",
+          "kind": "opening_frame",
+          "position": [
+            0,
+            1.55,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        }
+      ],
+      "materialZones": [
+        {
+          "zoneId": "plaster",
+          "preset": "plaster_stone",
+          "defaultHex": "#E3DAC8"
+        },
+        {
+          "zoneId": "timber",
+          "preset": "timber_wood",
+          "defaultHex": "#5B4634"
+        }
+      ],
+      "materialCalibration": {
+        "preset": "civic_mixed",
+        "minRoughness": 0.65,
+        "maxRoughness": 0.92,
+        "maxMetallic": 0.25,
+        "mode": "textured_orm",
+        "clampedRoughnessMin": 0.6499999761581421,
+        "clampedRoughnessMax": 0.7676799297332764,
+        "clampedMetallicMax": 0.25
+      },
+      "provenance": "meshy-generated",
+      "license": "Meshy-Generated-Commercial"
+    }
+  ]
+}
