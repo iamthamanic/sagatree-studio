@@ -378,6 +378,17 @@ function verifyBlueprintsAndCompiler() {
       pieceLibrary: lib,
     }),
   );
+  assert.throws(() =>
+    compileSolavisBbbBuilding({
+      blueprint: {
+        schemaVersion: 'BuildingBlueprintV1',
+        id: 'reflected-scale',
+        styleKitId: BBB_EURO_PILOT_KIT_ID,
+        stories: [{ level: 0, heightM: 3, pieces: [{ instanceId: 'x', pieceId: 'euro-plinth-2x1', position: [0, 0, 0], rotationYDeg: 0, scale: [-1, 1, 1] }] }],
+      },
+      pieceLibrary: lib,
+    }),
+  );
 
   console.log(
     `[bbb-compiler-test] PASS: townhouse=47pcs/8dc (p95=${p95.toFixed(3)}ms), warehouse=72pcs/8dc, stress=500pcs/8dc (${stress.stats.compileTimeMs.toFixed(3)}ms < 30ms).`,

@@ -205,6 +205,21 @@ def save_np_jpeg(rgb: np.ndarray, out_path: Path, quality: int = 82, colorspace:
         bpy.data.images.remove(img)
 
 
+def save_np_rgba_png(rgba: np.ndarray, out_path: Path, colorspace: str = "sRGB") -> Path:
+    h, w = rgba.shape[:2]
+    data = np.clip(rgba, 0.0, 1.0)[::-1].astype(np.float32)
+    img = bpy.data.images.new(out_path.name, width=w, height=h, alpha=True)
+    try:
+        img.colorspace_settings.name = colorspace
+        img.pixels.foreach_set(data.ravel())
+        img.filepath_raw = str(out_path)
+        img.file_format = "PNG"
+        img.save()
+        return out_path
+    finally:
+        bpy.data.images.remove(img)
+
+
 def find_linked_image(bsdf, socket_name: str) -> Optional[bpy.types.Image]:
     sock = bsdf.inputs.get(socket_name)
     if not sock or not sock.is_linked:
@@ -331,11 +346,18 @@ def calibrate_material_matte(
             tex_dir = work_dir / f"mat_{m_idx}"
             tex_dir.mkdir(parents=True, exist_ok=True)
             base_path = None
+            base_has_alpha = False
             orm_path = None
             norm_path = None
+            alpha_linked = bool(bsdf.inputs.get("Alpha") and bsdf.inputs["Alpha"].is_linked)
             if base_img:
-                base_sz = resize_np_bilinear(blender_image_to_numpy(base_img)[:, :, :3], tex_size, tex_size)
-                base_path = save_np_jpeg(base_sz, tex_dir / "base.jpg", quality=quality, colorspace="sRGB")
+                base_rgba = resize_np_bilinear(blender_image_to_numpy(base_img), tex_size, tex_size)
+                base_has_alpha = alpha_linked or bool(float(base_rgba[:, :, 3].min()) < 0.999)
+                if base_has_alpha:
+                    base_path = save_np_rgba_png(base_rgba, tex_dir / "base.png", colorspace="sRGB")
+                    report["preservedAlpha"] = True
+                else:
+                    base_path = save_np_jpeg(base_rgba[:, :, :3], tex_dir / "base.jpg", quality=quality, colorspace="sRGB")
             aux_sz = min(512, tex_size)
             if norm_img:
                 nrm_sz = resize_np_bilinear(blender_image_to_numpy(norm_img)[:, :, :3], aux_sz, aux_sz)
@@ -383,6 +405,8 @@ def calibrate_material_matte(
                     report["preservedBaseColorFactor"] = [round(c, 4) for c in base_factor]
                 else:
                     nt.links.new(tn.outputs["Color"], new_bsdf.inputs["Base Color"])
+                if base_has_alpha:
+                    nt.links.new(tn.outputs["Alpha"], new_bsdf.inputs["Alpha"])
             else:
                 new_bsdf.inputs["Base Color"].default_value = base_col
             if orm_path:

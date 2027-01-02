@@ -274,6 +274,8 @@ function collectPlacedPieces(
     if (piece.scale !== undefined) {
       if (!isVec3(piece.scale) || piece.scale.some((v) => v === 0)) {
         push(issues, `${pp}.scale`, 'INVALID_SCALE', 'scale must be 3 finite non-zero numbers');
+      } else if (piece.scale[0] * piece.scale[1] * piece.scale[2] < 0) {
+        push(issues, `${pp}.scale`, 'REFLECTED_SCALE', 'reflected scale (negative determinant) is not allowed');
       }
     }
     if (Array.isArray(piece.socketBindings)) {

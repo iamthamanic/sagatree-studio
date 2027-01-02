@@ -218,6 +218,19 @@ assert.equal(
     stories: [
       {
         ...validBuilding.stories[0],
+        pieces: [{ instanceId: 'w-refl-scale', pieceId: 'euro-wall-door-portal', position: [1, 0, 0], rotationYDeg: 0, scale: [-1, 1, 1] }],
+      },
+    ],
+  }).ok,
+  false,
+  'must reject reflected scale with negative determinant',
+);
+assert.equal(
+  validateBuildingBlueprintV1({
+    ...validBuilding,
+    stories: [
+      {
+        ...validBuilding.stories[0],
         pieces: [
           {
             instanceId: 'w-1',

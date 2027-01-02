@@ -138,6 +138,9 @@ function assertFiniteVec3(vec: SolavisBbbVec3, label: string, rejectZero: boolea
   if (rejectZero && (vec[0] === 0 || vec[1] === 0 || vec[2] === 0)) {
     throw new Error(`[solavis-bbb] Invalid ${label}: scale components must be non-zero`);
   }
+  if (rejectZero && vec[0] * vec[1] * vec[2] < 0) {
+    throw new Error(`[solavis-bbb] Invalid ${label}: reflected scale (negative determinant) inverts single-sided winding`);
+  }
 }
 
 function resolveTintHex(
@@ -321,6 +324,9 @@ export function compileSolavisBbbBuilding(
         scratchWorld.compose(scratchPos, scratchQuat, scratchScale);
         if (sub.localMatrix) {
           scratchFinal.multiplyMatrices(scratchWorld, sub.localMatrix);
+          if (scratchFinal.determinant() < 0) {
+            throw new Error(`[solavis-bbb] Invalid ${piece.instanceId}: reflected instance matrix inverts winding`);
+          }
           mesh.setMatrixAt(i, scratchFinal);
         } else {
           mesh.setMatrixAt(i, scratchWorld);
