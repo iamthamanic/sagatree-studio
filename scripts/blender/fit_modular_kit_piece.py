@@ -224,6 +224,31 @@ def find_linked_image(bsdf, socket_name: str) -> Optional[bpy.types.Image]:
     return None
 
 
+def find_socket_multiply_factor(bsdf, socket_name: str) -> float:
+    sock = bsdf.inputs.get(socket_name)
+    if not sock or not sock.is_linked:
+        return 1.0
+    factor = 1.0
+    visited = set()
+    queue = [sock.links[0].from_node]
+    while queue:
+        cur = queue.pop(0)
+        if cur in visited:
+            continue
+        visited.add(cur)
+        if cur.type == "MATH" and cur.operation == "MULTIPLY":
+            for inp in cur.inputs:
+                if inp.is_linked:
+                    queue.append(inp.links[0].from_node)
+                elif hasattr(inp, "default_value"):
+                    factor *= float(inp.default_value)
+            continue
+        for inp in cur.inputs:
+            if inp.is_linked:
+                queue.append(inp.links[0].from_node)
+    return factor
+
+
 def calibrate_material_matte(
     obj: bpy.types.Object,
     preset_id: str,
@@ -285,9 +310,11 @@ def calibrate_material_matte(
             if r_img or m_img:
                 ref = r_img or m_img
                 arr = resize_np_bilinear(blender_image_to_numpy(ref)[:, :, :3], aux_sz, aux_sz)
+                r_factor = find_socket_multiply_factor(bsdf, "Roughness") if r_img else 1.0
+                m_factor = find_socket_multiply_factor(bsdf, "Metallic") if m_img else 1.0
                 ao = np.clip(arr[:, :, 0], 0.30, 1.0)
-                rough = np.clip(arr[:, :, 1], min_r, max_r)
-                metal = np.clip(arr[:, :, 2], 0.0, max_m)
+                rough = np.clip(arr[:, :, 1] * r_factor, min_r, max_r)
+                metal = np.clip(arr[:, :, 2] * m_factor, 0.0, max_m)
                 orm_path = save_np_jpeg(np.stack([ao, rough, metal], axis=-1), tex_dir / "orm.jpg", quality=quality, colorspace="Non-Color")
                 report["clampedRoughnessMin"] = float(rough.min())
                 report["clampedRoughnessMax"] = float(rough.max())
@@ -355,7 +382,9 @@ def import_single_mesh(src: Path) -> bpy.types.Object:
     if len(meshes) > 1:
         bpy.ops.object.join()
     obj = bpy.context.view_layer.objects.active
+    world_mat = obj.matrix_world.copy()
     obj.parent = None
+    obj.matrix_world = world_mat
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     return obj
 
