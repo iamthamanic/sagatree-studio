@@ -256,7 +256,7 @@ def _separate_hair_from_bust(
         )
     elif meta["slug"] == "selino-hair":
         # 3D hair strictly on true dark topknot & upper crown (soft stubble fade lives on skin map!)
-        is_hair_col = (d_skin_e > 17.5) & (l_drop > 11.5) & (cz > eye_z_bl + 0.032)
+        is_hair_col = (d_skin_e > 46.0) & (l_drop > 42.0) & (cz > eye_z_bl + 0.025)
 
     keep = is_hair_col & (~in_face_box) & (~in_ear_box) & (~below_hair) & (~extra_exclude)
     allowed_close = (~in_face_box) & (~in_ear_box) & (~below_hair) & (~extra_exclude)

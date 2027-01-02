@@ -471,13 +471,20 @@ window.__captureEditorHero = async (heroCfg, avatarDto, framing, deltaPayload, o
       em.setValue('lookLeft', 0);
       em.setValue('lookRight', 0);
     }
-    // Reset raw eye bone rotations before applying gaze test
+    // Reset raw + normalized eye bone rotations before applying gaze test
+    const normLeftEyeBone = vrm.humanoid?.getNormalizedBoneNode?.('leftEye') ?? null;
+    const normRightEyeBone = vrm.humanoid?.getNormalizedBoneNode?.('rightEye') ?? null;
+    if (vrm.lookAt) vrm.lookAt.autoUpdate = false;
     leftEyeBone.quaternion.identity();
     rightEyeBone.quaternion.identity();
+    if (normLeftEyeBone) normLeftEyeBone.quaternion.identity();
+    if (normRightEyeBone) normRightEyeBone.quaternion.identity();
     if (weights._gazeDeg) {
       const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, THREE.MathUtils.degToRad(weights._gazeDeg), 0));
       leftEyeBone.quaternion.copy(q);
       rightEyeBone.quaternion.copy(q);
+      if (normLeftEyeBone) normLeftEyeBone.quaternion.copy(q);
+      if (normRightEyeBone) normRightEyeBone.quaternion.copy(q);
     }
     for (const [k, v] of Object.entries(weights)) {
       if (k.startsWith('_')) continue;
@@ -526,6 +533,9 @@ window.__captureEditorHero = async (heroCfg, avatarDto, framing, deltaPayload, o
     shots.ex_blink10 = captureShot(384, macroTarget, dExpr, 0, 1.5, fov, { eyeBlinkLeft: 1.0, eyeBlinkRight: 1.0 });
     shots.ex_lookLeft = captureShot(384, eyeCenterWorld, dMacro * 1.12, 0, 1, fov, { _gazeDeg: 18 });
     shots.ex_lookRight = captureShot(384, eyeCenterWorld, dMacro * 1.12, 0, 1, fov, { _gazeDeg: -18 });
+    if (shots.ex_lookLeft === shots.ex_lookRight) {
+      throw new Error('Gaze test failed: lookLeft and lookRight frames are byte-identical for ' + heroCfg.key);
+    }
     shots.ex_smile = captureShot(384, macroTarget, dExpr, 0, 1.5, fov, { mouthSmileLeft: 0.8, mouthSmileRight: 0.8 });
     shots.ex_jaw07 = captureShot(384, macroTarget, dExpr, 0, 1.5, fov, { jawOpen: 0.7 });
     shots.ex_jaw10 = captureShot(384, macroTarget, dExpr, 0, 1.5, fov, { jawOpen: 1.0 });

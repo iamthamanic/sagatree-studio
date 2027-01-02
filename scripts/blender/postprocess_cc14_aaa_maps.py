@@ -234,6 +234,7 @@ def build_uv_masks(
         & (y >= actual_eye_y + 0.0045)
         & (y <= actual_eye_y + 0.0125)
         & (z >= eye_z - 0.012)
+        & (~blink_move)
         & outer_comp,
         1.0,
         0.0,
@@ -243,6 +244,7 @@ def build_uv_masks(
         & (y >= actual_eye_y + 0.0038)
         & (y <= actual_eye_y + 0.0068)
         & (z >= eye_z - 0.012)
+        & (~blink_move)
         & outer_comp,
         1.0,
         0.0,
@@ -252,6 +254,7 @@ def build_uv_masks(
         & (y >= actual_eye_y - 0.0075)
         & (y <= actual_eye_y - 0.0038)
         & (z >= eye_z - 0.012)
+        & (~blink_move)
         & outer_comp,
         1.0,
         0.0,
@@ -413,16 +416,19 @@ def process_hero(hero_key: str, work_dir: Path, res: int = 2048) -> Dict:
     l_r_eb = s_lab[:, :, 0] - ref_lab[0]
     chroma_eb = np.sqrt(s_lab[:, :, 1] ** 2 + s_lab[:, :, 2] ** 2)
     is_sclera_px = eb_zone & (l_r_eb > 4.0) & (chroma_eb < 18.0)
-    is_iris_blob_px = eb_zone & (l_r_eb < -18.0) & ((d_ab_eb > 5.0) | (l_r_eb < -30.0))
+    is_iris_blob_px = eb_zone & (l_r_eb < -14.0) & ((d_ab_eb > 5.0) | (l_r_eb < -24.0))
     eyeball_px = (is_sclera_px | is_iris_blob_px).astype(np.uint8)
     eyeball_dil = cv2.dilate(eyeball_px, np.ones((3, 3), np.uint8), iterations=1)
     eb_inpaint_mask = ((eyeball_dil > 0) & (eyelid_blink_mask > 0.10) & (protect_mask < 0.45) & (s_hit > 0)).astype(np.uint8)
     if eb_inpaint_mask.any():
+        lid_valid = (upper_lid_sample_mask > 0.3) & (s_hit > 0)
+        lid_skin_rgb = np.median(s_f[lid_valid], axis=0) if int(lid_valid.sum()) >= 20 else cheek_skin_rgb
         s_u8 = np.clip(s_f * 255.0 + 0.5, 0, 255).astype(np.uint8)
         s_inp_u8 = cv2.inpaint(s_u8, eb_inpaint_mask, inpaintRadius=7, flags=cv2.INPAINT_TELEA)
+        inp_blend = 0.50 * (s_inp_u8.astype(np.float32) / 255.0) + 0.50 * lid_skin_rgb[None, None, :]
         eb_inpaint_w = cv2.GaussianBlur(eb_inpaint_mask.astype(np.float32), (0, 0), sigmaX=1.4, sigmaY=1.4)
         eb_inpaint_w = np.clip(eb_inpaint_w * (1.0 - protect_mask), 0.0, 1.0)
-        s_f = s_f * (1.0 - eb_inpaint_w[:, :, None]) + (s_inp_u8.astype(np.float32) / 255.0) * eb_inpaint_w[:, :, None]
+        s_f = s_f * (1.0 - eb_inpaint_w[:, :, None]) + inp_blend * eb_inpaint_w[:, :, None]
     else:
         eb_inpaint_w = np.zeros_like(eyelid_blink_mask)
     # Record crease/brow ring contrast retention (strictly outside inpainted eyeball pixels; UNGEPRÜFT if <50 px)

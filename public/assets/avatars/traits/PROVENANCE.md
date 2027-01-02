@@ -3,10 +3,10 @@
 - **Licenses:** `CC0-1.0` (community base packs & legacy props) + `Meshy-Generated-Commercial` (canonical Terra Cona Meshy-7.5 modular pieces & hair fitted via `scripts/blender/fit_modular_garment.py`)
 - **Meshy credits used (CC-03 base pack):** `0` (canonical Terra Cona heroes use pre-generated Meshy-7.5 assets marked `provenance: "meshy-generated"`: `22` hair GLBs + `60` modular wardrobe GLBs + `0` legacy outfit GLBs)
 - **Generator script:** `scripts/blender/prepare-cc03-textures.py` + `scripts/blender/build-avatar-content-pack.py` + `scripts/blender/fit_modular_garment.py` + `scripts/blender/compact-cc03-glbs.mjs`
-- **Total assets:** `231` GLBs (`169.61 MiB` / `177850512 B` total after `EXT_meshopt_compression`)
+- **Total assets:** `231` GLBs (`169.63 MiB` / `177868112 B` total after `EXT_meshopt_compression`)
 - **Dynamic Asset Counts:** `35` CC0-1.0 hair GLBs + `22` Meshy-7.5 hero hair GLBs; `39` CC0-1.0 outfit GLBs + `0` legacy Meshy-7.5 outfit GLBs; `60` Meshy-7.5 single-piece modular wardrobe GLBs (`top`, `outerwear`, `gloves`, `belt`, `bottom`, `boots`) with inward-turned lining rims, conditional tuck-in shape keys, and exact `13,872`-vertex `bodyHideMask` bitsets.
 - **Rigid Socket Equipment (CC-11 Slice 3 / `fit_rigid_equipment.py`):** 7 Meshopt-compressed `Meshy-Generated-Commercial` GLBs under `public/assets/avatars/equipment/` (`mira-dagger.glb`, `oren-shortsword.glb`, `brenna-runehammer.glb`, `brenna-runegauntlet.glb`, `selino-amulet.glb`, `selino-satchel.glb`, `traveler-backpack.glb`).
-- **Desktop LOD0 Showcase Pack (`fit_modular_garment.py --quality showcase`):** 23 canonical hero Meshopt+WebP `Meshy-Generated-Commercial` GLBs under `public/assets/avatars/showcase/` (`74.96 MiB` / `78,602,040 B` total, max single `brenna-chestplate/feminine.glb` `4980.2 KiB` <= `5 MiB`, `18.5–25k` tris, `2048×2048` BaseColor+Normal + `1024×1024` ORM, `0` new Meshy credits; loaded strictly in Desktop Editor non-`lite` mode with silent `LOD1` fallback).
+- **Desktop LOD0 Showcase Pack (`fit_modular_garment.py --quality showcase`):** 23 canonical hero Meshopt+WebP `Meshy-Generated-Commercial` GLBs under `public/assets/avatars/showcase/` (`73.76 MiB` / `77,339,996 B` total, max single `brenna-chestplate/feminine.glb` `4980.2 KiB` <= `5 MiB`, `18.5–25k` tris, `2048×2048` BaseColor+Normal + `1024×1024` ORM, `0` new Meshy credits; loaded strictly in Desktop Editor non-`lite` mode with silent `LOD1` fallback).
 - **#1429 #26 HDR Emissive Seams:** `void-cloak` (`Void_Seam_HDR`, `4.20`) and all 5 cyberware props (`optic-implant` `4.80`, `jaw-plate` `3.65`, `cranial-ports` `4.12`, `hud-lens` `3.14`, `neural-lace` `3.80`) ship `KHR_materials_emissive_strength >= 3.0` for selective HDR bloom.
 
 ## Source Packs (CC0-1.0 verified per `.mhclo` header)
@@ -50,7 +50,7 @@
 | `hair` | `neon-spikes` | Neon-Spikes | blender-5.0-body-vg-scalp-cap, hair/short03/short03.mhclo | MakeHuman Community | CC0-1.0 | ~408 KiB |
 | `hair` | `oren-hair` | Fauxhawk (Oren) | meshy-7.5-modular-oren-hair | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~978 KiB |
 | `hair` | `ponytail-tech` | Tech-Pferdeschwanz | blender-5.0-hair-cards-cc08a-ponytail-tech-feminine, blender-5.0-hair-cards-cc08a-ponytail-tech-masculine, blender-5.0-hair-cards-cc08a-ponytail-tech-neutral | SagaTree 0-Credit Pipeline | CC0-1.0 | ~529 KiB |
-| `hair` | `selino-hair` | Topknot (Selino) | meshy-7.5-modular-selino-hair | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~884 KiB |
+| `hair` | `selino-hair` | Topknot (Selino) | meshy-7.5-modular-selino-hair | Meshy 7.5, SagaTree CC-11 Fit Pipeline | Meshy-Generated-Commercial | ~889 KiB |
 | `hair` | `short` | Kurzhaarschnitt (Mira) | blender-5.0-body-vg-scalp-cap, blender-5.0-hair-cards-cc08a-short-masculine, hair/short01/short01.mhclo, meshy-7.5-hero-mira-kelisan | MakeHuman Community, Meshy 7.5 / SagaTree Transfer Pipeline, SagaTree 0-Credit Pipeline | CC0-1.0 (m/n), Meshy-Generated-Commercial (f) | ~576 KiB |
 | `hair` | `silver-cascade` | Silberkaskade | blender-5.0-body-vg-scalp-cap, hair/faydaen_hair_1/faydaen_hair_1.mhclo | MakeHuman Community | CC0-1.0 | ~248 KiB |
 | `hair` | `topknot` | Ork-Topknot (Selino) | meshy-7.5-hero-selino-drae | Meshy 7.5 / SagaTree Transfer Pipeline | Meshy-Generated-Commercial | ~370 KiB |
