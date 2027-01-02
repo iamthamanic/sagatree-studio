@@ -249,6 +249,39 @@ def find_socket_multiply_factor(bsdf, socket_name: str) -> float:
     return factor
 
 
+def find_base_color_factor(bsdf) -> Tuple[float, float, float, float]:
+    sock = bsdf.inputs.get("Base Color")
+    if not sock or not sock.is_linked:
+        col = sock.default_value if sock else (1.0, 1.0, 1.0, 1.0)
+        return (float(col[0]), float(col[1]), float(col[2]), float(col[3]))
+    factor = [1.0, 1.0, 1.0, 1.0]
+    visited = set()
+    queue = [sock.links[0].from_node]
+    while queue:
+        cur = queue.pop(0)
+        if cur in visited:
+            continue
+        visited.add(cur)
+        if cur.type == "MIX" and getattr(cur, "data_type", "") == "RGBA" and getattr(cur, "blend_type", "") == "MULTIPLY":
+            fac = float(cur.inputs["Factor"].default_value) if "Factor" in cur.inputs and not cur.inputs["Factor"].is_linked else 1.0
+            if fac > 0.0:
+                for name in ("A", "B"):
+                    inp = cur.inputs.get(name)
+                    if inp is None:
+                        continue
+                    if inp.is_linked:
+                        queue.append(inp.links[0].from_node)
+                    else:
+                        c = inp.default_value
+                        for i in range(4):
+                            factor[i] *= (1.0 - fac) + fac * float(c[i])
+            continue
+        for inp in cur.inputs:
+            if inp.is_linked:
+                queue.append(inp.links[0].from_node)
+    return (factor[0], factor[1], factor[2], factor[3])
+
+
 def calibrate_material_matte(
     obj: bpy.types.Object,
     preset_id: str,
@@ -321,6 +354,7 @@ def calibrate_material_matte(
                 report["clampedMetallicMax"] = float(metal.max())
 
             base_col = tuple(bsdf.inputs["Base Color"].default_value[:])
+            base_factor = find_base_color_factor(bsdf) if base_img else (1.0, 1.0, 1.0, 1.0)
             scalar_r = float(np.clip(bsdf.inputs["Roughness"].default_value, min_r, max_r))
             scalar_m = float(np.clip(bsdf.inputs["Metallic"].default_value, 0.0, max_m))
             nt = mat.node_tree
@@ -338,7 +372,17 @@ def calibrate_material_matte(
             if base_path:
                 tn = nt.nodes.new("ShaderNodeTexImage")
                 tn.image = load_packed(base_path, "sRGB")
-                nt.links.new(tn.outputs["Color"], new_bsdf.inputs["Base Color"])
+                if any(abs(c - 1.0) > 1e-4 for c in base_factor[:3]):
+                    mix = nt.nodes.new("ShaderNodeMix")
+                    mix.data_type = "RGBA"
+                    mix.blend_type = "MULTIPLY"
+                    mix.inputs["Factor"].default_value = 1.0
+                    mix.inputs["B"].default_value = base_factor
+                    nt.links.new(tn.outputs["Color"], mix.inputs["A"])
+                    nt.links.new(mix.outputs["Result"], new_bsdf.inputs["Base Color"])
+                    report["preservedBaseColorFactor"] = [round(c, 4) for c in base_factor]
+                else:
+                    nt.links.new(tn.outputs["Color"], new_bsdf.inputs["Base Color"])
             else:
                 new_bsdf.inputs["Base Color"].default_value = base_col
             if orm_path:

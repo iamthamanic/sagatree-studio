@@ -239,6 +239,17 @@ async function main() {
   const pieceFiles = fs.readdirSync(lod0Dir).filter((f) => f.endsWith('.glb')).sort();
   if (pieceFiles.length === 0) throw new Error(`No GLB files in ${lod0Dir}`);
 
+  const manifestPath = path.join(kitDir, 'manifest.json');
+  const existingCalibration = new Map();
+  if (fs.existsSync(manifestPath)) {
+    const prev = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    for (const p of prev.pieces ?? []) {
+      if (p?.pieceId && p.materialCalibration) {
+        existingCalibration.set(p.pieceId, p.materialCalibration);
+      }
+    }
+  }
+
   const relBase = path.relative(path.join(ROOT, 'public'), kitDir).split(path.sep).join('/');
   const pieces = [];
   let totalBytes = 0;
@@ -276,7 +287,7 @@ async function main() {
       lod1Tris: r1.extras.lods.lod1Tris,
       sockets: r0.extras.sockets,
       materialZones: r0.extras.materialZones,
-      materialCalibration: qa?.materialCalibration ?? null,
+      materialCalibration: qa?.materialCalibration ?? existingCalibration.get(pieceId) ?? null,
       provenance: r0.extras.provenance,
       license: 'Meshy-Generated-Commercial',
     });
