@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-ai.json](source-contracts/infra-ai.json) (SHA-256 `8645a86560f9ba88b3f73d31a7d73346738a750e99224ac242abb49e6aa15b79`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-ai.json](source-contracts/infra-ai.json) (SHA-256 `aae77a81aa15716e5620b09c596ae4abbb82c3e2ff19b3b18024947a910b0197`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -2741,7 +2741,7 @@ All backend operations are included in the public declarations above.
 | Path | SHA-256 |
 |---|---|
 | `src/domains/ai-providers/aiberto-novice-engine.ts` | `c4a9ad54c138643b1a8746e4b4a2332e8e74643f54f2ffafb9c446603f0008fd` |
-| `src/domains/ai-providers/aiberto-novice-synthesizer.ts` | `48111db2c266f553ce070b18f164ea43e5ebdbc99a6d887ce52e29107286c67a` |
+| `src/domains/ai-providers/aiberto-novice-synthesizer.ts` | `72d957ddb7f857ed1106c7158b33ce9fe02e5e007427db8f177c8a6aafa11db9` |
 | `src/domains/ai-providers/aiberto-novice-widgets.ts` | `0cefef2d530f835e3d86c61013913c400cd1e44efac24d1973b8015e02326b54` |
 | `src/domains/ai-providers/aiberto-tier-contract.ts` | `7869ef5fc127fb7a410306cf71f983fb7203e864bc9c02e3d868311656fc0e17` |
 | `src/domains/ai-providers/aiberto-tiers.ts` | `9a99c81b6718fa3f99d72da0f08c1ef4f818b38f7bbcec857c6132611cb087ff` |

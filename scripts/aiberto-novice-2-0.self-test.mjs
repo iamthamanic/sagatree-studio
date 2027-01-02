@@ -415,6 +415,28 @@ check(
   'InteractiveRollCalculatorWidget uses useId() for unique control/label IDs',
 );
 
+// Regression check for PR #1619 Codex round 4 finding:
+// Recommended ability clicks resolve directly to that exact ability (never hijacked by unrelated FAQs)
+for (const [prompt, expectedName, locale] of [
+  ['Explain the ability Schutzgriff', 'Schutzgriff', 'en'],
+  ['Erkläre die Fähigkeit Soforthilfe', 'Soforthilfe', 'de'],
+]) {
+  const abRes = ai.runAibertoNoviceEngine({ prompt, locale, index, character: lyra });
+  check(
+    abRes.summaryText.includes(expectedName) &&
+      abRes.blocks.some((b) => b.type === 'table' && b.title.includes(expectedName)),
+    `Recommended ability prompt "${prompt}" must resolve directly to ${expectedName}, got: ${abRes.summaryText}`,
+  );
+  check(
+    !abRes.blocks.some((b) => b.type === 'upgrade-card' || b.type === 'visual-rule-guide'),
+    `Recommended ability prompt "${prompt}" must NOT be hijacked by upgrade-card or unrelated FAQ`,
+  );
+  check(
+    abRes.blocks.every((b) => ai.validateAibertoReplyBlock(b) !== null),
+    `Recommended ability prompt "${prompt}" blocks must all pass strict validator`,
+  );
+}
+
 console.log('Novice 2.0 [5/5]: legacy Assistant removal & AU/DS static hygiene…');
 check(!existsSync(join(root, 'src/app/character/assistant/CharacterAssistantButton.tsx')), 'Legacy CharacterAssistantButton deleted');
 check(!existsSync(join(root, 'src/app/character/assistant/CharacterAssistantDrawer.tsx')), 'Legacy CharacterAssistantDrawer deleted');

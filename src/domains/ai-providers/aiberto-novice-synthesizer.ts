@@ -16,6 +16,10 @@ import {
   searchUnifiedKnowledge,
   type UnifiedSearchHit,
 } from '../rulebook/knowledge';
+import {
+  SAGATREE_FIXED_CORE_ABILITIES,
+  SAGATREE_SELECTABLE_ABILITIES,
+} from '../rules/sagatree/abilities/catalog';
 import type { AibertoReplyBlock } from './aiberto-widget-contract';
 import {
   buildCharacterBuildCheckBlock,
@@ -130,12 +134,53 @@ export type SynthesizedKnowledgeReply = {
   readonly ragFacts: string;
 };
 
+const EXPLAIN_ABILITY_RE = /^(?:erkl[aä]re(?:\s+mir)?\s+(?:die\s+)?f[aä]higkeit|explain\s+(?:the\s+)?ability)\s+(.+?)\??$/i;
+
+function resolveExactAbilityReply(
+  prompt: string,
+  locale: 'de' | 'en',
+): SynthesizedKnowledgeReply | null {
+  const match = EXPLAIN_ABILITY_RE.exec(prompt.trim());
+  const rawName = match?.[1]?.trim().toLowerCase();
+  if (!rawName) return null;
+
+  const selectable = SAGATREE_SELECTABLE_ABILITIES.find((a) => a.name.toLowerCase() === rawName);
+  const fixed = selectable ? undefined : SAGATREE_FIXED_CORE_ABILITIES.find((a) => a.name.toLowerCase() === rawName);
+  const ab = selectable ?? fixed;
+  if (!ab) return null;
+
+  const action = selectable ? `${selectable.actionType}${selectable.range ? ` · ${selectable.range}` : ''}` : locale === 'en' ? 'Core (Fixed)' : 'Kern (Fix)';
+  const effect = sanitizeRulebookExcerpt(ab.effect, [], 260);
+  const summaryText =
+    locale === 'en'
+      ? `**Ability — ${ab.name}** (Rank ${ab.rank}, ${ab.source}): ${effect}`
+      : `**Fähigkeit — ${ab.name}** (Rang ${ab.rank}, ${ab.source}): ${effect}`;
+  const blocks: AibertoReplyBlock[] = [
+    { type: 'markdown', text: summaryText },
+    {
+      type: 'table',
+      title: `${ab.name} (${ab.id})`,
+      columns: [
+        { key: 'name', label: locale === 'en' ? 'Ability' : 'Fähigkeit' },
+        { key: 'rank', label: locale === 'en' ? 'Rank' : 'Rang', align: 'right' },
+        { key: 'action', label: locale === 'en' ? 'Action / Range' : 'Aktion / Reichw.' },
+        { key: 'effect', label: locale === 'en' ? 'Effect' : 'Effekt' },
+      ],
+      rows: [{ name: ab.name, rank: ab.rank, action: action.slice(0, 60), effect: effect.slice(0, 160) }],
+    },
+  ];
+  return { summaryText, blocks, citations: [], hits: [], ragFacts: summaryText };
+}
+
 export function matchCuratedFaqQuery(input: {
   readonly prompt: string;
   readonly locale: 'de' | 'en';
   readonly index: RulebookIndex;
   readonly character: NoviceBuildCheckCharacterInput;
 }): SynthesizedKnowledgeReply | null {
+  const exactAbility = resolveExactAbilityReply(input.prompt, input.locale);
+  if (exactAbility) return exactAbility;
+
   const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9äöüß]+/g, ' ').trim();
   const qNorm = norm(input.prompt);
   if (qNorm.length < 10) return null;
@@ -160,6 +205,9 @@ export function synthesizeNoviceKnowledgeReply(input: {
 }): SynthesizedKnowledgeReply | null {
   const { prompt, locale, index, character } = input;
   const params = parseNoviceQueryParams(prompt);
+
+  const exactAbility = resolveExactAbilityReply(prompt, locale);
+  if (exactAbility) return exactAbility;
 
   // Special case 1: Direct Build-Check request
   if (params.isBuildCheck) {

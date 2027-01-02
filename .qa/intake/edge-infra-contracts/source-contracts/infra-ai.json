@@ -47,7 +47,7 @@
     },
     {
       "path": "src/domains/ai-providers/aiberto-novice-synthesizer.ts",
-      "sha256": "48111db2c266f553ce070b18f164ea43e5ebdbc99a6d887ce52e29107286c67a"
+      "sha256": "72d957ddb7f857ed1106c7158b33ce9fe02e5e007427db8f177c8a6aafa11db9"
     },
     {
       "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
@@ -443,16 +443,16 @@
       "kind": "TypeAliasDeclaration",
       "name": "ParsedNoviceQueryParams",
       "path": "src/domains/ai-providers/aiberto-novice-synthesizer.ts",
-      "line": 26,
-      "endLine": 31,
+      "line": 30,
+      "endLine": 35,
       "text": "export type ParsedNoviceQueryParams = {\n  readonly targetDc: number | null;\n  readonly rollMode: InteractiveRollMode | null;\n  readonly isArmorStackQuestion: boolean;\n  readonly isBuildCheck: boolean;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SynthesizedKnowledgeReply",
       "path": "src/domains/ai-providers/aiberto-novice-synthesizer.ts",
-      "line": 121,
-      "endLine": 131,
+      "line": 125,
+      "endLine": 135,
       "text": "export type SynthesizedKnowledgeReply = {\n  readonly summaryText: string;\n  readonly blocks: readonly AibertoReplyBlock[];\n  readonly citations: readonly {\n    readonly sectionId: string;\n    readonly title: string;\n    readonly number: string | null;\n  }[];\n  readonly hits: readonly UnifiedSearchHit[];\n  readonly ragFacts: string;\n};"
     },
     {
