@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-session.json](source-contracts/infra-session.json) (SHA-256 `ace9866efaf8d51112c67bb0b03bb2bb4e6ab31a3a66cf0b889f3d99ee13976b`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-session.json](source-contracts/infra-session.json) (SHA-256 `85d4bfeefda28917b31c88f912ff890ae4aa81f87f829f3e9b95ab25b4b3533a`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -1474,7 +1474,7 @@ export function mapSnapshotJson(data: SnapshotJson): SessionRuntimeState {
 export const sessionRuntimeService = new SessionRuntimeService();
 ```
 
-### src/infrastructure/session/session-service.ts:181
+### src/infrastructure/session/session-service.ts:192
 
 ```ts
 export const sessionService = new SessionService();
@@ -1558,21 +1558,22 @@ async function openRuntimeStream(
 
 | Path | SHA-256 |
 |---|---|
-| `src/domains/resource-id/session-routing.ts` | `8a471af964126b08e663785fec8c260762629d673747ec8b72cec0369b963400` |
-| `src/domains/session/contracts/live-session-access.ts` | `5c5fea67625237d0ae703e54e07dceb52d1694df8fe7bab6248b13810f4df411` |
-| `src/domains/session/contracts/session-invite.ts` | `dac4795822314800fb59ff5e11b56ab8ce808071c43185e99711a92b66c0d4dc` |
+| `src/domains/resource-id/session-routing.ts` | `b36b3a720eedba1fde950205a6a73d876ffb84f00a3d26ec18736747948bc045` |
+| `src/domains/saga/roles.ts` | `e544fa7b1576b974374cd8d1e339aee9ee89f2730f426eb7f46e457f01774a23` |
+| `src/domains/session/contracts/live-session-access.ts` | `780ecd5fe9f8c3aeb4dc754f0fed83c4b9b72ad4721af8a73cfbad356fd63a91` |
+| `src/domains/session/contracts/session-invite.ts` | `a043eb5ae9188b7e7b35ac167275414b8c4194038a808a8a5b03286dc427763d` |
 | `src/domains/session/contracts/session-lifecycle.ts` | `c70eb365aa31906dc8cd8f7a3cc2c5ed1141b5bab8489a1d56ced8a41c1ce5be` |
 | `src/domains/session/contracts/session-prepare-recap.ts` | `14a939d627bc1b7393a8e32c1a9bf9f2b74aab0058416bd6e73a9a59cbcc7c7f` |
 | `src/domains/session/contracts/session-runtime.ts` | `c928a253185cf9aa6fac10b380807033d86c0df4120fdc80b223800c626b84e2` |
-| `src/domains/session/contracts/session.types.ts` | `3f2056b6b4cb4ef86dbffd4271482131a3bf4714c3329b8827a067acfde29a04` |
+| `src/domains/session/contracts/session.types.ts` | `dc3382494dbec8c83f8457f2e1b1c9a1c960891833de41494d882e21e26e30d2` |
 | `src/domains/session/contracts/turn-timer.ts` | `1ac5b7d35dece3b4ee2af2faff8ca09e8b7c01725fef42dff570d47298b2ced9` |
 | `src/domains/session/media/media-plane-contract.ts` | `7cba204291a86a1159b961048280899541f95c102abad8e2c8f61e7662ba8c1b` |
 | `src/infrastructure/host/host-library-assets-http.ts` | `a0e00943d53279f4679d1257f72bc0f407d6e98e2c9a14edb6fd6d90fa9f954b` |
 | `src/infrastructure/host/host-library-http-core.ts` | `f458452461d6472158ea16b2c397196cfd5928eab8566153301e0d137dfce037` |
-| `src/infrastructure/host/host-library-http.ts` | `fe3635145f4fe397715516e54d92cc37a35e6e884ea4c844749724b53cfa7bc4` |
+| `src/infrastructure/host/host-library-http.ts` | `375ba0562ead3f0bf08ef8d1a1728b000fe49b62ff43341bd66ad9c2a102efe9` |
 | `src/infrastructure/host/host-library-npcs-http.ts` | `f572ebf558947a638d958108113287b87bdc0a3beb8b0864b16fe8a5f64fffb4` |
 | `src/infrastructure/host/host-library-presets-avatars-http.ts` | `cce953554c01e253b066d7eeb8ace9e8017f24b8d61ac6ec02b0f8e7623d775f` |
-| `src/infrastructure/host/host-session-http.ts` | `f0e603ecf93151669c7b809cb63aea3d0a98ed2ca17ae8f2768a5444bb9cab56` |
+| `src/infrastructure/host/host-session-http.ts` | `b1a82343998a49454cef91bbd20232c5b76cd14e511795c95822fa930e348980` |
 | `src/infrastructure/session/host-session-adapter.ts` | `57c52ff948f0e5169f302c2de0a58e4eabffa35668fb121605533bcddbb3d4fb` |
 | `src/infrastructure/session/host-session-ports.contract.ts` | `b7d49eee90da55c7a0acadd765ddb202527fc003789f855ae910425e073f928f` |
 | `src/infrastructure/session/live-session-access.resolver.ts` | `88276a0afb9522e2dbb75f98959562ace873f33662ec2dea668428f91a762b9a` |
@@ -1590,7 +1591,7 @@ async function openRuntimeStream(
 | `src/infrastructure/session/session-recap-service.ts` | `0fb9b8f81980a70e42c578ed1274ad43b6098f2cac6c6cf89cbba5bd0ab934fc` |
 | `src/infrastructure/session/session-runtime-channel.ts` | `e414876d28c57e70b6e8048e58f6eaa7afaedaecf65aedc77fe4290f38c5f3f5` |
 | `src/infrastructure/session/session-runtime-service.ts` | `49c9781729542abf9ca36d23d26ddf7206bd1247b6f5fe6b7e964f5942cf2961` |
-| `src/infrastructure/session/session-service.ts` | `674d30a083283997b85b3f5397276675403bceb5de34832009ee1d1355ffa40a` |
+| `src/infrastructure/session/session-service.ts` | `aa8b8849ec14bc63c3d75ff4b648bf07e44dc8d41b3fc4fc48e32b214e5a24f0` |
 | `src/lib/authenticatedUser.ts` | `1f43db6ca10752b282e52649876cac78400672cfb998ec41a3ee77c23e93617b` |
 | `src/lib/hostAuthBridge.ts` | `83145595ddfda4a835910eda38614cf05fcec6a024bc1d63a67a345cbcb13e0f` |
 | `src/lib/localAdmin.ts` | `103feaea892b0582022557ff81cef61105f3d9ed4eb421a20d8b0b415c2de498` |

@@ -53,6 +53,8 @@ export type SessionRecapProjectRow = {
   id: string;
   name: string;
   gm_user_id: string;
+  /** Active gm/co_gm members authorized for recap generation (falls back to gm_user_id for isolated fixtures). */
+  gm_member_ids?: readonly string[];
   /** Owner is never substituted for GM equality. */
   owner_user_id?: string;
 };
@@ -299,23 +301,13 @@ export function hydrateSessionRecapGenerateStoreFromDb(
     world_state: worldState,
   });
 
-  const project = db
-    .prepare(
-      `SELECT id, title, gm_user_id AS gmUserId FROM projects WHERE id = ?`,
-    )
-    .get(session.projectId) as
-    | {
-        id: string;
-        title: string;
-        gmUserId: string;
-      }
-    | undefined;
+  const project = db.prepare(`SELECT id, title, gm_user_id AS gmUserId FROM projects WHERE id = ?`).get(session.projectId) as
+    | { id: string; title: string; gmUserId: string } | undefined;
   if (project) {
-    seedSessionRecapProject(store, {
-      id: project.id,
-      name: project.title,
-      gm_user_id: project.gmUserId,
-    });
+    const gmMemberIds = (db.prepare(
+      `SELECT user_id AS userId FROM project_members WHERE project_id = ? AND active = 1 AND role IN ('gm', 'co_gm')`,
+    ).all(project.id) as Array<{ userId: string }>).map((m) => m.userId);
+    seedSessionRecapProject(store, { id: project.id, name: project.title, gm_user_id: project.gmUserId, gm_member_ids: gmMemberIds });
   }
 
   const recap = db
@@ -840,9 +832,9 @@ export async function generateSessionRecap(
     }
     // Strict GM equality — owner/member/GM-label alone never substitutes.
     // Linked solo identities may match projects.gm_user_id (CUT-14 / MIG-015).
-    const actorIds =
-      input.actorIds && input.actorIds.length > 0 ? input.actorIds : [userId];
-    if (!actorIds.includes(project.gm_user_id)) {
+    const actorIds = input.actorIds && input.actorIds.length > 0 ? input.actorIds : [userId];
+    const authorizedGmIds = project.gm_member_ids && project.gm_member_ids.length > 0 ? project.gm_member_ids : [project.gm_user_id];
+    if (!actorIds.some((id) => authorizedGmIds.includes(id))) {
       return {
         status: 'error',
         message: 'Nur der Gamemaster darf generieren.',

@@ -128,6 +128,12 @@ export function SessionLobbyScreen({
       );
       return;
     }
+    if (decision.kind === 'viewer-live') {
+      onNavigate(
+        pathForSessionLive(decision.sagaPublicId, decision.sessionPublicId, 'viewer'),
+      );
+      return;
+    }
     onNavigate(
       pathForSessionLive(
         decision.sagaPublicId,

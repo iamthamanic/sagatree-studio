@@ -8,6 +8,7 @@
 import type { ReactNode } from 'react';
 import { AdaptivePage } from '../../shared/ui/adaptive';
 import { Skeleton } from '../../shared/ui/skeleton';
+import { normalizeSagaRole } from '../../domains/saga/roles';
 import { sagatreeNativeSagaCoverUrlFromDisplayName } from '../../domains/saga/use-cases/sagatree-native-saga-covers';
 import type { SagaSectionId } from '../shell';
 import { useLocale } from '../../lib/i18n';
@@ -44,14 +45,17 @@ export function SagaWorkspaceChrome({
   const { t } = useLocale();
   const { model, isLoading } = useSagaOverview({ sagaPublicId });
   const sagaTitle = model?.title?.trim() || t('sagaSession.project.common.sagaFallback');
+  const normalizedRole = model ? normalizeSagaRole(model.selfRole) ?? (model.isGm ? 'gm' : 'player') : null;
   const roleLabel =
-    model?.isGm || model?.selfRole === 'gamemaster'
-      ? t('sagaSession.project.roles.gamemaster')
-      : model?.selfRole === 'viewer'
-        ? t('sagaSession.project.roles.viewer')
-        : model
-          ? t('sagaSession.project.roles.player')
-          : '—';
+    normalizedRole === 'gm'
+      ? t('sagaSession.project.roles.gm')
+      : normalizedRole === 'co_gm'
+        ? t('sagaSession.project.roles.coGm')
+        : normalizedRole === 'spectator'
+          ? t('sagaSession.project.roles.spectator')
+          : normalizedRole === 'player'
+            ? t('sagaSession.project.roles.player')
+            : '—';
 
   const chrome = (
     <div
@@ -68,6 +72,8 @@ export function SagaWorkspaceChrome({
           sagaPublicId={sagaPublicId}
           coverUrl={model ? sagatreeNativeSagaCoverUrlFromDisplayName(model.title) : null}
           roleLabel={roleLabel}
+          roleKey={normalizedRole}
+          isHost={model?.isHost === true}
           onLeave={onNavigateHome}
         />
       )}

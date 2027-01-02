@@ -4,6 +4,11 @@
  * Location: server/src/modules/permissions/internal/policy-service.ts
  */
 import type { HostDatabase } from '../../../persistence/open-database.ts';
+import {
+  isSagaGmRole,
+  normalizeSagaRole,
+  type SagaRole,
+} from '../saga-roles.ts';
 
 export type PolicyActor = {
   readonly actorId: string;
@@ -253,9 +258,10 @@ export class PolicyService {
     ).get(projectId, actor.actorId) as MemberRow | undefined;
 
     if (!member || member.active !== 1) return deny('inactive-or-missing-membership');
-    // Solo→remote link does not mint GM seats — membership + gm_user_id must match the remote actor.
-    if (project.gm_user_id !== actor.actorId || member.role !== 'gm') return deny('not-project-gm');
-    return allow('project-gm');
+    // Solo→remote link does not mint GM seats; authorize strictly via active project_members role (gm | co_gm).
+    const role = normalizeSagaRole(member.role);
+    if (!isSagaGmRole(role)) return deny('not-project-gm');
+    return allow(role === 'co_gm' ? 'project-co-gm' : 'project-gm');
   }
 
   #authorizePlayerProjectRead(actor: PolicyActor, resource: PolicyResource): PolicyDecision {
@@ -289,7 +295,7 @@ export class PolicyService {
   resolveProjectRole(
     actor: PolicyActor | null | undefined,
     resource: PolicyResource = {},
-  ): 'gm' | 'player' | 'spectator' | null {
+  ): SagaRole | null {
     if (!actor || typeof actor.actorId !== 'string' || actor.actorId.length === 0) {
       return null;
     }
@@ -310,8 +316,6 @@ export class PolicyService {
 
     if (!member || member.active !== 1) return null;
     // Parity with #authorizeSessionGm (MIG-015): solo→remote links do not mint GM seats.
-    if (project.gm_user_id === actor.actorId && member.role === 'gm') return 'gm';
-    if (member.role === 'player') return 'player';
-    return 'spectator';
+    return normalizeSagaRole(member.role);
   }
 }

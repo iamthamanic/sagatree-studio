@@ -7,7 +7,11 @@
 import { randomUUID } from 'node:crypto';
 import type { HostDatabase } from '../../../persistence/open-database.ts';
 import { generateSagaPublicId } from './public-project-id.ts';
-import { generateProjectJoinCode } from './project-membership-store.ts';
+import {
+  generateProjectJoinCode,
+  ProjectMembershipStore,
+} from './project-membership-store.ts';
+import { parseSagaInviteRole } from '../../../../../src/domains/saga/roles.ts';
 
 export type ProvisionedProject = {
   readonly id: string;
@@ -83,9 +87,11 @@ const ALLOWED_STATUS = new Set(['active', 'paused', 'completed', 'archived']);
 
 export class ProjectProvisionStore {
   readonly #db: HostDatabase;
+  readonly #memberships: ProjectMembershipStore;
 
-  constructor(db: HostDatabase) {
+  constructor(db: HostDatabase, memberships?: ProjectMembershipStore) {
     this.#db = db;
+    this.#memberships = memberships ?? new ProjectMembershipStore(db);
   }
 
   #withImmediateTx<T>(fn: () => T): T {
@@ -223,17 +229,35 @@ export class ProjectProvisionStore {
     readonly worldId: string;
     readonly title: string;
     readonly description: string | null;
+    readonly gmAssignment?: 'self' | 'other';
+    readonly gmUserId?: string | null;
+    readonly creatorRole?: 'player' | 'spectator';
+    readonly isHostOwner?: boolean;
   }): { ok: true; value: ProvisionedProject } | { ok: false; error: string } {
     if (!input.actorId) return { ok: false, error: '42501' };
     if (!input.worldId) return { ok: false, error: '22023' };
     const title = typeof input.title === 'string' ? input.title.trim() : '';
     if (!title) return { ok: false, error: '22023' };
 
+    const assignOther = input.gmAssignment === 'other';
+    if (assignOther && !input.isHostOwner) {
+      return { ok: false, error: '42501' };
+    }
+    const creatorRole = parseSagaInviteRole(input.creatorRole) ?? 'player';
+    const designatedGm =
+      assignOther && typeof input.gmUserId === 'string' && input.gmUserId.trim() !== ''
+        ? input.gmUserId.trim()
+        : '';
+
     const projectId = newId();
     const createdAt = nowIso();
     const pub = generateSagaPublicId();
     const joinCode = generateProjectJoinCode();
-    const memberId = newId();
+    const projectGmUserId = assignOther
+      ? designatedGm && designatedGm !== input.actorId
+        ? designatedGm
+        : ''
+      : input.actorId;
 
     try {
       this.#withImmediateTx(() => {
@@ -248,7 +272,7 @@ export class ProjectProvisionStore {
           .run(
             projectId,
             input.worldId,
-            input.actorId,
+            projectGmUserId,
             title,
             createdAt,
             createdAt,
@@ -256,12 +280,29 @@ export class ProjectProvisionStore {
             input.description,
             joinCode,
           );
-        this.#db
-          .prepare(
-            `INSERT INTO project_members (project_id, user_id, role, active, joined_at, id, character_id)
-             VALUES (?, ?, 'gm', 1, ?, ?, NULL)`,
-          )
-          .run(projectId, input.actorId, createdAt, memberId);
+        if (assignOther) {
+          this.#db
+            .prepare(
+              `INSERT INTO project_members (project_id, user_id, role, active, joined_at, id, character_id, granted_by)
+               VALUES (?, ?, ?, 1, ?, ?, NULL, ?)`,
+            )
+            .run(projectId, input.actorId, creatorRole, createdAt, newId(), input.actorId);
+          if (designatedGm && designatedGm !== input.actorId) {
+            this.#db
+              .prepare(
+                `INSERT INTO project_members (project_id, user_id, role, active, joined_at, id, character_id, granted_by)
+                 VALUES (?, ?, 'gm', 1, ?, ?, NULL, ?)`,
+              )
+              .run(projectId, designatedGm, createdAt, newId(), input.actorId);
+          }
+        } else {
+          this.#db
+            .prepare(
+              `INSERT INTO project_members (project_id, user_id, role, active, joined_at, id, character_id, granted_by)
+               VALUES (?, ?, 'gm', 1, ?, ?, NULL, ?)`,
+            )
+            .run(projectId, input.actorId, createdAt, newId(), input.actorId);
+        }
       });
     } catch {
       return { ok: false, error: 'P0001' };
@@ -273,7 +314,7 @@ export class ProjectProvisionStore {
   }
 
   /**
-   * GM-only patch. Actor must match projects.gm_user_id (or linked solo ids via caller).
+   * GM/Co-GM patch — authorizes via active project_members role (Host ≠ GM).
    */
   updateOwned(
     actorIds: readonly string[],
@@ -285,7 +326,7 @@ export class ProjectProvisionStore {
     if (!id) return { ok: false, error: '22023' };
     const existing = this.getProject(id);
     if (!existing) return { ok: false, error: 'P0002' };
-    if (!actorIds.includes(existing.gm_user_id)) return { ok: false, error: '42501' };
+    if (!this.#memberships.isProjectGm(id, actorIds)) return { ok: false, error: '42501' };
 
     const nextTitle =
       patch.title !== undefined
@@ -373,7 +414,7 @@ export class ProjectProvisionStore {
     if (!id) return { ok: false, error: '22023' };
     const existing = this.getProject(id);
     if (!existing) return { ok: false, error: 'P0002' };
-    if (!actorIds.includes(existing.gm_user_id)) return { ok: false, error: '42501' };
+    if (!this.#memberships.isProjectGm(id, actorIds)) return { ok: false, error: '42501' };
     if (existing.status === 'archived') return { ok: true, value: { id } };
 
     try {

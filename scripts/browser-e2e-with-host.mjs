@@ -9,6 +9,7 @@
  */
 import { spawn } from 'node:child_process';
 import { createConnection, createServer } from 'node:net';
+import { readFile } from 'node:fs/promises';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -92,7 +93,7 @@ async function ensureActor(baseURL, email, password, name) {
     headers: { Origin: baseURL },
     body: { email, password, name },
   });
-  if (signUp.res.status < 400) return;
+  if (signUp.res.status < 400 && signUp.cookie) return signUp.cookie;
   const signIn = await httpJson(baseURL, '/api/auth/sign-in/email', {
     method: 'POST',
     headers: { Origin: baseURL },
@@ -101,6 +102,7 @@ async function ensureActor(baseURL, email, password, name) {
   if (signIn.res.status >= 400) {
     throw new Error(`ensureActor ${email} failed: sign-up=${signUp.res.status} sign-in=${signIn.res.status} ${signIn.text}`);
   }
+  return signIn.cookie;
 }
 
 async function shutdown() {
@@ -156,8 +158,18 @@ try {
   await host.start();
   if (!host.isReady()) throw new Error('host not ready');
 
-  await ensureActor(hostUrl, LOCAL_ADMIN_EMAIL, LOCAL_ADMIN_PASSWORD, 'admin');
+  const adminCookie = await ensureActor(hostUrl, LOCAL_ADMIN_EMAIL, LOCAL_ADMIN_PASSWORD, 'admin');
   await ensureActor(hostUrl, LOCAL_PLAYER_EMAIL, LOCAL_PLAYER_PASSWORD, 'player1');
+  if (adminCookie) {
+    const idJson = JSON.parse(await readFile(join(dataDir, 'host-identity.json'), 'utf8'));
+    if (typeof idJson.actorId === 'string' && idJson.actorId.length > 0) {
+      await httpJson(hostUrl, '/api/solo/link-account', {
+        method: 'POST',
+        headers: { Origin: hostUrl, cookie: adminCookie },
+        body: { soloActorId: idJson.actorId, confirm: true },
+      });
+    }
+  }
 
   console.log(`browser-e2e-with-host: host ready at ${hostUrl}; seeding demo actors done`);
 

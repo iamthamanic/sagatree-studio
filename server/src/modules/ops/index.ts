@@ -19,12 +19,28 @@ import {
   type LanUnavailableReason,
 } from './lan-access.ts';
 
+import {
+  ensureHostMetadata,
+  getHostMetadata,
+  isHostOwnerActor,
+  setHostOwnerForTests,
+  type HostAuthMode,
+  type HostMetadataRow,
+} from './internal/host-metadata-store.ts';
+import type { HostDatabase } from '../../persistence/open-database.ts';
+
 export {
   createLanAccessPorts,
+  ensureHostMetadata,
   formatLanJoinCode,
+  getHostMetadata,
+  isHostOwnerActor,
   isPrivateRfc1918Ipv4,
   normalizeLanJoinCode,
   selectPrivateLanIpv4Addresses,
+  setHostOwnerForTests,
+  type HostAuthMode,
+  type HostMetadataRow,
   type LanAccessPorts,
   type LanFrontendProtocol,
   type LanInterfaceCandidate,
@@ -48,6 +64,8 @@ export type OpsPorts = {
   readonly getHealth: () => HostHealth;
   readonly acceptMutations: () => boolean;
   readonly lanAccess: LanAccessPorts;
+  readonly getHostMetadata: () => HostMetadataRow | null;
+  readonly isHostOwnerActor: (actorIds: readonly string[]) => boolean;
 };
 
 export function createOpsPorts(deps: {
@@ -59,6 +77,7 @@ export function createOpsPorts(deps: {
   bindHost?: string;
   trustedOrigins?: readonly string[];
   lanAccess?: LanAccessPorts;
+  db?: HostDatabase | null;
 }): OpsPorts {
   const lanAccess =
     deps.lanAccess ??
@@ -76,5 +95,7 @@ export function createOpsPorts(deps: {
     }),
     acceptMutations: deps.acceptMutations,
     lanAccess,
+    getHostMetadata: () => (deps.db ? getHostMetadata(deps.db) : null),
+    isHostOwnerActor: (actorIds) => (deps.db ? isHostOwnerActor(deps.db, actorIds) : false),
   };
 }

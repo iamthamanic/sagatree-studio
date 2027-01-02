@@ -13,6 +13,12 @@ import {
   resolveCharacterRulesetKey,
   resolveRulesetDisplayName,
 } from './session-ruleset.ts';
+import {
+  isSagaGmRole,
+  normalizeSagaRole,
+  parseSagaInviteRole,
+  type SagaInviteRole,
+} from '../../permissions/saga-roles.ts';
 
 export type InviteErrorCode =
   | 'UNAUTHENTICATED'
@@ -64,12 +70,17 @@ export type SessionInviteStore = {
   readonly createInvite: (
     actorUserId: string,
     sessionId: string,
-    options?: { readonly maxRedemptions?: number; readonly ttlMs?: number },
+    options?: {
+      readonly maxRedemptions?: number;
+      readonly ttlMs?: number;
+      readonly role?: SagaInviteRole | string;
+    },
   ) => InviteResult<{
     readonly id: string;
     readonly token: string;
     readonly sessionId: string;
     readonly expiresAt: string;
+    readonly invitedRole: SagaInviteRole;
   }>;
   readonly revokeInvite: (actorUserId: string, token: string) => InviteResult<{ readonly id: string }>;
   readonly resolveInvite: (
@@ -82,6 +93,7 @@ export type SessionInviteStore = {
     readonly sessionStatus: string;
     readonly rulesetKey: string;
     readonly rulesetDisplayName: string;
+    readonly invitedRole: SagaInviteRole;
     readonly alreadyMember: boolean;
     readonly isProjectGm: boolean;
   }>;
@@ -129,16 +141,21 @@ function normalizeCode(raw: string): string {
 }
 
 function isProjectGm(db: HostDatabase, projectId: string, userId: string): boolean {
+  const members = db
+    .prepare('SELECT user_id, role, active FROM project_members WHERE project_id = ?')
+    .all(projectId) as Array<{ user_id: string; role: string; active: number }>;
+  const own = members.find((m) => m.user_id === userId);
+  if (own) {
+    return own.active === 1 && isSagaGmRole(normalizeSagaRole(own.role));
+  }
+  const hasAnyActiveGm = members.some(
+    (m) => m.active === 1 && isSagaGmRole(normalizeSagaRole(m.role)),
+  );
+  if (hasAnyActiveGm) return false;
   const project = db.prepare('SELECT gm_user_id FROM projects WHERE id = ?').get(projectId) as
     | { gm_user_id: string }
     | undefined;
-  if (project?.gm_user_id === userId) return true;
-  const member = db
-    .prepare(
-      "SELECT role FROM project_members WHERE project_id = ? AND user_id = ? AND active = 1 AND role = 'gm'",
-    )
-    .get(projectId, userId) as { role: string } | undefined;
-  return Boolean(member);
+  return Boolean(project?.gm_user_id && project.gm_user_id === userId);
 }
 
 function readMember(
@@ -161,14 +178,16 @@ function readMember(
 }
 
 /**
- * Ensure active player membership. Never upgrades role to gm/owner.
- * Existing gm/owner rows stay unchanged (no demotion via invite).
+ * Ensure active player/spectator membership. Never upgrades role to gm/co_gm.
+ * Existing gm/co_gm rows stay unchanged (no demotion via invite).
  */
-function ensureActiveProjectPlayer(
+function ensureActiveProjectMember(
   db: HostDatabase,
   projectId: string,
   userId: string,
+  invitedRole: SagaInviteRole,
 ): { member: ProjectMemberRow; created: boolean } {
+  const safeRole: SagaInviteRole = parseSagaInviteRole(invitedRole) ?? 'player';
   const existing = readMember(db, projectId, userId);
   if (existing) {
     if (!existing.active) {
@@ -185,9 +204,9 @@ function ensureActiveProjectPlayer(
   }
   db.prepare(
     'INSERT INTO project_members (project_id, user_id, role, active, joined_at, id, character_id) VALUES (?, ?, ?, 1, ?, ?, NULL)',
-  ).run(projectId, userId, 'player', nowIso(), randomUUID());
+  ).run(projectId, userId, safeRole, nowIso(), randomUUID());
   return {
-    member: { projectId, userId, role: 'player', active: true },
+    member: { projectId, userId, role: safeRole, active: true },
     created: true,
   };
 }
@@ -267,6 +286,10 @@ export function createSessionInviteStore(db: HostDatabase): SessionInviteStore {
       if (!session) return fail('SESSION_MISSING');
       if (!isProjectGm(db, session.project_id, actorUserId)) return fail('FORBIDDEN');
 
+      const invitedRole: SagaInviteRole | null =
+        options.role === undefined ? 'player' : parseSagaInviteRole(options.role);
+      if (!invitedRole) return fail('FORBIDDEN');
+
       const ttlMs = options.ttlMs ?? 7 * 24 * 60 * 60 * 1000;
       const expiresAt = new Date(Date.now() + ttlMs).toISOString();
       const id = newId('inv');
@@ -282,12 +305,21 @@ export function createSessionInviteStore(db: HostDatabase): SessionInviteStore {
         ).run(createdAt, sessionId);
         db.prepare(
           `INSERT INTO session_invites
-            (id, session_id, token, created_by, created_at, expires_at, revoked_at, last_resolved_at, redeem_count, max_redemptions)
-           VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, 0, ?)`,
-        ).run(id, sessionId, token, actorUserId, createdAt, expiresAt, options.maxRedemptions ?? null);
+            (id, session_id, token, created_by, created_at, expires_at, revoked_at, last_resolved_at, redeem_count, max_redemptions, invited_role)
+           VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, 0, ?, ?)`,
+        ).run(
+          id,
+          sessionId,
+          token,
+          actorUserId,
+          createdAt,
+          expiresAt,
+          options.maxRedemptions ?? null,
+          invitedRole,
+        );
         db.exec('COMMIT');
         inTx = false;
-        return { ok: true, id, token, sessionId, expiresAt };
+        return { ok: true, id, token, sessionId, expiresAt, invitedRole };
       } catch (err) {
         if (inTx) {
           try {
@@ -334,10 +366,16 @@ export function createSessionInviteStore(db: HostDatabase): SessionInviteStore {
         inTx = true;
         const invite = db
           .prepare(
-            'SELECT id, session_id, expires_at, revoked_at FROM session_invites WHERE token = ?',
+            'SELECT id, session_id, expires_at, revoked_at, invited_role FROM session_invites WHERE token = ?',
           )
           .get(normalized) as
-          | { id: string; session_id: string; expires_at: string; revoked_at: string | null }
+          | {
+              id: string;
+              session_id: string;
+              expires_at: string;
+              revoked_at: string | null;
+              invited_role?: string;
+            }
           | undefined;
         if (!invite) {
           db.exec('ROLLBACK');
@@ -408,6 +446,7 @@ export function createSessionInviteStore(db: HostDatabase): SessionInviteStore {
             session.ruleset_key || DEFAULT_SESSION_RULESET_KEY,
             session.ruleset_name,
           ),
+          invitedRole: parseSagaInviteRole(invite.invited_role) ?? 'player',
           alreadyMember,
           isProjectGm: gm,
         };
@@ -443,11 +482,12 @@ export function createSessionInviteStore(db: HostDatabase): SessionInviteStore {
 
         let sessionId: string | null = null;
         let inviteId: string | null = null;
+        let invitedRole: SagaInviteRole = 'player';
 
         if (token) {
           const invite = db
             .prepare(
-              'SELECT id, session_id, expires_at, revoked_at, redeem_count, max_redemptions FROM session_invites WHERE token = ?',
+              'SELECT id, session_id, expires_at, revoked_at, redeem_count, max_redemptions, invited_role FROM session_invites WHERE token = ?',
             )
             .get(token) as
             | {
@@ -457,6 +497,7 @@ export function createSessionInviteStore(db: HostDatabase): SessionInviteStore {
                 revoked_at: string | null;
                 redeem_count: number;
                 max_redemptions: number | null;
+                invited_role?: string;
               }
             | undefined;
           if (!invite) {
@@ -476,6 +517,7 @@ export function createSessionInviteStore(db: HostDatabase): SessionInviteStore {
           }
           sessionId = invite.session_id;
           inviteId = invite.id;
+          invitedRole = parseSagaInviteRole(invite.invited_role) ?? 'player';
         } else {
           const session = db
             .prepare(
@@ -563,13 +605,14 @@ export function createSessionInviteStore(db: HostDatabase): SessionInviteStore {
           }
         }
 
-        const { member, created: createdMembership } = ensureActiveProjectPlayer(
+        const { member, created: createdMembership } = ensureActiveProjectMember(
           db,
           session.project_id,
           actorUserId,
+          invitedRole,
         );
-        // Hard invariant: invite/join path never grants gm/owner for new members.
-        if (createdMembership && member.role !== 'player') {
+        // Hard invariant: invite/join path never grants gm/co_gm for new members.
+        if (createdMembership && member.role !== 'player' && member.role !== 'spectator') {
           db.exec('ROLLBACK');
           inTx = false;
           return fail('FORBIDDEN');

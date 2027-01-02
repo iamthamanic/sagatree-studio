@@ -16,6 +16,7 @@ import {
   type LookReservedCapability,
 } from '../../domains/look';
 import { projectService } from '../../infrastructure/project/project-service';
+import { isSagaGmRole, normalizeSagaRole } from '../../domains/saga/roles';
 import { listLookProfiles, getLookProfile } from '../../infrastructure/look';
 import { pathForLookEdit, pathForSagaSection } from '../shell';
 import { setLookEditorReturnPath } from '../look';
@@ -84,7 +85,7 @@ export function WorldLookPreviewPanel({
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [projectId, setProjectId] = useState<string | null>(null);
-  const [gmUserId, setGmUserId] = useState<string | null>(null);
+  const [isGm, setIsGm] = useState(false);
   const [allowOverride, setAllowOverride] = useState(true);
   const [looks, setLooks] = useState<LookProfileRecord[]>([]);
   /** Persisted saga default (SYSTEM_SENTINEL = null). */
@@ -93,7 +94,6 @@ export function WorldLookPreviewPanel({
   const [previewLookId, setPreviewLookId] = useState<string>(SYSTEM_SENTINEL);
   const [archivedNotice, setArchivedNotice] = useState<string | null>(null);
 
-  const isGm = Boolean(user?.id && gmUserId && user.id === gmUserId);
   const dirtyPreview = previewLookId !== savedLookId;
 
   const previewRecord = useMemo(
@@ -114,10 +114,26 @@ export function WorldLookPreviewPanel({
     setError(null);
     void (async () => {
       try {
-        const project = await projectService.getProjectByPublicId(sagaPublicId);
+        const [project, summaries] = await Promise.all([
+          projectService.getProjectByPublicId(sagaPublicId),
+          projectService.getUserProjectSummaries().catch(() => []),
+        ]);
         if (cancelled) return;
+        const summary = summaries.find((p) => p.id === project.id);
+        const hasActiveGmMember =
+          Boolean(user?.id) &&
+          project.members.some(
+            (m) =>
+              m.userId === user?.id &&
+              m.status === 'active' &&
+              isSagaGmRole(normalizeSagaRole(m.role)),
+          );
         setProjectId(project.id);
-        setGmUserId(project.gmUserId);
+        setIsGm(
+          summary?.selfRole !== undefined
+            ? isSagaGmRole(normalizeSagaRole(summary.selfRole))
+            : hasActiveGmMember || Boolean(user?.id && project.gmUserId === user.id),
+        );
         setAllowOverride(project.allowPlayerCharacterLookOverride);
 
         const catalog = await listLookProfiles({ includeArchived: false });
@@ -165,7 +181,7 @@ export function WorldLookPreviewPanel({
     return () => {
       cancelled = true;
     };
-  }, [sagaPublicId]);
+  }, [sagaPublicId, user?.id]);
 
   const apply = async () => {
     if (!projectId || !isGm || saving || !dirtyPreview) return;

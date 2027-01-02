@@ -73,21 +73,25 @@
     },
     {
       "path": "src/infrastructure/session/session-service.ts",
-      "sha256": "674d30a083283997b85b3f5397276675403bceb5de34832009ee1d1355ffa40a"
+      "sha256": "aa8b8849ec14bc63c3d75ff4b648bf07e44dc8d41b3fc4fc48e32b214e5a24f0"
     }
   ],
   "supportingSourceFiles": [
     {
       "path": "src/domains/resource-id/session-routing.ts",
-      "sha256": "8a471af964126b08e663785fec8c260762629d673747ec8b72cec0369b963400"
+      "sha256": "b36b3a720eedba1fde950205a6a73d876ffb84f00a3d26ec18736747948bc045"
+    },
+    {
+      "path": "src/domains/saga/roles.ts",
+      "sha256": "e544fa7b1576b974374cd8d1e339aee9ee89f2730f426eb7f46e457f01774a23"
     },
     {
       "path": "src/domains/session/contracts/live-session-access.ts",
-      "sha256": "5c5fea67625237d0ae703e54e07dceb52d1694df8fe7bab6248b13810f4df411"
+      "sha256": "780ecd5fe9f8c3aeb4dc754f0fed83c4b9b72ad4721af8a73cfbad356fd63a91"
     },
     {
       "path": "src/domains/session/contracts/session-invite.ts",
-      "sha256": "dac4795822314800fb59ff5e11b56ab8ce808071c43185e99711a92b66c0d4dc"
+      "sha256": "a043eb5ae9188b7e7b35ac167275414b8c4194038a808a8a5b03286dc427763d"
     },
     {
       "path": "src/domains/session/contracts/session-lifecycle.ts",
@@ -103,7 +107,7 @@
     },
     {
       "path": "src/domains/session/contracts/session.types.ts",
-      "sha256": "3f2056b6b4cb4ef86dbffd4271482131a3bf4714c3329b8827a067acfde29a04"
+      "sha256": "dc3382494dbec8c83f8457f2e1b1c9a1c960891833de41494d882e21e26e30d2"
     },
     {
       "path": "src/domains/session/contracts/turn-timer.ts",
@@ -123,7 +127,7 @@
     },
     {
       "path": "src/infrastructure/host/host-library-http.ts",
-      "sha256": "fe3635145f4fe397715516e54d92cc37a35e6e884ea4c844749724b53cfa7bc4"
+      "sha256": "375ba0562ead3f0bf08ef8d1a1728b000fe49b62ff43341bd66ad9c2a102efe9"
     },
     {
       "path": "src/infrastructure/host/host-library-npcs-http.ts",
@@ -135,7 +139,7 @@
     },
     {
       "path": "src/infrastructure/host/host-session-http.ts",
-      "sha256": "f0e603ecf93151669c7b809cb63aea3d0a98ed2ca17ae8f2768a5444bb9cab56"
+      "sha256": "b1a82343998a49454cef91bbd20232c5b76cd14e511795c95822fa930e348980"
     },
     {
       "path": "src/lib/authenticatedUser.ts",
@@ -159,33 +163,57 @@
       "kind": "TypeAliasDeclaration",
       "name": "ProjectSessionLifecycleStatus",
       "path": "src/domains/resource-id/session-routing.ts",
-      "line": 8,
-      "endLine": 13,
+      "line": 14,
+      "endLine": 19,
       "text": "export type ProjectSessionLifecycleStatus =\n  | 'scheduled'\n  | 'active'\n  | 'paused'\n  | 'completed'\n  | 'cancelled';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SessionLifecyclePhase",
       "path": "src/domains/resource-id/session-routing.ts",
-      "line": 15,
-      "endLine": 15,
+      "line": 21,
+      "endLine": 21,
       "text": "export type SessionLifecyclePhase = 'prepare' | 'lobby' | 'live' | 'recap';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "LiveSessionRole",
       "path": "src/domains/resource-id/session-routing.ts",
-      "line": 17,
-      "endLine": 17,
-      "text": "export type LiveSessionRole = 'gm' | 'player' | 'observer' | 'none';"
+      "line": 23,
+      "endLine": 23,
+      "text": "export type LiveSessionRole = SagaRole | 'none';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "LiveViewTarget",
       "path": "src/domains/resource-id/session-routing.ts",
-      "line": 19,
-      "endLine": 24,
+      "line": 30,
+      "endLine": 35,
       "text": "export type LiveViewTarget =\n  | { kind: 'gamemaster' }\n  | { kind: 'player'; characterPublicId: string }\n  | { kind: 'player-resolve' }\n  | { kind: 'display' }\n  | { kind: 'forbidden'; reason: string };"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaRole",
+      "path": "src/domains/saga/roles.ts",
+      "line": 11,
+      "endLine": 11,
+      "text": "export type SagaRole = (typeof SAGA_ROLES)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaGmRole",
+      "path": "src/domains/saga/roles.ts",
+      "line": 15,
+      "endLine": 15,
+      "text": "export type SagaGmRole = (typeof SAGA_GM_ROLES)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaInviteRole",
+      "path": "src/domains/saga/roles.ts",
+      "line": 19,
+      "endLine": 19,
+      "text": "export type SagaInviteRole = (typeof SAGA_INVITE_ROLES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -247,8 +275,8 @@
       "kind": "TypeAliasDeclaration",
       "name": "LiveSessionAccessValidation",
       "path": "src/domains/session/contracts/live-session-access.ts",
-      "line": 102,
-      "endLine": 104,
+      "line": 105,
+      "endLine": 107,
       "text": "export type LiveSessionAccessValidation =\n  | { readonly ok: true; readonly access: LiveSessionAccess }\n  | { readonly ok: false; readonly code: string; readonly message: string };"
     },
     {
@@ -264,31 +292,31 @@
       "name": "SessionInviteResolveOk",
       "path": "src/domains/session/contracts/session-invite.ts",
       "line": 19,
-      "endLine": 29,
-      "text": "export type SessionInviteResolveOk = {\n  readonly ok: true;\n  readonly sagaPublicId: string;\n  readonly sessionPublicId: string;\n  readonly projectId: string;\n  readonly sessionId: string;\n  readonly sessionStatus: string;\n  readonly alreadyMember: boolean;\n  readonly isProjectGm: boolean;\n  readonly characterPublicId: string | null;\n};"
+      "endLine": 31,
+      "text": "export type SessionInviteResolveOk = {\n  readonly ok: true;\n  readonly sagaPublicId: string;\n  readonly sessionPublicId: string;\n  readonly projectId: string;\n  readonly sessionId: string;\n  readonly sessionStatus: string;\n  readonly invitedRole?: 'player' | 'spectator';\n  readonly selfRole?: 'gm' | 'co_gm' | 'player' | 'spectator' | null;\n  readonly alreadyMember: boolean;\n  readonly isProjectGm: boolean;\n  readonly characterPublicId: string | null;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SessionInviteResolveFail",
       "path": "src/domains/session/contracts/session-invite.ts",
-      "line": 31,
-      "endLine": 34,
+      "line": 33,
+      "endLine": 36,
       "text": "export type SessionInviteResolveFail = {\n  readonly ok: false;\n  readonly errorCode: SessionInviteErrorCode;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SessionInviteResolveResult",
       "path": "src/domains/session/contracts/session-invite.ts",
-      "line": 36,
-      "endLine": 36,
+      "line": 38,
+      "endLine": 38,
       "text": "export type SessionInviteResolveResult = SessionInviteResolveOk | SessionInviteResolveFail;"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SessionInviteCreateResult",
       "path": "src/domains/session/contracts/session-invite.ts",
-      "line": 38,
-      "endLine": 43,
+      "line": 40,
+      "endLine": 45,
       "text": "export type SessionInviteCreateResult = {\n  readonly id: string;\n  readonly token: string;\n  readonly sessionId: string;\n  readonly expiresAt: string;\n};"
     },
     {
@@ -391,48 +419,48 @@
       "kind": "InterfaceDeclaration",
       "name": "SessionDto",
       "path": "src/domains/session/contracts/session.types.ts",
-      "line": 11,
-      "endLine": 25,
+      "line": 12,
+      "endLine": 26,
       "text": "export interface SessionDto {\n  id: string;\n  code: string;\n  name: string | null;\n  /** Adventure/project binding — maps from `project_id`. */\n  adventure_id: string | null;\n  project_id: string | null;\n  public_id?: string | null;\n  gm_user_id: string;\n  status: PlaySessionStatus;\n  created_at: string;\n  updated_at: string;\n  started_at: string | null;\n  ended_at: string | null;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SessionPlayerDto",
       "path": "src/domains/session/contracts/session.types.ts",
-      "line": 27,
-      "endLine": 34,
+      "line": 28,
+      "endLine": 35,
       "text": "export interface SessionPlayerDto {\n  id: string;\n  session_id: string;\n  user_id: string;\n  character_id: string | null;\n  is_online: boolean;\n  joined_at: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "CreateSessionDto",
       "path": "src/domains/session/contracts/session.types.ts",
-      "line": 36,
-      "endLine": 41,
+      "line": 37,
+      "endLine": 42,
       "text": "export interface CreateSessionDto {\n  name: string;\n  /** Prefer `project_id`; `adventure_id` kept as alias for SessionJoin. */\n  project_id?: string;\n  adventure_id?: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "JoinSessionDto",
       "path": "src/domains/session/contracts/session.types.ts",
-      "line": 43,
-      "endLine": 46,
-      "text": "export interface JoinSessionDto {\n  code: string;\n  character_id?: string;\n}"
+      "line": 44,
+      "endLine": 48,
+      "text": "export interface JoinSessionDto {\n  code: string;\n  character_id?: string;\n  invite_token?: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SessionVm",
       "path": "src/domains/session/contracts/session.types.ts",
-      "line": 48,
-      "endLine": 62,
-      "text": "export interface SessionVm {\n  id: string;\n  code: string;\n  name: string;\n  adventureId: string | null;\n  projectId: string | null;\n  publicId: string | null;\n  gmUserId: string;\n  status: PlaySessionStatus;\n  createdAt: Date;\n  updatedAt: Date;\n  startedAt: Date | null;\n  endedAt: Date | null;\n  players: SessionPlayerVm[];\n}"
+      "line": 50,
+      "endLine": 67,
+      "text": "export interface SessionVm {\n  id: string;\n  code: string;\n  name: string;\n  adventureId: string | null;\n  projectId: string | null;\n  publicId: string | null;\n  gmUserId: string;\n  selfRole?: SagaRole | null;\n  isProjectGm?: boolean;\n  hasRuntimeMembership?: boolean;\n  status: PlaySessionStatus;\n  createdAt: Date;\n  updatedAt: Date;\n  startedAt: Date | null;\n  endedAt: Date | null;\n  players: SessionPlayerVm[];\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SessionPlayerVm",
       "path": "src/domains/session/contracts/session.types.ts",
-      "line": 64,
-      "endLine": 71,
+      "line": 69,
+      "endLine": 76,
       "text": "export interface SessionPlayerVm {\n  id: string;\n  sessionId: string;\n  userId: string;\n  characterId: string | null;\n  isOnline: boolean;\n  joinedAt: Date;\n}"
     },
     {
@@ -552,23 +580,23 @@
       "name": "HostLibraryProjectDto",
       "path": "src/infrastructure/host/host-library-http.ts",
       "line": 88,
-      "endLine": 109,
-      "text": "export type HostLibraryProjectDto = {\n  readonly id: string;\n  readonly publicId?: string;\n  readonly code?: string;\n  readonly name: string;\n  readonly description?: string | null;\n  readonly worldId?: string | null;\n  readonly worldProfileId?: string | null;\n  readonly defaultLookProfileId?: string | null;\n  readonly allowPlayerCharacterLookOverride?: boolean;\n  readonly sagaId?: string | null;\n  readonly sagaVersionId?: string | null;\n  readonly sagaTitle?: string | null;\n  readonly sagaSlug?: string | null;\n  readonly sagaOrigin?: string | null;\n  readonly gmUserId: string;\n  readonly status?: string;\n  readonly memberCount?: number;\n  readonly sessionCount?: number;\n  readonly createdAt?: string;\n  readonly updatedAt?: string;\n};"
+      "endLine": 112,
+      "text": "export type HostLibraryProjectDto = {\n  readonly id: string;\n  readonly publicId?: string;\n  readonly code?: string;\n  readonly name: string;\n  readonly description?: string | null;\n  readonly worldId?: string | null;\n  readonly worldProfileId?: string | null;\n  readonly defaultLookProfileId?: string | null;\n  readonly allowPlayerCharacterLookOverride?: boolean;\n  readonly sagaId?: string | null;\n  readonly sagaVersionId?: string | null;\n  readonly sagaTitle?: string | null;\n  readonly sagaSlug?: string | null;\n  readonly sagaOrigin?: string | null;\n  readonly gmUserId: string;\n  readonly selfRole?: string | null;\n  readonly isHost?: boolean;\n  readonly hostOwnerUserId?: string | null;\n  readonly status?: string;\n  readonly memberCount?: number;\n  readonly sessionCount?: number;\n  readonly createdAt?: string;\n  readonly updatedAt?: string;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostLibraryWorldDto",
       "path": "src/infrastructure/host/host-library-http.ts",
-      "line": 124,
-      "endLine": 134,
+      "line": 127,
+      "endLine": 137,
       "text": "export type HostLibraryWorldDto = {\n  readonly id: string;\n  readonly title: string;\n  readonly createdAt: string;\n  /** CUT-10 — WO-XXXXX when present. */\n  readonly publicId?: string | null;\n  /** LORE-01 — world-agnostic setting metadata. */\n  readonly settingGenre?: string;\n  readonly currencyLabel?: string;\n  readonly namingStyleTags?: readonly string[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "FetchHostLibraryItemsOptions",
       "path": "src/infrastructure/host/host-library-http.ts",
-      "line": 404,
-      "endLine": 409,
+      "line": 407,
+      "endLine": 412,
       "text": "export type FetchHostLibraryItemsOptions = {\n  readonly worldProfileId?: string | null;\n  readonly query?: string;\n  readonly includeArchived?: boolean;\n  readonly origins?: readonly ('standard' | 'personal' | 'world')[];\n};"
     },
     {
@@ -600,31 +628,31 @@
       "name": "HostPlaySessionDto",
       "path": "src/infrastructure/host/host-session-http.ts",
       "line": 98,
-      "endLine": 120,
-      "text": "export type HostPlaySessionDto = {\n  readonly sessionId: string;\n  readonly projectId: string;\n  readonly publicId?: string;\n  readonly joinCode?: string | null;\n  readonly code?: string | null;\n  readonly status: string;\n  readonly sessionNumber?: number;\n  readonly name?: string | null;\n  readonly createdAt?: string;\n  readonly startedAt?: string | null;\n  readonly endedAt?: string | null;\n  readonly gmUserId?: string;\n  /** Session Look override; null/omit = inherit project default. */\n  readonly lookProfileId?: string | null;\n  readonly players?: readonly {\n    readonly id?: string;\n    readonly userId?: string;\n    readonly characterId?: string | null;\n    readonly isOnline?: boolean;\n    readonly joinedAt?: string;\n  }[];\n};"
+      "endLine": 123,
+      "text": "export type HostPlaySessionDto = {\n  readonly sessionId: string;\n  readonly projectId: string;\n  readonly publicId?: string;\n  readonly joinCode?: string | null;\n  readonly code?: string | null;\n  readonly status: string;\n  readonly sessionNumber?: number;\n  readonly name?: string | null;\n  readonly createdAt?: string;\n  readonly startedAt?: string | null;\n  readonly endedAt?: string | null;\n  readonly gmUserId?: string;\n  readonly selfRole?: import('../../domains/saga/roles').SagaRole | null;\n  readonly isProjectGm?: boolean;\n  readonly hasRuntimeMembership?: boolean;\n  /** Session Look override; null/omit = inherit project default. */\n  readonly lookProfileId?: string | null;\n  readonly players?: readonly {\n    readonly id?: string;\n    readonly userId?: string;\n    readonly characterId?: string | null;\n    readonly isOnline?: boolean;\n    readonly joinedAt?: string;\n  }[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostSessionRecapGenerateResult",
       "path": "src/infrastructure/host/host-session-http.ts",
-      "line": 391,
-      "endLine": 400,
+      "line": 399,
+      "endLine": 408,
       "text": "export type HostSessionRecapGenerateResult =\n  | {\n      readonly status: 'ok';\n      readonly summaryText: string;\n      readonly summaryStatus: string;\n      readonly provider: string;\n      readonly model: string;\n    }\n  | { readonly status: 'not-configured'; readonly message: string }\n  | { readonly status: 'error'; readonly message: string };"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostSessionMediaTokenResult",
       "path": "src/infrastructure/host/host-session-http.ts",
-      "line": 436,
-      "endLine": 454,
+      "line": 444,
+      "endLine": 462,
       "text": "export type HostSessionMediaTokenResult =\n  | {\n      readonly ok: true;\n      readonly token: string;\n      readonly url: string;\n      readonly roomId: string;\n      readonly expiresAt: string;\n      readonly ttlSeconds: number;\n    }\n  | {\n      readonly ok: false;\n      readonly degraded: true;\n      readonly reason:\n        | 'media_service_unavailable'\n        | 'forbidden'\n        | 'unauthorized'\n        | 'bad_request';\n      readonly message: string;\n    };"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostPromoteOutcomeDto",
       "path": "src/infrastructure/host/host-session-http.ts",
-      "line": 603,
-      "endLine": 609,
+      "line": 611,
+      "endLine": 617,
       "text": "export type HostPromoteOutcomeDto = {\n  readonly ok?: boolean;\n  readonly idempotent?: boolean;\n  readonly targetKind?: string;\n  readonly targetRef?: string;\n  readonly messageDe?: string;\n};"
     },
     {
@@ -1199,20 +1227,28 @@
       "endLine": 15,
       "module": "../../domains/session/contracts/session-lifecycle",
       "resolvedPath": "src/domains/session/contracts/session-lifecycle.ts",
-      "expression": "import {\n  assertPlaySessionStatusTransition,\n  normalizePlaySessionStatus,\n  normalizeSessionJoinCode,\n} from '../../domains/session/contracts/session-lifecycle';"
+      "expression": "import {\n  normalizePlaySessionStatus,\n  assertPlaySessionStatusTransition,\n  normalizeSessionJoinCode,\n} from '../../domains/session/contracts/session-lifecycle';"
     },
     {
       "path": "src/infrastructure/session/session-service.ts",
       "line": 16,
-      "endLine": 22,
+      "endLine": 16,
+      "module": "../../domains/saga/roles",
+      "resolvedPath": "src/domains/saga/roles.ts",
+      "expression": "import { normalizeSagaRole } from '../../domains/saga/roles';"
+    },
+    {
+      "path": "src/infrastructure/session/session-service.ts",
+      "line": 17,
+      "endLine": 23,
       "module": "../../domains/session/contracts/session-invite",
       "resolvedPath": "src/domains/session/contracts/session-invite.ts",
       "expression": "import {\n  mapInviteCreatePayload,\n  mapInviteResolvePayload,\n  normalizeInviteToken,\n  type SessionInviteCreateResult,\n  type SessionInviteResolveResult,\n} from '../../domains/session/contracts/session-invite';"
     },
     {
       "path": "src/infrastructure/session/session-service.ts",
-      "line": 23,
-      "endLine": 36,
+      "line": 24,
+      "endLine": 37,
       "module": "../host/host-session-http",
       "resolvedPath": "src/infrastructure/host/host-session-http.ts",
       "expression": "import {\n  createHostPlaySession,\n  createHostSessionInvite,\n  fetchHostSession,\n  fetchHostSessions,\n  isHostLibraryEnabled,\n  joinHostSessionByCode,\n  leaveHostPlaySession,\n  deleteHostPlaySession,\n  resolveHostSessionInvite,\n  revokeHostSessionInvite,\n  setHostSessionStatus,\n  type HostPlaySessionDto,\n} from '../host/host-session-http';"
@@ -1539,8 +1575,8 @@
     },
     {
       "path": "src/infrastructure/session/session-service.ts",
-      "line": 181,
-      "endLine": 181,
+      "line": 192,
+      "endLine": 192,
       "text": "export const sessionService = new SessionService();"
     }
   ],
@@ -2303,92 +2339,92 @@
     },
     {
       "path": "src/infrastructure/session/session-service.ts",
-      "line": 38,
-      "endLine": 42,
+      "line": 39,
+      "endLine": 43,
       "name": "assertHost",
       "text": "function assertHost(): void {\n  if (!isHostLibraryEnabled()) {\n    throw new Error('Host-Anmeldung nicht konfiguriert (VITE_SAGATREE_HOST_AUTH_URL fehlt).');\n  }\n}"
     },
     {
       "path": "src/infrastructure/session/session-service.ts",
-      "line": 44,
-      "endLine": 69,
+      "line": 45,
+      "endLine": 73,
       "name": "mapHostPlaySessionToVm",
-      "text": "function mapHostPlaySessionToVm(row: HostPlaySessionDto): SessionVm {\n  const createdAt = row.createdAt ? new Date(row.createdAt) : new Date();\n  const code = row.joinCode ?? row.code ?? '';\n  return {\n    id: row.sessionId,\n    code: typeof code === 'string' ? code : '',\n    name: row.name ?? '',\n    adventureId: row.projectId,\n    projectId: row.projectId,\n    publicId: row.publicId ?? null,\n    gmUserId: row.gmUserId ?? '',\n    status: normalizePlaySessionStatus(row.status),\n    createdAt,\n    updatedAt: createdAt,\n    startedAt: row.startedAt ? new Date(row.startedAt) : null,\n    endedAt: row.endedAt ? new Date(row.endedAt) : null,\n    players: (row.players ?? []).map((p, index) => ({\n      id: p.id ?? `${row.sessionId}-${p.userId ?? index}`,\n      sessionId: row.sessionId,\n      userId: p.userId ?? '',\n      characterId: p.characterId ?? null,\n      isOnline: p.isOnline === true,\n      joinedAt: p.joinedAt ? new Date(p.joinedAt) : createdAt,\n    })),\n  };\n}"
+      "text": "function mapHostPlaySessionToVm(row: HostPlaySessionDto): SessionVm {\n  const createdAt = row.createdAt ? new Date(row.createdAt) : new Date();\n  const code = row.joinCode ?? row.code ?? '';\n  return {\n    id: row.sessionId,\n    code: typeof code === 'string' ? code : '',\n    name: row.name ?? '',\n    adventureId: row.projectId,\n    projectId: row.projectId,\n    publicId: row.publicId ?? null,\n    gmUserId: row.gmUserId ?? '',\n    ...(row.selfRole !== undefined ? { selfRole: normalizeSagaRole(row.selfRole) } : {}),\n    ...(typeof row.isProjectGm === 'boolean' ? { isProjectGm: row.isProjectGm } : {}),\n    ...(typeof row.hasRuntimeMembership === 'boolean' ? { hasRuntimeMembership: row.hasRuntimeMembership } : {}),\n    status: normalizePlaySessionStatus(row.status),\n    createdAt,\n    updatedAt: createdAt,\n    startedAt: row.startedAt ? new Date(row.startedAt) : null,\n    endedAt: row.endedAt ? new Date(row.endedAt) : null,\n    players: (row.players ?? []).map((p, index) => ({\n      id: p.id ?? `${row.sessionId}-${p.userId ?? index}`,\n      sessionId: row.sessionId,\n      userId: p.userId ?? '',\n      characterId: p.characterId ?? null,\n      isOnline: p.isOnline === true,\n      joinedAt: p.joinedAt ? new Date(p.joinedAt) : createdAt,\n    })),\n  };\n}"
     },
     {
       "path": "src/infrastructure/session/session-service.ts",
-      "line": 60,
-      "endLine": 67,
+      "line": 64,
+      "endLine": 71,
       "name": "callback",
       "text": "(p, index) => ({\n      id: p.id ?? `${row.sessionId}-${p.userId ?? index}`,\n      sessionId: row.sessionId,\n      userId: p.userId ?? '',\n      characterId: p.characterId ?? null,\n      isOnline: p.isOnline === true,\n      joinedAt: p.joinedAt ? new Date(p.joinedAt) : createdAt,\n    })"
     },
     {
       "path": "src/infrastructure/session/session-service.ts",
-      "line": 72,
-      "endLine": 80,
+      "line": 76,
+      "endLine": 84,
       "name": "createSession",
       "text": "async createSession(payload: CreateSessionDto): Promise<SessionVm> {\n    assertHost();\n    const projectId = payload.project_id || payload.adventure_id;\n    if (!projectId) {\n      throw new Error('project_id ist erforderlich, um eine Session zu erstellen');\n    }\n    const row = await createHostPlaySession(projectId, payload.name ?? null);\n    return mapHostPlaySessionToVm(row);\n  }"
     },
     {
       "path": "src/infrastructure/session/session-service.ts",
-      "line": 82,
-      "endLine": 87,
+      "line": 86,
+      "endLine": 98,
       "name": "joinSession",
-      "text": "async joinSession(payload: JoinSessionDto): Promise<SessionVm> {\n    assertHost();\n    const code = normalizeSessionJoinCode(payload.code);\n    const row = await joinHostSessionByCode(code, payload.character_id ?? null);\n    return mapHostPlaySessionToVm(row);\n  }"
+      "text": "async joinSession(payload: JoinSessionDto): Promise<SessionVm> {\n    assertHost();\n    const inviteToken = normalizeInviteToken(payload.invite_token ?? null);\n    const code = payload.code.trim() ? normalizeSessionJoinCode(payload.code) : '';\n    const row = await joinHostSessionByCode(\n      code,\n      payload.character_id ?? null,\n      undefined,\n      undefined,\n      inviteToken,\n    );\n    return mapHostPlaySessionToVm(row);\n  }"
     },
     {
       "path": "src/infrastructure/session/session-service.ts",
-      "line": 89,
-      "endLine": 93,
+      "line": 100,
+      "endLine": 104,
       "name": "getSessionById",
       "text": "async getSessionById(id: string): Promise<SessionVm> {\n    assertHost();\n    const row = await fetchHostSession(id);\n    return mapHostPlaySessionToVm(row);\n  }"
     },
     {
       "path": "src/infrastructure/session/session-service.ts",
-      "line": 95,
-      "endLine": 99,
+      "line": 106,
+      "endLine": 110,
       "name": "getUserSessions",
       "text": "async getUserSessions(): Promise<SessionVm[]> {\n    assertHost();\n    const rows = await fetchHostSessions();\n    return rows.map(mapHostPlaySessionToVm);\n  }"
     },
     {
       "path": "src/infrastructure/session/session-service.ts",
-      "line": 101,
-      "endLine": 107,
+      "line": 112,
+      "endLine": 118,
       "name": "updateSessionStatus",
       "text": "async updateSessionStatus(id: string, status: PlaySessionStatus): Promise<SessionVm> {\n    assertHost();\n    const current = await this.getSessionById(id);\n    assertPlaySessionStatusTransition(current.status, status);\n    const row = await setHostSessionStatus(id, status);\n    return mapHostPlaySessionToVm(row);\n  }"
     },
     {
       "path": "src/infrastructure/session/session-service.ts",
-      "line": 109,
-      "endLine": 112,
+      "line": 120,
+      "endLine": 123,
       "name": "leaveSession",
       "text": "async leaveSession(sessionId: string): Promise<void> {\n    assertHost();\n    await leaveHostPlaySession(sessionId);\n  }"
     },
     {
       "path": "src/infrastructure/session/session-service.ts",
-      "line": 114,
-      "endLine": 133,
+      "line": 125,
+      "endLine": 144,
       "name": "deleteSession",
       "text": "async deleteSession(sessionId: string): Promise<void> {\n    assertHost();\n    const id = sessionId.trim();\n    if (!id) {\n      throw new Error('Session-ID fehlt');\n    }\n    try {\n      await deleteHostPlaySession(id);\n    } catch (error) {\n      const message = error instanceof Error ? error.message : String(error);\n      if (/42501|forbidden|not[_-]?authorized/i.test(message)) {\n        throw new Error('Nur der Gamemaster kann Sessions löschen.');\n      }\n      throw new Error(\n        message.includes('Host-Session löschen fehlgeschlagen')\n          ? message\n          : `Session konnte nicht gelöscht werden: ${message}`,\n      );\n    }\n  }"
     },
     {
       "path": "src/infrastructure/session/session-service.ts",
-      "line": 135,
-      "endLine": 143,
+      "line": 146,
+      "endLine": 154,
       "name": "createSessionInvite",
       "text": "async createSessionInvite(sessionId: string): Promise<SessionInviteCreateResult> {\n    assertHost();\n    const invite = await createHostSessionInvite(sessionId);\n    const mapped = mapInviteCreatePayload(invite);\n    if (!mapped) {\n      throw new Error('Einladung konnte nicht erstellt werden: ungültige Server-Antwort');\n    }\n    return mapped;\n  }"
     },
     {
       "path": "src/infrastructure/session/session-service.ts",
-      "line": 145,
-      "endLine": 169,
+      "line": 156,
+      "endLine": 180,
       "name": "resolveSessionInvite",
       "text": "async resolveSessionInvite(token: string): Promise<SessionInviteResolveResult> {\n    assertHost();\n    const normalized = normalizeInviteToken(token);\n    if (!normalized) {\n      return { ok: false, errorCode: 'missing_token' };\n    }\n    try {\n      const invite = await resolveHostSessionInvite(normalized);\n      return mapInviteResolvePayload(invite);\n    } catch (err) {\n      const message = err instanceof Error ? err.message : String(err);\n      return mapInviteResolvePayload({\n        ok: false,\n        error_code: message.includes('expired')\n          ? 'expired'\n          : message.includes('revoked')\n            ? 'revoked'\n            : message.includes('completed')\n              ? 'session_completed'\n              : message.includes('missing') || message.includes('P0002')\n                ? 'not_found'\n                : 'not_found',\n      });\n    }\n  }"
     },
     {
       "path": "src/infrastructure/session/session-service.ts",
-      "line": 171,
-      "endLine": 178,
+      "line": 182,
+      "endLine": 189,
       "name": "revokeSessionInvite",
       "text": "async revokeSessionInvite(token: string): Promise<void> {\n    assertHost();\n    const normalized = normalizeInviteToken(token);\n    if (!normalized) {\n      throw new Error('Token fehlt');\n    }\n    await revokeHostSessionInvite(normalized);\n  }"
     }

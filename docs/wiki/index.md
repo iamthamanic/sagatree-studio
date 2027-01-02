@@ -18,6 +18,7 @@ Read this index before broad codebase greps; open only the relevant 1–3 topic 
 | [`architecture/desktop-tauri-alpha.md`](architecture/desktop-tauri-alpha.md) | Tauri 2 desktop shell (`src-tauri/`), loopback Node/Hono sidecar, Ed25519 GitHub Releases updater, and 3-OS Alpha workflow (#788). |
 | [`architecture/homebrew-editor.md`](architecture/homebrew-editor.md) | Issue `#1502` Slice 1 (`HB-01`..`HB-03`): declarative `src/domains/homebrew/`, Core v0.1 catalog (`150/450/75`), SQLite immutable releases, and `/library/homebrew` editor. |
 | [`architecture/ruleset-kernel-and-dnd5e-srd52.md`](architecture/ruleset-kernel-and-dnd5e-srd52.md) | Shared `defaultRulesetRegistry` (`sagatree-core` + `dnd-5.5e`), strict CC-BY-4.0 SRD 5.2.1 provenance (`#1366`), and pure D&D 5e core rules (`#1367`). |
+| [`architecture/saga-roles-and-host-ownership.md`](architecture/saga-roles-and-host-ownership.md) | GRP-01 (`#1606`): canonical `SagaRole` (`gm`/`co_gm`/`player`/`spectator`), migration `0047`, `host_metadata`, Host ≠ GM policy, role assignment & atomic handover. |
 | [`architecture/bbb-engine.md`](architecture/bbb-engine.md) | BBB-Engine (`#1569`): `BuildingBlueprintV1`, `AssetBlueprintV1`, `GarmentBlueprintV1`, `fit_modular_kit_piece.py`, and Wave 1 Euro/Dornell 28-piece BOM. |
 
 ## Decisions

@@ -5,6 +5,10 @@
 import type { HostDatabase } from '../../../persistence/open-database.ts';
 import type { ProjectPorts } from '../../project/index.ts';
 import type { SessionPromoteLookup } from '../../session/index.ts';
+import {
+  normalizeSagaRole,
+  type HostOwnershipLookup,
+} from '../../permissions/index.ts';
 import { SagaDefinitionStore } from './saga-definition-store.ts';
 
 export type ProjError = { readonly ok: false; readonly error: string };
@@ -125,6 +129,7 @@ export class SagaProjectionsStore {
   readonly #world: WorldPromoteLookup;
   readonly #sessionPromote: SessionPromoteLookup;
   readonly #characterNames: CharacterNameLookup | null;
+  readonly #hostOwnership: HostOwnershipLookup | null;
 
   constructor(
     db: HostDatabase,
@@ -134,6 +139,7 @@ export class SagaProjectionsStore {
     world: WorldPromoteLookup,
     sessionPromote: SessionPromoteLookup,
     characterNames: CharacterNameLookup | null = null,
+    hostOwnership: HostOwnershipLookup | null = null,
   ) {
     this.#db = db;
     this.#project = project;
@@ -142,6 +148,7 @@ export class SagaProjectionsStore {
     this.#world = world;
     this.#sessionPromote = sessionPromote;
     this.#characterNames = characterNames;
+    this.#hostOwnership = hostOwnership;
   }
 
   #withImmediateTx<T>(fn: () => T): T {
@@ -245,15 +252,10 @@ export class SagaProjectionsStore {
     const isMember = this.#project.isActiveMember(project.id, actorIds);
     if (!isGm && !isMember) return { ok: false, error: '42501:forbidden' };
 
-    const role = isGm
-      ? 'gamemaster'
-      : (
-          this.#db
-            .prepare(
-              `SELECT role FROM project_members WHERE project_id = ? AND user_id = ? AND active = 1`,
-            )
-            .get(project.id, actorIds[0]) as { role: string } | undefined
-        )?.role ?? 'player';
+    const selfRole =
+      this.#project.getMemberRole(project.id, actorIds) ?? (isGm ? 'gm' : 'spectator');
+    const isHost = this.#hostOwnership?.isHostOwnerActor(actorIds) ?? false;
+    const hostOwnerUserId = this.#hostOwnership?.getHostOwnerUserId() ?? null;
 
     const adv = parseJson(project.adventureRuntime);
     const clocks = filterAdventureVisible(adv.clocks, isGm);
@@ -318,7 +320,7 @@ export class SagaProjectionsStore {
       const characterId = char?.c ?? null;
       return {
         userId: m.userId,
-        role: m.role,
+        role: normalizeSagaRole(m.role) ?? 'spectator',
         characterId,
         characterName: characterId
           ? (this.#characterNames?.getDisplayName(characterId) ?? null)
@@ -366,8 +368,10 @@ export class SagaProjectionsStore {
         title: project.title,
         blurb: project.description ?? '',
         status: project.status,
-        selfRole: role === 'gm' ? 'gamemaster' : role,
+        selfRole,
         isGm,
+        isHost,
+        hostOwnerUserId,
         definitionRef: project.sagaId,
         sagaDefinitionId: project.sagaId,
         sagaVersionId: project.sagaVersionId,

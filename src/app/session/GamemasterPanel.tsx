@@ -27,6 +27,7 @@ import { useProgramPresentation } from './hooks/useProgramPresentation';
 import { useSessionKnowledge } from './hooks/useSessionKnowledge';
 import { useCombatEncounter } from './hooks/useCombatEncounter';
 import { GM_DEFERRED_CONTROL_HINT_DE } from '../../domains/session/contracts/production-ux-integrity';
+import { isSagaGmRole, normalizeSagaRole } from '../../domains/saga/roles';
 
 type GamemasterPanelProps = {
   sagaPublicId?: string | null;
@@ -41,7 +42,9 @@ export function GamemasterPanel({
   const { user } = useAuth();
   const { projects } = useProjectSummaries({ enabled: true });
   const gmProjects = projects.filter(
-    (project) => user !== null && project.gmUserId === user.id,
+    (project) =>
+      isSagaGmRole(normalizeSagaRole(project.selfRole)) ||
+      (project.selfRole == null && user !== null && project.gmUserId === user.id),
   );
   const sceneRuntime =
     sagaPublicId && sessionPublicId
