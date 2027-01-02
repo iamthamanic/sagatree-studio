@@ -1,8 +1,8 @@
 # Composition Gate — grp-01-saga-roles-1606
 
-- HEAD_SHA: d6c897420236c1f4244228d1d23194e0a05974fb
+- HEAD_SHA: e77c55aa33b09722c623b7e006def67fa16f5c74
 - BASE_SHA: d5fc87ce59c07243569ee2c0167bac48e6ff51ca
-- HOP_DIGEST: 22c51539d1d50fec2ccfb378789635b236181ed33538db0a9e2f7b9e66a2f089
+- HOP_DIGEST: 716bc4c7b01c3f9a8cae9d7d8f72caa914812249976779db4490505a3cb416d1
 - Date: 2027-01-02
 - Verdict: CLEAR
 - Acceptance tier: full-host-e2e
@@ -37,4 +37,5 @@ n/a
 ## Notes
 - Focused tests all green: `grp-01-saga-roles-and-host-gm.self-test.mjs`, `rpc-session-access`, `rpc-session-lifecycle`, `rpc-saga-projections`, `mig-023`, `mig-311`, `fe-host-02-session-http`, `mp-a02-runtime-sse-stream`, `session-invite-share-entry-check`, `session-lobby-preflight-check`, `session-prepare-recap-check`, `live-session-role-capability-contract-check`, `server/src/__tests__/security-guardrails.test.ts` (13/13), `architecture-boundary-check`, `comment-hygiene-diff-check` (0 warnings), `npm run typecheck`, `npm run lint`, `npm run build`, `check:stack-migration-prep` (90/57/25/13, 0 stale; 42/42 + 6/6).
 - Codex round-2 fixes verified: `invited_role` threaded through HTTP invite resolve/join (`session_invites`), authoritative `selfRole`/`isProjectGm` on session detail/list & UI loaders (`co_gm`/`spectator`), migration `0047` owner upgrade when no active GM exists.
+- Codex round-3 fixes verified: `syncProjectMemberSessionWriteAccess` upserts `session_members(can_write=1)` on promotion + `#ensureRuntimeSeed` seeds active `gm`/`co_gm` + `joinSessionByCode` preserves GM writer access; `resolveSessionInvite` checks `session_members` for target session; `leavePlaySession` revokes spectator `session_members` even without a `session_players` row.
 - Browser E2E `e2e/grp-01-saga-roles.spec.ts` PASS (14.9s); Dark/Light Desktop (`1440×900`) & Mobile (`390×844`) screenshots visually inspected.
