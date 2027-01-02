@@ -1,8 +1,8 @@
 # Composition Gate — grp-01-saga-roles-1606
 
-- HEAD_SHA: 3813257581e30c5a8dddcbca3af7cc2f3ed13edf
+- HEAD_SHA: 35679b56b5424087edd6221bc850296bb5c87193
 - BASE_SHA: d5fc87ce59c07243569ee2c0167bac48e6ff51ca
-- HOP_DIGEST: 4cf3e269be2f0271c668e58e106898bc7c49120370155b7971a004974d8c42b6
+- HOP_DIGEST: 8b952e3b4ff492ac755d14b08ba2a270befa8aace5f627e4b224fdfcfc1fc230
 - Date: 2027-01-02
 - Verdict: CLEAR
 - Acceptance tier: full-host-e2e
