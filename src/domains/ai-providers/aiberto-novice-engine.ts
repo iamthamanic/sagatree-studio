@@ -14,6 +14,7 @@ import {
   type BuildCheckContainerSummary,
 } from './aiberto-novice-widgets';
 import {
+  matchCuratedFaqQuery,
   parseNoviceQueryParams,
   synthesizeNoviceKnowledgeReply,
 } from './aiberto-novice-synthesizer';
@@ -445,6 +446,14 @@ export function runAibertoNoviceEngine(input: NoviceEngineInput): NoviceEngineRe
   const hits = searchRulebookHybrid(input.index, searchQuery, 4);
   const citations = formatCitations(hits);
   const ruleFactsForRag = buildRuleFacts(hits);
+
+  // 0b) Curated FAQ exact-match routing before generic intent/upgrade fallbacks (keeps write/story gated).
+  if (intent.intent !== 'write_action' && intent.intent !== 'story_longform') {
+    const faqMatch = matchCuratedFaqQuery({ prompt, locale, index: input.index, character });
+    if (faqMatch) {
+      return { intent, summaryText: faqMatch.summaryText, blocks: faqMatch.blocks, citations: faqMatch.citations, hits, usedFallbackCharacter, ruleFactsForRag: faqMatch.ragFacts || ruleFactsForRag, usedPhraseIds: recentPhraseIds };
+    }
+  }
 
   // 1) Tier upgrade gate when prompt requires Scholar or Sage.
   if (!intent.allowed && intent.upgradeRequired) {

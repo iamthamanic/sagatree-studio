@@ -28704,11 +28704,11 @@
         "sourceFiles": [
           {
             "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-            "sha256": "984c018d7099ff4808a9f03070e44891be5c6f3d0e433de6e88812642f078d45"
+            "sha256": "c4a9ad54c138643b1a8746e4b4a2332e8e74643f54f2ffafb9c446603f0008fd"
           },
           {
             "path": "src/domains/ai-providers/aiberto-novice-synthesizer.ts",
-            "sha256": "b3c957f62a65ac956792388630e875ee91de1081583f5ef4a744058680129fa3"
+            "sha256": "48111db2c266f553ce070b18f164ea43e5ebdbc99a6d887ce52e29107286c67a"
           },
           {
             "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
@@ -28940,7 +28940,7 @@
           },
           {
             "path": "src/domains/rulebook/hybrid-search.ts",
-            "sha256": "8c6fa52fded6c61e766a6cb632b5e443d91a7f736ac1b4104c7acdfdd5e5837b"
+            "sha256": "da265a99981c062ce91d1f0caceebb9d8c6c14634c63fbe5937e684ec58fee5e"
           },
           {
             "path": "src/domains/rulebook/index.ts",
@@ -29084,7 +29084,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-ai.json",
-      "sourceContractSha256": "bad8fce11e4010a09ff785ffc7f59b1a2917eb58c38528af3c04109cb5827bdc",
+      "sourceContractSha256": "8645a86560f9ba88b3f73d31a7d73346738a750e99224ac242abb49e6aa15b79",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

@@ -21,7 +21,8 @@ export function escapeHtml(text: string): string {
 export function stripCitationMarkers(text: string): string {
   return text
     .replace(/\[(?:cite|section|id):\s*[a-zA-Z0-9_.:-]+\]/gi, '')
-    .replace(/\s{2,}/g, ' ')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/[ \t]+\n/g, '\n')
     .trim();
 }
 

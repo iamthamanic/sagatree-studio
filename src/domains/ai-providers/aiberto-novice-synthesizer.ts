@@ -12,6 +12,7 @@ import {
 } from '../rulebook';
 import {
   getVisualRuleGuideById,
+  listVisualRuleGuides,
   searchUnifiedKnowledge,
   type UnifiedSearchHit,
 } from '../rulebook/knowledge';
@@ -128,6 +129,25 @@ export type SynthesizedKnowledgeReply = {
   readonly hits: readonly UnifiedSearchHit[];
   readonly ragFacts: string;
 };
+
+export function matchCuratedFaqQuery(input: {
+  readonly prompt: string;
+  readonly locale: 'de' | 'en';
+  readonly index: RulebookIndex;
+  readonly character: NoviceBuildCheckCharacterInput;
+}): SynthesizedKnowledgeReply | null {
+  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9äöüß]+/g, ' ').trim();
+  const qNorm = norm(input.prompt);
+  if (qNorm.length < 10) return null;
+  for (const guide of listVisualRuleGuides()) {
+    for (const faq of guide.faqs) {
+      if (norm(faq.question.de) === qNorm || norm(faq.question.en) === qNorm) {
+        return synthesizeNoviceKnowledgeReply(input);
+      }
+    }
+  }
+  return null;
+}
 
 /**
  * Synthesize a structured, fence-free Novice reply from all 5 SagaTree knowledge sources.

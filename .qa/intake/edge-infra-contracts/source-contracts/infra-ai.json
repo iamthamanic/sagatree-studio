@@ -43,11 +43,11 @@
   "supportingSourceFiles": [
     {
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "sha256": "984c018d7099ff4808a9f03070e44891be5c6f3d0e433de6e88812642f078d45"
+      "sha256": "c4a9ad54c138643b1a8746e4b4a2332e8e74643f54f2ffafb9c446603f0008fd"
     },
     {
       "path": "src/domains/ai-providers/aiberto-novice-synthesizer.ts",
-      "sha256": "b3c957f62a65ac956792388630e875ee91de1081583f5ef4a744058680129fa3"
+      "sha256": "48111db2c266f553ce070b18f164ea43e5ebdbc99a6d887ce52e29107286c67a"
     },
     {
       "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
@@ -279,7 +279,7 @@
     },
     {
       "path": "src/domains/rulebook/hybrid-search.ts",
-      "sha256": "8c6fa52fded6c61e766a6cb632b5e443d91a7f736ac1b4104c7acdfdd5e5837b"
+      "sha256": "da265a99981c062ce91d1f0caceebb9d8c6c14634c63fbe5937e684ec58fee5e"
     },
     {
       "path": "src/domains/rulebook/index.ts",
@@ -387,72 +387,72 @@
       "kind": "TypeAliasDeclaration",
       "name": "NoviceAttributeKey",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 44,
-      "endLine": 44,
+      "line": 45,
+      "endLine": 45,
       "text": "export type NoviceAttributeKey = 'ST' | 'GE' | 'AU' | 'VE' | 'WA' | 'CH';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceCharacterSkillContext",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 46,
-      "endLine": 51,
+      "line": 47,
+      "endLine": 52,
       "text": "export type NoviceCharacterSkillContext = {\n  readonly rank: number;\n  readonly attribute?: NoviceAttributeKey;\n  readonly specializationBonus?: number;\n  readonly specializations?: readonly string[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceInventoryItemContext",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 53,
-      "endLine": 57,
+      "line": 54,
+      "endLine": 58,
       "text": "export type NoviceInventoryItemContext = {\n  readonly name: string;\n  readonly weight: number;\n  readonly quantity: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceCharacterContext",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 59,
-      "endLine": 81,
+      "line": 60,
+      "endLine": 82,
       "text": "export type NoviceCharacterContext = {\n  readonly id?: string;\n  readonly name: string;\n  readonly level: number;\n  readonly isExample?: boolean;\n  readonly attributes: Readonly<Record<NoviceAttributeKey, number>>;\n  readonly skills?: Readonly<Record<string, NoviceCharacterSkillContext>>;\n  readonly inventoryItems?: readonly NoviceInventoryItemContext[];\n  readonly maxCarryWeight?: number;\n  readonly archetype?: string;\n  readonly archetypeKey?: string;\n  readonly essence?: string;\n  readonly essenceKey?: string;\n  readonly speciesDisplayName?: string;\n  readonly equippedArmor?: readonly BuildCheckArmorItem[];\n  readonly containers?: readonly BuildCheckContainerSummary[];\n  readonly totalLoad?: number;\n  readonly abilityIds?: readonly string[];\n  readonly validationIssues?: readonly string[];\n  readonly unspentAttributePoints?: number;\n  readonly unspentSkillPoints?: number;\n  readonly unspentSpeciesTraitPoints?: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceEngineInput",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 83,
-      "endLine": 91,
+      "line": 84,
+      "endLine": 92,
       "text": "export type NoviceEngineInput = {\n  readonly prompt: string;\n  readonly locale: AibertoTierLocale;\n  readonly index: RulebookIndex;\n  readonly character?: NoviceCharacterContext | null;\n  readonly activeTier?: AibertoTier;\n  readonly recentPhraseIds?: readonly string[];\n  readonly tableContext?: NoviceTableContext | null;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceCitation",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 93,
-      "endLine": 97,
+      "line": 94,
+      "endLine": 98,
       "text": "export type NoviceCitation = {\n  readonly sectionId: string;\n  readonly title: string;\n  readonly number: string | null;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceEngineResult",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 99,
-      "endLine": 108,
+      "line": 100,
+      "endLine": 109,
       "text": "export type NoviceEngineResult = {\n  readonly intent: AibertoIntentClassification;\n  readonly summaryText: string;\n  readonly blocks: readonly AibertoReplyBlock[];\n  readonly citations: readonly NoviceCitation[];\n  readonly hits: readonly RulebookSearchHit[];\n  readonly usedFallbackCharacter: boolean;\n  readonly ruleFactsForRag: string;\n  readonly usedPhraseIds: readonly string[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "ParsedNoviceQueryParams",
       "path": "src/domains/ai-providers/aiberto-novice-synthesizer.ts",
-      "line": 25,
-      "endLine": 30,
+      "line": 26,
+      "endLine": 31,
       "text": "export type ParsedNoviceQueryParams = {\n  readonly targetDc: number | null;\n  readonly rollMode: InteractiveRollMode | null;\n  readonly isArmorStackQuestion: boolean;\n  readonly isBuildCheck: boolean;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SynthesizedKnowledgeReply",
       "path": "src/domains/ai-providers/aiberto-novice-synthesizer.ts",
-      "line": 120,
-      "endLine": 130,
+      "line": 121,
+      "endLine": 131,
       "text": "export type SynthesizedKnowledgeReply = {\n  readonly summaryText: string;\n  readonly blocks: readonly AibertoReplyBlock[];\n  readonly citations: readonly {\n    readonly sectionId: string;\n    readonly title: string;\n    readonly number: string | null;\n  }[];\n  readonly hits: readonly UnifiedSearchHit[];\n  readonly ragFacts: string;\n};"
     },
     {
@@ -2276,23 +2276,23 @@
       "name": "IndexedDoc",
       "path": "src/domains/rulebook/hybrid-search.ts",
       "line": 77,
-      "endLine": 99,
-      "text": "type IndexedDoc = {\n  readonly id: string;\n  readonly sourceKind: UnifiedKnowledgeSourceKind;\n  readonly titleDe: string;\n  readonly titleEn: string;\n  readonly snippetDe: string;\n  readonly snippetEn: string;\n  readonly titleNorm: string;\n  readonly keywordsNorm: string;\n  readonly bodyNorm: string;\n  readonly titleTokens: readonly string[];\n  readonly keywordTokens: readonly string[];\n  readonly allTokens: readonly string[];\n  readonly tokenFreq: ReadonlyMap<string, number>;\n  readonly trigrams: ReadonlySet<string>;\n  readonly length: number;\n  readonly sectionId?: string;\n  readonly sectionNumber?: string | null;\n  readonly guideId?: string;\n  readonly faqId?: string;\n  readonly verdict?: VisualRuleFaqVerdict;\n  readonly meta?: Readonly<Record<string, string | number>>;\n};"
+      "endLine": 100,
+      "text": "type IndexedDoc = {\n  readonly id: string;\n  readonly sourceKind: UnifiedKnowledgeSourceKind;\n  readonly titleDe: string;\n  readonly titleEn: string;\n  readonly snippetDe: string;\n  readonly snippetEn: string;\n  readonly excerptSource?: string;\n  readonly titleNorm: string;\n  readonly keywordsNorm: string;\n  readonly bodyNorm: string;\n  readonly titleTokens: readonly string[];\n  readonly keywordTokens: readonly string[];\n  readonly allTokens: readonly string[];\n  readonly tokenFreq: ReadonlyMap<string, number>;\n  readonly trigrams: ReadonlySet<string>;\n  readonly length: number;\n  readonly sectionId?: string;\n  readonly sectionNumber?: string | null;\n  readonly guideId?: string;\n  readonly faqId?: string;\n  readonly verdict?: VisualRuleFaqVerdict;\n  readonly meta?: Readonly<Record<string, string | number>>;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "RawAbilityEntry",
       "path": "src/domains/rulebook/hybrid-search.ts",
-      "line": 318,
-      "endLine": 334,
+      "line": 307,
+      "endLine": 323,
       "text": "type RawAbilityEntry = {\n  id: string;\n  source: string;\n  sourceType?: string;\n  rank?: number;\n  rankName?: string;\n  minimumLevel?: number;\n  name: string;\n  actionType?: string;\n  range?: string;\n  duration?: string;\n  limit?: string;\n  checkDescription?: string;\n  effect: string;\n  failure?: string;\n  variants?: Record<string, { name?: string }>;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "CachedIndex",
       "path": "src/domains/rulebook/hybrid-search.ts",
-      "line": 336,
-      "endLine": 341,
+      "line": 325,
+      "endLine": 330,
       "text": "type CachedIndex = {\n  readonly docs: readonly IndexedDoc[];\n  readonly df: ReadonlyMap<string, number>;\n  readonly avgDocLen: number;\n  readonly stats: UnifiedKnowledgeStats;\n};"
     },
     {

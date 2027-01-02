@@ -3,7 +3,7 @@
  * bound to the active character (Issue #1566 Slice 3).
  * Location: src/app/ai-assistant/widgets/InteractiveRollCalculatorWidget.tsx
  */
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { DiceFive } from '@phosphor-icons/react';
 import {
   Bar,
@@ -151,9 +151,11 @@ export function InteractiveRollCalculatorWidget({
     return t('aiberto.rollCalc.gradeFailure');
   };
 
+  const instanceId = useId();
   const charLabel = liveCharacter?.name ?? interactive.characterName;
   const specShort = locale === 'en' ? 'Spec' : 'Spez';
-  const skillSelectId = 'aiberto-roll-skill-select';
+  const skillSelectId = `${instanceId}-skill`;
+  const dcSliderId = `${instanceId}-dc`;
 
   return (
     <div
@@ -220,13 +222,13 @@ export function InteractiveRollCalculatorWidget({
 
         <div className="space-y-1">
           <div className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground">
-            <label htmlFor="aiberto-roll-dc-slider">{t('aiberto.rollCalc.dcLabel')}</label>
+            <label htmlFor={dcSliderId}>{t('aiberto.rollCalc.dcLabel')}</label>
             <span className="font-mono text-foreground" data-aiberto-roll-dc-value>
               {targetDc}
             </span>
           </div>
           <input
-            id="aiberto-roll-dc-slider"
+            id={dcSliderId}
             type="range"
             min={MIN_TARGET_DC}
             max={MAX_TARGET_DC}

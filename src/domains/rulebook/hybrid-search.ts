@@ -81,6 +81,7 @@ type IndexedDoc = {
   readonly titleEn: string;
   readonly snippetDe: string;
   readonly snippetEn: string;
+  readonly excerptSource?: string;
   readonly titleNorm: string;
   readonly keywordsNorm: string;
   readonly bodyNorm: string;
@@ -268,6 +269,7 @@ function makeDoc(input: {
   titleEn: string;
   snippetDe: string;
   snippetEn: string;
+  excerptSource?: string;
   keywords: string;
   body: string;
   sectionId?: string;
@@ -291,27 +293,14 @@ function makeDoc(input: {
   for (const t of bodyTokens) freq.set(t, (freq.get(t) ?? 0) + 1);
 
   return {
-    id: input.id,
-    sourceKind: input.sourceKind,
-    titleDe: input.titleDe,
-    titleEn: input.titleEn,
-    snippetDe: input.snippetDe,
-    snippetEn: input.snippetEn,
-    titleNorm,
-    keywordsNorm,
-    bodyNorm,
-    titleTokens,
-    keywordTokens,
-    allTokens,
-    tokenFreq: freq,
-    trigrams: buildTrigrams(`${titleNorm} ${keywordsNorm}`),
+    id: input.id, sourceKind: input.sourceKind,
+    titleDe: input.titleDe, titleEn: input.titleEn,
+    snippetDe: input.snippetDe, snippetEn: input.snippetEn, excerptSource: input.excerptSource,
+    titleNorm, keywordsNorm, bodyNorm, titleTokens, keywordTokens, allTokens,
+    tokenFreq: freq, trigrams: buildTrigrams(`${titleNorm} ${keywordsNorm}`),
     length: Math.max(1, allTokens.length),
-    sectionId: input.sectionId,
-    sectionNumber: input.sectionNumber,
-    guideId: input.guideId,
-    faqId: input.faqId,
-    verdict: input.verdict,
-    meta: input.meta,
+    sectionId: input.sectionId, sectionNumber: input.sectionNumber,
+    guideId: input.guideId, faqId: input.faqId, verdict: input.verdict, meta: input.meta,
   };
 }
 
@@ -399,8 +388,9 @@ function buildUnifiedIndex(rulebookIndex: RulebookIndex): CachedIndex {
 
   // 2) All 204 sagatree-core.json rulebook sections
   for (const section of rulebookIndex.sections) {
+    const rawBody = section.bodyMarkdown || section.title;
     const cleanBody = cleanRulebookMarkdownToText(section.bodyMarkdown);
-    const snippet = sanitizeRulebookExcerpt(section.bodyMarkdown || section.title, [], 220);
+    const snippet = sanitizeRulebookExcerpt(rawBody, [], 220);
     docs.push(
       makeDoc({
         id: `section:${section.id}`,
@@ -409,6 +399,7 @@ function buildUnifiedIndex(rulebookIndex: RulebookIndex): CachedIndex {
         titleEn: section.title,
         snippetDe: snippet,
         snippetEn: snippet,
+        excerptSource: rawBody,
         keywords: section.number ? `§${section.number} ${section.number}` : '',
         body: cleanBody,
         sectionId: section.id,
@@ -702,18 +693,15 @@ export function searchUnifiedKnowledge(
     }
     score *= SOURCE_WEIGHT[doc.sourceKind];
 
+    const snippet = doc.excerptSource
+      ? sanitizeRulebookExcerpt(doc.excerptSource, [...baseTokens], 220)
+      : locale === 'en' ? doc.snippetEn : doc.snippetDe;
     hits.push({
-      id: doc.id,
-      sourceKind: doc.sourceKind,
+      id: doc.id, sourceKind: doc.sourceKind,
       title: locale === 'en' ? doc.titleEn : doc.titleDe,
-      snippet: locale === 'en' ? doc.snippetEn : doc.snippetDe,
-      score: Math.round(score * 100) / 100,
-      sectionId: doc.sectionId,
-      sectionNumber: doc.sectionNumber,
-      guideId: doc.guideId,
-      faqId: doc.faqId,
-      verdict: doc.verdict,
-      meta: doc.meta,
+      snippet, score: Math.round(score * 100) / 100,
+      sectionId: doc.sectionId, sectionNumber: doc.sectionNumber,
+      guideId: doc.guideId, faqId: doc.faqId, verdict: doc.verdict, meta: doc.meta,
     });
   }
 

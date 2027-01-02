@@ -373,6 +373,48 @@ check(
   'usePublishAibertoLiveCharacter reports occupied container slot count instead of load sum',
 );
 
+// Regression checks for PR #1619 Codex round 3 findings:
+// (1) Curated FAQ exact-match questions route to guide/FAQ answer instead of upgrade card / attribute profile
+for (const faqPrompt of [
+  'Can I use Safe Working with an untrained skill (rank 0)?',
+  'Do target values scale automatically with character level?',
+]) {
+  const faqRes = ai.runAibertoNoviceEngine({
+    prompt: faqPrompt,
+    locale: 'en',
+    index,
+    character: lyra,
+  });
+  check(
+    faqRes.blocks.some((b) => b.type === 'visual-rule-guide'),
+    `Curated FAQ "${faqPrompt}" must return visual-rule-guide instead of upgrade/profile fallback`,
+  );
+  check(
+    !faqRes.blocks.some((b) => b.type === 'upgrade-card'),
+    `Curated FAQ "${faqPrompt}" must NOT trigger an upgrade-card`,
+  );
+}
+
+// (2) Rulebook excerpts generated around query term instead of fixed opening 220 chars
+const kreditHits = ai.searchRulebookHybrid(index, 'Kredit', 3);
+check(
+  kreditHits.length > 0 && kreditHits[0].snippet.toLowerCase().includes('kredit'),
+  `searchRulebookHybrid("Kredit") snippet must include matching term "Kredit", got: ${kreditHits[0]?.snippet}`,
+);
+
+// (3) Markdown citation stripping preserves newlines before fenced blocks
+const mdSrc = readFileSync(join(root, 'src/app/ai-assistant/safe-chat-markdown.tsx'), 'utf8');
+check(
+  mdSrc.includes('[ \\t]{2,}') && !mdSrc.includes(".replace(/\\s{2,}/g, ' ')"),
+  'stripCitationMarkers preserves newlines before fenced blocks',
+);
+
+// (4) Calculator uses unique useId() control IDs
+check(
+  rcWidgetSrc.includes('useId()') && !rcWidgetSrc.includes("id=\"aiberto-roll-dc-slider\"") && !rcWidgetSrc.includes("'aiberto-roll-skill-select'"),
+  'InteractiveRollCalculatorWidget uses useId() for unique control/label IDs',
+);
+
 console.log('Novice 2.0 [5/5]: legacy Assistant removal & AU/DS static hygiene…');
 check(!existsSync(join(root, 'src/app/character/assistant/CharacterAssistantButton.tsx')), 'Legacy CharacterAssistantButton deleted');
 check(!existsSync(join(root, 'src/app/character/assistant/CharacterAssistantDrawer.tsx')), 'Legacy CharacterAssistantDrawer deleted');
