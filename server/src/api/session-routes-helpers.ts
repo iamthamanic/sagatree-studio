@@ -5,6 +5,7 @@
 import { z } from 'zod';
 import type { Actor, IdentityPorts } from '../modules/identity/index.ts';
 import type { PermissionsPorts } from '../modules/permissions/index.ts';
+import { normalizeSagaRole } from '../modules/permissions/saga-roles.ts';
 import {
   projectRuntimeSnapshotForRole,
   type SessionInfraPorts,
@@ -240,6 +241,12 @@ export function publicSessionDto(
     endedAt: raw.endedAt,
     gmUserId: typeof raw.gmUserId === 'string' ? raw.gmUserId : '',
   };
+  if ('selfRole' in raw) {
+    dto.selfRole = normalizeSagaRole(raw.selfRole);
+  }
+  if (typeof raw.isProjectGm === 'boolean') {
+    dto.isProjectGm = raw.isProjectGm;
+  }
   if (Array.isArray(raw.players)) {
     dto.players = raw.players
       .filter(

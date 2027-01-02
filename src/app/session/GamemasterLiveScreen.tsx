@@ -20,6 +20,7 @@ import { SagaSimulationGmPanel } from './SagaSimulationGmPanel';
 import { WorldMapPlayerView } from '../world';
 import { useAdventureRuntime } from './hooks/useAdventureRuntime';
 import { upgradeAdventureRuntimeV1toV2 } from '../../domains/session/contracts/adventure-runtime-state';
+import { isSagaGmRole, normalizeSagaRole } from '../../domains/saga/roles';
 import { SessionLookSettings } from './SessionLookSettings';
 import { SessionInviteShareButton } from './SessionInviteShareButton';
 import { GoldenAdventureDornhainPanel } from './GoldenAdventureDornhainPanel';
@@ -107,7 +108,9 @@ export function GamemasterLiveScreen({
   const mediaPlane = useSessionMediaPlane({ preferMemory: true });
   const { projects } = useProjectSummaries({ enabled: true });
   const gmProjects = projects.filter(
-    (project) => user !== null && project.gmUserId === user.id,
+    (project) =>
+      isSagaGmRole(normalizeSagaRole(project.selfRole)) ||
+      (project.selfRole == null && user !== null && project.gmUserId === user.id),
   );
   const activeProjectId = membership.projectId;
   const sharedScene = useSharedScenePresentation({ sagaPublicId, sessionPublicId });

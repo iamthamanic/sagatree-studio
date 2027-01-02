@@ -2,16 +2,6 @@
 /**
  * grp-01-saga-roles-and-host-gm.self-test — #1606 GRP-01 contract & Host ≠ GM matrix.
  * Location: scripts/grp-01-saga-roles-and-host-gm.self-test.mjs
- *
- * Covers:
- * - canonical SagaRole & legacy normalizer (gamemaster/viewer/observer/co-gm/none/unknown)
- * - migration 0047 fresh boot, idempotency, legacy DB upgrade + gm_user_id backfill
- * - PolicyService Host ≠ GM separation, co_gm allow/cross-saga deny, inactive/non-member/spectator deny
- * - HTTP POST /api/v1/projects (gmAssignment: 'other'), POST /api/v1/projects/:id/roles, handover
- * - LAST_GM_REQUIRED on demote & leave, GM grant stripping on demotion
- * - session invites limited to player/spectator (gm/co_gm rejected 403), claimedRole ignored
- * - per-saga selfRole + independent isHost in GET /api/v1/library/projects & overview
- * - session-media-token grant parity for gm/co_gm/player/spectator/invalid
  */
 import { mkdtempSync, mkdirSync, rmSync, readdirSync, copyFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -110,12 +100,19 @@ try {
     INSERT INTO worlds (id, owner_user_id, title, created_at)
       VALUES ('w-leg', 'host-owner', 'Legacy World', '2026-10-01T00:00:00.000Z');
     INSERT INTO projects (id, world_id, gm_user_id, title, created_at, public_id, status)
-      VALUES ('p-leg', 'w-leg', 'legacy-gm', 'Legacy Saga', '2026-10-01T00:00:00.000Z', 'SA-LEG23', 'active');
+      VALUES
+        ('p-leg', 'w-leg', 'u-gm', 'Legacy Saga', '2026-10-01T00:00:00.000Z', 'SA-LEG23', 'active'),
+        ('p-leg-missing-gm', 'w-leg', 'legacy-gm', 'Missing GM Row Saga', '2026-10-01T00:00:00.000Z', 'SA-LEG26', 'active'),
+        ('p-leg-player-owner', 'w-leg', 'rejoined-gm', 'Rejoined Owner Saga', '2026-10-01T00:00:00.000Z', 'SA-LEG24', 'active'),
+        ('p-leg-handed', 'w-leg', 'old-gm', 'Already Handed Over Saga', '2026-10-01T00:00:00.000Z', 'SA-LEG25', 'active');
     INSERT INTO project_members (project_id, user_id, role, active, joined_at, id, character_id) VALUES
       ('p-leg', 'u-gm', 'gamemaster', 1, '2026-10-01T00:00:00.000Z', 'm-1', NULL),
       ('p-leg', 'u-viewer', 'viewer', 1, '2026-10-01T00:00:00.000Z', 'm-2', NULL),
       ('p-leg', 'u-observer', 'observer', 1, '2026-10-01T00:00:00.000Z', 'm-3', NULL),
-      ('p-leg', 'u-player', 'player', 1, '2026-10-01T00:00:00.000Z', 'm-4', NULL);
+      ('p-leg', 'u-player', 'player', 1, '2026-10-01T00:00:00.000Z', 'm-4', NULL),
+      ('p-leg-player-owner', 'rejoined-gm', 'player', 1, '2026-10-01T00:00:00.000Z', 'm-5', NULL),
+      ('p-leg-handed', 'new-active-gm', 'gm', 1, '2026-10-01T00:00:00.000Z', 'm-6', NULL),
+      ('p-leg-handed', 'old-gm', 'player', 1, '2026-10-01T00:00:00.000Z', 'm-7', NULL);
   `);
   preBoot.db.close();
 
@@ -124,15 +121,23 @@ try {
     migrationsDir: join(root, 'server/migrations'),
   });
   assert(upgraded.ok, `upgrade boot: ${upgraded.ok ? '' : upgraded.error}`);
-  const roleOf = (uid) =>
+  const roleOf = (uid, pid = 'p-leg') =>
     upgraded.db
       .prepare('SELECT role FROM project_members WHERE project_id = ? AND user_id = ?')
-      .get('p-leg', uid)?.role;
+      .get(pid, uid)?.role;
   assert(roleOf('u-gm') === 'gm', 'legacy gamemaster normalized to gm');
   assert(roleOf('u-viewer') === 'spectator', 'legacy viewer normalized to spectator');
   assert(roleOf('u-observer') === 'spectator', 'legacy observer normalized to spectator');
   assert(roleOf('u-player') === 'player', 'player preserved');
-  assert(roleOf('legacy-gm') === 'gm', 'missing projects.gm_user_id row backfilled');
+  assert(roleOf('legacy-gm', 'p-leg-missing-gm') === 'gm', 'missing projects.gm_user_id row backfilled');
+  assert(
+    roleOf('rejoined-gm', 'p-leg-player-owner') === 'gm',
+    'legacy gm_user_id with player row upgraded to gm when no active gm exists',
+  );
+  assert(
+    roleOf('old-gm', 'p-leg-handed') === 'player',
+    'handed-over project with active gm keeps old-gm as player',
+  );
   const integrity = persistenceMod.runIntegrityCheck(upgraded.db);
   assert(integrity.ok, `integrity after 0047: ${integrity.ok ? '' : integrity.errors.join('; ')}`);
   upgraded.db.close();
@@ -335,6 +340,79 @@ try {
   });
   assert(redeemed.ok && redeemed.membership.role === 'spectator', 'claimedRole=gm ignored; spectator granted');
 
+  // Production accessStore resolve/join path preserves invited_role='spectator' and ignores claimedRole
+  const prodSpecInv = session.access.createSessionInvite(CO_GM_A, sessAId, { role: 'spectator' });
+  assert(prodSpecInv.ok && prodSpecInv.value.invited_role === 'spectator', 'accessStore creates spectator invite');
+  const prodResolved = session.access.resolveSessionInvite(
+    { kind: 'solo-local', actorId: 'prod-watcher' },
+    prodSpecInv.value.token,
+  );
+  assert(
+    prodResolved.ok && prodResolved.invited_role === 'spectator',
+    'accessStore resolveSessionInvite returns invited_role=spectator',
+  );
+  const prodJoined = session.access.joinSessionByCode(
+    { kind: 'solo-local', actorId: 'prod-watcher' },
+    '',
+    null,
+    { inviteToken: prodSpecInv.value.token },
+  );
+  assert(prodJoined.ok, `accessStore invite join ok: ${prodJoined.ok ? '' : prodJoined.error}`);
+  assert(prodJoined.value.selfRole === 'spectator', `expected spectator selfRole got ${prodJoined.value.selfRole}`);
+  assert(prodJoined.value.isProjectGm === false, 'spectator invite join isProjectGm=false');
+  const prodMember = db
+    .prepare('SELECT role FROM project_members WHERE project_id = ? AND user_id = ?')
+    .get(projA, 'prod-watcher');
+  assert(prodMember?.role === 'spectator', `expected project_members.role=spectator got ${prodMember?.role}`);
+  const prodSeat = db
+    .prepare('SELECT 1 AS ok FROM session_players WHERE session_id = ? AND user_id = ?')
+    .get(sessAId, 'prod-watcher');
+  assert(!prodSeat, 'spectator must not occupy session_players seat');
+  const prodSm = db
+    .prepare('SELECT can_write FROM session_members WHERE session_id = ? AND actor_user_id = ?')
+    .get(sessAId, 'prod-watcher');
+  assert(prodSm?.can_write === 0, 'spectator session_members.can_write=0');
+
+  // Authoritative selfRole/isProjectGm on getPlaySession & listAccessiblePlaySessions
+  const cogmSessDetail = session.lifecycle.getPlaySession(CO_GM_A, sessAId);
+  assert(
+    cogmSessDetail.ok &&
+      cogmSessDetail.value.selfRole === 'co_gm' &&
+      cogmSessDetail.value.isProjectGm === true,
+    'co_gm gets selfRole=co_gm and isProjectGm=true on session detail',
+  );
+  const specSessDetail = session.lifecycle.getPlaySession(
+    { kind: 'solo-local', actorId: 'prod-watcher' },
+    sessAId,
+  );
+  assert(
+    specSessDetail.ok &&
+      specSessDetail.value.selfRole === 'spectator' &&
+      specSessDetail.value.isProjectGm === false &&
+      specSessDetail.value.joinCode === null,
+    'spectator gets selfRole=spectator, isProjectGm=false, joinCode=null',
+  );
+  const cogmList = session.lifecycle.listAccessiblePlaySessions(CO_GM_A);
+  assert(
+    cogmList.ok && cogmList.value.some((s) => s.sessionId === sessAId && s.selfRole === 'co_gm' && s.isProjectGm === true),
+    'co_gm sees session with selfRole=co_gm and isProjectGm=true in listAccessiblePlaySessions',
+  );
+  db.prepare(`DELETE FROM project_members WHERE project_id = ? AND user_id = ?`).run(projB, HOST.actorId);
+  db.prepare(`UPDATE projects SET gm_user_id = ? WHERE id = ?`).run(HOST.actorId, projB);
+  db.prepare(`INSERT INTO project_members (project_id, user_id, role, active, joined_at, id, character_id) VALUES (?, ?, 'gm', 1, '2026-10-01T00:00:05.000Z', 'm-real-gm-b', NULL)`).run(projB, 'real-gm-b');
+  const sessB = session.lifecycle.createProjectSession({ kind: 'solo-local', actorId: 'real-gm-b' }, projB, 'B Ep 1');
+  assert(sessB.ok, 'real-gm-b creates sessB');
+  const hostDeniedB = session.lifecycle.getPlaySession(HOST, sessB.value.sessionId);
+  assert(!hostDeniedB.ok && hostDeniedB.error === '42501', 'removed stale gm_user_id host denied getPlaySession');
+  const hostListB = session.lifecycle.listAccessiblePlaySessions(HOST);
+  assert(
+    hostListB.ok && !hostListB.value.some((s) => s.sessionId === sessB.value.sessionId),
+    'removed stale gm_user_id host excluded from listAccessiblePlaySessions',
+  );
+  db.prepare(`DELETE FROM play_sessions WHERE session_id = ?`).run(sessB.value.sessionId);
+  db.prepare(`DELETE FROM project_members WHERE id = 'm-real-gm-b'`).run();
+  db.prepare(`INSERT INTO project_members (project_id, user_id, role, active, joined_at, id, character_id) VALUES (?, ?, 'gm', 1, '2026-10-01T00:00:05.000Z', 'm-restore-host-b', NULL)`).run(projB, HOST.actorId);
+
   // Player cannot self-promote via assignMemberRole
   const selfPromote = project.assignMemberRole({
     projectId: projA,
@@ -525,6 +603,52 @@ try {
     const membersJson = await membersRes.json();
     const selfRow = membersJson.members.find((m) => m.userId === soloActorId);
     assert(selfRow?.role === 'co_gm', `expected member role co_gm got ${selfRow?.role}`);
+
+    // HTTP session detail/list & spectator invite resolve/join round-trip
+    const httpSessRes = await fetch(`${baseUrl}/api/v1/sessions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ projectId: createdProjId, name: 'HTTP Role Test' }),
+    });
+    assert(httpSessRes.status === 201, `POST /api/v1/sessions status ${httpSessRes.status}`);
+    const httpSessId = (await httpSessRes.json()).session.sessionId;
+
+    const httpDetailRes = await fetch(`${baseUrl}/api/v1/sessions/${httpSessId}`);
+    assert(httpDetailRes.status === 200, `GET /api/v1/sessions/:id status ${httpDetailRes.status}`);
+    const httpDetail = (await httpDetailRes.json()).session;
+    assert(httpDetail.selfRole === 'co_gm', `expected detail selfRole=co_gm got ${httpDetail.selfRole}`);
+    assert(httpDetail.isProjectGm === true, 'expected detail isProjectGm=true');
+
+    const httpInvRes = await fetch(`${baseUrl}/api/v1/sessions/${httpSessId}/invites`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ role: 'spectator' }),
+    });
+    assert(httpInvRes.status === 201, `POST invites status ${httpInvRes.status}`);
+    const httpInv = (await httpInvRes.json()).invite;
+    assert(httpInv.invited_role === 'spectator', `expected invited_role=spectator got ${httpInv.invited_role}`);
+
+    const httpResolveRes = await fetch(`${baseUrl}/api/v1/sessions/invites/resolve`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ token: httpInv.token }),
+    });
+    assert(httpResolveRes.status === 200, `resolve status ${httpResolveRes.status}`);
+    const httpResolved = (await httpResolveRes.json()).invite;
+    assert(
+      httpResolved.invited_role === 'spectator',
+      `expected resolved invited_role=spectator got ${httpResolved.invited_role}`,
+    );
+
+    const httpJoinRes = await fetch(`${baseUrl}/api/v1/sessions/join`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ inviteToken: httpInv.token, claimedRole: 'gm' }),
+    });
+    assert(httpJoinRes.status === 200, `invite join status ${httpJoinRes.status}`);
+    const httpJoined = (await httpJoinRes.json()).session;
+    assert(httpJoined.joinCode === null, 'invite-token join must not expose permanent joinCode');
+    assert(httpJoined.selfRole === 'co_gm', `existing co_gm must not be downgraded, got ${httpJoined.selfRole}`);
   } finally {
     await host.stop();
   }

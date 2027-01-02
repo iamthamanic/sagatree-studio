@@ -50,7 +50,23 @@ UPDATE project_members
 SET role = 'player'
 WHERE LOWER(TRIM(role)) = 'player' AND role <> 'player';
 
--- Ensure every legacy project with gm_user_id has a corresponding active gm membership row.
+-- Upgrade an existing non-GM or inactive membership for projects.gm_user_id when the project has no active GM.
+UPDATE project_members
+SET role = 'gm', active = 1
+WHERE EXISTS (
+  SELECT 1 FROM projects p
+  WHERE p.id = project_members.project_id
+    AND p.gm_user_id = project_members.user_id
+    AND TRIM(p.gm_user_id) <> ''
+    AND NOT EXISTS (
+      SELECT 1 FROM project_members gm_row
+      WHERE gm_row.project_id = p.id
+        AND gm_row.active = 1
+        AND LOWER(TRIM(gm_row.role)) = 'gm'
+    )
+);
+
+-- Ensure every legacy project with gm_user_id and no active GM has a corresponding active gm membership row.
 INSERT OR IGNORE INTO project_members (
   project_id, user_id, role, active, joined_at, id, character_id
 )
@@ -58,6 +74,12 @@ SELECT p.id, p.gm_user_id, 'gm', 1, p.created_at, 'gm-' || p.id, NULL
 FROM projects p
 WHERE p.gm_user_id IS NOT NULL
   AND TRIM(p.gm_user_id) <> ''
+  AND NOT EXISTS (
+    SELECT 1 FROM project_members gm_row
+    WHERE gm_row.project_id = p.id
+      AND gm_row.active = 1
+      AND LOWER(TRIM(gm_row.role)) = 'gm'
+  )
   AND NOT EXISTS (
     SELECT 1 FROM project_members pm
     WHERE pm.project_id = p.id AND pm.user_id = p.gm_user_id

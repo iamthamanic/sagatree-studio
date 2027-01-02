@@ -103,7 +103,7 @@ Die finalen Datenbank-Constraints der beteiligten Relationen sind pro RPC in inv
 
 ### src/infrastructure/session/session-service.ts:1
 
-AST-Auflösung: `host-transport-cut-20`; SHA-256 `674d30a083283997b85b3f5397276675403bceb5de34832009ee1d1355ffa40a`.
+AST-Auflösung: `host-transport-cut-20`; SHA-256 `7ac55be688ae9d2d556c435130e51c6a29981bc7c670ba3b0c9184484acf772b`.
 
 Der vollständige aufrufende Funktionskörper enthält Parameterumformung, RPC-Aufruf, Response-Prüfung, Fehlerumwandlung und gegebenenfalls Fallback:
 
@@ -119,10 +119,11 @@ import type {
   PlaySessionStatus,
 } from '../../domains/session/contracts/session.types';
 import {
-  assertPlaySessionStatusTransition,
   normalizePlaySessionStatus,
+  assertPlaySessionStatusTransition,
   normalizeSessionJoinCode,
 } from '../../domains/session/contracts/session-lifecycle';
+import { normalizeSagaRole } from '../../domains/saga/roles';
 import {
   mapInviteCreatePayload,
   mapInviteResolvePayload,
@@ -162,6 +163,8 @@ function mapHostPlaySessionToVm(row: HostPlaySessionDto): SessionVm {
     projectId: row.projectId,
     publicId: row.publicId ?? null,
     gmUserId: row.gmUserId ?? '',
+    ...(row.selfRole !== undefined ? { selfRole: normalizeSagaRole(row.selfRole) } : {}),
+    ...(typeof row.isProjectGm === 'boolean' ? { isProjectGm: row.isProjectGm } : {}),
     status: normalizePlaySessionStatus(row.status),
     createdAt,
     updatedAt: createdAt,
@@ -191,8 +194,15 @@ class SessionService {
 
   async joinSession(payload: JoinSessionDto): Promise<SessionVm> {
     assertHost();
-    const code = normalizeSessionJoinCode(payload.code);
-    const row = await joinHostSessionByCode(code, payload.character_id ?? null);
+    const inviteToken = normalizeInviteToken(payload.invite_token ?? null);
+    const code = payload.code.trim() ? normalizeSessionJoinCode(payload.code) : '';
+    const row = await joinHostSessionByCode(
+      code,
+      payload.character_id ?? null,
+      undefined,
+      undefined,
+      inviteToken,
+    );
     return mapHostPlaySessionToVm(row);
   }
 
@@ -221,18 +231,7 @@ class SessionService {
     await leaveHostPlaySession(sessionId);
   }
 
-  async deleteSession(sessionId: string): Promise<void> {
-    assertHost();
-    const id = sessionId.trim();
-    if (!id) {
-      throw new Error('Session-ID fehlt');
-    }
-    try {
-      await deleteHostPlaySession(id);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      if (/42501|forbidden|not[_-]?authorized/i.test(message)) {
-        throw new Error('Nur de
+  as
 ```
 
 ## Konkrete Abnahmekriterien
@@ -279,4 +278,4 @@ Die folgenden Hashes binden SQL-Kette, transitive Tabellen-/Trigger-/Policyquell
 | [archive/supabase-legacy/supabase/migrations/079_drop_sagadrive_aliases.sql](../../../archive/supabase-legacy/supabase/migrations/079_drop_sagadrive_aliases.sql) | `bb8d1160118231cb724d0e01fbe5b66ba20dde397b67e052e03d8a1a9f2e6dd0` |
 | [archive/supabase-legacy/supabase/migrations/089_gm_presence_character_type.sql](../../../archive/supabase-legacy/supabase/migrations/089_gm_presence_character_type.sql) | `f66c1286947dd3119ac4cfac01736a3948e1cb35648f61837e6a79fd9c519560` |
 | [archive/supabase-legacy/supabase/migrations/092_fix_projects_rls_recursion.sql](../../../archive/supabase-legacy/supabase/migrations/092_fix_projects_rls_recursion.sql) | `8e98ae8e52beb6ab57359338e7b30bdc2db322b7cdb44bdbf4059a41ab26e1bd` |
-| [src/infrastructure/session/session-service.ts](../../../src/infrastructure/session/session-service.ts) | `674d30a083283997b85b3f5397276675403bceb5de34832009ee1d1355ffa40a` |
+| [src/infrastructure/session/session-service.ts](../../../src/infrastructure/session/session-service.ts) | `7ac55be688ae9d2d556c435130e51c6a29981bc7c670ba3b0c9184484acf772b` |

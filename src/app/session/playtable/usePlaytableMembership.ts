@@ -10,6 +10,7 @@ import { useLocale } from '../../../lib/i18n';
 import { projectService } from '../../../infrastructure/project/project-service';
 import { sessionService } from '../../../infrastructure/session/session-service';
 import type { SessionRole } from '../../../domains/session/contracts/live-session-access';
+import { isSagaGmRole, normalizeSagaRole } from '../../../domains/saga/roles';
 import {
   resolvePlaytableShellAccess,
   type PlaytableShellAccessDecision,
@@ -54,12 +55,20 @@ function fetchMembershipDeduped(
     );
     const detail = await sessionService.getSessionById(session.id);
     const selfPlayer = detail.players.find((p) => p.userId === userId);
-    const isGm = detail.gmUserId === userId || project.gmUserId === userId;
+    const sagaRole = normalizeSagaRole(detail.selfRole);
+    const hasAuthoritativeRole =
+      detail.selfRole !== undefined || detail.isProjectGm !== undefined;
+    const isGm =
+      detail.isProjectGm === true ||
+      isSagaGmRole(sagaRole) ||
+      (!hasAuthoritativeRole && (detail.gmUserId === userId || project.gmUserId === userId));
 
     let role: SessionRole | null = null;
     if (isGm) {
       role = 'gamemaster';
-    } else if (selfPlayer) {
+    } else if (sagaRole === 'spectator') {
+      role = 'viewer';
+    } else if (selfPlayer || sagaRole === 'player') {
       role = 'player';
     }
 

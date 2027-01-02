@@ -192,6 +192,7 @@ export type SessionAccessPort = {
     actor: Actor,
     code: string,
     characterId?: string | null,
+    options?: { readonly inviteToken?: string | null },
   ) => LifecycleResult;
   readonly leavePlaySession: (actor: Actor, sessionId: string) => AccessLeaveResult;
   readonly createSessionInvite: (
@@ -357,10 +358,10 @@ export function createSessionPorts(deps: {
 
   const access: SessionAccessPort = accessStore
     ? {
-        joinSessionByCode(actor, code, characterId = null) {
+        joinSessionByCode(actor, code, characterId = null, options) {
           const ids = actorIds(actor);
           if (!ids[0]) return { ok: false, error: '42501' };
-          return accessStore.joinSessionByCode(ids, code, characterId ?? null);
+          return accessStore.joinSessionByCode(ids, code, characterId ?? null, options);
         },
         leavePlaySession(actor, sessionId) {
           const ids = actorIds(actor);

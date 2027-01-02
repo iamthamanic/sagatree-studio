@@ -9,10 +9,11 @@ import type {
   PlaySessionStatus,
 } from '../../domains/session/contracts/session.types';
 import {
-  assertPlaySessionStatusTransition,
   normalizePlaySessionStatus,
+  assertPlaySessionStatusTransition,
   normalizeSessionJoinCode,
 } from '../../domains/session/contracts/session-lifecycle';
+import { normalizeSagaRole } from '../../domains/saga/roles';
 import {
   mapInviteCreatePayload,
   mapInviteResolvePayload,
@@ -52,6 +53,8 @@ function mapHostPlaySessionToVm(row: HostPlaySessionDto): SessionVm {
     projectId: row.projectId,
     publicId: row.publicId ?? null,
     gmUserId: row.gmUserId ?? '',
+    ...(row.selfRole !== undefined ? { selfRole: normalizeSagaRole(row.selfRole) } : {}),
+    ...(typeof row.isProjectGm === 'boolean' ? { isProjectGm: row.isProjectGm } : {}),
     status: normalizePlaySessionStatus(row.status),
     createdAt,
     updatedAt: createdAt,
@@ -81,8 +84,15 @@ class SessionService {
 
   async joinSession(payload: JoinSessionDto): Promise<SessionVm> {
     assertHost();
-    const code = normalizeSessionJoinCode(payload.code);
-    const row = await joinHostSessionByCode(code, payload.character_id ?? null);
+    const inviteToken = normalizeInviteToken(payload.invite_token ?? null);
+    const code = payload.code.trim() ? normalizeSessionJoinCode(payload.code) : '';
+    const row = await joinHostSessionByCode(
+      code,
+      payload.character_id ?? null,
+      undefined,
+      undefined,
+      inviteToken,
+    );
     return mapHostPlaySessionToVm(row);
   }
 

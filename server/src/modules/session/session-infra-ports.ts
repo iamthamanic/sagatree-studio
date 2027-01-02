@@ -317,6 +317,7 @@ export type SessionPortsForInfra = {
       actor: Actor,
       code: string,
       characterId?: string | null,
+      options?: { readonly inviteToken?: string | null },
     ) => NestedOk<Record<string, unknown>>;
     readonly leavePlaySession: (actor: Actor, sessionId: string) => NestedOk<unknown>;
     readonly resolveSessionInvite: (actor: Actor, token: string) => InviteResolveResult;
@@ -528,8 +529,14 @@ export function createSessionInfraPorts(
       actorOrId: Actor | string,
       code: string,
       characterId?: string | null,
+      options?: { readonly inviteToken?: string | null },
     ): SessionInfraResult<Record<string, unknown>> {
-      const r = session.access.joinSessionByCode(resolveActor(actorOrId), code, characterId ?? null);
+      const r = session.access.joinSessionByCode(
+        resolveActor(actorOrId),
+        code,
+        characterId ?? null,
+        options,
+      );
       return r.ok ? { ok: true, value: r.value } : { ok: false, error: r.error };
     },
     leavePlaySession(

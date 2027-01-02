@@ -108,6 +108,8 @@ export type HostPlaySessionDto = {
   readonly startedAt?: string | null;
   readonly endedAt?: string | null;
   readonly gmUserId?: string;
+  readonly selfRole?: import('../../domains/saga/roles').SagaRole | null;
+  readonly isProjectGm?: boolean;
   /** Session Look override; null/omit = inherit project default. */
   readonly lookProfileId?: string | null;
   readonly players?: readonly {
@@ -174,11 +176,16 @@ export async function joinHostSessionByCode(
   characterId: string | null | undefined,
   env: EnvLike = defaultEnv(),
   fetchImpl: typeof fetch = fetch,
+  inviteToken?: string | null,
 ): Promise<HostPlaySessionDto> {
+  const payload: Record<string, unknown> = { code, characterId: characterId ?? null };
+  if (typeof inviteToken === 'string' && inviteToken.trim().length > 0) {
+    payload.inviteToken = inviteToken.trim();
+  }
   const body = await hostMutateJson<{ session?: HostPlaySessionDto }>(
     '/api/v1/sessions/join',
     'POST',
-    { code, characterId: characterId ?? null },
+    payload,
     'Host-Session Beitritt fehlgeschlagen',
     env,
     fetchImpl,

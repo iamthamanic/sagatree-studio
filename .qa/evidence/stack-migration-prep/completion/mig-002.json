@@ -16,13 +16,13 @@
       "command": "rpc inventory 57",
       "result": "PASS",
       "evidenceFile": ".qa/intake/rpc-contracts/inventory.json",
-      "sha256": "a762e9591bf4fd18053f9013482dd0f2b784c2c566da9057c13f61bfd094499f"
+      "sha256": "28cadb6628de03809feffccbea2839c6c6c47fe157eb32d85b9a37d087e9336a"
     },
     {
       "command": "edge/infra inventory 25+13",
       "result": "PASS",
       "evidenceFile": ".qa/intake/edge-infra-contracts/inventory.json",
-      "sha256": "e3668169e2e8f513642dad2d82f7749617c8c134e4cc631980f2d98b0fafa973"
+      "sha256": "c0fe2cca5f65fd87e70eb7133e1a0530d98feaa21a80e8e68ecdf8c2b1268e30"
     }
   ],
   "testedCommit": "d77d1ca3877fff73405dc5adac6e12d692b557b4"
