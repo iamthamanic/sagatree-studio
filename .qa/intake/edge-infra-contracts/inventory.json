@@ -31093,6 +31093,10 @@
             "sha256": "75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130"
           },
           {
+            "path": "src/infrastructure/solavis-engine/bbb-building-compiler.ts",
+            "sha256": "d3914f3578713de9594a26e8283afaa62944b8caad8d000796558a11bc00b29b"
+          },
+          {
             "path": "src/infrastructure/solavis-engine/body-hide-mask.ts",
             "sha256": "10273f914efe67a5be72c4d30b6bd26c3cb342e0999731aea894c9f62dae408e"
           },
@@ -31154,7 +31158,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "8feca6f47a098e40cfbeb33891db9de3f0dc8a9d9124a8756aea4b23e2a97019"
+            "sha256": "dc8928627ae2a17373781beab2119835ed952d43da1da9326b604d640ea799b0"
           },
           {
             "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
@@ -31286,7 +31290,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "d316119c3d56fd69cd848e3643ccde13e44feae52ff2b278b8a489cf67ef3466",
+      "sourceContractSha256": "dacf4ad5fe1c00f745cc8c33240f59f2a33478d27a03188a9bf9cf26e7f49536",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -42263,6 +42267,10 @@
             "sha256": "75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130"
           },
           {
+            "path": "src/infrastructure/solavis-engine/bbb-building-compiler.ts",
+            "sha256": "d3914f3578713de9594a26e8283afaa62944b8caad8d000796558a11bc00b29b"
+          },
+          {
             "path": "src/infrastructure/solavis-engine/body-hide-mask.ts",
             "sha256": "10273f914efe67a5be72c4d30b6bd26c3cb342e0999731aea894c9f62dae408e"
           },
@@ -42324,7 +42332,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/index.ts",
-            "sha256": "8feca6f47a098e40cfbeb33891db9de3f0dc8a9d9124a8756aea4b23e2a97019"
+            "sha256": "dc8928627ae2a17373781beab2119835ed952d43da1da9326b604d640ea799b0"
           },
           {
             "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
@@ -42800,7 +42808,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "d21565eba03e0db980a2aefaa963004ea444d09027d42e1a50485ab4c426994d",
+      "sourceContractSha256": "2be235d1d970016840dd60205b6431a70e76ac46af26293a604c389e4d23b49c",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
