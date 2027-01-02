@@ -83,7 +83,7 @@ import {
   createMcpFacadeUseCases,
   type McpFacadeUseCases,
 } from '../application/mcp/index.ts';
-import { loadLinkedSoloActorIds } from '../auth/solo/index.ts';
+import { loadLinkedActorIdsForSync, loadLinkedSoloActorIds } from '../auth/solo/index.ts';
 import {
   createSessionRecapGenerateUseCases,
   createSqliteSessionRecapGenerateStore,
@@ -238,7 +238,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
               if (isSagaGmRole(c.previousRole) && !isSagaGmRole(c.role)) {
                 permissionsRef?.sagaGovernance?.syncMemberRoleDemotion(projectId, c.memberId);
               }
-              syncProjectMemberSessionWriteAccess(db!, projectId, c.userId, c.role === null ? 'revoke' : isSagaGmRole(c.role));
+              syncProjectMemberSessionWriteAccess(db!, projectId, loadLinkedActorIdsForSync(config.dataDir, c.userId), c.role === null ? 'revoke' : isSagaGmRole(c.role));
             }
           }
         : undefined,

@@ -179,7 +179,14 @@ function memberCanWrite(db: HostDatabase, sessionId: string, actorIds: readonly 
   if (actorIds.length === 0) return null;
   const ph = actorIds.map(() => '?').join(', ');
   const row = db.prepare(`SELECT can_write FROM session_members WHERE session_id = ? AND actor_user_id IN (${ph}) ORDER BY can_write DESC LIMIT 1`).get(sessionId, ...actorIds) as { can_write: number } | undefined;
-  return row ? row.can_write === 1 : null;
+  if (!row) return null;
+  if (row.can_write !== 1) return false;
+  const playSession = db.prepare('SELECT project_id FROM play_sessions WHERE session_id = ?').get(sessionId) as { project_id: string | null } | undefined;
+  if (playSession?.project_id) {
+    const roles = db.prepare(`SELECT role FROM project_members WHERE project_id = ? AND user_id IN (${ph}) AND active = 1`).all(playSession.project_id, ...actorIds) as Array<{ role: string }>;
+    if (roles.length > 0 && !roles.some((r) => r.role === 'gm' || r.role === 'co_gm')) return false;
+  }
+  return true;
 }
 
 function memberExists(db: HostDatabase, sessionId: string, actorIds: readonly string[]): boolean {

@@ -91,7 +91,7 @@
     },
     {
       "path": "src/domains/session/contracts/session-invite.ts",
-      "sha256": "84aa7f3bd91816f60e0fbf0c29d7988d1762ef87041e5a1ebeeae3da30341f6a"
+      "sha256": "a043eb5ae9188b7e7b35ac167275414b8c4194038a808a8a5b03286dc427763d"
     },
     {
       "path": "src/domains/session/contracts/session-lifecycle.ts",
@@ -292,31 +292,31 @@
       "name": "SessionInviteResolveOk",
       "path": "src/domains/session/contracts/session-invite.ts",
       "line": 19,
-      "endLine": 30,
-      "text": "export type SessionInviteResolveOk = {\n  readonly ok: true;\n  readonly sagaPublicId: string;\n  readonly sessionPublicId: string;\n  readonly projectId: string;\n  readonly sessionId: string;\n  readonly sessionStatus: string;\n  readonly invitedRole?: 'player' | 'spectator';\n  readonly alreadyMember: boolean;\n  readonly isProjectGm: boolean;\n  readonly characterPublicId: string | null;\n};"
+      "endLine": 31,
+      "text": "export type SessionInviteResolveOk = {\n  readonly ok: true;\n  readonly sagaPublicId: string;\n  readonly sessionPublicId: string;\n  readonly projectId: string;\n  readonly sessionId: string;\n  readonly sessionStatus: string;\n  readonly invitedRole?: 'player' | 'spectator';\n  readonly selfRole?: 'gm' | 'co_gm' | 'player' | 'spectator' | null;\n  readonly alreadyMember: boolean;\n  readonly isProjectGm: boolean;\n  readonly characterPublicId: string | null;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SessionInviteResolveFail",
       "path": "src/domains/session/contracts/session-invite.ts",
-      "line": 32,
-      "endLine": 35,
+      "line": 33,
+      "endLine": 36,
       "text": "export type SessionInviteResolveFail = {\n  readonly ok: false;\n  readonly errorCode: SessionInviteErrorCode;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SessionInviteResolveResult",
       "path": "src/domains/session/contracts/session-invite.ts",
-      "line": 37,
-      "endLine": 37,
+      "line": 38,
+      "endLine": 38,
       "text": "export type SessionInviteResolveResult = SessionInviteResolveOk | SessionInviteResolveFail;"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SessionInviteCreateResult",
       "path": "src/domains/session/contracts/session-invite.ts",
-      "line": 39,
-      "endLine": 44,
+      "line": 40,
+      "endLine": 45,
       "text": "export type SessionInviteCreateResult = {\n  readonly id: string;\n  readonly token: string;\n  readonly sessionId: string;\n  readonly expiresAt: string;\n};"
     },
     {

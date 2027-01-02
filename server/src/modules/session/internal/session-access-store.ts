@@ -30,6 +30,7 @@ import {
   normalizeSagaRole,
   parseSagaInviteRole,
   type SagaInviteRole,
+  type SagaRole,
 } from '../../permissions/saga-roles.ts';
 
 export type AccessError = { readonly ok: false; readonly error: string };
@@ -53,6 +54,7 @@ export type InviteResolveOk = {
   readonly ruleset_key: string;
   readonly ruleset_display_name: string;
   readonly invited_role: SagaInviteRole;
+  readonly self_role: SagaRole | null;
   readonly already_member: boolean;
   readonly is_project_gm: boolean;
   readonly character_public_id: string | null;
@@ -764,7 +766,7 @@ export class SessionAccessStore {
           ok: true, saga_public_id: sagaPublicId, session_public_id: session.publicId.toUpperCase(),
           project_id: session.projectId, session_id: session.sessionId, session_status: session.status,
           ruleset_key: session.rulesetKey, ruleset_display_name: session.rulesetDisplayName,
-          invited_role: invitedRole, already_member: alreadyMember, is_project_gm: isGm,
+          invited_role: invitedRole, self_role: selfMemberRole, already_member: alreadyMember, is_project_gm: isGm,
           character_public_id: characterPublicId,
         };
       });

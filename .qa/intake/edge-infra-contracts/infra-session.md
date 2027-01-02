@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-session.json](source-contracts/infra-session.json) (SHA-256 `586aab401893afd0b8e4bf03c576aef7d1cf0fb2e816fe784b77090e2824b8a0`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-session.json](source-contracts/infra-session.json) (SHA-256 `85d4bfeefda28917b31c88f912ff890ae4aa81f87f829f3e9b95ab25b4b3533a`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -1561,7 +1561,7 @@ async function openRuntimeStream(
 | `src/domains/resource-id/session-routing.ts` | `b36b3a720eedba1fde950205a6a73d876ffb84f00a3d26ec18736747948bc045` |
 | `src/domains/saga/roles.ts` | `e544fa7b1576b974374cd8d1e339aee9ee89f2730f426eb7f46e457f01774a23` |
 | `src/domains/session/contracts/live-session-access.ts` | `780ecd5fe9f8c3aeb4dc754f0fed83c4b9b72ad4721af8a73cfbad356fd63a91` |
-| `src/domains/session/contracts/session-invite.ts` | `84aa7f3bd91816f60e0fbf0c29d7988d1762ef87041e5a1ebeeae3da30341f6a` |
+| `src/domains/session/contracts/session-invite.ts` | `a043eb5ae9188b7e7b35ac167275414b8c4194038a808a8a5b03286dc427763d` |
 | `src/domains/session/contracts/session-lifecycle.ts` | `c70eb365aa31906dc8cd8f7a3cc2c5ed1141b5bab8489a1d56ced8a41c1ce5be` |
 | `src/domains/session/contracts/session-prepare-recap.ts` | `14a939d627bc1b7393a8e32c1a9bf9f2b74aab0058416bd6e73a9a59cbcc7c7f` |
 | `src/domains/session/contracts/session-runtime.ts` | `c928a253185cf9aa6fac10b380807033d86c0df4120fdc80b223800c626b84e2` |

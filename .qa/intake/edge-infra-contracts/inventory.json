@@ -39632,7 +39632,7 @@
           },
           {
             "path": "src/domains/session/contracts/session-invite.ts",
-            "sha256": "84aa7f3bd91816f60e0fbf0c29d7988d1762ef87041e5a1ebeeae3da30341f6a"
+            "sha256": "a043eb5ae9188b7e7b35ac167275414b8c4194038a808a8a5b03286dc427763d"
           },
           {
             "path": "src/domains/session/contracts/session-lifecycle.ts",
@@ -39776,7 +39776,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-session.json",
-      "sourceContractSha256": "586aab401893afd0b8e4bf03c576aef7d1cf0fb2e816fe784b77090e2824b8a0",
+      "sourceContractSha256": "85d4bfeefda28917b31c88f912ff890ae4aa81f87f829f3e9b95ab25b4b3533a",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

@@ -47,6 +47,12 @@ const lobbyMod = await import(
 const dupMod = await import(
   pathToFileURL(join(root, 'server/src/application/saga-provision/duplicate_saga_playthrough/index.ts')).href
 );
+const inviteDomainMod = await import(
+  pathToFileURL(join(root, 'src/domains/session/contracts/session-invite.ts')).href
+);
+const accountLinkMod = await import(
+  pathToFileURL(join(root, 'server/src/auth/solo/account-link.ts')).href
+);
 
 // --- 1. Canonical SagaRole & legacy normalizer ---
 assert(
@@ -854,6 +860,79 @@ try {
     .prepare('SELECT 1 AS ok FROM session_members WHERE session_id = ? AND actor_user_id = ?')
     .get(sessAId, CO_GM_A.actorId);
   assert(!departedSm, 'departing co_gm loses session_members row immediately');
+
+  // Codex round-7 regression (P2): already-joined spectator opening a default player invite routes to viewer-live
+  assert(
+    session.access.joinSessionByCode({ kind: 'solo-local', actorId: 'prod-watcher' }, '', null, {
+      inviteToken: prodSpecInv.value.token,
+    }).ok,
+    're-join prod-watcher as spectator for player-invite rejoin check',
+  );
+  const playerInvForSpec = session.access.createSessionInvite(PLAYER_A, sessAId, { role: 'player' });
+  assert(playerInvForSpec.ok, `active GM creates default player invite: ${playerInvForSpec.ok ? '' : playerInvForSpec.error}`);
+  const specResolvePlayerInv = session.access.resolveSessionInvite(
+    { kind: 'solo-local', actorId: 'prod-watcher' },
+    playerInvForSpec.value.token,
+  );
+  assert(
+    specResolvePlayerInv.ok &&
+      specResolvePlayerInv.already_member === true &&
+      specResolvePlayerInv.self_role === 'spectator' &&
+      specResolvePlayerInv.invited_role === 'player',
+    `spectator resolving player invite reports self_role=spectator, got ${JSON.stringify(specResolvePlayerInv)}`,
+  );
+  const mappedSpecResolve = inviteDomainMod.mapInviteResolvePayload(specResolvePlayerInv);
+  assert(mappedSpecResolve.ok, 'mapInviteResolvePayload ok');
+  const specRejoinNav = inviteDomainMod.decideInvitePostResolveNavigation(mappedSpecResolve);
+  assert(
+    specRejoinNav.kind === 'live' && specRejoinNav.liveView === 'viewer',
+    `existing spectator opening player invite routes to viewer-live, got ${JSON.stringify(specRejoinNav)}`,
+  );
+
+  // Codex round-7 regression (P1): linked solo+remote writer sync + runtime defense-in-depth
+  db.exec(`
+    INSERT OR REPLACE INTO session_members (session_id, actor_user_id, can_write) VALUES
+      ('${sessAId}', 'linked-solo-gm', 1),
+      ('${sessAId}', 'linked-remote-gm', 1);
+  `);
+  const linkDir = join(work, 'link-sync');
+  mkdirSync(linkDir);
+  const linkRes = accountLinkMod.linkSoloAccount({
+    dataDir: linkDir,
+    expectedHostSoloActorId: 'solo-11111111-1111-1111-1111-111111111111',
+    claimedSoloActorId: 'solo-11111111-1111-1111-1111-111111111111',
+    remoteAccountId: 'linked-remote-gm',
+    confirm: true,
+  });
+  assert(linkRes.ok, `linkSoloAccount ok: ${JSON.stringify(linkRes)}`);
+  const syncClosure = accountLinkMod.loadLinkedActorIdsForSync(
+    linkDir,
+    'solo-11111111-1111-1111-1111-111111111111',
+  );
+  assert(syncClosure.includes('linked-remote-gm'), 'loadLinkedActorIdsForSync returns linked remote id');
+  const revClosure = accountLinkMod.loadLinkedActorIdsForSync(linkDir, 'linked-remote-gm');
+  assert(
+    revClosure.includes('solo-11111111-1111-1111-1111-111111111111'),
+    'loadLinkedActorIdsForSync returns linked solo id',
+  );
+  sessionMod.syncProjectMemberSessionWriteAccess(db, projA, ['linked-solo-gm', 'linked-remote-gm'], false);
+  const remoteCw = db
+    .prepare('SELECT can_write FROM session_members WHERE session_id = ? AND actor_user_id = ?')
+    .get(sessAId, 'linked-remote-gm')?.can_write;
+  assert(remoteCw === 0, 'syncProjectMemberSessionWriteAccess clears linked remote can_write');
+  // Defense-in-depth: even if stale remote row has can_write=1, demoted solo player in project_members is denied write
+  db.prepare('UPDATE session_members SET can_write = 1 WHERE session_id = ? AND actor_user_id = ?').run(sessAId, 'linked-remote-gm');
+  db.prepare(`INSERT OR REPLACE INTO project_members (project_id, user_id, role, active, joined_at, id, character_id) VALUES (?, 'linked-solo-gm', 'player', 1, '2026-10-01T00:00:00.000Z', 'm-linked-solo-demoted', NULL)`).run(projA);
+  const runtimeMod = await import(pathToFileURL(join(root, 'server/src/modules/session/internal/session-runtime-store.ts')).href);
+  const rtStore = runtimeMod.createSessionRuntimeStore(db);
+  const resolvedLinked = rtStore.resolveMembership('linked-remote-gm', sessAId, ['linked-remote-gm', 'linked-solo-gm']);
+  assert(
+    resolvedLinked.ok && resolvedLinked.canWrite === false,
+    `demoted linked solo GM denied canWrite even with stale remote row: ${JSON.stringify(resolvedLinked)}`,
+  );
+
+  // Clean up prod-watcher before leaving
+  session.access.leavePlaySession({ kind: 'solo-local', actorId: 'prod-watcher' }, sessAId);
 
   db.close();
   console.log('PASS: grp-01 saga roles & Host ≠ GM matrix');
