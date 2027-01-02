@@ -312,6 +312,39 @@ function verifyBlueprintsAndCompiler() {
   assert.ok(stress.stats.compileTimeMs < 30, `500-piece compile ${stress.stats.compileTimeMs}ms >= 30ms`);
   stress.dispose();
 
+  // Multi-material preservation check (grouped mesh with material array)
+  const multiGeo = new THREE.BoxGeometry(1, 1, 1);
+  const matA = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+  const matB = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
+  const multiHolder = new THREE.Group();
+  multiHolder.add(new THREE.Mesh(multiGeo, [matA, matB]));
+  const multiAsset = extractSolavisBbbPieceAsset('multi-mat-piece', multiHolder);
+  assert.ok(Array.isArray(multiAsset.submeshes[0].material), 'material array must be preserved');
+  assert.equal(multiAsset.submeshes[0].material.length, 2);
+  const multiCompiled = compileSolavisBbbBuilding({
+    blueprint: {
+      schemaVersion: 'BuildingBlueprintV1',
+      id: 'multi-mat-building',
+      styleKitId: BBB_EURO_PILOT_KIT_ID,
+      stories: [
+        {
+          level: 0,
+          heightM: 3,
+          pieces: [{ instanceId: 'mm-1', pieceId: 'multi-mat-piece', position: [0, 0, 0], rotationYDeg: 0 }],
+        },
+      ],
+    },
+    pieceLibrary: new Map([['multi-mat-piece', multiAsset]]),
+  });
+  const compiledMat = multiCompiled.instancedMeshes[0].material;
+  assert.ok(Array.isArray(compiledMat) && compiledMat.length === 2, 'compiled InstancedMesh must keep all materials');
+  assert.equal(compiledMat[0], matA);
+  assert.equal(compiledMat[1], matB);
+  multiCompiled.dispose();
+  multiGeo.dispose();
+  matA.dispose();
+  matB.dispose();
+
   // Fail-closed negative cases
   assert.throws(() =>
     compileSolavisBbbBuilding({

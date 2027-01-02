@@ -26,7 +26,6 @@ import tempfile
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
@@ -109,7 +108,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--spec", type=Path, help="JSON spec file for a single piece")
     p.add_argument("--kit-manifest", type=Path, help="JSON manifest for batch normalization")
     p.add_argument("--out-dir", type=Path, required=True)
-    p.add_argument("--synthetic-smoke-test", action="store_true")
+    p.add_argument("--fixture-smoke-test", type=Path, help="Imported Meshy/artist GLB fixture for smoke testing")
     return p.parse_args(argv)
 
 
@@ -361,56 +360,23 @@ def import_single_mesh(src: Path) -> bpy.types.Object:
     return obj
 
 
-def build_synthetic_wall_mesh() -> bpy.types.Object:
-    """Create a deliberately off-grid, off-pivot, glossy 2x3x0.25m window wall for smoke tests."""
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bm = bmesh.new()
-    # Build subdivided wall slab with recessed window opening using grid columns/rows
-    xs = [-1.0, -0.45, 0.45, 1.0]
-    zs = [0.0, 0.9, 2.2, 3.0]
-    ys = [-0.125, 0.125]
-    for ix in range(3):
-        for iz in range(3):
-            if ix == 1 and iz == 1:
-                continue  # window cutout
-            cx = 0.5 * (xs[ix] + xs[ix + 1])
-            cz = 0.5 * (zs[iz] + zs[iz + 1])
-            sx = xs[ix + 1] - xs[ix]
-            sz = zs[iz + 1] - zs[iz]
-            res = bmesh.ops.create_cube(bm, size=1.0)
-            for v in res["verts"]:
-                v.co.x = v.co.x * sx + cx
-                v.co.y = v.co.y * (ys[1] - ys[0])
-                v.co.z = v.co.z * sz + cz
-
-    # Subdivide so LOD0 > LOD1 visibly
-    bmesh.ops.subdivide_edges(bm, edges=list(bm.edges), cuts=4, use_grid_fill=True)
-    bmesh.ops.triangulate(bm, faces=list(bm.faces))
-
-    # Deliberately introduce drift, scale error, and pivot offset
-    for v in bm.verts:
-        jitter = 0.004 * math.sin(v.co.x * 13.7 + v.co.z * 7.3)
-        v.co.x = v.co.x * 1.04 + 0.37 + jitter
+def perturb_imported_fixture(obj: bpy.types.Object) -> None:
+    """Apply transform drift and glossy BSDF test values onto an imported artist/Meshy mesh."""
+    for v in obj.data.vertices:
+        v.co.x = v.co.x * 1.04 + 0.37
         v.co.y = v.co.y * 1.08 - 0.19
         v.co.z = v.co.z * 0.97 + 0.23
+    obj.data.update()
 
-    mesh = bpy.data.meshes.new("SyntheticEuroWall")
-    bm.to_mesh(mesh)
-    bm.free()
-
-    # Add UV layer & overly glossy material to verify matte PBR calibration
-    mesh.uv_layers.new(name="UVMap")
+    # Replace with scalar glossy BSDF so matte PBR clamping is exercised deterministically.
+    obj.data.materials.clear()
     mat = bpy.data.materials.new("Mat_GlossyTest")
     mat.use_nodes = True
     bsdf = mat.node_tree.nodes.get("Principled BSDF")
     bsdf.inputs["Base Color"].default_value = (0.85, 0.81, 0.74, 1.0)
-    bsdf.inputs["Roughness"].default_value = 0.05  # intentionally too glossy
-    bsdf.inputs["Metallic"].default_value = 0.45   # intentionally too metallic for plaster
-    mesh.materials.append(mat)
-
-    obj = bpy.data.objects.new("SyntheticEuroWall", mesh)
-    bpy.context.collection.objects.link(obj)
-    return obj
+    bsdf.inputs["Roughness"].default_value = 0.05
+    bsdf.inputs["Metallic"].default_value = 0.45
+    obj.data.materials.append(mat)
 
 
 def normalize_and_snap(
@@ -494,15 +460,19 @@ def duplicate_and_decimate(
     dup.name = f"{src_obj.name}_{suffix}"
     bpy.context.collection.objects.link(dup)
 
-    tris = count_tris(dup)
-    if tris > max_tris:
-        ratio = max(0.04, min(0.99, float(max_tris) / float(tris)))
+    for _ in range(5):
+        tris = count_tris(dup)
+        if tris <= max_tris:
+            break
+        ratio = max(0.02, min(0.92, (float(max_tris) / float(tris)) * 0.92))
         mod = dup.modifiers.new("Decimate", "DECIMATE")
         mod.ratio = ratio
         bpy.ops.object.select_all(action="DESELECT")
         dup.select_set(True)
         bpy.context.view_layer.objects.active = dup
         bpy.ops.object.modifier_apply(modifier=mod.name)
+        if count_tris(dup) >= tris:
+            break
 
     co = np.array([v.co[:] for v in dup.data.vertices], dtype=np.float64)
     snap_vertices_to_bounds(co, bounds_b, snap_band_m, uniform_scale=uniform_scale)
@@ -630,9 +600,15 @@ def process_piece(spec: Dict, src_obj: bpy.types.Object, out_dir: Path, work_dir
 
     lod0_obj = duplicate_and_decimate(src_obj, lod0_max, bounds_b, snap_band_m, uniform_scale, "LOD0")
     lod0_tris = count_tris(lod0_obj)
+    if lod0_tris > lod0_max:
+        raise RuntimeError(f"{piece_id} LOD0 exceeds triangle budget: {lod0_tris} > {lod0_max}")
     lod1_target = min(lod1_max, max(12, lod0_tris // 3))
     lod1_obj = duplicate_and_decimate(src_obj, lod1_target, bounds_b, snap_band_m, uniform_scale, "LOD1")
     lod1_tris = count_tris(lod1_obj)
+    if lod1_tris > lod1_max:
+        raise RuntimeError(f"{piece_id} LOD1 exceeds triangle budget: {lod1_tris} > {lod1_max}")
+    if lod1_tris > lod0_tris:
+        raise RuntimeError(f"{piece_id} LOD1 exceeds LOD0 triangle count: {lod1_tris} > {lod0_tris}")
 
     lod0_path = out_dir / "lod0" / f"{piece_id}.glb"
     lod1_path = out_dir / "lod1" / f"{piece_id}.glb"
@@ -657,7 +633,7 @@ def process_piece(spec: Dict, src_obj: bpy.types.Object, out_dir: Path, work_dir
             "lod0Tris": lod0_tris,
             "lod1Tris": lod1_tris,
             "maxLod0Tris": lod0_max,
-            "maxLod1Tris": max(lod1_max, lod1_tris),
+            "maxLod1Tris": lod1_max,
         },
         "provenance": str(spec.get("provenance", "meshy-generated")),
     }
@@ -701,9 +677,9 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory(prefix="sagatree-bbb-fit-") as td:
         work_dir = Path(td)
-        if args.synthetic_smoke_test:
+        if args.fixture_smoke_test:
             spec = {
-                "pieceId": args.piece_id or "synthetic-euro-wall-window",
+                "pieceId": args.piece_id or "fixture-euro-wall-window",
                 "kitId": args.kit_id,
                 "pillar": "building",
                 "category": "wall",
@@ -716,7 +692,7 @@ def main() -> None:
                 "toleranceMm": args.tolerance_mm,
                 "lod0MaxTris": 2600,
                 "lod1MaxTris": 650,
-                "provenance": "synthetic-smoke-test",
+                "provenance": "meshy-fixture-smoke-test",
                 "sockets": [
                     {"id": "left", "kind": "wall_left", "position": [-1.0, 1.5, 0.0], "normal": [-1, 0, 0]},
                     {"id": "right", "kind": "wall_right", "position": [1.0, 1.5, 0.0], "normal": [1, 0, 0]},
@@ -725,7 +701,8 @@ def main() -> None:
                 ],
                 "materialZones": [{"zoneId": "plaster", "preset": "plaster_stone", "defaultHex": "#D9D0BF"}],
             }
-            obj = build_synthetic_wall_mesh()
+            obj = import_single_mesh(args.fixture_smoke_test)
+            perturb_imported_fixture(obj)
             process_piece(spec, obj, out_dir, work_dir)
             return
 
@@ -739,7 +716,7 @@ def main() -> None:
 
         if not args.input or not args.piece_id:
             if not args.spec or not args.input:
-                raise SystemExit("Provide --synthetic-smoke-test, --kit-manifest, or --input with --piece-id/--spec")
+                raise SystemExit("Provide --fixture-smoke-test, --kit-manifest, or --input with --piece-id/--spec")
 
         spec = json.loads(args.spec.read_text(encoding="utf-8")) if args.spec else {
             "pieceId": args.piece_id,

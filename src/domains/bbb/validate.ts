@@ -177,7 +177,9 @@ export function validateBuildingBlueprintV1(input: unknown): BbbValidationResult
       } else {
         levels.add(story.level);
       }
-      if (Array.isArray(story.rooms)) {
+      if (!Array.isArray(story.rooms)) {
+        push(issues, `${sp}.rooms`, 'INVALID_ARRAY', 'story rooms must be an array');
+      } else {
         story.rooms.forEach((room, rIdx) => {
           const rp = `${sp}.rooms[${rIdx}]`;
           if (!isRecord(room)) return;
@@ -204,14 +206,22 @@ export function validateBuildingBlueprintV1(input: unknown): BbbValidationResult
           }
         });
       }
-      if (Array.isArray(story.pieces)) {
+      if (!Array.isArray(story.pieces)) {
+        push(issues, `${sp}.pieces`, 'INVALID_ARRAY', 'story pieces must be an array');
+      } else {
         collectPlacedPieces(story.pieces, `${sp}.pieces`, allInstanceIds, pendingBindings, issues);
       }
     });
   }
 
-  if (isRecord(input.roof) && Array.isArray(input.roof.pieces)) {
-    collectPlacedPieces(input.roof.pieces, 'roof.pieces', allInstanceIds, pendingBindings, issues);
+  if (input.roof !== undefined) {
+    if (!isRecord(input.roof)) {
+      push(issues, 'roof', 'NOT_OBJECT', 'roof must be an object');
+    } else if (!Array.isArray(input.roof.pieces)) {
+      push(issues, 'roof.pieces', 'INVALID_ARRAY', 'roof pieces must be an array');
+    } else {
+      collectPlacedPieces(input.roof.pieces, 'roof.pieces', allInstanceIds, pendingBindings, issues);
+    }
   }
 
   for (const b of pendingBindings) {

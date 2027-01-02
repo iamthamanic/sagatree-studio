@@ -86,7 +86,7 @@ export const BBB_EURO_PILOT_PIECES: readonly BbbKitPieceSpecV1[] = [
     uniformScale: false,
     materialPreset: 'plaster_stone',
     lod0MaxTris: 2400,
-    lod1MaxTris: 958,
+    lod1MaxTris: 600,
     sockets: wallSockets(1.0),
     materialZones: [{ zoneId: 'ashlar', preset: 'plaster_stone', defaultHex: '#9A968F' }],
     meshyPromptSummary: 'Normalized 2x1x0.3m limestone ashlar plinth base.',
@@ -103,7 +103,7 @@ export const BBB_EURO_PILOT_PIECES: readonly BbbKitPieceSpecV1[] = [
     uniformScale: false,
     materialPreset: 'civic_mixed',
     lod0MaxTris: 2400,
-    lod1MaxTris: 802,
+    lod1MaxTris: 600,
     sockets: wallSockets(3.0),
     materialZones: [
       { zoneId: 'plaster', preset: 'plaster_stone', defaultHex: '#E3DAC8' },
@@ -123,7 +123,7 @@ export const BBB_EURO_PILOT_PIECES: readonly BbbKitPieceSpecV1[] = [
     uniformScale: false,
     materialPreset: 'civic_mixed',
     lod0MaxTris: 3200,
-    lod1MaxTris: 1088,
+    lod1MaxTris: 800,
     sockets: [
       ...wallSockets(3.0),
       { id: 'window', kind: 'opening_frame', position: [0.0, 1.55, 0.0], normal: [0, 0, 1] },
@@ -146,7 +146,7 @@ export const BBB_EURO_PILOT_PIECES: readonly BbbKitPieceSpecV1[] = [
     uniformScale: false,
     materialPreset: 'civic_mixed',
     lod0MaxTris: 3400,
-    lod1MaxTris: 1058,
+    lod1MaxTris: 850,
     sockets: [
       ...wallSockets(3.0),
       { id: 'door', kind: 'opening_frame', position: [0.0, 1.15, 0.0], normal: [0, 0, 1] },
@@ -169,7 +169,7 @@ export const BBB_EURO_PILOT_PIECES: readonly BbbKitPieceSpecV1[] = [
     uniformScale: false,
     materialPreset: 'civic_mixed',
     lod0MaxTris: 1800,
-    lod1MaxTris: 805,
+    lod1MaxTris: 450,
     sockets: [
       { id: 'edge_a', kind: 'corner_outer', position: [0.0, 1.5, -0.15], normal: [0, 0, -1] },
       { id: 'edge_b', kind: 'corner_outer', position: [0.15, 1.5, 0.0], normal: [1, 0, 0] },
@@ -194,7 +194,7 @@ export const BBB_EURO_PILOT_PIECES: readonly BbbKitPieceSpecV1[] = [
     uniformScale: false,
     materialPreset: 'brick_masonry',
     lod0MaxTris: 2800,
-    lod1MaxTris: 1241,
+    lod1MaxTris: 700,
     sockets: [
       { id: 'eave', kind: 'roof_eave', position: [0.0, 0.0, 1.0], normal: [0, -1, 0] },
       { id: 'ridge', kind: 'roof_ridge', position: [0.0, 2.0, -1.0], normal: [0, 1, 0] },
@@ -216,7 +216,7 @@ export const BBB_EURO_PILOT_PIECES: readonly BbbKitPieceSpecV1[] = [
     uniformScale: false,
     materialPreset: 'civic_mixed',
     lod0MaxTris: 3200,
-    lod1MaxTris: 1085,
+    lod1MaxTris: 800,
     sockets: [
       { id: 'bottom', kind: 'wall_bottom', position: [0.0, 0.0, 0.0], normal: [0, -1, 0] },
       { id: 'ridge', kind: 'roof_ridge', position: [0.0, 2.0, -0.125], normal: [0, 1, 0] },
@@ -239,7 +239,7 @@ export const BBB_EURO_PILOT_PIECES: readonly BbbKitPieceSpecV1[] = [
     uniformScale: false,
     materialPreset: 'timber_wood',
     lod0MaxTris: 3400,
-    lod1MaxTris: 1444,
+    lod1MaxTris: 850,
     sockets: [
       { id: 'bottom_step', kind: 'stair_connect', position: [0.0, 0.0, 1.5], normal: [0, 0, 1] },
       { id: 'top_landing', kind: 'stair_connect', position: [0.0, 3.0, -1.5], normal: [0, 0, -1] },

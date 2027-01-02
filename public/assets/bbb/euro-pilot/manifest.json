@@ -5,7 +5,7 @@
   "license": "Meshy-Generated-Commercial",
   "pieceCount": 8,
   "totalGlbFiles": 16,
-  "totalBytes": 7826716,
+  "totalBytes": 7647304,
   "pieces": [
     {
       "pieceId": "euro-corner-pillar-03x3",
@@ -25,10 +25,10 @@
       "measuredMaxErrorMm": 0,
       "lod0Path": "/assets/bbb/euro-pilot/lod0/euro-corner-pillar-03x3.glb",
       "lod1Path": "/assets/bbb/euro-pilot/lod1/euro-corner-pillar-03x3.glb",
-      "lod0Bytes": 491124,
-      "lod1Bytes": 462560,
-      "lod0Tris": 1799,
-      "lod1Tris": 805,
+      "lod0Bytes": 487136,
+      "lod1Bytes": 447952,
+      "lod0Tris": 1656,
+      "lod1Tris": 414,
       "sockets": [
         {
           "id": "edge_a",
@@ -130,10 +130,10 @@
       "measuredMaxErrorMm": 0,
       "lod0Path": "/assets/bbb/euro-pilot/lod0/euro-gable-timber-4x2.glb",
       "lod1Path": "/assets/bbb/euro-pilot/lod1/euro-gable-timber-4x2.glb",
-      "lod0Bytes": 445440,
-      "lod1Bytes": 377060,
-      "lod0Tris": 3200,
-      "lod1Tris": 1085,
+      "lod0Bytes": 437476,
+      "lod1Bytes": 363784,
+      "lod0Tris": 2944,
+      "lod1Tris": 736,
       "sockets": [
         {
           "id": "bottom",
@@ -207,10 +207,10 @@
       "measuredMaxErrorMm": 0,
       "lod0Path": "/assets/bbb/euro-pilot/lod0/euro-plinth-2x1.glb",
       "lod1Path": "/assets/bbb/euro-pilot/lod1/euro-plinth-2x1.glb",
-      "lod0Bytes": 512704,
-      "lod1Bytes": 472956,
-      "lod0Tris": 2400,
-      "lod1Tris": 958,
+      "lod0Bytes": 508608,
+      "lod1Bytes": 459572,
+      "lod0Tris": 2208,
+      "lod1Tris": 552,
       "sockets": [
         {
           "id": "left",
@@ -307,10 +307,10 @@
       "measuredMaxErrorMm": 0,
       "lod0Path": "/assets/bbb/euro-pilot/lod0/euro-roof-slope-2x2.glb",
       "lod1Path": "/assets/bbb/euro-pilot/lod1/euro-roof-slope-2x2.glb",
-      "lod0Bytes": 623076,
-      "lod1Bytes": 568848,
-      "lod0Tris": 2800,
-      "lod1Tris": 1241,
+      "lod0Bytes": 615812,
+      "lod1Bytes": 545636,
+      "lod0Tris": 2576,
+      "lod1Tris": 644,
       "sockets": [
         {
           "id": "eave",
@@ -407,10 +407,10 @@
       "measuredMaxErrorMm": 0,
       "lod0Path": "/assets/bbb/euro-pilot/lod0/euro-staircase-wood-2x3.glb",
       "lod1Path": "/assets/bbb/euro-pilot/lod1/euro-staircase-wood-2x3.glb",
-      "lod0Bytes": 582924,
-      "lod1Bytes": 522020,
-      "lod0Tris": 3399,
-      "lod1Tris": 1444,
+      "lod0Bytes": 574152,
+      "lod1Bytes": 497004,
+      "lod0Tris": 3128,
+      "lod1Tris": 782,
       "sockets": [
         {
           "id": "bottom_step",
@@ -479,10 +479,10 @@
       "measuredMaxErrorMm": 0,
       "lod0Path": "/assets/bbb/euro-pilot/lod0/euro-wall-timber-door-2x3.glb",
       "lod1Path": "/assets/bbb/euro-pilot/lod1/euro-wall-timber-door-2x3.glb",
-      "lod0Bytes": 497440,
-      "lod1Bytes": 423364,
-      "lod0Tris": 3400,
-      "lod1Tris": 1058,
+      "lod0Bytes": 489928,
+      "lod1Bytes": 412296,
+      "lod0Tris": 3128,
+      "lod1Tris": 782,
       "sockets": [
         {
           "id": "left",
@@ -598,10 +598,10 @@
       "measuredMaxErrorMm": 0,
       "lod0Path": "/assets/bbb/euro-pilot/lod0/euro-wall-timber-solid-2x3.glb",
       "lod1Path": "/assets/bbb/euro-pilot/lod1/euro-wall-timber-solid-2x3.glb",
-      "lod0Bytes": 562828,
-      "lod1Bytes": 507820,
-      "lod0Tris": 2400,
-      "lod1Tris": 802,
+      "lod0Bytes": 556548,
+      "lod1Bytes": 497368,
+      "lod0Tris": 2208,
+      "lod1Tris": 552,
       "sockets": [
         {
           "id": "left",
@@ -703,10 +703,10 @@
       "measuredMaxErrorMm": 0,
       "lod0Path": "/assets/bbb/euro-pilot/lod0/euro-wall-timber-window-2x3.glb",
       "lod1Path": "/assets/bbb/euro-pilot/lod1/euro-wall-timber-window-2x3.glb",
-      "lod0Bytes": 423708,
-      "lod1Bytes": 352844,
-      "lod0Tris": 3200,
-      "lod1Tris": 1088,
+      "lod0Bytes": 415360,
+      "lod1Bytes": 338672,
+      "lod0Tris": 2944,
+      "lod1Tris": 735,
       "sockets": [
         {
           "id": "left",

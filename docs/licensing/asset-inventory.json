@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-02T08:51:49.857Z",
+  "generated_at": "2027-01-02T09:00:25.335Z",
   "rules_version": 1,
   "count": 1074,
   "assets": [
@@ -8156,7 +8156,7 @@
     },
     {
       "path": "public/assets/bbb/euro-pilot/lod0/euro-corner-pillar-03x3.glb",
-      "sha256": "99e886b8b02e43fc4a6f91c6bb41e7b73c1d6a8ef4ed0c36cff13db5f46e0e13",
+      "sha256": "6d7b71a87f9a9390f4ddf8742e169752fbbf3ede441e942d86fca0b36a2f2dab",
       "source": "Meshy 7.5 commercial generation normalized onto SagaTree BBB 2.0x3.0m grid via scripts/blender/fit_modular_kit_piece.py + EXT_meshopt_compression (0 new Meshy credits in PR)",
       "creator": "Meshy 7.5 / SagaTree BBB Wave 1 Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -8169,7 +8169,7 @@
     },
     {
       "path": "public/assets/bbb/euro-pilot/lod0/euro-gable-timber-4x2.glb",
-      "sha256": "a929418e23f28e6d71ffb67feee15d07c5f02a276db625f321d87b2f59f09876",
+      "sha256": "ca64395009b9fd2c4453c7bebb906b9006cd591b0b0e684961765aed3108ac78",
       "source": "Meshy 7.5 commercial generation normalized onto SagaTree BBB 2.0x3.0m grid via scripts/blender/fit_modular_kit_piece.py + EXT_meshopt_compression (0 new Meshy credits in PR)",
       "creator": "Meshy 7.5 / SagaTree BBB Wave 1 Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -8182,7 +8182,7 @@
     },
     {
       "path": "public/assets/bbb/euro-pilot/lod0/euro-plinth-2x1.glb",
-      "sha256": "4114ffede18e1385cf40d4dc3365f54e565b38557c8e26bc5d721c2bead23f8d",
+      "sha256": "47e1a95c48be6f1b5645c57d8cd9b8a0a6cfca31241e0b3601fe0b1c7ac84a66",
       "source": "Meshy 7.5 commercial generation normalized onto SagaTree BBB 2.0x3.0m grid via scripts/blender/fit_modular_kit_piece.py + EXT_meshopt_compression (0 new Meshy credits in PR)",
       "creator": "Meshy 7.5 / SagaTree BBB Wave 1 Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -8195,7 +8195,7 @@
     },
     {
       "path": "public/assets/bbb/euro-pilot/lod0/euro-roof-slope-2x2.glb",
-      "sha256": "220d899df25aa3feaf0398127d182eaaab3730c92d291189d7e1e184d083c7f3",
+      "sha256": "758bc78be648e7b414d58b89f68565ba67b01605a129ba94f5fd6f48183d9f7c",
       "source": "Meshy 7.5 commercial generation normalized onto SagaTree BBB 2.0x3.0m grid via scripts/blender/fit_modular_kit_piece.py + EXT_meshopt_compression (0 new Meshy credits in PR)",
       "creator": "Meshy 7.5 / SagaTree BBB Wave 1 Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -8208,7 +8208,7 @@
     },
     {
       "path": "public/assets/bbb/euro-pilot/lod0/euro-staircase-wood-2x3.glb",
-      "sha256": "f04bd3dda29a847dc6ef4ff6a561a3936a1df2997a933e6341e3df26b5a47dc6",
+      "sha256": "245c0fbe97a568396a8e8237217ba54b17deb671c20579814dd7f14e5e09a0a6",
       "source": "Meshy 7.5 commercial generation normalized onto SagaTree BBB 2.0x3.0m grid via scripts/blender/fit_modular_kit_piece.py + EXT_meshopt_compression (0 new Meshy credits in PR)",
       "creator": "Meshy 7.5 / SagaTree BBB Wave 1 Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -8221,7 +8221,7 @@
     },
     {
       "path": "public/assets/bbb/euro-pilot/lod0/euro-wall-timber-door-2x3.glb",
-      "sha256": "92f707356c3b0bfa066c53a69a9ac59ae273ed94409cfcedfe30b6c9b605c1bd",
+      "sha256": "1439ce2939c22f085133ecff6473e79b3a1e3d4ceb111ee0acefa86ba4181202",
       "source": "Meshy 7.5 commercial generation normalized onto SagaTree BBB 2.0x3.0m grid via scripts/blender/fit_modular_kit_piece.py + EXT_meshopt_compression (0 new Meshy credits in PR)",
       "creator": "Meshy 7.5 / SagaTree BBB Wave 1 Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -8234,7 +8234,7 @@
     },
     {
       "path": "public/assets/bbb/euro-pilot/lod0/euro-wall-timber-solid-2x3.glb",
-      "sha256": "c05c4200875bdac3ae5a1c42910dbd24c1d8c7142e09e19c9388fe4e8a85a925",
+      "sha256": "dcf5502cec8705593cd0724705966b9cc3ea9945e0317b812d334ff46c5b97a9",
       "source": "Meshy 7.5 commercial generation normalized onto SagaTree BBB 2.0x3.0m grid via scripts/blender/fit_modular_kit_piece.py + EXT_meshopt_compression (0 new Meshy credits in PR)",
       "creator": "Meshy 7.5 / SagaTree BBB Wave 1 Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -8247,7 +8247,7 @@
     },
     {
       "path": "public/assets/bbb/euro-pilot/lod0/euro-wall-timber-window-2x3.glb",
-      "sha256": "97e7f151f1f62b220d3288d02237b2cc0f5bd4234c5af35bc3c66adf6c433886",
+      "sha256": "32a2ae82387936b6765d9f1516fd68c56bb22e4180c000b3ebfa95af16b491bf",
       "source": "Meshy 7.5 commercial generation normalized onto SagaTree BBB 2.0x3.0m grid via scripts/blender/fit_modular_kit_piece.py + EXT_meshopt_compression (0 new Meshy credits in PR)",
       "creator": "Meshy 7.5 / SagaTree BBB Wave 1 Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -8260,7 +8260,7 @@
     },
     {
       "path": "public/assets/bbb/euro-pilot/lod1/euro-corner-pillar-03x3.glb",
-      "sha256": "6293d3e2d6a0739b91e366e541934a700f7d077a19b316601978ec1e10b3c7a7",
+      "sha256": "37f6b6674ad593e008d9c10dcc65240d3827e158b1d2d97c2afbc35b875efb1e",
       "source": "Meshy 7.5 commercial generation normalized onto SagaTree BBB 2.0x3.0m grid via scripts/blender/fit_modular_kit_piece.py + EXT_meshopt_compression (0 new Meshy credits in PR)",
       "creator": "Meshy 7.5 / SagaTree BBB Wave 1 Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -8273,7 +8273,7 @@
     },
     {
       "path": "public/assets/bbb/euro-pilot/lod1/euro-gable-timber-4x2.glb",
-      "sha256": "e40d942545ebadb5ffafb48b9b59fe207b4f0fb3379f31c6dbbccdf10b0c4b65",
+      "sha256": "43d1d2fb75731ae5ed67f407ac0b1d87db264489f93d0925f51e2c6aa4dedb43",
       "source": "Meshy 7.5 commercial generation normalized onto SagaTree BBB 2.0x3.0m grid via scripts/blender/fit_modular_kit_piece.py + EXT_meshopt_compression (0 new Meshy credits in PR)",
       "creator": "Meshy 7.5 / SagaTree BBB Wave 1 Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -8286,7 +8286,7 @@
     },
     {
       "path": "public/assets/bbb/euro-pilot/lod1/euro-plinth-2x1.glb",
-      "sha256": "163295244c181aef34c10b7ecf506ceb8810f1473cd802afd544e6698bb96196",
+      "sha256": "d0cf998f1138b4b9676c20270d4ff1944be09ddf02deba284f1bd2b3b6c5ac70",
       "source": "Meshy 7.5 commercial generation normalized onto SagaTree BBB 2.0x3.0m grid via scripts/blender/fit_modular_kit_piece.py + EXT_meshopt_compression (0 new Meshy credits in PR)",
       "creator": "Meshy 7.5 / SagaTree BBB Wave 1 Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -8299,7 +8299,7 @@
     },
     {
       "path": "public/assets/bbb/euro-pilot/lod1/euro-roof-slope-2x2.glb",
-      "sha256": "2bb2de3ad018b5d2e30e8d1009de5bf1e0df66676e92a50444e562fbb992f873",
+      "sha256": "f8cbf5e70eb49f4f19a707483b8dd35b13bf418f14e2f9522d09ab03a50299cf",
       "source": "Meshy 7.5 commercial generation normalized onto SagaTree BBB 2.0x3.0m grid via scripts/blender/fit_modular_kit_piece.py + EXT_meshopt_compression (0 new Meshy credits in PR)",
       "creator": "Meshy 7.5 / SagaTree BBB Wave 1 Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -8312,7 +8312,7 @@
     },
     {
       "path": "public/assets/bbb/euro-pilot/lod1/euro-staircase-wood-2x3.glb",
-      "sha256": "d0b7183051eb4460d2897a83ed01568560b2f0f3071992b18fdc3ab02f14314a",
+      "sha256": "7b2eb6602603759712b6505cd5566e95c28229ce21b6372ee7ea23a4d4a57e78",
       "source": "Meshy 7.5 commercial generation normalized onto SagaTree BBB 2.0x3.0m grid via scripts/blender/fit_modular_kit_piece.py + EXT_meshopt_compression (0 new Meshy credits in PR)",
       "creator": "Meshy 7.5 / SagaTree BBB Wave 1 Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -8325,7 +8325,7 @@
     },
     {
       "path": "public/assets/bbb/euro-pilot/lod1/euro-wall-timber-door-2x3.glb",
-      "sha256": "7ef7b8cdb17644b0896033efd3b4294143d3f2c970125ea00fd3d923b2df6454",
+      "sha256": "af5d3f649577aa2819081d28ea6c876a0cfbd50f176087f60e43be1e0ad4ed7d",
       "source": "Meshy 7.5 commercial generation normalized onto SagaTree BBB 2.0x3.0m grid via scripts/blender/fit_modular_kit_piece.py + EXT_meshopt_compression (0 new Meshy credits in PR)",
       "creator": "Meshy 7.5 / SagaTree BBB Wave 1 Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -8338,7 +8338,7 @@
     },
     {
       "path": "public/assets/bbb/euro-pilot/lod1/euro-wall-timber-solid-2x3.glb",
-      "sha256": "e7027264bd4603281bdf5c9c7dec7af82598d95dd77886dc46f3b31850a437cd",
+      "sha256": "a27c3c733791dcf23fa91a16d73a8350ac17d97cd5b44786ec9dcefd87a6c054",
       "source": "Meshy 7.5 commercial generation normalized onto SagaTree BBB 2.0x3.0m grid via scripts/blender/fit_modular_kit_piece.py + EXT_meshopt_compression (0 new Meshy credits in PR)",
       "creator": "Meshy 7.5 / SagaTree BBB Wave 1 Pipeline",
       "license": "Meshy-Generated-Commercial",
@@ -8351,7 +8351,7 @@
     },
     {
       "path": "public/assets/bbb/euro-pilot/lod1/euro-wall-timber-window-2x3.glb",
-      "sha256": "b8e8f5af87438ef78ea6a2466718ed19d85622effe621044575023519d6990f2",
+      "sha256": "800873600a3d7c6cdcaef2c2131880e8b02f5807de4e8797d986e26c6df7f4d0",
       "source": "Meshy 7.5 commercial generation normalized onto SagaTree BBB 2.0x3.0m grid via scripts/blender/fit_modular_kit_piece.py + EXT_meshopt_compression (0 new Meshy credits in PR)",
       "creator": "Meshy 7.5 / SagaTree BBB Wave 1 Pipeline",
       "license": "Meshy-Generated-Commercial",

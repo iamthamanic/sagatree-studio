@@ -165,6 +165,30 @@ assert.equal(
 assert.equal(
   validateBuildingBlueprintV1({
     ...validBuilding,
+    stories: [{ level: 0, label: 'EG', heightM: 3.0, cutawayGroupId: 's0', rooms: [], floorPlan2d: validBuilding.stories[0].floorPlan2d }],
+  }).ok,
+  false,
+  'must reject missing story.pieces',
+);
+assert.equal(
+  validateBuildingBlueprintV1({
+    ...validBuilding,
+    stories: [{ level: 0, label: 'EG', heightM: 3.0, cutawayGroupId: 's0', pieces: [], floorPlan2d: validBuilding.stories[0].floorPlan2d }],
+  }).ok,
+  false,
+  'must reject missing story.rooms',
+);
+assert.equal(
+  validateBuildingBlueprintV1({
+    ...validBuilding,
+    roof: { style: 'gable', ridgeAxis: 'x', eaveHeightM: 3.0, peakHeightM: 5.2 },
+  }).ok,
+  false,
+  'must reject missing roof.pieces',
+);
+assert.equal(
+  validateBuildingBlueprintV1({
+    ...validBuilding,
     stories: [
       {
         ...validBuilding.stories[0],
@@ -374,6 +398,13 @@ function readGlbJsonChunk(glbPath) {
 if (blenderBin) {
   const tmpOut = mkdtempSync(join(tmpdir(), 'sagatree-bbb-smoke-'));
   try {
+    const fixtureSrc = join(root, 'public/assets/bbb/euro-pilot/lod0/euro-wall-timber-window-2x3.glb');
+    const decodedFixture = join(tmpOut, 'fixture.glb');
+    execFileSync(
+      process.execPath,
+      [join(root, 'scripts/blender/decode-glb-meshopt.mjs'), fixtureSrc, decodedFixture],
+      { stdio: 'inherit' },
+    );
     execFileSync(
       blenderBin,
       [
@@ -381,15 +412,16 @@ if (blenderBin) {
         '--python',
         scriptPath,
         '--',
-        '--synthetic-smoke-test',
+        '--fixture-smoke-test',
+        decodedFixture,
         '--out-dir',
         tmpOut,
       ],
       { stdio: 'inherit' },
     );
-    const lod0Path = join(tmpOut, 'lod0', 'synthetic-euro-wall-window.glb');
-    const lod1Path = join(tmpOut, 'lod1', 'synthetic-euro-wall-window.glb');
-    const qaPath = join(tmpOut, 'synthetic-euro-wall-window.qa.json');
+    const lod0Path = join(tmpOut, 'lod0', 'fixture-euro-wall-window.glb');
+    const lod1Path = join(tmpOut, 'lod1', 'fixture-euro-wall-window.glb');
+    const qaPath = join(tmpOut, 'fixture-euro-wall-window.qa.json');
     assert.ok(existsSync(lod0Path), 'lod0 GLB missing');
     assert.ok(existsSync(lod1Path), 'lod1 GLB missing');
     assert.ok(existsSync(qaPath), 'QA JSON missing');
@@ -404,6 +436,8 @@ if (blenderBin) {
     assert.equal(v1.ok, true, `lod1 extras invalid: ${JSON.stringify(v1)}`);
     assert.ok(extras0.measuredMaxErrorMm < 1.0, `lod0 error ${extras0.measuredMaxErrorMm}mm >= 1.0mm`);
     assert.ok(extras1.measuredMaxErrorMm < 1.0, `lod1 error ${extras1.measuredMaxErrorMm}mm >= 1.0mm`);
+    assert.ok(extras0.lods.lod0Tris <= extras0.lods.maxLod0Tris, 'lod0 exceeds budget');
+    assert.ok(extras0.lods.lod1Tris <= extras0.lods.maxLod1Tris, 'lod1 exceeds budget');
     assert.ok(extras0.lods.lod1Tris < extras0.lods.lod0Tris, 'expected lod1Tris < lod0Tris');
     const qa = JSON.parse(readFileSync(qaPath, 'utf8'));
     assert.equal(qa.passed, true);

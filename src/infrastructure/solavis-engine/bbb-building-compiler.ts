@@ -46,7 +46,7 @@ export type SolavisBbbBuildingBlueprintLike = {
 
 export type SolavisBbbPieceSubmesh = {
   readonly geometry: THREE.BufferGeometry;
-  readonly material: THREE.Material;
+  readonly material: THREE.Material | readonly THREE.Material[];
   readonly localMatrix?: THREE.Matrix4;
 };
 
@@ -174,8 +174,10 @@ export function extractSolavisBbbPieceAsset(
   rootObject.traverse((child) => {
     if (!(child instanceof THREE.Mesh)) return;
     if (!child.geometry || !child.material) return;
-    const mat = Array.isArray(child.material) ? child.material[0] : child.material;
-    if (!mat) return;
+    if (Array.isArray(child.material) && child.material.length === 0) return;
+    const mat: THREE.Material | readonly THREE.Material[] = Array.isArray(child.material)
+      ? [...child.material]
+      : child.material;
     const localMatrix = new THREE.Matrix4().multiplyMatrices(invRoot, child.matrixWorld);
     submeshes.push({ geometry: child.geometry, material: mat, localMatrix });
   });
@@ -290,7 +292,10 @@ export function compileSolavisBbbBuilding(
 
     for (let sIdx = 0; sIdx < asset.submeshes.length; sIdx += 1) {
       const sub = asset.submeshes[sIdx];
-      const mesh = new THREE.InstancedMesh(sub.geometry, sub.material, count);
+      const matArg: THREE.Material | THREE.Material[] = Array.isArray(sub.material)
+        ? Array.from(sub.material)
+        : (sub.material as THREE.Material);
+      const mesh = new THREE.InstancedMesh(sub.geometry, matArg, count);
       mesh.name = `solavis:bbb:${batch.layerKey}:${batch.pieceId}:${sIdx}`;
       mesh.castShadow = castShadow;
       mesh.receiveShadow = receiveShadow;
