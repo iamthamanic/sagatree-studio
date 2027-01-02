@@ -46,7 +46,9 @@ export type PublishAibertoLiveCharacterInput = {
   readonly race: SagaTreeRaceKey | string;
   readonly speciesDisplayName: string;
   readonly archetype?: string;
+  readonly archetypeKey?: string;
   readonly essence?: string;
+  readonly essenceKey?: string;
   readonly attributes: Readonly<{
     strength: number;
     dexterity: number;
@@ -56,7 +58,7 @@ export type PublishAibertoLiveCharacterInput = {
     charisma: number;
   }>;
   readonly finalSkillRanks: Readonly<Record<SagaTreeSkillKey, number>>;
-  readonly specializations: readonly { readonly skill: SagaTreeSkillKey }[];
+  readonly specializations: readonly { readonly skill: SagaTreeSkillKey; readonly name: string }[];
   readonly inventoryV2: InventoryState;
   readonly itemCatalogLookup: ItemDefinitionLookup | null;
   readonly inventoryLoad: number;
@@ -76,21 +78,33 @@ export function usePublishAibertoLiveCharacter(input: PublishAibertoLiveCharacte
   const ownerRef = useRef<symbol>(Symbol('aiberto-char-editor'));
   const abilityIds = useMemo(() => input.abilityIds, [input.abilityIds.join(',')]);
   const validationIssues = useMemo(() => input.validationIssues, [input.validationIssues.join('||')]);
-  const specializations = useMemo(() => input.specializations, [input.specializations.map((s) => s.skill).sort().join(',')]);
+  const specializations = useMemo(
+    () => input.specializations,
+    [input.specializations.map((s) => `${s.skill}:${s.name.trim()}`).sort().join(',')],
+  );
 
   const snapshot = useMemo<NoviceCharacterContext>(() => {
-    const specSkills = new Set(specializations.map((s) => s.skill));
+    const specsBySkill = new Map<SagaTreeSkillKey, string[]>();
+    for (const s of specializations) {
+      const trimmed = s.name.trim();
+      if (!trimmed) continue;
+      const list = specsBySkill.get(s.skill) ?? [];
+      if (list.length < 6 && !list.some((existing) => existing.toLowerCase() === trimmed.toLowerCase())) {
+        list.push(trimmed);
+        specsBySkill.set(s.skill, list);
+      }
+    }
     const skills: Record<string, NoviceCharacterSkillContext> = {};
     for (const [enKey, mapped] of Object.entries(SKILL_KEY_MAP) as [
       SagaTreeSkillKey,
       { key: string; attr: NoviceAttributeKey },
     ][]) {
       const rank = input.finalSkillRanks[enKey] ?? 0;
-      const specBonus = specSkills.has(enKey) ? 2 : 0;
+      const skillSpecs = specsBySkill.get(enKey);
       skills[mapped.key] = {
         rank,
         attribute: mapped.attr,
-        ...(specBonus > 0 ? { specializationBonus: specBonus } : {}),
+        ...(skillSpecs && skillSpecs.length > 0 ? { specializations: skillSpecs } : {}),
       };
     }
 
@@ -153,7 +167,9 @@ export function usePublishAibertoLiveCharacter(input: PublishAibertoLiveCharacte
       level: input.level,
       isExample: false,
       archetype: input.archetype,
+      archetypeKey: input.archetypeKey,
       essence: input.essence,
+      essenceKey: input.essenceKey,
       speciesDisplayName: input.speciesDisplayName,
       attributes: {
         ST: input.attributes.strength,
@@ -178,9 +194,11 @@ export function usePublishAibertoLiveCharacter(input: PublishAibertoLiveCharacte
   }, [
     abilityIds,
     input.archetype,
+    input.archetypeKey,
     input.attributes,
     input.carryCapacity,
     input.essence,
+    input.essenceKey,
     input.finalSkillRanks,
     input.id,
     input.inventoryLoad,

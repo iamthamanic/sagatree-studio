@@ -33,6 +33,9 @@ import {
 } from '../../../shared/ui/select';
 import { useAibertoLiveCharacter } from '../aiberto-live-character-store';
 
+const MIN_TARGET_DC = 5;
+const MAX_TARGET_DC = 40;
+
 const TOOLTIP_STYLE = {
   backgroundColor: 'var(--popover)',
   borderColor: 'var(--border)',
@@ -79,11 +82,17 @@ export function InteractiveRollCalculatorWidget({
     [interactive.skills, liveCharacter, locale],
   );
   const [skillKey, setSkillKey] = useState(interactive.skillKey);
-  const [targetDc, setTargetDc] = useState(Math.max(8, Math.min(30, interactive.targetDc)));
+  const [targetDc, setTargetDc] = useState(
+    Math.max(MIN_TARGET_DC, Math.min(MAX_TARGET_DC, Math.round(interactive.targetDc))),
+  );
   const [mode, setMode] = useState<InteractiveRollMode>(interactive.mode);
+  const [selectedSpec, setSelectedSpec] = useState<string | null>(
+    interactive.activeSpecialization ?? null,
+  );
   const [lastRoll, setLastRoll] = useState<{
     readonly dice: readonly number[];
     readonly kept: number;
+    readonly bonus: number;
     readonly total: number;
     readonly grade: string;
   } | null>(null);
@@ -92,26 +101,35 @@ export function InteractiveRollCalculatorWidget({
     () => activeSkills.find((s) => s.key === skillKey) ?? activeSkills[0]!,
     [activeSkills, skillKey],
   );
+  const ownedSpecs = activeSkill.specializations ?? [];
+  const effectiveSpec = selectedSpec && ownedSpecs.includes(selectedSpec) ? selectedSpec : null;
+  const extraSpecBonus = effectiveSpec && activeSkill.specializationBonus === 0 ? 2 : 0;
+  const displaySpecBonus = activeSkill.specializationBonus + extraSpecBonus;
+  const effectiveTotalBonus = activeSkill.totalBonus + extraSpecBonus;
 
   const odds = useMemo(
-    () => computeExactProbeOdds(activeSkill.totalBonus, targetDc, mode, activeSkill.rank > 0),
-    [activeSkill.rank, activeSkill.totalBonus, mode, targetDc],
+    () => computeExactProbeOdds(effectiveTotalBonus, targetDc, mode, activeSkill.rank > 0),
+    [activeSkill.rank, effectiveTotalBonus, mode, targetDc],
   );
 
   const dcPrefix = locale === 'en' ? 'DC' : 'ZW';
-  const chartData = useMemo(
-    () =>
-      [8, 12, 15, 18, 20, 25].map((dc) => ({
-        label: `${dcPrefix} ${dc}`,
-        probabilityPct: computeExactProbeOdds(
-          activeSkill.totalBonus,
-          dc,
-          mode,
-          activeSkill.rank > 0,
-        ).hitPct,
-      })),
-    [activeSkill.rank, activeSkill.totalBonus, dcPrefix, mode],
-  );
+  const chartData = useMemo(() => {
+    const dcs = Array.from(new Set([8, 12, 15, 18, 20, 25, targetDc])).sort((a, b) => a - b);
+    return dcs.map((dc) => ({
+      label: `${dcPrefix} ${dc}`,
+      probabilityPct: computeExactProbeOdds(
+        effectiveTotalBonus,
+        dc,
+        mode,
+        activeSkill.rank > 0,
+      ).hitPct,
+    }));
+  }, [activeSkill.rank, dcPrefix, effectiveTotalBonus, mode, targetDc]);
+
+  const handleSkillChange = (nextKey: string) => {
+    setSkillKey(nextKey);
+    setSelectedSpec(null);
+  };
 
   const handleRoll = () => {
     const dice = mode === 'normal' ? [rollD20()] : [rollD20(), rollD20()];
@@ -121,9 +139,9 @@ export function InteractiveRollCalculatorWidget({
         : mode === 'disadvantage'
           ? Math.min(dice[0]!, dice[1]!)
           : dice[0]!;
-    const total = kept + activeSkill.totalBonus;
+    const total = kept + effectiveTotalBonus;
     const grade = resolveProbeGrade(total, targetDc, kept);
-    setLastRoll({ dice, kept, total, grade });
+    setLastRoll({ dice, kept, bonus: effectiveTotalBonus, total, grade });
   };
 
   const gradeLabel = (grade: string) => {
@@ -155,7 +173,7 @@ export function InteractiveRollCalculatorWidget({
               {activeSkill.attributeKey} {signed(activeSkill.attributeValue)} +{' '}
               {t('aiberto.rollCalc.rankShort')} {signed(activeSkill.rank)} + EB{' '}
               {signed(activeSkill.appliedEb)}
-              {activeSkill.specializationBonus > 0 ? ` + ${specShort} ${signed(activeSkill.specializationBonus)}` : ''}
+              {displaySpecBonus !== 0 ? ` + ${specShort} ${signed(displaySpecBonus)}` : ''}
             </span>
           </p>
         </div>
@@ -176,7 +194,7 @@ export function InteractiveRollCalculatorWidget({
             variant="outline"
             className="border-primary/50 font-mono text-xs text-cyan-800 dark:text-cyan-300"
           >
-            {t('aiberto.widgets.totalBonus')}: {signed(activeSkill.totalBonus)}
+            {t('aiberto.widgets.totalBonus')}: {signed(effectiveTotalBonus)}
           </Badge>
         </div>
       </div>
@@ -186,7 +204,7 @@ export function InteractiveRollCalculatorWidget({
           <label htmlFor={skillSelectId} className="text-[11px] font-semibold text-muted-foreground">
             {t('aiberto.rollCalc.skillLabel')}
           </label>
-          <Select value={activeSkill.key} onValueChange={setSkillKey}>
+          <Select value={activeSkill.key} onValueChange={handleSkillChange}>
             <SelectTrigger id={skillSelectId} className="h-11 w-full" data-aiberto-roll-skill>
               <SelectValue />
             </SelectTrigger>
@@ -210,8 +228,8 @@ export function InteractiveRollCalculatorWidget({
           <input
             id="aiberto-roll-dc-slider"
             type="range"
-            min={8}
-            max={30}
+            min={MIN_TARGET_DC}
+            max={MAX_TARGET_DC}
             step={1}
             value={targetDc}
             onChange={(e) => setTargetDc(Number.parseInt(e.target.value, 10))}
@@ -247,6 +265,48 @@ export function InteractiveRollCalculatorWidget({
           </button>
         ))}
       </div>
+
+      {ownedSpecs.length > 0 ? (
+        <div className="space-y-1">
+          <span className="text-[11px] font-semibold text-muted-foreground">
+            {t('aiberto.rollCalc.specLabel')}
+          </span>
+          <div
+            className="flex flex-wrap gap-1.5"
+            role="group"
+            aria-label={t('aiberto.rollCalc.specLabel')}
+            data-aiberto-roll-spec
+          >
+            <button
+              type="button"
+              aria-pressed={effectiveSpec === null}
+              onClick={() => setSelectedSpec(null)}
+              className={`min-h-11 rounded-md border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                effectiveSpec === null
+                  ? 'border-primary bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground'
+                  : 'border-border bg-background text-foreground hover:border-accent hover:text-amber-800 dark:hover:text-accent'
+              }`}
+            >
+              {t('aiberto.rollCalc.specNone')}
+            </button>
+            {ownedSpecs.map((specName) => (
+              <button
+                key={specName}
+                type="button"
+                aria-pressed={effectiveSpec === specName}
+                onClick={() => setSelectedSpec(specName)}
+                className={`min-h-11 rounded-md border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  effectiveSpec === specName
+                    ? 'border-primary bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground'
+                    : 'border-border bg-background text-foreground hover:border-accent hover:text-amber-800 dark:hover:text-accent'
+                }`}
+              >
+                {specName} (+2)
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-3 gap-1.5">
         <div className="rounded-lg border border-primary/40 bg-primary/10 px-2.5 py-2 text-center">
@@ -320,7 +380,7 @@ export function InteractiveRollCalculatorWidget({
           >
             {t('aiberto.widgets.rollResult', {
               die: lastRoll.dice.length > 1 ? `[${lastRoll.dice.join('/')}]→${lastRoll.kept}` : lastRoll.kept,
-              bonus: signed(activeSkill.totalBonus),
+              bonus: signed(lastRoll.bonus),
               total: lastRoll.total,
             })}{' '}
             · {gradeLabel(lastRoll.grade)}

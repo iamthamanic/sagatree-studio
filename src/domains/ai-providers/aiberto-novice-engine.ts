@@ -47,6 +47,7 @@ export type NoviceCharacterSkillContext = {
   readonly rank: number;
   readonly attribute?: NoviceAttributeKey;
   readonly specializationBonus?: number;
+  readonly specializations?: readonly string[];
 };
 
 export type NoviceInventoryItemContext = {
@@ -65,7 +66,9 @@ export type NoviceCharacterContext = {
   readonly inventoryItems?: readonly NoviceInventoryItemContext[];
   readonly maxCarryWeight?: number;
   readonly archetype?: string;
+  readonly archetypeKey?: string;
   readonly essence?: string;
+  readonly essenceKey?: string;
   readonly speciesDisplayName?: string;
   readonly equippedArmor?: readonly BuildCheckArmorItem[];
   readonly containers?: readonly BuildCheckContainerSummary[];
@@ -539,10 +542,16 @@ export function runAibertoNoviceEngine(input: NoviceEngineInput): NoviceEngineRe
       : 'GE';
     const attrValue = Number.isFinite(character.attributes[attrKey]) ? character.attributes[attrKey] : 0;
     const rank = charSkill && Number.isFinite(charSkill.rank) ? Math.max(0, Math.round(charSkill.rank)) : 0;
-    const specBonus =
+    const promptNorm = prompt.toLowerCase();
+    const matchedSpec = charSkill?.specializations?.find((s) => {
+      const needle = s.trim().toLowerCase();
+      return needle.length >= 3 && promptNorm.includes(needle);
+    });
+    const explicitSpecBonus =
       charSkill && Number.isFinite(charSkill.specializationBonus)
         ? charSkill.specializationBonus!
         : 0;
+    const specBonus = explicitSpecBonus !== 0 ? explicitSpecBonus : matchedSpec ? 2 : 0;
     const globalEb = computeGlobalExperienceBonus(character.level);
     const appliedEb = getSagaTreeAppliedExperienceBonus(rank, character.level);
     const totalBonus = attrValue + rank + appliedEb + specBonus;
@@ -599,6 +608,7 @@ export function runAibertoNoviceEngine(input: NoviceEngineInput): NoviceEngineRe
           mode: parsedParams.rollMode ?? 'normal',
           characterName: charName,
           isExample: usedFallbackCharacter,
+          ...(matchedSpec ? { activeSpecialization: matchedSpec } : {}),
           skills: buildInteractiveSkillOptions(character, locale),
         },
       },

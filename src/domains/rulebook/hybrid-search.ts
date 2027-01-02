@@ -17,7 +17,16 @@ import {
   SCIFI_BASIC_DEFINITIONS,
   TERRA_CONA_STARTER_DEFINITIONS,
 } from '../items/packs';
-import { sagaTreeSpeciesTraitDefinitions } from '../rules/sagatree/character-creation';
+import {
+  isSagaTreeArchetypeKey,
+  isSagaTreeEssenceKey,
+  sagaTreeArchetypeOptions,
+  sagaTreeEssenceOptions,
+  sagaTreeSpeciesTraitDefinitions,
+  type SagaTreeArchetypeKey,
+  type SagaTreeEssenceKey,
+} from '../rules/sagatree/character-creation';
+import { listPoolAbilitiesForBuild } from '../rules/sagatree/abilities/catalog';
 import { sagaTreeSpeciesTraitOptionCatalogs } from '../rules/sagatree/species-trait-options';
 import abilityCatalogJson from '../rules/sagatree/abilities/catalog-v01.data.json';
 
@@ -711,8 +720,24 @@ export function searchUnifiedKnowledge(
   return hits.slice(0, limit);
 }
 
-/** Convenience lookup for abilities matching optional archetype/essence/level bounds. */
+function resolveArchetypeKey(raw: string | null | undefined): SagaTreeArchetypeKey | undefined {
+  const norm = (raw ?? '').trim().toLowerCase();
+  if (!norm) return undefined;
+  if (isSagaTreeArchetypeKey(norm)) return norm;
+  return sagaTreeArchetypeOptions.find((o) => o.label.toLowerCase() === norm)?.value;
+}
+
+function resolveEssenceKey(raw: string | null | undefined): SagaTreeEssenceKey | undefined {
+  const norm = (raw ?? '').trim().toLowerCase();
+  if (!norm) return undefined;
+  if (isSagaTreeEssenceKey(norm)) return norm;
+  return sagaTreeEssenceOptions.find((o) => o.label.toLowerCase() === norm)?.value;
+}
+
+/** Return eligible Core abilities strictly from the character's archetype/essence pool. */
 export function listRecommendedCoreAbilities(input: {
+  readonly archetypeKey?: string | null;
+  readonly essenceKey?: string | null;
   readonly archetype?: string | null;
   readonly essence?: string | null;
   readonly level: number;
@@ -727,34 +752,30 @@ export function listRecommendedCoreAbilities(input: {
   readonly actionType: string;
   readonly effect: string;
 }[] {
-  const catalogRaw = abilityCatalogJson as unknown as {
-    abilities: readonly RawAbilityEntry[];
-  };
+  const arch = resolveArchetypeKey(input.archetypeKey) ?? resolveArchetypeKey(input.archetype);
+  const ess = resolveEssenceKey(input.essenceKey) ?? resolveEssenceKey(input.essence);
+  if (!arch && !ess) return [];
+
   const owned = new Set(input.ownedIds ?? []);
-  const arch = (input.archetype ?? '').trim().toLowerCase();
-  const ess = (input.essence ?? '').trim().toLowerCase();
   const safeLevel = Number.isFinite(input.level) ? Math.max(1, Math.min(20, Math.round(input.level))) : 1;
   const rawMaxLimit = input.limit ?? 5;
   const maxLimit = Math.max(1, Math.min(10, Math.floor(Number.isFinite(rawMaxLimit) ? rawMaxLimit : 5)));
 
-  const candidates = catalogRaw.abilities
-    .filter((ab) => (ab.minimumLevel ?? 1) <= safeLevel && !owned.has(ab.id))
-    .map((ab) => {
-      const src = ab.source.toLowerCase();
-      let priority = ab.minimumLevel ?? 1;
-      if (arch && src === arch) priority += 100;
-      else if (ess && src === ess) priority += 80;
-      return { ab, priority };
-    })
+  const candidates = listPoolAbilitiesForBuild(arch, ess)
+    .filter((ab) => ab.minimumLevel <= safeLevel && !owned.has(ab.id))
+    .map((ab) => ({
+      ab,
+      priority: ab.minimumLevel + (arch && ab.source === arch ? 100 : ess && ab.source === ess ? 80 : 0),
+    }))
     .sort((a, b) => b.priority - a.priority || a.ab.name.localeCompare(b.ab.name));
 
   return candidates.slice(0, maxLimit).map(({ ab }) => ({
     id: ab.id,
     name: ab.name,
-    rank: ab.rank ?? 1,
-    minimumLevel: ab.minimumLevel ?? 1,
+    rank: ab.rank,
+    minimumLevel: ab.minimumLevel,
     source: ab.source,
-    actionType: ab.actionType ?? '',
+    actionType: ab.actionType,
     effect: sanitizeRulebookExcerpt(ab.effect, [], 150),
   }));
 }

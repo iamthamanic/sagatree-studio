@@ -141,6 +141,8 @@ export const aibertoDe = {
   'rollCalc.skillLabel': 'Fertigkeit',
   'rollCalc.rankShort': 'Rang',
   'rollCalc.dcLabel': 'Zielwert (ZW)',
+  'rollCalc.specLabel': 'Spezialisierung (+2)',
+  'rollCalc.specNone': 'Keine (+0)',
   'rollCalc.modeAria': 'Würfelmodus wählen',
   'rollCalc.modeNormal': 'Normal',
   'rollCalc.modeAdvantage': 'Vorteil',

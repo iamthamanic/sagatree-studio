@@ -28,6 +28,7 @@ export type InteractiveRollSkillOption = {
   readonly rank: number;
   readonly appliedEb: number;
   readonly specializationBonus: number;
+  readonly specializations?: readonly string[];
   readonly totalBonus: number;
 };
 
@@ -37,6 +38,7 @@ export type InteractiveRollConfig = {
   readonly mode: InteractiveRollMode;
   readonly characterName: string;
   readonly isExample: boolean;
+  readonly activeSpecialization?: string;
   readonly skills: readonly InteractiveRollSkillOption[];
 };
 
@@ -112,13 +114,20 @@ export type NoviceBuildCheckCharacterInput = {
   readonly level: number;
   readonly isExample?: boolean;
   readonly archetype?: string;
+  readonly archetypeKey?: string;
   readonly essence?: string;
+  readonly essenceKey?: string;
   readonly speciesDisplayName?: string;
   readonly attributes: Readonly<Record<NoviceAttrKey, number>>;
   readonly skills?: Readonly<
     Record<
       string,
-      { readonly rank: number; readonly attribute?: NoviceAttrKey; readonly specializationBonus?: number }
+      {
+        readonly rank: number;
+        readonly attribute?: NoviceAttrKey;
+        readonly specializationBonus?: number;
+        readonly specializations?: readonly string[];
+      }
     >
   >;
   readonly inventoryItems?: readonly {
@@ -262,6 +271,16 @@ export function buildInteractiveSkillOptions(
     const rank = entry?.rank ?? 0;
     const appliedEb = computeSagaTreeAppliedExperienceBonus(rank, hero.level);
     const spec = entry?.specializationBonus ?? 0;
+    const seen = new Set<string>();
+    const specializations: string[] = [];
+    for (const rawName of entry?.specializations ?? []) {
+      const cleaned = cleanBoundedText(rawName, 80);
+      const dedupeKey = cleaned.toLowerCase();
+      if (!cleaned || seen.has(dedupeKey)) continue;
+      seen.add(dedupeKey);
+      specializations.push(cleaned);
+      if (specializations.length >= 6) break;
+    }
     return {
       key: meta.key,
       label: meta[locale],
@@ -270,6 +289,7 @@ export function buildInteractiveSkillOptions(
       rank,
       appliedEb,
       specializationBonus: spec,
+      ...(specializations.length > 0 ? { specializations } : {}),
       totalBonus: attrVal + rank + appliedEb + spec,
     };
   });
@@ -366,6 +386,8 @@ export function buildCharacterBuildCheckBlock(
   }
 
   const recommendedAbilities = listRecommendedCoreAbilities({
+    archetypeKey: hero.archetypeKey,
+    essenceKey: hero.essenceKey,
     archetype: hero.archetype,
     essence: hero.essence,
     level: hero.level,
@@ -477,6 +499,8 @@ export function validateInteractiveRollConfig(raw: unknown): InteractiveRollConf
   ) {
     return null;
   }
+  const activeSpecialization = safeOptStr(raw.activeSpecialization, 80);
+  if (activeSpecialization === null) return null;
   const skills: InteractiveRollSkillOption[] = [];
   for (const s of raw.skills) {
     if (
@@ -493,6 +517,15 @@ export function validateInteractiveRollConfig(raw: unknown): InteractiveRollConf
     ) {
       return null;
     }
+    let specializations: string[] | undefined;
+    if (s.specializations !== undefined) {
+      if (!Array.isArray(s.specializations) || s.specializations.length > 6) return null;
+      specializations = [];
+      for (const specName of s.specializations) {
+        if (!safeStr(specName, 80)) return null;
+        specializations.push(specName);
+      }
+    }
     skills.push({
       key: s.key,
       label: s.label,
@@ -501,6 +534,7 @@ export function validateInteractiveRollConfig(raw: unknown): InteractiveRollConf
       rank: s.rank,
       appliedEb: s.appliedEb,
       specializationBonus: s.specializationBonus,
+      ...(specializations && specializations.length > 0 ? { specializations } : {}),
       totalBonus: s.totalBonus,
     });
   }
@@ -510,6 +544,7 @@ export function validateInteractiveRollConfig(raw: unknown): InteractiveRollConf
     mode: raw.mode,
     characterName: raw.characterName,
     isExample: raw.isExample,
+    ...(activeSpecialization ? { activeSpecialization } : {}),
     skills,
   };
 }

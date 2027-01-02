@@ -28704,7 +28704,7 @@
         "sourceFiles": [
           {
             "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-            "sha256": "0b1506541ea9d1b773333e50d7078cec148c281f9218a796e755b1e3c11bc1de"
+            "sha256": "984c018d7099ff4808a9f03070e44891be5c6f3d0e433de6e88812642f078d45"
           },
           {
             "path": "src/domains/ai-providers/aiberto-novice-synthesizer.ts",
@@ -28712,7 +28712,7 @@
           },
           {
             "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
-            "sha256": "51f791d302231926bf2800067ccdce93e686902778b60bfe72280bc65ededeb1"
+            "sha256": "0cefef2d530f835e3d86c61013913c400cd1e44efac24d1973b8015e02326b54"
           },
           {
             "path": "src/domains/ai-providers/aiberto-tier-contract.ts",
@@ -28940,7 +28940,7 @@
           },
           {
             "path": "src/domains/rulebook/hybrid-search.ts",
-            "sha256": "356ff10421d0fb793cacdee7056a286f0d982c435885a704a80b0ff0e8f9a7bb"
+            "sha256": "33a8920f31909dc90323203efc9b45b383719fba5e865df2e55763281bf0ea36"
           },
           {
             "path": "src/domains/rulebook/index.ts",
@@ -28965,6 +28965,14 @@
           {
             "path": "src/domains/rulebook/visual-rule-guides.ts",
             "sha256": "bfd5facfda780e00ed1ab596612c0ca8df912cbbc493f73b35f0c2c947259a44"
+          },
+          {
+            "path": "src/domains/rules/sagatree/abilities/catalog.ts",
+            "sha256": "862ddd04f83553be069ef79f8384e272d4af5bad305eac7038ed3df12dfea794"
+          },
+          {
+            "path": "src/domains/rules/sagatree/abilities/types.ts",
+            "sha256": "0216183e5d2467ffea33798ebe0065149e1f9685bdb96aff38ac4ecd05f1a5d6"
           },
           {
             "path": "src/domains/rules/sagatree/character-creation/index.ts",
@@ -29076,7 +29084,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-ai.json",
-      "sourceContractSha256": "f116a3dbb296e405e81153971d5e7f9c0596b485494389ced2b455f66ecc7541",
+      "sourceContractSha256": "0b826a31e3fbf06401f9daac8e0f675f77e47c4e57322b41f445c5e41032bb78",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

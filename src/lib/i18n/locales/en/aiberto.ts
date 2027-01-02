@@ -142,6 +142,8 @@ export const aibertoEn = {
   'rollCalc.skillLabel': 'Skill',
   'rollCalc.rankShort': 'Rank',
   'rollCalc.dcLabel': 'Target (DC)',
+  'rollCalc.specLabel': 'Specialization (+2)',
+  'rollCalc.specNone': 'None (+0)',
   'rollCalc.modeAria': 'Choose roll mode',
   'rollCalc.modeNormal': 'Normal',
   'rollCalc.modeAdvantage': 'Advantage',

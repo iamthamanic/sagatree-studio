@@ -247,6 +247,90 @@ const multiArmorHero = {
 const multiArmorWarn = ai.buildCharacterBuildCheckBlock(multiArmorHero, 'de').armorSummary.minStrengthWarning ?? '';
 check(multiArmorWarn.includes('Kettenhemd') && multiArmorWarn.includes('Plattenrüstung'), 'Reports ALL failing min-strength armor warnings');
 
+// Regression checks for PR #1619 Codex P2 findings:
+// (1) Eligible ability pool only (canonical keys + DE display labels, zero out-of-pool leaks)
+const lvl1FighterByLabel = ai.buildCharacterBuildCheckBlock(
+  { ...lyra, level: 1, archetype: 'Kämpfer', essence: undefined, archetypeKey: undefined, essenceKey: undefined },
+  'de',
+);
+check(lvl1FighterByLabel.recommendedAbilities.length > 0, 'Level-1 Kämpfer receives eligible fighter recommendations');
+check(
+  lvl1FighterByLabel.recommendedAbilities.every((ab) => ab.source === 'fighter'),
+  `Level-1 Kämpfer (label) must ONLY recommend fighter abilities, got: ${lvl1FighterByLabel.recommendedAbilities.map((a) => `${a.name}:${a.source}`).join(', ')}`,
+);
+const lvl1FighterByKey = ai.buildCharacterBuildCheckBlock(
+  { ...lyra, level: 1, archetypeKey: 'fighter', essenceKey: 'physical', archetype: 'Kämpfer', essence: 'Körperlich' },
+  'de',
+);
+check(
+  lvl1FighterByKey.recommendedAbilities.every((ab) => ab.source === 'fighter' || ab.source === 'physical'),
+  'Level-1 fighter+physical must ONLY recommend fighter or physical abilities',
+);
+const noBuildMatch = ai.buildCharacterBuildCheckBlock(
+  { ...lyra, level: 1, archetype: undefined, essence: undefined, archetypeKey: undefined, essenceKey: undefined },
+  'de',
+);
+check(noBuildMatch.recommendedAbilities.length === 0, 'No archetype/essence returns zero recommendations instead of random pool');
+
+// (2) Conditional specialization bonus (§2.1/§5.4): never baked unconditionally into whole skill
+const specHero = {
+  ...lyra,
+  skills: {
+    athletik: { rank: 2, attribute: 'ST', specializations: ['Schwimmen'] },
+  },
+};
+const specOptions = ai.buildInteractiveSkillOptions(specHero, 'de');
+const athOpt = specOptions.find((s) => s.key === 'athletik');
+check(athOpt && athOpt.specializationBonus === 0, 'Owned specialization must NOT apply unconditionally to whole skill');
+check(
+  athOpt && Array.isArray(athOpt.specializations) && athOpt.specializations.includes('Schwimmen'),
+  'Owned specialization names are preserved on interactive skill options',
+);
+const climbRes = ai.runAibertoNoviceEngine({
+  prompt: 'Probe Athletik Klettern gegen ZW 15',
+  locale: 'de',
+  index,
+  character: specHero,
+});
+const climbRc = climbRes.blocks.find((b) => b.type === 'roll-calculator');
+check(
+  climbRc && !climbRc.interactive?.activeSpecialization && climbRc.modifiers.every((m) => m.label !== 'Spezialisierung'),
+  'Swimming specialization must NOT boost a Climbing check',
+);
+const swimRes = ai.runAibertoNoviceEngine({
+  prompt: 'Probe Athletik Schwimmen gegen ZW 15',
+  locale: 'de',
+  index,
+  character: specHero,
+});
+const swimRc = swimRes.blocks.find((b) => b.type === 'roll-calculator');
+check(
+  swimRc && swimRc.interactive?.activeSpecialization === 'Schwimmen' && swimRc.modifiers.some((m) => m.label === 'Spezialisierung' && m.value === 2),
+  'Swimming specialization DOES apply (+2) when the check explicitly matches Schwimmen',
+);
+check(ai.validateAibertoReplyBlock(swimRc) !== null, 'Interactive roll-calculator with activeSpecialization passes validator');
+
+// (3) Extreme targetDc (5–40) preserved in parser, engine, validator & widget bounds
+for (const dcVal of [6, 35]) {
+  const extremeRes = ai.runAibertoNoviceEngine({
+    prompt: `Probe Heimlichkeit gegen ZW ${dcVal}`,
+    locale: 'de',
+    index,
+    character: lyra,
+  });
+  const extremeRc = extremeRes.blocks.find((b) => b.type === 'roll-calculator');
+  check(extremeRc && extremeRc.interactive?.targetDc === dcVal, `Engine preserves targetDc=${dcVal}`);
+  check(ai.validateAibertoReplyBlock(extremeRc) !== null, `Validator accepts targetDc=${dcVal}`);
+}
+const rcWidgetSrc = readFileSync(
+  join(root, 'src/app/ai-assistant/widgets/InteractiveRollCalculatorWidget.tsx'),
+  'utf8',
+);
+check(
+  rcWidgetSrc.includes('MIN_TARGET_DC = 5') && rcWidgetSrc.includes('MAX_TARGET_DC = 40'),
+  'InteractiveRollCalculatorWidget aligns DC bounds to 5–40',
+);
+
 console.log('Novice 2.0 [5/5]: legacy Assistant removal & AU/DS static hygiene…');
 check(!existsSync(join(root, 'src/app/character/assistant/CharacterAssistantButton.tsx')), 'Legacy CharacterAssistantButton deleted');
 check(!existsSync(join(root, 'src/app/character/assistant/CharacterAssistantDrawer.tsx')), 'Legacy CharacterAssistantDrawer deleted');

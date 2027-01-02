@@ -43,7 +43,7 @@
   "supportingSourceFiles": [
     {
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "sha256": "0b1506541ea9d1b773333e50d7078cec148c281f9218a796e755b1e3c11bc1de"
+      "sha256": "984c018d7099ff4808a9f03070e44891be5c6f3d0e433de6e88812642f078d45"
     },
     {
       "path": "src/domains/ai-providers/aiberto-novice-synthesizer.ts",
@@ -51,7 +51,7 @@
     },
     {
       "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
-      "sha256": "51f791d302231926bf2800067ccdce93e686902778b60bfe72280bc65ededeb1"
+      "sha256": "0cefef2d530f835e3d86c61013913c400cd1e44efac24d1973b8015e02326b54"
     },
     {
       "path": "src/domains/ai-providers/aiberto-tier-contract.ts",
@@ -279,7 +279,7 @@
     },
     {
       "path": "src/domains/rulebook/hybrid-search.ts",
-      "sha256": "356ff10421d0fb793cacdee7056a286f0d982c435885a704a80b0ff0e8f9a7bb"
+      "sha256": "33a8920f31909dc90323203efc9b45b383719fba5e865df2e55763281bf0ea36"
     },
     {
       "path": "src/domains/rulebook/index.ts",
@@ -304,6 +304,14 @@
     {
       "path": "src/domains/rulebook/visual-rule-guides.ts",
       "sha256": "bfd5facfda780e00ed1ab596612c0ca8df912cbbc493f73b35f0c2c947259a44"
+    },
+    {
+      "path": "src/domains/rules/sagatree/abilities/catalog.ts",
+      "sha256": "862ddd04f83553be069ef79f8384e272d4af5bad305eac7038ed3df12dfea794"
+    },
+    {
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "sha256": "0216183e5d2467ffea33798ebe0065149e1f9685bdb96aff38ac4ecd05f1a5d6"
     },
     {
       "path": "src/domains/rules/sagatree/character-creation/index.ts",
@@ -388,47 +396,47 @@
       "name": "NoviceCharacterSkillContext",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
       "line": 46,
-      "endLine": 50,
-      "text": "export type NoviceCharacterSkillContext = {\n  readonly rank: number;\n  readonly attribute?: NoviceAttributeKey;\n  readonly specializationBonus?: number;\n};"
+      "endLine": 51,
+      "text": "export type NoviceCharacterSkillContext = {\n  readonly rank: number;\n  readonly attribute?: NoviceAttributeKey;\n  readonly specializationBonus?: number;\n  readonly specializations?: readonly string[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceInventoryItemContext",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 52,
-      "endLine": 56,
+      "line": 53,
+      "endLine": 57,
       "text": "export type NoviceInventoryItemContext = {\n  readonly name: string;\n  readonly weight: number;\n  readonly quantity: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceCharacterContext",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 58,
-      "endLine": 78,
-      "text": "export type NoviceCharacterContext = {\n  readonly id?: string;\n  readonly name: string;\n  readonly level: number;\n  readonly isExample?: boolean;\n  readonly attributes: Readonly<Record<NoviceAttributeKey, number>>;\n  readonly skills?: Readonly<Record<string, NoviceCharacterSkillContext>>;\n  readonly inventoryItems?: readonly NoviceInventoryItemContext[];\n  readonly maxCarryWeight?: number;\n  readonly archetype?: string;\n  readonly essence?: string;\n  readonly speciesDisplayName?: string;\n  readonly equippedArmor?: readonly BuildCheckArmorItem[];\n  readonly containers?: readonly BuildCheckContainerSummary[];\n  readonly totalLoad?: number;\n  readonly abilityIds?: readonly string[];\n  readonly validationIssues?: readonly string[];\n  readonly unspentAttributePoints?: number;\n  readonly unspentSkillPoints?: number;\n  readonly unspentSpeciesTraitPoints?: number;\n};"
+      "line": 59,
+      "endLine": 81,
+      "text": "export type NoviceCharacterContext = {\n  readonly id?: string;\n  readonly name: string;\n  readonly level: number;\n  readonly isExample?: boolean;\n  readonly attributes: Readonly<Record<NoviceAttributeKey, number>>;\n  readonly skills?: Readonly<Record<string, NoviceCharacterSkillContext>>;\n  readonly inventoryItems?: readonly NoviceInventoryItemContext[];\n  readonly maxCarryWeight?: number;\n  readonly archetype?: string;\n  readonly archetypeKey?: string;\n  readonly essence?: string;\n  readonly essenceKey?: string;\n  readonly speciesDisplayName?: string;\n  readonly equippedArmor?: readonly BuildCheckArmorItem[];\n  readonly containers?: readonly BuildCheckContainerSummary[];\n  readonly totalLoad?: number;\n  readonly abilityIds?: readonly string[];\n  readonly validationIssues?: readonly string[];\n  readonly unspentAttributePoints?: number;\n  readonly unspentSkillPoints?: number;\n  readonly unspentSpeciesTraitPoints?: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceEngineInput",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 80,
-      "endLine": 88,
+      "line": 83,
+      "endLine": 91,
       "text": "export type NoviceEngineInput = {\n  readonly prompt: string;\n  readonly locale: AibertoTierLocale;\n  readonly index: RulebookIndex;\n  readonly character?: NoviceCharacterContext | null;\n  readonly activeTier?: AibertoTier;\n  readonly recentPhraseIds?: readonly string[];\n  readonly tableContext?: NoviceTableContext | null;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceCitation",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 90,
-      "endLine": 94,
+      "line": 93,
+      "endLine": 97,
       "text": "export type NoviceCitation = {\n  readonly sectionId: string;\n  readonly title: string;\n  readonly number: string | null;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceEngineResult",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 96,
-      "endLine": 105,
+      "line": 99,
+      "endLine": 108,
       "text": "export type NoviceEngineResult = {\n  readonly intent: AibertoIntentClassification;\n  readonly summaryText: string;\n  readonly blocks: readonly AibertoReplyBlock[];\n  readonly citations: readonly NoviceCitation[];\n  readonly hits: readonly RulebookSearchHit[];\n  readonly usedFallbackCharacter: boolean;\n  readonly ruleFactsForRag: string;\n  readonly usedPhraseIds: readonly string[];\n};"
     },
     {
@@ -468,72 +476,72 @@
       "name": "InteractiveRollSkillOption",
       "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
       "line": 23,
-      "endLine": 32,
-      "text": "export type InteractiveRollSkillOption = {\n  readonly key: string;\n  readonly label: string;\n  readonly attributeKey: NoviceAttrKey;\n  readonly attributeValue: number;\n  readonly rank: number;\n  readonly appliedEb: number;\n  readonly specializationBonus: number;\n  readonly totalBonus: number;\n};"
+      "endLine": 33,
+      "text": "export type InteractiveRollSkillOption = {\n  readonly key: string;\n  readonly label: string;\n  readonly attributeKey: NoviceAttrKey;\n  readonly attributeValue: number;\n  readonly rank: number;\n  readonly appliedEb: number;\n  readonly specializationBonus: number;\n  readonly specializations?: readonly string[];\n  readonly totalBonus: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "InteractiveRollConfig",
       "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
-      "line": 34,
-      "endLine": 41,
-      "text": "export type InteractiveRollConfig = {\n  readonly skillKey: string;\n  readonly targetDc: number;\n  readonly mode: InteractiveRollMode;\n  readonly characterName: string;\n  readonly isExample: boolean;\n  readonly skills: readonly InteractiveRollSkillOption[];\n};"
+      "line": 35,
+      "endLine": 43,
+      "text": "export type InteractiveRollConfig = {\n  readonly skillKey: string;\n  readonly targetDc: number;\n  readonly mode: InteractiveRollMode;\n  readonly characterName: string;\n  readonly isExample: boolean;\n  readonly activeSpecialization?: string;\n  readonly skills: readonly InteractiveRollSkillOption[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "ProbeOddsResult",
       "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
-      "line": 43,
-      "endLine": 50,
+      "line": 45,
+      "endLine": 52,
       "text": "export type ProbeOddsResult = {\n  readonly hitPct: number;\n  readonly critPct: number;\n  readonly failPct: number;\n  readonly critFailPct: number;\n  readonly safeValue: number;\n  readonly safeSuccess: boolean;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "BuildCheckArmorItem",
       "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
-      "line": 52,
-      "endLine": 57,
+      "line": 54,
+      "endLine": 59,
       "text": "export type BuildCheckArmorItem = {\n  readonly name: string;\n  readonly protection: number;\n  readonly minimumStrength?: number;\n  readonly isShield?: boolean;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "BuildCheckContainerSummary",
       "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
-      "line": 59,
-      "endLine": 63,
+      "line": 61,
+      "endLine": 65,
       "text": "export type BuildCheckContainerSummary = {\n  readonly name: string;\n  readonly load: number;\n  readonly capacity: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "BuildCheckAbilitySummary",
       "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
-      "line": 65,
-      "endLine": 73,
+      "line": 67,
+      "endLine": 75,
       "text": "export type BuildCheckAbilitySummary = {\n  readonly id: string;\n  readonly name: string;\n  readonly rank: number;\n  readonly minimumLevel: number;\n  readonly source: string;\n  readonly actionType: string;\n  readonly effect: string;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "BuildCheckBlock",
       "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
-      "line": 75,
-      "endLine": 102,
+      "line": 77,
+      "endLine": 104,
       "text": "export type BuildCheckBlock = {\n  readonly type: 'build-check';\n  readonly characterName: string;\n  readonly level: number;\n  readonly isExample: boolean;\n  readonly archetype?: string;\n  readonly essence?: string;\n  readonly speciesLabel?: string;\n  readonly completenessIssues: readonly string[];\n  readonly strengths: readonly { readonly label: string; readonly value: string }[];\n  readonly weaknesses: readonly { readonly label: string; readonly value: string }[];\n  readonly armorSummary: {\n    readonly highestProtection: number;\n    readonly bestArmorName?: string;\n    readonly armorCount: number;\n    readonly shieldBonus: number;\n    readonly minStrengthWarning?: string;\n  };\n  readonly loadSummary: {\n    readonly totalLoad: number;\n    readonly carryCapacity: number;\n    readonly overloaded: boolean;\n    readonly doubleOverloaded: boolean;\n    readonly containers: readonly BuildCheckContainerSummary[];\n  };\n  readonly recommendedAbilities: readonly BuildCheckAbilitySummary[];\n  readonly radarData: readonly { readonly stat: string; readonly value: number }[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "VisualRuleGuideBlock",
       "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
-      "line": 104,
-      "endLine": 108,
+      "line": 106,
+      "endLine": 110,
       "text": "export type VisualRuleGuideBlock = {\n  readonly type: 'visual-rule-guide';\n  readonly guideId: string;\n  readonly highlightFaqId?: string;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceBuildCheckCharacterInput",
       "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
-      "line": 110,
-      "endLine": 138,
-      "text": "export type NoviceBuildCheckCharacterInput = {\n  readonly name: string;\n  readonly level: number;\n  readonly isExample?: boolean;\n  readonly archetype?: string;\n  readonly essence?: string;\n  readonly speciesDisplayName?: string;\n  readonly attributes: Readonly<Record<NoviceAttrKey, number>>;\n  readonly skills?: Readonly<\n    Record<\n      string,\n      { readonly rank: number; readonly attribute?: NoviceAttrKey; readonly specializationBonus?: number }\n    >\n  >;\n  readonly inventoryItems?: readonly {\n    readonly name: string;\n    readonly weight: number;\n    readonly quantity: number;\n  }[];\n  readonly equippedArmor?: readonly BuildCheckArmorItem[];\n  readonly containers?: readonly BuildCheckContainerSummary[];\n  readonly totalLoad?: number;\n  readonly maxCarryWeight?: number;\n  readonly abilityIds?: readonly string[];\n  readonly validationIssues?: readonly string[];\n  readonly unspentAttributePoints?: number;\n  readonly unspentSkillPoints?: number;\n  readonly unspentSpeciesTraitPoints?: number;\n};"
+      "line": 112,
+      "endLine": 147,
+      "text": "export type NoviceBuildCheckCharacterInput = {\n  readonly name: string;\n  readonly level: number;\n  readonly isExample?: boolean;\n  readonly archetype?: string;\n  readonly archetypeKey?: string;\n  readonly essence?: string;\n  readonly essenceKey?: string;\n  readonly speciesDisplayName?: string;\n  readonly attributes: Readonly<Record<NoviceAttrKey, number>>;\n  readonly skills?: Readonly<\n    Record<\n      string,\n      {\n        readonly rank: number;\n        readonly attribute?: NoviceAttrKey;\n        readonly specializationBonus?: number;\n        readonly specializations?: readonly string[];\n      }\n    >\n  >;\n  readonly inventoryItems?: readonly {\n    readonly name: string;\n    readonly weight: number;\n    readonly quantity: number;\n  }[];\n  readonly equippedArmor?: readonly BuildCheckArmorItem[];\n  readonly containers?: readonly BuildCheckContainerSummary[];\n  readonly totalLoad?: number;\n  readonly maxCarryWeight?: number;\n  readonly abilityIds?: readonly string[];\n  readonly validationIssues?: readonly string[];\n  readonly unspentAttributePoints?: number;\n  readonly unspentSkillPoints?: number;\n  readonly unspentSpeciesTraitPoints?: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -2235,56 +2243,56 @@
       "kind": "TypeAliasDeclaration",
       "name": "UnifiedKnowledgeSourceKind",
       "path": "src/domains/rulebook/hybrid-search.ts",
-      "line": 24,
-      "endLine": 30,
+      "line": 33,
+      "endLine": 39,
       "text": "export type UnifiedKnowledgeSourceKind =\n  | 'visual-guide'\n  | 'faq'\n  | 'rulebook-section'\n  | 'ability'\n  | 'species-trait'\n  | 'item';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "UnifiedSearchHit",
       "path": "src/domains/rulebook/hybrid-search.ts",
-      "line": 32,
-      "endLine": 44,
+      "line": 41,
+      "endLine": 53,
       "text": "export type UnifiedSearchHit = {\n  readonly id: string;\n  readonly sourceKind: UnifiedKnowledgeSourceKind;\n  readonly title: string;\n  readonly snippet: string;\n  readonly score: number;\n  readonly sectionId?: string;\n  readonly sectionNumber?: string | null;\n  readonly guideId?: string;\n  readonly faqId?: string;\n  readonly verdict?: VisualRuleFaqVerdict;\n  readonly meta?: Readonly<Record<string, string | number>>;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "UnifiedKnowledgeStats",
       "path": "src/domains/rulebook/hybrid-search.ts",
-      "line": 46,
-      "endLine": 55,
+      "line": 55,
+      "endLine": 64,
       "text": "export type UnifiedKnowledgeStats = {\n  readonly totalDocuments: number;\n  readonly visualGuides: number;\n  readonly faqs: number;\n  readonly rulebookSections: number;\n  readonly abilities: number;\n  readonly speciesTraits: number;\n  readonly speciesSubOptions: number;\n  readonly items: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "UnifiedSearchOptions",
       "path": "src/domains/rulebook/hybrid-search.ts",
-      "line": 57,
-      "endLine": 61,
+      "line": 66,
+      "endLine": 70,
       "text": "export type UnifiedSearchOptions = {\n  readonly limit?: number;\n  readonly locale?: 'de' | 'en';\n  readonly sources?: readonly UnifiedKnowledgeSourceKind[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "IndexedDoc",
       "path": "src/domains/rulebook/hybrid-search.ts",
-      "line": 63,
-      "endLine": 85,
+      "line": 72,
+      "endLine": 94,
       "text": "type IndexedDoc = {\n  readonly id: string;\n  readonly sourceKind: UnifiedKnowledgeSourceKind;\n  readonly titleDe: string;\n  readonly titleEn: string;\n  readonly snippetDe: string;\n  readonly snippetEn: string;\n  readonly titleNorm: string;\n  readonly keywordsNorm: string;\n  readonly bodyNorm: string;\n  readonly titleTokens: readonly string[];\n  readonly keywordTokens: readonly string[];\n  readonly allTokens: readonly string[];\n  readonly tokenFreq: ReadonlyMap<string, number>;\n  readonly trigrams: ReadonlySet<string>;\n  readonly length: number;\n  readonly sectionId?: string;\n  readonly sectionNumber?: string | null;\n  readonly guideId?: string;\n  readonly faqId?: string;\n  readonly verdict?: VisualRuleFaqVerdict;\n  readonly meta?: Readonly<Record<string, string | number>>;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "RawAbilityEntry",
       "path": "src/domains/rulebook/hybrid-search.ts",
-      "line": 304,
-      "endLine": 320,
+      "line": 313,
+      "endLine": 329,
       "text": "type RawAbilityEntry = {\n  id: string;\n  source: string;\n  sourceType?: string;\n  rank?: number;\n  rankName?: string;\n  minimumLevel?: number;\n  name: string;\n  actionType?: string;\n  range?: string;\n  duration?: string;\n  limit?: string;\n  checkDescription?: string;\n  effect: string;\n  failure?: string;\n  variants?: Record<string, { name?: string }>;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "CachedIndex",
       "path": "src/domains/rulebook/hybrid-search.ts",
-      "line": 322,
-      "endLine": 327,
+      "line": 331,
+      "endLine": 336,
       "text": "type CachedIndex = {\n  readonly docs: readonly IndexedDoc[];\n  readonly df: ReadonlyMap<string, number>;\n  readonly avgDocLen: number;\n  readonly stats: UnifiedKnowledgeStats;\n};"
     },
     {
@@ -2382,6 +2390,150 @@
       "line": 264,
       "endLine": 273,
       "text": "export type VisualGuideLiveCharacterSnapshot = {\n  readonly name: string;\n  readonly level: number;\n  readonly isExample?: boolean;\n  readonly attributes: Readonly<Record<'ST' | 'GE' | 'AU' | 'VE' | 'WA' | 'CH', number>>;\n  readonly skills?: Readonly<Record<string, { readonly rank: number; readonly attribute?: 'ST' | 'GE' | 'AU' | 'VE' | 'WA' | 'CH'; readonly specializationBonus?: number }>>;\n  readonly maxCarryWeight?: number;\n  readonly defense?: number;\n  readonly health?: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaTreeAbilitySettingKey",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 15,
+      "endLine": 15,
+      "text": "export type SagaTreeAbilitySettingKey = (typeof SAGATREE_ABILITY_SETTINGS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaTreeAbilitySourceKey",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 17,
+      "endLine": 17,
+      "text": "export type SagaTreeAbilitySourceKey = SagaTreeArchetypeKey | SagaTreeEssenceKey;"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaTreeAbilitySourceType",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 18,
+      "endLine": 18,
+      "text": "export type SagaTreeAbilitySourceType = 'archetype' | 'essence';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaTreeAbilityRank",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 19,
+      "endLine": 19,
+      "text": "export type SagaTreeAbilityRank = 1 | 2 | 3 | 4 | 5;"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaTreeAbilityRomanRank",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 20,
+      "endLine": 20,
+      "text": "export type SagaTreeAbilityRomanRank = 'I' | 'II' | 'III' | 'IV' | 'V';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaTreeAbilityActionType",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 21,
+      "endLine": 26,
+      "text": "export type SagaTreeAbilityActionType =\n  | 'Passiv'\n  | 'Reaktion'\n  | 'Hauptaktion'\n  | 'Bewegung'\n  | 'Erkundungsaktion';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaTreeAbilityLevelSlot",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 31,
+      "endLine": 31,
+      "text": "export type SagaTreeAbilityLevelSlot = (typeof SAGATREE_ABILITY_PROGRESSION_LEVELS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaTreeAbilityChoicesByLevel",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 33,
+      "endLine": 33,
+      "text": "export type SagaTreeAbilityChoicesByLevel = Partial<Record<SagaTreeAbilityLevelSlot, string>>;"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeAbilityVariantGates",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 35,
+      "endLine": 42,
+      "text": "export interface SagaTreeAbilityVariantGates {\n  magic_min: number;\n  technology_min: number;\n  advanced_technology?: boolean;\n  requires_binding: boolean;\n  extraordinary_biology: boolean;\n  fiction_approval: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeAbilityVariant",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 44,
+      "endLine": 48,
+      "text": "export interface SagaTreeAbilityVariant {\n  name: string;\n  interpretation: string;\n  gates: SagaTreeAbilityVariantGates;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeAbilityCheck",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 50,
+      "endLine": 55,
+      "text": "export interface SagaTreeAbilityCheck {\n  type: 'power' | 'skill' | 'weapon';\n  skill?: string;\n  attribute?: string;\n  resistance?: string;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeFixedCoreAbility",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 57,
+      "endLine": 64,
+      "text": "export interface SagaTreeFixedCoreAbility {\n  id: string;\n  source: SagaTreeArchetypeKey;\n  name: string;\n  effect: string;\n  rank: 1;\n  fixed: true;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeSelectableAbility",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 66,
+      "endLine": 92,
+      "text": "export interface SagaTreeSelectableAbility {\n  id: string;\n  source: SagaTreeAbilitySourceKey;\n  sourceType: SagaTreeAbilitySourceType;\n  rank: SagaTreeAbilityRank;\n  rankName: string;\n  minimumLevel: number;\n  minimumLowerSourceAbilities: number;\n  name: string;\n  kind: string;\n  actionType: SagaTreeAbilityActionType;\n  trigger: string;\n  targetCount: number;\n  targetGroup: string;\n  range: string | number;\n  duration: string;\n  limit: string;\n  signature: boolean;\n  check: SagaTreeAbilityCheck | null;\n  checkDescription: string | null;\n  effect: string;\n  failure: string;\n  requirements: readonly string[];\n  scaling: string;\n  params: Readonly<Record<string, unknown>>;\n  variants: Readonly<Record<SagaTreeAbilitySettingKey, SagaTreeAbilityVariant>>;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeDevelopmentPath",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 94,
+      "endLine": 105,
+      "text": "export interface SagaTreeDevelopmentPath {\n  id: string;\n  name: string;\n  setting: SagaTreeAbilitySettingKey;\n  archetype: SagaTreeArchetypeKey;\n  essence: SagaTreeEssenceKey;\n  recommendedSkills: readonly string[];\n  focus: string;\n  level1EssenceAbilityId: string;\n  choicesByLevel: Partial<Record<`${SagaTreeAbilityLevelSlot}`, string>>;\n  availablePoolIds: readonly string[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeAbilityCatalogRules",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 107,
+      "endLine": 114,
+      "text": "export interface SagaTreeAbilityCatalogRules {\n  combat_signature_limit_per_character_per_scene: number;\n  shared_successful_catalog_heals_per_target_per_scene: number;\n  summon_autonomous_actions: number;\n  summon_max_commands_per_scene: number;\n  requires_active_weltprofil: boolean;\n  no_new_core_essence_skill: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeAbilityBuildState",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 116,
+      "endLine": 121,
+      "text": "export interface SagaTreeAbilityBuildState {\n  abilityCatalogVersion?: typeof SAGATREE_ABILITY_CATALOG_VERSION;\n  abilitySetting?: SagaTreeAbilitySettingKey;\n  level1EssenceAbilityId?: string;\n  abilityChoicesByLevel?: SagaTreeAbilityChoicesByLevel;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeAbilityEligibilityResult",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 123,
+      "endLine": 133,
+      "text": "export interface SagaTreeAbilityEligibilityResult {\n  eligible: boolean;\n  reason?:\n    | 'unknown-ability'\n    | 'source-locked'\n    | 'duplicate'\n    | 'level-locked'\n    | 'rank-prerequisites';\n  requiredLowerCount?: number;\n  currentLowerCount?: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeAbilityBuildValidationResult",
+      "path": "src/domains/rules/sagatree/abilities/types.ts",
+      "line": 135,
+      "endLine": 139,
+      "text": "export interface SagaTreeAbilityBuildValidationResult {\n  valid: boolean;\n  errors: string[];\n  resolvedIds: string[];\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
