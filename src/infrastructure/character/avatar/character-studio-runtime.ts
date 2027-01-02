@@ -784,6 +784,7 @@ export class CharacterStudioRuntime {
       age: this.pendingMorph?.age ?? avatar.morph?.age ?? 0, renderMode: this.mtoonStyleEnabled ? 'mtoon' : 'pbr',
       muscleWeights: extractMuscleWeightsFromBody(this.pendingMorph?.body ?? avatar.morph?.body),
       masterVariant: inferMasterVariantFromUrl(this.faceAnchorsModelUrl ?? avatar.model_url),
+      qualityTier: this.solavisEngine.getQualityTier(),
     });
   }
 

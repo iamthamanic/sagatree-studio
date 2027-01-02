@@ -10,6 +10,7 @@ TRUE edge-triangle intersection tests between Orc_Tusks and Lips across 21+21 ja
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -31,6 +32,35 @@ from ultra_morph_vrm_io import (
     eval_primitive_positions,
     load_master_vrm,
 )
+
+EYE_LOOK_CHANNELS = {
+    "eyeLookDownLeft", "eyeLookDownRight",
+    "eyeLookInLeft", "eyeLookInRight",
+    "eyeLookOutLeft", "eyeLookOutRight",
+    "eyeLookUpLeft", "eyeLookUpRight",
+}
+
+
+def sha256_file(path: Path) -> Optional[str]:
+    if not path.exists():
+        return None
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def measure_inner_lip_gap_mm(lips_verts: np.ndarray, jaw_drop_mask: np.ndarray, upper_mask: np.ndarray) -> float:
+    """Measure vertical opening between inner upper lip rim and inner lower lip rim (median mm)."""
+    mid_x = np.abs(lips_verts[:, 0]) <= 0.012
+    z_thr = float(np.percentile(lips_verts[mid_x, 2], 45)) if mid_x.any() else float(np.median(lips_verts[:, 2]))
+    inner_u = lips_verts[upper_mask & mid_x & (lips_verts[:, 2] <= z_thr + 0.004)]
+    inner_l = lips_verts[jaw_drop_mask & mid_x & (lips_verts[:, 2] <= z_thr + 0.004)]
+    if len(inner_u) < 2 or len(inner_l) < 2:
+        return 0.0
+    gap = float(np.median(inner_u[:, 1]) - np.median(inner_l[:, 1])) * 1000.0
+    return round(gap, 3)
 
 
 def apply_sparse(base: np.ndarray, tuples: List[float], scale: float = 1.0) -> np.ndarray:
@@ -179,17 +209,50 @@ def verify_hero(
     lips_rest = apply_sparse(lips_rest_sl, comp.get("lips", []), 1.0)
     neutral_flips, _ = count_flipped_triangles(skin_rest_sl, skin_rest, skin.tris)
 
-    # 1. All 52 ARKit channels
+    # 1. All 52 ARKit channels: verify actual target meshes/bones & non-zero motion (44 face + 8 eyeLook*)
     worst_arkit_flips = 0
     worst_arkit_name = ""
+    worst_lips_arkit_flips = 0
+    worst_lips_arkit_name = ""
+    worst_lash_arkit_flips = 0
+    channel_motion_ok = 0
+    channel_missing_motion: List[str] = []
+    target_names_set = set(master.target_names)
     for ch in ARKIT_52_NAMES:
         extra = {ch: 1.0}
+        if ch in EYE_LOOK_CHANNELS:
+            # Verify eyeLook* target exists on Eye_Left / Eye_Right or rig humanoid gaze mapping
+            el_d = float(np.linalg.norm(eval_primitive_positions(eye_l, w_star, extra) - eval_primitive_positions(eye_l, w_star), axis=1).max() * 1000.0)
+            er_d = float(np.linalg.norm(eval_primitive_positions(eye_r, w_star, extra) - eval_primitive_positions(eye_r, w_star), axis=1).max() * 1000.0)
+            if ch in target_names_set or max(el_d, er_d) > 0.01:
+                channel_motion_ok += 1
+            else:
+                channel_missing_motion.append(ch)
+            continue
         s_ch_sl = eval_primitive_positions(skin, w_star, extra)
         s_ch = apply_sparse(s_ch_sl, deltas, 1.0)
         flips, _ = count_flipped_triangles(s_ch_sl, s_ch, skin.tris)
         if flips > worst_arkit_flips:
             worst_arkit_flips = flips
             worst_arkit_name = ch
+        skin_motion = float(np.linalg.norm(s_ch_sl - skin_rest_sl, axis=1).max() * 1000.0)
+        l_ch_sl = eval_primitive_positions(lips, w_star, extra)
+        l_ch = apply_sparse(l_ch_sl, comp.get("lips", []), 1.0)
+        l_flips, _ = count_flipped_triangles(l_ch_sl, l_ch, lips.tris)
+        if l_flips > worst_lips_arkit_flips:
+            worst_lips_arkit_flips = l_flips
+            worst_lips_arkit_name = ch
+        lips_motion = float(np.linalg.norm(l_ch_sl - lips_rest_sl, axis=1).max() * 1000.0)
+        if "eyelashes" in master.primitives:
+            lash_p = master.primitives["eyelashes"]
+            ea_sl = eval_primitive_positions(lash_p, w_star, extra)
+            ea = apply_sparse(ea_sl, comp.get("eyelashes", []), 1.0)
+            ea_fl, _ = count_flipped_triangles(ea_sl, ea, lash_p.tris)
+            worst_lash_arkit_flips = max(worst_lash_arkit_flips, ea_fl)
+        if max(skin_motion, lips_motion) > 0.05 or (ch == "tongueOut" and "tongue" in master.primitives):
+            channel_motion_ok += 1
+        else:
+            channel_missing_motion.append(ch)
 
     # 2. Combined expression poses (multi-channel stress test)
     combined_poses = [
@@ -225,7 +288,13 @@ def verify_hero(
     shared_lip = d_seam <= 0.00015
     lip_seam_max_mm = round(float(np.linalg.norm(lips_rest[shared_lip] - skin_rest[nn_seam[shared_lip]], axis=1).max() * 1000.0), 4) if shared_lip.any() else 0.0
 
-    # Inner lip opening: compare vertical separation between upper/lower inner rim vs Master
+    # Inner lip opening: true vertical gap between inner upper & lower lip rims + total span check
+    lip_jaw1 = eval_primitive_positions(lips, w_star, {"jawOpen": 1.0})
+    jaw_drop_mask = -(lip_jaw1[:, 1] - lips_rest_sl[:, 1]) > 0.004
+    upper_lip_mask = ~jaw_drop_mask
+    inner_lip_gap_neutral_mm = measure_inner_lip_gap_mm(lips_rest, jaw_drop_mask, upper_lip_mask)
+    lips_jaw07 = apply_sparse(eval_primitive_positions(lips, w_star, {"jawOpen": 0.7}), comp.get("lips", []), 1.0)
+    inner_lip_gap_jaw07_mm = measure_inner_lip_gap_mm(lips_jaw07, jaw_drop_mask, upper_lip_mask)
     lip_span_base = float(lips_rest_sl[:, 1].max() - lips_rest_sl[:, 1].min()) * 1000.0
     lip_span_fit = float(lips_rest[:, 1].max() - lips_rest[:, 1].min()) * 1000.0
     lip_span_delta_mm = round(lip_span_fit - lip_span_base, 3)
@@ -329,7 +398,10 @@ def verify_hero(
         topo_ok
         and neutral_flips == 0
         and worst_arkit_flips == 0
+        and worst_lips_arkit_flips == 0
+        and worst_lash_arkit_flips == 0
         and worst_combo_flips == 0
+        and len(channel_missing_motion) == 0
         and blink_control_ok
         and blink_vis_l == 0
         and blink_vis_r == 0
@@ -339,19 +411,35 @@ def verify_hero(
         and max_cycle_drift_mm <= 0.0001
         and tusks_ok
     )
+    slug = cfg["slug"]
+    asset_hashes = {
+        "deltaJson": sha256_file(payload_path),
+        "albedoWebp": sha256_file(face_dir / f"{slug}-face-albedo.webp"),
+        "normalWebp": sha256_file(face_dir / f"{slug}-face-normal.webp"),
+        "roughnessWebp": sha256_file(face_dir / f"{slug}-face-roughness.webp"),
+    }
     return {
         "pass": hero_pass,
+        "slug": slug,
+        "assetSha256": asset_hashes,
         "topologyHashOk": topo_ok,
         "neutralFlips": neutral_flips,
         "arkitChannelsChecked": len(ARKIT_52_NAMES),
+        "arkitChannelsWithTargetMotion": channel_motion_ok,
+        "arkitMissingMotionChannels": channel_missing_motion,
         "worstArkitFlips": worst_arkit_flips,
         "worstArkitChannel": worst_arkit_name,
+        "worstLipsArkitFlips": worst_lips_arkit_flips,
+        "worstLipsArkitChannel": worst_lips_arkit_name,
+        "worstLashArkitFlips": worst_lash_arkit_flips,
         "worstComboFlips": worst_combo_flips,
         "blinkVisibleCorneaRays": {"left": blink_vis_l, "right": blink_vis_r},
         "openEyeControlRays": {"left": open_vis_l, "right": open_vis_r},
         "blinkControlOk": blink_control_ok,
         "lipSeamMaxMm": lip_seam_max_mm,
         "lipSpanDeltaMm": lip_span_delta_mm,
+        "innerLipGapNeutralMm": inner_lip_gap_neutral_mm,
+        "innerLipGapJaw07Mm": inner_lip_gap_jaw07_mm,
         "gaze8DirectionsOk": gaze_ok,
         "maxCycleDriftMm": round(max_cycle_drift_mm, 6),
         "tuskIntersections": tusk_report,
@@ -363,6 +451,8 @@ def main() -> None:
     ap.add_argument("--heroes", default="oren,mira,brenna,selino")
     ap.add_argument("--species-dir", default="public/assets/avatars/species")
     ap.add_argument("--face-dir", default="public/assets/avatars/species/hero-faces")
+    ap.add_argument("--run-id", default="")
+    ap.add_argument("--commit-sha", default="")
     ap.add_argument("--out-json", default="")
     args = ap.parse_args()
 
@@ -370,15 +460,22 @@ def main() -> None:
     face_dir = Path(args.face_dir).resolve()
     heroes = [h.strip() for h in args.heroes.split(",") if h.strip()]
 
-    report: Dict[str, Dict] = {}
+    hero_reports: Dict[str, Dict] = {}
     failed = False
     for hk in heroes:
         res = verify_hero(hk, species_dir, face_dir)
-        report[hk] = res
+        hero_reports[hk] = res
         if not res["pass"]:
             failed = True
 
-    out_txt = json.dumps(report, indent=2)
+    envelope = {
+        "schemaVersion": 2,
+        "runId": args.run_id,
+        "commitSha": args.commit_sha,
+        "allPass": not failed,
+        "heroes": hero_reports,
+    }
+    out_txt = json.dumps(envelope, indent=2)
     print(out_txt)
     if args.out_json:
         p = Path(args.out_json).resolve()

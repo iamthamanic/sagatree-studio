@@ -10,6 +10,7 @@
  * 5. reference-character-avatars.ts solved 39-slider profiles + preserved CC-13 legacy hashes
  */
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -425,5 +426,118 @@ for (const slug of ['oren-vandark', 'mira-kelisan', 'brenna-steelsong', 'selino-
   dummyR.dispose();
 }
 
+// 6. Hero 2K canvas resolution helper & cache-switch invariants
+{
+  const heroResMod = await loadBundled('src/infrastructure/character/avatar/avatar-creator-shader-hero-res.ts');
+  assert.equal(heroResMod.resolveHeroSkinCanvasSize({ hasHeroFace: true, heroDetailStrength: 1, qualityTier: 'high' }), 2048);
+  assert.equal(heroResMod.resolveHeroSkinCanvasSize({ hasHeroFace: true, heroDetailStrength: 0.5, qualityTier: 'medium' }), 2048);
+  assert.equal(heroResMod.resolveHeroSkinCanvasSize({ hasHeroFace: true, heroDetailStrength: 1, qualityTier: 'lite' }), 1024);
+  assert.equal(heroResMod.resolveHeroSkinCanvasSize({ hasHeroFace: true, heroDetailStrength: 0, qualityTier: 'high' }), 1024);
+  assert.equal(heroResMod.resolveHeroSkinCanvasSize({ hasHeroFace: false, heroDetailStrength: 1, qualityTier: 'high' }), 1024);
+  assert.equal(heroResMod.resolveHeroSkinCanvasSize({ hasHeroFace: true, heroDetailStrength: 1, qualityTier: 'lite', preferHighRes: true }), 2048);
+  assert.equal(heroResMod.resolveHeroSkinCanvasSize({ hasHeroFace: true, heroDetailStrength: 1, qualityTier: 'high', preferHighRes: false }), 1024);
+  const c1024 = { width: 1024, height: 1024 };
+  const c2048 = { width: 2048, height: 2048 };
+  assert.equal(heroResMod.isCanvasSizeMatch(c1024, 1024), true);
+  assert.equal(heroResMod.isCanvasSizeMatch(c1024, 2048), false);
+  const texDummy = { image: c1024 };
+  assert.equal(heroResMod.needsTextureRecreate(texDummy, c1024), false);
+  assert.equal(heroResMod.needsTextureRecreate(texDummy, c2048), true);
+  assert.equal(heroResMod.needsTextureRecreate(null, c1024), true);
+}
+
+// 7. assemble_cc14_pilot_v2.py fail-closed negative tests (missing + stale reports MUST exit non-zero without PASS)
+{
+  const pyResMissing = spawnSync('python3', [
+    path.join(ROOT, 'scripts/blender/assemble_cc14_pilot_v2.py'),
+    '--heroes', 'mira',
+    '--run-id', 'neg-test-1',
+    '--commit-sha', 'deadbeef',
+    '--out', path.join(tmpDir, 'unused.png'),
+    '--check-only',
+  ], { encoding: 'utf8' });
+  assert.notEqual(pyResMissing.status, 0, 'missing reports must fail closed');
+  const missJson = JSON.parse(pyResMissing.stdout);
+  assert.equal(missJson.allOk, false);
+  assert.equal(missJson.heroes.mira.liveact, 'MISSING');
+  assert.equal(missJson.heroes.mira.lips, 'MISSING');
+  assert.equal(missJson.heroes.mira.editor, 'MISSING');
+
+  const staleJsonPath = path.join(tmpDir, 'stale-liveact.json');
+  fs.writeFileSync(staleJsonPath, JSON.stringify({
+    schemaVersion: 2,
+    runId: 'old-run',
+    commitSha: '00000000',
+    heroes: { mira: { pass: true, assetSha256: { deltaJson: 'bad' } } },
+  }), 'utf8');
+  const pyResStale = spawnSync('python3', [
+    path.join(ROOT, 'scripts/blender/assemble_cc14_pilot_v2.py'),
+    '--heroes', 'mira',
+    '--run-id', 'neg-test-2',
+    '--commit-sha', 'deadbeef',
+    '--liveact-json', staleJsonPath,
+    '--lips-json', staleJsonPath,
+    '--editor-json', staleJsonPath,
+    '--out', path.join(tmpDir, 'unused.png'),
+    '--check-only',
+  ], { encoding: 'utf8' });
+  assert.notEqual(pyResStale.status, 0, 'stale reports must fail closed');
+  const staleJson = JSON.parse(pyResStale.stdout);
+  assert.equal(staleJson.allOk, false);
+  assert.equal(staleJson.heroes.mira.liveact, 'STALE');
+  assert.equal(staleJson.heroes.mira.lips, 'STALE');
+  assert.equal(staleJson.heroes.mira.editor, 'STALE');
+}
+
+// 8. Companion (Lips) vertex normal recomputation & clean restore at detailStrength = 0
+{
+  const { SolavisHeroFaceController, computeMeshTopologyHash } = await loadBundled('src/infrastructure/solavis-engine/hero-face-transfer.ts');
+  const sGeo = new THREE.BufferGeometry();
+  sGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 0.04, 0, 0, 0, 0.04, 0]), 3));
+  sGeo.setIndex([0, 1, 2]);
+  sGeo.computeVertexNormals();
+  const lGeo = new THREE.BufferGeometry();
+  lGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 0.04, 0, 0, 0, 0.04, 0]), 3));
+  lGeo.setIndex([0, 1, 2]);
+  lGeo.computeVertexNormals();
+  const origLipNorm = new Float32Array(lGeo.attributes.normal.array);
+  const root = new THREE.Group();
+  const sMesh = new THREE.Mesh(sGeo, new THREE.MeshStandardMaterial({ name: 'Skin' }));
+  sMesh.name = 'Body_Base_Skin';
+  const lMesh = new THREE.Mesh(lGeo, new THREE.MeshStandardMaterial({ name: 'Lips' }));
+  lMesh.name = 'Body_Base_Lips';
+  root.add(sMesh, lMesh);
+  const ctrl = new SolavisHeroFaceController();
+  ctrl.bind(root);
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    formatVersion: 2,
+    masterVersion: 'cc01-master1',
+    topologyHash: computeMeshTopologyHash(3, [0, 1, 2]),
+    vertexCount: 3,
+    deltas: [2, 0, 0, 0.02],
+    companionDeltas: { lips: [2, 0, 0, 0.02] },
+  }), { status: 200, headers: { 'content-type': 'application/json' } });
+  try {
+    ctrl.setDetailStrength(1.0);
+    await new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error('applyUrl timed out')), 2000);
+      ctrl.applyUrl('/assets/avatars/species/hero-faces/mira-kelisan-face-delta.json', () => {
+        clearTimeout(t);
+        resolve();
+      });
+    });
+    const movedNorm = new Float32Array(lGeo.attributes.normal.array);
+    assert.ok(Math.abs(movedNorm[1] - origLipNorm[1]) > 0.05, 'Lips normal Y must update when deformed');
+    ctrl.setDetailStrength(0.0);
+    for (let i = 0; i < origLipNorm.length; i += 1) {
+      assert.ok(Math.abs(lGeo.attributes.normal.array[i] - origLipNorm[i]) < 1e-5, 'Lips normal must restore exactly at detailStrength=0');
+    }
+  } finally {
+    globalThis.fetch = origFetch;
+    ctrl.dispose();
+  }
+}
+
 fs.rmSync(tmpDir, { recursive: true, force: true });
-console.log('cc-14-ultra-morph-phase1.self-test: PASS (4 heroes, topologyHash parity, multi-part sync, AAA 2K PBR adapter, detailStrength 0/0.5/1, domain clamp)');
+console.log('cc-14-ultra-morph-phase1.self-test: PASS (4 heroes, topologyHash parity, multi-part sync, AAA 2K PBR adapter, 2K canvas helper, fail-closed sheet gate, Lips normals, detailStrength 0/0.5/1, domain clamp)');

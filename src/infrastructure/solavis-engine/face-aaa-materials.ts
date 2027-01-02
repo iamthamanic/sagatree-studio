@@ -50,6 +50,20 @@ const HERO_EYE_PROFILES: Readonly<Record<string, SolavisHeroEyeProfile>> = {
     pupilRadiusRatio: 0.062,
     lidAoStrength: 0.34,
   },
+  'brenna-steelsong': {
+    irisHex: '#68432A',
+    scleraHex: '#EEEAE3',
+    irisRadiusRatio: 0.162,
+    pupilRadiusRatio: 0.066,
+    lidAoStrength: 0.38,
+  },
+  'selino-drae': {
+    irisHex: '#463923',
+    scleraHex: '#E6E1D4',
+    irisRadiusRatio: 0.152,
+    pupilRadiusRatio: 0.060,
+    lidAoStrength: 0.46,
+  },
 };
 
 export function getSolavisHeroEyeProfile(presetId?: string | null): SolavisHeroEyeProfile | null {

@@ -219,6 +219,45 @@ def build_uv_masks(
         0.0,
     ).astype(np.float32)
 
+    # Independent pre-processing UV protection masks: brows, lid crease, lash root & lid rims
+    brow_protect_v = np.where(
+        (y >= eye_y + 0.009)
+        & (y <= eye_y + 0.038)
+        & (np.abs(np.abs(x) - eye_sep) <= 0.026)
+        & (z >= eye_z - 0.015)
+        & outer_comp,
+        1.0,
+        0.0,
+    ).astype(np.float32)
+    lid_crease_protect_v = np.where(
+        (np.abs(np.abs(x) - eye_sep) <= 0.022)
+        & (y >= actual_eye_y + 0.0045)
+        & (y <= actual_eye_y + 0.0125)
+        & (z >= eye_z - 0.012)
+        & outer_comp,
+        1.0,
+        0.0,
+    ).astype(np.float32)
+    lash_root_protect_v = np.where(
+        (np.abs(np.abs(x) - eye_sep) <= 0.021)
+        & (y >= actual_eye_y + 0.0038)
+        & (y <= actual_eye_y + 0.0068)
+        & (z >= eye_z - 0.012)
+        & outer_comp,
+        1.0,
+        0.0,
+    ).astype(np.float32)
+    lid_rim_protect_v = np.where(
+        (np.abs(np.abs(x) - eye_sep) <= 0.021)
+        & (y >= actual_eye_y - 0.0075)
+        & (y <= actual_eye_y - 0.0038)
+        & (z >= eye_z - 0.012)
+        & outer_comp,
+        1.0,
+        0.0,
+    ).astype(np.float32)
+    protect_v = np.maximum.reduce([brow_protect_v, lid_crease_protect_v, lash_root_protect_v, lid_rim_protect_v])
+
     skin_mask = np.zeros((tex_size, tex_size), dtype=np.float32)
     hair_zone_mask = np.zeros((tex_size, tex_size), dtype=np.float32)
     lower_neck_mask = np.zeros((tex_size, tex_size), dtype=np.float32)
@@ -226,6 +265,7 @@ def build_uv_masks(
     eyelid_blink_mask = np.zeros((tex_size, tex_size), dtype=np.float32)
     upper_lid_sample_mask = np.zeros((tex_size, tex_size), dtype=np.float32)
     mouth_corner_mask = np.zeros((tex_size, tex_size), dtype=np.float32)
+    protect_mask = np.zeros((tex_size, tex_size), dtype=np.float32)
     for tri in skin.tris:
         ws = vw[tri]
         if ws.max() < 0.02:
@@ -249,6 +289,9 @@ def build_uv_masks(
         mcv = float(mouth_corner_v[tri].mean())
         if mcv > 0.01:
             cv2.fillConvexPoly(mouth_corner_mask, pts, mcv)
+        pv = float(protect_v[tri].mean())
+        if pv > 0.1:
+            cv2.fillConvexPoly(protect_mask, pts, pv)
 
     lips_mask = np.zeros((tex_size, tex_size), dtype=np.float32)
     uv_lips = lips.base_uv
@@ -262,7 +305,8 @@ def build_uv_masks(
     ear_mask = cv2.GaussianBlur(ear_mask, (0, 0), sigmaX=4.0, sigmaY=4.0)
     eyelid_blink_mask = cv2.GaussianBlur(eyelid_blink_mask, (0, 0), sigmaX=1.8, sigmaY=1.8)
     mouth_corner_mask = cv2.GaussianBlur(mouth_corner_mask, (0, 0), sigmaX=6.0, sigmaY=6.0)
-    lips_mask = cv2.GaussianBlur(lips_mask, (0, 0), sigmaX=3.0, sigmaY=3.0)
+    lips_mask = cv2.GaussianBlur(lips_mask, (0, 0), sigmaX=2.2, sigmaY=2.2)
+    protect_mask = cv2.GaussianBlur(protect_mask, (0, 0), sigmaX=1.2, sigmaY=1.2)
     return (
         np.clip(skin_mask, 0.0, 1.0),
         np.clip(lips_mask, 0.0, 1.0),
@@ -272,6 +316,7 @@ def build_uv_masks(
         np.clip(eyelid_blink_mask, 0.0, 1.0),
         np.clip(upper_lid_sample_mask, 0.0, 1.0),
         np.clip(mouth_corner_mask, 0.0, 1.0),
+        np.clip(protect_mask, 0.0, 1.0),
     )
 
 
@@ -304,6 +349,7 @@ def process_hero(hero_key: str, work_dir: Path, res: int = 2048) -> Dict:
         eyelid_blink_mask,
         upper_lid_sample_mask,
         mouth_corner_mask,
+        protect_mask,
     ) = build_uv_masks(
         master, w_star, payload, align_meta, tex_size=res, meta_is_elf=(hero_key == "mira"), hero_key=hero_key
     )
@@ -359,9 +405,10 @@ def process_hero(hero_key: str, work_dir: Path, res: int = 2048) -> Dict:
         harm_w = (np.clip(1.0 - (skin_mask - 0.15) / 0.70, 0.0, 1.0) * 0.85 + 0.15)[:, :, None]
         s_f = np.clip(s_f * ((1.0 - harm_w) + gain[None, None, :] * harm_w), 0.0, 1.0)
 
-    # Pixel-accurate eye-slit inpainting ONLY (keeps 100% of lid fold, lash line, lid shadow & brows!)
+    # Pixel-accurate eye-slit inpainting ONLY, strictly excluded from independent protection masks!
+    s_raw_rgb_diag = s_f.copy()
     s_raw_lum = 0.299 * s_f[:, :, 0] + 0.587 * s_f[:, :, 1] + 0.114 * s_f[:, :, 2]
-    eb_zone = (eyelid_blink_mask > 0.25) & (s_hit > 0)
+    eb_zone = (eyelid_blink_mask > 0.25) & (protect_mask < 0.35) & (s_hit > 0)
     d_ab_eb = np.linalg.norm(s_lab[:, :, 1:] - ref_lab[1:], axis=2)
     l_r_eb = s_lab[:, :, 0] - ref_lab[0]
     chroma_eb = np.sqrt(s_lab[:, :, 1] ** 2 + s_lab[:, :, 2] ** 2)
@@ -369,16 +416,16 @@ def process_hero(hero_key: str, work_dir: Path, res: int = 2048) -> Dict:
     is_iris_blob_px = eb_zone & (l_r_eb < -18.0) & ((d_ab_eb > 5.0) | (l_r_eb < -30.0))
     eyeball_px = (is_sclera_px | is_iris_blob_px).astype(np.uint8)
     eyeball_dil = cv2.dilate(eyeball_px, np.ones((3, 3), np.uint8), iterations=1)
-    eb_inpaint_mask = ((eyeball_dil > 0) & (eyelid_blink_mask > 0.10) & (s_hit > 0)).astype(np.uint8)
+    eb_inpaint_mask = ((eyeball_dil > 0) & (eyelid_blink_mask > 0.10) & (protect_mask < 0.45) & (s_hit > 0)).astype(np.uint8)
     if eb_inpaint_mask.any():
         s_u8 = np.clip(s_f * 255.0 + 0.5, 0, 255).astype(np.uint8)
         s_inp_u8 = cv2.inpaint(s_u8, eb_inpaint_mask, inpaintRadius=7, flags=cv2.INPAINT_TELEA)
-        eb_inpaint_w = cv2.GaussianBlur(eb_inpaint_mask.astype(np.float32), (0, 0), sigmaX=1.6, sigmaY=1.6)
-        eb_inpaint_w = np.clip(eb_inpaint_w, 0.0, 1.0)
+        eb_inpaint_w = cv2.GaussianBlur(eb_inpaint_mask.astype(np.float32), (0, 0), sigmaX=1.4, sigmaY=1.4)
+        eb_inpaint_w = np.clip(eb_inpaint_w * (1.0 - protect_mask), 0.0, 1.0)
         s_f = s_f * (1.0 - eb_inpaint_w[:, :, None]) + (s_inp_u8.astype(np.float32) / 255.0) * eb_inpaint_w[:, :, None]
     else:
         eb_inpaint_w = np.zeros_like(eyelid_blink_mask)
-    # Record crease/brow ring contrast retention (strictly outside inpainted eyeball pixels)
+    # Record crease/brow ring contrast retention (strictly outside inpainted eyeball pixels; UNGEPRÜFT if <50 px)
     crease_ring = (
         (cv2.dilate((eyelid_blink_mask > 0.10).astype(np.uint8), np.ones((29, 29), np.uint8)) > 0)
         & (eb_inpaint_mask == 0)
@@ -390,10 +437,12 @@ def process_hero(hero_key: str, work_dir: Path, res: int = 2048) -> Dict:
         fin_p = np.percentile(s_cur_lum[crease_ring], [10, 90])
         raw_contrast = max(1e-4, float(raw_p[1] - raw_p[0]))
         fin_contrast = float(fin_p[1] - fin_p[0])
-        crease_retention_pct = round((fin_contrast / raw_contrast) * 100.0, 2)
+        crease_retention_pct: float | None = round((fin_contrast / raw_contrast) * 100.0, 2)
+        crease_retention_status = "OK"
     else:
-        crease_retention_pct = 100.0
-    if crease_retention_pct < 80.0:
+        crease_retention_pct = None
+        crease_retention_status = "UNGEPRÜFT"
+    if crease_retention_pct is not None and crease_retention_pct < 80.0:
         raise RuntimeError(f"{slug}: eyelid crease/brow contrast retention dropped to {crease_retention_pct}% (< 80%)")
     eb_w = eb_inpaint_w[:, :, None]
     lid_base_rgb = cheek_skin_rgb.copy()
@@ -433,9 +482,10 @@ def process_hero(hero_key: str, work_dir: Path, res: int = 2048) -> Dict:
             gain_lip = np.where(hi_mask, hi_tgt / np.maximum(1e-4, cur_lum), 1.0)
             bl_lip = np.clip(lips_mask, 0.0, 1.0)
             s_f = np.clip(s_f * ((1.0 - bl_lip) + gain_lip * bl_lip)[:, :, None], 0.0, 1.0)
-    # Soft bilateral denoise on lips region inside joined bake keeps lip contour crisp & blotch-free
-    lip_soft_u8 = cv2.bilateralFilter(np.clip(s_f * 255.0 + 0.5, 0, 255).astype(np.uint8), d=11, sigmaColor=28, sigmaSpace=14).astype(np.float32) / 255.0
-    lm_w = (lips_mask * 0.85)[:, :, None]
+    # Mild bilateral denoise strictly inside inner lips (eliminates oval halo ring around Oren's mouth!)
+    lip_inner_m = np.clip((lips_mask - 0.35) / 0.50, 0.0, 1.0)
+    lip_soft_u8 = cv2.bilateralFilter(np.clip(s_f * 255.0 + 0.5, 0, 255).astype(np.uint8), d=7, sigmaColor=20, sigmaSpace=8).astype(np.float32) / 255.0
+    lm_w = (lip_inner_m * 0.45)[:, :, None]
     out_alb_f = s_f * (1.0 - lm_w) + lip_soft_u8 * lm_w
     # Keep BOTH face mouth oval and bottom-right lip strip fully opaque from the joined bake
     final_alpha = np.clip(np.maximum(s_alpha, lips_mask), 0.0, 1.0)
@@ -503,6 +553,25 @@ def process_hero(hero_key: str, work_dir: Path, res: int = 2048) -> Dict:
         + 0.114 * out_alb_rgba[:, :, 2].astype(np.float32)
     ) / 255.0
     dark_px = int(((skin_mask > 0.5) & (final_alpha > 0.5) & (out_lum < 0.18)).sum())
+    # Save 1:1 eye-mask diagnostic strip (raw | protect+inpaint masks | postprocessed | post-WebP decoded)
+    ys_e, xs_e = np.where(eyelid_blink_mask > 0.15)
+    if len(ys_e) > 0:
+        pad_e = 64
+        y0, y1 = max(0, int(ys_e.min()) - pad_e), min(res, int(ys_e.max()) + pad_e)
+        x0, x1 = max(0, int(xs_e.min()) - pad_e), min(res, int(xs_e.max()) + pad_e)
+        webp_dec = np.array(Image.open(p_alb).convert("RGB"))
+        raw_crop = np.clip(s_raw_rgb_diag[y0:y1, x0:x1] * 255.0 + 0.5, 0, 255).astype(np.uint8)
+        msk_crop = raw_crop.copy()
+        pm = protect_mask[y0:y1, x0:x1] > 0.35
+        im = eb_inpaint_mask[y0:y1, x0:x1] > 0
+        msk_crop[pm] = (msk_crop[pm].astype(np.float32) * 0.55 + np.array([30, 210, 110]) * 0.45).astype(np.uint8)
+        msk_crop[im] = (msk_crop[im].astype(np.float32) * 0.35 + np.array([255, 50, 60]) * 0.65).astype(np.uint8)
+        post_crop = out_alb_rgba[y0:y1, x0:x1, :3]
+        webp_crop = webp_dec[y0:y1, x0:x1]
+        diag_strip = np.hstack([raw_crop, msk_crop, post_crop, webp_crop])
+        diag_path = work_dir / f"{hero_key}_eye_mask_diag.png"
+        Image.fromarray(diag_strip, mode="RGB").save(diag_path)
+
     stats = {
         "hero": hero_key,
         "albedoBytes": p_alb.stat().st_size,
@@ -522,6 +591,7 @@ def process_hero(hero_key: str, work_dir: Path, res: int = 2048) -> Dict:
         "lidBaseRgb": [round(float(x), 3) for x in lid_base_rgb],
         "eyeballInpaintPx": int(eb_inpaint_mask.sum()),
         "eyelidCreaseContrastRetentionPct": crease_retention_pct,
+        "eyelidCreaseRetentionStatus": crease_retention_status,
         "darkPxLt018": dark_px,
     }
     print(json.dumps(stats))

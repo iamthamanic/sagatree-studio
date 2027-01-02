@@ -58,6 +58,34 @@ HERO_META: Dict[str, dict] = {
         "dist_main": 0.84,
         "dist_expr": 0.92,
     },
+    "brenna": {
+        "slug": "brenna-steelsong",
+        "variant": "feminine",
+        "species": "sd_species_dwarf",
+        "skin_hex": "#E8AB8B",
+        "lash_hex": "#2E211D",
+        "iris_hex": "#68432A",
+        "sclera_hex": "#EEEAE3",
+        "iris_r_uv": 0.212,
+        "pupil_r_uv": 0.082,
+        "lid_ao": 0.38,
+        "dist_main": 0.92,
+        "dist_expr": 0.98,
+    },
+    "selino": {
+        "slug": "selino-drae",
+        "variant": "masculine",
+        "species": "sd_species_orc",
+        "skin_hex": "#92915B",
+        "lash_hex": "#2A231E",
+        "iris_hex": "#463923",
+        "sclera_hex": "#E6E1D4",
+        "iris_r_uv": 0.194,
+        "pupil_r_uv": 0.076,
+        "lid_ao": 0.46,
+        "dist_main": 0.94,
+        "dist_expr": 1.00,
+    },
 }
 
 C_GLTF_TO_BL = np.array([
@@ -451,7 +479,8 @@ def load_master_hero(
             continue
         mname = (o.data.materials[0].name if o.data.materials else "").lower()
         oname = o.name.lower()
-        if "underwear" in oname or "icokugel" in oname or "orc_tusks" in oname or "tusk" in mname:
+        is_selino_tusk = hero_key == "selino" and ("orc_tusks" in oname or "tusk" in mname)
+        if "underwear" in oname or "icokugel" in oname or (("orc_tusks" in oname or "tusk" in mname) and not is_selino_tusk):
             o.hide_render = True
             continue
         for p in o.data.polygons:

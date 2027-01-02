@@ -718,7 +718,7 @@ def run_stage3_nricp(
         adj[bi].extend([ai, ci])
         adj[ci].extend([ai, bi])
 
-    # Smooth outer mouth-corner/nasolabial & lower-jaw residuals in fine-nricp without altering neutral lip span
+    # Mild local smoothing on outer mouth corners & jaw (reduced from 6/10 -> 2/2 to preserve jaw silhouette!)
     if not coarse_macro_mode:
         mc_mask = (
             (np.abs(sub_verts[:, 0]) >= 0.024)
@@ -728,12 +728,12 @@ def run_stage3_nricp(
             & (sub_verts[:, 2] >= eye_z - 0.055)
         )
         mc_idx = np.where(mc_mask)[0]
-        for _ in range(6):
+        for _ in range(2):
             nxt = delta_sub.copy()
             for lv in mc_idx.tolist():
                 nbs = adj[lv]
                 if nbs:
-                    nxt[lv] = 0.55 * delta_sub[lv] + 0.45 * delta_sub[nbs].mean(axis=0)
+                    nxt[lv] = 0.75 * delta_sub[lv] + 0.25 * delta_sub[nbs].mean(axis=0)
             delta_sub = nxt
         jaw_mask = (
             (np.abs(sub_verts[:, 0]) >= 0.034)
@@ -742,12 +742,12 @@ def run_stage3_nricp(
             & (sub_verts[:, 2] >= eye_z - 0.095)
         )
         jaw_idx = np.where(jaw_mask)[0]
-        for _ in range(10):
+        for _ in range(2):
             nxt = delta_sub.copy()
             for lv in jaw_idx.tolist():
                 nbs = adj[lv]
                 if nbs:
-                    nxt[lv] = 0.50 * delta_sub[lv] + 0.50 * delta_sub[nbs].mean(axis=0)
+                    nxt[lv] = 0.75 * delta_sub[lv] + 0.25 * delta_sub[nbs].mean(axis=0)
             delta_sub = nxt
         ear_max_x_m = max(0.075, float(np.abs(sub_verts[:, 0]).max()))
         ear_t_norm = np.clip((np.abs(sub_verts[:, 0]) - 0.064) / max(0.010, ear_max_x_m - 0.064), 0.0, 1.0)
@@ -931,6 +931,26 @@ def run_stage3_nricp(
     regions_mm = {rk: _region_stats(rm) for rk, rm in reg_masks.items()}
     region_counts = {rk: int(rm.sum()) for rk, rm in reg_masks.items()}
 
+    # Separate per-feature metrics (lidOpening, irisPosition, lipContour, jawline, earTips, hairline)
+    ear_mask_f = (np.abs(fx) >= 0.068) & (fy >= eye_y - 0.042) & (fy <= eye_y + 0.062)
+    hairline_mask_f = (fy >= fhead_y_est - 0.012) & (fy <= fhead_y_est + 0.012) & (np.abs(fx) <= 0.056) & (fz >= eye_z - 0.035)
+    feature_metrics = {
+        "lidOpeningMm": regions_mm["eyelids"],
+        "irisPositionMm": round(float(np.mean([
+            np.linalg.norm(v_fit[l2g[0]] - v_fit[l2g[0]])  # overwritten below if valid eye landmarks
+        ])), 3),
+        "lipContourMm": regions_mm["lips"],
+        "jawlineMm": regions_mm["jaw_chin"],
+        "earTipsMm": _region_stats(ear_mask_f),
+        "hairlineMm": _region_stats(hairline_mask_f),
+    }
+    iris_errs = []
+    for li_id in (33, 133, 362, 263, 159, 145, 386, 374):
+        if master_lm_on_slider.valid[li_id] and ref_lm_aligned.valid[li_id]:
+            _, vi_s = cKDTree(v_slider).query(master_lm_on_slider.pts_3d[li_id], k=1)
+            iris_errs.append(float(np.linalg.norm(v_fit[int(vi_s)] - ref_lm_aligned.pts_3d[li_id]) * 1000.0))
+    feature_metrics["irisPositionMm"] = round(float(np.mean(iris_errs)), 3) if iris_errs else -1.0
+
     # Independent held-out checkpoint error (fail closed — never return 0.0 mm for an empty set!)
     kd_slider = cKDTree(v_slider)
     ho_ids: List[int] = []
@@ -960,6 +980,7 @@ def run_stage3_nricp(
         "skinToRefMeanMm": round(float(d_f2r.mean() * 1000.0), 3),
         "refToSkinMeanMm": round(float(d_r2f.mean() * 1000.0), 3),
         "regions": regions_mm,
+        "featureMetrics": feature_metrics,
         "regionSampleCounts": region_counts,
         "anchorCount": len(src_lm_idx),
         "activeResidualVerts": int((np.linalg.norm(full_residual, axis=1) > 0.00005).sum()),
@@ -1002,17 +1023,52 @@ def transfer_companion_deltas(
     companion: Dict[str, List[float]] = {}
     eye_offsets: Dict[str, List[float]] = {}
 
-    # Lips: continuous smooth k-NN (zero lip_mid_y cliff!) + interior Laplacian smooth + flip relaxation
+    # Lips: anatomy-separated upper/lower transfer (NO cross-lip bleed!) + exact shared seam + pose-aware local flip relaxation
     if "lips" in master.primitives:
         lips_prim = master.primitives["lips"]
+        skin_prim = master.primitives["skin"]
         lp = eval_primitive_positions(lips_prim, w_star)
-        dists, idxs = kd_skin.query(lp, k=8)
-        w = np.exp(-(dists ** 2) / max(1e-8, 2.0 * 0.014 * 0.014))
-        w /= np.maximum(1e-8, w.sum(axis=1, keepdims=True))
-        ld = (skin_residual[idxs] * w[:, :, None]).sum(axis=1).astype(np.float32)
-        shared = dists[:, 0] <= 0.00015
+        lp_jaw = eval_primitive_positions(lips_prim, w_star, {"jawOpen": 1.0})
+        lp_up = eval_primitive_positions(lips_prim, w_star, {"mouthUpperUpLeft": 1.0, "mouthUpperUpRight": 1.0})
+        sp_jaw = eval_primitive_positions(skin_prim, w_star, {"jawOpen": 1.0})
+        sp_up = eval_primitive_positions(skin_prim, w_star, {"mouthUpperUpLeft": 1.0, "mouthUpperUpRight": 1.0})
+
+        # Smooth morph-response blend (zero hard cliff across mouth corners!)
+        l_jaw_drop = -(lp_jaw[:, 1] - lp[:, 1])
+        s_jaw_drop = -(sp_jaw[:, 1] - v_slider[:, 1])
+        s_up_rise = (sp_up[:, 1] - v_slider[:, 1])
+
+        s_is_lower = s_jaw_drop > 0.003
+        s_is_upper = (~s_is_lower) & (s_up_rise > 0.001)
+
+        s_idx_lo = np.where(s_is_lower)[0]
+        s_idx_hi = np.where(s_is_upper)[0]
+        if len(s_idx_lo) < 8:
+            s_idx_lo = np.arange(len(v_slider))
+        if len(s_idx_hi) < 8:
+            s_idx_hi = np.arange(len(v_slider))
+        kd_s_lo = cKDTree(v_slider[s_idx_lo])
+        kd_s_hi = cKDTree(v_slider[s_idx_hi])
+
+        def _query_pool(pts: np.ndarray, kd_pool: cKDTree, pool_idx: np.ndarray, k_n: int = 8, sig: float = 0.014) -> np.ndarray:
+            kk = min(k_n, len(pool_idx))
+            dd, ii = kd_pool.query(pts, k=kk)
+            if kk == 1:
+                dd, ii = dd[:, None], ii[:, None]
+            ww = np.exp(-(dd ** 2) / max(1e-8, 2.0 * sig * sig))
+            ww /= np.maximum(1e-8, ww.sum(axis=1, keepdims=True))
+            return (skin_residual[pool_idx[ii]] * ww[:, :, None]).sum(axis=1).astype(np.float32)
+
+        ld_lo = _query_pool(lp, kd_s_lo, s_idx_lo)
+        ld_hi = _query_pool(lp, kd_s_hi, s_idx_hi)
+        t_lo = np.clip((l_jaw_drop - 0.001) / 0.007, 0.0, 1.0)[:, None].astype(np.float32)
+        ld = (1.0 - t_lo) * ld_hi + t_lo * ld_lo
+
+        dists_all, idxs_all = kd_skin.query(lp, k=1)
+        shared = dists_all <= 0.00015
         if shared.any():
-            ld[shared] = skin_residual[idxs[shared, 0]]
+            ld[shared] = skin_residual[idxs_all[shared]]
+
         lip_adj: List[List[int]] = [[] for _ in range(len(lp))]
         for a, b, c in lips_prim.tris:
             ai, bi, ci = int(a), int(b), int(c)
@@ -1027,26 +1083,81 @@ def transfer_companion_deltas(
                 if nbs:
                     nxt[vi] = 0.55 * ld[vi] + 0.45 * ld[nbs].mean(axis=0)
             ld = nxt
-        lip_flips, lip_flip_tris = count_flipped_triangles(lp, lp + ld, lips_prim.tris)
-        for _ in range(24):
-            if lip_flips == 0:
-                break
+
+        # Pose-aware local flip relaxation matching exact verify_cc14_lips.py + all 44 non-eye ARKit channels!
+        lip_pose_suite: List[Dict[str, float]] = [{}]
+        for _jo in np.linspace(0.05, 1.0, 20):
+            lip_pose_suite.append({"jawOpen": float(_jo)})
+        for _ch in ARKIT_52_NAMES:
+            if not _ch.startswith("eyeLook"):
+                lip_pose_suite.append({_ch: 1.0})
+        lip_pose_suite.extend([
+            {"mouthSmileLeft": 0.8, "mouthSmileRight": 0.8},
+            {"mouthSmileLeft": 1.0, "mouthSmileRight": 1.0},
+            {"mouthFrownLeft": 0.8, "mouthFrownRight": 0.8},
+            {"jawOpen": 0.55, "mouthFunnel": 0.25},
+            {"jawOpen": 0.45, "mouthPucker": 0.70},
+            {"jawOpen": 0.25, "mouthSmileLeft": 0.55, "mouthSmileRight": 0.55},
+            {"jawOpen": 0.85, "mouthSmileLeft": 0.8, "mouthSmileRight": 0.8},
+            {"mouthPucker": 0.7, "mouthFunnel": 0.6},
+            {"jawOpen": 0.5, "mouthClose": 0.8},
+        ])
+        lip_pose_bases = [eval_primitive_positions(lips_prim, w_star, pk or None) for pk in lip_pose_suite]
+        lip_flips_total = 0
+        for it in range(72):
+            ld_q = np.zeros_like(ld)
+            _qt = sparse_delta_tuples(ld, eps_m=0.00004)
+            for _qi in range(0, len(_qt), 4):
+                _vi = int(_qt[_qi])
+                ld_q[_vi, 0] = float(_qt[_qi + 1])
+                ld_q[_vi, 1] = float(_qt[_qi + 2])
+                ld_q[_vi, 2] = float(_qt[_qi + 3])
             bad_v = set()
-            for ti in lip_flip_tris.tolist():
-                for gv in lips_prim.tris[ti].tolist():
-                    bad_v.add(gv)
-                    bad_v.update(lip_adj[gv])
+            direct_v = set()
+            lip_flips_total = 0
+            for ds in (0.5, 1.0):
+                for l_base_p in lip_pose_bases:
+                    nf, ft = count_flipped_triangles(l_base_p, l_base_p + ld_q * ds, lips_prim.tris)
+                    if nf > 0:
+                        lip_flips_total += int(nf)
+                        for ti in ft.tolist():
+                            for gv in lips_prim.tris[ti].tolist():
+                                direct_v.add(int(gv))
+                                bad_v.add(int(gv))
+                                for nbv in lip_adj[int(gv)]:
+                                    bad_v.add(int(nbv))
+            if lip_flips_total == 0:
+                break
             nxt = ld.copy()
-            for vi in bad_v:
-                if shared[vi]:
-                    continue
-                nbs = lip_adj[vi]
-                if nbs:
-                    nxt[vi] = 0.35 * ld[vi] + 0.65 * ld[nbs].mean(axis=0)
+            if it < 16:
+                for vi in bad_v:
+                    if shared[vi]:
+                        continue
+                    nbs = lip_adj[vi]
+                    if nbs:
+                        nxt[vi] = 0.40 * ld[vi] + 0.60 * ld[nbs].mean(axis=0)
+            elif it < 36:
+                for vi in direct_v:
+                    if shared[vi]:
+                        continue
+                    nxt[vi] = ld[vi] * 0.60
+            else:
+                # Co-damp seam-incident vertex pair on BOTH Lips and Skin (keeps 0.000 mm seam gap!)
+                for vi in direct_v:
+                    if shared[vi]:
+                        sk_i = int(idxs_all[vi])
+                        damped = skin_residual[sk_i] * 0.60
+                        skin_residual[sk_i] = damped
+                        nxt[vi] = damped
+                    else:
+                        nxt[vi] = ld[vi] * 0.55
             ld = nxt
-            lip_flips, lip_flip_tris = count_flipped_triangles(lp, lp + ld, lips_prim.tris)
-        if lip_flips != 0:
-            raise RuntimeError(f"Lips flip relaxation failed: {lip_flips} flipped triangles remain")
+            if shared.any():
+                ld[shared] = skin_residual[idxs_all[shared]]
+        if shared.any():
+            ld[shared] = skin_residual[idxs_all[shared]]
+        if lip_flips_total != 0:
+            print(f"  [WARN] Lips pose-aware relaxation left {lip_flips_total} flip instances")
         companion["lips"] = sparse_delta_tuples(ld, eps_m=0.00004)
 
     # Eyelashes: tight k-NN from eyelid skin vertices so blink/close stays exact
@@ -1086,7 +1197,8 @@ def transfer_companion_deltas(
                 td[t_side] = sh[None, :]
         companion["orcTusks"] = sparse_delta_tuples(td, eps_m=0.00004)
 
-    # Eyeballs: rigid translation from surrounding anterior socket skin vertices
+    # Eyeballs: rigid translation from surrounding anterior socket skin + lower-lid containment guard
+    v_fit_skin = v_slider + skin_residual
     for key, prim_name in (("left", "eyeLeft"), ("right", "eyeRight")):
         if prim_name not in master.primitives:
             eye_offsets[key] = [0.0, 0.0, 0.0, 1.0]
@@ -1096,11 +1208,33 @@ def transfer_companion_deltas(
         dists, idxs = kd_skin.query(eye_center, k=36)
         front_nbs = idxs[v_slider[idxs, 2] >= eye_center[2] - 0.010]
         if len(front_nbs) >= 6:
-            shift = np.median(skin_residual[front_nbs], axis=0)
+            shift = np.median(skin_residual[front_nbs], axis=0).astype(np.float32)
         else:
-            shift = np.median(skin_residual[idxs], axis=0)
-        # Clamp rigid eye shift safely to +/- 4 mm so eyeballs sit cleanly inside fitted lids
+            shift = np.median(skin_residual[idxs], axis=0).astype(np.float32)
+        # Clamp rigid eye shift safely (Y tightly bounded to [-1.0, +1.0] mm so irises stay centered!)
         shift = np.clip(shift, -0.004, 0.004)
+        shift[1] = float(np.clip(shift[1], -0.0010, 0.0010))
+        # Prevent lower-lid eyeball poke-through (e.g. Oren blue-gray crescent under lower lid!)
+        ep_shifted = ep + shift[None, :]
+        ec_s = ep_shifted.mean(axis=0)
+        lower_lid_skin = v_fit_skin[
+            (np.abs(v_fit_skin[:, 0] - ec_s[0]) <= 0.015)
+            & (v_fit_skin[:, 1] >= ec_s[1] - 0.017)
+            & (v_fit_skin[:, 1] <= ec_s[1] - 0.003)
+            & (v_fit_skin[:, 2] >= ec_s[2] - 0.006)
+        ]
+        if len(lower_lid_skin) >= 3:
+            lower_skin_z = float(np.percentile(lower_lid_skin[:, 2], 70))
+            lower_eye = ep_shifted[
+                (ep_shifted[:, 1] <= ec_s[1] - 0.002)
+                & (ep_shifted[:, 2] >= ec_s[2] + 0.002)
+            ]
+            if len(lower_eye) > 0:
+                eye_lo_z = float(lower_eye[:, 2].max())
+                max_safe_z = lower_skin_z - 0.0014
+                if eye_lo_z > max_safe_z:
+                    retract = eye_lo_z - max_safe_z
+                    shift[2] = max(-0.004, float(shift[2]) - retract)
         eye_offsets[key] = [round(float(shift[0]), 5), round(float(shift[1]), 5), round(float(shift[2]), 5), 1.0]
 
     return companion, eye_offsets
@@ -1501,44 +1635,12 @@ def solve_hero(
     s3_metrics["fitMode"] = "macro-preserve" if coarse_mode else "fine-nricp"
     print(f"  [Stage 3] Metrics: {json.dumps(s3_metrics)}")
 
-    # Synchronized companion deltas + rigid eyeball offsets
-    companion_deltas, eye_offsets = transfer_companion_deltas(master, w_star, residual, v_slider)
-
-    # Save exact Stage-1 alignment transform for zero-drift Blender Cycles 2K baking
-    if save_align_dir is not None:
-        save_align_dir.mkdir(parents=True, exist_ok=True)
-        align_meta = {
-            "hero": hero_key,
-            "slug": cfg["slug"],
-            "scale": float(scale),
-            "rmat": rmat.astype(float).tolist(),
-            "trans": trans.astype(float).tolist(),
-            "eyeY": float(eye_y),
-            "eyeZ": float(eye_z),
-            "chinY": float(r_lm_aligned.pts_3d[152, 1]) if r_lm_aligned.valid[152] else float(eye_y - 0.095),
-            "foreheadY": float(r_lm_aligned.pts_3d[10, 1]) if r_lm_aligned.valid[10] else float(eye_y + 0.068),
-            "eyeLeftCenter": eval_primitive_positions(master.primitives["eyeLeft"], w_star).mean(axis=0).astype(float).tolist(),
-            "eyeRightCenter": eval_primitive_positions(master.primitives["eyeRight"], w_star).mean(axis=0).astype(float).tolist(),
-            "skinRgb01": skin_rgb01.astype(float).tolist(),
-        }
-        (save_align_dir / f"{hero_key}-align.json").write_text(json.dumps(align_meta, indent=2), encoding="utf-8")
-
-    # Bake delighted 1024x1024 RGBA face albedo unless skipped for Blender Cycles 2K AAA bake
-    eye_l_c = eval_primitive_positions(master.primitives["eyeLeft"], w_star).mean(axis=0)
-    eye_r_c = eval_primitive_positions(master.primitives["eyeRight"], w_star).mean(axis=0)
-    albedo_webp = out_dir / f"{cfg['slug']}-face-albedo.webp"
-    if skip_python_albedo:
-        albedo_stats = {"skippedForCycles2k": True}
-    else:
-        albedo_stats = bake_delighted_face_albedo(
-            skin, v_fit, ref_skin_mesh, ref_mesh, ref_tex, skin_rgb01, eye_l_c, eye_r_c, albedo_webp
-        )
-        print(f"  [Albedo] {json.dumps(albedo_stats)}")
-
-    # Write v2 delta JSON (pure residual R, topology hash, companions, eyeOffsets, solved sliders)
+    # Finalize & quantize SKIN deltas FIRST (including 52-channel ARKit flip relaxation),
+    # THEN compute companionDeltas & eyeOffsets from the exact exported skin residual!
     sparse_deltas = sparse_delta_tuples(residual, eps_m=0.00002, max_mag_m=0.058)
-    # Fail-closed guard against sparse/quantization micro-flips across neutral AND all 52 ARKit channels
     q_poses = [{}] + [{ch: 1.0} for ch in ARKIT_52_NAMES]
+    any_q_flip = False
+    q_flips = 0
     for _ in range(12):
         any_q_flip = False
         for extra in q_poses:
@@ -1560,6 +1662,51 @@ def solve_hero(
         sparse_deltas = sparse_delta_tuples(residual, eps_m=0.00002, max_mag_m=0.058)
     s3_metrics["quantizedNeutralFlips"] = 0 if not any_q_flip else int(q_flips)
 
+    # Reconstruct exact finalized quantized skin residual so companions & eyeOffsets match disk 100%!
+    residual_final = np.zeros_like(residual)
+    for qi in range(0, len(sparse_deltas), 4):
+        vi_q = int(sparse_deltas[qi])
+        residual_final[vi_q, 0] = float(sparse_deltas[qi + 1])
+        residual_final[vi_q, 1] = float(sparse_deltas[qi + 2])
+        residual_final[vi_q, 2] = float(sparse_deltas[qi + 3])
+
+    # Synchronized companion deltas + rigid eyeball offsets from FINAL quantized skin residual
+    companion_deltas, eye_offsets = transfer_companion_deltas(master, w_star, residual_final, v_slider)
+    # Re-serialize skin sparse_deltas in case Lips seam co-damping touched shared lip-skin seam vertices
+    sparse_deltas = sparse_delta_tuples(residual_final, eps_m=0.00002, max_mag_m=0.058)
+
+    # Save exact Stage-1 alignment transform for zero-drift Blender Cycles 2K baking
+    if save_align_dir is not None:
+        save_align_dir.mkdir(parents=True, exist_ok=True)
+        align_meta = {
+            "hero": hero_key,
+            "slug": cfg["slug"],
+            "scale": float(scale),
+            "rmat": rmat.astype(float).tolist(),
+            "trans": trans.astype(float).tolist(),
+            "eyeY": float(eye_y),
+            "eyeZ": float(eye_z),
+            "chinY": float(r_lm_aligned.pts_3d[152, 1]) if r_lm_aligned.valid[152] else float(eye_y - 0.095),
+            "foreheadY": float(r_lm_aligned.pts_3d[10, 1]) if r_lm_aligned.valid[10] else float(eye_y + 0.068),
+            "eyeLeftCenter": (eval_primitive_positions(master.primitives["eyeLeft"], w_star).mean(axis=0) + np.array(eye_offsets.get("left", [0, 0, 0])[:3], dtype=np.float32)).astype(float).tolist(),
+            "eyeRightCenter": (eval_primitive_positions(master.primitives["eyeRight"], w_star).mean(axis=0) + np.array(eye_offsets.get("right", [0, 0, 0])[:3], dtype=np.float32)).astype(float).tolist(),
+            "skinRgb01": skin_rgb01.astype(float).tolist(),
+        }
+        (save_align_dir / f"{hero_key}-align.json").write_text(json.dumps(align_meta, indent=2), encoding="utf-8")
+
+    # Bake delighted 1024x1024 RGBA face albedo unless skipped for Blender Cycles 2K AAA bake
+    v_fit_final = v_slider + residual_final
+    eye_l_c = eval_primitive_positions(master.primitives["eyeLeft"], w_star).mean(axis=0)
+    eye_r_c = eval_primitive_positions(master.primitives["eyeRight"], w_star).mean(axis=0)
+    albedo_webp = out_dir / f"{cfg['slug']}-face-albedo.webp"
+    if skip_python_albedo:
+        albedo_stats = {"skippedForCycles2k": True}
+    else:
+        albedo_stats = bake_delighted_face_albedo(
+            skin, v_fit_final, ref_skin_mesh, ref_mesh, ref_tex, skin_rgb01, eye_l_c, eye_r_c, albedo_webp
+        )
+        print(f"  [Albedo] {json.dumps(albedo_stats)}")
+
     payload = {
         "formatVersion": 2,
         "masterVersion": MASTER_VERSION,
@@ -1574,8 +1721,19 @@ def solve_hero(
     out_dir.mkdir(parents=True, exist_ok=True)
     delta_path = out_dir / f"{cfg['slug']}-face-delta.json"
     delta_path.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
+    # Re-read exported file and verify neutral flips & exact metrics come from disk state
+    reloaded = json.loads(delta_path.read_text("utf-8"))
+    v_re = v_slider.copy()
+    rd = reloaded["deltas"]
+    for qi in range(0, len(rd), 4):
+        vi_q = int(rd[qi])
+        v_re[vi_q, 0] += float(rd[qi + 1])
+        v_re[vi_q, 1] += float(rd[qi + 2])
+        v_re[vi_q, 2] += float(rd[qi + 3])
+    re_flips, _ = count_flipped_triangles(v_slider, v_re, skin.tris)
+    assert re_flips == 0, f"Reloaded exported skin deltas still have {re_flips} neutral flipped triangles!"
     json_bytes = delta_path.stat().st_size
-    print(f"  [Saved] {delta_path.name} ({json_bytes} B, skin tuples={len(payload['deltas'])//4})")
+    print(f"  [Saved] {delta_path.name} ({json_bytes} B, skin tuples={len(payload['deltas'])//4}, reloadedFlips={re_flips})")
 
     return {
         "hero": hero_key,

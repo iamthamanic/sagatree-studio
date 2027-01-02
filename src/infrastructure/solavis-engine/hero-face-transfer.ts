@@ -481,7 +481,8 @@ export class SolavisHeroFaceController {
       const cArr = cPos.array as Float32Array;
       cArr.set(state.basePositions);
       const tuples = payload.companionDeltas?.[key];
-      if (s > 1e-4 && tuples) {
+      let moved = false;
+      if (s > 1e-4 && tuples && tuples.length > 0) {
         for (let i = 0; i < tuples.length; i += 4) {
           const vi = tuples[i];
           if (vi >= 0 && vi < cPos.count) {
@@ -489,10 +490,18 @@ export class SolavisHeroFaceController {
             cArr[o] += tuples[i + 1] * s;
             cArr[o + 1] += tuples[i + 2] * s;
             cArr[o + 2] += tuples[i + 3] * s;
+            moved = true;
           }
         }
       }
       cPos.needsUpdate = true;
+      const cNorm = state.mesh.geometry.attributes.normal;
+      if (moved && (key === 'lips' || key === 'eyelashes' || key === 'orcTusks')) {
+        state.mesh.geometry.computeVertexNormals();
+      } else if (state.baseNormals && cNorm instanceof THREE.BufferAttribute && cNorm.array.length === state.baseNormals.length) {
+        (cNorm.array as Float32Array).set(state.baseNormals);
+        cNorm.needsUpdate = true;
+      }
       state.mesh.geometry.computeBoundingSphere();
     }
 

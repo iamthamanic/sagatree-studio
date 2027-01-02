@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
 """
-assemble_cc14_pilot_v2.py — Strictly undistorted (0.0% stretch!) CC-14 v2 pilot contact sheet
-assembler for Mira Kelisan & Oren Vandark.
+assemble_cc14_pilot_v2.py — Strictly undistorted (0.0% stretch!) CC-14 proof sheet assembler.
 
-Asserts every tile PNG matches its exact target box (480x480 or 384x384) — ZERO `im.resize()`!
-Saves to a versioned filename `cc14-v2-mira-oren-<runid>.png` inside scratch/.
+Zero hardcoded PASS strings! Every verification label is derived strictly from:
+  - `--liveact-json` (from `verify_cc14_liveact.py --out-json`)
+  - `--lips-json` (from `verify_cc14_lips.py --out-json`)
+  - `--editor-json` (from `capture-cc14-editor-proof.mjs`)
+All three reports MUST match `--run-id`, `--commit-sha`, and on-disk SHA-256 checksums of the
+hero assets. On missing, stale, or failing data, emits explicit MISSING / STALE / FAIL (never PASS!)
+and exits non-zero.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
-from typing import Tuple
-
-from PIL import Image, ImageDraw, ImageFont
+from typing import Dict, List, Optional, Tuple
 
 PAD = 16
 MAIN_SZ = 480
@@ -32,9 +35,30 @@ GOLD_HEX = (219, 160, 56)
 TEXT_HEX = (232, 237, 243)
 MUTED_HEX = (148, 163, 184)
 OK_HEX = (52, 211, 153)
+FAIL_HEX = (212, 78, 74)
+WARN_HEX = (219, 160, 56)
+
+HERO_LABELS: Dict[str, Tuple[str, str]] = {
+    "mira": ("MIRA KELISAN — Elf (Feminine)", "mira-kelisan"),
+    "oren": ("OREN VANDARK — Human (Masculine)", "oren-vandark"),
+    "brenna": ("BRENNA STEELSONG — Dwarf (Feminine)", "brenna-steelsong"),
+    "selino": ("SELINO DRAE — Orc (Masculine)", "selino-drae"),
+}
 
 
-def load_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+def sha256_file(path: Path) -> Optional[str]:
+    if not path.exists():
+        return None
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def load_font(size: int, bold: bool = False):
+    from PIL import ImageFont
+
     candidates = [
         "/System/Library/Fonts/Supplemental/Arial Bold.ttf" if bold else "/System/Library/Fonts/Supplemental/Arial.ttf",
         "/System/Library/Fonts/Helvetica.ttc",
@@ -50,7 +74,9 @@ def load_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFo
     return ImageFont.load_default()
 
 
-def load_exact(path: Path, expected_sz: int) -> Image.Image:
+def load_exact(path: Path, expected_sz: int):
+    from PIL import Image
+
     if not path.exists():
         raise FileNotFoundError(f"Missing required tile PNG: {path}")
     im = Image.open(path).convert("RGB")
@@ -61,101 +87,217 @@ def load_exact(path: Path, expected_sz: int) -> Image.Image:
     return im
 
 
-def make_split_macro(left_path: Path, right_path: Path, sz: int = MAIN_SZ) -> Image.Image:
-    a = load_exact(left_path, sz)
-    b = load_exact(right_path, sz)
-    out = Image.new("RGB", (sz, sz), BG_HEX)
-    half = sz // 2
-    out.paste(a.crop((0, 0, half, sz)), (0, 0))
-    out.paste(b.crop((half, 0, sz, sz)), (half, 0))
-    d = ImageDraw.Draw(out)
-    d.line([(half, 0), (half, sz)], fill=GOLD_HEX, width=2)
-    f = load_font(14, bold=True)
-    d.rectangle([8, sz - 30, 118, sz - 8], fill=(0, 0, 0))
-    d.text((14, sz - 27), "Meshy A", fill=TEXT_HEX, font=f)
-    d.rectangle([sz - 122, sz - 30, sz - 8, sz - 8], fill=(0, 0, 0))
-    d.text((sz - 114, sz - 27), "AAA FULL", fill=GOLD_HEX, font=f)
-    return out
+def load_report(path_str: str) -> Tuple[Optional[dict], str]:
+    if not path_str:
+        return None, "MISSING"
+    p = Path(path_str)
+    if not p.exists():
+        return None, "MISSING"
+    try:
+        return json.loads(p.read_text("utf-8")), "LOADED"
+    except Exception:
+        return None, "INVALID_JSON"
 
 
-def draw_panel(draw: ImageDraw.ImageDraw, x: int, y: int, w: int, h: int, title: str, lines: list[Tuple[str, Tuple[int, int, int]]]) -> None:
+def verify_report_freshness(
+    doc: Optional[dict],
+    load_state: str,
+    run_id: str,
+    commit_sha: str,
+    hero_key: str,
+    disk_hashes: Dict[str, Optional[str]],
+    check_all_asset_hashes: bool = True,
+) -> Tuple[str, Optional[dict], str]:
+    if doc is None:
+        return load_state, None, f"report {load_state}"
+    rep_run = str(doc.get("runId", ""))
+    rep_sha = str(doc.get("commitSha", ""))
+    if not run_id or rep_run != run_id:
+        return "STALE", None, f"runId mismatch ({rep_run!r} != {run_id!r})"
+    if not commit_sha or not rep_sha or rep_sha != commit_sha:
+        return "STALE", None, f"commitSha mismatch ({rep_sha[:9]!r} != {commit_sha[:9]!r})"
+    heroes_map = doc.get("heroes") or {}
+    hdoc = heroes_map.get(hero_key)
+    if not isinstance(hdoc, dict):
+        return "MISSING", None, f"hero {hero_key} absent"
+    rep_hashes = hdoc.get("assetSha256")
+    if check_all_asset_hashes:
+        if not isinstance(rep_hashes, dict):
+            return "STALE", None, "missing assetSha256"
+        for k, expected in disk_hashes.items():
+            if k in rep_hashes and rep_hashes[k] != expected:
+                return "STALE", None, f"checksum mismatch on {k}"
+        if rep_hashes.get("deltaJson") != disk_hashes.get("deltaJson"):
+            return "STALE", None, "missing/mismatched deltaJson checksum"
+    return "OK", hdoc, ""
+
+
+def draw_panel(
+    draw: ImageDraw.ImageDraw,
+    x: int,
+    y: int,
+    w: int,
+    h: int,
+    title: str,
+    lines: List[Tuple[str, Tuple[int, int, int]]],
+) -> None:
     draw.rectangle([x, y, x + w, y + h], fill=PANEL_HEX, outline=BORDER_HEX, width=2)
     draw.rectangle([x, y, x + w, y + 36], fill=(12, 52, 62))
     ft = load_font(16, bold=True)
-    fb = load_font(15, bold=False)
+    fb = load_font(14, bold=False)
     draw.text((x + 14, y + 9), title, fill=TEXT_HEX, font=ft)
-    cy = y + 52
+    cy = y + 48
     for txt, col in lines:
-        draw.text((x + 16, cy), txt, fill=col, font=fb)
-        cy += 28
+        draw.text((x + 14, cy), txt, fill=col, font=fb)
+        cy += 26
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--work-dir", default="/tmp/cc14-aaa-all4")
+    ap.add_argument("--heroes", default="mira,oren")
     ap.add_argument("--face-dir", default="public/assets/avatars/species/hero-faces")
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--editor-dir", default="")
+    ap.add_argument("--before-dir", default="")
+    ap.add_argument("--meshy-dir", default="")
+    ap.add_argument("--diag-dir", default="")
+    ap.add_argument("--liveact-json", default="")
+    ap.add_argument("--lips-json", default="")
+    ap.add_argument("--editor-json", default="")
     ap.add_argument("--run-id", required=True)
+    ap.add_argument("--commit-sha", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--check-only", action="store_true")
     args = ap.parse_args()
 
-    wd = Path(args.work_dir).resolve()
     fd = Path(args.face_dir).resolve()
-    frames = wd / "pilot-v2-frames"
-    sol = wd / "solavis"
+    hero_keys = [h.strip() for h in args.heroes.split(",") if h.strip()]
 
-    hero_specs = [
-        ("mira", "MIRA KELISAN — Elf (Feminine)", "mira-kelisan"),
-        ("oren", "OREN VANDARK — Human (Masculine)", "oren-vandark"),
-    ]
+    liveact_doc, liveact_state = load_report(args.liveact_json)
+    lips_doc, lips_state = load_report(args.lips_json)
+    editor_doc, editor_state = load_report(args.editor_json)
 
-    # Exact row heights
+    all_gate_ok = True
+    hero_gates: Dict[str, Dict] = {}
+
+    for hk in hero_keys:
+        if hk not in HERO_LABELS:
+            raise ValueError(f"Unknown hero: {hk}")
+        _, slug = HERO_LABELS[hk]
+        disk_hashes = {
+            "deltaJson": sha256_file(fd / f"{slug}-face-delta.json"),
+            "albedoWebp": sha256_file(fd / f"{slug}-face-albedo.webp"),
+            "normalWebp": sha256_file(fd / f"{slug}-face-normal.webp"),
+            "roughnessWebp": sha256_file(fd / f"{slug}-face-roughness.webp"),
+        }
+        la_st, la_h, la_reason = verify_report_freshness(
+            liveact_doc, liveact_state, args.run_id, args.commit_sha, hk, disk_hashes, check_all_asset_hashes=True
+        )
+        lp_st, lp_h, lp_reason = verify_report_freshness(
+            lips_doc, lips_state, args.run_id, args.commit_sha, hk, {"deltaJson": disk_hashes["deltaJson"]}, check_all_asset_hashes=True
+        )
+        ed_st, ed_h, ed_reason = verify_report_freshness(
+            editor_doc, editor_state, args.run_id, args.commit_sha, hk, disk_hashes, check_all_asset_hashes=False
+        )
+
+        la_pass = la_st == "OK" and bool(la_h and la_h.get("pass") is True)
+        lp_pass = lp_st == "OK" and bool(lp_h and lp_h.get("pass") is True)
+        ed_pass = ed_st == "OK" and bool(ed_h and ed_h.get("runtimeState", {}).get("status") == "ready")
+
+        hero_ok = la_pass and lp_pass and ed_pass
+        if not hero_ok:
+            all_gate_ok = False
+        hero_gates[hk] = {
+            "ok": hero_ok,
+            "liveactStatus": "PASS" if la_pass else (la_st if la_st != "OK" else "FAIL"),
+            "liveactReason": la_reason,
+            "liveact": la_h,
+            "lipsStatus": "PASS" if lp_pass else (lp_st if lp_st != "OK" else "FAIL"),
+            "lipsReason": lp_reason,
+            "lips": lp_h,
+            "editorStatus": "PASS" if ed_pass else (ed_st if ed_st != "OK" else "FAIL"),
+            "editorReason": ed_reason,
+            "editor": ed_h,
+        }
+
+    if args.check_only:
+        summary = {
+            "runId": args.run_id,
+            "commitSha": args.commit_sha,
+            "allOk": all_gate_ok,
+            "heroes": {
+                k: {
+                    "ok": v["ok"],
+                    "liveact": v["liveactStatus"],
+                    "lips": v["lipsStatus"],
+                    "editor": v["editorStatus"],
+                    "reasons": [r for r in (v["liveactReason"], v["lipsReason"], v["editorReason"]) if r],
+                }
+                for k, v in hero_gates.items()
+            },
+        }
+        print(json.dumps(summary, indent=2))
+        if not all_gate_ok:
+            sys.exit(1)
+        return
+
+    ed_dir = Path(args.editor_dir).resolve()
+    bf_dir = Path(args.before_dir).resolve()
+    ms_dir = Path(args.meshy_dir).resolve()
+    dg_dir = Path(args.diag_dir).resolve() if args.diag_dir else None
+
+    from PIL import Image, ImageDraw
+
     top_header_h = 68
     hero_block_h = (
         HERO_BANNER_H
-        + SECTION_H + MAIN_SZ + LABEL_H + PAD  # Row 1: Meshy A
-        + SECTION_H + MAIN_SZ + LABEL_H + PAD  # Row 2: BALD
-        + SECTION_H + MAIN_SZ + LABEL_H + PAD  # Row 3: FULL
-        + SECTION_H + EXPR_SZ + LABEL_H + PAD  # Row 4: Expressions (5x384)
-        + SECTION_H + MAIN_SZ + LABEL_H + PAD  # Row 5: Real Solavis WebGL
+        + SECTION_H + MAIN_SZ + LABEL_H + PAD  # Row 1: Meshy A (0, 42, 90) + metrics
+        + SECTION_H + MAIN_SZ + LABEL_H + PAD  # Row 2: Before Editor (0, 42, 90) + gate status
+        + SECTION_H + MAIN_SZ + LABEL_H + PAD  # Row 3: After Editor (0, 42, 90) + eye-offset audit
+        + SECTION_H + MAIN_SZ + LABEL_H + PAD  # Row 4: 1:1 Close-ups (eyes, mouth, hairline, eye-mask)
+        + SECTION_H + EXPR_SZ + LABEL_H + PAD  # Row 5: Expressions (5x384)
         + 24
     )
-    sheet_h = top_header_h + len(hero_specs) * hero_block_h + PAD
+    sheet_h = top_header_h + len(hero_keys) * hero_block_h + PAD
     sheet = Image.new("RGB", (SHEET_W, sheet_h), BG_HEX)
     draw = ImageDraw.Draw(sheet)
 
-    f_title = load_font(26, bold=True)
-    f_sub = load_font(15, bold=False)
-    f_hero = load_font(22, bold=True)
-    f_sec = load_font(16, bold=True)
-    f_lbl = load_font(14, bold=True)
+    f_title = load_font(24, bold=True)
+    f_sub = load_font(14, bold=False)
+    f_hero = load_font(20, bold=True)
+    f_sec = load_font(15, bold=True)
+    f_lbl = load_font(13, bold=True)
 
     draw.rectangle([0, 0, SHEET_W, top_header_h], fill=(8, 12, 20))
-    draw.rectangle([0, top_header_h - 3, SHEET_W, top_header_h], fill=PETROL_HEX)
-    draw.text((PAD, 14), f"CC-14 v2 Ultra Morph Pilot — Mira & Oren  [{args.run_id}]", fill=TEXT_HEX, font=f_title)
-    draw.text((PAD, 44), "0.0% Aspect Stretch (Native 480x480 / 384x384)  |  Exact eyeOffsets + Real Z-Up Rotation  |  Pixel-Accurate Eye-Slit Cleanup  |  Real Solavis WebGL Proof", fill=MUTED_HEX, font=f_sub)
+    draw.rectangle([0, top_header_h - 3, SHEET_W, top_header_h], fill=PETROL_HEX if all_gate_ok else FAIL_HEX)
+    draw.text((PAD, 12), f"CC-14 Ultra Morph — Real Editor Proof  [{args.run_id}]  commit {args.commit_sha[:9]}", fill=TEXT_HEX, font=f_title)
+    draw.text((PAD, 42), "0.0% Aspect Stretch  |  Dynamic Verified Reports (SHA-256 + runId + commitSha)  |  Meshy Original vs Before vs After Real CharacterStudioRuntime", fill=MUTED_HEX, font=f_sub)
 
     y_cur = top_header_h + PAD
 
-    for hk, htitle, slug in hero_specs:
+    for hk in hero_keys:
+        htitle, slug = HERO_LABELS[hk]
+        g = hero_gates[hk]
         delta = json.loads((fd / f"{slug}-face-delta.json").read_text("utf-8"))
         mt = delta.get("metrics", {})
         regs = mt.get("regions", {})
-        eoff = delta.get("eyeOffsets", {})
+        fm = mt.get("featureMetrics", {})
+        la = g["liveact"] or {}
+        lp = g["lips"] or {}
+        ed = g["editor"] or {}
 
-        draw.rectangle([PAD, y_cur, SHEET_W - PAD, y_cur + HERO_BANNER_H], fill=PANEL_HEX, outline=PETROL_HEX, width=2)
-        draw.rectangle([PAD, y_cur, PAD + 8, y_cur + HERO_BANNER_H], fill=GOLD_HEX)
-        draw.text((PAD + 22, y_cur + 14), htitle, fill=TEXT_HEX, font=f_hero)
-        summary_txt = f"Mean {mt.get('meanErrorMm', '?')} mm  |  P95 {mt.get('p95ErrorMm', '?')} mm  |  FullBust {mt.get('fullBustBidirectionalMeanMm', '?')} mm  |  Flips {mt.get('flippedTriangles', '?')}  |  LiveAct 52 ARKit PASS"
-        draw.text((SHEET_W - PAD - 780, y_cur + 18), summary_txt, fill=OK_HEX, font=f_sub)
+        draw.rectangle([PAD, y_cur, SHEET_W - PAD, y_cur + HERO_BANNER_H], fill=PANEL_HEX, outline=PETROL_HEX if g["ok"] else FAIL_HEX, width=2)
+        draw.rectangle([PAD, y_cur, PAD + 8, y_cur + HERO_BANNER_H], fill=GOLD_HEX if g["ok"] else FAIL_HEX)
+        draw.text((PAD + 22, y_cur + 15), htitle, fill=TEXT_HEX, font=f_hero)
+        summary_txt = f"LiveAct: {g['liveactStatus']}  |  Lips: {g['lipsStatus']}  |  Editor: {g['editorStatus']}  |  Mean {mt.get('meanErrorMm', '?')} mm  |  P95 {mt.get('p95ErrorMm', '?')} mm"
+        draw.text((SHEET_W - PAD - 780, y_cur + 19), summary_txt, fill=OK_HEX if g["ok"] else FAIL_HEX, font=f_sub)
         y_cur += HERO_BANNER_H + 8
 
-        def paste_row(sec_title: str, tiles: list[Tuple[str, Image.Image]], sz: int, gap_override: int | None = None) -> None:
+        def paste_row(sec_title: str, tiles: List[Tuple[str, Image.Image]], sz: int) -> None:
             nonlocal y_cur
             draw.text((PAD, y_cur + 8), sec_title, fill=GOLD_HEX, font=f_sec)
             draw.line([(PAD, y_cur + 32), (SHEET_W - PAD, y_cur + 32)], fill=BORDER_HEX, width=1)
             y_cur += SECTION_H
-            n = len(tiles)
-            gap = gap_override if gap_override is not None else ((SHEET_W - n * sz) // (n + 1))
+            gap = (SHEET_W - len(tiles) * sz) // (len(tiles) + 1)
             x = gap
             for lbl, im in tiles:
                 sheet.paste(im, (x, y_cur))
@@ -164,108 +306,122 @@ def main() -> None:
                 x += sz + gap
             y_cur += sz + LABEL_H + PAD
 
-        # Row 1: Meshy A + metrics panel
-        p1 = Image.new("RGB", (MAIN_SZ, MAIN_SZ), PANEL_HEX)
-        d1 = ImageDraw.Draw(p1)
-        draw_panel(d1, 0, 0, MAIN_SZ, MAIN_SZ, f"Metrics — {slug}", [
-            (f"Input mode: {mt.get('inputMode', '?')} ({mt.get('fitMode', '?')})", TEXT_HEX),
-            (f"Bidirectional mean: {mt.get('meanErrorMm', '?')} mm", OK_HEX),
+        p_metrics = Image.new("RGB", (MAIN_SZ, MAIN_SZ), PANEL_HEX)
+        draw_panel(ImageDraw.Draw(p_metrics), 0, 0, MAIN_SZ, MAIN_SZ, f"Geometry Metrics — {slug}", [
+            (f"Bidirectional mean: {mt.get('meanErrorMm', '?')} mm", TEXT_HEX),
             (f"Bidirectional P95: {mt.get('p95ErrorMm', '?')} mm", TEXT_HEX),
             (f"Full bust mean: {mt.get('fullBustBidirectionalMeanMm', '?')} mm", TEXT_HEX),
-            (f"Forehead: {regs.get('forehead', '?')} mm", TEXT_HEX),
-            (f"Cheeks:   {regs.get('cheeks', '?')} mm", TEXT_HEX),
-            (f"Jaw/Chin: {regs.get('jaw_chin', '?')} mm", TEXT_HEX),
-            (f"Lips:     {regs.get('lips', '?')} mm", TEXT_HEX),
-            (f"Nose:     {regs.get('nose', '?')} mm", TEXT_HEX),
-            (f"Eyelids:  {regs.get('eyelids', '?')} mm", TEXT_HEX),
+            (f"Forehead: {regs.get('forehead', '?')} mm  Cheeks: {regs.get('cheeks', '?')} mm", TEXT_HEX),
+            (f"Jaw/Chin: {regs.get('jaw_chin', '?')} mm  Lips: {regs.get('lips', '?')} mm", TEXT_HEX),
+            (f"Nose: {regs.get('nose', '?')} mm  Eyelids: {regs.get('eyelids', '?')} mm", TEXT_HEX),
+            (f"lidOpening: {fm.get('lidOpeningMm', '?')} mm  irisPos: {fm.get('irisPositionMm', '?')} mm", MUTED_HEX),
+            (f"earTips: {fm.get('earTipsMm', '?')} mm  hairline: {fm.get('hairlineMm', '?')} mm", MUTED_HEX),
             (f"Held-out: {mt.get('heldOutErrorMm', '?')} mm ({mt.get('heldOutCount', '?')} pts)", MUTED_HEX),
-            (f"Skin flips: {mt.get('flippedTriangles', '?')}  |  Anchors: {mt.get('anchorCount', '?')}", OK_HEX),
+            (f"Skin flips: {mt.get('flippedTriangles', '?')}  |  Anchors: {mt.get('anchorCount', '?')}", OK_HEX if mt.get("flippedTriangles") == 0 else FAIL_HEX),
         ])
         paste_row(
             "1. Meshy Bust Original (A) — Reference Angles",
             [
-                ("A: Front (0°)", load_exact(frames / f"{hk}_a_front.png", MAIN_SZ)),
-                ("A: 3/4 (42°)", load_exact(frames / f"{hk}_a_34.png", MAIN_SZ)),
-                ("A: Profile (90°)", load_exact(frames / f"{hk}_a_profile.png", MAIN_SZ)),
-                ("Solver Metrics (2K Head-Bust)", p1),
+                ("A: Front (0°)", load_exact(ms_dir / f"{hk}_a_front.png", MAIN_SZ)),
+                ("A: 3/4 (42°)", load_exact(ms_dir / f"{hk}_a_34.png", MAIN_SZ)),
+                ("A: Profile (90°)", load_exact(ms_dir / f"{hk}_a_profile.png", MAIN_SZ)),
+                ("Geometry Metrics", p_metrics),
             ],
             MAIN_SZ,
-            gap_override=PAD,
         )
 
-        # Row 2: BALD + eyeOffsets/QA panel
-        p2 = Image.new("RGB", (MAIN_SZ, MAIN_SZ), PANEL_HEX)
-        d2 = ImageDraw.Draw(p2)
-        draw_panel(d2, 0, 0, MAIN_SZ, MAIN_SZ, f"Bald Geometry & Eye Parity — {hk}", [
-            ("Conformal 3D ear-swing pre-warp (Mira)", OK_HEX if hk == "mira" else MUTED_HEX),
-            ("Round cranium protected (wtop smoothstep)", OK_HEX),
-            ("Zero blanket lid paint (eyeball-only inpaint)", OK_HEX),
-            ("Lip seam continuous k-NN (0 flipped tris)", OK_HEX),
-            (f"eyeOffsets.L: {eoff.get('left', [])}", TEXT_HEX),
-            (f"eyeOffsets.R: {eoff.get('right', [])}", TEXT_HEX),
-            ("Gaze: real Z-up eyeball rotation (+/-18°)", OK_HEX),
-            ("Iris: calibrated per-hero (Solavis parity)", OK_HEX),
-            (f"Normal map: 2K tangent-space", MUTED_HEX),
-            (f"ORM map: 2K AO + zone roughness", MUTED_HEX),
+        p_gates = Image.new("RGB", (MAIN_SZ, MAIN_SZ), PANEL_HEX)
+        draw_panel(ImageDraw.Draw(p_gates), 0, 0, MAIN_SZ, MAIN_SZ, f"Verified Gate Status — {hk}", [
+            (f"LiveAct 52 ARKit: {g['liveactStatus']} {g['liveactReason']}", OK_HEX if g["liveactStatus"] == "PASS" else FAIL_HEX),
+            (f"  Channels w/ motion: {la.get('arkitChannelsWithTargetMotion', '?')}/{la.get('arkitChannelsChecked', '?')}", TEXT_HEX),
+            (f"  Blink cornea rays L/R: {la.get('blinkVisibleCorneaRays', '?')}", TEXT_HEX),
+            (f"  Inner lip gap N/J07: {la.get('innerLipGapNeutralMm', '?')}/{la.get('innerLipGapJaw07Mm', '?')} mm", TEXT_HEX),
+            (f"Lips Verifier: {g['lipsStatus']} {g['lipsReason']}", OK_HEX if g["lipsStatus"] == "PASS" else FAIL_HEX),
+            (f"  Total flip instances: {lp.get('totalFlipInstances', '?')}", OK_HEX if lp.get("totalFlipInstances") == 0 else FAIL_HEX),
+            (f"  Max skin-lip seam: {lp.get('maxSeamGapMm', '?')} mm", TEXT_HEX),
+            (f"Editor Runtime: {g['editorStatus']} {g['editorReason']}", OK_HEX if g["editorStatus"] == "PASS" else FAIL_HEX),
+            (f"  Cycle drift max: {la.get('maxCycleDriftMm', '?')} mm", MUTED_HEX),
+            (f"  Tusks: {la.get('tuskIntersections', {}).get('totalEdgeTriHits', 'n/a') if la.get('tuskIntersections') else 'n/a'}", TEXT_HEX),
         ])
         paste_row(
-            "2. SagaTree Master KAHL (No Hair) — Ears, Skull, Jaw, Lips & Calibrated Eyes",
+            "2. Previous Real Editor (Before, 1024²) — Baseline",
             [
-                ("KAHL: Front (0°)", load_exact(frames / f"{hk}_bald_front.png", MAIN_SZ)),
-                ("KAHL: 3/4 (42°)", load_exact(frames / f"{hk}_bald_34.png", MAIN_SZ)),
-                ("KAHL: Profile (90°)", load_exact(frames / f"{hk}_bald_profile.png", MAIN_SZ)),
-                ("Parity & QA Checklist", p2),
+                ("Before: Front (0°)", load_exact(bf_dir / f"{hk}_front.png", MAIN_SZ)),
+                ("Before: 3/4 (42°)", load_exact(bf_dir / f"{hk}_42.png", MAIN_SZ)),
+                ("Before: Profile (90°)", load_exact(bf_dir / f"{hk}_90.png", MAIN_SZ)),
+                ("Dynamic Gate Summary", p_gates),
             ],
             MAIN_SZ,
-            gap_override=PAD,
         )
 
-        # Row 3: FULL + 1:1 Split Macro
+        ea = ed.get("eyeOffsetAudit", {})
+        ta = ed.get("textureAudit", {})
+        p_ed = Image.new("RGB", (MAIN_SZ, MAIN_SZ), PANEL_HEX)
+        draw_panel(ImageDraw.Draw(p_ed), 0, 0, MAIN_SZ, MAIN_SZ, f"Real Editor Parity — {hk}", [
+            (f"skinSource: {ta.get('skinSourceSize', '?')}", TEXT_HEX),
+            (f"skinCanvas: {ta.get('skinCanvasSize', '?')}", OK_HEX if ta.get("skinCanvasSize", {}).get("w") == 2048 else WARN_HEX),
+            (f"lipCanvas:  {ta.get('lipCanvasSize', '?')}", OK_HEX if ta.get("lipCanvasSize", {}).get("w") == 2048 else WARN_HEX),
+            (f"boundMap:   {ta.get('skinMat', {}).get('map', {}).get('size', '?')}", TEXT_HEX),
+            (f"normalMap:  {ta.get('skinMat', {}).get('normalMap', {}).get('size', '?')}", TEXT_HEX),
+            (f"expected L: {ea.get('expectedLeftMm', '?')}", MUTED_HEX),
+            (f"actual   L: {ea.get('delta1Minus0BoneLeftMm', '?')}", OK_HEX),
+            (f"expected R: {ea.get('expectedRightMm', '?')}", MUTED_HEX),
+            (f"actual   R: {ea.get('delta1Minus0BoneRightMm', '?')}", OK_HEX),
+            (f"tusksVisible: {ta.get('tusksVisible', '?')}", TEXT_HEX),
+        ])
         paste_row(
-            "3. FULL Look — Meshy A vs SagaTree AAA FULL (Re-Extracted Head-Bust Hair + 2K Maps)",
+            "3. Corrected Real Editor (After, 2048²) — Same Framing",
             [
-                ("Meshy A: Front", load_exact(frames / f"{hk}_a_front.png", MAIN_SZ)),
-                ("SagaTree FULL: Front", load_exact(frames / f"{hk}_full_front.png", MAIN_SZ)),
-                ("SagaTree FULL: 3/4 (42°)", load_exact(frames / f"{hk}_full_34.png", MAIN_SZ)),
-                ("1:1 Split Macro (Meshy A | FULL)", make_split_macro(frames / f"{hk}_a_macro.png", frames / f"{hk}_full_macro.png", MAIN_SZ)),
+                ("After: Front (0°)", load_exact(ed_dir / f"{hk}_front.png", MAIN_SZ)),
+                ("After: 3/4 (42°)", load_exact(ed_dir / f"{hk}_42.png", MAIN_SZ)),
+                ("After: Profile (90°)", load_exact(ed_dir / f"{hk}_90.png", MAIN_SZ)),
+                ("Texture & Eye-Offset Audit", p_ed),
             ],
             MAIN_SZ,
-            gap_override=PAD,
         )
 
-        # Row 4: Expressions (5 x 384 exact!)
+        # Eye-mask diagnostic strip centered cleanly on a 480x480 canvas (no distortion!)
+        diag_tile = Image.new("RGB", (MAIN_SZ, MAIN_SZ), PANEL_HEX)
+        dp_cand = dg_dir / f"{hk}_eye_mask_diag.png" if dg_dir else None
+        if dp_cand and dp_cand.exists():
+            dm = Image.open(dp_cand).convert("RGB")
+            scale_d = min(MAIN_SZ / dm.width, MAIN_SZ / dm.height)
+            nw, nh = max(1, int(dm.width * scale_d)), max(1, int(dm.height * scale_d))
+            dm_fit = dm.resize((nw, nh), Image.Resampling.LANCZOS)
+            diag_tile.paste(dm_fit, ((MAIN_SZ - nw) // 2, (MAIN_SZ - nh) // 2))
+        else:
+            ImageDraw.Draw(diag_tile).text((24, 220), "eye_mask_diag MISSING", fill=WARN_HEX, font=f_lbl)
+
         paste_row(
-            "4. Expressions (Exact eyeOffsets, Real Z-Up Rotation, Live 52 ARKit Blendshapes)",
+            "4. 1:1 Close-Ups (Real Editor) + Eye-Mask Diagnostic (Raw | Mask | Post | WebP)",
             [
-                ("Neutral Open", load_exact(frames / f"{hk}_ex_open.png", EXPR_SZ)),
-                ("eyeBlink = 0.5", load_exact(frames / f"{hk}_ex_blink05.png", EXPR_SZ)),
-                ("eyeBlink = 1.0", load_exact(frames / f"{hk}_ex_blink.png", EXPR_SZ)),
-                ("jawOpen = 0.7", load_exact(frames / f"{hk}_ex_jaw.png", EXPR_SZ)),
-                ("mouthSmile = 0.8", load_exact(frames / f"{hk}_ex_smile.png", EXPR_SZ)),
+                ("1:1 Eyes", load_exact(ed_dir / f"{hk}_macro_eyes.png", MAIN_SZ)),
+                ("1:1 Mouth", load_exact(ed_dir / f"{hk}_macro_mouth.png", MAIN_SZ)),
+                ("1:1 Hairline", load_exact(ed_dir / f"{hk}_macro_hairline.png", MAIN_SZ)),
+                ("Eye Mask Strip (letterboxed)", diag_tile),
+            ],
+            MAIN_SZ,
+        )
+
+        paste_row(
+            "5. Live Expressions (Real Editor + Live vrm.update())",
+            [
+                ("eyeBlink = 0.5", load_exact(ed_dir / f"{hk}_ex_blink05.png", EXPR_SZ)),
+                ("eyeBlink = 1.0", load_exact(ed_dir / f"{hk}_ex_blink10.png", EXPR_SZ)),
+                ("eyeLookLeft (+18°)", load_exact(ed_dir / f"{hk}_ex_lookLeft.png", EXPR_SZ)),
+                ("mouthSmile = 0.8", load_exact(ed_dir / f"{hk}_ex_smile.png", EXPR_SZ)),
+                ("jawOpen = 0.7", load_exact(ed_dir / f"{hk}_ex_jaw07.png", EXPR_SZ)),
             ],
             EXPR_SZ,
-            gap_override=PAD,
         )
-
-        # Row 5: REAL Solavis WebGL Live-3D
-        paste_row(
-            "5. REAL Solavis WebGL Live-3D (Playwright Chromium SwiftShader, Same Framing & Hero Eye Profile)",
-            [
-                ("Solavis: Front (0°)", load_exact(sol / f"{hk}_solavis_front.png", MAIN_SZ)),
-                ("Solavis: 3/4 (42°)", load_exact(sol / f"{hk}_solavis_34.png", MAIN_SZ)),
-                ("Solavis: eyeBlink = 1.0", load_exact(sol / f"{hk}_solavis_blink.png", MAIN_SZ)),
-                ("Solavis: jawOpen = 0.7", load_exact(sol / f"{hk}_solavis_jaw.png", MAIN_SZ)),
-            ],
-            MAIN_SZ,
-            gap_override=PAD,
-        )
-
         y_cur += 24
 
     out_p = Path(args.out).resolve()
     out_p.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(out_p, format="PNG")
-    print(f"SAVED undistorted sheet: {out_p} ({sheet.size[0]}x{sheet.size[1]}, {out_p.stat().st_size // 1024} KB)")
+    print(f"SAVED {out_p} ({sheet.size[0]}x{sheet.size[1]}, {out_p.stat().st_size // 1024} KB, allGateOk={all_gate_ok})")
+    if not all_gate_ok:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

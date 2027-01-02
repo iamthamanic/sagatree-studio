@@ -202,7 +202,8 @@ window.__captureHero = async (cfg, framing, deltaPayload) => {
     if (!obj.isMesh) return;
     const oname = (obj.name || '').toLowerCase();
     const mname = ((obj.material && !Array.isArray(obj.material) ? obj.material.name : '') || '').toLowerCase();
-    if (oname.includes('underwear') || oname.includes('orc_tusks') || mname.includes('tusk')) {
+    const isSelino = cfg.key === 'selino';
+    if (oname.includes('underwear') || (!isSelino && (oname.includes('orc_tusks') || mname.includes('tusk')))) {
       obj.visible = false;
       return;
     }
@@ -258,25 +259,32 @@ window.__captureHero = async (cfg, framing, deltaPayload) => {
   // Apply morphs FIRST so companion/base caches match neutral hero pose
   for (const m of morphMeshes) applyMorphs(m, cfg.species, faceDict, {});
 
-  // Bind REAL SolavisHeroFaceController & wait for delta + 2K normal + ORM maps
+  // Bind REAL SolavisHeroFaceController using getRawBoneNode (matches avatar-creator-shader-runtime.ts) & FAIL FAST
   const ctrl = new SolavisHeroFaceController();
   const eyeBones = vrm?.humanoid ? {
-    left: vrm.humanoid.getNormalizedBoneNode('leftEye'),
-    right: vrm.humanoid.getNormalizedBoneNode('rightEye'),
+    left: vrm.humanoid.getRawBoneNode('leftEye'),
+    right: vrm.humanoid.getRawBoneNode('rightEye'),
   } : undefined;
+  if (!eyeBones?.left || !eyeBones?.right) {
+    throw new Error('Missing raw eye bones for ' + cfg.key);
+  }
   ctrl.bind(root, eyeBones);
-  await new Promise((resolve) => {
-    ctrl.applyUrl(cfg.deltaUrl, () => resolve());
-    setTimeout(resolve, 6000);
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Timeout loading delta JSON for ' + cfg.key)), 10000);
+    ctrl.applyUrl(cfg.deltaUrl, () => { clearTimeout(timer); resolve(); });
   });
-  // Poll for async 2K normal & ORM texture decode
+  // Poll for async 2K normal & ORM texture decode — FAIL FAST on timeout
   const t0 = performance.now();
-  while (performance.now() - t0 < 5000) {
+  while (performance.now() - t0 < 10000) {
     if (skinMat && skinMat.normalMap && skinMat.roughnessMap) break;
     await new Promise((r) => setTimeout(r, 100));
   }
+  if (!skinMat || !skinMat.normalMap || !skinMat.roughnessMap) {
+    throw new Error('Missing decoded 2K normal/roughness map for ' + cfg.key);
+  }
   ctrl.setDetailStrength(1.0);
   ctrl.applyAaaMaterialOverrides();
+  if (vrm?.update) vrm.update(1 / 60);
 
   // Mount real Showcase hair GLB
   const hairGltf = await loader.loadAsync(cfg.hairUrl);
@@ -314,7 +322,7 @@ window.__captureHero = async (cfg, framing, deltaPayload) => {
   };
 
   const renderShot = (dist, yawDeg, pitchDeg, arkit) => {
-    // Re-apply morphs AFTER vrm.update(0.016) is skipped so expressionManager never clobbers eyeBlink/jawOpen/sd_face_*!
+    if (vrm?.update) vrm.update(1 / 60);
     for (const m of morphMeshes) applyMorphs(m, cfg.species, faceDict, arkit);
     root.updateMatrixWorld(true);
     setCam(dist, yawDeg, pitchDeg);
@@ -334,6 +342,9 @@ window.__captureHero = async (cfg, framing, deltaPayload) => {
     hasRoughnessMap: Boolean(skinMat?.roughnessMap),
     eyeCount: eyeMats.length,
   };
+  if (!diag.hasNormalMap || !diag.hasRoughnessMap || diag.eyeCount !== 2) {
+    throw new Error('Pilot verification failed for ' + cfg.key + ': ' + JSON.stringify(diag));
+  }
 
   ctrl.dispose();
   ibl.dispose();

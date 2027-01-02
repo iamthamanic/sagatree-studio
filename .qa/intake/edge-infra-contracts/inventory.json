@@ -29409,6 +29409,7 @@
         "src/infrastructure/character/avatar/avatar-creator-shader-decals.ts",
         "src/infrastructure/character/avatar/avatar-creator-shader-hair.ts",
         "src/infrastructure/character/avatar/avatar-creator-shader-hero-face.ts",
+        "src/infrastructure/character/avatar/avatar-creator-shader-hero-res.ts",
         "src/infrastructure/character/avatar/avatar-creator-shader-materials.ts",
         "src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts",
         "src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts",
@@ -30354,7 +30355,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts",
-            "sha256": "170c807e2be73c6f771816537ea21747f8a5f8837533e32f5bd94dcb494fb3e8"
+            "sha256": "a3a9c37096d9ff1625557b60dc2ab1c9f8baffa57c1cbd26c763445ab711258e"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-decals.ts",
@@ -30367,6 +30368,10 @@
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-hero-face.ts",
             "sha256": "0bfc8b788f2684df702025d3806ebad29c02f863699ffdcf0fd990f2580e60b0"
+          },
+          {
+            "path": "src/infrastructure/character/avatar/avatar-creator-shader-hero-res.ts",
+            "sha256": "44b9d5be735174986a979a7316428183b6ed48b1b423152cffcc9e64ffa5ba75"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-materials.ts",
@@ -30382,7 +30387,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-            "sha256": "69b90f2850d5e5eb3518adecc50a9060c7f2a6b4e947e5a682300994fe231ad4"
+            "sha256": "0945d372997210125dbf8fd14a459fdb73d0a8dd1d9521e531d9f6bc979ddde9"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-sss.ts",
@@ -30390,7 +30395,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-creator-shader-stubble.ts",
-            "sha256": "c81643b81dd879ea71b2700e05b1855f1af4095cb84f6f726a942f8a48033d79"
+            "sha256": "44ec5a2051b1a54d2ce371281d83431c6360331109c64dc3c85fe8243e9a1ad5"
           },
           {
             "path": "src/infrastructure/character/avatar/avatar-face-tracking-runtime.ts",
@@ -30490,7 +30495,7 @@
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-            "sha256": "3a83703c4a0c1ce914983be72783ef7fbf2e9c542cb3e6dec39585847a5c4860"
+            "sha256": "9a1eb4f73f8d3d303841ff581a6f3aae1f17f8467c0d5b9220bcc592abc3e5dc"
           },
           {
             "path": "src/infrastructure/character/avatar/character-studio-scene-ops.ts",
@@ -30890,7 +30895,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/face-aaa-materials.ts",
-            "sha256": "552471ef636b1f3adfb32f41abe53208808b1c7900f4e4f72e38f74b0aa9a139"
+            "sha256": "58c6ca9647d7a035a2e880bc8a86e305b41d45b795a2a4fa0b79252159620433"
           },
           {
             "path": "src/infrastructure/solavis-engine/hair-material.ts",
@@ -30902,7 +30907,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/hero-face-transfer.ts",
-            "sha256": "60f440d8ce545bdb4d349a0d794c129057b6dcf02d7f2131c4cc0a90835b8fe7"
+            "sha256": "cea6e721535b1f6b9f2e42f99d092aadfe5459129fd331acc3cd26b1f5713310"
           },
           {
             "path": "src/infrastructure/solavis-engine/ibl.ts",
@@ -31050,7 +31055,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "9d058242c558cf828a3a25a8415e27015f1e934926c8ca54a87d89b7604164d4",
+      "sourceContractSha256": "07d535e37d9b1272539aef40e518ebd0aa428421dd8504540a2cb38d45c029bd",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -31853,6 +31858,24 @@
           "name": "dispose"
         },
         {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-hero-res.ts",
+          "line": 49,
+          "endLine": 61,
+          "name": "resolveHeroSkinCanvasSize"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-hero-res.ts",
+          "line": 63,
+          "endLine": 65,
+          "name": "isCanvasSizeMatch"
+        },
+        {
+          "path": "src/infrastructure/character/avatar/avatar-creator-shader-hero-res.ts",
+          "line": 67,
+          "endLine": 70,
+          "name": "needsTextureRecreate"
+        },
+        {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-materials.ts",
           "line": 69,
           "endLine": 71,
@@ -32130,74 +32153,74 @@
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 107,
-          "endLine": 107,
+          "line": 89,
+          "endLine": 89,
           "name": "setOnAsyncTextureReady"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 152,
-          "endLine": 156,
+          "line": 134,
+          "endLine": 138,
           "name": "setHairLook"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 158,
-          "endLine": 197,
+          "line": 140,
+          "endLine": 179,
           "name": "registerAdditionalMaterials"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 200,
-          "endLine": 219,
+          "line": 182,
+          "endLine": 201,
           "name": "unregisterAdditionalRoot"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 268,
-          "endLine": 349,
+          "line": 250,
+          "endLine": 334,
           "name": "bind"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 276,
-          "endLine": 280,
+          "line": 258,
+          "endLine": 262,
           "name": "registerBaseline"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 428,
-          "endLine": 647,
+          "line": 413,
+          "endLine": 645,
           "name": "applyStyle"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 650,
-          "endLine": 654,
+          "line": 648,
+          "endLine": 650,
           "name": "invalidateHairDirtyKeys"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 657,
-          "endLine": 664,
+          "line": 653,
+          "endLine": 657,
           "name": "invalidateDirtyKeys"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 667,
-          "endLine": 675,
+          "line": 660,
+          "endLine": 662,
           "name": "getDebugRedrawCounts"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 723,
-          "endLine": 768,
+          "line": 704,
+          "endLine": 751,
           "name": "unbind"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts",
-          "line": 777,
-          "endLine": 787,
+          "line": 760,
+          "endLine": 770,
           "name": "dispose"
         },
         {
@@ -32233,13 +32256,13 @@
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-stubble.ts",
           "line": 28,
-          "endLine": 151,
+          "endLine": 152,
           "name": "buildUndercutStubbleMask"
         },
         {
           "path": "src/infrastructure/character/avatar/avatar-creator-shader-stubble.ts",
-          "line": 154,
-          "endLine": 180,
+          "line": 155,
+          "endLine": 182,
           "name": "compositeUndercutStubble"
         },
         {
@@ -34176,26 +34199,26 @@
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 790,
-          "endLine": 839,
+          "line": 791,
+          "endLine": 840,
           "name": "applyAppearance"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 841,
-          "endLine": 847,
+          "line": 842,
+          "endLine": 848,
           "name": "renderNow"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 849,
-          "endLine": 865,
+          "line": 850,
+          "endLine": 866,
           "name": "applyMorphState"
         },
         {
           "path": "src/infrastructure/character/avatar/character-studio-runtime.ts",
-          "line": 954,
-          "endLine": 985,
+          "line": 955,
+          "endLine": 986,
           "name": "dispose"
         },
         {
@@ -42090,7 +42113,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/face-aaa-materials.ts",
-            "sha256": "552471ef636b1f3adfb32f41abe53208808b1c7900f4e4f72e38f74b0aa9a139"
+            "sha256": "58c6ca9647d7a035a2e880bc8a86e305b41d45b795a2a4fa0b79252159620433"
           },
           {
             "path": "src/infrastructure/solavis-engine/hair-material.ts",
@@ -42102,7 +42125,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/hero-face-transfer.ts",
-            "sha256": "60f440d8ce545bdb4d349a0d794c129057b6dcf02d7f2131c4cc0a90835b8fe7"
+            "sha256": "cea6e721535b1f6b9f2e42f99d092aadfe5459129fd331acc3cd26b1f5713310"
           },
           {
             "path": "src/infrastructure/solavis-engine/ibl.ts",
@@ -42594,7 +42617,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "d575e05133b1832dddd28aa0b25a447a6f525f2b01ea243851a926744d888d66",
+      "sourceContractSha256": "95ad5f4ac58414b62778eda0313890eb916a89bb058cdce0bc3e06762ed95fb0",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

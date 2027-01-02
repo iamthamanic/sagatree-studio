@@ -1243,7 +1243,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/face-aaa-materials.ts",
-      "sha256": "552471ef636b1f3adfb32f41abe53208808b1c7900f4e4f72e38f74b0aa9a139"
+      "sha256": "58c6ca9647d7a035a2e880bc8a86e305b41d45b795a2a4fa0b79252159620433"
     },
     {
       "path": "src/infrastructure/solavis-engine/hair-material.ts",
@@ -1255,7 +1255,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/hero-face-transfer.ts",
-      "sha256": "60f440d8ce545bdb4d349a0d794c129057b6dcf02d7f2131c4cc0a90835b8fe7"
+      "sha256": "cea6e721535b1f6b9f2e42f99d092aadfe5459129fd331acc3cd26b1f5713310"
     },
     {
       "path": "src/infrastructure/solavis-engine/ibl.ts",
@@ -8051,16 +8051,16 @@
       "kind": "InterfaceDeclaration",
       "name": "SolavisAaaFaceMaterialSnapshot",
       "path": "src/infrastructure/solavis-engine/face-aaa-materials.ts",
-      "line": 60,
-      "endLine": 77,
+      "line": 74,
+      "endLine": 91,
       "text": "export interface SolavisAaaFaceMaterialSnapshot {\n  material: THREE.MeshStandardMaterial;\n  colorHex: number | null;\n  normalMap: THREE.Texture | null;\n  normalScaleX: number;\n  normalScaleY: number;\n  roughnessMap: THREE.Texture | null;\n  aoMap: THREE.Texture | null;\n  aoMapIntensity: number;\n  roughness: number;\n  metalness: number;\n  envMapIntensity: number;\n  sheen: number;\n  sheenRoughness: number;\n  clearcoat: number;\n  clearcoatRoughness: number;\n  specularIntensity: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SolavisAaaFaceMaps",
       "path": "src/infrastructure/solavis-engine/face-aaa-materials.ts",
-      "line": 79,
-      "endLine": 83,
+      "line": 93,
+      "endLine": 97,
       "text": "export interface SolavisAaaFaceMaps {\n  readonly normalMap?: THREE.Texture | null;\n  readonly roughnessMap?: THREE.Texture | null;\n  readonly detailStrength: number;\n}"
     },
     {
