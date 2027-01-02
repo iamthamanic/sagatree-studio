@@ -265,6 +265,25 @@ def bake_and_reset_socket_multiply_factor(bsdf, socket_name: str) -> float:
     return factor
 
 
+def uses_separate_color_node(bsdf, socket_name: str) -> bool:
+    sock = bsdf.inputs.get(socket_name)
+    if not sock or not sock.is_linked:
+        return False
+    visited = set()
+    queue = [sock.links[0].from_node]
+    while queue:
+        cur = queue.pop(0)
+        if cur in visited:
+            continue
+        visited.add(cur)
+        if cur.type in ("SEPARATE_COLOR", "SEPRGB"):
+            return True
+        for inp in cur.inputs:
+            if inp.is_linked:
+                queue.append(inp.links[0].from_node)
+    return False
+
+
 def calibrate_material_matte(
     obj: bpy.types.Object,
     preset_id: str,
@@ -337,26 +356,57 @@ def calibrate_material_matte(
                 norm_path = save_np_jpeg(nrm_sz, tex_dir / "normal.jpg", quality=quality, colorspace="Non-Color")
                 norm_node.image = load_packed(norm_path, "Non-Color")
 
-            if r_node or m_node:
-                ref_node = r_node or m_node
-                arr = resize_np_bilinear(blender_image_to_numpy(ref_node.image)[:, :, :3], aux_sz, aux_sz)
-                r_factor = bake_and_reset_socket_multiply_factor(bsdf, "Roughness") if r_node else 1.0
-                m_factor = bake_and_reset_socket_multiply_factor(bsdf, "Metallic") if m_node else 1.0
+            if r_node is not None and m_node is not None and r_node.image == m_node.image:
+                arr = resize_np_bilinear(blender_image_to_numpy(r_node.image)[:, :, :3], aux_sz, aux_sz)
+                r_factor = bake_and_reset_socket_multiply_factor(bsdf, "Roughness")
+                m_factor = bake_and_reset_socket_multiply_factor(bsdf, "Metallic")
                 ao = np.clip(arr[:, :, 0], 0.30, 1.0)
                 rough = np.clip(arr[:, :, 1] * r_factor, min_r, max_r)
                 metal = np.clip(arr[:, :, 2] * m_factor, 0.0, max_m)
                 orm_path = save_np_jpeg(np.stack([ao, rough, metal], axis=-1), tex_dir / "orm.jpg", quality=quality, colorspace="Non-Color")
                 orm_packed = load_packed(orm_path, "Non-Color")
-                if r_node:
-                    r_node.image = orm_packed
-                if m_node:
-                    m_node.image = orm_packed
+                r_node.image = orm_packed
+                m_node.image = orm_packed
                 report["clampedRoughnessMin"] = float(rough.min())
                 report["clampedRoughnessMax"] = float(rough.max())
                 report["clampedMetallicMax"] = float(metal.max())
             else:
-                bsdf.inputs["Roughness"].default_value = float(np.clip(bsdf.inputs["Roughness"].default_value, min_r, max_r))
-                bsdf.inputs["Metallic"].default_value = float(np.clip(bsdf.inputs["Metallic"].default_value, 0.0, max_m))
+                if r_node and r_node.image is not None:
+                    r_arr = resize_np_bilinear(blender_image_to_numpy(r_node.image)[:, :, :3], aux_sz, aux_sz)
+                    r_factor = bake_and_reset_socket_multiply_factor(bsdf, "Roughness")
+                    if uses_separate_color_node(bsdf, "Roughness"):
+                        r_ch = np.clip(r_arr[:, :, 1] * r_factor, min_r, max_r)
+                        r_out = r_arr.copy()
+                        r_out[:, :, 1] = r_ch
+                    else:
+                        r_out = np.clip(r_arr * r_factor, min_r, max_r)
+                        r_ch = r_out[:, :, 0]
+                    r_path = save_np_jpeg(r_out, tex_dir / "rough.jpg", quality=quality, colorspace="Non-Color")
+                    r_node.image = load_packed(r_path, "Non-Color")
+                    report["clampedRoughnessMin"] = float(r_ch.min())
+                    report["clampedRoughnessMax"] = float(r_ch.max())
+                else:
+                    clamped_r = float(np.clip(bsdf.inputs["Roughness"].default_value, min_r, max_r))
+                    bsdf.inputs["Roughness"].default_value = clamped_r
+                    report["clampedRoughness"] = clamped_r
+
+                if m_node and m_node.image is not None:
+                    m_arr = resize_np_bilinear(blender_image_to_numpy(m_node.image)[:, :, :3], aux_sz, aux_sz)
+                    m_factor = bake_and_reset_socket_multiply_factor(bsdf, "Metallic")
+                    if uses_separate_color_node(bsdf, "Metallic"):
+                        m_ch = np.clip(m_arr[:, :, 2] * m_factor, 0.0, max_m)
+                        m_out = m_arr.copy()
+                        m_out[:, :, 2] = m_ch
+                    else:
+                        m_out = np.clip(m_arr * m_factor, 0.0, max_m)
+                        m_ch = m_out[:, :, 0]
+                    m_path = save_np_jpeg(m_out, tex_dir / "metal.jpg", quality=quality, colorspace="Non-Color")
+                    m_node.image = load_packed(m_path, "Non-Color")
+                    report["clampedMetallicMax"] = float(m_ch.max())
+                else:
+                    clamped_m = float(np.clip(bsdf.inputs["Metallic"].default_value, 0.0, max_m))
+                    bsdf.inputs["Metallic"].default_value = clamped_m
+                    report["clampedMetallic"] = clamped_m
         else:
             raw_r = float(bsdf.inputs["Roughness"].default_value)
             raw_m = float(bsdf.inputs["Metallic"].default_value)
