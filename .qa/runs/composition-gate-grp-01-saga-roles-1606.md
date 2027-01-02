@@ -1,6 +1,6 @@
 # Composition Gate — grp-01-saga-roles-1606
 
-- HEAD_SHA: 13869e525dec394adf9b00a77368ca5c92b299ca
+- HEAD_SHA: cea3f90adcd3e0771c676a10412a7422cebacd30
 - BASE_SHA: d5fc87ce59c07243569ee2c0167bac48e6ff51ca
 - HOP_DIGEST: e1a2f5d8cb821bbc32e2fe8c42c650c6b62f9d98cb70a902c3521365bfe74477
 - Date: 2027-01-02
@@ -39,4 +39,5 @@ n/a
 - Codex round-2 fixes verified: `invited_role` threaded through HTTP invite resolve/join (`session_invites`), authoritative `selfRole`/`isProjectGm` on session detail/list & UI loaders (`co_gm`/`spectator`), migration `0047` owner upgrade when no active GM exists.
 - Codex round-3 fixes verified: `syncProjectMemberSessionWriteAccess` upserts `session_members(can_write=1)` on promotion + `#ensureRuntimeSeed` seeds active `gm`/`co_gm` + `joinSessionByCode` preserves GM writer access; `resolveSessionInvite` checks `session_members` for target session; `leavePlaySession` revokes spectator `session_members` even without a `session_players` row.
 - Codex round-4 fixes verified: `hydrateSessionRecapGenerateStoreFromDb` + `generateSessionRecap` authorize active `gm`/`co_gm` `project_members` (denying stale `gm_user_id` 403); `decideLobbyEnterLive` returns `viewer-live` and `SessionLobbyScreen` navigates spectators to `/live/viewer`.
+- Codex round-5 fixes verified: `SagaVisualStyleSettings`, `WorldLookPreviewPanel`, `SessionLookSettings`, `DirectorControlRoomScreen`, `Library`, and `LibraryEntityModals` authorize from authoritative `selfRole`/`isProjectGm` (multi-GM & `co_gm` supported, stale `gm_user_id` ignored when role is present).
 - Browser E2E `e2e/grp-01-saga-roles.spec.ts` PASS (14.9s); Dark/Light Desktop (`1440×900`) & Mobile (`390×844`) screenshots visually inspected.
