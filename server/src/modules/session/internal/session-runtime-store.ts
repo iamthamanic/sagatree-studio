@@ -163,7 +163,7 @@ function resolveSessionProjectRole(
   const ph = actorIds.map(() => '?').join(', ');
   const rows = db.prepare(`SELECT role FROM project_members WHERE project_id = ? AND user_id IN (${ph}) AND active = 1`).all(playSession.project_id ?? '', ...actorIds) as Array<{ role: string }>;
   // Never elevate a demoted writer (can_write=0) back to 'gm' projection role.
-  if (rows.some((r) => r.role === 'player' || r.role === 'gm')) return 'player';
+  if (rows.some((r) => r.role === 'player' || r.role === 'gm' || r.role === 'co_gm')) return 'player';
   if (rows.some((r) => r.role === 'spectator')) return 'spectator';
   return 'spectator';
 }

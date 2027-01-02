@@ -16,6 +16,24 @@ export {
   type SessionInfraResult,
   type SessionPortsForInfra,
 } from './session-infra-ports.ts';
+
+/**
+ * Synchronize live-session writer flag atomically with per-saga role changes (GRP-01 / #1606).
+ * Updates existing session_members rows inside the caller's SQLite transaction.
+ */
+export function syncProjectMemberSessionWriteAccess(
+  db: HostDatabase,
+  projectId: string,
+  userId: string,
+  canWrite: boolean,
+): void {
+  db.prepare(
+    `UPDATE session_members
+        SET can_write = ?
+      WHERE actor_user_id = ?
+        AND session_id IN (SELECT session_id FROM play_sessions WHERE project_id = ?)`,
+  ).run(canWrite ? 1 : 0, userId, projectId);
+}
 import type { Actor } from '../identity/index.ts';
 import type { HostDatabase } from '../../persistence/open-database.ts';
 import type { ProjectPorts } from '../project/index.ts';

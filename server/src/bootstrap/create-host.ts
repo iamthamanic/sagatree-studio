@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { toNodeHandler } from 'better-auth/node';
 import { loadConfig } from '../config/load-config.ts';
 import { createIdentityPorts, type AuthRuntimeHolder } from '../modules/identity/index.ts';
-import { createPermissionsPorts } from '../modules/permissions/index.ts';
+import { createPermissionsPorts, isSagaGmRole } from '../modules/permissions/index.ts';
 import { createOpsPorts, ensureHostMetadata, getHostMetadata, isHostOwnerActor } from '../modules/ops/index.ts';
 import { createWorldPorts, createWorldPortsStub, createSqliteWorldWriteStore, type WorldPorts } from '../modules/world/index.ts';
 import { createProjectPorts } from '../modules/project/index.ts';
@@ -57,10 +57,8 @@ import {
   type LorekeeperPorts,
 } from '../modules/lorekeeper/index.ts';
 import { createModsPorts, createModsPortsStub, type ModsPorts } from '../modules/mods/index.ts';
-import {
-  createSessionInfraPorts,
-  type SessionInfraPorts,
-} from '../modules/session/session-infra-ports.ts';
+import { createSessionInfraPorts, type SessionInfraPorts } from '../modules/session/session-infra-ports.ts';
+import { syncProjectMemberSessionWriteAccess } from '../modules/session/index.ts';
 import { createSqliteWorldReadStore } from '../repositories/world/sqlite-world-read-store.ts';
 import { createHealthUseCase } from '../application/health/index.ts';
 import { createTransportUseCase } from '../application/transport/index.ts';
@@ -232,13 +230,26 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
     };
 
     const identity = createIdentityPorts(actorId, authRuntime, config.dataDir);
-    const project = createProjectPorts(db ?? undefined);
+    let permissionsRef: ReturnType<typeof createPermissionsPorts> | null = null;
+    const project = createProjectPorts(db ?? undefined, {
+      onRoleChange: db
+        ? (projectId, changes) => {
+            for (const c of changes) {
+              if (isSagaGmRole(c.previousRole) && !isSagaGmRole(c.role)) {
+                permissionsRef?.sagaGovernance?.syncMemberRoleDemotion(projectId, c.memberId);
+              }
+              syncProjectMemberSessionWriteAccess(db!, projectId, c.userId, isSagaGmRole(c.role));
+            }
+          }
+        : undefined,
+    });
     const permissions = createPermissionsPorts(
       db,
       { actorHasAccessToSaga: project.actorHasAccessToSaga },
       project,
       hostOwnership,
     );
+    permissionsRef = permissions;
     const world: WorldPorts = db
       ? createWorldPorts({
           authorize: permissions.authorize,

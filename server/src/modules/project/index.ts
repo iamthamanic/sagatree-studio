@@ -17,6 +17,7 @@ import {
   ProjectMembershipStore,
   type AssignMemberRoleResult,
   type JoinByCodeResult,
+  type RoleChangeEntry,
   type SetMyCharacterResult,
 } from './internal/project-membership-store.ts';
 import type { SagaRole } from '../../../../src/domains/saga/roles.ts';
@@ -30,6 +31,7 @@ export type {
   ProvisionedProject,
   ProjectWritePatch,
   JoinByCodeResult,
+  RoleChangeEntry,
   SetMyCharacterResult,
 };
 
@@ -170,7 +172,12 @@ export type ProjectPorts = {
   ) => ProjectResult<{ readonly id: string }>;
 };
 
-export function createProjectPorts(db?: HostDatabase): ProjectPorts {
+export function createProjectPorts(
+  db?: HostDatabase,
+  options?: {
+    readonly onRoleChange?: (projectId: string, changes: readonly RoleChangeEntry[]) => void;
+  },
+): ProjectPorts {
   if (!db) {
     return {
       moduleId: 'project',
@@ -203,7 +210,9 @@ export function createProjectPorts(db?: HostDatabase): ProjectPorts {
     };
   }
   const membership = new SagaMembershipStore(db);
-  const projectMembership = new ProjectMembershipStore(db);
+  const projectMembership = new ProjectMembershipStore(db, {
+    onRoleChange: options?.onRoleChange,
+  });
   const provision = new ProjectProvisionStore(db, projectMembership);
   return {
     moduleId: 'project',

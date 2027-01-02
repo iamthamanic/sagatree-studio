@@ -12,6 +12,13 @@ import {
   type SagaRole,
 } from '../../../../../src/domains/saga/roles.ts';
 
+export type RoleChangeEntry = {
+  readonly memberId: string;
+  readonly userId: string;
+  readonly previousRole: SagaRole;
+  readonly role: SagaRole;
+};
+
 export type AssignMemberRoleResult =
   | {
       readonly ok: true;
@@ -21,6 +28,7 @@ export type AssignMemberRoleResult =
         readonly role: SagaRole;
         readonly previousRole: SagaRole;
         readonly demotedMemberIds: readonly string[];
+        readonly changes: readonly RoleChangeEntry[];
       };
     }
   | { readonly ok: false; readonly error: string };
@@ -56,9 +64,16 @@ export function generateProjectJoinCode(): string {
 
 export class ProjectMembershipStore {
   readonly #db: HostDatabase;
+  readonly #onRoleChange?: (projectId: string, changes: readonly RoleChangeEntry[]) => void;
 
-  constructor(db: HostDatabase) {
+  constructor(
+    db: HostDatabase,
+    options?: {
+      readonly onRoleChange?: (projectId: string, changes: readonly RoleChangeEntry[]) => void;
+    },
+  ) {
     this.#db = db;
+    this.#onRoleChange = options?.onRoleChange;
   }
 
   #withImmediateTx<T>(fn: () => T): T {
@@ -416,13 +431,22 @@ export class ProjectMembershipStore {
 
         const previousRole = normalizeSagaRole(targetRow.role) ?? 'spectator';
         const demoteRole = input.demoteActorToRole ?? null;
-        if (demoteRole && (input.nextRole !== 'gm' || targetUserId === primaryActorId)) {
-          return { ok: false, error: '22023' };
-        }
 
         const allActive = this.#db
           .prepare(`SELECT id, user_id, role FROM project_members WHERE project_id = ? AND active = 1`)
           .all(projectId) as Array<{ id: string | null; user_id: string; role: string }>;
+
+        // Resolve the actual authorizing membership across linked actorIds (remote + solo).
+        let demoteActorRow: { id: string | null; user_id: string; role: string } | undefined;
+        if (demoteRole) {
+          if (input.nextRole !== 'gm') return { ok: false, error: '22023' };
+          demoteActorRow =
+            allActive.find(
+              (m) => input.actorIds.includes(m.user_id) && normalizeSagaRole(m.role) === 'gm',
+            ) ?? allActive.find((m) => input.actorIds.includes(m.user_id));
+          if (!demoteActorRow) return { ok: false, error: 'P0002' };
+          if (targetUserId === demoteActorRow.user_id) return { ok: false, error: '22023' };
+        }
 
         const beforeGmCount = allActive.filter((m) => normalizeSagaRole(m.role) === 'gm').length;
         const roleAfter = new Map<string, SagaRole>();
@@ -430,8 +454,8 @@ export class ProjectMembershipStore {
           roleAfter.set(m.user_id, normalizeSagaRole(m.role) ?? 'spectator');
         }
         roleAfter.set(targetUserId, input.nextRole);
-        if (demoteRole && roleAfter.has(primaryActorId)) {
-          roleAfter.set(primaryActorId, demoteRole);
+        if (demoteRole && demoteActorRow) {
+          roleAfter.set(demoteActorRow.user_id, demoteRole);
         }
         const afterGmCount = [...roleAfter.values()].filter((r) => r === 'gm').length;
         if (beforeGmCount >= 1 && afterGmCount < 1) {
@@ -450,29 +474,40 @@ export class ProjectMembershipStore {
           )
           .run(input.nextRole, targetMemberId, primaryActorId, projectId, targetUserId);
 
+        const changes: RoleChangeEntry[] = [
+          {
+            memberId: targetMemberId,
+            userId: targetUserId,
+            previousRole,
+            role: input.nextRole,
+          },
+        ];
         const demotedMemberIds: string[] = [];
         if (isSagaGmRole(previousRole) && !isSagaGmRole(input.nextRole)) {
           demotedMemberIds.push(targetMemberId);
         }
 
-        if (demoteRole && roleAfter.has(primaryActorId)) {
-          const actorRow = allActive.find((m) => m.user_id === primaryActorId);
-          if (actorRow) {
-            const actorPrevRole = normalizeSagaRole(actorRow.role) ?? 'spectator';
-            const actorMemberId =
-              typeof actorRow.id === 'string' && actorRow.id.trim() !== ''
-                ? actorRow.id
-                : newMemberId();
-            this.#db
-              .prepare(
-                `UPDATE project_members
-                 SET role = ?, id = ?, granted_by = ?
-                 WHERE project_id = ? AND user_id = ? AND active = 1`,
-              )
-              .run(demoteRole, actorMemberId, primaryActorId, projectId, primaryActorId);
-            if (isSagaGmRole(actorPrevRole) && !isSagaGmRole(demoteRole)) {
-              demotedMemberIds.push(actorMemberId);
-            }
+        if (demoteRole && demoteActorRow) {
+          const actorPrevRole = normalizeSagaRole(demoteActorRow.role) ?? 'spectator';
+          const actorMemberId =
+            typeof demoteActorRow.id === 'string' && demoteActorRow.id.trim() !== ''
+              ? demoteActorRow.id
+              : newMemberId();
+          this.#db
+            .prepare(
+              `UPDATE project_members
+               SET role = ?, id = ?, granted_by = ?
+               WHERE project_id = ? AND user_id = ? AND active = 1`,
+            )
+            .run(demoteRole, actorMemberId, primaryActorId, projectId, demoteActorRow.user_id);
+          changes.push({
+            memberId: actorMemberId,
+            userId: demoteActorRow.user_id,
+            previousRole: actorPrevRole,
+            role: demoteRole,
+          });
+          if (isSagaGmRole(actorPrevRole) && !isSagaGmRole(demoteRole)) {
+            demotedMemberIds.push(actorMemberId);
           }
         }
 
@@ -480,6 +515,7 @@ export class ProjectMembershipStore {
           projectId,
           input.nextRole === 'gm' ? targetUserId : undefined,
         );
+        this.#onRoleChange?.(projectId, changes);
 
         return {
           ok: true,
@@ -489,6 +525,7 @@ export class ProjectMembershipStore {
             role: input.nextRole,
             previousRole,
             demotedMemberIds,
+            changes,
           },
         };
       });

@@ -172,13 +172,29 @@ try {
     isHostOwnerActor: (ids) => opsMod.isHostOwnerActor(db, ids),
     getHostOwnerUserId: () => opsMod.getHostMetadata(db)?.hostOwnerUserId ?? null,
   };
-  const project = projectMod.createProjectPorts(db);
+  let permissionsRef = null;
+  const project = projectMod.createProjectPorts(db, {
+    onRoleChange: (projectId, changes) => {
+      for (const c of changes) {
+        if (rolesMod.isSagaGmRole(c.previousRole) && !rolesMod.isSagaGmRole(c.role)) {
+          permissionsRef?.sagaGovernance?.syncMemberRoleDemotion(projectId, c.memberId);
+        }
+        sessionMod.syncProjectMemberSessionWriteAccess(
+          db,
+          projectId,
+          c.userId,
+          rolesMod.isSagaGmRole(c.role),
+        );
+      }
+    },
+  });
   const permissions = permissionsMod.createPermissionsPorts(
     db,
     { actorHasAccessToSaga: project.actorHasAccessToSaga },
     project,
     hostOwnership,
   );
+  permissionsRef = permissions;
   const saga = sagaMod.createSagaPorts({
     db,
     authorize: permissions.authorize,
@@ -387,6 +403,19 @@ try {
     'demoted co_gm loses gm_only binding access',
   );
 
+  // Seed live session runtime membership for GM_A (can_write=1) and PLAYER_A (can_write=0)
+  db.exec(`
+    INSERT OR REPLACE INTO session_members (session_id, actor_user_id, can_write) VALUES
+      ('${sessAId}', '${GM_A.actorId}', 1),
+      ('${sessAId}', '${PLAYER_A.actorId}', 0);
+  `);
+  const canWriteOf = (uid) =>
+    db
+      .prepare('SELECT can_write FROM session_members WHERE session_id = ? AND actor_user_id = ?')
+      .get(sessAId, uid)?.can_write;
+  assert(canWriteOf(GM_A.actorId) === 1, 'GM_A starts with can_write=1');
+  assert(canWriteOf(PLAYER_A.actorId) === 0, 'PLAYER_A starts with can_write=0');
+
   // Atomic GM handover from GM_A to PLAYER_A (GM_A becomes player)
   const handover = project.assignMemberRole({
     projectId: projA,
@@ -401,6 +430,24 @@ try {
   assert(permissions.resolveProjectRole(GM_A, { projectId: projA }) === 'player', 'GM_A is now player');
   assert(!permissions.authorize('session.gm', GM_A, { projectId: projA }).allow, 'former GM denied session.gm');
   assert(permissions.authorize('session.gm', PLAYER_A, { projectId: projA }).allow, 'new GM allowed session.gm');
+  // Codex P1 regression: live session writer flags synchronized atomically
+  assert(canWriteOf(GM_A.actorId) === 0, 'demoted GM_A loses session_members.can_write');
+  assert(canWriteOf(PLAYER_A.actorId) === 1, 'promoted PLAYER_A gains session_members.can_write');
+
+  // Codex P2 regression: linked remote account hands over GM row owned by its linked solo ID
+  const REMOTE_HOST = 'remote-owner-id';
+  const linkedHandover = project.assignMemberRole({
+    projectId: projB,
+    actorIds: [REMOTE_HOST, HOST.actorId],
+    isHostOwner: false,
+    targetUserId: CO_GM_A.actorId,
+    nextRole: 'gm',
+    demoteActorToRole: 'player',
+  });
+  assert(linkedHandover.ok, `linked handover: ${linkedHandover.ok ? '' : linkedHandover.error}`);
+  assert(permissions.resolveProjectRole(CO_GM_A, { projectId: projB }) === 'gm', 'CO_GM_A is now gm on B');
+  assert(permissions.resolveProjectRole(HOST, { projectId: projB }) === 'player', 'linked solo HOST demoted to player on B');
+  assert(linkedHandover.value.changes.some((c) => c.userId === HOST.actorId && c.role === 'player'), 'changes includes linked solo row');
 
   // --- 5. Full HTTP server smoke: POST /api/v1/projects/:id/roles + GET /api/v1/library/projects ---
   const soloDir = join(work, 'http-solo');
