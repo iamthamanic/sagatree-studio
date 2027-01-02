@@ -1,8 +1,8 @@
 # Composition Gate — grp-01-saga-roles-1606
 
-- HEAD_SHA: 340923da21c5113ae476b8e5771bf8a81168b777
+- HEAD_SHA: 387e41066ea37572fbc8f05ec8a0bc9b20e4142e
 - BASE_SHA: d5fc87ce59c07243569ee2c0167bac48e6ff51ca
-- HOP_DIGEST: 01894369c6a284d319de01699a3f7e82b2fa14882b4521025842aae761a6f7ec
+- HOP_DIGEST: 1bbd3a0beaea068649c8ddada620fcd1242dd46664c6abc3751f0ac8f78955ab
 - Date: 2027-01-02
 - Verdict: CLEAR
 - Acceptance tier: full-host-e2e
@@ -41,4 +41,5 @@ n/a
 - Codex round-4 fixes verified: `hydrateSessionRecapGenerateStoreFromDb` + `generateSessionRecap` authorize active `gm`/`co_gm` `project_members` (denying stale `gm_user_id` 403); `decideLobbyEnterLive` returns `viewer-live` and `SessionLobbyScreen` navigates spectators to `/live/viewer`.
 - Codex round-5 fixes verified: `SagaVisualStyleSettings`, `WorldLookPreviewPanel`, `SessionLookSettings`, `DirectorControlRoomScreen`, `Library`, and `LibraryEntityModals` authorize from authoritative `selfRole`/`isProjectGm` (multi-GM & `co_gm` supported, stale `gm_user_id` ignored when role is present).
 - Codex round-6 fixes verified: `ProjectMembershipStore.leave` invokes `onRoleChange(role: null)` to revoke `session_members` atomically and shifts `projects.gm_user_id` when a non-last `gm` leaves; `getPlaySession` emits `hasRuntimeMembership` and `useSessionLobby`/`usePlaytableMembership` require it for spectators; `Library.tsx` (`duplicateSagaRun`/`deleteSagaRun`) and `duplicate_saga_playthrough` authorize via `isProjectGm`.
+- Codex round-7 fixes verified: `loadLinkedActorIdsForSync` + `syncProjectMemberSessionWriteAccess` reconcile bidirectional solo/remote identities on demotion/leave and `SessionRuntimeStore.memberCanWrite` enforces active `gm`/`co_gm` membership when `project_members` rows exist; `resolveSessionInvite` emits `self_role` so already-joined spectators opening a default `player` invite route to `/live/viewer`.
 - Browser E2E `e2e/grp-01-saga-roles.spec.ts` PASS (14.9s); Dark/Light Desktop (`1440×900`) & Mobile (`390×844`) screenshots visually inspected.
