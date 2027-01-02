@@ -1,8 +1,8 @@
 # Composition Gate — grp-01-saga-roles-1606
 
-- HEAD_SHA: 35679b56b5424087edd6221bc850296bb5c87193
+- HEAD_SHA: d6c897420236c1f4244228d1d23194e0a05974fb
 - BASE_SHA: d5fc87ce59c07243569ee2c0167bac48e6ff51ca
-- HOP_DIGEST: 8b952e3b4ff492ac755d14b08ba2a270befa8aace5f627e4b224fdfcfc1fc230
+- HOP_DIGEST: 22c51539d1d50fec2ccfb378789635b236181ed33538db0a9e2f7b9e66a2f089
 - Date: 2027-01-02
 - Verdict: CLEAR
 - Acceptance tier: full-host-e2e
@@ -19,7 +19,7 @@ A host owner or member creates a saga (optionally designating another user as GM
 |------|----------|----------|--------|
 | N-actors (Host ≠ GM) | Host owner without `gm`/`co_gm` role cannot read `gm_only` secrets or call GM endpoints (`403`); `co_gm` acts in own saga but is denied in foreign saga; same actor can be `gm` in Saga A and `player` in Saga B. | `PolicyService.#authorizeSessionGm`, `resolveProjectRole`, `ProjectMembershipStore.isProjectGm`, `SagaGovernanceStore`, and `SagaProjectionsStore` authorize strictly via active `project_members.role`. Verified in `scripts/grp-01-saga-roles-and-host-gm.self-test.mjs` and `e2e/grp-01-saga-roles.spec.ts`. | pass |
 | Invalid/missing / privilege escalation | Players cannot self-promote or invite as `gm`/`co_gm`; `claimedRole` ignored; inactive members, outsiders, and spectators denied GM rights; invalid role rejected `422`. | `parseSagaInviteRole` allows only `player`/`spectator`; `assignMemberRole` requires `isHostOwner` or active primary `gm` and active target membership; `POST /api/v1/projects/:projectId/roles` validates via Zod. Verified in `scripts/grp-01-saga-roles-and-host-gm.self-test.mjs`. | pass |
-| Two consumers / crash (Last-GM, demotion & legacy 0047 upgrade) | Last active `gm` cannot be demoted or leave (`409 LAST_GM_REQUIRED`); demotion strips stale `bundle.saga.gm` grants; pre-0047 DBs normalize legacy roles and backfill missing `gm_user_id` rows without data loss. | `assignMemberRole` and `leave` run inside `BEGIN IMMEDIATE` with last-GM checks; `syncMemberRoleDemotion` deletes stale GM bundle grants; migration `0047_identities_and_host_owner.sql` normalizes `gamemaster`/`co-gm`/`viewer`/`observer` and backfills missing GM rows. Verified in `grp-01-saga-roles-and-host-gm.self-test.mjs`. | pass |
+| Two consumers / crash (Last-GM, demotion & legacy 0047 upgrade) | Last active `gm` cannot be demoted or leave (`409 LAST_GM_REQUIRED`); demotion strips stale `bundle.saga.gm` grants; pre-0047 DBs normalize legacy roles, upgrade non-GM/inactive `projects.gm_user_id` rows when no active GM exists, and backfill missing `gm_user_id` rows without re-promoting handed-over owners. | `assignMemberRole` and `leave` run inside `BEGIN IMMEDIATE` with last-GM checks; `syncMemberRoleDemotion` deletes stale GM bundle grants; migration `0047_identities_and_host_owner.sql` normalizes legacy strings, upgrades non-GM owner rows when no active GM exists, and skips backfill when an active GM already exists. Verified in `grp-01-saga-roles-and-host-gm.self-test.mjs`. | pass |
 
 ## Flags
 | Tag | Severity | Hops | Why local review missed it | Fix |
@@ -35,5 +35,6 @@ A host owner or member creates a saga (optionally designating another user as GM
 n/a
 
 ## Notes
-- Focused tests all green: `grp-01-saga-roles-and-host-gm.self-test.mjs`, `mig-011`, `mig-013`, `mig-015`, `mig-420`, `rpc-saga-governance`, `saga-overview-rpc-check`, `saga-overview-hub-ui-check`, `saga-routing-public-id-foundation-check`, `saga-permission-grants-check`, `live-session-role-capability-contract-check`, `live-session-media-plane-check`, `server/src/__tests__/security-guardrails.test.ts` (13/13), `architecture-boundary-check`, `i18n-parity-and-audit-check` (4817 keys, 0 missing/unused), `comment-hygiene-diff-check`, `npm run typecheck`, `npm run lint`, `npm run build`, `check:stack-migration-prep` (90/57/25/13, 0 stale; 42/42 + 6/6).
+- Focused tests all green: `grp-01-saga-roles-and-host-gm.self-test.mjs`, `rpc-session-access`, `rpc-session-lifecycle`, `rpc-saga-projections`, `mig-023`, `mig-311`, `fe-host-02-session-http`, `mp-a02-runtime-sse-stream`, `session-invite-share-entry-check`, `session-lobby-preflight-check`, `session-prepare-recap-check`, `live-session-role-capability-contract-check`, `server/src/__tests__/security-guardrails.test.ts` (13/13), `architecture-boundary-check`, `comment-hygiene-diff-check` (0 warnings), `npm run typecheck`, `npm run lint`, `npm run build`, `check:stack-migration-prep` (90/57/25/13, 0 stale; 42/42 + 6/6).
+- Codex round-2 fixes verified: `invited_role` threaded through HTTP invite resolve/join (`session_invites`), authoritative `selfRole`/`isProjectGm` on session detail/list & UI loaders (`co_gm`/`spectator`), migration `0047` owner upgrade when no active GM exists.
 - Browser E2E `e2e/grp-01-saga-roles.spec.ts` PASS (14.9s); Dark/Light Desktop (`1440×900`) & Mobile (`390×844`) screenshots visually inspected.
