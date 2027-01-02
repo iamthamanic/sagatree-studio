@@ -1,8 +1,8 @@
 # Composition Gate — aiberto-novice-2-0
 
 - Feature slug: `aiberto-novice-2-0`
-- HEAD_SHA: eccef31d7648f7029fa74a6dff595f6e0a79a6a9
-- BASE_SHA: e5aa014ac0a2a3ebe6f349e1904b71acf494f289
+- HEAD_SHA: f02796228a72ce72eb24433bc719245deebf8b56
+- BASE_SHA: 39d601309008aaf4c2b12a44b26ade1b147115c8
 - Date: 2027-01-02
 - Verdict: CLEAR
 - Acceptance tier: `npm run lint` (PASS), `npm run typecheck` (PASS), `npm run build` (PASS in 11.84s), `scripts/aiberto-novice-2-0.self-test.mjs` (PASS — 28 guides × 5 FAQs = 140 FAQs, 0 invalid citations, 752 docs, 34/34 = 100% Top-1, 4.53 ms avg), `tool-02`, `aiberto-t1/t2/t3`, `aiberto-aib-01/02/04/05`, `i18n-01/02`, `i18n-parity-and-audit-check` (4,847 DE/EN keys, 0 missing/hardcoded), `architecture-boundary-check` (PASS, loc-ratchet 56/56), edge/infra contracts (0 stale, 42/42 validation tests), Playwright E2E `aiberto-novice-2-0.spec.ts` + `aiberto-tiers-novice.spec.ts` + `aiberto-phase-a.spec.ts` + `tool-02-live-toolbox-and-setup-shortcuts.spec.ts` (12/12 PASS, screenshots visually verified).
