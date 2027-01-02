@@ -366,6 +366,26 @@ export function compileSolavisBbbBuilding(
     group.clear();
   };
 
+  const countDrawCalls = (meshes: readonly THREE.InstancedMesh[]): number => {
+    let calls = 0;
+    for (const mesh of meshes) {
+      if (Array.isArray(mesh.material)) {
+        const groups = mesh.geometry.groups;
+        if (groups.length > 0) {
+          for (const g of groups) {
+            const idx = g.materialIndex ?? 0;
+            if (g.count > 0 && idx >= 0 && idx < mesh.material.length && mesh.material[idx]?.visible !== false) {
+              calls += 1;
+            }
+          }
+          continue;
+        }
+      }
+      calls += 1;
+    }
+    return calls;
+  };
+
   const compileTimeMs = Math.max(0, clock() - startMs);
   const stats: SolavisBbbCompileStats = {
     compileTimeMs,
@@ -374,7 +394,7 @@ export function compileSolavisBbbBuilding(
     totalPlacedPieces,
     skippedMissingPieces,
     uniquePieceIds: uniquePieceSet.size,
-    drawCalls: instancedMeshes.length,
+    drawCalls: countDrawCalls(instancedMeshes),
     storyCount: blueprint.stories.length,
     groupingMode,
   };

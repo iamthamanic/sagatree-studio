@@ -314,6 +314,9 @@ function verifyBlueprintsAndCompiler() {
 
   // Multi-material preservation check (grouped mesh with material array)
   const multiGeo = new THREE.BoxGeometry(1, 1, 1);
+  multiGeo.clearGroups();
+  multiGeo.addGroup(0, 18, 0);
+  multiGeo.addGroup(18, 18, 1);
   const matA = new THREE.MeshBasicMaterial({ color: 0xff0000 });
   const matB = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
   const multiHolder = new THREE.Group();
@@ -340,6 +343,7 @@ function verifyBlueprintsAndCompiler() {
   assert.ok(Array.isArray(compiledMat) && compiledMat.length === 2, 'compiled InstancedMesh must keep all materials');
   assert.equal(compiledMat[0], matA);
   assert.equal(compiledMat[1], matB);
+  assert.equal(multiCompiled.stats.drawCalls, 2, '2-group material array should count 2 draw calls');
   multiCompiled.dispose();
   multiGeo.dispose();
   matA.dispose();

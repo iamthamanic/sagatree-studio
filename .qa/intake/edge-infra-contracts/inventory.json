@@ -30850,7 +30850,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/bbb-building-compiler.ts",
-            "sha256": "456a4a34a48945cd68fb7a3624122b6d2894b5b4d7ec6273c69b7aa44d41165b"
+            "sha256": "5bea2e7d04dece78ead74100855f612b8d1b7b62c6d342a8d716d1fe337b4980"
           },
           {
             "path": "src/infrastructure/solavis-engine/body-hide-mask.ts",
@@ -31046,7 +31046,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "774f3b458fd12e37fa8326b7fc8e4e0506c9e69d804ca74725b208e4519d36b8",
+      "sourceContractSha256": "d4c4f7bc6bd05dc69956428b6f3e0a649b02bb0eb0cb2754eda8bfa078266e19",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -41998,7 +41998,7 @@
           },
           {
             "path": "src/infrastructure/solavis-engine/bbb-building-compiler.ts",
-            "sha256": "456a4a34a48945cd68fb7a3624122b6d2894b5b4d7ec6273c69b7aa44d41165b"
+            "sha256": "5bea2e7d04dece78ead74100855f612b8d1b7b62c6d342a8d716d1fe337b4980"
           },
           {
             "path": "src/infrastructure/solavis-engine/body-hide-mask.ts",
@@ -42538,7 +42538,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "0caa3ca9bd251c17f6a1d726a3e9ef734873a9a1ab104e05adfdfbea9d978f75",
+      "sourceContractSha256": "ae255e983fecc8f08692e4c6cca9d5205628b377453d7f47e15cdc266212eea8",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

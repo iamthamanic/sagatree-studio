@@ -192,6 +192,32 @@ assert.equal(
     stories: [
       {
         ...validBuilding.stories[0],
+        pieces: [{ instanceId: 'w-bad-rot', pieceId: 'euro-wall-door-portal', position: [1, 0, 0] }],
+      },
+    ],
+  }).ok,
+  false,
+  'must reject missing rotationYDeg',
+);
+assert.equal(
+  validateBuildingBlueprintV1({
+    ...validBuilding,
+    stories: [
+      {
+        ...validBuilding.stories[0],
+        pieces: [{ instanceId: 'w-bad-scale', pieceId: 'euro-wall-door-portal', position: [1, 0, 0], rotationYDeg: 0, scale: [1, 0, 1] }],
+      },
+    ],
+  }).ok,
+  false,
+  'must reject zero component in scale',
+);
+assert.equal(
+  validateBuildingBlueprintV1({
+    ...validBuilding,
+    stories: [
+      {
+        ...validBuilding.stories[0],
         pieces: [
           {
             instanceId: 'w-1',

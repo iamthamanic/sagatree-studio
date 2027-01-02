@@ -268,6 +268,14 @@ function collectPlacedPieces(
     }
     if (!isNonEmptyString(piece.pieceId)) push(issues, `${pp}.pieceId`, 'REQUIRED', 'pieceId is required');
     if (!isVec3(piece.position)) push(issues, `${pp}.position`, 'INVALID_VEC3', 'invalid position');
+    if (!isFiniteNumber(piece.rotationYDeg)) {
+      push(issues, `${pp}.rotationYDeg`, 'INVALID_NUMBER', 'rotationYDeg must be a finite number');
+    }
+    if (piece.scale !== undefined) {
+      if (!isVec3(piece.scale) || piece.scale.some((v) => v === 0)) {
+        push(issues, `${pp}.scale`, 'INVALID_SCALE', 'scale must be 3 finite non-zero numbers');
+      }
+    }
     if (Array.isArray(piece.socketBindings)) {
       piece.socketBindings.forEach((binding, bIdx) => {
         if (isRecord(binding) && isNonEmptyString(binding.targetInstanceId)) {

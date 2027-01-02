@@ -1367,7 +1367,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/bbb-building-compiler.ts",
-      "sha256": "456a4a34a48945cd68fb7a3624122b6d2894b5b4d7ec6273c69b7aa44d41165b"
+      "sha256": "5bea2e7d04dece78ead74100855f612b8d1b7b62c6d342a8d716d1fe337b4980"
     },
     {
       "path": "src/infrastructure/solavis-engine/body-hide-mask.ts",

@@ -503,28 +503,103 @@ def read_glb_json(glb_path: Path) -> Dict:
     return json.loads(raw[20 : 20 + jlen].decode("utf-8"))
 
 
+def _node_local_matrix(node: Dict) -> np.ndarray:
+    if "matrix" in node:
+        return np.array(node["matrix"], dtype=np.float64).reshape((4, 4), order="F")
+    m = np.eye(4, dtype=np.float64)
+    if "scale" in node:
+        sx, sy, sz = node["scale"]
+        m[0, 0], m[1, 1], m[2, 2] = sx, sy, sz
+    if "rotation" in node:
+        x, y, z, w = node["rotation"]
+        r = np.array(
+            [
+                [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 0.0],
+                [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 0.0],
+                [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y), 0.0],
+                [0.0, 0.0, 0.0, 1.0],
+            ],
+            dtype=np.float64,
+        )
+        m = r @ m
+    if "translation" in node:
+        tx, ty, tz = node["translation"]
+        m[0, 3], m[1, 3], m[2, 3] = tx, ty, tz
+    return m
+
+
+def compute_gltf_world_bounds(gltf: Dict) -> Tuple[List[float], List[float]]:
+    accessors = gltf.get("accessors", [])
+    meshes = gltf.get("meshes", [])
+    nodes = gltf.get("nodes", [])
+    scenes = gltf.get("scenes", [])
+    roots = scenes[gltf.get("scene", 0)].get("nodes", []) if scenes else list(range(len(nodes)))
+
+    gmin = np.array([math.inf, math.inf, math.inf], dtype=np.float64)
+    gmax = np.array([-math.inf, -math.inf, -math.inf], dtype=np.float64)
+    visited = False
+
+    def visit(node_idx: int, parent_m: np.ndarray) -> None:
+        nonlocal gmin, gmax, visited
+        node = nodes[node_idx]
+        world_m = parent_m @ _node_local_matrix(node)
+        mesh_idx = node.get("mesh")
+        if mesh_idx is not None:
+            for prim in meshes[mesh_idx].get("primitives", []):
+                pos_idx = prim.get("attributes", {}).get("POSITION")
+                if pos_idx is None:
+                    continue
+                acc = accessors[pos_idx]
+                lo, hi = acc["min"], acc["max"]
+                corners = np.array(
+                    [
+                        [x, y, z, 1.0]
+                        for x in (lo[0], hi[0])
+                        for y in (lo[1], hi[1])
+                        for z in (lo[2], hi[2])
+                    ],
+                    dtype=np.float64,
+                )
+                transformed = (world_m @ corners.T).T[:, :3]
+                gmin = np.minimum(gmin, transformed.min(axis=0))
+                gmax = np.maximum(gmax, transformed.max(axis=0))
+                visited = True
+        for child_idx in node.get("children", []):
+            visit(child_idx, world_m)
+
+    identity = np.eye(4, dtype=np.float64)
+    for r in roots:
+        visit(r, identity)
+    if not visited:
+        raise RuntimeError("Exported GLB contains no POSITION accessors")
+    return gmin.tolist(), gmax.tolist()
+
+
 def patch_glb_extras_and_verify(
     glb_path: Path,
     meta: Dict,
     expected_gltf_bounds: Tuple[Tuple[float, float], Tuple[float, float], Tuple[float, float]],
     uniform_scale: bool,
+    pivot_rule: str,
     tolerance_mm: float,
 ) -> float:
     raw = glb_path.read_bytes()
     jlen = struct.unpack_from("<I", raw, 12)[0]
     gltf = json.loads(raw[20 : 20 + jlen].decode("utf-8"))
-    pos_acc_idx = gltf["meshes"][0]["primitives"][0]["attributes"]["POSITION"]
-    pos_acc = gltf["accessors"][pos_acc_idx]
-    gmin = pos_acc["min"]
-    gmax = pos_acc["max"]
+    gmin, gmax = compute_gltf_world_bounds(gltf)
 
     (ex0, ex1), (ey0, ey1), (ez0, ez1) = expected_gltf_bounds
     if uniform_scale:
+        z_err = (
+            abs(gmax[2] - ez1)
+            if pivot_rule == "bottom_center_front_flush"
+            else abs(0.5 * (gmin[2] + gmax[2]) - 0.5 * (ez0 + ez1))
+        )
         errs = [
             abs(gmin[1] - ey0),
             abs(gmax[1] - ey1),
             abs(0.5 * (gmin[0] + gmax[0]) - 0.5 * (ex0 + ex1)),
-            abs(0.5 * (gmin[2] + gmax[2]) - 0.5 * (ez0 + ez1)),
+            z_err,
         ]
     else:
         errs = [
@@ -638,8 +713,8 @@ def process_piece(spec: Dict, src_obj: bpy.types.Object, out_dir: Path, work_dir
         "provenance": str(spec.get("provenance", "meshy-generated")),
     }
 
-    err0 = patch_glb_extras_and_verify(lod0_path, meta, expected_gltf, uniform_scale, tolerance_mm)
-    err1 = patch_glb_extras_and_verify(lod1_path, meta, expected_gltf, uniform_scale, tolerance_mm)
+    err0 = patch_glb_extras_and_verify(lod0_path, meta, expected_gltf, uniform_scale, pivot_rule, tolerance_mm)
+    err1 = patch_glb_extras_and_verify(lod1_path, meta, expected_gltf, uniform_scale, pivot_rule, tolerance_mm)
     max_err = max(err0, err1)
 
     bpy.data.objects.remove(lod0_obj, do_unlink=True)
