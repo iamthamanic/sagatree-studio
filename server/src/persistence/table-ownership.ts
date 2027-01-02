@@ -93,6 +93,8 @@ export const TABLE_OWNERSHIP: Readonly<Record<string, HostModuleId>> = Object.fr
   lore_ai_proposals: 'lorekeeper',
   auth_ip_rate_limits: 'identity',
   auth_account_lockouts: 'identity',
+  identities: 'identity',
+  host_metadata: 'ops',
   installed_mods: 'mods',
   mod_saga_activations: 'mods',
 });

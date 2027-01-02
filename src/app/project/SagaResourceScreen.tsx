@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import {
   CircleNotch
 } from '@phosphor-icons/react';
+import { isSagaGmRole } from '../../domains/saga/roles';
 import { Button } from '../../shared/ui/button';
 import { AdaptivePage } from '../../shared/ui/adaptive';
 import { Skeleton } from '../../shared/ui/skeleton';
@@ -297,7 +298,7 @@ function SagaOverviewSection({
   };
 
   const deleteEpisode = async (episode: SagaEpisodeVm) => {
-    if (!model?.isGm && model?.selfRole !== 'gamemaster') {
+    if (!model?.isGm && !isSagaGmRole(model?.selfRole)) {
       toast.error(t('sagaSession.project.resource.deleteGmOnly'));
       return;
     }
@@ -390,7 +391,7 @@ function SagaOverviewSection({
               episodes={model.episodes}
               sagaTitle={model.title}
               onOpenEpisode={openEpisode}
-              canDeleteEpisodes={model.isGm || model.selfRole === 'gamemaster'}
+              canDeleteEpisodes={model.isGm || isSagaGmRole(model.selfRole)}
               onDeleteEpisode={deleteEpisode}
               primaryAction={resolveSagaPrimaryAction(model, model.selfRole)}
               onPrimary={runPrimary}

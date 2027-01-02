@@ -198,6 +198,7 @@ export const HOST_ROUTE_SECURITY_POLICIES: Readonly<Record<string, RouteSecurity
   'POST /api/v1/projects/:projectId/leave': p('owner-or-member', 'mutation', 'bounded-json'),
   'POST /api/v1/projects/:projectId/members/:memberId/bundle': p('owner-or-member', 'mutation', 'bounded-json'),
   'POST /api/v1/projects/:projectId/my-character': p('owner-or-member', 'mutation', 'bounded-json'),
+  'POST /api/v1/projects/:projectId/roles': p('owner-or-member', 'mutation', 'bounded-json'),
   'POST /api/v1/projects/:projectId/sessions': p('owner-or-member', 'mutation', 'bounded-json'),
   'POST /api/v1/projects/ensure-starter': p('owner-or-member', 'mutation', 'bounded-json'),
   'POST /api/v1/projects/join': p('owner-or-member', 'mutation', 'bounded-json'),

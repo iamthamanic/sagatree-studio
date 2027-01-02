@@ -2815,6 +2815,12 @@ function checkCharacterStartingTemplatesV1() {
 }
 
 function checkReleaseReadinessContract() {
+  console.log('GRP-01 (#1606): canonical SagaRole, migration 0047 & Host ≠ GM matrix...');
+  execFileSync(
+    process.execPath,
+    ['--experimental-strip-types', 'scripts/grp-01-saga-roles-and-host-gm.self-test.mjs'],
+    { cwd: root, stdio: 'inherit' },
+  );
   console.log('Release readiness contract: IDs, dependencies, flows, milestones...');
   execFileSync(process.execPath, ['scripts/release-readiness.mjs', '--validate-only'], {
     cwd: root,

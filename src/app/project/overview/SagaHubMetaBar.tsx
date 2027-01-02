@@ -4,6 +4,8 @@
  * Right card: role + leave.
  * Location: src/app/project/overview/SagaHubMetaBar.tsx
  */
+import { Crown, EyeSlash, HardDrives, UserCircle } from '@phosphor-icons/react';
+import type { SagaRole } from '../../../domains/saga/roles';
 import { Button } from '../../../shared/ui/button';
 import { useLocale } from '../../../lib/i18n';
 
@@ -12,18 +14,41 @@ export type SagaHubMetaBarProps = {
   sagaPublicId: string;
   coverUrl: string | null;
   roleLabel: string;
+  roleKey?: SagaRole | null;
+  isHost?: boolean;
   onLeave: () => void;
 };
+
+function roleBadgeClasses(roleKey: SagaRole | null | undefined): string {
+  switch (roleKey) {
+    case 'gm':
+      return 'border border-[#DBA038]/60 bg-[#DBA038]/15 text-[#9A6A16] dark:text-[#DBA038]';
+    case 'co_gm':
+      return 'border border-primary/60 bg-transparent text-primary';
+    case 'spectator':
+      return 'border border-border bg-transparent text-muted-foreground';
+    default:
+      return 'border border-border bg-muted/60 text-foreground';
+  }
+}
 
 export function SagaHubMetaBar({
   sagaTitle,
   sagaPublicId,
   coverUrl,
   roleLabel,
+  roleKey,
+  isHost = false,
   onLeave,
 }: SagaHubMetaBarProps) {
   const { t } = useLocale();
   const title = sagaTitle.trim() || t('sagaSession.project.common.sagaFallback');
+  const RoleIcon =
+    roleKey === 'gm' || roleKey === 'co_gm'
+      ? Crown
+      : roleKey === 'spectator'
+        ? EyeSlash
+        : UserCircle;
 
   return (
     <div
@@ -73,16 +98,29 @@ export function SagaHubMetaBar({
       </div>
 
       <section
-        className="flex h-full min-w-0 items-center gap-2 self-stretch rounded-lg border border-border bg-card/80 px-2.5 py-2"
+        className="flex h-full min-w-0 flex-wrap items-center gap-2 self-stretch rounded-lg border border-border bg-card/80 px-2.5 py-2"
         data-saga-hub-meta-actions
         aria-label={t('sagaSession.project.metaBar.actionsAria')}
       >
         <span
-          className="inline-flex min-h-8 shrink-0 items-center rounded-full bg-cyan-500/15 px-2.5 text-[13px] font-semibold text-cyan-600 dark:text-cyan-400"
+          className={`inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-[13px] font-semibold ${roleBadgeClasses(roleKey)}`}
+          title={t('sagaSession.project.roles.perSagaHint')}
           data-saga-hub-role
+          data-saga-role-badge={roleKey ?? undefined}
         >
+          <RoleIcon className="size-3.5 shrink-0" aria-hidden />
           {roleLabel}
         </span>
+        {isHost ? (
+          <span
+            className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-border bg-card px-2.5 text-[13px] font-medium text-muted-foreground"
+            title={t('sagaSession.project.roles.hostHint')}
+            data-saga-host-badge
+          >
+            <HardDrives className="size-3.5 shrink-0" aria-hidden />
+            {t('sagaSession.project.roles.host')}
+          </span>
+        ) : null}
         <Button
           type="button"
           variant="outline"

@@ -192,7 +192,7 @@ Die finalen Datenbank-Constraints der beteiligten Relationen sind pro RPC in inv
 
 ### src/infrastructure/project/project-service.ts:1
 
-AST-Auflösung: `host-transport-cut-20`; SHA-256 `c7aa5aa25fa8fff3760028032e44d988007499276602cb8a9d66fc5587a40f21`.
+AST-Auflösung: `host-transport-cut-20`; SHA-256 `77882fa2667494b9a9cf50498418a31da37b33bf1d2472a9725f017f00778527`.
 
 Der vollständige aufrufende Funktionskörper enthält Parameterumformung, RPC-Aufruf, Response-Prüfung, Fehlerumwandlung und gegebenenfalls Fallback:
 
@@ -229,6 +229,7 @@ import type {
   SessionDto,
   SessionVm,
 } from '../../domains/project/contracts/project.types';
+import { normalizeSagaRole } from '../../domains/saga/roles';
 import { normalizePlaySessionStatus } from '../../domains/session/contracts/session-lifecycle';
 
 function assertHost(): void {
@@ -310,9 +311,7 @@ class ProjectService {
       id: member.id,
       userId: member.user_id,
       characterId: member.character_id,
-      role: member.role,
-      joinedAt: member.joined_at,
-      status: member.sta
+      role: member.ro
 ```
 
 ## Konkrete Abnahmekriterien
@@ -377,4 +376,4 @@ Die folgenden Hashes binden SQL-Kette, transitive Tabellen-/Trigger-/Policyquell
 | [archive/supabase-legacy/supabase/migrations/101_world_places_select_editor_only.sql](../../../archive/supabase-legacy/supabase/migrations/101_world_places_select_editor_only.sql) | `9c64d983108e36ea19d6acef12723ca006ca31a663fd15a3a34db893cfa0abf0` |
 | [archive/supabase-legacy/supabase/migrations/102_world_atlas_player_redaction_force.sql](../../../archive/supabase-legacy/supabase/migrations/102_world_atlas_player_redaction_force.sql) | `a1add570f090c4b8cae03170cf5b73bc7eba6ccc2a0f785d3d1910d0a3178bb3` |
 | [archive/supabase-legacy/supabase/migrations/103_atlas_worldbuilder_create_with_maps.sql](../../../archive/supabase-legacy/supabase/migrations/103_atlas_worldbuilder_create_with_maps.sql) | `84afa7b42fab766cf5114c65aefd433b856a173e1065f7e34f4fc10875ee784d` |
-| [src/infrastructure/project/project-service.ts](../../../src/infrastructure/project/project-service.ts) | `c7aa5aa25fa8fff3760028032e44d988007499276602cb8a9d66fc5587a40f21` |
+| [src/infrastructure/project/project-service.ts](../../../src/infrastructure/project/project-service.ts) | `77882fa2667494b9a9cf50498418a31da37b33bf1d2472a9725f017f00778527` |

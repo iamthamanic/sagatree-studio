@@ -25,6 +25,13 @@ import type {
   SessionPresenceEntry,
 } from './session-runtime-domain.ts';
 import { normalizeActorIdList } from './session-solavis-stage-resolver.ts';
+import {
+  isSagaGmRole,
+  normalizeSagaRole,
+  parseSagaInviteRole,
+  type SagaInviteRole,
+  type SagaRole,
+} from '../../permissions/saga-roles.ts';
 
 export type AccessError = { readonly ok: false; readonly error: string };
 export type Ok<T> = { readonly ok: true; readonly value: T };
@@ -34,6 +41,7 @@ export type InviteCreateResult = {
   readonly token: string;
   readonly session_id: string;
   readonly expires_at: string;
+  readonly invited_role: SagaInviteRole;
 };
 
 export type InviteResolveOk = {
@@ -45,6 +53,8 @@ export type InviteResolveOk = {
   readonly session_status: string;
   readonly ruleset_key: string;
   readonly ruleset_display_name: string;
+  readonly invited_role: SagaInviteRole;
+  readonly self_role: SagaRole | null;
   readonly already_member: boolean;
   readonly is_project_gm: boolean;
   readonly character_public_id: string | null;
@@ -278,6 +288,7 @@ export class SessionAccessStore {
     projectId: string,
     userId: string,
     characterId: string | null,
+    role: SagaInviteRole = 'player',
   ): void {
     const existing = this.#db
       .prepare(
@@ -286,13 +297,21 @@ export class SessionAccessStore {
       .get(projectId, userId) as { active: number; role: string } | undefined;
     if (existing) {
       if (existing.active !== 1) {
-        this.#db
-          .prepare(
-            `UPDATE project_members SET active = 1, character_id = COALESCE(?, character_id)
-             WHERE project_id = ? AND user_id = ?`,
-          )
-          .run(characterId, projectId, userId);
-      } else if (characterId) {
+        if (!isSagaGmRole(normalizeSagaRole(existing.role))) {
+          this.#db
+            .prepare(
+              `UPDATE project_members
+               SET role = ?, active = 1,
+                   character_id = CASE WHEN ? = 'spectator' THEN NULL ELSE COALESCE(?, character_id) END
+               WHERE project_id = ? AND user_id = ?`,
+            )
+            .run(role, role, characterId, projectId, userId);
+        } else {
+          this.#db
+            .prepare(`UPDATE project_members SET active = 1 WHERE project_id = ? AND user_id = ?`)
+            .run(projectId, userId);
+        }
+      } else if (characterId && role !== 'spectator') {
         this.#db
           .prepare(
             `UPDATE project_members SET character_id = COALESCE(?, character_id)
@@ -306,31 +325,74 @@ export class SessionAccessStore {
       .prepare(
         `INSERT INTO project_members
            (project_id, user_id, role, active, joined_at, id, character_id)
-         VALUES (?, ?, 'player', 1, ?, ?, ?)`,
+         VALUES (?, ?, ?, 1, ?, ?, ?)`,
       )
-      .run(projectId, userId, nowIso(), randomUUID(), characterId);
+      .run(projectId, userId, role, nowIso(), randomUUID(), role === 'spectator' ? null : characterId);
   }
 
   joinSessionByCode(
     actorIds: readonly string[],
     codeRaw: string,
     characterId: string | null,
+    options?: { readonly inviteToken?: string | null },
   ): Ok<PlaySessionRow> | AccessError {
     if (!actorIds[0]) return { ok: false, error: '42501' };
+    const inviteToken = typeof options?.inviteToken === 'string' ? options.inviteToken.trim() : '';
     const code = normalizeCode(codeRaw ?? '');
-    if (!code) return { ok: false, error: '22023:Session code is required' };
+    if (!code && !inviteToken) {
+      return { ok: false, error: '22023:Session code or invite token is required' };
+    }
     let pendingCommit: SessionCommittedPublication | null = null;
     try {
       const result = this.#withTx<Ok<PlaySessionRow> | AccessError>(() => {
-        const session = this.#db
-          .prepare(
-            `SELECT session_id AS sessionId FROM play_sessions
-             WHERE join_code IS NOT NULL AND join_code = ?`,
-          )
-          .get(code) as { sessionId: string } | undefined;
-        if (!session) return { ok: false, error: 'P0002:Session not found' };
-        const current = this.#readSession(session.sessionId);
+        let sessionId: string | null = null;
+        let inviteId: string | null = null;
+        let invitedRole: SagaInviteRole = 'player';
+        if (inviteToken) {
+          const invite = this.#db
+            .prepare(
+              `SELECT id, session_id AS sessionId, expires_at AS expiresAt, revoked_at AS revokedAt,
+                      redeem_count AS redeemCount, max_redemptions AS maxRedemptions,
+                      invited_role AS invitedRole
+               FROM session_invites WHERE token = ?`,
+            )
+            .get(inviteToken) as
+            | {
+                id: string;
+                sessionId: string;
+                expiresAt: string;
+                revokedAt: string | null;
+                redeemCount: number;
+                maxRedemptions: number | null;
+                invitedRole?: string;
+              }
+            | undefined;
+          if (!invite) return { ok: false, error: 'P0002:Invite not found' };
+          if (invite.revokedAt) return { ok: false, error: '42501:Invite revoked' };
+          if (Date.parse(invite.expiresAt) <= Date.now()) {
+            return { ok: false, error: '42501:Invite expired' };
+          }
+          if (invite.maxRedemptions !== null && invite.redeemCount >= invite.maxRedemptions) {
+            return { ok: false, error: '42501:Invite exhausted' };
+          }
+          sessionId = invite.sessionId;
+          inviteId = invite.id;
+          invitedRole = parseSagaInviteRole(invite.invitedRole) ?? 'player';
+        } else {
+          const session = this.#db
+            .prepare(
+              `SELECT session_id AS sessionId FROM play_sessions
+               WHERE join_code IS NOT NULL AND join_code = ?`,
+            )
+            .get(code) as { sessionId: string } | undefined;
+          sessionId = session?.sessionId ?? null;
+        }
+        if (!sessionId) return { ok: false, error: 'P0002:Session not found' };
+        const current = this.#readSession(sessionId);
         if (!current) return { ok: false, error: 'P0002:Session not found' };
+        if (inviteId && code && current.joinCode && normalizeCode(current.joinCode) !== code) {
+          return { ok: false, error: '42501:Invite code mismatch' };
+        }
         if (current.status === 'completed') {
           return { ok: false, error: '22023:Session is completed' };
         }
@@ -340,7 +402,7 @@ export class SessionAccessStore {
             ? characterId.trim()
             : null;
         let boundCharacter: string | null = null;
-        if (normalizedCharacterId) {
+        if (normalizedCharacterId && invitedRole !== 'spectator') {
           const ch = this.#db
             .prepare(
               `SELECT id, owner_user_id AS ownerUserId, character_type AS characterType,
@@ -380,64 +442,67 @@ export class SessionAccessStore {
           boundCharacter = ch.id;
         }
 
-        const now = nowIso();
-        this.#ensureRuntime(current.sessionId, current.projectId, now);
-        this.#ensureActiveProjectPlayer(current.projectId, actorIds[0], boundCharacter);
-
-        const existingPlayer = this.#db
-          .prepare(
-            `SELECT user_id FROM session_players WHERE session_id = ? AND user_id = ?`,
-          )
-          .get(current.sessionId, actorIds[0]);
-        if (existingPlayer) {
-          this.#db
+        if (inviteId) {
+          const claim = this.#db
             .prepare(
-              `UPDATE session_players
-                 SET character_id = COALESCE(?, character_id), is_online = 1, left_at = NULL
-               WHERE session_id = ? AND user_id = ?`,
+              `UPDATE session_invites SET redeem_count = redeem_count + 1
+               WHERE id = ? AND revoked_at IS NULL
+                 AND (max_redemptions IS NULL OR redeem_count < max_redemptions)`,
             )
-            .run(boundCharacter, current.sessionId, actorIds[0]);
-        } else {
-          this.#db
-            .prepare(
-              `INSERT INTO session_players (session_id, user_id, character_id, is_online, left_at)
-               VALUES (?, ?, ?, 1, NULL)`,
-            )
-            .run(current.sessionId, actorIds[0], boundCharacter);
+            .run(inviteId);
+          if (claim.changes !== 1) return { ok: false, error: '42501:Invite exhausted' };
         }
 
-        // Reader membership; presence is authorized separately in SessionRuntimeStore.
-        this.#db
-          .prepare(
-            `INSERT OR IGNORE INTO session_members (session_id, actor_user_id, can_write)
-             VALUES (?, ?, 0)`,
-          )
-          .run(current.sessionId, actorIds[0]);
+        const now = nowIso();
+        this.#ensureRuntime(current.sessionId, current.projectId, now);
+        this.#ensureActiveProjectPlayer(current.projectId, actorIds[0], boundCharacter, invitedRole);
+
+        if (invitedRole !== 'spectator') {
+          const existingPlayer = this.#db
+            .prepare(`SELECT user_id FROM session_players WHERE session_id = ? AND user_id = ?`)
+            .get(current.sessionId, actorIds[0]);
+          if (existingPlayer) {
+            this.#db
+              .prepare(
+                `UPDATE session_players
+                   SET character_id = COALESCE(?, character_id), is_online = 1, left_at = NULL
+                 WHERE session_id = ? AND user_id = ?`,
+              )
+              .run(boundCharacter, current.sessionId, actorIds[0]);
+          } else {
+            this.#db
+              .prepare(
+                `INSERT INTO session_players (session_id, user_id, character_id, is_online, left_at)
+                 VALUES (?, ?, ?, 1, NULL)`,
+              )
+              .run(current.sessionId, actorIds[0], boundCharacter);
+          }
+        }
+
+        // Upsert runtime membership; GM/Co-GM retain or gain writer access.
+        const isGmActor = this.#isGm(current.projectId, actorIds);
+        this.#db.prepare(
+          `INSERT INTO session_members (session_id, actor_user_id, can_write) VALUES (?, ?, ?)
+           ON CONFLICT(session_id, actor_user_id) DO UPDATE SET can_write = MAX(can_write, excluded.can_write)`,
+        ).run(current.sessionId, actorIds[0], isGmActor ? 1 : 0);
 
         const revision = this.#runtimeRevision(current.sessionId) + 1;
         const snapshot = this.#bumpRevision(current.sessionId, revision, now, current.status);
         const payload = { characterId: boundCharacter };
         const { eventSequence, idempotencyKey } = this.#appendEvent(
-          current.sessionId,
-          actorIds[0],
-          'join',
-          payload,
-          revision,
+          current.sessionId, actorIds[0], 'join', payload, revision,
         );
 
         const row = this.#readSession(current.sessionId);
         if (!row) return { ok: false, error: 'P0001' };
         pendingCommit = {
-          sessionId: current.sessionId,
-          revision,
-          kind: 'join',
-          actorUserId: actorIds[0],
-          payload,
-          snapshot,
-          eventSequence,
-          idempotencyKey,
+          sessionId: current.sessionId, revision, kind: 'join', actorUserId: actorIds[0],
+          payload, snapshot, eventSequence, idempotencyKey,
         };
-        return { ok: true, value: row };
+        return {
+          ok: true,
+          value: { ...row, selfRole: this.#project.getMemberRole(current.projectId, actorIds), isProjectGm: isGmActor, hasRuntimeMembership: true },
+        };
       });
       if (result.ok && pendingCommit) {
         try {
@@ -484,18 +549,16 @@ export class SessionAccessStore {
         const del = this.#db
           .prepare(`DELETE FROM session_players WHERE session_id = ? AND user_id IN (${placeholders})`)
           .run(sessionId, ...ids);
+        // Revoke runtime membership even without a player seat (spectators), leaving foreign calls as no-ops.
+        const delRuntime = this.#db
+          .prepare(`DELETE FROM session_members WHERE session_id = ? AND actor_user_id IN (${placeholders})`)
+          .run(sessionId, ...ids);
         if (del.changes === 0) {
           return {
             ok: true,
-            value: { left: false, runtimeRevision: current.runtimeRevision },
+            value: { left: delRuntime.changes > 0, runtimeRevision: current.runtimeRevision },
           };
         }
-        // Revoke runtime membership for all linked actor ids so leftover can_write cannot persist after leave.
-        this.#db
-          .prepare(
-            `DELETE FROM session_members WHERE session_id = ? AND actor_user_id IN (${placeholders})`,
-          )
-          .run(sessionId, ...ids);
 
         const now = nowIso();
         this.#ensureRuntime(sessionId, current.projectId, now);
@@ -537,9 +600,15 @@ export class SessionAccessStore {
   createSessionInvite(
     actorIds: readonly string[],
     sessionId: string,
+    options?: { readonly role?: SagaInviteRole | string },
   ): Ok<InviteCreateResult> | AccessError {
     if (!actorIds[0]) return { ok: false, error: '42501' };
     if (!sessionId) return { ok: false, error: '22023:session_id required' };
+    const invitedRole: SagaInviteRole | null =
+      options?.role === undefined ? 'player' : parseSagaInviteRole(options.role);
+    if (!invitedRole) {
+      return { ok: false, error: '42501:invite role must be player or spectator' };
+    }
     try {
       return this.#withTx(() => {
         const current = this.#readSession(sessionId);
@@ -563,10 +632,10 @@ export class SessionAccessStore {
           .prepare(
             `INSERT INTO session_invites
                (id, session_id, token, created_by, created_at, expires_at, revoked_at,
-                last_resolved_at, redeem_count, max_redemptions)
-             VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, 0, NULL)`,
+                last_resolved_at, redeem_count, max_redemptions, invited_role)
+             VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, 0, NULL, ?)`,
           )
-          .run(id, sessionId, token, actorIds[0], now, expiresAt);
+          .run(id, sessionId, token, actorIds[0], now, expiresAt, invitedRole);
         return {
           ok: true,
           value: {
@@ -574,6 +643,7 @@ export class SessionAccessStore {
             token,
             session_id: sessionId,
             expires_at: expiresAt,
+            invited_role: invitedRole,
           },
         };
       });
@@ -634,7 +704,8 @@ export class SessionAccessStore {
       return this.#withTx(() => {
         const invite = this.#db
           .prepare(
-            `SELECT id, session_id AS sessionId, expires_at AS expiresAt, revoked_at AS revokedAt
+            `SELECT id, session_id AS sessionId, expires_at AS expiresAt, revoked_at AS revokedAt,
+                    invited_role AS invitedRole
              FROM session_invites WHERE token = ?`,
           )
           .get(token) as
@@ -643,6 +714,7 @@ export class SessionAccessStore {
               sessionId: string;
               expiresAt: string;
               revokedAt: string | null;
+              invitedRole?: string;
             }
           | undefined;
         if (!invite) return { ok: false, error_code: 'not_found' };
@@ -650,6 +722,7 @@ export class SessionAccessStore {
         if (Date.parse(invite.expiresAt) <= Date.now()) {
           return { ok: false, error_code: 'expired' };
         }
+        const invitedRole: SagaInviteRole = parseSagaInviteRole(invite.invitedRole) ?? 'player';
         const session = this.#readSession(invite.sessionId);
         if (!session) return { ok: false, error_code: 'session_missing' };
         if (session.status === 'completed') {
@@ -676,28 +749,24 @@ export class SessionAccessStore {
               )
               .get(session.sessionId, ...ids) as { characterId: string | null } | undefined)
           : undefined;
-        const alreadyMember = Boolean(roster);
+        const hasRuntimeSeat = ids.length > 0 && Boolean(
+          this.#db.prepare(
+            `SELECT 1 FROM session_members WHERE session_id = ? AND actor_user_id IN (${placeholders}) LIMIT 1`,
+          ).get(session.sessionId, ...ids),
+        );
+        const selfMemberRole = this.#project.getMemberRole(session.projectId, actorIds);
+        const alreadyMember = Boolean(roster) || (hasRuntimeSeat && selfMemberRole === 'spectator');
         const isGm = this.#isGm(session.projectId, actorIds);
         let characterPublicId: string | null = null;
         if (roster?.characterId) {
-          const ch = this.#db
-            .prepare(`SELECT public_id AS publicId FROM characters WHERE id = ?`)
-            .get(roster.characterId) as { publicId: string | null } | undefined;
-          const raw = (ch?.publicId ?? '').trim().toUpperCase();
-          characterPublicId = raw || null;
+          const ch = this.#db.prepare(`SELECT public_id AS publicId FROM characters WHERE id = ?`).get(roster.characterId) as { publicId: string | null } | undefined;
+          characterPublicId = (ch?.publicId ?? '').trim().toUpperCase() || null;
         }
-
         return {
-          ok: true,
-          saga_public_id: sagaPublicId,
-          session_public_id: session.publicId.toUpperCase(),
-          project_id: session.projectId,
-          session_id: session.sessionId,
-          session_status: session.status,
-          ruleset_key: session.rulesetKey,
-          ruleset_display_name: session.rulesetDisplayName,
-          already_member: alreadyMember,
-          is_project_gm: isGm,
+          ok: true, saga_public_id: sagaPublicId, session_public_id: session.publicId.toUpperCase(),
+          project_id: session.projectId, session_id: session.sessionId, session_status: session.status,
+          ruleset_key: session.rulesetKey, ruleset_display_name: session.rulesetDisplayName,
+          invited_role: invitedRole, self_role: selfMemberRole, already_member: alreadyMember, is_project_gm: isGm,
           character_public_id: characterPublicId,
         };
       });

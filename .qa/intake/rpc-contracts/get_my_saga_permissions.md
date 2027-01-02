@@ -91,7 +91,7 @@ Die finalen Datenbank-Constraints der beteiligten Relationen sind pro RPC in inv
 
 ### src/infrastructure/project/saga-permission-service.ts:1
 
-AST-Auflösung: `host-transport-cut-20`; SHA-256 `e177bbfaa085cc5ab6a03f9ba437ba003766443da87b02cfaa2ae2348f9ec6e1`.
+AST-Auflösung: `host-transport-cut-20`; SHA-256 `5d992590d34b2dd24b0eb7f9baa4b32c2d755f1632ece056c104f9420c44274b`.
 
 Der vollständige aufrufende Funktionskörper enthält Parameterumformung, RPC-Aufruf, Response-Prüfung, Fehlerumwandlung und gegebenenfalls Fallback:
 
@@ -114,6 +114,11 @@ import {
   type SagaLoreTimelineVm,
 } from '../../domains/saga/permissions/lore-timeline';
 import {
+  normalizeSagaRole,
+  type SagaRole,
+} from '../../domains/saga/roles';
+import {
+  assignHostProjectMemberRole,
   fetchHostMySagaPermissions,
   fetchHostSagaLoreTimeline,
   isHostLibraryEnabled,
@@ -127,13 +132,17 @@ export type SagaMyPermissionsVm = {
   readonly projectId: string;
   readonly bundleId: SagaBundleId | null;
   readonly isGm: boolean;
+  readonly selfRole: SagaRole | null;
+  readonly isHostOwner: boolean;
+  readonly hostOwnerUserId: string | null;
+  readonly canManageRoles: boolean;
   readonly keys: readonly SagaPermissionKey[];
 };
 
 export type SagaMemberPermissionStateVm = {
   readonly memberId: string;
   readonly userId: string;
-  readonly role: string;
+  readonly role: SagaRole;
   readonly status: string;
   readonly bundleId: SagaBundleId | null;
   readonly canSetBundle: boolean;
@@ -173,6 +182,10 @@ function parseMyPermissions(raw: unknown): SagaMyPermissionsVm {
     projectId,
     bundleId: isSagaBundleId(bundleRaw) ? bundleRaw : null,
     isGm: row.isGm === true,
+    selfRole: normalizeSagaRole(row.selfRole),
+    isHostOwner: row.isHostOwner === true,
+    hostOwnerUserId: typeof row.hostOwnerUserId === 'string' ? row.hostOwnerUserId : null,
+    canManageRoles: row.canManageRoles === true,
     keys: parseKeys(row.keys),
   };
 }
@@ -190,7 +203,7 @@ function parseMemberState(raw: unknown): SagaMemberPermissionStateVm[] {
     out.push({
       memberId,
       userId,
-      role: asString(row.role),
+      role: normalizeSagaRole(row.role) ?? 'spectator',
       status: asString(row.status, 'active'),
       bundleId: isSagaBundleId(bundleRaw) ? bundleRaw : null,
       canSetBundle: row.canSetBundle === true,
@@ -209,28 +222,7 @@ function parseBindings(raw: unknown): SagaAssetBindingVm[] {
     const assetKind = asString(row.assetKind) as SagaAssetKind;
     const assetId = asString(row.assetId);
     const reveal = parseSagaRevealStatus(row.reveal);
-    if (!id || !assetId || !reveal) continue;
-    const worldPlaceRaw = row.worldPlaceId;
-    out.push({
-      id,
-      assetKind,
-      assetId,
-      reveal,
-      label: asString(row.label),
-      worldPlaceId: typeof worldPlaceRaw === 'string' && worldPlaceRaw ? worldPlaceRaw : null,
-    });
-  }
-  return out;
-}
-
-function assertHost(): void {
-  if (!isHostLibraryEnabled()) {
-    throw new Error('Host-Anmeldung nicht konfiguriert (VITE_SAGATREE_HOST_AUTH_URL fehlt).');
-  }
-}
-
-export const sagaPermissionService = {
-  async getMyPermissio
+    if (!id || !assetId ||
 ```
 
 ## Konkrete Abnahmekriterien
@@ -263,4 +255,4 @@ Die folgenden Hashes binden SQL-Kette, transitive Tabellen-/Trigger-/Policyquell
 | [archive/supabase-legacy/supabase/migrations/063_saga_definitions.sql](../../../archive/supabase-legacy/supabase/migrations/063_saga_definitions.sql) | `09e02b7347ee1f64bcac0e1ff18b2293fc169269e01264e9cdbf8c412fa53c89` |
 | [archive/supabase-legacy/supabase/migrations/075_saga_permission_grants.sql](../../../archive/supabase-legacy/supabase/migrations/075_saga_permission_grants.sql) | `1352ed1aa5bba73e5f25d4fffc1798789b689240874b18ebd856042455aeb632` |
 | [archive/supabase-legacy/supabase/migrations/092_fix_projects_rls_recursion.sql](../../../archive/supabase-legacy/supabase/migrations/092_fix_projects_rls_recursion.sql) | `8e98ae8e52beb6ab57359338e7b30bdc2db322b7cdb44bdbf4059a41ab26e1bd` |
-| [src/infrastructure/project/saga-permission-service.ts](../../../src/infrastructure/project/saga-permission-service.ts) | `e177bbfaa085cc5ab6a03f9ba437ba003766443da87b02cfaa2ae2348f9ec6e1` |
+| [src/infrastructure/project/saga-permission-service.ts](../../../src/infrastructure/project/saga-permission-service.ts) | `5d992590d34b2dd24b0eb7f9baa4b32c2d755f1632ece056c104f9420c44274b` |

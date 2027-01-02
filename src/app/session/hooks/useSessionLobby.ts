@@ -17,6 +17,7 @@ import {
   type SessionLobbySubscription,
 } from '../../../infrastructure/session/session-lobby-channel';
 import type { SessionRole } from '../../../domains/session/contracts/live-session-access';
+import { isSagaGmRole, normalizeSagaRole } from '../../../domains/saga/roles';
 import {
   buildLobbyPreflightViewModel,
   detectLobbyLiveActSupport,
@@ -111,7 +112,15 @@ export function useSessionLobby(input: UseSessionLobbyInput): UseSessionLobbyRes
         sessionIdRef.current = session.id;
         const detail = await sessionService.getSessionById(session.id);
         const selfPlayer = detail.players.find((p) => p.userId === user.id);
-        const isGm = detail.gmUserId === user.id;
+        const sagaRole = normalizeSagaRole(detail.selfRole);
+        const hasAuthoritativeRole =
+          detail.selfRole !== undefined || detail.isProjectGm !== undefined;
+        const isGm =
+          detail.isProjectGm === true ||
+          isSagaGmRole(sagaRole) ||
+          (!hasAuthoritativeRole && detail.gmUserId === user.id);
+        const isSpectator =
+          !isGm && sagaRole === 'spectator' && detail.hasRuntimeMembership === true;
         // Prefer player seat when a character is bound (GM who joined as player).
         const selfRole: SessionRole = selfPlayer?.characterId
           ? 'player'
@@ -121,7 +130,7 @@ export function useSessionLobby(input: UseSessionLobbyInput): UseSessionLobbyRes
               ? 'player'
               : 'viewer';
 
-        if (selfRole === 'viewer' && !selfPlayer && !isGm) {
+        if (!selfPlayer && !isGm && !isSpectator) {
           setError(t('sagaSession.hooks.lobby.noMembership'));
           setModel(null);
           setIsLoading(false);
@@ -214,7 +223,7 @@ export function useSessionLobby(input: UseSessionLobbyInput): UseSessionLobbyRes
             avatarUrl: null,
           };
           const role: SessionRole | 'unknown' =
-            p.userId === detail.gmUserId ? 'gamemaster' : 'player';
+            p.userId === detail.gmUserId || (p.userId === user.id && isGm) ? 'gamemaster' : 'player';
           return {
             userId: p.userId,
             accountDisplayName: account.displayName,

@@ -7,11 +7,20 @@
 import { randomUUID } from 'node:crypto';
 import type { HostDatabase } from '../../../persistence/open-database.ts';
 import type { ProjectPorts } from '../../project/index.ts';
+import {
+  normalizeSagaRole,
+  type SagaRole,
+} from '../saga-roles.ts';
 
 export type GovernanceError = { readonly ok: false; readonly error: string };
 export type Ok<T> = { readonly ok: true; readonly value: T };
 
 export type ActorIds = readonly string[];
+
+export type HostOwnershipLookup = {
+  readonly isHostOwnerActor: (actorIds: ActorIds) => boolean;
+  readonly getHostOwnerUserId: () => string | null;
+};
 
 function nowIso(): string {
   return new Date().toISOString();
@@ -28,10 +37,16 @@ const ASSET_READ_KEYS: Record<string, { party: string; hidden: string }> = {
 export class SagaGovernanceStore {
   readonly #db: HostDatabase;
   readonly #project: ProjectPorts;
+  readonly #hostOwnership: HostOwnershipLookup | null;
 
-  constructor(db: HostDatabase, project: ProjectPorts) {
+  constructor(
+    db: HostDatabase,
+    project: ProjectPorts,
+    hostOwnership: HostOwnershipLookup | null = null,
+  ) {
     this.#db = db;
     this.#project = project;
+    this.#hostOwnership = hostOwnership;
   }
 
   #withImmediateTx<T>(fn: () => T): T {
@@ -77,15 +92,25 @@ export class SagaGovernanceStore {
     projectId: string;
     bundleId: string | null;
     isGm: boolean;
+    selfRole: SagaRole | null;
+    isHostOwner: boolean;
+    hostOwnerUserId: string | null;
+    canManageRoles: boolean;
     keys: string[];
   }> | GovernanceError {
     if (actorIds.length === 0 || !actorIds[0]) return { ok: false, error: 'not authenticated' };
     const project = this.#project.resolveByPublicId(publicId);
     if (!project) return { ok: false, error: 'saga not found' };
     const isGm = this.#project.isProjectGm(project.id, actorIds);
-    if (!isGm && !this.#project.isActiveMember(project.id, actorIds)) {
+    const isHostOwner = this.#hostOwnership?.isHostOwnerActor(actorIds) ?? false;
+    const hostOwnerUserId = this.#hostOwnership?.getHostOwnerUserId() ?? null;
+    const isPrimaryGm = this.#project.isStrictPrimaryGm(project.id, actorIds);
+    const canManageRoles = isHostOwner || isPrimaryGm;
+    const isMember = this.#project.isActiveMember(project.id, actorIds);
+    if (!isGm && !isMember && !isHostOwner) {
       return { ok: false, error: 'not a member' };
     }
+    const selfRole = this.#project.getMemberRole(project.id, actorIds);
     const placeholders = actorIds.map(() => '?').join(',');
     const bundleRow = this.#db
       .prepare(
@@ -103,7 +128,7 @@ export class SagaGovernanceStore {
         }[]
       ).map((r) => r.key);
       bundleId = bundleId ?? 'bundle.saga.gm';
-    } else {
+    } else if (isMember) {
       keys = (
         this.#db
           .prepare(
@@ -115,10 +140,23 @@ export class SagaGovernanceStore {
           )
           .all(project.id, ...actorIds) as { key: string }[]
       ).map((r) => r.key);
+    } else {
+      // Non-member host owner manages role assignment only — never receives GM/secret keys.
+      keys = [];
+      bundleId = null;
     }
     return {
       ok: true,
-      value: { projectId: project.id, bundleId, isGm, keys },
+      value: {
+        projectId: project.id,
+        bundleId,
+        isGm,
+        selfRole,
+        isHostOwner,
+        hostOwnerUserId,
+        canManageRoles,
+        keys,
+      },
     };
   }
 
@@ -129,7 +167,7 @@ export class SagaGovernanceStore {
     readonly {
       memberId: string;
       userId: string;
-      role: string;
+      role: SagaRole;
       status: string;
       bundleId: string | null;
       canSetBundle: boolean;
@@ -138,7 +176,9 @@ export class SagaGovernanceStore {
     if (actorIds.length === 0 || !actorIds[0]) return { ok: false, error: 'not authenticated' };
     const project = this.#project.resolveByPublicId(publicId);
     if (!project) return { ok: false, error: 'saga not found' };
+    const isHostOwner = this.#hostOwnership?.isHostOwnerActor(actorIds) ?? false;
     if (
+      !isHostOwner &&
       !this.hasSagaPermission(project.id, actorIds, 'saga.members.read') &&
       !this.#project.isProjectGm(project.id, actorIds)
     ) {
@@ -159,13 +199,33 @@ export class SagaGovernanceStore {
         return {
           memberId: m.memberId,
           userId: m.userId,
-          role: m.role,
+          role: normalizeSagaRole(m.role) ?? 'spectator',
           status: m.status,
           bundleId: bundle?.bundleId ?? null,
           canSetBundle,
         };
       }),
     };
+  }
+
+  /**
+   * Strip stale GM bundle grants when a member is demoted out of gm/co_gm.
+   */
+  syncMemberRoleDemotion(projectId: string, memberId: string): void {
+    const trimmedMember = memberId.trim();
+    if (!trimmedMember) return;
+    this.#db
+      .prepare(
+        `DELETE FROM project_member_saga_grants
+         WHERE project_id = ? AND member_id = ? AND source_bundle_id = 'bundle.saga.gm'`,
+      )
+      .run(projectId, trimmedMember);
+    this.#db
+      .prepare(
+        `DELETE FROM project_member_saga_bundles
+         WHERE project_id = ? AND member_id = ? AND bundle_id = 'bundle.saga.gm'`,
+      )
+      .run(projectId, trimmedMember);
   }
 
   setMemberBundle(

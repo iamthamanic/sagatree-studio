@@ -29064,7 +29064,7 @@
           },
           {
             "path": "src/infrastructure/host/host-library-http.ts",
-            "sha256": "fe3635145f4fe397715516e54d92cc37a35e6e884ea4c844749724b53cfa7bc4"
+            "sha256": "375ba0562ead3f0bf08ef8d1a1728b000fe49b62ff43341bd66ad9c2a102efe9"
           },
           {
             "path": "src/infrastructure/host/host-library-npcs-http.ts",
@@ -29084,7 +29084,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-ai.json",
-      "sourceContractSha256": "788f062a37e09ce3ab102122b3026b2ad400fc784638b487fbafb3825aeb6684",
+      "sourceContractSha256": "ac3a31d187c40b3e74dd03782f6efa9d851643fb253b763b6b4e0976b21acbce",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -30486,7 +30486,7 @@
           },
           {
             "path": "src/domains/project/contracts/project.types.ts",
-            "sha256": "1777f75b3bd865b09e3fba61324b7331439f5846c98dea1230e27b6f976a0ca8"
+            "sha256": "df16159b7839f496da9a0356ded67ef2008761d0f8bda2e6721ac5da82e0ad8a"
           },
           {
             "path": "src/domains/resource-id/index.ts",
@@ -30502,7 +30502,7 @@
           },
           {
             "path": "src/domains/resource-id/session-routing.ts",
-            "sha256": "8a471af964126b08e663785fec8c260762629d673747ec8b72cec0369b963400"
+            "sha256": "b36b3a720eedba1fde950205a6a73d876ffb84f00a3d26ec18736747948bc045"
           },
           {
             "path": "src/domains/rules/sagatree/abilities/catalog.ts",
@@ -30565,8 +30565,12 @@
             "sha256": "b21687494d66c5e5b3e1b791eadf3aa1ecabb9094695768a7961bba8b36730c4"
           },
           {
+            "path": "src/domains/saga/roles.ts",
+            "sha256": "e544fa7b1576b974374cd8d1e339aee9ee89f2730f426eb7f46e457f01774a23"
+          },
+          {
             "path": "src/domains/session/contracts/live-session-access.ts",
-            "sha256": "5c5fea67625237d0ae703e54e07dceb52d1694df8fe7bab6248b13810f4df411"
+            "sha256": "780ecd5fe9f8c3aeb4dc754f0fed83c4b9b72ad4721af8a73cfbad356fd63a91"
           },
           {
             "path": "src/domains/session/contracts/session-lifecycle.ts",
@@ -30914,7 +30918,7 @@
           },
           {
             "path": "src/infrastructure/host/host-library-http.ts",
-            "sha256": "fe3635145f4fe397715516e54d92cc37a35e6e884ea4c844749724b53cfa7bc4"
+            "sha256": "375ba0562ead3f0bf08ef8d1a1728b000fe49b62ff43341bd66ad9c2a102efe9"
           },
           {
             "path": "src/infrastructure/host/host-library-npcs-http.ts",
@@ -30926,11 +30930,11 @@
           },
           {
             "path": "src/infrastructure/host/host-project-http.ts",
-            "sha256": "9ca2bcd19cd03aa9ec2a491dff462c594d9defb9d683ff851bae3201b9fbc172"
+            "sha256": "7c82794e233e9cc3fef618b44d85ae98908bb514366bf21e0f3597c7cc0ffb0a"
           },
           {
             "path": "src/infrastructure/host/host-session-http.ts",
-            "sha256": "f0e603ecf93151669c7b809cb63aea3d0a98ed2ca17ae8f2768a5444bb9cab56"
+            "sha256": "b1a82343998a49454cef91bbd20232c5b76cd14e511795c95822fa930e348980"
           },
           {
             "path": "src/infrastructure/inventory/inventory-persistence.ts",
@@ -31046,7 +31050,7 @@
           },
           {
             "path": "src/infrastructure/project/project-service.ts",
-            "sha256": "c7aa5aa25fa8fff3760028032e44d988007499276602cb8a9d66fc5587a40f21"
+            "sha256": "77882fa2667494b9a9cf50498418a31da37b33bf1d2472a9725f017f00778527"
           },
           {
             "path": "src/infrastructure/session/media/livekit-media-plane-adapter.ts",
@@ -31282,7 +31286,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "052bc44ee4b92118ae4adb72e642915dc2e241e426cab70602dec5cc205fe54e",
+      "sourceContractSha256": "d316119c3d56fd69cd848e3643ccde13e44feae52ff2b278b8a489cf67ef3466",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -36459,7 +36463,7 @@
           },
           {
             "path": "src/domains/project/contracts/project.types.ts",
-            "sha256": "1777f75b3bd865b09e3fba61324b7331439f5846c98dea1230e27b6f976a0ca8"
+            "sha256": "df16159b7839f496da9a0356ded67ef2008761d0f8bda2e6721ac5da82e0ad8a"
           },
           {
             "path": "src/domains/resource-id/index.ts",
@@ -36475,7 +36479,7 @@
           },
           {
             "path": "src/domains/resource-id/session-routing.ts",
-            "sha256": "8a471af964126b08e663785fec8c260762629d673747ec8b72cec0369b963400"
+            "sha256": "b36b3a720eedba1fde950205a6a73d876ffb84f00a3d26ec18736747948bc045"
           },
           {
             "path": "src/domains/rules/sagatree/abilities/catalog.ts",
@@ -36530,6 +36534,10 @@
             "sha256": "b21687494d66c5e5b3e1b791eadf3aa1ecabb9094695768a7961bba8b36730c4"
           },
           {
+            "path": "src/domains/saga/roles.ts",
+            "sha256": "e544fa7b1576b974374cd8d1e339aee9ee89f2730f426eb7f46e457f01774a23"
+          },
+          {
             "path": "src/domains/session/contracts/session-lifecycle.ts",
             "sha256": "c70eb365aa31906dc8cd8f7a3cc2c5ed1141b5bab8489a1d56ced8a41c1ce5be"
           },
@@ -36547,7 +36555,7 @@
           },
           {
             "path": "src/infrastructure/host/host-library-http.ts",
-            "sha256": "fe3635145f4fe397715516e54d92cc37a35e6e884ea4c844749724b53cfa7bc4"
+            "sha256": "375ba0562ead3f0bf08ef8d1a1728b000fe49b62ff43341bd66ad9c2a102efe9"
           },
           {
             "path": "src/infrastructure/host/host-library-npcs-http.ts",
@@ -36559,11 +36567,11 @@
           },
           {
             "path": "src/infrastructure/host/host-project-http.ts",
-            "sha256": "9ca2bcd19cd03aa9ec2a491dff462c594d9defb9d683ff851bae3201b9fbc172"
+            "sha256": "7c82794e233e9cc3fef618b44d85ae98908bb514366bf21e0f3597c7cc0ffb0a"
           },
           {
             "path": "src/infrastructure/host/host-session-http.ts",
-            "sha256": "f0e603ecf93151669c7b809cb63aea3d0a98ed2ca17ae8f2768a5444bb9cab56"
+            "sha256": "b1a82343998a49454cef91bbd20232c5b76cd14e511795c95822fa930e348980"
           },
           {
             "path": "src/infrastructure/inventory/host-inventory-adapter.ts",
@@ -36651,7 +36659,7 @@
           },
           {
             "path": "src/infrastructure/project/project-service.ts",
-            "sha256": "c7aa5aa25fa8fff3760028032e44d988007499276602cb8a9d66fc5587a40f21"
+            "sha256": "77882fa2667494b9a9cf50498418a31da37b33bf1d2472a9725f017f00778527"
           },
           {
             "path": "src/lib/authenticatedUser.ts",
@@ -36679,7 +36687,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-inventory.json",
-      "sourceContractSha256": "17cbc78bf721aa07960aeb6f0fb388fd0767cc15c033b18def2c9f6a468fbacb",
+      "sourceContractSha256": "9d567f1a9099bec8168bb38264dffb59981cf96c433f5ce72084006f3115ac92",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -37365,7 +37373,7 @@
           },
           {
             "path": "src/infrastructure/host/host-library-http.ts",
-            "sha256": "fe3635145f4fe397715516e54d92cc37a35e6e884ea4c844749724b53cfa7bc4"
+            "sha256": "375ba0562ead3f0bf08ef8d1a1728b000fe49b62ff43341bd66ad9c2a102efe9"
           },
           {
             "path": "src/infrastructure/host/host-library-npcs-http.ts",
@@ -37429,7 +37437,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-look.json",
-      "sourceContractSha256": "927aad6fb5cb228c3a663e96fe53e58e1b8506de971a8966b319c4c102bb4e1e",
+      "sourceContractSha256": "73ddc2c13b07af233b5c2ccbf73e86aa569fe464161f56e1b7c3cfbedec74e8a",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -37852,7 +37860,7 @@
           },
           {
             "path": "src/infrastructure/host/host-library-http.ts",
-            "sha256": "fe3635145f4fe397715516e54d92cc37a35e6e884ea4c844749724b53cfa7bc4"
+            "sha256": "375ba0562ead3f0bf08ef8d1a1728b000fe49b62ff43341bd66ad9c2a102efe9"
           },
           {
             "path": "src/infrastructure/host/host-library-npcs-http.ts",
@@ -37888,7 +37896,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-marketplace.json",
-      "sourceContractSha256": "b8f21751e56340408055140c8dbbf7888eeb22a87c46cef6846cb3ead927d2be",
+      "sourceContractSha256": "15df2eb6cbbeb5c34a393d5fd19b7804a137c70241087a23a78ba986551a6125",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -38614,6 +38622,10 @@
             "sha256": "de25ba46549bab20e0e55a513fb0745e722449d8f1b61bb51887d986653c4eab"
           },
           {
+            "path": "src/domains/saga/roles.ts",
+            "sha256": "e544fa7b1576b974374cd8d1e339aee9ee89f2730f426eb7f46e457f01774a23"
+          },
+          {
             "path": "src/infrastructure/host/host-library-assets-http.ts",
             "sha256": "a0e00943d53279f4679d1257f72bc0f407d6e98e2c9a14edb6fd6d90fa9f954b"
           },
@@ -38623,7 +38635,7 @@
           },
           {
             "path": "src/infrastructure/host/host-library-http.ts",
-            "sha256": "fe3635145f4fe397715516e54d92cc37a35e6e884ea4c844749724b53cfa7bc4"
+            "sha256": "375ba0562ead3f0bf08ef8d1a1728b000fe49b62ff43341bd66ad9c2a102efe9"
           },
           {
             "path": "src/infrastructure/host/host-library-npcs-http.ts",
@@ -38635,7 +38647,7 @@
           },
           {
             "path": "src/infrastructure/host/host-session-http.ts",
-            "sha256": "f0e603ecf93151669c7b809cb63aea3d0a98ed2ca17ae8f2768a5444bb9cab56"
+            "sha256": "b1a82343998a49454cef91bbd20232c5b76cd14e511795c95822fa930e348980"
           },
           {
             "path": "src/infrastructure/npc-creature/host-npc-creature-adapter.ts",
@@ -38683,7 +38695,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-npc-creature.json",
-      "sourceContractSha256": "184755c3f9b755f9adbfe2eeea1c2bab5f7f93da454d45ea50180c7aca494297",
+      "sourceContractSha256": "82e29a16f115717dae303db79c7582d0b3f94edaca1caed1f15d9086fbb088a8",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -39062,11 +39074,11 @@
         "sourceFiles": [
           {
             "path": "src/domains/project/contracts/project.types.ts",
-            "sha256": "1777f75b3bd865b09e3fba61324b7331439f5846c98dea1230e27b6f976a0ca8"
+            "sha256": "df16159b7839f496da9a0356ded67ef2008761d0f8bda2e6721ac5da82e0ad8a"
           },
           {
             "path": "src/domains/project/contracts/saga-overview.ts",
-            "sha256": "d4ddafbea6f3d8a8678c44d6fd9096ebe1f6985e4c335f5050dac2915918dc94"
+            "sha256": "f7d1d8fd39797198e4a0cdad595075180cd6cfd83efb90b685288d296608698b"
           },
           {
             "path": "src/domains/saga/permissions/catalog.ts",
@@ -39079,6 +39091,10 @@
           {
             "path": "src/domains/saga/permissions/lore-timeline.ts",
             "sha256": "f245a4b02ce971d772808ddcdb70944992ba7f8cb0fbc1d012e5f6c93e11b48b"
+          },
+          {
+            "path": "src/domains/saga/roles.ts",
+            "sha256": "e544fa7b1576b974374cd8d1e339aee9ee89f2730f426eb7f46e457f01774a23"
           },
           {
             "path": "src/domains/session/contracts/session-lifecycle.ts",
@@ -39094,7 +39110,7 @@
           },
           {
             "path": "src/infrastructure/host/host-library-http.ts",
-            "sha256": "fe3635145f4fe397715516e54d92cc37a35e6e884ea4c844749724b53cfa7bc4"
+            "sha256": "375ba0562ead3f0bf08ef8d1a1728b000fe49b62ff43341bd66ad9c2a102efe9"
           },
           {
             "path": "src/infrastructure/host/host-library-npcs-http.ts",
@@ -39106,11 +39122,11 @@
           },
           {
             "path": "src/infrastructure/host/host-project-http.ts",
-            "sha256": "9ca2bcd19cd03aa9ec2a491dff462c594d9defb9d683ff851bae3201b9fbc172"
+            "sha256": "7c82794e233e9cc3fef618b44d85ae98908bb514366bf21e0f3597c7cc0ffb0a"
           },
           {
             "path": "src/infrastructure/host/host-session-http.ts",
-            "sha256": "f0e603ecf93151669c7b809cb63aea3d0a98ed2ca17ae8f2768a5444bb9cab56"
+            "sha256": "b1a82343998a49454cef91bbd20232c5b76cd14e511795c95822fa930e348980"
           },
           {
             "path": "src/infrastructure/project/host-project-adapter.ts",
@@ -39126,7 +39142,7 @@
           },
           {
             "path": "src/infrastructure/project/project-service.ts",
-            "sha256": "c7aa5aa25fa8fff3760028032e44d988007499276602cb8a9d66fc5587a40f21"
+            "sha256": "77882fa2667494b9a9cf50498418a31da37b33bf1d2472a9725f017f00778527"
           },
           {
             "path": "src/infrastructure/project/saga-overview-service.ts",
@@ -39134,7 +39150,7 @@
           },
           {
             "path": "src/infrastructure/project/saga-permission-service.ts",
-            "sha256": "e177bbfaa085cc5ab6a03f9ba437ba003766443da87b02cfaa2ae2348f9ec6e1"
+            "sha256": "5d992590d34b2dd24b0eb7f9baa4b32c2d755f1632ece056c104f9420c44274b"
           },
           {
             "path": "src/lib/authenticatedUser.ts",
@@ -39158,7 +39174,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-project.json",
-      "sourceContractSha256": "66e201a547b03195ef70024581acb3cba513896ed81285c30ee01090cb402faa",
+      "sourceContractSha256": "3a92b7b1e1ed273b323a3f6efac5690d65147d7f135bb4a557826d4b7e60596e",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -39169,16 +39185,16 @@
           "kind": "auth-helper",
           "name": null,
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 396,
-          "endLine": 396,
+          "line": 403,
+          "endLine": 403,
           "resolution": "dynamic-expression",
           "expression": "getAuthenticatedUserId()",
           "chain": "getAuthenticatedUserId()",
           "arguments": [],
           "enclosingOperation": {
             "path": "src/infrastructure/project/project-service.ts",
-            "line": 394,
-            "endLine": 398,
+            "line": 401,
+            "endLine": 405,
             "text": "async leaveProject(projectId: string): Promise<void> {\n    assertHost();\n    const userId = await getAuthenticatedUserId();\n    await projectMemberService.leave(projectId, userId);\n  }"
           }
         }
@@ -39193,16 +39209,16 @@
           "kind": "auth-helper",
           "name": null,
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 396,
-          "endLine": 396,
+          "line": 403,
+          "endLine": 403,
           "resolution": "dynamic-expression",
           "expression": "getAuthenticatedUserId()",
           "chain": "getAuthenticatedUserId()",
           "arguments": [],
           "enclosingOperation": {
             "path": "src/infrastructure/project/project-service.ts",
-            "line": 394,
-            "endLine": 398,
+            "line": 401,
+            "endLine": 405,
             "text": "async leaveProject(projectId: string): Promise<void> {\n    assertHost();\n    const userId = await getAuthenticatedUserId();\n    await projectMemberService.leave(projectId, userId);\n  }"
           }
         }
@@ -39268,110 +39284,110 @@
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 35,
-          "endLine": 39,
+          "line": 36,
+          "endLine": 40,
           "name": "assertHost"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 41,
-          "endLine": 43,
+          "line": 42,
+          "endLine": 44,
           "name": "isProjectStatus"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 217,
-          "endLine": 225,
+          "line": 221,
+          "endLine": 232,
           "name": "createProject"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 230,
-          "endLine": 234,
+          "line": 237,
+          "endLine": 241,
           "name": "getUserProjectSummaries"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 236,
-          "endLine": 240,
+          "line": 243,
+          "endLine": 247,
           "name": "getUserProjects"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 246,
-          "endLine": 255,
+          "line": 253,
+          "endLine": 262,
           "name": "ensureNativeStarterProject"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 260,
-          "endLine": 284,
+          "line": 267,
+          "endLine": 291,
           "name": "provisionAuenweltTestSaga"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 289,
-          "endLine": 293,
+          "line": 296,
+          "endLine": 300,
           "name": "joinProject"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 298,
-          "endLine": 304,
+          "line": 305,
+          "endLine": 311,
           "name": "getProjectById"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 309,
-          "endLine": 336,
+          "line": 316,
+          "endLine": 343,
           "name": "updateProject"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 338,
-          "endLine": 343,
+          "line": 345,
+          "endLine": 350,
           "name": "updateProjectWorldProfile"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 345,
-          "endLine": 356,
+          "line": 352,
+          "endLine": 363,
           "name": "updateProjectLookSettings"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 358,
-          "endLine": 387,
+          "line": 365,
+          "endLine": 394,
           "name": "updateSessionLookSettings"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 389,
-          "endLine": 392,
+          "line": 396,
+          "endLine": 399,
           "name": "deleteProject"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 394,
-          "endLine": 398,
+          "line": 401,
+          "endLine": 405,
           "name": "leaveProject"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 400,
-          "endLine": 407,
+          "line": 407,
+          "endLine": 414,
           "name": "getProjectByPublicId"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 409,
-          "endLine": 444,
+          "line": 416,
+          "endLine": 451,
           "name": "getSessionByPublicIds"
         },
         {
           "path": "src/infrastructure/project/project-service.ts",
-          "line": 446,
-          "endLine": 479,
+          "line": 453,
+          "endLine": 486,
           "name": "createProjectSession"
         },
         {
@@ -39382,74 +39398,80 @@
         },
         {
           "path": "src/infrastructure/project/saga-permission-service.ts",
-          "line": 53,
-          "endLine": 55,
+          "line": 62,
+          "endLine": 64,
           "name": "asString"
         },
         {
           "path": "src/infrastructure/project/saga-permission-service.ts",
-          "line": 57,
-          "endLine": 64,
+          "line": 66,
+          "endLine": 73,
           "name": "parseKeys"
         },
         {
           "path": "src/infrastructure/project/saga-permission-service.ts",
-          "line": 66,
-          "endLine": 80,
+          "line": 75,
+          "endLine": 93,
           "name": "parseMyPermissions"
         },
         {
           "path": "src/infrastructure/project/saga-permission-service.ts",
-          "line": 82,
-          "endLine": 102,
+          "line": 95,
+          "endLine": 115,
           "name": "parseMemberState"
         },
         {
           "path": "src/infrastructure/project/saga-permission-service.ts",
-          "line": 104,
-          "endLine": 126,
+          "line": 117,
+          "endLine": 139,
           "name": "parseBindings"
         },
         {
           "path": "src/infrastructure/project/saga-permission-service.ts",
-          "line": 128,
-          "endLine": 132,
+          "line": 141,
+          "endLine": 145,
           "name": "assertHost"
         },
         {
           "path": "src/infrastructure/project/saga-permission-service.ts",
-          "line": 135,
-          "endLine": 140,
+          "line": 148,
+          "endLine": 153,
           "name": "getMyPermissions"
         },
         {
           "path": "src/infrastructure/project/saga-permission-service.ts",
-          "line": 142,
-          "endLine": 155,
+          "line": 155,
+          "endLine": 168,
           "name": "listMemberPermissionState"
         },
         {
           "path": "src/infrastructure/project/saga-permission-service.ts",
-          "line": 157,
-          "endLine": 164,
+          "line": 170,
+          "endLine": 177,
           "name": "setMemberBundle"
         },
         {
           "path": "src/infrastructure/project/saga-permission-service.ts",
-          "line": 166,
-          "endLine": 180,
+          "line": 179,
+          "endLine": 196,
+          "name": "assignMemberRole"
+        },
+        {
+          "path": "src/infrastructure/project/saga-permission-service.ts",
+          "line": 198,
+          "endLine": 212,
           "name": "listBindings"
         },
         {
           "path": "src/infrastructure/project/saga-permission-service.ts",
-          "line": 182,
-          "endLine": 198,
+          "line": 214,
+          "endLine": 230,
           "name": "setBindingReveal"
         },
         {
           "path": "src/infrastructure/project/saga-permission-service.ts",
-          "line": 200,
-          "endLine": 205,
+          "line": 232,
+          "endLine": 237,
           "name": "getLoreTimeline"
         }
       ],
@@ -39513,7 +39535,7 @@
           },
           {
             "path": "src/infrastructure/host/host-library-http.ts",
-            "sha256": "fe3635145f4fe397715516e54d92cc37a35e6e884ea4c844749724b53cfa7bc4"
+            "sha256": "375ba0562ead3f0bf08ef8d1a1728b000fe49b62ff43341bd66ad9c2a102efe9"
           },
           {
             "path": "src/infrastructure/host/host-library-npcs-http.ts",
@@ -39537,7 +39559,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-rulesets.json",
-      "sourceContractSha256": "1739786b67df0f82adbb7a23461471848b1a45b8373974591a4403b8487f95e9",
+      "sourceContractSha256": "5baf7681bdc495b55d5927efb194c4592af9b5043d372ec081fcc9e4f237fd2b",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -39627,6 +39649,10 @@
             "sha256": "69b8fab72a158942d4f807e8b9fabcdae815506fb18e4e82434a71d0cdb9ee05"
           },
           {
+            "path": "src/domains/saga/roles.ts",
+            "sha256": "e544fa7b1576b974374cd8d1e339aee9ee89f2730f426eb7f46e457f01774a23"
+          },
+          {
             "path": "src/domains/session/contracts/session-outcome-promotion.ts",
             "sha256": "d3c26e886f5f1da3b617723feaad5510218d486413ea7953bbc382593578bedd"
           },
@@ -39640,7 +39666,7 @@
           },
           {
             "path": "src/infrastructure/host/host-library-http.ts",
-            "sha256": "fe3635145f4fe397715516e54d92cc37a35e6e884ea4c844749724b53cfa7bc4"
+            "sha256": "375ba0562ead3f0bf08ef8d1a1728b000fe49b62ff43341bd66ad9c2a102efe9"
           },
           {
             "path": "src/infrastructure/host/host-library-npcs-http.ts",
@@ -39656,7 +39682,7 @@
           },
           {
             "path": "src/infrastructure/host/host-session-http.ts",
-            "sha256": "f0e603ecf93151669c7b809cb63aea3d0a98ed2ca17ae8f2768a5444bb9cab56"
+            "sha256": "b1a82343998a49454cef91bbd20232c5b76cd14e511795c95822fa930e348980"
           },
           {
             "path": "src/infrastructure/saga/host-saga-adapter.ts",
@@ -39684,7 +39710,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-saga.json",
-      "sourceContractSha256": "b8c6241a7fcd35b8d19af280b19e05ad6d19b1298083cd06de48c873c51ce5fc",
+      "sourceContractSha256": "680223ccdf4a5117e87523c3e41d2e1680c61a9449768e3be61e1136c667c299",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -39834,15 +39860,19 @@
         "sourceFiles": [
           {
             "path": "src/domains/resource-id/session-routing.ts",
-            "sha256": "8a471af964126b08e663785fec8c260762629d673747ec8b72cec0369b963400"
+            "sha256": "b36b3a720eedba1fde950205a6a73d876ffb84f00a3d26ec18736747948bc045"
+          },
+          {
+            "path": "src/domains/saga/roles.ts",
+            "sha256": "e544fa7b1576b974374cd8d1e339aee9ee89f2730f426eb7f46e457f01774a23"
           },
           {
             "path": "src/domains/session/contracts/live-session-access.ts",
-            "sha256": "5c5fea67625237d0ae703e54e07dceb52d1694df8fe7bab6248b13810f4df411"
+            "sha256": "780ecd5fe9f8c3aeb4dc754f0fed83c4b9b72ad4721af8a73cfbad356fd63a91"
           },
           {
             "path": "src/domains/session/contracts/session-invite.ts",
-            "sha256": "dac4795822314800fb59ff5e11b56ab8ce808071c43185e99711a92b66c0d4dc"
+            "sha256": "a043eb5ae9188b7e7b35ac167275414b8c4194038a808a8a5b03286dc427763d"
           },
           {
             "path": "src/domains/session/contracts/session-lifecycle.ts",
@@ -39858,7 +39888,7 @@
           },
           {
             "path": "src/domains/session/contracts/session.types.ts",
-            "sha256": "3f2056b6b4cb4ef86dbffd4271482131a3bf4714c3329b8827a067acfde29a04"
+            "sha256": "dc3382494dbec8c83f8457f2e1b1c9a1c960891833de41494d882e21e26e30d2"
           },
           {
             "path": "src/domains/session/contracts/turn-timer.ts",
@@ -39878,7 +39908,7 @@
           },
           {
             "path": "src/infrastructure/host/host-library-http.ts",
-            "sha256": "fe3635145f4fe397715516e54d92cc37a35e6e884ea4c844749724b53cfa7bc4"
+            "sha256": "375ba0562ead3f0bf08ef8d1a1728b000fe49b62ff43341bd66ad9c2a102efe9"
           },
           {
             "path": "src/infrastructure/host/host-library-npcs-http.ts",
@@ -39890,7 +39920,7 @@
           },
           {
             "path": "src/infrastructure/host/host-session-http.ts",
-            "sha256": "f0e603ecf93151669c7b809cb63aea3d0a98ed2ca17ae8f2768a5444bb9cab56"
+            "sha256": "b1a82343998a49454cef91bbd20232c5b76cd14e511795c95822fa930e348980"
           },
           {
             "path": "src/infrastructure/session/host-session-adapter.ts",
@@ -39962,7 +39992,7 @@
           },
           {
             "path": "src/infrastructure/session/session-service.ts",
-            "sha256": "674d30a083283997b85b3f5397276675403bceb5de34832009ee1d1355ffa40a"
+            "sha256": "aa8b8849ec14bc63c3d75ff4b648bf07e44dc8d41b3fc4fc48e32b214e5a24f0"
           },
           {
             "path": "src/lib/authenticatedUser.ts",
@@ -39986,7 +40016,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-session.json",
-      "sourceContractSha256": "ace9866efaf8d51112c67bb0b03bb2bb4e6ab31a3a66cf0b889f3d99ee13976b",
+      "sourceContractSha256": "85d4bfeefda28917b31c88f912ff890ae4aa81f87f829f3e9b95ab25b4b3533a",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -40928,74 +40958,74 @@
         },
         {
           "path": "src/infrastructure/session/session-service.ts",
-          "line": 38,
-          "endLine": 42,
+          "line": 39,
+          "endLine": 43,
           "name": "assertHost"
         },
         {
           "path": "src/infrastructure/session/session-service.ts",
-          "line": 44,
-          "endLine": 69,
+          "line": 45,
+          "endLine": 73,
           "name": "mapHostPlaySessionToVm"
         },
         {
           "path": "src/infrastructure/session/session-service.ts",
-          "line": 72,
-          "endLine": 80,
+          "line": 76,
+          "endLine": 84,
           "name": "createSession"
         },
         {
           "path": "src/infrastructure/session/session-service.ts",
-          "line": 82,
-          "endLine": 87,
+          "line": 86,
+          "endLine": 98,
           "name": "joinSession"
         },
         {
           "path": "src/infrastructure/session/session-service.ts",
-          "line": 89,
-          "endLine": 93,
+          "line": 100,
+          "endLine": 104,
           "name": "getSessionById"
         },
         {
           "path": "src/infrastructure/session/session-service.ts",
-          "line": 95,
-          "endLine": 99,
+          "line": 106,
+          "endLine": 110,
           "name": "getUserSessions"
         },
         {
           "path": "src/infrastructure/session/session-service.ts",
-          "line": 101,
-          "endLine": 107,
+          "line": 112,
+          "endLine": 118,
           "name": "updateSessionStatus"
         },
         {
           "path": "src/infrastructure/session/session-service.ts",
-          "line": 109,
-          "endLine": 112,
+          "line": 120,
+          "endLine": 123,
           "name": "leaveSession"
         },
         {
           "path": "src/infrastructure/session/session-service.ts",
-          "line": 114,
-          "endLine": 133,
+          "line": 125,
+          "endLine": 144,
           "name": "deleteSession"
         },
         {
           "path": "src/infrastructure/session/session-service.ts",
-          "line": 135,
-          "endLine": 143,
+          "line": 146,
+          "endLine": 154,
           "name": "createSessionInvite"
         },
         {
           "path": "src/infrastructure/session/session-service.ts",
-          "line": 145,
-          "endLine": 169,
+          "line": 156,
+          "endLine": 180,
           "name": "resolveSessionInvite"
         },
         {
           "path": "src/infrastructure/session/session-service.ts",
-          "line": 171,
-          "endLine": 178,
+          "line": 182,
+          "endLine": 189,
           "name": "revokeSessionInvite"
         }
       ],
@@ -41077,7 +41107,7 @@
           },
           {
             "path": "src/infrastructure/host/host-library-http.ts",
-            "sha256": "fe3635145f4fe397715516e54d92cc37a35e6e884ea4c844749724b53cfa7bc4"
+            "sha256": "375ba0562ead3f0bf08ef8d1a1728b000fe49b62ff43341bd66ad9c2a102efe9"
           },
           {
             "path": "src/infrastructure/host/host-library-npcs-http.ts",
@@ -41173,7 +41203,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-user-profile.json",
-      "sourceContractSha256": "eaa0412df3613ac8df3a0a817bce8a6e201922f3fa41437a5421ac0b57b37e91",
+      "sourceContractSha256": "bc292edaaf7532cc06c85dc3e0e5a02648bd0ef777c4fd3cf94b15a1c2fe908f",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -42150,7 +42180,7 @@
           },
           {
             "path": "src/infrastructure/host/host-library-http.ts",
-            "sha256": "fe3635145f4fe397715516e54d92cc37a35e6e884ea4c844749724b53cfa7bc4"
+            "sha256": "375ba0562ead3f0bf08ef8d1a1728b000fe49b62ff43341bd66ad9c2a102efe9"
           },
           {
             "path": "src/infrastructure/host/host-library-npcs-http.ts",
@@ -42770,7 +42800,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-world.json",
-      "sourceContractSha256": "72f15915a9c1b0a468b6dd58ff9214221349e2aac9b51d23585d78ab633a8708",
+      "sourceContractSha256": "d21565eba03e0db980a2aefaa963004ea444d09027d42e1a50485ab4c426994d",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

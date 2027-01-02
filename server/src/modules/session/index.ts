@@ -16,6 +16,46 @@ export {
   type SessionInfraResult,
   type SessionPortsForInfra,
 } from './session-infra-ports.ts';
+
+/**
+ * Synchronize live-session writer flag atomically with per-saga role changes (GRP-01 / #1606).
+ * Upserts session_members rows on promotion so newly promoted GM/Co-GM actors can access existing sessions,
+ * and deletes session_members rows when access is 'revoke' (member departed the saga).
+ */
+export function syncProjectMemberSessionWriteAccess(
+  db: HostDatabase,
+  projectId: string,
+  userIdOrIds: string | readonly string[],
+  access: boolean | 'revoke',
+): void {
+  const ids = [...new Set((typeof userIdOrIds === 'string' ? [userIdOrIds] : userIdOrIds).filter((id) => id.trim().length > 0))];
+  for (const userId of ids) {
+    if (access === 'revoke') {
+      db.prepare(
+        `DELETE FROM session_members
+         WHERE actor_user_id = ?
+           AND session_id IN (SELECT session_id FROM play_sessions WHERE project_id = ?)`,
+      ).run(userId, projectId);
+      continue;
+    }
+    if (access) {
+      db.prepare(
+        `INSERT INTO session_members (session_id, actor_user_id, can_write)
+         SELECT sr.session_id, ?, 1
+         FROM session_runtime sr
+         WHERE sr.project_id = ?
+         ON CONFLICT(session_id, actor_user_id) DO UPDATE SET can_write = 1`,
+      ).run(userId, projectId);
+      continue;
+    }
+    db.prepare(
+      `UPDATE session_members
+          SET can_write = 0
+        WHERE actor_user_id = ?
+          AND session_id IN (SELECT session_id FROM play_sessions WHERE project_id = ?)`,
+    ).run(userId, projectId);
+  }
+}
 import type { Actor } from '../identity/index.ts';
 import type { HostDatabase } from '../../persistence/open-database.ts';
 import type { ProjectPorts } from '../project/index.ts';
@@ -174,11 +214,13 @@ export type SessionAccessPort = {
     actor: Actor,
     code: string,
     characterId?: string | null,
+    options?: { readonly inviteToken?: string | null },
   ) => LifecycleResult;
   readonly leavePlaySession: (actor: Actor, sessionId: string) => AccessLeaveResult;
   readonly createSessionInvite: (
     actor: Actor,
     sessionId: string,
+    options?: { readonly role?: string },
   ) =>
     | { readonly ok: true; readonly value: InviteCreateResult }
     | { readonly ok: false; readonly error: string };
@@ -338,20 +380,20 @@ export function createSessionPorts(deps: {
 
   const access: SessionAccessPort = accessStore
     ? {
-        joinSessionByCode(actor, code, characterId = null) {
+        joinSessionByCode(actor, code, characterId = null, options) {
           const ids = actorIds(actor);
           if (!ids[0]) return { ok: false, error: '42501' };
-          return accessStore.joinSessionByCode(ids, code, characterId ?? null);
+          return accessStore.joinSessionByCode(ids, code, characterId ?? null, options);
         },
         leavePlaySession(actor, sessionId) {
           const ids = actorIds(actor);
           if (!ids[0]) return { ok: false, error: '42501' };
           return accessStore.leavePlaySession(ids, sessionId);
         },
-        createSessionInvite(actor, sessionId) {
+        createSessionInvite(actor, sessionId, options) {
           const ids = actorIds(actor);
           if (!ids[0]) return { ok: false, error: '42501' };
-          return accessStore.createSessionInvite(ids, sessionId);
+          return accessStore.createSessionInvite(ids, sessionId, options);
         },
         revokeSessionInvite(actor, token) {
           const ids = actorIds(actor);

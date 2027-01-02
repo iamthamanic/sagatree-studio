@@ -4,6 +4,7 @@
  * Location: server/src/modules/project/internal/saga-membership-store.ts
  */
 import type { HostDatabase } from '../../../persistence/open-database.ts';
+import { isSagaGmRole, normalizeSagaRole } from '../../../../../src/domains/saga/roles.ts';
 
 export class SagaMembershipStore {
   readonly #db: HostDatabase;
@@ -32,14 +33,26 @@ export class SagaMembershipStore {
     return Boolean(row);
   }
 
-  /** True when actor is `projects.gm_user_id` for a project bound to this saga. */
+  /** True when actor has active gm/co_gm role for a project bound to this saga (legacy fallback only if no member rows). */
   actorIsGmOnSaga(actorId: string, sagaId: string): boolean {
-    const row = this.#db
-      .prepare(
-        `SELECT 1 AS ok FROM projects p WHERE p.saga_id = ? AND p.gm_user_id = ? LIMIT 1`,
-      )
-      .get(sagaId, actorId) as { ok: number } | undefined;
-    return Boolean(row);
+    const projects = this.#db
+      .prepare(`SELECT id, gm_user_id FROM projects WHERE saga_id = ?`)
+      .all(sagaId) as Array<{ id: string; gm_user_id: string }>;
+    for (const p of projects) {
+      const members = this.#db
+        .prepare(`SELECT user_id, role, active FROM project_members WHERE project_id = ?`)
+        .all(p.id) as Array<{ user_id: string; role: string; active: number }>;
+      const own = members.find((m) => m.user_id === actorId);
+      if (own) {
+        if (own.active === 1 && isSagaGmRole(normalizeSagaRole(own.role))) return true;
+        continue;
+      }
+      const hasAnyActiveGm = members.some(
+        (m) => m.active === 1 && isSagaGmRole(normalizeSagaRole(m.role)),
+      );
+      if (!hasAnyActiveGm && p.gm_user_id === actorId) return true;
+    }
+    return false;
   }
 
   /**

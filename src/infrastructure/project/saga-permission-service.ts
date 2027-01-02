@@ -16,6 +16,11 @@ import {
   type SagaLoreTimelineVm,
 } from '../../domains/saga/permissions/lore-timeline';
 import {
+  normalizeSagaRole,
+  type SagaRole,
+} from '../../domains/saga/roles';
+import {
+  assignHostProjectMemberRole,
   fetchHostMySagaPermissions,
   fetchHostSagaLoreTimeline,
   isHostLibraryEnabled,
@@ -29,13 +34,17 @@ export type SagaMyPermissionsVm = {
   readonly projectId: string;
   readonly bundleId: SagaBundleId | null;
   readonly isGm: boolean;
+  readonly selfRole: SagaRole | null;
+  readonly isHostOwner: boolean;
+  readonly hostOwnerUserId: string | null;
+  readonly canManageRoles: boolean;
   readonly keys: readonly SagaPermissionKey[];
 };
 
 export type SagaMemberPermissionStateVm = {
   readonly memberId: string;
   readonly userId: string;
-  readonly role: string;
+  readonly role: SagaRole;
   readonly status: string;
   readonly bundleId: SagaBundleId | null;
   readonly canSetBundle: boolean;
@@ -75,6 +84,10 @@ function parseMyPermissions(raw: unknown): SagaMyPermissionsVm {
     projectId,
     bundleId: isSagaBundleId(bundleRaw) ? bundleRaw : null,
     isGm: row.isGm === true,
+    selfRole: normalizeSagaRole(row.selfRole),
+    isHostOwner: row.isHostOwner === true,
+    hostOwnerUserId: typeof row.hostOwnerUserId === 'string' ? row.hostOwnerUserId : null,
+    canManageRoles: row.canManageRoles === true,
     keys: parseKeys(row.keys),
   };
 }
@@ -92,7 +105,7 @@ function parseMemberState(raw: unknown): SagaMemberPermissionStateVm[] {
     out.push({
       memberId,
       userId,
-      role: asString(row.role),
+      role: normalizeSagaRole(row.role) ?? 'spectator',
       status: asString(row.status, 'active'),
       bundleId: isSagaBundleId(bundleRaw) ? bundleRaw : null,
       canSetBundle: row.canSetBundle === true,
@@ -161,6 +174,25 @@ export const sagaPermissionService = {
   }): Promise<void> {
     assertHost();
     await setHostSagaMemberBundle(input.projectId, input.memberId, input.bundleId);
+  },
+
+  async assignMemberRole(input: {
+    projectId: string;
+    userId: string;
+    role: SagaRole;
+    demoteActorToRole?: 'co_gm' | 'player' | 'spectator' | null;
+  }): Promise<{
+    readonly memberId: string;
+    readonly userId: string;
+    readonly role: SagaRole;
+    readonly previousRole: SagaRole;
+  }> {
+    assertHost();
+    return assignHostProjectMemberRole(input.projectId, {
+      userId: input.userId,
+      role: input.role,
+      demoteActorToRole: input.demoteActorToRole ?? null,
+    });
   },
 
   async listBindings(

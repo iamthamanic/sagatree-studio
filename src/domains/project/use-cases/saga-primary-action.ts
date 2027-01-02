@@ -5,8 +5,12 @@
  * Server embeds a hint; UI may re-resolve from overview episodes + role.
  */
 
+import {
+  isSagaGmRole,
+  normalizeSagaRole,
+  type SagaRole,
+} from '../../saga/roles.ts';
 import type {
-  SagaOverviewRole,
   SagaOverviewVm,
   SagaPrimaryAction,
 } from '../contracts/saga-overview';
@@ -36,12 +40,13 @@ function latestEpisode(vm: SagaOverviewVm) {
  */
 export function resolveSagaPrimaryAction(
   vm: SagaOverviewVm,
-  role: SagaOverviewRole = vm.selfRole,
+  role: SagaRole | 'gamemaster' | 'viewer' | 'observer' = vm.selfRole,
 ): SagaPrimaryAction {
   const open = latestOpenEpisode(vm);
   const latest = latestEpisode(vm);
+  const normalized = normalizeSagaRole(role) ?? 'spectator';
 
-  if (role === 'gamemaster') {
+  if (isSagaGmRole(normalized)) {
     if (open) {
       return {
         kind: 'continue-session',
@@ -60,7 +65,7 @@ export function resolveSagaPrimaryAction(
     const target = open ?? latest;
     return {
       kind: 'join-session',
-      labelDe: role === 'viewer' ? 'Session beobachten' : 'Zur Session',
+      labelDe: normalized === 'spectator' ? 'Session beobachten' : 'Zur Session',
       sessionPublicId: target ? target.sessionPublicId : null,
     };
   }

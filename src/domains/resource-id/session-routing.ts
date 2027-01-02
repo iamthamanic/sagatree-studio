@@ -5,6 +5,12 @@
  * URL describes the screen; membership/role authorizes access.
  */
 
+import {
+  isSagaGmRole,
+  normalizeSagaRole,
+  type SagaRole,
+} from '../saga/roles.ts';
+
 export type ProjectSessionLifecycleStatus =
   | 'scheduled'
   | 'active'
@@ -14,7 +20,12 @@ export type ProjectSessionLifecycleStatus =
 
 export type SessionLifecyclePhase = 'prepare' | 'lobby' | 'live' | 'recap';
 
-export type LiveSessionRole = 'gm' | 'player' | 'observer' | 'none';
+export type LiveSessionRole = SagaRole | 'none';
+
+function resolveLiveRole(role: LiveSessionRole | string): SagaRole | null {
+  if (role === 'none') return null;
+  return normalizeSagaRole(role);
+}
 
 export type LiveViewTarget =
   | { kind: 'gamemaster' }
@@ -50,10 +61,11 @@ export function resolveLiveEntryPath(input: {
   role: LiveSessionRole;
   assignedCharacterPublicId: string | null;
 }): LiveViewTarget {
-  if (input.role === 'gm') {
+  const role = resolveLiveRole(input.role);
+  if (isSagaGmRole(role)) {
     return { kind: 'gamemaster' };
   }
-  if (input.role === 'player') {
+  if (role === 'player') {
     if (input.assignedCharacterPublicId) {
       return {
         kind: 'player',
@@ -81,12 +93,13 @@ export function authorizeLivePlayerCharacter(input: {
   if (input.explicitlyAllowed) {
     return { allowed: true };
   }
-  if (input.role === 'gm') {
-    // GM may open player view for facilitation; still not a permission substitute
+  const role = resolveLiveRole(input.role);
+  if (isSagaGmRole(role)) {
+    // GM/Co-GM may open player view for facilitation; still not a permission substitute
     // for GM-only data (that stays on gamemaster routes/services).
     return { allowed: true };
   }
-  if (input.role !== 'player') {
+  if (role !== 'player') {
     return {
       allowed: false,
       reason: 'Keine Player-Mitgliedschaft für diese Live-View.',

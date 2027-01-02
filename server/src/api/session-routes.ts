@@ -139,6 +139,11 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
       return c.json({ error: 'RATE_LIMITED' }, 429, { 'Retry-After': '60' });
     }
     const code = typeof body.code === 'string' ? body.code : '';
+    const rawInviteToken = body.inviteToken ?? body.token;
+    if (rawInviteToken !== undefined && rawInviteToken !== null && typeof rawInviteToken !== 'string') {
+      return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    }
+    const inviteToken = typeof rawInviteToken === 'string' ? rawInviteToken.trim() : '';
     const rawCharacterId = body.characterId;
     if (rawCharacterId !== undefined && rawCharacterId !== null && typeof rawCharacterId !== 'string') {
       return c.json({ error: 'INVALID_PAYLOAD' }, 422);
@@ -147,31 +152,38 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
       typeof rawCharacterId === 'string' && rawCharacterId.trim() !== ''
         ? rawCharacterId.trim()
         : null;
-    if (!code.trim()) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
+    if (!code.trim() && !inviteToken) return c.json({ error: 'INVALID_PAYLOAD' }, 422);
     let effectiveJoinCode = code;
     let isLanJoin = false;
-    const lanResolved = deps.ops?.lanAccess?.resolveCode(code);
-    if (lanResolved) {
-      if (lanResolved.kind === 'revoked') {
-        return c.json({ error: 'LAN_JOIN_REVOKED' }, 410);
-      }
-      if (lanResolved.kind === 'expired') {
-        return c.json({ error: 'LAN_JOIN_EXPIRED' }, 410);
-      }
-      if (lanResolved.kind === 'active') {
-        effectiveJoinCode = lanResolved.canonicalJoinCode;
-        isLanJoin = true;
+    if (code.trim()) {
+      const lanResolved = deps.ops?.lanAccess?.resolveCode(code);
+      if (lanResolved) {
+        if (lanResolved.kind === 'revoked') {
+          return c.json({ error: 'LAN_JOIN_REVOKED' }, 410);
+        }
+        if (lanResolved.kind === 'expired') {
+          return c.json({ error: 'LAN_JOIN_EXPIRED' }, 410);
+        }
+        if (lanResolved.kind === 'active') {
+          effectiveJoinCode = lanResolved.canonicalJoinCode;
+          isLanJoin = true;
+        }
       }
     }
-    const joined = infra.joinSessionByCode(actorResult.actor, effectiveJoinCode, characterId);
+    const joined = infra.joinSessionByCode(
+      actorResult.actor,
+      effectiveJoinCode,
+      characterId,
+      inviteToken ? { inviteToken } : undefined,
+    );
     if (!joined.ok) {
       return c.json(formatStructuredError(joined.error), infraStatus(joined.error));
     }
     return c.json(
       {
         session: publicSessionDto(joined.value as Record<string, unknown>, {
-          // Never expose the permanent canonical join code to LAN-originated joins so close/expiry revocation holds.
-          includeJoinCode: !isLanJoin,
+          // Never expose the permanent canonical join code to LAN- or invite-token joins so revocation holds.
+          includeJoinCode: !isLanJoin && !inviteToken,
         }),
       },
       200,
@@ -499,11 +511,27 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
 
   app.post('/api/v1/sessions/:sessionId/invites', async (c) => {
     const sessionId = c.req.param('sessionId');
-    const actorResult = await resolveSessionActor(deps, c.req.raw.headers, false);
+    const parsed = await readJsonSafe(c);
+    if (!parsed.ok) {
+      return c.json(
+        { error: parsed.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_PAYLOAD' },
+        parsed.status,
+      );
+    }
+    const actorResult = await resolveSessionActor(deps, c.req.raw.headers, false, parsed.body);
     if (!actorResult.ok) {
       return c.json({ error: actorResult.error }, actorResult.status);
     }
-    const created = infra.createSessionInvite(actorResult.actor, sessionId);
+    const body = asRecord(parsed.body);
+    const roleRaw = body.role;
+    if (roleRaw !== undefined && roleRaw !== null && typeof roleRaw !== 'string') {
+      return c.json({ error: '22023' }, 422);
+    }
+    const created = infra.createSessionInvite(
+      actorResult.actor,
+      sessionId,
+      typeof roleRaw === 'string' ? { role: roleRaw } : undefined,
+    );
     if (!created.ok) {
       return c.json({ error: created.error }, infraStatus(created.error));
     }

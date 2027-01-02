@@ -6,6 +6,12 @@
  * Edge remains allowlisted until dual-path removal (CUT-20).
  */
 
+import {
+  isSagaGmRole,
+  normalizeSagaRole,
+  type SagaRole,
+} from '../../permissions/saga-roles.ts';
+
 /** CUT-19 / #1154 — host HTTP activation authorized; Edge remains until CUT-20. */
 export const SESSION_MEDIA_TOKEN_PUBLIC_ACTIVATION_AUTHORIZED = true as const;
 
@@ -13,7 +19,7 @@ export const SESSION_MEDIA_TOKEN_DEFAULT_TTL_SECONDS = 120 as const;
 export const SESSION_MEDIA_TOKEN_MAX_TTL_SECONDS = 300 as const;
 export const SESSION_MEDIA_TOKEN_MIN_TTL_SECONDS = 30 as const;
 
-export type SessionMediaRole = 'player' | 'gamemaster' | 'viewer';
+export type SessionMediaRole = SagaRole;
 
 export type SessionMediaGrant = {
   canPublish: boolean;
@@ -245,29 +251,23 @@ export function resolveSessionMediaGrant(input: {
   role: string;
   capabilities?: string[];
 }): SessionMediaGrant | null {
-  const role = input.role.trim().toLowerCase();
-  const normalized =
-    role === 'gm' ? 'gamemaster' : role === 'observer' ? 'viewer' : role;
-  if (
-    normalized !== 'player' &&
-    normalized !== 'gamemaster' &&
-    normalized !== 'viewer'
-  ) {
+  const normalized = normalizeSagaRole(input.role);
+  if (!normalized) {
     return null;
   }
   const caps = Array.isArray(input.capabilities) ? input.capabilities : [];
   const isDirector = caps.map((c) => c.toLowerCase()).includes('director');
-  const canPublish = normalized === 'player' || normalized === 'gamemaster';
+  const canPublish = normalized === 'player' || isSagaGmRole(normalized);
   const canSubscribe =
-    normalized === 'viewer' ||
+    normalized === 'spectator' ||
     normalized === 'player' ||
-    normalized === 'gamemaster' ||
+    isSagaGmRole(normalized) ||
     isDirector;
   return {
     canPublish,
     canSubscribe,
     canPublishData: canPublish,
-    receiveOnly: normalized === 'viewer' && !isDirector,
+    receiveOnly: normalized === 'spectator' && !isDirector,
   };
 }
 

@@ -134,6 +134,21 @@ export function loadLinkedSoloActorIds(dataDir: string, remoteAccountId: string)
   return file.links.filter((link) => link.remoteAccountId === id).map((link) => link.soloActorId);
 }
 
+/** Bidirectional closure of actorId and any linked solo/remote ids for permission sync. */
+export function loadLinkedActorIdsForSync(dataDir: string, actorId: string): readonly string[] {
+  const id = actorId.trim();
+  if (!id) return [];
+  const out = new Set<string>([id]);
+  const file = readLinkFile(dataDir);
+  if (!('error' in file)) {
+    for (const link of file.links) {
+      if (link.remoteAccountId === id) out.add(link.soloActorId);
+      if (link.soloActorId === id) out.add(link.remoteAccountId);
+    }
+  }
+  return [...out];
+}
+
 /**
  * Record an explicit solo→remote link. `expectedHostSoloActorId` must equal this
  * host's persisted solo identity — foreign/forged solo ids are rejected.
