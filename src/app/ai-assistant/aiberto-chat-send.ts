@@ -13,6 +13,7 @@ import {
   composeNovicePhrase,
   stripStreamingWidgetFences,
   type AibertoTier,
+  type NoviceCharacterContext,
 } from '../../domains/ai-providers/aiberto-tiers';
 import { getSagaTreeCoreRulebookIndex } from '../../domains/rulebook';
 import type { useLocale } from '../../lib/i18n';
@@ -51,6 +52,7 @@ export async function executeAibertoSend({
   contextChips,
   history = [],
   activeTier,
+  character = null,
   chatAiEnabled,
   locale,
   pathname,
@@ -70,6 +72,7 @@ export async function executeAibertoSend({
   readonly contextChips: readonly ContextChip[];
   readonly history?: readonly ScholarHistoryTurn[];
   readonly activeTier: AibertoTier;
+  readonly character?: NoviceCharacterContext | null;
   readonly chatAiEnabled: boolean;
   readonly locale: ReturnType<typeof useLocale>['locale'];
   readonly pathname: string;
@@ -164,6 +167,7 @@ export async function executeAibertoSend({
         askBody,
         locale,
         index: getSagaTreeCoreRulebookIndex(),
+        character,
         history,
         recentPhraseIds: recentPhraseIdsRef.current,
         tableContext: { activeRoute: pathname },
@@ -289,6 +293,7 @@ export async function executeAibertoSend({
       askBody,
       locale,
       index: getSagaTreeCoreRulebookIndex(),
+      character,
       history,
       recentPhraseIds: recentPhraseIdsRef.current,
       tableContext: { activeRoute: pathname },

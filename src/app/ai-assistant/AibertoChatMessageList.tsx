@@ -143,7 +143,7 @@ export function AibertoChatMessageList({
               <div
                 className={`${
                   message.blocks && message.blocks.length > 0 ? 'w-full max-w-full' : 'max-w-[92%]'
-                } min-w-0 rounded-2xl px-3 py-2 text-sm shadow-sm ${
+                } min-w-0 rounded-2xl px-3 py-2 text-sm ${
                   isUser
                     ? 'rounded-br-md bg-primary text-primary-foreground'
                     : message.role === 'system'

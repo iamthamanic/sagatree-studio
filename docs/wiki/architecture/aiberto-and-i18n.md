@@ -1,15 +1,20 @@
 ---
 title: Aiberto Tiers, WebGPU Worker, MCP Tools & i18n
-updated: 2026-12-26
+updated: 2027-01-02
 status: active
 sources:
   - src/domains/ai-providers/aiberto-tier-contract.ts
   - src/domains/ai-providers/novice-phrase-bank.ts
+  - src/domains/rulebook/knowledge.ts
+  - src/domains/rulebook/visual-rule-guides.json
+  - src/domains/rulebook/hybrid-search.ts
+  - src/domains/ai-providers/aiberto-novice-widgets.ts
+  - src/domains/ai-providers/aiberto-novice-synthesizer.ts
   - src/infrastructure/ai/aiberto-scholar-webgpu.worker.ts
   - src/infrastructure/ai/aiberto-orchestrator.ts
   - server/src/api/mcp-routes.ts
   - src/lib/i18n/core.ts
-  - PR #1404, #1406, #1407, #1410, #1412, #1413, #1421, #1422, #1424, #1425, #1458
+  - PR #1404, #1406, #1407, #1410, #1412, #1413, #1421, #1422, #1424, #1425, #1458, #1566
 ---
 
 # Aiberto Tiers, WebGPU Worker, MCP Tools & i18n
@@ -55,3 +60,18 @@ Key modules:
 - Namespaces under `src/lib/i18n/locales/{de,en}/` (**10 namespaces, 3,202 DE/EN keys**): `common.ts` (166), `aiberto.ts` (196), `shell.ts` (51), `library.ts` (45), `workspace.ts` (59), `editors.ts` (105), plus the 4 full-app audit namespaces `shellHub.ts` (162), `libraryItems.ts` (745), `sagaSession.ts` (1,483), `worldTools.ts` (190) registered in `src/lib/i18n/locales/index.ts`.
 - Gates & E2E: `scripts/i18n-01-core-foundation.self-test.mjs`, `scripts/i18n-02-parity-drift-check.self-test.mjs`, `scripts/i18n-parity-and-audit-check.mjs` (key/placeholder parity, zero `{{double}}`, zero unused swarm keys, zero hardcoded German UI strings across audited TSX scopes; wired into `scripts/test-gate.mjs`), `e2e/i18n-locale-switch.spec.ts`, `e2e/i18n-full-app-en.spec.ts`, `e2e/i18n-swarm-en-audit.spec.ts`.
 - Note: Parallel-agent-owned areas (`src/app/character/**`, `src/app/world/atlas/**`, `src/app/ai-assistant/**`, `src/app/lorekeeper/**`) are intentionally excluded from the swarm audit PR and remain follow-up work.
+
+## AIberto Novice 2.0 — Visual Rule Lexicon, 5-Source Hybrid Search & Live Character Bridge (`#1566`)
+- **Barrel split:** `src/domains/rulebook/knowledge.ts` keeps the 5-source index and JSON lexicon separate from `src/domains/rulebook/index.ts` (so the Node host `host-runtime.mjs` bundle stays compact and free of UI/ability/item JSONs).
+- **Slice 1 — Visual Rule Lexicon (`src/domains/rulebook/visual-rule-guides.json`, `visual-rule-guides.ts`, `excerpt-sanitizer.ts`):**
+  - **28 curated bilingual (DE/EN) guides** across 6 categories (`checks-dice`, `combat-damage`, `conditions-recovery`, `resources-drive`, `character-progression`, `equipment-gm`), each with plain summary, formula/step tiles, live-character example template, verified `§` citations, and **exact 5 edge-case FAQs** (`140 FAQs` total, `yes | no | depends`).
+  - Linear non-ReDoS `excerpt-sanitizer.ts` strips markdown fences/table noise and snaps snippet boundaries to whole words/sentences; `safe-chat-markdown.tsx` renders fenced formula blocks safely as React nodes.
+- **Slice 2 — Unified 5-Source Hybrid Search & Synthesizer (`hybrid-search.ts`, `aiberto-novice-synthesizer.ts`, `aiberto-novice-widgets.ts`):**
+  - Indexes **752 documents** in memory (cached, `< 5 ms` avg query latency): `28` visual guides, `140` FAQs, `204` `sagatree-core.json` sections, `155` Core abilities (`5` fixed + `150` catalog), `14` species traits + `29` sub-options, and `182` deduped Core + built-in pack items.
+  - Combines BM25, German compound splitting, bilingual D&D/PF2e/DSA → SagaTree synonym graph, prefix matching, and bounded Levenshtein/trigram typo tolerance (`34/34 = 100%` Top-1 benchmark).
+  - Parameter parser extracts target DC (`ZW`/`SG`/`DC`), roll mode (`Vorteil`/`Nachteil`), Build-Check, and armor-stacking questions (`§8.3` "Highest Protection wins" — valid armor + shield is explicitly excluded from stacking warnings).
+- **Slice 3 — Live Character Bridge & 3 Interactive Tools (`aiberto-live-character-store.ts`, `usePublishAibertoLiveCharacter.ts`, `aiberto-shortcut-actions.ts`):**
+  - Owner-token-scoped, memoized live character store connects `CharacterEditor` directly to AIberto without prop-drilling through `Layout`.
+  - Replaces the 4 rigid `character-build` shortcuts with 3 live tools: **Regeln & FAQ (`char-rule`)** opens `VisualRuleLexiconView`, **Proben-Rechner (`char-probe`)** opens `InteractiveRollCalculatorWidget` (exact `resolveProbeGrade` odds, skill/DC/mode controls, live roll), and **Build-Check (`char-build`)** opens `BuildCheckWidget` (completeness, radar chart, §8.3 protection, §10.2 carry load + containers, Top-5 Core abilities).
+- **Legacy Cleanup:** Removed duplicate `src/app/character/assistant/{CharacterAssistantButton,CharacterAssistantDrawer}.tsx` from `CharacterEditor`.
+- **Tests:** `scripts/aiberto-novice-2-0.self-test.mjs` (in `scripts/test-gate.mjs`), `e2e/aiberto-novice-2-0.spec.ts`.

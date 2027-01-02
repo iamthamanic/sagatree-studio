@@ -6,6 +6,16 @@
  * Fail-closed validation drops malformed, oversized, or unsafe payloads.
  */
 
+import { getVisualRuleGuideById } from '../rulebook/knowledge';
+import {
+  validateBuildCheckBlock,
+  validateInteractiveRollConfig,
+  validateVisualRuleGuideBlock,
+  type BuildCheckBlock,
+  type InteractiveRollConfig,
+  type VisualRuleGuideBlock,
+} from './aiberto-novice-widgets';
+
 export const AIBERTO_STANDARD_DCS = Object.freeze([8, 12, 15, 18] as const);
 export const AIBERTO_WIDGET_MAX_ROWS = 50;
 export const AIBERTO_WIDGET_MAX_SERIES = 6;
@@ -70,7 +80,10 @@ export type AibertoReplyBlock =
       readonly dcProbabilities: readonly AibertoDcProbability[];
       readonly quickRoll?: { readonly die: number; readonly bonus: number };
       readonly note?: string;
+      readonly interactive?: InteractiveRollConfig;
     }
+  | VisualRuleGuideBlock
+  | BuildCheckBlock
   | {
       readonly type: 'chart';
       readonly chartType: AibertoChartType;
@@ -135,7 +148,14 @@ const STATIC_NAVIGATE_PATHS = new Set<string>([
 function hasControlChar(value: string): boolean {
   for (let i = 0; i < value.length; i += 1) {
     const code = value.charCodeAt(i);
-    if (code <= 0x1f || code === 0x7f) return true;
+    if (
+      code <= 0x1f ||
+      (code >= 0x7f && code <= 0x9f) ||
+      (code >= 0x202a && code <= 0x202e) ||
+      (code >= 0x2066 && code <= 0x2069)
+    ) {
+      return true;
+    }
   }
   return false;
 }
@@ -167,7 +187,7 @@ export function isAllowlistedAibertoNavigateTarget(raw: string): boolean {
 }
 
 const UNSAFE_HTML_RE =
-  /<\s*(?:script|iframe|object|embed|svg|math|template|style|img|audio|video|link|meta|base|form)\b|javascript\s*:|vbscript\s*:|livescript\s*:|data\s*:\s*(?:text\/html|image\/svg\+xml|application\/xhtml\+xml)|\bon[a-z]+\s*=/i;
+  /<\s*\/?\s*(?:script|iframe|object|embed|svg|math|template|style|img|a|audio|video|details|marquee|input|link|meta|base|form)\b|javascript\s*:|vbscript\s*:|livescript\s*:|data\s*:\s*(?:text\/html|image\/svg\+xml|application\/xhtml\+xml)|\bon[a-z]+\s*=/i;
 
 const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
@@ -178,6 +198,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function isSafeString(value: unknown, maxLen: number): value is string {
   if (typeof value !== 'string') return false;
   if (value.length > maxLen) return false;
+  if (hasControlChar(value)) return false;
   if (UNSAFE_HTML_RE.test(value)) return false;
   return true;
 }
@@ -327,6 +348,12 @@ export function validateAibertoReplyBlock(raw: unknown): AibertoReplyBlock | nul
             ? raw.note
             : null;
       if (note === null) return null;
+      let interactive: InteractiveRollConfig | undefined;
+      if (raw.interactive !== undefined) {
+        const validated = validateInteractiveRollConfig(raw.interactive);
+        if (!validated) return null;
+        interactive = validated;
+      }
       return {
         type: 'roll-calculator',
         title: raw.title,
@@ -337,8 +364,15 @@ export function validateAibertoReplyBlock(raw: unknown): AibertoReplyBlock | nul
         dcProbabilities,
         ...(quickRoll ? { quickRoll } : {}),
         ...(note !== undefined ? { note } : {}),
+        ...(interactive ? { interactive } : {}),
       };
     }
+
+    case 'visual-rule-guide':
+      return validateVisualRuleGuideBlock(raw, getVisualRuleGuideById);
+
+    case 'build-check':
+      return validateBuildCheckBlock(raw);
 
     case 'chart': {
       if (raw.chartType !== 'bar' && raw.chartType !== 'radar' && raw.chartType !== 'line') {

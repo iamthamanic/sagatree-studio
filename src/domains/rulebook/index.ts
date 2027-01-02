@@ -37,6 +37,11 @@ export {
   tokenizeQuery,
 } from './search';
 
+export {
+  cleanRulebookMarkdownToText,
+  sanitizeRulebookExcerpt,
+} from './excerpt-sanitizer';
+
 export { getSagaTreeCoreRulebookIndex } from './load-index';
 
 export {

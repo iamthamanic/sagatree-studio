@@ -43,7 +43,15 @@
   "supportingSourceFiles": [
     {
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "sha256": "46c556cd9970962927180f0b229cf28bc6f09c3b809c035263a77f48d3b4d2c0"
+      "sha256": "0b1506541ea9d1b773333e50d7078cec148c281f9218a796e755b1e3c11bc1de"
+    },
+    {
+      "path": "src/domains/ai-providers/aiberto-novice-synthesizer.ts",
+      "sha256": "b3c957f62a65ac956792388630e875ee91de1081583f5ef4a744058680129fa3"
+    },
+    {
+      "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
+      "sha256": "51f791d302231926bf2800067ccdce93e686902778b60bfe72280bc65ededeb1"
     },
     {
       "path": "src/domains/ai-providers/aiberto-tier-contract.ts",
@@ -51,11 +59,11 @@
     },
     {
       "path": "src/domains/ai-providers/aiberto-tiers.ts",
-      "sha256": "252ad745595c31a464e413440a83ce663a0a214788e19ec4d16a6d7aab54059a"
+      "sha256": "9a99c81b6718fa3f99d72da0f08c1ef4f818b38f7bbcec857c6132611cb087ff"
     },
     {
       "path": "src/domains/ai-providers/aiberto-widget-contract.ts",
-      "sha256": "ac90af38437b8bca200e4e58fc9b56592492d94a92d00f3f61c7d0c2e6b70d5e"
+      "sha256": "89654150c280403fa2779a468c7d7dc71ce9a2fb259781701982813536f394d3"
     },
     {
       "path": "src/domains/ai-providers/contracts.ts",
@@ -78,6 +86,182 @@
       "sha256": "f3cbc6de1a3822b21cf3edf08f6debb19ea27299b46f54dbd1bfac0eaf83150c"
     },
     {
+      "path": "src/domains/character/avatar/base-body-contract.ts",
+      "sha256": "d2715d053f03ebe68a72cc2c96ce3911af07d11ee82d09f58d9eaeb8c4234333"
+    },
+    {
+      "path": "src/domains/character/avatar/creator-style-catalog.ts",
+      "sha256": "4bb6a399f518a7b4c8e9debe954f18428ac612a3ccebf71987aab729c0c07a37"
+    },
+    {
+      "path": "src/domains/character/avatar/creator-style-contract.ts",
+      "sha256": "24747032a4fbf250ed426b1fcd8b6ee0580d535c4249678d11a0500569324076"
+    },
+    {
+      "path": "src/domains/character/avatar/equipment-visual-contract.ts",
+      "sha256": "fe87ab08eee117b3dbaa88cc03cd8fa4221b6b5e809a519c5da88223e411bcce"
+    },
+    {
+      "path": "src/domains/character/avatar/face-anchor-contract.ts",
+      "sha256": "e302f0b6ab5827217a8bd30aa0a77fa8b0147c429b32a48b15c312f4cd778b5a"
+    },
+    {
+      "path": "src/domains/character/avatar/fit-range-contract.ts",
+      "sha256": "a81ded1d49b3b35da6e0efe4f68bf3c4bbc822d382612da141741734fb622775"
+    },
+    {
+      "path": "src/domains/character/avatar/inventory-avatar-bridge.ts",
+      "sha256": "5539751173395591eac645ff6db40abb4329bb759886519d818d86dd644f4f84"
+    },
+    {
+      "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
+      "sha256": "3001181117357ac5f2a21c05a5c4604c4dddbb9873091c8ba2e94f085e432021"
+    },
+    {
+      "path": "src/domains/character/avatar/morph-contract.ts",
+      "sha256": "5b630c4d4cd2017b12102827785bcec22a909957d448c613008dffc1a6e0668b"
+    },
+    {
+      "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
+      "sha256": "d2b14ffaff9c449d8347dd32fd2a758e633d885f74926e383c5d5cead2491749"
+    },
+    {
+      "path": "src/domains/character/avatar/piercing-contract.ts",
+      "sha256": "620a108c2b0ecbf63ba885d593690065bf00e2e1ec72cb18830f6b39653ee455"
+    },
+    {
+      "path": "src/domains/character/avatar/rig-contract.ts",
+      "sha256": "8fdf89af0d124517928f96b037d865833c2636911cc67590fa684a5a3104bcbb"
+    },
+    {
+      "path": "src/domains/character/domain/character.entity.ts",
+      "sha256": "2c6031358c3628cb43a7d2b1c26937a2b09751e5f1b88942c545a14459a8e0e4"
+    },
+    {
+      "path": "src/domains/character/inventory-v2/catalog.ts",
+      "sha256": "60d8dcc83bf535993ce4e7a515db45dc1326e238a6d7405eb02f937b994a4ed9"
+    },
+    {
+      "path": "src/domains/character/inventory-v2/core-catalog.ts",
+      "sha256": "9af9481e0768ba85b95aad21926f1ac132e461fcf43b0a00dea9fe1ef300452b"
+    },
+    {
+      "path": "src/domains/character/inventory-v2/hero-modular-catalog.ts",
+      "sha256": "5090f310d58536d13db0bd9040283fc28baae5fb91180f3837af3d58b3043975"
+    },
+    {
+      "path": "src/domains/character/inventory-v2/index.ts",
+      "sha256": "19057539453468dd0a36440cadb39cfcd4b3879f817da4a2da747bf5069a0764"
+    },
+    {
+      "path": "src/domains/character/inventory-v2/migrate-legacy.ts",
+      "sha256": "f0a0058affc819a4a5ce6cead392567b872584a86de661ad0c2b2bf4974f41b6"
+    },
+    {
+      "path": "src/domains/character/inventory-v2/operations.ts",
+      "sha256": "a2e704b8a6c9d0f734d0c2f8db4fd5fcd7f419ddf2468ad7ac210d5c4d5c62d9"
+    },
+    {
+      "path": "src/domains/character/inventory-v2/primitives.ts",
+      "sha256": "7b86d9aadbc7c89dca6633dce3ad034d6981193b0000de644a1b99942af52143"
+    },
+    {
+      "path": "src/domains/character/inventory-v2/state.ts",
+      "sha256": "ae78277b9feed71056ce0b42132456fd42665ad3998fd347b09f0f444fb2026d"
+    },
+    {
+      "path": "src/domains/character/inventory-v2/types.ts",
+      "sha256": "24e3be0b0c5937966984f8585686c09dc93767e7c00fc4af24f0b0377b972cd5"
+    },
+    {
+      "path": "src/domains/character/inventory-v2/validation.ts",
+      "sha256": "5bbaf60a343688c5fe13c5a3a152c1cb818cb748f29aeb25014498c1ca8ead02"
+    },
+    {
+      "path": "src/domains/items/assets.ts",
+      "sha256": "531258cd09a5e29affafb2d52d7154400cd17a19a7e4a0e1f05dffa26461ae24"
+    },
+    {
+      "path": "src/domains/items/definition.ts",
+      "sha256": "d32629e228c9fc2644fed22dead05cbfa3f3137b7c01175fb80ca43b29dc9c17"
+    },
+    {
+      "path": "src/domains/items/fork.ts",
+      "sha256": "6440d39ce6dd7b350936e7683b31094b5699c16d8375c8b53758053394660e38"
+    },
+    {
+      "path": "src/domains/items/icon-assets.ts",
+      "sha256": "afa9813b79e9cbd36e56c0ab1b378a07e055f531cac8091ccdb93f45230c0079"
+    },
+    {
+      "path": "src/domains/items/index.ts",
+      "sha256": "554c17a0e8e0674e038f7653823490e6fd10295c75ce27e371b6606991dc23d1"
+    },
+    {
+      "path": "src/domains/items/library-query.ts",
+      "sha256": "57f4db7917e453ce007afac8b34a32d821f254d0673e33f01f9ff10b71642580"
+    },
+    {
+      "path": "src/domains/items/model3d-assets.ts",
+      "sha256": "389043b61b7b9cea94ccc7e2c14a871b6e755d3bf428a205b3a3a278fe5fef2c"
+    },
+    {
+      "path": "src/domains/items/normalize.ts",
+      "sha256": "fb2f502996447402758c8258e29d042eaacd8f65e9f2603482c0210ebc1d8d04"
+    },
+    {
+      "path": "src/domains/items/pack.ts",
+      "sha256": "3214e2a3cbe1db088fb0eaca3d52503911f3c3601c6b01ed08bb75ef2707d975"
+    },
+    {
+      "path": "src/domains/items/packs/build-standard-item.ts",
+      "sha256": "2a1e5d1be8c243ca648cc0d93a182cddaac5fb95f1b69bfcd16defeca9e19127"
+    },
+    {
+      "path": "src/domains/items/packs/contemporary-basic.ts",
+      "sha256": "784cedfa4648b1e8392efdb96b5323c0b56f27439ca6b987e97e2704cfbefffe"
+    },
+    {
+      "path": "src/domains/items/packs/context-packs.ts",
+      "sha256": "768e1cf834ea03ecb0b6b3e2335da8e4356682da34bf045df5ba18a1dd9df6fb"
+    },
+    {
+      "path": "src/domains/items/packs/core-snapshots.ts",
+      "sha256": "2d57884388dd3e79b8e181173f37ca8e29c1489b87129d6d582af3c2b4af42f4"
+    },
+    {
+      "path": "src/domains/items/packs/fantasy-basic.ts",
+      "sha256": "afc389722e734df2bfe7d756387eb221a2d7137c4d9acea0244c291c436e43d5"
+    },
+    {
+      "path": "src/domains/items/packs/index.ts",
+      "sha256": "6c3277a688e4efe73ab6c1c3cd18b6707d8e07824d41fc5d30e24cbd581eae29"
+    },
+    {
+      "path": "src/domains/items/packs/scifi-basic.ts",
+      "sha256": "c23c12957c30563e47f98e972d8e3225cc74ddc1e8f714af1001be8c01586be3"
+    },
+    {
+      "path": "src/domains/items/packs/terra-cona-starter.ts",
+      "sha256": "ddc0265da09b611eb87d0c9b661e410cd1c29e357472e9f9a3be057060a4c4d6"
+    },
+    {
+      "path": "src/domains/items/payload.ts",
+      "sha256": "cca377861fecbee054a248d6df16baa630a1cedc496fac0fd34b0dc58e575efc"
+    },
+    {
+      "path": "src/domains/items/taxonomy.ts",
+      "sha256": "bcb214621ad07ec084ad6eae6a3f204a0388a4514d013d31a7ad77e2fd02510b"
+    },
+    {
+      "path": "src/domains/items/validate.ts",
+      "sha256": "9f0ec890c76e5d0207463ded01fe9d007370b374eaed35155003093f30eb6928"
+    },
+    {
+      "path": "src/domains/items/world-catalog.ts",
+      "sha256": "fc39966cc6290f6c59bfdef799cd9e972e7799978299b8fe83a6a8b4b1162941"
+    },
+    {
       "path": "src/domains/rulebook/citations.ts",
       "sha256": "1527247c464557fbdeb77deeb2e98d19c5f8e9c71f36030d482f3c57dcb48841"
     },
@@ -90,8 +274,20 @@
       "sha256": "27f57b5cebfd4e220ba0d87afd32d377e559a0e2a147a63bd0855256a90527f1"
     },
     {
+      "path": "src/domains/rulebook/excerpt-sanitizer.ts",
+      "sha256": "ae4b19b282c44c13ecbeef4e53b2680b36b7ed6982ce055af7b56e3f4ae8a086"
+    },
+    {
+      "path": "src/domains/rulebook/hybrid-search.ts",
+      "sha256": "356ff10421d0fb793cacdee7056a286f0d982c435885a704a80b0ff0e8f9a7bb"
+    },
+    {
       "path": "src/domains/rulebook/index.ts",
-      "sha256": "fcd0724a65b05a2e46f9ed82139635fcea1fdd4e1179910c984d80e1d798b61b"
+      "sha256": "137f516414a2fa7202492e3bddf23949cea2ce35be245de612dd7af35cd086bc"
+    },
+    {
+      "path": "src/domains/rulebook/knowledge.ts",
+      "sha256": "f35c47c03a0e3f79f21d8e7ccee8eb97d7573398969b92c215ce0cf45207e544"
     },
     {
       "path": "src/domains/rulebook/load-index.ts",
@@ -103,19 +299,55 @@
     },
     {
       "path": "src/domains/rulebook/search.ts",
-      "sha256": "6925baf93b426bf327bff8b8acfb8fb7624864a2938989b975bac4029c904ba5"
+      "sha256": "094c7c4219f24a1aeffcd1a07c35be50897d85c725cbb4e717ef335b54c25d9f"
+    },
+    {
+      "path": "src/domains/rulebook/visual-rule-guides.ts",
+      "sha256": "bfd5facfda780e00ed1ab596612c0ca8df912cbbc493f73b35f0c2c947259a44"
     },
     {
       "path": "src/domains/rules/sagatree/character-creation/index.ts",
       "sha256": "9e032fe110c4665ec6744e0750d07c57a5d6b083fb292b2bd6441e21db7cdb07"
     },
     {
+      "path": "src/domains/rules/sagatree/derived-stats/core-formulas.ts",
+      "sha256": "4339a43e497ab5d91fc696bbdc12c40c7081de885245253184e31015e719ed45"
+    },
+    {
       "path": "src/domains/rules/sagatree/items/carry-capacity.ts",
       "sha256": "1ea1910d07cbfcbbe5373a78a9256e79a746273f16a3c2e2e82693f1a17037df"
     },
     {
+      "path": "src/domains/rules/sagatree/items/index.ts",
+      "sha256": "ab296a0e5462aecb9c94a1e5b530a1afac2b1556d793c09eab631cad6bd62822"
+    },
+    {
+      "path": "src/domains/rules/sagatree/items/resource-affordability.ts",
+      "sha256": "ed42c8faa66a711bd8c7be240df38530bb2d02fff435d1f3aa200538f9388a09"
+    },
+    {
+      "path": "src/domains/rules/sagatree/items/tool-rules.ts",
+      "sha256": "3026c3797388370309b0ea33d1366969abc05b803654cf99c68c4eff42832f18"
+    },
+    {
+      "path": "src/domains/rules/sagatree/items/types.ts",
+      "sha256": "af76e6a5ebcec4a5e8acc3d3fd6461abfe083065c025080ef0b2ca851fdc6ff2"
+    },
+    {
+      "path": "src/domains/rules/sagatree/items/validators.ts",
+      "sha256": "257732bceab776a0afc34f01340eb7e47a94b5c9d984ebf3fff8e0bb7c8ff543"
+    },
+    {
+      "path": "src/domains/rules/sagatree/probe/index.ts",
+      "sha256": "0c1fc59f061b23cb9712a1a37b618470c935c2973e1bad5706704102d537bab4"
+    },
+    {
       "path": "src/domains/rules/sagatree/skill-progression/index.ts",
       "sha256": "7b4f5f109d49785497b4639a154b6e3856d58e52421befa7fa0ba0a278967cb7"
+    },
+    {
+      "path": "src/domains/rules/sagatree/species-trait-options/index.ts",
+      "sha256": "b21687494d66c5e5b3e1b791eadf3aa1ecabb9094695768a7961bba8b36730c4"
     },
     {
       "path": "src/infrastructure/host/host-library-assets-http.ts",
@@ -147,57 +379,161 @@
       "kind": "TypeAliasDeclaration",
       "name": "NoviceAttributeKey",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 34,
-      "endLine": 34,
+      "line": 44,
+      "endLine": 44,
       "text": "export type NoviceAttributeKey = 'ST' | 'GE' | 'AU' | 'VE' | 'WA' | 'CH';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceCharacterSkillContext",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 36,
-      "endLine": 40,
+      "line": 46,
+      "endLine": 50,
       "text": "export type NoviceCharacterSkillContext = {\n  readonly rank: number;\n  readonly attribute?: NoviceAttributeKey;\n  readonly specializationBonus?: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceInventoryItemContext",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 42,
-      "endLine": 46,
+      "line": 52,
+      "endLine": 56,
       "text": "export type NoviceInventoryItemContext = {\n  readonly name: string;\n  readonly weight: number;\n  readonly quantity: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceCharacterContext",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 48,
-      "endLine": 57,
-      "text": "export type NoviceCharacterContext = {\n  readonly id?: string;\n  readonly name: string;\n  readonly level: number;\n  readonly isExample?: boolean;\n  readonly attributes: Readonly<Record<NoviceAttributeKey, number>>;\n  readonly skills?: Readonly<Record<string, NoviceCharacterSkillContext>>;\n  readonly inventoryItems?: readonly NoviceInventoryItemContext[];\n  readonly maxCarryWeight?: number;\n};"
+      "line": 58,
+      "endLine": 78,
+      "text": "export type NoviceCharacterContext = {\n  readonly id?: string;\n  readonly name: string;\n  readonly level: number;\n  readonly isExample?: boolean;\n  readonly attributes: Readonly<Record<NoviceAttributeKey, number>>;\n  readonly skills?: Readonly<Record<string, NoviceCharacterSkillContext>>;\n  readonly inventoryItems?: readonly NoviceInventoryItemContext[];\n  readonly maxCarryWeight?: number;\n  readonly archetype?: string;\n  readonly essence?: string;\n  readonly speciesDisplayName?: string;\n  readonly equippedArmor?: readonly BuildCheckArmorItem[];\n  readonly containers?: readonly BuildCheckContainerSummary[];\n  readonly totalLoad?: number;\n  readonly abilityIds?: readonly string[];\n  readonly validationIssues?: readonly string[];\n  readonly unspentAttributePoints?: number;\n  readonly unspentSkillPoints?: number;\n  readonly unspentSpeciesTraitPoints?: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceEngineInput",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 59,
-      "endLine": 67,
+      "line": 80,
+      "endLine": 88,
       "text": "export type NoviceEngineInput = {\n  readonly prompt: string;\n  readonly locale: AibertoTierLocale;\n  readonly index: RulebookIndex;\n  readonly character?: NoviceCharacterContext | null;\n  readonly activeTier?: AibertoTier;\n  readonly recentPhraseIds?: readonly string[];\n  readonly tableContext?: NoviceTableContext | null;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceCitation",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 69,
-      "endLine": 73,
+      "line": 90,
+      "endLine": 94,
       "text": "export type NoviceCitation = {\n  readonly sectionId: string;\n  readonly title: string;\n  readonly number: string | null;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceEngineResult",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 75,
-      "endLine": 84,
+      "line": 96,
+      "endLine": 105,
       "text": "export type NoviceEngineResult = {\n  readonly intent: AibertoIntentClassification;\n  readonly summaryText: string;\n  readonly blocks: readonly AibertoReplyBlock[];\n  readonly citations: readonly NoviceCitation[];\n  readonly hits: readonly RulebookSearchHit[];\n  readonly usedFallbackCharacter: boolean;\n  readonly ruleFactsForRag: string;\n  readonly usedPhraseIds: readonly string[];\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ParsedNoviceQueryParams",
+      "path": "src/domains/ai-providers/aiberto-novice-synthesizer.ts",
+      "line": 25,
+      "endLine": 30,
+      "text": "export type ParsedNoviceQueryParams = {\n  readonly targetDc: number | null;\n  readonly rollMode: InteractiveRollMode | null;\n  readonly isArmorStackQuestion: boolean;\n  readonly isBuildCheck: boolean;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SynthesizedKnowledgeReply",
+      "path": "src/domains/ai-providers/aiberto-novice-synthesizer.ts",
+      "line": 120,
+      "endLine": 130,
+      "text": "export type SynthesizedKnowledgeReply = {\n  readonly summaryText: string;\n  readonly blocks: readonly AibertoReplyBlock[];\n  readonly citations: readonly {\n    readonly sectionId: string;\n    readonly title: string;\n    readonly number: string | null;\n  }[];\n  readonly hits: readonly UnifiedSearchHit[];\n  readonly ragFacts: string;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "NoviceAttrKey",
+      "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
+      "line": 20,
+      "endLine": 20,
+      "text": "export type NoviceAttrKey = 'ST' | 'GE' | 'AU' | 'VE' | 'WA' | 'CH';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "InteractiveRollMode",
+      "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
+      "line": 21,
+      "endLine": 21,
+      "text": "export type InteractiveRollMode = 'normal' | 'advantage' | 'disadvantage';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "InteractiveRollSkillOption",
+      "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
+      "line": 23,
+      "endLine": 32,
+      "text": "export type InteractiveRollSkillOption = {\n  readonly key: string;\n  readonly label: string;\n  readonly attributeKey: NoviceAttrKey;\n  readonly attributeValue: number;\n  readonly rank: number;\n  readonly appliedEb: number;\n  readonly specializationBonus: number;\n  readonly totalBonus: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "InteractiveRollConfig",
+      "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
+      "line": 34,
+      "endLine": 41,
+      "text": "export type InteractiveRollConfig = {\n  readonly skillKey: string;\n  readonly targetDc: number;\n  readonly mode: InteractiveRollMode;\n  readonly characterName: string;\n  readonly isExample: boolean;\n  readonly skills: readonly InteractiveRollSkillOption[];\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ProbeOddsResult",
+      "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
+      "line": 43,
+      "endLine": 50,
+      "text": "export type ProbeOddsResult = {\n  readonly hitPct: number;\n  readonly critPct: number;\n  readonly failPct: number;\n  readonly critFailPct: number;\n  readonly safeValue: number;\n  readonly safeSuccess: boolean;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "BuildCheckArmorItem",
+      "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
+      "line": 52,
+      "endLine": 57,
+      "text": "export type BuildCheckArmorItem = {\n  readonly name: string;\n  readonly protection: number;\n  readonly minimumStrength?: number;\n  readonly isShield?: boolean;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "BuildCheckContainerSummary",
+      "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
+      "line": 59,
+      "endLine": 63,
+      "text": "export type BuildCheckContainerSummary = {\n  readonly name: string;\n  readonly load: number;\n  readonly capacity: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "BuildCheckAbilitySummary",
+      "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
+      "line": 65,
+      "endLine": 73,
+      "text": "export type BuildCheckAbilitySummary = {\n  readonly id: string;\n  readonly name: string;\n  readonly rank: number;\n  readonly minimumLevel: number;\n  readonly source: string;\n  readonly actionType: string;\n  readonly effect: string;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "BuildCheckBlock",
+      "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
+      "line": 75,
+      "endLine": 102,
+      "text": "export type BuildCheckBlock = {\n  readonly type: 'build-check';\n  readonly characterName: string;\n  readonly level: number;\n  readonly isExample: boolean;\n  readonly archetype?: string;\n  readonly essence?: string;\n  readonly speciesLabel?: string;\n  readonly completenessIssues: readonly string[];\n  readonly strengths: readonly { readonly label: string; readonly value: string }[];\n  readonly weaknesses: readonly { readonly label: string; readonly value: string }[];\n  readonly armorSummary: {\n    readonly highestProtection: number;\n    readonly bestArmorName?: string;\n    readonly armorCount: number;\n    readonly shieldBonus: number;\n    readonly minStrengthWarning?: string;\n  };\n  readonly loadSummary: {\n    readonly totalLoad: number;\n    readonly carryCapacity: number;\n    readonly overloaded: boolean;\n    readonly doubleOverloaded: boolean;\n    readonly containers: readonly BuildCheckContainerSummary[];\n  };\n  readonly recommendedAbilities: readonly BuildCheckAbilitySummary[];\n  readonly radarData: readonly { readonly stat: string; readonly value: number }[];\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "VisualRuleGuideBlock",
+      "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
+      "line": 104,
+      "endLine": 108,
+      "text": "export type VisualRuleGuideBlock = {\n  readonly type: 'visual-rule-guide';\n  readonly guideId: string;\n  readonly highlightFaqId?: string;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "NoviceBuildCheckCharacterInput",
+      "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
+      "line": 110,
+      "endLine": 138,
+      "text": "export type NoviceBuildCheckCharacterInput = {\n  readonly name: string;\n  readonly level: number;\n  readonly isExample?: boolean;\n  readonly archetype?: string;\n  readonly essence?: string;\n  readonly speciesDisplayName?: string;\n  readonly attributes: Readonly<Record<NoviceAttrKey, number>>;\n  readonly skills?: Readonly<\n    Record<\n      string,\n      { readonly rank: number; readonly attribute?: NoviceAttrKey; readonly specializationBonus?: number }\n    >\n  >;\n  readonly inventoryItems?: readonly {\n    readonly name: string;\n    readonly weight: number;\n    readonly quantity: number;\n  }[];\n  readonly equippedArmor?: readonly BuildCheckArmorItem[];\n  readonly containers?: readonly BuildCheckContainerSummary[];\n  readonly totalLoad?: number;\n  readonly maxCarryWeight?: number;\n  readonly abilityIds?: readonly string[];\n  readonly validationIssues?: readonly string[];\n  readonly unspentAttributePoints?: number;\n  readonly unspentSkillPoints?: number;\n  readonly unspentSpeciesTraitPoints?: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -251,73 +587,73 @@
       "kind": "TypeAliasDeclaration",
       "name": "AibertoChartType",
       "path": "src/domains/ai-providers/aiberto-widget-contract.ts",
-      "line": 20,
-      "endLine": 20,
+      "line": 30,
+      "endLine": 30,
       "text": "export type AibertoChartType = 'bar' | 'radar' | 'line';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AibertoChartColorToken",
       "path": "src/domains/ai-providers/aiberto-widget-contract.ts",
-      "line": 21,
-      "endLine": 21,
+      "line": 31,
+      "endLine": 31,
       "text": "export type AibertoChartColorToken = 'cyan' | 'gold' | 'muted';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AibertoRollModifier",
       "path": "src/domains/ai-providers/aiberto-widget-contract.ts",
-      "line": 23,
-      "endLine": 26,
+      "line": 33,
+      "endLine": 36,
       "text": "export type AibertoRollModifier = {\n  readonly label: string;\n  readonly value: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AibertoDcProbability",
       "path": "src/domains/ai-providers/aiberto-widget-contract.ts",
-      "line": 28,
-      "endLine": 32,
+      "line": 38,
+      "endLine": 42,
       "text": "export type AibertoDcProbability = {\n  readonly dc: number;\n  readonly label: string;\n  readonly probabilityPct: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AibertoChartSeries",
       "path": "src/domains/ai-providers/aiberto-widget-contract.ts",
-      "line": 34,
-      "endLine": 38,
+      "line": 44,
+      "endLine": 48,
       "text": "export type AibertoChartSeries = {\n  readonly dataKey: string;\n  readonly label: string;\n  readonly colorToken?: AibertoChartColorToken;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AibertoTableColumn",
       "path": "src/domains/ai-providers/aiberto-widget-contract.ts",
-      "line": 40,
-      "endLine": 44,
+      "line": 50,
+      "endLine": 54,
       "text": "export type AibertoTableColumn = {\n  readonly key: string;\n  readonly label: string;\n  readonly align?: 'left' | 'right';\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AibertoComparisonRow",
       "path": "src/domains/ai-providers/aiberto-widget-contract.ts",
-      "line": 46,
-      "endLine": 49,
+      "line": 56,
+      "endLine": 59,
       "text": "export type AibertoComparisonRow = {\n  readonly label: string;\n  readonly values: readonly string[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AibertoQuickAction",
       "path": "src/domains/ai-providers/aiberto-widget-contract.ts",
-      "line": 51,
-      "endLine": 56,
+      "line": 61,
+      "endLine": 66,
       "text": "export type AibertoQuickAction = {\n  readonly id: string;\n  readonly label: string;\n  readonly kind: 'navigate' | 'open-section' | 'prompt';\n  readonly target: string;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "AibertoReplyBlock",
       "path": "src/domains/ai-providers/aiberto-widget-contract.ts",
-      "line": 58,
-      "endLine": 115,
-      "text": "export type AibertoReplyBlock =\n  | {\n      readonly type: 'markdown';\n      readonly text: string;\n    }\n  | {\n      readonly type: 'roll-calculator';\n      readonly title: string;\n      readonly skillName: string;\n      readonly formula: string;\n      readonly totalBonus: number;\n      readonly modifiers: readonly AibertoRollModifier[];\n      readonly dcProbabilities: readonly AibertoDcProbability[];\n      readonly quickRoll?: { readonly die: number; readonly bonus: number };\n      readonly note?: string;\n    }\n  | {\n      readonly type: 'chart';\n      readonly chartType: AibertoChartType;\n      readonly title: string;\n      readonly subtitle?: string;\n      readonly xKey: string;\n      readonly series: readonly AibertoChartSeries[];\n      readonly data: readonly Readonly<Record<string, string | number>>[];\n      readonly unit?: string;\n    }\n  | {\n      readonly type: 'table';\n      readonly title: string;\n      readonly columns: readonly AibertoTableColumn[];\n      readonly rows: readonly Readonly<Record<string, string | number>>[];\n    }\n  | {\n      readonly type: 'comparison';\n      readonly title: string;\n      readonly columns: readonly string[];\n      readonly rows: readonly AibertoComparisonRow[];\n    }\n  | {\n      readonly type: 'rule-card';\n      readonly sectionId: string;\n      readonly title: string;\n      readonly number?: string | null;\n      readonly excerpt: string;\n      readonly citationId: string;\n    }\n  | {\n      readonly type: 'quick-actions';\n      readonly title?: string;\n      readonly actions: readonly AibertoQuickAction[];\n    }\n  | {\n      readonly type: 'upgrade-card';\n      readonly requiredTier: 'scholar' | 'sage';\n      readonly title: string;\n      readonly explanation: string;\n      readonly ctaLabel: string;\n    };"
+      "line": 68,
+      "endLine": 128,
+      "text": "export type AibertoReplyBlock =\n  | {\n      readonly type: 'markdown';\n      readonly text: string;\n    }\n  | {\n      readonly type: 'roll-calculator';\n      readonly title: string;\n      readonly skillName: string;\n      readonly formula: string;\n      readonly totalBonus: number;\n      readonly modifiers: readonly AibertoRollModifier[];\n      readonly dcProbabilities: readonly AibertoDcProbability[];\n      readonly quickRoll?: { readonly die: number; readonly bonus: number };\n      readonly note?: string;\n      readonly interactive?: InteractiveRollConfig;\n    }\n  | VisualRuleGuideBlock\n  | BuildCheckBlock\n  | {\n      readonly type: 'chart';\n      readonly chartType: AibertoChartType;\n      readonly title: string;\n      readonly subtitle?: string;\n      readonly xKey: string;\n      readonly series: readonly AibertoChartSeries[];\n      readonly data: readonly Readonly<Record<string, string | number>>[];\n      readonly unit?: string;\n    }\n  | {\n      readonly type: 'table';\n      readonly title: string;\n      readonly columns: readonly AibertoTableColumn[];\n      readonly rows: readonly Readonly<Record<string, string | number>>[];\n    }\n  | {\n      readonly type: 'comparison';\n      readonly title: string;\n      readonly columns: readonly string[];\n      readonly rows: readonly AibertoComparisonRow[];\n    }\n  | {\n      readonly type: 'rule-card';\n      readonly sectionId: string;\n      readonly title: string;\n      readonly number?: string | null;\n      readonly excerpt: string;\n      readonly citationId: string;\n    }\n  | {\n      readonly type: 'quick-actions';\n      readonly title?: string;\n      readonly actions: readonly AibertoQuickAction[];\n    }\n  | {\n      readonly type: 'upgrade-card';\n      readonly requiredTier: 'scholar' | 'sage';\n      readonly title: string;\n      readonly explanation: string;\n      readonly ctaLabel: string;\n    };"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -441,6 +777,1374 @@
     },
     {
       "kind": "TypeAliasDeclaration",
+      "name": "BaseBodyMaterialSlot",
+      "path": "src/domains/character/avatar/base-body-contract.ts",
+      "line": 36,
+      "endLine": 36,
+      "text": "export type BaseBodyMaterialSlot = (typeof BASE_BODY_MATERIAL_SLOTS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "BaseBodyTraitSocket",
+      "path": "src/domains/character/avatar/base-body-contract.ts",
+      "line": 46,
+      "endLine": 46,
+      "text": "export type BaseBodyTraitSocket = (typeof BASE_BODY_TRAIT_SOCKETS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "BaseBodySpeciesId",
+      "path": "src/domains/character/avatar/base-body-contract.ts",
+      "line": 48,
+      "endLine": 55,
+      "text": "export type BaseBodySpeciesId =\n  | 'human'\n  | 'elf'\n  | 'dwarf'\n  | 'halfling'\n  | 'orc'\n  | 'cyborg'\n  | 'alien';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "BaseBodyMorphTargetMap",
+      "path": "src/domains/character/avatar/base-body-contract.ts",
+      "line": 57,
+      "endLine": 61,
+      "text": "export interface BaseBodyMorphTargetMap {\n  /** Morph contract key → authored blendshape / morph target name on the mesh. */\n  body: Readonly<Record<AvatarMorphBodyKey, string>>;\n  face: Readonly<Record<AvatarMorphFaceKey, string>>;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "BaseBodyFitRange",
+      "path": "src/domains/character/avatar/base-body-contract.ts",
+      "line": 63,
+      "endLine": 69,
+      "text": "export interface BaseBodyFitRange {\n  traitSocket: BaseBodyTraitSocket;\n  /** Normalized morph axes that affect this socket's scale fit. */\n  drivenBy: readonly AvatarMorphParamKey[];\n  minScale: number;\n  maxScale: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "BaseBodyProvenance",
+      "path": "src/domains/character/avatar/base-body-contract.ts",
+      "line": 71,
+      "endLine": 76,
+      "text": "export interface BaseBodyProvenance {\n  licenseSpdx: 'CC0-1.0' | 'LicenseRef-SagaTree-Internal';\n  licenseUrl: string;\n  source: string;\n  notes: string;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeBaseBodyManifestV1",
+      "path": "src/domains/character/avatar/base-body-contract.ts",
+      "line": 78,
+      "endLine": 95,
+      "text": "export interface SagaTreeBaseBodyManifestV1 {\n  contractVersion: typeof BASE_BODY_CONTRACT_VERSION;\n  /** Version string — legacy `sagatree-base-humanoid-v1.0.0` or family `sd_body_*_v1.0.0`. */\n  assetVersion: string;\n  rigVersion: typeof RIG_CONTRACT_VERSION;\n  morphContractVersion: typeof MORPH_CONTRACT_VERSION;\n  /** Legacy `sagatree-base-humanoid-v1` or canonical `sd_body_{standard|compact|heavy}_v1`. */\n  assetId: string;\n  displayNameDe: string;\n  /** Allowlisted self-hosted relative path (no remote arbitrary URLs). */\n  selfHostedPath: string;\n  format: 'vrm' | 'glb';\n  morphTargets: BaseBodyMorphTargetMap;\n  materialSlots: readonly BaseBodyMaterialSlot[];\n  traitSockets: readonly BaseBodyTraitSocket[];\n  fitRanges: readonly BaseBodyFitRange[];\n  provenance: BaseBodyProvenance;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "BaseBodySpeciesPresetV1",
+      "path": "src/domains/character/avatar/base-body-contract.ts",
+      "line": 97,
+      "endLine": 120,
+      "text": "export interface BaseBodySpeciesPresetV1 {\n  id: BaseBodySpeciesId;\n  labelDe: string;\n  /** Overlay morph/colors/traits applied onto defaults (deterministic). */\n  morphOverlay: Partial<{\n    body: Partial<Record<AvatarMorphBodyKey, number>>;\n    face: Partial<Record<AvatarMorphFaceKey, number>>;\n    colors: Partial<AvatarMorphColorsV1>;\n    traits: Partial<{\n      markings: readonly string[];\n      scars: readonly string[];\n      cybernetics: readonly string[];\n    }>;\n  }>;\n  /** Base trait catalog IDs (group → option). */\n  traits: Readonly<{\n    head: string;\n    ears: string;\n    hair: string;\n    clothing: string;\n    accessory: string;\n  }>;\n  legacyPresetId: string;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "BaseBodyMorphCapabilityReport",
+      "path": "src/domains/character/avatar/base-body-contract.ts",
+      "line": 122,
+      "endLine": 127,
+      "text": "export interface BaseBodyMorphCapabilityReport {\n  flags: readonly AvatarMorphCapabilityFlag[];\n  missingBodyTargets: readonly AvatarMorphBodyKey[];\n  missingFaceTargets: readonly AvatarMorphFaceKey[];\n  limitations: readonly string[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "BaseBodyMorphFixtureCase",
+      "path": "src/domains/character/avatar/base-body-contract.ts",
+      "line": 423,
+      "endLine": 427,
+      "text": "export interface BaseBodyMorphFixtureCase {\n  id: string;\n  labelDe: string;\n  morph: SagaTreeAvatarMorphStateV1;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "CyberwareSeamPatternId",
+      "path": "src/domains/character/avatar/creator-style-catalog.ts",
+      "line": 35,
+      "endLine": 35,
+      "text": "export type CyberwareSeamPatternId = (typeof CYBERWARE_SEAM_PATTERNS)[number]['id'];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "LipPatternStyleId",
+      "path": "src/domains/character/avatar/creator-style-catalog.ts",
+      "line": 50,
+      "endLine": 50,
+      "text": "export type LipPatternStyleId = (typeof LIP_PATTERN_STYLES)[number]['id'];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "RuneTattooPatternId",
+      "path": "src/domains/character/avatar/creator-style-catalog.ts",
+      "line": 61,
+      "endLine": 61,
+      "text": "export type RuneTattooPatternId = (typeof RUNE_TATTOO_PATTERNS)[number]['id'];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "HeroFacePresetId",
+      "path": "src/domains/character/avatar/creator-style-catalog.ts",
+      "line": 74,
+      "endLine": 74,
+      "text": "export type HeroFacePresetId = (typeof HERO_FACE_PRESET_IDS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "HornShapeId",
+      "path": "src/domains/character/avatar/creator-style-catalog.ts",
+      "line": 118,
+      "endLine": 118,
+      "text": "export type HornShapeId = (typeof HORN_SHAPES)[number]['id'];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "HornTraitId",
+      "path": "src/domains/character/avatar/creator-style-catalog.ts",
+      "line": 131,
+      "endLine": 131,
+      "text": "export type HornTraitId = 'none' | (typeof HORN_TRAIT_IDS)[number];"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarHornStyleV1",
+      "path": "src/domains/character/avatar/creator-style-catalog.ts",
+      "line": 141,
+      "endLine": 149,
+      "text": "export interface AvatarHornStyleV1 {\n  traitId?: HornTraitId;\n  color: string;\n  scale: number;\n  offsetX: number;\n  offsetY: number;\n  tilt?: number;\n  shape: HornShapeId;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "MuscleVisibilityKey",
+      "path": "src/domains/character/avatar/creator-style-catalog.ts",
+      "line": 210,
+      "endLine": 210,
+      "text": "export type MuscleVisibilityKey = (typeof MUSCLE_VISIBILITY_KEYS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AvatarMuscleVisibilityMapV1",
+      "path": "src/domains/character/avatar/creator-style-catalog.ts",
+      "line": 211,
+      "endLine": 211,
+      "text": "export type AvatarMuscleVisibilityMapV1 = Partial<Record<MuscleVisibilityKey, number>>;"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "EyebrowTraitId",
+      "path": "src/domains/character/avatar/creator-style-catalog.ts",
+      "line": 280,
+      "endLine": 280,
+      "text": "export type EyebrowTraitId = (typeof EYEBROW_TRAIT_IDS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "FacePresetId",
+      "path": "src/domains/character/avatar/creator-style-contract.ts",
+      "line": 83,
+      "endLine": 83,
+      "text": "export type FacePresetId = (typeof FACE_PRESET_IDS)[number];"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "FacePresetMeta",
+      "path": "src/domains/character/avatar/creator-style-contract.ts",
+      "line": 85,
+      "endLine": 91,
+      "text": "export interface FacePresetMeta {\n  id: FacePresetId;\n  targetName: `sd_face_preset_${number}`;\n  labelDe: string;\n  effectDe: string;\n  thumbnailPath: string;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarFaceTriangleStateV1",
+      "path": "src/domains/character/avatar/creator-style-contract.ts",
+      "line": 104,
+      "endLine": 110,
+      "text": "export interface AvatarFaceTriangleStateV1 {\n  /** When false, no `sd_face_preset_*` blend is forced (neutral rest face). */\n  enabled: boolean;\n  corners: readonly [FacePresetId, FacePresetId, FacePresetId];\n  /** Normalized barycentric weights summing to 1. */\n  weights: readonly [number, number, number];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SkinColorPreset",
+      "path": "src/domains/character/avatar/creator-style-contract.ts",
+      "line": 112,
+      "endLine": 118,
+      "text": "export interface SkinColorPreset {\n  id: string;\n  labelDe: string;\n  hex: string;\n  group: 'natural' | 'fantasy';\n  defaultMetallic?: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarSkinStyleV1",
+      "path": "src/domains/character/avatar/creator-style-contract.ts",
+      "line": 136,
+      "endLine": 140,
+      "text": "export interface AvatarSkinStyleV1 {\n  metallic: number;\n  wrinkleIntensity: number;\n  muscleVisibility?: AvatarMuscleVisibilityMapV1;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "EyePupilType",
+      "path": "src/domains/character/avatar/creator-style-contract.ts",
+      "line": 143,
+      "endLine": 143,
+      "text": "export type EyePupilType = (typeof EYE_PUPIL_TYPES)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "EyeScleraColor",
+      "path": "src/domains/character/avatar/creator-style-contract.ts",
+      "line": 154,
+      "endLine": 154,
+      "text": "export type EyeScleraColor = (typeof EYE_SCLERA_COLORS)[number];"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "EyeIrisPreset",
+      "path": "src/domains/character/avatar/creator-style-contract.ts",
+      "line": 168,
+      "endLine": 172,
+      "text": "export interface EyeIrisPreset {\n  id: string;\n  labelDe: string;\n  hex: string;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarEyeStyleV1",
+      "path": "src/domains/character/avatar/creator-style-contract.ts",
+      "line": 185,
+      "endLine": 192,
+      "text": "export interface AvatarEyeStyleV1 {\n  heterochromia: boolean;\n  leftIrisColor: string;\n  rightIrisColor: string;\n  pupilType: EyePupilType;\n  scleraColor: EyeScleraColor;\n  emissiveGlow: number;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SkinLayerKind",
+      "path": "src/domains/character/avatar/creator-style-contract.ts",
+      "line": 204,
+      "endLine": 204,
+      "text": "export type SkinLayerKind = (typeof SKIN_LAYER_KINDS)[number];"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarSkinLayerV1",
+      "path": "src/domains/character/avatar/creator-style-contract.ts",
+      "line": 218,
+      "endLine": 232,
+      "text": "export interface AvatarSkinLayerV1 {\n  id: string;\n  kind: SkinLayerKind;\n  enabled: boolean;\n  color: string;\n  opacity: number;\n  offsetX: number;\n  offsetY: number;\n  scale: number;\n  rotationDeg: number;\n  patternId?: string;\n  metallic?: number;\n  secondaryColor?: string;\n  customDataUrl?: string;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarHairShaderV1",
+      "path": "src/domains/character/avatar/creator-style-contract.ts",
+      "line": 234,
+      "endLine": 247,
+      "text": "export interface AvatarHairShaderV1 {\n  baseColor: string;\n  highlightColor: string;\n  highlightStrength: number;\n  graying: number;\n  /** Optional independent beard color (hex). Undefined means match head hair. */\n  beardColor?: string;\n  /** Optional independent eyebrow color (hex). Undefined means match head hair. */\n  eyebrowColor?: string;\n  /** Optional independent beard trait id so Hair and Beard can be worn simultaneously. */\n  beardTraitId?: string;\n  /** Optional independent 3D eyebrow trait id (synced to eyebrow/hair color & graying). */\n  eyebrowTraitId?: string;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AvatarLightingModeId",
+      "path": "src/domains/character/avatar/creator-style-contract.ts",
+      "line": 250,
+      "endLine": 250,
+      "text": "export type AvatarLightingModeId = (typeof AVATAR_LIGHTING_MODES)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AvatarIdlePoseId",
+      "path": "src/domains/character/avatar/creator-style-contract.ts",
+      "line": 259,
+      "endLine": 259,
+      "text": "export type AvatarIdlePoseId = (typeof AVATAR_IDLE_POSES)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AvatarViewportOutfitMode",
+      "path": "src/domains/character/avatar/creator-style-contract.ts",
+      "line": 270,
+      "endLine": 270,
+      "text": "export type AvatarViewportOutfitMode = (typeof AVATAR_VIEWPORT_OUTFIT_MODES)[number];"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarCreatorStyleV1",
+      "path": "src/domains/character/avatar/creator-style-contract.ts",
+      "line": 278,
+      "endLine": 290,
+      "text": "export interface AvatarCreatorStyleV1 {\n  contractVersion: typeof CREATOR_STYLE_CONTRACT_VERSION;\n  faceTriangle: AvatarFaceTriangleStateV1;\n  skin: AvatarSkinStyleV1;\n  eyes: AvatarEyeStyleV1;\n  skinLayers: readonly AvatarSkinLayerV1[];\n  hair: AvatarHairShaderV1;\n  horns?: AvatarHornStyleV1;\n  piercings?: readonly AvatarPiercingItemV1[];\n  heroFacePresetId?: HeroFacePresetId;\n  wardrobe?: AvatarModularWardrobeV1;\n  hiddenEquipmentSlots?: readonly EquipmentSlot[];\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "EquipmentAttachmentKind",
+      "path": "src/domains/character/avatar/equipment-visual-contract.ts",
+      "line": 33,
+      "endLine": 33,
+      "text": "export type EquipmentAttachmentKind = (typeof EQUIPMENT_ATTACHMENT_KINDS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "EquipmentVisualStatus",
+      "path": "src/domains/character/avatar/equipment-visual-contract.ts",
+      "line": 41,
+      "endLine": 41,
+      "text": "export type EquipmentVisualStatus = (typeof EQUIPMENT_VISUAL_STATUSES)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "EquipmentHideRegion",
+      "path": "src/domains/character/avatar/equipment-visual-contract.ts",
+      "line": 53,
+      "endLine": 53,
+      "text": "export type EquipmentHideRegion = (typeof EQUIPMENT_HIDE_REGIONS)[number];"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarEquipmentLocalTransform",
+      "path": "src/domains/character/avatar/equipment-visual-contract.ts",
+      "line": 55,
+      "endLine": 59,
+      "text": "export interface AvatarEquipmentLocalTransform {\n  position: readonly [number, number, number];\n  rotationEuler: readonly [number, number, number];\n  scale: readonly [number, number, number];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarEquipmentBinding",
+      "path": "src/domains/character/avatar/equipment-visual-contract.ts",
+      "line": 61,
+      "endLine": 82,
+      "text": "export interface AvatarEquipmentBinding {\n  bindingId: string;\n  /** Logical model3d:… key — never a raw free URL. */\n  assetKey: string;\n  assetVersion: string;\n  definitionId: string;\n  scope: 'core' | 'world' | 'personal';\n  ownerUserId?: string;\n  worldProfileId?: string | null;\n  attachment: EquipmentAttachmentKind;\n  anchor: SagaTreeHumanoidAnchorId;\n  rigVersion: typeof RIG_CONTRACT_VERSION;\n  morphContractVersion: typeof MORPH_CONTRACT_VERSION;\n  fitRangeContractVersion: typeof FIT_RANGE_CONTRACT_VERSION;\n  /** Optional fit window for this wearable. */\n  fitRange?: AvatarFitRangeV1;\n  transform: AvatarEquipmentLocalTransform;\n  hideRegions: readonly EquipmentHideRegion[];\n  /** When set, replaces another trait/socket visual instead of stacking. */\n  replaceSocket?: string;\n  readOnly?: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarEquipmentVisual",
+      "path": "src/domains/character/avatar/equipment-visual-contract.ts",
+      "line": 84,
+      "endLine": 99,
+      "text": "export interface AvatarEquipmentVisual {\n  instanceId: string;\n  definitionId: string;\n  bindingId: string | null;\n  assetKey: string | null;\n  attachment: EquipmentAttachmentKind | null;\n  anchor: SagaTreeHumanoidAnchorId | null;\n  slots: readonly EquipmentSlot[];\n  primarySlot: EquipmentSlot;\n  transform: AvatarEquipmentLocalTransform | null;\n  hideRegions: readonly EquipmentHideRegion[];\n  replaceSocket?: string;\n  status: EquipmentVisualStatus;\n  fitStatus?: AvatarFitStatus;\n  reasonDe: string;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarEquipmentVisualProjection",
+      "path": "src/domains/character/avatar/equipment-visual-contract.ts",
+      "line": 101,
+      "endLine": 104,
+      "text": "export interface AvatarEquipmentVisualProjection {\n  contractVersion: typeof EQUIPMENT_VISUAL_CONTRACT_VERSION;\n  visuals: readonly AvatarEquipmentVisual[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarEquipmentBindingRepository",
+      "path": "src/domains/character/avatar/equipment-visual-contract.ts",
+      "line": 181,
+      "endLine": 184,
+      "text": "export interface AvatarEquipmentBindingRepository {\n  getBindingForDefinition(definitionId: string): AvatarEquipmentBinding | null;\n  listBindings(): readonly AvatarEquipmentBinding[];\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaTreeFaceAnchorId",
+      "path": "src/domains/character/avatar/face-anchor-contract.ts",
+      "line": 36,
+      "endLine": 36,
+      "text": "export type SagaTreeFaceAnchorId = (typeof SAGA_TREE_FACE_ANCHOR_IDS)[number];"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeFaceAnchorBarycentric",
+      "path": "src/domains/character/avatar/face-anchor-contract.ts",
+      "line": 39,
+      "endLine": 43,
+      "text": "export interface SagaTreeFaceAnchorBarycentric {\n  readonly u: number;\n  readonly v: number;\n  readonly w: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeFaceAnchorTriangleBinding",
+      "path": "src/domains/character/avatar/face-anchor-contract.ts",
+      "line": 49,
+      "endLine": 54,
+      "text": "export interface SagaTreeFaceAnchorTriangleBinding {\n  readonly nodeIdentity: string;\n  readonly primitiveIndex: number;\n  readonly triangleIndex: number;\n  readonly barycentric: SagaTreeFaceAnchorBarycentric;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeFaceAnchorsManifestV1",
+      "path": "src/domains/character/avatar/face-anchor-contract.ts",
+      "line": 56,
+      "endLine": 59,
+      "text": "export interface SagaTreeFaceAnchorsManifestV1 {\n  readonly contractVersion: typeof FACE_ANCHORS_CONTRACT_VERSION;\n  readonly anchors: Readonly<Partial<Record<SagaTreeFaceAnchorId, SagaTreeFaceAnchorTriangleBinding>>>;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeFaceAnchorBindingValidationIssue",
+      "path": "src/domains/character/avatar/face-anchor-contract.ts",
+      "line": 61,
+      "endLine": 71,
+      "text": "export interface SagaTreeFaceAnchorBindingValidationIssue {\n  readonly code:\n    | 'invalid_anchor_id'\n    | 'invalid_node_identity'\n    | 'invalid_primitive_index'\n    | 'invalid_triangle_index'\n    | 'invalid_barycentric'\n    | 'contract_version_mismatch';\n  readonly anchorId?: SagaTreeFaceAnchorId;\n  readonly detail: string;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeFaceAnchorBindingValidationResult",
+      "path": "src/domains/character/avatar/face-anchor-contract.ts",
+      "line": 73,
+      "endLine": 76,
+      "text": "export interface SagaTreeFaceAnchorBindingValidationResult {\n  readonly ok: boolean;\n  readonly issues: readonly SagaTreeFaceAnchorBindingValidationIssue[];\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AvatarFitStatus",
+      "path": "src/domains/character/avatar/fit-range-contract.ts",
+      "line": 23,
+      "endLine": 23,
+      "text": "export type AvatarFitStatus = 'ready' | 'needs-review' | 'incompatible';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarFitMorphBound",
+      "path": "src/domains/character/avatar/fit-range-contract.ts",
+      "line": 25,
+      "endLine": 29,
+      "text": "export interface AvatarFitMorphBound {\n  key: AvatarMorphParamKey;\n  min: number;\n  max: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarFitRangeV1",
+      "path": "src/domains/character/avatar/fit-range-contract.ts",
+      "line": 31,
+      "endLine": 44,
+      "text": "export interface AvatarFitRangeV1 {\n  contractVersion: typeof FIT_RANGE_CONTRACT_VERSION;\n  assetId: string;\n  /** Trait socket or wearable slot this range applies to. */\n  socket: BaseBodyTraitSocket | 'wearable';\n  assetVersion: string;\n  rigVersion: typeof RIG_CONTRACT_VERSION;\n  morphContractVersion: typeof MORPH_CONTRACT_VERSION;\n  /** Supported morph windows; missing keys are unconstrained. */\n  bounds: readonly AvatarFitMorphBound[];\n  /** When true, UI may clamp morph into bounds; default false (warn/disable only). */\n  allowClamp: boolean;\n  reviewNotesDe?: string;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarFitCompatibilityResult",
+      "path": "src/domains/character/avatar/fit-range-contract.ts",
+      "line": 46,
+      "endLine": 53,
+      "text": "export interface AvatarFitCompatibilityResult {\n  status: AvatarFitStatus;\n  /** DE message for UI warning / disable reason. */\n  messageDe: string | null;\n  /** Bounds that currently fail. */\n  violatedBounds: readonly AvatarFitMorphBound[];\n  versionMismatch: boolean;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ModularWardrobeSlot",
+      "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
+      "line": 19,
+      "endLine": 19,
+      "text": "export type ModularWardrobeSlot = (typeof MODULAR_WARDROBE_SLOTS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ModularWardrobeLabelKey",
+      "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
+      "line": 39,
+      "endLine": 59,
+      "text": "export type ModularWardrobeLabelKey =\n  | 'editors.character.avatar.modularWardrobe.piece.miraCorsetTop'\n  | 'editors.character.avatar.modularWardrobe.piece.miraPetrolCoat'\n  | 'editors.character.avatar.modularWardrobe.piece.miraBelt'\n  | 'editors.character.avatar.modularWardrobe.piece.miraTrousersBeltless'\n  | 'editors.character.avatar.modularWardrobe.piece.miraTrousers'\n  | 'editors.character.avatar.modularWardrobe.piece.miraBoots'\n  | 'editors.character.avatar.modularWardrobe.piece.orenShirt'\n  | 'editors.character.avatar.modularWardrobe.piece.orenBrigandine'\n  | 'editors.character.avatar.modularWardrobe.piece.orenGloves'\n  | 'editors.character.avatar.modularWardrobe.piece.orenTrousers'\n  | 'editors.character.avatar.modularWardrobe.piece.orenBoots'\n  | 'editors.character.avatar.modularWardrobe.piece.brennaDoublet'\n  | 'editors.character.avatar.modularWardrobe.piece.brennaChestplate'\n  | 'editors.character.avatar.modularWardrobe.piece.brennaTrousers'\n  | 'editors.character.avatar.modularWardrobe.piece.brennaBoots'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoTunic'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoCoat'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoSash'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoTrousers'\n  | 'editors.character.avatar.modularWardrobe.piece.selinoBoots';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ModularWardrobePieceMeta",
+      "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
+      "line": 61,
+      "endLine": 66,
+      "text": "export interface ModularWardrobePieceMeta {\n  readonly id: string;\n  readonly slot: ModularWardrobeSlot;\n  readonly labelKey: ModularWardrobeLabelKey;\n  readonly heroOwner: 'mira-kelisan' | 'oren-vandark' | 'brenna-steelsong' | 'selino-drae';\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarModularWardrobeV1",
+      "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
+      "line": 204,
+      "endLine": 211,
+      "text": "export interface AvatarModularWardrobeV1 {\n  top?: string | null;\n  outerwear?: string | null;\n  gloves?: string | null;\n  belt?: string | null;\n  bottom?: string | null;\n  boots?: string | null;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ResolvedModularTuckMorphs",
+      "path": "src/domains/character/avatar/modular-wardrobe-contract.ts",
+      "line": 262,
+      "endLine": 266,
+      "text": "export interface ResolvedModularTuckMorphs {\n  readonly sd_tuck_boots: number;\n  readonly sd_tuck_outerwear: number;\n  readonly sd_tuck_gloves: number;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AvatarMorphCapabilityFlag",
+      "path": "src/domains/character/avatar/morph-contract.ts",
+      "line": 34,
+      "endLine": 34,
+      "text": "export type AvatarMorphCapabilityFlag = 'morph-body-v1' | 'morph-face-v1';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AvatarMorphParamGroup",
+      "path": "src/domains/character/avatar/morph-contract.ts",
+      "line": 36,
+      "endLine": 36,
+      "text": "export type AvatarMorphParamGroup = 'body' | 'face';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarMorphParamMeta",
+      "path": "src/domains/character/avatar/morph-contract.ts",
+      "line": 39,
+      "endLine": 47,
+      "text": "export interface AvatarMorphParamMeta {\n  key: AvatarMorphParamKey;\n  group: AvatarMorphParamGroup;\n  labelDe: string;\n  min: -1;\n  max: 1;\n  default: 0;\n  step: number;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AvatarMorphBodyValues",
+      "path": "src/domains/character/avatar/morph-contract.ts",
+      "line": 49,
+      "endLine": 49,
+      "text": "export type AvatarMorphBodyValues = Readonly<Record<AvatarMorphBodyKey, number>>;"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AvatarMorphFaceValues",
+      "path": "src/domains/character/avatar/morph-contract.ts",
+      "line": 50,
+      "endLine": 50,
+      "text": "export type AvatarMorphFaceValues = Readonly<Record<AvatarMorphFaceKey, number>>;"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarMorphColorsV1",
+      "path": "src/domains/character/avatar/morph-contract.ts",
+      "line": 52,
+      "endLine": 56,
+      "text": "export interface AvatarMorphColorsV1 {\n  skin: string;\n  eyes: string;\n  hair: string;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarMorphTraitSlotsV1",
+      "path": "src/domains/character/avatar/morph-contract.ts",
+      "line": 59,
+      "endLine": 63,
+      "text": "export interface AvatarMorphTraitSlotsV1 {\n  markings: readonly string[];\n  scars: readonly string[];\n  cybernetics: readonly string[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeAvatarMorphStateV1",
+      "path": "src/domains/character/avatar/morph-contract.ts",
+      "line": 65,
+      "endLine": 77,
+      "text": "export interface SagaTreeAvatarMorphStateV1 {\n  contractVersion: typeof MORPH_CONTRACT_VERSION;\n  body: AvatarMorphBodyValues;\n  face: AvatarMorphFaceValues;\n  colors: AvatarMorphColorsV1;\n  traits: AvatarMorphTraitSlotsV1;\n  /** Optional CC-01 age morph (`0..1`, default `0`). Drives `sd_age` when present. */\n  age?: number;\n  /** Real-world age in years (`0..1000`, default `28`). Synced with `age` (`0..1`). */\n  ageYears?: number;\n  /** Real-world stature in meters (`0.45..5.00`, default `1.75`). Synced with `body.height` & D&D size bands. */\n  heightMeters?: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarMorphCapabilities",
+      "path": "src/domains/character/avatar/morph-contract.ts",
+      "line": 79,
+      "endLine": 81,
+      "text": "export interface AvatarMorphCapabilities {\n  flags: readonly AvatarMorphCapabilityFlag[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarMorphValidationResult",
+      "path": "src/domains/character/avatar/morph-contract.ts",
+      "line": 83,
+      "endLine": 90,
+      "text": "export interface AvatarMorphValidationResult {\n  ok: boolean;\n  state: SagaTreeAvatarMorphStateV1;\n  /** Unknown keys that were ignored (fail-safe). */\n  ignoredKeys: readonly string[];\n  /** Human-readable DE reasons when values were clamped/rejected. */\n  warnings: readonly string[];\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AvatarMorphBodyRegionId",
+      "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
+      "line": 22,
+      "endLine": 22,
+      "text": "export type AvatarMorphBodyRegionId = (typeof AVATAR_MORPH_BODY_REGION_IDS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AvatarMorphFaceRegionId",
+      "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
+      "line": 33,
+      "endLine": 33,
+      "text": "export type AvatarMorphFaceRegionId = (typeof AVATAR_MORPH_FACE_REGION_IDS)[number];"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarMorphRegionMeta",
+      "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
+      "line": 35,
+      "endLine": 40,
+      "text": "export interface AvatarMorphRegionMeta<Id extends string = string> {\n  id: Id;\n  labelDe: string;\n  descriptionDe: string;\n  iconKey: string;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AvatarMorphBodyKey",
+      "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
+      "line": 142,
+      "endLine": 142,
+      "text": "export type AvatarMorphBodyKey = (typeof AVATAR_MORPH_BODY_KEYS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AvatarMorphFaceKey",
+      "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
+      "line": 143,
+      "endLine": 143,
+      "text": "export type AvatarMorphFaceKey = (typeof AVATAR_MORPH_FACE_KEYS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AvatarMorphParamKey",
+      "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
+      "line": 144,
+      "endLine": 144,
+      "text": "export type AvatarMorphParamKey = AvatarMorphBodyKey | AvatarMorphFaceKey;"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarMorphMeasurementSpec",
+      "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
+      "line": 146,
+      "endLine": 153,
+      "text": "export interface AvatarMorphMeasurementSpec {\n  region: AvatarMorphBodyRegionId | AvatarMorphFaceRegionId;\n  iconKey: string;\n  baseCm: number;\n  deltaCm: number;\n  labelDe: string;\n  unitlessPercent?: boolean;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "DndSizeBandId",
+      "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
+      "line": 327,
+      "endLine": 327,
+      "text": "export type DndSizeBandId = 'tiny' | 'small' | 'medium' | 'large' | 'huge';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "DndSizeBand",
+      "path": "src/domains/character/avatar/morph-sculptor-catalog.ts",
+      "line": 329,
+      "endLine": 336,
+      "text": "export interface DndSizeBand {\n  id: DndSizeBandId;\n  labelDe: string;\n  shortDe: string;\n  minMeters: number;\n  maxMeters: number;\n  colorHex: string;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "EarPiercingSlotId",
+      "path": "src/domains/character/avatar/piercing-contract.ts",
+      "line": 33,
+      "endLine": 33,
+      "text": "export type EarPiercingSlotId = (typeof EAR_PIERCING_SLOT_IDS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "FacePiercingSlotId",
+      "path": "src/domains/character/avatar/piercing-contract.ts",
+      "line": 34,
+      "endLine": 34,
+      "text": "export type FacePiercingSlotId = (typeof FACE_PIERCING_SLOT_IDS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "PiercingSlotId",
+      "path": "src/domains/character/avatar/piercing-contract.ts",
+      "line": 35,
+      "endLine": 35,
+      "text": "export type PiercingSlotId = (typeof PIERCING_SLOT_IDS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "PiercingSide",
+      "path": "src/domains/character/avatar/piercing-contract.ts",
+      "line": 38,
+      "endLine": 38,
+      "text": "export type PiercingSide = (typeof PIERCING_SIDES)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "PiercingStyleId",
+      "path": "src/domains/character/avatar/piercing-contract.ts",
+      "line": 41,
+      "endLine": 41,
+      "text": "export type PiercingStyleId = (typeof PIERCING_STYLES)[number];"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarPiercingItemV1",
+      "path": "src/domains/character/avatar/piercing-contract.ts",
+      "line": 82,
+      "endLine": 95,
+      "text": "export interface AvatarPiercingItemV1 {\n  id: string;\n  slot: PiercingSlotId;\n  side: PiercingSide;\n  style: PiercingStyleId;\n  offsetX: number;\n  offsetY: number;\n  depth: number;\n  scale: number;\n  rotation: number;\n  color: string;\n  metallic: number;\n  emissiveGlow: number;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaTreeHumanoidBoneId",
+      "path": "src/domains/character/avatar/rig-contract.ts",
+      "line": 31,
+      "endLine": 31,
+      "text": "export type SagaTreeHumanoidBoneId = (typeof SAGA_TREE_HUMANOID_BONES)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaTreeHumanoidAnchorId",
+      "path": "src/domains/character/avatar/rig-contract.ts",
+      "line": 46,
+      "endLine": 46,
+      "text": "export type SagaTreeHumanoidAnchorId = (typeof SAGA_TREE_HUMANOID_ANCHORS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AvatarRigCapabilityFlag",
+      "path": "src/domains/character/avatar/rig-contract.ts",
+      "line": 49,
+      "endLine": 55,
+      "text": "export type AvatarRigCapabilityFlag =\n  | 'static'\n  | 'rigged'\n  | 'humanoid'\n  | 'vrm-ready'\n  | 'rigid-equipment-ready'\n  | 'skinned-wearable-ready';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AvatarRigAnalysisUiStatus",
+      "path": "src/domains/character/avatar/rig-contract.ts",
+      "line": 57,
+      "endLine": 57,
+      "text": "export type AvatarRigAnalysisUiStatus = 'analyzing' | 'ready' | 'limited' | 'failed';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeHumanoidRigV1",
+      "path": "src/domains/character/avatar/rig-contract.ts",
+      "line": 59,
+      "endLine": 69,
+      "text": "export interface SagaTreeHumanoidRigV1 {\n  contractVersion: typeof RIG_CONTRACT_VERSION;\n  /** Canonical bone → source bone name that mapped (unique). */\n  bones: Readonly<Partial<Record<SagaTreeHumanoidBoneId, string>>>;\n  /** Canonical anchor → source node name. */\n  anchors: Readonly<Partial<Record<SagaTreeHumanoidAnchorId, string>>>;\n  upAxis: 'y';\n  forwardAxis: 'z';\n  unit: 'meter';\n  scaleFactor: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarRigCapabilities",
+      "path": "src/domains/character/avatar/rig-contract.ts",
+      "line": 71,
+      "endLine": 77,
+      "text": "export interface AvatarRigCapabilities {\n  flags: readonly AvatarRigCapabilityFlag[];\n  /** Missing humanoid bones when partially rigged. */\n  missingBones: readonly SagaTreeHumanoidBoneId[];\n  /** Human-readable DE reasons for limited/unsupported features. */\n  limitations: readonly string[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AvatarRigAnalysisResult",
+      "path": "src/domains/character/avatar/rig-contract.ts",
+      "line": 79,
+      "endLine": 86,
+      "text": "export interface AvatarRigAnalysisResult {\n  status: AvatarRigAnalysisUiStatus;\n  capabilities: AvatarRigCapabilities;\n  rig: SagaTreeHumanoidRigV1;\n  message: string;\n  /** Unique morph target dictionary names observed on the loaded meshes (bounded). */\n  readonly presentMorphTargetNames?: readonly string[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "CharacterAttributesDto",
+      "path": "src/domains/character/domain/character.entity.ts",
+      "line": 10,
+      "endLine": 17,
+      "text": "export interface CharacterAttributesDto {\n  strength: number;\n  dexterity: number;\n  endurance: number;\n  mind: number;\n  perception: number;\n  charisma: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "CharacterAttributeStorageDto",
+      "path": "src/domains/character/domain/character.entity.ts",
+      "line": 19,
+      "endLine": 23,
+      "text": "export interface CharacterAttributeStorageDto extends Partial<CharacterAttributesDto> {\n  constitution?: number;\n  intelligence?: number;\n  wisdom?: number;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "CharacterAvatarFormat",
+      "path": "src/domains/character/domain/character.entity.ts",
+      "line": 25,
+      "endLine": 25,
+      "text": "export type CharacterAvatarFormat = 'vrm' | 'glb';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "CharacterAvatarDto",
+      "path": "src/domains/character/domain/character.entity.ts",
+      "line": 32,
+      "endLine": 75,
+      "text": "export interface CharacterAvatarDto {\n  schema_version: 1;\n  /** @deprecated Prefer `source`. Kept for legacy readers; always `m3-character-studio`. */\n  provider: 'm3-character-studio';\n  /**\n   * Avatar origin — never a capability proof (#6 owns capabilities).\n   * Missing → resolve via resolveAvatarSource (legacy provider → sagatree).\n   */\n  source?: 'sagatree' | 'import' | 'meshy';\n  preset: string;\n  model_format: CharacterAvatarFormat;\n  model_url?: string;\n  traits: { head?: string; ears?: string; hair?: string; clothing?: string; accessory?: string };\n  /** hair/skin required for legacy; eyes optional until morph migration. */\n  colors: { hair: string; skin: string; eyes?: string };\n  body: { height: number; size: number };\n  morph_contract_version?: 'SagaTreeAvatarMorphV1';\n  /** Validated morph state — prefer morph-contract helpers over raw writes. */\n  morph?: SagaTreeAvatarMorphStateV1;\n  /**\n   * Avatar V2 template ingress (#260) — optional; ignored by legacy readers.\n   * `template_id` e.g. `species-template:dwarf`; `body_family` from template pack.\n   */\n  template_id?: string;\n  body_family?: 'standard' | 'compact' | 'heavy' | 'custom';\n  /** V2 anatomy; legacy `non-humanoid` still readable via composition mapper. */\n  anatomy?: 'humanoid' | 'custom-creature' | 'non-humanoid' | 'unknown';\n  body_compatibility?: 'standard' | 'compact' | 'heavy' | 'custom' | 'unknown';\n  /** V2 modularity; legacy `none` maps to monolithic. */\n  modularity?: 'modular-parts' | 'limited' | 'monolithic' | 'none';\n  /** Logical starter wardrobe ids applied as basic outfit (not inventory). */\n  starter_wardrobe?: readonly string[];\n  /**\n   * Manual Face Mapping bindings for this character (#persist).\n   * SagaTreeFaceAnchorsV1 — mesh triangle anchors only; never webcam landmarks.\n   * Optional; ignored by legacy readers. Wins over sibling face-anchors.json sidecar.\n   */\n  face_anchors?: SagaTreeFaceAnchorsManifestV1;\n  /**\n   * Optional CC-02 creator style (face triangle, skin metallic/wrinkles, Eye Studio heterochromia,\n   * Canvas skin decal layers, 3-color hair shader). Ignored by legacy readers.\n   */\n  creator_style?: AvatarCreatorStyleV1;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "CharacterGenderReading",
+      "path": "src/domains/character/domain/character.entity.ts",
+      "line": 77,
+      "endLine": 77,
+      "text": "export type CharacterGenderReading = 'masculine-read' | 'feminine-read' | 'diverse';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "CharacterAppearanceDto",
+      "path": "src/domains/character/domain/character.entity.ts",
+      "line": 79,
+      "endLine": 94,
+      "text": "export interface CharacterAppearanceDto {\n  body_size: number;\n  height: number;\n  face_features: string;\n  hair_style: string;\n  hair_color: string;\n  skin_tone: string;\n  clothing: string;\n  gender_reading?: CharacterGenderReading;\n  avatar?: CharacterAvatarDto;\n  /**\n   * Optional personal LookProfile override for player-character resolution (#347).\n   * Null/omitted → inherit saga/session/system. Must be active + owned when set.\n   */\n  personal_look_profile_id?: string | null;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AbilityDto",
+      "path": "src/domains/character/domain/character.entity.ts",
+      "line": 96,
+      "endLine": 110,
+      "text": "export interface AbilityDto {\n  id: string;\n  catalog_id?: string;\n  name: string;\n  description: string;\n  type: 'combat' | 'magic' | 'skill';\n  cost: number;\n  effect: string;\n  source?: string;\n  rank?: 'I' | 'II' | 'III' | 'IV' | 'V';\n  action_type?: 'Passiv' | 'Hauptaktion' | 'Bewegung' | 'Reaktion' | 'Erkundungsaktion';\n  tags?: string[];\n  usage_limit?: string;\n  signature?: boolean;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemType",
+      "path": "src/domains/character/domain/character.entity.ts",
+      "line": 112,
+      "endLine": 112,
+      "text": "export type ItemType = 'weapon' | 'armor' | 'shield' | 'tool' | 'consumable' | 'misc';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ItemDto",
+      "path": "src/domains/character/domain/character.entity.ts",
+      "line": 114,
+      "endLine": 127,
+      "text": "export interface ItemDto {\n  id: string;\n  name: string;\n  description: string;\n  type: ItemType;\n  quantity: number;\n  load?: 0 | 1 | 2 | 3;\n  cost?: 0 | 1 | 2 | 3 | 4 | 5;\n  damage?: string;\n  damage_type?: string;\n  protection?: 1 | 2 | 3;\n  minimum_strength?: 1 | 2 | 4;\n  traits?: string[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "EmotionProfileDto",
+      "path": "src/domains/character/domain/character.entity.ts",
+      "line": 129,
+      "endLine": 133,
+      "text": "export interface EmotionProfileDto {\n  id: string;\n  name: string;\n  intensity: number;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "CatalogDefinitionStatus",
+      "path": "src/domains/character/inventory-v2/catalog.ts",
+      "line": 50,
+      "endLine": 50,
+      "text": "export type CatalogDefinitionStatus = 'active' | 'archived';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "WorldProfileBinding",
+      "path": "src/domains/character/inventory-v2/catalog.ts",
+      "line": 53,
+      "endLine": 58,
+      "text": "export interface WorldProfileBinding {\n  /** World profile bound by the adventure the character is attached to. */\n  adventureWorldProfileId?: string | null;\n  /** World profile bound by the character itself. */\n  characterWorldProfileId?: string | null;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "CatalogDefinitionRecord",
+      "path": "src/domains/character/inventory-v2/catalog.ts",
+      "line": 61,
+      "endLine": 70,
+      "text": "export interface CatalogDefinitionRecord {\n  definition: ItemDefinition;\n  status: CatalogDefinitionStatus;\n  /** Immutable public item id (IT-XXXXX) when persisted. */\n  publicId?: string | null;\n  /** Set exactly for `world` definitions. */\n  worldProfileId?: string | null;\n  /** Set for `personal` definitions; the authenticated owner. */\n  ownerUserId?: string | null;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "CatalogVisibilityContext",
+      "path": "src/domains/character/inventory-v2/catalog.ts",
+      "line": 73,
+      "endLine": 76,
+      "text": "export interface CatalogVisibilityContext {\n  userId: string;\n  effectiveWorldProfileId: string | null;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "CatalogMutationContext",
+      "path": "src/domains/character/inventory-v2/catalog.ts",
+      "line": 82,
+      "endLine": 86,
+      "text": "export interface CatalogMutationContext {\n  userId: string;\n  /** World profiles the caller may edit. Empty ⇒ no World writes. */\n  editableWorldProfileIds: readonly string[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "MigratedPersonalDefinitionDraft",
+      "path": "src/domains/character/inventory-v2/migrate-legacy.ts",
+      "line": 25,
+      "endLine": 39,
+      "text": "export interface MigratedPersonalDefinitionDraft {\n  /** Temporary key used inside the migration result before a stable id is assigned. */\n  fingerprint: string;\n  name: string;\n  description: string;\n  type: InventoryItemType;\n  load: ItemDefinition['load'];\n  cost: ItemDefinition['cost'];\n  stackLimit: number;\n  damage?: string;\n  damageType?: string;\n  protection?: ItemDefinition['protection'];\n  requirements?: ItemDefinition['requirements'];\n  traits?: string[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "LegacyMigrationResult",
+      "path": "src/domains/character/inventory-v2/migrate-legacy.ts",
+      "line": 41,
+      "endLine": 51,
+      "text": "export interface LegacyMigrationResult {\n  state: InventoryState;\n  /** Unique Personal drafts that must exist before the state is marked v2. */\n  personalDrafts: MigratedPersonalDefinitionDraft[];\n  /**\n   * Maps each temporary instance `definitionId` of the form `pending:<fingerprint>`\n   * (or an already-resolved Core id) so the persistence layer can rewrite\n   * pending references to stable `personal:<uuid>` ids after insert.\n   */\n  pendingDefinitionKeys: string[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "NormalizedLegacy",
+      "path": "src/domains/character/inventory-v2/migrate-legacy.ts",
+      "line": 197,
+      "endLine": 209,
+      "text": "interface NormalizedLegacy {\n  name: string;\n  description: string;\n  type: InventoryItemType;\n  quantity: number;\n  load: 0 | 1 | 2 | 3;\n  cost: 0 | 1 | 2 | 3 | 4 | 5;\n  damage?: string;\n  damageType?: string;\n  protection?: 1 | 2 | 3;\n  minimumStrength?: 1 | 2 | 4;\n  traits: string[];\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SplitDestination",
+      "path": "src/domains/character/inventory-v2/operations.ts",
+      "line": 251,
+      "endLine": 253,
+      "text": "export type SplitDestination =\n  | { kind: 'base'; slotIndex: number }\n  | { kind: 'container'; containerInstanceId: string; positionIndex: number };"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemDefinitionScope",
+      "path": "src/domains/character/inventory-v2/primitives.ts",
+      "line": 28,
+      "endLine": 28,
+      "text": "export type ItemDefinitionScope = 'core' | 'world' | 'personal';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "InventoryItemType",
+      "path": "src/domains/character/inventory-v2/primitives.ts",
+      "line": 31,
+      "endLine": 39,
+      "text": "export type InventoryItemType =\n  | 'weapon'\n  | 'armor'\n  | 'clothing'\n  | 'shield'\n  | 'tool'\n  | 'consumable'\n  | 'container'\n  | 'misc';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "EquipmentSlot",
+      "path": "src/domains/character/inventory-v2/primitives.ts",
+      "line": 42,
+      "endLine": 55,
+      "text": "export type EquipmentSlot =\n  | 'head'\n  | 'torsoInner'\n  | 'torsoOuter'\n  | 'hands'\n  | 'belt'\n  | 'legs'\n  | 'feet'\n  | 'back'\n  | 'mainHand'\n  | 'offHand'\n  | 'accessory1'\n  | 'accessory2'\n  | 'special';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ItemMechanics",
+      "path": "src/domains/character/inventory-v2/primitives.ts",
+      "line": 117,
+      "endLine": 122,
+      "text": "export interface ItemMechanics {\n  damage?: string;\n  damageType?: string;\n  protection?: ItemProtection;\n  traits?: string[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ItemRequirements",
+      "path": "src/domains/character/inventory-v2/primitives.ts",
+      "line": 125,
+      "endLine": 127,
+      "text": "export interface ItemRequirements {\n  minimumStrength?: MinimumStrength;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemInstanceState",
+      "path": "src/domains/character/inventory-v2/types.ts",
+      "line": 45,
+      "endLine": 45,
+      "text": "export type ItemInstanceState = Record<string, string | number | boolean | null>;"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ItemInstance",
+      "path": "src/domains/character/inventory-v2/types.ts",
+      "line": 48,
+      "endLine": 56,
+      "text": "export interface ItemInstance {\n  /** Unique within one character's inventory state. */\n  instanceId: string;\n  definitionId: string;\n  /** Units in this stack; always >= 1. */\n  quantity: number;\n  /** Absent when the instance is a pure definition mirror. */\n  state?: ItemInstanceState;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "InventoryLocation",
+      "path": "src/domains/character/inventory-v2/types.ts",
+      "line": 63,
+      "endLine": 67,
+      "text": "export type InventoryLocation =\n  | { kind: 'base'; slotIndex: number }\n  | { kind: 'container'; containerInstanceId: string; positionIndex: number }\n  | { kind: 'equipment'; slot: EquipmentSlot }\n  | { kind: 'overflow' };"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ContainerContentsMap",
+      "path": "src/domains/character/inventory-v2/types.ts",
+      "line": 70,
+      "endLine": 70,
+      "text": "export type ContainerContentsMap = Record<string, (string | null)[]>;"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "EquipmentMap",
+      "path": "src/domains/character/inventory-v2/types.ts",
+      "line": 73,
+      "endLine": 73,
+      "text": "export type EquipmentMap = Partial<Record<EquipmentSlot, string>>;"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "InventoryState",
+      "path": "src/domains/character/inventory-v2/types.ts",
+      "line": 76,
+      "endLine": 88,
+      "text": "export interface InventoryState {\n  schemaVersion: number;\n  /** Instance records by instance id. */\n  instances: Record<string, ItemInstance>;\n  /** Exactly `BASE_SLOT_COUNT` ordered positions; `null` = explicitly empty. */\n  baseSlots: (string | null)[];\n  containers: ContainerContentsMap;\n  equipment: EquipmentMap;\n  /** Exactly `QUICK_SLOT_COUNT` ordered references; `null` = unassigned. */\n  quickSlots: (string | null)[];\n  /** Legacy overflow — read/repair only, counts toward load, nothing is ever deleted into it. */\n  legacyOverflow: string[];\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "InventoryOperationError",
+      "path": "src/domains/character/inventory-v2/types.ts",
+      "line": 91,
+      "endLine": 108,
+      "text": "export type InventoryOperationError =\n  | 'INVALID_INPUT'\n  | 'UNKNOWN_INSTANCE'\n  | 'UNKNOWN_DEFINITION'\n  | 'BASE_SLOTS_FULL'\n  | 'SLOT_OCCUPIED'\n  | 'NOT_STACKABLE'\n  | 'STACK_LIMIT_REACHED'\n  | 'INCOMPATIBLE_STACK'\n  | 'NOT_A_CONTAINER'\n  | 'CONTAINER_FULL'\n  | 'CONTAINER_NESTING_FORBIDDEN'\n  | 'NOT_IN_BASE_INVENTORY'\n  | 'NOT_EQUIPPABLE'\n  | 'REQUIREMENT_NOT_MET'\n  | 'NOT_QUICK_SLOT_ELIGIBLE'\n  | 'NOT_A_CONSUMABLE'\n  | 'OVERFLOW_NOT_EMPTY';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "InventoryOperationResult",
+      "path": "src/domains/character/inventory-v2/types.ts",
+      "line": 114,
+      "endLine": 116,
+      "text": "export type InventoryOperationResult =\n  | { ok: true; state: InventoryState }\n  | { ok: false; error: InventoryOperationError; reason: string };"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemDefinitionLookup",
+      "path": "src/domains/character/inventory-v2/types.ts",
+      "line": 122,
+      "endLine": 122,
+      "text": "export type ItemDefinitionLookup = (definitionId: string) => ItemDefinition | undefined;"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "InventoryInvariantCode",
+      "path": "src/domains/character/inventory-v2/types.ts",
+      "line": 125,
+      "endLine": 140,
+      "text": "export type InventoryInvariantCode =\n  | 'INVALID_SCHEMA_VERSION'\n  | 'INVALID_BASE_SLOT_COUNT'\n  | 'INVALID_QUICK_SLOT_COUNT'\n  | 'INVALID_EQUIPMENT_SLOT'\n  | 'INVALID_QUANTITY'\n  | 'INVALID_STACK_LIMIT'\n  | 'INVALID_CONTAINER_CAPACITY'\n  | 'DANGLING_REFERENCE'\n  | 'DUPLICATE_LOCATION'\n  | 'UNPLACED_INSTANCE'\n  | 'UNKNOWN_DEFINITION'\n  | 'CONTAINER_NESTING'\n  | 'INCOMPATIBLE_EQUIPMENT'\n  | 'INVALID_TWO_HANDED_REFERENCE'\n  | 'QUICK_SLOT_NOT_ELIGIBLE';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "InventoryInvariantFinding",
+      "path": "src/domains/character/inventory-v2/types.ts",
+      "line": 143,
+      "endLine": 147,
+      "text": "export interface InventoryInvariantFinding {\n  code: InventoryInvariantCode;\n  /** Instance id, slot name or index that triggered the finding. */\n  detail: string;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "InventoryValidationReport",
+      "path": "src/domains/character/inventory-v2/types.ts",
+      "line": 150,
+      "endLine": 153,
+      "text": "export interface InventoryValidationReport {\n  ok: boolean;\n  findings: InventoryInvariantFinding[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "InventoryNormalizationResult",
+      "path": "src/domains/character/inventory-v2/types.ts",
+      "line": 165,
+      "endLine": 170,
+      "text": "export interface InventoryNormalizationResult {\n  state: InventoryState;\n  repairs: InventoryInvariantFinding[];\n  /** Instance ids kept in the state whose `definitionId` the catalog does not know. */\n  unresolved: string[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "InventoryPlacement",
+      "path": "src/domains/character/inventory-v2/types.ts",
+      "line": 173,
+      "endLine": 176,
+      "text": "export interface InventoryPlacement {\n  instanceId: string;\n  location: InventoryLocation;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "NormalizationContext",
+      "path": "src/domains/character/inventory-v2/validation.ts",
+      "line": 269,
+      "endLine": 275,
+      "text": "interface NormalizationContext {\n  instances: Record<string, ItemInstance>;\n  claimed: Set<string>;\n  repairs: InventoryInvariantFinding[];\n  unresolved: string[];\n  lookup: ItemDefinitionLookup;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemThumbnailKind",
+      "path": "src/domains/items/assets.ts",
+      "line": 8,
+      "endLine": 8,
+      "text": "export type ItemThumbnailKind = typeof ITEM_THUMBNAIL_KIND;"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemThumbnailOrigin",
+      "path": "src/domains/items/assets.ts",
+      "line": 11,
+      "endLine": 11,
+      "text": "export type ItemThumbnailOrigin = (typeof ITEM_THUMBNAIL_ORIGINS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemThumbnailMime",
+      "path": "src/domains/items/assets.ts",
+      "line": 16,
+      "endLine": 16,
+      "text": "export type ItemThumbnailMime = (typeof ITEM_THUMBNAIL_ALLOWED_MIME)[number];"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ItemThumbnailAssetRecord",
+      "path": "src/domains/items/assets.ts",
+      "line": 19,
+      "endLine": 30,
+      "text": "export interface ItemThumbnailAssetRecord {\n  id: string;\n  kind: ItemThumbnailKind;\n  definitionId: string;\n  ownerUserId: string;\n  worldProfileId: string | null;\n  mime: ItemThumbnailMime;\n  byteSize: number;\n  storagePath: string;\n  origin: ItemThumbnailOrigin;\n  createdAt: string;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemThumbnailJobStatus",
+      "path": "src/domains/items/assets.ts",
+      "line": 32,
+      "endLine": 38,
+      "text": "export type ItemThumbnailJobStatus =\n  | 'queued'\n  | 'waiting'\n  | 'generating'\n  | 'succeeded'\n  | 'failed'\n  | 'canceled';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ItemThumbnailPromptInput",
+      "path": "src/domains/items/assets.ts",
+      "line": 40,
+      "endLine": 46,
+      "text": "export interface ItemThumbnailPromptInput {\n  name: string;\n  description: string;\n  setting?: string;\n  kindKey?: string;\n  userExtra?: string;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ItemDyeProfile",
+      "path": "src/domains/items/definition.ts",
+      "line": 33,
+      "endLine": 37,
+      "text": "export interface ItemDyeProfile {\n  dyeable: boolean;\n  defaultHex?: string;\n  zones?: ItemDyeZone[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ItemDefinition",
+      "path": "src/domains/items/definition.ts",
+      "line": 46,
+      "endLine": 98,
+      "text": "export interface ItemDefinition extends ItemMechanics {\n  /** Stable catalog id, e.g. `core:shortsword`. */\n  id: string;\n  /**\n   * Immutable public item id (IT-XXXXX). Persisted Personal/World rows get it\n   * from the DB trigger; Core/builtin Library rows may carry a derived stable id.\n   * Never stored inside the JSON payload.\n   */\n  publicId?: string;\n  scope: ItemDefinitionScope;\n  name: string;\n  description: string;\n  type: InventoryItemType;\n  load: ItemLoad;\n  cost: ItemCost;\n  /** Maximum units per stack; `1` means non-stackable. */\n  stackLimit: number;\n  requirements?: ItemRequirements;\n  /** Equipment positions this definition may occupy. Absent/empty = not equippable. */\n  equipSlots?: EquipmentSlot[];\n  /** A two-handed item is one instance occupying both hand references. */\n  twoHanded?: boolean;\n  /** Capacity positions of a container definition; required when `type === 'container'`. */\n  containerCapacity?: number;\n  /** Future-facing visual metadata. Library/Inventory use assetKey only — never model3d. */\n  iconKey?: string;\n  assetKey?: string;\n  /** Optional Workbench 3D GLB key (`model3d:{uuid}`). Display-only; not used as thumbnail. */\n  model3d?: string;\n\n  /** Semantic kind — may diverge from `type` (e.g. kindKey=device with type=tool). */\n  kindKey?: ItemKindKey;\n  /** Setting filters/recommendations; not a usage ban. */\n  settingTags?: ItemSettingTag[];\n  techLevel?: ItemTechLevel;\n  contexts?: ItemContext[];\n  capabilities?: ItemCapability[];\n  roles?: ItemRole[];\n  /** Provenance; Core catalog normalizes to `core-archetype`. */\n  origin?: ItemOrigin;\n  /** Optional parent archetype id — reference only, no runtime inheritance. */\n  basedOnDefinitionId?: string;\n  /** Marks abstract mechanical Core rule templates hidden from default player Library view. */\n  isRuleTemplate?: boolean;\n  /** Connects setting equivalents (Fantasy ↔ Contemporary ↔ Sci-Fi), e.g. `heal_consumable`. */\n  equivalenceGroupId?: string;\n  /** Base physical interaction profile for animations, sockets, and UI chips. */\n  interactionKind?: ItemInteractionKind;\n  /** 13-slot wearable/carry category for clean clothing and gear filtering. */\n  wearableSlot?: ItemWearableSlot;\n  /** Optional Solavis color-zone dye preparation metadata. */\n  dyeProfile?: ItemDyeProfile;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemDefinitionWriteDraft",
+      "path": "src/domains/items/fork.ts",
+      "line": 15,
+      "endLine": 15,
+      "text": "export type ItemDefinitionWriteDraft = Omit<ItemDefinition, 'id' | 'scope'>;"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemIconGenerationStatus",
+      "path": "src/domains/items/icon-assets.ts",
+      "line": 15,
+      "endLine": 19,
+      "text": "export type ItemIconGenerationStatus =\n  | 'needs-png'\n  | 'needs-svg'\n  | 'ready'\n  | 'regenerate';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ItemIconManifestEntry",
+      "path": "src/domains/items/icon-assets.ts",
+      "line": 21,
+      "endLine": 39,
+      "text": "export interface ItemIconManifestEntry {\n  id: string;\n  slug: string;\n  name: string;\n  /** Short object description appended to the shared style template. */\n  iconPrompt: string;\n  /** Definition `iconKey` — same as slug for static SVG icons. */\n  iconKey: string;\n  /** Repo-relative PNG source path. */\n  sourcePng: string;\n  /** Repo-relative SVG output path. */\n  outputSvg: string;\n  /**\n   * `ready` — valid SVG exists; do not auto-regenerate.\n   * `regenerate` — explicit re-vectorize / re-generate allowed.\n   * `needs-png` / `needs-svg` — incomplete pipeline.\n   */\n  status: ItemIconGenerationStatus;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ItemIconPromptInput",
+      "path": "src/domains/items/icon-assets.ts",
+      "line": 41,
+      "endLine": 45,
+      "text": "export interface ItemIconPromptInput {\n  name: string;\n  /** Object-only description (no style boilerplate). */\n  iconPrompt: string;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "LibraryItemSource",
+      "path": "src/domains/items/library-query.ts",
+      "line": 21,
+      "endLine": 21,
+      "text": "export type LibraryItemSource = 'core' | 'standard' | 'personal' | 'world';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ItemLibraryFilters",
+      "path": "src/domains/items/library-query.ts",
+      "line": 23,
+      "endLine": 33,
+      "text": "export interface ItemLibraryFilters {\n  kinds: readonly ItemKindKey[];\n  wearableSlots: readonly ItemWearableSlot[];\n  settings: readonly ItemSettingTag[];\n  contexts: readonly ItemContext[];\n  sources: readonly LibraryItemSource[];\n  packIds: readonly string[];\n  interactions: readonly ItemInteractionKind[];\n  /** Show abstract mechanical Core rule templates (default false). */\n  includeRuleTemplates: boolean;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemModel3dKind",
+      "path": "src/domains/items/model3d-assets.ts",
+      "line": 8,
+      "endLine": 8,
+      "text": "export type ItemModel3dKind = typeof ITEM_MODEL3D_KIND;"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemModel3dOrigin",
+      "path": "src/domains/items/model3d-assets.ts",
+      "line": 11,
+      "endLine": 11,
+      "text": "export type ItemModel3dOrigin = (typeof ITEM_MODEL3D_ORIGINS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemModel3dMime",
+      "path": "src/domains/items/model3d-assets.ts",
+      "line": 16,
+      "endLine": 16,
+      "text": "export type ItemModel3dMime = typeof ITEM_MODEL3D_MIME;"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ItemModel3dAssetRecord",
+      "path": "src/domains/items/model3d-assets.ts",
+      "line": 19,
+      "endLine": 30,
+      "text": "export interface ItemModel3dAssetRecord {\n  id: string;\n  kind: ItemModel3dKind;\n  definitionId: string;\n  ownerUserId: string;\n  worldProfileId: string | null;\n  mime: ItemModel3dMime;\n  byteSize: number;\n  storagePath: string;\n  origin: ItemModel3dOrigin;\n  createdAt: string;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemModel3dJobStatus",
+      "path": "src/domains/items/model3d-assets.ts",
+      "line": 32,
+      "endLine": 38,
+      "text": "export type ItemModel3dJobStatus =\n  | 'queued'\n  | 'waiting'\n  | 'generating'\n  | 'succeeded'\n  | 'failed'\n  | 'canceled';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ItemPack",
+      "path": "src/domains/items/pack.ts",
+      "line": 16,
+      "endLine": 27,
+      "text": "export interface ItemPack {\n  /** Stable pack id, e.g. `builtin:fantasy-basic`. */\n  id: string;\n  /** Integer pack version — bump when membership or metadata changes. */\n  version: number;\n  name: string;\n  description: string;\n  /** Setting filters/recommendations; not a usage ban. */\n  settingTags: readonly ItemSettingTag[];\n  /** Definition ids in this pack (order is declaration order). */\n  definitionIds: readonly string[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "StandardItemInput",
+      "path": "src/domains/items/packs/build-standard-item.ts",
+      "line": 30,
+      "endLine": 70,
+      "text": "export interface StandardItemInput {\n  id: string;\n  name: string;\n  description: string;\n  settingTags: readonly ItemSettingTag[];\n  techLevel: ItemTechLevel;\n  contexts?: readonly ItemContext[];\n  capabilities?: readonly ItemCapability[];\n  roles?: readonly ItemRole[];\n  kindKey?: ItemKindKey;\n  /** Connects setting equivalents (Fantasy ↔ Contemporary ↔ Sci-Fi). */\n  equivalenceGroupId?: string;\n  /** Base physical interaction profile. */\n  interactionKind?: ItemInteractionKind;\n  /** 13-slot wearable/carry category for Library filtering. */\n  wearableSlot?: ItemWearableSlot;\n  /** Optional Solavis color-zone dye preparation metadata. */\n  dyeProfile?: ItemDyeProfile;\n  /** Optional stable 3D asset key (e.g. `wearable:mira-petrol-coat`, `item:mira-dagger`). */\n  assetKey?: string;\n  /** When set, mechanical fields are copied from CORE_MECHANIC_SNAPSHOTS. */\n  basedOnDefinitionId?: string;\n  /** Required when basedOnDefinitionId is absent (narrative-only item). */\n  type?: InventoryItemType;\n  load?: ItemLoad;\n  cost?: ItemCost;\n  stackLimit?: number;\n  requirements?: ItemRequirements;\n  equipSlots?: EquipmentSlot[];\n  twoHanded?: boolean;\n  containerCapacity?: number;\n  damage?: string;\n  damageType?: string;\n  protection?: ItemDefinition['protection'];\n  traits?: string[];\n  /**\n   * Static SVG slug under `/assets/items/{iconKey}.svg`.\n   * Defaults to definition id with dots → hyphens (`builtin.fantasy.longsword` → `builtin-fantasy-longsword`).\n   */\n  iconKey?: string;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "CoreMechanicSnapshot",
+      "path": "src/domains/items/packs/core-snapshots.ts",
+      "line": 19,
+      "endLine": 28,
+      "text": "export interface CoreMechanicSnapshot extends ItemMechanics {\n  type: InventoryItemType;\n  load: ItemLoad;\n  cost: ItemCost;\n  stackLimit: number;\n  requirements?: ItemRequirements;\n  equipSlots?: EquipmentSlot[];\n  twoHanded?: boolean;\n  containerCapacity?: number;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemDefinitionPayloadVersion",
+      "path": "src/domains/items/payload.ts",
+      "line": 15,
+      "endLine": 15,
+      "text": "export type ItemDefinitionPayloadVersion = typeof ITEM_DEFINITION_PAYLOAD_VERSION;"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemKindKey",
+      "path": "src/domains/items/taxonomy.ts",
+      "line": 30,
+      "endLine": 30,
+      "text": "export type ItemKindKey = (typeof ITEM_KIND_KEYS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemSettingTag",
+      "path": "src/domains/items/taxonomy.ts",
+      "line": 34,
+      "endLine": 34,
+      "text": "export type ItemSettingTag = (typeof ITEM_SETTING_TAGS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemTechLevel",
+      "path": "src/domains/items/taxonomy.ts",
+      "line": 45,
+      "endLine": 45,
+      "text": "export type ItemTechLevel = (typeof ITEM_TECH_LEVELS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemContext",
+      "path": "src/domains/items/taxonomy.ts",
+      "line": 63,
+      "endLine": 63,
+      "text": "export type ItemContext = (typeof ITEM_CONTEXTS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemCapability",
+      "path": "src/domains/items/taxonomy.ts",
+      "line": 86,
+      "endLine": 86,
+      "text": "export type ItemCapability = (typeof ITEM_CAPABILITIES)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemRole",
+      "path": "src/domains/items/taxonomy.ts",
+      "line": 99,
+      "endLine": 99,
+      "text": "export type ItemRole = (typeof ITEM_ROLES)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemOrigin",
+      "path": "src/domains/items/taxonomy.ts",
+      "line": 109,
+      "endLine": 109,
+      "text": "export type ItemOrigin = (typeof ITEM_ORIGINS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemInteractionKind",
+      "path": "src/domains/items/taxonomy.ts",
+      "line": 123,
+      "endLine": 123,
+      "text": "export type ItemInteractionKind = (typeof ITEM_INTERACTION_KINDS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemWearableSlot",
+      "path": "src/domains/items/taxonomy.ts",
+      "line": 142,
+      "endLine": 142,
+      "text": "export type ItemWearableSlot = (typeof ITEM_WEARABLE_SLOTS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemDyeZone",
+      "path": "src/domains/items/taxonomy.ts",
+      "line": 147,
+      "endLine": 147,
+      "text": "export type ItemDyeZone = (typeof ITEM_DYE_ZONES)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemDefinitionMetadataValidation",
+      "path": "src/domains/items/validate.ts",
+      "line": 27,
+      "endLine": 29,
+      "text": "export type ItemDefinitionMetadataValidation =\n  | { ok: true }\n  | { ok: false; errors: string[] };"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ItemCatalogModuleConfig",
+      "path": "src/domains/items/world-catalog.ts",
+      "line": 19,
+      "endLine": 25,
+      "text": "export interface ItemCatalogModuleConfig {\n  enabledPackIds: string[];\n  includedDefinitionIds: string[];\n  excludedDefinitionIds: string[];\n  /** When false, personal definitions are omitted from new add-catalogs. Default true. */\n  allowPersonalItems: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ItemCatalogModuleDiagnosis",
+      "path": "src/domains/items/world-catalog.ts",
+      "line": 28,
+      "endLine": 37,
+      "text": "export interface ItemCatalogModuleDiagnosis {\n  /** Pack ids preserved in config but not found in the known pack catalog. */\n  unknownPackIds: readonly string[];\n  /** Include ids preserved but not resolvable via the provided lookup. */\n  unknownIncludedDefinitionIds: readonly string[];\n  /** Exclude ids preserved but not resolvable (still applied by id when resolving). */\n  unknownExcludedDefinitionIds: readonly string[];\n  /** Fields that were missing or wrong-typed and coerced to defaults. */\n  coercedFields: readonly string[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "NormalizeItemCatalogModuleResult",
+      "path": "src/domains/items/world-catalog.ts",
+      "line": 39,
+      "endLine": 42,
+      "text": "export interface NormalizeItemCatalogModuleResult {\n  config: ItemCatalogModuleConfig;\n  diagnosis: ItemCatalogModuleDiagnosis;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ResolveWorldItemCatalogInput",
+      "path": "src/domains/items/world-catalog.ts",
+      "line": 44,
+      "endLine": 59,
+      "text": "export interface ResolveWorldItemCatalogInput {\n  config: ItemCatalogModuleConfig;\n  /** Core archetypes — always present; excludes of these ids are ignored. */\n  coreDefinitions: readonly ItemDefinition[];\n  /**\n   * Resolves pack members and explicit includes (builtin-standard, world, …).\n   * Core ids may also resolve here; Core list is still unioned explicitly.\n   */\n  resolveDefinition: (definitionId: string) => ItemDefinition | undefined;\n  /** Pack catalog; defaults to ALL_ITEM_PACKS. Unknown pack ids are skipped with diagnosis. */\n  packs?: readonly ItemPack[];\n  /** World-scoped definitions for this world — always appended after excludes. */\n  worldDefinitions?: readonly ItemDefinition[];\n  /** Personal definitions — appended only when allowPersonalItems is true. */\n  personalDefinitions?: readonly ItemDefinition[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ItemCatalogResolveDiagnosis",
+      "path": "src/domains/items/world-catalog.ts",
+      "line": 61,
+      "endLine": 65,
+      "text": "export interface ItemCatalogResolveDiagnosis {\n  unknownPackIds: readonly string[];\n  unresolvedIncludedDefinitionIds: readonly string[];\n  ignoredCoreExcludeIds: readonly string[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ResolvedWorldItemCatalog",
+      "path": "src/domains/items/world-catalog.ts",
+      "line": 67,
+      "endLine": 70,
+      "text": "export interface ResolvedWorldItemCatalog {\n  definitions: readonly ItemDefinition[];\n  diagnosis: ItemCatalogResolveDiagnosis;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ComposeCharacterInventoryAddCatalogInput",
+      "path": "src/domains/items/world-catalog.ts",
+      "line": 299,
+      "endLine": 309,
+      "text": "export interface ComposeCharacterInventoryAddCatalogInput {\n  /** Adventure > Character > null — null means Core + Personal only (no packs). */\n  effectiveWorldProfileId: string | null;\n  /** World `item-catalog` module; defaults apply when module missing. Ignored if no world. */\n  config: ItemCatalogModuleConfig;\n  coreDefinitions: readonly ItemDefinition[];\n  resolveDefinition: (definitionId: string) => ItemDefinition | undefined;\n  packs?: readonly ItemPack[];\n  worldDefinitions?: readonly ItemDefinition[];\n  personalDefinitions?: readonly ItemDefinition[];\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
       "name": "AibertoCitation",
       "path": "src/domains/rulebook/citations.ts",
       "line": 9,
@@ -529,6 +2233,62 @@
     },
     {
       "kind": "TypeAliasDeclaration",
+      "name": "UnifiedKnowledgeSourceKind",
+      "path": "src/domains/rulebook/hybrid-search.ts",
+      "line": 24,
+      "endLine": 30,
+      "text": "export type UnifiedKnowledgeSourceKind =\n  | 'visual-guide'\n  | 'faq'\n  | 'rulebook-section'\n  | 'ability'\n  | 'species-trait'\n  | 'item';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "UnifiedSearchHit",
+      "path": "src/domains/rulebook/hybrid-search.ts",
+      "line": 32,
+      "endLine": 44,
+      "text": "export type UnifiedSearchHit = {\n  readonly id: string;\n  readonly sourceKind: UnifiedKnowledgeSourceKind;\n  readonly title: string;\n  readonly snippet: string;\n  readonly score: number;\n  readonly sectionId?: string;\n  readonly sectionNumber?: string | null;\n  readonly guideId?: string;\n  readonly faqId?: string;\n  readonly verdict?: VisualRuleFaqVerdict;\n  readonly meta?: Readonly<Record<string, string | number>>;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "UnifiedKnowledgeStats",
+      "path": "src/domains/rulebook/hybrid-search.ts",
+      "line": 46,
+      "endLine": 55,
+      "text": "export type UnifiedKnowledgeStats = {\n  readonly totalDocuments: number;\n  readonly visualGuides: number;\n  readonly faqs: number;\n  readonly rulebookSections: number;\n  readonly abilities: number;\n  readonly speciesTraits: number;\n  readonly speciesSubOptions: number;\n  readonly items: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "UnifiedSearchOptions",
+      "path": "src/domains/rulebook/hybrid-search.ts",
+      "line": 57,
+      "endLine": 61,
+      "text": "export type UnifiedSearchOptions = {\n  readonly limit?: number;\n  readonly locale?: 'de' | 'en';\n  readonly sources?: readonly UnifiedKnowledgeSourceKind[];\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "IndexedDoc",
+      "path": "src/domains/rulebook/hybrid-search.ts",
+      "line": 63,
+      "endLine": 85,
+      "text": "type IndexedDoc = {\n  readonly id: string;\n  readonly sourceKind: UnifiedKnowledgeSourceKind;\n  readonly titleDe: string;\n  readonly titleEn: string;\n  readonly snippetDe: string;\n  readonly snippetEn: string;\n  readonly titleNorm: string;\n  readonly keywordsNorm: string;\n  readonly bodyNorm: string;\n  readonly titleTokens: readonly string[];\n  readonly keywordTokens: readonly string[];\n  readonly allTokens: readonly string[];\n  readonly tokenFreq: ReadonlyMap<string, number>;\n  readonly trigrams: ReadonlySet<string>;\n  readonly length: number;\n  readonly sectionId?: string;\n  readonly sectionNumber?: string | null;\n  readonly guideId?: string;\n  readonly faqId?: string;\n  readonly verdict?: VisualRuleFaqVerdict;\n  readonly meta?: Readonly<Record<string, string | number>>;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "RawAbilityEntry",
+      "path": "src/domains/rulebook/hybrid-search.ts",
+      "line": 304,
+      "endLine": 320,
+      "text": "type RawAbilityEntry = {\n  id: string;\n  source: string;\n  sourceType?: string;\n  rank?: number;\n  rankName?: string;\n  minimumLevel?: number;\n  name: string;\n  actionType?: string;\n  range?: string;\n  duration?: string;\n  limit?: string;\n  checkDescription?: string;\n  effect: string;\n  failure?: string;\n  variants?: Record<string, { name?: string }>;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "CachedIndex",
+      "path": "src/domains/rulebook/hybrid-search.ts",
+      "line": 322,
+      "endLine": 327,
+      "text": "type CachedIndex = {\n  readonly docs: readonly IndexedDoc[];\n  readonly df: ReadonlyMap<string, number>;\n  readonly avgDocLen: number;\n  readonly stats: UnifiedKnowledgeStats;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
       "name": "RulebookHashFn",
       "path": "src/domains/rulebook/parse-source.ts",
       "line": 18,
@@ -542,6 +2302,86 @@
       "line": 20,
       "endLine": 25,
       "text": "type HeadingMatch = {\n  level: 2 | 3 | 4;\n  title: string;\n  number: string | null;\n  lineIndex: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "VisualRuleCategoryId",
+      "path": "src/domains/rulebook/visual-rule-guides.ts",
+      "line": 20,
+      "endLine": 20,
+      "text": "export type VisualRuleCategoryId = (typeof VISUAL_RULE_CATEGORIES)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "VisualRuleIconKey",
+      "path": "src/domains/rulebook/visual-rule-guides.ts",
+      "line": 22,
+      "endLine": 36,
+      "text": "export type VisualRuleIconKey =\n  | 'dice'\n  | 'scales'\n  | 'shield'\n  | 'sword'\n  | 'lightning'\n  | 'heart'\n  | 'flame'\n  | 'backpack'\n  | 'sparkle'\n  | 'compass'\n  | 'users'\n  | 'book'\n  | 'clock'\n  | 'warning';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "VisualRuleFaqVerdict",
+      "path": "src/domains/rulebook/visual-rule-guides.ts",
+      "line": 38,
+      "endLine": 38,
+      "text": "export type VisualRuleFaqVerdict = 'yes' | 'no' | 'depends';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "LocalizedText",
+      "path": "src/domains/rulebook/visual-rule-guides.ts",
+      "line": 40,
+      "endLine": 43,
+      "text": "export type LocalizedText = {\n  readonly de: string;\n  readonly en: string;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "VisualRuleStep",
+      "path": "src/domains/rulebook/visual-rule-guides.ts",
+      "line": 45,
+      "endLine": 48,
+      "text": "export type VisualRuleStep = {\n  readonly label: LocalizedText;\n  readonly detail: LocalizedText;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "VisualRuleFaq",
+      "path": "src/domains/rulebook/visual-rule-guides.ts",
+      "line": 50,
+      "endLine": 56,
+      "text": "export type VisualRuleFaq = {\n  readonly id: string;\n  readonly question: LocalizedText;\n  readonly verdict: VisualRuleFaqVerdict;\n  readonly answer: LocalizedText;\n  readonly citationId: string;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "VisualRuleLiveExampleTemplate",
+      "path": "src/domains/rulebook/visual-rule-guides.ts",
+      "line": 58,
+      "endLine": 64,
+      "text": "export type VisualRuleLiveExampleTemplate = {\n  readonly de: string;\n  readonly en: string;\n  readonly skillKey?: string;\n  readonly attributeKey?: 'ST' | 'GE' | 'AU' | 'VE' | 'WA' | 'CH';\n  readonly dc?: number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "VisualRuleGuide",
+      "path": "src/domains/rulebook/visual-rule-guides.ts",
+      "line": 66,
+      "endLine": 80,
+      "text": "export type VisualRuleGuide = {\n  readonly id: string;\n  readonly category: VisualRuleCategoryId;\n  readonly icon: VisualRuleIconKey;\n  readonly title: LocalizedText;\n  readonly plainSummary: LocalizedText;\n  readonly visualSchema: {\n    readonly formula?: LocalizedText;\n    readonly steps: readonly VisualRuleStep[];\n  };\n  readonly liveExampleTemplate: VisualRuleLiveExampleTemplate;\n  readonly ruleCitations: readonly string[];\n  readonly keywords: readonly string[];\n  readonly faqs: readonly VisualRuleFaq[];\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "VisualRuleCategoryMeta",
+      "path": "src/domains/rulebook/visual-rule-guides.ts",
+      "line": 82,
+      "endLine": 85,
+      "text": "export type VisualRuleCategoryMeta = {\n  readonly id: VisualRuleCategoryId;\n  readonly label: LocalizedText;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "VisualGuideLiveCharacterSnapshot",
+      "path": "src/domains/rulebook/visual-rule-guides.ts",
+      "line": 264,
+      "endLine": 273,
+      "text": "export type VisualGuideLiveCharacterSnapshot = {\n  readonly name: string;\n  readonly level: number;\n  readonly isExample?: boolean;\n  readonly attributes: Readonly<Record<'ST' | 'GE' | 'AU' | 'VE' | 'WA' | 'CH', number>>;\n  readonly skills?: Readonly<Record<string, { readonly rank: number; readonly attribute?: 'ST' | 'GE' | 'AU' | 'VE' | 'WA' | 'CH'; readonly specializationBonus?: number }>>;\n  readonly maxCarryWeight?: number;\n  readonly defense?: number;\n  readonly health?: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -665,6 +2505,214 @@
     },
     {
       "kind": "TypeAliasDeclaration",
+      "name": "CanonicalAttributeNumbers",
+      "path": "src/domains/rules/sagatree/derived-stats/core-formulas.ts",
+      "line": 11,
+      "endLine": 11,
+      "text": "export type CanonicalAttributeNumbers = Readonly<Record<SagaTreeAttributeKey, number>>;"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "CanonicalSkillRankNumbers",
+      "path": "src/domains/rules/sagatree/derived-stats/core-formulas.ts",
+      "line": 12,
+      "endLine": 12,
+      "text": "export type CanonicalSkillRankNumbers = Readonly<Record<SagaTreeSkillKey, number>>;"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeDerivedNumbersInput",
+      "path": "src/domains/rules/sagatree/derived-stats/core-formulas.ts",
+      "line": 14,
+      "endLine": 20,
+      "text": "export interface SagaTreeDerivedNumbersInput {\n  readonly attributes: CanonicalAttributeNumbers;\n  readonly finalSkillRanks: CanonicalSkillRankNumbers;\n  readonly experienceBonus: number;\n  readonly level?: number;\n  readonly overloaded: boolean;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeDerivedNumbers",
+      "path": "src/domains/rules/sagatree/derived-stats/core-formulas.ts",
+      "line": 22,
+      "endLine": 40,
+      "text": "export interface SagaTreeDerivedNumbers {\n  readonly carryCapacity: number;\n  readonly movement: number;\n  readonly health: number;\n  readonly defense: number;\n  readonly defenseSkill: number;\n  readonly defenseSkillKey: 'melee' | 'acrobatics';\n  readonly athleticsManeuver: number;\n  readonly acrobaticsManeuver: number;\n  readonly maneuverUsesAthletics: boolean;\n  readonly awarenessRank: number;\n  readonly initiativeExperienceBonus: number;\n  readonly initiativeBonus: number;\n  readonly bodyResistance: number;\n  readonly reflexResistance: number;\n  readonly mindResistance: number;\n  readonly maneuverResistance: number;\n  readonly recovery: number;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AbstractResourceLevel",
+      "path": "src/domains/rules/sagatree/items/resource-affordability.ts",
+      "line": 14,
+      "endLine": 14,
+      "text": "export type AbstractResourceLevel = (typeof ABSTRACT_RESOURCE_LEVELS)[number];"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "CharacterAbstractResources",
+      "path": "src/domains/rules/sagatree/items/resource-affordability.ts",
+      "line": 27,
+      "endLine": 30,
+      "text": "export interface CharacterAbstractResources {\n  current: AbstractResourceLevel;\n  base?: AbstractResourceLevel;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "AffordabilityKind",
+      "path": "src/domains/rules/sagatree/items/resource-affordability.ts",
+      "line": 32,
+      "endLine": 35,
+      "text": "export type AffordabilityKind =\n  | 'allow-free'\n  | 'require-purchase-choice'\n  | 'blocked-needs-gift-override';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "AffordabilityDecision",
+      "path": "src/domains/rules/sagatree/items/resource-affordability.ts",
+      "line": 37,
+      "endLine": 41,
+      "text": "export interface AffordabilityDecision {\n  kind: AffordabilityKind;\n  cost: ItemCost;\n  resources: AbstractResourceLevel;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "PurchaseMode",
+      "path": "src/domains/rules/sagatree/items/resource-affordability.ts",
+      "line": 43,
+      "endLine": 43,
+      "text": "export type PurchaseMode = 'purchase' | 'gift';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "MeleeAttackAttribute",
+      "path": "src/domains/rules/sagatree/items/resource-affordability.ts",
+      "line": 158,
+      "endLine": 158,
+      "text": "export type MeleeAttackAttribute = 'strength' | 'dexterity';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ToolSuitability",
+      "path": "src/domains/rules/sagatree/items/tool-rules.ts",
+      "line": 12,
+      "endLine": 17,
+      "text": "export type ToolSuitability =\n  | 'suitable'\n  | 'incomplete'\n  | 'improvised'\n  | 'indispensable-missing'\n  | 'high-quality';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ToolCheckOutcome",
+      "path": "src/domains/rules/sagatree/items/tool-rules.ts",
+      "line": 24,
+      "endLine": 24,
+      "text": "export type ToolCheckOutcome = 'normal' | 'disadvantage' | 'impossible' | 'explicit-advantage-only';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ToolCheckResolution",
+      "path": "src/domains/rules/sagatree/items/tool-rules.ts",
+      "line": 26,
+      "endLine": 30,
+      "text": "export interface ToolCheckResolution {\n  outcome: ToolCheckOutcome;\n  /** Always false: tools do not invent numeric bonuses. */\n  inventsNumericBonus: false;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemLoad",
+      "path": "src/domains/rules/sagatree/items/types.ts",
+      "line": 9,
+      "endLine": 9,
+      "text": "export type ItemLoad = 0 | 1 | 2 | 3;"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemCost",
+      "path": "src/domains/rules/sagatree/items/types.ts",
+      "line": 12,
+      "endLine": 12,
+      "text": "export type ItemCost = 0 | 1 | 2 | 3 | 4 | 5;"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "MinimumStrength",
+      "path": "src/domains/rules/sagatree/items/types.ts",
+      "line": 15,
+      "endLine": 15,
+      "text": "export type MinimumStrength = 1 | 2 | 4;"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemProtection",
+      "path": "src/domains/rules/sagatree/items/types.ts",
+      "line": 18,
+      "endLine": 18,
+      "text": "export type ItemProtection = 1 | 2 | 3;"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaTreeWeaponTraitName",
+      "path": "src/domains/rules/sagatree/items/types.ts",
+      "line": 37,
+      "endLine": 37,
+      "text": "export type SagaTreeWeaponTraitName = (typeof SAGA_TREE_WEAPON_TRAIT_NAMES)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaTreeCoreCatalogExtraTrait",
+      "path": "src/domains/rules/sagatree/items/types.ts",
+      "line": 48,
+      "endLine": 48,
+      "text": "export type SagaTreeCoreCatalogExtraTrait = (typeof SAGA_TREE_CORE_CATALOG_EXTRA_TRAITS)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ItemRuleParseResult",
+      "path": "src/domains/rules/sagatree/items/validators.ts",
+      "line": 24,
+      "endLine": 26,
+      "text": "export type ItemRuleParseResult<T> =\n  | { ok: true; value: T }\n  | { ok: false; error: string };"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ItemMechanicalRuleInput",
+      "path": "src/domains/rules/sagatree/items/validators.ts",
+      "line": 123,
+      "endLine": 129,
+      "text": "export interface ItemMechanicalRuleInput {\n  load: unknown;\n  cost: unknown;\n  protection?: unknown;\n  minimumStrength?: unknown;\n  traits?: unknown;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ValidatedItemMechanicalRules",
+      "path": "src/domains/rules/sagatree/items/validators.ts",
+      "line": 131,
+      "endLine": 137,
+      "text": "export interface ValidatedItemMechanicalRules {\n  load: ItemLoad;\n  cost: ItemCost;\n  protection?: ItemProtection;\n  minimumStrength?: MinimumStrength;\n  traits?: string[];\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ProbeGrade",
+      "path": "src/domains/rules/sagatree/probe/index.ts",
+      "line": 18,
+      "endLine": 18,
+      "text": "export type ProbeGrade = (typeof PROBE_GRADES)[keyof typeof PROBE_GRADES];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "ProbeMode",
+      "path": "src/domains/rules/sagatree/probe/index.ts",
+      "line": 20,
+      "endLine": 20,
+      "text": "export type ProbeMode = 'normal' | 'advantage' | 'disadvantage' | 'safety';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ProbeProfile",
+      "path": "src/domains/rules/sagatree/probe/index.ts",
+      "line": 22,
+      "endLine": 27,
+      "text": "export interface ProbeProfile {\n  attribute: number;\n  skill: number;\n  experienceBonus: number;\n  specialization?: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ProbeOutcome",
+      "path": "src/domains/rules/sagatree/probe/index.ts",
+      "line": 29,
+      "endLine": 36,
+      "text": "export interface ProbeOutcome {\n  natural: number | null;\n  naturals: readonly number[];\n  flatBonus: number;\n  total: number;\n  grade: ProbeGrade;\n  mode: ProbeMode;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
       "name": "SagaTreeSkillAdvanceLevel",
       "path": "src/domains/rules/sagatree/skill-progression/index.ts",
       "line": 23,
@@ -742,6 +2790,30 @@
       "line": 310,
       "endLine": 317,
       "text": "interface SagaTreeSkillDevelopmentEntry {\n  level: number;\n  kind: SagaTreeSkillAdvanceKind | 'specialization';\n  skill: SagaTreeSkillKey;\n  name?: string;\n  advance?: SagaTreeSkillAdvanceDto;\n  specialization?: SagaTreeSpecializationRecordDto;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaTreeSpeciesTraitOptionKey",
+      "path": "src/domains/rules/sagatree/species-trait-options/index.ts",
+      "line": 3,
+      "endLine": 32,
+      "text": "export type SagaTreeSpeciesTraitOptionKey =\n  | 'sense-sight'\n  | 'sense-hearing'\n  | 'sense-smell-chemical'\n  | 'sense-touch'\n  | 'poison-toxins'\n  | 'disease-infection'\n  | 'radiation'\n  | 'heat-burning'\n  | 'cold-frostbite'\n  | 'electricity'\n  | 'acid-corrosives'\n  | 'sound-shockwaves'\n  | 'pressure-changes'\n  | 'supernatural-changes'\n  | 'heat-dryness'\n  | 'cold-snow'\n  | 'tropics-humidity'\n  | 'high-altitude-thin-air'\n  | 'underground-caves'\n  | 'swamp-wetlands'\n  | 'darkvision'\n  | 'thermal-vision'\n  | 'long-range-vision'\n  | 'vacuum-anoxia'\n  | 'extreme-cold'\n  | 'extreme-heat'\n  | 'extreme-pressure-deep-sea'\n  | 'toxic-atmosphere'\n  | 'high-radiation';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeSpeciesTraitOption",
+      "path": "src/domains/rules/sagatree/species-trait-options/index.ts",
+      "line": 34,
+      "endLine": 38,
+      "text": "export interface SagaTreeSpeciesTraitOption {\n  value: SagaTreeSpeciesTraitOptionKey;\n  label: string;\n  description: string;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SagaTreeSpeciesTraitOptionCatalog",
+      "path": "src/domains/rules/sagatree/species-trait-options/index.ts",
+      "line": 40,
+      "endLine": 45,
+      "text": "export interface SagaTreeSpeciesTraitOptionCatalog {\n  label: string;\n  placeholder: string;\n  helpIntro: string;\n  options: readonly SagaTreeSpeciesTraitOption[];\n}"
     },
     {
       "kind": "TypeAliasDeclaration",

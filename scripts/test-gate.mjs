@@ -4070,6 +4070,14 @@ function checkAibertoT1TiersNovice() {
   });
 }
 
+function checkAibertoNovice20() {
+  console.log('Aiberto Novice 2.0 (#1566): 28 visual guides x 5 FAQs, 5-source hybrid search & live context...');
+  execFileSync(process.execPath, ['scripts/aiberto-novice-2-0.self-test.mjs'], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+}
+
 function checkAibertoUxColorpickerHatch() {
   console.log('Aiberto PR 1: compact tier header, In-DOM colorpicker & 3-step hatch wizard...');
   execFileSync(process.execPath, ['scripts/aiberto-ux-colorpicker-hatch.self-test.mjs'], {
@@ -4862,6 +4870,7 @@ checkI18n01CoreFoundation();
 checkI18n02ParityDrift();
 checkI18nParityAndAudit();
 checkAibertoT1TiersNovice();
+checkAibertoNovice20();
 checkAibertoUxColorpickerHatch();
 checkAibertoNovicePhrases();
 checkAibertoT2ScholarWebgpu();

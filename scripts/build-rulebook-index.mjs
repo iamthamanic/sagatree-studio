@@ -61,6 +61,7 @@ execFileSync(
     '--platform=node',
     '--format=esm',
     '--loader:.json=json',
+    '--minify-whitespace',
     `--outfile=${hostRuntimePath}`,
   ],
   { stdio: 'inherit' },

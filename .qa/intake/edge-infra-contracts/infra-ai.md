@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-ai.json](source-contracts/infra-ai.json) (SHA-256 `8e06a7baead5ad7f34b3defc4eb62bfafb38670d90cfa90728fc0564c3a869d2`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-ai.json](source-contracts/infra-ai.json) (SHA-256 `f116a3dbb296e405e81153971d5e7f9c0596b485494389ced2b455f66ecc7541`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -2740,25 +2740,83 @@ All backend operations are included in the public declarations above.
 
 | Path | SHA-256 |
 |---|---|
-| `src/domains/ai-providers/aiberto-novice-engine.ts` | `46c556cd9970962927180f0b229cf28bc6f09c3b809c035263a77f48d3b4d2c0` |
+| `src/domains/ai-providers/aiberto-novice-engine.ts` | `0b1506541ea9d1b773333e50d7078cec148c281f9218a796e755b1e3c11bc1de` |
+| `src/domains/ai-providers/aiberto-novice-synthesizer.ts` | `b3c957f62a65ac956792388630e875ee91de1081583f5ef4a744058680129fa3` |
+| `src/domains/ai-providers/aiberto-novice-widgets.ts` | `51f791d302231926bf2800067ccdce93e686902778b60bfe72280bc65ededeb1` |
 | `src/domains/ai-providers/aiberto-tier-contract.ts` | `7869ef5fc127fb7a410306cf71f983fb7203e864bc9c02e3d868311656fc0e17` |
-| `src/domains/ai-providers/aiberto-tiers.ts` | `252ad745595c31a464e413440a83ce663a0a214788e19ec4d16a6d7aab54059a` |
-| `src/domains/ai-providers/aiberto-widget-contract.ts` | `ac90af38437b8bca200e4e58fc9b56592492d94a92d00f3f61c7d0c2e6b70d5e` |
+| `src/domains/ai-providers/aiberto-tiers.ts` | `9a99c81b6718fa3f99d72da0f08c1ef4f818b38f7bbcec857c6132611cb087ff` |
+| `src/domains/ai-providers/aiberto-widget-contract.ts` | `89654150c280403fa2779a468c7d7dc71ce9a2fb259781701982813536f394d3` |
 | `src/domains/ai-providers/contracts.ts` | `f9d6a6608a86fef2f5a86886940d71b81c98adc40d50e4f40503bb683aba5d18` |
 | `src/domains/ai-providers/index.ts` | `0043c79dcda95f613c3cedaa59fe1c95394b427a26c912d5137665f70dc598e2` |
 | `src/domains/ai-providers/llm-providers.ts` | `c138bf25d6200d718a9a10790c8c8378aeec67ff21a8ab5272bdad373afc2a2e` |
 | `src/domains/ai-providers/novice-phrase-bank.ts` | `65fa50125efe906c05a184af1ac96df2bfad9155fda31a136284304f17f5c982` |
 | `src/domains/ai-providers/ollama-settings.ts` | `f3cbc6de1a3822b21cf3edf08f6debb19ea27299b46f54dbd1bfac0eaf83150c` |
+| `src/domains/character/avatar/base-body-contract.ts` | `d2715d053f03ebe68a72cc2c96ce3911af07d11ee82d09f58d9eaeb8c4234333` |
+| `src/domains/character/avatar/creator-style-catalog.ts` | `4bb6a399f518a7b4c8e9debe954f18428ac612a3ccebf71987aab729c0c07a37` |
+| `src/domains/character/avatar/creator-style-contract.ts` | `24747032a4fbf250ed426b1fcd8b6ee0580d535c4249678d11a0500569324076` |
+| `src/domains/character/avatar/equipment-visual-contract.ts` | `fe87ab08eee117b3dbaa88cc03cd8fa4221b6b5e809a519c5da88223e411bcce` |
+| `src/domains/character/avatar/face-anchor-contract.ts` | `e302f0b6ab5827217a8bd30aa0a77fa8b0147c429b32a48b15c312f4cd778b5a` |
+| `src/domains/character/avatar/fit-range-contract.ts` | `a81ded1d49b3b35da6e0efe4f68bf3c4bbc822d382612da141741734fb622775` |
+| `src/domains/character/avatar/inventory-avatar-bridge.ts` | `5539751173395591eac645ff6db40abb4329bb759886519d818d86dd644f4f84` |
+| `src/domains/character/avatar/modular-wardrobe-contract.ts` | `3001181117357ac5f2a21c05a5c4604c4dddbb9873091c8ba2e94f085e432021` |
+| `src/domains/character/avatar/morph-contract.ts` | `5b630c4d4cd2017b12102827785bcec22a909957d448c613008dffc1a6e0668b` |
+| `src/domains/character/avatar/morph-sculptor-catalog.ts` | `d2b14ffaff9c449d8347dd32fd2a758e633d885f74926e383c5d5cead2491749` |
+| `src/domains/character/avatar/piercing-contract.ts` | `620a108c2b0ecbf63ba885d593690065bf00e2e1ec72cb18830f6b39653ee455` |
+| `src/domains/character/avatar/rig-contract.ts` | `8fdf89af0d124517928f96b037d865833c2636911cc67590fa684a5a3104bcbb` |
+| `src/domains/character/domain/character.entity.ts` | `2c6031358c3628cb43a7d2b1c26937a2b09751e5f1b88942c545a14459a8e0e4` |
+| `src/domains/character/inventory-v2/catalog.ts` | `60d8dcc83bf535993ce4e7a515db45dc1326e238a6d7405eb02f937b994a4ed9` |
+| `src/domains/character/inventory-v2/core-catalog.ts` | `9af9481e0768ba85b95aad21926f1ac132e461fcf43b0a00dea9fe1ef300452b` |
+| `src/domains/character/inventory-v2/hero-modular-catalog.ts` | `5090f310d58536d13db0bd9040283fc28baae5fb91180f3837af3d58b3043975` |
+| `src/domains/character/inventory-v2/index.ts` | `19057539453468dd0a36440cadb39cfcd4b3879f817da4a2da747bf5069a0764` |
+| `src/domains/character/inventory-v2/migrate-legacy.ts` | `f0a0058affc819a4a5ce6cead392567b872584a86de661ad0c2b2bf4974f41b6` |
+| `src/domains/character/inventory-v2/operations.ts` | `a2e704b8a6c9d0f734d0c2f8db4fd5fcd7f419ddf2468ad7ac210d5c4d5c62d9` |
+| `src/domains/character/inventory-v2/primitives.ts` | `7b86d9aadbc7c89dca6633dce3ad034d6981193b0000de644a1b99942af52143` |
+| `src/domains/character/inventory-v2/state.ts` | `ae78277b9feed71056ce0b42132456fd42665ad3998fd347b09f0f444fb2026d` |
+| `src/domains/character/inventory-v2/types.ts` | `24e3be0b0c5937966984f8585686c09dc93767e7c00fc4af24f0b0377b972cd5` |
+| `src/domains/character/inventory-v2/validation.ts` | `5bbaf60a343688c5fe13c5a3a152c1cb818cb748f29aeb25014498c1ca8ead02` |
+| `src/domains/items/assets.ts` | `531258cd09a5e29affafb2d52d7154400cd17a19a7e4a0e1f05dffa26461ae24` |
+| `src/domains/items/definition.ts` | `d32629e228c9fc2644fed22dead05cbfa3f3137b7c01175fb80ca43b29dc9c17` |
+| `src/domains/items/fork.ts` | `6440d39ce6dd7b350936e7683b31094b5699c16d8375c8b53758053394660e38` |
+| `src/domains/items/icon-assets.ts` | `afa9813b79e9cbd36e56c0ab1b378a07e055f531cac8091ccdb93f45230c0079` |
+| `src/domains/items/index.ts` | `554c17a0e8e0674e038f7653823490e6fd10295c75ce27e371b6606991dc23d1` |
+| `src/domains/items/library-query.ts` | `57f4db7917e453ce007afac8b34a32d821f254d0673e33f01f9ff10b71642580` |
+| `src/domains/items/model3d-assets.ts` | `389043b61b7b9cea94ccc7e2c14a871b6e755d3bf428a205b3a3a278fe5fef2c` |
+| `src/domains/items/normalize.ts` | `fb2f502996447402758c8258e29d042eaacd8f65e9f2603482c0210ebc1d8d04` |
+| `src/domains/items/pack.ts` | `3214e2a3cbe1db088fb0eaca3d52503911f3c3601c6b01ed08bb75ef2707d975` |
+| `src/domains/items/packs/build-standard-item.ts` | `2a1e5d1be8c243ca648cc0d93a182cddaac5fb95f1b69bfcd16defeca9e19127` |
+| `src/domains/items/packs/contemporary-basic.ts` | `784cedfa4648b1e8392efdb96b5323c0b56f27439ca6b987e97e2704cfbefffe` |
+| `src/domains/items/packs/context-packs.ts` | `768e1cf834ea03ecb0b6b3e2335da8e4356682da34bf045df5ba18a1dd9df6fb` |
+| `src/domains/items/packs/core-snapshots.ts` | `2d57884388dd3e79b8e181173f37ca8e29c1489b87129d6d582af3c2b4af42f4` |
+| `src/domains/items/packs/fantasy-basic.ts` | `afc389722e734df2bfe7d756387eb221a2d7137c4d9acea0244c291c436e43d5` |
+| `src/domains/items/packs/index.ts` | `6c3277a688e4efe73ab6c1c3cd18b6707d8e07824d41fc5d30e24cbd581eae29` |
+| `src/domains/items/packs/scifi-basic.ts` | `c23c12957c30563e47f98e972d8e3225cc74ddc1e8f714af1001be8c01586be3` |
+| `src/domains/items/packs/terra-cona-starter.ts` | `ddc0265da09b611eb87d0c9b661e410cd1c29e357472e9f9a3be057060a4c4d6` |
+| `src/domains/items/payload.ts` | `cca377861fecbee054a248d6df16baa630a1cedc496fac0fd34b0dc58e575efc` |
+| `src/domains/items/taxonomy.ts` | `bcb214621ad07ec084ad6eae6a3f204a0388a4514d013d31a7ad77e2fd02510b` |
+| `src/domains/items/validate.ts` | `9f0ec890c76e5d0207463ded01fe9d007370b374eaed35155003093f30eb6928` |
+| `src/domains/items/world-catalog.ts` | `fc39966cc6290f6c59bfdef799cd9e972e7799978299b8fe83a6a8b4b1162941` |
 | `src/domains/rulebook/citations.ts` | `1527247c464557fbdeb77deeb2e98d19c5f8e9c71f36030d482f3c57dcb48841` |
 | `src/domains/rulebook/contracts.ts` | `01f5fd7d2e257ed43786a3891205f70604f61474ffe1516afadd001495d60609` |
 | `src/domains/rulebook/eb-pilot.ts` | `27f57b5cebfd4e220ba0d87afd32d377e559a0e2a147a63bd0855256a90527f1` |
-| `src/domains/rulebook/index.ts` | `fcd0724a65b05a2e46f9ed82139635fcea1fdd4e1179910c984d80e1d798b61b` |
+| `src/domains/rulebook/excerpt-sanitizer.ts` | `ae4b19b282c44c13ecbeef4e53b2680b36b7ed6982ce055af7b56e3f4ae8a086` |
+| `src/domains/rulebook/hybrid-search.ts` | `356ff10421d0fb793cacdee7056a286f0d982c435885a704a80b0ff0e8f9a7bb` |
+| `src/domains/rulebook/index.ts` | `137f516414a2fa7202492e3bddf23949cea2ce35be245de612dd7af35cd086bc` |
+| `src/domains/rulebook/knowledge.ts` | `f35c47c03a0e3f79f21d8e7ccee8eb97d7573398969b92c215ce0cf45207e544` |
 | `src/domains/rulebook/load-index.ts` | `857ac86699912a626be0b7d4be935c4bbae8a634107064d30126ada2e027cbe2` |
 | `src/domains/rulebook/parse-source.ts` | `d625d6912ad85acfaa06d2d2b339cea12c96f2f290620b277fb03e3a06923cd3` |
-| `src/domains/rulebook/search.ts` | `6925baf93b426bf327bff8b8acfb8fb7624864a2938989b975bac4029c904ba5` |
+| `src/domains/rulebook/search.ts` | `094c7c4219f24a1aeffcd1a07c35be50897d85c725cbb4e717ef335b54c25d9f` |
+| `src/domains/rulebook/visual-rule-guides.ts` | `bfd5facfda780e00ed1ab596612c0ca8df912cbbc493f73b35f0c2c947259a44` |
 | `src/domains/rules/sagatree/character-creation/index.ts` | `9e032fe110c4665ec6744e0750d07c57a5d6b083fb292b2bd6441e21db7cdb07` |
+| `src/domains/rules/sagatree/derived-stats/core-formulas.ts` | `4339a43e497ab5d91fc696bbdc12c40c7081de885245253184e31015e719ed45` |
 | `src/domains/rules/sagatree/items/carry-capacity.ts` | `1ea1910d07cbfcbbe5373a78a9256e79a746273f16a3c2e2e82693f1a17037df` |
+| `src/domains/rules/sagatree/items/index.ts` | `ab296a0e5462aecb9c94a1e5b530a1afac2b1556d793c09eab631cad6bd62822` |
+| `src/domains/rules/sagatree/items/resource-affordability.ts` | `ed42c8faa66a711bd8c7be240df38530bb2d02fff435d1f3aa200538f9388a09` |
+| `src/domains/rules/sagatree/items/tool-rules.ts` | `3026c3797388370309b0ea33d1366969abc05b803654cf99c68c4eff42832f18` |
+| `src/domains/rules/sagatree/items/types.ts` | `af76e6a5ebcec4a5e8acc3d3fd6461abfe083065c025080ef0b2ca851fdc6ff2` |
+| `src/domains/rules/sagatree/items/validators.ts` | `257732bceab776a0afc34f01340eb7e47a94b5c9d984ebf3fff8e0bb7c8ff543` |
+| `src/domains/rules/sagatree/probe/index.ts` | `0c1fc59f061b23cb9712a1a37b618470c935c2973e1bad5706704102d537bab4` |
 | `src/domains/rules/sagatree/skill-progression/index.ts` | `7b4f5f109d49785497b4639a154b6e3856d58e52421befa7fa0ba0a278967cb7` |
+| `src/domains/rules/sagatree/species-trait-options/index.ts` | `b21687494d66c5e5b3e1b791eadf3aa1ecabb9094695768a7961bba8b36730c4` |
 | `src/infrastructure/ai/ai-provider-credentials-service.ts` | `49d6db899a06bae33be29f9899024be8a56c61b2fa7ec1087203c2fe5c294dbf` |
 | `src/infrastructure/ai/aiberto-ask-service.ts` | `93d0fdc212623ca5b1f76b544351c4b63a7060ae49c496b152ebb2d28d02ae70` |
 | `src/infrastructure/ai/aiberto-hardware-probe.ts` | `19a8a2174b4632f184854aad69ada795dad576a9de801371e6fdde6f458d851e` |

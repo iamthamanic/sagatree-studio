@@ -28,7 +28,7 @@ import type {
 } from '../../../domains/character';
 import { AppliedVorlageBadge, type AppliedVorlage } from '../shared/AppliedVorlageBadge';
 import { IncompleteTabHint } from '../shared/IncompleteTabHint';
-import { CharacterAssistantButton } from '../assistant/CharacterAssistantButton';
+import { usePublishAibertoLiveCharacter } from './usePublishAibertoLiveCharacter';
 import {
   CharacterArchetypePanel,
   CharacterBackgroundComposer,
@@ -345,6 +345,7 @@ export function CharacterEditor() {
     });
 
   const validationProblems = collectValidationProblems();
+  usePublishAibertoLiveCharacter({ id: savedCharacterId ?? 'draft', name: characterName.trim() || t('editors.character.fallbackName'), level: characterLevel, race: characterRace, speciesDisplayName, archetype: archetype?.label, essence: essence?.label, attributes, finalSkillRanks, specializations, inventoryV2, itemCatalogLookup, inventoryLoad, carryCapacity, abilityIds: abilities.map((a) => a.id), validationIssues: validationProblems.map((p) => p.message), unspentAttributePoints: Math.max(0, SAGA_TREE_START_ATTRIBUTE_BONUS_BUDGET - attributePointsUsed), unspentSkillPoints: Math.max(0, SAGA_TREE_START_FREE_SKILL_POINTS - freeSkillPointsUsed), unspentSpeciesTraitPoints: Math.max(0, SAGA_TREE_SPECIES_TRAIT_BUDGET - speciesTraitCost) });
   const sheetIsComplete = validationProblems.length === 0
     && Boolean(characterArchetype) && Boolean(essenceProfile) && Boolean(archetypeTrainingSkill)
     && isSagaTreeSkillKey(specializationSkill) && Boolean(genderReading) && speciesTraitsComplete;
@@ -703,7 +704,6 @@ export function CharacterEditor() {
               <SelectContent>{characterRulesetOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
             </Select>
             {!sheetIsComplete ? <Badge variant="destructive" data-character-sheet-status="incomplete">{t('editors.character.incomplete')}</Badge> : null}
-            <CharacterAssistantButton />
             <Button variant="outline" onClick={() => trackActivity('Character Editor: Vorschau fokussiert')}><Eye className="mr-2 h-4 w-4" />{t('editors.character.preview')}</Button>
             <Button onClick={handleSaveCharacter} disabled={saving || uploading} data-avatar-save-export={saving ? 'saving' : 'idle'}><FloppyDisk className="mr-2 h-4 w-4" />{saving ? t('editors.character.saving') : t('editors.character.save')}</Button>
           </div>
