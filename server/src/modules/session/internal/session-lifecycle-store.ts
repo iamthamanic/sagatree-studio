@@ -191,6 +191,15 @@ export class SessionLifecycleStore {
       );
     this.#db
       .prepare(
+        `INSERT INTO session_members (session_id, actor_user_id, can_write)
+         SELECT ?, user_id, 1
+         FROM project_members
+         WHERE project_id = ? AND active = 1 AND role IN ('gm', 'co_gm')
+         ON CONFLICT(session_id, actor_user_id) DO UPDATE SET can_write = 1`,
+      )
+      .run(sessionId, projectId);
+    this.#db
+      .prepare(
         `INSERT OR IGNORE INTO session_members (session_id, actor_user_id, can_write)
          VALUES (?, ?, 1)`,
       )

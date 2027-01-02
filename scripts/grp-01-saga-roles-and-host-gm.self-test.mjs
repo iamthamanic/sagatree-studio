@@ -373,6 +373,79 @@ try {
     .get(sessAId, 'prod-watcher');
   assert(prodSm?.can_write === 0, 'spectator session_members.can_write=0');
 
+  // Codex round-3 regression: saga spectator resolving invite for unjoined second session gets already_member=false
+  const sessA2 = session.lifecycle.createProjectSession(GM_A, projA, 'Ep 2');
+  assert(sessA2.ok, `GM_A creates sessA2: ${sessA2.ok ? '' : sessA2.error}`);
+  const sessA2Id = sessA2.value.sessionId;
+  // Existing co_gm automatically receives session_members(can_write=1) on newly created session
+  const cogmNewSessSm = db
+    .prepare('SELECT can_write FROM session_members WHERE session_id = ? AND actor_user_id = ?')
+    .get(sessA2Id, CO_GM_A.actorId);
+  assert(cogmNewSessSm?.can_write === 1, 'co_gm seeded with can_write=1 on new session');
+  const specInv2 = session.access.createSessionInvite(GM_A, sessA2Id, { role: 'spectator' });
+  assert(specInv2.ok, 'GM_A creates spectator invite for sessA2');
+  const beforeJoin2 = session.access.resolveSessionInvite(
+    { kind: 'solo-local', actorId: 'prod-watcher' },
+    specInv2.value.token,
+  );
+  assert(
+    beforeJoin2.ok && beforeJoin2.already_member === false,
+    'saga spectator not yet in sessA2 gets already_member=false',
+  );
+  assert(
+    session.access.joinSessionByCode({ kind: 'solo-local', actorId: 'prod-watcher' }, '', null, {
+      inviteToken: specInv2.value.token,
+    }).ok,
+    'prod-watcher joins sessA2 as spectator',
+  );
+  const afterJoin2 = session.access.resolveSessionInvite(
+    { kind: 'solo-local', actorId: 'prod-watcher' },
+    specInv2.value.token,
+  );
+  assert(
+    afterJoin2.ok && afterJoin2.already_member === true,
+    'saga spectator in sessA2 gets already_member=true after redemption',
+  );
+
+  // Codex round-3 regression: spectator leave revokes session_members reader access even without session_players row
+  const specLeave = session.access.leavePlaySession(
+    { kind: 'solo-local', actorId: 'prod-watcher' },
+    sessAId,
+  );
+  assert(specLeave.ok && specLeave.value.left === true, 'spectator leave reports left=true');
+  const afterLeaveSm = db
+    .prepare('SELECT 1 AS ok FROM session_members WHERE session_id = ? AND actor_user_id = ?')
+    .get(sessAId, 'prod-watcher');
+  assert(!afterLeaveSm, 'spectator leave removes session_members reader row');
+
+  // Codex round-3 regression: promoting member without session_members row creates writer row on existing sessions
+  const promoteWriter = project.assignMemberRole({
+    projectId: projA,
+    actorIds: [HOST.actorId],
+    isHostOwner: true,
+    targetUserId: PLAYER_A.actorId,
+    nextRole: 'co_gm',
+  });
+  assert(promoteWriter.ok, 'promote PLAYER_A to co_gm');
+  const promotedSm = db
+    .prepare('SELECT can_write FROM session_members WHERE session_id = ? AND actor_user_id = ?')
+    .get(sessA2Id, PLAYER_A.actorId);
+  assert(promotedSm?.can_write === 1, 'promoted co_gm gets missing session_members(can_write=1) row');
+  const revertPlayer = project.assignMemberRole({
+    projectId: projA,
+    actorIds: [HOST.actorId],
+    isHostOwner: true,
+    targetUserId: PLAYER_A.actorId,
+    nextRole: 'player',
+  });
+  assert(revertPlayer.ok, 'revert PLAYER_A back to player for handover test');
+  db.prepare('DELETE FROM session_members WHERE session_id = ? AND actor_user_id = ?').run(sessA2Id, PLAYER_A.actorId);
+  db.prepare('DELETE FROM session_invites WHERE session_id = ?').run(sessA2Id);
+  db.prepare('DELETE FROM session_events WHERE session_id = ?').run(sessA2Id);
+  db.prepare('DELETE FROM session_members WHERE session_id = ?').run(sessA2Id);
+  db.prepare('DELETE FROM session_runtime WHERE session_id = ?').run(sessA2Id);
+  db.prepare('DELETE FROM play_sessions WHERE session_id = ?').run(sessA2Id);
+
   // Authoritative selfRole/isProjectGm on getPlaySession & listAccessiblePlaySessions
   const cogmSessDetail = session.lifecycle.getPlaySession(CO_GM_A, sessAId);
   assert(

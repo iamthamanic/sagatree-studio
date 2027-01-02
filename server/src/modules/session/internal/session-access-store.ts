@@ -477,44 +477,29 @@ export class SessionAccessStore {
           }
         }
 
-        // Reader membership; presence is authorized separately in SessionRuntimeStore.
-        this.#db
-          .prepare(
-            `INSERT OR IGNORE INTO session_members (session_id, actor_user_id, can_write)
-             VALUES (?, ?, 0)`,
-          )
-          .run(current.sessionId, actorIds[0]);
+        // Upsert runtime membership; GM/Co-GM retain or gain writer access.
+        const isGmActor = this.#isGm(current.projectId, actorIds);
+        this.#db.prepare(
+          `INSERT INTO session_members (session_id, actor_user_id, can_write) VALUES (?, ?, ?)
+           ON CONFLICT(session_id, actor_user_id) DO UPDATE SET can_write = MAX(can_write, excluded.can_write)`,
+        ).run(current.sessionId, actorIds[0], isGmActor ? 1 : 0);
 
         const revision = this.#runtimeRevision(current.sessionId) + 1;
         const snapshot = this.#bumpRevision(current.sessionId, revision, now, current.status);
         const payload = { characterId: boundCharacter };
         const { eventSequence, idempotencyKey } = this.#appendEvent(
-          current.sessionId,
-          actorIds[0],
-          'join',
-          payload,
-          revision,
+          current.sessionId, actorIds[0], 'join', payload, revision,
         );
 
         const row = this.#readSession(current.sessionId);
         if (!row) return { ok: false, error: 'P0001' };
         pendingCommit = {
-          sessionId: current.sessionId,
-          revision,
-          kind: 'join',
-          actorUserId: actorIds[0],
-          payload,
-          snapshot,
-          eventSequence,
-          idempotencyKey,
+          sessionId: current.sessionId, revision, kind: 'join', actorUserId: actorIds[0],
+          payload, snapshot, eventSequence, idempotencyKey,
         };
         return {
           ok: true,
-          value: {
-            ...row,
-            selfRole: this.#project.getMemberRole(current.projectId, actorIds),
-            isProjectGm: this.#isGm(current.projectId, actorIds),
-          },
+          value: { ...row, selfRole: this.#project.getMemberRole(current.projectId, actorIds), isProjectGm: isGmActor },
         };
       });
       if (result.ok && pendingCommit) {
@@ -562,18 +547,16 @@ export class SessionAccessStore {
         const del = this.#db
           .prepare(`DELETE FROM session_players WHERE session_id = ? AND user_id IN (${placeholders})`)
           .run(sessionId, ...ids);
+        // Revoke runtime membership even without a player seat (spectators), leaving foreign calls as no-ops.
+        const delRuntime = this.#db
+          .prepare(`DELETE FROM session_members WHERE session_id = ? AND actor_user_id IN (${placeholders})`)
+          .run(sessionId, ...ids);
         if (del.changes === 0) {
           return {
             ok: true,
-            value: { left: false, runtimeRevision: current.runtimeRevision },
+            value: { left: delRuntime.changes > 0, runtimeRevision: current.runtimeRevision },
           };
         }
-        // Revoke runtime membership for all linked actor ids so leftover can_write cannot persist after leave.
-        this.#db
-          .prepare(
-            `DELETE FROM session_members WHERE session_id = ? AND actor_user_id IN (${placeholders})`,
-          )
-          .run(sessionId, ...ids);
 
         const now = nowIso();
         this.#ensureRuntime(sessionId, current.projectId, now);
@@ -764,30 +747,24 @@ export class SessionAccessStore {
               )
               .get(session.sessionId, ...ids) as { characterId: string | null } | undefined)
           : undefined;
+        const hasRuntimeSeat = ids.length > 0 && Boolean(
+          this.#db.prepare(
+            `SELECT 1 FROM session_members WHERE session_id = ? AND actor_user_id IN (${placeholders}) LIMIT 1`,
+          ).get(session.sessionId, ...ids),
+        );
         const selfMemberRole = this.#project.getMemberRole(session.projectId, actorIds);
-        const alreadyMember = Boolean(roster) || selfMemberRole === 'spectator';
+        const alreadyMember = Boolean(roster) || (hasRuntimeSeat && selfMemberRole === 'spectator');
         const isGm = this.#isGm(session.projectId, actorIds);
         let characterPublicId: string | null = null;
         if (roster?.characterId) {
-          const ch = this.#db
-            .prepare(`SELECT public_id AS publicId FROM characters WHERE id = ?`)
-            .get(roster.characterId) as { publicId: string | null } | undefined;
-          const raw = (ch?.publicId ?? '').trim().toUpperCase();
-          characterPublicId = raw || null;
+          const ch = this.#db.prepare(`SELECT public_id AS publicId FROM characters WHERE id = ?`).get(roster.characterId) as { publicId: string | null } | undefined;
+          characterPublicId = (ch?.publicId ?? '').trim().toUpperCase() || null;
         }
-
         return {
-          ok: true,
-          saga_public_id: sagaPublicId,
-          session_public_id: session.publicId.toUpperCase(),
-          project_id: session.projectId,
-          session_id: session.sessionId,
-          session_status: session.status,
-          ruleset_key: session.rulesetKey,
-          ruleset_display_name: session.rulesetDisplayName,
-          invited_role: invitedRole,
-          already_member: alreadyMember,
-          is_project_gm: isGm,
+          ok: true, saga_public_id: sagaPublicId, session_public_id: session.publicId.toUpperCase(),
+          project_id: session.projectId, session_id: session.sessionId, session_status: session.status,
+          ruleset_key: session.rulesetKey, ruleset_display_name: session.rulesetDisplayName,
+          invited_role: invitedRole, already_member: alreadyMember, is_project_gm: isGm,
           character_public_id: characterPublicId,
         };
       });

@@ -19,7 +19,7 @@ export {
 
 /**
  * Synchronize live-session writer flag atomically with per-saga role changes (GRP-01 / #1606).
- * Updates existing session_members rows inside the caller's SQLite transaction.
+ * Upserts session_members rows on promotion so newly promoted GM/Co-GM actors can access existing sessions.
  */
 export function syncProjectMemberSessionWriteAccess(
   db: HostDatabase,
@@ -27,12 +27,22 @@ export function syncProjectMemberSessionWriteAccess(
   userId: string,
   canWrite: boolean,
 ): void {
+  if (canWrite) {
+    db.prepare(
+      `INSERT INTO session_members (session_id, actor_user_id, can_write)
+       SELECT sr.session_id, ?, 1
+       FROM session_runtime sr
+       WHERE sr.project_id = ?
+       ON CONFLICT(session_id, actor_user_id) DO UPDATE SET can_write = 1`,
+    ).run(userId, projectId);
+    return;
+  }
   db.prepare(
     `UPDATE session_members
-        SET can_write = ?
+        SET can_write = 0
       WHERE actor_user_id = ?
         AND session_id IN (SELECT session_id FROM play_sessions WHERE project_id = ?)`,
-  ).run(canWrite ? 1 : 0, userId, projectId);
+  ).run(userId, projectId);
 }
 import type { Actor } from '../identity/index.ts';
 import type { HostDatabase } from '../../persistence/open-database.ts';
