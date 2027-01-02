@@ -38,6 +38,12 @@ const mediaTokenMod = await import(
 const createHostMod = await import(
   pathToFileURL(join(root, 'server/src/bootstrap/create-host.ts')).href
 );
+const recapMod = await import(
+  pathToFileURL(join(root, 'server/src/modules/session/internal/session-recap-generate.ts')).href
+);
+const lobbyMod = await import(
+  pathToFileURL(join(root, 'src/domains/session/contracts/session-lobby.ts')).href
+);
 
 // --- 1. Canonical SagaRole & legacy normalizer ---
 assert(
@@ -725,6 +731,69 @@ try {
   } finally {
     await host.stop();
   }
+
+  assert(
+    lobbyMod.decideLobbyEnterLive({
+      role: 'viewer',
+      sagaPublicId: 'SA-TEST1',
+      sessionPublicId: 'SE-TEST1',
+      characterPublicId: null,
+    }).kind === 'viewer-live',
+    'spectator lobby enter decision navigates to viewer-live',
+  );
+
+  // Codex round-4 regression: multi-GM & co_gm recap authorization uses active project_members
+  db.prepare(`UPDATE project_members SET role = 'co_gm' WHERE project_id = ? AND user_id = ?`).run(projA, CO_GM_A.actorId);
+  db.prepare(`UPDATE projects SET gm_user_id = ? WHERE id = ?`).run(GM_A.actorId, projA);
+  db.prepare(`UPDATE play_sessions SET status = 'completed' WHERE session_id = ?`).run(sessAId);
+  const recapStore = recapMod.createSessionRecapGenerateStore();
+  recapMod.hydrateSessionRecapGenerateStoreFromDb(db, recapStore, sessAId);
+  const recapProject = recapStore.projects.get(projA);
+  assert(
+    recapProject?.gm_member_ids?.includes(PLAYER_A.actorId) &&
+      recapProject?.gm_member_ids?.includes(CO_GM_A.actorId) &&
+      !recapProject?.gm_member_ids?.includes(GM_A.actorId),
+    `hydrated recap project includes active gm/co_gm only, got ${JSON.stringify(recapProject?.gm_member_ids)}`,
+  );
+  const recapDeps = {
+    store: recapStore,
+    resolveProvider: async () => ({
+      baseUrl: 'http://127.0.0.1:1',
+      apiKey: 'test-key',
+      model: 'test-model',
+    }),
+    fetchImpl: async () =>
+      new Response(
+        JSON.stringify({ choices: [{ message: { content: 'Kurze Zusammenfassung.' } }] }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      ),
+  };
+  const recapByActiveGm = await recapMod.generateSessionRecap(
+    recapDeps,
+    { userId: PLAYER_A.actorId, actorIds: [PLAYER_A.actorId], body: { sessionId: sessAId } },
+  );
+  assert(
+    recapByActiveGm.httpStatus !== 401 && recapByActiveGm.httpStatus !== 403 && recapByActiveGm.reason !== 'forbidden-not-gm',
+    `active gm must pass auth on recap: ${JSON.stringify(recapByActiveGm)}`,
+  );
+  const recapByCogm = await recapMod.generateSessionRecap(
+    recapDeps,
+    { userId: CO_GM_A.actorId, actorIds: [CO_GM_A.actorId], body: { sessionId: sessAId } },
+  );
+  assert(
+    recapByCogm.httpStatus !== 401 && recapByCogm.httpStatus !== 403 && recapByCogm.reason !== 'forbidden-not-gm',
+    `co_gm must pass auth on recap: ${JSON.stringify(recapByCogm)}`,
+  );
+  assert(recapStore.upsertCount === 2, `both authorized GMs reached upsert, got ${recapStore.upsertCount}`);
+  const recapByStaleGm = await recapMod.generateSessionRecap(
+    recapDeps,
+    { userId: GM_A.actorId, actorIds: [GM_A.actorId], body: { sessionId: sessAId } },
+  );
+  assert(
+    recapByStaleGm.httpStatus === 403 && recapByStaleGm.reason === 'forbidden-not-gm',
+    `demoted former gm (stale gm_user_id) must get 403 on recap: ${JSON.stringify(recapByStaleGm)}`,
+  );
+  db.prepare(`UPDATE play_sessions SET status = 'waiting' WHERE session_id = ?`).run(sessAId);
 
   db.close();
   console.log('PASS: grp-01 saga roles & Host ≠ GM matrix');
