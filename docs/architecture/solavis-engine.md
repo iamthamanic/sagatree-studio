@@ -49,6 +49,7 @@ Voice/video transport (`LiveKit`) remains strictly outside Solavis Engine (`src/
 | `world-focus-rug.ts` | `SOLAVIS_FOCUS_RUG_CAPS`, `SOLAVIS_FOCUS_RUG_MAX_SPAN`, `SolavisWorldFocusRug` | `"Focus Rug"` near-zoom 3-plane grass tufts (`high: 2400`, `balanced: 1200`, `lite: 0`; `SOLAVIS_FOCUS_RUG_MAX_SPAN = 165`, `span < 165 wu`; edge shrubs live in `world-roads.ts`), reach clamped to fit cap, `prefersReducedMotion` wind gate & idempotent `dispose()` |
 | `world-atmosphere.ts` | `computeSolavisWorldAerialPerspective` | Oblique depth aerial-perspective calculation returning `{ fogDensityBoost: 0, horizonBlend: 0, aerialStrength: 0, tintHex }` in political, top-down, and indoor views |
 | `world-terrain-scree.ts` | `DEFAULT_SOLAVIS_TERRAIN_SCREE_CONFIG`, `buildSolavisTerrainScreeGlsl` | Reusable GLSL mid-slope bare-earth/scree transition helpers (`solavisComputeScreeBand`, `solavisBlendScree`), zero extra `sampler2D` bindings |
+| `bbb-building-compiler.ts` | `SOLAVIS_BBB_COMPILE_BUDGET_MS`, `extractSolavisBbbPieceAsset`, `compileSolavisBbbBuilding`, `disposeSolavisBbbBuilding` | Domain-agnostic `< 30 ms` `THREE.InstancedMesh` compiler for `BuildingBlueprintV1` (`by_story` cutaway groups & `flat` batching, fail-closed validation, idempotent dispose) |
 
 ## 3. Quality Tier Matrix (`Hoch` / `Ausgewogen` / `Sparsam`)
 

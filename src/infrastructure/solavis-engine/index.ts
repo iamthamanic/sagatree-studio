@@ -460,3 +460,21 @@ export {
   type SolavisGarmentLayerSlot,
   type SolavisLayeredGarmentHideStats,
 } from './layered-garment-hide-mask';
+
+export {
+  SOLAVIS_BBB_COMPILE_BUDGET_MS,
+  compileSolavisBbbBuilding,
+  disposeSolavisBbbBuilding,
+  extractSolavisBbbPieceAsset,
+  type SolavisBbbBuildingBlueprintLike,
+  type SolavisBbbBuildingRoofLike,
+  type SolavisBbbBuildingStoryLike,
+  type SolavisBbbCompileOptions,
+  type SolavisBbbCompileStats,
+  type SolavisBbbCompiledBuilding,
+  type SolavisBbbGroupingMode,
+  type SolavisBbbPieceAsset,
+  type SolavisBbbPieceSubmesh,
+  type SolavisBbbPlacedPieceLike,
+  type SolavisBbbVec3,
+} from './bbb-building-compiler';

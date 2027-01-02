@@ -1370,6 +1370,10 @@
       "sha256": "75eec45491eac91c4ab55deb7e6b6f4eb2c25a6e0e2914e42f4c177e67961130"
     },
     {
+      "path": "src/infrastructure/solavis-engine/bbb-building-compiler.ts",
+      "sha256": "d3914f3578713de9594a26e8283afaa62944b8caad8d000796558a11bc00b29b"
+    },
+    {
       "path": "src/infrastructure/solavis-engine/body-hide-mask.ts",
       "sha256": "10273f914efe67a5be72c4d30b6bd26c3cb342e0999731aea894c9f62dae408e"
     },
@@ -1431,7 +1435,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "8feca6f47a098e40cfbeb33891db9de3f0dc8a9d9124a8756aea4b23e2a97019"
+      "sha256": "dc8928627ae2a17373781beab2119835ed952d43da1da9326b604d640ea799b0"
     },
     {
       "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
@@ -9270,6 +9274,102 @@
       "line": 54,
       "endLine": 66,
       "text": "interface ActiveLayerHandle {\n  readonly id: string;\n  readonly role: SolavisAudioLayerRole;\n  readonly source: SolavisBufferSourceNodeLike;\n  readonly filter: SolavisFilterNodeLike;\n  readonly panner: SolavisPannerNodeLike | null;\n  readonly gain: SolavisGainNodeLike;\n  readonly startedAt: number;\n  volume: number;\n  occluded: boolean;\n  cleanupTimer: ReturnType<typeof setTimeout> | null;\n  stopped: boolean;\n}"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisBbbVec3",
+      "path": "src/infrastructure/solavis-engine/bbb-building-compiler.ts",
+      "line": 12,
+      "endLine": 12,
+      "text": "export type SolavisBbbVec3 = readonly [number, number, number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisBbbPlacedPieceLike",
+      "path": "src/infrastructure/solavis-engine/bbb-building-compiler.ts",
+      "line": 14,
+      "endLine": 21,
+      "text": "export type SolavisBbbPlacedPieceLike = {\n  readonly instanceId: string;\n  readonly pieceId: string;\n  readonly position: SolavisBbbVec3;\n  readonly rotationYDeg: number;\n  readonly scale?: SolavisBbbVec3;\n  readonly zoneColors?: Readonly<Record<string, string>>;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisBbbBuildingStoryLike",
+      "path": "src/infrastructure/solavis-engine/bbb-building-compiler.ts",
+      "line": 23,
+      "endLine": 29,
+      "text": "export type SolavisBbbBuildingStoryLike = {\n  readonly level: number;\n  readonly label?: string;\n  readonly heightM: number;\n  readonly cutawayGroupId?: string;\n  readonly pieces: readonly SolavisBbbPlacedPieceLike[];\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisBbbBuildingRoofLike",
+      "path": "src/infrastructure/solavis-engine/bbb-building-compiler.ts",
+      "line": 31,
+      "endLine": 35,
+      "text": "export type SolavisBbbBuildingRoofLike = {\n  readonly eaveHeightM: number;\n  readonly peakHeightM: number;\n  readonly pieces: readonly SolavisBbbPlacedPieceLike[];\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisBbbBuildingBlueprintLike",
+      "path": "src/infrastructure/solavis-engine/bbb-building-compiler.ts",
+      "line": 37,
+      "endLine": 45,
+      "text": "export type SolavisBbbBuildingBlueprintLike = {\n  readonly schemaVersion: 'BuildingBlueprintV1';\n  readonly id: string;\n  readonly name?: string;\n  readonly styleKitId: string;\n  readonly paletteOverrides?: Readonly<Record<string, string>>;\n  readonly stories: readonly SolavisBbbBuildingStoryLike[];\n  readonly roof?: SolavisBbbBuildingRoofLike;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisBbbPieceSubmesh",
+      "path": "src/infrastructure/solavis-engine/bbb-building-compiler.ts",
+      "line": 47,
+      "endLine": 51,
+      "text": "export type SolavisBbbPieceSubmesh = {\n  readonly geometry: THREE.BufferGeometry;\n  readonly material: THREE.Material | readonly THREE.Material[];\n  readonly localMatrix?: THREE.Matrix4;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisBbbPieceAsset",
+      "path": "src/infrastructure/solavis-engine/bbb-building-compiler.ts",
+      "line": 53,
+      "endLine": 56,
+      "text": "export type SolavisBbbPieceAsset = {\n  readonly pieceId: string;\n  readonly submeshes: readonly SolavisBbbPieceSubmesh[];\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisBbbGroupingMode",
+      "path": "src/infrastructure/solavis-engine/bbb-building-compiler.ts",
+      "line": 58,
+      "endLine": 58,
+      "text": "export type SolavisBbbGroupingMode = 'by_story' | 'flat';"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisBbbCompileOptions",
+      "path": "src/infrastructure/solavis-engine/bbb-building-compiler.ts",
+      "line": 60,
+      "endLine": 69,
+      "text": "export type SolavisBbbCompileOptions = {\n  readonly blueprint: SolavisBbbBuildingBlueprintLike;\n  readonly pieceLibrary: ReadonlyMap<string, SolavisBbbPieceAsset> | Readonly<Record<string, SolavisBbbPieceAsset>>;\n  readonly groupingMode?: SolavisBbbGroupingMode;\n  readonly allowMissingPieces?: boolean;\n  readonly castShadow?: boolean;\n  readonly receiveShadow?: boolean;\n  readonly defaultTintZone?: string;\n  readonly clock?: () => number;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisBbbCompileStats",
+      "path": "src/infrastructure/solavis-engine/bbb-building-compiler.ts",
+      "line": 71,
+      "endLine": 81,
+      "text": "export type SolavisBbbCompileStats = {\n  readonly compileTimeMs: number;\n  readonly budgetMs: number;\n  readonly withinBudget: boolean;\n  readonly totalPlacedPieces: number;\n  readonly skippedMissingPieces: number;\n  readonly uniquePieceIds: number;\n  readonly drawCalls: number;\n  readonly storyCount: number;\n  readonly groupingMode: SolavisBbbGroupingMode;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisBbbCompiledBuilding",
+      "path": "src/infrastructure/solavis-engine/bbb-building-compiler.ts",
+      "line": 83,
+      "endLine": 93,
+      "text": "export type SolavisBbbCompiledBuilding = {\n  readonly blueprintId: string;\n  readonly group: THREE.Group;\n  readonly storyGroups: ReadonlyMap<number, THREE.Group>;\n  readonly roofGroup: THREE.Group | null;\n  readonly instancedMeshes: readonly THREE.InstancedMesh[];\n  readonly missingPieceIds: readonly string[];\n  readonly stats: SolavisBbbCompileStats;\n  readonly setVisibleMaxStory: (maxLevel: number | null, showRoof?: boolean) => void;\n  readonly dispose: () => void;\n};"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "BatchEntry",
+      "path": "src/infrastructure/solavis-engine/bbb-building-compiler.ts",
+      "line": 95,
+      "endLine": 101,
+      "text": "type BatchEntry = {\n  readonly pieceId: string;\n  readonly layerKey: string;\n  readonly storyLevel: number | null;\n  readonly isRoof: boolean;\n  readonly pieces: SolavisBbbPlacedPieceLike[];\n};"
     },
     {
       "kind": "InterfaceDeclaration",

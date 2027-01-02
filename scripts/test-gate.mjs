@@ -5567,6 +5567,30 @@ function checkHostErrorLogsSuite() {
   );
 }
 
+function checkBbbEngineContract() {
+  console.log('BBB-Engine Wave 1 (#1569): schemas, validators, 28-piece Euro BOM, 17-building catalog, credits & Blender smoke...');
+  execFileSync(
+    process.execPath,
+    ['scripts/bbb-engine-contract.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
+function checkBbbSolavisCompiler() {
+  console.log('BBB-Engine Wave 1 (#1569): 8 Euro-pilot GLBs, Dornell pilot buildings & Solavis InstancedMesh compiler...');
+  execFileSync(
+    process.execPath,
+    ['scripts/bbb-solavis-compiler.self-test.mjs'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
+}
+
 checkMpU01PlaytableShell();
 checkMpU02DiceUi();
 checkMpU03CombatUi();
@@ -5584,6 +5608,8 @@ checkCommentHygieneDiff();
 checkLanQrJoinAndMobileLite();
 checkMobilePerformanceBudget();
 checkHostErrorLogsSuite();
+checkBbbEngineContract();
+checkBbbSolavisCompiler();
 checkCityBlueprintV1();
 checkCityBlueprintAtlas3d();
 checkAtlasBlueprint3dCityCompiler();
