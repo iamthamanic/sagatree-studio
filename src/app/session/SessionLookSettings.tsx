@@ -14,6 +14,8 @@ import {
   type LookResolutionResult,
 } from '../../domains/look';
 import { projectService } from '../../infrastructure/project/project-service';
+import { sessionService } from '../../infrastructure/session/session-service';
+import { isSagaGmRole, normalizeSagaRole } from '../../domains/saga/roles';
 import { listLookProfiles, getLookProfile } from '../../infrastructure/look';
 import { pathForLookEdit } from '../shell';
 import { lookOriginLabelDe } from '../look';
@@ -49,15 +51,13 @@ export function SessionLookSettings({
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
-  const [gmUserId, setGmUserId] = useState<string | null>(null);
+  const [isGm, setIsGm] = useState(false);
   const [sagaDefaultId, setSagaDefaultId] = useState<string | null>(null);
   const [looks, setLooks] = useState<LookProfileRecord[]>([]);
   const [selectedLookId, setSelectedLookId] = useState<string>(INHERIT_SENTINEL);
   const [resolution, setResolution] = useState<LookResolutionResult | null>(null);
   const [resolvedName, setResolvedName] = useState<string | null>(null);
   const [archivedNotice, setArchivedNotice] = useState<string | null>(null);
-
-  const isGm = Boolean(user?.id && gmUserId && user.id === gmUserId);
 
   useEffect(() => {
     let cancelled = false;
@@ -70,8 +70,25 @@ export function SessionLookSettings({
           sessionPublicId,
         );
         if (cancelled) return;
+        const detail = await sessionService.getSessionById(session.id).catch(() => null);
+        if (cancelled) return;
+        const resolvedIsGm =
+          detail?.isProjectGm === true ||
+          isSagaGmRole(normalizeSagaRole(detail?.selfRole)) ||
+          (detail?.isProjectGm === undefined &&
+            detail?.selfRole === undefined &&
+            Boolean(
+              user?.id &&
+                (project.members.some(
+                  (m) =>
+                    m.userId === user.id &&
+                    m.status === 'active' &&
+                    isSagaGmRole(normalizeSagaRole(m.role)),
+                ) ||
+                  project.gmUserId === user.id),
+            ));
         setSessionId(session.id);
-        setGmUserId(project.gmUserId);
+        setIsGm(resolvedIsGm);
         setSagaDefaultId(project.defaultLookProfileId);
 
         const catalog = await listLookProfiles({ includeArchived: false });
@@ -95,17 +112,12 @@ export function SessionLookSettings({
               setArchivedNotice(tRef.current('sagaSession.session.look.hiddenFallbackNotice'));
             }
             overrideId = null;
-            // Persist clear only after we know GM; handled below when userId matches project.gmUserId.
+            // Persist clear only when authoritative GM/Co-GM role is confirmed below.
           }
         }
 
         setSelectedLookId(overrideId ?? INHERIT_SENTINEL);
-        if (
-          session.lookProfileId &&
-          overrideId === null &&
-          user?.id &&
-          user.id === project.gmUserId
-        ) {
+        if (session.lookProfileId && overrideId === null && resolvedIsGm) {
           try {
             await projectService.updateSessionLookSettings(session.id, {
               lookProfileId: null,

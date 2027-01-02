@@ -24,6 +24,7 @@ import {
   sagatreeNativeSagaCoverUrlByTitle,
 } from '../../domains/saga/use-cases/sagatree-native-saga-covers';
 import { useProjectSummaries } from '../project';
+import { isSagaGmRole, normalizeSagaRole } from '../../domains/saga/roles';
 import type { ProjectSummaryVm } from '../../domains/project/contracts/project.types';
 import { projectService } from '../../infrastructure/project/project-service';
 import { sagaDefinitionService } from '../../infrastructure/saga/saga-definition-service';
@@ -178,9 +179,10 @@ export function Library({
 
   const gmProjects = projects.filter(
     (project) =>
-      project.status === 'active'
-      && Boolean(user?.id)
-      && project.gmUserId === user?.id,
+      project.status === 'active' &&
+      (project.selfRole !== undefined
+        ? isSagaGmRole(normalizeSagaRole(project.selfRole))
+        : Boolean(user?.id) && project.gmUserId === user?.id),
   );
 
   // Always re-fetch character summaries when Library mounts so saves from the
