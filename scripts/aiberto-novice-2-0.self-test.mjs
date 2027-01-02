@@ -331,6 +331,48 @@ check(
   'InteractiveRollCalculatorWidget aligns DC bounds to 5–40',
 );
 
+// Regression checks for PR #1619 Codex round 2 findings:
+// (1) Multiline whitespace allowed in markdown blocks while rejecting null/BiDi controls
+check(
+  ai.validateAibertoReplyBlock({ type: 'markdown', text: 'First paragraph\n\nSecond\tline' }) !== null,
+  'Markdown block validator preserves LF/CR/tab whitespace',
+);
+check(
+  ai.validateAibertoReplyBlock({ type: 'markdown', text: 'Bad\u0000null' }) === null &&
+    ai.validateAibertoReplyBlock({ type: 'markdown', text: 'Bad\u202ebidi' }) === null,
+  'Markdown block validator still rejects null and BiDi control chars',
+);
+
+// (2) Source-investment prerequisite check (minimumLowerSourceAbilities)
+const lvl17FighterOnlyCore = ai.buildCharacterBuildCheckBlock(
+  {
+    ...lyra,
+    level: 17,
+    archetypeKey: 'fighter',
+    essenceKey: undefined,
+    archetype: 'Kämpfer',
+    essence: undefined,
+    abilityIds: ['core-fighter'],
+  },
+  'de',
+);
+check(
+  lvl17FighterOnlyCore.recommendedAbilities.every(
+    (ab) => ab.source === 'fighter' && ab.rank <= 2,
+  ),
+  `Level-17 fighter owning only core-fighter must NOT receive rank 3–5 fighter abilities requiring more lower-rank abilities, got: ${lvl17FighterOnlyCore.recommendedAbilities.map((a) => `${a.name}:R${a.rank}`).join(', ')}`,
+);
+
+// (3) Container occupancy counts occupied slots against slot capacity
+const bridgeSrc = readFileSync(
+  join(root, 'src/app/character/edit/usePublishAibertoLiveCharacter.ts'),
+  'utf8',
+);
+check(
+  bridgeSrc.includes('occupiedSlots') && !bridgeSrc.includes('innerLoad'),
+  'usePublishAibertoLiveCharacter reports occupied container slot count instead of load sum',
+);
+
 console.log('Novice 2.0 [5/5]: legacy Assistant removal & AU/DS static hygiene…');
 check(!existsSync(join(root, 'src/app/character/assistant/CharacterAssistantButton.tsx')), 'Legacy CharacterAssistantButton deleted');
 check(!existsSync(join(root, 'src/app/character/assistant/CharacterAssistantDrawer.tsx')), 'Legacy CharacterAssistantDrawer deleted');

@@ -63,7 +63,7 @@
     },
     {
       "path": "src/domains/ai-providers/aiberto-widget-contract.ts",
-      "sha256": "89654150c280403fa2779a468c7d7dc71ce9a2fb259781701982813536f394d3"
+      "sha256": "29bd1652eb52a4c0b5f3112b222e6cf6e1104c1552cf4b4e8499cb22f1b768b2"
     },
     {
       "path": "src/domains/ai-providers/contracts.ts",
@@ -279,7 +279,7 @@
     },
     {
       "path": "src/domains/rulebook/hybrid-search.ts",
-      "sha256": "33a8920f31909dc90323203efc9b45b383719fba5e865df2e55763281bf0ea36"
+      "sha256": "8c6fa52fded6c61e766a6cb632b5e443d91a7f736ac1b4104c7acdfdd5e5837b"
     },
     {
       "path": "src/domains/rulebook/index.ts",
@@ -2243,56 +2243,56 @@
       "kind": "TypeAliasDeclaration",
       "name": "UnifiedKnowledgeSourceKind",
       "path": "src/domains/rulebook/hybrid-search.ts",
-      "line": 33,
-      "endLine": 39,
+      "line": 38,
+      "endLine": 44,
       "text": "export type UnifiedKnowledgeSourceKind =\n  | 'visual-guide'\n  | 'faq'\n  | 'rulebook-section'\n  | 'ability'\n  | 'species-trait'\n  | 'item';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "UnifiedSearchHit",
       "path": "src/domains/rulebook/hybrid-search.ts",
-      "line": 41,
-      "endLine": 53,
+      "line": 46,
+      "endLine": 58,
       "text": "export type UnifiedSearchHit = {\n  readonly id: string;\n  readonly sourceKind: UnifiedKnowledgeSourceKind;\n  readonly title: string;\n  readonly snippet: string;\n  readonly score: number;\n  readonly sectionId?: string;\n  readonly sectionNumber?: string | null;\n  readonly guideId?: string;\n  readonly faqId?: string;\n  readonly verdict?: VisualRuleFaqVerdict;\n  readonly meta?: Readonly<Record<string, string | number>>;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "UnifiedKnowledgeStats",
       "path": "src/domains/rulebook/hybrid-search.ts",
-      "line": 55,
-      "endLine": 64,
+      "line": 60,
+      "endLine": 69,
       "text": "export type UnifiedKnowledgeStats = {\n  readonly totalDocuments: number;\n  readonly visualGuides: number;\n  readonly faqs: number;\n  readonly rulebookSections: number;\n  readonly abilities: number;\n  readonly speciesTraits: number;\n  readonly speciesSubOptions: number;\n  readonly items: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "UnifiedSearchOptions",
       "path": "src/domains/rulebook/hybrid-search.ts",
-      "line": 66,
-      "endLine": 70,
+      "line": 71,
+      "endLine": 75,
       "text": "export type UnifiedSearchOptions = {\n  readonly limit?: number;\n  readonly locale?: 'de' | 'en';\n  readonly sources?: readonly UnifiedKnowledgeSourceKind[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "IndexedDoc",
       "path": "src/domains/rulebook/hybrid-search.ts",
-      "line": 72,
-      "endLine": 94,
+      "line": 77,
+      "endLine": 99,
       "text": "type IndexedDoc = {\n  readonly id: string;\n  readonly sourceKind: UnifiedKnowledgeSourceKind;\n  readonly titleDe: string;\n  readonly titleEn: string;\n  readonly snippetDe: string;\n  readonly snippetEn: string;\n  readonly titleNorm: string;\n  readonly keywordsNorm: string;\n  readonly bodyNorm: string;\n  readonly titleTokens: readonly string[];\n  readonly keywordTokens: readonly string[];\n  readonly allTokens: readonly string[];\n  readonly tokenFreq: ReadonlyMap<string, number>;\n  readonly trigrams: ReadonlySet<string>;\n  readonly length: number;\n  readonly sectionId?: string;\n  readonly sectionNumber?: string | null;\n  readonly guideId?: string;\n  readonly faqId?: string;\n  readonly verdict?: VisualRuleFaqVerdict;\n  readonly meta?: Readonly<Record<string, string | number>>;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "RawAbilityEntry",
       "path": "src/domains/rulebook/hybrid-search.ts",
-      "line": 313,
-      "endLine": 329,
+      "line": 318,
+      "endLine": 334,
       "text": "type RawAbilityEntry = {\n  id: string;\n  source: string;\n  sourceType?: string;\n  rank?: number;\n  rankName?: string;\n  minimumLevel?: number;\n  name: string;\n  actionType?: string;\n  range?: string;\n  duration?: string;\n  limit?: string;\n  checkDescription?: string;\n  effect: string;\n  failure?: string;\n  variants?: Record<string, { name?: string }>;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "CachedIndex",
       "path": "src/domains/rulebook/hybrid-search.ts",
-      "line": 331,
-      "endLine": 336,
+      "line": 336,
+      "endLine": 341,
       "text": "type CachedIndex = {\n  readonly docs: readonly IndexedDoc[];\n  readonly df: ReadonlyMap<string, number>;\n  readonly avgDocLen: number;\n  readonly stats: UnifiedKnowledgeStats;\n};"
     },
     {

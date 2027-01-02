@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-ai.json](source-contracts/infra-ai.json) (SHA-256 `0b826a31e3fbf06401f9daac8e0f675f77e47c4e57322b41f445c5e41032bb78`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-ai.json](source-contracts/infra-ai.json) (SHA-256 `bad8fce11e4010a09ff785ffc7f59b1a2917eb58c38528af3c04109cb5827bdc`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -2745,7 +2745,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/ai-providers/aiberto-novice-widgets.ts` | `0cefef2d530f835e3d86c61013913c400cd1e44efac24d1973b8015e02326b54` |
 | `src/domains/ai-providers/aiberto-tier-contract.ts` | `7869ef5fc127fb7a410306cf71f983fb7203e864bc9c02e3d868311656fc0e17` |
 | `src/domains/ai-providers/aiberto-tiers.ts` | `9a99c81b6718fa3f99d72da0f08c1ef4f818b38f7bbcec857c6132611cb087ff` |
-| `src/domains/ai-providers/aiberto-widget-contract.ts` | `89654150c280403fa2779a468c7d7dc71ce9a2fb259781701982813536f394d3` |
+| `src/domains/ai-providers/aiberto-widget-contract.ts` | `29bd1652eb52a4c0b5f3112b222e6cf6e1104c1552cf4b4e8499cb22f1b768b2` |
 | `src/domains/ai-providers/contracts.ts` | `f9d6a6608a86fef2f5a86886940d71b81c98adc40d50e4f40503bb683aba5d18` |
 | `src/domains/ai-providers/index.ts` | `0043c79dcda95f613c3cedaa59fe1c95394b427a26c912d5137665f70dc598e2` |
 | `src/domains/ai-providers/llm-providers.ts` | `c138bf25d6200d718a9a10790c8c8378aeec67ff21a8ab5272bdad373afc2a2e` |
@@ -2799,7 +2799,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/rulebook/contracts.ts` | `01f5fd7d2e257ed43786a3891205f70604f61474ffe1516afadd001495d60609` |
 | `src/domains/rulebook/eb-pilot.ts` | `27f57b5cebfd4e220ba0d87afd32d377e559a0e2a147a63bd0855256a90527f1` |
 | `src/domains/rulebook/excerpt-sanitizer.ts` | `ae4b19b282c44c13ecbeef4e53b2680b36b7ed6982ce055af7b56e3f4ae8a086` |
-| `src/domains/rulebook/hybrid-search.ts` | `33a8920f31909dc90323203efc9b45b383719fba5e865df2e55763281bf0ea36` |
+| `src/domains/rulebook/hybrid-search.ts` | `8c6fa52fded6c61e766a6cb632b5e443d91a7f736ac1b4104c7acdfdd5e5837b` |
 | `src/domains/rulebook/index.ts` | `137f516414a2fa7202492e3bddf23949cea2ce35be245de612dd7af35cd086bc` |
 | `src/domains/rulebook/knowledge.ts` | `f35c47c03a0e3f79f21d8e7ccee8eb97d7573398969b92c215ce0cf45207e544` |
 | `src/domains/rulebook/load-index.ts` | `857ac86699912a626be0b7d4be935c4bbae8a634107064d30126ada2e027cbe2` |

@@ -145,9 +145,10 @@ const STATIC_NAVIGATE_PATHS = new Set<string>([
   '/download',
 ]);
 
-function hasControlChar(value: string): boolean {
+function hasControlChar(value: string, allowMultilineWhitespace = false): boolean {
   for (let i = 0; i < value.length; i += 1) {
     const code = value.charCodeAt(i);
+    if (allowMultilineWhitespace && (code === 0x09 || code === 0x0a || code === 0x0d)) continue;
     if (
       code <= 0x1f ||
       (code >= 0x7f && code <= 0x9f) ||
@@ -195,10 +196,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function isSafeString(value: unknown, maxLen: number): value is string {
+function isSafeString(value: unknown, maxLen: number, allowMultilineWhitespace = false): value is string {
   if (typeof value !== 'string') return false;
   if (value.length > maxLen) return false;
-  if (hasControlChar(value)) return false;
+  if (hasControlChar(value, allowMultilineWhitespace)) return false;
   if (UNSAFE_HTML_RE.test(value)) return false;
   return true;
 }
@@ -284,7 +285,7 @@ export function validateAibertoReplyBlock(raw: unknown): AibertoReplyBlock | nul
 
   switch (raw.type) {
     case 'markdown': {
-      if (!isSafeString(raw.text, AIBERTO_WIDGET_MAX_TEXT_CHARS)) return null;
+      if (!isSafeString(raw.text, AIBERTO_WIDGET_MAX_TEXT_CHARS, true)) return null;
       return { type: 'markdown', text: raw.text };
     }
 

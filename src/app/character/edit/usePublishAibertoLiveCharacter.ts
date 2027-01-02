@@ -146,16 +146,12 @@ export function usePublishAibertoLiveCharacter(input: PublishAibertoLiveCharacte
 
       if (def?.containerCapacity && def.containerCapacity > 0) {
         const childIds = input.inventoryV2.containers[instance.instanceId] ?? [];
-        const innerLoad = childIds.reduce((sum, childId) => {
-          const child = input.inventoryV2.instances[childId];
-          if (!child) return sum;
-          const childDef = resolveDef(child.definitionId);
-          const childLoad = childDef?.load !== undefined && Number.isFinite(childDef.load) ? childDef.load : 0;
-          return sum + childLoad * safeQty(child.quantity);
-        }, 0);
+        const occupiedSlots = childIds.filter(
+          (childId): childId is string => childId !== null && Boolean(input.inventoryV2.instances[childId]),
+        ).length;
         containers.push({
           name,
-          load: Math.round(innerLoad * 10) / 10,
+          load: occupiedSlots,
           capacity: def.containerCapacity,
         });
       }

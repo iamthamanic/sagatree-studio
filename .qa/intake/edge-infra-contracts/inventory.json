@@ -28724,7 +28724,7 @@
           },
           {
             "path": "src/domains/ai-providers/aiberto-widget-contract.ts",
-            "sha256": "89654150c280403fa2779a468c7d7dc71ce9a2fb259781701982813536f394d3"
+            "sha256": "29bd1652eb52a4c0b5f3112b222e6cf6e1104c1552cf4b4e8499cb22f1b768b2"
           },
           {
             "path": "src/domains/ai-providers/contracts.ts",
@@ -28940,7 +28940,7 @@
           },
           {
             "path": "src/domains/rulebook/hybrid-search.ts",
-            "sha256": "33a8920f31909dc90323203efc9b45b383719fba5e865df2e55763281bf0ea36"
+            "sha256": "8c6fa52fded6c61e766a6cb632b5e443d91a7f736ac1b4104c7acdfdd5e5837b"
           },
           {
             "path": "src/domains/rulebook/index.ts",
@@ -29084,7 +29084,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-ai.json",
-      "sourceContractSha256": "0b826a31e3fbf06401f9daac8e0f675f77e47c4e57322b41f445c5e41032bb78",
+      "sourceContractSha256": "bad8fce11e4010a09ff785ffc7f59b1a2917eb58c38528af3c04109cb5827bdc",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],

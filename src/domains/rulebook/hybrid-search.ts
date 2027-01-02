@@ -26,7 +26,12 @@ import {
   type SagaTreeArchetypeKey,
   type SagaTreeEssenceKey,
 } from '../rules/sagatree/character-creation';
-import { listPoolAbilitiesForBuild } from '../rules/sagatree/abilities/catalog';
+import {
+  getCoreAbilityByArchetype,
+  getCoreAbilityById,
+  getSelectableAbilityById,
+  listPoolAbilitiesForBuild,
+} from '../rules/sagatree/abilities/catalog';
 import { sagaTreeSpeciesTraitOptionCatalogs } from '../rules/sagatree/species-trait-options';
 import abilityCatalogJson from '../rules/sagatree/abilities/catalog-v01.data.json';
 
@@ -757,12 +762,24 @@ export function listRecommendedCoreAbilities(input: {
   if (!arch && !ess) return [];
 
   const owned = new Set(input.ownedIds ?? []);
+  const priorById = new Map<string, { source: string; rank: number }>();
+  const core = arch ? getCoreAbilityByArchetype(arch) : undefined;
+  if (core) priorById.set(core.id, { source: core.source, rank: core.rank });
+  for (const id of owned) {
+    const ab = getSelectableAbilityById(id) ?? getCoreAbilityById(id);
+    if (ab) priorById.set(ab.id, { source: ab.source, rank: ab.rank });
+  }
+  const priorEntries = [...priorById.values()];
   const safeLevel = Number.isFinite(input.level) ? Math.max(1, Math.min(20, Math.round(input.level))) : 1;
   const rawMaxLimit = input.limit ?? 5;
   const maxLimit = Math.max(1, Math.min(10, Math.floor(Number.isFinite(rawMaxLimit) ? rawMaxLimit : 5)));
 
   const candidates = listPoolAbilitiesForBuild(arch, ess)
-    .filter((ab) => ab.minimumLevel <= safeLevel && !owned.has(ab.id))
+    .filter((ab) => {
+      if (ab.minimumLevel > safeLevel || owned.has(ab.id)) return false;
+      const lowerCount = priorEntries.filter((p) => p.source === ab.source && p.rank < ab.rank).length;
+      return lowerCount >= ab.minimumLowerSourceAbilities;
+    })
     .map((ab) => ({
       ab,
       priority: ab.minimumLevel + (arch && ab.source === arch ? 100 : ess && ab.source === ess ? 80 : 0),
