@@ -11,6 +11,7 @@ import type {
   NoviceCharacterSkillContext,
 } from '../../../domains/ai-providers/aiberto-tiers';
 import {
+  calculateTotalLoad,
   getCoreItemDefinition,
   listPlacements,
   type InventoryState,
@@ -110,6 +111,7 @@ export function usePublishAibertoLiveCharacter(input: PublishAibertoLiveCharacte
 
     const resolveDef = (definitionId: string) =>
       input.itemCatalogLookup?.(definitionId) ?? getCoreItemDefinition(definitionId);
+    const computedLoad = calculateTotalLoad(input.inventoryV2, resolveDef);
 
     const placements = listPlacements(input.inventoryV2);
     const inventoryItems: { name: string; weight: number; quantity: number }[] = [];
@@ -179,7 +181,7 @@ export function usePublishAibertoLiveCharacter(input: PublishAibertoLiveCharacte
       inventoryItems,
       equippedArmor,
       containers,
-      totalLoad: Number.isFinite(input.inventoryLoad) ? input.inventoryLoad : 0,
+      totalLoad: Number.isFinite(computedLoad) ? computedLoad : 0,
       maxCarryWeight: Number.isFinite(input.carryCapacity) ? input.carryCapacity : 5,
       abilityIds,
       validationIssues,
@@ -197,7 +199,6 @@ export function usePublishAibertoLiveCharacter(input: PublishAibertoLiveCharacte
     input.essenceKey,
     input.finalSkillRanks,
     input.id,
-    input.inventoryLoad,
     input.inventoryV2,
     input.itemCatalogLookup,
     input.level,

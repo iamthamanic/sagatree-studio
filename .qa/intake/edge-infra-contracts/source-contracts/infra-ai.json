@@ -43,7 +43,7 @@
   "supportingSourceFiles": [
     {
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "sha256": "c4a9ad54c138643b1a8746e4b4a2332e8e74643f54f2ffafb9c446603f0008fd"
+      "sha256": "a47d1f60ea6596a959ad699fbc67d8273daf335ab958ddb1601492f2d718c8d6"
     },
     {
       "path": "src/domains/ai-providers/aiberto-novice-synthesizer.ts",
@@ -387,56 +387,56 @@
       "kind": "TypeAliasDeclaration",
       "name": "NoviceAttributeKey",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 45,
-      "endLine": 45,
+      "line": 46,
+      "endLine": 46,
       "text": "export type NoviceAttributeKey = 'ST' | 'GE' | 'AU' | 'VE' | 'WA' | 'CH';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceCharacterSkillContext",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 47,
-      "endLine": 52,
+      "line": 48,
+      "endLine": 53,
       "text": "export type NoviceCharacterSkillContext = {\n  readonly rank: number;\n  readonly attribute?: NoviceAttributeKey;\n  readonly specializationBonus?: number;\n  readonly specializations?: readonly string[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceInventoryItemContext",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 54,
-      "endLine": 58,
+      "line": 55,
+      "endLine": 59,
       "text": "export type NoviceInventoryItemContext = {\n  readonly name: string;\n  readonly weight: number;\n  readonly quantity: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceCharacterContext",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 60,
-      "endLine": 82,
+      "line": 61,
+      "endLine": 83,
       "text": "export type NoviceCharacterContext = {\n  readonly id?: string;\n  readonly name: string;\n  readonly level: number;\n  readonly isExample?: boolean;\n  readonly attributes: Readonly<Record<NoviceAttributeKey, number>>;\n  readonly skills?: Readonly<Record<string, NoviceCharacterSkillContext>>;\n  readonly inventoryItems?: readonly NoviceInventoryItemContext[];\n  readonly maxCarryWeight?: number;\n  readonly archetype?: string;\n  readonly archetypeKey?: string;\n  readonly essence?: string;\n  readonly essenceKey?: string;\n  readonly speciesDisplayName?: string;\n  readonly equippedArmor?: readonly BuildCheckArmorItem[];\n  readonly containers?: readonly BuildCheckContainerSummary[];\n  readonly totalLoad?: number;\n  readonly abilityIds?: readonly string[];\n  readonly validationIssues?: readonly string[];\n  readonly unspentAttributePoints?: number;\n  readonly unspentSkillPoints?: number;\n  readonly unspentSpeciesTraitPoints?: number;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceEngineInput",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 84,
-      "endLine": 92,
+      "line": 85,
+      "endLine": 93,
       "text": "export type NoviceEngineInput = {\n  readonly prompt: string;\n  readonly locale: AibertoTierLocale;\n  readonly index: RulebookIndex;\n  readonly character?: NoviceCharacterContext | null;\n  readonly activeTier?: AibertoTier;\n  readonly recentPhraseIds?: readonly string[];\n  readonly tableContext?: NoviceTableContext | null;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceCitation",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 94,
-      "endLine": 98,
+      "line": 95,
+      "endLine": 99,
       "text": "export type NoviceCitation = {\n  readonly sectionId: string;\n  readonly title: string;\n  readonly number: string | null;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "NoviceEngineResult",
       "path": "src/domains/ai-providers/aiberto-novice-engine.ts",
-      "line": 100,
-      "endLine": 109,
+      "line": 101,
+      "endLine": 110,
       "text": "export type NoviceEngineResult = {\n  readonly intent: AibertoIntentClassification;\n  readonly summaryText: string;\n  readonly blocks: readonly AibertoReplyBlock[];\n  readonly citations: readonly NoviceCitation[];\n  readonly hits: readonly RulebookSearchHit[];\n  readonly usedFallbackCharacter: boolean;\n  readonly ruleFactsForRag: string;\n  readonly usedPhraseIds: readonly string[];\n};"
     },
     {

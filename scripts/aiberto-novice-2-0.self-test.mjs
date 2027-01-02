@@ -489,6 +489,28 @@ check(
   `Safe Working example for rank 0 must say unavailable, got: ${untrainedExample}`,
 );
 
+// Regression checks for PR #1619 Codex round 6 findings:
+// (1) Inventory load computed via calculateTotalLoad independently of mounted Inventory tab
+check(
+  bridgeSrc.includes('calculateTotalLoad(input.inventoryV2, resolveDef)'),
+  'usePublishAibertoLiveCharacter computes load directly via calculateTotalLoad',
+);
+
+// (2) Bar chart & roll-calculator odds stay synchronized with advantage/disadvantage
+const advStealthRes = ai.runAibertoNoviceEngine({
+  prompt: 'Roll Stealth with advantage DC 15',
+  locale: 'en',
+  index,
+});
+const advRc = advStealthRes.blocks.find((b) => b.type === 'roll-calculator');
+const advChart = advStealthRes.blocks.find((b) => b.type === 'chart' && b.chartType === 'bar');
+const rcDc15 = advRc?.dcProbabilities.find((d) => d.dc === 15)?.probabilityPct;
+const chartDc15 = advChart?.data.find((d) => d.label === 'DC 15')?.probabilityPct;
+check(
+  rcDc15 === 84 && chartDc15 === 84,
+  `Advantage Stealth DC 15 must report 84% in both roll-calculator (${rcDc15}) and chart (${chartDc15})`,
+);
+
 console.log('Novice 2.0 [5/5]: legacy Assistant removal & AU/DS static hygiene…');
 check(!existsSync(join(root, 'src/app/character/assistant/CharacterAssistantButton.tsx')), 'Legacy CharacterAssistantButton deleted');
 check(!existsSync(join(root, 'src/app/character/assistant/CharacterAssistantDrawer.tsx')), 'Legacy CharacterAssistantDrawer deleted');

@@ -10,6 +10,7 @@ import { getRulebookSection, sanitizeRulebookExcerpt, tokenizeQuery } from '../r
 import { searchUnifiedKnowledge } from '../rulebook/knowledge';
 import {
   buildInteractiveSkillOptions,
+  computeExactProbeOdds,
   type BuildCheckArmorItem,
   type BuildCheckContainerSummary,
 } from './aiberto-novice-widgets';
@@ -579,7 +580,12 @@ export function runAibertoNoviceEngine(input: NoviceEngineInput): NoviceEngineRe
         : []),
     ];
     const formula = `${dieLabel} ${formatSigned(totalBonus)} (${attrShort} ${formatSigned(attrValue)} + ${rankLabel} ${formatSigned(rank)} + EB ${formatSigned(appliedEb)}${specBonus ? ` + ${locale === 'en' ? 'Spec' : 'Spez'} ${formatSigned(specBonus)}` : ''})`;
-    const dcProbabilities = buildStandardDcProbabilities(totalBonus, locale);
+    const rollMode = parsedParams.rollMode ?? 'normal';
+    const dcProbabilities = buildStandardDcProbabilities(totalBonus, locale).map((d) => ({
+      ...d,
+      probabilityPct: Math.round(computeExactProbeOdds(totalBonus, d.dc, rollMode, rank > 0).hitPct),
+    }));
+    const modeTag = rollMode === 'advantage' ? (locale === 'en' ? ' (advantage)' : ' (Vorteil)') : rollMode === 'disadvantage' ? (locale === 'en' ? ' (disadvantage)' : ' (Nachteil)') : '';
     const charName =
       usedFallbackCharacter && character.isExample
         ? locale === 'en'
@@ -614,7 +620,7 @@ export function runAibertoNoviceEngine(input: NoviceEngineInput): NoviceEngineRe
         interactive: {
           skillKey,
           targetDc: parsedParams.targetDc ?? 15,
-          mode: parsedParams.rollMode ?? 'normal',
+          mode: rollMode,
           characterName: charName,
           isExample: usedFallbackCharacter,
           ...(matchedSpec ? { activeSpecialization: matchedSpec } : {}),
@@ -622,28 +628,12 @@ export function runAibertoNoviceEngine(input: NoviceEngineInput): NoviceEngineRe
         },
       },
       {
-        type: 'chart',
-        chartType: 'bar',
-        title:
-          locale === 'en'
-            ? `Success Probability (${skillLabel})`
-            : `Trefferwahrscheinlichkeit (${skillLabel})`,
-        subtitle:
-          locale === 'en'
-            ? `Total modifier ${formatSigned(totalBonus)} against standard DCs`
-            : `Gesamtbonus ${formatSigned(totalBonus)} gegen Standard-SG`,
+        type: 'chart', chartType: 'bar',
+        title: locale === 'en' ? `Success Probability (${skillLabel})${modeTag}` : `Trefferwahrscheinlichkeit (${skillLabel})${modeTag}`,
+        subtitle: locale === 'en' ? `Total modifier ${formatSigned(totalBonus)} against standard DCs${modeTag}` : `Gesamtbonus ${formatSigned(totalBonus)} gegen Standard-SG${modeTag}`,
         xKey: 'label',
-        series: [
-          {
-            dataKey: 'probabilityPct',
-            label: locale === 'en' ? 'Chance (%)' : 'Chance (%)',
-            colorToken: 'cyan',
-          },
-        ],
-        data: dcProbabilities.map((d) => ({
-          label: d.label,
-          probabilityPct: d.probabilityPct,
-        })),
+        series: [{ dataKey: 'probabilityPct', label: 'Chance (%)', colorToken: 'cyan' }],
+        data: dcProbabilities.map((d) => ({ label: d.label, probabilityPct: d.probabilityPct })),
         unit: '%',
       },
       ...buildRuleCards(hits.slice(0, 1)),
