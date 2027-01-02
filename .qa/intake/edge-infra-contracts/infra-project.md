@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-project.json](source-contracts/infra-project.json) (SHA-256 `66e201a547b03195ef70024581acb3cba513896ed81285c30ee01090cb402faa`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-project.json](source-contracts/infra-project.json) (SHA-256 `7384145cef6b1d2a2b126fa5a807f922fed29e765a9ef46a2a9c9732f00c2281`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -46,14 +46,14 @@ None in the reviewed source.
 
 ### auth-helper: session identity
 
-`src/infrastructure/project/project-service.ts:396` — dynamic-expression.
+`src/infrastructure/project/project-service.ts:403` — dynamic-expression.
 
 Exact call/query chain:
 ```ts
 getAuthenticatedUserId()
 ```
 
-Enclosing operation: `src/infrastructure/project/project-service.ts:394`; complete request/default/result/error logic is in the declarations below and the snapshot.
+Enclosing operation: `src/infrastructure/project/project-service.ts:401`; complete request/default/result/error logic is in the declarations below and the snapshot.
 
 ## Complete public declarations and facade operation contracts
 
@@ -368,7 +368,7 @@ export const projectMemberService = {
 };
 ```
 
-### src/infrastructure/project/project-service.ts:482
+### src/infrastructure/project/project-service.ts:489
 
 ```ts
 export const projectService = new ProjectService();
@@ -380,31 +380,35 @@ export const projectService = new ProjectService();
 export const sagaOverviewService = new SagaOverviewService();
 ```
 
-### src/infrastructure/project/saga-permission-service.ts:28
+### src/infrastructure/project/saga-permission-service.ts:33
 
 ```ts
 export type SagaMyPermissionsVm = {
   readonly projectId: string;
   readonly bundleId: SagaBundleId | null;
   readonly isGm: boolean;
+  readonly selfRole: SagaRole | null;
+  readonly isHostOwner: boolean;
+  readonly hostOwnerUserId: string | null;
+  readonly canManageRoles: boolean;
   readonly keys: readonly SagaPermissionKey[];
 };
 ```
 
-### src/infrastructure/project/saga-permission-service.ts:35
+### src/infrastructure/project/saga-permission-service.ts:44
 
 ```ts
 export type SagaMemberPermissionStateVm = {
   readonly memberId: string;
   readonly userId: string;
-  readonly role: string;
+  readonly role: SagaRole;
   readonly status: string;
   readonly bundleId: SagaBundleId | null;
   readonly canSetBundle: boolean;
 };
 ```
 
-### src/infrastructure/project/saga-permission-service.ts:44
+### src/infrastructure/project/saga-permission-service.ts:53
 
 ```ts
 export type SagaAssetBindingVm = {
@@ -417,7 +421,7 @@ export type SagaAssetBindingVm = {
 };
 ```
 
-### src/infrastructure/project/saga-permission-service.ts:134
+### src/infrastructure/project/saga-permission-service.ts:147
 
 ```ts
 export const sagaPermissionService = {
@@ -450,6 +454,25 @@ export const sagaPermissionService = {
   }): Promise<void> {
     assertHost();
     await setHostSagaMemberBundle(input.projectId, input.memberId, input.bundleId);
+  },
+
+  async assignMemberRole(input: {
+    projectId: string;
+    userId: string;
+    role: SagaRole;
+    demoteActorToRole?: 'co_gm' | 'player' | 'spectator' | null;
+  }): Promise<{
+    readonly memberId: string;
+    readonly userId: string;
+    readonly role: SagaRole;
+    readonly previousRole: SagaRole;
+  }> {
+    assertHost();
+    return assignHostProjectMemberRole(input.projectId, {
+      userId: input.userId,
+      role: input.role,
+      demoteActorToRole: input.demoteActorToRole ?? null,
+    });
   },
 
   async listBindings(
@@ -498,7 +521,7 @@ export const sagaPermissionService = {
 
 ## Remaining backend helper operations
 
-### src/infrastructure/project/project-service.ts:394
+### src/infrastructure/project/project-service.ts:401
 
 ```ts
 async leaveProject(projectId: string): Promise<void> {
@@ -513,25 +536,26 @@ async leaveProject(projectId: string): Promise<void> {
 
 | Path | SHA-256 |
 |---|---|
-| `src/domains/project/contracts/project.types.ts` | `1777f75b3bd865b09e3fba61324b7331439f5846c98dea1230e27b6f976a0ca8` |
-| `src/domains/project/contracts/saga-overview.ts` | `d4ddafbea6f3d8a8678c44d6fd9096ebe1f6985e4c335f5050dac2915918dc94` |
+| `src/domains/project/contracts/project.types.ts` | `df16159b7839f496da9a0356ded67ef2008761d0f8bda2e6721ac5da82e0ad8a` |
+| `src/domains/project/contracts/saga-overview.ts` | `f7d1d8fd39797198e4a0cdad595075180cd6cfd83efb90b685288d296608698b` |
 | `src/domains/saga/permissions/catalog.ts` | `fa18a08f5e4fd9db4886aa51e89858769d2fa84853d3109df36a1db8913ee3c7` |
 | `src/domains/saga/permissions/index.ts` | `27ab6076d9afb89c5dc6d0bf11b9a0e3502efade690cd7dba2973e2acad24bba` |
 | `src/domains/saga/permissions/lore-timeline.ts` | `f245a4b02ce971d772808ddcdb70944992ba7f8cb0fbc1d012e5f6c93e11b48b` |
+| `src/domains/saga/roles.ts` | `e544fa7b1576b974374cd8d1e339aee9ee89f2730f426eb7f46e457f01774a23` |
 | `src/domains/session/contracts/session-lifecycle.ts` | `c70eb365aa31906dc8cd8f7a3cc2c5ed1141b5bab8489a1d56ced8a41c1ce5be` |
 | `src/infrastructure/host/host-library-assets-http.ts` | `a0e00943d53279f4679d1257f72bc0f407d6e98e2c9a14edb6fd6d90fa9f954b` |
 | `src/infrastructure/host/host-library-http-core.ts` | `f458452461d6472158ea16b2c397196cfd5928eab8566153301e0d137dfce037` |
-| `src/infrastructure/host/host-library-http.ts` | `fe3635145f4fe397715516e54d92cc37a35e6e884ea4c844749724b53cfa7bc4` |
+| `src/infrastructure/host/host-library-http.ts` | `375ba0562ead3f0bf08ef8d1a1728b000fe49b62ff43341bd66ad9c2a102efe9` |
 | `src/infrastructure/host/host-library-npcs-http.ts` | `f572ebf558947a638d958108113287b87bdc0a3beb8b0864b16fe8a5f64fffb4` |
 | `src/infrastructure/host/host-library-presets-avatars-http.ts` | `cce953554c01e253b066d7eeb8ace9e8017f24b8d61ac6ec02b0f8e7623d775f` |
-| `src/infrastructure/host/host-project-http.ts` | `9ca2bcd19cd03aa9ec2a491dff462c594d9defb9d683ff851bae3201b9fbc172` |
+| `src/infrastructure/host/host-project-http.ts` | `7c82794e233e9cc3fef618b44d85ae98908bb514366bf21e0f3597c7cc0ffb0a` |
 | `src/infrastructure/host/host-session-http.ts` | `f0e603ecf93151669c7b809cb63aea3d0a98ed2ca17ae8f2768a5444bb9cab56` |
 | `src/infrastructure/project/host-project-adapter.ts` | `eb2284fe72bf5df691a618f0a2ca81612b6316f400dcefb9e53ee03a39a36f61` |
 | `src/infrastructure/project/host-project-ports.contract.ts` | `535f6293d3585e6f3fd63770ce2b5dd2710f36e8a1f76e284587abe5cc5ffe3f` |
 | `src/infrastructure/project/project-member-service.ts` | `40fc648e091c11dcdcf4535747d9db0cd6dc5da9e475663c3ff60dff9a53e594` |
-| `src/infrastructure/project/project-service.ts` | `c7aa5aa25fa8fff3760028032e44d988007499276602cb8a9d66fc5587a40f21` |
+| `src/infrastructure/project/project-service.ts` | `77882fa2667494b9a9cf50498418a31da37b33bf1d2472a9725f017f00778527` |
 | `src/infrastructure/project/saga-overview-service.ts` | `29f68ebd797d4fc19e5aaede3860e9bd2984bc7123fb37e4557f4a5ea5407a28` |
-| `src/infrastructure/project/saga-permission-service.ts` | `e177bbfaa085cc5ab6a03f9ba437ba003766443da87b02cfaa2ae2348f9ec6e1` |
+| `src/infrastructure/project/saga-permission-service.ts` | `5d992590d34b2dd24b0eb7f9baa4b32c2d755f1632ece056c104f9420c44274b` |
 | `src/lib/authenticatedUser.ts` | `1f43db6ca10752b282e52649876cac78400672cfb998ec41a3ee77c23e93617b` |
 | `src/lib/hostAuthBridge.ts` | `83145595ddfda4a835910eda38614cf05fcec6a024bc1d63a67a345cbcb13e0f` |
 | `src/lib/localAdmin.ts` | `103feaea892b0582022557ff81cef61105f3d9ed4eb421a20d8b0b415c2de498` |

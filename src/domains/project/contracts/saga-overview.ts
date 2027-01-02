@@ -7,7 +7,13 @@
  * client re-validates shape and may re-resolve primaryAction.
  */
 
-export type SagaOverviewRole = 'gamemaster' | 'player' | 'viewer';
+import {
+  isSagaGmRole,
+  normalizeSagaRole,
+  type SagaRole,
+} from '../../saga/roles.ts';
+
+export type SagaOverviewRole = SagaRole;
 
 export type SagaPrimaryActionKind =
   | 'continue-session'
@@ -34,7 +40,7 @@ export type SagaEpisodeVm = {
 
 export type SagaEnsembleMemberVm = {
   readonly userId: string;
-  readonly role: SagaOverviewRole | string;
+  readonly role: SagaRole;
   readonly characterId: string | null;
   readonly characterName: string | null;
   readonly isSelf: boolean;
@@ -82,6 +88,8 @@ export type SagaOverviewVm = {
   readonly status: string;
   readonly selfRole: SagaOverviewRole;
   readonly isGm: boolean;
+  readonly isHost: boolean;
+  readonly hostOwnerUserId: string | null;
   /** Linked world profile for hub map (#581) */
   readonly worldProfileId: string | null;
   readonly definitionRef: string | null;
@@ -96,7 +104,6 @@ export type SagaOverviewVm = {
   readonly worldStateSummary: SagaWorldStateSummaryVm;
 };
 
-const ROLES: readonly SagaOverviewRole[] = ['gamemaster', 'player', 'viewer'];
 const PRIMARY_KINDS: readonly SagaPrimaryActionKind[] = [
   'continue-session',
   'host-session',
@@ -125,13 +132,8 @@ function asNumber(value: unknown, fallback = 0): number {
   return fallback;
 }
 
-function parseRole(value: unknown): SagaOverviewRole {
-  if (typeof value === 'string' && (ROLES as readonly string[]).includes(value)) {
-    return value as SagaOverviewRole;
-  }
-  if (value === 'gm') return 'gamemaster';
-  if (value === 'observer') return 'viewer';
-  return 'player';
+function parseRole(value: unknown): SagaRole {
+  return normalizeSagaRole(value) ?? 'spectator';
 }
 
 function parsePrimaryAction(raw: unknown): SagaPrimaryAction {
@@ -296,6 +298,8 @@ export function parseSagaOverview(raw: unknown): SagaOverviewVm {
     status: asString(raw.status, 'active'),
     selfRole: parseRole(raw.selfRole),
     isGm: raw.isGm === true,
+    isHost: raw.isHost === true,
+    hostOwnerUserId: asNullableString(raw.hostOwnerUserId),
     worldProfileId: asNullableString(raw.worldProfileId),
     definitionRef: asNullableString(raw.definitionRef),
     sagaDefinitionId: asNullableString(raw.sagaDefinitionId),
@@ -311,7 +315,7 @@ export function parseSagaOverview(raw: unknown): SagaOverviewVm {
 
 /** Assert parsed overview has no gm_only world fields for non-GM audiences. */
 export function assertSagaOverviewAudienceSafe(vm: SagaOverviewVm): void {
-  if (vm.isGm || vm.selfRole === 'gamemaster') return;
+  if (vm.isGm || isSagaGmRole(vm.selfRole)) return;
   for (const clock of vm.worldStateSummary.clocks) {
     if (clock.visibility === 'gm_only') {
       throw new Error('Player-Übersicht enthält gm_only Uhr');

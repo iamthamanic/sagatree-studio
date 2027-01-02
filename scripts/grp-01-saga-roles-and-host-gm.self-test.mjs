@@ -1,0 +1,489 @@
+#!/usr/bin/env node
+/**
+ * grp-01-saga-roles-and-host-gm.self-test — #1606 GRP-01 contract & Host ≠ GM matrix.
+ * Location: scripts/grp-01-saga-roles-and-host-gm.self-test.mjs
+ *
+ * Covers:
+ * - canonical SagaRole & legacy normalizer (gamemaster/viewer/observer/co-gm/none/unknown)
+ * - migration 0047 fresh boot, idempotency, legacy DB upgrade + gm_user_id backfill
+ * - PolicyService Host ≠ GM separation, co_gm allow/cross-saga deny, inactive/non-member/spectator deny
+ * - HTTP POST /api/v1/projects (gmAssignment: 'other'), POST /api/v1/projects/:id/roles, handover
+ * - LAST_GM_REQUIRED on demote & leave, GM grant stripping on demotion
+ * - session invites limited to player/spectator (gm/co_gm rejected 403), claimedRole ignored
+ * - per-saga selfRole + independent isHost in GET /api/v1/library/projects & overview
+ * - session-media-token grant parity for gm/co_gm/player/spectator/invalid
+ */
+import { mkdtempSync, mkdirSync, rmSync, readdirSync, copyFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
+
+const root = new URL('..', import.meta.url).pathname;
+
+function assert(cond, msg) {
+  if (!cond) {
+    console.error(`FAIL: ${msg}`);
+    process.exit(1);
+  }
+}
+
+const rolesMod = await import(pathToFileURL(join(root, 'src/domains/saga/roles.ts')).href);
+const serverRolesMod = await import(
+  pathToFileURL(join(root, 'server/src/modules/permissions/saga-roles.ts')).href
+);
+const persistenceMod = await import(
+  pathToFileURL(join(root, 'server/src/persistence/index.ts')).href
+);
+const opsMod = await import(pathToFileURL(join(root, 'server/src/modules/ops/index.ts')).href);
+const permissionsMod = await import(
+  pathToFileURL(join(root, 'server/src/modules/permissions/index.ts')).href
+);
+const projectMod = await import(pathToFileURL(join(root, 'server/src/modules/project/index.ts')).href);
+const sagaMod = await import(pathToFileURL(join(root, 'server/src/modules/saga/index.ts')).href);
+const sessionMod = await import(pathToFileURL(join(root, 'server/src/modules/session/index.ts')).href);
+const mediaTokenMod = await import(
+  pathToFileURL(join(root, 'server/src/modules/session/session-media-token.ts')).href
+);
+const createHostMod = await import(
+  pathToFileURL(join(root, 'server/src/bootstrap/create-host.ts')).href
+);
+
+// --- 1. Canonical SagaRole & legacy normalizer ---
+assert(
+  JSON.stringify(rolesMod.SAGA_ROLES) === JSON.stringify(['gm', 'co_gm', 'player', 'spectator']),
+  'canonical SAGA_ROLES',
+);
+assert(
+  JSON.stringify(serverRolesMod.SAGA_ROLES) === JSON.stringify(rolesMod.SAGA_ROLES),
+  'server mirror matches domain SAGA_ROLES',
+);
+assert(rolesMod.normalizeSagaRole('gm') === 'gm', 'gm');
+assert(rolesMod.normalizeSagaRole('gamemaster') === 'gm', 'legacy gamemaster → gm');
+assert(rolesMod.normalizeSagaRole('co_gm') === 'co_gm', 'co_gm');
+assert(rolesMod.normalizeSagaRole('co-gm') === 'co_gm', 'legacy co-gm → co_gm');
+assert(rolesMod.normalizeSagaRole('cogm') === 'co_gm', 'legacy cogm → co_gm');
+assert(rolesMod.normalizeSagaRole('player') === 'player', 'player');
+assert(rolesMod.normalizeSagaRole('spectator') === 'spectator', 'spectator');
+assert(rolesMod.normalizeSagaRole('viewer') === 'spectator', 'legacy viewer → spectator');
+assert(rolesMod.normalizeSagaRole('observer') === 'spectator', 'legacy observer → spectator');
+assert(rolesMod.normalizeSagaRole('none') === null, 'none → null');
+assert(rolesMod.normalizeSagaRole('admin') === null, 'global admin rejected');
+assert(rolesMod.normalizeSagaRole('') === null, 'empty → null');
+assert(rolesMod.isSagaGmRole('gm') && rolesMod.isSagaGmRole('co_gm'), 'gm & co_gm are GM roles');
+assert(!rolesMod.isSagaGmRole('player') && !rolesMod.isSagaGmRole('spectator'), 'player/spectator not GM');
+assert(rolesMod.parseSagaInviteRole('player') === 'player', 'invite player ok');
+assert(rolesMod.parseSagaInviteRole('spectator') === 'spectator', 'invite spectator ok');
+assert(rolesMod.parseSagaInviteRole('viewer') === 'spectator', 'invite viewer normalizes spectator');
+assert(rolesMod.parseSagaInviteRole('gm') === null, 'invite gm denied');
+assert(rolesMod.parseSagaInviteRole('co_gm') === null, 'invite co_gm denied');
+assert(rolesMod.parseSagaInviteRole('gamemaster') === null, 'invite gamemaster denied');
+
+// --- 2. Session media token grant parity ---
+assert(mediaTokenMod.resolveSessionMediaGrant({ role: 'gm' })?.canPublish === true, 'media gm publish');
+assert(mediaTokenMod.resolveSessionMediaGrant({ role: 'co_gm' })?.canPublish === true, 'media co_gm publish');
+assert(mediaTokenMod.resolveSessionMediaGrant({ role: 'player' })?.canPublish === true, 'media player publish');
+const specGrant = mediaTokenMod.resolveSessionMediaGrant({ role: 'spectator' });
+assert(specGrant?.canPublish === false && specGrant?.receiveOnly === true, 'media spectator receiveOnly');
+assert(mediaTokenMod.resolveSessionMediaGrant({ role: 'observer' })?.receiveOnly === true, 'media observer legacy');
+assert(mediaTokenMod.resolveSessionMediaGrant({ role: 'gamemaster' })?.canPublish === true, 'media gamemaster legacy');
+assert(mediaTokenMod.resolveSessionMediaGrant({ role: 'npc' }) === null, 'media unknown denied');
+
+const work = mkdtempSync(join(tmpdir(), 'grp01-'));
+try {
+  // --- 3. Upgrade migration from pre-0047 DB (legacy role strings + missing gm row backfill) ---
+  const migPre = join(work, 'mig-pre');
+  mkdirSync(migPre);
+  for (const name of readdirSync(join(root, 'server/migrations'))) {
+    if (name.startsWith('0047_')) continue;
+    copyFileSync(join(root, 'server/migrations', name), join(migPre, name));
+  }
+  const upgradeDir = join(work, 'upgrade');
+  mkdirSync(upgradeDir);
+  const preBoot = persistenceMod.bootstrapHostPersistence({
+    dataDir: upgradeDir,
+    migrationsDir: migPre,
+    integrityMode: 'db-tables-owned-only',
+  });
+  assert(preBoot.ok, `pre-0047 boot: ${preBoot.ok ? '' : preBoot.error}`);
+  preBoot.db.exec(`
+    INSERT INTO worlds (id, owner_user_id, title, created_at)
+      VALUES ('w-leg', 'host-owner', 'Legacy World', '2026-10-01T00:00:00.000Z');
+    INSERT INTO projects (id, world_id, gm_user_id, title, created_at, public_id, status)
+      VALUES ('p-leg', 'w-leg', 'legacy-gm', 'Legacy Saga', '2026-10-01T00:00:00.000Z', 'SA-LEG23', 'active');
+    INSERT INTO project_members (project_id, user_id, role, active, joined_at, id, character_id) VALUES
+      ('p-leg', 'u-gm', 'gamemaster', 1, '2026-10-01T00:00:00.000Z', 'm-1', NULL),
+      ('p-leg', 'u-viewer', 'viewer', 1, '2026-10-01T00:00:00.000Z', 'm-2', NULL),
+      ('p-leg', 'u-observer', 'observer', 1, '2026-10-01T00:00:00.000Z', 'm-3', NULL),
+      ('p-leg', 'u-player', 'player', 1, '2026-10-01T00:00:00.000Z', 'm-4', NULL);
+  `);
+  preBoot.db.close();
+
+  const upgraded = persistenceMod.bootstrapHostPersistence({
+    dataDir: upgradeDir,
+    migrationsDir: join(root, 'server/migrations'),
+  });
+  assert(upgraded.ok, `upgrade boot: ${upgraded.ok ? '' : upgraded.error}`);
+  const roleOf = (uid) =>
+    upgraded.db
+      .prepare('SELECT role FROM project_members WHERE project_id = ? AND user_id = ?')
+      .get('p-leg', uid)?.role;
+  assert(roleOf('u-gm') === 'gm', 'legacy gamemaster normalized to gm');
+  assert(roleOf('u-viewer') === 'spectator', 'legacy viewer normalized to spectator');
+  assert(roleOf('u-observer') === 'spectator', 'legacy observer normalized to spectator');
+  assert(roleOf('u-player') === 'player', 'player preserved');
+  assert(roleOf('legacy-gm') === 'gm', 'missing projects.gm_user_id row backfilled');
+  const integrity = persistenceMod.runIntegrityCheck(upgraded.db);
+  assert(integrity.ok, `integrity after 0047: ${integrity.ok ? '' : integrity.errors.join('; ')}`);
+  upgraded.db.close();
+
+  // Re-boot idempotency check
+  const reboot = persistenceMod.bootstrapHostPersistence({
+    dataDir: upgradeDir,
+    migrationsDir: join(root, 'server/migrations'),
+  });
+  assert(reboot.ok, 're-boot idempotent');
+  reboot.db.close();
+
+  // --- 4. PolicyService & Store Matrix (Host ≠ GM, Co-GM cross-saga, Last-GM, Invites, Demotion) ---
+  const dataDir = join(work, 'matrix');
+  mkdirSync(dataDir);
+  const boot = persistenceMod.bootstrapHostPersistence({
+    dataDir,
+    migrationsDir: join(root, 'server/migrations'),
+  });
+  assert(boot.ok, `matrix boot: ${boot.ok ? '' : boot.error}`);
+  const db = boot.db;
+
+  const HOST = { kind: 'solo-local', actorId: 'host-user' };
+  const GM_A = { kind: 'solo-local', actorId: 'gm-a' };
+  const CO_GM_A = { kind: 'solo-local', actorId: 'cogm-a' };
+  const PLAYER_A = { kind: 'solo-local', actorId: 'player-a' };
+  const SPEC_A = { kind: 'solo-local', actorId: 'spec-a' };
+  const INACTIVE_A = { kind: 'solo-local', actorId: 'inactive-a' };
+  const OUTSIDER = { kind: 'solo-local', actorId: 'outsider' };
+
+  const meta1 = opsMod.ensureHostMetadata(db, { hostOwnerUserId: HOST.actorId, authMode: 'studio-local' });
+  const meta2 = opsMod.ensureHostMetadata(db, { hostOwnerUserId: 'evil-overwrite', authMode: 'selfhost-internet' });
+  assert(meta2.hostOwnerUserId === HOST.actorId, 'ensureHostMetadata never overwrites owner');
+  assert(meta1.hostId === meta2.hostId, 'host_id stable');
+
+  const hostOwnership = {
+    isHostOwnerActor: (ids) => opsMod.isHostOwnerActor(db, ids),
+    getHostOwnerUserId: () => opsMod.getHostMetadata(db)?.hostOwnerUserId ?? null,
+  };
+  const project = projectMod.createProjectPorts(db);
+  const permissions = permissionsMod.createPermissionsPorts(
+    db,
+    { actorHasAccessToSaga: project.actorHasAccessToSaga },
+    project,
+    hostOwnership,
+  );
+  const saga = sagaMod.createSagaPorts({
+    db,
+    authorize: permissions.authorize,
+    project,
+    loreAcl: permissions.sagaGovernance,
+    hostOwnership,
+  });
+  const session = sessionMod.createSessionPorts({ db, project });
+
+  db.exec(`
+    INSERT INTO worlds (id, owner_user_id, title, created_at) VALUES
+      ('w-a', 'gm-a', 'World A', '2026-10-01T00:00:00.000Z'),
+      ('w-b', 'host-user', 'World B', '2026-10-01T00:00:00.000Z');
+  `);
+
+  // Saga A: Host creates Saga A, gives GM to GM_A, stays player!
+  const sagaA = project.createBlank(HOST, {
+    worldId: 'w-a',
+    title: 'Saga A',
+    description: null,
+    gmAssignment: 'other',
+    gmUserId: GM_A.actorId,
+    creatorRole: 'player',
+    isHostOwner: true,
+  });
+  assert(sagaA.ok, `create sagaA: ${sagaA.ok ? '' : sagaA.error}`);
+  const projA = sagaA.value.id;
+  const pubA = sagaA.value.publicId;
+
+  // Non-host cannot use gmAssignment: 'other'
+  const badCreate = project.createBlank(PLAYER_A, {
+    worldId: 'w-a',
+    title: 'Hijack',
+    description: null,
+    gmAssignment: 'other',
+    gmUserId: GM_A.actorId,
+    isHostOwner: false,
+  });
+  assert(!badCreate.ok && badCreate.error === '42501', 'non-host cannot create with gmAssignment=other');
+
+  // Seed members in Saga A
+  db.exec(`
+    INSERT INTO project_members (project_id, user_id, role, active, joined_at, id, character_id) VALUES
+      ('${projA}', '${CO_GM_A.actorId}', 'co_gm', 1, '2026-10-01T00:00:01.000Z', 'm-cogm-a', NULL),
+      ('${projA}', '${PLAYER_A.actorId}', 'player', 1, '2026-10-01T00:00:02.000Z', 'm-player-a', NULL),
+      ('${projA}', '${SPEC_A.actorId}', 'spectator', 1, '2026-10-01T00:00:03.000Z', 'm-spec-a', NULL),
+      ('${projA}', '${INACTIVE_A.actorId}', 'gm', 0, '2026-10-01T00:00:04.000Z', 'm-inact-a', NULL);
+  `);
+
+  // Saga B: Host IS gm here, CO_GM_A is only player here (cross-saga isolation!)
+  const sagaB = project.createBlank(HOST, {
+    worldId: 'w-b',
+    title: 'Saga B',
+    description: null,
+  });
+  assert(sagaB.ok, 'create sagaB');
+  const projB = sagaB.value.id;
+  db.exec(`
+    INSERT INTO project_members (project_id, user_id, role, active, joined_at, id, character_id) VALUES
+      ('${projB}', '${CO_GM_A.actorId}', 'player', 1, '2026-10-01T00:00:01.000Z', 'm-cogm-b', NULL);
+  `);
+
+  // PolicyService checks: Host ≠ GM
+  assert(!permissions.authorize('session.gm', HOST, { projectId: projA }).allow, 'Host owner without GM denied session.gm on A');
+  assert(permissions.authorize('session.gm', HOST, { projectId: projB }).allow, 'Host owner with GM allowed session.gm on B');
+  assert(permissions.authorize('session.gm', GM_A, { projectId: projA }).allow, 'GM allowed session.gm on A');
+  assert(permissions.authorize('session.gm', CO_GM_A, { projectId: projA }).allow, 'Co-GM allowed session.gm on A');
+  assert(!permissions.authorize('session.gm', CO_GM_A, { projectId: projB }).allow, 'Co-GM denied session.gm on B');
+  assert(!permissions.authorize('session.gm', PLAYER_A, { projectId: projA }).allow, 'Player denied session.gm');
+  assert(!permissions.authorize('session.gm', SPEC_A, { projectId: projA }).allow, 'Spectator denied session.gm');
+  assert(!permissions.authorize('session.gm', INACTIVE_A, { projectId: projA }).allow, 'Inactive GM denied session.gm');
+  assert(!permissions.authorize('session.gm', OUTSIDER, { projectId: projA }).allow, 'Outsider denied session.gm');
+  assert(!permissions.authorize('player.project.read', OUTSIDER, { projectId: projA }).allow, 'Outsider denied read');
+
+  assert(permissions.resolveProjectRole(HOST, { projectId: projA }) === 'player', 'HOST role on A is player');
+  assert(permissions.resolveProjectRole(HOST, { projectId: projB }) === 'gm', 'HOST role on B is gm');
+  assert(permissions.resolveProjectRole(CO_GM_A, { projectId: projA }) === 'co_gm', 'CO_GM_A role on A is co_gm');
+  assert(permissions.resolveProjectRole(CO_GM_A, { projectId: projB }) === 'player', 'CO_GM_A role on B is player');
+  assert(permissions.resolveProjectRole(SPEC_A, { projectId: projA }) === 'spectator', 'SPEC_A role is spectator');
+  assert(permissions.resolveProjectRole(INACTIVE_A, { projectId: projA }) === null, 'INACTIVE_A role is null');
+
+  // Secrets isolation: Host owner (player on A) cannot read gm_only binding or gm_only overview fields
+  const secretBinding = permissions.sagaGovernance.seedBindingForTests({
+    projectId: projA,
+    assetKind: 'secret',
+    assetId: 'sec-1',
+    reveal: 'gm_only',
+    label: 'Secret Scroll',
+  });
+  db.prepare(`UPDATE projects SET adventure_runtime = ? WHERE id = ?`).run(
+    JSON.stringify({
+      clocks: [
+        { id: 'pub', label: 'Public', value: 1, max: 4, visibility: 'shared' },
+        { id: 'priv', label: 'GM Secret', value: 2, max: 4, visibility: 'gm_only' },
+      ],
+    }),
+    projA,
+  );
+  const hostBindings = permissions.sagaGovernance.listBindings([HOST.actorId], pubA, 'secret');
+  assert(hostBindings.ok && hostBindings.value.length === 0, 'Host-only player sees 0 gm_only bindings');
+  const cogmBindings = permissions.sagaGovernance.listBindings([CO_GM_A.actorId], pubA, 'secret');
+  assert(cogmBindings.ok && cogmBindings.value.some((b) => b.id === secretBinding), 'Co-GM sees gm_only binding');
+
+  const hostOverview = saga.getSagaOverview(HOST, pubA);
+  assert(hostOverview.ok, 'Host overview ok');
+  assert(hostOverview.value.selfRole === 'player', 'Host overview selfRole=player');
+  assert(hostOverview.value.isGm === false, 'Host overview isGm=false');
+  assert(hostOverview.value.isHost === true, 'Host overview isHost=true');
+  assert(
+    hostOverview.value.worldStateSummary.clocks.length === 1 &&
+      hostOverview.value.worldStateSummary.clocks[0].id === 'pub',
+    'Host overview strips gm_only clock',
+  );
+  const gmOverview = saga.getSagaOverview(GM_A, pubA);
+  assert(gmOverview.ok && gmOverview.value.selfRole === 'gm' && gmOverview.value.isHost === false, 'GM_A overview selfRole=gm, isHost=false');
+  assert(gmOverview.value.worldStateSummary.clocks.length === 2, 'GM_A sees gm_only clock');
+
+  // Host without GM cannot update/archive Saga A or create session
+  assert(!project.updateOwned(HOST, projA, { title: 'Nope' }).ok, 'Host-player cannot updateOwned A');
+  assert(!project.archiveOwned(HOST, projA).ok, 'Host-player cannot archiveOwned A');
+  assert(project.updateOwned(CO_GM_A, projA, { title: 'Saga A Revised' }).ok, 'Co-GM can updateOwned A');
+
+  // Host without GM cannot reveal secret binding or create session invite
+  assert(!permissions.sagaGovernance.setBindingReveal([HOST.actorId], projA, secretBinding, 'party').ok, 'Host-player cannot reveal secret');
+  const sessA = session.lifecycle.createProjectSession(GM_A, projA, 'Ep 1');
+  assert(sessA.ok, `GM_A creates session: ${sessA.ok ? '' : sessA.error}`);
+  const sessAId = sessA.value.sessionId;
+  assert(!session.access.createSessionInvite(HOST, sessAId).ok, 'Host-player cannot create invite');
+  assert(!session.access.createSessionInvite(GM_A, sessAId, { role: 'gm' }).ok, 'Invite role=gm forbidden');
+  assert(!session.access.createSessionInvite(GM_A, sessAId, { role: 'co_gm' }).ok, 'Invite role=co_gm forbidden');
+
+  // Invite spectator + redeem with forged claimedRole='gm'
+  const specInv = session.invites.createInvite(CO_GM_A.actorId, sessAId, { role: 'spectator' });
+  assert(specInv.ok && specInv.invitedRole === 'spectator', 'Co-GM creates spectator invite');
+  const redeemed = session.invites.joinByInviteOrCode('new-watcher', {
+    token: specInv.token,
+    claimedRole: 'gm',
+  });
+  assert(redeemed.ok && redeemed.membership.role === 'spectator', 'claimedRole=gm ignored; spectator granted');
+
+  // Player cannot self-promote via assignMemberRole
+  const selfPromote = project.assignMemberRole({
+    projectId: projA,
+    actorIds: [PLAYER_A.actorId],
+    isHostOwner: false,
+    targetUserId: PLAYER_A.actorId,
+    nextRole: 'gm',
+  });
+  assert(!selfPromote.ok && selfPromote.error === '42501', 'player self-promote denied');
+
+  // Co-GM cannot promote themselves to primary gm
+  const cogmPromote = project.assignMemberRole({
+    projectId: projA,
+    actorIds: [CO_GM_A.actorId],
+    isHostOwner: false,
+    targetUserId: CO_GM_A.actorId,
+    nextRole: 'gm',
+  });
+  assert(!cogmPromote.ok && cogmPromote.error === '42501', 'co_gm cannot promote self');
+
+  // Inactive member cannot be promoted directly
+  const promoteInactive = project.assignMemberRole({
+    projectId: projA,
+    actorIds: [HOST.actorId],
+    isHostOwner: true,
+    targetUserId: INACTIVE_A.actorId,
+    nextRole: 'gm',
+  });
+  assert(!promoteInactive.ok && promoteInactive.error === 'P0002', 'inactive member cannot be promoted');
+
+  // Last active GM cannot be demoted or leave
+  const demoteLastGm = project.assignMemberRole({
+    projectId: projA,
+    actorIds: [HOST.actorId],
+    isHostOwner: true,
+    targetUserId: GM_A.actorId,
+    nextRole: 'player',
+  });
+  assert(!demoteLastGm.ok && demoteLastGm.error === 'LAST_GM_REQUIRED', 'cannot demote last active gm');
+  const leaveLastGm = project.leaveMembership({ actorId: GM_A.actorId, projectId: projA });
+  assert(!leaveLastGm.ok && leaveLastGm.error === 'LAST_GM_REQUIRED', 'last active gm cannot leave');
+
+  // Grant GM bundle to CO_GM_A, then demote to player → stale GM bundle stripped
+  const cogmMember = project.getMemberForTests(projA, CO_GM_A.actorId);
+  const grantBundle = permissions.sagaGovernance.setMemberBundle(
+    [GM_A.actorId],
+    projA,
+    cogmMember.id,
+    'bundle.saga.gm',
+  );
+  assert(grantBundle.ok, 'seed gm bundle for co_gm');
+  const demoteCogm = project.assignMemberRole({
+    projectId: projA,
+    actorIds: [HOST.actorId],
+    isHostOwner: true,
+    targetUserId: CO_GM_A.actorId,
+    nextRole: 'player',
+  });
+  assert(demoteCogm.ok, 'demote co_gm to player');
+  for (const dmId of demoteCogm.value.demotedMemberIds) {
+    permissions.sagaGovernance.syncMemberRoleDemotion(projA, dmId);
+  }
+  const afterDemoteBindings = permissions.sagaGovernance.listBindings([CO_GM_A.actorId], pubA, 'secret');
+  assert(
+    afterDemoteBindings.ok && afterDemoteBindings.value.length === 0,
+    'demoted co_gm loses gm_only binding access',
+  );
+
+  // Atomic GM handover from GM_A to PLAYER_A (GM_A becomes player)
+  const handover = project.assignMemberRole({
+    projectId: projA,
+    actorIds: [GM_A.actorId],
+    isHostOwner: false,
+    targetUserId: PLAYER_A.actorId,
+    nextRole: 'gm',
+    demoteActorToRole: 'player',
+  });
+  assert(handover.ok, `handover: ${handover.ok ? '' : handover.error}`);
+  assert(permissions.resolveProjectRole(PLAYER_A, { projectId: projA }) === 'gm', 'PLAYER_A is now gm');
+  assert(permissions.resolveProjectRole(GM_A, { projectId: projA }) === 'player', 'GM_A is now player');
+  assert(!permissions.authorize('session.gm', GM_A, { projectId: projA }).allow, 'former GM denied session.gm');
+  assert(permissions.authorize('session.gm', PLAYER_A, { projectId: projA }).allow, 'new GM allowed session.gm');
+
+  // --- 5. Full HTTP server smoke: POST /api/v1/projects/:id/roles + GET /api/v1/library/projects ---
+  const soloDir = join(work, 'http-solo');
+  mkdirSync(soloDir);
+  const port = 19400 + Math.floor(Math.random() * 200);
+  const host = createHostMod.createHost({
+    SAGATREE_DATA_DIR: soloDir,
+    SAGATREE_PORT: String(port),
+    SAGATREE_HOST: '127.0.0.1',
+    SAGATREE_HOST_MODE: 'solo',
+  });
+  assert(!('error' in host), `createHost: ${JSON.stringify(host)}`);
+  await host.start();
+  const baseUrl = `http://127.0.0.1:${port}`;
+  try {
+    const createRes = await fetch(`${baseUrl}/api/v1/projects`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Host-Not-GM Saga',
+        gmAssignment: 'other',
+        gmUserId: 'external-gm-1',
+        creatorRole: 'player',
+      }),
+    });
+    assert(createRes.status === 201, `POST /api/v1/projects status ${createRes.status}`);
+    const createdJson = await createRes.json();
+    const createdProjId = createdJson.project.id;
+
+    const libRes = await fetch(`${baseUrl}/api/v1/library/projects`);
+    assert(libRes.status === 200, `GET /api/v1/library/projects status ${libRes.status}`);
+    const libJson = await libRes.json();
+    const hostNotGm = libJson.projects.find((p) => p.id === createdProjId);
+    assert(hostNotGm, 'created saga present in library/projects');
+    assert(hostNotGm.selfRole === 'player', `expected selfRole=player got ${hostNotGm.selfRole}`);
+    assert(hostNotGm.isHost === true, 'expected isHost=true');
+
+    // Demoting the sole GM over HTTP returns 409 LAST_GM_REQUIRED
+    const demoteRes = await fetch(`${baseUrl}/api/v1/projects/${createdProjId}/roles`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ userId: 'external-gm-1', role: 'player' }),
+    });
+    assert(demoteRes.status === 409, `expected 409 LAST_GM_REQUIRED got ${demoteRes.status}`);
+    const demoteJson = await demoteRes.json();
+    assert(demoteJson.error === 'LAST_GM_REQUIRED', `error=${demoteJson.error}`);
+
+    // Host owner without GM gets 403 on PATCH /api/v1/projects/:id
+    const patchRes = await fetch(`${baseUrl}/api/v1/projects/${createdProjId}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'Should Fail' }),
+    });
+    assert(patchRes.status === 403, `expected 403 patch by host-player got ${patchRes.status}`);
+
+    // Promoting self to co_gm over HTTP works (host owner manages roles)
+    const soloActorId = hostNotGm.hostOwnerUserId;
+    assert(typeof soloActorId === 'string' && soloActorId.length > 0, 'hostOwnerUserId present');
+    const badRoleRes = await fetch(`${baseUrl}/api/v1/projects/${createdProjId}/roles`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ userId: soloActorId, role: 'admin' }),
+    });
+    assert(badRoleRes.status === 422, `invalid role expected 422 got ${badRoleRes.status}`);
+
+    const promoteRes = await fetch(`${baseUrl}/api/v1/projects/${createdProjId}/roles`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ userId: soloActorId, role: 'co_gm' }),
+    });
+    assert(promoteRes.status === 200, `promote self to co_gm status ${promoteRes.status}`);
+
+    const membersRes = await fetch(`${baseUrl}/api/v1/projects/${createdProjId}/members`);
+    assert(membersRes.status === 200, 'members 200');
+    const membersJson = await membersRes.json();
+    const selfRow = membersJson.members.find((m) => m.userId === soloActorId);
+    assert(selfRow?.role === 'co_gm', `expected member role co_gm got ${selfRow?.role}`);
+  } finally {
+    await host.stop();
+  }
+
+  db.close();
+  console.log('PASS: grp-01 saga roles & Host ≠ GM matrix');
+} finally {
+  rmSync(work, { recursive: true, force: true });
+}

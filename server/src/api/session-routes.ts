@@ -499,11 +499,27 @@ export function mountSessionHttpRoutes(app: Hono, deps: SessionHttpDeps): void {
 
   app.post('/api/v1/sessions/:sessionId/invites', async (c) => {
     const sessionId = c.req.param('sessionId');
-    const actorResult = await resolveSessionActor(deps, c.req.raw.headers, false);
+    const parsed = await readJsonSafe(c);
+    if (!parsed.ok) {
+      return c.json(
+        { error: parsed.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_PAYLOAD' },
+        parsed.status,
+      );
+    }
+    const actorResult = await resolveSessionActor(deps, c.req.raw.headers, false, parsed.body);
     if (!actorResult.ok) {
       return c.json({ error: actorResult.error }, actorResult.status);
     }
-    const created = infra.createSessionInvite(actorResult.actor, sessionId);
+    const body = asRecord(parsed.body);
+    const roleRaw = body.role;
+    if (roleRaw !== undefined && roleRaw !== null && typeof roleRaw !== 'string') {
+      return c.json({ error: '22023' }, 422);
+    }
+    const created = infra.createSessionInvite(
+      actorResult.actor,
+      sessionId,
+      typeof roleRaw === 'string' ? { role: roleRaw } : undefined,
+    );
     if (!created.ok) {
       return c.json({ error: created.error }, infraStatus(created.error));
     }

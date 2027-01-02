@@ -3,6 +3,8 @@
  * A project is a campaign/adventure with a GM and players
  */
 
+import type { SagaRole } from '../../saga/roles.ts';
+
 // ============================================
 // DTOs (Data Transfer Objects - from Supabase)
 // ============================================
@@ -32,7 +34,7 @@ export interface ProjectMemberDto {
   project_id: string;
   user_id: string;
   character_id: string | null;
-  role: 'gm' | 'player';
+  role: SagaRole;
   joined_at: string;
   status: 'active' | 'inactive' | 'kicked';
 }
@@ -72,7 +74,7 @@ export interface ProjectMemberVm {
   id: string;
   userId: string;
   characterId: string | null;
-  role: 'gm' | 'player';
+  role: SagaRole;
   joinedAt: string;
   status: 'active' | 'inactive' | 'kicked';
 }
@@ -106,6 +108,9 @@ export interface ProjectVm {
   /** GM: allow player personal character Look overrides (#348). */
   allowPlayerCharacterLookOverride: boolean;
   gmUserId: string;
+  selfRole?: SagaRole;
+  isHost?: boolean;
+  hostOwnerUserId?: string | null;
   status: 'active' | 'paused' | 'completed' | 'archived';
   createdAt: string;
   updatedAt: string;
@@ -134,6 +139,9 @@ export interface ProjectSummaryVm {
   sagaSlug: string | null;
   sagaOrigin: 'native' | 'user' | 'private_backfill' | null;
   gmUserId: string;
+  selfRole?: SagaRole;
+  isHost?: boolean;
+  hostOwnerUserId?: string | null;
   status: 'active' | 'paused' | 'completed' | 'archived';
   memberCount: number;
   sessionCount: number;
@@ -149,6 +157,9 @@ export interface CreateProjectDto {
   world_id?: string;
   /** Bind adventure to an editable world profile (optional). */
   world_profile_id?: string;
+  gm_assignment?: 'self' | 'other';
+  gm_user_id?: string | null;
+  creator_role?: 'player' | 'spectator';
 }
 
 export interface JoinProjectDto {

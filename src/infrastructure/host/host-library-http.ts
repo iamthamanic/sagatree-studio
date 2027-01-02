@@ -101,6 +101,9 @@ export type HostLibraryProjectDto = {
   readonly sagaSlug?: string | null;
   readonly sagaOrigin?: string | null;
   readonly gmUserId: string;
+  readonly selfRole?: string | null;
+  readonly isHost?: boolean;
+  readonly hostOwnerUserId?: string | null;
   readonly status?: string;
   readonly memberCount?: number;
   readonly sessionCount?: number;

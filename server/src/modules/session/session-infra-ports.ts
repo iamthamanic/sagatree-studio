@@ -308,7 +308,11 @@ export type SessionPortsForInfra = {
     ) => NestedOk<{ readonly sessionId: string }>;
   };
   readonly access: {
-    readonly createSessionInvite: (actor: Actor, sessionId: string) => NestedOk<Record<string, unknown>>;
+    readonly createSessionInvite: (
+      actor: Actor,
+      sessionId: string,
+      options?: { readonly role?: string },
+    ) => NestedOk<Record<string, unknown>>;
     readonly joinSessionByCode: (
       actor: Actor,
       code: string,
@@ -374,7 +378,7 @@ export function createSessionInfraPorts(
         projectId,
         sessionId,
       });
-      if (memberRole === 'gm') return 'gm';
+      if (memberRole === 'gm' || memberRole === 'co_gm') return 'gm';
       if (memberRole === 'player') return 'player';
       return 'spectator';
     }
@@ -437,8 +441,9 @@ export function createSessionInfraPorts(
     createSessionInvite(
       actorOrId: Actor | string,
       sessionId: string,
+      options?: { readonly role?: string },
     ): SessionInfraResult<Record<string, unknown>> {
-      const r = session.access.createSessionInvite(resolveActor(actorOrId), sessionId);
+      const r = session.access.createSessionInvite(resolveActor(actorOrId), sessionId, options);
       return r.ok ? { ok: true, value: r.value } : { ok: false, error: r.error };
     },
     getSessionRecap(

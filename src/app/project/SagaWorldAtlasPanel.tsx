@@ -34,6 +34,7 @@ import {
   type SagaMyPermissionsVm,
 } from '../../infrastructure/project/saga-permission-service';
 import { projectService } from '../../infrastructure/project/project-service';
+import { isSagaGmRole } from '../../domains/saga/roles';
 import { useLocale } from '../../lib/i18n';
 import { SagaBindingRevealControl } from './SagaBindingRevealControl';
 import { useSagaOverview } from './hooks/useSagaOverview';
@@ -108,7 +109,7 @@ export function SagaWorldAtlasPanel({
   const [worldProfileId, setWorldProfileId] = useState<string | null>(null);
   const [resolvingWorld, setResolvingWorld] = useState(false);
 
-  const isGm = Boolean(model?.isGm || model?.selfRole === 'gamemaster');
+  const isGm = Boolean(model?.isGm || isSagaGmRole(model?.selfRole));
 
   useEffect(() => {
     const fromOverview = model?.worldProfileId?.trim() || null;

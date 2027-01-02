@@ -79,11 +79,15 @@
   "supportingSourceFiles": [
     {
       "path": "src/domains/resource-id/session-routing.ts",
-      "sha256": "8a471af964126b08e663785fec8c260762629d673747ec8b72cec0369b963400"
+      "sha256": "b36b3a720eedba1fde950205a6a73d876ffb84f00a3d26ec18736747948bc045"
+    },
+    {
+      "path": "src/domains/saga/roles.ts",
+      "sha256": "e544fa7b1576b974374cd8d1e339aee9ee89f2730f426eb7f46e457f01774a23"
     },
     {
       "path": "src/domains/session/contracts/live-session-access.ts",
-      "sha256": "5c5fea67625237d0ae703e54e07dceb52d1694df8fe7bab6248b13810f4df411"
+      "sha256": "780ecd5fe9f8c3aeb4dc754f0fed83c4b9b72ad4721af8a73cfbad356fd63a91"
     },
     {
       "path": "src/domains/session/contracts/session-invite.ts",
@@ -123,7 +127,7 @@
     },
     {
       "path": "src/infrastructure/host/host-library-http.ts",
-      "sha256": "fe3635145f4fe397715516e54d92cc37a35e6e884ea4c844749724b53cfa7bc4"
+      "sha256": "375ba0562ead3f0bf08ef8d1a1728b000fe49b62ff43341bd66ad9c2a102efe9"
     },
     {
       "path": "src/infrastructure/host/host-library-npcs-http.ts",
@@ -159,33 +163,57 @@
       "kind": "TypeAliasDeclaration",
       "name": "ProjectSessionLifecycleStatus",
       "path": "src/domains/resource-id/session-routing.ts",
-      "line": 8,
-      "endLine": 13,
+      "line": 14,
+      "endLine": 19,
       "text": "export type ProjectSessionLifecycleStatus =\n  | 'scheduled'\n  | 'active'\n  | 'paused'\n  | 'completed'\n  | 'cancelled';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SessionLifecyclePhase",
       "path": "src/domains/resource-id/session-routing.ts",
-      "line": 15,
-      "endLine": 15,
+      "line": 21,
+      "endLine": 21,
       "text": "export type SessionLifecyclePhase = 'prepare' | 'lobby' | 'live' | 'recap';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "LiveSessionRole",
       "path": "src/domains/resource-id/session-routing.ts",
-      "line": 17,
-      "endLine": 17,
-      "text": "export type LiveSessionRole = 'gm' | 'player' | 'observer' | 'none';"
+      "line": 23,
+      "endLine": 23,
+      "text": "export type LiveSessionRole = SagaRole | 'none';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "LiveViewTarget",
       "path": "src/domains/resource-id/session-routing.ts",
-      "line": 19,
-      "endLine": 24,
+      "line": 30,
+      "endLine": 35,
       "text": "export type LiveViewTarget =\n  | { kind: 'gamemaster' }\n  | { kind: 'player'; characterPublicId: string }\n  | { kind: 'player-resolve' }\n  | { kind: 'display' }\n  | { kind: 'forbidden'; reason: string };"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaRole",
+      "path": "src/domains/saga/roles.ts",
+      "line": 11,
+      "endLine": 11,
+      "text": "export type SagaRole = (typeof SAGA_ROLES)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaGmRole",
+      "path": "src/domains/saga/roles.ts",
+      "line": 15,
+      "endLine": 15,
+      "text": "export type SagaGmRole = (typeof SAGA_GM_ROLES)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaInviteRole",
+      "path": "src/domains/saga/roles.ts",
+      "line": 19,
+      "endLine": 19,
+      "text": "export type SagaInviteRole = (typeof SAGA_INVITE_ROLES)[number];"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -247,8 +275,8 @@
       "kind": "TypeAliasDeclaration",
       "name": "LiveSessionAccessValidation",
       "path": "src/domains/session/contracts/live-session-access.ts",
-      "line": 102,
-      "endLine": 104,
+      "line": 105,
+      "endLine": 107,
       "text": "export type LiveSessionAccessValidation =\n  | { readonly ok: true; readonly access: LiveSessionAccess }\n  | { readonly ok: false; readonly code: string; readonly message: string };"
     },
     {
@@ -552,23 +580,23 @@
       "name": "HostLibraryProjectDto",
       "path": "src/infrastructure/host/host-library-http.ts",
       "line": 88,
-      "endLine": 109,
-      "text": "export type HostLibraryProjectDto = {\n  readonly id: string;\n  readonly publicId?: string;\n  readonly code?: string;\n  readonly name: string;\n  readonly description?: string | null;\n  readonly worldId?: string | null;\n  readonly worldProfileId?: string | null;\n  readonly defaultLookProfileId?: string | null;\n  readonly allowPlayerCharacterLookOverride?: boolean;\n  readonly sagaId?: string | null;\n  readonly sagaVersionId?: string | null;\n  readonly sagaTitle?: string | null;\n  readonly sagaSlug?: string | null;\n  readonly sagaOrigin?: string | null;\n  readonly gmUserId: string;\n  readonly status?: string;\n  readonly memberCount?: number;\n  readonly sessionCount?: number;\n  readonly createdAt?: string;\n  readonly updatedAt?: string;\n};"
+      "endLine": 112,
+      "text": "export type HostLibraryProjectDto = {\n  readonly id: string;\n  readonly publicId?: string;\n  readonly code?: string;\n  readonly name: string;\n  readonly description?: string | null;\n  readonly worldId?: string | null;\n  readonly worldProfileId?: string | null;\n  readonly defaultLookProfileId?: string | null;\n  readonly allowPlayerCharacterLookOverride?: boolean;\n  readonly sagaId?: string | null;\n  readonly sagaVersionId?: string | null;\n  readonly sagaTitle?: string | null;\n  readonly sagaSlug?: string | null;\n  readonly sagaOrigin?: string | null;\n  readonly gmUserId: string;\n  readonly selfRole?: string | null;\n  readonly isHost?: boolean;\n  readonly hostOwnerUserId?: string | null;\n  readonly status?: string;\n  readonly memberCount?: number;\n  readonly sessionCount?: number;\n  readonly createdAt?: string;\n  readonly updatedAt?: string;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostLibraryWorldDto",
       "path": "src/infrastructure/host/host-library-http.ts",
-      "line": 124,
-      "endLine": 134,
+      "line": 127,
+      "endLine": 137,
       "text": "export type HostLibraryWorldDto = {\n  readonly id: string;\n  readonly title: string;\n  readonly createdAt: string;\n  /** CUT-10 — WO-XXXXX when present. */\n  readonly publicId?: string | null;\n  /** LORE-01 — world-agnostic setting metadata. */\n  readonly settingGenre?: string;\n  readonly currencyLabel?: string;\n  readonly namingStyleTags?: readonly string[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "FetchHostLibraryItemsOptions",
       "path": "src/infrastructure/host/host-library-http.ts",
-      "line": 404,
-      "endLine": 409,
+      "line": 407,
+      "endLine": 412,
       "text": "export type FetchHostLibraryItemsOptions = {\n  readonly worldProfileId?: string | null;\n  readonly query?: string;\n  readonly includeArchived?: boolean;\n  readonly origins?: readonly ('standard' | 'personal' | 'world')[];\n};"
     },
     {

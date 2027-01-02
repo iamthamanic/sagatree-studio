@@ -179,6 +179,7 @@ export type SessionAccessPort = {
   readonly createSessionInvite: (
     actor: Actor,
     sessionId: string,
+    options?: { readonly role?: string },
   ) =>
     | { readonly ok: true; readonly value: InviteCreateResult }
     | { readonly ok: false; readonly error: string };
@@ -348,10 +349,10 @@ export function createSessionPorts(deps: {
           if (!ids[0]) return { ok: false, error: '42501' };
           return accessStore.leavePlaySession(ids, sessionId);
         },
-        createSessionInvite(actor, sessionId) {
+        createSessionInvite(actor, sessionId, options) {
           const ids = actorIds(actor);
           if (!ids[0]) return { ok: false, error: '42501' };
-          return accessStore.createSessionInvite(ids, sessionId);
+          return accessStore.createSessionInvite(ids, sessionId, options);
         },
         revokeSessionInvite(actor, token) {
           const ids = actorIds(actor);

@@ -22,7 +22,12 @@ export {
 } from './internal/quests-quarantine.ts';
 
 import type { Actor } from '../identity/index.ts';
-import type { PolicyDecision, PolicyOp, PolicyResource } from '../permissions/index.ts';
+import type {
+  HostOwnershipLookup,
+  PolicyDecision,
+  PolicyOp,
+  PolicyResource,
+} from '../permissions/index.ts';
 import type { ProjectPorts } from '../project/index.ts';
 import type { HostDatabase } from '../../persistence/open-database.ts';
 import {
@@ -218,6 +223,7 @@ export function createSagaPorts(deps: {
   readonly world?: WorldPromoteLookup | null;
   readonly sessionPromote?: SessionPromoteLookup | null;
   readonly characterNames?: CharacterNameLookup | null;
+  readonly hostOwnership?: HostOwnershipLookup | null;
 }): SagaPorts {
   const store = new SagaDefinitionStore(deps.db);
   const { authorize, project } = deps;
@@ -234,6 +240,7 @@ export function createSagaPorts(deps: {
     worldLookup,
     sessionPromote,
     deps.characterNames ?? null,
+    deps.hostOwnership ?? null,
   );
 
   return {

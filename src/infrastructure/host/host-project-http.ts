@@ -5,6 +5,7 @@
  * Same gate as Library: `isHostLibraryEnabled()` (host-first when auth URL set).
  */
 import { getHostAuthBaseUrl } from '../../lib/hostAuthBridge';
+import type { SagaRole } from '../../domains/saga/roles';
 import { isHostLibraryEnabled } from './host-library-http';
 
 export { isHostLibraryEnabled };
@@ -278,9 +279,10 @@ export type HostProjectMemberDto = {
   readonly projectId: string;
   readonly userId: string;
   readonly characterId: string | null;
-  readonly role: 'gm' | 'player';
+  readonly role: SagaRole;
   readonly status: 'active' | 'inactive';
   readonly joinedAt: string | null;
+  readonly grantedBy?: string | null;
 };
 
 export async function listHostProjectMembers(
@@ -317,6 +319,9 @@ export async function createHostProject(input: {
   readonly name: string;
   readonly description?: string | null;
   readonly worldProfileId?: string | null;
+  readonly gmAssignment?: 'self' | 'other';
+  readonly gmUserId?: string | null;
+  readonly creatorRole?: 'player' | 'spectator';
 }): Promise<HostProjectWriteDto> {
   const body = await hostMutateJson<{ project?: HostProjectWriteDto }>(
     '/api/v1/projects',
@@ -325,6 +330,9 @@ export async function createHostProject(input: {
       name: input.name,
       description: input.description ?? null,
       worldProfileId: input.worldProfileId ?? null,
+      gmAssignment: input.gmAssignment ?? 'self',
+      gmUserId: input.gmUserId ?? null,
+      creatorRole: input.creatorRole ?? 'player',
     },
     'Saga konnte nicht angelegt werden',
   );
@@ -332,6 +340,31 @@ export async function createHostProject(input: {
     throw new Error('Saga konnte nicht angelegt werden: ungültige Antwort');
   }
   return body.project;
+}
+
+export async function assignHostProjectMemberRole(
+  projectId: string,
+  input: {
+    readonly userId: string;
+    readonly role: SagaRole;
+    readonly demoteActorToRole?: 'co_gm' | 'player' | 'spectator' | null;
+  },
+): Promise<{
+  readonly memberId: string;
+  readonly userId: string;
+  readonly role: SagaRole;
+  readonly previousRole: SagaRole;
+}> {
+  return hostMutateJson(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/roles`,
+    'POST',
+    {
+      userId: input.userId,
+      role: input.role,
+      ...(input.demoteActorToRole ? { demoteActorToRole: input.demoteActorToRole } : {}),
+    },
+    'Rolle konnte nicht geändert werden',
+  );
 }
 
 export async function updateHostProject(

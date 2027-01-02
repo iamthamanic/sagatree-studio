@@ -12,16 +12,12 @@ import type { ProjectInfraPorts } from '../application/project-infra/index.ts';
 import type { ProjectPorts, ProvisionedProject } from '../modules/project/index.ts';
 import type { WorldPorts } from '../modules/world/index.ts';
 import type { LookProfilePorts } from '../modules/look/index.ts';
-import {
-  AUTH_RATE_WINDOW_MS,
-  createAuthRateLimitStore,
-  type AuthRateLimitStore,
-} from '../auth/index.ts';
+import type { OpsPorts } from '../modules/ops/index.ts';
+import type { PermissionsPorts } from '../modules/permissions/index.ts';
+import { isSagaRole, type SagaRole } from '../modules/permissions/saga-roles.ts';
+import { AUTH_RATE_WINDOW_MS, createAuthRateLimitStore, type AuthRateLimitStore } from '../auth/index.ts';
 import { authDenyStatus } from './errors.ts';
-import {
-  readBoundedRequestText,
-  resolveClientIpFromHeaders,
-} from '../http/request-security.ts';
+import { readBoundedRequestText, resolveClientIpFromHeaders } from '../http/request-security.ts';
 
 const MAX_PROJECT_BODY_BYTES = 512 * 1024;
 export const PROJECT_JOIN_RATE_LIMIT_PER_ACTOR = 10;
@@ -36,6 +32,8 @@ export type ProjectHttpDeps = {
   readonly project?: ProjectPorts | null;
   readonly world?: WorldPorts | null;
   readonly look?: LookProfilePorts | null;
+  readonly ops?: OpsPorts | null;
+  readonly permissions?: PermissionsPorts | null;
   /** Persistent SQLite rate-limit store for POST /api/v1/projects/join (#1546). */
   readonly rateLimitStore?: AuthRateLimitStore | null;
 };
@@ -120,45 +118,19 @@ async function readJsonSafe(c: {
 }
 
 function infraStatus(error: string): number {
+  if (error === 'LAST_GM_REQUIRED') return 409;
   if (
-    error === '22023' ||
-    error.startsWith('22023:') ||
-    error === 'INVALID_PAYLOAD' ||
-    error === 'INVALID_CODE' ||
-    error === 'RULESET_MISMATCH' ||
-    error.startsWith('RULESET_MISMATCH:') ||
-    error === 'INVALID_RULESET_KEY' ||
-    error.startsWith('INVALID_RULESET_KEY:') ||
-    error === 'UNKNOWN_RULESET' ||
-    error.startsWith('UNKNOWN_RULESET:')
-  ) {
-    return 422;
-  }
+    error === '22023' || error.startsWith('22023:') || error === 'INVALID_PAYLOAD' || error === 'INVALID_CODE' ||
+    error === 'RULESET_MISMATCH' || error.startsWith('RULESET_MISMATCH:') ||
+    error === 'INVALID_RULESET_KEY' || error.startsWith('INVALID_RULESET_KEY:') ||
+    error === 'UNKNOWN_RULESET' || error.startsWith('UNKNOWN_RULESET:')
+  ) return 422;
   if (
-    error === 'UNAUTHENTICATED' ||
-    error === 'FORBIDDEN' ||
-    error === '42501' ||
-    error.startsWith('42501') ||
-    error === 'not-authorized' ||
-    /forbidden|not[_-]?authorized/i.test(error)
-  ) {
-    return 403;
-  }
-  if (
-    error === 'P0002' ||
-    error.startsWith('P0002') ||
-    error === 'not-found' ||
-    /not[_-]?found/i.test(error)
-  ) {
-    return 404;
-  }
-  if (
-    error === 'store-unavailable' ||
-    error === 'DATABASE_BUSY' ||
-    error === 'auenwelt-canvas-missing'
-  ) {
-    return 503;
-  }
+    error === 'UNAUTHENTICATED' || error === 'FORBIDDEN' || error === '42501' || error.startsWith('42501') ||
+    error === 'not-authorized' || /forbidden|not[_-]?authorized/i.test(error)
+  ) return 403;
+  if (error === 'P0002' || error.startsWith('P0002') || error === 'not-found' || /not[_-]?found/i.test(error)) return 404;
+  if (error === 'store-unavailable' || error === 'DATABASE_BUSY' || error === 'auenwelt-canvas-missing') return 503;
   return 400;
 }
 
@@ -181,6 +153,12 @@ const CreateProjectSessionBodySchema = z.object({
   ruleset_key: z.string().nullish(),
 });
 type CreateProjectSessionBody = z.infer<typeof CreateProjectSessionBodySchema>;
+
+const AssignProjectMemberRoleBodySchema = z.object({
+  userId: z.string().trim().min(1),
+  role: z.enum(['gm', 'co_gm', 'player', 'spectator']),
+  demoteActorToRole: z.enum(['co_gm', 'player', 'spectator']).nullish(),
+});
 
 function formatStructuredError(error: string): { readonly error: string; readonly message?: string } {
   for (const code of ['RULESET_MISMATCH', 'INVALID_RULESET_KEY', 'UNKNOWN_RULESET'] as const) {
@@ -292,10 +270,31 @@ export function mountProjectHttpRoutes(app: Hono, deps: ProjectHttpDeps): void {
         worldId = createdWorld.value.id;
       }
 
+      const gmAssignment =
+        body.gmAssignment === 'other' || body.gm_assignment === 'other'
+          ? 'other'
+          : 'self';
+      const gmUserId =
+        typeof body.gmUserId === 'string'
+          ? body.gmUserId.trim() || null
+          : typeof body.gm_user_id === 'string'
+            ? body.gm_user_id.trim() || null
+            : null;
+      const creatorRoleRaw =
+        body.creatorRole === 'spectator' || body.creator_role === 'spectator'
+          ? 'spectator'
+          : 'player';
+      const actorIds = collectActorIds(actorResult.actor);
+      const isHostOwner = deps.ops?.isHostOwnerActor(actorIds) ?? false;
+
       const created = project.createBlank(actorResult.actor, {
         worldId,
         title: name,
         description,
+        gmAssignment,
+        gmUserId,
+        creatorRole: creatorRoleRaw,
+        isHostOwner,
       });
       if (!created.ok) return c.json({ error: created.error }, infraStatus(created.error));
       return c.json({ project: projectHttpDto(created.value) }, 201);
@@ -422,7 +421,9 @@ export function mountProjectHttpRoutes(app: Hono, deps: ProjectHttpDeps): void {
         return c.json({ error: loaded.error }, infraStatus(loaded.error));
       }
       const actorIds = collectActorIds(actorResult.actor);
+      const isHostOwner = deps.ops?.isHostOwnerActor(actorIds) ?? false;
       if (
+        !isHostOwner &&
         !project.isActiveMember(projectId, actorIds) &&
         !project.isProjectGm(projectId, actorIds)
       ) {
@@ -432,12 +433,57 @@ export function mountProjectHttpRoutes(app: Hono, deps: ProjectHttpDeps): void {
         id: row.memberId,
         projectId,
         userId: row.userId,
-        characterId: null as string | null,
-        role: row.role === 'gm' ? 'gm' : 'player',
+        characterId: row.characterId,
+        role: isSagaRole(row.role) ? row.role : ('spectator' as SagaRole),
         status: row.status === 'active' ? 'active' : 'inactive',
         joinedAt: row.joinedAt,
+        grantedBy: row.grantedBy,
       }));
       return c.json({ members }, 200);
+    });
+
+    app.post('/api/v1/projects/:projectId/roles', async (c) => {
+      const parsed = await readJsonSafe(c);
+      if (!parsed.ok) {
+        return c.json(
+          { error: parsed.status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_PAYLOAD' },
+          parsed.status,
+        );
+      }
+      const actorResult = await resolveProjectActor(deps, c.req.raw.headers, false, parsed.body);
+      if (!actorResult.ok) {
+        return c.json({ error: actorResult.error }, actorResult.status);
+      }
+      const validated = AssignProjectMemberRoleBodySchema.safeParse(parsed.body);
+      if (!validated.success) {
+        return c.json({ error: '22023' }, 422);
+      }
+      const projectId = c.req.param('projectId');
+      const actorIds = collectActorIds(actorResult.actor);
+      const isHostOwner = deps.ops?.isHostOwnerActor(actorIds) ?? false;
+      const result = project.assignMemberRole({
+        projectId,
+        actorIds,
+        isHostOwner,
+        targetUserId: validated.data.userId,
+        nextRole: validated.data.role,
+        demoteActorToRole: validated.data.demoteActorToRole ?? null,
+      });
+      if (!result.ok) {
+        return c.json({ error: result.error }, infraStatus(result.error));
+      }
+      for (const demotedMemberId of result.value.demotedMemberIds) {
+        deps.permissions?.sagaGovernance?.syncMemberRoleDemotion(projectId, demotedMemberId);
+      }
+      return c.json(
+        {
+          memberId: result.value.memberId,
+          userId: result.value.userId,
+          role: result.value.role,
+          previousRole: result.value.previousRole,
+        },
+        200,
+      );
     });
   }
 

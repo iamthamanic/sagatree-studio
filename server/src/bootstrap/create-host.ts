@@ -7,52 +7,18 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { toNodeHandler } from 'better-auth/node';
 import { loadConfig } from '../config/load-config.ts';
-import {
-  createIdentityPorts,
-  type AuthRuntimeHolder,
-} from '../modules/identity/index.ts';
+import { createIdentityPorts, type AuthRuntimeHolder } from '../modules/identity/index.ts';
 import { createPermissionsPorts } from '../modules/permissions/index.ts';
-import { createOpsPorts } from '../modules/ops/index.ts';
-import {
-  createWorldPorts,
-  createWorldPortsStub,
-  createSqliteWorldWriteStore,
-  type WorldPorts,
-} from '../modules/world/index.ts';
+import { createOpsPorts, ensureHostMetadata, getHostMetadata, isHostOwnerActor } from '../modules/ops/index.ts';
+import { createWorldPorts, createWorldPortsStub, createSqliteWorldWriteStore, type WorldPorts } from '../modules/world/index.ts';
 import { createProjectPorts } from '../modules/project/index.ts';
-import {
-  createProjectInfraPorts,
-  createProjectInfraPortsStub,
-  type ProjectInfraPorts,
-} from '../application/project-infra/index.ts';
-import {
-  createSagaInfraPorts,
-  createSagaInfraPortsStub,
-  type SagaInfraPorts,
-} from '../application/saga-infra/index.ts';
-import {
-  createAssetPorts,
-  createAssetPortsStub,
-  type AssetPorts,
-} from '../assets/index.ts';
-import {
-  createResumableUploadPorts,
-  createResumableUploadPortsStub,
-  type ResumableUploadPorts,
-} from '../assets/uploads/index.ts';
+import { createProjectInfraPorts, createProjectInfraPortsStub, type ProjectInfraPorts } from '../application/project-infra/index.ts';
+import { createSagaInfraPorts, createSagaInfraPortsStub, type SagaInfraPorts } from '../application/saga-infra/index.ts';
+import { createAssetPorts, createAssetPortsStub, type AssetPorts } from '../assets/index.ts';
+import { createResumableUploadPorts, createResumableUploadPortsStub, type ResumableUploadPorts } from '../assets/uploads/index.ts';
 import { createMediaPorts, type MediaPorts } from '../modules/media/index.ts';
-import {
-  createAiPorts,
-  createAiPortsStub,
-  createAibertoRateLimitStore,
-  fetchOllamaEndpointModels,
-  type AiPorts,
-} from '../modules/ai/index.ts';
-import {
-  createRulesetPorts,
-  createRulesetPortsStub,
-  type RulesetPorts,
-} from '../modules/rulesets/index.ts';
+import { createAiPorts, createAiPortsStub, createAibertoRateLimitStore, fetchOllamaEndpointModels, type AiPorts } from '../modules/ai/index.ts';
+import { createRulesetPorts, createRulesetPortsStub, type RulesetPorts } from '../modules/rulesets/index.ts';
 import {
   createLookPorts,
   createLookPortsStub,
@@ -219,6 +185,18 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
     }
     let db: HostDatabase | null = persistence.db;
     const schemaVersion = persistence.schemaVersion;
+    if (db) {
+      ensureHostMetadata(db, {
+        hostOwnerUserId: actorId,
+        authMode: config.mode === 'remote' ? 'selfhost-internet' : 'studio-local',
+      });
+    }
+    const hostOwnership = db
+      ? {
+          isHostOwnerActor: (ids: readonly string[]) => isHostOwnerActor(db!, ids),
+          getHostOwnerUserId: () => getHostMetadata(db!)?.hostOwnerUserId ?? null,
+        }
+      : null;
 
     // Solo product default: Terra Cona must exist without a separate opt-in.
     if (db) {
@@ -259,6 +237,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       db,
       { actorHasAccessToSaga: project.actorHasAccessToSaga },
       project,
+      hostOwnership,
     );
     const world: WorldPorts = db
       ? createWorldPorts({
@@ -442,6 +421,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
               world.appendPromotedLoreFact(worldId, fact),
           },
           characterNames: { getDisplayName: (id) => character.getDisplayName(id) },
+          hostOwnership,
         })
       : createSagaPortsStub();
     const sessionProjectLookup = db ? createSessionProjectLookup(db) : null;
@@ -486,6 +466,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       defaultPort: config.port,
       bindHost: config.host,
       trustedOrigins: config.auth?.trustedOrigins,
+      db,
     });
     const health = createHealthUseCase(ops);
     const transport = createTransportUseCase({

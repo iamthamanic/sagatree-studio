@@ -9,6 +9,7 @@ import type { NpcCreaturePorts } from '../../modules/npc-creature/index.ts';
 import type { LookProfilePorts } from '../../modules/look/index.ts';
 import type { InventoryPorts } from '../../modules/inventory/index.ts';
 import type { ProjectPorts } from '../../modules/project/index.ts';
+import type { OpsPorts } from '../../modules/ops/index.ts';
 import type { AssetPorts } from '../../assets/index.ts';
 import { authDenyStatus } from '../errors.ts';
 
@@ -21,6 +22,7 @@ export type LibraryHttpDeps = {
   readonly look?: LookProfilePorts | null;
   readonly inventory?: InventoryPorts | null;
   readonly project?: ProjectPorts | null;
+  readonly ops?: OpsPorts | null;
   /** FE-HOST-06 — used to verify portrait display URLs before character save. */
   readonly assets?: AssetPorts | null;
   /** CUT-09 — session count projection (keeps play_sessions SQL in session module). */

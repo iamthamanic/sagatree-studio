@@ -632,6 +632,7 @@ export function createHostApi(deps: HostApiDeps): Hono {
     look: deps.look,
     inventory: deps.inventory,
     project: deps.project,
+    ops: deps.ops,
     assets: deps.assets,
     sessionLookup: deps.sessionLookup,
   });
@@ -676,6 +677,8 @@ export function createHostApi(deps: HostApiDeps): Hono {
     project: deps.project,
     world: deps.world,
     look: deps.look,
+    ops: deps.ops,
+    permissions: deps.permissions,
     rateLimitStore: deps.rateLimitStore,
   });
 

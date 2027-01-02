@@ -25,6 +25,10 @@ import type {
   SessionPresenceEntry,
 } from './session-runtime-domain.ts';
 import { normalizeActorIdList } from './session-solavis-stage-resolver.ts';
+import {
+  parseSagaInviteRole,
+  type SagaInviteRole,
+} from '../../permissions/saga-roles.ts';
 
 export type AccessError = { readonly ok: false; readonly error: string };
 export type Ok<T> = { readonly ok: true; readonly value: T };
@@ -34,6 +38,7 @@ export type InviteCreateResult = {
   readonly token: string;
   readonly session_id: string;
   readonly expires_at: string;
+  readonly invited_role: SagaInviteRole;
 };
 
 export type InviteResolveOk = {
@@ -537,9 +542,15 @@ export class SessionAccessStore {
   createSessionInvite(
     actorIds: readonly string[],
     sessionId: string,
+    options?: { readonly role?: SagaInviteRole | string },
   ): Ok<InviteCreateResult> | AccessError {
     if (!actorIds[0]) return { ok: false, error: '42501' };
     if (!sessionId) return { ok: false, error: '22023:session_id required' };
+    const invitedRole: SagaInviteRole | null =
+      options?.role === undefined ? 'player' : parseSagaInviteRole(options.role);
+    if (!invitedRole) {
+      return { ok: false, error: '42501:invite role must be player or spectator' };
+    }
     try {
       return this.#withTx(() => {
         const current = this.#readSession(sessionId);
@@ -563,10 +574,10 @@ export class SessionAccessStore {
           .prepare(
             `INSERT INTO session_invites
                (id, session_id, token, created_by, created_at, expires_at, revoked_at,
-                last_resolved_at, redeem_count, max_redemptions)
-             VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, 0, NULL)`,
+                last_resolved_at, redeem_count, max_redemptions, invited_role)
+             VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, 0, NULL, ?)`,
           )
-          .run(id, sessionId, token, actorIds[0], now, expiresAt);
+          .run(id, sessionId, token, actorIds[0], now, expiresAt, invitedRole);
         return {
           ok: true,
           value: {
@@ -574,6 +585,7 @@ export class SessionAccessStore {
             token,
             session_id: sessionId,
             expires_at: expiresAt,
+            invited_role: invitedRole,
           },
         };
       });

@@ -291,6 +291,9 @@ export function mountLibraryItemAndProjectRoutes(app: Hono, deps: LibraryHttpDep
         sagaSlug: null;
         sagaOrigin: null;
         gmUserId: string;
+        selfRole: string | null;
+        isHost: boolean;
+        hostOwnerUserId: string | null;
         status: string;
         memberCount: number;
         sessionCount: number;
@@ -298,12 +301,16 @@ export function mountLibraryItemAndProjectRoutes(app: Hono, deps: LibraryHttpDep
         updatedAt: string;
       }
     >();
-    for (const ownerId of libraryActorIds(actorResult.actor)) {
+    const actorIds = libraryActorIds(actorResult.actor);
+    const isHost = deps.ops?.isHostOwnerActor(actorIds) ?? false;
+    const hostOwnerUserId = deps.ops?.getHostMetadata()?.hostOwnerUserId ?? null;
+    for (const ownerId of actorIds) {
       const listed = deps.project.listOwnedProjects(ownerId);
       if (!listed.ok) {
         return c.json({ error: listed.error }, 503);
       }
       for (const row of listed.value) {
+        const selfRole = deps.project.getMemberRole(row.id, actorIds);
         byId.set(row.id, {
           id: row.id,
           publicId: row.publicId,
@@ -320,6 +327,9 @@ export function mountLibraryItemAndProjectRoutes(app: Hono, deps: LibraryHttpDep
           sagaSlug: null,
           sagaOrigin: null,
           gmUserId: row.gmUserId,
+          selfRole,
+          isHost,
+          hostOwnerUserId,
           status:
             row.status === 'paused' || row.status === 'completed' || row.status === 'archived'
               ? row.status

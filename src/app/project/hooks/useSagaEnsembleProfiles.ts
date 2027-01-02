@@ -14,6 +14,7 @@ import { sagatreeNativePregenPortraitUrlByName } from '../../../domains/characte
 import { resolveAccountDisplayName } from '../../../domains/user-profile';
 import { characterService } from '../../../infrastructure/character/character-service';
 import { userProfileService } from '../../../infrastructure/user-profile/user-profile-service';
+import { isSagaGmRole, normalizeSagaRole } from '../../../domains/saga/roles';
 import { useLocale } from '../../../lib/i18n';
 
 export type SagaEnsembleMemberWithAccount = SagaEnsembleMemberVm & {
@@ -34,7 +35,7 @@ function rosterKey(members: readonly SagaEnsembleMemberVm[]): string {
 }
 
 function isGmRole(role: string): boolean {
-  return role === 'gamemaster' || role === 'gm';
+  return isSagaGmRole(normalizeSagaRole(role));
 }
 
 function resolveCharacterPortrait(
