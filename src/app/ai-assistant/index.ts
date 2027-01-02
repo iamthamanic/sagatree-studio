@@ -53,6 +53,12 @@ export {
   type AiRoute,
 } from './ai-route-preference';
 export {
+  getAibertoLiveCharacter,
+  setAibertoLiveCharacter,
+  subscribeAibertoLiveCharacter,
+  useAibertoLiveCharacter,
+} from './aiberto-live-character-store';
+export {
   AIBERTO_DOCK_DEFAULT_PX,
   AIBERTO_DOCK_MAX_PX,
   AIBERTO_DOCK_MIN_PX,

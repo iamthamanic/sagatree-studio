@@ -6,9 +6,8 @@
 import {
   Compass,
   Calculator,
-  ChartBar,
   BookOpen,
-  Scales,
+  ShieldCheck,
   Storefront,
   Sword,
   TreasureChest,
@@ -37,10 +36,8 @@ function ShortcutIcon({ id }: { readonly id: AibertoSetupShortcutId }) {
       return <Sword className={cls} weight="regular" aria-hidden="true" />;
     case 'char-probe':
       return <Calculator className={cls} weight="regular" aria-hidden="true" />;
-    case 'char-chart':
-      return <ChartBar className={cls} weight="regular" aria-hidden="true" />;
-    case 'char-load':
-      return <Scales className={cls} weight="regular" aria-hidden="true" />;
+    case 'char-build':
+      return <ShieldCheck className={cls} weight="regular" aria-hidden="true" />;
     case 'char-rule':
       return <BookOpen className={cls} weight="regular" aria-hidden="true" />;
   }
@@ -50,6 +47,7 @@ export type AibertoSetupShortcutsBarProps = {
   readonly isLiveSession: boolean;
   readonly shortcuts: readonly AibertoSetupShortcutDef[];
   readonly disabled?: boolean;
+  readonly liveCharacterLabel?: string | null;
   readonly onSelectShortcut: (shortcut: AibertoSetupShortcutDef) => void;
 };
 
@@ -57,6 +55,7 @@ export function AibertoSetupShortcutsBar({
   isLiveSession,
   shortcuts,
   disabled = false,
+  liveCharacterLabel = null,
   onSelectShortcut,
 }: AibertoSetupShortcutsBarProps) {
   const { t } = useLocale();
@@ -65,7 +64,7 @@ export function AibertoSetupShortcutsBar({
 
   return (
     <div
-      className="flex w-full min-w-0 flex-wrap gap-1.5 px-1"
+      className="flex w-full min-w-0 flex-wrap items-center gap-1.5 px-1"
       role="group"
       aria-label={t('aiberto.setupShortcuts.label')}
       data-aiberto-setup-shortcuts="tool-02"
@@ -85,6 +84,14 @@ export function AibertoSetupShortcutsBar({
           <span>{t(shortcut.labelKey)}</span>
         </Button>
       ))}
+      {liveCharacterLabel ? (
+        <span
+          className="inline-flex min-h-8 items-center rounded-md border border-primary/40 bg-primary/10 px-2 text-[11px] font-semibold text-cyan-800 dark:text-cyan-300"
+          data-aiberto-live-character-badge
+        >
+          {t('aiberto.setupShortcuts.liveHero', { label: liveCharacterLabel })}
+        </span>
+      ) : null}
     </div>
   );
 }

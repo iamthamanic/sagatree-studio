@@ -81,15 +81,19 @@ import { buildConversationHistory, executeAibertoSend } from './aiberto-chat-sen
 import { AibertoChatExternalView } from './AibertoChatExternalView';
 import { AibertoChatMessageList } from './AibertoChatMessageList';
 import { AibertoChatContextBar } from './AibertoChatContextBar';
+import { useAibertoLiveCharacter } from './aiberto-live-character-store';
+import { buildInteractiveRollCalcMessage, buildLiveBuildCheckMessage } from './aiberto-shortcut-actions';
 
 export { AIBERTO_WRITE_PROPOSAL_EVENT };
 
 export type AibertoChatPanelProps = {
   readonly onOpenSection: (sectionId: string) => void;
+  readonly onOpenLexicon?: () => void;
 };
 
-export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
+export function AibertoChatPanel({ onOpenSection, onOpenLexicon }: AibertoChatPanelProps) {
   const { locale, t } = useLocale();
+  const liveCharacter = useAibertoLiveCharacter();
   const [chatAiEnabled, toolsEnabled, writeToolsEnabled] = [
     isAibertoChatEnabled(),
     isAibertoToolsReadEnabled(),
@@ -482,6 +486,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
         contextChips,
         history: buildConversationHistory(messagesRef.current),
         activeTier,
+        character: liveCharacter,
         chatAiEnabled,
         locale,
         pathname,
@@ -497,15 +502,18 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
         setBusy,
       });
     },
-    [activeTier, busy, chatAiEnabled, clearMentions, contextChips, draft, locale, pathname, pending, recording, stopRecording, t],
+    [activeTier, busy, chatAiEnabled, clearMentions, contextChips, draft, liveCharacter, locale, pathname, pending, recording, stopRecording, t],
   );
 
   const send = useCallback(() => sendPromptText(), [sendPromptText]);
   const handleSelectSetupShortcut = useCallback(
     (shortcut: AibertoSetupShortcutDef) => {
+      if (shortcut.action === 'open-lexicon') { onOpenLexicon?.(); return; }
+      if (shortcut.action === 'open-roll-calc') { setMessages((prev) => [...prev, buildInteractiveRollCalcMessage(liveCharacter, locale)]); return; }
+      if (shortcut.action === 'run-build-check') { setMessages((prev) => [...prev, buildLiveBuildCheckMessage(liveCharacter, locale)]); return; }
       void sendPromptText(locale === 'en' ? shortcut.promptEn : shortcut.promptDe);
     },
-    [locale, sendPromptText],
+    [liveCharacter, locale, onOpenLexicon, sendPromptText],
   );
 
   const canSend = !busy && (draft.trim().length > 0 || pending.length > 0);
@@ -642,6 +650,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
           isLiveSession={setupMode.isLiveSession}
           shortcuts={setupShortcuts}
           disabled={busy}
+          liveCharacterLabel={setupMode.surface === 'character-build' && liveCharacter ? t('aiberto.setupShortcuts.liveHeroLabel', { name: liveCharacter.name, level: liveCharacter.level }) : null}
           onSelectShortcut={handleSelectSetupShortcut}
         />
 
@@ -655,7 +664,7 @@ export function AibertoChatPanel({ onOpenSection }: AibertoChatPanelProps) {
           onPick={handlePickMention}
         />
 
-        <div className="flex items-end gap-2 rounded-2xl border border-border bg-card p-2 shadow-sm focus-within:border-primary focus-within:ring-2 focus-within:ring-primary">
+        <div className="flex items-end gap-2 rounded-2xl border border-border bg-card p-2 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary">
           <Button
             type="button"
             variant="ghost"

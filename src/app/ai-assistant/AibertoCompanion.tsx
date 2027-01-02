@@ -35,7 +35,7 @@ import {
 } from '../../shared/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../shared/ui/tabs';
 import { AibertoDotFace } from './AibertoDotFace';
-import { RulebookBrowser } from './RulebookBrowser';
+import { RulebookBrowser, type RulebookViewMode } from './RulebookBrowser';
 import { AibertoChatPanel } from './AibertoChatPanel';
 import { AibertoAppearanceSettings } from './mascot/AibertoAppearanceSettings';
 import { previewAibertoGesture } from './mascot/aiberto-mascot-engine';
@@ -113,6 +113,7 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
   const phone = band === 'phone';
   const [prefs, setPrefs] = useState<AibertoPrefs>(() => readAibertoPrefs());
   const [tab, setTab] = useState<PanelTab>('chat');
+  const [rulebookViewMode, setRulebookViewMode] = useState<RulebookViewMode>('fulltext');
   const [ruleSectionId, setRuleSectionId] = useState<string | null>(null);
   const [panelMotion, setPanelMotion] = useState<'enter' | 'exit' | 'idle' | 'hidden'>('idle');
   const [panelMounted, setPanelMounted] = useState(() => Boolean(openProp ?? readAibertoPrefs().open));
@@ -235,7 +236,13 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
   }, []);
 
   const openSectionFromChat = useCallback((sectionId: string) => {
+    setRulebookViewMode('fulltext');
     setRuleSectionId(sectionId);
+    setTab('rules');
+  }, []);
+
+  const openLexiconFromChat = useCallback(() => {
+    setRulebookViewMode('guides');
     setTab('rules');
   }, []);
 
@@ -283,6 +290,8 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
           <RulebookBrowser
             selectedSectionId={ruleSectionId}
             onSelectedSectionIdChange={setRuleSectionId}
+            viewMode={rulebookViewMode}
+            onViewModeChange={setRulebookViewMode}
           />
         </TabsContent>
         {/* forceMount: citation → Regeln must not unmount Chat (RAM history). */}
@@ -291,7 +300,10 @@ export function AibertoCompanion({ open: openProp, onOpenChange }: AibertoCompan
           forceMount
           className="mt-0 min-h-0 flex-1 overflow-hidden data-[state=inactive]:hidden"
         >
-          <AibertoChatPanel onOpenSection={openSectionFromChat} />
+          <AibertoChatPanel
+            onOpenSection={openSectionFromChat}
+            onOpenLexicon={openLexiconFromChat}
+          />
         </TabsContent>
       </Tabs>
     </div>

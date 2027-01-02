@@ -17,6 +17,8 @@ import { Input } from '../../shared/ui/input';
 import { ScrollArea } from '../../shared/ui/scroll-area';
 import { Badge } from '../../shared/ui/badge';
 import { useLocale } from '../../lib/i18n';
+import { VisualRuleLexiconView } from './VisualRuleLexiconView';
+import { listVisualRuleGuides } from '../../domains/rulebook/knowledge';
 
 function normativityLabel(value: RulebookNormativity, t: ReturnType<typeof useLocale>['t']): string {
   switch (value) {
@@ -47,17 +49,30 @@ function initialSectionId(sections: readonly RulebookSection[]): string | null {
   return numbered?.id ?? sections[0]?.id ?? null;
 }
 
+export type RulebookViewMode = 'fulltext' | 'guides';
+
 export type RulebookBrowserProps = {
   /** Controlled section selection (citation navigation from Chat). */
   readonly selectedSectionId?: string | null;
   readonly onSelectedSectionIdChange?: (sectionId: string | null) => void;
+  /** Optional controlled mode (`fulltext` default preserves Phase-A E2E). */
+  readonly viewMode?: RulebookViewMode;
+  readonly onViewModeChange?: (mode: RulebookViewMode) => void;
 };
 
 export function RulebookBrowser({
   selectedSectionId,
   onSelectedSectionIdChange,
+  viewMode,
+  onViewModeChange,
 }: RulebookBrowserProps = {}) {
   const { t } = useLocale();
+  const [internalMode, setInternalMode] = useState<RulebookViewMode>('fulltext');
+  const activeMode = viewMode ?? internalMode;
+  const setActiveMode = (mode: RulebookViewMode) => {
+    setInternalMode(mode);
+    onViewModeChange?.(mode);
+  };
   const index = useMemo(() => getSagaTreeCoreRulebookIndex(), []);
   const [query, setQuery] = useState('');
   const [internalSelectedId, setInternalSelectedId] = useState<string | null>(() =>
@@ -82,8 +97,52 @@ export function RulebookBrowser({
   const toc = useMemo(() => tocSections(index.sections), [index.sections]);
   const selected = selectedId ? getRulebookSection(index, selectedId) : null;
 
+  const guideCount = useMemo(() => listVisualRuleGuides().length, []);
+
   return (
     <div className="flex h-full min-h-0 flex-col gap-3" data-aiberto-rulebook>
+      <div
+        className="inline-flex w-full shrink-0 rounded-lg border border-border bg-background p-1"
+        role="group"
+        aria-label={t('aiberto.lexicon.modeSwitchAria')}
+      >
+        <button
+          type="button"
+          aria-pressed={activeMode === 'fulltext'}
+          data-aiberto-rulebook-mode="fulltext"
+          onClick={() => setActiveMode('fulltext')}
+          className={`min-h-11 flex-1 rounded-md px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+            activeMode === 'fulltext'
+              ? 'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground'
+              : 'text-foreground hover:text-amber-800 dark:hover:text-accent'
+          }`}
+        >
+          {t('aiberto.lexicon.modeFulltext')}
+        </button>
+        <button
+          type="button"
+          aria-pressed={activeMode === 'guides'}
+          data-aiberto-rulebook-mode="guides"
+          onClick={() => setActiveMode('guides')}
+          className={`min-h-11 flex-1 rounded-md px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+            activeMode === 'guides'
+              ? 'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground'
+              : 'text-foreground hover:text-amber-800 dark:hover:text-accent'
+          }`}
+        >
+          {t('aiberto.lexicon.modeGuides', { count: guideCount })}
+        </button>
+      </div>
+
+      {activeMode === 'guides' ? (
+        <VisualRuleLexiconView
+          onOpenSection={(sectionId) => {
+            setSelectedId(sectionId);
+            setActiveMode('fulltext');
+          }}
+        />
+      ) : (
+      <>
       <div className="shrink-0 space-y-2">
         <label className="sr-only" htmlFor="aiberto-rulebook-search">
           {t('workspace.rulebook.searchLabel')}
@@ -120,10 +179,11 @@ export function RulebookBrowser({
                   <li key={hit.sectionId}>
                     <button
                       type="button"
-                      className={`flex min-h-11 w-full flex-col items-start rounded-md px-3 py-2 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:ring-primary ${
+                      aria-current={selectedId === hit.sectionId ? 'true' : undefined}
+                      className={`flex min-h-11 w-full flex-col items-start rounded-md px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                         selectedId === hit.sectionId
-                          ? 'bg-primary text-primary-foreground'
-                          : 'hover:bg-accent/10 hover:text-accent'
+                          ? 'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground'
+                          : 'hover:bg-accent/10 hover:text-amber-800 dark:hover:text-accent'
                       }`}
                       onClick={() => setSelectedId(hit.sectionId)}
                     >
@@ -141,10 +201,11 @@ export function RulebookBrowser({
                     <li key={section.id}>
                       <button
                         type="button"
-                        className={`flex min-h-11 w-full items-center rounded-md py-2 pr-3 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:ring-primary ${
+                        aria-current={selectedId === section.id ? 'true' : undefined}
+                        className={`flex min-h-11 w-full items-center rounded-md py-2 pr-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                           selectedId === section.id
-                            ? 'bg-primary text-primary-foreground'
-                            : 'hover:bg-accent/10 hover:text-accent'
+                            ? 'bg-primary text-primary-foreground hover:bg-accent hover:text-accent-foreground'
+                            : 'hover:bg-accent/10 hover:text-amber-800 dark:hover:text-accent'
                         }`}
                         style={{ paddingLeft: `${12 + depth * 12}px` }}
                         onClick={() => setSelectedId(section.id)}
@@ -195,6 +256,8 @@ export function RulebookBrowser({
       >
         {t('workspace.rulebook.orcNotice')}
       </p>
+      </>
+      )}
     </div>
   );
 }

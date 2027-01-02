@@ -9,10 +9,14 @@ import type {
   RulebookSection,
 } from './contracts';
 
+import { sanitizeRulebookExcerpt } from './excerpt-sanitizer';
+
 const DEFAULT_LIMIT = 20;
 
 function normalizeText(value: string): string {
   return value
+    .replace(/ß/g, 'ss')
+    .replace(/ẞ/g, 'ss')
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
@@ -28,17 +32,7 @@ export function tokenizeQuery(query: string): string[] {
 }
 
 function snippetAround(haystack: string, needle: string, radius = 80): string {
-  const lower = haystack.toLowerCase();
-  const idx = lower.indexOf(needle.toLowerCase());
-  if (idx < 0) {
-    const compact = haystack.replace(/\s+/g, ' ').trim();
-    return compact.length <= radius * 2 ? compact : `${compact.slice(0, radius * 2)}…`;
-  }
-  const start = Math.max(0, idx - radius);
-  const end = Math.min(haystack.length, idx + needle.length + radius);
-  const prefix = start > 0 ? '…' : '';
-  const suffix = end < haystack.length ? '…' : '';
-  return `${prefix}${haystack.slice(start, end).replace(/\s+/g, ' ').trim()}${suffix}`;
+  return sanitizeRulebookExcerpt(haystack, needle ? [needle] : [], radius * 2);
 }
 
 function scoreSection(section: RulebookSection, query: string, tokens: string[]): number {

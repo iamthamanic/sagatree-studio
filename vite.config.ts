@@ -102,6 +102,12 @@
             if (id.includes('node_modules/@jsquash')) {
               return 'jsquash-webp';
             }
+            if (
+              id.includes('src/domains/rulebook/visual-rule-guides.json') ||
+              id.includes('src/domains/rulebook/generated/sagatree-core.json')
+            ) {
+              return 'rulebook-data';
+            }
             if (id.includes('node_modules')) {
               return 'vendor';
             }

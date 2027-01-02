@@ -198,7 +198,12 @@ for (const input of [
 ]) {
   const mode = ctx.resolveAibertoSetupMode(input);
   check(!mode.isLiveSession && mode.surface === 'character-build', `Expected character-build for ${JSON.stringify(input)}, got ${JSON.stringify(mode)}`);
-  check(ctx.getSetupShortcuts(mode.surface).length === 4, 'character-build exposes 4 shortcuts');
+  const charShortcuts = ctx.getSetupShortcuts(mode.surface);
+  check(charShortcuts.length === 3, 'character-build exposes 3 interactive tools');
+  check(
+    JSON.stringify(charShortcuts.map((s) => s.id)) === JSON.stringify(['char-rule', 'char-probe', 'char-build']),
+    'character-build exposes char-rule, char-probe, char-build',
+  );
 }
 
 // @-mention detection & Unicode email safety

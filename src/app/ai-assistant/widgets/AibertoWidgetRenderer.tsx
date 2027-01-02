@@ -43,6 +43,9 @@ import { useLocale } from '../../../lib/i18n';
 import { Badge } from '../../../shared/ui/badge';
 import { Button } from '../../../shared/ui/button';
 import { renderSafeChatMarkdown } from '../safe-chat-markdown';
+import { BuildCheckWidget } from './BuildCheckWidget';
+import { InteractiveRollCalculatorWidget } from './InteractiveRollCalculatorWidget';
+import { VisualRuleGuideCard } from './VisualRuleGuideCard';
 
 const CHART_COLOR_BY_TOKEN: Readonly<Record<AibertoChartColorToken, string>> = {
   cyan: 'var(--chart-1)',
@@ -508,7 +511,34 @@ export function AibertoWidgetRenderer({
             );
 
           case 'roll-calculator':
-            return <RollCalculatorWidget key={`roll-${idx}`} block={block} />;
+            return block.interactive ? (
+              <InteractiveRollCalculatorWidget
+                key={`roll-${idx}`}
+                title={block.title}
+                interactive={block.interactive}
+              />
+            ) : (
+              <RollCalculatorWidget key={`roll-${idx}`} block={block} />
+            );
+
+          case 'visual-rule-guide':
+            return (
+              <VisualRuleGuideCard
+                key={`vrg-${idx}`}
+                guideId={block.guideId}
+                highlightFaqId={block.highlightFaqId}
+                onOpenSection={onOpenSection}
+              />
+            );
+
+          case 'build-check':
+            return (
+              <BuildCheckWidget
+                key={`bc-${idx}`}
+                block={block}
+                onPrompt={onPrompt}
+              />
+            );
 
           case 'chart':
             return <ChartWidget key={`chart-${idx}`} block={block} />;

@@ -13,12 +13,14 @@ export type AibertoSetupShortcutId =
   | 'gm-travel'
   | 'gm-encounter'
   | 'char-probe'
-  | 'char-chart'
-  | 'char-load'
+  | 'char-build'
   | 'char-rule';
+
+export type AibertoSetupShortcutAction = 'send-prompt' | 'open-lexicon' | 'open-roll-calc' | 'run-build-check';
 
 export type AibertoSetupShortcutDef = {
   readonly id: AibertoSetupShortcutId;
+  readonly action?: AibertoSetupShortcutAction;
   readonly labelKey:
     | 'aiberto.setupShortcuts.gmNpc'
     | 'aiberto.setupShortcuts.gmShop'
@@ -26,8 +28,7 @@ export type AibertoSetupShortcutDef = {
     | 'aiberto.setupShortcuts.gmTravel'
     | 'aiberto.setupShortcuts.gmEncounter'
     | 'aiberto.setupShortcuts.charProbe'
-    | 'aiberto.setupShortcuts.charChart'
-    | 'aiberto.setupShortcuts.charLoad'
+    | 'aiberto.setupShortcuts.charBuild'
     | 'aiberto.setupShortcuts.charRule';
   readonly promptDe: string;
   readonly promptEn: string;
@@ -194,28 +195,25 @@ const GM_PREP_SHORTCUTS: readonly AibertoSetupShortcutDef[] = [
 
 const CHARACTER_BUILD_SHORTCUTS: readonly AibertoSetupShortcutDef[] = [
   {
-    id: 'char-probe',
-    labelKey: 'aiberto.setupShortcuts.charProbe',
-    promptDe: 'Teste meine Proben-Wahrscheinlichkeit gegen Zielwert 14.',
-    promptEn: 'Test my check success probability against target 14.',
-  },
-  {
-    id: 'char-chart',
-    labelKey: 'aiberto.setupShortcuts.charChart',
-    promptDe: 'Zeige mir ein kompaktes Stärken-Diagramm meines Charakters.',
-    promptEn: 'Show a compact strengths chart for my character.',
-  },
-  {
-    id: 'char-load',
-    labelKey: 'aiberto.setupShortcuts.charLoad',
-    promptDe: 'Wie hoch ist meine maximale Traglast (5 + 2 × Stärke)?',
-    promptEn: 'What is my maximum carry capacity (5 + 2 × Strength)?',
-  },
-  {
     id: 'char-rule',
+    action: 'open-lexicon',
     labelKey: 'aiberto.setupShortcuts.charRule',
-    promptDe: 'Erkläre kurz Vorteil, Nachteil und sicheres Arbeiten.',
-    promptEn: 'Briefly explain advantage, disadvantage, and safety checks.',
+    promptDe: '',
+    promptEn: '',
+  },
+  {
+    id: 'char-probe',
+    action: 'open-roll-calc',
+    labelKey: 'aiberto.setupShortcuts.charProbe',
+    promptDe: 'Proben-Rechner für meinen Charakter öffnen.',
+    promptEn: 'Open check calculator for my character.',
+  },
+  {
+    id: 'char-build',
+    action: 'run-build-check',
+    labelKey: 'aiberto.setupShortcuts.charBuild',
+    promptDe: 'Starte einen Build-Check für meinen Charakter.',
+    promptEn: 'Run a build check for my character.',
   },
 ];
 

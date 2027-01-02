@@ -1,0 +1,3965 @@
+[
+  {
+    "id": "basic-check",
+    "category": "checks-dice",
+    "icon": "dice",
+    "title": {
+      "de": "Basischeck & Würfelformel",
+      "en": "Basic Check & Dice Formula"
+    },
+    "plainSummary": {
+      "de": "Immer wenn ein Ausgang unsicher ist und Folgen hat, würfelst du einen W20 und addierst Attribut, Fertigkeit, anwendbaren Erfahrungsbonus und ggf. Spezialisierung.",
+      "en": "Whenever an outcome is uncertain and carries consequences, roll a d20 and add attribute, skill rank, applicable experience bonus, and any specialization."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "W20 + Attribut + Fertigkeit + anw. EB + Spezialisierung (± Modifikatoren)",
+        "en": "d20 + Attribute + Skill + app. EB + Specialization (± modifiers)"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "1. Unsicherheit prüfen",
+            "en": "1. Check uncertainty"
+          },
+          "detail": {
+            "de": "Triviale Aktionen ohne Konsequenz brauchen keinen Wurf.",
+            "en": "Trivial actions without stakes need no roll."
+          }
+        },
+        {
+          "label": {
+            "de": "2. Boni addieren",
+            "en": "2. Add bonuses"
+          },
+          "detail": {
+            "de": "Attribut + Fertigkeitsrang + anwendbarer EB (bei Rang 0 ist EB = 0).",
+            "en": "Attribute + skill rank + applicable EB (at rank 0, EB = 0)."
+          }
+        },
+        {
+          "label": {
+            "de": "3. Gegen Zielwert",
+            "en": "3. Compare to target"
+          },
+          "detail": {
+            "de": "Gesamtwert ≥ Zielwert = Erfolg; Differenz ±10 = kritisch.",
+            "en": "Total ≥ target = success; margin ±10 = critical."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "{hero} (St. {level}) würfelt {skill}: W20 {attrVal} ({attr}) + {skillRank} (Rang) + {appliedEb} (anw. EB){specText} = W20 {totalBonus} gegen ZW {dc}.",
+      "en": "{hero} (Lv. {level}) rolls {skill}: d20 {attrVal} ({attr}) + {skillRank} (rank) + {appliedEb} (app. EB){specText} = d20 {totalBonus} vs DC {dc}.",
+      "skillKey": "heimlichkeit",
+      "dc": 15
+    },
+    "ruleCitations": [
+      "stc-2-1",
+      "stc-5-3",
+      "stc-meta-anwendbarer-erfahrungsbonus-fertigkeitschecks-51"
+    ],
+    "keywords": [
+      "basischeck",
+      "check",
+      "probe",
+      "wuerfel",
+      "würfel",
+      "d20",
+      "w20",
+      "roll",
+      "formula",
+      "formel",
+      "erfahrungsbonus",
+      "basic check"
+    ],
+    "faqs": [
+      {
+        "id": "basic-check-faq-1",
+        "question": {
+          "de": "Darf ich bei Fertigkeitsrang 0 den globalen EB addieren?",
+          "en": "Can I add my global EB when my skill rank is 0?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Bei Fertigkeitsrang 0 ist der anwendbare Erfahrungsbonus immer +0. Erst ab Rang 1 gilt min(globaler EB, Rang + 1).",
+          "en": "No. At skill rank 0, the applicable experience bonus is always +0. Starting at rank 1, it is min(global EB, rank + 1)."
+        },
+        "citationId": "stc-meta-anwendbarer-erfahrungsbonus-fertigkeitschecks-51"
+      },
+      {
+        "id": "basic-check-faq-2",
+        "question": {
+          "de": "Darf ich bei einem Fehlschlag einfach sofort nochmal würfeln?",
+          "en": "Can I immediately reroll a failed check?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Ein Fehlschlag verändert die Situation — einfach identisch wiederholen ohne neue Umstände oder Drive ist nicht erlaubt.",
+          "en": "No. A failure changes the situation — repeating the identical roll without new circumstances or Drive is not allowed."
+        },
+        "citationId": "stc-2-3"
+      },
+      {
+        "id": "basic-check-faq-3",
+        "question": {
+          "de": "Kann ich ein anderes Attribut als das Standardattribut nutzen?",
+          "en": "Can I pair a skill with a different attribute?"
+        },
+        "verdict": "depends",
+        "answer": {
+          "de": "Nur wenn die Situation es eindeutig trägt und der GM es vor dem Wurf festlegt (z. B. Einschüchtern mit Stärke).",
+          "en": "Only when the fiction clearly supports it and the GM approves it before the roll (e.g., Intimidation with Strength)."
+        },
+        "citationId": "stc-3-5"
+      },
+      {
+        "id": "basic-check-faq-4",
+        "question": {
+          "de": "Zählt eine Spezialisierung (+2) auch auf Verteidigung?",
+          "en": "Does a specialization (+2) also add to Defense?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Spezialisierungen sind situationsgebunden (+2 auf passende Checks) und zählen nie auf die Verteidigung.",
+          "en": "No. Specializations are situational (+2 on matching checks) and never apply to Defense."
+        },
+        "citationId": "stc-6-2"
+      },
+      {
+        "id": "basic-check-faq-5",
+        "question": {
+          "de": "Darf der GM spontane -2/+2 Situationsmodifikatoren vergeben?",
+          "en": "Can the GM hand out ad-hoc -2/+2 situational modifiers?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Normale Situationsbewertungen werden über Vorteil/Nachteil abgebildet; Zahlenboni gibt es nur aus ausdrücklichen Regeln oder Fähigkeiten.",
+          "en": "No. Ordinary situational factors use Advantage/Disadvantage; numeric bonuses come only from explicit rules or abilities."
+        },
+        "citationId": "stc-2-5"
+      }
+    ]
+  },
+  {
+    "id": "degrees-of-success",
+    "category": "checks-dice",
+    "icon": "scales",
+    "title": {
+      "de": "Erfolgsgrade, Nat 20/1 & Preis",
+      "en": "Degrees of Success, Nat 20/1 & Cost"
+    },
+    "plainSummary": {
+      "de": "In SagaTree zählt nicht nur Treffer oder Fehlschlag: ±10 zum Zielwert liefert kritische Grade, und eine natürliche 20 oder 1 verschiebt den Grad um genau eine Stufe.",
+      "en": "SagaTree tracks four degrees: beating or missing the target by 10+ is critical, and a natural 20 or 1 shifts the result by exactly one step."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "Diff ≥ +10: Krit. Erfolg · ≥ 0: Erfolg · < 0: Fehlschlag · ≤ -10: Krit. Fehlschlag",
+        "en": "Margin ≥ +10: Crit Success · ≥ 0: Success · < 0: Failure · ≤ -10: Crit Failure"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "1. Basisgrad bestimmen",
+            "en": "1. Determine base degree"
+          },
+          "detail": {
+            "de": "Vergleiche Gesamtergebnis mit dem Zielwert (±10 für kritisch).",
+            "en": "Compare total to target value (±10 for critical)."
+          }
+        },
+        {
+          "label": {
+            "de": "2. Nat 20 / Nat 1 prüfen",
+            "en": "2. Shift for Nat 20 / 1"
+          },
+          "detail": {
+            "de": "Nat 20: +1 Stufe. Nat 1: -1 Stufe (geklemmt zwischen Krit. Fehlschlag und Krit. Erfolg).",
+            "en": "Nat 20: +1 step. Nat 1: -1 step (clamped between crit fail and crit success)."
+          }
+        },
+        {
+          "label": {
+            "de": "3. Erfolg gegen Preis",
+            "en": "3. Success at a cost"
+          },
+          "detail": {
+            "de": "Außerhalb des Kampfes darf der GM statt Fehlschlag einen Preis anbieten.",
+            "en": "Outside combat, the GM may offer success with a stated cost."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "Für {hero} ({skill} {totalBonus}) gegen ZW {dc}: Ab {dc} Erfolg, ab 10 über ZW kritischer Erfolg — Nat 20 wertet sogar einen knappen Fehlschlag zum Erfolg auf.",
+      "en": "For {hero} ({skill} {totalBonus}) vs DC {dc}: {dc}+ succeeds, 10+ over DC crits — a natural 20 upgrades even a close miss to success.",
+      "skillKey": "aufmerksamkeit",
+      "dc": 15
+    },
+    "ruleCitations": [
+      "stc-2-2",
+      "stc-2-3"
+    ],
+    "keywords": [
+      "erfolgsgrad",
+      "kritisch",
+      "krit",
+      "crit",
+      "nat 20",
+      "nat 1",
+      "fehlschlag",
+      "erfolg gegen preis",
+      "success at a cost",
+      "degrees"
+    ],
+    "faqs": [
+      {
+        "id": "degrees-of-success-faq-1",
+        "question": {
+          "de": "Ist eine natürliche 20 immer ein kritischer Erfolg?",
+          "en": "Is a natural 20 always a critical success?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Eine Nat 20 verbessert den erreichten Grad nur um eine Stufe: Ein knapper Fehlschlag wird ein normaler Erfolg, ein kritischer Fehlschlag ein normaler Fehlschlag.",
+          "en": "No. A natural 20 shifts your degree up by only one step: a narrow failure becomes a normal success, and a crit failure becomes a normal failure."
+        },
+        "citationId": "stc-2-2"
+      },
+      {
+        "id": "degrees-of-success-faq-2",
+        "question": {
+          "de": "Kann eine Nat 1 einen sicheren Treffer zum Fehlschlag machen?",
+          "en": "Can a natural 1 turn a high roll into a failure?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Ja. Wenn das Ergebnis ein normaler Erfolg war (weniger als +10 über ZW), senkt die Nat 1 ihn auf einen Fehlschlag. Bei +10 über ZW wird es ein normaler Erfolg.",
+          "en": "Yes. If the total was a normal success (less than +10 over DC), a natural 1 lowers it to failure. At +10 over DC, it becomes a normal success."
+        },
+        "citationId": "stc-2-2"
+      },
+      {
+        "id": "degrees-of-success-faq-3",
+        "question": {
+          "de": "Darf der GM im Kampf „Erfolg gegen Preis“ anbieten?",
+          "en": "Can the GM offer success at a cost in combat?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Grundsätzlich nein — im direkten Kampf ist Erfolg gegen Preis nur bei ausdrücklich dafür vorgesehenen Fähigkeiten erlaubt.",
+          "en": "Generally no — in direct combat, success at a cost is only allowed for abilities that explicitly grant it."
+        },
+        "citationId": "stc-2-3"
+      },
+      {
+        "id": "degrees-of-success-faq-4",
+        "question": {
+          "de": "Muss ich einen angebotenen Preis annehmen?",
+          "en": "Do I have to accept an offered cost?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Die spielende Person entscheidet frei, ob sie den klar benannten Preis akzeptiert oder den Fehlschlag nimmt.",
+          "en": "No. The player freely chooses whether to accept the clearly stated cost or take the failure."
+        },
+        "citationId": "stc-2-3"
+      },
+      {
+        "id": "degrees-of-success-faq-5",
+        "question": {
+          "de": "Bekomme ich bei Nat 20 auf +10 über ZW einen „Doppel-Krit“?",
+          "en": "Does a Nat 20 on +10 over DC create a double crit?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Der Erfolgsgrad ist oben bei „Kritischer Erfolg“ und unten bei „Kritischer Fehlschlag“ geklemmt.",
+          "en": "No. Degrees are clamped at Critical Success on top and Critical Failure at the bottom."
+        },
+        "citationId": "stc-2-2"
+      }
+    ]
+  },
+  {
+    "id": "advantage-disadvantage",
+    "category": "checks-dice",
+    "icon": "scales",
+    "title": {
+      "de": "Vorteil & Nachteil",
+      "en": "Advantage & Disadvantage"
+    },
+    "plainSummary": {
+      "de": "Bei Vorteil würfelst du 2W20 und nimmst den höheren; bei Nachteil den niedrigeren. Eigenständige Quellen heben sich exakt 1:1 gegeneinander auf.",
+      "en": "Advantage rolls 2d20 and keeps the higher; Disadvantage keeps the lower. Independent sources cancel strictly 1-for-1."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "Vorteil: max(W20, W20) · Nachteil: min(W20, W20) · 1:1-Aufhebung",
+        "en": "Advantage: max(d20, d20) · Disadvantage: min(d20, d20) · 1-for-1 cancel"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "1. Quellen zählen",
+            "en": "1. Count sources"
+          },
+          "detail": {
+            "de": "Sammle alle eigenständigen Vorteils- und Nachteilsquellen.",
+            "en": "Count all distinct advantage and disadvantage sources."
+          }
+        },
+        {
+          "label": {
+            "de": "2. 1:1 streichen",
+            "en": "2. Cancel 1:1"
+          },
+          "detail": {
+            "de": "Jede Vorteilsquelle streicht genau eine Nachteilsquelle.",
+            "en": "Each advantage cancels exactly one disadvantage."
+          }
+        },
+        {
+          "label": {
+            "de": "3. Maximal 2W20",
+            "en": "3. Cap at 2d20"
+          },
+          "detail": {
+            "de": "Selbst 3× Vorteil bleibt einfach 2W20 (höherer zählt).",
+            "en": "Even 3× advantage stays 2d20 (keep highest)."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "Mit {hero}s {skill} ({totalBonus}) gegen ZW {dc} verschiebt Vorteil die Trefferchance deutlich nach oben, erhöht aber nie den Maximalwert über 20 {totalBonus}.",
+      "en": "For {hero}'s {skill} ({totalBonus}) vs DC {dc}, Advantage strongly boosts hit odds without ever raising the max roll above 20 {totalBonus}.",
+      "skillKey": "heimlichkeit",
+      "dc": 15
+    },
+    "ruleCitations": [
+      "stc-2-5"
+    ],
+    "keywords": [
+      "vorteil",
+      "nachteil",
+      "advantage",
+      "disadvantage",
+      "2w20",
+      "2d20",
+      "stapeln",
+      "aufheben",
+      "cancel"
+    ],
+    "faqs": [
+      {
+        "id": "advantage-disadvantage-faq-1",
+        "question": {
+          "de": "Heben sich 2× Vorteil und 1× Nachteil komplett auf?",
+          "en": "Do 2 advantages and 1 disadvantage cancel completely?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. SagaTree streicht exakt 1:1 — nach der Aufhebung bleibt 1 Vorteilsquelle übrig, du würfelst also mit Vorteil.",
+          "en": "No. SagaTree cancels strictly 1-for-1 — one advantage source remains, so you roll with advantage."
+        },
+        "citationId": "stc-2-5"
+      },
+      {
+        "id": "advantage-disadvantage-faq-2",
+        "question": {
+          "de": "Darf ich bei zwei Vorteilsquellen 3W20 würfeln?",
+          "en": "Can two advantage sources give me 3d20?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Mehrere verbleibende Quellen erhöhen die Würfelanzahl niemals über 2W20 hinaus.",
+          "en": "No. Multiple remaining sources never increase the dice pool past 2d20."
+        },
+        "citationId": "stc-2-5"
+      },
+      {
+        "id": "advantage-disadvantage-faq-3",
+        "question": {
+          "de": "Kann dieselbe Quelle mir doppelt Vorteil geben?",
+          "en": "Can the same named source grant advantage twice?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Dieselbe benannte Quelle kann denselben Wurf niemals mehrfach mit Vorteil oder Nachteil beeinflussen.",
+          "en": "No. The same named source can never stack with itself on the same roll."
+        },
+        "citationId": "stc-2-5"
+      },
+      {
+        "id": "advantage-disadvantage-faq-4",
+        "question": {
+          "de": "Zählt eine Nat 20 auf dem verworfenen Würfel?",
+          "en": "Does a Nat 20 on the discarded die count?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Nur der verwendete (bei Vorteil höhere, bei Nachteil niedrigere) W20 bestimmt Gesamtwert und Nat-Verschiebung.",
+          "en": "No. Only the kept die (higher for advantage, lower for disadvantage) counts for total and Nat 20/1 shifts."
+        },
+        "citationId": "stc-2-5"
+      },
+      {
+        "id": "advantage-disadvantage-faq-5",
+        "question": {
+          "de": "Kann ich Vorteil zusätzlich mit „Sicheres Arbeiten“ kombinieren?",
+          "en": "Does advantage boost Safe Working?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Sicheres Arbeiten ersetzt den W20 komplett durch eine feste 10 — es wird kein Würfel geworfen, den Vorteil verändern könnte.",
+          "en": "Safe Working replaces the d20 with a fixed 10 — no die is rolled for advantage to modify."
+        },
+        "citationId": "stc-2-4"
+      }
+    ]
+  },
+  {
+    "id": "safe-working",
+    "category": "checks-dice",
+    "icon": "clock",
+    "title": {
+      "de": "Sicheres Arbeiten (Take 10)",
+      "en": "Safe Working (Take 10)"
+    },
+    "plainSummary": {
+      "de": "Eine trainierte Figur kann unter ruhigen, kontrollierten Bedingungen statt zu würfeln eine feste 10 nehmen — das kostet zusätzliche Zeit oder Aufwand.",
+      "en": "A trained character under calm, controlled conditions may take a flat 10 instead of rolling — at the cost of extra time or effort."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "Sicherheitswert = 10 + Attribut + Fertigkeit + anw. EB + Spezialisierung",
+        "en": "Safe Value = 10 + Attribute + Skill + app. EB + Specialization"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "1. Training prüfen",
+            "en": "1. Check training"
+          },
+          "detail": {
+            "de": "Die Fertigkeit muss mindestens Rang 1 haben.",
+            "en": "The skill must be at least rank 1."
+          }
+        },
+        {
+          "label": {
+            "de": "2. Ruhe & Zeit",
+            "en": "2. Calm & extra time"
+          },
+          "detail": {
+            "de": "Kein direkter Kampf, keine unmittelbare Bedrohung.",
+            "en": "No direct combat or immediate threat."
+          }
+        },
+        {
+          "label": {
+            "de": "3. Feste 10 nutzen",
+            "en": "3. Use flat 10"
+          },
+          "detail": {
+            "de": "Ergebnis = 10 + normaler Gesamtbonus (kein Krit-Risiko durch Nat 1).",
+            "en": "Result = 10 + normal total bonus (no Nat 1 risk)."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "Für {hero} in {skill} (Rang {skillRank}, Bonus {totalBonus}): {safeWorkingNote}.",
+      "en": "For {hero} in {skill} (rank {skillRank}, bonus {totalBonus}): {safeWorkingNote}.",
+      "skillKey": "heimlichkeit",
+      "dc": 15
+    },
+    "ruleCitations": [
+      "stc-2-4",
+      "stc-3-6",
+      "stc-2-1"
+    ],
+    "keywords": [
+      "sicheres arbeiten",
+      "safe working",
+      "take 10",
+      "sicherheitswert",
+      "routine",
+      "ohne wurf",
+      "untrainiert"
+    ],
+    "faqs": [
+      {
+        "id": "safe-working-faq-1",
+        "question": {
+          "de": "Geht Sicheres Arbeiten mit einer untrainierten Fertigkeit (Rang 0)?",
+          "en": "Can I use Safe Working with an untrained skill (rank 0)?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Sicheres Arbeiten erfordert ausdrücklich eine trainierte Fertigkeit (mindestens Rang 1).",
+          "en": "No. Safe Working strictly requires a trained skill (at least rank 1)."
+        },
+        "citationId": "stc-2-4"
+      },
+      {
+        "id": "safe-working-faq-2",
+        "question": {
+          "de": "Geht Sicheres Arbeiten bei reinen Attributschecks?",
+          "en": "Does Safe Working apply to pure attribute checks?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Reine Attributschecks ohne Fertigkeit lassen kein Sicheres Arbeiten zu.",
+          "en": "No. Pure attribute checks without a skill cannot use Safe Working."
+        },
+        "citationId": "stc-3-6"
+      },
+      {
+        "id": "safe-working-faq-3",
+        "question": {
+          "de": "Kann ich Sicheres Arbeiten im Kampf nutzen?",
+          "en": "Can I use Safe Working during combat?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Im direkten Kampf oder unter unmittelbarer Bedrohung ist es verboten, sofern keine Fähigkeit es ausdrücklich erlaubt.",
+          "en": "No. It is disallowed in combat or under immediate threat unless an ability explicitly overrides this."
+        },
+        "citationId": "stc-2-4"
+      },
+      {
+        "id": "safe-working-faq-4",
+        "question": {
+          "de": "Kann Sicheres Arbeiten einen kritischen Erfolg auslösen?",
+          "en": "Can Safe Working produce a critical success?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Ja, wenn dein Sicherheitswert mindestens +10 über dem Zielwert liegt — einen Nat-20-Upgrade gibt es natürlich nicht.",
+          "en": "Yes, if your Safe Value is at least +10 above the target — there is naturally no Nat 20 shift."
+        },
+        "citationId": "stc-2-2"
+      },
+      {
+        "id": "safe-working-faq-5",
+        "question": {
+          "de": "Darf ich erst würfeln und dann doch Sicheres Arbeiten nehmen?",
+          "en": "Can I roll first and switch to Safe Working after missing?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Du entscheidest dich vor der Handlung für sorgfältiges Arbeiten und den nötigen Mehraufwand an Zeit.",
+          "en": "No. You commit to careful work and the extra time before attempting the check."
+        },
+        "citationId": "stc-2-4"
+      }
+    ]
+  },
+  {
+    "id": "difficulty-and-teamwork",
+    "category": "checks-dice",
+    "icon": "users",
+    "title": {
+      "de": "Zielwerte, Widerstände & Teamchecks",
+      "en": "Difficulties, Resistances & Teamwork"
+    },
+    "plainSummary": {
+      "de": "Schwierigkeiten sind fest in der Spielwelt verankert (10 einfach, 15 anspruchsvoll, 20 schwer). Gegen Ziele würfelst du gegen statische Widerstände, im Team gibt es Hilfe- oder Gruppenchecks.",
+      "en": "Target numbers are fixed to the world (10 easy, 15 challenging, 20 hard). Actions against targets roll against static resistances; teamwork uses assisted or group checks."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "Widerstand = 10 + Attribut + ggf. Fertigkeit + EB · Gruppencheck: Krit +2 / Erfolg +1 / Fehl -1 / Krit-Fehl -2",
+        "en": "Resistance = 10 + Attribute + skill (if any) + EB · Group check: Crit +2 / Hit +1 / Miss -1 / Crit Miss -2"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "1. Fester Zielwert",
+            "en": "1. Fixed target"
+          },
+          "detail": {
+            "de": "5 trivial · 10 einfach · 15 anspruchsvoll · 20 schwer · 25 extrem · 30 legendär.",
+            "en": "5 trivial · 10 easy · 15 challenging · 20 hard · 25 extreme · 30 legendary."
+          }
+        },
+        {
+          "label": {
+            "de": "2. Helfen",
+            "en": "2. Assisted check"
+          },
+          "detail": {
+            "de": "Bis zu 2 qualifizierte Helfende geben je 1 Vorteilsquelle.",
+            "en": "Up to 2 qualified helpers each grant 1 advantage source."
+          }
+        },
+        {
+          "label": {
+            "de": "3. Gruppencheck",
+            "en": "3. Group check"
+          },
+          "detail": {
+            "de": "Alle würfeln; Gesamtpunkte > 0 = Teamerfolg.",
+            "en": "Everyone rolls; net score > 0 = group succeeds."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "Bei einem einfachen Schloss (ZW 10) vs. schwerem Tresor (ZW 20) braucht {hero} ({skill} {totalBonus}) für ZW 20 eine hohe Zahl — ein qualifizierter Helfer liefert Vorteil.",
+      "en": "Against an easy lock (DC 10) vs a hard vault (DC 20), {hero} ({skill} {totalBonus}) needs a high roll for DC 20 — a qualified helper grants advantage.",
+      "skillKey": "fingerfertigkeit",
+      "dc": 15
+    },
+    "ruleCitations": [
+      "stc-2-7",
+      "stc-2-6",
+      "stc-2-8",
+      "stc-meta-unterstutzter-einzelcheck-20",
+      "stc-meta-gruppencheck-21"
+    ],
+    "keywords": [
+      "zielwert",
+      "zw",
+      "sg",
+      "dc",
+      "schwierigkeit",
+      "difficulty",
+      "widerstand",
+      "resistance",
+      "helfen",
+      "gruppencheck",
+      "teamwork",
+      "gleichstand"
+    ],
+    "faqs": [
+      {
+        "id": "difficulty-and-teamwork-faq-1",
+        "question": {
+          "de": "Skalieren die Zielwerte automatisch mit der Charakterstufe?",
+          "en": "Do target values scale automatically with character level?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Zielwerte folgen der Spielwelt (eine verschlossene Holztür bleibt einfach), nicht der Gruppenstufe.",
+          "en": "No. Target values reflect the fiction (a wooden door stays easy), never the party level."
+        },
+        "citationId": "stc-2-7"
+      },
+      {
+        "id": "difficulty-and-teamwork-faq-2",
+        "question": {
+          "de": "Wie viele Personen dürfen beim Einzelcheck gleichzeitig helfen?",
+          "en": "How many allies can assist a single check?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Bis zu zwei qualifizierte Helfende. Beide gelten als eigenständige Vorteilsquellen (z. B. um Nachteile aufzuheben).",
+          "en": "Up to two qualified helpers. Each counts as a separate advantage source (useful to offset disadvantages)."
+        },
+        "citationId": "stc-meta-unterstutzter-einzelcheck-20"
+      },
+      {
+        "id": "difficulty-and-teamwork-faq-3",
+        "question": {
+          "de": "Darf eine untrainierte Figur bei einer trainierten Aufgabe helfen?",
+          "en": "Can an untrained character assist a trained check?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Bei trainierten Handlungen muss auch die unterstützende Figur die Fertigkeit trainiert haben.",
+          "en": "No. For trained tasks, the helper must also be trained in the required skill."
+        },
+        "citationId": "stc-meta-unterstutzter-einzelcheck-20"
+      },
+      {
+        "id": "difficulty-and-teamwork-faq-4",
+        "question": {
+          "de": "Was passiert bei einem Gruppencheck mit Gesamtwert 0?",
+          "en": "What happens when a group check sums to 0?"
+        },
+        "verdict": "depends",
+        "answer": {
+          "de": "Status quo: Das gemeinsame Ziel ist weder ganz erreicht noch komplett gescheitert; individuelle Konsequenzen können trotzdem gelten.",
+          "en": "Status quo: neither full success nor full failure; individual consequences may still apply."
+        },
+        "citationId": "stc-meta-gruppencheck-21"
+      },
+      {
+        "id": "difficulty-and-teamwork-faq-5",
+        "question": {
+          "de": "Wann würfeln zwei Seiten gegeneinander statt gegen einen Widerstand?",
+          "en": "When do two sides roll opposed checks instead of a static resistance?"
+        },
+        "verdict": "depends",
+        "answer": {
+          "de": "Nur wenn beide Seiten gleichzeitig und aktiv dasselbe Ergebnis anstreben. Sonst gilt immer der statische Widerstand (10 + …).",
+          "en": "Only when both sides actively contest the exact same outcome simultaneously. Otherwise use static resistance (10 + …)."
+        },
+        "citationId": "stc-2-6"
+      }
+    ]
+  },
+  {
+    "id": "turn-actions",
+    "category": "combat-damage",
+    "icon": "sword",
+    "title": {
+      "de": "Zugstruktur & Kernaktionen",
+      "en": "Turn Structure & Core Actions"
+    },
+    "plainSummary": {
+      "de": "Eine Runde dauert etwa 6 Sekunden. In deinem Zug hast du 1 Hauptaktion, 1 Bewegung, 1 einfache Interaktion und 1 Reaktion pro Runde — es gibt keine Bonusaktion.",
+      "en": "A round lasts about 6 seconds. Each turn grants 1 main action, 1 move, 1 free interaction, and 1 reaction per round — there is no bonus action."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "1 Hauptaktion + 1 Bewegung (9 m) + 1 freie Interaktion · 1 Reaktion / Runde",
+        "en": "1 Main Action + 1 Move (9 m) + 1 Free Interaction · 1 Reaction / round"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "Hauptaktion",
+            "en": "Main action"
+          },
+          "detail": {
+            "de": "Angreifen, Sprinten, Lösen, Verteidigen, Helfen oder Fähigkeit.",
+            "en": "Attack, Sprint, Disengage, Defend, Help, or ability."
+          }
+        },
+        {
+          "label": {
+            "de": "Bewegung",
+            "en": "Movement"
+          },
+          "detail": {
+            "de": "9 m (6 Felder). Kann durch Hauptaktion verdoppelt werden (Sprinten).",
+            "en": "9 m (6 squares). Double it by spending your main action to Sprint."
+          }
+        },
+        {
+          "label": {
+            "de": "Reaktion",
+            "en": "Reaction"
+          },
+          "detail": {
+            "de": "1 pro Runde (z. B. Gelegenheitsangriff) — erneuert sich zum Zugstart.",
+            "en": "1 per round (e.g., Opportunity Attack) — refreshes at your turn."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "{hero} hat 9 m Bewegung (6 m überladen). Mit „Verteidigen“ als Hauptaktion haben Angriffe gegen Verteidigung {defense} bis zum nächsten Zug Nachteil.",
+      "en": "{hero} moves 9 m (6 m overloaded). Taking Defend as a main action gives attacks against Defense {defense} disadvantage until next turn.",
+      "skillKey": "nahkampf"
+    },
+    "ruleCitations": [
+      "stc-7-1",
+      "stc-7-3",
+      "stc-7-4",
+      "stc-6-4"
+    ],
+    "keywords": [
+      "zug",
+      "turn",
+      "runde",
+      "aktion",
+      "action",
+      "hauptaktion",
+      "bonusaktion",
+      "reaktion",
+      "sprinten",
+      "losen",
+      "lösen",
+      "verteidigen",
+      "disengage"
+    ],
+    "faqs": [
+      {
+        "id": "turn-actions-faq-1",
+        "question": {
+          "de": "Gibt es in SagaTree eine allgemeine Bonusaktion wie in D&D?",
+          "en": "Does SagaTree have a general bonus action like D&D?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Es gibt ausdrücklich keine allgemeine Bonusaktion — die Zugstruktur bleibt schnell und schlank.",
+          "en": "No. There is explicitly no general bonus action — turns stay fast and clean."
+        },
+        "citationId": "stc-7-3"
+      },
+      {
+        "id": "turn-actions-faq-2",
+        "question": {
+          "de": "Darf ich meine Hauptaktion in eine zweite Bewegung umwandeln?",
+          "en": "Can I trade my main action for a second move?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Ja. Sprinten nutzt die Hauptaktion für eine zusätzliche volle Bewegungsrate.",
+          "en": "Yes. Sprint spends your main action for an extra full move."
+        },
+        "citationId": "stc-7-3"
+      },
+      {
+        "id": "turn-actions-faq-3",
+        "question": {
+          "de": "Was bewirkt die Aktion „Verteidigen“ genau?",
+          "en": "What exactly does the Defend action do?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Bis zum Beginn deines nächsten Zuges haben Angriffe gegen dich Nachteil und deine aktiven Reflexchecks erhalten Vorteil.",
+          "en": "Until the start of your next turn, attacks against you have disadvantage and your active Reflex checks have advantage."
+        },
+        "citationId": "stc-7-4"
+      },
+      {
+        "id": "turn-actions-faq-4",
+        "question": {
+          "de": "Schützt „Lösen“ auch vor allen Angriffen im Zug?",
+          "en": "Does Disengage stop all attacks against me?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Lösen verhindert nur, dass deine eigene Bewegung für den Rest des Zuges Gelegenheitsangriffe auslöst.",
+          "en": "No. Disengage only prevents your own movement from provoking opportunity attacks for the rest of the turn."
+        },
+        "citationId": "stc-7-4"
+      },
+      {
+        "id": "turn-actions-faq-5",
+        "question": {
+          "de": "Wie viel kostet Klettern oder Schwimmen ohne passendes Speziesmerkmal?",
+          "en": "How much movement do climbing or swimming cost without a trait?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Ohne Erweitertes Klettern/Schwimmen kostet 1 Meter Klettern oder Schwimmen 2 Meter Bewegung (bei Schwierigkeiten ggf. Athletikcheck).",
+          "en": "Without Enhanced Climbing/Swimming, 1 m of climbing or swimming costs 2 m of movement (plus Athletics if hazardous)."
+        },
+        "citationId": "stc-6-4"
+      }
+    ]
+  },
+  {
+    "id": "initiative-surprise",
+    "category": "combat-damage",
+    "icon": "lightning",
+    "title": {
+      "de": "Initiative & Überraschung",
+      "en": "Initiative & Surprise"
+    },
+    "plainSummary": {
+      "de": "Initiative ist ein normaler Aufmerksamkeitscheck: Wahrnehmung + Aufmerksamkeit + anwendbarer EB. Überraschte Figuren würfeln mit Nachteil und haben keine Reaktion.",
+      "en": "Initiative is an Awareness check: Perception + Awareness + applicable EB. Surprised characters roll with disadvantage and have no reaction."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "Initiative = W20 + Wahrnehmung + Aufmerksamkeit + anw. EB (Aufmerksamkeit)",
+        "en": "Initiative = d20 + Perception + Awareness + app. EB (Awareness)"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "1. Überraschung prüfen",
+            "en": "1. Check surprise"
+          },
+          "detail": {
+            "de": "Überraschte haben Nachteil auf Initiative & keine Reaktion bis Zug 1.",
+            "en": "Surprised targets roll Initiative at disadvantage & lack reaction until turn 1."
+          }
+        },
+        {
+          "label": {
+            "de": "2. Würfeln",
+            "en": "2. Roll d20"
+          },
+          "detail": {
+            "de": "W20 + WA + Aufmerksamkeit + anw. EB (Rang 0 = +0 EB).",
+            "en": "d20 + PER + Awareness + app. EB (rank 0 = +0 EB)."
+          }
+        },
+        {
+          "label": {
+            "de": "3. Gleichstand auflösen",
+            "en": "3. Break ties"
+          },
+          "detail": {
+            "de": "Höherer Bonus → höhere WA → Spieler vor NSC → Seite entscheidet.",
+            "en": "Higher bonus → higher PER → PC before NPC → side decides."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "{hero} würfelt Initiative mit W20 {initBonus} (Wahrnehmung {wa} + Aufmerksamkeit + anw. EB).",
+      "en": "{hero} rolls Initiative with d20 {initBonus} (Perception {wa} + Awareness + app. EB).",
+      "skillKey": "aufmerksamkeit"
+    },
+    "ruleCitations": [
+      "stc-6-3",
+      "stc-7-2"
+    ],
+    "keywords": [
+      "initiative",
+      "überraschung",
+      "uberraschung",
+      "surprise",
+      "reihenfolge",
+      "gleichstand",
+      "aufmerksamkeit"
+    ],
+    "faqs": [
+      {
+        "id": "initiative-surprise-faq-1",
+        "question": {
+          "de": "Verliert eine überraschte Figur ihre komplette erste Runde?",
+          "en": "Does a surprised character skip their entire first turn?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Sie hat nur Nachteil auf die Initiative und besitzt bis zum Beginn ihres ersten Zuges keine Reaktion.",
+          "en": "No. They only have disadvantage on Initiative and lack a reaction until the start of their first turn."
+        },
+        "citationId": "stc-7-2"
+      },
+      {
+        "id": "initiative-surprise-faq-2",
+        "question": {
+          "de": "Bekomme ich bei Aufmerksamkeit Rang 0 den globalen EB auf Initiative?",
+          "en": "Do I get global EB on Initiative if Awareness is rank 0?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Initiative ist skillgebunden an Aufmerksamkeit und nutzt daher nur den anwendbaren EB (+0 bei Rang 0).",
+          "en": "No. Initiative is tied to Awareness and uses only applicable EB (+0 at rank 0)."
+        },
+        "citationId": "stc-6-3"
+      },
+      {
+        "id": "initiative-surprise-faq-3",
+        "question": {
+          "de": "Wer handelt bei identischer Initiative zuerst?",
+          "en": "Who acts first on an Initiative tie?"
+        },
+        "verdict": "depends",
+        "answer": {
+          "de": "Erst höherer Initiativmodifikator, dann höhere Wahrnehmung, dann Spielerfigur vor NSC, zuletzt entscheidet die betroffene Seite.",
+          "en": "Higher Initiative modifier first, then higher Perception, then PC before NPC, then the side chooses."
+        },
+        "citationId": "stc-6-3"
+      },
+      {
+        "id": "initiative-surprise-faq-4",
+        "question": {
+          "de": "Wann endet der Überraschungsnachteil auf Reaktionen?",
+          "en": "When does the surprise penalty on reactions end?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Sobald der erste eigene Zug der überraschten Figur beginnt — danach ist ihre Reaktion wieder verfügbar.",
+          "en": "As soon as the surprised character's first turn begins — their reaction is available from then on."
+        },
+        "citationId": "stc-7-2"
+      },
+      {
+        "id": "initiative-surprise-faq-5",
+        "question": {
+          "de": "Zählt eine Spezialisierung für Aufmerksamkeit bei der Initiative?",
+          "en": "Does an Awareness specialization boost Initiative?"
+        },
+        "verdict": "depends",
+        "answer": {
+          "de": "Nur wenn die Spezialisierung ausdrücklich die vorliegende Entdeckungs-/Reaktionssituation abdeckt und der GM sie zulässt.",
+          "en": "Only if the specialization explicitly applies to the ambush/reaction situation and the GM approves it."
+        },
+        "citationId": "stc-5-2"
+      }
+    ]
+  },
+  {
+    "id": "opportunity-attacks",
+    "category": "combat-damage",
+    "icon": "sword",
+    "title": {
+      "de": "Gelegenheitsangriffe",
+      "en": "Opportunity Attacks"
+    },
+    "plainSummary": {
+      "de": "Verlässt eine Figur freiwillig die Nahkampfreichweite eines Gegners, darf dieser seine Reaktion für einen Gelegenheitsangriff einsetzen.",
+      "en": "When a character voluntarily leaves an enemy's melee reach, that enemy may spend their reaction for an opportunity attack."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "Trigger: freiwilliges Verlassen der Nahkampfreichweite → 1 Reaktion = Nahkampfangriff",
+        "en": "Trigger: voluntarily leaving melee reach → 1 reaction = melee attack"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "Auslöser",
+            "en": "Trigger"
+          },
+          "detail": {
+            "de": "Freiwillige Bewegung aus der Reichweite eines Gegners.",
+            "en": "Voluntary movement out of an enemy's reach."
+          }
+        },
+        {
+          "label": {
+            "de": "Kosten",
+            "en": "Cost"
+          },
+          "detail": {
+            "de": "Verbraucht die einzige Reaktion dieser Runde.",
+            "en": "Uses your single reaction for the round."
+          }
+        },
+        {
+          "label": {
+            "de": "Ausnahmen",
+            "en": "Exceptions"
+          },
+          "detail": {
+            "de": "Kein Auslöser bei Lösen, erzwungener Bewegung oder Teleportation.",
+            "en": "No trigger on Disengage, forced movement, or teleport."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "Will {hero} sicher aus dem Nahkampf fliehen, nutze „Lösen“ als Hauptaktion — so bleibt Verteidigung {defense} vor Reaktionen geschützt.",
+      "en": "To safely leave melee, {hero} uses Disengage as a main action — protecting Defense {defense} from reaction strikes.",
+      "skillKey": "nahkampf"
+    },
+    "ruleCitations": [
+      "stc-7-5",
+      "stc-7-4",
+      "stc-9-5"
+    ],
+    "keywords": [
+      "gelegenheitsangriff",
+      "aoo",
+      "opportunity attack",
+      "reaktion",
+      "reaction",
+      "fliehen",
+      "disengage",
+      "nahkampfreichweite"
+    ],
+    "faqs": [
+      {
+        "id": "opportunity-attacks-faq-1",
+        "question": {
+          "de": "Löst Schubsen oder Zurückwerfen einen Gelegenheitsangriff aus?",
+          "en": "Does shoving or knockback provoke an opportunity attack?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Erzwungene Bewegung löst niemals einen Gelegenheitsangriff aus.",
+          "en": "No. Forced movement never provokes an opportunity attack."
+        },
+        "citationId": "stc-7-5"
+      },
+      {
+        "id": "opportunity-attacks-faq-2",
+        "question": {
+          "de": "Löst Teleportation einen Gelegenheitsangriff aus?",
+          "en": "Does teleportation provoke an opportunity attack?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Teleportation oder vergleichbare Versetzung umgeht Gelegenheitsangriffe vollständig.",
+          "en": "No. Teleportation or comparable displacement bypasses opportunity attacks completely."
+        },
+        "citationId": "stc-7-5"
+      },
+      {
+        "id": "opportunity-attacks-faq-3",
+        "question": {
+          "de": "Kann ich zwei Gelegenheitsangriffe in derselben Runde machen?",
+          "en": "Can I make two opportunity attacks in the same round?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Standardmäßig nein — jede Figur hat nur 1 Reaktion pro Runde.",
+          "en": "By default no — every character has only 1 reaction per round."
+        },
+        "citationId": "stc-7-3"
+      },
+      {
+        "id": "opportunity-attacks-faq-4",
+        "question": {
+          "de": "Kann eine benommene oder überraschte Figur Gelegenheitsangriffe nutzen?",
+          "en": "Can a dazed or surprised character make opportunity attacks?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Beide Zustände nehmen dir vorübergehend die Reaktion.",
+          "en": "No. Both states temporarily deny your reaction."
+        },
+        "citationId": "stc-9-5"
+      },
+      {
+        "id": "opportunity-attacks-faq-5",
+        "question": {
+          "de": "Löst Herumlaufen innerhalb der Reichweite einen Gelegenheitsangriff aus?",
+          "en": "Does circling inside an enemy's melee reach provoke?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Erst das freiwillige Verlassen der Nahkampfreichweite löst den Angriff aus.",
+          "en": "No. Only voluntarily leaving the enemy's melee reach triggers it."
+        },
+        "citationId": "stc-7-5"
+      }
+    ]
+  },
+  {
+    "id": "combat-maneuvers",
+    "category": "combat-damage",
+    "icon": "shield",
+    "title": {
+      "de": "Kampfmanöver",
+      "en": "Combat Maneuvers"
+    },
+    "plainSummary": {
+      "de": "Mit einer Angriffsaktion kannst du Gegner greifen, schubsen, zu Fall bringen oder entwaffnen — jedes Manöver nutzt Nahkampf gegen den passenden statischen Widerstand.",
+      "en": "With an Attack action you can grapple, shove, trip, or disarm foes — each maneuver rolls Melee against its matching static resistance."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "Greifen vs. Manöver · Schubsen vs. Körper · Zu-Fall-Bringen vs. Reflex · Entwaffnen vs. Vert.",
+        "en": "Grapple vs Maneuver · Shove vs Body · Trip vs Reflex · Disarm vs Defense"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "Greifen",
+            "en": "Grapple"
+          },
+          "detail": {
+            "de": "Nahkampf vs. Manöverwiderstand → Ziel ist Gegriffen (Krit: +1,5 m verschieben).",
+            "en": "Melee vs Maneuver Res. → target Grappled (Crit: shift 1.5 m)."
+          }
+        },
+        {
+          "label": {
+            "de": "Schubsen",
+            "en": "Shove"
+          },
+          "detail": {
+            "de": "Nahkampf vs. Körperwiderstand → 1,5 m verschieben (Krit: bis 3 m).",
+            "en": "Melee vs Body Res. → push 1.5 m (Crit: up to 3 m)."
+          }
+        },
+        {
+          "label": {
+            "de": "Zu-Fall-Bringen",
+            "en": "Trip"
+          },
+          "detail": {
+            "de": "Nahkampf vs. Reflexwiderstand → Ziel ist Liegend.",
+            "en": "Melee vs Reflex Res. → target Prone."
+          }
+        },
+        {
+          "label": {
+            "de": "Entwaffnen",
+            "en": "Disarm"
+          },
+          "detail": {
+            "de": "Nahkampf vs. Verteidigung → Item fällt zu Boden (Krit: Richtung wählbar).",
+            "en": "Melee vs Defense → item drops (Crit: pick drop direction)."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "{hero} nutzt für Manöver seinen Nahkampf-Bonus ({totalBonus}) statt Schaden — z. B. Schubsen gegen den Körperwiderstand eines Gegners.",
+      "en": "{hero} uses Melee ({totalBonus}) for maneuvers instead of damage — e.g. Shove against a foe's Body Resistance.",
+      "skillKey": "nahkampf"
+    },
+    "ruleCitations": [
+      "stc-7-6",
+      "stc-meta-greifen-93",
+      "stc-meta-entkommen-94",
+      "stc-meta-schubsen-95",
+      "stc-meta-zu-fall-bringen-96",
+      "stc-meta-entwaffnen-97"
+    ],
+    "keywords": [
+      "kampfmanöver",
+      "manöver",
+      "greifen",
+      "grapple",
+      "schubsen",
+      "shove",
+      "zu fall bringen",
+      "trip",
+      "entwaffnen",
+      "disarm",
+      "entkommen"
+    ],
+    "faqs": [
+      {
+        "id": "combat-maneuvers-faq-1",
+        "question": {
+          "de": "Gegen welchen Wert würfle ich beim Greifen?",
+          "en": "Which target value does Grapple roll against?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Nahkampf gegen den Manöverwiderstand (10 + globaler EB + max(ST+Athletik, GE+Akrobatik)).",
+          "en": "Melee against Maneuver Resistance (10 + global EB + max(STR+Athletics, DEX+Acrobatics))."
+        },
+        "citationId": "stc-meta-greifen-93"
+      },
+      {
+        "id": "combat-maneuvers-faq-2",
+        "question": {
+          "de": "Wie weit bewegt ein kritischer Erfolg beim Schubsen?",
+          "en": "How far does a critical Shove push the target?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Bis zu 3 Meter statt der normalen 1,5 Meter.",
+          "en": "Up to 3 meters instead of the normal 1.5 meters."
+        },
+        "citationId": "stc-meta-schubsen-95"
+      },
+      {
+        "id": "combat-maneuvers-faq-3",
+        "question": {
+          "de": "Kann ich mich als gegriffene Figur noch normal wegbewegen?",
+          "en": "Can I move normally while Grappled?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Gegriffen setzt deine Bewegung auf 0; Entkommen kostet eine Hauptaktion.",
+          "en": "No. Grappled sets your speed to 0; escaping requires a main action."
+        },
+        "citationId": "stc-9-3"
+      },
+      {
+        "id": "combat-maneuvers-faq-4",
+        "question": {
+          "de": "Bestimme ich beim Entwaffnen sofort, wohin die Waffe fliegt?",
+          "en": "Do I always pick where a disarmed weapon lands?"
+        },
+        "verdict": "depends",
+        "answer": {
+          "de": "Nur bei einem kritischen Erfolg! Ein normaler Erfolg lässt den Gegenstand einfach zu Boden fallen.",
+          "en": "Only on a critical success! A normal success simply drops the held item to the ground."
+        },
+        "citationId": "stc-meta-entwaffnen-97"
+      },
+      {
+        "id": "combat-maneuvers-faq-5",
+        "question": {
+          "de": "Löst Schubsen einen Gelegenheitsangriff meiner Verbündeten aus?",
+          "en": "Does shoving a foe trigger my allies' opportunity attacks?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein — auch wenn Verbündete danebenstehen, zählt Schubsen als erzwungene Bewegung.",
+          "en": "No — even next to allies, Shove is forced movement and never provokes."
+        },
+        "citationId": "stc-7-5"
+      }
+    ]
+  },
+  {
+    "id": "damage-and-crits",
+    "category": "combat-damage",
+    "icon": "flame",
+    "title": {
+      "de": "Schaden, Krits, Deckung & Reichweite",
+      "en": "Damage, Crits, Cover & Range"
+    },
+    "plainSummary": {
+      "de": "Waffenschaden ist unabhängig vom Attribut (Leicht W6+1, Standard W8+2, Schwer W10+3). Bei einem kritischen Treffer werden nur die Würfel verdoppelt, nie feste Boni.",
+      "en": "Weapon damage does not add attributes (Light d6+1, Standard d8+2, Heavy d10+3). Critical hits double only the dice, never flat bonuses."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "Krit-Schaden: W8+2 → 2W8+2 · Dann Schutz abziehen",
+        "en": "Crit damage: d8+2 → 2d8+2 · Then subtract Protection"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "Schadensklassen",
+            "en": "Damage classes"
+          },
+          "detail": {
+            "de": "Unbewaffnet W4+1 · Leicht W6+1 · Standard W8+2 · Schwer W10+3 · Extrem W12+4.",
+            "en": "Unarmed d4+1 · Light d6+1 · Standard d8+2 · Heavy d10+3 · Extreme d12+4."
+          }
+        },
+        {
+          "label": {
+            "de": "Kritisch",
+            "en": "Critical hit"
+          },
+          "detail": {
+            "de": "Nur Würfel verdoppeln (z. B. W8+2 → 2W8+2).",
+            "en": "Double dice only (e.g., d8+2 → 2d8+2)."
+          }
+        },
+        {
+          "label": {
+            "de": "Deckung & Reichweite",
+            "en": "Cover & range"
+          },
+          "detail": {
+            "de": "Teildeckung/Fernbereich: Nachteil. Volldeckung: kein direktes Ziel.",
+            "en": "Partial cover/long range: disadvantage. Full cover: cannot target."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "Greift {hero} aus dem Verborgenen an, gibt es Vorteil auf den Angriff — danach wird {hero} normalerweise wieder sichtbar.",
+      "en": "When {hero} attacks from hiding, the roll gains advantage — afterward {hero} normally becomes visible.",
+      "skillKey": "fernkampf"
+    },
+    "ruleCitations": [
+      "stc-8-1",
+      "stc-8-2",
+      "stc-8-4",
+      "stc-7-7",
+      "stc-7-8"
+    ],
+    "keywords": [
+      "schaden",
+      "damage",
+      "krit",
+      "crit",
+      "kritischer schaden",
+      "deckung",
+      "cover",
+      "reichweite",
+      "range",
+      "schadensart",
+      "hohenvorteil"
+    ],
+    "faqs": [
+      {
+        "id": "damage-and-crits-faq-1",
+        "question": {
+          "de": "Addiere ich meine Stärke auf den Waffenschaden?",
+          "en": "Do I add Strength to weapon damage?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Waffenschaden ist standardmäßig unabhängig vom Attribut und richtet sich nach der Schadensklasse.",
+          "en": "No. Weapon damage is independent of attributes by default and comes from the damage class."
+        },
+        "citationId": "stc-8-1"
+      },
+      {
+        "id": "damage-and-crits-faq-2",
+        "question": {
+          "de": "Wird bei einem Krit auch das +2 von W8+2 verdoppelt?",
+          "en": "Does a crit also double the +2 in d8+2?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Es werden ausschließlich die Schadenswürfel verdoppelt: W8+2 wird zu 2W8+2.",
+          "en": "No. Only the damage dice are doubled: d8+2 becomes 2d8+2."
+        },
+        "citationId": "stc-8-2"
+      },
+      {
+        "id": "damage-and-crits-faq-3",
+        "question": {
+          "de": "Gibt ein Höhenvorteil automatisch +2 auf Angriffe?",
+          "en": "Does high ground automatically grant +2 to attacks?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Höhenunterschiede vergeben in SagaTree keinen allgemeinen Zahlenbonus.",
+          "en": "No. Elevation grants no automatic numeric bonus in SagaTree."
+        },
+        "citationId": "stc-7-7"
+      },
+      {
+        "id": "damage-and-crits-faq-4",
+        "question": {
+          "de": "Darf ich über die maximale Waffenreichweite hinaus angreifen?",
+          "en": "Can I shoot beyond maximum weapon range?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Zwischen normaler und maximaler Reichweite hast du Nachteil; darüber hinaus ist der Angriff unmöglich.",
+          "en": "No. Beyond normal up to max range imposes disadvantage; past max range the attack is impossible."
+        },
+        "citationId": "stc-7-8"
+      },
+      {
+        "id": "damage-and-crits-faq-5",
+        "question": {
+          "de": "Welche Schadensarten existieren für Resistenzen?",
+          "en": "Which damage tags exist for resistances?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Die 8 universellen Kennzeichnungen sind Kinetisch, Thermisch, Elektrisch, Chemisch, Biologisch, Mental, Spirituell und System.",
+          "en": "The 8 universal tags are Kinetic, Thermal, Electrical, Chemical, Biological, Mental, Spiritual, and System."
+        },
+        "citationId": "stc-8-4"
+      }
+    ]
+  },
+  {
+    "id": "conditions-stacking",
+    "category": "conditions-recovery",
+    "icon": "warning",
+    "title": {
+      "de": "Zustände & Stapelregel",
+      "en": "Conditions & Stacking Rule"
+    },
+    "plainSummary": {
+      "de": "Derselbe Zustand stapelt sich normalerweise nicht — erneuern aktualisiert nur die Dauer. Die wichtigsten Zustände sind Liegend, Gegriffen, Blind, Benommen und Verängstigt.",
+      "en": "The same condition does not normally stack — reapplying refreshes its duration. Core states include Prone, Grappled, Blind, Dazed, and Frightened."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "Gleicher Zustand = Dauer aktualisieren (kein Stapeln, außer Erschöpfung)",
+        "en": "Same condition = refresh duration (no stacking, except Exhaustion)"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "Liegend",
+            "en": "Prone"
+          },
+          "detail": {
+            "de": "Eigene Angriffe Nachteil; Nahkampf dagegen Vorteil, Fernkampf Nachteil; Aufstehen = halbe Bewegung.",
+            "en": "Own attacks disadv.; melee vs you adv., ranged disadv.; stand = half move."
+          }
+        },
+        {
+          "label": {
+            "de": "Blind & Benommen",
+            "en": "Blind & Dazed"
+          },
+          "detail": {
+            "de": "Blind: Sicht Nachteil, Angriffe dagegen Vorteil. Benommen: keine Reaktion + nächster W20 Nachteil.",
+            "en": "Blind: sight disadv., attacks vs you adv. Dazed: no reaction + next d20 disadv."
+          }
+        },
+        {
+          "label": {
+            "de": "Verängstigt",
+            "en": "Frightened"
+          },
+          "detail": {
+            "de": "Darf sich der Quelle nicht freiwillig nähern; Handlungen gegen sie haben Nachteil.",
+            "en": "Cannot willingly move closer to source; actions against it have disadv."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "Steht {hero} aus „Liegend“ auf, kostet das die Hälfte der normalen Bewegung (4,5 m bzw. 3 m überladen).",
+      "en": "Standing up from Prone costs {hero} half normal movement (4.5 m, or 3 m when overloaded)."
+    },
+    "ruleCitations": [
+      "stc-9-1",
+      "stc-9-2",
+      "stc-9-3",
+      "stc-9-4",
+      "stc-9-5",
+      "stc-9-6"
+    ],
+    "keywords": [
+      "zustand",
+      "zustände",
+      "condition",
+      "liegend",
+      "prone",
+      "gegriffen",
+      "blind",
+      "benommen",
+      "dazed",
+      "verängstigt",
+      "frightened",
+      "stapeln"
+    ],
+    "faqs": [
+      {
+        "id": "conditions-stacking-faq-1",
+        "question": {
+          "de": "Stapelt sich zweimal „Benommen“ auf zwei verlorene Züge?",
+          "en": "Does applying Dazed twice double its penalty?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Derselbe Zustand stapelt sich normalerweise nicht; eine neue Anwendung aktualisiert nur die Dauer.",
+          "en": "No. The same condition does not normally stack; reapplying only refreshes its duration."
+        },
+        "citationId": "stc-9-1"
+      },
+      {
+        "id": "conditions-stacking-faq-2",
+        "question": {
+          "de": "Haben Fernkämpfer Vorteil gegen ein liegendes Ziel?",
+          "en": "Do ranged attackers get advantage against a Prone target?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Im Gegenteil — fernere Angriffe gegen Liegende haben Nachteil; nur Nahkampfangriffe aus unmittelbarer Nähe haben Vorteil.",
+          "en": "No — ranged attacks against Prone have disadvantage; only close melee attacks gain advantage."
+        },
+        "citationId": "stc-9-2"
+      },
+      {
+        "id": "conditions-stacking-faq-3",
+        "question": {
+          "de": "Wie viel Bewegung kostet das Aufstehen aus Liegend?",
+          "en": "How much movement does standing up from Prone cost?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Die Hälfte deiner normalen Bewegungsrate (Standard: 4,5 m / 3 Felder).",
+          "en": "Half your normal movement speed (standard: 4.5 m / 3 squares)."
+        },
+        "citationId": "stc-9-2"
+      },
+      {
+        "id": "conditions-stacking-faq-4",
+        "question": {
+          "de": "Darf eine verängstigte Figur noch gegen andere Gegner normal kämpfen?",
+          "en": "Can a Frightened character attack other enemies normally?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Ja. Nur direkte Handlungen gegen die Angstquelle haben Nachteil, und sie darf sich der Quelle nicht freiwillig nähern.",
+          "en": "Yes. Only direct actions against the source have disadvantage, and they cannot willingly move closer to it."
+        },
+        "citationId": "stc-9-6"
+      },
+      {
+        "id": "conditions-stacking-faq-5",
+        "question": {
+          "de": "Trifft ein Angriff auf eine blinde Figur automatisch?",
+          "en": "Do attacks against a Blinded character hit automatically?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein — Angriffe haben Vorteil, müssen aber normal gegen die Verteidigung gewürfelt werden.",
+          "en": "No — attacks have advantage, still rolling normally against Defense."
+        },
+        "citationId": "stc-9-4"
+      }
+    ]
+  },
+  {
+    "id": "exhaustion-stealth",
+    "category": "conditions-recovery",
+    "icon": "compass",
+    "title": {
+      "de": "Erschöpfung, Verborgenheit & Technik",
+      "en": "Exhaustion, Hidden & Tech States"
+    },
+    "plainSummary": {
+      "de": "Erschöpfung steigt in 3 Stufen (und schadet ab Stufe 4 in Höhe der Erholung). Verborgen gilt immer relativ zu einzelnen Beobachtern — nicht global.",
+      "en": "Exhaustion scales in 3 tiers (overflow deals Recovery damage). Hidden is always tracked relative to specific observers — never globally."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "Erschöpfung: 1 (-3 m) · 2 (+körp. Nachteil) · 3 (+keine Reakt., Erholung ½) · 4+ (Schaden = Erholung)",
+        "en": "Exhaustion: 1 (-3 m) · 2 (+phys. disadv.) · 3 (+no react., ½ Recovery) · 4+ (dmg = Recovery)"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "Stufe 1–2",
+            "en": "Tier 1–2"
+          },
+          "detail": {
+            "de": "Stufe 1: Bewegung -3 m. Stufe 2: zusätzlich Nachteil auf körperliche Fertigkeitschecks.",
+            "en": "Tier 1: speed -3 m. Tier 2: also disadv. on physical skill checks."
+          }
+        },
+        {
+          "label": {
+            "de": "Stufe 3+",
+            "en": "Tier 3+"
+          },
+          "detail": {
+            "de": "Keine Reaktionen & Erholung halbiert. Jede weitere Stufe macht Schaden = Erholung.",
+            "en": "No reactions & half Recovery. Each further level deals damage equal to Recovery."
+          }
+        },
+        {
+          "label": {
+            "de": "Verborgen (relativ)",
+            "en": "Hidden (relative)"
+          },
+          "detail": {
+            "de": "Du kannst für die Wache verborgen sein, während der Turmschütze dich sieht.",
+            "en": "You can be hidden from the guard while seen by the lookout."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "Überschreitet {hero} Erschöpfung Stufe 3, erleidet die Figur direkt {recovery} Schaden (Erholung) pro weiterer Stufe.",
+      "en": "Beyond Exhaustion tier 3, {hero} immediately suffers {recovery} damage (Recovery) per additional level.",
+      "skillKey": "heimlichkeit"
+    },
+    "ruleCitations": [
+      "stc-9-9",
+      "stc-9-10",
+      "stc-9-11"
+    ],
+    "keywords": [
+      "erschöpfung",
+      "erschopfung",
+      "exhaustion",
+      "verborgen",
+      "hidden",
+      "stealth",
+      "schleichen",
+      "gestört",
+      "offline",
+      "technikzustand"
+    ],
+    "faqs": [
+      {
+        "id": "exhaustion-stealth-faq-1",
+        "question": {
+          "de": "Führt Erschöpfung Stufe 4 zum sofortigen Tod?",
+          "en": "Does Exhaustion level 4 cause instant death?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Über Stufe 3 hinaus verursacht jede weitere Erschöpfungsstufe Schaden in Höhe deiner Erholung, statt eine neue Stufe aufzubauen.",
+          "en": "No. Past tier 3, each extra Exhaustion level deals damage equal to your Recovery instead of raising the tier."
+        },
+        "citationId": "stc-9-9"
+      },
+      {
+        "id": "exhaustion-stealth-faq-2",
+        "question": {
+          "de": "Bin ich für alle Gegner unsichtbar, wenn mein Schleichen gelingt?",
+          "en": "Am I hidden from everyone if I beat one guard's perception?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Verborgen ist nie global — es gilt immer relativ zu einzelnen Beobachtenden.",
+          "en": "No. Hidden is never global — it always applies relative to specific observers."
+        },
+        "citationId": "stc-9-10"
+      },
+      {
+        "id": "exhaustion-stealth-faq-3",
+        "question": {
+          "de": "Senkt Erschöpfung Stufe 2 auch meine geistigen Checks wie Ermitteln?",
+          "en": "Does Exhaustion 2 penalize mental checks like Investigation?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein — Stufe 2 gibt ausdrücklich Nachteil auf körperliche Fertigkeitschecks.",
+          "en": "No — tier 2 specifically imposes disadvantage on physical skill checks."
+        },
+        "citationId": "stc-9-9"
+      },
+      {
+        "id": "exhaustion-stealth-faq-4",
+        "question": {
+          "de": "Bleibt mein Vorteil aus dem Verborgenen nach dem ersten Schuss?",
+          "en": "Do I stay hidden after attacking from stealth?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Normalerweise nein — ein Angriff aus dem Verborgenen erhält Vorteil, macht dich danach aber sichtbar.",
+          "en": "Normally no — attacking from hiding grants advantage, then reveals you afterward."
+        },
+        "citationId": "stc-7-7"
+      },
+      {
+        "id": "exhaustion-stealth-faq-5",
+        "question": {
+          "de": "Was passiert bei „Gestört“ vs. anderen technischen Zuständen?",
+          "en": "What does the Disturbed tech state do?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Ein gestörtes System verursacht Nutzungseinschränkungen gemäß Abschnitt 9.11, ohne den Träger automatisch kampfunfähig zu machen.",
+          "en": "A disturbed system impairs use of that device per §9.11 without automatically incapacitating the carrier."
+        },
+        "citationId": "stc-9-11"
+      }
+    ]
+  },
+  {
+    "id": "dying-and-stabilize",
+    "category": "conditions-recovery",
+    "icon": "heart",
+    "title": {
+      "de": "0 Gesundheit, Sterbend & Massiver Schaden",
+      "en": "0 Health, Dying & Massive Damage"
+    },
+    "plainSummary": {
+      "de": "Bei 0 Gesundheit bist du kampfunfähig und beginnst mit Sterbend 1 (außer nicht tödlich). Jede Runde würfelst du Ausdauer + globaler EB gegen ZW 15; bei Sterbend 3 tritt der Tod ein.",
+      "en": "At 0 Health you are incapacitated and start at Dying 1 (unless non-lethal). Each turn roll Endurance + global EB vs DC 15; Dying 3 is death."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "Stabilisieren: W20 + Ausdauer + globaler EB vs. ZW 15 · Sterbend 0 = stabil · 3 = Tod",
+        "en": "Stabilize: d20 + Endurance + global EB vs DC 15 · Dying 0 = stable · 3 = dead"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "Zugende-Wurf",
+            "en": "End-of-turn roll"
+          },
+          "detail": {
+            "de": "Krit. Erfolg: stabil · Erfolg: -1 · Fehlschlag: +1 · Krit. Fehl: +2.",
+            "en": "Crit Success: stable · Success: -1 · Failure: +1 · Crit Fail: +2."
+          }
+        },
+        {
+          "label": {
+            "de": "Schaden bei 0",
+            "en": "Damage at 0"
+          },
+          "detail": {
+            "de": "Normaler Treffer: Sterbend +1. Kritischer Treffer: Sterbend +2.",
+            "en": "Normal hit: Dying +1. Critical hit: Dying +2."
+          }
+        },
+        {
+          "label": {
+            "de": "Massiver Schaden",
+            "en": "Massive damage"
+          },
+          "detail": {
+            "de": "Einzelschaden ≥ (aktuelle + max. Gesundheit) = sofortiger Tod.",
+            "en": "Single hit ≥ (current + max Health) = instant death."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "{hero} (max. {health} Gesundheit, Ausdauer {au}, globaler EB {eb}) stabilisiert sich am Zugende mit W20 {au} {eb} gegen ZW 15.",
+      "en": "{hero} (max {health} Health, Endurance {au}, global EB {eb}) rolls to stabilize at end of turn with d20 {au} {eb} vs DC 15.",
+      "attributeKey": "AU",
+      "dc": 15
+    },
+    "ruleCitations": [
+      "stc-8-5",
+      "stc-8-6",
+      "stc-9-7",
+      "stc-9-8"
+    ],
+    "keywords": [
+      "sterbend",
+      "dying",
+      "tod",
+      "death save",
+      "todesrettungswurf",
+      "stabilisieren",
+      "stabilize",
+      "0 gesundheit",
+      "massiver schaden",
+      "kampfunfähig",
+      "bewusstlos"
+    ],
+    "faqs": [
+      {
+        "id": "dying-and-stabilize-faq-1",
+        "question": {
+          "de": "Nutzt der Stabilisierungscheck eine Fertigkeit?",
+          "en": "Does the stabilization roll use a skill?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Er ist ausdrücklich nicht skillgebunden und nutzt W20 + Ausdauer + globaler Erfahrungsbonus gegen ZW 15.",
+          "en": "No. It is not skill-bound and uses d20 + Endurance + global Experience Bonus vs DC 15."
+        },
+        "citationId": "stc-8-5"
+      },
+      {
+        "id": "dying-and-stabilize-faq-2",
+        "question": {
+          "de": "Fällt man bei einem absichtlich nicht tödlichen Treffer auf Sterbend 1?",
+          "en": "Does a non-lethal knockout start Dying 1?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Bei absichtlich nicht tödlichem Abschluss bist du direkt stabil bei 0 Gesundheit.",
+          "en": "No. An intentionally non-lethal finisher leaves you stable at 0 Health."
+        },
+        "citationId": "stc-8-5"
+      },
+      {
+        "id": "dying-and-stabilize-faq-3",
+        "question": {
+          "de": "Stirbt man bei 0 Gesundheit sofort durch eine einzelne Attacke?",
+          "en": "Does taking a hit at 0 Health instantly kill you?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nicht automatisch: Normaler Schaden gibt Sterbend +1, kritischer Schaden +2 (erst Sterbend 3 tötet, außer massiver Schaden).",
+          "en": "Not automatically: normal damage adds Dying +1, crit damage +2 (death occurs at Dying 3 unless massive damage)."
+        },
+        "citationId": "stc-8-5"
+      },
+      {
+        "id": "dying-and-stabilize-faq-4",
+        "question": {
+          "de": "Wann gilt die Regel für massiven Schaden?",
+          "en": "When does the Massive Damage instant-death rule trigger?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Sobald ein einzelner Schadenseffekt mindestens aktuelle Gesundheit + maximale Gesundheit erreicht.",
+          "en": "When a single damage effect deals at least current Health + maximum Health."
+        },
+        "citationId": "stc-8-6"
+      },
+      {
+        "id": "dying-and-stabilize-faq-5",
+        "question": {
+          "de": "Darf eine bewusstlose Figur noch Reaktionen ausführen?",
+          "en": "Can an unconscious character still take reactions?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Bewusstlos umfasst Kampfunfähig, Liegend und keine bewusste Wahrnehmung (keine Aktion, Bewegung oder Reaktion).",
+          "en": "No. Unconscious includes Incapacitated, Prone, and unaware (no action, move, or reaction)."
+        },
+        "citationId": "stc-9-8"
+      }
+    ]
+  },
+  {
+    "id": "first-aid",
+    "category": "conditions-recovery",
+    "icon": "heart",
+    "title": {
+      "de": "Erste Hilfe im Feld",
+      "en": "First Aid in the Field"
+    },
+    "plainSummary": {
+      "de": "Mit trainierter Medizin, einem medizinischen Set und einer Hauptaktion kannst du eine sterbende Figur gegen ZW 15 stabilisieren.",
+      "en": "With trained Medicine, a medical kit, and a main action, you can stabilize a dying ally against DC 15."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "Trainierte Medizin + Med-Set + Hauptaktion vs. ZW 15",
+        "en": "Trained Medicine + Med Kit + Main Action vs DC 15"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "Voraussetzung",
+            "en": "Requirements"
+          },
+          "detail": {
+            "de": "Medizin ≥ Rang 1, medizinisches Set, 1 Hauptaktion.",
+            "en": "Medicine ≥ rank 1, medical kit, 1 main action."
+          }
+        },
+        {
+          "label": {
+            "de": "Erfolg / Krit",
+            "en": "Success / Crit"
+          },
+          "detail": {
+            "de": "Erfolg: stabil. Krit. Erfolg: stabil + 1 Gesundheit.",
+            "en": "Success: stable. Crit Success: stable + 1 Health."
+          }
+        },
+        {
+          "label": {
+            "de": "Fehlschlag / Krit-Fehl",
+            "en": "Failure / Crit Fail"
+          },
+          "detail": {
+            "de": "Fehlschlag: keine Änderung. Krit. Fehl: Sterbend +1!",
+            "en": "Failure: no change. Crit Fail: Dying +1!"
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "{hero} prüft Erste Hilfe mit {skill} (Rang {skillRank}, Bonus {totalBonus}) gegen ZW 15 — Rang 0 erlaubt keine Erste Hilfe!",
+      "en": "{hero} checks First Aid with {skill} (rank {skillRank}, bonus {totalBonus}) vs DC 15 — rank 0 cannot perform First Aid!",
+      "skillKey": "medizin",
+      "dc": 15
+    },
+    "ruleCitations": [
+      "stc-8-7"
+    ],
+    "keywords": [
+      "erste hilfe",
+      "first aid",
+      "medizin",
+      "medicine",
+      "heilen",
+      "stabilisieren",
+      "medkit",
+      "medizinisches set"
+    ],
+    "faqs": [
+      {
+        "id": "first-aid-faq-1",
+        "question": {
+          "de": "Darf eine untrainierte Figur Erste Hilfe leisten?",
+          "en": "Can an untrained character administer First Aid?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Erste Hilfe verlangt ausdrücklich trainierte Medizin (mindestens Rang 1).",
+          "en": "No. First Aid strictly requires trained Medicine (at least rank 1)."
+        },
+        "citationId": "stc-8-7"
+      },
+      {
+        "id": "first-aid-faq-2",
+        "question": {
+          "de": "Braucht man ein medizinisches Set?",
+          "en": "Do I need a medical kit?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Ja, ein medizinisches Set ist fester Bestandteil der Regel für Erste Hilfe gegen ZW 15.",
+          "en": "Yes, a medical kit is required for the standard DC 15 First Aid action."
+        },
+        "citationId": "stc-8-7"
+      },
+      {
+        "id": "first-aid-faq-3",
+        "question": {
+          "de": "Kann ich jemanden mit normaler Erster Hilfe gefährden?",
+          "en": "Can failed First Aid hurt the patient?"
+        },
+        "verdict": "depends",
+        "answer": {
+          "de": "Bei normalem Fehlschlag passiert nichts. Nur ein kritischer Fehlschlag erhöht Sterbend um +1!",
+          "en": "A normal failure causes no change. Only a critical failure inflicts Dying +1!"
+        },
+        "citationId": "stc-8-7"
+      },
+      {
+        "id": "first-aid-faq-4",
+        "question": {
+          "de": "Wacht der Patient bei normalem Erfolg sofort auf?",
+          "en": "Does a normal success wake the patient up?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein — normaler Erfolg macht nur stabil bei 0. Erst ein kritischer Erfolg gibt 1 Gesundheit zurück.",
+          "en": "No — normal success only stabilizes at 0. Only a critical success restores 1 Health."
+        },
+        "citationId": "stc-8-7"
+      },
+      {
+        "id": "first-aid-faq-5",
+        "question": {
+          "de": "Reicht eine freie Interaktion für Erste Hilfe?",
+          "en": "Is a free interaction enough for First Aid?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Erste Hilfe verbraucht deine Hauptaktion.",
+          "en": "No. First Aid costs your main action."
+        },
+        "citationId": "stc-8-7"
+      }
+    ]
+  },
+  {
+    "id": "recovery-and-rest",
+    "category": "conditions-recovery",
+    "icon": "clock",
+    "title": {
+      "de": "Verschnaufpause & Volle Ruhe",
+      "en": "Breather & Full Rest"
+    },
+    "plainSummary": {
+      "de": "10 sichere Minuten stellen einmal zwischen bedeutenden Konflikten deinen Erholungswert wieder her (mit Medizin ZW 15 das Doppelte). 8 Stunden volle Ruhe heilen vollständig.",
+      "en": "10 safe minutes restore your Recovery value once between major conflicts (doubled with Medicine DC 15). 8 hours of full rest heal completely."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "Erholung = Ausdauer + globaler EB · Verschnaufpause (10 Min) · Volle Ruhe (~8 Std)",
+        "en": "Recovery = Endurance + global EB · Breather (10 min) · Full Rest (~8 hrs)"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "Verschnaufpause",
+            "en": "Breather (10 min)"
+          },
+          "detail": {
+            "de": "Stellt 1× Erholung Gesundheit wieder her (max. 1× zwischen Konflikten).",
+            "en": "Restores Recovery Health (once between major conflicts)."
+          }
+        },
+        {
+          "label": {
+            "de": "Medizinische Versorgung",
+            "en": "Medical care"
+          },
+          "detail": {
+            "de": "Medizin ZW 15 während der Pause: 2× Erholung insgesamt (nicht zusätzlich!).",
+            "en": "Medicine DC 15 during breather: 2× Recovery total (not added on top!)."
+          }
+        },
+        {
+          "label": {
+            "de": "Volle Ruhe",
+            "en": "Full rest (~8 hrs)"
+          },
+          "detail": {
+            "de": "Im Standard-Härtegrad: volle Gesundheit. Im Härtegrad „Hart“ nur 2× Erholung.",
+            "en": "Standard difficulty: full Health. Hard difficulty: only 2× Recovery."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "{hero} hat einen Erholungswert von {recovery} (Ausdauer {au} + globaler EB {eb}) — mit Medizin ZW 15 sind es in 10 Minuten insgesamt {recovery} × 2 Gesundheit.",
+      "en": "{hero} has a Recovery value of {recovery} (Endurance {au} + global EB {eb}) — Medicine DC 15 boosts a 10-min breather to 2 × {recovery} Health.",
+      "skillKey": "medizin",
+      "dc": 15
+    },
+    "ruleCitations": [
+      "stc-6-6",
+      "stc-8-8",
+      "stc-meta-hart-185"
+    ],
+    "keywords": [
+      "erholung",
+      "recovery",
+      "verschnaufpause",
+      "short rest",
+      "kurze rast",
+      "volle ruhe",
+      "long rest",
+      "lange rast",
+      "heilen",
+      "schlafen"
+    ],
+    "faqs": [
+      {
+        "id": "recovery-and-rest-faq-1",
+        "question": {
+          "de": "Darf ich zwei Verschnaufpausen direkt hintereinander machen?",
+          "en": "Can I take two Breathers back-to-back?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Die Verschnaufpause wirkt nur einmal zwischen bedeutenden Konflikten.",
+          "en": "No. A Breather restores Health only once between major conflicts."
+        },
+        "citationId": "stc-8-8"
+      },
+      {
+        "id": "recovery-and-rest-faq-2",
+        "question": {
+          "de": "Addiert sich medizinische Versorgung (2×) zur normalen Erholung (1×) auf 3×?",
+          "en": "Does medical care stack to 3× Recovery?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Bei Erfolg auf Medizin ZW 15 werden insgesamt 2× Erholung geheilt — ausdrücklich nicht zusätzlich.",
+          "en": "No. Success on Medicine DC 15 heals 2× Recovery total — explicitly not added on top."
+        },
+        "citationId": "stc-8-8"
+      },
+      {
+        "id": "recovery-and-rest-faq-3",
+        "question": {
+          "de": "Wie erholt sich eine stabile Figur bei 0 Gesundheit?",
+          "en": "How does a stable character at 0 Health recover?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Nach 10 sicheren Minuten erhält sie automatisch 1 Gesundheit zurück.",
+          "en": "After 10 safe minutes, they automatically regain 1 Health."
+        },
+        "citationId": "stc-8-8"
+      },
+      {
+        "id": "recovery-and-rest-faq-4",
+        "question": {
+          "de": "Heilt volle Ruhe im Härtegrad „Hart“ immer noch komplett?",
+          "en": "Does Full Rest still heal completely on Hard difficulty?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Auf „Hart“ stellt volle Ruhe nur 2× Erholung wieder her (und Wunden mindern max. Gesundheit).",
+          "en": "No. On Hard, Full Rest only restores 2× Recovery (and wounds lower max Health)."
+        },
+        "citationId": "stc-meta-hart-185"
+      },
+      {
+        "id": "recovery-and-rest-faq-5",
+        "question": {
+          "de": "Verwendet die Erholungsformel den anwendbaren oder globalen EB?",
+          "en": "Does Recovery use applicable or global EB?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Den globalen Erfahrungsbonus: Erholung = Ausdauer + globaler EB.",
+          "en": "Global Experience Bonus: Recovery = Endurance + global EB."
+        },
+        "citationId": "stc-6-6"
+      }
+    ]
+  },
+  {
+    "id": "drive-resource",
+    "category": "resources-drive",
+    "icon": "sparkle",
+    "title": {
+      "de": "Drive (Persönlicher Einsatz)",
+      "en": "Drive (Personal Resource)"
+    },
+    "plainSummary": {
+      "de": "Drive ist deine persönliche Glücks- und Willensressource (Start 3, Max 5). Damit darfst du einen eigenen Wurf wiederholen, ein plausibles Detail setzen oder Drive-Fähigkeiten zünden.",
+      "en": "Drive is your personal grit resource (starts at 3, max 5). Spend it to reroll your own check, establish a plausible detail, or power Drive abilities."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "Start: 3 · Maximum: 5 · Max. 1 Drive pro eigenem Check · Wähle altes ODER neues Ergebnis",
+        "en": "Start: 3 · Max: 5 · Max 1 Drive per check · Keep old OR new result"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "Ausgeben",
+            "en": "Spend"
+          },
+          "detail": {
+            "de": "Wurf wiederholen (inkl. Vorteil/Nachteil), Detail einführen oder Drive-Fähigkeit.",
+            "en": "Reroll check (incl. adv/disadv), add detail, or fuel Drive ability."
+          }
+        },
+        {
+          "label": {
+            "de": "Regeneration",
+            "en": "Refill"
+          },
+          "detail": {
+            "de": "Akzeptiere freiwillig eine charakterbezogene Komplikation.",
+            "en": "Voluntarily accept a character-linked complication."
+          }
+        },
+        {
+          "label": {
+            "de": "Grenze",
+            "en": "Limit"
+          },
+          "detail": {
+            "de": "Höchstens 1 Drive pro eigenem Check; Weltprofil kann Drive abschalten.",
+            "en": "Max 1 Drive per check; world profiles may disable Drive."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "Wenn {hero} bei {skill} ({totalBonus}) gegen ZW {dc} knapp patzt, erlaubt 1 Drive einen kompletten Neuwurf — das bessere Ergebnis zählt!",
+      "en": "If {hero} barely misses {skill} ({totalBonus}) vs DC {dc}, 1 Drive grants a full reroll — keep the better result!",
+      "skillKey": "überzeugen",
+      "dc": 15
+    },
+    "ruleCitations": [
+      "stc-2-10",
+      "stc-16-3"
+    ],
+    "keywords": [
+      "drive",
+      "inspiration",
+      "benny",
+      "schicksalspunkt",
+      "hero point",
+      "reroll",
+      "wiederholen",
+      "komplikation"
+    ],
+    "faqs": [
+      {
+        "id": "drive-resource-faq-1",
+        "question": {
+          "de": "Darf ich 2 Drive ausgeben, um zweimal hintereinander neu zu würfeln?",
+          "en": "Can I spend 2 Drive to reroll the same check twice?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Für einen eigenen Check darf höchstens 1 Drive ausgegeben werden.",
+          "en": "No. You may spend at most 1 Drive on any single check of your own."
+        },
+        "citationId": "stc-2-10"
+      },
+      {
+        "id": "drive-resource-faq-2",
+        "question": {
+          "de": "Muss ich das neue Ergebnis akzeptieren, wenn es schlechter ist?",
+          "en": "Am I stuck with the reroll if it is worse?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Nach dem Neuwurf darfst du frei das alte oder das neue Ergebnis wählen.",
+          "en": "No. After rerolling, you may keep either the old or the new result."
+        },
+        "citationId": "stc-2-10"
+      },
+      {
+        "id": "drive-resource-faq-3",
+        "question": {
+          "de": "Bleiben Vorteil oder Nachteil beim Drive-Neuwurf erhalten?",
+          "en": "Do Advantage or Disadvantage stay on a Drive reroll?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Ja. Der gesamte Check einschließlich Vorteil oder Nachteil wird unter denselben Bedingungen neu geworfen.",
+          "en": "Yes. The entire check including Advantage or Disadvantage is rerolled under identical conditions."
+        },
+        "citationId": "stc-2-10"
+      },
+      {
+        "id": "drive-resource-faq-4",
+        "question": {
+          "de": "Wie fülle ich ausgegebenen Drive wieder auf?",
+          "en": "How do I regain spent Drive?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Durch das freiwillige Akzeptieren einer klar benannten, charakterbezogenen Komplikation.",
+          "en": "By voluntarily accepting a clearly stated, character-driven complication."
+        },
+        "citationId": "stc-2-10"
+      },
+      {
+        "id": "drive-resource-faq-5",
+        "question": {
+          "de": "Kann eine Kampagne Drive komplett abschalten?",
+          "en": "Can a world profile disable Drive?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Ja. Dann muss jede Drive-abhängige Fähigkeit eine Ersatzbegrenzung erhalten oder als nicht verfügbar markiert sein.",
+          "en": "Yes. Any ability requiring Drive must then receive a replacement limit or be marked unavailable."
+        },
+        "citationId": "stc-16-3"
+      }
+    ]
+  },
+  {
+    "id": "momentum-resource",
+    "category": "resources-drive",
+    "icon": "lightning",
+    "title": {
+      "de": "Momentum (Gruppenressource)",
+      "en": "Momentum (Party Resource)"
+    },
+    "plainSummary": {
+      "de": "Momentum ist euer gemeinsamer Gruppenpool (Start 0, Max 3). Es entsteht durch kritische Zusammenarbeit und Teamerfolge — am Ende jeder Szene verfällt 1 Punkt.",
+      "en": "Momentum is a shared party pool (starts at 0, max 3). It builds through critical teamwork and shared wins — 1 unspent point fades at the end of each scene."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "Start: 0 · Maximum: 3 · Szenenende: -1 ungenutztes Momentum",
+        "en": "Start: 0 · Max: 3 · End of scene: -1 unspent Momentum"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "Aufbauen",
+            "en": "Build"
+          },
+          "detail": {
+            "de": "Kritische Zusammenarbeit, gemeinsame Zielerreichung oder Teamfähigkeiten.",
+            "en": "Critical teamwork, shared goals, or team abilities."
+          }
+        },
+        {
+          "label": {
+            "de": "Nutzen",
+            "en": "Spend"
+          },
+          "detail": {
+            "de": "Koordination, passende Nebeneffekte erfolgreicher Teamaktionen oder Teammanöver.",
+            "en": "Coordination, side effects on team wins, or team maneuvers."
+          }
+        },
+        {
+          "label": {
+            "de": "Verfall",
+            "en": "Decay"
+          },
+          "detail": {
+            "de": "Am Ende jeder Szene verfällt genau 1 ungenutztes Momentum.",
+            "en": "At the end of each scene, exactly 1 unspent Momentum fades."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "Gemeinsam mit der Gruppe kann {hero} Momentum (0–3) aus erfolgreichen Team-Aktionen für starke Kombo-Nebeneffekte einsetzen.",
+      "en": "Together with the party, {hero} can spend Momentum (0–3) gained from team wins on impactful side effects and combos."
+    },
+    "ruleCitations": [
+      "stc-2-11",
+      "stc-16-3"
+    ],
+    "keywords": [
+      "momentum",
+      "gruppenressource",
+      "pool",
+      "team",
+      "synergie",
+      "szene",
+      "verfall"
+    ],
+    "faqs": [
+      {
+        "id": "momentum-resource-faq-1",
+        "question": {
+          "de": "Verfällt am Ende einer Szene das gesamte Momentum?",
+          "en": "Does all Momentum disappear at the end of a scene?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Am Ende jeder Szene verfällt genau 1 ungenutztes Momentum — der Rest bleibt bis max. 3 erhalten.",
+          "en": "No. Only 1 unspent Momentum decays at the end of each scene; the rest carries over (cap 3)."
+        },
+        "citationId": "stc-2-11"
+      },
+      {
+        "id": "momentum-resource-faq-2",
+        "question": {
+          "de": "Kann ich Momentum statt meines persönlichen Drive ausgeben?",
+          "en": "Can I spend Momentum in place of personal Drive?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Momentum ersetzt ausdrücklich weder persönlichen Drive noch individuelle Ressourcen.",
+          "en": "No. Momentum explicitly never replaces personal Drive or individual resources."
+        },
+        "citationId": "stc-2-11"
+      },
+      {
+        "id": "momentum-resource-faq-3",
+        "question": {
+          "de": "Wie viel Momentum besitzt die Gruppe zu Beginn?",
+          "en": "How much Momentum does the party start with?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Normalerweise 0, mit einem Maximum von 3 Punkten im gemeinsamen Pool.",
+          "en": "Normally 0, up to a maximum of 3 points in the shared pool."
+        },
+        "citationId": "stc-2-11"
+      },
+      {
+        "id": "momentum-resource-faq-4",
+        "question": {
+          "de": "Darf eine einzelne Person allein ein Team-Momentum erzwingen?",
+          "en": "Can solo play generate Momentum without teamwork?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Normalerweise entsteht es durch kritische Zusammenarbeit, gemeinsame Zielerreichung oder Teamfähigkeiten.",
+          "en": "Normally it comes from critical teamwork, shared objective wins, or explicit team abilities."
+        },
+        "citationId": "stc-2-11"
+      },
+      {
+        "id": "momentum-resource-faq-5",
+        "question": {
+          "de": "Was passiert, wenn ein Weltprofil Momentum deaktiviert?",
+          "en": "What happens if a world disables Momentum?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Wie bei Drive müssen betroffene Fähigkeiten eine Ersatzbegrenzung bekommen oder gesperrt werden.",
+          "en": "Just like Drive, dependent abilities must get a replacement limit or be marked unavailable."
+        },
+        "citationId": "stc-16-3"
+      }
+    ]
+  },
+  {
+    "id": "powers-and-activation",
+    "category": "resources-drive",
+    "icon": "sparkle",
+    "title": {
+      "de": "Kräfte, Magie & Aktivierungscheck",
+      "en": "Powers, Magic & Activation Check"
+    },
+    "plainSummary": {
+      "de": "SagaTree hat kein klassisches Mana- oder Zauberslot-System: Kräfte nutzen ein einheitliches Modell mit Essenz, Rang, Begrenzung und einem nicht-skillgebundenen Aktivierungscheck.",
+      "en": "SagaTree uses no mana or spell slots: powers share one model with Essence, rank, limitation, and a non-skill activation check."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "Aktivierung = W20 + festgelegtes Attribut + globaler EB (+ Modifikatoren)",
+        "en": "Activation = d20 + assigned Attribute + global EB (+ modifiers)"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "Kein Mana",
+            "en": "No mana slots"
+          },
+          "detail": {
+            "de": "Stattdessen Begrenzungen: 1×/Szene, Ladungen, Erschöpfung, Ritual u. a.",
+            "en": "Instead limits: once/scene, charges, exhaustion, ritual, etc."
+          }
+        },
+        {
+          "label": {
+            "de": "Aktivierung",
+            "en": "Activation check"
+          },
+          "detail": {
+            "de": "Erschlossene Essenz zählt als Training → globaler EB gilt!",
+            "en": "Unlocked Essence counts as training → global EB applies!"
+          }
+        },
+        {
+          "label": {
+            "de": "Aufrechterhaltung",
+            "en": "Sustaining"
+          },
+          "detail": {
+            "de": "Standardmäßig max. 1 aufrechterhaltener Effekt gleichzeitig.",
+            "en": "Default cap: 1 sustained effect at a time."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "Auf Stufe {level} nutzt {hero} bei jedem Aktivierungscheck einer erschlossenen Essenz automatisch den globalen EB {eb} (z. B. W20 + Attribut {eb}).",
+      "en": "At level {level}, {hero} automatically adds global EB {eb} to activation checks of any unlocked Essence (d20 + Attribute {eb}).",
+      "attributeKey": "VE"
+    },
+    "ruleCitations": [
+      "stc-12-1",
+      "stc-12-2",
+      "stc-12-3",
+      "stc-12-4",
+      "stc-12-5"
+    ],
+    "keywords": [
+      "magie",
+      "magic",
+      "zauber",
+      "spell",
+      "kraft",
+      "power",
+      "aktivierungscheck",
+      "mana",
+      "essenz",
+      "aufrechterhaltung",
+      "gegenwirkung",
+      "counterspell"
+    ],
+    "faqs": [
+      {
+        "id": "powers-and-activation-faq-1",
+        "question": {
+          "de": "Gibt es in SagaTree Zauberslots oder eine eigene „Zaubern“-Fertigkeit?",
+          "en": "Are there spell slots or a Casting skill in SagaTree?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Es gibt weder Mana/Zauberslots noch eine eigene Essenz-Fertigkeit — Begrenzungen ersetzen Slots.",
+          "en": "No. There is neither mana/spell slots nor an Essence skill — limitations replace slots."
+        },
+        "citationId": "stc-12-1"
+      },
+      {
+        "id": "powers-and-activation-faq-2",
+        "question": {
+          "de": "Zählt beim Aktivierungscheck der globale oder anwendbare EB?",
+          "en": "Does Activation use global or applicable EB?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Den globalen Erfahrungsbonus! Die erschlossene Essenz zählt als Training für diesen nicht skillgebundenen Check.",
+          "en": "Global Experience Bonus! The unlocked Essence counts as training for this non-skill check."
+        },
+        "citationId": "stc-12-2"
+      },
+      {
+        "id": "powers-and-activation-faq-3",
+        "question": {
+          "de": "Darf ich zwei aufrechterhaltene Effekte gleichzeitig aktiv halten?",
+          "en": "Can I sustain two special effects simultaneously?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Standardmäßig nur einen. Startest du einen zweiten, endet der erste — außer eine Fähigkeit erlaubt explizit mehr.",
+          "en": "Default is one. Starting a second ends the first unless an ability explicitly allows more."
+        },
+        "citationId": "stc-12-4"
+      },
+      {
+        "id": "powers-and-activation-faq-4",
+        "question": {
+          "de": "Wie funktioniert ein Gegenzauber / Gegenwirkung?",
+          "en": "How does countering a power work?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Direkte Gegenwirkung ist ein vergleichender Kraftcheck; bei Gleichstand bleibt der bestehende Effekt aktiv.",
+          "en": "Direct countering uses an opposed power check; on a tie, the existing effect remains."
+        },
+        "citationId": "stc-12-5"
+      },
+      {
+        "id": "powers-and-activation-faq-5",
+        "question": {
+          "de": "Wie können Kräfte ohne Mana begrenzt sein?",
+          "en": "How are powers limited without mana?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Zum Beispiel einmal pro Szene, Ladungen, Munition, Komponenten, Erschöpfung, Vorbereitung, Aufrechterhaltung oder Ritual.",
+          "en": "For example: once per scene, charges, ammo, components, exhaustion, preparation, sustaining, or ritual."
+        },
+        "citationId": "stc-12-3"
+      }
+    ]
+  },
+  {
+    "id": "attributes-start",
+    "category": "character-progression",
+    "icon": "book",
+    "title": {
+      "de": "Attribute & Startverteilung",
+      "en": "Attributes & Starting Allocation"
+    },
+    "plainSummary": {
+      "de": "Attribute sind direkte Würfelboni (+0 bis +4 zum Start, 15 Punkte frei verteilbar). Auf Stufe 8 und Stufe 16 erhältst du jeweils +1 auf ein Attribut.",
+      "en": "Attributes are direct roll bonuses (+0 to +4 at start, 15 points total). Gain +1 to one attribute at level 8 and again at level 16."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "Start: 6 Attribute bei +0 · +15 freie Punkte (je max. +4) · St. 8 & 16: je +1",
+        "en": "Start: 6 attributes at +0 · +15 free points (cap +4 each) · Lv. 8 & 16: +1 each"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "6 Attribute",
+            "en": "6 attributes"
+          },
+          "detail": {
+            "de": "ST (Stärke), GE (Geschick), AU (Ausdauer), VE (Verstand), WA (Wahrnehmung), CH (Charisma).",
+            "en": "STR, DEX, END, INT (Mind), PER, CHA."
+          }
+        },
+        {
+          "label": {
+            "de": "Direkter Bonus",
+            "en": "Direct bonus"
+          },
+          "detail": {
+            "de": "Kein Umrechnen wie (Wert−10)/2: +3 bedeutet direkt +3 auf den Check.",
+            "en": "No (score−10)/2 math: +3 adds directly to the check."
+          }
+        },
+        {
+          "label": {
+            "de": "Reine Checks",
+            "en": "Pure checks"
+          },
+          "detail": {
+            "de": "Ohne Fertigkeit: W20 + Attribut (kein EB, kein Sicheres Arbeiten).",
+            "en": "Without a skill: d20 + attribute (no EB, no Safe Working)."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "{hero}s Werte: ST {st}, GE {ge}, AU {au}, VE {ve}, WA {wa}, CH {ch}. Auf Stufe 8 und 16 gibt es je +1 dazu.",
+      "en": "{hero}'s stats: STR {st}, DEX {ge}, END {au}, INT {ve}, PER {wa}, CHA {ch}. At levels 8 and 16 add +1 each."
+    },
+    "ruleCitations": [
+      "stc-3-1",
+      "stc-3-2",
+      "stc-3-3",
+      "stc-3-6",
+      "stc-3-7"
+    ],
+    "keywords": [
+      "attribute",
+      "stärkepunkte",
+      "startattribute",
+      "15 punkte",
+      "reiner attributscheck",
+      "steigerung",
+      "stufe 8",
+      "stufe 16",
+      "modifikator"
+    ],
+    "faqs": [
+      {
+        "id": "attributes-start-faq-1",
+        "question": {
+          "de": "Verfallen nicht ausgegebene Start-Attributpunkte?",
+          "en": "Are unspent starting attribute points lost?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Ja. Nicht ausgegebene Punkte der 15 Start-Bonuspunkte verfallen nach der Charaktererschaffung.",
+          "en": "Yes. Unspent points from the 15 starting bonus points are lost after creation."
+        },
+        "citationId": "stc-3-3"
+      },
+      {
+        "id": "attributes-start-faq-2",
+        "question": {
+          "de": "Darf ich zum Start ein Attribut auf +5 setzen?",
+          "en": "Can I start with a +5 attribute at creation?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Bei der regulären Erschaffung darf jedes Grundattribut zwischen +0 und +4 liegen.",
+          "en": "No. At regular creation, each base attribute must be between +0 and +4."
+        },
+        "citationId": "stc-3-3"
+      },
+      {
+        "id": "attributes-start-faq-3",
+        "question": {
+          "de": "Vergeben Spezies, Archetypen oder Essenzen automatische Attributsboni?",
+          "en": "Do species, archetypes, or essences grant attribute bonuses?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Keine dieser Auswahlen vergibt allgemeine Attributs- oder Fertigkeitsboni.",
+          "en": "No. None of those choices grant general attribute or skill bonuses."
+        },
+        "citationId": "stc-3-3"
+      },
+      {
+        "id": "attributes-start-faq-4",
+        "question": {
+          "de": "Darf ich bei einem Stufenaufstieg meine Startattribute neu verteilen?",
+          "en": "Can I respec base attributes on level-up?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Ein Aufstieg erlaubt kein kostenloses Respec der festgelegten Basisverteilung.",
+          "en": "No. Leveling up does not grant a free respec of base attributes."
+        },
+        "citationId": "stc-3-7"
+      },
+      {
+        "id": "attributes-start-faq-5",
+        "question": {
+          "de": "Gilt beim reinen Attributscheck der Erfahrungsbonus?",
+          "en": "Does EB apply to pure attribute checks?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Reine Attributschecks ohne Fertigkeit sind nur W20 + Attribut (+ ausdrückliche Modifikatoren).",
+          "en": "No. Pure attribute checks are only d20 + attribute (+ explicit modifiers)."
+        },
+        "citationId": "stc-3-6"
+      }
+    ]
+  },
+  {
+    "id": "skills-and-eb",
+    "category": "character-progression",
+    "icon": "book",
+    "title": {
+      "de": "Fertigkeiten, Spezialisierungen & EB",
+      "en": "Skills, Specializations & EB"
+    },
+    "plainSummary": {
+      "de": "Es gibt 18 universelle Fertigkeiten (Rang 0–5). Wichtigste Regel: Der globale EB (Stufe) ist bei Fertigkeitschecks auf Rang + 1 gedeckelt — bei Rang 0 gilt +0!",
+      "en": "There are 18 universal skills (rank 0–5). Key rule: global EB (by level) is capped at skill rank + 1 on skill checks — and +0 at rank 0!"
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "anw. EB = 0 (bei Rang 0) · sonst min(globaler EB, Rang + 1) · Spezialisierung: +2",
+        "en": "app. EB = 0 (at rank 0) · else min(global EB, rank + 1) · Specialization: +2"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "Globaler EB",
+            "en": "Global EB"
+          },
+          "detail": {
+            "de": "St. 1–4: +1 · 5–8: +2 · 9–12: +3 · 13–16: +4 · 17–20: +5.",
+            "en": "Lv. 1–4: +1 · 5–8: +2 · 9–12: +3 · 13–16: +4 · 17–20: +5."
+          }
+        },
+        {
+          "label": {
+            "de": "Anwendbarer EB",
+            "en": "Applicable EB"
+          },
+          "detail": {
+            "de": "Begrenzt durch Rang + 1 (Rang 1 → max +2, Rang 2 → max +3 …).",
+            "en": "Capped at rank + 1 (rank 1 → max +2, rank 2 → max +3 …)."
+          }
+        },
+        {
+          "label": {
+            "de": "Spezialisierungen",
+            "en": "Specializations"
+          },
+          "detail": {
+            "de": "+2 situationsgebunden (ab Rang 1 / 3 / 5, max. 3 pro Fertigkeit).",
+            "en": "+2 situational (unlocked at ranks 1 / 3 / 5, max 3 per skill)."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "{hero} (St. {level}, globaler EB {eb}) nutzt für {skill} (Rang {skillRank}) den anwendbaren EB {appliedEb} → Gesamtbonus {totalBonus}.",
+      "en": "{hero} (Lv. {level}, global EB {eb}) uses applicable EB {appliedEb} on {skill} (rank {skillRank}) → total bonus {totalBonus}.",
+      "skillKey": "wissen"
+    },
+    "ruleCitations": [
+      "stc-5-1",
+      "stc-5-2",
+      "stc-5-3",
+      "stc-meta-globaler-erfahrungsbonus-50",
+      "stc-meta-anwendbarer-erfahrungsbonus-fertigkeitschecks-51",
+      "stc-meta-fertigkeitslimit-nach-stufe-53"
+    ],
+    "keywords": [
+      "fertigkeit",
+      "skill",
+      "spezialisierung",
+      "specialization",
+      "erfahrungsbonus",
+      "eb",
+      "anwendbarer eb",
+      "globaler eb",
+      "proficiency",
+      "fertigkeitslimit"
+    ],
+    "faqs": [
+      {
+        "id": "skills-and-eb-faq-1",
+        "question": {
+          "de": "Gibt es eine eigene Fertigkeit für Belastung / Traglast?",
+          "en": "Is there a separate Carry Weight skill?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. SagaTree hat exakt 18 universelle Fertigkeiten und keine Belastungs-Fertigkeit.",
+          "en": "No. SagaTree has exactly 18 universal skills and no encumbrance skill."
+        },
+        "citationId": "stc-5-1"
+      },
+      {
+        "id": "skills-and-eb-faq-2",
+        "question": {
+          "de": "Darf ich zwei Spezialisierungen auf denselben Check stapeln?",
+          "en": "Can two specializations stack on the same check?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Höchstens eine passende Spezialisierung (+2) pro Check.",
+          "en": "No. At most one matching specialization (+2) applies per check."
+        },
+        "citationId": "stc-5-2"
+      },
+      {
+        "id": "skills-and-eb-faq-3",
+        "question": {
+          "de": "Ab welchem Fertigkeitsrang bekomme ich meine 2. Spezialisierung?",
+          "en": "What skill rank unlocks a 2nd specialization?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "1. Spezialisierung ab Rang 1, 2. ab Rang 3, 3. ab Rang 5 (max. 3 pro Fertigkeit).",
+          "en": "1st at rank 1, 2nd at rank 3, 3rd at rank 5 (max 3 per skill)."
+        },
+        "citationId": "stc-5-2"
+      },
+      {
+        "id": "skills-and-eb-faq-4",
+        "question": {
+          "de": "Wie hoch darf eine Fertigkeit auf Stufe 3 maximal sein?",
+          "en": "What is the maximum skill rank at level 3?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Max. Rang 3 (St. 1–4: max. 3 · St. 5–12: max. 4 · St. 13–20: max. 5).",
+          "en": "Max rank 3 (Lv. 1–4: max 3 · Lv. 5–12: max 4 · Lv. 13–20: max 5)."
+        },
+        "citationId": "stc-meta-fertigkeitslimit-nach-stufe-53"
+      },
+      {
+        "id": "skills-and-eb-faq-5",
+        "question": {
+          "de": "Bekommt eine Stufe-17-Figur mit Fertigkeitsrang 2 den vollen globalen EB (+5)?",
+          "en": "Does a Lv. 17 character with skill rank 2 get +5 global EB?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein! Sie erhält min(5, 2 + 1) = +3 anwendbaren EB.",
+          "en": "No! They receive min(5, 2 + 1) = +3 applicable EB."
+        },
+        "citationId": "stc-meta-anwendbarer-erfahrungsbonus-fertigkeitschecks-51"
+      }
+    ]
+  },
+  {
+    "id": "derived-stats",
+    "category": "character-progression",
+    "icon": "shield",
+    "title": {
+      "de": "Abgeleitete Werte & Widerstände",
+      "en": "Derived Stats & Resistances"
+    },
+    "plainSummary": {
+      "de": "Gesundheit, Verteidigung, Erholung und die 4 Widerstände berechnen sich direkt aus deinen Attributen, Fertigkeitsrängen und dem globalen EB — ohne Tabellen.",
+      "en": "Health, Defense, Recovery, and the 4 Resistances derive straight from your attributes, skill ranks, and global EB — no lookup tables."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "GS = 12 + 2×AU + 2×EB · Vert. = 10 + GE + EB + max(Nahkampf, Akrobatik)",
+        "en": "HP = 12 + 2×END + 2×EB · Def = 10 + DEX + EB + max(Melee, Acrobatics)"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "Gesundheit & Erholung",
+            "en": "Health & Recovery"
+          },
+          "detail": {
+            "de": "GS = 12 + 2×AU + 2×globaler EB · Erholung = AU + globaler EB.",
+            "en": "HP = 12 + 2×END + 2×global EB · Recovery = END + global EB."
+          }
+        },
+        {
+          "label": {
+            "de": "Verteidigung",
+            "en": "Defense"
+          },
+          "detail": {
+            "de": "10 + GE + globaler EB + max(Nahkampf, Akrobatik) (+1 mit Schild).",
+            "en": "10 + DEX + global EB + max(Melee, Acrobatics) (+1 with shield)."
+          }
+        },
+        {
+          "label": {
+            "de": "4 Widerstände",
+            "en": "4 Resistances"
+          },
+          "detail": {
+            "de": "Körper (AU), Reflex (GE), Geist (VE) je 10+Attr+EB; Manöver 10+EB+max(ST+Athl., GE+Akro.).",
+            "en": "Body (END), Reflex (DEX), Mind (INT): 10+Attr+EB; Maneuver: 10+EB+max(STR+Athl, DEX+Acro)."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "{hero} (St. {level}) hat aktuell {health} Gesundheit, Verteidigung {defense}, Erholung {recovery} und Traglast {carryCap}.",
+      "en": "{hero} (Lv. {level}) currently has {health} Health, Defense {defense}, Recovery {recovery}, and carry capacity {carryCap}."
+    },
+    "ruleCitations": [
+      "stc-6-1",
+      "stc-6-2",
+      "stc-6-4",
+      "stc-6-5"
+    ],
+    "keywords": [
+      "gesundheit",
+      "hp",
+      "lp",
+      "lebenspunkte",
+      "verteidigung",
+      "ac",
+      "rk",
+      "rüstungsklasse",
+      "defense",
+      "widerstand",
+      "saving throw",
+      "rettungswurf"
+    ],
+    "faqs": [
+      {
+        "id": "derived-stats-faq-1",
+        "question": {
+          "de": "Erhöht eine schwere Rüstung meine Verteidigung (wie AC in D&D)?",
+          "en": "Does heavy armor raise my Defense like AC in D&D?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein! Rüstung gibt Schutz (Schadensreduktion). Nur ein Schild gibt +1 Verteidigung.",
+          "en": "No! Armor grants Protection (damage reduction). Only a shield gives +1 Defense."
+        },
+        "citationId": "stc-8-3"
+      },
+      {
+        "id": "derived-stats-faq-2",
+        "question": {
+          "de": "Addiert Verteidigung sowohl Nahkampf als auch Akrobatik?",
+          "en": "Does Defense add both Melee and Acrobatics?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Nur der höhere Rang von beiden zählt — und ohne zusätzlichen anwendbaren EB.",
+          "en": "No. Only the higher of the two ranks counts — with no extra applicable EB."
+        },
+        "citationId": "stc-6-2"
+      },
+      {
+        "id": "derived-stats-faq-3",
+        "question": {
+          "de": "Wird der globale EB für Körper-, Reflex- und Geistwiderstand verwendet?",
+          "en": "Do Body, Reflex, and Mind resistances use global EB?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Ja. Da sie nicht skillgebunden sind, verwenden alle drei den globalen Erfahrungsbonus.",
+          "en": "Yes. Because they are not skill-bound, all three use the global Experience Bonus."
+        },
+        "citationId": "stc-6-5"
+      },
+      {
+        "id": "derived-stats-faq-4",
+        "question": {
+          "de": "Nutzt der Manöverwiderstand den höheren Wert aus Athletik oder Akrobatik?",
+          "en": "Does Maneuver Resistance use the better of Athletics or Acrobatics?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Ja: 10 + globaler EB + max(ST + Athletik, GE + Akrobatik).",
+          "en": "Yes: 10 + global EB + max(STR + Athletics, DEX + Acrobatics)."
+        },
+        "citationId": "stc-6-5"
+      },
+      {
+        "id": "derived-stats-faq-5",
+        "question": {
+          "de": "Warum wächst Gesundheit in SagaTree so moderat?",
+          "en": "Why does Health scale moderately in SagaTree?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Absichtlich (+2 pro EB-Stufe), damit Figuren widerstandsfähiger werden, aber keine trägen Schadenspuffer sind.",
+          "en": "By design (+2 per EB tier), making heroes tougher without turning fights into HP sponges."
+        },
+        "citationId": "stc-6-1"
+      }
+    ]
+  },
+  {
+    "id": "species-archetypes-essences",
+    "category": "character-progression",
+    "icon": "users",
+    "title": {
+      "de": "Speziesmerkmale, Archetyp & Essenz",
+      "en": "Species Traits, Archetype & Essence"
+    },
+    "plainSummary": {
+      "de": "Jede reguläre Spezies baut sich aus genau 3 Merkmalspunkten zusammen. Archetyp (5 Rollen) und Essenz (5 Kraftquellen) formen deine Spielrolle — ohne versteckte Attributsboni.",
+      "en": "Every standard species spends exactly 3 trait points. Archetype (5 roles) and Essence (5 power sources) shape your build — with zero hidden stat bonuses."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "Spezies = exakt 3 Merkmalspunkte · 5 Archetypen · 5 Essenzen · 0 gratis Attributboni",
+        "en": "Species = exact 3 trait points · 5 archetypes · 5 essences · 0 free stat bonuses"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "Spezies (3 Pkt.)",
+            "en": "Species (3 pts)"
+          },
+          "detail": {
+            "de": "Alle 3 Punkte müssen ausgegeben werden (z. B. Geschärfter Sinn 1 Pkt., Erweiterte Sicht 2 Pkt.).",
+            "en": "All 3 points must be spent (e.g., Sharpened Sense 1 pt, Enhanced Sight 2 pts)."
+          }
+        },
+        {
+          "label": {
+            "de": "5 Archetypen",
+            "en": "5 archetypes"
+          },
+          "detail": {
+            "de": "Kämpfer, Denker, Heiler, Rebell, Diplomat.",
+            "en": "Fighter, Thinker, Healer, Rebel, Diplomat."
+          }
+        },
+        {
+          "label": {
+            "de": "5 Essenzen",
+            "en": "5 essences"
+          },
+          "detail": {
+            "de": "Körperlich, Mental, Spirituell, Gebunden, Technologisch.",
+            "en": "Physical, Mental, Spiritual, Bound, Technological."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "{hero} darf seine 3 Speziesmerkmalspunkte frei aus den zulässigen Merkmalen kombinieren — etwa Geschärfter Sinn (1) + Erweiterte Sicht: Dunkelsicht (2).",
+      "en": "{hero} combines exactly 3 species trait points from allowed options — e.g. Sharpened Sense (1) + Enhanced Sight: Darkvision (2)."
+    },
+    "ruleCitations": [
+      "stc-4-2",
+      "stc-4-4",
+      "stc-4-5",
+      "stc-meta-speziesmerkmale-41",
+      "stc-4-6"
+    ],
+    "keywords": [
+      "spezies",
+      "species",
+      "rasse",
+      "race",
+      "merkmal",
+      "speziesmerkmale",
+      "dunkelsicht",
+      "darkvision",
+      "archetyp",
+      "essenz",
+      "hintergrund"
+    ],
+    "faqs": [
+      {
+        "id": "species-archetypes-essences-faq-1",
+        "question": {
+          "de": "Darf ich Speziesmerkmale über Nachteile „zukaufen“?",
+          "en": "Can I take flaws to buy extra species trait points?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Nachteile erzeugen keine zusätzlichen freien Merkmalspunkte — das Budget bleibt genau 3.",
+          "en": "No. Disadvantages never grant extra trait points — the budget is strictly 3."
+        },
+        "citationId": "stc-4-5"
+      },
+      {
+        "id": "species-archetypes-essences-faq-2",
+        "question": {
+          "de": "Bekomme ich durch „Geschärfter Sinn: Sehen“ automatisch Dunkelsicht?",
+          "en": "Does Sharpened Sense (Sight) grant Darkvision?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Geschärfter Sinn gibt nur Vorteil auf passende Wahrnehmungschecks; Dunkelsicht erfordert „Erweiterte Sicht“ (2 Pkt.).",
+          "en": "No. Sharpened Sense only grants advantage on matching Perception checks; Darkvision requires Enhanced Sight (2 pts)."
+        },
+        "citationId": "stc-meta-speziesmerkmale-41"
+      },
+      {
+        "id": "species-archetypes-essences-faq-3",
+        "question": {
+          "de": "Gibt eine Spezies automatisch Kultursprachen oder Attributsboni?",
+          "en": "Do species grant free languages or attribute bonuses?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Keine allgemeinen Attributs-/Fertigkeitsboni, keine Kultursprachen und keine zusätzlichen Aktionen.",
+          "en": "No. No general attribute/skill bonuses, no cultural languages, and no extra actions."
+        },
+        "citationId": "stc-4-5"
+      },
+      {
+        "id": "species-archetypes-essences-faq-4",
+        "question": {
+          "de": "Erhöht meine primäre Essenz ein bestimmtes Attribut?",
+          "en": "Does my primary Essence boost a specific attribute?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Essenzen beschreiben dein Wirkprinzip und schalten passende Kräfte frei, geben aber keine automatischen Attributsboni.",
+          "en": "No. Essences define your power principle and unlock abilities, without granting automatic stat bonuses."
+        },
+        "citationId": "stc-4-6"
+      },
+      {
+        "id": "species-archetypes-essences-faq-5",
+        "question": {
+          "de": "Müssen alle 3 Speziesmerkmalspunkte bei der Erschaffung ausgegeben werden?",
+          "en": "Must all 3 species trait points be spent at creation?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Ja, das Budget von genau 3 Punkten muss vollständig ausgegeben sein.",
+          "en": "Yes, all 3 points of the budget must be spent."
+        },
+        "citationId": "stc-4-5"
+      }
+    ]
+  },
+  {
+    "id": "leveling-and-abilities",
+    "category": "character-progression",
+    "icon": "sparkle",
+    "title": {
+      "de": "Stufenaufstieg, Ränge & 2. Essenz",
+      "en": "Leveling, Ranks & 2nd Essence"
+    },
+    "plainSummary": {
+      "de": "Standard ist der Meilensteinaufstieg (optional: 4 Entwicklungspunkte = 1 Stufe). Fähigkeitsränge folgen den Charakterrängen, und eine sekundäre Essenz ist frühestens ab Stufe 10 möglich.",
+      "en": "Milestone leveling is default (optional: 4 progress points = 1 level). Ability ranks follow character tiers; a secondary Essence opens at level 10+."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "Novize 1–4 · Spezialist 5–8 · Experte 9–12 · Meister 13–16 · Legende 17–20",
+        "en": "Novice 1–4 · Specialist 5–8 · Expert 9–12 · Master 13–16 · Legend 17–20"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "Meilensteine",
+            "en": "Milestones"
+          },
+          "detail": {
+            "de": "Aufstieg nach Story-Fortschritt (optional 4 EP; nie nur nach Kill-Count).",
+            "en": "Level up via story progress (optional 4 PP; never just kills)."
+          }
+        },
+        {
+          "label": {
+            "de": "Fähigkeitsränge",
+            "en": "Ability ranks"
+          },
+          "detail": {
+            "de": "Freigeschaltet ab St. 1 / 5 / 9 / 13 / 17 — nie über deinem Charakterrang.",
+            "en": "Unlocked at Lv. 1 / 5 / 9 / 13 / 17 — never above your tier."
+          }
+        },
+        {
+          "label": {
+            "de": "Sekundäre Essenz",
+            "en": "Secondary Essence"
+          },
+          "detail": {
+            "de": "Ab St. 10 mit Story-Zugang + 1 Spezialist-Fähigkeit der primären Essenz.",
+            "en": "At Lv. 10+ with narrative access + 1 Specialist ability of primary Essence."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "Auf Stufe {level} kann {hero} Fähigkeiten bis zu seinem aktuellen Charakterrang wählen (globaler EB {eb}).",
+      "en": "At level {level}, {hero} can pick abilities up to their current character tier (global EB {eb})."
+    },
+    "ruleCitations": [
+      "stc-4-1",
+      "stc-11-2",
+      "stc-13-1",
+      "stc-13-2",
+      "stc-13-3"
+    ],
+    "keywords": [
+      "aufstieg",
+      "level",
+      "leveln",
+      "leveling",
+      "meilenstein",
+      "milestone",
+      "entwicklungspunkte",
+      "fähigkeitsrang",
+      "sekundäre essenz",
+      "multiclass",
+      "xp"
+    ],
+    "faqs": [
+      {
+        "id": "leveling-and-abilities-faq-1",
+        "question": {
+          "de": "Gibt es in SagaTree Erfahrungspunkte pro besiegtem Monster?",
+          "en": "Does SagaTree award XP per defeated monster?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Entwicklungspunkte werden ausdrücklich nicht nach getöteten Gegnern vergeben.",
+          "en": "No. Progress points are explicitly not awarded for defeating enemies."
+        },
+        "citationId": "stc-13-2"
+      },
+      {
+        "id": "leveling-and-abilities-faq-2",
+        "question": {
+          "de": "Darf ich auf Stufe 4 schon eine Spezialist-Fähigkeit nehmen?",
+          "en": "Can I pick a Specialist ability at level 4?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Spezialist schaltet erst ab Stufe 5 frei — keine Fähigkeit über dem aktuellen Charakterrang.",
+          "en": "No. Specialist unlocks at level 5 — never above your current character tier."
+        },
+        "citationId": "stc-11-2"
+      },
+      {
+        "id": "leveling-and-abilities-faq-3",
+        "question": {
+          "de": "Ab welcher Stufe ist eine sekundäre Essenz erlaubt?",
+          "en": "When can I unlock a secondary Essence?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Frühestens auf Stufe 10, mit erzählerischem Zugang und mindestens einer Spezialist-Fähigkeit deiner primären Essenz.",
+          "en": "At earliest level 10, with narrative access and at least one Specialist ability of your primary Essence."
+        },
+        "citationId": "stc-13-1"
+      },
+      {
+        "id": "leveling-and-abilities-faq-4",
+        "question": {
+          "de": "Gibt es für neue Charaktere in einer laufenden Gruppe eine Aufholstrafe?",
+          "en": "Do replacement characters face a level penalty?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Neue Figuren steigen direkt auf der Gruppenstufe mit allen regulären Entwicklungen ein.",
+          "en": "No. New heroes enter at the party level with all regular progressions."
+        },
+        "citationId": "stc-13-2"
+      },
+      {
+        "id": "leveling-and-abilities-faq-5",
+        "question": {
+          "de": "Kann ich einen neuen Charakter direkt auf Stufe 7 bauen?",
+          "en": "Can I build a brand-new character directly at level 7?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Ja — regulär direkt von Stufe 1 bis 20, aufgebaut aus der Stufe-1-Basis plus allen Zwischenstufen.",
+          "en": "Yes — any level 1 to 20, constructed from the level-1 base plus each level step."
+        },
+        "citationId": "stc-13-3"
+      }
+    ]
+  },
+  {
+    "id": "armor-and-protection",
+    "category": "equipment-gm",
+    "icon": "shield",
+    "title": {
+      "de": "Schutz, Rüstung & Schilde",
+      "en": "Protection, Armor & Shields"
+    },
+    "plainSummary": {
+      "de": "Rüstung reduziert erlittenen Schaden (Schutz 1–3) statt Verteidigung zu erhöhen. Es gilt „Höchster Schutz gewinnt“ — verschiedene Rüstungen stapeln sich nicht! Ein Schild gibt +1 Verteidigung.",
+      "en": "Armor reduces incoming damage (Protection 1–3) instead of raising Defense. \"Highest Protection wins\" — armors never stack! A shield grants +1 Defense."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "Leicht: Schutz 1 (min. ST 1) · Mittel: Schutz 2 (min. ST 2) · Schwer: Schutz 3 (min. ST 4) · Schild: +1 Vert.",
+        "en": "Light: Prot 1 (min STR 1) · Medium: Prot 2 (min STR 2) · Heavy: Prot 3 (min STR 4) · Shield: +1 Def"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "Höchster Schutz gewinnt",
+            "en": "Highest Protection wins"
+          },
+          "detail": {
+            "de": "Kettenhemd (2) + Plattenrüstung (3) ergibt Schutz 3 — niemals 5!",
+            "en": "Chainmail (2) + Plate Armor (3) gives Protection 3 — never 5!"
+          }
+        },
+        {
+          "label": {
+            "de": "Mindeststärke",
+            "en": "Minimum Strength"
+          },
+          "detail": {
+            "de": "Zu schwach? Bewegung -3 m + Nachteil auf Akrobatik & Heimlichkeit.",
+            "en": "Below min STR? Speed -3 m + disadv. on Acrobatics & Stealth."
+          }
+        },
+        {
+          "label": {
+            "de": "Schild",
+            "en": "Shield"
+          },
+          "detail": {
+            "de": "Belegt eine Hand und verleiht +1 Verteidigung (kein Schutz).",
+            "en": "Uses one hand and gives +1 Defense (not Protection)."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "Mit Stärke {st} ({heavyArmorNote}): {carryCap} Traglast; Verteidigung aktuell {defense}.",
+      "en": "With Strength {st} ({heavyArmorNote}): {carryCap} carry capacity; current Defense {defense}."
+    },
+    "ruleCitations": [
+      "stc-8-3",
+      "stc-10-1"
+    ],
+    "keywords": [
+      "rüstung",
+      "rustung",
+      "armor",
+      "schutz",
+      "protection",
+      "schild",
+      "shield",
+      "plattenrüstung",
+      "kettenhemd",
+      "chainmail",
+      "plate",
+      "mindeststärke",
+      "stapeln",
+      "höchster schutz"
+    ],
+    "faqs": [
+      {
+        "id": "armor-and-protection-faq-1",
+        "question": {
+          "de": "Stapeln sich Kettenhemd (Schutz 2) und Plattenrüstung (Schutz 3) auf Schutz 5?",
+          "en": "Do Chainmail (2) and Plate Armor (3) stack to Protection 5?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein! Es gilt „Höchster Schutz gewinnt“: Normale persönliche Ausrüstung hat höchstens Schutz 3. Mit Plattenrüstung hast du also Schutz 3.",
+          "en": "No! \"Highest Protection wins\": standard personal gear caps at Protection 3. Combining them grants Protection 3."
+        },
+        "citationId": "stc-8-3"
+      },
+      {
+        "id": "armor-and-protection-faq-2",
+        "question": {
+          "de": "Wie hoch darf mein Gesamtschutz durch Fähigkeiten steigen?",
+          "en": "Can abilities raise my total Protection past 3?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Durch Fähigkeiten kann gewöhnlicher Gesamtschutz bis höchstens 5 steigen (Fahrzeuge/Strukturen können darüber liegen).",
+          "en": "Abilities can push personal total Protection up to 5 (vehicles/structures can exceed it)."
+        },
+        "citationId": "stc-8-3"
+      },
+      {
+        "id": "armor-and-protection-faq-3",
+        "question": {
+          "de": "Erhöht ein Schild meinen Schutz oder meine Verteidigung?",
+          "en": "Does a shield add Protection or Defense?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Ein Schild gibt +1 Verteidigung (nicht Schutz) und belegt eine Hand.",
+          "en": "A shield adds +1 Defense (not Protection) and occupies one hand."
+        },
+        "citationId": "stc-8-3"
+      },
+      {
+        "id": "armor-and-protection-faq-4",
+        "question": {
+          "de": "Welche Strafe bekomme ich unterhalb der Mindeststärke einer Rüstung?",
+          "en": "What happens if my Strength is below an armor's requirement?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Bewegung -3 Meter sowie Nachteil auf Akrobatik und Heimlichkeit.",
+          "en": "Speed -3 meters plus disadvantage on Acrobatics and Stealth."
+        },
+        "citationId": "stc-8-3"
+      },
+      {
+        "id": "armor-and-protection-faq-5",
+        "question": {
+          "de": "Umgeht „Durchdringung X“ den Schutz meiner Rüstung?",
+          "en": "Does Piercing X bypass armor Protection?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Ja. Das Waffenmerkmal Durchdringung X ignoriert genau X Punkte Schutz.",
+          "en": "Yes. The Piercing X weapon trait ignores X points of Protection."
+        },
+        "citationId": "stc-10-1"
+      }
+    ]
+  },
+  {
+    "id": "carry-capacity-inventory",
+    "category": "equipment-gm",
+    "icon": "backpack",
+    "title": {
+      "de": "Traglast & Inventar v2 (20 Slots)",
+      "en": "Carry Capacity & Inventory v2 (20 Slots)"
+    },
+    "plainSummary": {
+      "de": "Deine Traglast beträgt 5 + 2 × Stärke. Außerdem besitzt jeder Charakter exakt 20 Basis-Inventarplätze — ausgerüstete Items belegen keine Basisplätze.",
+      "en": "Your carry capacity is 5 + 2 × Strength. Every character also gets exactly 20 base inventory slots — equipped gear never uses base slots."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "Traglast = 5 + (2 × Stärke) · 20 Basis-Slots (1 Stapel = 1 Slot)",
+        "en": "Carry Capacity = 5 + (2 × Strength) · 20 Base Slots (1 stack = 1 slot)"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "Basis-Slots (20)",
+            "en": "Base slots (20)"
+          },
+          "detail": {
+            "de": "Stärke verändert NICHT die Slot-Anzahl! 1 Stapel = 1 Platz.",
+            "en": "Strength does NOT add slots! 1 stack = 1 slot."
+          }
+        },
+        {
+          "label": {
+            "de": "Überladen (> 1×)",
+            "en": "Overloaded (> 1×)"
+          },
+          "detail": {
+            "de": "Bewegung -3 m + Nachteil auf Athletik & Akrobatik.",
+            "en": "Speed -3 m + disadv. on Athletics & Acrobatics."
+          }
+        },
+        {
+          "label": {
+            "de": "Stark überladen (> 2×)",
+            "en": "Over double (> 2×)"
+          },
+          "detail": {
+            "de": "Normale längere Bewegung ist nicht mehr möglich.",
+            "en": "Normal sustained movement is impossible."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "{hero} (Stärke {st}) hat eine maximale Traglast von {carryCap} Lastpunkten (5 + 2 × {st}); ab > {carryCap} gelten Überladungs-Abzüge.",
+      "en": "{hero} (Strength {st}) has a max carry capacity of {carryCap} load (5 + 2 × {st}); above {carryCap} overload penalties apply."
+    },
+    "ruleCitations": [
+      "stc-6-7",
+      "stc-10-0-1",
+      "stc-10-2"
+    ],
+    "keywords": [
+      "traglast",
+      "last",
+      "lastpunkte",
+      "load",
+      "carry",
+      "encumbrance",
+      "überladen",
+      "inventar",
+      "slots",
+      "container",
+      "rucksack",
+      "gewicht"
+    ],
+    "faqs": [
+      {
+        "id": "carry-capacity-inventory-faq-1",
+        "question": {
+          "de": "Gibt mir hohe Stärke zusätzliche Inventarplätze?",
+          "en": "Does high Strength grant extra inventory slots?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Stärke erhöht ausschließlich die Traglast (5 + 2 × ST); die Basis-Slot-Anzahl bleibt 20.",
+          "en": "No. Strength only raises carry capacity (5 + 2 × STR); base slots stay 20."
+        },
+        "citationId": "stc-10-0-1"
+      },
+      {
+        "id": "carry-capacity-inventory-faq-2",
+        "question": {
+          "de": "Belegt mein ausgerüstetes Langschwert einen der 20 Basisplätze?",
+          "en": "Does an equipped weapon use one of the 20 base slots?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Ausgerüstete Gegenstände belegen Ausrüstungsslots, keine Basis-Inventarplätze.",
+          "en": "No. Equipped gear uses equipment slots, never base inventory slots."
+        },
+        "citationId": "stc-10-0-1"
+      },
+      {
+        "id": "carry-capacity-inventory-faq-3",
+        "question": {
+          "de": "Zählt ein Stapel von 20 Pfeilen als 20 Slots?",
+          "en": "Does a stack of 20 arrows take 20 slots?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. 1 Stapel = 1 Platz; stackLimit steuert nur die Menge pro Stapel.",
+          "en": "No. 1 stack = 1 slot; stackLimit only controls quantity per stack."
+        },
+        "citationId": "stc-10-0-1"
+      },
+      {
+        "id": "carry-capacity-inventory-faq-4",
+        "question": {
+          "de": "Was passiert genau bei Last > Traglast?",
+          "en": "What happens when total load exceeds carry capacity?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Bewegung -3 Meter sowie Nachteil auf Athletik und Akrobatik.",
+          "en": "Speed -3 meters plus disadvantage on Athletics and Acrobatics."
+        },
+        "citationId": "stc-10-2"
+      },
+      {
+        "id": "carry-capacity-inventory-faq-5",
+        "question": {
+          "de": "Wie viel kann man über dem Doppelten der Traglast noch gehen?",
+          "en": "Can I still travel normally above double carry capacity?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Über 2× Traglast ist normale längere Bewegung nicht mehr möglich.",
+          "en": "No. Above 2× carry capacity, normal sustained movement is impossible."
+        },
+        "citationId": "stc-10-2"
+      }
+    ]
+  },
+  {
+    "id": "weapons-and-resources",
+    "category": "equipment-gm",
+    "icon": "sword",
+    "title": {
+      "de": "Waffenmerkmale, Wohlstand & Fahrzeuge",
+      "en": "Weapon Traits, Resources & Vehicles"
+    },
+    "plainSummary": {
+      "de": "Waffenmerkmale wie Finesse oder Durchdringung X sind universell. Geld läuft abstrakt (Stufe 0–5), und größere Fahrzeuge/Strukturen halbieren normalen Schaden.",
+      "en": "Weapon traits like Finesse and Piercing X are universal. Wealth uses an abstract 0–5 scale, and larger vehicles/structures halve normal damage."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "Ressourcen 0–5 · Kosten ≤ Wert − 2 = automatisch verfügbar · Maßstab +1 = ½ Schaden",
+        "en": "Resources 0–5 · Cost ≤ value − 2 = routine · Scale +1 = ½ damage"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "Waffenmerkmale",
+            "en": "Weapon traits"
+          },
+          "detail": {
+            "de": "Finesse (GE statt ST), Durchdringung X, Reichweite, Wurf, Zweihändig, Laden …",
+            "en": "Finesse (DEX for STR), Piercing X, Reach, Thrown, Two-Handed, Reload …"
+          }
+        },
+        {
+          "label": {
+            "de": "Ressourcen (0–5)",
+            "en": "Resources (0–5)"
+          },
+          "detail": {
+            "de": "Kein Pfennig-Zählen: 0 mittellos bis 5 institutionell.",
+            "en": "No copper counting: 0 destitute to 5 institutional."
+          }
+        },
+        {
+          "label": {
+            "de": "Maßstab (0–3)",
+            "en": "Scale (0–3)"
+          },
+          "detail": {
+            "de": "0 Person · 1 Fahrzeug · 2 Struktur · 3 kolossal.",
+            "en": "0 person · 1 vehicle · 2 structure · 3 colossal."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "Mit einer Finesse-Waffe darf {hero} statt Stärke ({st}) Geschicklichkeit ({ge}) für Nahkampfangriffe nutzen.",
+      "en": "With a Finesse weapon, {hero} may use Dexterity ({ge}) instead of Strength ({st}) for melee attacks.",
+      "skillKey": "nahkampf"
+    },
+    "ruleCitations": [
+      "stc-10-1",
+      "stc-10-3",
+      "stc-10-4"
+    ],
+    "keywords": [
+      "waffe",
+      "weapon",
+      "finesse",
+      "durchdringung",
+      "piercing",
+      "ressourcen",
+      "geld",
+      "gold",
+      "kosten",
+      "fahrzeug",
+      "vehicle",
+      "maßstab"
+    ],
+    "faqs": [
+      {
+        "id": "weapons-and-resources-faq-1",
+        "question": {
+          "de": "Ersetzt Finesse auch den Schaden durch Geschicklichkeit?",
+          "en": "Does Finesse also add Dexterity to damage?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Finesse erlaubt nur Geschicklichkeit statt Stärke beim Nahkampfangriff — Waffenschaden bleibt attributlos.",
+          "en": "No. Finesse lets Dexterity replace Strength on melee attack rolls — weapon damage stays flat."
+        },
+        "citationId": "stc-10-1"
+      },
+      {
+        "id": "weapons-and-resources-faq-2",
+        "question": {
+          "de": "Was bewirkt „Durchdringung 2“ gegen eine Plattenrüstung?",
+          "en": "What does Piercing 2 do against Plate Armor?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Es ignoriert 2 Punkte Schutz — von Schutz 3 bleibt gegen diesen Treffer nur Schutz 1.",
+          "en": "It ignores 2 points of Protection — reducing Protection 3 down to 1 against that hit."
+        },
+        "citationId": "stc-10-1"
+      },
+      {
+        "id": "weapons-and-resources-faq-3",
+        "question": {
+          "de": "Wann bekomme ich Ausrüstung ohne Check im Ressourcenmodell?",
+          "en": "When is gear routinely available under the Resources model?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Sobald die Kosten mindestens 2 unter deinem aktuellen Ressourcenwert liegen.",
+          "en": "Whenever the item cost is at least 2 below your Resources rating."
+        },
+        "citationId": "stc-10-3"
+      },
+      {
+        "id": "weapons-and-resources-faq-4",
+        "question": {
+          "de": "Wie wirkt sich ein größerer Fahrzeug-Maßstab auf meinen Schaden aus?",
+          "en": "How does target scale affect my damage?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "1 Maßstabsstufe größer halbiert den Schaden nach Schutz (ohne Durchdringung/Anti-Fahrzeug-Effekt).",
+          "en": "1 scale step larger halves damage after Protection (unless piercing or anti-vehicle)."
+        },
+        "citationId": "stc-10-4"
+      },
+      {
+        "id": "weapons-and-resources-faq-5",
+        "question": {
+          "de": "Brauche ich ein separates Talentsystem für moderne oder Sci-Fi-Waffen?",
+          "en": "Do modern or sci-fi weapons need a separate rule set?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Die 11 Waffenmerkmale gelten setting-übergreifend für Fantasy, Moderne und Sci-Fi.",
+          "en": "No. The 11 weapon traits apply across Fantasy, Contemporary, and Sci-Fi."
+        },
+        "citationId": "stc-10-1"
+      }
+    ]
+  },
+  {
+    "id": "exploration-social",
+    "category": "equipment-gm",
+    "icon": "compass",
+    "title": {
+      "de": "Soziale Konflikte, Gefahren & Jagden",
+      "en": "Social Conflicts, Hazards & Chases"
+    },
+    "plainSummary": {
+      "de": "Auch abseits des Kampfes gelten klare Strukturen: Soziale Konflikte sammeln Fortschritt (3/5), Gefahren testen gegen halben/vollen Schaden, Jagden nutzen eine 0–5 Distanzleiste.",
+      "en": "Non-combat scenes have crisp frameworks: social conflicts track progress (3/5), hazards deal scaled damage, and chases use a 0–5 distance track."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "Sozial: Ziel 3 (normal) / 5 (groß) · Verfolgung: 0 eingeholt ← Start 2 → 5 entkommen",
+        "en": "Social: goal 3 (normal) / 5 (major) · Chase: 0 caught ← Start 2 → 5 escaped"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "Sozialer Konflikt",
+            "en": "Social conflict"
+          },
+          "detail": {
+            "de": "Krit +2 · Erfolg +1 · Fehl 0 + Folge · Krit-Fehl -1 (min 0). Keine sozialen HP!",
+            "en": "Crit +2 · Hit +1 · Miss 0 + fallout · Crit Miss -1 (min 0). No social HP!"
+          }
+        },
+        {
+          "label": {
+            "de": "Gefahren",
+            "en": "Hazards"
+          },
+          "detail": {
+            "de": "Krit: 0 Schaden · Erfolg: ½ · Fehl: voll · Krit-Fehl: doppelt!",
+            "en": "Crit: 0 dmg · Hit: ½ · Miss: full · Crit Miss: double!"
+          }
+        },
+        {
+          "label": {
+            "de": "Verfolgung",
+            "en": "Chase"
+          },
+          "detail": {
+            "de": "Start bei 2. Sieg schiebt um 1 (Krit vs. Fehl um 2) in deine Richtung.",
+            "en": "Start at 2. Win shifts 1 (Crit vs Miss shifts 2) your way."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "In einer Verhandlung nutzt {hero} {skill} ({totalBonus}): Ein normaler Erfolg bringt +1 Fortschritt Richtung Zielwert 3 (bzw. 5).",
+      "en": "In a negotiation, {hero} rolls {skill} ({totalBonus}): a normal success adds +1 progress toward 3 (or 5).",
+      "skillKey": "überzeugen",
+      "dc": 15
+    },
+    "ruleCitations": [
+      "stc-14-1",
+      "stc-14-4",
+      "stc-14-5",
+      "stc-14-6",
+      "stc-14-10"
+    ],
+    "keywords": [
+      "sozial",
+      "social",
+      "verhandlung",
+      "gefahr",
+      "hazard",
+      "falle",
+      "trap",
+      "verfolgung",
+      "chase",
+      "erkundung",
+      "distanzleiste"
+    ],
+    "faqs": [
+      {
+        "id": "exploration-social-faq-1",
+        "question": {
+          "de": "Gibt es in SagaTree „soziale Trefferpunkte“?",
+          "en": "Does SagaTree use social hit points?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Längere soziale Konflikte zählen Fortschrittspunkte (Ziel 3 normal, 5 groß).",
+          "en": "No. Extended social conflicts track progress points (3 normal, 5 major)."
+        },
+        "citationId": "stc-14-5"
+      },
+      {
+        "id": "exploration-social-faq-2",
+        "question": {
+          "de": "Kann mein Fortschritt im sozialen Konflikt unter 0 fallen?",
+          "en": "Can social conflict progress drop below 0?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Ein kritischer Fehlschlag zieht 1 Punkt ab, aber mindestens bis 0 (plus Komplikation).",
+          "en": "No. A critical failure subtracts 1, floored at 0 (plus a complication)."
+        },
+        "citationId": "stc-14-5"
+      },
+      {
+        "id": "exploration-social-faq-3",
+        "question": {
+          "de": "Bekomme ich bei einem Erfolg gegen eine Falle gar keinen Schaden?",
+          "en": "Do I avoid all damage on a normal success against a hazard?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Normaler Erfolg halbiert den Schaden; erst ein kritischer Erfolg vermeidet ihn komplett.",
+          "en": "A normal success halves the damage; only a critical success avoids it completely."
+        },
+        "citationId": "stc-14-6"
+      },
+      {
+        "id": "exploration-social-faq-4",
+        "question": {
+          "de": "Wo startet eine Verfolgungsjagd auf der Distanzleiste?",
+          "en": "Where does a chase start on the distance track?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Bei Distanz 2 (0 = eingeholt, 5 = entkommen).",
+          "en": "At distance 2 (0 = caught, 5 = escaped)."
+        },
+        "citationId": "stc-14-10"
+      },
+      {
+        "id": "exploration-social-faq-5",
+        "question": {
+          "de": "Wie stark verschiebt ein Gleichstand eine Verfolgungsjagd?",
+          "en": "What happens on a tie during a chase?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Bei Gleichstand bleibt die Distanz unverändert.",
+          "en": "On a tie, the distance does not change."
+        },
+        "citationId": "stc-14-10"
+      }
+    ]
+  },
+  {
+    "id": "gm-encounters-hardness",
+    "category": "equipment-gm",
+    "icon": "warning",
+    "title": {
+      "de": "Spielleitung: Bedrohung & Härtegrade",
+      "en": "GM: Threat Points & Difficulty"
+    },
+    "plainSummary": {
+      "de": "Für ausgewogene Kämpfe kostet Standard 1, Elite 2 und Boss 4 Punkte (gleiche Stufe). Das Gruppenbudget skaliert mit der Spielerzahl; drei Härtegrade passen die Tödlichkeit an.",
+      "en": "For balanced fights, Standard costs 1, Elite 2, and Boss 4 points (same level). Party budget scales with player count; three difficulty modes tune lethality."
+    },
+    "visualSchema": {
+      "formula": {
+        "de": "Budget = Routine 1× · Standard 2× · Schwer 2,5× · Extrem 3× (× Spielerzahl)",
+        "en": "Budget = Routine 1× · Standard 2× · Hard 2.5× · Extreme 3× (× player count)"
+      },
+      "steps": [
+        {
+          "label": {
+            "de": "Gegnerrollen",
+            "en": "Enemy roles"
+          },
+          "detail": {
+            "de": "Standard (1 Pkt.) · Elite (2 Pkt.) · Boss (4 Pkt.). Ändert nur Haltbarkeit/Ökonomie.",
+            "en": "Standard (1 pt) · Elite (2 pts) · Boss (4 pts). Changes durability/economy only."
+          }
+        },
+        {
+          "label": {
+            "de": "Band-Skalierung",
+            "en": "Tier scaling"
+          },
+          "detail": {
+            "de": "1 Machtgrad-Band höher = doppelte Punkte; 1 Band tiefer = halbe Punkte.",
+            "en": "1 power band higher = double cost; 1 band lower = half cost."
+          }
+        },
+        {
+          "label": {
+            "de": "Härtegrade",
+            "en": "Difficulty modes"
+          },
+          "detail": {
+            "de": "Heroisch (stabil bei 0) · Standard · Hart (Sterbend 2, Wunden, Ruhe 2× Erh.).",
+            "en": "Heroic (stable at 0) · Standard · Hard (Dying 2, wounds, rest 2× Rec.)."
+          }
+        }
+      ]
+    },
+    "liveExampleTemplate": {
+      "de": "Für 4 Spieler auf Stufe {level} (wie {hero}) liegt ein Standard-Encounter bei 8 Bedrohungspunkten (z. B. 1 Boss + 4 Standard oder 4 Elite).",
+      "en": "For 4 players at level {level} (like {hero}), a Standard encounter budgets 8 threat points (e.g., 1 Boss + 4 Standard or 4 Elites)."
+    },
+    "ruleCitations": [
+      "stc-15-1",
+      "stc-15-4",
+      "stc-15-5",
+      "stc-16-4",
+      "stc-meta-heroisch-183",
+      "stc-meta-hart-185"
+    ],
+    "keywords": [
+      "spielleitung",
+      "gm",
+      "encounter",
+      "bedrohungspunkte",
+      "budget",
+      "boss",
+      "elite",
+      "machtgrad",
+      "härtegrad",
+      "heroisch",
+      "hart",
+      "balancing"
+    ],
+    "faqs": [
+      {
+        "id": "gm-encounters-hardness-faq-1",
+        "question": {
+          "de": "Erhöht die Rolle „Boss“ automatisch den Angriffsbonus?",
+          "en": "Does the Boss role automatically boost attack bonus?"
+        },
+        "verdict": "no",
+        "answer": {
+          "de": "Nein. Kampfrolle verändert ausdrücklich nicht Angriff, Verteidigung, Widerstände, Skills oder Basisschaden — nur Kampfökonomie/Haltbarkeit.",
+          "en": "No. Combat role explicitly never changes attack, Defense, resistances, skills, or base damage — only economy/durability."
+        },
+        "citationId": "stc-15-4"
+      },
+      {
+        "id": "gm-encounters-hardness-faq-2",
+        "question": {
+          "de": "Wie viele Bedrohungspunkte ist eine Standard-Begegnung für 4 Helden?",
+          "en": "How many threat points is a Standard encounter for 4 PCs?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "2 × 4 = 8 Bedrohungspunkte (Routine 4, Schwer 10, Extrem 12).",
+          "en": "2 × 4 = 8 threat points (Routine 4, Hard 10, Extreme 12)."
+        },
+        "citationId": "stc-15-5"
+      },
+      {
+        "id": "gm-encounters-hardness-faq-3",
+        "question": {
+          "de": "Was kostet ein Gegner, der ein Machtgrad-Band über der Gruppe liegt?",
+          "en": "How much does a foe one power band above the party cost?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Er kostet doppelt so viele Bedrohungspunkte (ein Band darunter halbiert).",
+          "en": "They cost double threat points (one band below costs half)."
+        },
+        "citationId": "stc-15-5"
+      },
+      {
+        "id": "gm-encounters-hardness-faq-4",
+        "question": {
+          "de": "Wann wird man im Härtegrad „Heroisch“ bei 0 Gesundheit überhaupt sterbend?",
+          "en": "In Heroic mode, when do you become Dying at 0 Health?"
+        },
+        "verdict": "depends",
+        "answer": {
+          "de": "Nur durch einen kritischen Treffer oder eine ausdrücklich tödliche Gefahr — sonst bist du stabil bei 0.",
+          "en": "Only from a critical hit or explicitly lethal hazard — otherwise you are stable at 0."
+        },
+        "citationId": "stc-meta-heroisch-183"
+      },
+      {
+        "id": "gm-encounters-hardness-faq-5",
+        "question": {
+          "de": "Was passiert im Härtegrad „Hart“, wenn man eine vierte Wunde erleidet?",
+          "en": "What happens in Hard mode if you take a fourth wound?"
+        },
+        "verdict": "yes",
+        "answer": {
+          "de": "Das Maximum ist 3 Wunden; jede weitere erzeugt stattdessen Sterbend +1.",
+          "en": "The cap is 3 wounds; each additional one inflicts Dying +1 instead."
+        },
+        "citationId": "stc-meta-hart-185"
+      }
+    ]
+  }
+]

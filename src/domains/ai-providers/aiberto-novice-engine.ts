@@ -3,10 +3,22 @@
  * Location: src/domains/ai-providers/aiberto-novice-engine.ts
  *
  * Pure domain module: no React, no DOM/window, no HTTP.
- * Builds on `src/domains/rulebook/search.ts`.
+ * Uses the unified cached search index in `src/domains/rulebook/knowledge.ts`.
  */
 import type { RulebookIndex, RulebookSearchHit } from '../rulebook';
-import { searchRulebook, tokenizeQuery } from '../rulebook';
+import { getRulebookSection, sanitizeRulebookExcerpt, tokenizeQuery } from '../rulebook';
+import { searchUnifiedKnowledge } from '../rulebook/knowledge';
+import {
+  buildInteractiveSkillOptions,
+  computeExactProbeOdds,
+  type BuildCheckArmorItem,
+  type BuildCheckContainerSummary,
+} from './aiberto-novice-widgets';
+import {
+  matchCuratedFaqQuery,
+  parseNoviceQueryParams,
+  synthesizeNoviceKnowledgeReply,
+} from './aiberto-novice-synthesizer';
 import {
   getSagaTreeAppliedExperienceBonus,
   getSagaTreeExperienceBonus,
@@ -37,6 +49,7 @@ export type NoviceCharacterSkillContext = {
   readonly rank: number;
   readonly attribute?: NoviceAttributeKey;
   readonly specializationBonus?: number;
+  readonly specializations?: readonly string[];
 };
 
 export type NoviceInventoryItemContext = {
@@ -54,6 +67,19 @@ export type NoviceCharacterContext = {
   readonly skills?: Readonly<Record<string, NoviceCharacterSkillContext>>;
   readonly inventoryItems?: readonly NoviceInventoryItemContext[];
   readonly maxCarryWeight?: number;
+  readonly archetype?: string;
+  readonly archetypeKey?: string;
+  readonly essence?: string;
+  readonly essenceKey?: string;
+  readonly speciesDisplayName?: string;
+  readonly equippedArmor?: readonly BuildCheckArmorItem[];
+  readonly containers?: readonly BuildCheckContainerSummary[];
+  readonly totalLoad?: number;
+  readonly abilityIds?: readonly string[];
+  readonly validationIssues?: readonly string[];
+  readonly unspentAttributePoints?: number;
+  readonly unspentSkillPoints?: number;
+  readonly unspentSpeciesTraitPoints?: number;
 };
 
 export type NoviceEngineInput = {
@@ -211,11 +237,6 @@ const MAX_NOVICE_PROMPT_CHARS = 4_000;
 const MAX_EXPANDED_TERMS = 40;
 const MAX_SEARCH_LIMIT = 20;
 
-function hasWordMatch(haystackWords: readonly string[], haystackNorm: string, term: string): boolean {
-  if (term.length <= 3) return haystackWords.includes(term);
-  return haystackNorm.includes(term);
-}
-
 /** Bounded Levenshtein distance (returns > maxDist early for fast fuzzy checks). */
 function editDistanceWithin(a: string, b: string, maxDist = 1): number {
   if (Math.abs(a.length - b.length) > maxDist) return maxDist + 1;
@@ -254,29 +275,9 @@ export function expandBilingualSynonyms(query: string): string[] {
   return [...expanded];
 }
 
-function snippetAroundText(text: string, terms: readonly string[], maxLen = 220): string {
-  const compact = text.replace(/\s+/g, ' ').trim();
-  if (compact.length <= maxLen) return compact;
-  const lower = normalizeToken(compact);
-  let idx = -1;
-  for (const term of terms) {
-    const found = lower.indexOf(term);
-    if (found >= 0) {
-      idx = found;
-      break;
-    }
-  }
-  if (idx < 0) return `${compact.slice(0, maxLen).trim()}…`;
-  const start = Math.max(0, idx - 60);
-  const end = Math.min(compact.length, start + maxLen);
-  const prefix = start > 0 ? '…' : '';
-  const suffix = end < compact.length ? '…' : '';
-  return `${prefix}${compact.slice(start, end).trim()}${suffix}`;
-}
-
 /**
- * Search the SagaTree rulebook combining existing `searchRulebook` scores with
- * BM25-style TF saturation, IDF weighting, fuzzy token matching, and bilingual synonyms.
+ * Search the SagaTree rulebook via the unified cached hybrid index (`searchUnifiedKnowledge`),
+ * returning rulebook-section hits with sanitized excerpts in < 5 ms.
  */
 export function searchRulebookHybrid(
   index: RulebookIndex,
@@ -286,82 +287,27 @@ export function searchRulebookHybrid(
   const trimmed = query.trim().slice(0, MAX_NOVICE_PROMPT_CHARS);
   if (!trimmed) return [];
   const safeLimit = Math.max(1, Math.min(MAX_SEARCH_LIMIT, Math.floor(Number.isFinite(limit) ? limit : 4)));
-
-  const expandedTerms = expandBilingualSynonyms(trimmed);
-  if (expandedTerms.length === 0) return [];
-
-  const baseHits = searchRulebook(index, trimmed, { limit: 20 });
-  const baseScoreById = new Map(baseHits.map((h) => [h.sectionId, h.score]));
-
-  const docCount = Math.max(1, index.sections.length);
-  const tokenizedDocs = index.sections.map((section) => {
-    const titleNorm = normalizeToken(section.title);
-    const bodyNorm = normalizeToken(section.bodyMarkdown);
-    const titleWords = titleNorm.split(/[^a-z0-9]+/).filter((w) => w.length >= 2);
-    const words = `${titleNorm} ${bodyNorm}`.split(/[^a-z0-9]+/).filter((w) => w.length >= 2);
-    return { section, titleNorm, bodyNorm, titleWords, words, length: Math.max(1, words.length) };
+  const hits = searchUnifiedKnowledge(trimmed, {
+    index,
+    limit: safeLimit,
+    sources: ['rulebook-section'],
   });
-  const avgDocLen =
-    tokenizedDocs.reduce((sum, d) => sum + d.length, 0) / Math.max(1, tokenizedDocs.length);
-
-  // Document frequency per expanded term (for IDF weighting).
-  const df = new Map<string, number>();
-  for (const term of expandedTerms) {
-    let count = 0;
-    for (const doc of tokenizedDocs) {
-      if (hasWordMatch(doc.titleWords, doc.titleNorm, term) || hasWordMatch(doc.words, doc.bodyNorm, term)) {
-        count += 1;
-      }
-    }
-    df.set(term, count);
-  }
-
-  const k1 = 1.5;
-  const b = 0.75;
-  const scored: RulebookSearchHit[] = [];
-
-  for (const doc of tokenizedDocs) {
-    let bm25 = 0;
-    const baseScore = baseScoreById.get(doc.section.id) ?? 0;
-
-    for (const term of expandedTerms) {
-      const termDf = df.get(term) ?? 0;
-      const idf = Math.log(1 + (docCount - termDf + 0.5) / (termDf + 0.5));
-      let tf = 0;
-      if (hasWordMatch(doc.titleWords, doc.titleNorm, term)) tf += 3;
-      const exactBodyHits = doc.words.filter((w) => w === term || (term.length >= 4 && w.includes(term))).length;
-      tf += exactBodyHits;
-      // Fuzzy bonus for minor typos on longer tokens (>= 5 chars).
-      if (tf === 0 && term.length >= 5) {
-        if (doc.words.some((w) => w.length >= 5 && editDistanceWithin(term, w, 1) <= 1)) {
-          tf += 1;
-        }
-      }
-      if (tf > 0) {
-        bm25 += idf * ((tf * (k1 + 1)) / (tf + k1 * (1 - b + b * (doc.length / avgDocLen))));
-      }
-    }
-
-    const total = baseScore * 0.25 + bm25 * 10;
-    if (total <= 0) continue;
-
-    scored.push({
-      sectionId: doc.section.id,
-      title: doc.section.title,
-      number: doc.section.number,
-      normativity: doc.section.normativity,
-      score: Math.round(total * 100) / 100,
-      snippet: snippetAroundText(doc.section.bodyMarkdown || doc.section.title, expandedTerms),
-      source: doc.section.source,
+  const out: RulebookSearchHit[] = [];
+  for (const hit of hits) {
+    if (!hit.sectionId) continue;
+    const section = getRulebookSection(index, hit.sectionId);
+    if (!section) continue;
+    out.push({
+      sectionId: section.id,
+      title: section.title,
+      number: section.number,
+      normativity: section.normativity,
+      score: hit.score,
+      snippet: sanitizeRulebookExcerpt(hit.snippet || section.bodyMarkdown || section.title, tokenizeQuery(trimmed), 220),
+      source: section.source,
     });
   }
-
-  scored.sort((a, bHit) => {
-    if (bHit.score !== a.score) return bHit.score - a.score;
-    return a.sectionId.localeCompare(bHit.sectionId);
-  });
-
-  return scored.slice(0, safeLimit);
+  return out;
 }
 
 /** Canonical SagaTree §4.1/§5.3 global experience bonus (Lv 1–4=+1, 5–8=+2, 9–12=+3, 13–16=+4, 17–20=+5). */
@@ -502,6 +448,14 @@ export function runAibertoNoviceEngine(input: NoviceEngineInput): NoviceEngineRe
   const citations = formatCitations(hits);
   const ruleFactsForRag = buildRuleFacts(hits);
 
+  // 0b) Curated FAQ exact-match routing before generic intent/upgrade fallbacks (keeps write/story gated).
+  if (intent.intent !== 'write_action' && intent.intent !== 'story_longform') {
+    const faqMatch = matchCuratedFaqQuery({ prompt, locale, index: input.index, character });
+    if (faqMatch) {
+      return { intent, summaryText: faqMatch.summaryText, blocks: faqMatch.blocks, citations: faqMatch.citations, hits, usedFallbackCharacter, ruleFactsForRag: faqMatch.ragFacts || ruleFactsForRag, usedPhraseIds: recentPhraseIds };
+    }
+  }
+
   // 1) Tier upgrade gate when prompt requires Scholar or Sage.
   if (!intent.allowed && intent.upgradeRequired) {
     const req = intent.upgradeRequired.requiredTier;
@@ -568,6 +522,24 @@ export function runAibertoNoviceEngine(input: NoviceEngineInput): NoviceEngineRe
     };
   }
 
+  // 1b) Direct Build-Check or Armor-Stacking questions (Issue #1566 Slice 2)
+  const parsedParams = parseNoviceQueryParams(prompt);
+  if (parsedParams.isBuildCheck || parsedParams.isArmorStackQuestion) {
+    const synthSpecial = synthesizeNoviceKnowledgeReply({ prompt, locale, index: input.index, character });
+    if (synthSpecial) {
+      return {
+        intent,
+        summaryText: synthSpecial.summaryText,
+        blocks: synthSpecial.blocks,
+        citations: synthSpecial.citations,
+        hits,
+        usedFallbackCharacter,
+        ruleFactsForRag: synthSpecial.ragFacts,
+        usedPhraseIds: recentPhraseIds,
+      };
+    }
+  }
+
   // 2) Live Roll Calculator + SG 8/12/15/18 probability bar chart.
   if (intent.intent === 'roll_calc') {
     const skillDef = detectSkillFromPrompt(prompt);
@@ -580,10 +552,16 @@ export function runAibertoNoviceEngine(input: NoviceEngineInput): NoviceEngineRe
       : 'GE';
     const attrValue = Number.isFinite(character.attributes[attrKey]) ? character.attributes[attrKey] : 0;
     const rank = charSkill && Number.isFinite(charSkill.rank) ? Math.max(0, Math.round(charSkill.rank)) : 0;
-    const specBonus =
+    const promptNorm = prompt.toLowerCase();
+    const matchedSpec = charSkill?.specializations?.find((s) => {
+      const needle = s.trim().toLowerCase();
+      return needle.length >= 3 && promptNorm.includes(needle);
+    });
+    const explicitSpecBonus =
       charSkill && Number.isFinite(charSkill.specializationBonus)
         ? charSkill.specializationBonus!
         : 0;
+    const specBonus = explicitSpecBonus !== 0 ? explicitSpecBonus : matchedSpec ? 2 : 0;
     const globalEb = computeGlobalExperienceBonus(character.level);
     const appliedEb = getSagaTreeAppliedExperienceBonus(rank, character.level);
     const totalBonus = attrValue + rank + appliedEb + specBonus;
@@ -601,8 +579,13 @@ export function runAibertoNoviceEngine(input: NoviceEngineInput): NoviceEngineRe
         ? [{ label: locale === 'en' ? 'Specialization' : 'Spezialisierung', value: specBonus }]
         : []),
     ];
-    const formula = `${dieLabel} ${formatSigned(totalBonus)} (${attrShort} ${formatSigned(attrValue)} + ${rankLabel} ${formatSigned(rank)} + EB ${formatSigned(appliedEb)}${specBonus ? ` + Spez ${formatSigned(specBonus)}` : ''})`;
-    const dcProbabilities = buildStandardDcProbabilities(totalBonus, locale);
+    const formula = `${dieLabel} ${formatSigned(totalBonus)} (${attrShort} ${formatSigned(attrValue)} + ${rankLabel} ${formatSigned(rank)} + EB ${formatSigned(appliedEb)}${specBonus ? ` + ${locale === 'en' ? 'Spec' : 'Spez'} ${formatSigned(specBonus)}` : ''})`;
+    const rollMode = parsedParams.rollMode ?? 'normal';
+    const dcProbabilities = buildStandardDcProbabilities(totalBonus, locale).map((d) => ({
+      ...d,
+      probabilityPct: Math.round(computeExactProbeOdds(totalBonus, d.dc, rollMode, rank > 0).hitPct),
+    }));
+    const modeTag = rollMode === 'advantage' ? (locale === 'en' ? ' (advantage)' : ' (Vorteil)') : rollMode === 'disadvantage' ? (locale === 'en' ? ' (disadvantage)' : ' (Nachteil)') : '';
     const charName =
       usedFallbackCharacter && character.isExample
         ? locale === 'en'
@@ -634,30 +617,23 @@ export function runAibertoNoviceEngine(input: NoviceEngineInput): NoviceEngineRe
             ? 'Using example hero values — open a character for live stats.'
             : 'Beispiel-Held aktiv — öffne einen Charakter für deine echten Werte.'
           : undefined,
+        interactive: {
+          skillKey,
+          targetDc: parsedParams.targetDc ?? 15,
+          mode: rollMode,
+          characterName: charName,
+          isExample: usedFallbackCharacter,
+          ...(matchedSpec ? { activeSpecialization: matchedSpec } : {}),
+          skills: buildInteractiveSkillOptions(character, locale),
+        },
       },
       {
-        type: 'chart',
-        chartType: 'bar',
-        title:
-          locale === 'en'
-            ? `Success Probability (${skillLabel})`
-            : `Trefferwahrscheinlichkeit (${skillLabel})`,
-        subtitle:
-          locale === 'en'
-            ? `Total modifier ${formatSigned(totalBonus)} against standard DCs`
-            : `Gesamtbonus ${formatSigned(totalBonus)} gegen Standard-SG`,
+        type: 'chart', chartType: 'bar',
+        title: locale === 'en' ? `Success Probability (${skillLabel})${modeTag}` : `Trefferwahrscheinlichkeit (${skillLabel})${modeTag}`,
+        subtitle: locale === 'en' ? `Total modifier ${formatSigned(totalBonus)} against standard DCs${modeTag}` : `Gesamtbonus ${formatSigned(totalBonus)} gegen Standard-SG${modeTag}`,
         xKey: 'label',
-        series: [
-          {
-            dataKey: 'probabilityPct',
-            label: locale === 'en' ? 'Chance (%)' : 'Chance (%)',
-            colorToken: 'cyan',
-          },
-        ],
-        data: dcProbabilities.map((d) => ({
-          label: d.label,
-          probabilityPct: d.probabilityPct,
-        })),
+        series: [{ dataKey: 'probabilityPct', label: 'Chance (%)', colorToken: 'cyan' }],
+        data: dcProbabilities.map((d) => ({ label: d.label, probabilityPct: d.probabilityPct })),
         unit: '%',
       },
       ...buildRuleCards(hits.slice(0, 1)),
@@ -894,7 +870,26 @@ export function runAibertoNoviceEngine(input: NoviceEngineInput): NoviceEngineRe
     };
   }
 
-  // 5) Default: Rulebook Lookup with hybrid synonym/BM25/fuzzy hits.
+  // 5) Unified 5-source knowledge synthesizer (Visual Guides, FAQs, Abilities, Species Traits, Items, Rulebook)
+  const synthesized = synthesizeNoviceKnowledgeReply({
+    prompt,
+    locale,
+    index: input.index,
+    character,
+  });
+  if (synthesized) {
+    return {
+      intent,
+      summaryText: synthesized.summaryText,
+      blocks: synthesized.blocks,
+      citations: synthesized.citations,
+      hits,
+      usedFallbackCharacter,
+      ruleFactsForRag: synthesized.ragFacts || ruleFactsForRag,
+      usedPhraseIds: recentPhraseIds,
+    };
+  }
+
   if (hits.length === 0) {
     const miss = composeNovicePhrase({
       category: 'no_hit',
@@ -937,16 +932,10 @@ export function runAibertoNoviceEngine(input: NoviceEngineInput): NoviceEngineRe
     locale === 'en'
       ? `${intro.text} (**${hits.length}** match${hits.length === 1 ? '' : 'es'}, top: **${cleanTopTitle}**${top.number ? ` §${top.number}` : ''})\n\n${top.snippet}`
       : `${intro.text} (**${hits.length}** Treffer, top: **${cleanTopTitle}**${top.number ? ` §${top.number}` : ''})\n\n${top.snippet}`;
-
-  const blocks: AibertoReplyBlock[] = [
-    { type: 'markdown', text: summaryText },
-    ...buildRuleCards(hits),
-  ];
-
   return {
     intent,
     summaryText,
-    blocks,
+    blocks: [{ type: 'markdown', text: summaryText }, ...buildRuleCards(hits)],
     citations,
     hits,
     usedFallbackCharacter,

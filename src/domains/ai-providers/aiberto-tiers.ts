@@ -69,6 +69,26 @@ export {
   type NoviceInventoryItemContext,
 } from './aiberto-novice-engine';
 export {
+  buildCharacterBuildCheckBlock,
+  buildInteractiveSkillOptions,
+  computeExactProbeOdds,
+  type BuildCheckAbilitySummary,
+  type BuildCheckArmorItem,
+  type BuildCheckBlock,
+  type BuildCheckContainerSummary,
+  type InteractiveRollConfig,
+  type InteractiveRollMode,
+  type InteractiveRollSkillOption,
+  type ProbeOddsResult,
+  type VisualRuleGuideBlock,
+} from './aiberto-novice-widgets';
+export {
+  parseNoviceQueryParams,
+  synthesizeNoviceKnowledgeReply,
+  type ParsedNoviceQueryParams,
+  type SynthesizedKnowledgeReply,
+} from './aiberto-novice-synthesizer';
+export {
   NOVICE_PHRASE_CATEGORIES,
   NOVICE_RING_BUFFER_SIZE,
   composeNovicePhrase,
