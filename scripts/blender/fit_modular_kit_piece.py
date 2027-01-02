@@ -220,7 +220,7 @@ def save_np_rgba_png(rgba: np.ndarray, out_path: Path, colorspace: str = "sRGB")
         bpy.data.images.remove(img)
 
 
-def find_linked_image(bsdf, socket_name: str) -> Optional[bpy.types.Image]:
+def find_linked_image_node(bsdf, socket_name: str):
     sock = bsdf.inputs.get(socket_name)
     if not sock or not sock.is_linked:
         return None
@@ -232,14 +232,14 @@ def find_linked_image(bsdf, socket_name: str) -> Optional[bpy.types.Image]:
             continue
         visited.add(cur)
         if cur.type == "TEX_IMAGE" and cur.image is not None:
-            return cur.image
+            return cur
         for inp in cur.inputs:
             if inp.is_linked:
                 queue.append(inp.links[0].from_node)
     return None
 
 
-def find_socket_multiply_factor(bsdf, socket_name: str) -> float:
+def bake_and_reset_socket_multiply_factor(bsdf, socket_name: str) -> float:
     sock = bsdf.inputs.get(socket_name)
     if not sock or not sock.is_linked:
         return 1.0
@@ -257,44 +257,12 @@ def find_socket_multiply_factor(bsdf, socket_name: str) -> float:
                     queue.append(inp.links[0].from_node)
                 elif hasattr(inp, "default_value"):
                     factor *= float(inp.default_value)
+                    inp.default_value = 1.0
             continue
         for inp in cur.inputs:
             if inp.is_linked:
                 queue.append(inp.links[0].from_node)
     return factor
-
-
-def find_base_color_factor(bsdf) -> Tuple[float, float, float, float]:
-    sock = bsdf.inputs.get("Base Color")
-    if not sock or not sock.is_linked:
-        col = sock.default_value if sock else (1.0, 1.0, 1.0, 1.0)
-        return (float(col[0]), float(col[1]), float(col[2]), float(col[3]))
-    factor = [1.0, 1.0, 1.0, 1.0]
-    visited = set()
-    queue = [sock.links[0].from_node]
-    while queue:
-        cur = queue.pop(0)
-        if cur in visited:
-            continue
-        visited.add(cur)
-        if cur.type == "MIX" and getattr(cur, "data_type", "") == "RGBA" and getattr(cur, "blend_type", "") == "MULTIPLY":
-            fac = float(cur.inputs["Factor"].default_value) if "Factor" in cur.inputs and not cur.inputs["Factor"].is_linked else 1.0
-            if fac > 0.0:
-                for name in ("A", "B"):
-                    inp = cur.inputs.get(name)
-                    if inp is None:
-                        continue
-                    if inp.is_linked:
-                        queue.append(inp.links[0].from_node)
-                    else:
-                        c = inp.default_value
-                        for i in range(4):
-                            factor[i] *= (1.0 - fac) + fac * float(c[i])
-            continue
-        for inp in cur.inputs:
-            if inp.is_linked:
-                queue.append(inp.links[0].from_node)
-    return (factor[0], factor[1], factor[2], factor[3])
 
 
 def calibrate_material_matte(
@@ -336,54 +304,16 @@ def calibrate_material_matte(
         if bsdf is None:
             continue
 
-        r_img = find_linked_image(bsdf, "Roughness")
-        m_img = find_linked_image(bsdf, "Metallic")
-        base_img = find_linked_image(bsdf, "Base Color")
-        norm_img = find_linked_image(bsdf, "Normal")
+        r_node = find_linked_image_node(bsdf, "Roughness")
+        m_node = find_linked_image_node(bsdf, "Metallic")
+        base_node = find_linked_image_node(bsdf, "Base Color")
+        norm_node = find_linked_image_node(bsdf, "Normal")
 
-        if base_img or r_img or m_img or norm_img:
+        if base_node or r_node or m_node or norm_node:
             report["mode"] = "textured_orm"
             tex_dir = work_dir / f"mat_{m_idx}"
             tex_dir.mkdir(parents=True, exist_ok=True)
-            base_path = None
-            base_has_alpha = False
-            orm_path = None
-            norm_path = None
-            alpha_linked = bool(bsdf.inputs.get("Alpha") and bsdf.inputs["Alpha"].is_linked)
-            if base_img:
-                base_rgba = resize_np_bilinear(blender_image_to_numpy(base_img), tex_size, tex_size)
-                base_has_alpha = alpha_linked or bool(float(base_rgba[:, :, 3].min()) < 0.999)
-                if base_has_alpha:
-                    base_path = save_np_rgba_png(base_rgba, tex_dir / "base.png", colorspace="sRGB")
-                    report["preservedAlpha"] = True
-                else:
-                    base_path = save_np_jpeg(base_rgba[:, :, :3], tex_dir / "base.jpg", quality=quality, colorspace="sRGB")
             aux_sz = min(512, tex_size)
-            if norm_img:
-                nrm_sz = resize_np_bilinear(blender_image_to_numpy(norm_img)[:, :, :3], aux_sz, aux_sz)
-                norm_path = save_np_jpeg(nrm_sz, tex_dir / "normal.jpg", quality=quality, colorspace="Non-Color")
-            if r_img or m_img:
-                ref = r_img or m_img
-                arr = resize_np_bilinear(blender_image_to_numpy(ref)[:, :, :3], aux_sz, aux_sz)
-                r_factor = find_socket_multiply_factor(bsdf, "Roughness") if r_img else 1.0
-                m_factor = find_socket_multiply_factor(bsdf, "Metallic") if m_img else 1.0
-                ao = np.clip(arr[:, :, 0], 0.30, 1.0)
-                rough = np.clip(arr[:, :, 1] * r_factor, min_r, max_r)
-                metal = np.clip(arr[:, :, 2] * m_factor, 0.0, max_m)
-                orm_path = save_np_jpeg(np.stack([ao, rough, metal], axis=-1), tex_dir / "orm.jpg", quality=quality, colorspace="Non-Color")
-                report["clampedRoughnessMin"] = float(rough.min())
-                report["clampedRoughnessMax"] = float(rough.max())
-                report["clampedMetallicMax"] = float(metal.max())
-
-            base_col = tuple(bsdf.inputs["Base Color"].default_value[:])
-            base_factor = find_base_color_factor(bsdf) if base_img else (1.0, 1.0, 1.0, 1.0)
-            scalar_r = float(np.clip(bsdf.inputs["Roughness"].default_value, min_r, max_r))
-            scalar_m = float(np.clip(bsdf.inputs["Metallic"].default_value, 0.0, max_m))
-            nt = mat.node_tree
-            nt.nodes.clear()
-            out_node = nt.nodes.new("ShaderNodeOutputMaterial")
-            new_bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-            nt.links.new(new_bsdf.outputs["BSDF"], out_node.inputs["Surface"])
 
             def load_packed(p: Path, cs: str) -> bpy.types.Image:
                 img = bpy.data.images.load(str(p), check_existing=False)
@@ -391,40 +321,42 @@ def calibrate_material_matte(
                 img.pack()
                 return img
 
-            if base_path:
-                tn = nt.nodes.new("ShaderNodeTexImage")
-                tn.image = load_packed(base_path, "sRGB")
-                if any(abs(c - 1.0) > 1e-4 for c in base_factor[:3]):
-                    mix = nt.nodes.new("ShaderNodeMix")
-                    mix.data_type = "RGBA"
-                    mix.blend_type = "MULTIPLY"
-                    mix.inputs["Factor"].default_value = 1.0
-                    mix.inputs["B"].default_value = base_factor
-                    nt.links.new(tn.outputs["Color"], mix.inputs["A"])
-                    nt.links.new(mix.outputs["Result"], new_bsdf.inputs["Base Color"])
-                    report["preservedBaseColorFactor"] = [round(c, 4) for c in base_factor]
+            # Replace images in-place so UV maps, mapping transforms, baseColorFactor, and alpha links stay intact.
+            if base_node and base_node.image is not None:
+                alpha_linked = bool(bsdf.inputs.get("Alpha") and bsdf.inputs["Alpha"].is_linked)
+                base_rgba = resize_np_bilinear(blender_image_to_numpy(base_node.image), tex_size, tex_size)
+                if alpha_linked or bool(float(base_rgba[:, :, 3].min()) < 0.999):
+                    base_path = save_np_rgba_png(base_rgba, tex_dir / "base.png", colorspace="sRGB")
+                    report["preservedAlpha"] = True
                 else:
-                    nt.links.new(tn.outputs["Color"], new_bsdf.inputs["Base Color"])
-                if base_has_alpha:
-                    nt.links.new(tn.outputs["Alpha"], new_bsdf.inputs["Alpha"])
+                    base_path = save_np_jpeg(base_rgba[:, :, :3], tex_dir / "base.jpg", quality=quality, colorspace="sRGB")
+                base_node.image = load_packed(base_path, "sRGB")
+
+            if norm_node and norm_node.image is not None:
+                nrm_sz = resize_np_bilinear(blender_image_to_numpy(norm_node.image)[:, :, :3], aux_sz, aux_sz)
+                norm_path = save_np_jpeg(nrm_sz, tex_dir / "normal.jpg", quality=quality, colorspace="Non-Color")
+                norm_node.image = load_packed(norm_path, "Non-Color")
+
+            if r_node or m_node:
+                ref_node = r_node or m_node
+                arr = resize_np_bilinear(blender_image_to_numpy(ref_node.image)[:, :, :3], aux_sz, aux_sz)
+                r_factor = bake_and_reset_socket_multiply_factor(bsdf, "Roughness") if r_node else 1.0
+                m_factor = bake_and_reset_socket_multiply_factor(bsdf, "Metallic") if m_node else 1.0
+                ao = np.clip(arr[:, :, 0], 0.30, 1.0)
+                rough = np.clip(arr[:, :, 1] * r_factor, min_r, max_r)
+                metal = np.clip(arr[:, :, 2] * m_factor, 0.0, max_m)
+                orm_path = save_np_jpeg(np.stack([ao, rough, metal], axis=-1), tex_dir / "orm.jpg", quality=quality, colorspace="Non-Color")
+                orm_packed = load_packed(orm_path, "Non-Color")
+                if r_node:
+                    r_node.image = orm_packed
+                if m_node:
+                    m_node.image = orm_packed
+                report["clampedRoughnessMin"] = float(rough.min())
+                report["clampedRoughnessMax"] = float(rough.max())
+                report["clampedMetallicMax"] = float(metal.max())
             else:
-                new_bsdf.inputs["Base Color"].default_value = base_col
-            if orm_path:
-                tn = nt.nodes.new("ShaderNodeTexImage")
-                tn.image = load_packed(orm_path, "Non-Color")
-                sep = nt.nodes.new("ShaderNodeSeparateColor")
-                nt.links.new(tn.outputs["Color"], sep.inputs["Color"])
-                nt.links.new(sep.outputs["Green"], new_bsdf.inputs["Roughness"])
-                nt.links.new(sep.outputs["Blue"], new_bsdf.inputs["Metallic"])
-            else:
-                new_bsdf.inputs["Roughness"].default_value = scalar_r
-                new_bsdf.inputs["Metallic"].default_value = scalar_m
-            if norm_path:
-                tn = nt.nodes.new("ShaderNodeTexImage")
-                tn.image = load_packed(norm_path, "Non-Color")
-                nm = nt.nodes.new("ShaderNodeNormalMap")
-                nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
-                nt.links.new(nm.outputs["Normal"], new_bsdf.inputs["Normal"])
+                bsdf.inputs["Roughness"].default_value = float(np.clip(bsdf.inputs["Roughness"].default_value, min_r, max_r))
+                bsdf.inputs["Metallic"].default_value = float(np.clip(bsdf.inputs["Metallic"].default_value, 0.0, max_m))
         else:
             raw_r = float(bsdf.inputs["Roughness"].default_value)
             raw_m = float(bsdf.inputs["Metallic"].default_value)

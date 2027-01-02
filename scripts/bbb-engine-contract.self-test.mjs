@@ -352,6 +352,11 @@ assert.equal(
   false,
   'must reject undeclared fabricZone',
 );
+assert.equal(
+  validateGarmentBlueprintV1({ ...validGarment, fabricZones: [null], patternPieces: [null] }).ok,
+  false,
+  'must reject null entries in fabricZones and patternPieces',
+);
 
 // 6. Wave 1 28-piece BOM & 17-building catalog cross-check
 assert.equal(BBB_WAVE1_EURO_KIT_PIECES.length, 28, 'expected 28 Wave 1 Euro kit pieces');

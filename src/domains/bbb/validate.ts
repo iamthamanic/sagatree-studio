@@ -182,7 +182,10 @@ export function validateBuildingBlueprintV1(input: unknown): BbbValidationResult
       } else {
         story.rooms.forEach((room, rIdx) => {
           const rp = `${sp}.rooms[${rIdx}]`;
-          if (!isRecord(room)) return;
+          if (!isRecord(room)) {
+            push(issues, rp, 'NOT_OBJECT', 'room entry must be an object');
+            return;
+          }
           if (!isNonEmptyString(room.id)) {
             push(issues, `${rp}.id`, 'REQUIRED', 'room id is required');
           } else if (roomIds.has(room.id)) {
@@ -391,7 +394,10 @@ export function validateGarmentBlueprintV1(input: unknown): BbbValidationResult<
   } else {
     input.fabricZones.forEach((zone, zIdx) => {
       const zp = `fabricZones[${zIdx}]`;
-      if (!isRecord(zone)) return;
+      if (!isRecord(zone)) {
+        push(issues, zp, 'NOT_OBJECT', 'fabricZone entry must be an object');
+        return;
+      }
       if (!isNonEmptyString(zone.zoneId)) {
         push(issues, `${zp}.zoneId`, 'REQUIRED', 'zoneId is required');
       } else {
@@ -417,7 +423,10 @@ export function validateGarmentBlueprintV1(input: unknown): BbbValidationResult<
     const seen = new Set<string>();
     input.patternPieces.forEach((piece, pIdx) => {
       const pp = `patternPieces[${pIdx}]`;
-      if (!isRecord(piece)) return;
+      if (!isRecord(piece)) {
+        push(issues, pp, 'NOT_OBJECT', 'patternPiece entry must be an object');
+        return;
+      }
       if (!isNonEmptyString(piece.pieceInstanceId)) {
         push(issues, `${pp}.pieceInstanceId`, 'REQUIRED', 'pieceInstanceId is required');
       } else if (seen.has(piece.pieceInstanceId)) {
