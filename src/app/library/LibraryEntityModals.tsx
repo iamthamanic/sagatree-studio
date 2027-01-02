@@ -13,6 +13,7 @@ import {
 } from '../../shared/ui/dialog';
 import type { CharacterSummaryVm } from '../../domains/character';
 import type { ProjectSummaryVm } from '../../domains/project/contracts/project.types';
+import { isSagaGmRole, normalizeSagaRole } from '../../domains/saga/roles';
 import type { WorldProfileVm } from '../../domains/world/contracts/world.types';
 import type { useLocale } from '../../lib/i18n';
 import {
@@ -126,7 +127,10 @@ export function LibraryEntityModals({
           onClose={onCloseEntityMenu}
           items={(() => {
             const project = entityMenu.entity;
-            const isGm = Boolean(userId) && project.gmUserId === userId;
+            const isGm =
+              project.selfRole !== undefined
+                ? isSagaGmRole(normalizeSagaRole(project.selfRole))
+                : Boolean(userId) && project.gmUserId === userId;
             const canDuplicate = isGm && Boolean(project.sagaId && project.sagaVersionId);
             const items: EntityBrowserCornerMenuItem[] = [
               {

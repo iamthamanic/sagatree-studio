@@ -6,6 +6,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import type { HostDatabase } from '../../../persistence/open-database.ts';
+import type { SagaRole } from '../../permissions/saga-roles.ts';
 import type { ProjectPorts } from '../../project/index.ts';
 import { generateSessionJoinCode, generateSessionPublicId } from './public-session-id.ts';
 import {
@@ -46,6 +47,12 @@ export type PlaySessionRow = {
   readonly lookProfileId?: string | null;
   /** Project GM — populated on read for FE lobby membership checks. */
   readonly gmUserId?: string;
+  /** Authoritative per-saga role for the requesting actor. */
+  readonly selfRole?: SagaRole | null;
+  /** Authoritative GM/Co-GM status for the requesting actor. */
+  readonly isProjectGm?: boolean;
+  /** True when the requesting actor holds a session_members entry for this specific session. */
+  readonly hasRuntimeMembership?: boolean;
   /** Active public session players — populated on detail read for membership checks. */
   readonly players?: readonly PlaySessionPlayerRow[];
 };
@@ -117,7 +124,7 @@ export class SessionLifecycleStore {
     return this.#project.isProjectGm(projectId, actorIds);
   }
 
-  /** Active gm/player member (legacy role IN ('gm','player')); observers denied. */
+  /** Active gm/co_gm/player member; spectators denied. */
   #isActiveGmOrPlayer(projectId: string, actorIds: readonly string[]): boolean {
     if (this.#isGm(projectId, actorIds)) return true;
     const ids = actorIds.filter((id) => typeof id === 'string' && id.length > 0);
@@ -129,10 +136,14 @@ export class SessionLifecycleStore {
          WHERE project_id = ?
            AND user_id IN (${placeholders})
            AND active = 1
-           AND role IN ('gm', 'player')`,
+           AND role IN ('gm', 'co_gm', 'player')`,
       )
       .get(projectId, ...ids) as { ok: number } | undefined;
     return Boolean(row);
+  }
+
+  #isActiveProjectMember(projectId: string, actorIds: readonly string[]): boolean {
+    return this.#isGm(projectId, actorIds) || this.#project.getMemberRole(projectId, actorIds) !== null;
   }
 
   #nextSessionNumber(projectId: string): number {
@@ -180,6 +191,15 @@ export class SessionLifecycleStore {
         JSON.stringify({ status: 'waiting', roster: [], gameplay: { sceneId: null, combatActive: false, shared: {} } }),
         now,
       );
+    this.#db
+      .prepare(
+        `INSERT INTO session_members (session_id, actor_user_id, can_write)
+         SELECT ?, user_id, 1
+         FROM project_members
+         WHERE project_id = ? AND active = 1 AND role IN ('gm', 'co_gm')
+         ON CONFLICT(session_id, actor_user_id) DO UPDATE SET can_write = 1`,
+      )
+      .run(sessionId, projectId);
     this.#db
       .prepare(
         `INSERT OR IGNORE INTO session_members (session_id, actor_user_id, can_write)
@@ -428,7 +448,7 @@ export class SessionLifecycleStore {
   }
 
   /**
-   * Membership-checked read for FE getSessionById (GM or active project player).
+   * Membership-checked read for FE getSessionById (active GM, Co-GM, player, or spectator).
    * Non-GM callers never receive GM-only join codes, notes, or raw worldState.
    */
   getPlaySession(
@@ -439,16 +459,27 @@ export class SessionLifecycleStore {
     if (!sessionId) return { ok: false, error: '22023' };
     const row = this.#read(sessionId);
     if (!row) return { ok: false, error: 'P0002' };
-    if (!this.#isActiveGmOrPlayer(row.projectId, actorIds)) {
+    if (!this.#isActiveProjectMember(row.projectId, actorIds)) {
       return { ok: false, error: '42501' };
     }
     const isGm = this.#isGm(row.projectId, actorIds);
+    const selfRole = this.#project.getMemberRole(row.projectId, actorIds) ?? (isGm ? 'gm' : null);
+    const ids = actorIds.filter((id) => typeof id === 'string' && id.length > 0);
+    const hasRuntimeMembership =
+      ids.length > 0 &&
+      Boolean(
+        this.#db
+          .prepare(
+            `SELECT 1 FROM session_members WHERE session_id = ? AND actor_user_id IN (${ids.map(() => '?').join(',')}) LIMIT 1`,
+          )
+          .get(sessionId, ...ids),
+      );
     const players = this.#readActivePlayers(sessionId);
     return {
       ok: true,
       value: isGm
-        ? { ...row, players }
-        : { ...row, joinCode: null, notes: null, worldState: '{}', players },
+        ? { ...row, players, selfRole, isProjectGm: true, hasRuntimeMembership }
+        : { ...row, joinCode: null, notes: null, worldState: '{}', players, selfRole, isProjectGm: false, hasRuntimeMembership },
     };
   }
 
@@ -514,13 +545,21 @@ export class SessionLifecycleStore {
          LEFT JOIN rulesets rs ON rs.id = ps.ruleset_key
          WHERE ps.status != 'completed'
            AND (
-             p.gm_user_id IN (${placeholders})
+             (
+               p.gm_user_id IN (${placeholders})
+               AND NOT EXISTS (
+                 SELECT 1 FROM project_members pm2
+                 WHERE pm2.project_id = ps.project_id
+                   AND pm2.active = 1
+                   AND pm2.role IN ('gm', 'co_gm')
+               )
+             )
              OR EXISTS (
                SELECT 1 FROM project_members m
                WHERE m.project_id = ps.project_id
                  AND m.user_id IN (${placeholders})
                  AND m.active = 1
-                 AND m.role IN ('gm', 'player')
+                 AND m.role IN ('gm', 'co_gm', 'player', 'spectator')
              )
              OR EXISTS (
                SELECT 1 FROM session_players sp
@@ -542,13 +581,17 @@ export class SessionLifecycleStore {
       value: rows.map((row) => {
         const rulesetKey = row.rulesetKey || DEFAULT_SESSION_RULESET_KEY;
         const { rulesetCatalogName, ...rest } = row;
+        const isGm = this.#isGm(row.projectId, ids);
+        const selfRole = this.#project.getMemberRole(row.projectId, ids) ?? (isGm ? 'gm' : null);
         return {
           ...rest,
           rulesetKey,
           rulesetDisplayName: resolveRulesetDisplayName(rulesetKey, rulesetCatalogName),
           joinCode: null,
           notes: null,
-        worldState: '{}',
+          worldState: '{}',
+          selfRole,
+          isProjectGm: isGm,
         };
       }),
     };

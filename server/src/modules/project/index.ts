@@ -15,15 +15,25 @@ import {
 } from './internal/project-provision-store.ts';
 import {
   ProjectMembershipStore,
+  type AssignMemberRoleResult,
   type JoinByCodeResult,
+  type RoleChangeEntry,
   type SetMyCharacterResult,
 } from './internal/project-membership-store.ts';
+import type { SagaRole } from '../../../../src/domains/saga/roles.ts';
 
 export type ProjectResult<T> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly error: string };
 
-export type { ProvisionedProject, ProjectWritePatch, JoinByCodeResult, SetMyCharacterResult };
+export type {
+  AssignMemberRoleResult,
+  ProvisionedProject,
+  ProjectWritePatch,
+  JoinByCodeResult,
+  RoleChangeEntry,
+  SetMyCharacterResult,
+};
 
 function actorIdentityIds(actor: Actor): readonly string[] {
   const ids = [actor.actorId];
@@ -101,15 +111,27 @@ export type ProjectPorts = {
     publicId: string,
   ) => string | null;
   readonly isProjectGm: (projectId: string, actorIds: readonly string[]) => boolean;
+  readonly isStrictPrimaryGm: (projectId: string, actorIds: readonly string[]) => boolean;
+  readonly getMemberRole: (projectId: string, actorIds: readonly string[]) => SagaRole | null;
+  readonly assignMemberRole: (input: {
+    readonly projectId: string;
+    readonly actorIds: readonly string[];
+    readonly isHostOwner: boolean;
+    readonly targetUserId: string;
+    readonly nextRole: SagaRole;
+    readonly demoteActorToRole?: 'co_gm' | 'player' | 'spectator' | null;
+  }) => AssignMemberRoleResult;
   readonly isActiveMember: (projectId: string, actorIds: readonly string[]) => boolean;
   /** True when any project row references this world (MIG-313 delete gate). */
   readonly worldHasProjects: (worldId: string) => boolean;
   readonly listActiveMembers: (projectId: string) => readonly {
     memberId: string;
     userId: string;
-    role: string;
+    role: SagaRole;
     status: string;
     joinedAt: string | null;
+    grantedBy: string | null;
+    characterId: string | null;
   }[];
   readonly getActiveMemberById: (
     projectId: string,
@@ -131,6 +153,10 @@ export type ProjectPorts = {
       readonly worldId: string;
       readonly title: string;
       readonly description: string | null;
+      readonly gmAssignment?: 'self' | 'other';
+      readonly gmUserId?: string | null;
+      readonly creatorRole?: 'player' | 'spectator';
+      readonly isHostOwner?: boolean;
     },
   ) => ProjectResult<ProvisionedProject>;
   /** FE-HOST-12: GM-only patch (look/world FKs validated by caller). */
@@ -146,7 +172,12 @@ export type ProjectPorts = {
   ) => ProjectResult<{ readonly id: string }>;
 };
 
-export function createProjectPorts(db?: HostDatabase): ProjectPorts {
+export function createProjectPorts(
+  db?: HostDatabase,
+  options?: {
+    readonly onRoleChange?: (projectId: string, changes: readonly RoleChangeEntry[]) => void;
+  },
+): ProjectPorts {
   if (!db) {
     return {
       moduleId: 'project',
@@ -164,6 +195,9 @@ export function createProjectPorts(db?: HostDatabase): ProjectPorts {
       resolveByPublicId: () => null,
       resolveProjectIdForWorldAndPublicId: () => null,
       isProjectGm: () => false,
+      isStrictPrimaryGm: () => false,
+      getMemberRole: () => null,
+      assignMemberRole: () => ({ ok: false, error: 'store-unavailable' }),
       isActiveMember: () => false,
       worldHasProjects: () => false,
       listActiveMembers: () => [],
@@ -176,8 +210,10 @@ export function createProjectPorts(db?: HostDatabase): ProjectPorts {
     };
   }
   const membership = new SagaMembershipStore(db);
-  const provision = new ProjectProvisionStore(db);
-  const projectMembership = new ProjectMembershipStore(db);
+  const projectMembership = new ProjectMembershipStore(db, {
+    onRoleChange: options?.onRoleChange,
+  });
+  const provision = new ProjectProvisionStore(db, projectMembership);
   return {
     moduleId: 'project',
     actorHasAccessToSaga: (actorId, sagaId) => membership.actorHasAccessToSaga(actorId, sagaId),
@@ -208,6 +244,10 @@ export function createProjectPorts(db?: HostDatabase): ProjectPorts {
     resolveProjectIdForWorldAndPublicId: (worldId, publicId) =>
       projectMembership.resolveProjectIdForWorldAndPublicId(worldId, publicId),
     isProjectGm: (projectId, actorIds) => projectMembership.isProjectGm(projectId, actorIds),
+    isStrictPrimaryGm: (projectId, actorIds) =>
+      projectMembership.isStrictPrimaryGm(projectId, actorIds),
+    getMemberRole: (projectId, actorIds) => projectMembership.getMemberRole(projectId, actorIds),
+    assignMemberRole: (input) => projectMembership.assignMemberRole(input),
     isActiveMember: (projectId, actorIds) => projectMembership.isActiveMember(projectId, actorIds),
     worldHasProjects: (worldId) => {
       const id = typeof worldId === 'string' ? worldId.trim() : '';
@@ -266,6 +306,10 @@ export function createProjectPorts(db?: HostDatabase): ProjectPorts {
         worldId: input.worldId,
         title: input.title,
         description: input.description,
+        gmAssignment: input.gmAssignment,
+        gmUserId: input.gmUserId,
+        creatorRole: input.creatorRole,
+        isHostOwner: input.isHostOwner,
       });
     },
     updateOwned(actor, projectId, patch) {

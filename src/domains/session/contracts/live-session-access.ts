@@ -72,13 +72,16 @@ function isSessionCapability(value: string): value is SessionCapability {
 
 /**
  * Fail-closed parse of a persisted/base role. Unknown → null.
- * Accepts legacy aliases: gm → gamemaster, observer → viewer.
+ * Accepts canonical SagaRole values (gm/co_gm → gamemaster, spectator → viewer)
+ * and legacy aliases (observer → viewer).
  */
 export function parseSessionRole(value: unknown): SessionRole | null {
   if (typeof value !== 'string') return null;
   const normalized = value.trim().toLowerCase();
-  if (normalized === 'gm') return 'gamemaster';
-  if (normalized === 'observer') return 'viewer';
+  if (normalized === 'gm' || normalized === 'co_gm' || normalized === 'co-gm' || normalized === 'cogm') {
+    return 'gamemaster';
+  }
+  if (normalized === 'observer' || normalized === 'spectator') return 'viewer';
   if (isSessionRole(normalized)) return normalized;
   return null;
 }

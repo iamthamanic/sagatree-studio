@@ -17,6 +17,7 @@ export {
 } from './forged-identity.ts';
 export {
   linkSoloAccount,
+  loadLinkedActorIdsForSync,
   loadLinkedSoloActorIds,
   soloAccountLinksPath,
   SOLO_ACCOUNT_LINKS_FILENAME,

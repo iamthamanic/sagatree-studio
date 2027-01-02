@@ -12,11 +12,46 @@ import {
   type PolicyResource,
   type SagaAccessLookup,
 } from './internal/policy-service.ts';
-import { SagaGovernanceStore } from './internal/saga-governance-store.ts';
+import {
+  SagaGovernanceStore,
+  type HostOwnershipLookup,
+} from './internal/saga-governance-store.ts';
+import {
+  SAGA_GM_ROLES,
+  SAGA_INVITE_ROLES,
+  SAGA_ROLES,
+  isSagaGmRole,
+  isSagaInviteRole,
+  isSagaRole,
+  normalizeSagaRole,
+  normalizeSagaRoleOrFallback,
+  parseSagaInviteRole,
+  type SagaGmRole,
+  type SagaInviteRole,
+  type SagaRole,
+} from './saga-roles.ts';
 
-export type { PolicyDecision, PolicyOp, PolicyResource, SagaAccessLookup };
+export {
+  SAGA_GM_ROLES,
+  SAGA_INVITE_ROLES,
+  SAGA_ROLES,
+  isSagaGmRole,
+  isSagaInviteRole,
+  isSagaRole,
+  normalizeSagaRole,
+  normalizeSagaRoleOrFallback,
+  parseSagaInviteRole,
+  type HostOwnershipLookup,
+  type PolicyDecision,
+  type PolicyOp,
+  type PolicyResource,
+  type SagaAccessLookup,
+  type SagaGmRole,
+  type SagaInviteRole,
+  type SagaRole,
+};
 
-export type ProjectProjectionRole = 'gm' | 'player' | 'spectator';
+export type ProjectProjectionRole = SagaRole;
 
 export type PermissionsPorts = {
   readonly authorize: (op: PolicyOp, actor: Actor, resource?: PolicyResource) => PolicyDecision;
@@ -31,9 +66,10 @@ export function createPermissionsPorts(
   db: HostDatabase | null = null,
   sagaAccess: SagaAccessLookup | null = null,
   project: ProjectPorts | null = null,
+  hostOwnership: HostOwnershipLookup | null = null,
 ): PermissionsPorts {
   const policy = new PolicyService(db, sagaAccess);
-  const sagaGovernance = db && project ? new SagaGovernanceStore(db, project) : null;
+  const sagaGovernance = db && project ? new SagaGovernanceStore(db, project, hostOwnership) : null;
   return {
     authorize: (op, actor, resource = {}) =>
       policy.authorize(

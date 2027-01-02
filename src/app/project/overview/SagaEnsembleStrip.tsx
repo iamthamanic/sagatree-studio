@@ -13,6 +13,7 @@ import {
   ensembleMemberSearchHaystack,
   type EnsembleCharacterIdentityVm,
 } from '../../../domains/character/use-cases/ensemble-character-identity';
+import { isSagaGmRole, normalizeSagaRole } from '../../../domains/saga/roles';
 import {
   initialsFromDisplayName,
 } from '../../../domains/user-profile';
@@ -32,8 +33,10 @@ export type SagaEnsembleStripProps = {
 };
 
 function roleLabelKey(role: string) {
-  if (role === 'gamemaster' || role === 'gm') return 'sagaSession.project.roles.gamemaster' as const;
-  if (role === 'viewer' || role === 'observer') return 'sagaSession.project.roles.viewer' as const;
+  const normalized = normalizeSagaRole(role);
+  if (normalized === 'gm') return 'sagaSession.project.roles.gm' as const;
+  if (normalized === 'co_gm') return 'sagaSession.project.roles.coGm' as const;
+  if (normalized === 'spectator') return 'sagaSession.project.roles.spectator' as const;
   return 'sagaSession.project.roles.player' as const;
 }
 
@@ -307,7 +310,7 @@ export function SagaEnsembleStrip({
           data-saga-overview-ensemble-list
         >
           {filtered.map((member) => {
-            const isGm = member.role === 'gamemaster' || member.role === 'gm';
+            const isGm = isSagaGmRole(normalizeSagaRole(member.role));
             const characterLabel =
               member.characterName?.trim() ||
               (isGm

@@ -11,6 +11,8 @@ import { Button } from '../../shared/ui/button';
 import { Label } from '../../shared/ui/label';
 import { useAuth } from '../../lib/auth-context';
 import { projectService } from '../../infrastructure/project/project-service';
+import { sessionService } from '../../infrastructure/session/session-service';
+import { isSagaGmRole, normalizeSagaRole } from '../../domains/saga/roles';
 import { ProgramDisplayShell } from './program/ProgramDisplayShell';
 import { SolavisStageControls } from './program/SolavisStageControls';
 import { useDirectorRuntime } from './hooks/useDirectorRuntime';
@@ -62,7 +64,23 @@ export function DirectorControlRoomScreen({
         );
         if (cancelled) return;
         setSessionId(session.id);
-        const isGm = Boolean(user && project.gmUserId === user.id);
+        const detail = await sessionService.getSessionById(session.id).catch(() => null);
+        if (cancelled) return;
+        const isGm =
+          detail?.isProjectGm === true ||
+          isSagaGmRole(normalizeSagaRole(detail?.selfRole)) ||
+          (detail?.isProjectGm === undefined &&
+            detail?.selfRole === undefined &&
+            Boolean(
+              user &&
+                (project.members.some(
+                  (m) =>
+                    m.userId === user.id &&
+                    m.status === 'active' &&
+                    isSagaGmRole(normalizeSagaRole(m.role)),
+                ) ||
+                  project.gmUserId === user.id),
+            ));
         // Client gate mirrors server: GM or explicit director capability.
         // URL never grants rights; missing capability → denied surface.
         const caps: LiveSessionAccess['capabilities'] = isGm ? [] : [];

@@ -10,6 +10,7 @@ import { Button } from '../../shared/ui/button';
 import { pathForSagaNew, pathForSagaSection } from '../shell';
 import { useLocale } from '../../lib/i18n';
 import { AuenweltProvisionPanel } from './AuenweltProvisionPanel';
+import { SagaRoleBadges } from './SagaRoleBadges';
 import { useProjectSummaries } from './hooks/useProjectSummaries';
 
 export type SagaListPanelProps = {
@@ -97,7 +98,10 @@ export function SagaListPanel({ onNavigate, onNavigateHome }: SagaListPanelProps
                 onClick={() => onNavigate(pathForSagaSection(saga.publicId, 'overview'))}
                 data-saga-list-item={saga.publicId}
               >
-                <span className="font-medium">{saga.name}</span>
+                <div className="flex w-full flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium">{saga.name}</span>
+                  <SagaRoleBadges role={saga.selfRole} isHost={saga.isHost} />
+                </div>
                 <span className="line-clamp-2 text-xs text-muted-foreground">
                   {saga.description || t('sagaSession.project.common.noDescription')}
                 </span>

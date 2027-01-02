@@ -5,6 +5,33 @@
  */
 import { randomUUID } from 'node:crypto';
 import type { HostDatabase } from '../../../persistence/open-database.ts';
+import {
+  isSagaGmRole,
+  isSagaRole,
+  normalizeSagaRole,
+  type SagaRole,
+} from '../../../../../src/domains/saga/roles.ts';
+
+export type RoleChangeEntry = {
+  readonly memberId: string;
+  readonly userId: string;
+  readonly previousRole: SagaRole;
+  readonly role: SagaRole | null;
+};
+
+export type AssignMemberRoleResult =
+  | {
+      readonly ok: true;
+      readonly value: {
+        readonly memberId: string;
+        readonly userId: string;
+        readonly role: SagaRole;
+        readonly previousRole: SagaRole;
+        readonly demotedMemberIds: readonly string[];
+        readonly changes: readonly RoleChangeEntry[];
+      };
+    }
+  | { readonly ok: false; readonly error: string };
 
 export type JoinByCodeResult =
   | { readonly ok: true; readonly projectId: string }
@@ -37,9 +64,16 @@ export function generateProjectJoinCode(): string {
 
 export class ProjectMembershipStore {
   readonly #db: HostDatabase;
+  readonly #onRoleChange?: (projectId: string, changes: readonly RoleChangeEntry[]) => void;
 
-  constructor(db: HostDatabase) {
+  constructor(
+    db: HostDatabase,
+    options?: {
+      readonly onRoleChange?: (projectId: string, changes: readonly RoleChangeEntry[]) => void;
+    },
+  ) {
     this.#db = db;
+    this.#onRoleChange = options?.onRoleChange;
   }
 
   #withImmediateTx<T>(fn: () => T): T {
@@ -135,11 +169,26 @@ export class ProjectMembershipStore {
       return this.#withImmediateTx(() => {
         const row = this.#db
           .prepare(
-            `SELECT id FROM project_members
+            `SELECT id, role FROM project_members
              WHERE project_id = ? AND user_id = ? AND active = 1`,
           )
-          .get(projectId, input.actorId) as { id: string | null } | undefined;
+          .get(projectId, input.actorId) as { id: string | null; role: string } | undefined;
         if (!row) return { ok: false, error: 'P0002' };
+        const prevRole = normalizeSagaRole(row.role);
+        let remainingGmUserId: string | null = null;
+        if (prevRole === 'gm') {
+          const otherActiveGms = this.#db
+            .prepare(
+              `SELECT user_id, role FROM project_members
+               WHERE project_id = ? AND active = 1 AND user_id <> ?`,
+            )
+            .all(projectId, input.actorId) as Array<{ user_id: string; role: string }>;
+          const remainingGm = otherActiveGms.find((m) => normalizeSagaRole(m.role) === 'gm');
+          if (!remainingGm) {
+            return { ok: false, error: 'LAST_GM_REQUIRED' };
+          }
+          remainingGmUserId = remainingGm.user_id;
+        }
         // Cascade governance rows (no FK on member_id) so rejoin cannot revive grants.
         const memberId = typeof row.id === 'string' ? row.id.trim() : '';
         if (memberId) {
@@ -168,6 +217,16 @@ export class ProjectMembershipStore {
              WHERE project_id = ? AND user_id = ? AND active = 1`,
           )
           .run(projectId, input.actorId);
+        if (remainingGmUserId) {
+          this.#db
+            .prepare(`UPDATE projects SET gm_user_id = ?, updated_at = ? WHERE id = ? AND gm_user_id = ?`)
+            .run(remainingGmUserId, nowIso(), projectId, input.actorId);
+        }
+        if (prevRole !== null) {
+          this.#onRoleChange?.(projectId, [
+            { memberId, userId: input.actorId, previousRole: prevRole, role: null },
+          ]);
+        }
         return { ok: true };
       });
     } catch {
@@ -260,25 +319,232 @@ export class ProjectMembershipStore {
     return row?.id ?? null;
   }
 
-  isProjectGm(projectId: string, actorIds: readonly string[]): boolean {
-    const ids = actorIds.filter((id) => typeof id === 'string' && id.length > 0);
-    if (ids.length === 0) return false;
-    const placeholders = ids.map(() => '?').join(',');
-    const owner = this.#db
-      .prepare(`SELECT 1 AS ok FROM projects WHERE id = ? AND gm_user_id IN (${placeholders})`)
-      .get(projectId, ...ids) as { ok: number } | undefined;
-    if (owner) return true;
-    // Canonical is_project_gm: active project_members.role = 'gm' also counts.
-    const memberGm = this.#db
+  #hasAnyActiveGmOrCoGm(projectId: string): boolean {
+    const rows = this.#db
+      .prepare(`SELECT role FROM project_members WHERE project_id = ? AND active = 1`)
+      .all(projectId) as Array<{ role: string }>;
+    return rows.some((r) => isSagaGmRole(normalizeSagaRole(r.role)));
+  }
+
+  #syncPrimaryGmColumn(projectId: string, preferredGmUserId?: string): void {
+    if (preferredGmUserId) {
+      const check = this.#db
+        .prepare(
+          `SELECT role FROM project_members WHERE project_id = ? AND user_id = ? AND active = 1`,
+        )
+        .get(projectId, preferredGmUserId) as { role: string } | undefined;
+      if (check && normalizeSagaRole(check.role) === 'gm') {
+        this.#db
+          .prepare(`UPDATE projects SET gm_user_id = ?, updated_at = ? WHERE id = ?`)
+          .run(preferredGmUserId, nowIso(), projectId);
+        return;
+      }
+    }
+    const gms = this.#db
       .prepare(
-        `SELECT 1 AS ok FROM project_members
-         WHERE project_id = ?
-           AND user_id IN (${placeholders})
-           AND active = 1
-           AND role = 'gm'`,
+        `SELECT user_id, role FROM project_members
+         WHERE project_id = ? AND active = 1
+         ORDER BY joined_at ASC`,
+      )
+      .all(projectId) as Array<{ user_id: string; role: string }>;
+    const firstGm = gms.find((m) => normalizeSagaRole(m.role) === 'gm');
+    if (firstGm) {
+      this.#db
+        .prepare(`UPDATE projects SET gm_user_id = ?, updated_at = ? WHERE id = ?`)
+        .run(firstGm.user_id, nowIso(), projectId);
+    }
+  }
+
+  getMemberRole(projectId: string, actorIds: readonly string[]): SagaRole | null {
+    const ids = actorIds.filter((id) => typeof id === 'string' && id.length > 0);
+    if (ids.length === 0) return null;
+    const placeholders = ids.map(() => '?').join(',');
+    const rows = this.#db
+      .prepare(
+        `SELECT user_id, role, active FROM project_members
+         WHERE project_id = ? AND user_id IN (${placeholders})`,
+      )
+      .all(projectId, ...ids) as Array<{ user_id: string; role: string; active: number }>;
+    if (rows.length > 0) {
+      const activeRoles = rows
+        .filter((r) => r.active === 1)
+        .map((r) => normalizeSagaRole(r.role))
+        .filter((r): r is SagaRole => r !== null);
+      if (activeRoles.includes('gm')) return 'gm';
+      if (activeRoles.includes('co_gm')) return 'co_gm';
+      if (activeRoles.includes('player')) return 'player';
+      if (activeRoles.includes('spectator')) return 'spectator';
+      return null;
+    }
+    // Pure legacy fixture fallback only when no active gm/co_gm row exists in project_members.
+    if (this.#hasAnyActiveGmOrCoGm(projectId)) return null;
+    const owner = this.#db
+      .prepare(
+        `SELECT 1 AS ok FROM projects
+         WHERE id = ? AND gm_user_id IS NOT NULL AND TRIM(gm_user_id) <> '' AND gm_user_id IN (${placeholders})`,
       )
       .get(projectId, ...ids) as { ok: number } | undefined;
-    return Boolean(memberGm);
+    return owner ? 'gm' : null;
+  }
+
+  isStrictPrimaryGm(projectId: string, actorIds: readonly string[]): boolean {
+    return this.getMemberRole(projectId, actorIds) === 'gm';
+  }
+
+  isProjectGm(projectId: string, actorIds: readonly string[]): boolean {
+    return isSagaGmRole(this.getMemberRole(projectId, actorIds));
+  }
+
+  assignMemberRole(input: {
+    readonly projectId: string;
+    readonly actorIds: readonly string[];
+    readonly isHostOwner: boolean;
+    readonly targetUserId: string;
+    readonly nextRole: SagaRole;
+    readonly demoteActorToRole?: 'co_gm' | 'player' | 'spectator' | null;
+  }): AssignMemberRoleResult {
+    const primaryActorId = input.actorIds.find((id) => typeof id === 'string' && id.length > 0) ?? '';
+    if (!primaryActorId) return { ok: false, error: '42501' };
+    const projectId = typeof input.projectId === 'string' ? input.projectId.trim() : '';
+    const targetUserId = typeof input.targetUserId === 'string' ? input.targetUserId.trim() : '';
+    if (!projectId || !targetUserId) return { ok: false, error: '22023' };
+    if (!isSagaRole(input.nextRole)) return { ok: false, error: '22023' };
+    if (
+      input.demoteActorToRole !== undefined &&
+      input.demoteActorToRole !== null &&
+      input.demoteActorToRole !== 'co_gm' &&
+      input.demoteActorToRole !== 'player' &&
+      input.demoteActorToRole !== 'spectator'
+    ) {
+      return { ok: false, error: '22023' };
+    }
+
+    try {
+      return this.#withImmediateTx<AssignMemberRoleResult>(() => {
+        const project = this.#db
+          .prepare(`SELECT id FROM projects WHERE id = ?`)
+          .get(projectId) as { id: string } | undefined;
+        if (!project) return { ok: false, error: 'P0002' };
+
+        const canManage =
+          input.isHostOwner || this.isStrictPrimaryGm(projectId, input.actorIds);
+        if (!canManage) return { ok: false, error: '42501' };
+
+        const targetRow = this.#db
+          .prepare(
+            `SELECT id, user_id, role, active FROM project_members
+             WHERE project_id = ? AND user_id = ?`,
+          )
+          .get(projectId, targetUserId) as
+          | { id: string | null; user_id: string; role: string; active: number }
+          | undefined;
+        if (!targetRow || targetRow.active !== 1) {
+          return { ok: false, error: 'P0002' };
+        }
+
+        const previousRole = normalizeSagaRole(targetRow.role) ?? 'spectator';
+        const demoteRole = input.demoteActorToRole ?? null;
+
+        const allActive = this.#db
+          .prepare(`SELECT id, user_id, role FROM project_members WHERE project_id = ? AND active = 1`)
+          .all(projectId) as Array<{ id: string | null; user_id: string; role: string }>;
+
+        // Resolve the actual authorizing membership across linked actorIds (remote + solo).
+        let demoteActorRow: { id: string | null; user_id: string; role: string } | undefined;
+        if (demoteRole) {
+          if (input.nextRole !== 'gm') return { ok: false, error: '22023' };
+          demoteActorRow =
+            allActive.find(
+              (m) => input.actorIds.includes(m.user_id) && normalizeSagaRole(m.role) === 'gm',
+            ) ?? allActive.find((m) => input.actorIds.includes(m.user_id));
+          if (!demoteActorRow) return { ok: false, error: 'P0002' };
+          if (targetUserId === demoteActorRow.user_id) return { ok: false, error: '22023' };
+        }
+
+        const beforeGmCount = allActive.filter((m) => normalizeSagaRole(m.role) === 'gm').length;
+        const roleAfter = new Map<string, SagaRole>();
+        for (const m of allActive) {
+          roleAfter.set(m.user_id, normalizeSagaRole(m.role) ?? 'spectator');
+        }
+        roleAfter.set(targetUserId, input.nextRole);
+        if (demoteRole && demoteActorRow) {
+          roleAfter.set(demoteActorRow.user_id, demoteRole);
+        }
+        const afterGmCount = [...roleAfter.values()].filter((r) => r === 'gm').length;
+        if (beforeGmCount >= 1 && afterGmCount < 1) {
+          return { ok: false, error: 'LAST_GM_REQUIRED' };
+        }
+
+        const targetMemberId =
+          typeof targetRow.id === 'string' && targetRow.id.trim() !== ''
+            ? targetRow.id
+            : newMemberId();
+        this.#db
+          .prepare(
+            `UPDATE project_members
+             SET role = ?, id = ?, granted_by = ?
+             WHERE project_id = ? AND user_id = ? AND active = 1`,
+          )
+          .run(input.nextRole, targetMemberId, primaryActorId, projectId, targetUserId);
+
+        const changes: RoleChangeEntry[] = [
+          {
+            memberId: targetMemberId,
+            userId: targetUserId,
+            previousRole,
+            role: input.nextRole,
+          },
+        ];
+        const demotedMemberIds: string[] = [];
+        if (isSagaGmRole(previousRole) && !isSagaGmRole(input.nextRole)) {
+          demotedMemberIds.push(targetMemberId);
+        }
+
+        if (demoteRole && demoteActorRow) {
+          const actorPrevRole = normalizeSagaRole(demoteActorRow.role) ?? 'spectator';
+          const actorMemberId =
+            typeof demoteActorRow.id === 'string' && demoteActorRow.id.trim() !== ''
+              ? demoteActorRow.id
+              : newMemberId();
+          this.#db
+            .prepare(
+              `UPDATE project_members
+               SET role = ?, id = ?, granted_by = ?
+               WHERE project_id = ? AND user_id = ? AND active = 1`,
+            )
+            .run(demoteRole, actorMemberId, primaryActorId, projectId, demoteActorRow.user_id);
+          changes.push({
+            memberId: actorMemberId,
+            userId: demoteActorRow.user_id,
+            previousRole: actorPrevRole,
+            role: demoteRole,
+          });
+          if (isSagaGmRole(actorPrevRole) && !isSagaGmRole(demoteRole)) {
+            demotedMemberIds.push(actorMemberId);
+          }
+        }
+
+        this.#syncPrimaryGmColumn(
+          projectId,
+          input.nextRole === 'gm' ? targetUserId : undefined,
+        );
+        this.#onRoleChange?.(projectId, changes);
+
+        return {
+          ok: true,
+          value: {
+            memberId: targetMemberId,
+            userId: targetUserId,
+            role: input.nextRole,
+            previousRole,
+            demotedMemberIds,
+            changes,
+          },
+        };
+      });
+    } catch {
+      return { ok: false, error: 'P0001' };
+    }
   }
 
   isActiveMember(projectId: string, actorIds: readonly string[]): boolean {
@@ -297,15 +563,19 @@ export class ProjectMembershipStore {
   listActiveMembers(projectId: string): readonly {
     memberId: string;
     userId: string;
-    role: string;
+    role: SagaRole;
     status: string;
     joinedAt: string | null;
+    grantedBy: string | null;
+    characterId: string | null;
   }[] {
-    return this.#db
+    const rows = this.#db
       .prepare(
         `SELECT id AS memberId, user_id AS userId, role,
                 CASE WHEN active = 1 THEN 'active' ELSE 'inactive' END AS status,
-                joined_at AS joinedAt
+                joined_at AS joinedAt,
+                granted_by AS grantedBy,
+                character_id AS characterId
          FROM project_members
          WHERE project_id = ? AND active = 1
          ORDER BY joined_at`,
@@ -316,7 +586,15 @@ export class ProjectMembershipStore {
       role: string;
       status: string;
       joinedAt: string | null;
+      grantedBy: string | null;
+      characterId: string | null;
     }[];
+    return rows.map((row) => ({
+      ...row,
+      role: normalizeSagaRole(row.role) ?? 'spectator',
+      grantedBy: row.grantedBy ?? null,
+      characterId: row.characterId ?? null,
+    }));
   }
 
   getActiveMemberById(

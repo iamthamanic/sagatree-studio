@@ -23,6 +23,8 @@ export type SessionInviteResolveOk = {
   readonly projectId: string;
   readonly sessionId: string;
   readonly sessionStatus: string;
+  readonly invitedRole?: 'player' | 'spectator';
+  readonly selfRole?: 'gm' | 'co_gm' | 'player' | 'spectator' | null;
   readonly alreadyMember: boolean;
   readonly isProjectGm: boolean;
   readonly characterPublicId: string | null;
@@ -94,6 +96,15 @@ export function mapInviteResolvePayload(raw: unknown): SessionInviteResolveResul
     typeof row.character_public_id === 'string'
       ? row.character_public_id.trim().toUpperCase()
       : '';
+  const invitedRole: 'player' | 'spectator' =
+    row.invited_role === 'spectator' ? 'spectator' : 'player';
+  const rawSelfRole = typeof row.self_role === 'string' ? row.self_role.trim().toLowerCase() : null;
+  const selfRole: 'gm' | 'co_gm' | 'player' | 'spectator' | null | undefined =
+    !('self_role' in row)
+      ? undefined
+      : rawSelfRole === 'gm' || rawSelfRole === 'co_gm' || rawSelfRole === 'player' || rawSelfRole === 'spectator'
+        ? rawSelfRole
+        : null;
   return {
     ok: true,
     sagaPublicId,
@@ -101,6 +112,8 @@ export function mapInviteResolvePayload(raw: unknown): SessionInviteResolveResul
     projectId,
     sessionId,
     sessionStatus: typeof row.session_status === 'string' ? row.session_status : '',
+    invitedRole,
+    ...(selfRole !== undefined ? { selfRole } : {}),
     alreadyMember: row.already_member === true,
     isProjectGm: row.is_project_gm === true,
     characterPublicId: characterRaw.length > 0 ? characterRaw : null,
@@ -144,7 +157,9 @@ export function inviteErrorMessage(code: SessionInviteErrorCode): string {
  */
 export function decideInvitePostResolveNavigation(
   result: SessionInviteResolveOk,
-): { kind: 'session-join' } | { kind: 'live'; liveView: 'gamemaster' | 'player'; characterPublicId?: string } {
+):
+  | { kind: 'session-join' }
+  | { kind: 'live'; liveView: 'gamemaster' | 'player' | 'viewer'; characterPublicId?: string } {
   if (result.alreadyMember && result.isProjectGm) {
     return { kind: 'live', liveView: 'gamemaster' };
   }
@@ -154,6 +169,12 @@ export function decideInvitePostResolveNavigation(
       liveView: 'player',
       characterPublicId: result.characterPublicId,
     };
+  }
+  if (
+    result.alreadyMember &&
+    (result.selfRole === 'spectator' || (!result.selfRole && result.invitedRole === 'spectator'))
+  ) {
+    return { kind: 'live', liveView: 'viewer' };
   }
   return { kind: 'session-join' };
 }

@@ -69,6 +69,14 @@ export function SessionInviteResolve({
           );
           return;
         }
+        if (!result.alreadyMember && !result.isProjectGm && result.invitedRole === 'spectator') {
+          await sessionService.joinSession({ code: '', invite_token: token });
+          if (cancelled) return;
+          onNavigate(
+            pathForSessionLive(result.sagaPublicId, result.sessionPublicId, 'viewer'),
+          );
+          return;
+        }
         onNavigate(
           buildSessionJoinPath({
             sagaPublicId: result.sagaPublicId,

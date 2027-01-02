@@ -13,6 +13,7 @@ import { sessionService } from '../../../infrastructure/session/session-service'
 import { sessionRecapService } from '../../../infrastructure/session/session-recap-service';
 import { characterService } from '../../../infrastructure/character/character-service';
 import type { SessionRole } from '../../../domains/session/contracts/live-session-access';
+import { isSagaGmRole, normalizeSagaRole } from '../../../domains/saga/roles';
 import {
   buildPreparePrimaryCta,
   buildRecapHighlightLines,
@@ -124,7 +125,14 @@ export function useSessionPrepareRecap(
       setProjectId(project.id);
       const detail = await sessionService.getSessionById(session.id);
       const selfPlayer = detail.players.find((p) => p.userId === user.id);
-      const isGm = detail.gmUserId === user.id;
+      const sagaRole = normalizeSagaRole(detail.selfRole);
+      const hasAuthoritativeRole =
+        detail.selfRole !== undefined || detail.isProjectGm !== undefined;
+      const isGm =
+        detail.isProjectGm === true ||
+        isSagaGmRole(sagaRole) ||
+        (!hasAuthoritativeRole && detail.gmUserId === user.id);
+      const isSpectator = !isGm && sagaRole === 'spectator';
       const selfRole: SessionRole = selfPlayer?.characterId
         ? 'player'
         : isGm
@@ -133,7 +141,7 @@ export function useSessionPrepareRecap(
             ? 'player'
             : 'viewer';
 
-      if (selfRole === 'viewer' && !selfPlayer && !isGm) {
+      if (!selfPlayer && !isGm && !isSpectator) {
         setError(t('sagaSession.hooks.prepareRecap.noMembership'));
         setBaseMeta(null);
         setIsLoading(false);
@@ -151,6 +159,15 @@ export function useSessionPrepareRecap(
           role: 'gamemaster',
           characterName: null,
           isSelf: detail.gmUserId === user.id,
+        });
+      }
+      if (isGm && user.id !== detail.gmUserId && !detail.players.some((p) => p.userId === user.id)) {
+        roster.push({
+          userId: user.id,
+          displayName: t('sagaSession.hooks.prepareRecap.youGamemaster'),
+          role: 'gamemaster',
+          characterName: null,
+          isSelf: true,
         });
       }
       for (const p of detail.players) {

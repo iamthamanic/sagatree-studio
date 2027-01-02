@@ -7,52 +7,18 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { toNodeHandler } from 'better-auth/node';
 import { loadConfig } from '../config/load-config.ts';
-import {
-  createIdentityPorts,
-  type AuthRuntimeHolder,
-} from '../modules/identity/index.ts';
-import { createPermissionsPorts } from '../modules/permissions/index.ts';
-import { createOpsPorts } from '../modules/ops/index.ts';
-import {
-  createWorldPorts,
-  createWorldPortsStub,
-  createSqliteWorldWriteStore,
-  type WorldPorts,
-} from '../modules/world/index.ts';
+import { createIdentityPorts, type AuthRuntimeHolder } from '../modules/identity/index.ts';
+import { createPermissionsPorts, isSagaGmRole } from '../modules/permissions/index.ts';
+import { createOpsPorts, ensureHostMetadata, getHostMetadata, isHostOwnerActor } from '../modules/ops/index.ts';
+import { createWorldPorts, createWorldPortsStub, createSqliteWorldWriteStore, type WorldPorts } from '../modules/world/index.ts';
 import { createProjectPorts } from '../modules/project/index.ts';
-import {
-  createProjectInfraPorts,
-  createProjectInfraPortsStub,
-  type ProjectInfraPorts,
-} from '../application/project-infra/index.ts';
-import {
-  createSagaInfraPorts,
-  createSagaInfraPortsStub,
-  type SagaInfraPorts,
-} from '../application/saga-infra/index.ts';
-import {
-  createAssetPorts,
-  createAssetPortsStub,
-  type AssetPorts,
-} from '../assets/index.ts';
-import {
-  createResumableUploadPorts,
-  createResumableUploadPortsStub,
-  type ResumableUploadPorts,
-} from '../assets/uploads/index.ts';
+import { createProjectInfraPorts, createProjectInfraPortsStub, type ProjectInfraPorts } from '../application/project-infra/index.ts';
+import { createSagaInfraPorts, createSagaInfraPortsStub, type SagaInfraPorts } from '../application/saga-infra/index.ts';
+import { createAssetPorts, createAssetPortsStub, type AssetPorts } from '../assets/index.ts';
+import { createResumableUploadPorts, createResumableUploadPortsStub, type ResumableUploadPorts } from '../assets/uploads/index.ts';
 import { createMediaPorts, type MediaPorts } from '../modules/media/index.ts';
-import {
-  createAiPorts,
-  createAiPortsStub,
-  createAibertoRateLimitStore,
-  fetchOllamaEndpointModels,
-  type AiPorts,
-} from '../modules/ai/index.ts';
-import {
-  createRulesetPorts,
-  createRulesetPortsStub,
-  type RulesetPorts,
-} from '../modules/rulesets/index.ts';
+import { createAiPorts, createAiPortsStub, createAibertoRateLimitStore, fetchOllamaEndpointModels, type AiPorts } from '../modules/ai/index.ts';
+import { createRulesetPorts, createRulesetPortsStub, type RulesetPorts } from '../modules/rulesets/index.ts';
 import {
   createLookPorts,
   createLookPortsStub,
@@ -91,10 +57,8 @@ import {
   type LorekeeperPorts,
 } from '../modules/lorekeeper/index.ts';
 import { createModsPorts, createModsPortsStub, type ModsPorts } from '../modules/mods/index.ts';
-import {
-  createSessionInfraPorts,
-  type SessionInfraPorts,
-} from '../modules/session/session-infra-ports.ts';
+import { createSessionInfraPorts, type SessionInfraPorts } from '../modules/session/session-infra-ports.ts';
+import { syncProjectMemberSessionWriteAccess } from '../modules/session/index.ts';
 import { createSqliteWorldReadStore } from '../repositories/world/sqlite-world-read-store.ts';
 import { createHealthUseCase } from '../application/health/index.ts';
 import { createTransportUseCase } from '../application/transport/index.ts';
@@ -119,7 +83,7 @@ import {
   createMcpFacadeUseCases,
   type McpFacadeUseCases,
 } from '../application/mcp/index.ts';
-import { loadLinkedSoloActorIds } from '../auth/solo/index.ts';
+import { loadLinkedActorIdsForSync, loadLinkedSoloActorIds } from '../auth/solo/index.ts';
 import {
   createSessionRecapGenerateUseCases,
   createSqliteSessionRecapGenerateStore,
@@ -219,6 +183,18 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
     }
     let db: HostDatabase | null = persistence.db;
     const schemaVersion = persistence.schemaVersion;
+    if (db) {
+      ensureHostMetadata(db, {
+        hostOwnerUserId: actorId,
+        authMode: config.mode === 'remote' ? 'selfhost-internet' : 'studio-local',
+      });
+    }
+    const hostOwnership = db
+      ? {
+          isHostOwnerActor: (ids: readonly string[]) => isHostOwnerActor(db!, ids),
+          getHostOwnerUserId: () => getHostMetadata(db!)?.hostOwnerUserId ?? null,
+        }
+      : null;
 
     // Solo product default: Terra Cona must exist without a separate opt-in.
     if (db) {
@@ -254,12 +230,26 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
     };
 
     const identity = createIdentityPorts(actorId, authRuntime, config.dataDir);
-    const project = createProjectPorts(db ?? undefined);
+    let permissionsRef: ReturnType<typeof createPermissionsPorts> | null = null;
+    const project = createProjectPorts(db ?? undefined, {
+      onRoleChange: db
+        ? (projectId, changes) => {
+            for (const c of changes) {
+              if (isSagaGmRole(c.previousRole) && !isSagaGmRole(c.role)) {
+                permissionsRef?.sagaGovernance?.syncMemberRoleDemotion(projectId, c.memberId);
+              }
+              syncProjectMemberSessionWriteAccess(db!, projectId, loadLinkedActorIdsForSync(config.dataDir, c.userId), c.role === null ? 'revoke' : isSagaGmRole(c.role));
+            }
+          }
+        : undefined,
+    });
     const permissions = createPermissionsPorts(
       db,
       { actorHasAccessToSaga: project.actorHasAccessToSaga },
       project,
+      hostOwnership,
     );
+    permissionsRef = permissions;
     const world: WorldPorts = db
       ? createWorldPorts({
           authorize: permissions.authorize,
@@ -442,6 +432,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
               world.appendPromotedLoreFact(worldId, fact),
           },
           characterNames: { getDisplayName: (id) => character.getDisplayName(id) },
+          hostOwnership,
         })
       : createSagaPortsStub();
     const sessionProjectLookup = db ? createSessionProjectLookup(db) : null;
@@ -486,6 +477,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
       defaultPort: config.port,
       bindHost: config.host,
       trustedOrigins: config.auth?.trustedOrigins,
+      db,
     });
     const health = createHealthUseCase(ops);
     const transport = createTransportUseCase({

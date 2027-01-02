@@ -4,6 +4,7 @@
  * Note: Project saga sessions in domains/project use a separate SessionDto shape.
  */
 import type { PlaySessionStatus } from './session-lifecycle';
+import type { SagaRole } from '../../saga/roles';
 
 export type { PlaySessionStatus };
 
@@ -43,6 +44,7 @@ export interface CreateSessionDto {
 export interface JoinSessionDto {
   code: string;
   character_id?: string;
+  invite_token?: string;
 }
 
 export interface SessionVm {
@@ -53,6 +55,9 @@ export interface SessionVm {
   projectId: string | null;
   publicId: string | null;
   gmUserId: string;
+  selfRole?: SagaRole | null;
+  isProjectGm?: boolean;
+  hasRuntimeMembership?: boolean;
   status: PlaySessionStatus;
   createdAt: Date;
   updatedAt: Date;

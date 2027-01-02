@@ -159,7 +159,8 @@ export function SessionPastSessionsPanel({
                 ? sagaNameByProjectId[session.projectId]
                 : undefined;
               const canResume = session.status !== 'completed';
-              const isGm = Boolean(currentUserId && session.gmUserId === currentUserId);
+              const isGm =
+                session.isProjectGm ?? Boolean(currentUserId && session.gmUserId === currentUserId);
               return (
                 <li
                   key={session.id}

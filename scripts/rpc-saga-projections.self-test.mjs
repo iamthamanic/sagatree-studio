@@ -194,7 +194,7 @@ try {
   const ovGm = getOverview(GM, publicId);
   assert(ovGm.ok, `overview gm: ${ovGm.ok ? '' : ovGm.error}`);
   assert(ovGm.value.isGm === true, 'gm isGm');
-  assert(ovGm.value.selfRole === 'gamemaster', 'gm role');
+  assert(ovGm.value.selfRole === 'gm', 'gm role');
   assert(
     Array.isArray(ovGm.value.worldStateSummary.consequences) &&
       ovGm.value.worldStateSummary.consequences.length === 2,

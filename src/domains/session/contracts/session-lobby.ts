@@ -82,6 +82,11 @@ export type LobbyEnterDecision =
       readonly sessionPublicId: string;
     }
   | {
+      readonly kind: 'viewer-live';
+      readonly sagaPublicId: string;
+      readonly sessionPublicId: string;
+    }
+  | {
       readonly kind: 'blocked';
       readonly reasonDe: string;
     };
@@ -211,8 +216,9 @@ export function decideLobbyEnterLive(input: {
     };
   }
   return {
-    kind: 'blocked',
-    reasonDe: 'Viewer öffnen die Lobby nicht als Spielstart.',
+    kind: 'viewer-live',
+    sagaPublicId: saga,
+    sessionPublicId: session,
   };
 }
 

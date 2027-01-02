@@ -17,7 +17,7 @@
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "sha256": "c7aa5aa25fa8fff3760028032e44d988007499276602cb8a9d66fc5587a40f21"
+      "sha256": "77882fa2667494b9a9cf50498418a31da37b33bf1d2472a9725f017f00778527"
     },
     {
       "path": "src/infrastructure/project/saga-overview-service.ts",
@@ -25,17 +25,17 @@
     },
     {
       "path": "src/infrastructure/project/saga-permission-service.ts",
-      "sha256": "e177bbfaa085cc5ab6a03f9ba437ba003766443da87b02cfaa2ae2348f9ec6e1"
+      "sha256": "5d992590d34b2dd24b0eb7f9baa4b32c2d755f1632ece056c104f9420c44274b"
     }
   ],
   "supportingSourceFiles": [
     {
       "path": "src/domains/project/contracts/project.types.ts",
-      "sha256": "1777f75b3bd865b09e3fba61324b7331439f5846c98dea1230e27b6f976a0ca8"
+      "sha256": "df16159b7839f496da9a0356ded67ef2008761d0f8bda2e6721ac5da82e0ad8a"
     },
     {
       "path": "src/domains/project/contracts/saga-overview.ts",
-      "sha256": "d4ddafbea6f3d8a8678c44d6fd9096ebe1f6985e4c335f5050dac2915918dc94"
+      "sha256": "f7d1d8fd39797198e4a0cdad595075180cd6cfd83efb90b685288d296608698b"
     },
     {
       "path": "src/domains/saga/permissions/catalog.ts",
@@ -48,6 +48,10 @@
     {
       "path": "src/domains/saga/permissions/lore-timeline.ts",
       "sha256": "f245a4b02ce971d772808ddcdb70944992ba7f8cb0fbc1d012e5f6c93e11b48b"
+    },
+    {
+      "path": "src/domains/saga/roles.ts",
+      "sha256": "e544fa7b1576b974374cd8d1e339aee9ee89f2730f426eb7f46e457f01774a23"
     },
     {
       "path": "src/domains/session/contracts/session-lifecycle.ts",
@@ -63,7 +67,7 @@
     },
     {
       "path": "src/infrastructure/host/host-library-http.ts",
-      "sha256": "fe3635145f4fe397715516e54d92cc37a35e6e884ea4c844749724b53cfa7bc4"
+      "sha256": "375ba0562ead3f0bf08ef8d1a1728b000fe49b62ff43341bd66ad9c2a102efe9"
     },
     {
       "path": "src/infrastructure/host/host-library-npcs-http.ts",
@@ -75,11 +79,11 @@
     },
     {
       "path": "src/infrastructure/host/host-project-http.ts",
-      "sha256": "9ca2bcd19cd03aa9ec2a491dff462c594d9defb9d683ff851bae3201b9fbc172"
+      "sha256": "7c82794e233e9cc3fef618b44d85ae98908bb514366bf21e0f3597c7cc0ffb0a"
     },
     {
       "path": "src/infrastructure/host/host-session-http.ts",
-      "sha256": "f0e603ecf93151669c7b809cb63aea3d0a98ed2ca17ae8f2768a5444bb9cab56"
+      "sha256": "b1a82343998a49454cef91bbd20232c5b76cd14e511795c95822fa930e348980"
     },
     {
       "path": "src/lib/authenticatedUser.ts",
@@ -103,177 +107,177 @@
       "kind": "InterfaceDeclaration",
       "name": "ProjectDto",
       "path": "src/domains/project/contracts/project.types.ts",
-      "line": 10,
-      "endLine": 28,
+      "line": 12,
+      "endLine": 30,
       "text": "export interface ProjectDto {\n  id: string;\n  /** Immutable public saga id (SA-XXXXX). Never a permission secret. Empty until migration backfill. */\n  public_id?: string;\n  code: string;\n  name: string;\n  description: string | null;\n  world_id: string | null;\n  /** SagaTree world profile binding (inventory/NPC catalogs). */\n  world_profile_id?: string | null;\n  /** Optional saga default LookProfile id (#348). */\n  default_look_profile_id?: string | null;\n  /** When true, personal character Look overrides may apply (#348). */\n  allow_player_character_look_override?: boolean;\n  gm_user_id: string;\n  status: 'active' | 'paused' | 'completed' | 'archived';\n  created_at: string;\n  updated_at: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "ProjectMemberDto",
       "path": "src/domains/project/contracts/project.types.ts",
-      "line": 30,
-      "endLine": 38,
-      "text": "export interface ProjectMemberDto {\n  id: string;\n  project_id: string;\n  user_id: string;\n  character_id: string | null;\n  role: 'gm' | 'player';\n  joined_at: string;\n  status: 'active' | 'inactive' | 'kicked';\n}"
+      "line": 32,
+      "endLine": 40,
+      "text": "export interface ProjectMemberDto {\n  id: string;\n  project_id: string;\n  user_id: string;\n  character_id: string | null;\n  role: SagaRole;\n  joined_at: string;\n  status: 'active' | 'inactive' | 'kicked';\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "ProjectSessionStatus",
       "path": "src/domains/project/contracts/project.types.ts",
-      "line": 40,
-      "endLine": 46,
+      "line": 42,
+      "endLine": 48,
       "text": "export type ProjectSessionStatus =\n  | 'scheduled'\n  | 'waiting'\n  | 'active'\n  | 'paused'\n  | 'completed'\n  | 'cancelled';"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SessionDto",
       "path": "src/domains/project/contracts/project.types.ts",
-      "line": 48,
-      "endLine": 65,
+      "line": 50,
+      "endLine": 67,
       "text": "export interface SessionDto {\n  id: string;\n  /** Immutable public session id (SE-XXXXX). Empty until migration backfill. */\n  public_id?: string;\n  project_id: string;\n  /** Immutable order within a saga — not the resource identity. */\n  session_number: number;\n  name: string | null;\n  notes: string | null;\n  status: ProjectSessionStatus;\n  started_at: string | null;\n  ended_at: string | null;\n  duration_minutes: number | null;\n  /** Optional session Look override (#349). Null/omitted → inherit saga default. */\n  look_profile_id?: string | null;\n  created_at: string;\n  updated_at: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "ProjectMemberVm",
       "path": "src/domains/project/contracts/project.types.ts",
-      "line": 71,
-      "endLine": 78,
-      "text": "export interface ProjectMemberVm {\n  id: string;\n  userId: string;\n  characterId: string | null;\n  role: 'gm' | 'player';\n  joinedAt: string;\n  status: 'active' | 'inactive' | 'kicked';\n}"
+      "line": 73,
+      "endLine": 80,
+      "text": "export interface ProjectMemberVm {\n  id: string;\n  userId: string;\n  characterId: string | null;\n  role: SagaRole;\n  joinedAt: string;\n  status: 'active' | 'inactive' | 'kicked';\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "SessionVm",
       "path": "src/domains/project/contracts/project.types.ts",
-      "line": 80,
-      "endLine": 94,
+      "line": 82,
+      "endLine": 96,
       "text": "export interface SessionVm {\n  id: string;\n  publicId: string;\n  projectId: string;\n  sessionNumber: number;\n  name: string | null;\n  notes: string | null;\n  status: ProjectSessionStatus;\n  startedAt: string | null;\n  endedAt: string | null;\n  durationMinutes: number | null;\n  /** Optional session Look override (#349). Null → inherit saga. */\n  lookProfileId: string | null;\n  createdAt: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "ProjectVm",
       "path": "src/domains/project/contracts/project.types.ts",
-      "line": 96,
-      "endLine": 116,
-      "text": "export interface ProjectVm {\n  id: string;\n  publicId: string;\n  code: string;\n  name: string;\n  description: string | null;\n  worldId: string | null;\n  worldProfileId: string | null;\n  /** Optional saga default LookProfile (#348). Null → system default. */\n  defaultLookProfileId: string | null;\n  /** GM: allow player personal character Look overrides (#348). */\n  allowPlayerCharacterLookOverride: boolean;\n  gmUserId: string;\n  status: 'active' | 'paused' | 'completed' | 'archived';\n  createdAt: string;\n  updatedAt: string;\n  members: ProjectMemberVm[];\n  sessions: SessionVm[];\n  totalSessions: number;\n  lastSessionDate: string | null;\n}"
+      "line": 98,
+      "endLine": 121,
+      "text": "export interface ProjectVm {\n  id: string;\n  publicId: string;\n  code: string;\n  name: string;\n  description: string | null;\n  worldId: string | null;\n  worldProfileId: string | null;\n  /** Optional saga default LookProfile (#348). Null → system default. */\n  defaultLookProfileId: string | null;\n  /** GM: allow player personal character Look overrides (#348). */\n  allowPlayerCharacterLookOverride: boolean;\n  gmUserId: string;\n  selfRole?: SagaRole;\n  isHost?: boolean;\n  hostOwnerUserId?: string | null;\n  status: 'active' | 'paused' | 'completed' | 'archived';\n  createdAt: string;\n  updatedAt: string;\n  members: ProjectMemberVm[];\n  sessions: SessionVm[];\n  totalSessions: number;\n  lastSessionDate: string | null;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "ProjectSummaryVm",
       "path": "src/domains/project/contracts/project.types.ts",
-      "line": 119,
-      "endLine": 140,
-      "text": "export interface ProjectSummaryVm {\n  id: string;\n  publicId: string;\n  code: string;\n  name: string;\n  description: string | null;\n  /** Optional world binding for lore/context pickers — no members/sessions arrays. */\n  worldId: string | null;\n  /** Optional world-profile binding hint for fixture/prepare UIs. */\n  worldProfileId: string | null;\n  /** Story definition pin (#574). */\n  sagaId: string | null;\n  sagaVersionId: string | null;\n  sagaTitle: string | null;\n  /** saga_definitions.slug when joined (native covers, deep links). */\n  sagaSlug: string | null;\n  sagaOrigin: 'native' | 'user' | 'private_backfill' | null;\n  gmUserId: string;\n  status: 'active' | 'paused' | 'completed' | 'archived';\n  memberCount: number;\n  sessionCount: number;\n}"
+      "line": 124,
+      "endLine": 148,
+      "text": "export interface ProjectSummaryVm {\n  id: string;\n  publicId: string;\n  code: string;\n  name: string;\n  description: string | null;\n  /** Optional world binding for lore/context pickers — no members/sessions arrays. */\n  worldId: string | null;\n  /** Optional world-profile binding hint for fixture/prepare UIs. */\n  worldProfileId: string | null;\n  /** Story definition pin (#574). */\n  sagaId: string | null;\n  sagaVersionId: string | null;\n  sagaTitle: string | null;\n  /** saga_definitions.slug when joined (native covers, deep links). */\n  sagaSlug: string | null;\n  sagaOrigin: 'native' | 'user' | 'private_backfill' | null;\n  gmUserId: string;\n  selfRole?: SagaRole;\n  isHost?: boolean;\n  hostOwnerUserId?: string | null;\n  status: 'active' | 'paused' | 'completed' | 'archived';\n  memberCount: number;\n  sessionCount: number;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "CreateProjectDto",
       "path": "src/domains/project/contracts/project.types.ts",
-      "line": 146,
-      "endLine": 152,
-      "text": "export interface CreateProjectDto {\n  name: string;\n  description?: string;\n  world_id?: string;\n  /** Bind adventure to an editable world profile (optional). */\n  world_profile_id?: string;\n}"
+      "line": 154,
+      "endLine": 163,
+      "text": "export interface CreateProjectDto {\n  name: string;\n  description?: string;\n  world_id?: string;\n  /** Bind adventure to an editable world profile (optional). */\n  world_profile_id?: string;\n  gm_assignment?: 'self' | 'other';\n  gm_user_id?: string | null;\n  creator_role?: 'player' | 'spectator';\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "JoinProjectDto",
       "path": "src/domains/project/contracts/project.types.ts",
-      "line": 154,
-      "endLine": 157,
+      "line": 165,
+      "endLine": 168,
       "text": "export interface JoinProjectDto {\n  code: string;\n  character_id?: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "CreateSessionDto",
       "path": "src/domains/project/contracts/project.types.ts",
-      "line": 159,
-      "endLine": 165,
+      "line": 170,
+      "endLine": 176,
       "text": "export interface CreateSessionDto {\n  project_id: string;\n  /** Optional; when omitted, DB allocates next number concurrency-safe. */\n  session_number?: number;\n  name?: string;\n  notes?: string;\n}"
     },
     {
       "kind": "InterfaceDeclaration",
       "name": "UpdateSessionDto",
       "path": "src/domains/project/contracts/project.types.ts",
-      "line": 167,
-      "endLine": 174,
+      "line": 178,
+      "endLine": 185,
       "text": "export interface UpdateSessionDto {\n  id: string;\n  name?: string;\n  notes?: string;\n  status?: ProjectSessionStatus;\n  started_at?: string;\n  ended_at?: string;\n}"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SagaOverviewRole",
       "path": "src/domains/project/contracts/saga-overview.ts",
-      "line": 10,
-      "endLine": 10,
-      "text": "export type SagaOverviewRole = 'gamemaster' | 'player' | 'viewer';"
+      "line": 16,
+      "endLine": 16,
+      "text": "export type SagaOverviewRole = SagaRole;"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SagaPrimaryActionKind",
       "path": "src/domains/project/contracts/saga-overview.ts",
-      "line": 12,
-      "endLine": 16,
+      "line": 18,
+      "endLine": 22,
       "text": "export type SagaPrimaryActionKind =\n  | 'continue-session'\n  | 'host-session'\n  | 'join-session'\n  | 'wait';"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SagaPrimaryAction",
       "path": "src/domains/project/contracts/saga-overview.ts",
-      "line": 18,
-      "endLine": 22,
+      "line": 24,
+      "endLine": 28,
       "text": "export type SagaPrimaryAction = {\n  readonly kind: SagaPrimaryActionKind;\n  readonly labelDe: string;\n  readonly sessionPublicId: string | null;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SagaEpisodeVm",
       "path": "src/domains/project/contracts/saga-overview.ts",
-      "line": 24,
-      "endLine": 33,
+      "line": 30,
+      "endLine": 39,
       "text": "export type SagaEpisodeVm = {\n  readonly sessionId: string;\n  readonly sessionPublicId: string;\n  readonly sessionNumber: number;\n  readonly name: string | null;\n  readonly status: string;\n  readonly startedAt: string | null;\n  readonly endedAt: string | null;\n  readonly recapSnippet: string | null;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SagaEnsembleMemberVm",
       "path": "src/domains/project/contracts/saga-overview.ts",
-      "line": 35,
-      "endLine": 41,
-      "text": "export type SagaEnsembleMemberVm = {\n  readonly userId: string;\n  readonly role: SagaOverviewRole | string;\n  readonly characterId: string | null;\n  readonly characterName: string | null;\n  readonly isSelf: boolean;\n};"
+      "line": 41,
+      "endLine": 47,
+      "text": "export type SagaEnsembleMemberVm = {\n  readonly userId: string;\n  readonly role: SagaRole;\n  readonly characterId: string | null;\n  readonly characterName: string | null;\n  readonly isSelf: boolean;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SagaOverviewClockVm",
       "path": "src/domains/project/contracts/saga-overview.ts",
-      "line": 43,
-      "endLine": 49,
+      "line": 49,
+      "endLine": 55,
       "text": "export type SagaOverviewClockVm = {\n  readonly id: string;\n  readonly label: string;\n  readonly value: number;\n  readonly max: number;\n  readonly visibility: string;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SagaOverviewConsequenceVm",
       "path": "src/domains/project/contracts/saga-overview.ts",
-      "line": 51,
-      "endLine": 57,
+      "line": 57,
+      "endLine": 63,
       "text": "export type SagaOverviewConsequenceVm = {\n  readonly id: string;\n  readonly kind: string;\n  readonly summary: string;\n  readonly visibility: string;\n  readonly createdAt: string | null;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SagaOverviewDeadlineVm",
       "path": "src/domains/project/contracts/saga-overview.ts",
-      "line": 60,
-      "endLine": 65,
+      "line": 66,
+      "endLine": 71,
       "text": "export type SagaOverviewDeadlineVm = {\n  readonly id: string;\n  readonly label: string;\n  readonly dueDay: number;\n  readonly visibility: string;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SagaWorldStateSummaryVm",
       "path": "src/domains/project/contracts/saga-overview.ts",
-      "line": 67,
-      "endLine": 75,
+      "line": 73,
+      "endLine": 81,
       "text": "export type SagaWorldStateSummaryVm = {\n  readonly clocks: readonly SagaOverviewClockVm[];\n  readonly consequences: readonly SagaOverviewConsequenceVm[];\n  readonly openDeadlines: readonly SagaOverviewDeadlineVm[];\n  /** #581 party position (locationRef or map:x,y) */\n  readonly partyLocationRef: string | null;\n  readonly flagCount: number;\n  readonly updatedAt: string | null;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "SagaOverviewVm",
       "path": "src/domains/project/contracts/saga-overview.ts",
-      "line": 77,
-      "endLine": 97,
-      "text": "export type SagaOverviewVm = {\n  readonly projectId: string;\n  readonly sagaPublicId: string;\n  readonly title: string;\n  readonly blurb: string;\n  readonly status: string;\n  readonly selfRole: SagaOverviewRole;\n  readonly isGm: boolean;\n  /** Linked world profile for hub map (#581) */\n  readonly worldProfileId: string | null;\n  readonly definitionRef: string | null;\n  /** #574 story definition pin */\n  readonly sagaDefinitionId: string | null;\n  readonly sagaVersionId: string | null;\n  readonly versionLabel: string | null;\n  readonly newerVersionAvailable: boolean;\n  readonly primaryAction: SagaPrimaryAction;\n  readonly episodes: readonly SagaEpisodeVm[];\n  readonly ensemble: readonly SagaEnsembleMemberVm[];\n  readonly worldStateSummary: SagaWorldStateSummaryVm;\n};"
+      "line": 83,
+      "endLine": 105,
+      "text": "export type SagaOverviewVm = {\n  readonly projectId: string;\n  readonly sagaPublicId: string;\n  readonly title: string;\n  readonly blurb: string;\n  readonly status: string;\n  readonly selfRole: SagaOverviewRole;\n  readonly isGm: boolean;\n  readonly isHost: boolean;\n  readonly hostOwnerUserId: string | null;\n  /** Linked world profile for hub map (#581) */\n  readonly worldProfileId: string | null;\n  readonly definitionRef: string | null;\n  /** #574 story definition pin */\n  readonly sagaDefinitionId: string | null;\n  readonly sagaVersionId: string | null;\n  readonly versionLabel: string | null;\n  readonly newerVersionAvailable: boolean;\n  readonly primaryAction: SagaPrimaryAction;\n  readonly episodes: readonly SagaEpisodeVm[];\n  readonly ensemble: readonly SagaEnsembleMemberVm[];\n  readonly worldStateSummary: SagaWorldStateSummaryVm;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
@@ -333,6 +337,30 @@
     },
     {
       "kind": "TypeAliasDeclaration",
+      "name": "SagaRole",
+      "path": "src/domains/saga/roles.ts",
+      "line": 11,
+      "endLine": 11,
+      "text": "export type SagaRole = (typeof SAGA_ROLES)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaGmRole",
+      "path": "src/domains/saga/roles.ts",
+      "line": 15,
+      "endLine": 15,
+      "text": "export type SagaGmRole = (typeof SAGA_GM_ROLES)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
+      "name": "SagaInviteRole",
+      "path": "src/domains/saga/roles.ts",
+      "line": 19,
+      "endLine": 19,
+      "text": "export type SagaInviteRole = (typeof SAGA_INVITE_ROLES)[number];"
+    },
+    {
+      "kind": "TypeAliasDeclaration",
       "name": "PlaySessionStatus",
       "path": "src/domains/session/contracts/session-lifecycle.ts",
       "line": 7,
@@ -368,23 +396,23 @@
       "name": "HostLibraryProjectDto",
       "path": "src/infrastructure/host/host-library-http.ts",
       "line": 88,
-      "endLine": 109,
-      "text": "export type HostLibraryProjectDto = {\n  readonly id: string;\n  readonly publicId?: string;\n  readonly code?: string;\n  readonly name: string;\n  readonly description?: string | null;\n  readonly worldId?: string | null;\n  readonly worldProfileId?: string | null;\n  readonly defaultLookProfileId?: string | null;\n  readonly allowPlayerCharacterLookOverride?: boolean;\n  readonly sagaId?: string | null;\n  readonly sagaVersionId?: string | null;\n  readonly sagaTitle?: string | null;\n  readonly sagaSlug?: string | null;\n  readonly sagaOrigin?: string | null;\n  readonly gmUserId: string;\n  readonly status?: string;\n  readonly memberCount?: number;\n  readonly sessionCount?: number;\n  readonly createdAt?: string;\n  readonly updatedAt?: string;\n};"
+      "endLine": 112,
+      "text": "export type HostLibraryProjectDto = {\n  readonly id: string;\n  readonly publicId?: string;\n  readonly code?: string;\n  readonly name: string;\n  readonly description?: string | null;\n  readonly worldId?: string | null;\n  readonly worldProfileId?: string | null;\n  readonly defaultLookProfileId?: string | null;\n  readonly allowPlayerCharacterLookOverride?: boolean;\n  readonly sagaId?: string | null;\n  readonly sagaVersionId?: string | null;\n  readonly sagaTitle?: string | null;\n  readonly sagaSlug?: string | null;\n  readonly sagaOrigin?: string | null;\n  readonly gmUserId: string;\n  readonly selfRole?: string | null;\n  readonly isHost?: boolean;\n  readonly hostOwnerUserId?: string | null;\n  readonly status?: string;\n  readonly memberCount?: number;\n  readonly sessionCount?: number;\n  readonly createdAt?: string;\n  readonly updatedAt?: string;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostLibraryWorldDto",
       "path": "src/infrastructure/host/host-library-http.ts",
-      "line": 124,
-      "endLine": 134,
+      "line": 127,
+      "endLine": 137,
       "text": "export type HostLibraryWorldDto = {\n  readonly id: string;\n  readonly title: string;\n  readonly createdAt: string;\n  /** CUT-10 — WO-XXXXX when present. */\n  readonly publicId?: string | null;\n  /** LORE-01 — world-agnostic setting metadata. */\n  readonly settingGenre?: string;\n  readonly currencyLabel?: string;\n  readonly namingStyleTags?: readonly string[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "FetchHostLibraryItemsOptions",
       "path": "src/infrastructure/host/host-library-http.ts",
-      "line": 404,
-      "endLine": 409,
+      "line": 407,
+      "endLine": 412,
       "text": "export type FetchHostLibraryItemsOptions = {\n  readonly worldProfileId?: string | null;\n  readonly query?: string;\n  readonly includeArchived?: boolean;\n  readonly origins?: readonly ('standard' | 'personal' | 'world')[];\n};"
     },
     {
@@ -407,48 +435,48 @@
       "kind": "TypeAliasDeclaration",
       "name": "EnvLike",
       "path": "src/infrastructure/host/host-project-http.ts",
-      "line": 12,
-      "endLine": 15,
+      "line": 13,
+      "endLine": 16,
       "text": "type EnvLike = {\n  readonly VITE_SAGATREE_HOST_AUTH_URL?: string;\n  readonly VITE_SAGATREE_HOST_LIBRARY?: string;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostAuenweltProvisionDto",
       "path": "src/infrastructure/host/host-project-http.ts",
-      "line": 123,
-      "endLine": 137,
+      "line": 124,
+      "endLine": 138,
       "text": "export type HostAuenweltProvisionDto = {\n  readonly created?: boolean;\n  readonly worldId?: string;\n  readonly worldPublicId?: string;\n  readonly projectId?: string;\n  readonly projectPublicId?: string;\n  readonly sagaId?: string;\n  readonly journey?: readonly string[];\n  readonly counts?: {\n    readonly created?: number;\n    readonly reused?: number;\n    readonly byKind?: Readonly<Record<string, number>>;\n  };\n  readonly rolePlacementNotes?: readonly string[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostProjectSessionDto",
       "path": "src/infrastructure/host/host-project-http.ts",
-      "line": 151,
-      "endLine": 158,
+      "line": 152,
+      "endLine": 159,
       "text": "export type HostProjectSessionDto = {\n  readonly id: string;\n  readonly projectId: string;\n  readonly publicId?: string;\n  readonly status?: string;\n  readonly sessionNumber?: number | null;\n  readonly name?: string | null;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostProjectMemberDto",
       "path": "src/infrastructure/host/host-project-http.ts",
-      "line": 276,
-      "endLine": 284,
-      "text": "export type HostProjectMemberDto = {\n  readonly id: string;\n  readonly projectId: string;\n  readonly userId: string;\n  readonly characterId: string | null;\n  readonly role: 'gm' | 'player';\n  readonly status: 'active' | 'inactive';\n  readonly joinedAt: string | null;\n};"
+      "line": 277,
+      "endLine": 286,
+      "text": "export type HostProjectMemberDto = {\n  readonly id: string;\n  readonly projectId: string;\n  readonly userId: string;\n  readonly characterId: string | null;\n  readonly role: SagaRole;\n  readonly status: 'active' | 'inactive';\n  readonly joinedAt: string | null;\n  readonly grantedBy?: string | null;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostProjectWriteDto",
       "path": "src/infrastructure/host/host-project-http.ts",
-      "line": 300,
-      "endLine": 314,
+      "line": 302,
+      "endLine": 316,
       "text": "export type HostProjectWriteDto = {\n  readonly id: string;\n  readonly publicId: string;\n  readonly code: string;\n  readonly name: string;\n  readonly description: string | null;\n  readonly worldId: string;\n  readonly worldProfileId: string;\n  readonly defaultLookProfileId: string | null;\n  readonly allowPlayerCharacterLookOverride: boolean;\n  readonly gmUserId: string;\n  readonly status: string;\n  readonly createdAt: string;\n  readonly updatedAt: string;\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostSessionLookDto",
       "path": "src/infrastructure/host/host-project-http.ts",
-      "line": 369,
-      "endLine": 377,
+      "line": 402,
+      "endLine": 410,
       "text": "export type HostSessionLookDto = {\n  readonly id: string;\n  readonly projectId: string;\n  readonly lookProfileId: string | null;\n  readonly publicId?: string;\n  readonly status?: string;\n  readonly sessionNumber?: number | null;\n  readonly name?: string | null;\n};"
     },
     {
@@ -464,31 +492,31 @@
       "name": "HostPlaySessionDto",
       "path": "src/infrastructure/host/host-session-http.ts",
       "line": 98,
-      "endLine": 120,
-      "text": "export type HostPlaySessionDto = {\n  readonly sessionId: string;\n  readonly projectId: string;\n  readonly publicId?: string;\n  readonly joinCode?: string | null;\n  readonly code?: string | null;\n  readonly status: string;\n  readonly sessionNumber?: number;\n  readonly name?: string | null;\n  readonly createdAt?: string;\n  readonly startedAt?: string | null;\n  readonly endedAt?: string | null;\n  readonly gmUserId?: string;\n  /** Session Look override; null/omit = inherit project default. */\n  readonly lookProfileId?: string | null;\n  readonly players?: readonly {\n    readonly id?: string;\n    readonly userId?: string;\n    readonly characterId?: string | null;\n    readonly isOnline?: boolean;\n    readonly joinedAt?: string;\n  }[];\n};"
+      "endLine": 123,
+      "text": "export type HostPlaySessionDto = {\n  readonly sessionId: string;\n  readonly projectId: string;\n  readonly publicId?: string;\n  readonly joinCode?: string | null;\n  readonly code?: string | null;\n  readonly status: string;\n  readonly sessionNumber?: number;\n  readonly name?: string | null;\n  readonly createdAt?: string;\n  readonly startedAt?: string | null;\n  readonly endedAt?: string | null;\n  readonly gmUserId?: string;\n  readonly selfRole?: import('../../domains/saga/roles').SagaRole | null;\n  readonly isProjectGm?: boolean;\n  readonly hasRuntimeMembership?: boolean;\n  /** Session Look override; null/omit = inherit project default. */\n  readonly lookProfileId?: string | null;\n  readonly players?: readonly {\n    readonly id?: string;\n    readonly userId?: string;\n    readonly characterId?: string | null;\n    readonly isOnline?: boolean;\n    readonly joinedAt?: string;\n  }[];\n};"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostSessionRecapGenerateResult",
       "path": "src/infrastructure/host/host-session-http.ts",
-      "line": 391,
-      "endLine": 400,
+      "line": 399,
+      "endLine": 408,
       "text": "export type HostSessionRecapGenerateResult =\n  | {\n      readonly status: 'ok';\n      readonly summaryText: string;\n      readonly summaryStatus: string;\n      readonly provider: string;\n      readonly model: string;\n    }\n  | { readonly status: 'not-configured'; readonly message: string }\n  | { readonly status: 'error'; readonly message: string };"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostSessionMediaTokenResult",
       "path": "src/infrastructure/host/host-session-http.ts",
-      "line": 436,
-      "endLine": 454,
+      "line": 444,
+      "endLine": 462,
       "text": "export type HostSessionMediaTokenResult =\n  | {\n      readonly ok: true;\n      readonly token: string;\n      readonly url: string;\n      readonly roomId: string;\n      readonly expiresAt: string;\n      readonly ttlSeconds: number;\n    }\n  | {\n      readonly ok: false;\n      readonly degraded: true;\n      readonly reason:\n        | 'media_service_unavailable'\n        | 'forbidden'\n        | 'unauthorized'\n        | 'bad_request';\n      readonly message: string;\n    };"
     },
     {
       "kind": "TypeAliasDeclaration",
       "name": "HostPromoteOutcomeDto",
       "path": "src/infrastructure/host/host-session-http.ts",
-      "line": 603,
-      "endLine": 609,
+      "line": 611,
+      "endLine": 617,
       "text": "export type HostPromoteOutcomeDto = {\n  readonly ok?: boolean;\n  readonly idempotent?: boolean;\n  readonly targetKind?: string;\n  readonly targetRef?: string;\n  readonly messageDe?: string;\n};"
     },
     {
@@ -521,16 +549,16 @@
       "kind": "auth-helper",
       "name": null,
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 396,
-      "endLine": 396,
+      "line": 403,
+      "endLine": 403,
       "resolution": "dynamic-expression",
       "expression": "getAuthenticatedUserId()",
       "chain": "getAuthenticatedUserId()",
       "arguments": [],
       "enclosingOperation": {
         "path": "src/infrastructure/project/project-service.ts",
-        "line": 394,
-        "endLine": 398,
+        "line": 401,
+        "endLine": 405,
         "text": "async leaveProject(projectId: string): Promise<void> {\n    assertHost();\n    const userId = await getAuthenticatedUserId();\n    await projectMemberService.leave(projectId, userId);\n  }"
       }
     }
@@ -620,14 +648,22 @@
       "path": "src/infrastructure/project/project-service.ts",
       "line": 33,
       "endLine": 33,
+      "module": "../../domains/saga/roles",
+      "resolvedPath": "src/domains/saga/roles.ts",
+      "expression": "import { normalizeSagaRole } from '../../domains/saga/roles';"
+    },
+    {
+      "path": "src/infrastructure/project/project-service.ts",
+      "line": 34,
+      "endLine": 34,
       "module": "../../domains/session/contracts/session-lifecycle",
       "resolvedPath": "src/domains/session/contracts/session-lifecycle.ts",
       "expression": "import { normalizePlaySessionStatus } from '../../domains/session/contracts/session-lifecycle';"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 249,
-      "endLine": 249,
+      "line": 256,
+      "endLine": 256,
       "module": "../host/host-project-http",
       "resolvedPath": "src/infrastructure/host/host-project-http.ts",
       "expression": "import('../host/host-project-http')",
@@ -635,8 +671,8 @@
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 270,
-      "endLine": 270,
+      "line": 277,
+      "endLine": 277,
       "module": "../host/host-project-http",
       "resolvedPath": "src/infrastructure/host/host-project-http.ts",
       "expression": "import('../host/host-project-http')",
@@ -677,10 +713,18 @@
     {
       "path": "src/infrastructure/project/saga-permission-service.ts",
       "line": 18,
-      "endLine": 26,
+      "endLine": 21,
+      "module": "../../domains/saga/roles",
+      "resolvedPath": "src/domains/saga/roles.ts",
+      "expression": "import {\n  normalizeSagaRole,\n  type SagaRole,\n} from '../../domains/saga/roles';"
+    },
+    {
+      "path": "src/infrastructure/project/saga-permission-service.ts",
+      "line": 22,
+      "endLine": 31,
       "module": "../host/host-project-http",
       "resolvedPath": "src/infrastructure/host/host-project-http.ts",
-      "expression": "import {\n  fetchHostMySagaPermissions,\n  fetchHostSagaLoreTimeline,\n  isHostLibraryEnabled,\n  listHostSagaBindings,\n  listHostSagaMemberPermissionState,\n  setHostSagaBindingReveal,\n  setHostSagaMemberBundle,\n} from '../host/host-project-http';"
+      "expression": "import {\n  assignHostProjectMemberRole,\n  fetchHostMySagaPermissions,\n  fetchHostSagaLoreTimeline,\n  isHostLibraryEnabled,\n  listHostSagaBindings,\n  listHostSagaMemberPermissionState,\n  setHostSagaBindingReveal,\n  setHostSagaMemberBundle,\n} from '../host/host-project-http';"
     }
   ],
   "publicDeclarations": [
@@ -788,8 +832,8 @@
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 482,
-      "endLine": 482,
+      "line": 489,
+      "endLine": 489,
       "text": "export const projectService = new ProjectService();"
     },
     {
@@ -800,27 +844,27 @@
     },
     {
       "path": "src/infrastructure/project/saga-permission-service.ts",
-      "line": 28,
-      "endLine": 33,
-      "text": "export type SagaMyPermissionsVm = {\n  readonly projectId: string;\n  readonly bundleId: SagaBundleId | null;\n  readonly isGm: boolean;\n  readonly keys: readonly SagaPermissionKey[];\n};"
-    },
-    {
-      "path": "src/infrastructure/project/saga-permission-service.ts",
-      "line": 35,
+      "line": 33,
       "endLine": 42,
-      "text": "export type SagaMemberPermissionStateVm = {\n  readonly memberId: string;\n  readonly userId: string;\n  readonly role: string;\n  readonly status: string;\n  readonly bundleId: SagaBundleId | null;\n  readonly canSetBundle: boolean;\n};"
+      "text": "export type SagaMyPermissionsVm = {\n  readonly projectId: string;\n  readonly bundleId: SagaBundleId | null;\n  readonly isGm: boolean;\n  readonly selfRole: SagaRole | null;\n  readonly isHostOwner: boolean;\n  readonly hostOwnerUserId: string | null;\n  readonly canManageRoles: boolean;\n  readonly keys: readonly SagaPermissionKey[];\n};"
     },
     {
       "path": "src/infrastructure/project/saga-permission-service.ts",
       "line": 44,
       "endLine": 51,
+      "text": "export type SagaMemberPermissionStateVm = {\n  readonly memberId: string;\n  readonly userId: string;\n  readonly role: SagaRole;\n  readonly status: string;\n  readonly bundleId: SagaBundleId | null;\n  readonly canSetBundle: boolean;\n};"
+    },
+    {
+      "path": "src/infrastructure/project/saga-permission-service.ts",
+      "line": 53,
+      "endLine": 60,
       "text": "export type SagaAssetBindingVm = {\n  readonly id: string;\n  readonly assetKind: SagaAssetKind;\n  readonly assetId: string;\n  readonly reveal: SagaRevealStatus;\n  readonly label: string;\n  readonly worldPlaceId?: string | null;\n};"
     },
     {
       "path": "src/infrastructure/project/saga-permission-service.ts",
-      "line": 134,
-      "endLine": 206,
-      "text": "export const sagaPermissionService = {\n  async getMyPermissions(sagaPublicId: string): Promise<SagaMyPermissionsVm> {\n    assertHost();\n    const publicId = sagaPublicId.trim().toUpperCase();\n    const data = await fetchHostMySagaPermissions(publicId);\n    return parseMyPermissions(data);\n  },\n\n  async listMemberPermissionState(\n    sagaPublicId: string,\n  ): Promise<SagaMemberPermissionStateVm[]> {\n    assertHost();\n    const publicId = sagaPublicId.trim().toUpperCase();\n    const data = await listHostSagaMemberPermissionState(publicId);\n    const members =\n      data && typeof data === 'object' && Array.isArray((data as { members?: unknown }).members)\n        ? (data as { members: unknown[] }).members\n        : Array.isArray(data)\n          ? data\n          : [];\n    return parseMemberState(members);\n  },\n\n  async setMemberBundle(input: {\n    projectId: string;\n    memberId: string;\n    bundleId: SagaBundleId;\n  }): Promise<void> {\n    assertHost();\n    await setHostSagaMemberBundle(input.projectId, input.memberId, input.bundleId);\n  },\n\n  async listBindings(\n    sagaPublicId: string,\n    assetKind?: SagaAssetKind | null,\n  ): Promise<SagaAssetBindingVm[]> {\n    assertHost();\n    const publicId = sagaPublicId.trim().toUpperCase();\n    const data = await listHostSagaBindings(publicId, assetKind ?? null);\n    const bindings =\n      data && typeof data === 'object' && Array.isArray((data as { bindings?: unknown }).bindings)\n        ? (data as { bindings: unknown[] }).bindings\n        : Array.isArray(data)\n          ? data\n          : [];\n    return parseBindings(bindings);\n  },\n\n  async setBindingReveal(input: {\n    projectId: string;\n    bindingId: string;\n    reveal: SagaRevealStatus;\n  }): Promise<SagaAssetBindingVm> {\n    assertHost();\n    const data = await setHostSagaBindingReveal(\n      input.projectId,\n      input.bindingId,\n      input.reveal,\n    );\n    const parsed = parseBindings([data]);\n    if (parsed.length === 0) {\n      throw new Error('Sichtbarkeit konnte nicht gelesen werden');\n    }\n    return parsed[0]!;\n  },\n\n  async getLoreTimeline(sagaPublicId: string): Promise<SagaLoreTimelineVm> {\n    assertHost();\n    const publicId = sagaPublicId.trim().toUpperCase();\n    const data = await fetchHostSagaLoreTimeline(publicId);\n    return parseSagaLoreTimeline(data);\n  },\n};"
+      "line": 147,
+      "endLine": 238,
+      "text": "export const sagaPermissionService = {\n  async getMyPermissions(sagaPublicId: string): Promise<SagaMyPermissionsVm> {\n    assertHost();\n    const publicId = sagaPublicId.trim().toUpperCase();\n    const data = await fetchHostMySagaPermissions(publicId);\n    return parseMyPermissions(data);\n  },\n\n  async listMemberPermissionState(\n    sagaPublicId: string,\n  ): Promise<SagaMemberPermissionStateVm[]> {\n    assertHost();\n    const publicId = sagaPublicId.trim().toUpperCase();\n    const data = await listHostSagaMemberPermissionState(publicId);\n    const members =\n      data && typeof data === 'object' && Array.isArray((data as { members?: unknown }).members)\n        ? (data as { members: unknown[] }).members\n        : Array.isArray(data)\n          ? data\n          : [];\n    return parseMemberState(members);\n  },\n\n  async setMemberBundle(input: {\n    projectId: string;\n    memberId: string;\n    bundleId: SagaBundleId;\n  }): Promise<void> {\n    assertHost();\n    await setHostSagaMemberBundle(input.projectId, input.memberId, input.bundleId);\n  },\n\n  async assignMemberRole(input: {\n    projectId: string;\n    userId: string;\n    role: SagaRole;\n    demoteActorToRole?: 'co_gm' | 'player' | 'spectator' | null;\n  }): Promise<{\n    readonly memberId: string;\n    readonly userId: string;\n    readonly role: SagaRole;\n    readonly previousRole: SagaRole;\n  }> {\n    assertHost();\n    return assignHostProjectMemberRole(input.projectId, {\n      userId: input.userId,\n      role: input.role,\n      demoteActorToRole: input.demoteActorToRole ?? null,\n    });\n  },\n\n  async listBindings(\n    sagaPublicId: string,\n    assetKind?: SagaAssetKind | null,\n  ): Promise<SagaAssetBindingVm[]> {\n    assertHost();\n    const publicId = sagaPublicId.trim().toUpperCase();\n    const data = await listHostSagaBindings(publicId, assetKind ?? null);\n    const bindings =\n      data && typeof data === 'object' && Array.isArray((data as { bindings?: unknown }).bindings)\n        ? (data as { bindings: unknown[] }).bindings\n        : Array.isArray(data)\n          ? data\n          : [];\n    return parseBindings(bindings);\n  },\n\n  async setBindingReveal(input: {\n    projectId: string;\n    bindingId: string;\n    reveal: SagaRevealStatus;\n  }): Promise<SagaAssetBindingVm> {\n    assertHost();\n    const data = await setHostSagaBindingReveal(\n      input.projectId,\n      input.bindingId,\n      input.reveal,\n    );\n    const parsed = parseBindings([data]);\n    if (parsed.length === 0) {\n      throw new Error('Sichtbarkeit konnte nicht gelesen werden');\n    }\n    return parsed[0]!;\n  },\n\n  async getLoreTimeline(sagaPublicId: string): Promise<SagaLoreTimelineVm> {\n    assertHost();\n    const publicId = sagaPublicId.trim().toUpperCase();\n    const data = await fetchHostSagaLoreTimeline(publicId);\n    return parseSagaLoreTimeline(data);\n  },\n};"
     }
   ],
   "operationDeclarations": [
@@ -980,218 +1024,218 @@
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 35,
-      "endLine": 39,
+      "line": 36,
+      "endLine": 40,
       "name": "assertHost",
       "text": "function assertHost(): void {\n  if (!isHostLibraryEnabled()) {\n    throw new Error('Host-Anmeldung nicht konfiguriert (VITE_SAGATREE_HOST_AUTH_URL fehlt).');\n  }\n}"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 41,
-      "endLine": 43,
+      "line": 42,
+      "endLine": 44,
       "name": "isProjectStatus",
       "text": "function isProjectStatus(value: unknown): value is ProjectDto['status'] {\n  return value === 'active' || value === 'paused' || value === 'completed' || value === 'archived';\n}"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 110,
-      "endLine": 117,
+      "line": 111,
+      "endLine": 118,
       "name": "callback",
       "text": "(member) => ({\n      id: member.id,\n      userId: member.user_id,\n      characterId: member.character_id,\n      role: member.role,\n      joinedAt: member.joined_at,\n      status: member.status,\n    })"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 119,
-      "endLine": 133,
+      "line": 120,
+      "endLine": 134,
       "name": "callback",
       "text": "(session) => ({\n      id: session.id,\n      publicId: typeof session.public_id === 'string' ? session.public_id : '',\n      projectId: session.project_id,\n      sessionNumber: session.session_number,\n      name: session.name,\n      notes: session.notes,\n      status: session.status,\n      startedAt: session.started_at,\n      endedAt: session.ended_at,\n      durationMinutes: session.duration_minutes ?? null,\n      lookProfileId:\n        typeof session.look_profile_id === 'string' ? session.look_profile_id : null,\n      createdAt: session.created_at,\n    })"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 135,
-      "endLine": 135,
+      "line": 136,
+      "endLine": 136,
       "name": "callback",
       "text": "(session) => session.ended_at"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 138,
-      "endLine": 139,
+      "line": 139,
+      "endLine": 140,
       "name": "callback",
       "text": "(left, right) =>\n            new Date(right.ended_at!).getTime() - new Date(left.ended_at!).getTime()"
-    },
-    {
-      "path": "src/infrastructure/project/project-service.ts",
-      "line": 177,
-      "endLine": 177,
-      "name": "callback",
-      "text": "(s) => s.projectId === projectDto.id"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
       "line": 178,
       "endLine": 178,
       "name": "callback",
-      "text": "(s) => this.mapHostPlaySessionToSessionDto(s)"
+      "text": "(s) => s.projectId === projectDto.id"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
       "line": 179,
       "endLine": 179,
       "name": "callback",
+      "text": "(s) => this.mapHostPlaySessionToSessionDto(s)"
+    },
+    {
+      "path": "src/infrastructure/project/project-service.ts",
+      "line": 180,
+      "endLine": 180,
+      "name": "callback",
       "text": "(a, b) => a.session_number - b.session_number"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 217,
-      "endLine": 225,
+      "line": 221,
+      "endLine": 232,
       "name": "createProject",
-      "text": "async createProject(payload: CreateProjectDto): Promise<ProjectVm> {\n    assertHost();\n    const created = await createHostProject({\n      name: payload.name,\n      description: payload.description ?? null,\n      worldProfileId: payload.world_profile_id ?? payload.world_id ?? null,\n    });\n    return this.mergeHostSessions(created);\n  }"
+      "text": "async createProject(payload: CreateProjectDto): Promise<ProjectVm> {\n    assertHost();\n    const created = await createHostProject({\n      name: payload.name,\n      description: payload.description ?? null,\n      worldProfileId: payload.world_profile_id ?? payload.world_id ?? null,\n      gmAssignment: payload.gm_assignment,\n      gmUserId: payload.gm_user_id,\n      creatorRole: payload.creator_role,\n    });\n    return this.mergeHostSessions(created);\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 230,
-      "endLine": 234,
+      "line": 237,
+      "endLine": 241,
       "name": "getUserProjectSummaries",
       "text": "async getUserProjectSummaries(): Promise<ProjectSummaryVm[]> {\n    assertHost();\n    const rows = await fetchHostLibraryProjects();\n    return rows.map((row) => this.mapHostProjectSummary(row));\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 233,
-      "endLine": 233,
+      "line": 240,
+      "endLine": 240,
       "name": "callback",
       "text": "(row) => this.mapHostProjectSummary(row)"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 236,
-      "endLine": 240,
+      "line": 243,
+      "endLine": 247,
       "name": "getUserProjects",
       "text": "async getUserProjects(): Promise<ProjectVm[]> {\n    assertHost();\n    const rows = await fetchHostLibraryProjects();\n    return Promise.all(rows.map((row) => this.mergeHostSessions(row)));\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 239,
-      "endLine": 239,
+      "line": 246,
+      "endLine": 246,
       "name": "callback",
       "text": "(row) => this.mergeHostSessions(row)"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 246,
-      "endLine": 255,
+      "line": 253,
+      "endLine": 262,
       "name": "ensureNativeStarterProject",
       "text": "async ensureNativeStarterProject(slug = 'dornhain.whisper'): Promise<void> {\n    assertHost();\n    try {\n      const { ensureHostNativeStarterProject } = await import('../host/host-project-http');\n      await ensureHostNativeStarterProject(slug);\n    } catch (err) {\n      const message = err instanceof Error ? err.message : String(err);\n      console.warn('[project-service] ensure_native_starter_project (host):', message);\n    }\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 260,
-      "endLine": 284,
+      "line": 267,
+      "endLine": 291,
       "name": "provisionAuenweltTestSaga",
       "text": "async provisionAuenweltTestSaga(dryRun = false): Promise<{\n    readonly created: boolean;\n    readonly worldId: string;\n    readonly worldPublicId: string;\n    readonly projectId: string;\n    readonly projectPublicId: string;\n    readonly journey: readonly string[];\n    readonly counts: { readonly created: number; readonly reused: number };\n  }> {\n    assertHost();\n    const { provisionHostAuenweltTestSaga } = await import('../host/host-project-http');\n    const result = await provisionHostAuenweltTestSaga(dryRun);\n    return {\n      created: result.created === true,\n      worldId: typeof result.worldId === 'string' ? result.worldId : '',\n      worldPublicId: typeof result.worldPublicId === 'string' ? result.worldPublicId : '',\n      projectId: typeof result.projectId === 'string' ? result.projectId : '',\n      projectPublicId: typeof result.projectPublicId === 'string' ? result.projectPublicId : '',\n      journey: Array.isArray(result.journey) ? result.journey : [],\n      counts: {\n        created: typeof result.counts?.created === 'number' ? result.counts.created : 0,\n        reused: typeof result.counts?.reused === 'number' ? result.counts.reused : 0,\n      },\n    };\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 289,
-      "endLine": 293,
+      "line": 296,
+      "endLine": 300,
       "name": "joinProject",
       "text": "async joinProject(payload: JoinProjectDto): Promise<ProjectVm> {\n    assertHost();\n    const membership = await projectMemberService.joinByCode(payload);\n    return this.getProjectById(membership.project_id);\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 298,
-      "endLine": 304,
+      "line": 305,
+      "endLine": 311,
       "name": "getProjectById",
       "text": "async getProjectById(id: string): Promise<ProjectVm> {\n    assertHost();\n    const rows = await fetchHostLibraryProjects();\n    const row = rows.find((item) => item.id === id);\n    if (!row) throw new Error('Project not found');\n    return this.mergeHostSessions(row);\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 301,
-      "endLine": 301,
+      "line": 308,
+      "endLine": 308,
       "name": "callback",
       "text": "(item) => item.id === id"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 309,
-      "endLine": 336,
+      "line": 316,
+      "endLine": 343,
       "name": "updateProject",
       "text": "async updateProject(id: string, updates: Partial<ProjectDto>): Promise<ProjectVm> {\n    assertHost();\n    const updated = await updateHostProject(id, {\n      name: typeof updates.name === 'string' ? updates.name : undefined,\n      description:\n        updates.description === undefined\n          ? undefined\n          : updates.description === null\n            ? null\n            : String(updates.description),\n      status: typeof updates.status === 'string' ? updates.status : undefined,\n      worldProfileId:\n        updates.world_profile_id !== undefined\n          ? updates.world_profile_id\n          : updates.world_id !== undefined\n            ? updates.world_id\n            : undefined,\n      defaultLookProfileId:\n        updates.default_look_profile_id === undefined\n          ? undefined\n          : updates.default_look_profile_id,\n      allowPlayerCharacterLookOverride:\n        typeof updates.allow_player_character_look_override === 'boolean'\n          ? updates.allow_player_character_look_override\n          : undefined,\n    });\n    return this.mergeHostSessions(updated);\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 338,
-      "endLine": 343,
+      "line": 345,
+      "endLine": 350,
       "name": "updateProjectWorldProfile",
       "text": "async updateProjectWorldProfile(\n    projectId: string,\n    worldProfileId: string | null,\n  ): Promise<ProjectVm> {\n    return this.updateProject(projectId, { world_profile_id: worldProfileId });\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 345,
-      "endLine": 356,
+      "line": 352,
+      "endLine": 363,
       "name": "updateProjectLookSettings",
       "text": "async updateProjectLookSettings(\n    projectId: string,\n    settings: {\n      defaultLookProfileId: string | null;\n      allowPlayerCharacterLookOverride: boolean;\n    },\n  ): Promise<ProjectVm> {\n    return this.updateProject(projectId, {\n      default_look_profile_id: settings.defaultLookProfileId,\n      allow_player_character_look_override: settings.allowPlayerCharacterLookOverride,\n    });\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 358,
-      "endLine": 387,
+      "line": 365,
+      "endLine": 394,
       "name": "updateSessionLookSettings",
       "text": "async updateSessionLookSettings(\n    sessionId: string,\n    settings: { lookProfileId: string | null },\n  ): Promise<SessionVm> {\n    assertHost();\n    const updated = await updateHostSessionLook(sessionId, settings.lookProfileId);\n    return {\n      id: updated.id,\n      publicId: typeof updated.publicId === 'string' ? updated.publicId : '',\n      projectId: updated.projectId,\n      sessionNumber:\n        typeof updated.sessionNumber === 'number' ? updated.sessionNumber : 0,\n      name: updated.name ?? null,\n      notes: null,\n      status:\n        updated.status === 'scheduled' ||\n        updated.status === 'waiting' ||\n        updated.status === 'active' ||\n        updated.status === 'paused' ||\n        updated.status === 'completed' ||\n        updated.status === 'cancelled'\n          ? updated.status\n          : 'scheduled',\n      startedAt: null,\n      endedAt: null,\n      durationMinutes: null,\n      lookProfileId: updated.lookProfileId,\n      createdAt: new Date().toISOString(),\n    };\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 389,
-      "endLine": 392,
+      "line": 396,
+      "endLine": 399,
       "name": "deleteProject",
       "text": "async deleteProject(id: string): Promise<void> {\n    assertHost();\n    await deleteHostProject(id);\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 394,
-      "endLine": 398,
+      "line": 401,
+      "endLine": 405,
       "name": "leaveProject",
       "text": "async leaveProject(projectId: string): Promise<void> {\n    assertHost();\n    const userId = await getAuthenticatedUserId();\n    await projectMemberService.leave(projectId, userId);\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 400,
-      "endLine": 407,
+      "line": 407,
+      "endLine": 414,
       "name": "getProjectByPublicId",
       "text": "async getProjectByPublicId(publicId: string): Promise<ProjectVm> {\n    assertHost();\n    const wanted = publicId.trim().toUpperCase();\n    const rows = await fetchHostLibraryProjects();\n    const row = rows.find((p) => (p.publicId ?? '').trim().toUpperCase() === wanted);\n    if (!row) throw new Error('Project not found');\n    return this.mergeHostSessions(row);\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 404,
-      "endLine": 404,
+      "line": 411,
+      "endLine": 411,
       "name": "callback",
       "text": "(p) => (p.publicId ?? '').trim().toUpperCase() === wanted"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 409,
-      "endLine": 444,
+      "line": 416,
+      "endLine": 451,
       "name": "getSessionByPublicIds",
       "text": "async getSessionByPublicIds(\n    sagaPublicId: string,\n    sessionPublicId: string,\n  ): Promise<{ project: ProjectVm; session: SessionVm }> {\n    assertHost();\n    const project = await this.getProjectByPublicId(sagaPublicId);\n    const wanted = sessionPublicId.trim().toUpperCase();\n    let session = project.sessions.find((row) => row.publicId === wanted);\n    if (!session) {\n      const rows = await fetchHostSessions();\n      const match = rows.find(\n        (r) =>\n          r.projectId === project.id && (r.publicId ?? '').trim().toUpperCase() === wanted,\n      );\n      if (!match) {\n        throw new Error('Session not found in saga');\n      }\n      const dto = this.mapHostPlaySessionToSessionDto(match);\n      session = {\n        id: dto.id,\n        publicId: typeof dto.public_id === 'string' ? dto.public_id : '',\n        projectId: dto.project_id,\n        sessionNumber: dto.session_number,\n        name: dto.name,\n        notes: dto.notes,\n        status: dto.status,\n        startedAt: dto.started_at,\n        endedAt: dto.ended_at,\n        durationMinutes: dto.duration_minutes ?? null,\n        lookProfileId:\n          typeof dto.look_profile_id === 'string' ? dto.look_profile_id : null,\n        createdAt: dto.created_at,\n      };\n    }\n    return { project, session };\n  }"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 416,
-      "endLine": 416,
+      "line": 423,
+      "endLine": 423,
       "name": "callback",
       "text": "(row) => row.publicId === wanted"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 420,
-      "endLine": 421,
+      "line": 427,
+      "endLine": 428,
       "name": "callback",
       "text": "(r) =>\n          r.projectId === project.id && (r.publicId ?? '').trim().toUpperCase() === wanted"
     },
     {
       "path": "src/infrastructure/project/project-service.ts",
-      "line": 446,
-      "endLine": 479,
+      "line": 453,
+      "endLine": 486,
       "name": "createProjectSession",
       "text": "async createProjectSession(payload: {\n    projectId: string;\n    name?: string;\n    notes?: string;\n  }): Promise<SessionVm> {\n    assertHost();\n    const row = await createHostProjectSession(\n      payload.projectId,\n      payload.name ?? null,\n      payload.notes ?? null,\n    );\n    const status =\n      row.status === 'scheduled' ||\n      row.status === 'waiting' ||\n      row.status === 'active' ||\n      row.status === 'paused' ||\n      row.status === 'completed'\n        ? row.status\n        : 'scheduled';\n    return {\n      id: row.id,\n      publicId: typeof row.publicId === 'string' ? row.publicId : '',\n      projectId: row.projectId,\n      sessionNumber: typeof row.sessionNumber === 'number' ? row.sessionNumber : 0,\n      name: row.name ?? null,\n      notes: null,\n      status,\n      startedAt: null,\n      endedAt: null,\n      durationMinutes: null,\n      lookProfileId: null,\n      createdAt: new Date().toISOString(),\n    };\n  }"
     },
@@ -1204,85 +1248,92 @@
     },
     {
       "path": "src/infrastructure/project/saga-permission-service.ts",
-      "line": 53,
-      "endLine": 55,
+      "line": 62,
+      "endLine": 64,
       "name": "asString",
       "text": "function asString(value: unknown, fallback = ''): string {\n  return typeof value === 'string' ? value : fallback;\n}"
     },
     {
       "path": "src/infrastructure/project/saga-permission-service.ts",
-      "line": 57,
-      "endLine": 64,
+      "line": 66,
+      "endLine": 73,
       "name": "parseKeys",
       "text": "function parseKeys(raw: unknown): SagaPermissionKey[] {\n  if (!Array.isArray(raw)) return [];\n  const out: SagaPermissionKey[] = [];\n  for (const item of raw) {\n    if (isSagaPermissionKey(item) && !out.includes(item)) out.push(item);\n  }\n  return out;\n}"
     },
     {
       "path": "src/infrastructure/project/saga-permission-service.ts",
-      "line": 66,
-      "endLine": 80,
+      "line": 75,
+      "endLine": 93,
       "name": "parseMyPermissions",
-      "text": "function parseMyPermissions(raw: unknown): SagaMyPermissionsVm {\n  if (!raw || typeof raw !== 'object') {\n    throw new Error('Berechtigungen konnten nicht geladen werden');\n  }\n  const row = raw as Record<string, unknown>;\n  const projectId = asString(row.projectId);\n  if (!projectId) throw new Error('Berechtigungen ohne projectId');\n  const bundleRaw = row.bundleId;\n  return {\n    projectId,\n    bundleId: isSagaBundleId(bundleRaw) ? bundleRaw : null,\n    isGm: row.isGm === true,\n    keys: parseKeys(row.keys),\n  };\n}"
+      "text": "function parseMyPermissions(raw: unknown): SagaMyPermissionsVm {\n  if (!raw || typeof raw !== 'object') {\n    throw new Error('Berechtigungen konnten nicht geladen werden');\n  }\n  const row = raw as Record<string, unknown>;\n  const projectId = asString(row.projectId);\n  if (!projectId) throw new Error('Berechtigungen ohne projectId');\n  const bundleRaw = row.bundleId;\n  return {\n    projectId,\n    bundleId: isSagaBundleId(bundleRaw) ? bundleRaw : null,\n    isGm: row.isGm === true,\n    selfRole: normalizeSagaRole(row.selfRole),\n    isHostOwner: row.isHostOwner === true,\n    hostOwnerUserId: typeof row.hostOwnerUserId === 'string' ? row.hostOwnerUserId : null,\n    canManageRoles: row.canManageRoles === true,\n    keys: parseKeys(row.keys),\n  };\n}"
     },
     {
       "path": "src/infrastructure/project/saga-permission-service.ts",
-      "line": 82,
-      "endLine": 102,
+      "line": 95,
+      "endLine": 115,
       "name": "parseMemberState",
-      "text": "function parseMemberState(raw: unknown): SagaMemberPermissionStateVm[] {\n  if (!Array.isArray(raw)) return [];\n  const out: SagaMemberPermissionStateVm[] = [];\n  for (const item of raw) {\n    if (!item || typeof item !== 'object') continue;\n    const row = item as Record<string, unknown>;\n    const memberId = asString(row.memberId);\n    const userId = asString(row.userId);\n    if (!memberId || !userId) continue;\n    const bundleRaw = row.bundleId;\n    out.push({\n      memberId,\n      userId,\n      role: asString(row.role),\n      status: asString(row.status, 'active'),\n      bundleId: isSagaBundleId(bundleRaw) ? bundleRaw : null,\n      canSetBundle: row.canSetBundle === true,\n    });\n  }\n  return out;\n}"
+      "text": "function parseMemberState(raw: unknown): SagaMemberPermissionStateVm[] {\n  if (!Array.isArray(raw)) return [];\n  const out: SagaMemberPermissionStateVm[] = [];\n  for (const item of raw) {\n    if (!item || typeof item !== 'object') continue;\n    const row = item as Record<string, unknown>;\n    const memberId = asString(row.memberId);\n    const userId = asString(row.userId);\n    if (!memberId || !userId) continue;\n    const bundleRaw = row.bundleId;\n    out.push({\n      memberId,\n      userId,\n      role: normalizeSagaRole(row.role) ?? 'spectator',\n      status: asString(row.status, 'active'),\n      bundleId: isSagaBundleId(bundleRaw) ? bundleRaw : null,\n      canSetBundle: row.canSetBundle === true,\n    });\n  }\n  return out;\n}"
     },
     {
       "path": "src/infrastructure/project/saga-permission-service.ts",
-      "line": 104,
-      "endLine": 126,
+      "line": 117,
+      "endLine": 139,
       "name": "parseBindings",
       "text": "function parseBindings(raw: unknown): SagaAssetBindingVm[] {\n  if (!Array.isArray(raw)) return [];\n  const out: SagaAssetBindingVm[] = [];\n  for (const item of raw) {\n    if (!item || typeof item !== 'object') continue;\n    const row = item as Record<string, unknown>;\n    const id = asString(row.id);\n    const assetKind = asString(row.assetKind) as SagaAssetKind;\n    const assetId = asString(row.assetId);\n    const reveal = parseSagaRevealStatus(row.reveal);\n    if (!id || !assetId || !reveal) continue;\n    const worldPlaceRaw = row.worldPlaceId;\n    out.push({\n      id,\n      assetKind,\n      assetId,\n      reveal,\n      label: asString(row.label),\n      worldPlaceId: typeof worldPlaceRaw === 'string' && worldPlaceRaw ? worldPlaceRaw : null,\n    });\n  }\n  return out;\n}"
     },
     {
       "path": "src/infrastructure/project/saga-permission-service.ts",
-      "line": 128,
-      "endLine": 132,
+      "line": 141,
+      "endLine": 145,
       "name": "assertHost",
       "text": "function assertHost(): void {\n  if (!isHostLibraryEnabled()) {\n    throw new Error('Host-Anmeldung nicht konfiguriert (VITE_SAGATREE_HOST_AUTH_URL fehlt).');\n  }\n}"
     },
     {
       "path": "src/infrastructure/project/saga-permission-service.ts",
-      "line": 135,
-      "endLine": 140,
+      "line": 148,
+      "endLine": 153,
       "name": "getMyPermissions",
       "text": "async getMyPermissions(sagaPublicId: string): Promise<SagaMyPermissionsVm> {\n    assertHost();\n    const publicId = sagaPublicId.trim().toUpperCase();\n    const data = await fetchHostMySagaPermissions(publicId);\n    return parseMyPermissions(data);\n  }"
     },
     {
       "path": "src/infrastructure/project/saga-permission-service.ts",
-      "line": 142,
-      "endLine": 155,
+      "line": 155,
+      "endLine": 168,
       "name": "listMemberPermissionState",
       "text": "async listMemberPermissionState(\n    sagaPublicId: string,\n  ): Promise<SagaMemberPermissionStateVm[]> {\n    assertHost();\n    const publicId = sagaPublicId.trim().toUpperCase();\n    const data = await listHostSagaMemberPermissionState(publicId);\n    const members =\n      data && typeof data === 'object' && Array.isArray((data as { members?: unknown }).members)\n        ? (data as { members: unknown[] }).members\n        : Array.isArray(data)\n          ? data\n          : [];\n    return parseMemberState(members);\n  }"
     },
     {
       "path": "src/infrastructure/project/saga-permission-service.ts",
-      "line": 157,
-      "endLine": 164,
+      "line": 170,
+      "endLine": 177,
       "name": "setMemberBundle",
       "text": "async setMemberBundle(input: {\n    projectId: string;\n    memberId: string;\n    bundleId: SagaBundleId;\n  }): Promise<void> {\n    assertHost();\n    await setHostSagaMemberBundle(input.projectId, input.memberId, input.bundleId);\n  }"
     },
     {
       "path": "src/infrastructure/project/saga-permission-service.ts",
-      "line": 166,
-      "endLine": 180,
+      "line": 179,
+      "endLine": 196,
+      "name": "assignMemberRole",
+      "text": "async assignMemberRole(input: {\n    projectId: string;\n    userId: string;\n    role: SagaRole;\n    demoteActorToRole?: 'co_gm' | 'player' | 'spectator' | null;\n  }): Promise<{\n    readonly memberId: string;\n    readonly userId: string;\n    readonly role: SagaRole;\n    readonly previousRole: SagaRole;\n  }> {\n    assertHost();\n    return assignHostProjectMemberRole(input.projectId, {\n      userId: input.userId,\n      role: input.role,\n      demoteActorToRole: input.demoteActorToRole ?? null,\n    });\n  }"
+    },
+    {
+      "path": "src/infrastructure/project/saga-permission-service.ts",
+      "line": 198,
+      "endLine": 212,
       "name": "listBindings",
       "text": "async listBindings(\n    sagaPublicId: string,\n    assetKind?: SagaAssetKind | null,\n  ): Promise<SagaAssetBindingVm[]> {\n    assertHost();\n    const publicId = sagaPublicId.trim().toUpperCase();\n    const data = await listHostSagaBindings(publicId, assetKind ?? null);\n    const bindings =\n      data && typeof data === 'object' && Array.isArray((data as { bindings?: unknown }).bindings)\n        ? (data as { bindings: unknown[] }).bindings\n        : Array.isArray(data)\n          ? data\n          : [];\n    return parseBindings(bindings);\n  }"
     },
     {
       "path": "src/infrastructure/project/saga-permission-service.ts",
-      "line": 182,
-      "endLine": 198,
+      "line": 214,
+      "endLine": 230,
       "name": "setBindingReveal",
       "text": "async setBindingReveal(input: {\n    projectId: string;\n    bindingId: string;\n    reveal: SagaRevealStatus;\n  }): Promise<SagaAssetBindingVm> {\n    assertHost();\n    const data = await setHostSagaBindingReveal(\n      input.projectId,\n      input.bindingId,\n      input.reveal,\n    );\n    const parsed = parseBindings([data]);\n    if (parsed.length === 0) {\n      throw new Error('Sichtbarkeit konnte nicht gelesen werden');\n    }\n    return parsed[0]!;\n  }"
     },
     {
       "path": "src/infrastructure/project/saga-permission-service.ts",
-      "line": 200,
-      "endLine": 205,
+      "line": 232,
+      "endLine": 237,
       "name": "getLoreTimeline",
       "text": "async getLoreTimeline(sagaPublicId: string): Promise<SagaLoreTimelineVm> {\n    assertHost();\n    const publicId = sagaPublicId.trim().toUpperCase();\n    const data = await fetchHostSagaLoreTimeline(publicId);\n    return parseSagaLoreTimeline(data);\n  }"
     }

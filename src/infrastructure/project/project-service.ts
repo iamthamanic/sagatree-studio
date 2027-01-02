@@ -30,6 +30,7 @@ import type {
   SessionDto,
   SessionVm,
 } from '../../domains/project/contracts/project.types';
+import { normalizeSagaRole } from '../../domains/saga/roles';
 import { normalizePlaySessionStatus } from '../../domains/session/contracts/session-lifecycle';
 
 function assertHost(): void {
@@ -205,6 +206,9 @@ class ProjectService {
       sagaSlug: row.sagaSlug ?? null,
       sagaOrigin: origin,
       gmUserId: row.gmUserId,
+      selfRole: normalizeSagaRole(row.selfRole) ?? undefined,
+      isHost: row.isHost === true,
+      hostOwnerUserId: typeof row.hostOwnerUserId === 'string' ? row.hostOwnerUserId : null,
       status,
       memberCount: typeof row.memberCount === 'number' ? row.memberCount : 1,
       sessionCount: typeof row.sessionCount === 'number' ? row.sessionCount : 0,
@@ -220,6 +224,9 @@ class ProjectService {
       name: payload.name,
       description: payload.description ?? null,
       worldProfileId: payload.world_profile_id ?? payload.world_id ?? null,
+      gmAssignment: payload.gm_assignment,
+      gmUserId: payload.gm_user_id,
+      creatorRole: payload.creator_role,
     });
     return this.mergeHostSessions(created);
   }

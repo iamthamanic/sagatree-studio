@@ -24,7 +24,8 @@ export function duplicateSagaPlaythroughUseCase(deps: {
 
     const src = project.getProject(projectId);
     if (!src.ok) return { ok: false as const, error: 'P0002' };
-    if (src.value.gmUserId !== actor.actorId) {
+    const actorIds = [actor.actorId, ...(actor.linkedSoloActorIds ?? [])];
+    if (!project.isProjectGm(projectId, actorIds)) {
       return { ok: false as const, error: '42501' };
     }
     if (!src.value.sagaId || !src.value.sagaVersionId) {
