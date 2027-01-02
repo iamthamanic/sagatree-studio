@@ -30694,7 +30694,7 @@
           },
           {
             "path": "src/infrastructure/host/host-session-http.ts",
-            "sha256": "d797da10d73fc7390b1eac5dd966f4f1d93bf1e21d84e3de376a13d023c922c7"
+            "sha256": "b1a82343998a49454cef91bbd20232c5b76cd14e511795c95822fa930e348980"
           },
           {
             "path": "src/infrastructure/inventory/inventory-persistence.ts",
@@ -31046,7 +31046,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-character.json",
-      "sourceContractSha256": "958203527e1657c2616311b384fb46b509404300970f2c84050d899081e0f023",
+      "sourceContractSha256": "d316119c3d56fd69cd848e3643ccde13e44feae52ff2b278b8a489cf67ef3466",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -36331,7 +36331,7 @@
           },
           {
             "path": "src/infrastructure/host/host-session-http.ts",
-            "sha256": "d797da10d73fc7390b1eac5dd966f4f1d93bf1e21d84e3de376a13d023c922c7"
+            "sha256": "b1a82343998a49454cef91bbd20232c5b76cd14e511795c95822fa930e348980"
           },
           {
             "path": "src/infrastructure/inventory/host-inventory-adapter.ts",
@@ -36447,7 +36447,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-inventory.json",
-      "sourceContractSha256": "976eca67d88983324f122a14b091f6d384516e465f7b15588a5e95de685b2453",
+      "sourceContractSha256": "9d567f1a9099bec8168bb38264dffb59981cf96c433f5ce72084006f3115ac92",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -38407,7 +38407,7 @@
           },
           {
             "path": "src/infrastructure/host/host-session-http.ts",
-            "sha256": "d797da10d73fc7390b1eac5dd966f4f1d93bf1e21d84e3de376a13d023c922c7"
+            "sha256": "b1a82343998a49454cef91bbd20232c5b76cd14e511795c95822fa930e348980"
           },
           {
             "path": "src/infrastructure/npc-creature/host-npc-creature-adapter.ts",
@@ -38455,7 +38455,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-npc-creature.json",
-      "sourceContractSha256": "16776853556c23623be6c2d15078f97f05283f323047c1790cf5dd7d6cc71863",
+      "sourceContractSha256": "82e29a16f115717dae303db79c7582d0b3f94edaca1caed1f15d9086fbb088a8",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -38886,7 +38886,7 @@
           },
           {
             "path": "src/infrastructure/host/host-session-http.ts",
-            "sha256": "d797da10d73fc7390b1eac5dd966f4f1d93bf1e21d84e3de376a13d023c922c7"
+            "sha256": "b1a82343998a49454cef91bbd20232c5b76cd14e511795c95822fa930e348980"
           },
           {
             "path": "src/infrastructure/project/host-project-adapter.ts",
@@ -38934,7 +38934,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-project.json",
-      "sourceContractSha256": "9875e0a3c5781eeff4f781ffe5c2c9f58f7cec4f66a4a646565b933c8e0cbcb0",
+      "sourceContractSha256": "3a92b7b1e1ed273b323a3f6efac5690d65147d7f135bb4a557826d4b7e60596e",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -39442,7 +39442,7 @@
           },
           {
             "path": "src/infrastructure/host/host-session-http.ts",
-            "sha256": "d797da10d73fc7390b1eac5dd966f4f1d93bf1e21d84e3de376a13d023c922c7"
+            "sha256": "b1a82343998a49454cef91bbd20232c5b76cd14e511795c95822fa930e348980"
           },
           {
             "path": "src/infrastructure/saga/host-saga-adapter.ts",
@@ -39470,7 +39470,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-saga.json",
-      "sourceContractSha256": "fd856b4067656a359dada7295713894d6ad9698a754887a6da9499afdb89978f",
+      "sourceContractSha256": "680223ccdf4a5117e87523c3e41d2e1680c61a9449768e3be61e1136c667c299",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -39648,7 +39648,7 @@
           },
           {
             "path": "src/domains/session/contracts/session.types.ts",
-            "sha256": "3553741d12b449b437e9f310206eefa32b842bcf6cb0972416bad650065e5faa"
+            "sha256": "dc3382494dbec8c83f8457f2e1b1c9a1c960891833de41494d882e21e26e30d2"
           },
           {
             "path": "src/domains/session/contracts/turn-timer.ts",
@@ -39680,7 +39680,7 @@
           },
           {
             "path": "src/infrastructure/host/host-session-http.ts",
-            "sha256": "d797da10d73fc7390b1eac5dd966f4f1d93bf1e21d84e3de376a13d023c922c7"
+            "sha256": "b1a82343998a49454cef91bbd20232c5b76cd14e511795c95822fa930e348980"
           },
           {
             "path": "src/infrastructure/session/host-session-adapter.ts",
@@ -39752,7 +39752,7 @@
           },
           {
             "path": "src/infrastructure/session/session-service.ts",
-            "sha256": "7ac55be688ae9d2d556c435130e51c6a29981bc7c670ba3b0c9184484acf772b"
+            "sha256": "aa8b8849ec14bc63c3d75ff4b648bf07e44dc8d41b3fc4fc48e32b214e5a24f0"
           },
           {
             "path": "src/lib/authenticatedUser.ts",
@@ -39776,7 +39776,7 @@
         "testStatus": "required-not-executed"
       },
       "sourceContract": ".qa/intake/edge-infra-contracts/source-contracts/infra-session.json",
-      "sourceContractSha256": "be19f6ce25ac1c09c3cb584b390d22b9784b7ace3ced6685b420847d79a8b53e",
+      "sourceContractSha256": "586aab401893afd0b8e4bf03c576aef7d1cf0fb2e816fe784b77090e2824b8a0",
       "rpcUsed": [],
       "tablesTouched": [],
       "storageBuckets": [],
@@ -40725,67 +40725,67 @@
         {
           "path": "src/infrastructure/session/session-service.ts",
           "line": 45,
-          "endLine": 72,
+          "endLine": 73,
           "name": "mapHostPlaySessionToVm"
         },
         {
           "path": "src/infrastructure/session/session-service.ts",
-          "line": 75,
-          "endLine": 83,
+          "line": 76,
+          "endLine": 84,
           "name": "createSession"
         },
         {
           "path": "src/infrastructure/session/session-service.ts",
-          "line": 85,
-          "endLine": 97,
+          "line": 86,
+          "endLine": 98,
           "name": "joinSession"
         },
         {
           "path": "src/infrastructure/session/session-service.ts",
-          "line": 99,
-          "endLine": 103,
+          "line": 100,
+          "endLine": 104,
           "name": "getSessionById"
         },
         {
           "path": "src/infrastructure/session/session-service.ts",
-          "line": 105,
-          "endLine": 109,
+          "line": 106,
+          "endLine": 110,
           "name": "getUserSessions"
         },
         {
           "path": "src/infrastructure/session/session-service.ts",
-          "line": 111,
-          "endLine": 117,
+          "line": 112,
+          "endLine": 118,
           "name": "updateSessionStatus"
         },
         {
           "path": "src/infrastructure/session/session-service.ts",
-          "line": 119,
-          "endLine": 122,
+          "line": 120,
+          "endLine": 123,
           "name": "leaveSession"
         },
         {
           "path": "src/infrastructure/session/session-service.ts",
-          "line": 124,
-          "endLine": 143,
+          "line": 125,
+          "endLine": 144,
           "name": "deleteSession"
         },
         {
           "path": "src/infrastructure/session/session-service.ts",
-          "line": 145,
-          "endLine": 153,
+          "line": 146,
+          "endLine": 154,
           "name": "createSessionInvite"
         },
         {
           "path": "src/infrastructure/session/session-service.ts",
-          "line": 155,
-          "endLine": 179,
+          "line": 156,
+          "endLine": 180,
           "name": "resolveSessionInvite"
         },
         {
           "path": "src/infrastructure/session/session-service.ts",
-          "line": 181,
-          "endLine": 188,
+          "line": 182,
+          "endLine": 189,
           "name": "revokeSessionInvite"
         }
       ],

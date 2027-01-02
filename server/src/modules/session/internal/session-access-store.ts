@@ -499,7 +499,7 @@ export class SessionAccessStore {
         };
         return {
           ok: true,
-          value: { ...row, selfRole: this.#project.getMemberRole(current.projectId, actorIds), isProjectGm: isGmActor },
+          value: { ...row, selfRole: this.#project.getMemberRole(current.projectId, actorIds), isProjectGm: isGmActor, hasRuntimeMembership: true },
         };
       });
       if (result.ok && pendingCommit) {

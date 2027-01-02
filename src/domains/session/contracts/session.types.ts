@@ -57,6 +57,7 @@ export interface SessionVm {
   gmUserId: string;
   selfRole?: SagaRole | null;
   isProjectGm?: boolean;
+  hasRuntimeMembership?: boolean;
   status: PlaySessionStatus;
   createdAt: Date;
   updatedAt: Date;

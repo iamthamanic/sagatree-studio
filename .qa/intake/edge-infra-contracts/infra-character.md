@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `958203527e1657c2616311b384fb46b509404300970f2c84050d899081e0f023`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `d316119c3d56fd69cd848e3643ccde13e44feae52ff2b278b8a489cf67ef3466`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -18858,7 +18858,7 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/host/host-library-npcs-http.ts` | `f572ebf558947a638d958108113287b87bdc0a3beb8b0864b16fe8a5f64fffb4` |
 | `src/infrastructure/host/host-library-presets-avatars-http.ts` | `cce953554c01e253b066d7eeb8ace9e8017f24b8d61ac6ec02b0f8e7623d775f` |
 | `src/infrastructure/host/host-project-http.ts` | `7c82794e233e9cc3fef618b44d85ae98908bb514366bf21e0f3597c7cc0ffb0a` |
-| `src/infrastructure/host/host-session-http.ts` | `d797da10d73fc7390b1eac5dd966f4f1d93bf1e21d84e3de376a13d023c922c7` |
+| `src/infrastructure/host/host-session-http.ts` | `b1a82343998a49454cef91bbd20232c5b76cd14e511795c95822fa930e348980` |
 | `src/infrastructure/inventory/inventory-persistence.ts` | `5f2a560d1538ab72f24fb4a6742709444b8a0a13a26cc0a301b735569cc958b8` |
 | `src/infrastructure/inventory/item-catalog-service.ts` | `736b6c08aba7a76c02cf2528f108d3faa718c0a962e6c21e5377c072db010f32` |
 | `src/infrastructure/inventory/item-catalog.persistence.ts` | `a68903ba909af8030e81d28555a65798800c9a32a790a4281e96f52b1550c566` |

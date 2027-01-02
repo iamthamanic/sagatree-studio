@@ -66,7 +66,10 @@ function fetchMembershipDeduped(
     let role: SessionRole | null = null;
     if (isGm) {
       role = 'gamemaster';
-    } else if (sagaRole === 'spectator') {
+    } else if (
+      sagaRole === 'spectator' &&
+      (detail.hasRuntimeMembership === undefined || detail.hasRuntimeMembership === true)
+    ) {
       role = 'viewer';
     } else if (selfPlayer || sagaRole === 'player') {
       role = 'player';

@@ -44,6 +44,9 @@ const recapMod = await import(
 const lobbyMod = await import(
   pathToFileURL(join(root, 'src/domains/session/contracts/session-lobby.ts')).href
 );
+const dupMod = await import(
+  pathToFileURL(join(root, 'server/src/application/saga-provision/duplicate_saga_playthrough/index.ts')).href
+);
 
 // --- 1. Canonical SagaRole & legacy normalizer ---
 assert(
@@ -194,7 +197,7 @@ try {
           db,
           projectId,
           c.userId,
-          rolesMod.isSagaGmRole(c.role),
+          c.role === null ? 'revoke' : rolesMod.isSagaGmRole(c.role),
         );
       }
     },
@@ -423,6 +426,15 @@ try {
     .prepare('SELECT 1 AS ok FROM session_members WHERE session_id = ? AND actor_user_id = ?')
     .get(sessAId, 'prod-watcher');
   assert(!afterLeaveSm, 'spectator leave removes session_members reader row');
+  // Codex round-6 regression: unjoined saga spectator gets hasRuntimeMembership=false
+  const unjoinedSpecSess = session.lifecycle.getPlaySession(
+    { kind: 'solo-local', actorId: 'prod-watcher' },
+    sessAId,
+  );
+  assert(
+    unjoinedSpecSess.ok && unjoinedSpecSess.value.hasRuntimeMembership === false,
+    'unjoined saga spectator gets hasRuntimeMembership=false on session detail',
+  );
 
   // Codex round-3 regression: promoting member without session_members row creates writer row on existing sessions
   const promoteWriter = project.assignMemberRole({
@@ -794,6 +806,54 @@ try {
     `demoted former gm (stale gm_user_id) must get 403 on recap: ${JSON.stringify(recapByStaleGm)}`,
   );
   db.prepare(`UPDATE play_sessions SET status = 'waiting' WHERE session_id = ?`).run(sessAId);
+
+  // Codex round-6 regression: duplicate_saga_playthrough allows active co_gm and denies demoted former gm
+  const dupUseCase = dupMod.duplicateSagaPlaythroughUseCase({
+    saga: {
+      lookupPublishedVersionForProvision: () => ({
+        ok: true,
+        value: { adventureRuntime: { step: 'intro' } },
+      }),
+    },
+    project,
+    world: {
+      createOwnedWorld: (actor, title) => {
+        const id = `w-dup-${actor.actorId}-${Math.random().toString(36).slice(2, 6)}`;
+        db.prepare(`INSERT INTO worlds (id, owner_user_id, title, created_at) VALUES (?, ?, ?, '2026-10-01T00:00:00.000Z')`).run(id, actor.actorId, title);
+        return { ok: true, value: { id } };
+      },
+    },
+  });
+  const dupNative = saga.seedNativeForTests({
+    slug: 'grp01.dup.test',
+    title: 'Dup Test Saga',
+    synopsis: 'Test',
+    payload: {
+      title: 'Dup Test Saga',
+      blurb: '',
+      synopsis: 'Test',
+      knowledgeFacts: [],
+      locations: [],
+      pregens: [],
+      packageId: null,
+      initialAdventure: { step: 'intro' },
+    },
+  });
+  db.prepare(`UPDATE project_members SET role = 'co_gm' WHERE project_id = ? AND user_id = ?`).run(projA, CO_GM_A.actorId);
+  db.prepare(`UPDATE projects SET saga_id = ?, saga_version_id = ? WHERE id = ?`).run(dupNative.sagaId, dupNative.versionId, projA);
+  const dupDeny = dupUseCase(GM_A, projA, 'fresh');
+  assert(!dupDeny.ok && dupDeny.error === '42501', `demoted former gm denied duplicate: ${JSON.stringify(dupDeny)}`);
+  const dupAllow = dupUseCase(CO_GM_A, projA, 'fresh');
+  assert(dupAllow.ok, `active co_gm allowed duplicate: ${JSON.stringify(dupAllow)}`);
+
+  // Codex round-6 regression (P1): departing co_gm has session_members revoked atomically
+  db.prepare(`INSERT OR REPLACE INTO session_members (session_id, actor_user_id, can_write) VALUES (?, ?, 1)`).run(sessAId, CO_GM_A.actorId);
+  const departCogm = project.leaveMembership({ actorId: CO_GM_A.actorId, projectId: projA });
+  assert(departCogm.ok, `depart co_gm ok: ${departCogm.ok ? '' : departCogm.error}`);
+  const departedSm = db
+    .prepare('SELECT 1 AS ok FROM session_members WHERE session_id = ? AND actor_user_id = ?')
+    .get(sessAId, CO_GM_A.actorId);
+  assert(!departedSm, 'departing co_gm loses session_members row immediately');
 
   db.close();
   console.log('PASS: grp-01 saga roles & Host ≠ GM matrix');

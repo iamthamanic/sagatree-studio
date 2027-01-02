@@ -107,7 +107,7 @@ Die finalen Datenbank-Constraints der beteiligten Relationen sind pro RPC in inv
 
 ### src/infrastructure/session/session-service.ts:1
 
-AST-Auflösung: `host-transport-cut-20`; SHA-256 `7ac55be688ae9d2d556c435130e51c6a29981bc7c670ba3b0c9184484acf772b`.
+AST-Auflösung: `host-transport-cut-20`; SHA-256 `aa8b8849ec14bc63c3d75ff4b648bf07e44dc8d41b3fc4fc48e32b214e5a24f0`.
 
 Der vollständige aufrufende Funktionskörper enthält Parameterumformung, RPC-Aufruf, Response-Prüfung, Fehlerumwandlung und gegebenenfalls Fallback:
 
@@ -169,6 +169,7 @@ function mapHostPlaySessionToVm(row: HostPlaySessionDto): SessionVm {
     gmUserId: row.gmUserId ?? '',
     ...(row.selfRole !== undefined ? { selfRole: normalizeSagaRole(row.selfRole) } : {}),
     ...(typeof row.isProjectGm === 'boolean' ? { isProjectGm: row.isProjectGm } : {}),
+    ...(typeof row.hasRuntimeMembership === 'boolean' ? { hasRuntimeMembership: row.hasRuntimeMembership } : {}),
     status: normalizePlaySessionStatus(row.status),
     createdAt,
     updatedAt: createdAt,
@@ -230,12 +231,7 @@ class SessionService {
     return mapHostPlaySessionToVm(row);
   }
 
-  async leaveSession(sessionId: string): Promise<void> {
-    assertHost();
-    await leaveHostPlaySession(sessionId);
-  }
-
-  as
+  async leave
 ```
 
 ## Konkrete Abnahmekriterien
@@ -292,4 +288,4 @@ Die folgenden Hashes binden SQL-Kette, transitive Tabellen-/Trigger-/Policyquell
 | [archive/supabase-legacy/supabase/migrations/063_saga_definitions.sql](../../../archive/supabase-legacy/supabase/migrations/063_saga_definitions.sql) | `09e02b7347ee1f64bcac0e1ff18b2293fc169269e01264e9cdbf8c412fa53c89` |
 | [archive/supabase-legacy/supabase/migrations/092_fix_projects_rls_recursion.sql](../../../archive/supabase-legacy/supabase/migrations/092_fix_projects_rls_recursion.sql) | `8e98ae8e52beb6ab57359338e7b30bdc2db322b7cdb44bdbf4059a41ab26e1bd` |
 | [archive/supabase-legacy/supabase/migrations/109_baseline_security_trust_boundaries.sql](../../../archive/supabase-legacy/supabase/migrations/109_baseline_security_trust_boundaries.sql) | `4d4fe56b87341147a6324fd8b5a37de9b149dbc391f81c8046c9b8fa018bb26b` |
-| [src/infrastructure/session/session-service.ts](../../../src/infrastructure/session/session-service.ts) | `7ac55be688ae9d2d556c435130e51c6a29981bc7c670ba3b0c9184484acf772b` |
+| [src/infrastructure/session/session-service.ts](../../../src/infrastructure/session/session-service.ts) | `aa8b8849ec14bc63c3d75ff4b648bf07e44dc8d41b3fc4fc48e32b214e5a24f0` |

@@ -16,7 +16,7 @@ export type RoleChangeEntry = {
   readonly memberId: string;
   readonly userId: string;
   readonly previousRole: SagaRole;
-  readonly role: SagaRole;
+  readonly role: SagaRole | null;
 };
 
 export type AssignMemberRoleResult =
@@ -174,17 +174,20 @@ export class ProjectMembershipStore {
           )
           .get(projectId, input.actorId) as { id: string | null; role: string } | undefined;
         if (!row) return { ok: false, error: 'P0002' };
-        if (normalizeSagaRole(row.role) === 'gm') {
+        const prevRole = normalizeSagaRole(row.role);
+        let remainingGmUserId: string | null = null;
+        if (prevRole === 'gm') {
           const otherActiveGms = this.#db
             .prepare(
               `SELECT user_id, role FROM project_members
                WHERE project_id = ? AND active = 1 AND user_id <> ?`,
             )
             .all(projectId, input.actorId) as Array<{ user_id: string; role: string }>;
-          const hasOtherGm = otherActiveGms.some((m) => normalizeSagaRole(m.role) === 'gm');
-          if (!hasOtherGm) {
+          const remainingGm = otherActiveGms.find((m) => normalizeSagaRole(m.role) === 'gm');
+          if (!remainingGm) {
             return { ok: false, error: 'LAST_GM_REQUIRED' };
           }
+          remainingGmUserId = remainingGm.user_id;
         }
         // Cascade governance rows (no FK on member_id) so rejoin cannot revive grants.
         const memberId = typeof row.id === 'string' ? row.id.trim() : '';
@@ -214,6 +217,16 @@ export class ProjectMembershipStore {
              WHERE project_id = ? AND user_id = ? AND active = 1`,
           )
           .run(projectId, input.actorId);
+        if (remainingGmUserId) {
+          this.#db
+            .prepare(`UPDATE projects SET gm_user_id = ?, updated_at = ? WHERE id = ? AND gm_user_id = ?`)
+            .run(remainingGmUserId, nowIso(), projectId, input.actorId);
+        }
+        if (prevRole !== null) {
+          this.#onRoleChange?.(projectId, [
+            { memberId, userId: input.actorId, previousRole: prevRole, role: null },
+          ]);
+        }
         return { ok: true };
       });
     } catch {

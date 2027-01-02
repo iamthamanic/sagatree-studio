@@ -55,6 +55,7 @@ function mapHostPlaySessionToVm(row: HostPlaySessionDto): SessionVm {
     gmUserId: row.gmUserId ?? '',
     ...(row.selfRole !== undefined ? { selfRole: normalizeSagaRole(row.selfRole) } : {}),
     ...(typeof row.isProjectGm === 'boolean' ? { isProjectGm: row.isProjectGm } : {}),
+    ...(typeof row.hasRuntimeMembership === 'boolean' ? { hasRuntimeMembership: row.hasRuntimeMembership } : {}),
     status: normalizePlaySessionStatus(row.status),
     createdAt,
     updatedAt: createdAt,

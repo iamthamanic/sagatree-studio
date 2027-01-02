@@ -177,12 +177,12 @@ export function Library({
   const npcsTabVisited = visitedTabs.has('npcs');
   const homebrewTabVisited = visitedTabs.has('homebrew');
 
+  const isProjectGm = (project: ProjectSummaryVm) =>
+    project.selfRole !== undefined
+      ? isSagaGmRole(normalizeSagaRole(project.selfRole))
+      : Boolean(user?.id) && project.gmUserId === user?.id;
   const gmProjects = projects.filter(
-    (project) =>
-      project.status === 'active' &&
-      (project.selfRole !== undefined
-        ? isSagaGmRole(normalizeSagaRole(project.selfRole))
-        : Boolean(user?.id) && project.gmUserId === user?.id),
+    (project) => project.status === 'active' && isProjectGm(project),
   );
 
   // Always re-fetch character summaries when Library mounts so saves from the
@@ -352,7 +352,7 @@ export function Library({
       toast.error(t('libraryItems.library.saga.noVersion'));
       return;
     }
-    if (project.gmUserId !== user?.id) {
+    if (!isProjectGm(project)) {
       toast.error(t('libraryItems.library.saga.duplicateGmOnly'));
       return;
     }
@@ -376,7 +376,7 @@ export function Library({
   };
 
   const deleteSagaRun = async (project: ProjectSummaryVm) => {
-    if (project.gmUserId !== user?.id) {
+    if (!isProjectGm(project)) {
       toast.error(t('libraryItems.library.saga.deleteGmOnly'));
       return;
     }

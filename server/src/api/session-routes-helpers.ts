@@ -247,6 +247,9 @@ export function publicSessionDto(
   if (typeof raw.isProjectGm === 'boolean') {
     dto.isProjectGm = raw.isProjectGm;
   }
+  if (typeof raw.hasRuntimeMembership === 'boolean') {
+    dto.hasRuntimeMembership = raw.hasRuntimeMembership;
+  }
   if (Array.isArray(raw.players)) {
     dto.players = raw.players
       .filter(

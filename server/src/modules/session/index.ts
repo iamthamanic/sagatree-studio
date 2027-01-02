@@ -19,15 +19,24 @@ export {
 
 /**
  * Synchronize live-session writer flag atomically with per-saga role changes (GRP-01 / #1606).
- * Upserts session_members rows on promotion so newly promoted GM/Co-GM actors can access existing sessions.
+ * Upserts session_members rows on promotion so newly promoted GM/Co-GM actors can access existing sessions,
+ * and deletes session_members rows when access is 'revoke' (member departed the saga).
  */
 export function syncProjectMemberSessionWriteAccess(
   db: HostDatabase,
   projectId: string,
   userId: string,
-  canWrite: boolean,
+  access: boolean | 'revoke',
 ): void {
-  if (canWrite) {
+  if (access === 'revoke') {
+    db.prepare(
+      `DELETE FROM session_members
+       WHERE actor_user_id = ?
+         AND session_id IN (SELECT session_id FROM play_sessions WHERE project_id = ?)`,
+    ).run(userId, projectId);
+    return;
+  }
+  if (access) {
     db.prepare(
       `INSERT INTO session_members (session_id, actor_user_id, can_write)
        SELECT sr.session_id, ?, 1

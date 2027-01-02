@@ -110,6 +110,7 @@ export type HostPlaySessionDto = {
   readonly gmUserId?: string;
   readonly selfRole?: import('../../domains/saga/roles').SagaRole | null;
   readonly isProjectGm?: boolean;
+  readonly hasRuntimeMembership?: boolean;
   /** Session Look override; null/omit = inherit project default. */
   readonly lookProfileId?: string | null;
   readonly players?: readonly {

@@ -128,7 +128,7 @@ Die finalen Datenbank-Constraints der beteiligten Relationen sind pro RPC in inv
 
 ### src/infrastructure/session/session-service.ts:1
 
-AST-Auflösung: `host-transport-cut-20`; SHA-256 `7ac55be688ae9d2d556c435130e51c6a29981bc7c670ba3b0c9184484acf772b`.
+AST-Auflösung: `host-transport-cut-20`; SHA-256 `aa8b8849ec14bc63c3d75ff4b648bf07e44dc8d41b3fc4fc48e32b214e5a24f0`.
 
 Der vollständige aufrufende Funktionskörper enthält Parameterumformung, RPC-Aufruf, Response-Prüfung, Fehlerumwandlung und gegebenenfalls Fallback:
 
@@ -190,6 +190,7 @@ function mapHostPlaySessionToVm(row: HostPlaySessionDto): SessionVm {
     gmUserId: row.gmUserId ?? '',
     ...(row.selfRole !== undefined ? { selfRole: normalizeSagaRole(row.selfRole) } : {}),
     ...(typeof row.isProjectGm === 'boolean' ? { isProjectGm: row.isProjectGm } : {}),
+    ...(typeof row.hasRuntimeMembership === 'boolean' ? { hasRuntimeMembership: row.hasRuntimeMembership } : {}),
     status: normalizePlaySessionStatus(row.status),
     createdAt,
     updatedAt: createdAt,
@@ -251,12 +252,7 @@ class SessionService {
     return mapHostPlaySessionToVm(row);
   }
 
-  async leaveSession(sessionId: string): Promise<void> {
-    assertHost();
-    await leaveHostPlaySession(sessionId);
-  }
-
-  as
+  async leave
 ```
 
 ## Konkrete Abnahmekriterien
@@ -293,4 +289,4 @@ Die folgenden Hashes binden SQL-Kette, transitive Tabellen-/Trigger-/Policyquell
 | [archive/supabase-legacy/supabase/migrations/073_sagatree_schema_rename_compat.sql](../../../archive/supabase-legacy/supabase/migrations/073_sagatree_schema_rename_compat.sql) | `f1892766c1b12e6877e009355fcbd7a4e0c9abe264d36c0880a018802094b608` |
 | [archive/supabase-legacy/supabase/migrations/084_look_profiles_public_id.sql](../../../archive/supabase-legacy/supabase/migrations/084_look_profiles_public_id.sql) | `1dcc8707454b4968ae783f102ae45aeb2300ee8ebb5e25e3559c003d5802b396` |
 | [archive/supabase-legacy/supabase/migrations/092_fix_projects_rls_recursion.sql](../../../archive/supabase-legacy/supabase/migrations/092_fix_projects_rls_recursion.sql) | `8e98ae8e52beb6ab57359338e7b30bdc2db322b7cdb44bdbf4059a41ab26e1bd` |
-| [src/infrastructure/session/session-service.ts](../../../src/infrastructure/session/session-service.ts) | `7ac55be688ae9d2d556c435130e51c6a29981bc7c670ba3b0c9184484acf772b` |
+| [src/infrastructure/session/session-service.ts](../../../src/infrastructure/session/session-service.ts) | `aa8b8849ec14bc63c3d75ff4b648bf07e44dc8d41b3fc4fc48e32b214e5a24f0` |

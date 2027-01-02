@@ -119,7 +119,8 @@ export function useSessionLobby(input: UseSessionLobbyInput): UseSessionLobbyRes
           detail.isProjectGm === true ||
           isSagaGmRole(sagaRole) ||
           (!hasAuthoritativeRole && detail.gmUserId === user.id);
-        const isSpectator = !isGm && sagaRole === 'spectator';
+        const isSpectator =
+          !isGm && sagaRole === 'spectator' && detail.hasRuntimeMembership === true;
         // Prefer player seat when a character is bound (GM who joined as player).
         const selfRole: SessionRole = selfPlayer?.characterId
           ? 'player'

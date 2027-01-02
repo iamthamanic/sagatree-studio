@@ -238,7 +238,7 @@ export function createHost(env: NodeJS.ProcessEnv = process.env): HostInstance |
               if (isSagaGmRole(c.previousRole) && !isSagaGmRole(c.role)) {
                 permissionsRef?.sagaGovernance?.syncMemberRoleDemotion(projectId, c.memberId);
               }
-              syncProjectMemberSessionWriteAccess(db!, projectId, c.userId, isSagaGmRole(c.role));
+              syncProjectMemberSessionWriteAccess(db!, projectId, c.userId, c.role === null ? 'revoke' : isSagaGmRole(c.role));
             }
           }
         : undefined,

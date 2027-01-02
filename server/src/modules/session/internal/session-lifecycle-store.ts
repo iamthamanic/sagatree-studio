@@ -51,6 +51,8 @@ export type PlaySessionRow = {
   readonly selfRole?: SagaRole | null;
   /** Authoritative GM/Co-GM status for the requesting actor. */
   readonly isProjectGm?: boolean;
+  /** True when the requesting actor holds a session_members entry for this specific session. */
+  readonly hasRuntimeMembership?: boolean;
   /** Active public session players — populated on detail read for membership checks. */
   readonly players?: readonly PlaySessionPlayerRow[];
 };
@@ -462,12 +464,22 @@ export class SessionLifecycleStore {
     }
     const isGm = this.#isGm(row.projectId, actorIds);
     const selfRole = this.#project.getMemberRole(row.projectId, actorIds) ?? (isGm ? 'gm' : null);
+    const ids = actorIds.filter((id) => typeof id === 'string' && id.length > 0);
+    const hasRuntimeMembership =
+      ids.length > 0 &&
+      Boolean(
+        this.#db
+          .prepare(
+            `SELECT 1 FROM session_members WHERE session_id = ? AND actor_user_id IN (${ids.map(() => '?').join(',')}) LIMIT 1`,
+          )
+          .get(sessionId, ...ids),
+      );
     const players = this.#readActivePlayers(sessionId);
     return {
       ok: true,
       value: isGm
-        ? { ...row, players, selfRole, isProjectGm: true }
-        : { ...row, joinCode: null, notes: null, worldState: '{}', players, selfRole, isProjectGm: false },
+        ? { ...row, players, selfRole, isProjectGm: true, hasRuntimeMembership }
+        : { ...row, joinCode: null, notes: null, worldState: '{}', players, selfRole, isProjectGm: false, hasRuntimeMembership },
     };
   }
 
