@@ -47,7 +47,7 @@
     },
     {
       "path": "src/domains/ai-providers/aiberto-novice-synthesizer.ts",
-      "sha256": "72d957ddb7f857ed1106c7158b33ce9fe02e5e007427db8f177c8a6aafa11db9"
+      "sha256": "13e4404d9476b834f9b600dd7821f9eff0356ee7d18e4c5a9725bfb4160c2682"
     },
     {
       "path": "src/domains/ai-providers/aiberto-novice-widgets.ts",
@@ -303,7 +303,7 @@
     },
     {
       "path": "src/domains/rulebook/visual-rule-guides.ts",
-      "sha256": "bfd5facfda780e00ed1ab596612c0ca8df912cbbc493f73b35f0c2c947259a44"
+      "sha256": "fc56c9b3b8dc8dc62627292a58f35fb9f595c3d62450f9e74028866c5516c938"
     },
     {
       "path": "src/domains/rules/sagatree/abilities/catalog.ts",

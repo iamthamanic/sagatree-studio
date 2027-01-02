@@ -404,6 +404,15 @@ export function formatLiveGuideExample(
         : ` ${signed(spec)} (Spez)`
       : '';
 
+  const safeWorkingNote =
+    skillRank <= 0
+      ? locale === 'en'
+        ? 'unavailable (rank 0 — §2.4 requires training; needs rank ≥ 1)'
+        : 'nicht verfügbar (Rang 0 — §2.4 erfordert Training; erst ab Rang ≥ 1)'
+      : locale === 'en'
+        ? `Safe Value = ${safeValue} (automatically beats up to DC ${safeValue} with zero die risk)`
+        : `Sicherheitswert = ${safeValue} (reicht automatisch bis ZW ${safeValue}, ohne Würfelrisiko)`;
+
   const vars: Record<string, string> = {
     hero: heroName,
     level: String(level),
@@ -416,6 +425,7 @@ export function formatLiveGuideExample(
     specText,
     totalBonus: signed(totalBonus),
     safeValue: String(safeValue),
+    safeWorkingNote,
     carryCap: String(carryCap),
     defense: String(defense),
     health: String(health),

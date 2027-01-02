@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-ai.json](source-contracts/infra-ai.json) (SHA-256 `aae77a81aa15716e5620b09c596ae4abbb82c3e2ff19b3b18024947a910b0197`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-ai.json](source-contracts/infra-ai.json) (SHA-256 `39e5b602442120081087e441f7f365aedeff18f9f70ccabfa6142c495703ab8b`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -2741,7 +2741,7 @@ All backend operations are included in the public declarations above.
 | Path | SHA-256 |
 |---|---|
 | `src/domains/ai-providers/aiberto-novice-engine.ts` | `c4a9ad54c138643b1a8746e4b4a2332e8e74643f54f2ffafb9c446603f0008fd` |
-| `src/domains/ai-providers/aiberto-novice-synthesizer.ts` | `72d957ddb7f857ed1106c7158b33ce9fe02e5e007427db8f177c8a6aafa11db9` |
+| `src/domains/ai-providers/aiberto-novice-synthesizer.ts` | `13e4404d9476b834f9b600dd7821f9eff0356ee7d18e4c5a9725bfb4160c2682` |
 | `src/domains/ai-providers/aiberto-novice-widgets.ts` | `0cefef2d530f835e3d86c61013913c400cd1e44efac24d1973b8015e02326b54` |
 | `src/domains/ai-providers/aiberto-tier-contract.ts` | `7869ef5fc127fb7a410306cf71f983fb7203e864bc9c02e3d868311656fc0e17` |
 | `src/domains/ai-providers/aiberto-tiers.ts` | `9a99c81b6718fa3f99d72da0f08c1ef4f818b38f7bbcec857c6132611cb087ff` |
@@ -2805,7 +2805,7 @@ All backend operations are included in the public declarations above.
 | `src/domains/rulebook/load-index.ts` | `857ac86699912a626be0b7d4be935c4bbae8a634107064d30126ada2e027cbe2` |
 | `src/domains/rulebook/parse-source.ts` | `d625d6912ad85acfaa06d2d2b339cea12c96f2f290620b277fb03e3a06923cd3` |
 | `src/domains/rulebook/search.ts` | `094c7c4219f24a1aeffcd1a07c35be50897d85c725cbb4e717ef335b54c25d9f` |
-| `src/domains/rulebook/visual-rule-guides.ts` | `bfd5facfda780e00ed1ab596612c0ca8df912cbbc493f73b35f0c2c947259a44` |
+| `src/domains/rulebook/visual-rule-guides.ts` | `fc56c9b3b8dc8dc62627292a58f35fb9f595c3d62450f9e74028866c5516c938` |
 | `src/domains/rules/sagatree/abilities/catalog.ts` | `862ddd04f83553be069ef79f8384e272d4af5bad305eac7038ed3df12dfea794` |
 | `src/domains/rules/sagatree/abilities/types.ts` | `0216183e5d2467ffea33798ebe0065149e1f9685bdb96aff38ac4ecd05f1a5d6` |
 | `src/domains/rules/sagatree/character-creation/index.ts` | `9e032fe110c4665ec6744e0750d07c57a5d6b083fb292b2bd6441e21db7cdb07` |

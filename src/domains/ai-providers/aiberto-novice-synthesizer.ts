@@ -150,23 +150,43 @@ function resolveExactAbilityReply(
   if (!ab) return null;
 
   const action = selectable ? `${selectable.actionType}${selectable.range ? ` · ${selectable.range}` : ''}` : locale === 'en' ? 'Core (Fixed)' : 'Kern (Fix)';
-  const effect = sanitizeRulebookExcerpt(ab.effect, [], 260);
+  const effect = sanitizeRulebookExcerpt(ab.effect, [], 280);
+  const details: string[] = [];
+  if (selectable?.checkDescription) details.push(`${locale === 'en' ? 'Check' : 'Probe'}: ${selectable.checkDescription}`);
+  if (selectable && selectable.requirements.length > 0) details.push(`${locale === 'en' ? 'Req.' : 'Voraussetzung'}: ${selectable.requirements.join(', ')}`);
+  if (selectable?.limit) details.push(`${locale === 'en' ? 'Limit' : 'Limit'}: ${selectable.limit}`);
+  if (selectable?.failure) details.push(`${locale === 'en' ? 'On fail' : 'Fehlschlag'}: ${selectable.failure}`);
+  const detailSuffix = details.length > 0 ? ` ${details.join(' · ')}.` : '';
   const summaryText =
     locale === 'en'
-      ? `**Ability — ${ab.name}** (Rank ${ab.rank}, ${ab.source}): ${effect}`
-      : `**Fähigkeit — ${ab.name}** (Rang ${ab.rank}, ${ab.source}): ${effect}`;
+      ? `**Ability — ${ab.name}** (Rank ${ab.rank}, ${ab.source}, ${action}): ${effect}${detailSuffix}`
+      : `**Fähigkeit — ${ab.name}** (Rang ${ab.rank}, ${ab.source}, ${action}): ${effect}${detailSuffix}`;
+  const detailRows: Record<string, string | number>[] = [
+    { field: locale === 'en' ? 'Action / Range' : 'Aktion / Reichw.', value: action.slice(0, 140) },
+    { field: locale === 'en' ? 'Effect' : 'Effekt', value: effect.slice(0, 160) },
+  ];
+  if (selectable?.checkDescription) {
+    detailRows.push({ field: locale === 'en' ? 'Check' : 'Probe', value: selectable.checkDescription.slice(0, 160) });
+  }
+  if (selectable && selectable.requirements.length > 0) {
+    detailRows.push({ field: locale === 'en' ? 'Requirements' : 'Voraussetzungen', value: selectable.requirements.join(', ').slice(0, 160) });
+  }
+  if (selectable?.limit) {
+    detailRows.push({ field: locale === 'en' ? 'Limit' : 'Limit', value: selectable.limit.slice(0, 160) });
+  }
+  if (selectable?.failure) {
+    detailRows.push({ field: locale === 'en' ? 'On failure' : 'Bei Fehlschlag', value: selectable.failure.slice(0, 160) });
+  }
   const blocks: AibertoReplyBlock[] = [
     { type: 'markdown', text: summaryText },
     {
       type: 'table',
       title: `${ab.name} (${ab.id})`,
       columns: [
-        { key: 'name', label: locale === 'en' ? 'Ability' : 'Fähigkeit' },
-        { key: 'rank', label: locale === 'en' ? 'Rank' : 'Rang', align: 'right' },
-        { key: 'action', label: locale === 'en' ? 'Action / Range' : 'Aktion / Reichw.' },
-        { key: 'effect', label: locale === 'en' ? 'Effect' : 'Effekt' },
+        { key: 'field', label: locale === 'en' ? 'Property' : 'Merkmal' },
+        { key: 'value', label: locale === 'en' ? 'Details' : 'Details' },
       ],
-      rows: [{ name: ab.name, rank: ab.rank, action: action.slice(0, 60), effect: effect.slice(0, 160) }],
+      rows: detailRows,
     },
   ];
   return { summaryText, blocks, citations: [], hits: [], ragFacts: summaryText };
@@ -192,6 +212,33 @@ export function matchCuratedFaqQuery(input: {
     }
   }
   return null;
+}
+
+const FAQ_STOP_WORDS = new Set([
+  'the', 'a', 'an', 'is', 'are', 'was', 'were', 'do', 'does', 'did', 'can', 'could', 'how', 'what', 'when', 'where', 'why', 'who', 'which', 'i', 'my', 'me', 'you', 'to', 'in', 'on', 'at', 'of', 'for', 'with', 'from', 'if', 'it', 'be', 'or', 'and',
+  'der', 'die', 'das', 'ein', 'eine', 'ist', 'sind', 'wie', 'was', 'wann', 'wo', 'warum', 'wer', 'welche', 'ich', 'mein', 'du', 'zu', 'in', 'auf', 'an', 'von', 'für', 'mit', 'aus', 'wenn', 'es', 'oder', 'und', 'kann', 'darf', 'muss', 'bei',
+]);
+
+function isSpecificFaqQuestionMatch(prompt: string, faqTitle: string): boolean {
+  const tok = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9äöüß]+/g, ' ')
+      .split(/\s+/)
+      .filter((t) => t.length >= 3 && !FAQ_STOP_WORDS.has(t));
+  const qNorm = prompt.toLowerCase().replace(/[^a-z0-9äöüß]+/g, ' ').trim();
+  const fNorm = faqTitle.toLowerCase().replace(/[^a-z0-9äöüß]+/g, ' ').trim();
+  if (!qNorm || !fNorm) return false;
+  if (qNorm === fNorm) return true;
+  const qTokens = tok(prompt);
+  const fTokens = tok(faqTitle);
+  if (qTokens.length === 0 || fTokens.length === 0) return false;
+  const matched = qTokens.filter((qt) =>
+    fTokens.some((ft) => ft === qt || (qt.length >= 4 && ft.startsWith(qt)) || (ft.length >= 4 && qt.startsWith(ft))),
+  ).length;
+  const coverage = matched / qTokens.length;
+  const faqCoverage = matched / fTokens.length;
+  return coverage >= 0.6 && (matched >= 2 || faqCoverage >= 0.5);
 }
 
 /**
@@ -289,18 +336,23 @@ export function synthesizeNoviceKnowledgeReply(input: {
     .map((h) => `[${h.sourceKind}] ${h.title}: ${h.snippet}`)
     .join('\n');
 
-  // Case A: Direct FAQ or Visual Rule Guide hit -> Dice-Throne visual card!
+  // Case A: Direct FAQ (only when question specifically matches!) or Visual Rule Guide summary.
   if ((top.sourceKind === 'faq' || top.sourceKind === 'visual-guide') && top.guideId) {
-    const summaryText =
-      top.sourceKind === 'faq'
-        ? `${verdictPrefix(top.verdict, locale)}${top.snippet}`
+    const parentGuide = getVisualRuleGuideById(top.guideId);
+    const faqSpecificallyMatches =
+      top.sourceKind === 'faq' && isSpecificFaqQuestionMatch(prompt, top.title);
+    const useFaq = faqSpecificallyMatches;
+    const summaryText = useFaq
+      ? `${verdictPrefix(top.verdict, locale)}${top.snippet}`
+      : parentGuide
+        ? `**${parentGuide.title[locale]}:** ${parentGuide.plainSummary[locale]}`
         : top.snippet;
     const blocks: AibertoReplyBlock[] = [
       { type: 'markdown', text: summaryText },
       {
         type: 'visual-rule-guide',
         guideId: top.guideId,
-        ...(top.faqId ? { highlightFaqId: top.faqId } : {}),
+        ...(useFaq && top.faqId ? { highlightFaqId: top.faqId } : {}),
       },
     ];
     const followUps = buildFollowUpChips(top, locale);

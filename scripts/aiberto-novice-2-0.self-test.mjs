@@ -437,6 +437,58 @@ for (const [prompt, expectedName, locale] of [
   );
 }
 
+// Regression checks for PR #1619 Codex round 5 findings:
+// (1) General rules questions must NOT return an unrelated sibling FAQ verdict
+const stabilizeRes = ai.runAibertoNoviceEngine({
+  prompt: 'How do I stabilize?',
+  locale: 'en',
+  index,
+  character: lyra,
+});
+check(
+  !stabilizeRes.summaryText.startsWith('**Yes.**') &&
+    !stabilizeRes.summaryText.toLowerCase().includes('current health + maximum health'),
+  `General question "How do I stabilize?" must NOT assert unrelated massive-damage FAQ verdict, got: ${stabilizeRes.summaryText}`,
+);
+const driveRes = ai.runAibertoNoviceEngine({
+  prompt: 'What is Drive?',
+  locale: 'en',
+  index,
+  character: lyra,
+});
+check(
+  driveRes.summaryText.includes('Drive (Personal Resource)') &&
+    !driveRes.summaryText.toLowerCase().includes('advantage persists'),
+  `General question "What is Drive?" must return parent guide summary, got: ${driveRes.summaryText}`,
+);
+
+// (2) Exact ability explanations include check, requirements, limit, and failure constraints
+const sofortRes = ai.runAibertoNoviceEngine({
+  prompt: 'Explain the ability Soforthilfe',
+  locale: 'en',
+  index,
+  character: lyra,
+});
+check(
+  sofortRes.summaryText.includes('Medizin') &&
+    sofortRes.summaryText.includes('15') &&
+    sofortRes.summaryText.toLowerCase().includes('szene'),
+  `Soforthilfe explanation must include check/DC/limit constraints, got: ${sofortRes.summaryText}`,
+);
+
+// (3) Safe Working live example must NOT promise automatic success for untrained (rank 0) skill
+const safeGuide = rb.getVisualRuleGuideById('safe-working');
+const untrainedExample = rb.formatLiveGuideExample(
+  safeGuide,
+  { ...lyra, skills: { heimlichkeit: { rank: 0, attribute: 'GE' } } },
+  'en',
+);
+check(
+  untrainedExample.toLowerCase().includes('unavailable') &&
+    !untrainedExample.toLowerCase().includes('automatically beats'),
+  `Safe Working example for rank 0 must say unavailable, got: ${untrainedExample}`,
+);
+
 console.log('Novice 2.0 [5/5]: legacy Assistant removal & AU/DS static hygiene…');
 check(!existsSync(join(root, 'src/app/character/assistant/CharacterAssistantButton.tsx')), 'Legacy CharacterAssistantButton deleted');
 check(!existsSync(join(root, 'src/app/character/assistant/CharacterAssistantDrawer.tsx')), 'Legacy CharacterAssistantDrawer deleted');

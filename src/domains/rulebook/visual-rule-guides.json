@@ -471,8 +471,8 @@
       ]
     },
     "liveExampleTemplate": {
-      "de": "Für {hero} in {skill} (Rang {skillRank}, Bonus {totalBonus}): Sicherheitswert = {safeValue} (reicht automatisch bis ZW {safeValue}, ohne Würfelrisiko).",
-      "en": "For {hero} in {skill} (rank {skillRank}, bonus {totalBonus}): Safe Value = {safeValue} (automatically beats up to DC {safeValue} with zero die risk).",
+      "de": "Für {hero} in {skill} (Rang {skillRank}, Bonus {totalBonus}): {safeWorkingNote}.",
+      "en": "For {hero} in {skill} (rank {skillRank}, bonus {totalBonus}): {safeWorkingNote}.",
       "skillKey": "heimlichkeit",
       "dc": 15
     },
