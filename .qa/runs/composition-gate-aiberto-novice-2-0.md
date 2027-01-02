@@ -1,11 +1,11 @@
 # Composition Gate — aiberto-novice-2-0
 
 - Feature slug: `aiberto-novice-2-0`
-- HEAD_SHA: b6dd9feca5852e9be444c242c5f5fa4047133d8a
+- HEAD_SHA: ce59c8658800146501ee014212c0ce267442c720
 - BASE_SHA: d5fc87ce59c07243569ee2c0167bac48e6ff51ca
 - Date: 2027-01-02
 - Verdict: CLEAR
-- Acceptance tier: `npm run lint` (PASS), `npm run typecheck` (PASS), `npm run build` (PASS in 11.84s), `scripts/aiberto-novice-2-0.self-test.mjs` (PASS — 28 guides × 5 FAQs = 140 FAQs, 0 invalid citations, 752 docs, 34/34 = 100% Top-1, 4.53 ms avg), `tool-02`, `aiberto-t1/t2/t3`, `aiberto-aib-01/02/04/05`, `i18n-01/02`, `i18n-parity-and-audit-check` (4,845 DE/EN keys, 0 missing/hardcoded), `architecture-boundary-check` (PASS, loc-ratchet 56/56), edge/infra contracts (0 stale, 42/42 validation tests), Playwright E2E `aiberto-novice-2-0.spec.ts` + `aiberto-tiers-novice.spec.ts` + `aiberto-phase-a.spec.ts` + `tool-02-live-toolbox-and-setup-shortcuts.spec.ts` (12/12 PASS, screenshots visually verified).
+- Acceptance tier: `npm run lint` (PASS), `npm run typecheck` (PASS), `npm run build` (PASS in 11.84s), `scripts/aiberto-novice-2-0.self-test.mjs` (PASS — 28 guides × 5 FAQs = 140 FAQs, 0 invalid citations, 752 docs, 34/34 = 100% Top-1, 4.53 ms avg), `tool-02`, `aiberto-t1/t2/t3`, `aiberto-aib-01/02/04/05`, `i18n-01/02`, `i18n-parity-and-audit-check` (4,847 DE/EN keys, 0 missing/hardcoded), `architecture-boundary-check` (PASS, loc-ratchet 56/56), edge/infra contracts (0 stale, 42/42 validation tests), Playwright E2E `aiberto-novice-2-0.spec.ts` + `aiberto-tiers-novice.spec.ts` + `aiberto-phase-a.spec.ts` + `tool-02-live-toolbox-and-setup-shortcuts.spec.ts` (12/12 PASS, screenshots visually verified).
 - Deferred integration: Optional follow-ups from adversarial reviews (Low/Info): pre-existing hardcoded German strings in older `AibertoChatPanel.tsx` media/tool handlers, `AibertoChatContextBar.tsx`, and `AibertoChatMessageList.tsx:169` audio fallback; pre-existing `AibertoCompanion.tsx:363` tablet resize handle `w-2`, `TabsList` fixed `h-11`, `AibertoToggleButton` dual `aria-pressed`+`aria-expanded`, `Textarea` `role="combobox"` outside sagas; German-only Core ability catalog descriptions when locale is EN; minor `rollD20`/`TOOLTIP_STYLE`/`signed` deduplication; cross-field duplicate-key/float checks in validators; `host-runtime.mjs` uses `--minify-whitespace` as a generated bundle artifact (source files stay readable and unminified).
 
 ## Event
