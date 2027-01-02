@@ -99,6 +99,12 @@ try {
       chestMuscle: 0.28, absDefinition: 0.38, upperArmMuscle: 0.44, backMuscle: 0.4,
     },
   };
+  const legacyFaces = {
+    'tc-ch-mira-kelisan': { browHeight: -0.14, lipFullness: -0.22, mouthWidth: -0.12, eyeSize: 0.16, eyeShape: 0.18, jawWidth: -0.14, cheekbones: 0.16, noseWidth: -0.16, earPoint: 0.92, earSize: 0.28, earFlare: 0.22 },
+    'tc-ch-oren-vandark': { browHeight: -0.16, lipFullness: -0.28, mouthWidth: -0.12, eyeSize: 0.1, jawWidth: 0.18, cheekbones: 0.14, noseWidth: -0.14 },
+    'tc-ch-brenna-steelsong': { browHeight: -0.1, jawWidth: 0.16, cheekbones: 0.2, noseWidth: 0.1, lipFullness: -0.12 },
+    'tc-ch-selino-drae': { browHeight: -0.22, jawWidth: 0.32, chinPrognathism: 0.24, cheekbones: 0.2, lipFullness: -0.18, earPoint: 0.55 },
+  };
   for (const spec of OUTFITS) {
     const app = refMod.buildReferenceCharacterAppearance(spec.heroId);
     assert.equal(app.clothing, 'none');
@@ -108,6 +114,20 @@ try {
     delete slice3.creator_style.heroFacePresetId;
     delete slice3.creator_style.wardrobe;
     if (legacyBodies[spec.heroId]) slice3.morph.body = legacyBodies[spec.heroId];
+    if (legacyFaces[spec.heroId]) slice3.morph.face = legacyFaces[spec.heroId];
+    const legacyEyes = {
+      'tc-ch-mira-kelisan': ['#5B3A24', 'eyebrow-arched'],
+      'tc-ch-oren-vandark': ['#5A3B26', 'eyebrow-thick'],
+      'tc-ch-brenna-steelsong': ['#536C47', 'eyebrow-natural'],
+      'tc-ch-selino-drae': ['#BB802E', 'eyebrow-thick'],
+    }[spec.heroId];
+    if (legacyEyes) {
+      slice3.colors.eyes = legacyEyes[0];
+      slice3.morph.colors.eyes = legacyEyes[0];
+      slice3.creator_style.eyes.leftIrisColor = legacyEyes[0];
+      slice3.creator_style.eyes.rightIrisColor = legacyEyes[0];
+      slice3.creator_style.hair.eyebrowTraitId = legacyEyes[1];
+    }
     if (spec.heroId === 'tc-ch-mira-kelisan') {
       slice3.traits.hair = 'short';
       slice3.morph.body.build = -0.06;

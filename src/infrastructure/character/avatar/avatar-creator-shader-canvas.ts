@@ -235,15 +235,16 @@ export function buildFaceUvLut(
   skinMeshes: readonly THREE.Mesh[],
   headBoneWorldPos: THREE.Vector3,
   maxHeadY: number,
+  skinSize = SKIN_SIZE,
 ): { lut: Int32Array; feather: Uint8Array; coveredTexels: Int32Array; hasCoverage: boolean } {
-  const lut = new Int32Array(SKIN_SIZE * SKIN_SIZE).fill(-1);
-  const feather = new Uint8Array(SKIN_SIZE * SKIN_SIZE);
+  const lut = new Int32Array(skinSize * skinSize).fill(-1);
+  const feather = new Uint8Array(skinSize * skinSize);
   const headBoneY = headBoneWorldPos.y;
   const faceHeight = Math.max(0.14, maxHeadY - headBoneY + 0.045);
   const yMin = headBoneY - 0.068;
   const yMax = yMin + faceHeight * 1.15;
   const halfWidth = Math.max(0.065, faceHeight * 0.44);
-  const maxUvSpan = SKIN_SIZE * 0.45;
+  const maxUvSpan = skinSize * 0.45;
 
   const v0 = new THREE.Vector3();
   const v1 = new THREE.Vector3();
@@ -297,24 +298,23 @@ export function buildFaceUvLut(
         if (nz < 0.08) continue;
       }
 
-      const u0 = uv.getX(i0) * (SKIN_SIZE - 1);
-      const tv0 = uv.getY(i0) * (SKIN_SIZE - 1);
-      const u1 = uv.getX(i1) * (SKIN_SIZE - 1);
-      const tv1 = uv.getY(i1) * (SKIN_SIZE - 1);
-      const u2 = uv.getX(i2) * (SKIN_SIZE - 1);
-      const tv2 = uv.getY(i2) * (SKIN_SIZE - 1);
+      const u0 = uv.getX(i0) * (skinSize - 1);
+      const tv0 = uv.getY(i0) * (skinSize - 1);
+      const u1 = uv.getX(i1) * (skinSize - 1);
+      const tv1 = uv.getY(i1) * (skinSize - 1);
+      const u2 = uv.getX(i2) * (skinSize - 1);
+      const tv2 = uv.getY(i2) * (skinSize - 1);
 
       const minUf = Math.min(u0, u1, u2);
       const maxUf = Math.max(u0, u1, u2);
       const minVf = Math.min(tv0, tv1, tv2);
       const maxVf = Math.max(tv0, tv1, tv2);
-      // Skip seam-wrapping triangles so they don't rasterize across the entire 1024×1024 atlas.
       if (maxUf - minUf > maxUvSpan || maxVf - minVf > maxUvSpan) continue;
 
       const minU = Math.max(0, Math.floor(minUf));
-      const maxU = Math.min(SKIN_SIZE - 1, Math.ceil(maxUf));
+      const maxU = Math.min(skinSize - 1, Math.ceil(maxUf));
       const minV = Math.max(0, Math.floor(minVf));
-      const maxV = Math.min(SKIN_SIZE - 1, Math.ceil(maxVf));
+      const maxV = Math.min(skinSize - 1, Math.ceil(maxVf));
 
       const denom = (tv1 - tv2) * (u0 - u2) + (u2 - u1) * (tv0 - tv2);
       if (Math.abs(denom) < 1e-6) continue;
@@ -345,7 +345,7 @@ export function buildFaceUvLut(
 
           const fi = Math.min(FACE_SIZE - 1, Math.max(0, Math.round(fx * (FACE_SIZE - 1))));
           const fj = Math.min(FACE_SIZE - 1, Math.max(0, Math.round(fy * (FACE_SIZE - 1))));
-          const idx = py * SKIN_SIZE + px;
+          const idx = py * skinSize + px;
           if (f >= feather[idx]) {
             lut[idx] = fj * FACE_SIZE + fi;
             feather[idx] = f;
@@ -571,10 +571,12 @@ export function drawEyeTexture(
   pupilType: AvatarCreatorStyleV1['eyes']['pupilType'],
   scleraHex: string,
   emissiveGlow: number,
+  eyeProfile?: { readonly irisRadiusRatio: number; readonly pupilRadiusRatio: number; readonly lidAoStrength: number } | null,
 ): void {
   const cx = centerU * EYE_SIZE;
   const cy = centerV * EYE_SIZE;
-  const irisR = EYE_SIZE * 0.171;
+  const irisR = EYE_SIZE * (eyeProfile ? eyeProfile.irisRadiusRatio : 0.171);
+  const pupilR = eyeProfile ? EYE_SIZE * eyeProfile.pupilRadiusRatio : irisR * 0.44;
   const irisRgb = hexToRgb(irisHex);
   const scleraRgb = hexToRgb(scleraHex);
   const scleraLum = (0.2126 * scleraRgb[0] + 0.7152 * scleraRgb[1] + 0.0722 * scleraRgb[2]) / 255;
@@ -759,23 +761,24 @@ export function drawEyeTexture(
     ctx.fill();
   } else {
     // Soft feathered pupil depth
-    const pGrad = ctx.createRadialGradient(cx, cy, irisR * 0.24, cx, cy, irisR * 0.44);
+    const pGrad = ctx.createRadialGradient(cx, cy, pupilR * 0.54, cx, cy, pupilR);
     pGrad.addColorStop(0, '#040508');
     pGrad.addColorStop(0.76, '#07090F');
     pGrad.addColorStop(1, 'rgba(7, 9, 15, 0)');
     ctx.fillStyle = pGrad;
     ctx.beginPath();
-    ctx.arc(cx, cy, irisR * 0.44, 0, Math.PI * 2);
+    ctx.arc(cx, cy, pupilR, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
 
   // Soft upper-eyelid AO across top iris third + wet lower tearline sheen (flipY=false).
   const lidTop = Math.max(0, cy - irisR * 1.65);
+  const lidPeak = eyeProfile ? Math.min(0.85, eyeProfile.lidAoStrength * 1.48) : 0.68;
   const lidGrad = ctx.createLinearGradient(0, lidTop, 0, cy + irisR * 0.14);
   lidGrad.addColorStop(0, 'rgba(8, 6, 10, 0)');
-  lidGrad.addColorStop(0.28, 'rgba(8, 6, 10, 0.68)');
-  lidGrad.addColorStop(0.62, 'rgba(10, 8, 12, 0.30)');
+  lidGrad.addColorStop(0.28, `rgba(8, 6, 10, ${lidPeak.toFixed(3)})`);
+  lidGrad.addColorStop(0.62, `rgba(10, 8, 12, ${(lidPeak * 0.46).toFixed(3)})`);
   lidGrad.addColorStop(1, 'rgba(10, 8, 12, 0)');
   ctx.fillStyle = lidGrad;
   ctx.fillRect(0, lidTop, EYE_SIZE, cy + irisR * 0.14 - lidTop);

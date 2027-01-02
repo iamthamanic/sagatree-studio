@@ -285,6 +285,7 @@ export interface AvatarCreatorStyleV1 {
   horns?: AvatarHornStyleV1;
   piercings?: readonly AvatarPiercingItemV1[];
   heroFacePresetId?: HeroFacePresetId;
+  heroFaceDetailStrength?: number;
   wardrobe?: AvatarModularWardrobeV1;
   hiddenEquipmentSlots?: readonly EquipmentSlot[];
 }
@@ -778,13 +779,14 @@ export function validateAvatarCreatorStyle(input: unknown): AvatarCreatorStyleV1
   const hasPiercingsArray = Array.isArray(raw.piercings);
   const piercings = hasPiercingsArray ? validateAvatarPiercings(raw.piercings) : undefined;
   const heroFacePresetId = isHeroFacePresetId(raw.heroFacePresetId) ? raw.heroFacePresetId : undefined;
+  const heroFaceDetailStrength = heroFacePresetId && typeof raw.heroFaceDetailStrength === 'number' && Number.isFinite(raw.heroFaceDetailStrength) ? clamp(raw.heroFaceDetailStrength, 0, 1, 1) : undefined;
   const wardrobe = normalizeModularWardrobe(raw.wardrobe);
   const hiddenEquipmentSlots = normalizeHiddenEquipmentSlots(raw.hiddenEquipmentSlots);
   return {
     contractVersion: CREATOR_STYLE_CONTRACT_VERSION,
     faceTriangle, skin, eyes, skinLayers, hair,
     ...(horns ? { horns } : {}), ...(hasPiercingsArray ? { piercings } : {}),
-    ...(heroFacePresetId ? { heroFacePresetId } : {}), ...(wardrobe ? { wardrobe } : {}),
+    ...(heroFacePresetId ? { heroFacePresetId } : {}), ...(heroFaceDetailStrength !== undefined ? { heroFaceDetailStrength } : {}), ...(wardrobe ? { wardrobe } : {}),
     ...(hiddenEquipmentSlots ? { hiddenEquipmentSlots } : {}),
   };
 }

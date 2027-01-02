@@ -29,13 +29,14 @@ export function buildUndercutStubbleMask(
   skinMeshes: readonly THREE.Mesh[],
   headBoneWorldPos: THREE.Vector3,
   maxHeadY: number,
+  skinSize = SKIN_SIZE,
 ): { texels: Int32Array; alpha: Uint8Array } | null {
-  const mask = new Uint8Array(SKIN_SIZE * SKIN_SIZE);
+  const mask = new Uint8Array(skinSize * skinSize);
   const headY = headBoneWorldPos.y;
   const headH = Math.max(0.14, maxHeadY - headY + 0.045);
   const yMin = headY - 0.032;
   const yMax = maxHeadY - headH * 0.14;
-  const maxUvSpan = SKIN_SIZE * 0.45;
+  const maxUvSpan = skinSize * 0.45;
 
   const v0 = new THREE.Vector3();
   const v1 = new THREE.Vector3();
@@ -88,12 +89,12 @@ export function buildUndercutStubbleMask(
         continue;
       }
 
-      const u0 = uv.getX(i0) * (SKIN_SIZE - 1);
-      const tv0 = uv.getY(i0) * (SKIN_SIZE - 1);
-      const u1 = uv.getX(i1) * (SKIN_SIZE - 1);
-      const tv1 = uv.getY(i1) * (SKIN_SIZE - 1);
-      const u2 = uv.getX(i2) * (SKIN_SIZE - 1);
-      const tv2 = uv.getY(i2) * (SKIN_SIZE - 1);
+      const u0 = uv.getX(i0) * (skinSize - 1);
+      const tv0 = uv.getY(i0) * (skinSize - 1);
+      const u1 = uv.getX(i1) * (skinSize - 1);
+      const tv1 = uv.getY(i1) * (skinSize - 1);
+      const u2 = uv.getX(i2) * (skinSize - 1);
+      const tv2 = uv.getY(i2) * (skinSize - 1);
       const minUf = Math.min(u0, u1, u2);
       const maxUf = Math.max(u0, u1, u2);
       const minVf = Math.min(tv0, tv1, tv2);
@@ -104,9 +105,9 @@ export function buildUndercutStubbleMask(
       const inv = 1 / denom;
 
       const minU = Math.max(0, Math.floor(minUf));
-      const maxU = Math.min(SKIN_SIZE - 1, Math.ceil(maxUf));
+      const maxU = Math.min(skinSize - 1, Math.ceil(maxUf));
       const minV = Math.max(0, Math.floor(minVf));
-      const maxV = Math.min(SKIN_SIZE - 1, Math.ceil(maxVf));
+      const maxV = Math.min(skinSize - 1, Math.ceil(maxVf));
 
       for (let py = minV; py <= maxV; py += 1) {
         for (let px = minU; px <= maxU; px += 1) {
@@ -132,7 +133,7 @@ export function buildUndercutStubbleMask(
               : 1;
           const val = Math.round(255 * fadeNape * fadeTop * fadeFront * fadeEar);
           if (val <= 2) continue;
-          const idx = py * SKIN_SIZE + px;
+          const idx = py * skinSize + px;
           if (val > mask[idx]) mask[idx] = val;
         }
       }
@@ -156,8 +157,9 @@ export function compositeUndercutStubble(
   mask: { texels: Int32Array; alpha: Uint8Array },
   baseRgb: [number, number, number],
   hairHex: string,
+  skinSize = SKIN_SIZE,
 ): void {
-  const img = ctx.getImageData(0, 0, SKIN_SIZE, SKIN_SIZE);
+  const img = ctx.getImageData(0, 0, skinSize, skinSize);
   const d = img.data;
   const r = parseInt(hairHex.slice(1, 3), 16) || 40;
   const g = parseInt(hairHex.slice(3, 5), 16) || 36;
@@ -167,8 +169,8 @@ export function compositeUndercutStubble(
   const skinShift = mixRgb(baseRgb, stubbleRgb, 0.28);
   for (let k = 0; k < mask.texels.length; k += 1) {
     const idx = mask.texels[k];
-    const px = idx % SKIN_SIZE;
-    const py = Math.floor(idx / SKIN_SIZE);
+    const px = idx % skinSize;
+    const py = Math.floor(idx / skinSize);
     const grain = 0.72 + 0.44 * hash2d(px * 1.15, py * 1.15);
     const a = Math.min(0.28, (mask.alpha[k] / 255) * 0.28 * grain);
     const p = idx * 4;

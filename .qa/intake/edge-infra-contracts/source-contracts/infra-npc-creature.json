@@ -39,7 +39,7 @@
     },
     {
       "path": "src/domains/character/avatar/creator-style-contract.ts",
-      "sha256": "24747032a4fbf250ed426b1fcd8b6ee0580d535c4249678d11a0500569324076"
+      "sha256": "db431c6a8296e3b2ac71ac24f7b4236dd74e28f060191854a66f9ee60c9319cd"
     },
     {
       "path": "src/domains/character/avatar/equipment-visual-contract.ts",
@@ -684,8 +684,8 @@
       "name": "AvatarCreatorStyleV1",
       "path": "src/domains/character/avatar/creator-style-contract.ts",
       "line": 278,
-      "endLine": 290,
-      "text": "export interface AvatarCreatorStyleV1 {\n  contractVersion: typeof CREATOR_STYLE_CONTRACT_VERSION;\n  faceTriangle: AvatarFaceTriangleStateV1;\n  skin: AvatarSkinStyleV1;\n  eyes: AvatarEyeStyleV1;\n  skinLayers: readonly AvatarSkinLayerV1[];\n  hair: AvatarHairShaderV1;\n  horns?: AvatarHornStyleV1;\n  piercings?: readonly AvatarPiercingItemV1[];\n  heroFacePresetId?: HeroFacePresetId;\n  wardrobe?: AvatarModularWardrobeV1;\n  hiddenEquipmentSlots?: readonly EquipmentSlot[];\n}"
+      "endLine": 291,
+      "text": "export interface AvatarCreatorStyleV1 {\n  contractVersion: typeof CREATOR_STYLE_CONTRACT_VERSION;\n  faceTriangle: AvatarFaceTriangleStateV1;\n  skin: AvatarSkinStyleV1;\n  eyes: AvatarEyeStyleV1;\n  skinLayers: readonly AvatarSkinLayerV1[];\n  hair: AvatarHairShaderV1;\n  horns?: AvatarHornStyleV1;\n  piercings?: readonly AvatarPiercingItemV1[];\n  heroFacePresetId?: HeroFacePresetId;\n  heroFaceDetailStrength?: number;\n  wardrobe?: AvatarModularWardrobeV1;\n  hiddenEquipmentSlots?: readonly EquipmentSlot[];\n}"
     },
     {
       "kind": "TypeAliasDeclaration",

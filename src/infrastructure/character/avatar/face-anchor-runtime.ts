@@ -40,14 +40,54 @@ const _vertexC = new THREE.Vector3();
 const _morphDelta = new THREE.Vector3();
 const _world = new THREE.Vector3();
 
-/** Index mesh/skinned nodes by stable node name (first match wins; deterministic traversal order). */
+function isExcludedWearableOrOutline(obj: THREE.Object3D): boolean {
+  let cur: THREE.Object3D | null = obj;
+  while (cur) {
+    const n = cur.name;
+    if (
+      n.startsWith('cc03-') ||
+      n.startsWith('skinned-') ||
+      n.startsWith('rigid-') ||
+      n === 'saga-skinned-wearables' ||
+      n === 'saga-rigid-equipment' ||
+      cur.userData?.solavisOutlineHull === true
+    ) {
+      return true;
+    }
+    cur = cur.parent;
+  }
+  return false;
+}
+
+function directMeshChildren(group: THREE.Object3D): THREE.Mesh[] {
+  const out: THREE.Mesh[] = [];
+  for (const child of group.children) {
+    if (child instanceof THREE.Mesh && !isExcludedWearableOrOutline(child)) {
+      out.push(child);
+    }
+  }
+  return out;
+}
+
+function resolveOriginalIndex(mesh: THREE.Mesh): THREE.BufferAttribute | null {
+  const original = mesh.userData?.solavisOriginalIndex as THREE.BufferAttribute | undefined;
+  return original ?? mesh.geometry?.index ?? null;
+}
+
+/** Index mesh/skinned nodes and multi-primitive groups by stable node name (first match wins). */
 export function buildFaceAnchorNodeIndex(root: THREE.Object3D): ReadonlyMap<string, THREE.Object3D> {
   const map = new Map<string, THREE.Object3D>();
   root.traverse((object) => {
-    if (!(object instanceof THREE.Mesh)) return;
+    if (isExcludedWearableOrOutline(object)) return;
     const name = object.name.trim();
     if (!name || map.has(name)) return;
-    map.set(name, object);
+    if (object instanceof THREE.Mesh) {
+      map.set(name, object);
+      return;
+    }
+    if (object instanceof THREE.Group && directMeshChildren(object).length > 0) {
+      map.set(name, object);
+    }
   });
   return map;
 }
@@ -59,11 +99,15 @@ interface PrimitiveIndexRange {
 }
 
 function resolvePrimitiveRange(
-  geometry: THREE.BufferGeometry,
+  mesh: THREE.Mesh,
   primitiveIndex: number,
 ): PrimitiveIndexRange | null {
+  const geometry = mesh.geometry;
+  const originalIndex = resolveOriginalIndex(mesh);
   const groups = geometry.groups;
-  if (groups && groups.length > 0) {
+  // When body-hide-mask replaces geometry.index with a compacted buffer, geometry.groups
+  // reflects the masked sub-range; treat single-primitive masked meshes as full original index.
+  if (groups && groups.length > 0 && originalIndex === geometry.index) {
     if (primitiveIndex < 0 || primitiveIndex >= groups.length) return null;
     const group = groups[primitiveIndex];
     const triangleCount = Math.floor(group.count / 3);
@@ -74,9 +118,12 @@ function resolvePrimitiveRange(
     };
   }
   if (primitiveIndex !== 0) return null;
-  const index = geometry.index;
-  if (index) {
-    return { triangleCount: Math.floor(index.count / 3), indexOffset: 0, nonIndexedVertexOffset: 0 };
+  if (originalIndex) {
+    return {
+      triangleCount: Math.floor(originalIndex.count / 3),
+      indexOffset: 0,
+      nonIndexedVertexOffset: 0,
+    };
   }
   const position = geometry.getAttribute('position');
   if (!position) return null;
@@ -88,20 +135,20 @@ function resolvePrimitiveRange(
 }
 
 function triangleVertexIndices(
-  geometry: THREE.BufferGeometry,
+  mesh: THREE.Mesh,
   primitiveIndex: number,
   triangleIndex: number,
 ): [number, number, number] | null {
-  const range = resolvePrimitiveRange(geometry, primitiveIndex);
+  const range = resolvePrimitiveRange(mesh, primitiveIndex);
   if (!range || triangleIndex < 0 || triangleIndex >= range.triangleCount) return null;
 
-  const index = geometry.index;
+  const index = resolveOriginalIndex(mesh);
   if (index) {
     const base = range.indexOffset + triangleIndex * 3;
     if (base + 2 >= index.count) return null;
     return [index.getX(base), index.getX(base + 1), index.getX(base + 2)];
   }
-  const position = geometry.getAttribute('position');
+  const position = mesh.geometry.getAttribute('position');
   if (!position) return null;
   const base = range.nonIndexedVertexOffset + triangleIndex * 3;
   if (base + 2 >= position.count) return null;
@@ -138,10 +185,22 @@ function readDeformedVertex(mesh: THREE.Mesh, vertexIndex: number, target: THREE
 function resolveMeshForBinding(
   nodeIndex: ReadonlyMap<string, THREE.Object3D>,
   binding: SagaTreeFaceAnchorTriangleBinding,
-): THREE.Mesh | null {
+): { readonly mesh: THREE.Mesh; readonly primitiveIndex: number } | null {
   const node = nodeIndex.get(binding.nodeIdentity.trim());
-  if (!node || !(node instanceof THREE.Mesh)) return null;
-  return node;
+  if (!node) return null;
+  if (node instanceof THREE.Group) {
+    const children = directMeshChildren(node);
+    if (binding.primitiveIndex < 0 || binding.primitiveIndex >= children.length) return null;
+    return { mesh: children[binding.primitiveIndex], primitiveIndex: 0 };
+  }
+  if (!(node instanceof THREE.Mesh)) return null;
+  if (binding.primitiveIndex > 0 && node.parent instanceof THREE.Group) {
+    const siblings = directMeshChildren(node.parent);
+    if (siblings.length > binding.primitiveIndex && siblings[0] === node) {
+      return { mesh: siblings[binding.primitiveIndex], primitiveIndex: 0 };
+    }
+  }
+  return { mesh: node, primitiveIndex: binding.primitiveIndex };
 }
 
 /**
@@ -159,17 +218,18 @@ export function evaluateFaceAnchorWorldPosition(
     return { status: 'unavailable', anchorId };
   }
 
-  const mesh = resolveMeshForBinding(nodeIndex, binding);
-  if (!mesh) {
+  const resolved = resolveMeshForBinding(nodeIndex, binding);
+  if (!resolved) {
     return { status: 'unavailable', anchorId };
   }
 
+  const { mesh, primitiveIndex } = resolved;
   const geometry = mesh.geometry;
   if (!geometry) {
     return { status: 'unavailable', anchorId };
   }
 
-  const indices = triangleVertexIndices(geometry, binding.primitiveIndex, binding.triangleIndex);
+  const indices = triangleVertexIndices(mesh, primitiveIndex, binding.triangleIndex);
   if (!indices) {
     return { status: 'unavailable', anchorId };
   }

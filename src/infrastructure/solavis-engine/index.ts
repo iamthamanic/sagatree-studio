@@ -366,9 +366,22 @@ export {
 
 export {
   SolavisHeroFaceController,
+  computeMeshTopologyHash,
+  isAllowedHeroFaceDeltaUrl,
   parseSolavisHeroFaceDelta,
+  type SolavisHeroFaceCompanionKey,
   type SolavisHeroFaceDeltaPayload,
+  type SolavisHeroFaceEyeOffsets,
 } from './hero-face-transfer';
+
+export {
+  SolavisAaaFaceMaterialAdapter,
+  createSolavisAaaEyeCanvas,
+  getSolavisHeroEyeProfile,
+  type SolavisAaaFaceMaps,
+  type SolavisAaaFaceMaterialSnapshot,
+  type SolavisHeroEyeProfile,
+} from './face-aaa-materials';
 
 export {
   SolavisRoadSplinePreview,

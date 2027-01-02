@@ -16,6 +16,7 @@ sources:
   - scripts/solavis-07-world-core.self-test.mjs
   - scripts/solavis-cloth-physics.self-test.mjs
   - scripts/cc-13-ultra-fit-and-cloth-slice2.self-test.mjs
+  - scripts/cc-14-ultra-morph-phase1.self-test.mjs
   - Issue #1461
   - Issue #1462
   - Issue #1464
@@ -23,6 +24,7 @@ sources:
   - Issue #1498
   - Issue #1588
   - Issue #1592
+  - Issue #1593
 ---
 
 # Solavis Engine (`src/infrastructure/solavis-engine/`)
@@ -86,3 +88,4 @@ All future 3D rendering, lighting/IBL, PostFX, audio, stage/director, mood, char
 - `SOLAVIS-07 World Core`: Continental impostor forests (`"The Bubble"`), near-zoom `Focus Rug`, biome/ocean ground-bounce IBL fallback, oblique aerial perspective, terrain scree GLSL helper, live-terrain impostor resampling, forest-bubble roadside outlier exclusion & active wind animation gating (merged in PR `#1503`, `e880756db`).
 - `#1588` (`CC-12 Slice 1`): Hybrid XPBD cloth solver (`cloth-xpbd-solver.ts`) + 55-bone humanoid capsule collider rig (`cloth-capsule-colliders.ts`), `Max Distance` handle-cage (`0 mm` drift on pinned verts), Backstop/Tether/Anim Drive, `lite` `VRMSpringBone` tier fallback & reduced-motion freeze (verified in `scripts/solavis-cloth-physics.self-test.mjs`).
 - `#1592` / `#1588` (`CC-13 Ultra Fit` + `CC-12 Slice 2`): Live `AvatarClothPhysicsRuntime` wiring over `SolavisHybridClothSolver` + 55-bone `SolavisClothCapsuleRig` (`high=0.669ms <= 3.5ms`, `lite=0.434ms <= 0.8ms`, reduced-motion frozen), `SolavisLayeredGarmentHideMaskController` (`layered-garment-hide-mask.ts`), and strict `selectiveEmissiveOnly` bloom (`postfx-emissive-bloom.ts`, matte showcase material caps) verified in `scripts/cc-13-ultra-fit-and-cloth-slice2.self-test.mjs`.
+- `#1593` (`CC-14 Ultra Morph Phase 1`): `hero-face-transfer-math.ts` + `hero-face-transfer.ts` (`SolavisHeroFaceController` v2): synchronous dual-32-bit `computeMeshTopologyHash` fail-closed guard, `setDetailStrength(0..1)` (`"Individuelle Form"` UI slider), synchronized `companionDeltas` (`Lips`, `Eyelashes`, `Teeth`, `Tongue`, `Orc_Tusks`), `eyeOffsets` (`Eye_Left`/`Eye_Right` + `leftEye`/`rightEye` bone rest offsets), and k-NN (`k=4`) transfer onto mounted `cc03-eyebrows-*` roots verified in `scripts/cc-14-ultra-morph-phase1.self-test.mjs`.

@@ -1242,12 +1242,20 @@
       "sha256": "f792ca9a010d84594c8ef2a960421e0e1f83360ae570c80c8ac3a993c3745ba5"
     },
     {
+      "path": "src/infrastructure/solavis-engine/face-aaa-materials.ts",
+      "sha256": "58c6ca9647d7a035a2e880bc8a86e305b41d45b795a2a4fa0b79252159620433"
+    },
+    {
       "path": "src/infrastructure/solavis-engine/hair-material.ts",
       "sha256": "c4fb11b7122bbe5ab5f54382948d075b029b40e31a433cd8d2c84c73eab6c548"
     },
     {
+      "path": "src/infrastructure/solavis-engine/hero-face-transfer-math.ts",
+      "sha256": "674b666415bad41e6f17946224a105b9077d4176e5de717902ab46a20361e34c"
+    },
+    {
       "path": "src/infrastructure/solavis-engine/hero-face-transfer.ts",
-      "sha256": "8aee257a5a47c9034c379c9d952c90da068662d9eb47efbba2888ff1aa0b8428"
+      "sha256": "cea6e721535b1f6b9f2e42f99d092aadfe5459129fd331acc3cd26b1f5713310"
     },
     {
       "path": "src/infrastructure/solavis-engine/ibl.ts",
@@ -1263,7 +1271,7 @@
     },
     {
       "path": "src/infrastructure/solavis-engine/index.ts",
-      "sha256": "8feca6f47a098e40cfbeb33891db9de3f0dc8a9d9124a8756aea4b23e2a97019"
+      "sha256": "97bf7a64652edde9f743788036e5085e2c3d56483907fd4656b40ae28eb3b207"
     },
     {
       "path": "src/infrastructure/solavis-engine/layered-garment-hide-mask.ts",
@@ -8032,6 +8040,30 @@
       "text": "export interface SolavisEngineConfig {\n  readonly canvas?: HTMLCanvasElement;\n  readonly qualityTier?: SolavisQualityTier;\n  /** When true, bypass saved user graphics preference & mobile auto-detection (software WebGL guard still applies). */\n  readonly forceQualityTier?: boolean;\n  readonly antialias?: boolean;\n  readonly alpha?: boolean;\n  readonly preserveDrawingBuffer?: boolean;\n  readonly powerPreference?: WebGLPowerPreference;\n  readonly shadowMapEnabled?: boolean;\n  readonly shadowMapType?: THREE.ShadowMapType;\n  readonly toneMappingExposure?: number;\n  readonly maxPixelRatio?: number;\n  readonly onContextLost?: (event: Event) => void;\n  readonly onContextRestored?: (event: Event) => void;\n}"
     },
     {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisHeroEyeProfile",
+      "path": "src/infrastructure/solavis-engine/face-aaa-materials.ts",
+      "line": 30,
+      "endLine": 36,
+      "text": "export interface SolavisHeroEyeProfile {\n  readonly irisHex: string;\n  readonly scleraHex: string;\n  readonly irisRadiusRatio: number;\n  readonly pupilRadiusRatio: number;\n  readonly lidAoStrength: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisAaaFaceMaterialSnapshot",
+      "path": "src/infrastructure/solavis-engine/face-aaa-materials.ts",
+      "line": 74,
+      "endLine": 91,
+      "text": "export interface SolavisAaaFaceMaterialSnapshot {\n  material: THREE.MeshStandardMaterial;\n  colorHex: number | null;\n  normalMap: THREE.Texture | null;\n  normalScaleX: number;\n  normalScaleY: number;\n  roughnessMap: THREE.Texture | null;\n  aoMap: THREE.Texture | null;\n  aoMapIntensity: number;\n  roughness: number;\n  metalness: number;\n  envMapIntensity: number;\n  sheen: number;\n  sheenRoughness: number;\n  clearcoat: number;\n  clearcoatRoughness: number;\n  specularIntensity: number;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisAaaFaceMaps",
+      "path": "src/infrastructure/solavis-engine/face-aaa-materials.ts",
+      "line": 93,
+      "endLine": 97,
+      "text": "export interface SolavisAaaFaceMaps {\n  readonly normalMap?: THREE.Texture | null;\n  readonly roughnessMap?: THREE.Texture | null;\n  readonly detailStrength: number;\n}"
+    },
+    {
       "kind": "TypeAliasDeclaration",
       "name": "SolavisHairSlot",
       "path": "src/infrastructure/solavis-engine/hair-material.ts",
@@ -8096,12 +8128,60 @@
       "text": "export interface SolavisHairMaterialHandle {\n  readonly kind: 'solavis-hair-v1';\n  readonly slot: SolavisHairSlot;\n  readonly ownsTextures: false;\n  alphaMode: SolavisHairAlphaMode;\n  customSide: THREE.Side | undefined;\n  outlineExcluded: boolean | undefined;\n  softToonMood: SolavisSoftToonLightingMood;\n  readonly uniforms: SolavisHairShaderUniforms;\n}"
     },
     {
+      "kind": "TypeAliasDeclaration",
+      "name": "SolavisHeroFaceCompanionKey",
+      "path": "src/infrastructure/solavis-engine/hero-face-transfer-math.ts",
+      "line": 6,
+      "endLine": 6,
+      "text": "export type SolavisHeroFaceCompanionKey = 'lips' | 'eyelashes' | 'teeth' | 'tongue' | 'orcTusks';"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "SolavisHeroFaceEyeOffsets",
+      "path": "src/infrastructure/solavis-engine/hero-face-transfer-math.ts",
+      "line": 8,
+      "endLine": 11,
+      "text": "export interface SolavisHeroFaceEyeOffsets {\n  readonly left: readonly [number, number, number, number];\n  readonly right: readonly [number, number, number, number];\n}"
+    },
+    {
       "kind": "InterfaceDeclaration",
       "name": "SolavisHeroFaceDeltaPayload",
+      "path": "src/infrastructure/solavis-engine/hero-face-transfer-math.ts",
+      "line": 13,
+      "endLine": 24,
+      "text": "export interface SolavisHeroFaceDeltaPayload {\n  readonly vertexCount: number;\n  /** Flat tuples `[vertexIndex, dx, dy, dz, ...]`. */\n  readonly deltas: readonly number[];\n  readonly formatVersion?: 1 | 2;\n  readonly masterVersion?: string;\n  readonly topologyHash?: string;\n  readonly companionDeltas?: Readonly<Partial<Record<SolavisHeroFaceCompanionKey, readonly number[]>>>;\n  readonly eyeOffsets?: SolavisHeroFaceEyeOffsets;\n  readonly normalMapUrl?: string;\n  readonly roughnessMapUrl?: string;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "EyebrowKnnBinding",
+      "path": "src/infrastructure/solavis-engine/hero-face-transfer-math.ts",
+      "line": 26,
+      "endLine": 30,
+      "text": "export interface EyebrowKnnBinding {\n  readonly vertIndex: number;\n  readonly skinIndices: readonly number[];\n  readonly skinWeights: readonly number[];\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "ManagedMeshState",
       "path": "src/infrastructure/solavis-engine/hero-face-transfer.ts",
-      "line": 11,
-      "endLine": 15,
-      "text": "export interface SolavisHeroFaceDeltaPayload {\n  readonly vertexCount: number;\n  /** Flat tuples `[vertexIndex, dx, dy, dz, ...]`. */\n  readonly deltas: readonly number[];\n}"
+      "line": 33,
+      "endLine": 37,
+      "text": "interface ManagedMeshState {\n  mesh: THREE.Mesh;\n  basePositions: Float32Array;\n  baseNormals: Float32Array | null;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "EyebrowRootState",
+      "path": "src/infrastructure/solavis-engine/hero-face-transfer.ts",
+      "line": 39,
+      "endLine": 47,
+      "text": "interface EyebrowRootState {\n  root: THREE.Object3D;\n  meshes: Array<{\n    mesh: THREE.Mesh;\n    basePositions: Float32Array;\n    bindings: readonly EyebrowKnnBinding[] | null;\n    bindingsForUrl: string | null;\n  }>;\n}"
+    },
+    {
+      "kind": "InterfaceDeclaration",
+      "name": "EyeBoneState",
+      "path": "src/infrastructure/solavis-engine/hero-face-transfer.ts",
+      "line": 49,
+      "endLine": 53,
+      "text": "interface EyeBoneState {\n  node: THREE.Object3D;\n  basePos: THREE.Vector3;\n  appliedOffset: THREE.Vector3;\n}"
     },
     {
       "kind": "InterfaceDeclaration",

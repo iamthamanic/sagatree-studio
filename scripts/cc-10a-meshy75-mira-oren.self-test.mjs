@@ -106,13 +106,16 @@ try {
       const mag = Math.hypot(dx, dy, dz);
       if (mag > maxMag) maxMag = mag;
     }
-    assert.ok(maxMag > 0.001 && maxMag <= 0.0105, `${slug} max face delta out of bounds: ${maxMag}`);
-    const wb = fs.readFileSync(wPath);
-    assert.ok(wb.byteLength >= 100, `${slug} albedo WebP too small (${wb.byteLength} B)`);
-    assert.equal(wb.subarray(0, 4).toString('ascii'), 'RIFF');
-    assert.equal(wb.subarray(8, 12).toString('ascii'), 'WEBP');
+    assert.ok(maxMag > 0.001 && maxMag <= 0.045, `${slug} max face delta out of bounds: ${maxMag}`);
+    for (const suffix of ['albedo', 'normal', 'roughness']) {
+      const mPath = path.join(root, `public/assets/avatars/species/hero-faces/${slug}-face-${suffix}.webp`);
+      const wb = fs.readFileSync(mPath);
+      assert.ok(wb.byteLength >= 100, `${slug} ${suffix} WebP too small (${wb.byteLength} B)`);
+      assert.equal(wb.subarray(0, 4).toString('ascii'), 'RIFF');
+      assert.equal(wb.subarray(8, 12).toString('ascii'), 'WEBP');
+    }
   }
-  console.log('✓ Mira & Oren hero face deltas (<= 10.5 mm, 13,872 verts, unique indices) & WebP albedos verified');
+  console.log('✓ Mira & Oren hero face deltas (<= 45 mm, 13,872 verts, unique indices) & 2K WebP maps verified');
 
   // 5. Master VRMs intact
   for (const variant of ['masculine', 'feminine', 'neutral']) {
@@ -150,18 +153,32 @@ try {
   assert.equal(mira.creator_style.heroFacePresetId, 'mira-kelisan');
   assert.equal(oren.creator_style.heroFacePresetId, 'oren-vandark');
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-mira-kelisan', mira), false);
+  const miraLegacyFace = { browHeight: -0.14, lipFullness: -0.22, mouthWidth: -0.12, eyeSize: 0.16, eyeShape: 0.18, jawWidth: -0.14, cheekbones: 0.16, noseWidth: -0.16, earPoint: 0.92, earSize: 0.28, earFlare: 0.22 };
+  const orenLegacyFace = { browHeight: -0.16, lipFullness: -0.28, mouthWidth: -0.12, eyeSize: 0.1, jawWidth: 0.18, cheekbones: 0.14, noseWidth: -0.14 };
   const miraS4 = structuredClone(mira);
   delete miraS4.creator_style.heroFacePresetId;
   delete miraS4.creator_style.wardrobe;
+  miraS4.colors.eyes = '#5B3A24';
+  miraS4.morph.colors.eyes = '#5B3A24';
+  miraS4.creator_style.eyes.leftIrisColor = '#5B3A24';
+  miraS4.creator_style.eyes.rightIrisColor = '#5B3A24';
+  miraS4.creator_style.hair.eyebrowTraitId = 'eyebrow-arched';
   miraS4.traits.hair = 'short';
   miraS4.traits.clothing = 'mira-coat';
+  miraS4.morph.face = structuredClone(miraLegacyFace);
   miraS4.morph.body.build = -0.06;
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-mira-kelisan', miraS4), true, 'Slice-4 Mira backfill');
   const orenS4 = structuredClone(oren);
   delete orenS4.creator_style.heroFacePresetId;
   delete orenS4.creator_style.wardrobe;
+  orenS4.colors.eyes = '#5A3B26';
+  orenS4.morph.colors.eyes = '#5A3B26';
+  orenS4.creator_style.eyes.leftIrisColor = '#5A3B26';
+  orenS4.creator_style.eyes.rightIrisColor = '#5A3B26';
+  orenS4.creator_style.hair.eyebrowTraitId = 'eyebrow-thick';
   orenS4.traits.hair = 'buzz-undercut';
   orenS4.traits.clothing = 'oren-brigandine';
+  orenS4.morph.face = structuredClone(orenLegacyFace);
   orenS4.morph.body = {
     build: 0.06, muscularity: 0.36, muscleDefinition: 0.62, chestMuscle: 0.42,
     absDefinition: 0.78, shoulderMuscle: 0.52, upperArmMuscle: 0.48, thighMuscle: 0.42,
@@ -169,14 +186,26 @@ try {
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-oren-vandark', orenS4), true, 'Slice-4 Oren backfill');
   const miraS5 = structuredClone(mira);
   delete miraS5.creator_style.wardrobe;
+  miraS5.colors.eyes = '#5B3A24';
+  miraS5.morph.colors.eyes = '#5B3A24';
+  miraS5.creator_style.eyes.leftIrisColor = '#5B3A24';
+  miraS5.creator_style.eyes.rightIrisColor = '#5B3A24';
+  miraS5.creator_style.hair.eyebrowTraitId = 'eyebrow-arched';
   miraS5.traits.hair = 'short';
   miraS5.traits.clothing = 'mira-coat';
+  miraS5.morph.face = structuredClone(miraLegacyFace);
   miraS5.morph.body.build = -0.06;
   assert.equal(refMod.isUnmodifiedLegacyReferenceAvatar('tc-ch-mira-kelisan', miraS5), true, 'Slice-5 (CC-10A) Mira backfill');
   const orenS5 = structuredClone(oren);
   delete orenS5.creator_style.wardrobe;
+  orenS5.colors.eyes = '#5A3B26';
+  orenS5.morph.colors.eyes = '#5A3B26';
+  orenS5.creator_style.eyes.leftIrisColor = '#5A3B26';
+  orenS5.creator_style.eyes.rightIrisColor = '#5A3B26';
+  orenS5.creator_style.hair.eyebrowTraitId = 'eyebrow-thick';
   orenS5.traits.hair = 'buzz-undercut';
   orenS5.traits.clothing = 'oren-brigandine';
+  orenS5.morph.face = structuredClone(orenLegacyFace);
   orenS5.morph.body = {
     build: 0.06, muscularity: 0.36, muscleDefinition: 0.62, chestMuscle: 0.42,
     absDefinition: 0.78, shoulderMuscle: 0.52, upperArmMuscle: 0.48, thighMuscle: 0.42,

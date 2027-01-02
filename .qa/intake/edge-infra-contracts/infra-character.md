@@ -4,7 +4,7 @@
 
 Source baseline: `3c6c97bdeac822b8c4d1489ec4b1ef5825d6f248`. **Live backend verified: false. Successor parity verified: false.** Required acceptance tests below are specifications, not executed test results. No architecture gate is approved by this contract.
 
-Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `052bc44ee4b92118ae4adb72e642915dc2e241e426cab70602dec5cc205fe54e`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
+Exact AST snapshot: [infra-character.json](source-contracts/infra-character.json) (SHA-256 `07d535e37d9b1272539aef40e518ebd0aa428421dd8504540a2cb38d45c029bd`). The snapshot includes complete source declarations and operation expressions; no list is truncated.
 
 ## Facade behavior and authorization boundary
 
@@ -1052,15 +1052,16 @@ export function buildFaceUvLut(
   skinMeshes: readonly THREE.Mesh[],
   headBoneWorldPos: THREE.Vector3,
   maxHeadY: number,
+  skinSize = SKIN_SIZE,
 ): { lut: Int32Array; feather: Uint8Array; coveredTexels: Int32Array; hasCoverage: boolean } {
-  const lut = new Int32Array(SKIN_SIZE * SKIN_SIZE).fill(-1);
-  const feather = new Uint8Array(SKIN_SIZE * SKIN_SIZE);
+  const lut = new Int32Array(skinSize * skinSize).fill(-1);
+  const feather = new Uint8Array(skinSize * skinSize);
   const headBoneY = headBoneWorldPos.y;
   const faceHeight = Math.max(0.14, maxHeadY - headBoneY + 0.045);
   const yMin = headBoneY - 0.068;
   const yMax = yMin + faceHeight * 1.15;
   const halfWidth = Math.max(0.065, faceHeight * 0.44);
-  const maxUvSpan = SKIN_SIZE * 0.45;
+  const maxUvSpan = skinSize * 0.45;
 
   const v0 = new THREE.Vector3();
   const v1 = new THREE.Vector3();
@@ -1114,24 +1115,23 @@ export function buildFaceUvLut(
         if (nz < 0.08) continue;
       }
 
-      const u0 = uv.getX(i0) * (SKIN_SIZE - 1);
-      const tv0 = uv.getY(i0) * (SKIN_SIZE - 1);
-      const u1 = uv.getX(i1) * (SKIN_SIZE - 1);
-      const tv1 = uv.getY(i1) * (SKIN_SIZE - 1);
-      const u2 = uv.getX(i2) * (SKIN_SIZE - 1);
-      const tv2 = uv.getY(i2) * (SKIN_SIZE - 1);
+      const u0 = uv.getX(i0) * (skinSize - 1);
+      const tv0 = uv.getY(i0) * (skinSize - 1);
+      const u1 = uv.getX(i1) * (skinSize - 1);
+      const tv1 = uv.getY(i1) * (skinSize - 1);
+      const u2 = uv.getX(i2) * (skinSize - 1);
+      const tv2 = uv.getY(i2) * (skinSize - 1);
 
       const minUf = Math.min(u0, u1, u2);
       const maxUf = Math.max(u0, u1, u2);
       const minVf = Math.min(tv0, tv1, tv2);
       const maxVf = Math.max(tv0, tv1, tv2);
-      // Skip seam-wrapping triangles so they don't rasterize across the entire 1024×1024 atlas.
       if (maxUf - minUf > maxUvSpan || maxVf - minVf > maxUvSpan) continue;
 
       const minU = Math.max(0, Math.floor(minUf));
-      const maxU = Math.min(SKIN_SIZE - 1, Math.ceil(maxUf));
+      const maxU = Math.min(skinSize - 1, Math.ceil(maxUf));
       const minV = Math.max(0, Math.floor(minVf));
-      const maxV = Math.min(SKIN_SIZE - 1, Math.ceil(maxVf));
+      const maxV = Math.min(skinSize - 1, Math.ceil(maxVf));
 
       const denom = (tv1 - tv2) * (u0 - u2) + (u2 - u1) * (tv0 - tv2);
       if (Math.abs(denom) < 1e-6) continue;
@@ -1162,7 +1162,7 @@ export function buildFaceUvLut(
 
           const fi = Math.min(FACE_SIZE - 1, Math.max(0, Math.round(fx * (FACE_SIZE - 1))));
           const fj = Math.min(FACE_SIZE - 1, Math.max(0, Math.round(fy * (FACE_SIZE - 1))));
-          const idx = py * SKIN_SIZE + px;
+          const idx = py * skinSize + px;
           if (f >= feather[idx]) {
             lut[idx] = fj * FACE_SIZE + fi;
             feather[idx] = f;
@@ -1400,10 +1400,12 @@ export function drawEyeTexture(
   pupilType: AvatarCreatorStyleV1['eyes']['pupilType'],
   scleraHex: string,
   emissiveGlow: number,
+  eyeProfile?: { readonly irisRadiusRatio: number; readonly pupilRadiusRatio: number; readonly lidAoStrength: number } | null,
 ): void {
   const cx = centerU * EYE_SIZE;
   const cy = centerV * EYE_SIZE;
-  const irisR = EYE_SIZE * 0.171;
+  const irisR = EYE_SIZE * (eyeProfile ? eyeProfile.irisRadiusRatio : 0.171);
+  const pupilR = eyeProfile ? EYE_SIZE * eyeProfile.pupilRadiusRatio : irisR * 0.44;
   const irisRgb = hexToRgb(irisHex);
   const scleraRgb = hexToRgb(scleraHex);
   const scleraLum = (0.2126 * scleraRgb[0] + 0.7152 * scleraRgb[1] + 0.0722 * scleraRgb[2]) / 255;
@@ -1588,23 +1590,24 @@ export function drawEyeTexture(
     ctx.fill();
   } else {
     // Soft feathered pupil depth
-    const pGrad = ctx.createRadialGradient(cx, cy, irisR * 0.24, cx, cy, irisR * 0.44);
+    const pGrad = ctx.createRadialGradient(cx, cy, pupilR * 0.54, cx, cy, pupilR);
     pGrad.addColorStop(0, '#040508');
     pGrad.addColorStop(0.76, '#07090F');
     pGrad.addColorStop(1, 'rgba(7, 9, 15, 0)');
     ctx.fillStyle = pGrad;
     ctx.beginPath();
-    ctx.arc(cx, cy, irisR * 0.44, 0, Math.PI * 2);
+    ctx.arc(cx, cy, pupilR, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
 
   // Soft upper-eyelid AO across top iris third + wet lower tearline sheen (flipY=false).
   const lidTop = Math.max(0, cy - irisR * 1.65);
+  const lidPeak = eyeProfile ? Math.min(0.85, eyeProfile.lidAoStrength * 1.48) : 0.68;
   const lidGrad = ctx.createLinearGradient(0, lidTop, 0, cy + irisR * 0.14);
   lidGrad.addColorStop(0, 'rgba(8, 6, 10, 0)');
-  lidGrad.addColorStop(0.28, 'rgba(8, 6, 10, 0.68)');
-  lidGrad.addColorStop(0.62, 'rgba(10, 8, 12, 0.30)');
+  lidGrad.addColorStop(0.28, `rgba(8, 6, 10, ${lidPeak.toFixed(3)})`);
+  lidGrad.addColorStop(0.62, `rgba(10, 8, 12, ${(lidPeak * 0.46).toFixed(3)})`);
   lidGrad.addColorStop(1, 'rgba(10, 8, 12, 0)');
   ctx.fillStyle = lidGrad;
   ctx.fillRect(0, lidTop, EYE_SIZE, cy + irisR * 0.14 - lidTop);
@@ -2121,6 +2124,40 @@ export function applyHairBuckets(
 ### src/infrastructure/character/avatar/avatar-creator-shader-hero-face.ts:14
 
 ```ts
+export function drawHeroFaceLipCanvas(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  safeSkinHex: string,
+  heroFaceImg: HTMLImageElement,
+  heroDetail: number,
+): void {
+  ctx.fillStyle = safeSkinHex;
+  ctx.fillRect(0, 0, size, size);
+  ctx.globalAlpha = Math.max(0, Math.min(1, heroDetail));
+  ctx.drawImage(heroFaceImg, 0, 0, size, size);
+  ctx.globalAlpha = 1;
+}
+```
+
+### src/infrastructure/character/avatar/avatar-creator-shader-hero-face.ts:28
+
+```ts
+export function applyHeroFaceLipMaterials(lipMaterials: readonly Material[], lipAlbedoTex: Texture): void {
+  for (const mat of lipMaterials) {
+    const m = mat as MeshStandardMaterial & { shadeMultiplyTexture?: Texture | null };
+    if (m.color) m.color.set('#ffffff');
+    m.map = lipAlbedoTex;
+    if ('shadeMultiplyTexture' in m) m.shadeMultiplyTexture = lipAlbedoTex;
+    m.roughness = 0.42;
+    m.metalness = 0;
+    m.needsUpdate = true;
+  }
+}
+```
+
+### src/infrastructure/character/avatar/avatar-creator-shader-hero-face.ts:40
+
+```ts
 export function resolveHeroFaceDeltaUrl(presetId: HeroFacePresetId): string {
   if (!isHeroFacePresetId(presetId)) {
     throw new Error(`Unsupported heroFacePresetId: ${String(presetId)}`);
@@ -2129,7 +2166,7 @@ export function resolveHeroFaceDeltaUrl(presetId: HeroFacePresetId): string {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-hero-face.ts:21
+### src/infrastructure/character/avatar/avatar-creator-shader-hero-face.ts:47
 
 ```ts
 export function resolveHeroFaceAlbedoUrl(presetId: HeroFacePresetId): string {
@@ -2140,7 +2177,7 @@ export function resolveHeroFaceAlbedoUrl(presetId: HeroFacePresetId): string {
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-hero-face.ts:28
+### src/infrastructure/character/avatar/avatar-creator-shader-hero-face.ts:54
 
 ```ts
 export class AvatarHeroFaceRuntime {
@@ -2150,19 +2187,34 @@ export class AvatarHeroFaceRuntime {
   private activePresetId: HeroFacePresetId | null = null;
   private disposed = false;
 
-  bind(root: Object3D | null): void {
-    this.deltaController.bind(root);
+  bind(root: Object3D | null, eyeBoneNodes?: { left?: Object3D | null; right?: Object3D | null }): void {
+    this.deltaController.bind(root, eyeBoneNodes);
+  }
+
+  registerEyebrowRoot(root: Object3D): void {
+    this.deltaController.registerEyebrowRoot(root);
+  }
+
+  unregisterEyebrowRoot(root: Object3D): void {
+    this.deltaController.unregisterEyebrowRoot(root);
+  }
+
+  applyAaaMaterialOverrides(): void {
+    this.deltaController.applyAaaMaterialOverrides();
   }
 
   /**
    * Ensure delta JSON and feathered albedo WebP are fetched & applied for `presetId`.
-   * Returns the ready albedo `HTMLImageElement` if decoded, or `null` while loading / unset.
+   * Scales residual geometry & returned albedo by `detailStrength` (`0..1`).
    */
   syncPreset(
     presetId: HeroFacePresetId | undefined,
     onReady?: () => void,
+    detailStrength = 1,
   ): HTMLImageElement | null {
     if (this.disposed) return null;
+    const clampedStrength = Number.isFinite(detailStrength) ? Math.max(0, Math.min(1, detailStrength)) : 1;
+    this.deltaController.setDetailStrength(clampedStrength);
     const next = presetId && isHeroFacePresetId(presetId) ? presetId : null;
     if (!next) {
       if (this.activePresetId !== null) {
@@ -2175,6 +2227,7 @@ export class AvatarHeroFaceRuntime {
     this.deltaController.applyUrl(resolveHeroFaceDeltaUrl(next), () => {
       if (!this.disposed && this.activePresetId === next) onReady?.();
     });
+    if (clampedStrength <= 1e-4) return null;
     return this.ensureAlbedoImage(resolveHeroFaceAlbedoUrl(next), next, onReady);
   }
 
@@ -2222,6 +2275,107 @@ export class AvatarHeroFaceRuntime {
     this.albedoImages.clear();
     this.failedUrls.clear();
   }
+}
+```
+
+### src/infrastructure/character/avatar/avatar-creator-shader-hero-res.ts:12
+
+```ts
+export const STANDARD_HERO_CANVAS_SIZE = 1024;
+```
+
+### src/infrastructure/character/avatar/avatar-creator-shader-hero-res.ts:13
+
+```ts
+export const HIGH_RES_HERO_CANVAS_SIZE = 2048;
+```
+
+### src/infrastructure/character/avatar/avatar-creator-shader-hero-res.ts:15
+
+```ts
+export type CreatorShaderCanvasSlot =
+  | 'skinAlbedo' | 'skinEmissive' | 'skinRoughness' | 'skinAo' | 'skinNormal'
+  | 'lipNormal' | 'lipAlbedo' | 'faceAlbedo' | 'faceEmissive'
+  | 'eyeLeft' | 'eyeRight' | 'hair';
+```
+
+### src/infrastructure/character/avatar/avatar-creator-shader-hero-res.ts:20
+
+```ts
+export type CreatorShaderTextureSlot =
+  | 'skinAlbedo' | 'skinEmissive' | 'skinRoughness' | 'skinAo' | 'skinNormal'
+  | 'lipNormal' | 'lipAlbedo' | 'eyeLeft' | 'eyeRight' | 'hair';
+```
+
+### src/infrastructure/character/avatar/avatar-creator-shader-hero-res.ts:24
+
+```ts
+export interface CreatorShaderStyleInput {
+  style: AvatarCreatorStyleV1;
+  skinColorHex: string;
+  hairColorHex: string;
+  hairTraitId?: string | null;
+  age: number;
+  renderMode?: 'mtoon' | 'pbr';
+  muscleWeights?: Partial<MuscleSliderWeights>;
+  masterVariant?: MasterVariantId | null;
+  qualityTier?: 'high' | 'balanced' | 'medium' | 'lite';
+  preferHighResHero?: boolean;
+}
+```
+
+### src/infrastructure/character/avatar/avatar-creator-shader-hero-res.ts:37
+
+```ts
+export interface FaceUvLutEntry {
+  readonly lut: Int32Array;
+  readonly feather: Uint8Array;
+  readonly coveredTexels: Int32Array;
+  readonly hasCoverage: boolean;
+}
+```
+
+### src/infrastructure/character/avatar/avatar-creator-shader-hero-res.ts:44
+
+```ts
+export interface StubbleMaskEntry {
+  readonly texels: Int32Array;
+  readonly alpha: Uint8Array;
+}
+```
+
+### src/infrastructure/character/avatar/avatar-creator-shader-hero-res.ts:49
+
+```ts
+export function resolveHeroSkinCanvasSize(opts: {
+  readonly hasHeroFace: boolean;
+  readonly heroDetailStrength: number;
+  readonly qualityTier?: 'high' | 'balanced' | 'medium' | 'lite';
+  readonly preferHighRes?: boolean;
+}): number {
+  if (!opts.hasHeroFace || opts.heroDetailStrength <= 0.01) {
+    return STANDARD_HERO_CANVAS_SIZE;
+  }
+  if (opts.preferHighRes === true) return HIGH_RES_HERO_CANVAS_SIZE;
+  if (opts.preferHighRes === false) return STANDARD_HERO_CANVAS_SIZE;
+  return opts.qualityTier === 'lite' ? STANDARD_HERO_CANVAS_SIZE : HIGH_RES_HERO_CANVAS_SIZE;
+}
+```
+
+### src/infrastructure/character/avatar/avatar-creator-shader-hero-res.ts:63
+
+```ts
+export function isCanvasSizeMatch(canvas: HTMLCanvasElement | null, size: number): boolean {
+  return Boolean(canvas && canvas.width === size && canvas.height === size);
+}
+```
+
+### src/infrastructure/character/avatar/avatar-creator-shader-hero-res.ts:67
+
+```ts
+export function needsTextureRecreate(tex: THREE.CanvasTexture | null, canvas: HTMLCanvasElement): boolean {
+  if (!tex) return true;
+  return tex.image !== canvas;
 }
 ```
 
@@ -3570,7 +3724,7 @@ export function applyNailPbrToMaterials(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts:65
+### src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts:43
 
 ```ts
 export class AvatarCreatorShaderRuntime {
@@ -3587,6 +3741,11 @@ export class AvatarCreatorShaderRuntime {
 
   private uvLut: Int32Array | null = null; private uvFeather: Uint8Array | null = null; private coveredTexels: Int32Array | null = null;
   private stubbleMask: { texels: Int32Array; alpha: Uint8Array } | null = null;
+  private boundSkinMeshes: THREE.Mesh[] = [];
+  private boundHeadBoneWorld: THREE.Vector3 | null = null;
+  private boundMaxHeadY = 1.75;
+  private readonly uvLutBySize = new Map<number, FaceUvLutEntry>();
+  private readonly stubbleMaskBySize = new Map<number, StubbleMaskEntry | null>();
   private skinEmissiveImageData: ImageData | null = null;
 
   private skinAlbedoCanvas: HTMLCanvasElement | null = null;
@@ -3648,7 +3807,7 @@ export class AvatarCreatorShaderRuntime {
   private readonly muscleRelief = new AvatarMuscleReliefCache();
   private readonly bodyTattoos = new AvatarBodyTattooCache();
   private readonly heroFace = new AvatarHeroFaceRuntime();
-  private lastStyleInput: { style: AvatarCreatorStyleV1; skinColorHex: string; hairColorHex: string; hairTraitId?: string | null; age: number; renderMode?: 'mtoon' | 'pbr'; muscleWeights?: Partial<MuscleSliderWeights>; masterVariant?: MasterVariantId | null; } | null = null;
+  private lastStyleInput: CreatorShaderStyleInput | null = null;
 
   /**
    * Register materials from a dynamically mounted modular hair/beard mesh (CC-03)
@@ -3670,14 +3829,13 @@ export class AvatarCreatorShaderRuntime {
     const before = this.hairSwaps.has(root);
     upgradeSculptedHairRoot(root, this.hairSwaps, { mood: this.hairMood, softToonEnabled: this.hairSoftToon });
     if (this.hairSwaps.has(root) || before) this.upgradedHairRoots.add(root);
-    let addedHairTex = false;
-    let addedBeard = false;
-    let addedEyebrow = false;
+    let addedHairTex = false; let addedBeard = false; let addedEyebrow = false; let hasEyebrow = false;
     root.traverse((obj) => {
       if (!(obj instanceof THREE.Mesh)) return;
       for (const mat of materialsOf(obj)) {
         const mName = mat.name ?? '';
         if (isEyebrowMaterialName(mName)) {
+          hasEyebrow = true;
           if (!this.eyebrowMaterials.includes(mat)) {
             this.eyebrowMaterials.push(mat);
             addedEyebrow = true;
@@ -3698,6 +3856,7 @@ export class AvatarCreatorShaderRuntime {
         }
       }
     });
+    if (hasEyebrow) this.heroFace.registerEyebrowRoot(root);
     if ((addedHairTex || addedBeard || addedEyebrow) && this.lastStyleInput) {
       if (addedHairTex) this.lastHairKey = '';
       if (addedBeard) this.lastBeardKey = '';
@@ -3721,8 +3880,7 @@ export class AvatarCreatorShaderRuntime {
         this.baselineMap.delete(m);
       }
     }
-    restoreSculptedHairRoot(root, this.hairSwaps);
-    this.upgradedHairRoots.delete(root);
+    restoreSculptedHairRoot(root, this.hairSwaps); this.heroFace.unregisterEyebrowRoot(root); this.upgradedHairRoots.delete(root);
     if (mats.size === 0) return;
     this.hairMaterials = this.hairMaterials.filter((m) => !mats.has(m));
     this.beardMaterials = this.beardMaterials.filter((m) => !mats.has(m));
@@ -3779,7 +3937,8 @@ export class AvatarCreatorShaderRuntime {
   bind(root: THREE.Object3D, vrm?: VRM): void {
     if (this.disposed) return;
     this.unbind();
-    this.heroFace.bind(root);
+    const hum = vrm?.humanoid as { getRawBoneNode?: (n: string) => THREE.Object3D | null } | undefined;
+    this.heroFace.bind(root, { left: hum?.getRawBoneNode?.('leftEye'), right: hum?.getRawBoneNode?.('rightEye') });
 
     const skinMeshes: THREE.Mesh[] = [];
     const upgradeMap = new Map<THREE.Material, THREE.MeshPhysicalMaterial>();
@@ -3846,15 +4005,18 @@ export class AvatarCreatorShaderRuntime {
         headNode.updateWorldMatrix(true, false);
         headNode.getWorldPosition(headBoneWorld);
       }
-      const { lut, feather, coveredTexels, hasCoverage } = buildFaceUvLut(
-        skinMeshes,
-        headBoneWorld,
-        maxHeadY,
-      );
-      if (hasCoverage) {
-        this.uvLut = lut; this.uvFeather = feather; this.coveredTexels = coveredTexels;
+      this.boundSkinMeshes = skinMeshes;
+      this.boundHeadBoneWorld = headBoneWorld.clone();
+      this.boundMaxHeadY = maxHeadY;
+      this.uvLutBySize.clear();
+      this.stubbleMaskBySize.clear();
+      const baseLut = buildFaceUvLut(skinMeshes, headBoneWorld, maxHeadY, SKIN_SIZE);
+      this.uvLutBySize.set(SKIN_SIZE, baseLut);
+      if (baseLut.hasCoverage) {
+        this.uvLut = baseLut.lut; this.uvFeather = baseLut.feather; this.coveredTexels = baseLut.coveredTexels;
       }
-      this.stubbleMask = buildUndercutStubbleMask(skinMeshes, headBoneWorld, maxHeadY);
+      this.stubbleMask = buildUndercutStubbleMask(skinMeshes, headBoneWorld, maxHeadY, SKIN_SIZE);
+      this.stubbleMaskBySize.set(SKIN_SIZE, this.stubbleMask);
     }
   }
 
@@ -3935,16 +4097,7 @@ export class AvatarCreatorShaderRuntime {
     return this.skinNormalTex ?? bakedNormal;
   }
 
-  applyStyle(input: {
-    style: AvatarCreatorStyleV1;
-    skinColorHex: string;
-    hairColorHex: string;
-    hairTraitId?: string | null;
-    age: number;
-    renderMode?: 'mtoon' | 'pbr';
-    muscleWeights?: Partial<MuscleSliderWeights>;
-    masterVariant?: MasterVariantId | null;
-  }): void {
+  applyStyle(input: CreatorShaderStyleInput): void {
     if (this.disposed) return;
     this.lastStyleInput = input;
     const { style } = input;
@@ -3963,15 +4116,23 @@ export class AvatarCreatorShaderRuntime {
     const bodyTattooLayers = style.skinLayers.filter((l) => l.enabled && isBodyTattooLayer(l));
     if (this.skinMaterials.length > 0 && bodyTattooLayers.length > 0) this.bodyTattoos.ensureLoaded(() => { if (!this.disposed) { this.lastSkinKey = ''; this.onAsyncTextureReady?.(); } });
     const bodyTattoosReady = bodyTattooLayers.length > 0 && this.bodyTattoos.hasReadyMask();
-    const heroFaceImg = this.skinMaterials.length > 0 ? this.heroFace.syncPreset(style.heroFacePresetId, () => { if (!this.disposed) { this.lastSkinKey = ''; this.onAsyncTextureReady?.(); } }) : null;
+    const heroDetail = style.heroFaceDetailStrength ?? 1;
+    const heroFaceImg = this.skinMaterials.length > 0 ? this.heroFace.syncPreset(style.heroFacePresetId, () => { if (!this.disposed) { this.lastSkinKey = ''; this.onAsyncTextureReady?.(); } }, heroDetail) : null;
+    const skinCanvasSize = resolveHeroSkinCanvasSize({
+      hasHeroFace: Boolean(heroFaceImg),
+      heroDetailStrength: heroDetail,
+      qualityTier: input.qualityTier,
+      preferHighRes: input.preferHighResHero,
+    });
+    const lipCanvasSize = skinCanvasSize > LIP_ALBEDO_SIZE ? skinCanvasSize : LIP_ALBEDO_SIZE;
     const faceLayers = style.skinLayers.filter((l) => l.kind !== 'makeup_lips' && !isBodyTattooLayer(l));
     const hasUndercutStubble = isUndercutHairTraitId(input.hairTraitId);
-    const skinKey = JSON.stringify([safeSkinHex, style.skin.metallic, effectiveWrinkles, style.heroFacePresetId ?? '', Boolean(heroFaceImg), hasUndercutStubble ? safeHairHex : '', faceLayers, bodyTattooLayers, bodyTattoosReady, isPbrMode, muscleReady ? muscle.cacheKey : 'nom']);
+    const skinKey = JSON.stringify([skinCanvasSize, safeSkinHex, style.skin.metallic, effectiveWrinkles, style.heroFacePresetId ?? '', Math.round(heroDetail * 100), Boolean(heroFaceImg), hasUndercutStubble ? safeHairHex : '', faceLayers, bodyTattooLayers, bodyTattoosReady, isPbrMode, muscleReady ? muscle.cacheKey : 'nom']);
     if (this.skinMaterials.length > 0 && skinKey !== this.lastSkinKey) {
       this.lastSkinKey = skinKey;
       this.skinRedrawCount += 1;
-      const skinCanvas = this.ensureCanvas('skinAlbedo', SKIN_SIZE);
-      const skinEmCanvas = this.ensureCanvas('skinEmissive', SKIN_SIZE);
+      const skinCanvas = this.ensureCanvas('skinAlbedo', skinCanvasSize);
+      const skinEmCanvas = this.ensureCanvas('skinEmissive', skinCanvasSize);
       const faceCanvas = this.ensureCanvas('faceAlbedo', FACE_SIZE);
       const faceEmCanvas = this.ensureCanvas('faceEmissive', FACE_SIZE);
       if (skinCanvas && skinEmCanvas && faceCanvas && faceEmCanvas) {
@@ -3981,12 +4142,20 @@ export class AvatarCreatorShaderRuntime {
         const feCtx = faceEmCanvas.getContext('2d');
         if (sCtx && seCtx && fCtx && feCtx) {
           sCtx.fillStyle = safeSkinHex;
-          sCtx.fillRect(0, 0, SKIN_SIZE, SKIN_SIZE);
-          if (heroFaceImg) sCtx.drawImage(heroFaceImg, 0, 0, SKIN_SIZE, SKIN_SIZE);
+          sCtx.fillRect(0, 0, skinCanvasSize, skinCanvasSize);
+          if (heroFaceImg) { sCtx.globalAlpha = Math.max(0, Math.min(1, heroDetail)); sCtx.drawImage(heroFaceImg, 0, 0, skinCanvasSize, skinCanvasSize); sCtx.globalAlpha = 1; }
           fCtx.clearRect(0, 0, FACE_SIZE, FACE_SIZE); feCtx.clearRect(0, 0, FACE_SIZE, FACE_SIZE);
 
-          drawSoftRealFaceShading(fCtx, baseRgb);
-          drawWrinkles(fCtx, effectiveWrinkles, baseRgb);
+          // Suppress procedural lash/brow-crease/blush overlay over baked hero-face albedo (eliminates double eyebrows).
+          const procShadeWeight = heroFaceImg ? Math.max(0, 1 - heroDetail) : 1;
+          if (procShadeWeight > 0.01) {
+            fCtx.save();
+            fCtx.globalAlpha = procShadeWeight;
+            drawSoftRealFaceShading(fCtx, baseRgb);
+            fCtx.restore();
+          }
+          const wrinkleWeight = heroFaceImg && style.skin.wrinkleIntensity <= 0.01 ? 0 : effectiveWrinkles;
+          drawWrinkles(fCtx, wrinkleWeight, baseRgb);
 
           let hasEmissive = false;
           for (const layer of faceLayers) {
@@ -3997,26 +4166,31 @@ export class AvatarCreatorShaderRuntime {
           }
           this.lastSkinHasEmissive = hasEmissive;
 
-          if (this.uvLut && this.uvFeather && this.coveredTexels) {
-            const skinImg = sCtx.getImageData(0, 0, SKIN_SIZE, SKIN_SIZE);
+          const activeLut = this.getOrBuildFaceUvLut(skinCanvasSize);
+          if (activeLut?.hasCoverage) {
+            const skinImg = sCtx.getImageData(0, 0, skinCanvasSize, skinCanvasSize);
             const faceImg = fCtx.getImageData(0, 0, FACE_SIZE, FACE_SIZE);
             const sd = skinImg.data;
             const fd = faceImg.data;
             const feImg = hasEmissive ? feCtx.getImageData(0, 0, FACE_SIZE, FACE_SIZE) : null;
             if (hasEmissive) {
-              if (!this.skinEmissiveImageData) {
-                this.skinEmissiveImageData = seCtx.createImageData(SKIN_SIZE, SKIN_SIZE);
+              if (
+                !this.skinEmissiveImageData ||
+                this.skinEmissiveImageData.width !== skinCanvasSize ||
+                this.skinEmissiveImageData.height !== skinCanvasSize
+              ) {
+                this.skinEmissiveImageData = seCtx.createImageData(skinCanvasSize, skinCanvasSize);
               } else {
                 this.skinEmissiveImageData.data.fill(0);
               }
             }
             const sed = hasEmissive && this.skinEmissiveImageData ? this.skinEmissiveImageData.data : null;
 
-            for (let k = 0; k < this.coveredTexels.length; k += 1) {
-              const i = this.coveredTexels[k];
-              const fIdx = this.uvLut[i];
+            for (let k = 0; k < activeLut.coveredTexels.length; k += 1) {
+              const i = activeLut.coveredTexels[k];
+              const fIdx = activeLut.lut[i];
               if (fIdx < 0) continue;
-              const feather = this.uvFeather[i] / 255;
+              const feather = activeLut.feather[i] / 255;
               const p = i * 4;
               const fp = fIdx * 4;
               const fa = (fd[fp + 3] / 255) * feather;
@@ -4039,15 +4213,16 @@ export class AvatarCreatorShaderRuntime {
             if (hasEmissive && this.skinEmissiveImageData) {
               seCtx.putImageData(this.skinEmissiveImageData, 0, 0);
             } else {
-              seCtx.clearRect(0, 0, SKIN_SIZE, SKIN_SIZE);
+              seCtx.clearRect(0, 0, skinCanvasSize, skinCanvasSize);
             }
           } else {
-            seCtx.clearRect(0, 0, SKIN_SIZE, SKIN_SIZE);
+            seCtx.clearRect(0, 0, skinCanvasSize, skinCanvasSize);
           }
 
-          if (muscleReady && muscle.maxActive >= 0.01) this.muscleRelief.compositeOntoSkinAlbedo(sCtx, SKIN_SIZE, baseRgb, muscle, isPbrMode);
-          if (bodyTattoosReady) this.bodyTattoos.compositeOntoSkinAlbedo(sCtx, SKIN_SIZE, baseRgb, bodyTattooLayers);
-          if (hasUndercutStubble && this.stubbleMask) compositeUndercutStubble(sCtx, this.stubbleMask, baseRgb, safeHairHex);
+          if (muscleReady && muscle.maxActive >= 0.01) this.muscleRelief.compositeOntoSkinAlbedo(sCtx, skinCanvasSize, baseRgb, muscle, isPbrMode);
+          if (bodyTattoosReady) this.bodyTattoos.compositeOntoSkinAlbedo(sCtx, skinCanvasSize, baseRgb, bodyTattooLayers);
+          const activeStubble = hasUndercutStubble ? this.getOrBuildStubbleMask(skinCanvasSize) : null;
+          if (hasUndercutStubble && activeStubble) compositeUndercutStubble(sCtx, activeStubble, baseRgb, safeHairHex, skinCanvasSize);
           this.skinAlbedoTex = this.ensureTexture('skinAlbedo', skinCanvas, THREE.SRGBColorSpace);
           this.skinAlbedoTex.needsUpdate = true;
           if (hasEmissive) {
@@ -4077,23 +4252,28 @@ export class AvatarCreatorShaderRuntime {
       });
     }
 
-    // 2. Natural skin-derived lips + vertical micro-crease normal + pattern albedo + metallic
+    // 2. Natural skin-derived lips (uses baked 2K hero-face albedo directly when active & un-overridden)
     const lipLayers = style.skinLayers.filter((l) => l.enabled && l.kind === 'makeup_lips');
-    const lipsKey = `${safeSkinHex}|${input.renderMode ?? 'mtoon'}|${JSON.stringify(lipLayers)}`;
+    const useHeroFaceLips = Boolean(heroFaceImg && heroDetail > 0.01 && lipLayers.length === 0);
+    const lipsKey = `${lipCanvasSize}|${safeSkinHex}|${input.renderMode ?? 'mtoon'}|${useHeroFaceLips ? `${style.heroFacePresetId}:${Math.round(heroDetail * 100)}` : 'proc'}|${JSON.stringify(lipLayers)}`;
     if (this.lipMaterials.length > 0 && lipsKey !== this.lastLipsKey) {
-      this.lastLipsKey = lipsKey;
-      this.lipRedrawCount += 1;
-      this.ensureLipNormalMap();
+      this.lastLipsKey = lipsKey; this.lipRedrawCount += 1; this.ensureLipNormalMap();
       for (const l of lipLayers) this.resolveCustomImage(l.customDataUrl);
-      const needsLipTex = lipLayers.some((l) => l.opacity > 0.01 && ((l.patternId && l.patternId !== 'solid') || Boolean(l.customDataUrl)));
-      if (needsLipTex) {
-        const lipCanvas = this.ensureCanvas('lipAlbedo', LIP_ALBEDO_SIZE);
+      if (useHeroFaceLips || lipLayers.some((l) => l.opacity > 0.01 && ((l.patternId && l.patternId !== 'solid') || Boolean(l.customDataUrl)))) {
+        const targetLipSize = useHeroFaceLips ? lipCanvasSize : LIP_ALBEDO_SIZE;
+        const lipCanvas = this.ensureCanvas('lipAlbedo', targetLipSize);
         const lCtx = lipCanvas?.getContext('2d');
-        if (lipCanvas && lCtx) { drawLipAlbedoTexture(lCtx, baseRgb, lipLayers, this.customImages); this.lipAlbedoTex = this.ensureTexture('lipAlbedo', lipCanvas, THREE.SRGBColorSpace); this.lipAlbedoTex.needsUpdate = true; }
+        if (lipCanvas && lCtx) {
+          if (useHeroFaceLips && heroFaceImg) drawHeroFaceLipCanvas(lCtx, targetLipSize, safeSkinHex, heroFaceImg, heroDetail);
+          else drawLipAlbedoTexture(lCtx, baseRgb, lipLayers, this.customImages);
+          this.lipAlbedoTex = this.ensureTexture('lipAlbedo', lipCanvas, THREE.SRGBColorSpace);
+          this.lipAlbedoTex.needsUpdate = true;
+        }
       }
     }
     if (this.lipMaterials.length > 0) {
-      applyLipPbrToMaterials(this.lipMaterials, baseRgb, lipLayers, this.lipNormalTex, isPbrMode, this.lipAlbedoTex);
+      if (useHeroFaceLips && this.lipAlbedoTex) applyHeroFaceLipMaterials(this.lipMaterials, this.lipAlbedoTex);
+      else applyLipPbrToMaterials(this.lipMaterials, baseRgb, lipLayers, this.lipNormalTex, isPbrMode, this.lipAlbedoTex);
     }
 
     // 2b. Natural translucent fingernails / toenails
@@ -4107,15 +4287,17 @@ export class AvatarCreatorShaderRuntime {
     }
 
     // 3. Eye Studio v2 (512×512 iris fibers + upper-lid AO + clearcoat cornea with live IBL catchlights)
-    const scleraHex = EYE_SCLERA_HEX[style.eyes.scleraColor];
-    const uiLeftIris = sanitizeColorHex(style.eyes.leftIrisColor, '#3B9AD9');
+    const eyeProfile = getSolavisHeroEyeProfile(style.heroFacePresetId);
+    const scleraHex = eyeProfile ? eyeProfile.scleraHex : EYE_SCLERA_HEX[style.eyes.scleraColor];
+    const uiLeftIris = sanitizeColorHex(style.eyes.leftIrisColor, eyeProfile?.irisHex ?? '#3B9AD9');
     const uiRightIris = style.eyes.heterochromia
       ? sanitizeColorHex(style.eyes.rightIrisColor, uiLeftIris)
       : uiLeftIris;
     const leftIris = uiRightIris;
     const rightIris = uiLeftIris;
-    const eyeLeftKey = `${leftIris}|${style.eyes.pupilType}|${scleraHex}|${style.eyes.emissiveGlow}`;
-    const eyeRightKey = `${rightIris}|${style.eyes.pupilType}|${scleraHex}|${style.eyes.emissiveGlow}`;
+    const profileKey = eyeProfile ? `${eyeProfile.irisRadiusRatio}|${eyeProfile.pupilRadiusRatio}|${eyeProfile.lidAoStrength}` : 'std';
+    const eyeLeftKey = `${leftIris}|${style.eyes.pupilType}|${scleraHex}|${style.eyes.emissiveGlow}|${profileKey}`;
+    const eyeRightKey = `${rightIris}|${style.eyes.pupilType}|${scleraHex}|${style.eyes.emissiveGlow}|${profileKey}`;
 
     if (this.eyeLeftMaterials.length > 0 && eyeLeftKey !== this.lastEyeLeftKey) {
       this.lastEyeLeftKey = eyeLeftKey;
@@ -4123,45 +4305,27 @@ export class AvatarCreatorShaderRuntime {
       const leftCanvas = this.ensureCanvas('eyeLeft', EYE_SIZE);
       const ctx = leftCanvas?.getContext('2d');
       if (leftCanvas && ctx) {
-        drawEyeTexture(
-          ctx,
-          EYE_LEFT_UV_CENTER.u,
-          EYE_LEFT_UV_CENTER.v,
-          leftIris,
-          style.eyes.pupilType,
-          scleraHex,
-          style.eyes.emissiveGlow,
-        );
+        drawEyeTexture(ctx, EYE_LEFT_UV_CENTER.u, EYE_LEFT_UV_CENTER.v, leftIris, style.eyes.pupilType, scleraHex, style.eyes.emissiveGlow, eyeProfile);
         this.eyeLeftTex = this.ensureTexture('eyeLeft', leftCanvas, THREE.SRGBColorSpace);
         this.eyeLeftTex.needsUpdate = true;
       }
     }
-    if (this.eyeLeftMaterials.length > 0 && this.eyeLeftTex) {
-      applyEyePbrToMaterials(this.eyeLeftMaterials, this.eyeLeftTex, leftIris, style.eyes.emissiveGlow, isPbrMode);
-    }
+    if (this.eyeLeftMaterials.length > 0 && this.eyeLeftTex) applyEyePbrToMaterials(this.eyeLeftMaterials, this.eyeLeftTex, leftIris, style.eyes.emissiveGlow, isPbrMode);
 
     if (this.eyeRightMaterials.length > 0 && eyeRightKey !== this.lastEyeRightKey) {
-      this.lastEyeRightKey = eyeRightKey;
-      this.eyeRedrawCount += 1;
+      this.lastEyeRightKey = eyeRightKey; this.eyeRedrawCount += 1;
       const rightCanvas = this.ensureCanvas('eyeRight', EYE_SIZE);
       const ctx = rightCanvas?.getContext('2d');
       if (rightCanvas && ctx) {
-        drawEyeTexture(
-          ctx,
-          EYE_RIGHT_UV_CENTER.u,
-          EYE_RIGHT_UV_CENTER.v,
-          rightIris,
-          style.eyes.pupilType,
-          scleraHex,
-          style.eyes.emissiveGlow,
-        );
+        drawEyeTexture(ctx, EYE_RIGHT_UV_CENTER.u, EYE_RIGHT_UV_CENTER.v, rightIris, style.eyes.pupilType, scleraHex, style.eyes.emissiveGlow, eyeProfile);
         this.eyeRightTex = this.ensureTexture('eyeRight', rightCanvas, THREE.SRGBColorSpace);
         this.eyeRightTex.needsUpdate = true;
       }
     }
-    if (this.eyeRightMaterials.length > 0 && this.eyeRightTex) {
-      applyEyePbrToMaterials(this.eyeRightMaterials, this.eyeRightTex, rightIris, style.eyes.emissiveGlow, isPbrMode);
-    }
+    if (this.eyeRightMaterials.length > 0 && this.eyeRightTex) applyEyePbrToMaterials(this.eyeRightMaterials, this.eyeRightTex, rightIris, style.eyes.emissiveGlow, isPbrMode);
+
+    // Apply optional 2K baked hero-face PBR overrides (normal/ORM/sheen/cornea) AFTER procedural defaults
+    this.heroFace.applyAaaMaterialOverrides();
 
     // 4. 3-Color Hair Shader (modular CC-03 hair/beard meshes)
     this.applyHairOnly(style, safeHairHex);
@@ -4169,68 +4333,51 @@ export class AvatarCreatorShaderRuntime {
 
   /** Invalidate only hair/beard/eyebrow keys (never triggers skin/eye/lip/nail redraws). */
   invalidateHairDirtyKeys(): void {
-    this.lastHairKey = '';
-    this.lastBeardKey = '';
-    this.lastEyebrowKey = '';
+    this.lastHairKey = ''; this.lastBeardKey = ''; this.lastEyebrowKey = '';
   }
 
   /** Force re-apply after external baseline restore (e.g. Look/MToon toggle or async decal decode). */
   invalidateDirtyKeys(): void {
-    this.lastSkinKey = '';
-    this.lastLipsKey = '';
-    this.lastNailsKey = '';
-    this.lastEyeLeftKey = '';
-    this.lastEyeRightKey = '';
+    this.lastSkinKey = ''; this.lastLipsKey = ''; this.lastNailsKey = '';
+    this.lastEyeLeftKey = ''; this.lastEyeRightKey = '';
     this.invalidateHairDirtyKeys();
   }
 
   /** Read Canvas2D redraw counters for deterministic cache-separation tests. */
   getDebugRedrawCounts(): Readonly<{ skin: number; lips: number; nails: number; eyes: number; hair: number }> {
-    return {
-      skin: this.skinRedrawCount,
-      lips: this.lipRedrawCount,
-      nails: this.nailRedrawCount,
-      eyes: this.eyeRedrawCount,
-      hair: this.hairRedrawCount,
-    };
+    return { skin: this.skinRedrawCount, lips: this.lipRedrawCount, nails: this.nailRedrawCount, eyes: this.eyeRedrawCount, hair: this.hairRedrawCount };
   }
 
-  private ensureCanvas(
-    slot:
-      | 'skinAlbedo'
-      | 'skinEmissive'
-      | 'skinRoughness'
-      | 'skinAo'
-      | 'skinNormal'
-      | 'lipNormal' | 'lipAlbedo'
-      | 'faceAlbedo'
-      | 'faceEmissive'
-      | 'eyeLeft'
-      | 'eyeRight'
-      | 'hair',
-    size: number,
-  ): HTMLCanvasElement | null {
+  private getOrBuildFaceUvLut(skinSize: number): FaceUvLutEntry | null {
+    const cached = this.uvLutBySize.get(skinSize);
+    if (cached) return cached;
+    if (this.boundSkinMeshes.length === 0 || !this.boundHeadBoneWorld) return null;
+    const built = buildFaceUvLut(this.boundSkinMeshes, this.boundHeadBoneWorld, this.boundMaxHeadY, skinSize);
+    this.uvLutBySize.set(skinSize, built);
+    return built;
+  }
+
+  private getOrBuildStubbleMask(skinSize: number): StubbleMaskEntry | null {
+    if (this.stubbleMaskBySize.has(skinSize)) return this.stubbleMaskBySize.get(skinSize) ?? null;
+    if (this.boundSkinMeshes.length === 0 || !this.boundHeadBoneWorld) return null;
+    const built = buildUndercutStubbleMask(this.boundSkinMeshes, this.boundHeadBoneWorld, this.boundMaxHeadY, skinSize);
+    this.stubbleMaskBySize.set(skinSize, built);
+    return built;
+  }
+
+  private ensureCanvas(slot: CreatorShaderCanvasSlot, size: number): HTMLCanvasElement | null {
     const key = `${slot}Canvas` as const;
-    if (!this[key]) this[key] = createOffscreenCanvas(size);
+    if (!isCanvasSizeMatch(this[key], size)) {
+      this[key] = createOffscreenCanvas(size);
+      if (slot === 'skinEmissive') this.skinEmissiveImageData = null;
+    }
     return this[key];
   }
 
-  private ensureTexture(
-    slot:
-      | 'skinAlbedo'
-      | 'skinEmissive'
-      | 'skinRoughness'
-      | 'skinAo'
-      | 'skinNormal'
-      | 'lipNormal' | 'lipAlbedo'
-      | 'eyeLeft'
-      | 'eyeRight'
-      | 'hair',
-    canvas: HTMLCanvasElement,
-    colorSpace: THREE.ColorSpace,
-  ): THREE.CanvasTexture {
+  private ensureTexture(slot: CreatorShaderTextureSlot, canvas: HTMLCanvasElement, colorSpace: THREE.ColorSpace): THREE.CanvasTexture {
     const key = `${slot}Tex` as const;
-    if (!this[key]) {
+    if (needsTextureRecreate(this[key], canvas)) {
+      this[key]?.dispose();
       const tex = new THREE.CanvasTexture(canvas);
       tex.flipY = false;
       tex.colorSpace = colorSpace;
@@ -4238,7 +4385,7 @@ export class AvatarCreatorShaderRuntime {
       tex.magFilter = THREE.LinearFilter;
       this[key] = tex;
     }
-    return this[key];
+    return this[key]!;
   }
 
   unbind(): void {
@@ -4273,6 +4420,8 @@ export class AvatarCreatorShaderRuntime {
     this.beardMaterials = [];
     this.eyebrowMaterials = [];
     this.uvLut = null; this.uvFeather = null; this.coveredTexels = null; this.stubbleMask = null;
+    this.boundSkinMeshes = []; this.boundHeadBoneWorld = null;
+    this.uvLutBySize.clear(); this.stubbleMaskBySize.clear();
     this.skinEmissiveImageData = null;
     this.skinPbrStaticReady = false;
     this.lipNormalReady = false;
@@ -4432,13 +4581,14 @@ export function buildUndercutStubbleMask(
   skinMeshes: readonly THREE.Mesh[],
   headBoneWorldPos: THREE.Vector3,
   maxHeadY: number,
+  skinSize = SKIN_SIZE,
 ): { texels: Int32Array; alpha: Uint8Array } | null {
-  const mask = new Uint8Array(SKIN_SIZE * SKIN_SIZE);
+  const mask = new Uint8Array(skinSize * skinSize);
   const headY = headBoneWorldPos.y;
   const headH = Math.max(0.14, maxHeadY - headY + 0.045);
   const yMin = headY - 0.032;
   const yMax = maxHeadY - headH * 0.14;
-  const maxUvSpan = SKIN_SIZE * 0.45;
+  const maxUvSpan = skinSize * 0.45;
 
   const v0 = new THREE.Vector3();
   const v1 = new THREE.Vector3();
@@ -4491,12 +4641,12 @@ export function buildUndercutStubbleMask(
         continue;
       }
 
-      const u0 = uv.getX(i0) * (SKIN_SIZE - 1);
-      const tv0 = uv.getY(i0) * (SKIN_SIZE - 1);
-      const u1 = uv.getX(i1) * (SKIN_SIZE - 1);
-      const tv1 = uv.getY(i1) * (SKIN_SIZE - 1);
-      const u2 = uv.getX(i2) * (SKIN_SIZE - 1);
-      const tv2 = uv.getY(i2) * (SKIN_SIZE - 1);
+      const u0 = uv.getX(i0) * (skinSize - 1);
+      const tv0 = uv.getY(i0) * (skinSize - 1);
+      const u1 = uv.getX(i1) * (skinSize - 1);
+      const tv1 = uv.getY(i1) * (skinSize - 1);
+      const u2 = uv.getX(i2) * (skinSize - 1);
+      const tv2 = uv.getY(i2) * (skinSize - 1);
       const minUf = Math.min(u0, u1, u2);
       const maxUf = Math.max(u0, u1, u2);
       const minVf = Math.min(tv0, tv1, tv2);
@@ -4507,9 +4657,9 @@ export function buildUndercutStubbleMask(
       const inv = 1 / denom;
 
       const minU = Math.max(0, Math.floor(minUf));
-      const maxU = Math.min(SKIN_SIZE - 1, Math.ceil(maxUf));
+      const maxU = Math.min(skinSize - 1, Math.ceil(maxUf));
       const minV = Math.max(0, Math.floor(minVf));
-      const maxV = Math.min(SKIN_SIZE - 1, Math.ceil(maxVf));
+      const maxV = Math.min(skinSize - 1, Math.ceil(maxVf));
 
       for (let py = minV; py <= maxV; py += 1) {
         for (let px = minU; px <= maxU; px += 1) {
@@ -4535,7 +4685,7 @@ export function buildUndercutStubbleMask(
               : 1;
           const val = Math.round(255 * fadeNape * fadeTop * fadeFront * fadeEar);
           if (val <= 2) continue;
-          const idx = py * SKIN_SIZE + px;
+          const idx = py * skinSize + px;
           if (val > mask[idx]) mask[idx] = val;
         }
       }
@@ -4554,7 +4704,7 @@ export function buildUndercutStubbleMask(
 }
 ```
 
-### src/infrastructure/character/avatar/avatar-creator-shader-stubble.ts:154
+### src/infrastructure/character/avatar/avatar-creator-shader-stubble.ts:155
 
 ```ts
 export function compositeUndercutStubble(
@@ -4562,8 +4712,9 @@ export function compositeUndercutStubble(
   mask: { texels: Int32Array; alpha: Uint8Array },
   baseRgb: [number, number, number],
   hairHex: string,
+  skinSize = SKIN_SIZE,
 ): void {
-  const img = ctx.getImageData(0, 0, SKIN_SIZE, SKIN_SIZE);
+  const img = ctx.getImageData(0, 0, skinSize, skinSize);
   const d = img.data;
   const r = parseInt(hairHex.slice(1, 3), 16) || 40;
   const g = parseInt(hairHex.slice(3, 5), 16) || 36;
@@ -4573,8 +4724,8 @@ export function compositeUndercutStubble(
   const skinShift = mixRgb(baseRgb, stubbleRgb, 0.28);
   for (let k = 0; k < mask.texels.length; k += 1) {
     const idx = mask.texels[k];
-    const px = idx % SKIN_SIZE;
-    const py = Math.floor(idx / SKIN_SIZE);
+    const px = idx % skinSize;
+    const py = Math.floor(idx / skinSize);
     const grain = 0.72 + 0.44 * hash2d(px * 1.15, py * 1.15);
     const a = Math.min(0.28, (mask.alpha[k] / 255) * 0.28 * grain);
     const p = idx * 4;
@@ -11310,6 +11461,7 @@ export class CharacterStudioRuntime {
       age: this.pendingMorph?.age ?? avatar.morph?.age ?? 0, renderMode: this.mtoonStyleEnabled ? 'mtoon' : 'pbr',
       muscleWeights: extractMuscleWeightsFromBody(this.pendingMorph?.body ?? avatar.morph?.body),
       masterVariant: inferMasterVariantFromUrl(this.faceAnchorsModelUrl ?? avatar.model_url),
+      qualityTier: this.solavisEngine.getQualityTier(),
     });
   }
 
@@ -12250,22 +12402,28 @@ export interface FaceAnchorRuntimeSnapshotV1 {
 }
 ```
 
-### src/infrastructure/character/avatar/face-anchor-runtime.ts:44
+### src/infrastructure/character/avatar/face-anchor-runtime.ts:78
 
 ```ts
 export function buildFaceAnchorNodeIndex(root: THREE.Object3D): ReadonlyMap<string, THREE.Object3D> {
   const map = new Map<string, THREE.Object3D>();
   root.traverse((object) => {
-    if (!(object instanceof THREE.Mesh)) return;
+    if (isExcludedWearableOrOutline(object)) return;
     const name = object.name.trim();
     if (!name || map.has(name)) return;
-    map.set(name, object);
+    if (object instanceof THREE.Mesh) {
+      map.set(name, object);
+      return;
+    }
+    if (object instanceof THREE.Group && directMeshChildren(object).length > 0) {
+      map.set(name, object);
+    }
   });
   return map;
 }
 ```
 
-### src/infrastructure/character/avatar/face-anchor-runtime.ts:151
+### src/infrastructure/character/avatar/face-anchor-runtime.ts:210
 
 ```ts
 export function evaluateFaceAnchorWorldPosition(
@@ -12279,17 +12437,18 @@ export function evaluateFaceAnchorWorldPosition(
     return { status: 'unavailable', anchorId };
   }
 
-  const mesh = resolveMeshForBinding(nodeIndex, binding);
-  if (!mesh) {
+  const resolved = resolveMeshForBinding(nodeIndex, binding);
+  if (!resolved) {
     return { status: 'unavailable', anchorId };
   }
 
+  const { mesh, primitiveIndex } = resolved;
   const geometry = mesh.geometry;
   if (!geometry) {
     return { status: 'unavailable', anchorId };
   }
 
-  const indices = triangleVertexIndices(geometry, binding.primitiveIndex, binding.triangleIndex);
+  const indices = triangleVertexIndices(mesh, primitiveIndex, binding.triangleIndex);
   if (!indices) {
     return { status: 'unavailable', anchorId };
   }
@@ -12318,7 +12477,7 @@ export function evaluateFaceAnchorWorldPosition(
 }
 ```
 
-### src/infrastructure/character/avatar/face-anchor-runtime.ts:200
+### src/infrastructure/character/avatar/face-anchor-runtime.ts:260
 
 ```ts
 export function evaluateFaceAnchorsManifest(
@@ -18574,7 +18733,7 @@ async function invokeHostCharacterLore(
 | `src/domains/character/avatar/composition-contract-v2.ts` | `cc0380a11897fbbec3f7d3fabb7050c4d5ed236e223718e24411aaa7f580b930` |
 | `src/domains/character/avatar/content-pack-v1.ts` | `27dbaacc73fa22bfa53de82b413ae7ea9b44ce42e21b3231747a085e1244934b` |
 | `src/domains/character/avatar/creator-style-catalog.ts` | `4bb6a399f518a7b4c8e9debe954f18428ac612a3ccebf71987aab729c0c07a37` |
-| `src/domains/character/avatar/creator-style-contract.ts` | `24747032a4fbf250ed426b1fcd8b6ee0580d535c4249678d11a0500569324076` |
+| `src/domains/character/avatar/creator-style-contract.ts` | `db431c6a8296e3b2ac71ac24f7b4236dd74e28f060191854a66f9ee60c9319cd` |
 | `src/domains/character/avatar/custom-creature-flow-v1.ts` | `96ce926dd9ef900abf22e268827ad07726111afa6c9051ba118cead980c8cbda` |
 | `src/domains/character/avatar/custom-rig-decision-v1.ts` | `2e55886058007be9d24275f1de43025cc97fab5d0fb8e257dcabfc93483bc790` |
 | `src/domains/character/avatar/editor-surface-resolver-v1.ts` | `f4e882a343eccf7568912b7919d100f9e55231d31c6129f2395e021b8f15ac18` |
@@ -18773,16 +18932,17 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/avatar-asset-manifests.ts` | `c0e4474978e3a23da83aaac0fd67ce67662f853dd41f90fb64f27032379258b9` |
 | `src/infrastructure/character/avatar/avatar-cloth-physics-runtime.ts` | `bcd98577f43a537b5040fb26eb43ab3e6cf60bd088716c14a3bc18848ce0d7f3` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-body-tattoos.ts` | `afbde90ccf42e3e597a6d5faa332166f472a4fe2adc3fa785d724ea715f79f63` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts` | `5d9435702177dc2a8f8cacef430c87ea23d956cc396238a736ad75d8ad3ce917` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-canvas.ts` | `a3a9c37096d9ff1625557b60dc2ab1c9f8baffa57c1cbd26c763445ab711258e` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-decals.ts` | `bb370bcc5b409b9dd4d579e4e68f806c0a75c7a2783bec384d59691ca21c46af` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-hair.ts` | `03f7ad632221075643219b589c53621a280cc52c52d5cf12723bdcaa0a634655` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-hero-face.ts` | `177ff2dd31b7a1af2459f47756ca6925616ebb788e5b00ab9256694035356eb4` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-hero-face.ts` | `0bfc8b788f2684df702025d3806ebad29c02f863699ffdcf0fd990f2580e60b0` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-hero-res.ts` | `44b9d5be735174986a979a7316428183b6ed48b1b423152cffcc9e64ffa5ba75` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-materials.ts` | `5d986368f20f70b035a2cfee91dd894a5ec0a6935abe4e26a96b9a2b0336b2f4` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-muscle.ts` | `def82edf8404fdafea88955d3e04b1155f9ceca09e6e56975333ccf6e606319c` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-pbr-maps.ts` | `42367f62d8c2eb79016197704971b0b1b9bdbf036ad952774abdc44519b066d5` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts` | `caaeed367de6825761c7beebe6ae1056fc1ea092bde956811bceacfb1c684a2c` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-runtime.ts` | `0945d372997210125dbf8fd14a459fdb73d0a8dd1d9521e531d9f6bc979ddde9` |
 | `src/infrastructure/character/avatar/avatar-creator-shader-sss.ts` | `46c8028cd5e2399941181e6c13e7f3d5579ed8183d66d9635b7266cdbaa68db7` |
-| `src/infrastructure/character/avatar/avatar-creator-shader-stubble.ts` | `c81643b81dd879ea71b2700e05b1855f1af4095cb84f6f726a942f8a48033d79` |
+| `src/infrastructure/character/avatar/avatar-creator-shader-stubble.ts` | `44ec5a2051b1a54d2ce371281d83431c6360331109c64dc3c85fe8243e9a1ad5` |
 | `src/infrastructure/character/avatar/avatar-face-tracking-runtime.ts` | `2ae2bbe97985692d1339549ca5730e4fc11c7ff66446dded468ee91abe276e91` |
 | `src/infrastructure/character/avatar/avatar-facial-runtime.ts` | `ba34da83b2659525ffa523f9302b475682141d9908e4e962ba11395eebce2eec` |
 | `src/infrastructure/character/avatar/avatar-horn-style-runtime.ts` | `b1c5db5d04886545a606887e17a340c50fd8063b714c99e0c1e982286eeae9b1` |
@@ -18807,11 +18967,11 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/character/avatar/character-studio-manifest.ts` | `af5409910fb6f8a18ea2f5928dca2366b7574c19b7087aa2230add5989dfe77f` |
 | `src/infrastructure/character/avatar/character-studio-model-helpers.ts` | `eea9be2edbd84fc129b60a25b0b54883344f71da3e9a7cb1d1df401db61f1ac2` |
 | `src/infrastructure/character/avatar/character-studio-postfx.ts` | `b70c4984dabf1312c67f1a19d8605f69adcc01f4e061403319fb41cd41a75fb6` |
-| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `3a83703c4a0c1ce914983be72783ef7fbf2e9c542cb3e6dec39585847a5c4860` |
+| `src/infrastructure/character/avatar/character-studio-runtime.ts` | `9a1eb4f73f8d3d303841ff581a6f3aae1f17f8467c0d5b9220bcc592abc3e5dc` |
 | `src/infrastructure/character/avatar/character-studio-scene-ops.ts` | `354bd90deb6ab8c68e58af9fc51d3755e183e4b0b2c9108c057955f81e8f1d6c` |
 | `src/infrastructure/character/avatar/character-studio-solavis-actors.ts` | `251557505c834e2bf1ab607070d9d0b03718f312af0af82af9474dff7904766d` |
 | `src/infrastructure/character/avatar/character-studio-solavis-look.ts` | `6b8c108910a69d4ab2e204ce5bdf9c8a92736ce8722cb2478f000ca426a3f46c` |
-| `src/infrastructure/character/avatar/face-anchor-runtime.ts` | `1cf63b090e45babe137a93244a2d3653afb7c723940487235e77b728c72575b0` |
+| `src/infrastructure/character/avatar/face-anchor-runtime.ts` | `cbf8232fe4c3f79c5c9aed202abb45f0417a70d09e66dcbdfce27d98e4ebbaec` |
 | `src/infrastructure/character/avatar/face-mapping-auto-pipeline.ts` | `a122b68f6bdd7430a27645a648ad0c964c6978a3f291983d21327d2f23ae3002` |
 | `src/infrastructure/character/avatar/face-mapping-base-face-capture-visibility.ts` | `1c0db64fe1cf71890d86428b7c8d1102402ee7c117df09a53bfee0e2e887c516` |
 | `src/infrastructure/character/avatar/face-mapping-raycast.ts` | `b5539da8ede65e334c68db68ed526c788253725773e06c4b992246b5ed322bc6` |
@@ -18907,12 +19067,14 @@ async function invokeHostCharacterLore(
 | `src/infrastructure/solavis-engine/director.ts` | `9b98009252b32aca54db7669ab538493d6476df01abd08ebf1c842d0095f1671` |
 | `src/infrastructure/solavis-engine/dynamic-resolution.ts` | `a73782e93ecfcab9d4ebdc0f4c50de136124dc2e8a0d65eb6f5274634a33c721` |
 | `src/infrastructure/solavis-engine/engine.ts` | `f792ca9a010d84594c8ef2a960421e0e1f83360ae570c80c8ac3a993c3745ba5` |
+| `src/infrastructure/solavis-engine/face-aaa-materials.ts` | `58c6ca9647d7a035a2e880bc8a86e305b41d45b795a2a4fa0b79252159620433` |
 | `src/infrastructure/solavis-engine/hair-material.ts` | `c4fb11b7122bbe5ab5f54382948d075b029b40e31a433cd8d2c84c73eab6c548` |
-| `src/infrastructure/solavis-engine/hero-face-transfer.ts` | `8aee257a5a47c9034c379c9d952c90da068662d9eb47efbba2888ff1aa0b8428` |
+| `src/infrastructure/solavis-engine/hero-face-transfer-math.ts` | `674b666415bad41e6f17946224a105b9077d4176e5de717902ab46a20361e34c` |
+| `src/infrastructure/solavis-engine/hero-face-transfer.ts` | `cea6e721535b1f6b9f2e42f99d092aadfe5459129fd331acc3cd26b1f5713310` |
 | `src/infrastructure/solavis-engine/ibl.ts` | `46eea1dace144237097514f14aef5c75159e4cbbb35d10b6cc8ad11c63a9b9d7` |
 | `src/infrastructure/solavis-engine/impostor-shaders.ts` | `0a8cab134f281c7f45a2e78baf3cfa1a7f105d07ca0d23a10ea100e2a663d7cd` |
 | `src/infrastructure/solavis-engine/impostor.ts` | `8c55cb1671c142c68231f21a52f165bc2cd8d314441c59ae1faf8e940c19cde6` |
-| `src/infrastructure/solavis-engine/index.ts` | `8feca6f47a098e40cfbeb33891db9de3f0dc8a9d9124a8756aea4b23e2a97019` |
+| `src/infrastructure/solavis-engine/index.ts` | `97bf7a64652edde9f743788036e5085e2c3d56483907fd4656b40ae28eb3b207` |
 | `src/infrastructure/solavis-engine/layered-garment-hide-mask.ts` | `7489154d90ffb87d94e7b17d84ec3f48511edc08579588ceb57fbedf1028ab70` |
 | `src/infrastructure/solavis-engine/moods.ts` | `3c5ce7bce5c26ef0cce8358885651d473c04c3f1b1ee21ef143da6d47fa60621` |
 | `src/infrastructure/solavis-engine/outline.ts` | `2e2b671d43bef02b1877e52bf3a947448dd43629f6537251b031fd4739f1a47b` |
